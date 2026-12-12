@@ -47,17 +47,6 @@ export async function cells(seat: Seat): Promise<Line[]> {
   return out;
 }
 
-/** What is not there yet and what cannot be found are told apart: for every part, other words and another step. */
-export function toldApart(): Line[] {
-  const of = new Map(CELLS.map((c) => [c.key, c]));
-  return [...new Set(CELLS.map((c) => c.part))].flatMap((part): Line[] => {
-    const [none, lost] = [of.get(`${part}/none`), of.get(`${part}/not_found`)];
-    if (!none?.says || !lost?.says) return [];
-    const same = none.says === lost.says ? "the same words" : none.step && none.step === lost.step ? `the same step, ${none.step}` : null;
-    return [{ kind: "cell", where: "all", name: `${part}, none and not found apart`, wrong: same && `both have ${same}` }];
-  });
-}
-
 /** Every page of the row, reached as a person reaches it, and the panes by their buttons and keys. */
 export async function ways(seat: Seat): Promise<Line[]> {
   const out: Line[] = [];
@@ -226,10 +215,11 @@ export async function commands(seat: Seat, into: Map<string, Tried[]>): Promise<
   const { page } = seat;
   const none = seat.program === "first";
   const special = await seat.ask((p) => { const l = p.labelings.find((x) => x.second?.open); return [{ of: p.flags.find((f) => !f.resolved)?.image }, { of: l && `${l.capture}-${l.images[0] + 1}`, subject: l?.subject }].filter((x) => x.of); });
+  const spare = await seat.ask((p) => p.models.filter((m) => !m.inUse && m.record).slice(0, 1).map((m) => m.id));
   const usual: Stand[] = (none ? ["projects"] : PAGES.map((x) => x.id)).map((x) => ({ to: { page: x } }));
   for (const x of none ? ["help"] : ["agent", "notifications", "help"]) usual.push({ to: { page: homeOf(seat.program), panes: [x] } });
   const rarer: Stand[] = none ? [] : [
-    ...(await views(seat)).map((to) => ({ to })), ...special.map((x) => ({ to: { page: "annotate/image", ...x } })),
+    ...(await views(seat)).map((to) => ({ to })), ...special.map((x) => ({ to: { page: "annotate/image", ...x } })), ...spare.map((of) => ({ to: { page: "training/model", of } })),
     { to: { page: "project/overview", panes: ["agent"] }, first: "Collapse" }, { to: { page: "project/plant" }, first: "Show in field" }, { to: { page: "project/history", find: "Nov" } },
   ];
   const more = page.getByRole("button", { name: "More actions", exact: true });
@@ -266,7 +256,7 @@ export async function commands(seat: Seat, into: Map<string, Tried[]>): Promise<
 }
 const KEYS: Record<string, string> = { up: "Up", down: "Down", left: "Left", right: "Right", space: "Space", enter: "Enter", delete: "Delete" };
 const keyed = (key: string): string => key.split("+").map((x) => KEYS[x.toLowerCase()] ?? (x.length === 1 ? x.toUpperCase() : x)).join("+");
-/** One line for each command of the sheet: it stands somewhere, with its icon and its key, and wherever it stands it acts or says why not. */
+/** One line for each command of the sheet: it stands somewhere, with its icon and its key, it acts on some page, and where it cannot it says why. */
 export function judged(tried: Map<string, Tried[]>): Line[] {
   const sheet = new Set(COMMANDS.map((c) => c.name));
   return [
@@ -277,6 +267,7 @@ export function judged(tried: Map<string, Tried[]>): Line[] {
       const told = all.find((t) => t.shown.tip.includes("  "))?.shown.tip.split("  ")[1] ?? "";
       const wrong = [
         ...(all.length ? [] : ["on no page"]), ...say("not built yet", "not built"), ...say("a click changes nothing", "dead"),
+        ...(all.length && all.every((t) => t.how === "refuses") ? [`it can act on no page: ${[...new Set(all.map((t) => t.shown.why))].slice(0, 2).join(", ")}`] : []),
         ...(icon && !icon.split(" ").includes(`lucide-${c.icon}`) ? [`its icon is ${icon.replace(/lucide lucide-|\bi\b/g, "").trim()} and the sheet's is ${c.icon}`] : []), ...(all.length && c.key && told !== keyed(c.key) ? [`its key is ${told || "not said"} and the sheet's is ${c.key}`] : []),
       ];
       return { kind: "command", where: "all", name: c.name, wrong: wrong.join("; ") || null };

@@ -64,8 +64,8 @@ export function spoiled(): string[] {
       const b = up.getBoundingClientRect();
       const scrolls = (x: string) => x === "auto" || x === "scroll";
       if (scrolls(s.overflowY) && !up.matches(".th") && (bottom > b.bottom + 1 || top < b.top - 1)) { gone = true; break; }
-      if (scrolls(s.overflowX) && !up.matches(".rows, .th") && up.scrollWidth > up.clientWidth + 1 && (right > b.right + 1 || left < b.left - 1)) { gone = true; break; }
-      if (s.overflowX !== "visible" && (right > b.right + 1.5 || left < b.left - 1.5)) { bad.push(`cut: ${text.slice(0, 50)}`); gone = true; }
+      if (scrolls(s.overflowX) && up.matches(".dates") && up.scrollWidth > up.clientWidth + 1 && (right > b.right + 1 || left < b.left - 1)) { gone = true; break; }
+      if (s.overflowX !== "visible" && (right > b.right + 0.6 || left < b.left - 0.6)) { bad.push(`cut: ${text.slice(0, 50)}`); gone = true; }
       else if (s.overflowY === "hidden" && (bottom > b.bottom + 3 || top < b.top - 3)) { bad.push(`cut below: ${text.slice(0, 50)}`); gone = true; }
     }
     if (gone) continue;
