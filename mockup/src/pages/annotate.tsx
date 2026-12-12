@@ -261,7 +261,7 @@ export function CloudPage() {
 }
 
 /** Pictures in rows that fill the width, made as they come into view. */
-export function Gallery<T>({ all, keyOf, card, wide = 250, ratio = 0.75, foot = 46 }: { all: T[]; keyOf: (x: T) => string; card: (x: T) => ReactNode; wide?: number; ratio?: number; foot?: number }) {
+function Gallery<T>({ all, keyOf, card, wide = 250, ratio = 0.75, foot = 46 }: { all: T[]; keyOf: (x: T) => string; card: (x: T) => ReactNode; wide?: number; ratio?: number; foot?: number }) {
   const [top, setTop] = useState(0);
   return (
     <Sized className="gallery">

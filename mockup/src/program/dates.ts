@@ -17,4 +17,3 @@ export function day(d: Day, year = d.slice(0, 4) !== TODAY.slice(0, 4)): string 
 }
 /** The year of the season a day falls in. A season starts on the first of November. */
 export const seasonOf = (d: Day): number => yearOf(d) + (Number(d.slice(5, 7)) >= 11 ? 1 : 0);
-export const month = (d: Day): string => MONTHS[Number(d.slice(5, 7)) - 1];

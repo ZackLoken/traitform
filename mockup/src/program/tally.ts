@@ -58,9 +58,6 @@ export function offeredIn(p: Program, id: string): { open: number; ruled: number
   });
 }
 
-/** How often two people gave the same answer, of the images both rated. */
-export const agreement = (l: Labeling): number | null => (l.second ? Math.round(((l.second.images - l.second.differ) / l.second.images) * 100) : null);
-
 export interface Waiting { image: string; subject: string; why: string; sure: number }
 /** The images a person should look at next: what two people differ on, proposals, flags, and then what the model is least certain of. */
 export const queueOf = worked("queue", (p): Waiting[] => {

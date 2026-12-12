@@ -106,7 +106,7 @@ function spanOfDays(all: Capture[]): string {
   const days = all.map((c) => c.day).sort();
   return !days.length ? "" : days.length === 1 || days[0] === days[days.length - 1] ? day(days[0]) : `${day(days[0])} to ${day(days[days.length - 1])}`;
 }
-export function ImageRows({ p, id }: { p: Program; id: string }) {
+function ImageRows({ p, id }: { p: Program; id: string }) {
   const image = imageAt(p, index(p).capture.get(whereOf(id)[0]) as Capture, whereOf(id)[1]);
   const c = index(p).capture.get(image.capture) as Capture;
   return (

@@ -15,9 +15,3 @@ export function seedOf(text: string): number {
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
   return h >>> 0;
 }
-
-/** A run of such numbers, one after the other. */
-export function seeded(seed: number): () => number {
-  let i = 0;
-  return () => noise(seed, (i += 1), 11);
-}

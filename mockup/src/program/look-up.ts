@@ -23,7 +23,7 @@ export const index = worked("index", (p) => {
 });
 
 /** The year a capture's images count in: the year their samples were picked, or that of the season they were taken in. */
-export const yearsOfCaptures = worked("capture years", (p) => {
+const yearsOfCaptures = worked("capture years", (p) => {
   const picked = new Map(p.samples.map((s) => [s.capture, yearOf(s.picked)]));
   return new Map(p.captures.map((c) => [c.id, picked.get(c.id) ?? seasonOf(c.day)]));
 });
@@ -52,6 +52,5 @@ export function imagesOfPlant(p: Program, plant: Plant): { capture: Capture; at:
 }
 
 export const methodNow = (p: Program, trait: string) => p.methods.find((m) => m.trait === trait && m.state === "in use") ?? null;
-export const modelsOf = (p: Program, subject: string) => p.models.filter((m) => m.subject === subject);
 /** A name of a list by itself, and one that several share with what each sits in. */
 export const shared = (names: string[], name: string): boolean => names.filter((x) => x === name).length > 1;

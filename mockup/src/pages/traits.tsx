@@ -63,7 +63,7 @@ export function shareOf(p: Program, t: Trait, plant: Plant, year: number): [stri
 const captureYearOf = (p: Program, c: Capture): number => { const s = p.samples.find((x) => x.capture === c.id); return s ? yearOf(s.picked) : yearOf(c.day) + (Number(c.day.slice(5, 7)) >= 11 ? 1 : 0); };
 
 /** A plant that shows a trait well: one with a value and images, in the last year measured. */
-export function shownPlant(p: Program, t: Trait): { v: PlantValue; year: number } | null {
+function shownPlant(p: Program, t: Trait): { v: PlantValue; year: number } | null {
   for (const year of yearsMeasured(p, t.id, yearsOf(p))) { const v = resultOf(p, t.id, year).values.filter((x) => x.n !== null && !x.beyond); if (v.length) return { v: v[Math.floor(v.length / 3)], year }; }
   return null;
 }

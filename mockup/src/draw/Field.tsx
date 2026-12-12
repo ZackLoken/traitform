@@ -8,7 +8,7 @@ import { crown, ground } from "./scene";
 
 /** An orchard at its true rows and places. Far out a plant is a mark; nearer, it is numbered. */
 
-export interface Paint {
+interface Paint {
   orchard: Orchard;
   /** The color of a plant, or null when it has none. */
   color?: (x: Plant) => string | null;
@@ -135,7 +135,7 @@ export const Field = ({ className = "", ...paint }: Paint & { className?: string
 /** Colors told apart on both grounds, for names with no order. */
 export const HUES = ["#8fb593", "#62b6c8", "#ffe08a", "#e6976b", "#b79ad6", "#dd8fae", "#9fc24d", "#7f9ae0", "#d8b48a", "#58c2a0"];
 /** Small to large in one hue, dark to light. */
-export const RAMP = ["#21485a", "#2a6678", "#3b8da5", "#5fb3ca", "#94d3e4", "#c9edf6"];
+const RAMP = ["#21485a", "#2a6678", "#3b8da5", "#5fb3ca", "#94d3e4", "#c9edf6"];
 export const tone = (share: number): string => RAMP[Math.min(RAMP.length - 1, Math.max(0, Math.floor(share * RAMP.length)))];
 export const SIDE_HUES = { Train: "#6fa374", Val: "#62b6c8", Holdout: "#ffe08a" } as const;
 /** What the colors of a ramp stand for. */

@@ -5,7 +5,7 @@ import { useApp } from "../app/store";
 import { colorOf, type Line, Mark, Picture, pictureOf, sizeOf } from "../draw/Picture";
 import { type CommandName, isCommand } from "../commands/registry";
 import { cellOf } from "../design";
-import { type Capture, captureYear, type Image, imageAt, imageId, imageOf, index, type Program, type Shape, shapesOn, type Subject, thingsOn, whereOf, wholeValue } from "../program";
+import { type Capture, type Image, imageAt, imageOf, index, type Program, type Shape, shapesOn, type Subject, thingsOn, wholeValue } from "../program";
 import { endOf, lost, type State, statesOn, type View, viewOf } from "../states";
 import { Command, Says } from "../ui/said";
 
@@ -27,7 +27,7 @@ export const Empty = ({ states, children }: { states: State[]; children?: ReactN
 );
 
 /** The shapes people drew on an image, or the model's where nobody has. */
-export function drawnOn(p: Program, image: Image, s: Subject, model = false): { shapes: Shape[]; line: Line } {
+function drawnOn(p: Program, image: Image, s: Subject, model = false): { shapes: Shape[]; line: Line } {
   const c = index(p).capture.get(image.capture) as Capture;
   const { labels, predictions } = shapesOn(p, c, image, s);
   const read = predictions.filter((x) => x.ran).slice(-1)[0];
@@ -84,7 +84,4 @@ export function Example({ s, value, className }: { s: Subject; value: number; cl
   return found.at ? <Crop id={found.id} at={found.at} wide={Math.max(found.size * 2.4, 260)} className={className} /> : <Picture id={found.id} className={className} wide={260} opens={false} />;
 }
 
-/** The images of a scene in view, the newest visit first. */
-export const imagesOfSubject = (p: Program, v: View, s: Subject): string[] => v.captures.filter((c) => c.scene === s.scene && index(p).plant.get(c.plants[0])?.crop === s.crop && !lost(p, [c]).length).slice().reverse().map((c) => imageId(c.id, Math.min(c.count - 1, 6)));
-export const yearOfImage = (p: Program, id: string): number => captureYear(p, index(p).capture.get(whereOf(id)[0]) as Capture);
 export const Section = ({ name, children, className = "" }: { name: ReactNode; children: ReactNode; className?: string }) => <section className={`part ${className}`}><h3>{name}</h3>{children}</section>;

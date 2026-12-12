@@ -12,7 +12,7 @@ import { References, Trait_, Traits } from "./traits";
 import { Model_, Models, NewRun, Run_, Runs } from "./training";
 
 /** Each page of `screens.yaml` and what draws it. */
-export const DRAWN_BY: Record<string, () => ReactElement | null> = {
+const DRAWN_BY: Record<string, () => ReactElement | null> = {
   projects: Projects, "project/overview": Overview, "project/orchards": Orchards, "project/orchard": Orchard_, "project/plant": Plant_, "project/images": Images, "project/traits": Traits, "project/trait": Trait_, "project/reference": References,
   "project/capture": CapturePlans, "project/plan": Plan, "project/history": History, "project/files": Files, "project/settings": SettingsPage,
   "annotate/image": Canvas, "annotate/cloud": CloudPage, "annotate/queue": Queue, "annotate/subjects": Subjects, "annotate/labels": Labels,

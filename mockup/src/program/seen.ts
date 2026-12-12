@@ -35,7 +35,7 @@ export function truthOf(p: Program, t: Trait, plant: Plant, year: number): numbe
 }
 
 /** The share of a plant's objects that have changed on a day. */
-export function shareOn(p: Program, s: Subject, plant: Plant, on: Day): number {
+function shareOn(p: Program, s: Subject, plant: Plant, on: Day): number {
   if (!s.season) return 0;
   const { middle, wide, pace } = s.season;
   const season = Number(on.slice(5, 7)) > 10 ? Number(on.slice(0, 4)) + 1 : Number(on.slice(0, 4));
@@ -43,7 +43,7 @@ export function shareOn(p: Program, s: Subject, plant: Plant, on: Day): number {
   return 1 / (1 + Math.exp(-(between(`${season}-${middle}`, on) - bred * wide - own * 1.6) / pace));
 }
 
-export interface Seen { n: number; by: number[] }
+interface Seen { n: number; by: number[] }
 const traitOn = (p: Program, s: Subject, kind: Trait["kind"]): Trait | undefined => p.traits.find((t) => t.subject === s.id && t.kind === kind);
 
 /** How many objects of a subject an image shows, and how many have each value. Nothing is drawn for it. */
@@ -58,7 +58,7 @@ export function seenOn(p: Program, c: Capture, image: Image, s: Subject): Seen {
 }
 
 /** The same for one plant of an image. */
-export function onePlant(p: Program, c: Capture, image: Image, s: Subject, plant: Plant, at: number): Seen {
+function onePlant(p: Program, c: Capture, image: Image, s: Subject, plant: Plant, at: number): Seen {
   const year = captureYear(p, c);
   const wobble = spread(seed(image.id), seed(s.id), at);
   const whole = (n: number): Seen => ({ n, by: s.values.length ? s.values.map((_, i) => (i === 0 ? n : 0)) : [] });

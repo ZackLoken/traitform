@@ -8,9 +8,9 @@ import { ref } from "./types";
 
 /** What a thing is called, where it opens, and what it rests on. Each link is stated once, on the side that rests on the other. */
 
-export const familyName = (f: Family): string => (f.pollen ? `${f.seed} × ${f.pollen}` : `${f.seed}, open pollinated`);
+const familyName = (f: Family): string => (f.pollen ? `${f.seed} × ${f.pollen}` : `${f.seed}, open pollinated`);
 /** A trait or a subject with its crop after it where two crops have one of the same name. */
-export const withCrop = (p: Program, x: Trait | Subject): string => {
+const withCrop = (p: Program, x: Trait | Subject): string => {
   const all: { name: string }[] = "means" in x ? p.traits : p.subjects;
   return shared(all.map((y) => y.name), x.name) ? `${x.name}, ${index(p).crop.get(x.crop)?.name}` : x.name;
 };
@@ -25,7 +25,7 @@ export const orchardName = (p: Program, id: string): string => {
   return o ? `${o.name}${o.sits ? `, ${o.sits}` : ""}` : "";
 };
 export const personName = (p: Program, id: string): string => (id === "agent" ? "TCIP Agent" : (index(p).person.get(id)?.name ?? ""));
-export const runName = (p: Program, x: Run | Sweep): string => `${"trials" in x ? "Sweep" : "Run"} ${x.n}, ${subjectName(p, x.subject)}`;
+const runName = (p: Program, x: Run | Sweep): string => `${"trials" in x ? "Sweep" : "Run"} ${x.n}, ${subjectName(p, x.subject)}`;
 export const modelName = (p: Program, m: Model): string => `Model ${m.n}, ${subjectName(p, m.subject)}`;
 const find = <T extends { id: string }>(all: T[], id: string): T | undefined => all.find((x) => x.id === id);
 

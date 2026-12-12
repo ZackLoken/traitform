@@ -61,7 +61,7 @@ export function measure(p: Program, t: Trait, c: Capture, image: Image, model: M
 
 const NO_IMAGE = "No image";
 /** Why an image cannot be used, or null when it can. */
-export function unfit(p: Program, t: Trait, image: Image): string | null {
+function unfit(p: Program, t: Trait, image: Image): string | null {
   if (image.note.removed) return NO_IMAGE;
   if (image.note.unreadable) return "Unreadable";
   if (t.kind === "size" && image.note.scale === "none") return "No scale";
@@ -105,7 +105,7 @@ export function seenValue(p: Program, t: Trait, m: Method, plant: Plant, year: n
 }
 
 /** Whether a person, or the agent, has completed an image for the trait's subject. */
-export const isLabeled = (p: Program, t: Trait, image: string): boolean =>
+const isLabeled = (p: Program, t: Trait, image: string): boolean =>
   once(p, `labeled/${t.subject}`, () => new Set(p.labelings.filter((l) => l.subject === t.subject).flatMap((l) => l.images.slice(0, l.completed).map((i) => imageId(l.capture, i))))).has(image);
 
 export function resultOf(p: Program, id: string, year: number): Result {
@@ -173,7 +173,7 @@ export function judged(p: Program, e: Evaluation): { within: number; of: number;
   return { within, of, validated: enough && within >= e.need && !e.stale, why: e.stale ?? (!enough ? `${of} plants, needs ${e.needPlants}` : `${within} of ${of} plants within ${t.allowed ? sayGap(t, t.allowed) : "one level"}, needs ${e.need}`) };
 }
 
-export interface Standing { state: "validated" | "not validated" | "not evaluated" | "by people" | "reference" | "none"; evaluation: Evaluation | null; why: string }
+interface Standing { state: "validated" | "not validated" | "not evaluated" | "by people" | "reference" | "none"; evaluation: Evaluation | null; why: string }
 /** Whether a trait's numbers can be trusted in an orchard and a year, and what would mend it. */
 export function standingOf(p: Program, id: string, orchard?: string, year?: number): Standing {
   const m = methodNow(p, id);

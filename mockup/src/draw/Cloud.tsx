@@ -10,9 +10,9 @@ const [GROUND, LOW, OTHER, MINE, TUBE] = [0, 1, 2, 3, 4];
 export interface Stand { high: number; wide: number; points: P[]; slope: (x: number, y: number) => number; around: { x: Plant; at: [number, number]; high: number; wide: number }[]; counts: Record<number, number>; thin: boolean }
 
 /** How high a plant stands on a day, in meters. */
-export const heightOf = (p: Program, x: Plant, year: number): number => { const t = p.traits.find((y) => y.kind === "3D size" && y.unit === "m" && y.crop === x.crop) ?? p.traits.find((y) => y.kind === "3D size" && y.unit === "m"); return t ? Math.max(0.6, truthOf(p, t, x, year)) : 2.6; };
+const heightOf = (p: Program, x: Plant, year: number): number => { const t = p.traits.find((y) => y.kind === "3D size" && y.unit === "m" && y.crop === x.crop) ?? p.traits.find((y) => y.kind === "3D size" && y.unit === "m"); return t ? Math.max(0.6, truthOf(p, t, x, year)) : 2.6; };
 
-export function standOf(p: Program, r: Raster, o: Orchard, id: string, thin: boolean): Stand | null {
+function standOf(p: Program, r: Raster, o: Orchard, id: string, thin: boolean): Stand | null {
   const me = index(p).plant.get(id);
   if (!me) return null;
   const s = seed(id);

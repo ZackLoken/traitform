@@ -120,7 +120,7 @@ export const labelingOn = (p: Program, image: string, subject: string): Labeling
   return p.labelings.find((l) => l.capture === capture && l.subject === subject && l.images.includes(i)) ?? null;
 };
 
-export interface OnImage { things: Thing[]; labels: Shape[]; proposals: { id: string; shapes: Shape[] }[]; predictions: { model: Model; shapes: Shape[]; ran: boolean }[] }
+interface OnImage { things: Thing[]; labels: Shape[]; proposals: { id: string; shapes: Shape[] }[]; predictions: { model: Model; shapes: Shape[]; ran: boolean }[] }
 
 /** Everything drawn round a subject's things on one image, in layers. A label is numbered before a proposal, and that before a prediction. */
 export function shapesOn(p: Program, c: Capture, image: Image, s: Subject): OnImage {

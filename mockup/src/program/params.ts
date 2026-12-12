@@ -6,7 +6,7 @@ import { imageAt } from "./images";
 import type { Program, Subject } from "./types";
 
 /** What a run is started with. */
-export interface Choice { id: string; name: string; value: string; why: string; main: boolean }
+interface Choice { id: string; name: string; value: string; why: string; main: boolean }
 
 /** How many pixels across the things of a subject are, the middle one of the first images that hold some. */
 const across = (p: Program, s: Subject): number => once(p, `across/${s.id}`, () => {
