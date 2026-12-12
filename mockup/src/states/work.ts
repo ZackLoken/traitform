@@ -1,7 +1,7 @@
 import type { Here } from "../app/here";
 import {
-  type Capture, captureYear, countSides, day, foundIn, freeMemory, imageId, type Image, imageOf, index, isClose, judged, type Labeling, labelCount, labelingOn, labelsIn, methodNow, middle, type Model, modelName, nameOf, offeredIn, once, orchardName,
-  personName, type Program, queueOf, type Raster, ref, resultOf, shapesOn, shared, sidesOf, standingOf, subjectName, pointsOn, TODAY, touching, type Trait, unreviewed, USUAL, whereOf, wholeValue, yearOf, yearsOf,
+  type Capture, captureYear, countSides, day, foundIn, freeMemory, imageId, type Image, imageOf, index, isClose, itemAt, itemsIn, judged, type Labeling, labelCount, labelingOn, labelsIn, layersOn, methodNow, middle, type Model, modelName, nameOf, offeredIn, once, orchardName,
+  personName, type Program, queueOf, type Raster, ref, resultOf, scaleOf, shapesOn, shared, sidesOf, standingOf, subjectName, pointsOn, TODAY, touching, type Trait, unreviewed, USUAL, whereOf, wholeValue, yearOf, yearsOf,
 } from "../program";
 import { imagesIn, isHere, lost, many, st, type State, type View, when } from "./state";
 
@@ -48,8 +48,7 @@ export function canvas(p: Program, here: Here, v: View): State[] {
   const { labels, proposals, predictions } = shapesOn(p, c, image, s);
   const whole = s.drawn === "whole image";
   const n = whole ? (l ? 1 : 0) : labels.length;
-  const items = [...labels, ...proposals.flatMap((x) => x.shapes)];
-  const item = items[Number(here.at ?? 1) - 1];
+  const item = itemAt(itemsIn(layersOn(p, c, image, s)), here.at)?.x;
   const open = proposals.reduce((k, x) => k + x.shapes.filter((y) => !y.review).length, 0);
   const others = p.proposals.filter((q) => !q.removed && q.subject === s.id && q.capture === c.id && !q.images.includes(image.i)).reduce((k, q) => k + q.images.length, 0);
   const sized = p.traits.some((t) => t.subject === s.id && t.kind === "size");
@@ -57,7 +56,7 @@ export function canvas(p: Program, here: Here, v: View): State[] {
   const rated = whole ? wholeValue(p, c, image, s, null) : -1;
   return [
     ...all, st("Capture date/how many are completed", { n: [done, c.count] }),
-    ...when(n, "Label/one", { n }), ...when(l && at < l.completed && l.changedSince?.includes(image.i), "Completed/changed"),
+    ...when(n, n > 1 ? "Label/many" : "Label/one", { n }), ...when(l && at < l.completed && l.changedSince?.includes(image.i), "Completed/changed"),
     ...when(l && at >= 0 && at < l.completed && !l.changedSince?.includes(image.i), "Completed/one"), ...when(!l || at >= l.completed, "Completed/none"),
     ...when(open === 1, "Proposal/one", { n: 1 }), ...when(!proposals.length && others, "Proposal/not_found", { n: others }, { go: { page: "annotate/queue" } }),
     ...proposals.map((q) => { const set = p.proposals.find((x) => x.id === q.id); return st("Proposal/same_name", { name: personName(p, set?.by ?? ""), date: day(set?.on ?? TODAY) }, { on: ref("proposals", q.id), title: true }); }),
@@ -72,7 +71,7 @@ export function canvas(p: Program, here: Here, v: View): State[] {
       const fill = { n: [String(model.n), shapes.length] };
       return ran ? when(whole || shapes.length, "Prediction/one", whole ? { n: [String(model.n), 1] } : fill, { on, title: true }).concat(when(!whole && !shapes.length, "Prediction/nothing found on an image", { n: String(model.n) }, { on })) : [st("Prediction/the image was not in the run", { n: String(model.n) }, { on })];
     }),
-    ...when(sized && !image.note.scale, "Scale/one", { n: s.scene === "leaf" ? "14.2" : s.scene === "fruit" ? "11.6" : "9.8" }),
+    ...when(sized && !["none", "by agent"].includes(image.note.scale ?? ""), "Scale/one", { n: scaleOf(image, c).toFixed(1) }),
     ...s.values.map((x) => st(s.values.length === 1 || p.subjects.length < 4 ? "Colors/one" : "Colors/many", { name: x.name }, { on: ref("page", x.id), title: true })),
     ...when(p.subjects.length > 3 && !s.values.length, "Colors/many", { name: s.name }, { on: ref("subject", s.id), title: true }),
     ...when(p.subjects.length > 3, "Colors/changed", { name: s.name }, { on: ref("page", "color"), title: true }),
@@ -80,7 +79,7 @@ export function canvas(p: Program, here: Here, v: View): State[] {
 }
 
 function mosaic(p: Program, r: Raster): State[] {
-  return [st("Orthomosaic/same_name", { date: day(r.day), name: orchardName(p, r.orchard) }, { title: true }), ...many(r.areas, "Completed/one area of an orthomosaic"), st("Window layout/one", {}, { on: ref("page", "properties"), title: true })];
+  return [st("Orthomosaic/same_name", { date: day(r.day), name: orchardName(p, r.orchard) }, { title: true }), ...many(r.done.length, "Completed/one area of an orthomosaic"), st("Window layout/one", {}, { on: ref("page", "properties"), title: true })];
 }
 
 /** The plant in a cloud that is in hand: the one asked for, or one that touches its neighbor. */
@@ -101,9 +100,10 @@ export function cloud(p: Program, here: Here, v: View): State[] {
   const beside = x && touching(p, x);
   const ground = p.rasters.find((g) => g.kind === "Ground model" && g.orchard === r.orchard);
   const points = r.kind === "Point cloud";
+  const set = p.heights.get(`${id}/${yearOf(r.day)}`);
   return [
-    ...when(points && r.here && !tooFew(p, id), "Point cloud/one", { n: pointsOn(id) }), ...when(points && !r.here, "Point cloud/not_found"), ...when(points && r.redone, "Point cloud/changed", { date: day(r.redone ?? TODAY) }),
-    ...when(beside && r.here, "Point cloud/two canopies that touch", { n: String(beside?.plot) }, { go: { page: "annotate/cloud", of: r.id, at: beside?.id } }),
+    ...when(points && r.here && !tooFew(p, id) && !set?.cut && !set?.marks, "Point cloud/one", { n: pointsOn(id) }), ...when(points && !r.here, "Point cloud/not_found"), ...when(points && r.redone, "Point cloud/changed", { date: day(r.redone ?? TODAY) }),
+    ...when(beside && r.here && !set?.cut, "Point cloud/two canopies that touch", { n: String(beside?.plot) }, { go: { page: "annotate/cloud", of: r.id, at: beside?.id } }),
     ...when(points && tooFew(p, id), "Point cloud/too few points"), ...when(points && r.off > 0.5, "Point cloud/laid off the plant positions", { n: r.off.toFixed(1) }),
     ...when(!points && ground && r.kind !== "Ground model", "Height model/the ground from another flight", { date: day(ground?.day ?? TODAY) }), ...when(ground?.gaps.includes(id), "Height model/no ground under the canopy"),
   ];

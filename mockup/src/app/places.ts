@@ -1,5 +1,6 @@
 import { inRow, PAGES, pageRow } from "../design";
 import { index, type Program } from "../program";
+import { cloudInHand, firstImage, viewOf } from "../states";
 import type { Here } from "./here";
 
 /** How layout A gets to a page: its place on top, and the row under it. */
@@ -27,6 +28,8 @@ const ONE: Record<string, (p: Program, of: string) => string | undefined> = {
 /** An address as this program can show it. Where there is nothing for a page to be of, it is the page that lists such things. */
 export function settled(here: Here, p: Program): Here {
   if (!p.open && here.page !== "projects") return { ...here, page: "projects", of: undefined, at: undefined };
+  if (here.page === "annotate/image" && !here.of) return { ...here, of: firstImage(p, viewOf(p, here)) };
+  if (here.page === "annotate/cloud" && !here.of) return { ...here, of: cloudInHand(p, here, viewOf(p, here))?.id };
   const one = ONE[here.page];
   if (!one) return here;
   const of = one(p, here.of ?? "");

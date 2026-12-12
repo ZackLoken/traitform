@@ -1,7 +1,9 @@
 import type { ReactElement } from "react";
 
 import { useApp } from "../app/store";
-import { Canvas, CloudPage, Labels, Queue, Subjects } from "./annotate";
+import { Labels, Queue, Subjects } from "./annotate";
+import { CloudPage } from "./cloud";
+import { Canvas } from "./image";
 import { Compare } from "./compare";
 import { Images } from "./images";
 import { Inferences, NewInference, Predictions } from "./inference";

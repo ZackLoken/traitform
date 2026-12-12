@@ -109,6 +109,11 @@ function place(p: Program, c: Capture, image: Image, s: Subject): Thing[] {
   });
 }
 
+const middleOf = ({ box, polygon, point }: Shape["at"]): Point => {
+  if (box) return [box[0] + box[2] / 2, box[1] + box[3] / 2];
+  const all = polygon ?? (point ? [point] : [[-1e6, -1e6]]);
+  return [all.reduce((n, q) => n + q[0], 0) / all.length, all.reduce((n, q) => n + q[1], 0) / all.length];
+};
 const geometry = (s: Subject, x: Thing): Shape["at"] =>
   s.drawn === "box" && !x.outline ? { box: [x.x - x.w, x.y - x.h, x.w * 2, x.h * 2] }
     : s.drawn === "point" ? { point: [x.x, x.y] }
@@ -130,18 +135,17 @@ export function shapesOn(p: Program, c: Capture, image: Image, s: Subject): OnIm
     const ruling = (id: string, seeded: Shape["review"]) => own?.ruled?.[id] ?? seeded;
     const things = thingsOn(p, c, image, s);
     const l = labelingOn(p, image.id, s.id);
-    const at = l ? l.images.indexOf(image.i) : -1;
-    const offers = p.proposals.filter((q) => !q.removed && q.subject === s.id && q.capture === c.id && q.images.includes(image.i));
+    if (s.drawn === "whole image") return wholes(p, c, image, s, l);
+    const offers = p.proposals.filter((q) => !q.removed && !q.fresh && q.subject === s.id && q.capture === c.id && q.images.includes(image.i));
     const offered = offers.map((q) => (q.images.length === 1 ? 1 : Math.min(5, Math.max(1, things.length - 2))));
     const kept = things.slice(0, Math.max(0, things.length - offered.reduce((a, b) => a + b, 0)));
     const value = (x: Thing) => s.values[x.value]?.id ?? null;
     const labels: Shape[] = own?.labels ?? (l ? kept.map((x, i) => {
-      const agents = at < l.byAgent;
+      const agents = l.byAgent.includes(image.i);
       const taken = !agents && i % 7 === 2;
       return {
         id: `${l.id}-${image.i}-${i + 1}`, subject: s.id, value: value(x), at: geometry(s, x), layer: "labels", by: agents ? "agent" : l.by, on: l.on, sure: null,
         review: taken ? { what: "Accepted", by: l.by, on: l.on } : null, edited: !agents && i % 7 === 4 ? { by: "p3", on: later(l.on, 4) > TODAY ? TODAY : later(l.on, 4) } : undefined,
-        flag: p.flags.find((f) => f.image === image.id && f.item === i + 1 && !f.resolved)?.id,
       };
     }) : []);
     let from = kept.length;
@@ -150,13 +154,13 @@ export function shapesOn(p: Program, c: Capture, image: Image, s: Subject): OnIm
       from += offered[k];
       return { id: q.id, shapes: mine.map((x, i): Shape => ({ id: `${q.id}-${image.i}-${i + 1}`, subject: s.id, value: value(x), at: geometry(s, x), layer: q.id, by: "agent", on: q.on, sure: 0.52 + noise(x.seed, 8) * 0.3, review: ruling(`${q.id}-${image.i}-${i + 1}`, i === 2 ? { what: "Rejected", by: "p1", on: TODAY } : null) })).filter((x) => x.review?.what !== "Accepted") };
     });
-    const predictions = p.models.filter((m) => m.subject === s.id && p.inferences.some((r) => r.model === m.id)).map((model) => {
-      let upTo = 0;
-      for (const r of p.inferences.filter((x) => x.model === model.id)) {
-        let left = r.done;
-        for (const id of r.captures) { const n = index(p).capture.get(id)?.count ?? 0; if (id === c.id) upTo = Math.max(upTo, Math.min(n, left)); left -= n; }
-      }
-      const ran = image.i < upTo && !image.note.unreadable;
+    for (const q of p.proposals.filter((x) => x.fresh && !x.removed && x.subject === s.id && x.capture === c.id && x.images.includes(image.i))) {
+      const held = [...labels, ...proposals.flatMap((x) => x.shapes)].map((x) => middleOf(x.at));
+      const bare = things.map((x, i) => ({ x, i })).filter(({ x, i }) => ruling(`${q.id}-${image.i}-${i + 1}`, null) || !held.some(([a, b]) => Math.abs(a - x.x) < Math.max(x.w, 6) && Math.abs(b - x.y) < Math.max(x.h, 6)));
+      proposals.push({ id: q.id, shapes: bare.map(({ x, i }): Shape => ({ id: `${q.id}-${image.i}-${i + 1}`, subject: s.id, value: value(x), at: geometry(s, x), layer: q.id, by: q.by, on: q.on, sure: 0.55 + noise(x.seed, 8) * 0.43, review: ruling(`${q.id}-${image.i}-${i + 1}`, null) })).filter((x) => x.review?.what !== "Accepted") });
+    }
+    const predictions = modelsOn(p, s).map((model) => {
+      const ran = readOn(p, c, image, model);
       const found = ran ? foundOn(p, c, image, s, model) : null;
       const shapes = found ? things.slice(0, found.n).map((x, i): Shape => {
         const turned = x.value === s.values.length - 1 && i < found.turned + 1 && found.turned > 0;
@@ -166,6 +170,29 @@ export function shapesOn(p: Program, c: Capture, image: Image, s: Subject): OnIm
     });
     return { things, labels, proposals, predictions };
   });
+}
+
+/** The models that read images for a subject, and whether one of them read an image. */
+const modelsOn = (p: Program, s: Subject): Model[] => p.models.filter((m) => m.subject === s.id && p.inferences.some((r) => r.model === m.id));
+function readOn(p: Program, c: Capture, image: Image, model: Model): boolean {
+  let upTo = 0;
+  for (const r of p.inferences.filter((x) => x.model === model.id)) {
+    let left = r.done;
+    for (const id of r.captures) { const n = index(p).capture.get(id)?.count ?? 0; if (id === c.id) upTo = Math.max(upTo, Math.min(n, left)); left -= n; }
+  }
+  return image.i < upTo && !image.note.unreadable;
+}
+/** The same for a subject that is the whole image, where an offer is a level or a name with no shape. */
+function wholes(p: Program, c: Capture, image: Image, s: Subject, l: Labeling | null): OnImage {
+  const own = editedOn(p, image.id, s.id);
+  const offer = (id: string, layer: string, by: string, on: string, value: number, sure: number): Shape[] => {
+    const x: Shape = { id: `${id}-${image.i}`, subject: s.id, value: s.values[value]?.id ?? null, at: {}, layer, by, on, sure, review: own?.ruled?.[`${id}-${image.i}`] ?? null };
+    return value < 0 || x.review?.what === "Accepted" ? [] : [x];
+  };
+  const proposals = p.proposals.filter((q) => !q.removed && q.subject === s.id && q.capture === c.id && q.images.includes(image.i) && (!l || own?.ruled?.[`${q.id}-${image.i}`]))
+    .map((q) => ({ id: q.id, shapes: offer(q.id, q.id, q.by, q.on, seenOn(p, c, image, s).by.findIndex((n) => n > 0), 0.6 + noise(seed(image.id), 8) * 0.35) }));
+  const predictions = modelsOn(p, s).map((model) => { const ran = readOn(p, c, image, model); return { model, ran, shapes: ran ? offer(model.id, model.id, model.id, model.on, wholeValue(p, c, image, s, model), 0.5 + noise(seed(image.id), 3) * 0.49) : [] }; });
+  return { things: [], labels: [], proposals, predictions };
 }
 
 /** The level or name people gave a whole image, or the model did, as the place of it in the subject's values. */

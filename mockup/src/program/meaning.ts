@@ -8,6 +8,9 @@ const STATES = ["#3aa7cc", "#bd9a14", "#cc5236"];
 const LEVELS = ["#5fb3ca", "#8fc27a", "#d9c04a", "#e08f3e", "#cc5236"];
 const PLAIN = ["#c7b299", "#d7a3c6", "#9fc3a3", "#e0b878"];
 
+/** Every color a value or a subject can be given. */
+export const PALETTE = [...new Set([...STATES, ...LEVELS, ...PLAIN])];
+
 export const slug = (...words: string[]): string => words.join("-").toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
 export function subjectsOf(named: SubjectName[]): Subject[] {

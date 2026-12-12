@@ -22,7 +22,8 @@ export function sidesOf(p: Program, labelings: Labeling[]): Map<string, Side> {
     for (const l of labelings) {
       const c = capture.get(l.capture);
       if (!c) continue;
-      for (const i of l.images.slice(l.byAgent, l.completed)) {
+      for (const i of l.images.slice(0, l.completed)) {
+        if (l.byAgent.includes(i)) continue;
         const on = plant.get(plantsOn(c, i)[0]);
         if (on) sides.set(imageId(c.id, i), sideOf(l.subject, on));
       }

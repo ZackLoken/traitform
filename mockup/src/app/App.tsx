@@ -3,7 +3,7 @@ import { useLayoutEffect, useMemo } from "react";
 
 import { type Command as Act, type CommandName, COMMANDS, isCommand, isHidden, whyNot } from "../commands/registry";
 import { pageRow } from "../design";
-import { personName, queueOf, shared, yearsOf } from "../program";
+import { day, personName, queueOf, shared, yearsOf } from "../program";
 import { Page } from "../pages";
 import { problemsOf } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
@@ -15,8 +15,21 @@ import { Panes } from "./Panes";
 import { MAIN, ON_PAGE, pagesOf, PLACES, placeOf, rowOf } from "./places";
 import { Search } from "./Search";
 import { change, go, setMe, turn, useApp } from "./store";
+import { agentLeft, agentNext, nextDay } from "./agent";
 import { Asked } from "../forms";
 
+/** What the mockup pushes on by hand: the agent's side of the conversation, and the day. */
+function Pushes() {
+  const p = useApp((s) => s.program);
+  const left = agentLeft(p, useApp((s) => s.stepped));
+  const why = !p.open ? "No project is open" : !p.agentReady ? "TCIP Agent is not set up on this computer" : !left ? "It has said all it has" : undefined;
+  return (
+    <>
+      <button type="button" className="strip-pick" data-push="agent" aria-disabled={why ? true : undefined} data-tip={why ? "Agent's next step" : undefined} data-why={why} onClick={() => { if (!why) agentNext(); }}>Agent's next step</button>
+      <button type="button" className="strip-pick" data-push="day" data-tip="Next day" onClick={nextDay}>{day(p.today, true)}</button>
+    </>
+  );
+}
 /** The switches of the mockup itself, above the window and plainly no part of it. */
 function Strip() {
   const here = useApp((s) => s.here);
@@ -32,8 +45,7 @@ function Strip() {
       {pick("layout", "Layout", (Object.keys(LAYOUTS) as Here["layout"][]).map((x) => [x, `${x}. ${LAYOUTS[x]}`]), (x) => DRAWN.layouts.includes(x))}
       {pick("program", "Program", Object.entries(PROGRAM_NAMES) as [Here["program"], string][])}
       {pick("theme", "Theme", [["dark", "Dark"], ["light", "Light"]])}
-      <button type="button" className="strip-pick" aria-disabled data-tip="Agent's next step" data-why="Not built yet">Agent's next step</button>
-      <button type="button" className="strip-pick" aria-disabled data-tip="Next day" data-why="Not built yet">Nov 16, 2026</button>
+      <Pushes />
       <span className="strip-end">{here.photos === "drawn" ? "Every picture is drawn" : "Made-up program. Pictures are drawn, but for 12 photographs."}</span>
     </div>
   );

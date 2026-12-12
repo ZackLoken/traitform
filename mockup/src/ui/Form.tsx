@@ -12,9 +12,11 @@ interface FormProps {
   /** The name of the one thing to do, what it does, and why it cannot be done yet. */
   main?: string; onMain?: () => void; why?: string | null;
   wide?: number; children: ReactNode; foot?: ReactNode;
+  /** There is nothing to do in it but read. */
+  reads?: boolean;
 }
 /** A dialog with one thing to do. Escape, Cancel and a click beside it leave everything as it was. */
-export function Form({ title, main = title, onMain, why, wide = 460, children, foot }: FormProps) {
+export function Form({ title, main = title, onMain, why, wide = 460, children, foot, reads }: FormProps) {
   return (
     <Dialog.Root open onOpenChange={(open) => { if (!open) shut(); }}>
       <Dialog.Portal>
@@ -24,7 +26,7 @@ export function Form({ title, main = title, onMain, why, wide = 460, children, f
           <div className="form-body">{children}</div>
           <div className="form-foot">
             {foot}<span className="grow" />
-            <Dialog.Close className="chip">Cancel</Dialog.Close>
+            <Dialog.Close className="chip">{reads ? "Close" : "Cancel"}</Dialog.Close>
             {onMain && <button type="button" className="cmd main" aria-disabled={why ? true : undefined} data-tip={why ? main : undefined} data-why={why ?? undefined} data-main onClick={() => { if (!why) onMain(); }}><span>{main}</span></button>}
           </div>
         </Dialog.Content>
@@ -67,9 +69,9 @@ export function Ticks({ name, all, on, onTick, most = 8 }: { name: string; all: 
 const WEEK = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 const NAMES = "January February March April May June July August September October November December".split(" ");
 /** A day, picked on its month. */
-export function DayPick({ name, value, onPick, upTo }: { name: string; value?: Day; onPick: (x: Day) => void; upTo?: Day }) {
+export function DayPick({ name, value, onPick, upTo, near }: { name: string; value?: Day; onPick: (x: Day) => void; upTo?: Day; /** The day whose month it opens on. */ near?: Day }) {
   const today = useApp((s) => s.program.today);
-  const [month, setMonth] = useState((value ?? today).slice(0, 7));
+  const [month, setMonth] = useState((value ?? near ?? today).slice(0, 7));
   const first = `${month}-01`;
   const step = (by: number) => setMonth(later(first, by < 0 ? -1 : 32).slice(0, 7));
   const from = later(first, -((new Date(`${first}T00:00:00Z`).getUTCDay() + 6) % 7));

@@ -1,11 +1,11 @@
-import { Check, CircleDashed, CircleDot, CirclePause, CircleSlash, FileText, Image, Table2 } from "lucide-react";
+import { Check, CircleDashed, CircleDot, CirclePause, CircleSlash, FileText, Image, Pencil, Table2, X } from "lucide-react";
 
-import { turn } from "../app/store";
+import { ask, turn } from "../app/store";
 import { Season } from "../draw/charts";
 import { Field, HUES } from "../draw/Field";
 import { Picture } from "../draw/Picture";
 import {
-  type CapturePlan, day, type Deed, imageId, index, later, nameOf, personName, type ProjectFile, ref, resultOf, sayValue, type Step, TODAY, yearOf, yearsMeasured, yearsOf,
+  type CapturePlan, day, type Deed, imageId, index, later, nameOf, personName, type ProjectFile, ref, resultOf, sayValue, type Step, yearOf, yearsMeasured, yearsOf,
 } from "../program";
 import { ofPage, ofThing } from "../states";
 import { Bar, Filtered, Head, List, needsFirst, Panel, Row, Sized, Table, useHand } from "../ui/parts";
@@ -22,7 +22,7 @@ export function CapturePlans() {
   useHand(x ? ref("plan", x.id) : null);
   if (!rows.length) return <Empty states={ofPage(states)} />;
   const days = rows.map((y) => y.day).sort();
-  const [from, to] = [later(days[0] < TODAY ? days[0] : TODAY, -20), later(days[days.length - 1], 25)];
+  const [from, to] = [later(days[0] < p.today ? days[0] : p.today, -20), later(days[days.length - 1], 25)];
   const t = x.traits.map((id) => index(p).trait.get(id)).find((y) => y?.subject);
   const s = t?.subject ? index(p).subject.get(t.subject) : undefined;
   const found = s ? exampleOf(p, s, s.values.length ? s.values.length - 1 : -1) : null;
@@ -34,7 +34,7 @@ export function CapturePlans() {
         <Sized className="season">{(w, h) => (
           <Season w={w} h={h} from={from} to={to}>{(at, base) => (
             <>
-              <line x1={at(TODAY)} x2={at(TODAY)} y1={4} y2={base} className="today" /><text x={at(TODAY) + 6} y={16} className="soft">Today</text>
+              <line x1={at(p.today)} x2={at(p.today)} y1={4} y2={base} className="today" /><text x={at(p.today) + 6} y={16} className="soft">Today</text>
               {rows.map((y, i) => { const end = at(y.day) > w - 190; return <g key={y.id} style={{ cursor: "pointer" }} onClick={() => turn({ of: y.id }, true)}><line x1={at(y.day)} x2={at(y.day)} y1={30 + (i % 3) * 22} y2={base} className="grid" /><circle cx={at(y.day)} cy={base} r={y === x ? 8 : 5} className={y === x ? "gem" : "visit"} /><text x={at(y.day) + (end ? -7 : 7)} y={38 + (i % 3) * 22} textAnchor={end ? "end" : "start"} className={y === x ? "strong" : "soft"}>{`${day(y.day)}, ${index(p).orchard.get(y.orchard)?.name}`}</text></g>; })}
             </>
           )}</Season>
@@ -53,7 +53,9 @@ const STEP: Record<Step["state"], typeof Check> = { done: Check, now: CircleDot,
 export function Plan() {
   const { p, here, states } = useAll();
   const a = p.agentPlans.find((x) => x.id === here.of) ?? p.agentPlans[0];
-  useHand(a ? ref("agentplan", a.id) : null);
+  const step = a?.steps.find((x) => x.id === here.at);
+  const told_ = p.instructions.find((x) => x.id === here.at);
+  useHand(step ? ref("page", step.id) : told_ ? ref("instruction", told_.id) : a ? ref("agentplan", a.id) : null);
   const page = ofPage(states);
   const told = page.filter((s) => s.key.startsWith("Instruction/"));
   const now = a?.steps.find((s) => s.state === "now" || s.state === "paused");
@@ -66,9 +68,9 @@ export function Plan() {
             <Head states={page.filter((s) => !s.key.startsWith("Instruction/") && s.key !== "Agent plan/many")} title={a.name} />
             <ol className="plan">
               {a.steps.map((s, i) => { const Icon = STEP[s.state]; return (
-                <li key={s.id} className={s.state}><Icon className="i" aria-label={s.state} /><div><b>{s.name}</b><span>{ofThing(states, ref("page", s.id)).map((z) => <Says key={z.key} s={z} />)}{!ofThing(states, ref("page", s.id)).length && s.needs}</span>{s.on && <Name of={s.on} />}</div><i className="n">{i + 1}</i></li>); })}
+                <li key={s.id} className={`${s.state} ${s.id === here.at ? "on" : ""}`} data-step={s.id} onClick={() => turn({ at: s.id === here.at ? undefined : s.id }, true)}><Icon className="i" aria-label={s.state} /><div><b>{s.name}</b><span>{ofThing(states, ref("page", s.id)).map((z) => <Says key={z.key} s={z} />)}{!ofThing(states, ref("page", s.id)).length && s.needs}</span>{s.on && <Name of={s.on} />}</div><i className="n">{i + 1}</i></li>); })}
             </ol>
-            <div className="pair"><Command name="Add step" /><Command name="Edit step" /><Command name="Remove step" /></div>
+            <div className="pair"><Command name="Edit step" on={step ? ref("page", step.id) : undefined} /><Command name="Remove step" on={step ? ref("page", step.id) : undefined} /><Command name="Add step" /></div>
             {seen && <Evidence id={seen.id} />}
             {p.agentPlans.length > 1 && <Section name={page.filter((s) => s.key === "Agent plan/many").map((s) => <Says key={s.key} s={s} plain />)}>{p.agentPlans.map((x) => <div key={x.id} className={`row ${x === a ? "on" : ""}`}>{ofThing(states, ref("agentplan", x.id)).map((s) => <Says key={s.key} s={s} plain />)}<span className="n">{`${x.steps.filter((s) => s.state === "done").length} of ${x.steps.length}`}</span></div>)}</Section>}
           </>
@@ -76,7 +78,7 @@ export function Plan() {
       </div>
       <div className="col panel-col">
         <div className="head-row"><h2>{told.length ? told.map((s) => <Says key={s.key} s={s} plain={s.key !== "Instruction/none"} bare={s.key === "Instruction/none"} />) : "Instructions"}</h2><span className="grow" /><Command name="Add instruction" /></div>
-        {p.instructions.map((x) => <div key={x.id} className={`instruction ${here.at === x.id ? "on" : ""}`}><p>{ofThing(states, ref("instruction", x.id)).some((s) => s.title) ? ofThing(states, ref("instruction", x.id)).filter((s) => s.title).map((s) => <Says key={s.key} s={s} plain />) : x.text}</p><span className="told">{ofThing(states, ref("instruction", x.id)).filter((s) => !s.title).map((s) => <Says key={s.key} s={s} />)}{!x.edited && <span className="soft">{`${personName(p, x.by)}, ${day(x.on)}`}</span>}</span></div>)}
+        {p.instructions.map((x) => <div key={x.id} className={`instruction ${here.at === x.id ? "on" : ""}`} data-instruction={x.id}><p>{ofThing(states, ref("instruction", x.id)).some((s) => s.title) ? ofThing(states, ref("instruction", x.id)).filter((s) => s.title).map((s) => <Says key={s.key} s={s} plain />) : x.text}</p><span className="told">{ofThing(states, ref("instruction", x.id)).filter((s) => !s.title).map((s) => <Says key={s.key} s={s} />)}{!x.edited && <span className="soft">{`${personName(p, x.by)}, ${day(x.on)}`}</span>}<span className="grow" /><button type="button" className="cmd icon" aria-label="Edit instruction" data-tip="Edit" onClick={() => ask("Edit instruction", [ref("instruction", x.id)])}><Pencil className="i" /></button><button type="button" className="cmd icon" aria-label="Remove instruction" data-tip="Remove" onClick={() => ask("Remove", [ref("instruction", x.id)])}><X className="i" /></button></span></div>)}
         {p.traits.some((t) => t.confirmed) && <Section name="Trait definitions"><div className="row"><Name of={ref("page", "project/traits")}>{`${p.traits.filter((t) => t.confirmed).length} confirmed`}</Name></div></Section>}
         {p.rules.length > 0 && <Section name={ofThing(states, ref("page", "rules")).length ? ofThing(states, ref("page", "rules")).map((s) => <Says key={s.key} s={s} plain />) : "Platform rules"}>{p.rules.map((r) => <div key={r} className="rule">{r}</div>)}</Section>}
       </div>
@@ -107,7 +109,7 @@ export function History() {
       <div className="col">
         <Head states={states.filter((s) => !s.key.startsWith("Person/") && s.key !== "History/not_found")}><span className="grow" /><input className="find" aria-label="Search the history" placeholder="Who, what or when" value={here.find ?? ""} onChange={(e) => turn({ find: e.target.value || undefined }, true)} /><Command name="Clear filter" look="icon" /></Head>
         {page.filter((s) => s.key === "History/not_found").map((s) => <div key={s.key} className="none-yet"><Says s={s} /></div>)}
-        {all.length > 0 && <Table<Deed> label="History" rows={all} keyOf={(x) => x.id} columns={[{ name: "Day", get: (x) => day(x.on) }, { name: "Who", get: (x) => <Who id={x.by} /> }, { name: "What", get: (x) => <span className="told"><span className="soft">{x.what}</span>{x.of && <Name of={x.of} />}</span> }]} />}
+        {all.length > 0 && <Table<Deed> label="History" rows={all} keyOf={(x) => x.id} columns={[{ name: "Day", get: (x) => day(x.on) }, { name: "Who", get: (x) => <Who id={x.by} /> }, { name: "What", get: (x) => <span className="told"><span className="soft">{x.what}</span>{x.of && <Name of={x.of} />}{x.of && x.what.startsWith("Removed") && <Command name="Restore" on={x.of} look="small" />}</span> }]} />}
       </div>
     </div>
   );

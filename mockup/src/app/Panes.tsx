@@ -1,4 +1,4 @@
-import { type PointerEvent, type ReactNode, useRef, useState } from "react";
+import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
 
 import { type CommandName, COMMANDS, isCommand, isHidden, whyNot } from "../commands/registry";
 import { pageRow } from "../design";
@@ -6,7 +6,9 @@ import { day, type Message, nameOf, personName, ref } from "../program";
 import { ofPage, ofThing, statesOn } from "../states";
 import { Command, keysOf, Name, Needs, Says } from "../ui/said";
 import { count } from "../words";
-import { useApp } from "./store";
+import { Menu, MenuItem } from "../ui/Menu";
+import { chatNow, isWorking, pass, tell } from "./agent";
+import { ask, useApp } from "./store";
 
 /** The column at the right, as tall as the page, that the agent, Notifications and Help share. */
 
@@ -58,29 +60,42 @@ export function Panes() {
   );
 }
 
-const Said = ({ m }: { m: Message }) => <div className={m.from === "person" ? "mine" : "theirs"}>{m.text.map((x, i): ReactNode => (typeof x === "string" ? x : <Name key={i} of={x} />))}</div>;
+/** Outline a command where it stands, for as long as it takes to see it. */
+function outline(name: string): void {
+  const el = [...document.querySelectorAll<HTMLElement>(`[data-window] [data-command="${name}"]`)].find((x) => x.offsetParent) ?? document.querySelector<HTMLElement>("[data-window] [aria-label='More actions']");
+  if (!el) return;
+  el.classList.remove("shown"); void el.offsetWidth; el.classList.add("shown");
+  el.addEventListener("animationend", () => el.classList.remove("shown"), { once: true });
+}
+const Said = ({ m }: { m: Message }) => <div className={m.from === "person" ? "mine" : "theirs"}>{m.text.map((x, i): ReactNode => (typeof x === "string" ? x : x.kind === "command" ? <button type="button" key={i} className="link" data-shows={x.id} onClick={() => outline(x.id)}>{x.id}</button> : <Name key={i} of={x}>{x.kind === "page" ? pageRow(x.id).name : undefined}</Name>))}{m.offer && <span className="pair"><button type="button" className="cmd small" onClick={() => ask("Add instruction", [{ kind: "chat", id: `offer ${m.offer}` }])}>Fill it in</button></span>}</div>;
 
 function Agent() {
   const p = useApp((s) => s.program);
   const here = useApp((s) => s.here);
   const hand = useApp((s) => s.hand);
   const states = statesOn(p, here, "agent");
-  const [now, ...rest] = p.chats;
+  const open = useApp((s) => s.chat);
+  const asking = useApp((s) => s.asking);
+  const now = chatNow(p, open);
+  const rest = p.chats.filter((c) => c !== now);
+  const foot = useRef<HTMLDivElement>(null);
+  useEffect(() => { foot.current?.scrollIntoView({ block: "end" }); }, [now?.id, now?.messages.length]);
   const page = ofPage(states);
   return (
     <>
       <div className="pane-acts">
         {page.filter((s) => s.key === "Chat/many").map((s) => <Says key={s.key} s={s} plain />)}<span className="grow" />
-        <Command name="New chat" look="icon" /><Command name="Earlier chats" look="icon" /><Command name="Stop" look="icon" />
+        <Command name="New chat" look="icon" />{rest.length > 0 && <Menu label="Earlier chats" command="Earlier chats" right>{(close) => rest.map((c) => <MenuItem key={c.id} name={nameOf(p, ref("chat", c.id))} onPick={() => { close(); useApp.setState({ chat: c.id }); }} />)}</Menu>}{isWorking(p, open) && <Command name="Stop" look="icon" />}
       </div>
       <div className="pane-body talk">
         <Needs all={page.filter((s) => s.key === "Chat/not_found")} />
-        {rest.map((c) => <div key={c.id} className="row told">{ofThing(states, ref("chat", c.id)).map((s, i) => <Says key={i} s={s} plain={!!s.title} />)}</div>)}
+        {rest.slice(0, 4).map((c) => <div key={c.id} className="row told" role="button" tabIndex={0} data-chat={c.id} onClick={() => useApp.setState({ chat: c.id })}>{ofThing(states, ref("chat", c.id)).map((s, i) => <Says key={i} s={s} plain={!!s.title} />)}</div>)}
         {!now && page.filter((s) => s.key === "Chat/none").map((s) => <div key={s.key} className="none-yet"><Says s={s} plain /></div>)}
-        {now && <div className="chat"><h3>{ofThing(states, ref("chat", now.id)).filter((s) => s.title).map((s) => <Says key={s.key} s={s} plain />)}</h3>{now.messages.map((m, i) => <Said key={i} m={m} />)}{ofThing(states, ref("chat", now.id)).filter((s) => !s.title).map((s) => <div key={s.key} className="wait"><Says s={s} />{s.key === "Chat/waits for a person" && <span className="pair"><Command name="Approve" look="small" /><Command name="Return" look="small" /></span>}</div>)}</div>}
+        {now && <div className="chat"><h3>{ofThing(states, ref("chat", now.id)).filter((s) => s.title).map((s) => <Says key={s.key} s={s} plain />)}</h3>{now.messages.map((m, i) => <Said key={i} m={m} />)}{ofThing(states, ref("chat", now.id)).filter((s) => !s.title).map((s) => <div key={s.key} className="wait"><Says s={s} />{s.key === "Chat/waits for a person" && <span className="pair"><Command name="Approve" on={ref("chat", now.id)} look="small" /><Command name="Return" on={ref("chat", now.id)} look="small" /></span>}</div>)}</div>}
+        <div ref={foot} />
       </div>
       <div className="with">{pageRow(here.page).name}{hand ? `, ${nameOf(p, hand)}` : ""}</div>
-      <div className="ask"><input aria-label="Ask TCIP Agent" placeholder="Ask TCIP Agent" disabled={!p.agentReady} /><Command name="Ask TCIP Agent" look="icon" /></div>
+      <div className="ask"><input data-ask aria-label="Ask TCIP Agent" placeholder="Ask TCIP Agent" disabled={!p.agentReady} value={asking} onChange={(e) => useApp.setState({ asking: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter" && asking.trim()) { tell(asking, Object.keys(COMMANDS) as CommandName[]); useApp.setState({ asking: "" }); } }} /><Command name="Ask TCIP Agent" look="icon" /></div>
     </>
   );
 }
@@ -88,6 +103,7 @@ function Agent() {
 /** How many problems are listed before the rest is asked for. */
 const WORST = 8;
 function Notifications() {
+  useEffect(() => () => { if (useApp.getState().program.events?.some((e) => e.isNew)) pass((q) => ({ events: q.events.map((e) => ({ ...e, isNew: false })) })); }, []);
   const [every, setEvery] = useState(false);
   const p = useApp((s) => s.program);
   const here = useApp((s) => s.here);

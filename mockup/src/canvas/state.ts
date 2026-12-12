@@ -1,0 +1,30 @@
+import type { Point, Shape } from "../program";
+
+/** What the canvas remembers, and what a hand is in the middle of on it. */
+
+export type Tool = "Select" | "Pan" | "Box" | "Polygon" | "Point" | "Freehand" | "Cut" | "Add point" | "Remove point" | "Set scale" | "Move top" | "Move ground" | "Classify points";
+/** What a hand is in the middle of, before it is a change. */
+export type Draft =
+  | { kind: "box"; a: Point; b: Point } | { kind: "line"; a: Point; b: Point; done?: boolean } | { kind: "free"; points: Point[] }
+  | { kind: "polygon"; points: Point[]; to: Point } | { kind: "shape"; id: string; at: Shape["at"] } | { kind: "areas"; cuts: number[] };
+/** What the canvas remembers from one image to the next. */
+export interface Canvas {
+  tool: Tool; snap: boolean;
+  /** Labels picked beside the item in hand. */
+  also: string[];
+  /** Layers and values that are not drawn, layers added to an image's own, and layers taken out of them. */
+  off: string[]; added: string[]; out: string[];
+  /** The least confidence a prediction is drawn with. */
+  sure: number;
+  /** What the strip steps through: one named filter, or everything. */
+  only: string | null;
+  /** The proposal or prediction that is being changed before it is accepted. */
+  editing: string | null;
+  /** The value the next shape of a subject gets. */
+  next: Record<string, string>;
+  /** Whether one person's answer is taken for every image two people still differ on. */
+  all: boolean;
+  /** What the points in the next box of a cloud are. */
+  kind: number;
+}
+export const FRESH: Canvas = { tool: "Select", snap: true, also: [], off: [], added: [], out: [], sure: 0.5, only: null, editing: null, next: {}, all: false, kind: 1 };

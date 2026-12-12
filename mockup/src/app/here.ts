@@ -8,6 +8,8 @@ export interface Here {
   program: ProgramId;
   theme: "dark" | "light";
   photos: "all" | "drawn";
+  /** Another project of the program than its own, where one was opened. */
+  project?: string;
   page: string;
   /** The thing the page is of, or the one in hand on it. */
   of?: string;
@@ -46,7 +48,7 @@ export function readHere(search: string): Here {
   const page = one("page", PAGES.map((x) => x.id), homeOf(program));
   return {
     version: Number(one("version", DRAWN.versions.map(String), "3")), layout: one("layout", DRAWN.layouts, "A"), program, theme: one("theme", ["dark", "light"], "dark"), photos: one("photos", ["all", "drawn"], "all"), page,
-    of: q.get("of") ?? undefined, at: q.get("at") ?? undefined, subject: q.get("subject") ?? undefined, by: q.get("by") ?? undefined, find: q.get("find") ?? undefined, ask: q.get("ask") ?? undefined, about: q.get("about") ?? undefined,
+    project: q.get("project") ?? undefined, of: q.get("of") ?? undefined, at: q.get("at") ?? undefined, subject: q.get("subject") ?? undefined, by: q.get("by") ?? undefined, find: q.get("find") ?? undefined, ask: q.get("ask") ?? undefined, about: q.get("about") ?? undefined,
     orchards: listed(q.get("orchards")), years: listed(q.get("years")).map(Number), panes: listed(q.get("panes")),
   };
 }

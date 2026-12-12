@@ -1,7 +1,7 @@
 import { seasonOf, yearOf } from "./dates";
 import { imageId, shotsOf, whereOf } from "./images";
 import { worked } from "./memo";
-import type { Capture, Plant, Program } from "./types";
+import type { Capture, Plant, Program, ProjectRow } from "./types";
 
 const byId = <T extends { id: string }>(all: T[]): Map<string, T> => new Map(all.map((x) => [x.id, x]));
 
@@ -40,7 +40,7 @@ const movedTo = worked("moved to", (p) => {
   return all;
 });
 
-const movedFrom = worked("moved from", (p) => new Set([...p.notes].flatMap(([id, note]) => (note.plant ? [whereOf(id)[0]] : []))));
+const movedFrom = worked("moved from", (p) => new Set([...p.notes].flatMap(([id, note]) => (note.plant || note.unmatched ? [whereOf(id)[0]] : []))));
 
 /** The images that show a plant, by capture, of one scene and year where they are given, with any that were moved to it and none that were moved away. */
 export function imagesOfPlant(p: Program, plant: Plant, scene?: string, year?: number): { capture: Capture; at: number[] }[] {
@@ -49,12 +49,14 @@ export function imagesOfPlant(p: Program, plant: Plant, scene?: string, year?: n
   return p.captures.filter((c) => c.orchard === plant.orchard && (year === undefined || (c.scene === scene && captureYear(p, c) === year))).flatMap((capture) => {
     const own = shotsOf(capture, plant.id, placeIn.get(capture.id)?.get(plant.id) ?? -1);
     if (!moved.length && !movedFrom(p).has(capture.id)) return own.length ? [{ capture, at: own }] : [];
-    const kept = own.filter((i) => { const n = p.notes.get(imageId(capture.id, i)); return !n?.plant || n.plant.id === plant.id; });
+    const kept = own.filter((i) => { const n = p.notes.get(imageId(capture.id, i)); return !n?.unmatched && (!n?.plant || n.plant.id === plant.id); });
     const at = [...new Set([...kept, ...moved.filter(([id]) => id === capture.id).map(([, i]) => i)])].sort((a, b) => a - b);
     return at.length ? [{ capture, at }] : [];
   });
 }
 
+/** A project of the list as it stands: the open one by what it holds now. */
+export const projectNow = (p: Program, x: ProjectRow): ProjectRow => (x.id === p.open ? { ...x, crops: p.crops.filter((c) => c.found).map((c) => c.name), orchards: p.orchards.length, images: p.captures.reduce((n, c) => n + c.count, 0) } : x);
 export const methodNow = (p: Program, trait: string) => p.methods.find((m) => m.trait === trait && m.state === "in use") ?? null;
 /** A name of a list by itself, and one that several share with what each sits in. */
 export const shared = (names: string[], name: string): boolean => names.filter((x) => x === name).length > 1;

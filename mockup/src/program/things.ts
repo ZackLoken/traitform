@@ -1,5 +1,6 @@
 import type { To } from "../app/here";
 import { day } from "./dates";
+import { plantsFor } from "./picked";
 import { imageOf, whereOf } from "./images";
 import { index, shared } from "./look-up";
 import { once } from "./memo";
@@ -10,7 +11,7 @@ import { ref } from "./types";
 
 const familyName = (f: Family): string => (f.pollen ? `${f.seed} × ${f.pollen}` : `${f.seed}, open pollinated`);
 /** A trait or a subject with its crop after it where two crops have one of the same name. */
-const withCrop = (p: Program, x: Trait | Subject): string => {
+export const withCrop = (p: Program, x: Trait | Subject): string => {
   const all: { name: string }[] = "means" in x ? p.traits : p.subjects;
   return shared(all.map((y) => y.name), x.name) ? `${x.name}, ${index(p).crop.get(x.crop)?.name}` : x.name;
 };
@@ -29,7 +30,9 @@ const runName = (p: Program, x: Run | Sweep): string => `${"trials" in x ? "Swee
 export const modelName = (p: Program, m: Model): string => `Model ${m.n}, ${subjectName(p, m.subject)}`;
 const find = <T extends { id: string }>(all: T[], id: string): T | undefined => all.find((x) => x.id === id);
 
-export function nameOf(p: Program, { kind, id }: Ref): string {
+/** The name of a thing, and of one that was taken out, the name it had. */
+export const nameOf = (p: Program, r: Ref): string => called(p, r) || (p.removed.find((x) => x.of.kind === r.kind && x.of.id === r.id)?.name ?? "");
+function called(p: Program, { kind, id }: Ref): string {
   const at = index(p);
   switch (kind) {
     case "project": return find(p.projects, id)?.name ?? "";
@@ -68,6 +71,8 @@ export function nameOf(p: Program, { kind, id }: Ref): string {
     case "instruction": return find(p.instructions, id)?.text ?? "";
     case "file": { const f = find(p.files, id); return f ? (shared(p.files.map((y) => y.name), f.name) ? `${f.name}, in ${f.folder}` : f.name) : ""; }
     case "report": { const n = find(p.reports, id); return n ? `Report of ${day(n.on)}` : ""; }
+    case "picked": { const [o, words] = id.split("/"); const n = plantsFor(p, { kind, id }).length; return n === 1 ? `Plot ${words}${p.orchards.length > 1 ? `, ${orchardName(p, o)}` : ""}` : `${n.toLocaleString("en-US")} plants${p.orchards.length > 1 ? `, ${orchardName(p, o)}` : ""}`; }
+    case "removed": return find(p.removed, id)?.name ?? "";
     case "flag": return find(p.flags, id)?.text ?? "";
     default: return id;
   }
@@ -111,7 +116,7 @@ export function pageOf(p: Program, { kind, id }: Ref): To {
     case "instruction": return { page: "project/plan", at: id };
     case "chat": return { page: "project/plan", panes: ["agent"] };
     case "file": return { page: "project/files", of: id };
-    case "flag": { const f = find(p.flags, id); return { page: "annotate/image", of: f?.image, at: f ? String(f.item) : undefined }; }
+    case "flag": { const f = find(p.flags, id); return { page: "annotate/image", of: f?.image, at: f?.shape ?? undefined }; }
     default: return { page: id };
   }
 }

@@ -5,7 +5,7 @@ import { Curve, sayAt, ticks } from "../draw/charts";
 import { Field, Key, SIDE_HUES } from "../draw/Field";
 import { colorOf, Mark, Picture, sizeOf } from "../draw/Picture";
 import {
-  type Accession, type Capture, choicesFor, countSides, day, foundIn, imageAt, imageId, index, type Labeling, labelsIn, type Model, nameOf, noise, type Orchard, orchardName, personName, type Plant, type Program, ref, resultOf, sayValue, seedOf, type Shape, shapesOn, type Side, SIDES, sideOf, sidesOf, type Subject, type Trait, usedBy, whereOf, yearsOf,
+  type Accession, type Capture, type Changed, changesOf, choicesFor, countSides, day, foundIn, imageAt, index, labelsIn, type Model, nameOf, type Orchard, orchardName, personName, type Plant, type Program, ref, resultOf, sayValue, type Shape, shapesOn, type Side, SIDES, sideOf, sidesOf, type Subject, type Trait, usedBy, whereOf, yearsOf,
 } from "../program";
 import { alike, type Half, ofThing, pairIn, type State } from "../states";
 import { Head, Sized, Table, useHand } from "../ui/parts";
@@ -20,12 +20,6 @@ import { Both, SideBar, wrongOf } from "./training";
 
 interface Beside { a: ReactNode; b: ReactNode; left: ReactNode; right: ReactNode; rows: [string, ReactNode, ReactNode][]; over?: ReactNode; rests?: ReturnType<typeof usedBy> }
 
-type Change = "added" | "removed" | "changed";
-/** What a version of some labels changed, on which images. */
-function changesOf(l: Labeling, n: number): { id: string; what: Change; at: number }[] {
-  const of = l.versions.find((x) => x.n === n)?.changed ?? 0;
-  return [...l.images].sort((a, b) => noise(a, n, 5) - noise(b, n, 5)).slice(0, of).map((i) => { const id = imageId(l.capture, i); const dice = noise(seedOf(id), n, 6); return { id, what: dice < 0.45 ? "added" : dice < 0.7 ? "removed" : "changed", at: noise(seedOf(id), n, 7) }; });
-}
 function Labeled({ p, s, shapes, id, lit, gone }: { p: Program; s: Subject; shapes: Shape[]; id: string; lit?: Shape; gone?: boolean }) {
   const px = sizeOf(p, id)[0] / 320;
   return <Picture id={id} wide={900}>{shapes.map((x) => <Mark key={x.id} x={x} color={colorOf(s, x.value)} line={x === lit && gone ? "proposal" : "label"} px={px} on={x === lit} />)}</Picture>;
@@ -38,7 +32,7 @@ function labelings(p: Program, a: Half, b: Half, at: number): Beside | null {
   const [one, two] = [Number(a.rest), Number(b.rest)];
   const all = l.versions.filter((x) => x.n > Math.min(one, two) && x.n <= Math.max(one, two)).flatMap((x) => changesOf(l, x.n));
   const c = all[at] ?? all[0];
-  const tally = (what: Change) => all.filter((x) => x.what === what).length;
+  const tally = (what: Changed["what"]) => all.filter((x) => x.what === what).length;
   const person = (n: number) => { const v = l.versions.find((x) => x.n === n); return v ? `${personName(p, v.by)}, ${day(v.on)}` : ""; };
   const shapes = c ? shapesOn(p, index(p).capture.get(l.capture) as Capture, imageAt(p, index(p).capture.get(l.capture) as Capture, whereOf(c.id)[1]), s).labels : [];
   const lit = shapes[Math.floor((c?.at ?? 0) * shapes.length)];

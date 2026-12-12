@@ -1,10 +1,14 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { type CommandName, COMMANDS } from "../commands/registry";
+
 interface Props {
   /** The name of the button, for a reader of the screen. */
   label: string;
-  face: ReactNode;
+  face?: ReactNode;
+  /** The command it stands for, whose icon and key it then has. */
+  command?: CommandName;
   className?: string;
   tip?: string;
   about?: string;
@@ -17,7 +21,8 @@ interface Props {
 
 /** A button that opens a list, or a small picker, beside itself. Escape and a click elsewhere
  *  close it; the arrow keys move in it. */
-export function Menu({ label, face, className, tip, about, right, dialog, children }: Props) {
+export function Menu({ label, face, command, className = "cmd icon", tip, about, right, dialog, children }: Props) {
+  const Icon = command && COMMANDS[command].icon;
   const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -70,11 +75,12 @@ export function Menu({ label, face, className, tip, about, right, dialog, childr
         aria-haspopup={dialog ? "dialog" : "menu"}
         aria-expanded={open}
         className={className}
-        data-tip={open ? undefined : tip}
+        data-command={command}
+        data-tip={open ? undefined : command ? `${command}${tip ? `: ${tip}` : ""}` : tip}
         data-about={about}
         onClick={() => setOpen(!open)}
       >
-        {face}
+        {Icon && <Icon className="i" />}{face}
       </button>
       {open &&
         createPortal(

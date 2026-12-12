@@ -36,15 +36,15 @@ export const Who = ({ id }: { id: string }) => { const p = useApp((s) => s.progr
 /** A command as a button. One that cannot act says why on hover and on focus; one that can never apply is not there. */
 export function Command({ name, on, look = "chip", children }: { name: CommandName; on?: Ref | null; look?: "chip" | "icon" | "main" | "small"; children?: ReactNode }) {
   useApp((s) => s.here); useApp((s) => s.program); useApp((s) => s.hand);
-  const tool = useApp((s) => s.tool);
+  useApp((s) => s.canvas);
   const at = atNow(on);
   if (isHidden(name, at)) return null;
-  const { icon: Icon, run, tip } = COMMANDS[name] as Entry;
+  const { icon: Icon, run, tip, isOn } = COMMANDS[name] as Entry;
   const why = whyNot(name, at);
   const label = children ?? name;
   return (
     <button
-      type="button" aria-label={name} aria-disabled={why ? true : undefined} aria-pressed={name === "Select" || name === "Pan" ? tool === name : undefined} data-command={name}
+      type="button" aria-label={name} aria-disabled={why ? true : undefined} aria-pressed={isOn?.()} data-command={name}
       data-tip={look === "icon" || why || (COMMANDS[name] as Entry).keys ? `${name}${tip?.() ? `: ${tip?.()}` : ""}${keysOf(name) ? `  ${keysOf(name)}` : ""}` : undefined} data-why={why ?? undefined}
       className={`cmd ${look}`} onClick={(e) => { e.stopPropagation(); if (!why) run?.(atNow(on)); }}
     >

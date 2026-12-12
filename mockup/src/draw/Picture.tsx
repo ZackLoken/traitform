@@ -2,7 +2,7 @@ import { type ReactNode, useLayoutEffect, useRef } from "react";
 
 import { useApp } from "../app/store";
 import { go } from "../app/store";
-import { type Capture, imageOf, index, type Point, type Program, type Shape, type Subject } from "../program";
+import { type Capture, imageOf, index, type Line, type Point, type Program, type Shape, sizeOfImage, type Subject } from "../program";
 import { lost } from "../states";
 import { drawPicture } from "./scene";
 
@@ -31,7 +31,7 @@ export function pictureOf(p: Program, id: string, wide: number): HTMLCanvasEleme
 export const cannotOpen = (p: Program, c: Capture | undefined, note?: { unreadable?: string }): string | null => (c && lost(p, [c]).length ? "Not found" : note?.unreadable ? "Unreadable" : null);
 
 /** The size of an image in its own pixels. */
-export const sizeOf = (p: Program, id: string): [number, number] => { const x = imageOf(p, id); return x?.photo?.size ?? index(p).camera.get(index(p).capture.get(x?.capture ?? "")?.camera ?? "")?.size ?? [3200, 2400]; };
+export const sizeOf = (p: Program, id: string): [number, number] => { const x = imageOf(p, id); return x ? sizeOfImage(p, x) : [3200, 2400]; };
 
 /** An image drawn by code, at so many pixels across. */
 export function Drawing({ id, wide }: { id: string; wide: number }) {
@@ -68,7 +68,6 @@ export function Picture({ id, wide = 320, className = "", children, opens = true
 }
 
 const points = (all: Point[]): string => all.map((x) => x.join(",")).join(" ");
-export type Line = "label" | "unreviewed" | "proposal" | "prediction";
 /** The middle top of a shape, where its tag stands. */
 export function topOf({ at }: Shape): Point {
   if (at.box) return [at.box[0] + at.box[2] / 2, at.box[1]];
@@ -83,15 +82,19 @@ export function Mark({ x, color, line, on, held, px = 1, onPick }: { x: Shape; c
     style: onPick ? { cursor: "pointer" } : undefined, onClick: onPick,
   };
   const { box, polygon, point } = x.at;
+  if (!box && !polygon && !point) return null;
   const top = topOf(x);
+  const xs = polygon ? polygon.map((q) => q[0]) : box ? [box[0], box[0] + box[2]] : [];
+  const room = (Math.max(...xs) - Math.min(...xs)) / px;
+  const every = polygon ? Math.max(1, Math.ceil((polygon.length * 11) / (room * 3))) : 1;
   return (
     <g data-shape={x.id} data-value={x.value ?? ""}>
       {box && <rect x={box[0]} y={box[1]} width={box[2]} height={box[3]} rx={2 * px} {...look} />}
       {polygon && <polygon points={points(polygon)} strokeLinejoin="round" {...look} />}
       {point && <circle cx={point[0]} cy={point[1]} r={7 * px} {...look} />}
       {line === "unreviewed" && <circle cx={top[0]} cy={top[1]} r={4 * px} fill="#161616" stroke={color} strokeWidth={1.75 * px} />}
-      {held && box && [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b]) => <rect key={`${a}${b}`} x={box[0] + a * box[2] - 3.5 * px} y={box[1] + b * box[3] - 3.5 * px} width={7 * px} height={7 * px} rx={1.5 * px} fill="#fff" stroke="#161616" strokeWidth={px} />)}
-      {held && polygon?.filter((_, i) => i % 2 === 0).map(([a, b]) => <circle key={`${a},${b}`} cx={a} cy={b} r={3 * px} fill="#fff" stroke="#161616" strokeWidth={px} />)}
+      {held && box && room > 22 && [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b]) => <rect key={`${a}${b}`} x={box[0] + a * box[2] - 3.5 * px} y={box[1] + b * box[3] - 3.5 * px} width={7 * px} height={7 * px} rx={1.5 * px} fill="#fff" stroke="#161616" strokeWidth={px} />)}
+      {held && room > 30 && polygon?.filter((_, i) => i % every === 0).map(([a, b]) => <circle key={`${a},${b}`} cx={a} cy={b} r={3 * px} fill="#fff" stroke="#161616" strokeWidth={px} />)}
     </g>
   );
 }

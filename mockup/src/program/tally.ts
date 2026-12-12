@@ -1,5 +1,5 @@
 import { type Day, TODAY } from "./dates";
-import { imageAt } from "./images";
+import { imageAt, whereOf } from "./images";
 import { imagesOfPlant, index, methodNow } from "./look-up";
 import { once, worked } from "./memo";
 import { noise } from "./rand";
@@ -45,7 +45,7 @@ export function labelsIn(p: Program, l: Labeling): { n: number; by: number[] } {
 export const labelCount = (p: Program, all: Labeling[]): number => all.reduce((n, l) => n + labelsIn(p, l).n, 0);
 /** The labels the agent wrote that nobody has looked at. */
 export const unreviewed = (p: Program, l: Labeling): number =>
-  once(p, `unreviewed/${l.id}`, () => { void p.labelings; return l.images.slice(0, l.byAgent).reduce((n, i) => n + shapesOn(p, captureOfLabeling(p, l), imageAt(p, captureOfLabeling(p, l), i), subjectOf(p, l.subject)).labels.filter((x) => x.by === "agent" && !x.review).length, 0); });
+  once(p, `unreviewed/${l.id}`, () => { void p.labelings; return l.byAgent.reduce((n, i) => n + shapesOn(p, captureOfLabeling(p, l), imageAt(p, captureOfLabeling(p, l), i), subjectOf(p, l.subject)).labels.filter((x) => x.by === "agent" && !x.review).length, 0); });
 
 /** The proposals of a set that nobody has ruled on, and those that were. */
 export function offeredIn(p: Program, id: string): { open: number; ruled: number; images: string[] } {
@@ -59,13 +59,14 @@ export function offeredIn(p: Program, id: string): { open: number; ruled: number
   });
 }
 
+const subjectHere = (p: Program, image: string): string => { const [of] = whereOf(image); const c = index(p).capture.get(of); return (p.labelings.find((l) => l.capture === of)?.subject ?? p.subjects.find((s) => s.scene === c?.scene)?.id) as string; };
 export interface Waiting { image: string; subject: string; why: string; sure: number }
 /** The images a person should look at next: what two people differ on, proposals, flags, and then what the model is least certain of. */
 export const queueOf = worked("queue", (p): Waiting[] => {
   const all: Waiting[] = [];
   const add = (image: string, subject: string, why: string, sure: number) => { if (!all.some((x) => x.image === image)) all.push({ image, subject, why, sure }); };
   for (const l of p.labelings) if (l.second?.open) l.images.slice(0, l.second.open).forEach((i, k) => add(`${l.capture}-${i + 1}`, l.subject, "Labeled differently", k / 1000));
-  for (const f of p.flags) if (!f.resolved) add(f.image, "tassel", "Flagged", 0.1);
+  for (const f of p.flags) if (!f.resolved) add(f.image, p.subjects.find((s) => f.shape?.includes(`-${s.id}-`))?.id ?? subjectHere(p, f.image), "Flagged", 0.1);
   for (const q of p.proposals) if (!q.removed) for (const i of q.images) add(`${q.capture}-${i + 1}`, q.subject, "Proposals", 0.2);
   if (p.queue) {
     const s = subjectOf(p, p.queue.subject);

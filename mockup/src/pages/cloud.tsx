@@ -1,0 +1,72 @@
+import { type ReactNode, useMemo, useState } from "react";
+
+import { turn, useApp } from "../app/store";
+import { classify, cutOff, notRead, reviewedIn, setLines } from "../canvas/heights";
+import { paint } from "../canvas/view";
+import { Above, CLASSES, MINE, Points, Slice, Surface, useStand } from "../draw/Cloud";
+import { Field, HUES, Key } from "../draw/Field";
+import { day, index, nameOf, plotName, type Raster, ref, resultOf, sayValue, yearOf } from "../program";
+import { asksFor, cloudInHand, ofPage, tooFew, treeIn } from "../states";
+import { Menu, MenuItem } from "../ui/Menu";
+import { Big, Row, Sized, useHand } from "../ui/parts";
+import { Command, Facts, Name, Needs, Who } from "../ui/said";
+import { count } from "../words";
+import { Section, useAll } from "./kit";
+
+/** One plant in a point cloud or a height model, seen four ways, with its top and its ground to drag. */
+
+const HINTS: Record<string, string> = { "Move top": "Click where the top is, in the slice", "Move ground": "Click where the ground is, in the slice", Cut: "Draw a line between the two plants, from above", "Classify points": "Drag a box round the points, in the slice or from above" };
+
+export function CloudPage() {
+  const { p, here, v, states } = useAll();
+  const tool = useApp((s) => s.canvas.tool);
+  const kind = useApp((s) => s.canvas.kind);
+  const [lines, setDrag] = useState<{ top: number; ground: number } | null>(null);
+  const r = cloudInHand(p, here, v);
+  const id = r ? treeIn(p, r, here.at) : "";
+  const o = index(p).orchard.get(r?.orchard ?? "");
+  const thin = r ? tooFew(p, id) : false;
+  const year = r ? yearOf(r.day) : 0;
+  const set = p.heights.get(`${id}/${year}`);
+  const s = useStand(p, (r ?? p.rasters[0]) as Raster, (o ?? p.orchards[0]) as never, id, thin, set);
+  const lit = useMemo(() => new Set([id]), [id]);
+  useHand(r ? ref("plant", id) : null);
+  if (!r || !o || !s) return <div className="empty"><div><h1>No point cloud and no height model</h1></div></div>;
+  const x = index(p).plant.get(id);
+  const traits = p.traits.filter((t) => t.kind === "3D size" && t.crop === x?.crop);
+  const unseen = states.find((z) => z.key === "Height model/no ground under the canopy");
+  const page = ofPage(states);
+  const value = (t: (typeof traits)[number]) => resultOf(p, t.id, year).values.find((z) => z.plant.id === id);
+  const points = r.kind === "Point cloud";
+  const now = lines ?? { top: set?.top ?? s.high, ground: set?.ground ?? 0 };
+  const said = `${(now.top - now.ground).toFixed(1)} m`;
+  const all = (index(p).plantsIn.get(o.id) ?? []).filter((y) => y.state === "alive" && y.nth === 1).length;
+  const view = (name: string, n: ReactNode, children: (w: number, h: number) => ReactNode) => <figure className="view" data-view={name}><figcaption><span>{name}</span><span>{n}</span></figcaption><Sized className="well">{children}</Sized></figure>;
+  const boxed = (from: "slice" | "above") => (tool === "Classify points" ? (box: [number, number, number, number]) => classify({ kind, from, box }) : undefined);
+  return (
+    <div className="two">
+      <div className="quad">
+        {view(points ? "Points" : "Surface", x ? <Name of={ref("plant", x.id)}>{plotName(x)}</Name> : null, (w, h) => <>{r.here ? (points ? <Points w={w} h={h} s={s} /> : <Surface w={w} h={h} s={s} bare={r.kind === "Ground model"} ground={r.kind !== "Canopy height model"} />) : <span className="shut-picture">File not found</span>}
+          <div className="tools" data-tools><div>
+            <Command name="Move top" look="icon" /><Command name="Move ground" look="icon" />{points && <Command name="Cut" look="icon" />}
+            {points && r.here && <Menu label="Classify points" command="Classify points">{(close) => [...CLASSES, ["This plant", MINE, ""] as const].map(([name, k]) => <MenuItem key={name} name={name} checked={tool === "Classify points" && kind === k} onPick={() => { close(); paint({ tool: "Classify points", kind: k }); }} />)}</Menu>}
+          </div></div>{HINTS[tool] && <span className="hint">{HINTS[tool]}</span>}</>)}
+        {view("Slice", null, (w, h) => (r.here ? <Slice w={w} h={h} s={s} lines={now} said={thin && !set && !lines ? "No height" : said} unseen={unseen ? "Ground read from around it" : null} put={tool === "Move top" ? "top" : tool === "Move ground" ? "ground" : null} onDrag={setDrag} onDrop={(to) => { setDrag(null); setLines(to.top, to.ground); if (tool.startsWith("Move")) paint({ tool: "Select" }); }} onBox={boxed("slice")} /> : null))}
+        {view("From above", `${(s.wide * 2).toFixed(1)} m wide`, (w, h) => (r.here ? <Above w={w} h={h} s={s} cut={set?.cut} onCut={tool === "Cut" ? cutOff : undefined} onBox={boxed("above")} /> : null))}
+        {view("Orchard", <Name of={ref("orchard", o.id)} />, () => <Field orchard={o} lit={lit} color={(y) => (y.id === id ? "#fff" : p.heights.has(`${y.id}/${year}`) ? HUES[2] : HUES[0])} onPick={(y) => turn({ at: y.id }, true)} />)}
+      </div>
+      <aside className="panel" data-panel>
+        <div className="head-row"><h1>{x && <Name of={ref("plant", x.id)}>{plotName(x)}</Name>}</h1><span className="grow" /><Command name="Previous plant" look="icon" /><Command name="Next plant" look="icon" /></div>
+        <p className="soft"><Name of={ref("raster", r.id)}>{`${r.kind}, ${day(r.day)}`}</Name></p>
+        <Facts all={page.filter((z) => !asksFor(z))} /><Needs all={page.filter(asksFor)} />
+        {traits.map((t) => { const q = value(t); const g = p.references.find((z) => z.trait === t.id && yearOf(z.on) === year)?.rows.find((z) => z.plant === id); const n = lines && t.unit === "m" ? said : q && q.n !== null ? sayValue(p, t, q) : "None"; return <div key={t.id} className="measure"><Name of={ref("trait", t.id)} /><Big n={n}>{n === "None" && q?.blank}</Big><p>{t.means}</p>{g && <Row name="Reference">{sayValue(p, t, { n: g.value })}</Row>}</div>; })}
+        {!traits.length && <div className="measure"><span>Height</span><Big n={said} /></div>}
+        {set ? <Row name={set.rejected ? "Rejected by" : "Reviewed by"}><Who id={set.by} />{`, ${day(set.on)}`}</Row> : <Row name="Reviewed">{notRead() ?? "Not yet"}</Row>}
+        <Row name="Plants reviewed">{`${count(reviewedIn(p, r))} of ${count(all)}`}</Row>
+        <div className="pair"><Command name="Accept" /><Command name="Reject" /></div>
+        {points && <Section name="Points on and by it"><Key all={[...(set?.cut || set?.marks ? [["This plant", "#84c688", s.counts[MINE] ?? 0] as [string, string, number]] : []), ...CLASSES.map(([name, k, color]): [string, string, number] => [name, color, s.counts[k] ?? 0])]} /></Section>}
+        {index(p).crop.get(x?.crop ?? "") && <Row name="Accession">{x?.accession ? <Name of={ref("accession", x.accession)}>{nameOf(p, ref("accession", x.accession))}</Name> : "None"}</Row>}
+      </aside>
+    </div>
+  );
+}

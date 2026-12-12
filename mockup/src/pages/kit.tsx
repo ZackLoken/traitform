@@ -2,10 +2,10 @@ import { type ReactNode, useLayoutEffect, useRef } from "react";
 
 import type { Here } from "../app/here";
 import { useApp } from "../app/store";
-import { colorOf, type Line, Mark, Picture, pictureOf, sizeOf } from "../draw/Picture";
+import { colorOf, Mark, Picture, pictureOf, sizeOf } from "../draw/Picture";
 import { type CommandName, isCommand } from "../commands/registry";
 import { cellOf } from "../design";
-import { type Capture, type Image, imageAt, imageOf, index, once, type Program, type Shape, shapesOn, type Subject, thingsOn, wholeValue } from "../program";
+import { type Capture, type Image, imageAt, imageOf, index, type Line, once, type Program, type Shape, shapesOn, type Subject, thingsOn, wholeValue } from "../program";
 import { endOf, lost, type State, statesOn, type View, viewOf } from "../states";
 import { Command, Says } from "../ui/said";
 

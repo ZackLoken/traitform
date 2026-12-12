@@ -1,5 +1,5 @@
 import { between, day, later, yearOf } from "./dates";
-import { imageAt, imageId } from "./images";
+import { imageAt, imageId, scaleOf } from "./images";
 import { captureYear, imagesOfPlant, index, methodNow } from "./look-up";
 import { once } from "./memo";
 import { foundOn, seed, sizeError, toldOn, truthOf } from "./seen";
@@ -56,7 +56,7 @@ export function measure(p: Program, t: Trait, c: Capture, image: Image, model: M
   if (t.kind === "presence") return got.n > 0 ? 1 : 0;
   if (t.kind === "rating") return got.n ? got.by.findIndex((n) => n > 0) + 1 : null;
   if (t.kind === "category") return got.n ? got.by.indexOf(Math.max(...got.by)) : null;
-  return got.n ? truthOf(p, t, plant, captureYear(p, c)) * (1 + sizeError(image.id, model)) : null;
+  return got.n ? truthOf(p, t, plant, captureYear(p, c)) * (1 + sizeError(image.id, model)) * (image.note.perMm ? scaleOf({ ...image, note: {} }, c) / image.note.perMm : 1) : null;
 }
 
 const NO_IMAGE = "No image";
@@ -109,6 +109,9 @@ const isLabeled = (p: Program, t: Trait, image: string): boolean =>
 
 /** The height a cloud gives for a plant before anyone has looked at it. */
 export const readHeight = (p: Program, t: Trait, plant: Plant, year: number): number => truthOf(p, t, plant, year) + t.allowed * 1.05 * spread(seed(plant.id), 13);
+
+/** How high a plant stands in a year, in meters, whether its crop has a height trait or not. */
+export const plantHigh = (p: Program, x: Plant, year: number): number => { const t = p.traits.find((y) => y.kind === "3D size" && y.unit === "m" && y.crop === x.crop); return Math.max(0.6, t ? readHeight(p, t, x, year) : 2.6 * (0.8 + noise(seed(x.id), 6) * 0.5)); };
 
 export function resultOf(p: Program, id: string, year: number): Result {
   return once(p, `result/${id}/${year}`, () => {

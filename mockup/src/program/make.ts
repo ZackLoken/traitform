@@ -23,7 +23,7 @@ export function emptyProgram(id: ProgramId, names: Names): Program {
     cameras: [], datasets: [], captures: [], flights: [], rasters: [], samples: [], notes: new Map(), photos: new Map(),
     subjects: [], traits: [], methods: [], labelings: [], proposals: [], flags: [],
     runs: [], sweeps: [], models: [], inferences: [], evaluations: [], references: [], exports: [], selections: [],
-    capturePlans: [], agentPlans: [], instructions: [], chats: [], files: [], reports: [], events: [], fixed: [], excluded: new Map(), edited: new Map(), heights: new Map(), done: [], queue: null, refused: null,
+    capturePlans: [], agentPlans: [], instructions: [], chats: [], files: [], reports: [], events: [], fixed: [], excluded: new Map(), edited: new Map(), heights: new Map(), done: [], removed: [], queue: null, refused: null,
     rules: ["Holdout plants never train a model.", "Only a person says what a trait means.", "A number that is not validated says so."],
     system: { gpu: "8 GB", memory: 8, used: 0.6, disk: 512, diskLeft: 214 }, agentReady: true,
   };
@@ -35,7 +35,7 @@ export function labeled(p: Program, c: Capture, s: Subject, k: number, by: strin
   const own = [...p.photos.keys()].filter((id) => id.startsWith(`${c.id}-`)).map((id) => Number(id.split("-")[1]) - 1);
   const images = [...new Set([...own, ...Array.from({ length: Math.min(k, c.count) }, (_, i) => i * stride)])];
   return {
-    id: `l-${s.id}-${c.id}`, subject: s.id, capture: c.id, images, completed: images.length, by, on, byAgent: 0,
+    id: `l-${s.id}-${c.id}`, subject: s.id, capture: c.id, images, completed: images.length, by, on, byAgent: [],
     versions: [{ n: 1, by, on, changed: 0 }], seconds: s.drawn === "whole image" ? 6 : 95, strange: 0, ...more,
   };
 }

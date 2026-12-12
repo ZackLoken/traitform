@@ -11,7 +11,7 @@ export type Kind =
   | "dataset" | "capture" | "flight" | "camera" | "image" | "raster" | "sample" | "plan"
   | "subject" | "trait" | "method" | "label" | "labeling" | "proposals" | "run" | "sweep" | "model" | "inference"
   | "evaluation" | "reference" | "result" | "export" | "selection" | "agentplan" | "instruction" | "chat"
-  | "file" | "report" | "flag" | "page";
+  | "file" | "report" | "flag" | "page" | "picked" | "removed" | "command";
 
 /** A thing of the program, named by its kind and its id. */
 export interface Ref { kind: Kind; id: string }
@@ -70,13 +70,17 @@ export interface Capture {
   plants: string[]; each: number; sides: number; count: number;
   flight?: string; by: string;
   match: "file name" | "field app" | "position" | "table" | null;
+  /** Whether its files are named by their plots, however they were matched. */
+  named?: boolean;
   added?: { images: number; on: Day };
 }
 export interface Flight { id: string; dataset: string; day: Day; n: number; orchards: string[]; camera: string; outside: string[] }
 export interface Raster {
   id: string; kind: "Orthomosaic" | "Canopy height model" | "Surface model" | "Ground model" | "Point cloud";
   flight: string; orchard: string; day: Day; cm: number; map: string | null; above: "ground" | "sea level" | null;
-  off: number; here: boolean; redone?: Day; gaps: string[]; areas: number;
+  off: number; here: boolean; redone?: Day; gaps: string[];
+  /** The areas of it that were looked over, by their numbers. */
+  done: number[];
   /** Whether the heights read off it wait for a person. */
   waits?: boolean;
 }
@@ -84,9 +88,11 @@ export interface Sample { id: string; n: number; plant: string | null; accession
 
 /** What is true of one image and not of the rest of its capture. */
 export interface ImageNote {
-  unreadable?: string; blurred?: boolean; undated?: boolean; unmatched?: "never" | "none near"; removed?: Act & { why: string };
+  unreadable?: string; blurred?: boolean; undated?: boolean; day?: Day; unmatched?: "never" | "none near"; removed?: Act & { why: string };
   scale?: "none" | "by agent" | "changed"; plant?: { id: string; by?: string; app?: number; better?: string };
   changed?: Day; labels?: "not loaded" | "not saved"; areas?: boolean; unseen?: string;
+  /** Pixels to a millimeter, where a person drew the scale, and where one plant's ground ends and the next one's begins, as shares of the width. */
+  perMm?: number; cuts?: number[];
 }
 export interface Image {
   id: string; capture: string; i: number; name: string; plants: string[]; sample: string | null; note: ImageNote; photo: Photo | null;
@@ -117,17 +123,23 @@ export interface Method {
 /** Which images of a capture are labeled with a subject, and by whom. */
 export interface Labeling {
   id: string; subject: string; capture: string; images: number[]; completed: number; by: string; on: Day;
-  /** How many of its first images the agent labeled and nobody has reviewed. */
-  byAgent: number; second?: { by: string; images: number; differ: number; open: number }; versions: { n: number; by: string; on: Day; changed: number }[];
+  /** The images the agent labeled that still hold a label nobody has reviewed. */
+  byAgent: number[]; second?: { by: string; images: number; differ: number; open: number }; versions: Version[];
   seconds: number; strange: number; changedSince?: number[];
+  /** Who was asked to label some of the images by themselves, and how many. */
+  asked?: Act & { images: number };
 }
-/** Shapes the agent offers on some images of a capture. */
-export interface Proposals { id: string; subject: string; capture: string; images: number[]; by: string; on: Day; removed?: Act }
+/** A version of a labeling. `was` holds what people had changed before it, for one made here. */
+export interface Version { n: number; by: string; on: Day; changed: number; was?: [string, Edited | undefined][] }
+/** Shapes the agent offers on some images of a capture. Fresh ones are of what no label covers yet. */
+export interface Proposals { id: string; subject: string; capture: string; images: number[]; by: string; on: Day; removed?: Act; fresh?: boolean }
 
 export interface Shape {
   id: string; subject: string; value: string | null; at: { box?: [number, number, number, number]; polygon?: Point[]; point?: Point };
   layer: string; by: string; on: Day; sure: number | null;
-  review: Ruling | null; edited?: Act; flag?: string;
+  review: Ruling | null; edited?: Act;
+  /** The plant it was said to be of, where its place says another. */
+  plant?: string;
 }
 
 export type Side = "Train" | "Val" | "Holdout";
@@ -166,14 +178,23 @@ export interface CapturePlan {
 export interface Step { id: string; name: string; needs: string; state: "done" | "now" | "next" | "skipped" | "paused"; why?: string; on?: Ref }
 export interface AgentPlan { id: string; name: string; on: Day; steps: Step[]; edited?: string; chat: string }
 export interface Instruction { id: string; text: string; by: string; on: Day; edited?: Act; against?: string }
-export interface Message { from: "person" | "agent"; text: (string | Ref)[] }
+export interface Message { from: "person" | "agent"; text: (string | Ref)[]; /** Words the agent offers to put into an instruction. */ offer?: string }
 export interface Chat { id: string; name: string; on: Day; messages: Message[]; working?: boolean; waits?: string }
 export interface ProjectFile { id: string; name: string; folder: string; kind: "table" | "text" | "picture" | "other"; size: number; on: Day; edited?: Day; here: boolean; by: string; of?: Ref }
 export interface IssueReport { id: string; on: Day; text: string; by: string; saved?: Day }
-export interface Flag { id: string; image: string; item: number; text: string; by: string; on: Day; resolved?: Act }
+/** What was taken out of the program and can be put back: its parts, each with the list it stood in and where. */
+export interface Removed { id: string; of: Ref; name: string; by: string; on: Day; why: string; parts: { list: string; at: number; item: unknown }[] }
+/** A question left on a shape, or on the whole image. */
+export interface Flag { id: string; image: string; shape: string | null; text: string; by: string; on: Day; resolved?: Act }
 export interface Event { id: string; on: Day; text: (string | Ref)[]; isNew: boolean }
 /** The height of a plant in a year as a person left it: where its top and the ground are, in meters above the ground model. */
-export interface Height { top: number; ground: number; by: string; on: Day; cut?: boolean; rejected?: boolean }
+export interface Height {
+  top: number; ground: number; by: string; on: Day; rejected?: boolean;
+  /** A line seen from above, in meters from the trunk, beyond which nothing is of this plant, and the points said to be of another kind. */
+  cut?: [Point, Point]; marks?: CloudMark[];
+}
+/** Points said to be of a kind: those in a box of the slice or of the view from above, in meters from the trunk. */
+export interface CloudMark { kind: number; from: "slice" | "above"; box: [number, number, number, number] }
 /** Something a person or the agent did. Small ones of a kind that follow each other share `joins` and are one line, of `n`. */
 export interface Deed { id: string; on: Day; by: string; what: string; of: Ref | null; joins?: string; n?: number }
 export interface Ruling { what: "Accepted" | "Rejected"; by: string; on: Day }
@@ -200,7 +221,7 @@ export interface Program {
   refused: { parameter: string; why: string } | null;
   agentReady: boolean; excluded: Map<string, string>;
   /** What people changed on images here, by `image/subject`, and what was done here, the last first. */
-  edited: Map<string, Edited>; done: Deed[];
+  edited: Map<string, Edited>; done: Deed[]; removed: Removed[];
   /** The heights people set or accepted, by `plant/year`. */
   heights: Map<string, Height>;
   /** What the person did last before the program was opened here, with the parts as they were. */

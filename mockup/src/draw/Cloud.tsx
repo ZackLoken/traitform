@@ -1,6 +1,6 @@
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { type PointerEvent, type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { crownOf, index, noise, type Orchard, type Plant, pointsOn, type Program, readHeight, type Raster, seed, spread, touching, yearOf } from "../program";
+import { crownOf, type Height, index, noise, once, type Orchard, type Plant, plantHigh, pointsOn, type Program, type Raster, seed, spread, touching, yearOf } from "../program";
 import { tone } from "./Field";
 
 /** A plant and its neighbors as points in meters, and the same ground as a surface of heights. */
@@ -9,9 +9,6 @@ type P = [x: number, y: number, z: number, kind: number];
 const [GROUND, LOW, OTHER, MINE, TUBE] = [0, 1, 2, 3, 4];
 export interface Stand { high: number; wide: number; points: P[]; slope: (x: number, y: number) => number; around: { x: Plant; at: [number, number]; high: number; wide: number }[]; counts: Record<number, number>; thin: boolean }
 
-/** How high a plant stands on a day, in meters. */
-const heightOf = (p: Program, x: Plant, year: number): number => { const t = p.traits.find((y) => y.kind === "3D size" && y.unit === "m" && y.crop === x.crop); return Math.max(0.6, t ? readHeight(p, t, x, year) : 2.6 * (0.8 + noise(seed(x.id), 6) * 0.5)); };
-
 function standOf(p: Program, r: Raster, o: Orchard, id: string, thin: boolean): Stand | null {
   const me = index(p).plant.get(id);
   if (!me) return null;
@@ -19,7 +16,7 @@ function standOf(p: Program, r: Raster, o: Orchard, id: string, thin: boolean): 
   const tilt: [number, number] = [0.02 + noise(seed(o.id), 1) * 0.05, 0.02];
   const slope = (x: number, y: number) => tilt[0] * x + tilt[1] * y + 0.05 * Math.sin(x * 1.3 + s) * Math.cos(y * 0.9);
   const [ax, ay] = o.apart;
-  const around = (index(p).plantsIn.get(o.id) ?? []).filter((x) => Math.abs(x.row - me.row) <= 1 && Math.abs(x.col - me.col) <= 3 && x.state !== "replaced").map((x) => ({ x, at: [(x.col - me.col) * ax, (x.row - me.row) * ay] as [number, number], high: heightOf(p, x, yearOf(r.day)), wide: crownOf(p, x, o) }));
+  const around = (index(p).plantsIn.get(o.id) ?? []).filter((x) => Math.abs(x.row - me.row) <= 1 && Math.abs(x.col - me.col) <= 3 && x.state !== "replaced").map((x) => ({ x, at: [(x.col - me.col) * ax, (x.row - me.row) * ay] as [number, number], high: plantHigh(p, x, yearOf(r.day)), wide: crownOf(p, x, o) }));
   const points: P[] = [];
   const [rx, ry] = [ax * 3.6, ay * 1.7];
   let n = 0;
@@ -50,18 +47,24 @@ function standOf(p: Program, r: Raster, o: Orchard, id: string, thin: boolean): 
     }
   }
   const mine = around.find((q) => q.x.id === id);
-  const counts: Record<number, number> = {};
-  for (const q of points) if (Math.hypot(q[0], q[1]) < (mine?.wide ?? 1) * 1.1) counts[q[3]] = (counts[q[3]] ?? 0) + 1;
-  return { high: mine?.high ?? 2.6, wide: mine?.wide ?? 1, points, slope, around, counts, thin };
+  return { high: mine?.high ?? 2.6, wide: mine?.wide ?? 1, points, slope, around, counts: countsOf(points, mine?.wide ?? 1), thin };
 }
+/** How many points of each kind lie on and by the plant. */
+function countsOf(points: P[], wide: number): Record<number, number> {
+  const counts: Record<number, number> = {};
+  for (const q of points) if (Math.hypot(q[0], q[1]) < wide * 1.1) counts[q[3]] = (counts[q[3]] ?? 0) + 1;
+  return counts;
+}
+export { MINE };
 export const CLASSES: [string, number, string][] = [["Ground", GROUND, "#a08a5c"], ["Low vegetation", LOW, "#7f8f58"], ["Tree shelter", TUBE, "#c4bca8"]];
 const INK: Record<number, [number, number, number]> = { [GROUND]: [124, 108, 84], [LOW]: [110, 124, 80], [OTHER]: [92, 108, 94], [MINE]: [132, 198, 136], [TUBE]: [200, 192, 172] };
 
 type Eye = (x: number, y: number, z: number) => [number, number, number] | null;
-const AZ = -0.62;
-const EL = 0.24;
+/** Where the eye stands round the plant and how high over it, as angles. */
+export type Round = [number, number];
+const FRONT: Round = [-0.62, 0.24];
 /** The eye a little over the plants, looking at the one in hand. */
-function eyeOf(w: number, h: number, s: Stand): Eye {
+function eyeOf(w: number, h: number, s: Stand, [AZ, EL]: Round): Eye {
   const near = Math.max(6.5, s.high * 3.1);
   const f = Math.max(h * 1.6, w * 0.82);
   return (x, y, z) => {
@@ -86,21 +89,30 @@ function useDrawn(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) =>
   return <canvas ref={ref} style={{ width: w, height: h }} />;
 }
 
+/** A view that a drag turns round the plant, drawn with less while it turns. */
+function Turned({ children }: { children: (round: Round, turning: boolean) => ReactNode }) {
+  const [round, setRound] = useState<Round>(FRONT);
+  const from = useRef<{ x: number; y: number; round: Round } | null>(null);
+  const [turning, setTurning] = useState(false);
+  const end = () => { from.current = null; setTurning(false); };
+  return <div className="turns" data-turns={round.map((x) => x.toFixed(2)).join(" ")} onDoubleClick={() => setRound(FRONT)} onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); from.current = { x: e.clientX, y: e.clientY, round }; }} onPointerMove={(e) => { const f = from.current; if (!f) return; setTurning(true); setRound([f.round[0] + (e.clientX - f.x) * 0.008, Math.max(0.02, Math.min(1.35, f.round[1] + (e.clientY - f.y) * 0.006))]); }} onPointerUp={end} onPointerCancel={end}>{children(round, turning)}</div>;
+}
 /** The cloud with the plant in hand lit and its neighbors dim. */
-export function Points({ w, h, s }: { w: number; h: number; s: Stand }) {
+export const Points = ({ w, h, s }: { w: number; h: number; s: Stand }) => <Turned>{(round, turning) => <Dots w={w} h={h} s={s} round={round} some={turning ? 4 : 1} />}</Turned>;
+function Dots({ w, h, s, round, some }: { w: number; h: number; s: Stand; round: Round; some: number }) {
   return useDrawn(w, h, (ctx) => {
-    const eye = eyeOf(w, h, s);
-    const seen = s.points.flatMap((q) => { const at = eye(q[0], q[1], q[2]); return at && at[0] > 0 && at[0] < w && at[1] > 0 && at[1] < h ? [{ at, q }] : []; }).sort((a, b) => b.at[2] - a.at[2]);
+    const eye = eyeOf(w, h, s, round);
+    const seen = (some > 1 ? s.points.filter((_, i) => i % some === 0) : s.points).flatMap((q) => { const at = eye(q[0], q[1], q[2]); return at && at[0] > 0 && at[0] < w && at[1] > 0 && at[1] < h ? [{ at, q }] : []; }).sort((a, b) => b.at[2] - a.at[2]);
     const far = Math.max(8, s.high * 5.5);
     for (const { at, q } of seen) {
       const high = Math.max(0, Math.min(1, q[2] / s.high));
       const lift = q[3] === MINE ? 0.6 + high * 0.7 : Math.max(0.32, 1.05 - at[2] / far * 0.62);
       const [r, g, b] = INK[q[3]].map((v) => Math.min(255, v * lift));
       ctx.fillStyle = `rgb(${r},${g},${b})`;
-      const size = Math.max(1.1, 13 / at[2]);
+      const size = Math.max(1.1, 13 / at[2]) * (some > 1 ? 1.7 : 1);
       ctx.fillRect(at[0], at[1], size, size);
     }
-  }, [s]);
+  }, [s, round, some]);
 }
 
 /** The height of everything at a place, as a height model holds it. */
@@ -113,12 +125,13 @@ function topAt(s: Stand, x: number, y: number, bare: boolean): number {
   return z + spread(Math.round(x * 9), Math.round(y * 9), 3) * 0.02;
 }
 /** A height model as a surface, light where it is high. */
-export function Surface({ w, h, s, bare, ground }: { w: number; h: number; s: Stand; bare: boolean; ground: boolean }) {
+export const Surface = (x: { w: number; h: number; s: Stand; bare: boolean; ground: boolean }) => <Turned>{(round, turning) => <Sheet {...x} round={round} fine={turning ? 2 : 1} />}</Turned>;
+function Sheet({ w, h, s, bare, ground, round, fine }: { w: number; h: number; s: Stand; bare: boolean; ground: boolean; round: Round; fine: number }) {
   return useDrawn(w, h, (ctx) => {
-    const eye = eyeOf(w, h, s);
+    const eye = eyeOf(w, h, s, round);
     const xs = Math.max(...s.around.map((q) => Math.abs(q.at[0])), 3) * 1.1;
     const ys = Math.max(...s.around.map((q) => Math.abs(q.at[1])), 3) * 1.3;
-    const [nx, ny] = [120, 96];
+    const [nx, ny] = [120 / fine, 96 / fine];
     const z = Array.from({ length: ny + 1 }, (_, j) => Array.from({ length: nx + 1 }, (_, i) => { const [x, y] = [(i / nx - 0.5) * 2 * xs, (j / ny - 0.5) * 2 * ys]; return topAt(s, x, y, bare) + (ground ? s.slope(x, y) : 0); }));
     const quads: { d: number; at: [number, number][]; color: string }[] = [];
     for (let j = 0; j < ny; j += 1) for (let i = 0; i < nx; i += 1) {
@@ -132,17 +145,38 @@ export function Surface({ w, h, s, bare, ground }: { w: number; h: number; s: St
     }
     quads.sort((a, b) => b.d - a.d);
     for (const q of quads) { ctx.fillStyle = q.color; ctx.strokeStyle = q.color; ctx.beginPath(); q.at.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.fill(); ctx.stroke(); }
-  }, [s, bare, ground]);
+  }, [s, bare, ground, round, fine]);
 }
 
-/** A slice through the plant, with the ground line, the top, and the height between them. */
-export function Slice({ w, h, s, said, unseen }: { w: number; h: number; s: Stand; said: string; unseen: string | null }) {
+type Span = [number, number, number, number];
+/** A box or a line drawn over a view, in the view's own meters. `at` turns a place on the screen into them. */
+function useOver(at: (e: PointerEvent) => [number, number], onEnd: ((a: [number, number], b: [number, number]) => void) | undefined) {
+  const [over, setOver] = useState<{ a: [number, number]; b: [number, number] } | null>(null);
+  return {
+    over,
+    on: onEnd ? {
+      onPointerDown: (e: PointerEvent) => { e.currentTarget.setPointerCapture(e.pointerId); const q = at(e); setOver({ a: q, b: q }); },
+      onPointerMove: (e: PointerEvent) => { if (over) setOver({ a: over.a, b: at(e) }); },
+      onPointerUp: () => { if (over && Math.hypot(over.a[0] - over.b[0], over.a[1] - over.b[1]) > 0.08) onEnd(over.a, over.b); setOver(null); },
+    } : {},
+  };
+}
+const spanOf = (a: [number, number], b: [number, number]): Span => [Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1])];
+
+export interface Lines { top: number; ground: number }
+interface SliceProps { w: number; h: number; s: Stand; lines?: Lines; said: string; unseen: string | null; put?: "top" | "ground" | null; onDrag?: (to: Lines | null) => void; onDrop?: (to: Lines) => void; onBox?: (box: Span) => void }
+/** A slice through the plant, with the ground and the top as lines that drag, and the height between them. */
+export function Slice({ w, h, s, lines = { top: s.high, ground: 0 }, said, unseen, put, onDrag, onDrop, onBox }: SliceProps) {
   const span = Math.max(s.high * 1.35, 1.6);
   const k = (h - 34) / span;
   const mid = w * 0.46;
   const zero = s.slope(0, 0);
   const x = (v: number) => mid + v * k;
   const y = (z: number) => h - 22 - (z - zero + span * 0.06) * k;
+  const box = useRef<SVGSVGElement>(null);
+  const hold = useRef<{ what: "top" | "ground"; off: number } | null>(null);
+  const high = (e: PointerEvent) => (h - 22 - (e.clientY - (box.current as SVGSVGElement).getBoundingClientRect().top)) / k - span * 0.06;
+  const { over, on } = useOver((e) => { const r = (box.current as SVGSVGElement).getBoundingClientRect(); return [(e.clientX - r.left - mid) / k, high(e)]; }, onBox && ((a, b) => onBox(spanOf(a, b))));
   const points = useDrawn(w, h, (ctx) => {
     for (const q of s.points) {
       if (Math.abs(q[1]) > Math.max(0.25, s.wide * 0.3)) continue;
@@ -153,23 +187,41 @@ export function Slice({ w, h, s, said, unseen }: { w: number; h: number; s: Stan
       ctx.fillStyle = `rgb(${r},${g},${c})`; ctx.fillRect(a, b, 1.8, 1.8);
     }
   }, [s]);
+  const to = (what: "top" | "ground", z: number): Lines => (what === "top" ? { ...lines, top: Math.max(lines.ground + 0.1, Math.min(span * 0.93, z)) } : { ...lines, ground: Math.max(-span * 0.05, Math.min(lines.top - 0.1, z)) });
+  const move = (e: PointerEvent): Lines | null => (hold.current ? to(hold.current.what, high(e) - hold.current.off) : null);
+  const grips = (what: "top" | "ground") => ({
+    onPointerDown: (e: PointerEvent) => { if (onBox) return; e.stopPropagation(); (box.current as SVGSVGElement).setPointerCapture(e.pointerId); hold.current = { what, off: high(e) - lines[what] }; },
+  });
+  const [top, ground] = [y(zero + lines.top), y(zero + lines.ground)];
   return (
     <>
       {points}
-      <svg width={w} height={h} className="plot over" aria-label={`Slice, ${said}`}>
-        <path d={Array.from({ length: 121 }, (_, i) => -span * 2 + (i / 120) * span * 4).filter((v) => x(v) > -4 && x(v) < w + 4).map((v, i) => `${i ? "L" : "M"}${x(v)} ${y(s.slope(v, 0))}`).join("")} className={`ground-line ${unseen ? "dashed" : ""}`} />
-        <line x1={x(-s.wide)} x2={x(s.wide)} y1={y(zero + s.high)} y2={y(zero + s.high)} className="top-line" /><line x1={mid} x2={mid} y1={y(zero)} y2={y(zero + s.high)} className="height-line" />
-        <circle cx={mid} cy={y(zero + s.high)} r={5} className="top-dot" /><circle cx={mid} cy={y(zero)} r={5} className="ground-dot" />
-        <text x={mid + 10} y={y(zero + s.high) - 9} className="strong halo">{said}</text>
+      <svg
+        ref={box} width={w} height={h} className={`plot over slice ${put || onBox ? "aims" : ""}`} aria-label={`Slice, ${said}`} data-slice data-top={top} data-ground={ground} data-mid={mid}
+        {...(onBox ? on : !onDrag || !onDrop ? {} : {
+          onPointerDown: (e: PointerEvent) => { if (put) { e.currentTarget.setPointerCapture(e.pointerId); hold.current = { what: put, off: 0 }; onDrag(move(e)); } },
+          onPointerMove: (e: PointerEvent) => { const next = move(e); if (next) onDrag(next); },
+          onPointerUp: (e: PointerEvent) => { const next = move(e); hold.current = null; if (next) onDrop(next); else onDrag(null); },
+          onPointerCancel: () => { hold.current = null; onDrag(null); },
+        })}
+      >
+        <path d={Array.from({ length: 121 }, (_, i) => -span * 2 + (i / 120) * span * 4).filter((v) => x(v) > -4 && x(v) < w + 4).map((v, i) => `${i ? "L" : "M"}${x(v)} ${y(s.slope(v, 0) + lines.ground)}`).join("")} className={`ground-line ${unseen ? "dashed" : ""}`} />
+        <line x1={x(-s.wide)} x2={x(s.wide)} y1={top} y2={top} className="top-line" /><line x1={mid} x2={mid} y1={ground} y2={top} className="height-line" />
+        <circle cx={mid} cy={top} r={5} className="top-dot" /><circle cx={mid} cy={ground} r={5} className="ground-dot" />
+        {onDrag && <><rect x={x(-s.wide) - 10} width={(s.wide * 2 * k) + 20} y={top - 9} height={18} className="takes" data-grip="top" {...grips("top")} /><rect x={0} width={w} y={ground - 9} height={18} className="takes" data-grip="ground" {...grips("ground")} /></>}
+        <text x={mid + 10} y={top - 9} className="strong halo">{said}</text>
         {unseen && <text x={10} y={h - 6} className="soft">{unseen}</text>}
+        {over && (() => { const [a, b, c, d] = spanOf(over.a, over.b); return <rect x={x(a)} y={y(zero + d)} width={(b - a) * k} height={(d - c) * k} className="picks" />; })()}
       </svg>
     </>
   );
 }
 
-/** The plant from above, with its edge. */
-export function Above({ w, h, s }: { w: number; h: number; s: Stand }) {
+/** The plant from above, with its edge, the line it was cut along and what is being drawn on it. */
+export function Above({ w, h, s, cut, onCut, onBox }: { w: number; h: number; s: Stand; cut?: [[number, number], [number, number]]; onCut?: (line: [[number, number], [number, number]]) => void; onBox?: (box: Span) => void }) {
   const k = Math.min(w, h) / (s.wide * 4.4);
+  const box = useRef<SVGSVGElement>(null);
+  const { over, on } = useOver((e) => { const r = (box.current as SVGSVGElement).getBoundingClientRect(); return [(e.clientX - r.left - w / 2) / k, (e.clientY - r.top - h / 2) / k]; }, onCut ? (a, b) => onCut([a, b]) : onBox && ((a, b) => onBox(spanOf(a, b))));
   const points = useDrawn(w, h, (ctx) => {
     for (const q of [...s.points].sort((a, b) => a[2] - b[2])) {
       const [a, b] = [w / 2 + q[0] * k, h / 2 + q[1] * k];
@@ -179,6 +231,33 @@ export function Above({ w, h, s }: { w: number; h: number; s: Stand }) {
       ctx.fillStyle = `rgb(${r},${g},${c})`; ctx.fillRect(a, b, 2.1, 2.1);
     }
   }, [s]);
-  return <>{points}<svg width={w} height={h} className="plot over"><circle cx={w / 2} cy={h / 2} r={s.wide * 1.06 * k} fill="none" className="top-line" /></svg></>;
+  const line = ([a, b]: [[number, number], [number, number]]) => <line x1={w / 2 + a[0] * k} y1={h / 2 + a[1] * k} x2={w / 2 + b[0] * k} y2={h / 2 + b[1] * k} className="cut-line" />;
+  return (
+    <>
+      {points}
+      <svg ref={box} width={w} height={h} className={`plot over ${onCut || onBox ? "aims" : ""}`} data-above data-k={k} {...on}>
+        <circle cx={w / 2} cy={h / 2} r={s.wide * 1.06 * k} fill="none" className="top-line" />
+        {cut && line(cut)}
+        {over && (onCut ? line([over.a, over.b]) : (() => { const [a, b, c, d] = spanOf(over.a, over.b); return <rect x={w / 2 + a * k} y={h / 2 + c * k} width={(b - a) * k} height={(d - c) * k} className="picks" />; })())}
+      </svg>
+    </>
+  );
 }
-export const useStand = (p: Program, r: Raster, o: Orchard, id: string, thin: boolean): Stand | null => useMemo(() => standOf(p, r, o, id, thin), [p, r, o, id, thin]);
+
+/** The points as a person cut them and said what they are. */
+function told(s: Stand, set: Height | undefined): Stand {
+  if (!set?.cut && !set?.marks?.length) return s;
+  const side = (q: [number, number]) => { const [a, b] = set.cut as [[number, number], [number, number]]; return (b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]); };
+  const own = set.cut ? Math.sign(side([0, 0])) : 0;
+  const points = s.points.map((q): P => {
+    let kind = q[3];
+    if (own && kind === MINE && Math.sign(side([q[0], q[1]])) === -own) kind = OTHER;
+    for (const m of set.marks ?? []) { const v = m.from === "above" ? q[1] : q[2] - s.slope(0, 0); if (q[0] >= m.box[0] && q[0] <= m.box[1] && v >= m.box[2] && v <= m.box[3] && (m.from === "above" || Math.abs(q[1]) < Math.max(0.25, s.wide * 0.3))) kind = m.kind; }
+    return kind === q[3] ? q : [q[0], q[1], q[2], kind];
+  });
+  return { ...s, points, counts: countsOf(points, s.wide) };
+}
+export const useStand = (p: Program, r: Raster, o: Orchard, id: string, thin: boolean, set?: Height): Stand | null => {
+  const s = once(p, `stand/${r.id}/${id}/${thin}`, () => standOf(p, r, o, id, thin));
+  return useMemo(() => s && told(s, set), [s, set]);
+};

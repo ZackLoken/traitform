@@ -1,9 +1,11 @@
-import { turn } from "../app/store";
+import { act } from "../app/act";
+import { go, namesNow, turn } from "../app/store";
+import { Distance } from "../forms/plan";
 import { painter, sayAt, Share, Spread } from "../draw/charts";
 import { Points, Slice, useStand } from "../draw/Cloud";
 import { Field } from "../draw/Field";
 import {
-  between, type Capture, type Day, day, type Evaluation, imageAt, imageId, imagesOfPlant, index, judged, measure, type Method, methodNow, modelName, orchardName, type Plant, type PlantValue, type Program, type Raster, ref, type Reference, resultOf, sayValue, standingOf, type Trait, whereOf, yearOf, yearsMeasured, yearsOf,
+  between, type Capture, type Day, day, type Evaluation, imageAt, imageId, imagesOfPlant, index, judged, measure, type Method, methodNow, modelName, orchardName, type Plant, type PlantValue, type Program, type Raster, ref, type Reference, resultOf, sayValue, standingOf, type Trait, whereOf, withTrait, yearOf, yearsMeasured, yearsOf,
 } from "../program";
 import { ofPage, ofThing } from "../states";
 import { Big, Filtered, Head, List, needsFirst, Panel, Row, Sized, Table, useHand } from "../ui/parts";
@@ -41,7 +43,7 @@ export function Traits() {
         <Head states={states.filter((x) => x.key !== "Crop/many" && x.key !== "Crop/one")} />
         {p.crops.length > 0 && <div className="chips wrap">{ofPage(states).filter((x) => x.key.startsWith("Crop/")).map((x) => <span key={x.key} className="fact lead"><Says s={x} plain /></span>)}{p.crops.length > 1 && p.crops.map((c) => <button type="button" key={c.id} aria-pressed={only === c.id} className={`chip ${only === c.id ? "on" : ""}`} onClick={() => turn({ of: undefined, by: only === c.id ? undefined : c.id })}>{c.name}</button>)}<span className="grow" />{unused.length > 0 && <button type="button" aria-pressed={spare} className={`chip ${spare ? "on" : ""}`} onClick={() => turn({ at: spare ? undefined : "unused" })}>{`${unused.length} more in the plant databases`}</button>}</div>}
         <Needs all={p.crops.flatMap((c) => ofThing(states, ref("crop", c.id)))} />
-        {spare && <Table<(typeof unused)[number]> label="In the plant database" rows={unused.filter((x) => !only || x.crop === only)} keyOf={(x) => `${x.crop}/${x.name}`} columns={[{ name: "Trait", get: (x) => x.name }, { name: "Crop", get: (x) => crop.get(x.crop)?.name }, { name: "Plant database", get: (x) => x.from }]} />}
+        {spare && <Table<(typeof unused)[number]> label="In the plant database" rows={unused.filter((x) => !only || x.crop === only)} keyOf={(x) => `${x.crop}/${x.name}`} columns={[{ name: "Trait", get: (x) => x.name }, { name: "Crop", get: (x) => crop.get(x.crop)?.name }, { name: "Plant database", get: (x) => x.from }, { name: " ", get: (x) => <button type="button" className="cmd small" onClick={() => { const got = withTrait(p, namesNow(), x, p.today); act("Took up", ref("trait", got.id), () => got.more); go({ page: "project/trait", of: got.id }); }}>Use it here</button> }]} />}
         {!spare && <List<Trait> label="Trait" rows={rows} refOf={(x) => ref("trait", x.id)} states={states} hand={t?.id} onHand={(x) => turn({ of: x.id, by: only }, true)} columns={[
           ...(p.crops.length > 1 ? [{ name: "Crop", get: (x: Trait) => crop.get(x.crop)?.name }] : []), { name: "Gives", get: (x) => GIVES[x.kind]}, { name: "Measured", get: (x) => howOf(p, x) }, { name: "Result", get: (x) => <Trust p={p} t={x} /> },
         ]} />}
@@ -135,7 +137,7 @@ export function Trait_() {
         {m && <Steps p={p} t={t} m={m} />}
         {sides.length > 0 && <div className="examples" style={{ gridTemplateColumns: `repeat(${sides.length}, minmax(0, min(240px, 24vh)))` }}>{sides.map(([name, i]) => <figure key={name}><Example s={s as never} value={i} /><figcaption>{name}{t.levels[i] && t.levels[i] !== name ? <i>{t.levels[i]}</i> : null}</figcaption></figure>)}</div>}
       </div>
-      <Panel of={ref("trait", t.id)} title={<Link to={{ page: "results/traits", of: t.id }}>Results</Link>}>
+      <Panel of={ref("trait", t.id)} picture={s && s.scene !== "aerial" ? <Distance trait={t.id} /> : undefined} title={<Link to={{ page: "results/traits", of: t.id }}>Results</Link>}>
         {years.map((y) => { const r = resultOf(p, t.id, y); return <div key={y} className="year-line"><div className="run-row"><Link to={{ page: "results/trait", of: t.id, years: yearsOf(p).length > 1 ? [y] : []}}>{y}</Link><i>{count(r.measured)} plants</i></div><Sized className="spread tiny">{(w, h) => <Spread w={w} h={h} p={p} t={t} values={r.values} year={y} />}</Sized></div>; })}
         {!years.length && <p className="soft">None yet</p>}
         {own.length > 1 && <Section name="Versions">{own.map((x) => <button type="button" key={x.id} aria-pressed={x === m} className={`row ${x === m ? "on" : ""}`} onClick={() => turn({ at: x.id }, true)}>{`Version ${x.version}`}<span className="n">{x.state === "in use" ? "In use" : day(x.made.on)}</span></button>)}</Section>}

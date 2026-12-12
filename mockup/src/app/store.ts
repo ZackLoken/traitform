@@ -1,8 +1,9 @@
 import { create } from "zustand";
 
-import { changed, emptyProgram, historyOf, largeProgram, type Names, type Photo, type Program, type Ref, smallProgram, troubledProgram, watched } from "../program";
+import { changed, emptyProgram, grownProject, historyOf, projectNow, largeProgram, type Names, type Photo, type Program, type Ref, smallProgram, troubledProgram, watched } from "../program";
 import type { Step } from "./act";
 import { placeOf, settled } from "./places";
+import { type Canvas, type Draft, FRESH } from "../canvas/state";
 import { type Here, homeOf, readHere, type To, writeHere } from "./here";
 
 /** How an image is looked at: how far in, and what stands in the middle. */
@@ -14,7 +15,9 @@ interface App {
   program: Program;
   /** How many steps back there are inside the application. */
   depth: number;
-  tool: "Select" | "Pan";
+  canvas: Canvas;
+  /** What a hand is drawing or dragging, before it is a change. */
+  draft: Draft | null;
   look: Look;
   searching: boolean;
   /** The thing the page has in hand: the row that is picked, or the page's own thing. */
@@ -28,6 +31,13 @@ interface App {
   /** The changes made here, the last one last, and those taken back, the next one first. */
   past: Step[];
   ahead: Step[];
+  /** The conversation that is open, and how many steps of the canned one were taken. */
+  chat?: string;
+  stepped: number;
+  /** What is being written to the agent. */
+  asking: string;
+  /** Whether a drag over the field picks plants. */
+  picking: boolean;
 }
 
 /** The last thing the person did before the program was opened here, which can still be taken back. */
@@ -37,23 +47,65 @@ let names: Names;
 let photos: Photo[] = [];
 type Made = Pick<App, "program" | "past" | "ahead">;
 const made = new Map<string, Made>();
-const keyOf = (here: Here): string => `${here.program}/${here.photos}`;
+const keyOf = (here: Here): string => `${here.program}/${here.photos}/${here.project ?? ""}`;
 function programOf(here: Here): Made {
   const key = keyOf(here);
   const taken = here.photos === "drawn" ? [] : photos;
   const had = made.get(key);
   if (had) return had;
+  if (here.project) return otherOf(here);
   const bare = watched(here.program === "large" ? largeProgram(names, taken) : here.program === "trouble" ? troubledProgram(names, taken) : here.program === "small" ? smallProgram(names) : emptyProgram(here.program, names));
   const program = changed(bare, { done: historyOf(bare) });
   const own = { program, past: pastOf(program), ahead: [] };
   made.set(key, own);
   return own;
 }
+/** Another project of the list, made when it is first opened. What is not in the list is the program's own. */
+function otherOf(here: Here): Made {
+  const own = programOf({ ...here, project: undefined });
+  const row = own.program.projects.find((x) => x.id === here.project);
+  if (!row) return own;
+  const id = here.program === "first" ? "empty" : here.program;
+  const base = { ...emptyProgram("empty", names), id, me: own.program.me, people: own.program.people, open: row.id, projects: own.program.projects };
+  const grown = grownProject(names, base, row);
+  const program = changed(watched(grown), { done: [{ id: "h1", on: row.images ? "2025-02-03" : base.today, by: base.me ?? "", what: "Created the project", of: { kind: "project", id: row.id } }] });
+  const made_ = { program, past: [], ahead: [] };
+  made.set(keyOf(here), made_);
+  return made_;
+}
+/** Open a project of the list. The list itself, the people and who is at work come along. */
+export function openProject(id: string): void {
+  const { here, program } = useApp.getState();
+  if (id === program.open) { go({ page: "project/overview" }); return; }
+  const listed = program.projects.map((x) => ({ ...projectNow(program, x), ...(x.id === id ? { opened: program.today } : {}) }));
+  keep();
+  const next: Here = { ...here, ...OPENED, project: id === "here" && here.program !== "first" ? undefined : id, page: "project/overview", orchards: [], years: [] };
+  const own = made.get(keyOf({ ...here, project: undefined }));
+  if (own) made.set(keyOf({ ...here, project: undefined }), { ...own, program: changed(own.program, { projects: listed, people: program.people, me: program.me }) });
+  const now = programOf(next);
+  const shown = { ...now, program: changed(now.program, { projects: listed, people: program.people, me: program.me, today: program.today }) };
+  window.history.pushState({ depth: 0 }, "", writeHere(next));
+  useApp.setState({ ...fresh, here: next, ...shown, depth: 0, last: {}, hand: null });
+  keep();
+}
+/** Make a project and open it. */
+export function createProject(name: string, person?: string): void {
+  const { program } = useApp.getState();
+  const id = `project-${program.projects.length + 1}`;
+  const row = { id, name, place: "Laptop", crops: [], orchards: 0, images: 0, opened: program.today, state: "here" as const };
+  const people = person ? [...program.people, { id: `p${program.people.length + 1}`, name: person, team: "", maySend: true }] : program.people;
+  useApp.setState({ program: changed(program, { projects: [...program.projects, row], people, me: program.me ?? people[people.length - 1].id }) });
+  openProject(id);
+}
+/** The made-up names the programs are written with. */
+export const namesNow = (): Names => names;
 /** Keep what was done in this program for when it is opened again. */
 export const keep = (): void => { const { here, program, past, ahead } = useApp.getState(); made.set(keyOf(here), { program, past, ahead }); };
 
 export const useApp = create<App>(() => ({}) as App);
-const fresh = { tool: "Select" as const, look: WHOLE, searching: false };
+const fresh = { chat: undefined, stepped: 0, asking: "", picking: false, canvas: FRESH, draft: null, look: WHOLE, searching: false };
+/** An image is first seen whole, at the fit the last one was seen at. What was in hand on the last one is let go of. */
+const opened = ({ look, canvas }: App, from: Here, to: Here) => (from.page === to.page && from.of === to.of ? {} : { look: { ...WHOLE, fit: look.fit }, draft: null, canvas: { ...canvas, also: [], editing: null } });
 
 /** The first width of the column of panes, in pixels, from the design sheet. */
 export const PANE = 320;
@@ -81,25 +133,25 @@ const SHUT = { ask: undefined, about: undefined };
 const OPENED = { of: undefined, at: undefined, subject: undefined, by: undefined, find: undefined, ...SHUT };
 /** Go to a page. What is chosen at the top and the open panes come along; what was in hand on the last page does not. */
 export function go(to: To): void {
-  const { here, depth, look, program } = useApp.getState();
+  const { here, depth, program } = useApp.getState();
   const next = settled({ ...here, ...OPENED, ...to }, program);
   if (writeHere(next) === writeHere(here)) return;
   window.history.pushState({ depth: depth + 1 }, "", writeHere(next));
-  useApp.setState(({ last }) => ({ here: next, depth: depth + 1, searching: false, last: { ...last, ...left(here) }, look: next.of === here.of && next.page === here.page ? look : WHOLE }));
+  useApp.setState((s) => ({ here: next, depth: depth + 1, searching: false, last: { ...s.last, ...left(here) }, ...opened(s, here, next) }));
 }
 /** Change what is in hand on the page without leaving it. */
 export function turn(more: Partial<Omit<To, "page">>, over = false): void {
   const { here, depth } = useApp.getState();
   const next = { ...here, ...more };
   window.history[over ? "replaceState" : "pushState"]({ depth: over ? depth : depth + 1 }, "", writeHere(next));
-  useApp.setState({ here: next, depth: over ? depth : depth + 1 });
+  useApp.setState((s) => ({ here: next, depth: over ? depth : depth + 1, ...opened(s, here, next) }));
 }
 export const back = (): void => window.history.back();
 
 /** Turn one of the mockup's own switches. Another program opens on its own first page. */
 export function change(more: Partial<Pick<Here, "version" | "layout" | "program" | "theme">>): void {
   const { here } = useApp.getState();
-  const next: Here = { ...here, ...more, ...(more.program ? { ...OPENED, page: homeOf(more.program), orchards: [], years: [], panes: [] } : {}) };
+  const next: Here = { ...here, ...more, ...(more.program ? { ...OPENED, page: homeOf(more.program), project: undefined, orchards: [], years: [], panes: [] } : {}) };
   window.history.pushState({ depth: 0 }, "", writeHere(next));
   const now = programOf(next);
   useApp.setState(({ last, wide }) => ({ ...fresh, here: next, ...now, depth: 0, last: more.program ? {} : last, wide: more.program ? (now.program.column ?? PANE) : wide }));

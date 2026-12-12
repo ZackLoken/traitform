@@ -16,6 +16,8 @@ export const captureOf = (v: Visit, at: number): Capture => {
   };
 };
 
+/** Pixels to a millimeter of an image: what a person drew, or what the scale in it says. */
+export const scaleOf = (image: Image, c: Capture): number => image.note.perMm ?? ({ leaf: 14.2, fruit: 11.6, stems: 1.9 } as Partial<Record<Scene, number>>)[c.scene] ?? 9.8;
 const NOTHING: ImageNote = {};
 export const imageId = (capture: string, i: number): string => `${capture}-${i + 1}`;
 export function whereOf(id: string): [string, number] {
@@ -52,7 +54,7 @@ export function imageAt(p: Program, c: Capture, i: number): Image {
   const shown = plantsOn(c, i);
   const plants = note.unmatched ? [] : note.plant ? [note.plant.id] : shown;
   const sample = p.samples.length && c.from === "lab" ? (p.samples.find((s) => s.capture === c.id && s.i === i)?.id ?? null) : null;
-  const serial = c.match === "file name" ? `${shown[0].split("-")[1].padStart(3, "0")}${"ab"[i % c.sides]}` : `${PREFIX[c.from]}${String(i + 1).padStart(4, "0")}`;
+  const serial = c.named || c.match === "file name" ? `${shown[0].split("-")[1].padStart(3, "0")}${"ab"[i % c.sides]}` : `${PREFIX[c.from]}${String(i + 1).padStart(4, "0")}`;
   return { id, capture: c.id, i, name: `${serial}.jpg`, plants, sample, note, photo: p.photos.get(id) ?? null };
 }
 

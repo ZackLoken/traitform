@@ -126,7 +126,7 @@ export function largeField(names: Names, photos: Photo[]): Program {
   p.rasters = flights.flatMap((f, i) => f.orchards.flatMap((orchard): Raster[] => {
     const one = (kind: Raster["kind"], cm: number, above: Raster["above"]): Raster => ({
       id: `${slug(kind)}-${f.id}-${orchard}`, kind, flight: f.id, orchard, day: f.day, cm, map: names.maps[0], above, off: 0.04, here: true, gaps: [], waits: !!above && `o${(FLIGHTS[i].waits ?? -1) + 1}` === orchard,
-      areas: kind === "Orthomosaic" && f.day === "2026-08-19" ? 6 : 0,
+      done: kind === "Orthomosaic" && f.day === "2026-08-19" ? [1, 2, 3, 4, 5, 6] : [],
     });
     return [one("Orthomosaic", 2.5, null), ...FLIGHTS[i].built.map((b) => { const [kind, cm, above] = BUILT[b]; return one(kind, cm, above); })];
   }));
@@ -148,7 +148,7 @@ function learn(p: Program, names: Names): void {
     const made = labeled(p, c, s, k, by, atMost(later(c.day, 9 + i * 3 + (at % 5)), 3));
     if (whole && i === 0) made.second = { by: by === "p1" ? "p5" : "p1", images: Math.min(60, made.images.length), differ: 7, open: 0 };
     if (!whole) made.completed = made.images.length - 4;
-    if (!whole && i === 1) made.byAgent = 14;
+    if (!whole && i === 1) made.byAgent = made.images.slice(0, 14);
     if (i === 0) made.versions.push({ n: 2, by: "p1", on: atMost(later(made.on, 6), 2), changed: 9 });
     if (i === 0 && at % 3 === 0) made.versions.push({ n: 3, by: "p3", on: atMost(later(made.on, 21), 1), changed: 4 });
     p.labelings.push(made);
