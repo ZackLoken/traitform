@@ -264,7 +264,7 @@ export async function buildContent(names: Names, type: ProjectType): Promise<Con
       model: "model-1",
       made: by(person, addDays(last, 1)),
       confidence: 0.46,
-      photos: all,
+      photos: on([before, last]),
       unread: [],
     },
     {

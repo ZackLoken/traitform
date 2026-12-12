@@ -208,7 +208,9 @@ const shape: Thing<{ id: string; shape: Shape; photo: Photo }> = {
 
 const set: Thing<ShapeSet> = {
   words: (_, x) =>
-    x?.kind === "proposals" ? ["Proposals", "Proposals"] : ["Predictions", "Predictions"],
+    x?.kind === "proposals"
+      ? ["Proposal set", "Proposal sets"]
+      : ["Prediction set", "Prediction sets"],
   all: (c) => c.sets,
   name: (c, x) => `${setBy(c, x)}, ${shortDate(x.made.on)}`,
   about: (_, x) => (x.confidence ? `at ${x.confidence}` : ""),

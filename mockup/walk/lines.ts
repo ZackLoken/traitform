@@ -39,6 +39,10 @@ const oneRow = (row: Locator): Promise<boolean> =>
     return inside && el.scrollWidth <= el.clientWidth + 1;
   });
 
+/** Whether a shape stands where it should, to within the pixel a pointer can aim at. */
+const near = (box: number[], should: number[]): boolean =>
+  box.length === 4 && box.every((n, i) => Math.abs(n - should[i]) <= 8);
+
 const TABS = ["Project", "Label", "Train", "Run a model", "Results"];
 
 /** Step to the first item whose words hold `text`. */
@@ -114,6 +118,19 @@ export const LINES: Line[] = [
         await p.click(p.button(`Close ${name}`));
       }
       must(await p.details().isVisible(), "Details is back under the tree");
+    },
+  },
+  {
+    id: "R4b",
+    name: "Details goes back under the tree when a form closes",
+    holds: async (p) => {
+      const before = await p.details().boundingBox();
+      await p.page.getByRole("tab", { name: "Train" }).click();
+      await p.click(p.button("New run"));
+      must(!(await p.details().isVisible()), "the form has the column's height");
+      await p.click(p.button("Close New run"));
+      const after = await p.details().boundingBox();
+      must(before && after && Math.abs(before.y - after.y) < 4, "Details stands where it was");
     },
   },
   {
@@ -311,10 +328,16 @@ export const LINES: Line[] = [
     projects: ["states"],
     holds: async (p) => {
       await p.openPhoto(7);
-      await p.click(p.button("Add a layer"));
-      must((await p.page.getByRole("menuitem").count()) > 0, "what is on other photos is offered");
-      const off = p.page.getByRole("menuitem", { name: /TCIP Agent/ });
-      must((await off.getAttribute("aria-disabled")) === "true", "and says it holds nothing here");
+      await p.click(p.layer(/^Model 1/));
+      must(
+        (await p.shapes()).some((x) => x.text.includes("Model 1")),
+        "it is drawn where it covers",
+      );
+      const note = p.page.getByText(/^Model 1.* holds nothing on this photo[.]$/);
+      must((await note.count()) === 0, "nothing is said where it covers the photo");
+      await p.openPhoto(4);
+      must(await note.isVisible(), "the canvas says which set holds nothing here");
+      must(await p.layer(/^Model 1/).isChecked(), "it stays listed, and on");
     },
   },
   {
@@ -327,6 +350,37 @@ export const LINES: Line[] = [
       must((await p.button("Snap").count()) === 0, "Box shows none of them");
       await p.click(p.button("Polygon"));
       must((await p.button("Snap").count()) === 1, "Polygon shows them");
+    },
+  },
+  {
+    id: "R30b",
+    name: "A polygon is drawn, moved, reshaped and cut in two",
+    projects: ["states"],
+    holds: async (p) => {
+      await p.openPhoto(1);
+      const before = await p.layerCount("Labels");
+      await p.click(p.button("Polygon"));
+      for (const at of [
+        [300, 300],
+        [900, 300],
+        [900, 900],
+      ])
+        await p.clickAt(await p.onScreen(at[0], at[1]));
+      await p.press("Enter");
+      must((await p.layerCount("Labels")) === before + 1, "a polygon was drawn");
+      const at = async () => (await p.shapes()).at(await held())?.box ?? [];
+      const held = async () =>
+        (await p.shapes()).findIndex((x) => x.box[1] < 600 && x.box[2] > 400 && x.box[2] < 1100);
+      must(near(await at(), [300, 300, 600, 600]), "it stands where it was clicked");
+      await p.drag(await p.onScreen(600, 300), await p.onScreen(700, 400));
+      must(near(await at(), [400, 400, 600, 600]), "its edge moves it whole");
+      await p.drag(await p.onScreen(1000, 1000), await p.onScreen(1100, 1200));
+      must(near(await at(), [400, 400, 700, 800]), "its corner reshapes it");
+      await p.click(p.button("Cut"));
+      await p.drag(await p.onScreen(300, 600), await p.onScreen(1300, 600));
+      must((await p.layerCount("Labels")) === before + 2, "a line across it makes two");
+      await p.click(p.button("Undo"));
+      must(near(await at(), [400, 400, 700, 800]), "Undo makes it one again");
     },
   },
   {
@@ -515,6 +569,13 @@ export const LINES: Line[] = [
         (await p.details().innerText()).includes(`Labels\n${layers}`),
         "Details agrees with the layers",
       );
+      for (const group of ["Proposals", "Predictions"]) {
+        const said = `${await p.layerCount(group)} ${group.toLowerCase()}`;
+        must(
+          await p.list("Used in").getByRole("button", { name: said, exact: true }).count(),
+          said,
+        );
+      }
       const tree = Number((await p.tree(/^Labels/).innerText()).match(/\d+/)?.[0]);
       await p.click(p.tree(/^Labels/));
       const rows = await p.page.getByRole("table", { name: "Labels" }).locator("tbody tr").count();

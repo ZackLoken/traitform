@@ -131,7 +131,7 @@ function SetRow({ set }: { set: ShapeSet }) {
       of={ref("set", set.id)}
       about={set.confidence ? `at ${set.confidence}` : shortDate(set.made.on)}
       layer={set.id}
-      count={photo && !set.photos.includes(photo.id) ? "none here" : waits}
+      count={waits}
       swatch={<LineKey set={set} letter={letter} />}
       menu={
         <span className="row-tools">
