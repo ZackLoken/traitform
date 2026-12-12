@@ -186,8 +186,6 @@ export function runs(p: Program): State[] {
   ];
 }
 
-/** The run in hand, or the one under way, or the last that made a model. */
-export const runIn = (p: Program, here: Here) => index(p).run.get(here.of ?? "") ?? p.runs.find((x) => x.state === "running") ?? p.runs.filter((x) => x.model).sort((a, b) => (a.on < b.on ? 1 : -1))[0];
 export function run(p: Program, here: Here): State[] {
   const w = p.sweeps.find((x) => x.id === here.of);
   if (w) {
@@ -197,7 +195,7 @@ export function run(p: Program, here: Here): State[] {
       ...when(w.trials.length === w.of && top.value === Math.max(...w.trials.map((x) => x.value)), "Hyperparameter sweep/best value at the edge"),
     ];
   }
-  const r = runIn(p, here);
+  const r = index(p).run.get(here.of as string);
   if (!r) return [];
   const captures = r.labelings.flatMap((id) => p.labelings.find((l) => l.id === id)?.capture ?? []);
   return [
@@ -268,7 +266,7 @@ export function neverSaw(p: Program, id: string): string[] {
   return p.orchards.filter((o) => o.listed && o.crops.includes(s.crop) && !from.some((c) => c.orchard === o.id)).map((o) => orchardName(p, o.id));
 }
 export function model(p: Program, here: Here): State[] {
-  const m = index(p).model.get(here.of ?? "") ?? p.models.find((x) => x.inUse);
+  const m = index(p).model.get(here.of as string);
   if (!m) return [];
   return [
     st("Model/one", { n: String(m.n) }, { title: true }), ...when(m.state === "gone", "Model/not_found"), ...when(m.state === "changed", "Model/changed"),
@@ -424,6 +422,7 @@ export interface Half { kind: string; id: string; rest?: string }
 /** A side of a comparison, as the address writes it: its kind, its id, and what of it. */
 export const sideIn = (text?: string): Half | null => { const m = /^([a-z]+):([^/]+)(?:\/(.+))?$/.exec(text ?? ""); return m ? { kind: m[1], id: m[2], rest: m[3] } : null; };
 
+export const sideOf = (s: Half | null): string | undefined => (s ? `${s.kind}:${s.id}${s.rest ? `/${s.rest}` : ""}` : undefined);
 /** The two things compared: the ones in the address, or two versions of the first labels that have them, or two models. */
 export function pairIn(p: Program, here: Here): [Half | null, Half | null] {
   if (here.of || here.at) return [sideIn(here.of), sideIn(here.at)];

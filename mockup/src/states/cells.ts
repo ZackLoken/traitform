@@ -1,5 +1,5 @@
 import type { Here, To } from "../app/here";
-import { PARTS } from "../design";
+import { cellOf, PARTS } from "../design";
 import { index, type Program, shownFirst, trainable, whereOf, yearsOf } from "../program";
 import { queueOf, resultOf } from "../program";
 import type { Fills } from "../words";
@@ -73,7 +73,7 @@ export function carriers(p: Program): Record<string, Carrier | null> {
       if (!left.size) break;
       const here: Here = { version: 3, layout: "A", program: p.id, theme: "dark", photos: "all", orchards: [], years: [], panes: [], ...to };
       for (const s of statesOn(p, here, pane ? page : to.page))
-        if (left.has(s.key)) { left.delete(s.key); found[s.key] = { to, fills: s.fills, on: s.on, go: s.go, words: wordsOf(s) }; }
+        if (left.has(s.key)) { if (s.go || !cellOf(s.key).opens) left.delete(s.key); if (s.go || !found[s.key]) found[s.key] = { to, fills: s.fills, on: s.on, go: s.go, words: wordsOf(s) }; }
     }
   }
   return found;

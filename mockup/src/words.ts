@@ -12,6 +12,9 @@ const listed = <T>(x: T | T[] | undefined): T[] => (x === undefined ? [] : Array
 export const count = (n: number | string): string =>
   typeof n === "number" ? n.toLocaleString("en-US") : n;
 
+/** A count of things, with the word for them. */
+export const several = (n: number, word: string): string => `${count(n)} ${word}${n === 1 ? "" : "s"}`;
+
 /** The words of a part in a state, filled in. Every state on the screen is said by this. A count
  *  whose place is filled by a number that is no count, such as a year or a run's, is given as text. */
 export function say(key: string, fills: Fills = {}): string {

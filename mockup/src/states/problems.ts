@@ -1,6 +1,6 @@
 import type { To } from "../app/here";
 import { cellOf } from "../design";
-import { day, index, once, type Program, resultOf, yearsOf } from "../program";
+import { day, index, once, pageOf, type Program, resultOf, yearsOf } from "../program";
 import { exports, inferences, models, runs } from "./work";
 import { files, images, orchards, settings, traits } from "./field";
 import { st, type State, viewOf, when } from "./state";
@@ -35,6 +35,6 @@ export const notifications = (p: Program): State[] => {
   return [
     ...when(!n && !fresh, "Notification/none"), ...when(n === 1, "Problem/one", { n }), ...when(n > 1, "Problem/many", { n }), ...problemsOf(p),
     ...when(fresh === 1, "Notification/one", { n: fresh }), ...when(fresh > 1, "Notification/many", { n: fresh }), ...when(p.events.some((e) => !e.isNew), "Notification/changed", {}, { title: true }),
-    ...p.fixed.map((f) => st("Problem/changed", { date: day(f.on) })),
+    ...p.fixed.map((f) => st("Problem/changed", { date: day(f.on) }, { go: pageOf(p, f.of) })),
   ];
 };

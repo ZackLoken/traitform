@@ -50,8 +50,8 @@ export function Inferences() {
     <div className="two">
       <div className="col">
         <Head states={states.filter((y) => y.key !== "Inference run/one")} />
-        <List<Inference> label="Inference run" rows={rows} refOf={(y) => ref("inference", y.id)} states={states} hand={x.id} wide="minmax(0, 1.8fr)" says="minmax(0, 1.5fr)" columns={[
-          { name: "Orchards", w: "minmax(0, 1fr)", get: (y) => <span className="told">{orchardsOf(p, y).slice(0, 2).map((o) => <Name key={o} of={ref("orchard", o)}>{orchardName(p, o)}</Name>)}</span> }, { name: "Images", w: "150px", get: (y) => <span className="with-bar"><Bar share={y.done / y.of} /><i>{count(y.done)}</i></span> }, { name: "Found", n: true, w: "80px", get: (y) => count(foundIn(p, y.id).shapes) }, { name: " ", w: "16px", get: () => null },
+        <List<Inference> label="Inference run" rows={rows} refOf={(y) => ref("inference", y.id)} states={states} hand={x.id} columns={[
+          { name: "Orchards", get: (y) => <span className="told">{orchardsOf(p, y).slice(0, 2).map((o) => <Name key={o} of={ref("orchard", o)}>{orchardName(p, o)}</Name>)}</span> }, { name: "Images", get: (y) => <span className="with-bar"><Bar share={y.done / y.of} /><i>{count(y.done)}</i></span> }, { name: "Found", n: true, get: (y) => <Link to={{ page: "inference/predictions", of: y.id }}>{count(foundIn(p, y.id).shapes)}</Link> },
         ]} />
       </div>
       <Panel of={ref("inference", x.id)} title={states.filter((y) => y.key === "Inference run/one").map((y) => <Says key={y.key} s={y} plain />)}>
@@ -102,8 +102,8 @@ export function NewInference() {
           <Name of={ref("trait", m.trait)} />
         </div></header>
         <div className="short-list" style={{ height: 30 + captures.length * 34 }}><Table<Capture> label="Dates" rows={captures} keyOf={(c) => c.id} columns={[
-          { name: "Date", w: "110px", get: (c) => <Name of={ref("capture", c.id)}>{day(c.day)}</Name> }, { name: "Orchard", w: "minmax(0, 1.3fr)", get: (c) => <Name of={ref("orchard", c.orchard)}>{orchardName(p, c.orchard)}</Name> }, { name: "Read", w: "minmax(0, 1fr)", get: (c) => <span className="with-bar"><Bar share={(read.get(c.id) ?? 0) / c.count} /><i>{count(read.get(c.id) ?? 0)}</i></span> },
-          { name: "New", n: true, w: "84px", get: (c) => (lost(p, [c]).length ? <span className="warn">Not found</span> : count(left(c))) }, { name: " ", w: "16px", get: () => null },
+          { name: "Date", get: (c) => <Name of={ref("capture", c.id)}>{day(c.day)}</Name> }, { name: "Orchard", get: (c) => <Name of={ref("orchard", c.orchard)}>{orchardName(p, c.orchard)}</Name> }, { name: "Read", get: (c) => <span className="with-bar"><Bar share={(read.get(c.id) ?? 0) / c.count} /><i>{count(read.get(c.id) ?? 0)}</i></span> },
+          { name: "New", n: true, get: (c) => (lost(p, [c]).length ? <span className="warn">Not found</span> : count(left(c))) },
         ]} /></div>
         <div className="bigs"><Big n={count(fresh)}>{`new images of ${count(imagesIn(captures))}`}</Big><Big n={sayMinutes(fresh / PACE)}>to read them</Big>{bad > 0 && <Big n={<Link to={{ page: "project/images", by: "image", find: "unreadable" }}>{bad}</Link>}>cannot be read</Big>}</div>
       </div>
@@ -131,7 +131,7 @@ export function Predictions() {
     <div className="two even">
       <div className="col">
         <Head states={states} />
-        <List<Inference> label="Predictions" rows={rows} refOf={(y) => ref("inference", y.id)} states={states} hand={x.id} wide="minmax(0, 1.6fr)" says="minmax(0, 1.1fr)" columns={[{ name: "Dates", n: true, w: "60px", get: (y) => y.captures.length }, { name: "Found", n: true, w: "76px", get: (y) => count(foundIn(p, y.id).shapes) }, { name: "To an image", n: true, w: "90px", get: (y) => { const f = foundIn(p, y.id); return f.images ? (f.shapes / f.images).toFixed(1) : ""; } }, { name: " ", w: "16px", get: () => null }]} />
+        <List<Inference> label="Predictions" rows={rows} refOf={(y) => ref("inference", y.id)} states={states} hand={x.id} columns={[{ name: "Dates", n: true, get: (y) => y.captures.length }, { name: "Found", n: true, get: (y) => count(foundIn(p, y.id).shapes) }, { name: "To an image", n: true, get: (y) => { const f = foundIn(p, y.id); return f.images ? (f.shapes / f.images).toFixed(1) : ""; } }]} />
       </div>
       <div className="col panel-col">
         <div className="head-row"><h2><Name of={ref("model", m.id)} /></h2><Name of={ref("trait", x.trait)} /></div>

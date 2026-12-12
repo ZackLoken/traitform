@@ -105,7 +105,7 @@ function TopBar() {
   return (
     <div className="top">
       <div className="side">
-        <img src="/assets/WHITE_SI_logo_CIRCLEONLY.png" alt="Savanna Institute" className="logo" />
+        <button type="button" className="logo" aria-label="Projects" data-tip="Projects" data-to="projects" onClick={() => go({ page: "projects" })}><img src="/assets/WHITE_SI_logo_CIRCLEONLY.png" alt="" /></button>
         <Menu label="Project" className="name" face={<>{project?.name ?? "No project"}<ChevronDown className="i" /></>}>
           {(close) => (
             <>
@@ -122,7 +122,7 @@ function TopBar() {
       </nav>
       <div className="side end">
         {project && <Running />}
-        {project && <button type="button" className="search" aria-label="Search" data-tip={`Search  ${keysOf("Search")}`} onClick={() => useApp.setState({ searching: true })}><COMMANDS.Search.icon className="i" /><span>Search</span></button>}
+        {project && <button type="button" className="search" aria-label="Search" data-command="Search" data-tip={`Search  ${keysOf("Search")}`} onClick={() => useApp.setState({ searching: true })}><COMMANDS.Search.icon className="i" /><span>Search</span></button>}
         {project && <PaneButton id="agent" name="TCIP Agent" mark={waits ? "waits" : ""} />}
         {project && <PaneButton id="notifications" name="Notifications" mark={wrong ? "wrong" : ""} n={news} />}
         <PaneButton id="help" name="Help" mark="" />

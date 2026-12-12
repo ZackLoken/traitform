@@ -8,7 +8,7 @@ import { Mark, Picture, colorOf, sizeOf } from "../draw/Picture";
 import {
   choicesFor, countSides, day, foundOn, imageAt, imageId, imageOf, index, type Labeling, labelsIn, type Model, nameOf, noise, once, orchardName, type Program, ref, type Run, seedOf, seenOn, shapesOn, type Side, SIDES, sideOf, sidesOf, standingOf, type Subject, subjectName, type Sweep, trainable, whereOf, wholeValue,
 } from "../program";
-import { neverSaw, ofPage, ofThing, runIn, taught } from "../states";
+import { neverSaw, ofPage, ofThing, taught } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Bar, Big, Head, List, needsFirst, Panel, Row, Sized, useHand } from "../ui/parts";
 import { Command, Link, Name, Needs, Says, Who } from "../ui/said";
@@ -20,7 +20,7 @@ export const sayMinutes = (n: number): string => (n < 60 ? `${Math.round(n)} min
 const labelingsOf = (p: Program, ids: string[]): Labeling[] => ids.flatMap((id) => p.labelings.find((l) => l.id === id) ?? []);
 export const SideBar = ({ sides }: { sides: Record<Side, number> }) => {
   const all = SIDES.reduce((n, s) => n + sides[s], 0) || 1;
-  return <span className="side-bar">{SIDES.map((s) => <i key={s} style={{ width: `${(sides[s] / all) * 100}%`, background: SIDE_HUES[s] }} />)}</span>;
+  return <span className="side-bar">{SIDES.map((s) => <i key={s} style={{ width: `${(sides[s] / all) * 100}%`, background: SIDE_HUES[s]}} />)}</span>;
 };
 
 type Tried = Run | Sweep;
@@ -38,9 +38,9 @@ export function Runs() {
     <div className="two">
       <div className="col">
         <Head states={states} />
-        <List<Tried> label="Run" rows={rows} refOf={refFor} states={states} hand={x.id} wide="minmax(0, 1.1fr)" says="minmax(0, 1.5fr)" columns={[
-          { name: "Trait", w: "minmax(0, 1.2fr)", get: (r) => <Name of={ref("trait", r.trait)} /> }, { name: "Score", w: "110px", get: (r) => (!isSweep(r) && !r.curve.length ? "" : <span className="with-bar"><Bar share={bestOf(r)} /><i>{bestOf(r).toFixed(2)}</i></span>) },
-          { name: "Took", n: true, w: "70px", get: (r) => (isSweep(r) ? `${r.trials.length} runs` : sayMinutes((r.minutes * r.epoch) / r.epochs)) }, { name: "By", w: "minmax(0, .8fr)", get: (r) => <Who id={r.by} /> }, { name: "Day", w: "90px", get: (r) => day(r.on) },
+        <List<Tried> label="Run" rows={rows} refOf={refFor} states={states} hand={x.id} columns={[
+          { name: "Trait", get: (r) => <Name of={ref("trait", r.trait)} /> }, { name: "Score", get: (r) => (!isSweep(r) && !r.curve.length ? "" : <span className="with-bar"><Bar share={bestOf(r)} /><i>{bestOf(r).toFixed(2)}</i></span>) },
+          { name: "Took", n: true, get: (r) => (isSweep(r) ? `${r.trials.length} runs` : sayMinutes((r.minutes * r.epoch) / r.epochs)) }, { name: "By", get: (r) => <Who id={r.by} /> }, { name: "Day", get: (r) => day(r.on) },
         ]} />
       </div>
       <Panel of={refFor(x)} picture={<Sized className="plot-in">{(w, h) => (isSweep(x) ? <Trials w={w} h={h} sweep={x} /> : <Curve w={w} h={h} run={x} />)}</Sized>}>
@@ -74,8 +74,8 @@ function AtEpoch({ p, run, epoch, id, s }: { p: Program; run: Run; epoch: number
 export function Run_() {
   const { p, here, states } = useAll();
   const w = p.sweeps.find((x) => x.id === here.of);
-  const r = runIn(p, here);
-  useHand(w ? ref("sweep", w.id) : r ? ref("run", r.id) : null);
+  const r = index(p).run.get(here.of as string) as Run;
+  useHand(w ? ref("sweep", w.id) : ref("run", r.id));
   if (w) {
     const top = w.trials.reduce((a, b) => (b.score > a.score ? b : a));
     return (
@@ -88,7 +88,6 @@ export function Run_() {
       </div>
     );
   }
-  if (!r) return <Empty states={states} />;
   const s = index(p).subject.get(r.subject) as Subject;
   const sides = sidesOf(p, labelingsOf(p, r.labelings));
   const turns = (id: string) => { const n = noise(seedOf(id), 3); return +(s.drawn === "whole image" && n > (r.curve[0] ?? 0) && n < (r.curve[r.best - 1] ?? 0)); };
@@ -106,7 +105,7 @@ export function Run_() {
       </div>
       <Panel of={ref("run", r.id)} title={r.model ? <Name of={ref("model", r.model)} /> : "No model from it"}>
         {r.state === "running" && <Big n={sayMinutes(((r.epochs - r.epoch) * r.minutes) / r.epochs)}>left</Big>}
-        <Row name="Trait"><Name of={ref("trait", r.trait)} /></Row><Row name="By"><Who id={r.by} />{`, ${day(r.on)}`}</Row><Row name="Took">{sayMinutes((r.minutes * r.epoch) / r.epochs)}</Row>
+        <Row name="Trait"><Name of={ref("trait", r.trait)} /></Row><Row name="By"><Who id={r.by} />{`, ${day(r.on)}`}</Row><Row name={r.state === "running" || r.state === "stopping" ? "So far" : "Took"}>{sayMinutes((r.minutes * r.epoch) / r.epochs)}</Row>
         <Section name="Split"><SideBar sides={countSides(sides)} /><Key all={SIDES.map((x) => [x, SIDE_HUES[x], countSides(sides)[x]])} /></Section>
         <Section name="Parameters">{choicesFor(p, r.subject, r.n).filter((c) => c.main).map((c) => <Row key={c.id} name={c.name}>{c.value}</Row>)}</Section>
       </Panel>
@@ -118,7 +117,7 @@ export function Run_() {
 function sidesTold(p: Program, s: Subject) {
   return once(p, `sides told/${s.id}`, () => {
     const own = p.labelings.filter((l) => l.subject === s.id);
-    const told = Object.fromEntries(SIDES.map((x) => [x, { images: 0, plants: new Set<string>(), accessions: new Set<string>(), by: s.values.map(() => 0) }])) as Record<Side, { images: number; plants: Set<string>; accessions: Set<string>; by: number[] }>;
+    const told = Object.fromEntries(SIDES.map((x) => [x, { images: 0, plants: new Set<string>(), accessions: new Set<string>(), by: s.values.map(() => 0) }])) as Record<Side, { images: number; plants: Set<string>; accessions: Set<string>; by: number[]}>;
     for (const [id, side] of sidesOf(p, own)) {
       const image = imageOf(p, id);
       const c = index(p).capture.get(whereOf(id)[0]);
@@ -175,13 +174,13 @@ export function NewRun() {
             </li>); })}
         </ul>
         <div className="told">{ofPage(states).filter((x) => x.key === "Parameter/many").map((x) => <button type="button" key={x.key} className="chip" aria-pressed={open} data-command="All parameters" onClick={() => turn({ at: open ? undefined : "all" })}><Says s={{ ...x, go: undefined }} plain /></button>)}</div>
-        <div className="bigs"><Big n={sayMinutes(minutes)}>to train</Big>{p.system.gpu ? <Big n={`${(p.system.memory - p.system.used).toFixed(1)} GB`}>free, needs 2.2</Big> : <Big n="No GPU">on this computer</Big>}</div>
+        <div className="bigs"><Big n={sayMinutes(minutes)}>to train</Big>{p.system.gpu ? <Big n={`${(p.system.memory - p.system.used).toFixed(1)} GB`}>free, needs 2.2</Big> : !states.some((x) => x.key === "System/changed") && <Big n="No GPU">on this computer</Big>}</div>
       </div>
       <div className="col panel-col">
         <div className="head-row low"><h3>Where the split lies</h3>{orchards.length > 1 && <div className="chips">{orchards.map((o) => <button type="button" key={o} aria-pressed={o === shown?.id} className={`chip ${o === shown?.id ? "on" : ""}`} onClick={() => turn({ by: o }, true)}>{orchardName(p, o)}</button>)}</div>}</div>
         {shown && <Field orchard={shown} className="large" lit={moved} color={(x) => (pictured.has(x.id) && x.state === "alive" ? SIDE_HUES[sideOf(s.id, x)] : null)} tell={(x) => (pictured.has(x.id) ? sideOf(s.id, x) : "No image")} onPick={(x) => go({ page: "project/plant", of: x.id })} />}
         <table className="sides"><thead><tr><th /><th>Images</th><th>Plants</th>{p.accessions.length > 0 && <th>Accessions</th>}{s.values.map((x) => <th key={x.id}><i className="dot1" style={{ background: x.color }} />{x.name}</th>)}</tr></thead>
-          <tbody>{SIDES.map((x) => <tr key={x}><th><i className="dot1" style={{ background: SIDE_HUES[x] }} />{x}</th><td>{count(told[x].images)}</td><td>{count(told[x].plants.size)}</td>{p.accessions.length > 0 && <td>{count(told[x].accessions.size)}</td>}{s.values.map((y, i) => <td key={y.id}>{count(told[x].by[i])}</td>)}</tr>)}</tbody></table>
+          <tbody>{SIDES.map((x) => <tr key={x}><th><i className="dot1" style={{ background: SIDE_HUES[x]}} />{x}</th><td>{count(told[x].images)}</td><td>{count(told[x].plants.size)}</td>{p.accessions.length > 0 && <td>{count(told[x].accessions.size)}</td>}{s.values.map((y, i) => <td key={y.id}>{count(told[x].by[i])}</td>)}</tr>)}</tbody></table>
         <div className="pair-in">
           <figure><Picture id={first} wide={420}>{s.drawn !== "whole image" && W > tile && <rect x={(W - tile) / 2} y={Math.max(0, (H - tile) / 2)} width={tile} height={Math.min(H, tile)} className="tile-edge" style={{ strokeWidth: W / 160 }} />}</Picture><figcaption>The image</figcaption></figure>
           <figure><Crop id={first} at={[W / 2, H / 2]} wide={s.drawn === "whole image" ? Math.min(W, H) : Math.min(W, H, tile)}><Marks p={p} id={first} s={s} /></Crop><figcaption>{s.drawn === "whole image" ? "As the model gets it" : `One tile, of ${Math.ceil(W / tile) * Math.ceil(H / tile)}`}</figcaption></figure>
@@ -232,8 +231,8 @@ export function Models() {
     <div className="two">
       <div className="col">
         <Head states={states} />
-        <List<Model> label="Model" rows={rows} refOf={(x) => ref("model", x.id)} states={states} hand={m.id} wide="minmax(0, 1.2fr)" says="minmax(0, 1.5fr)" columns={[
-          { name: "Trait", w: "minmax(0, 1.1fr)", get: (x) => <Name of={ref("trait", x.trait)} /> }, { name: "Score", w: "110px", get: (x) => <span className="with-bar"><Bar share={x.score} /><i>{x.score.toFixed(2)}</i></span> }, { name: "Learned from", n: true, w: "96px", get: (x) => { const n = learned(x); return n === null ? "" : count(n); } }, { name: "In use", w: "64px", get: (x) => (x.inUse ? "Yes" : "") }, { name: "Evaluation", w: "110px", get: (x) => standing(p, x) },
+        <List<Model> label="Model" rows={rows} refOf={(x) => ref("model", x.id)} states={states} hand={m.id} columns={[
+          { name: "Trait", get: (x) => <Name of={ref("trait", x.trait)} /> }, { name: "Score", get: (x) => <span className="with-bar"><Bar share={x.score} /><i>{x.score.toFixed(2)}</i></span> }, { name: "Learned from", n: true, get: (x) => { const n = learned(x); return n === null ? "" : count(n); } }, { name: "In use", get: (x) => (x.inUse ? "Yes" : "") }, { name: "Evaluation", get: (x) => standing(p, x) },
         ]} />
       </div>
       <Panel of={ref("model", m.id)} picture={worst && <Picture id={worst.id} wide={420}><Both p={p} id={worst.id} s={s} m={m} /></Picture>}>
@@ -256,9 +255,8 @@ export const Both = ({ p, id, s, m }: { p: Program; id: string; s: Subject; m: M
 
 export function Model_() {
   const { p, here, states } = useAll();
-  const m = index(p).model.get(here.of ?? "") ?? p.models.find((x) => x.inUse);
-  useHand(m ? ref("model", m.id) : null);
-  if (!m) return <Empty states={states} />;
+  const m = index(p).model.get(here.of as string) as Model;
+  useHand(ref("model", m.id));
   const s = index(p).subject.get(m.subject) as Subject;
   const whole = s.drawn === "whole image";
   const all = m.state === "here" ? wrongOf(p, m) : [];

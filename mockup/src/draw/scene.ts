@@ -220,7 +220,18 @@ function leaf(v: Scene): void {
   ctx.strokeStyle = "rgba(176,194,120,0.75)";
   for (const [x, y, k] of [[0, -0.52, 1], [-0.46, -0.04, 0.8], [0.46, -0.04, 0.8], [-0.32, 0.36, 0.6], [0.32, 0.36, 0.6]]) {
     ctx.lineWidth = size * 0.008 * k; ctx.beginPath(); ctx.moveTo(0, size * 0.36); ctx.quadraticCurveTo(x * size * 0.35, size * 0.1 + y * size * 0.1, x * size, y * size); ctx.stroke();
-    if (fine) { ctx.lineWidth = size * 0.003; for (let i = 1; i < 7; i += 1) { const t = i / 7; const [bx, by] = [x * size * t * t, size * 0.36 * (1 - t) + y * size * t]; for (const side of [-1, 1]) { ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + side * size * 0.07 * (1 - t * 0.4), by - size * 0.05); ctx.stroke(); } } }
+    if (fine) { ctx.lineWidth = size * 0.003; for (let i = 3; i < 9; i += 1) {
+      const t = i / 9;
+      const [cx, cy] = [x * 0.35, 0.1 + y * 0.1];
+      const [bx, by] = [2 * t * (1 - t) * cx + t * t * x, (1 - t) ** 2 * 0.36 + 2 * t * (1 - t) * cy + t * t * y];
+      const along = Math.atan2(2 * (1 - t) * (cy - 0.36) + 2 * t * (y - cy), 2 * (1 - t) * cx + 2 * t * (x - cx));
+      const long = 0.2 * k * k * (1 - t * 0.55);
+      for (const side of [-1, 1]) {
+        const [ex, ey] = [bx + Math.cos(along + side * 0.75) * long, by + Math.sin(along + side * 0.75) * long];
+        ctx.beginPath(); ctx.moveTo(bx * size, by * size);
+        ctx.quadraticCurveTo((bx + Math.cos(along + side * 0.95) * long * 0.55) * size, (by + Math.sin(along + side * 0.95) * long * 0.55) * size, ex * size, ey * size); ctx.stroke();
+      }
+    } }
   }
   const spots = [0, 9, 34, 92, 210][level] ?? 0;
   for (let i = 0; i < spots; i += 1) {

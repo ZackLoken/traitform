@@ -9,7 +9,7 @@ import {
 import type { Here, To } from "../app/here";
 import { back, go, pane, PANE, turn, useApp } from "../app/store";
 import { deedsOf, imageAt, imageId, index, nameOf, offeredIn, pageOf, type Program, queueOf, type Ref, resultOf, shapesOn, trainable, whereOf, yearsOf } from "../program";
-import { cloudInHand, firstImage, subjectOn, taught, treeIn, viewOf } from "../states";
+import { cloudInHand, firstImage, pairIn, sideOf, subjectOn, taught, treeIn, viewOf } from "../states";
 
 /** Every command, once: its name, its icon, its key, where it can never apply, and why it cannot act now. */
 
@@ -88,6 +88,8 @@ export function pairOf({ p, here, on }: At): To | null {
   if (here.page.startsWith("training/run")) return next("run", p.runs);
   if (here.page.startsWith("training")) return next("model", p.models.filter((m) => m.run));
   if (here.page.startsWith("inference")) return next("inference", p.inferences.map((x) => ({ id: x.id, subject: index(p).model.get(x.model)?.subject })));
+  const named = on?.kind === "accession" ? index(p).accession.get(on.id) : undefined;
+  if (named) { const other = named.like ?? p.accessions.find((x) => x.id !== named.id && x.family === named.family)?.id; return other ? pair(`accession:${named.id}`, `accession:${other}`) : null; }
   if (here.page === "project/orchards") return on?.kind === "orchard" && p.orchards.length > 1 ? pair(`orchard:${on.id}`, `orchard:${(p.orchards.find((o) => o.id !== on.id) ?? p.orchards[0]).id}`) : null;
   const t = p.traits.find((x) => x.id === on?.id || x.id === here.of || x.id === p.evaluations.find((e) => e.id === here.of)?.trait);
   if (here.page === "project/trait" && t) { const m = p.methods.filter((x) => x.trait === t.id); return m.length > 1 ? pair(`method:${m[0].id}`, `method:${m[m.length - 1].id}`) : null; }
@@ -104,7 +106,7 @@ function annotate({ p, here, on }: At): void {
   const scene = index(p).subject.get(subject ?? "")?.scene;
   const l = p.labelings.find((x) => x.subject === subject);
   const c = l ? index(p).capture.get(l.capture) : v.captures.find((x) => !scene || x.scene === scene);
-  if (!c) return;
+  if (!c) { go({ page: "annotate/image" }); return; }
   const left = l && l.completed < l.images.length ? l.images[l.completed] : undefined;
   go({ page: "annotate/image", of: imageId(c.id, left ?? l?.images[0] ?? 0), subject: subject ?? undefined });
 }
@@ -179,24 +181,24 @@ export const COMMANDS = {
   "Add orchard": { icon: Trees, hidden: hasDatabase },
   "Add accession": { icon: Sprout, hidden: hasDatabase, why: ({ p }) => (p.orchards.length ? null : "No orchard yet") },
   "Add crop": { icon: Leaf, hidden: hasDatabase },
-  "Add trait": { icon: ListPlus, hidden: hasDatabase, why: ({ p }) => (p.crops.length ? null : "No crop yet") },
+  "Add trait": { icon: ListPlus, hidden: hasDatabase },
   "Find plants": { icon: Radar, hidden: ({ p, here }) => index(p).orchard.get(here.of ?? "")?.listed !== false },
   "Set status": { icon: HeartPulse, hidden: hasDatabase, why: ({ p }) => (p.plants.length ? null : "No plants added") },
   "Match orchard": { icon: Link, hidden: ({ p }) => noDatabase({ p } as At) || p.orchards.every((o) => o.found) },
   "Pick plants": { icon: Lasso },
   "Show in field": { icon: Map, why: needsThing, run: inField },
-  Open: { icon: ArrowUpRight, keys: ["enter"], why: needsThing, run: ({ p, on }) => on && go(pageOf(p, on)) },
+  Open: { icon: ArrowUpRight, keys: ["enter"], hidden: ({ p, here, on }) => { const to = on && pageOf(p, on); return !!to && to.page === here.page && to.of === here.of; }, why: needsThing, run: ({ p, on }) => on && go(pageOf(p, on)) },
   Keep: { icon: Star, why: needsThing },
   Cross: { icon: Shuffle, why: needsThing },
   Drop: { icon: CircleOff, why: needsThing },
   "Add column": { icon: Columns3 },
-  "Plan capture": { icon: CalendarPlus, why: ({ p }) => (p.orchards.length ? null : "No orchard yet"), run: ({ here }) => here.page !== "project/capture" && go({ page: "project/capture" }) },
+  "Plan capture": { icon: CalendarPlus, why: ({ p, here }) => (!p.orchards.length ? "No orchard yet" : here.page === "project/capture" ? NOT_BUILT : null), run: () => go({ page: "project/capture" }) },
   "New subject": { icon: Shapes },
   "Edit trait": { icon: Pencil, hidden: hasDatabase },
   "Edit method": { icon: ListTree },
   Confirm: { icon: BadgeCheck, why: ({ p, here, on }) => { const t = index(p).trait.get(on?.id ?? here.of ?? ""); return t ? (t.confirmed && !p.methods.some((m) => m.trait === t.id && m.state === "proposed") ? "Already confirmed" : null) : "Nothing is picked"; } },
   "Revoke confirmation": { icon: BadgeX, hidden: ({ p, here }) => !index(p).trait.get(here.of ?? "")?.confirmed },
-  Annotate: { icon: PenTool, why: ({ p }) => (p.captures.length ? null : "No images added"), run: annotate },
+  Annotate: { icon: PenTool, run: annotate },
   Review: { icon: ListChecks, why: ({ p }) => (queueOf(p).length ? null : "Nothing to review"), run: review },
   "Build review queue": { icon: ListOrdered, hidden: noModels, why: ({ p }) => (p.models.length ? null : "No model yet. New training run makes one.") },
   "Request labels": { icon: UserPlus, why: ({ p }) => (p.captures.length ? null : "No images added") },
@@ -206,15 +208,15 @@ export const COMMANDS = {
   "Start training": { icon: Play, why: ({ p, here }) => { const t = taught(p, here.of); return t && p.labelings.filter((l) => l.subject === t.subject).reduce((n, l) => n + l.completed, 0) < 30 ? "Too few labeled images to split" : null; } },
   "All parameters": { icon: SlidersHorizontal, run: ({ here }) => turn({ at: here.at === "all" ? undefined : "all" }) },
   Reset: { icon: RotateCcw },
-  Stop: { icon: SquareStop, hidden: ({ p, here }) => !here.panes.includes("agent") && !p.runs.some((r) => r.state === "running") && !p.inferences.some((x) => x.state === "running") },
+  Stop: { icon: SquareStop, hidden: ({ p, here }) => !here.panes.includes("agent") && !p.runs.some((r) => r.state === "running" || r.state === "stopping") && !p.inferences.some((x) => x.state === "running"), why: ({ p }) => (p.runs.some((r) => r.state === "stopping") && !p.runs.some((r) => r.state === "running") ? "It is stopping" : null) },
   Resume: { icon: StepForward, hidden: ({ p }) => !p.runs.some((r) => r.state === "interrupted") && !p.inferences.some((x) => x.state === "interrupted") },
   Clear: { icon: ListX, hidden: ({ p }) => !p.runs.some((r) => r.state === "failed") },
   Evaluate: { icon: Gauge, hidden: ({ p, here, on }) => { const m = p.methods.find((x) => x.trait === (on?.id ?? here.of) && x.state === "in use"); return m ? m.how === "people" || m.how === "field" : false; } },
-  "Analyze errors": { icon: CircleAlert, why: ({ p }) => (p.evaluations.length ? null : "Nothing is evaluated yet"), run: ({ p, here, on }) => { const e = p.evaluations.find((x) => x.id === (on?.id ?? here.of)); const m = e && index(p).method.get(e.method)?.model; go(m ? { page: "training/model", of: m } : { page: "training/model", of: on?.kind === "model" ? on.id : here.of }); } },
+  "Analyze errors": { icon: CircleAlert, why: ({ p, here }) => (!p.evaluations.length ? "Nothing is evaluated yet" : here.page === "training/model" ? NOT_BUILT : null), run: ({ p, here, on }) => { const e = p.evaluations.find((x) => x.id === (on?.id ?? here.of)); const m = e && index(p).method.get(e.method)?.model; go(m ? { page: "training/model", of: m } : { page: "training/model", of: on?.kind === "model" ? on.id : here.of }); } },
   "Use this model": { icon: CircleCheckBig, hidden: ({ p }) => !p.models.length, why: ({ p, here, on }) => { const m = index(p).model.get(on?.id ?? here.of ?? ""); return !m ? "No model is picked" : m.inUse ? "Already in use" : !m.record ? "It has no record" : null; } },
-  "Run inference": { icon: Scan, hidden: noModels, why: ({ p }) => (p.models.length ? null : "No model yet. New training run makes one."), run: ({ p, here, on }) => here.page !== "inference/new" && go({ page: "inference/new", of: index(p).model.get(on?.id ?? "")?.id ?? index(p).inference.get(on?.id ?? "")?.model }) },
+  "Run inference": { icon: Scan, hidden: noModels, why: ({ p, here }) => (!p.models.length ? "No model yet. New training run makes one." : here.page === "inference/new" ? NOT_BUILT : null), run: ({ p, on }) => go({ page: "inference/new", of: index(p).model.get(on?.id ?? "")?.id ?? index(p).inference.get(on?.id ?? "")?.model }) },
   Compare: { icon: Columns2, why: (at) => (pairOf(at) ? null : "There is no other one to compare with"), run: (at) => open(pairOf(at) ?? undefined) },
-  Swap: { icon: ArrowLeftRight, run: ({ here }) => turn({ of: here.at, at: here.of }) },
+  Swap: { icon: ArrowLeftRight, why: ({ p, here }) => (pairIn(p, here)[1] ? null : "Nothing to compare yet"), run: ({ p, here }) => { const [a, b] = pairIn(p, here).map(sideOf); turn({ of: b, at: a }); } },
   "Update results": { icon: RefreshCcwDot, hidden: ({ p }) => !p.evaluations.some((e) => e.stale) },
   Exclude: { icon: CircleSlash, why: needsThing },
   Include: { icon: CirclePlus, hidden: ({ p }) => !p.excluded.size },
@@ -226,7 +228,7 @@ export const COMMANDS = {
   "Sign in": { icon: LogIn, hidden: ({ p }) => !p.app || p.app.signedIn },
   Rename: { icon: TextCursorInput },
   "Switch person": { icon: UserRound, hidden: ({ p }) => p.people.length < 1, run: () => document.getElementById("person")?.click() },
-  "Show changes": { icon: GitCompare, hidden: ({ p }) => deedsOf(p).length < 2, run: changes },
+  "Show changes": { icon: GitCompare, hidden: ({ p }) => deedsOf(p).length < 2, why: ({ here }) => (here.page === "project/history" ? NOT_BUILT : null), run: changes },
   "Clear filter": { icon: FilterX, hidden: ({ here }) => !here.find, run: () => turn({ find: undefined }) },
   Approve: { icon: Check, hidden: ({ p }) => !p.agentPlans.some((a) => a.steps.some((s) => s.state === "next")) },
   Return: { icon: CornerUpLeft, hidden: ({ p }) => !p.agentPlans.some((a) => a.steps.some((s) => s.state === "next")) },
@@ -246,10 +248,10 @@ export const COMMANDS = {
   "Report issue": { icon: MessageSquareWarning },
   "Open folder": { icon: FolderOpen },
   Dismiss: { icon: X, run: ({ on }) => on && pane(on.id) },
-  Dock: { icon: PanelRight, run: () => useApp.setState({ heights: {} }) },
+  Dock: { icon: PanelRight },
   Collapse: { icon: ChevronUp, run: ({ on }) => on && useApp.setState(({ folded }) => ({ folded: [...folded, on.id] })) },
   Expand: { icon: ChevronDown, run: ({ on }) => on && useApp.setState(({ folded }) => ({ folded: folded.filter((x) => x !== on.id) })) },
-  "Reset window layout": { icon: LayoutPanelLeft, run: () => useApp.setState({ heights: {}, folded: [], wide: PANE }) },
+  "Reset window layout": { icon: LayoutPanelLeft, why: () => { const { heights, folded, wide } = useApp.getState(); return folded.length || Object.keys(heights).length || wide !== PANE ? null : "Nothing was moved"; }, run: () => useApp.setState({ heights: {}, folded: [], wide: PANE }) },
   Back: { icon: ArrowLeft, keys: ["alt+arrowleft"], hidden: () => useApp.getState().depth < 1, run: back },
 } satisfies Record<string, Command>;
 

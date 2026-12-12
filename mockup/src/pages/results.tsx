@@ -11,7 +11,7 @@ import {
 import { asksFor, measuredIn, missesOf, ofPage, ofThing, type State, type View, viewOf, wordsOf, yearOfResult } from "../states";
 import { Bar, type Column, Filtered, Head, List, needsFirst, Panel, Row, Sized, Table, useHand } from "../ui/parts";
 import { Command, Link, Name, Needs, Says, Who } from "../ui/said";
-import { count } from "../words";
+import { count, several } from "../words";
 import { Empty, Marked, Section, useAll } from "./kit";
 import { GIVES, howOf, imageFor, shareOf, Trust } from "./traits";
 import { peopleAgree } from "./training";
@@ -31,11 +31,11 @@ export function Traits_() {
     <div className="col">
       <Head states={states} />
       <Table<Trait> label="Traits" rows={rows} keyOf={(t) => t.id} hand={hand?.id} tall={64} onHand={(t) => turn({ of: t.id }, true)} onOpen={(t) => go({ page: "results/trait", of: t.id })} columns={[
-        { name: "Trait", w: "minmax(0, 1.1fr)", get: (t) => { const s = ofThing(states, ref("result", t.id)); return <span className="two-line"><b>{s.length ? s.map((x) => <Says key={x.key} s={x} plain />) : <Name of={ref("result", t.id)}>{t.name}</Name>}</b><i>{p.crops.length > 1 ? `${index(p).crop.get(t.crop)?.name}, ${of(t).n ? of(t).year : GIVES[t.kind].toLowerCase()}` : GIVES[t.kind]}</i></span>; } },
-        { name: "Spread over the plants", w: "minmax(0, 2.2fr)", get: (t) => (of(t).n ? <Sized className="spread tiny">{(w, h) => <Spread w={w} h={h} p={p} t={t} values={of(t).own} year={of(t).year} />}</Sized> : <span className="faint">No result yet</span>) },
-        { name: "Plants with a value", w: "minmax(0, .9fr)", get: (t) => (of(t).own.length ? <span className="with-bar"><Bar share={of(t).n / of(t).own.length} /><i>{`${count(of(t).n)} of ${count(of(t).own.length)}`}</i></span> : "") },
-        { name: "Measured", w: "minmax(0, .9fr)", get: (t) => howOf(p, t) },
-        { name: "Can it be trusted", w: "minmax(0, 1.1fr)", get: (t) => { const s = standingOf(p, t.id, undefined, of(t).n ? of(t).year : undefined); return <span className="two-line"><Trust p={p} t={t} year={of(t).n ? of(t).year : undefined} />{s.why && s.state !== "validated" && <i data-tip={s.why}>{s.why}</i>}</span>; } },
+        { name: "Trait", get: (t) => { const s = ofThing(states, ref("result", t.id)); return <span className="two-line"><b>{s.length ? s.map((x) => <Says key={x.key} s={x} plain />) : <Name of={ref("result", t.id)}>{t.name}</Name>}</b><i>{p.crops.length > 1 ? `${index(p).crop.get(t.crop)?.name}, ${of(t).n ? of(t).year : GIVES[t.kind].toLowerCase()}` : GIVES[t.kind]}</i></span>; } },
+        { name: "Spread over the plants", w: 240, grows: true, get: (t) => (of(t).n ? <Sized className="spread tiny">{(w, h) => <Spread w={w} h={h} p={p} t={t} values={of(t).own} year={of(t).year} />}</Sized> : <span className="faint">No result yet</span>) },
+        { name: "Plants with a value", get: (t) => (of(t).own.length ? <span className="with-bar"><Bar share={of(t).n / of(t).own.length} /><i>{`${count(of(t).n)} of ${count(of(t).own.length)}`}</i></span> : "") },
+        { name: "Measured", get: (t) => howOf(p, t) },
+        { name: "Can it be trusted", get: (t) => { const s = standingOf(p, t.id, undefined, of(t).n ? of(t).year : undefined); return <span className="two-line"><Trust p={p} t={t} year={of(t).n ? of(t).year : undefined} />{s.why && s.state !== "validated" && <i data-tip={s.why}>{s.why}</i>}</span>; } },
       ]} />
     </div>
   );
@@ -43,7 +43,7 @@ export function Traits_() {
 
 /** The plants of a result gathered by what they share, in the order of their middle value: the earliest day first, or the largest. */
 interface Line { id: string; kind: "accession" | "family" | "plant"; values: PlantValue[]; mid: number | null }
-function linesOf(p: Program, t: Trait, values: PlantValue[], by: Line["kind"]): Line[] {
+export function linesOf(p: Program, t: Trait, values: PlantValue[], by: Line["kind"]): Line[] {
   const { accession } = index(p);
   const all = new Map<string, PlantValue[]>();
   for (const x of values) {
@@ -61,19 +61,18 @@ function gathers(p: Program, t: Trait): Line["kind"][] {
   const families = p.families.length > 0 && own.some((a) => a.family);
   return single > own.length / 2 && families ? ["family", "accession", "plant"] : families ? ["accession", "family", "plant"] : ["accession", "plant"];
 }
-const sayMid = (p: Program, t: Trait, n: number, year: number): string => (t.kind === "date" ? sayAt(p, t, Math.round(n), year) : t.kind === "presence" ? `${Math.round(n * 100)}%` : sayValue(p, t, { n }));
+export const sayMid = (p: Program, t: Trait, n: number, year: number): string => (t.kind === "date" ? sayAt(p, t, Math.round(n), year) : t.kind === "presence" ? `${Math.round(n * 100)}%` : sayValue(p, t, { n }));
 const BY = { accession: "Accessions", family: "Families", plant: "Plants" };
 
 export function Result_() {
   const { p, here, v, states } = useAll();
-  const t = index(p).trait.get(here.of ?? "") ?? p.traits[0];
-  useHand(t ? ref("result", t.id) : null);
-  const year = t ? yearOfResult(p, t, v) : 0;
-  const own = useMemo(() => (t ? inView(p, t, v, year) : []), [p, t, v, year]);
-  const ways = t ? gathers(p, t) : [];
+  const t = index(p).trait.get(here.of as string) as Trait;
+  useHand(ref("result", t.id));
+  const year = yearOfResult(p, t, v);
+  const own = useMemo(() => inView(p, t, v, year), [p, t, v, year]);
+  const ways = gathers(p, t);
   const by = ways.find((x) => x === here.by) ?? ways[0];
-  const lines = useMemo(() => (t ? linesOf(p, t, own, by) : []), [p, t, own, by]);
-  if (!t) return <Empty states={[]} />;
+  const lines = useMemo(() => linesOf(p, t, own, by), [p, t, own, by]);
   const measured = own.filter((x) => x.n !== null);
   const line = lines.find((l) => l.id === here.at || l.values.some((x) => x.plant.id === here.at)) ?? lines[0];
   const held = line?.values.find((x) => x.plant.id === here.at) ?? (line?.values.find((x) => x.n !== null));
@@ -92,12 +91,13 @@ export function Result_() {
   const reasons = new Map<string, PlantValue[]>();
   for (const x of own) if (x.n === null) reasons.set(x.blank ?? "", [...(reasons.get(x.blank ?? "") ?? []), x]);
   const span = spanFor(own);
+  const aside = lines.some((l) => l.values.some((x) => x.n === null));
   const cols: Column<Line>[] = [
-    { name: " ", n: true, w: "34px", get: (l) => <span className="faint">{lines.indexOf(l) + 1}</span> },
-    { name: BY[by].replace(/ies$/, "y").replace(/s$/, ""), w: "minmax(0, 1fr)", get: (l) => <Name of={ref(l.kind, l.id)}>{l.kind === "plant" ? `${plotName(index(p).plant.get(l.id) as Plant)}` : undefined}</Name> },
-    ...(by === "plant" ? [] : [{ name: "Plants", n: true, w: "56px", get: (l: Line) => l.values.length }]),
-    { name: t.kind === "presence" ? "With it" : by === "plant" ? "Value" : "Middle", n: true, w: "96px", get: (l) => <b>{by === "plant" ? sayValue(p, t, l.values[0]) : sayMid(p, t, l.mid as number, year)}</b> },
-    { name: "Each plant", head: <Sized className="line-in">{(w) => <Axis w={w} p={p} t={t} span={span} year={year} />}</Sized>, w: "minmax(0, 2.6fr)", get: (l) => <Sized className="line-in">{(w) => <Plants w={w} p={p} t={t} values={l.values} span={span} allowed={by === "plant" ? 0 : t.allowed} />}</Sized> },
+    { name: " ", n: true, get: (l) => <span className="faint">{lines.indexOf(l) + 1}</span> },
+    { name: BY[by].replace(/ies$/, "y").replace(/s$/, ""), get: (l) => <Name of={ref(l.kind, l.id)}>{l.kind === "plant" ? `${plotName(index(p).plant.get(l.id) as Plant)}` : undefined}</Name> },
+    ...(by === "plant" ? [] : [{ name: "Plants", n: true, get: (l: Line) => l.values.length }]),
+    { name: t.kind === "presence" ? "With it" : by === "plant" ? "Value" : "Middle", n: true, get: (l) => <b>{by === "plant" ? sayValue(p, t, l.values[0]) : sayMid(p, t, l.mid as number, year)}</b> },
+    { name: "Each plant", head: <Sized className="line-in">{(w) => <Axis w={w} p={p} t={t} span={span} year={year} aside={aside} />}</Sized>, w: 260, grows: true, get: (l) => <Sized className="line-in">{(w) => <Plants w={w} p={p} t={t} values={l.values} span={span} allowed={by === "plant" ? 0 : t.allowed} aside={aside} />}</Sized> },
   ];
   return (
     <div className="two">
@@ -161,7 +161,7 @@ function Made({ p, t }: { p: Program; t: Trait }) {
         {model && <div className="row"><Name of={ref("model", model.id)} /></div>}
         {model?.run && <div className="row"><Name of={ref("run", model.run)} /></div>}
         {t.subject && <div className="row"><Link to={{ page: "annotate/labels", subject: t.subject }}>Labels</Link></div>}
-        {scene && <div className="row"><Link to={{ page: "project/images", by: "capture" }}>{`${count(p.captures.filter((c) => c.scene === scene && index(p).plant.get(c.plants[0])?.crop === t.crop).length)} visits`}</Link></div>}
+        {scene && <div className="row"><Link to={{ page: "project/images", by: "capture" }}>{several(p.captures.filter((c) => c.scene === scene && index(p).plant.get(c.plants[0])?.crop === t.crop).length, "visit")}</Link></div>}
       </section>
       {out.length > 0 && <section className="chain"><h3>Used by</h3>{out.map((r) => <div key={`${r.kind}${r.id}`} className="row"><Name of={r} /></div>)}</section>}
     </>
@@ -232,10 +232,10 @@ export function Selections() {
     <div className="col">
       <Head states={states}>{crops.length > 1 && <div className="chips">{crops.map((c) => <button type="button" key={c} aria-pressed={c === crop} className={`chip ${c === crop ? "on" : ""}`} onClick={() => turn({ by: c, of: undefined })}>{index(p).crop.get(c)?.name}</button>)}</div>}</Head>
       <Table<PlantValue> label="Selections" rows={rows} keyOf={(x) => x.plant.id} hand={here.at ?? first?.plant} onHand={(x) => turn({ at: x.plant.id, of: of(x)?.id, by: crop }, true)} onOpen={(x) => go({ page: "project/plant", of: x.plant.id })} columns={[
-        { name: "Plant", w: "minmax(0, 1.2fr)", get: (x) => <Name of={ref("plant", x.plant.id)} /> }, { name: "Accession", w: "minmax(0, .9fr)", get: (x) => (x.plant.accession ? <Name of={ref("accession", x.plant.accession)} /> : "") },
-        ...traits.map((t): Column<PlantValue> => ({ name: t.name, w: "minmax(0, .9fr)", get: (x) => { const y = values.get(t.id)?.all.get(x.plant.id); return y && y.n !== null ? <span className="swatch"><i style={{ background: values.get(t.id)?.paint(y) ?? undefined }} />{sayValue(p, t, y)}</span> : <span className="faint">{y?.blank ?? ""}</span>; } })),
-        { name: "Mark", w: "110px", get: (x) => { const z = of(x); return z ? <b className={MARK[z.mark]}>{z.mark}</b> : near(x) ? <span className="faint" data-tip={`Within ${sayGap(lead, lead.allowed)} of the last one kept`}>Close to the cut</span> : ""; } },
-        { name: "Why", w: "minmax(0, 1.2fr)", get: (x) => of(x)?.why ?? "" }, { name: "By", w: "minmax(0, .9fr)", get: (x) => { const z = of(x); return z ? <span data-tip={day(z.on)}>{personName(p, z.by)}</span> : ""; } },
+        { name: "Plant", get: (x) => <Name of={ref("plant", x.plant.id)} /> }, { name: "Accession", get: (x) => (x.plant.accession ? <Name of={ref("accession", x.plant.accession)} /> : "") },
+        ...traits.map((t): Column<PlantValue> => ({ name: t.name, get: (x) => { const y = values.get(t.id)?.all.get(x.plant.id); return y && y.n !== null ? <span className="swatch"><i style={{ background: values.get(t.id)?.paint(y) ?? undefined }} />{sayValue(p, t, y)}</span> : <span className="faint">{y?.blank ?? ""}</span>; } })),
+        { name: "Mark", get: (x) => { const z = of(x); return z ? <b className={MARK[z.mark]}>{z.mark}</b> : near(x) ? <span className="faint" data-tip={`Within ${sayGap(lead, lead.allowed)} of the last one kept`}>Close to the cut</span> : ""; } },
+        { name: "Why", get: (x) => of(x)?.why ?? "" }, { name: "By", get: (x) => { const z = of(x); return z ? <span data-tip={day(z.on)}>{personName(p, z.by)}</span> : ""; } },
       ]} />
     </div>
   );
@@ -257,13 +257,13 @@ export function Exports() {
     <div className="two">
       <div className="col">
         <Head states={states} />
-        <div className="short-list" style={{ height: 30 + rows.length * 34 }}><List<Export> label="Export" rows={rows} refOf={(y) => ref("export", y.id)} states={states} hand={x?.id} wide="minmax(0, 1.2fr)" says="minmax(0, 1.8fr)" columns={[{ name: "To", w: "minmax(0, .8fr)", get: (y) => TO[y.to] }, { name: "Plants", n: true, w: "70px", get: (y) => count(y.rows) }, { name: " ", w: "16px", get: () => null }]} /></div>
+        <div className="short-list" style={{ height: 30 + rows.length * 34 }}><List<Export> label="Export" rows={rows} refOf={(y) => ref("export", y.id)} states={states} hand={x?.id} columns={[{ name: "To", get: (y) => TO[y.to]}, { name: "Plants", n: true, get: (y) => count(y.rows) }]} /></div>
         {causes.map((s) => { const all = held.filter(([, own]) => own.some((z) => wordsOf(z) === wordsOf(s))); const step = cellOf(s.key).step; return <section key={wordsOf(s)} className="part under"><h3><Says s={s} bare={all.length > 1} /></h3><div className="held-back">{all.map(([y]) => <div key={y.id}><Name of={ref("result", y.id)} />{all.length > 1 && step && isCommand(step) && <Command name={step} on={ref("result", y.id)} look="small" />}</div>)}</div></section>; })}
       </div>
       {x && t && (
         <Panel of={ref("export", x.id)}>
           <Row name="By"><Who id={x.by} /></Row><Row name="To">{TO[x.to]}</Row>
-          <div className="sheet"><Table<PlantValue> label={x.name} rows={values} keyOf={(y) => y.plant.id} columns={[{ name: "Plant", get: (y) => <Name of={ref("plant", y.plant.id)} /> }, { name: t.name, n: true, w: "110px", get: (y) => <span className={x.changed?.includes(y.plant.id) ? "warn" : ""}>{sayValue(p, t, y)}</span> }]} /></div>
+          <div className="sheet"><Table<PlantValue> label={x.name} rows={values} keyOf={(y) => y.plant.id} columns={[{ name: "Plant", get: (y) => <Name of={ref("plant", y.plant.id)} /> }, { name: t.name, n: true, get: (y) => <span className={x.changed?.includes(y.plant.id) ? "warn" : ""}>{sayValue(p, t, y)}</span> }]} /></div>
         </Panel>
       )}
     </div>

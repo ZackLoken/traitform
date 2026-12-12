@@ -6,12 +6,12 @@ import { colorOf, type Line, Mark, Picture, pictureOf, sizeOf } from "../draw/Pi
 import { type CommandName, isCommand } from "../commands/registry";
 import { cellOf } from "../design";
 import { type Capture, captureYear, type Image, imageAt, imageId, imageOf, index, type Program, type Shape, shapesOn, type Subject, thingsOn, whereOf, wholeValue } from "../program";
-import { lost, type State, statesOn, type View, viewOf } from "../states";
+import { endOf, lost, type State, statesOn, type View, viewOf } from "../states";
 import { Command, Says } from "../ui/said";
 
 /** What every page starts from, and the few drawings several pages share. */
 
-export interface All { p: Program; here: Here; v: View; states: State[] }
+export interface All { p: Program; here: Here; v: View; states: State[]}
 export function useAll(): All {
   const p = useApp((s) => s.program);
   const here = useApp((s) => s.here);
@@ -21,7 +21,7 @@ export function useAll(): All {
 /** A page with nothing on it yet: what there is none of, and the one thing to do. */
 export const Empty = ({ states, children }: { states: State[]; children?: ReactNode }) => (
   <div className="empty">
-    {states.map((s) => { const { step } = cellOf(s.key); return <div key={s.key}><h1><Says s={s} bare plain /></h1>{step && isCommand(step) && <Command name={step as CommandName} on={s.on} look="main" />}{cellOf(s.key).end && <p>{cellOf(s.key).end}</p>}</div>; })}
+    {states.map((s) => { const { step } = cellOf(s.key); return <div key={s.key}><h1><Says s={s} bare plain /></h1>{step && isCommand(step) && <Command name={step as CommandName} on={s.on} look="main" />}{endOf(s) && <p>{endOf(s)}</p>}</div>; })}
     {children}
   </div>
 );
@@ -64,12 +64,12 @@ export function Crop({ id, at, wide, className = "", children }: { id: string; a
 export function exampleOf(p: Program, s: Subject, value: number): { id: string; at: [number, number] | null; size: number } | null {
   const c = index(p).capture;
   const own = p.labelings.filter((l) => l.subject === s.id);
-  const looked = own.length ? own.flatMap((l) => l.images.slice(0, 60).map((i) => [l.capture, i] as const)) : p.captures.filter((x) => x.scene === s.scene && index(p).plant.get(x.plants[0])?.crop === s.crop).flatMap((x) => Array.from({ length: Math.min(60, x.count) }, (_, i) => [x.id, i] as const));
+  const looked = own.length ? own.flatMap((l) => l.images.slice(0, s.drawn === "whole image" ? undefined : 60).map((i) => [l.capture, i] as const)) : p.captures.filter((x) => x.scene === s.scene && index(p).plant.get(x.plants[0])?.crop === s.crop).flatMap((x) => Array.from({ length: Math.min(60, x.count) }, (_, i) => [x.id, i] as const));
   for (const [id, i] of looked) {
     const capture = c.get(id) as Capture;
     if (lost(p, [capture]).length) continue;
     const image = imageAt(p, capture, i);
-    if (image.note.unreadable || image.note.blurred) continue;
+    if (image.photo || image.note.unreadable || image.note.blurred) continue;
     if (s.drawn === "whole image") { if (wholeValue(p, capture, image, s, null) === value) return { id: image.id, at: null, size: 0 }; continue; }
     const t = thingsOn(p, capture, image, s).find((x) => value < 0 || x.value === value);
     if (t) return { id: image.id, at: [t.x, t.y], size: Math.max(t.w, t.h) * 2 };

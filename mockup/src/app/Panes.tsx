@@ -1,10 +1,11 @@
-import { type PointerEvent, type ReactNode, useRef } from "react";
+import { type PointerEvent, type ReactNode, useRef, useState } from "react";
 
 import { type CommandName, COMMANDS, isCommand, isHidden, whyNot } from "../commands/registry";
 import { pageRow } from "../design";
 import { day, type Message, nameOf, personName, ref } from "../program";
 import { ofPage, ofThing, statesOn } from "../states";
 import { Command, keysOf, Name, Needs, Says } from "../ui/said";
+import { count } from "../words";
 import { useApp } from "./store";
 
 /** The column at the right, as tall as the page, that the agent, Notifications and Help share. */
@@ -84,18 +85,23 @@ function Agent() {
   );
 }
 
+/** How many problems are listed before the rest is asked for. */
+const WORST = 8;
 function Notifications() {
+  const [every, setEvery] = useState(false);
   const p = useApp((s) => s.program);
   const here = useApp((s) => s.here);
   const all = statesOn(p, here, "notifications");
   const is = (...keys: string[]) => all.filter((s) => keys.includes(s.key));
   const said = ["Notification/none", "Notification/one", "Notification/many", "Notification/changed", "Problem/one", "Problem/many", "Problem/changed"];
+  const problems = all.filter((s) => !said.includes(s.key));
   const events = (isNew: boolean) => p.events.filter((e) => e.isNew === isNew).map((e) => <div key={e.id} className="event"><span>{e.text.map((x, i): ReactNode => (typeof x === "string" ? x : <Name key={i} of={x} />))}</span><i>{day(e.on)}</i></div>);
   return (
     <div className="pane-body">
       {is("Notification/none").map((s) => <div key={s.key} className="none-yet"><Says s={s} plain /></div>)}
-      {is("Problem/one", "Problem/many").map((s) => <h3 key={s.key}><Says s={s} plain /></h3>)}
-      {all.filter((s) => !said.includes(s.key)).map((s, i) => <div key={`${s.key}${i}`} className="problem">{s.on && <Name of={s.on} className="of" />}<Says s={s} /></div>)}
+      {is("Problem/one", "Problem/many").map((s) => <h3 key={s.key}><Says s={s} plain onOpen={problems.length > WORST ? () => setEvery(!every) : undefined} /></h3>)}
+      {problems.slice(0, every ? undefined : WORST).map((s, i) => <div key={`${s.key}${i}`} className="problem">{s.on && <Name of={s.on} className="of" />}<Says s={s} /></div>)}
+      {problems.length > WORST && !every && <button type="button" className="row link more" onClick={() => setEvery(true)}>{count(problems.length - WORST)} more</button>}
       {is("Notification/one", "Notification/many").map((s) => <h3 key={s.key}><Says s={s} plain /></h3>)}
       {events(true)}
       {is("Notification/changed").map((s) => <h3 key={s.key}><Says s={s} plain /></h3>)}
@@ -118,7 +124,7 @@ function Help() {
       {acts.map((x) => { const Icon = COMMANDS[x].icon; return <div key={x} className={`row ${whyNot(x, at) ? "hid" : ""}`}><Icon className="i" />{x}<span className="n">{keysOf(x)}</span></div>; })}
       <h3>Everywhere</h3>
       {(["Search", "TCIP Agent", "Help", "Back"] as const).map((x) => { const Icon = COMMANDS[x].icon; return <div key={x} className="row"><Icon className="i" />{x}<span className="n">{keysOf(x)}</span></div>; })}
-      {ofThing(states, ref("page", "layout")).map((s) => <div key={s.key} className="row">{<Command name="Reset window layout" look="small"><span data-state={s.key}>Reset window layout</span></Command>}</div>)}
+      {!whyNot("Reset window layout", at) && ofThing(states, ref("page", "layout")).map((s) => <div key={s.key} className="row">{<Command name="Reset window layout" look="small"><span data-state={s.key}>Reset window layout</span></Command>}</div>)}
       {ofPage(states).length > 0 || p.reports.length ? <h3>{ofPage(states).map((s) => <Says key={s.key} s={s} plain />)}</h3> : null}
       {p.reports.map((r) => <div key={r.id} className="report"><div className="told">{ofThing(states, ref("report", r.id)).map((s) => <Says key={s.key} s={s} plain={!!s.title} />)}</div><span>{r.text}</span><i>{personName(p, r.by)}</i></div>)}
       <div className="row"><Command name="Report issue" /></div>

@@ -6,7 +6,7 @@ import { go, useApp } from "../app/store";
 import { atNow, type Command as Entry, type CommandName, COMMANDS, isCommand, isHidden, whyNot } from "../commands/registry";
 import { cellOf } from "../design";
 import { index, nameOf, pageOf, personName, type Ref, ref } from "../program";
-import { isWrong, type State, wordsOf } from "../states";
+import { endOf, isWrong, type State, wordsOf } from "../states";
 
 /** Names as links, states in their own words, and commands as buttons. Every page is made of these. */
 
@@ -15,7 +15,7 @@ export const keysOf = (name: CommandName): string => ((COMMANDS[name] as Entry).
 
 /** Words that lead somewhere. */
 export function Link({ to, children, className = "", say }: { to?: To; children: ReactNode; className?: string; say?: string }) {
-  if (!to) return <span className={className}>{children}</span>;
+  if (!to) return <span className={className} data-tip={say}>{children}</span>;
   return <button type="button" className={`link ${className}`} data-to={to.page} data-tip={say} onClick={(e: MouseEvent) => { e.stopPropagation(); go(to); }}>{children}</button>;
 }
 /** A thing's name, which opens its page. */
@@ -46,16 +46,17 @@ export function Command({ name, on, look = "chip", children }: { name: CommandNa
 }
 
 export const Asked = () => <TriangleAlert className="i asked" aria-label="Needs a look" />;
-/** What a state says, with a number in it standing out, where its words lead, and the step that mends it. */
-export function Says({ s, plain, bare }: { s: State; plain?: boolean; bare?: boolean }) {
-  const { step, end } = cellOf(s.key);
+/** What a state says, with a number in it standing out, where its words lead, and the step that mends it. `short` keeps where it ends for its tip, and `onOpen` is for words that open something on the spot. */
+export function Says({ s, plain, bare, short, onOpen }: { s: State; plain?: boolean; bare?: boolean; short?: boolean; onOpen?: () => void }) {
+  const { step } = cellOf(s.key);
   const words = wordsOf(s);
+  const ends = endOf(s);
   return (
     <span className={`says ${isWrong(s) && !plain ? "asks" : ""}`} data-state={s.key}>
       {isWrong(s) && !plain && <Asked />}
-      <Link to={s.go} className="words" say={end && plain ? `${end[0].toUpperCase()}${end.slice(1)}` : undefined}>{words}</Link>
+      {onOpen ? <button type="button" className="link words" onClick={onOpen}>{words}</button> : <Link to={s.go} className="words" say={plain || short ? ends : undefined}>{words}</Link>}
       {step && !bare && isCommand(step) && <Command name={step} on={s.on} look="small" />}
-      {end && !plain && <span className="end">{end[0].toUpperCase()}{end.slice(1)}</span>}
+      {!plain && !short && ends && <span className="end">{ends}</span>}
     </span>
   );
 }

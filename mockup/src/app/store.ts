@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
 import { emptyProgram, largeProgram, type Names, type Photo, type Program, type Ref, smallProgram, troubledProgram } from "../program";
-import { placeOf } from "./places";
+import { placeOf, settled } from "./places";
 import { type Here, homeOf, readHere, type To, writeHere } from "./here";
 
 /** How an image is looked at: how far in, and what stands in the middle. */
@@ -40,7 +40,7 @@ function programOf(here: Here): Program {
 }
 
 export const useApp = create<App>(() => ({}) as App);
-const fresh = { tool: "Select" as const, look: WHOLE, searching: false, hand: null };
+const fresh = { tool: "Select" as const, look: WHOLE, searching: false };
 
 /** The first width of the column of panes, in pixels, from the design sheet. */
 export const PANE = 320;
@@ -51,20 +51,24 @@ const left = ({ page, of, at, subject, by, find }: Here): Record<string, To> => 
 export function start(named: Names, taken: Photo[]): void {
   names = named;
   photos = taken;
-  const here = readHere(window.location.search);
-  window.history.replaceState({ depth: 0 }, "", writeHere(here));
-  useApp.setState({ ...fresh, here, program: programOf(here), depth: 0, heights: {}, folded: [], wide: PANE, last: {} });
-  window.addEventListener("popstate", (e) => {
-    const back = readHere(window.location.search);
-    useApp.setState({ ...fresh, here: back, program: programOf(back), depth: (e.state as { depth?: number } | null)?.depth ?? 0 });
-  });
+  const arrive = (depth: number) => {
+    const asked = readHere(window.location.search);
+    const program = programOf(asked);
+    const here = settled(asked, program);
+    window.history.replaceState({ depth }, "", writeHere(here));
+    useApp.setState({ ...fresh, here, program, depth });
+  };
+  useApp.setState({ hand: null, heights: {}, folded: [], last: {} });
+  arrive(0);
+  useApp.setState(({ program }) => ({ wide: program.column ?? PANE }));
+  window.addEventListener("popstate", (e) => arrive((e.state as { depth?: number } | null)?.depth ?? 0));
 }
 
 const OPENED = { of: undefined, at: undefined, subject: undefined, by: undefined, find: undefined };
 /** Go to a page. What is chosen at the top and the open panes come along; what was in hand on the last page does not. */
 export function go(to: To): void {
-  const { here, depth, look } = useApp.getState();
-  const next: Here = { ...here, ...OPENED, ...to };
+  const { here, depth, look, program } = useApp.getState();
+  const next = settled({ ...here, ...OPENED, ...to }, program);
   if (writeHere(next) === writeHere(here)) return;
   window.history.pushState({ depth: depth + 1 }, "", writeHere(next));
   useApp.setState(({ last }) => ({ here: next, depth: depth + 1, searching: false, last: { ...last, ...left(here) }, look: next.of === here.of && next.page === here.page ? look : WHOLE }));
@@ -83,7 +87,8 @@ export function change(more: Partial<Pick<Here, "version" | "layout" | "program"
   const { here } = useApp.getState();
   const next: Here = { ...here, ...more, ...(more.program ? { ...OPENED, page: homeOf(more.program), orchards: [], years: [], panes: [] } : {}) };
   window.history.pushState({ depth: 0 }, "", writeHere(next));
-  useApp.setState(({ last }) => ({ ...fresh, here: next, program: programOf(next), depth: 0, last: more.program ? {} : last }));
+  const program = programOf(next);
+  useApp.setState(({ last, wide }) => ({ ...fresh, here: next, program, depth: 0, last: more.program ? {} : last, wide: more.program ? (program.column ?? PANE) : wide }));
 }
 
 export const pane = (id: string): void => {

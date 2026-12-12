@@ -1,23 +1,23 @@
 import { CircleCheck, Eye, EyeOff, Flag as FlagIcon } from "lucide-react";
-import { type PointerEvent, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type PointerEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 import { turn, useApp, WHOLE } from "../app/store";
 import { type CommandName } from "../commands/registry";
 import { Above, CLASSES, Points, Slice, Surface, useStand } from "../draw/Cloud";
 import { Field, HUES, Key } from "../draw/Field";
-import { cannotOpen, colorOf, type Line, Mark, Picture, pictureOf, sizeOf, topOf } from "../draw/Picture";
+import { cannotOpen, colorOf, type Line, Mark, Picture, Drawing, sizeOf, topOf } from "../draw/Picture";
 import {
   type Capture, day, imageAt, imageId, imageOf, index, type Labeling, labelingOn, labelsIn, nameOf, orchardName, personName, plotName, type Program, queueOf, type Raster, ref, resultOf, sayValue, type Shape, shapesOn, subjectName, type Subject, unreviewed, type Waiting, whereOf, wholeValue, yearOf,
 } from "../program";
 import { asksFor, cloudInHand, firstImage, labelingsIn, ofPage, ofThing, type State, subjectOn, tooFew, treeIn } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Bar, Big, Filtered, Head, List, needsFirst, Panel, Row, Sized, useHand } from "../ui/parts";
-import { Command, Facts, Name, Needs, Says, Who } from "../ui/said";
-import { count } from "../words";
+import { Command, Facts, Link, Name, Needs, Says, Who } from "../ui/said";
+import { count, several } from "../words";
 import { Empty, Example, Marks, Section, useAll } from "./kit";
 
 const TOOLS: CommandName[][] = [["Select", "Pan"], ["Box", "Polygon", "Point", "Freehand", "Snap", "Cut", "Add point", "Remove point", "Merge boxes"], ["Delete"]];
-const Tools = ({ of }: { of: CommandName[][] }) => <div className="tools" data-tools>{of.map((group, i) => <div key={i}>{group.map((x) => <Command key={x} name={x} look="icon" />)}</div>)}</div>;
+const Tools = ({ of }: { of: CommandName[][]}) => <div className="tools" data-tools>{of.map((group, i) => <div key={i}>{group.map((x) => <Command key={x} name={x} look="icon" />)}</div>)}</div>;
 
 /** The images of the date in hand, drawn as they come into view, with the ones that are completed marked. */
 function Film({ c, at, s }: { c: Capture; at: number; s: Subject | null }) {
@@ -55,15 +55,7 @@ function Stage({ id, s, layers, at, whole }: { id: string; s: Subject | null; la
   const image = imageOf(p, id);
   const shut = cannotOpen(p, index(p).capture.get(image?.capture ?? ""), image?.note);
   const [W, H] = sizeOf(p, id);
-  const canvas = useRef<HTMLCanvasElement>(null);
   const drag = useRef<[number, number] | null>(null);
-  useLayoutEffect(() => {
-    if (shut || image?.photo || !canvas.current) return;
-    const made = pictureOf(p, id, 1600);
-    if (!made) return;
-    canvas.current.width = made.width; canvas.current.height = made.height;
-    canvas.current.getContext("2d")?.drawImage(made, 0, 0);
-  }, [p, id, shut]); // eslint-disable-line
   return (
     <Sized className={`stage ${tool === "Pan" ? "pans" : ""}`}>
       {(w, h) => {
@@ -88,8 +80,8 @@ function Stage({ id, s, layers, at, whole }: { id: string; s: Subject | null; la
             }}
           >
             <div className="photo" style={{ left, top, width: W * k, height: H * k }}>
-              {shut ? <span className="shut-picture">{shut}</span> : image?.photo ? <img src={image.photo.url} alt="" draggable={false} /> : <canvas ref={canvas} />}
-              {!shut && s && <svg viewBox={`0 0 ${W} ${H}`}>{all.sort((a, b) => areaOf(b.x) - areaOf(a.x)).map(({ x, line }) => <Mark key={`${x.layer}${x.id}`} x={x} color={colorOf(s, x.value)} line={line} px={1 / k} on={itemNo(layers, x) === at} onPick={() => { const n = itemNo(layers, x); if (n) turn({ at: String(n) }, true); }} />)}</svg>}
+              {shut ? <span className="shut-picture">{shut}</span> : image?.photo ? <img src={image.photo.url} alt="" draggable={false} /> : <Drawing id={id} wide={1600} />}
+              {!shut && s && <svg viewBox={`0 0 ${W} ${H}`}>{all.sort((a, b) => areaOf(b.x) - areaOf(a.x)).map(({ x, line }) => <Mark key={`${x.layer}${x.id}`} x={x} color={colorOf(s, x.value)} line={line} px={1 / k} on={at > 0 && itemNo(layers, x) === at} onPick={() => { const n = itemNo(layers, x); if (n) turn({ at: String(n) }, true); }} />)}</svg>}
             </div>
             {!shut && s && all.filter(({ x, line }) => line !== "prediction" && x.value && (itemNo(layers, x) === at || widthOf(x) * k > 34)).map(({ x }) => { const [a, b] = topOf(x); const on = itemNo(layers, x) === at; const [tx, ty] = [left + a * k, top + b * k]; return tx > 20 && tx < w - 20 && ty > 24 && ty < h ? <span key={x.id} className={`tag ${on ? "on" : ""}`} style={{ left: tx, top: ty }}>{s.values.find((v) => v.id === x.value)?.name}</span> : null; })}
             {!shut && whole && <span className="tag whole" style={{ left: Math.max(12, left + 12), top: Math.max(12, top + 12) }}>{whole}</span>}
@@ -116,7 +108,7 @@ export function Canvas() {
   if (!image) return <Empty states={ofPage(states).filter((s) => !s.title)} />;
   const c = index(p).capture.get(image.capture) as Capture;
   const s = subjectOn(p, image, here.subject);
-  const on = s ? shapesOn(p, c, image, s) : { labels: [], proposals: [], predictions: [], things: [] };
+  const on = s ? shapesOn(p, c, image, s) : { labels: [], proposals: [], predictions: [], things: []};
   const whole = s?.drawn === "whole image";
   const l = s && labelingOn(p, image.id, s.id);
   const shut = image.note.labels === "not loaded";
@@ -159,9 +151,9 @@ export function Canvas() {
         <div className="facts low">{pull("Completed/one").concat(pull("Completed/none")).map((x) => <span key={x.key} className={`fact ${x.key === "Completed/one" ? "good" : ""}`}><Says s={x} plain bare /></span>)}</div>
         {s && (
           <section className="layers" aria-label="Layers">
-            <div className="pane-head">
-              <Menu label="Subject" className="name lead" face={<b>{s.name}</b>}>{(close) => subjects.map((x) => <MenuItem key={x.id} name={x.name} checked={x === s} onPick={() => { close(); turn({ subject: x.id, at: undefined }); }} />)}</Menu>
-              <span className="grow" />{color && <span data-state={color.key}><Command name="Change color" look="icon" /></span>}<Command name="Add layer" look="icon" /><Command name="Remove layer" look="icon" />
+            <div className="pane-head" data-state={color?.key}>
+              <Menu label="Subject" className="name lead" face={<b className="words">{s.name}</b>}>{(close) => subjects.map((x) => <MenuItem key={x.id} name={x.name} checked={x === s} onPick={() => { close(); turn({ subject: x.id, at: undefined }); }} />)}</Menu>
+              <span className="grow" /><Command name="Change color" look="icon" /><Command name="Add layer" look="icon" /><Command name="Remove layer" look="icon" />
             </div>
             {(on.labels.length > 0 || l || s.values.length > 0) && <div className="row group"><EyeAt of="labels" name="labels" />{pull("Label/one").length ? pull("Label/one").map((x) => <Says key={x.key} s={x} plain />) : "Labels"}</div>}
             {s.values.map((x, i) => { const z = states.find((y) => y.on?.id === x.id && y.key.startsWith("Colors/")); const n = on.labels.filter((y) => y.value === x.id).length; return <div key={x.id} className={`row deep ${rating === i ? "on" : ""}`}>{!whole && <EyeAt of={x.id} name={x.name} />}<i className="key" style={{ background: x.color }}>{x.key}</i>{z ? <Says s={z} plain bare /> : x.name}{!whole && <span className="n">{n}</span>}</div>; })}
@@ -180,7 +172,7 @@ export function Canvas() {
     </div>
   );
 }
-function Item({ p, s, x, n, states }: { p: Program; s: Subject; x: Shape; n: number; states: State[] }) {
+function Item({ p, s, x, n, states }: { p: Program; s: Subject; x: Shape; n: number; states: State[]}) {
   return (
     <>
       <Row name="Item">{`${n}, ${s.values.find((v) => v.id === x.value)?.name ?? s.name}`}</Row>
@@ -202,7 +194,7 @@ function ImageProps({ p, c, id }: { p: Program; c: Capture; id: string }) {
 }
 
 /** An orthomosaic on the canvas: the orchard it covers, with the plants as a layer. */
-function Mosaic({ r, states }: { r: Raster; states: State[] }) {
+function Mosaic({ r, states }: { r: Raster; states: State[]}) {
   const { p, here } = useAll();
   const [plants, setPlants] = useState(true);
   const o = index(p).orchard.get(r.orchard);
@@ -327,13 +319,13 @@ export function Subjects() {
         {rows.map((x) => <button type="button" key={x.id} aria-pressed={x === s} className={`row ${x === s ? "on" : ""}`} onClick={() => turn({ of: x.id }, true)}><i className="mark" style={{ background: x.color }} />{ofThing(told, ref("subject", x.id)).filter((z) => z.key !== "Subject/the whole image").map((z) => <Says key={z.key} s={{ ...z, go: undefined }} plain />)}<span className="n">{count(total(x))}</span></button>)}
       </nav>
       <div className="col">
-        <div className="head-row"><h1>{nameOf(p, ref("subject", s.id))}</h1><div className="facts"><span className="fact">{ofThing(told, ref("subject", s.id)).some((z) => z.key === "Subject/the whole image") ? ofThing(told, ref("subject", s.id)).filter((z) => z.key === "Subject/the whole image").map((z) => <Says key={z.key} s={z} plain />) : DRAWN[s.drawn]}</span>{own.length > 0 && <span className="fact">{`${count(total(s))} labels`}</span>}</div></div>
+        <div className="head-row"><h1>{nameOf(p, ref("subject", s.id))}</h1><div className="facts"><span className="fact">{ofThing(told, ref("subject", s.id)).some((z) => z.key === "Subject/the whole image") ? ofThing(told, ref("subject", s.id)).filter((z) => z.key === "Subject/the whole image").map((z) => <Says key={z.key} s={z} plain />) : DRAWN[s.drawn]}</span>{own.length > 0 && <span className="fact">{several(total(s), "label")}</span>}</div></div>
         <div className="values-of">
           {(s.values.length ? s.values : [{ id: s.id, name: s.name, key: "", color: s.color }]).map((x, i) => { const z = ofThing(states, ref("page", x.id)); return (
             <figure key={x.id}><Example s={s} value={s.values.length ? i : -1} /><figcaption><i className="key" style={{ background: x.color }}>{x.key}</i><b>{x.name}</b><span className="grow" />{z.filter((y) => y.title).map((y) => <Says key={y.key} s={y} plain />)}<Command name="Change color" on={ref("subject", s.id)} look="icon" /></figcaption>{z.filter((y) => !y.title).map((y) => <div key={y.key} className="told"><Says s={y} /></div>)}</figure>); })}
         </div>
       </div>
-      <Panel of={ref("subject", s.id)} title="Measured by">{p.traits.filter((t) => t.subject === s.id).map((t) => <div key={t.id} className="row"><Name of={ref("trait", t.id)} /></div>)}</Panel>
+      <Panel of={ref("subject", s.id)} />
     </div>
   );
 }
@@ -354,9 +346,9 @@ export function Labels() {
     <div className="two">
       <div className="col">
         <Head states={states} at={(x) => x.go?.find === here.find && !!here.find}><Filtered /></Head>
-        <List<Labeling> label="Labels" rows={all} refOf={(x) => ref("labeling", x.id)} states={states} hand={l?.id} wide="minmax(0, 1.9fr)" says="130px" before={[{ name: " ", w: "22px", get: (x) => <i className="mark" style={{ background: index(p).subject.get(x.subject)?.color }} /> }]} columns={[
-          { name: "Completed", w: "minmax(0, 1fr)", get: (x) => <span className="with-bar"><Bar share={x.completed / x.images.length} /><i>{`${count(x.completed)} of ${count(x.images.length)}`}</i></span> }, { name: "By", w: "minmax(0, .9fr)", get: (x) => <Who id={x.by} /> },
-          { name: value !== undefined && value >= 0 ? (here.find as string) : "Labels", n: true, w: "76px", get: (x: Labeling) => count(value !== undefined && value >= 0 ? labelsIn(p, x).by[value] : labelsIn(p, x).n) }, { name: "Not reviewed", n: true, w: "100px", get: (x) => (x.byAgent ? count(unreviewed(p, x)) : "") }, { name: " ", w: "20px", get: () => null },
+        <List<Labeling> label="Labels" first="Subject" rows={all} refOf={(x) => ref("labeling", x.id)} states={states} hand={l?.id} before={[{ name: " ", w: 10, get: (x) => <i className="mark" style={{ background: index(p).subject.get(x.subject)?.color }} /> }]} columns={[
+          { name: "Completed", get: (x) => <span className="with-bar"><Bar share={x.completed / x.images.length} /><i>{`${count(x.completed)} of ${count(x.images.length)}`}</i></span> }, { name: "By", get: (x) => <Who id={x.by} /> },
+          { name: value !== undefined && value >= 0 ? (here.find as string) : "Labels", n: true, get: (x: Labeling) => count(value !== undefined && value >= 0 ? labelsIn(p, x).by[value] : labelsIn(p, x).n) }, { name: "Not reviewed", n: true, get: (x) => (x.byAgent ? <Link to={{ page: "annotate/queue" }}>{count(unreviewed(p, x))}</Link> : "") },
         ]} />
       </div>
       {l && s && c && (

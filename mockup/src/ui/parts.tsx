@@ -1,10 +1,10 @@
-import { type ReactNode, type UIEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, type UIEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { go, turn, useApp } from "../app/store";
 import { nameOf, pageOf, type Program, type Ref, same, sourceOf, usedBy } from "../program";
 import { asksFor, isWrong, ofPage, ofThing, type State } from "../states";
 import { count } from "../words";
-import { Facts, Name, Needs, Says } from "./said";
+import { Command, Facts, Name, Needs, Says } from "./said";
 
 /** The pieces a page is laid out with: a head, a table of any length, and what is known of the thing in hand. */
 
@@ -48,8 +48,20 @@ export function Head({ states, title, at, children }: { states: State[]; title?:
   );
 }
 
-export interface Column<T> { name: string; head?: ReactNode; get: (x: T) => ReactNode; w?: string; n?: boolean }
+/** A column is as wide as what it says. One that is drawn says its own width, and whether it takes what is left over. */
+export interface Column<T> { name: string; head?: ReactNode; get: (x: T) => ReactNode; w?: number; grows?: boolean; n?: boolean }
 const ROW = 34;
+const GAP = 14;
+/** Share a table's width out: each column what it needs, and where that is too much, the widest give way first. */
+function shared(columns: Column<never>[], needs: number[], wide: number): string {
+  const over = wide - GAP * (columns.length - 1);
+  const firm = columns.map((c) => c.w !== undefined || c.n);
+  const sum = (most: number) => needs.reduce((n, x, i) => n + (firm[i] ? x : Math.min(x, most)), 0);
+  if (sum(Infinity) <= over) return columns.map((c, i) => (c.grows || !firm[i] ? `minmax(${needs[i]}px, ${c.grows ? needs[i] * 2 : needs[i]}fr)` : `${needs[i]}px`)).join(" ");
+  let most = Math.max(...needs);
+  while (most > 40 && sum(most) > over) most -= 1;
+  return needs.map((x, i) => `${firm[i] ? x : Math.min(x, most)}px`).join(" ");
+}
 interface TableProps<T> {
   label: string; rows: T[]; columns: Column<T>[]; keyOf: (x: T) => string; hand?: string; onHand?: (x: T) => void; onOpen?: (x: T) => void; tall?: number;
 }
@@ -65,9 +77,27 @@ export function Table<T>({ label, rows, columns, keyOf, hand, onHand, onOpen, ta
     if (at < 0) return;
     if (at * tall < el.scrollTop) el.scrollTop = at * tall; else if ((at + 1) * tall > el.scrollTop + el.clientHeight) el.scrollTop = (at + 1) * tall - el.clientHeight;
   }, [at, tall, rows.length]);
-  const grid = { gridTemplateColumns: columns.map((c) => c.w ?? "minmax(0, 1fr)").join(" ") };
+  const table = useRef<HTMLDivElement>(null);
+  const [grid, setGrid] = useState<CSSProperties>({});
+  const needs = useRef({ of: rows, by: [] as number[] });
+  useLayoutEffect(() => {
+    const el = table.current as HTMLDivElement;
+    const read = () => {
+      el.classList.add("measuring");
+      const had = needs.current.of === rows && needs.current.by.length === columns.length ? needs.current.by : columns.map((c) => c.w ?? 0);
+      for (const row of el.querySelectorAll(".tr")) [...row.children].forEach((cell, i) => { if (columns[i].w === undefined) had[i] = Math.max(had[i], Math.ceil(cell.getBoundingClientRect().width)); });
+      needs.current = { of: rows, by: had };
+      el.classList.remove("measuring");
+      const gridTemplateColumns = shared(columns, had, (box.current as HTMLDivElement).clientWidth - 16);
+      setGrid((was) => (was.gridTemplateColumns === gridTemplateColumns ? was : { gridTemplateColumns }));
+    };
+    read();
+    const watch = new ResizeObserver(read);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [rows, view.from, columns.map((c) => c.name).join()]); // eslint-disable-line
   return (
-    <div className="table" role="table" aria-label={label} aria-rowcount={rows.length}>
+    <div ref={table} className="table" role="table" aria-label={label} aria-rowcount={rows.length}>
       <div className="tr th" role="row" style={grid}>{columns.map((c) => <span key={c.name} role="columnheader" className={c.n ? "num" : ""}>{c.head ?? c.name}</span>)}</div>
       <div
         ref={box} className="rows" tabIndex={0} onScroll={(e: UIEvent<HTMLDivElement>) => read(e.currentTarget)}
@@ -100,18 +130,18 @@ export function needsFirst<T>(rows: T[], states: State[], refOf: (x: T) => Ref):
 }
 
 interface ListProps<T> {
-  label: string; rows: T[]; refOf: (x: T) => Ref; states: State[]; columns: Column<T>[]; first?: string; wide?: string; says?: string; onHand?: (x: T) => void; tall?: number; hand?: string; before?: Column<T>[];
+  label: string; rows: T[]; refOf: (x: T) => Ref; states: State[]; columns: Column<T>[]; first?: string; onHand?: (x: T) => void; tall?: number; hand?: string; before?: Column<T>[];
 }
 /** A table of things: each by its name, what is true of it, and the step where something is wrong. */
-export function List<T>({ label, rows, refOf, states, columns, first = label, wide = "minmax(0, 1.5fr)", says = "minmax(0, 1.6fr)", onHand, tall, hand, before = [] }: ListProps<T>) {
+export function List<T>({ label, rows, refOf, states, columns, first = label, onHand, tall, hand, before = [] }: ListProps<T>) {
   const p = useApp((s) => s.program);
   const of = (x: T) => ofThing(states, refOf(x));
   const told = rows.some((x) => of(x).some((s) => !s.title));
   const all: Column<T>[] = [
     ...before,
-    { name: first, w: wide, get: (x) => { const s = of(x).filter((y) => y.title); return s.length ? s.map((y) => <Says key={y.key} s={y} plain />) : <Name of={refOf(x)} />; } },
+    { name: first, get: (x) => { const s = of(x).filter((y) => y.title); return s.length ? s.map((y) => <Says key={y.key} s={y} plain />) : <Name of={refOf(x)} />; } },
     ...columns,
-    ...(told ? [{ name: "", w: says, get: (x: T) => <span className="told">{of(x).filter((s) => !s.title).map((s, i) => <Says key={`${s.key}${i}`} s={s} />)}</span> }] : []),
+    ...(told ? [{ name: "", get: (x: T) => <span className="told">{of(x).filter((s) => !s.title).map((s, i) => <Says key={`${s.key}${i}`} s={s} short />)}</span> }] : []),
   ];
   return <Table label={label} rows={rows} columns={all} keyOf={(x) => refOf(x).id} hand={hand} onHand={onHand ?? ((x) => turn({ of: refOf(x).id }, true))} onOpen={(x) => go(pageOf(p, refOf(x)))} tall={tall} />;
 }
@@ -147,4 +177,4 @@ export function Panel({ of, title, children, picture, links = true }: { of?: Ref
 export const Bar = ({ share, tone }: { share: number; tone?: string }) => <span className="bar"><i style={{ width: `${Math.max(0, Math.min(1, share)) * 100}%`, background: tone }} /></span>;
 export const Big = ({ n, children }: { n: ReactNode; children?: ReactNode }) => <div className="big"><b>{n}</b>{children && <span>{children}</span>}</div>;
 /** What a filter holds the page to, with the way to let it go. */
-export const Filtered = () => { const find = useApp((s) => s.here.find); return find ? <button type="button" className="chip filter" aria-label={`Clear filter ${find}`} onClick={() => turn({ find: undefined })}>{find}<b aria-hidden>×</b></button> : null; };
+export const Filtered = () => { const find = useApp((s) => s.here.find); return find ? <Command name="Clear filter">{find}</Command> : null; };

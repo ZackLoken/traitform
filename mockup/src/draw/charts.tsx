@@ -42,22 +42,24 @@ export function Spread({ w, h, p, t, values, year, visits = [], hand, level }: {
   if (!all.length) return null;
   const [l, r, top, base] = [8, 12, 14, h - 24];
   if (isName(t) || t.kind === "rating") {
-    const names: [string, string][] = t.kind === "rating" ? Array.from({ length: Math.max(t.levels.length, ...all.map((v) => v.n + 1)) }, (_, i) => [String(i), tone((i + 0.5) / Math.max(5, t.levels.length))]) : namesOf(p, t);
-    const n = names.map((_, i) => all.filter((v) => Math.round(v.n) === i).length);
+    const names: [string, string][] = t.kind === "rating" ? t.levels.map((_, i) => [String(i + 1), tone((i + 0.5) / Math.max(5, t.levels.length))]) : namesOf(p, t);
+    const from = t.kind === "rating" ? 1 : 0;
+    const n = names.map((_, i) => all.filter((v) => Math.round(v.n) === i + from).length);
     const step = (w - l - r) / names.length;
     const most = Math.max(...n, 1);
     return (
       <svg width={w} height={h} className="plot" aria-label={`Spread of ${t.name}`}>
         {names.map(([name, color], i) => { const tall = ((base - top - 12) * n[i]) / most; return (
-          <g key={name}><rect x={l + step * i + step * 0.12} y={base - tall} width={step * 0.76} height={tall} rx={3} fill={color} /><text x={l + step * (i + 0.5)} y={base - tall - 5} textAnchor="middle" className="soft">{n[i].toLocaleString("en-US")}</text><text x={l + step * (i + 0.5)} y={h - 7} textAnchor="middle">{name}</text>
-            {hand?.some((x) => Math.round(x) === i) && <rect x={l + step * i + step * 0.12 - 3} y={base - tall - 3} width={step * 0.76 + 6} height={tall + 6} rx={5} fill="none" className="lit-line" />}</g>); })}
+          <g key={name}><rect x={l + step * i + step * 0.12} y={base - tall} width={step * 0.76} height={tall} rx={3} fill={color} /><text x={l + step * (i + 0.5)} y={base - tall - (hand?.some((x) => Math.round(x) === i + from) ? 8 : 5)} textAnchor="middle" className="soft">{n[i].toLocaleString("en-US")}</text><text x={l + step * (i + 0.5)} y={h - 7} textAnchor="middle">{name}</text>
+            {hand?.some((x) => Math.round(x) === i + from) && <rect x={l + step * i + step * 0.12 - 3} y={base - tall - 3} width={step * 0.76 + 6} height={tall + 6} rx={5} fill="none" className="lit-line" />}</g>); })}
       </svg>
     );
   }
-  const [lo, hi] = spanOf([...all.map((v) => v.n), ...visits.map((d) => (Date.parse(d) - Date.parse(`${year}-01-01`)) / 864e5)], 0.02);
+  const span = spanOf([...all.map((v) => v.n), ...visits.map((d) => (Date.parse(d) - Date.parse(`${year}-01-01`)) / 864e5)], 0.02);
+  const whole = (t.kind === "date" || t.kind === "count") && span[1] - span[0] < 90;
+  const [lo, hi] = whole ? [Math.round(span[0]) - 0.5, Math.round(span[1]) + 0.5] : span;
   const x = (n: number) => l + ((n - lo) / (hi - lo)) * (w - l - r);
-  const whole = t.kind === "date" || t.kind === "count";
-  const bins = whole && hi - lo < 90 ? Math.max(1, Math.ceil(hi) - Math.floor(lo)) : 56;
+  const bins = whole ? hi - lo : 56;
   const at = (n: number) => Math.min(bins - 1, Math.max(0, Math.floor(((n - lo) / (hi - lo)) * bins)));
   const held = Array.from({ length: bins }, () => 0);
   for (const v of all) held[at(v.n)] += 1;
@@ -76,8 +78,11 @@ export function Spread({ w, h, p, t, values, year, visits = [], hand, level }: {
   );
 }
 
+/** Where a value stands on the axis the lines share, which leaves room at its end to say how many plants have none. */
+const across = (w: number, span: [number, number], aside: boolean) => (n: number) => 8 + ((n - span[0]) / (span[1] - span[0] || 1)) * (w - 16 - (aside ? 88 : 0));
+
 /** The plants of one line, an accession or a family, on the axis all the lines share. A name is drawn as its share. */
-export function Plants({ w, p, t, values, span, allowed }: { w: number; p: Program; t: Trait; values: PlantValue[]; span: [number, number]; allowed: number }) {
+export function Plants({ w, p, t, values, span, allowed, aside }: { w: number; p: Program; t: Trait; values: PlantValue[]; span: [number, number]; allowed: number; aside: boolean }) {
   const all = values.flatMap((v) => (v.n === null ? [] : [v.n]));
   const H = 26;
   if (isName(t)) {
@@ -85,7 +90,7 @@ export function Plants({ w, p, t, values, span, allowed }: { w: number; p: Progr
     let from = 0;
     return <svg width={w} height={H} className="plot">{names.map(([name, color], i) => { const n = all.filter((v) => Math.round(v) === i).length; const wide = (n / all.length) * w; const x0 = from; from += wide; return n ? <rect key={name} x={x0} y={8} width={Math.max(1, wide - 2)} height={10} rx={3} fill={color} /> : null; })}</svg>;
   }
-  const x = (n: number) => 6 + ((n - span[0]) / (span[1] - span[0] || 1)) * (w - 12);
+  const x = across(w, span, aside);
   const mid = middle(all);
   const none = values.length - all.length;
   const color = (n: number) => tone((n - span[0]) / (span[1] - span[0] || 1));
@@ -99,7 +104,7 @@ export function Plants({ w, p, t, values, span, allowed }: { w: number; p: Progr
   );
 }
 /** The axis over those lines. */
-export const Axis = ({ w, p, t, span, year }: { w: number; p: Program; t: Trait; span: [number, number]; year: number }) => (isName(t) ? null : <svg width={w} height={20} className="plot">{ticks(...span, 5).map((n, i, all) => { const x = 6 + ((n - span[0]) / (span[1] - span[0] || 1)) * (w - 12); return x > 14 && x < w - 22 ? <text key={n} x={x} y={14} textAnchor="middle">{sayAt(p, t, n, year, i < all.length - 1)}</text> : null; })}</svg>);
+export const Axis = ({ w, p, t, span, year, aside }: { w: number; p: Program; t: Trait; span: [number, number]; year: number; aside: boolean }) => (isName(t) ? null : <svg width={w} height={20} className="plot">{ticks(...span, 5).map((n, i, all) => { const x = across(w, span, aside)(n); const half = sayAt(p, t, n, year, i < all.length - 1).length * 3.4; return x > half && x < w - half ? <text key={n} x={x} y={14} textAnchor="middle">{sayAt(p, t, n, year, i < all.length - 1)}</text> : null; })}</svg>);
 export const spanFor = (values: PlantValue[]): [number, number] => { const all = values.flatMap((v) => (v.n === null ? [] : [v.n])); return all.length ? spanOf(all) : [0, 1]; };
 
 /** Each plant's number against its reference, with the allowed error as a band. */

@@ -3,8 +3,9 @@ import { Check, CircleDashed, CircleDot, CirclePause, CircleSlash, FileText, Ima
 import { turn } from "../app/store";
 import { Season } from "../draw/charts";
 import { Field, HUES } from "../draw/Field";
+import { Picture } from "../draw/Picture";
 import {
-  type CapturePlan, day, type Deed, deedsOf, index, later, nameOf, personName, type ProjectFile, ref, resultOf, sayValue, type Step, TODAY, yearOf, yearsMeasured, yearsOf,
+  type CapturePlan, day, type Deed, deedsOf, imageId, index, later, nameOf, personName, type ProjectFile, ref, resultOf, sayValue, type Step, TODAY, yearOf, yearsMeasured, yearsOf,
 } from "../program";
 import { ofPage, ofThing } from "../states";
 import { Filtered, Head, List, needsFirst, Panel, Row, Sized, Table, useHand } from "../ui/parts";
@@ -34,11 +35,11 @@ export function CapturePlans() {
           <Season w={w} h={h} from={from} to={to}>{(at, base) => (
             <>
               <line x1={at(TODAY)} x2={at(TODAY)} y1={4} y2={base} className="today" /><text x={at(TODAY) + 6} y={16} className="soft">Today</text>
-              {rows.map((y, i) => <g key={y.id} style={{ cursor: "pointer" }} onClick={() => turn({ of: y.id }, true)}><line x1={at(y.day)} x2={at(y.day)} y1={30 + (i % 3) * 22} y2={base} className="grid" /><circle cx={at(y.day)} cy={base} r={y === x ? 8 : 5} className={y === x ? "gem" : "visit"} /><text x={at(y.day) + 7} y={38 + (i % 3) * 22} className={y === x ? "strong" : "soft"}>{`${day(y.day)}, ${index(p).orchard.get(y.orchard)?.name}`}</text></g>)}
+              {rows.map((y, i) => { const end = at(y.day) > w - 190; return <g key={y.id} style={{ cursor: "pointer" }} onClick={() => turn({ of: y.id }, true)}><line x1={at(y.day)} x2={at(y.day)} y1={30 + (i % 3) * 22} y2={base} className="grid" /><circle cx={at(y.day)} cy={base} r={y === x ? 8 : 5} className={y === x ? "gem" : "visit"} /><text x={at(y.day) + (end ? -7 : 7)} y={38 + (i % 3) * 22} textAnchor={end ? "end" : "start"} className={y === x ? "strong" : "soft"}>{`${day(y.day)}, ${index(p).orchard.get(y.orchard)?.name}`}</text></g>; })}
             </>
           )}</Season>
         )}</Sized>
-        <List<CapturePlan> label="Visit" rows={rows} refOf={(y) => ref("plan", y.id)} states={states} hand={x.id} says="minmax(0, 1.4fr)" columns={[{ name: "Traits", w: "minmax(0, 1.5fr)", get: (y) => <span className="told">{y.traits.map((id) => <Name key={id} of={ref("trait", id)} />)}</span> }, { name: "Plants", n: true, w: "70px", get: (y) => count(y.plants) }, { name: "", w: "16px", get: () => null }]} />
+        <List<CapturePlan> label="Visit" rows={rows} refOf={(y) => ref("plan", y.id)} states={states} hand={x.id} columns={[{ name: "Traits", get: (y) => <span className="told">{y.traits.map((id) => <Name key={id} of={ref("trait", id)} />)}</span> }, { name: "Plants", n: true, get: (y) => count(y.plants) }]} />
       </div>
       <Panel of={ref("plan", x.id)} picture={found?.at ? <Crop id={found.id} at={found.at} wide={found.size * 3.2} /> : o ? <Field still orchard={o} color={() => HUES[0]} /> : undefined}>
         {found?.at && t && <p className="means">{`${s?.name} at ${x.far} m away`}</p>}
@@ -67,7 +68,7 @@ export function Plan() {
               {a.steps.map((s, i) => { const Icon = STEP[s.state]; return (
                 <li key={s.id} className={s.state}><Icon className="i" aria-label={s.state} /><div><b>{s.name}</b><span>{ofThing(states, ref("page", s.id)).map((z) => <Says key={z.key} s={z} />)}{!ofThing(states, ref("page", s.id)).length && s.needs}</span>{s.on && <Name of={s.on} />}</div><i className="n">{i + 1}</i></li>); })}
             </ol>
-            <div className="pair"><Command name="Add step" /><Command name="Edit step" /></div>
+            <div className="pair"><Command name="Add step" /><Command name="Edit step" /><Command name="Remove step" /></div>
             {seen && <Evidence id={seen.id} />}
             {p.agentPlans.length > 1 && <Section name={page.filter((s) => s.key === "Agent plan/many").map((s) => <Says key={s.key} s={s} plain />)}>{p.agentPlans.map((x) => <div key={x.id} className={`row ${x === a ? "on" : ""}`}>{ofThing(states, ref("agentplan", x.id)).map((s) => <Says key={s.key} s={s} plain />)}<span className="n">{`${x.steps.filter((s) => s.state === "done").length} of ${x.steps.length}`}</span></div>)}</Section>}
           </>
@@ -106,7 +107,7 @@ export function History() {
       <div className="col">
         <Head states={states.filter((s) => !s.key.startsWith("Person/") && s.key !== "History/not_found")}><span className="grow" /><input className="find" aria-label="Search the history" placeholder="Who, what or when" value={here.find ?? ""} onChange={(e) => turn({ find: e.target.value || undefined }, true)} /><Command name="Clear filter" look="icon" /></Head>
         {page.filter((s) => s.key === "History/not_found").map((s) => <div key={s.key} className="none-yet"><Says s={s} /></div>)}
-        {all.length > 0 && <Table<Deed> label="History" rows={all} keyOf={(x) => x.id} columns={[{ name: "Day", w: "110px", get: (x) => day(x.on) }, { name: "Who", w: "150px", get: (x) => <Who id={x.by} /> }, { name: "What", get: (x) => <span className="told"><span className="soft">{x.what}</span>{x.of && <Name of={x.of} />}</span> }]} />}
+        {all.length > 0 && <Table<Deed> label="History" rows={all} keyOf={(x) => x.id} columns={[{ name: "Day", get: (x) => day(x.on) }, { name: "Who", get: (x) => <Who id={x.by} /> }, { name: "What", get: (x) => <span className="told"><span className="soft">{x.what}</span>{x.of && <Name of={x.of} />}</span> }]} />}
       </div>
     </div>
   );
@@ -123,8 +124,8 @@ export function Files() {
   return (
     <div className="two even">
       <div className="col">
-        <Head states={states}><Filtered /></Head>
-        <List<ProjectFile> label="File" rows={rows} refOf={(x) => ref("file", x.id)} states={states} hand={f?.id} before={[{ name: " ", w: "28px", get: (x) => { const I = ICON[x.kind]; return <I className="i soft" />; } }]} columns={[{ name: "Folder", w: "120px", get: (x) => x.folder }, { name: "Size", n: true, w: "70px", get: (x) => `${x.size} KB` }, { name: "", w: "16px", get: () => null }]} />
+        <Head states={states} title={p.files.length > 1 ? undefined : "Files"}><Filtered /></Head>
+        <List<ProjectFile> label="File" rows={rows} refOf={(x) => ref("file", x.id)} states={states} hand={f?.id} before={[{ name: " ", w: 18, get: (x) => { const I = ICON[x.kind]; return <I className="i soft" />; } }]} columns={[{ name: "Folder", get: (x) => x.folder }, { name: "Size", n: true, get: (x) => `${x.size} KB` }]} />
       </div>
       {f && (
         <div className="col panel-col">
@@ -144,6 +145,11 @@ export function Files() {
       const values = resultOf(p, t.id, y).values.filter((v) => v.n !== null);
       return <Table label={x.name} rows={values} keyOf={(v) => v.plant.id} columns={[{ name: "plant", get: (v) => nameOf(p, ref("plant", v.plant.id)) }, { name: "accession", get: (v) => nameOf(p, ref("accession", v.plant.accession ?? "")) }, { name: t.name.toLowerCase(), get: (v) => sayValue(p, t, v) }]} />;
     }
+    const taken = x.of?.kind === "reference" ? p.references.find((y) => y.id === x.of?.id) : undefined;
+    const measured = taken && index(p).trait.get(taken.trait);
+    if (taken && measured) return <Table label={x.name} rows={taken.rows} keyOf={(v) => v.plant} columns={[{ name: "plant", get: (v) => nameOf(p, ref("plant", v.plant)) }, { name: measured.name.toLowerCase(), get: (v) => sayValue(p, measured, { n: v.value }) }]} />;
+    if (x.kind === "picture") return <Picture id={imageId(p.labelings[0].capture, p.labelings[0].images[0])} wide={900} />;
+    if (x.kind === "table") return <Table label={x.name} rows={p.plants} keyOf={(v) => v.id} columns={[{ name: "plot", get: (v) => nameOf(p, ref("plant", v.id)) }, { name: "row", n: true, get: (v) => v.row + 1 }, { name: "accession", get: (v) => (v.accession ? nameOf(p, ref("accession", v.accession)) : "") }]} />;
     if (x.kind === "other") return <div className="none-yet">No preview of this kind of file</div>;
     return <div className="paper">{p.agentPlans[0] && <><h3>{p.agentPlans[0].name}</h3>{p.agentPlans[0].steps.map((s, i) => <p key={s.id}>{`${i + 1}. ${s.name}. ${s.needs}`}</p>)}</>}{p.traits.slice(0, 6).map((z) => <p key={z.id}>{`${z.name}: ${z.means}`}</p>)}</div>;
   }
@@ -167,7 +173,7 @@ export function SettingsPage() {
       </Section>
       {p.datasets.length > 0 && <Section name="Where the images are">{p.datasets.map((d) => <div key={d.id} className="system"><div><b><Name of={ref("dataset", d.id)} /></b></div><span className="soft">{d.folder}</span><span className="soft">{`Read ${day(d.read)}`}</span></div>)}</Section>}
       <Section name="Project">
-        <Row name="Name">{project?.name}</Row><Row name="Folder">{project?.place}</Row><Row name="Season starts">{p.seasonStarts}</Row><Row name="Map system">{[...new Set(p.orchards.map((o) => o.map))].filter(Boolean).join(", ") || null}</Row><Row name="Size">{p.system.disk ? `${count(p.system.disk)} GB, ${count(p.system.diskLeft)} GB left` : null}</Row>
+        <Row name="Name">{project?.name}</Row><Row name="Folder">{project?.place}</Row><Row name="Season starts">{p.seasonStarts}</Row><Row name="Map system">{[...new Set(p.orchards.map((o) => o.map))].filter(Boolean).join(", ") || null}</Row><Row name="Disk">{p.system.disk ? `${count(p.system.disk)} GB, ${count(p.system.diskLeft)} GB left` : null}</Row>
       </Section>
     </div>
   );

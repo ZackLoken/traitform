@@ -21,11 +21,13 @@ export const when = (holds: unknown, key: string, fills: Fills = {}, more: Omit<
 export const many = (n: number, key: string, more: Omit<State, "key" | "fills"> = {}): State[] => when(n > 0, key, { n }, more);
 
 export const wordsOf = (s: State): string => say(s.key, s.fills);
+/** Where a state ends that has no step here: what would change it, and who does that. */
+export const endOf = (s: State): string | undefined => { const { end } = cellOf(s.key); return end && `${end[0].toUpperCase()}${end.slice(1)}`; };
 /** Whether something is wrong or waits on a person: its cell offers the step that mends it, or is a state of trouble. */
 export const asksFor = (s: State): boolean => { const c = cellOf(s.key); return !!c.step || (c.in === "trouble" && !s.title); };
 
 /** Steps that go on with the work, so their states are no trouble. */
-const ONWARD = ["Stop", "Restore", "Reset", "Import", "Show changes", "Review", "Annotate", "Add trait", "Add crop", "Add orchard", "New training run", "New subject", "New project", "Run inference", "Plan capture", "Build review queue", "Complete", "Switch person", "Ask TCIP Agent", "Compare", "Undo"];
+const ONWARD = ["Stop", "Restore", "Reset", "Import", "Show changes", "Review", "Annotate", "Add trait", "Add crop", "Add orchard", "New training run", "New subject", "New project", "Run inference", "Plan capture", "Build review queue", "Complete", "Switch person", "Ask TCIP Agent", "Compare", "Undo", "Connect", "Set status", "Add instruction"];
 /** Whether a state is trouble, which is marked and comes first. */
 export const isWrong = (s: State): boolean => asksFor(s) && !ONWARD.includes(cellOf(s.key).step ?? "");
 

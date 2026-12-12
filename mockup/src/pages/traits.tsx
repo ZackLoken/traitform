@@ -38,9 +38,9 @@ export function Traits() {
         <Head states={states.filter((x) => x.key !== "Crop/many" && x.key !== "Crop/one")} />
         {p.crops.length > 0 && <div className="chips wrap">{ofPage(states).filter((x) => x.key.startsWith("Crop/")).map((x) => <span key={x.key} className="fact lead"><Says s={x} plain /></span>)}{p.crops.length > 1 && p.crops.map((c) => <button type="button" key={c.id} aria-pressed={only === c.id} className={`chip ${only === c.id ? "on" : ""}`} onClick={() => turn({ of: undefined, by: only === c.id ? undefined : c.id })}>{c.name}</button>)}<span className="grow" />{unused.length > 0 && <button type="button" aria-pressed={spare} className={`chip ${spare ? "on" : ""}`} onClick={() => turn({ at: spare ? undefined : "unused" })}>{`${unused.length} more in the plant databases`}</button>}</div>}
         <Needs all={p.crops.flatMap((c) => ofThing(states, ref("crop", c.id)))} />
-        {spare && <Table<(typeof unused)[number]> label="In the plant database" rows={unused.filter((x) => !only || x.crop === only)} keyOf={(x) => `${x.crop}/${x.name}`} columns={[{ name: "Trait", w: "minmax(0, 1.5fr)", get: (x) => x.name }, { name: "Crop", w: "minmax(0, .8fr)", get: (x) => crop.get(x.crop)?.name }, { name: "Plant database", w: "minmax(0, 2fr)", get: (x) => x.from }]} />}
-        {!spare && <List<Trait> label="Trait" rows={rows} refOf={(x) => ref("trait", x.id)} states={states} hand={t?.id} onHand={(x) => turn({ of: x.id, by: only }, true)} says="minmax(0, 1.1fr)" columns={[
-          ...(p.crops.length > 1 ? [{ name: "Crop", w: "minmax(0, .8fr)", get: (x: Trait) => crop.get(x.crop)?.name }] : []), { name: "Gives", w: "minmax(0, .8fr)", get: (x) => GIVES[x.kind] }, { name: "Measured", w: "minmax(0, 1.2fr)", get: (x) => howOf(p, x) }, { name: "Result", w: "110px", get: (x) => <Trust p={p} t={x} /> },
+        {spare && <Table<(typeof unused)[number]> label="In the plant database" rows={unused.filter((x) => !only || x.crop === only)} keyOf={(x) => `${x.crop}/${x.name}`} columns={[{ name: "Trait", get: (x) => x.name }, { name: "Crop", get: (x) => crop.get(x.crop)?.name }, { name: "Plant database", get: (x) => x.from }]} />}
+        {!spare && <List<Trait> label="Trait" rows={rows} refOf={(x) => ref("trait", x.id)} states={states} hand={t?.id} onHand={(x) => turn({ of: x.id, by: only }, true)} columns={[
+          ...(p.crops.length > 1 ? [{ name: "Crop", get: (x: Trait) => crop.get(x.crop)?.name }] : []), { name: "Gives", get: (x) => GIVES[x.kind]}, { name: "Measured", get: (x) => howOf(p, x) }, { name: "Result", get: (x) => <Trust p={p} t={x} /> },
         ]} />}
       </div>
       {t && !spare && (
@@ -105,9 +105,8 @@ function Crop2({ p, id, t, m }: { p: Program; id: string; t: Trait; m: Method })
 
 export function Trait_() {
   const { p, here, states } = useAll();
-  const t = index(p).trait.get(here.of ?? "") ?? p.traits[0];
-  useHand(t ? ref("trait", t.id) : null);
-  if (!t) return <Empty states={[]} />;
+  const t = index(p).trait.get(here.of as string) as Trait;
+  useHand(ref("trait", t.id));
   const own = p.methods.filter((m) => m.trait === t.id).sort((a, b) => b.version - a.version);
   const m = own.find((x) => x.id === here.at) ?? own.find((x) => x.state === "in use") ?? own[0];
   const s = index(p).subject.get(t.subject ?? "");
@@ -125,10 +124,10 @@ export function Trait_() {
         <div className="head-row low"><h3>How it is measured</h3><div className="facts">{how.filter((x) => !["Method/none", "Method/changed", "Method/proposed and not confirmed"].includes(x.key)).map((x, i) => <span key={i} className="fact"><Says s={x} plain /></span>)}</div></div>
         <Needs all={how.filter((x) => ["Method/none", "Method/changed", "Method/proposed and not confirmed"].includes(x.key))} />
         {m && <Steps p={p} t={t} m={m} />}
-        {sides.length > 0 && <div className="examples">{sides.map(([name, i]) => <figure key={name}><Example s={s as never} value={i} /><figcaption>{name}{t.levels[i] && t.levels[i] !== name ? <i>{t.levels[i]}</i> : null}</figcaption></figure>)}</div>}
+        {sides.length > 0 && <div className="examples" style={{ gridTemplateColumns: `repeat(${sides.length}, minmax(0, min(240px, 24vh)))` }}>{sides.map(([name, i]) => <figure key={name}><Example s={s as never} value={i} /><figcaption>{name}{t.levels[i] && t.levels[i] !== name ? <i>{t.levels[i]}</i> : null}</figcaption></figure>)}</div>}
       </div>
-      <Panel of={ref("trait", t.id)} title="Results">
-        {years.map((y) => { const r = resultOf(p, t.id, y); return <div key={y} className="year-line"><div className="run-row"><Link to={{ page: "results/trait", of: t.id, years: yearsOf(p).length > 1 ? [y] : [] }}>{y}</Link><i>{count(r.measured)} plants</i></div><Sized className="spread tiny">{(w, h) => <Spread w={w} h={h} p={p} t={t} values={r.values} year={y} />}</Sized></div>; })}
+      <Panel of={ref("trait", t.id)} title={<Link to={{ page: "results/traits", of: t.id }}>Results</Link>}>
+        {years.map((y) => { const r = resultOf(p, t.id, y); return <div key={y} className="year-line"><div className="run-row"><Link to={{ page: "results/trait", of: t.id, years: yearsOf(p).length > 1 ? [y] : []}}>{y}</Link><i>{count(r.measured)} plants</i></div><Sized className="spread tiny">{(w, h) => <Spread w={w} h={h} p={p} t={t} values={r.values} year={y} />}</Sized></div>; })}
         {!years.length && <p className="soft">None yet</p>}
         {own.length > 1 && <Section name="Versions">{own.map((x) => <button type="button" key={x.id} aria-pressed={x === m} className={`row ${x === m ? "on" : ""}`} onClick={() => turn({ at: x.id }, true)}>{`Version ${x.version}`}<span className="n">{x.state === "in use" ? "In use" : day(x.made.on)}</span></button>)}</Section>}
         {tested.length > 0 && <Section name="Evaluations">{tested.map((e) => <EvaluationRow key={e.id} p={p} e={e} />)}</Section>}
@@ -155,7 +154,7 @@ export function References() {
     <div className="two even">
       <div className="col">
         <Head states={states} />
-        <List<Reference> label="Table" rows={rows} refOf={(x) => ref("reference", x.id)} states={states} hand={r?.id} wide="minmax(0, 1.5fr)" columns={[{ name: "By", get: (x) => <Name of={ref("person", x.by)} /> }, { name: "Unit", w: "60px", get: (x) => x.unit ?? "" }, { name: "Plants", n: true, w: "60px", get: (x) => count(x.rows.length) }, { name: "", w: "16px", get: () => null }]} />
+        <List<Reference> label="Table" rows={rows} refOf={(x) => ref("reference", x.id)} states={states} hand={r?.id} columns={[{ name: "By", get: (x) => <Name of={ref("person", x.by)} /> }, { name: "Unit", get: (x) => x.unit ?? "" }, { name: "Plants", n: true, get: (x) => count(x.rows.length) }]} />
       </div>
       {r && t && (
         <div className="col panel-col">
@@ -164,7 +163,7 @@ export function References() {
           <Sized className="spread">{(w, h) => <Spread w={w} h={h} p={p} t={t} values={own.map((x) => ({ plant: index(p).plant.get(x.plant) as Plant, n: x.value, images: 0 }))} year={yearOf(r.on)} />}</Sized>
           <Filtered />
           {here.find === "no plant" ? <Table label="Rows that match no plant" rows={r.unmatched} keyOf={(x) => x} columns={[{ name: "Row", get: (x) => x }]} /> : (
-            <Table label="Measurements" rows={own} keyOf={(x) => x.plant} columns={[{ name: "Plant", w: "minmax(0, 1.4fr)", get: (x) => <Name of={ref("plant", x.plant)} /> }, { name: "Reference", n: true, w: "100px", get: (x) => (t.kind === "date" ? sayAt(p, t, x.value, yearOf(r.on)) : sayValue(p, t, { n: x.value })) }, ...(beside.size ? [{ name: "From images", n: true, w: "120px", get: (x: { plant: string }) => { const y = beside.get(x.plant); return y && y.n !== null ? sayValue(p, t, y) : <span className="faint">{y?.blank ?? ""}</span>; } }] : []), { name: "", w: "20px", get: () => null }]} />
+            <Table label="Measurements" rows={own} keyOf={(x) => x.plant} columns={[{ name: "Plant", get: (x) => <Name of={ref("plant", x.plant)} /> }, { name: "Reference", n: true, get: (x) => (t.kind === "date" ? sayAt(p, t, x.value, yearOf(r.on)) : sayValue(p, t, { n: x.value })) }, ...(beside.size ? [{ name: "From images", n: true, get: (x: { plant: string }) => { const y = beside.get(x.plant); return y && y.n !== null ? sayValue(p, t, y) : <span className="faint">{y?.blank ?? ""}</span>; } }] : [])]} />
           )}
         </div>
       )}

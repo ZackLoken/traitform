@@ -5,7 +5,7 @@ import { Curve, sayAt, ticks } from "../draw/charts";
 import { Field, Key, SIDE_HUES } from "../draw/Field";
 import { colorOf, Mark, Picture, sizeOf } from "../draw/Picture";
 import {
-  type Capture, choicesFor, countSides, day, foundIn, imageAt, imageId, index, type Labeling, labelsIn, type Model, nameOf, noise, type Orchard, orchardName, personName, type Plant, type Program, ref, resultOf, sayValue, seedOf, type Shape, shapesOn, type Side, SIDES, sideOf, sidesOf, type Subject, type Trait, usedBy, whereOf,
+  type Accession, type Capture, choicesFor, countSides, day, foundIn, imageAt, imageId, index, type Labeling, labelsIn, type Model, nameOf, noise, type Orchard, orchardName, personName, type Plant, type Program, ref, resultOf, sayValue, seedOf, type Shape, shapesOn, type Side, SIDES, sideOf, sidesOf, type Subject, type Trait, usedBy, whereOf, yearsOf,
 } from "../program";
 import { alike, type Half, ofThing, pairIn, type State } from "../states";
 import { Head, Sized, Table, useHand } from "../ui/parts";
@@ -13,6 +13,7 @@ import { Name, Says } from "../ui/said";
 import { count } from "../words";
 import { Section, useAll } from "./kit";
 import { capturesOf, Found, latestOf } from "./inference";
+import { linesOf, sayMid } from "./results";
 import { Both, SideBar, wrongOf } from "./training";
 
 /** Two of one kind side by side: the same image, field or chart on each side, and what differs, counted. */
@@ -129,9 +130,25 @@ function orchards(p: Program, a: Half, b: Half): Beside | null {
   };
 }
 
+/** Two accessions, each on the field that holds most of it, and what was measured on their plants. */
+function accessions(p: Program, a: Half, b: Half): Beside | null {
+  const [one, two] = [index(p).accession.get(a.id), index(p).accession.get(b.id)];
+  if (!one || !two) return null;
+  const plants = (x: Accession) => index(p).plantsOf.get(x.id) ?? [];
+  const fields = (x: Accession) => [...new Set(plants(x).map((y) => y.orchard))].sort((m, n) => plants(x).filter((y) => y.orchard === n).length - plants(x).filter((y) => y.orchard === m).length);
+  const field = (x: Accession) => <Field orchard={index(p).orchard.get(fields(x)[0]) as Orchard} lit={new Set(plants(x).map((y) => y.id))} color={(y: Plant) => (y.accession === x.id ? "#ffe08a" : null)} onPick={(y) => go({ page: "project/plant", of: y.id })} />;
+  const row = (name: string, of: (x: Accession) => ReactNode): [string, ReactNode, ReactNode] => [name, of(one), of(two)];
+  const measured = p.traits.filter((t) => t.crop === one.crop).flatMap((t) => { const year = yearsOf(p).filter((y) => resultOf(p, t.id, y).measured).slice(-1)[0]; return year ? [{ t, year }] : []; });
+  const middleOf = (x: Accession, t: Trait, year: number) => { const own = linesOf(p, t, resultOf(p, t.id, year).values.filter((v) => v.plant.accession === x.id), "accession")[0]; return own && own.mid !== null ? sayMid(p, t, own.mid, year) : ""; };
+  return {
+    a: <Name of={ref("accession", one.id)} />, b: <Name of={ref("accession", two.id)} />, left: field(one), right: field(two),
+    rows: [row("Family", (x) => (x.family ? nameOf(p, ref("family", x.family)) : "None")), row("Orchards", (x) => fields(x).map((o) => orchardName(p, o)).join(", ")), row("Plants", (x) => count(plants(x).length)), ...measured.map(({ t, year }) => row(t.name, (x) => middleOf(x, t, year)))],
+  };
+}
+
 const partOf = (s: Half) => { const [year, orchard] = (s.rest ?? "").split("@"); return { trait: s.id, year: Number(year), orchard }; };
 /** The same accessions in two years or two orchards, one point each, or the families where no accession is in both. */
-function Results({ p, a, b, states }: { p: Program; a: Half; b: Half; states: State[] }) {
+function Results({ p, a, b, states }: { p: Program; a: Half; b: Half; states: State[]}) {
   const [x, y] = [partOf(a), partOf(b)];
   const t = index(p).trait.get(x.trait) as Trait;
   const { one, two, both } = alike(p, x, y);
@@ -172,14 +189,14 @@ function Results({ p, a, b, states }: { p: Program; a: Half; b: Half; states: St
       </div>
       <aside className="panel" data-panel>
         <h2>{byFamily ? "Families" : "Accessions"} that moved most</h2>
-        <Table<string> label="Moved most" rows={moved} keyOf={(id) => id} hand={hand} onHand={(id) => turn({ find: id }, true)} columns={[{ name: byFamily ? "Family" : "Accession", w: "minmax(0, 1.4fr)", get: (id) => <Name of={ref(kind, id)} /> }, { name: named(x), n: true, w: "minmax(0, 1fr)", get: (id) => say(left.get(id) as number, x.year) }, { name: named(y), n: true, w: "minmax(0, 1fr)", get: (id) => say(right.get(id) as number, y.year) }]} />
+        <Table<string> label="Moved most" rows={moved} keyOf={(id) => id} hand={hand} onHand={(id) => turn({ find: id }, true)} columns={[{ name: byFamily ? "Family" : "Accession", get: (id) => <Name of={ref(kind, id)} /> }, { name: named(x), n: true, get: (id) => say(left.get(id) as number, x.year) }, { name: named(y), n: true, get: (id) => say(right.get(id) as number, y.year) }]} />
         <div className="run-row"><span className="soft">Plants measured</span><i>{[x, y].map((s) => count(resultOf(p, s.trait, s.year).values.filter((z) => z.n !== null && (!s.orchard || z.plant.orchard === s.orchard)).length)).join(" and ")}</i></div>
       </aside>
     </div>
   );
 }
 
-const KINDS: Record<string, (p: Program, a: Half, b: Half, at: number) => Beside | null> = { labeling: labelings, run: runs, model: models, inference: inferences, method: methods, orchard: orchards };
+const KINDS: Record<string, (p: Program, a: Half, b: Half, at: number) => Beside | null> = { labeling: labelings, run: runs, model: models, inference: inferences, method: methods, orchard: orchards, accession: accessions };
 
 export function Compare() {
   const { p, here, states } = useAll();

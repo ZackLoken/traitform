@@ -21,7 +21,7 @@ async function open(): Promise<void> {
   start(names, await readPhotos(names, readHere(window.location.search).photos === "drawn"));
   listenForKeys();
   window.mockup = { app: useApp, carriers: () => carriers(useApp.getState().program) };
-  await document.fonts.load("500 13px Archivo");
+  await Promise.all([400, 500, 600].map((weight) => document.fonts.load(`${weight} 13px Archivo`)));
   createRoot(document.getElementById("root") as HTMLElement).render(<App />);
 }
 void open();

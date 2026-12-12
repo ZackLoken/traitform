@@ -33,27 +33,33 @@ export const cannotOpen = (p: Program, c: Capture | undefined, note?: { unreadab
 /** The size of an image in its own pixels. */
 export const sizeOf = (p: Program, id: string): [number, number] => { const x = imageOf(p, id); return x?.photo?.size ?? index(p).camera.get(index(p).capture.get(x?.capture ?? "")?.camera ?? "")?.size ?? [3200, 2400]; };
 
+/** An image drawn by code, at so many pixels across. */
+export function Drawing({ id, wide }: { id: string; wide: number }) {
+  const p = useApp((s) => s.program);
+  const ref = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => {
+    const made = pictureOf(p, id, wide);
+    const canvas = ref.current as HTMLCanvasElement;
+    if (!made) return;
+    canvas.width = made.width;
+    canvas.height = made.height;
+    canvas.getContext("2d")?.drawImage(made, 0, 0);
+  }, [p, id, wide]);
+  return <canvas ref={ref} />;
+}
+
 /** One image as a picture that fills its box. */
 export function Picture({ id, wide = 320, className = "", children, opens = true, whole }: { id: string; wide?: number; className?: string; children?: ReactNode; opens?: boolean; whole?: boolean }) {
   const p = useApp((s) => s.program);
-  const ref = useRef<HTMLCanvasElement>(null);
   const image = imageOf(p, id);
   const c = index(p).capture.get(image?.capture ?? "");
   const shut = cannotOpen(p, c, image?.note);
   const photo = !shut && image?.photo;
   const size = sizeOf(p, id);
-  useLayoutEffect(() => {
-    if (shut || photo || !ref.current) return;
-    const made = pictureOf(p, id, wide);
-    if (!made) return;
-    ref.current.width = made.width;
-    ref.current.height = made.height;
-    ref.current.getContext("2d")?.drawImage(made, 0, 0);
-  }, [p, id, wide, shut, photo]);
   if (!image) return null;
   const inside = (
     <>
-      {shut ? <span className="shut-picture">{shut}</span> : photo ? <img src={photo.small} alt="" draggable={false} /> : <canvas ref={ref} />}
+      {shut ? <span className="shut-picture">{shut}</span> : photo ? <img src={photo.small} alt="" draggable={false} /> : <Drawing id={id} wide={wide} />}
       {children && !shut && <svg viewBox={`0 0 ${size[0]} ${size[1]}`} preserveAspectRatio={whole ? "xMidYMid meet" : "xMidYMid slice"}>{children}</svg>}
     </>
   );

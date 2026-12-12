@@ -1,4 +1,6 @@
 import { inRow, PAGES, pageRow } from "../design";
+import { index, type Program } from "../program";
+import type { Here } from "./here";
 
 /** How layout A gets to a page: its place on top, and the row under it. */
 
@@ -12,6 +14,24 @@ const UNDER: Record<string, string> = {
   "training/model": "training/models", "inference/new": "inference/runs", "results/trait": "results/traits", "results/evaluation": "results/traits",
 };
 export const rowOf = (page: string): string => UNDER[page] ?? page;
+
+/** The thing a page of one thing is of: the one asked for, or the one a person would look for first. */
+const ONE: Record<string, (p: Program, of: string) => string | undefined> = {
+  "project/orchard": (p, of) => (index(p).orchard.get(of) ?? p.orchards[0])?.id,
+  "project/plant": (p, of) => (index(p).plant.get(of) ?? p.plants[0])?.id,
+  "project/trait": (p, of) => (index(p).trait.get(of) ?? p.traits[0])?.id,
+  "results/trait": (p, of) => (index(p).trait.get(of) ?? p.traits[0])?.id,
+  "training/run": (p, of) => (index(p).run.get(of) ?? p.sweeps.find((x) => x.id === of) ?? p.runs.find((x) => x.state === "running") ?? p.runs.filter((x) => x.model).sort((a, b) => (a.on < b.on ? 1 : -1))[0])?.id,
+  "training/model": (p, of) => (index(p).model.get(of) ?? p.models.find((x) => x.inUse))?.id,
+};
+/** An address as this program can show it. Where there is nothing for a page to be of, it is the page that lists such things. */
+export function settled(here: Here, p: Program): Here {
+  if (!p.open && here.page !== "projects") return { ...here, page: "projects", of: undefined, at: undefined };
+  const one = ONE[here.page];
+  if (!one) return here;
+  const of = one(p, here.of ?? "");
+  return of ? (of === here.of ? here : { ...here, of, at: undefined }) : { ...here, page: rowOf(here.page), of: undefined, at: undefined };
+}
 
 /** The one command a page is there to do, drawn last and in green. */
 export const MAIN: Record<string, string> = {
