@@ -170,7 +170,7 @@ export function judged(p: Program, e: Evaluation): { within: number; of: number;
   const within = e.plants.filter((x) => isClose(t, x)).length;
   const of = e.plants.length;
   const enough = of >= e.needPlants;
-  return { within, of, validated: enough && within >= e.need && !e.stale, why: `${within} of ${of} plants within ${t.allowed ? sayGap(t, t.allowed) : "one level"}, needs ${e.need}` };
+  return { within, of, validated: enough && within >= e.need && !e.stale, why: e.stale ?? (!enough ? `${of} plants, needs ${e.needPlants}` : `${within} of ${of} plants within ${t.allowed ? sayGap(t, t.allowed) : "one level"}, needs ${e.need}`) };
 }
 
 export interface Standing { state: "validated" | "not validated" | "not evaluated" | "by people" | "reference" | "none"; evaluation: Evaluation | null; why: string }

@@ -93,13 +93,14 @@ export function largeField(names: Names, photos: Photo[]): Program {
   ];
   const captures = visits.map(captureOf);
   captures[captures.length - 1].count = size.images - total(captures.slice(0, -1));
+  for (const x of field.plants.filter((y) => y.crop === "fruittree" && y.state === "alive").slice(40, 43)) base.excluded.set(`fruit-size/${x.id}`, "Its tag was on the wrong plant");
   captures[4].added = { images: 40, on: captures[4].day };
   const subjects = subjectsOf(names.subjects);
   const traits = traitsOf(names.traits, subjects, "p1", "2025-11-18", true)
     .map((t) => ({ ...t, confirmed: t.id === "habit" ? null : t.confirmed }));
   const plants = new Map(field.plants.map((x) => [x.id, x]));
   const p: Program = {
-    ...base, ...field, subjects, traits, captures, flights, people: people(names.people),
+    ...base, ...field, column: 344, subjects, traits, captures, flights, people: people(names.people),
     samples: captures.filter((c) => c.from === "lab").flatMap((c, i) => traysOf(c, plants, c.scene === "nuts" ? PICKED : later(c.day, -2), i === 0 ? 4 : 0)),
     databases: names.systems.databases.map(([name, system, address], i) => ({
       id: `db${i + 1}`, name, system, address, crops: crops.filter((c) => c.database === `db${i + 1}`).map((c) => c.id), read: "2026-11-15", answers: true,

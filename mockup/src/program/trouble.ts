@@ -5,7 +5,7 @@ import { index } from "./look-up";
 import { methodOf, traitsOf } from "./meaning";
 import type { Names } from "./names";
 import { resultOf } from "./results";
-import type { Capture, Export, ImageNote, Photo, Program, Raster } from "./types";
+import type { Capture, Dataset, Export, ImageNote, Photo, Program, Raster } from "./types";
 import { ref } from "./types";
 import { largeProgram, seasonVisits } from "./work";
 
@@ -36,7 +36,7 @@ function inTheSystems(p: Program, names: Names): void {
   p.projects[1] = { ...p.projects[1], state: "no drive", place: "Field drive" };
   p.projects[2] = { ...p.projects[2], state: "gone" };
   p.projects[3] = { ...p.projects[3], state: "elsewhere", by: names.people[4][0] };
-  p.projects.push({ ...p.projects[4], id: "other6", place: "Field drive", images: 640, opened: later(TODAY, -201) });
+  p.projects.push({ ...p.projects[0], id: "other6", place: "Field drive", images: 640, opened: later(TODAY, -201) });
   changed(p.databases, "db2", { answers: false, read: "2026-11-09" });
   if (p.app) p.app = { ...p.app, signedIn: false };
   p.people[0] = { ...p.people[0], maySend: false };
@@ -45,7 +45,7 @@ function inTheSystems(p: Program, names: Names): void {
   changed(p.crops, names.lostCrop.id, { found: false });
   p.agentReady = false;
   p.system = { gpu: null, memory: 8, used: 7.6, disk: 512, diskLeft: 3 };
-  p.fixed = [{ text: "The lab drive was not connected", on: "2026-11-11" }];
+  p.fixed = [{ text: "The lab drive was not connected", on: "2026-11-11", of: ref("dataset", (p.datasets.find((d) => d.state === "here") as Dataset).id) }];
   p.files = p.files.map((f) => (f.id === "f20" ? { ...f, here: false } : f));
 }
 
@@ -183,6 +183,7 @@ function inTheWork(p: Program): void {
   const run = (id: string, more: Partial<Program["runs"][number]>) => changed(p.runs, id, more);
   run("r-tassel-4", { changed: 41, moved: p.plants.slice(30, 33).map((x) => x.id) });
   run("r-flower-2", { state: "failed", why: "the drive was not connected", stopped: undefined });
+  run(p.runs.find((r) => r.state === "stopping")?.id ?? "", { state: "running" });
   run("r-leaf-3", { state: "interrupted", epoch: 22, why: "the computer went to sleep" });
   changed(p.sweeps, "w-tassel-1", { trials: p.sweeps[0].trials.map((t, i) => ({ ...t, score: [0.61, 0.7, 0.78, 0.83, 0.86][i] })) });
   changed(p.models, "m-stem-1", { state: "gone" });

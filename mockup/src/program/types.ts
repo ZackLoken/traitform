@@ -185,10 +185,12 @@ export interface Program {
   runs: Run[]; sweeps: Sweep[]; models: Model[]; inferences: Inference[];
   evaluations: Evaluation[]; references: Reference[]; exports: Export[]; selections: Selection[];
   capturePlans: CapturePlan[]; agentPlans: AgentPlan[]; instructions: Instruction[]; rules: string[]; chats: Chat[];
-  files: ProjectFile[]; reports: IssueReport[]; events: Event[]; fixed: { text: string; on: Day }[]; system: System;
+  files: ProjectFile[]; reports: IssueReport[]; events: Event[]; fixed: { text: string; on: Day; of: Ref }[]; system: System;
   /** The review queue as it was last built: for which subject, and with which model. */
   queue: { subject: string; model: string; on: Day } | null;
   /** A choice for a run that cannot be taken, and why. */
   refused: { parameter: string; why: string } | null;
   agentReady: boolean; excluded: Map<string, string>;
+  /** How wide the person left the column of panes, in pixels, where it was moved. */
+  column?: number;
 }

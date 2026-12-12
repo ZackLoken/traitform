@@ -92,7 +92,7 @@ export function onePlant(p: Program, c: Capture, image: Image, s: Subject, plant
   const there = traitOn(p, s, "presence");
   if (there) return whole(truthOf(p, there, plant, year) ? 1 + Math.floor(noise(seed(plant.id), 5) * 3) : 0);
   if (s.scene === "leaf") return whole(1);
-  return whole(traitOn(p, s, "size") ? 9 + Math.floor(noise(seed(image.id), 3) * 4) : 0);
+  return whole(9 + Math.floor(noise(seed(image.id), 3) * 4));
 }
 
 /** What a model finds of it: some are missed, a few are given the value beside their own. `missed` and `turned` say how many. */
