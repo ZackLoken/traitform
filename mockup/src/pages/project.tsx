@@ -12,7 +12,7 @@ import { imagesIn, measuredIn, ofThing, problemsOf, rasterStates, type State, ye
 import { Bar, type Column, Filtered, Head, List, needsFirst, Panel, Row, Table, useHand } from "../ui/parts";
 import { Command, Link, Name, Says } from "../ui/said";
 import { Menu, MenuItem } from "../ui/Menu";
-import { count } from "../words";
+import { count, several } from "../words";
 import { Empty, Section, useAll } from "./kit";
 
 export function Projects() {
@@ -198,7 +198,7 @@ function coloring(p: Program, o: Orchard, by: string, year?: number): Coloring {
   for (const c of ids) if (c.from !== "drone") c.plants.forEach((x) => n.set(x, (n.get(x) ?? 0) + c.sides)); else c.plants.forEach((x) => n.set(x, (n.get(x) ?? 0) + Math.max(1, Math.round((c.count * c.each) / c.plants.length))));
   const most = Math.max(1, ...n.values());
   const paint = painter(p, { kind: "count" } as Trait, [...n.values(), 0].map((k) => ({ n: k }) as never));
-  return { color: (x) => (n.get(x.id) ? paint({ n: n.get(x.id) } as never) : null), tell: (x) => `${n.get(x.id) ?? 0} images`, write: (x) => String(n.get(x.id) ?? 0), key: n.size ? <Ramp from="1" to={`${most} images`} /> : <span className="soft">No image of any plant</span> };
+  return { color: (x) => (n.get(x.id) ? paint({ n: n.get(x.id) } as never) : null), tell: (x) => several(n.get(x.id) ?? 0, "image"), write: (x) => String(n.get(x.id) ?? 0), key: n.size ? <Ramp from="1" to={several(most, "image")} /> : <span className="soft">No image of any plant</span> };
 }
 
 const inGap = (p: Program, o: string) => new Set(p.rasters.filter((r) => r.orchard === o && r.kind === "Orthomosaic").flatMap((r) => r.gaps));

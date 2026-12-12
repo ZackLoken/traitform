@@ -9,7 +9,7 @@ import {
 import { asksFor, imagesIn, ofPage, type State } from "../states";
 import { Filtered, List, needsFirst, Panel, Row, Table, useHand } from "../ui/parts";
 import { Link, Name, Says } from "../ui/said";
-import { count } from "../words";
+import { count, several } from "../words";
 import { Empty, useAll } from "./kit";
 
 /** The notes a filter holds the images to, and what each says in its row. */
@@ -84,7 +84,7 @@ export function Images() {
         {KINDS[by] && <List<Raster> label="Map" rows={rows as Raster[]} refOf={(r) => ref("raster", r.id)} states={states} hand={inHand?.id} columns={[{ name: "Detail", get: (r) => `${r.cm} cm` }, { name: "Map system", get: (r) => r.map ?? <span className="faint">Not stated</span> }, { name: "Flight", get: (r) => <Name of={ref("flight", r.flight)} /> }]} />}
         {by === "image" && <Table<string> label="Images" rows={ids} keyOf={(x) => x} hand={at} onHand={(x) => turn({ at: x }, true)} onOpen={(x) => go({ page: "annotate/image", of: x })} tall={48} columns={[
           { name: " ", w: 64, get: (id) => <Picture id={id} wide={96} /> }, { name: "Image", get: (id) => <Name of={ref("image", id)} /> }, { name: "Date", get: (id) => (p.notes.get(id)?.undated ? "None" : <Name of={ref("capture", whereOf(id)[0])} />) },
-          { name: "Plant", get: (id) => { const x = imageOf(p, id); return x && x.plants.length === 1 ? <Name of={ref("plant", x.plants[0])}>{plotName(index(p).plant.get(x.plants[0]) as never)}</Name> : x && x.plants.length ? `${x.plants.length} plants` : <span className="faint">None</span>; } },
+          { name: "Plant", get: (id) => { const x = imageOf(p, id); return x && x.plants.length === 1 ? <Name of={ref("plant", x.plants[0])}>{plotName(index(p).plant.get(x.plants[0]) as never)}</Name> : x && x.plants.length ? several(x.plants.length, "plant") : <span className="faint">None</span>; } },
           { name: "Camera", get: (id) => <Name of={ref("camera", capture.get(whereOf(id)[0])?.camera ?? "")} /> }, { name: "State", get: (id) => { const n = p.notes.get(id); return n ? <span className={n.unreadable || n.unmatched || n.undated ? "warn" : "soft"}>{saysOf(n)}</span> : ""; } },
         ]} />}
       </div>

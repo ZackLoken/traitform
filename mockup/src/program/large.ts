@@ -211,12 +211,13 @@ function readAll(p: Program, learned: Subject[]): void {
   for (const s of learned) {
     const model = p.models.find((m) => m.subject === s.id && m.inUse) as Model;
     const all = showing(p, s);
-    for (const year of new Set(all.map((c) => captureYear(p, c)))) {
+    const years = new Set(all.map((c) => captureYear(p, c)));
+    for (const year of years) {
       const own = all.filter((c) => captureYear(p, c) === year);
       const running = s.id === "bush";
       p.inferences.push({
         id: `x-${s.id}-${year}`, model: model.id, trait: model.trait, captures: own.map((c) => c.id), by: "p3", threshold: 0.38, added: 0, of: total(own),
-        on: running ? TODAY : atMost([later(model.on, 3), later(own.map((c) => c.day).sort().slice(-1)[0], 9)].sort()[1], 1), done: running ? Math.round(total(own) * 0.62) : total(own), state: running ? "running" : "completed",
+        on: running ? TODAY : atMost([later(model.on, 3 + Math.max(...years) - year), later(own.map((c) => c.day).sort().slice(-1)[0], 9)].sort()[1], 1), done: running ? Math.round(total(own) * 0.62) : total(own), state: running ? "running" : "completed",
       });
     }
   }
