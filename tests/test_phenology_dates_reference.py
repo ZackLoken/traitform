@@ -30,7 +30,7 @@ if TYPE_CHECKING:
 
 BUDS_SEEN = {
     "2026-04-20": {"P1": [(0, 10)], "P2": [(1, 10)]},
-    "2026-04-30": {"P1": [(3, 10)], "P2": [(0, 2), (5, 8)]},
+    "2026-04-30": {"P1": [(3, 10)], "P2": [(1, 4), (4, 6)]},
     "2026-05-08": {"P1": [(8, 10)], "P2": [(6, 10)]},
     "2026-05-20": {"P1": [(10, 10)], "P2": [(9, 10)]},
 }
@@ -56,11 +56,14 @@ each crossing is read on the straight line between two of them, to the nearest w
 (0.5 - 0.3) / (0.8 - 0.3) = 0.4 of 8 days is 3.2, 3 days after April 30. 95 percent:
 (0.95 - 0.8) / (1 - 0.8) = 0.75 of 12 days is 9 days after May 8.
 
-P2's open fraction is 0.1, then (0 + 5) of (2 + 8) buds = 0.5, then 0.6 and 0.9. It is past 5
+P2's open fraction is 0.1, then (1 + 4) of (4 + 6) buds = 0.5, then 0.6 and 0.9. It is past 5
 percent at the first date, which bounds that crossing from above; it is at 50 percent on April 30
-itself; and it never reaches 95 percent, so the last date bounds that one from below. The mean of
-the two April 30 photographs' own fractions, 0 and 0.625, is 0.3125, which would put the 50 percent
-date in May."""
+itself; and it never reaches 95 percent, so the last date bounds that one from below.
+
+Two other readings of the April 30 photographs put the 50 percent date in May. The larger open
+count alone is 4 of 10 = 0.4, and (0.5 - 0.4) / (0.6 - 0.4) = 0.5 of 8 days is 4 days after April
+30. The mean of their own fractions, 1/4 and 4/6, is 0.458, and (0.5 - 0.458) / (0.6 - 0.458) = 0.29
+of 8 days is 2.4, 2 days after."""
 
 
 def _scene(project: Path) -> tuple[Path, list[str]]:

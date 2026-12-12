@@ -49,7 +49,7 @@ The detector finds the first two and misses the third, so the frames' labels cou
 and 0, the detector finds 6, 4, 7, 5, 3 and 0, and the count is off by +1, -3, +1, -3, -1 and 0."""
 
 QUANTILE = 0.7
-"""The share of frames the assessment states its count error at."""
+"""A sample dispersion quantile the assessment states: the seventieth percentile."""
 
 WANT = {
     "n_images": 6,

@@ -1,10 +1,15 @@
 """An orthomosaic delivery's per-plant counts equal counts worked by hand, under both regimes.
 
-One georeferenced mosaic holds three plants and six detections. The plants' positions come from
+One georeferenced mosaic holds three plants and eight detections. The plants' positions come from
 rasterio, which reads the mosaic's own georeferencing and projects it apart from the platform's
-reader, so a plant and a detection meet only where the two agree on what place a pixel is. The same
-detections are delivered by nearest plant and by canopy outline, which give every plant a different
-count.
+reader. The same detections are delivered by nearest plant and by canopy outline, which give every
+plant a different count.
+
+The scene catches a shift of 0.8 of a pixel, 0.4 m, up to the 20 pixels tried, north, south, east
+or west, in either of the platform's conversions between a pixel and a place. Detections lie half a
+pixel from where their nearest plant changes or is too far, so a shift of the detections' places
+changes a count. Two plants lie 0.75 of a pixel inside their outlines, so a shift of the plants'
+pixels leaves one outside and its delivery refused.
 """
 
 from __future__ import annotations
@@ -17,10 +22,7 @@ pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
 from tests import test_orthomosaic_tools as ortho  # noqa: E402
-from tests._mapping_fixtures import (  # noqa: E402
-    POSITION_ERROR_M,
-    write_plant_csv,
-)
+from tests._mapping_fixtures import write_plant_csv  # noqa: E402
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -31,36 +33,45 @@ PLANTS = {"A": (12.0, 20.0), "B": (36.0, 20.0), "C": (12.0, 50.0)}
 """Each plant's place on the mosaic as ``(column, row)`` in pixels of half a meter."""
 DETECTIONS = {
     "d1": (14.0, 22.0),
-    "d2": (23.0, 20.0),
-    "d3": (38.0, 18.0),
-    "d4": (36.0, 33.0),
-    "d5": (12.0, 41.0),
-    "d6": (48.0, 10.0),
+    "d2": (23.5, 20.0),
+    "d3": (24.5, 20.0),
+    "d4": (36.0, 32.5),
+    "d5": (12.0, 38.5),
+    "d6": (12.0, 61.5),
+    "d7": (48.0, 10.0),
+    "d8": (10.0, 48.0),
 }
 """Each detection's center, the box published around it four pixels on a side."""
 OUTLINES = [
-    [(4.0, 12.0), (20.0, 12.0), (20.0, 28.0), (4.0, 28.0)],
+    [(11.25, 19.25), (20.0, 19.25), (20.0, 28.0), (11.25, 28.0)],
     [(22.0, 8.0), (40.0, 8.0), (50.0, 18.0), (50.0, 36.0), (22.0, 36.0)],
-    [(6.0, 44.0), (18.0, 44.0), (18.0, 56.0), (6.0, 56.0)],
+    [(6.0, 44.0), (12.75, 44.0), (12.75, 50.75), (6.0, 50.75)],
 ]
 """The canopy outlines of A, B and C, B's with its upper right corner cut from (40, 8) to
-(50, 18)."""
+(50, 18). A stands 0.75 of a pixel inside its outline's left and upper edges, and C as far inside
+its outline's right and lower ones."""
+POSITION_ERROR_M = 0.25
+"""A sample error bound in meters a project states for its registry positions: half a pixel, so
+that A and C, 0.75 of a pixel from an edge, are still tied to their outlines."""
 
-NEAREST = {"A": 2, "B": 1, "C": 1}
+NEAREST = {"A": 2, "B": 1, "C": 3}
 """The counts by nearest plant, worked by hand.
 
 A and B are 24 pixels apart and C is 30 from A, so the plants' nearest neighbors lie 24, 24 and 30
 pixels off, the middle one is 24, and a detection is matched within half of it, 12 pixels.
 
-d1 is (2, 2) from A, so A's. d2 is 11 from A and 13 from B, so A's. d3 is (2, 2) from B, so B's.
-d4 is 13 from B, its nearest, so no plant's. d5 is 9 from C, so C's. d6 is (12, 10) from B, its
-nearest, which is sqrt(244) = 15.6, so no plant's."""
-INSIDE = {"A": 1, "B": 3, "C": 0}
+d1 is (2, 2) from A, so A's. d2 and d3 lie half a pixel either side of column 24, the line between
+A and B: d2 is 11.5 from A and 12.5 from B, so A's, and d3 is 12.5 from A and 11.5 from B, so B's.
+d4 is 12.5 from B, its nearest, so no plant's. d5 is 11.5 above C and d6 is 11.5 below it, so both
+are C's. d7 is (12, 10) from B, its nearest, which is sqrt(244) = 15.6, so no plant's. d8 is (2, 2)
+from C, so C's."""
+INSIDE = {"A": 1, "B": 3, "C": 1}
 """The counts by canopy outline, worked by hand.
 
 d1 is inside A's. d2, d3 and d4 are inside B's, which spans columns 22 to 50 and rows 8 to 36. d5,
-at row 41, is above C's, which starts at row 44, and below A's, which ends at row 28. d6 is inside
-B's span and outside its cut corner: the cut is the line column - row = 32, and d6 is at 38."""
+at row 38.5, is above C's, which starts at row 44, and below A's, which ends at row 28. d6, at row
+61.5, is below C's, which ends at row 50.75. d7 is inside B's span and outside its cut corner: the
+cut is the line column - row = 32, and d7 is at 38. d8 is inside C's."""
 
 
 def _scene(project: Path) -> tuple:
