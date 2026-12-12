@@ -2,14 +2,14 @@ import { ChevronDown, CircleCheck, Eye, EyeOff, Flag as FlagIcon } from "lucide-
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 import { go, turn, useApp } from "../app/store";
-import { answersOn, reshape, sayFlag, setColor, setValue } from "../canvas/edit";
+import { reshape, sayFlag, setColor, setValue } from "../canvas/edit";
 import { plantOf } from "../canvas/hand";
 import { Stage } from "../canvas/Stage";
 import { filtersOf, type Front, frontOf, heldTo, isOff, paint, tintsOf } from "../canvas/view";
 import { type CommandName } from "../commands/registry";
 import { Picture } from "../draw/Picture";
 import {
-  type Capture, day, imageAt, imageOf, index, type Item, labelingOn, type Layer, nameOf, notShown, openFlag, orchardName, PALETTE, personName, plantImages, plotName, type Program, ref, type Subject, whereOf, wholeValue,
+  answersOn, type Capture, day, imageAt, imageOf, index, type Item, labelingOn, type Layer, nameOf, notShown, openFlag, orchardName, PALETTE, personName, plantImages, plotName, type Program, ref, type Subject, whereOf, toldTo,
 } from "../program";
 import { asksFor, firstImage, ofPage, ofThing, type State } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
@@ -105,7 +105,7 @@ function LayerList({ f, states }: { f: Front; states: State[] }) {
   const pull = (key: string) => page.filter((x) => x.key === key);
   const l = labelingOn(p, image.id, s.id);
   const tints = tintsOf(f, off);
-  const rating = whole && l ? s.values[wholeValue(p, c, image, s, null)]?.id : undefined;
+  const rating = whole && l ? s.values[toldTo(p, c, image, s)]?.id : undefined;
   const now = whole ? rating : (item ? item.x.value : (next[s.id] ?? s.values[0]?.id));
   const subjects = p.subjects.filter((x) => x.scene === c.scene && x.crop === s.crop);
   const color = states.find((x) => x.key === "Colors/changed");
@@ -252,7 +252,7 @@ export function Canvas() {
   const told = ["Label/one", "Label/many", "Capture date/how many are completed", "Completed/one", "Completed/none", "Proposal/one", "Review/one image two people differ on"];
   const props = states.find((x) => x.key === "Window layout/one");
   const l = f && labelingOn(p, image.id, f.s.id);
-  const rating = f?.whole && l && image.note.labels !== "not loaded" ? f.s.values[wholeValue(p, c, image, f.s, null)] : undefined;
+  const rating = f?.whole && l && image.note.labels !== "not loaded" ? f.s.values[toldTo(p, c, image, f.s)] : undefined;
   return (
     <div className="canvas-page">
       <div className="film-col"><Dates p={p} c={c} s={f?.s ?? null} />{pull("Capture date/how many are completed").map((x) => <span key={x.key} className="soft small-note"><Says s={x} plain /></span>)}<Film c={c} at={image.i} s={f?.s ?? null} /></div>

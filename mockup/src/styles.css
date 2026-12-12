@@ -732,3 +732,4 @@ button.val { justify-self: start; max-width: 100%; padding: 6px 11px; border-rad
 textarea.typed { height: auto; padding: 9px 11px; resize: vertical; font: inherit; }
 @keyframes shown { 0%, 60% { box-shadow: 0 0 0 3px #ffb547; } 100% { box-shadow: 0 0 0 3px transparent; } }
 .shown { animation: shown 2.4s ease-out; border-radius: 8px; }
+.step-picture:empty { display: none; }

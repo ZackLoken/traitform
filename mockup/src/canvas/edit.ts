@@ -1,6 +1,6 @@
 import { act } from "../app/act";
 import { go, turn, useApp } from "../app/store";
-import { type Area, areasOf, inArea, type Raster, type Capture, type Edited, type Flag, type Image, imageAt, imageId, index, isOpen, type Item, type Labeling, openFlag, type Point, type Program, ref, type Ruling, type Shape, type Subject, subjectName, wholeValue } from "../program";
+import { answersOn, askedOf, type Area, areasOf, inArea, type Raster, type Capture, type Edited, type Flag, type Image, imageAt, imageId, index, isOpen, type Item, type Labeling, openFlag, type Point, type Program, ref, type Ruling, type Shape, type Subject, subjectName, wholeValue } from "../program";
 import { areaOf, around, type At, cutBy } from "./geometry";
 import { type Front, front, heldTo, paint, pickTool } from "./view";
 
@@ -103,10 +103,26 @@ function nextDiffering(f: Front): void {
   const next = left.find((i) => i > f.image.i) ?? left[0];
   if (next !== undefined) go({ page: "annotate/image", of: imageId(f.c.id, next), subject: f.s.id });
 }
+/** Give one's own answer on an image someone else rated. With the last of them the two are laid side by side, those that differ first. */
+function answer(f: Front, value: string): void {
+  act((n) => (n === 1 ? `Gave ${f.s.values.find((v) => v.id === value)?.name} to` : `Rated ${n} images, the last one`), ref("image", f.image.id), (p) => ({ labelings: p.labelings.map((l) => {
+    if (l.capture !== f.c.id || l.subject !== f.s.id || !l.asked) return l;
+    const asked = { ...l.asked, said: { ...l.asked.said, [f.image.i]: value } };
+    const own = l.images.slice(0, asked.images);
+    if (own.some((i) => !asked.said[i])) return { ...l, asked };
+    const apart = own.filter((i) => f.s.values[wholeValue(p, f.c, imageAt(p, f.c, i), f.s, null)]?.id !== asked.said[i]);
+    return { ...l, images: [...apart, ...l.images.filter((i) => !apart.includes(i))], asked: undefined, second: { by: asked.by, images: own.length, differ: apart.length, open: apart.length, said: asked.said } };
+  }) }), `rated ${f.s.id}`);
+  const l = useApp.getState().program.labelings.find((x) => x.capture === f.c.id && x.subject === f.s.id);
+  const left = l?.asked ? l.images.slice(0, l.asked.images).filter((i) => !l.asked?.said?.[i]).sort((a, b) => a - b) : [];
+  const next = left.find((i) => i > f.image.i) ?? left[0];
+  if (next !== undefined) go({ page: "annotate/image", of: imageId(f.c.id, next), subject: f.s.id });
+}
 /** Name or rate the whole image, which completes it. */
 export function rate(value: string, ruled?: Edited["ruled"]): void {
   const f = front();
   if (!f) return;
+  if (askedOf(f.p, f.image, f.s)) { answer(f, value); return; }
   act((n) => (n === 1 ? `Gave ${f.s.values.find((v) => v.id === value)?.name} to` : `Rated ${n} images, the last one`), ref("image", f.image.id), (p) => {
     const more = over(f, { whole: value, ruled });
     return { ...more, labelings: settled(more.labelings ?? p.labelings, f) };
@@ -114,15 +130,6 @@ export function rate(value: string, ruled?: Edited["ruled"]): void {
   if (f.p.labelings.some((l) => answersFor(l, f))) nextDiffering(f);
 }
 const answersFor = (l: Labeling, f: Front): boolean => l.capture === f.c.id && l.subject === f.s.id && l.images.slice(0, l.second?.open ?? 0).includes(f.image.i);
-/** The two answers people gave on an image they differ on. */
-export function answersOn(p: Program, l: Labeling, i: number): [string, string] | null {
-  const s = index(p).subject.get(l.subject);
-  const c = index(p).capture.get(l.capture);
-  const at = l.images.indexOf(i);
-  if (!s || !c || !l.second?.open || at < 0 || at >= l.second.open) return null;
-  const own = wholeValue(p, c, imageAt(p, c, i), s, null);
-  return own < 0 ? null : [s.values[own].id, s.values[own > 0 ? own - 1 : own + 1].id];
-}
 /** Settle an image on one of two people's answers, or every image they still differ on. */
 export function settle(by: "first" | "second", all: boolean): void {
   const f = front();

@@ -12,8 +12,8 @@ import { ref } from "./types";
 
 /** What a made-up computer, a field app and other projects hold, what is found in each, and what taking it in adds to the program. */
 
-/** Something the files do not say. One with no answer yet has to be answered. */
-export interface Question { id: string; name: string; all: { id: string; name: string }[]; given?: string; note?: string }
+/** Something the files do not say. One with no answer yet has to be answered. One with nothing to choose from is typed. */
+export interface Question { id: string; name: string; all?: { id: string; name: string }[]; given?: string; note?: string; when?: (a: Answers) => boolean }
 export interface FoundLine { words: string; n?: number; wrong?: boolean }
 export type Answers = Record<string, string>;
 export interface Offer {
@@ -28,8 +28,8 @@ export interface Offer {
 
 const alive = (p: Program, o: Orchard): Plant[] => (index(p).plantsIn.get(o.id) ?? []).filter((x) => x.state === "alive" && x.nth === 1);
 const next = (all: { id: string }[], letters: string): string => { let n = all.length + 1; while (all.some((x) => x.id === `${letters}${n}`)) n += 1; return `${letters}${n}`; };
-/** What a hand-held camera shows of a crop: what is measured of it from images, or its leaves. */
-const sceneOf = (p: Program, o: Orchard): Scene => p.subjects.find((s) => o.crops.includes(s.crop) && !["nuts", "fruit", "aerial", "row"].includes(s.scene))?.scene ?? "leaf";
+/** What a hand-held camera shows of a crop: what is measured of it from images, or the whole plant. */
+const sceneOf = (p: Program, o: Orchard): Scene => p.subjects.find((s) => o.crops.includes(s.crop) && !["nuts", "fruit", "aerial"].includes(s.scene))?.scene ?? (index(p).crop.get(o.crops[0])?.plant === "tree" ? "tree" : "row");
 const whichOrchard = (p: Program, first?: Orchard): Question[] => (p.orchards.length > 1 ? [{ id: "orchard", name: "Orchard", all: p.orchards.map((o) => ({ id: o.id, name: orchardName(p, o.id) })), given: (first ?? p.orchards[0]).id }] : []);
 const NO_ORCHARD = "Add an orchard first, so the images have plants to go to";
 const TAKEN: Day = "2026-11-14";
@@ -72,23 +72,32 @@ function fromApp(p: Program): Offer[] {
   }];
 }
 
+const UTM = "WGS 84, UTM 15N";
+/** An orchard known from the air alone, whose plants are still to be found. */
+function unlisted(p: Program, name: string): Orchard {
+  const { orchards } = newOrchard(p, { name: name.trim(), rows: 6, perRow: 20, crop: p.crops[0]?.id ?? "" });
+  return { ...orchards[orchards.length - 1], listed: false };
+}
 function flight(p: Program): Offer {
   const o = p.orchards.find((x) => p.traits.some((t) => t.kind === "3D size" && x.crops.includes(t.crop))) ?? p.orchards[0];
   const on: Day = "2026-11-13";
   return {
-    id: "flight", name: "Flight, Nov 13", folder: true, about: "Images and what was made of them", from: "computer", on: ["project/orchard", "project/images"], why: o ? undefined : NO_ORCHARD,
-    finds: [{ words: "images from a drone", n: 640 }, { words: "orthomosaic, 2.5 cm", n: 1 }, { words: "surface model", n: 1 }, { words: "point cloud", n: 1 }, { words: `Flown ${day(on)}` }, { words: `Map system ${o?.map || "WGS 84, UTM 15N"}` }],
-    asks: [...whichOrchard(p, o), { id: "above", name: "Heights in the surface model are above", all: [{ id: "sea level", name: "Sea level" }, { id: "ground", name: "The ground" }], note: "The file does not say" }],
+    id: "flight", name: "Flight, Nov 13", folder: true, about: "Images and what was made of them", from: "computer", on: ["project/orchard", "project/images"],
+    finds: [{ words: "images from a drone", n: 640 }, { words: "orthomosaic, 2.5 cm", n: 1 }, { words: "surface model", n: 1 }, { words: "point cloud", n: 1 }, { words: `Flown ${day(on)}` }, { words: `Map system ${o?.map || UTM}` }],
+    asks: [
+      { id: "orchard", name: "Orchard", all: [...p.orchards.map((x) => ({ id: x.id, name: orchardName(p, x.id) })), { id: "new", name: "One not here yet" }], given: o?.id ?? "new" },
+      { id: "name", name: "Its name", when: (a) => a.orchard === "new" }, { id: "above", name: "Heights in the surface model are above", all: [{ id: "sea level", name: "Sea level" }, { id: "ground", name: "The ground" }], note: "The file does not say" }],
     take: (a) => {
-      const at = index(p).orchard.get(a.orchard ?? "") ?? o;
+      const fresh = a.orchard === "new" ? unlisted(p, a.name) : null;
+      const at = fresh ?? (index(p).orchard.get(a.orchard) as Orchard);
       const camera = p.cameras.find((k) => /drone/i.test(k.name)) ?? cameraOf(next(p.cameras, "k"), "Drone, 45 MP", [3200, 2400]);
       const set = datasetOf(next(p.datasets, "d"), "Flight, Nov 13", "Laptop", at.crops, p.today);
       const f = { id: next(p.flights, "fl"), dataset: set.id, day: on, n: 1, orchards: [at.id], camera: camera.id, outside: [] };
       const plants = alive(p, at).map((x) => x.id);
       const c: Capture = { id: next(p.captures, "c"), dataset: set.id, orchard: at.id, day: on, camera: camera.id, from: "drone", scene: "aerial", plants, each: 12, sides: 1, count: 640, flight: f.id, by: p.me ?? "", match: "position" };
-      const one = (kind: Raster["kind"], cm: number, above: Raster["above"]): Raster => ({ id: `${kind.toLowerCase().replace(/ /g, "-")}-${f.id}-${at.id}`, kind, flight: f.id, orchard: at.id, day: on, cm, map: at.map || "WGS 84, UTM 15N", above, off: 0.04, here: true, gaps: [], done: [], waits: above !== null });
+      const one = (kind: Raster["kind"], cm: number, above: Raster["above"]): Raster => ({ id: `${kind.toLowerCase().replace(/ /g, "-")}-${f.id}-${at.id}`, kind, flight: f.id, orchard: at.id, day: on, cm, map: at.map || UTM, above, off: 0.04, here: true, gaps: [], done: [], waits: above !== null });
       const rasters = [one("Orthomosaic", 2.5, null), one("Surface model", 5, a.above as Raster["above"]), one("Point cloud", 1, "ground")];
-      return { more: { datasets: [...p.datasets, set], flights: [...p.flights, f], captures: [...p.captures, c], cameras: p.cameras.includes(camera) ? p.cameras : [...p.cameras, camera], rasters: [...p.rasters, ...rasters] }, of: ref("flight", f.id), to: { page: "project/orchard", of: at.id } };
+      return { more: { orchards: [...p.orchards.map((x) => (x === at && !x.map ? { ...x, map: UTM } : x)), ...(fresh ? [{ ...fresh, map: UTM }] : [])], datasets: [...p.datasets, set], flights: [...p.flights, f], captures: [...p.captures, c], cameras: p.cameras.includes(camera) ? p.cameras : [...p.cameras, camera], rasters: [...p.rasters, ...rasters] }, of: ref("flight", f.id), to: { page: "project/orchard", of: at.id } };
     },
   };
 }

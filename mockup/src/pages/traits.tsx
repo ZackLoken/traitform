@@ -88,14 +88,16 @@ function Steps({ p, t, m }: { p: Program; t: Trait; m: Method }) {
   const at = image ?? some;
   const values = shown ? resultOf(p, t.id, shown.year).values : [];
   const from = t.of.map((id) => index(p).trait.get(id) as Trait);
+  const clouds = m.how === "points" ? p.rasters.filter((y) => y.kind === "Point cloud" && y.here) : [];
+  const cloud = (shown && clouds.find((y) => y.orchard === shown.v.plant.orchard && yearOf(y.day) === shown.year)) ?? clouds.find((y) => index(p).orchard.get(y.orchard)?.crops.includes(t.crop));
+  const inIt = shown && cloud?.orchard === shown.v.plant.orchard ? shown.v.plant : p.plants.find((x) => x.orchard === cloud?.orchard && x.crop === t.crop && x.state === "alive");
   const picture = (i: number) => {
     const last = i === m.steps.length - 1;
     if (t.kind === "date" && last && shown) return <Sized>{(w, h) => <Share w={w} h={h} all={shareOf(p, t, shown.v.plant, shown.year)} level={t.level} on={shown.v.day} />}</Sized>;
     if (from.length && shown) { const x = i === 0 ? from : [t]; return <div className="outs">{x.map((y) => { const v = resultOf(p, y.id, shown.year).values.find((z) => z.plant.id === shown.v.plant.id); return <Big key={y.id} n={v ? sayValue(p, y, v) : ""}>{y.name}</Big>; })}</div>; }
     if (last && shown) return <div className="outs"><Big n={sayValue(p, t, shown.v)}><Name of={ref("plant", shown.v.plant.id)} /></Big></div>;
     if (at && s) return i === 0 ? <Marked id={at} s={s} model={!!m.model} wide={760} /> : <Counted p={p} id={at} t={t} m={m} all={shown ? imagesOfPlant(p, shown.v.plant, s.scene, shown.year).flatMap((g) => g.at.map((k) => imageId(g.capture.id, k))).slice(0, 5) : [at]} />;
-    const r = m.how === "points" && shown ? p.rasters.find((y) => y.orchard === shown.v.plant.orchard && yearOf(y.day) === shown.year && y.kind === "Point cloud") : undefined;
-    if (r && shown) return <InCloud p={p} r={r} id={shown.v.plant.id} slice={i > 0} />;
+    if (cloud && inIt && !last) return <InCloud p={p} r={cloud} id={inIt.id} slice={i > 0} />;
     if (!s && shown) return <Field still orchard={index(p).orchard.get(shown.v.plant.orchard) as never} lit={new Set([shown.v.plant.id])} color={colorsOf(p, t, values)} />;
     return null;
   };

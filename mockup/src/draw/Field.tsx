@@ -2,7 +2,7 @@ import { Maximize } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useApp } from "../app/store";
-import { type Area, crownOf, empties, index, type Orchard, type Plant, plotName, seed } from "../program";
+import { type Area, crownOf, empties, index, type Orchard, type Plant, plantsSeen, plotName, seed } from "../program";
 import { Sized } from "../ui/parts";
 import { several } from "../words";
 import { crown, ground } from "./scene";
@@ -43,7 +43,7 @@ function Map_({ w, h, paint }: { w: number; h: number; paint: Paint }) {
   const turned = (deep > long) !== (h > w);
   const [fw, fh] = turned ? [deep, long] : [long, deep];
   const place = useCallback((row: number, col: number, shift = 0): [number, number] => { const [x, y] = [(col + 0.5) * ax + shift, (row + 0.5) * ay]; return turned ? [y, x] : [x, y]; }, [ax, ay, turned]);
-  const spots = useMemo<Spot[]>(() => (index(p).plantsIn.get(o.id) ?? []).filter((x) => x.state !== "replaced").map((x) => ({ x, at: place(x.row, x.col, x.of > 1 ? (x.nth - (x.of + 1) / 2) * ax * 0.42 : 0), r: crownOf(p, x, o) })), [p, o, place, ax]);
+  const spots = useMemo<Spot[]>(() => (o.listed ? (index(p).plantsIn.get(o.id) ?? []) : plantsSeen(p, o)).filter((x) => x.state !== "replaced").map((x) => ({ x, at: place(x.row, x.col, x.of > 1 ? (x.nth - (x.of + 1) / 2) * ax * 0.42 : 0), r: crownOf(p, x, o) })), [p, o, place, ax]);
   const gaps = useMemo(() => (o.listed ? empties(p, o).map((e) => place(e.row, e.col)) : []), [p, o, place]);
   const fit = useMemo(() => { const k = Math.min((w - 16) / fw, (h - 16) / fh); return { k, x: (w - fw * k) / 2, y: (h - fh * k) / 2 }; }, [w, h, fw, fh]);
   const [view, setView] = useState(fit);
@@ -105,7 +105,7 @@ function Map_({ w, h, paint }: { w: number; h: number; paint: Paint }) {
     const [x, y] = [(e.clientX - r.left - view.x) / view.k, (e.clientY - r.top - view.y) / view.k];
     let best: Spot | null = null;
     let far = Math.max(Math.min(ax, ay) * 0.6, 10 / view.k);
-    for (const s of spots) { const d = Math.hypot(s.at[0] - x, s.at[1] - y); if (d < far) { far = d; best = s; } }
+    if (o.listed) for (const s of spots) { const d = Math.hypot(s.at[0] - x, s.at[1] - y); if (d < far) { far = d; best = s; } }
     return best;
   };
   const turn = (x: number, y: number, by: number) => setView((v) => { const k = Math.max(fit.k, Math.min(90, v.k * by)); return k === fit.k ? fit : { k, x: x - ((x - v.x) / v.k) * k, y: y - ((y - v.y) / v.k) * k }; });
@@ -118,7 +118,7 @@ function Map_({ w, h, paint }: { w: number; h: number; paint: Paint }) {
   }, [still, fit]); // eslint-disable-line
   const spot = (e: React.PointerEvent): [number, number] => { const r = (canvas.current as HTMLCanvasElement).getBoundingClientRect(); return [(e.clientX - r.left - view.x) / view.k, (e.clientY - r.top - view.y) / view.k]; };
   const onScreen = ([x, y]: [number, number]): [number, number] => [view.x + x * view.k, view.y + y * view.k];
-  const some = box && spots.filter((s) => s.at[0] >= Math.min(box.a[0], box.b[0]) && s.at[0] <= Math.max(box.a[0], box.b[0]) && s.at[1] >= Math.min(box.a[1], box.b[1]) && s.at[1] <= Math.max(box.a[1], box.b[1]));
+  const some = box && (o.listed ? spots : []).filter((s) => s.at[0] >= Math.min(box.a[0], box.b[0]) && s.at[0] <= Math.max(box.a[0], box.b[0]) && s.at[1] >= Math.min(box.a[1], box.b[1]) && s.at[1] <= Math.max(box.a[1], box.b[1]));
   const [tx, ty] = over ? [view.x + over.at[0] * view.k, view.y + over.at[1] * view.k] : [0, 0];
   return (
     <>

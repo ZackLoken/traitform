@@ -248,6 +248,7 @@ export function Orchard_() {
   const flights = p.flights.filter((f) => f.orchards.includes(o.id) && v.years.includes(yearOf(f.day)));
   const mode = (id: string, name: string) => <button type="button" key={id} aria-pressed={by === id} className={`chip ${by === id ? "on" : ""}`} onClick={() => turn({ by: id })}>{name}</button>;
   const seen = here.find ? all.filter((x) => lit?.has(x.id)) : all.filter((x) => x.state !== "replaced");
+  const visits = v.captures.filter((c) => c.orchard === o.id && c.from !== "drone");
   const table = here.at === "table" || (!!here.find && here.find !== "empty");
   return (
     <div className="two">
@@ -263,7 +264,7 @@ export function Orchard_() {
           <span className="grow" /><span className="key-at">{paint.key}</span>
           <button type="button" className={`chip ${table ? "on" : ""}`} aria-pressed={table} onClick={() => turn({ at: here.at === "table" ? undefined : "table", find: table ? undefined : here.find })}>Table</button>
         </div>
-        <Field orchard={o} mosaic={mosaic} color={paint.color} tell={paint.tell} write={paint.write} lit={lit} near={picked && here.find === undefined ? picked.id : undefined} onPick={(x) => turn({ at: x.id }, true)} picking={picking} onSome={(all_) => { useApp.setState({ picking: false }); turn({ at: `plots:${runsOf(all_)}`, find: undefined }, true); }} className="large" />
+        <Field orchard={o} mosaic={mosaic} color={o.listed ? paint.color : undefined} tell={paint.tell} write={o.listed ? paint.write : () => ""} lit={lit} near={picked && here.find === undefined ? picked.id : undefined} onPick={(x) => turn({ at: x.id }, true)} picking={picking} onSome={(all_) => { useApp.setState({ picking: false }); turn({ at: `plots:${runsOf(all_)}`, find: undefined }, true); }} className="large" />
         {table && <div className="under-map"><Table<Plant> label="Plants" rows={seen} keyOf={(x) => x.id} hand={here.at} onHand={(x) => turn({ at: x.id }, true)} onOpen={(x) => go({ page: "project/plant", of: x.id })} columns={[{ name: "Plant", get: (x) => <Name of={ref("plant", x.id)}>{plotName(x)}</Name> }, { name: "Row", n: true, get: (x) => x.row + 1 }, { name: "Accession", get: (x) => (x.accession ? <Name of={ref("accession", x.accession)} /> : "None") }, { name: by.startsWith("trait") ? nameOf(p, ref("trait", by.slice(6))) : "Shown", get: (x) => paint.tell(x) }, { name: "State", get: (x) => (x.state === "dead" ? `Dead since ${day(x.since ?? "")}` : "") }]} /></div>}
       </div>
       <aside className="panel" data-panel>
@@ -273,7 +274,7 @@ export function Orchard_() {
         {flights.map((f) => <div key={f.id} className="over-it">{ofThing(states, ref("flight", f.id)).map((s, i) => <Says key={i} s={s} plain={s.title} />)}</div>)}
         {rasters.map((r) => <div key={r.id} className="over-it">{ofThing(states, ref("raster", r.id)).some((s) => s.title) ? null : <Name of={ref("raster", r.id)}>{`${r.kind}, ${day(r.day)}`}</Name>}{ofThing(states, ref("raster", r.id)).map((s, i) => <Says key={i} s={s} plain={s.title} />)}</div>)}
         {clouds.map((r) => <div key={r.id} className="over-it"><Name of={ref("raster", r.id)}>{`Point cloud, ${day(r.day)}`}</Name></div>)}
-        <Section name="Visits">{v.captures.filter((c) => c.orchard === o.id && c.from !== "drone").sort((a, b) => (a.day < b.day ? 1 : -1)).slice(0, 14).map((c) => <div key={c.id} className="row"><Name of={ref("capture", c.id)}>{day(c.day)}</Name><span className="n">{count(c.count)}</span></div>)}</Section>
+        {visits.length > 0 && <Section name="Visits">{visits.sort((a, b) => (a.day < b.day ? 1 : -1)).slice(0, 14).map((c) => <div key={c.id} className="row"><Name of={ref("capture", c.id)}>{day(c.day)}</Name><span className="n">{count(c.count)}</span></div>)}</Section>}
       </aside>
     </div>
   );

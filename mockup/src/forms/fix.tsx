@@ -135,7 +135,8 @@ const WAYS: { id: string; name: string; about: string; can: (p: Program, ids: st
 /** Tie images to their plants, one way for all of them, with ten to look at first. */
 export function MatchPlants() {
   const { p, about, here } = useAbout();
-  const asked = imagesFor(p, about.filter((x) => ["image", "capture", "dataset"].includes(x.kind))).filter((id) => p.notes.get(id)?.unmatched);
+  const named = about.filter((x) => ["image", "capture", "dataset"].includes(x.kind));
+  const asked = imagesFor(p, named.length === 1 && named[0].kind === "image" ? [ref("capture", whereOf(named[0].id)[0])] : named).filter((id) => p.notes.get(id)?.unmatched);
   const open = asked.length ? asked : [...p.notes].filter(([, n]) => n.unmatched).map(([id]) => id);
   const ids = open.length ? open.filter((id) => whereOf(id)[0] === whereOf(open[0])[0]) : imagesFor(p, [ref("capture", (p.captures.find((c) => c.dataset === here.of || c.id === here.of) ?? p.captures[0]).id)]);
   const c = index(p).capture.get(whereOf(ids[0])[0]);

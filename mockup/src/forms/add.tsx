@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { act, withOne } from "../app/act";
 import { go } from "../app/store";
-import { type Accession, type Crop, index, methodOf, newOrchard, orchardName, PALETTE, type Plant, plantsFor, plotsOf, type Program, ref, type Scene, slug, type Subject, type Trait, type TraitKind } from "../program";
+import { type Accession, type Crop, index, methodOf, newOrchard, orchardName, PALETTE, type Plant, plantsSeen, plotsOf, type Program, ref, type Scene, slug, type Subject, type Trait, type TraitKind } from "../program";
 import { Asks, Finder, Form, Text, Ways } from "../ui/Form";
 import { several } from "../words";
 import { done, numberIn, useAbout } from "./kit";
@@ -26,7 +26,7 @@ export function AddOrchard() {
   return (
     <Form title="Add orchard" why={why} onMain={() => { if (!r || !n) return; const more = newOrchard(p, { name: name.trim(), rows: r, perRow: n, crop, accessions: from === "table" ? 12 : 0 }); const o = more.orchards[more.orchards.length - 1]; act("Added", ref("orchard", o.id), () => more); go({ page: "project/orchard", of: o.id }); }}>
       <Text name="Name" value={name} onText={setName} first wide />
-      <Ways name="Its plants" all={[{ id: "rows", name: "Rows of plants" }, { id: "table", name: "From a table" }, { id: "map", name: "From an orthomosaic", why: mosaic ? null : "No orthomosaic shows an orchard that is not here" }]} value={from} onPick={setFrom} />
+      <Ways name="Its plants" all={[{ id: "rows", name: "Rows of plants" }, { id: "table", name: "From a table" }, ...(p.rasters.some((x) => x.kind === "Orthomosaic") ? [{ id: "map", name: "From an orthomosaic", why: mosaic ? null : "No orthomosaic shows an orchard that is not here" }] : [])]} value={from} onPick={(x) => setFrom(x as typeof from)} />
       {from === "rows" && <div className="pair"><Text name="Rows" value={rows} onText={setRows} hint="8" /><Text name="Plants in a row" value={each} onText={setEach} hint="40" /></div>}
       {from === "rows" && r && n && !why ? <p className="note-in">{several(r * n, "plant")}</p> : null}
       {from === "table" && <Finder name="Tables" where="Laptop, Downloads" all={[{ id: "new", name: "new orchard.csv", about: "120 rows" }]} value={file} onPick={setFile} />}
@@ -69,9 +69,13 @@ export function AddCrop() {
 }
 
 export const GIVES: [TraitKind, string][] = [["rating", "A level, as 1 to 5"], ["count", "A count"], ["size", "A size"], ["date", "A date"], ["percent", "A percent"], ["category", "A name, as a color"], ["presence", "Yes or no"], ["3D size", "A height or a volume"], ["from other traits", "Worked out from other traits"], ["not from images", "Measured in the field or the lab"], ["number", "Another number"]];
-const HOW = [{ id: "later", name: "Decide later" }, { id: "people", name: "People rate or label images" }, { id: "model", name: "With a model" }, { id: "field", name: "From a table" }] as const;
+const HOW = [{ id: "later", name: "Decide later" }, { id: "people", name: "People rate or label images" }, { id: "model", name: "With a model" }, { id: "points", name: "From a flight" }, { id: "field", name: "From a table" }] as const;
 type How = (typeof HOW)[number]["id"];
-const blank = (p: Program, id: string, crop: string, kind: TraitKind): Trait => ({ id, name: "", crop, kind, means: "", subject: null, unit: kind === "percent" ? "%" : "", value: null, level: kind === "date" ? 50 : 0, levels: [], allowed: 0, of: [], mean: 0, between: 1, within: 0.5, confirmed: null, inDatabase: false, imageVersion: true, repeats: kind !== "date", examples: p.captures.length > 0 });
+/** The ways a kind of trait can be measured. */
+const waysFor = (kind: TraitKind) => HOW.filter((x) => (kind === "3D size" ? x.id !== "people" && x.id !== "model" : ["not from images", "from other traits"].includes(kind) ? ["later", "field"].includes(x.id) : x.id !== "points"));
+/** What a plant of a made-up program gives for a trait added here: its middle, and how far accessions and then plants lie from it. */
+const MIDDLE: Partial<Record<TraitKind, [number, number, number]>> = { rating: [3, 0.8, 0.5], count: [24, 6, 3], size: [18, 2.4, 1], percent: [50, 14, 6], "3D size": [2.4, 0.5, 0.2], number: [12, 2, 1], "not from images": [12, 2, 1], category: [1, 0.6, 0.2], presence: [0.5, 0.4, 0.1] };
+const blank = (p: Program, id: string, crop: string, kind: TraitKind): Trait => ({ id, name: "", crop, kind, means: "", subject: null, unit: kind === "percent" ? "%" : "", value: null, level: kind === "date" ? 50 : 0, levels: kind === "rating" ? ["1", "2", "3", "4", "5"] : [], allowed: 0, of: [], mean: MIDDLE[kind]?.[0] ?? 0, between: MIDDLE[kind]?.[1] ?? 1, within: MIDDLE[kind]?.[2] ?? 0.5, confirmed: null, inDatabase: false, imageVersion: true, repeats: kind !== "date", examples: p.captures.length > 0 });
 
 /** A trait as it is added, or as it is changed. */
 export function TraitForm() {
@@ -103,11 +107,11 @@ export function TraitForm() {
     <Form title={old ? "Edit trait" : "Add trait"} main={old ? "Save" : "Add trait"} why={why} onMain={save} wide={600}>
       <Text name="Name" value={name} onText={setName} first wide />
       {p.crops.length > 1 && !old && <Ways name="Crop" all={cropsOf(p)} value={crop} onPick={setCrop} />}
-      <Ways name="It gives" all={GIVES.map(([id, x]) => ({ id, name: x }))} value={kind} onPick={setKind} />
+      <Ways name="It gives" all={GIVES.map(([id, x]) => ({ id, name: x }))} value={kind} onPick={(x) => { setKind(x); if (!waysFor(x).some((y) => y.id === how)) setHow("later"); }} />
       <Text name="What it means, in the breeder's words" value={means} onText={setMeans} wide note={old && old.means !== means ? "A new meaning has to be confirmed again, and its results say what it was before" : undefined} />
-      {["size", "3D size", "number", "not from images"].includes(kind) && <Text name="Unit" value={unit} onText={setUnit} hint="mm" />}
+      {["size", "3D size", "number", "not from images"].includes(kind) && <Text name="Unit" value={unit} onText={setUnit} hint={kind === "3D size" ? "m" : "mm"} />}
       {p.subjects.length > 0 && !["not from images", "from other traits", "3D size"].includes(kind) && <Ways name="Seen on images as" all={p.subjects.filter((s) => s.crop === crop || !s.crop).map((s) => ({ id: s.id, name: s.name }))} value={subject} onPick={setSubject} />}
-      {!old && <Ways name="Measured" all={[...HOW]} value={how} onPick={setHow} />}
+      {!old && <Ways name="Measured" all={waysFor(kind)} value={how} onPick={setHow} />}
     </Form>
   );
 }
@@ -115,12 +119,15 @@ export function TraitForm() {
 const DRAWN: { id: Subject["drawn"]; name: string }[] = [{ id: "box", name: "Boxes" }, { id: "polygon", name: "Polygons" }, { id: "point", name: "Points" }, { id: "whole image", name: "The whole image" }];
 const SEEN: [Scene, string][] = [["leaf", "Leaves"], ["branch", "Branches"], ["stems", "Stems"], ["tree", "Whole trees"], ["cluster", "Clusters"], ["fruit", "Fruit on a bench"], ["nuts", "Nuts on a bench"], ["row", "Rows"]];
 /** What gets labeled, as it is added or changed. */
+/** What a whole image is given for the kinds of trait a person says by looking at it. */
+const WHOLE: Record<string, string> = { rating: "1, 2, 3, 4, 5", category: "", presence: "No, Yes" };
 export function SubjectForm() {
   const { p, on, here } = useAbout();
   const old = here.ask === "Edit subject" ? index(p).subject.get(on?.id ?? "") : undefined;
-  const [name, setName] = useState(old?.name ?? "");
-  const [drawn, setDrawn] = useState<Subject["drawn"]>(old?.drawn ?? "box");
-  const [values, setValues] = useState(old?.values.map((v) => v.name).join(", ") ?? "");
+  const bare = old ? undefined : p.traits.find((t) => t.subject === null && Object.keys(WHOLE).includes(t.kind));
+  const [name, setName] = useState(old?.name ?? bare?.name ?? "");
+  const [drawn, setDrawn] = useState<Subject["drawn"]>(old?.drawn ?? (bare ? "whole image" : "box"));
+  const [values, setValues] = useState(old?.values.map((v) => v.name).join(", ") ?? WHOLE[bare?.kind ?? ""] ?? "");
   const scenes = SEEN.filter(([id]) => p.captures.some((c) => c.scene === id));
   const [scene, setScene] = useState<Scene>(old?.scene ?? [...p.captures].reverse().find((c) => c.scene !== "aerial")?.scene ?? "leaf");
   const crop = old?.crop ?? index(p).plant.get(p.captures.find((c) => c.scene === scene)?.plants[0] ?? "")?.crop ?? p.crops[0]?.id ?? "";
@@ -148,19 +155,21 @@ export function SubjectForm() {
 export function FindPlants() {
   const { p, on } = useAbout();
   const o = index(p).orchard.get(on?.id ?? "") ?? p.orchards.find((x) => !x.listed);
-  const all = plantsFor(p, o ? ref("orchard", o.id) : null);
+  const all = o ? plantsSeen(p, o) : [];
   const r = p.rasters.find((x) => x.orchard === o?.id && x.here);
   const [most, setMost] = useState<"sure" | "all">("all");
-  const n = all.length || (o ? o.rows * o.perRow : 0);
-  const kept = most === "all" ? n : Math.round(n * 0.93);
+  const n = all.length;
+  const clear = all.filter((x) => x.plot % 14 !== 3).length;
   if (!o) return null;
+  const taken = all.filter((x) => most === "all" || x.plot % 14 !== 3).map((x): Plant => (x.found ? { ...x, found: { ...x.found, reviewed: true } } : x));
   return (
-    <Form title="Find plants" main={`Add ${several(kept, "plant")}`} onMain={done(() => act("Found the plants of", ref("orchard", o.id), (q) => ({
+    <Form title="Find plants" main={`Add ${several(taken.length, "plant")}`} onMain={done(() => act("Found the plants of", ref("orchard", o.id), (q) => ({
       orchards: withOne(q.orchards, o.id, { listed: true }),
-      plants: all.length ? q.plants.filter((x) => x.orchard !== o.id || most === "all" || x.plot % 14 !== 3).map((x) => (x.orchard === o.id && x.found ? { ...x, found: { ...x.found, reviewed: true } } : x)) : [...q.plants, ...Array.from({ length: kept }, (_, i): Plant => ({ id: `${o.id}-${i + 1}`, orchard: o.id, plot: i + 1, row: Math.floor(i / o.perRow), col: i % o.perRow, block: 1, crop: o.crops[0] ?? "", accession: null, nth: 1, of: 1, state: "alive", found: { on: q.today, reviewed: true } }))],
+      plants: [...q.plants.filter((x) => x.orchard !== o.id), ...taken],
+      captures: q.captures.map((c) => (c.orchard === o.id && !c.plants.length ? { ...c, plants: taken.map((x) => x.id) } : c)),
     })))}>
       <Asks name="Seen on"><span>{r ? `${r.kind}, ${orchardName(p, o.id)}` : orchardName(p, o.id)}</span></Asks>
-      <Ways name="Take" all={[{ id: "all", name: `All ${n} crowns` }, { id: "sure", name: `The ${Math.round(n * 0.93)} that are clear` }]} value={most} onPick={setMost} />
+      <Ways name="Take" all={[{ id: "all", name: `All ${n} crowns` }, { id: "sure", name: `The ${clear} that are clear` }]} value={most} onPick={setMost} />
       <p className="note-in">Each gets a number along its row. They have no accession until one is given.</p>
     </Form>
   );

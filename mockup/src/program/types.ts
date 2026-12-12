@@ -124,10 +124,10 @@ export interface Method {
 export interface Labeling {
   id: string; subject: string; capture: string; images: number[]; completed: number; by: string; on: Day;
   /** The images the agent labeled that still hold a label nobody has reviewed. */
-  byAgent: number[]; second?: { by: string; images: number; differ: number; open: number }; versions: Version[];
+  byAgent: number[]; second?: { by: string; images: number; differ: number; open: number; said?: Record<number, string> }; versions: Version[];
   seconds: number; strange: number; changedSince?: number[];
   /** Who was asked to label some of the images by themselves, and how many. */
-  asked?: Act & { images: number };
+  asked?: Act & { images: number; said?: Record<number, string> };
 }
 /** A version of a labeling. `was` holds what people had changed before it, for one made here. */
 export interface Version { n: number; by: string; on: Day; changed: number; was?: [string, Edited | undefined][] }

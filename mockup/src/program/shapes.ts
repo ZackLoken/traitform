@@ -1,5 +1,5 @@
 import { later, TODAY } from "./dates";
-import { whereOf } from "./images";
+import { imageAt, whereOf } from "./images";
 import { index } from "./look-up";
 import { editedOn, once } from "./memo";
 import { noise, spread } from "./rand";
@@ -199,6 +199,26 @@ function wholes(p: Program, c: Capture, image: Image, s: Subject, l: Labeling | 
 export function wholeValue(p: Program, c: Capture, image: Image, s: Subject, model: Model | null): number {
   const got = model ? foundOn(p, c, image, s, model) : toldOn(p, c, image, s);
   return got.by.findIndex((n) => n > 0);
+}
+
+/** The request the person at work has to rate an image by themselves, where there is one. */
+export function askedOf(p: Program, image: Image, s: Subject): Labeling["asked"] | null {
+  const l = labelingOn(p, image.id, s.id);
+  return l?.asked?.by === p.me && l.images.slice(0, l.asked.images).includes(image.i) ? l.asked : null;
+}
+/** The value of a whole image as the person at work sees it. Someone asked to rate it by themselves sees their own answer alone. */
+export function toldTo(p: Program, c: Capture, image: Image, s: Subject): number {
+  const own = askedOf(p, image, s);
+  return own ? s.values.findIndex((v) => v.id === own.said?.[image.i]) : wholeValue(p, c, image, s, null);
+}
+/** The two answers people gave on an image they differ on. */
+export function answersOn(p: Program, l: Labeling, i: number): [string, string] | null {
+  const s = index(p).subject.get(l.subject);
+  const c = index(p).capture.get(l.capture);
+  const at = l.images.indexOf(i);
+  if (!s || !c || !l.second?.open || at < 0 || at >= l.second.open) return null;
+  const own = wholeValue(p, c, imageAt(p, c, i), s, null);
+  return own < 0 ? null : [s.values[own].id, l.second.said?.[i] ?? s.values[own > 0 ? own - 1 : own + 1].id];
 }
 
 export const plantsOf = (p: Program, image: Image): Plant[] => image.plants.flatMap((id) => index(p).plant.get(id) ?? []);

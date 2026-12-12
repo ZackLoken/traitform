@@ -1,7 +1,7 @@
 import type { Here } from "../app/here";
 import {
   type Capture, captureYear, countSides, day, foundIn, freeMemory, imageId, type Image, imageOf, index, isClose, itemAt, itemsIn, judged, type Labeling, labelCount, labelingOn, labelsIn, layersOn, methodNow, middle, type Model, modelName, nameOf, offeredIn, once, orchardName,
-  personName, type Program, queueOf, type Raster, ref, resultOf, scaleOf, shapesOn, shared, sidesOf, standingOf, subjectName, pointsOn, TODAY, touching, type Trait, unreviewed, USUAL, whereOf, wholeValue, yearOf, yearsOf,
+  personName, type Program, queueOf, type Raster, ref, resultOf, scaleOf, shapesOn, shared, sidesOf, standingOf, subjectName, pointsOn, TODAY, touching, type Trait, unreviewed, USUAL, whereOf, answersOn, askedOf, toldTo, yearOf, yearsOf,
 } from "../program";
 import { imagesIn, isHere, lost, many, st, type State, type View, when } from "./state";
 
@@ -40,26 +40,28 @@ export function canvas(p: Program, here: Here, v: View): State[] {
     ...when(image.note.labels === "not saved", "Label/not saved", { why: "the drive is full" }), ...when(image.plants.length > 1, "Image/several plants on it", { n: image.plants.length }, { go: { ...where, at: "plants" } }),
     st("Window layout/one", {}, { on: ref("page", "properties"), title: true }),
   ];
-  if (!s) return all;
+  if (!s) return [...all.filter((x) => !x.key.startsWith("Window layout/")), st("Subject/none")];
   const l = labelingOn(p, image.id, s.id);
   const at = l ? l.images.indexOf(image.i) : -1;
   const own = p.labelings.filter((x) => x.subject === s.id && x.capture === c.id);
   const done = own.reduce((n, x) => n + x.completed, 0);
   const { labels, proposals, predictions } = shapesOn(p, c, image, s);
   const whole = s.drawn === "whole image";
-  const n = whole ? (l ? 1 : 0) : labels.length;
+  const rated = whole && l ? toldTo(p, c, image, s) : -1;
+  const n = whole ? Number(rated >= 0) : labels.length;
+  const mine = whole ? askedOf(p, image, s) : null;
   const layers = layersOn(p, c, image, s);
   const drawn = new Set(layers.map((x) => x.id));
   const item = itemAt(itemsIn(layers), here.at)?.x;
   const open = proposals.reduce((k, x) => k + x.shapes.filter((y) => !y.review).length, 0);
   const others = p.proposals.filter((q) => !q.removed && q.subject === s.id && q.capture === c.id && !q.images.includes(image.i)).reduce((k, q) => k + q.images.length, 0);
   const sized = p.traits.some((t) => t.subject === s.id && t.kind === "size");
-  const differs = !!l?.second?.open && at < l.second.open;
-  const rated = whole ? wholeValue(p, c, image, s, null) : -1;
+  const pair = l && answersOn(p, l, image.i);
+  const named = (id: string) => s.values.find((v) => v.id === id)?.name ?? "";
   return [
     ...all, st("Capture date/how many are completed", { n: [done, c.count] }),
     ...when(n, n > 1 ? "Label/many" : "Label/one", { n }), ...when(l && at < l.completed && l.changedSince?.includes(image.i), "Completed/changed"),
-    ...when(l && at >= 0 && at < l.completed && !l.changedSince?.includes(image.i), "Completed/one"), ...when(!l || at >= l.completed, "Completed/none"),
+    ...when(l && at >= 0 && at < l.completed && !l.changedSince?.includes(image.i) && (!mine || n), "Completed/one"), ...when(!l || at >= l.completed || (mine && !n), "Completed/none"),
     ...when(open === 1, "Proposal/one", { n: 1 }), ...when(!proposals.length && others, "Proposal/not_found", { n: others }, { go: { page: "annotate/queue" } }),
     ...proposals.map((q) => { const set = p.proposals.find((x) => x.id === q.id); return st("Proposal/same_name", { name: personName(p, set?.by ?? ""), date: day(set?.on ?? TODAY) }, { on: ref("proposals", q.id), title: true }); }),
     ...many(p.flags.filter((f) => f.image === image.id && !f.resolved).length, "Flag/one"),
@@ -67,7 +69,7 @@ export function canvas(p: Program, here: Here, v: View): State[] {
     ...when(item && !item.review && item.by === "agent", "Review/none", {}, { on: ref("label", item?.id ?? "") }),
     ...when(item?.review?.what === "Accepted", "Review/one", { name: personName(p, item?.review?.by ?? "") }, { on: ref("label", item?.id ?? "") }),
     ...when(item?.review?.what === "Rejected", "Review/changed", { name: personName(p, item?.review?.by ?? ""), date: day(item?.review?.on ?? TODAY) }, { on: ref("label", item?.id ?? "") }),
-    ...when(differs && l, "Review/one image two people differ on", { name: [personName(p, l?.by ?? ""), s.values[rated]?.name ?? "", personName(p, l?.second?.by ?? ""), s.values[rated > 0 ? rated - 1 : rated + 1]?.name ?? ""] }),
+    ...when(pair, "Review/one image two people differ on", { name: [personName(p, l?.by ?? ""), named(pair?.[0] ?? ""), personName(p, l?.second?.by ?? ""), named(pair?.[1] ?? "")] }),
     ...[...predictions].sort((a, b) => Number(drawn.has(b.model.id)) - Number(drawn.has(a.model.id))).flatMap(({ model, shapes, ran }) => {
       const on = ref("model", model.id);
       const fill = { n: [String(model.n), shapes.length] };

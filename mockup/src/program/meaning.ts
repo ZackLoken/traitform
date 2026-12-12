@@ -46,7 +46,7 @@ function stepsFor(t: Trait, s: Subject | null, how: Method["how"], of: string[])
     rating: "Take the middle of the plant's images", category: "Take the commonest of the plant's images", presence: "Yes when any image shows one",
   };
   const end = last[t.kind] ?? "Take the mean of the plant's images";
-  if (how === "people") return [`Rate each image by its ${s?.name.toLowerCase()}`, end];
+  if (how === "people") return [`Rate each image by its ${(s ?? t).name.toLowerCase()}`, end];
   if (how === "field") return ["Read from the field app"];
   if (how === "traits") return ["Take each plant's values", `Divide ${of[0]} by ${of[1]}`];
   if (how === "points") return ["Cut the plant out of the cloud", "Find the ground under it", t.unit === "m" ? "Measure from the ground to the top" : "Wrap the crown and measure inside"];

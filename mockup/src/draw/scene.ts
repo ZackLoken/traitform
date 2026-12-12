@@ -170,7 +170,7 @@ function row(v: Scene): void {
   wash(v, [[0, "#c2d0da"], [0.32, "#b9c4bd"], [0.36, "#6f8150"], [0.78, "#66743d"], [1, "#4c5630"]]);
   const own = plantsOf(p, image);
   const shape = p.subjects.find((x) => x.scene === "row" && x.drawn === "whole image");
-  const habit = shape ? wholeValue(p, c, image, shape, null) : 1;
+  const habit = shape ? Math.min(2, Math.max(0, seenOn(p, c, image, shape).by.findIndex((n) => n > 0))) : 1;
   own.forEach((x, k) => {
     const mid = w * ((k + 0.5) / own.length);
     const wide = w / own.length / 2 * [0.55, 0.85, 0.8][habit];
