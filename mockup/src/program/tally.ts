@@ -1,0 +1,129 @@
+import { type Day, TODAY } from "./dates";
+import { imageAt } from "./images";
+import { imagesOfPlant, index, methodNow } from "./look-up";
+import { once, worked } from "./memo";
+import { noise } from "./rand";
+import { foundOn, seed, seenOn } from "./seen";
+import { labelingOn, shapesOn } from "./shapes";
+import type { Capture, Deed, Image, Labeling, Orchard, Plant, Program, Subject } from "./types";
+import { ref } from "./types";
+
+/** Counts and lists worked out from the program's things. */
+
+/** The plots of an orchard where nothing stands. */
+export function empties(p: Program, o: Orchard): { plot: number; row: number; col: number }[] {
+  return once(p, `empties/${o.id}`, () => {
+    const held = new Set(index(p).plantsIn.get(o.id)?.map((x) => x.plot));
+    return Array.from({ length: o.rows * o.perRow }, (_, i) => ({ plot: i + 1, row: Math.floor(i / o.perRow), col: i % o.perRow })).filter((x) => !held.has(x.plot));
+  });
+}
+
+export const plantImages = (p: Program, x: Plant): Image[] =>
+  once(p, `images/${x.id}`, () => imagesOfPlant(p, x).flatMap(({ capture, at }) => at.map((i) => imageAt(p, capture, i))));
+
+const subjectOf = (p: Program, id: string) => index(p).subject.get(id) as Subject;
+const captureOfLabeling = (p: Program, l: Labeling) => index(p).capture.get(l.capture) as Capture;
+
+/** How many labels a labeling holds, and how many have each value. */
+export function labelsIn(p: Program, l: Labeling): { n: number; by: number[] } {
+  return once(p, `labels/${l.id}`, () => {
+    const s = subjectOf(p, l.subject);
+    const c = captureOfLabeling(p, l);
+    const by = s.values.map(() => 0);
+    let n = 0;
+    for (const i of l.images) {
+      const image = imageAt(p, c, i);
+      if (s.drawn === "whole image") { const got = seenOn(p, c, image, s); got.by.forEach((k, v) => { by[v] += k; }); n += got.n; continue; }
+      const { labels } = shapesOn(p, c, image, s);
+      n += labels.length;
+      for (const x of labels) { const v = s.values.findIndex((y) => y.id === x.value); if (v >= 0) by[v] += 1; }
+    }
+    return { n, by };
+  });
+}
+export const labelCount = (p: Program, all: Labeling[]): number => all.reduce((n, l) => n + labelsIn(p, l).n, 0);
+/** The labels the agent wrote that nobody has looked at. */
+export const unreviewed = (p: Program, l: Labeling): number =>
+  once(p, `unreviewed/${l.id}`, () => l.images.slice(0, l.byAgent).reduce((n, i) => n + shapesOn(p, captureOfLabeling(p, l), imageAt(p, captureOfLabeling(p, l), i), subjectOf(p, l.subject)).labels.length, 0));
+
+/** The proposals of a set that nobody has ruled on, and those that were. */
+export function offeredIn(p: Program, id: string): { open: number; ruled: number; images: string[] } {
+  return once(p, `offered/${id}`, () => {
+    const q = p.proposals.find((x) => x.id === id);
+    const c = q && index(p).capture.get(q.capture);
+    if (!q || !c || q.removed) return { open: 0, ruled: 0, images: [] };
+    const each = q.images.map((i) => { const image = imageAt(p, c, i); return { image, shapes: shapesOn(p, c, image, subjectOf(p, q.subject)).proposals.find((x) => x.id === id)?.shapes ?? [] }; });
+    const all = each.flatMap((x) => x.shapes);
+    return { open: all.filter((x) => !x.review).length, ruled: all.filter((x) => x.review).length, images: each.map((x) => x.image.id) };
+  });
+}
+
+/** How often two people gave the same answer, of the images both rated. */
+export const agreement = (l: Labeling): number | null => (l.second ? Math.round(((l.second.images - l.second.differ) / l.second.images) * 100) : null);
+
+export interface Waiting { image: string; subject: string; why: string; sure: number }
+/** The images a person should look at next: what two people differ on, proposals, flags, and then what the model is least certain of. */
+export const queueOf = worked("queue", (p): Waiting[] => {
+  const all: Waiting[] = [];
+  const add = (image: string, subject: string, why: string, sure: number) => { if (!all.some((x) => x.image === image)) all.push({ image, subject, why, sure }); };
+  for (const l of p.labelings) if (l.second?.open) l.images.slice(0, l.second.open).forEach((i, k) => add(`${l.capture}-${i + 1}`, l.subject, "Labeled differently", k / 1000));
+  for (const f of p.flags) if (!f.resolved) add(f.image, "tassel", "Flagged", 0.1);
+  for (const q of p.proposals) if (!q.removed) for (const i of q.images) add(`${q.capture}-${i + 1}`, q.subject, "Proposals", 0.2);
+  if (p.queue) {
+    const s = subjectOf(p, p.queue.subject);
+    const captures = p.captures.filter((c) => c.scene === s.scene && c.day.startsWith("2026"));
+    for (const c of captures)
+      for (let i = 3; i < c.count; i += 17) {
+        const sure = 0.5 + noise(seed(`${c.id}-${i}`), seed(p.queue.model)) * 0.5;
+        if (sure < 0.62 && !labelingOn(p, `${c.id}-${i + 1}`, s.id)) add(`${c.id}-${i + 1}`, s.id, "Least certain", sure);
+      }
+  }
+  return all.sort((a, b) => a.sure - b.sure);
+});
+
+/** How many of a model's images it read, what it found on them, and what it could not read. */
+export function foundIn(p: Program, inference: string): { images: number; shapes: number; left: string[] } {
+  return once(p, `found in/${inference}`, () => {
+    const x = index(p).inference.get(inference);
+    const m = x && index(p).model.get(x.model);
+    const s = m && index(p).subject.get(m.subject);
+    if (!x || !m || !s) return { images: 0, shapes: 0, left: [] };
+    let left = x.done;
+    let shapes = 0;
+    const out: string[] = [];
+    for (const id of x.captures) {
+      const c = index(p).capture.get(id) as Capture;
+      const n = Math.min(left, c.count);
+      left -= n;
+      for (let i = 0; i < n; i += 1) {
+        const image = imageAt(p, c, i);
+        if (image.note.unreadable || image.note.removed) { if (image.note.unreadable) out.push(image.id); continue; }
+        shapes += foundOn(p, c, image, s, m).n;
+      }
+    }
+    return { images: x.done - out.length, shapes, left: out };
+  });
+}
+
+/** Who did what to what and when, the last first. */
+export const deedsOf = worked("deeds", (p): Deed[] => {
+  const all: Omit<Deed, "id">[] = [];
+  const add = (on: Day, by: string, what: string, of: Deed["of"]) => all.push({ on, by, what, of });
+  if (p.open && !p.plants.length) add(TODAY, p.me ?? "", "Project created", null);
+  else if (p.open) add(p.labelings[0] ? "2025-11-17" : TODAY, p.people[0].id, "Created the project", ref("project", p.open));
+  for (const d of p.datasets) add(d.read, p.people[0].id, "Imported", ref("dataset", d.id));
+  for (const t of p.traits) if (t.confirmed) add(t.confirmed.on, t.confirmed.by, "Confirmed", ref("trait", t.id));
+  for (const m of p.methods) add(m.made.on, m.made.by, m.version > 1 ? "Edited the method of" : "Set the method of", ref("trait", m.trait));
+  for (const l of p.labelings) for (const v of l.versions) add(v.on, v.by, v.n > 1 ? `Changed ${v.changed} labels of` : `Labeled ${l.images.length} images of`, ref("labeling", l.id));
+  for (const r of p.runs) add(r.on, r.by, "Started", ref("run", r.id));
+  for (const x of p.inferences) add(x.on, x.by, "Ran", ref("inference", x.id));
+  for (const e of p.evaluations) add(e.on, e.by, "Evaluated", ref("evaluation", e.id));
+  for (const x of p.exports) add(x.on, x.by, "Exported", ref("export", x.id));
+  for (const z of p.selections) add(z.on, z.by, `Marked ${z.mark.toLowerCase()}`, ref("plant", z.plant));
+  for (const q of p.proposals) { add(q.on, q.by, "Proposed labels on", ref("capture", q.capture)); if (q.removed) add(q.removed.on, q.removed.by, "Removed", ref("proposals", q.id)); }
+  for (const a of p.accessions) if (a.renamed) add(a.renamed.on, p.people[1].id, `Renamed from ${a.renamed.from}:`, ref("accession", a.id));
+  for (const f of p.families) if (f.changed) add(f.changed.on, p.people[1].id, `Changed a parent, before ${f.changed.from}:`, ref("family", f.id));
+  return all.sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : 0)).map((x, i) => ({ ...x, id: `h${i + 1}` }));
+});
+
+export const trainable = (p: Program): Subject[] => p.subjects.filter((s) => p.traits.some((t) => t.subject === s.id && ["model", "custom"].includes(methodNow(p, t.id)?.how ?? "")));

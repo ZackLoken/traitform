@@ -90,7 +90,7 @@ function onTheGround(p: Program, names: Names): void {
   raster("surface-model-fl4-o2", { map: null });
   raster("canopy-height-model-fl6-o4", { above: null });
   raster("ground-model-fl3-o3", { gaps: some("o3", 300, 11) });
-  raster("point-cloud-fl1-o3", { here: false });
+  raster("point-cloud-fl1-o3", { here: false, map: null });
   raster("point-cloud-fl4-o3", { redone: "2026-11-04", off: 0.8 });
   raster("point-cloud-fl4-o2", { map: null });
   p.rasters.push({ ...p.rasters[0], id: "orthomosaic-fl6-o8", flight: "fl6", orchard: "o8", day: "2026-08-27", here: true, gaps: [], off: 0.04, areas: 0 });
@@ -105,6 +105,7 @@ function inTheImages(p: Program): void {
   changed(p.datasets, "d7", { state: "moved", moved: "Office disk" });
   changed(p.datasets, "d8", { state: "another" });
   p.datasets.push({ ...p.datasets[0], id: "d9", place: "Field drive", folder: `Field drive/${p.datasets[0].name}`, state: "unreadable", why: "its list of files is cut short" });
+  p.datasets.push({ ...p.datasets[2], id: "d10", place: "Field drive", folder: `Field drive/${p.datasets[2].name}`, state: "no drive" });
   p.cameras.push({ id: "k6", name: "", size: [2400, 3200], known: false });
   const visits = seasonVisits(p);
   changed(p.captures, visits[9].id, { camera: "k6" });
@@ -175,6 +176,9 @@ function inTheWork(p: Program): void {
   changed(p.labelings, on("leaf").id, { strange: 14 });
   changed(p.proposals, "q1", { images: p.proposals[0].images.slice(0, 5) });
   p.queue = p.queue && { ...p.queue, model: "m-tassel-3", on: "2026-05-02" };
+
+  p.refused = { parameter: "augmentation", why: "a turned image would turn the stem end" };
+  p.labelings = p.labelings.filter((l) => l.subject !== "tassel" || index(p).capture.get(l.capture)?.orchard === "o1");
 
   const run = (id: string, more: Partial<Program["runs"][number]>) => changed(p.runs, id, more);
   run("r-tassel-4", { changed: 41, moved: p.plants.slice(30, 33).map((x) => x.id) });

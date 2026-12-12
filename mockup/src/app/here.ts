@@ -1,0 +1,58 @@
+import { PAGES } from "../design";
+import type { ProgramId } from "../program";
+
+/** Where a person is and what they have in hand, as the address holds it. */
+export interface Here {
+  version: number;
+  layout: "A" | "B" | "C";
+  program: ProgramId;
+  theme: "dark" | "light";
+  photos: "all" | "drawn";
+  page: string;
+  /** The thing the page is of, or the one in hand on it. */
+  of?: string;
+  /** What is picked inside it: a plant, an item on an image, the second of two compared. */
+  at?: string;
+  subject?: string;
+  /** How a page gathers or colors what it shows. */
+  by?: string;
+  find?: string;
+  orchards: string[];
+  years: number[];
+  panes: string[];
+}
+/** Somewhere to go: a page, with what it opens on. The rest stays as it is. */
+export type To = Pick<Here, "page"> & Partial<Pick<Here, "of" | "at" | "subject" | "by" | "find" | "orchards" | "years" | "panes">>;
+
+const PROGRAMS: ProgramId[] = ["first", "empty", "small", "large", "trouble"];
+export const VERSIONS: Record<number, string> = {
+  1: "You set every parameter", 2: "Values suggested, you edit", 3: "Summary first, you edit", 4: "Agent offers options, you choose", 5: "Agent proposes, you approve", 6: "Agent runs it, you review the result",
+};
+export const LAYOUTS: Record<Here["layout"], string> = { A: "Work on top", B: "Tree with tabs", C: "Field map first" };
+export const PROGRAM_NAMES: Record<ProgramId, string> = { first: "Before the first project", empty: "Nothing yet", small: "Small", large: "Large", trouble: "Large, with trouble" };
+/** The versions and layouts there are so far. */
+export const DRAWN = { versions: [3], layouts: ["A"] as Here["layout"][] };
+
+const listed = (text: string | null): string[] => (text ? text.split(",") : []);
+export const homeOf = (program: ProgramId): string => (program === "first" ? "projects" : "project/overview");
+
+export function readHere(search: string): Here {
+  const q = new URLSearchParams(search);
+  const one = <T extends string>(key: string, all: readonly T[], otherwise: T): T => (all.includes(q.get(key) as T) ? (q.get(key) as T) : otherwise);
+  const program = one("program", PROGRAMS, "large");
+  const page = one("page", PAGES.map((x) => x.id), homeOf(program));
+  return {
+    version: Number(one("version", DRAWN.versions.map(String), "3")), layout: one("layout", DRAWN.layouts, "A"), program, theme: one("theme", ["dark", "light"], "dark"), photos: one("photos", ["all", "drawn"], "all"), page,
+    of: q.get("of") ?? undefined, at: q.get("at") ?? undefined, subject: q.get("subject") ?? undefined, by: q.get("by") ?? undefined, find: q.get("find") ?? undefined,
+    orchards: listed(q.get("orchards")), years: listed(q.get("years")).map(Number), panes: listed(q.get("panes")),
+  };
+}
+
+export function writeHere(here: Here): string {
+  const q = new URLSearchParams();
+  for (const [key, value] of Object.entries(here)) {
+    if (value === undefined || value === "" || (Array.isArray(value) && !value.length) || (key === "photos" && value === "all")) continue;
+    q.set(key, String(value));
+  }
+  return `?${q.toString().replace(/%2F/g, "/").replace(/%2C/g, ",").replace(/%3A/g, ":")}`;
+}

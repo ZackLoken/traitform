@@ -10,3 +10,7 @@ export { emptyProgram, smallProgram } from "./make";
 export { largeProgram, seasonVisits, shownFirst } from "./work";
 export { troubledProgram } from "./trouble";
 export { type Names, readNames, readPhotos } from "./names";
+export * from "./shapes";
+export * from "./tally";
+export * from "./things";
+export { once } from "./memo";

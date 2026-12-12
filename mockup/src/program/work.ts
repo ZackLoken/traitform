@@ -60,7 +60,7 @@ export const seasonVisits = (p: Program): Capture[] => p.captures.filter((c) => 
 
 /** The images a person opens first: the photographs of the last two visits, or drawn ones where there are none. */
 export function shownFirst(p: Program): string[] {
-  const late = [seasonVisits(p)[6], seasonVisits(p)[8]];
+  const late = [6, 8].flatMap((i) => seasonVisits(p)[i] ?? []);
   const own = [...p.photos.keys()].filter((id) => late.some((c) => c.id === whereOf(id)[0]));
   return own.length ? own : late.flatMap((c) => [imageId(c.id, 6), imageId(c.id, 7)]);
 }
@@ -75,7 +75,7 @@ function offered(p: Program): void {
     { id: "q1", subject, capture: late[6].id, images: [...on(late[6]), 12, 13, 14, 15, 16], by: "agent", on: "2026-11-12" },
     { id: "q2", subject, capture: late[8].id, images: [...on(late[8]), 12, 13, 14, 15, 16], by: "agent", on: "2026-11-14" },
     { id: "q3", subject, capture: late[4].id, images: [3, 4, 5], by: "agent", on: "2026-10-30", removed: { by: "p1", on: "2026-11-02" } },
-    { id: "q4", subject, capture: late[8].id, images: on(late[8]).slice(0, 1), by: "agent", on: "2026-11-15" },
+    { id: "q4", subject, capture: late[8].id, images: [18], by: "agent", on: "2026-11-15" },
   ];
   const flag = (id: string, image: string, item: number, text: string): Flag => ({ id, image, item, text, by: "p3", on: "2026-11-13" });
   p.flags = [

@@ -1,0 +1,29 @@
+import type { Here } from "../app/here";
+import { once, type Program } from "../program";
+import * as field from "./field";
+import { agent, help } from "./panes";
+import { notifications } from "./problems";
+import { type State, type View, viewOf } from "./state";
+import * as work from "./work";
+
+export * from "./state";
+export { problemsOf } from "./problems";
+export { rasterStates, matchStates } from "./field";
+export { alike, cloudInHand, firstImage, labelingsIn, measuredIn, missesOf, neverSaw, sideIn, subjectOn, taught, tooClose, tooFew, treeIn, yearOfResult } from "./work";
+
+type Reader = (p: Program, here: Here, v: View) => State[];
+const PAGES: Record<string, Reader> = {
+  projects: field.projects, "project/overview": field.overview, "project/orchards": field.orchards, "project/orchard": field.orchard, "project/plant": field.plant, "project/images": field.images, "project/traits": field.traits, "project/trait": field.trait,
+  "project/reference": field.reference, "project/capture": field.capture, "project/plan": field.plan, "project/history": field.history, "project/files": field.files, "project/settings": field.settings,
+  "annotate/image": work.canvas, "annotate/cloud": work.cloud, "annotate/queue": work.queue, "annotate/subjects": work.subjects, "annotate/labels": work.labels,
+  "training/runs": work.runs, "training/run": work.run, "training/new": work.newRun, "training/models": work.models, "training/model": work.model,
+  "inference/runs": work.inferences, "inference/new": work.newInference, "inference/predictions": work.predictions,
+  "results/traits": work.results, "results/trait": work.result, "results/evaluation": work.evaluation, "results/selections": work.selections, "results/exports": work.exports,
+  compare: work.compare, agent, notifications, help, search: () => [],
+};
+
+/** Everything a page or a pane says of the things it shows, where a person stands. */
+export function statesOn(p: Program, here: Here, page = here.page): State[] {
+  const key = `states/${page}/${here.of}/${here.at}/${here.subject}/${here.by}/${here.find}/${here.orchards}/${here.years}`;
+  return once(p, key, () => PAGES[page](p, here, viewOf(p, here)));
+}

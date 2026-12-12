@@ -1,0 +1,173 @@
+import { later, TODAY } from "./dates";
+import { whereOf } from "./images";
+import { index } from "./look-up";
+import { once } from "./memo";
+import { noise, spread } from "./rand";
+import { foundOn, seed, seenOn, truthOf } from "./seen";
+import type { Capture, Image, Labeling, Model, Plant, Point, Program, Shape, Subject } from "./types";
+
+/** Where everything on an image lies, and the labels, proposals and predictions drawn round it. */
+
+/** One thing on a picture: its middle, its half width and half height, how it is turned, its outline and its value. */
+export interface Thing { x: number; y: number; w: number; h: number; turn: number; value: number; outline?: Point[]; seed: number }
+
+const oval = (x: number, y: number, w: number, h: number, turn: number, s: number, n = 20, rough = 0.05): Point[] =>
+  Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2;
+    const k = 1 + spread(s, i, 4) * rough;
+    const [dx, dy] = [Math.cos(a) * w * k, Math.sin(a) * h * k];
+    return [x + dx * Math.cos(turn) - dy * Math.sin(turn), y + dx * Math.sin(turn) + dy * Math.cos(turn)];
+  });
+
+/** The branches of a picture, as lines its things hang from, from the trunk side to the tip. */
+export function branchesOf(image: Image, [w, h]: [number, number]): Point[][] {
+  const s = seed(image.id);
+  return Array.from({ length: 5 }, (_, b) => {
+    const left = b % 2 === 0;
+    const from: Point = [left ? -40 : w + 40, h * (0.16 + b * 0.17 + noise(s, b, 1) * 0.08)];
+    const rise = h * (0.04 + noise(s, b, 2) * 0.16) * (b > 3 ? -0.4 : 1);
+    return Array.from({ length: 9 }, (_, i): Point => {
+      const t = i / 8;
+      return [from[0] + (left ? 1 : -1) * t * w * (0.82 + noise(s, b, 3) * 0.2), from[1] - rise * t + Math.sin(t * 5 + b) * h * 0.012 + spread(s, b * 9 + i, 5) * h * 0.008];
+    });
+  });
+}
+
+export function along(line: Point[], t: number): Point {
+  const at = Math.max(0, Math.min(line.length - 1.001, t * (line.length - 1)));
+  const i = Math.floor(at);
+  const [a, b] = [line[i], line[i + 1]];
+  return [a[0] + (b[0] - a[0]) * (at - i), a[1] + (b[1] - a[1]) * (at - i)];
+}
+
+/** The things a subject has on an image, as many as were counted there and with the same values. */
+export function thingsOn(p: Program, c: Capture, image: Image, s: Subject): Thing[] {
+  return once(p, `things/${image.id}/${s.id}`, () => place(p, c, image, s));
+}
+
+function place(p: Program, c: Capture, image: Image, s: Subject): Thing[] {
+  if (image.photo)
+    return image.photo.shapes.filter((x) => x.subject === s.id).map((x, i) => {
+      const xs = x.box ? [x.box[0], x.box[0] + x.box[2]] : (x.polygon ?? []).map((q) => q[0]);
+      const ys = x.box ? [x.box[1], x.box[1] + x.box[3]] : (x.polygon ?? []).map((q) => q[1]);
+      const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+      return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: (x1 - x0) / 2, h: (y1 - y0) / 2, turn: 0, value: s.values.findIndex((v) => v.name === x.value), outline: x.polygon, seed: i };
+    });
+  const { n, by } = seenOn(p, c, image, s);
+  if (s.drawn === "whole image") return [];
+  const size = index(p).camera.get(c.camera)?.size ?? [3200, 2400];
+  const [w, h] = size;
+  const base = seed(image.id) ^ seed(s.id);
+  const values = by.flatMap((k, v) => Array.from({ length: k }, () => v));
+  const plants = image.plants.flatMap((id) => index(p).plant.get(id) ?? []);
+  const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => noise(base, a, 9) - noise(base, b, 9));
+  return order.map((from, i): Thing => {
+    const [r1, r2, r3] = [noise(base, i, 1), noise(base, i, 2), noise(base, i, 3)];
+    const value = values.length ? values[from] : -1;
+    const at = (x: number, y: number, hw: number, hh: number, turn = 0, rough = 0.05): Thing =>
+      ({ x, y, w: hw, h: hh, turn, value, outline: oval(x, y, hw, hh, turn, base + i, 22, rough), seed: base + i });
+    if (c.scene === "branch") {
+      const lines = branchesOf(image, size);
+      const [x, y] = along(lines[i % lines.length], 0.14 + ((i / n) * 0.8 + r1 * 0.12) * 0.94);
+      const long = h * [0.026, 0.044, 0.066][Math.max(0, value)] * (0.85 + r2 * 0.4);
+      return at(x + spread(base, i, 6) * 12, y + long + 8, w * 0.0105, long, spread(base, i, 7) * 0.16);
+    }
+    if (c.scene === "nuts" || c.scene === "fruit") {
+      const across = c.scene === "nuts" ? 4 : 3;
+      const [col, row] = [i % across, Math.floor(i / across)];
+      const trait = p.traits.find((t) => t.subject === s.id && t.kind === "size");
+      const big = trait && plants[0] ? truthOf(p, trait, plants[0], Number(c.day.slice(0, 4))) / trait.mean : 1;
+      const r = (w * (c.scene === "nuts" ? 0.064 : 0.085)) * big * (0.95 + r3 * 0.1);
+      const rows = Math.ceil(n / across);
+      return at(w * (0.17 + (col + 0.5) * (0.72 / across)) + spread(base, i, 6) * 18, h * (0.24 + (row + 0.5) * (0.68 / Math.max(3, rows))), r, r * (c.scene === "nuts" ? 1.08 : 0.94), r1 * 3, 0.025);
+    }
+    if (c.scene === "tree") {
+      const a = i * 2.399;
+      const d = Math.sqrt((i + 0.5) / n);
+      const r = w * 0.0125 * (0.85 + r2 * 0.4);
+      return at(w * 0.5 + Math.cos(a) * d * w * 0.36, h * 0.4 + Math.sin(a) * d * h * 0.28, r, r, 0, 0.12);
+    }
+    if (c.scene === "row") {
+      const k = plants.length > 1 ? i % plants.length : 0;
+      return at(w * ((k + 0.5) / Math.max(1, plants.length)) + spread(base, i, 6) * w * 0.12, h * (0.36 + r1 * 0.36), w * 0.008, h * (0.018 + r2 * 0.012));
+    }
+    if (c.scene === "cluster") {
+      const berry = s.drawn === "polygon";
+      if (!berry) return at(w * (0.3 + i * 0.4), h * 0.5, w * 0.09, h * 0.4);
+      const r = w * 0.032 * (0.9 + r2 * 0.2);
+      const side = i % 2 ? 1 : -1;
+      return at(w * (i % 4 < 2 ? 0.3 : 0.7) + side * w * 0.034, h * (0.2 + (Math.floor(i / 4) / Math.max(2, Math.ceil(n / 4))) * 0.64), r, r, 0, 0.02);
+    }
+    if (c.scene === "leaf") {
+      const blade = s.values.length === 0;
+      if (blade) return at(w * 0.5, h * 0.5, w * 0.3, h * 0.36, 0, 0.1);
+      return at(w * (0.42 + r1 * 0.2), h * (0.4 + i * 0.2), w * 0.1, h * 0.08, r3, 0.16);
+    }
+    if (s.drawn === "point") return at(w * (0.3 + ((i + 0.5) / n) * 0.4), h * (0.86 - r1 * 0.05), w * 0.011, w * 0.011);
+    return at(w * (0.36 + r1 * 0.28), h * (0.3 + r2 * 0.4), w * 0.014, h * (0.03 + r3 * 0.05), spread(base, i, 5) * 0.2, 0.18);
+  });
+}
+
+const geometry = (s: Subject, x: Thing): Shape["at"] =>
+  s.drawn === "box" && !x.outline ? { box: [x.x - x.w, x.y - x.h, x.w * 2, x.h * 2] }
+    : s.drawn === "point" ? { point: [x.x, x.y] }
+      : s.drawn === "box" ? { box: [x.x - x.w * 1.12, x.y - x.h * 1.06, x.w * 2.24, x.h * 2.12] }
+        : { polygon: x.outline };
+
+export const labelingOn = (p: Program, image: string, subject: string): Labeling | null => {
+  const [capture, i] = whereOf(image);
+  return p.labelings.find((l) => l.capture === capture && l.subject === subject && l.images.includes(i)) ?? null;
+};
+
+export interface OnImage { things: Thing[]; labels: Shape[]; proposals: { id: string; shapes: Shape[] }[]; predictions: { model: Model; shapes: Shape[]; ran: boolean }[] }
+
+/** Everything drawn round a subject's things on one image, in layers. A label is numbered before a proposal, and that before a prediction. */
+export function shapesOn(p: Program, c: Capture, image: Image, s: Subject): OnImage {
+  return once(p, `shapes/${image.id}/${s.id}`, () => {
+    const things = thingsOn(p, c, image, s);
+    const l = labelingOn(p, image.id, s.id);
+    const at = l ? l.images.indexOf(image.i) : -1;
+    const offers = p.proposals.filter((q) => !q.removed && q.subject === s.id && q.capture === c.id && q.images.includes(image.i));
+    const offered = offers.map((q) => (q.images.length === 1 ? 1 : Math.min(5, Math.max(1, things.length - 2))));
+    const kept = things.slice(0, Math.max(0, things.length - offered.reduce((a, b) => a + b, 0)));
+    const value = (x: Thing) => s.values[x.value]?.id ?? null;
+    const labels: Shape[] = l ? kept.map((x, i) => {
+      const agents = at < l.byAgent;
+      const taken = !agents && i % 7 === 2;
+      return {
+        id: `${l.id}-${image.i}-${i + 1}`, subject: s.id, value: value(x), at: geometry(s, x), layer: "labels", by: agents ? "agent" : l.by, on: l.on, sure: null,
+        review: taken ? { what: "Accepted", by: l.by, on: l.on } : null, edited: !agents && i % 7 === 4 ? { by: "p3", on: later(l.on, 4) > TODAY ? TODAY : later(l.on, 4) } : undefined,
+        flag: p.flags.find((f) => f.image === image.id && f.item === i + 1 && !f.resolved)?.id,
+      };
+    }) : [];
+    let from = kept.length;
+    const proposals = offers.map((q, k) => {
+      const own = things.slice(from, from + offered[k]);
+      from += offered[k];
+      return { id: q.id, shapes: own.map((x, i): Shape => ({ id: `${q.id}-${image.i}-${i + 1}`, subject: s.id, value: value(x), at: geometry(s, x), layer: q.id, by: "agent", on: q.on, sure: 0.52 + noise(x.seed, 8) * 0.3, review: i === 2 ? { what: "Rejected", by: "p1", on: TODAY } : null })) };
+    });
+    const predictions = p.models.filter((m) => m.subject === s.id && p.inferences.some((r) => r.model === m.id)).map((model) => {
+      let upTo = 0;
+      for (const r of p.inferences.filter((x) => x.model === model.id)) {
+        let left = r.done;
+        for (const id of r.captures) { const n = index(p).capture.get(id)?.count ?? 0; if (id === c.id) upTo = Math.max(upTo, Math.min(n, left)); left -= n; }
+      }
+      const ran = image.i < upTo && !image.note.unreadable;
+      const found = ran ? foundOn(p, c, image, s, model) : null;
+      const shapes = found ? things.slice(0, found.n).map((x, i): Shape => {
+        const turned = x.value === s.values.length - 1 && i < found.turned + 1 && found.turned > 0;
+        return { id: `${model.id}-${image.i}-${i + 1}`, subject: s.id, value: turned ? s.values[Math.max(0, x.value - 1)].id : value(x), at: geometry(s, x), layer: model.id, by: model.id, on: model.on, sure: 0.5 + noise(x.seed, 3) * 0.49, review: null };
+      }) : [];
+      return { model, shapes, ran };
+    });
+    return { things, labels, proposals, predictions };
+  });
+}
+
+/** The level or name people gave a whole image, or the model did, as the place of it in the subject's values. */
+export function wholeValue(p: Program, c: Capture, image: Image, s: Subject, model: Model | null): number {
+  const got = model ? foundOn(p, c, image, s, model) : seenOn(p, c, image, s);
+  return got.by.findIndex((n) => n > 0);
+}
+
+export const plantsOf = (p: Program, image: Image): Plant[] => image.plants.flatMap((id) => index(p).plant.get(id) ?? []);

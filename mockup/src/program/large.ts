@@ -46,11 +46,12 @@ function visitsOf(at: Record<"north" | "creek" | "maple" | "south" | "quarry" | 
     ...visit("d1", "stems", "k1", "p4", "field app", ["2026-09-08"], [at.north]),
     ...visit("d2", "branch", "k1", "p2", "field app", ["2025-02-06", "2025-02-27", "2025-03-13", "2025-04-01"], [early]),
     ...visit("d3", "row", "k3", "p4", "table", ["2026-04-28", "2026-05-09", "2026-05-19"], [at.quarry], { each: 3, sides: 2 }),
-    ...visit("d3", "leaf", "k2", "p3", "field app", ["2026-07-21"], [at.quarry, at.river]),
-    ...visit("d3", "cluster", "k2", "p3", "field app", ["2026-07-07"], [at.quarry, at.river]),
+    ...visit("d3", "leaf", "k2", "p3", "field app", ["2026-07-21"], [at.quarry, at.river.slice(0, -9)]),
+    ...visit("d3", "cluster", "k2", "p3", "field app", ["2026-07-07"], [at.quarry, at.river.slice(0, -9)]),
     ...visit("d6", "fruit", "k5", "p3", "table", ["2026-10-13", "2026-10-27"], [at.south]),
     ...visit("d7", "nuts", "k5", "p3", "table", ["2026-01-20"], [third(early), third(at.maple)]),
-    ...visit("d8", "tree", "k1", "p2", "field app", ["2024-09-17", "2026-09-15"], [at.maple]),
+    ...visit("d8", "tree", "k1", "p2", "field app", ["2024-09-17"], [at.maple]),
+    ...visit("d8", "tree", "k2", "p3", "field app", ["2026-09-15"], [at.maple]),
   ];
 }
 
@@ -134,7 +135,7 @@ const showing = (p: Program, s: Subject): Capture[] =>
 /** Label the subjects, train on the labels and read the images with what was trained. */
 function learn(p: Program, names: Names): void {
   p.subjects.forEach((s, at) => showing(p, s).forEach((c, i) => {
-    if (i > 5 || (s.id === "berry" && i > 0)) return;
+    if (i > 5 || (["berry", "burr", "trunk"].includes(s.id) && i > 0)) return;
     const whole = s.drawn === "whole image";
     const k = s.id === "cap" ? c.count : Math.round((whole ? 150 : 44) + noise(at, i) * (whole ? 90 : 40));
     const by = `p${1 + ((at + i) % 3)}`;

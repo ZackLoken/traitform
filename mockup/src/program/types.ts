@@ -88,7 +88,7 @@ export interface Image {
   id: string; capture: string; i: number; name: string; plants: string[]; sample: string | null; note: ImageNote; photo: Photo | null;
 }
 /** One of the twelve photographs, with the labels drawn on it. */
-export interface Photo { url: string; small: string; size: [number, number]; scene: Scene; shapes: { subject: string; value: string | null; polygon: Point[] }[] }
+export interface Photo { url: string; small: string; size: [number, number]; scene: Scene; shapes: { subject: string; value: string | null; box?: [number, number, number, number]; polygon?: Point[] }[] }
 
 export type Point = [number, number];
 export interface Value { id: string; name: string; key: string; color: string; renamed?: Was }
@@ -187,5 +187,7 @@ export interface Program {
   files: ProjectFile[]; reports: IssueReport[]; events: Event[]; fixed: { text: string; on: Day }[]; system: System;
   /** The review queue as it was last built: for which subject, and with which model. */
   queue: { subject: string; model: string; on: Day } | null;
+  /** A choice for a run that cannot be taken, and why. */
+  refused: { parameter: string; why: string } | null;
   agentReady: boolean; excluded: Map<string, string>;
 }

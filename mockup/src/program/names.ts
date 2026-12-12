@@ -25,7 +25,7 @@ export interface Names {
   photoSets: { file: string; scene: Scene; label: string; subject: string }[];
 }
 
-interface RawPhoto { date: string; photo: string; width: number; height: number; shapes: { subject: string; values: Record<string, string> | null; polygon: Point[] }[] }
+interface RawPhoto { date: string; photo: string; width: number; height: number; shapes: { subject: string; values: Record<string, string> | null; box?: [number, number, number, number]; polygon?: Point[] }[] }
 
 async function readJson<T>(url: string): Promise<T> {
   const got = await fetch(url);
@@ -44,7 +44,7 @@ export async function readPhotos(names: Names, drawn: boolean): Promise<Photo[]>
       url: `/local/photos/${r.photo}.jpg`, small: `/local/thumbs/${r.photo}.jpg`, size: [r.width, r.height], scene: set.scene,
       shapes: r.shapes
         .filter((s) => s.subject === set.label)
-        .map((s) => ({ subject: set.subject, value: s.values?.state ? s.values.state[0].toUpperCase() + s.values.state.slice(1) : null, polygon: s.polygon })),
+        .map((s) => ({ subject: set.subject, value: s.values?.state ? s.values.state[0].toUpperCase() + s.values.state.slice(1) : null, box: s.box, polygon: s.polygon })),
     }));
   }));
   return sets.flat();

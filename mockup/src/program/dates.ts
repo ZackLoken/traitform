@@ -15,4 +15,6 @@ export const between = (a: Day, b: Day): number => (stamp(b) - stamp(a)) / AT;
 export function day(d: Day, year = d.slice(0, 4) !== TODAY.slice(0, 4)): string {
   return `${MONTHS[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8, 10))}${year ? `, ${d.slice(0, 4)}` : ""}`;
 }
+/** The year of the season a day falls in. A season starts on the first of November. */
+export const seasonOf = (d: Day): number => yearOf(d) + (Number(d.slice(5, 7)) >= 11 ? 1 : 0);
 export const month = (d: Day): string => MONTHS[Number(d.slice(5, 7)) - 1];
