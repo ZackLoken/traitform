@@ -3,7 +3,7 @@ import { imageAt } from "./images";
 import { imagesOfPlant, index, methodNow } from "./look-up";
 import { once, worked } from "./memo";
 import { noise } from "./rand";
-import { foundOn, seed, seenOn } from "./seen";
+import { foundOn, seed, toldOn } from "./seen";
 import { labelingOn, shapesOn } from "./shapes";
 import type { Capture, Deed, Image, Labeling, Orchard, Plant, Program, Subject } from "./types";
 import { ref } from "./types";
@@ -27,13 +27,14 @@ const captureOfLabeling = (p: Program, l: Labeling) => index(p).capture.get(l.ca
 /** How many labels a labeling holds, and how many have each value. */
 export function labelsIn(p: Program, l: Labeling): { n: number; by: number[] } {
   return once(p, `labels/${l.id}`, () => {
+    void p.labelings;
     const s = subjectOf(p, l.subject);
     const c = captureOfLabeling(p, l);
     const by = s.values.map(() => 0);
     let n = 0;
     for (const i of l.images) {
       const image = imageAt(p, c, i);
-      if (s.drawn === "whole image") { const got = seenOn(p, c, image, s); got.by.forEach((k, v) => { by[v] += k; }); n += got.n; continue; }
+      if (s.drawn === "whole image") { const got = toldOn(p, c, image, s); got.by.forEach((k, v) => { by[v] += k; }); n += got.n; continue; }
       const { labels } = shapesOn(p, c, image, s);
       n += labels.length;
       for (const x of labels) { const v = s.values.findIndex((y) => y.id === x.value); if (v >= 0) by[v] += 1; }
@@ -44,7 +45,7 @@ export function labelsIn(p: Program, l: Labeling): { n: number; by: number[] } {
 export const labelCount = (p: Program, all: Labeling[]): number => all.reduce((n, l) => n + labelsIn(p, l).n, 0);
 /** The labels the agent wrote that nobody has looked at. */
 export const unreviewed = (p: Program, l: Labeling): number =>
-  once(p, `unreviewed/${l.id}`, () => l.images.slice(0, l.byAgent).reduce((n, i) => n + shapesOn(p, captureOfLabeling(p, l), imageAt(p, captureOfLabeling(p, l), i), subjectOf(p, l.subject)).labels.length, 0));
+  once(p, `unreviewed/${l.id}`, () => { void p.labelings; return l.images.slice(0, l.byAgent).reduce((n, i) => n + shapesOn(p, captureOfLabeling(p, l), imageAt(p, captureOfLabeling(p, l), i), subjectOf(p, l.subject)).labels.filter((x) => x.by === "agent" && !x.review).length, 0); });
 
 /** The proposals of a set that nobody has ruled on, and those that were. */
 export function offeredIn(p: Program, id: string): { open: number; ruled: number; images: string[] } {
@@ -120,7 +121,10 @@ export const deedsOf = worked("deeds", (p): Deed[] => {
   for (const q of p.proposals) { add(q.on, q.by, "Proposed labels on", ref("capture", q.capture)); if (q.removed) add(q.removed.on, q.removed.by, "Removed", ref("proposals", q.id)); }
   for (const a of p.accessions) if (a.renamed) add(a.renamed.on, p.people[1].id, `Renamed from ${a.renamed.from}:`, ref("accession", a.id));
   for (const f of p.families) if (f.changed) add(f.changed.on, p.people[1].id, `Changed a parent, before ${f.changed.from}:`, ref("family", f.id));
-  return all.sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : 0)).map((x, i) => ({ ...x, id: `h${i + 1}` }));
+  return [...p.done, ...all.sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : 0)).map((x, i) => ({ ...x, id: `h${i + 1}` }))];
 });
+
+/** The GPU memory no run has taken, in GB. */
+export const freeMemory = (p: Program): number => Math.max(0, p.system.memory - p.system.used - 2.9 * p.runs.filter((r) => r.state === "running" || r.state === "stopping").length);
 
 export const trainable = (p: Program): Subject[] => p.subjects.filter((s) => p.traits.some((t) => t.subject === s.id && ["model", "custom"].includes(methodNow(p, t.id)?.how ?? "")));

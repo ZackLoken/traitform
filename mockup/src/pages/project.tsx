@@ -57,9 +57,9 @@ export function Overview() {
     <div className="two">
       <div className="col has-matrix">
         <Head states={page.filter((s) => s.key !== "Person/changed")} title={p.projects.find((x) => x.id === p.open)?.name} />
-        <div className="matrix" style={{ gridTemplateColumns: `minmax(110px, 150px) ${v.years.map((y) => v.captures.some((c) => captureYear(p, c) === y) ? "minmax(0, 1fr)" : "minmax(84px, 0.4fr)").join(" ")}`, gridTemplateRows: `auto repeat(${v.orchards.length}, minmax(64px, 1fr))` }}>
+        <div className="matrix" style={{ gridTemplateColumns: `minmax(110px, 150px) ${v.years.map((y) => v.captures.some((c) => captureYear(p, c) === y) ? "minmax(0, 1fr)" : "92px").join(" ")}`, gridTemplateRows: `auto repeat(${v.orchards.length}, minmax(64px, 1fr))` }}>
           <span />
-          {v.years.map((y) => { const s = ofThing(states, ref("page", `year-${y}`))[0]; return <span key={y} className="year">{s ? <Says s={s} plain /> : y}</span>; })}
+          {v.years.map((y) => { const s = ofThing(states, ref("page", `year-${y}`))[0]; return <span key={y} className="year"><b>{y}</b>{s && <i><Says s={s} plain /></i>}</span>; })}
           {v.orchards.map((o) => (
             <Fragment key={o.id}>
               <span className="orchard"><Name of={ref("orchard", o.id)} /><i>{o.crops.map((c) => index(p).crop.get(c)?.name).join(", ")}</i></span>
@@ -126,7 +126,8 @@ export function Orchards() {
         <Head states={states} at={at}><Filtered /></Head>
         {blocks.length > 0 && <div className="facts low">{blocks.map((s, i) => <span key={i} className="fact"><Says s={s} plain /></span>)}</div>}
         {by === "orchard" && (
-          <><div className="short-list" style={{ height: 30 + v.orchards.length * 34 }}><List<Orchard> label="Orchard" rows={needsFirst(v.orchards, states, (o) => ref("orchard", o.id))} refOf={(o) => ref("orchard", o.id)} states={list} hand={held?.id} columns={[
+          <><div className="short-list" style={{ height: 30 + v.orchards.length * 34 }}><List<Orchard> label="Orchard" rows={needsFirst(v.orchards, states, (o) => ref("orchard", o.id))} refOf={(o) => ref("orchard", o.id)} states={list.filter((s) => s.key !== "Orchard/several crops in it")} hand={held?.id} columns={[
+            { name: "Crops", get: (o) => { const s = ofThing(list, ref("orchard", o.id)).find((x) => x.key === "Orchard/several crops in it"); return s ? <Says s={s} plain /> : crop.get(o.crops[0])?.name; } },
             { name: "Plots", n: true, get: (o) => count(o.rows * o.perRow) }, { name: "Plants", n: true, get: (o) => count((plantsIn.get(o.id) ?? []).filter((x) => x.state !== "replaced").length) }, { name: "Images", n: true, get: (o) => count(imagesAt(p, o.id, ids)) },
             { name: "Dead", n: true, get: (o) => (plantsIn.get(o.id) ?? []).filter((x) => x.state === "dead").length }, { name: "Empty", n: true, get: (o) => (o.listed ? empties(p, o).length : "") },
           ]} /></div>{orchard && <Field orchard={orchard} color={(x) => HUES[Math.max(0, orchard.crops.indexOf(x.crop))]} tell={(x) => (x.accession ? nameOf(p, ref("accession", x.accession)) : "No accession")} onPick={(x) => go({ page: "project/plant", of: x.id })} />}</>

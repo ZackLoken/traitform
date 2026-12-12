@@ -2,7 +2,7 @@ import { turn } from "../app/store";
 import { painter, sayAt, Share, Spread } from "../draw/charts";
 import { Field } from "../draw/Field";
 import {
-  between, type Capture, type Day, day, type Evaluation, imageAt, imageId, imagesOfPlant, index, judged, measure, type Method, methodNow, modelName, type Plant, type PlantValue, type Program, ref, type Reference, resultOf, sayValue, standingOf, type Trait, yearOf, yearsMeasured, yearsOf,
+  between, type Capture, type Day, day, type Evaluation, imageAt, imageId, imagesOfPlant, index, judged, measure, type Method, methodNow, modelName, orchardName, type Plant, type PlantValue, type Program, ref, type Reference, resultOf, sayValue, standingOf, type Trait, yearOf, yearsMeasured, yearsOf,
 } from "../program";
 import { ofPage, ofThing } from "../states";
 import { Big, Filtered, Head, List, needsFirst, Panel, Row, Sized, Table, useHand } from "../ui/parts";
@@ -13,12 +13,14 @@ import { Empty, Example, exampleOf, Marked, Section, useAll } from "./kit";
 export const GIVES: Record<Trait["kind"], string> = { date: "A day", percent: "A percent", size: "A size", count: "A count", rating: "A level", category: "A name", presence: "Yes or no", "3D size": "A 3D size", "from other traits": "A ratio", "not from images": "A field value", number: "A number" };
 const HOW: Record<Method["how"], string> = { people: "By people, from images", model: "With a model", points: "From points or heights", traits: "From other traits", custom: "Custom steps", field: "From the field" };
 export const howOf = (p: Program, t: Trait) => { const m = methodNow(p, t.id); return m ? HOW[m.how] : "No method yet"; };
-/** How far a trait's numbers can be trusted, in one or two words. */
+/** The orchards and the year an evaluation is of. */
+export const coversOf = (p: Program, e: Evaluation): string => `${e.orchards.map((o) => orchardName(p, o)).join(", ")}, ${e.year}`;
+/** How far a trait's numbers can be trusted, in one or two words. Where the page is of no one year, it says what it is validated for. */
 export function Trust({ p, t, orchard, year }: { p: Program; t: Trait; orchard?: string; year?: number }) {
   const s = standingOf(p, t.id, orchard, year);
   const words = { validated: "Validated", "not validated": "Not validated", "not evaluated": "Not evaluated", "by people": "By people", reference: "Reference", none: "" }[s.state];
   const cls = { validated: "good", "not validated": "warn", "not evaluated": "soft", "by people": "soft", reference: "soft", none: "" }[s.state];
-  return <Link to={s.evaluation ? { page: "results/evaluation", of: s.evaluation.id } : undefined} className={cls}>{words}</Link>;
+  return <Link to={s.evaluation ? { page: "results/evaluation", of: s.evaluation.id } : undefined} className={cls}>{s.evaluation && year === undefined ? `${words} for ${coversOf(p, s.evaluation)}` : words}</Link>;
 }
 
 export function Traits() {

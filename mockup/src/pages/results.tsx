@@ -1,14 +1,12 @@
 import { useMemo } from "react";
 
 import { go, turn } from "../app/store";
-import { isCommand } from "../commands/registry";
-import { cellOf } from "../design";
 import { Axis, endsOf, namesOf, painter, Plants, sayAt, Scatter, Share, spanFor, Spread } from "../draw/charts";
 import { Field, Key, Ramp } from "../draw/Field";
 import {
   captureYear, day, type Evaluation, type Export, index, isClose, judged, middle, nameOf, orchardName, personName, type Plant, type PlantValue, plotName, type Program, ref, type Reference, resultOf, sayGap, sayValue, type Selection, standingOf, type Trait, usedBy, yearOf, yearsMeasured,
 } from "../program";
-import { asksFor, measuredIn, missesOf, ofPage, ofThing, type State, type View, viewOf, wordsOf, yearOfResult } from "../states";
+import { asksFor, measuredIn, missesOf, ofPage, ofThing, type View, viewOf, yearOfResult } from "../states";
 import { Bar, type Column, Filtered, Head, List, needsFirst, Panel, Row, Sized, Table, useHand } from "../ui/parts";
 import { Command, Link, Name, Needs, Says, Who } from "../ui/said";
 import { count, several } from "../words";
@@ -91,13 +89,12 @@ export function Result_() {
   const reasons = new Map<string, PlantValue[]>();
   for (const x of own) if (x.n === null) reasons.set(x.blank ?? "", [...(reasons.get(x.blank ?? "") ?? []), x]);
   const span = spanFor(own);
-  const aside = lines.some((l) => l.values.some((x) => x.n === null));
   const cols: Column<Line>[] = [
     { name: " ", n: true, get: (l) => <span className="faint">{lines.indexOf(l) + 1}</span> },
     { name: BY[by].replace(/ies$/, "y").replace(/s$/, ""), get: (l) => <Name of={ref(l.kind, l.id)}>{l.kind === "plant" ? `${plotName(index(p).plant.get(l.id) as Plant)}` : undefined}</Name> },
-    ...(by === "plant" ? [] : [{ name: "Plants", n: true, get: (l: Line) => l.values.length }]),
+    ...(by === "plant" ? [] : [{ name: "Plants", n: true, get: (l: Line) => l.values.length }, { name: "No value", n: true, get: (l: Line) => { const n = l.values.filter((x) => x.n === null).length; return n || <span className="faint">0</span>; } }]),
     { name: t.kind === "presence" ? "With it" : by === "plant" ? "Value" : "Middle", n: true, get: (l) => <b>{by === "plant" ? sayValue(p, t, l.values[0]) : sayMid(p, t, l.mid as number, year)}</b> },
-    { name: "Each plant", head: <Sized className="line-in">{(w) => <Axis w={w} p={p} t={t} span={span} year={year} aside={aside} />}</Sized>, w: 260, grows: true, get: (l) => <Sized className="line-in">{(w) => <Plants w={w} p={p} t={t} values={l.values} span={span} allowed={by === "plant" ? 0 : t.allowed} aside={aside} />}</Sized> },
+    { name: "Each plant", head: <Sized className="line-in">{(w) => <Axis w={w} p={p} t={t} span={span} year={year} />}</Sized>, w: 260, grows: true, get: (l) => <Sized className="line-in">{(w) => <Plants w={w} p={p} t={t} values={l.values} span={span} allowed={by === "plant" ? 0 : t.allowed} />}</Sized> },
   ];
   return (
     <div className="two">
@@ -247,18 +244,15 @@ export function Exports() {
   const rows = needsFirst([...p.exports].sort((a, b) => (a.on < b.on ? 1 : -1)), states, (x) => ref("export", x.id));
   const x = rows.find((y) => y.id === here.of) ?? rows[0];
   useHand(x ? ref("export", x.id) : null);
-  const held = p.traits.map((t) => [t, ofThing(states, ref("result", t.id))] as [Trait, State[]]).filter(([, s]) => s.length);
-  const causes = [...new Map(held.flatMap(([, s]) => s.map((z) => [wordsOf(z), z]))).values()];
   if (!p.exports.length) return <Empty states={ofPage(states).filter((s) => s.key === "Export/none")}><Needs all={ofPage(states).filter((s) => s.key !== "Export/none" && asksFor(s))} /></Empty>;
   const t = x && index(p).trait.get(x.of.id);
   const year = x && t ? (yearsMeasured(p, t.id, [Number(x.name.slice(-4))])[0] ?? yearOf(x.on)) : 0;
   const values = t ? resultOf(p, t.id, year).values.filter((y) => y.n !== null) : [];
   return (
     <div className="two">
-      <div className="col scrolls">
-        <Head states={states} />
-        <div className="short-list" style={{ height: 30 + Math.min(rows.length, 10) * 34 }}><List<Export> label="Export" rows={rows} refOf={(y) => ref("export", y.id)} states={states} hand={x?.id} columns={[{ name: "To", get: (y) => TO[y.to]}, { name: "Plants", n: true, get: (y) => count(y.rows) }]} /></div>
-        {causes.map((s) => { const all = held.filter(([, own]) => own.some((z) => wordsOf(z) === wordsOf(s))); const step = cellOf(s.key).step; return <section key={wordsOf(s)} className="part under"><h3><Says s={s} bare={all.length > 1} /></h3><div className="held-back">{all.map(([y]) => <div key={y.id}><Name of={ref("result", y.id)} />{all.length > 1 && step && isCommand(step) && <Command name={step} on={ref("result", y.id)} look="small" />}</div>)}</div></section>; })}
+      <div className="col">
+        <Head states={states.filter((s) => s.on?.kind !== "result")} />
+        <List<Export> label="Export" rows={rows} refOf={(y) => ref("export", y.id)} states={states} hand={x?.id} columns={[{ name: "To", get: (y) => TO[y.to]}, { name: "Plants", n: true, get: (y) => count(y.rows) }, { name: "By", get: (y) => <Who id={y.by} /> }]} />
       </div>
       {x && t && (
         <Panel of={ref("export", x.id)}>

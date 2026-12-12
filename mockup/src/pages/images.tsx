@@ -6,9 +6,9 @@ import { Picture } from "../draw/Picture";
 import {
   type Camera, type Capture, captureYear, type Dataset, day, type Flight, imageAt, imageId, imageOf, type ImageNote, index, nameOf, orchardName, personName, plotName, type Program, type Raster, ref, type Ref, type Sample, whereOf, yearOf,
 } from "../program";
-import { asksFor, imagesIn, ofPage, type State } from "../states";
+import { asksFor, imagesIn, lost, ofPage, ofThing, type State } from "../states";
 import { Filtered, List, needsFirst, Panel, Row, Table, useHand } from "../ui/parts";
-import { Link, Name, Says } from "../ui/said";
+import { Link, Name, Says, Shot } from "../ui/said";
 import { count, several } from "../words";
 import { Empty, useAll } from "./kit";
 
@@ -60,7 +60,7 @@ export function Images() {
   const lower = page.filter((s) => !asksFor(s) && s.go?.find);
   const asks = page.filter(asksFor);
   const on = (s: State) => (here.find ? s.go?.find === here.find && s.go?.by === by : s.go?.by === by && !s.go?.find);
-  const line = (s: State, i: number) => <div key={`${s.key}${i}`} className={`row ${on(s) ? "on" : ""}`}><Says s={s} plain={!asksFor(s)} /></div>;
+  const line = (s: State, i: number) => <div key={`${s.key}${i}`} className={`row ${on(s) ? "on" : ""}`}><Says s={s} plain={!asksFor(s)} />{s.key === "Sample/of an accession and no one plant" && <span className="faint">samples, of no one plant</span>}</div>;
   const held = hand?.kind === "capture" ? capture.get(hand.id) : undefined;
   const pick = (id: string) => turn(dataset ? { at: id } : { of: id }, true);
   return (
@@ -72,15 +72,13 @@ export function Images() {
       </nav>
       <div className="col">
         {(dataset || only || here.find) && <div className="head-row low">{(dataset || only) && <h1>{nameOf(p, dataset ? ref("dataset", dataset) : ref("capture", only as string))}</h1>}<Filtered />{by === "image" && <span className="soft">{count(ids.length)}</span>}</div>}
-        {by === "dataset" && <List<Dataset> label="Dataset" rows={rows as Dataset[]} refOf={(d) => ref("dataset", d.id)} states={states} hand={inHand?.id} tall={40} columns={[
-          { name: "Dates", get: (d) => spanOfDays(v.captures.filter((c) => c.dataset === d.id)) }, { name: "Images", n: true, get: (d) => count(imagesIn(v.captures.filter((c) => c.dataset === d.id))) },
-        ]} />}
+        {by === "dataset" && <div className="rows sets">{(rows as Dataset[]).map((d) => <OneSet key={d.id} p={p} d={d} captures={v.captures.filter((c) => c.dataset === d.id)} states={ofThing(states, ref("dataset", d.id))} on={d.id === inHand?.id} />)}</div>}
         {by === "capture" && <List<Capture> label="Date" rows={rows as Capture[]} refOf={(c) => ref("capture", c.id)} states={states} hand={hand?.id} onHand={(c) => pick(c.id)} columns={[
           { name: "Camera", get: (c) => <Name of={ref("camera", c.camera)} /> }, { name: "From", get: (c) => (c.flight ? <Name of={ref("flight", c.flight)}>Drone</Name> : words(c.from)) }, { name: "Plants", n: true, get: (c) => count(c.plants.length) }, { name: "Images", n: true, get: (c) => <Link to={{ page: "project/images", by: "image", of: c.id }}>{count(c.count)}</Link> },
         ]} />}
         {by === "flight" && <List<Flight> label="Flight" rows={rows as Flight[]} refOf={(f) => ref("flight", f.id)} states={states} hand={inHand?.id} columns={[{ name: "Orchards", get: (f) => <span className="told">{f.orchards.map((o) => <Name key={o} of={ref("orchard", o)} />)}</span> }, { name: "Images", n: true, get: (f) => count(imagesIn(p.captures.filter((c) => c.flight === f.id))) }]} />}
         {by === "camera" && <List<Camera> label="Camera" rows={rows as Camera[]} refOf={(k) => ref("camera", k.id)} states={[]} hand={inHand?.id} columns={[{ name: "Image size", get: (k) => k.size.join(" × ") }, { name: "Images", n: true, get: (k) => count(imagesIn(v.captures.filter((c) => c.camera === k.id))) }]} />}
-        {by === "sample" && <List<Sample> label="Sample" rows={rows as Sample[]} refOf={(s) => ref("sample", s.id)} states={[]} hand={inHand?.id} columns={[{ name: "Plant", get: (s) => (s.plant ? <Name of={ref("plant", s.plant)} /> : <span className="faint">None</span>) }, { name: "Accession", get: (s) => (s.accession ? <Name of={ref("accession", s.accession)} /> : <span className="faint">None</span>) }, { name: "Image", get: (s) => <Name of={ref("image", imageId(s.capture, s.i))} /> }]} />}
+        {by === "sample" && <List<Sample> label="Sample" rows={rows as Sample[]} refOf={(s) => ref("sample", s.id)} states={[]} hand={inHand?.id} columns={[{ name: "Plant", get: (s) => (s.plant ? <Name of={ref("plant", s.plant)} /> : <span className="faint">None</span>) }, { name: "Accession", get: (s) => (s.accession ? <Name of={ref("accession", s.accession)} /> : <span className="faint">None</span>) }, { name: "Image", get: (s) => <Shot id={imageId(s.capture, s.i)} /> }]} />}
         {KINDS[by] && <List<Raster> label="Map" rows={rows as Raster[]} refOf={(r) => ref("raster", r.id)} states={states} hand={inHand?.id} columns={[{ name: "Detail", get: (r) => `${r.cm} cm` }, { name: "Map system", get: (r) => r.map ?? <span className="faint">Not stated</span> }, { name: "Flight", get: (r) => <Name of={ref("flight", r.flight)} /> }]} />}
         {by === "image" && <Table<string> label="Images" rows={ids} keyOf={(x) => x} hand={at} onHand={(x) => turn({ at: x }, true)} onOpen={(x) => go({ page: "annotate/image", of: x })} tall={48} columns={[
           { name: " ", w: 64, get: (id) => <Picture id={id} wide={96} /> }, { name: "Image", get: (id) => <Name of={ref("image", id)} /> }, { name: "Date", get: (id) => (p.notes.get(id)?.undated ? "None" : <Name of={ref("capture", whereOf(id)[0])} />) },
@@ -98,6 +96,24 @@ export function Images() {
         </Panel>
       )}
     </div>
+  );
+}
+/** The pictures a dataset is shown by: its dates and scenes spread over the width, the newest first. */
+function shownOf(p: Program, captures: Capture[], most: number): string[] {
+  const scenes = new Map<string, Capture[]>();
+  for (const c of [...captures].sort((a, b) => (a.day < b.day ? 1 : -1))) if (!lost(p, [c]).length) scenes.set(`${c.orchard}/${c.scene}`, [...(scenes.get(`${c.orchard}/${c.scene}`) ?? []), c]);
+  const all: string[] = [];
+  for (let k = 0; all.length < most && k < 40; k += 1) for (const own of scenes.values()) { const c = own[k % own.length]; const i = 6 + Math.floor(k / own.length) * 29; if (all.length < most && i < c.count) all.push(imageId(c.id, i)); }
+  return [...new Set(all)];
+}
+/** One dataset: its name, what it holds, what is true of it, and its pictures. */
+function OneSet({ p, d, captures, states, on }: { p: Program; d: Dataset; captures: Capture[]; states: State[]; on: boolean }) {
+  const shown = shownOf(p, captures, 12);
+  return (
+    <section className={`set ${on ? "on" : ""}`} data-row={d.id} onClick={() => turn({ of: d.id, by: "dataset" }, true)} onDoubleClick={() => go({ page: "project/images", of: d.id })}>
+      <header><h2>{states.filter((s) => s.title).map((s) => <Says key={s.key} s={s} plain />)}{!states.some((s) => s.title) && <Name of={ref("dataset", d.id)} />}</h2><span className="soft">{spanOfDays(captures)}</span><span className="soft">{several(imagesIn(captures), "image")}</span><span className="told">{states.filter((s) => !s.title).map((s, i) => <Says key={i} s={s} short />)}</span></header>
+      {shown.length > 0 && <div className="strip-of">{shown.map((id) => <Picture key={id} id={id} wide={320} />)}</div>}
+    </section>
   );
 }
 const firstOf = (c: Capture): string => imageId(c.id, Math.min(6, c.count - 1));

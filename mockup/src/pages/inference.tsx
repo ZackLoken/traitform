@@ -8,7 +8,7 @@ import {
 import { imagesIn, latest, lost, ofPage, readBy, readerIn, visitsFor } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Bar, Big, Head, List, needsFirst, Panel, Row, Table, useHand } from "../ui/parts";
-import { Link, Name, Says, Who } from "../ui/said";
+import { Link, Name, Says, Shot, Who } from "../ui/said";
 import { count } from "../words";
 import { Empty, Marks, useAll } from "./kit";
 import { Both, sayMinutes } from "./training";
@@ -34,7 +34,7 @@ export function Found({ p, id, s, m, wide }: { p: Program; id: string; s: Subjec
   const image = imageOf(p, id) as Image;
   const c = index(p).capture.get(whereOf(id)[0]) as Capture;
   const got = shapesOn(p, c, image, s).predictions.find((x) => x.model.id === m.id)?.shapes.length ?? 0;
-  return <figure><Picture id={id} wide={wide}><Marks p={p} id={id} s={s} model /></Picture><figcaption><Name of={ref("image", id)} /><span>{s.drawn === "whole image" ? s.values[wholeValue(p, c, image, s, m)]?.name : `${got} found`}</span></figcaption></figure>;
+  return <figure><Picture id={id} wide={wide}><Marks p={p} id={id} s={s} model /></Picture><figcaption><Shot id={id} /><span>{s.drawn === "whole image" ? s.values[wholeValue(p, c, image, s, m)]?.name : `${got} found`}</span></figcaption></figure>;
 }
 
 export function Inferences() {
@@ -110,7 +110,7 @@ export function NewInference() {
       <div className="col panel-col">
         <div className="head-row low"><h3>{whole ? "On three validation images" : `Confidence ${threshold}, on three validation images`}</h3>{!whole && <span className="keys"><span><i className="line" />Label</span><span><i className="line dashed" />Found</span></span>}</div>
         {!whole && <div className="bigs"><Big n={off.reduce((n, x) => n + x.missed, 0)}>{`missed of ${off.reduce((n, x) => n + x.n, 0)}`}</Big><Big n={off.reduce((n, x) => n + x.extra, 0)}>extra</Big></div>}
-        <div className="stack grow-in">{val.map((id) => (whole ? <Found key={id} p={p} id={id} s={s} m={m} wide={640} /> : <figure key={id}><Picture id={id} wide={640}><Both p={p} id={id} s={s} m={m} /></Picture><figcaption><Name of={ref("image", id)} /></figcaption></figure>))}{!val.length && <div className="none-yet">No labeled image to try it on</div>}</div>
+        <div className="stack grow-in">{val.map((id) => (whole ? <Found key={id} p={p} id={id} s={s} m={m} wide={640} /> : <figure key={id}><Picture id={id} wide={640}><Both p={p} id={id} s={s} m={m} /></Picture><figcaption><Shot id={id} /></figcaption></figure>))}{!val.length && <div className="none-yet">No labeled image to try it on</div>}</div>
         {here.at === "all" && <div>{choicesFor(p, s.id).filter((c) => ["tile", "overlap", "batch"].includes(c.id)).map((c) => <Row key={c.id} name={c.name}>{c.value}</Row>)}</div>}
       </div>
     </div>

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 
-import { index, noise, type Orchard, type Plant, type Program, type Raster, seed, spread, truthOf, yearOf } from "../program";
-import { reach, tone } from "./Field";
+import { crownOf, index, noise, type Orchard, type Plant, pointsOn, type Program, type Raster, seed, spread, touching, truthOf, yearOf } from "../program";
+import { tone } from "./Field";
 
 /** A plant and its neighbors as points in meters, and the same ground as a surface of heights. */
 
@@ -19,7 +19,7 @@ function standOf(p: Program, r: Raster, o: Orchard, id: string, thin: boolean): 
   const tilt: [number, number] = [0.02 + noise(seed(o.id), 1) * 0.05, 0.02];
   const slope = (x: number, y: number) => tilt[0] * x + tilt[1] * y + 0.05 * Math.sin(x * 1.3 + s) * Math.cos(y * 0.9);
   const [ax, ay] = o.apart;
-  const around = (index(p).plantsIn.get(o.id) ?? []).filter((x) => Math.abs(x.row - me.row) <= 1 && Math.abs(x.col - me.col) <= 3 && x.state !== "replaced").map((x) => ({ x, at: [(x.col - me.col) * ax, (x.row - me.row) * ay] as [number, number], high: heightOf(p, x, yearOf(r.day)), wide: reach(p, x, o) * 1.15 }));
+  const around = (index(p).plantsIn.get(o.id) ?? []).filter((x) => Math.abs(x.row - me.row) <= 1 && Math.abs(x.col - me.col) <= 3 && x.state !== "replaced").map((x) => ({ x, at: [(x.col - me.col) * ax, (x.row - me.row) * ay] as [number, number], high: heightOf(p, x, yearOf(r.day)), wide: crownOf(p, x, o) }));
   const points: P[] = [];
   const [rx, ry] = [ax * 3.6, ay * 1.7];
   let n = 0;
@@ -35,9 +35,11 @@ function standOf(p: Program, r: Raster, o: Orchard, id: string, thin: boolean): 
     const kind = mine ? MINE : OTHER;
     const base = slope(...q.at);
     if (q.x.state === "dead") { for (let i = 0; i < 160; i += 1) points.push([q.at[0] + bell() * 0.05, q.at[1] + bell() * 0.05, base + next() * q.high * 0.5, OTHER]); continue; }
-    const limbs = Array.from({ length: 14 }, (_, i) => ({ a: next() * 6.283, from: q.high * (0.2 + next() * 0.3), up: 0.4 + next() * 0.6, out: i ? 0.5 + next() * 0.5 : 0.06 }));
-    const many = thin && mine ? 140 : mine ? 9000 : 2600;
-    for (let i = 0; i < many * 0.05; i += 1) { const a = next() * 6.283; points.push([q.at[0] + Math.cos(a) * 0.04, q.at[1] + Math.sin(a) * 0.04, base + next() * q.high * 0.5, kind]); }
+    const meets = touching(p, q.x);
+    const toward = meets ? (meets.col > q.x.col ? 0 : Math.PI) : null;
+    const limbs = Array.from({ length: 14 }, (_, i) => (toward !== null && i > 11 ? { a: toward + (i - 12.5) * 0.2, from: q.high * 0.3, up: 0.35 + (i - 12) * 0.3, out: 1.1 } : { a: next() * 6.283, from: q.high * (0.2 + next() * 0.3), up: i ? 0.4 + next() * 0.6 : 1.04, out: i ? 0.5 + next() * 0.5 : 0.06 }));
+    const many = (thin && mine ? 140 : mine ? pointsOn(id) : 2600) * 0.95;
+    for (let i = 0; i < many / 19; i += 1) { const a = next() * 6.283; points.push([q.at[0] + Math.cos(a) * 0.04, q.at[1] + Math.sin(a) * 0.04, base + next() * q.high * 0.5, kind]); }
     if (index(p).crop.get(q.x.crop)?.plant === "tree") for (let i = 0; i < many * 0.06; i += 1) { const a = next() * 6.283; points.push([q.at[0] + Math.cos(a) * 0.09, q.at[1] + Math.sin(a) * 0.09, base + next() * 1.1, TUBE]); }
     for (let i = 0; i < many; i += 1) {
       const l = limbs[Math.floor(next() * limbs.length)];
@@ -52,7 +54,7 @@ function standOf(p: Program, r: Raster, o: Orchard, id: string, thin: boolean): 
   for (const q of points) if (Math.hypot(q[0], q[1]) < (mine?.wide ?? 1) * 1.1) counts[q[3]] = (counts[q[3]] ?? 0) + 1;
   return { high: mine?.high ?? 2.6, wide: mine?.wide ?? 1, points, slope, around, counts, thin };
 }
-export const CLASSES: [string, number, string][] = [["Plant", MINE, "#78b87e"], ["Ground", GROUND, "#a08a5c"], ["Low vegetation", LOW, "#7f8f58"], ["Tree shelter", TUBE, "#c4bca8"]];
+export const CLASSES: [string, number, string][] = [["Ground", GROUND, "#a08a5c"], ["Low vegetation", LOW, "#7f8f58"], ["Tree shelter", TUBE, "#c4bca8"]];
 const INK: Record<number, [number, number, number]> = { [GROUND]: [124, 108, 84], [LOW]: [110, 124, 80], [OTHER]: [92, 108, 94], [MINE]: [132, 198, 136], [TUBE]: [200, 192, 172] };
 
 type Eye = (x: number, y: number, z: number) => [number, number, number] | null;
@@ -141,7 +143,6 @@ export function Slice({ w, h, s, said, unseen }: { w: number; h: number; s: Stan
   const zero = s.slope(0, 0);
   const x = (v: number) => mid + v * k;
   const y = (z: number) => h - 22 - (z - zero + span * 0.06) * k;
-  const arm = x(Math.min(s.wide * 1.35, (w * 0.5 - 96) / k));
   const points = useDrawn(w, h, (ctx) => {
     for (const q of s.points) {
       if (Math.abs(q[1]) > Math.max(0.25, s.wide * 0.3)) continue;
@@ -157,9 +158,9 @@ export function Slice({ w, h, s, said, unseen }: { w: number; h: number; s: Stan
       {points}
       <svg width={w} height={h} className="plot over" aria-label={`Slice, ${said}`}>
         <path d={Array.from({ length: 121 }, (_, i) => -span * 2 + (i / 120) * span * 4).filter((v) => x(v) > -4 && x(v) < w + 4).map((v, i) => `${i ? "L" : "M"}${x(v)} ${y(s.slope(v, 0))}`).join("")} className={`ground-line ${unseen ? "dashed" : ""}`} />
-        <line x1={x(-s.wide)} x2={arm} y1={y(zero + s.high)} y2={y(zero + s.high)} className="top-line" /><line x1={arm} x2={arm} y1={y(zero)} y2={y(zero + s.high)} className="top-line thin" />
-        <circle cx={arm} cy={y(zero + s.high)} r={5} className="top-dot" /><circle cx={arm} cy={y(zero)} r={5} className="ground-dot" />
-        <text x={arm + 12} y={y(zero + s.high / 2) + 5} className="strong">{said}</text>
+        <line x1={x(-s.wide)} x2={x(s.wide)} y1={y(zero + s.high)} y2={y(zero + s.high)} className="top-line" /><line x1={mid} x2={mid} y1={y(zero)} y2={y(zero + s.high)} className="height-line" />
+        <circle cx={mid} cy={y(zero + s.high)} r={5} className="top-dot" /><circle cx={mid} cy={y(zero)} r={5} className="ground-dot" />
+        <text x={mid + 10} y={y(zero + s.high) - 9} className="strong halo">{said}</text>
         {unseen && <text x={10} y={h - 6} className="soft">{unseen}</text>}
       </svg>
     </>

@@ -1,7 +1,7 @@
 import type { Here } from "../app/here";
 import {
-  type Capture, captureYear, countSides, day, foundIn, imageId, type Image, imageOf, index, isClose, judged, type Labeling, labelCount, labelingOn, labelsIn, methodNow, middle, type Model, modelName, nameOf, offeredIn, once, orchardName,
-  personName, type Program, queueOf, type Raster, ref, resultOf, shapesOn, shared, sidesOf, standingOf, subjectName, TODAY, type Trait, unreviewed, whereOf, wholeValue, yearOf, yearsOf,
+  type Capture, captureYear, countSides, day, foundIn, freeMemory, imageId, type Image, imageOf, index, isClose, judged, type Labeling, labelCount, labelingOn, labelsIn, methodNow, middle, type Model, modelName, nameOf, offeredIn, once, orchardName,
+  personName, type Program, queueOf, type Raster, ref, resultOf, shapesOn, shared, sidesOf, standingOf, subjectName, pointsOn, TODAY, touching, type Trait, unreviewed, USUAL, whereOf, wholeValue, yearOf, yearsOf,
 } from "../program";
 import { imagesIn, isHere, lost, many, st, type State, type View, when } from "./state";
 
@@ -86,7 +86,8 @@ function mosaic(p: Program, r: Raster): State[] {
 /** The plant in a cloud that is in hand: the one asked for, or one that touches its neighbor. */
 export function treeIn(p: Program, r: Raster, asked?: string): string {
   const own = index(p).plantsIn.get(r.orchard)?.filter((x) => x.nth === 1 && x.state === "alive") ?? [];
-  return own.find((x) => x.id === asked)?.id ?? own[Math.floor(own.length / 2) + 7]?.id ?? "";
+  const late = own.slice(Math.floor(own.length / 2));
+  return (own.find((x) => x.id === asked) ?? late.find((x) => touching(p, x)) ?? late[0])?.id ?? "";
 }
 export const cloudInHand = (p: Program, here: Here, v: View): Raster | undefined =>
   index(p).raster.get(here.of ?? "") ?? p.rasters.filter((r) => r.kind === "Point cloud" && v.ids.has(r.orchard)).slice(-1)[0] ?? p.rasters.filter((r) => r.kind !== "Orthomosaic" && v.ids.has(r.orchard))[0];
@@ -97,17 +98,16 @@ export function cloud(p: Program, here: Here, v: View): State[] {
   if (!r) return [];
   const id = treeIn(p, r, here.at);
   const x = index(p).plant.get(id);
-  const beside = index(p).plantsIn.get(r.orchard)?.find((y) => y.row === x?.row && y.col === (x?.col ?? 0) + 1 && y.state === "alive");
+  const beside = x && touching(p, x);
   const ground = p.rasters.find((g) => g.kind === "Ground model" && g.orchard === r.orchard);
   const points = r.kind === "Point cloud";
   return [
     ...when(points && r.here && !tooFew(p, id), "Point cloud/one", { n: pointsOn(id) }), ...when(points && !r.here, "Point cloud/not_found"), ...when(points && r.redone, "Point cloud/changed", { date: day(r.redone ?? TODAY) }),
-    ...when(beside && id.length % 2 === beside?.id.length % 2 && r.here, "Point cloud/two canopies that touch", { n: String(beside?.plot) }, { go: { page: "annotate/cloud", of: r.id, at: beside?.id } }),
+    ...when(beside && r.here, "Point cloud/two canopies that touch", { n: String(beside?.plot) }, { go: { page: "annotate/cloud", of: r.id, at: beside?.id } }),
     ...when(points && tooFew(p, id), "Point cloud/too few points"), ...when(points && r.off > 0.5, "Point cloud/laid off the plant positions", { n: r.off.toFixed(1) }),
     ...when(!points && ground && r.kind !== "Ground model", "Height model/the ground from another flight", { date: day(ground?.day ?? TODAY) }), ...when(ground?.gaps.includes(id), "Height model/no ground under the canopy"),
   ];
 }
-const pointsOn = (id: string): number => 8400 + ([...id].reduce((n, c) => n * 31 + c.charCodeAt(0), 7) % 6200);
 
 export function queue(p: Program, _: Here, v: View): State[] {
   const all = queueOf(p).filter((w) => inView(p, v, whereOf(w.image)[0]));
@@ -172,7 +172,7 @@ export function runs(p: Program): State[] {
   const twinned = new Set(p.runs.filter((r) => p.runs.some((x) => x !== r && x.n === r.n)).map((r) => r.id));
   return [
     ...when(!p.runs.length, "Training run/none"), ...when(p.runs.length > 1, "Training run/many", { n: p.runs.length }), ...when(p.sweeps.length > 1, "Hyperparameter sweep/many", { n: p.sweeps.length }),
-    ...when(!p.system.gpu && p.runs.length, "System/none"), ...when(p.system.gpu, "System/one", { n: [(p.system.memory - p.system.used).toFixed(1), p.system.memory] }),
+    ...when(!p.system.gpu && p.runs.length, "System/none"), ...when(p.system.gpu, "System/one", { n: [freeMemory(p).toFixed(1), p.system.memory] }),
     ...p.runs.flatMap((r) => {
       const on = ref("run", r.id);
       return [
@@ -214,8 +214,6 @@ export const taught = (p: Program, asked?: string): Trait | undefined => {
 };
 /** The images a split needs before it has some on each side. */
 const NEEDED = 30;
-/** The GPU memory a run takes at the suggested tile size. */
-const GB = 2.2;
 
 export function newRun(p: Program, here: Here): State[] {
   const t = taught(p, here.of);
@@ -238,7 +236,7 @@ export function newRun(p: Program, here: Here): State[] {
     ...when(unheld, "Split/a year or an orchard on one side alone", { name: unheld ? orchardName(p, unheld.id) : "" }, { on: ref("page", "split") }), ...many(imagesIn(strange), "Camera/changed", { on: ref("page", "split") }),
     st("Parameter/one", {}, { on: ref("page", "tile"), title: true }), st("Parameter/many", {}, { go: { page: "training/new", of: t.id, at: "all" } }), st("Parameter/changed", { n: 1280 }, { on: ref("page", "tile") }),
     st("Parameter/suggested with its reason", {}, { on: ref("page", "architecture") }), ...when(p.refused, "Parameter/not allowed", { why: p.refused?.why }, { on: ref("page", p.refused?.parameter ?? "") }),
-    ...when(running && p.system.memory - p.system.used < GB, "System/changed", { n: String(running?.n) }),
+    ...when(p.system.gpu && running && freeMemory(p) < USUAL.memory, "System/changed", { n: String(running?.n) }),
   ];
 }
 
@@ -442,7 +440,8 @@ export function compare(p: Program, here: Here): State[] {
   return both.length > 2 ? [st("Result/compared with another year or orchard", { n: [rho.toFixed(2), both.length] })] : [st("Result/no accession in both", {}, { go: { page: "project/orchards", by: "family" } })];
 }
 
-export function exports(p: Program): State[] {
+export function exports(p: Program, here: Here, v: View): State[] {
+  const picked = here.ask === "Export" ? p.traits.filter((t) => (here.about ?? "").split(",").includes(`result:${t.id}`)) : [];
   const held = (t: Trait): State[] => {
     const on = ref("result", t.id);
     const s = standingOf(p, t.id);
@@ -464,7 +463,7 @@ export function exports(p: Program): State[] {
         ...when(methodNow(p, x.of.id)?.how === "people", "Export/made by people", {}, { on }),
       ];
     }),
-    ...p.traits.filter((t) => yearsOf(p).some((y) => resultOf(p, t.id, y).measured) && methodNow(p, t.id)?.how !== "field").flatMap(held),
+    ...picked.filter((t) => methodNow(p, t.id)?.how !== "field" && measuredIn(p, t, v)).flatMap(held),
   ];
 }
 

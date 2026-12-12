@@ -2,7 +2,7 @@ import { Maximize } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useApp } from "../app/store";
-import { empties, index, noise, type Orchard, type Plant, plotName, seed, truthOf, yearsOf } from "../program";
+import { crownOf, empties, index, type Orchard, type Plant, plotName, seed } from "../program";
 import { Sized } from "../ui/parts";
 import { crown, ground } from "./scene";
 
@@ -26,13 +26,6 @@ interface Paint {
 }
 interface Spot { x: Plant; at: [number, number]; r: number }
 
-/** How wide a plant stands, in meters. */
-export function reach(p: ReturnType<typeof useApp.getState>["program"], x: Plant, o: Orchard): number {
-  const t = p.traits.find((y) => y.kind === "3D size" && y.crop === x.crop);
-  const big = t ? Math.min(1.5, truthOf(p, t, x, yearsOf(p).slice(-1)[0]) / t.mean) : 1;
-  return Math.min(...o.apart) * (0.27 + noise(seed(x.id), 2) * 0.09) * big;
-}
-
 function Map_({ w, h, paint }: { w: number; h: number; paint: Paint }) {
   const { orchard: o, color, lit, tell, write, onPick, mosaic, still, near } = paint;
   const p = useApp((s) => s.program);
@@ -43,7 +36,7 @@ function Map_({ w, h, paint }: { w: number; h: number; paint: Paint }) {
   const turned = (deep > long) !== (h > w);
   const [fw, fh] = turned ? [deep, long] : [long, deep];
   const place = useCallback((row: number, col: number, shift = 0): [number, number] => { const [x, y] = [(col + 0.5) * ax + shift, (row + 0.5) * ay]; return turned ? [y, x] : [x, y]; }, [ax, ay, turned]);
-  const spots = useMemo<Spot[]>(() => (index(p).plantsIn.get(o.id) ?? []).filter((x) => x.state !== "replaced").map((x) => ({ x, at: place(x.row, x.col, x.of > 1 ? (x.nth - (x.of + 1) / 2) * ax * 0.42 : 0), r: reach(p, x, o) })), [p, o, place, ax]);
+  const spots = useMemo<Spot[]>(() => (index(p).plantsIn.get(o.id) ?? []).filter((x) => x.state !== "replaced").map((x) => ({ x, at: place(x.row, x.col, x.of > 1 ? (x.nth - (x.of + 1) / 2) * ax * 0.42 : 0), r: crownOf(p, x, o) })), [p, o, place, ax]);
   const gaps = useMemo(() => (o.listed ? empties(p, o).map((e) => place(e.row, e.col)) : []), [p, o, place]);
   const fit = useMemo(() => { const k = Math.min((w - 16) / fw, (h - 16) / fh); return { k, x: (w - fw * k) / 2, y: (h - fh * k) / 2 }; }, [w, h, fw, fh]);
   const [view, setView] = useState(fit);

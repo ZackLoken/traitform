@@ -125,7 +125,7 @@ export interface Proposals { id: string; subject: string; capture: string; image
 export interface Shape {
   id: string; subject: string; value: string | null; at: { box?: [number, number, number, number]; polygon?: Point[]; point?: Point };
   layer: string; by: string; on: Day; sure: number | null;
-  review: { what: "Accepted" | "Rejected"; by: string; on: Day } | null; edited?: Act; flag?: string;
+  review: Ruling | null; edited?: Act; flag?: string;
 }
 
 export type Side = "Train" | "Val" | "Holdout";
@@ -170,7 +170,11 @@ export interface ProjectFile { id: string; name: string; folder: string; kind: "
 export interface IssueReport { id: string; on: Day; text: string; by: string; saved?: Day }
 export interface Flag { id: string; image: string; item: number; text: string; by: string; on: Day; resolved?: Act }
 export interface Event { id: string; on: Day; text: (string | Ref)[]; isNew: boolean }
-export interface Deed { id: string; on: Day; by: string; what: string; of: Ref | null }
+/** Something a person or the agent did. Small ones of a kind that follow each other share `joins` and are one line, of `n`. */
+export interface Deed { id: string; on: Day; by: string; what: string; of: Ref | null; joins?: string; n?: number }
+export interface Ruling { what: "Accepted" | "Rejected"; by: string; on: Day }
+/** What people changed of one subject on one image: its labels as they now are, what they ruled of proposals and predictions, and the value of the whole image. */
+export interface Edited { labels?: Shape[]; ruled?: Record<string, Ruling>; whole?: string | null }
 export interface System { gpu: string | null; memory: number; used: number; disk: number; diskLeft: number }
 
 export interface Program {
@@ -191,6 +195,8 @@ export interface Program {
   /** A choice for a run that cannot be taken, and why. */
   refused: { parameter: string; why: string } | null;
   agentReady: boolean; excluded: Map<string, string>;
+  /** What people changed on images here, by `image/subject`, and what was done here, the last first. */
+  edited: Map<string, Edited>; done: Deed[];
   /** How wide the person left the column of panes, in pixels, where it was moved. */
   column?: number;
 }

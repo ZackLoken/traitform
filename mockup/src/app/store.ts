@@ -1,6 +1,7 @@
 import { create } from "zustand";
 
-import { emptyProgram, largeProgram, type Names, type Photo, type Program, type Ref, smallProgram, troubledProgram } from "../program";
+import { changed, emptyProgram, largeProgram, type Names, type Photo, type Program, type Ref, smallProgram, troubledProgram, watched } from "../program";
+import type { Step } from "./act";
 import { placeOf, settled } from "./places";
 import { type Here, homeOf, readHere, type To, writeHere } from "./here";
 
@@ -24,20 +25,28 @@ interface App {
   wide: number;
   /** The page last used in each place. */
   last: Record<string, To>;
+  /** The changes made here, the last one last, and those taken back, the next one first. */
+  past: Step[];
+  ahead: Step[];
 }
 
 let names: Names;
 let photos: Photo[] = [];
-const made = new Map<string, Program>();
-function programOf(here: Here): Program {
-  const key = `${here.program}/${here.photos}`;
-  const own = here.photos === "drawn" ? [] : photos;
+type Made = Pick<App, "program" | "past" | "ahead">;
+const made = new Map<string, Made>();
+const keyOf = (here: Here): string => `${here.program}/${here.photos}`;
+function programOf(here: Here): Made {
+  const key = keyOf(here);
+  const taken = here.photos === "drawn" ? [] : photos;
   const had = made.get(key);
   if (had) return had;
-  const program = here.program === "large" ? largeProgram(names, own) : here.program === "trouble" ? troubledProgram(names, own) : here.program === "small" ? smallProgram(names) : emptyProgram(here.program, names);
-  made.set(key, program);
-  return program;
+  const program = watched(here.program === "large" ? largeProgram(names, taken) : here.program === "trouble" ? troubledProgram(names, taken) : here.program === "small" ? smallProgram(names) : emptyProgram(here.program, names));
+  const own = { program, past: [], ahead: [] };
+  made.set(key, own);
+  return own;
 }
+/** Keep what was done in this program for when it is opened again. */
+export const keep = (): void => { const { here, program, past, ahead } = useApp.getState(); made.set(keyOf(here), { program, past, ahead }); };
 
 export const useApp = create<App>(() => ({}) as App);
 const fresh = { tool: "Select" as const, look: WHOLE, searching: false };
@@ -53,10 +62,10 @@ export function start(named: Names, taken: Photo[]): void {
   photos = taken;
   const arrive = (depth: number) => {
     const asked = readHere(window.location.search);
-    const program = programOf(asked);
-    const here = settled(asked, program);
+    const now = programOf(asked);
+    const here = settled(asked, now.program);
     window.history.replaceState({ depth }, "", writeHere(here));
-    useApp.setState({ ...fresh, here, program, depth });
+    useApp.setState({ ...fresh, here, ...now, depth });
   };
   useApp.setState({ hand: null, heights: {}, folded: [], last: {} });
   arrive(0);
@@ -64,7 +73,8 @@ export function start(named: Names, taken: Photo[]): void {
   window.addEventListener("popstate", (e) => arrive((e.state as { depth?: number } | null)?.depth ?? 0));
 }
 
-const OPENED = { of: undefined, at: undefined, subject: undefined, by: undefined, find: undefined };
+const SHUT = { ask: undefined, about: undefined };
+const OPENED = { of: undefined, at: undefined, subject: undefined, by: undefined, find: undefined, ...SHUT };
 /** Go to a page. What is chosen at the top and the open panes come along; what was in hand on the last page does not. */
 export function go(to: To): void {
   const { here, depth, look, program } = useApp.getState();
@@ -87,12 +97,15 @@ export function change(more: Partial<Pick<Here, "version" | "layout" | "program"
   const { here } = useApp.getState();
   const next: Here = { ...here, ...more, ...(more.program ? { ...OPENED, page: homeOf(more.program), orchards: [], years: [], panes: [] } : {}) };
   window.history.pushState({ depth: 0 }, "", writeHere(next));
-  const program = programOf(next);
-  useApp.setState(({ last, wide }) => ({ ...fresh, here: next, program, depth: 0, last: more.program ? {} : last, wide: more.program ? (program.column ?? PANE) : wide }));
+  const now = programOf(next);
+  useApp.setState(({ last, wide }) => ({ ...fresh, here: next, ...now, depth: 0, last: more.program ? {} : last, wide: more.program ? (now.program.column ?? PANE) : wide }));
 }
 
 export const pane = (id: string): void => {
   const { here } = useApp.getState();
   turn({ panes: here.panes.includes(id) ? here.panes.filter((x) => x !== id) : [...here.panes, id] });
 };
-export const setMe = (me: string): void => useApp.setState(({ program, here }) => { const next = { ...program, me }; made.set(`${here.program}/${here.photos}`, next); return { program: next }; });
+export const setMe = (me: string): void => { useApp.setState(({ program }) => ({ program: changed(program, { me }) })); keep(); };
+/** Open a command's dialog over the page, on the things it is about. Going on from the page shuts it. */
+export const ask = (name: string, about: Ref[] = []): void => turn({ ask: name, about: about.map((x) => `${x.kind}:${x.id}`).join(",") || undefined }, true);
+export const shut = (): void => turn(SHUT, true);

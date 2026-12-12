@@ -16,7 +16,7 @@ export const problemsOf = (p: Program): State[] =>
     const waits = p.traits.filter((t) => p.captures.some((c) => away.some((d) => d.id === c.dataset) && index(p).subject.get(t.subject ?? "")?.scene === c.scene)).flatMap((t) => yearsOf(p).filter((y) => resultOf(p, t.id, y).measured)).length;
     const told: [(State | undefined)[], To][] = [
       [settings(p), { page: "project/settings" }], [images(p, all, v), { page: "project/images" }], [orchards(p, all, v), { page: "project/orchards" }], [traits(p), { page: "project/traits" }],
-      [runs(p), { page: "training/runs" }], [models(p), { page: "training/models" }], [inferences(p, all, v), { page: "inference/runs" }], [exports(p), { page: "results/exports" }], [files(p), { page: "project/files" }],
+      [runs(p), { page: "training/runs" }], [models(p), { page: "training/models" }], [inferences(p, all, v), { page: "inference/runs" }], [exports(p, all, v), { page: "results/exports" }], [files(p), { page: "project/files" }],
     ];
     return [
       ...when(away.length, "Problem/one cause that holds up many things", { n: [away.length, waits] }),

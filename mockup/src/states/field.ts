@@ -30,13 +30,18 @@ export function projects(p: Program): State[] {
   ];
 }
 
+/** The first and the last month of some days, each with its year. */
+function spanOf(days: string[]): string[] {
+  const all = [...days].sort();
+  return (all.length ? [all[0], all[all.length - 1]] : []).map((x) => { const [month] = day(x).split(" "); return `${month} ${yearOf(x)}`; });
+}
 export function overview(p: Program, _: Here, v: View): State[] {
   const problems = problemsOf(p).length;
   return [
     ...when(p.people.length > 1, "Person/changed", { name: personName(p, p.me ?? "") }),
     ...when(yearsOf(p).length > 1, "Year/many", { n: yearsOf(p).length }, { go: { page: "project/overview", years: [] } }),
-    ...when(problems > 1, "Problem/the same on the way in", { n: problems }, { go: { page: "project/overview", panes: ["notifications"] } }),
-    ...v.years.flatMap((y) => when(p.captures.some((c) => captureYear(p, c) === y && yearOf(c.day) < y && c.from !== "lab"), "Year/a season that crosses New Year", { n: [String(y - 1), String(y)] }, { on: ref("page", `year-${y}`), title: true })),
+    ...when(problems > 1, "Problem/the same on the way in", { n: problems }, { go: problemsOf(p)[0]?.go }),
+    ...v.years.flatMap((y) => when(p.captures.some((c) => captureYear(p, c) === y && yearOf(c.day) < y && c.from !== "lab"), "Year/a season that crosses New Year", { n: spanOf(p.captures.filter((c) => captureYear(p, c) === y).map((c) => c.day)) }, { on: ref("page", `year-${y}`), title: true })),
     ...v.orchards.flatMap((o) => v.years.flatMap((y) => {
       const on = ref("page", `${o.id}/${y}`);
       const seen = v.captures.some((c) => c.orchard === o.id && captureYear(p, c) === y);

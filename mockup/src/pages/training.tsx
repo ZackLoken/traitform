@@ -6,14 +6,15 @@ import { Curve, Trials } from "../draw/charts";
 import { Field, Key, SIDE_HUES } from "../draw/Field";
 import { Mark, Picture, colorOf, sizeOf } from "../draw/Picture";
 import {
-  choicesFor, countSides, day, foundOn, imageAt, imageId, imageOf, index, type Labeling, labelsIn, type Model, nameOf, noise, once, orchardName, type Program, ref, type Run, seedOf, seenOn, shapesOn, type Side, SIDES, sideOf, sidesOf, standingOf, type Subject, subjectName, type Sweep, trainable, whereOf, wholeValue,
+  choicesFor, countSides, day, foundOn, freeMemory, imageAt, imageId, imageOf, index, type Labeling, labelsIn, type Model, nameOf, noise, once, orchardName, type Program, ref, type Run, seedOf, seenOn, shapesOn, type Side, SIDES, sideOf, sidesOf, standingOf, type Subject, subjectName, type Sweep, trainable, USUAL, whereOf, wholeValue,
 } from "../program";
 import { neverSaw, ofPage, ofThing, taught } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Bar, Big, Head, List, needsFirst, Panel, Row, Sized, useHand } from "../ui/parts";
-import { Command, Link, Name, Needs, Says, Who } from "../ui/said";
+import { Command, Link, Name, Needs, Says, Shot, Who } from "../ui/said";
 import { count } from "../words";
 import { Crop, Empty, Marks, Section, useAll } from "./kit";
+import { coversOf } from "./traits";
 
 /** The time a run takes as a person reads it. */
 export const sayMinutes = (n: number): string => (n < 60 ? `${Math.round(n)} min` : `${(n / 60).toFixed(1)} h`);
@@ -26,6 +27,7 @@ export const SideBar = ({ sides }: { sides: Record<Side, number> }) => {
 type Tried = Run | Sweep;
 const isSweep = (x: Tried): x is Sweep => "trials" in x;
 const refFor = (x: Tried) => ref(isSweep(x) ? "sweep" : "run", x.id);
+const isGoing = (r: Run): boolean => r.state === "running" || r.state === "stopping";
 const bestOf = (x: Tried): number => (isSweep(x) ? Math.max(...x.trials.map((t) => t.score)) : x.score);
 
 export function Runs() {
@@ -103,11 +105,11 @@ export function Run_() {
         {val && r.curve.length > 0 && <div className="epochs">{epochs.map((e) => <AtEpoch key={e} p={p} run={r} epoch={e} id={val} s={s} />)}</div>}
         {!r.curve.length && <div className="none-yet">It stopped before its first epoch</div>}
       </div>
-      <Panel of={ref("run", r.id)} title={r.model ? <Name of={ref("model", r.model)} /> : "No model from it"}>
+      <Panel of={ref("run", r.id)} title={r.model ? <Name of={ref("model", r.model)} /> : isGoing(r) ? "Its model comes when it ends" : "It made no model"}>
         {r.state === "running" && <Big n={sayMinutes(((r.epochs - r.epoch) * r.minutes) / r.epochs)}>left</Big>}
-        <Row name="Trait"><Name of={ref("trait", r.trait)} /></Row><Row name="By"><Who id={r.by} />{`, ${day(r.on)}`}</Row><Row name={r.state === "running" || r.state === "stopping" ? "So far" : "Took"}>{sayMinutes((r.minutes * r.epoch) / r.epochs)}</Row>
+        <Row name="Trait"><Name of={ref("trait", r.trait)} /></Row><Row name="By"><Who id={r.by} />{`, ${day(r.on)}`}</Row><Row name={isGoing(r) ? "So far" : "Took"}>{sayMinutes((r.minutes * r.epoch) / r.epochs)}</Row>
         <Section name="Split"><SideBar sides={countSides(sides)} /><Key all={SIDES.map((x) => [x, SIDE_HUES[x], countSides(sides)[x]])} /></Section>
-        <Section name="Parameters">{choicesFor(p, r.subject, r.n).filter((c) => c.main).map((c) => <Row key={c.id} name={c.name}>{c.value}</Row>)}</Section>
+        <Section name="Parameters">{choicesFor(p, r.subject, r).filter((c) => c.main).map((c) => <Row key={c.id} name={c.name}>{c.value}</Row>)}</Section>
       </Panel>
     </div>
   );
@@ -177,7 +179,7 @@ export function NewRun() {
             </li>); })}
         </ul>
         <div className="told">{ofPage(states).filter((x) => x.key === "Parameter/many").map((x) => <button type="button" key={x.key} className="chip" aria-pressed={open} data-command="All parameters" onClick={() => turn({ at: open ? undefined : "all" })}><Says s={{ ...x, go: undefined }} plain /></button>)}</div>
-        <div className="bigs"><Big n={sayMinutes(minutes)}>to train</Big>{p.system.gpu ? <Big n={`${(p.system.memory - p.system.used).toFixed(1)} GB`}>free, needs 2.2</Big> : !states.some((x) => x.key === "System/changed") && <Big n="No GPU">on this computer</Big>}</div>
+        <div className="bigs"><Big n={sayMinutes(minutes)}>to train</Big>{p.system.gpu ? <Big n={`${freeMemory(p).toFixed(1)} GB`}>{`free, needs ${USUAL.memory}`}</Big> : !states.some((x) => x.key === "System/changed") && <Big n="No GPU">on this computer</Big>}</div>
       </div>
       <div className="col panel-col">
         <div className="head-row low"><h3>Where the split lies</h3>{orchards.length > 1 && <div className="chips">{orchards.map((o) => <button type="button" key={o} aria-pressed={o === shown?.id} className={`chip ${o === shown?.id ? "on" : ""}`} onClick={() => turn({ by: o }, true)}>{orchardName(p, o)}</button>)}</div>}</div>
@@ -219,7 +221,7 @@ export function peopleAgree(p: Program, subject: string): number | null {
   return n ? 1 - pairs.reduce((k, l) => k + (l.second?.differ ?? 0), 0) / n : null;
 }
 
-const standing = (p: Program, m: Model) => { const t = p.traits.find((x) => x.id === m.trait); const s = t ? standingOf(p, t.id) : null; return s && m.inUse && s.evaluation ? <Link to={{ page: "results/evaluation", of: s.evaluation.id }} className={s.state === "validated" ? "good" : "warn"}>{s.state === "validated" ? "Validated" : "Not validated"}</Link> : <span className="faint">{m.inUse ? "Not evaluated" : ""}</span>; };
+const standing = (p: Program, m: Model) => { const t = p.traits.find((x) => x.id === m.trait); const s = t ? standingOf(p, t.id) : null; return s && m.inUse && s.evaluation ? <Link to={{ page: "results/evaluation", of: s.evaluation.id }} className={s.state === "validated" ? "good" : "warn"}>{`${s.state === "validated" ? "Validated" : "Not validated"} for ${coversOf(p, s.evaluation)}`}</Link> : <span className="faint">{m.inUse ? "Not evaluated" : ""}</span>; };
 
 export function Models() {
   const { p, here, states } = useAll();
@@ -278,7 +280,7 @@ export function Model_() {
         {held.length > 0 ? (
           <>
             <div className="head-row low"><h3>Worst images it did not learn from</h3>{!whole && <span className="keys"><span><i className="line" />Label</span><span><i className="line dashed" />Found</span></span>}</div>
-            <div className="worst">{held.slice(0, 6).map((x) => <figure key={x.id} data-wrong={x.missed + x.turned}><Picture id={x.id} wide={460}><Both p={p} id={x.id} s={s} m={m} /></Picture><figcaption><Name of={ref("image", x.id)} /><span className="warn">{kindsOf(x, whole)}</span></figcaption></figure>)}</div>
+            <div className="worst">{held.slice(0, 6).map((x) => <figure key={x.id} data-wrong={x.missed + x.turned}><Picture id={x.id} wide={460}><Both p={p} id={x.id} s={s} m={m} /></Picture><figcaption><Shot id={x.id} /><span className="warn">{kindsOf(x, whole)}</span></figcaption></figure>)}</div>
           </>
         ) : <div className="none-yet">{m.state === "here" ? "No labeled image to judge it on" : "Its file cannot be read, so it cannot be judged"}</div>}
       </div>

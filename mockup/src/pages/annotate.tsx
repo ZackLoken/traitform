@@ -12,7 +12,7 @@ import {
 import { asksFor, cloudInHand, firstImage, labelingsIn, ofPage, ofThing, type State, subjectOn, tooFew, treeIn } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Bar, Big, Filtered, Head, List, needsFirst, Panel, Row, Sized, useHand } from "../ui/parts";
-import { Command, Facts, Link, Name, Needs, Says, Who } from "../ui/said";
+import { Command, Facts, Link, Name, Needs, Says, Shot, Who } from "../ui/said";
 import { count, several } from "../words";
 import { Empty, Example, Marks, Section, useAll } from "./kit";
 
@@ -81,7 +81,7 @@ function Stage({ id, s, layers, at, whole }: { id: string; s: Subject | null; la
           >
             <div className="photo" style={{ left, top, width: W * k, height: H * k }}>
               {shut ? <span className="shut-picture">{shut}</span> : image?.photo ? <img src={image.photo.url} alt="" draggable={false} /> : <Drawing id={id} wide={1600} />}
-              {!shut && s && <svg viewBox={`0 0 ${W} ${H}`}>{all.sort((a, b) => areaOf(b.x) - areaOf(a.x)).map(({ x, line }) => <Mark key={`${x.layer}${x.id}`} x={x} color={colorOf(s, x.value)} line={line} px={1 / k} on={at > 0 && itemNo(layers, x) === at} onPick={() => { const n = itemNo(layers, x); if (n) turn({ at: String(n) }, true); }} />)}</svg>}
+              {!shut && s && <svg viewBox={`0 0 ${W} ${H}`}>{all.sort((a, b) => areaOf(b.x) - areaOf(a.x)).map(({ x, line }) => <Mark key={`${x.layer}${x.id}`} x={x} color={colorOf(s, x.value)} line={line} px={1 / k} on={at > 0 && itemNo(layers, x) === at} held={at > 0 && itemNo(layers, x) === at} onPick={() => { const n = itemNo(layers, x); if (n) turn({ at: String(n) }, true); }} />)}</svg>}
             </div>
             {!shut && s && all.filter(({ x, line }) => line !== "prediction" && x.value && (itemNo(layers, x) === at || widthOf(x) * k > 34)).map(({ x }) => { const [a, b] = topOf(x); const on = itemNo(layers, x) === at; const [tx, ty] = [left + a * k, top + b * k]; return tx > 20 && tx < w - 20 && ty > 24 && ty < h ? <span key={x.id} className={`tag ${on ? "on" : ""}`} style={{ left: tx, top: ty }}>{s.values.find((v) => v.id === x.value)?.name}</span> : null; })}
             {!shut && whole && <span className="tag whole" style={{ left: Math.max(12, left + 12), top: Math.max(12, top + 12) }}>{whole}</span>}
@@ -291,7 +291,7 @@ export function Queue() {
       <div className="col">
         <Head states={states} at={(s) => s.go?.find === here.find && !!here.find} />
         <div className="chips wrap"><button type="button" aria-pressed={!here.find} className={`chip ${here.find ? "" : "on"}`} onClick={() => turn({ find: undefined })}>All<i className="count">{inView.length}</i></button>{reasons.map((x) => <button type="button" key={x} aria-pressed={here.find === x} className={`chip ${here.find === x ? "on" : ""}`} onClick={() => turn({ find: x })}>{x}<i className="count">{inView.filter((w) => w.why === x).length}</i></button>)}<span className="grow" />{ofThing(states, ref("page", "first")).map((s) => <span key={s.key} className="soft"><Says s={s} plain /></span>)}</div>
-        <Gallery<Waiting> all={all} keyOf={(w) => w.image} wide={240} card={(w) => { const s = index(p).subject.get(w.subject) as Subject; return <><Picture id={w.image} wide={320}><Marks p={p} id={w.image} s={s} model={w.why === "Least certain"} /></Picture><div className="caption"><Name of={ref("image", w.image)} /><span>{w.why === "Least certain" ? w.sure.toFixed(2) : w.why}</span></div></>; }} />
+        <Gallery<Waiting> all={all} keyOf={(w) => w.image} wide={240} card={(w) => { const s = index(p).subject.get(w.subject) as Subject; return <><Picture id={w.image} wide={320}><Marks p={p} id={w.image} s={s} model={w.why === "Least certain"} /></Picture><div className="caption"><Shot id={w.image} /><span>{w.why === "Least certain" ? w.sure.toFixed(2) : w.why}</span></div></>; }} />
       </div>
       <aside className="panel" data-panel>
         <Section name="Proposals">{p.proposals.filter((q) => v.captures.some((c) => c.id === q.capture)).map((q) => <div key={q.id} className={`over-it ${q.id === here.of ? "on" : ""}`}><span>{nameOf(p, ref("capture", q.capture))}</span><span className="soft">{`${subjectName(p, q.subject)}, ${several(q.images.length, "image")}`}</span>{ofThing(states, ref("proposals", q.id)).map((s) => <Says key={s.key} s={s} />)}</div>)}</Section>

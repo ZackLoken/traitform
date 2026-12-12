@@ -2,7 +2,7 @@ import { between, day, later, yearOf } from "./dates";
 import { imageAt, imageId } from "./images";
 import { captureYear, imagesOfPlant, index, methodNow } from "./look-up";
 import { once } from "./memo";
-import { foundOn, seed, seenOn, sizeError, truthOf } from "./seen";
+import { foundOn, seed, sizeError, toldOn, truthOf } from "./seen";
 import { noise, spread } from "./rand";
 import type { Capture, Evaluation, Image, Method, Model, Plant, Program, Trait } from "./types";
 
@@ -49,7 +49,7 @@ export function measure(p: Program, t: Trait, c: Capture, image: Image, model: M
   const s = t.subject ? index(p).subject.get(t.subject) : undefined;
   const plant = index(p).plant.get(image.plants[0] ?? "");
   if (!s || !plant) return null;
-  const got = model ? foundOn(p, c, image, s, model) : seenOn(p, c, image, s);
+  const got = model ? foundOn(p, c, image, s, model) : toldOn(p, c, image, s);
   const on = s.values.findIndex((v) => v.id === t.value);
   if (t.kind === "date" || t.kind === "percent") return s.scene === "leaf" ? truthOf(p, t, plant, captureYear(p, c)) : got.n ? (got.by[on] / got.n) * 100 : null;
   if (t.kind === "count" || (t.kind === "number" && !t.allowed)) return t.kind === "count" ? got.n : truthOf(p, t, plant, captureYear(p, c));
@@ -121,7 +121,7 @@ export function resultOf(p: Program, id: string, year: number): Result {
       const out = p.excluded.get(`${id}/${plant.id}`);
       if (out) return [none(plant, "Excluded")];
       if (!m) return [none(plant, "Not measured yet")];
-      if (m.how === "field") { const n = rows.get(plant.id); return n === undefined ? [none(plant, "Not from images")] : [{ plant, n, images: 0 }]; }
+      if (m.how === "field") { const n = rows.get(plant.id); return n === undefined ? [none(plant, "Not measured")] : [{ plant, n, images: 0 }]; }
       if (m.how === "traits") {
         const [a, b] = parts.map((x) => x.get(plant.id));
         if (!a || !b) return [];

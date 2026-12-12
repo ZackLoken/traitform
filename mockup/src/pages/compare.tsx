@@ -64,7 +64,7 @@ function runs(p: Program, a: Half, b: Half): Beside | null {
     const seen = new Set(own.filter((c) => c.orchard === o?.id).flatMap((c) => c.plants));
     return o && <Field still orchard={o} color={(x: Plant) => (seen.has(x.id) ? SIDE_HUES[sideOf(r.subject, x)] : null)} />;
   };
-  const choices = (r: typeof one) => choicesFor(p, r.subject, r.n);
+  const choices = (r: typeof one) => choicesFor(p, r.subject, r);
   const [x, y] = [choices(one), choices(two)];
   const n = (r: typeof one) => countSides(sides(r));
   return {

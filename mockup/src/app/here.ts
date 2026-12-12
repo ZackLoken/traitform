@@ -17,12 +17,15 @@ export interface Here {
   /** How a page gathers or colors what it shows. */
   by?: string;
   find?: string;
+  /** The command whose dialog is open, and what it is about. */
+  ask?: string;
+  about?: string;
   orchards: string[];
   years: number[];
   panes: string[];
 }
 /** Somewhere to go: a page, with what it opens on. The rest stays as it is. */
-export type To = Pick<Here, "page"> & Partial<Pick<Here, "of" | "at" | "subject" | "by" | "find" | "orchards" | "years" | "panes">>;
+export type To = Pick<Here, "page"> & Partial<Pick<Here, "of" | "at" | "subject" | "by" | "find" | "ask" | "about" | "orchards" | "years" | "panes">>;
 
 const PROGRAMS: ProgramId[] = ["first", "empty", "small", "large", "trouble"];
 export const VERSIONS: Record<number, string> = {
@@ -43,7 +46,7 @@ export function readHere(search: string): Here {
   const page = one("page", PAGES.map((x) => x.id), homeOf(program));
   return {
     version: Number(one("version", DRAWN.versions.map(String), "3")), layout: one("layout", DRAWN.layouts, "A"), program, theme: one("theme", ["dark", "light"], "dark"), photos: one("photos", ["all", "drawn"], "all"), page,
-    of: q.get("of") ?? undefined, at: q.get("at") ?? undefined, subject: q.get("subject") ?? undefined, by: q.get("by") ?? undefined, find: q.get("find") ?? undefined,
+    of: q.get("of") ?? undefined, at: q.get("at") ?? undefined, subject: q.get("subject") ?? undefined, by: q.get("by") ?? undefined, find: q.get("find") ?? undefined, ask: q.get("ask") ?? undefined, about: q.get("about") ?? undefined,
     orchards: listed(q.get("orchards")), years: listed(q.get("years")).map(Number), panes: listed(q.get("panes")),
   };
 }

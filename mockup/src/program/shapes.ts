@@ -1,9 +1,9 @@
 import { later, TODAY } from "./dates";
 import { whereOf } from "./images";
 import { index } from "./look-up";
-import { once } from "./memo";
+import { editedOn, once } from "./memo";
 import { noise, spread } from "./rand";
-import { foundOn, seed, seenOn, truthOf } from "./seen";
+import { foundOn, seed, seenOn, toldOn, truthOf } from "./seen";
 import type { Capture, Image, Labeling, Model, Plant, Point, Program, Shape, Subject } from "./types";
 
 /** Where everything on an image lies, and the labels, proposals and predictions drawn round it. */
@@ -42,7 +42,7 @@ export function along(line: Point[], t: number): Point {
 
 /** The things a subject has on an image, as many as were counted there and with the same values. */
 export function thingsOn(p: Program, c: Capture, image: Image, s: Subject): Thing[] {
-  return once(p, `things/${image.id}/${s.id}`, () => place(p, c, image, s));
+  return once(p, `things/${image.id}/${s.id}`, () => { void p.notes; return place(p, c, image, s); });
 }
 
 function place(p: Program, c: Capture, image: Image, s: Subject): Thing[] {
@@ -125,6 +125,9 @@ interface OnImage { things: Thing[]; labels: Shape[]; proposals: { id: string; s
 /** Everything drawn round a subject's things on one image, in layers. A label is numbered before a proposal, and that before a prediction. */
 export function shapesOn(p: Program, c: Capture, image: Image, s: Subject): OnImage {
   return once(p, `shapes/${image.id}/${s.id}`, () => {
+    void p.notes;
+    const own = editedOn(p, image.id, s.id);
+    const ruling = (id: string, seeded: Shape["review"]) => own?.ruled?.[id] ?? seeded;
     const things = thingsOn(p, c, image, s);
     const l = labelingOn(p, image.id, s.id);
     const at = l ? l.images.indexOf(image.i) : -1;
@@ -132,7 +135,7 @@ export function shapesOn(p: Program, c: Capture, image: Image, s: Subject): OnIm
     const offered = offers.map((q) => (q.images.length === 1 ? 1 : Math.min(5, Math.max(1, things.length - 2))));
     const kept = things.slice(0, Math.max(0, things.length - offered.reduce((a, b) => a + b, 0)));
     const value = (x: Thing) => s.values[x.value]?.id ?? null;
-    const labels: Shape[] = l ? kept.map((x, i) => {
+    const labels: Shape[] = own?.labels ?? (l ? kept.map((x, i) => {
       const agents = at < l.byAgent;
       const taken = !agents && i % 7 === 2;
       return {
@@ -140,12 +143,12 @@ export function shapesOn(p: Program, c: Capture, image: Image, s: Subject): OnIm
         review: taken ? { what: "Accepted", by: l.by, on: l.on } : null, edited: !agents && i % 7 === 4 ? { by: "p3", on: later(l.on, 4) > TODAY ? TODAY : later(l.on, 4) } : undefined,
         flag: p.flags.find((f) => f.image === image.id && f.item === i + 1 && !f.resolved)?.id,
       };
-    }) : [];
+    }) : []);
     let from = kept.length;
     const proposals = offers.map((q, k) => {
-      const own = things.slice(from, from + offered[k]);
+      const mine = things.slice(from, from + offered[k]);
       from += offered[k];
-      return { id: q.id, shapes: own.map((x, i): Shape => ({ id: `${q.id}-${image.i}-${i + 1}`, subject: s.id, value: value(x), at: geometry(s, x), layer: q.id, by: "agent", on: q.on, sure: 0.52 + noise(x.seed, 8) * 0.3, review: i === 2 ? { what: "Rejected", by: "p1", on: TODAY } : null })) };
+      return { id: q.id, shapes: mine.map((x, i): Shape => ({ id: `${q.id}-${image.i}-${i + 1}`, subject: s.id, value: value(x), at: geometry(s, x), layer: q.id, by: "agent", on: q.on, sure: 0.52 + noise(x.seed, 8) * 0.3, review: ruling(`${q.id}-${image.i}-${i + 1}`, i === 2 ? { what: "Rejected", by: "p1", on: TODAY } : null) })).filter((x) => x.review?.what !== "Accepted") };
     });
     const predictions = p.models.filter((m) => m.subject === s.id && p.inferences.some((r) => r.model === m.id)).map((model) => {
       let upTo = 0;
@@ -157,8 +160,8 @@ export function shapesOn(p: Program, c: Capture, image: Image, s: Subject): OnIm
       const found = ran ? foundOn(p, c, image, s, model) : null;
       const shapes = found ? things.slice(0, found.n).map((x, i): Shape => {
         const turned = x.value === s.values.length - 1 && i < found.turned + 1 && found.turned > 0;
-        return { id: `${model.id}-${image.i}-${i + 1}`, subject: s.id, value: turned ? s.values[Math.max(0, x.value - 1)].id : value(x), at: geometry(s, x), layer: model.id, by: model.id, on: model.on, sure: 0.5 + noise(x.seed, 3) * 0.49, review: null };
-      }) : [];
+        return { id: `${model.id}-${image.i}-${i + 1}`, subject: s.id, value: turned ? s.values[Math.max(0, x.value - 1)].id : value(x), at: geometry(s, x), layer: model.id, by: model.id, on: model.on, sure: 0.5 + noise(x.seed, 3) * 0.49, review: ruling(`${model.id}-${image.i}-${i + 1}`, null) };
+      }).filter((x) => x.review?.what !== "Accepted") : [];
       return { model, shapes, ran };
     });
     return { things, labels, proposals, predictions };
@@ -167,7 +170,7 @@ export function shapesOn(p: Program, c: Capture, image: Image, s: Subject): OnIm
 
 /** The level or name people gave a whole image, or the model did, as the place of it in the subject's values. */
 export function wholeValue(p: Program, c: Capture, image: Image, s: Subject, model: Model | null): number {
-  const got = model ? foundOn(p, c, image, s, model) : seenOn(p, c, image, s);
+  const got = model ? foundOn(p, c, image, s, model) : toldOn(p, c, image, s);
   return got.by.findIndex((n) => n > 0);
 }
 

@@ -15,6 +15,7 @@ import { Panes } from "./Panes";
 import { MAIN, ON_PAGE, pagesOf, PLACES, placeOf, rowOf } from "./places";
 import { Search } from "./Search";
 import { change, go, setMe, turn, useApp } from "./store";
+import { Asked } from "../forms";
 
 /** The switches of the mockup itself, above the window and plainly no part of it. */
 function Strip() {
@@ -205,6 +206,7 @@ export function App() {
         </div>
       </div>
       {searching && <Search />}
+      <Asked />
       <Tip />
     </div>
   );

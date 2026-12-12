@@ -5,7 +5,7 @@ import type { To } from "../app/here";
 import { go, useApp } from "../app/store";
 import { atNow, type Command as Entry, type CommandName, COMMANDS, isCommand, isHidden, whyNot } from "../commands/registry";
 import { cellOf } from "../design";
-import { index, nameOf, pageOf, personName, type Ref, ref } from "../program";
+import { day, index, nameOf, orchardName, pageOf, personName, type Ref, ref, whereOf } from "../program";
 import { endOf, isWrong, type State, wordsOf } from "../states";
 
 /** Names as links, states in their own words, and commands as buttons. Every page is made of these. */
@@ -23,6 +23,14 @@ export function Name({ of, children, className }: { of: Ref; children?: ReactNod
   const p = useApp((s) => s.program);
   return <Link to={of.kind === "person" && !index(p).person.get(of.id) ? { page: "project/plan", panes: ["agent"] } : pageOf(p, of)} className={className}>{children ?? nameOf(p, of)}</Link>;
 }
+/** An image among others: its name, its date, and its orchard where there are several. */
+export function Shot({ id }: { id: string }) {
+  const p = useApp((s) => s.program);
+  const [of] = whereOf(id);
+  const c = index(p).capture.get(of);
+  if (!c) return null;
+  return <span className="pic-name"><Name of={ref("image", id)} /><i>{`${day(c.day)}${p.orchards.length > 1 ? `, ${orchardName(p, c.orchard)}` : ""}`}</i></span>;
+}
 export const Who = ({ id }: { id: string }) => { const p = useApp((s) => s.program); return id === "agent" ? <Link to={{ page: "project/plan" }}>{personName(p, id)}</Link> : <Name of={ref("person", id)} />; };
 
 /** A command as a button. One that cannot act says why on hover and on focus; one that can never apply is not there. */
@@ -31,13 +39,13 @@ export function Command({ name, on, look = "chip", children }: { name: CommandNa
   const tool = useApp((s) => s.tool);
   const at = atNow(on);
   if (isHidden(name, at)) return null;
-  const { icon: Icon, run } = COMMANDS[name] as Entry;
+  const { icon: Icon, run, tip } = COMMANDS[name] as Entry;
   const why = whyNot(name, at);
   const label = children ?? name;
   return (
     <button
       type="button" aria-label={name} aria-disabled={why ? true : undefined} aria-pressed={name === "Select" || name === "Pan" ? tool === name : undefined} data-command={name}
-      data-tip={look === "icon" || why || (COMMANDS[name] as Entry).keys ? `${name}${keysOf(name) ? `  ${keysOf(name)}` : ""}` : undefined} data-why={why ?? undefined}
+      data-tip={look === "icon" || why || (COMMANDS[name] as Entry).keys ? `${name}${tip?.() ? `: ${tip?.()}` : ""}${keysOf(name) ? `  ${keysOf(name)}` : ""}` : undefined} data-why={why ?? undefined}
       className={`cmd ${look}`} onClick={(e) => { e.stopPropagation(); if (!why) run?.(atNow(on)); }}
     >
       {look !== "small" && <Icon className="i" />}{look !== "icon" && <span>{label}</span>}
@@ -53,8 +61,7 @@ export function Says({ s, plain, bare, short, onOpen }: { s: State; plain?: bool
   const ends = endOf(s);
   return (
     <span className={`says ${isWrong(s) && !plain ? "asks" : ""}`} data-state={s.key}>
-      {isWrong(s) && !plain && <Asked />}
-      {onOpen ? <button type="button" className="link words" onClick={onOpen}>{words}</button> : <Link to={s.go} className="words" say={plain || short ? ends : undefined}>{words}</Link>}
+      <span className="said-in">{isWrong(s) && !plain && <Asked />}{onOpen ? <button type="button" className="link words" onClick={onOpen}>{words}</button> : <Link to={s.go} className="words" say={plain || short ? ends : undefined}>{words}</Link>}</span>
       {step && !bare && isCommand(step) && <Command name={step} on={s.on} look="small" />}
       {!plain && !short && ends && <span className="end">{ends}</span>}
     </span>

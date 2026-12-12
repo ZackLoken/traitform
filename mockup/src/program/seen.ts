@@ -1,6 +1,6 @@
 import { between, type Day } from "./dates";
 import { captureYear, index } from "./look-up";
-import { once } from "./memo";
+import { editedOn, once } from "./memo";
 import { noise, seedOf, spread } from "./rand";
 import type { Capture, Image, Model, Plant, Program, Subject, Trait } from "./types";
 
@@ -55,6 +55,14 @@ export function seenOn(p: Program, c: Capture, image: Image, s: Subject): Seen {
   const plants = image.plants.map((id) => index(p).plant.get(id)).filter((x): x is Plant => !!x && x.state !== "dead");
   const all = plants.map((plant, k) => onePlant(p, c, image, s, plant, k));
   return { n: all.reduce((t, x) => t + x.n, 0), by: s.values.map((_, i) => all.reduce((t, x) => t + (x.by[i] ?? 0), 0)) };
+}
+
+/** The same as people labeled it, which is what they changed where they did. */
+export function toldOn(p: Program, c: Capture, image: Image, s: Subject): Seen {
+  const own = editedOn(p, image.id, s.id);
+  if (own?.whole !== undefined) return { n: own.whole === null ? 0 : 1, by: s.values.map((v) => (v.id === own.whole ? 1 : 0)) };
+  if (own?.labels) return { n: own.labels.length, by: s.values.map((v) => own.labels?.filter((x) => x.value === v.id).length ?? 0) };
+  return seenOn(p, c, image, s);
 }
 
 /** The same for one plant of an image. */

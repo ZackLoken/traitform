@@ -16,6 +16,7 @@ export function sideOf(subject: string, plant: Plant): Side {
  *  and so is one that is not completed. */
 export function sidesOf(p: Program, labelings: Labeling[]): Map<string, Side> {
   return once(p, `sides/${labelings.map((l) => l.id).join()}`, () => {
+    void p.labelings;
     const { capture, plant } = index(p);
     const sides = new Map<string, Side>();
     for (const l of labelings) {

@@ -12,6 +12,19 @@ const listed = <T>(x: T | T[] | undefined): T[] => (x === undefined ? [] : Array
 export const count = (n: number | string): string =>
   typeof n === "number" ? n.toLocaleString("en-US") : n;
 
+/** Words no count is of, so that a search for what is counted ends at them. */
+const ENDS = new Set(["of", "on", "in", "to", "with", "from", "no", "not", "has", "is"]);
+const VERBS: Record<string, string> = { match: "matches", fit: "fits", use: "uses", wait: "waits" };
+/** The words after a count of one: "images with no scale" is told as "image with no scale". */
+function single(words: string): string {
+  const all = words.split(" ");
+  const at = all.findIndex((x) => ENDS.has(x) || /^[a-z]+s[.,]?$/.test(x));
+  if (at < 0 || ENDS.has(all[at])) return words;
+  all[at] = all[at].replace(/ies([.,]?)$/, "y$1").replace(/s([.,]?)$/, "$1");
+  if (all[at + 1] in VERBS) all[at + 1] = VERBS[all[at + 1]];
+  return all.join(" ");
+}
+
 /** A count of things, with the word for them. */
 export const several = (n: number, word: string): string => `${count(n)} ${word}${n === 1 ? "" : "s"}`;
 
@@ -24,9 +37,9 @@ export function say(key: string, fills: Fills = {}): string {
     date: [...listed(fills.date)],
     why: listed(fills.why),
   };
-  return cellOf(key).says.replace(/\{(n|name|date|why)\}/g, (_, brace: string) => {
+  return cellOf(key).says.replace(/\{(n|name|date|why)\}([^{]*)/g, (_, brace: string, after: string) => {
     const next = left[brace].shift();
     if (next === undefined) throw new Error(`${key} has nothing to fill {${brace}} with`);
-    return count(next);
+    return `${count(next)}${next === 1 ? single(after) : after}`;
   });
 }

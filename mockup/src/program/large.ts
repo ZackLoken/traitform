@@ -6,6 +6,7 @@ import { captureYear, index } from "./look-up";
 import { emptyProgram, labeled, people } from "./make";
 import { methodOf, slug, subjectsOf, traitsOf } from "./meaning";
 import type { Names } from "./names";
+import { USUAL } from "./params";
 import { noise, seedOf, spread } from "./rand";
 import type { Capture, Method, Model, Photo, Plant, Program, Raster, Run, Subject, Sweep, Trait } from "./types";
 
@@ -163,7 +164,7 @@ function learn(p: Program, names: Names): void {
       const early = n === tries;
       p.runs.push(runOf(p, {
         n, subject: s.id, trait: taught(s)[0].id, by: n % 2 ? "p3" : "p1", on: atMost(later(last.on, 4 + n * 5), 2), minutes: 34 + n * 11, state: early ? "stopped early" : "completed",
-        epoch: early ? 23 + (n % 4) : 30, epochs: 30, best: early ? 18 + (n % 4) : 27, score: Math.min(0.95, 0.83 + n * 0.025 + noise(seedOf(s.id), 8) * 0.06),
+        epoch: early ? 18 + (n % 4) + USUAL.patience : USUAL.epochs, epochs: USUAL.epochs, best: early ? 18 + (n % 4) : USUAL.epochs - 3, score: Math.min(0.95, 0.83 + n * 0.025 + noise(seedOf(s.id), 8) * 0.06),
       }));
     }
   }
@@ -177,7 +178,7 @@ function learn(p: Program, names: Names): void {
   }
   const under = (id: string, state: Run["state"], epoch: number, more: Partial<Run> = {}) => {
     const n = p.runs.filter((r) => r.subject === id).length + 1;
-    p.runs.push({ ...runOf(p, { n, subject: id, trait: taught(subject(id))[0].id, by: "p1", on: TODAY, minutes: epoch * 2, state, epoch, epochs: 30, best: epoch - 2, score: 0.88 }), ...more });
+    p.runs.push({ ...runOf(p, { n, subject: id, trait: taught(subject(id))[0].id, by: "p1", on: TODAY, minutes: epoch * 2, state, epoch, epochs: USUAL.epochs, best: epoch - 2, score: 0.88 }), ...more });
   };
   under("leaf", "running", 22);
   under("burr", "stopping", 12);

@@ -7,9 +7,10 @@ import {
 } from "lucide-react";
 
 import type { Here, To } from "../app/here";
-import { back, go, pane, PANE, turn, useApp } from "../app/store";
-import { deedsOf, imageAt, imageId, index, nameOf, offeredIn, pageOf, type Program, queueOf, type Ref, resultOf, shapesOn, trainable, whereOf, yearsOf } from "../program";
-import { cloudInHand, firstImage, pairIn, sideOf, subjectOn, taught, treeIn, viewOf } from "../states";
+import { redo, undo } from "../app/act";
+import { ask, back, go, pane, PANE, turn, useApp } from "../app/store";
+import { deedsOf, imageAt, imageId, index, nameOf, offeredIn, pageOf, type Program, queueOf, ref, type Ref, resultOf, shapesOn, trainable, whereOf, yearsOf } from "../program";
+import { cloudInHand, firstImage, measuredIn, pairIn, sideOf, subjectOn, taught, treeIn, viewOf } from "../states";
 
 /** Every command, once: its name, its icon, its key, where it can never apply, and why it cannot act now. */
 
@@ -22,6 +23,8 @@ export interface Command {
   /** Why it cannot act, or null when it can. */
   why?: (at: At) => string | null;
   run?: (at: At) => void;
+  /** What its tip adds to its name. */
+  tip?: () => string | null;
 }
 const NOT_BUILT = "Not built yet";
 
@@ -30,6 +33,7 @@ const hasDatabase = (at: At) => !noDatabase(at);
 const noModels = ({ p }: At) => p.traits.length > 0 && !trainable(p).length;
 const needsThing = ({ on }: At) => (on ? null : "Nothing is picked");
 const open = (to: To | undefined) => to && go(to);
+const lastStep = (): string | null => { const { past } = useApp.getState(); return past[past.length - 1]?.name ?? null; };
 const images = ({ p, here }: At) => { const c = index(p).capture.get(whereOf(here.of ?? firstImage(p, viewOf(p, here)) ?? "")[0]); return { c, i: whereOf(here.of ?? firstImage(p, viewOf(p, here)) ?? "-0")[1] }; };
 const step = (by: number) => (at: At) => { const { c, i } = images(at); if (c) turn({ of: imageId(c.id, (i + by + c.count) % c.count), at: undefined }); };
 const oneImage = (at: At) => (images(at).c ? null : "No image is open");
@@ -99,6 +103,11 @@ function pairOf({ p, here, on }: At): To | null {
   const here_ = p.orchards.filter((o) => o.crops.includes(t.crop) && ys.some((y) => resultOf(p, t.id, y).values.some((v) => v.n !== null && v.plant.orchard === o.id)));
   return here_.length > 1 ? pair(`result:${t.id}/${ys[0]}@${here_[0].id}`, `result:${t.id}/${ys[0]}@${here_[1].id}`) : null;
 }
+/** The first trait in view that has a result. */
+function firstResult(p: Program, here: Here): Ref {
+  const v = viewOf(p, here);
+  return ref("result", (p.traits.find((t) => measuredIn(p, t, v)) ?? p.traits[0])?.id ?? "");
+}
 /** The first image to label for what is in hand. */
 function annotate({ p, here, on }: At): void {
   const v = viewOf(p, here);
@@ -135,8 +144,8 @@ export const COMMANDS = {
   "Remove point": { icon: CircleMinus, hidden: ({ p, here }) => drawnAs(p, here) !== "polygon" },
   "Merge boxes": { icon: Combine, keys: ["m"], hidden: () => true },
   "Auto-annotate": { icon: Sparkles, hidden: ({ p }) => !p.subjects.length },
-  Undo: { icon: Undo2, keys: ["ctrl+z"], why: ({ p }) => (deedsOf(p).length > 1 ? NOT_BUILT : "Nothing to undo") },
-  Redo: { icon: Redo2, keys: ["ctrl+y"], why: () => "Nothing to redo" },
+  Undo: { icon: Undo2, keys: ["ctrl+z"], tip: lastStep, why: () => (lastStep() ? null : "Nothing to undo"), run: undo },
+  Redo: { icon: Redo2, keys: ["ctrl+y"], tip: () => useApp.getState().ahead[0]?.name ?? null, why: () => (useApp.getState().ahead.length ? null : "Nothing to redo"), run: redo },
   "Fit Height": { icon: MoveVertical, keys: ["f"], why: oneImage, run: () => useApp.setState({ look: { fit: "height", zoom: 1, x: 0.5, y: 0.5 } }) },
   "Fit Width": { icon: MoveHorizontal, keys: ["w"], why: oneImage, run: () => useApp.setState({ look: { fit: "width", zoom: 1, x: 0.5, y: 0.5 } }) },
   "Zoom to item": { icon: ScanSearch, keys: ["z"], why: noItems, run: (at) => zoomTo(at) },
@@ -165,7 +174,7 @@ export const COMMANDS = {
   "Previous plant": { icon: ChevronLeft, keys: ["arrowleft"], run: plants(-1) },
   "Next plant": { icon: ChevronRight, keys: ["arrowright"], run: plants(1) },
   Import: { icon: FileInput },
-  Export: { icon: Download, why: ({ p, here }) => (here.page.startsWith("results") && !p.methods.length ? "No result yet" : null) },
+  Export: { icon: Download, why: ({ p, here }) => (here.page.startsWith("results") && !p.methods.length ? "No result yet" : null), run: ({ p, here, on }) => { const t = on?.kind === "export" ? p.exports.find((x) => x.id === on.id)?.of : on?.kind === "trait" ? ref("result", on.id) : on; ask("Export", t && ["result", "plan"].includes(t.kind) ? [t] : here.page.startsWith("results/") && here.page !== "results/selections" ? [firstResult(p, here)] : []); } },
   Retry: { icon: RefreshCw, hidden: ({ p }) => p.databases.every((d) => d.answers) && p.datasets.every((d) => d.state !== "no drive") && p.projects.every((x) => x.state !== "no drive") },
   "Find folder": { icon: FolderSearch, hidden: notFound },
   "Find file": { icon: FileSearch, hidden: ({ on }) => !on },
@@ -248,7 +257,7 @@ export const COMMANDS = {
   "Report issue": { icon: MessageSquareWarning },
   "Open folder": { icon: FolderOpen },
   Dismiss: { icon: X, run: ({ on }) => on && pane(on.id) },
-  Dock: { icon: PanelRight },
+  Dock: { icon: PanelRight, hidden: ({ here }) => here.layout === "A" },
   Collapse: { icon: ChevronUp, run: ({ on }) => on && useApp.setState(({ folded }) => ({ folded: [...folded, on.id] })) },
   Expand: { icon: ChevronDown, run: ({ on }) => on && useApp.setState(({ folded }) => ({ folded: folded.filter((x) => x !== on.id) })) },
   "Reset window layout": { icon: LayoutPanelLeft, why: () => { const { heights, folded, wide } = useApp.getState(); return folded.length || Object.keys(heights).length || wide !== PANE ? null : "Nothing was moved"; }, run: () => useApp.setState({ heights: {}, folded: [], wide: PANE }) },

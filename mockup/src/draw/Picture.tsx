@@ -76,10 +76,10 @@ export function topOf({ at }: Shape): Point {
   const all = at.polygon ?? [[0, 0]];
   return all.reduce((a, b) => (b[1] < a[1] ? b : a));
 }
-/** One shape in its value's color. Its line says what it is: a label has a fill, a proposal is dashed, a prediction has no fill, and one the agent wrote and nobody reviewed has an open ring. */
-export function Mark({ x, color, line, on, px = 1, onPick }: { x: Shape; color: string; line: Line; on?: boolean; px?: number; onPick?: () => void }) {
+/** One shape in its value's color. Its line says what it is: a label has a fill, a proposal is dashed, a prediction has no fill, and one the agent wrote and nobody reviewed has an open ring. One that can be moved has its points to take hold of. */
+export function Mark({ x, color, line, on, held, px = 1, onPick }: { x: Shape; color: string; line: Line; on?: boolean; held?: boolean; px?: number; onPick?: () => void }) {
   const look = {
-    fill: color, fillOpacity: line === "label" ? (on ? 0.34 : 0.2) : 0, stroke: color, strokeWidth: on ? 3 : line === "prediction" ? 1.5 : 1.75, strokeDasharray: line === "proposal" ? "6 4" : undefined, vectorEffect: "non-scaling-stroke" as const, pointerEvents: "all" as const,
+    fill: color, fillOpacity: line === "label" ? (on ? 0.34 : 0.2) : 0, stroke: color, strokeWidth: on ? 3.25 : line === "prediction" ? 1.5 : 1.75, strokeDasharray: line === "proposal" ? "6 4" : undefined, vectorEffect: "non-scaling-stroke" as const, pointerEvents: "all" as const,
     style: onPick ? { cursor: "pointer" } : undefined, onClick: onPick,
   };
   const { box, polygon, point } = x.at;
@@ -90,8 +90,8 @@ export function Mark({ x, color, line, on, px = 1, onPick }: { x: Shape; color: 
       {polygon && <polygon points={points(polygon)} strokeLinejoin="round" {...look} />}
       {point && <circle cx={point[0]} cy={point[1]} r={7 * px} {...look} />}
       {line === "unreviewed" && <circle cx={top[0]} cy={top[1]} r={4 * px} fill="#161616" stroke={color} strokeWidth={1.75 * px} />}
-      {on && box && [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b]) => <rect key={`${a}${b}`} x={box[0] + a * box[2] - 3.5 * px} y={box[1] + b * box[3] - 3.5 * px} width={7 * px} height={7 * px} rx={1.5 * px} fill="#fff" stroke="#161616" strokeWidth={px} />)}
-      {on && polygon?.filter((_, i) => i % 2 === 0).map(([a, b]) => <circle key={`${a},${b}`} cx={a} cy={b} r={3 * px} fill="#fff" stroke="#161616" strokeWidth={px} />)}
+      {held && box && [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b]) => <rect key={`${a}${b}`} x={box[0] + a * box[2] - 3.5 * px} y={box[1] + b * box[3] - 3.5 * px} width={7 * px} height={7 * px} rx={1.5 * px} fill="#fff" stroke="#161616" strokeWidth={px} />)}
+      {held && polygon?.filter((_, i) => i % 2 === 0).map(([a, b]) => <circle key={`${a},${b}`} cx={a} cy={b} r={3 * px} fill="#fff" stroke="#161616" strokeWidth={px} />)}
     </g>
   );
 }
