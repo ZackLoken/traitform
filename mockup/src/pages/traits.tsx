@@ -58,9 +58,8 @@ export function shareOf(p: Program, t: Trait, plant: Plant, year: number): [stri
   const m = methodNow(p, t.id);
   const model = m?.model ? (index(p).model.get(m.model) ?? null) : null;
   const scene = index(p).subject.get(t.subject ?? "")?.scene;
-  return imagesOfPlant(p, plant).filter(({ capture }) => capture.scene === scene && (captureYearOf(p, capture) === year)).flatMap(({ capture, at }) => { const n = measure(p, t, capture, imageAt(p, capture, at[0]), model); return n === null ? [] : [[capture.day, n] as [string, number]]; });
+  return imagesOfPlant(p, plant, scene, year).flatMap(({ capture, at }) => { const n = measure(p, t, capture, imageAt(p, capture, at[0]), model); return n === null ? [] : [[capture.day, n] as [string, number]]; });
 }
-const captureYearOf = (p: Program, c: Capture): number => { const s = p.samples.find((x) => x.capture === c.id); return s ? yearOf(s.picked) : yearOf(c.day) + (Number(c.day.slice(5, 7)) >= 11 ? 1 : 0); };
 
 /** A plant that shows a trait well: one with a value and images, in the last year measured. */
 function shownPlant(p: Program, t: Trait): { v: PlantValue; year: number } | null {
@@ -70,7 +69,7 @@ function shownPlant(p: Program, t: Trait): { v: PlantValue; year: number } | nul
 /** The image of a plant that a trait was measured on. */
 export function imageFor(p: Program, t: Trait, plant: Plant, year: number, on?: Day): string | null {
   const scene = index(p).subject.get(t.subject ?? "")?.scene;
-  const own = imagesOfPlant(p, plant).filter((g) => g.capture.scene === scene && captureYearOf(p, g.capture) === year);
+  const own = imagesOfPlant(p, plant, scene, year);
   const g = on ? own.reduce((a, b) => (Math.abs(between(b.capture.day, on)) < Math.abs(between(a.capture.day, on)) ? b : a), own[0]) : own[own.length - 1];
   return g ? imageId(g.capture.id, g.at[0]) : null;
 }

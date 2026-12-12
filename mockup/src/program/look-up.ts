@@ -40,13 +40,17 @@ const movedTo = worked("moved to", (p) => {
   return all;
 });
 
-/** The images that show a plant, by capture, with any that were moved to it and none that were moved away. */
-export function imagesOfPlant(p: Program, plant: Plant): { capture: Capture; at: number[] }[] {
+const movedFrom = worked("moved from", (p) => new Set([...p.notes].flatMap(([id, note]) => (note.plant ? [whereOf(id)[0]] : []))));
+
+/** The images that show a plant, by capture, of one scene and year where they are given, with any that were moved to it and none that were moved away. */
+export function imagesOfPlant(p: Program, plant: Plant, scene?: string, year?: number): { capture: Capture; at: number[] }[] {
   const { placeIn } = index(p);
   const moved = (movedTo(p).get(plant.id) ?? []).map(whereOf);
-  return p.captures.filter((c) => c.orchard === plant.orchard).flatMap((capture) => {
-    const own = shotsOf(capture, plant.id, placeIn.get(capture.id)?.get(plant.id) ?? -1).filter((i) => { const n = p.notes.get(imageId(capture.id, i)); return !n?.plant || n.plant.id === plant.id; });
-    const at = [...new Set([...own, ...moved.filter(([id]) => id === capture.id).map(([, i]) => i)])].sort((a, b) => a - b);
+  return p.captures.filter((c) => c.orchard === plant.orchard && (year === undefined || (c.scene === scene && captureYear(p, c) === year))).flatMap((capture) => {
+    const own = shotsOf(capture, plant.id, placeIn.get(capture.id)?.get(plant.id) ?? -1);
+    if (!moved.length && !movedFrom(p).has(capture.id)) return own.length ? [{ capture, at: own }] : [];
+    const kept = own.filter((i) => { const n = p.notes.get(imageId(capture.id, i)); return !n?.plant || n.plant.id === plant.id; });
+    const at = [...new Set([...kept, ...moved.filter(([id]) => id === capture.id).map(([, i]) => i)])].sort((a, b) => a - b);
     return at.length ? [{ capture, at }] : [];
   });
 }

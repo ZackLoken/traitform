@@ -74,8 +74,7 @@ function fromImages(p: Program, t: Trait, m: Method, plant: Plant, year: number,
   const reasons: string[] = [];
   const shares: [string, number][] = [];
   const all: number[] = [];
-  for (const { capture, at } of imagesOfPlant(p, plant)) {
-    if (capture.scene !== scene || captureYear(p, capture) !== year) continue;
+  for (const { capture, at } of imagesOfPlant(p, plant, scene, year)) {
     for (const i of at) {
       const image = imageAt(p, capture, i);
       const bad = unfit(p, t, image);
