@@ -74,6 +74,8 @@ svg.i { width: 17px; height: 17px; stroke-width: 1.6; flex: none; }
 .act .dot.wrong { top: 4px; }
 .act .dot.wrong + .badge { top: 17px; }
 .ring { width: 18px; height: 18px; }
+.undo-redo { display: flex; gap: 2px; margin-right: 8px; }
+.menu-field { width: calc(100% - 12px); height: 30px; margin: 4px 6px 6px; padding: 0 10px; border-radius: 6px; background: var(--well); }
 .initials { display: grid; place-items: center; width: 28px; height: 28px; flex: none; margin-left: 6px; border-radius: 50%; background: var(--green-wash); color: var(--green); font-size: 11px; font-weight: 600; }
 .thin { display: flex; align-items: center; gap: 4px; height: 38px; flex: none; padding-bottom: 8px; }
 .thin .chips { flex: none; flex-wrap: nowrap; gap: 2px; }
@@ -119,7 +121,6 @@ svg.i.asked { width: 14px; height: 14px; color: var(--wrong); stroke-width: 2; }
 .kv + .told, .part > .needs, .talk > .needs { padding: 0 8px; }
 .col-told .words { white-space: normal; }
 .menu { position: fixed; z-index: 60; min-width: 180px; max-width: 340px; max-height: 70vh; overflow-y: auto; padding: 5px; border-radius: 10px; background: var(--lift); box-shadow: 0 8px 28px #0007; }
-.menu:has(.sure-of) { max-width: none; }
 .menu-head { display: flex; align-items: center; gap: 8px; padding: 5px 9px 7px; color: var(--soft); }
 .menu-head svg.i { width: 15px; height: 15px; }
 .menu-item { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 29px; padding: 4px 10px 4px 6px; border-radius: 6px; }
@@ -544,7 +545,6 @@ button.picture { cursor: zoom-in; }
 .colors button { width: 20px; height: 20px; border-radius: 6px; }
 .colors button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--lift), 0 0 0 4px var(--ink); }
 .menu-none { padding: 7px 10px; color: var(--soft); }
-.sure-of { display: flex; align-items: center; gap: 14px; padding: 5px 5px 5px 10px; white-space: nowrap; }
 .flag-text { display: flex; align-items: center; gap: 8px; padding: 4px 8px; }
 .flag-text input { flex: 1; min-width: 0; }
 .others { display: flex; flex-direction: column; gap: 6px; padding: 10px 8px 4px; }

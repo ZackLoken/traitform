@@ -5,7 +5,7 @@ import { classify, cutOff, notRead, reviewedIn, setLines } from "../canvas/heigh
 import { paint } from "../canvas/view";
 import { Above, CLASSES, MINE, Points, Slice, Surface, useStand } from "../draw/Cloud";
 import { Field, HUES, Key } from "../draw/Field";
-import { day, index, nameOf, plotName, type Raster, ref, resultOf, sayValue, yearOf } from "../program";
+import { day, index, nameOf, type Orchard, plotName, type Raster, ref, resultOf, sayValue, yearOf } from "../program";
 import { asksFor, cloudInHand, ofPage, tooFew, treeIn } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Big, Row, Sized, useHand } from "../ui/parts";
@@ -17,21 +17,26 @@ import { Section, useAll } from "./kit";
 
 const HINTS: Record<string, string> = { "Move top": "Click where the top is, in the slice", "Move ground": "Click where the ground is, in the slice", Cut: "Draw a line between the two plants, from above", "Classify points": "Drag a box round the points, in the slice or from above" };
 
+const NONE = <div className="empty"><div><h1>No point cloud and no height model</h1></div></div>;
 export function CloudPage() {
-  const { p, here, v, states } = useAll();
+  const { p, here, v } = useAll();
+  const r = cloudInHand(p, here, v);
+  const o = index(p).orchard.get(r?.orchard ?? "");
+  return r && o ? <Plant r={r} o={o} /> : NONE;
+}
+function Plant({ r, o }: { r: Raster; o: Orchard }) {
+  const { p, here, states } = useAll();
   const tool = useApp((s) => s.canvas.tool);
   const kind = useApp((s) => s.canvas.kind);
   const [lines, setDrag] = useState<{ top: number; ground: number } | null>(null);
-  const r = cloudInHand(p, here, v);
-  const id = r ? treeIn(p, r, here.at) : "";
-  const o = index(p).orchard.get(r?.orchard ?? "");
-  const thin = r ? tooFew(p, id) : false;
-  const year = r ? yearOf(r.day) : 0;
+  const id = treeIn(p, r, here.at);
+  const thin = tooFew(p, id);
+  const year = yearOf(r.day);
   const set = p.heights.get(`${id}/${year}`);
-  const s = useStand(p, (r ?? p.rasters[0]) as Raster, (o ?? p.orchards[0]) as never, id, thin, set);
+  const s = useStand(p, r, o, id, thin, set);
   const lit = useMemo(() => new Set([id]), [id]);
-  useHand(r ? ref("plant", id) : null);
-  if (!r || !o || !s) return <div className="empty"><div><h1>No point cloud and no height model</h1></div></div>;
+  useHand(ref("plant", id));
+  if (!s) return NONE;
   const x = index(p).plant.get(id);
   const traits = p.traits.filter((t) => t.kind === "3D size" && t.crop === x?.crop);
   const unseen = states.find((z) => z.key === "Height model/no ground under the canopy");

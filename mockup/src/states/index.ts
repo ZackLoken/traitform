@@ -9,7 +9,7 @@ import * as work from "./work";
 export * from "./state";
 export { problemsOf } from "./problems";
 export { carriers } from "./cells";
-export { rasterStates, matchStates } from "./field";
+export { deedsIn, matchStates, rasterStates } from "./field";
 export { alike, cloudInHand, firstImage, labelingsIn, latest, measuredIn, missesOf, neverSaw, pairIn, readBy, readerIn, sideOf, sideIn, subjectOn, taught, tooClose, tooFew, treeIn, type Half, visitsFor, yearOfResult } from "./work";
 
 type Reader = (p: Program, here: Here, v: View) => State[];

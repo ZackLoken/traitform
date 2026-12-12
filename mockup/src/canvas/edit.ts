@@ -68,13 +68,14 @@ export function reshape(id: string, more: Partial<Pick<Shape, "at" | "value" | "
   paint({ editing: null });
   if (onward) goOn(onward);
 }
-/** Give a value by its key: to the shapes in hand, or to the whole image, or to the next shape drawn. */
+/** Give a value by its key: to the whole image, or to the shapes in hand. The next shape drawn gets it too. */
 export function setValue(value: string): void {
   const f = front();
   if (!f) return;
   const { canvas } = useApp.getState();
   if (f.whole) { rate(value); return; }
-  if (!f.item) { paint({ next: { ...canvas.next, [f.s.id]: value } }); return; }
+  paint({ next: { ...canvas.next, [f.s.id]: value } });
+  if (!f.item) return;
   if (canvas.also.length) {
     const ids = new Set([f.item.x.id, ...canvas.also]);
     change(f, "Changed values on", { labels: labelsOf(f).map((x) => (ids.has(x.id) ? { ...x, value, edited: { by: f.p.me ?? "", on: f.p.today } } : x)) });

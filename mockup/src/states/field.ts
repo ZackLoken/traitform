@@ -1,6 +1,6 @@
 import type { Here } from "../app/here";
 import {
-  captureYear, day, empties, index, methodNow, nameOf, noise, orchardName, type Orchard, personName, type Plant, plantImages, type Program, type Raster, ref,
+  captureYear, day, type Deed, empties, index, methodNow, nameOf, noise, orchardName, type Orchard, personName, type Plant, plantImages, type Program, type Raster, ref,
   resultOf, seed, shared, TODAY, yearOf, yearsOf,
 } from "../program";
 import { problemsOf } from "./problems";
@@ -378,9 +378,14 @@ export function plan(p: Program, here: Here): State[] {
   ];
 }
 
+/** The changes the history lists: one person's, or the agent's, where one is picked, and those that hold the words looked for. */
+export function deedsIn(p: Program, here: Here): Deed[] {
+  const who = here.of === "agent" || index(p).person.has(here.of ?? "") ? here.of : undefined;
+  return p.done.filter((x) => (!who || x.by === who) && (!here.find || `${x.what} ${x.of ? nameOf(p, x.of) : ""} ${personName(p, x.by)}`.toLowerCase().includes(here.find.toLowerCase())));
+}
 export function history(p: Program, here: Here): State[] {
   const all = p.done;
-  const left = all.filter((x) => !here.find || `${x.what} ${x.of ? nameOf(p, x.of) : ""} ${personName(p, x.by)}`.toLowerCase().includes(here.find.toLowerCase()));
+  const left = deedsIn(p, here);
   return [
     ...when(all.length === 1, "History/one"), ...when(all.length > 1 && left.length, "History/many", { n: left.length }), ...when(!left.length, "History/not_found"),
     ...when(p.people.length > 1, "Person/many", { n: p.people.length }),

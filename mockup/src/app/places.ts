@@ -43,6 +43,10 @@ export const MAIN: Record<string, string> = {
   "training/runs": "New training run", "training/run": "New training run", "training/new": "Start training", "training/models": "New training run", "training/model": "Run inference", "inference/runs": "Run inference", "inference/new": "Run inference", "inference/predictions": "Review",
   "results/traits": "Export", "results/trait": "Export", "results/evaluation": "Analyze errors", "results/selections": "Export", "results/exports": "Export",
 };
+/** The commands that mend something, each of which also stands beside what it mends, and so the first to leave the row where it is full. */
+export const BESIDE = ["Retry", "Find folder", "Find file", "Relink", "Replace file", "Restore", "Set map system", "Set capture date"];
+/** The commands that stand at the top of the window on every page. */
+export const ON_TOP = ["Undo", "Redo"];
 /** The commands that stand on the page itself, beside what they act on, and so not in the row. */
 const CANVAS = ["Select", "Pan", "Box", "Polygon", "Point", "Freehand", "Snap", "Cut", "Add point", "Remove point", "Merge boxes", "Delete", "Previous image", "Next image", "Previous item", "Next item", "Flag", "Previous flag", "Next flag", "Resolve flag", "Accept all", "Accept", "Edit", "Reject", "Use this", "Add layer", "Remove layer", "Change color", "Fit Height", "Fit Width", "Zoom to item"];
 export const ON_PAGE: Record<string, string[]> = {

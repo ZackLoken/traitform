@@ -6,6 +6,8 @@ import type { Seat, To } from "./window.ts";
 export interface Person {
   seat: Seat;
   actions: number;
+  /** Which of the sheet's numbers the first way that is done here is held to, where it is not the first. */
+  most?: number;
   open: (to: To) => Promise<void>;
   /** Give a command by its button, from the thing named by `on` where several stand on the page. */
   give: (name: string, on?: string) => Promise<void>;
@@ -71,7 +73,7 @@ export function person(seat: Seat): Person {
       if (more.shift) await page.keyboard.up("Shift");
       me.actions += 1; await settle();
     },
-    async type(field, text) { const x = await first(page.getByLabel(field, { exact: true }), `field ${field}`); await x.fill(text); me.actions += 1; await settle(); },
+    async type(field, text) { const x = await first(page.locator(`:is(input, textarea)[aria-label="${field}"]`), `field ${field}`); await x.fill(text); me.actions += 1; await settle(); },
     async choose(name) {
       const named = { name, exact: typeof name === "string" };
       const root = (await page.locator("[role=menu], [role=dialog]").count()) ? page.locator("[role=menu], [role=dialog]").last() : page;

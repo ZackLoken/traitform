@@ -47,6 +47,8 @@ let names: Names;
 let photos: Photo[] = [];
 type Made = Pick<App, "program" | "past" | "ahead">;
 const made = new Map<string, Made>();
+/** Each program as it was first made here. */
+const bare = new Map<string, Made>();
 const keyOf = (here: Here): string => `${here.program}/${here.photos}/${here.project ?? ""}`;
 function programOf(here: Here): Made {
   const key = keyOf(here);
@@ -54,10 +56,11 @@ function programOf(here: Here): Made {
   const had = made.get(key);
   if (had) return had;
   if (here.project) return otherOf(here);
-  const bare = watched(here.program === "large" ? largeProgram(names, taken) : here.program === "trouble" ? troubledProgram(names, taken) : here.program === "small" ? smallProgram(names) : emptyProgram(here.program, names));
-  const program = changed(bare, { done: historyOf(bare) });
+  const built = watched(here.program === "large" ? largeProgram(names, taken) : here.program === "trouble" ? troubledProgram(names, taken) : here.program === "small" ? smallProgram(names) : emptyProgram(here.program, names));
+  const program = changed(built, { done: historyOf(built) });
   const own = { program, past: pastOf(program), ahead: [] };
   made.set(key, own);
+  bare.set(key, own);
   return own;
 }
 /** Another project of the list, made when it is first opened. What is not in the list is the program's own. */
@@ -96,6 +99,14 @@ export function createProject(name: string, person?: string): void {
   const people = person ? [...program.people, { id: `p${program.people.length + 1}`, name: person, team: "", maySend: true }] : program.people;
   useApp.setState({ program: changed(program, { projects: [...program.projects, row], people, me: program.me ?? people[people.length - 1].id }) });
   openProject(id);
+}
+/** Put the program back as it was first made, with nothing done in it. */
+export function startOver(): void {
+  const { here } = useApp.getState();
+  const own = bare.get(keyOf({ ...here, project: undefined }));
+  for (const key of [...made.keys()]) if (!bare.has(key)) made.delete(key);
+  if (own) made.set(keyOf({ ...here, project: undefined }), own);
+  if (own) useApp.setState({ ...fresh, ...own, hand: null });
 }
 /** The made-up names the programs are written with. */
 export const namesNow = (): Names => names;
@@ -161,6 +172,12 @@ export const pane = (id: string): void => {
   const { here } = useApp.getState();
   turn({ panes: here.panes.includes(id) ? here.panes.filter((x) => x !== id) : [...here.panes, id] });
 };
+/** Put a new person on the list, who is then at work. */
+export function addPerson(name: string): void {
+  const id = `p${useApp.getState().program.people.length + 1}`;
+  useApp.setState(({ program }) => ({ program: changed(program, { me: id, people: [...program.people, { id, name, team: "", maySend: false }] }) }));
+  keep();
+}
 export const setMe = (me: string): void => { useApp.setState(({ program }) => ({ program: changed(program, { me }) })); keep(); };
 /** Open a command's dialog over the page, on the things it is about. Going on from the page shuts it. */
 export const ask = (name: string, about: Ref[] = []): void => turn({ ask: name, about: about.map((x) => `${x.kind}:${x.id}`).join(",") || undefined }, true);

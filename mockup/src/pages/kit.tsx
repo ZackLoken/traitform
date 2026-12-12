@@ -40,10 +40,10 @@ export const Marks = ({ p, id, s, model }: { p: Program; id: string; s: Subject;
   return <>{shapes.map((x) => <Mark key={x.id} x={x} color={colorOf(s, x.value)} line={line} px={sizeOf(p, id)[0] / 320} />)}</>;
 };
 /** An image with what was drawn on it. */
-export const Marked = ({ id, s, model, wide, className }: { id: string; s: Subject; model?: boolean; wide?: number; className?: string }) => { const p = useApp((x) => x.program); return <Picture id={id} wide={wide} className={className}><Marks p={p} id={id} s={s} model={model} /></Picture>; };
+export const Marked = ({ id, s, model, wide, className }: { id: string; s: Subject; model?: boolean; wide?: number; className?: string }) => { const p = useApp((x) => x.program); return <Picture id={id} wide={wide} className={className} subject={s.id}><Marks p={p} id={id} s={s} model={model} /></Picture>; };
 
-/** Part of an image, drawn large: the middle of it and how wide it is, in its own pixels. */
-export function Crop({ id, at, wide, className = "", children }: { id: string; at: [number, number]; wide: number; className?: string; children?: ReactNode }) {
+/** Part of an image, drawn large: the middle of it and how wide it is, in its own pixels. With `dots` it is seen in so many pixels across, as a camera farther off has it. */
+export function Crop({ id, at, wide, dots, className = "", children }: { id: string; at: [number, number]; wide: number; dots?: number; className?: string; children?: ReactNode }) {
   const p = useApp((s) => s.program);
   const ref = useRef<HTMLCanvasElement>(null);
   const image = imageOf(p, id);
@@ -53,10 +53,19 @@ export function Crop({ id, at, wide, className = "", children }: { id: string; a
   useLayoutEffect(() => {
     const ctx = ref.current?.getContext("2d");
     if (!ctx) return;
-    if (url) { const img = new window.Image(); img.onload = () => ctx.drawImage(img, x * (img.width / w), y * (img.height / h), wide * (img.width / w), wide * (img.height / h), 0, 0, 260, 260); img.src = url; return; }
+    const coarse = () => {
+      if (!dots || dots >= 260) return;
+      const few = document.createElement("canvas");
+      few.width = few.height = Math.max(2, Math.round(dots));
+      few.getContext("2d")?.drawImage(ctx.canvas, 0, 0, few.width, few.height);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(few, 0, 0, 260, 260);
+      ctx.imageSmoothingEnabled = true;
+    };
+    if (url) { const img = new window.Image(); img.onload = () => { ctx.drawImage(img, x * (img.width / w), y * (img.height / h), wide * (img.width / w), wide * (img.height / h), 0, 0, 260, 260); coarse(); }; img.src = url; return; }
     const full = pictureOf(p, id, 1400);
-    if (full) { const k = full.width / w; ctx.drawImage(full, x * k, y * k, wide * k, wide * k, 0, 0, 260, 260); }
-  }, [p, id, url, x, y, wide, w, h]);
+    if (full) { const k = full.width / w; ctx.drawImage(full, x * k, y * k, wide * k, wide * k, 0, 0, 260, 260); coarse(); }
+  }, [p, id, url, x, y, wide, dots, w, h]);
   return <span className={`picture ${className}`} data-picture={id}><canvas ref={ref} width={260} height={260} />{children && <svg viewBox={`${x} ${y} ${wide} ${wide}`} preserveAspectRatio="xMidYMid slice">{children}</svg>}</span>;
 }
 

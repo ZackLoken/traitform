@@ -67,7 +67,7 @@ function AtEpoch({ p, run, epoch, id, s }: { p: Program; run: Run; epoch: number
   const whole = s.drawn === "whole image";
   return (
     <figure>
-      <Picture id={id} wide={520}>{!whole && <>{found.map((x) => <Mark key={x.id} x={x} color={colorOf(s, x.value)} line="label" px={sizeOf(p, id)[0] / 320} />)}</>}</Picture>
+      <Picture id={id} wide={520} subject={s.id}>{!whole && <>{found.map((x) => <Mark key={x.id} x={x} color={colorOf(s, x.value)} line="label" px={sizeOf(p, id)[0] / 320} />)}</>}</Picture>
       <figcaption><b>{`Epoch ${epoch}`}</b><span>{whole ? `Read as ${s.values[read]?.name ?? s.values[real]?.name}` : `${found.length} of ${all.length} found`}</span></figcaption>
     </figure>
   );
@@ -240,7 +240,7 @@ export function Models() {
           { name: "Trait", get: (x) => <Name of={ref("trait", x.trait)} /> }, { name: "Score", get: (x) => <span className="with-bar"><Bar share={x.score} /><i>{x.score.toFixed(2)}</i></span> }, { name: "Learned from", n: true, get: (x) => { const n = learned(x); return n === null ? "" : count(n); } }, { name: "In use", get: (x) => (x.inUse ? "Yes" : "") }, { name: "Evaluation", get: (x) => standing(p, x) },
         ]} />
       </div>
-      <Panel of={ref("model", m.id)} picture={worst && <Picture id={worst.id} wide={420}><Both p={p} id={worst.id} s={s} m={m} /></Picture>}>
+      <Panel of={ref("model", m.id)} picture={worst && <Picture id={worst.id} wide={420} subject={s.id}><Both p={p} id={worst.id} s={s} m={m} /></Picture>}>
         {worst && <p className="means">{`Worst image: ${kindsOf(worst, s.drawn === "whole image").toLowerCase()}`}</p>}
         <Row name="Kind">{m.architecture}</Row><Row name="Made">{day(m.on)}</Row>{neverSaw(p, m.id).length > 0 && <Row name="Never saw">{neverSaw(p, m.id).join(", ")}</Row>}
       </Panel>
@@ -280,7 +280,7 @@ export function Model_() {
         {held.length > 0 ? (
           <>
             <div className="head-row low"><h3>Worst images it did not learn from</h3>{!whole && <span className="keys"><span><i className="line" />Label</span><span><i className="line dashed" />Found</span></span>}</div>
-            <div className="worst">{held.slice(0, 6).map((x) => <figure key={x.id} data-wrong={x.missed + x.turned}><Picture id={x.id} wide={460}><Both p={p} id={x.id} s={s} m={m} /></Picture><figcaption><Shot id={x.id} /><span className="warn">{kindsOf(x, whole)}</span></figcaption></figure>)}</div>
+            <div className="worst">{held.slice(0, 6).map((x) => <figure key={x.id} data-wrong={x.missed + x.turned}><Picture id={x.id} wide={460} subject={s.id}><Both p={p} id={x.id} s={s} m={m} /></Picture><figcaption><Shot id={x.id} /><span className="warn">{kindsOf(x, whole)}</span></figcaption></figure>)}</div>
           </>
         ) : <div className="none-yet">{m.state === "here" ? "No labeled image to judge it on" : "Its file cannot be read, so it cannot be judged"}</div>}
       </div>

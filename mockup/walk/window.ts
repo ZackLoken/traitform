@@ -14,6 +14,8 @@ export interface Seat {
   /** What the console called an error since it was last emptied. */
   errors: string[];
   settle: () => Promise<void>;
+  /** Put the program back as it was made, with nothing done in it. */
+  startOver: () => Promise<void>;
   /** Open an address as a link from outside would, without building the program again. */
   go: (to: To) => Promise<void>;
   at: () => Promise<string>;
@@ -32,9 +34,7 @@ export async function seat(served: Served, program: string, set: Setting, wide: 
   await page.goto(`${served.url}?version=${set.version}&layout=${set.layout}&theme=${set.theme}&program=${program}`);
   await page.waitForSelector("[data-page]");
   const settle = async () => { await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))); };
-  return {
-    page, program, errors, settle,
-    async go(to) {
+  const go = async (to: To): Promise<void> => {
       await page.evaluate((more) => {
         const now = new URLSearchParams(location.search);
         const q = new URLSearchParams();
@@ -44,7 +44,10 @@ export async function seat(served: Served, program: string, set: Setting, wide: 
         dispatchEvent(new PopStateEvent("popstate", { state: { depth: 0 } }));
       }, to);
       await settle();
-    },
+  };
+  return {
+    page, program, errors, settle, go,
+    async startOver() { await go({ page: "projects" }); await page.evaluate(() => window.mockup.startOver()); await settle(); },
     at: () => page.evaluate(() => document.querySelector<HTMLElement>("[data-page]")?.dataset.page ?? ""),
     carriers: () => page.evaluate(() => window.mockup.carriers()),
     ask: <T>(read: (p: Program) => T) => page.evaluate(`(${read.toString()})(window.mockup.app.getState().program)`) as Promise<T>,

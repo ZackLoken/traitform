@@ -124,7 +124,7 @@ export function SubjectForm() {
   const scenes = SEEN.filter(([id]) => p.captures.some((c) => c.scene === id));
   const [scene, setScene] = useState<Scene>(old?.scene ?? [...p.captures].reverse().find((c) => c.scene !== "aerial")?.scene ?? "leaf");
   const crop = old?.crop ?? index(p).plant.get(p.captures.find((c) => c.scene === scene)?.plants[0] ?? "")?.crop ?? p.crops[0]?.id ?? "";
-  const list = values.split(",").map((x) => x.trim()).filter(Boolean);
+  const list = values.split(",").map((x) => x.trim()).filter(Boolean).map((x) => x[0].toUpperCase() + x.slice(1));
   const held = old ? p.labelings.some((l) => l.subject === old.id) : false;
   const why = !name.trim() ? "Give it a name first" : p.subjects.some((s) => s !== old && s.crop === crop && s.name.toLowerCase() === name.trim().toLowerCase()) ? "A subject has that name" : new Set(list).size < list.length ? "Two values have one name" : list.length > 9 ? "Nine values at most, one for each key" : drawn === "whole image" && list.length < 2 ? "Say the levels or the names a whole image can have" : null;
   const save = () => {

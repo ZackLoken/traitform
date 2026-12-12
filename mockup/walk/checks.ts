@@ -213,9 +213,9 @@ export async function counts(seat: Seat): Promise<Line[]> {
 }
 
 /** What a command did on a page that holds it, and the page it led to. */
-export interface Tried { program: string; page: string; how: "acts" | "refuses" | "not built" | "dead"; shown: Shown; led?: string }
+export interface Tried { program: string; page: string; how: "acts" | "refuses" | "not built" | "dead" | "breaks"; shown: Shown; led?: string }
 /** A page to look for commands on, and the command to click first, for one that stands there only afterward. */
-interface Stand { to: To; first?: string }
+interface Stand { to: To; first?: string; two?: boolean }
 /** The key pressed before a command so that it has something to change. */
 const BEFORE: Record<string, string> = { "Fit Height": "w", "Fit Width": "f" };
 /** Find every command on every page, and click each that says it can act. */
@@ -224,22 +224,26 @@ export async function commands(seat: Seat, into: Map<string, Tried[]>): Promise<
   const add = (name: string, t: Tried) => into.set(name, [...(into.get(name) ?? []), t]);
   const { page } = seat;
   const none = seat.program === "first";
-  const special = await seat.ask((p) => { const l = p.labelings.find((x) => x.second?.open); return [{ of: p.flags.find((f) => !f.resolved)?.image }, { of: l && `${l.capture}-${l.images[0] + 1}`, subject: l?.subject }].filter((x) => x.of); });
+  const special = await seat.ask((p) => { const l = p.labelings.find((x) => x.second?.open); const on = (drawn: string) => { const s = p.subjects.filter((x) => x.drawn === drawn).map((x) => x.id); const y = p.labelings.find((x) => s.includes(x.subject)); return { of: y && `${y.capture}-${y.images[0] + 1}`, subject: y?.subject, at: "1" }; };
+    const q = p.proposals.find((x) => !x.removed);
+    return [{ of: p.flags.find((f) => !f.resolved)?.image }, { of: l && `${l.capture}-${l.images[0] + 1}`, subject: l?.subject }, on("box"), on("polygon"), on("point"), { of: q && `${q.capture}-${q.images[0] + 1}`, subject: q?.subject, at: "1" }].filter((x) => x.of); });
   const spare = await seat.ask((p) => p.models.filter((m) => !m.inUse && m.record).slice(0, 1).map((m) => m.id));
   const usual: Stand[] = (none ? ["projects"] : PAGES.map((x) => x.id)).map((x) => ({ to: { page: x } }));
   for (const x of none ? ["help"] : ["agent", "notifications", "help"]) usual.push({ to: { page: homeOf(seat.program), panes: [x] } });
   const rarer: Stand[] = none ? [] : [
-    ...(await views(seat)).map((to) => ({ to })), ...special.map((x) => ({ to: { page: "annotate/image", ...x } })), ...spare.map((of) => ({ to: { page: "training/model", of } })),
-    { to: { page: "project/overview", panes: ["agent"] }, first: "Collapse" }, { to: { page: "project/plant" }, first: "Show in field" }, { to: { page: "project/history", find: "Nov" } },
+    ...(await views(seat)).map((to) => ({ to })), ...special.map((x) => ({ to: { page: "annotate/image", ...x } })), ...special.slice(2, 3).map((x) => ({ to: { page: "annotate/image", ...x }, two: true })), ...spare.map((of) => ({ to: { page: "training/model", of } })),
+    { to: { page: "project/overview", panes: ["agent"] }, first: "Collapse" }, { to: { page: "project/history" }, first: "Undo" }, { to: { page: "project/plant" }, first: "Show in field" }, { to: { page: "project/history", find: "Nov" } },
   ];
   const more = page.getByRole("button", { name: "More actions", exact: true });
   const act = (name: string, listed = false) => page.locator(listed ? ".menu [role^=menuitem]" : `[data-command="${name}"]:not([aria-disabled])`).filter({ hasText: listed ? name : "" }).first();
   const laid = await page.evaluate(() => { const { folded, heights, wide } = window.mockup.app.getState(); return { folded, heights, wide }; });
-  for (const { to, first, once } of [...usual.map((x) => ({ ...x, once: false })), ...rarer.map((x) => ({ ...x, once: true }))]) {
+  for (const { to, first, once, two } of [...usual.map((x) => ({ ...x, once: false })), ...rarer.map((x) => ({ ...x, once: true }))]) {
     const come = async (): Promise<boolean> => {
       await page.keyboard.press("Escape");
+      await seat.startOver();
       await page.evaluate((x) => window.mockup.app.setState(x), laid);
       await seat.go(to);
+      if (two) await page.evaluate(() => { const { canvas } = window.mockup.app.getState(); const all = window.mockup.front()?.layers.find((l) => l.kind === "labels")?.shapes ?? []; window.mockup.app.setState({ canvas: { ...canvas, also: all.slice(0, 2).map((x) => x.id) } }); });
       if (first && await act(first).isVisible()) { await act(first).click(); await seat.settle(); }
       const open = await more.isVisible();
       if (open) await more.click();
@@ -257,8 +261,13 @@ export async function commands(seat: Seat, into: Map<string, Tried[]>): Promise<
       await seat.settle();
       const was = await page.evaluate(sight);
       const chosen = ["Select", "Pan"].includes(x.name) && await act(x.name).getAttribute("aria-pressed") === "true";
-      await act(x.name, x.more).click({ timeout: 3000 });
+      try { await act(x.name, x.more).click({ timeout: 3000 }); } catch { add(x.name, { program: seat.program, page: to.page, how: "dead", shown: x }); continue; }
       await seat.settle();
+      if (seat.errors.splice(0).length) {
+        add(x.name, { program: seat.program, page: to.page, how: "breaks", shown: x });
+        if (!await page.locator("[data-page]").count()) { await page.reload(); await page.waitForSelector("[data-page]"); }
+        continue;
+      }
       const led = await seat.at();
       add(x.name, { program: seat.program, page: to.page, how: chosen || (await page.evaluate(sight)) !== was ? "acts" : "dead", shown: x, led: led === here ? undefined : led });
     }
@@ -276,7 +285,7 @@ export function judged(tried: Map<string, Tried[]>): Line[] {
       const icon = all.find((t) => t.shown.icon)?.shown.icon ?? "";
       const told = all.find((t) => t.shown.tip.includes("  "))?.shown.tip.split("  ")[1] ?? "";
       const wrong = [
-        ...(all.length ? [] : ["on no page"]), ...say("not built yet", "not built"), ...say("a click changes nothing", "dead"),
+        ...(all.length ? [] : ["on no page"]), ...say("not built yet", "not built"), ...say("a click changes nothing", "dead"), ...say("a click ends in an error", "breaks"),
         ...(all.length && all.every((t) => t.how === "refuses") ? [`it can act on no page: ${[...new Set(all.map((t) => t.shown.why))].slice(0, 2).join(", ")}`] : []),
         ...(icon && !icon.split(" ").includes(`lucide-${c.icon}`) ? [`its icon is ${icon.replace(/lucide lucide-|\bi\b/g, "").trim()} and the sheet's is ${c.icon}`] : []), ...(all.length && c.key && told !== keyed(c.key) ? [`its key is ${told || "not said"} and the sheet's is ${c.key}`] : []),
       ];

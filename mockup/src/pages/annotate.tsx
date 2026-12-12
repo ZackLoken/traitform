@@ -45,7 +45,7 @@ export function Queue() {
       <div className="col">
         <Head states={states} at={(s) => s.go?.find === here.find && !!here.find} />
         <div className="chips wrap"><button type="button" aria-pressed={!here.find} className={`chip ${here.find ? "" : "on"}`} onClick={() => turn({ find: undefined })}>All<i className="count">{inView.length}</i></button>{reasons.map((x) => <button type="button" key={x} aria-pressed={here.find === x} className={`chip ${here.find === x ? "on" : ""}`} onClick={() => turn({ find: x })}>{x}<i className="count">{inView.filter((w) => w.why === x).length}</i></button>)}<span className="grow" />{ofThing(states, ref("page", "first")).map((s) => <span key={s.key} className="soft"><Says s={s} plain /></span>)}</div>
-        <Gallery<Waiting> all={all} keyOf={(w) => w.image} wide={240} card={(w) => { const s = index(p).subject.get(w.subject) as Subject; return <><Picture id={w.image} wide={320}><Marks p={p} id={w.image} s={s} model={w.why === "Least certain"} /></Picture><div className="caption"><Shot id={w.image} /><span>{w.why === "Least certain" ? w.sure.toFixed(2) : w.why}</span></div></>; }} />
+        <Gallery<Waiting> all={all} keyOf={(w) => w.image} wide={240} card={(w) => { const s = index(p).subject.get(w.subject) as Subject; return <><Picture id={w.image} wide={320} subject={s.id}><Marks p={p} id={w.image} s={s} model={w.why === "Least certain"} /></Picture><div className="caption"><Shot id={w.image} /><span>{w.why === "Least certain" ? w.sure.toFixed(2) : w.why}</span></div></>; }} />
       </div>
       <aside className="panel" data-panel>
         <Section name="Proposals">{p.proposals.filter((q) => v.captures.some((c) => c.id === q.capture)).map((q) => <div key={q.id} className={`over-it ${q.id === here.of ? "on" : ""}`}><span>{nameOf(p, ref("capture", q.capture))}</span><span className="soft">{`${subjectName(p, q.subject)}, ${several(q.images.length, "image")}`}</span>{ofThing(states, ref("proposals", q.id)).map((s) => <Says key={s.key} s={s} />)}</div>)}</Section>
@@ -110,7 +110,7 @@ export function Labels() {
         ]} />
       </div>
       {l && s && c && (
-        <Panel of={ref("labeling", l.id)} title={nameOf(p, ref("subject", s.id))} picture={<Picture id={imageId(c.id, l.images[0])} wide={420}><Marks p={p} id={imageId(c.id, l.images[0])} s={s} /></Picture>}>
+        <Panel of={ref("labeling", l.id)} title={nameOf(p, ref("subject", s.id))} picture={<Picture id={imageId(c.id, l.images[0])} wide={420} subject={s.id}><Marks p={p} id={imageId(c.id, l.images[0])} s={s} /></Picture>}>
           {s.values.length > 0 && <div className="counts">{s.values.map((x, i) => { const n = labelsIn(p, l).by[i]; return <div key={x.id} className="run-row"><span><i className="key" style={{ background: x.color }}>{x.key}</i>{x.name}</span><i>{count(n)}</i><Bar share={n / Math.max(1, ...labelsIn(p, l).by)} tone={x.color} /></div>; })}</div>}
           {l.second && <Row name="Also by"><Who id={l.second.by} />{`, ${l.second.images - l.second.differ} of ${l.second.images} the same`}</Row>}
           {l.asked && <Row name="Asked of"><Who id={l.asked.by} />{`, ${several(l.asked.images, "image")}, ${day(l.asked.on)}`}</Row>}

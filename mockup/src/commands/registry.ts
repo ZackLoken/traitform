@@ -10,7 +10,7 @@ import type { Here, To } from "../app/here";
 import { act, redo, undo } from "../app/act";
 import { answer, isWorking, newChat, stopAgent, tell } from "../app/agent";
 import { ask, back, go, openProject, pane, PANE, turn, useApp } from "../app/store";
-import { accept, complete, flag, flagHere, merge, mosaicNow, nextLayer, picked, reject, remove, resolveFlag, settle } from "../canvas/edit";
+import { accept, acceptAll, complete, flag, flagHere, merge, mosaicNow, nextLayer, picked, reject, remove, resolveFlag, settle } from "../canvas/edit";
 import { boundsOf } from "../canvas/geometry";
 import { canMove } from "../canvas/hand";
 import { acceptHeight, notRead, rejectHeight } from "../canvas/heights";
@@ -22,10 +22,11 @@ import { canRestore, restored } from "../forms/project";
 import { imageAt, imageId, index, isOpen, nameOf, offeredIn, openFlag, pageOf, type Program, queueOf, ref, type Ref, resultOf, same, sizeOfImage, trainable, whereOf, yearsOf } from "../program";
 import { cloudInHand, firstImage, measuredIn, pairIn, sideOf, subjectOn, taught, treeIn, viewOf } from "../states";
 import { approveStep, behind, buildQueue, cancelPlan, confirmTrait, disconnect, exclude, include, isExcluded, queueModel, removeStep, revokeTrait, stepNow, updateResults } from "./do";
+import { several } from "../words";
 
 /** Every command, once: its name, its icon, its key, where it can never apply, and why it cannot act now. */
 
-interface At { p: Program; here: Here; on: Ref | null }
+interface At { p: Program; here: Here; on: Ref | null; /** It stands beside the thing it is of. */ beside?: boolean }
 export interface Command {
   icon: LucideIcon;
   keys?: string[];
@@ -178,7 +179,7 @@ export const COMMANDS = {
   "Remove point": { icon: CircleMinus, hidden: ({ p, here }) => drawnAs(p, here) !== "polygon", ...drawing("Remove point", "polygon") },
   "Merge boxes": { icon: Combine, keys: ["m"], hidden: () => picked(front()).length < 2 || front()?.s.drawn !== "box", run: merge },
   "Auto-annotate": { icon: Sparkles, hidden: ({ p }) => !p.subjects.length, run: asks("Auto-annotate") },
-  Undo: { icon: Undo2, keys: ["ctrl+z"], tip: lastStep, why: ({ on }) => { const { past } = useApp.getState(); const at = past.findIndex((x) => x.of && on && same(x.of, on)); return !past.length ? "Nothing to undo" : on?.kind === "subject" && at >= 0 && at < past.length - 1 ? "Undo what was done after it first" : null; }, run: undo },
+  Undo: { icon: Undo2, keys: ["ctrl+z"], tip: lastStep, why: ({ on, beside }) => { const { past } = useApp.getState(); const at = past.findIndex((x) => x.of && on && same(x.of, on)); return !past.length ? "Nothing to undo" : beside && at < past.length - 1 ? "Undo what was done after it first" : null; }, run: undo },
   Redo: { icon: Redo2, keys: ["ctrl+y"], tip: () => useApp.getState().ahead[0]?.name ?? null, why: () => (useApp.getState().ahead.length ? null : "Nothing to redo"), run: redo },
   "Fit Height": { icon: MoveVertical, keys: ["f"], why: oneImage, run: () => useApp.setState({ look: { fit: "height", zoom: 1, x: 0.5, y: 0.5 } }) },
   "Fit Width": { icon: MoveHorizontal, keys: ["w"], why: oneImage, run: () => useApp.setState({ look: { fit: "width", zoom: 1, x: 0.5, y: 0.5 } }) },
@@ -195,7 +196,7 @@ export const COMMANDS = {
   Accept: { icon: Check, keys: ["a"], why: ({ here }) => (here.page === "annotate/cloud" ? notRead() : ruled("Accepted")), run: ({ here }) => (here.page === "annotate/cloud" ? acceptHeight() : accept()) },
   Edit: { icon: PencilLine, keys: ["e"], isOn: () => !!useApp.getState().canvas.editing, why: ({ here }) => { if (here.page === "annotate/subjects") return null; const f = front(); return !f?.item ? "Nothing is picked" : f.whole ? "Press the key of another value" : f.item.layer.kind === "labels" ? "A label can be changed as it is" : null; }, run: ({ on, here }) => { if (here.page === "annotate/subjects") { ask("Edit subject", on ? [on] : []); return; } const id = front()?.item?.x.id; paint({ editing: useApp.getState().canvas.editing === id ? null : (id ?? null), tool: "Select" }); } },
   Reject: { icon: X, keys: ["r"], why: ({ here }) => (here.page === "annotate/cloud" ? notRead() : ruled("Rejected")), run: ({ here }) => (here.page === "annotate/cloud" ? rejectHeight() : reject()) },
-  "Accept all": { icon: CheckCheck, hidden: () => !!front()?.whole, why: () => (nextLayer(front()) ? null : "Nothing waits for review"), tip: () => nextLayer(front())?.name ?? null, run: openBeside("Accept all") },
+  "Accept all": { icon: CheckCheck, hidden: () => !!front()?.whole, why: () => (nextLayer(front()) ? null : "Nothing waits for review"), tip: () => { const l = nextLayer(front()); return l ? `${several(l.open.length, "item")} of ${l.name}` : null; }, run: acceptAll },
   "Use this": { icon: UserCheck, hidden: ({ p, here }) => !p.labelings.some((l) => l.second?.open && whereOf(here.of ?? "-0")[0] === l.capture && l.images.indexOf(whereOf(here.of ?? "-0")[1]) < l.second.open), run: ({ p, here, on }) => { const l = p.labelings.find((x) => x.capture === whereOf(here.of ?? "-0")[0] && x.second?.open); settle(on?.id === l?.second?.by ? "second" : "first", useApp.getState().canvas.all); } },
   Delete: { icon: Trash2, keys: ["delete"], why: () => (picked(front()).length ? null : front()?.item ? "Reject turns this one down" : "Nothing is picked"), run: remove },
   "Add layer": { icon: Layers, run: openBeside("Add layer") },
@@ -328,4 +329,4 @@ function openBeside(name: string): () => void { return () => document.querySelec
 export const whyNot = (name: CommandName, at: At): string | null => { const c: Command = COMMANDS[name]; return c.why?.(at) ?? (c.run ? null : NOT_BUILT); };
 export const isHidden = (name: CommandName, at: At): boolean => (COMMANDS[name] as Command).hidden?.(at) ?? false;
 /** Where a command acts: on the thing it stands beside, or on the one the page has in hand. */
-export const atNow = (on?: Ref | null): At => { const { program: p, here, hand } = useApp.getState(); return { p, here, on: on ?? hand }; };
+export const atNow = (on?: Ref | null): At => { const { program: p, here, hand } = useApp.getState(); return { p, here, on: on ?? hand, beside: !!on }; };

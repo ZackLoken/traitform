@@ -7,7 +7,7 @@ import { Picture } from "../draw/Picture";
 import {
   type CapturePlan, day, type Deed, imageId, index, later, nameOf, personName, type ProjectFile, ref, resultOf, sayValue, type Step, yearOf, yearsMeasured, yearsOf,
 } from "../program";
-import { ofPage, ofThing } from "../states";
+import { deedsIn, ofPage, ofThing } from "../states";
 import { Bar, Filtered, Head, List, needsFirst, Panel, Row, Sized, Table, useHand } from "../ui/parts";
 import { Command, Name, Needs, Says, Who } from "../ui/said";
 import { count, several } from "../words";
@@ -20,7 +20,7 @@ export function CapturePlans() {
   const rows = needsFirst(p.capturePlans.filter((x) => v.ids.has(x.orchard)), states, (x) => ref("plan", x.id));
   const x = rows.find((y) => y.id === here.of) ?? rows[0];
   useHand(x ? ref("plan", x.id) : null);
-  if (!rows.length) return <Empty states={ofPage(states)} />;
+  if (!rows.length) return <Empty states={ofPage(states)}>{!p.orchards.length && <div className="none-yet">An orchard comes first<Command name="Add orchard" look="small" /></div>}</Empty>;
   const days = rows.map((y) => y.day).sort();
   const [from, to] = [later(days[0] < p.today ? days[0] : p.today, -20), later(days[days.length - 1], 25)];
   const t = x.traits.map((id) => index(p).trait.get(id)).find((y) => y?.subject);
@@ -97,7 +97,7 @@ export function History() {
   const { p, here, states } = useAll();
   useHand(null);
   const who = here.of && index(p).person.has(here.of) ? here.of : here.of === "agent" ? "agent" : undefined;
-  const all = p.done.filter((x) => (!who || x.by === who) && (!here.find || `${x.what} ${x.of ? nameOf(p, x.of) : ""} ${personName(p, x.by)}`.toLowerCase().includes(here.find.toLowerCase())));
+  const all = deedsIn(p, here);
   const page = ofPage(states);
   return (
     <div className="three">
@@ -159,7 +159,7 @@ export function Files() {
 
 export function SettingsPage() {
   const { p, states } = useAll();
-  useHand(null);
+  useHand(p.open ? ref("project", p.open) : null);
   const page = ofPage(states);
   const project = p.projects.find((x) => x.id === p.open);
   const of = (key: string) => page.filter((s) => s.key.startsWith(key));

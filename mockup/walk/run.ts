@@ -1,16 +1,17 @@
 import { parseArgs } from "node:util";
 
 import { byLink, cells, commands, counts, judged, type Line, looks, notOffered, type Tried, ways } from "./checks.ts";
-import { CELLS, COMMANDS, NOT_OFFERED, PAGES, PATHS, REFUSALS, TASKS } from "./order.ts";
+import { CELLS, COMMANDS, PAGES, PATHS, REFUSALS } from "./order.ts";
 import { serve } from "./serve.ts";
+import { tasks } from "./tasks.ts";
 import { seat, type Setting } from "./window.ts";
 
-/** Go through the application as a person would and say what holds. `npm run walk` goes through all of it, and `npm run walk -- --only cells --program small` through a part. */
+/** Go through the application as a person would and say what holds. `npm run walk` goes through all of it, `npm run walk -- --only cells --program small` through a part, and `npm run walk -- --only tasks --task 1,23` through those tasks. */
 
 const PROGRAMS = ["first", "empty", "small", "large", "trouble"];
 const WIDTHS = [1600, 1280, 1920];
 const KINDS = ["cells", "pages", "looks", "counts", "commands", "tasks", "paths", "refusals"];
-const { values: asked } = parseArgs({ options: { version: { type: "string", default: "3" }, layout: { type: "string", default: "A" }, theme: { type: "string", default: "dark" }, program: { type: "string", default: "all" }, only: { type: "string", default: "all" } } });
+const { values: asked } = parseArgs({ options: { version: { type: "string", default: "3" }, layout: { type: "string", default: "A" }, theme: { type: "string", default: "dark" }, program: { type: "string", default: "all" }, only: { type: "string", default: "all" }, task: { type: "string", default: "" } } });
 const among = (said: string, all: string[], what: string): string[] => {
   const got = said === "all" ? all : said.split(",");
   const strange = got.filter((x) => !all.includes(x));
@@ -21,14 +22,13 @@ const versions = among(asked.version, ["1", "2", "3", "4", "5", "6"], "version")
 const layouts = among(asked.layout, ["A", "B", "C"], "layout");
 const themes = among(asked.theme, ["dark", "light"], "theme");
 const programs = among(asked.program, PROGRAMS, "program");
+const task = asked.task.split(",").filter(Boolean);
 const only = new Set(among(asked.only, KINDS, "kind of check"));
 
 /** What no slice has built yet, each a line that does not hold. */
 function unbuilt(): Line[] {
   const wrong = "not built";
-  const absent = new Set(NOT_OFFERED.flatMap((x) => x.in.map((p) => `${x.task}/${p}`)));
   return [
-    ...(only.has("tasks") ? programs.filter((p) => p !== "first").flatMap((p) => TASKS.filter((t) => !absent.has(`${t.task}/${p}`)).map((t): Line => ({ kind: "task", where: p, name: `${t.task} ${t.words.slice(0, 60)}`, wrong }))) : []),
     ...(only.has("paths") ? PATHS.map((name): Line => ({ kind: "path", where: "all", name, wrong })) : []),
     ...(only.has("refusals") ? REFUSALS.map((r): Line => ({ kind: "refusal", where: "all", name: `${r.id} ${r.words.slice(0, 60)}`, wrong })) : []),
   ];
@@ -63,8 +63,9 @@ try {
       if (only.has("cells")) own.push(...await guarded("cell", program, () => cells(s)));
       if (only.has("pages")) own.push(...await guarded("page", program, () => ways(s)), ...await guarded("page", program, () => byLink(s, linked)));
       if (only.has("counts")) own.push(...await guarded("count", program, () => counts(s)));
-      if (only.has("commands") || only.has("tasks") || only.has("pages")) own.push(...await guarded("command", program, async () => { await commands(s, tried); return []; }));
-      if (only.has("tasks")) own.push(...notOffered(program, tried));
+      if (only.has("commands") || (only.has("tasks") && !task.length) || only.has("pages")) own.push(...await guarded("command", program, async () => { await commands(s, tried); return []; }));
+      if (only.has("tasks") && !task.length) own.push(...notOffered(program, tried));
+      if (only.has("tasks") && program !== "first") own.push(...await guarded("task", program, () => tasks(s, task)));
       await s.close();
       if (only.has("looks")) for (const wide of WIDTHS) { const t = await seat(served, program, set, wide); own.push(...await guarded("look", `${program} at ${wide}`, () => looks(t, wide))); await t.close(); }
       return own;
@@ -85,7 +86,7 @@ console.log("");
 for (const kind of new Set(lines.map((x) => x.kind))) {
   const own = lines.filter((x) => x.kind === kind);
   const held = own.filter((x) => !x.wrong);
-  const ended = (how: string) => `${how} ${held.filter((x) => x.how === how).length}`;
+  const ended = (how: string) => `${how} ${held.filter((x) => x.how?.startsWith(how)).length}`;
   console.log(`${kind.padEnd(8)} ${held.length} of ${own.length} hold${kind === "task" ? ` (${["done", "stopped with a step", "not offered"].map(ended).join(", ")})` : ""}`);
 }
 const held = lines.filter((x) => !x.wrong).length;

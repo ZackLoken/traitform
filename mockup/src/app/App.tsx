@@ -12,9 +12,9 @@ import { Sized } from "../ui/parts";
 import { Tip } from "../ui/Tip";
 import { LAYOUTS, PROGRAM_NAMES, DRAWN, type Here, VERSIONS } from "./here";
 import { Panes } from "./Panes";
-import { MAIN, ON_PAGE, pagesOf, PLACES, placeOf, rowOf } from "./places";
+import { BESIDE, MAIN, ON_PAGE, ON_TOP, pagesOf, PLACES, placeOf, rowOf } from "./places";
 import { Search } from "./Search";
-import { change, go, setMe, turn, useApp } from "./store";
+import { addPerson, change, go, setMe, turn, useApp } from "./store";
 import { agentLeft, agentNext, nextDay } from "./agent";
 import { Asked } from "../forms";
 
@@ -99,6 +99,7 @@ function Person() {
           <>
             <div className="menu-head"><UserRound className="i" />Switch person</div>
             {p.people.map((x) => <MenuItem key={x.id} name={shared(p.people.map((y) => y.name), x.name) ? `${x.name}, ${x.team}` : x.name} checked={x.id === me} icon={x.id === me ? <Check className="i" /> : null} onPick={() => { close(); setMe(x.id); }} />)}
+            <input className="menu-field" aria-label="Someone else" placeholder="Someone else" onKeyDown={(e) => { const name = e.currentTarget.value.trim(); if (e.key === "Enter" && name) { close(); addPerson(name); } }} />
           </>
         )}
       </Menu>
@@ -135,6 +136,7 @@ function TopBar() {
       </nav>
       <div className="side end">
         {project && <Running />}
+        {project && <span className="undo-redo"><Command name="Undo" look="icon" /><Command name="Redo" look="icon" /></span>}
         {project && <button type="button" className="search" aria-label="Search" data-command="Search" data-tip={`Search  ${keysOf("Search")}`} onClick={() => useApp.setState({ searching: true })}><COMMANDS.Search.icon className="i" /><span>Search</span></button>}
         {project && <PaneButton id="agent" name="TCIP Agent" mark={waits ? "waits" : ""} />}
         {project && <PaneButton id="notifications" name="Notifications" mark={wrong ? "wrong" : ""} n={news} />}
@@ -167,7 +169,7 @@ function ThinRow() {
   const place = placeOf(here.page);
   const at = { p, here, on: hand };
   const main = MAIN[here.page];
-  const all = useMemo(() => pageRow(here.page).acts.filter((x): x is CommandName => isCommand(x) && x !== main && !(ON_PAGE[here.page] ?? []).includes(x) && !isHidden(x, at)), [p, here, hand]); // eslint-disable-line
+  const all = useMemo(() => pageRow(here.page).acts.filter((x): x is CommandName => isCommand(x) && x !== main && !ON_TOP.includes(x) && !(ON_PAGE[here.page] ?? []).includes(x) && !isHidden(x, at)), [p, here, hand]); // eslint-disable-line
   const pages = place === "none" ? [] : pagesOf(place);
   const main_ = main && isCommand(main) && pageRow(here.page).acts.includes(main) && !isHidden(main, at) ? main : null;
   return (
@@ -182,9 +184,10 @@ function ThinRow() {
           let left = w - (main_ ? wide(main_, true) + 8 : 0);
           const total = all.reduce((n, x) => n + wide(x, false), 0);
           if (total > left) left -= 36;
-          const shown: CommandName[] = [];
-          for (const x of all) { left -= wide(x, false); if (left < 0) break; shown.push(x); }
-          const rest = all.slice(shown.length);
+          const fits = new Set<CommandName>();
+          for (const x of [...all.filter((y) => !BESIDE.includes(y)), ...all.filter((y) => BESIDE.includes(y))]) { left -= wide(x, false); if (left < 0) break; fits.add(x); }
+          const shown = all.filter((x) => fits.has(x));
+          const rest = all.filter((x) => !fits.has(x));
           return (
             <div className="acts" data-commands>
               {shown.map((x) => <Command key={x} name={x} on={hand} />)}

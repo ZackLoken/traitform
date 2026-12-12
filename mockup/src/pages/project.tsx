@@ -306,7 +306,7 @@ export function Plant_() {
           {groups.map(({ capture: c, at }) => (
             <figure key={c.id} className="date">
               <figcaption><Name of={ref("capture", c.id)}>{day(c.day)}</Name>{samples.filter((s) => s.capture === c.id).slice(0, 1).map((s) => <span key={s.id} className="told">{ofThing(states, ref("sample", s.id)).filter((z) => z.key !== "Sample/one" && z.key !== "Sample/same_name").map((z) => <Says key={z.key} s={z} plain />)}</span>)}</figcaption>
-              <div className="pictures">{at.slice(0, c.from === "drone" ? 1 : 3).map((i) => { const id = imageId(c.id, i); const s = p.subjects.find((y) => y.scene === c.scene && y.crop === x.crop && p.models.some((m) => m.subject === y.id)) ?? p.subjects.find((y) => y.scene === c.scene && y.crop === x.crop); return <Picture key={id} id={id} wide={large ? 620 : 320}>{s && <LabelMarks p={p} id={id} s={s} />}</Picture>; })}</div>
+              <div className="pictures">{at.slice(0, c.from === "drone" ? 1 : 3).map((i) => { const id = imageId(c.id, i); const s = p.subjects.find((y) => y.scene === c.scene && y.crop === x.crop && p.models.some((m) => m.subject === y.id)) ?? p.subjects.find((y) => y.scene === c.scene && y.crop === x.crop); return <Picture key={id} id={id} wide={large ? 620 : 320} subject={s?.id}>{s && <LabelMarks p={p} id={id} s={s} />}</Picture>; })}</div>
               {at.slice(0, 1).map((i) => <div key={i} className="told">{ofThing(states, ref("image", imageId(c.id, i))).map((s) => <Says key={s.key} s={s} plain={!s.key.includes("against")} />)}</div>)}
             </figure>
           ))}

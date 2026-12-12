@@ -2,7 +2,7 @@ import { ChevronDown, CircleCheck, Eye, EyeOff, Flag as FlagIcon } from "lucide-
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 import { go, turn, useApp } from "../app/store";
-import { acceptAll, answersOn, nextLayer, reshape, sayFlag, setColor, setValue } from "../canvas/edit";
+import { answersOn, reshape, sayFlag, setColor, setValue } from "../canvas/edit";
 import { plantOf } from "../canvas/hand";
 import { Stage } from "../canvas/Stage";
 import { filtersOf, type Front, frontOf, heldTo, isOff, paint, tintsOf } from "../canvas/view";
@@ -113,7 +113,7 @@ function LayerList({ f, states }: { f: Front; states: State[] }) {
   const row = (x: Layer, title: ReactNode) => (
     <div key={x.id} className="row deep">
       {!whole && (x.shapes.length > 0 || isOff(x, off)) && <EyeAt of={x.id} name={x.model ? `Model ${x.model.n}` : "these"} />}<i className={`line ${x.kind === "proposals" ? "dashed" : ""}`} style={tints.has(x.id) ? { borderColor: tints.get(x.id) } : undefined} />{title}
-      <span className="n">{whole ? s.values.find((v) => v.id === x.shapes[0]?.value)?.name : x.ran === false ? "" : x.shapes.filter((y) => !y.review || x.kind === "earlier").length}</span><Command name="Remove layer" on={ref(x.kind === "proposals" ? "proposals" : "model", x.id)} look="icon" />
+      <span className="n">{x.kind === "proposals" && !x.shapes.length ? "Nothing new" : whole ? s.values.find((v) => v.id === x.shapes[0]?.value)?.name : x.ran === false ? "" : x.shapes.filter((y) => !y.review || x.kind === "earlier").length}</span><Command name="Remove layer" on={ref(x.kind === "proposals" ? "proposals" : "model", x.id)} look="icon" />
     </div>
   );
   const of = (kind: Layer["kind"]) => rest.filter((x) => x.kind === kind);
@@ -213,7 +213,6 @@ function Strip({ f }: { f: Front }) {
   const only = useApp((s) => s.canvas.only);
   const look = useApp((s) => s.look);
   const filters = filtersOf(f);
-  const layer = nextLayer(f);
   const saved = f.image.note.labels === "not saved" ? "Not saved" : f.p.edited.has(`${f.image.id}/${f.s.id}`) ? "Saved" : "";
   const all: { id: string | null; name: string; has: (y: Item) => boolean }[] = [{ id: null, name: "All", has: () => true }, ...filters];
   return (
@@ -228,7 +227,7 @@ function Strip({ f }: { f: Front }) {
       </div>
       <div className="rule-set">
         <Command name="Flag" look="icon" /><Command name="Resolve flag" look="icon" />
-        {!f.whole && layer ? <Menu label="Accept all" command="Accept all" tip={layer.name} dialog>{(close) => <div className="sure-of"><p>{`Accept ${several(layer.open.length, "item")} of ${layer.name}?`}</p><button type="button" className="cmd main" onClick={() => { close(); acceptAll(); }}><span>Accept all</span></button></div>}</Menu> : <Command name="Accept all" look="icon" />}
+        <Command name="Accept all" look="icon" />
         <Command name="Accept" /><Command name="Edit" /><Command name="Reject" />
       </div>
       <div className="side end"><span className="saved">{saved}</span><Command name="Previous image" look="icon" /><Command name="Next image" look="icon" /><Command name="Fit Height" look="icon" /><Command name="Fit Width" look="icon" /><Command name="Zoom to item" look="icon" /><span className="zoom">{Math.round(look.zoom * 100)}%</span></div>

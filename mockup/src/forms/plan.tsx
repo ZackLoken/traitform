@@ -1,3 +1,4 @@
+import { sizeOf } from "../draw/Picture";
 import { useState } from "react";
 
 import { act, withOne } from "../app/act";
@@ -205,12 +206,15 @@ export function Distance({ trait }: { trait: string }) {
   const s = index(p).subject.get(t?.subject ?? "");
   const [far, setFar] = useState(1.4);
   const seen = s && exampleOf(p, s, s.values.length ? s.values.length - 1 : -1);
-  if (!seen?.at) return null;
-  const wide = Math.max(8, Math.round((150 * 1.4) / far));
+  if (!seen) return null;
+  const [w, h] = sizeOf(p, seen.id);
+  const wide = seen.at ? Math.max(150, seen.size * 1.6) : Math.min(w, h);
+  const dots = (wide * 1.4) / far;
+  const most = Math.ceil((wide * 1.4) / 30);
   return (
     <div className="distance">
-      <div className="distance-at"><Crop id={seen.id} at={seen.at} wide={wide} /></div>
-      <label className="q"><span className="q-name">{`From ${far.toFixed(1)} m: ${far > 3.2 ? "too small to tell" : far > 2.1 ? "hard to tell" : "it shows"}`}</span><input type="range" aria-label="Distance" min={0.6} max={6} step={0.1} value={far} onChange={(e) => setFar(Number(e.target.value))} /></label>
+      <div className="distance-at"><Crop id={seen.id} at={seen.at ?? [w / 2, h / 2]} wide={wide} dots={dots} /></div>
+      <label className="q"><span className="q-name">{`From ${far.toFixed(1)} m: ${dots < 65 ? "too small to tell" : dots < 100 ? "hard to tell" : "it shows"}`}</span><input type="range" aria-label="Distance" min={0.6} max={most} step={0.1} value={far} onChange={(e) => setFar(Number(e.target.value))} /></label>
     </div>
   );
 }

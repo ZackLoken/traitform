@@ -14,7 +14,7 @@ function named(p: Program): Hit[] {
   const hit = (r: Ref, what: string, name = nameOf(p, r)): Hit => ({ key: `${r.kind}:${r.id}`, name, what, to: pageOf(p, r) });
   const { crop } = index(p);
   return [
-    ...PAGES.filter(inRow).map((x) => ({ key: x.id, name: x.name, what: x.place, to: { page: x.id } })),
+    ...PAGES.filter((x) => inRow(x) || ["projects", "project/files", "project/settings"].includes(x.id)).map((x) => ({ key: x.id, name: x.name, what: "Page", to: { page: x.id } })),
     ...p.traits.map((t) => hit(ref("trait", t.id), `Trait, ${crop.get(t.crop)?.name}`, t.name)),
     ...p.orchards.map((o) => hit(ref("orchard", o.id), "Orchard")), ...p.accessions.map((a) => hit(ref("accession", a.id), `Accession, ${crop.get(a.crop)?.name}`)), ...p.families.map((f) => hit(ref("family", f.id), "Family")),
     ...p.subjects.map((s) => hit(ref("subject", s.id), "Subject")), ...p.models.map((m) => hit(ref("model", m.id), "Model")), ...p.runs.map((r) => hit(ref("run", r.id), "Training run")), ...p.datasets.map((d) => hit(ref("dataset", d.id), "Dataset")),
