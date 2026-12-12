@@ -1,7 +1,8 @@
 import { parseArgs } from "node:util";
 
 import { byLink, cells, commands, counts, dialogs, judged, type Line, looks, notOffered, type Tried, views, ways } from "./checks.ts";
-import { CELLS, COMMANDS, PAGES, PATHS } from "./order.ts";
+import { CELLS, COMMANDS, PAGES } from "./order.ts";
+import { paths } from "./paths.ts";
 import { refusals, refused, textsOf } from "./refusals.ts";
 import { serve } from "./serve.ts";
 import { tasks } from "./tasks.ts";
@@ -27,14 +28,6 @@ const task = asked.task.split(",").filter(Boolean);
 const lineOf = asked.line.split(",").filter(Boolean);
 const only = new Set(among(asked.only, KINDS, "kind of check"));
 
-/** What no slice has built yet, each a line that does not hold. */
-function unbuilt(): Line[] {
-  const wrong = "not built";
-  return [
-    ...(only.has("paths") ? PATHS.map((name): Line => ({ kind: "path", where: "all", name, wrong })) : []),
-  ];
-}
-
 /** What a check finds, or, where a person could not have gone on, one line that does not hold and says where. */
 async function guarded(kind: string, where: string, check: () => Promise<Line[]>): Promise<Line[]> {
   try { return await check(); } catch (error) { return [{ kind, where, name: "the walk could not go on", wrong: String(error).split("\n").slice(0, 2).join(" ") }]; }
@@ -53,7 +46,7 @@ try {
     await first.close();
     if (drawn.get("version") !== version || drawn.get("layout") !== layout) {
       const none = (kind: string, where: string, what: string): Line => ({ kind, where, name: what, wrong: `${name} is not built` });
-      put([...programs.flatMap((p) => CELLS.filter((c) => c.in === p).map((c) => none("cell", p, c.key))), ...PAGES.map((x) => none("page", "all", x.id)), ...COMMANDS.map((c) => none("command", "all", c.name)), ...unbuilt()]);
+      put([...programs.flatMap((p) => CELLS.filter((c) => c.in === p).map((c) => none("cell", p, c.key))), ...PAGES.map((x) => none("page", "all", x.id)), ...COMMANDS.map((c) => none("command", "all", c.name))]);
       continue;
     }
     const tried = new Map<string, Tried[]>();
@@ -68,6 +61,7 @@ try {
       if (only.has("commands") || (only.has("tasks") && !task.length) || only.has("pages")) own.push(...await guarded("command", program, async () => { await commands(s, tried); return []; }));
       if (only.has("tasks") && !task.length) own.push(...notOffered(program, tried));
       if (only.has("tasks") && program !== "first") own.push(...await guarded("task", program, () => tasks(s, task)));
+      if (only.has("paths")) own.push(...await guarded("path", program, () => paths(s)));
       if (only.has("refusals")) { await s.startOver(); turned.set(program, await refused(s, await textsOf(s, [...await views(s), ...await dialogs(s)]), asked.real, lineOf)); }
       await s.close();
       if (only.has("looks")) for (const wide of WIDTHS) { const t = await seat(served, program, set, wide); own.push(...await guarded("look", `${program} at ${wide}`, () => looks(t, wide))); await t.close(); }
@@ -78,7 +72,6 @@ try {
     if (only.has("pages")) put(PAGES.map((x): Line => ({ kind: "page", where: "all", name: `${x.id} by a link`, wrong: linked.has(x.id) || led(x.id) ? null : "no name and no command on any page leads there", how: linked.has(x.id) ? undefined : `by ${led(x.id)}` })));
     if (only.has("commands")) put(judged(tried));
     if (only.has("refusals")) put(refusals(turned, lines.filter((x) => x.kind === "task"), lineOf));
-    put(unbuilt());
   }
 } finally {
   await served.close();

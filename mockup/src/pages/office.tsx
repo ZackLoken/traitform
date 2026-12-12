@@ -6,6 +6,7 @@ import { Field, HUES } from "../draw/Field";
 import { Picture } from "../draw/Picture";
 import {
   type CapturePlan, day, type Deed, imageId, index, later, nameOf, personName, type ProjectFile, ref, resultOf, sayValue, type Step, yearOf, yearsMeasured, yearsOf,
+  SEASON,
 } from "../program";
 import { deedsIn, ofPage, ofThing } from "../states";
 import { Bar, Filtered, Head, List, needsFirst, Panel, Row, Sized, Table, useHand } from "../ui/parts";
@@ -178,7 +179,7 @@ export function SettingsPage() {
     </div>
     <aside className="panel sections" data-panel>
       <Section name="Project">
-        <Row name="Name">{project?.name}</Row><Row name="Folder">{project?.place}</Row><Row name="Season starts">{p.seasonStarts}</Row><Row name="Map system">{[...new Set(p.orchards.map((o) => o.map))].filter(Boolean).join(", ") || null}</Row></Section>
+        <Row name="Name">{project?.name}</Row><Row name="Folder">{project?.place}</Row><Row name="Season starts">{day(`${p.today.slice(0, 4)}-${SEASON}`)}</Row><Row name="Map system">{[...new Set(p.orchards.map((o) => o.map))].filter(Boolean).join(", ") || null}</Row></Section>
       {p.system.disk > 0 && <Section name="This computer"><Row name="Disk">{`${count(p.system.diskLeft)} of ${count(p.system.disk)} GB free`}</Row><Bar share={1 - p.system.diskLeft / p.system.disk} /><Row name="GPU">{p.system.gpu}</Row></Section>}
       <Section name="Leaves this computer"><div className="rule">What you export</div><div className="rule">What you ask TCIP Agent, with the page you are on</div></Section>
     </aside>

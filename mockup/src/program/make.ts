@@ -16,7 +16,7 @@ export const people = (named: [string, string][]): Person[] =>
 export function emptyProgram(id: ProgramId, names: Names): Program {
   const first = id === "first";
   return {
-    id, today: TODAY, me: first ? null : "p1", open: first ? null : "here", seasonStarts: "Nov 1",
+    id, today: TODAY, me: first ? null : "p1", open: first ? null : "here",
     projects: first ? [] : [{ id: "here", name: names.sites[id], place: "Laptop", crops: [], orchards: 0, images: 0, opened: TODAY, state: "here" }],
     people: first ? [] : people([names.soleUser]), databases: [], app: null,
     crops: [], orchards: [], families: [], accessions: [], plants: [],

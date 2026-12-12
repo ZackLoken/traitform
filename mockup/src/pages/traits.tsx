@@ -33,15 +33,15 @@ export function Traits() {
   const rows = needsFirst(p.traits.filter((t) => !only || t.crop === only), states, (t) => ref("trait", t.id));
   const t = rows.find((x) => x.id === here.of) ?? rows[0];
   useHand(t ? ref("trait", t.id) : null);
-  if (!p.traits.length) return <Empty states={ofPage(states)} />;
   const s = t?.subject ? subject.get(t.subject) : undefined;
   const unused = p.databases.flatMap((d) => d.unused.map((x) => ({ ...x, from: d.name })));
-  const spare = here.at === "unused" && unused.length > 0;
+  if (!p.traits.length && !unused.length) return <Empty states={ofPage(states)} />;
+  const spare = unused.length > 0 && (here.at === "unused" || !p.traits.length);
   return (
     <div className="two">
       <div className="col">
         <Head states={states.filter((x) => x.key !== "Crop/many" && x.key !== "Crop/one")} />
-        {p.crops.length > 0 && <div className="chips wrap">{ofPage(states).filter((x) => x.key.startsWith("Crop/")).map((x) => <span key={x.key} className="fact lead"><Says s={x} plain /></span>)}{p.crops.length > 1 && p.crops.map((c) => <button type="button" key={c.id} aria-pressed={only === c.id} className={`chip ${only === c.id ? "on" : ""}`} onClick={() => turn({ of: undefined, by: only === c.id ? undefined : c.id })}>{c.name}</button>)}<span className="grow" />{unused.length > 0 && <button type="button" aria-pressed={spare} className={`chip ${spare ? "on" : ""}`} onClick={() => turn({ at: spare ? undefined : "unused" })}>{`${unused.length} more in the plant databases`}</button>}</div>}
+        {p.crops.length > 0 && <div className="chips wrap">{ofPage(states).filter((x) => x.key.startsWith("Crop/")).map((x) => <span key={x.key} className="fact lead"><Says s={x} plain /></span>)}{p.crops.length > 1 && p.crops.map((c) => <button type="button" key={c.id} aria-pressed={only === c.id} className={`chip ${only === c.id ? "on" : ""}`} onClick={() => turn({ of: undefined, by: only === c.id ? undefined : c.id })}>{c.name}</button>)}<span className="grow" />{unused.length > 0 && p.traits.length > 0 && <button type="button" aria-pressed={spare} className={`chip ${spare ? "on" : ""}`} onClick={() => turn({ at: spare ? undefined : "unused" })}>{`${unused.length} more in the plant databases`}</button>}</div>}
         <Needs all={p.crops.flatMap((c) => ofThing(states, ref("crop", c.id)))} />
         {spare && <Table<(typeof unused)[number]> label="In the plant database" rows={unused.filter((x) => !only || x.crop === only)} keyOf={(x) => `${x.crop}/${x.name}`} columns={[{ name: "Trait", get: (x) => x.name }, { name: "Crop", get: (x) => crop.get(x.crop)?.name }, { name: "Plant database", get: (x) => x.from }, { name: " ", get: (x) => <button type="button" className="cmd small" onClick={() => { const got = withTrait(p, namesNow(), x, p.today); act("Took up", ref("trait", got.id), () => got.more); go({ page: "project/trait", of: got.id }); }}>Use it here</button> }]} />}
         {!spare && <List<Trait> label="Trait" rows={rows} refOf={(x) => ref("trait", x.id)} states={states} hand={t?.id} onHand={(x) => turn({ of: x.id, by: only }, true)} columns={[

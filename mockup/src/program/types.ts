@@ -204,7 +204,7 @@ export interface System { gpu: string | null; memory: number; used: number; disk
 
 export interface Program {
   id: ProgramId; today: Day; me: string | null;
-  projects: ProjectRow[]; open: string | null; seasonStarts: string;
+  projects: ProjectRow[]; open: string | null;
   people: Person[]; databases: Database[]; app: FieldApp | null;
   crops: Crop[]; orchards: Orchard[]; families: Family[]; accessions: Accession[]; plants: Plant[];
   cameras: Camera[]; datasets: Dataset[]; captures: Capture[]; flights: Flight[]; rasters: Raster[]; samples: Sample[];
