@@ -1,7 +1,7 @@
 import type { To } from "../app/here";
 import { day } from "./dates";
 import { imageOf, whereOf } from "./images";
-import { index, shared } from "./look-up";
+import { captureYear, index, shared } from "./look-up";
 import { once } from "./memo";
 import type { Accession, Family, Kind, Model, Plant, Program, Ref, Run, Subject, Sweep, Trait } from "./types";
 import { ref } from "./types";
@@ -58,7 +58,7 @@ export function nameOf(p: Program, { kind, id }: Ref): string {
     case "run": { const r = at.run.get(id); return r ? runName(p, r) : ""; }
     case "sweep": { const w = find(p.sweeps, id); return w ? runName(p, w) : ""; }
     case "model": { const m = at.model.get(id); return m ? modelName(p, m) : ""; }
-    case "inference": { const x = at.inference.get(id); const m = x && at.model.get(x.model); return x && m ? `${modelName(p, m)}, ${day(x.on)}` : ""; }
+    case "inference": { const x = at.inference.get(id); const m = x && at.model.get(x.model); if (!x || !m) return ""; const twin = p.inferences.some((y) => y !== x && y.model === x.model && y.on === x.on); const c = at.capture.get(x.captures[0]); return `${modelName(p, m)}, ${day(x.on)}${twin && c ? `, ${captureYear(p, c)} images` : ""}`; }
     case "evaluation": { const e = find(p.evaluations, id); return e ? `${nameOf(p, ref("trait", e.trait))}, ${day(e.on)}` : ""; }
     case "reference": { const r = find(p.references, id); return r ? `${r.name}, ${day(r.on)}` : ""; }
     case "export": { const x = find(p.exports, id); return x ? `${x.name}, ${day(x.on)}` : ""; }

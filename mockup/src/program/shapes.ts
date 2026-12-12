@@ -89,7 +89,8 @@ function place(p: Program, c: Capture, image: Image, s: Subject): Thing[] {
     }
     if (c.scene === "row") {
       const k = plants.length > 1 ? i % plants.length : 0;
-      return at(w * ((k + 0.5) / Math.max(1, plants.length)) + spread(base, i, 6) * w * 0.12, h * (0.36 + r1 * 0.36), w * 0.008, h * (0.018 + r2 * 0.012));
+      const [a, d] = [r1 * 6.283, Math.sqrt(r3) * 0.86];
+      return at((w * (k + 0.5 + Math.cos(a) * d * 0.27)) / Math.max(1, plants.length), h * (0.56 + Math.sin(a) * d * 0.22), w * 0.008, h * (0.018 + r2 * 0.012));
     }
     if (c.scene === "cluster") {
       const berry = s.drawn === "polygon";

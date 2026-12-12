@@ -58,11 +58,14 @@ function visitsOf(at: Record<"north" | "creek" | "maple" | "south" | "quarry" | 
 /** A run with the curve that leads to its best epoch. */
 function runOf(p: Program, run: Omit<Run, "curve" | "id" | "labelings" | "model" | "sweep">): Run {
   const seed = seedOf(`${run.subject}${run.n}`);
+  const top = run.best * 0.34;
   return {
     ...run, id: `r-${run.subject}-${run.n}`, model: null, sweep: null,
     labelings: p.labelings.filter((l) => l.subject === run.subject).slice(0, run.n + 1).map((l) => l.id),
-    curve: Array.from({ length: run.epoch }, (_, i) =>
-      Math.max(0.05, run.score * (1 - 0.72 * Math.exp(-(i + 1) / (run.best * 0.34))) - Math.max(0, i - run.best) * 0.004 + spread(seed, i) * 0.012)),
+    curve: Array.from({ length: run.epoch }, (_, i) => {
+      const n = i + 1;
+      return n === run.best ? run.score : Math.max(0.05, run.score * (1 - 0.72 * Math.exp(-n / top)) - 0.012 - Math.max(0, n - run.best) * 0.004 + Math.min(0.01, spread(seed, i) * 0.012));
+    }),
   };
 }
 
@@ -100,6 +103,7 @@ export function largeField(names: Names, photos: Photo[]): Program {
     samples: captures.filter((c) => c.from === "lab").flatMap((c, i) => traysOf(c, plants, c.scene === "nuts" ? PICKED : later(c.day, -2), i === 0 ? 4 : 0)),
     databases: names.systems.databases.map(([name, system, address], i) => ({
       id: `db${i + 1}`, name, system, address, crops: crops.filter((c) => c.database === `db${i + 1}`).map((c) => c.id), read: "2026-11-15", answers: true,
+      unused: crops.filter((c) => c.database === `db${i + 1}`).flatMap((c) => (names.systems.unused[c.id] ?? []).map((name2) => ({ name: name2, crop: c.id }))),
       changes: i ? [] : field.plants.filter((x) => x.state === "dead" && x.orchard === "o1").slice(0, 7).map((x) => ({ plant: x.id, what: "Recorded dead" })),
     })),
     app: { name: names.systems.app[0], system: names.systems.app[1], address: names.systems.app[2], signedIn: true, read: TODAY, waiting: 212 },
@@ -211,7 +215,7 @@ function readAll(p: Program, learned: Subject[]): void {
       const running = s.id === "bush";
       p.inferences.push({
         id: `x-${s.id}-${year}`, model: model.id, trait: model.trait, captures: own.map((c) => c.id), by: "p3", threshold: 0.38, added: 0, of: total(own),
-        on: running ? TODAY : atMost(later(model.on, 3), 1), done: running ? Math.round(total(own) * 0.62) : total(own), state: running ? "running" : "completed",
+        on: running ? TODAY : atMost([later(model.on, 3), later(own.map((c) => c.day).sort().slice(-1)[0], 9)].sort()[1], 1), done: running ? Math.round(total(own) * 0.62) : total(own), state: running ? "running" : "completed",
       });
     }
   }

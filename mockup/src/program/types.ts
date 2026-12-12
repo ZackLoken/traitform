@@ -31,6 +31,8 @@ export interface ProjectRow {
 
 export interface Database {
   id: string; name: string; system: string; address: string; crops: string[]; read: Day; answers: boolean;
+  /** The traits it holds that no one measures here, by crop. */
+  unused: { name: string; crop: string }[];
   /** Plants that changed there since it was last read, and what about them. */
   changes: { plant: string; what: string }[];
 }

@@ -17,7 +17,7 @@ export interface Names {
   orchards: { small: string[]; large: string[]; namesakeAt: [string, string]; unlisted: string };
   crops: CropName[]; lostCrop: CropName; parents: string[]; maps: [string, string];
   cameras: Record<"phone" | "phone2" | "cart" | "drone" | "bench", string>;
-  systems: { databases: [string, string, string][]; app: [string, string, string] };
+  systems: { databases: [string, string, string][]; app: [string, string, string]; unused: Record<string, string[]> };
   subjects: SubjectName[]; traits: TraitName[]; smallTraits: TraitName[]; smallSubjects: SubjectName[];
   troubleTraits: Record<string, TraitName>;
   datasets: { small: string[]; large: [string, string[]][] };

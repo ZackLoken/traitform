@@ -33,8 +33,7 @@ export function largeProgram(names: Names, photos: Photo[]): Program {
     { id: "n2", on: "2026-09-22", text: "A cart image opened on its side.", by: "p2" },
   ];
   p.events = [
-    { id: "e1", on: TODAY, text: [RUNNING, " is under way."], isNew: true },
-    { id: "e2", on: "2026-11-15", text: ["TCIP Agent added ", ref("proposals", "q4"), "."], isNew: true },
+    { id: "e2", on: "2026-11-15", text: ["TCIP Agent proposed labels on ", ref("capture", p.proposals[3].capture), "."], isNew: true },
     { id: "e3", on: "2026-11-12", text: [ref("export", "x2"), " went to the field app."], isNew: true },
     { id: "e4", on: "2026-11-02", text: [ref("evaluation", "v1"), " finished."], isNew: false },
     { id: "e5", on: "2026-10-28", text: [ref("dataset", "d6"), " was read."], isNew: false },
@@ -183,7 +182,7 @@ function said(p: Program): Pick<Program, "agentPlans" | "instructions" | "chats"
         { from: "agent", text: [RUNNING, " is under way."] },
       ] },
       { id: "h2", name: `${things} near the cut`, on: "2026-11-14", waits: "Are these open? They hang loose along their whole length.", messages: [
-        { from: "person", text: ["Find the ones I missed."] }, { from: "agent", text: ["I added ", ref("proposals", "q2"), "."] },
+        { from: "person", text: ["Find the ones I missed."] }, { from: "agent", text: ["I proposed some on ", ref("capture", p.proposals[1].capture), "."] },
       ] },
       { id: "h3", name: `${things}, dates`, on: "2026-06-24", messages: ready },
       { id: "h4", name: `${things}, dates`, on: "2025-12-09", messages: ready },
