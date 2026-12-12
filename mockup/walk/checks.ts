@@ -1,0 +1,261 @@
+import type { Carrier } from "../src/states/cells.ts";
+import { type Cell, CELLS, COMMANDS, NOT_OFFERED, PAGES, PANES } from "./order.ts";
+import { type Answer, type Asked, commandsShown, findState, type Shown, sight, spoiled, wordsOfPage } from "./see.ts";
+import type { Seat, To } from "./window.ts";
+
+/** One thing asked and what came of it: nothing wrong when it holds. */
+export interface Line { kind: string; where: string; name: string; wrong: string | null; how?: string }
+const PANE = new Set(PANES.map((x) => x.id));
+const homeOf = (program: string): string => (program === "first" ? "projects" : "project/overview");
+const addressOf = (seat: Seat, at: string): To => (PANE.has(at) ? { page: homeOf(seat.program), panes: [at] } : { page: at });
+
+/** The words of a cell with its braces filled, worked out from the file and not by the application. */
+function filled(cell: Cell, fills: Carrier["fills"]): string {
+  const left = Object.fromEntries(Object.entries(fills).map(([k, x]) => [k, Array.isArray(x) ? [...x] : [x]]));
+  return (cell.says ?? "").replace(/\{(\w+)\}/g, (_, k: string) => { const x = left[k]?.shift(); return typeof x === "number" ? x.toLocaleString("en-US") : String(x ?? `{${k}}`); }).replace(/\s+/g, " ").trim();
+}
+
+/** Every state of `program.yaml` this program is to show, on the page it is to be on. */
+export async function cells(seat: Seat): Promise<Line[]> {
+  const carried = await seat.carriers();
+  const address = () => seat.page.evaluate(() => location.search);
+  const out: Line[] = [];
+  for (const cell of CELLS.filter((c) => c.in === seat.program)) {
+    const line = (wrong: string | null) => out.push({ kind: "cell", where: seat.program, name: cell.key, wrong });
+    if (cell.nothing) {
+      await seat.go(addressOf(seat, cell.at));
+      const words = await seat.page.evaluate(wordsOfPage, PANE.has(cell.at) ? cell.at : null);
+      const there = new RegExp(`\\b${cell.part.replace(/y$/, "(y|ie)")}s?\\b`, "i").exec(words);
+      line(there ? `${cell.at} names it: ${there[0]}` : null);
+      continue;
+    }
+    const c = carried[cell.key];
+    if (!c) { line("nothing in this program is in this state"); continue; }
+    await seat.go(c.to as To);
+    const asked: Asked = { key: cell.key, words: filled(cell, c.fills), step: cell.step, end: cell.end, click: !!cell.opens };
+    const was = await address();
+    const got: Answer = await seat.page.evaluate(findState, asked);
+    await seat.settle();
+    const now = new URLSearchParams(await address());
+    const wrong = !got.words ? [`"${asked.words}" is not in view on ${cell.at}${got.near ? `, which says: ${got.near}` : ""}`] : [
+      ...(got.step ? [] : [`no ${cell.step} beside it`]), ...(got.end ? [] : [`it does not say: ${cell.end}`]),
+      ...(!cell.opens ? [] : !got.link ? [`its words are no link, and should open ${cell.opens}`] : was === `?${now}` || (c.go && now.get("page") !== c.go.page) ? [`its words do not lead to ${cell.opens}`] : []),
+    ];
+    line(wrong.length ? wrong.join("; ") : null);
+  }
+  return out;
+}
+
+/** Every page of the row, reached as a person reaches it, and the panes by their buttons and keys. */
+export async function ways(seat: Seat): Promise<Line[]> {
+  const out: Line[] = [];
+  const line = (name: string, wrong: string | null) => out.push({ kind: "page", where: seat.program, name, wrong });
+  const { page } = seat;
+  await seat.go({ page: homeOf(seat.program) });
+  for (const row of PAGES.filter((x) => x.row === "yes" && seat.program !== "first")) {
+    await page.locator("nav.places").getByRole("button", { name: row.place, exact: true }).click();
+    await page.locator(".thin nav").getByRole("button", { name: new RegExp(`^${row.name}`) }).first().click();
+    await seat.settle();
+    const at = await seat.at();
+    const on = (await page.locator(".thin nav [aria-current=page]").innerText()).split("\n")[0].trim();
+    line(`${row.id} by the row`, at !== row.id ? `it led to ${at}` : on !== row.name ? `the row says ${on}` : null);
+  }
+  for (const [id, name] of [["projects", "Projects"], ["project/files", "Files"], ["project/settings", "Settings"]].filter(([id]) => seat.program !== "first" || id === "projects")) {
+    await page.locator(".top").getByRole("button", { name: "Project", exact: true }).first().click();
+    await page.getByRole("menu").getByRole("menuitem", { name, exact: true }).click();
+    await seat.settle();
+    const at = await seat.at();
+    line(`${id} by the project's name`, at === id ? null : `it led to ${at}`);
+  }
+  for (const pane of PANES.filter((x) => seat.program !== "first" || x.id === "help")) {
+    await seat.go({ page: homeOf(seat.program) });
+    const button = page.locator(".top").getByRole("button", { name: new RegExp(`^${pane.name}`) });
+    const shown = page.locator(pane.id === "search" ? "[role=dialog]" : `[data-pane="${pane.id}"]`);
+    const key = { agent: "Control+j", help: "F1", search: "Control+k" }[pane.id];
+    const wrong: string[] = [];
+    await button.click();
+    await seat.settle();
+    if (await shown.isVisible()) {
+      if (pane.id === "search") await page.keyboard.press("Escape"); else await button.click();
+      await seat.settle();
+      if (await shown.isVisible()) wrong.push("it does not close");
+    } else wrong.push("its button does not open it");
+    if (key && !wrong.length) { await page.keyboard.press(key); await seat.settle(); if (!(await shown.isVisible())) wrong.push(`${key} does not open it`); }
+    await page.keyboard.press("Escape");
+    line(`${pane.id}, a pane`, wrong.join("; ") || null);
+  }
+  return out;
+}
+
+/** The pages a name leads to, found by clicking one name for each from every page that has some. */
+export async function byLink(seat: Seat): Promise<Set<string>> {
+  const reached = new Set<string>();
+  const asked = new Set<string>();
+  const waits: To[] = PAGES.filter((x) => seat.program !== "first" ? x.row === "yes" || x.id === "projects" : x.id === "projects").map((x) => ({ page: x.id }));
+  if (seat.program !== "first") waits.push({ page: "project/overview", panes: ["notifications", "agent"] });
+  while (waits.length) {
+    const from = waits.shift() as To;
+    await seat.go(from);
+    const targets = await seat.page.evaluate(() => [...new Set([...document.querySelectorAll<HTMLElement>("[data-to]")].filter((x) => x.getClientRects().length).map((x) => x.dataset.to as string))]);
+    for (const to of targets.filter((x) => !asked.has(x) && x !== from.page)) {
+      asked.add(to);
+      await seat.go(from);
+      await seat.page.locator(`[data-to="${to}"]`).first().click();
+      await seat.settle();
+      if ((await seat.at()) !== to) continue;
+      reached.add(to);
+      const q = new URLSearchParams(await seat.page.evaluate(() => location.search));
+      waits.push({ page: to, of: q.get("of") ?? undefined, at: q.get("at") ?? undefined, by: q.get("by") ?? undefined });
+    }
+  }
+  return reached;
+}
+
+/** Every page, with each thing it draws in a way of its own: one trait of each kind, one image of each scene, every orchard. */
+async function views(seat: Seat): Promise<To[]> {
+  if (seat.program === "first") return [{ page: "projects" }, { page: "projects", panes: ["help"] }];
+  const kinds = await seat.ask((p) => {
+    const one = <T, K>(all: T[], key: (x: T) => K) => [...new Map(all.map((x) => [key(x), x])).values()];
+    const models = one(p.models, (m) => p.subjects.find((s) => s.id === m.subject)?.drawn);
+    return {
+      traits: one(p.traits, (t) => t.kind).map((t) => t.id), models: models.map((m) => m.id), taught: models.map((m) => m.trait), scenes: one(p.captures, (c) => c.scene).map((c) => `${c.id}-3`),
+      evaluations: one(p.evaluations, (e) => p.traits.find((t) => t.id === e.trait)?.kind).map((e) => e.id), flat: p.rasters.filter((r) => r.kind === "Orthomosaic").slice(0, 1).map((r) => r.id), deep: one(p.rasters.filter((r) => r.kind !== "Orthomosaic"), (r) => r.kind).map((r) => r.id),
+      plants: one(p.plants, (x) => x.crop).map((x) => x.id), orchards: p.orchards.map((o) => o.id),
+    };
+  });
+  const each = (page: string, all: string[]): To[] => all.map((of) => ({ page, of }));
+  return [
+    ...PAGES.map((x): To => ({ page: x.id })), ...["agent", "notifications", "help"].map((x): To => ({ page: "project/overview", panes: [x] })), { page: "annotate/image", panes: ["agent", "notifications", "help"] },
+    ...["accession", "family", "plant"].map((by): To => ({ page: "project/orchards", by })), ...["capture", "flight", "orthomosaic", "height", "cloud", "sample", "image", "camera"].map((by): To => ({ page: "project/images", by })),
+    ...each("project/trait", kinds.traits), ...each("results/trait", kinds.traits), ...each("training/model", kinds.models), ...each("training/new", kinds.taught), ...each("inference/new", kinds.models), ...each("annotate/image", [...kinds.scenes, ...kinds.flat]), ...each("annotate/cloud", kinds.deep),
+    ...each("results/evaluation", kinds.evaluations), ...each("project/plant", kinds.plants), ...each("project/orchard", kinds.orchards),
+  ];
+}
+const sayTo = (to: To): string => [to.page, to.by, to.of, to.panes && `with ${[to.panes].flat().join(" and ")}`].filter(Boolean).join(" ");
+/** Every page at one width: nothing cut, spilled or laid over something else, and no error said. */
+export async function looks(seat: Seat, wide: number): Promise<Line[]> {
+  const out: Line[] = [];
+  for (const to of await views(seat)) {
+    seat.errors.length = 0;
+    await seat.go(to);
+    const wrong = [...seat.errors.map((x) => `error: ${x}`), ...await seat.page.evaluate(spoiled)];
+    out.push({ kind: "look", where: `${seat.program} at ${wide}`, name: sayTo(to), wrong: wrong.length ? `${wrong.slice(0, 5).join("; ")}${wrong.length > 5 ? `; and ${wrong.length - 5} more` : ""}` : null });
+  }
+  return out;
+}
+
+/** The first number in the words of a state on the page in front, or nothing where it is not said. */
+const counted = (seat: Seat, key: string): Promise<number> => seat.page.evaluate((k) => {
+  const el = document.querySelector<HTMLElement>(`[data-page] [data-state="${CSS.escape(k)}"] .words`);
+  return el ? Number((/[\d,]+/.exec(el.innerText)?.[0] ?? "").replace(/,/g, "")) : 0;
+}, key);
+/** What a column of a list says, row by row, through the whole list. */
+const column = (seat: Seat, name: string): Promise<Record<string, number>> => seat.page.evaluate(async (head) => {
+  const found: Record<string, number> = {};
+  const table = [...document.querySelectorAll<HTMLElement>("[data-page] .table")].find((t) => [...t.querySelectorAll("[role=columnheader]")].some((x) => x.textContent === head));
+  const list = table?.querySelector<HTMLElement>(".rows");
+  if (!table || !list) return found;
+  const at = [...table.querySelectorAll("[role=columnheader]")].findIndex((x) => x.textContent === head);
+  for (let top = 0; top <= list.scrollHeight; top += Math.max(60, list.clientHeight - 80)) {
+    list.scrollTop = top;
+    await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+    for (const row of list.querySelectorAll<HTMLElement>("[data-row]")) found[row.dataset.row as string] = Number((/[\d,]+/.exec(row.querySelectorAll("[role=cell]")[at]?.textContent ?? "")?.[0] ?? "0").replace(/,/g, ""));
+  }
+  return found;
+}, name);
+const sum = (all: number[]): number => all.reduce((n, x) => n + x, 0);
+
+/** Counts read off the screen under one orchard, under one year and under all, held to each other. */
+export async function counts(seat: Seat): Promise<Line[]> {
+  const out: Line[] = [];
+  const orchards = await seat.ask((p) => p.orchards.map((o) => o.id));
+  if (!orchards.length) return out;
+  const line = (name: string, wrong: string | null) => out.push({ kind: "count", where: seat.program, name, wrong });
+  const agree = (name: string, parts: number[], whole: number) => line(name, sum(parts) === whole && whole > 0 ? null : `${parts.join(" + ")} is ${sum(parts)}, and all of them say ${whole}`);
+  const read = async (to: To, key: string) => { await seat.go(to); return counted(seat, key); };
+  const over = async (to: To, key: string): Promise<number[]> => { const all: number[] = []; for (const o of orchards) all.push(await read({ ...to, orchards: [o] }, key)); return all; };
+
+  const images = await read({ page: "project/images" }, "Image/many");
+  agree("images, orchard by orchard", await over({ page: "project/images" }, "Image/many"), images);
+  const byYear: number[] = [];
+  for (const y of [2023, 2024, 2025, 2026]) byYear.push(await read({ page: "project/images", years: [y] }, "Image/many"));
+  agree("images, year by year", byYear, images);
+  await seat.go({ page: "project/images" });
+  agree("images, dataset by dataset", Object.values(await column(seat, "Images")), images);
+  await seat.go({ page: "project/orchards" });
+  agree("images, in the list of orchards", Object.values(await column(seat, "Images")), images);
+  agree("plants, orchard by orchard", await over({ page: "project/orchards" }, "Plant/many"), await read({ page: "project/orchards" }, "Plant/many"));
+  const labels = await read({ page: "annotate/labels" }, "Annotation/many");
+  agree("labels, orchard by orchard", await over({ page: "annotate/labels" }, "Annotation/many"), labels);
+  await seat.go({ page: "annotate/labels" });
+  agree("labels, date by date", Object.values(await column(seat, "Labels")).slice(0), labels);
+  await seat.go({ page: "results/traits" });
+  const whole = await column(seat, "Plants with a value");
+  const each: Record<string, number>[] = [];
+  for (const o of orchards) { await seat.go({ page: "results/traits", orchards: [o] }); each.push(await column(seat, "Plants with a value")); }
+  const off = Object.entries(whole).filter(([id, n]) => sum(each.map((x) => x[id] ?? 0)) !== n);
+  line("plants with a value, trait by trait and orchard by orchard", !Object.keys(whole).length ? "no trait is listed" : off.length ? `${off.length} of ${Object.keys(whole).length} do not add up, such as ${off[0][0]}: ${each.map((x) => x[off[0][0]] ?? 0).join(" + ")} and ${off[0][1]}` : null);
+  return out;
+}
+
+/** What a command did on a page that holds it. */
+export interface Tried { program: string; page: string; how: "acts" | "refuses" | "not built" | "dead"; shown: Shown }
+/** How often a command that acts is clicked in one program before it is taken to act on its other pages too. */
+const ENOUGH = 3;
+/** Find every command on every page, and click each that says it can act. */
+export async function commands(seat: Seat, into: Map<string, Tried[]>): Promise<void> {
+  const add = (name: string, t: Tried) => into.set(name, [...(into.get(name) ?? []), t]);
+  const places: To[] = seat.program === "first" ? [{ page: "projects" }, { page: "projects", panes: ["help"] }] : [...PAGES.map((x): To => ({ page: x.id })), ...["agent", "notifications", "help"].map((x): To => ({ page: "project/overview", panes: [x] }))];
+  const { page } = seat;
+  const more = page.getByRole("button", { name: "More actions", exact: true });
+  for (const to of places) {
+    const held = await page.evaluate(() => { const { folded, heights, wide } = window.mockup.app.getState(); return { folded, heights, wide }; });
+    const come = async (): Promise<boolean> => { await page.evaluate((x) => window.mockup.app.setState(x), held); await seat.go(to); const open = await more.isVisible(); if (open) await more.click(); return open; };
+    await come();
+    const shown = new Map((await page.evaluate(commandsShown)).reverse().map((x) => [`${x.name}/${x.why}`, x]));
+    for (const x of shown.values()) {
+      if (x.why !== null) { add(x.name, { program: seat.program, page: to.page, how: x.why === "Not built yet" ? "not built" : x.why ? "refuses" : "dead", shown: x }); continue; }
+      if ((into.get(x.name) ?? []).filter((t) => t.program === seat.program && t.how === "acts").length >= ENOUGH) continue;
+      const open = await come();
+      if (!x.more && open) await page.keyboard.press("Escape");
+      const was = await page.evaluate(sight);
+      await page.locator(x.more ? ".menu [role^=menuitem]" : `[data-command="${x.name}"]:not([aria-disabled])`).filter({ hasText: x.more ? x.name : "" }).first().click({ timeout: 3000 });
+      await page.waitForTimeout(40);
+      await seat.settle();
+      add(x.name, { program: seat.program, page: to.page, how: (await page.evaluate(sight)) === was ? "dead" : "acts", shown: x });
+      await page.keyboard.press("Escape");
+    }
+    if (!shown.size) await page.keyboard.press("Escape");
+  }
+}
+const KEYS: Record<string, string> = { up: "Up", down: "Down", left: "Left", right: "Right", space: "Space", enter: "Enter", delete: "Delete" };
+const keyed = (key: string): string => key.split("+").map((x) => KEYS[x.toLowerCase()] ?? (x.length === 1 ? x.toUpperCase() : x)).join("+");
+/** One line for each command of the sheet: it stands somewhere, with its icon and its key, and wherever it stands it acts or says why not. */
+export function judged(tried: Map<string, Tried[]>): Line[] {
+  const sheet = new Set(COMMANDS.map((c) => c.name));
+  return [
+    ...COMMANDS.map((c): Line => {
+      const all = tried.get(c.name) ?? [];
+      const say = (words: string, how: Tried["how"]) => { const at = [...new Set(all.filter((t) => t.how === how).map((t) => `${t.page} in ${t.program}`))]; return at.length ? [`${words} on ${at[0]}${at.length > 1 ? ` and ${at.length - 1} more` : ""}`] : []; };
+      const icon = all.find((t) => t.shown.icon)?.shown.icon ?? "";
+      const told = all.find((t) => t.shown.tip.includes("  "))?.shown.tip.split("  ")[1] ?? "";
+      const wrong = [
+        ...(all.length ? [] : ["on no page"]), ...say("not built yet", "not built"), ...say("a click changes nothing", "dead"),
+        ...(all.length && !icon.split(" ").includes(`lucide-${c.icon}`) ? [`its icon is ${icon.replace(/lucide lucide-|\bi\b/g, "").trim() || "none"} and the sheet's is ${c.icon}`] : []), ...(all.length && c.key && told !== keyed(c.key) ? [`its key is ${told || "not said"} and the sheet's is ${c.key}`] : []),
+      ];
+      return { kind: "command", where: "all", name: c.name, wrong: wrong.join("; ") || null };
+    }),
+    ...[...tried.keys()].filter((name) => !sheet.has(name)).map((name): Line => ({ kind: "command", where: "all", name, wrong: "the sheet has no such command" })),
+  ];
+}
+
+/** What a program is not offered: the commands that must be on none of its pages. */
+export function notOffered(program: string, tried: Map<string, Tried[]>): Line[] {
+  return NOT_OFFERED.filter((x) => x.in.includes(program)).map(({ task, without }): Line => {
+    const line = (wrong: string | null): Line => ({ kind: "task", where: program, name: String(task), wrong, how: wrong ? undefined : "not offered" });
+    const dialog = /\b(Import|Export)\b/.exec(without)?.[0];
+    if (dialog) return line(`${dialog} is not built, so what it offers cannot be read`);
+    const there = without.split(",").map((x) => x.trim()).flatMap((n) => (tried.get(n) ?? []).filter((t) => t.program === program).map((t) => `${n} on ${t.page}`));
+    return line(there.length ? `it should not be offered, and there is ${there[0]}` : null);
+  });
+}
