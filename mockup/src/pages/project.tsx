@@ -71,7 +71,7 @@ export function Overview() {
                 const n = imagesIn(own);
                 const share = own.reduce((k, c) => k + readIn(p, c), 0) / n;
                 return (
-                  <button type="button" key={y} className="cell" aria-label={`${orchardName(p, o.id)}, ${y}: ${count(n)} images`} data-cell={`${o.id}/${y}`} onClick={() => go({ page: "project/images", by: "capture", orchards: p.orchards.length > 1 ? [o.id] : [], years: yearsOf(p).length > 1 ? [y] : [] })}>
+                  <button type="button" key={y} className="cell" aria-label={`${orchardName(p, o.id)}, ${y}: ${count(n)} images`} data-cell={`${o.id}/${y}`} data-to="project/images" onClick={() => go({ page: "project/images", by: "capture", orchards: p.orchards.length > 1 ? [o.id] : [], years: yearsOf(p).length > 1 ? [y] : [] })}>
                     <span className="pictures">{scenes.map((c) => <Picture key={c.id} id={imageId(c.id, Math.min(6, c.count - 1))} wide={v.years.length > 1 ? 260 : 900} opens={false} />)}</span>
                     <span className="foot-line"><b>{count(n)}</b> images<span className="grow" /><i data-tip="Labeled or read by a model">{Math.round(share * 100)}%</i></span>
                     <Bar share={share} />
@@ -273,7 +273,7 @@ export function Plant_() {
   const valued = traits.filter((t) => years.some((y) => resultOf(p, t.id, y).values.some((v) => v.plant.id === x.id) || refs(t, y)));
   const cols: Column<Trait>[] = [
     { name: "Trait", w: "minmax(0, 1.4fr)", get: (t) => <Name of={ref("result", t.id)}>{t.name}</Name> },
-    ...years.map((y): Column<Trait> => ({ name: String(y), get: (t) => { const v = resultOf(p, t.id, y).values.find((z) => z.plant.id === x.id); const r = refs(t, y); if (!v && !r) return ""; return <span className="value">{v && v.n !== null ? <b>{sayValue(p, t, v)}</b> : <i>{v?.blank ?? ""}</i>}{r && <i data-tip="Reference">{sayValue(p, t, { n: r.value })}</i>}</span>; } })),
+    ...years.map((y): Column<Trait> => ({ name: String(y), get: (t) => { const v = resultOf(p, t.id, y).values.find((z) => z.plant.id === x.id); const r = refs(t, y); if (!v && !r) return ""; if (r && t.kind === "not from images") return <b>{sayValue(p, t, { n: r.value })}</b>; return <span className="value">{v && v.n !== null ? <b>{sayValue(p, t, v)}</b> : <i>{v?.blank ?? ""}</i>}{r && <i data-tip="Reference">{sayValue(p, t, { n: r.value })}</i>}</span>; } })),
   ];
   const large = groups.length < 4;
   return (

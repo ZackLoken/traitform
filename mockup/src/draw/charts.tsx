@@ -193,6 +193,7 @@ export function Share({ w, h, all, level, on, others = [] }: { w: number; h: num
   const [from, to] = [every[0], every[every.length - 1]];
   const x = (d: string) => l + (atDay(d, from) / Math.max(1, atDay(to, from))) * (w - l - r);
   const y = (v: number) => top + (1 - v / 100) * (h - top - b);
+  const named = (i: number): string => { let last = all[0][0]; for (let k = 1; k < i; k += 1) if (x(all[k][0]) - x(last) > 62) last = all[k][0]; return last; };
   const line = (q: [string, number][]) => q.map(([d, v], i) => `${i ? "L" : "M"}${x(d)} ${y(v)}`).join("");
   return (
     <svg width={w} height={h} className="plot" aria-label="Share on each date">
@@ -200,7 +201,7 @@ export function Share({ w, h, all, level, on, others = [] }: { w: number; h: num
       <line x1={l} x2={w - r} y1={y(level)} y2={y(level)} className="level" />
       {others.map((q, i) => <path key={i} d={line(q)} className="other-line" />)}
       <path d={line(all)} className="main-line" />
-      {all.map(([d, v], i) => <g key={`${d}${i}`}><circle cx={x(d)} cy={y(v)} r={4} className="visit" /><text x={x(d)} y={h - 7} textAnchor={i === 0 ? "start" : i === all.length - 1 ? "end" : "middle"}>{day(d, false)}</text></g>)}
+      {all.map(([d, v], i) => <g key={`${d}${i}`}><circle cx={x(d)} cy={y(v)} r={4} className="visit" />{(i === 0 || i === all.length - 1 || (x(d) - x(named(i)) > 62 && x(to) - x(d) > 78)) && <text x={x(d)} y={h - 7} textAnchor={i === 0 ? "start" : i === all.length - 1 ? "end" : "middle"}>{day(d, false)}</text>}</g>)}
       {on && on >= from && on <= to && <rect x={x(on) - 5} y={y(level) - 5} width={10} height={10} rx={1.5} transform={`rotate(45 ${x(on)} ${y(level)})`} className="gem" />}
     </svg>
   );

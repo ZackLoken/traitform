@@ -30,17 +30,20 @@ export function Traits() {
   useHand(t ? ref("trait", t.id) : null);
   if (!p.traits.length) return <Empty states={ofPage(states)} />;
   const s = t?.subject ? subject.get(t.subject) : undefined;
+  const unused = p.databases.flatMap((d) => d.unused.map((x) => ({ ...x, from: d.name })));
+  const spare = here.at === "unused" && unused.length > 0;
   return (
     <div className="two">
       <div className="col">
         <Head states={states.filter((x) => x.key !== "Crop/many" && x.key !== "Crop/one")} />
-        {p.crops.length > 0 && <div className="chips wrap">{ofPage(states).filter((x) => x.key.startsWith("Crop/")).map((x) => <span key={x.key} className="fact lead"><Says s={x} plain /></span>)}{p.crops.length > 1 && p.crops.map((c) => <button type="button" key={c.id} aria-pressed={only === c.id} className={`chip ${only === c.id ? "on" : ""}`} onClick={() => turn({ of: undefined, by: only === c.id ? undefined : c.id })}>{c.name}</button>)}</div>}
+        {p.crops.length > 0 && <div className="chips wrap">{ofPage(states).filter((x) => x.key.startsWith("Crop/")).map((x) => <span key={x.key} className="fact lead"><Says s={x} plain /></span>)}{p.crops.length > 1 && p.crops.map((c) => <button type="button" key={c.id} aria-pressed={only === c.id} className={`chip ${only === c.id ? "on" : ""}`} onClick={() => turn({ of: undefined, by: only === c.id ? undefined : c.id })}>{c.name}</button>)}<span className="grow" />{unused.length > 0 && <button type="button" aria-pressed={spare} className={`chip ${spare ? "on" : ""}`} onClick={() => turn({ at: spare ? undefined : "unused" })}>{`${unused.length} more in the plant databases`}</button>}</div>}
         <Needs all={p.crops.flatMap((c) => ofThing(states, ref("crop", c.id)))} />
-        <List<Trait> label="Trait" rows={rows} refOf={(x) => ref("trait", x.id)} states={states} hand={t?.id} onHand={(x) => turn({ of: x.id, by: only }, true)} says="minmax(0, 1.1fr)" columns={[
+        {spare && <Table<(typeof unused)[number]> label="In the plant database" rows={unused.filter((x) => !only || x.crop === only)} keyOf={(x) => `${x.crop}/${x.name}`} columns={[{ name: "Trait", w: "minmax(0, 1.5fr)", get: (x) => x.name }, { name: "Crop", w: "minmax(0, .8fr)", get: (x) => crop.get(x.crop)?.name }, { name: "Plant database", w: "minmax(0, 2fr)", get: (x) => x.from }]} />}
+        {!spare && <List<Trait> label="Trait" rows={rows} refOf={(x) => ref("trait", x.id)} states={states} hand={t?.id} onHand={(x) => turn({ of: x.id, by: only }, true)} says="minmax(0, 1.1fr)" columns={[
           ...(p.crops.length > 1 ? [{ name: "Crop", w: "minmax(0, .8fr)", get: (x: Trait) => crop.get(x.crop)?.name }] : []), { name: "Gives", w: "minmax(0, .8fr)", get: (x) => GIVES[x.kind] }, { name: "Measured", w: "minmax(0, 1.2fr)", get: (x) => howOf(p, x) }, { name: "Result", w: "110px", get: (x) => <Trust p={p} t={x} /> },
-        ]} />
+        ]} />}
       </div>
-      {t && (
+      {t && !spare && (
         <Panel of={ref("trait", t.id)} title={<Name of={ref("trait", t.id)} />}>
           <p className="means">{t.means}</p>
           {s && <div className="examples small">{(s.values.length ? s.values : [{ id: "", name: s.name }]).slice(0, 5).map((x, i) => <figure key={x.id}><Example s={s} value={s.values.length ? i : -1} /><figcaption>{x.name}</figcaption></figure>)}</div>}

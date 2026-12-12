@@ -7,7 +7,7 @@ import { colorOf, Mark, Picture, sizeOf } from "../draw/Picture";
 import {
   type Capture, choicesFor, countSides, day, foundIn, imageAt, imageId, index, type Labeling, labelsIn, type Model, nameOf, noise, type Orchard, orchardName, personName, type Plant, type Program, ref, resultOf, sayValue, seedOf, type Shape, shapesOn, type Side, SIDES, sideOf, sidesOf, type Subject, type Trait, usedBy, whereOf,
 } from "../program";
-import { alike, type Half, ofThing, sideIn, type State } from "../states";
+import { alike, type Half, ofThing, pairIn, type State } from "../states";
 import { Head, Sized, Table, useHand } from "../ui/parts";
 import { Name, Says } from "../ui/said";
 import { count } from "../words";
@@ -184,7 +184,7 @@ const KINDS: Record<string, (p: Program, a: Half, b: Half, at: number) => Beside
 export function Compare() {
   const { p, here, states } = useAll();
   useHand(null);
-  const [a, b] = [sideIn(here.of), sideIn(here.at)];
+  const [a, b] = pairIn(p, here);
   if (a?.kind === "result" && b) return <Results p={p} a={a} b={b} states={states} />;
   const x = a && b && KINDS[a.kind]?.(p, a, b, Number(here.find ?? 0));
   if (!x) return <div className="empty"><div><h1>Nothing to compare yet</h1><p>Compare opens from two labelings, runs, models, orchards or results</p></div></div>;
@@ -195,7 +195,7 @@ export function Compare() {
         {states.some((s) => !s.on) && <Head states={states} />}
         {x.over}
         <div className="beside">
-          <figure><figcaption>{x.a}{title.map((s) => <Says key={s.key} s={s} plain />)}</figcaption><div className="beside-in">{x.left}</div></figure>
+          <figure><figcaption>{title.length ? title.map((s) => <Says key={s.key} s={s} plain />) : x.a}</figcaption><div className="beside-in">{x.left}</div></figure>
           <figure><figcaption>{x.b}</figcaption><div className="beside-in">{x.right}</div></figure>
         </div>
       </div>

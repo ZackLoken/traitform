@@ -1,12 +1,14 @@
 import { useMemo } from "react";
 
 import { go, turn } from "../app/store";
+import { isCommand } from "../commands/registry";
+import { cellOf } from "../design";
 import { Axis, endsOf, namesOf, painter, Plants, sayAt, Scatter, Share, spanFor, Spread } from "../draw/charts";
 import { Field, Key, Ramp } from "../draw/Field";
 import {
   captureYear, day, type Evaluation, type Export, index, isClose, judged, middle, nameOf, orchardName, personName, type Plant, type PlantValue, plotName, type Program, ref, type Reference, resultOf, sayGap, sayValue, type Selection, standingOf, type Trait, usedBy, yearOf, yearsMeasured,
 } from "../program";
-import { asksFor, measuredIn, missesOf, ofPage, ofThing, type State, type View, viewOf, yearOfResult } from "../states";
+import { asksFor, measuredIn, missesOf, ofPage, ofThing, type State, type View, viewOf, wordsOf, yearOfResult } from "../states";
 import { Bar, type Column, Filtered, Head, List, needsFirst, Panel, Row, Sized, Table, useHand } from "../ui/parts";
 import { Command, Link, Name, Needs, Says, Who } from "../ui/said";
 import { count } from "../words";
@@ -81,7 +83,7 @@ export function Result_() {
   const where = v.orchards.filter((o) => own.some((x) => x.plant.orchard === o.id));
   const o = where.find((x) => x.id === held?.plant.orchard) ?? where[0];
   const page = ofPage(states);
-  if (!measured.length) return <div className="two"><div className="col"><Head states={states} title={nameOf(p, ref("trait", t.id))} /><div className="empty"><div><h1>No result yet</h1><p>{resultOf(p, t.id, year).method ? "None of its images has been read" : "No method measures it yet"}</p><Command name={page.some((s) => s.key === "Evaluation/none") ? "Annotate" : "Annotate"} look="main" /></div></div></div><Panel of={ref("result", t.id)} /></div>;
+  if (!measured.length) return <div className="two"><div className="col"><Head states={states} title={nameOf(p, ref("trait", t.id))} /><div className="empty"><div><h1>No result yet</h1><p>{resultOf(p, t.id, year).method ? "None of its images has been read" : "No method measures it yet"}</p><Command name="Annotate" look="main" /></div></div></div><Panel of={ref("result", t.id)} /></div>;
   const of = new Map(own.map((x) => [x.plant.id, x]));
   const paint = painter(p, t, own);
   const [from, to] = endsOf(p, t, own, year);
@@ -95,7 +97,7 @@ export function Result_() {
     { name: BY[by].replace(/ies$/, "y").replace(/s$/, ""), w: "minmax(0, 1fr)", get: (l) => <Name of={ref(l.kind, l.id)}>{l.kind === "plant" ? `${plotName(index(p).plant.get(l.id) as Plant)}` : undefined}</Name> },
     ...(by === "plant" ? [] : [{ name: "Plants", n: true, w: "56px", get: (l: Line) => l.values.length }]),
     { name: t.kind === "presence" ? "With it" : by === "plant" ? "Value" : "Middle", n: true, w: "96px", get: (l) => <b>{by === "plant" ? sayValue(p, t, l.values[0]) : sayMid(p, t, l.mid as number, year)}</b> },
-    { name: " ", w: "minmax(0, 2.6fr)", get: (l) => <Sized className="line-in">{(w) => <Plants w={w} p={p} t={t} values={l.values} span={span} allowed={by === "plant" ? 0 : t.allowed} />}</Sized> },
+    { name: "Each plant", head: <Sized className="line-in">{(w) => <Axis w={w} p={p} t={t} span={span} year={year} />}</Sized>, w: "minmax(0, 2.6fr)", get: (l) => <Sized className="line-in">{(w) => <Plants w={w} p={p} t={t} values={l.values} span={span} allowed={by === "plant" ? 0 : t.allowed} />}</Sized> },
   ];
   return (
     <div className="two">
@@ -114,10 +116,7 @@ export function Result_() {
             <Table<PlantValue> label="Plants with no value" rows={[...reasons.values()].flat()} keyOf={(x) => x.plant.id} hand={here.at} onHand={(x) => turn({ at: x.plant.id }, true)} onOpen={(x) => go({ page: "project/plant", of: x.plant.id })} columns={[{ name: "Plant", get: (x) => <Name of={ref("plant", x.plant.id)} /> }, { name: "Accession", get: (x) => (x.plant.accession ? <Name of={ref("accession", x.plant.accession)} /> : "None") }, { name: "Why", get: (x) => x.blank }]} />
           </div>
         ) : (
-          <>
-            <div className="axis"><span /><Sized className="line-in">{(w) => <Axis w={w} p={p} t={t} span={span} year={year} />}</Sized></div>
-            <Table<Line> label={BY[by]} rows={lines} columns={cols} keyOf={(l) => l.id} hand={line?.id} onHand={(l) => turn({ at: l.id }, true)} onOpen={(l) => go(l.kind === "plant" ? { page: "project/plant", of: l.id } : { page: "project/orchards", by: l.kind, of: l.id })} />
-          </>
+          <Table<Line> label={BY[by]} rows={lines} columns={cols} keyOf={(l) => l.id} hand={line?.id} onHand={(l) => turn({ at: l.id }, true)} onOpen={(l) => go(l.kind === "plant" ? { page: "project/plant", of: l.id } : { page: "project/orchards", by: l.kind, of: l.id })} />
         )}
       </div>
       <aside className="panel" data-panel>
@@ -178,11 +177,12 @@ export function Evaluation_() {
   const t = index(p).trait.get(e.trait) as Trait;
   const j = judged(p, e);
   const s = index(p).subject.get(t.subject ?? "");
-  const far = missesOf(p, e.id);
+  const missed = missesOf(p, e.id);
+  const far = [...e.plants].sort((x, y) => +isClose(t, x) - +isClose(t, y) || Math.abs(y.value - y.truth) - Math.abs(x.value - x.truth));
   const agree = peopleAgree(p, t.subject ?? "");
   const off = e.plants.map((x) => Math.abs(x.value - x.truth));
   const against = againstOf(p, e);
-  const hand = here.at ?? far[0]?.plant;
+  const hand = here.at ?? missed[0]?.plant;
   const page = ofPage(states);
   return (
     <div className="two">
@@ -195,8 +195,8 @@ export function Evaluation_() {
           {agree !== null && <div className="big"><b>{`${Math.round(agree * 100)}%`}</b><span>of images two people label the same</span></div>}
         </div>
       </div>
-      <Panel of={ref("evaluation", e.id)} title={far.length ? "Furthest off" : "None is off"}>
-        <div className="stack">{(here.at && !far.slice(0, 3).some((x) => x.plant === here.at) ? [...e.plants.filter((x) => x.plant === here.at), ...far] : far).slice(0, 3).map((x) => { const plant = index(p).plant.get(x.plant) as Plant; const id = s ? imageFor(p, t, plant, e.year) : null; return (
+      <Panel of={ref("evaluation", e.id)} title={missed.length || t.allowed ? "Furthest off" : "None is off"}>
+        <div className="stack">{!missed.length && !t.allowed ? null : (here.at && !far.slice(0, 3).some((x) => x.plant === here.at) ? [...e.plants.filter((x) => x.plant === here.at), ...far] : far).slice(0, 3).map((x) => { const plant = index(p).plant.get(x.plant) as Plant; const id = s ? imageFor(p, t, plant, e.year) : null; return (
           <figure key={x.plant} className={x.plant === hand ? "on" : ""}>{id && s && <Marked id={id} s={s} model wide={420} />}<figcaption><Name of={ref("plant", x.plant)} /><span className={isClose(t, x) ? "" : "warn"}>{`${sayValue(p, t, { n: x.value, ...(t.kind === "date" ? { day: undefined } : {}) }, true)} for ${sayValue(p, t, { n: x.truth })}`}</span></figcaption></figure>); })}</div>
         <Row name="Reference">{against ? <Name of={ref("reference", against.id)} /> : "Labels by people on the holdout"}</Row><Row name="By"><Who id={e.by} />{`, ${day(e.on)}`}</Row><Row name="Year">{e.year}</Row>
         {p.evaluations.filter((x) => x.trait === t.id).length > 1 && <Section name={page.filter((x) => x.key === "Evaluation/many").map((x) => <Says key={x.key} s={x} plain />)}>{p.evaluations.filter((x) => x.trait === t.id).map((x) => <div key={x.id} className={`row ${x === e ? "on" : ""}`}>{ofThing(states, ref("evaluation", x.id)).map((y) => <Says key={y.key} s={y} plain />)}</div>)}</Section>}
@@ -221,8 +221,7 @@ export function Selections() {
   const traits = [lead, ...p.traits.filter((t) => t.crop === crop && t !== lead && resultOf(p, t.id, year).measured)].slice(0, 5);
   const values = new Map(traits.map((t) => { const all = inView(p, t, view, year); return [t.id, { all: new Map(all.map((x) => [x.plant.id, x])), paint: painter(p, t, all) }]; }));
   const marks = new Map(own.map((z) => [z.plant, z]));
-  const up = lead.kind === "date" ? -1 : -1;
-  const ranked = [...(values.get(lead.id)?.all.values() ?? [])].filter((x) => x.n !== null && !x.beyond).sort((a, b) => up * ((a.n as number) - (b.n as number)));
+  const ranked = [...(values.get(lead.id)?.all.values() ?? [])].filter((x) => x.n !== null && !x.beyond).sort((a, b) => (b.n as number) - (a.n as number));
   const kept = ranked.filter((x) => ["Keep", "Cross"].includes(marks.get(x.plant.id)?.mark ?? ""));
   const cut = kept[kept.length - 1]?.n ?? null;
   const near = (x: PlantValue) => cut !== null && x.n !== null && Math.abs(x.n - cut) <= lead.allowed && !marks.has(x.plant.id);
@@ -249,6 +248,7 @@ export function Exports() {
   const x = rows.find((y) => y.id === here.of) ?? rows[0];
   useHand(x ? ref("export", x.id) : null);
   const held = p.traits.map((t) => [t, ofThing(states, ref("result", t.id))] as [Trait, State[]]).filter(([, s]) => s.length);
+  const causes = [...new Map(held.flatMap(([, s]) => s.map((z) => [wordsOf(z), z]))).values()];
   if (!p.exports.length) return <Empty states={ofPage(states).filter((s) => s.key === "Export/none")}><Needs all={ofPage(states).filter((s) => s.key !== "Export/none" && asksFor(s))} /></Empty>;
   const t = x && index(p).trait.get(x.of.id);
   const year = x && t ? (yearsMeasured(p, t.id, [Number(x.name.slice(-4))])[0] ?? yearOf(x.on)) : 0;
@@ -257,8 +257,8 @@ export function Exports() {
     <div className="two">
       <div className="col">
         <Head states={states} />
-        <List<Export> label="Export" rows={rows} refOf={(y) => ref("export", y.id)} states={states} hand={x?.id} wide="minmax(0, 1.2fr)" says="minmax(0, 1.8fr)" columns={[{ name: "To", w: "minmax(0, .8fr)", get: (y) => TO[y.to] }, { name: "Plants", n: true, w: "70px", get: (y) => count(y.rows) }, { name: " ", w: "16px", get: () => null }]} />
-        {held.length > 0 && <section className="part under"><h3>Cannot go to the plant database yet</h3><div className="held-back">{held.map(([y, s]) => <div key={y.id} className="held-row"><Name of={ref("result", y.id)} /><span className="told">{s.map((z) => <Says key={z.key} s={z} />)}</span></div>)}</div></section>}
+        <div className="short-list" style={{ height: 30 + rows.length * 34 }}><List<Export> label="Export" rows={rows} refOf={(y) => ref("export", y.id)} states={states} hand={x?.id} wide="minmax(0, 1.2fr)" says="minmax(0, 1.8fr)" columns={[{ name: "To", w: "minmax(0, .8fr)", get: (y) => TO[y.to] }, { name: "Plants", n: true, w: "70px", get: (y) => count(y.rows) }, { name: " ", w: "16px", get: () => null }]} /></div>
+        {causes.map((s) => { const all = held.filter(([, own]) => own.some((z) => wordsOf(z) === wordsOf(s))); const step = cellOf(s.key).step; return <section key={wordsOf(s)} className="part under"><h3><Says s={s} bare={all.length > 1} /></h3><div className="held-back">{all.map(([y]) => <div key={y.id}><Name of={ref("result", y.id)} />{all.length > 1 && step && isCommand(step) && <Command name={step} on={ref("result", y.id)} look="small" />}</div>)}</div></section>; })}
       </div>
       {x && t && (
         <Panel of={ref("export", x.id)}>

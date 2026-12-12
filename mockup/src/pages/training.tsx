@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import { useMemo } from "react";
 
 import { go, turn } from "../app/store";
@@ -7,7 +8,8 @@ import { Mark, Picture, colorOf, sizeOf } from "../draw/Picture";
 import {
   choicesFor, countSides, day, foundOn, imageAt, imageId, imageOf, index, type Labeling, labelsIn, type Model, nameOf, noise, once, orchardName, type Program, ref, type Run, seedOf, seenOn, shapesOn, type Side, SIDES, sideOf, sidesOf, standingOf, type Subject, subjectName, type Sweep, trainable, whereOf, wholeValue,
 } from "../program";
-import { neverSaw, ofPage, ofThing, taught } from "../states";
+import { neverSaw, ofPage, ofThing, runIn, taught } from "../states";
+import { Menu, MenuItem } from "../ui/Menu";
 import { Bar, Big, Head, List, needsFirst, Panel, Row, Sized, useHand } from "../ui/parts";
 import { Command, Link, Name, Needs, Says, Who } from "../ui/said";
 import { count } from "../words";
@@ -72,7 +74,7 @@ function AtEpoch({ p, run, epoch, id, s }: { p: Program; run: Run; epoch: number
 export function Run_() {
   const { p, here, states } = useAll();
   const w = p.sweeps.find((x) => x.id === here.of);
-  const r = index(p).run.get(here.of ?? "") ?? p.runs.filter((x) => x.model).slice(-1)[0];
+  const r = runIn(p, here);
   useHand(w ? ref("sweep", w.id) : r ? ref("run", r.id) : null);
   if (w) {
     const top = w.trials.reduce((a, b) => (b.score > a.score ? b : a));
@@ -89,7 +91,8 @@ export function Run_() {
   if (!r) return <Empty states={states} />;
   const s = index(p).subject.get(r.subject) as Subject;
   const sides = sidesOf(p, labelingsOf(p, r.labelings));
-  const val = [...sides].filter(([id, side]) => side === "Val" && shapesOn(p, index(p).capture.get(whereOf(id)[0]) as never, imageOf(p, id) as never, s).labels.length >= (s.drawn === "whole image" ? 0 : 3)).map(([id]) => id)[0];
+  const turns = (id: string) => { const n = noise(seedOf(id), 3); return +(s.drawn === "whole image" && n > (r.curve[0] ?? 0) && n < (r.curve[r.best - 1] ?? 0)); };
+  const val = [...sides].filter(([id, side]) => side === "Val" && shapesOn(p, index(p).capture.get(whereOf(id)[0]) as never, imageOf(p, id) as never, s).labels.length >= (s.drawn === "whole image" ? 0 : 3)).map(([id]) => id).sort((a, b) => turns(b) - turns(a))[0];
   const last = Math.max(1, r.curve.length);
   const epochs = [...new Set([1, Math.max(1, Math.round(Math.min(r.best || last, last) / 6)), Math.min(r.best || last, last)])];
   return (
@@ -138,7 +141,7 @@ export function NewRun() {
   const own = p.labelings.filter((l) => l.subject === s.id);
   const sides = sidesOf(p, own);
   const some = trainable(p).length ? trainable(p) : [s];
-  const heading = <div className="head-row"><h1><Name of={ref("trait", t.id)} /></h1><div className="chips">{some.length > 1 && some.map((x) => <button type="button" key={x.id} aria-pressed={x === s} className={`chip ${x === s ? "on" : ""}`} onClick={() => turn({ of: p.traits.find((y) => y.subject === x.id && taught(p, y.id) === y)?.id })}>{nameOf(p, ref("subject", x.id))}</button>)}</div></div>;
+  const heading = <div className="head-row"><h1><Name of={ref("trait", t.id)} /></h1>{some.length > 1 && <Menu label="Subject" className="chip" face={<>{nameOf(p, ref("subject", s.id))}<ChevronDown className="i" /></>}>{(close) => some.map((x) => <MenuItem key={x.id} name={nameOf(p, ref("subject", x.id))} checked={x === s} onPick={() => { close(); turn({ of: p.traits.find((y) => y.subject === x.id && taught(p, y.id) === y)?.id }); }} />)}</Menu>}</div>;
   const short = states.filter((x) => x.key === "Split/none");
   if (short.length) return <div className="col">{heading}<Empty states={short} /></div>;
   const told = sidesTold(p, s);
@@ -265,8 +268,8 @@ export function Model_() {
   const share = (key: (x: Wrong) => string) => { const n = new Map<string, number>(); for (const x of held) n.set(key(x), (n.get(key(x)) ?? 0) + x.missed + x.turned); return [...n].sort((a, b) => b[1] - a[1]); };
   const errors = held.reduce((n, x) => n + x.missed + x.turned, 0);
   const where = share((x) => index(p).capture.get(whereOf(x.id)[0])?.orchard ?? "");
-  const when = share((x) => whereOf(x.id)[0]);
-  const groups: [string, [string, number, ReturnType<typeof ref>][]][] = [["Orchard", where.map(([id, n]) => [orchardName(p, id), n, ref("orchard", id)])], ["Date", when.slice(0, 4).map(([id, n]) => [day(index(p).capture.get(id)?.day ?? ""), n, ref("capture", id)])]];
+  const when = share((x) => index(p).capture.get(whereOf(x.id)[0])?.day ?? "");
+  const groups: [string, [string, number, ReturnType<typeof ref>][]][] = [["Orchard", where.map(([id, n]) => [orchardName(p, id), n, ref("orchard", id)])], ["Date", when.slice(0, 4).map(([on, n]) => [day(on), n, ref("capture", whereOf(held.find((x) => index(p).capture.get(whereOf(x.id)[0])?.day === on)?.id ?? "")[0])])]];
   return (
     <div className="two">
       <div className="col">

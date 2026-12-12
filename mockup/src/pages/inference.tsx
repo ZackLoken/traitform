@@ -1,9 +1,11 @@
+import { ChevronDown } from "lucide-react";
+
 import { turn } from "../app/store";
 import { Picture } from "../draw/Picture";
 import {
-  type Capture, choicesFor, day, foundIn, type Image, imageAt, imageId, imageOf, index, type Inference, type Model, modelName, noise, once, orchardName, type Program, ref, seedOf, seenOn, shapesOn, sidesOf, standingOf, type Subject, whereOf, wholeValue,
+  type Capture, choicesFor, day, foundIn, type Image, imageAt, imageId, imageOf, index, type Inference, type Model, modelName, noise, orchardName, type Program, ref, seedOf, seenOn, shapesOn, sidesOf, standingOf, type Subject, subjectName, whereOf, wholeValue,
 } from "../program";
-import { imagesIn, lost, ofPage } from "../states";
+import { imagesIn, latest, lost, ofPage, readBy, readerIn, visitsFor } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Bar, Big, Head, List, needsFirst, Panel, Row, Table, useHand } from "../ui/parts";
 import { Link, Name, Says, Who } from "../ui/said";
@@ -38,7 +40,7 @@ export function Found({ p, id, s, m, wide }: { p: Program; id: string; s: Subjec
 export function Inferences() {
   const { p, here, v, states } = useAll();
   const rows = needsFirst(p.inferences.filter((x) => capturesOf(p, x).some((c) => v.captures.includes(c))).sort((a, b) => +(b.state === "running") - +(a.state === "running") || (a.on < b.on ? 1 : -1)), states, (x) => ref("inference", x.id));
-  const x = rows.find((y) => y.id === here.of) ?? rows[0];
+  const x = latest(p, v, here.of);
   useHand(x ? ref("inference", x.id) : null);
   if (!x) return <Empty states={ofPage(states)} />;
   const m = index(p).model.get(x.model) as Model;
@@ -74,19 +76,16 @@ function offOn(p: Program, id: string, s: Subject, m: Model): { missed: number; 
 export function NewInference() {
   const { p, here, v, states } = useAll();
   const can = p.models.filter((m) => m.state === "here");
-  const m = index(p).model.get(here.of ?? "") ?? can.find((x) => x.inUse);
+  const m = readerIn(p, here, v);
   useHand(m ? ref("model", m.id) : null);
   if (!m) return <Empty states={states} />;
   const s = index(p).subject.get(m.subject) as Subject;
   const whole = s.drawn === "whole image";
-  const captures = v.captures.filter((c) => c.scene === s.scene && index(p).plant.get(c.plants[0])?.crop === s.crop).slice().reverse();
-  const read = once(p, `read by/${m.id}`, () => {
-    const all = new Map<string, number>();
-    for (const x of p.inferences.filter((y) => y.model === m.id)) { let left = x.done; for (const c of capturesOf(p, x)) { const k = Math.min(left, c.count); all.set(c.id, Math.max(all.get(c.id) ?? 0, k)); left -= k; } }
-    return all;
-  });
+  const read = readBy(p, m);
+  const left = (c: Capture) => c.count - (read.get(c.id) ?? 0);
+  const captures = visitsFor(p, v, m).sort((a, b) => +(left(b) > 0) - +(left(a) > 0) || (a.day < b.day ? 1 : -1));
   const open = captures.filter((c) => !lost(p, [c]).length);
-  const fresh = open.reduce((n, c) => n + c.count - (read.get(c.id) ?? 0), 0);
+  const fresh = open.reduce((n, c) => n + left(c), 0);
   const bad = [...p.notes].filter(([id, n]) => n.unreadable && open.some((c) => c.id === whereOf(id)[0])).length;
   const captureOf = (id: string) => index(p).capture.get(whereOf(id)[0]) as Capture;
   const val = [...sidesOf(p, p.labelings.filter((l) => l.subject === s.id))]
@@ -99,13 +98,13 @@ export function NewInference() {
       <div className="col">
         <header className="head"><div className="head-row">
           <h1>{states.filter((x) => x.title).map((x) => <Says key={x.key} s={x} plain />)}</h1>
-          <Menu label="Model" className="chip" face={modelName(p, m)}>{(close) => can.map((x) => <MenuItem key={x.id} name={modelName(p, x)} checked={x === m} onPick={() => { close(); turn({ of: x.id }); }} />)}</Menu>
+          <Menu label="Model" className="chip" face={<>{subjectName(p, m.subject)}<ChevronDown className="i" /></>}>{(close) => can.map((x) => <MenuItem key={x.id} name={modelName(p, x)} checked={x === m} onPick={() => { close(); turn({ of: x.id }); }} />)}</Menu>
           <Name of={ref("trait", m.trait)} />
         </div></header>
-        <Table<Capture> label="Dates" rows={captures} keyOf={(c) => c.id} columns={[
+        <div className="short-list" style={{ height: 30 + captures.length * 34 }}><Table<Capture> label="Dates" rows={captures} keyOf={(c) => c.id} columns={[
           { name: "Date", w: "110px", get: (c) => <Name of={ref("capture", c.id)}>{day(c.day)}</Name> }, { name: "Orchard", w: "minmax(0, 1.3fr)", get: (c) => <Name of={ref("orchard", c.orchard)}>{orchardName(p, c.orchard)}</Name> }, { name: "Read", w: "minmax(0, 1fr)", get: (c) => <span className="with-bar"><Bar share={(read.get(c.id) ?? 0) / c.count} /><i>{count(read.get(c.id) ?? 0)}</i></span> },
-          { name: "New", n: true, w: "84px", get: (c) => (lost(p, [c]).length ? <span className="warn">Not found</span> : count(c.count - (read.get(c.id) ?? 0))) }, { name: " ", w: "16px", get: () => null },
-        ]} />
+          { name: "New", n: true, w: "84px", get: (c) => (lost(p, [c]).length ? <span className="warn">Not found</span> : count(left(c))) }, { name: " ", w: "16px", get: () => null },
+        ]} /></div>
         <div className="bigs"><Big n={count(fresh)}>{`new images of ${count(imagesIn(captures))}`}</Big><Big n={sayMinutes(fresh / PACE)}>to read them</Big>{bad > 0 && <Big n={<Link to={{ page: "project/images", by: "image", find: "unreadable" }}>{bad}</Link>}>cannot be read</Big>}</div>
       </div>
       <div className="col panel-col">

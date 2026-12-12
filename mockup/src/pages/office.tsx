@@ -116,7 +116,7 @@ const ICON = { table: Table2, text: FileText, picture: Image, other: FileText };
 export function Files() {
   const { p, here, states } = useAll();
   const rows = needsFirst(p.files, states, (f) => ref("file", f.id));
-  const f = rows.find((x) => x.id === here.of) ?? rows[0];
+  const f = rows.find((x) => x.id === here.of) ?? rows.find((x) => x.kind !== "other") ?? rows[0];
   useHand(f ? ref("file", f.id) : null);
   if (!p.files.length) return <Empty states={ofPage(states)} />;
   const source = f?.of ? nameOf(p, f.of) : "";
