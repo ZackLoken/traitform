@@ -1,5 +1,5 @@
 import { ChevronDown } from "lucide-react";
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 
 import { go, turn } from "../app/store";
 import { Curve, Trials } from "../draw/charts";
@@ -157,6 +157,9 @@ export function NewRun() {
   const about = (id: string) => ofThing(states, ref("page", id));
   const minutes = Math.round((countSides(sides).Train * 60 * 0.12) / 10);
   const loose = ofPage(states).filter((x) => x.key !== "Parameter/many");
+  const inSplit: [ReactNode, (x: Side) => number][] = [["Images", (x) => told[x].images], ["Plants", (x) => told[x].plants.size]];
+  if (p.accessions.length) inSplit.push(["Accessions", (x) => told[x].accessions.size]);
+  s.values.forEach((y, i) => inSplit.push([<><i className="dot1" style={{ background: y.color }} />{y.name}</>, (x) => told[x].by[i]]));
   return (
     <div className="two even">
       <div className="col">
@@ -179,8 +182,8 @@ export function NewRun() {
       <div className="col panel-col">
         <div className="head-row low"><h3>Where the split lies</h3>{orchards.length > 1 && <div className="chips">{orchards.map((o) => <button type="button" key={o} aria-pressed={o === shown?.id} className={`chip ${o === shown?.id ? "on" : ""}`} onClick={() => turn({ by: o }, true)}>{orchardName(p, o)}</button>)}</div>}</div>
         {shown && <Field orchard={shown} className="large" lit={moved} color={(x) => (pictured.has(x.id) && x.state === "alive" ? SIDE_HUES[sideOf(s.id, x)] : null)} tell={(x) => (pictured.has(x.id) ? sideOf(s.id, x) : "No image")} onPick={(x) => go({ page: "project/plant", of: x.id })} />}
-        <table className="sides"><thead><tr><th /><th>Images</th><th>Plants</th>{p.accessions.length > 0 && <th>Accessions</th>}{s.values.map((x) => <th key={x.id}><i className="dot1" style={{ background: x.color }} />{x.name}</th>)}</tr></thead>
-          <tbody>{SIDES.map((x) => <tr key={x}><th><i className="dot1" style={{ background: SIDE_HUES[x]}} />{x}</th><td>{count(told[x].images)}</td><td>{count(told[x].plants.size)}</td>{p.accessions.length > 0 && <td>{count(told[x].accessions.size)}</td>}{s.values.map((y, i) => <td key={y.id}>{count(told[x].by[i])}</td>)}</tr>)}</tbody></table>
+        <table className="sides"><thead><tr><th />{SIDES.map((x) => <th key={x}><i className="dot1" style={{ background: SIDE_HUES[x] }} />{x}</th>)}</tr></thead>
+          <tbody>{inSplit.map(([name, n], i) => <tr key={i}><th>{name}</th>{SIDES.map((x) => <td key={x}>{count(n(x))}</td>)}</tr>)}</tbody></table>
         <div className="pair-in">
           <figure><Picture id={first} wide={420}>{s.drawn !== "whole image" && W > tile && <rect x={(W - tile) / 2} y={Math.max(0, (H - tile) / 2)} width={tile} height={Math.min(H, tile)} className="tile-edge" style={{ strokeWidth: W / 160 }} />}</Picture><figcaption>The image</figcaption></figure>
           <figure><Crop id={first} at={[W / 2, H / 2]} wide={s.drawn === "whole image" ? Math.min(W, H) : Math.min(W, H, tile)}><Marks p={p} id={first} s={s} /></Crop><figcaption>{s.drawn === "whole image" ? "As the model gets it" : `One tile, of ${Math.ceil(W / tile) * Math.ceil(H / tile)}`}</figcaption></figure>
@@ -191,7 +194,7 @@ export function NewRun() {
 }
 
 /** The images people labeled that a model did not learn from, with what it got wrong on each, the worst first. */
-export interface Wrong { id: string; missed: number; turned: number; n: number; side: Side }
+interface Wrong { id: string; missed: number; turned: number; n: number; side: Side }
 export function wrongOf(p: Program, m: Model): Wrong[] {
   return once(p, `wrong/${m.id}`, () => {
     const s = index(p).subject.get(m.subject) as Subject;

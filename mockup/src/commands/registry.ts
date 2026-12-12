@@ -13,7 +13,7 @@ import { cloudInHand, firstImage, pairIn, sideOf, subjectOn, taught, treeIn, vie
 
 /** Every command, once: its name, its icon, its key, where it can never apply, and why it cannot act now. */
 
-export interface At { p: Program; here: Here; on: Ref | null }
+interface At { p: Program; here: Here; on: Ref | null }
 export interface Command {
   icon: LucideIcon;
   keys?: string[];
@@ -23,7 +23,7 @@ export interface Command {
   why?: (at: At) => string | null;
   run?: (at: At) => void;
 }
-export const NOT_BUILT = "Not built yet";
+const NOT_BUILT = "Not built yet";
 
 const noDatabase = ({ p }: At) => !p.databases.length;
 const hasDatabase = (at: At) => !noDatabase(at);
@@ -34,7 +34,7 @@ const images = ({ p, here }: At) => { const c = index(p).capture.get(whereOf(her
 const step = (by: number) => (at: At) => { const { c, i } = images(at); if (c) turn({ of: imageId(c.id, (i + by + c.count) % c.count), at: undefined }); };
 const oneImage = (at: At) => (images(at).c ? null : "No image is open");
 /** The numbered items on the image in hand: its labels, then its proposals. */
-export function itemsOn({ p, here }: Pick<At, "p" | "here">) {
+function itemsOn({ p, here }: Pick<At, "p" | "here">) {
   const id = here.of ?? firstImage(p, viewOf(p, here));
   const [of, i] = whereOf(id ?? "-0");
   const c = index(p).capture.get(of);
@@ -75,7 +75,7 @@ function inField({ p, on }: At): void {
   else if (on.kind === "orchard") go({ page: "project/orchard", of: on.id });
 }
 /** Two of one kind to lay beside each other: the thing in hand and the nearest other one. */
-export function pairOf({ p, here, on }: At): To | null {
+function pairOf({ p, here, on }: At): To | null {
   const years = (id: string) => yearsOf(p).filter((y) => resultOf(p, id, y).measured);
   const pair = (a: string, b: string): To => ({ page: "compare", of: a, at: b });
   const labeling = p.labelings.find((l) => l.id === on?.id && l.versions.length > 1) ?? (here.page === "annotate/labels" ? p.labelings.find((l) => l.versions.length > 1) : undefined);
@@ -187,7 +187,7 @@ export const COMMANDS = {
   "Match orchard": { icon: Link, hidden: ({ p }) => noDatabase({ p } as At) || p.orchards.every((o) => o.found) },
   "Pick plants": { icon: Lasso },
   "Show in field": { icon: Map, why: needsThing, run: inField },
-  Open: { icon: ArrowUpRight, keys: ["enter"], hidden: ({ p, here, on }) => { const to = on && pageOf(p, on); return !!to && to.page === here.page && to.of === here.of; }, why: needsThing, run: ({ p, on }) => on && go(pageOf(p, on)) },
+  Open: { icon: ArrowUpRight, keys: ["enter"], hidden: ({ p, here, on }) => { const to = on && pageOf(p, on); return !!to && to.page === here.page && to.of === here.of; }, why: (at) => needsThing(at) ?? (at.on?.kind === "project" && at.on.id !== at.p.open ? NOT_BUILT : null), run: ({ p, on }) => on && go(pageOf(p, on)) },
   Keep: { icon: Star, why: needsThing },
   Cross: { icon: Shuffle, why: needsThing },
   Drop: { icon: CircleOff, why: needsThing },

@@ -17,7 +17,7 @@ import { Empty, Section, useAll } from "./kit";
 
 export function Projects() {
   const { p, states } = useAll();
-  useHand(null);
+  useHand(p.open ? ref("project", p.open) : null);
   if (!p.projects.length) return <Empty states={states.filter((s) => !s.on)} />;
   const rows = [...p.projects].sort((a, b) => (a.id === p.open ? -1 : b.id === p.open ? 1 : 0));
   return (
@@ -57,7 +57,7 @@ export function Overview() {
     <div className="two">
       <div className="col has-matrix">
         <Head states={page.filter((s) => s.key !== "Person/changed")} title={p.projects.find((x) => x.id === p.open)?.name} />
-        <div className="matrix" style={{ gridTemplateColumns: `minmax(110px, 150px) ${v.years.map((y) => v.captures.some((c) => captureYear(p, c) === y) ? "minmax(0, 1fr)" : "minmax(74px, 0.4fr)").join(" ")}`, gridTemplateRows: `auto repeat(${v.orchards.length}, minmax(64px, 1fr))` }}>
+        <div className="matrix" style={{ gridTemplateColumns: `minmax(110px, 150px) ${v.years.map((y) => v.captures.some((c) => captureYear(p, c) === y) ? "minmax(0, 1fr)" : "minmax(84px, 0.4fr)").join(" ")}`, gridTemplateRows: `auto repeat(${v.orchards.length}, minmax(64px, 1fr))` }}>
           <span />
           {v.years.map((y) => { const s = ofThing(states, ref("page", `year-${y}`))[0]; return <span key={y} className="year">{s ? <Says s={s} plain /> : y}</span>; })}
           {v.orchards.map((o) => (
@@ -169,7 +169,7 @@ export function Orchards() {
 
 /** What an orchard's plants can be colored by, with the key to it. */
 interface Coloring { color: (x: Plant) => string | null; tell: (x: Plant) => string; write?: (x: Plant) => string; key: React.ReactNode }
-export function coloring(p: Program, o: Orchard, by: string, year?: number): Coloring {
+function coloring(p: Program, o: Orchard, by: string, year?: number): Coloring {
   const plants = index(p).plantsIn.get(o.id) ?? [];
   const [kind, id] = by.split(":");
   if (kind === "trait") {
@@ -277,7 +277,7 @@ export function Plant_() {
   const large = groups.length < 4;
   return (
     <div className="two">
-      <div className="col">
+      <div className="col has-dates">
         <Head states={states.filter((s) => !s.on)} />
         <div className={`dates ${large ? "large" : ""}`}>
           {groups.map(({ capture: c, at }) => (
@@ -296,7 +296,7 @@ export function Plant_() {
         <Row name="Place"><Link to={{ page: "project/orchard", of: o.id, at: x.id }}>{`Row ${x.row + 1}, ${x.col + 1} in it`}</Link></Row>
         {p.selections.filter((z) => z.plant === x.id).map((z) => <Row key={z.id} name={z.mark}><Name of={ref("selection", z.id)}>{z.why || personName(p, z.by)}</Name></Row>)}
         {samples.length > 0 && <div className="told col-told">{samples.flatMap((s) => ofThing(states, ref("sample", s.id)).filter((z) => z.key === "Sample/one" || z.key === "Sample/same_name")).map((s, i) => <Says key={i} s={s} plain />)}</div>}
-        {p.references.map((r) => ofThing(states, ref("reference", r.id)).map((s) => <Row key={r.id} name={index(p).trait.get(r.trait)?.name ?? ""}><Says s={s} plain /></Row>))}
+        {p.references.map((r) => ofThing(states, ref("reference", r.id)).map((s) => <Row key={r.id} name={index(p).trait.get(r.trait)?.name ?? ""}><Says s={s} plain /> <span className="soft">{yearOf(r.on)}</span></Row>))}
         {ofThing(states, ref("plant", x.id)).map((s) => <div key={s.key} className="note"><Says s={s} plain /></div>)}
         {beside.length > 0 && <Section name="Beside it">{beside.map((y) => <div key={y.id} className="row"><Name of={ref("plant", y.id)}>{plotName(y)}</Name><span className="n">{y.accession ? nameOf(p, ref("accession", y.accession)) : ""}</span></div>)}</Section>}
         {same.length > 0 && <Section name="Same accession">{same.slice(0, 8).map((y) => <div key={y.id} className="row"><Name of={ref("plant", y.id)} /></div>)}{same.length > 8 && <div className="row"><Link to={{ page: "project/orchards", by: "accession", of: x.accession ?? "" }}>{same.length - 8} more</Link></div>}</Section>}

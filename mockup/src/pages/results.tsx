@@ -255,9 +255,9 @@ export function Exports() {
   const values = t ? resultOf(p, t.id, year).values.filter((y) => y.n !== null) : [];
   return (
     <div className="two">
-      <div className="col">
+      <div className="col scrolls">
         <Head states={states} />
-        <div className="short-list" style={{ height: 30 + rows.length * 34 }}><List<Export> label="Export" rows={rows} refOf={(y) => ref("export", y.id)} states={states} hand={x?.id} columns={[{ name: "To", get: (y) => TO[y.to]}, { name: "Plants", n: true, get: (y) => count(y.rows) }]} /></div>
+        <div className="short-list" style={{ height: 30 + Math.min(rows.length, 10) * 34 }}><List<Export> label="Export" rows={rows} refOf={(y) => ref("export", y.id)} states={states} hand={x?.id} columns={[{ name: "To", get: (y) => TO[y.to]}, { name: "Plants", n: true, get: (y) => count(y.rows) }]} /></div>
         {causes.map((s) => { const all = held.filter(([, own]) => own.some((z) => wordsOf(z) === wordsOf(s))); const step = cellOf(s.key).step; return <section key={wordsOf(s)} className="part under"><h3><Says s={s} bare={all.length > 1} /></h3><div className="held-back">{all.map(([y]) => <div key={y.id}><Name of={ref("result", y.id)} />{all.length > 1 && step && isCommand(step) && <Command name={step} on={ref("result", y.id)} look="small" />}</div>)}</div></section>; })}
       </div>
       {x && t && (
