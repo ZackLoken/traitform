@@ -135,7 +135,7 @@ export const COMMANDS = {
   "Remove point": { icon: CircleMinus, hidden: ({ p, here }) => drawnAs(p, here) !== "polygon" },
   "Merge boxes": { icon: Combine, keys: ["m"], hidden: () => true },
   "Auto-annotate": { icon: Sparkles, hidden: ({ p }) => !p.subjects.length },
-  Undo: { icon: Undo2, keys: ["ctrl+z"], why: () => "Nothing to undo" },
+  Undo: { icon: Undo2, keys: ["ctrl+z"], why: ({ p }) => (deedsOf(p).length > 1 ? NOT_BUILT : "Nothing to undo") },
   Redo: { icon: Redo2, keys: ["ctrl+y"], why: () => "Nothing to redo" },
   "Fit Height": { icon: MoveVertical, keys: ["f"], why: oneImage, run: () => useApp.setState({ look: { fit: "height", zoom: 1, x: 0.5, y: 0.5 } }) },
   "Fit Width": { icon: MoveHorizontal, keys: ["w"], why: oneImage, run: () => useApp.setState({ look: { fit: "width", zoom: 1, x: 0.5, y: 0.5 } }) },
