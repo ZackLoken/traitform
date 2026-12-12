@@ -217,13 +217,13 @@ function Strip({ f }: { f: Front }) {
   const all: { id: string | null; name: string; has: (y: Item) => boolean }[] = [{ id: null, name: "All", has: () => true }, ...filters];
   return (
     <div className="foot" data-strip-foot>
-      <div className="side">
+      <div className="side">{(!f.whole || f.items.length > 0) && <>
         <Command name="Previous item" look="icon" /><Command name="Next item" look="icon" />
         <span className="count-of" data-count-of>{f.item ? <><b>{f.item.n}</b>{` of ${f.items.length}`}</> : several(heldTo(f, only).length, "item")}</span>
         <Menu label="Items to step through" className="name" tip="Items to step through" face={<>{filters.find((x) => x.id === only)?.name ?? "All"}<ChevronDown className="i" /></>}>
           {(close) => all.map((x) => <MenuItem key={x.id ?? "all"} name={x.name} keys={String(f.items.filter(x.has).length)} checked={x.id === only} onPick={() => { close(); paint({ only: x.id }); const first = f.items.find(x.has); if (x.id && first && !(f.item && x.has(f.item))) turn({ at: first.x.id }, true); }} />)}
         </Menu>
-        <Command name="Previous flag" look="icon" /><Command name="Next flag" look="icon" />
+        <Command name="Previous flag" look="icon" /><Command name="Next flag" look="icon" /></>}
       </div>
       <div className="rule-set">
         <Command name="Flag" look="icon" /><Command name="Resolve flag" look="icon" />

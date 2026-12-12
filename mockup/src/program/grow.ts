@@ -50,9 +50,11 @@ const LISTS = ["orchards", "plants", "captures", "labelings", "proposals", "flig
 type List = (typeof LISTS)[number];
 /** Everything that goes when a thing is taken out: the thing, and what cannot stand without it. */
 function goesWith(p: Program, { kind, id }: Ref): Partial<Record<List, (x: never) => boolean>> {
+  /** The models that go with a trait are those no other trait is measured with. */
+  const own = new Set(kind === "trait" ? p.models.filter((m) => m.trait === id && !p.methods.some((x) => x.trait !== id && x.model === m.id && x.state !== "earlier")).map((m) => m.id) : []);
   const ofTrait = (t: Set<string>) => ({
     traits: (x: { id: string }) => t.has(x.id), methods: (x: { trait: string }) => t.has(x.trait), references: (x: { trait: string }) => t.has(x.trait), evaluations: (x: { trait: string }) => t.has(x.trait), selections: (x: { trait: string }) => t.has(x.trait),
-    runs: (x: { trait: string }) => t.has(x.trait), sweeps: (x: { trait: string }) => t.has(x.trait), models: (x: { trait: string }) => t.has(x.trait), inferences: (x: { trait: string }) => t.has(x.trait), exports: (x: { of: Ref }) => x.of.kind === "result" && t.has(x.of.id),
+    runs: (x: { trait: string }) => t.has(x.trait), sweeps: (x: { trait: string }) => t.has(x.trait), models: (x: { id: string }) => own.has(x.id), inferences: (x: { model: string }) => own.has(x.model), exports: (x: { of: Ref }) => x.of.kind === "result" && t.has(x.of.id),
   });
   const ofCaptures = (c: Set<string>) => ({
     captures: (x: { id: string }) => c.has(x.id), labelings: (x: { capture: string }) => c.has(x.capture), proposals: (x: { capture: string }) => c.has(x.capture), samples: (x: { capture: string }) => c.has(x.capture), flags: (x: { image: string }) => c.has(whereOf(x.image)[0]),

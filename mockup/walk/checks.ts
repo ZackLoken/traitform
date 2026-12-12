@@ -297,16 +297,18 @@ export async function commands(seat: Seat, into: Map<string, Tried[]>): Promise<
 const KEYS: Record<string, string> = { up: "Up", down: "Down", left: "Left", right: "Right", space: "Space", enter: "Enter", delete: "Delete" };
 const keyed = (key: string): string => key.split("+").map((x) => KEYS[x.toLowerCase()] ?? (x.length === 1 ? x.toUpperCase() : x)).join("+");
 /** One line for each command of the sheet: it stands somewhere, with its icon and its key, it acts on some page, and where it cannot it says why. */
-export function judged(tried: Map<string, Tried[]>): Line[] {
+/** The commands that only some layouts have, by the sheet's own words for them. */
+const ONLY_IN: Record<string, string[]> = { Dock: ["B", "C"] };
+export function judged(tried: Map<string, Tried[]>, layout: string): Line[] {
   const sheet = new Set(COMMANDS.map((c) => c.name));
   return [
-    ...COMMANDS.map((c): Line => {
+    ...COMMANDS.filter((c) => !ONLY_IN[c.name] || ONLY_IN[c.name].includes(layout) || tried.has(c.name)).map((c): Line => {
       const all = tried.get(c.name) ?? [];
       const say = (words: string, how: Tried["how"]) => { const at = [...new Set(all.filter((t) => t.how === how).map((t) => `${t.page} in ${t.program}`))]; return at.length ? [`${words} on ${at[0]}${at.length > 1 ? ` and ${at.length - 1} more` : ""}`] : []; };
       const icon = all.find((t) => t.shown.icon)?.shown.icon ?? "";
       const told = all.find((t) => t.shown.tip.includes("  "))?.shown.tip.split("  ")[1] ?? "";
       const wrong = [
-        ...(all.length ? [] : ["on no page"]), ...say("not built yet", "not built"), ...say("a click changes nothing", "dead"), ...say("a click ends in an error", "breaks"),
+        ...(all.length ? [] : ["on no page"]), ...(all.length && ONLY_IN[c.name] && !ONLY_IN[c.name].includes(layout) ? [`it stands in layout ${layout}`] : []), ...say("not built yet", "not built"), ...say("a click changes nothing", "dead"), ...say("a click ends in an error", "breaks"),
         ...(all.length && all.every((t) => t.how === "refuses") ? [`it can act on no page: ${[...new Set(all.map((t) => t.shown.why))].slice(0, 2).join(", ")}`] : []),
         ...(icon && !icon.split(" ").includes(`lucide-${c.icon}`) ? [`its icon is ${icon.replace(/lucide lucide-|\bi\b/g, "").trim()} and the sheet's is ${c.icon}`] : []), ...(all.length && c.key && told !== keyed(c.key) ? [`its key is ${told || "not said"} and the sheet's is ${c.key}`] : []),
       ];
@@ -317,12 +319,22 @@ export function judged(tried: Map<string, Tried[]>): Line[] {
 }
 
 /** What a program is not offered: the commands that must be on none of its pages. */
-export function notOffered(program: string, tried: Map<string, Tried[]>): Line[] {
-  return NOT_OFFERED.filter((x) => x.in.includes(program)).map(({ task, without }): Line => {
+export async function notOffered(seat: Seat, tried: Map<string, Tried[]>): Promise<Line[]> {
+  const { program } = seat;
+  const out: Line[] = [];
+  for (const { task, without } of NOT_OFFERED.filter((x) => x.in.includes(program))) {
     const line = (wrong: string | null): Line => ({ kind: "task", where: program, name: String(task), wrong, how: wrong ? undefined : "not offered" });
     const dialog = /\b(Import|Export)\b/.exec(without)?.[0];
-    if (dialog) return line(`${dialog} is not built, so what it offers cannot be read`);
+    if (dialog) {
+      await seat.go({ page: dialog === "Import" ? "project/orchards" : "results/exports", ask: dialog });
+      const box = seat.page.locator("[role=dialog]");
+      const bad = !await box.count() ? `${dialog} does not open` : dialog === "Import" ? (await box.locator("[data-file=plants]").count() ? "it takes plants" : null) : /plant database/i.test(await box.innerText()) ? "it goes to a plant database" : null;
+      await seat.page.keyboard.press("Escape");
+      out.push(line(bad));
+      continue;
+    }
     const there = without.split(",").map((x) => x.trim()).flatMap((n) => (tried.get(n) ?? []).filter((t) => t.program === program).map((t) => `${n} on ${t.page}`));
-    return line(there.length ? `it should not be offered, and there is ${there[0]}` : null);
-  });
+    out.push(line(there.length ? `it should not be offered, and there is ${there[0]}` : null));
+  }
+  return out;
 }

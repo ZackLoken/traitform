@@ -27,9 +27,9 @@ async function stop({ me, seat }: At, to: To, step: string): Promise<never> {
   throw new Stopped(`${said?.words.slice(0, 60)} (${step})`);
 }
 
-interface Item { id: string; n: number; layer: string; by: string; value: string | null; open: boolean; box: [number, number, number, number]; mid: [number, number]; points: [number, number][] }
+export interface Item { id: string; n: number; layer: string; by: string; value: string | null; open: boolean; box: [number, number, number, number]; mid: [number, number]; points: [number, number][] }
 /** What is drawn on the image in view, as the application has it. */
-const items = (seat: Seat): Promise<Item[]> => seat.page.evaluate(() => (window.mockup.front()?.items ?? []).map((y) => {
+export const items = (seat: Seat): Promise<Item[]> => seat.page.evaluate(() => (window.mockup.front()?.items ?? []).map((y) => {
   const { box, polygon, point } = y.x.at;
   const points = polygon ?? (point ? [point] : box ? [[box[0], box[1]], [box[0] + box[2], box[1]], [box[0] + box[2], box[1] + box[3]], [box[0], box[1] + box[3]]] : [[0, 0]]);
   const [xs, ys] = [points.map((q) => q[0]), points.map((q) => q[1])];
@@ -38,10 +38,10 @@ const items = (seat: Seat): Promise<Item[]> => seat.page.evaluate(() => (window.
 }));
 /** The key of the value the whole image has, read from the list of values. */
 const rated = (seat: Seat): Promise<string | null> => seat.page.evaluate(() => document.querySelector<HTMLElement>(".layers .give[aria-pressed=true]")?.dataset.set ?? null);
-const held = (seat: Seat): Promise<string | undefined> => seat.page.evaluate(() => window.mockup.front()?.item?.x.id);
+export const held = (seat: Seat): Promise<string | undefined> => seat.page.evaluate(() => window.mockup.front()?.item?.x.id);
 const sizeNow = (seat: Seat): Promise<[number, number]> => seat.page.evaluate(() => document.querySelector(".stage-in svg[viewBox]")?.getAttribute("viewBox")?.split(" ").slice(2).map(Number) as [number, number]);
 /** An image with labels of a subject that is drawn one way, or nothing where the program has none. */
-const labeled = (seat: Seat, drawn: string, values = 0): Promise<To | null> => seat.page.evaluate(([how, least]) => {
+export const labeled = (seat: Seat, drawn: string, values = 0): Promise<To | null> => seat.page.evaluate(([how, least]) => {
   const { program: p } = window.mockup.app.getState();
   const of = p.subjects.filter((s) => s.drawn === how && s.values.length >= Number(least)).map((s) => s.id);
   const l = p.labelings.find((x) => of.includes(x.subject) && !x.byAgent.length && !x.second?.open) ?? p.labelings.find((x) => of.includes(x.subject));
@@ -304,11 +304,11 @@ const DO: Record<string, Doing> = {
     const second = await held(seat) as string;
     me.holds("it did not go on to the next one", !!second && second !== first.id);
     await me.key("r"); me.holds("r did not reject it", await ruled(second) === "Rejected"); part();
-    const third = (await items(seat)).find((x) => x.open && x.box[2] > 0) as Item;
+    const [W, H] = await sizeNow(seat);
+    const third = (await items(seat)).find((x) => x.open && x.box[2] > 0 && x.points[2][0] < W * 0.96 && x.points[2][1] < H * 0.96) as Item;
     await me.open({ ...to, at: third.id });
     await me.key("e"); part();
     const c = third.points[2];
-    const [W] = await sizeNow(seat);
     await me.drag(c, [c[0] + W * 0.02, c[1] + W * 0.02]);
     me.holds("e and a drag did not take it corrected", (await items(seat)).some((x) => x.layer === "labels" && Math.abs(x.points[2]?.[0] - c[0] - W * 0.02) < W * 0.01));
     me.actions = 0;

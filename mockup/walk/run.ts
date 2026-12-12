@@ -4,6 +4,9 @@ import { byLink, cells, commands, counts, dialogs, judged, type Line, looks, not
 import { CELLS, COMMANDS, PAGES } from "./order.ts";
 import { paths } from "./paths.ts";
 import { refusals, refused, textsOf } from "./refusals.ts";
+import { feel } from "./feel.ts";
+import { gone } from "./gone.ts";
+import { numbers } from "./numbers.ts";
 import { serve } from "./serve.ts";
 import { tasks } from "./tasks.ts";
 import { seat, type Setting } from "./window.ts";
@@ -12,7 +15,7 @@ import { seat, type Setting } from "./window.ts";
 
 const PROGRAMS = ["first", "empty", "small", "large", "trouble"];
 const WIDTHS = [1600, 1280, 1920];
-const KINDS = ["cells", "pages", "looks", "counts", "commands", "tasks", "paths", "refusals"];
+const KINDS = ["cells", "pages", "looks", "counts", "commands", "tasks", "paths", "numbers", "feel", "gone", "refusals"];
 const { values: asked } = parseArgs({ options: { version: { type: "string", default: "3" }, layout: { type: "string", default: "A" }, theme: { type: "string", default: "dark" }, program: { type: "string", default: "all" }, only: { type: "string", default: "all" }, task: { type: "string", default: "" }, real: { type: "string", default: "" }, line: { type: "string", default: "" } } });
 const among = (said: string, all: string[], what: string): string[] => {
   const got = said === "all" ? all : said.split(",");
@@ -59,9 +62,12 @@ try {
       if (only.has("pages")) own.push(...await guarded("page", program, () => ways(s)), ...await guarded("page", program, () => byLink(s, linked)));
       if (only.has("counts")) own.push(...await guarded("count", program, () => counts(s)));
       if (only.has("commands") || (only.has("tasks") && !task.length) || only.has("pages")) own.push(...await guarded("command", program, async () => { await commands(s, tried); return []; }));
-      if (only.has("tasks") && !task.length) own.push(...notOffered(program, tried));
+      if (only.has("tasks") && !task.length) own.push(...await notOffered(s, tried));
       if (only.has("tasks") && program !== "first") own.push(...await guarded("task", program, () => tasks(s, task)));
       if (only.has("paths")) own.push(...await guarded("path", program, () => paths(s)));
+      if (only.has("numbers") && program !== "first") { await s.startOver(); own.push(...await guarded("number", program, () => numbers(s))); }
+      if (only.has("feel") && program !== "first") own.push(...await guarded("feel", program, () => feel(s)));
+      if (only.has("gone") && program !== "first") own.push(...await guarded("gone", program, () => gone(s)));
       if (only.has("refusals")) { await s.startOver(); turned.set(program, await refused(s, await textsOf(s, [...await views(s), ...await dialogs(s)]), asked.real, lineOf)); }
       await s.close();
       if (only.has("looks")) for (const wide of WIDTHS) { const t = await seat(served, program, set, wide); own.push(...await guarded("look", `${program} at ${wide}`, () => looks(t, wide))); await t.close(); }
@@ -70,7 +76,7 @@ try {
     put(all.flat());
     const led = (id: string) => [...tried].find(([, all]) => all.some((t) => t.led === id))?.[0];
     if (only.has("pages")) put(PAGES.map((x): Line => ({ kind: "page", where: "all", name: `${x.id} by a link`, wrong: linked.has(x.id) || led(x.id) ? null : "no name and no command on any page leads there", how: linked.has(x.id) ? undefined : `by ${led(x.id)}` })));
-    if (only.has("commands")) put(judged(tried));
+    if (only.has("commands")) put(judged(tried, layout));
     if (only.has("refusals")) put(refusals(turned, lines.filter((x) => x.kind === "task"), lineOf));
   }
 } finally {

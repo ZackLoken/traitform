@@ -17,12 +17,14 @@ import { carriers, statesOn, wordsOf } from "./states";
 declare global {
   interface Window {
     /** What the walk reads: the program in memory, and where each state of it is to be seen. */
-    mockup: { app: typeof useApp; carriers: () => ReturnType<typeof carriers>; changed: typeof changed; act: typeof act; startOver: typeof startOver; front: typeof front; sayings: typeof sayings; forms: string[]; measured: typeof measured };
+    mockup: { app: typeof useApp; carriers: () => ReturnType<typeof carriers>; changed: typeof changed; act: typeof act; startOver: typeof startOver; front: typeof front; sayings: typeof sayings; forms: string[]; measured: typeof measured; valued: typeof valued };
   }
 }
 
 /** All that every page and pane says of the program as it is, kept from before or worked out again. */
 const measured = (trait: string, p: Program): number => Math.max(0, ...yearsOf(p).map((y) => resultOf(p, trait, y).measured));
+/** The plants that have a value for a trait in a year. */
+const valued = (trait: string, year: number): string[] => resultOf(useApp.getState().program, trait, year).values.filter((x) => x.n !== null && !x.beyond).map((x) => x.plant.id);
 function sayings(again = false): Record<string, string[]> {
   const { program, here } = useApp.getState();
   const p = again ? afresh(program) : program;
@@ -34,7 +36,7 @@ async function open(): Promise<void> {
   const names = await readNames();
   start(names, await readPhotos(names, readHere(window.location.search).photos === "drawn"));
   listenForKeys();
-  window.mockup = { app: useApp, carriers: () => carriers(useApp.getState().program), changed, act, startOver, front, sayings, forms: Object.keys(FORMS), measured };
+  window.mockup = { app: useApp, carriers: () => carriers(useApp.getState().program), changed, act, startOver, front, sayings, forms: Object.keys(FORMS), measured, valued };
   await Promise.all([400, 500, 600].map((weight) => document.fonts.load(`${weight} 13px Archivo`)));
   createRoot(document.getElementById("root") as HTMLElement).render(<App />);
 }

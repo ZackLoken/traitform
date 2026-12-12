@@ -91,8 +91,7 @@ export function foundIn(p: Program, inference: string): { images: number; shapes
     let left = x.done;
     let shapes = 0;
     const out: string[] = [];
-    for (const id of x.captures) {
-      const c = index(p).capture.get(id) as Capture;
+    for (const c of x.captures.flatMap((id) => index(p).capture.get(id) ?? [])) {
       const n = Math.min(left, c.count);
       left -= n;
       for (let i = 0; i < n; i += 1) {

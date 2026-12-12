@@ -10,9 +10,9 @@ const PORT = 4310;
 
 export interface Served { url: string; browser: Browser; open: (wide: number, high?: number) => Promise<BrowserContext>; close: () => Promise<void> }
 
-/** Build the application, serve it on a free port and start a browser. Closing stops both. */
+/** Build the application with the names of its functions kept, so that an error says where, serve it on a free port and start a browser. Closing stops both. */
 export async function serve(): Promise<Served> {
-  await build({ root: ROOT, logLevel: "warn" });
+  await build({ root: ROOT, logLevel: "error", build: { minify: false } });
   const server: PreviewServer = await preview({ root: ROOT, logLevel: "warn", preview: { host: "127.0.0.1", port: PORT, strictPort: false } });
   const browser = await chromium.launch({ channel: "msedge" });
   const url = server.resolvedUrls?.local[0] ?? "";

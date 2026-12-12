@@ -299,7 +299,7 @@ const DO: Record<string, (at: At) => Promise<Found>> = {
   async R57(at) {
     if (!["empty", "small"].includes(at.program)) return undefined;
     const absent = PARTS.flatMap((x) => Object.values(x.cells).some((c) => c.nothing && c.in === at.program) ? [x.part] : []).filter((x) => /orthomosaic|height model|point cloud|flight|family|plant database|field app/i.test(x));
-    for (const x of absent) { const got = said(at.texts, new RegExp(`\\b${x}s?\\b`, "i"), (y) => /settings|Connect|Import|accession|family/.test(y.at)); if (got) return `it has no ${x.toLowerCase()}, and ${got}`; }
+    for (const x of absent) { const got = said(at.texts, new RegExp(`\\b${x}s?\\b`, "i"), (y) => /settings|Connect|Import|accession|family|annotate.cloud/.test(y.at)); if (got) return `it has no ${x.toLowerCase()}, and ${got}`; }
     return null;
   },
   async R58(at) {

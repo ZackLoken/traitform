@@ -125,6 +125,7 @@ export function Trait_() {
   const s = index(p).subject.get(t.subject ?? "");
   const years = yearsMeasured(p, t.id, yearsOf(p));
   const tested = p.evaluations.filter((e) => e.trait === t.id);
+  const model = index(p).model.get(m?.model ?? "");
   const page = ofPage(states);
   const isMethod = (k: string) => k.startsWith("Method/");
   const how = page.filter((x) => isMethod(x.key));
@@ -146,7 +147,7 @@ export function Trait_() {
         {tested.length > 0 && <Section name="Evaluations">{tested.map((e) => <EvaluationRow key={e.id} p={p} e={e} />)}</Section>}
         <Row name="Confirmed">{t.confirmed ? <><Name of={ref("person", t.confirmed.by)} />{`, ${day(t.confirmed.on)}`}</> : null}</Row>
         <Row name="Within">{t.allowed ? `${t.allowed}${t.unit === "%" ? " points" : t.kind === "date" ? " d" : t.unit ? ` ${t.unit}` : ""} of the reference` : null}</Row>
-        <Row name="Model">{m?.model ? <Name of={ref("model", m.model)}>{modelName(p, index(p).model.get(m.model) as never)}</Name> : null}</Row>
+        <Row name="Model">{model ? <Name of={ref("model", model.id)}>{modelName(p, model)}</Name> : null}</Row>
       </Panel>
     </div>
   );

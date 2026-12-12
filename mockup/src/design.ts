@@ -30,7 +30,9 @@ export interface PageRow {
 }
 
 export const PARTS = program.parts as Part[];
-export const PAGES = screens.pages as PageRow[];
+/** A page that can leave something out can take it in again. */
+const bothWays = (acts: string[]): string[] => (acts.includes("Include") ? acts : acts.flatMap((x) => (x === "Exclude" ? [x, "Include"] : [x])));
+export const PAGES = (screens.pages as PageRow[]).map((x) => ({ ...x, acts: bothWays(x.acts) }));
 /** Whether a page stands in its place's row. The rest open from a name. */
 export const inRow = (x: PageRow): boolean => x.row === "yes";
 export const PANES = screens.panes as PageRow[];

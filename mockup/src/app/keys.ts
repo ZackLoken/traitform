@@ -33,12 +33,12 @@ function drawnBy(key: string): boolean {
   if (value) setValue(value.id);
   return !!value;
 }
-/** Space held down pans and lets go of it again; a tap takes the tool. */
-let before: { tool: Tool; at: number } | null = null;
+/** Space held down pans and lets go of it again; a tap takes the tool. One pressed while the pointer drags is a hold, however short. */
+let before: { tool: Tool; at: number; used: boolean } | null = null;
 function onSpace(e: KeyboardEvent): void {
   if (e.key !== " " || (e.type === "keydown" && (e.repeat || typedIn(e.target)))) return;
-  if (e.type === "keydown") { before = { tool: useApp.getState().canvas.tool, at: e.timeStamp }; return; }
-  if (before && e.timeStamp - before.at > 250) paint({ tool: before.tool });
+  if (e.type === "keydown") { before = { tool: useApp.getState().canvas.tool, at: e.timeStamp, used: false }; return; }
+  if (before && (before.used || e.timeStamp - before.at > 250)) paint({ tool: before.tool });
   before = null;
 }
 
@@ -52,6 +52,7 @@ function onClick(e: MouseEvent): void {
 export function listenForKeys(): void {
   window.addEventListener("keydown", onSpace);
   window.addEventListener("keyup", onSpace);
+  window.addEventListener("pointerdown", () => { if (before) before.used = true; }, true);
   window.addEventListener("keydown", onKey);
   window.addEventListener("click", onClick, true);
 }
