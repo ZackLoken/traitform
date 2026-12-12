@@ -56,10 +56,10 @@ function visitsOf(at: Record<"north" | "creek" | "maple" | "south" | "quarry" | 
 }
 
 /** A run with the curve that leads to its best epoch. */
-function runOf(p: Program, run: Omit<Run, "curve" | "params" | "id" | "labelings" | "model" | "sweep">): Run {
+function runOf(p: Program, run: Omit<Run, "curve" | "id" | "labelings" | "model" | "sweep">): Run {
   const seed = seedOf(`${run.subject}${run.n}`);
   return {
-    ...run, id: `r-${run.subject}-${run.n}`, model: null, sweep: null, params: [],
+    ...run, id: `r-${run.subject}-${run.n}`, model: null, sweep: null,
     labelings: p.labelings.filter((l) => l.subject === run.subject).slice(0, run.n + 1).map((l) => l.id),
     curve: Array.from({ length: run.epoch }, (_, i) =>
       Math.max(0.05, run.score * (1 - 0.72 * Math.exp(-(i + 1) / (run.best * 0.34))) - Math.max(0, i - run.best) * 0.004 + spread(seed, i) * 0.012)),

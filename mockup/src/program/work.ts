@@ -147,12 +147,12 @@ function exportsOf(p: Program): Export[] {
 function selectionsOf(p: Program): Selection[] {
   const ranked = (trait: string) => resultOf(p, trait, 2026).values.filter((v) => v.n !== null && !v.beyond).sort((a, b) => (b.n ?? 0) - (a.n ?? 0)).map((v) => v.plant.id);
   const fruit = ranked("fruit-size");
-  const marked: [string, Selection["mark"], string][] = [
-    ...fruit.slice(0, 5).map((x, i): [string, Selection["mark"], string] => [x, i < 3 ? "Keep" : "Cross", "Large and even"]),
-    ...ranked("tassel-half").slice(0, 6).map((x, i): [string, Selection["mark"], string] => [x, i < 4 ? "Keep" : "Cross", "Late, past the frost"]),
-    [fruit[fruit.length - 1], "Drop", "Small two years running"],
+  const marked: [string, Selection["mark"], string, string][] = [
+    ...fruit.slice(0, 5).map((x, i): [string, Selection["mark"], string, string] => [x, i < 3 ? "Keep" : "Cross", "fruit-size", "Large and even"]),
+    ...ranked("tassel-half").slice(0, 6).map((x, i): [string, Selection["mark"], string, string] => [x, i < 4 ? "Keep" : "Cross", "tassel-half", "Late, past the frost"]),
+    [fruit[fruit.length - 1], "Drop", "fruit-size", "Small two years running"],
   ];
-  return marked.map(([plant, mark, why], i) => ({ id: `z${i + 1}`, plant, mark, why, by: i % 2 ? "p5" : "p1", on: "2026-11-05" }));
+  return marked.map(([plant, mark, trait, why], i) => ({ id: `z${i + 1}`, plant, mark, trait, why, by: i % 2 ? "p5" : "p1", on: "2026-11-05" }));
 }
 
 function plansOf(p: Program): CapturePlan[] {

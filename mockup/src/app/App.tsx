@@ -1,0 +1,211 @@
+import { Check, ChevronDown, Ellipsis, Files, FolderKanban, Settings, UserRound } from "lucide-react";
+import { useLayoutEffect, useMemo } from "react";
+
+import { type Command as Act, type CommandName, COMMANDS, isCommand, isHidden, whyNot } from "../commands/registry";
+import { pageRow } from "../design";
+import { personName, queueOf, shared, yearsOf } from "../program";
+import { Page } from "../pages";
+import { problemsOf } from "../states";
+import { Menu, MenuItem } from "../ui/Menu";
+import { Command, keysOf } from "../ui/said";
+import { Sized } from "../ui/parts";
+import { Tip } from "../ui/Tip";
+import { LAYOUTS, PROGRAM_NAMES, DRAWN, type Here, VERSIONS } from "./here";
+import { Panes } from "./Panes";
+import { MAIN, ON_PAGE, pagesOf, PLACES, placeOf, rowOf } from "./places";
+import { Search } from "./Search";
+import { change, go, setMe, turn, useApp } from "./store";
+
+/** The switches of the mockup itself, above the window and plainly no part of it. */
+function Strip() {
+  const here = useApp((s) => s.here);
+  const pick = <K extends "version" | "layout" | "program" | "theme">(key: K, name: string, all: [Here[K], string][], built: (x: Here[K]) => boolean = () => true) => (
+    <Menu label={name} className="strip-pick" face={<>{all.find(([x]) => x === here[key])?.[1]}<ChevronDown className="i" /></>}>
+      {(close) => all.map(([x, word]) => <MenuItem key={String(x)} name={word} checked={x === here[key]} icon={x === here[key] ? <Check className="i" /> : null} why={built(x) ? null : "Not built yet"} onPick={() => { close(); change({ [key]: x }); }} />)}
+    </Menu>
+  );
+  return (
+    <div className="strip" data-strip>
+      <span>Mockup</span>
+      {pick("version", "Version", Object.entries(VERSIONS).map(([n, word]) => [Number(n), `${n}. ${word}`]), (x) => DRAWN.versions.includes(x))}
+      {pick("layout", "Layout", (Object.keys(LAYOUTS) as Here["layout"][]).map((x) => [x, `${x}. ${LAYOUTS[x]}`]), (x) => DRAWN.layouts.includes(x))}
+      {pick("program", "Program", Object.entries(PROGRAM_NAMES) as [Here["program"], string][])}
+      {pick("theme", "Theme", [["dark", "Dark"], ["light", "Light"]])}
+      <button type="button" className="strip-pick" aria-disabled data-tip="Agent's next step" data-why="Not built yet">Agent's next step</button>
+      <button type="button" className="strip-pick" aria-disabled data-tip="Next day" data-why="Not built yet">Nov 16, 2026</button>
+      <span className="strip-end">{here.photos === "drawn" ? "Every picture is drawn" : "Made-up program. Pictures are drawn, but for 12 photographs."}</span>
+    </div>
+  );
+}
+
+const Ring = ({ share }: { share: number }) => <svg viewBox="0 0 20 20" className="ring" aria-hidden><circle cx={10} cy={10} r={7.5} fill="none" stroke="var(--lift)" strokeWidth={3} /><circle cx={10} cy={10} r={7.5} fill="none" stroke="var(--green)" strokeWidth={3} strokeDasharray={`${share * 47.1} 47.1`} transform="rotate(-90 10 10)" /></svg>;
+/** What is running now, each a way to it. */
+function Running() {
+  const p = useApp((s) => s.program);
+  const runs = p.runs.filter((r) => r.state === "running").map((r) => ({ id: r.id, name: `Run ${r.n}`, share: r.epoch / r.epochs, to: { page: "training/run", of: r.id } }));
+  const reads = p.inferences.filter((x) => x.state === "running").map((x) => ({ id: x.id, name: "Inference", share: x.done / x.of, to: { page: "inference/runs", of: x.id } }));
+  const all = [...runs, ...reads];
+  return <>{all.slice(0, 2).map((x) => <button type="button" key={x.id} className="act wide running" aria-label={`${x.name}, ${Math.round(x.share * 100)}% done`} data-tip={`${x.name}, ${Math.round(x.share * 100)}%`} onClick={() => go(x.to)}><Ring share={x.share} />{x.name}</button>)}</>;
+}
+
+function Scope() {
+  const p = useApp((s) => s.program);
+  const here = useApp((s) => s.here);
+  if (!p.orchards.length) return null;
+  const years = yearsOf(p);
+  const on = pageRow(here.page).scope;
+  const names = p.orchards.map((o) => ({ id: o.id, name: shared(p.orchards.map((x) => x.name), o.name) ? `${o.name}, ${o.sits}` : o.name }));
+  const toggle = <T,>(all: T[], x: T): T[] => (all.includes(x) ? all.filter((y) => y !== x) : [...all, x]);
+  const pick = <T extends string | number>(label: string, every: string, all: { id: T; name: string }[], chosen: T[], set: (x: T[]) => void) => (
+    <Menu label={label} className={`name scope ${on ? "" : "idle"}`} tip={on ? undefined : "This page shows all of them"} face={<>{chosen.length === 0 ? (all.length === 1 ? all[0].name : every) : chosen.length === 1 ? all.find((x) => x.id === chosen[0])?.name : `${chosen.length} ${label.toLowerCase()}`}<ChevronDown className="i" /></>}>
+      {() => (
+        <>
+          {all.length > 1 && <MenuItem name={every} checked={!chosen.length} icon={!chosen.length ? <Check className="i" /> : null} onPick={() => set([])} />}
+          {all.map((x) => { const held = chosen.includes(x.id); return <MenuItem key={x.id} name={x.name} checked={held} icon={held ? <Check className="i" /> : null} onPick={() => { const next = toggle(chosen, x.id); set(next.length === all.length ? [] : next); }} />; })}
+        </>
+      )}
+    </Menu>
+  );
+  return (
+    <>
+      {pick("Orchards", `All ${p.orchards.length} orchards`, names, here.orchards, (orchards) => turn({ orchards }))}
+      {years.length > 0 && pick("Years", `All ${years.length} years`, years.map((y) => ({ id: y, name: String(y) })), here.years, (next) => turn({ years: next }))}
+    </>
+  );
+}
+
+function Person() {
+  const p = useApp((s) => s.program);
+  if (p.me === null) return null;
+  const me = p.me;
+  const initials = personName(p, me).split(" ").map((x) => x[0]).join("").slice(0, 2);
+  return (
+    <span id="person-at">
+      <Menu label="Switch person" className="initials" tip={personName(p, me)} right face={<span id="person" onClick={(e) => { if (!e.isTrusted) { e.stopPropagation(); e.currentTarget.closest("button")?.click(); } }}>{initials}</span>}>
+        {(close) => (
+          <>
+            <div className="menu-head"><UserRound className="i" />Switch person</div>
+            {p.people.map((x) => <MenuItem key={x.id} name={shared(p.people.map((y) => y.name), x.name) ? `${x.name}, ${x.team}` : x.name} checked={x.id === me} icon={x.id === me ? <Check className="i" /> : null} onPick={() => { close(); setMe(x.id); }} />)}
+          </>
+        )}
+      </Menu>
+    </span>
+  );
+}
+
+function TopBar() {
+  const p = useApp((s) => s.program);
+  const here = useApp((s) => s.here);
+  const last = useApp((s) => s.last);
+  const project = p.projects.find((x) => x.id === p.open);
+  const place = here.page === "compare" ? "" : placeOf(here.page);
+  const news = p.events.filter((e) => e.isNew).length;
+  const wrong = problemsOf(p).length;
+  const waits = p.chats.some((c) => c.waits);
+  return (
+    <div className="top">
+      <div className="side">
+        <img src="/assets/WHITE_SI_logo_CIRCLEONLY.png" alt="Savanna Institute" className="logo" />
+        <Menu label="Project" className="name" face={<>{project?.name ?? "No project"}<ChevronDown className="i" /></>}>
+          {(close) => (
+            <>
+              <MenuItem name="Projects" icon={<FolderKanban className="i" />} onPick={() => { close(); go({ page: "projects" }); }} />
+              {project && <MenuItem name="Files" icon={<Files className="i" />} onPick={() => { close(); go({ page: "project/files" }); }} />}
+              {project && <MenuItem name="Settings" icon={<Settings className="i" />} onPick={() => { close(); go({ page: "project/settings" }); }} />}
+            </>
+          )}
+        </Menu>
+        <Scope />
+      </div>
+      <nav className="places" aria-label="Places">
+        {project && PLACES.map((x) => <button type="button" key={x} aria-current={x === place ? "page" : undefined} className={`place ${x === place ? "on" : ""}`} onClick={() => go(last[x] ?? { page: pagesOf(x)[0] })}>{x}</button>)}
+      </nav>
+      <div className="side end">
+        {project && <Running />}
+        {project && <button type="button" className="search" aria-label="Search" data-tip={`Search  ${keysOf("Search")}`} onClick={() => useApp.setState({ searching: true })}><COMMANDS.Search.icon className="i" /><span>Search</span></button>}
+        {project && <PaneButton id="agent" name="TCIP Agent" mark={waits ? "waits" : ""} />}
+        {project && <PaneButton id="notifications" name="Notifications" mark={wrong ? "wrong" : ""} n={news} />}
+        <PaneButton id="help" name="Help" mark="" />
+        <Person />
+      </div>
+    </div>
+  );
+}
+function PaneButton({ id, name, mark, n = 0 }: { id: string; name: CommandName; mark: string; n?: number }) {
+  const open = useApp((s) => s.here.panes.includes(id));
+  const { icon: Icon } = COMMANDS[name];
+  return (
+    <button type="button" aria-label={`${name}${mark === "waits" ? ", awaiting your answer" : mark === "wrong" ? ", with problems" : ""}${n ? `, ${n} new` : ""}`} aria-pressed={open} data-command={name} data-tip={`${name}${keysOf(name) ? `  ${keysOf(name)}` : ""}`} className={`act ${open ? "on" : ""}`} onClick={() => (COMMANDS[name] as Act).run?.({ p: useApp.getState().program, here: useApp.getState().here, on: null })}>
+      <Icon className="i" />
+      {mark && <i className={`dot ${mark}`} />}{n > 0 && <b className="badge">{n}</b>}
+    </button>
+  );
+}
+
+const pen = document.createElement("canvas").getContext("2d") as CanvasRenderingContext2D;
+const wide = (name: string, main: boolean): number => { pen.font = "500 13px Archivo"; return Math.ceil(pen.measureText(name).width) + (main ? 44 : 43); };
+
+/** The thin row: the place's pages at the left, the page's commands at the right, its main one last. */
+function ThinRow() {
+  const here = useApp((s) => s.here);
+  const p = useApp((s) => s.program);
+  const hand = useApp((s) => s.hand);
+  const depth = useApp((s) => s.depth);
+  const place = placeOf(here.page);
+  const at = { p, here, on: hand };
+  const main = MAIN[here.page];
+  const all = useMemo(() => pageRow(here.page).acts.filter((x): x is CommandName => isCommand(x) && x !== main && !(ON_PAGE[here.page] ?? []).includes(x) && !isHidden(x, at)), [p, here, hand]); // eslint-disable-line
+  const pages = place === "none" ? [] : pagesOf(place);
+  const main_ = main && isCommand(main) && pageRow(here.page).acts.includes(main) && !isHidden(main, at) ? main : null;
+  return (
+    <div className="thin">
+      {depth > 0 && <Command name="Back" look="icon" />}
+      <nav className="chips" aria-label={place === "none" ? "Page" : place}>
+        {pages.map((id) => <button type="button" key={id} aria-current={id === here.page ? "page" : undefined} className={`chip ${id === here.page ? "on" : id === rowOf(here.page) ? "near" : ""}`} onClick={() => go({ page: id })}>{pageRow(id).name}{id === "annotate/queue" && queueOf(p).length > 0 && <i className="count">{queueOf(p).length}</i>}</button>)}
+        {place === "none" && <span className="chip on">{pageRow(here.page).name}</span>}
+      </nav>
+      <Sized className="acts-at">
+        {(w) => {
+          let left = w - (main_ ? wide(main_, true) + 8 : 0);
+          const total = all.reduce((n, x) => n + wide(x, false), 0);
+          if (total > left) left -= 36;
+          const shown: CommandName[] = [];
+          for (const x of all) { left -= wide(x, false); if (left < 0) break; shown.push(x); }
+          const rest = all.slice(shown.length);
+          return (
+            <div className="acts" data-commands>
+              {shown.map((x) => <Command key={x} name={x} on={hand} />)}
+              {rest.length > 0 && (
+                <Menu label="More actions" className="cmd icon" tip="More actions" right face={<Ellipsis className="i" />}>
+                  {(close) => rest.map((x) => { const Icon = COMMANDS[x].icon; const why = whyNot(x, at); return <MenuItem key={x} name={x} icon={<Icon className="i" />} keys={keysOf(x)} why={why} onPick={() => { close(); (COMMANDS[x] as { run?: (a: typeof at) => void }).run?.(at); }} />; })}
+                </Menu>
+              )}
+              {main_ && <Command name={main_} on={hand} look="main" />}
+            </div>
+          );
+        }}
+      </Sized>
+    </div>
+  );
+}
+
+export function App() {
+  const theme = useApp((s) => s.here.theme);
+  const page = useApp((s) => s.here.page);
+  const searching = useApp((s) => s.searching);
+  useLayoutEffect(() => { document.documentElement.className = theme; }, [theme]);
+  return (
+    <div className="mock">
+      <Strip />
+      <div className="win" data-window>
+        <TopBar />
+        <div className="main">
+          <div className="work"><ThinRow /><main className="page" data-page={page} key={page}><Page /></main></div>
+          <Panes />
+        </div>
+      </div>
+      {searching && <Search />}
+      <Tip />
+    </div>
+  );
+}

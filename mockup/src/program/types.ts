@@ -126,13 +126,12 @@ export interface Shape {
   review: { what: "Accepted" | "Rejected"; by: string; on: Day } | null; edited?: Act; flag?: string;
 }
 
-export interface Parameter { name: string; value: string; why: string; from: Ref | null; by: string; on: Day; was?: string; bad?: string }
 export type Side = "Train" | "Val" | "Holdout";
 export interface Run {
   id: string; n: number; subject: string; trait: string; by: string; on: Day; minutes: number;
   state: "running" | "stopping" | "completed" | "canceled" | "stopped early" | "failed" | "interrupted";
   stopped?: string; why?: string; epoch: number; epochs: number; best: number; score: number; curve: number[];
-  labelings: string[]; params: Parameter[]; model: string | null; sweep: string | null;
+  labelings: string[]; model: string | null; sweep: string | null;
   changed?: number; moved?: string[]; cleared?: boolean;
 }
 export interface Sweep { id: string; n: number; subject: string; trait: string; over: string; unit: string; by: string; on: Day; of: number; trials: { value: number; score: number }[] }
@@ -156,7 +155,7 @@ export interface Export {
   id: string; name: string; of: Ref; on: Day; by: string; to: "file" | "field app" | "upload sheet" | "plant database"; rows: number;
   state: "saved" | "awaiting" | "accepted" | "returned" | "gone"; accepted?: Day; why?: string; changed?: string[];
 }
-export interface Selection { id: string; plant: string; mark: "Keep" | "Cross" | "Drop"; why: string; by: string; on: Day; moved?: boolean }
+export interface Selection { id: string; plant: string; mark: "Keep" | "Cross" | "Drop"; /** The trait it was marked on. */ trait: string; why: string; by: string; on: Day; moved?: boolean }
 export interface CapturePlan {
   id: string; orchard: string; day: Day; traits: string[]; plants: number; sides: number; far: number; from: From; by: string; on: Day; sent?: Day; stale?: boolean;
 }

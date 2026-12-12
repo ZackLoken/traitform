@@ -404,9 +404,9 @@ export function alike(p: Program, a: { trait: string; year: number; orchard?: st
   const rho = n > 2 ? 1 - (6 * both.reduce((s, id) => s + ((ra.get(id) ?? 0) - (rb.get(id) ?? 0)) ** 2, 0)) / (n * (n * n - 1)) : 0;
   return { one, two, both, rho };
 }
-export interface Side { kind: string; id: string; rest?: string }
+export interface Half { kind: string; id: string; rest?: string }
 /** A side of a comparison, as the address writes it: its kind, its id, and what of it. */
-export const sideIn = (text?: string): Side | null => { const m = /^([a-z]+):([^/]+)(?:\/(.+))?$/.exec(text ?? ""); return m ? { kind: m[1], id: m[2], rest: m[3] } : null; };
+export const sideIn = (text?: string): Half | null => { const m = /^([a-z]+):([^/]+)(?:\/(.+))?$/.exec(text ?? ""); return m ? { kind: m[1], id: m[2], rest: m[3] } : null; };
 
 export function compare(p: Program, here: Here): State[] {
   const [a, b] = [sideIn(here.of), sideIn(here.at)];
@@ -414,7 +414,7 @@ export function compare(p: Program, here: Here): State[] {
   if (a.kind === "labeling") return [st("Label history/one", {}, { on: ref("page", "first"), title: true })];
   if (a.kind === "run") return [st("Split/many", { n: 2 })];
   if (a.kind !== "result") return [];
-  const part = (s: Side) => { const [year, orchard] = (s.rest ?? "").split("@"); return { trait: s.id, year: Number(year), orchard }; };
+  const part = (s: Half) => { const [year, orchard] = (s.rest ?? "").split("@"); return { trait: s.id, year: Number(year), orchard }; };
   const { both, rho } = alike(p, part(a), part(b));
   return both.length > 2 ? [st("Result/compared with another year or orchard", { n: [rho.toFixed(2), both.length] })] : [st("Result/no accession in both", {}, { go: { page: "project/orchards", by: "family" } })];
 }

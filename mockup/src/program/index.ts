@@ -13,4 +13,5 @@ export { type Names, readNames, readPhotos } from "./names";
 export * from "./shapes";
 export * from "./tally";
 export * from "./things";
+export * from "./params";
 export { once } from "./memo";

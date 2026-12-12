@@ -24,13 +24,15 @@ export interface PageRow {
   id: string;
   place: string;
   name: string;
-  row: boolean | string;
-  scope?: boolean;
+  row: string;
+  scope?: string;
   acts: string[];
 }
 
 export const PARTS = program.parts as Part[];
 export const PAGES = screens.pages as PageRow[];
+/** Whether a page stands in its place's row. The rest open from a name. */
+export const inRow = (x: PageRow): boolean => x.row === "yes";
 export const PANES = screens.panes as PageRow[];
 /** How large each made-up program is. */
 export const SIZES = program.programs as unknown as Record<"small" | "large", Record<string, number>>;

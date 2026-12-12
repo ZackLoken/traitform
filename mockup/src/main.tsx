@@ -1,10 +1,27 @@
-import "flexlayout-react/style/light.css";
 import "./styles.css";
 
 import { createRoot } from "react-dom/client";
 
-import { App } from "./App";
+import { App } from "./app/App";
+import { readHere } from "./app/here";
+import { listenForKeys } from "./app/keys";
+import { start, useApp } from "./app/store";
+import { readNames, readPhotos } from "./program";
+import { carriers } from "./states";
 
-const root = document.getElementById("root");
-if (!root) throw new Error("The page has no root element");
-createRoot(root).render(<App />);
+declare global {
+  interface Window {
+    /** What the walk reads: the program in memory, and where each state of it is to be seen. */
+    mockup: { app: typeof useApp; carriers: () => ReturnType<typeof carriers> };
+  }
+}
+
+async function open(): Promise<void> {
+  const names = await readNames();
+  start(names, await readPhotos(names, readHere(window.location.search).photos === "drawn"));
+  listenForKeys();
+  window.mockup = { app: useApp, carriers: () => carriers(useApp.getState().program) };
+  await document.fonts.load("500 13px Archivo");
+  createRoot(document.getElementById("root") as HTMLElement).render(<App />);
+}
+void open();

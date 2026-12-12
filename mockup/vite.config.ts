@@ -1,7 +1,6 @@
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { parse } from "yaml";
@@ -21,7 +20,7 @@ const yaml: Plugin = {
 };
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), yaml],
+  plugins: [react(), yaml],
   resolve: { alias: { "@design": DESIGN } },
   server: {
     host: "127.0.0.1",

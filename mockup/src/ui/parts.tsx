@@ -1,0 +1,150 @@
+import { type ReactNode, type UIEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
+
+import { go, turn, useApp } from "../app/store";
+import { nameOf, pageOf, type Program, type Ref, same, sourceOf, usedBy } from "../program";
+import { asksFor, ofPage, ofThing, type State } from "../states";
+import { count } from "../words";
+import { Facts, Name, Needs, Says } from "./said";
+
+/** The pieces a page is laid out with: a head, a table of any length, and what is known of the thing in hand. */
+
+/** A box that tells what is drawn in it how large it is. */
+export function Sized({ className = "", children }: { className?: string; children: (w: number, h: number) => ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<[number, number] | null>(null);
+  useLayoutEffect(() => {
+    const el = box.current as HTMLDivElement;
+    const read = () => setSize((was) => (was && was[0] === el.clientWidth && was[1] === el.clientHeight ? was : [el.clientWidth, el.clientHeight]));
+    read();
+    const watch = new ResizeObserver(read);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  return <div ref={box} className={`sized ${className}`}>{size && size[0] > 0 && size[1] > 0 && children(...size)}</div>;
+}
+
+/** Keep the thing a page has in hand where the commands find it. */
+export function useHand(of: Ref | null): void {
+  const key = of ? `${of.kind}:${of.id}` : "";
+  useLayoutEffect(() => { useApp.setState({ hand: of }); return () => useApp.setState({ hand: null }); }, [key]); // eslint-disable-line
+}
+
+/** The head of a page: what it is about in large type, its counts, and what needs a person. */
+export function Head({ states, title, at, children }: { states: State[]; title?: ReactNode; at?: (s: State) => boolean; children?: ReactNode }) {
+  const own = ofPage(states);
+  const named = own.filter((s) => s.title);
+  const asks = own.filter((s) => !s.title && asksFor(s));
+  const facts = own.filter((s) => !s.title && !asksFor(s));
+  const [first, ...rest] = title === undefined && !named.length ? facts : [undefined, ...facts];
+  return (
+    <header className="head">
+      <div className="head-row">
+        {(title !== undefined || named.length > 0 || first) && <h1>{title}{named.map((s) => <Says key={s.key} s={s} plain />)}{first && <span className={`fact ${at?.(first) ? "on" : ""}`}><Says s={first} plain /></span>}</h1>}
+        <Facts all={rest as State[]} at={at} />
+        {children}
+      </div>
+      <Needs all={asks} />
+    </header>
+  );
+}
+
+export interface Column<T> { name: string; get: (x: T) => ReactNode; w?: string; n?: boolean }
+const ROW = 34;
+interface TableProps<T> {
+  label: string; rows: T[]; columns: Column<T>[]; keyOf: (x: T) => string; hand?: string; onHand?: (x: T) => void; onOpen?: (x: T) => void; tall?: number;
+}
+/** A table of any length: only the rows in view are made, and the arrow keys move in it. */
+export function Table<T>({ label, rows, columns, keyOf, hand, onHand, onOpen, tall = ROW }: TableProps<T>) {
+  const box = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState({ from: 0, n: 40 });
+  const read = (el: HTMLElement) => { const from = Math.max(0, Math.floor(el.scrollTop / tall) - 4); const n = Math.ceil(el.clientHeight / tall) + 8; setView((was) => (was.from === from && was.n === n ? was : { from, n })); };
+  useLayoutEffect(() => { const el = box.current as HTMLDivElement; read(el); const watch = new ResizeObserver(() => read(el)); watch.observe(el); return () => watch.disconnect(); }, [tall]); // eslint-disable-line
+  const at = rows.findIndex((x) => keyOf(x) === hand);
+  useEffect(() => {
+    const el = box.current as HTMLDivElement;
+    if (at < 0) return;
+    if (at * tall < el.scrollTop) el.scrollTop = at * tall; else if ((at + 1) * tall > el.scrollTop + el.clientHeight) el.scrollTop = (at + 1) * tall - el.clientHeight;
+  }, [at, tall, rows.length]);
+  const grid = { gridTemplateColumns: columns.map((c) => c.w ?? "minmax(0, 1fr)").join(" ") };
+  return (
+    <div className="table" role="table" aria-label={label} aria-rowcount={rows.length}>
+      <div className="tr th" role="row" style={grid}>{columns.map((c) => <span key={c.name} role="columnheader" className={c.n ? "num" : ""}>{c.name}</span>)}</div>
+      <div
+        ref={box} className="rows" tabIndex={0} onScroll={(e: UIEvent<HTMLDivElement>) => read(e.currentTarget)}
+        onKeyDown={(e) => {
+          if (e.target !== e.currentTarget || !onHand) return;
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); e.stopPropagation(); const x = rows[at + (e.key === "ArrowDown" ? 1 : -1)]; if (x) onHand(x); }
+          if (e.key === "Enter" && rows[at]) { e.preventDefault(); e.stopPropagation(); onOpen?.(rows[at]); }
+        }}
+      >
+        <div style={{ height: rows.length * tall, position: "relative" }}>
+          {rows.slice(view.from, view.from + view.n).map((x, i) => {
+            const key = keyOf(x);
+            return (
+              <div key={key} role="row" data-row={key} aria-selected={onHand ? key === hand : undefined} className={`tr ${key === hand ? "on" : ""} ${onHand ? "picks" : ""}`} style={{ ...grid, top: (view.from + i) * tall, height: tall }} onClick={() => onHand?.(x)} onDoubleClick={() => onOpen?.(x)}>
+                {columns.map((c) => <span key={c.name} role="cell" className={c.n ? "num" : ""}>{c.get(x)}</span>)}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Rows with something to mend come first, and the rest keep their order. */
+export function needsFirst<T>(rows: T[], states: State[], refOf: (x: T) => Ref): T[] {
+  const asks = new Set(states.filter((s) => s.on && asksFor(s)).map((s) => `${s.on?.kind}:${s.on?.id}`));
+  const key = (x: T) => { const r = refOf(x); return asks.has(`${r.kind}:${r.id}`) ? 0 : 1; };
+  return asks.size ? [...rows].sort((a, b) => key(a) - key(b)) : rows;
+}
+
+interface ListProps<T> {
+  label: string; rows: T[]; refOf: (x: T) => Ref; states: State[]; columns: Column<T>[]; first?: string; wide?: string; says?: string; onHand?: (x: T) => void; tall?: number; hand?: string; before?: Column<T>[];
+}
+/** A table of things: each by its name, what is true of it, and the step where something is wrong. */
+export function List<T>({ label, rows, refOf, states, columns, first = label, wide = "minmax(0, 1.5fr)", says = "minmax(0, 1.6fr)", onHand, tall, hand, before = [] }: ListProps<T>) {
+  const p = useApp((s) => s.program);
+  const of = (x: T) => ofThing(states, refOf(x));
+  const told = rows.some((x) => of(x).some((s) => !s.title));
+  const all: Column<T>[] = [
+    ...before,
+    { name: first, w: wide, get: (x) => { const s = of(x).filter((y) => y.title); return s.length ? s.map((y) => <Says key={y.key} s={y} plain />) : <Name of={refOf(x)} />; } },
+    ...columns,
+    ...(told ? [{ name: "", w: says, get: (x: T) => <span className="told">{of(x).filter((s) => !s.title).map((s, i) => <Says key={`${s.key}${i}`} s={s} />)}</span> }] : []),
+  ];
+  return <Table label={label} rows={rows} columns={all} keyOf={(x) => refOf(x).id} hand={hand} onHand={onHand ?? ((x) => turn({ of: refOf(x).id }, true))} onOpen={(x) => go(pageOf(p, refOf(x)))} tall={tall} />;
+}
+
+/** A name and what stands beside it. Nothing is drawn for one with nothing to say. */
+export const Row = ({ name, children }: { name: string; children: ReactNode }) => (children === null || children === undefined || children === "" ? null : <div className="kv"><span>{name}</span><span>{children}</span></div>);
+
+const MOST = 6;
+function Chain({ name, all, p }: { name: string; all: Ref[]; p: Program }) {
+  const [more, setMore] = useState(false);
+  if (!all.length) return null;
+  return (
+    <section className="chain">
+      <h3>{name}</h3>
+      {(more ? all : all.slice(0, MOST)).map((r) => <div key={`${r.kind}${r.id}`} className="row"><Name of={r}>{nameOf(p, r)}</Name></div>)}
+      {all.length > MOST && !more && <button type="button" className="row link" onClick={() => setMore(true)}>{count(all.length - MOST)} more</button>}
+    </section>
+  );
+}
+/** What is known of a thing: its name, what it holds, what it was made from and what was made from it. */
+export function Panel({ of, title, children, picture, links = true }: { of?: Ref | null; title?: ReactNode; children?: ReactNode; picture?: ReactNode; links?: boolean }) {
+  const p = useApp((s) => s.program);
+  return (
+    <aside className="panel" data-panel>
+      {picture && <div className="peek">{picture}</div>}
+      {(title || of) && <h2>{title ?? nameOf(p, of as Ref)}</h2>}
+      {children}
+      {of && links && <><Chain name="Source" all={sourceOf(p, of)} p={p} /><Chain name="Used by" all={usedBy(p, of).filter((r) => !same(r, of))} p={p} /></>}
+    </aside>
+  );
+}
+
+export const Bar = ({ share, tone }: { share: number; tone?: string }) => <span className="bar"><i style={{ width: `${Math.max(0, Math.min(1, share)) * 100}%`, background: tone }} /></span>;
+export const Big = ({ n, children }: { n: ReactNode; children?: ReactNode }) => <div className="big"><b>{n}</b>{children && <span>{children}</span>}</div>;
+/** What a filter holds the page to, with the way to let it go. */
+export const Filtered = () => { const find = useApp((s) => s.here.find); return find ? <button type="button" className="chip filter" aria-label={`Clear filter ${find}`} onClick={() => turn({ find: undefined })}>{find}<b aria-hidden>×</b></button> : null; };

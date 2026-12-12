@@ -1,0 +1,67 @@
+import { TriangleAlert } from "lucide-react";
+import type { MouseEvent, ReactNode } from "react";
+
+import type { To } from "../app/here";
+import { go, useApp } from "../app/store";
+import { atNow, type Command as Entry, type CommandName, COMMANDS, isCommand, isHidden, whyNot } from "../commands/registry";
+import { cellOf } from "../design";
+import { index, nameOf, pageOf, personName, type Ref, ref } from "../program";
+import { asksFor, type State, wordsOf } from "../states";
+
+/** Names as links, states in their own words, and commands as buttons. Every page is made of these. */
+
+const keyName = (key: string): string => key.split("+").map((k) => ({ ctrl: "Ctrl", alt: "Alt", arrowleft: "Left", arrowright: "Right", arrowup: "Up", arrowdown: "Down", " ": "Space", enter: "Enter", delete: "Delete" })[k] ?? k.toUpperCase()).join("+");
+export const keysOf = (name: CommandName): string => ((COMMANDS[name] as Entry).keys ?? []).map(keyName).join(", ");
+
+/** Words that lead somewhere. */
+export function Link({ to, children, className = "", say }: { to?: To; children: ReactNode; className?: string; say?: string }) {
+  if (!to) return <span className={className}>{children}</span>;
+  return <button type="button" className={`link ${className}`} data-tip={say} onClick={(e: MouseEvent) => { e.stopPropagation(); go(to); }}>{children}</button>;
+}
+/** A thing's name, which opens its page. */
+export function Name({ of, children, className }: { of: Ref; children?: ReactNode; className?: string }) {
+  const p = useApp((s) => s.program);
+  return <Link to={of.kind === "person" && !index(p).person.get(of.id) ? { page: "project/plan", panes: ["agent"] } : pageOf(p, of)} className={className}>{children ?? nameOf(p, of)}</Link>;
+}
+export const Who = ({ id }: { id: string }) => { const p = useApp((s) => s.program); return id === "agent" ? <Link to={{ page: "project/plan" }}>{personName(p, id)}</Link> : <Name of={ref("person", id)} />; };
+
+/** A command as a button. One that cannot act says why on hover and on focus; one that can never apply is not there. */
+export function Command({ name, on, look = "chip", children }: { name: CommandName; on?: Ref | null; look?: "chip" | "icon" | "main" | "small"; children?: ReactNode }) {
+  useApp((s) => s.here); useApp((s) => s.program); useApp((s) => s.hand);
+  const tool = useApp((s) => s.tool);
+  const at = atNow(on);
+  if (isHidden(name, at)) return null;
+  const { icon: Icon, run } = COMMANDS[name] as Entry;
+  const why = whyNot(name, at);
+  const label = children ?? name;
+  return (
+    <button
+      type="button" aria-label={name} aria-disabled={why ? true : undefined} aria-pressed={name === "Select" || name === "Pan" ? tool === name : undefined} data-command={name}
+      data-tip={look === "icon" || why || (COMMANDS[name] as Entry).keys ? `${name}${keysOf(name) ? `  ${keysOf(name)}` : ""}` : undefined} data-why={why ?? undefined}
+      className={`cmd ${look}`} onClick={(e) => { e.stopPropagation(); if (!why) run?.(atNow(on)); }}
+    >
+      {look !== "small" && <Icon className="i" />}{look !== "icon" && <span>{label}</span>}
+    </button>
+  );
+}
+
+export const Asked = () => <TriangleAlert className="i asked" aria-label="Needs a look" />;
+/** What a state says, with a number in it standing out, where its words lead, and the step that mends it. */
+export function Says({ s, plain, bare }: { s: State; plain?: boolean; bare?: boolean }) {
+  const { step, end } = cellOf(s.key);
+  const words = wordsOf(s);
+  return (
+    <span className={`says ${asksFor(s) && !plain ? "asks" : ""}`} data-state={s.key}>
+      {asksFor(s) && !plain && <Asked />}
+      <Link to={s.go} className="words" say={end && plain ? `${end[0].toUpperCase()}${end.slice(1)}` : undefined}>{words}</Link>
+      {step && !bare && isCommand(step) && <Command name={step} on={s.on} look="small" />}
+      {end && !plain && <span className="end">{end[0].toUpperCase()}{end.slice(1)}</span>}
+    </span>
+  );
+}
+
+
+/** The counts a page opens on, each a link to what it counts. */
+export const Facts = ({ all, at }: { all: State[]; at?: (s: State) => boolean }) => (all.length ? <div className="facts">{all.map((s, i) => <span key={`${s.key}${i}`} className={`fact ${at?.(s) ? "on" : ""}`}><Says s={s} plain /></span>)}</div> : null);
+/** What the page says needs a person, each line with its step. */
+export const Needs = ({ all }: { all: State[] }) => (all.length ? <div className="needs">{all.map((s, i) => <Says key={`${s.key}${i}`} s={s} />)}</div> : null);

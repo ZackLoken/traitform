@@ -1,0 +1,72 @@
+import * as Dialog from "@radix-ui/react-dialog";
+import { useMemo, useState } from "react";
+
+import { atNow, type Command, type CommandName, COMMANDS, isHidden, whyNot } from "../commands/registry";
+import { inRow, PAGES } from "../design";
+import { imageAt, index, nameOf, orchardName, pageOf, plotName, type Program, ref, type Ref } from "../program";
+import type { To } from "./here";
+import { go, useApp } from "./store";
+
+interface Hit { key: string; name: string; what: string; to?: To; run?: () => void; why?: string | null }
+
+/** Everything that has a name, with what it sits in. */
+function named(p: Program): Hit[] {
+  const hit = (r: Ref, what: string, name = nameOf(p, r)): Hit => ({ key: `${r.kind}:${r.id}`, name, what, to: pageOf(p, r) });
+  const { crop } = index(p);
+  return [
+    ...PAGES.filter(inRow).map((x) => ({ key: x.id, name: x.name, what: x.place, to: { page: x.id } })),
+    ...p.traits.map((t) => hit(ref("trait", t.id), `Trait, ${crop.get(t.crop)?.name}`, t.name)),
+    ...p.orchards.map((o) => hit(ref("orchard", o.id), "Orchard")), ...p.accessions.map((a) => hit(ref("accession", a.id), `Accession, ${crop.get(a.crop)?.name}`)), ...p.families.map((f) => hit(ref("family", f.id), "Family")),
+    ...p.subjects.map((s) => hit(ref("subject", s.id), "Subject")), ...p.models.map((m) => hit(ref("model", m.id), "Model")), ...p.runs.map((r) => hit(ref("run", r.id), "Training run")), ...p.datasets.map((d) => hit(ref("dataset", d.id), "Dataset")),
+    ...p.rasters.map((r) => hit(ref("raster", r.id), "Map")), ...p.references.map((r) => hit(ref("reference", r.id), "Reference measurements")), ...p.exports.map((x) => hit(ref("export", x.id), "Export")), ...p.people.map((x) => hit(ref("person", x.id), "Person")), ...p.files.map((f) => hit(ref("file", f.id), "File")),
+    ...p.plants.filter((x) => x.state !== "replaced").map((x) => hit(ref("plant", x.id), orchardName(p, x.orchard), plotName(x))),
+  ];
+}
+/** The images whose name starts as typed. */
+function images(p: Program, typed: string, most: number): Hit[] {
+  const found: Hit[] = [];
+  if (typed.length < 2) return found;
+  for (const c of p.captures) {
+    for (let i = 0; i < c.count && found.length < most; i += 1) {
+      const x = imageAt(p, c, i);
+      if (x.name.toLowerCase().startsWith(typed)) { found.push({ key: x.id, name: x.name, what: `Image, ${nameOf(p, ref("capture", c.id))}`, to: { page: "annotate/image", of: x.id } }); break; }
+    }
+  }
+  return found;
+}
+const MOST = 40;
+
+export function Search() {
+  const p = useApp((s) => s.program);
+  const [typed, setTyped] = useState("");
+  const [at, setAt] = useState(0);
+  const all = useMemo(() => named(p), [p]);
+  const close = () => useApp.setState({ searching: false });
+  const hits = useMemo(() => {
+    const q = typed.trim().toLowerCase();
+    const acts = Object.keys(COMMANDS).filter((x) => !isHidden(x as CommandName, atNow())).map((x): Hit => ({ key: `command:${x}`, name: x, what: "Command", run: () => (COMMANDS[x as CommandName] as Command).run?.(atNow()), why: whyNot(x as CommandName, atNow()) }));
+    const pool = [...all.slice(0, 22), ...acts, ...all.slice(22)];
+    if (!q) return all.slice(0, 14);
+    const rank = (h: Hit) => { const n = h.name.toLowerCase(); return n === q ? 0 : n.startsWith(q) ? 1 : n.includes(q) ? 2 : `${n} ${h.what.toLowerCase()}`.includes(q) ? 3 : 9; };
+    return [...pool.map((h) => ({ h, r: rank(h) })).filter((x) => x.r < 9).sort((a, b) => a.r - b.r).slice(0, MOST).map((x) => x.h), ...images(p, q, 12)].slice(0, MOST);
+  }, [typed, all, p]);
+  const pick = (h?: Hit) => { if (!h || h.why) return; close(); if (h.to) go(h.to); h.run?.(); };
+  return (
+    <Dialog.Root open onOpenChange={(open) => !open && close()}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="shade" />
+        <Dialog.Content className="finder" aria-describedby={undefined} data-pane="search">
+          <Dialog.Title className="hidden">Search</Dialog.Title>
+          <input
+            autoFocus aria-label="Search" placeholder="A plot, an accession, an image, a trait, a command" value={typed} onChange={(e) => { setTyped(e.target.value); setAt(0); }}
+            onKeyDown={(e) => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setAt((n) => Math.max(0, Math.min(hits.length - 1, n + (e.key === "ArrowDown" ? 1 : -1)))); } if (e.key === "Enter") pick(hits[at]); }}
+          />
+          <div className="hits" role="listbox" aria-label="Found">
+            {hits.map((h, i) => <button type="button" role="option" aria-selected={i === at} aria-disabled={h.why ? true : undefined} data-tip={h.why ? h.name : undefined} data-why={h.why ?? undefined} key={h.key} className={`row ${i === at ? "on" : ""} ${h.why ? "hid" : ""}`} onPointerMove={() => setAt(i)} onClick={() => pick(h)}><span>{h.name}</span><span className="n">{h.what}</span></button>)}
+            {!hits.length && <div className="none-yet">Nothing has that name</div>}
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}

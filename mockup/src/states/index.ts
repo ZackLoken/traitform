@@ -8,8 +8,9 @@ import * as work from "./work";
 
 export * from "./state";
 export { problemsOf } from "./problems";
+export { carriers } from "./cells";
 export { rasterStates, matchStates } from "./field";
-export { alike, cloudInHand, firstImage, labelingsIn, measuredIn, missesOf, neverSaw, sideIn, subjectOn, taught, tooClose, tooFew, treeIn, yearOfResult } from "./work";
+export { alike, cloudInHand, firstImage, labelingsIn, measuredIn, missesOf, neverSaw, sideIn, subjectOn, taught, tooClose, tooFew, treeIn, type Half, yearOfResult } from "./work";
 
 type Reader = (p: Program, here: Here, v: View) => State[];
 const PAGES: Record<string, Reader> = {

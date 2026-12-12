@@ -208,7 +208,7 @@ export function plant(p: Program, here: Here): State[] {
     ...(samples.length > 1 ? samples : []).map((s) => st("Sample/same_name", { n: s.n, date: day(s.picked) }, { on: ref("sample", s.id) })),
     ...samples.flatMap((s) => { const c = index(p).capture.get(s.capture); return when(c && yearOf(c.day) > yearOf(s.picked), "Sample/picked in one year and imaged in the next", { date: [day(s.picked), day(c?.day ?? TODAY)] }, { on: ref("sample", s.id) }); }),
     ...images.flatMap((i) => matchStates(p, x, i.id)),
-    ...p.references.flatMap((r) => { const row = r.rows.find((y) => y.plant === x.id); return row ? [st("Reference measurements/one", { n: `${row.value}${r.unit ? ` ${r.unit}` : ""}` }, { on: ref("reference", r.id), go: { page: "project/reference", of: r.id } })] : []; }),
+    ...p.references.flatMap((r) => { const row = r.rows.find((y) => y.plant === x.id); return row ? [st("Reference measurements/one", { n: `${row.value}${r.unit === "%" ? "%" : r.unit ? ` ${r.unit}` : ""}` }, { on: ref("reference", r.id), go: { page: "project/reference", of: r.id } })] : []; }),
     ...p.selections.filter((z) => z.plant === x.id && z.mark === "Keep").slice(0, 1).map((z) => st("Selection/one", { name: personName(p, z.by), why: z.why }, { on })),
   ];
 }
