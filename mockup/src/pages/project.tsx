@@ -6,9 +6,9 @@ import { Field, HUES, Key, Ramp, SIDE_HUES } from "../draw/Field";
 import { Marks as LabelMarks } from "./kit";
 import { Picture } from "../draw/Picture";
 import {
-  type Accession, type Capture, captureYear, day, empties, type Family, imageId, imagesOfPlant, index, nameOf, personName, type Orchard, orchardName, type Plant, plantImages, plotName, type Program, ref, resultOf, sayValue, sideOf, SIDES, type Trait, yearOf, yearsOf,
+  type Accession, type Capture, captureYear, day, empties, type Family, imageAt, imageId, imagesOfPlant, index, nameOf, personName, type Orchard, orchardName, type Plant, plantImages, plotName, type Program, type ProjectRow, ref, resultOf, sayValue, sideOf, SIDES, type Trait, yearOf, yearsOf,
 } from "../program";
-import { imagesIn, measuredIn, ofThing, problemsOf, rasterStates, type State, yearOfResult } from "../states";
+import { imagesIn, lost, measuredIn, ofThing, problemsOf, rasterStates, type State, yearOfResult } from "../states";
 import { Bar, type Column, Filtered, Head, List, needsFirst, Panel, Row, Table, useHand } from "../ui/parts";
 import { Command, Link, Name, Says } from "../ui/said";
 import { Menu, MenuItem } from "../ui/Menu";
@@ -16,18 +16,34 @@ import { count, several } from "../words";
 import { Empty, Section, useAll } from "./kit";
 
 export function Projects() {
-  const { p, states } = useAll();
-  useHand(p.open ? ref("project", p.open) : null);
+  const { p, here, states } = useAll();
+  const hand = p.projects.find((x) => x.id === here.of)?.id ?? p.open;
+  useHand(hand ? ref("project", hand) : null);
   if (!p.projects.length) return <Empty states={states.filter((s) => !s.on)} />;
   const rows = [...p.projects].sort((a, b) => (a.id === p.open ? -1 : b.id === p.open ? 1 : 0));
   return (
     <div className="col">
       <Head states={states} title={p.projects.length > 1 ? undefined : "Projects"} />
-      <List label="Project" rows={rows} refOf={(x) => ref("project", x.id)} states={states} tall={52} columns={[
-        { name: "Crops", get: (x) => x.crops.join(", ") }, { name: "Orchards", n: true, get: (x) => x.orchards }, { name: "Images", n: true, get: (x) => count(x.images) },
-      ]} onHand={(x) => { if (x.id === p.open) go({ page: "project/overview" }); }} />
+      <div className="projects">
+        {rows.map((x) => { const on = ref("project", x.id); const cover = coverOf(p, x); return (
+          <article key={x.id} data-row={x.id} className={`project ${x.id === here.of || (!here.of && x.id === p.open) ? "on" : ""} ${x.state}`} onClick={() => turn({ of: x.id }, true)}>
+            {cover ? <Picture id={cover} wide={420} opens={false} /> : <span className="picture none-there" />}
+            <h2>{ofThing(states, on).filter((s) => s.title).map((s) => <Says key={s.key} s={s} plain />)}</h2>
+            <p className="soft">{x.crops.length ? x.crops.join(", ") : "No crops yet"}</p>
+            <p className="soft">{x.images ? `${several(x.orchards, "orchard")}, ${several(x.images, "image")}` : several(x.orchards, "orchard")}</p>
+            <div className="told col-told">{ofThing(states, on).filter((s) => !s.title).map((s) => <Says key={s.key} s={s} />)}</div>
+          </article>); })}
+      </div>
     </div>
   );
+}
+
+/** A picture for a project: one of its first crop, where this computer has any. */
+function coverOf(p: Program, x: ProjectRow): string | undefined {
+  const crop = p.crops.find((c) => c.name === x.crops[0])?.id;
+  if (x.state !== "here" && x.state !== "archived") return undefined;
+  for (const c of p.captures.filter((y) => !lost(p, [y]).length)) { const i = [4, c.count - 5].find((k) => k >= 0 && index(p).plant.get(imageAt(p, c, k).plants[0])?.crop === crop); if (i !== undefined) return imageId(c.id, i); }
+  return undefined;
 }
 
 /** How much of a capture has been labeled or read by a model. */

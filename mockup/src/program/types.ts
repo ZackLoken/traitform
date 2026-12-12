@@ -77,6 +77,8 @@ export interface Raster {
   id: string; kind: "Orthomosaic" | "Canopy height model" | "Surface model" | "Ground model" | "Point cloud";
   flight: string; orchard: string; day: Day; cm: number; map: string | null; above: "ground" | "sea level" | null;
   off: number; here: boolean; redone?: Day; gaps: string[]; areas: number;
+  /** Whether the heights read off it wait for a person. */
+  waits?: boolean;
 }
 export interface Sample { id: string; n: number; plant: string | null; accession: string | null; orchard: string; picked: Day; capture: string; i: number }
 
@@ -170,6 +172,8 @@ export interface ProjectFile { id: string; name: string; folder: string; kind: "
 export interface IssueReport { id: string; on: Day; text: string; by: string; saved?: Day }
 export interface Flag { id: string; image: string; item: number; text: string; by: string; on: Day; resolved?: Act }
 export interface Event { id: string; on: Day; text: (string | Ref)[]; isNew: boolean }
+/** The height of a plant in a year as a person left it: where its top and the ground are, in meters above the ground model. */
+export interface Height { top: number; ground: number; by: string; on: Day; cut?: boolean; rejected?: boolean }
 /** Something a person or the agent did. Small ones of a kind that follow each other share `joins` and are one line, of `n`. */
 export interface Deed { id: string; on: Day; by: string; what: string; of: Ref | null; joins?: string; n?: number }
 export interface Ruling { what: "Accepted" | "Rejected"; by: string; on: Day }
@@ -197,6 +201,10 @@ export interface Program {
   agentReady: boolean; excluded: Map<string, string>;
   /** What people changed on images here, by `image/subject`, and what was done here, the last first. */
   edited: Map<string, Edited>; done: Deed[];
+  /** The heights people set or accepted, by `plant/year`. */
+  heights: Map<string, Height>;
+  /** What the person did last before the program was opened here, with the parts as they were. */
+  lately?: { name: string; of: Ref; before: Partial<Program> };
   /** How wide the person left the column of panes, in pixels, where it was moved. */
   column?: number;
 }

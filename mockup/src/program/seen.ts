@@ -98,7 +98,11 @@ function onePlant(p: Program, c: Capture, image: Image, s: Subject, plant: Plant
     return { n, by: s.values.map((_, i) => (of < 0 ? (i === 1 ? Math.round(n * 0.3) : n - Math.round(n * 0.3)) : i === of ? n : 0)) };
   }
   const there = traitOn(p, s, "presence");
-  if (there) return whole(truthOf(p, there, plant, year) ? 1 + Math.floor(noise(seed(plant.id), 5) * 3) : 0);
+  if (there) {
+    const rated = p.subjects.find((x) => x.scene === s.scene && x.crop === s.crop && x.drawn === "whole image");
+    const has = rated ? onePlant(p, c, image, rated, plant, at).by[0] === 0 : truthOf(p, there, plant, year) > 0;
+    return whole(has ? 1 + Math.floor(noise(seed(plant.id), 5) * 3) : 0);
+  }
   if (s.scene === "leaf") return whole(1);
   return whole(9 + Math.floor(noise(seed(image.id), 3) * 4));
 }

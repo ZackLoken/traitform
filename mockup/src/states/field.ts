@@ -1,6 +1,6 @@
 import type { Here } from "../app/here";
 import {
-  captureYear, day, deedsOf, empties, index, methodNow, nameOf, noise, orchardName, type Orchard, personName, type Plant, plantImages, type Program, type Raster, ref,
+  captureYear, day, empties, index, methodNow, nameOf, noise, orchardName, type Orchard, personName, type Plant, plantImages, type Program, type Raster, ref,
   resultOf, seed, shared, TODAY, yearOf, yearsOf,
 } from "../program";
 import { problemsOf } from "./problems";
@@ -40,7 +40,7 @@ export function overview(p: Program, _: Here, v: View): State[] {
   return [
     ...when(p.people.length > 1, "Person/changed", { name: personName(p, p.me ?? "") }),
     ...when(yearsOf(p).length > 1, "Year/many", { n: yearsOf(p).length }, { go: { page: "project/overview", years: [] } }),
-    ...when(problems > 1, "Problem/the same on the way in", { n: problems }, { go: problemsOf(p)[0]?.go }),
+    ...when(problems > 1, "Problem/the same on the way in", { n: problems }, { go: { page: "project/overview", panes: ["notifications"] } }),
     ...v.years.flatMap((y) => when(p.captures.some((c) => captureYear(p, c) === y && yearOf(c.day) < y && c.from !== "lab"), "Year/a season that crosses New Year", { n: spanOf(p.captures.filter((c) => captureYear(p, c) === y).map((c) => c.day)) }, { on: ref("page", `year-${y}`), title: true })),
     ...v.orchards.flatMap((o) => v.years.flatMap((y) => {
       const on = ref("page", `${o.id}/${y}`);
@@ -379,7 +379,7 @@ export function plan(p: Program, here: Here): State[] {
 }
 
 export function history(p: Program, here: Here): State[] {
-  const all = deedsOf(p);
+  const all = p.done;
   const left = all.filter((x) => !here.find || `${x.what} ${x.of ? nameOf(p, x.of) : ""} ${personName(p, x.by)}`.toLowerCase().includes(here.find.toLowerCase()));
   return [
     ...when(all.length === 1, "History/one"), ...when(all.length > 1 && left.length, "History/many", { n: left.length }), ...when(!left.length, "History/not_found"),

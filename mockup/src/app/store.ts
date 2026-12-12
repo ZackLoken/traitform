@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-import { changed, emptyProgram, largeProgram, type Names, type Photo, type Program, type Ref, smallProgram, troubledProgram, watched } from "../program";
+import { changed, emptyProgram, historyOf, largeProgram, type Names, type Photo, type Program, type Ref, smallProgram, troubledProgram, watched } from "../program";
 import type { Step } from "./act";
 import { placeOf, settled } from "./places";
 import { type Here, homeOf, readHere, type To, writeHere } from "./here";
@@ -30,6 +30,9 @@ interface App {
   ahead: Step[];
 }
 
+/** The last thing the person did before the program was opened here, which can still be taken back. */
+const pastOf = (p: Program): Step[] => (p.lately ? [{ name: p.lately.name, of: p.lately.of, before: p.lately.before, after: Object.fromEntries(Object.keys(p.lately.before).map((key) => [key, p[key as keyof Program]])), from: changed(p, p.lately.before), to: p }] : []);
+
 let names: Names;
 let photos: Photo[] = [];
 type Made = Pick<App, "program" | "past" | "ahead">;
@@ -40,8 +43,9 @@ function programOf(here: Here): Made {
   const taken = here.photos === "drawn" ? [] : photos;
   const had = made.get(key);
   if (had) return had;
-  const program = watched(here.program === "large" ? largeProgram(names, taken) : here.program === "trouble" ? troubledProgram(names, taken) : here.program === "small" ? smallProgram(names) : emptyProgram(here.program, names));
-  const own = { program, past: [], ahead: [] };
+  const bare = watched(here.program === "large" ? largeProgram(names, taken) : here.program === "trouble" ? troubledProgram(names, taken) : here.program === "small" ? smallProgram(names) : emptyProgram(here.program, names));
+  const program = changed(bare, { done: historyOf(bare) });
+  const own = { program, past: pastOf(program), ahead: [] };
   made.set(key, own);
   return own;
 }

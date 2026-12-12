@@ -103,8 +103,8 @@ export function foundIn(p: Program, inference: string): { images: number; shapes
   });
 }
 
-/** Who did what to what and when, the last first. */
-export const deedsOf = worked("deeds", (p): Deed[] => {
+/** What was done in a program before it was opened here, the last first. */
+export function historyOf(p: Program): Deed[] {
   const all: Omit<Deed, "id">[] = [];
   const add = (on: Day, by: string, what: string, of: Deed["of"]) => all.push({ on, by, what, of });
   if (p.open && !p.plants.length) add(TODAY, p.me ?? "", "Project created", null);
@@ -121,8 +121,8 @@ export const deedsOf = worked("deeds", (p): Deed[] => {
   for (const q of p.proposals) { add(q.on, q.by, "Proposed labels on", ref("capture", q.capture)); if (q.removed) add(q.removed.on, q.removed.by, "Removed", ref("proposals", q.id)); }
   for (const a of p.accessions) if (a.renamed) add(a.renamed.on, p.people[1].id, `Renamed from ${a.renamed.from}:`, ref("accession", a.id));
   for (const f of p.families) if (f.changed) add(f.changed.on, p.people[1].id, `Changed a parent, before ${f.changed.from}:`, ref("family", f.id));
-  return [...p.done, ...all.sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : 0)).map((x, i) => ({ ...x, id: `h${i + 1}` }))];
-});
+  return all.sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : 0)).map((x, i) => ({ ...x, id: `h${i + 1}` }));
+}
 
 /** The GPU memory no run has taken, in GB. */
 export const freeMemory = (p: Program): number => Math.max(0, p.system.memory - p.system.used - 2.9 * p.runs.filter((r) => r.state === "running" || r.state === "stopping").length);

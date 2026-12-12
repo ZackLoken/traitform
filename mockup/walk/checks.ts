@@ -12,7 +12,16 @@ const addressOf = (seat: Seat, at: string): To => (PANE.has(at) ? { page: homeOf
 /** The words of a cell with its braces filled, worked out from the file and not by the application. */
 function filled(cell: Cell, fills: Carrier["fills"]): string {
   const left = Object.fromEntries(Object.entries(fills).map(([k, x]) => [k, Array.isArray(x) ? [...x] : [x]]));
-  return (cell.says ?? "").replace(/\{(\w+)\}/g, (_, k: string) => { const x = left[k]?.shift(); return typeof x === "number" ? x.toLocaleString("en-US") : String(x ?? `{${k}}`); }).replace(/\s+/g, " ").trim();
+  return (cell.says ?? "").replace(/\{(\w+)\}([^{]*)/g, (_, k: string, after: string) => { const x = left[k]?.shift(); return `${typeof x === "number" ? x.toLocaleString("en-US") : String(x ?? `{${k}}`)}${x === 1 ? ofOne(after) : after}`; }).replace(/\s+/g, " ").trim();
+}
+/** What follows a count of one: the first word that is told of several is told of one, with the verb after it. */
+function ofOne(after: string): string {
+  const all = after.split(" ");
+  const at = all.findIndex((x) => /^(of|on|in|to|with|from|no|not|has|is)$/.test(x) || /^[a-z]+s[.,]?$/.test(x));
+  if (at < 0 || !/s[.,]?$/.test(all[at]) || ["has", "is"].includes(all[at])) return after;
+  all[at] = all[at].replace(/ies([.,]?)$/, "y$1").replace(/s([.,]?)$/, "$1");
+  if (["match", "fit", "use", "wait"].includes(all[at + 1])) all[at + 1] += all[at + 1] === "match" ? "es" : "s";
+  return all.join(" ");
 }
 
 /** Every state of `program.yaml` this program is to show, on the page it is to be on. */
@@ -186,7 +195,7 @@ export async function counts(seat: Seat): Promise<Line[]> {
   for (const y of [2023, 2024, 2025, 2026]) byYear.push(await read({ page: "project/images", years: [y] }, "Image/many"));
   agree("images, year by year", byYear, images);
   await seat.go({ page: "project/images" });
-  agree("images, dataset by dataset", Object.values(await column(seat, "Images")), images);
+  agree("images, dataset by dataset", await seat.page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[data-page] [data-images]")].map((x) => Number(x.innerText.replace(/[^0-9]/g, "")))), images);
   await seat.go({ page: "project/orchards" });
   agree("images, in the list of orchards", Object.values(await column(seat, "Images")), images);
   agree("plants, orchard by orchard", await over({ page: "project/orchards" }, "Plant/many"), await read({ page: "project/orchards" }, "Plant/many"));

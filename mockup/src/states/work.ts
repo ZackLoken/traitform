@@ -468,9 +468,11 @@ export function exports(p: Program, here: Here, v: View): State[] {
 }
 
 export function selections(p: Program, _: Here, v: View): State[] {
+  const field = p.traits.filter((t) => methodNow(p, t.id)?.how === "field");
   const own = p.selections.filter((z) => v.ids.has(index(p).plant.get(z.plant)?.orchard ?? ""));
   const died = own.filter((z) => index(p).plant.get(z.plant)?.state === "dead");
   return [
     ...when(!own.length, "Selection/none"), ...when(own.length, "Selection/many", { n: own.length }), ...many(died.length, "Selection/not_found", { go: { page: "project/plant", of: died[0]?.plant } }), ...many(own.filter((z) => z.moved).length, "Selection/changed"),
+    ...field.flatMap((t) => when(own.some((z) => index(p).plant.get(z.plant)?.crop === t.crop), "Result/no field value for this plant", {}, { on: ref("result", t.id) })),
   ];
 }

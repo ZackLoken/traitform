@@ -160,6 +160,7 @@ function inTheMeaning(p: Program, names: Names): void {
     p.methods.push({ ...last, id: "fruit-size-m3", version: 3, made: { by: "p5", on: "2026-11-12" }, why: "Fruit cut by the edge is left out" });
   }
   const tassel = index(p).subject.get("tassel");
+  if (tassel) p.lately = { name: "Renamed a value of", of: ref("subject", "tassel"), before: { subjects: [...p.subjects] } };
   if (tassel) changed(p.subjects, tassel.id, { values: tassel.values.map((v, i) => (i === 1 ? { ...v, renamed: { from: "Swelling", on: "2026-11-10" } } : v)) });
   p.instructions.push({ id: "i5", text: "Never use the calipers on soft fruit.", by: "p4", on: "2026-11-09", against: "i3" });
   p.instructions = p.instructions.map((x) => (x.id === "i3" ? { ...x, against: "i5" } : x));
@@ -183,7 +184,7 @@ function inTheWork(p: Program): void {
   const run = (id: string, more: Partial<Program["runs"][number]>) => changed(p.runs, id, more);
   run("r-tassel-4", { changed: 41, moved: p.plants.slice(30, 33).map((x) => x.id) });
   run("r-flower-2", { state: "failed", why: "the drive was not connected", stopped: undefined });
-  run(p.runs.find((r) => r.state === "stopping")?.id ?? "", { state: "running" });
+  run(p.runs.find((r) => r.state === "stopping")?.id ?? "", { state: "canceled", stopped: "p1" });
   run("r-leaf-3", { state: "interrupted", epoch: 22, why: "the computer went to sleep" });
   changed(p.sweeps, "w-tassel-1", { trials: p.sweeps[0].trials.map((t, i) => ({ ...t, score: [0.61, 0.7, 0.78, 0.83, 0.86][i] })) });
   changed(p.models, "m-stem-1", { state: "gone" });

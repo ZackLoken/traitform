@@ -37,7 +37,7 @@ export async function findState(a: Asked): Promise<Answer> {
   const end = a.end?.toLowerCase();
   const answer = {
     words: true, near: "", link: !!link, step: !a.step ? "works" : !step ? "is not there" : step.hasAttribute("aria-disabled") ? `cannot act: ${step.dataset.why}` : "works",
-    end: !end || found.querySelector<HTMLElement>(".words")?.dataset.tip?.toLowerCase() === end || [...document.querySelectorAll("[data-page] *, [data-pane] *")].some((el) => text(el).toLowerCase() === end),
+    end: !end || found.querySelector<HTMLElement>(".words")?.dataset.tip?.toLowerCase() === end || [...document.querySelectorAll("[data-page] *, [data-pane] *, [data-form] *")].some((el) => text(el).toLowerCase() === end),
   };
   if (a.click) { look(); link?.click(); await rest(); }
   return answer;

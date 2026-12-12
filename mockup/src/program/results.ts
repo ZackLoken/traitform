@@ -107,6 +107,9 @@ export function seenValue(p: Program, t: Trait, m: Method, plant: Plant, year: n
 const isLabeled = (p: Program, t: Trait, image: string): boolean =>
   once(p, `labeled/${t.subject}`, () => new Set(p.labelings.filter((l) => l.subject === t.subject).flatMap((l) => l.images.slice(0, l.completed).map((i) => imageId(l.capture, i))))).has(image);
 
+/** The height a cloud gives for a plant before anyone has looked at it. */
+export const readHeight = (p: Program, t: Trait, plant: Plant, year: number): number => truthOf(p, t, plant, year) + t.allowed * 1.05 * spread(seed(plant.id), 13);
+
 export function resultOf(p: Program, id: string, year: number): Result {
   return once(p, `result/${id}/${year}`, () => {
     const t = index(p).trait.get(id) as Trait;
@@ -116,6 +119,7 @@ export function resultOf(p: Program, id: string, year: number): Result {
     const read = m ? readBy(p, t, m) : new Map<string, number>();
     const rows = new Map(p.references.filter((r) => r.trait === id && yearOf(r.on) === year).flatMap((r) => r.rows).map((r) => [r.plant, r.value]));
     const parts = m?.how === "traits" ? t.of.map((of) => new Map(resultOf(p, of, year).values.map((v) => [v.plant.id, v]))) : [];
+    const waits = new Set(p.rasters.filter((r) => r.waits && yearOf(r.day) === year).map((r) => r.orchard));
     const clouds = new Set(p.rasters.filter((r) => (r.kind === "Point cloud" || r.kind === "Canopy height model") && yearOf(r.day) === year).map((r) => r.orchard));
     const values = own.flatMap((plant): PlantValue[] => {
       const out = p.excluded.get(`${id}/${plant.id}`);
@@ -130,7 +134,10 @@ export function resultOf(p: Program, id: string, year: number): Result {
       if (m.how === "points") {
         if (!clouds.has(plant.orchard)) return [];
         if (plant.state === "dead") return [none(plant, "Dead")];
-        return noise(seed(plant.id), 77) < 0.006 ? [none(plant, "Too few points")] : [{ plant, n: truthOf(p, t, plant, year) + t.allowed * 1.05 * spread(seed(plant.id), 13), images: 1 }];
+        const set = t.unit === "m" ? p.heights.get(`${plant.id}/${year}`) : undefined;
+        if (set) return [set.rejected ? none(plant, "Rejected") : { plant, n: set.top - set.ground, images: 1 }];
+        if (waits.has(plant.orchard)) return [none(plant, "Not measured yet")];
+        return noise(seed(plant.id), 77) < 0.006 ? [none(plant, "Too few points")] : [{ plant, n: readHeight(p, t, plant, year), images: 1 }];
       }
       const visited = p.captures.some((c) => c.orchard === plant.orchard && captureYear(p, c) === year && c.scene === index(p).subject.get(t.subject ?? "")?.scene);
       if (!visited) return [];

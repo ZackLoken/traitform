@@ -9,7 +9,7 @@ import {
 import type { Here, To } from "../app/here";
 import { redo, undo } from "../app/act";
 import { ask, back, go, pane, PANE, turn, useApp } from "../app/store";
-import { deedsOf, imageAt, imageId, index, nameOf, offeredIn, pageOf, type Program, queueOf, ref, type Ref, resultOf, shapesOn, trainable, whereOf, yearsOf } from "../program";
+import { imageAt, imageId, index, nameOf, offeredIn, pageOf, type Program, queueOf, ref, type Ref, resultOf, same, shapesOn, trainable, whereOf, yearsOf } from "../program";
 import { cloudInHand, firstImage, measuredIn, pairIn, sideOf, subjectOn, taught, treeIn, viewOf } from "../states";
 
 /** Every command, once: its name, its icon, its key, where it can never apply, and why it cannot act now. */
@@ -144,7 +144,7 @@ export const COMMANDS = {
   "Remove point": { icon: CircleMinus, hidden: ({ p, here }) => drawnAs(p, here) !== "polygon" },
   "Merge boxes": { icon: Combine, keys: ["m"], hidden: () => true },
   "Auto-annotate": { icon: Sparkles, hidden: ({ p }) => !p.subjects.length },
-  Undo: { icon: Undo2, keys: ["ctrl+z"], tip: lastStep, why: () => (lastStep() ? null : "Nothing to undo"), run: undo },
+  Undo: { icon: Undo2, keys: ["ctrl+z"], tip: lastStep, why: ({ on }) => { const { past } = useApp.getState(); const at = past.findIndex((x) => x.of && on && same(x.of, on)); return !past.length ? "Nothing to undo" : on?.kind === "subject" && at >= 0 && at < past.length - 1 ? "Undo what was done after it first" : null; }, run: undo },
   Redo: { icon: Redo2, keys: ["ctrl+y"], tip: () => useApp.getState().ahead[0]?.name ?? null, why: () => (useApp.getState().ahead.length ? null : "Nothing to redo"), run: redo },
   "Fit Height": { icon: MoveVertical, keys: ["f"], why: oneImage, run: () => useApp.setState({ look: { fit: "height", zoom: 1, x: 0.5, y: 0.5 } }) },
   "Fit Width": { icon: MoveHorizontal, keys: ["w"], why: oneImage, run: () => useApp.setState({ look: { fit: "width", zoom: 1, x: 0.5, y: 0.5 } }) },
@@ -237,7 +237,7 @@ export const COMMANDS = {
   "Sign in": { icon: LogIn, hidden: ({ p }) => !p.app || p.app.signedIn },
   Rename: { icon: TextCursorInput },
   "Switch person": { icon: UserRound, hidden: ({ p }) => p.people.length < 1, run: () => document.getElementById("person")?.click() },
-  "Show changes": { icon: GitCompare, hidden: ({ p }) => deedsOf(p).length < 2, why: ({ here }) => (here.page === "project/history" ? NOT_BUILT : null), run: changes },
+  "Show changes": { icon: GitCompare, hidden: ({ p }) => p.done.length < 2, why: ({ here }) => (here.page === "project/history" ? NOT_BUILT : null), run: changes },
   "Clear filter": { icon: FilterX, hidden: ({ here }) => !here.find, run: () => turn({ find: undefined }) },
   Approve: { icon: Check, hidden: ({ p }) => !p.agentPlans.some((a) => a.steps.some((s) => s.state === "next")) },
   Return: { icon: CornerUpLeft, hidden: ({ p }) => !p.agentPlans.some((a) => a.steps.some((s) => s.state === "next")) },

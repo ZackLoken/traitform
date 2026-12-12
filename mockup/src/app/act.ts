@@ -5,7 +5,7 @@ import { keep, useApp } from "./store";
 /** Every change a person makes to the program: made once, shown everywhere, taken back and put on again. */
 
 /** One change, as the parts of the program it wrote over and what it wrote. */
-export interface Step { name: string; before: Partial<Program>; after: Partial<Program>; from: Program; to: Program }
+export interface Step { name: string; of: Ref | null; before: Partial<Program>; after: Partial<Program>; from: Program; to: Program }
 
 /** Show a program in the place of the one on the screen. */
 function show(program: Program, more: { past: Step[]; ahead: Step[] }): void {
@@ -24,7 +24,7 @@ export function act(what: string | ((n: number) => string), of: Ref | null, make
   const line: Deed = { id: goes ? last.id : `d${from.done.length + 1}`, on: from.today, by: from.me ?? "", what: typeof what === "string" ? what : what(n), of, joins, n };
   const after = { ...more, done: [line, ...(goes ? rest : from.done)] };
   const to = changed(from, after);
-  show(to, { past: [...past, { name: typeof what === "string" ? what : what(1), before: partsOf(from, after), after, from, to }], ahead: [] });
+  show(to, { past: [...past, { name: typeof what === "string" ? what : what(1), of, before: partsOf(from, after), after, from, to }], ahead: [] });
 }
 /** Take the last change back. What else has happened since stays. */
 export function undo(): void {

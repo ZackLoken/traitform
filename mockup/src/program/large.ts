@@ -14,8 +14,8 @@ import type { Capture, Method, Model, Photo, Plant, Program, Raster, Run, Subjec
 
 const plantings = (o: string[]): Planting[] => [
   { name: o[0], rows: 40, perRow: 60, apart: [1.8, 4.5], blocks: 6, planted: 2018, crops: [{ crop: "nutbush", rows: 40, accessions: 50 }], trials: 3, empty: 0.012, dead: 0.014 },
-  { name: o[1], rows: 30, perRow: 40, apart: [3, 6], blocks: 4, planted: 2019, crops: [{ crop: "nutbush", rows: 15, accessions: 40, shared: 20 }, { crop: "nuttree", rows: 15, accessions: 30 }], trials: 1, empty: 0.015, dead: 0.012 },
-  { name: o[2], rows: 35, perRow: 46, apart: [4.5, 7.5], blocks: 5, planted: 2016, crops: [{ crop: "nuttree", rows: 35, accessions: 42, shared: 12 }], trials: 2, empty: 0.018, dead: 0.02, doubled: 0.012 },
+  { name: o[1], rows: 30, perRow: 40, apart: [3, 6], blocks: 4, planted: 2019, crops: [{ crop: "nutbush", rows: 15, accessions: 40, shared: 20 }, { crop: "posttree", rows: 15, accessions: 18 }], trials: 1, empty: 0.015, dead: 0.012 },
+  { name: o[2], rows: 35, perRow: 46, apart: [4.5, 7.5], blocks: 5, planted: 2016, crops: [{ crop: "nuttree", rows: 35, accessions: 42 }], trials: 2, empty: 0.018, dead: 0.02, doubled: 0.012 },
   { name: o[3], rows: 20, perRow: 25, apart: [4, 6], blocks: 4, planted: 2015, crops: [{ crop: "fruittree", rows: 20, accessions: 25 }], trials: 1, empty: 0.01, dead: 0.016 },
   { name: o[4], rows: 28, perRow: 60, apart: [1.2, 3.2], blocks: 6, planted: 2020, crops: [{ crop: "berry", rows: 28, accessions: 35 }], trials: 2, empty: 0.01, dead: 0.01 },
   { name: o[5], rows: 8, perRow: 15, apart: [1.2, 3.2], blocks: 1, planted: 2023, crops: [{ crop: "berry", rows: 8, accessions: 120 }], trials: 1, empty: 0, dead: 0.02 },
@@ -25,12 +25,12 @@ const BUILT = {
   canopy: ["Canopy height model", 10, "ground"], surface: ["Surface model", 10, "sea level"], ground: ["Ground model", 10, "sea level"], points: ["Point cloud", 5, "ground"],
 } as const;
 /** Each flight: its dataset, day and number that day, the orchards it covers, its images, and what was built of it beside the
- *  orthomosaic. The last one takes what images are left. */
-const FLIGHTS: { in: string; on: Day; n: number; over: number[]; images: number; built: (keyof typeof BUILT)[] }[] = [
-  { in: "d5", on: "2025-08-12", n: 1, over: [2], images: 2100, built: ["canopy", "points"] },
+ *  orthomosaic. The last one takes what images are left. Nobody has looked at the heights of the plants in `waits`. */
+const FLIGHTS: { in: string; on: Day; n: number; over: number[]; images: number; built: (keyof typeof BUILT)[]; waits?: number }[] = [
+  { in: "d5", on: "2025-08-12", n: 1, over: [2, 1], images: 2100, built: ["canopy", "points"] },
   { in: "d5", on: "2025-08-12", n: 2, over: [0], images: 2050, built: ["canopy"] },
   { in: "d4", on: "2026-04-02", n: 1, over: [2, 1], images: 2400, built: ["ground"] },
-  { in: "d4", on: "2026-08-19", n: 1, over: [2, 1], images: 3300, built: ["canopy", "surface", "points"] },
+  { in: "d4", on: "2026-08-19", n: 1, over: [2, 1], images: 3300, built: ["canopy", "surface", "points"], waits: 1 },
   { in: "d4", on: "2026-08-19", n: 2, over: [0], images: 2600, built: ["surface"] },
   { in: "d4", on: "2026-08-27", n: 1, over: [3], images: 0, built: ["canopy"] },
 ];
@@ -80,8 +80,8 @@ const total = (all: Capture[]): number => all.reduce((n, c) => n + c.count, 0);
 export function largeField(names: Names, photos: Photo[]): Program {
   const size = SIZES.large;
   const base = emptyProgram("large", names);
-  const crops = names.crops.map((c) => cropOf(c, c.id.startsWith("nut") ? "db1" : "db2", c.id !== "fruittree"));
-  const field = plantField(names, crops, plantings(names.orchards.large), { nutbush: 16, nuttree: 14, fruittree: 8, berry: 20 });
+  const crops = names.crops.map((c) => cropOf(c, c.id.startsWith("nut") ? "db1" : "db2", !["fruittree", "posttree"].includes(c.id)));
+  const field = plantField(names, crops, plantings(names.orchards.large), { nutbush: 16, nuttree: 10, posttree: 4, fruittree: 8, berry: 20 });
   const first = field.orchards.map((o) => field.plants.filter((x) => x.orchard === o.id && x.nth === 1));
   const [north, creek, maple, south, quarry, river] = first;
   const flights = FLIGHTS.map((f, i) => ({ id: `fl${i + 1}`, dataset: f.in, day: f.on, n: f.n, orchards: f.over.map((o) => field.orchards[o].id), camera: "k4", outside: [] as string[] }));
@@ -125,7 +125,7 @@ export function largeField(names: Names, photos: Photo[]): Program {
   };
   p.rasters = flights.flatMap((f, i) => f.orchards.flatMap((orchard): Raster[] => {
     const one = (kind: Raster["kind"], cm: number, above: Raster["above"]): Raster => ({
-      id: `${slug(kind)}-${f.id}-${orchard}`, kind, flight: f.id, orchard, day: f.day, cm, map: names.maps[0], above, off: 0.04, here: true, gaps: [],
+      id: `${slug(kind)}-${f.id}-${orchard}`, kind, flight: f.id, orchard, day: f.day, cm, map: names.maps[0], above, off: 0.04, here: true, gaps: [], waits: !!above && `o${(FLIGHTS[i].waits ?? -1) + 1}` === orchard,
       areas: kind === "Orthomosaic" && f.day === "2026-08-19" ? 6 : 0,
     });
     return [one("Orthomosaic", 2.5, null), ...FLIGHTS[i].built.map((b) => { const [kind, cm, above] = BUILT[b]; return one(kind, cm, above); })];

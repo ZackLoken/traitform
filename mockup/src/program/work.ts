@@ -99,7 +99,7 @@ function referencesOf(p: Program): Reference[] {
     table("t4", "flavor", "2026-10-29", 2, "field app", "p5"), table("t5", "flavor", "2023-10-25", 3, "field app", "p5"),
     table("t6", "fruit-size", "2026-10-14", 9, "table", "p3", "Calipers, fruit"), table("t7", "berry-size", "2026-07-08", 14, "tray", "p4", "Tray, berries"),
     table("t8", "nut-size", "2025-09-30", 8, "table", "p3", "Calipers, nuts"),
-    table("t9", "height", "2026-08-20", 26, "table", "p4", "Pole, heights"), table("t10", "height", "2025-08-14", 34, "table", "p4", "Pole, heights"),
+    table("t9", "height", "2026-08-20", 14, "table", "p4", "Pole, heights"), table("t10", "height", "2025-08-14", 14, "table", "p4", "Pole, heights"),
     table("t11", "canker-length", "2026-09-09", 40, "table", "p2", "Ruler, cankers"),
   ];
 }
@@ -122,7 +122,7 @@ function evaluationsOf(p: Program): Evaluation[] {
   };
   return [
     judge("v1", "fruit-size", "2026-11-02", 2026, ["o4"], "p3", "t6"), judge("v2", "berry-size", "2026-07-30", 2026, ["o5"], "p3", "t7"),
-    judge("v3", "nut-size", "2026-06-12", 2025, ["o3"], "p3", "t8"), judge("v4", "height", "2026-09-03", 2026, ["o3", "o2"], "p5", "t9"),
+    judge("v3", "nut-size", "2026-06-12", 2025, ["o3"], "p3", "t8"), judge("v4", "height", "2025-11-24", 2025, ["o2"], "p5", "t10"),
     judge("v5", "tassel-first", "2026-06-24", 2026, ["o1", "o2"], "p1"), judge("v6", "tassel-half", "2026-06-24", 2026, ["o1", "o2"], "p1"),
     judge("v7", "flower-half", "2026-06-12", 2026, ["o5"], "p1"), judge("v8", "blight", "2026-10-02", 2026, ["o1"], "p1", "labels", 0.75),
     judge("v9", "spot", "2026-08-14", 2026, ["o5"], "p5", "labels", 0.75), judge("v10", "burrs", "2026-02-03", 2024, ["o3"], "p3"),

@@ -33,7 +33,7 @@ export function Export() {
   const [what, setWhat] = useState<What>(picked.length ? "result" : here.about?.startsWith("plan:") ? "plan" : (FROM_PAGE.find(([page]) => here.page.startsWith(page))?.[1] ?? "result"));
   const [first] = useState(() => new Set(picked));
   const [form, setForm] = useState<string>();
-  const [to, setTo] = useState<"file" | "database" | "app">(what === "plan" && p.app?.signedIn ? "app" : "file");
+  const [to, setTo] = useState<"file" | "database" | "app">(what === "plan" && p.app?.signedIn ? "app" : here.about?.includes("to:database") ? "database" : "file");
   const traits = p.traits.filter((t) => measuredIn(p, t, v) > 0);
   const own = what === "result" ? traits.filter((t) => picked.includes(t.id)) : [];
   const states = statesOn(p, here, "results/exports");

@@ -14,7 +14,7 @@ import { Menu, MenuItem } from "../ui/Menu";
 import { Bar, Big, Filtered, Head, List, needsFirst, Panel, Row, Sized, useHand } from "../ui/parts";
 import { Command, Facts, Link, Name, Needs, Says, Shot, Who } from "../ui/said";
 import { count, several } from "../words";
-import { Empty, Example, Marks, Section, useAll } from "./kit";
+import { Empty, Example, examplesOf, Marked, Marks, Section, useAll } from "./kit";
 
 const TOOLS: CommandName[][] = [["Select", "Pan"], ["Box", "Polygon", "Point", "Freehand", "Snap", "Cut", "Add point", "Remove point", "Merge boxes"], ["Delete"]];
 const Tools = ({ of }: { of: CommandName[][]}) => <div className="tools" data-tools>{of.map((group, i) => <div key={i}>{group.map((x) => <Command key={x} name={x} look="icon" />)}</div>)}</div>;
@@ -312,6 +312,9 @@ export function Subjects() {
   const own = p.labelings.filter((l) => l.subject === s.id);
   const total = (x: Subject) => p.labelings.filter((l) => l.subject === x.id).reduce((n, l) => n + labelsIn(p, l).n, 0);
   const told = states.filter((x) => x.on?.kind === "subject");
+  const whole = s.drawn === "whole image";
+  const levels = p.traits.find((t) => t.subject === s.id && t.levels.length === s.values.length)?.levels ?? [];
+  const first = examplesOf(p, s, s.values.length ? s.values.length - 1 : -1, 3)[0]?.id;
   return (
     <div className="three">
       <nav className="side-list wide" aria-label="Subjects">
@@ -320,9 +323,10 @@ export function Subjects() {
       </nav>
       <div className="col">
         <div className="head-row"><h1>{nameOf(p, ref("subject", s.id))}</h1><div className="facts"><span className="fact">{ofThing(told, ref("subject", s.id)).some((z) => z.key === "Subject/the whole image") ? ofThing(told, ref("subject", s.id)).filter((z) => z.key === "Subject/the whole image").map((z) => <Says key={z.key} s={z} plain />) : DRAWN[s.drawn]}</span>{own.length > 0 && <span className="fact">{several(total(s), "label")}</span>}</div></div>
-        <div className="values-of">
+        <div className={`values-of ${whole ? "" : "beside"}`}>
+          {!whole && first && <div className="on-image"><Marked id={first} s={s} wide={1000} /><div className="caption"><Shot id={first} /></div></div>}
           {(s.values.length ? s.values : [{ id: s.id, name: s.name, key: "", color: s.color }]).map((x, i) => { const z = ofThing(states, ref("page", x.id)); return (
-            <figure key={x.id}><Example s={s} value={s.values.length ? i : -1} /><figcaption><i className="key" style={{ background: x.color }}>{x.key}</i><b>{x.name}</b><span className="grow" />{z.filter((y) => y.title).map((y) => <Says key={y.key} s={y} plain />)}<Command name="Change color" on={ref("subject", s.id)} look="icon" /></figcaption>{z.filter((y) => !y.title).map((y) => <div key={y.key} className="told"><Says s={y} /></div>)}</figure>); })}
+            <figure key={x.id}><div className="some">{examplesOf(p, s, s.values.length ? i : -1, 3).length ? [0, 1, 2].map((nth) => <Example key={nth} s={s} value={s.values.length ? i : -1} nth={nth} of={3} />) : <span className="picture none-there"><i>None on an image yet</i></span>}</div><figcaption><i className="key" style={{ background: x.color }}>{x.key}</i><b>{levels[i] && levels[i] !== x.name ? levels[i] : x.name}</b><span className="grow" />{z.filter((y) => y.title).map((y) => <Says key={y.key} s={y} plain />)}<Command name="Change color" on={ref("subject", s.id)} look="icon" /></figcaption>{z.filter((y) => !y.title).map((y) => <div key={y.key} className="told"><Says s={y} /></div>)}</figure>); })}
         </div>
       </div>
       <Panel of={ref("subject", s.id)} />

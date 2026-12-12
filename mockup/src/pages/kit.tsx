@@ -5,7 +5,7 @@ import { useApp } from "../app/store";
 import { colorOf, type Line, Mark, Picture, pictureOf, sizeOf } from "../draw/Picture";
 import { type CommandName, isCommand } from "../commands/registry";
 import { cellOf } from "../design";
-import { type Capture, type Image, imageAt, imageOf, index, type Program, type Shape, shapesOn, type Subject, thingsOn, wholeValue } from "../program";
+import { type Capture, type Image, imageAt, imageOf, index, once, type Program, type Shape, shapesOn, type Subject, thingsOn, wholeValue } from "../program";
 import { endOf, lost, type State, statesOn, type View, viewOf } from "../states";
 import { Command, Says } from "../ui/said";
 
@@ -60,26 +60,35 @@ export function Crop({ id, at, wide, className = "", children }: { id: string; a
   return <span className={`picture ${className}`} data-picture={id}><canvas ref={ref} width={260} height={260} />{children && <svg viewBox={`${x} ${y} ${wide} ${wide}`} preserveAspectRatio="xMidYMid slice">{children}</svg>}</span>;
 }
 
+export interface Shown { id: string; at: [number, number] | null; size: number }
 /** An image that shows a value of a subject, and where on it. */
-export function exampleOf(p: Program, s: Subject, value: number): { id: string; at: [number, number] | null; size: number } | null {
+export const exampleOf = (p: Program, s: Subject, value: number): Shown | null => examplesOf(p, s, value, 1)[0] ?? null;
+/** So many of them, each from an image of its own. */
+export const examplesOf = (p: Program, s: Subject, value: number, most: number): Shown[] => once(p, `examples/${s.id}/${value}/${most}`, () => {
+  void p.notes; void p.labelings;
+  const got: Shown[] = [];
   const c = index(p).capture;
   const own = p.labelings.filter((l) => l.subject === s.id);
   const looked = own.length ? own.flatMap((l) => l.images.slice(0, s.drawn === "whole image" ? undefined : 60).map((i) => [l.capture, i] as const)) : p.captures.filter((x) => x.scene === s.scene && index(p).plant.get(x.plants[0])?.crop === s.crop).flatMap((x) => Array.from({ length: Math.min(60, x.count) }, (_, i) => [x.id, i] as const));
-  for (const [id, i] of looked) {
+  const apart = Math.max(1, Math.floor(looked.length / 40));
+  for (const [id, i] of [...looked.filter((_, k) => k % apart === 0), ...looked]) {
+    if (got.length === most) break;
+    if (got.some((x) => x.id === `${id}-${i + 1}`)) continue;
     const capture = c.get(id) as Capture;
     if (lost(p, [capture]).length) continue;
     const image = imageAt(p, capture, i);
     if (image.photo || image.note.unreadable || image.note.blurred) continue;
-    if (s.drawn === "whole image") { if (wholeValue(p, capture, image, s, null) === value) return { id: image.id, at: null, size: 0 }; continue; }
+    if (s.drawn === "whole image") { if (wholeValue(p, capture, image, s, null) === value) got.push({ id: image.id, at: null, size: 0 }); continue; }
     const t = thingsOn(p, capture, image, s).find((x) => value < 0 || x.value === value);
-    if (t) return { id: image.id, at: [t.x, t.y], size: Math.max(t.w, t.h) * 2 };
+    if (t) got.push({ id: image.id, at: [t.x, t.y], size: Math.max(t.w, t.h) * 2 });
   }
-  return null;
-}
+  return got;
+});
 /** What a value of a subject looks like on a real image of this project. */
-export function Example({ s, value, className }: { s: Subject; value: number; className?: string }) {
+export function Example({ s, value, className, nth = 0, of = 1 }: { s: Subject; value: number; className?: string; nth?: number; of?: number }) {
   const p = useApp((x) => x.program);
-  const found = exampleOf(p, s, value);
+  const found = examplesOf(p, s, value, of)[nth];
+  if (!found && nth) return null;
   if (!found) return <span className="picture none-there" />;
   return found.at ? <Crop id={found.id} at={found.at} wide={Math.max(found.size * 2.4, 260)} className={className} /> : <Picture id={found.id} className={className} wide={260} opens={false} />;
 }

@@ -1,4 +1,4 @@
-import { along, branchesOf, type Capture, type Image, index, noise, type Plant, plantsOf, type Program, seed, spread, type Subject, type Thing, thingsOn, truthOf, wholeValue } from "../program";
+import { along, branchesOf, type Capture, type Image, index, noise, type Plant, plantsOf, type Program, seed, seenOn, spread, type Subject, type Thing, thingsOn, truthOf, wholeValue } from "../program";
 
 /** Pictures drawn by code: each scene looks like what it stands for, and its things lie where the labels will be. */
 
@@ -78,11 +78,14 @@ function stems(v: Scene): void {
   blur(v, ["rgba(92,122,72,0.5)", "rgba(150,170,130,0.35)", "rgba(70,90,52,0.45)"], 0, 0.6, 90);
   const marks = things(v, (x) => x.drawn === "point");
   const sick = things(v, (x) => x.drawn === "polygon");
+  const rated = v.p.subjects.find((x) => x.scene === "stems" && x.drawn === "whole image" && x.crop === index(v.p).plant.get(v.image.plants[0])?.crop);
+  const worse = rated ? Math.max(0, seenOn(v.p, v.c, v.image, rated).by.findIndex((n) => n > 0)) / Math.max(1, rated.values.length - 1) : 0;
   for (const [i, x] of marks.entries()) {
     const lean = (x.x / w - 0.5) * 0.9 + spread(s, i, 71) * 0.12;
     const line = Array.from({ length: 9 }, (_, k): [number, number] => [x.x + lean * w * 0.42 * (k / 8) ** 1.3 + spread(s, i * 9 + k, 72) * w * 0.006, x.y - (x.y + 40) * (k / 8)]);
     limb(ctx, line.map(([a, b]) => [a + w * 0.005, b]), w * 0.028, "#453c31");
     limb(ctx, line, w * 0.0245, ["#8a7b69", "#7d705f", "#978771"][i % 3]);
+    if (noise(s, i, 74) < worse) { const [from, long] = [noise(s, i, 75) * 0.4, 0.14 + worse * 0.4]; const part = Array.from({ length: 8 }, (_, k) => along(line, Math.min(1, from + (k / 7) * long))); limb(ctx, part, w * 0.026, "#33281f"); limb(ctx, part, w * 0.012, "#6a4c33"); }
     if (fine) for (let k = 0; k < 14; k += 1) { const [a, b] = along(line, noise(s, i * 20 + k, 73)); ctx.fillStyle = "rgba(214,204,184,0.5)"; disc(ctx, a, b, w * 0.004, w * 0.0012); }
   }
   for (const x of sick) {

@@ -1,8 +1,9 @@
 import { turn } from "../app/store";
 import { painter, sayAt, Share, Spread } from "../draw/charts";
+import { Points, Slice, useStand } from "../draw/Cloud";
 import { Field } from "../draw/Field";
 import {
-  between, type Capture, type Day, day, type Evaluation, imageAt, imageId, imagesOfPlant, index, judged, measure, type Method, methodNow, modelName, orchardName, type Plant, type PlantValue, type Program, ref, type Reference, resultOf, sayValue, standingOf, type Trait, yearOf, yearsMeasured, yearsOf,
+  between, type Capture, type Day, day, type Evaluation, imageAt, imageId, imagesOfPlant, index, judged, measure, type Method, methodNow, modelName, orchardName, type Plant, type PlantValue, type Program, type Raster, ref, type Reference, resultOf, sayValue, standingOf, type Trait, whereOf, yearOf, yearsMeasured, yearsOf,
 } from "../program";
 import { ofPage, ofThing } from "../states";
 import { Big, Filtered, Head, List, needsFirst, Panel, Row, Sized, Table, useHand } from "../ui/parts";
@@ -90,18 +91,25 @@ function Steps({ p, t, m }: { p: Program; t: Trait; m: Method }) {
     if (t.kind === "date" && last && shown) return <Sized>{(w, h) => <Share w={w} h={h} all={shareOf(p, t, shown.v.plant, shown.year)} level={t.level} on={shown.v.day} />}</Sized>;
     if (from.length && shown) { const x = i === 0 ? from : [t]; return <div className="outs">{x.map((y) => { const v = resultOf(p, y.id, shown.year).values.find((z) => z.plant.id === shown.v.plant.id); return <Big key={y.id} n={v ? sayValue(p, y, v) : ""}>{y.name}</Big>; })}</div>; }
     if (last && shown) return <div className="outs"><Big n={sayValue(p, t, shown.v)}><Name of={ref("plant", shown.v.plant.id)} /></Big></div>;
-    if (at && s) return i === 0 ? <Marked id={at} s={s} model={!!m.model} wide={560} /> : <Crop2 p={p} id={at} t={t} m={m} />;
+    if (at && s) return i === 0 ? <Marked id={at} s={s} model={!!m.model} wide={760} /> : <Counted p={p} id={at} t={t} m={m} all={shown ? imagesOfPlant(p, shown.v.plant, s.scene, shown.year).flatMap((g) => g.at.map((k) => imageId(g.capture.id, k))).slice(0, 5) : [at]} />;
+    const r = m.how === "points" && shown ? p.rasters.find((y) => y.orchard === shown.v.plant.orchard && yearOf(y.day) === shown.year && y.kind === "Point cloud") : undefined;
+    if (r && shown) return <InCloud p={p} r={r} id={shown.v.plant.id} slice={i > 0} />;
     if (!s && shown) return <Field still orchard={index(p).orchard.get(shown.v.plant.orchard) as never} lit={new Set([shown.v.plant.id])} color={colorsOf(p, t, values)} />;
     return null;
   };
-  return <ol className="steps" style={{ gridTemplateColumns: `repeat(${m.steps.length}, minmax(0, 1fr))` }}>{m.steps.map((x, i) => <li key={x}><span className="step-name"><b>{i + 1}</b>{x}</span><div className="step-picture">{picture(i)}</div></li>)}</ol>;
+  const large = (i: number) => i === 0 ? !from.length : (i === m.steps.length - 1 && t.kind === "date") || (!s && i < m.steps.length - 1);
+  return <ol className="steps">{m.steps.map((x, i) => <li key={x} className={large(i) ? "" : "small"}><span className="step-name"><b>{i + 1}</b>{x}</span><div className="step-picture">{picture(i)}</div></li>)}</ol>;
 }
 const colorsOf = (p: Program, t: Trait, values: PlantValue[]) => { const of = new Map(values.map((v) => [v.plant.id, v])); const paint = painter(p, t, values); return (x: Plant) => paint(of.get(x.id)); };
-/** What one image gave, in the middle step of a method. */
-function Crop2({ p, id, t, m }: { p: Program; id: string; t: Trait; m: Method }) {
-  const c = index(p).capture.get(id.slice(0, id.lastIndexOf("-"))) as Capture;
-  const n = measure(p, t, c, imageAt(p, c, Number(id.slice(id.lastIndexOf("-") + 1)) - 1), m.model ? (index(p).model.get(m.model) ?? null) : null);
-  return <div className="outs"><Big n={n === null ? "None" : t.kind === "date" ? `${Math.round(n)}%` : sayValue(p, t, { n })}>on this image</Big></div>;
+/** A plant as its point cloud holds it, or a slice through it with the ground under it. */
+function InCloud({ p, r, id, slice }: { p: Program; r: Raster; id: string; slice: boolean }) {
+  const s = useStand(p, r, index(p).orchard.get(r.orchard) as never, id, false);
+  return s && <Sized>{(w, h) => (slice ? <Slice w={w} h={h} s={s} said="" unseen={null} /> : <Points w={w} h={h} s={s} />)}</Sized>;
+}
+/** What each image of the plant gave, in the middle step of a method, the one that is drawn beside it first. */
+function Counted({ p, id, t, m, all }: { p: Program; id: string; t: Trait; m: Method; all: string[] }) {
+  const gave = (x: string) => { const [of, i] = whereOf(x); const c = index(p).capture.get(of) as Capture; const n = measure(p, t, c, imageAt(p, c, i), m.model ? (index(p).model.get(m.model) ?? null) : null); return n === null ? "None" : t.kind === "date" ? `${Math.round(n)}%` : sayValue(p, t, { n }); };
+  return <div className="outs"><Big n={gave(id)}>on this image</Big>{all.filter((x) => x !== id).map((x) => <div key={x} className="run-row"><Name of={ref("image", x)}>{day(index(p).capture.get(whereOf(x)[0])?.day as Day)}</Name><i>{gave(x)}</i></div>)}</div>;
 }
 
 export function Trait_() {

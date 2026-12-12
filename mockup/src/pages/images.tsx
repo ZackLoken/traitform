@@ -111,7 +111,7 @@ function OneSet({ p, d, captures, states, on }: { p: Program; d: Dataset; captur
   const shown = shownOf(p, captures, 12);
   return (
     <section className={`set ${on ? "on" : ""}`} data-row={d.id} onClick={() => turn({ of: d.id, by: "dataset" }, true)} onDoubleClick={() => go({ page: "project/images", of: d.id })}>
-      <header><h2>{states.filter((s) => s.title).map((s) => <Says key={s.key} s={s} plain />)}{!states.some((s) => s.title) && <Name of={ref("dataset", d.id)} />}</h2><span className="soft">{spanOfDays(captures)}</span><span className="soft">{several(imagesIn(captures), "image")}</span><span className="told">{states.filter((s) => !s.title).map((s, i) => <Says key={i} s={s} short />)}</span></header>
+      <header><h2>{states.filter((s) => s.title).map((s) => <Says key={s.key} s={s} plain />)}{!states.some((s) => s.title) && <Name of={ref("dataset", d.id)} />}</h2><span className="soft">{spanOfDays(captures)}</span><span className="soft" data-images>{several(imagesIn(captures), "image")}</span><span className="told">{states.filter((s) => !s.title).map((s, i) => <Says key={i} s={s} short />)}</span></header>
       {shown.length > 0 && <div className="strip-of">{shown.map((id) => <Picture key={id} id={id} wide={320} />)}</div>}
     </section>
   );

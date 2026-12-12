@@ -44,7 +44,7 @@ function* addresses(p: Program, page: string): Generator<To> {
     case "training/new": yield { page }; for (const s of trainable(p)) yield { page, of: p.traits.find((t) => t.subject === s.id)?.id }; return;
     case "training/model": yield* each(p.models); return;
     case "results/evaluation": yield* each(p.evaluations); return;
-    case "results/exports": yield { page }; for (const t of p.traits) yield { page, ask: "Export", about: `result:${t.id}` }; return;
+    case "results/exports": yield { page }; for (const t of p.traits) yield { page, ask: "Export", about: `to:database,result:${t.id}` }; return;
     case "compare": {
       const l = p.labelings.find((x) => x.versions.length > 1);
       if (l) yield { page, of: `labeling:${l.id}/1`, at: `labeling:${l.id}/${l.versions.length}` };
