@@ -24,6 +24,11 @@ export const wordsOf = (s: State): string => say(s.key, s.fills);
 /** Whether something is wrong or waits on a person: its cell offers the step that mends it, or is a state of trouble. */
 export const asksFor = (s: State): boolean => { const c = cellOf(s.key); return !!c.step || (c.in === "trouble" && !s.title); };
 
+/** Steps that go on with the work, so their states are no trouble. */
+const ONWARD = ["Stop", "Restore", "Reset", "Import", "Show changes", "Review", "Annotate", "Add trait", "Add crop", "Add orchard", "New training run", "New subject", "New project", "Run inference", "Plan capture", "Build review queue", "Complete", "Switch person", "Ask TCIP Agent", "Compare", "Undo"];
+/** Whether a state is trouble, which is marked and comes first. */
+export const isWrong = (s: State): boolean => asksFor(s) && !ONWARD.includes(cellOf(s.key).step ?? "");
+
 /** The part of the program in view: the orchards and years chosen at the top, or all of them. */
 export interface View { orchards: Orchard[]; ids: Set<string>; years: number[]; captures: Capture[]; whole: boolean }
 export function viewOf(p: Program, here: Pick<Here, "orchards" | "years">): View {

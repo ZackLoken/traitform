@@ -1,6 +1,6 @@
 import type { Here } from "../app/here";
 import {
-  type Capture, captureYear, countSides, day, foundIn, imageId, type Image, imageOf, index, isClose, judged, type Labeling, labelCount, labelingOn, labelsIn, methodNow, middle, modelName, nameOf, offeredIn, orchardName,
+  type Capture, captureYear, countSides, day, foundIn, imageId, type Image, imageOf, index, isClose, judged, type Labeling, labelCount, labelingOn, labelsIn, methodNow, middle, type Model, modelName, nameOf, offeredIn, once, orchardName,
   personName, type Program, queueOf, type Raster, ref, resultOf, shapesOn, shared, sidesOf, standingOf, subjectName, TODAY, type Trait, unreviewed, whereOf, wholeValue, yearOf, yearsOf,
 } from "../program";
 import { imagesIn, isHere, lost, many, st, type State, type View, when } from "./state";
@@ -186,6 +186,8 @@ export function runs(p: Program): State[] {
   ];
 }
 
+/** The run in hand, or the one under way, or the last that made a model. */
+export const runIn = (p: Program, here: Here) => index(p).run.get(here.of ?? "") ?? p.runs.find((x) => x.state === "running") ?? p.runs.filter((x) => x.model).sort((a, b) => (a.on < b.on ? 1 : -1))[0];
 export function run(p: Program, here: Here): State[] {
   const w = p.sweeps.find((x) => x.id === here.of);
   if (w) {
@@ -195,7 +197,7 @@ export function run(p: Program, here: Here): State[] {
       ...when(w.trials.length === w.of && top.value === Math.max(...w.trials.map((x) => x.value)), "Hyperparameter sweep/best value at the edge"),
     ];
   }
-  const r = index(p).run.get(here.of ?? "") ?? p.runs.filter((x) => x.model).slice(-1)[0];
+  const r = runIn(p, here);
   if (!r) return [];
   const captures = r.labelings.flatMap((id) => p.labelings.find((l) => l.id === id)?.capture ?? []);
   return [
@@ -276,7 +278,8 @@ export function model(p: Program, here: Here): State[] {
 }
 
 const passesIn = (p: Program, v: View) => p.inferences.filter((x) => x.captures.some((c) => inView(p, v, c)));
-const latest = (p: Program, v: View, hand?: string) => passesIn(p, v).find((x) => x.id === hand) ?? passesIn(p, v)[0];
+/** The inference run in hand, or the one under way, or the last one. */
+export const latest = (p: Program, v: View, hand?: string) => { const all = passesIn(p, v); return all.find((x) => x.id === hand) ?? all.find((x) => x.state === "running") ?? all[0]; };
 const passName = (p: Program, id: string): State => {
   const x = index(p).inference.get(id);
   const m = x && index(p).model.get(x.model);
@@ -299,8 +302,21 @@ export function inferences(p: Program, here: Here, v: View): State[] {
     }),
   ];
 }
-export const newInference = (p: Program, here: Here): State[] => {
-  const m = index(p).model.get(here.of ?? "") ?? p.models.find((x) => x.inUse && x.state === "here");
+/** The visits in view whose images show what a model looks for. */
+export const visitsFor = (p: Program, v: View, m: Model): Capture[] => { const s = index(p).subject.get(m.subject); return v.captures.filter((c) => c.scene === s?.scene && index(p).plant.get(c.plants[0])?.crop === s.crop); };
+/** How many images of each visit a model has read. */
+export const readBy = (p: Program, m: Model): Map<string, number> => once(p, `read by/${m.id}`, () => {
+  const all = new Map<string, number>();
+  for (const x of p.inferences.filter((y) => y.model === m.id)) { let left = x.done; for (const id of x.captures) { const k = Math.min(left, index(p).capture.get(id)?.count ?? 0); all.set(id, Math.max(all.get(id) ?? 0, k)); left -= k; } }
+  return all;
+});
+/** The model asked for, or the one in use with the most images it has not read. */
+export const readerIn = (p: Program, here: Here, v: View): Model | undefined => {
+  const unread = (m: Model) => { const read = readBy(p, m); return visitsFor(p, v, m).filter((c) => !lost(p, [c]).length).reduce((n, c) => n + c.count - (read.get(c.id) ?? 0), 0); };
+  return index(p).model.get(here.of ?? "") ?? p.models.filter((m) => m.inUse && m.state === "here").sort((a, b) => unread(b) - unread(a))[0];
+};
+export const newInference = (p: Program, here: Here, v: View): State[] => {
+  const m = readerIn(p, here, v);
   return [...when(!m, "Model/none"), ...when(m, "Model/one", { n: String(m?.n) }, { title: true })];
 };
 export function predictions(p: Program, _: Here, v: View): State[] {
@@ -408,8 +424,16 @@ export interface Half { kind: string; id: string; rest?: string }
 /** A side of a comparison, as the address writes it: its kind, its id, and what of it. */
 export const sideIn = (text?: string): Half | null => { const m = /^([a-z]+):([^/]+)(?:\/(.+))?$/.exec(text ?? ""); return m ? { kind: m[1], id: m[2], rest: m[3] } : null; };
 
+/** The two things compared: the ones in the address, or two versions of the first labels that have them, or two models. */
+export function pairIn(p: Program, here: Here): [Half | null, Half | null] {
+  if (here.of || here.at) return [sideIn(here.of), sideIn(here.at)];
+  const l = p.labelings.find((x) => x.versions.length > 1);
+  if (l) return [{ kind: "labeling", id: l.id, rest: "1" }, { kind: "labeling", id: l.id, rest: String(l.versions.length) }];
+  const [one, two] = p.models;
+  return one && two ? [{ kind: "model", id: one.id }, { kind: "model", id: two.id }] : [null, null];
+}
 export function compare(p: Program, here: Here): State[] {
-  const [a, b] = [sideIn(here.of), sideIn(here.at)];
+  const [a, b] = pairIn(p, here);
   if (!a || !b) return [];
   if (a.kind === "labeling") return [st("Label history/one", {}, { on: ref("page", "first"), title: true })];
   if (a.kind === "run") return [st("Split/many", { n: 2 })];

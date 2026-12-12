@@ -2,7 +2,7 @@ import { type ReactNode, type UIEvent, useEffect, useLayoutEffect, useRef, useSt
 
 import { go, turn, useApp } from "../app/store";
 import { nameOf, pageOf, type Program, type Ref, same, sourceOf, usedBy } from "../program";
-import { asksFor, ofPage, ofThing, type State } from "../states";
+import { asksFor, isWrong, ofPage, ofThing, type State } from "../states";
 import { count } from "../words";
 import { Facts, Name, Needs, Says } from "./said";
 
@@ -48,7 +48,7 @@ export function Head({ states, title, at, children }: { states: State[]; title?:
   );
 }
 
-export interface Column<T> { name: string; get: (x: T) => ReactNode; w?: string; n?: boolean }
+export interface Column<T> { name: string; head?: ReactNode; get: (x: T) => ReactNode; w?: string; n?: boolean }
 const ROW = 34;
 interface TableProps<T> {
   label: string; rows: T[]; columns: Column<T>[]; keyOf: (x: T) => string; hand?: string; onHand?: (x: T) => void; onOpen?: (x: T) => void; tall?: number;
@@ -68,7 +68,7 @@ export function Table<T>({ label, rows, columns, keyOf, hand, onHand, onOpen, ta
   const grid = { gridTemplateColumns: columns.map((c) => c.w ?? "minmax(0, 1fr)").join(" ") };
   return (
     <div className="table" role="table" aria-label={label} aria-rowcount={rows.length}>
-      <div className="tr th" role="row" style={grid}>{columns.map((c) => <span key={c.name} role="columnheader" className={c.n ? "num" : ""}>{c.name}</span>)}</div>
+      <div className="tr th" role="row" style={grid}>{columns.map((c) => <span key={c.name} role="columnheader" className={c.n ? "num" : ""}>{c.head ?? c.name}</span>)}</div>
       <div
         ref={box} className="rows" tabIndex={0} onScroll={(e: UIEvent<HTMLDivElement>) => read(e.currentTarget)}
         onKeyDown={(e) => {
@@ -94,7 +94,7 @@ export function Table<T>({ label, rows, columns, keyOf, hand, onHand, onOpen, ta
 
 /** Rows with something to mend come first, and the rest keep their order. */
 export function needsFirst<T>(rows: T[], states: State[], refOf: (x: T) => Ref): T[] {
-  const asks = new Set(states.filter((s) => s.on && asksFor(s)).map((s) => `${s.on?.kind}:${s.on?.id}`));
+  const asks = new Set(states.filter((s) => s.on && isWrong(s)).map((s) => `${s.on?.kind}:${s.on?.id}`));
   const key = (x: T) => { const r = refOf(x); return asks.has(`${r.kind}:${r.id}`) ? 0 : 1; };
   return asks.size ? [...rows].sort((a, b) => key(a) - key(b)) : rows;
 }

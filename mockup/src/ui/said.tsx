@@ -6,7 +6,7 @@ import { go, useApp } from "../app/store";
 import { atNow, type Command as Entry, type CommandName, COMMANDS, isCommand, isHidden, whyNot } from "../commands/registry";
 import { cellOf } from "../design";
 import { index, nameOf, pageOf, personName, type Ref, ref } from "../program";
-import { asksFor, type State, wordsOf } from "../states";
+import { isWrong, type State, wordsOf } from "../states";
 
 /** Names as links, states in their own words, and commands as buttons. Every page is made of these. */
 
@@ -16,7 +16,7 @@ export const keysOf = (name: CommandName): string => ((COMMANDS[name] as Entry).
 /** Words that lead somewhere. */
 export function Link({ to, children, className = "", say }: { to?: To; children: ReactNode; className?: string; say?: string }) {
   if (!to) return <span className={className}>{children}</span>;
-  return <button type="button" className={`link ${className}`} data-tip={say} onClick={(e: MouseEvent) => { e.stopPropagation(); go(to); }}>{children}</button>;
+  return <button type="button" className={`link ${className}`} data-to={to.page} data-tip={say} onClick={(e: MouseEvent) => { e.stopPropagation(); go(to); }}>{children}</button>;
 }
 /** A thing's name, which opens its page. */
 export function Name({ of, children, className }: { of: Ref; children?: ReactNode; className?: string }) {
@@ -51,8 +51,8 @@ export function Says({ s, plain, bare }: { s: State; plain?: boolean; bare?: boo
   const { step, end } = cellOf(s.key);
   const words = wordsOf(s);
   return (
-    <span className={`says ${asksFor(s) && !plain ? "asks" : ""}`} data-state={s.key}>
-      {asksFor(s) && !plain && <Asked />}
+    <span className={`says ${isWrong(s) && !plain ? "asks" : ""}`} data-state={s.key}>
+      {isWrong(s) && !plain && <Asked />}
       <Link to={s.go} className="words" say={end && plain ? `${end[0].toUpperCase()}${end.slice(1)}` : undefined}>{words}</Link>
       {step && !bare && isCommand(step) && <Command name={step} on={s.on} look="small" />}
       {end && !plain && <span className="end">{end[0].toUpperCase()}{end.slice(1)}</span>}
