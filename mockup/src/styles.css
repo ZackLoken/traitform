@@ -341,6 +341,7 @@ button.picture { cursor: zoom-in; }
 @container (max-width: 900px) { .date { width: calc((100% - 28px) / 3); } }
 @container (min-width: 1400px) { .date { width: calc((100% - 56px) / 5); } }
 .date figcaption { display: flex; align-items: center; gap: 10px; min-height: 20px; font-weight: 500; white-space: nowrap; }
+.date figcaption .words { white-space: normal; }
 .date figcaption .told { color: var(--soft); font-weight: 400; }
 .date .pictures { display: flex; flex-direction: column; gap: 7px; }
 .dates.large { flex: 1; min-height: 240px; }

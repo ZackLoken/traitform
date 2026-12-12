@@ -240,7 +240,7 @@ export async function commands(seat: Seat, into: Map<string, Tried[]>): Promise<
     const here = await seat.at();
     const shown = new Map((await page.evaluate(commandsShown)).reverse().map((x) => [`${x.name}/${x.why}`, x]));
     for (const x of shown.values()) {
-      if (once && mine(x.name).some((t) => t.how === "acts" || x.why !== null)) continue;
+      if (once && mine(x.name).some((t) => t.how === "acts" || t.how === "not built" || (x.why !== null && x.why !== "Not built yet"))) continue;
       if (x.why !== null) { add(x.name, { program: seat.program, page: to.page, how: x.why === "Not built yet" ? "not built" : x.why ? "refuses" : "dead", shown: x }); continue; }
       const open = await come();
       if (!x.more && open) await page.keyboard.press("Escape");
