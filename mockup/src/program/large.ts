@@ -1,0 +1,223 @@
+import { SIZES } from "../design";
+import { type Day, later, TODAY } from "./dates";
+import { cropOf, plantField, type Planting } from "./field";
+import { cameraOf, captureOf, datasetOf, layPhotos, traysOf, type Visit } from "./images";
+import { captureYear, index } from "./look-up";
+import { emptyProgram, labeled, people } from "./make";
+import { methodOf, slug, subjectsOf, traitsOf } from "./meaning";
+import type { Names } from "./names";
+import { noise, seedOf, spread } from "./rand";
+import type { Capture, Method, Model, Photo, Plant, Program, Raster, Run, Subject, Sweep, Trait } from "./types";
+
+/** The large program as far as its models: the orchards, the images, what is measured, the labels, the runs and what they read. */
+
+const plantings = (o: string[]): Planting[] => [
+  { name: o[0], rows: 40, perRow: 60, apart: [1.8, 4.5], blocks: 6, planted: 2018, crops: [{ crop: "nutbush", rows: 40, accessions: 50 }], trials: 3, empty: 0.012, dead: 0.014 },
+  { name: o[1], rows: 30, perRow: 40, apart: [3, 6], blocks: 4, planted: 2019, crops: [{ crop: "nutbush", rows: 15, accessions: 40, shared: 20 }, { crop: "nuttree", rows: 15, accessions: 30 }], trials: 1, empty: 0.015, dead: 0.012 },
+  { name: o[2], rows: 35, perRow: 46, apart: [4.5, 7.5], blocks: 5, planted: 2016, crops: [{ crop: "nuttree", rows: 35, accessions: 42, shared: 12 }], trials: 2, empty: 0.018, dead: 0.02, doubled: 0.012 },
+  { name: o[3], rows: 20, perRow: 25, apart: [4, 6], blocks: 4, planted: 2015, crops: [{ crop: "fruittree", rows: 20, accessions: 25 }], trials: 1, empty: 0.01, dead: 0.016 },
+  { name: o[4], rows: 28, perRow: 60, apart: [1.2, 3.2], blocks: 6, planted: 2020, crops: [{ crop: "berry", rows: 28, accessions: 35 }], trials: 2, empty: 0.01, dead: 0.01 },
+  { name: o[5], rows: 8, perRow: 15, apart: [1.2, 3.2], blocks: 1, planted: 2023, crops: [{ crop: "berry", rows: 8, accessions: 120 }], trials: 1, empty: 0, dead: 0.02 },
+];
+
+const BUILT = {
+  canopy: ["Canopy height model", 10, "ground"], surface: ["Surface model", 10, "sea level"], ground: ["Ground model", 10, "sea level"], points: ["Point cloud", 5, "ground"],
+} as const;
+/** Each flight: its dataset, day and number that day, the orchards it covers, its images, and what was built of it beside the
+ *  orthomosaic. The last one takes what images are left. */
+const FLIGHTS: { in: string; on: Day; n: number; over: number[]; images: number; built: (keyof typeof BUILT)[] }[] = [
+  { in: "d5", on: "2025-08-12", n: 1, over: [2], images: 2100, built: ["canopy", "points"] },
+  { in: "d5", on: "2025-08-12", n: 2, over: [0], images: 2050, built: ["canopy"] },
+  { in: "d4", on: "2026-04-02", n: 1, over: [2, 1], images: 2400, built: ["ground"] },
+  { in: "d4", on: "2026-08-19", n: 1, over: [2, 1], images: 3300, built: ["canopy", "surface", "points"] },
+  { in: "d4", on: "2026-08-19", n: 2, over: [0], images: 2600, built: ["surface"] },
+  { in: "d4", on: "2026-08-27", n: 1, over: [3], images: 0, built: ["canopy"] },
+];
+const PICKED: Day = "2025-09-24";
+
+/** Every visit to photograph from the ground or at the bench. */
+function visitsOf(at: Record<"north" | "creek" | "maple" | "south" | "quarry" | "river", Plant[]>): Visit[] {
+  const early = at.north.filter((x) => x.block <= 3);
+  const third = (all: Plant[]) => all.filter((_, i) => i % 3 === 0);
+  const visit = (dataset: string, scene: Visit["scene"], camera: string, by: string, match: Visit["match"], days: Day[], groups: Plant[][], more: Partial<Visit> = {}) =>
+    days.flatMap((on) => groups.map((plants): Visit => ({ dataset, scene, camera, by, match, day: on, plants, orchard: plants[0].orchard, ...more })));
+  return [
+    ...visit("d1", "branch", "k1", "p2", "field app", ["2025-12-16", "2026-02-03", "2026-02-24", "2026-03-10", "2026-03-27"], [early, at.creek.filter((x) => x.crop === "nutbush")]),
+    ...visit("d1", "stems", "k1", "p4", "field app", ["2026-09-08"], [at.north]),
+    ...visit("d2", "branch", "k1", "p2", "field app", ["2025-02-06", "2025-02-27", "2025-03-13", "2025-04-01"], [early]),
+    ...visit("d3", "row", "k3", "p4", "table", ["2026-04-28", "2026-05-09", "2026-05-19"], [at.quarry], { each: 3, sides: 2 }),
+    ...visit("d3", "leaf", "k2", "p3", "field app", ["2026-07-21"], [at.quarry, at.river]),
+    ...visit("d3", "cluster", "k2", "p3", "field app", ["2026-07-07"], [at.quarry, at.river]),
+    ...visit("d6", "fruit", "k5", "p3", "table", ["2026-10-13", "2026-10-27"], [at.south]),
+    ...visit("d7", "nuts", "k5", "p3", "table", ["2026-01-20"], [third(early), third(at.maple)]),
+    ...visit("d8", "tree", "k1", "p2", "field app", ["2024-09-17", "2026-09-15"], [at.maple]),
+  ];
+}
+
+/** A run with the curve that leads to its best epoch. */
+function runOf(p: Program, run: Omit<Run, "curve" | "params" | "id" | "labelings" | "model" | "sweep">): Run {
+  const seed = seedOf(`${run.subject}${run.n}`);
+  return {
+    ...run, id: `r-${run.subject}-${run.n}`, model: null, sweep: null, params: [],
+    labelings: p.labelings.filter((l) => l.subject === run.subject).slice(0, run.n + 1).map((l) => l.id),
+    curve: Array.from({ length: run.epoch }, (_, i) =>
+      Math.max(0.05, run.score * (1 - 0.72 * Math.exp(-(i + 1) / (run.best * 0.34))) - Math.max(0, i - run.best) * 0.004 + spread(seed, i) * 0.012)),
+  };
+}
+
+const ARCHITECTURE: Record<Subject["drawn"], string> = {
+  box: "Faster R-CNN, ResNet-50", point: "Faster R-CNN, ResNet-50", polygon: "Mask R-CNN, ResNet-50", "whole image": "ResNet-50",
+};
+const atMost = (on: Day, days: number): Day => (on > TODAY ? later(TODAY, -days) : on);
+const total = (all: Capture[]): number => all.reduce((n, c) => n + c.count, 0);
+
+/** The orchards, images, traits and labels, with the runs, models and inference runs that rest on them. */
+export function largeField(names: Names, photos: Photo[]): Program {
+  const size = SIZES.large;
+  const base = emptyProgram("large", names);
+  const crops = names.crops.map((c) => cropOf(c, c.id.startsWith("nut") ? "db1" : "db2", c.id !== "fruittree"));
+  const field = plantField(names, crops, plantings(names.orchards.large), { nutbush: 16, nuttree: 14, fruittree: 8, berry: 20 });
+  const first = field.orchards.map((o) => field.plants.filter((x) => x.orchard === o.id && x.nth === 1));
+  const [north, creek, maple, south, quarry, river] = first;
+  const flights = FLIGHTS.map((f, i) => ({ id: `fl${i + 1}`, dataset: f.in, day: f.on, n: f.n, orchards: f.over.map((o) => field.orchards[o].id), camera: "k4", outside: [] as string[] }));
+  const visits = [
+    ...visitsOf({ north, creek, maple, south, quarry, river }),
+    ...FLIGHTS.flatMap((f, i) => f.over.map((o): Visit => ({
+      dataset: f.in, orchard: field.orchards[o].id, day: f.on, scene: "aerial", camera: "k4", by: "p5", match: "position",
+      plants: first[o], each: 12, count: Math.round(f.images / f.over.length), flight: flights[i].id,
+    }))),
+  ];
+  const captures = visits.map(captureOf);
+  captures[captures.length - 1].count = size.images - total(captures.slice(0, -1));
+  captures[4].added = { images: 40, on: captures[4].day };
+  const subjects = subjectsOf(names.subjects);
+  const traits = traitsOf(names.traits, subjects, "p1", "2025-11-18", true)
+    .map((t) => ({ ...t, confirmed: t.id === "habit" ? null : t.confirmed }));
+  const plants = new Map(field.plants.map((x) => [x.id, x]));
+  const p: Program = {
+    ...base, ...field, subjects, traits, captures, flights, people: people(names.people),
+    samples: captures.filter((c) => c.from === "lab").flatMap((c, i) => traysOf(c, plants, c.scene === "nuts" ? PICKED : later(c.day, -2), i === 0 ? 4 : 0)),
+    databases: names.systems.databases.map(([name, system, address], i) => ({
+      id: `db${i + 1}`, name, system, address, crops: crops.filter((c) => c.database === `db${i + 1}`).map((c) => c.id), read: "2026-11-15", answers: true,
+      changes: i ? [] : field.plants.filter((x) => x.state === "dead" && x.orchard === "o1").slice(0, 7).map((x) => ({ plant: x.id, what: "Recorded dead" })),
+    })),
+    app: { name: names.systems.app[0], system: names.systems.app[1], address: names.systems.app[2], signedIn: true, read: TODAY, waiting: 212 },
+    cameras: [
+      cameraOf("k1", names.cameras.phone, [2400, 3200]), cameraOf("k2", names.cameras.phone2, [3200, 2400]), cameraOf("k3", names.cameras.cart, [3600, 2400]),
+      cameraOf("k4", names.cameras.drone, [3200, 2400]), cameraOf("k5", names.cameras.bench, [2400, 3200]),
+    ],
+    datasets: names.datasets.large.map(([name, of], i) => datasetOf(`d${i + 1}`, name, i % 2 ? "Field drive" : "Lab drive", of, "2026-11-10")),
+    photos: layPhotos(photos, captures, { branch: [2, 0, 1, 0, 1, 0, 2, 0, 2, 0], fruit: [2, 2] }),
+    projects: [
+      { ...base.projects[0], place: "Lab drive", crops: crops.map((c) => c.name), orchards: field.orchards.length, images: size.images },
+      ...names.otherProjects.map(([name, c, orchards, images], i) => ({
+        id: `other${i + 1}`, name, place: names.places[i % 3], crops: c, orchards, images, opened: later(TODAY, -(9 + i * 23)),
+        ...(i === 4 ? { state: "archived" as const, since: "2026-03-30" } : { state: "here" as const }),
+      })),
+    ],
+  };
+  p.rasters = flights.flatMap((f, i) => f.orchards.flatMap((orchard): Raster[] => {
+    const one = (kind: Raster["kind"], cm: number, above: Raster["above"]): Raster => ({
+      id: `${slug(kind)}-${f.id}-${orchard}`, kind, flight: f.id, orchard, day: f.day, cm, map: names.maps[0], above, off: 0.04, here: true, gaps: [],
+      areas: kind === "Orthomosaic" && f.day === "2026-08-19" ? 6 : 0,
+    });
+    return [one("Orthomosaic", 2.5, null), ...FLIGHTS[i].built.map((b) => { const [kind, cm, above] = BUILT[b]; return one(kind, cm, above); })];
+  }));
+  learn(p, names);
+  return { ...p };
+}
+
+/** The captures that show a subject. */
+const showing = (p: Program, s: Subject): Capture[] =>
+  p.captures.filter((c) => c.scene === s.scene && index(p).plant.get(c.plants[0])?.crop === s.crop);
+
+/** Label the subjects, train on the labels and read the images with what was trained. */
+function learn(p: Program, names: Names): void {
+  p.subjects.forEach((s, at) => showing(p, s).forEach((c, i) => {
+    if (i > 5 || (s.id === "berry" && i > 0)) return;
+    const whole = s.drawn === "whole image";
+    const k = s.id === "cap" ? c.count : Math.round((whole ? 150 : 44) + noise(at, i) * (whole ? 90 : 40));
+    const by = `p${1 + ((at + i) % 3)}`;
+    const made = labeled(p, c, s, k, by, atMost(later(c.day, 9 + i * 3 + (at % 5)), 3));
+    if (whole && i === 0) made.second = { by: by === "p1" ? "p5" : "p1", images: Math.min(60, made.images.length), differ: 7, open: 0 };
+    if (!whole) made.completed = made.images.length - 4;
+    if (!whole && i === 1) made.byAgent = 14;
+    if (i === 0) made.versions.push({ n: 2, by: "p1", on: atMost(later(made.on, 6), 2), changed: 9 });
+    if (i === 0 && at % 3 === 0) made.versions.push({ n: 3, by: "p3", on: atMost(later(made.on, 21), 1), changed: 4 });
+    p.labelings.push(made);
+  }));
+
+  const taught = (s: Subject): Trait[] => p.traits.filter((t, i) => t.subject === s.id && names.traits[i].how === "model");
+  const learned = p.subjects.filter((s) => taught(s).length);
+  const subject = (id: string) => learned.find((s) => s.id === id) as Subject;
+  for (const s of learned) {
+    const tries = s.id === "tassel" ? 4 : ["fruit", "berry", "leaf", "burr"].includes(s.id) ? 2 : 1;
+    const last = p.labelings.filter((l) => l.subject === s.id).slice(-1)[0];
+    for (let n = 1; n <= tries; n += 1) {
+      const early = n === tries;
+      p.runs.push(runOf(p, {
+        n, subject: s.id, trait: taught(s)[0].id, by: n % 2 ? "p3" : "p1", on: atMost(later(last.on, 4 + n * 5), 2), minutes: 34 + n * 11, state: early ? "stopped early" : "completed",
+        epoch: early ? 23 + (n % 4) : 30, epochs: 30, best: early ? 18 + (n % 4) : 27, score: Math.min(0.95, 0.83 + n * 0.025 + noise(seedOf(s.id), 8) * 0.06),
+      }));
+    }
+  }
+  for (const r of p.runs) {
+    const s = subject(r.subject);
+    r.model = `m-${r.subject}-${r.n}`;
+    p.models.push({
+      id: r.model, n: r.n, trait: r.trait, subject: r.subject, run: r.id, architecture: ARCHITECTURE[s.drawn], on: r.on, by: r.by, from: null, record: true,
+      inUse: !p.runs.some((x) => x.subject === r.subject && x.n > r.n), state: "here", score: r.score, size: 160 + (seedOf(r.id) % 30),
+    });
+  }
+  const under = (id: string, state: Run["state"], epoch: number, more: Partial<Run> = {}) => {
+    const n = p.runs.filter((r) => r.subject === id).length + 1;
+    p.runs.push({ ...runOf(p, { n, subject: id, trait: taught(subject(id))[0].id, by: "p1", on: TODAY, minutes: epoch * 2, state, epoch, epochs: 30, best: epoch - 2, score: 0.88 }), ...more });
+  };
+  under("leaf", "running", 22);
+  under("burr", "stopping", 12);
+  under("flower", "canceled", 6, { stopped: "p3", on: "2026-06-11" });
+  const sweep = (id: string, over: string, unit: string, of: number, trials: [number, number][]): Sweep =>
+    ({ id: `w-${id}-1`, n: 1, subject: id, trait: taught(subject(id))[0].id, over, unit, by: "p3", on: "2026-04-09", of, trials: trials.map(([value, score]) => ({ value, score })) });
+  p.sweeps = [
+    sweep("tassel", "Learning rate", "", 5, [[0.0001, 0.71], [0.0003, 0.82], [0.001, 0.86], [0.003, 0.84], [0.01, 0.62]]),
+    sweep("fruit", "Tile size", "px", 4, [[512, 0.78], [768, 0.85], [1024, 0.88], [1280, 0.87]]),
+    sweep("leaf", "Learning rate", "", 6, [[0.0003, 0.8], [0.001, 0.86], [0.003, 0.83]]),
+  ];
+  const brought = (id: string, n: number, from: string, record: boolean): Model => ({
+    id: `m-${id}-${n}`, n, trait: taught(subject(id))[0].id, subject: id, run: null, architecture: ARCHITECTURE.box, on: "2026-05-04", by: "p1",
+    from, record, inUse: false, state: "here", score: 0.81, size: 168,
+  });
+  p.models.push(brought("burr", 3, names.otherProjects[1][0], true), brought("tassel", 5, "outside", false));
+  readAll(p, learned);
+
+  const inUse = (t: Trait) => p.models.find((m) => m.subject === t.subject && m.inUse)?.id ?? null;
+  p.methods = p.traits.flatMap((t, i): Method[] => {
+    const of = t.of.map((id) => index(p).trait.get(id)?.name ?? "");
+    const oldest = p.models.find((m) => m.subject === t.subject)?.id ?? null;
+    return t.kind === "date" || t.kind === "size"
+      ? [methodOf(t, names.traits[i], of, p.subjects, oldest, 1, { by: "p1", on: "2025-11-18" }, false), methodOf(t, names.traits[i], of, p.subjects, inUse(t), 2, { by: "p5", on: "2026-06-02" })]
+      : [methodOf(t, names.traits[i], of, p.subjects, inUse(t), 1, { by: "p1", on: "2025-11-18" })];
+  });
+}
+
+/** Run each model in use over every image that shows its subject, one inference run a year, with one still under way. */
+function readAll(p: Program, learned: Subject[]): void {
+  for (const s of learned) {
+    const model = p.models.find((m) => m.subject === s.id && m.inUse) as Model;
+    const all = showing(p, s);
+    for (const year of new Set(all.map((c) => captureYear(p, c)))) {
+      const own = all.filter((c) => captureYear(p, c) === year);
+      const running = s.id === "bush";
+      p.inferences.push({
+        id: `x-${s.id}-${year}`, model: model.id, trait: model.trait, captures: own.map((c) => c.id), by: "p3", threshold: 0.38, added: 0, of: total(own),
+        on: running ? TODAY : atMost(later(model.on, 3), 1), done: running ? Math.round(total(own) * 0.62) : total(own), state: running ? "running" : "completed",
+      });
+    }
+  }
+  const late = p.captures.filter((c) => c.scene === "branch" && c.dataset === "d1").slice(6, 9);
+  p.inferences.push({
+    id: "x-tassel-before", model: "m-tassel-3", trait: "tassel-first", captures: late.map((c) => c.id), by: "p3", on: "2026-04-21", threshold: 0.44,
+    done: total(late), of: total(late), state: "completed", added: 0,
+  });
+}
+

@@ -1,0 +1,194 @@
+import { between, day, later, yearOf } from "./dates";
+import { imageAt, imageId } from "./images";
+import { captureYear, imagesOfPlant, index, methodNow } from "./look-up";
+import { once } from "./memo";
+import { foundOn, seed, seenOn, sizeError, truthOf } from "./seen";
+import { noise, spread } from "./rand";
+import type { Capture, Evaluation, Image, Method, Model, Plant, Program, Trait } from "./types";
+
+/** What each plant has for a trait in a year, worked out from its images by the trait's method. */
+
+export interface PlantValue {
+  plant: Plant;
+  /** The number behind the value, or null when there is none. A date is its day of the year, a name its place in its list. */
+  n: number | null;
+  /** The day itself, for a trait that is a date, and whether the visits miss it. */
+  day?: string; beyond?: "before" | "after";
+  images: number;
+  /** Why there is none. */
+  blank?: string;
+}
+export interface Result { trait: Trait; year: number; method: Method | null; values: PlantValue[]; measured: number; blanks: [string, PlantValue[]][] }
+
+const middle = (all: number[]): number => {
+  const sorted = [...all].sort((a, b) => a - b);
+  const at = sorted.length >> 1;
+  return sorted.length % 2 ? sorted[at] : (sorted[at - 1] + sorted[at]) / 2;
+};
+export { middle };
+const mean = (all: number[]): number => all.reduce((s, x) => s + x, 0) / all.length;
+
+/** The captures a method has read, in full or up to where it stopped. */
+function readBy(p: Program, t: Trait, m: Method): Map<string, number> {
+  if (m.how === "people") return new Map(p.labelings.filter((l) => l.subject === t.subject).map((l) => [l.capture, l.completed]));
+  const made = p.inferences.filter((x) => x.model === m.model);
+  const read = new Map<string, number>();
+  for (const x of made) {
+    let left = x.done;
+    for (const id of x.captures) {
+      const n = index(p).capture.get(id)?.count ?? 0;
+      read.set(id, Math.max(read.get(id) ?? 0, Math.min(n, left)));
+      left = Math.max(0, left - n);
+    }
+  }
+  return read;
+}
+
+/** One number from one image. Null when the image holds nothing the trait is measured on. */
+export function measure(p: Program, t: Trait, c: Capture, image: Image, model: Model | null): number | null {
+  const s = t.subject ? index(p).subject.get(t.subject) : undefined;
+  const plant = index(p).plant.get(image.plants[0] ?? "");
+  if (!s || !plant) return null;
+  const got = model ? foundOn(p, c, image, s, model) : seenOn(p, c, image, s);
+  const on = s.values.findIndex((v) => v.id === t.value);
+  if (t.kind === "date" || t.kind === "percent") return s.scene === "leaf" ? truthOf(p, t, plant, captureYear(p, c)) : got.n ? (got.by[on] / got.n) * 100 : null;
+  if (t.kind === "count" || (t.kind === "number" && !t.allowed)) return t.kind === "count" ? got.n : truthOf(p, t, plant, captureYear(p, c));
+  if (t.kind === "presence") return got.n > 0 ? 1 : 0;
+  if (t.kind === "rating") return got.n ? got.by.findIndex((n) => n > 0) + 1 : null;
+  if (t.kind === "category") return got.n ? got.by.indexOf(Math.max(...got.by)) : null;
+  return got.n ? truthOf(p, t, plant, captureYear(p, c)) * (1 + sizeError(image.id, model)) : null;
+}
+
+const NO_IMAGE = "No image";
+/** Why an image cannot be used, or null when it can. */
+export function unfit(p: Program, t: Trait, image: Image): string | null {
+  if (image.note.removed) return NO_IMAGE;
+  if (image.note.unreadable) return "Unreadable";
+  if (t.kind === "size" && image.note.scale === "none") return "No scale";
+  return p.excluded.get(`image/${image.id}`) ? "Excluded" : null;
+}
+
+function fromImages(p: Program, t: Trait, m: Method, plant: Plant, year: number, read: Map<string, number>): Omit<PlantValue, "plant"> {
+  const model = m.model ? (index(p).model.get(m.model) ?? null) : null;
+  const scene = t.subject ? index(p).subject.get(t.subject)?.scene : undefined;
+  const reasons: string[] = [];
+  const shares: [string, number][] = [];
+  const all: number[] = [];
+  for (const { capture, at } of imagesOfPlant(p, plant)) {
+    if (capture.scene !== scene || captureYear(p, capture) !== year) continue;
+    for (const i of at) {
+      const image = imageAt(p, capture, i);
+      const bad = unfit(p, t, image);
+      if (bad) { reasons.push(bad); continue; }
+      if (image.plants.length && !image.plants.includes(plant.id)) { reasons.push(NO_IMAGE); continue; }
+      const done = m.how === "people" ? isLabeled(p, t, imageId(capture.id, i)) : i < (read.get(capture.id) ?? 0);
+      if (!done) { reasons.push("Not read yet"); continue; }
+      const n = measure(p, t, capture, { ...image, plants: [plant.id] }, model);
+      if (n === null) { reasons.push(model ? "Not found by the model" : "Nothing to measure"); continue; }
+      all.push(n);
+      shares.push([capture.day, n]);
+    }
+  }
+  if (!all.length) return { n: null, images: 0, blank: reasons.find((r) => r !== NO_IMAGE) ?? NO_IMAGE };
+  if (t.kind !== "date") return { n: t.kind === "rating" ? Math.round(middle(all) - 0.01) : t.kind === "category" || t.kind === "count" ? Math.round(middle(all)) : t.kind === "presence" ? Math.max(...all) : t.kind === "percent" ? middle(all) : mean(all), images: all.length };
+  const i = shares.findIndex(([, v]) => v >= t.level);
+  const first = shares[0][0];
+  const last = shares[shares.length - 1][0];
+  const on = i === 0 ? first : i < 0 ? last : later(shares[i - 1][0], Math.ceil(((t.level - shares[i - 1][1]) / (shares[i][1] - shares[i - 1][1])) * between(shares[i - 1][0], shares[i][0])));
+  return { n: between(`${year}-01-01`, on), day: on, beyond: i === 0 ? "before" : i < 0 ? "after" : undefined, images: all.length };
+}
+
+/** What people see on a plant's images, which is what a model's value is held against when nothing was measured by hand. */
+export function seenValue(p: Program, t: Trait, m: Method, plant: Plant, year: number): number | null {
+  const every = new Map(p.captures.map((c) => [c.id, c.count]));
+  return fromImages(p, t, { ...m, how: "model", model: null }, plant, year, every).n;
+}
+
+/** Whether a person, or the agent, has completed an image for the trait's subject. */
+export const isLabeled = (p: Program, t: Trait, image: string): boolean =>
+  once(p, `labeled/${t.subject}`, () => new Set(p.labelings.filter((l) => l.subject === t.subject).flatMap((l) => l.images.slice(0, l.completed).map((i) => imageId(l.capture, i))))).has(image);
+
+export function resultOf(p: Program, id: string, year: number): Result {
+  return once(p, `result/${id}/${year}`, () => {
+    const t = index(p).trait.get(id) as Trait;
+    const m = methodNow(p, id);
+    const none = (plant: Plant, blank: string): PlantValue => ({ plant, n: null, images: 0, blank });
+    const own = p.plants.filter((x) => x.crop === t.crop && p.orchards.some((o) => o.id === x.orchard && o.listed));
+    const read = m ? readBy(p, t, m) : new Map<string, number>();
+    const rows = new Map(p.references.filter((r) => r.trait === id && yearOf(r.on) === year).flatMap((r) => r.rows).map((r) => [r.plant, r.value]));
+    const parts = m?.how === "traits" ? t.of.map((of) => new Map(resultOf(p, of, year).values.map((v) => [v.plant.id, v]))) : [];
+    const clouds = new Set(p.rasters.filter((r) => (r.kind === "Point cloud" || r.kind === "Canopy height model") && yearOf(r.day) === year).map((r) => r.orchard));
+    const values = own.flatMap((plant): PlantValue[] => {
+      const out = p.excluded.get(`${id}/${plant.id}`);
+      if (out) return [none(plant, "Excluded")];
+      if (!m) return [none(plant, "Not measured yet")];
+      if (m.how === "field") { const n = rows.get(plant.id); return n === undefined ? [none(plant, "Not from images")] : [{ plant, n, images: 0 }]; }
+      if (m.how === "traits") {
+        const [a, b] = parts.map((x) => x.get(plant.id));
+        if (!a || !b) return [];
+        return a.n === null || b.n === null ? [none(plant, a.blank ?? b.blank ?? NO_IMAGE)] : [{ plant, n: a.n / b.n, images: a.images + b.images }];
+      }
+      if (m.how === "points") {
+        if (!clouds.has(plant.orchard)) return [];
+        if (plant.state === "dead") return [none(plant, "Dead")];
+        return noise(seed(plant.id), 77) < 0.006 ? [none(plant, "Too few points")] : [{ plant, n: truthOf(p, t, plant, year) + t.allowed * 1.05 * spread(seed(plant.id), 13), images: 1 }];
+      }
+      const visited = p.captures.some((c) => c.orchard === plant.orchard && captureYear(p, c) === year && c.scene === index(p).subject.get(t.subject ?? "")?.scene);
+      if (!visited) return [];
+      if (plant.state === "dead") return [none(plant, "Dead")];
+      return [{ plant, ...fromImages(p, t, m, plant, year, read) }];
+    });
+    const blanks = new Map<string, PlantValue[]>();
+    for (const v of values) if (v.blank) blanks.set(v.blank, [...(blanks.get(v.blank) ?? []), v]);
+    if (blanks.size > 12) throw new Error("A blank has a reason of its own kind");
+    return { trait: t, year, method: m, values, measured: values.filter((v) => v.n !== null).length, blanks: [...blanks].sort((a, b) => b[1].length - a[1].length) };
+  });
+}
+
+/** The years a trait has a value in, the last first. */
+export const yearsMeasured = (p: Program, id: string, years: number[]): number[] => years.filter((y) => resultOf(p, id, y).measured > 0).sort((a, b) => b - a);
+
+/** A value as a person reads it, with its unit. */
+export function sayValue(p: Program, t: Trait, v: Pick<PlantValue, "n" | "day" | "beyond">, bare = false): string {
+  if (v.n === null) return "";
+  if (t.kind === "date") return v.day ? `${v.beyond === "before" ? "Before " : v.beyond === "after" ? "After " : ""}${day(v.day)}` : `${v.n.toFixed(0)} d`;
+  if (t.kind === "category") return index(p).subject.get(t.subject ?? "")?.values[Math.round(v.n)]?.name ?? "";
+  if (t.kind === "presence") return v.n >= 0.5 ? "Yes" : "No";
+  if (t.kind === "rating") return v.n % 1 ? v.n.toFixed(1) : String(v.n);
+  const digits = t.kind === "count" || t.kind === "percent" || v.n >= 100 ? 0 : 1;
+  return `${v.n.toFixed(digits)}${bare || !t.unit ? "" : t.unit === "%" ? "%" : ` ${t.unit}`}`;
+}
+/** A difference in the trait's unit. */
+export const sayGap = (t: Trait, n: number): string =>
+  t.kind === "date" ? `${n.toFixed(0)} d` : t.kind === "percent" ? `${n.toFixed(0)} points` : `${n.toFixed(1)}${t.unit ? ` ${t.unit}` : ""}`;
+
+/** How many plants of an evaluation lie within the allowed error, or agree where the answer is a level or a name. */
+export const isClose = (t: Trait, x: { value: number; truth: number }): boolean =>
+  t.allowed ? Math.abs(x.value - x.truth) <= t.allowed : Math.round(x.value) === Math.round(x.truth);
+export function judged(p: Program, e: Evaluation): { within: number; of: number; validated: boolean; why: string } {
+  const t = index(p).trait.get(e.trait) as Trait;
+  const within = e.plants.filter((x) => isClose(t, x)).length;
+  const of = e.plants.length;
+  const enough = of >= e.needPlants;
+  return { within, of, validated: enough && within >= e.need && !e.stale, why: `${within} of ${of} plants within ${t.allowed ? sayGap(t, t.allowed) : "one level"}, needs ${e.need}` };
+}
+
+export interface Standing { state: "validated" | "not validated" | "not evaluated" | "by people" | "reference" | "none"; evaluation: Evaluation | null; why: string }
+/** Whether a trait's numbers can be trusted in an orchard and a year, and what would mend it. */
+export function standingOf(p: Program, id: string, orchard?: string, year?: number): Standing {
+  const m = methodNow(p, id);
+  if (!m) return { state: "none", evaluation: null, why: "No method measures this yet" };
+  if (m.how === "people") return { state: "by people", evaluation: null, why: "" };
+  if (m.how === "field") return { state: "reference", evaluation: null, why: "" };
+  if (m.how === "traits") {
+    const t = index(p).trait.get(id) as Trait;
+    const weak = t.of.find((of) => standingOf(p, of, orchard, year).state === "not validated" || standingOf(p, of, orchard, year).state === "not evaluated");
+    return weak ? { state: "not validated", evaluation: null, why: `${index(p).trait.get(weak)?.name} is not validated` } : { state: "validated", evaluation: null, why: "" };
+  }
+  const own = p.evaluations.filter((e) => e.trait === id).sort((a, b) => (a.on < b.on ? 1 : -1));
+  if (!own.length) return { state: "not evaluated", evaluation: null, why: "" };
+  const here = own.find((e) => (!orchard || e.orchards.includes(orchard)) && (!year || e.year === year));
+  if (!here) return { state: "not validated", evaluation: null, why: "this orchard and year are not in an evaluation" };
+  const j = judged(p, here);
+  return { state: j.validated ? "validated" : "not validated", evaluation: here, why: j.why };
+}

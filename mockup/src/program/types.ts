@@ -1,0 +1,191 @@
+import type { Day } from "./dates";
+import type { Season } from "./names";
+
+/** Everything a breeding program holds, as the made-up programs keep it in memory. A count, a state
+ *  and what is out of date are worked out from these and never stored beside them. */
+
+export type ProgramId = "first" | "empty" | "small" | "large" | "trouble";
+
+export type Kind =
+  | "project" | "database" | "app" | "crop" | "orchard" | "block" | "plant" | "accession" | "family" | "person"
+  | "dataset" | "capture" | "flight" | "camera" | "image" | "raster" | "sample" | "plan"
+  | "subject" | "trait" | "method" | "label" | "labeling" | "proposals" | "run" | "sweep" | "model" | "inference"
+  | "evaluation" | "reference" | "result" | "export" | "selection" | "agentplan" | "instruction" | "chat"
+  | "file" | "report" | "flag" | "page";
+
+/** A thing of the program, named by its kind and its id. */
+export interface Ref { kind: Kind; id: string }
+export const ref = (kind: Kind, id: string): Ref => ({ kind, id });
+
+/** Who did something, and when. */
+export interface Act { by: string; on: Day }
+/** Something that is not what it was. */
+export interface Was { from: string; on: Day }
+
+export interface Person { id: string; name: string; team: string; maySend: boolean }
+
+export interface ProjectRow {
+  id: string; name: string; place: string; crops: string[]; orchards: number; images: number; opened: Day;
+  state: "here" | "archived" | "no drive" | "gone" | "elsewhere"; since?: Day; by?: string;
+}
+
+export interface Database {
+  id: string; name: string; system: string; address: string; crops: string[]; read: Day; answers: boolean;
+  /** Plants that changed there since it was last read, and what about them. */
+  changes: { plant: string; what: string }[];
+}
+export interface FieldApp { name: string; system: string; address: string; signedIn: boolean; read: Day; waiting: number }
+
+export interface Crop { id: string; name: string; plant: "tree" | "bush"; database: string | null; inApp: boolean; found: boolean }
+export interface Orchard {
+  id: string; name: string; sits: string; crops: string[]; rows: number; perRow: number;
+  /** Meters between plants in a row, and between rows. */
+  apart: [number, number];
+  blocks: number; planted: number; trials: { name: string; year: number }[];
+  placed: boolean; listed: boolean; found: boolean; map: string; changed?: Day;
+}
+export interface Family { id: string; seed: string; pollen: string | null; changed?: Was }
+export interface Accession { id: string; name: string; crop: string; family: string | null; renamed?: Was; like?: string }
+export interface Plant {
+  id: string; orchard: string; plot: number; row: number; col: number; block: number; crop: string;
+  accession: string | null; nth: number; of: number;
+  state: "alive" | "dead" | "replaced"; since?: Day; next?: string; setBy?: Act; gone?: boolean;
+  found?: { on: Day; reviewed: boolean };
+}
+
+export type Scene = "branch" | "stems" | "nuts" | "tree" | "fruit" | "row" | "cluster" | "leaf" | "aerial";
+export type From = "hand" | "golf cart" | "drone" | "lab";
+export interface Camera { id: string; name: string; size: [number, number]; known: boolean }
+export interface Dataset {
+  id: string; name: string; folder: string; place: string; crops: string[]; read: Day;
+  state: "here" | "no drive" | "gone" | "moved" | "another" | "unreadable";
+  why?: string; moved?: string; changed?: { files: number; on: Day };
+}
+/** The images one camera took in one orchard on one day. Its images are rows made from it on demand. */
+export interface Capture {
+  id: string; dataset: string; orchard: string; day: Day; camera: string; from: From; scene: Scene;
+  /** The plants in the order they were photographed; an image shows the next `each` of them, `sides` times. */
+  plants: string[]; each: number; sides: number; count: number;
+  flight?: string; by: string;
+  match: "file name" | "field app" | "position" | "table" | null;
+  added?: { images: number; on: Day };
+}
+export interface Flight { id: string; dataset: string; day: Day; n: number; orchards: string[]; camera: string; outside: string[] }
+export interface Raster {
+  id: string; kind: "Orthomosaic" | "Canopy height model" | "Surface model" | "Ground model" | "Point cloud";
+  flight: string; orchard: string; day: Day; cm: number; map: string | null; above: "ground" | "sea level" | null;
+  off: number; here: boolean; redone?: Day; gaps: string[]; areas: number;
+}
+export interface Sample { id: string; n: number; plant: string | null; accession: string | null; orchard: string; picked: Day; capture: string; i: number }
+
+/** What is true of one image and not of the rest of its capture. */
+export interface ImageNote {
+  unreadable?: string; blurred?: boolean; undated?: boolean; unmatched?: "never" | "none near"; removed?: Act & { why: string };
+  scale?: "none" | "by agent" | "changed"; plant?: { id: string; by?: string; app?: number; better?: string };
+  changed?: Day; labels?: "not loaded" | "not saved"; areas?: boolean; unseen?: string;
+}
+export interface Image {
+  id: string; capture: string; i: number; name: string; plants: string[]; sample: string | null; note: ImageNote; photo: Photo | null;
+}
+/** One of the twelve photographs, with the labels drawn on it. */
+export interface Photo { url: string; small: string; size: [number, number]; scene: Scene; shapes: { subject: string; value: string | null; polygon: Point[] }[] }
+
+export type Point = [number, number];
+export interface Value { id: string; name: string; key: string; color: string; renamed?: Was }
+export interface Subject { id: string; name: string; crop: string; drawn: "box" | "polygon" | "point" | "whole image"; values: Value[]; scene: Scene; color: string; season?: Season }
+
+export type TraitKind =
+  | "date" | "percent" | "size" | "count" | "rating" | "category" | "presence" | "3D size"
+  | "from other traits" | "not from images" | "number";
+export type How = "people" | "model" | "points" | "traits" | "custom" | "field";
+export interface Trait {
+  id: string; name: string; crop: string; kind: TraitKind; means: string; subject: string | null;
+  unit: string; value: string | null; level: number; levels: string[]; allowed: number; of: string[];
+  mean: number; between: number; within: number;
+  confirmed: Act | null; revoked?: Day; redefined?: Was; missing?: string; small?: boolean;
+  inDatabase: boolean; imageVersion: boolean; repeats: boolean; examples: boolean;
+}
+export interface Method {
+  id: string; trait: string; version: number; how: How; steps: string[]; model: string | null; made: Act;
+  state: "in use" | "earlier" | "proposed"; why: string; threshold: number | null;
+}
+
+/** Which images of a capture are labeled with a subject, and by whom. */
+export interface Labeling {
+  id: string; subject: string; capture: string; images: number[]; completed: number; by: string; on: Day;
+  /** How many of its first images the agent labeled and nobody has reviewed. */
+  byAgent: number; second?: { by: string; images: number; differ: number; open: number }; versions: { n: number; by: string; on: Day; changed: number }[];
+  seconds: number; strange: number; changedSince?: number[];
+}
+/** Shapes the agent offers on some images of a capture. */
+export interface Proposals { id: string; subject: string; capture: string; images: number[]; by: string; on: Day; removed?: Act }
+
+export interface Shape {
+  id: string; subject: string; value: string | null; at: { box?: [number, number, number, number]; polygon?: Point[]; point?: Point };
+  layer: string; by: string; on: Day; sure: number | null;
+  review: { what: "Accepted" | "Rejected"; by: string; on: Day } | null; edited?: Act; flag?: string;
+}
+
+export interface Parameter { name: string; value: string; why: string; from: Ref | null; by: string; on: Day; was?: string; bad?: string }
+export type Side = "Train" | "Val" | "Holdout";
+export interface Run {
+  id: string; n: number; subject: string; trait: string; by: string; on: Day; minutes: number;
+  state: "running" | "stopping" | "completed" | "canceled" | "stopped early" | "failed" | "interrupted";
+  stopped?: string; why?: string; epoch: number; epochs: number; best: number; score: number; curve: number[];
+  labelings: string[]; params: Parameter[]; model: string | null; sweep: string | null;
+  changed?: number; moved?: string[]; cleared?: boolean;
+}
+export interface Sweep { id: string; n: number; subject: string; trait: string; over: string; unit: string; by: string; on: Day; of: number; trials: { value: number; score: number }[] }
+export interface Model {
+  id: string; n: number; trait: string; subject: string; run: string | null; architecture: string; on: Day; by: string;
+  from: string | null; record: boolean; inUse: boolean; state: "here" | "gone" | "changed"; score: number; size: number;
+}
+export interface Inference {
+  id: string; model: string; trait: string; captures: string[]; by: string; on: Day; threshold: number;
+  done: number; of: number; state: "completed" | "running" | "interrupted" | "paused"; added: number;
+}
+export interface Evaluation {
+  id: string; trait: string; method: string; on: Day; by: string; orchards: string[]; year: number; against: string;
+  plants: { plant: string; value: number; truth: number }[]; need: number; needPlants: number; why: string; stale?: string; gone?: boolean;
+}
+export interface Reference {
+  id: string; name: string; trait: string; on: Day; by: string; unit: string | null; source: "field app" | "table" | "tray";
+  rows: { plant: string; value: number }[]; unmatched: string[]; changed?: { rows: number; on: Day };
+}
+export interface Export {
+  id: string; name: string; of: Ref; on: Day; by: string; to: "file" | "field app" | "upload sheet" | "plant database"; rows: number;
+  state: "saved" | "awaiting" | "accepted" | "returned" | "gone"; accepted?: Day; why?: string; changed?: string[];
+}
+export interface Selection { id: string; plant: string; mark: "Keep" | "Cross" | "Drop"; why: string; by: string; on: Day; moved?: boolean }
+export interface CapturePlan {
+  id: string; orchard: string; day: Day; traits: string[]; plants: number; sides: number; far: number; from: From; by: string; on: Day; sent?: Day; stale?: boolean;
+}
+export interface Step { id: string; name: string; needs: string; state: "done" | "now" | "next" | "skipped" | "paused"; why?: string; on?: Ref }
+export interface AgentPlan { id: string; name: string; on: Day; steps: Step[]; edited?: string; chat: string }
+export interface Instruction { id: string; text: string; by: string; on: Day; edited?: Act; against?: string }
+export interface Message { from: "person" | "agent"; text: (string | Ref)[] }
+export interface Chat { id: string; name: string; on: Day; messages: Message[]; working?: boolean; waits?: string }
+export interface ProjectFile { id: string; name: string; folder: string; kind: "table" | "text" | "picture" | "other"; size: number; on: Day; edited?: Day; here: boolean; by: string; of?: Ref }
+export interface IssueReport { id: string; on: Day; text: string; by: string; saved?: Day }
+export interface Flag { id: string; image: string; item: number; text: string; by: string; on: Day; resolved?: Act }
+export interface Event { id: string; on: Day; text: (string | Ref)[]; isNew: boolean }
+export interface Deed { id: string; on: Day; by: string; what: string; of: Ref | null }
+export interface System { gpu: string | null; memory: number; used: number; disk: number; diskLeft: number }
+
+export interface Program {
+  id: ProgramId; today: Day; me: string | null;
+  projects: ProjectRow[]; open: string | null; seasonStarts: string;
+  people: Person[]; databases: Database[]; app: FieldApp | null;
+  crops: Crop[]; orchards: Orchard[]; families: Family[]; accessions: Accession[]; plants: Plant[];
+  cameras: Camera[]; datasets: Dataset[]; captures: Capture[]; flights: Flight[]; rasters: Raster[]; samples: Sample[];
+  notes: Map<string, ImageNote>; photos: Map<string, Photo>;
+  subjects: Subject[]; traits: Trait[]; methods: Method[];
+  labelings: Labeling[]; proposals: Proposals[]; flags: Flag[];
+  runs: Run[]; sweeps: Sweep[]; models: Model[]; inferences: Inference[];
+  evaluations: Evaluation[]; references: Reference[]; exports: Export[]; selections: Selection[];
+  capturePlans: CapturePlan[]; agentPlans: AgentPlan[]; instructions: Instruction[]; rules: string[]; chats: Chat[];
+  files: ProjectFile[]; reports: IssueReport[]; events: Event[]; fixed: { text: string; on: Day }[]; system: System;
+  /** The review queue as it was last built: for which subject, and with which model. */
+  queue: { subject: string; model: string; on: Day } | null;
+  agentReady: boolean; excluded: Map<string, string>;
+}

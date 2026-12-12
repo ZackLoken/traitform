@@ -1,0 +1,18 @@
+/** A day as `2026-03-10`, which sorts as text. */
+export type Day = string;
+
+const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+const AT = 864e5;
+
+export const TODAY: Day = "2026-11-16";
+export const yearOf = (d: Day): number => Number(d.slice(0, 4));
+const stamp = (d: Day): number => Date.UTC(yearOf(d), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10)));
+export const later = (d: Day, days: number): Day =>
+  new Date(stamp(d) + Math.round(days) * AT).toISOString().slice(0, 10);
+export const between = (a: Day, b: Day): number => (stamp(b) - stamp(a)) / AT;
+
+/** A day as a person reads it, with its year unless it is this year's. */
+export function day(d: Day, year = d.slice(0, 4) !== TODAY.slice(0, 4)): string {
+  return `${MONTHS[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8, 10))}${year ? `, ${d.slice(0, 4)}` : ""}`;
+}
+export const month = (d: Day): string => MONTHS[Number(d.slice(5, 7)) - 1];
