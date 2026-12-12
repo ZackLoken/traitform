@@ -19,6 +19,7 @@ function filled(cell: Cell, fills: Carrier["fills"]): string {
 export async function cells(seat: Seat): Promise<Line[]> {
   const carried = await seat.carriers();
   const address = () => seat.page.evaluate(() => location.search);
+  const words = () => seat.page.evaluate(() => document.body.innerText);
   const out: Line[] = [];
   for (const cell of CELLS.filter((c) => c.in === seat.program)) {
     const line = (wrong: string | null) => out.push({ kind: "cell", where: seat.program, name: cell.key, wrong });
@@ -33,17 +34,28 @@ export async function cells(seat: Seat): Promise<Line[]> {
     if (!c) { line("nothing in this program is in this state"); continue; }
     await seat.go(c.to as To);
     const asked: Asked = { key: cell.key, words: filled(cell, c.fills), step: cell.step, end: cell.end, click: !!cell.opens };
-    const was = await address();
+    const was = [await address(), cell.opens && await words()].join();
     const got: Answer = await seat.page.evaluate(findState, asked);
     await seat.settle();
     const now = new URLSearchParams(await address());
     const wrong = !got.words ? [`"${asked.words}" is not in view on ${cell.at}${got.near ? `, which says: ${got.near}` : ""}`] : [
-      ...(got.step ? [] : [`no ${cell.step} beside it`]), ...(got.end ? [] : [`it does not say: ${cell.end}`]),
-      ...(!cell.opens ? [] : !got.link ? [`its words are no link, and should open ${cell.opens}`] : was === `?${now}` || (c.go && now.get("page") !== c.go.page) ? [`its words do not lead to ${cell.opens}`] : []),
+      ...(got.step === "works" ? [] : [`${cell.step} beside it ${got.step}`]), ...(got.end ? [] : [`it does not say: ${cell.end}`]),
+      ...(!cell.opens ? [] : !got.link ? [`its words are no link, and should open ${cell.opens}`] : was === [await address(), await words()].join() || (c.go && now.get("page") !== c.go.page) ? [`its words do not lead to ${cell.opens}`] : []),
     ];
     line(wrong.length ? wrong.join("; ") : null);
   }
   return out;
+}
+
+/** What is not there yet and what cannot be found are told apart: for every part, other words and another step. */
+export function toldApart(): Line[] {
+  const of = new Map(CELLS.map((c) => [c.key, c]));
+  return [...new Set(CELLS.map((c) => c.part))].flatMap((part): Line[] => {
+    const [none, lost] = [of.get(`${part}/none`), of.get(`${part}/not_found`)];
+    if (!none?.says || !lost?.says) return [];
+    const same = none.says === lost.says ? "the same words" : none.step && none.step === lost.step ? `the same step, ${none.step}` : null;
+    return [{ kind: "cell", where: "all", name: `${part}, none and not found apart`, wrong: same && `both have ${same}` }];
+  });
 }
 
 /** Every page of the row, reached as a person reaches it, and the panes by their buttons and keys. */
@@ -92,14 +104,15 @@ export async function byLink(seat: Seat): Promise<Set<string>> {
   const reached = new Set<string>();
   const asked = new Set<string>();
   const waits: To[] = PAGES.filter((x) => seat.program !== "first" ? x.row === "yes" || x.id === "projects" : x.id === "projects").map((x) => ({ page: x.id }));
-  if (seat.program !== "first") waits.push({ page: "project/overview", panes: ["notifications", "agent"] });
+  if (seat.program !== "first") waits.push({ page: "project/overview", panes: ["notifications", "agent"] }, ...await seat.ask((p) => p.selections.slice(0, 1).map((x) => ({ page: "project/plant", of: x.plant }))));
+  const come = async (to: To) => { await seat.go(to); for (const more of await seat.page.locator(".more").all()) await more.click(); };
   while (waits.length) {
     const from = waits.shift() as To;
-    await seat.go(from);
+    await come(from);
     const targets = await seat.page.evaluate(() => [...new Set([...document.querySelectorAll<HTMLElement>("[data-to]")].filter((x) => x.getClientRects().length).map((x) => x.dataset.to as string))]);
     for (const to of targets.filter((x) => !asked.has(x) && x !== from.page)) {
       asked.add(to);
-      await seat.go(from);
+      await come(from);
       await seat.page.locator(`[data-to="${to}"]`).first().click();
       await seat.settle();
       if ((await seat.at()) !== to) continue;
@@ -138,7 +151,9 @@ export async function looks(seat: Seat, wide: number): Promise<Line[]> {
   for (const to of await views(seat)) {
     seat.errors.length = 0;
     await seat.go(to);
-    const wrong = [...seat.errors.map((x) => `error: ${x}`), ...await seat.page.evaluate(spoiled)];
+    let bad = await seat.page.evaluate(spoiled);
+    if (bad.length) { await seat.page.waitForTimeout(400); bad = await seat.page.evaluate(spoiled); }
+    const wrong = [...seat.errors.map((x) => `error: ${x}`), ...bad];
     out.push({ kind: "look", where: `${seat.program} at ${wide}`, name: sayTo(to), wrong: wrong.length ? `${wrong.slice(0, 5).join("; ")}${wrong.length > 5 ? `; and ${wrong.length - 5} more` : ""}` : null });
   }
   return out;
@@ -185,8 +200,8 @@ export async function counts(seat: Seat): Promise<Line[]> {
   await seat.go({ page: "project/orchards" });
   agree("images, in the list of orchards", Object.values(await column(seat, "Images")), images);
   agree("plants, orchard by orchard", await over({ page: "project/orchards" }, "Plant/many"), await read({ page: "project/orchards" }, "Plant/many"));
-  const labels = await read({ page: "annotate/labels" }, "Annotation/many");
-  agree("labels, orchard by orchard", await over({ page: "annotate/labels" }, "Annotation/many"), labels);
+  const labels = await read({ page: "annotate/labels" }, "Label/many");
+  agree("labels, orchard by orchard", await over({ page: "annotate/labels" }, "Label/many"), labels);
   await seat.go({ page: "annotate/labels" });
   agree("labels, date by date", Object.values(await column(seat, "Labels")).slice(0), labels);
   await seat.go({ page: "results/traits" });
@@ -198,34 +213,55 @@ export async function counts(seat: Seat): Promise<Line[]> {
   return out;
 }
 
-/** What a command did on a page that holds it. */
-export interface Tried { program: string; page: string; how: "acts" | "refuses" | "not built" | "dead"; shown: Shown }
-/** How often a command that acts is clicked in one program before it is taken to act on its other pages too. */
-const ENOUGH = 3;
+/** What a command did on a page that holds it, and the page it led to. */
+export interface Tried { program: string; page: string; how: "acts" | "refuses" | "not built" | "dead"; shown: Shown; led?: string }
+/** A page to look for commands on, and the command to click first, for one that stands there only afterward. */
+interface Stand { to: To; first?: string }
+/** The key pressed before a command so that it has something to change. */
+const BEFORE: Record<string, string> = { "Fit Height": "w", "Fit Width": "f" };
 /** Find every command on every page, and click each that says it can act. */
 export async function commands(seat: Seat, into: Map<string, Tried[]>): Promise<void> {
+  const mine = (name: string) => (into.get(name) ?? []).filter((t) => t.program === seat.program);
   const add = (name: string, t: Tried) => into.set(name, [...(into.get(name) ?? []), t]);
-  const places: To[] = seat.program === "first" ? [{ page: "projects" }, { page: "projects", panes: ["help"] }] : [...PAGES.map((x): To => ({ page: x.id })), ...["agent", "notifications", "help"].map((x): To => ({ page: "project/overview", panes: [x] }))];
   const { page } = seat;
+  const none = seat.program === "first";
+  const special = await seat.ask((p) => { const l = p.labelings.find((x) => x.second?.open); return [{ of: p.flags.find((f) => !f.resolved)?.image }, { of: l && `${l.capture}-${l.images[0] + 1}`, subject: l?.subject }].filter((x) => x.of); });
+  const usual: Stand[] = (none ? ["projects"] : PAGES.map((x) => x.id)).map((x) => ({ to: { page: x } }));
+  for (const x of none ? ["help"] : ["agent", "notifications", "help"]) usual.push({ to: { page: homeOf(seat.program), panes: [x] } });
+  const rarer: Stand[] = none ? [] : [
+    ...(await views(seat)).map((to) => ({ to })), ...special.map((x) => ({ to: { page: "annotate/image", ...x } })),
+    { to: { page: "project/overview", panes: ["agent"] }, first: "Collapse" }, { to: { page: "project/plant" }, first: "Show in field" }, { to: { page: "project/history", find: "Nov" } },
+  ];
   const more = page.getByRole("button", { name: "More actions", exact: true });
-  for (const to of places) {
-    const held = await page.evaluate(() => { const { folded, heights, wide } = window.mockup.app.getState(); return { folded, heights, wide }; });
-    const come = async (): Promise<boolean> => { await page.evaluate((x) => window.mockup.app.setState(x), held); await seat.go(to); const open = await more.isVisible(); if (open) await more.click(); return open; };
+  const act = (name: string, listed = false) => page.locator(listed ? ".menu [role^=menuitem]" : `[data-command="${name}"]:not([aria-disabled])`).filter({ hasText: listed ? name : "" }).first();
+  const laid = await page.evaluate(() => { const { folded, heights, wide } = window.mockup.app.getState(); return { folded, heights, wide }; });
+  for (const { to, first, once } of [...usual.map((x) => ({ ...x, once: false })), ...rarer.map((x) => ({ ...x, once: true }))]) {
+    const come = async (): Promise<boolean> => {
+      await page.keyboard.press("Escape");
+      await page.evaluate((x) => window.mockup.app.setState(x), laid);
+      await seat.go(to);
+      if (first && await act(first).isVisible()) { await act(first).click(); await seat.settle(); }
+      const open = await more.isVisible();
+      if (open) await more.click();
+      return open;
+    };
     await come();
+    const here = await seat.at();
     const shown = new Map((await page.evaluate(commandsShown)).reverse().map((x) => [`${x.name}/${x.why}`, x]));
     for (const x of shown.values()) {
+      if (once && mine(x.name).some((t) => t.how === "acts" || x.why !== null)) continue;
       if (x.why !== null) { add(x.name, { program: seat.program, page: to.page, how: x.why === "Not built yet" ? "not built" : x.why ? "refuses" : "dead", shown: x }); continue; }
-      if ((into.get(x.name) ?? []).filter((t) => t.program === seat.program && t.how === "acts").length >= ENOUGH) continue;
       const open = await come();
       if (!x.more && open) await page.keyboard.press("Escape");
-      const was = await page.evaluate(sight);
-      await page.locator(x.more ? ".menu [role^=menuitem]" : `[data-command="${x.name}"]:not([aria-disabled])`).filter({ hasText: x.more ? x.name : "" }).first().click({ timeout: 3000 });
-      await page.waitForTimeout(40);
+      if (BEFORE[x.name]) await page.keyboard.press(BEFORE[x.name]);
       await seat.settle();
-      add(x.name, { program: seat.program, page: to.page, how: (await page.evaluate(sight)) === was ? "dead" : "acts", shown: x });
-      await page.keyboard.press("Escape");
+      const was = await page.evaluate(sight);
+      const chosen = ["Select", "Pan"].includes(x.name) && await act(x.name).getAttribute("aria-pressed") === "true";
+      await act(x.name, x.more).click({ timeout: 3000 });
+      await seat.settle();
+      const led = await seat.at();
+      add(x.name, { program: seat.program, page: to.page, how: chosen || (await page.evaluate(sight)) !== was ? "acts" : "dead", shown: x, led: led === here ? undefined : led });
     }
-    if (!shown.size) await page.keyboard.press("Escape");
   }
 }
 const KEYS: Record<string, string> = { up: "Up", down: "Down", left: "Left", right: "Right", space: "Space", enter: "Enter", delete: "Delete" };
@@ -241,7 +277,7 @@ export function judged(tried: Map<string, Tried[]>): Line[] {
       const told = all.find((t) => t.shown.tip.includes("  "))?.shown.tip.split("  ")[1] ?? "";
       const wrong = [
         ...(all.length ? [] : ["on no page"]), ...say("not built yet", "not built"), ...say("a click changes nothing", "dead"),
-        ...(all.length && !icon.split(" ").includes(`lucide-${c.icon}`) ? [`its icon is ${icon.replace(/lucide lucide-|\bi\b/g, "").trim() || "none"} and the sheet's is ${c.icon}`] : []), ...(all.length && c.key && told !== keyed(c.key) ? [`its key is ${told || "not said"} and the sheet's is ${c.key}`] : []),
+        ...(icon && !icon.split(" ").includes(`lucide-${c.icon}`) ? [`its icon is ${icon.replace(/lucide lucide-|\bi\b/g, "").trim()} and the sheet's is ${c.icon}`] : []), ...(all.length && c.key && told !== keyed(c.key) ? [`its key is ${told || "not said"} and the sheet's is ${c.key}`] : []),
       ];
       return { kind: "command", where: "all", name: c.name, wrong: wrong.join("; ") || null };
     }),

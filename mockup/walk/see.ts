@@ -1,7 +1,7 @@
 /** What is read off the window, in the browser. Each function is sent to the page as it stands, so it uses nothing from outside itself. */
 
 export interface Asked { key: string; words: string; step?: string; end?: string; click: boolean }
-export interface Answer { words: boolean; near: string; step: boolean; end: boolean; link: boolean }
+export interface Answer { words: boolean; near: string; step: string; end: boolean; link: boolean }
 
 /** Look for a state's words on the page, through every row of its lists, with the step and the end they stand with. */
 export async function findState(a: Asked): Promise<Answer> {
@@ -30,12 +30,13 @@ export async function findState(a: Asked): Promise<Answer> {
     if (found) break;
     list.scrollTop = 0;
   }
-  if (!found) return { words: false, near: [...new Set(near)].slice(0, 3).join(" | "), step: false, end: false, link: false };
+  if (!found) return { words: false, near: [...new Set(near)].slice(0, 3).join(" | "), step: "", end: false, link: false };
   const steps = a.step ? [...found.querySelectorAll(`[data-command="${a.step}"]`), ...document.querySelectorAll(`[data-command="${a.step}"]`)] : [];
-  const link = found.querySelector<HTMLElement>("button.words");
+  const step = steps.find(seen) as HTMLElement | undefined;
+  const link = found.querySelector<HTMLElement>("button.words") ?? found.closest<HTMLElement>("button");
   const end = a.end?.toLowerCase();
   const answer = {
-    words: true, near: "", link: !!link, step: !a.step || steps.some(seen),
+    words: true, near: "", link: !!link, step: !a.step ? "works" : !step ? "is not there" : step.hasAttribute("aria-disabled") ? `cannot act: ${step.dataset.why}` : "works",
     end: !end || found.querySelector<HTMLElement>(".words")?.dataset.tip?.toLowerCase() === end || [...document.querySelectorAll("[data-page] *, [data-pane] *")].some((el) => text(el).toLowerCase() === end),
   };
   if (a.click) { look(); link?.click(); await rest(); }
@@ -79,6 +80,12 @@ export function spoiled(): string[] {
       bad.push(`over each other: ${a.text.slice(0, 30)} and ${b.text.slice(0, 30)}`);
     }
   });
+  for (const canvas of document.querySelectorAll("canvas")) {
+    const r = canvas.getBoundingClientRect();
+    if (r.width < 2 || r.bottom < 0 || r.top > innerHeight || canvas.dataset.engine) continue;
+    const at = canvas.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data;
+    if (at && !at.some((x, i) => i % 4 === 3 && x > 0)) bad.push("a picture is blank");
+  }
   if (document.documentElement.scrollWidth > innerWidth + 1) bad.push("the window scrolls sideways");
   if (!document.querySelector<HTMLElement>("[data-page]")?.innerText.trim()) bad.push("the page is blank");
   const row = document.querySelector(".thin");
