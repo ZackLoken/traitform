@@ -473,10 +473,19 @@ export async function refused(seat: Seat, texts: Said[], real: string, only: str
 
 /** The refusals another check of the walk answers: the tasks that do what the line asks. */
 const BY_TASK: Record<string, number[]> = { R32: [2], R33: [1, 2, 3, 4, 5, 8, 11, 58], R35: [5], R42: [12], R43: [8] };
+/** The refusals answered by every line of another kind. */
+const BY_KIND: Record<string, string> = { R65: "task", R67: "command", R81: "cell", R86: "command" };
 /** One line for each refusal a script can check, over every program it can happen in. */
-export function refusals(got: Map<string, Map<string, Found>>, tasks: Line[], only: string[]): Line[] {
+export function refusals(got: Map<string, Map<string, Found>>, walked: Line[], only: string[]): Line[] {
+  const tasks = walked.filter((x) => x.kind === "task");
   return REFUSALS.filter((x) => !only.length || only.includes(x.id)).map(({ id, words: w }): Line => {
     const line = (wrong: string | null, how?: string): Line => ({ kind: "refusal", where: "all", name: `${id} ${w.slice(0, 60)}`, wrong, how });
+    const kind = BY_KIND[id];
+    if (kind) {
+      const own = walked.filter((x) => x.kind === kind);
+      const bad = own.filter((x) => x.wrong);
+      return line(!own.length ? `its ${kind} lines were not walked` : bad.length ? `${bad.length} of ${own.length} ${kind} lines do not hold` : null, `by every ${kind} line`);
+    }
     const by = BY_TASK[id];
     if (by) {
       const own = tasks.filter((x) => by.some((n) => x.name.startsWith(`${n} `)));

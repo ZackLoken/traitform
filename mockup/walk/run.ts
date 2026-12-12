@@ -77,7 +77,7 @@ try {
     const led = (id: string) => [...tried].find(([, all]) => all.some((t) => t.led === id))?.[0];
     if (only.has("pages")) put(PAGES.map((x): Line => ({ kind: "page", where: "all", name: `${x.id} by a link`, wrong: linked.has(x.id) || led(x.id) ? null : "no name and no command on any page leads there", how: linked.has(x.id) ? undefined : `by ${led(x.id)}` })));
     if (only.has("commands")) put(judged(tried, layout));
-    if (only.has("refusals")) put(refusals(turned, lines.filter((x) => x.kind === "task"), lineOf));
+    if (only.has("refusals")) put(refusals(turned, lines, lineOf));
   }
 } finally {
   await served.close();

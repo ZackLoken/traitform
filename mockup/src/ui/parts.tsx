@@ -2,7 +2,7 @@ import { type CSSProperties, type ReactNode, type UIEvent, useEffect, useLayoutE
 
 import { go, turn, useApp } from "../app/store";
 import { nameOf, pageOf, type Program, type Ref, same, sourceOf, usedBy } from "../program";
-import { asksFor, isWrong, ofPage, ofThing, type State } from "../states";
+import { asksFor, isWrong, ofPage, ofThing, type State, wordsOf } from "../states";
 import { count } from "../words";
 import { Command, Facts, Name, Needs, Says } from "./said";
 
@@ -132,18 +132,26 @@ export function needsFirst<T>(rows: T[], states: State[], refOf: (x: T) => Ref):
 interface ListProps<T> {
   label: string; rows: T[]; refOf: (x: T) => Ref; states: State[]; columns: Column<T>[]; first?: string; onHand?: (x: T) => void; tall?: number; hand?: string; before?: Column<T>[];
 }
+/** Whether the window is too narrow for a row to say two things beside each other. */
+function useNarrow(): boolean {
+  const [is, set] = useState(innerWidth < 1400);
+  useEffect(() => { const on = () => set(innerWidth < 1400); addEventListener("resize", on); return () => removeEventListener("resize", on); }, []);
+  return is;
+}
 /** A table of things: each by its name, what is true of it, and the step where something is wrong. */
 export function List<T>({ label, rows, refOf, states, columns, first = label, onHand, tall, hand, before = [] }: ListProps<T>) {
   const p = useApp((s) => s.program);
   const of = (x: T) => ofThing(states, refOf(x));
   const told = rows.some((x) => of(x).some((s) => !s.title));
+  const narrow = useNarrow();
+  const tight = narrow && rows.some((x) => { const own = of(x).filter((s) => !s.title); return own.length > 1 || own.some((s) => wordsOf(s).length > 36); });
   const all: Column<T>[] = [
     ...before,
     { name: first, get: (x) => { const s = of(x).filter((y) => y.title); return s.length ? s.map((y) => <Says key={y.key} s={y} plain />) : <Name of={refOf(x)} />; } },
     ...columns,
-    ...(told ? [{ name: "", get: (x: T) => <span className="told">{of(x).filter((s) => !s.title).map((s, i) => <Says key={`${s.key}${i}`} s={s} short />)}</span> }] : []),
+    ...(told ? [{ name: "", get: (x: T) => <span className={`told ${tight ? "stacked" : ""}`}>{of(x).filter((s) => !s.title).map((s, i) => <Says key={`${s.key}${i}`} s={s} short />)}</span> }] : []),
   ];
-  return <Table label={label} rows={rows} columns={all} keyOf={(x) => refOf(x).id} hand={hand} onHand={onHand ?? ((x) => turn({ of: refOf(x).id }, true))} onOpen={(x) => go(pageOf(p, refOf(x)))} tall={tall} />;
+  return <Table label={label} rows={rows} columns={all} keyOf={(x) => refOf(x).id} hand={hand} onHand={onHand ?? ((x) => turn({ of: refOf(x).id }, true))} onOpen={(x) => go(pageOf(p, refOf(x)))} tall={tall ?? (tight ? 46 : undefined)} />;
 }
 
 /** A name and what stands beside it. Nothing is drawn for one with nothing to say. */

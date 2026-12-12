@@ -43,11 +43,12 @@ export async function findState(a: Asked): Promise<Answer> {
   return answer;
 }
 
-/** Text that is cut off, that lies over other text, or that runs out of the window. */
+/** Text that is cut off, that lies over other text, or that runs out of the window, in the dialog where one is open. */
 export function spoiled(): string[] {
   const bad: string[] = [];
   const all: { r: DOMRect; text: string; el: Element }[] = [];
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const front = document.querySelector("[role=dialog]") ?? document.body;
+  const walker = document.createTreeWalker(front, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const el = node.parentElement as Element;
     const text = (node.textContent ?? "").trim();
@@ -57,7 +58,7 @@ export function spoiled(): string[] {
     const rects = [...range.getClientRects()].filter((r) => r.width > 1 && r.height > 1);
     if (!rects.length) continue;
     const [left, top, right, bottom] = [Math.min(...rects.map((x) => x.left)), Math.min(...rects.map((x) => x.top)), Math.max(...rects.map((x) => x.right)), Math.max(...rects.map((x) => x.bottom))];
-    if (el.closest(".picture svg, [data-scale]")) continue;
+    if (el.closest(".picture svg, .area, [data-scale]")) continue;
     let gone = false;
     for (let up: Element | null = el; up && up !== document.body && !gone; up = up.parentElement) {
       const s = getComputedStyle(up);

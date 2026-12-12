@@ -133,11 +133,12 @@ export async function dialogs(seat: Seat): Promise<To[]> {
     await seat.go(to);
     const more = seat.page.getByRole("button", { name: "More actions", exact: true });
     if (await more.isVisible()) await more.click();
+    const hand = await seat.page.evaluate(() => { const x = window.mockup.app.getState().hand; return x ? `${x.kind}:${x.id}` : undefined; });
     for (const { name, why } of await seat.page.evaluate(commandsShown)) {
       const key = ["Remove", "Import", "Edit", "Set plant"].includes(name) ? `${name}/${to.page}` : name;
       if (why !== null || !forms.has(name) || had.has(key)) continue;
       had.add(key);
-      out.push({ ...to, ask: name });
+      out.push({ ...to, ask: name, about: hand });
     }
     await seat.page.keyboard.press("Escape");
   }
