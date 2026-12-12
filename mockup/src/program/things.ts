@@ -116,7 +116,7 @@ export function pageOf(p: Program, { kind, id }: Ref): To {
     case "instruction": return { page: "project/plan", at: id };
     case "chat": return { page: "project/plan", panes: ["agent"] };
     case "file": return { page: "project/files", of: id };
-    case "flag": { const f = find(p.flags, id); return { page: "annotate/image", of: f?.image, at: f?.shape ?? undefined }; }
+    case "flag": { const f = find(p.flags, id); return { page: "annotate/image", of: f?.image, subject: f?.subject, at: f?.shape ?? undefined }; }
     default: return { page: id };
   }
 }

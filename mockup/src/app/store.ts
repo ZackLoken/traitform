@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-import { changed, emptyProgram, grownProject, historyOf, projectNow, largeProgram, type Names, type Photo, type Program, type Ref, smallProgram, troubledProgram, watched } from "../program";
+import { changed, emptyProgram, grownProject, historyOf, projectNow, largeProgram, type Names, pageOf, type Photo, type Program, type Ref, smallProgram, troubledProgram, watched } from "../program";
 import type { Step } from "./act";
 import { placeOf, settled } from "./places";
 import { type Canvas, type Draft, FRESH } from "../canvas/state";
@@ -41,7 +41,7 @@ interface App {
 }
 
 /** The last thing the person did before the program was opened here, which can still be taken back. */
-const pastOf = (p: Program): Step[] => (p.lately ? [{ name: p.lately.name, of: p.lately.of, before: p.lately.before, after: Object.fromEntries(Object.keys(p.lately.before).map((key) => [key, p[key as keyof Program]])), from: changed(p, p.lately.before), to: p }] : []);
+const pastOf = (p: Program): Step[] => (p.lately ? [{ name: p.lately.name, of: p.lately.of, at: pageOf(p, p.lately.of) ?? { page: "project/overview" }, before: p.lately.before, after: Object.fromEntries(Object.keys(p.lately.before).map((key) => [key, p[key as keyof Program]])), from: changed(p, p.lately.before), to: p }] : []);
 
 let names: Names;
 let photos: Photo[] = [];

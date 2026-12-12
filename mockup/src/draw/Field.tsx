@@ -104,7 +104,7 @@ function Map_({ w, h, paint }: { w: number; h: number; paint: Paint }) {
     const r = (canvas.current as HTMLCanvasElement).getBoundingClientRect();
     const [x, y] = [(e.clientX - r.left - view.x) / view.k, (e.clientY - r.top - view.y) / view.k];
     let best: Spot | null = null;
-    let far = Math.max(Math.min(ax, ay) * 0.6, 7 / view.k);
+    let far = Math.max(Math.min(ax, ay) * 0.6, 10 / view.k);
     for (const s of spots) { const d = Math.hypot(s.at[0] - x, s.at[1] - y); if (d < far) { far = d; best = s; } }
     return best;
   };

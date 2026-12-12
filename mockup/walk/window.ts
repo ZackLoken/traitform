@@ -47,7 +47,7 @@ export async function seat(served: Served, program: string, set: Setting, wide: 
   };
   return {
     page, program, errors, settle, go,
-    async startOver() { await go({ page: "projects" }); await page.evaluate(() => window.mockup.startOver()); await settle(); },
+    async startOver() { await go({ page: "projects" }); await page.evaluate(() => window.mockup.startOver()); await settle(); if (program !== "first") await go({ page: "project/history" }); },
     at: () => page.evaluate(() => document.querySelector<HTMLElement>("[data-page]")?.dataset.page ?? ""),
     carriers: () => page.evaluate(() => window.mockup.carriers()),
     ask: <T>(read: (p: Program) => T) => page.evaluate(`(${read.toString()})(window.mockup.app.getState().program)`) as Promise<T>,

@@ -207,7 +207,7 @@ export function retry(p: Program, on: Ref | null): void {
   const image = on?.kind === "image" ? p.notes.get(on.id) : undefined;
   if (on && image?.labels) { act("Retried", on, (q) => setNotes(q, [on.id], () => ({ labels: undefined }))); return; }
   const d = p.databases.find((x) => x.id === on?.id) ?? (p.datasets.some((x) => x.id === on?.id) ? undefined : p.databases.find((x) => !x.answers));
-  if (on?.kind === "project") { act("Found", on, (q) => ({ projects: withOne(q.projects, on.id, { state: "here" }) })); return; }
+  if (on?.kind === "project" && p.projects.some((x) => x.id === on.id && x.state !== "here")) { act("Found", on, (q) => ({ projects: withOne(q.projects, on.id, { state: "here" }) })); return; }
   if (d && on?.kind !== "dataset") { act("Connected again to", ref("database", d.id), (q) => ({ databases: withOne(q.databases, d.id, { answers: true, read: q.today }) })); return; }
   const gone = p.datasets.filter((x) => x.state === "no drive");
   if (gone.length) act("Found again", ref("dataset", gone[0].id), (q) => ({ datasets: q.datasets.map((x) => (x.state === "no drive" ? { ...x, state: "here", read: q.today } : x)) }));

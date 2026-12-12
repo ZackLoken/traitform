@@ -21,5 +21,5 @@ export * from "./stand";
 export * from "./tally";
 export * from "./things";
 export * from "./params";
-export { changed, editedOn, once, watched } from "./memo";
+export { afresh, changed, editedOn, once, watched } from "./memo";
 export * from "./connect";

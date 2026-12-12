@@ -256,7 +256,7 @@ export function complete(): void {
 export function flag(): void {
   const f = front();
   if (!f) return;
-  const one: Flag = { id: `g${f.p.flags.length + 1}`, image: f.image.id, shape: f.item?.x.id ?? null, text: "", by: f.p.me ?? "", on: f.p.today };
+  const one: Flag = { id: `g${f.p.flags.length + 1}`, image: f.image.id, subject: f.s.id, shape: f.item?.x.id ?? null, text: "", by: f.p.me ?? "", on: f.p.today };
   act(f.item ? `Flagged item ${f.item.n} on` : "Flagged", ref("image", f.image.id), (p) => ({ flags: [one, ...p.flags] }));
 }
 /** The flag on the item in hand, or on the image where there is none. */

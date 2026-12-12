@@ -18,8 +18,8 @@ import type { Tool } from "../canvas/state";
 import { front, goToItem, heldTo, paint, pickTool } from "../canvas/view";
 import { relink, retry } from "../forms/fix";
 import { changedOf } from "../forms/plan";
-import { canRestore, restored } from "../forms/project";
-import { imageAt, imageId, index, isOpen, nameOf, offeredIn, openFlag, pageOf, type Program, queueOf, ref, type Ref, resultOf, same, sizeOfImage, trainable, whereOf, yearsOf } from "../program";
+import { allBack, canRestore, restored, takenOut } from "../forms/project";
+import { imageAt, imageId, index, isOpen, nameOf, offeredIn, pageOf, type Program, queueOf, ref, type Ref, resultOf, same, sizeOfImage, trainable, whereOf, yearsOf } from "../program";
 import { cloudInHand, firstImage, measuredIn, pairIn, sideOf, subjectOn, taught, treeIn, viewOf } from "../states";
 import { approveStep, behind, buildQueue, cancelPlan, confirmTrait, disconnect, exclude, include, isExcluded, queueModel, removeStep, revokeTrait, stepNow, updateResults } from "./do";
 import { several } from "../words";
@@ -70,12 +70,14 @@ const item = (by: number) => () => {
 };
 const flagged = (by: number) => () => {
   const f = front();
-  const own = f ? f.items.filter((y) => openFlag(f.p, y.x.id)) : [];
-  const now = f?.item?.n ?? (by > 0 ? 0 : Infinity);
-  const next = by > 0 ? (own.find((y) => y.n > now) ?? own[0]) : ([...own].reverse().find((y) => y.n < now) ?? own[own.length - 1]);
-  if (next) turn({ at: next.x.id }, true);
+  if (!f) return;
+  const all = f.p.flags.filter((x) => !x.resolved).map((x) => ({ x, n: f.items.find((y) => y.x.id === x.shape)?.n ?? 0 })).sort((a, b) => a.x.image.localeCompare(b.x.image, "en", { numeric: true }) || a.n - b.n);
+  const now = all.findIndex(({ x }) => x.image === f.image.id && (x.shape ?? undefined) === f.item?.x.id);
+  const near = now < 0 ? all.findIndex(({ x }) => x.image === f.image.id) : -1;
+  const next = all[near >= 0 ? near : (now + by + all.length) % all.length]?.x;
+  if (next) go({ page: "annotate/image", of: next.image, subject: next.subject, at: next.shape ?? undefined });
 };
-const noFlag = ({ p, here }: At) => !p.flags.some((f) => f.image === (here.of ?? firstImage(p, viewOf(p, here))) && !f.resolved);
+const noFlag = ({ p }: At) => !p.flags.some((f) => !f.resolved);
 const noItems = () => { const f = front(); return f && heldTo(f, useApp.getState().canvas.only).length ? null : "Nothing is drawn on this image"; };
 const shut = () => (front()?.image.note.labels === "not loaded" ? "Its labels have not loaded" : null);
 const drawing = (tool: Tool, on?: "polygon"): Pick<Command, "run" | "why" | "isOn"> => ({
@@ -179,7 +181,7 @@ export const COMMANDS = {
   "Remove point": { icon: CircleMinus, hidden: ({ p, here }) => drawnAs(p, here) !== "polygon", ...drawing("Remove point", "polygon") },
   "Merge boxes": { icon: Combine, keys: ["m"], hidden: () => picked(front()).length < 2 || front()?.s.drawn !== "box", run: merge },
   "Auto-annotate": { icon: Sparkles, hidden: ({ p }) => !p.subjects.length, run: asks("Auto-annotate") },
-  Undo: { icon: Undo2, keys: ["ctrl+z"], tip: lastStep, why: ({ on, beside }) => { const { past } = useApp.getState(); const at = past.findIndex((x) => x.of && on && same(x.of, on)); return !past.length ? "Nothing to undo" : beside && at < past.length - 1 ? "Undo what was done after it first" : null; }, run: undo },
+  Undo: { icon: Undo2, keys: ["ctrl+z"], tip: lastStep, why: ({ on, beside }) => { const { past } = useApp.getState(); const at = past.findIndex((x) => x.of && on && same(x.of, on)); return !past.length ? "Nothing to undo" : beside && at >= 0 && at < past.length - 1 ? "Undo what was done after it first" : null; }, run: undo },
   Redo: { icon: Redo2, keys: ["ctrl+y"], tip: () => useApp.getState().ahead[0]?.name ?? null, why: () => (useApp.getState().ahead.length ? null : "Nothing to redo"), run: redo },
   "Fit Height": { icon: MoveVertical, keys: ["f"], why: oneImage, run: () => useApp.setState({ look: { fit: "height", zoom: 1, x: 0.5, y: 0.5 } }) },
   "Fit Width": { icon: MoveHorizontal, keys: ["w"], why: oneImage, run: () => useApp.setState({ look: { fit: "width", zoom: 1, x: 0.5, y: 0.5 } }) },
@@ -265,7 +267,7 @@ export const COMMANDS = {
   Exclude: { icon: CircleSlash, hidden: ({ p, on }) => isExcluded(p, on), why: ({ on }) => (on?.kind === "plant" || on?.kind === "image" ? null : "Pick a plant first"), run: ({ p, on }) => exclude(p, on) },
   Include: { icon: CirclePlus, hidden: ({ p, on }) => !isExcluded(p, on), run: ({ p, on }) => include(p, on) },
   Remove: { icon: Archive, why: needsThing, run: asks("Remove") },
-  Restore: { icon: ArchiveRestore, hidden: ({ p, here, on }) => here.page !== "compare" && here.page !== "projects" && !canRestore(p, on), run: ({ p, on }) => { if (!restored(p, on)) ask("Restore"); } },
+  Restore: { icon: ArchiveRestore, hidden: ({ p, here, on }) => here.page !== "compare" && here.page !== "projects" && !canRestore(p, on) && !(here.page === "project/images" && takenOut(p).length), run: ({ p, here, on }) => { if (restored(p, on)) return; if (here.page === "project/images") allBack(); else ask("Restore"); } },
   "New project": { icon: FolderPlus, run: asks("New project") },
   Connect: { icon: Plug, hidden: ({ p }) => p.databases.length > 0 && p.app !== null, run: asks("Connect") },
   Disconnect: { icon: Unplug, hidden: ({ p }) => !p.databases.length && !p.app, run: ({ p, on }) => disconnect(p, on) },
@@ -313,7 +315,8 @@ function zoomTo(): void {
   if (!f?.item) return;
   const [W, H] = sizeOfImage(f.p, f.image);
   const [x, y, w, h] = boundsOf(f.item.x.at);
-  const zoom = Math.max(1, Math.min(14, 0.32 / Math.max(w / W, h / H, 0.03)));
+  const share = Math.max(w / W, h / H, 0.03);
+  const zoom = Math.max(1, Math.min(14, (share < 0.25 ? 0.32 : 0.9) / share));
   useApp.setState({ look: { fit: "all", zoom, x: (x + w / 2) / W, y: (y + h / 2) / H } });
 }
 /** The first image in view that states no scale, or the first that has one. */

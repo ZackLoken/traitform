@@ -112,6 +112,12 @@ export function restored(p: Program, on: Ref | null): boolean {
   if (on.kind === "project" && p.projects.find((x) => x.id === on.id)?.state === "archived") { act("Restored", on, (q) => ({ projects: withOne(q.projects, on.id, { state: "here", since: undefined, opened: q.today }) })); return true; }
   return false;
 }
+/** The images that were taken out of the project. */
+export const takenOut = (p: Program): string[] => [...p.notes].filter(([, x]) => x.removed).map(([id]) => id);
+/** Put back every image that was taken out. */
+export function allBack(): void {
+  act(`Restored ${several(takenOut(useApp.getState().program).length, "image")}`, null, (q) => ({ notes: new Map([...q.notes].map(([id, x]) => [id, x.removed ? { ...x, removed: undefined } : x])) }));
+}
 /** Put an earlier version of two in the place of the one there is, or bring a project back from its file. */
 export function Restore() {
   const { p, here } = useAbout();

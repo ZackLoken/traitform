@@ -44,7 +44,7 @@ function onSpace(e: KeyboardEvent): void {
 
 /** After a pointer's click on a button every key goes to the page again. */
 function onClick(e: MouseEvent): void {
-  const on = e.target instanceof HTMLElement ? e.target.closest("button") : null;
+  const on = e.target instanceof Element ? e.target.closest("button") : null;
   if (e.detail > 0 && on && !on.closest("[role=menu], [role=dialog]") && !on.hasAttribute("aria-haspopup")) on.blur();
 }
 
@@ -53,5 +53,5 @@ export function listenForKeys(): void {
   window.addEventListener("keydown", onSpace);
   window.addEventListener("keyup", onSpace);
   window.addEventListener("keydown", onKey);
-  window.addEventListener("click", onClick);
+  window.addEventListener("click", onClick, true);
 }

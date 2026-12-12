@@ -33,6 +33,9 @@ export function changed(p: Program, more: Partial<Program>): Program {
   return next;
 }
 
+/** The same program with nothing worked out from it yet. */
+export const afresh = (p: Program): Program => watched(plain.get(p) ?? p);
+
 /** Work a thing out once for each state of the program. */
 export function once<T>(p: Program, key: string, make: () => T): T {
   let own = kept.get(p);

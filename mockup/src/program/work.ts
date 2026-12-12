@@ -76,7 +76,7 @@ function offered(p: Program): void {
     { id: "q3", subject, capture: late[4].id, images: [3, 4, 5], by: "agent", on: "2026-10-30", removed: { by: "p1", on: "2026-11-02" } },
     { id: "q4", subject, capture: late[8].id, images: [18], by: "agent", on: "2026-11-15" },
   ];
-  const flag = (id: string, image: string, item: number, text: string): Flag => ({ id, image, shape: `l-${subject}-${whereOf(image)[0]}-${whereOf(image)[1]}-${item}`, text, by: "p3", on: "2026-11-13" });
+  const flag = (id: string, image: string, item: number, text: string): Flag => ({ id, image, subject, shape: `l-${subject}-${whereOf(image)[0]}-${whereOf(image)[1]}-${item}`, text, by: "p3", on: "2026-11-13" });
   p.flags = [
     flag("g1", shown[shown.length - 1], 3, "Is this one open?"), flag("g2", shown[0], 2, "Broken off"), flag("g3", imageId(late[8].id, 12), 4, "Two in one box"),
     { ...flag("g4", imageId(late[6].id, 13), 1, "This is a leaf"), resolved: { by: "p1", on: "2026-11-15" } },

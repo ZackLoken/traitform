@@ -315,7 +315,7 @@ const DO: Record<string, Doing> = {
     const fourth = (await items(seat)).find((x) => x.open) as Item;
     await me.open({ ...to, at: fourth.id });
     const flags = await seat.ask((p) => p.flags.length);
-    await me.key("c"); await me.type("What is the question", "Is this one open?");
+    await me.key("c"); await me.type("What is the question", "Is this one open?"); await seat.page.keyboard.press("Enter");
     me.holds("c left no flag", await seat.ask((p) => p.flags.length) === flags + 1); part();
   },
   async 29(at) {
@@ -546,7 +546,7 @@ const DO: Record<string, Doing> = {
     await me.open({ page: "project/images", by: "image", at: id });
     await me.give("Set plant");
     const b = await seat.page.locator(".set-plant canvas[data-field]").boundingBox() as { x: number; y: number; width: number; height: number };
-    await seat.page.mouse.click(b.x + b.width * 0.52, b.y + b.height * 0.44); me.actions += 1; await seat.settle();
+    await seat.page.mouse.click(b.x + b.width * 0.52, b.y + b.height * 0.458); me.actions += 1; await seat.settle();
     me.holds("the click on the field set no plant", await seat.page.evaluate((x) => !!window.mockup.app.getState().program.notes.get(x)?.plant, id));
     part();
   },
@@ -836,6 +836,37 @@ async function answer({ me, seat }: At, most = 2): Promise<void> {
   }
 }
 
+type Said = Record<string, string[]>;
+const sayings = (seat: Seat, again = false): Promise<Said> => seat.page.evaluate((x) => window.mockup.sayings(x), again);
+/** The first thing two of them say differently. */
+function differ(a: Said, b: Said): string | null {
+  for (const page of Object.keys(a)) {
+    const [one, two] = [a[page], b[page] ?? []];
+    const i = one.findIndex((x, k) => x !== two[k]);
+    if (i >= 0 || one.length !== two.length) return `${page} says "${two[i < 0 ? one.length : i] ?? "nothing"}" for "${one[i] ?? "nothing"}"`;
+  }
+  return null;
+}
+/** What a task changed is the same on every page as if it were worked out afresh, is in History with who and when, is taken back by Undo and put on again by Redo. */
+async function turnedBack(seat: Seat, start: Said): Promise<string | null> {
+  const now = () => seat.page.evaluate(() => { const { past, ahead, program } = window.mockup.app.getState(); const [last] = program.done; return { past: past.length, ahead: ahead.length, by: last?.by, on: last?.on, me: program.me, today: program.today, what: last?.what }; });
+  const was = await now();
+  const after = await sayings(seat);
+  const stale = differ(await sayings(seat, true), after);
+  if (stale) return `not shown everywhere: ${stale}`;
+  if (was.by !== was.me || was.on !== was.today || !was.what) return "History does not say who and when";
+  await seat.page.keyboard.press("Escape"); await seat.page.keyboard.press("Escape");
+  const give = async (name: string) => { await seat.page.locator(`.undo-redo [data-command="${name}"]`).click(); await seat.settle(); };
+  const least = await seat.page.evaluate(() => (window.mockup.app.getState().program.id === "trouble" ? 1 : 0));
+  const n = was.past - least;
+  for (let i = 0; i < n; i += 1) await give("Undo");
+  const back = differ(start, await sayings(seat));
+  if (back) return `Undo leaves something: ${back}`;
+  for (let i = 0; i < n; i += 1) await give("Redo");
+  const again = differ(after, await sayings(seat));
+  return again ? `Redo brings back something else: ${again}` : null;
+}
+
 const keyOf = (t: Task): string => (t.task === 42 && t.words.startsWith("Restore") ? "42 Restore" : String(t.task));
 /** The tasks of a program, each ended as done, stopped with a step, or not offered, and what it took against Most. */
 export async function tasks(seat: Seat, only: string[]): Promise<Line[]> {
@@ -852,11 +883,15 @@ export async function tasks(seat: Seat, only: string[]): Promise<Line[]> {
     await seat.startOver();
     const me = person(seat);
     const took: number[] = [];
+    const start = await sayings(seat);
+    const [open, steps] = await seat.page.evaluate(() => { const x = window.mockup.app.getState(); return [x.program.open, x.past.length] as const; });
     const at: At = { me, seat, program: seat.program, part: () => { took.push(me.actions); me.actions = 0; } };
     const spent = () => took.map((n, i) => { const most = t.most[Math.min((me.most ?? 0) + i, t.most.length - 1)]; return { n, most, over: n > most }; });
     try {
       await doing(at);
       const all = spent();
+      const changedIt = await seat.page.evaluate(([was, n]) => { const x = window.mockup.app.getState(); return x.program.open === was && x.past.length > n; }, [open, steps] as const);
+      if (changedIt) out.push({ kind: "change", where: seat.program, name: `${t.task} ${t.words.split(":")[0].slice(0, 60)}`, wrong: await turnedBack(seat, start) });
       const errors = seat.errors.splice(0);
       line(errors.length ? `the console says ${errors[0]}` : all.some((x) => x.over) ? `it took ${all.map((x) => `${x.n} of ${x.most}`).join(", ")}` : null, `done, ${all.map((x) => `${x.n} of ${x.most}`).join(", ")}`);
     } catch (error) {

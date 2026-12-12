@@ -185,7 +185,7 @@ export interface IssueReport { id: string; on: Day; text: string; by: string; sa
 /** What was taken out of the program and can be put back: its parts, each with the list it stood in and where. */
 export interface Removed { id: string; of: Ref; name: string; by: string; on: Day; why: string; parts: { list: string; at: number; item: unknown }[] }
 /** A question left on a shape, or on the whole image. */
-export interface Flag { id: string; image: string; shape: string | null; text: string; by: string; on: Day; resolved?: Act }
+export interface Flag { id: string; image: string; subject: string; shape: string | null; text: string; by: string; on: Day; resolved?: Act }
 export interface Event { id: string; on: Day; text: (string | Ref)[]; isNew: boolean }
 /** The height of a plant in a year as a person left it: where its top and the ground are, in meters above the ground model. */
 export interface Height {

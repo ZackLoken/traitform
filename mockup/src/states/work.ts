@@ -48,7 +48,9 @@ export function canvas(p: Program, here: Here, v: View): State[] {
   const { labels, proposals, predictions } = shapesOn(p, c, image, s);
   const whole = s.drawn === "whole image";
   const n = whole ? (l ? 1 : 0) : labels.length;
-  const item = itemAt(itemsIn(layersOn(p, c, image, s)), here.at)?.x;
+  const layers = layersOn(p, c, image, s);
+  const drawn = new Set(layers.map((x) => x.id));
+  const item = itemAt(itemsIn(layers), here.at)?.x;
   const open = proposals.reduce((k, x) => k + x.shapes.filter((y) => !y.review).length, 0);
   const others = p.proposals.filter((q) => !q.removed && q.subject === s.id && q.capture === c.id && !q.images.includes(image.i)).reduce((k, q) => k + q.images.length, 0);
   const sized = p.traits.some((t) => t.subject === s.id && t.kind === "size");
@@ -66,7 +68,7 @@ export function canvas(p: Program, here: Here, v: View): State[] {
     ...when(item?.review?.what === "Accepted", "Review/one", { name: personName(p, item?.review?.by ?? "") }, { on: ref("label", item?.id ?? "") }),
     ...when(item?.review?.what === "Rejected", "Review/changed", { name: personName(p, item?.review?.by ?? ""), date: day(item?.review?.on ?? TODAY) }, { on: ref("label", item?.id ?? "") }),
     ...when(differs && l, "Review/one image two people differ on", { name: [personName(p, l?.by ?? ""), s.values[rated]?.name ?? "", personName(p, l?.second?.by ?? ""), s.values[rated > 0 ? rated - 1 : rated + 1]?.name ?? ""] }),
-    ...predictions.flatMap(({ model, shapes, ran }) => {
+    ...[...predictions].sort((a, b) => Number(drawn.has(b.model.id)) - Number(drawn.has(a.model.id))).flatMap(({ model, shapes, ran }) => {
       const on = ref("model", model.id);
       const fill = { n: [String(model.n), shapes.length] };
       return ran ? when(whole || shapes.length, "Prediction/one", whole ? { n: [String(model.n), 1] } : fill, { on, title: true }).concat(when(!whole && !shapes.length, "Prediction/nothing found on an image", { n: String(model.n) }, { on })) : [st("Prediction/the image was not in the run", { n: String(model.n) }, { on })];

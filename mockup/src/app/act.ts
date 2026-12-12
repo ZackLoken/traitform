@@ -7,13 +7,13 @@ import { go, keep, useApp } from "./store";
 /** Every change a person makes to the program: made once, shown everywhere, taken back and put on again. */
 
 /** One change, as the parts of the program it wrote over and what it wrote. */
-export interface Step { name: string; of: Ref | null; before: Partial<Program>; after: Partial<Program>; from: Program; to: Program; /** The image it was made on. */ image?: To }
+export interface Step { name: string; of: Ref | null; before: Partial<Program>; after: Partial<Program>; from: Program; to: Program; /** Where it was made. */ at: To }
 
-/** Show a program in the place of the one on the screen, at the image a change of it was made on. */
-function show(program: Program, more: { past: Step[]; ahead: Step[] }, image?: To): void {
+/** Show a program in the place of the one on the screen, where a change of it was made. */
+function show(program: Program, more: { past: Step[]; ahead: Step[] }, at?: To): void {
   useApp.setState(({ here }) => ({ program, here: settled(here, program), draft: null, ...more }));
   const { here } = useApp.getState();
-  if (image && image.page === here.page && image.of !== here.of) go(image);
+  if (at && (at.page !== here.page || (at.of !== undefined && at.of !== here.of))) go(at);
   keep();
 }
 const partsOf = (p: Program, like: Partial<Program>): Partial<Program> => Object.fromEntries(Object.keys(like).map((key) => [key, p[key as keyof Program]]));
@@ -39,19 +39,19 @@ export function act(what: string | ((n: number) => string), of: Ref | null, make
   const fixed = mended(from, first);
   const to = fixed.length ? changed(first, { fixed: [...fixed, ...from.fixed] }) : first;
   if (fixed.length) after.fixed = to.fixed;
-  show(to, { past: [...past, { name: typeof what === "string" ? what : what(1), of, before: partsOf(from, after), after, from, to, image: here.page === "annotate/image" ? { page: here.page, of: here.of, subject: here.subject } : undefined }], ahead: [] });
+  show(to, { past: [...past, { name: typeof what === "string" ? what : what(1), of, before: partsOf(from, after), after, from, to, at: { page: here.page, of: here.of, subject: here.subject } }], ahead: [] });
 }
 /** Take the last change back. What else has happened since stays. */
 export function undo(): void {
   const { program, past, ahead } = useApp.getState();
   const step = past[past.length - 1];
-  if (step) show(program === step.to ? step.from : changed(program, step.before), { past: past.slice(0, -1), ahead: [step, ...ahead] }, step.image);
+  if (step) show(program === step.to ? step.from : changed(program, step.before), { past: past.slice(0, -1), ahead: [step, ...ahead] }, step.at);
 }
 /** Put on again the change that was last taken back. */
 export function redo(): void {
   const { program, past, ahead } = useApp.getState();
   const [step, ...rest] = ahead;
-  if (step) show(program === step.from ? step.to : changed(program, step.after), { past: [...past, step], ahead: rest }, step.image);
+  if (step) show(program === step.from ? step.to : changed(program, step.after), { past: [...past, step], ahead: rest }, step.at);
 }
 /** Write over one thing of a list by its id. */
 export const withOne = <T extends { id: string }>(all: T[], id: string, more: Partial<T>): T[] => all.map((x) => (x.id === id ? { ...x, ...more } : x));
