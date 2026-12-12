@@ -34,6 +34,11 @@ function unbuilt(): Line[] {
   ];
 }
 
+/** What a check finds, or, where a person could not have gone on, one line that does not hold and says where. */
+async function guarded(kind: string, where: string, check: () => Promise<Line[]>): Promise<Line[]> {
+  try { return await check(); } catch (error) { return [{ kind, where, name: "the walk could not go on", wrong: String(error).split("\n").slice(0, 2).join(" ") }]; }
+}
+
 const served = await serve();
 const started = Date.now();
 const lines: (Line & { set: string })[] = [];
@@ -55,13 +60,13 @@ try {
     const all = await Promise.all(programs.map(async (program) => {
       const own: Line[] = [];
       const s = await seat(served, program, set, 1600);
-      if (only.has("cells")) own.push(...await cells(s));
-      if (only.has("pages")) { own.push(...await ways(s)); for (const to of await byLink(s)) linked.add(to); }
-      if (only.has("counts")) own.push(...await counts(s));
-      if (only.has("commands") || only.has("tasks") || only.has("pages")) await commands(s, tried);
+      if (only.has("cells")) own.push(...await guarded("cell", program, () => cells(s)));
+      if (only.has("pages")) own.push(...await guarded("page", program, () => ways(s)), ...await guarded("page", program, async () => { for (const to of await byLink(s)) linked.add(to); return []; }));
+      if (only.has("counts")) own.push(...await guarded("count", program, () => counts(s)));
+      if (only.has("commands") || only.has("tasks") || only.has("pages")) own.push(...await guarded("command", program, async () => { await commands(s, tried); return []; }));
       if (only.has("tasks")) own.push(...notOffered(program, tried));
       await s.close();
-      if (only.has("looks")) for (const wide of WIDTHS) { const t = await seat(served, program, set, wide); own.push(...await looks(t, wide)); await t.close(); }
+      if (only.has("looks")) for (const wide of WIDTHS) { const t = await seat(served, program, set, wide); own.push(...await guarded("look", `${program} at ${wide}`, () => looks(t, wide))); await t.close(); }
       return own;
     }));
     put(all.flat());
