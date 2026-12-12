@@ -89,8 +89,8 @@ export async function ways(seat: Seat): Promise<Line[]> {
 }
 
 /** The pages a name leads to, found by clicking one name for each from every page that has some. */
-export async function byLink(seat: Seat): Promise<Set<string>> {
-  const reached = new Set<string>();
+export async function byLink(seat: Seat, reached: Set<string>): Promise<Line[]> {
+  const out: Line[] = [];
   const asked = new Set<string>();
   const waits: To[] = PAGES.filter((x) => seat.program !== "first" ? x.row === "yes" || x.id === "projects" : x.id === "projects").map((x) => ({ page: x.id }));
   if (seat.program !== "first") waits.push({ page: "project/overview", panes: ["notifications", "agent"] }, ...await seat.ask((p) => p.selections.slice(0, 1).map((x) => ({ page: "project/plant", of: x.plant }))));
@@ -104,13 +104,14 @@ export async function byLink(seat: Seat): Promise<Set<string>> {
       await come(from);
       await seat.page.locator(`[data-to="${to}"]`).first().click();
       await seat.settle();
-      if ((await seat.at()) !== to) continue;
+      const at = await seat.at();
+      if (at !== to) { out.push({ kind: "page", where: seat.program, name: `${to}, from ${from.page}`, wrong: `its name led to ${at}` }); continue; }
       reached.add(to);
       const q = new URLSearchParams(await seat.page.evaluate(() => location.search));
       waits.push({ page: to, of: q.get("of") ?? undefined, at: q.get("at") ?? undefined, by: q.get("by") ?? undefined });
     }
   }
-  return reached;
+  return out;
 }
 
 /** Every page, with each thing it draws in a way of its own: one trait of each kind, one image of each scene, every orchard. */

@@ -61,7 +61,7 @@ try {
       const own: Line[] = [];
       const s = await seat(served, program, set, 1600);
       if (only.has("cells")) own.push(...await guarded("cell", program, () => cells(s)));
-      if (only.has("pages")) own.push(...await guarded("page", program, () => ways(s)), ...await guarded("page", program, async () => { for (const to of await byLink(s)) linked.add(to); return []; }));
+      if (only.has("pages")) own.push(...await guarded("page", program, () => ways(s)), ...await guarded("page", program, () => byLink(s, linked)));
       if (only.has("counts")) own.push(...await guarded("count", program, () => counts(s)));
       if (only.has("commands") || only.has("tasks") || only.has("pages")) own.push(...await guarded("command", program, async () => { await commands(s, tried); return []; }));
       if (only.has("tasks")) own.push(...notOffered(program, tried));
