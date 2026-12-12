@@ -12,6 +12,8 @@ const read = (name: string): string => readFileSync(join(DESIGN, name), "utf8");
 interface Raw { never?: string; nothing?: string; in: string; at: string; says?: string; step?: string; opens?: string; end?: string }
 export interface Cell extends Raw { key: string; part: string }
 const program = parse(read("program.yaml")) as { parts: { part: string; cells: Record<string, Raw>; also?: (Raw & { state: string })[] }[]; not_offered: Record<string, { in: string[]; without: string }> };
+/** Every part with the states the design gives it. */
+export const PARTS = program.parts;
 export const CELLS: Cell[] = program.parts.flatMap(({ part, cells, also = [] }) =>
   [...Object.entries(cells), ...also.map((c) => [c.state, c] as [string, Raw])].filter(([, c]) => !c.never).map(([state, c]) => ({ ...c, key: `${part}/${state}`, part })));
 /** What some programs are not offered: a task's number, the programs, and what must be on no page of theirs. */

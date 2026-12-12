@@ -1,7 +1,8 @@
 import { parseArgs } from "node:util";
 
-import { byLink, cells, commands, counts, judged, type Line, looks, notOffered, type Tried, ways } from "./checks.ts";
-import { CELLS, COMMANDS, PAGES, PATHS, REFUSALS } from "./order.ts";
+import { byLink, cells, commands, counts, dialogs, judged, type Line, looks, notOffered, type Tried, views, ways } from "./checks.ts";
+import { CELLS, COMMANDS, PAGES, PATHS } from "./order.ts";
+import { refusals, refused, textsOf } from "./refusals.ts";
 import { serve } from "./serve.ts";
 import { tasks } from "./tasks.ts";
 import { seat, type Setting } from "./window.ts";
@@ -11,7 +12,7 @@ import { seat, type Setting } from "./window.ts";
 const PROGRAMS = ["first", "empty", "small", "large", "trouble"];
 const WIDTHS = [1600, 1280, 1920];
 const KINDS = ["cells", "pages", "looks", "counts", "commands", "tasks", "paths", "refusals"];
-const { values: asked } = parseArgs({ options: { version: { type: "string", default: "3" }, layout: { type: "string", default: "A" }, theme: { type: "string", default: "dark" }, program: { type: "string", default: "all" }, only: { type: "string", default: "all" }, task: { type: "string", default: "" } } });
+const { values: asked } = parseArgs({ options: { version: { type: "string", default: "3" }, layout: { type: "string", default: "A" }, theme: { type: "string", default: "dark" }, program: { type: "string", default: "all" }, only: { type: "string", default: "all" }, task: { type: "string", default: "" }, real: { type: "string", default: "" }, line: { type: "string", default: "" } } });
 const among = (said: string, all: string[], what: string): string[] => {
   const got = said === "all" ? all : said.split(",");
   const strange = got.filter((x) => !all.includes(x));
@@ -23,6 +24,7 @@ const layouts = among(asked.layout, ["A", "B", "C"], "layout");
 const themes = among(asked.theme, ["dark", "light"], "theme");
 const programs = among(asked.program, PROGRAMS, "program");
 const task = asked.task.split(",").filter(Boolean);
+const lineOf = asked.line.split(",").filter(Boolean);
 const only = new Set(among(asked.only, KINDS, "kind of check"));
 
 /** What no slice has built yet, each a line that does not hold. */
@@ -30,7 +32,6 @@ function unbuilt(): Line[] {
   const wrong = "not built";
   return [
     ...(only.has("paths") ? PATHS.map((name): Line => ({ kind: "path", where: "all", name, wrong })) : []),
-    ...(only.has("refusals") ? REFUSALS.map((r): Line => ({ kind: "refusal", where: "all", name: `${r.id} ${r.words.slice(0, 60)}`, wrong })) : []),
   ];
 }
 
@@ -57,6 +58,7 @@ try {
     }
     const tried = new Map<string, Tried[]>();
     const linked = new Set<string>();
+    const turned = new Map<string, Awaited<ReturnType<typeof refused>>>();
     const all = await Promise.all(programs.map(async (program) => {
       const own: Line[] = [];
       const s = await seat(served, program, set, 1600);
@@ -66,6 +68,7 @@ try {
       if (only.has("commands") || (only.has("tasks") && !task.length) || only.has("pages")) own.push(...await guarded("command", program, async () => { await commands(s, tried); return []; }));
       if (only.has("tasks") && !task.length) own.push(...notOffered(program, tried));
       if (only.has("tasks") && program !== "first") own.push(...await guarded("task", program, () => tasks(s, task)));
+      if (only.has("refusals")) { await s.startOver(); turned.set(program, await refused(s, await textsOf(s, [...await views(s), ...await dialogs(s)]), asked.real, lineOf)); }
       await s.close();
       if (only.has("looks")) for (const wide of WIDTHS) { const t = await seat(served, program, set, wide); own.push(...await guarded("look", `${program} at ${wide}`, () => looks(t, wide))); await t.close(); }
       return own;
@@ -74,6 +77,7 @@ try {
     const led = (id: string) => [...tried].find(([, all]) => all.some((t) => t.led === id))?.[0];
     if (only.has("pages")) put(PAGES.map((x): Line => ({ kind: "page", where: "all", name: `${x.id} by a link`, wrong: linked.has(x.id) || led(x.id) ? null : "no name and no command on any page leads there", how: linked.has(x.id) ? undefined : `by ${led(x.id)}` })));
     if (only.has("commands")) put(judged(tried));
+    if (only.has("refusals")) put(refusals(turned, lines.filter((x) => x.kind === "task"), lineOf));
     put(unbuilt());
   }
 } finally {

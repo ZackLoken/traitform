@@ -69,7 +69,7 @@ function Plant({ r, o }: { r: Raster; o: Orchard }) {
         {set ? <Row name={set.rejected ? "Rejected by" : "Reviewed by"}><Who id={set.by} />{`, ${day(set.on)}`}</Row> : <Row name="Reviewed">{notRead() ?? "Not yet"}</Row>}
         <Row name="Plants reviewed">{`${count(reviewedIn(p, r))} of ${count(all)}`}</Row>
         <div className="pair"><Command name="Accept" /><Command name="Reject" /></div>
-        {points && <Section name="Points on and by it"><Key all={[...(set?.cut || set?.marks ? [["This plant", "#84c688", s.counts[MINE] ?? 0] as [string, string, number]] : []), ...CLASSES.map(([name, k, color]): [string, string, number] => [name, color, s.counts[k] ?? 0])]} /></Section>}
+        {points && <Section name="Points"><Key all={[...(set?.cut || set?.marks ? [["This plant", "#84c688", s.counts[MINE] ?? 0] as [string, string, number]] : []), ...CLASSES.map(([name, k, color]): [string, string, number] => [name, color, s.counts[k] ?? 0])]} /></Section>}
         {index(p).crop.get(x?.crop ?? "") && <Row name="Accession">{x?.accession ? <Name of={ref("accession", x.accession)}>{nameOf(p, ref("accession", x.accession))}</Name> : "None"}</Row>}
       </aside>
     </div>

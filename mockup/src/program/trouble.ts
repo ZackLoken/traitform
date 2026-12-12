@@ -180,6 +180,8 @@ function inTheWork(p: Program): void {
 
   p.refused = { parameter: "augmentation", why: "a turned image would turn the stem end" };
   p.labelings = p.labelings.filter((l) => l.subject !== "tassel" || index(p).capture.get(l.capture)?.orchard === "o1");
+  const left = p.labelings.filter((l) => l.subject === "tassel").flatMap((l) => l.images.slice(-2).map((i) => ({ image: imageId(l.capture, i), shape: `${l.id}-${i}-1` })));
+  p.flags = p.flags.flatMap((f, i) => (left[i] ? [{ ...f, ...left[i] }] : []));
 
   const run = (id: string, more: Partial<Program["runs"][number]>) => changed(p.runs, id, more);
   run("r-tassel-4", { changed: 41, moved: p.plants.slice(30, 33).map((x) => x.id) });

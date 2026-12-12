@@ -132,7 +132,9 @@ export function start(named: Names, taken: Photo[]): void {
     const now = programOf(asked);
     const here = settled(asked, now.program);
     window.history.replaceState({ depth }, "", writeHere(here));
-    useApp.setState({ ...fresh, here, ...now, depth });
+    const was = useApp.getState();
+    const same = was.here && keyOf(was.here) === keyOf(here);
+    useApp.setState({ ...(same ? { picking: false, searching: false, ...opened(was, was.here, here) } : fresh), here, ...now, depth });
   };
   useApp.setState({ hand: null, heights: {}, folded: [], last: {} });
   arrive(0);

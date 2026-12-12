@@ -150,7 +150,7 @@ export function Orchards() {
         )}
         {by === "accession" && (
           <List<Accession> label="Accession" rows={accessions} refOf={(a) => ref("accession", a.id)} states={list} hand={held?.id} columns={[
-            { name: "Crop", get: (a) => crop.get(a.crop)?.name }, { name: "Family", get: (a) => (a.family ? <Name of={ref("family", a.family)} /> : "") }, { name: "Plants", n: true, get: (a) => plantsOf.get(a.id)?.filter(inView).length },
+            { name: "Crop", get: (a) => crop.get(a.crop)?.name }, ...(families.length ? [{ name: "Family", get: (a: Accession) => (a.family ? <Name of={ref("family", a.family)} /> : "") }] : []), { name: "Plants", n: true, get: (a) => plantsOf.get(a.id)?.filter(inView).length },
           ]} />
         )}
         {by === "family" && (

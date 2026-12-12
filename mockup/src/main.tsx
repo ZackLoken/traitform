@@ -8,6 +8,7 @@ import { listenForKeys } from "./app/keys";
 import { settled } from "./app/places";
 import { start, startOver, useApp } from "./app/store";
 import { front } from "./canvas/view";
+import { FORMS } from "./forms";
 import { afresh, changed, readNames, readPhotos } from "./program";
 import { act } from "./app/act";
 import { PAGES } from "./design";
@@ -16,7 +17,7 @@ import { carriers, statesOn, wordsOf } from "./states";
 declare global {
   interface Window {
     /** What the walk reads: the program in memory, and where each state of it is to be seen. */
-    mockup: { app: typeof useApp; carriers: () => ReturnType<typeof carriers>; changed: typeof changed; act: typeof act; startOver: typeof startOver; front: typeof front; sayings: typeof sayings };
+    mockup: { app: typeof useApp; carriers: () => ReturnType<typeof carriers>; changed: typeof changed; act: typeof act; startOver: typeof startOver; front: typeof front; sayings: typeof sayings; forms: string[] };
   }
 }
 
@@ -32,7 +33,7 @@ async function open(): Promise<void> {
   const names = await readNames();
   start(names, await readPhotos(names, readHere(window.location.search).photos === "drawn"));
   listenForKeys();
-  window.mockup = { app: useApp, carriers: () => carriers(useApp.getState().program), changed, act, startOver, front, sayings };
+  window.mockup = { app: useApp, carriers: () => carriers(useApp.getState().program), changed, act, startOver, front, sayings, forms: Object.keys(FORMS) };
   await Promise.all([400, 500, 600].map((weight) => document.fonts.load(`${weight} 13px Archivo`)));
   createRoot(document.getElementById("root") as HTMLElement).render(<App />);
 }

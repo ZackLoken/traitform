@@ -279,7 +279,7 @@ export function Model_() {
         <Head states={states}><span className="soft">{subjectName(p, m.subject)}</span></Head>
         {held.length > 0 ? (
           <>
-            <div className="head-row low"><h3>Worst images it did not learn from</h3>{!whole && <span className="keys"><span><i className="line" />Label</span><span><i className="line dashed" />Found</span></span>}</div>
+            <div className="head-row low"><h3>Worst unseen images</h3>{!whole && <span className="keys"><span><i className="line" />Label</span><span><i className="line dashed" />Found</span></span>}</div>
             <div className="worst">{held.slice(0, 6).map((x) => <figure key={x.id} data-wrong={x.missed + x.turned}><Picture id={x.id} wide={460} subject={s.id}><Both p={p} id={x.id} s={s} m={m} /></Picture><figcaption><Shot id={x.id} /><span className="warn">{kindsOf(x, whole)}</span></figcaption></figure>)}</div>
           </>
         ) : <div className="none-yet">{m.state === "here" ? "No labeled image to judge it on" : "Its file cannot be read, so it cannot be judged"}</div>}

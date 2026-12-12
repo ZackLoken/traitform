@@ -96,7 +96,7 @@ export function EditMethod() {
   }));
   return (
     <Form title={`Edit method of ${t.name.toLowerCase()}`} main="Save" why={why} wide={580} onMain={save}>
-      <Ways name="Measured with" all={HOWS} value={how} onPick={(x) => { setHow(x); setSteps(x === m?.how ? m.steps : USUAL[x]); }} />
+      <Ways name="Measured with" all={HOWS.filter((x) => x.id === how || x.id !== "points" || t.kind === "3D size" || p.flights.length > 0)} value={how} onPick={(x) => { setHow(x); setSteps(x === m?.how ? m.steps : USUAL[x]); }} />
       <div className="q" role="group" aria-label="Steps">
         <span className="q-name">Steps</span>
         {steps.map((x, i) => (

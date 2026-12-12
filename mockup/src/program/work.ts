@@ -70,16 +70,21 @@ function offered(p: Program): void {
   const late = seasonVisits(p);
   const on = (c: Capture) => shown.filter((id) => whereOf(id)[0] === c.id).map((id) => whereOf(id)[1]);
   const subject = "tassel";
+  const labeled = p.labelings.filter((l) => l.subject === subject);
+  const last = labeled[labeled.length - 1];
+  const own = [...p.photos.keys()].filter((id) => labeled.some((l) => l.capture === whereOf(id)[0] && l.images.includes(whereOf(id)[1])));
+  const seen = [...own, ...last.images.slice(2, 4).map((i) => imageId(last.capture, i))];
   p.proposals = [
     { id: "q1", subject, capture: late[6].id, images: [...on(late[6]), 12, 13, 14, 15, 16], by: "agent", on: "2026-11-12" },
     { id: "q2", subject, capture: late[8].id, images: [...on(late[8]), 12, 13, 14, 15, 16], by: "agent", on: "2026-11-14" },
     { id: "q3", subject, capture: late[4].id, images: [3, 4, 5], by: "agent", on: "2026-10-30", removed: { by: "p1", on: "2026-11-02" } },
     { id: "q4", subject, capture: late[8].id, images: [18], by: "agent", on: "2026-11-15" },
+    { id: "q5", subject, capture: last.capture, images: last.images.slice(-3), by: "agent", on: "2026-11-13" },
   ];
   const flag = (id: string, image: string, item: number, text: string): Flag => ({ id, image, subject, shape: `l-${subject}-${whereOf(image)[0]}-${whereOf(image)[1]}-${item}`, text, by: "p3", on: "2026-11-13" });
   p.flags = [
-    flag("g1", shown[shown.length - 1], 3, "Is this one open?"), flag("g2", shown[0], 2, "Broken off"), flag("g3", imageId(late[8].id, 12), 4, "Two in one box"),
-    { ...flag("g4", imageId(late[6].id, 13), 1, "This is a leaf"), resolved: { by: "p1", on: "2026-11-15" } },
+    flag("g1", seen[0], 3, "Is this one open?"), flag("g2", seen[1], 2, "Broken off"), flag("g3", seen[2], 4, "Two in one box"),
+    { ...flag("g4", imageId(last.capture, last.images[4]), 1, "This is a leaf"), resolved: { by: "p1", on: "2026-11-15" } },
   ];
 }
 
@@ -191,7 +196,7 @@ function said(p: Program): Pick<Program, "agentPlans" | "instructions" | "chats"
       { id: "a1", name: where, on: "2026-11-13", edited: "p1", chat: "h1", steps: [
         { id: "s1", name: "Read the stem images", needs: "", state: "done", on: ref("capture", stems.id) },
         { id: "s2", name: "Compare the two raters", needs: "", state: "done", on: ref("subject", "bush") },
-        { id: "s3", name: "Run the model on every bush", needs: "About 40 min", state: "now", on: RUNNING },
+        { id: "s3", name: "Run inference on every bush", needs: "About 40 min", state: "now", on: RUNNING },
         { id: "s4", name: "Evaluate on the holdout", needs: "About 5 min", state: "next", on: ref("evaluation", "v8") },
         { id: "s5", name: "Export the levels", needs: "Your approval", state: "next", on: ref("result", "blight") },
       ] },

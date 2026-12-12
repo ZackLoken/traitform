@@ -72,7 +72,7 @@ const flagged = (by: number) => () => {
   const f = front();
   if (!f) return;
   const all = f.p.flags.filter((x) => !x.resolved).map((x) => ({ x, n: f.items.find((y) => y.x.id === x.shape)?.n ?? 0 })).sort((a, b) => a.x.image.localeCompare(b.x.image, "en", { numeric: true }) || a.n - b.n);
-  const now = all.findIndex(({ x }) => x.image === f.image.id && (x.shape ?? undefined) === f.item?.x.id);
+  const now = all.findIndex(({ x }) => x.image === f.image.id && (x.shape ?? undefined) === (f.item?.x.id ?? useApp.getState().here.at));
   const near = now < 0 ? all.findIndex(({ x }) => x.image === f.image.id) : -1;
   const next = all[near >= 0 ? near : (now + by + all.length) % all.length]?.x;
   if (next) go({ page: "annotate/image", of: next.image, subject: next.subject, at: next.shape ?? undefined });

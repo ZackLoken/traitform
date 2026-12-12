@@ -40,7 +40,7 @@ export function CapturePlans() {
           )}</Season>
         )}</Sized>
         <List<CapturePlan> label="Visit" rows={rows} refOf={(y) => ref("plan", y.id)} states={states} hand={x.id} columns={[{ name: "Traits", get: (y) => <span className="told">{y.traits.map((id) => <Name key={id} of={ref("trait", id)} />)}</span> }, { name: "Plants", n: true, get: (y) => count(y.plants) }]} />
-        {found?.at && t && <Section name={`What the images must show: ${s?.name.toLowerCase()}`} className="far">{[[x.far / 2, "Near"], [x.far, "Farthest planned"], [x.far * 2, "Too far to tell"]].map(([far, say], i) => <figure key={i}><Crop id={found.id} at={found.at as [number, number]} wide={found.size * 1.6 * 2 ** i} className={i > 1 ? "dim" : ""} /><figcaption><b>{`${far} m`}</b><span className="soft">{say}</span></figcaption></figure>)}</Section>}
+        {found?.at && t && <Section name={`${s?.name} in the image`} className="far">{[[x.far / 2, "Near"], [x.far, "Farthest planned"], [x.far * 2, "Too far to tell"]].map(([far, say], i) => <figure key={i}><Crop id={found.id} at={found.at as [number, number]} wide={found.size * 1.6 * 2 ** i} className={i > 1 ? "dim" : ""} /><figcaption><b>{`${far} m`}</b><span className="soft">{say}</span></figcaption></figure>)}</Section>}
       </div>
       <Panel of={ref("plan", x.id)} picture={o ? <Field still orchard={o} color={(y) => (index(p).trait.get(x.traits[0])?.crop === y.crop ? HUES[0] : null)} /> : undefined}>
         <Row name="From">{FROM[x.from]}</Row><Row name="Farthest">{`${x.far} m from the plant`}</Row><Row name="Plants">{count(x.plants)}</Row><Row name="Images">{`${count(x.plants * x.sides)}, ${x.sides} to a plant`}</Row><Row name="Planned by"><Who id={x.by} /></Row>

@@ -123,8 +123,28 @@ export async function byLink(seat: Seat, reached: Set<string>): Promise<Line[]> 
   return out;
 }
 
+/** Every dialog, opened from the first page that offers it, and those that differ from page to page from each. */
+export async function dialogs(seat: Seat): Promise<To[]> {
+  const forms = new Set(await seat.page.evaluate(() => window.mockup.forms));
+  const had = new Set<string>();
+  const out: To[] = [];
+  const pages: To[] = seat.program === "first" ? [{ page: "projects" }] : PAGES.map((x) => ({ page: x.id }));
+  for (const to of [...pages, { page: homeOf(seat.program), panes: ["help"] }]) {
+    await seat.go(to);
+    const more = seat.page.getByRole("button", { name: "More actions", exact: true });
+    if (await more.isVisible()) await more.click();
+    for (const { name, why } of await seat.page.evaluate(commandsShown)) {
+      const key = ["Remove", "Import", "Edit", "Set plant"].includes(name) ? `${name}/${to.page}` : name;
+      if (why !== null || !forms.has(name) || had.has(key)) continue;
+      had.add(key);
+      out.push({ ...to, ask: name });
+    }
+    await seat.page.keyboard.press("Escape");
+  }
+  return out;
+}
 /** Every page, with each thing it draws in a way of its own: one trait of each kind, one image of each scene, every orchard. */
-async function views(seat: Seat): Promise<To[]> {
+export async function views(seat: Seat): Promise<To[]> {
   if (seat.program === "first") return [{ page: "projects" }, { page: "projects", panes: ["help"] }];
   const kinds = await seat.ask((p) => {
     const one = <T, K>(all: T[], key: (x: T) => K) => [...new Map(all.map((x) => [key(x), x])).values()];
@@ -143,13 +163,14 @@ async function views(seat: Seat): Promise<To[]> {
     ...each("results/evaluation", kinds.evaluations), ...each("project/plant", kinds.plants), ...each("project/orchard", kinds.orchards),
   ];
 }
-const sayTo = (to: To): string => [to.page, to.by, to.of, to.panes && `with ${[to.panes].flat().join(" and ")}`].filter(Boolean).join(" ");
+const sayTo = (to: To): string => [to.page, to.ask && `with ${to.ask} open`, to.by, to.of, to.panes && `with ${[to.panes].flat().join(" and ")}`].filter(Boolean).join(" ");
 /** Every page at one width: nothing cut, spilled or laid over something else, and no error said. */
 export async function looks(seat: Seat, wide: number): Promise<Line[]> {
   const out: Line[] = [];
-  for (const to of await views(seat)) {
+  for (const to of [...await views(seat), ...await dialogs(seat)]) {
     seat.errors.length = 0;
     await seat.go(to);
+    if (to.ask && !await seat.page.locator("[role=dialog]").count()) { out.push({ kind: "look", where: `${seat.program} at ${wide}`, name: sayTo(to), wrong: "no dialog opened" }); continue; }
     let bad = await seat.page.evaluate(spoiled);
     if (bad.length) { await seat.page.waitForTimeout(400); bad = await seat.page.evaluate(spoiled); }
     const wrong = [...seat.errors.map((x) => `error: ${x}`), ...bad];
@@ -231,7 +252,7 @@ export async function commands(seat: Seat, into: Map<string, Tried[]>): Promise<
   const usual: Stand[] = (none ? ["projects"] : PAGES.map((x) => x.id)).map((x) => ({ to: { page: x } }));
   for (const x of none ? ["help"] : ["agent", "notifications", "help"]) usual.push({ to: { page: homeOf(seat.program), panes: [x] } });
   const rarer: Stand[] = none ? [] : [
-    ...(await views(seat)).map((to) => ({ to })), ...special.map((x) => ({ to: { page: "annotate/image", ...x } })), ...special.slice(2, 3).map((x) => ({ to: { page: "annotate/image", ...x }, two: true })), ...spare.map((of) => ({ to: { page: "training/model", of } })),
+    ...(await views(seat)).map((to) => ({ to })), ...special.map((x) => ({ to: { page: "annotate/image", ...x } })), { to: { page: "annotate/cloud" }, first: "Exclude" }, ...special.slice(0, 1).map((x) => ({ to: { page: "annotate/image", ...x }, first: "Next flag" })), ...special.slice(2, 3).map((x) => ({ to: { page: "annotate/image", ...x }, two: true })), ...spare.map((of) => ({ to: { page: "training/model", of } })),
     { to: { page: "project/overview", panes: ["agent"] }, first: "Collapse" }, { to: { page: "project/history" }, first: "Undo" }, { to: { page: "project/plant" }, first: "Show in field" }, { to: { page: "project/history", find: "Nov" } },
   ];
   const more = page.getByRole("button", { name: "More actions", exact: true });
