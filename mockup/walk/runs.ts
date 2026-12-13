@@ -180,6 +180,16 @@ export const MAKING: Record<string, Doing> = {
     await me.click('[data-choice=data] button.val');
     const off = seat.page.locator('[role=menu] [aria-checked=true]');
     if (await off.count() > 1) { await off.last().click(); await seat.settle(); await me.key("Escape"); me.holds("leaving a visit out changes no count", await n() !== was); await me.give("Reset", "[data-choice=data]"); me.holds("Reset did not bring it back", await n() === was); } else await me.key("Escape");
+    const other = await seat.ask((p) => { const s = p.labelings.find((l) => l.id === p.runs[0]?.labelings[0])?.subject; return p.runs.filter((r) => r.subject === s && r.labelings.length).map((r) => ({ id: r.id, labelings: r.labelings.join(), split: r.chose.split ?? "accession", subject: r.subject }))[0]; });
+    if (other) {
+      const trait = await seat.ask((p) => p.runs.find((r) => r.labelings.length)?.trait);
+      await me.open({ page: "training/new", of: trait as string });
+      if (await seat.page.locator("[data-choice=like] button.val").count()) {
+        await me.click("[data-choice=like] button.val"); await seat.page.locator(`[role=menu] [role^=menuitem]`).nth(1).click(); await seat.settle();
+        const got = await seat.page.evaluate(() => { const { program: p, here } = window.mockup.app.getState(); const t = p.traits.find((x) => x.id === here.of); return p.drafts.get(t?.subject ?? "")?.like ?? ""; });
+        me.holds("Same images and split as another run is not one choice", !!got);
+      }
+    }
   },
   async 16(at) {
     const { me, seat, part } = at;

@@ -110,7 +110,8 @@ export function choicesFor(p: Program, subject: string, run?: Run): Choice[] {
     open: { id: "open", name: "Images not completed", note: `${open}, empty outside the labels`, why: open ? null : "None" },
     found: { id: "found", name: "Predictions of the model in use", note: "Not reviewed, errors included", why: p.models.some((m) => m.subject === subject && m.inUse) ? null : "No model is in use" },
   };
-  const data = one("data", "Training data", own.map((l) => l.id).join(), [
+  const like = !run && chosen.like ? p.runs.find((r) => r.id === chosen.like && r.subject === subject) : undefined;
+  const data = one("data", "Training data", like ? like.labelings.join() : own.map((l) => l.id).join(), [
     ...all.map((l): Way => { const c = index(p).capture.get(l.capture); return { id: l.id, name: `${c ? day(c.day) : ""}${p.orchards.length > 1 && c ? `, ${orchardName(p, c.orchard)}` : ""}`, note: `${l.completed} with ${manyOf(shapeNow(p, l))}`, why: TASKS[task].from.includes(shapeNow(p, l)) ? (l.completed ? null : "None is completed") : `${manyOf(shapeNow(p, l))} are not used`.replace(/^./, (x) => x.toUpperCase()) }; }), ...ALSO.map((x) => also[x]),
   ], "All completed and reviewed images", { main: true, many: true });
   const held = listed(data.now);
@@ -135,7 +136,8 @@ export function choicesFor(p: Program, subject: string, run?: Run): Choice[] {
   return [
     one("task", "Task", best.task, EVERY_TASK.map((x) => ({ id: x, name: x[0].toUpperCase() + x.slice(1), note: TASKS[x].gives })), !run && task === best.task ? best.why : TASKS[task].gives, { main: true, bad: run ? null : cannotTeach(p, s, task) }),
     data,
-    one("split", "Data split", mosaic ? "area" : s.crop && p.accessions.some((a) => a.crop === s.crop) ? "accession" : "plant", mosaic ? [{ id: "area", name: "By plot, all dates" }] : [
+    ...(run ? [] : [one("like", "Same images and split as", "none", [{ id: "none", name: "No other run" }, ...p.runs.filter((r) => r.subject === subject && r.labelings.length).map((r) => ({ id: r.id, name: nameOf(p, ref("run", r.id)), note: r.task }))], "To compare two runs on the same images and split", { main: true })]),
+    one("split", "Data split", like ? (like.chose.split ?? "accession") : mosaic ? "area" : s.crop && p.accessions.some((a) => a.crop === s.crop) ? "accession" : "plant", mosaic ? [{ id: "area", name: "By plot, all dates" }] : [
       { id: "accession", name: "Random, grouped by accession", why: p.accessions.some((a) => a.crop === s.crop) ? null : "No accession is known" }, { id: "plant", name: "Random, grouped by plant" }, { id: "orchard", name: "One orchard as the holdout", why: new Set(own.map((l) => index(p).capture.get(l.capture)?.orchard)).size > 1 ? null : "Only one orchard is labeled" },
     ], mosaic ? "Plants next to one another look similar" : { accession: "Its plants are similar, so they stay in one part", plant: "All its dates stay in one part", orchard: "The last one is the holdout" }[chosen.split ?? "accession"] ?? "", { main: true }),
     tile,

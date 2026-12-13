@@ -19,6 +19,7 @@ export function choose(subject: string, id: string, value: string | null): void 
     const own: Chosen = { ...p.drafts.get(subject), [id]: value ?? "" };
     if (value === null || value === given) delete own[id];
     if (id === "task") { delete own.architecture; delete own.data; delete own.start; }
+    if (id === "like") { delete own.data; delete own.split; }
     const drafts = new Map(p.drafts).set(subject, own);
     if (!Object.keys(own).length) drafts.delete(subject);
     return { drafts };
