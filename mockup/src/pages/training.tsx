@@ -109,6 +109,7 @@ export function Run_() {
       <div className="col">
         <Head states={states}><span className="soft">{subjectName(p, r.subject)}</span></Head>
         <Needs all={ofThing(states, ref("page", "split"))} />
+        {r.curve.length > 0 && <p className="soft note-in">{`${upper(MEASURE[r.task])} on the validation images, by epoch`}</p>}
         {r.curve.length > 0 && <Sized className="plot-in tall">{(a, b) => <Curve w={a} h={b} run={r} />}</Sized>}
         {val && r.curve.length > 0 && <div className="epochs">{epochs.map((e) => <AtEpoch key={e} p={p} run={r} epoch={e} id={val} s={s} />)}</div>}
         {!r.curve.length && <div className="none-yet">{isGoing(r) ? "First epoch running" : "Stopped before the first epoch"}</div>}

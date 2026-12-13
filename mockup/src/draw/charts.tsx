@@ -61,7 +61,7 @@ export function Spread({ w, h, p, t, values, year, visits = [], hand, level }: {
     const most = Math.max(...n, 1);
     return (
       <svg width={w} height={h} className="plot" aria-label={`Spread of ${t.name}`}>
-        {names.map(([name, color], i) => { const tall = ((base - low - top - 12) * n[i]) / most; return (
+        {names.map(([name, color], i) => { const tall = Math.max(0, ((base - low - top - 12) * n[i]) / most); return (
           <g key={name}><rect x={l + step * i + step * 0.12} y={base - low - tall} width={step * 0.76} height={tall} rx={3} fill={color} /><text x={l + step * (i + 0.5)} y={base - low - tall - (hand?.some((x) => Math.round(x) === i + from) ? 8 : 5)} textAnchor="middle" className="soft">{n[i].toLocaleString("en-US")}</text><text x={l + step * (i + 0.5)} y={h - 7 - (fitted(name, step).length - 1) * 12} textAnchor="middle">{fitted(name, step).map((x, k) => <tspan key={k} x={l + step * (i + 0.5)} dy={k ? 12 : 0}>{x}</tspan>)}</text>
             {hand?.some((x) => Math.round(x) === i + from) && <rect x={l + step * i + step * 0.12 - 3} y={base - low - tall - 3} width={step * 0.76 + 6} height={tall + 6} rx={5} fill="none" className="lit-line" />}</g>); })}
       </svg>
@@ -162,8 +162,7 @@ export function Curve({ w, h, run, beside }: { w: number; h: number; run: Run; b
   const best = run.curve[run.best - 1];
   return (
     <svg width={w} height={h} className="plot" aria-label={`${MEASURE[run.task]} on the validation images by epoch`}>
-      <text x={l} y={10} className="axis-name">{`${MEASURE[run.task]}, validation images`}</text>
-      <text x={w - r} y={h - 6 - 12} textAnchor="end" className="axis-name">Epoch</text>
+
       {[0, 0.25, 0.5, 0.75, 1].map((v) => <g key={v}><line x1={l} x2={w - r} y1={y(v)} y2={y(v)} className="grid" /><text x={l - 8} y={y(v) + 4} textAnchor="end">{v}</text></g>)}
       {ticks(1, run.epochs, 8).filter((e) => e >= 1).map((e) => <text key={e} x={x(e)} y={h - 6} textAnchor="middle">{e}</text>)}
       {beside && <path d={line(beside.curve)} className="other-line" />}

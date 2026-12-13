@@ -30,11 +30,12 @@ function textsHere(): string[] {
     const before = /^"(.*)"$/.exec(getComputedStyle(el, "::before").content)?.[1];
     if (before) { const said = document.createTextNode(before); el.prepend(said); apart.push(said); }
   }
+  for (const one of document.body.querySelectorAll("tspan + tspan")) { const tab = document.createTextNode("\t"); one.before(tab); apart.push(tab); }
   for (const root of document.querySelectorAll<HTMLElement>("body > *")) {
     if (root.getClientRects().length || root.matches("[role=dialog], [role=menu]")) out.push(...root.innerText.split(/[\n\t]/));
   }
   for (const tab of apart) tab.remove();
-  for (const el of document.querySelectorAll("svg text, svg title")) if (!strip?.contains(el)) out.push(el.textContent ?? "");
+  for (const el of document.querySelectorAll("svg text, svg title")) if (!strip?.contains(el)) { const lines = [...el.querySelectorAll("tspan")].map((x) => x.textContent ?? ""); out.push(lines.length ? lines.join(" ") : (el.textContent ?? "")); }
   for (const el of document.querySelectorAll("[aria-label], [placeholder], [title], [data-tip], [data-why]")) for (const x of ["aria-label", "placeholder", "title", "data-tip", "data-why"]) out.push(...(el.getAttribute(x) ?? "").split(/\s{2,}/));
   const key = /^(((Ctrl|Alt|Shift)\+)*([A-Z]\d*|Space|Enter|Delete|Esc|Up|Down|Left|Right))$/;
   return [...new Set(out.map((x) => x.replace(/\s+/g, " ").trim()).filter((x) => /[A-Za-z]/.test(x) && !key.test(x)))];

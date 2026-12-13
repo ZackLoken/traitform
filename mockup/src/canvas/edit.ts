@@ -48,7 +48,7 @@ export function draw(...at: At[]): void {
   const { p, s } = f;
   const box = at.length === 1 && at[0].polygon ? labelsOf(f).find((x) => x.at.box && inBox(x.at.box, at[0].polygon ?? [])) : undefined;
   if (box) {
-    act("Drew a polygon in place of the box of", ref("image", f.image.id), (q) => {
+    act("Replaced a box with a polygon on", ref("image", f.image.id), (q) => {
       const more = over(f, { labels: labelsOf(f).map((x) => (x === box ? { ...x, at: { polygon: at[0].polygon, points: x.at.points }, ...touched(q, x) } : x)) });
       const l = labelingOn(q, f.image.id, s.id);
       return { ...more, labelings: (more.labelings ?? q.labelings).map((x) => (x.id === l?.id ? { ...x, versions: [...x.versions, { n: x.versions.length + 1, by: q.me ?? "", on: q.today, changed: 1 }] } : x)) };

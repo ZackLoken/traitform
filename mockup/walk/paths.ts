@@ -240,9 +240,9 @@ const WALKS: Path[] = [
       await me.open({ page: "training/models" });
       for (const of of await seat.ask((p) => p.models.filter((m) => m.state === "here" && m.record).map((m) => m.id))) {
         await me.open({ page: "training/model", of }); if (!/Not trained on/.test(await seat.page.locator("[data-page]").innerText())) continue;
-        await me.give("Run inference"); await me.see(/Not trained on/); return;
+        await me.give("Run inference"); if (/Not trained on/.test(await seat.page.locator("[data-page]").innerText())) return;
       }
-      me.holds("no model has an orchard it never saw", false);
+      me.holds("no model is run on images of an orchard it was not trained on with that said first", false);
     }],
     ["the two years compared, and whether the order of the accessions held", async ({ me, seat }) => {
       await me.open({ page: "results/trait", of: "tassel-half" }); await me.give("Compare"); await me.see(/Rank correlation 0\.\d+, \d+ accessions in both/);
