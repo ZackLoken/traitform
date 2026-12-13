@@ -8,7 +8,7 @@ export type Box = [number, number, number, number];
 export const boxOf = (a: Point, b: Point): Box => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])];
 export function boundsOf(at: At): Box {
   if (at.box) return at.box;
-  const all = at.polygon ?? (at.point ? [at.point] : []);
+  const all = at.polygon ?? (at.point ? [at.point] : (at.points ?? []).flatMap((x) => (x.at ? [x.at] : [])));
   if (!all.length) return [0, 0, 0, 0];
   const [xs, ys] = [all.map((q) => q[0]), all.map((q) => q[1])];
   return boxOf([Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]);
@@ -49,12 +49,13 @@ export function moved(at: At, dx: number, dy: number, [w, h]: [number, number]):
   const [x, y, bw, bh] = boundsOf(at);
   const [ex, ey] = [Math.max(-x, Math.min(w - x - bw, dx)), Math.max(-y, Math.min(h - y - bh, dy))];
   const go = ([a, b]: Point): Point => [a + ex, b + ey];
-  return at.box ? { box: [x + ex, y + ey, bw, bh] } : at.point ? { point: go(at.point) } : { polygon: at.polygon?.map(go) };
+  const points = at.points?.map((y) => ({ ...y, at: y.at && go(y.at) }));
+  return at.box ? { box: [x + ex, y + ey, bw, bh], points } : at.point ? { point: go(at.point) } : { polygon: at.polygon?.map(go), points };
 }
 export const inside = ([x, y]: Point, [w, h]: [number, number]): Point => [Math.max(0, Math.min(w, x)), Math.max(0, Math.min(h, y))];
 
 /** What of a shape a hand takes hold of: a corner or a side of a box, a point of a polygon, or the whole. */
-export type Hold = { kind: "box"; x: -1 | 0 | 1; y: -1 | 0 | 1 } | { kind: "point"; i: number } | { kind: "whole" };
+export type Hold = { kind: "box"; x: -1 | 0 | 1; y: -1 | 0 | 1 } | { kind: "point"; i: number } | { kind: "keypoint"; i: number } | { kind: "whole" };
 export function holdOf(at: At, q: Point, slack: number): Hold | null {
   if (at.box) {
     const [x, y, w, h] = at.box;
@@ -63,6 +64,8 @@ export function holdOf(at: At, q: Point, slack: number): Hold | null {
     const [a, b] = [edge(q[0], x, w), edge(q[1], y, h)];
     return a || b ? { kind: "box", x: a, y: b } : { kind: "whole" };
   }
+  const near = (at.points ?? []).map((y, i) => ({ i, off: y.at ? apart(y.at, q) : Infinity })).sort((a, b) => a.off - b.off)[0];
+  if (near && near.off <= slack) return { kind: "keypoint", i: near.i };
   if (at.polygon) {
     const i = at.polygon.reduce((m, p, k) => (apart(p, q) < apart(at.polygon?.[m] as Point, q) ? k : m), 0);
     if (apart(at.polygon[i], q) <= slack) return { kind: "point", i };
@@ -73,7 +76,8 @@ export function holdOf(at: At, q: Point, slack: number): Hold | null {
 export function pulled(at: At, hold: Hold, from: Point, to: Point, size: [number, number]): At {
   if (hold.kind === "whole") return moved(at, to[0] - from[0], to[1] - from[1], size);
   const q = inside(to, size);
-  if (hold.kind === "point") return { polygon: at.polygon?.map((p, i) => (i === hold.i ? q : p)) };
+  if (hold.kind === "point") return { ...at, polygon: at.polygon?.map((p, i) => (i === hold.i ? q : p)) };
+  if (hold.kind === "keypoint") return { ...at, points: at.points?.map((y, i) => (i === hold.i ? { ...y, at: q } : y)) };
   const [x, y, w, h] = at.box as Box;
   const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
   const side = (v: number, long: number, on: number, d: number, most: number): [number, number] => {

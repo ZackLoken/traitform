@@ -48,7 +48,7 @@ export const BESIDE = ["Retry", "Relink", "Replace file", "Restore", "Set coordi
 /** The commands that stand at the top of the window on every page. */
 export const ON_TOP = ["Undo", "Redo"];
 /** The commands that stand on the page itself, beside what they act on, and so not in the row. */
-const CANVAS = ["Select", "Pan", "Box", "Polygon", "Point", "Freehand", "Snap", "Cut", "Add vertex", "Remove vertex", "Merge boxes", "Delete", "Previous image", "Next image", "Previous item", "Next item", "Flag", "Previous flag", "Next flag", "Resolve flag", "Accept all", "Accept", "Edit", "Reject", "Use this answer", "Add layer", "Remove layer", "Change color", "Fit Height", "Fit Width", "Zoom to item"];
+const CANVAS = ["Select", "Pan", "Box", "Polygon", "Point", "Mark occluded", "Skip keypoint", "Freehand", "Snap", "Cut", "Add vertex", "Remove vertex", "Merge boxes", "Delete", "Previous image", "Next image", "Previous item", "Next item", "Flag", "Previous flag", "Next flag", "Resolve flag", "Accept all", "Accept", "Edit", "Reject", "Use this answer", "Add layer", "Remove layer", "Change color", "Fit Height", "Fit Width", "Zoom to item"];
 export const ON_PAGE: Record<string, string[]> = {
   "annotate/image": CANVAS,
   "annotate/cloud": ["Move top", "Move ground", "Cut", "Classify points", "Previous plant", "Next plant"],

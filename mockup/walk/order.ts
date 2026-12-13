@@ -43,7 +43,7 @@ export interface Task { task: number; words: string; most: number[] }
 function mostOf(text: string): number[] {
   const byVersion = [...text.matchAll(/((?:\d(?:, | and )?)+): (\d+)/g)];
   if (byVersion.length) return byVersion.filter(([, who]) => /3/.test(who)).map(([, , n]) => Number(n));
-  return text.split(",").map((x) => parseInt(x, 10)).filter((x) => !Number.isNaN(x));
+  return text.split(",").map((x) => x.trim()).filter(Boolean).map((x) => (/^\d/.test(x) ? parseInt(x, 10) : NaN));
 }
 export const TASKS: Task[] = rows(under("The tasks")).filter(([n]) => /^\d/.test(n)).flatMap(([n, words, most]) => n.split(",").map((x) => ({ task: Number(x), words, most: mostOf(most) })));
 export const PATHS = rows(under("The paths")).slice(1).map(([name]) => name);

@@ -19,7 +19,7 @@ import { Empty, Next, useAll } from "./kit";
 
 /** One image on the canvas, with its tools, its layers and the strip that goes through what is drawn on it. */
 
-const TOOLS: CommandName[][] = [["Select", "Pan"], ["Box", "Polygon", "Point", "Freehand", "Snap", "Cut", "Add vertex", "Remove vertex", "Merge boxes"], ["Delete"]];
+const TOOLS: CommandName[][] = [["Select", "Pan"], ["Box", "Polygon", "Point", "Mark occluded", "Skip keypoint", "Freehand", "Snap", "Cut", "Add vertex", "Remove vertex", "Merge boxes"], ["Delete"]];
 export const Tools = ({ of = TOOLS, f }: { of?: CommandName[][]; f?: Front | null }) => <div className="tools" data-tools>{of.map((group, i) => <div key={i}>{group.map((x) => <Command key={x} name={x} look="icon" />)}</div>)}{f && <OtherShape f={f} />}</div>;
 /** The other shapes there are, for one that the method in hand does not ask for. */
 function OtherShape({ f }: { f: Front }) {
@@ -188,6 +188,7 @@ function ItemProps({ f, item, states }: { f: Front; item: Item; states: State[] 
   return (
     <>
       <Row name="Item">{`${n}, ${s.values.find((v) => v.id === x.value)?.name ?? s.name}`}</Row>
+      {x.at.points?.map((y) => <Row key={y.name} name={y.name}>{!y.at ? "Outside the image" : y.occluded ? "Occluded" : "Marked"}</Row>)}
       <Row name="By">{index(p).model.get(x.by) ? <Name of={ref("model", x.by)} /> : <><Who id={x.by} />{`, ${day(x.on)}`}</>}</Row>
       {x.sure !== null && <Row name="Confidence">{x.sure.toFixed(2)}</Row>}
       {image.plants.length > 1 && on && <Row name="Plant">{item.layer.kind === "labels" ? <Menu label="Plant" className="name" face={<>{plot(on)}<ChevronDown className="i" /></>}>{(close) => image.plants.map((id) => <MenuItem key={id} name={plot(id)} checked={id === on} onPick={() => { close(); reshape(x.id, { plant: id }); }} />)}</Menu> : plot(on)}</Row>}

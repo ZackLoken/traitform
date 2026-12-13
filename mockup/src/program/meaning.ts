@@ -27,7 +27,7 @@ export const subjectFor = (all: Subject[], x: { id: string; name: string; crop: 
 export function subjectsOf(named: SubjectName[]): Subject[] {
   return named.map((s, i) => {
     return {
-      id: s.id, name: s.name, crop: s.crop, lies: s.lies, color: PLAIN[i % PLAIN.length], scene: s.scene, season: s.season,
+      id: s.id, name: s.name, crop: s.crop, lies: s.lies, color: PLAIN[i % PLAIN.length], scene: s.scene, season: s.season, points: s.points,
       values: valuesOf(s.id, s.values),
     };
   });
@@ -60,6 +60,7 @@ function stepsFor(t: Trait, s: Subject | null, how: Method["how"], of: string[],
   if (how === "traits") return ["Use the plant's values", `Divide ${of[0]} by ${of[1]}`];
   if (how === "points") return ["Separate the plant in the point cloud", "Use the height below the plant", t.unit === "m" ? "Measure the height from bottom to top" : "Measure the volume of the canopy"];
   if (shape === "whole image") return [`Predict the ${t.kind === "rating" ? "level" : "class"} of the image`, end];
+  if (shape === "point" && s?.points?.length) return [`Predict the keypoints of each ${what}`, `Measure from the ${s.points[0].toLowerCase()} to the ${s.points[s.points.length - 1].toLowerCase()} keypoint`, end];
   const middle = t.kind === "date" || t.kind === "percent" ? `Percent that is ${s?.values.find((v) => v.id === t.value)?.name.toLowerCase()}` : t.kind === "size" ? (shape === "box" ? "Measure the width of each box" : "Measure the width of each polygon") : `Count each ${what}`;
   return [`Predict each ${what}${t.kind === "size" ? (shape === "box" ? " as a box" : " as a polygon") : ""}`, middle, end];
 }
@@ -68,7 +69,7 @@ function stepsFor(t: Trait, s: Subject | null, how: Method["how"], of: string[],
 export function methodOf(t: Trait, named: TraitName, of: string[], subjects: Subject[], model: string | null, version: number, made: Method["made"], now = true, as?: Drawn): Method {
   const how = named.how ?? "people";
   const s = subjects.find((x) => x.id === t.subject) ?? null;
-  const shape = ["people", "model", "custom"].includes(how) && s ? (as ?? s.lies) : null;
+  const shape = ["people", "model", "custom"].includes(how) && s ? (as ?? (s.points?.length ? "point" : s.lies)) : null;
   return {
     id: `${t.id}-m${version}`, trait: t.id, version, how, shape, model: how === "model" || how === "custom" ? model : null, made, state: now ? "in use" : "earlier",
     steps: named.steps ?? stepsFor(t, s, how, of, shape),

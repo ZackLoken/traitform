@@ -76,7 +76,7 @@ export function canvas(p: Program, here: Here, v: View): State[] {
       const fill = { n: [String(model.n), shapes.length] };
       return ran ? when(whole || shapes.length, "Prediction/one", whole ? { n: [String(model.n), 1] } : fill, { on, title: true }).concat(when(!whole && !shapes.length, "Prediction/nothing found on an image", { n: String(model.n) }, { on })) : [st("Prediction/the image was not in the run", { n: String(model.n) }, { on })];
     }),
-    ...when(sized && !["none", "by agent"].includes(image.note.scale ?? ""), "Scale/one", { n: scaleOf(image, c).toFixed(1) }),
+    ...when(sized && !["none", "by agent"].includes(image.note.scale ?? ""), "Scale/one", { n: (1 / scaleOf(image, c)).toFixed(2) }),
     ...s.values.map((x) => st(s.values.length === 1 || p.subjects.length < 4 ? "Colors/one" : "Colors/many", { name: x.name }, { on: ref("page", x.id), title: true })),
     ...when(p.subjects.length > 3 && !s.values.length, "Colors/many", { name: s.name }, { on: ref("subject", s.id), title: true }),
     ...when(p.subjects.length > 3, "Colors/changed", { name: s.name }, { on: ref("page", "color"), title: true }),

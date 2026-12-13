@@ -50,6 +50,23 @@ export function draw(...at: At[]): void {
 }
 /** A label's box with the polygon proposed inside it in its place: the same label, with its class. */
 const turned = (p: Program, labels: Shape[], offered: Shape[]): Shape[] => labels.map((x) => { const y = offered.find((z) => z.replaces === x.id); return y ? { ...x, at: { polygon: y.at.polygon }, review: ruling("Accepted", p), ...touched(p, x) } : x; });
+/** The item whose keypoints are being marked: the last one a person began on this image and has not given every keypoint. */
+export const openItem = (f: Front): Shape | undefined => { const n = f.s.points?.length ?? 0; return labelsOf(f).filter((x) => x.at.points && x.at.points.length < n).pop(); };
+/** Give the item being marked its next keypoint, or begin the next item with its first. Each is one change, so Undo takes them back one at a time. */
+function nextKeypoint(f: Front, at: Point | null, occluded: boolean): void {
+  const names = f.s.points ?? [];
+  const open = openItem(f);
+  const one = { name: names[open?.at.points?.length ?? 0], at, ...(occluded ? { occluded: true } : {}) };
+  const what = at === null ? `Skipped the ${one.name.toLowerCase()} keypoint on` : occluded ? `Marked the ${one.name.toLowerCase()} occluded on` : `Added the ${one.name.toLowerCase()} keypoint on`;
+  const id = open?.id ?? newId(f);
+  const value = f.s.values.length ? (useApp.getState().canvas.next[f.s.id] ?? f.s.values[0].id) : null;
+  act(what, ref("image", f.image.id), (p) => over(f, { labels: open ? labelsOf(f).map((x) => (x === open ? { ...x, at: { ...x.at, points: [...(x.at.points ?? []), one] } } : x)) : [...labelsOf(f), { id, subject: f.s.id, value, at: { points: [one] }, layer: "labels", by: p.me ?? "", on: p.today, sure: null, review: null }] }));
+  if (occluded) useApp.setState((s) => ({ canvas: { ...s.canvas, occluded: false } }));
+  turn({ at: id }, true);
+}
+export const markKeypoint = (q: Point): void => { const f = front(); if (f?.s.points) nextKeypoint(f, q, !!useApp.getState().canvas.occluded); };
+export const skipKeypoint = (): void => { const f = front(); if (f?.s.points) nextKeypoint(f, null, false); };
+export const toggleOccluded = (): void => useApp.setState((s) => ({ canvas: { ...s.canvas, occluded: !s.canvas.occluded } }));
 /** A proposal or a prediction as the label it becomes. */
 const taken = (p: Program, x: Shape, more: Partial<Shape> = {}): Shape => ({ ...x, layer: "labels", review: ruling("Accepted", p), ...more });
 

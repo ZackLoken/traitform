@@ -252,10 +252,13 @@ export async function commands(seat: Seat, into: Map<string, Tried[]>): Promise<
     const q = p.proposals.find((x) => !x.removed);
     return [{ of: p.flags.find((f) => !f.resolved)?.image }, { of: l && `${l.capture}-${l.images[0] + 1}`, subject: l?.subject }, on("box"), on("polygon"), on("point"), { of: q && `${q.capture}-${q.images[0] + 1}`, subject: q?.subject, at: "1" }].filter((x) => x.of); });
   const spare = await seat.ask((p) => p.models.filter((m) => !m.inUse && m.record).slice(0, 1).map((m) => m.id));
+  const keyed = await seat.ask((p) => { const s = p.subjects.find((x) => x.points?.length); const l = s && p.labelings.find((x) => x.subject === s.id); return l ? [{ of: `${l.capture}-${l.images[0] + 1}`, subject: l.subject }] : []; });
+  const mixed = await seat.ask((p) => p.traits.filter((t) => ["box", "polygon"].every((x) => p.labelings.some((l) => l.subject === t.subject && l.shape === x && l.completed))).slice(0, 1).map((t) => t.id));
   const usual: Stand[] = (none ? ["projects"] : PAGES.map((x) => x.id)).map((x) => ({ to: { page: x } }));
   for (const x of none ? ["help"] : ["agent", "notifications", "help"]) usual.push({ to: { page: homeOf(seat.program), panes: [x] } });
   const rarer: Stand[] = none ? [] : [
     ...(await views(seat)).map((to) => ({ to })), ...special.map((x) => ({ to: { page: "annotate/image", ...x } })), { to: { page: "annotate/cloud" }, first: "Exclude" }, ...special.slice(0, 1).map((x) => ({ to: { page: "annotate/image", ...x }, first: "Next flag" })), ...special.slice(2, 3).map((x) => ({ to: { page: "annotate/image", ...x }, two: true })), ...spare.map((of) => ({ to: { page: "training/model", of } })),
+    ...keyed.map((x) => ({ to: { page: "annotate/image", ...x }, first: "Point" })), ...mixed.map((of) => ({ to: { page: "training/new", of } })),
     { to: { page: "project/overview", panes: ["agent"] }, first: "Collapse" }, { to: { page: "project/history" }, first: "Undo" }, { to: { page: "project/plant" }, first: "Show in orchard" }, { to: { page: "project/history", find: "Nov" } },
   ];
   const more = page.getByRole("button", { name: "More actions", exact: true });

@@ -1,5 +1,6 @@
 import { madeOf } from "./results";
 import { reached, VARIED } from "./going";
+import { trains } from "./params";
 import { TASKS, taskOf, finds } from "./tasks";
 import { SIZES } from "../design";
 import { type Day, later, TODAY } from "./dates";
@@ -61,7 +62,7 @@ function visitsOf(at: Record<"north" | "creek" | "maple" | "south" | "quarry" | 
 
 /** A run with the curve that leads to its best epoch. */
 function runOf(p: Program, run: Omit<Run, "curve" | "id" | "best" | "score" | "labelings" | "took" | "chose" | "model" | "sweep">): Run {
-  const from = p.labelings.filter((l) => l.subject === run.subject && TASKS[run.task].from.includes(l.shape)).slice(0, run.n + 1);
+  const from = p.labelings.filter((l) => l.subject === run.subject && trains(p, l, run.task)).slice(0, run.n + 1);
   return { ...run, ...reached(run, run.epoch), id: `r-${run.subject}-${run.n}`, model: null, sweep: null, chose: run.n === 1 ? { tile: "1024" } : {}, labelings: from.map((l) => l.id), took: from.map((l) => l.completed) };
 }
 
@@ -152,11 +153,16 @@ function learn(p: Program, names: Names): void {
     if (i === 0) made.versions.push({ n: 2, by: "p1", on: atMost(later(made.on, 6), 2), changed: 9 });
     if (i === 0 && at % 3 === 0) made.versions.push({ n: 3, by: "p3", on: atMost(later(made.on, 21), 1), changed: 4 });
     p.labelings.push(made);
+    if (s.points && i === 0) {
+      const held = new Set(made.images);
+      const images = Array.from({ length: c.count }, (_, n) => n).filter((n) => !held.has(n)).slice(0, made.images.length * 2);
+      p.labelings.push({ ...made, id: `${made.id}-boxes`, shape: "box", images, completed: images.length, byAgent: [], second: undefined, versions: [{ n: 1, by, on: made.on, changed: 0 }] });
+    }
   })));
 
   const taught = (s: Subject): Trait[] => p.traits.filter((t, i) => t.subject === s.id && names.traits[i].how === "model");
   const learned = p.subjects.filter((s) => taught(s).length || s.scene === "mosaic");
-  const taskIn = (s: Subject, n: number): Task => (s.id === BOTH && n === 1 ? "detection" : taskOf(s.lies, taught(s)[0]?.kind));
+  const taskIn = (s: Subject, n: number): Task => (s.id === BOTH && n === 1 ? "detection" : s.points ? "keypoints" : taskOf(s.lies, taught(s)[0]?.kind));
   const given = (s: Subject): string => taught(s)[0]?.id ?? "";
   const subject = (id: string) => learned.find((s) => s.id === id) as Subject;
   for (const s of learned) {

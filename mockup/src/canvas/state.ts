@@ -28,5 +28,7 @@ export interface Canvas {
   all: boolean;
   /** What the points in the next box of a cloud are. */
   kind: number;
+  /** Whether the next keypoint marked is occluded. */
+  occluded?: boolean;
 }
 export const FRESH: Canvas = { tool: "Select", snap: true, as: null, also: [], off: [], added: [], out: [], sure: 0.5, only: null, editing: null, next: {}, all: false, kind: 1 };

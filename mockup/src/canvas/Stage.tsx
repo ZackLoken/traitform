@@ -3,11 +3,12 @@ import { type PointerEvent, useEffect, useMemo, useRef } from "react";
 
 import { useApp, WHOLE } from "../app/store";
 import { cannotOpen, colorOf, Drawing, Mark, topOf } from "../draw/Picture";
-import { index, type Item, lineOf, plotName, type Point, sizeOfImage, placeOn, plantsOf } from "../program";
+import { index, type Item, lineOf, scaleOf, plotName, type Point, sizeOfImage, placeOn, plantsOf } from "../program";
 import { Sized } from "../ui/parts";
 import { setScale } from "./edit";
 import { areaOf, boundsOf, boxOf, middleOf } from "./geometry";
 import { clickAt, cursorAt, cutsOf, drawnItems, dropAll, letGo, press, pull, canMove } from "./hand";
+import { openItem } from "./edit";
 import { type Front, tintsOf } from "./view";
 
 const points = (all: Point[]): string => all.map((x) => x.join(",")).join(" ");
@@ -17,6 +18,19 @@ const HINTS: Record<string, string> = {
   "Remove vertex": "Click a vertex to remove it", "Set scale": "Drag along an item of known size",
 };
 
+/** What the Point tool waits for on a subject with keypoints: the next one's name, its item's length so far, and whether it is occluded. */
+function keyNext(f: Front): string | null {
+  const names = f.s.points;
+  if (!names) return null;
+  const open = openItem(f);
+  const done = open?.at.points ?? [];
+  const last = !open && f.item?.x.at.points ? f.item.x.at.points : done;
+  const placed = last.flatMap((x) => (x.at ? [x.at] : []));
+  const long = placed.slice(1).reduce((n, q, i) => n + Math.hypot(q[0] - placed[i][0], q[1] - placed[i][1]), 0);
+  const scale = scaleOf(f.image, f.c);
+  const size = placed.length > 1 ? `${scale ? `${(long / scale).toFixed(1)} mm` : `${Math.round(long)} px`} from the ${last[0].name.toLowerCase()} to the ${last[last.length - 1].name.toLowerCase()}` : "";
+  return `Click the ${names[done.length].toLowerCase()}${useApp.getState().canvas.occluded ? ", occluded" : ""}${size ? `. ${size}` : ""}`;
+}
 /** The image as large as it goes, with every layer that is on drawn over it, and what a hand does to it. */
 export function Stage({ f, whole }: { f: Front; whole: string | null }) {
   const { p, image, item } = f;
@@ -88,7 +102,7 @@ export function Stage({ f, whole }: { f: Front; whole: string | null }) {
               {!shut && image.plants.length > 1 && cutsOf(f).length > 0 && <Plots f={f} k={k} left={left} top={top} on={at === "plants"} />}
               {!shut && whole && <span className="tag whole" style={{ left: Math.max(12, left + 12), top: Math.max(12, top + 12) }}>{whole}</span>}
               {!shut && <Length left={left} top={top} k={k} w={w} h={h} />}
-              {refused ? <span className="hint" role="status">{refused}</span> : !shut && HINTS[tool] && <span className="hint">{HINTS[tool]}</span>}
+              {refused ? <span className="hint" role="status">{refused}</span> : !shut && (keyNext(f) && tool === "Point" ? <span className="hint" data-waits>{keyNext(f)}</span> : HINTS[tool] && <span className="hint">{HINTS[tool]}</span>)}
               {!shut && editing && !refused && !HINTS[tool] && <span className="hint">Change it and it is accepted</span>}
             </div>
             <Follow item={item} W={W} H={H} cx={cx} cy={cy} rx={w / 2 / k / W} ry={h / 2 / k / H} />
@@ -115,7 +129,7 @@ function Wheel({ onWheel, children }: { onWheel: (e: WheelEvent, box: DOMRect) =
 /** Bring the item in hand into view when it is out of it, at the zoom as it is. */
 function Follow({ item, W, H, cx, cy, rx, ry }: { item: Item | undefined; W: number; H: number; cx: number; cy: number; rx: number; ry: number }) {
   useEffect(() => {
-    if (!item || (!item.x.at.box && !item.x.at.polygon && !item.x.at.point)) return;
+    if (!item || (!item.x.at.box && !item.x.at.polygon && !item.x.at.point && !item.x.at.points)) return;
     const [x, y] = middleOf(item.x.at);
     if (Math.abs(x / W - cx) > rx || Math.abs(y / H - cy) > ry) useApp.setState(({ look }) => ({ look: { ...look, x: x / W, y: y / H } }));
   }, [item?.x.id]);
@@ -161,7 +175,7 @@ function Tags({ f, drawn, k, left, top, w, h }: { f: Front; drawn: Item[]; k: nu
   const flags = new Set(f.p.flags.filter((x) => x.image === f.image.id && x.shape && !x.resolved).map((x) => x.shape));
   const named = new Set(tags);
   return tags.concat(drawn.filter((y) => flags.has(y.x.id) && !named.has(y))).map((y) => {
-    if (!y.x.at.box && !y.x.at.polygon && !y.x.at.point) return null;
+    if (!y.x.at.box && !y.x.at.polygon && !y.x.at.point && !y.x.at.points) return null;
     const on = y === f.item;
     const [a, b] = topOf(on && draft?.kind === "shape" && draft.id === y.x.id ? { ...y.x, at: draft.at } : y.x);
     const [x, z] = [left + a * k, top + b * k];

@@ -8,7 +8,7 @@ export interface TraitName {
 }
 /** When the objects of a subject change their state: the middle day, how many days accessions differ by, how fast it goes, and how many an image shows. */
 export interface Season { middle: string; wide: number; pace: number; many: number }
-export interface SubjectName { id: string; name: string; crop: string; lies: Drawn; scene: Scene; values: string[]; season?: Season }
+export interface SubjectName { id: string; name: string; crop: string; lies: Drawn; scene: Scene; values: string[]; season?: Season; points?: string[] }
 export interface CropName { id: string; name: string }
 export interface Names {
   people: [string, string][]; namesake: [string, string]; soleUser: [string, string];

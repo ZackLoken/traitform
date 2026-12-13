@@ -130,6 +130,15 @@ const geometry = (shape: Drawn, x: Thing): Shape["at"] =>
       : shape === "box" ? { box: [x.x - x.w * 1.12, x.y - x.h * 1.06, x.w * 2.24, x.h * 2.12] }
         : { polygon: x.outline };
 
+/** A label's shape with its item's keypoints where the subject has them, spread along the item's own length: the first at its foot and the last at its top, as the item is turned. */
+const withKeys = (s: Subject, x: Thing, at: Shape["at"]): Shape["at"] => {
+  if (!s.points?.length) return at;
+  const [dx, dy] = [Math.sin(x.turn) * x.h, -Math.cos(x.turn) * x.h];
+  const [first, last]: Point[] = [[x.x - dx, x.y - dy], [x.x + dx, x.y + dy]];
+  const hidden = noise(x.seed, 11) < 0.12;
+  return { ...at, points: s.points.map((name, i) => ({ name, ...(hidden && i === 0 ? { occluded: true } : {}), at: [first[0] + ((last[0] - first[0]) * i) / Math.max(1, s.points!.length - 1), first[1] + ((last[1] - first[1]) * i) / Math.max(1, s.points!.length - 1)] as Point })) };
+};
+
 export const labelingOn = (p: Program, image: string, subject: string): Labeling | null => {
   const [capture, i] = whereOf(image);
   return p.labelings.find((l) => l.capture === capture && l.subject === subject && l.images.includes(i)) ?? null;
@@ -140,7 +149,7 @@ export const shapeOn = (p: Program, image: string, s: Subject): Drawn => labelin
 /** The shape a model draws round what it finds. What is labeled with points is found as points. */
 const shapeBy = (m: Model): Drawn => (m.task === "segmentation" ? "polygon" : m.task === "keypoints" ? "point" : "box");
 /** The shape a label was drawn in. */
-export const drawnAs = ({ box, polygon, point }: Shape["at"]): Drawn => (box ? "box" : polygon ? "polygon" : point ? "point" : "whole image");
+export const drawnAs = ({ box, polygon, point, points }: Shape["at"]): Drawn => (box ? "box" : polygon ? "polygon" : point || points ? "point" : "whole image");
 
 /** What a model finds of a subject on an image, whether or not an inference run has read it. */
 export function foundBy(p: Program, c: Capture, image: Image, s: Subject, model: Model): Shape[] {
@@ -173,7 +182,7 @@ export function shapesOn(p: Program, c: Capture, image: Image, s: Subject): OnIm
       const agents = l.byAgent.includes(image.i);
       const taken = !agents && i % 7 === 2;
       return {
-        id: `${l.id}-${image.i}-${i + 1}`, subject: s.id, value: value(x), at: geometry(shape, x), layer: "labels", by: agents ? "agent" : l.by, on: l.on, sure: null,
+        id: `${l.id}-${image.i}-${i + 1}`, subject: s.id, value: value(x), at: withKeys(s, x, geometry(shape, x)), layer: "labels", by: agents ? "agent" : l.by, on: l.on, sure: null,
         review: taken ? { what: "Accepted", by: l.by, on: l.on } : null, edited: !agents && i % 7 === 4 ? { by: "p3", on: later(l.on, 4) > TODAY ? TODAY : later(l.on, 4) } : undefined,
       };
     }) : []);

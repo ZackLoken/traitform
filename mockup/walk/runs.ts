@@ -51,14 +51,59 @@ const mixedTraits = (seat: Seat) => seat.ask((p) => {
   const both = (s: string | null) => ["box", "polygon"].every((x) => p.labelings.some((l) => l.subject === s && l.shape === x && l.completed));
   const now = (t: { id: string }) => p.methods.find((m) => m.trait === t.id && m.state === "in use");
   const all = p.traits.filter((t) => both(t.subject));
-  return { measured: all.find((t) => now(t)?.shape === "polygon")?.id, bare: all.find((t) => !now(t))?.id };
+  return { measured: all.find((t) => now(t)?.shape === "polygon")?.id, keyed: all.find((t) => now(t)?.shape === "point")?.id, bare: all.find((t) => !now(t))?.id };
 });
 
+/** The keypoints of each item on the image in hand, in the order they were marked. */
+const keypointsHere = (seat: Seat) => seat.page.evaluate(() => window.mockup.front()?.layers.find((x) => x.kind === "labels")?.shapes.filter((y) => y.at.points).map((y) => ({ id: y.id, points: y.at.points ?? [] })) ?? []);
+
 export const MAKING: Record<string, Doing> = {
+  async 87(at) {
+    const { me, seat, part } = at;
+    if (at.program === "empty") await stop(at, { page: "annotate/image" }, "Import");
+    const to = await seat.ask((p) => {
+      const s = p.subjects.find((x) => x.points?.length);
+      const c = s && p.captures.find((y) => y.id === p.labelings.find((l) => l.subject === s.id)?.capture);
+      const k = c && p.cameras.find((x) => x.id === c.camera);
+      return s && c && k ? { image: `${c.id}-${c.count - 3}`, subject: s.id, names: s.points ?? [], size: k.size } : null;
+    });
+    if (!to) await stop(at, { page: "annotate/subjects" }, "Add subject");
+    const { image, subject, names, size: [W, H] } = to as NonNullable<typeof to>;
+    await me.open({ page: "annotate/image", of: image, subject }); await me.give("Point"); me.actions = 0;
+    const hint = () => seat.page.locator("[data-waits]").innerText().catch(() => "");
+    const had = (await keypointsHere(seat)).length;
+    for (const [i, name] of names.entries()) {
+      me.holds(`the canvas does not name the ${name.toLowerCase()} it waits for`, (await hint()).toLowerCase().includes(`click the ${name.toLowerCase()}`));
+      await me.tap([W * (0.3 + i * 0.05), H * (0.75 - (0.45 * i) / Math.max(1, names.length - 1))]);
+    }
+    const first = (await keypointsHere(seat))[had];
+    me.holds("the item does not hold its keypoints in order, by name", !!first && first.points.map((x) => x.name).join() === names.join() && first.points.every((x) => !!x.at));
+    me.holds("its length is not shown as the item is marked", /mm|px/.test(await hint()));
+    me.holds(`it took ${me.actions} actions for ${names.length} keypoints`, me.actions <= names.length);
+    part();
+    await me.key("h"); await me.tap([W * 0.6, H * 0.75]);
+    const second = () => keypointsHere(seat).then((all) => all[had + 1]);
+    me.holds("an occluded keypoint is not kept as occluded", (await second())?.points[0]?.occluded === true);
+    part();
+    for (let i = 1; i < names.length; i += 1) await me.key("n");
+    const done = await second();
+    me.holds("a skipped keypoint is drawn, or the item does not end", done?.points.length === names.length && done.points.slice(1).every((x) => x.at === null));
+    me.holds("a keypoint outside the image is not named at the right", await seat.page.locator('[data-panel] .kv:has-text("Outside the image"), .panel .kv:has-text("Outside the image")').count() > 0);
+    part();
+    await me.give("Select");
+    const was = first?.points[0].at as [number, number];
+    await seat.page.evaluate((id) => window.mockup.app.setState((s) => ({ here: { ...s.here, at: id } })), first?.id ?? "");
+    await me.drag(was, [was[0] + W * 0.04, was[1] - H * 0.04]);
+    const moved = (await keypointsHere(seat)).find((x) => x.id === first?.id)?.points[0].at;
+    me.holds("a keypoint does not move where it is dragged", !!moved && Math.abs(moved[0] - was[0]) > W * 0.02);
+    await me.key("Control+z");
+    const back = (await keypointsHere(seat)).find((x) => x.id === first?.id)?.points[0].at;
+    me.holds("Undo does not put the keypoint back in one step", !!back && Math.abs(back[0] - was[0]) < 1 && Math.abs(back[1] - was[1]) < 1);
+  },
   async 88(at) {
     const { me, seat, part } = at;
     if (at.program === "empty") await stop(at, NEW, "Import");
-    const { measured, bare } = await mixedTraits(seat);
+    const { measured, keyed, bare } = await mixedTraits(seat);
     if (!measured) await stop(at, NEW, "Label");
     const to = { page: "training/new", of: measured as string };
     await me.open(to); await allowed(at); me.actions = 0;
@@ -86,12 +131,12 @@ export const MAKING: Record<string, Doing> = {
     await me.give("Start training");
     me.holds("the run is not a detection run", await seat.ask((p) => p.runs[p.runs.length - 1].task) === "detection");
     part();
-    if (bare) {
-      await seat.startOver(); await me.open({ page: "training/new", of: bare });
-      const n = await seat.ask((p) => p.labelings.length);
-      const got = await mixedOf(seat, bare);
+    for (const [of, what] of [[keyed, "a length taken from keypoints"], [bare, "a trait with no method"]] as const) {
+      if (!of) continue;
+      await seat.startOver(); await me.open({ page: "training/new", of });
+      const got = await mixedOf(seat, of);
       const [boxes, polygons] = (/([\d,]+) boxes and ([\d,]+) polygons/.exec(got.words) ?? []).slice(1).map((x) => Number(x.replace(/,/g, "")));
-      me.holds(`a trait with no method is offered ${got.first}, not the way that changes fewer labels`, got.first === (boxes <= polygons ? "Make polygons" : "Use boxes") && n > 0);
+      me.holds(`${what} is offered ${got.first || "nothing"}, not the way that changes fewer labels`, !!got.first && got.first === (boxes <= polygons ? "Make polygons" : "Use boxes"));
     }
   },
   async 9(at) {

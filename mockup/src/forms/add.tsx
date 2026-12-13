@@ -153,16 +153,19 @@ export function SubjectForm() {
   const old = here.ask === "Edit subject" ? index(p).subject.get(on?.id ?? "") : undefined;
   const [name, setName] = useState(old?.name ?? "");
   const [values, setValues] = useState(old?.values.map((v) => v.name).join(", ") ?? "");
+  const [keys, setKeys] = useState(old?.points?.join(", ") ?? "");
   const every = [...p.captures, ...mapsIn(p)];
   const scenes = SEEN.filter(([id]) => every.some((c) => c.scene === id));
   const [scene, setScene] = useState<Scene>(old?.scene ?? [...p.captures].reverse().find((c) => c.scene !== "aerial")?.scene ?? "leaf");
   const from = every.find((c) => c.scene === scene);
   const crop = old?.crop ?? (from ? cropOn(p, from) : p.crops[0]?.id ?? "");
   const list = listed(values);
-  const why = !name.trim() ? "Name it first" : p.subjects.some((s) => s !== old && s.crop === crop && s.name.toLowerCase() === name.trim().toLowerCase()) ? "Another subject has this name" : new Set(list).size < list.length ? "Use a different name for each class" : list.length > 9 ? "9 or less, one key for each" : null;
+  const named = listed(keys);
+  const why = !name.trim() ? "Name it first" : p.subjects.some((s) => s !== old && s.crop === crop && s.name.toLowerCase() === name.trim().toLowerCase()) ? "Another subject has this name" : new Set(list).size < list.length ? "Use a different name for each class" : new Set(named).size < named.length ? "Use a different name for each keypoint" : list.length > 9 ? "9 or less, one key for each" : null;
   const save = () => {
     const id = old?.id ?? free(p.subjects, slug(name));
-    const next: Subject = old ? { ...old, name: name.trim(), scene, values: renamed(p, old, list) } : subjectFor(p.subjects, { id, name: name.trim(), crop, lies: "box", values: list, scene });
+    const made: Subject = old ? { ...old, name: name.trim(), scene, values: renamed(p, old, list) } : subjectFor(p.subjects, { id, name: name.trim(), crop, lies: "box", values: list, scene });
+    const next: Subject = { ...made, points: named.length ? named : undefined };
     act(old ? "Edited" : "Added", ref("subject", id), (q) => ({ subjects: old ? q.subjects.map((s) => (s.id === id ? next : s)) : [...q.subjects, next] }));
     go({ page: "annotate/subjects", of: id });
   };
@@ -170,6 +173,7 @@ export function SubjectForm() {
     <Form title={old ? `Edit ${old.name.toLowerCase()}` : "Add subject"} main="Save" why={why} onMain={save} wide={560}>
       <Text name="Name" value={name} onText={setName} first wide />
       <Text name="Classes" value={values} onText={setValues} hint="Closed, open, spent" wide note={list.length ? `Keys 1 to ${list.length}` : "Use a comma between names. Not needed for one class"} />
+      <Text name="Keypoints" value={keys} onText={setKeys} hint="Base, tip" wide note={named.length ? `Marked in this order: ${named.join(", ").toLowerCase()}` : "Not needed. Use a comma between names"} />
       {scenes.length > 1 && !old && <Ways name="On images of" all={scenes.map(([id, x]) => ({ id, name: x }))} value={scene} onPick={setScene} />}
     </Form>
   );

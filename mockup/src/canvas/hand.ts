@@ -1,6 +1,6 @@
 import { turn, useApp } from "../app/store";
 import { type Item, type Point, type Shape, sizeOfImage, placeOn, plantsOf, type Plant } from "../program";
-import { cut, draw, reshape, setAreas } from "./edit";
+import { cut, draw, markKeypoint, reshape, setAreas } from "./edit";
 import { apart, areaOf, type At, boundsOf, boxOf, type Hold, holdOf, holds, inside, nearestSide, plainer, pulled } from "./geometry";
 import { type Front, front, hold, isOff, paint } from "./view";
 
@@ -57,7 +57,7 @@ export function press(at: Point, k: number, shift: boolean): boolean {
     case "Set scale": hold({ kind: "line", a: q, b: q }); return start("line");
     case "Cut": if (held?.x.at.polygon) { hold({ kind: "line", a: q, b: q }); return start("line"); } return start("nothing");
     case "Freehand": if (shut) return start("nothing"); hold({ kind: "free", points: [q] }); return start("free");
-    case "Point": if (!under(f, q, k).some((y) => y.x.at.point)) return start("box"); break;
+    case "Point": if (f.s.points || !under(f, q, k).some((y) => y.x.at.point)) return start("box"); break;
     case "Polygon": {
       if (shut) return start("nothing");
       const points = draft?.kind === "polygon" ? draft.points : [];
@@ -137,7 +137,7 @@ export function letGo(to: Point, k: number): void {
     return;
   }
   if (draft?.kind === "line" || draft?.kind === "free") { hold(null); return; }
-  if (canvas.tool === "Point" && was.what === "box") { commit({ point: was.from }); return; }
+  if (canvas.tool === "Point" && was.what === "box") { if (front()?.s.points) markKeypoint(was.from); else commit({ point: was.from }); return; }
   clickAt(to, k, was.shift);
 }
 /** Take what is under a point in hand, or let go of what is. */

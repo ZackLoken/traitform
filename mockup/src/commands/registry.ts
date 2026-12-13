@@ -1,17 +1,17 @@
 import { analyze, choose, chooseAll, clearRuns, empties, findSimilar, goingOn, heldUp, judgedTrait, putToUse, resume, startReading, startTraining, stopIt, unread } from "../app/work";
 import {
   Archive, ArchiveRestore, ArrowDownToLine, ArrowLeft, ArrowLeftRight, ArrowUp, ArrowUpRight, ArrowUpToLine, BadgeCheck, BadgeX, Ban, Bell, Bot, Calendar, CalendarPlus, Check, CheckCheck, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleAlert,
-  CircleCheck, CircleCheckBig, CircleHelp, CircleMinus, CircleOff, CirclePlus, CircleSlash, Columns2, Columns3, Combine, CornerUpLeft, Download, FileInput, FileUp, FilterX, Flag, FlagOff, FlagTriangleLeft, FlagTriangleRight,
+  CircleCheck, CircleDashed, CircleCheckBig, CircleHelp, CircleMinus, CircleOff, CirclePlus, CircleSlash, Columns2, Columns3, Combine, CornerUpLeft, Download, FileInput, FileUp, FilterX, Flag, FlagOff, FlagTriangleLeft, FlagTriangleRight,
   FolderOpen, FolderPlus, FolderSearch, Gauge, GitCompare, Globe, Grid3x3, Hand, HeartPulse, History, Images, Lasso, Layers, LayoutPanelLeft, Leaf, Link, ListChecks, ListOrdered, ListPlus, ListTree, Locate, LogIn, type LucideIcon, Magnet, Map, MapPin,
   MessageSquare, MessageSquarePlus, MessageSquareWarning, Minus, Mountain, MousePointer2, Move, MoveHorizontal, MoveVertical, Palette, PanelRight, Pencil, PencilLine, Pentagon, PenTool, Play, Plug, Plus, Radar, Redo2, RefreshCcwDot, RefreshCw, RotateCcw, Ruler,
-  RulerDimensionLine, Scan, ScanSearch, Scissors, Search, Settings, Shapes, Shuffle, SlidersHorizontal, Sparkles, Sprout, Square, SquareDashed, SquareStop, Star, StepForward, Tags, TextCursorInput, Trash2, Trees, Undo2, VectorSquare, Unplug, UserCheck, UserPlus, UserRound, X,
+  RulerDimensionLine, Scan, ScanSearch, Scissors, Search, Settings, Shapes, Shuffle, SkipForward, SlidersHorizontal, Sparkles, Sprout, Square, SquareDashed, SquareStop, Star, StepForward, Tags, TextCursorInput, Trash2, Trees, Undo2, VectorSquare, Unplug, UserCheck, UserPlus, UserRound, X,
 } from "lucide-react";
 
 import type { Here, To } from "../app/here";
 import { act, redo, undo } from "../app/act";
 import { answer, isWorking, newChat, stopAgent, tell } from "../app/agent";
 import { ask, back, go, openProject, pane, PANE, turn, useApp } from "../app/store";
-import { accept, acceptAll, acceptInBoxes, complete, makePolygons, flag, flagHere, merge, nextLayer, picked, reject, remove, resolveFlag, settle, unruled } from "../canvas/edit";
+import { accept, acceptAll, acceptInBoxes, complete, makePolygons, skipKeypoint, toggleOccluded, flag, flagHere, merge, nextLayer, picked, reject, remove, resolveFlag, settle, unruled } from "../canvas/edit";
 import { boundsOf } from "../canvas/geometry";
 import { canMove } from "../canvas/hand";
 import { acceptHeight, notRead, rejectHeight } from "../canvas/heights";
@@ -215,7 +215,9 @@ export const COMMANDS = {
   Pan: { icon: Hand, keys: [" "], isOn: () => useApp.getState().canvas.tool === "Pan", run: () => pickTool(useApp.getState().canvas.tool === "Pan" ? "Select" : "Pan") },
   Box: { icon: Square, keys: ["b"], hidden: () => shapeNow() !== "box", ...drawing("Box") },
   Polygon: { icon: Pentagon, keys: ["p"], hidden: () => shapeNow() !== "polygon", ...drawing("Polygon") },
-  Point: { icon: MapPin, keys: ["o"], hidden: () => shapeNow() !== "point", ...drawing("Point") },
+  Point: { icon: MapPin, keys: ["o"], hidden: () => shapeNow() !== "point" && !front()?.s.points, ...drawing("Point") },
+  "Mark occluded": { icon: CircleDashed, keys: ["h"], hidden: () => !front()?.s.points || useApp.getState().canvas.tool !== "Point", isOn: () => !!useApp.getState().canvas.occluded, run: () => toggleOccluded() },
+  "Skip keypoint": { icon: SkipForward, keys: ["n"], hidden: () => !front()?.s.points || useApp.getState().canvas.tool !== "Point", run: () => skipKeypoint() },
   Freehand: { icon: Pencil, hidden: () => shapeNow() !== "polygon", ...drawing("Freehand") },
   Snap: { icon: Magnet, hidden: () => shapeNow() !== "polygon", isOn: () => useApp.getState().canvas.snap, run: () => paint({ snap: !useApp.getState().canvas.snap }) },
   Cut: { icon: Scissors, hidden: ({ here }) => here.page !== "annotate/cloud" && shapeNow() !== "polygon", ...drawing("Cut"), why: ({ here }) => (here.page === "annotate/cloud" ? notRead() : (shut() ?? (handed()?.x.at.polygon ? null : "Select a polygon first"))) },

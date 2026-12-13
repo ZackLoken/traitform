@@ -49,7 +49,7 @@ const imagesWith = (p: Program, subject: string): Record<Drawn, number> => {
   for (const l of p.labelings) if (l.subject === subject) n[shapeNow(p, l)] += l.completed;
   return n;
 };
-const teaching = (p: Program, subject: string, task: Task): number => { const n = imagesWith(p, subject); return TASKS[task].from.reduce((k, x) => k + n[x], 0); };
+const teaching = (p: Program, subject: string, task: Task): number => p.labelings.filter((l) => l.subject === subject && trains(p, l, task)).reduce((k, l) => k + l.completed, 0);
 /** Why the labels of a subject cannot teach a task, with what is missing. Nothing where they can. */
 export function cannotTeach(p: Program, s: Subject, task: Task): string | null {
   const t = leadTrait(p, s.id);
@@ -78,7 +78,9 @@ const HANGS = ["branch", "cluster", "row"];
 const listed = (ids: string): string[] => ids.split(",").filter(Boolean);
 
 /** The labelings a run of a task can learn from. */
-export const labelingsFor = (p: Program, subject: string, task: Task): Labeling[] => p.labelings.filter((l) => l.subject === subject && l.completed > 0 && TASKS[task].from.includes(shapeNow(p, l)));
+/** Whether a labeling's labels train a task: by their shape, or by their keypoints for a keypoints run. */
+export const trains = (p: Program, l: Labeling, task: Task): boolean => TASKS[task].from.includes(shapeNow(p, l)) || (task === "keypoints" && !!index(p).subject.get(l.subject)?.points);
+export const labelingsFor = (p: Program, subject: string, task: Task): Labeling[] => p.labelings.filter((l) => l.subject === subject && l.completed > 0 && trains(p, l, task));
 
 /** The parameters of a run of a subject, each with its reason: those it was started with, or for a new one what is suggested, changed where a person chose otherwise. */
 export function choicesFor(p: Program, subject: string, run?: Run): Choice[] {

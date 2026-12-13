@@ -107,7 +107,7 @@ export type Drawn = "box" | "polygon" | "point" | "whole image";
 /** What a model was taught to do. It is the training run's, and its model keeps it. */
 export type Task = "detection" | "segmentation" | "keypoints" | "classification" | "ordinal" | "regression";
 /** What gets labeled. It has no shape of its own: `lies` is only how its things are laid out on a picture drawn by code. */
-export interface Subject { id: string; name: string; crop: string; lies: Drawn; values: Value[]; scene: Scene; color: string; season?: Season }
+export interface Subject { id: string; name: string; crop: string; lies: Drawn; values: Value[]; scene: Scene; color: string; season?: Season; /** The keypoints of an item, in the order they are marked. */ points?: string[] }
 
 export type TraitKind =
   | "date" | "percent" | "size" | "count" | "rating" | "category" | "presence" | "height or volume"
@@ -139,8 +139,11 @@ export interface Version { n: number; by: string; on: Day; changed: number; was?
 /** Shapes the agent offers on some images of a capture. Fresh ones are of what no label covers yet. */
 export interface Proposals { id: string; subject: string; capture: string; images: number[]; by: string; on: Day; removed?: Act; fresh?: boolean; /** A polygon proposed inside each box, to take its place in the same label. */ inBoxes?: boolean }
 
+/** One keypoint of an item: where it is, or nowhere where it lies outside the image, and whether it is occluded. */
+export interface Keypoint { name: string; at: Point | null; occluded?: boolean }
+
 export interface Shape {
-  id: string; subject: string; value: string | null; at: { box?: [number, number, number, number]; polygon?: Point[]; point?: Point };
+  id: string; subject: string; value: string | null; at: { box?: [number, number, number, number]; polygon?: Point[]; point?: Point; points?: Keypoint[] };
   layer: string; by: string; on: Day; sure: number | null;
   review: Ruling | null; edited?: Act;
   /** The plant it was said to be of, where its place says another. */

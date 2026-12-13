@@ -908,7 +908,7 @@ export async function tasks(seat: Seat, only: string[]): Promise<Line[]> {
       const changedIt = await seat.page.evaluate(([was, n]) => { const x = window.mockup.app.getState(); return x.program.open === was && x.past.length > n; }, [open, steps] as const);
       if (changedIt) out.push({ kind: "change", where: seat.program, name: `${t.task} ${t.words.split(":")[0].slice(0, 60)}`, wrong: await turnedBack(seat, start, at.pushed) });
       const errors = seat.errors.splice(0);
-      line(errors.length ? `the console says ${errors[0]}` : all.some((x) => x.over) ? `it took ${all.map((x) => `${x.n} of ${x.most}`).join(", ")}` : null, `done, ${all.map((x) => `${x.n} of ${x.most}`).join(", ")}`);
+      line(errors.length ? `the console says ${errors[0]}` : all.some((x) => x.over) ? `it took ${all.map((x) => `${x.n} of ${x.most}`).join(", ")}` : null, `done, ${all.map((x) => (Number.isNaN(x.most) ? String(x.n) : `${x.n} of ${x.most}`)).join(", ")}`);
     } catch (error) {
       const errors = seat.errors.splice(0);
       if (error instanceof Stopped && !errors.length) line(null, `stopped with a step: ${error.message}`);
