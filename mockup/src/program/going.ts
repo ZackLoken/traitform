@@ -50,11 +50,11 @@ function peakFor(p: Program, subject: string, n: number): Peak {
 export function startedRun(p: Program, subject: string): Run {
   const all = choicesFor(p, subject);
   const n = nextNumber(p, subject);
-  const { labelings } = learnsBy(all);
+  const { labelings, skip } = learnsBy(all, p);
   const own = { subject, n, to: peakFor(p, subject, n) };
   return {
     id: `r-${subject}-${n}`, ...own, ...reached(own, 0), trait: leadTrait(p, subject)?.id ?? "", task: nowOf(all, "task") as Task, by: p.me ?? "", on: p.today, minutes: minutesFor(p, all), state: "running", epochs: Number(nowOf(all, "epochs")),
-    labelings, took: labelings.map((id) => p.labelings.find((l) => l.id === id)?.completed ?? 0), chose: Object.fromEntries(all.filter((c) => isChanged(c) && !["task", "epochs"].includes(c.id)).map((c) => [c.id, c.now])), model: null, sweep: null,
+    labelings, took: labelings.map((id) => p.labelings.find((l) => l.id === id)?.completed ?? 0), ...(skip?.length ? { skipped: skip } : {}), chose: Object.fromEntries(all.filter((c) => isChanged(c) && !["task", "epochs"].includes(c.id)).map((c) => [c.id, c.now])), model: null, sweep: null,
   };
 }
 /** Why a new run cannot be started now. The choice that stops it says so itself. */

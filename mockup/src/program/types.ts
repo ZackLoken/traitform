@@ -162,7 +162,7 @@ export interface Run {
   /** What it will come to, which nobody sees. */
   to: Peak;
   /** What it learned from, how many completed images each held then, and what was chosen otherwise than suggested, by the choice. */
-  labelings: string[]; took: number[]; chose: Record<string, string>;
+  labelings: string[]; took: number[]; chose: Record<string, string>; /** Images it skipped since they still held boxes, for a segmentation run. */ skipped?: string[];
   model: string | null; sweep: string | null;
   changed?: number; moved?: string[]; cleared?: boolean;
 }

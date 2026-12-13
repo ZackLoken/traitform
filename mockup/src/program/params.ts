@@ -1,8 +1,8 @@
 import { day } from "./dates";
-import { imageAt } from "./images";
+import { imageAt, imageId } from "./images";
 import { cropOn, index } from "./look-up";
 import { once } from "./memo";
-import { shapeNow } from "./mixed";
+import { boxedIn, shapeNow } from "./mixed";
 import { thingsOn } from "./shapes";
 import { ALSO, type Also, countSides, type Learns, learnsOf, SIDES, sidesOf, type SplitBy } from "./split";
 import { EVERY_TASK, finds, manyOf, shapeOf, SHAPES, taskOf, TASKS } from "./tasks";
@@ -79,7 +79,9 @@ const listed = (ids: string): string[] => ids.split(",").filter(Boolean);
 
 /** The labelings a run of a task can learn from. */
 /** Whether a labeling's labels train a task: by their shape, or by their keypoints for a keypoints run. */
-export const trains = (p: Program, l: Labeling, task: Task): boolean => TASKS[task].from.includes(shapeNow(p, l)) || (task === "keypoints" && !!index(p).subject.get(l.subject)?.points);
+export const trains = (p: Program, l: Labeling, task: Task): boolean => TASKS[task].from.includes(shapeNow(p, l)) || (task === "keypoints" && !!index(p).subject.get(l.subject)?.points) || (task === "segmentation" && l.shape === "box" && boxedIn(p, l).length < l.completed);
+/** The images a segmentation run skips, since they still hold boxes. */
+export const skippedBy = (p: Program, labelings: string[], task: Task): string[] => (task === "segmentation" ? labelings.flatMap((id) => { const l = p.labelings.find((x) => x.id === id); return l ? boxedIn(p, l).map((i) => imageId(l.capture, i)) : []; }) : []);
 export const labelingsFor = (p: Program, subject: string, task: Task): Labeling[] => p.labelings.filter((l) => l.subject === subject && l.completed > 0 && trains(p, l, task));
 
 /** The parameters of a run of a subject, each with its reason: those it was started with, or for a new one what is suggested, changed where a person chose otherwise. */
@@ -154,9 +156,10 @@ export const isChanged = (c: Choice): boolean => c.now !== c.given;
 export const nowOf = (all: Choice[], id: string): string => all.find((c) => c.id === id)?.now ?? "";
 
 /** What a run with these choices learns from. */
-export function learnsBy(all: Choice[]): Learns {
+export function learnsBy(all: Choice[], p?: Program): Learns {
   const ids = listed(nowOf(all, "data"));
-  return { labelings: ids.filter((x) => !ALSO.includes(x as Also)), by: nowOf(all, "split") as SplitBy, also: ALSO.filter((x) => ids.includes(x)) };
+  const labelings = ids.filter((x) => !ALSO.includes(x as Also));
+  return { labelings, by: nowOf(all, "split") as SplitBy, also: ALSO.filter((x) => ids.includes(x)), skip: p ? skippedBy(p, labelings, nowOf(all, "task") as Task) : undefined };
 }
 
 /** What a filter says that holds the images to one side of the split of a run, or of the next run of a subject. */
@@ -167,7 +170,7 @@ export function onSide(p: Program, find: string | undefined): Set<string> | null
   if (!side) return null;
   const r = p.runs.find((x) => sideFilter(p, side, ref("run", x.id)) === find);
   const s = p.subjects.find((x) => sideFilter(p, side, ref("subject", x.id)) === find);
-  const learns = r ? learnsOf(r) : s ? learnsBy(choicesFor(p, s.id)) : null;
+  const learns = r ? learnsOf(r) : s ? learnsBy(choicesFor(p, s.id), p) : null;
   return learns && new Set([...sidesOf(p, learns)].filter(([, x]) => x === side).map(([id]) => id));
 }
 

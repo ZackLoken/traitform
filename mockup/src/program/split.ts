@@ -11,8 +11,8 @@ export type SplitBy = "accession" | "plant" | "orchard" | "area";
 export const ALSO = ["agent", "open", "found"] as const;
 export type Also = (typeof ALSO)[number];
 /** What a run learns from: labelings, how many images of each were completed then, what stays together, and what else it takes in. */
-export interface Learns { labelings: string[]; took?: number[]; by: SplitBy; also: Also[] }
-export const learnsOf = (r: Run): Learns => ({ labelings: r.labelings, took: r.took, by: (r.chose.split as SplitBy) ?? "accession", also: ALSO.filter((x) => r.chose.data?.split(",").includes(x)) });
+export interface Learns { labelings: string[]; took?: number[]; by: SplitBy; also: Also[]; skip?: string[] }
+export const learnsOf = (r: Run): Learns => ({ labelings: r.labelings, took: r.took, skip: r.skipped, by: (r.chose.split as SplitBy) ?? "accession", also: ALSO.filter((x) => r.chose.data?.split(",").includes(x)) });
 
 /** The side of a split a plant is on. Every plant of an accession, on all its dates, stands on one side, unless plants or orchards are what is kept together. */
 export function sideOf(p: Program, subject: string, plant: Plant, by: SplitBy = "accession"): Side {
@@ -28,14 +28,14 @@ const AREAS: Side[] = ["Training", "Training", "Validation", "Training", "Traini
 /** How many of every ten images a model read are taken in where its findings are learned from. */
 const FOUND = 10;
 /** The side of each image a run learns from or is judged on. An image nobody reviewed or completed only ever teaches, and one whose plant is held out is left out. */
-export function sidesOf(p: Program, { labelings, took, by, also }: Learns): Map<string, Side> {
-  return once(p, `sides/${labelings.join()}/${took?.join() ?? ""}/${by}/${also.join()}`, () => {
+export function sidesOf(p: Program, { labelings, took, by, also, skip }: Learns): Map<string, Side> {
+  return once(p, `sides/${labelings.join()}/${took?.join() ?? ""}/${by}/${also.join()}/${skip?.length ?? 0}`, () => {
     const { capture, plant } = index(p);
     const sides = new Map<string, Side>();
     const put = (of: string, subject: string, i: number, sure: boolean) => {
       const c = capture.get(of);
       const on = c && plant.get(plantsOn(c, i)[0]);
-      if (!c || !on) return;
+      if (!c || !on || skip?.includes(imageId(c.id, i))) return;
       const side = c.within ? AREAS[i % AREAS.length] : sideOf(p, subject, on, by);
       if (sure || side === "Training") sides.set(imageId(c.id, i), side);
     };

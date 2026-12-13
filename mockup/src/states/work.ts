@@ -205,6 +205,7 @@ export function run(p: Program, here: Here): State[] {
     ...when(r.state === "running", "Training run/running", { n: [r.epoch, r.epochs] }), ...when(r.state === "stopping", "Training run/stopping"), ...when(r.state === "completed", "Training run/completed"),
     ...when(r.state === "canceled", "Training run/stopped", { name: personName(p, r.stopped ?? "") }), ...when(r.state === "stopped early", "Training run/stopped early", { n: r.best }),
     ...when(r.state === "failed", "Training run/failed", { why: r.why }), ...when(r.state === "interrupted", "Training run/interrupted", { n: r.epoch }),
+    ...when(r.skipped?.length, "Training run/boxes left", { n: r.skipped?.length }, { go: { page: "annotate/image", of: r.skipped?.[0], subject: r.subject } }),
   ];
 }
 
@@ -219,7 +220,7 @@ export function newRun(p: Program, here: Here): State[] {
   if (!t) return [];
   const own = p.labelings.filter((l) => l.subject === t.subject);
   const choices = choicesFor(p, t.subject ?? "");
-  const split = sidesOf(p, learnsBy(choices));
+  const split = sidesOf(p, learnsBy(choices, p));
   const sides = countSides(split);
   const total = sides.Training + sides.Validation + sides.Holdout;
   const away = imagesIn(missing(p, own.map((l) => l.capture)));

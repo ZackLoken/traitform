@@ -211,6 +211,9 @@ function learn(p: Program, names: Names): void {
       ? [methodOf(t, names.traits[i], of, p.subjects, oldest, 1, { by: "p1", on: "2025-11-18" }, false, t.subject === BOTH ? "box" : undefined), methodOf(t, names.traits[i], of, p.subjects, inUse(t), 2, { by: "p5", on: "2026-06-02" }, true, t.subject === BOTH ? "polygon" : undefined)]
       : [methodOf(t, names.traits[i], of, p.subjects, inUse(t), 1, { by: "p1", on: "2025-11-18" })];
   });
+  const boxed = p.labelings.find((l) => l.subject === BOTH && l.shape === "box");
+  const cut = p.runs.filter((r) => r.subject === BOTH && r.task === "segmentation").pop();
+  if (boxed && cut) cut.skipped = boxed.images.slice(0, 12).map((i) => `${boxed.capture}-${i + 1}`);
   for (const m of p.models) if (finds(m.task)) m.threshold = p.methods.filter((x) => x.model === m.id).slice(-1)[0]?.threshold ?? m.threshold ?? 0.44;
   readAll(p, learned);
   p.made = madeOf(p);

@@ -188,7 +188,7 @@ export function NewRun() {
   const short = states.filter((x) => x.key === "Split/none");
   if (short.length) return <div className="col">{heading}<Empty states={short} /></div>;
   const choices = choicesFor(p, s.id);
-  const learns = learnsBy(choices);
+  const learns = learnsBy(choices, p);
   const sides = sidesOf(p, learns);
   const told = sidesTold(p, s, learns);
   const open = here.at === "all";
