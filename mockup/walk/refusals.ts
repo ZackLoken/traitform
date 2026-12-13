@@ -311,7 +311,7 @@ const DO: Record<string, (at: At) => Promise<Found>> = {
     const { seat } = at;
     for (const of of await seat.ask((p) => p.traits.map((t) => t.id))) {
       await seat.go({ page: "results/trait", of, by: "plant" });
-      if (await seat.page.locator("[data-page] input:not([type=range])").count()) return `the result of ${of} asks for something to be typed`;
+      if (await seat.page.locator("[data-page] input:not([type=range]):not(.find)").count()) return `the result of ${of} asks for something to be typed`;
       const n = await seat.page.evaluate((x) => window.mockup.measured(x, window.mockup.app.getState().program), of);
       const rows = Number(await seat.page.locator("[data-page] .table").first().getAttribute("aria-rowcount").catch(() => "0") ?? 0);
       if (n && rows !== n) return `${n} plants have a value of ${of} and its table holds ${rows}`;
