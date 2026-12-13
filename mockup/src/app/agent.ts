@@ -125,7 +125,7 @@ function steps(p: Program): Next[] {
       traits: q.traits.map((t) => (t.id === bare.id && !t.subject && shown ? { ...t, subject: shown.id } : t)),
     }))] : []),
     ...(bare && !fits ? [() => put([{ from: "agent", text: ["No method measures ", ref("trait", bare.id), " yet. Tried: the images of its crop and its reference measurements; none shows it. It needs a person to measure it, so Agent proposes no method. Next: ", ref("command", "Edit method"), "."] }])] : []),
-    ...(!bare && waiting_ && waitingMethod ? [() => put([{ from: "agent", text: [ref("trait", waiting_.id), " is not confirmed. Tried: ", waitingMethod.steps.join(", "), ". It needs your Confirm of its definition and method before its results count. Proposed method: ", ref("method", waitingMethod.id), ". ", ref("command", "Confirm"), "."] }])] : []),
+    ...(!bare && waiting_ && waitingMethod ? [() => put([{ from: "agent", text: [ref("trait", waiting_.id), " is not confirmed. Tried: ", waitingMethod.steps.join(", "), ". Its results count once you confirm its definition and method. Proposed method: ", ref("method", waitingMethod.id), ". ", ref("command", "Confirm"), "."] }])] : []),
   ];
 }
 /** Whether the conversation goes on, and its next step. */
