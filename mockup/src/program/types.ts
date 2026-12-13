@@ -189,6 +189,8 @@ export interface Reference {
 }
 export interface Export {
   id: string; name: string; of: Ref; on: Day; by: string; to: "file" | "field app" | "upload table" | "plant database"; rows: number;
+  /** The years its values are of. */
+  years: number[];
   state: "saved" | "awaiting" | "accepted" | "returned" | "gone"; accepted?: Day; why?: string; changed?: string[];
 }
 export interface Selection { id: string; plant: string; mark: "Keep" | "Cross" | "Drop"; /** The trait it was marked on. */ trait: string; why: string; by: string; on: Day; moved?: boolean }

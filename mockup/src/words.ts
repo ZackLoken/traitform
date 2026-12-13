@@ -45,3 +45,7 @@ export function say(key: string, fills: Fills = {}): string {
 }
 /** Words with their first letter large, as a name starts. */
 export const upper = (x: string): string => x && x[0].toUpperCase() + x.slice(1);
+
+const SUBJECT = "What you label on an image, a leaf or a fruit";
+/** What a word of the screen means, where the word alone may not say; its tip shows it wherever it names a tab, a row or a column. */
+export const MEANS: Partial<Record<string, string>> = { Subject: SUBJECT, Subjects: SUBJECT };

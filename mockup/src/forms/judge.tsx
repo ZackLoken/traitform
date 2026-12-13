@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { judgedTrait, startEvaluation, startSweep } from "../app/work";
 import { turn } from "../app/store";
-import { index, judge, leadTrait, methodNow, ref, resultOf, subjectName, VARIED, withCrop, yearOf, yearsMeasured, yearsOf, day } from "../program";
+import { index, judge, leadTrait, orchardName, methodNow, ref, resultOf, subjectName, VARIED, withCrop, yearOf, yearsMeasured, yearsOf, day } from "../program";
 import { columnsOf } from "../pages/results";
 import { taught, viewOf, yearOfResult } from "../states";
 import { Asks, Form, Text, Ways } from "../ui/Form";
@@ -33,10 +33,11 @@ export function EvaluateForm() {
   const why = !year ? "No results yet" : !n ? "No plant with both a value and a reference measurement" : asks && !numberIn(near) ? "Set the tolerance first" : null;
   return (
     <Form title={`Evaluate ${withCrop(p, t).toLowerCase()}`} main="Start" why={why} onMain={done(() => startEvaluation(p, { trait: t.id, year: year as number, against, allowed: asks ? (numberIn(near) ?? undefined) : undefined }))}>
-      <p className="note-in"><Name of={ref("method", m.id)}>{`Version ${m.version} of its method`}</Name>{m.model ? <>{" with "}<Name of={ref("model", m.model)} /></> : null}</p>
+      <p className="note-in"><Name of={ref("method", m.id)}>{`Method, version ${m.version}`}</Name>{m.model ? <>{" with "}<Name of={ref("model", m.model)} /></> : null}</p>
       <Ways name="Compare with" tall all={[...tables.map((r) => ({ id: r.id, name: r.name, about: `${several(r.rows.length, "plant")}, ${day(r.on)}` })), ...(m.how === "points" ? [] : [{ id: "labels", name: "Labels by people on the holdout", about: labeled ? "Not trained on these plants" : undefined, why: labeled ? null : "Nothing is labeled yet" }])]} value={against} onPick={setAgainst} />
       {ways.length > 1 && <Ways name="Year" all={ways.map((y) => ({ id: String(y), name: String(y) }))} value={String(year)} onPick={(y) => setYear(Number(y))} />}
       {asks && <Text name="Tolerance" value={near} onText={setNear} hint={t.unit || "2"} note={t.unit ? `In ${t.unit}. Saved with the trait` : "Saved with the trait"} />}
+      {year ? <Asks name="Compared with"><span>{`${[...new Set(judge(p, { trait: t.id, method: m.id, year, orchards: [], against }).plants.map((x) => orchardName(p, index(p).plant.get(x.plant)?.orchard ?? "")))].join(", ")}, ${year} results${held ? `, from ${day(held.on)}` : ""}`}</span></Asks> : null}
       <Asks name="Evaluated on"><span>{year ? `${several(n, "plant")}${resultOf(p, t.id, year).measured ? ` of ${count(resultOf(p, t.id, year).measured)} with a value` : ""}` : "None"}</span></Asks>
     </Form>
   );

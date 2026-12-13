@@ -6,13 +6,13 @@ import { go, turn, useApp } from "../app/store";
 import { behind } from "../commands/do";
 import { Axis, endsOf, hasNames, namesOf, painter, Plants, sayAt, Scatter, Share, spanFor, Spread } from "../draw/charts";
 import { Field, Key, Ramp } from "../draw/Field";
-import { captureYear, day, levelsOf, methodNow, sayLevel, type Evaluation, type Export, index, isClose, judged, middle, nameOf, orchardName, personName, type Plant, type PlantValue, plotName, type Program, ref, type Reference, resultOf, sayGap, sayValue, type Selection, standingOf, type Trait, usedBy, yearOf, yearsMeasured, cropOn, grows, plantsFor, runsOf, staleOf } from "../program";
+import { captureYear, day, levelsOf, methodNow, sayLevel, sayTolerance, shareNeeded, type Evaluation, type Export, index, isClose, judged, middle, nameOf, orchardName, personName, type Plant, type PlantValue, plotName, type Program, ref, type Reference, resultOf, sayGap, sayValue, type Selection, standingOf, type Trait, usedBy, yearOf, yearsMeasured, cropOn, grows, plantsFor, runsOf, staleOf } from "../program";
 import { asksFor, measuredIn, missesOf, ofPage, ofThing, type View, viewOf, yearOfResult, firstStep, stepOf } from "../states";
 import { Bar, type Column, Filtered, Head, List, needsFirst, Panel, Row, Sized, Table, useHand } from "../ui/parts";
 import { Command, Link, Name, Needs, Says, Who } from "../ui/said";
 import { count, several } from "../words";
 import { Empty, Marked, Next, Section, useAll } from "./kit";
-import { GIVES, howOf, imageFor, shareOf, Trust } from "./traits";
+import { coversOf, howOf, imageFor, kindLine, shareOf, Trust, TRUST } from "./traits";
 import { peopleAgree } from "./training";
 
 const inView = (p: Program, t: Trait, v: View, year: number): PlantValue[] => resultOf(p, t.id, year).values.filter((x) => v.ids.has(x.plant.orchard));
@@ -30,11 +30,11 @@ export function Traits_() {
     <div className="col">
       <Head states={states} />
       <Table<Trait> label="Traits" rows={rows} keyOf={(t) => t.id} hand={hand?.id} tall={64} onHand={(t) => turn({ of: t.id }, true)} onOpen={(t) => go({ page: "results/trait", of: t.id })} columns={[
-        { name: "Trait", get: (t) => { const s = ofThing(states, ref("result", t.id)); return <span className="two-line"><b>{s.length ? s.map((x) => <Says key={x.key} s={x} plain />) : <Name of={ref("result", t.id)}>{t.name}</Name>}</b><i>{p.crops.length > 1 ? `${index(p).crop.get(t.crop)?.name}, ${of(t).n ? of(t).year : GIVES[t.kind].toLowerCase()}` : GIVES[t.kind]}</i></span>; } },
+        { name: "Trait", get: (t) => { const s = ofThing(states, ref("result", t.id)); return <span className="two-line"><b>{s.length ? s.map((x) => <Says key={x.key} s={x} plain />) : <Name of={ref("result", t.id)}>{t.name}</Name>}</b><i>{p.crops.length > 1 ? `${index(p).crop.get(t.crop)?.name}, ${of(t).n ? of(t).year : kindLine(p, t)}` : kindLine(p, t)}</i></span>; } },
         { name: "Spread over the plants", w: 240, grows: true, get: (t) => (of(t).n ? <Sized className="spread tiny">{(w, h) => <Spread w={w} h={h} p={p} t={t} values={of(t).own} year={of(t).year} />}</Sized> : <Next step={stepOf(p, t)} />) },
         { name: "Plants with a value", get: (t) => (of(t).own.length ? <span className="with-bar"><Bar share={of(t).n / of(t).own.length} /><i>{`${count(of(t).n)} of ${count(of(t).own.length)}`}</i></span> : "") },
         { name: "Measured", get: (t) => howOf(p, t) },
-        { name: "Evaluation", get: (t) => { const s = standingOf(p, t.id, undefined, of(t).n ? of(t).year : undefined); return <span className="two-line"><Trust p={p} t={t} year={of(t).n ? of(t).year : undefined} />{staleOf(p, t.id) ? <i className="warn" data-tip={staleOf(p, t.id)}>Out of date</i> : s.why && s.state !== "validated" && <i data-tip={s.why}>{s.why}</i>}</span>; } },
+        { name: "Evaluation", get: (t) => { const s = standingOf(p, t.id, undefined, of(t).n ? of(t).year : undefined); return s.state === "by people" ? "" : <span className="two-line"><Trust p={p} t={t} year={of(t).n ? of(t).year : undefined} />{staleOf(p, t.id) ? <i className="warn" data-tip={staleOf(p, t.id)}>Out of date</i> : s.why && s.state !== "validated" && <i data-tip={s.why}>{s.why}</i>}</span>; } },
       ]} />
     </div>
   );
@@ -63,13 +63,15 @@ function gathers(p: Program, t: Trait): Line["kind"][] {
 export const sayMid = (p: Program, t: Trait, n: number, year: number): string => (t.kind === "date" ? sayAt(p, t, Math.round(n), year) : t.kind === "presence" ? `${Math.round(n * 100)}%` : sayValue(p, t, { n }));
 const BY = { accession: "Accessions", family: "Families", plant: "Plants" };
 
+/** A plant's value with the year it is of. */
+type Yearly = PlantValue & { year: number };
 /** What a result's export carries beside each value: whether its method is validated for the plant's orchard and year, the tolerance, and the evaluation behind it. */
-export function trustColumns(p: Program, t: Trait, year: number): Column<PlantValue>[] {
-  const of = (y: PlantValue) => standingOf(p, t.id, y.plant.orchard, year);
+function trustColumns(p: Program, t: Trait): Column<Yearly>[] {
+  const of = (y: Yearly) => standingOf(p, t.id, y.plant.orchard, y.year);
   return [
-    { name: "Validated", get: (y) => ({ validated: "Yes", "not validated": "No", "not evaluated": "Not evaluated", "by people": "By people", reference: "Reference", none: "" })[of(y).state] },
-    { name: "Tolerance", get: () => (t.allowed ? sayGap(t, t.allowed) : "") },
-    { name: "Evaluation", get: (y) => { const e = of(y).evaluation; if (!e) return ""; const j = judged(p, e); return `${j.within} of ${j.of} within ${t.allowed ? sayGap(t, t.allowed) : "one level"}`; } },
+    { name: "Evaluation", get: (y) => TRUST[of(y).state] },
+    { name: "Tolerance", get: () => sayTolerance(t) },
+    { name: "Within tolerance", get: (y) => { const e = of(y).evaluation; if (!e) return ""; const j = judged(p, e); return `${j.within} of ${j.of}, ${coversOf(p, e)}`; } },
   ];
 }
 
@@ -203,7 +205,7 @@ export function Evaluation_() {
         <Head states={page.filter((x) => x.key !== "Evaluation/many")} title={page.some((x) => x.title) ? undefined : nameOf(p, ref("trait", t.id))}>{page.some((x) => x.title) && <span className="soft"><Name of={ref("trait", t.id)} /></span>}</Head>
         <Sized className="scatter">{(w, h) => <Scatter w={w} h={h} p={p} t={t} e={e} hand={hand} onHand={(id) => turn({ at: id }, true)} />}</Sized>
         <div className="bigs">
-          <div className="big"><b className={j.validated ? "good" : ""}>{`${j.within} of ${j.of}`}</b><span>{t.allowed ? `within ${sayGap(t, t.allowed)}` : "the same"}</span></div><div className="big"><b>{e.need}</b><span>{`needed: ${t.kind === "rating" || t.kind === "category" ? 75 : 80}% of the plants within the tolerance`}</span></div>
+          <div className="big"><b className={j.validated ? "good" : ""}>{`${j.within} of ${j.of}`}</b><span>{t.allowed ? `within ${sayGap(t, t.allowed)}` : "the same"}</span></div><div className="big"><b>{e.need}</b><span>{`needed: ${shareNeeded(t) * 100}% of the plants within the tolerance`}</span></div>
           {t.allowed > 0 && <div className="big"><b>{sayGap(t, meanOf(off))}</b><span>mean error</span></div>}
           {agree !== null && <div className="big"><b>{`${Math.round(agree * 100)}%`}</b><span>agreement of both people</span></div>}
         </div>
@@ -268,13 +270,15 @@ export function Exports() {
   useHand(x ? ref("export", x.id) : null);
   if (!p.exports.length) return <Empty states={ofPage(states).filter((s) => s.key === "Export/none")}><Needs all={ofPage(states).filter((s) => s.key !== "Export/none" && asksFor(s))} /></Empty>;
   const t = x && index(p).trait.get(x.of.id);
-  const year = x && t ? (yearsMeasured(p, t.id, [Number(x.name.slice(-4))])[0] ?? yearOf(x.on)) : 0;
-  const values = t ? resultOf(p, t.id, year).values.filter((y) => y.n !== null) : [];
+  const values: Yearly[] = t ? x.years.flatMap((year) => resultOf(p, t.id, year).values.filter((y) => y.n !== null).map((y) => ({ ...y, year }))) : [];
   return (
     <div className="two">
       <div className="col">
         <Head states={states.filter((s) => s.on?.kind !== "result")} />
         <List<Export> label="Export" rows={rows} refOf={(y) => ref("export", y.id)} states={states} hand={x?.id} columns={[{ name: "To", get: (y) => TO[y.to]}, { name: "Plants", n: true, get: (y) => count(y.rows) }, { name: "By", get: (y) => <Who id={y.by} /> }]} />
+        {x && t && <><h2>{`What ${x.name} holds`}</h2>
+          <div className="sheet"><Table<Yearly> label={x.name} rows={values} keyOf={(y) => `${y.plant.id}-${y.year}`} columns={[{ name: "Plant", get: (y) => <Name of={ref("plant", y.plant.id)} /> }, ...(x.years.length > 1 ? [{ name: "Year", get: (y: Yearly) => String(y.year) }] : []), { name: t.name, n: true, get: (y) => <span className={x.changed?.includes(y.plant.id) ? "warn" : ""}>{sayValue(p, t, y)}</span> },
+            ...trustColumns(p, t)]} /></div></>}
       </div>
       {x && t && (
         <Panel of={ref("export", x.id)}>
@@ -284,8 +288,6 @@ export function Exports() {
             {read && <Row name="Predictions"><Link to={{ page: "inference/predictions", of: read.id }}>{nameOf(p, ref("inference", read.id))}</Link></Row>}
             {t?.subject && <Row name="Labels"><Link to={{ page: "annotate/labels", subject: t.subject }}>{nameOf(p, ref("subject", t.subject))}</Link></Row>}
           </>; })()}
-          <div className="sheet"><Table<PlantValue> label={x.name} rows={values} keyOf={(y) => y.plant.id} columns={[{ name: "Plant", get: (y) => <Name of={ref("plant", y.plant.id)} /> }, { name: t.name, n: true, get: (y) => <span className={x.changed?.includes(y.plant.id) ? "warn" : ""}>{sayValue(p, t, y)}</span> },
-            ...trustColumns(p, t, year)]} /></div>
         </Panel>
       )}
     </div>

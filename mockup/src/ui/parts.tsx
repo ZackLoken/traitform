@@ -3,7 +3,7 @@ import { type CSSProperties, type KeyboardEvent, type ReactNode, type UIEvent, u
 import { go, turn, useApp } from "../app/store";
 import { index, nameOf, pageOf, type Program, type Ref, same, sourceOf, usedBy } from "../program";
 import { asksFor, isWrong, ofPage, ofThing, type State, wordsOf } from "../states";
-import { count } from "../words";
+import { count, MEANS } from "../words";
 import { Command, Facts, Name, Needs, Says } from "./said";
 
 /** The pieces a page is laid out with: a head, a table of any length, and what is known of the thing in hand. */
@@ -98,7 +98,7 @@ export function Table<T>({ label, rows, columns, keyOf, hand, onHand, onOpen, ta
   }, [rows, view.from, columns.map((c) => c.name).join()]);
   return (
     <div ref={table} className="table" role="table" aria-label={label} aria-rowcount={rows.length}>
-      <div className="tr th" role="row" style={grid}>{columns.map((c) => <span key={c.name} role="columnheader" className={c.n ? "num" : ""}>{c.head ?? c.name}</span>)}</div>
+      <div className="tr th" role="row" style={grid}>{columns.map((c) => <span key={c.name} role="columnheader" className={c.n ? "num" : ""} data-tip={MEANS[c.name]}>{c.head ?? c.name}</span>)}</div>
       <div
         ref={box} className="rows" tabIndex={0} onScroll={(e: UIEvent<HTMLDivElement>) => read(e.currentTarget)}
         onKeyDown={(e) => {
@@ -155,7 +155,7 @@ export function List<T>({ label, rows, refOf, states, columns, first = label, on
 }
 
 /** A name and what stands beside it. Nothing is drawn for one with nothing to say. */
-export const Row = ({ name, children }: { name: string; children: ReactNode }) => (children === null || children === undefined || children === "" ? null : <div className="kv"><span>{name}</span><span>{children}</span></div>);
+export const Row = ({ name, children }: { name: string; children: ReactNode }) => (children === null || children === undefined || children === "" ? null : <div className="kv"><span data-tip={MEANS[name]}>{name}</span><span>{children}</span></div>);
 
 const MOST = 6;
 /** What each kind of thing is called where a list names things of several kinds. */

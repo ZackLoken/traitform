@@ -1,6 +1,6 @@
 import { several } from "../words";
 import type { Here } from "../app/here";
-import { boxedIn, boxesAndPolygons, sayGap, type Capture, captureYear, countSides, day, foundIn, freeMemory, imageId, type Image, imageOf, index, isClose, itemAt, itemsIn, judged, type Labeling, labelCount, labelingOn, labelsIn, layersOn, methodNow, middle, type Model, modelName, nameOf, offeredIn, orchardName, personName, type Program, queueOf, type Raster, ref, resultOf, scaleOf, shapesOn, shared, sidesOf, standingOf, subjectName, pointsOn, TODAY, touching, type Trait, unreviewed, whereOf, answersOn, askedOf, toldTo, yearOf, yearsOf, cropOn, valueName, grows, isApart, showing, imagesOf, shapesIn, shapeOn, NEEDED, choicesFor, isChanged, learnsBy, memoryOf, oldOf, readOf, staleOf, type Evaluation, finds, nowOf, type Task, type Inference, spansOf, imageAt, trainable } from "../program";
+import { boxedIn, boxesAndPolygons, sayTolerance, type Capture, captureYear, countSides, day, foundIn, freeMemory, imageId, type Image, imageOf, index, isClose, itemAt, itemsIn, judged, type Labeling, labelCount, labelingOn, labelsIn, layersOn, methodNow, middle, type Model, modelName, nameOf, offeredIn, orchardName, personName, type Program, queueOf, type Raster, ref, resultOf, scaleOf, shapesOn, shared, sidesOf, standingOf, subjectName, pointsOn, TODAY, touching, type Trait, unreviewed, whereOf, answersOn, askedOf, toldTo, yearOf, yearsOf, cropOn, valueName, grows, isApart, showing, imagesOf, shapesIn, shapeOn, NEEDED, choicesFor, isChanged, learnsBy, memoryOf, oldOf, readOf, staleOf, type Evaluation, finds, nowOf, type Task, type Inference, spansOf, imageAt, trainable } from "../program";
 import { imagesIn, lost, many, misplaced, st, type State, type View, when } from "./state";
 
 /** The states the pages of the labels, the models and the results show. */
@@ -366,13 +366,12 @@ export function results(p: Program, _: Here, v: View): State[] {
 export const yearOfResult = (p: Program, t: Trait, v: View): number =>
   [...v.years].reverse().find((y) => resultOf(p, t.id, y).values.some((x) => x.n !== null && v.ids.has(x.plant.orchard))) ?? v.years[v.years.length - 1] ?? yearOf(TODAY);
 
-/** How many of the first accessions cannot be told apart, as the plants of each spread wider than the gap to the next. None where the first stands clear. */
+/** How many of the first accessions cannot be told apart, as their medians are within the tolerance of the first one's. None where the first stands clear. */
 export function tooClose(p: Program, t: Trait, v: View): number {
   const own = new Map<string, number[]>();
   for (const x of resultOf(p, t.id, yearOfResult(p, t, v)).values) if (x.n !== null && x.plant.accession && v.ids.has(x.plant.orchard)) own.set(x.plant.accession, [...(own.get(x.plant.accession) ?? []), x.n]);
-  const top = [...own.values()].filter((x) => x.length > 1).map((x) => ({ mid: middle(x), wide: Math.max(...x) - Math.min(...x) })).sort((x, y) => (t.kind === "date" ? x.mid - y.mid : y.mid - x.mid));
-  const clear = top.findIndex((a, i) => i > 0 && Math.abs(top[i - 1].mid - a.mid) >= Math.max(a.wide, top[i - 1].wide));
-  const n = clear < 0 ? top.length : clear;
+  const top = [...own.values()].filter((x) => x.length > 1).map(middle).sort((x, y) => (t.kind === "date" ? x - y : y - x));
+  const n = top.filter((x) => Math.abs(top[0] - x) <= (t.allowed ?? 1)).length;
   return n > 1 ? n : 0;
 }
 
@@ -400,7 +399,7 @@ export function result(p: Program, here: Here, v: View): State[] {
     ...when(stand.state === "not evaluated", "Evaluation/none"), ...uncovered.map((o) => st("Evaluation/does not cover an orchard or a year", { name: orchardName(p, o) })),
     ...when(stand.state === "by people", "Result/by people alone"), ...many(own.length - measured.length, "Result/a plant with no value", { go: { page: "results/trait", of: t.id, find: "no value" } }),
     ...when(days.some((x) => x.beyond === "before"), "Result/a day outside the captures", { date: day(visits[0] ?? TODAY) }), ...when(days.some((x) => x.beyond === "after"), "Result/a day after the last capture", { date: day(visits[visits.length - 1] ?? TODAY) }),
-    ...many(measured.length ? tooClose(p, t, v) : 0, "Result/too few plants to tell two accessions apart", { tip: `Their medians lie closer than the tolerance, ${t.allowed ? sayGap(t, t.allowed) : "one level"}` }),
+    ...many(measured.length ? tooClose(p, t, v) : 0, "Result/too few plants to tell two accessions apart", { tip: `Each median is within the tolerance of the first, ${sayTolerance(t).toLowerCase()}` }),
     ...when(r.method?.how === "custom", "Result/a plain number of a method of its own", { n: r.method?.steps.length ?? 0 }, { go: { page: "project/trait", of: t.id } }),
   ];
 }

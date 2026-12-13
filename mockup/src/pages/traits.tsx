@@ -6,7 +6,7 @@ import { Distance } from "../forms/plan";
 import { painter, sayAt, Share, Spread } from "../draw/charts";
 import { Points, Slice, useStand } from "../draw/Cloud";
 import { Field } from "../draw/Field";
-import { between, levelsOf, type Capture, type Day, day, type Evaluation, imageAt, imageId, imagesOfPlant, index, judged, measure, type Method, methodNow, modelName, orchardName, type Plant, type PlantValue, type Program, type Raster, ref, type Reference, resultOf, sayValue, standingOf, type Trait, whereOf, withTrait, yearOf, yearsMeasured, yearsOf, grows, cropOn } from "../program";
+import { between, levelsOf, sayTolerance, type Capture, type Day, day, type Evaluation, imageAt, imageId, imagesOfPlant, index, judged, measure, type Method, methodNow, modelName, orchardName, type Plant, type PlantValue, type Program, type Raster, ref, type Reference, resultOf, sayValue, standingOf, type Trait, whereOf, withTrait, yearOf, yearsMeasured, yearsOf, grows, cropOn } from "../program";
 import { ofPage, ofThing, stepOf } from "../states";
 import { Big, Filtered, Head, List, needsFirst, Panel, Row, Sized, Table, useHand } from "../ui/parts";
 import { Command, Link, Name, Needs, Says } from "../ui/said";
@@ -33,10 +33,12 @@ export function kindLine(p: Program, t: Trait): string {
     default: return `${GIVES[t.kind]}${unit}`;
   }
 }
+/** How far a trait's numbers can be trusted, in a word or two for each standing. */
+export const TRUST = { validated: "Validated", "not validated": "Not validated", "not evaluated": "Not evaluated", "by people": "By people", reference: "Reference", none: "" } as const;
 /** How far a trait's numbers can be trusted, in one or two words. Where the page is of no one year, it says what it is validated for. */
 export function Trust({ p, t, orchard, year }: { p: Program; t: Trait; orchard?: string; year?: number }) {
   const s = standingOf(p, t.id, orchard, year);
-  const words = { validated: "Validated", "not validated": "Not validated", "not evaluated": "Not evaluated", "by people": "By people", reference: "Reference", none: "" }[s.state];
+  const words = TRUST[s.state];
   const cls = { validated: "good", "not validated": "warn", "not evaluated": "soft", "by people": "soft", reference: "soft", none: "" }[s.state];
   return <Link to={s.evaluation ? { page: "results/evaluation", of: s.evaluation.id } : undefined} className={cls}>{s.evaluation && year === undefined ? `${words} for ${coversOf(p, s.evaluation)}` : words}</Link>;
 }
@@ -60,7 +62,7 @@ export function Traits() {
         <Needs all={p.crops.flatMap((c) => ofThing(states, ref("crop", c.id)))} />
         {spare && <Table<(typeof unused)[number]> label="In the plant database" rows={unused.filter((x) => !only || x.crop === only)} keyOf={(x) => `${x.crop}/${x.name}`} columns={[{ name: "Trait", get: (x) => x.name }, { name: "Crop", get: (x) => crop.get(x.crop)?.name }, { name: "Plant database", get: (x) => x.from }, { name: " ", get: (x) => <button type="button" className="cmd small" onClick={() => { const got = withTrait(p, namesNow(), x, p.today); act("Added", ref("trait", got.id), () => got.more); go({ page: "project/trait", of: got.id }); }}>Use it here</button> }]} />}
         {!spare && <List<Trait> label="Trait" rows={rows} refOf={(x) => ref("trait", x.id)} states={states} hand={t?.id} onHand={(x) => turn({ of: x.id, by: only }, true)} columns={[
-          ...(p.crops.length > 1 ? [{ name: "Crop", get: (x: Trait) => crop.get(x.crop)?.name }] : []), { name: "Gives", get: (x) => GIVES[x.kind]}, { name: "Measured", get: (x) => howOf(p, x) }, { name: "Result", get: (x) => (methodNow(p, x.id)?.how === "people" ? "" : <Trust p={p} t={x} />) },
+          ...(p.crops.length > 1 ? [{ name: "Crop", get: (x: Trait) => crop.get(x.crop)?.name }] : []), { name: "Gives", get: (x) => GIVES[x.kind]}, { name: "Measured", get: (x) => howOf(p, x) }, { name: "Result", get: (x) => <Trust p={p} t={x} /> },
         ]} />}
       </div>
       {t && !spare && (
@@ -164,8 +166,8 @@ export function Trait_() {
         {!years.length && (stepOf(p, t) ? <Next step={stepOf(p, t)} /> : <p className="soft">None yet</p>)}
         {own.length > 1 && <Section name="Versions">{own.map((x) => <button type="button" key={x.id} aria-pressed={x === m} className={`row ${x === m ? "on" : ""}`} onClick={() => turn({ at: x.id }, true)}>{`Version ${x.version}`}<span className="n">{x.state === "in use" ? "In use" : day(x.made.on)}</span></button>)}</Section>}
         {tested.length > 0 && <Section name="Evaluations">{tested.map((e) => <EvaluationRow key={e.id} p={p} e={e} />)}</Section>}
-        <Row name="Confirmed">{t.confirmed ? <><Name of={ref("person", t.confirmed.by)} />{`, ${day(t.confirmed.on)}`}</> : null}</Row>
-        <Row name="Tolerance">{t.allowed ? `${t.allowed}${t.unit === "%" ? "%" : t.kind === "date" ? " d" : t.unit ? ` ${t.unit}` : ""}` : null}</Row>
+        <Row name="Confirmed">{t.confirmed ? <>{"Definition and method, "}<Name of={ref("person", t.confirmed.by)} />{`, ${day(t.confirmed.on)}`}</> : null}</Row>
+        <Row name="Tolerance">{sayTolerance(t)}</Row>
         <Row name="Model">{model ? <Name of={ref("model", model.id)}>{modelName(p, model)}</Name> : null}</Row>
       </Panel>
     </div>
