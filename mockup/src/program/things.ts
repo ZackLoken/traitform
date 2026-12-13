@@ -1,4 +1,4 @@
-import { methodMade } from "./results";
+import { methodMade, readOfYear } from "./results";
 import type { To } from "../app/here";
 import { day } from "./dates";
 import { plantsFor } from "./picked";
@@ -154,7 +154,7 @@ const RESTS: Partial<Record<Kind, (p: Program, id: string) => (Ref | null | unde
   evaluation: (p, id) => { const e = find(p.evaluations, id); return e ? [ref("method", e.method), p.references.some((r) => r.id === e.against) ? ref("reference", e.against) : null] : []; },
   reference: (p, id) => { const r = find(p.references, id); return r ? [ref("trait", r.trait)] : []; },
   result: (p, id) => { const m = methodMade(p, id); return [m ? ref("method", m.id) : ref("trait", id), ...(m?.model ? p.inferences.filter((x) => x.model === m.model).map((x) => ref("inference", x.id)) : [])]; },
-  export: (p, id) => { const x = find(p.exports, id); return x ? [x.of, ...(x.of.kind === "result" ? (RESTS.result?.(p, x.of.id) ?? []).slice(0, 2) : [])] : []; },
+  export: (p, id) => { const x = find(p.exports, id); if (!x) return []; const m = x.of.kind === "result" ? methodMade(p, x.of.id) : undefined; const read = x.of.kind === "result" && x.years.length ? readOfYear(p, x.of.id, Math.max(...x.years)) : undefined; return [x.of, m ? ref("method", m.id) : null, read ? ref("inference", read.id) : null]; },
   selection: (p, id) => { const z = find(p.selections, id); return z ? [ref("plant", z.plant)] : []; },
   agentplan: (p, id) => { const a = find(p.agentPlans, id); return a ? [ref("chat", a.chat), ...a.steps.map((s) => s.on)] : []; },
   file: (p, id) => [find(p.files, id)?.of],

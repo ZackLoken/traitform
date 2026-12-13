@@ -767,7 +767,8 @@ textarea.typed { height: auto; padding: 9px 11px; resize: vertical; font: inheri
 @keyframes shown { 0%, 60% { box-shadow: 0 0 0 3px #ffb547; } 100% { box-shadow: 0 0 0 3px transparent; } }
 .shown { animation: shown 2.4s ease-out; border-radius: 8px; }
 .step-picture:empty { display: none; }
-.field-key { position: absolute; left: 8px; bottom: 6px; display: flex; gap: 12px; font-size: 12px; color: var(--soft); pointer-events: none; }
+.field-key { position: absolute; display: flex; gap: 12px; font-size: 12px; color: var(--soft); pointer-events: none; }
+.sized > .field-key { inset: auto auto 4px 8px; }
 .field-key > span { display: inline-flex; align-items: center; gap: 5px; }
 .field-key i { display: inline-block; width: 9px; height: 9px; }
 .field-key .mark-cross { background: linear-gradient(45deg, transparent 44%, currentColor 44%, currentColor 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, currentColor 44%, currentColor 56%, transparent 56%); }

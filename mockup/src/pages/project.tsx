@@ -254,7 +254,7 @@ export function Orchard_() {
   const some = held.length ? someOf(o.id, held.map((x) => x.plot)) : null;
   useHand(picked ? ref("plant", picked.id) : some ?? ref("orchard", o.id));
   const crops = p.traits.filter((t) => grows(o, t.crop) && yearsOf(p).some((y) => resultOf(p, t.id, y).values.some((x) => x.plant.orchard === o.id && x.n !== null)));
-  const taught = p.runs.filter((r) => r.state === "completed" && grows(o, index(p).subject.get(r.subject)?.crop ?? ""));
+  const taught = p.runs.filter((r) => r.state === "completed" && grows(o, index(p).subject.get(r.subject)?.crop ?? "") && [...sidesOf(p, learnsOf(r)).keys()].some((im) => index(p).capture.get(whereOf(im)[0])?.orchard === o.id));
   const mosaic = p.rasters.some((r) => r.orchard === o.id && r.kind === "Orthomosaic" && r.here && v.years.includes(yearOf(r.day)));
   const rasters = p.rasters.filter((r) => r.orchard === o.id && v.years.includes(yearOf(r.day)) && r.kind !== "Point cloud" && rasterStates(p, r).length);
   const clouds = p.rasters.filter((r) => r.orchard === o.id && v.years.includes(yearOf(r.day)) && r.kind === "Point cloud");
