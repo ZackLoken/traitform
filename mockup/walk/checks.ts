@@ -1,6 +1,6 @@
 import type { Carrier } from "../src/states/cells.ts";
 import { type Cell, CELLS, COMMANDS, NOT_OFFERED, PAGES, PANES } from "./order.ts";
-import { type Answer, type Asked, commandsShown, findState, type Shown, sight, spoiled, wordsOfPage } from "./see.ts";
+import { type Answer, type Asked, commandsShown, findState, hollow, type Shown, sight, spoiled, wordsOfPage } from "./see.ts";
 import type { Seat, To } from "./window.ts";
 
 /** One thing asked and what came of it: nothing wrong when it holds. */
@@ -174,7 +174,7 @@ export async function looks(seat: Seat, wide: number): Promise<Line[]> {
     if (to.ask && !await seat.page.locator("[role=dialog]").count()) { out.push({ kind: "look", where: `${seat.program} at ${wide}`, name: sayTo(to), wrong: "no dialog opened" }); continue; }
     let bad = await seat.page.evaluate(spoiled);
     if (bad.length) { await seat.page.waitForTimeout(400); bad = await seat.page.evaluate(spoiled); }
-    const wrong = [...seat.errors.map((x) => `error: ${x}`), ...bad];
+    const wrong = [...seat.errors.map((x) => `error: ${x}`), ...bad, ...await seat.page.evaluate(hollow)];
     out.push({ kind: "look", where: `${seat.program} at ${wide}`, name: sayTo(to), wrong: wrong.length ? `${wrong.slice(0, 5).join("; ")}${wrong.length > 5 ? `; and ${wrong.length - 5} more` : ""}` : null });
   }
   return out;

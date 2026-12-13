@@ -9,13 +9,14 @@ import { gone } from "./gone.ts";
 import { numbers } from "./numbers.ts";
 import { serve } from "./serve.ts";
 import { tasks } from "./tasks.ts";
+import { wander } from "./wander.ts";
 import { type Seat, seat, type Setting } from "./window.ts";
 
 /** Go through the application as a person would and say what holds. `npm run walk` goes through all of it, `npm run walk -- --only cells --program small` through a part, and `npm run walk -- --only tasks --task 1,23` through those tasks. */
 
 const PROGRAMS = ["first", "empty", "small", "large", "trouble"];
 const WIDTHS = [1600, 1280, 1920];
-const KINDS = ["cells", "pages", "looks", "counts", "commands", "tasks", "paths", "numbers", "feel", "gone", "refusals"];
+const KINDS = ["cells", "pages", "looks", "counts", "commands", "tasks", "paths", "numbers", "feel", "gone", "wander", "refusals"];
 const { values: asked } = parseArgs({ options: { version: { type: "string", default: "3" }, layout: { type: "string", default: "A" }, theme: { type: "string", default: "dark" }, program: { type: "string", default: "all" }, only: { type: "string", default: "all" }, task: { type: "string", default: "" }, real: { type: "string", default: "" }, line: { type: "string", default: "" } } });
 const among = (said: string, all: string[], what: string): string[] => {
   const got = said === "all" ? all : said.split(",");
@@ -68,6 +69,7 @@ try {
       if (only.has("paths")) await come("path", paths);
       if (only.has("numbers") && inside) await come("number", numbers);
       if (only.has("feel") && inside) await come("feel", feel);
+      if (only.has("wander") && !inside) await come("wander", wander);
       if (only.has("gone") && inside) await come("gone", gone);
       if (only.has("refusals")) await come("refusal", async (s) => { turned.set(program, await refused(s, await textsOf(s, [...await views(s), ...await dialogs(s)]), asked.real, lineOf)); return []; });
       if (only.has("looks")) for (const wide of WIDTHS) await come("look", (s) => looks(s, wide), `${program} at ${wide}`, wide);

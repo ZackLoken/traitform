@@ -94,6 +94,27 @@ export function spoiled(): string[] {
   return [...new Set(bad)];
 }
 
+/** What says nothing, or says what a program says when it has nothing: a word of the code, a heading with nothing under it, a table with heads and no rows, a button with no name. */
+export function hollow(): string[] {
+  const bad: string[] = [];
+  const shown = (el: Element): boolean => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+  const near = (el: Element): string => (el.closest("section, .head, .q, .col, .panel, [role=dialog]") as HTMLElement | null)?.innerText.replace(/\s+/g, " ").slice(0, 40) ?? "";
+  const word = /\b(undefined|NaN|null|Infinity|Invalid Date)\b|\[object/;
+  for (const root of document.querySelectorAll<HTMLElement>("[data-page], .top, .thin, [data-pane], [role=dialog], [role=menu]")) {
+    for (const el of root.querySelectorAll<HTMLElement>("*")) {
+      if (!shown(el)) continue;
+      const own = [...el.childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent).join(" ");
+      for (const text of [own, el.getAttribute("aria-label") ?? "", el.dataset?.tip ?? "", el.dataset?.why ?? ""]) if (word.test(text)) bad.push(`it says ${text.trim().slice(0, 50)}`);
+      if (/^H[1-4]$/.test(el.tagName) && !el.innerText.trim() && !el.querySelector("svg")) bad.push(`a heading with no words in ${near(el)}`);
+      if (el.matches("section") && el.querySelector("h3") && ![...el.children].some((x) => !x.matches("h3") && shown(x))) bad.push(`nothing under ${el.innerText.trim()}`);
+      if (el.matches("button") && !el.innerText.trim() && !el.getAttribute("aria-label") && !el.querySelector("svg, canvas, img")) bad.push(`a button with no name in ${near(el)}`);
+      if (el.matches(".kv, .q") && ![...el.children].slice(1).some(shown)) bad.push(`nothing beside ${el.innerText.trim()}`);
+      if (el.matches(".table") && el.getAttribute("aria-rowcount") === "0") bad.push(`the table ${el.getAttribute("aria-label")} has no rows`);
+    }
+  }
+  return [...new Set(bad)];
+}
+
 /** The words of the page, or of one pane, without its commands and the ways to other pages. */
 export function wordsOfPage(pane: string | null): string {
   const root = document.querySelector<HTMLElement>(pane ? `[data-pane="${pane}"]` : "[data-page]");
