@@ -6,7 +6,7 @@ import { endsOf, hasNames, namesOf, painter, sayAt } from "../draw/charts";
 import { Field, HUES, Key, Ramp, SIDE_HUES } from "../draw/Field";
 import { Marks as LabelMarks, Next } from "./kit";
 import { Picture } from "../draw/Picture";
-import { methodNow, plotsNote, sidesOf, sourceOf, whereOf, type Accession, type Capture, captureYear, day, empties, type Family, imageAt, imageId, imagesOfPlant, index, nameOf, personName, type Orchard, orchardName, type Plant, plantImages, plantsFor, plotName, projectNow, type Program, type ProjectRow, ref, resultOf, runsOf, sayValue, sideOf, SIDES, someOf, type Trait, yearOf, yearsOf, cropOn, grows, learnsOf, spansOf } from "../program";
+import { NO_FIELD_VALUE, NOT_IN_TABLE, methodNow, plotsNote, sidesOf, sourceOf, whereOf, type Accession, type Capture, captureYear, day, empties, type Family, imageAt, imageId, imagesOfPlant, index, nameOf, personName, type Orchard, orchardName, type Plant, plantImages, plantsFor, plotName, projectNow, type Program, type ProjectRow, ref, resultOf, runsOf, sayValue, sideOf, SIDES, someOf, type Trait, yearOf, yearsOf, cropOn, grows, learnsOf, spansOf } from "../program";
 import { imagesIn, lost, ofThing, problemsOf, rasterStates, type State, statesOn, yearOfResult, firstStep, viewOf } from "../states";
 import { Bar, Chain, type Column, Filtered, Head, List, needsFirst, Panel, Row, Table, useHand } from "../ui/parts";
 import { Command, Link, Name, Says } from "../ui/said";
@@ -313,13 +313,14 @@ export function Plant_() {
   const valued = traits.filter((t) => years.some((y) => resultOf(p, t.id, y).values.some((v) => v.plant.id === x.id) || refs(t, y)));
   const cols: Column<Trait>[] = [
     { name: "Trait", get: (t) => <Name of={ref("result", t.id)}>{t.name}</Name> },
-    ...years.map((y): Column<Trait> => ({ name: String(y), get: (t) => { const v = resultOf(p, t.id, y).values.find((z) => z.plant.id === x.id); const r = refs(t, y); if (!v && !r) return ""; if (r && t.kind === "from the field") return <b>{sayValue(p, t, { n: r.value })}</b>; return <span className="value">{v && v.n !== null ? <b>{sayValue(p, t, v)}</b> : <i>{v?.blank ?? ""}</i>}{r && <i data-tip="Reference">{`Reference ${sayValue(p, t, { n: r.value })}`}</i>}</span>; } })),
+    ...years.map((y): Column<Trait> => ({ name: String(y), get: (t) => { const v = resultOf(p, t.id, y).values.find((z) => z.plant.id === x.id); const r = refs(t, y); if (!v && !r) return ""; if (r && t.kind === "from the field") return <b>{sayValue(p, t, { n: r.value })}</b>; return <span className="value">{v && v.n !== null ? <b>{sayValue(p, t, v)}</b> : <i>{v?.blank === NO_FIELD_VALUE ? `${v.blank}: ${NOT_IN_TABLE.toLowerCase()}` : (v?.blank ?? "")}</i>}{r && <i data-tip="Reference">{`Reference ${sayValue(p, t, { n: r.value })}`}</i>}</span>; } })),
   ];
   const large = groups.length < 4;
   return (
     <div className="two">
-      <div className="col has-dates">
+      <div className="col has-dates scrolls">
         <Head states={states.filter((s) => !s.on)} />
+        {groups.length > 4 && <p className="soft note-in">{`4 of ${groups.length} dates in view; ${groups.length - 4} more to the right`}</p>}
         <div className={`dates ${large ? "large" : ""}`}>
           {groups.map(({ capture: c, at }) => (
             <figure key={c.id} className="date">

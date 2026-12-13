@@ -36,6 +36,8 @@ async function rowsWith({ me, seat }: At, to: To, says: RegExp, not?: RegExp): P
   return all.filter(([, text]) => says.test(text) && !not?.test(text)).map(([id]) => id);
 }
 const RESULTS: To = { page: "results/traits" };
+/** The page of a row of the list of results, which is a trait's result of one year. */
+const resultTo = (row: string): To => { const [of, year] = row.split("/"); return { page: "results/trait", of, ...(year && year !== "null" ? { years: [Number(year)] } : {}) }; };
 /** The models that can read images, the one in use first. */
 const reader = (seat: Seat): Promise<string | undefined> => seat.ask((p) => p.models.filter((m) => m.state === "here" && m.record).sort((a, b) => +b.inUse - +a.inUse)[0]?.id);
 
@@ -382,10 +384,10 @@ export const MAKING: Record<string, Doing> = {
     if (at.program === "empty") await stop(at, { page: "results/traits" }, "Import");
     const [late] = await rowsWith(at, RESULTS, /Out of date/);
     const id = late ?? (await rowsWith(at, RESULTS, /[1-9][\d,]* of [\d,]+/))[0];
-    await me.open({ page: "results/trait", of: id }); me.actions = 1; await me.see(/Source.{0,20}Method, version \d|Out of date/);
+    await me.open(resultTo(id)); me.actions = 1; await me.see(/Source.{0,20}Method, version \d|Out of date/);
     part();
-    if (!late) { await me.open({ page: "results/trait", of: id }); me.holds("Update results is offered with nothing out of date", await seat.page.locator('[data-command="Update results"]:not([data-why])').count() === 0); return; }
-    await me.open({ page: "results/trait", of: late }); await me.see("Out of date"); await me.give("Update results");
+    if (!late) { await me.open(resultTo(id)); me.holds("Update results is offered with nothing out of date", await seat.page.locator('[data-command="Update results"]:not([data-why])').count() === 0); return; }
+    await me.open(resultTo(late)); await me.see("Out of date"); await me.give("Update results");
     me.holds("it is still out of date", !(await rowsWith(at, RESULTS, /Out of date/)).includes(late));
     part();
   },
@@ -395,13 +397,13 @@ export const MAKING: Record<string, Doing> = {
     if (at.program === "empty") await stop(at, { page: "results/traits" }, "Import");
     const n = await seat.ask((p) => p.exports.length);
     const [id] = await rowsWith(at, RESULTS, /Validated for/, /Out of date|No place/);
-    await me.open({ page: "results/trait", of: id }); await me.give("Export");
+    await me.open(resultTo(id)); await me.give("Export");
     if (await seat.ask((p) => !p.people.find((x) => x.id === p.me)?.maySend)) { me.holds("it does not say that this person may not", await seat.page.locator('[data-why="Your account cannot export to the plant database"]').count() > 0); await me.key("Escape"); throw new Stopped("this person may not send"); }
     await me.choose("The plant database"); await me.see(/To review in the field app|As an upload table/); await me.finish();
     me.holds("nothing was sent", await seat.ask((p) => p.exports.length) === n + 1);
     part();
     const [weak] = await rowsWith(at, RESULTS, /Not validated|Not evaluated/);
-    if (weak) { await me.open({ page: "results/trait", of: weak }); await me.give("Export"); await me.choose("The plant database"); await me.see(/Not validated, so it cannot be exported|which is not validated/); await me.key("Escape"); }
+    if (weak) { await me.open(resultTo(weak)); await me.give("Export"); await me.choose("The plant database"); await me.see(/Not validated, so it cannot be exported|which is not validated/); await me.key("Escape"); }
   },
 };
 /** Judge a method against what it has been judged by before, where the program has one that can be. */

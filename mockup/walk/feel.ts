@@ -64,7 +64,7 @@ export async function feel(seat: Seat): Promise<Line[]> {
   await fresh();
   const small = await free();
   const [x0, y0, w0, h0] = small.box;
-  if (await page.evaluate(() => window.mockup.front()?.shape) === "box") { await me.key("b"); await me.drag([Math.max(0, x0 - 150), Math.max(0, y0 - 150)], [x0 + w0 + 150, y0 + h0 + 150]); await me.key("Escape"); } else { await me.give("Freehand"); await me.drag([x0 - 150, y0 - 150], [x0 + w0 + 150, y0 - 150], [x0 + w0 + 150, y0 + h0 + 150], [x0 - 150, y0 + h0 + 150], [x0 - 150, y0 - 150]); await me.key("Escape"); }
+  if (await page.evaluate(() => window.mockup.front()?.shape) === "box") { await me.key("b"); await me.drag([Math.max(0, x0 - 150), Math.max(0, y0 - 150)], [x0 + w0 + 150, y0 + h0 + 150]); await me.key("Escape"); } else { await me.key("p"); await me.give("Freehand"); await me.drag([x0 - 150, y0 - 150], [x0 + w0 + 150, y0 - 150], [x0 + w0 + 150, y0 + h0 + 150], [x0 - 150, y0 + h0 + 150], [x0 - 150, y0 - 150]); await me.key("Escape"); }
   await me.key("Escape");
   const drawn = (await items(seat)).find((y) => inside(small, y) && !y.id.startsWith("l-"));
   await me.tap(small.mid);

@@ -46,8 +46,8 @@ export function Runs() {
       <div className="col">
         <Head states={states} />
         {new Set(rows.filter((r) => !isSweep(r)).map((r) => (r as Run).task)).size > 1 && <p className="soft note-in">{MIXED}</p>}
-        <List<Tried> label="Run" rows={rows} refOf={refFor} states={states} hand={x.id} columns={[
-          { name: "Trait", get: (r) => <TraitOf id={r.trait} /> }, { name: "Task", get: (r) => (isSweep(r) ? "" : upper(r.task)) }, { name: "Score", get: (r) => ((isSweep(r) ? !r.trials.length : !r.curve.length) ? "" : <span className="with-bar"><Bar share={bestOf(r)} /><i>{`${bestOf(r).toFixed(2)}${isSweep(r) ? "" : ` ${MEASURE[r.task]}`}`}</i></span>) },
+        <List<Tried> label="Run" tall={56} rows={rows} refOf={refFor} states={states} hand={x.id} columns={[
+          { name: "Trait", get: (r) => <TraitOf id={r.trait} /> }, { name: "Task", get: (r) => (isSweep(r) ? "" : upper(r.task)) }, { name: "Score", w: 200, get: (r) => ((isSweep(r) ? !r.trials.length : !r.curve.length) ? "" : <span className="two-line"><b>{bestOf(r).toFixed(2)}</b><i>{isSweep(r) ? "" : MEASURE[r.task]}</i></span>) },
           { name: "Time", n: true, get: (r) => (isSweep(r) ? `${r.trials.length} runs` : sayMinutes((r.minutes * r.epoch) / r.epochs)) }, { name: "By", get: (r) => <Who id={r.by} /> }, { name: "Day", get: (r) => day(r.on) },
         ]} />
       </div>
@@ -225,7 +225,7 @@ export function NewRun() {
             <li key={c.id} className="choice" data-choice={c.id}>
               <span className="what">{named ? <Says s={named} plain /> : c.name}</span>
               <Choose s={s} c={c} />
-              <span className="why">{c.why}{" "}<Name of={c.from} />{c.set && <span className="soft">{`Set by ${personName(p, c.set.by)}, ${day(c.set.on)}`}</span>}{all.filter((x) => x.key === "Parameter/suggested with its reason").map((x) => <span key={x.key} className="tagged"><Says s={x} plain /></span>)}</span>
+              <span className="why">{c.why}{" "}<Name of={c.from} />{c.set && <span className="soft">{`. Set by ${personName(p, c.set.by)}, ${day(c.set.on)}`}</span>}{all.filter((x) => x.key === "Parameter/suggested with its reason").map((x) => <span key={x.key} className="tagged"><Says s={x} plain /></span>)}</span>
               {all.filter((x) => x.key === "Parameter/changed" || x.key === "Parameter/not allowed").map((x) => <div key={x.key} className="needs"><Says s={x} plain={x.key === "Parameter/changed"} />{x.key === "Parameter/not allowed" && c.id === "task" && <Command name="Label" on={ref("trait", t.id)} look="small" />}</div>)}
               {c.id === "split" && <div className="needs">{all.map((x) => <Says key={x.key} s={x} plain={x.key === "Split/one"} />)}</div>}
             </li>); })}
@@ -269,8 +269,8 @@ export function Models() {
       <div className="col">
         <Head states={states} />
         {new Set(rows.map((x) => x.task)).size > 1 && <p className="soft note-in">{MIXED}</p>}
-        <List<Model> label="Model" rows={rows} refOf={(x) => ref("model", x.id)} states={states} hand={m.id} columns={[
-          { name: "Trait", get: (x) => <TraitOf id={x.trait} /> }, { name: "Task", get: (x) => upper(x.task) }, { name: "Score", get: (x) => <span className="with-bar"><Bar share={x.score} /><i>{`${x.score.toFixed(2)} ${MEASURE[x.task]}`}</i></span> }, { name: "Trained on", n: true, get: (x) => { const r = index(p).run.get(x.run ?? ""); return r ? count(learned(p, r)) : ""; } }, { name: "In use", get: (x) => (x.inUse ? "Yes" : "") }, { name: "Evaluation", get: (x) => <ModelTrust p={p} m={x} /> },
+        <List<Model> label="Model" tall={56} rows={rows} refOf={(x) => ref("model", x.id)} states={states} hand={m.id} columns={[
+          { name: "Trait", get: (x) => <TraitOf id={x.trait} /> }, { name: "Task", get: (x) => upper(x.task) }, { name: "Score", w: 200, get: (x) => <span className="two-line"><b>{x.score.toFixed(2)}</b><i>{MEASURE[x.task]}</i></span> }, { name: "Trained on", n: true, get: (x) => { const r = index(p).run.get(x.run ?? ""); return r ? count(learned(p, r)) : ""; } }, { name: "In use", get: (x) => (x.inUse ? "Yes" : "") }, { name: "Evaluation", get: (x) => <ModelTrust p={p} m={x} /> },
         ]} />
       </div>
       <Panel of={ref("model", m.id)} picture={worst && <Picture id={worst.id} wide={420} subject={s.id}><Both p={p} id={worst.id} s={s} m={m} /></Picture>}>

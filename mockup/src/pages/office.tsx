@@ -74,7 +74,7 @@ export function Plan() {
   const seen = now?.on?.kind === "trait" ? index(p).trait.get(now.on.id) : undefined;
   return (
     <div className="two even">
-      <div className="col">
+      <div className="col scrolls">
         {a ? (
           <>
             <Head states={page.filter((s) => !s.key.startsWith("Instruction/") && s.key !== "Agent plan/many")} title={a.name} />
@@ -84,9 +84,9 @@ export function Plan() {
             </ol>
             <div className="pair"><Command name="Edit step" on={step ? ref("page", step.id) : undefined} /><Command name="Remove step" on={step ? ref("page", step.id) : undefined} /><Command name="Add step" /></div>
             {seen && <Evidence id={seen.id} />}
-            {now?.on && !seen && <Section name="Evidence"><div className="row"><Name of={now.on} />{(now.why ?? now.needs) && <span className="soft">{now.why ?? now.needs}</span>}</div></Section>}
+            {now?.on && !seen && <Section name="Why this step"><div className="row"><Name of={now.on} />{(now.why ?? now.needs) && <span className="soft">{now.why ?? now.needs}</span>}</div></Section>}
             <Section name="Project memory">{[...p.agentPlans.filter((x) => x !== a && x.steps.every((s) => s.state === "done")).map((x) => <div key={x.id} className="row"><Name of={ref("agentplan", x.id)} /><span className="n">{day(x.on)}</span></div>), ...p.files.filter((f) => f.folder === "Agent").map((f) => <div key={f.id} className="row"><Name of={ref("file", f.id)} /><span className="n">{day(f.on)}</span></div>)]}</Section>
-            <Section name="Without you"><div className="rule">Propose labels</div><div className="rule">Run inference with the model in use</div><div className="rule">Write notes in its folder</div></Section>
+            <Section name="Without you"><div className="rule">Propose labels</div><div className="rule">Run inference with the model in use</div><div className="rule">Make notes in its folder</div></Section>
             <Section name="Needs your yes"><div className="rule">Start a training run</div><div className="rule">Export results</div><div className="rule">Remove what was made</div></Section>
             {p.agentPlans.length > 1 && <Section name={page.filter((s) => s.key === "Agent plan/many").map((s) => <Says key={s.key} s={s} plain />)}>{p.agentPlans.map((x) => <div key={x.id} className={`row ${x === a ? "on" : ""}`}>{ofThing(states, ref("agentplan", x.id)).map((s) => <Says key={s.key} s={s} plain />)}<span className="n">{`${x.steps.filter((s) => ["done", "now", "paused", "skipped"].includes(s.state)).length} of ${x.steps.length}`}</span></div>)}</Section>}
           </>
@@ -195,8 +195,8 @@ export function SettingsPage() {
     </div>
     <aside className="panel sections" data-panel>
       <Section name="Project">
-        <Row name="Name">{project?.name}</Row><Row name="Folder">{project?.place}</Row><Row name="Units">{project?.units === "metric" ? "m, mm, cm and degrees" : "Not set"}</Row><Row name="Year starts">{project?.yearStarts ? day(`${p.today.slice(0, 4)}-${project.yearStarts}`) : "Not set"}</Row><Row name="Coordinate system">{[...new Set(p.orchards.map((o) => o.map))].filter(Boolean).join(", ") || "Not set"}</Row>
-        <Row name="Size">{`${several(imagesIn(p.captures), "image")}, ${several(p.files.length, "file")}`}</Row><Row name="Last copy">{project?.copied ? day(project.copied) : "None yet"}</Row></Section>
+        <Row name="Name">{project?.name}</Row><Row name="Folder">{project?.place}</Row><Row name="Unit">{project?.units === "metric" ? "m, mm, cm and degrees" : "Not set"}</Row><Row name="Year starts">{project?.yearStarts ? day(`${p.today.slice(0, 4)}-${project.yearStarts}`) : "Not set"}</Row><Row name="Coordinate system">{[...new Set(p.orchards.map((o) => o.map))].filter(Boolean).join(", ") || "Not set"}</Row>
+        <Row name="Size">{`${several(imagesIn(p.captures), "image")}, ${several(p.files.length, "file")}`}</Row><Row name="Saved to another drive">{project?.copied ? day(project.copied) : "Not yet"}</Row></Section>
       {p.system.disk > 0 && <Section name="This computer"><Row name="Drive">{`${count(p.system.diskLeft)} of ${count(p.system.disk)} GB free`}</Row><Bar share={1 - p.system.diskLeft / p.system.disk} /><Row name="GPU">{p.system.gpu}</Row></Section>}
       <Section name="Sent from this computer"><div className="rule">What you export</div><div className="rule">What you ask Agent, and the page you have open</div></Section>
     </aside>

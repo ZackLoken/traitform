@@ -6,7 +6,7 @@ import { go, turn, useApp } from "../app/store";
 import { behind } from "../commands/do";
 import { Axis, endsOf, hasNames, namesOf, painter, Plants, sayAt, Scatter, Share, spanFor, Spread } from "../draw/charts";
 import { Field, Key, Ramp } from "../draw/Field";
-import { captureYear, day, ofDate, readOfYear, yearsOf, meanOff, plotsNote, sayOff, levelsOf, methodNow, sayLevel, sayRated, sayTolerance, shareNeeded, type Evaluation, type Export, index, isClose, judged, middle, nameOf, orchardName, personName, type Plant, type PlantValue, plotName, type Program, ref, type Reference, resultOf, sayGap, sayValue, type Selection, standingOf, type Trait, usedBy, yearOf, yearsMeasured, cropOn, grows, plantsFor, runsOf, staleOf } from "../program";
+import { NO_FIELD_VALUE, captureYear, day, ofDate, readOfYear, yearsOf, meanOff, plotsNote, sayOff, levelsOf, methodNow, sayLevel, sayRated, sayTolerance, shareNeeded, type Evaluation, type Export, index, isClose, judged, middle, nameOf, orchardName, personName, type Plant, type PlantValue, plotName, type Program, ref, type Reference, resultOf, sayGap, sayValue, type Selection, standingOf, type Trait, usedBy, yearOf, yearsMeasured, cropOn, grows, plantsFor, runsOf, staleOf } from "../program";
 import { asksFor, lost, measuredIn, missesOf, ofPage, ofThing, type View, viewOf, yearOfResult, firstStep, stepOf } from "../states";
 import { Bar, type Column, Filtered, Head, List, needsFirst, Panel, Row, Sized, Table, useHand } from "../ui/parts";
 import { Command, Link, Name, Needs, Says, Who } from "../ui/said";
@@ -196,7 +196,7 @@ export function Evaluation_() {
   const { p, here, states } = useAll();
   const e = p.evaluations.find((x) => x.id === here.of) ?? p.evaluations[0];
   useHand(e ? ref("evaluation", e.id) : null);
-  if (!e) return <div className="empty"><div><h1>Nothing to evaluate yet</h1><p>A result made by people is not evaluated</p><Command name="New training run" look="main" /></div></div>;
+  if (!e) return <div className="empty"><div><h1>Nothing to evaluate yet</h1><p>A result by people is not evaluated</p><Command name="New training run" look="main" /></div></div>;
   const t = index(p).trait.get(e.trait) as Trait;
   const j = judged(p, e);
   const s = index(p).subject.get(t.subject ?? "");
@@ -262,7 +262,7 @@ export function Selections() {
       <p className="soft note-in">{`${several(rows.length, "plant")}, highest value first, ${count(rows.filter((x) => marks.has(x.plant.id)).length)} of them with a mark. The color before each value is its color on Results`}</p>
       <Table<PlantValue> label="Selections" rows={rows} keyOf={(x) => x.plant.id} hand={here.at ?? first?.plant} onHand={(x) => turn({ at: x.plant.id, of: of(x)?.id, by: crop }, true)} onOpen={(x) => go({ page: "project/plant", of: x.plant.id })} columns={[
         { name: "Plant", get: (x) => <Name of={ref("plant", x.plant.id)} /> }, { name: "Accession", get: (x) => (x.plant.accession ? <Name of={ref("accession", x.plant.accession)} /> : "") },
-        ...traits.map((t): Column<PlantValue> => ({ name: t.name, head: t === lead ? undefined : <span className="told">{t.name}<button type="button" className="bare" aria-label={`Hide ${t.name.toLowerCase()}`} data-tip="Hide" onClick={() => turn({ subject: columns.filter((x) => x !== t.id).join() }, true)}><X className="i" /></button></span>, get: (x) => { const y = values.get(t.id)?.all.get(x.plant.id); return y && y.n !== null ? <span className="swatch"><i style={{ background: values.get(t.id)?.paint(y) ?? undefined }} />{t.kind === "rating" && levelsOf(p, t)[Math.round(y.n) - 1] ? sayLevel(levelsOf(p, t)[Math.round(y.n) - 1]) : sayValue(p, t, y)}</span> : <span className="faint">{y?.blank ?? ""}</span>; } })),
+        ...traits.map((t): Column<PlantValue> => ({ name: t.name, head: t === lead ? undefined : <span className="told">{t.name}<button type="button" className="bare" aria-label={`Hide ${t.name.toLowerCase()}`} data-tip="Hide" onClick={() => turn({ subject: columns.filter((x) => x !== t.id).join() }, true)}><X className="i" /></button></span>, get: (x) => { const y = values.get(t.id)?.all.get(x.plant.id); return y && y.n !== null ? <span className="swatch"><i style={{ background: values.get(t.id)?.paint(y) ?? undefined }} />{t.kind === "rating" && levelsOf(p, t)[Math.round(y.n) - 1] ? sayLevel(levelsOf(p, t)[Math.round(y.n) - 1]) : sayValue(p, t, y)}</span> : <span className="faint">{y?.blank === NO_FIELD_VALUE ? ofThing(states, ref("result", t.id)).filter((s) => s.key === "Result/no field value for this plant").map((s) => <Says key={s.key} s={s} plain />) : y?.blank ?? ""}</span>; } })),
         { name: "Mark", get: (x) => { const z = of(x); return z ? <b className={MARK[z.mark]}>{z.mark}</b> : ""; } },
         { name: "Note", get: (x) => of(x)?.why ?? (near(x) ? <span className="faint" data-tip={`Within ${sayGap(lead, lead.allowed)} of the last one kept`}>Close to the selection threshold</span> : "") }, { name: "By", get: (x) => { const z = of(x); return z ? <span data-tip={day(z.on)}>{personName(p, z.by)}</span> : ""; } },
       ]} />

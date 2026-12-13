@@ -424,8 +424,7 @@ button.picture { cursor: zoom-in; }
 .over-it .says .words { white-space: normal; }
 .short-list { display: flex; flex: 0 1 auto; min-height: 100px; }
 .under-map { display: flex; flex: 1; min-height: 160px; }
-.dates { display: flex; flex-wrap: wrap; gap: 14px; flex: none; padding: 0 8px 8px; }
-.dates.large { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+.dates { display: flex; gap: 14px; flex: none; overflow-x: auto; scrollbar-width: thin; padding: 0 8px 8px; }
 .date { display: flex; flex-direction: column; gap: 7px; width: calc((100% - 42px) / 4); flex: none; }
 @container (max-width: 900px) { .date { width: calc((100% - 28px) / 3); } }
 @container (min-width: 1400px) { .date { width: calc((100% - 56px) / 5); } }
@@ -670,7 +669,7 @@ button.val svg.i { width: 14px; height: 14px; flex: none; color: var(--faint); }
 .blanks { display: flex; flex-direction: column; gap: 14px; flex: 1; min-height: 0; }
 .reasons { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 4px 20px; flex: none; }
 .held { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
-.held .head-row { padding: 0 8px; gap: 10px; flex-wrap: nowrap; white-space: nowrap; }
+.held .head-row { padding: 0 8px; gap: 4px 10px; flex-wrap: wrap; }
 .held .head-row > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .held .val-in { font-size: 17px; }
 .held-value { display: flex; align-items: baseline; gap: 10px; padding: 0 8px; }
@@ -784,3 +783,4 @@ textarea.typed { height: auto; padding: 9px 11px; resize: vertical; font: inheri
 .nowrap { white-space: nowrap; }
 .change-of { display: flex; flex-direction: column; gap: 8px; padding: 16px; }
 .answers .said-in, .answers .words { white-space: normal; }
+.held .head-row h2 { white-space: normal; }

@@ -348,6 +348,7 @@ const DO: Record<string, (at: At) => Promise<Found>> = {
       await look();
       const rows = seat.page.locator("[data-page] [data-row]");
       for (let i = 1; i < Math.min(5, await rows.count()); i += 1) { await rows.nth(i).click({ position: { x: 5, y: 8 } }); await seat.settle(); if ((await here(seat)).page !== page) { await seat.go({ page }); continue; } await look(); }
+      if (["project/trait", "results/trait"].includes(page)) for (const of of await seat.ask((p) => [...new Set(p.methods.filter((m) => m.state === "in use").map((m) => m.how))].map((how) => p.methods.find((m) => m.how === how && m.state === "in use")?.trait ?? ""))) { await seat.go({ page, of }); await look(); }
       links.set(page, all); return all;
     };
     const followed = new Set<string>();

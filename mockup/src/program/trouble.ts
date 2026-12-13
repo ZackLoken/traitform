@@ -177,7 +177,7 @@ function inTheWork(p: Program): void {
   const plan = p.agentPlans[0];
   const differ = p.labelings.reduce((n, l) => n + (l.second?.open ?? 0), 0);
   const judged = p.evaluations.find((e) => e.trait === "blight");
-  changed(p.agentPlans, plan.id, { steps: plan.steps.map((s) => (s.id === "s2" && differ ? { ...s, state: "paused", why: `two people differ on ${differ} images`, on: ref("page", "annotate/queue") } : s.id === "s3" ? { ...s, state: "paused", why: "the inference run was interrupted" } : s.id === "s4" && judged ? { ...s, state: "skipped", why: `evaluated already, ${day(judged.on)}`, on: ref("evaluation", judged.id) } : s)) });
+  changed(p.agentPlans, plan.id, { steps: plan.steps.map((s) => (s.id === "s2" && differ ? { ...s, state: "paused", why: `${differ} disagreements between two people` } : s.id === "s3" ? { ...s, state: "paused", why: "the inference run was interrupted" } : s.id === "s4" && judged ? { ...s, state: "skipped", why: `evaluated already, ${day(judged.on)}`, on: ref("evaluation", judged.id) } : s)) });
   changed(p.labelings, on("leaf").id, { strange: 14 });
   changed(p.proposals, "q1", { images: p.proposals[0].images.slice(0, 5) });
   p.queue = p.queue && { ...p.queue, model: "m-tassel-3", on: "2026-05-02" };

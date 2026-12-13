@@ -23,6 +23,7 @@ function* addresses(p: Program, page: string): Generator<To> {
     case "project/images": yield { page }; for (const by of ["capture", "flight", "orthomosaic", "height", "cloud", "sample"]) yield { page, by }; return;
     case "project/trait": case "results/trait": yield* each(p.traits); return;
     case "project/plan": yield { page }; return;
+    case "annotate/subjects": yield { page }; yield* each(p.subjects); return;
     case "project/history": yield { page }; yield { page, find: "nothing like this" }; return;
     case "annotate/image": {
       yield { page };

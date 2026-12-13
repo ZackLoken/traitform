@@ -270,7 +270,7 @@ function Strip({ f }: { f: Front }) {
       <div className="side">{(!f.whole || f.items.length > 0) && <>
         <Command name="Previous item" look="icon" /><Command name="Next item" look="icon" />
         <span className="count-of" data-count-of>{f.item ? <><b>{f.item.n}</b>{` of ${f.items.length}`}</> : several(heldTo(f, only).length, "item")}</span>
-        <span className="soft">Show next</span><Menu label="Show next" className="name" tip="Show next" face={<>{filters.find((x) => x.id === only)?.name ?? "All"}<ChevronDown className="i" /></>}>
+        <Menu label="Show next" className="name" tip="Show next" face={<><span className="soft">Show next</span>{filters.find((x) => x.id === only)?.name ?? "All"}<ChevronDown className="i" /></>}>
           {(close) => all.map((x) => <MenuItem key={x.id ?? "all"} name={x.name} keys={String(f.items.filter(x.has).length)} checked={x.id === only} onPick={() => { close(); paint({ only: x.id }); const first = f.items.find(x.has); if (x.id && first && !(f.item && x.has(f.item))) turn({ at: first.x.id }, true); }} />)}
         </Menu>
         <Command name="Previous flag" look="icon" /><Command name="Next flag" look="icon" /></>}

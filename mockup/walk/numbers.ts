@@ -42,7 +42,7 @@ export async function numbers(seat: Seat): Promise<Line[]> {
     await seat.go({ page: "annotate/image", ...to });
     const got = await seat.page.evaluate(() => {
       const items = /([0-9,]+) items?/.exec(document.querySelector<HTMLElement>("[data-strip-foot]")?.innerText ?? "")?.[1];
-      const rows = [...document.querySelectorAll<HTMLElement>(".layers .row.deep .n")].map((x) => x.innerText);
+      const rows = [...document.querySelectorAll<HTMLElement>(".layers .row.deep")].flatMap((x) => { const n = x.querySelector<HTMLElement>(".n"); if (!n) return []; return [n.innerText.trim() || (/([\d,]+) predictions?/.exec(x.innerText)?.[1] ?? "")]; });
       return items && !window.mockup.front()?.whole ? { items: Number(items.replace(",", "")), sum: rows.reduce((n, x) => n + Number(/(\d+)(?: rejected| not reviewed)?$/.exec(x.replace(",", ""))?.[1] ?? 0), 0), rows } : null;
     });
     if (!got) continue;

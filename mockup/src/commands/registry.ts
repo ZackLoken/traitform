@@ -20,7 +20,7 @@ import { front, goToItem, heldTo, openWaiting, paint, pickTool } from "../canvas
 import { relink, toRetry, imageToPlace } from "../forms/fix";
 import { changedOf } from "../forms/plan";
 import { allBack, canRestore, restored, takenOut } from "../forms/project";
-import { boxedImages, boxesAndPolygons, drawnAs, ratedByPeople, rematched, imageId, index, owedBy, measuresFromPolygon, isOpen, nameOf, offeredIn, pageOf, type Method, type Program, queueOf, ref, type Ref, resultOf, same, sizeOfImage, trainable, whereOf, yearsOf, grows, isApart, toldTo, labelingOn, type Raster, cannotStart, methodNow, wrongOf, type Model, plantsFor, type Inference } from "../program";
+import { boxedImages, boxesAndPolygons, drawnAs, imageOf, ratedByPeople, rematched, imageId, index, owedBy, measuresFromPolygon, isOpen, nameOf, offeredIn, pageOf, type Method, type Program, queueOf, ref, type Ref, resultOf, same, sizeOfImage, trainable, whereOf, yearsOf, grows, isApart, toldTo, labelingOn, type Raster, cannotStart, methodNow, wrongOf, type Model, plantsFor, type Inference } from "../program";
 import { cloudInHand, firstImage, firstStep, yearOfResult, measuredIn, pairIn, sideOf, taught, treeIn, viewOf, readingNow, methodsBeside, latestOf } from "../states";
 import { approveStep, behind, buildQueue, cancelPlan, confirmTrait, disconnect, exclude, include, isExcluded, queueModel, removeStep, revokeTrait, stepNow, updateResults } from "./do";
 import { MEANS, several } from "../words";
@@ -130,7 +130,7 @@ function pairOf({ p, here, on }: At): To | null {
   if (on?.kind === "subject" && index(p).subject.get(on.id)?.values.some((v) => v.renamed)) return pair(`subject:${on.id}/1`, `subject:${on.id}/2`);
   if (on?.kind === "image" && rematched(p, on.id)) return pair(`match:${on.id}/1`, `match:${on.id}/2`);
   const next = (kind: "run" | "model" | "inference", all: { id: string; subject?: string }[]): To | null => {
-    const one = all.find((x) => x.id === on?.id) ?? all[0];
+    const one = all.find((x) => x.id === on?.id) ?? all.find((x) => all.some((y) => y !== x && y.subject === x.subject));
     const two = one && all.find((x) => x !== one && x.subject === one.subject);
     return one && two ? pair(`${kind}:${two.id}`, `${kind}:${one.id}`) : null;
   };
@@ -168,6 +168,8 @@ function annotate({ p, here, on }: At): void {
 }
 /** Whether the canvas draws polygons and Polygon, or one of the tools that edit them, is the tool in hand. */
 const polygonTool = (): boolean => shapeNow() === "polygon" && ["Polygon", "Freehand", "Cut", "Add vertex", "Remove vertex"].includes(useApp.getState().canvas.tool);
+/** Whether a thing has changes to show: another version of it, a change marked on it, or a line of History about it. */
+const hasChanges = (p: Program, on: Ref): boolean => changedOf(p, on).length > 0 || on.kind === "labeling" || !!(on.kind === "image" && imageOf(p, on.id)?.note.changed) || !!(on.kind === "raster" && index(p).raster.get(on.id)?.redone) || p.done.some((d) => d.of?.kind === on.kind && d.of.id === on.id);
 /** The model of the subject on the canvas: the one in use, else its latest. */
 const modelOfCanvas = (p: Program): string | undefined => { const s = front()?.s.id; const own = p.models.filter((m) => m.subject === s); return (own.find((m) => m.inUse) ?? own[own.length - 1])?.id; };
 /** Whether the subject in hand on the canvas is rated by people alone. */
@@ -331,7 +333,7 @@ export const COMMANDS = {
   "Sign in": { icon: LogIn, hidden: ({ p }) => !p.app || p.app.signedIn, run: asks("Sign in") },
   Rename: { icon: TextCursorInput, run: asks("Rename") },
   "Switch person": { icon: UserRound, hidden: ({ p }) => p.people.length < 1, run: () => document.getElementById("person")?.click() },
-  "Show changes": { icon: GitCompare, hidden: ({ p, on }) => p.done.length < 2 || !on || (!changedOf(p, on).length && on.kind !== "labeling" && !p.done.some((d) => d.of?.kind === on.kind && d.of.id === on.id)), run: changes },
+  "Show changes": { icon: GitCompare, hidden: ({ p, on }) => p.done.length < 2 || !on || !hasChanges(p, on), run: changes },
   "Clear filter": { icon: FilterX, hidden: ({ here }) => !here.find, run: () => turn({ find: undefined }) },
   Approve: { icon: Check, hidden: ({ p, on }) => on?.kind !== "chat" && !p.agentPlans.some((a) => a.steps.some((s) => s.state === "next")), why: ({ p, on, here }) => (on?.kind === "chat" ? null : (stepNow(p, on, here.of) ?? { needs: "Approved" }).needs === "Approved" ? "Approved" : null), run: ({ p, on, here }) => { if (on?.kind === "chat") answer("Yes"); else approveStep(p, on, here.of); } },
   Return: { icon: CornerUpLeft, hidden: ({ p, on }) => on?.kind !== "chat" && !p.agentPlans.some((a) => a.steps.some((s) => s.state === "next")), run: ({ on }) => { if (on?.kind === "chat") answer("No"); else ask("Return", on ? [on] : []); } },

@@ -72,7 +72,7 @@ async function drawing(at: At): Promise<{ kind: "box" | "polygon"; size: [number
   const to = box ?? await labeled(seat, "polygon");
   if (!to) return stop(at, NO_IMAGES, "Import");
   await me.open(to);
-  if (box) await me.key("b"); else await me.give("Freehand");
+  if (box) await me.key("b"); else { await me.key("p"); await me.give("Freehand"); }
   me.actions = 0;
   return { kind: box ? "box" : "polygon", size: await sizeNow(seat) };
 }

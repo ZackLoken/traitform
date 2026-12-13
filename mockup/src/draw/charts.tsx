@@ -24,8 +24,10 @@ const fitted = (name: string, room: number): string[] => {
   const lines: string[] = [];
   for (const word of name.split(" ")) { const last = lines[lines.length - 1]; if (last !== undefined && `${last} ${word}`.length <= most) lines[lines.length - 1] = `${last} ${word}`; else lines.push(word); }
   if (lines.length <= 2) return lines;
-  const rest = lines.slice(1).join(" ");
-  return [lines[0], rest.length > most ? `${rest.slice(0, most - 1).trimEnd()}…` : rest];
+  const rest = lines.slice(1).join(" ").split(" ");
+  let shown = "";
+  for (const word of rest) { if (`${shown} ${word}`.trim().length > most - 1) break; shown = `${shown} ${word}`.trim(); }
+  return [lines[0], shown.length < rest.join(" ").length ? `${shown}…` : shown];
 };
 /** Whether a trait's answer is a name or a yes, which has no place on an axis. */
 const isName = (t: Trait): boolean => t.kind === "category" || t.kind === "presence";

@@ -43,7 +43,7 @@ function labelings(p: Program, a: Half, b: Half, at: number): Beside | null {
   return {
     a: `Version ${one}`, b: `Version ${two}`,
     left: c && <Labeled p={p} s={s} id={c.id} shapes={c.what === "removed" ? earlier : later} lit={lit} gone={c.what === "removed"} />,
-    right: c && lit && <div className="change-of"><p><b>{upper(c.what)}</b>{` on ${nameOf(p, ref("image", c.id)).split(",")[0]}, version ${Math.max(one, two)}`}</p><p>{c.what === "changed" ? `${s.values.find((v) => v.id === other?.value)?.name ?? ""} to ${s.values.find((v) => v.id === lit.value)?.name ?? ""}` : (s.values.find((v) => v.id === lit.value)?.name ?? s.name)}</p><p className="soft">{c.what === "removed" ? "Drawn dashed where it was" : "Marked on the image"}</p></div>,
+    right: c && lit && <div className="change-of"><p><b>{upper(c.what)}</b>{` on ${nameOf(p, ref("image", c.id)).split(",")[0]}, version ${Math.max(one, two)}`}</p><p>{c.what === "changed" ? `${s.values.find((v) => v.id === other?.value)?.name ?? ""} to ${s.values.find((v) => v.id === lit.value)?.name ?? ""}` : (s.values.find((v) => v.id === lit.value)?.name ?? s.name)}</p><p className="soft">{c.what === "removed" ? "Shown where it was" : "Marked on the image"}</p></div>,
     rows: [["By", person(one), person(two)], ["Labels", count(labelsIn(p, l).n - tally("added") + tally("removed")), count(labelsIn(p, l).n)], ["Added", "", tally("added") || null], ["Removed", "", tally("removed") || null], ["Changed value", "", tally("changed") || null]],
     over: <div className="chips wrap">{all.map((x, i) => <button type="button" key={`${x.id}${i}`} aria-pressed={x === c} className={`chip ${x === c ? "on" : ""}`} onClick={() => turn({ find: String(i) }, true)}>{nameOf(p, ref("image", x.id)).split(",")[0]}<i className="count">{x.what}</i></button>)}</div>,
     rests: usedBy(p, ref("labeling", l.id)),
@@ -291,7 +291,7 @@ function matches(p: Program, a: Half): Beside | null {
   if (!x || !now) return null;
   const plot = (id?: string) => { const y = index(p).plant.get(id ?? ""); return y ? <Name of={ref("plant", y.id)} /> : "None"; };
   return {
-    a: "By its place in the capture", b: now.by ? `By ${personName(p, now.by)}` : "Matched again", left: <figure className="versus"><Picture id={x.id} wide={600} /><figcaption>{plot(x.shows[0])}</figcaption></figure>, right: <figure className="versus"><Picture id={x.id} wide={600} /><figcaption>{plot(now.id)}</figcaption></figure>,
+    a: `Matched by ${index(p).capture.get(x.capture)?.match ?? "file name"}`, b: now.by ? `By ${personName(p, now.by)}` : "Matched again", left: <figure className="versus"><Picture id={x.id} wide={600} /><figcaption>{plot(x.shows[0])}</figcaption></figure>, right: <figure className="versus"><Picture id={x.id} wide={600} /><figcaption>{plot(now.id)}</figcaption></figure>,
     rows: [["Plot", plot(x.shows[0]), plot(now.id)]],
   };
 }

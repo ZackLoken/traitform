@@ -176,7 +176,7 @@ const WALKS: Path[] = [
       await me.open(to); await me.key("s"); await me.drag([200, 300], [200, 900]); await me.type("Size in mm", "50"); await me.key("Enter");
       me.holds("no scale was kept", await seat.page.evaluate((x) => !!window.mockup.app.getState().program.notes.get(x)?.perMm, to.of));
     }],
-    ["polygons", async ({ me, seat }) => { const n = await seat.page.evaluate(() => window.mockup.front()?.layers[0].shapes.length ?? 0); await me.give("Freehand"); await me.drag([300, 300], [420, 300], [420, 420], [300, 420], [300, 300]); me.holds("no polygon was drawn", await seat.page.evaluate(() => window.mockup.front()?.layers[0].shapes.length ?? 0) === n + 1); }],
+    ["polygons", async ({ me, seat }) => { const n = await seat.page.evaluate(() => window.mockup.front()?.layers[0].shapes.length ?? 0); await me.key("p"); await me.give("Freehand"); await me.drag([300, 300], [420, 300], [420, 420], [300, 420], [300, 300]); me.holds("no polygon was drawn", await seat.page.evaluate(() => window.mockup.front()?.layers[0].shapes.length ?? 0) === n + 1); }],
     ["a run, and its error against the reference", async (at) => { const model = await run(at, "nut-size"); await used(at, model, "nut-size"); const said = await judge(at); at.me.holds(`it says ${said.slice(0, 90)}`, /within 1.5 mm|off/.test(said)); }],
     ["not validated; more of them labeled; validated", async (at) => { const { me, seat } = at; if (!/(^|[^t]) ?Validated/.test((await seat.page.locator("[data-page]").innerText()).replace(/Not validated/g, ""))) { await me.give("Analyze errors");
       const left = await seat.ask((p) => { const l = p.labelings.filter((x) => x.subject === "nut" && x.completed < x.images.length).slice(-1)[0]; return l.images.slice(l.completed).map((i) => `${l.capture}-${i}`); });
@@ -259,7 +259,7 @@ const WALKS: Path[] = [
     }],
   ] },
   { program: "small", steps: [
-    ["a trait added with no method", async (at) => { await at.place("Project"); await (trait("Sugar", "Another value", "Not yet")[1] as (x: At) => Promise<void>)(at); await at.me.see("No method measures this yet"); }],
+    ["a trait added with no method", async (at) => { await at.place("Project"); await (trait("Sugar", "A number", "Not yet")[1] as (x: At) => Promise<void>)(at); await at.me.see("No method measures this yet"); }],
     ["its values brought from a table", async ({ me, seat, row }) => {
       const n = await count(seat, "references");
       await row("Reference measurements"); await me.give("Import"); await me.click("[data-file=measurements]");

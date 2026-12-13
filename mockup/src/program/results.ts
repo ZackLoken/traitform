@@ -82,6 +82,10 @@ export function measure(p: Program, t: Trait, c: Capture, image: Image, model: M
 }
 
 const NO_IMAGE = "No image";
+/** The blank of a plant whose trait comes from the field and whose row the table of its year lacks. */
+export const NO_FIELD_VALUE = "No value";
+/** Why a plant has no value from the field, in words. */
+export const NOT_IN_TABLE = "Not in the table of its year";
 /** The blank of a plant some of whose images are being labeled and not completed yet. */
 export const NOT_COMPLETED = "Images not completed";
 /** Why an image cannot be used, or null when it can. */
@@ -169,7 +173,7 @@ function valuesBy(p: Program, t: Trait, m: Method | null, year: number, read: Ma
       const out = p.excluded.get(`${id}/${plant.id}`);
       if (out) return [none(plant, "Excluded")];
       if (!m || !read) return [none(plant, "No value yet")];
-      if (m.how === "field") { const n = rows.get(plant.id); return n === undefined ? [none(plant, "Not in the table of its year")] : [{ plant, n, images: 0 }]; }
+      if (m.how === "field") { const n = rows.get(plant.id); return n === undefined ? [none(plant, NO_FIELD_VALUE)] : [{ plant, n, images: 0 }]; }
       if (m.how === "traits") {
         const [a, b] = parts.map((x) => x.get(plant.id));
         if (!a || !b) return [];
