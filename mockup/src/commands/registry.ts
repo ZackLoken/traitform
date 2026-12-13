@@ -20,7 +20,7 @@ import { front, goToItem, heldTo, openWaiting, paint, pickTool } from "../canvas
 import { relink, toRetry, imageToPlace } from "../forms/fix";
 import { changedOf } from "../forms/plan";
 import { allBack, canRestore, restored, takenOut } from "../forms/project";
-import { boxedImages, boxesAndPolygons, drawnAs, imageId, index, measuresFromPolygon, isOpen, nameOf, offeredIn, pageOf, type Program, queueOf, ref, type Ref, resultOf, same, sizeOfImage, trainable, whereOf, yearsOf, grows, isApart, toldTo, labelingOn, type Raster, cannotStart, methodNow, wrongOf, type Model, plantsFor, type Inference } from "../program";
+import { boxedImages, boxesAndPolygons, drawnAs, imageId, index, owedBy, measuresFromPolygon, isOpen, nameOf, offeredIn, pageOf, type Program, queueOf, ref, type Ref, resultOf, same, sizeOfImage, trainable, whereOf, yearsOf, grows, isApart, toldTo, labelingOn, type Raster, cannotStart, methodNow, wrongOf, type Model, plantsFor, type Inference } from "../program";
 import { cloudInHand, firstImage, firstStep, measuredIn, pairIn, sideOf, taught, treeIn, viewOf, readingNow, methodsBeside, latestOf } from "../states";
 import { approveStep, behind, buildQueue, cancelPlan, confirmTrait, disconnect, exclude, include, isExcluded, queueModel, removeStep, revokeTrait, stepNow, updateResults } from "./do";
 import { several } from "../words";
@@ -161,7 +161,7 @@ function annotate({ p, here, on }: At): void {
   const l = p.labelings.find((x) => x.subject === subject);
   const c = l ? index(p).capture.get(l.capture) : v.captures.find((x) => !scene || x.scene === scene);
   if (!c) { go({ page: "annotate/image" }); return; }
-  const left = l && l.completed < l.images.length ? l.images[l.completed] : undefined;
+  const left = l ? owedBy(p, l)[0] : undefined;
   go({ page: "annotate/image", of: imageId(c.id, left ?? l?.images[0] ?? 0), subject: subject ?? undefined });
 }
 function review({ p, here, on }: At): void {

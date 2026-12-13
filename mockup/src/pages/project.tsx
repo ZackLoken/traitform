@@ -45,11 +45,12 @@ function coverOf(p: Program, x: ProjectRow): string | undefined {
   return undefined;
 }
 
-/** How much of a capture has been labeled or read by a model. */
+/** How many images of a capture are labeled or read by a model, each counted once. */
 function readIn(p: Program, c: Capture): number {
-  let most = p.labelings.filter((l) => l.capture === c.id).reduce((n, l) => Math.max(n, l.completed), 0);
-  for (const x of p.inferences) for (const s of spansOf(p, x)) if (s.capture === c.id) most = Math.max(most, s.to);
-  return Math.min(c.count, most);
+  let read = 0;
+  for (const x of p.inferences) for (const s of spansOf(p, x)) if (s.capture === c.id) read = Math.max(read, s.to);
+  const labeled = new Set(p.labelings.filter((l) => l.capture === c.id).flatMap((l) => l.images.slice(0, l.completed)));
+  return Math.min(c.count, read + [...labeled].filter((i) => i >= read).length);
 }
 
 export function Overview() {

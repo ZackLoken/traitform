@@ -6,7 +6,7 @@ import { captureYear, imagesOfPlant, index, methodNow } from "./look-up";
 import { once } from "./memo";
 import { foundOn, seed, sizeError, toldOn, truthOf } from "./seen";
 import { noise, spread } from "./rand";
-import type { Capture, Evaluation, Image, Method, Model, Plant, Program, Trait } from "./types";
+import type { Capture, Evaluation, Image, Labeling, Method, Model, Plant, Program, Trait } from "./types";
 
 /** What each plant has for a trait in a year, worked out from its images by the trait's method. */
 
@@ -126,9 +126,24 @@ export function seenValue(p: Program, t: Trait, m: Method, plant: Plant, year: n
 }
 
 /** Whether a person, or the agent, has completed an image for the trait's subject. */
+/** The images a labeling is for: every image of its capture where its subject is labeled on the whole image, else those it holds. */
+export function heldBy(p: Program, l: Labeling): number[] {
+  const c = index(p).capture.get(l.capture);
+  if (index(p).subject.get(l.subject)?.lies !== "whole image" || !c || c.within) return l.images;
+  const held = new Set(l.images);
+  return [...l.images, ...Array.from({ length: c.count }, (_, i) => i).filter((i) => !held.has(i))];
+}
+/** The images of a labeling not completed yet, in the order a person comes to them. */
+export const owedBy = (p: Program, l: Labeling): number[] => heldBy(p, l).slice(l.completed);
 /** The images in a labeling of a subject that are not completed yet. */
 export const openOf = (p: Program, subject: string | null): Set<string> =>
-  once(p, `open/${subject}`, () => new Set(p.labelings.filter((l) => l.subject === subject).flatMap((l) => l.images.slice(l.completed).map((i) => imageId(l.capture, i)))));
+  once(p, `open/${subject}`, () => new Set(p.labelings.filter((l) => l.subject === subject).flatMap((l) => owedBy(p, l).map((i) => imageId(l.capture, i)))));
+/** Images counted once each, however many labelings hold one: how many are completed in all that hold it, of how many are held. */
+export function completedOnce(p: Program, all: Labeling[]): [number, number] {
+  const open = new Set(all.flatMap((l) => owedBy(p, l).map((i) => imageId(l.capture, i))));
+  const held = new Set(all.flatMap((l) => heldBy(p, l).map((i) => imageId(l.capture, i))));
+  return [held.size - open.size, held.size];
+}
 const isLabeled = (p: Program, t: Trait, image: string): boolean =>
   once(p, `labeled/${t.subject}`, () => new Set(p.labelings.filter((l) => l.subject === t.subject).flatMap((l) => l.images.slice(0, l.completed).map((i) => imageId(l.capture, i))))).has(image);
 

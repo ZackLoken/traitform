@@ -116,6 +116,8 @@ export type How = "people" | "model" | "points" | "traits" | "custom" | "field";
 export interface Trait {
   id: string; name: string; crop: string; kind: TraitKind; means: string; subject: string | null;
   unit: string; value: string | null; level: number; allowed: number; of: string[];
+  /** The least and the most a number can be, where it is a score. */
+  range?: [number, number];
   mean: number; between: number; within: number;
   confirmed: Act | null; revoked?: Day; redefined?: Was; missing?: string; small?: boolean;
   inDatabase: boolean; imageVersion: boolean; repeats: boolean; examples: boolean;

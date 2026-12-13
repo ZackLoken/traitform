@@ -1,6 +1,6 @@
 import { several } from "../words";
 import type { Here } from "../app/here";
-import { boxedIn, boxesAndPolygons, NOT_COMPLETED, openOf, sayTolerance, type Capture, captureYear, countSides, day, foundIn, freeMemory, imageId, type Image, imageOf, index, isClose, itemAt, itemsIn, judged, type Labeling, labelCount, labelingOn, labelsIn, layersOn, methodNow, middle, type Model, modelName, nameOf, offeredIn, orchardName, personName, type Program, queueOf, type Raster, ref, resultOf, scaleOf, shapesOn, shared, sidesOf, standingOf, subjectName, pointsOn, TODAY, touching, type Trait, unreviewed, whereOf, answersOn, askedOf, toldTo, yearOf, yearsOf, cropOn, valueName, grows, isApart, showing, imagesOf, shapesIn, shapeOn, NEEDED, choicesFor, isChanged, learnsBy, memoryOf, oldOf, readOf, staleOf, type Evaluation, finds, nowOf, type Task, type Inference, spansOf, imageAt, trainable } from "../program";
+import { boxedIn, boxesAndPolygons, completedOnce, NOT_COMPLETED, openOf, owedBy, sayTolerance, type Capture, captureYear, countSides, day, foundIn, freeMemory, imageId, type Image, imageOf, index, isClose, itemAt, itemsIn, judged, type Labeling, labelCount, labelingOn, labelsIn, layersOn, methodNow, middle, type Model, modelName, nameOf, offeredIn, orchardName, personName, type Program, queueOf, type Raster, ref, resultOf, scaleOf, shapesOn, shared, sidesOf, standingOf, subjectName, pointsOn, TODAY, touching, type Trait, unreviewed, whereOf, answersOn, askedOf, toldTo, yearOf, yearsOf, cropOn, valueName, grows, isApart, showing, imagesOf, shapesIn, shapeOn, NEEDED, choicesFor, isChanged, learnsBy, memoryOf, oldOf, readOf, staleOf, type Evaluation, finds, nowOf, type Task, type Inference, spansOf, imageAt, trainable } from "../program";
 import { imagesIn, lost, many, misplaced, st, type State, type View, when } from "./state";
 
 /** The states the pages of the labels, the models and the results show. */
@@ -21,9 +21,9 @@ export function subjectOn(p: Program, image: Image | null, asked?: string) {
 export function firstImage(p: Program, v: View): string | undefined {
   const flagged = queueOf(p).find((w) => w.why === "Proposals" && inView(p, v, whereOf(w.image)[0]));
   const all = labelingsIn(p, v);
-  const open = all.find((x) => x.completed < x.images.length);
+  const open = all.find((x) => owedBy(p, x).length);
   const l = all[0];
-  return flagged?.image ?? (open ? imageId(open.capture, open.images[open.completed]) : l ? imageId(l.capture, l.images[0]) : v.captures[0] && imageId(v.captures[0].id, 0));
+  return flagged?.image ?? (open ? imageId(open.capture, owedBy(p, open)[0]) : l ? imageId(l.capture, l.images[0]) : v.captures[0] && imageId(v.captures[0].id, 0));
 }
 
 export function canvas(p: Program, here: Here, v: View): State[] {
@@ -162,7 +162,7 @@ export function labels(p: Program, _: Here, v: View): State[] {
   const away = own.filter((l) => missing(p, [l.capture]).length);
   return [
     ...when(!own.length, "Label/none"), ...when(own.length, "Label/many", { n: labelCount(p, own) }, { title: true }),
-    ...when(own.length > 1, "Completed/many", { n: [own.reduce((n, l) => n + l.completed, 0), shown] }),
+    ...when(own.length > 1, "Completed/many", { n: completedOnce(p, own) }),
     ...when(both, "Review/how often two people agree", { n: [Math.round((same / Math.max(1, both)) * 100), both] }),
     ...when(own.length === 1 || p.people.length === 1 ? own.length : 0, "Labeling time/one", { n: Math.round((shown / Math.max(1, seconds)) * 3600) }), ...when(own.length > 1 && p.people.length > 1, "Labeling time/many", { n: Math.round((shown / Math.max(1, seconds)) * 3600) }),
     ...many(own.reduce((n, l) => n + unreviewed(p, l), 0), "Label/made by the agent and not reviewed", { go: { page: "annotate/labels", find: "Agent" } }),

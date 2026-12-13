@@ -78,6 +78,6 @@ export function smallProgram(names: Names): Program {
     events: [{ id: "e1", on: "2026-08-03", text: [`${leavesDone} images completed. `, ref("result", traits[0].id), " updated."], isNew: true }],
   };
   const [leaf, blade] = subjects;
-  p.labelings = [labeled(p, c, leaf, c.count, "p1", "2026-08-03", { completed: leavesDone }), labeled(p, c, blade, 24, "p1", "2026-08-10", { completed: 17 })];
+  p.labelings = [labeled(p, c, leaf, leavesDone, "p1", "2026-08-03"), labeled(p, c, blade, 24, "p1", "2026-08-10", { completed: 17 })];
   return p;
 }

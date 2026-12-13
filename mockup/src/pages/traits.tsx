@@ -30,6 +30,7 @@ export function kindLine(p: Program, t: Trait): string {
     case "date": return "Date";
     case "category": return "Class";
     case "presence": return "Yes or no";
+    case "number": return t.range ? `Number, ${t.range[0]} to ${t.range[1]}` : `Number${unit}`;
     default: return `${GIVES[t.kind]}${unit}`;
   }
 }

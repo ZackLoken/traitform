@@ -4,7 +4,7 @@ import type { From, How, Photo, Point, Scene, TraitKind, Drawn } from "./types";
 export interface TraitName {
   id: string; name: string; crop: string; kind: TraitKind; how: How | null; means: string; subject: string | null; unit?: string;
   value?: string; level?: number; mean?: number; between?: number; within?: number; allowed?: number;
-  steps?: string[]; of?: string[];
+  steps?: string[]; of?: string[]; range?: [number, number];
 }
 /** When the objects of a subject change their state: the middle day, how many days accessions differ by, how fast it goes, and how many an image shows. */
 export interface Season { middle: string; wide: number; pace: number; many: number }

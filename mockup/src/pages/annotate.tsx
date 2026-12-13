@@ -4,7 +4,7 @@ import { turn } from "../app/store";
 import { openWaiting } from "../canvas/view";
 
 import { Picture } from "../draw/Picture";
-import { day, imageId, index, type Labeling, labelsIn, nameOf, personName, queueOf, ref, type Subject, unreviewed, type Waiting, whereOf, isWhole, shapesIn, SHAPES, manyOf, shapeOf, type Drawn } from "../program";
+import { day, heldBy, imageId, index, type Labeling, labelsIn, nameOf, personName, queueOf, ref, type Subject, unreviewed, type Waiting, whereOf, isWhole, shapesIn, SHAPES, manyOf, shapeOf, type Drawn } from "../program";
 import { labelingsIn, ofPage, ofThing, stepToSubject } from "../states";
 import { Bar, Filtered, Head, List, needsFirst, Panel, Row, useHand, Gallery } from "../ui/parts";
 import { Link, Name, Says, Shot, Who } from "../ui/said";
@@ -89,7 +89,7 @@ export function Labels() {
       <div className="col">
         <Head states={states} at={(x) => x.go?.find === here.find && !!here.find}><Filtered /></Head>
         <List<Labeling> label="Labels" first="Subject" rows={all} refOf={(x) => ref("labeling", x.id)} states={states} hand={l?.id} before={[{ name: " ", w: 10, get: (x) => <i className="mark" style={{ background: index(p).subject.get(x.subject)?.color }} /> }]} columns={[
-          { name: "Completed", get: (x) => <span className="with-bar"><Bar share={x.completed / x.images.length} /><i>{`${count(x.completed)} of ${count(x.images.length)}`}</i></span> }, { name: "By", get: (x) => <Who id={x.by} /> },
+          { name: "Completed", get: (x) => <span className="with-bar"><Bar share={x.completed / heldBy(p, x).length} /><i>{`${count(x.completed)} of ${count(heldBy(p, x).length)}`}</i></span> }, { name: "By", get: (x) => <Who id={x.by} /> },
           { name: value !== undefined && value >= 0 ? (here.find as string) : "Labels", n: true, get: (x: Labeling) => count(value !== undefined && value >= 0 ? labelsIn(p, x).by[value] : labelsIn(p, x).n) }, { name: "Not reviewed", n: true, get: (x) => (x.byAgent.length ? <Link to={{ page: "annotate/queue" }}>{count(unreviewed(p, x))}</Link> : "") },
         ]} />
       </div>

@@ -41,7 +41,7 @@ export function traitsOf(named: TraitName[], subjects: Subject[], by: string, on
     return {
       id: t.id, name: t.name, crop: t.crop, kind: t.kind, means: t.means, subject: subject?.id ?? null, unit: t.unit ?? (t.kind === "percent" ? "%" : ""),
       value: subject?.values.find((v) => v.name === t.value)?.id ?? null, level: t.level ?? 0, allowed: t.allowed ?? ALLOWED[t.kind] ?? 0,
-      of: t.of ?? [], mean: t.mean ?? 0, between: t.between ?? 1, within: t.within ?? 0.5, confirmed: { by, on },
+      of: t.of ?? [], range: t.range, mean: t.mean ?? 0, between: t.between ?? 1, within: t.within ?? 0.5, confirmed: { by, on },
       inDatabase, imageVersion: true, repeats: t.kind !== "date", examples: true,
     };
   });

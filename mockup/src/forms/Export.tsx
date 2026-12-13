@@ -6,7 +6,7 @@ import { isCommand } from "../commands/registry";
 import { cellOf } from "../design";
 import { capturesOf } from "../pages/inference";
 import { useAll } from "../pages/kit";
-import { type Export as Sent, index, labelCount, methodNow, nameOf, orchardName, personName, type Program, ref, resultOf, standingOf, type Trait, yearsMeasured, yearsOf } from "../program";
+import { type Export as Sent, imageId, index, labelCount, methodNow, nameOf, orchardName, personName, type Program, ref, resultOf, standingOf, type Trait, yearsMeasured, yearsOf } from "../program";
 import { labelingsIn, measuredIn, ofThing, statesOn, type View, viewOf, wordsOf, yearOfResult } from "../states";
 import { Asks, Form, Ticks, type Way, Ways } from "../ui/Form";
 import { Command, Name, Says } from "../ui/said";
@@ -76,7 +76,7 @@ export function Export() {
     <Form title="Export" onMain={send} why={why} wide={560}>
       <Ways name="Export" all={all} value={what} onPick={(x) => { setWhat(x); setForm(undefined); setTo(x === "plan" && p.app?.signedIn ? "app" : "file"); }} />
       {what === "result" && traits.length > 0 && <Ticks name="Traits" all={[...traits].sort((a, b) => +first.has(b.id) - +first.has(a.id)).map((t) => ({ id: t.id, name: nameOf(p, ref("trait", t.id)), about: several(measuredIn(p, t, v), "value") }))} on={own.map((t) => t.id)} onTick={(next) => turn({ about: next.map((x) => `result:${x}`).join(",") || undefined }, true)} most={5} />}
-      {what === "labels" && <Asks name="Labels"><span>{`${count(labels)} on ${several(labelingsIn(p, v).reduce((n, l) => n + l.images.length, 0), "image")}`}</span></Asks>}
+      {what === "labels" && <Asks name="Labels"><span>{`${count(labels)} on ${several(new Set(labelingsIn(p, v).flatMap((l) => l.images.map((i) => imageId(l.capture, i)))).size, "image")}`}</span></Asks>}
       {what === "predictions" && <Asks name="Inference runs" note="Marked as not validated in the file"><span>{count(reads.length)}</span></Asks>}
       {what === "selections" && <Asks name="Plants"><span>{count(marks.length)}</span></Asks>}
       {what === "plan" && plans[0] && <Asks name="Plan"><span>{`${nameOf(p, ref("plan", plans[0].id))}, ${several(plans[0].plants, "plant")}`}</span></Asks>}

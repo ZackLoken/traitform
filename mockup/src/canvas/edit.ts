@@ -1,6 +1,6 @@
 import { act } from "../app/act";
 import { go, turn, useApp, ask } from "../app/store";
-import { answersOn, askedOf, boxedImages, index, labelingOn, type Capture, type Edited, type Flag, type Image, imageAt, imageId, isOpen, personName, type Item, type Labeling, openFlag, type Point, type Program, queueOf, ref, type Ruling, type Shape, type Subject, subjectName, wholeValue, drewAlike, isApart, shapesOn, type Drawn } from "../program";
+import { answersOn, askedOf, boxedImages, index, labelingOn, owedBy, type Capture, type Edited, type Flag, type Image, imageAt, imageId, isOpen, personName, type Item, type Labeling, openFlag, type Point, type Program, queueOf, ref, type Ruling, type Shape, type Subject, subjectName, wholeValue, drewAlike, isApart, shapesOn, type Drawn } from "../program";
 import { areaOf, around, type At, cutBy } from "./geometry";
 import { type Front, front, heldTo, openWaiting, paint, pickTool } from "./view";
 
@@ -343,7 +343,7 @@ export function complete(all?: Ruling["what"]): void {
     if (onward) openWaiting(onward, here.find); else go({ page: "annotate/queue" });
     return;
   }
-  const left = l ? l.images.slice(l.completed).filter((i) => i !== image.i) : [];
+  const left = l ? owedBy(p, l).filter((i) => i !== image.i) : [];
   const next = left.find((i) => i > image.i) ?? left[0] ?? (image.i + 1 < c.count ? image.i + 1 : undefined);
   if (next !== undefined) go({ page: "annotate/image", of: imageId(c.id, next), subject: s.id });
 }
