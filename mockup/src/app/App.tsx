@@ -60,7 +60,7 @@ function Running() {
   const runs = p.runs.filter((r) => r.state === "running").map((r) => ({ id: r.id, name: nameOf(p, ref("run", r.id)), share: r.epoch / r.epochs, to: { page: "training/run", of: r.id } }));
   const reads = p.inferences.filter((x) => x.state === "running").map((x) => ({ id: x.id, name: nameOf(p, ref("inference", x.id)), share: x.done / x.of, to: { page: "inference/runs", of: x.id } }));
   const all = [...runs, ...reads];
-  return <>{all.slice(0, 2).map((x) => <button type="button" key={x.id} className="act wide running" data-to={x.to.page} aria-label={x.name} data-tip={x.name} onClick={() => go(x.to)}><Ring share={x.share} />{x.name}</button>)}</>;
+  return <>{all.slice(0, 2).map((x) => <button type="button" key={x.id} className="act wide running" data-to={x.to.page} aria-label={x.name} data-tip={x.name} onClick={() => go(x.to)}><Ring share={x.share} /><span className="running-name">{x.name}</span></button>)}</>;
 }
 
 function Scope() {

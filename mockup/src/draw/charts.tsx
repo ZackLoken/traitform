@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { day, type Evaluation, index, isClose, later, levelsOf, middle, type PlantValue, type Program, type Run, sayGap, sayLevel, sayValue, type Trait, yearOf } from "../program";
+import { MEASURE, day, type Evaluation, index, isClose, later, levelsOf, middle, type PlantValue, type Program, type Run, sayGap, sayLevel, sayValue, type Trait, yearOf } from "../program";
 import { HUES, tone } from "./Field";
 
 /** Charts. Every plant is drawn, and what is in hand stands over the rest. */
@@ -152,7 +152,9 @@ export function Curve({ w, h, run, beside }: { w: number; h: number; run: Run; b
   const line = (all: number[]) => all.map((v, i) => `${i ? "L" : "M"}${x(i + 1).toFixed(1)} ${y(v).toFixed(1)}`).join("");
   const best = run.curve[run.best - 1];
   return (
-    <svg width={w} height={h} className="plot" aria-label="Score on the validation images by epoch">
+    <svg width={w} height={h} className="plot" aria-label={`${MEASURE[run.task]} on the validation images by epoch`}>
+      <text x={l} y={10} className="axis-name">{`${MEASURE[run.task]}, validation images`}</text>
+      <text x={w - r} y={h - 6 - 12} textAnchor="end" className="axis-name">Epoch</text>
       {[0, 0.25, 0.5, 0.75, 1].map((v) => <g key={v}><line x1={l} x2={w - r} y1={y(v)} y2={y(v)} className="grid" /><text x={l - 8} y={y(v) + 4} textAnchor="end">{v}</text></g>)}
       {ticks(1, run.epochs, 8).filter((e) => e >= 1).map((e) => <text key={e} x={x(e)} y={h - 6} textAnchor="middle">{e}</text>)}
       {beside && <path d={line(beside.curve)} className="other-line" />}

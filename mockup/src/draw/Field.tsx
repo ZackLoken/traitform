@@ -26,6 +26,8 @@ interface Paint {
   near?: string;
   /** The pieces it is completed by: which are done, and the one in hand. */
   areas?: { all: Area[]; done: number[]; on: number; onArea: (n: number) => void };
+  /** What an open circle means where a plant has no color, for the key under the drawing. */
+  open?: string;
   /** Whether a drag picks plants, and what it picked. A plant clicked is picked by itself. */
   onSome?: (plots: number[]) => void;
   /** Whether a drag picks plants however near the field is. Where the whole of it is in view one always does. */
@@ -34,7 +36,7 @@ interface Paint {
 interface Spot { x: Plant; at: [number, number]; r: number }
 
 function Map_({ w, h, paint }: { w: number; h: number; paint: Paint }) {
-  const { orchard: o, color, lit, tell, write, onPick, mosaic, still, near, areas, onSome: pick, picking } = paint;
+  const { orchard: o, color, lit, tell, write, onPick, mosaic, still, near, areas, onSome: pick, picking, open } = paint;
   const p = useApp((s) => s.program);
   const theme = useApp((s) => s.here.theme);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -136,6 +138,13 @@ function Map_({ w, h, paint }: { w: number; h: number; paint: Paint }) {
           {areas?.all.map((a) => { const [m, n] = cornersOf(a).map(onScreen); return <g key={a.n} className={`area ${a.n === areas.on ? "on" : ""} ${areas.done.includes(a.n) ? "done" : ""}`} data-area={a.n}><rect x={m[0]} y={m[1]} width={n[0] - m[0]} height={n[1] - m[1]} />{n[0] - m[0] > 90 && <text x={Math.max(8, m[0] + 8)} y={Math.max(18, m[1] + 18)} className="halo">{`Area ${a.n}${areas.done.includes(a.n) ? ", completed" : ""}`}</text>}</g>; })}
           {box && <rect className="picks" x={onScreen([Math.min(box.a[0], box.b[0]), 0])[0]} y={onScreen([0, Math.min(box.a[1], box.b[1])])[1]} width={Math.abs(box.a[0] - box.b[0]) * view.k} height={Math.abs(box.a[1] - box.b[1]) * view.k} />}
         </svg>
+      )}
+      {!mosaic && (gaps.length > 0 || spots.some((s) => s.x.state === "dead") || (open && color && spots.some((s) => !color(s.x)))) && (
+        <span className="field-key" data-field-key>
+          {gaps.length > 0 && <span><i className="mark-cross" />Empty plot</span>}
+          {spots.some((s) => s.x.state === "dead") && <span><i className="mark-small" />Dead</span>}
+          {open && color && spots.some((s) => !color(s.x)) && <span><i className="mark-open" />{open}</span>}
+        </span>
       )}
       {box && some && <span className="map-tip" style={{ left: w / 2, top: 30 }}><b>{several(some.length, "plant")}</b></span>}
       {over && !box && <span className="map-tip" style={{ left: Math.max(60, Math.min(w - 80, tx)), top: Math.max(24, ty - 10) }}><b>{plotName(over.x)}</b>{tell && <i>{tell(over.x)}</i>}</span>}

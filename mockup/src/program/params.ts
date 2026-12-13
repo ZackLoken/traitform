@@ -68,7 +68,7 @@ export function suggestTask(p: Program, s: Subject): { task: Task; why: string }
   const order: Task[] = [wished, "segmentation", "detection", "keypoints", taskOf("whole image", t?.kind)];
   const task = order.find((x) => !cannotTeach(p, s, x)) ?? wished;
   const n = teaching(p, s.id, task).toLocaleString("en-US");
-  const gives = t ? `${t.name} is ${{ date: "a date", percent: "a percent", size: "a size", count: "a count", rating: "a level", category: "a class", presence: "yes or no", "height or volume": "a height or volume", number: "a number", "from other traits": "a number", "from the field": "a number" }[t.kind]}. ` : "";
+  const gives = t ? `${t.name} is ${{ date: "a date, from the class of each item on each date", percent: "a percent, from the class of each item", size: "a size, measured on each item", count: "a count of items", rating: "a level of the whole image", category: "a class of the whole image", presence: "yes or no", "height or volume": "a height or volume", number: "a number", "from other traits": "a number", "from the field": "a number" }[t.kind]}. ` : "";
   return { task, why: `${gives}${n} labeled images` };
 }
 

@@ -7,7 +7,7 @@ import { go, turn } from "../app/store";
 import { Curve, Trials } from "../draw/charts";
 import { Field, SIDE_HUES } from "../draw/Field";
 import { Mark, Picture, colorOf, sizeOf } from "../draw/Picture";
-import { boxesAndPolygons, type Choice, choicesFor, type Trait, wayFor, countSides, day, finds, freeMemory, imageId, imageOf, index, isChanged, isJudged, isSweeping, type Learns, learnsBy, learnsOf, memoryOf, minutesFor, type Model, nameOf, noise, nowOf, once, orchardName, type Program, ref, rightOn, type Run, seedOf, shapesOn, type Side, sideOf, SIDES, sidesOf, judged, type Subject, subjectName, type Sweep, type Task, trainable, VARIED, whereOf, wholeValue, type Wrong, wrongOf, foundBy, sideFilter, type Ref, toldOn } from "../program";
+import { MEASURE, boxesAndPolygons, type Choice, choicesFor, type Trait, wayFor, countSides, day, finds, freeMemory, imageId, imageOf, index, isChanged, isJudged, isSweeping, type Learns, learnsBy, learnsOf, memoryOf, minutesFor, type Model, nameOf, noise, nowOf, once, orchardName, type Program, ref, rightOn, type Run, seedOf, shapesOn, type Side, sideOf, SIDES, sidesOf, judged, type Subject, subjectName, type Sweep, type Task, trainable, VARIED, whereOf, wholeValue, type Wrong, wrongOf, foundBy, sideFilter, type Ref, toldOn } from "../program";
 import { neverSaw, ofPage, ofThing, type State, taught, stepToModel } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Bar, Big, Head, List, needsFirst, Panel, Row, Sized, useHand } from "../ui/parts";
@@ -73,8 +73,8 @@ function AtEpoch({ p, run, epoch, id, s }: { p: Program; run: Run; epoch: number
   const whole = !finds(run.task);
   return (
     <figure>
-      <Picture id={id} wide={520} subject={s.id}>{!whole && <>{found.map((x) => <Mark key={x.id} x={x} color={colorOf(s, x.value)} line="label" px={sizeOf(p, id)[0] / 320} />)}</>}</Picture>
-      <figcaption><b>{`Epoch ${epoch}`}</b><span>{whole ? `Predicted ${s.values[read]?.name ?? ""}, labeled ${s.values[real]?.name ?? ""}` : `${found.length} of ${all.length} predicted`}</span></figcaption>
+      <Picture id={id} wide={520} subject={s.id}>{!whole && <>{found.map((x) => <Mark key={x.id} x={x} color={colorOf(s, x.value)} line="prediction" px={sizeOf(p, id)[0] / 320} />)}</>}</Picture>
+      <figcaption className="epoch-cap"><b>{`Epoch ${epoch}`}</b><span>{whole ? `Predicted ${s.values[read]?.name ?? ""}, labeled ${s.values[real]?.name ?? ""}` : `${found.length} of ${all.length} predicted`}</span></figcaption>
     </figure>
   );
 }
@@ -116,7 +116,7 @@ export function Run_() {
       <Panel of={ref("run", r.id)} title={m ? <Name of={ref("model", m.id)} /> : isGoing(r) ? "Running" : "No model"}>
         {r.state === "running" && <Big n={sayMinutes(((r.epochs - r.epoch) * r.minutes) / r.epochs)}>or less to go</Big>}
         {m && m.state === "here" && <div className="acts-in">{!m.inUse && <Command name="Use this model" on={ref("model", m.id)} />}<Command name="Run inference" on={ref("model", m.id)} /></div>}
-        {r.score > 0 && <Row name="Best score">{`${r.score.toFixed(2)} at epoch ${r.best}`}</Row>}<Row name="Trait"><TraitOf id={r.trait} /></Row><Row name="By"><Who id={r.by} />{`, ${day(r.on)}`}</Row><Row name={isGoing(r) ? "Running for" : "Time"}>{sayMinutes((r.minutes * r.epoch) / r.epochs)}</Row>
+        {r.score > 0 && <Row name="Best score">{`${r.score.toFixed(2)} ${MEASURE[r.task]}, epoch ${r.best}`}</Row>}<Row name="Trait"><TraitOf id={r.trait} /></Row><Row name="By"><Who id={r.by} />{`, ${day(r.on)}`}</Row><Row name={isGoing(r) ? "Running for" : "Time"}>{sayMinutes((r.minutes * r.epoch) / r.epochs)}</Row>
         <Section name="Split"><SideBar sides={countSides(sides)} />{SIDES.map((x) => <div key={x} className="run-row"><span><i className="dot1" style={{ background: SIDE_HUES[x] }} />{x}</span><OfSide p={p} side={x} of={ref("run", r.id)} n={countSides(sides)[x]} /></div>)}</Section>
         <Section name="Parameters">{choicesFor(p, r.subject, r).filter((c) => (c.main || isChanged(c)) && c.id !== "split").map((c) => <Row key={c.id} name={c.name}><span data-tip={c.why}>{c.value}</span></Row>)}</Section>
       </Panel>
@@ -230,7 +230,7 @@ export function NewRun() {
       </div>
       <div className="col panel-col">
         <div className="head-row low"><h3>{`Split ${{ accession: "by accession", plant: "by plant", orchard: "by orchard", area: "by plot" }[nowOf(choices, "split")] ?? ""}`}</h3>{orchards.length > 1 && <div className="chips">{orchards.map((o) => <button type="button" key={o} aria-pressed={o === shown?.id} className={`chip ${o === shown?.id ? "on" : ""}`} onClick={() => turn({ by: o }, true)}>{orchardName(p, o)}</button>)}</div>}</div>
-        {shown && <Field orchard={shown} className="large" lit={moved} color={(x) => (pictured.has(x.id) && x.state === "alive" ? SIDE_HUES[sideOf(p, s.id, x, learns.by)] : null)} tell={(x) => (pictured.has(x.id) ? sideOf(p, s.id, x, learns.by) : "No image")} onPick={(x) => go({ page: "project/plant", of: x.id })} />}
+        {shown && <Field orchard={shown} className="large" open="No image in this run" lit={moved} color={(x) => (pictured.has(x.id) && x.state === "alive" ? SIDE_HUES[sideOf(p, s.id, x, learns.by)] : null)} tell={(x) => (pictured.has(x.id) ? sideOf(p, s.id, x, learns.by) : "No image")} onPick={(x) => go({ page: "project/plant", of: x.id })} />}
         <table className="sides"><thead><tr><th />{SIDES.map((x) => <th key={x}><i className="dot1" style={{ background: SIDE_HUES[x] }} />{x}</th>)}</tr></thead>
           <tbody>{inSplit.map(([name, n], i) => <tr key={i}><th>{name}</th>{SIDES.map((x) => <td key={x}>{i === 0 ? <OfSide p={p} side={x} of={ref("subject", s.id)} n={n(x)} /> : count(n(x))}</td>)}</tr>)}</tbody></table>
         <div className="pair-in">
@@ -269,7 +269,7 @@ export function Models() {
       </div>
       <Panel of={ref("model", m.id)} picture={worst && <Picture id={worst.id} wide={420} subject={s.id}><Both p={p} id={worst.id} s={s} m={m} /></Picture>}>
         {worst && <p className="means">{`Highest error: ${kindsOf(worst, !finds(m.task)).toLowerCase()}`}</p>}
-        <Row name="Score">{`${m.score.toFixed(2)} on validation images`}</Row><Row name="Model architecture">{m.architecture}</Row><Row name="Created">{day(m.on)}</Row><Row name="In use">{m.inUse ? "Yes" : "No"}</Row>{neverSaw(p, m.id).length > 0 && <Row name="Not trained on">{neverSaw(p, m.id).join(", ")}</Row>}
+        <Row name="Score">{`${m.score.toFixed(2)} ${MEASURE[m.task]}, on validation images`}</Row><Row name="Model architecture">{m.architecture}</Row><Row name="Created">{day(m.on)}</Row><Row name="In use">{m.inUse ? "Yes" : "No"}</Row>{neverSaw(p, m.id).length > 0 && <Row name="Not trained on">{neverSaw(p, m.id).join(", ")}</Row>}
       </Panel>
     </div>
   );
@@ -332,7 +332,7 @@ export function Model_() {
         <div className="told col-told">{ofThing(states, ref("page", "data")).map((x) => <Says key={x.fills.name as string} s={x} plain />)}</div>
         {all.length > 0 && <Section name="Evaluated on">{sides.map((x) => { const own = all.filter((y) => y.side === x); return x === "Holdout" && !isJudged(p, m.id) ? <div key={x} className="run-row"><span>{x}</span><i className="faint">Not evaluated</i></div> : <div key={x} className="run-row"><span>{x}</span><i>{`${Math.round(rightOn(own) * 100)}%`}</i><Bar share={rightOn(own)} tone={SIDE_HUES[x]} /></div>; })}{agree !== null && <div className="run-row"><span>Two people</span><i>{`${Math.round(agree * 100)}%`}</i><Bar share={agree} tone="#a3a3a0" /></div>}</Section>}
         {groups.length > 0 && <Section name={`Where its ${count(errors)} errors are`}>{groups.map(([id, name, n]) => <div key={id} className="run-row"><button type="button" className="link" data-to="training/model" onClick={() => turn({ at: "errors", by: `all/${id}` })}>{name}</button><i>{count(n)}</i><Bar share={n / errors} /></div>)}</Section>}
-        <Row name="Evaluation"><ModelTrust p={p} m={m} /></Row><Row name="Task">{upper(m.task)}</Row><Row name="Score">{`${m.score.toFixed(2)} on validation images`}</Row><Row name="Model architecture">{m.architecture}</Row>{m.threshold !== null && <Row name="Confidence threshold">{m.threshold.toFixed(2)}</Row>}<Row name="Trained on">{r ? `${several(learned(p, r), "image")} of ${several(r.labelings.length, "capture")}` : null}</Row>
+        <Row name="Evaluation"><ModelTrust p={p} m={m} /></Row><Row name="Task">{upper(m.task)}</Row><Row name="Score">{`${m.score.toFixed(2)} ${MEASURE[m.task]}, on validation images`}</Row><Row name="Model architecture">{m.architecture}</Row>{m.threshold !== null && <Row name="Confidence threshold">{m.threshold.toFixed(2)}</Row>}<Row name="Trained on">{r ? `${several(learned(p, r), "image")} of ${several(r.labelings.length, "capture")}` : null}</Row>
       </Panel>
     </div>
   );

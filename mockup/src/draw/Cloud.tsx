@@ -6,7 +6,7 @@ import { tone } from "./Field";
 /** A plant and its neighbors as points in meters, and the same ground as a surface of heights. */
 
 type P = [x: number, y: number, z: number, kind: number];
-const [GROUND, LOW, OTHER, MINE, TUBE] = [0, 1, 2, 3, 4];
+const [GROUND, LOW, OTHER, MINE, TUBE, NOISE] = [0, 1, 2, 3, 4, 5];
 /** The height above which a plant stands in a tree shelter, in m: the made-up bushes reach 3.4 m at most (plantHigh) and the trees average 4.6 m (the height trait in local/names.json). */
 const TALL = 3.5;
 export interface Stand { high: number; wide: number; points: P[]; slope: (x: number, y: number) => number; around: { x: Plant; at: [number, number]; high: number; wide: number }[]; counts: Record<number, number>; thin: boolean }
@@ -39,6 +39,7 @@ function standOf(p: Program, r: Raster, o: Orchard, id: string, thin: boolean): 
     const limbs = Array.from({ length: 14 }, (_, i) => (toward !== null && i > 10 ? { a: toward + (i - 12) * 0.2, from: q.high * 0.3, up: 0.3 + (i - 11) * 0.2, out: 1.4 } : { a: next() * 6.283, from: q.high * (0.2 + next() * 0.3), up: i ? 0.4 + next() * 0.6 : 1.04, out: i ? 0.5 + next() * 0.5 : 0.06 }));
     const many = (thin && mine ? 140 : mine ? pointsOn(id) : 2600) * 0.95;
     for (let i = 0; i < many / 19; i += 1) { const a = next() * 6.283; points.push([q.at[0] + Math.cos(a) * 0.04, q.at[1] + Math.sin(a) * 0.04, base + next() * q.high * 0.5, kind]); }
+    if (mine) for (let i = 0; i < many * 0.01; i += 1) points.push([q.at[0] + bell() * q.wide, q.at[1] + bell() * q.wide, base + q.high * (1.08 + next() * 0.4), NOISE]);
     if (q.high > TALL) for (let i = 0; i < many * 0.06; i += 1) { const a = next() * 6.283; points.push([q.at[0] + Math.cos(a) * 0.09, q.at[1] + Math.sin(a) * 0.09, base + next() * 1.1, TUBE]); }
     for (let i = 0; i < many; i += 1) {
       const l = limbs[Math.floor(next() * limbs.length)];
@@ -58,8 +59,8 @@ function countsOf(points: P[], wide: number): Record<number, number> {
   return counts;
 }
 export { MINE };
-export const CLASSES: [string, number, string][] = [["Ground", GROUND, "#a08a5c"], ["Low vegetation", LOW, "#7f8f58"], ["Tree shelter", TUBE, "#c4bca8"]];
-const INK: Record<number, [number, number, number]> = { [GROUND]: [124, 108, 84], [LOW]: [110, 124, 80], [OTHER]: [92, 108, 94], [MINE]: [132, 198, 136], [TUBE]: [200, 192, 172] };
+export const CLASSES: [string, number, string][] = [["Ground", GROUND, "#a08a5c"], ["Low vegetation", LOW, "#7f8f58"], ["Tree shelter", TUBE, "#c4bca8"], ["Noise", NOISE, "#c98a8a"]];
+const INK: Record<number, [number, number, number]> = { [GROUND]: [124, 108, 84], [LOW]: [110, 124, 80], [OTHER]: [92, 108, 94], [MINE]: [132, 198, 136], [TUBE]: [200, 192, 172], [NOISE]: [201, 138, 138] };
 
 type Eye = (x: number, y: number, z: number) => [number, number, number] | null;
 /** Where the eye stands round the plant and how high over it, as angles. */

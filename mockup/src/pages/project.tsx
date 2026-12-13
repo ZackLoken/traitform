@@ -75,6 +75,7 @@ export function Overview() {
     <div className="two">
       <div className="col has-matrix">
         <Head states={page.filter((s) => s.key !== "Person/changed")} title={p.projects.find((x) => x.id === p.open)?.name} />
+        <p className="soft note-in">The percent under each capture is of its images with labels or predictions</p>
         <div className="matrix" style={{ gridTemplateColumns: `minmax(110px, 150px) ${v.years.map((y) => v.captures.some((c) => captureYear(p, c) === y) ? "minmax(0, 1fr)" : "92px").join(" ")}`, gridTemplateRows: `auto repeat(${places.length}, minmax(64px, 1fr))` }}>
           <span />
           {v.years.map((y) => { const s = ofThing(states, ref("page", `year-${y}`))[0]; return <span key={y} className="year"><b>{y}</b>{s && <i><Says s={s} plain /></i>}</span>; })}
@@ -93,7 +94,7 @@ export function Overview() {
                 return (
                   <button type="button" key={y} className="cell" aria-label={`${orchardName(p, o.id) || "No orchard yet"}, ${y}: ${count(n)} images`} data-cell={`${o.id}/${y}`} data-to="project/images" onClick={() => go({ page: "project/images", by: "capture", orchards: p.orchards.length > 1 && o.id ? [o.id] : [], years: yearsOf(p).length > 1 ? [y] : []})}>
                     <span className={`pictures ${alone ? "grid" : ""}`}>{shown.map((id) => <Picture key={id} id={id} wide={v.years.length > 1 ? 260 : alone ? 420 : 900} opens={false} />)}</span>
-                    <span className="foot-line"><b>{count(n)}</b> images<span className="grow" /><i data-tip="Images with labels or predictions">{`${Math.round(share * 100)}% with labels or predictions`}</i></span>
+                    <span className="foot-line"><b>{count(n)}</b> images<span className="grow" /><i data-tip="Images with labels or predictions">{`${Math.round(share * 100)}%`}</i></span>
                     <Bar share={share} />
                   </button>
                 );
@@ -173,7 +174,7 @@ export function Orchards() {
           {by === "orchard" && orchard && (
             <>
               <Row name="Crops">{orchard.crops.length > 1 ? <Key all={orchard.crops.map((c, i) => [crop.get(c)?.name ?? "", HUES[i]])} /> : crop.get(orchard.crops[0])?.name}</Row>
-              <Row name="Rows">{`${orchard.rows} of ${orchard.perRow}`}</Row><Row name="Spacing">{`${orchard.apart[0]} m in a row, ${orchard.apart[1]} m between rows`}</Row><Row name="Accessions">{count(new Set((plantsIn.get(orchard.id) ?? []).flatMap((x) => x.accession ?? [])).size)}</Row>
+              <Row name="Rows">{`${orchard.rows} of ${orchard.perRow}`}</Row><Row name="Spacing">{`${orchard.apart[0]} m × ${orchard.apart[1]} m`}</Row><Row name="Accessions">{count(new Set((plantsIn.get(orchard.id) ?? []).flatMap((x) => x.accession ?? [])).size)}</Row>
               <Row name="Captures">{p.captures.filter((c) => c.orchard === orchard.id && ids.has(c)).length || null}</Row>
             </>
           )}
