@@ -30,10 +30,10 @@ function textsHere(): string[] {
   return [...new Set(out.map((x) => x.replace(/\s+/g, " ").trim()).filter((x) => /[A-Za-z]/.test(x) && !key.test(x)))];
 }
 
-/** What a program holds that people named or wrote themselves, which no list of words can hold. */
+/** The names a program's people gave its things, which no list of words can hold. Sentences they wrote are held to the names like any other text. */
 const writtenIn = (p: Program): string[] => [
-  ...p.references, ...p.datasets, ...p.files, ...p.projects, ...p.cameras, ...p.people, ...p.orchards, ...p.accessions, ...p.crops, ...p.traits, ...p.subjects, ...p.subjects.flatMap((s) => s.values), ...p.subjects.map((s) => ({ name: `${p.crops.find((c) => c.id === s.crop)?.name} ${s.name.toLowerCase()}` })), ...p.chats, ...p.agentPlans,
-].map((x) => x.name).concat(p.instructions.map((x) => x.text), p.flags.map((x) => x.text), p.reports.map((x) => x.text), p.traits.map((x) => x.means), p.families.flatMap((x) => [x.seed, x.pollen ?? ""]), p.selections.map((x) => x.why));
+  ...p.references, ...p.datasets, ...p.files, ...p.projects, ...p.cameras, ...p.people, ...p.orchards, ...p.accessions, ...p.crops, ...p.traits, ...p.subjects, ...p.subjects.flatMap((s) => s.values), ...p.subjects.map((s) => ({ name: `${p.crops.find((c) => c.id === s.crop)?.name} ${s.name.toLowerCase()}` })),
+].map((x) => x.name).concat(p.families.flatMap((x) => [x.seed, x.pollen ?? ""]), p.accessions.flatMap((x) => x.renamed?.from ?? []), p.subjects.flatMap((s) => s.values.flatMap((v) => v.renamed?.from ?? [])));
 
 /** Put every text one program shows into `all`, each with the page it was first seen on, and what its people named into `own`. */
 export async function gather(seat: Seat, all: Map<string, string>, own: Set<string>): Promise<Line[]> {
@@ -61,7 +61,7 @@ export async function gather(seat: Seat, all: Map<string, string>, own: Set<stri
 }
 
 /** The names of the programs' own things: people, places, crops, traits, what is labeled and its classes, with what a definition says. */
-function ownNames(listed: Set<string>, written: Set<string>): RegExp[] {
+function ownNames(listed: Set<string>, written: Set<string>, flags: string): RegExp[] {
   const out = new Set<string>(written);
   const take = (x: unknown): void => {
     if (typeof x === "string") out.add(x);
@@ -72,7 +72,7 @@ function ownNames(listed: Set<string>, written: Set<string>): RegExp[] {
   const plain = (x: string) => (x.toLowerCase().match(/[a-z]+/g) ?? []).every((w) => listed.has(w));
   const quote = (all: string[]) => all.sort((a, b) => b.length - a.length).map((x) => x.replace(/[.*+?^${}()|[\]]/g, String.raw`\$&`)).join("|");
   const named = [...out].filter((x) => /[A-Za-z]{2}/.test(x));
-  return [new RegExp(`(?<![A-Za-z])(${quote(named.filter((x) => !plain(x)))})(?:s)?(?![A-Za-z])`, "gi"), new RegExp(`(?<=, )(${quote(named.filter(plain))})(?![A-Za-z])`, "g")];
+  return [new RegExp(`(?<![A-Za-z])(${quote(named.filter((x) => !plain(x)))})(?:s)?(?![A-Za-z])`, flags), new RegExp(`(?<=, )(${quote(named.filter(plain))})(?![A-Za-z])`, "g")];
 }
 
 const MONTH = "(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)";
@@ -81,11 +81,14 @@ const DATE = new RegExp(String.raw`\b${MONTH} \d{1,2}(?:, \d{4})?\b|\b${MONTH} \
 /** Write down every text with the programs' own names, days and counts taken out, and hold it to the names the design has settled. */
 export function named(all: Map<string, string>, written: Set<string>): Line[] {
   const listed = new Set<string>(parse(readFileSync(RULES, "utf8")).words);
-  const [own, plainly] = ownNames(listed, written);
-  const bare = (x: string) => x.replace(/[\w-]+\.(?:jpe?g|png|csv|json|pt|gpkg|txt|md|docx|tcip|tif|laz|example\.org)\b/gi, "{name}").replace(DATE, "{date}").replace(/#[0-9a-f]{3,8}\b/gi, "{n}").replace(own, "{name}").replace(plainly, "{name}").replace(/\d+(?:,\d{3})*(?:\.\d+)?/g, "{n}");
+  /** On a page a name may stand in lower case inside a sentence; in the source it stands only as written. */
+  const masks = (flags: string) => { const [own, plainly] = ownNames(listed, written, flags); return (x: string) => x.replace(own, "{name}").replace(plainly, "{name}"); };
+  const [onPage, inSource] = [masks("gi"), masks("g")];
+  const bare = (x: string, mask: (x: string) => string) => mask(x.replace(/[\w-]+\.(?:jpe?g|png|csv|json|pt|gpkg|txt|md|docx|tcip|tif|laz|example\.org)\b/gi, "{name}").replace(DATE, "{date}").replace(/#[0-9a-f]{3,8}\b/gi, "{n}").replace(/\b[A-Z]{1,2}\d{2,}[a-z]?\b/g, "{name}")).replace(/\d+(?:,\d{3})*(?:\.\d+)?/g, "{n}");
   const seen = [...all.keys()].join("\n");
-  const reached = (x: string) => { const parts = x.split("{n}").map((y) => y.trim()).filter(Boolean); return parts.length > 0 && parts.every((y) => seen.includes(y)); };
-  const shown: Shown[] = [...[...all].map(([x, where]): Shown => [bare(x), where]), ...sourceTexts().filter(([x]) => !reached(x)).map(([x, where]): Shown => [bare(x), where])];
+  /** A whole text of the source is always held; a piece of one, which starts in lower case or holds a value, only where no page showed a line that holds each of its parts. */
+  const reached = (x: string) => { if (!/^[a-z]|\{n\}/.test(x)) return false; const parts = x.split("{n}").map((y) => y.trim()).filter(Boolean); return parts.length > 0 && parts.every((y) => seen.includes(y)); };
+  const shown: Shown[] = [...[...all].map(([x, where]): Shown => [bare(x, onPage), where]), ...sourceTexts().filter(([x]) => !reached(x)).map(([x, where]): Shown => [bare(x, inSource), where])];
   writeFileSync(SHOWN, JSON.stringify(shown, null, 1));
   const got = spawnSync("python", [CHECK, RULES, SHOWN], { encoding: "utf8", env: { ...process.env, PYTHONIOENCODING: "utf-8" } });
   if (got.error) throw got.error;

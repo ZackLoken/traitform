@@ -22,7 +22,7 @@ function write(what: string, more: Partial<Height>, joins?: string): void {
   if (!s) return;
   act(what, ref("plant", s.id), (p) => ({ heights: new Map(p.heights).set(s.key, { top: s.high, ground: 0, ...p.heights.get(s.key), by: p.me ?? "", on: p.today, rejected: false, ...more }) }), joins);
 }
-export const setLines = (top: number, ground: number): void => { const s = seenNow(); write("Set the height of", { top, ground }, `height ${s?.key}`); };
+export const setLines = (top: number, ground: number): void => { const s = seenNow(); write("Moved the lines of", { top, ground }, `height ${s?.key}`); };
 /** Take what lies beyond a line, seen from above, off the plant. */
 export const cutOff = (line: Height["cut"]): void => { write("Cut", { cut: line }); pickTool("Select"); };
 export const classify = (mark: CloudMark): void => write("Classified points of", { marks: [...(seenNow()?.set?.marks ?? []), mark] });
