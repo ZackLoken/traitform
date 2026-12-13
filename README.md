@@ -2,13 +2,13 @@
 
 Traitform is an agentic phenotyping platform for plant breeding, developed by the Tree Crop
 Improvement Program (TCIP) of the Savanna Institute's Research Department and entering alpha
-testing. An agent (Claude Code, Codex or Antigravity, or any MCP client) does the work of a
-computer-vision engineer: it designs the pipeline, trains and evaluates models, and delivers
-per-plant results through the platform's MCP tools. A browser GUI is where the breeder labels
-examples, confirms or corrects the model, confirms what each trait means, and receives the result.
+testing. An agent (Claude Code, Codex or Antigravity, or any MCP client) does the work of an ML/CV
+engineer: it designs the pipeline, trains and evaluates models, and delivers per-plant results
+through the platform's MCP tools. A browser GUI is where the breeder labels examples, confirms or
+corrects the model, confirms what each trait means, and receives the result.
 
-Who it's for: plant breeders, not CV engineers. They know their crops and traits; they don't write
-PyTorch or make CV decisions. The platform supplies what the agent cannot otherwise know (the
+Who it's for: plant breeders, not ML/CV engineers. They know their crops and traits; they don't
+write PyTorch or make CV decisions. The platform supplies what the agent cannot otherwise know (the
 primitives and their interfaces, the trait definitions, the scientific rails, the data in hand) and
 leaves the method to the agent's own reasoning. There are two surfaces: the agent's is the tool,
 knowledge and code surface it reasons through, under the operating contract
