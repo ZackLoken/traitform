@@ -115,6 +115,80 @@ export async function feel(seat: Seat): Promise<Line[]> {
   const after = (await items(seat)).find((z) => z.id === y.id);
   const [W, H] = await page.evaluate(() => (document.querySelector(".stage-in svg[viewBox]")?.getAttribute("viewBox") ?? "").split(" ").slice(2).map(Number));
   line("a drag let go outside the image ends there", !last || !after ? "the label is gone" : last.box.join() !== after.box.join() ? "it still follows the pointer" : last.box[0] < -1 || last.box[1] < -1 || last.box[0] + last.box[2] > W + 1 || last.box[1] + last.box[3] > H + 1 ? "it lies outside the image" : null);
+  await byOffers(seat, line);
+  await byTwo(seat, line);
   for (const error of seat.errors.splice(0)) line("no error is said", error);
   return out;
+}
+
+type Say = (name: string, wrong: string | null) => void;
+/** What becomes of proposals: a corner dragged corrects one, the Enter that ends a typed word stays in its field, and Complete asks once for all that are left. */
+async function byOffers(seat: Seat, line: Say): Promise<void> {
+  const to = await seat.page.evaluate(() => { const { program: p } = window.mockup.app.getState(); const q = p.proposals.find((x) => !x.removed && p.subjects.find((s) => s.id === x.subject)?.drawn === "box"); return q ? { page: "annotate/image", of: `${q.capture}-${q.images[0] + 1}`, subject: q.subject } : null; });
+  if (!to) return;
+  const me = person(seat);
+  const { page } = seat;
+  const offers = async () => (await items(seat)).filter((x) => x.layer === "proposals" && x.open);
+  const mine = async () => (await items(seat)).filter((x) => x.layer === "labels").length;
+  await seat.startOver(); await me.open(to);
+  const one = (await offers())[0];
+  const n = await mine();
+  await me.tap(one.mid);
+  if (await held(seat) !== one.id) line("a proposal's corner dragged corrects it", "a click did not take it in hand");
+  else {
+    const [x, y, w, h] = one.box;
+    await me.drag([x + w, y + h], [x + w + 40, y + h + 30]);
+    const now = (await items(seat)).find((z) => z.id === one.id);
+    line("a proposal's corner dragged corrects it", !now || now.layer !== "labels" || await mine() !== n + 1 ? "it is no label" : Math.abs(now.box[2] - w - 40) > 4 ? "it did not grow with the corner" : null);
+  }
+
+  await seat.startOver(); await me.open(to);
+  await me.give("Flag");
+  await page.keyboard.type("Is this one open"); await page.keyboard.press("Enter"); await seat.settle();
+  const still = await page.evaluate(() => { const { here, program } = window.mockup.app.getState(); return here.of === new URLSearchParams(location.search).get("of") && !here.ask && program.flags[0].text === "Is this one open"; });
+  line("the Enter that ends typed words belongs to the typing", still && await page.evaluate((of) => window.mockup.app.getState().here.of === of, to.of) ? null : "the image was completed or the words were not kept");
+
+  for (const [all, kept] of [["Accept all", 1], ["Reject all", 0]] as [string, number][]) {
+    await seat.startOver(); await me.open(to);
+    const left = (await offers()).length;
+    const had = await mine();
+    await me.key("Enter");
+    if (!await page.locator("[role=dialog]").count()) { line(`Complete with proposals left asks once: ${all}`, "it did not ask"); continue; }
+    await me.choose(all);
+    await me.open(to);
+    const done = await page.evaluate(() => document.body.innerText.includes("Completed"));
+    const now = await mine();
+    line(`Complete with proposals left asks once: ${all}`, !done ? "the image is not completed" : (await offers()).length ? "some are still open" : now !== had + left * kept ? `${left} were left, ${had} labels became ${now}` : null);
+  }
+}
+/** Two people draw on the same image: the second sees nothing of the first's, and then the two lie side by side and one is taken. */
+async function byTwo(seat: Seat, line: Say): Promise<void> {
+  const name = "two people who draw on one image are held apart until both are done";
+  await seat.startOver();
+  const found = await seat.page.evaluate(() => {
+    const { program: p } = window.mockup.app.getState();
+    const here = (c: { dataset: string }) => p.datasets.find((d) => d.id === c.dataset)?.state === "here";
+    const s = p.subjects.find((x) => x.drawn === "box" && p.captures.some((c) => c.scene === x.scene && here(c) && !p.labelings.some((l) => l.capture === c.id) && !p.proposals.some((q) => q.capture === c.id)));
+    const c = s && p.captures.find((x) => x.scene === s.scene && here(x) && !p.labelings.some((l) => l.capture === x.id) && !p.proposals.some((q) => q.capture === x.id));
+    const other = p.people.find((x) => x.id !== p.me);
+    return s && c && other ? { to: { page: "annotate/image", of: `${c.id}-1`, subject: s.id }, other: other.name, me: p.people.find((x) => x.id === p.me)?.name ?? "" } : null;
+  });
+  if (!found) return;
+  const me = person(seat);
+  const { to, other } = found;
+  const mine = async () => (await items(seat)).filter((x) => x.layer === "labels").length;
+  const box = (x: number): Promise<void> => me.drag([x, 300], [x + 120, 620]);
+  await me.open(to); await me.key("b"); await box(300); await me.key("Escape"); await me.key("Enter");
+  await me.open({ page: "annotate/queue" }); await me.give("Request labels"); await me.choose(other); await me.finish();
+  await me.click('[aria-label="Switch person"]'); await me.choose(new RegExp(other));
+  await me.open(to);
+  const seen = (await items(seat)).length;
+  const told = await seat.page.evaluate((x) => (document.querySelector("[data-page]") as HTMLElement).innerText.includes(x), `${found.me} labeled this image`);
+  await me.key("b"); await box(300); await box(900); await me.key("Escape"); await me.key("Enter");
+  await me.open(to);
+  const apart = await seat.page.locator(".answers [data-command='Use this']").count();
+  if (!apart) { line(name, seen ? `the second sees ${seen} items` : "the two are not laid side by side"); return; }
+  await seat.page.locator(".answers [data-command='Use this']").nth(1).click(); await seat.settle();
+  await me.open(to);
+  line(name, seen ? `the second sees ${seen} items` : !told ? "the second is not told why nothing shows" : await mine() !== 2 ? "taking the second's did not put their labels on the image" : await seat.page.locator(".answers").count() ? "it is still open" : null);
 }

@@ -31,13 +31,33 @@ export async function numbers(seat: Seat): Promise<Line[]> {
     line("the images that wait for review", badge === head ? [] : [`the row says ${badge} and the page ${head}`]);
   }
 
+  const on = await seat.page.evaluate(() => {
+    const { program: p } = window.mockup.app.getState();
+    const some = [...p.proposals.filter((q) => !q.removed).map((q) => ({ of: `${q.capture}-${q.images[0] + 1}`, subject: q.subject })), ...p.labelings.map((l) => ({ of: `${l.capture}-${l.images[0] + 1}`, subject: l.subject })), ...p.captures.filter((c) => c.scene !== "aerial").map((c) => ({ of: `${c.id}-1`, subject: undefined }))];
+    return some.filter((x, i) => p.datasets.find((d) => d.id === p.captures.find((c) => x.of.startsWith(`${c.id}-`))?.dataset)?.state === "here" && some.findIndex((y) => y.of === x.of && y.subject === x.subject) === i);
+  });
+  const sums: string[] = [];
+  let summed = 0;
+  for (const to of on) {
+    await seat.go({ page: "annotate/image", ...to });
+    const got = await seat.page.evaluate(() => {
+      const items = /([0-9,]+) items?/.exec(document.querySelector<HTMLElement>("[data-strip-foot]")?.innerText ?? "")?.[1];
+      const rows = [...document.querySelectorAll<HTMLElement>(".layers .row.deep .n")].map((x) => x.innerText);
+      return items && !window.mockup.front()?.whole ? { items: Number(items.replace(",", "")), sum: rows.reduce((n, x) => n + Number(/(\d+)(?: rejected)?$/.exec(x.replace(",", ""))?.[1] ?? 0), 0), rows } : null;
+    });
+    if (!got) continue;
+    summed += 1;
+    if (got.items !== got.sum) sums.push(`${to.of} has ${got.items} items and its layers ${got.rows.join(", ")}`);
+  }
+  if (summed) line("the items of an image and what its layers hold", sums);
+
   const captures = await seat.ask((p) => p.captures.filter((c) => p.datasets.find((d) => d.id === c.dataset)?.state === "here" && c.scene !== "aerial").map((c) => c.id));
   const days: string[] = [];
   for (const id of captures) {
     await seat.go({ page: "annotate/image", of: `${id}-1` });
     const shown = plain(await seat.page.locator(".film-col button").first().innerText());
     await seat.go({ page: "project/images", by: "image", of: id });
-    const list = plain(await seat.page.locator("[data-page] .table [data-row]").first().innerText());
+    const list = plain(await seat.page.locator("[data-page] .gallery [data-row]").first().innerText());
     if (!list.includes(shown.replace(/, \d{4}$/, ""))) days.push(`${id} is of ${shown} on the canvas, and Images says ${list.slice(0, 40)}`);
   }
   if (captures.length) line("the date of a visit", days);
