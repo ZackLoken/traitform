@@ -71,7 +71,7 @@ export function Export() {
   };
   return (
     <Form title="Export" onMain={send} why={why} wide={560}>
-      <Ways name="Export" tall all={all} value={what} onPick={(x) => { setWhat(x); setForm(undefined); setTo(x === "plan" && p.app?.signedIn ? "app" : "file"); }} />
+      <Ways name="Export" all={all} value={what} onPick={(x) => { setWhat(x); setForm(undefined); setTo(x === "plan" && p.app?.signedIn ? "app" : "file"); }} />
       {what === "result" && traits.length > 0 && <Ticks name="Traits" all={[...traits].sort((a, b) => +first.has(b.id) - +first.has(a.id)).map((t) => ({ id: t.id, name: nameOf(p, ref("trait", t.id)), about: several(measuredIn(p, t, v), "value") }))} on={own.map((t) => t.id)} onTick={(next) => turn({ about: next.map((x) => `result:${x}`).join(",") || undefined }, true)} most={7} />}
       {what === "labels" && <Asks name="Labels"><span>{`${count(labels)} on ${several(labelingsIn(p, v).reduce((n, l) => n + l.images.length, 0), "image")}`}</span></Asks>}
       {what === "predictions" && <Asks name="Inference runs" note="Marked as not validated in the file"><span>{count(reads.length)}</span></Asks>}
@@ -79,7 +79,7 @@ export function Export() {
       {what === "plan" && plans[0] && <Asks name="Plan"><span>{`${nameOf(p, ref("plan", plans[0].id))}, ${several(plans[0].plants, "plant")}`}</span></Asks>}
       {p.orchards.length > 1 ? <Ticks name="Orchards" all={p.orchards.map((o) => ({ id: o.id, name: orchardName(p, o.id) }))} on={orchards} onTick={(x) => setOrchards(x.length ? x : orchards)} most={7} /> : <Asks name="Orchard"><span>{p.orchards[0] ? orchardName(p, p.orchards[0].id) : "None"}</span></Asks>}
       {yearsOf(p).length > 1 && <Ticks name="Years" all={yearsOf(p).map((y) => ({ id: String(y), name: String(y) }))} on={years.map(String)} onTick={(x) => setYears(x.length ? x.map(Number) : years)} most={7} />}
-      <Ways name="As" tall all={LAID[what].map((x) => (x.id === "plant" && p.plants.every((y) => y.of === 1) ? { ...x, about: `${x.about}; each plot holds one plant` } : x))} value={form ?? LAID[what][0].id} onPick={setForm} />
+      <Ways name="As" all={LAID[what].map((x) => (x.id === "plant" && p.plants.every((y) => y.of === 1) ? { ...x, about: `${x.about}; each plot holds one plant` } : x))} value={form ?? LAID[what][0].id} onPick={setForm} />
       {places.length > 1 && <Ways name="To" all={places} value={to} onPick={setTo} />}
       {to === "database" && own.length > 0 && (
         <div className="goes">

@@ -43,14 +43,15 @@ export function Text({ name, state, value, onText, hint, note, wide, first }: { 
 }
 
 export interface Way<T extends string> { id: T; name: string; about?: ReactNode; why?: string | null }
-/** One of a few. */
+/** One of a few. Where the few say what they are, the chosen one says it under them, and each says it on its tip. */
 export function Ways<T extends string>({ name, all, value, onPick, tall }: { name: string; all: Way<T>[]; value: T | undefined; onPick: (x: T) => void; tall?: boolean }) {
   return (
     <div className="q" role="radiogroup" aria-label={name}>
       <span className="q-name">{name}</span>
       <div className={tall ? "ways" : "chips wrap"}>
-        {all.map((x) => <button type="button" role="radio" aria-checked={x.id === value} aria-disabled={x.why ? true : undefined} data-tip={x.why ? x.name : undefined} data-why={x.why ?? undefined} key={x.id} className={`${tall ? "way" : "chip"} ${x.id === value ? "on" : ""}`} onClick={() => { if (!x.why) onPick(x.id); }}>{tall ? <><b>{x.name}</b>{x.about && <i>{x.about}</i>}</> : x.name}</button>)}
+        {all.map((x) => <button type="button" role="radio" aria-checked={x.id === value} aria-disabled={x.why ? true : undefined} data-tip={x.why ? x.name : !tall && typeof x.about === "string" ? x.about : undefined} data-why={x.why ?? undefined} key={x.id} className={`${tall ? "way" : "chip"} ${x.id === value ? "on" : ""}`} onClick={() => { if (!x.why) onPick(x.id); }}>{tall ? <><b>{x.name}</b>{x.about && <i>{x.about}</i>}</> : x.name}</button>)}
       </div>
+      {!tall && all.find((x) => x.id === value)?.about && <p className="soft note-in">{all.find((x) => x.id === value)?.about}</p>}
     </div>
   );
 }
