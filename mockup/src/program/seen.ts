@@ -1,4 +1,4 @@
-import { between, type Day } from "./dates";
+import { between, type Day, yearOf } from "./dates";
 import { captureYear, index } from "./look-up";
 import { editedOn, once } from "./memo";
 import { noise, seedOf, spread } from "./rand";
@@ -23,15 +23,18 @@ function standing(p: Program, plant: Plant, of: string, year: number): { bred: n
   return { bred: 0.6 * spread(f, s, 1) + 0.75 * spread(a, s, 2), own: spread(seed(plant.id), s, year) };
 }
 
+/** How large a plant was beside its size a year later. */
+const GROWS = 0.89;
 /** The true value of a plant for a trait that is a number, a level or the place of a name in its list. */
 export function truthOf(p: Program, t: Trait, plant: Plant, year: number): number {
-  const { bred, own } = standing(p, plant, t.id, year);
+  const grows = t.kind === "3D size";
+  const { bred, own } = standing(p, plant, t.id, grows ? 0 : year);
   const raw = t.mean + t.between * bred + t.within * own;
   if (t.kind === "rating") return Math.max(1, Math.min(t.levels.length, raw));
   if (t.kind === "percent") return Math.max(0, Math.min(100, raw));
   if (t.kind === "category") return Math.max(0, Math.min(2, Math.round(raw)));
   if (t.kind === "presence") return raw > 0.5 ? 1 : 0;
-  return Math.max(t.mean * 0.15, raw);
+  return Math.max(t.mean * 0.15, raw) * (grows ? GROWS ** (yearOf(p.today) - year) : 1);
 }
 
 /** The share of a plant's objects that have changed on a day. */

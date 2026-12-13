@@ -42,6 +42,7 @@ function Plant({ r, o }: { r: Raster; o: Orchard }) {
   const unseen = states.find((z) => z.key === "Height model/no ground under the canopy");
   const page = ofPage(states);
   const value = (t: (typeof traits)[number]) => resultOf(p, t.id, year).values.find((z) => z.plant.id === id);
+  const unread = !set && traits.some((t) => value(t)?.blank === "Not measured yet");
   const points = r.kind === "Point cloud";
   const now = lines ?? { top: set?.top ?? s.high, ground: set?.ground ?? 0 };
   const said = `${(now.top - now.ground).toFixed(1)} m`;
@@ -56,7 +57,7 @@ function Plant({ r, o }: { r: Raster; o: Orchard }) {
             <Command name="Move top" look="icon" /><Command name="Move ground" look="icon" />{points && <Command name="Cut" look="icon" />}
             {points && r.here && <Menu label="Classify points" command="Classify points">{(close) => [...CLASSES, ["This plant", MINE, ""] as const].map(([name, k]) => <MenuItem key={name} name={name} checked={tool === "Classify points" && kind === k} onPick={() => { close(); paint({ tool: "Classify points", kind: k }); }} />)}</Menu>}
           </div></div>{HINTS[tool] && <span className="hint">{HINTS[tool]}</span>}</>)}
-        {view("Slice", null, (w, h) => (r.here ? <Slice w={w} h={h} s={s} lines={now} said={thin && !set && !lines ? "No height" : said} unseen={unseen ? "Ground read from around it" : null} put={tool === "Move top" ? "top" : tool === "Move ground" ? "ground" : null} onDrag={setDrag} onDrop={(to) => { setDrag(null); setLines(to.top, to.ground); if (tool.startsWith("Move")) paint({ tool: "Select" }); }} onBox={boxed("slice")} /> : null))}
+        {view("Slice", null, (w, h) => (r.here ? <Slice w={w} h={h} s={s} lines={now} said={thin && !set && !lines ? "No height" : unread && !lines ? "" : said} unseen={unseen ? "Ground read from around it" : null} put={tool === "Move top" ? "top" : tool === "Move ground" ? "ground" : null} onDrag={setDrag} onDrop={(to) => { setDrag(null); setLines(to.top, to.ground); if (tool.startsWith("Move")) paint({ tool: "Select" }); }} onBox={boxed("slice")} /> : null))}
         {view("From above", `${(s.wide * 2).toFixed(1)} m wide`, (w, h) => (r.here ? <Above w={w} h={h} s={s} cut={set?.cut} onCut={tool === "Cut" ? cutOff : undefined} onBox={boxed("above")} /> : null))}
         {view("Orchard", <Name of={ref("orchard", o.id)} />, () => <Field orchard={o} lit={lit} color={(y) => (y.id === id ? "#fff" : p.heights.has(`${y.id}/${year}`) ? HUES[2] : HUES[0])} onPick={(y) => turn({ at: y.id }, true)} />)}
       </div>
@@ -64,7 +65,7 @@ function Plant({ r, o }: { r: Raster; o: Orchard }) {
         <div className="head-row"><h1>{x && <Name of={ref("plant", x.id)}>{plotName(x)}</Name>}</h1><span className="grow" /><Command name="Previous plant" look="icon" /><Command name="Next plant" look="icon" /></div>
         <p className="soft"><Name of={ref("raster", r.id)}>{`${r.kind}, ${day(r.day)}`}</Name></p>
         <Facts all={page.filter((z) => !asksFor(z))} /><Needs all={page.filter(asksFor)} />
-        {traits.map((t) => { const q = value(t); const g = p.references.find((z) => z.trait === t.id && yearOf(z.on) === year)?.rows.find((z) => z.plant === id); const n = lines && t.unit === "m" ? said : q && q.n !== null ? sayValue(p, t, q) : "None"; return <div key={t.id} className="measure"><Name of={ref("trait", t.id)} /><Big n={n}>{n === "None" && q?.blank}</Big><p>{t.means}</p>{g && <Row name="Reference">{sayValue(p, t, { n: g.value })}</Row>}</div>; })}
+        {traits.map((t) => { const q = value(t); const g = p.references.find((z) => z.trait === t.id && yearOf(z.on) === year)?.rows.find((z) => z.plant === id); const n = lines && t.unit === "m" ? said : q && q.n !== null ? sayValue(p, t, q) : q?.blank ?? "None"; return <div key={t.id} className="measure"><Name of={ref("trait", t.id)} /><Big n={n} />{q?.blank === "Not measured yet" && !lines && <Command name="Update results" look="small" on={ref("trait", t.id)} />}<p>{t.means}</p>{g && <Row name="Reference">{sayValue(p, t, { n: g.value })}</Row>}</div>; })}
         {!traits.length && <div className="measure"><span>Height</span><Big n={said} /></div>}
         {set ? <Row name={set.rejected ? "Rejected by" : "Reviewed by"}><Who id={set.by} />{`, ${day(set.on)}`}</Row> : <Row name="Reviewed">{notRead() ?? "Not yet"}</Row>}
         <Row name="Plants reviewed">{`${count(reviewedIn(p, r))} of ${count(all)}`}</Row>

@@ -34,7 +34,7 @@ function standOf(p: Program, r: Raster, o: Orchard, id: string, thin: boolean): 
     if (q.x.state === "dead") { for (let i = 0; i < 160; i += 1) points.push([q.at[0] + bell() * 0.05, q.at[1] + bell() * 0.05, base + next() * q.high * 0.5, OTHER]); continue; }
     const meets = touching(p, q.x);
     const toward = meets ? (meets.col > q.x.col ? 0 : Math.PI) : null;
-    const limbs = Array.from({ length: 14 }, (_, i) => (toward !== null && i > 11 ? { a: toward + (i - 12.5) * 0.2, from: q.high * 0.3, up: 0.35 + (i - 12) * 0.3, out: 1.1 } : { a: next() * 6.283, from: q.high * (0.2 + next() * 0.3), up: i ? 0.4 + next() * 0.6 : 1.04, out: i ? 0.5 + next() * 0.5 : 0.06 }));
+    const limbs = Array.from({ length: 14 }, (_, i) => (toward !== null && i > 10 ? { a: toward + (i - 12) * 0.2, from: q.high * 0.3, up: 0.3 + (i - 11) * 0.2, out: 1.4 } : { a: next() * 6.283, from: q.high * (0.2 + next() * 0.3), up: i ? 0.4 + next() * 0.6 : 1.04, out: i ? 0.5 + next() * 0.5 : 0.06 }));
     const many = (thin && mine ? 140 : mine ? pointsOn(id) : 2600) * 0.95;
     for (let i = 0; i < many / 19; i += 1) { const a = next() * 6.283; points.push([q.at[0] + Math.cos(a) * 0.04, q.at[1] + Math.sin(a) * 0.04, base + next() * q.high * 0.5, kind]); }
     if (index(p).crop.get(q.x.crop)?.plant === "tree") for (let i = 0; i < many * 0.06; i += 1) { const a = next() * 6.283; points.push([q.at[0] + Math.cos(a) * 0.09, q.at[1] + Math.sin(a) * 0.09, base + next() * 1.1, TUBE]); }

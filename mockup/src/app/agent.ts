@@ -1,7 +1,7 @@
 import type { CommandName } from "../commands/registry";
 import { front, goToItem } from "../canvas/view";
 import { PAGES, pageRow } from "../design";
-import { type AgentPlan, changed, type Chat, type Event, imageId, index, later, type Message, nameOf, type Program, queueOf, ref, withCrop } from "../program";
+import { type AgentPlan, changed, type Chat, type Event, imageId, index, later, type Message, nameOf, personName, type Program, queueOf, ref, withCrop } from "../program";
 import { act, withOne } from "./act";
 import type { To } from "./here";
 import { go, keep, useApp } from "./store";
@@ -38,9 +38,10 @@ const focusAsk = (): void => { setTimeout(() => document.querySelector<HTMLInput
 function show(p: Program, not?: string): { to: To; say: () => Message } | null {
   const w = queueOf(p).find((x) => x.image !== not);
   if (!w) return null;
+  const flag = p.flags.find((x) => x.image === w.image && x.subject === w.subject && !x.resolved);
   return {
-    to: { page: "annotate/image", of: w.image, subject: w.subject },
-    say: () => { const f = front(); return { from: "agent", text: ["This one next: ", ref("image", w.image), f?.item ? `. It is item ${f.item.n} of ${f.items.length}.` : "."] }; },
+    to: { page: "annotate/image", of: w.image, subject: w.subject, at: flag?.shape ?? undefined },
+    say: () => { const f = front(); return { from: "agent", text: ["This one next: ", ref("image", w.image), f?.item ? `. It is item ${f.item.n} of ${f.items.length}.` : ".", ...(flag ? [` ${personName(p, flag.by)} flagged it: ${flag.text}`] : [])] }; },
   };
 }
 function lead(p: Program, not?: string): boolean {
@@ -126,6 +127,7 @@ export function agentNext(): void {
   const next = steps(program)[stepped];
   if (!here.panes.includes("agent")) go({ ...here, ask: undefined, about: undefined, panes: [...here.panes, "agent"] });
   next?.();
+  if (!agentLeft(useApp.getState().program, stepped + 1)) pass((q) => ({ chats: q.chats.map((c) => (c.id === chatNow(q, useApp.getState().chat)?.id ? { ...c, working: undefined } : c)) }));
   useApp.setState({ stepped: stepped + 1 });
 }
 

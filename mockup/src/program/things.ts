@@ -32,6 +32,8 @@ const find = <T extends { id: string }>(all: T[], id: string): T | undefined => 
 
 /** The name of a thing, and of one that was taken out, the name it had. */
 export const nameOf = (p: Program, r: Ref): string => called(p, r) || (p.removed.find((x) => x.of.kind === r.kind && x.of.id === r.id)?.name ?? "");
+/** Whether a thing can still be opened by its name. */
+export const isHere = (p: Program, r: Ref): boolean => !!called(p, r);
 function called(p: Program, { kind, id }: Ref): string {
   const at = index(p);
   switch (kind) {

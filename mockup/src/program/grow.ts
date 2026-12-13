@@ -2,6 +2,7 @@ import { plantField } from "./field";
 import { imageId, whereOf } from "./images";
 import { index } from "./look-up";
 import type { Names } from "./names";
+import { once } from "./memo";
 import { noise, seedOf } from "./rand";
 import type { Accession, Family, Orchard, Plant, Program, Ref, Removed } from "./types";
 
@@ -110,3 +111,5 @@ export function putBack(p: Program, r: Removed): Partial<Program> {
   }
   return more as Partial<Program>;
 }
+/** The program with everything that was taken out in its place again, for the names of what is gone. */
+export const asItWas = (p: Program): Program => once(p, "as it was", () => p.removed.reduceRight<Program>((q, r) => ({ ...q, ...putBack(q, r) }), p));

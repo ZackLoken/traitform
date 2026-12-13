@@ -46,11 +46,11 @@ export function tintsOf(f: Front, off: string[]): Map<string, string> {
   return new Map(shown.length > 1 || shown.some((l) => l.kind === "earlier") ? shown.map((l, i) => [l.id, TINTS[i % TINTS.length]]) : []);
 }
 
-/** Open an image with the first thing on it that waits for a person in hand. */
+/** Open an image with the thing asked for in hand, or else the first on it that waits for a person. */
 export function goToItem(to: To): void {
   go(to);
   const f = front();
-  const open = f?.items.find(isOpen) ?? f?.items.find((y) => openFlag(f.p, y.x.id));
+  const open = f?.items.find((y) => y.x.id === to.at) ?? f?.items.find(isOpen) ?? f?.items.find((y) => openFlag(f.p, y.x.id));
   if (open && useApp.getState().here.page === "annotate/image") turn({ at: open.x.id }, true);
 }
 export const hold = (draft: Draft | null): void => useApp.setState({ draft });

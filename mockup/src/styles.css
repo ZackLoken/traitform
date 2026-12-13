@@ -267,6 +267,7 @@ i.line.dashed { border-top-style: dashed; }
 .head-row h1 { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .head-row.low { gap: 6px 14px; padding: 0 8px; }
 .part > h3 .words { color: var(--ink); }
+.part > .col-told, .panel .col-told { padding: 0 8px; }
 .col > .head-row, .col > .facts, .col > .needs, .col > .chips, .col > .told { padding: 0 8px; }
 .col > .means { padding: 0 8px; max-width: 78ch; }
 .means { color: var(--soft); line-height: 1.5; }
@@ -520,9 +521,10 @@ button.picture { cursor: zoom-in; }
 .photo > canvas, .photo > img { display: block; width: 100%; height: 100%; }
 .photo > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .tag { position: absolute; transform: translate(-50%, -100%); margin-top: -6px; padding: 2px 7px; border-radius: 5px; background: #161616e0; color: #ededeb; font-size: 12px; font-weight: 500; white-space: nowrap; pointer-events: none; }
-.tag.on { background: #fff; color: #161616; }
+.tag.on { z-index: 1; background: #fff; color: #161616; }
 .tag.whole { transform: none; margin: 0; padding: 6px 12px; font-size: 15px; }
 .foot { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; height: 40px; flex: none; padding-top: 8px; }
+@container (max-width: 860px) { .rule-set .cmd.chip span { display: none; } .foot .cmd { padding: 0 5px; } }
 @container (max-width: 600px) { .foot .side .name { display: none; } .rule-set .cmd.chip span { display: none; } .foot .cmd { padding: 0 5px; } }
 .foot .side { gap: 2px; overflow: hidden; }
 .count-of { padding: 0 6px; color: var(--soft); white-space: nowrap; }
@@ -577,6 +579,7 @@ button.picture { cursor: zoom-in; }
 .plot .cut-line { stroke: #fff; stroke-width: 2; }
 .plot.slice, .plot.aims { pointer-events: auto; touch-action: none; user-select: none; }
 .measure { display: flex; flex-direction: column; gap: 2px; padding: 8px; }
+.year-line > .cmd.small, .measure .cmd.small { align-self: flex-start; margin: 4px 0 6px; }
 .measure p { color: var(--faint); }
 .measure > .kv { padding: 2px 0; }
 .gallery { min-height: 160px; }

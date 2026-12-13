@@ -5,7 +5,7 @@ import { Season } from "../draw/charts";
 import { Field, HUES } from "../draw/Field";
 import { Picture } from "../draw/Picture";
 import {
-  type CapturePlan, day, type Deed, imageId, index, later, nameOf, personName, type ProjectFile, ref, resultOf, sayValue, type Step, yearOf, yearsMeasured, yearsOf,
+  asItWas, type CapturePlan, day, type Deed, imageId, index, isHere, later, nameOf, personName, type ProjectFile, ref, resultOf, sayValue, type Step, yearOf, yearsMeasured, yearsOf,
   SEASON,
 } from "../program";
 import { deedsIn, ofPage, ofThing } from "../states";
@@ -110,7 +110,7 @@ export function History() {
       <div className="col">
         <Head states={states.filter((s) => !s.key.startsWith("Person/") && s.key !== "History/not_found")}><span className="grow" /><input className="find" aria-label="Search the history" placeholder="Who, what or when" value={here.find ?? ""} onChange={(e) => turn({ find: e.target.value || undefined }, true)} /><Command name="Clear filter" look="icon" /></Head>
         {page.filter((s) => s.key === "History/not_found").map((s) => <div key={s.key} className="none-yet"><Says s={s} /></div>)}
-        {all.length > 0 && <Table<Deed> label="History" rows={all} keyOf={(x) => x.id} columns={[{ name: "Day", get: (x) => day(x.on) }, { name: "Who", get: (x) => <Who id={x.by} /> }, { name: "What", get: (x) => <span className="told"><span className="soft">{x.what}</span>{x.of && <Name of={x.of} />}{x.of && x.what.startsWith("Removed") && <Command name="Restore" on={x.of} look="small" />}</span> }]} />}
+        {all.length > 0 && <Table<Deed> label="History" rows={all} keyOf={(x) => x.id} columns={[{ name: "Day", get: (x) => day(x.on) }, { name: "Who", get: (x) => <Who id={x.by} /> }, { name: "What", get: (x) => <span className="told"><span className="soft">{x.what}</span>{x.of && (isHere(p, x.of) ? <Name of={x.of} /> : <span>{nameOf(asItWas(p), x.of) || nameOf(p, x.of)}</span>)}{x.of && x.what.startsWith("Removed") && <Command name="Restore" on={x.of} look="small" />}</span> }]} />}
       </div>
     </div>
   );

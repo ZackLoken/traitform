@@ -1,4 +1,5 @@
 import { act } from "../app/act";
+import { waitingFlights } from "../commands/do";
 import { go, namesNow, turn } from "../app/store";
 import { Distance } from "../forms/plan";
 import { painter, sayAt, Share, Spread } from "../draw/charts";
@@ -9,7 +10,7 @@ import {
 } from "../program";
 import { ofPage, ofThing } from "../states";
 import { Big, Filtered, Head, List, needsFirst, Panel, Row, Sized, Table, useHand } from "../ui/parts";
-import { Link, Name, Needs, Says } from "../ui/said";
+import { Command, Link, Name, Needs, Says } from "../ui/said";
 import { count } from "../words";
 import { Empty, Example, exampleOf, Marked, Section, useAll } from "./kit";
 
@@ -141,6 +142,7 @@ export function Trait_() {
         {sides.length > 0 && <div className="examples" style={{ gridTemplateColumns: `repeat(${sides.length}, minmax(0, min(240px, 24vh)))` }}>{sides.map(([name, i]) => <figure key={name}><Example s={s as never} value={i} /><figcaption>{name}{t.levels[i] && t.levels[i] !== name ? <i>{t.levels[i]}</i> : null}</figcaption></figure>)}</div>}
       </div>
       <Panel of={ref("trait", t.id)} picture={s && s.scene !== "aerial" ? <Distance trait={t.id} /> : undefined} title={<Link to={{ page: "results/traits", of: t.id }}>Results</Link>}>
+        {[...new Set(waitingFlights(p, t.id).map((r) => yearOf(r.day)))].map((y) => <div key={`waits${y}`} className="year-line"><div className="run-row"><span>{y}</span><i>Not measured yet</i></div><Command name="Update results" look="small" on={ref("trait", t.id)} /></div>)}
         {years.map((y) => { const r = resultOf(p, t.id, y); return <div key={y} className="year-line"><div className="run-row"><Link to={{ page: "results/trait", of: t.id, years: yearsOf(p).length > 1 ? [y] : []}}>{y}</Link><i>{count(r.measured)} plants</i></div><Sized className="spread tiny">{(w, h) => <Spread w={w} h={h} p={p} t={t} values={r.values} year={y} />}</Sized></div>; })}
         {!years.length && <p className="soft">None yet</p>}
         {own.length > 1 && <Section name="Versions">{own.map((x) => <button type="button" key={x.id} aria-pressed={x === m} className={`row ${x === m ? "on" : ""}`} onClick={() => turn({ at: x.id }, true)}>{`Version ${x.version}`}<span className="n">{x.state === "in use" ? "In use" : day(x.made.on)}</span></button>)}</Section>}
