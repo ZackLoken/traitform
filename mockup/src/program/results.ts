@@ -203,7 +203,7 @@ export function resultOf(p: Program, id: string, year: number): Result {
 export const yearsMeasured = (p: Program, id: string, years: number[]): number[] => years.filter((y) => resultOf(p, id, y).measured > 0).sort((a, b) => b - a);
 
 /** The file an export to a file makes, in the folder of exports. */
-export const fileOf = (x: Export): ProjectFile => ({ id: `f-${x.id}`, name: `${x.name}.csv`, folder: "Exports", kind: "table", size: Math.max(1, Math.round(x.rows / 40)), on: x.on, here: true, by: x.by, of: ref("export", x.id) });
+export const fileOf = (x: Export): ProjectFile => ({ id: `f-${x.id}`, name: `${x.name} ${x.on}.csv`, folder: "Exports", kind: "table", size: Math.max(1, Math.round(x.rows / 40)), on: x.on, here: true, by: x.by, of: ref("export", x.id) });
 /** A value as a person reads it, a level of a rating with its name. */
 export function sayRated(p: Program, t: Trait, v: Pick<PlantValue, "n" | "day" | "beyond">): string {
   const level = t.kind === "rating" && v.n !== null ? index(p).subject.get(t.subject ?? "")?.values.find((x) => x.key === String(v.n)) : undefined;
