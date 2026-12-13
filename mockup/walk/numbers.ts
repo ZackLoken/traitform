@@ -5,9 +5,12 @@ import type { Seat } from "./window.ts";
 /** A number or a date that stands on two pages is the same on both, read off the pages themselves. */
 
 const text = (seat: Seat, of = "[data-page]"): Promise<string> => seat.page.evaluate((x) => [...document.querySelectorAll<HTMLElement>(x)].map((y) => y.innerText).join("\n"), of);
+/** The line after a name in some words. */
 const after = (words: string, name: string): string | undefined => { const all = words.split("\n").map((x) => x.trim()).filter(Boolean); const i = all.indexOf(name); return i < 0 ? undefined : all[i + 1]; };
+/** Words with their spaces made one. */
 const plain = (x: string | undefined): string => (x ?? "nothing").replace(/\s+/g, " ").trim();
 
+/** The numbers a page shows, held to what the program holds. */
 export async function numbers(seat: Seat): Promise<Line[]> {
   const out: Line[] = [];
   const line = (name: string, wrong: string[]) => out.push({ kind: "number", where: seat.program, name, wrong: wrong.length ? `${wrong.slice(0, 3).join("; ")}${wrong.length > 3 ? `; and ${wrong.length - 3} more` : ""}` : null });

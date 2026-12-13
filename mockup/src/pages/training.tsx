@@ -1,3 +1,4 @@
+/** The pages of training: the runs, a run, a new run, the models and a model, with the parts they share. */
 import { numberIn } from "../forms/kit";
 import { choose } from "../app/work";
 import { ChevronDown } from "lucide-react";
@@ -20,21 +21,27 @@ import { coversOf } from "./traits";
 const idOf = (w: Sweep): string => Object.keys(VARIED).find((x) => VARIED[x].name === w.over) ?? "rate";
 /** The time a run takes as a person reads it. */
 export const sayMinutes = (n: number): string => (n < 60 ? `${Math.round(n)} min` : `${(n / 60).toFixed(1)} h`);
+/** A bar of how many images go to training, validation and holdout. */
 export const SideBar = ({ sides }: { sides: Record<Side, number> }) => {
   const all = SIDES.reduce((n, s) => n + sides[s], 0) || 1;
   return <span className="side-bar">{SIDES.map((s) => <i key={s} style={{ width: `${(sides[s] / all) * 100}%`, background: SIDE_HUES[s]}} />)}</span>;
 };
 
 type Tried = Run | Sweep;
+/** Whether a tried thing is a sweep. */
 const isSweep = (x: Tried): x is Sweep => "trials" in x;
+/** The address of a run or a sweep. */
 const refFor = (x: Tried) => ref(isSweep(x) ? "sweep" : "run", x.id);
+/** Whether a run is running or stopping. */
 const isGoing = (r: Run): boolean => r.state === "running" || r.state === "stopping";
+/** The best score of a run, or of any trial of a sweep. */
 const bestOf = (x: Tried): number => (isSweep(x) ? Math.max(0, ...x.trials.map((t) => t.score)) : x.score);
 /** What a list of runs or models says where their tasks differ. */
 const MIXED = "Each score is the measure of its task; the scores of one task and another are not the same score";
 /** How many images a run learned from. */
 const learned = (p: Program, r: Run): number => countSides(sidesOf(p, learnsOf(r))).Training;
 
+/** The training runs and sweeps, the going ones first. */
 export function Runs() {
   const { p, here, states } = useAll();
   const rows = useMemo(() => needsFirst([...p.runs, ...p.sweeps].sort((a, b) => (+(isSweep(b) ? isSweeping(b) : isGoing(b)) - +(isSweep(a) ? isSweeping(a) : isGoing(a)) || (a.on < b.on ? 1 : -1))), states, refFor), [p, states]);
@@ -82,6 +89,7 @@ function AtEpoch({ p, run, epoch, id, s }: { p: Program; run: Run; epoch: number
   );
 }
 
+/** The page of one training run or sweep: its parameters, its scores and its model. */
 export function Run_() {
   const { p, here, states } = useAll();
   const w = p.sweeps.find((x) => x.id === here.of);
@@ -193,6 +201,7 @@ function Mixed({ p, t, states }: { p: Program; t: Trait; states: State[] }) {
   );
 }
 
+/** The page that starts a training run: the trait, its parameters with their reasons, and how the images split. */
 export function NewRun() {
   const { p, here, states } = useAll();
   const t = taught(p, here.of);
@@ -258,6 +267,7 @@ export function NewRun() {
   );
 }
 
+/** The errors on an image, in words. */
 const kindsOf = (x: Wrong, whole: boolean): string => [x.missed ? `${x.missed} missed` : "", x.turned ? (whole ? "Wrong" : `${x.turned} wrong`) : ""].filter(Boolean).join(", ") || "No errors";
 /** How often two people agreed on a subject, which is as much as can be asked of a model. */
 export function peopleAgree(p: Program, subject: string): number | null {
@@ -267,6 +277,7 @@ export function peopleAgree(p: Program, subject: string): number | null {
 }
 
 
+/** The models, the one in use first. */
 export function Models() {
   const { p, here, states } = useAll();
   const rows = needsFirst([...p.models].sort((a, b) => +b.inUse - +a.inUse || (a.subject < b.subject ? -1 : a.subject > b.subject ? 1 : b.n - a.n)), states, (m) => ref("model", m.id));
@@ -312,6 +323,7 @@ export const Both = ({ p, id, s, m, least = 0 }: { p: Program; id: string; s: Su
 /** The errors of a model by kind, as a person holds the page to one of them. */
 const ERRORS = [{ id: "all", name: "All errors", is: () => true }, { id: "missed", name: "Missed", is: (x: Wrong) => x.missed > 0 }, { id: "wrong", name: "Wrong", is: (x: Wrong) => x.turned > 0 }];
 
+/** The page of one model: its scores, its errors and where it is used. */
 export function Model_() {
   const { p, here, states } = useAll();
   const m = index(p).model.get(here.of as string) as Model;

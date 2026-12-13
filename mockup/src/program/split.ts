@@ -1,3 +1,4 @@
+/** How a run's images split into training, validation and holdout. */
 import { imageId, plantsOn } from "./images";
 import { cropOn, index, showing } from "./look-up";
 import { once } from "./memo";
@@ -12,6 +13,7 @@ export const ALSO = ["agent", "open", "found"] as const;
 export type Also = (typeof ALSO)[number];
 /** What a run learns from: labelings, how many images of each were completed then, what stays together, and what else it takes in. */
 export interface Learns { labelings: string[]; took?: number[]; by: SplitBy; also: Also[]; skip?: string[] }
+/** What a run learns from, as it was started. */
 export const learnsOf = (r: Run): Learns => ({ labelings: r.labelings, took: r.took, skip: r.skipped, by: (r.chose.split as SplitBy) ?? "accession", also: ALSO.filter((x) => r.chose.data?.split(",").includes(x)) });
 
 /** The side of a split a plant is on. Every plant of an accession, on all its dates, stands on one side, unless plants or orchards are what is kept together. */
@@ -52,6 +54,7 @@ export function sidesOf(p: Program, { labelings, took, by, also, skip }: Learns)
   });
 }
 
+/** How many images go to each side. */
 export function countSides(sides: Map<string, Side>): Record<Side, number> {
   const n: Record<Side, number> = { Training: 0, Validation: 0, Holdout: 0 };
   for (const side of sides.values()) n[side] += 1;

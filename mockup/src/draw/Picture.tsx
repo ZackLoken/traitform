@@ -28,6 +28,7 @@ export function pictureOf(p: Program, id: string, wide: number): HTMLCanvasEleme
   return canvas;
 }
 
+/** Why an image cannot be opened: its file is not found or not readable. */
 export const cannotOpen = (p: Program, c: Capture | undefined, note?: { unreadable?: string }): string | null => (c && lost(p, [c]).length ? "Not found" : note?.unreadable ? "Unreadable" : null);
 
 /** The size of an image in its own pixels. */
@@ -67,6 +68,7 @@ export function Picture({ id, wide = 320, className = "", children, opens = true
   return opens ? <button type="button" className={cls} aria-label={image.name} data-picture={id} onClick={(e) => { e.stopPropagation(); if (onOpen) onOpen(); else go({ page: "annotate/image", of: id, subject }); }}>{inside}</button> : <span className={cls} data-picture={id}>{inside}</span>;
 }
 
+/** Points as an SVG points list. */
 const points = (all: Point[]): string => all.map((x) => x.join(",")).join(" ");
 /** The middle top of a shape, where its tag stands. */
 export function topOf({ at }: Shape): Point {
@@ -103,4 +105,5 @@ export function Mark({ x, color, line, on, held, px = 1, onPick }: { x: Shape; c
     </g>
   );
 }
+/** The color of a value of a subject, or of the subject where the value has none. */
 export const colorOf = (s: Subject, value: string | null): string => s.values.find((v) => v.id === value)?.color ?? s.color;

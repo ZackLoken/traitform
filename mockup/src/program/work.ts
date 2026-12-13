@@ -1,3 +1,4 @@
+/** The large program: its field with the work done on it, its references, evaluations, exports, selections, capture plans and files. */
 import { type Day, TODAY, yearOf } from "./dates";
 import { imageId, whereOf } from "./images";
 import { largeField } from "./large";
@@ -11,6 +12,7 @@ import type {
 } from "./types";
 import { ref } from "./types";
 
+/** A trait by its id. */
 const traitIn = (p: Program, id: string): Trait => index(p).trait.get(id) as Trait;
 const RUNNING = ref("inference", "x-bush-2026");
 
@@ -88,6 +90,7 @@ function offered(p: Program): void {
   ];
 }
 
+/** The tables of reference measurements of the large program. */
 function referencesOf(p: Program): Reference[] {
   /** Every so many living plants of the trait's crop, measured by hand. */
   const table = (id: string, trait: string, on: Day, every: number, source: Reference["source"], by: string, name?: string): Reference => {
@@ -109,6 +112,7 @@ function referencesOf(p: Program): Reference[] {
   ];
 }
 
+/** The evaluations of the large program. */
 function evaluationsOf(p: Program): Evaluation[] {
   /** A method judged on a day, the last version made by then, or one that is named. */
   const on = (id: string, trait: string, day: Day, year: number, orchards: string[], by: string, against = "labels", version?: number): Evaluation => {
@@ -128,6 +132,7 @@ function evaluationsOf(p: Program): Evaluation[] {
   ];
 }
 
+/** The exports of the large program. */
 function exportsOf(p: Program): Export[] {
   const sent = (id: string, trait: string, on: Day, year: number, to: Export["to"], state: Export["state"], accepted?: Day): Export =>
     ({ id, name: `${traitIn(p, trait).name} ${year}`, of: ref("result", trait), on, by: "p1", to, state, rows: resultOf(p, trait, year).measured, years: [year], orchards: p.orchards.map((o) => o.id), accepted });
@@ -139,6 +144,7 @@ function exportsOf(p: Program): Export[] {
   ];
 }
 
+/** The selections of the large program. */
 function selectionsOf(p: Program): Selection[] {
   const ranked = (trait: string) => resultOf(p, trait, 2026).values.filter((v) => v.n !== null && !v.beyond).sort((a, b) => (b.n ?? 0) - (a.n ?? 0)).map((v) => v.plant.id);
   const fruit = ranked("fruit-size");
@@ -150,6 +156,7 @@ function selectionsOf(p: Program): Selection[] {
   return marked.map(([plant, mark, trait, why], i) => ({ id: `z${i + 1}`, plant, mark, trait, why, by: i % 2 ? "p5" : "p1", on: "2026-11-05" }));
 }
 
+/** The capture plans of the large program. */
 function plansOf(p: Program): CapturePlan[] {
   const plan = (id: string, orchard: string, day: Day, traits: string[], far: number, from: From, sent?: Day): CapturePlan => ({
     id, orchard, day, far, from, sent, traits, by: "p5", on: "2026-11-09", sides: from === "hand" ? 1 : 2,
@@ -203,6 +210,7 @@ function said(p: Program): Pick<Program, "agentPlans" | "instructions" | "chats"
   };
 }
 
+/** The files of the large program. */
 function filesOf(p: Program): ProjectFile[] {
   const file = (id: string, name: string, folder: string, kind: ProjectFile["kind"], on: Day, by: string, of?: Ref, edited?: Day): ProjectFile =>
     ({ id, name, folder, kind, size: 4 + (seedOf(id) % 180), on, by, here: true, of, edited });

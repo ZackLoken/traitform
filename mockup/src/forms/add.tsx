@@ -11,8 +11,10 @@ import { done, numberIn, useAbout } from "./kit";
 /** The dialogs that add an orchard, an accession, a crop, a trait or a subject, and those that change one. */
 
 const free = (all: { id: string }[], id: string): string => { let n = 2; let at = id; while (all.some((x) => x.id === at)) at = `${id}-${n++}`; return at; };
+/** The crops found, as choices. */
 const cropsOf = (p: Program) => p.crops.filter((c) => c.found).map((c) => ({ id: c.id, name: c.name }));
 
+/** The dialog that adds an orchard. */
 export function AddOrchard() {
   const { p } = useAbout();
   const [name, setName] = useState("");
@@ -39,6 +41,7 @@ export function AddOrchard() {
   );
 }
 
+/** The dialog that adds an accession. */
 export function AddAccession() {
   const { p, on } = useAbout();
   const [name, setName] = useState("");
@@ -58,6 +61,7 @@ export function AddAccession() {
   );
 }
 
+/** The dialog that adds a crop. */
 export function AddCrop() {
   const { p } = useAbout();
   const [name, setName] = useState("");
@@ -75,7 +79,9 @@ const HOW = [{ id: "people", name: "By people, from images" }, { id: "model", na
 type How = (typeof HOW)[number]["id"];
 /** The ways a kind of trait can be measured, the usual one first. */
 const waysFor = (kind: TraitKind): How[] => (kind === "height or volume" ? ["points", "field", "later"] : kind === "from other traits" ? ["traits"] : kind === "from the field" || kind === "number" ? ["field", "later"] : ["people", "model", "field", "later"]);
+/** A new trait of a crop and kind, with nothing yet set. */
 const blank = (id: string, crop: string, kind: TraitKind): Trait => { const [mean, between, within] = MIDDLE[kind as keyof typeof MIDDLE] ?? [0, 1, 0.5]; return { id, name: "", crop, kind, means: "", subject: null, unit: "", value: null, level: kind === "date" ? 50 : 0, allowed: 0, of: [], mean, between, within, confirmed: null, inDatabase: false, imageVersion: true, repeats: kind !== "date", examples: false }; };
+/** The names in a comma-separated list, each starting with a capital. */
 const listed = (x: string) => x.split(",").map((y) => upper(y.trim())).filter(Boolean);
 /** A subject's values under other names, each the value it was where it can be told. */
 const renamed = (p: Program, old: Subject, named: string[]): Subject["values"] => valuesOf(old.id, named).map((v, i) => { const was = old.values.find((x) => x.name === v.name) ?? (old.values.length === named.length ? old.values[i] : undefined); return was ? { ...was, name: v.name, key: v.key, ...(was.name !== v.name ? { renamed: { from: was.name, on: p.today } } : {}) } : v; });

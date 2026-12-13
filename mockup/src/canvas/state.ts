@@ -16,7 +16,6 @@ export interface Canvas {
   also: string[];
   /** Layers and values that are not drawn, layers added to an image's own, and layers taken out of them. */
   off: string[]; added: string[]; out: string[];
-  /** The least confidence a prediction is drawn with. */
   /** The lowest confidence of a prediction shown, where a person moved it from the method's threshold. */
   sure: number | null;
   /** What the strip steps through: one named filter, or everything. */

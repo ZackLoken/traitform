@@ -32,6 +32,7 @@ export interface PageRow {
 export const PARTS = program.parts as Part[];
 /** A page that can leave something out can take it in again. */
 const bothWays = (acts: string[]): string[] => (acts.includes("Include") ? acts : acts.flatMap((x) => (x === "Exclude" ? [x, "Include"] : [x])));
+/** Every page of `screens.yaml`, with the commands it acts with. */
 export const PAGES = (screens.pages as PageRow[]).map((x) => ({ ...x, acts: bothWays(x.acts) }));
 /** Whether a page stands in its place's row. The rest open from a name. */
 export const inRow = (x: PageRow): boolean => x.row === "yes";
@@ -53,6 +54,7 @@ export function cellOf(key: string): Cell {
   return cell;
 }
 
+/** The row of `screens.yaml` for a page or pane; it throws for a page the file has not. */
 export const pageRow = (id: string): PageRow => {
   const found = [...PAGES, ...PANES].find((p) => p.id === id);
   if (!found) throw new Error(`screens.yaml has no page ${id}`);

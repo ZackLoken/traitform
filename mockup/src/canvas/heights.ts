@@ -17,18 +17,22 @@ export function seenNow(): Seen | null {
   const year = yearOf(r.day);
   return { p, r, id, key: `${id}/${year}`, year, high: plantHigh(p, x, year), set: p.heights.get(`${id}/${year}`) };
 }
+/** Write a change to the height of the plant in hand. */
 function write(what: string, more: Partial<Height>, joins?: string): void {
   const s = seenNow();
   if (!s) return;
   act(what, ref("plant", s.id), (p) => ({ heights: new Map(p.heights).set(s.key, { top: s.high, ground: 0, ...p.heights.get(s.key), by: p.me ?? "", on: p.today, rejected: false, ...more }) }), joins);
 }
+/** Move the top and ground lines of the plant in hand. */
 export const setLines = (top: number, ground: number): void => { const s = seenNow(); write("Moved the top and ground of", { top, ground }, `height ${s?.key}`); };
 /** Take what lies beyond a line, seen from above, off the plant. */
 export const cutOff = (line: Height["cut"]): void => { write("Cut", { cut: line }); pickTool("Select"); };
+/** Classify points of the plant in hand. */
 export const classify = (mark: CloudMark): void => write("Classified points of", { marks: [...(seenNow()?.set?.marks ?? []), mark] });
 
 /** The living plants of the orchard in the order they stand. */
 const standing = (s: Seen) => (index(s.p).plantsIn.get(s.r.orchard) ?? []).filter((x) => x.state === "alive" && x.nth === 1);
+/** How many plants of a raster's orchard have a height looked at in its year. */
 export const reviewedIn = (p: Program, r: Raster): number => (index(p).plantsIn.get(r.orchard) ?? []).filter((x) => p.heights.has(`${x.id}/${yearOf(r.day)}`)).length;
 /** Rule on the height as it stands, and go on to the next plant nobody has looked at. */
 function rule(rejected: boolean): void {
@@ -41,8 +45,11 @@ function rule(rejected: boolean): void {
   pickTool("Select");
   if (next) turn({ at: next.id }, true);
 }
+/** Accept the height of the plant in hand and go on. */
 export const acceptHeight = (): void => rule(false);
+/** Reject the height of the plant in hand and go on. */
 export const rejectHeight = (): void => rule(true);
 /** Why the height of the plant in hand cannot be ruled on. */
 export const notRead = (): string | null => { const s = seenNow(); return !s ? "No plant is selected" : s.r.here ? null : "File not found: it was moved or deleted"; };
+/** The plot of the plant in hand. */
 export const plotNow = (): string => { const s = seenNow(); const x = s && index(s.p).plant.get(s.id); return x ? plotName(x) : ""; };

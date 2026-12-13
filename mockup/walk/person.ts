@@ -1,3 +1,4 @@
+/** A person at the window, as the walk acts. */
 import type { Locator } from "@playwright/test";
 
 import type { Seat, To } from "./window.ts";
@@ -29,6 +30,7 @@ export interface Person {
 /** What could not be done or was not there, in words for the walk's line. */
 class Stuck extends Error {}
 
+/** A person at the window: what they click, type and press, and what they see. */
 export function person(seat: Seat): Person {
   const { page, settle } = seat;
   const first = async (all: Locator, what: string): Promise<Locator> => {

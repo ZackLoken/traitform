@@ -1,3 +1,4 @@
+/** Every command: its icon and keys, what it does, when it is hidden, and why it cannot act. */
 import { analyze, choose, chooseAll, chooseAllRead, clearRuns, empties, findSimilar, goingOn, heldUp, judgedTrait, putToUse, resume, startReading, startTraining, stopIt, unread } from "../app/work";
 import {
   Archive, ArchiveRestore, ArrowDownToLine, ArrowLeft, ArrowLeftRight, ArrowUp, ArrowUpRight, ArrowUpToLine, BadgeCheck, BadgeX, Ban, Bell, Bot, Calendar, CalendarPlus, CalendarRange, Check, CheckCheck, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleAlert,
@@ -42,11 +43,17 @@ export interface Command {
   tip?: () => string | null;
 }
 
+/** Whether the project has no plant database. */
 const noDatabase = ({ p }: At) => !p.databases.length;
+/** Whether the project has a plant database. */
 const hasDatabase = (at: At) => !noDatabase(at);
+/** Whether the project has traits and no subject a model can be trained on. */
 const noModels = ({ p }: At) => p.traits.length > 0 && !trainable(p).length;
+/** Why a command that acts on a thing cannot: nothing is selected. */
 const needsThing = ({ on }: At) => (on ? null : "Nothing is selected");
+/** Why a command that acts on plants cannot: no plant or accession is selected. */
 const needsPlants = ({ p, on }: At) => (plantsFor(p, on).length ? null : "Select a plant or an accession first");
+/** Go to an address, where there is one. */
 const open = (to: To | undefined) => to && go(to);
 /** Whether a page is of a raster: its own, that of its orchard, or that of one of its areas. */
 const isHere = (r: Raster, of = ""): boolean => [r.orchard, r.id].includes(of) || whereOf(of)[0] === r.id;
@@ -54,14 +61,19 @@ const isHere = (r: Raster, of = ""): boolean => [r.orchard, r.id].includes(of) |
 const rastersHere = ({ p, here }: At) => p.rasters.filter((r) => here.page !== "project/orchard" || r.orchard === here.of);
 /** Open a command's dialog on the thing it acts on. */
 const asks = (name: string) => ({ on }: At): void => ask(name, on ? [on] : []);
+/** The trait in hand, or the one the page is of. */
 const trait = ({ p, on, here }: At) => index(p).trait.get(on?.kind === "trait" || on?.kind === "result" ? on.id : (here.of ?? ""));
 /** Why a project of the list cannot be opened. */
 const shutOut = (p: Program, id: string): string | null => { const x = p.projects.find((y) => y.id === id); return !x || x.state === "here" ? null : x.state === "archived" ? "Restore it first" : x.state === "elsewhere" ? "Open on another computer" : x.state === "no drive" ? "Its drive is not connected" : "Not found"; };
+/** The name of the last step of History. */
 const lastStep = (): string | null => { const { past } = useApp.getState(); return past[past.length - 1]?.name ?? null; };
+/** The capture and number of the image in front, or of the first image in view. */
 const images = ({ p, here }: At) => { const c = index(p).capture.get(whereOf(here.of ?? firstImage(p, viewOf(p, here)) ?? "")[0]); return { c, i: whereOf(here.of ?? firstImage(p, viewOf(p, here)) ?? "-0")[1] }; };
+/** Step a number of images on from the one in front, round the capture. */
 const step = (by: number) => (at: At) => { const { c, i } = images(at); if (c) turn({ of: imageId(c.id, (i + by + c.count) % c.count), at: undefined }); };
 /** Why the image cannot be said to be done: nothing is looked for on it, or it is a whole image that nobody gave a value. */
 const unrated = ({ p }: At): string | null => { const f = front(); return !f ? "Add a subject first" : f.whole && (!labelingOn(p, f.image.id, f.s.id) || toldTo(p, f.c, f.image, f.s) < 0) && !unruled(f).length ? "Label it first" : null; };
+/** Why a command that acts on an image cannot: no image is open. */
 const oneImage = (at: At) => (images(at).c ? null : "No image is open");
 /** Step to the next item that the strip is held to, from the one in hand. */
 const item = (by: number) => () => {
@@ -73,6 +85,7 @@ const item = (by: number) => () => {
   paint({ editing: null, also: [] });
   turn({ at: next.x.id }, true);
 };
+/** Step to the next or previous image with an open flag. */
 const flagged = (by: number) => () => {
   const f = front();
   if (!f) return;
@@ -84,9 +97,13 @@ const flagged = (by: number) => () => {
 };
 /** The image others are to be like on a model's page: the one picked, or the one it got most wrong. */
 const alikeTo = (p: Program, here: Here): string | undefined => here.find ?? (index(p).model.has(here.of ?? "") ? wrongOf(p, index(p).model.get(here.of ?? "") as Model).find((x) => x.seen)?.id : undefined);
+/** Whether no flag is open. */
 const noFlag = ({ p }: At) => !p.flags.some((f) => !f.resolved);
+/** Why a command that acts on items cannot: nothing is drawn on the image. */
 const noItems = () => { const f = front(); return f && heldTo(f, useApp.getState().canvas.only).length ? null : "Nothing is drawn on this image"; };
+/** Why the labels of the image in front cannot be changed: they did not load. */
 const shut = () => (front()?.image.note.labels === "not loaded" ? "Labels not loaded" : null);
+/** A drawing tool's command: it takes the tool in hand or puts it down, and says why it cannot. */
 const drawing = (tool: Tool, on?: "polygon"): Pick<Command, "run" | "why" | "isOn"> => ({
   isOn: () => useApp.getState().canvas.tool === tool, run: () => pickTool(useApp.getState().canvas.tool === tool ? "Select" : tool),
   why: () => shut() ?? (on && !handed()?.x.at.polygon ? "Select a polygon first" : null),
@@ -100,6 +117,7 @@ const ruled = (what: "Accepted" | "Rejected"): string | null => {
   if (one.x.review?.what === what && one.layer.kind !== "labels") return `Already ${what.toLowerCase()}`;
   return one.layer.kind !== "labels" || isOpen(one) ? null : what === "Rejected" ? "Use Delete for a label" : one.x.by === "agent" ? "Accepted" : "Added by a person";
 };
+/** Step a number of plants on from the one in hand, in a point cloud or on the image in front. */
 const plants = (by: number) => ({ p, here }: At) => {
   if (here.page === "annotate/cloud") {
     const r = cloudInHand(p, here, viewOf(p, here));
@@ -176,6 +194,7 @@ const ofProject = (here: Here, on: Ref | null | undefined): boolean => here.page
 const modelOfCanvas = (p: Program): string | undefined => { const s = front()?.s.id; const own = p.models.filter((m) => m.subject === s); return (own.find((m) => m.inUse) ?? own[own.length - 1])?.id; };
 /** Whether the subject in hand on the canvas is rated by people alone. */
 const ratedNow = (p: Program): boolean => { const f = front(); return !!f && ratedByPeople(p, f.s); };
+/** Open what waits for review of the thing in hand: the queue, an image or a point cloud. */
 function review({ p, here, on }: At): void {
   const t = here.page === "project/trait" ? index(p).trait.get(here.of ?? "") : undefined;
   if (t && methodNow(p, t.id)?.how === "points") { go({ page: "annotate/cloud", of: cloudOf(p, t)?.id }); return; }
@@ -191,6 +210,7 @@ function review({ p, here, on }: At): void {
   else if (here.page === "annotate/queue" && w) openWaiting(w, here.find);
   else go({ page: "annotate/queue" });
 }
+/** Show the changes of the thing in hand, or open the comparison of a labeling with its twin. */
 function changes({ p, here, on }: At): void {
   if (changedOf(p, on).length) ask("Show changes", on ? [on] : []);
   else if (on?.kind === "labeling") open(pairOf({ p, here, on }) ?? undefined);
@@ -369,6 +389,7 @@ export const COMMANDS = {
 } satisfies Record<string, Command>;
 
 export type CommandName = keyof typeof COMMANDS;
+/** Whether a name is the name of a command. */
 export const isCommand = (name: string): name is CommandName => name in COMMANDS;
 
 /** The shape the canvas labels in now. */
@@ -405,6 +426,7 @@ const offByMethod = (name: CommandName, { p, here }: At): boolean => {
   const t = index(p).trait.get(here.of ?? "");
   return !!t && !METHOD_SHOWS[methodNow(p, t.id)?.how ?? "none"].includes(name);
 };
+/** Whether a command is hidden where the window is, by the method of its trait or by its own rule. */
 export const isHidden = (name: CommandName, at: At): boolean => offByMethod(name, at) || ((COMMANDS[name] as Command).hidden?.(at) ?? false);
 /** Whether a command is there and can act on what it would be given. */
 export const canAct = (name: CommandName, at: At): boolean => !isHidden(name, at) && !whyNot(name, at);

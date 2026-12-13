@@ -1,3 +1,4 @@
+/** The tip that shows over what the pointer rests on. */
 import { useEffect, useState } from "react";
 
 interface Shown {

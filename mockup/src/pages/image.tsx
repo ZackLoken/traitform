@@ -1,3 +1,4 @@
+/** The page of one image: its canvas, tools, layers, items and properties. */
 import { Field } from "../draw/Field";
 import { ChevronDown, CircleCheck, Eye, EyeOff, Flag as FlagIcon, Ellipsis } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -20,6 +21,7 @@ import { Empty, Next, useAll } from "./kit";
 /** One image on the canvas, with its tools, its layers and the strip that goes through what is drawn on it. */
 
 const TOOLS: CommandName[][] = [["Select", "Pan"], ["Box", "Polygon", "Point", "Mark occluded", "Skip keypoint", "Freehand", "Snap", "Cut", "Add vertex", "Remove vertex", "Merge boxes"], ["Delete"]];
+/** The drawing tools, in groups, with the other shape of the subject where there is one. */
 export const Tools = ({ of = TOOLS, f }: { of?: CommandName[][]; f?: Front | null }) => <div className="tools" data-tools>{of.map((group, i) => <div key={i}>{group.map((x) => <Command key={x} name={x} look="icon" />)}</div>)}{f && <OtherShape f={f} />}</div>;
 /** The other shapes there are, for one that the method in hand does not ask for. */
 function OtherShape({ f }: { f: Front }) {
@@ -67,6 +69,7 @@ function Dates({ p, c, s }: { p: Program; c: Capture; s: Subject | null }) {
   );
 }
 
+/** A button that shows or hides a layer. */
 const EyeAt = ({ of, name }: { of: string; name: string }) => {
   const off = useApp((x) => x.canvas.off);
   const hid = off.includes(of);
@@ -195,6 +198,7 @@ function Answers({ f, states }: { f: Front; states: State[] }) {
   );
 }
 
+/** The properties of the item in hand. */
 function ItemProps({ f, item, states }: { f: Front; item: Item; states: State[] }) {
   const { p, s, image } = f;
   const { x, n } = item;
@@ -223,6 +227,7 @@ function FlagText({ id, text, by }: { id: string; text: string; by: string }) {
   useEffect(() => setNow(text), [id, text]);
   return <div className="flag-text"><FlagIcon className="i" /><input className="typed" data-flag={id} aria-label="Add a note" placeholder={`${by} flagged it. Why?`} value={now} onChange={(e) => setNow(e.target.value)} onBlur={() => { if (now !== text) sayFlag(id, now); }} onKeyDown={(e) => { if (e.key === "Enter" || e.key === "Escape") { e.preventDefault(); e.currentTarget.blur(); } }} /></div>;
 }
+/** The properties of the image in front. */
 function ImageProps({ f }: { f: Front }) {
   const { p, c, image } = f;
   const r = index(p).raster.get(c.id);
@@ -285,6 +290,7 @@ function Strip({ f }: { f: Front }) {
   );
 }
 
+/** The page of one image: its canvas, its layers and items, and their properties. */
 export function Canvas() {
   const { p, here, v, states } = useAll();
   const { added, out, sure, as } = useApp((s) => s.canvas);

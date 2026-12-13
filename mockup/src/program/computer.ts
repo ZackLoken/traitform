@@ -28,16 +28,20 @@ export interface Offer {
   take: (a: Answers) => { more: Partial<Program>; of: Ref; to: To };
 }
 
+/** The living plants of an orchard, the first of each plot. */
 const alive = (p: Program, o: Orchard): Plant[] => (index(p).plantsIn.get(o.id) ?? []).filter((x) => x.state === "alive" && x.nth === 1);
+/** The first free id with these letters. */
 const next = (all: { id: string }[], letters: string): string => { let n = all.length + 1; while (all.some((x) => x.id === `${letters}${n}`)) n += 1; return `${letters}${n}`; };
 /** What a handheld camera shows of a crop: what is measured of it from images, or else the whole plant where plants stand 3 m apart or more, and the row where they stand closer. */
 const sceneOf = (p: Program, o: Orchard): Scene => p.subjects.find((s) => grows(o, s.crop) && !["nuts", "fruit", "aerial"].includes(s.scene))?.scene ?? (o.apart[0] >= 3 ? "tree" : "row");
+/** The question of which orchard, where there are several. */
 const whichOrchard = (p: Program, first?: Orchard): Question[] => (p.orchards.length > 1 ? [{ id: "orchard", name: "Orchard", all: p.orchards.map((o) => ({ id: o.id, name: orchardName(p, o.id) })), given: (first ?? p.orchards[0]).id }] : []);
 /** Whether images are matched by the plots their files name, which they are unless a person says otherwise. */
 const MATCH: Question = { id: "match", name: "Plot numbers in the file names", all: [{ id: "yes", name: "Match to the plants" }, { id: "no", name: "Do not match" }], given: "yes" };
 /** The first images of a program with none: one leaf of each of the first plots. */
 const FIRST_LEAVES = 48;
 
+/** The photographs on the computer to import. */
 function photographs(p: Program): Offer {
   const o = p.orchards[0];
   const n = p.captures.length && o ? Math.min(480, Math.max(...p.orchards.map((x) => alive(p, x).length))) : FIRST_LEAVES;
@@ -64,6 +68,7 @@ function photographs(p: Program): Offer {
   };
 }
 
+/** What the field app holds to import. */
 function fromApp(p: Program): Offer[] {
   const n = p.app?.waiting ?? 0;
   const o = p.orchards.find((x) => x.crops.some((c) => index(p).crop.get(c)?.inApp)) ?? p.orchards[0];
@@ -87,6 +92,7 @@ function unlisted(p: Program, name: string): Orchard {
   const { orchards } = newOrchard(p, { name: name.trim(), rows: 6, perRow: 20, crop: p.crops[0]?.id ?? "" });
   return { ...orchards[orchards.length - 1], listed: false };
 }
+/** A drone flight on the computer to import. */
 function flight(p: Program): Offer {
   const o = p.orchards.find((x) => p.traits.some((t) => t.kind === "height or volume" && grows(x, t.crop))) ?? p.orchards[0];
   const on: Day = "2026-11-13";
@@ -133,6 +139,7 @@ function plantsTable(p: Program): Offer[] {
   }];
 }
 
+/** A file of plant positions on the computer to import. */
 function positions(p: Program): Offer[] {
   const o = p.orchards.find((x) => !x.placed) ?? p.orchards[0];
   if (!o) return [];
@@ -166,6 +173,7 @@ function labelsOver(p: Program): Offer[] {
   }];
 }
 
+/** A file of labels on the computer to import. */
 function labelsFile(p: Program): Offer[] {
   const s = p.subjects.find((x) => !isWhole(p, x) && p.captures.some((c) => c.scene === x.scene));
   const c = s && (p.captures.find((x) => x.scene === s.scene && cropOn(p, x) === s.crop && !p.labelings.some((l) => l.capture === x.id && l.subject === s.id)) ?? p.captures.find((x) => x.scene === s.scene));
@@ -186,6 +194,7 @@ function labelsFile(p: Program): Offer[] {
 }
 
 const UNITS = ["mm", "cm", "m", "%", "g", "None"].map((id) => ({ id, name: id === "None" ? "No unit" : id }));
+/** A table of reference measurements on the computer to import. */
 function measurements(p: Program): Offer {
   const open = (t: Trait) => !methodNow(p, t.id) || methodNow(p, t.id)?.how === "field";
   const all = [...p.traits].sort((a, b) => +open(b) - +open(a) || +p.references.some((r) => r.trait === a.id) - +p.references.some((r) => r.trait === b.id));
@@ -208,6 +217,7 @@ function measurements(p: Program): Offer {
   };
 }
 
+/** Models on the computer to import, with and without their training record. */
 function models(p: Program): Offer[] {
   return [true, false].map((record): Offer => {
     const t = p.traits.find((x) => x.subject && ["model", "custom"].includes(methodNow(p, x.id)?.how ?? "")) ?? p.traits.find((x) => x.subject);
@@ -249,6 +259,7 @@ function fromProjects(p: Program, names: Names): Offer[] {
   });
 }
 
+/** A text file of field notes on the computer to import. */
 const notesFile = (p: Program): Offer => ({
   id: "notes", name: "Field notes, October.txt", folder: false, about: "6 KB", from: "computer", on: ["project/files"], finds: [{ words: "text file", n: 1 }], asks: [],
   take: () => { const id = next(p.files, "f"); return { more: { files: [...p.files, { id, name: "Field notes, October.txt", folder: "Tables", kind: "text", size: 6, on: p.today, here: true, by: p.me ?? "" }] }, of: ref("file", id), to: { page: "project/files", of: id } }; },

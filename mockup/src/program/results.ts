@@ -25,12 +25,14 @@ export interface PlantValue {
 }
 export interface Result { trait: Trait; year: number; method: Method | null; values: PlantValue[]; measured: number; blanks: [string, PlantValue[]][] }
 
+/** The median of some numbers. */
 const middle = (all: number[]): number => {
   const sorted = [...all].sort((a, b) => a - b);
   const at = sorted.length >> 1;
   return sorted.length % 2 ? sorted[at] : (sorted[at - 1] + sorted[at]) / 2;
 };
 export { middle };
+/** The mean of some numbers. */
 const mean = (all: number[]): number => all.reduce((s, x) => s + x, 0) / all.length;
 
 /** How many images of each capture people have completed for a trait. */
@@ -96,6 +98,7 @@ function unfit(p: Program, t: Trait, image: Image): string | null {
   return p.excluded.get(`image/${image.id}`) ? "Excluded" : null;
 }
 
+/** A plant's value of a trait in a year, read from the images a method measured, with how many it rests on and any reason it is blank. */
 function fromImages(p: Program, t: Trait, m: Method, plant: Plant, year: number, read: Map<string, number>): Omit<PlantValue, "plant"> {
   const model = m.model ? (index(p).model.get(m.model) ?? null) : null;
   const scene = t.subject ? index(p).subject.get(t.subject)?.scene : undefined;
@@ -132,7 +135,6 @@ export function seenValue(p: Program, t: Trait, m: Method, plant: Plant, year: n
   return fromImages(p, t, { ...m, how: "model", model: null }, plant, year, every).n;
 }
 
-/** Whether a person, or the agent, has completed an image for the trait's subject. */
 /** The images a labeling is for: every image of its capture where its subject is labeled on the whole image, else those it holds. */
 export function heldBy(p: Program, l: Labeling): number[] {
   const c = index(p).capture.get(l.capture);
@@ -151,6 +153,7 @@ export function completedOnce(p: Program, all: Labeling[]): [number, number] {
   const held = new Set(all.flatMap((l) => heldBy(p, l).map((i) => imageId(l.capture, i))));
   return [held.size - open.size, held.size];
 }
+/** Whether a person, or the agent, has completed an image for the trait's subject. */
 const isLabeled = (p: Program, t: Trait, image: string): boolean =>
   once(p, `labeled/${t.subject}`, () => new Set(p.labelings.filter((l) => l.subject === t.subject).flatMap((l) => l.images.slice(0, l.completed).map((i) => imageId(l.capture, i))))).has(image);
 
@@ -193,6 +196,7 @@ function valuesBy(p: Program, t: Trait, m: Method | null, year: number, read: Ma
       return [{ plant, ...fromImages(p, t, m, plant, year, read) }];
     });
 }
+/** A trait's values for every plant in a year, made once. */
 export function resultOf(p: Program, id: string, year: number): Result {
   return once(p, `result/${id}/${year}`, () => {
     const t = index(p).trait.get(id) as Trait;
@@ -273,6 +277,7 @@ export function oldOf(p: Program, e: Evaluation): string | null {
 }
 /** Whether a method with this model has been judged, after which what it does on the holdout may be seen. */
 export const isJudged = (p: Program, model: string): boolean => p.evaluations.some((e) => index(p).method.get(e.method)?.model === model);
+/** How many plants of an evaluation agree within the tolerance, of how many, and whether that validates the method, with why. */
 export function judged(p: Program, e: Evaluation): { within: number; of: number; validated: boolean; why: string } {
   const t = index(p).trait.get(e.trait) as Trait;
   const within = e.plants.filter((x) => isClose(t, x)).length;

@@ -16,6 +16,7 @@ function show(program: Program, more: { past: Step[]; ahead: Step[] }, at?: To):
   if (at && (at.page !== here.page || (at.of !== undefined && at.of !== here.of))) go(at);
   keep();
 }
+/** The parts of a program that a change touches, as they stand in that program. */
 const partsOf = (p: Program, like: Partial<Program>): Partial<Program> => Object.fromEntries(Object.keys(like).map((key) => [key, p[key as keyof Program]]));
 
 /** The problems a change made go away, as they were said. One cause stands for all it held up. */

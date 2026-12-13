@@ -18,6 +18,7 @@ const WANTS: Record<Goal, Want> = {
 const FIRST: [string, string, string][] = [["what the first page offers", "Project", ""], ["images first", "Project", "Images"], ["trait first", "Project", "Traits"], ["Labeling first", "Labeling", ""], ["Results first", "Results", ""]];
 const NEVER = ["Add subject", "Confirm", "Edit subject", "Undo", "Remove", "Restore", "Clear filter", "Open"];
 
+/** Open a page by its place and row. */
 async function row(seat: Seat, place: string, page: string): Promise<void> {
   await seat.page.locator("nav.places").getByRole("button", { name: place, exact: true }).click();
   await seat.settle();
@@ -76,6 +77,7 @@ const offered = (seat: Seat): Promise<{ names: string[]; empty: string | null }>
   return { names: [...new Set([...acts(root.querySelectorAll(".empty [data-command]")), ...acts(root.querySelectorAll(".next [data-command]")), ...acts(root.querySelectorAll(".needs [data-command], .told [data-command]")), ...acts(document.querySelectorAll(".thin .cmd.main[data-command]"))])], empty: bare && !acts(bare.querySelectorAll("[data-command]")).length && !bare.querySelector("[data-to]") ? bare.innerText.replace(/\s+/g, " ") : null };
 }, NEVER);
 
+/** One way a person might look for a goal, by the order they try the places in, and whether it reaches it. */
 async function way(seat: Seat, goal: Goal, [order, place, page]: [string, string, string]): Promise<Line> {
   const me = person(seat);
   const want = WANTS[goal];
@@ -116,6 +118,7 @@ async function way(seat: Seat, goal: Goal, [order, place, page]: [string, string
   return line(`it was never reached; after ${path.join(", ")}${bad.length ? `; ${bad[0]}` : ""}`);
 }
 
+/** Every goal sought in every order, each a line. */
 export async function wander(seat: Seat): Promise<Line[]> {
   const out: Line[] = [];
   for (const goal of Object.keys(WANTS) as Goal[]) for (const order of FIRST) {

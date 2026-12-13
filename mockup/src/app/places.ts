@@ -6,7 +6,9 @@ import type { Here } from "./here";
 /** How layout A gets to a page: its place on top, and the row under it. */
 
 export const PLACES = [...new Set(PAGES.map((x) => x.place).filter((x) => x !== "none"))];
+/** The pages of a place that its row shows. */
 export const pagesOf = (place: string): string[] => PAGES.filter((x) => x.place === place && inRow(x)).map((x) => x.id);
+/** The place a page belongs to. */
 export const placeOf = (page: string): string => pageRow(page).place;
 
 /** The page of the row that leads to one that has no row of its own. */
@@ -14,6 +16,7 @@ const UNDER: Record<string, string> = {
   "project/orchard": "project/orchards", "project/plant": "project/orchards", "project/trait": "project/traits", "annotate/cloud": "annotate/image", "training/run": "training/runs", "training/new": "training/runs",
   "training/model": "training/models", "inference/new": "inference/runs", "results/trait": "results/traits", "results/evaluation": "results/traits",
 };
+/** The page of the row that shows a page. */
 export const rowOf = (page: string): string => UNDER[page] ?? page;
 
 /** The thing a page of one thing is of: the one asked for, or the one a person would look for first. */

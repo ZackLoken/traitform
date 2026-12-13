@@ -1,3 +1,4 @@
+/** A menu and its choices. */
 import { Check } from "lucide-react";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -117,6 +118,7 @@ interface ItemProps {
   onPick: () => void;
 }
 
+/** One choice of a menu, with its icon, keys, note, and why it cannot be picked. */
 export function MenuItem({ name, icon, keys, note, why, checked, onPick }: ItemProps) {
   return (
     <button

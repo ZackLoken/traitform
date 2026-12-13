@@ -7,6 +7,7 @@ import { imagesIn, many, misplaced, st, type State, type View, when } from "./st
 
 const dateOnly = (p: Program, orchards: string[]) => [...new Set(p.captures.filter((c) => orchards.includes(c.orchard)).map((c) => c.day))];
 
+/** The states of the list of projects. */
 export function projects(p: Program, here: Here): State[] {
   return [
     ...when(!p.projects.length, "Project/none"),
@@ -32,6 +33,7 @@ function spanOf(days: string[]): string[] {
   const all = [...days].sort();
   return (all.length ? [all[0], all[all.length - 1]] : []).map((x) => { const [month] = day(x).split(" "); return `${month} ${yearOf(x)}`; });
 }
+/** The states of the project's overview. */
 export function overview(p: Program, _: Here, v: View): State[] {
   const problems = problemsOf(p).length;
   return [
@@ -49,6 +51,7 @@ export function overview(p: Program, _: Here, v: View): State[] {
   ];
 }
 
+/** The states of the project's settings. */
 export function settings(p: Program): State[] {
   return [
     ...when(!p.databases.length, "Plant database/none"),
@@ -66,8 +69,10 @@ export function settings(p: Program): State[] {
   ];
 }
 
+/** How many plants of an orchard changed: gone, replaced or new. */
 const changedIn = (p: Program, o: Orchard): number => p.plants.filter((x) => x.orchard === o.id && (x.gone || x.state === "replaced" || (x.since && o.changed && x.since > "2026-04-01"))).length;
 
+/** The states of the orchards in view. */
 export function orchards(p: Program, here: Here, v: View): State[] {
   const plants = p.plants.filter((x) => v.ids.has(x.orchard) && x.state !== "replaced" && !x.found);
   const { plantsOf } = index(p);
@@ -116,6 +121,7 @@ export function orchards(p: Program, here: Here, v: View): State[] {
   ];
 }
 
+/** The map system of another raster than this one. */
 const other = (p: Program, r: Raster): string => p.rasters.find((x) => x.map && x.map !== r.map)?.map ?? "";
 /** How a map laid over an orchard stands. */
 export function rasterStates(p: Program, r: Raster): State[] {
@@ -145,6 +151,7 @@ export function rasterStates(p: Program, r: Raster): State[] {
   ];
 }
 
+/** The states of an orchard. */
 export function orchard(p: Program, here: Here, v: View): State[] {
   const o = index(p).orchard.get(here.of ?? "");
   if (!o) return [];
@@ -186,6 +193,7 @@ export function matchStates(p: Program, plant: Plant, id: string): State[] {
   return [];
 }
 
+/** The states of a plant. */
 export function plant(p: Program, here: Here): State[] {
   const x = index(p).plant.get(here.of ?? "");
   if (!x) return [];
@@ -215,6 +223,7 @@ export function plant(p: Program, here: Here): State[] {
   ];
 }
 
+/** The states of the images in view. */
 export function images(p: Program, here: Here, v: View): State[] {
   const { camera } = index(p);
   const seen = new Set(v.captures.map((c) => c.id));
@@ -282,6 +291,7 @@ export function images(p: Program, here: Here, v: View): State[] {
   ];
 }
 
+/** The states of the list of traits. */
 export function traits(p: Program): State[] {
   return [
     ...when(!p.crops.length, "Crop/none"), ...when(!p.traits.length, "Trait/none"),
@@ -298,6 +308,7 @@ export function traits(p: Program): State[] {
   ];
 }
 
+/** The states of a trait. */
 export function trait(p: Program, here: Here): State[] {
   const t = index(p).trait.get(here.of ?? "");
   if (!t) return [];
@@ -321,8 +332,10 @@ export function trait(p: Program, here: Here): State[] {
     ...when((now ?? offered)?.how === "custom", "Method/custom steps", { n: (now ?? offered)?.steps.length ?? 0 }),
   ];
 }
+/** In how many years a trait has a value. */
 const resultsOn = (p: Program, id: string): number => yearsOf(p).filter((y) => resultOf(p, id, y).measured).length;
 
+/** The states of the tables of reference measurements in view. */
 export function reference(p: Program, _: Here, v: View): State[] {
   const own = p.references.filter((r) => v.years.includes(yearOf(r.on)) && r.rows.some((x) => v.ids.has(index(p).plant.get(x.plant)?.orchard ?? "")));
   const rows = own.reduce((n, r) => n + r.rows.filter((x) => v.ids.has(index(p).plant.get(x.plant)?.orchard ?? "")).length, 0);
@@ -340,6 +353,7 @@ export function reference(p: Program, _: Here, v: View): State[] {
   ];
 }
 
+/** The states of the capture plans in view. */
 export function capture(p: Program, _: Here, v: View): State[] {
   const own = p.capturePlans.filter((x) => v.ids.has(x.orchard));
   return [
@@ -354,6 +368,7 @@ export function capture(p: Program, _: Here, v: View): State[] {
   ];
 }
 
+/** The states of the agent's plan and its instructions. */
 export function plan(p: Program, here: Here): State[] {
   const a = p.agentPlans.find((x) => x.id === here.of) ?? p.agentPlans[0];
   const at = a ? a.steps.filter((s) => s.state === "done" || s.state === "now" || s.state === "paused" || s.state === "skipped").length : 0;
@@ -379,6 +394,7 @@ export function deedsIn(p: Program, here: Here): Deed[] {
   const who = here.of === "agent" || index(p).person.has(here.of ?? "") ? here.of : undefined;
   return p.done.filter((x) => (!who || x.by === who) && (!here.find || `${x.what} ${x.of ? nameOf(p, x.of) : ""} ${personName(p, x.by)}`.toLowerCase().includes(here.find.toLowerCase())));
 }
+/** The states of History. */
 export function history(p: Program, here: Here): State[] {
   const all = p.done;
   const left = deedsIn(p, here);
@@ -392,6 +408,7 @@ export function history(p: Program, here: Here): State[] {
   ];
 }
 
+/** The states of the project's files. */
 export function files(p: Program): State[] {
   return [
     ...when(!p.files.length, "File/none"), ...when(p.files.length > 1, "File/many", { n: p.files.length }),

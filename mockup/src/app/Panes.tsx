@@ -27,6 +27,7 @@ function Grip({ along, label, onDrag }: { along: "x" | "y"; label: string; onDra
   );
 }
 
+/** The panes that are open, side by side at the right, each folded or at its height. */
 export function Panes() {
   const panes = useApp((s) => s.here.panes);
   const heights = useApp((s) => s.heights);
@@ -67,8 +68,10 @@ function outline(name: string): void {
   el.classList.remove("shown"); void el.offsetWidth; el.classList.add("shown");
   el.addEventListener("animationend", () => el.classList.remove("shown"), { once: true });
 }
+/** One message of a conversation with the agent, its names as links and any offer as buttons. */
 const Said = ({ m }: { m: Message }) => <div className={m.from === "person" ? "mine" : "theirs"}>{m.text.map((x, i): ReactNode => (typeof x === "string" ? x : x.kind === "command" ? <button type="button" key={i} className="link" data-shows={x.id} onClick={() => outline(x.id)}>{x.id}</button> : <Name key={i} of={x}>{x.kind === "page" ? pageRow(x.id).name : undefined}</Name>))}{m.offer && <span className="pair"><button type="button" className="cmd small" onClick={() => ask("Add instruction", [{ kind: "chat", id: `offer ${m.offer}` }])}>Fill it in</button></span>}</div>;
 
+/** The agent's pane: its conversations, the one in hand, what it waits on, and the field to ask it. */
 function Agent() {
   const p = useApp((s) => s.program);
   const here = useApp((s) => s.here);
@@ -102,6 +105,7 @@ function Agent() {
 
 /** How many problems are listed before the rest is asked for. */
 const WORST = 8;
+/** The notifications pane: what changed, the newest first, read once it is shut. */
 function Notifications() {
   useEffect(() => () => { if (useApp.getState().program.events?.some((e) => e.isNew)) pass((q) => ({ events: q.events.map((e) => ({ ...e, isNew: false })) })); }, []);
   const [every, setEvery] = useState(false);
@@ -127,6 +131,7 @@ function Notifications() {
   );
 }
 
+/** The help pane: what the page and the thing in hand are, and the commands that act on them. */
 function Help() {
   const p = useApp((s) => s.program);
   const here = useApp((s) => s.here);

@@ -1,3 +1,4 @@
+/** The pages of the project's office: capture plans, the agent's plan, History, files and settings. */
 import { Check, CircleDashed, CircleDot, CirclePause, CircleSlash, FileText, Image, Pencil, Table2, X } from "lucide-react";
 
 import { ask, turn } from "../app/store";
@@ -27,6 +28,7 @@ function laid(rows: CapturePlan[], at: (day: string) => number, w: number): { y:
     return { y, i, end };
   });
 }
+/** The capture plans of the orchards in view. */
 export function CapturePlans() {
   const { p, here, v, states } = useAll();
   const rows = needsFirst(p.capturePlans.filter((x) => v.ids.has(x.orchard)), states, (x) => ref("plan", x.id));
@@ -62,6 +64,7 @@ export function CapturePlans() {
 }
 
 const STEP: Record<Step["state"], typeof Check> = { done: Check, now: CircleDot, next: CircleDashed, skipped: CircleSlash, paused: CirclePause };
+/** The agent's plan with its steps, its instructions and the rules it works under. */
 export function Plan() {
   const { p, here, states } = useAll();
   const a = p.agentPlans.find((x) => x.id === here.of) ?? p.agentPlans[0];
@@ -109,6 +112,7 @@ export function Plan() {
   }
 }
 
+/** History: every change, the newest first, each with what it can undo. */
 export function History() {
   const { p, here, states } = useAll();
   useHand(null);
@@ -133,6 +137,7 @@ export function History() {
 }
 
 const ICON = { table: Table2, text: FileText, picture: Image, other: FileText };
+/** The files the project made and holds. */
 export function Files() {
   const { p, here, states } = useAll();
   const rows = needsFirst(p.files, states, (f) => ref("file", f.id));
@@ -174,6 +179,7 @@ export function Files() {
   }
 }
 
+/** The project's settings and connections. */
 export function SettingsPage() {
   const { p, states } = useAll();
   useHand(p.open ? ref("project", p.open) : null);

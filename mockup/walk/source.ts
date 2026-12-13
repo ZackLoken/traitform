@@ -16,6 +16,7 @@ const KEYED = /^(st|when|many|say|pull|ref|once|is|useHand|querySelector|querySe
 /** What an element's own text can be: words, and no class, color, path or key of the page. */
 const isText = (x: string): boolean => /[A-Za-z]{2}/.test(x) && (/^[^a-z]*[A-Z]/.test(x) || /[a-z] [a-z]/.test(x) || / /.test(x.trim())) && !/^[A-Z][\w ]*\/[a-z_ ]+$/i.test(x) && !/[;=<>]|\w\(|^[#.[@/]|\dpx|var\(|^[MLCZ] ?[\d{]|^\w+:\w|\bsvg\b|\[data-|^use strict$|^(Arrow|Enter|Escape|Page)(Up|Down|Left|Right)?$/.test(x);
 
+/** Whether a string literal of the source is read or heard by a person. */
 function shows(node: ts.Node): boolean {
   for (let x: ts.Node = node; x.parent; x = x.parent) {
     const at = x.parent;

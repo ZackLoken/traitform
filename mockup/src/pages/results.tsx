@@ -1,3 +1,4 @@
+/** The pages of results: the list, a trait's results, an evaluation, the selections and the exports. */
 import { useMemo } from "react";
 
 import { X } from "lucide-react";
@@ -16,11 +17,14 @@ import { coversOf, howOf, imageFor, kindLine, shareOf, Trust, TRUST } from "./tr
 import { capturesOf } from "./inference";
 import { peopleAgree } from "./training";
 
+/** The values of a trait in a year, of the orchards in view. */
 const inView = (p: Program, t: Trait, v: View, year: number): PlantValue[] => resultOf(p, t.id, year).values.filter((x) => v.ids.has(x.plant.orchard));
+/** The mean of some numbers, or 0 where there are none. */
 const meanOf = (all: number[]): number => all.reduce((n, x) => n + x, 0) / Math.max(1, all.length);
 
 /** A trait's result of one year, as a row of the list of results; a trait with none in view has a row with no year. */
 interface Yearly_ { t: Trait; year: number | null; own: PlantValue[]; n: number }
+/** The list of results: each trait grown in view, by year, the measured first. */
 export function Traits_() {
   const { p, here, v, states } = useAll();
   const rows = p.traits.filter((t) => v.orchards.some((o) => grows(o, t.crop))).sort((a, b) => +(measuredIn(p, b, v) > 0) - +(measuredIn(p, a, v) > 0));
@@ -44,6 +48,7 @@ export function Traits_() {
 
 /** The plants of a result gathered by what they share, in the order of their middle value: the earliest day first, or the largest. */
 interface Line { id: string; kind: "accession" | "family" | "plant"; values: PlantValue[]; mid: number | null }
+/** The lines of a chart of a trait's values, one for each accession or family. */
 export function linesOf(p: Program, t: Trait, values: PlantValue[], by: Line["kind"]): Line[] {
   const { accession } = index(p);
   const all = new Map<string, PlantValue[]>();
@@ -62,6 +67,7 @@ function gathers(p: Program, t: Trait): Line["kind"][] {
   const families = p.families.length > 0 && own.some((a) => a.family);
   return single > own.length / 2 && families ? ["family", "accession", "plant"] : families ? ["accession", "family", "plant"] : ["accession", "plant"];
 }
+/** A middle value of a trait as a person reads it: a day, a share or a number with its unit. */
 export const sayMid = (p: Program, t: Trait, n: number, year: number): string => (t.kind === "date" ? sayAt(p, t, Math.round(n), year) : t.kind === "presence" ? `${Math.round(n * 100)}%` : sayValue(p, t, { n }));
 const BY = { accession: "Accessions", family: "Families", plant: "Plants" };
 
@@ -78,6 +84,7 @@ function trustColumns(p: Program, t: Trait): Column<Yearly>[] {
   ];
 }
 
+/** The page of one trait's results: its values, how far they are trusted, and how they were made. */
 export function Result_() {
   const { p, here, v, states } = useAll();
   const t = index(p).trait.get(here.of as string) as Trait;
@@ -191,7 +198,9 @@ function Made({ p, t }: { p: Program; t: Trait }) {
   );
 }
 
+/** The table of reference measurements an evaluation was judged against. */
 const againstOf = (p: Program, e: Evaluation): Reference | undefined => p.references.find((r) => r.id === e.against);
+/** The page of one evaluation: how the method agreed with its reference, plant by plant. */
 export function Evaluation_() {
   const { p, here, states } = useAll();
   const e = p.evaluations.find((x) => x.id === here.of) ?? p.evaluations[0];
@@ -230,6 +239,7 @@ export function Evaluation_() {
 /** The traits the selections are read by: those asked for, or the one they were picked by and the next few. */
 export const columnsOf = (p: Program, here: Here, lead: Trait, year: number): string[] => here.subject?.split(",") ?? [lead, ...p.traits.filter((t) => t.crop === lead.crop && t !== lead && resultOf(p, t.id, year).measured)].slice(0, 4).map((t) => t.id);
 const MARK = { Keep: "good", Cross: "cross", Drop: "faint" };
+/** The plants selected in view, with why each was. */
 export function Selections() {
   const { p, here, v, states } = useAll();
   const own = p.selections.filter((z) => v.ids.has(index(p).plant.get(z.plant)?.orchard ?? ""));
@@ -271,6 +281,7 @@ export function Selections() {
 }
 
 const TO: Record<Export["to"], string> = { file: "A file", "field app": "The field app", "upload table": "An upload table", "plant database": "The plant database" };
+/** The exports, the newest first. */
 export function Exports() {
   const { p, here, states } = useAll();
   const rows = needsFirst([...p.exports].sort((a, b) => (a.on < b.on ? 1 : -1)), states, (x) => ref("export", x.id));

@@ -1,9 +1,11 @@
+/** Looking up the things of a program by id, and what each image, capture and year holds. */
 import { seasonOf, yearOf } from "./dates";
 import { areasOf, inArea } from "./areas";
 import { imageAt, imageId, shotsOf, whereOf } from "./images";
 import { worked } from "./memo";
 import type { Capture, Image, Orchard, Plant, Program, ProjectRow, Subject, Trait, Value } from "./types";
 
+/** Things by their id. */
 const byId = <T extends { id: string }>(all: T[]): Map<string, T> => new Map(all.map((x) => [x.id, x]));
 
 /** Each orthomosaic as a capture whose images are the areas it is completed by. Its images are no photographs and are never counted as such. */
@@ -81,6 +83,7 @@ const yearsOfCaptures = worked("capture years", (p) => {
   const picked = new Map(p.samples.map((s) => [s.capture, yearOf(s.collected)]));
   return new Map([...p.captures, ...mapsIn(p)].map((c) => [c.id, picked.get(c.id) ?? seasonOf(c.day)]));
 });
+/** The year of a capture. */
 export const captureYear = (p: Program, c: Capture): number => yearsOfCaptures(p).get(c.id) as number;
 
 /** The years something was seen, picked or measured in, the first first. */
@@ -133,6 +136,7 @@ export const ratedByPeople = (p: Program, s: Subject): boolean => {
   const own = p.traits.filter((t) => t.subject === s.id);
   return s.lies === "whole image" && own.length > 0 && own.every((t) => methodNow(p, t.id)?.how === "people");
 };
+/** The method of a trait that is in use, or null. */
 export const methodNow = (p: Program, trait: string) => p.methods.find((m) => m.trait === trait && m.state === "in use") ?? null;
 /** A name of a list by itself, and one that several share with what each sits in. */
 export const shared = (names: string[], name: string): boolean => names.filter((x) => x === name).length > 1;

@@ -16,6 +16,7 @@ export function Relink() {
   const { on } = useAbout();
   return !on || on.kind === "dataset" || on.kind === "project" ? <RelinkFolder /> : <RelinkFile />;
 }
+/** The dialog that links a folder of images that was moved. */
 function RelinkFolder() {
   const { p, on } = useAbout();
   const d = on?.kind === "project" ? undefined : (index(p).dataset.get(on?.id ?? "") ?? p.datasets.find((x) => x.state !== "here"));
@@ -35,6 +36,7 @@ function RelinkFolder() {
   );
 }
 
+/** The dialog that links a file that was moved. */
 function RelinkFile() {
   const { p, on, here } = useAbout();
   const r = on?.kind === "raster" ? index(p).raster.get(on.id) : p.rasters.find((x) => x.id === here.of) ?? p.rasters.find((x) => !x.here);
@@ -49,7 +51,9 @@ function RelinkFile() {
   );
 }
 
+/** Change the notes of some images. */
 const setNotes = (p: Program, ids: string[], more: (n: ReturnType<Program["notes"]["get"]>) => object) => { const notes = new Map(p.notes); for (const id of ids) notes.set(id, { ...notes.get(id), ...more(notes.get(id)) }); return { notes }; };
+/** The image of one id, or the capture of several. */
 const ofImages = (ids: string[]): Ref => ref(ids.length === 1 ? "image" : "capture", ids.length === 1 ? ids[0] : whereOf(ids[0])[0]);
 
 /** Put a good file in the place of an image that will not open. */
@@ -91,6 +95,7 @@ export function SetYearStart() {
   const x = projectOf(p, on) ?? p.projects.find((y) => y.id === p.open);
   return x ? <OneOf title="Set year start" name="When a year starts" note="Each result is of the year its images are taken in, from this day on" all={["01-01", "03-01", "07-01", "10-01", "12-01"].map((id) => ({ id, name: day(`${p.today.slice(0, 4)}-${id}`) }))} onPick={(yearStarts) => act("Set the year start of", ref("project", x.id), (q) => ({ projects: withOne(q.projects, x.id, { yearStarts }) }))} /> : null;
 }
+/** The dialog that sets the unit of a project or a raster. */
 export function SetUnit() {
   const { p, on } = useAbout();
   const own = projectOf(p, on);
@@ -100,7 +105,9 @@ export function SetUnit() {
   const some = r?.rows.slice(0, 4).map((x) => x.value).join(", ");
   return r ? <OneOf title="Set unit" name={`Unit of ${r.name}`} note={some && `First values: ${some}. The unit of ${t?.name} is ${t?.unit || "not stated"}.`} all={["mm", "cm", "m", "%", "g"].map((id) => ({ id, name: id }))} onPick={(unit) => act("Set the unit of", ref("reference", r.id), (q) => ({ references: withOne(q.references, r.id, { unit }) }))} /> : null;
 }
+/** The rasters with no map system: the one asked for, or every one of the orchard asked for or of the project. */
 const bareMaps = (p: Program, on: Ref | undefined): Raster[] => { const one = p.rasters.filter((r) => r.id === on?.id && !r.map); return one.length ? one : p.rasters.filter((r) => !r.map && (on?.kind !== "orchard" || r.orchard === on.id)); };
+/** The dialog that sets the map system of a project or a raster. */
 export function SetMapSystem() {
   const { p, on } = useAbout();
   const own = projectOf(p, on);
@@ -110,11 +117,13 @@ export function SetMapSystem() {
   const here = p.orchards[0]?.map;
   return all.length ? <OneOf title="Set coordinate system" name={all.length === 1 ? nameOf(p, ref("raster", all[0].id)) : several(all.length, "layer")} note={`Orchards: ${here}`} all={MAPS.map((id) => ({ id, name: id }))} onPick={(map) => act("Set coordinate system of", ref("raster", all[0].id), (q) => ({ rasters: q.rasters.map((r) => (ids.has(r.id) ? { ...r, map } : r)) }))} /> : null;
 }
+/** The dialog that sets the heights of a raster that has none. */
 export function SetHeights() {
   const { p, on } = useAbout();
   const r = p.rasters.find((x) => x.id === on?.id && !x.above) ?? p.rasters.find((x) => !x.above && x.kind !== "Orthomosaic" && (on?.kind !== "orchard" || x.orchard === on.id));
   return r ? <OneOf title="Set heights" name={"Heights above"} note="Lowest 211 m, highest 217 m" all={[{ id: "ground", name: "Ground" }, { id: "sea level", name: "Sea level" }]} onPick={(above) => act("Set heights of", ref("raster", r.id), (q) => ({ rasters: withOne(q.rasters, r.id, { above: above as Raster["above"] }) }))} /> : null;
 }
+/** The dialog that matches an orchard to one of a plant database. */
 export function MatchOrchard() {
   const { p, on } = useAbout();
   const o = index(p).orchard.get(on?.kind === "orchard" ? on.id : "") ?? p.orchards.find((x) => !x.found);
@@ -247,6 +256,7 @@ export function toRetry(p: Program, on: Ref | null, { page, of }: { page: string
   if (page === "annotate/image" ? gone.some((x) => x.id === image) : gone.length > 0) return () => act("Retried", ref("dataset", gone[0].id), (q) => ({ datasets: q.datasets.map((x) => (x.state === "no drive" ? { ...x, state: "here", read: q.today } : x)) }));
   return null;
 }
+/** Link again a dataset or a raster that was moved. */
 export function relink(p: Program, on: Ref | null): void {
   const d = index(p).dataset.get(on?.id ?? "");
   if (d?.moved) act("Relinked", ref("dataset", d.id), (q) => ({ datasets: withOne(q.datasets, d.id, { state: "here", folder: d.moved ?? d.folder, moved: undefined, read: q.today }) }));

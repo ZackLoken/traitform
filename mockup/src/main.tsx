@@ -1,3 +1,4 @@
+/** Starts the mockup: reads the names and photographs, draws the application, and gives the walk what it reads. */
 import "./styles.css";
 
 import { createRoot } from "react-dom/client";
@@ -21,10 +22,11 @@ declare global {
   }
 }
 
-/** All that every page and pane says of the program as it is, kept from before or worked out again. */
+/** The most plants a trait has a value for in any year. */
 const measured = (trait: string, p: Program): number => Math.max(0, ...yearsOf(p).map((y) => resultOf(p, trait, y).measured));
 /** The plants that have a value for a trait in a year. */
 const valued = (trait: string, year: number): string[] => resultOf(useApp.getState().program, trait, year).values.filter((x) => x.n !== null && !x.beyond).map((x) => x.plant.id);
+/** All that every page and pane says of the program as it is, kept from before or worked out again. */
 function sayings(again = false): Record<string, string[]> {
   const { program, here } = useApp.getState();
   const p = again ? afresh(program) : program;
@@ -32,6 +34,7 @@ function sayings(again = false): Record<string, string[]> {
   return Object.fromEntries(PAGES.filter((x) => x.id !== "compare").map((x) => { const to = settled({ ...own, page: x.id }, p); return [x.id, to.page === x.id ? statesOn(p, to).map((s) => `${wordsOf(s)} ${s.on?.id ?? ""}`) : []]; }).concat(p.open ? [["notifications", statesOn(p, own, "notifications").map(wordsOf)]] : []));
 }
 
+/** Read the names and photographs, then start the application. */
 async function open(): Promise<void> {
   const names = await readNames();
   start(names, await readPhotos(names, readHere(window.location.search).photos === "drawn"));

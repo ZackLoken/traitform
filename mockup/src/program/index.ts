@@ -1,3 +1,4 @@
+/** The programs the mockup can open, their types, and all that is worked out of them. */
 export * from "./types";
 export * from "./dates";
 export * from "./look-up";

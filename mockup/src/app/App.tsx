@@ -1,3 +1,4 @@
+/** The application's window: the mockup's switches, the top bar, the place's row, the page and the panes. */
 import { ChevronDown, Ellipsis, Files, FolderKanban, Settings, UserRound } from "lucide-react";
 import { useLayoutEffect, useMemo } from "react";
 
@@ -61,6 +62,7 @@ function Strip() {
   );
 }
 
+/** A ring that fills to a share of a whole, from 0 to 1. */
 const Ring = ({ share }: { share: number }) => <svg viewBox="0 0 20 20" className="ring" role="progressbar" aria-valuenow={Math.round(share * 100)} aria-valuemin={0} aria-valuemax={100}><circle cx={10} cy={10} r={7.5} fill="none" stroke="var(--lift)" strokeWidth={3} /><circle cx={10} cy={10} r={7.5} fill="none" stroke="var(--green)" strokeWidth={3} strokeDasharray={`${share * 47.1} 47.1`} transform="rotate(-90 10 10)" /></svg>;
 /** What is running now, each a way to it. */
 function Running() {
@@ -71,6 +73,7 @@ function Running() {
   return <>{all.slice(0, 2).map((x) => <button type="button" key={x.id} className="act wide running" data-to={x.to.page} aria-label={x.name} data-tip={x.name} onClick={() => go(x.to)}><Ring share={x.share} /><span className="running-name">{x.name}</span></button>)}</>;
 }
 
+/** The orchards and years the pages show, each a menu, where the project has an orchard. */
 function Scope() {
   const p = useApp((s) => s.program);
   const here = useApp((s) => s.here);
@@ -97,6 +100,7 @@ function Scope() {
   );
 }
 
+/** The person at work, by initials, with a menu to change who is at work. */
 function Person() {
   const p = useApp((s) => s.program);
   if (p.me === null) return null;
@@ -117,6 +121,7 @@ function Person() {
   );
 }
 
+/** The top bar: the project, the scope, the places, what is going on, undo and redo, search and the panes. */
 function TopBar() {
   const p = useApp((s) => s.program);
   const here = useApp((s) => s.here);
@@ -157,6 +162,7 @@ function TopBar() {
     </div>
   );
 }
+/** A button that opens or shuts a pane, with a mark for what it holds. */
 function PaneButton({ id, name, mark, n = 0 }: { id: string; name: CommandName; mark: string; n?: number }) {
   const open = useApp((s) => s.here.panes.includes(id));
   const { icon: Icon } = COMMANDS[name];
@@ -169,6 +175,7 @@ function PaneButton({ id, name, mark, n = 0 }: { id: string; name: CommandName; 
 }
 
 const pen = document.createElement("canvas").getContext("2d") as CanvasRenderingContext2D;
+/** How wide a command's button is drawn, from its name. */
 const wide = (name: string, main: boolean): number => { pen.font = "500 13px Archivo"; return Math.ceil(pen.measureText(name).width) + (main ? 44 : 43); };
 
 /** The thin row: the place's pages at the left, the page's commands at the right, its main one last. */
@@ -217,6 +224,7 @@ function ThinRow() {
   );
 }
 
+/** The whole window: the bars, the page in front, the panes and any dialog, in the theme asked for. */
 export function App() {
   const theme = useApp((s) => s.here.theme);
   const page = useApp((s) => s.here.page);

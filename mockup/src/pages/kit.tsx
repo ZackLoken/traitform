@@ -14,6 +14,7 @@ import { Command, Says } from "../ui/said";
 /** What every page starts from, and the few drawings several pages share. */
 
 export interface All { p: Program; here: Here; v: View; states: State[]}
+/** The program, the address, the view and the states of the page in front. */
 export function useAll(): All {
   const p = useApp((s) => s.program);
   const here = useApp((s) => s.here);
@@ -42,6 +43,7 @@ function drawnOn(p: Program, image: Image, s: Subject, model = false): { shapes:
   const read = predictions.filter((x) => x.ran).slice(-1)[0];
   return labels.length && !model ? { shapes: labels, line: "label" } : { shapes: read?.shapes ?? [], line: "prediction" };
 }
+/** The labels of a subject drawn on an image, or a model's predictions. */
 export const Marks = ({ p, id, s, model }: { p: Program; id: string; s: Subject; model?: boolean }) => {
   const image = imageOf(p, id);
   if (!image || isWhole(p, s)) return null;
@@ -118,4 +120,5 @@ export function Values({ s, most, className = "" }: { s: Subject; most?: number;
   return <div className={`examples ${className}`} style={className ? undefined : { gridTemplateColumns: `repeat(${all.length}, minmax(0, min(240px, 24vh)))` }}>{all.map(({ v, i, name }) => <figure key={v.id}><Example s={s} value={i} /><figcaption>{name}</figcaption></figure>)}</div>;
 }
 
+/** A part of a page under its heading. */
 export const Section = ({ name, children, className = "" }: { name: ReactNode; children: ReactNode; className?: string }) => <section className={`part ${className}`}><h3 data-tip={typeof name === "string" ? MEANS[name] : undefined}>{name}</h3>{children}</section>;

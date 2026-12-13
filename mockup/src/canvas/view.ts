@@ -7,6 +7,7 @@ import type { Canvas, Draft, Tool } from "./state";
 /** What the canvas has in front of it: the image, its subject, its layers and its items. */
 
 export interface Front { p: Program; image: Image; c: Capture; s: Subject; /** The shape it is being labeled in. */ shape: Drawn; whole: boolean; layers: Layer[]; items: Item[]; item: Item | undefined }
+/** The image in hand with its subject and every layer drawn on it, or nothing where there is no image. */
 export function frontOf(p: Program, here: Here, canvas: Pick<Canvas, "added" | "out" | "sure" | "as">): Front | null {
   const image = imageOf(p, here.of ?? firstImage(p, viewOf(p, here)) ?? "");
   const c = image && index(p).capture.get(image.capture);
@@ -37,6 +38,7 @@ export function filtersOf({ p, s, items }: Front): { id: string; name: string; h
     ...(makers.length > 1 ? makers : []).map((by) => ({ id: `by ${by}`, name: by === "model" ? "By a model" : `By ${personName(p, by)}`, has: (y: Item) => maker(y) === by })),
   ];
 }
+/** The items of the image in hand that a filter holds, or all of them. */
 export const heldTo = (f: Front, only: string | null): Item[] => { const one = filtersOf(f).find((x) => x.id === only); return one ? f.items.filter(one.has) : f.items; };
 /** Whether a layer is not drawn. Its group turns it on and off whole. */
 export const isOff = (l: Layer, off: string[]): boolean => off.includes(l.id) || (l.kind === "proposals" && off.includes("proposals")) || (l.kind === "predictions" && off.includes("predictions"));
@@ -57,8 +59,11 @@ export function goToItem(to: To): void {
 }
 /** Open an image that waits for review. Completing it goes on to the next that waits. */
 export const openWaiting = (w: Waiting, why?: string): void => goToItem({ page: "annotate/image", of: w.image, subject: w.subject, by: "queue", find: why });
+/** Keep a shape being drawn. */
 export const hold = (draft: Draft | null): void => useApp.setState({ draft });
+/** Take a tool in hand, leaving what was being drawn. */
 export const pickTool = (tool: Tool): void => useApp.setState(({ canvas }) => ({ draft: null, canvas: { ...canvas, tool } }));
+/** Change how the canvas is drawn. */
 export const paint = (more: Partial<Canvas>): void => useApp.setState(({ canvas }) => ({ canvas: { ...canvas, ...more } }));
 /** Step out of the innermost thing in hand: what is being drawn, what is being changed, the tool, then the item. */
 export function stepOut(): boolean {

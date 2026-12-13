@@ -1,3 +1,4 @@
+/** The pages of labeling: the review queue, the subjects and the labelings. */
 
 
 import { turn } from "../app/store";
@@ -13,6 +14,7 @@ import { count, several } from "../words";
 import { Colors } from "./image";
 import { Empty, Next, Example, examplesOf, Marked, Marks, Section, useAll } from "./kit";
 
+/** The review queue: the images that wait for a person, the most needed first. */
 export function Queue() {
   const { p, here, v, states } = useAll();
   useHand(here.of ? ref("proposals", here.of) : null);
@@ -38,6 +40,7 @@ export function Queue() {
   );
 }
 
+/** The subjects: what is labeled, with its shape, values and labels. */
 export function Subjects() {
   const { p, here, states } = useAll();
   const rows = needsFirst(p.subjects, states, (s) => ref("subject", s.id));
@@ -70,6 +73,7 @@ export function Subjects() {
   );
 }
 
+/** The labelings in view, the newest first. */
 export function Labels() {
   const { p, here, v, states } = useAll();
   const every = [...labelingsIn(p, v)].sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : 0));

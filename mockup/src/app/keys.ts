@@ -1,3 +1,4 @@
+/** The keys of the commands, and the Space held for the hand tool. */
 import { atNow, type Command, type CommandName, COMMANDS, isCommand, isHidden, whyNot } from "../commands/registry";
 import { pageRow } from "../design";
 import { setValue } from "../canvas/edit";
@@ -12,6 +13,7 @@ const ANYWHERE: CommandName[] = ["Search", "Agent", "Help", "Back", "Undo", "Red
 const typedIn = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement && (target.matches("input, textarea, select") || target.closest("[role=menu], [role=dialog]") !== null);
 
+/** Give the command of a key, unless a field takes the key; say why where it cannot act. */
 function onKey(e: KeyboardEvent): void {
   const key = `${e.ctrlKey || e.metaKey ? "ctrl+" : ""}${e.altKey ? "alt+" : ""}${e.key.toLowerCase()}`;
   const held = e.target instanceof HTMLElement && e.target.matches("button, a") && (e.key === "Enter" || e.key === " ");
@@ -28,6 +30,7 @@ function onKey(e: KeyboardEvent): void {
 }
 /** Say for a moment why a key did nothing. */
 let told = 0;
+/** Say for a moment why a key does nothing. */
 function refuse(why: string): void {
   useApp.setState({ refused: why });
   clearTimeout(told);
@@ -44,6 +47,7 @@ function drawnBy(key: string): boolean {
 }
 /** Space held down pans and lets go of it again; a tap takes the tool. One pressed while the pointer drags is a hold, however short. */
 let before: { tool: Tool; at: number; used: boolean } | null = null;
+/** Hold Space for the hand tool, and go back to the tool before when it is let go. */
 function onSpace(e: KeyboardEvent): void {
   if (e.key !== " " || (e.type === "keydown" && (e.repeat || typedIn(e.target)))) return;
   if (e.type === "keydown") { before = { tool: useApp.getState().canvas.tool, at: e.timeStamp, used: false }; return; }

@@ -1,3 +1,4 @@
+/** Where each state of `program.yaml` is carried in a program, and what fills its words. */
 import type { Here, To } from "../app/here";
 import { cellOf, PARTS } from "../design";
 import { index, type Program, shownFirst, trainable, whereOf, yearsOf, grows, showing } from "../program";

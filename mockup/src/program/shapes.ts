@@ -15,6 +15,7 @@ import type { Capture, Image, Labeling, Model, Plant, Point, Program, Shape, Sub
 /** One thing on a picture: its middle, its half width and half height, how it is turned, its outline and its value. */
 export interface Thing { x: number; y: number; w: number; h: number; turn: number; value: number; outline?: Point[]; seed: number }
 
+/** The points of a rough oval. */
 const oval = (x: number, y: number, w: number, h: number, turn: number, s: number, n = 20, rough = 0.05): Point[] =>
   Array.from({ length: n }, (_, i) => {
     const a = (i / n) * Math.PI * 2;
@@ -37,6 +38,7 @@ export function branchesOf(image: Image, [w, h]: [number, number]): Point[][] {
   });
 }
 
+/** The point a share of the way along a line. */
 export function along(line: Point[], t: number): Point {
   const at = Math.max(0, Math.min(line.length - 1.001, t * (line.length - 1)));
   const i = Math.floor(at);
@@ -49,6 +51,7 @@ export function thingsOn(p: Program, c: Capture, image: Image, s: Subject): Thin
   return once(p, `things/${image.id}/${s.id}`, () => { void p.notes; return place(p, c, image, s); });
 }
 
+/** Where a subject's things lie on an image: from its photograph's labels, or laid out by its scene. */
 function place(p: Program, c: Capture, image: Image, s: Subject): Thing[] {
   if (image.photo)
     return image.photo.shapes.filter((x) => x.subject === s.id).map((x, i) => {
@@ -119,11 +122,13 @@ function place(p: Program, c: Capture, image: Image, s: Subject): Thing[] {
   });
 }
 
+/** The middle of a shape. */
 const middleOf = ({ box, polygon, point }: Shape["at"]): Point => {
   if (box) return [box[0] + box[2] / 2, box[1] + box[3] / 2];
   const all = polygon ?? (point ? [point] : [[-1e6, -1e6]]);
   return [all.reduce((n, q) => n + q[0], 0) / all.length, all.reduce((n, q) => n + q[1], 0) / all.length];
 };
+/** A thing drawn in a shape: a box, a point, a polygon or keypoints. */
 const geometry = (shape: Drawn, x: Thing): Shape["at"] =>
   shape === "box" && !x.outline ? { box: [x.x - x.w, x.y - x.h, x.w * 2, x.h * 2] }
     : shape === "point" ? { point: [x.x, x.y] }
@@ -141,6 +146,7 @@ const withKeys = (s: Subject, x: Thing, at: Shape["at"]): Shape["at"] => {
   return { ...at, points: s.points.map((name, i) => ({ name, ...(hidden && i === 0 ? { occluded: true } : {}), at: [first[0] + ((last[0] - first[0]) * i) / Math.max(1, s.points!.length - 1), first[1] + ((last[1] - first[1]) * i) / Math.max(1, s.points!.length - 1)] as Point })) };
 };
 
+/** The labeling that holds an image for a subject, or null. */
 export const labelingOn = (p: Program, image: string, subject: string): Labeling | null => {
   const [capture, i] = whereOf(image);
   return p.labelings.find((l) => l.capture === capture && l.subject === subject && l.images.includes(i)) ?? null;
@@ -225,6 +231,7 @@ export function shapesOn(p: Program, c: Capture, image: Image, s: Subject): OnIm
 
 /** The models that read images for a subject, and whether one of them read an image. */
 const modelsOn = (p: Program, s: Subject): Model[] => p.models.filter((m) => m.subject === s.id && p.inferences.some((r) => r.model === m.id));
+/** Whether a model has read an image. */
 function readOn(p: Program, c: Capture, image: Image, model: Model): boolean {
   return image.i < (readOf(p, model.id).get(c.id) ?? 0) && !image.note.unreadable;
 }

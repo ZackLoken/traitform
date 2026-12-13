@@ -1,3 +1,4 @@
+/** A state, the view the scope gives, and what the pages ask of both. */
 import type { Here, To } from "../app/here";
 import { cellOf } from "../design";
 import { type Capture, captureYear, type Dataset, index, type Orchard, type Program, type Ref, ref, same, yearsOf, mapsIn } from "../program";
@@ -16,12 +17,14 @@ export interface State {
   /** It is the name the page or the row carries. */
   title?: boolean;
 }
+/** A state with its words' fills. */
 export const st = (key: string, fills: Fills = {}, more: Omit<State, "key" | "fills"> = {}): State => ({ key, fills, ...more });
 /** A state when it holds, and nothing when it does not. */
 export const when = (holds: unknown, key: string, fills: Fills = {}, more: Omit<State, "key" | "fills"> = {}): State[] => (holds ? [st(key, fills, more)] : []);
 /** A state of several things, with its count; nothing when there are none. */
 export const many = (n: number, key: string, more: Omit<State, "key" | "fills"> = {}): State[] => when(n > 0, key, { n }, more);
 
+/** The words of a state. */
 export const wordsOf = (s: State): string => say(s.key, s.fills);
 /** Where a state ends that has no step here: what would change it, and who does that. */
 export const endOf = (s: State): string | undefined => { const { end } = cellOf(s.key); return end && `${end[0].toUpperCase()}${end.slice(1)}`; };
@@ -35,12 +38,14 @@ export const isWrong = (s: State): boolean => asksFor(s) && !ONWARD.includes(cel
 
 /** The part of the program in view: the orchards and years chosen at the top, or all of them. */
 export interface View { orchards: Orchard[]; ids: Set<string>; years: number[]; captures: Capture[]; /** The orthomosaics, as captures of their areas. */ maps: Capture[]; whole: boolean }
+/** The orchards, years and captures in view. */
 export function viewOf(p: Program, here: Pick<Here, "orchards" | "years">): View {
   const orchards = p.orchards.filter((o) => !here.orchards.length || here.orchards.includes(o.id));
   const ids = new Set(orchards.map((o) => o.id));
   const years = yearsOf(p).filter((y) => !here.years.length || here.years.includes(y));
   return { orchards, ids, years, captures: p.captures.filter((c) => (c.orchard ? ids.has(c.orchard) : !here.orchards.length) && years.includes(captureYear(p, c))), maps: mapsIn(p).filter((c) => ids.has(c.orchard) && years.includes(captureYear(p, c))), whole: !here.orchards.length && !here.years.length };
 }
+/** How many images some captures hold. */
 export const imagesIn = (captures: Capture[]): number => captures.reduce((n, c) => n + c.count, 0);
 
 /** Whether a capture's images can be opened: its dataset is found where it was. */
@@ -55,5 +60,7 @@ export function misplaced(d: Dataset): State[] {
   ];
 }
 
+/** The states of the page itself. */
 export const ofPage = (all: State[]): State[] => all.filter((s) => !s.on);
+/** The states of one thing. */
 export const ofThing = (all: State[], r: Ref): State[] => all.filter((s) => same(s.on, r));

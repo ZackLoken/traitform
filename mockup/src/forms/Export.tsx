@@ -1,3 +1,4 @@
+/** The dialog that exports results. */
 import { useState } from "react";
 
 import { act } from "../app/act";
@@ -29,6 +30,7 @@ function maySend(p: Program, t: Trait, v: View): boolean {
   return t.imageVersion && years.every((y) => where(y).every((o) => ["validated", "by people"].includes(standingOf(p, t.id, o, y).state)));
 }
 
+/** The dialog that exports results: the traits, the years, the plants, the place and the file. */
 export function Export() {
   const { p, here, v: top } = useAll();
   const picked = (here.about ?? "").split(",").flatMap((x) => (/^(result|trait):/.test(x) ? [x.slice(x.indexOf(":") + 1)] : []));

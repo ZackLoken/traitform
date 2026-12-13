@@ -10,12 +10,12 @@ import type { Accession, Capture, Family, Orchard, Plant, Program, Ref, Removed 
 
 const free = (all: { id: string }[], letters: string): string => { let n = all.length + 1; while (all.some((x) => x.id === `${letters}${n}`)) n += 1; return `${letters}${n}`; };
 
-/** An orchard laid out as rows of plants, with as many accessions as are known. */
 /** The plants of an orchard or, where it has no list yet, the crowns that stand on what was flown over it. */
 export function plantsSeen(p: Program, o: Orchard): Plant[] {
   const own = p.plants.filter((x) => x.orchard === o.id);
   return own.length || o.listed ? own : Array.from({ length: o.rows * o.perRow }, (_, i): Plant => ({ id: `${o.id}-${i + 1}`, orchard: o.id, plot: i + 1, row: Math.floor(i / o.perRow), col: i % o.perRow, block: 1, crop: o.crops[0] ?? "", accession: null, nth: 1, of: 1, state: "alive", found: { on: p.today, reviewed: true } }));
 }
+/** An orchard laid out as rows of plants, with as many accessions as are known. */
 export function newOrchard(p: Program, x: { name: string; rows: number; perRow: number; crop: string; accessions?: number; found?: boolean }): { orchards: Orchard[]; plants: Plant[]; accessions: Accession[]; families: Family[] } {
   const id = free(p.orchards, "o");
   const o: Orchard = { id, name: x.name, sits: "", crops: x.crop ? [x.crop] : [], rows: x.rows, perRow: x.perRow, apart: [2, 4], blocks: 1, planted: Number(p.today.slice(0, 4)), trials: [], placed: true, listed: true, found: true, map: p.orchards[0]?.map ?? "" };

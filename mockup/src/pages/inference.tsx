@@ -1,3 +1,4 @@
+/** The pages of inference: the runs, a new run and the predictions. */
 
 import { behind } from "../commands/do";
 import { ChevronDown } from "lucide-react";
@@ -15,7 +16,9 @@ import { Empty, Marks, useAll } from "./kit";
 import { Both, Choose, sayMinutes, ModelTrust, Reason } from "./training";
 import { Trust } from "./traits";
 
+/** The captures an inference run reads. */
 export const capturesOf = (p: Program, x: Inference): Capture[] => x.captures.flatMap((id) => index(p).capture.get(id) ?? []);
+/** The orchards an inference run reads. */
 const orchardsOf = (p: Program, x: Inference): string[] => [...new Set(capturesOf(p, x).map((c) => c.orchard))];
 /** An image with what a model found on it, and how much that is. */
 export function Found({ p, id, s, m, wide }: { p: Program; id: string; s: Subject; m: Model; wide: number }) {
@@ -25,6 +28,7 @@ export function Found({ p, id, s, m, wide }: { p: Program; id: string; s: Subjec
   return <figure><Picture id={id} wide={wide} subject={s.id}><Marks p={p} id={id} s={s} model /></Picture><figcaption><Shot id={id} /><span>{!finds(m.task) ? s.values[wholeValue(p, c, image, s, m)]?.name : several(got, "prediction")}</span></figcaption></figure>;
 }
 
+/** The inference runs in view, the running ones first. */
 export function Inferences() {
   const { p, here, v, states } = useAll();
   const rows = needsFirst(passesIn(p, v).sort((a, b) => (a.on < b.on ? 1 : -1)), states, (x) => ref("inference", x.id)).sort((a, b) => +(b.state === "running") - +(a.state === "running"));
@@ -62,6 +66,7 @@ function offOn(p: Program, id: string, s: Subject, m: Model, least: number): { m
   return { n, missed: Math.max(0, n - found), extra: Math.max(0, found - n) };
 }
 
+/** The page that starts an inference run: the model, the dates it reads, its parameters, and its predictions on three validation images. */
 export function NewInference() {
   const { p, here, v, states } = useAll();
   const can = p.models.filter((m) => m.state === "here");
@@ -119,6 +124,7 @@ export function NewInference() {
   );
 }
 
+/** The predictions of the inference runs in view. */
 export function Predictions() {
   const { p, here, v, states } = useAll();
   const rows = needsFirst(passesIn(p, v).sort((a, b) => (a.on < b.on ? 1 : -1)), states, (x) => ref("inference", x.id));

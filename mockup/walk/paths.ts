@@ -10,7 +10,9 @@ type Step = [name: string, doing: ((at: At) => Promise<void>) | null];
 interface At { me: Person; seat: Seat; place: (name: string) => Promise<void>; row: (name: string) => Promise<void>; /** Open Files, Settings or the projects from the project's name. */ menu: (name: string) => Promise<void> }
 interface Path { program: string; steps: Step[] }
 
+/** Where the window is. */
 const now = (seat: Seat) => seat.page.evaluate(() => window.mockup.app.getState().here);
+/** How many of a kind of thing the program holds. */
 const count = (seat: Seat, what: "orchards" | "plants" | "captures" | "traits" | "subjects" | "references" | "proposals" | "databases" | "methods" | "exports" | "selections" | "evaluations" | "inferences"): Promise<number> => seat.page.evaluate((x) => window.mockup.app.getState().program[x].length, what);
 const begin: Step = ["a new project", async ({ me, seat }) => {
   await me.open({ page: "projects" });
@@ -22,9 +24,11 @@ const orchard: Step = ["an orchard typed as rows by plants", async ({ me, seat, 
   await me.give("Add orchard"); await me.type("Name", "Pond Row"); await me.type("Rows", "6"); await me.type("Columns", "20"); await me.finish();
   me.holds("it has not the plants that were typed", await count(seat, "plants") === 120);
 }];
+/** The step that adds a crop. */
 const crop = (name: string): Step => ["a crop added", async ({ me, row }) => {
   await row("Traits"); await me.give("Add crop"); await me.type("Name", name); await me.finish(); await me.see(name);
 }];
+/** The step that adds a trait with what it gives, how it is measured and its unit. */
 const trait = (name: string, gives: string, how: string, unit?: string): Step => ["a trait added", async ({ me, row }) => {
   await row("Traits"); await me.give("Add trait"); await me.type("Name", name); await me.choose(gives); await me.type("Definition", "As the breeder says it.");
   if (unit) await me.type("Unit", unit);
@@ -38,11 +42,13 @@ const byName: Step = ["matched to their plants by name", async ({ me, seat }) =>
   await me.give("Match plants"); await me.see("012a.jpg is plot 12"); await me.finish();
   me.holds("some have no plant", await seat.ask((p) => [...p.notes.values()].filter((x) => x.unmatched).length) === 0);
 }];
+/** The step that sees a trait has values. */
 const values = (n: number, what: string): Step => [what, async ({ me, seat }) => {
   if (n > 4) await me.give("Update results");
   const got = await seat.page.evaluate(() => { const { program: p, here } = window.mockup.app.getState(); return window.mockup.measured(here.of ?? "", p); });
   me.holds(`${got} plants have a value`, got >= n);
 }];
+/** The step that imports a drone flight, to a new orchard or to the one there is. */
 const flightIn = (how: "new" | "here"): Step => ["a flight's orthomosaic, height model and cloud in", async ({ me, seat, row }) => {
   await row("Images"); await me.give("Import"); await me.click("[data-file=flight]");
   if (how === "new") await me.type("Name", "Pond Row");
@@ -50,7 +56,9 @@ const flightIn = (how: "new" | "here"): Step => ["a flight's orthomosaic, height
   me.holds("its three pictures are not here", await seat.ask((p) => p.rasters.filter((r) => r.day === "2026-11-13").length) === 3);
 }];
 
+/** Push the mockup's time on by ten minutes or a day, some times. */
 const push = async (seat: Seat, what: "time" | "day", times = 1): Promise<void> => { for (let i = 0; i < times; i += 1) { await seat.page.click(`[data-push=${what}]`); await seat.settle(); } };
+/** The thing the page in front is of. */
 const id = async (seat: Seat): Promise<string> => (await now(seat)).of ?? "";
 /** Start the run the page suggests for a trait, and wait until it has made its model. */
 async function run({ me, seat, place, row }: At, trait?: string): Promise<string> {

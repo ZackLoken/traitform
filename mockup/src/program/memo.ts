@@ -1,6 +1,7 @@
+/** What is worked out from a program is kept beside it, with the parts of the program it was read from, so that a change lets go only of what rests on what changed. */
 import type { Edited, Program } from "./types";
 
-/** What is worked out from a program is kept beside it, with the parts of the program it was read from, so that a change lets go only of what rests on what changed. */
+/** A value worked out from a program, with the parts of the program it read. */
 interface Kept { value: unknown; read: Set<string> }
 const kept = new WeakMap<Program, Map<string, Kept>>();
 const reading: Set<string>[] = [];

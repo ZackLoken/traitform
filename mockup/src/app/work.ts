@@ -8,8 +8,10 @@ import { type Chosen, choicesFor, readChoicesFor, readKey, type Evaluation, inde
 
 /** Push the clock on by some minutes, or to the next morning. */
 export const later = (minutes: number): void => pass((p) => tick(p, minutes));
+/** Go on to the next day. */
 export const nextDay = (): void => pass(overnight);
 
+/** The first free id with these letters. */
 const free = (all: { id: string }[], letters: string): string => { let n = all.length + 1; while (all.some((x) => x.id === `${letters}${n}`)) n += 1; return `${letters}${n}`; };
 
 /** Choose a parameter of an inference run on a model, or take what is suggested again. */
@@ -44,19 +46,23 @@ export function choose(subject: string, id: string, value: string | null): void 
     return { drafts };
   }, `draft ${subject}`);
 }
+/** Take what is suggested again for every choice of the next training run of a subject. */
 export const chooseAll = (subject: string): void => act("Reset the training parameters of", ref("subject", subject), (p) => { const drafts = new Map(p.drafts); drafts.delete(subject); return { drafts }; });
 
+/** Start a training run of a subject on its choices, and open it. */
 export function startTraining(p: Program, subject: string): void {
   const run = startedRun(p, subject);
   act("Started training:", ref("run", run.id), (q) => { const drafts = new Map(q.drafts); drafts.delete(subject); return { runs: [...q.runs, run], drafts }; });
   go({ page: "training/run", of: run.id });
 }
+/** Whether a run is running. */
 const isOn = (r: Run): boolean => r.state === "running";
 /** What goes on that Stop would stop: the thing in hand, the one the page is of, or the one there is. */
 export function goingOn(p: Program, ids: (string | undefined)[], page: string) {
   const all = page.startsWith("inference") ? p.inferences.filter((x) => x.state === "running") : [...p.runs.filter(isOn), ...p.sweeps.filter(isSweeping)];
   return ids.flatMap((id) => all.find((x) => x.id === id) ?? [])[0] ?? (page === "training/new" || all.length === 1 ? all[0] : undefined);
 }
+/** Stop an inference run, a training run or a sweep. */
 export function stopIt(p: Program, id: string): void {
   if (index(p).inference.get(id)) act("Stopped", ref("inference", id), (q) => ({ inferences: withOne(q.inferences, id, { state: "interrupted" }) }));
   else if (index(p).run.get(id)) act("Stopped", ref("run", id), (q) => ({ runs: withOne(q.runs, id, { state: "stopping", stopped: q.me ?? "" }) }));
@@ -64,6 +70,7 @@ export function stopIt(p: Program, id: string): void {
 }
 /** What Resume would go on with: a run or an inference run that was interrupted. */
 export const heldUp = (p: Program, ids: (string | undefined)[], page: string) => { const all = page.startsWith("inference") ? p.inferences.filter((x) => x.state === "interrupted") : p.runs.filter((x) => x.state === "interrupted"); return ids.flatMap((id) => all.find((x) => x.id === id) ?? [])[0] ?? (all.length === 1 ? all[0] : undefined); };
+/** Resume a training run or an inference run. */
 export function resume(p: Program, id: string): void {
   if (index(p).run.get(id)) act("Resumed", ref("run", id), (q) => ({ runs: withOne(q.runs, id, { state: "running", why: undefined }) }));
   else act("Resumed", ref("inference", id), (q) => ({ inferences: withOne(q.inferences, id, { state: "running" }) }));
@@ -78,6 +85,7 @@ export function clearRuns(p: Program, ids: (string | undefined)[]): void {
   act(gone.size > 1 ? `Deleted ${gone.size} empty runs, one of them` : "Deleted", ref("run", [...gone][0]), (q) => ({ runs: q.runs.filter((r) => !gone.has(r.id)) }));
 }
 
+/** Start a sweep of one parameter of a subject over a number of values. */
 export function startSweep(subject: string, over: string, of: number): void {
   const { best: _, name, unit, from } = VARIED[over];
   let id = "";
@@ -112,6 +120,7 @@ export function startReading(p: Program, model: string, captures: string[]): voi
 export const waitsFor = (p: Program, id: string): boolean => { const t = index(p).trait.get(id); return !!staleOf(p, id) || (!!t && !p.made.has(id) && readFor(p, t, methodNow(p, id)).size > 0); };
 /** Why the numbers of a trait cannot be worked out again yet: the model in use has read none of its images. */
 export const unread = (p: Program, id: string) => { const t = index(p).trait.get(id); const own = [id, ...(t?.of ?? [])].flatMap((x) => { const m = methodNow(p, x)?.model; return m && !readOf(p, m).size ? (index(p).model.get(m) ?? []) : []; }); return own[0]; };
+/** The results of these traits, and of the traits they are made of, worked out again. */
 export const remade = (p: Program, ids: string[]): Partial<Program> => ({ made: madeOf(p, ids.flatMap((id) => [id, ...(index(p).trait.get(id)?.of ?? [])])) });
 
 /** Judge the method of a trait that is in use, on a year, against a table or the labels of people. */
@@ -144,6 +153,7 @@ export function findSimilar(p: Program, model: string, image: string): void {
   act("Similar images to", ref("image", image), () => ({ queue: { subject: m.subject, model: m.id, on: p.today, like: image } }));
   go({ page: "annotate/queue", find: "Similar" });
 }
+/** Open the errors of the model a run, a model, an evaluation or a trait in hand rests on. */
 export const analyze = (p: Program, ids: (string | undefined)[], here: To): void => {
   const id = ids.flatMap((x) => index(p).model.get(x ?? "")?.id ?? index(p).method.get(p.evaluations.find((e) => e.id === x)?.method ?? "")?.model ?? [])[0] ?? methodMade(p, judgedTrait(p, ids) ?? "")?.model;
   if (!id) return;

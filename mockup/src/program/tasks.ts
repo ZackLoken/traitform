@@ -7,11 +7,12 @@ import type { Drawn, Labeling, Method, Program, Subject, Task, Trait } from "./t
 export const SHAPES: { id: Drawn; one: string; many: string }[] = [
   { id: "box", one: "box", many: "boxes" }, { id: "polygon", one: "polygon", many: "polygons" }, { id: "point", one: "point", many: "points" }, { id: "whole image", one: "whole image", many: "whole images" },
 ];
+/** The plural of a shape's name. */
 export const manyOf = (x: Drawn): string => SHAPES.find((y) => y.id === x)?.many ?? "";
 const WHOLE = { from: ["whole image"] as Drawn[], needs: "a value for the whole image", teaches: "a value for the whole image", models: ["ResNet-50", "EfficientNet-B2"] };
-/** What each task learns from, what its labels have to show, what it gives, and the models it is done with, the usual one first. */
 /** What a run's score is of, for each task. */
 export const MEASURE: Record<Task, string> = { detection: "mAP at IoU 0.5", segmentation: "mask mAP at IoU 0.5", keypoints: "OKS", classification: "accuracy", ordinal: "accuracy within one level", regression: "R²" };
+/** What each task learns from, what its labels have to show, what it gives, and the models it is done with, the usual one first. */
 export const TASKS: Record<Task, { from: Drawn[]; needs: string; teaches: string; gives: string; models: string[] }> = {
   detection: { from: ["box", "polygon"], needs: "boxes or polygons", teaches: "boxes", gives: "A box and a class for each item", models: ["Faster R-CNN, ResNet-50", "RetinaNet, ResNet-50"] },
   segmentation: { from: ["polygon"], needs: "polygons", teaches: "polygons", gives: "A mask and a class for each item, as a polygon", models: ["Mask R-CNN, ResNet-50", "Mask R-CNN, ResNet-101"] },
@@ -32,4 +33,5 @@ export const shapeOf = (p: Program, s: Subject): Drawn => once(p, `shape/${s.id}
   const own = p.methods.filter((m: Method) => m.shape && index(p).trait.get(m.trait)?.subject === s.id);
   return (own.find((m) => m.state === "in use") ?? own.find((m) => m.state === "proposed"))?.shape ?? p.labelings.find((l: Labeling) => l.subject === s.id)?.shape ?? "box";
 });
+/** Whether a subject is labeled on the whole image. */
 export const isWhole = (p: Program, s: Subject): boolean => shapeOf(p, s) === "whole image";

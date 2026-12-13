@@ -1,3 +1,4 @@
+/** The subjects and traits made from the names, with their values, colors and methods. */
 import type { Day } from "./dates";
 import type { SubjectName, TraitName } from "./names";
 import type { Method, Scene, Subject, Trait, TraitKind, Value, Drawn } from "./types";
@@ -11,6 +12,7 @@ const PLAIN = ["#c7b299", "#d7a3c6", "#9fc3a3", "#e0b878"];
 /** Every color a value or a subject can be given. */
 export const PALETTE = [...new Set([...STATES, ...LEVELS, ...PLAIN])];
 
+/** Words as one lowercase id joined by hyphens. */
 export const slug = (...words: string[]): string => words.join("-").toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
 /** Values with a key for each, from the least to the most where they are levels. */
@@ -24,6 +26,7 @@ export const DRAWS: Partial<Record<TraitKind, Drawn>> = { rating: "whole image",
 export const subjectFor = (all: Subject[], x: { id: string; name: string; crop: string; lies: Drawn; values: string[]; scene: Scene }): Subject =>
   ({ id: x.id, name: x.name, crop: x.crop, lies: x.lies, scene: x.scene, color: PALETTE.find((c) => !all.some((s) => s.color === c)) ?? PALETTE[all.length % PALETTE.length], values: valuesOf(x.id, x.values) });
 
+/** The subjects of the names given, each with its values and color. */
 export function subjectsOf(named: SubjectName[]): Subject[] {
   return named.map((s, i) => {
     return {
@@ -35,6 +38,7 @@ export function subjectsOf(named: SubjectName[]): Subject[] {
 
 const ALLOWED: Partial<Record<Trait["kind"], number>> = { date: 3, percent: 8 };
 
+/** The traits of the names given, each on its subject, made by a person on a day. */
 export function traitsOf(named: TraitName[], subjects: Subject[], by: string, on: Day, inDatabase: boolean): Trait[] {
   return named.map((t): Trait => {
     const subject = subjects.find((s) => s.id === t.subject) ?? null;

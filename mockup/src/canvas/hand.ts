@@ -33,7 +33,9 @@ function snapped(f: Front, q: Point, k: number): Point {
 /** Where the ground of each plant on an image of several ends, as shares of its width. */
 export const cutsOf = (f: Front): number[] => f.c.within ? [] : f.image.note.cuts ?? f.image.plants.slice(1).map((_, i) => (i + 1) / f.image.plants.length);
 
+/** Put a drawn shape on the image, or onto the shape being changed. */
 const commit = (at: At) => { const { editing } = useApp.getState().canvas; if (editing) reshape(editing, { at }); else draw(at); };
+/** Close the polygon being drawn, where it has three points or more. */
 export function closePolygon(): void {
   const { draft } = useApp.getState();
   if (draft?.kind !== "polygon" || draft.points.length < 3) return;

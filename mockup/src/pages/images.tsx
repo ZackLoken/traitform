@@ -1,3 +1,4 @@
+/** The page of the images in view. */
 import { useMemo } from "react";
 
 import { go, turn } from "../app/store";
@@ -15,6 +16,7 @@ const FINDS: [string, (n: ImageNote) => unknown, string][] = [
   ["unreadable", (n) => n.unreadable, "Unreadable"], ["no date", (n) => n.undated, "No capture date"], ["not matched", (n) => n.unmatched === "never", "Not matched"], ["unmatched", (n) => n.unmatched === "none near", "Match no plant"], ["no scale", (n) => n.scale === "none", "No scale"],
   ["scale not reviewed", (n) => n.scale === "by agent", "Scale not reviewed"], ["one plant along", (n) => n.plant?.better, "Match is better one plant along"], ["blurred", (n) => n.blurred, "Blurred or dark"], ["removed", (n) => n.removed, "Removed"],
 ];
+/** What is wrong with an image, in words. */
 const saysOf = (n: ImageNote): string => FINDS.filter(([, test]) => test(n)).map(([, , words]) => words).join(", ");
 
 /** Every image in view as its id, made as a row only when it is looked at. */
@@ -33,6 +35,7 @@ function idsIn(p: Program, captures: Capture[], find?: string): string[] {
 
 const KINDS: Record<string, Raster["kind"][]> = { orthomosaic: ["Orthomosaic"], height: ["Canopy height model", "Surface model", "Ground model"], cloud: ["Point cloud"]};
 
+/** The images in view, by dataset, capture, orchard or image. */
 export function Images() {
   const { p, here, v, states } = useAll();
   const dataset = !here.by && here.of ? here.of : undefined;
@@ -114,8 +117,11 @@ function OneSet({ p, d, captures, states, on }: { p: Program; d: Dataset; captur
     </section>
   );
 }
+/** The image that stands for a capture. */
 const firstOf = (c: Capture): string => imageId(c.id, Math.min(6, c.count - 1));
+/** How a capture was taken, in a word. */
 const words = (from: Capture["from"]): string => ({ hand: "Handheld", "golf cart": "Cart", drone: "Drone", lab: "Bench" })[from];
+/** The days of some captures, as one day or from one to another. */
 function spanOfDays(all: Capture[]): string {
   const days = all.map((c) => c.day).sort();
   return !days.length ? "" : days.length === 1 || days[0] === days[days.length - 1] ? day(days[0]) : `${day(days[0])} to ${day(days[days.length - 1])}`;
@@ -127,6 +133,7 @@ function OneImage({ p, id }: { p: Program; id: string }) {
   const wrong = n ? saysOf(n) : "";
   return <div className="caption">{image && !n?.undated ? <Shot id={id} /> : <span className="pic-name"><Name of={ref("image", id)} /></span>}<span className={wrong ? (n?.unreadable || n?.unmatched || n?.undated ? "warn" : "soft") : ""}>{wrong || (image && (image.plants.length === 1 ? plotName(index(p).plant.get(image.plants[0]) as never) : image.plants.length ? several(image.plants.length, "plant") : "No plant"))}</span></div>;
 }
+/** The rows of one image: its file, capture, size and notes. */
 function ImageRows({ p, id }: { p: Program; id: string }) {
   const image = imageAt(p, index(p).capture.get(whereOf(id)[0]) as Capture, whereOf(id)[1]);
   const c = index(p).capture.get(image.capture) as Capture;

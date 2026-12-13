@@ -17,6 +17,7 @@ const changed = <T extends { id: string }>(all: T[], id: string, more: Partial<T
   all[at] = { ...all[at], ...more };
 };
 
+/** The large program with something wrong in each part, for the walk to find. */
 export function troubledProgram(names: Names, photos: Photo[]): Program {
   const large = largeProgram(names, photos);
   const p: Program = { ...large, id: "trouble", notes: new Map(large.notes), excluded: new Map(large.excluded) };

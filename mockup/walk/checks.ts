@@ -1,3 +1,4 @@
+/** The checks of the cells, pages, looks, counts and commands. */
 import type { Carrier } from "../src/states/cells.ts";
 import { type Cell, CELLS, COMMANDS, NOT_OFFERED, PAGES, PANES } from "./order.ts";
 import { type Answer, type Asked, commandsShown, findState, hollow, type Shown, sight, spoiled, wordsOfPage } from "./see.ts";
@@ -6,7 +7,9 @@ import type { Seat, To } from "./window.ts";
 /** One thing asked and what came of it: nothing wrong when it holds. */
 export interface Line { kind: string; where: string; name: string; wrong: string | null; how?: string }
 const PANE = new Set(PANES.map((x) => x.id));
+/** The page a program opens on. */
 const homeOf = (program: string): string => (program === "first" ? "projects" : "project/overview");
+/** The address of a page or of a pane over the first page. */
 const addressOf = (seat: Seat, at: string): To => (PANE.has(at) ? { page: homeOf(seat.program), panes: [at] } : { page: at });
 
 /** The words of a cell with its braces filled, worked out from the file and not by the application. */
@@ -166,6 +169,7 @@ export async function views(seat: Seat): Promise<To[]> {
     ...each("results/evaluation", kinds.evaluations), ...each("project/plant", kinds.plants), ...each("project/orchard", kinds.orchards),
   ];
 }
+/** An address in words. */
 const sayTo = (to: To): string => [to.page, to.ask && `with ${to.ask} open`, to.by, to.of, to.panes && `with ${[to.panes].flat().join(" and ")}`].filter(Boolean).join(" ");
 /** Every page at one width: nothing cut, spilled or laid over something else, and no error said. */
 export async function looks(seat: Seat): Promise<Line[]> {
@@ -201,6 +205,7 @@ const column = (seat: Seat, name: string): Promise<Record<string, number>> => se
   }
   return found;
 }, name);
+/** The sum of some numbers. */
 const sum = (all: number[]): number => all.reduce((n, x) => n + x, 0);
 
 /** Counts read off the screen under one orchard, under one year and under all, held to each other. */
@@ -301,6 +306,7 @@ export async function commands(seat: Seat, into: Map<string, Tried[]>): Promise<
   }
 }
 const KEYS: Record<string, string> = { up: "Up", down: "Down", left: "Left", right: "Right", space: "Space", enter: "Enter", delete: "Delete" };
+/** A key as the sheet writes it. */
 const keyed = (key: string): string => key.split("+").map((x) => KEYS[x.toLowerCase()] ?? (x.length === 1 ? x.toUpperCase() : x)).join("+");
 /** The commands that only some layouts have, by the sheet's own words for them. */
 const ONLY_IN: Record<string, string[]> = { Dock: ["B", "C"] };

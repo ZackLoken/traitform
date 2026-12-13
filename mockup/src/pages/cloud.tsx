@@ -1,3 +1,4 @@
+/** The page of a point cloud or a height model. */
 import { type ReactNode, useMemo, useState } from "react";
 
 import { turn, useApp } from "../app/store";
@@ -17,13 +18,16 @@ import { Section, useAll } from "./kit";
 
 const HINTS: Record<string, string> = { "Move top": "Drag the top line in the slice", "Move ground": "Drag the lower line in the slice", Cut: "Drag a line between both plants, from above", "Classify points": "Drag over the part of the plant to classify" };
 
+/** What the page shows where there is no point cloud and no height model. */
 const NONE = <div className="empty"><div><h1>No point cloud and no height model</h1></div></div>;
+/** The page of a point cloud or a height model, at the plant in hand. */
 export function CloudPage() {
   const { p, here, v } = useAll();
   const r = cloudInHand(p, here, v);
   const o = index(p).orchard.get(r?.orchard ?? "");
   return r && o ? <Plant r={r} o={o} /> : NONE;
 }
+/** A plant of a raster, seen from a round about it, with its height to accept, reject or set. */
 function Plant({ r, o }: { r: Raster; o: Orchard }) {
   const { p, here, states } = useAll();
   const tool = useApp((s) => s.canvas.tool);

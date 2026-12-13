@@ -7,7 +7,9 @@ import { imagesIn, lost, many, misplaced, st, type State, type View, when } from
 /** The states the pages of the labels, the models and the results show. */
 
 const inView = (p: Program, v: View, id: string): boolean => { const c = index(p).capture.get(id); return !!c && (v.captures.includes(c) || v.maps.includes(c)); };
+/** The labelings of the captures in view. */
 export const labelingsIn = (p: Program, v: View): Labeling[] => p.labelings.filter((l) => inView(p, v, l.capture));
+/** The captures among some that are not found. */
 const missing = (p: Program, captures: string[]): Capture[] => lost(p, captures.flatMap((id) => index(p).capture.get(id) ?? []));
 const toLost = { page: "project/images", by: "dataset", find: "not found" };
 
@@ -27,6 +29,7 @@ export function firstImage(p: Program, v: View): string | undefined {
   return flagged?.image ?? (open ? imageId(open.capture, owedBy(p, open)[0]) : l ? imageId(l.capture, l.images[0]) : v.captures[0] && imageId(v.captures[0].id, 0));
 }
 
+/** The states of the image in front. */
 export function canvas(p: Program, here: Here, v: View): State[] {
   const image = imageOf(p, here.of ?? firstImage(p, v) ?? "");
   if (!image) return when(!p.captures.length, "Image/none");
@@ -92,10 +95,13 @@ export function treeIn(p: Program, r: Raster, asked?: string): string {
   const late = own.slice(Math.floor(own.length / 2));
   return (own.find((x) => x.id === asked) ?? late.find((x) => touching(p, x)) ?? late[0])?.id ?? "";
 }
+/** The point cloud or height model in hand, or the newest one in view. */
 export const cloudInHand = (p: Program, here: Here, v: View): Raster | undefined =>
   index(p).raster.get(here.of ?? "") ?? p.rasters.filter((r) => r.kind === "Point cloud" && v.ids.has(r.orchard)).slice(-1)[0] ?? p.rasters.filter((r) => r.kind !== "Orthomosaic" && v.ids.has(r.orchard))[0];
+/** Whether a plant has too few points in a point cloud for its height. */
 export const tooFew = (p: Program, plant: string): boolean => p.traits.some((t) => methodNow(p, t.id)?.how === "points" && yearsOf(p).some((y) => resultOf(p, t.id, y).values.some((v) => v.plant.id === plant && v.blank === "Too few points in the cloud to measure")));
 
+/** The states of the point cloud in hand. */
 export function cloud(p: Program, here: Here, v: View): State[] {
   const r = cloudInHand(p, here, v);
   if (!r) return [];
@@ -113,6 +119,7 @@ export function cloud(p: Program, here: Here, v: View): State[] {
   ];
 }
 
+/** The states of the review queue. */
 export function queue(p: Program, _: Here, v: View): State[] {
   const all = queueOf(p).filter((w) => inView(p, v, whereOf(w.image)[0]));
   const sets = p.proposals.filter((q) => inView(p, v, q.capture));
@@ -133,6 +140,7 @@ export function queue(p: Program, _: Here, v: View): State[] {
   ];
 }
 
+/** The states of the subjects. */
 export function subjects(p: Program): State[] {
   return [
     ...when(!p.subjects.length, "Subject/none"), ...when(p.subjects.length > 1, "Subject/many", { n: p.subjects.length }),
@@ -153,6 +161,7 @@ export function subjects(p: Program): State[] {
   ];
 }
 
+/** The states of the labelings in view. */
 export function labels(p: Program, _: Here, v: View): State[] {
   const own = labelingsIn(p, v);
   const shown = own.reduce((n, l) => n + l.images.length, 0);
@@ -172,6 +181,7 @@ export function labels(p: Program, _: Here, v: View): State[] {
   ];
 }
 
+/** The states of the training runs. */
 export function runs(p: Program): State[] {
   const twinned = new Set(p.runs.filter((r) => p.runs.some((x) => x !== r && x.n === r.n)).map((r) => r.id));
   return [
@@ -190,6 +200,7 @@ export function runs(p: Program): State[] {
   ];
 }
 
+/** The states of a training run or sweep. */
 export function run(p: Program, here: Here): State[] {
   const w = p.sweeps.find((x) => x.id === here.of);
   if (w) {
@@ -218,6 +229,7 @@ export const taught = (p: Program, asked?: string): Trait | undefined => {
   const can = p.traits.filter((t) => t.subject && (open.has(t.subject) || methodNow(p, t.id)) && ((methodNow(p, t.id)?.how ?? "model") === "model" || !p.models.length));
   return can.find((t) => t.id === asked) ?? can.find((t) => p.models.some((m) => m.subject === t.subject && (m.task === "keypoints" || m.task === "segmentation"))) ?? can.find((t) => p.models.some((m) => m.subject === t.subject)) ?? can.find((t) => methodNow(p, t.id)?.how === "model") ?? can[0];
 };
+/** The states of a new training run. */
 export function newRun(p: Program, here: Here): State[] {
   const t = taught(p, here.of);
   if (!t) return [];
@@ -251,6 +263,7 @@ export function newRun(p: Program, here: Here): State[] {
   ];
 }
 
+/** The states of the models. */
 export function models(p: Program): State[] {
   return [
     ...when(!p.models.length, "Model/none"), ...when(p.models.length > 1, "Model/many", { n: p.models.length }),
@@ -274,6 +287,7 @@ export function neverSaw(p: Program, id: string): string[] {
   const from = r.labelings.flatMap((l) => index(p).capture.get(p.labelings.find((x) => x.id === l)?.capture ?? "") ?? []);
   return p.orchards.filter((o) => o.listed && grows(o, s.crop) && !from.some((c) => c.orchard === o.id)).map((o) => orchardName(p, o.id));
 }
+/** The states of a model. */
 export function model(p: Program, here: Here): State[] {
   const m = index(p).model.get(here.of as string);
   if (!m) return [];
@@ -298,11 +312,13 @@ export function latestOf(p: Program, x: Inference, n: number): string[] {
   }
   return read.slice(-n).reverse();
 }
+/** The state that names an inference run by its model. */
 const passName = (p: Program, id: string): State => {
   const x = index(p).inference.get(id);
   const m = x && index(p).model.get(x.model);
   return st("Inference run/same_name", { n: String(m?.n), name: subjectName(p, m?.subject ?? ""), date: day(x?.on ?? TODAY) }, { on: ref("inference", id), title: true, go: { page: "inference/runs", of: id } });
 };
+/** The states of the inference runs in view. */
 export function inferences(p: Program, here: Here, v: View): State[] {
   const own = passesIn(p, v);
   const hand = latest(p, v, here.of);
@@ -337,10 +353,12 @@ export function readingNow(p: Program, here: Here, v: View): { m: Model; all: Ca
   const all = visitsFor(p, v, m).sort((a, b) => +(fresh(b) > 0) - +(fresh(a) > 0) || (a.day < b.day ? 1 : -1));
   return { m, all, captures: all.filter((c) => fresh(c) > 0 && !lost(p, [c]).length && !out.has(c.id)), fresh };
 }
+/** The states of a new inference run. */
 export const newInference = (p: Program, here: Here, v: View): State[] => {
   const m = readerIn(p, here, v);
   return [...when(!m, "Model/none"), ...when(m, "Model/one", { n: String(m?.n) }, { title: true })];
 };
+/** The states of the predictions in view. */
 export function predictions(p: Program, _: Here, v: View): State[] {
   const own = passesIn(p, v);
   return [
@@ -355,8 +373,10 @@ export function predictions(p: Program, _: Here, v: View): State[] {
   ];
 }
 
+/** How many values of a trait the orchards and years in view hold. */
 export const measuredIn = (p: Program, t: Trait, v: View): number => v.years.reduce((n, y) => n + resultOf(p, t.id, y).values.filter((x) => x.n !== null && v.ids.has(x.plant.orchard)).length, 0);
 
+/** The states of the list of results. */
 export function results(p: Program, _: Here, v: View): State[] {
   const here = p.traits.filter((t) => v.orchards.some((o) => grows(o, t.crop)));
   const measured = here.filter((t) => measuredIn(p, t, v));
@@ -379,6 +399,7 @@ export function tooClose(p: Program, t: Trait, v: View): number {
   return n > 1 ? n : 0;
 }
 
+/** The states of a trait's results. */
 export function result(p: Program, here: Here, v: View): State[] {
   const t = index(p).trait.get(here.of ?? "");
   if (!t) return [];
@@ -410,6 +431,7 @@ export function result(p: Program, here: Here, v: View): State[] {
   ];
 }
 
+/** The states of an evaluation. */
 export function evaluation(p: Program, here: Here): State[] {
   const e = p.evaluations.find((x) => x.id === here.of) ?? p.evaluations[0];
   if (!e) return [];
@@ -425,6 +447,7 @@ export function evaluation(p: Program, here: Here): State[] {
     ...own.map((x) => st("Evaluation/same_name", { name: nameOf(p, ref("trait", t.id)), date: day(x.on) }, { on: ref("evaluation", x.id), title: true, go: { page: "results/evaluation", of: x.id } })),
   ];
 }
+/** The plants of an evaluation that are beyond the tolerance, the farthest first. */
 export const missesOf = (p: Program, id: string) => {
   const e = p.evaluations.find((x) => x.id === id);
   const t = e && index(p).trait.get(e.trait);
@@ -463,6 +486,7 @@ export interface Half { kind: string; id: string; rest?: string }
 /** A side of a comparison, as the address writes it: its kind, its id, and what of it. */
 export const sideIn = (text?: string): Half | null => { const m = /^([a-z]+):([^/]+)(?:\/(.+))?$/.exec(text ?? ""); return m ? { kind: m[1], id: m[2], rest: m[3] } : null; };
 
+/** A side of a comparison as it is written in the address. */
 export const sideOf = (s: Half | null): string | undefined => (s ? `${s.kind}:${s.id}${s.rest ? `/${s.rest}` : ""}` : undefined);
 /** The two things compared: the ones in the address, or two versions of the first labels that have them, or two models. */
 export function pairIn(p: Program, here: Here): [Half | null, Half | null] {
@@ -472,6 +496,7 @@ export function pairIn(p: Program, here: Here): [Half | null, Half | null] {
   const [one, two] = p.models;
   return one && two ? [{ kind: "model", id: one.id }, { kind: "model", id: two.id }] : [null, null];
 }
+/** The states of a comparison. */
 export function compare(p: Program, here: Here): State[] {
   const [a, b] = pairIn(p, here);
   if (!a || !b) return [];
@@ -483,6 +508,7 @@ export function compare(p: Program, here: Here): State[] {
   return both.length > 2 ? [st("Result/compared with another year or orchard", { n: [rho.toFixed(2), both.length] })] : [st("Result/no accession in both", {}, { go: { page: "project/orchards", by: "family" } })];
 }
 
+/** The states of the exports and of the dialog that exports. */
 export function exports(p: Program, here: Here, v: View): State[] {
   const picked = here.ask === "Export" ? p.traits.filter((t) => (here.about ?? "").split(",").includes(`result:${t.id}`)) : [];
   const held = (t: Trait): State[] => {
@@ -512,6 +538,7 @@ export function exports(p: Program, here: Here, v: View): State[] {
   ];
 }
 
+/** The states of the selections in view. */
 export function selections(p: Program, _: Here, v: View): State[] {
   const field = p.traits.filter((t) => methodNow(p, t.id)?.how === "field");
   const own = p.selections.filter((z) => v.ids.has(index(p).plant.get(z.plant)?.orchard ?? ""));

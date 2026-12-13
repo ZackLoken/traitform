@@ -1,3 +1,4 @@
+/** The dialog of each command that asks something before it acts. */
 import { ColumnForm, EvaluateForm, SweepForm } from "./judge";
 import type { ComponentType } from "react";
 

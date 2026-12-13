@@ -1,3 +1,4 @@
+/** Where the window is: the mockup's switches, the page, what it is of, the scope and the panes, read from and written to the address. */
 import { PAGES } from "../design";
 import type { ProgramId } from "../program";
 
@@ -40,9 +41,12 @@ export const PROGRAM_NAMES: Record<ProgramId, string> = { first: "Before the fir
 /** The versions and layouts there are so far. */
 export const DRAWN = { versions: [3], layouts: ["A"] as Here["layout"][] };
 
+/** The parts of a comma-separated value. */
 const listed = (text: string | null): string[] => (text ? text.split(",") : []);
+/** The page a program opens on. */
 export const homeOf = (program: ProgramId): string => (program === "first" ? "projects" : "project/overview");
 
+/** Where the window is, read from its address. */
 export function readHere(search: string): Here {
   const q = new URLSearchParams(search);
   const one = <T extends string>(key: string, all: readonly T[], otherwise: T): T => (all.includes(q.get(key) as T) ? (q.get(key) as T) : otherwise);
@@ -55,6 +59,7 @@ export function readHere(search: string): Here {
   };
 }
 
+/** The address of where the window is, leaving out what is not set. */
 export function writeHere(here: Here): string {
   const q = new URLSearchParams();
   for (const [key, value] of Object.entries(here)) {

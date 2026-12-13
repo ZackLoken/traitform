@@ -7,8 +7,10 @@ import { type Front, front, heldTo, openWaiting, paint, pickTool } from "./view"
 /** What a person's hand changes on an image. Each is one change, written over the image's own labels. */
 
 const labelsOf = (f: Front): Shape[] => f.layers.find((l) => l.kind === "labels")?.shapes ?? [];
+/** A ruling by the person at work, today. */
 const ruling = (what: Ruling["what"], p: Program): Ruling => ({ what, by: p.me ?? "", on: p.today });
 let made = 0;
+/** A new id for a shape drawn on the image in hand. */
 const newId = (f: Front): string => `n-${f.image.id}-${f.s.id}-${(made += 1)}`;
 
 /** Whether a labeling is the one of the image in hand: of its capture and subject, and the one that holds the image where one does. */
@@ -37,11 +39,12 @@ function over(f: Front, more: Edited): Partial<Program> {
   const edited = new Map(p.edited).set(key, { ...was, ...more, ruled: more.ruled || was?.ruled ? { ...was?.ruled, ...more.ruled } : undefined });
   return { edited, ...(more.labels || more.whole !== undefined ? { labelings: holding(p, c, image, s, f.shape, !(more.labels ?? []).some((x) => x.by === "agent" && !x.review)) } : {}) };
 }
+/** Write a change to the labels of the image in hand, kept as one step of History with the changes after it on that image. */
 const change = (f: Front, what: string, more: Edited): void => act((n) => (n === 1 ? what : `Changed ${n} labels on`), ref("image", f.image.id), () => over(f, more), `labels ${f.image.id}`);
 
-/** Put new shapes on the image with the value the next one gets, and take the last in hand. */
 /** Whether most of a polygon lies inside a box, so that it is drawn on that box. */
 const inBox = ([x, y, w, h]: [number, number, number, number], all: Point[]): boolean => all.length > 2 && all.filter(([a, b]) => a >= x && a <= x + w && b >= y && b <= y + h).length >= all.length * 0.7;
+/** Put new shapes on the image with the value the next one gets, and take the last in hand. */
 export function draw(...at: At[]): void {
   const f = front();
   if (!f || f.image.note.labels === "not loaded") return;
@@ -77,8 +80,11 @@ function nextKeypoint(f: Front, at: Point | null, occluded: boolean): void {
   if (occluded) useApp.setState((s) => ({ canvas: { ...s.canvas, occluded: false } }));
   turn({ at: id }, true);
 }
+/** Put the next keypoint of the item in hand at a place, occluded where that is switched on. */
 export const markKeypoint = (q: Point): void => { const f = front(); if (f?.s.points) nextKeypoint(f, q, !!useApp.getState().canvas.occluded); };
+/** Skip the next keypoint of the item in hand. */
 export const skipKeypoint = (): void => { const f = front(); if (f?.s.points) nextKeypoint(f, null, false); };
+/** Switch whether the next keypoint is marked occluded. */
 export const toggleOccluded = (): void => useApp.setState((s) => ({ canvas: { ...s.canvas, occluded: !s.canvas.occluded } }));
 /** A proposal or a prediction as the label it becomes. */
 const taken = (p: Program, x: Shape, more: Partial<Shape> = {}): Shape => ({ ...x, layer: "labels", review: ruling("Accepted", p), ...more });
@@ -91,6 +97,7 @@ function after(f: Front, from: Item): string {
   const held = heldTo(f, useApp.getState().canvas.only).filter((y) => isOpen(y) && y.x.id !== from.x.id);
   return (held.find((y) => y.layer.id === from.layer.id && y.n > from.n) ?? held.find((y) => y.layer.id === from.layer.id) ?? held.find((y) => y.n > from.n) ?? held[0])?.x.id ?? from.x.id;
 }
+/** Take an item of the image in hand into hand, where it is still on the image. */
 const goOn = (to: string): void => { if (front()?.items.some((y) => y.x.id === to)) turn({ at: to }, true); };
 /** Write a shape's new place or value, taking it into the labels where it is not one yet. */
 export function reshape(id: string, more: Partial<Pick<Shape, "at" | "value" | "plant">>): void {
@@ -148,6 +155,7 @@ function answer(f: Front, value: string): void {
   act((n) => (n === 1 ? `Labeled ${f.s.values.find((v) => v.id === value)?.name}:` : `Labeled ${n} images, the last one`), ref("image", f.image.id), (p) => ({ labelings: p.labelings.map((l) => (isFor(l, f) && l.asked ? beside(p, f, l, { ...l.asked, said: { ...l.asked.said, [f.image.i]: value } }) : l)) }), `whole ${f.s.id}`);
   toNextAsked(f);
 }
+/** Whether the second person answered an image of an asked labeling. */
 const answered = (asked: NonNullable<Labeling["asked"]>, i: number): boolean => !!asked.said?.[i] || !!asked.done?.includes(i);
 /** A labeling with what a second person gave so far. With the last of their images the two are laid side by side, those that differ first. */
 function beside(p: Program, f: Front, l: Labeling, asked: NonNullable<Labeling["asked"]>): Labeling {
@@ -184,6 +192,7 @@ export function rate(value: string, ruled?: Edited["ruled"]): void {
   const now = front();
   if (!was && now && isCompleted(now)) moveOn(now);
 }
+/** Whether a labeling of the image in hand holds two people's answers that differ on it. */
 const answersFor = (l: Labeling, f: Front): boolean => isFor(l, f) && isApart(l, f.image.i);
 /** Settle an image on one of two people's answers, or every image they still differ on. */
 export function settle(by: "first" | "second", all: boolean): void {
@@ -227,6 +236,7 @@ export function nextLayer(f: Front | null): { id: string; name: string; open: It
   if (!of) return null;
   return { id: of.id, open: open.filter((y) => y.layer.id === of.id), name: of.kind === "labels" ? "Agent labels" : of.model ? `Model ${of.model.n}'s predictions` : "Agent proposals" };
 }
+/** Accept every proposal or prediction of the next layer on the image in hand. */
 export function acceptAll(): void {
   const f = front();
   const layer = nextLayer(f);
@@ -272,6 +282,7 @@ export function makePolygons(subject: string, on?: { capture: string; images: nu
 }
 /** The labels that are picked: the item in hand where it is one, and those picked beside it. */
 export const picked = (f: Front | null): Shape[] => { const { also } = useApp.getState().canvas; return f ? labelsOf(f).filter((x) => x.id === f.item?.x.id || also.includes(x.id)) : []; };
+/** Remove the items picked on the image in hand. */
 export function remove(): void {
   const f = front();
   const gone = new Set(picked(f).map((x) => x.id));
@@ -309,9 +320,9 @@ export function isCompleted({ p, c, image, s }: Front): boolean {
   const at = l ? l.images.indexOf(image.i) : -1;
   return !!l && at >= 0 && at < l.completed && !l.byAgent.includes(image.i);
 }
-/** What the agent offers or wrote on an image and nobody has ruled on. A model's predictions are no offer: they stay whether or not the image is done. */
 /** Whether the image on the canvas stands completed, with nothing on it left to decide. */
 export const completedNow = (): boolean => { const f = front(); return !!f && isCompleted(f) && !unruled(f).length; };
+/** What the agent offers or wrote on an image and nobody has ruled on. A model's predictions are no offer: they stay whether or not the image is done. */
 export const unruled = (f: Front): Item[] => f.items.filter((y) => isOpen(y) && (y.layer.kind === "labels" || y.layer.kind === "proposals"));
 /** Say the image is done and go on to the next one that is not. Where something still waits for a person it asks once what becomes of all of it. */
 export function complete(all?: Ruling["what"]): void {
@@ -368,11 +379,13 @@ export function flag(): void {
 }
 /** The flag on the item in hand, or on the image where there is none. */
 export const flagHere = (f: Front | null): Flag | undefined => (f ? (f.item ? openFlag(f.p, f.item.x.id) : f.p.flags.find((x) => x.image === f.image.id && !x.shape && !x.resolved)) : undefined);
+/** Resolve the flag in hand, or the first open one on the image in hand. */
 export function resolveFlag(): void {
   const f = front();
   const one = flagHere(f) ?? f?.p.flags.find((x) => x.image === f.image.id && !x.resolved);
   if (f && one) act("Resolved a flag on", ref("image", f.image.id), (p) => ({ flags: p.flags.map((x) => (x.id === one.id ? { ...x, resolved: { by: p.me ?? "", on: p.today } } : x)) }));
 }
+/** Change the words of a flag. */
 export const sayFlag = (id: string, text: string): void => act("Edited a flag on", ref("image", front()?.image.id ?? ""), (p) => ({ flags: p.flags.map((x) => (x.id === id ? { ...x, text } : x)) }), `flag ${id}`);
 
 /** How many millimeters a line on the image is, which gives every size read off it. */
@@ -385,6 +398,7 @@ export function setScale(a: Point, b: Point, mm: number): void {
 }
 /** Where the ground of one plant ends and the next one's begins on an image of several. */
 export const setAreas = (image: string, cuts: number[]): void => act("Changed the plant positions on", ref("image", image), (p) => ({ notes: new Map(p.notes).set(image, { ...p.notes.get(image), cuts }) }), `areas ${image}`);
+/** Change the color of a value of a subject, or of the subject where no value is given. */
 export const setColor = (subject: string, value: string | null, color: string): void =>
   act("Changed a color of", ref("subject", subject), (p) => ({ subjects: p.subjects.map((s) => (s.id !== subject ? s : value ? { ...s, values: s.values.map((v) => (v.id === value ? { ...v, color } : v)) } : { ...s, color })) }), `color ${subject} ${value}`);
 /** Offer what images show of a subject and nobody has labeled. */

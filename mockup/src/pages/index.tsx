@@ -1,3 +1,4 @@
+/** The component that draws each page. */
 import type { ReactElement } from "react";
 
 import { useApp } from "../app/store";
@@ -22,6 +23,7 @@ const DRAWN_BY: Record<string, () => ReactElement | null> = {
   "inference/runs": Inferences, "inference/new": NewInference, "inference/predictions": Predictions,
   "results/traits": Traits_, "results/trait": Result_, "results/evaluation": Evaluation_, "results/selections": Selections, "results/exports": Exports, compare: Compare,
 };
+/** The page the address asks for. */
 export function Page() {
   const page = useApp((s) => s.here.page);
   const Drawn = DRAWN_BY[page];

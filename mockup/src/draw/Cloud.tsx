@@ -11,6 +11,7 @@ const [GROUND, LOW, OTHER, MINE, TUBE, NOISE] = [0, 1, 2, 3, 4, 5];
 const TALL = 3.5;
 export interface Stand { high: number; wide: number; points: P[]; slope: (x: number, y: number) => number; around: { x: Plant; at: [number, number]; high: number; wide: number }[]; counts: Record<number, number>; thin: boolean }
 
+/** A plant of a point cloud and its neighbors, as they are drawn, or nothing where the plant is not known. */
 function standOf(p: Program, r: Raster, o: Orchard, id: string, thin: boolean): Stand | null {
   const me = index(p).plant.get(id);
   if (!me) return null;
@@ -79,6 +80,7 @@ function eyeOf(w: number, h: number, s: Stand, [AZ, EL]: Round): Eye {
     return [w / 2 + (rx / depth) * f, h / 2 - (up / depth) * f, depth];
   };
 }
+/** A canvas of this size, drawn again when what it is drawn from changes. */
 function useDrawn(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void, on: unknown[]) {
   const ref = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
@@ -102,6 +104,7 @@ function Turned({ children }: { children: (round: Round, turning: boolean) => Re
 }
 /** The cloud with the plant in hand lit and its neighbors dim. */
 export const Points = ({ w, h, s }: { w: number; h: number; s: Stand }) => <Turned>{(round, turning) => <Dots w={w} h={h} s={s} round={round} some={turning ? 4 : 1} />}</Turned>;
+/** A point cloud drawn as dots, seen from a round about the plant. */
 function Dots({ w, h, s, round, some }: { w: number; h: number; s: Stand; round: Round; some: number }) {
   return useDrawn(w, h, (ctx) => {
     const eye = eyeOf(w, h, s, round);
@@ -129,6 +132,7 @@ function topAt(s: Stand, x: number, y: number, bare: boolean): number {
 }
 /** A height model as a surface, light where it is high. */
 export const Surface = (x: { w: number; h: number; s: Stand; bare: boolean; ground: boolean }) => <Turned>{(round, turning) => <Sheet {...x} round={round} fine={turning ? 2 : 1} />}</Turned>;
+/** A point cloud drawn as a surface, seen from a round about the plant, with or without its ground. */
 function Sheet({ w, h, s, bare, ground, round, fine }: { w: number; h: number; s: Stand; bare: boolean; ground: boolean; round: Round; fine: number }) {
   return useDrawn(w, h, (ctx) => {
     const eye = eyeOf(w, h, s, round);
@@ -164,6 +168,7 @@ function useOver(at: (e: PointerEvent) => [number, number], onEnd: ((a: [number,
     } : {},
   };
 }
+/** The span two corners make. */
 const spanOf = (a: [number, number], b: [number, number]): Span => [Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1])];
 
 export interface Lines { top: number; ground: number }
@@ -262,6 +267,7 @@ function told(s: Stand, set: Height | undefined): Stand {
 }
 /** How many points lie on and by a plant in its cloud, every class counted: the sum its key of classes shows. */
 export const pointsCounted = (p: Program, r: Raster, o: Orchard, id: string, thin: boolean): number => Object.values(once(p, `stand/${r.id}/${id}/${thin}`, () => standOf(p, r, o, id, thin))?.counts ?? {}).reduce((n, k) => n + k, 0);
+/** A plant of a point cloud as it is drawn, with the top and ground set on it, made once. */
 export const useStand = (p: Program, r: Raster, o: Orchard, id: string, thin: boolean, set?: Height): Stand | null => {
   const s = once(p, `stand/${r.id}/${id}/${thin}`, () => standOf(p, r, o, id, thin));
   return useMemo(() => s && told(s, set), [s, set]);

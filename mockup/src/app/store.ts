@@ -1,3 +1,4 @@
+/** The application's state: the program open, where the window is, History, and the moves that change them. */
 import { create } from "zustand";
 
 import { changed, emptyProgram, grownProject, historyOf, projectNow, largeProgram, type Names, pageOf, type Photo, type Program, type Ref, smallProgram, troubledProgram, watched } from "../program";
@@ -50,7 +51,9 @@ type Made = Pick<App, "program" | "past" | "ahead">;
 const made = new Map<string, Made>();
 /** Each program as it was first made here. */
 const bare = new Map<string, Made>();
+/** The key a made program is kept under. */
 const keyOf = (here: Here): string => `${here.program}/${here.photos}/${here.project ?? ""}`;
+/** The program of an address, made once and then kept. */
 function programOf(here: Here): Made {
   const key = keyOf(here);
   const taken = here.photos === "drawn" ? [] : photos;
@@ -160,6 +163,7 @@ export function turn(more: Partial<Omit<To, "page">>, over = false): void {
   window.history[over ? "replaceState" : "pushState"]({ depth: over ? depth : depth + 1 }, "", writeHere(next));
   useApp.setState((s) => ({ here: next, depth: over ? depth : depth + 1, ...opened(s, here, next) }));
 }
+/** Go back to where the window was. */
 export const back = (): void => window.history.back();
 
 /** Turn one of the mockup's own switches. Another program opens on its own first page. */
@@ -171,6 +175,7 @@ export function change(more: Partial<Pick<Here, "version" | "layout" | "program"
   useApp.setState(({ last, wide }) => ({ ...fresh, here: next, ...now, depth: 0, last: more.program ? {} : last, wide: more.program ? (now.program.column ?? PANE) : wide }));
 }
 
+/** Open a pane, or shut it where it is open. */
 export const pane = (id: string): void => {
   const { here } = useApp.getState();
   turn({ panes: here.panes.includes(id) ? here.panes.filter((x) => x !== id) : [...here.panes, id] });
@@ -181,7 +186,9 @@ export function addPerson(name: string): void {
   useApp.setState(({ program }) => ({ program: changed(program, { me: id, people: [...program.people, { id, name, team: "", maySend: false }] }) }));
   keep();
 }
+/** Change who is at work. */
 export const setMe = (me: string): void => { useApp.setState(({ program }) => ({ program: changed(program, { me }) })); keep(); };
 /** Open a command's dialog over the page, on the things it is about. Going on from the page shuts it. */
 export const ask = (name: string, about: Ref[] = [], more: string[] = []): void => turn({ ask: name, about: [...about.map((x) => `${x.kind}:${x.id}`), ...more].join(",") || undefined }, true);
+/** Shut the dialog over the page. */
 export const shut = (): void => turn(SHUT, true);

@@ -1,3 +1,4 @@
+/** The canvas of an image: the picture, the layers drawn on it, and the hand that draws and moves. */
 import { Flag as FlagIcon } from "lucide-react";
 import { type PointerEvent, useEffect, useMemo, useRef } from "react";
 
@@ -11,6 +12,7 @@ import { clickAt, cursorAt, cutsOf, drawnItems, dropAll, letGo, press, pull, can
 import { openItem } from "./edit";
 import { type Front, tintsOf } from "./view";
 
+/** Points as an SVG points list. */
 const points = (all: Point[]): string => all.map((x) => x.join(",")).join(" ");
 /** What to do with the tool in hand, for a tool a click alone does not explain. */
 const HINTS: Record<string, string> = {

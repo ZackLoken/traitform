@@ -10,6 +10,7 @@ export function noise(a: number, b = 0, c = 0): number {
 export const spread = (a: number, b = 0, c = 0): number =>
   (noise(a, b, c) + noise(b + 7, a, c + 1) + noise(c + 3, b, a + 5) - 1.5) * 1.35;
 
+/** A seed made from words. */
 export function seedOf(text: string): number {
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);

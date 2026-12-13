@@ -21,10 +21,13 @@ export function empties(p: Program, o: Orchard): { plot: number; row: number; co
   });
 }
 
+/** The images of a plant, made once. */
 export const plantImages = (p: Program, x: Plant): Image[] =>
   once(p, `images/${x.id}`, () => imagesOfPlant(p, x).flatMap(({ capture, at }) => at.map((i) => imageAt(p, capture, i))));
 
+/** The subject of an id. */
 const subjectOf = (p: Program, id: string) => index(p).subject.get(id) as Subject;
+/** The capture of a labeling. */
 const captureOfLabeling = (p: Program, l: Labeling) => index(p).capture.get(l.capture) as Capture;
 
 /** How many labels a labeling holds, and how many have each value. */
@@ -58,6 +61,7 @@ export const shapesIn = (p: Program, s: Subject): [Drawn, number][] => once(p, `
   }
   return SHAPES.flatMap(({ id }): [Drawn, number][] => { const k = n.get(id) ?? 0; return k ? [[id, k]] : []; });
 });
+/** How many labels some labelings hold. */
 export const labelCount = (p: Program, all: Labeling[]): number => all.reduce((n, l) => n + labelsIn(p, l).n, 0);
 /** The labels the agent wrote that nobody has looked at. */
 export const unreviewed = (p: Program, l: Labeling): number =>
@@ -75,6 +79,7 @@ export function offeredIn(p: Program, id: string): { open: number; ruled: number
   });
 }
 
+/** The subject an image is labeled for, or the first of its scene. */
 const subjectHere = (p: Program, image: string): string => { const [of] = whereOf(image); const c = index(p).capture.get(of); return (p.labelings.find((l) => l.capture === of)?.subject ?? p.subjects.find((s) => s.scene === c?.scene)?.id) as string; };
 export interface Waiting { image: string; subject: string; why: string; sure: number; /** Where its kind stands in the queue, the first kind 0. */ rank: number }
 /** The images a person should look at next: flags, then what two people differ on, what was asked of you and proposals, and then what the model is least certain of, each kind in its own order. */
@@ -154,6 +159,7 @@ export function historyOf(p: Program): Deed[] {
   return all.sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : 0)).map((x, i) => ({ ...x, id: `h${i + 1}` }));
 }
 
+/** The subjects a model can be trained on: those of a trait measured by a model, or labeled for one with no method yet. */
 export const trainable = (p: Program): Subject[] => p.subjects.filter((s) => p.traits.some((t) => { const how = methodNow(p, t.id)?.how; return t.subject === s.id && (how ? how === "model" || how === "custom" : p.labelings.some((l) => l.subject === s.id && l.completed > 0)); }));
 /** The images of the review queue whose captures are in the orchards and years in view. */
 export const queueIn = (p: Program, captures: Capture[]): Waiting[] => { const ids = new Set(captures.map((c) => c.id)); return queueOf(p).filter((w) => ids.has(whereOf(w.image)[0])); };

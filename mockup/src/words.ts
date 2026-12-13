@@ -1,3 +1,4 @@
+/** The words of the application: numbers, plurals, the states' words from `program.yaml`, and what a word means. */
 import { cellOf } from "./design";
 
 /** What fills the braces of a state's words: each brace takes the next of its own list. */
@@ -8,7 +9,9 @@ export interface Fills {
   why?: string;
 }
 
+/** A value as a list. */
 const listed = <T>(x: T | T[] | undefined): T[] => (x === undefined ? [] : Array.isArray(x) ? x : [x]);
+/** A number with its thousands marked, or words as they are. */
 export const count = (n: number | string): string =>
   typeof n === "number" ? n.toLocaleString("en-US") : n;
 

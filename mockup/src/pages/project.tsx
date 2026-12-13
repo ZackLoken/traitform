@@ -1,3 +1,4 @@
+/** The pages of the project: the list of projects, the overview, the orchards, an orchard and a plant. */
 import { Check } from "lucide-react";
 import { Fragment, useMemo } from "react";
 
@@ -14,6 +15,7 @@ import { Menu, MenuItem } from "../ui/Menu";
 import { count, say, several } from "../words";
 import { Empty, Section, useAll } from "./kit";
 
+/** The list of projects, with the one in hand. */
 export function Projects() {
   const { p, here, states } = useAll();
   const hand = p.projects.find((x) => x.id === here.of)?.id ?? p.open;
@@ -55,6 +57,7 @@ function readIn(p: Program, c: Capture): number {
   return Math.min(c.count, read + [...labeled].filter((i) => i >= read).length);
 }
 
+/** The overview of the project: what it holds and what waits. */
 export function Overview() {
   const { p, v, here, states } = useAll();
   useHand(null);
@@ -120,9 +123,11 @@ export function Overview() {
   );
 }
 
+/** How many images of an orchard some captures hold. */
 const imagesAt = (p: Program, orchard: string, ids: Set<Capture>): number => imagesIn(p.captures.filter((c) => c.orchard === orchard && ids.has(c)));
 const FINDS: Record<string, (p: Program, x: Plant) => boolean> = { "no accession": (_, x) => !x.accession, "not in the database": (_, x) => !!x.gone, dead: (_, x) => x.state === "dead" };
 
+/** The orchards in view, by orchard, plant, accession or family. */
 export function Orchards() {
   const { p, here, v, states } = useAll();
   const by = here.by ?? "orchard";
@@ -195,6 +200,7 @@ export function Orchards() {
 
 /** What an orchard's plants can be colored by, with the key to it. */
 interface Coloring { color: (x: Plant) => string | null; tell: (x: Plant) => string; write?: (x: Plant) => string; key: React.ReactNode }
+/** The colors of an orchard's plants by a choice: their accession, family, trait value or state. */
 function coloring(p: Program, o: Orchard, by: string, year?: number): Coloring {
   const plants = index(p).plantsIn.get(o.id) ?? [];
   const [kind, id] = by.split(":");
@@ -231,7 +237,9 @@ function coloring(p: Program, o: Orchard, by: string, year?: number): Coloring {
   return { color: (x) => (n.get(x.id) ? paint({ n: n.get(x.id) } as never) : null), tell: (x) => several(n.get(x.id) ?? 0, "image"), write: (x) => String(n.get(x.id) ?? 0), key: n.size ? <Ramp from="1" to={several(most, "image")} /> : <span className="soft">No plants with images</span> };
 }
 
+/** The plots of an orchard that lie in a gap of its orthomosaics. */
 const inGap = (p: Program, o: string) => new Set(p.rasters.filter((r) => r.orchard === o && r.kind === "Orthomosaic").flatMap((r) => r.gaps));
+/** The page of one orchard: its map, its plants and its rasters. */
 export function Orchard_() {
   const { p, here, v, states } = useAll();
   const o = index(p).orchard.get(here.of as string) as Orchard;
@@ -297,6 +305,7 @@ export function Orchard_() {
   );
 }
 
+/** The page of one plant: where it stands, its accession and its values. */
 export function Plant_() {
   const { p, here, states } = useAll();
   const x = index(p).plant.get(here.of as string) as Plant;

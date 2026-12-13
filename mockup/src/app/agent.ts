@@ -13,6 +13,7 @@ export function pass(make: (p: Program) => Partial<Program>): void {
   useApp.setState(({ program }) => ({ program: changed(program, make(program)) }));
   keep();
 }
+/** The conversation asked for, or the newest one. */
 export const chatNow = (p: Program, id?: string): Chat | undefined => p.chats.find((c) => c.id === id) ?? p.chats[0];
 /** Put words into the conversation in hand, or into a new one where there is none. */
 function put(words: Message[], more: (p: Program) => Partial<Program> = () => ({}), name?: string): void {
@@ -24,6 +25,7 @@ function put(words: Message[], more: (p: Program) => Partial<Program> = () => ({
     return { ...more(p), chats: now ? withOne(p.chats, now.id, one) : [one, ...p.chats] };
   });
 }
+/** Start a new conversation, or take the empty one there is. */
 export function newChat(): void {
   const { program: p } = useApp.getState();
   const empty = p.chats.find((c) => !c.messages.length);
@@ -32,6 +34,7 @@ export function newChat(): void {
   useApp.setState({ chat: id });
   focusAsk();
 }
+/** Put the cursor in the field to ask the agent. */
 const focusAsk = (): void => { setTimeout(() => document.querySelector<HTMLInputElement>("[data-ask]")?.focus(), 0); };
 
 /** Where the agent takes a person, with the item it speaks of in hand. */
@@ -44,6 +47,7 @@ function show(p: Program, not?: string): { to: To; say: () => Message } | null {
     say: () => { const f = front(); return { from: "agent", text: ["Next: ", ref("image", w.image), f?.item ? `. Item ${f.item.n} of ${f.items.length}.` : ".", ...(flag ? [` ${personName(p, flag.by)}: ${flag.text}`] : [])] }; },
   };
 }
+/** Take the person to the next thing to look at and say what it is; false where there is none. */
 function lead(p: Program, not?: string): boolean {
   const one = show(p, not);
   if (!one) return false;
@@ -77,7 +81,9 @@ export function answer(text: string): void {
   if (!c?.waits) return;
   act(`Answered ${text.toLowerCase()} in the chat`, ref("chat", c.id), (q) => ({ chats: withOne(q.chats, c.id, { waits: undefined, messages: [...c.messages, { from: "agent", text: [c.waits ?? ""] }, { from: "person", text: [text] }, { from: "agent", text: [text === "Yes" ? "Added to the proposals." : "Not added."] }] }) }));
 }
+/** Whether the agent is at work in a conversation. */
 export const isWorking = (p: Program, id?: string): boolean => !!chatNow(p, id)?.working;
+/** Stop the agent in the conversation in hand, keeping the steps it completed. */
 export function stopAgent(): void {
   const { program: p, chat } = useApp.getState();
   const c = chatNow(p, chat);
@@ -130,6 +136,7 @@ function steps(p: Program): Next[] {
 }
 /** Whether the conversation goes on, and its next step. */
 export const agentLeft = (p: Program, at: number): number => (p.agentReady && p.open ? Math.max(0, steps(p).length - at) : 0);
+/** Take the next step of the agent's canned conversation, with its pane open. */
 export function agentNext(): void {
   const { program, stepped, here } = useApp.getState();
   const next = steps(program)[stepped];

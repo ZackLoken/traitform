@@ -22,20 +22,27 @@ export const subjectName = (p: Program, id: string): string => {
   const s = index(p).subject.get(id) as Subject;
   return shared(p.subjects.map((y) => y.name), s.name) ? `${index(p).crop.get(s.crop)?.name} ${s.name.toLowerCase()}` : s.name;
 };
+/** The name of a plant's plot, with its place in the plot where it shares one. */
 export const plotName = (x: Plant): string => `Plot ${x.plot}${x.of > 1 ? `.${x.nth}` : ""}`;
+/** The name of an orchard, with where it sits where that is known. */
 export const orchardName = (p: Program, id: string): string => {
   const o = index(p).orchard.get(id);
   return o ? `${o.name}${o.sits ? `, ${o.sits}` : ""}` : "";
 };
+/** The name of a person, of the agent or of SAM. */
 export const personName = (p: Program, id: string): string => (id === "agent" ? "Agent" : id === "sam" ? "SAM" : (index(p).person.get(id)?.name ?? ""));
+/** The name of a run or a sweep. */
 const runName = (p: Program, x: Run | Sweep): string => `${"trials" in x ? "Sweep" : "Run"} ${x.n}, ${subjectName(p, x.subject)}`;
+/** The name of a model. */
 export const modelName = (p: Program, m: Model): string => `Model ${m.n}, ${subjectName(p, m.subject)}`;
+/** A thing by its id. */
 const find = <T extends { id: string }>(all: T[], id: string): T | undefined => all.find((x) => x.id === id);
 
 /** The name of a thing, and of one that was taken out, the name it had. */
 export const nameOf = (p: Program, r: Ref): string => called(p, r) || (p.removed.find((x) => x.of.kind === r.kind && x.of.id === r.id)?.name ?? "");
 /** Whether a thing can still be opened by its name. */
 export const isHere = (p: Program, r: Ref): boolean => !!called(p, r);
+/** The name of a thing, by its kind. */
 function called(p: Program, { kind, id }: Ref): string {
   const at = index(p);
   switch (kind) {
@@ -131,6 +138,7 @@ export function pageOf(p: Program, { kind, id }: Ref): To {
   }
 }
 
+/** The plant database of a crop. */
 const databaseOf = (p: Program, crop?: string): Ref | null => { const db = index(p).crop.get(crop ?? "")?.database; return db ? ref("database", db) : null; };
 /** What each kind of thing rests on. A thing there are tens of thousands of is counted, never listed. */
 const RESTS: Partial<Record<Kind, (p: Program, id: string) => (Ref | null | undefined)[]>> = {
@@ -159,7 +167,9 @@ const RESTS: Partial<Record<Kind, (p: Program, id: string) => (Ref | null | unde
   agentplan: (p, id) => { const a = find(p.agentPlans, id); return a ? [ref("chat", a.chat), ...a.steps.map((s) => s.on)] : []; },
   file: (p, id) => [find(p.files, id)?.of],
 };
+/** The key of a thing: its kind and its id. */
 export const keyOf = (r: Ref): string => `${r.kind}:${r.id}`;
+/** Whether two references name the same thing. */
 export const same = (a?: Ref | null, b?: Ref | null): boolean => !!a && !!b && keyOf(a) === keyOf(b);
 
 /** What a thing was made from, the nearest first. */

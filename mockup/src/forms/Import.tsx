@@ -1,3 +1,4 @@
+/** The dialog that imports from the computer, a plant database or the field app. */
 import { useMemo, useState } from "react";
 
 import { act } from "../app/act";

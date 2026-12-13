@@ -27,6 +27,7 @@ export function NewProject() {
   );
 }
 
+/** The dialog that renames a project. */
 export function Rename() {
   const { p, on } = useAbout();
   const x = p.projects.find((y) => y.id === on?.id) ?? p.projects.find((y) => y.id === p.open);
@@ -174,6 +175,7 @@ export function Connect() {
     </Form>
   );
 }
+/** The dialog that signs in to a plant database with a code. */
 export function SignIn() {
   const { p } = useAbout();
   const [code, setCode] = useState("");

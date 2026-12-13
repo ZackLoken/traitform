@@ -23,20 +23,28 @@ const layered = (seat: Seat): Promise<To | null> => seat.ask((p) => {
   }
   return null;
 });
+/** The address of an image with labels in a shape, or nothing. */
 const drawnAs = (seat: Seat, how: string): Promise<To | null> => seat.page.evaluate((x) => {
   const { program: p } = window.mockup.app.getState();
   const l = p.labelings.find((y) => y.shape === x);
   return l ? { page: "annotate/image", of: `${l.capture}-${l.images[0] + 1}`, subject: l.subject } : null;
 }, how);
+/** How many shapes the canvas draws. */
 const shapes = (seat: Seat): Promise<number> => seat.page.locator(".stage-in [data-shape]").count();
+/** The drawing tools shown. */
 const tools = (seat: Seat): Promise<string[]> => seat.page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[data-tools] [data-command]")].filter((x) => x.getClientRects().length).map((x) => x.dataset.command as string));
+/** The page, thing and item of the address. */
 const here = (seat: Seat) => seat.page.evaluate(() => { const { here: h } = window.mockup.app.getState(); return { page: h.page, of: h.of, at: h.at }; });
+/** The id of the item in hand. */
 const heldId = (seat: Seat) => seat.page.evaluate(() => window.mockup.front()?.item?.x.id);
+/** The first text that says what it should not, with where, or null. */
 const said = (texts: Said[], wrong: RegExp, but?: (x: Said) => boolean): Found => {
   for (const x of texts) { const got = but?.(x) ? null : wrong.exec(x.text); if (got) return `${x.at} says "${x.text.slice(Math.max(0, got.index - 20), got.index + got[0].length + 20).replace(/\s+/g, " ")}"`; }
   return null;
 };
+/** How many words a text holds. */
 const words = (x: string): number => x.trim().split(/\s+/).filter((y) => /[A-Za-z]/.test(y)).length;
+/** Whether a program has a project with something in it. */
 const started = (at: At): boolean => !["first", "empty"].includes(at.program);
 
 const DO: Record<string, (at: At) => Promise<Found>> = {

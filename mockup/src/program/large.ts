@@ -1,3 +1,4 @@
+/** The field of the large program: its orchards, images, traits and labels, with the runs, models and inference runs that rest on them. */
 import { madeOf } from "./results";
 import { reached, VARIED } from "./going";
 import { trains } from "./params";
@@ -66,7 +67,9 @@ function runOf(p: Program, run: Omit<Run, "curve" | "id" | "best" | "score" | "l
   return { ...run, ...reached(run, run.epoch), id: `r-${run.subject}-${run.n}`, model: null, sweep: null, chose: run.n === 1 ? { tile: "1024" } : {}, labelings: from.map((l) => l.id), took: from.map((l) => l.completed) };
 }
 
+/** A day at most some days before today, where it would lie after today. */
 const atMost = (on: Day, days: number): Day => (on > TODAY ? later(TODAY, -days) : on);
+/** How many images some captures hold. */
 const total = (all: Capture[]): number => all.reduce((n, c) => n + c.count, 0);
 
 /** The orchards, images, traits and labels, with the runs, models and inference runs that rest on them. */

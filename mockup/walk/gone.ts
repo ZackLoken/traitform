@@ -7,6 +7,7 @@ import type { Seat } from "./window.ts";
 /** How many things each list of the program holds. */
 const sizes = (seat: Seat): Promise<string> => seat.page.evaluate(() => Object.entries(window.mockup.app.getState().program).flatMap(([k, y]) => (Array.isArray(y) && k !== "done" && k !== "past" ? [`${k} ${y.length}`] : [])).join(", "));
 
+/** What happens when a thing a page shows is taken away: each page says it is gone and leads on. */
 export async function gone(seat: Seat): Promise<Line[]> {
   const out: Line[] = [];
   const me = person(seat);

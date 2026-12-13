@@ -74,10 +74,12 @@ export const VARIED: Record<string, { name: string; unit: string; best: number; 
 };
 /** The score a value of a sweep comes to. */
 const tried = (w: Sweep, value: number): number => { const v = Object.values(VARIED).find((x) => x.name === w.over) ?? VARIED.rate; return Math.max(0.2, 0.87 - Math.abs(Math.log10(value / v.best)) * 0.17 + spread(seedOf(w.id), Math.round(value * 1e5)) * 0.006); };
+/** Whether a sweep has trials still to run. */
 export const isSweeping = (w: Sweep): boolean => w.trials.length < w.of;
 
 /** The images of each capture an inference run reads, from the first it had not read before, and how far it is. */
 export interface Span { capture: string; from: number; to: number; count: number }
+/** The images of each capture an inference run reads, from the first it had not read before, and how far it is. */
 export function spansOf(p: Program, x: { captures: string[]; done: number; skip?: Record<string, number> }): Span[] {
   let left = x.done;
   return x.captures.map((capture) => {

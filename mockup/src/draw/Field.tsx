@@ -35,6 +35,7 @@ interface Paint {
 }
 interface Spot { x: Plant; at: [number, number]; r: number }
 
+/** The map of an orchard at this size, with its plants, areas and pictures painted as asked. */
 function Map_({ w, h, paint }: { w: number; h: number; paint: Paint }) {
   const { orchard: o, color, lit, tell, write, onPick, mosaic, still, near, areas, onSome: pick, picking, open } = paint;
   const p = useApp((s) => s.program);
@@ -154,14 +155,17 @@ function Map_({ w, h, paint }: { w: number; h: number; paint: Paint }) {
     </>
   );
 }
+/** The map of an orchard, sized to its room. */
 export const Field = ({ className = "", ...paint }: Paint & { className?: string }) => <Sized className={`field ${paint.still ? "still" : ""} ${className}`}>{(w, h) => <Map_ w={w} h={h} paint={paint} />}</Sized>;
 
 /** Colors told apart on both grounds, for names with no order. */
 export const HUES = ["#8fb593", "#62b6c8", "#ffe08a", "#e6976b", "#b79ad6", "#dd8fae", "#9fc24d", "#7f9ae0", "#d8b48a", "#58c2a0"];
 /** Small to large in one hue, dark to light. */
 const RAMP = ["#21485a", "#2a6678", "#3b8da5", "#5fb3ca", "#94d3e4", "#c9edf6"];
+/** The color of a share of a ramp, from 0 to 1. */
 export const tone = (share: number): string => RAMP[Math.min(RAMP.length - 1, Math.max(0, Math.floor(share * RAMP.length)))];
 export const SIDE_HUES = { Training: "#6fa374", Validation: "#62b6c8", Holdout: "#ffe08a" } as const;
 /** What the colors of a ramp stand for. */
 export const Ramp = ({ from, to }: { from: string; to: string }) => <span className="ramp"><span>{from}</span>{RAMP.map((r) => <i key={r} style={{ background: r }} />)}<span>{to}</span></span>;
+/** A key of names, each with its color and any count. */
 export const Key = ({ all }: { all: [string, string, (number | string)?][] }) => <span className="keys">{all.map(([name, color, n]) => <span key={name}><i className="dot1" style={{ background: color }} />{name}{n !== undefined && <i className="n">{typeof n === "number" ? n.toLocaleString("en-US") : n}</i>}</span>)}</span>;

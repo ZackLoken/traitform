@@ -1,3 +1,4 @@
+/** The parameters of training and inference runs, each with its reason and the data it comes from. */
 import { type Day, day } from "./dates";
 import { imageAt, imageId } from "./images";
 import { cropOn, index } from "./look-up";
@@ -51,6 +52,7 @@ const imagesWith = (p: Program, subject: string): Record<Drawn, number> => {
   for (const l of p.labelings) if (l.subject === subject) n[shapeNow(p, l)] += l.completed;
   return n;
 };
+/** How many completed images of a subject's labels train a task. */
 const teaching = (p: Program, subject: string, task: Task): number => p.labelings.filter((l) => l.subject === subject && trains(p, l, task)).reduce((k, l) => k + l.completed, 0);
 /** Why the labels of a subject cannot teach a task, with what is missing. Nothing where they can. */
 export function cannotTeach(p: Program, s: Subject, task: Task): string | null {
@@ -74,9 +76,11 @@ export function suggestTask(p: Program, s: Subject): { task: Task; why: string }
   return { task, why: `${gives}${n} labeled images` };
 }
 
+/** A number of pixels, in words. */
 const px = (n: string): string => `${n} px`;
 /** Scenes whose things hang, so that a turned image shows what no image will. */
 const HANGS = ["branch", "cluster", "row"];
+/** The ids of a comma-separated list. */
 const listed = (ids: string): string[] => ids.split(",").filter(Boolean);
 
 /** Whether a labeling's labels train a task: by their shape, or by their keypoints for a keypoints run. */
@@ -181,6 +185,7 @@ export function choicesFor(p: Program, subject: string, run?: Run): Choice[] {
 }
 /** What a person changed, or what cannot be taken. */
 export const isChanged = (c: Choice): boolean => c.now !== c.given;
+/** The value of a choice, by its id. */
 export const nowOf = (all: Choice[], id: string): string => all.find((c) => c.id === id)?.now ?? "";
 
 /** What a run with these choices learns from. */
@@ -204,6 +209,7 @@ export function onSide(p: Program, find: string | undefined): Set<string> | null
 
 /** The GPU memory a run takes, in GB. */
 const memoryFor = (task: Task, tile: number, batch: number): number => MEMORY * (tile / TILE) ** 2 * (batch / (finds(task) ? 4 : 32));
+/** How much GPU memory a run with these choices needs, in GB. */
 export const memoryOf = (all: Choice[]): number => memoryFor(nowOf(all, "task") as Task, Number(nowOf(all, "tile")), Number(nowOf(all, "batch")));
 /** The GPU memory no run has taken, in GB. */
 export const freeMemory = (p: Program): number => Math.max(0, p.system.memory - p.system.used - p.runs.filter((r) => r.state === "running" || r.state === "stopping").reduce((n, r) => n + memoryOf(choicesFor(p, r.subject, r)), 0));

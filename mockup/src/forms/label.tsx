@@ -1,3 +1,4 @@
+/** The dialogs of labeling: completing an image with something still waiting, and asking the agent to propose labels. */
 import { useState } from "react";
 
 import { go } from "../app/store";

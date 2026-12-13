@@ -1,3 +1,4 @@
+/** The field of a program: its crops, orchards, accessions and plants, laid out from the names. */
 import { later, TODAY } from "./dates";
 import type { CropName, Names } from "./names";
 import { noise, seedOf } from "./rand";
@@ -12,8 +13,10 @@ export interface Planting {
 
 export interface Field { crops: Crop[]; orchards: Orchard[]; families: Family[]; accessions: Accession[]; plants: Plant[] }
 
+/** A crop that was found, with its database and whether the field app has it. */
 export const cropOf = ({ id, name }: CropName, database: string | null, inApp: boolean): Crop => ({ id, name, database, inApp, found: true });
 
+/** The numbers from 0 to n in an order a seed gives. */
 const shuffled = (n: number, seed: number): number[] =>
   Array.from({ length: n }, (_, i) => ({ i, k: noise(seed, i, 3) })).sort((a, b) => a.k - b.k).map((x) => x.i);
 
@@ -82,6 +85,7 @@ export function plantField(names: Names, crops: Crop[], plantings: Planting[], f
 }
 
 const orders = new Map<string, number[]>();
+/** The order of a block's plots, made once for each seed, block and size. */
 function orderIn(seed: number, block: number, n: number): number[] {
   const key = `${seed}/${block}/${n}`;
   const had = orders.get(key);

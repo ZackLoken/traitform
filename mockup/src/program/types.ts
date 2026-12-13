@@ -15,6 +15,7 @@ export type Kind =
 
 /** A thing of the program, named by its kind and its id. */
 export interface Ref { kind: Kind; id: string }
+/** A reference to a thing of a kind. */
 export const ref = (kind: Kind, id: string): Ref => ({ kind, id });
 
 /** Who did something, and when. */

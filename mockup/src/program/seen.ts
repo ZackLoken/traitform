@@ -8,6 +8,7 @@ import type { Capture, Image, Model, Plant, Program, Subject, Trait, Drawn } fro
  *  family and itself; an image shows that truth; a model reads the image with the error its score says. */
 
 const seeds = new Map<string, number>();
+/** The seed of some words, made once. */
 export const seed = (text: string): number => {
   let s = seeds.get(text);
   if (s === undefined) seeds.set(text, (s = seedOf(text)));
@@ -30,6 +31,7 @@ export const spotsOn = (p: Program, c: Capture, image: Image, plant: Plant): num
   const { bred, own } = standing(p, plant, SPOTS, captureYear(p, c));
   return levelOf(MIDDLE.rating[0] + MIDDLE.rating[1] * bred + MIDDLE.rating[2] * own, image, "leaf", 0, 5);
 };
+/** The level an image shows of a value of so many levels, near the true one. */
 const levelOf = (n: number, image: Image, of: string, at: number, most: number): number => Math.max(0, Math.min(most - 1, Math.round(Math.max(1, Math.min(most, n)) + spread(seed(image.id), seed(of), at) * 0.35) - 1));
 /** What a plant of a made-up program gives for a trait added here: its middle, and how far accessions and then plants lie from it. */
 export const MIDDLE = { rating: [2.4, 1.1, 0.5], count: [24, 6, 3], size: [18, 2.4, 1], percent: [50, 14, 6], "height or volume": [2.4, 0.5, 0.2], number: [12, 2, 1], "from the field": [12, 2, 1], category: [1, 0.6, 0.2], presence: [0.5, 0.4, 0.1] } as const;
@@ -58,6 +60,7 @@ function shareOn(p: Program, s: Subject, plant: Plant, on: Day): number {
 }
 
 interface Seen { n: number; by: number[] }
+/** The trait of a kind that a subject is measured for. */
 const traitOn = (p: Program, s: Subject, kind: Trait["kind"]): Trait | undefined => p.traits.find((t) => t.subject === s.id && t.kind === kind);
 
 /** How many objects of a subject an image shows, and how many have each value. Nothing is drawn for it. */

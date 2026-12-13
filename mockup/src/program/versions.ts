@@ -14,6 +14,7 @@ export function changesOf(l: Labeling, n: number): Changed[] {
   if (v?.was) return [];
   return [...l.images].sort((a, b) => noise(a, n, 5) - noise(b, n, 5)).slice(0, v?.changed ?? 0).map((i) => { const id = imageId(l.capture, i); const dice = noise(seedOf(id), n, 6); return { id, what: dice < 0.45 ? "added" : dice < 0.7 ? "removed" : "changed", at: noise(seedOf(id), n, 7) }; });
 }
+/** The value after another of a subject, round its list. */
 const nextValue = (s: Subject, id: string | null): string | null => (s.values.length > 1 ? s.values[(s.values.findIndex((v) => v.id === id) + 1) % s.values.length].id : id);
 
 /** What people had on an image at a version of its labeling, as what would put it there again. */

@@ -5,7 +5,9 @@ import type { Point, Shape } from "../program";
 export type At = Shape["at"];
 export type Box = [number, number, number, number];
 
+/** The box two corners make. */
 export const boxOf = (a: Point, b: Point): Box => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])];
+/** The box round a shape. */
 export function boundsOf(at: At): Box {
   if (at.box) return at.box;
   const all = at.polygon ?? (at.point ? [at.point] : (at.points ?? []).flatMap((x) => (x.at ? [x.at] : [])));
@@ -13,6 +15,7 @@ export function boundsOf(at: At): Box {
   const [xs, ys] = [all.map((q) => q[0]), all.map((q) => q[1])];
   return boxOf([Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]);
 }
+/** The middle of a shape's box. */
 export const middleOf = (at: At): Point => { const [x, y, w, h] = boundsOf(at); return [x + w / 2, y + h / 2]; };
 /** The ground a shape covers. A point covers none. */
 export function areaOf(at: At): number {
@@ -20,6 +23,7 @@ export function areaOf(at: At): number {
   const all = at.polygon ?? [];
   return Math.abs(all.reduce((n, [x, y], i) => { const [a, b] = all[(i + 1) % all.length]; return n + x * b - a * y; }, 0)) / 2;
 }
+/** The distance between two points. */
 export const apart = (a: Point, b: Point): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
 /** The place on a line nearest to a point. */
 function onLine(q: Point, a: Point, b: Point): Point {
@@ -52,10 +56,12 @@ export function moved(at: At, dx: number, dy: number, [w, h]: [number, number]):
   const points = at.points?.map((y) => ({ ...y, at: y.at && go(y.at) }));
   return at.box ? { box: [x + ex, y + ey, bw, bh], points } : at.point ? { point: go(at.point) } : { polygon: at.polygon?.map(go), points };
 }
+/** A point moved onto an image of this size. */
 export const inside = ([x, y]: Point, [w, h]: [number, number]): Point => [Math.max(0, Math.min(w, x)), Math.max(0, Math.min(h, y))];
 
 /** What of a shape a hand takes hold of: a corner or a side of a box, a point of a polygon, or the whole. */
 export type Hold = { kind: "box"; x: -1 | 0 | 1; y: -1 | 0 | 1 } | { kind: "point"; i: number } | { kind: "keypoint"; i: number } | { kind: "whole" };
+/** What of a shape a hand at a point takes hold of, within a slack, or nothing. */
 export function holdOf(at: At, q: Point, slack: number): Hold | null {
   if (at.box) {
     const [x, y, w, h] = at.box;

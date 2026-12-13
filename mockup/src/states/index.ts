@@ -1,3 +1,4 @@
+/** The states of every page and pane, and where each is to be seen. */
 import type { Here } from "../app/here";
 import { once, type Program } from "../program";
 import * as field from "./field";

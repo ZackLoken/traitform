@@ -1,3 +1,4 @@
+/** The step that mends a state, and what a trait still needs. */
 import type { CommandName } from "../commands/registry";
 import { grows, index, methodNow, type Program, ref, type Ref, resultOf, type Trait, yearsOf, NEEDED } from "../program";
 
@@ -7,6 +8,7 @@ export interface Step { says: string; does: CommandName; on?: Ref }
 /** The kinds of map a height is read from. */
 const HEIGHTS = ["Point cloud", "Canopy height model", "Surface model"];
 
+/** Whether a trait has a value in any year. */
 const hasNumbers = (p: Program, t: Trait): boolean => yearsOf(p).some((y) => resultOf(p, t.id, y).measured > 0);
 
 /** What a trait still needs before any plant has a number for it. Nothing where one has. */

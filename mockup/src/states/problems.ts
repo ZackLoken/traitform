@@ -1,3 +1,4 @@
+/** The problems of a program and the notifications. */
 import type { To } from "../app/here";
 import { cellOf } from "../design";
 import { day, index, once, pageOf, type Program, resultOf, yearsOf } from "../program";
@@ -27,8 +28,10 @@ export const problemsOf = (p: Program): State[] =>
 
 /** States that are in trouble and yet no problem to be told of: they are met where they stand. */
 const QUIET = ["Dataset/not_found", "Inference run/left some out", "Export/cannot be sent", "Export/calculated", "Export/the database keeps", "Trait/no place", "/same_name", "Trait/not_found", "Accession/", "Family/"];
+/** Whether a state says something is wrong. */
 const isProblem = (s: State): boolean => cellOf(s.key).in === "trouble" && !s.title && !QUIET.some((q) => s.key.includes(q));
 
+/** The states of the notifications pane. */
 export const notifications = (p: Program): State[] => {
   const n = problemsOf(p).length;
   const fresh = p.events.filter((e) => e.isNew).length;

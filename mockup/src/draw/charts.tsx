@@ -15,9 +15,9 @@ export function ticks(lo: number, hi: number, most = 6): number[] {
 /** A place on a trait's own axis as a person reads it. */
 export const sayAt = (p: Program, t: Trait, n: number, year: number, bare = true): string => (t.kind === "date" ? day(later(`${year}-01-01`, n), false) : sayValue(p, t, { n }, bare));
 
+/** The span of some numbers, padded on both sides. */
 const spanOf = (all: number[], pad = 0.04): [number, number] => { const [lo, hi] = [Math.min(...all), Math.max(...all)]; const room = (hi - lo || 1) * pad; return [lo - room, hi + room]; };
 
-/** A name as long as its room, and by its key alone where the room is small. */
 /** A name in lines that fit a room of so many pixels, two at most, each word whole. */
 const fitted = (name: string, room: number): string[] => {
   const most = Math.max(4, Math.floor(room / 6.4));
@@ -121,6 +121,7 @@ export function Plants({ w, p, t, values, span, allowed }: { w: number; p: Progr
 }
 /** The axis over those lines. */
 export const Axis = ({ w, p, t, span, year }: { w: number; p: Program; t: Trait; span: [number, number]; year: number }) => (isName(t) ? null : <svg width={w} height={20} className="plot">{ticks(...span, 5).map((n, i, all) => { const x = across(w, span)(n); const half = sayAt(p, t, n, year, i < all.length - 1).length * 3.4; return x > half && x < w - half ? <text key={n} x={x} y={14} textAnchor="middle">{sayAt(p, t, n, year, i < all.length - 1)}</text> : null; })}</svg>);
+/** The span of the numbers of some plants. */
 export const spanFor = (values: PlantValue[]): [number, number] => { const all = values.flatMap((v) => (v.n === null ? [] : [v.n])); return all.length ? spanOf(all) : [0, 1]; };
 
 /** Each plant's number against its reference, with the allowed error as a band. */
@@ -193,6 +194,7 @@ export function Trials({ w, h, sweep }: { w: number; h: number; sweep: Program["
   );
 }
 
+/** How many days a day lies after another. */
 const atDay = (d: string, y0: string): number => (Date.parse(d) - Date.parse(y0)) / 864e5;
 /** A season as a line from one day to another, with whatever stands on it. */
 export function Season({ w, h, from, to, children }: { w: number; h: number; from: string; to: string; children: (x: (d: string) => number, mid: number) => ReactNode }) {

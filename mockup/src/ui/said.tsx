@@ -11,6 +11,7 @@ import { endOf, isWrong, type State, wordsOf } from "../states";
 /** Names as links, states in their own words, and commands as buttons. Every page is made of these. */
 
 const keyName = (key: string): string => key.split("+").map((k) => ({ ctrl: "Ctrl", alt: "Alt", arrowleft: "Left", arrowright: "Right", arrowup: "Up", arrowdown: "Down", " ": "Space", enter: "Enter", delete: "Delete" })[k] ?? k.toUpperCase()).join("+");
+/** The keys of a command, in words. */
 export const keysOf = (name: CommandName): string => ((COMMANDS[name] as Entry).keys ?? []).map(keyName).join(", ");
 
 /** Words that lead somewhere. */
@@ -33,6 +34,7 @@ export function Shot({ id }: { id: string }) {
 }
 /** The trait a run or a model is for. One of a thing that no trait takes is for none. */
 export const TraitOf = ({ id }: { id: string }) => (id ? <Name of={ref("trait", id)} /> : <span className="faint">No trait</span>);
+/** The name of a person, or of the agent, which opens the agent's plan. */
 export const Who = ({ id }: { id: string }) => { const p = useApp((s) => s.program); return id === "agent" ? <Link to={{ page: "project/plan" }}>{personName(p, id)}</Link> : <Name of={ref("person", id)} />; };
 
 /** A command as a button. One that cannot act says why on hover and on focus; one that can never apply is not there. */
@@ -55,6 +57,7 @@ export function Command({ name, on, look = "chip", beside, children }: { name: C
   );
 }
 
+/** The mark of a problem. */
 export const Asked = () => <TriangleAlert className="i asked" aria-label="Problem" />;
 /** What a state says, with a number in it standing out, where its words lead, and the step that mends it. `short` keeps where it ends for its tip, and `onOpen` is for words that open something on the spot. */
 export function Says({ s, plain, bare, short, onOpen }: { s: State; plain?: boolean; bare?: boolean; short?: boolean; onOpen?: () => void }) {

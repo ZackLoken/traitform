@@ -1,3 +1,4 @@
+/** A window over a program, as the walk opens it. */
 import type { Page } from "@playwright/test";
 
 import type { Program } from "../src/program/index.ts";
@@ -25,6 +26,7 @@ export interface Seat {
   close: () => Promise<void>;
 }
 
+/** A window over a program, at a width, with what it says and where it is. */
 export async function seat(served: Served, program: string, set: Setting, wide: number): Promise<Seat> {
   const context = await served.open(wide);
   const page = await context.newPage();

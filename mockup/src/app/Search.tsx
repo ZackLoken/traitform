@@ -1,3 +1,4 @@
+/** Search over every name and command. */
 import * as Dialog from "@radix-ui/react-dialog";
 import { useMemo, useState } from "react";
 
@@ -36,6 +37,7 @@ function images(p: Program, typed: string, most: number): Hit[] {
 }
 const MOST = 40;
 
+/** Search over every name and command, with the one picked opened. */
 export function Search() {
   const p = useApp((s) => s.program);
   const typed = useApp((s) => s.here.search ?? "");

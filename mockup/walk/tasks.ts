@@ -40,7 +40,9 @@ export const items = (seat: Seat): Promise<Item[]> => seat.page.evaluate(() => (
 }));
 /** The key of the value the whole image has, read from the list of values. */
 const rated = (seat: Seat): Promise<string | null> => seat.page.evaluate(() => document.querySelector<HTMLElement>(".layers .give[aria-pressed=true]")?.dataset.set ?? null);
+/** The id of the item in hand. */
 export const held = (seat: Seat): Promise<string | undefined> => seat.page.evaluate(() => window.mockup.front()?.item?.x.id);
+/** The size of the image on the canvas. */
 const sizeNow = (seat: Seat): Promise<[number, number]> => seat.page.evaluate(() => document.querySelector(".stage-in svg[viewBox]")?.getAttribute("viewBox")?.split(" ").slice(2).map(Number) as [number, number]);
 /** An image with labels of a subject that is drawn one way, or nothing where the program has none. */
 export const labeled = (seat: Seat, drawn: string, values = 0): Promise<To | null> => seat.page.evaluate(([how, least]) => {
@@ -49,7 +51,9 @@ export const labeled = (seat: Seat, drawn: string, values = 0): Promise<To | nul
   const l = of.find((x) => !x.byAgent.length && !x.second?.open) ?? of[0];
   return l ? { page: "annotate/image", of: `${l.capture}-${l.images[3] + 1}`, subject: l.subject } : null;
 }, [drawn, values] as [string, number]);
+/** How many steps History holds. */
 const done = (seat: Seat): Promise<number> => seat.page.evaluate(() => window.mockup.app.getState().past.length);
+/** The page, thing, item and subject of the address. */
 const here = (seat: Seat) => seat.page.evaluate(() => { const { here: h } = window.mockup.app.getState(); return { page: h.page, of: h.of, at: h.at, subject: h.subject }; });
 /** One that stands by itself, so that a click on it can only mean it. */
 const alone = (all: Item[], of = all): Item | undefined => [...of].sort((a, b) => a.box[2] * a.box[3] - b.box[2] * b.box[3]).find((x) => x.box[2] > 0 && all.every((y) => y === x || Math.abs(y.mid[0] - x.mid[0]) > (x.box[2] + y.box[2]) / 2 || Math.abs(y.mid[1] - x.mid[1]) > (x.box[3] + y.box[3]) / 2)) ?? of[0];
@@ -846,6 +850,7 @@ async function answer({ me, seat }: At, most = 2): Promise<void> {
 }
 
 type Said = Record<string, string[]>;
+/** Every state's words in the program at hand, or in it made afresh. */
 const sayings = (seat: Seat, again = false): Promise<Said> => seat.page.evaluate((x) => window.mockup.sayings(x), again);
 /** The first thing two of them say differently. */
 function differ(a: Said, b: Said): string | null {
@@ -884,7 +889,9 @@ async function turnedBack(seat: Seat, start: Said, pushed: At["pushed"]): Promis
   return alone && `Undo leaves something that the clock did not bring: ${alone}`;
 }
 
+/** The key of a task in the tables of how it is done. */
 const keyOf = (t: Task): string => (t.task === 42 ? (t.words.startsWith("Restore") ? "42 Restore" : "42 Export") : String(t.task));
+/** How a task is done. */
 const doingOf = (t: Task): Doing | undefined => DO[keyOf(t)] ?? MAKING[keyOf(t)];
 /** The tasks of a program, each ended as done, stopped with a step, or not offered, and what it took against Most. */
 export async function tasks(seat: Seat, only: string[]): Promise<Line[]> {

@@ -167,6 +167,7 @@ const KIND: Partial<Record<Ref["kind"], string>> = {
 };
 /** The kind of a thing beside its name, where the name does not say it already. */
 const kindOf = (p: Program, r: Ref): string => { const shape = r.kind === "method" ? index(p).method.get(r.id)?.shape : null; if (shape) return upper(manyOf(shape)); const word = r.kind === "raster" ? (index(p).raster.get(r.id)?.kind ?? "") : (KIND[r.kind] ?? ""); const name = nameOf(p, r); return word && !name.startsWith(word.split(" ")[0]) ? word : ""; };
+/** What a thing rests on, as a chain of names, the nearest first, with the rest behind More. */
 export function Chain({ name, all, p }: { name: string; all: Ref[]; p: Program }) {
   const [more, setMore] = useState(false);
   if (!all.length) return null;
@@ -191,7 +192,9 @@ export function Panel({ of, title, children, picture, links = true }: { of?: Ref
   );
 }
 
+/** A bar filled to a share, from 0 to 1. */
 export const Bar = ({ share, tone }: { share: number; tone?: string }) => <span className="bar"><i style={{ width: `${Math.max(0, Math.min(1, share)) * 100}%`, background: tone }} /></span>;
+/** A big number with its words under it. */
 export const Big = ({ n, children }: { n: ReactNode; children?: ReactNode }) => <div className="big"><b>{n}</b>{children && <span>{children}</span>}</div>;
 /** What a filter holds the page to, with the way to let it go. */
 export const Filtered = () => { const find = useApp((s) => s.here.find); return find ? <Command name="Clear filter">{find}</Command> : null; };
@@ -201,6 +204,7 @@ const BETWEEN = 12;
 const FOOT = 46;
 /** Pictures in rows that fill the width, made as they come into view. With a hand the arrows move it and Enter opens what it holds. */
 export function Gallery<T>(props: GalleryProps<T>) { return <Sized className="gallery">{(w, h) => <Pictures {...props} w={w} h={h} />}</Sized>; }
+/** A gallery of pictures at this size, made only as they come into view. */
 function Pictures<T>({ label, all, keyOf, card, wide = 240, hand, onHand, onOpen, w, h }: GalleryProps<T> & { w: number; h: number }) {
   const box = useRef<HTMLDivElement>(null);
   const [top, setTop] = useState(0);

@@ -5,8 +5,11 @@ import { along, branchesOf, type Capture, type Image, index, noise, type Plant, 
 type Ctx = CanvasRenderingContext2D;
 interface Scene { ctx: Ctx; w: number; h: number; s: number; p: Program; c: Capture; image: Image; fine: boolean }
 
+/** A color from its parts. */
 const rgb = (r: number, g: number, b: number, a = 1): string => `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${a})`;
+/** Fill an ellipse. */
 const disc = (ctx: Ctx, x: number, y: number, rx: number, ry = rx, turn = 0): void => { ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), turn, 0, 7); ctx.fill(); };
+/** Fill the picture with a gradient from top to bottom. */
 const wash = ({ ctx, w, h }: Scene, stops: [number, string][]): void => { const g = ctx.createLinearGradient(0, 0, 0, h); for (const [at, color] of stops) g.addColorStop(at, color); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); };
 /** Soft patches behind what is in focus. */
 function blur({ ctx, w, h, s, fine }: Scene, colors: string[], from: number, to: number, n = 60): void {
@@ -20,6 +23,7 @@ function blur({ ctx, w, h, s, fine }: Scene, colors: string[], from: number, to:
     ctx.fillRect(x - r, y - r, r * 2, r * 2);
   }
 }
+/** Blades of grass from a height down to the bottom of the picture. */
 function grass({ ctx, w, h, s, fine }: Scene, from: number, n = 1800): void {
   ctx.lineWidth = w * 0.0016;
   for (let i = 0; i < (fine ? n : n / 5); i += 1) {
@@ -30,12 +34,15 @@ function grass({ ctx, w, h, s, fine }: Scene, from: number, n = 1800): void {
     ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + spread(s, i, 46) * long * 0.3, y - long * 0.6, x + spread(s, i, 47) * long * 0.6, y - long); ctx.stroke();
   }
 }
+/** The things on the image of every subject that is drawn and that a test holds. */
 const things = ({ p, c, image }: Scene, test: (s: Subject) => boolean): Thing[] => p.subjects.filter((x) => x.scene === c.scene && x.crop === cropOn(p, c) && x.lies !== "whole image" && test(x)).flatMap((x) => thingsOn(p, c, image, x));
+/** A limb along some points, thinning toward its end. */
 const limb = (ctx: Ctx, points: [number, number][], wide: number, color: string): void => {
   ctx.strokeStyle = color; ctx.lineCap = "round"; ctx.lineJoin = "round";
   for (let i = 1; i < points.length; i += 1) { ctx.lineWidth = wide * (1 - (i / points.length) * 0.7); ctx.beginPath(); ctx.moveTo(...points[i - 1]); ctx.lineTo(...points[i]); ctx.stroke(); }
 };
 
+/** A drawn picture of a branch with what grows on it. */
 function branch(v: Scene): void {
   const { ctx, w, h, s, image, fine } = v;
   const cold = noise(s, 1, 61);
@@ -72,6 +79,7 @@ function branch(v: Scene): void {
   }
 }
 
+/** A drawn picture of stems with what grows on them. */
 function stems(v: Scene): void {
   const { ctx, w, s, fine } = v;
   wash(v, [[0, "#8fa08a"], [0.45, "#6f8063"], [0.75, "#7c7a4e"], [1, "#5d5634"]]);
@@ -96,6 +104,7 @@ function stems(v: Scene): void {
   blur(v, ["rgba(86,128,62,0.5)", "rgba(118,158,82,0.36)"], 0, 0.16, 24);
   grass(v, 0.84, 1500);
 }
+/** Trace the outline of a thing. */
 function outline(ctx: Ctx, x: Thing): void { ctx.beginPath(); (x.outline ?? []).forEach(([a, b], i) => (i ? ctx.lineTo(a, b) : ctx.moveTo(a, b))); ctx.closePath(); }
 
 /** A ruler down the left of a bench picture, a centimeter to a long mark. */
@@ -108,6 +117,7 @@ function ruler({ ctx, w, h, fine }: Scene): void {
     if (fine) { for (let k = 1; k < 10; k += 1) ctx.fillRect(w * 0.035, h * 0.07 + (i + k / 10) * cm, w * (k === 5 ? 0.02 : 0.012), w * 0.0009); ctx.fillText(String(i), w * 0.07, h * 0.076 + i * cm); }
   }
 }
+/** A drawn picture of nuts on a bench. */
 function nuts(v: Scene): void {
   const { ctx, w, h } = v;
   wash(v, [[0, "#3d4347"], [1, "#2f3437"]]);
@@ -124,6 +134,7 @@ function nuts(v: Scene): void {
     ctx.strokeStyle = "rgba(50,28,10,0.35)"; ctx.lineWidth = w * 0.0012; for (let k = -3; k <= 3; k += 1) { ctx.beginPath(); ctx.moveTo(k * x.w * 0.1, -x.h * 0.9); ctx.quadraticCurveTo(k * x.w * 0.3, 0, k * x.w * 0.16, x.h * 0.4); ctx.stroke(); } ctx.restore();
   }
 }
+/** A drawn picture of fruit on a bench. */
 function fruit(v: Scene): void {
   const { ctx, p, c, image } = v;
   wash(v, [[0, "#8d9296"], [1, "#767b7f"]]);
@@ -144,6 +155,7 @@ function fruit(v: Scene): void {
   }
 }
 
+/** A drawn picture of one tree. */
 function tree(v: Scene): void {
   const { ctx, w, h, s, fine } = v;
   wash(v, [[0, "#b7c9d6"], [0.6, "#cbd3cf"], [0.8, "#8c9a62"], [1, "#5f6d3a"]]);
@@ -165,6 +177,7 @@ function tree(v: Scene): void {
     if (x.value === 1) { ctx.fillStyle = "#4b2a14"; disc(ctx, x.x, x.y + x.w * 0.1, x.w * 0.4, x.w * 0.5); }
   }
 }
+/** A drawn picture of a row of plants. */
 function row(v: Scene): void {
   const { ctx, w, h, p, c, image, fine } = v;
   wash(v, [[0, "#c2d0da"], [0.32, "#b9c4bd"], [0.36, "#6f8150"], [0.78, "#66743d"], [1, "#4c5630"]]);
@@ -187,6 +200,7 @@ function row(v: Scene): void {
   for (const x of things(v, (y) => y.lies === "box")) for (let k = 0; k < (fine ? 9 : 3); k += 1) { ctx.fillStyle = ["#9db257", "#e4df8c", "#b98e58"][Math.max(0, x.value)]; disc(ctx, x.x + (k % 2 ? 1 : -1) * x.w * 0.4, x.y - x.h + (k / 8) * x.h * 2, x.w * 0.5); }
   grass(v, 0.8, 1500);
 }
+/** A drawn picture of a cluster of fruit. */
 function cluster(v: Scene): void {
   const { ctx, w, h, fine } = v;
   wash(v, [[0, "#5d7448"], [1, "#2f4226"]]);
@@ -203,6 +217,7 @@ function cluster(v: Scene): void {
 
 /** The outline of a lobed leaf about its middle, a unit high. */
 const LOBES: [number, number][] = [[0, 0.46], [-0.12, 0.4], [-0.3, 0.45], [-0.42, 0.3], [-0.37, 0.2], [-0.5, 0.1], [-0.52, -0.08], [-0.4, -0.12], [-0.3, -0.1], [-0.27, -0.28], [-0.16, -0.42], [0, -0.54], [0.16, -0.42], [0.27, -0.28], [0.3, -0.1], [0.4, -0.12], [0.52, -0.08], [0.5, 0.1], [0.37, 0.2], [0.42, 0.3], [0.3, 0.45], [0.12, 0.4]];
+/** A drawn picture of leaves on a bench. */
 function leaf(v: Scene): void {
   const { ctx, w, h, s, p, c, image, fine } = v;
   wash(v, [[0, "#b9bdbd"], [1, "#a4a8a7"]]);
@@ -263,6 +278,7 @@ export function ground(ctx: Ctx, w: number, h: number, s: number, strip: number,
   for (let y = 0, i = 0; y < h; y += strip / 2, i += 1) { ctx.fillStyle = i % 2 ? "rgba(140,140,92,0.5)" : "rgba(98,108,62,0.45)"; ctx.fillRect(0, y, w, strip / 2); }
   for (let i = 0; i < (fine ? 900 : 160); i += 1) { ctx.fillStyle = noise(s, i, 1) > 0.5 ? "rgba(160,152,104,0.16)" : "rgba(60,72,36,0.16)"; disc(ctx, noise(s, i, 2) * w, noise(s, i, 3) * h, w * (0.004 + noise(s, i, 4) * 0.02), w * 0.005); }
 }
+/** A drawn picture of an orchard seen from above. */
 function aerial(v: Scene): void {
   const { ctx, w, h, s, p, image, fine } = v;
   ground(ctx, w, h, s, h / 3, fine);

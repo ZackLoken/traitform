@@ -18,6 +18,7 @@ const PROGRAMS = ["first", "empty", "small", "large", "trouble"];
 const WIDTHS = ["1280", "1600", "1920"];
 const KINDS = ["cells", "pages", "looks", "counts", "commands", "tasks", "paths", "numbers", "feel", "gone", "wander", "refusals", "names"];
 const { values: asked } = parseArgs({ options: { version: { type: "string", default: "3" }, layout: { type: "string", default: "A" }, theme: { type: "string", default: "dark" }, wide: { type: "string", default: "all" }, program: { type: "string", default: "all" }, only: { type: "string", default: "all" }, task: { type: "string", default: "" }, real: { type: "string", default: "" }, line: { type: "string", default: "" } } });
+/** The values asked for of a switch, all where it says all; it throws for one there is not. */
 const among = (said: string, all: string[], what: string): string[] => {
   const got = said === "all" ? all : said.split(",");
   const strange = got.filter((x) => !all.includes(x));

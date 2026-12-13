@@ -1,3 +1,4 @@
+/** What a model got wrong on the images people labeled. */
 import { imageAt, imageId, whereOf } from "./images";
 import { index } from "./look-up";
 import { once } from "./memo";

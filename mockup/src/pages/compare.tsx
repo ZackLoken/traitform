@@ -1,3 +1,4 @@
+/** The comparison page, and how each kind of thing is compared. */
 import { imageFor } from "./traits";
 import { ChevronDown } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
@@ -21,11 +22,13 @@ import { Both, SideBar } from "./training";
 
 interface Beside { a: ReactNode; b: ReactNode; left: ReactNode; right: ReactNode; rows: [string, ReactNode, ReactNode][]; over?: ReactNode; rests?: ReturnType<typeof usedBy> }
 
+/** An image with some shapes on it, one lit, or dimmed where it is gone. */
 function Labeled({ p, s, shapes, id, lit, gone }: { p: Program; s: Subject; shapes: Shape[]; id: string; lit?: Shape; gone?: boolean }) {
   const px = sizeOf(p, id)[0] / 320;
   return <Picture id={id} wide={900}>{shapes.map((x) => <Mark key={x.id} x={x} color={colorOf(s, x.value)} line={x === lit && gone ? "proposal" : "label"} px={px} on={x === lit} />)}</Picture>;
 }
 
+/** Two labelings of an image side by side, or nothing where one is not known. */
 function labelings(p: Program, a: Half, b: Half, at: number): Beside | null {
   const l = p.labelings.find((x) => x.id === a.id);
   if (!l) return null;
@@ -50,6 +53,7 @@ function labelings(p: Program, a: Half, b: Half, at: number): Beside | null {
   };
 }
 
+/** Two training runs side by side, or nothing where one is not known. */
 function runs(p: Program, a: Half, b: Half): Beside | null {
   const [one, two] = [index(p).run.get(a.id), index(p).run.get(b.id)];
   if (!one || !two) return null;
@@ -72,6 +76,7 @@ function runs(p: Program, a: Half, b: Half): Beside | null {
   };
 }
 
+/** Two models side by side, or nothing where one is not known. */
 function models(p: Program, a: Half, b: Half): Beside | null {
   const [one, two] = [index(p).model.get(a.id), index(p).model.get(b.id)];
   if (!one || !two) return null;
@@ -88,6 +93,7 @@ function models(p: Program, a: Half, b: Half): Beside | null {
   };
 }
 
+/** Two inference runs side by side, or nothing where one is not known. */
 function inferences(p: Program, a: Half, b: Half): Beside | null {
   const [one, two] = [index(p).inference.get(a.id), index(p).inference.get(b.id)];
   if (!one || !two) return null;
@@ -100,6 +106,7 @@ function inferences(p: Program, a: Half, b: Half): Beside | null {
   };
 }
 
+/** Two methods side by side, or nothing where one is not known. */
 function methods(p: Program, a: Half, b: Half): Beside | null {
   const [one, two] = [index(p).method.get(a.id), index(p).method.get(b.id)];
   if (!one || !two) return null;
@@ -111,6 +118,7 @@ function methods(p: Program, a: Half, b: Half): Beside | null {
   };
 }
 
+/** Two orchards side by side, or nothing where one is not known. */
 function orchards(p: Program, a: Half, b: Half): Beside | null {
   const [one, two] = [index(p).orchard.get(a.id), index(p).orchard.get(b.id)];
   if (!one || !two) return null;
@@ -143,6 +151,7 @@ function accessions(p: Program, a: Half, b: Half): Beside | null {
   };
 }
 
+/** The trait, year and orchard of a side of a comparison of results. */
 const partOf = (s: Half) => { const [year, orchard] = (s.rest ?? "").split("@"); return { trait: s.id, year: Number(year), orchard }; };
 /** The same accessions in two years or two orchards, one point each, or the families where no accession is in both. */
 function Results({ p, a, b, states }: { p: Program; a: Half; b: Half; states: State[]}) {
@@ -253,6 +262,7 @@ function othersOf(p: Program, x: Half): { half: string; name: string }[] {
   const [year, orchard] = (x.rest ?? "").split("@");
   return orchard ? orchardsWith(p, x.id, Number(year)).map((o) => ({ half: `result:${x.id}/${year}@${o}`, name: orchardName(p, o) })) : yearsMeasured(p, x.id, yearsOf(p)).map((y) => ({ half: `result:${x.id}/${y}`, name: String(y) }));
 }
+/** The orchards with a value of a trait in a year. */
 const orchardsWith = (p: Program, trait: string, year: number): string[] => [...new Set(resultOf(p, trait, year).values.flatMap((v) => (v.n !== null ? [v.plant.orchard] : [])))];
 /** The name of one side, which opens the others of its kind. */
 function Beside_({ half, at, other, said = [] }: { half: Half; at: "of" | "at"; other: Half; said?: State[] }) {
@@ -297,6 +307,7 @@ function matches(p: Program, a: Half): Beside | null {
 }
 const KINDS: Record<string, (p: Program, a: Half, b: Half, at: number) => Beside | null> = { labeling: labelings, run: runs, model: models, inference: inferences, method: methods, orchard: orchards, accession: accessions, subject: subjects, match: matches };
 
+/** The comparison page: two things of a kind side by side, and what differs. */
 export function Compare() {
   const { p, here, states } = useAll();
   useHand(null);

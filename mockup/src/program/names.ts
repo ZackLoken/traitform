@@ -1,3 +1,4 @@
+/** The names of crops, traits and subjects, and the photographs, read from the files git ignores. */
 import type { From, How, Photo, Point, Scene, TraitKind, Drawn } from "./types";
 
 /** The made-up names of the programs, read from a file git ignores. */
@@ -27,12 +28,14 @@ export interface Names {
 
 interface RawPhoto { date: string; photo: string; width: number; height: number; shapes: { subject: string; values: Record<string, string> | null; box?: [number, number, number, number]; polygon?: Point[] }[] }
 
+/** Read a JSON file the mockup is served with; it throws where the file is not there. */
 async function readJson<T>(url: string): Promise<T> {
   const got = await fetch(url);
   if (!got.ok) throw new Error(`The mockup needs ${url}, which git ignores and this copy does not hold.`);
   return (await got.json()) as T;
 }
 
+/** The names of crops, traits and subjects, read from the file git ignores. */
 export const readNames = (): Promise<Names> => readJson<Names>("/local/names.json");
 
 /** The twelve photographs with their labels, or none when only drawn pictures are asked for. */

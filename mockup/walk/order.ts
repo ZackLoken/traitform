@@ -29,7 +29,9 @@ export const PAGES = screens.pages;
 export const PANES = screens.panes;
 
 const sheet = read("design-sheet.md");
+/** The lines of the design sheet under a heading. */
 const under = (title: string): string[] => { const from = sheet.indexOf(`\n## ${title}`); const to = sheet.indexOf("\n## ", from + 4); return sheet.slice(from, to < 0 ? undefined : to).split("\n"); };
+/** The cells of the rows of a table. */
 const rows = (lines: string[]): string[][] => lines.filter((x) => /^\|(?!-)/.test(x)).map((x) => x.split("|").slice(1, -1).map((y) => y.trim()));
 
 /** Every command of the sheet's table, with its icon and its key. A row that names several gives each in turn. */

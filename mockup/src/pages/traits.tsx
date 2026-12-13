@@ -1,3 +1,4 @@
+/** The pages of traits: the list, one trait, and the tables of reference measurements. */
 import { act } from "../app/act";
 import { waitingFlights } from "../commands/do";
 import { go, namesNow, turn } from "../app/store";
@@ -15,6 +16,7 @@ import { Empty, exampleOf, Marked, Next, Section, useAll, Values } from "./kit";
 
 export const GIVES: Record<Trait["kind"], string> = Object.fromEntries(KINDS) as Record<Trait["kind"], string>;
 const HOW: Record<Method["how"], string> = { people: "By people, from images", model: "With a model", points: "From a point cloud or height model", traits: "From other traits", custom: "Custom steps", field: "From the field" };
+/** How a trait is measured, in words. */
 export const howOf = (p: Program, t: Trait) => { const m = methodNow(p, t.id); return !m ? "No method yet" : m.how === "points" ? say("Method/by its points") : HOW[m.how]; };
 /** The orchards and the year an evaluation is of. */
 export const coversOf = (p: Program, e: Evaluation): string => `${e.orchards.map((o) => orchardName(p, o)).join(" and ")}, ${e.year}`;
@@ -45,6 +47,7 @@ export function Trust({ p, t, orchard, year }: { p: Program; t: Trait; orchard?:
   return <Link to={s.evaluation ? { page: "results/evaluation", of: s.evaluation.id } : undefined} className={cls} say={MEANS[words]}>{s.evaluation ? `${words} for ${coversOf(p, s.evaluation)}` : words}</Link>;
 }
 
+/** The traits of the crops grown in view, with how each is measured and trusted. */
 export function Traits() {
   const { p, here, states, v } = useAll();
   const { crop, subject } = index(p);
@@ -127,6 +130,7 @@ function Steps({ p, t, m }: { p: Program; t: Trait; m: Method }) {
   const pictures = m.steps.map((_, i) => picture(i));
   return <ol className={`steps ${pictures.some((x) => x) ? "" : "told"}`}>{m.steps.map((x, i) => <li key={x} className={large(i) && pictures[i] ? "" : "small"}><span className="step-name"><b>{i + 1}</b>{x}</span>{pictures[i] && <div className="step-picture">{pictures[i]}</div>}</li>)}</ol>;
 }
+/** The color of each plant by its value of a trait. */
 const colorsOf = (p: Program, t: Trait, values: PlantValue[]) => { const of = new Map(values.map((v) => [v.plant.id, v])); const paint = painter(p, t, values); return (x: Plant) => paint(of.get(x.id)); };
 /** A plant as its point cloud holds it, or a slice through it with the ground under it. */
 function InCloud({ p, r, id, slice }: { p: Program; r: Raster; id: string; slice: boolean }) {
@@ -139,6 +143,7 @@ function Counted({ p, id, t, m, all }: { p: Program; id: string; t: Trait; m: Me
   return <div className="outs"><Big n={gave(id)}>on this image</Big>{all.filter((x) => x !== id).map((x) => <div key={x} className="run-row"><Name of={ref("image", x)}>{day(index(p).capture.get(whereOf(x)[0])?.day as Day)}</Name><i>{gave(x)}</i></div>)}</div>;
 }
 
+/** The page of one trait: its definition, its method and its evaluations. */
 export function Trait_() {
   const { p, here, states } = useAll();
   const t = index(p).trait.get(here.of as string) as Trait;
@@ -180,8 +185,10 @@ export function Trait_() {
     </div>
   );
 }
+/** One evaluation of a trait as a row: its year, its day and how it agreed. */
 const EvaluationRow = ({ p, e }: { p: Program; e: Evaluation }) => { const j = judged(p, e); return <div className="row"><Name of={ref("evaluation", e.id)}>{`${e.year}, evaluated ${day(e.on)}`}</Name><span className={`n ${j.validated ? "good" : ""}`}>{`${j.within} of ${j.of}`}</span></div>; };
 
+/** The tables of reference measurements in view. */
 export function References() {
   const { p, here, v, states } = useAll();
   const rows = needsFirst(p.references.filter((r) => v.years.includes(yearOf(r.on)) && r.rows.some((x) => v.ids.has(index(p).plant.get(x.plant)?.orchard ?? ""))), states, (r) => ref("reference", r.id));

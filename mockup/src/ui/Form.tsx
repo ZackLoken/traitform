@@ -38,6 +38,7 @@ export function Form({ title, main = title, onMain, why, wide = 460, children, f
 /** One thing a dialog asks, with its name over it. */
 export const Asks = ({ name, note, children }: { name: string; note?: ReactNode; children: ReactNode }) => <div className="q" role="group" aria-label={name}><span className="q-name">{name}</span>{children}{note && <span className="note-in">{note}</span>}</div>;
 
+/** A field of a dialog where words are typed, under its name. */
 export function Text({ name, state, value, onText, hint, note, wide, first }: { name: string; /** The state whose words the name is. */ state?: string; value: string; onText: (x: string) => void; hint?: string; note?: ReactNode; wide?: boolean; first?: boolean }) {
   return <label className="q"><span className="q-name" data-state={state}>{name}</span><input className={`typed ${wide ? "wide" : ""}`} aria-label={name} value={value} placeholder={hint} autoFocus={first} autoComplete="off" spellCheck={false} onChange={(e) => onText(e.target.value)} />{note && <span className="note-in">{note}</span>}</label>;
 }

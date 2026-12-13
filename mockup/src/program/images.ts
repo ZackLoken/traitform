@@ -1,3 +1,4 @@
+/** The captures and images of a program, and the photographs laid on them. */
 import type { Day } from "./dates";
 import { FROM } from "./names";
 import type { Camera, Capture, Dataset, From, Image, ImageNote, Photo, Plant, Program, Sample, Scene } from "./types";
@@ -8,6 +9,7 @@ export interface Visit {
   plants: Plant[]; each?: number; sides?: number; count?: number; from?: From; flight?: string;
 }
 
+/** The capture a visit to an orchard made. */
 export const captureOf = (v: Visit, at: number): Capture => {
   const [each, sides] = [v.each ?? 1, v.sides ?? 1];
   return {
@@ -19,7 +21,9 @@ export const captureOf = (v: Visit, at: number): Capture => {
 /** Pixels to a millimeter of an image: what a person drew, or what the scale in it says. */
 export const scaleOf = (image: Image, c: Capture): number => image.note.perMm ?? ({ leaf: 14.2, fruit: 11.6, stems: 1.9 } as Partial<Record<Scene, number>>)[c.scene] ?? 9.8;
 const NOTHING: ImageNote = {};
+/** The id of an image of a capture. */
 export const imageId = (capture: string, i: number): string => `${capture}-${i + 1}`;
+/** The capture and number of an image, from its id. */
 export function whereOf(id: string): [string, number] {
   const cut = id.lastIndexOf("-");
   return [id.slice(0, cut), Number(id.slice(cut + 1)) - 1];
@@ -60,7 +64,9 @@ export function imageAt(p: Program, c: Capture, i: number): Image {
   return { id, capture: c.id, i, name: c.within ? serial : `${serial}.jpg`, plants, shows: shown, sample, note, photo: p.photos.get(id) ?? null };
 }
 
+/** A camera that is known. */
 export const cameraOf = (id: string, name: string, size: [number, number]): Camera => ({ id, name, size, known: true });
+/** A dataset of images read from a folder. */
 export const datasetOf = (id: string, name: string, place: string, crops: string[], read: Day): Dataset => ({
   id, name, folder: `${place}/${name}`, place, crops, read, state: "here",
 });

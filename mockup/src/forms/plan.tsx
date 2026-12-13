@@ -70,6 +70,7 @@ export function PlanCapture() {
 }
 
 const HOWS: { id: Method["how"]; name: string }[] = [{ id: "people", name: "By people, from images" }, { id: "model", name: "With a model" }, { id: "points", name: "From a point cloud or height model" }, { id: "traits", name: "From other traits" }, { id: "custom", name: "Custom steps" }, { id: "field", name: "From the field" }];
+/** The usual steps of each way a trait is measured. */
 const usual = (t: Trait): Record<Method["how"], string[]> => ({
   people: ["Label the images", lastStep(t)], model: ["Predict it on the images", lastStep(t)], points: ["Separate the plant in the point cloud", "The height of the ground under the plant", "Measure the height from bottom to top"],
   traits: ["Use the plant's values", "Divide one by the next"], custom: ["What to do first"], field: ["Import from a table"],
@@ -141,6 +142,7 @@ export function StepForm() {
     </Form>
   );
 }
+/** The dialog that adds an instruction for the agent, or edits one. */
 export function InstructionForm() {
   const { p, on } = useAbout();
   const x = p.instructions.find((y) => y.id === on?.id);
@@ -174,6 +176,7 @@ export function changedOf(p: Program, on: Ref | null | undefined): Other[] {
     default: return [];
   }
 }
+/** The dialog that shows what changed in a thing, each change from what to what. */
 export function Changes() {
   const { p, on } = useAbout();
   return <Form title="What changed" wide={560} reads>{on && <p><b>{nameOf(p, on)}</b></p>}<div className="was">{changedOf(p, on).map((x, i) => <div key={i}><span>{x.of ? <Name of={x.of} /> : x.name}</span><span>{x.from && <s>{x.from}</s>}{x.to && <b>{x.to}</b>}</span></div>)}</div></Form>;

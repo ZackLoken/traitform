@@ -11,11 +11,16 @@ async function screen(seat: Seat): Promise<{ at: (q: Dot) => Dot; k: number; box
   const [l, t, k, x, y, width, height] = await seat.page.evaluate(() => { const el = document.querySelector<HTMLElement>("[data-scale]") as HTMLElement; const b = el.getBoundingClientRect(); return [b.left + Number(el.dataset.left), b.top + Number(el.dataset.top), Number(el.dataset.scale), b.x, b.y, b.width, b.height]; });
   return { at: ([a, b]) => [l + a * k, t + b * k], k, box: { x, y, width, height } };
 }
+/** How the image in front is seen, as text. */
 const view = (seat: Seat) => seat.page.evaluate(() => JSON.stringify(window.mockup.app.getState().look));
+/** How many steps History holds. */
 const steps = (seat: Seat) => seat.page.evaluate(() => window.mockup.app.getState().past.length);
+/** The tool in hand. */
 const toolOn = (seat: Seat) => seat.page.evaluate(() => window.mockup.app.getState().canvas.tool);
+/** Whether one item lies inside another and is smaller. */
 const inside = (a: Item, b: Item): boolean => a !== b && a.mid[0] > b.box[0] && a.mid[0] < b.box[0] + b.box[2] && a.mid[1] > b.box[1] && a.mid[1] < b.box[1] + b.box[3] && a.box[2] * a.box[3] < b.box[2] * b.box[3];
 
+/** How the canvas feels in a person's hand: it zooms, pans, picks and draws as each tool says. */
 export async function feel(seat: Seat): Promise<Line[]> {
   const out: Line[] = [];
   const line = (name: string, wrong: string | null) => out.push({ kind: "feel", where: seat.program, name, wrong });

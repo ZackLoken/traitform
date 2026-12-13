@@ -8,6 +8,7 @@ import { editedAt } from "./versions";
 
 export type Line = "label" | "unreviewed" | "proposal" | "prediction";
 export interface Layer { id: string; kind: "labels" | "proposals" | "predictions" | "earlier"; shapes: Shape[]; model?: Model; ran?: boolean; version?: Labeling["versions"][number]; /** Whose labels they are, for those of a second person. */ by?: string }
+/** How a shape of a layer is drawn: a label, an unreviewed label, a proposal or a prediction. */
 export const lineOf = (layer: Layer, x: Shape): Line => (layer.kind === "labels" ? (x.by === "agent" && !x.review ? "unreviewed" : "label") : layer.kind === "proposals" ? "proposal" : "prediction");
 
 /** The layers of an image: the labels, the proposals, the last model that read it, any model that did not, and what was added by hand, less what was taken out. */
@@ -37,9 +38,11 @@ export function layersOn(p: Program, c: Capture, image: Image, s: Subject, added
 export const notShown = (p: Program, c: Capture, image: Image, s: Subject, shown: Layer[]): Model[] => shapesOn(p, c, image, s).predictions.filter((x) => x.ran && !shown.some((l) => l.id === x.model.id)).map((x) => x.model);
 
 export interface Item { x: Shape; layer: Layer; n: number }
+/** The items of some layers, numbered in order. */
 export const itemsIn = (layers: Layer[]): Item[] => layers.flatMap((layer) => layer.shapes.map((x) => ({ x, layer }))).map((y, i) => ({ ...y, n: i + 1 }));
 /** The item an address names, by its number or by its own id. */
 export const itemAt = (items: Item[], at: string | undefined): Item | undefined => (!at ? undefined : /^\d+$/.test(at) ? items[Number(at) - 1] : items.find((y) => y.x.id === at));
 /** Whether nobody has ruled on an item yet. */
 export const isOpen = (y: Item): boolean => !y.x.review && y.layer.kind !== "earlier" && (y.layer.kind !== "labels" || y.x.by === "agent");
+/** The open flag on a shape. */
 export const openFlag = (p: Program, shape: string) => p.flags.find((f) => f.shape === shape && !f.resolved);

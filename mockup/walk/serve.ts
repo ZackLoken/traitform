@@ -1,3 +1,4 @@
+/** The application built and served for the walk, with a browser. */
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
