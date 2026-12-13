@@ -55,13 +55,13 @@ export function Ways<T extends string>({ name, all, value, onPick, tall }: { nam
     </div>
   );
 }
-/** Any number of some. */
-export function Ticks({ name, all, on, onTick, most = 8 }: { name: string; all: { id: string; name: ReactNode; about?: ReactNode }[]; on: string[]; onTick: (next: string[]) => void; most?: number }) {
+/** Any number of some, as a list, or as chips on a line where `wrap` is set and the names are short. */
+export function Ticks({ name, all, on, onTick, most = 8, wrap }: { name: string; all: { id: string; name: ReactNode; about?: ReactNode }[]; on: string[]; onTick: (next: string[]) => void; most?: number; wrap?: boolean }) {
   return (
     <div className="q" role="group" aria-label={name}>
       <span className="q-name">{name}</span>
-      <div className="ticks" style={{ maxHeight: most * 30 }}>
-        {all.map((x) => <button type="button" role="checkbox" aria-checked={on.includes(x.id)} key={x.id} data-tick={x.id} className="tick" onClick={() => onTick(on.includes(x.id) ? on.filter((y) => y !== x.id) : [...on, x.id])}><i className="box" /><span>{x.name}</span>{x.about && <em>{x.about}</em>}</button>)}
+      <div className={wrap ? "chips wrap" : "ticks"} style={wrap ? undefined : { maxHeight: most * 30 }}>
+        {all.map((x) => <button type="button" role="checkbox" aria-checked={on.includes(x.id)} key={x.id} data-tick={x.id} className={wrap ? `chip ${on.includes(x.id) ? "on" : ""}` : "tick"} onClick={() => onTick(on.includes(x.id) ? on.filter((y) => y !== x.id) : [...on, x.id])}>{!wrap && <i className="box" />}<span>{x.name}</span>{x.about && <em>{x.about}</em>}</button>)}
       </div>
     </div>
   );
