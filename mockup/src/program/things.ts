@@ -160,7 +160,9 @@ export const sourceOf = (p: Program, r: Ref): Ref[] => {
   const all = (RESTS[r.kind]?.(p, r.id) ?? []).filter((x): x is Ref => !!x?.id);
   return [...new Map(all.map((x) => [keyOf(x), x])).values()];
 };
-/** What was made from a thing. */
+/** The links of a part to the whole it is a part of, which are no use of the whole: a capture of its dataset, labels of their subject, a file of its export. */
+const PARTS: Partial<Record<Kind, Kind[]>> = { capture: ["dataset"], labeling: ["subject", "capture"], proposals: ["subject", "capture"], file: ["export"] };
+/** What was made from a thing and uses it, its own parts left out. */
 export const usedBy = (p: Program, r: Ref): Ref[] =>
   once(p, "used by", () => {
     const used = new Map<string, Ref[]>();
@@ -169,6 +171,6 @@ export const usedBy = (p: Program, r: Ref): Ref[] =>
       ["run", p.runs], ["sweep", p.sweeps], ["model", p.models], ["inference", p.inferences], ["evaluation", p.evaluations], ["reference", p.references], ["result", p.traits.filter((t) => p.methods.some((m) => m.trait === t.id))], ["export", p.exports], ["selection", p.selections], ["agentplan", p.agentPlans], ["file", p.files],
     ];
     for (const [kind, all] of listed)
-      for (const x of all) for (const on of sourceOf(p, ref(kind, x.id))) used.set(keyOf(on), [...(used.get(keyOf(on)) ?? []), ref(kind, x.id)]);
+      for (const x of all) for (const on of sourceOf(p, ref(kind, x.id))) if (!PARTS[kind]?.includes(on.kind)) used.set(keyOf(on), [...(used.get(keyOf(on)) ?? []), ref(kind, x.id)]);
     return used;
   }).get(keyOf(r)) ?? [];

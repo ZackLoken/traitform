@@ -374,4 +374,4 @@ export const isHidden = (name: CommandName, at: At): boolean => (COMMANDS[name] 
 /** Whether a command is there and can act on what it would be given. */
 export const canAct = (name: CommandName, at: At): boolean => !isHidden(name, at) && !whyNot(name, at);
 /** Where a command acts: on the thing it stands beside, or on the one the page has in hand. */
-export const atNow = (on?: Ref | null): At => { const { program: p, here, hand } = useApp.getState(); return { p, here, on: on ?? hand, beside: !!on }; };
+export const atNow = (on?: Ref | null, beside = !!on): At => { const { program: p, here, hand } = useApp.getState(); return { p, here, on: on ?? hand, beside }; };

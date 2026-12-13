@@ -158,7 +158,7 @@ export function List<T>({ label, rows, refOf, states, columns, first = label, on
 export const Row = ({ name, children }: { name: string; children: ReactNode }) => (children === null || children === undefined || children === "" ? null : <div className="kv"><span>{name}</span><span>{children}</span></div>);
 
 const MOST = 6;
-function Chain({ name, all, p }: { name: string; all: Ref[]; p: Program }) {
+export function Chain({ name, all, p }: { name: string; all: Ref[]; p: Program }) {
   const [more, setMore] = useState(false);
   if (!all.length) return null;
   return (

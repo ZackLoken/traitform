@@ -243,7 +243,7 @@ export function standingOf(p: Program, id: string, orchard?: string, year?: numb
   const own = all.filter((e) => e.method === now?.id);
   if (!own.length) return { state: "not validated", evaluation: null, why: `version ${now?.version} of its method is not evaluated` };
   const here = own.find((e) => (!orchard || e.orchards.includes(orchard)) && (!year || e.year === year));
-  if (!here) return { state: "not validated", evaluation: null, why: "not evaluated on this orchard and year" };
+  if (!here) return { state: "not evaluated", evaluation: null, why: "" };
   const j = judged(p, here);
   return { state: j.validated ? "validated" : "not validated", evaluation: here, why: j.why };
 }

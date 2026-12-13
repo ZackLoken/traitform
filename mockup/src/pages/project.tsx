@@ -6,9 +6,9 @@ import { endsOf, hasNames, namesOf, painter, sayAt } from "../draw/charts";
 import { Field, HUES, Key, Ramp, SIDE_HUES } from "../draw/Field";
 import { Marks as LabelMarks, Next } from "./kit";
 import { Picture } from "../draw/Picture";
-import { type Accession, type Capture, captureYear, day, empties, type Family, imageAt, imageId, imagesOfPlant, index, nameOf, personName, type Orchard, orchardName, type Plant, plantImages, plantsFor, plotName, projectNow, type Program, type ProjectRow, ref, resultOf, runsOf, sayValue, sideOf, SIDES, someOf, type Trait, yearOf, yearsOf, cropOn, grows, learnsOf, spansOf } from "../program";
+import { sourceOf, type Accession, type Capture, captureYear, day, empties, type Family, imageAt, imageId, imagesOfPlant, index, nameOf, personName, type Orchard, orchardName, type Plant, plantImages, plantsFor, plotName, projectNow, type Program, type ProjectRow, ref, resultOf, runsOf, sayValue, sideOf, SIDES, someOf, type Trait, yearOf, yearsOf, cropOn, grows, learnsOf, spansOf } from "../program";
 import { imagesIn, lost, measuredIn, ofThing, problemsOf, rasterStates, type State, yearOfResult, firstStep, viewOf } from "../states";
-import { Bar, type Column, Filtered, Head, List, needsFirst, Panel, Row, Table, useHand } from "../ui/parts";
+import { Bar, Chain, type Column, Filtered, Head, List, needsFirst, Panel, Row, Table, useHand } from "../ui/parts";
 import { Command, Link, Name, Says } from "../ui/said";
 import { Menu, MenuItem } from "../ui/Menu";
 import { count, several } from "../words";
@@ -93,7 +93,7 @@ export function Overview() {
                 return (
                   <button type="button" key={y} className="cell" aria-label={`${orchardName(p, o.id) || "No orchard yet"}, ${y}: ${count(n)} images`} data-cell={`${o.id}/${y}`} data-to="project/images" onClick={() => go({ page: "project/images", by: "capture", orchards: p.orchards.length > 1 && o.id ? [o.id] : [], years: yearsOf(p).length > 1 ? [y] : []})}>
                     <span className={`pictures ${alone ? "grid" : ""}`}>{shown.map((id) => <Picture key={id} id={id} wide={v.years.length > 1 ? 260 : alone ? 420 : 900} opens={false} />)}</span>
-                    <span className="foot-line"><b>{count(n)}</b> images<span className="grow" /><i data-tip="With labels or predictions">{Math.round(share * 100)}%</i></span>
+                    <span className="foot-line"><b>{count(n)}</b> images<span className="grow" /><i data-tip="Images with labels or predictions">{`${Math.round(share * 100)}% with labels or predictions`}</i></span>
                     <Bar share={share} />
                   </button>
                 );
@@ -277,9 +277,12 @@ export function Orchard_() {
         {some && <div className="held"><div className="head-row"><h2>{several(held.length, "plant")}</h2><span className="grow" /><button type="button" className="chip" onClick={() => turn({ at: undefined, find: undefined }, true)}>Clear</button></div><p className="soft">{`Plots ${runsOf(held.map((x) => x.plot)).replace(/,/g, ", ")}`}</p><div className="pair">{(["Keep", "Cross", "Drop"] as const).map((x) => <Command key={x} name={x} on={some} />)}</div></div>}
         {picked && <><h2><Name of={ref("plant", picked.id)}>{plotName(picked)}</Name></h2><Row name="Shown">{paint.tell(picked)}</Row><Row name="Accession">{picked.accession ? <Name of={ref("accession", picked.accession)} /> : "None"}</Row>{plantImages(p, picked)[0] && <div className="peek wide"><Picture id={plantImages(p, picked).slice(-1)[0].id} /></div>}</>}
         {here.at === "trials" && <Section name="Trials">{o.trials.map((t) => <div key={t.name} className="row">{t.name}<span className="n">{t.year}</span></div>)}</Section>}
+        {flights.length + rasters.length + clouds.length > 0 && <Section name="Flights">
         {flights.map((f) => <div key={f.id} className="over-it">{ofThing(states, ref("flight", f.id)).map((s, i) => <Says key={i} s={s} plain={s.title} />)}</div>)}
         {rasters.map((r) => <div key={r.id} className="over-it">{ofThing(states, ref("raster", r.id)).some((s) => s.title) ? null : <Name of={ref("raster", r.id)}>{`${r.kind}, ${day(r.day)}`}</Name>}{ofThing(states, ref("raster", r.id)).map((s, i) => <Says key={i} s={s} plain={s.title} />)}</div>)}
         {clouds.map((r) => <div key={r.id} className="over-it"><Name of={ref("raster", r.id)}>{`Point cloud, ${day(r.day)}`}</Name></div>)}
+        </Section>}
+        <Chain name="Source" all={sourceOf(p, ref("orchard", o.id))} p={p} />
         {visits.length > 0 && <Section name="Captures">{visits.sort((a, b) => (a.day < b.day ? 1 : -1)).slice(0, 14).map((c) => <div key={c.id} className="row"><Name of={ref("capture", c.id)}>{day(c.day)}</Name><span className="n">{count(c.count)}</span></div>)}</Section>}
       </aside>
     </div>
@@ -321,7 +324,7 @@ export function Plant_() {
         </div>
         {valued.length > 0 && <div className="values" style={{ height: 34 + valued.length * 34 }}><Table label="Values" rows={valued} columns={cols} keyOf={(t) => t.id} /></div>}
       </div>
-      <Panel picture={<Field orchard={o} still lit={new Set([x.id])} color={(y) => (y.id === x.id ? "#fff" : y.accession && y.accession === x.accession ? HUES[0] : null)} />}>
+      <Panel of={ref("plant", x.id)} picture={<Field orchard={o} still lit={new Set([x.id])} color={(y) => (y.id === x.id ? "#fff" : y.accession && y.accession === x.accession ? HUES[0] : null)} />}>
         <div className="told col-told">{said("Accession/one").map((s) => <Says key={s.key} s={s} plain />)}{said("Family/one").map((s) => <Says key={s.key} s={s} plain />)}</div>
         <Row name="Row"><Link to={{ page: "project/orchard", of: o.id, at: x.id }}>{x.row + 1}</Link></Row><Row name="Column">{x.col + 1}</Row>
         {p.selections.filter((z) => z.plant === x.id).map((z) => <Row key={z.id} name={z.mark}><Name of={ref("selection", z.id)}>{z.why || personName(p, z.by)}</Name></Row>)}
