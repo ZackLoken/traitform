@@ -26,7 +26,8 @@ function textsHere(): string[] {
   }
   for (const el of document.querySelectorAll("svg text, svg title")) if (!strip?.contains(el)) out.push(el.textContent ?? "");
   for (const el of document.querySelectorAll("[aria-label], [placeholder], [title], [data-tip], [data-why]")) for (const x of ["aria-label", "placeholder", "title", "data-tip", "data-why"]) out.push(...(el.getAttribute(x) ?? "").split(/\s{2,}/));
-  return [...new Set(out.map((x) => x.replace(/\s+/g, " ").trim()).filter((x) => /[A-Za-z]/.test(x)))];
+  const key = /^(((Ctrl|Alt|Shift)\+)*([A-Z]\d*|Space|Enter|Delete|Esc|Up|Down|Left|Right))$/;
+  return [...new Set(out.map((x) => x.replace(/\s+/g, " ").trim()).filter((x) => /[A-Za-z]/.test(x) && !key.test(x)))];
 }
 
 /** What a program holds that people named or wrote themselves, which no list of words can hold. */
@@ -81,7 +82,7 @@ const DATE = new RegExp(String.raw`\b${MONTH} \d{1,2}(?:, \d{4})?\b|\b${MONTH} \
 export function named(all: Map<string, string>, written: Set<string>): Line[] {
   const listed = new Set<string>(parse(readFileSync(RULES, "utf8")).words);
   const [own, plainly] = ownNames(listed, written);
-  const bare = (x: string) => x.replace(/[\w-]+\.(?:jpe?g|png|csv|json|pt|gpkg|txt|md|docx|tcip|tif|laz|example\.org)\b/gi, "{name}").replace(DATE, "{date}").replace(own, "{name}").replace(plainly, "{name}").replace(/\d+(?:,\d{3})*(?:\.\d+)?/g, "{n}");
+  const bare = (x: string) => x.replace(/[\w-]+\.(?:jpe?g|png|csv|json|pt|gpkg|txt|md|docx|tcip|tif|laz|example\.org)\b/gi, "{name}").replace(DATE, "{date}").replace(/#[0-9a-f]{3,8}\b/gi, "{n}").replace(own, "{name}").replace(plainly, "{name}").replace(/\d+(?:,\d{3})*(?:\.\d+)?/g, "{n}");
   const seen = [...all.keys()].join("\n");
   const reached = (x: string) => { const parts = x.split("{n}").map((y) => y.trim()).filter(Boolean); return parts.length > 0 && parts.every((y) => seen.includes(y)); };
   const shown: Shown[] = [...[...all].map(([x, where]): Shown => [bare(x), where]), ...sourceTexts().filter(([x]) => !reached(x)).map(([x, where]): Shown => [bare(x), where])];

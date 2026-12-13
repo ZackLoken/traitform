@@ -12,7 +12,7 @@ const SRC = join(import.meta.dirname, "..", "src");
 /** The attributes of an element that a person reads or hears. */
 const HEARD = /^(aria-label|placeholder|title|data-tip|data-why|name|label|note|hint|tip|main|what|face|empty|words|why|says)$/;
 /** The functions whose words are names of states, kinds, commands or classes, which show by way of others. */
-const KEYED = /^(st|when|many|say|pull|ref|once|is|useHand|querySelector|querySelectorAll|closest|getElementById|getContext|includes|startsWith|endsWith|indexOf|split|join|replace|match|get|has|set|add|setAttribute|addEventListener|localeCompare|toLocaleString|createElement|ofThing|whyOf|test|behind|toggle|open|pane|ask|asks|Error)$/;
+const KEYED = /^(st|when|many|say|pull|ref|once|is|useHand|querySelector|querySelectorAll|closest|getElementById|getContext|includes|startsWith|endsWith|indexOf|split|join|replace|match|get|has|set|add|setAttribute|addEventListener|matches|localeCompare|toLocaleString|createElement|ofThing|whyOf|test|behind|toggle|open|pane|ask|asks|Error)$/;
 /** What an element's own text can be: words, and no class, color, path or key of the page. */
 const isText = (x: string): boolean => /[A-Za-z]{2}/.test(x) && (/^[^a-z]*[A-Z]/.test(x) || /[a-z] [a-z]/.test(x) || / /.test(x.trim())) && !/^[A-Z][\w ]*\/[a-z_ ]+$/i.test(x) && !/[;=<>]|\w\(|^[#.[@/]|\dpx|var\(|^[MLCZ] ?[\d{]|^\w+:\w|\bsvg\b|\[data-|^use strict$|^(Arrow|Enter|Escape|Page)(Up|Down|Left|Right)?$/.test(x);
 
@@ -21,6 +21,12 @@ function shows(node: ts.Node): boolean {
     const at = x.parent;
     if (ts.isImportDeclaration(at) || ts.isExportDeclaration(at) || ts.isLiteralTypeNode(at) || ts.isCaseClause(at) || ts.isExternalModuleReference(at) || (ts.isElementAccessExpression(at) && at.argumentExpression === x)) return false;
     if (ts.isPropertyAssignment(at) && at.name === x) return false;
+    if (ts.isPropertyAssignment(at) && /^(id|key|className)$/.test(at.name.getText())) return false;
+    if (ts.isNewExpression(at) && at.expression.getText() === "Error") return false;
+    if (ts.isBinaryExpression(at) && at.operatorToken.kind === ts.SyntaxKind.EqualsToken && /\.font$/.test(at.left.getText())) return false;
+    if (ts.isParameter(at) && /^className$/.test(at.name.getText())) return false;
+    if (ts.isBindingElement(at) && /^className$/.test(at.name.getText())) return false;
+    if (ts.isCallExpression(at) && at.expression.getText() === "act" && at.arguments.indexOf(x as ts.Expression) >= 3) return false;
     if (ts.isVariableDeclaration(at) && /^(cls|className)$/.test(at.name.getText())) return false;
     if (ts.isBinaryExpression(at) && [ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken, ts.SyntaxKind.InKeyword].includes(at.operatorToken.kind)) return false;
     if (ts.isJsxAttribute(at)) return HEARD.test(at.name.getText());
