@@ -4,7 +4,7 @@ import { ChevronDown } from "lucide-react";
 
 import { turn } from "../app/store";
 import { Picture } from "../draw/Picture";
-import { type Capture, choicesFor, day, finds, foundIn, type Image, imageOf, index, type Inference, learnsBy, learnsOf, type Model, modelName, noise, orchardName, PACE, type Program, ref, seedOf, seenOn, sidesOf, standingOf, type Subject, subjectName, trainable, whereOf, wholeValue, foundBy, methodNow, toldOn } from "../program";
+import { type Capture, choicesFor, day, finds, foundIn, type Image, imageOf, index, type Inference, learnsBy, learnsOf, type Model, modelName, noise, orchardName, PACE, type Program, ref, seedOf, seenOn, sidesOf, standingOf, type Subject, trainable, whereOf, wholeValue, foundBy, methodNow, toldOn } from "../program";
 import { imagesIn, latest, lost, ofPage, readerIn, readingNow, stepToModel, latestOf, neverSaw } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Bar, Big, Head, List, needsFirst, Panel, Row, Table, useHand } from "../ui/parts";
@@ -88,7 +88,7 @@ export function NewInference() {
       <div className="col">
         <header className="head"><div className="head-row">
           <h1>{states.filter((x) => x.title).map((x) => <Says key={x.key} s={x} plain />)}</h1>
-          <Menu label="Model" className="chip" face={<>{subjectName(p, m.subject)}<ChevronDown className="i" /></>}>{(close) => can.map((x) => <MenuItem key={x.id} name={modelName(p, x)} checked={x === m} onPick={() => { close(); turn({ of: x.id }); }} />)}</Menu>
+          <span className="soft">Model</span><Menu label="Model" className="chip" face={<>{modelName(p, m)}<ChevronDown className="i" /></>}>{(close) => can.map((x) => <MenuItem key={x.id} name={modelName(p, x)} checked={x === m} onPick={() => { close(); turn({ of: x.id }); }} />)}</Menu>
           <TraitOf id={m.trait} /><ModelTrust p={p} m={m} />
         </div>{(() => { const shown = new Set(all.map((c) => orchardName(p, c.orchard))); const unseen = neverSaw(p, m.id).filter((x) => shown.has(x) || !p.orchards.some((o) => orchardName(p, o.id) === x)); return unseen.length > 0 && <div className="facts"><span className="fact warn">{`Not trained on ${unseen.join(", ")}`}</span></div>; })()}</header>
         <div className="short-list" style={{ height: 30 + all.length * 34 }}><Table<Capture> label="Dates" rows={all} keyOf={(c) => c.id} columns={[
@@ -99,7 +99,7 @@ export function NewInference() {
         <div className="bigs"><Big n={count(fresh)}>{`new images of ${count(imagesIn(all))}`}</Big><Big n={sayMinutes(fresh / PACE)}>for all of them</Big>{bad > 0 && <Big n={<Link to={{ page: "project/images", by: "image", find: "unreadable" }}>{bad}</Link>}>unreadable</Big>}</div>
       </div>
       <div className="col panel-col">
-        <div className="head-row low"><h3>{whole ? "On 3 validation images" : <>{method ? <Name of={ref("method", method.id)}>{`Confidence ${threshold.toFixed(2)}`}</Name> : `Confidence ${threshold.toFixed(2)}`}, on 3 validation images</>}</h3>{!whole && <span className="keys"><span><i className="line" />Label</span><span><i className="line dashed" />Prediction</span></span>}</div>
+        <div className="head-row low"><h3>{whole ? "On 3 validation images" : <>{method ? <Name of={ref("method", method.id)}>{`Confidence ${threshold.toFixed(2)}`}</Name> : `Confidence ${threshold.toFixed(2)}`}, on 3 validation images</>}</h3></div>
         {!whole && <div className="bigs"><Big n={off.reduce((n, x) => n + x.missed, 0)}>{`missed of ${off.reduce((n, x) => n + x.n, 0)}`}</Big><Big n={off.reduce((n, x) => n + x.extra, 0)}>extra</Big></div>}
         <div className="stack grow-in">{val.map((id) => (whole ? <Found key={id} p={p} id={id} s={s} m={m} wide={640} /> : <figure key={id}><Picture id={id} wide={640} subject={s.id}><Both p={p} id={id} s={s} m={m} /></Picture><figcaption><Shot id={id} /></figcaption></figure>))}{!val.length && <div className="none-yet">No labeled images for a preview</div>}</div>
         {here.at === "all" && <div>{choicesFor(p, s.id).filter((c) => ["tile", "overlap", "batch"].includes(c.id)).map((c) => <Row key={c.id} name={c.name}>{c.value}</Row>)}</div>}

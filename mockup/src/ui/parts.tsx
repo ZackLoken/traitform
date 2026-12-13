@@ -1,9 +1,10 @@
 import { type CSSProperties, Fragment, type KeyboardEvent, type ReactNode, type UIEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { go, turn, useApp } from "../app/store";
-import { index, nameOf, pageOf, type Program, type Ref, same, sourceOf, usedBy } from "../program";
+import { cellOf } from "../design";
+import { index, manyOf, nameOf, pageOf, type Program, type Ref, same, sourceOf, usedBy } from "../program";
 import { asksFor, isWrong, ofPage, ofThing, type State, wordsOf } from "../states";
-import { count, MEANS } from "../words";
+import { count, MEANS, upper } from "../words";
 import { Command, Facts, Name, Needs, Says } from "./said";
 
 /** The pieces a page is laid out with: a head, a table of any length, and what is known of the thing in hand. */
@@ -149,7 +150,7 @@ export function List<T>({ label, rows, refOf, states, columns, first = label, on
     ...before,
     { name: first, get: (x) => { const s = of(x).filter((y) => y.title); return s.length ? s.map((y) => <Says key={y.key} s={y} plain />) : <Name of={refOf(x)} />; } },
     ...columns,
-    ...(told ? [{ name: "Status", get: (x: T) => <span className={`told ${tight ? "stacked" : ""}`}>{of(x).filter((s) => !s.title).map((s, i) => <Fragment key={`${s.key}${i}`}>{i > 0 && <span className="told-sep" aria-hidden="true">.</span>}<Says s={s} short /></Fragment>)}</span> }] : []),
+    ...(told ? [{ name: "Status", get: (x: T) => <span className={`told ${tight ? "stacked" : ""}`}>{of(x).filter((s) => !s.title).map((s, i, all) => <Fragment key={`${s.key}${i}`}>{i > 0 && !cellOf(all[i - 1].key).step && <span className="told-sep" aria-hidden="true">.</span>}<Says s={s} short /></Fragment>)}</span> }] : []),
   ];
   return <Table label={label} rows={rows} columns={all} keyOf={(x) => refOf(x).id} hand={hand} onHand={onHand ?? ((x) => turn({ of: refOf(x).id }, true))} onOpen={(x) => go(pageOf(p, refOf(x)))} tall={tall ?? (tight ? 66 : undefined)} />;
 }
@@ -165,7 +166,7 @@ const KIND: Partial<Record<Ref["kind"], string>> = {
   reference: "Reference measurements", result: "Result", export: "Export", selection: "Selection", agentplan: "Agent plan", instruction: "Instruction", chat: "Chat", file: "File", report: "Problem report", flag: "Flag",
 };
 /** The kind of a thing beside its name, where the name does not say it already. */
-const kindOf = (p: Program, r: Ref): string => { const word = r.kind === "raster" ? (index(p).raster.get(r.id)?.kind ?? "") : (KIND[r.kind] ?? ""); const name = nameOf(p, r); return word && !name.startsWith(word.split(" ")[0]) ? word : ""; };
+const kindOf = (p: Program, r: Ref): string => { const shape = r.kind === "method" ? index(p).method.get(r.id)?.shape : null; if (shape) return upper(manyOf(shape)); const word = r.kind === "raster" ? (index(p).raster.get(r.id)?.kind ?? "") : (KIND[r.kind] ?? ""); const name = nameOf(p, r); return word && !name.startsWith(word.split(" ")[0]) ? word : ""; };
 export function Chain({ name, all, p }: { name: string; all: Ref[]; p: Program }) {
   const [more, setMore] = useState(false);
   if (!all.length) return null;

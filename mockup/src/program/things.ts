@@ -137,7 +137,7 @@ const RESTS: Partial<Record<Kind, (p: Program, id: string) => (Ref | null | unde
   plan: (p, id) => { const x = find(p.capturePlans, id); return x ? [ref("orchard", x.orchard), ...x.traits.map((t) => ref("trait", t))] : []; },
   crop: (p, id) => [databaseOf(p, id)],
   trait: (p, id) => { const t = index(p).trait.get(id); return t ? [ref("crop", t.crop), t.subject ? ref("subject", t.subject) : null, ...t.of.map((o) => ref("trait", o))] : []; },
-  method: (p, id) => { const m = index(p).method.get(id); return m ? [ref("trait", m.trait), m.model ? ref("model", m.model) : null] : []; },
+  method: (p, id) => { const m = index(p).method.get(id); const s = m?.shape ? index(p).trait.get(m.trait)?.subject : null; return m ? [ref("trait", m.trait), m.model ? ref("model", m.model) : null, s ? ref("subject", s) : null] : []; },
   labeling: (p, id) => { const l = find(p.labelings, id); return l ? [ref("capture", l.capture), ref("subject", l.subject)] : []; },
   proposals: (p, id) => { const q = find(p.proposals, id); return q ? [ref("capture", q.capture), ref("subject", q.subject)] : []; },
   run: (p, id) => { const r = index(p).run.get(id); return r ? [ref("trait", r.trait), ref("subject", r.subject), ...r.labelings.map((l) => ref("labeling", l))] : []; },

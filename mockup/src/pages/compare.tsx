@@ -288,7 +288,7 @@ function matches(p: Program, a: Half): Beside | null {
   const x = imageOf(p, a.id);
   const now = x?.note.plant;
   if (!x || !now) return null;
-  const plot = (id?: string) => { const y = index(p).plant.get(id ?? ""); return y ? <Name of={ref("plant", y.id)}>{plotName(y)}</Name> : "None"; };
+  const plot = (id?: string) => { const y = index(p).plant.get(id ?? ""); return y ? <Name of={ref("plant", y.id)} /> : "None"; };
   return {
     a: "By its place in the capture", b: now.by ? `By ${personName(p, now.by)}` : "Matched again", left: <figure className="versus"><Picture id={x.id} wide={600} /><figcaption>{plot(x.shows[0])}</figcaption></figure>, right: <figure className="versus"><Picture id={x.id} wide={600} /><figcaption>{plot(now.id)}</figcaption></figure>,
     rows: [["Plot", plot(x.shows[0]), plot(now.id)]],

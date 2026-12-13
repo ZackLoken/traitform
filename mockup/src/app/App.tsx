@@ -142,6 +142,7 @@ function TopBar() {
         <Scope />
       </div>
       <nav className="places" aria-label="Places">
+        {!project && PLACES.map((x) => <button type="button" key={x} className="place" aria-disabled data-why="Open a project first" data-tip={x}>{x}</button>)}
         {project && PLACES.map((x) => <button type="button" key={x} aria-current={x === place ? "page" : undefined} className={`place ${x === place ? "on" : ""}`} onClick={() => go(last[x] ?? { page: pagesOf(x)[0] })}>{x}</button>)}
       </nav>
       <div className="side end">

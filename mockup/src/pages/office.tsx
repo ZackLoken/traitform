@@ -188,7 +188,7 @@ export function SettingsPage() {
         <Needs all={of("Field app/none")} />
         {p.app && <div className="system"><div><b>{p.app.name}</b><span className="soft">{p.app.system}</span></div><span className="soft">{p.app.address}</span><span>{p.crops.filter((c) => c.inApp).map((c) => c.name).join(", ")}</span><span className="told">{ofThing(states, ref("app", "app")).map((s) => <Says key={s.key} s={s} plain={s.key === "Field app/one"} />)}</span></div>}
       </Section>
-      {p.datasets.length > 0 && <Section name="Folders">{p.datasets.map((d) => <div key={d.id} className="system"><div><b><Name of={ref("dataset", d.id)} /></b></div><span className="soft">{d.folder}</span><span className="soft">{several(p.captures.filter((c) => c.dataset === d.id).reduce((n, c) => n + c.count, 0), "image")}</span><span className="soft">{`Imported ${day(d.read)}`}</span></div>)}</Section>}
+      {p.datasets.length > 0 && <Section name="Datasets">{p.datasets.map((d) => <div key={d.id} className="system"><div><b><Name of={ref("dataset", d.id)} /></b></div><span className="soft">{d.folder}</span><span className="soft">{(() => { const n = p.captures.filter((c) => c.dataset === d.id).reduce((k, c) => k + c.count, 0); return !n && d.state !== "here" ? "Images not known" : several(n, "image"); })()}</span><span className="soft">{`Imported ${day(d.read)}`}</span></div>)}</Section>}
     </div>
     <aside className="panel sections" data-panel>
       <Section name="Project">

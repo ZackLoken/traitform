@@ -35,7 +35,7 @@ export function EvaluateForm() {
   const n = year ? judge(p, { trait: t.id, method: m.id, year, orchards: [], against }).plants.length : 0;
   const why = !year ? "No results yet" : !n ? "No plant with both a value and a reference measurement" : asks && !numberIn(near) ? "Set the tolerance first" : null;
   return (
-    <Form title={`Evaluate ${withCrop(p, t).toLowerCase()}`} main="Start" why={why} onMain={done(() => startEvaluation(p, { trait: t.id, year: year as number, against, allowed: asks ? (numberIn(near) ?? undefined) : undefined }))}>
+    <Form title={`Evaluate ${withCrop(p, t)}`} main="Start" why={why} onMain={done(() => startEvaluation(p, { trait: t.id, year: year as number, against, allowed: asks ? (numberIn(near) ?? undefined) : undefined }))}>
       <p className="note-in"><Name of={ref("method", m.id)}>{`Method, version ${m.version}`}</Name>{m.model ? <>{" with "}<Name of={ref("model", m.model)} /></> : null}</p>
       <Ways name="Compare with" tall all={[...tables.map((r) => ({ id: r.id, name: r.name, about: `${several(r.rows.length, "plant")}, ${day(r.on)}` })), ...(m.how === "points" ? [] : [{ id: "labels", name: "Labels by people on the holdout", about: labeled ? "Not trained on these plants" : undefined, why: labeled ? null : "Nothing is labeled yet" }])]} value={against} onPick={setAgainst} />
       {ways.length > 1 && <Ways name="Year" all={ways.map((y) => ({ id: String(y), name: String(y) }))} value={String(year)} onPick={(y) => setYear(Number(y))} />}
@@ -58,7 +58,7 @@ export function SweepForm() {
   const { from, unit } = VARIED[over];
   const values = [...from.filter((x) => !tried.includes(x)), ...from.filter((x) => tried.includes(x))].slice(0, Number(n)).sort((a, b) => a - b);
   return (
-    <Form title={`New sweep for ${subjectName(p, t.subject).toLowerCase()}`} main="Start" onMain={done(() => startSweep(t.subject as string, over, Number(n)))}>
+    <Form title={`New sweep for ${subjectName(p, t.subject)}`} main="Start" onMain={done(() => startSweep(t.subject as string, over, Number(n)))}>
       <Ways name="Parameter" all={Object.entries(VARIED).map(([id, x]) => ({ id, name: x.name }))} value={over} onPick={setOver} />
       <Ways name="Values to compare" all={["3", "5", "7"].map((id) => ({ id, name: id }))} value={n} onPick={setN} />
       <Asks name="Values" note="About 12 min each. The other parameters stay as suggested"><span>{values.map((x) => `${x.toLocaleString("en-US", { maximumFractionDigits: 5 })}${unit ? ` ${unit}` : ""}`).join(", ")}</span></Asks>

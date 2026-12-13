@@ -5,7 +5,7 @@ import { classify, cutOff, notRead, reviewedIn, setLines } from "../canvas/heigh
 import { paint } from "../canvas/view";
 import { Above, CLASSES, MINE, Points, Slice, Surface, useStand } from "../draw/Cloud";
 import { Field, HUES, Key } from "../draw/Field";
-import { day, index, nameOf, type Orchard, plotName, type Raster, ref, resultOf, sayValue, yearOf } from "../program";
+import { day, index, nameOf, type Orchard, type Raster, ref, resultOf, sayValue, yearOf } from "../program";
 import { asksFor, cloudInHand, ofPage, tooFew, treeIn } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Big, Row, Sized, useHand } from "../ui/parts";
@@ -53,7 +53,7 @@ function Plant({ r, o }: { r: Raster; o: Orchard }) {
   return (
     <div className="two">
       <div className="quad">
-        {view(points ? "Points" : "Surface", x ? <Name of={ref("plant", x.id)}>{plotName(x)}</Name> : null, (w, h) => <>{r.here ? (points ? <Points w={w} h={h} s={s} /> : <Surface w={w} h={h} s={s} bare={r.kind === "Ground model"} ground={r.kind !== "Canopy height model"} />) : <span className="shut-picture">File not found: it was moved or deleted</span>}
+        {view(points ? "Points" : "Surface", x ? <Name of={ref("plant", x.id)} /> : null, (w, h) => <>{r.here ? (points ? <Points w={w} h={h} s={s} /> : <Surface w={w} h={h} s={s} bare={r.kind === "Ground model"} ground={r.kind !== "Canopy height model"} />) : <span className="shut-picture">File not found: it was moved or deleted</span>}
           <div className="tools" data-tools><div>
             <Command name="Move top" look="icon" /><Command name="Move ground" look="icon" />{points && <Command name="Cut" look="icon" />}
             {points && r.here && <Menu label="Classify points" command="Classify points">{(close) => [...CLASSES, ["This plant", MINE, ""] as const].map(([name, k]) => <MenuItem key={name} name={name} checked={tool === "Classify points" && kind === k} onPick={() => { close(); paint({ tool: "Classify points", kind: k }); }} />)}</Menu>}
@@ -63,7 +63,7 @@ function Plant({ r, o }: { r: Raster; o: Orchard }) {
         {view("Orchard", <Name of={ref("orchard", o.id)} />, () => <Field orchard={o} lit={lit} color={(y) => (y.id === id ? "#fff" : p.heights.has(`${y.id}/${year}`) ? HUES[2] : HUES[0])} onPick={(y) => turn({ at: y.id }, true)} />)}
       </div>
       <aside className="panel" data-panel>
-        <div className="head-row"><h1>{x && <Name of={ref("plant", x.id)}>{plotName(x)}</Name>}</h1><span className="grow" /><Command name="Previous plant" look="icon" /><Command name="Next plant" look="icon" /></div>
+        <div className="head-row"><h1>{x && <Name of={ref("plant", x.id)} />}</h1><span className="grow" /><Command name="Previous plant" look="icon" /><Command name="Next plant" look="icon" /></div>
         <Facts all={page.filter((z) => !asksFor(z))} /><Needs all={page.filter(asksFor)} />
         {traits.map((t) => { const q = value(t); const g = p.references.find((z) => z.trait === t.id && yearOf(z.on) === year)?.rows.find((z) => z.plant === id); const n = lines && t.unit === "m" ? said : q && q.n !== null ? sayValue(p, t, q) : q?.blank ?? "None"; return <div key={t.id} className="measure"><Name of={ref("trait", t.id)} /><Big n={n} />{q?.blank === "No value yet" && !lines && <Command name="Update results" look="small" on={ref("trait", t.id)} />}<p>{t.means}</p>{g && <Row name="Reference">{sayValue(p, t, { n: g.value })}</Row>}</div>; })}
         {!traits.length && <div className="measure"><span>Height</span><Big n={said} /></div>}

@@ -14,7 +14,7 @@ import { asksFor, firstImage, ofPage, ofThing, type State, stepToSubject } from 
 import { Menu, MenuItem } from "../ui/Menu";
 import { Row, useHand } from "../ui/parts";
 import { Command, Facts, Name, Needs, Says, Who } from "../ui/said";
-import { several, upper } from "../words";
+import { count, several, upper } from "../words";
 import { Empty, Next, useAll } from "./kit";
 
 /** One image on the canvas, with its tools, its layers and the strip that goes through what is drawn on it. */
@@ -62,7 +62,7 @@ function Dates({ p, c, s }: { p: Program; c: Capture; s: Subject | null }) {
   const done = (x: Capture) => p.labelings.filter((l) => l.capture === x.id && l.subject === s?.id).reduce((n, l) => n + l.completed, 0);
   return (
     <Menu label="Date" className="name strong" face={<><span className="words">{day(c.day)}</span><ChevronDown className="i" /></>}>
-      {(close) => all.map((x) => <MenuItem key={x.id} name={day(x.day)} keys={`${done(x)} of ${x.count} completed`} checked={x === c} onPick={() => { close(); go({ page: "annotate/image", of: x.within ? x.id : `${x.id}-1`, subject: s?.id }); }} />)}
+      {(close) => all.map((x) => <MenuItem key={x.id} name={day(x.day)} keys={`${count(done(x))} of ${count(x.count)} completed`} checked={x === c} onPick={() => { close(); go({ page: "annotate/image", of: x.within ? x.id : `${x.id}-1`, subject: s?.id }); }} />)}
     </Menu>
   );
 }
@@ -121,7 +121,7 @@ function PlantRule({ f, plant }: { f: Front; plant: string }) {
     const v = resultOf(p, t.id, year).values.find((y) => y.plant.id === plant);
     const n = imagesOfPlant(p, x, s.scene, year).reduce((k, y) => k + y.at.length, 0);
     const rule = t.kind === "rating" ? `the highest level of its ${n} images` : lastStep(t).toLowerCase();
-    return <p key={t.id} className="soft note-in"><Name of={ref("plant", plant)}>{plotName(x)}</Name>{`: ${v && v.n !== null ? sayRated(p, t, v) : "no value yet"}, ${rule}`}</p>;
+    return <p key={t.id} className="soft note-in"><Name of={ref("plant", plant)} />{`: ${v && v.n !== null ? sayRated(p, t, v) : "no value yet"}, ${rule}`}</p>;
   })}</>;
 }
 /** The layers of an image in their groups, which are the key to its colors and turn on and off. */
@@ -225,7 +225,7 @@ function ImageProps({ f }: { f: Front }) {
   const own = p.flags.find((x) => x.image === image.id && !x.shape && !x.resolved);
   return (
     <>
-      <Row name={image.plants.length > 1 ? "Plots" : "Plot"}>{image.plants.length ? image.plants.slice(0, 4).map((x) => <Name key={x} of={ref("plant", x)}>{plotName(index(p).plant.get(x) as never)}</Name>) : "None"}{!r && p.plants.length > 0 && <Command name="Set plant" on={ref("image", image.id)} look="icon" />}</Row>
+      <Row name={image.plants.length > 1 ? "Plots" : "Plot"}>{image.plants.length ? image.plants.slice(0, 4).map((x) => <Name key={x} of={ref("plant", x)} />) : "None"}{!r && p.plants.length > 0 && <Command name="Set plant" on={ref("image", image.id)} look="icon" />}</Row>
       <Row name="Subject"><Name of={ref("subject", f.s.id)} /></Row>
       <Row name="Orchard">{c.orchard ? <Name of={ref("orchard", c.orchard)}>{orchardName(p, c.orchard)}</Name> : "None yet"}</Row>{r ? <><Row name="Flight"><Name of={ref("flight", r.flight)} /></Row><Row name="Scale">{`${r.cm} cm per pixel`}</Row><Row name="Coordinate system">{r.map ?? "Not stated"}</Row></> : <Row name="Camera"><Name of={ref("camera", c.camera)} /></Row>}<Row name="Taken by"><Name of={ref("person", c.by)} /></Row>
       {own && <FlagText id={own.id} text={own.text} by={personName(p, own.by)} />}
@@ -264,7 +264,7 @@ function Strip({ f }: { f: Front }) {
       <div className="side">{(!f.whole || f.items.length > 0) && <>
         <Command name="Previous item" look="icon" /><Command name="Next item" look="icon" />
         <span className="count-of" data-count-of>{f.item ? <><b>{f.item.n}</b>{` of ${f.items.length}`}</> : several(heldTo(f, only).length, "item")}</span>
-        <Menu label="Show next" className="name" tip="Show next" face={<>{filters.find((x) => x.id === only)?.name ?? "All"}<ChevronDown className="i" /></>}>
+        <span className="soft">Show next</span><Menu label="Show next" className="name" tip="Show next" face={<>{filters.find((x) => x.id === only)?.name ?? "All"}<ChevronDown className="i" /></>}>
           {(close) => all.map((x) => <MenuItem key={x.id ?? "all"} name={x.name} keys={String(f.items.filter(x.has).length)} checked={x.id === only} onPick={() => { close(); paint({ only: x.id }); const first = f.items.find(x.has); if (x.id && first && !(f.item && x.has(f.item))) turn({ at: first.x.id }, true); }} />)}
         </Menu>
         <Command name="Previous flag" look="icon" /><Command name="Next flag" look="icon" /></>}

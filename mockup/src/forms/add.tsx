@@ -70,7 +70,7 @@ export function AddCrop() {
   );
 }
 
-export const KINDS: [TraitKind, string][] = [["rating", "A level"], ["count", "A count"], ["size", "A size"], ["date", "A date"], ["percent", "A percent"], ["category", "A class"], ["presence", "Yes or no"], ["height or volume", "A height or volume"], ["from other traits", "From other traits"], ["from the field", "From the field"], ["number", "Another value"]];
+export const KINDS: [TraitKind, string][] = [["rating", "A level"], ["count", "A count"], ["size", "A size"], ["date", "A date"], ["percent", "A percent"], ["category", "A class"], ["presence", "Yes or no"], ["height or volume", "A height or volume"], ["from other traits", "From other traits"], ["from the field", "From the field"], ["number", "A number"]];
 const HOW = [{ id: "people", name: "By people, from images" }, { id: "model", name: "With a model" }, { id: "points", name: "From a point cloud or height model" }, { id: "traits", name: "From other traits" }, { id: "field", name: "From the field" }, { id: "later", name: "Not yet" }] as const;
 type How = (typeof HOW)[number]["id"];
 /** The ways a kind of trait can be measured, the usual one first. */
@@ -124,7 +124,7 @@ export function TraitForm() {
     act(old ? "Edited" : "Added", ref("trait", id), (q) => ({
       traits: old ? withOne(q.traits, id, { ...next, ...(meant ? { confirmed: null, redefined: { from: old.means, on: q.today } } : {}) }) : [...q.traits, next],
       subjects: !subject ? q.subjects : q.subjects.some((s) => s.id === subject.id) ? q.subjects.map((s) => (s.id === subject.id ? subject : s)) : [...q.subjects, subject],
-      methods: old || how === "later" ? q.methods : [...q.methods, { ...methodOf(next, { ...next, how } as never, of.map((x) => index(p).trait.get(x)?.name.toLowerCase() ?? ""), [...q.subjects, ...(subject ? [subject] : [])], null, 1, { by: q.me ?? "", on: q.today }, true, drawn), ...(how === "field" ? { steps: ["Import from a table"] } : {}) }],
+      methods: old || how === "later" ? q.methods : [...q.methods, { ...methodOf(next, { ...next, how } as never, of.map((x) => index(p).trait.get(x)?.name ?? ""), [...q.subjects, ...(subject ? [subject] : [])], null, 1, { by: q.me ?? "", on: q.today }, true, drawn), ...(how === "field" ? { steps: ["Import from a table"] } : {}) }],
     }));
     go({ page: "project/trait", of: id });
   };
@@ -170,7 +170,7 @@ export function SubjectForm() {
     go({ page: "annotate/subjects", of: id });
   };
   return (
-    <Form title={old ? `Edit ${old.name.toLowerCase()}` : "Add subject"} main="Save" why={why} onMain={save} wide={560}>
+    <Form title={old ? `Edit ${old.name}` : "Add subject"} main="Save" why={why} onMain={save} wide={560}>
       <Text name="Name" value={name} onText={setName} first wide />
       <Text name="Classes" value={values} onText={setValues} hint="Closed, open, spent" wide note={list.length ? `Keys 1 to ${list.length}` : "Use a comma between names. Not needed for one class"} />
       <Text name="Keypoints" value={keys} onText={setKeys} hint="Base, tip" wide note={named.length ? `Marked in this order: ${named.join(", ").toLowerCase()}` : "Not needed. Use a comma between names"} />

@@ -33,9 +33,9 @@ export type To = Pick<Here, "page"> & Partial<Pick<Here, "of" | "at" | "subject"
 
 const PROGRAMS: ProgramId[] = ["first", "empty", "small", "large", "trouble"];
 export const VERSIONS: Record<number, string> = {
-  1: "You set every parameter", 2: "Values suggested, you edit", 3: "Summary first, you edit", 4: "Agent offers options, you select", 5: "Agent proposes, you approve", 6: "Agent runs it, you review the result",
+  1: "You set every parameter", 2: "Values suggested, you edit", 3: "Summary first, you edit", 4: "Agent offers options, you choose", 5: "Agent proposes, you approve", 6: "Agent runs it, you review the result",
 };
-export const LAYOUTS: Record<Here["layout"], string> = { A: "Work on top", B: "List with tabs", C: "Field first" };
+export const LAYOUTS: Record<Here["layout"], string> = { A: "Work on top", B: "Tree with tabs", C: "Field map first" };
 export const PROGRAM_NAMES: Record<ProgramId, string> = { first: "Before the first project", empty: "Nothing yet", small: "Small", large: "Large", trouble: "Large, with trouble" };
 /** The versions and layouts there are so far. */
 export const DRAWN = { versions: [3], layouts: ["A"] as Here["layout"][] };

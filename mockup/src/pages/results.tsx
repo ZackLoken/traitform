@@ -157,7 +157,7 @@ function Held({ p, t, x, year }: { p: Program; t: Trait; x: PlantValue; year: nu
   const shares = t.kind === "date" ? shareOf(p, t, x.plant, year) : [];
   return (
     <section className="held">
-      <div className="head-row"><h2><Name of={ref("plant", x.plant.id)}>{plotName(x.plant)}</Name></h2><span className="soft">{x.plant.accession ? nameOf(p, ref("accession", x.plant.accession)) : ""}</span></div>
+      <div className="head-row"><h2><Name of={ref("plant", x.plant.id)} /></h2><span className="soft">{x.plant.accession ? nameOf(p, ref("accession", x.plant.accession)) : ""}</span></div>
       <div className="held-value"><b className="val-in">{x.n === null ? x.blank : sayRated(p, t, x)}</b><span className="soft">{year}</span></div>
       <div className="pair"><Command name="Keep" on={ref("plant", x.plant.id)} look="small" /><Command name="Exclude" on={ref("plant", x.plant.id)} look="small" /><Command name="Include" on={ref("plant", x.plant.id)} look="small" /></div>
       {g && <Row name="Reference">{sayValue(p, t, { n: g.value })}</Row>}
@@ -238,8 +238,8 @@ export function Selections() {
   const lead = index(p).trait.get(on ?? "");
   useHand(first ? ref("plant", here.at ?? first.plant) : null);
   if (!own.length || !lead) {
-    const measured = p.traits.find((t) => measuredIn(p, t, viewOf(p, { orchards: [], years: [] })) > 0);
-    return <Empty states={ofPage(states)} next={measured ? null : undefined}>{measured && <div><p>Select plants in Results to keep or drop them</p><button type="button" className="cmd main" data-to="results/trait" onClick={() => go({ page: "results/trait", of: measured.id })}><span>{`Open ${measured.name.toLowerCase()}`}</span></button></div>}</Empty>;
+    const measured = p.traits.find((t) => measuredIn(p, t, v) > 0);
+    return <Empty states={ofPage(states)} next={measured ? null : undefined}>{measured && <div><p>Select plants in Results to keep or drop them</p><button type="button" className="cmd main" data-to="results/trait" onClick={() => go({ page: "results/trait", of: measured.id })}><span>{`Open ${measured.name}`}</span></button></div>}</Empty>;
   }
   const view = viewOf(p, { orchards: here.orchards, years: here.years });
   const year = yearOfResult(p, lead, view);

@@ -186,7 +186,7 @@ export function NewRun() {
   const s = t && index(p).subject.get(t.subject ?? "");
   if (!t || !s) return <Empty states={[]} next={stepToModel(p)}><div><h1>No trait is measured with a model</h1></div></Empty>;
   const some = trainable(p).length ? trainable(p) : [s];
-  const heading = <div className="head-row"><h1><Name of={ref("trait", t.id)} /></h1>{some.length > 1 && <Menu label="Subject" className="chip" face={<>{nameOf(p, ref("subject", s.id))}<ChevronDown className="i" /></>}>{(close) => some.map((x) => <MenuItem key={x.id} name={nameOf(p, ref("subject", x.id))} checked={x === s} onPick={() => { close(); turn({ of: p.traits.find((y) => y.subject === x.id && taught(p, y.id) === y)?.id }); }} />)}</Menu>}</div>;
+  const heading = <div className="head-row"><h1><Name of={ref("trait", t.id)} /></h1>{some.length > 1 && <span className="soft">Subject</span>}{some.length > 1 && <Menu label="Subject" className="chip" face={<>{nameOf(p, ref("subject", s.id))}<ChevronDown className="i" /></>}>{(close) => some.map((x) => <MenuItem key={x.id} name={nameOf(p, ref("subject", x.id))} checked={x === s} onPick={() => { close(); turn({ of: p.traits.find((y) => y.subject === x.id && taught(p, y.id) === y)?.id }); }} />)}</Menu>}</div>;
   const short = states.filter((x) => x.key === "Split/none");
   if (short.length) return <div className="col">{heading}<Empty states={short} /></div>;
   const choices = choicesFor(p, s.id);
@@ -325,7 +325,7 @@ export function Model_() {
         <Head states={states}><span className="soft">{subjectName(p, m.subject)}</span></Head>
         {held.length > 0 ? (
           <>
-            <div className="head-row low"><h3>{every ? `${several(held.length, "image")} with an error` : "Highest errors"}</h3>{!whole && <span className="keys"><span><i className="line" />Label</span><span><i className="line dashed" />Prediction</span></span>}</div>
+            <div className="head-row low"><h3>{every ? `${several(held.length, "image")} with an error` : "Highest errors"}</h3></div>
             {every && <div className="chips wrap">{kinds.length > 2 && kinds.map((x) => <button type="button" key={x.id} aria-pressed={x.id === kind} className={`chip ${x.id === kind ? "on" : ""}`} onClick={() => turn({ by: `${x.id}/${where}` }, true)}>{x.name}</button>)}{groups.map(([id, name]) => <button type="button" key={id} aria-pressed={id === where} className={`chip ${id === where ? "on" : ""}`} onClick={() => turn({ by: `${kind}/${id === where ? "" : id}` }, true)}>{name}</button>)}</div>}
             <div className={every ? "worst every" : "worst"}>{shown.map(card)}</div>
           </>

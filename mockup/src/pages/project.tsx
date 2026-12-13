@@ -280,7 +280,7 @@ export function Orchard_() {
       <aside className="panel" data-panel>
         {firstStep(p) && <Section name="Next"><Next step={firstStep(p)} /></Section>}
         {some && <div className="held"><div className="head-row"><h2>{several(held.length, "plant")}</h2><span className="grow" /><button type="button" className="chip" onClick={() => turn({ at: undefined, find: undefined }, true)}>Clear</button></div><p className="soft">{`Plots ${runsOf(held.map((x) => x.plot)).replace(/,/g, ", ")}`}</p><div className="pair">{(["Keep", "Cross", "Drop"] as const).map((x) => <Command key={x} name={x} on={some} />)}</div></div>}
-        {picked && <><h2><Name of={ref("plant", picked.id)}>{plotName(picked)}</Name></h2><Row name="Shown">{paint.tell(picked)}</Row><Row name="Accession">{picked.accession ? <Name of={ref("accession", picked.accession)} /> : "None"}</Row>{plantImages(p, picked)[0] && <div className="peek wide"><Picture id={plantImages(p, picked).slice(-1)[0].id} /></div>}</>}
+        {picked && <><h2><Name of={ref("plant", picked.id)} /></h2><Row name="Shown">{paint.tell(picked)}</Row><Row name="Accession">{picked.accession ? <Name of={ref("accession", picked.accession)} /> : "None"}</Row>{plantImages(p, picked)[0] && <div className="peek wide"><Picture id={plantImages(p, picked).slice(-1)[0].id} /></div>}</>}
         {here.at === "trials" && <Section name="Trials">{o.trials.map((t) => <div key={t.name} className="row">{t.name}<span className="n">{t.year}</span></div>)}</Section>}
         {flights.length + rasters.length + clouds.length > 0 && <Section name="Flights">
         {flights.map((f) => <div key={f.id} className="over-it">{ofThing(states, ref("flight", f.id)).map((s, i) => <Says key={i} s={s} plain={s.title} />)}</div>)}

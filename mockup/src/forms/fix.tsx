@@ -121,7 +121,7 @@ export function SetStatus() {
     return { plants: q.plants.flatMap((x): Plant[] => { if (!ids.has(x.id)) return [x]; const id = `${x.id}-new`; return [{ ...x, state: "replaced", since, next: id, setBy: by }, { ...x, id, accession: null, state: "alive", since: undefined, next: undefined, setBy: by }]; }) };
   }))();
   return (
-    <Form title={`Set status of ${plants.length === 1 ? plotName(plants[0]).toLowerCase() : several(plants.length, "plant")}`} main="Save" onMain={state === "alive" ? () => set() : undefined}>
+    <Form title={`Set status of ${plants.length === 1 ? plotName(plants[0]) : several(plants.length, "plant")}`} main="Save" onMain={state === "alive" ? () => set() : undefined}>
       <Ways name="Status" all={[{ id: "dead", name: "Dead" }, { id: "replaced", name: "Replaced" }, { id: "alive", name: "Alive" }]} value={state} onPick={setState} />
       {state !== "alive" && <DayPick name="Since" upTo={p.today} value={undefined} onPick={(x) => set(x)} />}
       {state === "replaced" && <p className="note-in">The new plant has the same plot, no accession yet</p>}
@@ -186,7 +186,7 @@ export function SetPlant() {
     <Form title={`Set the plant of ${nameOf(p, ref("image", id))}`} wide={860}>
       {own.length > 1 && <Ways name="Image" all={own.map((x) => ({ id: x, name: `${nameOf(p, ref("image", x))}, ${day(index(p).capture.get(whereOf(x)[0])?.day ?? p.today)}` }))} value={id} onPick={setPicked} />}
       <div className="set-plant"><Picture id={id} wide={420} opens={false} /><Field orchard={o} lit={new Set(now)} color={() => HUES[0]} tell={(x) => (x.accession ? nameOf(p, ref("accession", x.accession)) : "")} onPick={(x) => done(() => act(`Set ${plotName(x).toLowerCase()} on`, ref("image", id), (q) => setNotes(q, [id], () => ({ unmatched: undefined, plant: { id: x.id, by: q.me ?? "" } }))))()} /></div>
-      <p className="note-in">{now.length === 1 ? `Now ${plotName(index(p).plant.get(now[0]) as Plant).toLowerCase()}. Select the plant in this image.` : "Select the plant in this image"}</p>
+      <p className="note-in">{now.length === 1 ? `Now ${plotName(index(p).plant.get(now[0]) as Plant)}. Select the plant in this image.` : "Select the plant in this image"}</p>
     </Form>
   );
 }

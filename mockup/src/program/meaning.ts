@@ -57,15 +57,15 @@ export function lastStep(t: Trait): string {
 }
 /** What a method does, one line for a step, before the step that makes one value of a plant's images. */
 function stepsFor(t: Trait, s: Subject | null, how: Method["how"], of: string[], shape: Drawn | null): string[] {
-  const what = s ? s.name.toLowerCase() : "";
+  const what = s ? s.name : "";
   const end = lastStep(t);
-  if (how === "people") return [`Label each image: ${(s ?? t).name.toLowerCase()}`, end];
+  if (how === "people") return [`Label each image: ${(s ?? t).name}`, end];
   if (how === "field") return ["Import from the field app"];
   if (how === "traits") return ["Use the plant's values", `Divide ${of[0]} by ${of[1]}`];
   if (how === "points") return ["Separate the plant in the point cloud", "The height of the ground under the plant", t.unit === "m" ? "Measure the height from bottom to top" : "Measure the volume of the canopy"];
   if (shape === "whole image") return [`Predict the ${t.kind === "rating" ? "level" : "class"} of the image`, end];
-  if (s?.points?.length && how === "model") return [`Predict the keypoints of each ${what}`, `Measure from the ${s.points[0].toLowerCase()} to the ${s.points[s.points.length - 1].toLowerCase()} keypoint`, end];
-  const middle = t.kind === "date" || t.kind === "percent" ? `Percent that is ${s?.values.find((v) => v.id === t.value)?.name.toLowerCase()}` : t.kind === "size" ? (shape === "box" ? "Measure the width of each box" : "Measure the width of each polygon") : `Count each ${what}`;
+  if (s?.points?.length && how === "model") return [`Predict the keypoints of each ${what}`, `Measure from the ${s.points[0]} to the ${s.points[s.points.length - 1]} keypoint`, end];
+  const middle = t.kind === "date" || t.kind === "percent" ? `Percent that is ${s?.values.find((v) => v.id === t.value)?.name}` : t.kind === "size" ? (shape === "box" ? "Measure the width of each box" : "Measure the width of each polygon") : `Count each ${what}`;
   return [`Predict each ${what}${t.kind === "size" ? (shape === "box" ? " as a box" : " as a polygon") : ""}`, middle, end];
 }
 

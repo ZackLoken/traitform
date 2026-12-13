@@ -4,7 +4,7 @@ import { turn } from "../app/store";
 import { openWaiting } from "../canvas/view";
 
 import { Picture } from "../draw/Picture";
-import { day, heldBy, imageId, index, type Labeling, labelsIn, nameOf, personName, queueOf, ref, type Subject, unreviewed, type Waiting, whereOf, isWhole, shapesIn, SHAPES, manyOf, shapeOf, type Drawn } from "../program";
+import { day, heldBy, imageId, index, type Labeling, labelsIn, nameOf, personName, queueOf, ref, type Subject, unreviewed, type Waiting, whereOf, isWhole, shapesIn, SHAPES, manyOf } from "../program";
 import { labelingsIn, ofPage, ofThing, stepToSubject } from "../states";
 import { Bar, Filtered, Head, List, needsFirst, Panel, Row, useHand, Gallery } from "../ui/parts";
 import { Command, Link, Name, Says, Shot, Who } from "../ui/said";
@@ -49,7 +49,6 @@ export function Subjects() {
   const told = states.filter((x) => x.on?.kind === "subject");
   const whole = isWhole(p, s);
   const shapes = shapesIn(p, s);
-  const asking = p.traits.filter((t) => t.subject === s.id).flatMap((t) => p.methods.filter((m) => m.trait === t.id && m.shape && (m.state === "in use" || m.shape !== shapeOf(p, s))).map((m) => ({ t, m })));
   const first = examplesOf(p, s, s.values.length ? s.values.length - 1 : -1, 3)[0]?.id;
   return (
     <div className="three">
@@ -66,7 +65,6 @@ export function Subjects() {
         </div>
       </div>
       <Panel of={ref("subject", s.id)}>
-        {asking.length > 0 && <Section name="Requested by">{asking.map(({ t, m }) => <div key={m.id} className="run-row"><Name of={ref("method", m.id)}>{`${t.name}, version ${m.version}`}</Name><i>{manyOf(m.shape as Drawn)}</i></div>)}</Section>}
       </Panel>
     </div>
   );

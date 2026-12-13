@@ -99,7 +99,7 @@ export function EditMethod() {
     return { methods: [...others, next], traits: withOne(q.traits, t.id, { confirmed: by, revoked: undefined, missing: undefined }) };
   }));
   return (
-    <Form title={`Edit method of ${t.name.toLowerCase()}`} main="Save" why={why} wide={580} onMain={save}>
+    <Form title={`Edit method of ${t.name}`} main="Save" why={why} wide={580} onMain={save}>
       <Ways name="Method" all={HOWS.filter((x) => x.id === how || x.id !== "points" || t.kind === "height or volume" || p.flights.length > 0)} value={how} onPick={(x) => { setHow(x); setSteps(x === m?.how ? m.steps : usual(t)[x]); }} />
       <div className="q" role="group" aria-label="Steps">
         <span className="q-name">Steps</span>
@@ -220,7 +220,7 @@ export function Distance({ trait }: { trait: string }) {
   return (
     <div className="distance">
       <div className="distance-at"><Crop id={seen.id} at={seen.at ?? [w / 2, h / 2]} wide={wide} dots={dots} /></div>
-      <p className="soft note-in">{`The ${s.name.toLowerCase()} at this camera distance: ${dots < 65 ? "too small to see" : dots < 100 ? "hard to see" : "clear to see"}`}</p>
+      <p className="soft note-in">{`${s.name} at this camera distance: ${dots < 65 ? "too small to see" : dots < 100 ? "hard to see" : "clear to see"}`}</p>
       <label className="q"><span className="q-name">{`Camera distance, ${far.toFixed(1)} m`}</span><input type="range" aria-label="Distance" min={0.6} max={most} step={0.1} value={far} onChange={(e) => setFar(Number(e.target.value))} /></label>
     </div>
   );

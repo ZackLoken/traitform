@@ -31,6 +31,7 @@ export function kindLine(p: Program, t: Trait): string {
     case "category": return "Class";
     case "presence": return "Yes or no";
     case "number": return t.range ? `Number, ${t.range[0]} to ${t.range[1]}` : `Number${unit}`;
+    case "from the field": case "from other traits": return t.unit === "%" ? "Percent" : `Number${unit}`;
     default: return `${GIVES[t.kind]}${unit}`;
   }
 }
@@ -167,7 +168,7 @@ export function Trait_() {
         {!years.length && (stepOf(p, t) ? <Next step={stepOf(p, t)} /> : <p className="soft">None yet</p>)}
         {own.length > 1 && <Section name="Versions">{own.map((x) => <button type="button" key={x.id} aria-pressed={x === m} className={`row ${x === m ? "on" : ""}`} onClick={() => turn({ at: x.id }, true)}>{`Version ${x.version}`}<span className="n">{x.state === "in use" ? "In use" : day(x.made.on)}</span></button>)}</Section>}
         {tested.length > 0 && <Section name="Evaluations">{tested.map((e) => <EvaluationRow key={e.id} p={p} e={e} />)}</Section>}
-        <Row name="Confirmed">{t.confirmed ? <>{"Definition and method, "}<Name of={ref("person", t.confirmed.by)} />{`, ${day(t.confirmed.on)}`}</> : null}</Row>
+        <Row name="Confirmed">{t.confirmed ? <>{"Definition and method, "}<span className="nowrap"><Name of={ref("person", t.confirmed.by)} />{`, ${day(t.confirmed.on)}`}</span></> : null}</Row>
         <Row name="Tolerance">{sayTolerance(t)}</Row>
         <Row name="Model">{model ? <Name of={ref("model", model.id)}>{modelName(p, model)}</Name> : null}</Row>
       </Panel>
