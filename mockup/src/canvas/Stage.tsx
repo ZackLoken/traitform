@@ -117,7 +117,7 @@ function Follow({ item, W, H, cx, cy, rx, ry }: { item: Item | undefined; W: num
     if (!item || (!item.x.at.box && !item.x.at.polygon && !item.x.at.point)) return;
     const [x, y] = middleOf(item.x.at);
     if (Math.abs(x / W - cx) > rx || Math.abs(y / H - cy) > ry) useApp.setState(({ look }) => ({ look: { ...look, x: x / W, y: y / H } }));
-  }, [item?.x.id]); // eslint-disable-line
+  }, [item?.x.id]);
   return null;
 }
 

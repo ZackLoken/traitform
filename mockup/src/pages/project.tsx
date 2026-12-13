@@ -124,9 +124,9 @@ export function Orchards() {
   const at = (s: State) => (s.go?.by ?? "") === by && !s.go?.find;
   const of = here.of;
   const orchard = by === "orchard" ? (v.orchards.find((o) => o.id === of) ?? needsFirst(v.orchards, states, (o) => ref("orchard", o.id))[0]) : undefined;
-  const accessions = useMemo(() => (by === "accession" ? needsFirst(p.accessions.filter((a) => { const own = (plantsOf.get(a.id) ?? []).filter(inView); return own.length && (here.find !== "one plant" || plantsOf.get(a.id)?.length === 1); }), states, (a) => ref("accession", a.id)) : []), [p, by, v, here.find, states]); // eslint-disable-line
-  const families = useMemo(() => (by === "family" ? needsFirst(p.families.filter((f) => p.accessions.some((a) => a.family === f.id && plantsOf.get(a.id)?.some(inView))), states, (f) => ref("family", f.id)) : []), [p, by, v, states]); // eslint-disable-line
-  const plants = useMemo(() => (by === "plant" ? p.plants.filter((x) => inView(x) && !x.found && (!here.find || (FINDS[here.find] ? FINDS[here.find](p, x) : true))) : []), [p, by, v, here.find]); // eslint-disable-line
+  const accessions = useMemo(() => (by === "accession" ? needsFirst(p.accessions.filter((a) => { const own = (plantsOf.get(a.id) ?? []).filter(inView); return own.length && (here.find !== "one plant" || plantsOf.get(a.id)?.length === 1); }), states, (a) => ref("accession", a.id)) : []), [p, by, v, here.find, states]);
+  const families = useMemo(() => (by === "family" ? needsFirst(p.families.filter((f) => p.accessions.some((a) => a.family === f.id && plantsOf.get(a.id)?.some(inView))), states, (f) => ref("family", f.id)) : []), [p, by, v, states]);
+  const plants = useMemo(() => (by === "plant" ? p.plants.filter((x) => inView(x) && !x.found && (!here.find || (FINDS[here.find] ? FINDS[here.find](p, x) : true))) : []), [p, by, v, here.find]);
   const held: Accession | Family | Plant | Orchard | undefined = by === "orchard" ? orchard : by === "accession" ? (accessions.find((a) => a.id === of) ?? accessions[0]) : by === "family" ? (families.find((f) => f.id === of) ?? families[0]) : (plants.find((x) => x.id === of) ?? plants[0]);
   const hand = held ? ref(by as "orchard", held.id) : null;
   useHand(hand);

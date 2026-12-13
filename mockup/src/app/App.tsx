@@ -169,7 +169,7 @@ function ThinRow() {
   const place = placeOf(here.page);
   const at = { p, here, on: hand };
   const main = MAIN[here.page];
-  const all = useMemo(() => pageRow(here.page).acts.filter((x): x is CommandName => isCommand(x) && x !== main && !ON_TOP.includes(x) && !(ON_PAGE[here.page] ?? []).includes(x) && !isHidden(x, at)), [p, here, hand]); // eslint-disable-line
+  const all = useMemo(() => pageRow(here.page).acts.filter((x): x is CommandName => isCommand(x) && x !== main && !ON_TOP.includes(x) && !(ON_PAGE[here.page] ?? []).includes(x) && !isHidden(x, at)), [p, here, hand]);
   const pages = place === "none" ? [] : pagesOf(place);
   const main_ = main && isCommand(main) && pageRow(here.page).acts.includes(main) && !isHidden(main, at) ? main : null;
   return (

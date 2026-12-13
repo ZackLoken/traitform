@@ -58,7 +58,7 @@ function Map_({ w, h, paint }: { w: number; h: number; paint: Paint }) {
     if (!on) { setView(fit); return; }
     const k = Math.max(fit.k, Math.min(w, h) / (Math.max(ax, ay) * 9));
     setView({ k, x: w / 2 - on.at[0] * k, y: h / 2 - on.at[1] * k });
-  }, [fit, near, spots, w, h, ax, ay, areas?.on]); // eslint-disable-line
+  }, [fit, near, spots, w, h, ax, ay, areas?.on]);
 
   useLayoutEffect(() => {
     const el = canvas.current as HTMLCanvasElement;
@@ -115,7 +115,7 @@ function Map_({ w, h, paint }: { w: number; h: number; paint: Paint }) {
     const onWheel = (e: WheelEvent) => { e.preventDefault(); const r = el.getBoundingClientRect(); turn(e.clientX - r.left, e.clientY - r.top, e.deltaY < 0 ? 1.2 : 1 / 1.2); };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, [still, fit]); // eslint-disable-line
+  }, [still, fit]);
   const spot = (e: React.PointerEvent): [number, number] => { const r = (canvas.current as HTMLCanvasElement).getBoundingClientRect(); return [(e.clientX - r.left - view.x) / view.k, (e.clientY - r.top - view.y) / view.k]; };
   const onScreen = ([x, y]: [number, number]): [number, number] => [view.x + x * view.k, view.y + y * view.k];
   const some = box && (o.listed ? spots : []).filter((s) => s.at[0] >= Math.min(box.a[0], box.b[0]) && s.at[0] <= Math.max(box.a[0], box.b[0]) && s.at[1] >= Math.min(box.a[1], box.b[1]) && s.at[1] <= Math.max(box.a[1], box.b[1]));

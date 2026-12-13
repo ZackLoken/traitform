@@ -26,7 +26,7 @@ export function Sized({ className = "", children }: { className?: string; childr
 /** Keep the thing a page has in hand where the commands find it. */
 export function useHand(of: Ref | null): void {
   const key = of ? `${of.kind}:${of.id}` : "";
-  useLayoutEffect(() => { useApp.setState({ hand: of }); return () => useApp.setState({ hand: null }); }, [key]); // eslint-disable-line
+  useLayoutEffect(() => { useApp.setState({ hand: of }); return () => useApp.setState({ hand: null }); }, [key]);
 }
 
 /** The head of a page: what it is about in large type, its counts, and what needs a person. */
@@ -70,7 +70,7 @@ export function Table<T>({ label, rows, columns, keyOf, hand, onHand, onOpen, ta
   const box = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ from: 0, n: 40 });
   const read = (el: HTMLElement) => { const from = Math.max(0, Math.floor(el.scrollTop / tall) - 4); const n = Math.ceil(el.clientHeight / tall) + 8; setView((was) => (was.from === from && was.n === n ? was : { from, n })); };
-  useLayoutEffect(() => { const el = box.current as HTMLDivElement; read(el); const watch = new ResizeObserver(() => read(el)); watch.observe(el); return () => watch.disconnect(); }, [tall]); // eslint-disable-line
+  useLayoutEffect(() => { const el = box.current as HTMLDivElement; read(el); const watch = new ResizeObserver(() => read(el)); watch.observe(el); return () => watch.disconnect(); }, [tall]);
   const at = rows.findIndex((x) => keyOf(x) === hand);
   useEffect(() => {
     const el = box.current as HTMLDivElement;
@@ -95,7 +95,7 @@ export function Table<T>({ label, rows, columns, keyOf, hand, onHand, onOpen, ta
     const watch = new ResizeObserver(read);
     watch.observe(el);
     return () => watch.disconnect();
-  }, [rows, view.from, columns.map((c) => c.name).join()]); // eslint-disable-line
+  }, [rows, view.from, columns.map((c) => c.name).join()]);
   return (
     <div ref={table} className="table" role="table" aria-label={label} aria-rowcount={rows.length}>
       <div className="tr th" role="row" style={grid}>{columns.map((c) => <span key={c.name} role="columnheader" className={c.n ? "num" : ""}>{c.head ?? c.name}</span>)}</div>

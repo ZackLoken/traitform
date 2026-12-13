@@ -85,7 +85,7 @@ function useDrawn(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) =>
     const ctx = el.getContext("2d") as CanvasRenderingContext2D;
     ctx.scale(ratio, ratio);
     draw(ctx);
-  }, [w, h, ...on]); // eslint-disable-line
+  }, [w, h, ...on]);
   return <canvas ref={ref} style={{ width: w, height: h }} />;
 }
 
