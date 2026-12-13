@@ -1,4 +1,4 @@
-import { analyze, choose, chooseAll, clearRuns, empties, findSimilar, goingOn, heldUp, judgedTrait, putToUse, resume, startReading, startTraining, stopIt, unread } from "../app/work";
+import { analyze, choose, chooseAll, chooseAllRead, clearRuns, empties, findSimilar, goingOn, heldUp, judgedTrait, putToUse, resume, startReading, startTraining, stopIt, unread } from "../app/work";
 import {
   Archive, ArchiveRestore, ArrowDownToLine, ArrowLeft, ArrowLeftRight, ArrowUp, ArrowUpRight, ArrowUpToLine, BadgeCheck, BadgeX, Ban, Bell, Bot, Calendar, CalendarPlus, CalendarRange, Check, CheckCheck, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleAlert,
   CircleCheck, CircleDashed, CircleCheckBig, CircleHelp, CircleMinus, CircleOff, CirclePlus, CircleSlash, Columns2, Columns3, Combine, CornerUpLeft, Download, FileInput, FileUp, FilterX, Flag, FlagOff, FlagTriangleLeft, FlagTriangleRight,
@@ -20,8 +20,8 @@ import { front, goToItem, heldTo, openWaiting, paint, pickTool } from "../canvas
 import { relink, toRetry, imageToPlace } from "../forms/fix";
 import { changedOf } from "../forms/plan";
 import { allBack, canRestore, restored, takenOut } from "../forms/project";
-import { boxedImages, boxesAndPolygons, cloudOf, drawnAs, imageOf, ratedByPeople, rematched, imageId, index, owedBy, measuresFromPolygon, isOpen, nameOf, offeredIn, pageOf, type Method, type Program, queueOf, ref, type Ref, resultOf, same, sizeOfImage, trainable, whereOf, yearsOf, grows, isApart, toldTo, labelingOn, type Raster, cannotStart, methodNow, wrongOf, type Model, plantsFor, type Inference } from "../program";
-import { cloudInHand, firstImage, firstStep, yearOfResult, measuredIn, pairIn, sideOf, taught, treeIn, viewOf, readingNow, methodsBeside, latestOf } from "../states";
+import { boxedImages, boxesAndPolygons, cloudOf, readKey, drawnAs, imageOf, ratedByPeople, rematched, imageId, index, owedBy, measuresFromPolygon, isOpen, nameOf, offeredIn, pageOf, type Method, type Program, queueOf, ref, type Ref, resultOf, same, sizeOfImage, trainable, whereOf, yearsOf, grows, isApart, toldTo, labelingOn, type Raster, cannotStart, methodNow, wrongOf, type Model, plantsFor, type Inference } from "../program";
+import { cloudInHand, firstImage, firstStep, readerIn, yearOfResult, measuredIn, pairIn, sideOf, taught, treeIn, viewOf, readingNow, methodsBeside, latestOf } from "../states";
 import { approveStep, behind, buildQueue, cancelPlan, confirmTrait, disconnect, exclude, include, isExcluded, queueModel, removeStep, revokeTrait, stepNow, updateResults } from "./do";
 import { MEANS, several } from "../words";
 
@@ -318,7 +318,10 @@ export const COMMANDS = {
   "New sweep": { icon: Grid3x3, hidden: ({ p }) => !p.runs.length, run: asks("New sweep") },
   "Start training": { icon: Play, why: ({ p, here }) => { const s = taught(p, here.of)?.subject; return s ? cannotStart(p, s) : "No trait uses a model"; }, run: ({ p, here }) => { const s = taught(p, here.of)?.subject; if (s) startTraining(p, s); } },
   "All parameters": { icon: SlidersHorizontal, run: ({ here }) => turn({ at: here.at === "all" ? undefined : "all" }) },
-  Reset: { icon: RotateCcw, hidden: ({ p, here }) => !p.drafts.has(taught(p, here.of)?.subject ?? ""), run: ({ p, here, on, beside }) => { const s = taught(p, here.of)?.subject; if (s) { if (beside && on) choose(s, on.id, null); else chooseAll(s); } } },
+  Reset: { icon: RotateCcw, hidden: ({ p, here }) => (here.page === "inference/new" ? !p.drafts.has(readKey(readerIn(p, here, viewOf(p, here))?.id ?? "")) : !p.drafts.has(taught(p, here.of)?.subject ?? "")), run: ({ p, here, on, beside }) => {
+    if (here.page === "inference/new") { const m = readerIn(p, here, viewOf(p, here)); if (m) chooseAllRead(m.id); return; }
+    const s = taught(p, here.of)?.subject; if (s) { if (beside && on) choose(s, on.id, null); else chooseAll(s); }
+  } },
   Stop: { icon: SquareStop, hidden: ({ p, here, on, beside }) => (!beside && ["training/new", "training/run"].includes(here.page)) || (!here.panes.includes("agent") && !goingOn(p, [on?.id, here.of], here.page)), why: ({ p, here, on }) => (goingOn(p, [on?.id, here.of], here.page) || (here.panes.includes("agent") && isWorking(p, useApp.getState().chat)) ? null : "Nothing is running"), run: ({ p, here, on }) => { const x = goingOn(p, [on?.id, here.of], here.page); if (x && !(on?.kind === "chat")) stopIt(p, x.id); else stopAgent(); } },
   Resume: { icon: StepForward, hidden: ({ p, here, on }) => !heldUp(p, [on?.id, here.of], here.page), run: ({ p, here, on }) => { const x = heldUp(p, [on?.id, here.of], here.page); if (x) resume(p, x.id); } },
   Evaluate: { icon: Gauge, tip: () => MEANS.Evaluate ?? null, hidden: ({ p, here, on }) => { const m = methodNow(p, judgedTrait(p, [on?.id, here.of, here.at]) ?? ""); return !m || m.how === "people" || m.how === "field" || m.how === "traits"; }, why: ({ p, here, on }) => { const own = index(p).model.get(on?.id ?? "") ?? index(p).model.get(here.of ?? ""); const m = methodNow(p, judgedTrait(p, [on?.id, here.of, here.at]) ?? ""); return own && !own.record ? "It has no record, so it is view only" : own && !own.inUse ? "Use this model first" : m?.how === "model" && !m.model ? "No models yet" : null; }, run: asks("Evaluate") },

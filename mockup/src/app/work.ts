@@ -2,7 +2,7 @@ import { act, withOne } from "./act";
 import { pass } from "./agent";
 import type { To } from "./here";
 import { go, turn, useApp } from "./store";
-import { type Chosen, choicesFor, type Evaluation, index, isSweeping, judge, leadTrait, madeOf, methodMade, methodNow, overnight, type Program, readOf, ref, type Run, spansOf, staleOf, startedRun, type Sweep, tick, VARIED, withModel, standingOf, readFor } from "../program";
+import { type Chosen, choicesFor, readChoicesFor, readKey, type Evaluation, index, isSweeping, judge, leadTrait, madeOf, methodMade, methodNow, overnight, type Program, readOf, ref, type Run, spansOf, staleOf, startedRun, type Sweep, tick, VARIED, withModel, standingOf, readFor } from "../program";
 
 /** What people do with training runs, models, inference runs and evaluations, and the clock those go by. */
 
@@ -12,6 +12,23 @@ export const nextDay = (): void => pass(overnight);
 
 const free = (all: { id: string }[], letters: string): string => { let n = all.length + 1; while (all.some((x) => x.id === `${letters}${n}`)) n += 1; return `${letters}${n}`; };
 
+/** Choose a parameter of an inference run on a model, or take what is suggested again. */
+export function chooseRead(model: string, id: string, value: string | null): void {
+  const p0 = useApp.getState().program;
+  const m = index(p0).model.get(model);
+  const c = m && readChoicesFor(p0, m).find((x) => x.id === id);
+  if (!m || !c) return;
+  const key = readKey(model);
+  act(`Changed ${c.name} from ${c.value} to ${value === null ? c.was : (c.ways.find((x) => x.id === value)?.name ?? `${value}${c.unit ? ` ${c.unit}` : ""}`)}, of`, ref("model", model), (p) => {
+    const own: Chosen = { ...p.drafts.get(key), [id]: value ?? "" };
+    if (value === null || value === c.given) delete own[id];
+    const drafts = new Map(p.drafts).set(key, own);
+    if (!Object.keys(own).length) drafts.delete(key);
+    return { drafts };
+  }, `draft ${key}`);
+}
+/** Take what is suggested again for every choice of an inference run on a model. */
+export const chooseAllRead = (model: string): void => act("Reset the inference parameters of", ref("model", model), (p) => { const drafts = new Map(p.drafts); drafts.delete(readKey(model)); return { drafts }; });
 /** Choose a parameter of the next run of a subject, or take what is suggested again. */
 export function choose(subject: string, id: string, value: string | null): void {
   const c = choicesFor(useApp.getState().program, subject).find((x) => x.id === id);

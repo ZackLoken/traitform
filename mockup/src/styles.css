@@ -249,7 +249,7 @@ i.line.dashed { border-top-style: dashed; }
 .two, .three { display: flex; gap: 26px; flex: 1; min-width: 0; min-height: 0; }
 .has-matrix, .has-dates { container-type: inline-size; }
 .col.scrolls { overflow-y: auto; scrollbar-width: thin; }
-.col.scrolls > .short-list { flex: none; }
+.col.scrolls > .short-list, .col.scrolls > .choices { flex: none; }
 .col { display: flex; flex-direction: column; gap: 14px; flex: 1; min-width: 0; min-height: 0; }
 .two.even > .col { flex: 1.35; }
 .two.even > .panel-col { flex: 1; }
@@ -639,7 +639,8 @@ figcaption { min-width: 0; }
 .choice .val { font-size: 14px; font-weight: 500; }
 button.val { justify-self: start; max-width: 100%; padding: 6px 11px; border-radius: 8px; background: var(--lift); }
 .choice:hover button.val { background: var(--line); }
-.choice .why { color: var(--faint); }
+.choice .why { display: flex; flex-direction: column; gap: 2px; color: var(--faint); }
+.choice .source { font-size: 12px; }
 .choice .needs { grid-column: 2 / -1; gap: 5px 18px; }
 .tagged { margin-left: 8px; color: var(--green); }
 .choice .says .words { white-space: normal; }

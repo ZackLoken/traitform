@@ -30,9 +30,9 @@ const isSweep = (x: Tried): x is Sweep => "trials" in x;
 const refFor = (x: Tried) => ref(isSweep(x) ? "sweep" : "run", x.id);
 const isGoing = (r: Run): boolean => r.state === "running" || r.state === "stopping";
 const bestOf = (x: Tried): number => (isSweep(x) ? Math.max(0, ...x.trials.map((t) => t.score)) : x.score);
-/** How many images a run learned from. */
 /** What a list of runs or models says where their tasks differ. */
 const MIXED = "Each score is the measure of its task; the scores of one task and another are not the same score";
+/** How many images a run learned from. */
 const learned = (p: Program, r: Run): number => countSides(sidesOf(p, learnsOf(r))).Training;
 
 export function Runs() {
@@ -146,8 +146,19 @@ function sidesTold(p: Program, s: Subject, learns: Learns) {
   });
 }
 
-/** A parameter's value, which opens the other ways it can go, and a number typed where it is one. */
-function Choose({ s, c }: { s: Subject; c: Choice }) {
+/** A choice's reason in one short clause, and under it, each on a line of its own, the data its value comes from and who set it and when. */
+export function Reason({ c, children }: { c: Choice; children?: ReactNode }) {
+  const { p } = useAll();
+  return (
+    <span className="why">
+      <span>{c.why}{children}</span>
+      {c.from && <span className="source">{"From "}{typeof c.from === "string" ? c.from : <Name of={c.from} />}</span>}
+      {c.set && <span className="source">{`Set by ${personName(p, c.set.by)}, ${day(c.set.on)}`}</span>}
+    </span>
+  );
+}
+/** A parameter's value, which opens the other ways it can go, and a number typed where it is one; `pick` sets a value, or takes the suggestion again with null. */
+export function Choose({ c, pick }: { c: Choice; pick: (id: string, value: string | null) => void }) {
   const { here } = useAll();
   const [typed, setTyped] = useState("");
   const value = <>{c.value}</>;
@@ -158,8 +169,8 @@ function Choose({ s, c }: { s: Subject; c: Choice }) {
     <Menu label={c.name} className="val" face={<>{value}<ChevronDown className="i" /></>} key={here.of}>
       {(close) => (
         <>
-          {c.ways.map((x) => { const on = c.many ? held.includes(x.id) : x.id === c.now; return <MenuItem key={x.id} name={x.name} note={x.note} why={on ? null : x.why} checked={on} onPick={() => { if (!c.many) { close(); choose(s.id, c.id, x.id); return; } choose(s.id, c.id, c.ways.map((y) => y.id).filter((y) => (y === x.id ? !on : held.includes(y))).join()); }} />; })}
-          {c.unit !== undefined && <label className="menu-type"><input className="menu-field" aria-label={`${c.name}, another`} placeholder="Another" value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && number !== null) { e.stopPropagation(); close(); setTyped(""); choose(s.id, c.id, String(number)); } }} />{c.unit && <i>{c.unit}</i>}</label>}
+          {c.ways.map((x) => { const on = c.many ? held.includes(x.id) : x.id === c.now; return <MenuItem key={x.id} name={x.name} note={x.note} why={on ? null : x.why} checked={on} onPick={() => { if (!c.many) { close(); pick(c.id, x.id); return; } pick(c.id, c.ways.map((y) => y.id).filter((y) => (y === x.id ? !on : held.includes(y))).join()); }} />; })}
+          {c.unit !== undefined && <label className="menu-type"><input className="menu-field" aria-label={`${c.name}, another`} placeholder="Another" value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && number !== null) { e.stopPropagation(); close(); setTyped(""); pick(c.id, String(number)); } }} />{c.unit && <i>{c.unit}</i>}</label>}
         </>
       )}
     </Menu>
@@ -224,8 +235,8 @@ export function NewRun() {
           {choices.filter((c) => c.main || open || isChanged(c) || c.bad).map((c) => { const all = about(c.id); const named = all.find((x) => x.key === "Parameter/one"); return (
             <li key={c.id} className="choice" data-choice={c.id}>
               <span className="what">{named ? <Says s={named} plain /> : c.name}</span>
-              <Choose s={s} c={c} />
-              <span className="why">{c.why}{" "}<Name of={c.from} />{c.set && <span className="soft">{`. Set by ${personName(p, c.set.by)}, ${day(c.set.on)}`}</span>}{all.filter((x) => x.key === "Parameter/suggested with its reason").map((x) => <span key={x.key} className="tagged"><Says s={x} plain /></span>)}</span>
+              <Choose c={c} pick={(id, value) => choose(s.id, id, value)} />
+              <Reason c={c}>{all.filter((x) => x.key === "Parameter/suggested with its reason").map((x) => <span key={x.key} className="tagged"><Says s={x} plain /></span>)}</Reason>
               {all.filter((x) => x.key === "Parameter/changed" || x.key === "Parameter/not allowed").map((x) => <div key={x.key} className="needs"><Says s={x} plain={x.key === "Parameter/changed"} />{x.key === "Parameter/not allowed" && c.id === "task" && <Command name="Label" on={ref("trait", t.id)} look="small" />}</div>)}
               {c.id === "split" && <div className="needs">{all.map((x) => <Says key={x.key} s={x} plain={x.key === "Split/one"} />)}</div>}
             </li>); })}
@@ -287,13 +298,14 @@ export function ModelTrust({ p, m }: { p: Program; m: Model }) {
   const { validated } = judged(p, e);
   return <Link to={{ page: "results/evaluation", of: e.id }} className={validated ? "good" : "warn"} say={MEANS.Validated}>{`${validated ? "Validated" : "Not validated"} for ${coversOf(p, e)}`}</Link>;
 }
-export const Both = ({ p, id, s, m }: { p: Program; id: string; s: Subject; m: Model }) => {
+/** A model's predictions over the labels on one image, each prediction at a confidence of `least` or more. */
+export const Both = ({ p, id, s, m, least = 0 }: { p: Program; id: string; s: Subject; m: Model; least?: number }) => {
   const image = imageOf(p, id);
   const c = index(p).capture.get(whereOf(id)[0]);
   if (!image || !c || !finds(m.task)) return null;
   const on = shapesOn(p, c, image, s);
   const px = sizeOf(p, id)[0] / 320;
-  const found = foundBy(p, c, image, s, m);
+  const found = foundBy(p, c, image, s, m).filter((x) => (x.sure ?? 1) >= least);
   return <>{on.labels.map((x) => <Mark key={x.id} x={x} color={colorOf(s, x.value)} line="label" px={px} />)}{found.map((x) => <Mark key={x.id} x={x} color={colorOf(s, x.value)} line="prediction" px={px} />)}</>;
 };
 

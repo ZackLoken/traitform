@@ -7,7 +7,7 @@ import { thingsOn } from "./shapes";
 import { ALSO, type Also, countSides, type Learns, learnsOf, SIDES, sidesOf, type SplitBy } from "./split";
 import { EVERY_TASK, finds, manyOf, shapeOf, SHAPES, taskOf, TASKS } from "./tasks";
 import { nameOf, orchardName, subjectName } from "./things";
-import type { Drawn, Labeling, Program, Ref, Run, Side, Subject, Task, Trait } from "./types";
+import type { Drawn, Labeling, Model, Program, Ref, Run, Side, Subject, Task, Trait } from "./types";
 import { ref } from "./types";
 
 /** The most epochs a run takes, and how many it goes on for without a gain. */
@@ -25,7 +25,7 @@ export interface Choice {
   id: string; name: string; why: string; main: boolean; given: string; now: string; value: string; /** What is suggested, in words. */ was: string;
   ways: Way[]; /** Several ways can be taken at once. */ many?: boolean; /** A number can be typed, in this unit. */ unit?: string;
   /** Why it cannot be taken. */ bad: string | null;
-  /** The data its suggestion comes from. */ from: Ref;
+  /** The data its value comes from, where it comes from data: a thing of the project, or words for one outside it such as this computer. */ from?: Ref | string;
   /** Who set it otherwise than suggested, and when. */ set?: { by: string; on: Day };
 }
 /** What a person chose otherwise than was suggested, by the choice's id. */
@@ -79,13 +79,36 @@ const px = (n: string): string => `${n} px`;
 const HANGS = ["branch", "cluster", "row"];
 const listed = (ids: string): string[] => ids.split(",").filter(Boolean);
 
-/** The labelings a run of a task can learn from. */
 /** Whether a labeling's labels train a task: by their shape, or by their keypoints for a keypoints run. */
 export const trains = (p: Program, l: Labeling, task: Task): boolean => TASKS[task].from.includes(shapeNow(p, l)) || (task === "keypoints" && !!index(p).subject.get(l.subject)?.points) || (task === "segmentation" && l.shape === "box" && boxedIn(p, l).length < l.completed);
 /** The images a segmentation run skips, since they still hold boxes. */
 export const skippedBy = (p: Program, labelings: string[], task: Task): string[] => (task === "segmentation" ? labelings.flatMap((id) => { const l = p.labelings.find((x) => x.id === id); return l ? boxedIn(p, l).map((i) => imageId(l.capture, i)) : []; }) : []);
+/** The labelings a run of a task can learn from. */
 export const labelingsFor = (p: Program, subject: string, task: Task): Labeling[] => p.labelings.filter((l) => l.subject === subject && l.completed > 0 && trains(p, l, task));
 
+/** Words for this computer, the source of a value that rests on its memory. */
+const COMPUTER = "this computer";
+/** The draft key of an inference run's choices on a model. */
+export const readKey = (model: string): string => `read:${model}`;
+/** The choices of an inference run on a model: its confidence threshold, the tile size it was trained on, the tile overlap and the batch size, each with its reason and the data it comes from. */
+export function readChoicesFor(p: Program, m: Model): Choice[] {
+  const chosen: Chosen = p.drafts.get(readKey(m.id)) ?? {};
+  const run = index(p).run.get(m.run ?? "");
+  const method = p.methods.find((x) => x.model === m.id && x.state === "in use") ?? p.methods.find((x) => x.model === m.id);
+  const whole = !finds(m.task);
+  const one = (id: string, name: string, given: string, ways: string[], why: string, more: Partial<Choice>, words: (x: string) => string = (x) => x): Choice => {
+    const now = chosen[id] ?? given;
+    return { id, name, why, main: false, given, now, value: words(now), was: words(given), ways: ways.map((x) => ({ id: x, name: words(x) })), bad: null, set: now === given ? undefined : { by: p.me ?? "", on: p.today }, ...more };
+  };
+  const sure = (method?.threshold ?? m.threshold ?? 0.5).toFixed(2);
+  const tile = run?.chose.tile ?? String(TILE);
+  return [
+    ...(whole ? [] : [one("threshold", "Confidence threshold", sure, [...new Set([sure, "0.30", "0.40", "0.50", "0.60", "0.70"])].sort(), "The best on the validation images", { main: true, unit: "", from: method ? ref("method", method.id) : ref("model", m.id) })]),
+    one("tile", whole ? "Image size" : "Tile size", tile, [...new Set([tile, "512", "768", "1024", "1536"])], "The size the model was trained on", { main: true, unit: "px", from: run ? ref("run", run.id) : ref("model", m.id) }, px),
+    ...(whole ? [] : [one("overlap", "Tile overlap", "128", ["0", "64", "128", "256"], "An item at the edge of one tile is whole in the next", { unit: "px" }, px)]),
+    one("batch", "Batch size", whole ? "32" : "4", whole ? ["8", "16", "32", "64"] : ["1", "2", "4", "8"], `The highest that ${p.system.memory || 8} GB of memory allows`, { unit: "images", from: COMPUTER }),
+  ];
+}
 /** The parameters of a run of a subject, each with its reason: those it was started with, or for a new one what is suggested, changed where a person chose otherwise. */
 export function choicesFor(p: Program, subject: string, run?: Run): Choice[] {
   const s = index(p).subject.get(subject) as Subject;
@@ -104,7 +127,7 @@ export function choicesFor(p: Program, subject: string, run?: Run): Choice[] {
     const now = chosen[id] ?? given;
     const say = (x: string) => (more.many ? listed(x).map((y) => list.find((z) => z.id === y)?.name ?? y).join(", ") || "None" : (list.find((z) => z.id === x)?.name ?? words(x)));
     const set = now === given ? undefined : run ? { by: run.by, on: run.on } : { by: p.me ?? "", on: p.today };
-    return { id, name, why, main: false, given, now, value: say(now), was: say(given), ways: list, bad: null, from: before ? ref("run", before.id) : own[0] ? ref("labeling", own[0].id) : ref("subject", subject), set, ...more };
+    return { id, name, why, main: false, given, now, value: say(now), was: say(given), ways: list, bad: null, set, ...more };
   };
   const agents = own.reduce((n, l) => n + l.byAgent.length, 0);
   const open = own.reduce((n, l) => n + l.images.length - l.completed, 0);
@@ -123,8 +146,8 @@ export function choicesFor(p: Program, subject: string, run?: Run): Choice[] {
   data.value = wordsFor(held);
   data.was = wordsFor(listed(data.given));
   if (!visits && (run || !cannotTeach(p, s, task))) data.bad = "Select one capture or more";
-  const tile = one("tile", whole ? "Image size" : "Tile size", String(TILE), ["512", "768", "1024", "1280", "1536", "2048"], whole ? "The whole image, as labeled" : wide ? `One ${things} is ${wide} px wide` : "Keeps small items in view", { main: true, unit: "px" }, px);
-  const batch = one("batch", "Batch size", whole ? "32" : "4", whole ? ["8", "16", "32", "64"] : ["1", "2", "4", "8"], `The highest that ${p.system.memory || 8} GB of memory allows`, { unit: "images" });
+  const tile = one("tile", whole ? "Image size" : "Tile size", String(TILE), ["512", "768", "1024", "1280", "1536", "2048"], whole ? "The whole image, as labeled" : wide ? `One ${things} is ${wide} px wide` : "Keeps small items in view", { main: true, unit: "px", from: wide && own[0] ? ref("labeling", own[0].id) : undefined }, px);
+  const batch = one("batch", "Batch size", whole ? "32" : "4", whole ? ["8", "16", "32", "64"] : ["1", "2", "4", "8"], `The highest that ${p.system.memory || 8} GB of memory allows`, { unit: "images", from: COMPUTER });
   const need = memoryFor(task, Number(tile.now), Number(batch.now));
   if (!(Number(tile.now) >= 128)) tile.bad = "128 px is the lowest";
   else if (!whole && wide && Number(tile.now) < wide) tile.bad = `One ${things} is ${wide} px wide, more than a tile`;
@@ -132,12 +155,12 @@ export function choicesFor(p: Program, subject: string, run?: Run): Choice[] {
   const turn = one("augmentation", "Augmentation", "flip,brightness", [{ id: "flip", name: "Horizontal flip" }, { id: "brightness", name: "Brightness" }, { id: "rotate", name: "Rotation" }, { id: "blur", name: "Blur" }], "Light changes while images are taken", { main: true, many: true });
   turn.value = turn.value.replace(/, (.)/g, (_, x: string) => `, ${x.toLowerCase()}`);
   if (HANGS.includes(s.scene) && listed(turn.now).includes("rotate")) turn.bad = `Rotation shows a ${things} as no image does`;
-  const epochs = one("epochs", "Epochs", String(USUAL.epochs), ["10", "20", "30", "50", "100"], before ? `Model ${index(p).model.get(before.model ?? "")?.n ?? before.n} was best at epoch ${before.best}` : "Stops early when the score does not improve", { main: true, unit: "epochs" });
+  const epochs = one("epochs", "Epochs", String(USUAL.epochs), ["10", "20", "30", "50", "100"], before ? `Model ${index(p).model.get(before.model ?? "")?.n ?? before.n} was best at epoch ${before.best}` : "Stops early when the score does not improve", { main: true, unit: "epochs", from: before ? ref("run", before.id) : undefined });
   if (!(Number(epochs.now) >= 1)) epochs.bad = "One epoch is the lowest";
   const { models } = TASKS[task];
   const ready = p.models.filter((m) => m.subject === subject && m.task === task && m.state === "here" && m.record);
   return [
-    one("task", "Task", best.task, EVERY_TASK.map((x) => ({ id: x, name: x[0].toUpperCase() + x.slice(1), note: TASKS[x].gives })), !run && task === best.task ? best.why : TASKS[task].gives, { main: true, bad: run ? null : cannotTeach(p, s, task) }),
+    one("task", "Task", best.task, EVERY_TASK.map((x) => ({ id: x, name: x[0].toUpperCase() + x.slice(1), note: TASKS[x].gives })), !run && task === best.task ? best.why : TASKS[task].gives, { main: true, bad: run ? null : cannotTeach(p, s, task), from: ref("subject", subject) }),
     data,
     ...(run ? [] : [one("like", "Same images and split as", "none", [{ id: "none", name: "No other run" }, ...p.runs.filter((r) => r.subject === subject && r.labelings.length).map((r) => ({ id: r.id, name: nameOf(p, ref("run", r.id)), note: r.task }))], "To compare two runs on the same images and split", { main: true })]),
     one("split", "Data split", like ? (like.chose.split ?? "accession") : mosaic ? "area" : s.crop && p.accessions.some((a) => a.crop === s.crop) ? "accession" : "plant", mosaic ? [{ id: "area", name: "By plot, all dates" }] : [
@@ -149,8 +172,8 @@ export function choicesFor(p: Program, subject: string, run?: Run): Choice[] {
     one("rate", "Learning rate", whole ? "0.0003" : "0.005", ["0.0001", "0.0003", "0.001", "0.003", "0.005", "0.01"], "The standard one for this model", { unit: "" }),
     one("decay", "Weight decay", "0.0001", ["0", "0.0001", "0.0005", "0.001"], "The standard one for this model", { unit: "" }),
     one("patience", "Patience", String(USUAL.patience), ["3", "5", "10"], "The score goes up and down between epochs", { unit: "epochs" }, (x) => `${x} epochs`),
-    one("start", "Starting weights", before ? (before.model as string) : "none", [{ id: "none", name: "ImageNet weights" }, ...ready.map((m) => ({ id: m.id, name: `Model ${m.n}` }))], before ? "It is trained on these labels" : "No model of this task yet"),
-    one("frozen", "Frozen layers", "2", ["0", "1", "2", "3", "4"], "Few images"),
+    one("start", "Starting weights", before ? (before.model as string) : "none", [{ id: "none", name: "ImageNet weights" }, ...ready.map((m) => ({ id: m.id, name: `Model ${m.n}` }))], before ? "It is trained on these labels" : "No model of this task yet", { from: before?.model ? ref("model", before.model) : undefined }),
+    one("frozen", "Frozen layers", "2", ["0", "1", "2", "3", "4"], "Few images", { from: own[0] ? ref("labeling", own[0].id) : undefined }),
     ...(whole ? [] : [one("overlap", "Tile overlap", "128", ["0", "64", "128", "256"], "An item at the edge of one tile is whole in the next", { unit: "px" }, px)]),
     one("seed", "Random seed", "0", ["0", "1", "2"], "Keeps results the same each time", { unit: "" }),
     ...(whole ? [] : [one("threshold", "Confidence threshold", "end", [{ id: "end", name: "Set after training" }], "Set on the validation images")]),
