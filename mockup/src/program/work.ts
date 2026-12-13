@@ -5,7 +5,7 @@ import { index } from "./look-up";
 import { slug } from "./meaning";
 import type { Names } from "./names";
 import { seedOf, spread } from "./rand";
-import { judge, resultOf } from "./results";
+import { fileOf, judge, resultOf } from "./results";
 import { truthOf } from "./seen";
 import type {
   AgentPlan, Capture, CapturePlan, Chat, Evaluation, Export, Flag, From, Photo, Program, ProjectFile, Ref, Reference, Selection, Trait,
@@ -23,6 +23,7 @@ export function largeProgram(names: Names, photos: Photo[]): Program {
   p.references = referencesOf(p);
   p.evaluations = evaluationsOf(p);
   p.exports = exportsOf(p);
+  p.files = [...p.files, ...p.exports.filter((x) => x.to === "file").map(fileOf)];
   p.selections = selectionsOf(p);
   p.capturePlans = plansOf(p);
   Object.assign(p, said(p));

@@ -21,10 +21,13 @@ export function EvaluateForm() {
   const labeled = !!t?.subject && p.labelings.some((l) => l.subject === t.subject && l.completed);
   const years = t ? [...new Set([...yearsMeasured(p, t.id, yearsOf(p)), ...tables.map((r) => yearOf(r.on))])].sort((a, b) => b - a) : [];
   const earlier = p.evaluations.filter((e) => e.trait === t?.id).sort((a, b) => (a.on < b.on ? 1 : -1))[0];
-  const [against, setAgainst] = useState(earlier?.against ?? tables[0]?.id ?? "labels");
+  const v = viewOf(p, here);
+  const shown = t ? yearOfResult(p, t, v) : undefined;
+  const near_ = tables.find((r) => yearOf(r.on) === shown && r.rows.some((x) => v.ids.has(index(p).plant.get(x.plant)?.orchard ?? "")));
+  const [against, setAgainst] = useState(near_?.id ?? earlier?.against ?? tables[0]?.id ?? "labels");
   const held = tables.find((r) => r.id === against);
   const ways = held ? years.filter((y) => y === yearOf(held.on)) : years;
-  const [asked, setYear] = useState<number | undefined>(earlier?.year);
+  const [asked, setYear] = useState<number | undefined>(near_ ? shown : earlier?.year);
   const year = ways.find((y) => y === asked) ?? ways[0];
   const [near, setNear] = useState("");
   if (!t || !m) return null;

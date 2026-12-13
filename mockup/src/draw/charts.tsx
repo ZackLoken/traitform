@@ -62,7 +62,7 @@ export function Spread({ w, h, p, t, values, year, visits = [], hand, level }: {
     return (
       <svg width={w} height={h} className="plot" aria-label={`Spread of ${t.name}`}>
         {names.map(([name, color], i) => { const tall = Math.max(0, ((base - low - top - 12) * n[i]) / most); return (
-          <g key={name}><rect x={l + step * i + step * 0.12} y={base - low - tall} width={step * 0.76} height={tall} rx={3} fill={color} /><text x={l + step * (i + 0.5)} y={base - low - tall - (hand?.some((x) => Math.round(x) === i + from) ? 8 : 5)} textAnchor="middle" className="soft">{n[i].toLocaleString("en-US")}</text><text x={l + step * (i + 0.5)} y={h - 7 - (fitted(name, step).length - 1) * 12} textAnchor="middle">{fitted(name, step).map((x, k) => <tspan key={k} x={l + step * (i + 0.5)} dy={k ? 12 : 0}>{x}</tspan>)}</text>
+          <g key={name}><rect x={l + step * i + step * 0.12} y={base - low - tall} width={step * 0.76} height={tall} rx={3} fill={color} /><text x={l + step * (i + 0.5)} y={base - low - tall - (hand?.some((x) => Math.round(x) === i + from) ? 8 : 5)} textAnchor="middle" className="soft">{n[i].toLocaleString("en-US")}</text><text x={l + step * (i + 0.5)} y={h - 7 - (fitted(name, step).length - 1) * 12} textAnchor="middle">{fitted(name, step).map((x, k, all) => <tspan key={k} x={l + step * (i + 0.5)} dy={k ? 12 : 0}>{k < all.length - 1 ? `${x} ` : x}</tspan>)}</text>
             {hand?.some((x) => Math.round(x) === i + from) && <rect x={l + step * i + step * 0.12 - 3} y={base - low - tall - 3} width={step * 0.76 + 6} height={tall + 6} rx={5} fill="none" className="lit-line" />}</g>); })}
       </svg>
     );

@@ -117,6 +117,16 @@ export const levelsOf = (p: Program, t: Trait): Pick<Value, "key" | "name">[] =>
 export const sayLevel = (v: Pick<Value, "key" | "name">): string => (v.name === v.key ? v.key : `${v.key}, ${v.name[0].toLowerCase()}${v.name.slice(1)}`);
 /** A value by its name, and a level of a rating by its key before it. */
 export const valueName = (p: Program, s: Subject, v: Value): string => (p.traits.some((t) => t.subject === s.id && t.kind === "rating") ? sayLevel(v) : v.name);
+/** What a list of plants says of its plots: that each holds one plant, or how many hold more than one. */
+export function plotsNote(plants: Plant[]): string {
+  const more = new Set(plants.filter((x) => x.of > 1).map((x) => `${x.orchard}/${x.plot}`)).size;
+  return more ? `${more.toLocaleString("en-US")} plots have more than one plant` : "Each plot holds one plant";
+}
+/** Whether a subject is labeled on the whole image for traits that people alone measure: it is rated, with nothing to draw and no model. */
+export const ratedByPeople = (p: Program, s: Subject): boolean => {
+  const own = p.traits.filter((t) => t.subject === s.id);
+  return s.lies === "whole image" && own.length > 0 && own.every((t) => methodNow(p, t.id)?.how === "people");
+};
 export const methodNow = (p: Program, trait: string) => p.methods.find((m) => m.trait === trait && m.state === "in use") ?? null;
 /** A name of a list by itself, and one that several share with what each sits in. */
 export const shared = (names: string[], name: string): boolean => names.filter((x) => x === name).length > 1;

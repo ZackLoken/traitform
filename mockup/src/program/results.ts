@@ -2,11 +2,12 @@ import { learnsOf, sideOf } from "./split";
 import { readOf } from "./going";
 import { between, day, later, yearOf } from "./dates";
 import { imageAt, imageId, scaleOf } from "./images";
-import { captureYear, imagesOfPlant, index, methodNow } from "./look-up";
+import { captureYear, imagesOfPlant, index, methodNow, sayLevel } from "./look-up";
 import { once } from "./memo";
 import { foundOn, seed, sizeError, toldOn, truthOf } from "./seen";
 import { noise, spread } from "./rand";
-import type { Capture, Evaluation, Image, Labeling, Method, Model, Plant, Program, Trait } from "./types";
+import { ref } from "./types";
+import type { Capture, Evaluation, Export, Image, Labeling, Method, ProjectFile, Model, Plant, Program, Trait } from "./types";
 
 /** What each plant has for a trait in a year, worked out from its images by the trait's method. */
 
@@ -201,6 +202,13 @@ export function resultOf(p: Program, id: string, year: number): Result {
 /** The years a trait has a value in, the last first. */
 export const yearsMeasured = (p: Program, id: string, years: number[]): number[] => years.filter((y) => resultOf(p, id, y).measured > 0).sort((a, b) => b - a);
 
+/** The file an export to a file makes, in the folder of exports. */
+export const fileOf = (x: Export): ProjectFile => ({ id: `f-${x.id}`, name: `${x.name}.csv`, folder: "Exports", kind: "table", size: Math.max(1, Math.round(x.rows / 40)), on: x.on, here: true, by: x.by, of: ref("export", x.id) });
+/** A value as a person reads it, a level of a rating with its name. */
+export function sayRated(p: Program, t: Trait, v: Pick<PlantValue, "n" | "day" | "beyond">): string {
+  const level = t.kind === "rating" && v.n !== null ? index(p).subject.get(t.subject ?? "")?.values.find((x) => x.key === String(v.n)) : undefined;
+  return level ? sayLevel(level) : sayValue(p, t, v);
+}
 /** A value as a person reads it, with its unit. */
 export function sayValue(p: Program, t: Trait, v: Pick<PlantValue, "n" | "day" | "beyond">, bare = false): string {
   if (v.n === null) return "";
@@ -214,6 +222,14 @@ export function sayValue(p: Program, t: Trait, v: Pick<PlantValue, "n" | "day" |
 /** A difference in the trait's unit. */
 export const sayGap = (t: Trait, n: number): string =>
   t.kind === "date" ? `${n.toFixed(0)} d` : t.kind === "percent" ? `${n.toFixed(0)}%` : t.kind === "rating" ? `${n} ${n === 1 ? "level" : "levels"}` : `${n.toFixed(1)}${t.unit ? ` ${t.unit}` : ""}`;
+/** A difference from a reference with its sign, as a person reads it. */
+export const sayOff = (t: Trait, n: number): string => { const size = sayGap(t, Math.abs(n)); return `${parseFloat(size) === 0 ? "" : n > 0 ? "+" : "-"}${size}`; };
+/** The mean of the differences of an evaluation's plants from their references, with its sign, and which way it lies. */
+export function meanOff(t: Trait, plants: { value: number; truth: number }[]): [string, string] {
+  const n = plants.reduce((k, x) => k + x.value - x.truth, 0) / Math.max(1, plants.length);
+  const said = sayOff(t, n);
+  return [said, said.startsWith("+") ? "over the reference" : said.startsWith("-") ? "under the reference" : "on the reference"];
+}
 /** A trait's tolerance as a person reads it: its allowed error, or the same level or class where it allows none. */
 export const sayTolerance = (t: Trait): string => (t.allowed ? sayGap(t, t.allowed) : t.kind === "rating" ? "The same level" : "The same class");
 
@@ -246,7 +262,7 @@ export function judged(p: Program, e: Evaluation): { within: number; of: number;
   const within = e.plants.filter((x) => isClose(t, x)).length;
   const of = e.plants.length;
   const enough = of >= e.needPlants;
-  return { within, of, validated: enough && within >= e.need, why: !enough ? `${of} plants, needs ${e.needPlants}` : `${within} of ${of} plants ${t.allowed ? `within ${sayGap(t, t.allowed)}` : `at ${sayTolerance(t).toLowerCase()}`}, needs ${e.need}` };
+  return { within, of, validated: enough && within >= e.need, why: !enough ? `${of} plants, needs ${e.needPlants}` : `${within} of ${of} plants ${t.allowed ? `within ${sayGap(t, t.allowed)}` : `at ${sayTolerance(t).toLowerCase()}`}, needed: ${e.need} of ${of}, ${shareNeeded(t) * 100}%` };
 }
 
 interface Standing { state: "validated" | "not validated" | "not evaluated" | "by people" | "reference" | "none"; evaluation: Evaluation | null; why: string }

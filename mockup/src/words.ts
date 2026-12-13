@@ -48,4 +48,9 @@ export const upper = (x: string): string => x && x[0].toUpperCase() + x.slice(1)
 
 const SUBJECT = "What you label on an image, a leaf or a fruit";
 /** What a word of the screen means, where the word alone may not say; its tip shows it wherever it names a tab, a row or a column. */
-export const MEANS: Partial<Record<string, string>> = { Subject: SUBJECT, Subjects: SUBJECT };
+const EVALUATION = "A result compared with reference measurements";
+const VALIDATED = "Within the tolerance on enough of the plants for an orchard and year";
+export const MEANS: Partial<Record<string, string>> = {
+  Subject: SUBJECT, Subjects: SUBJECT, Confirmed: "The definition and method a person accepted", Evaluate: "Compare a result with reference measurements",
+  Evaluation: EVALUATION, Evaluations: EVALUATION, Validated: VALIDATED, "Not validated": VALIDATED,
+};

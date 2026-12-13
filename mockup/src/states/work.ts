@@ -502,6 +502,7 @@ export function exports(p: Program, here: Here, v: View): State[] {
         ...when(x.state === "awaiting", "Export/waits for review on its way to the database", {}, { on }), ...when(x.to === "upload table", "Export/a crop the field app does not have", {}, { on }), ...when(x.state === "accepted", "Export/in the database", { date: day(x.accepted ?? x.on) }, { on }),
         ...when(x.state === "returned", "Export/sent back", { why: x.why }, { on, go: { page: "results/trait", of: x.of.id } }), ...when(x.state === "gone", "Export/not_found", {}, { on }), ...when(x.changed, "Export/changed", { n: x.changed?.length ?? 0 }, { on }),
         ...when(methodNow(p, x.of.id)?.how === "people", "Export/made by people", {}, { on }),
+        ...when(x.to === "file" && x.state === "saved", "Export/saved to a file", { name: `${x.name}.csv` }, { on, go: { page: "project/files", of: `f-${x.id}` } }),
       ];
     }),
     ...picked.filter((t) => methodNow(p, t.id)?.how !== "field" && measuredIn(p, t, v)).flatMap(held),

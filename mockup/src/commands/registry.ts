@@ -20,10 +20,10 @@ import { front, goToItem, heldTo, openWaiting, paint, pickTool } from "../canvas
 import { relink, toRetry, imageToPlace } from "../forms/fix";
 import { changedOf } from "../forms/plan";
 import { allBack, canRestore, restored, takenOut } from "../forms/project";
-import { boxedImages, boxesAndPolygons, drawnAs, imageId, index, owedBy, measuresFromPolygon, isOpen, nameOf, offeredIn, pageOf, type Program, queueOf, ref, type Ref, resultOf, same, sizeOfImage, trainable, whereOf, yearsOf, grows, isApart, toldTo, labelingOn, type Raster, cannotStart, methodNow, wrongOf, type Model, plantsFor, type Inference } from "../program";
-import { cloudInHand, firstImage, firstStep, measuredIn, pairIn, sideOf, taught, treeIn, viewOf, readingNow, methodsBeside, latestOf } from "../states";
+import { boxedImages, boxesAndPolygons, drawnAs, ratedByPeople, imageId, index, owedBy, measuresFromPolygon, isOpen, nameOf, offeredIn, pageOf, type Program, queueOf, ref, type Ref, resultOf, same, sizeOfImage, trainable, whereOf, yearsOf, grows, isApart, toldTo, labelingOn, type Raster, cannotStart, methodNow, wrongOf, type Model, plantsFor, type Inference } from "../program";
+import { cloudInHand, firstImage, firstStep, yearOfResult, measuredIn, pairIn, sideOf, taught, treeIn, viewOf, readingNow, methodsBeside, latestOf } from "../states";
 import { approveStep, behind, buildQueue, cancelPlan, confirmTrait, disconnect, exclude, include, isExcluded, queueModel, removeStep, revokeTrait, stepNow, updateResults } from "./do";
-import { several } from "../words";
+import { MEANS, several } from "../words";
 
 /** Every command, once: its name, its icon, its key, where it can never apply, and why it cannot act now. */
 
@@ -164,6 +164,8 @@ function annotate({ p, here, on }: At): void {
   const left = l ? owedBy(p, l)[0] : undefined;
   go({ page: "annotate/image", of: imageId(c.id, left ?? l?.images[0] ?? 0), subject: subject ?? undefined });
 }
+/** Whether the subject in hand on the canvas is rated by people alone. */
+const ratedNow = (p: Program): boolean => { const f = front(); return !!f && ratedByPeople(p, f.s); };
 function review({ p, here, on }: At): void {
   const q = on?.kind === "proposals" ? offeredIn(p, on.id).images[0] : undefined;
   const w = queueOf(p).find((x) => (here.of ? x.image === here.of : true) && (here.find ? x.why === here.find : true));
@@ -224,7 +226,7 @@ export const COMMANDS = {
   "Add vertex": { icon: CirclePlus, hidden: () => shapeNow() !== "polygon", ...drawing("Add vertex", "polygon") },
   "Remove vertex": { icon: CircleMinus, hidden: () => shapeNow() !== "polygon", ...drawing("Remove vertex", "polygon") },
   "Merge boxes": { icon: Combine, keys: ["m"], hidden: () => picked(front()).length < 2 || front()?.shape !== "box", run: merge },
-  "Auto-label": { icon: Sparkles, hidden: ({ p }) => !p.subjects.length, run: asks("Auto-label") },
+  "Auto-label": { icon: Sparkles, hidden: ({ p, here }) => !p.subjects.some((s) => !ratedByPeople(p, s)) || (here.page === "annotate/image" && ratedNow(p)), run: asks("Auto-label") },
   Undo: { icon: Undo2, keys: ["ctrl+z"], tip: lastStep, why: ({ on, beside }) => { const { past } = useApp.getState(); const at = past.findIndex((x) => x.of && on && same(x.of, on)); return !past.length ? "Nothing to undo" : beside && at >= 0 && at < past.length - 1 ? "Undo the newer changes first" : null; }, run: undo },
   Redo: { icon: Redo2, keys: ["ctrl+y"], tip: () => useApp.getState().ahead[0]?.name ?? null, why: () => (useApp.getState().ahead.length ? null : "Nothing to redo"), run: redo },
   "Fit Height": { icon: MoveVertical, keys: ["f"], why: oneImage, run: () => useApp.setState({ look: { fit: "height", zoom: 1, x: 0.5, y: 0.5 } }) },
@@ -255,7 +257,13 @@ export const COMMANDS = {
   "Previous plant": { icon: ChevronLeft, keys: ["arrowleft"], run: plants(-1) },
   "Next plant": { icon: ChevronRight, keys: ["arrowright"], run: plants(1) },
   Import: { icon: FileInput, run: asks("Import") },
-  Export: { icon: Download, why: ({ p, here }) => (here.page.startsWith("results") && firstStep(p) ? "No results yet" : null), run: ({ p, here, on }) => { const t = on?.kind === "export" ? p.exports.find((x) => x.id === on.id)?.of : on?.kind === "trait" ? ref("result", on.id) : on; ask("Export", t && ["result", "plan"].includes(t.kind) ? [t] : here.page === "results/trait" && here.of ? [ref("result", here.of)] : here.page.startsWith("results/") && here.page !== "results/selections" ? [firstResult(p, here)] : []); } },
+  Export: { icon: Download, why: ({ p, here }) => (here.page.startsWith("results") && firstStep(p) ? "No results yet" : null), run: ({ p, here, on }) => {
+    const t = on?.kind === "export" ? p.exports.find((x) => x.id === on.id)?.of : on?.kind === "trait" ? ref("result", on.id) : on;
+    const own = here.page === "results/evaluation" ? p.evaluations.find((x) => x.id === here.of)?.trait : ["results/trait", "project/trait"].includes(here.page) ? here.of : undefined;
+    const trait = own ? index(p).trait.get(own) : undefined;
+    if (trait) { ask("Export", [ref("result", trait.id)], [`year:${yearOfResult(p, trait, viewOf(p, here))}`]); return; }
+    ask("Export", t && ["result", "plan"].includes(t.kind) ? [t] : here.page.startsWith("results/") && here.page !== "results/selections" ? [firstResult(p, here)] : []);
+  } },
   Retry: { icon: RefreshCw, hidden: ({ p, here, on }) => !toRetry(p, on, here), run: ({ p, here, on }) => toRetry(p, on, here)?.() },
   Relink: { icon: FolderSearch, hidden: (at) => !movedOf(at.p, linkOf(at)), run: (at) => { const on = linkOf(at); if (on && index(at.p).dataset.get(on.id)?.moved) relink(at.p, on); else ask("Relink", on ? [on] : []); } },
   "Match plants": { icon: Locate, why: ({ p }) => (!p.captures.length ? "No images added" : !p.plants.length ? "No plants added" : null), run: asks("Match plants") },
@@ -284,7 +292,7 @@ export const COMMANDS = {
   "Add subject": { icon: Shapes, run: asks("Add subject") },
   "Edit trait": { icon: Pencil, hidden: hasDatabase, run: asks("Edit trait") },
   "Edit method": { icon: ListTree, run: asks("Edit method") },
-  Confirm: { icon: BadgeCheck, why: ({ p, here, on }) => { const t = index(p).trait.get(on?.id ?? here.of ?? ""); return t ? (t.confirmed && !p.methods.some((m) => m.trait === t.id && m.state === "proposed") ? "Confirmed" : null) : "Nothing is selected"; }, run: ({ p, on, here }) => confirmTrait(p, on, here.of) },
+  Confirm: { icon: BadgeCheck, hidden: ({ p, here, on }) => { const t = index(p).trait.get(on?.id ?? here.of ?? ""); return !!t?.confirmed && !p.methods.some((m) => m.trait === t.id && m.state === "proposed"); }, why: ({ p, here, on }) => (index(p).trait.get(on?.id ?? here.of ?? "") ? null : "Nothing is selected"), run: ({ p, on, here }) => confirmTrait(p, on, here.of) },
   "Revoke confirmation": { icon: BadgeX, hidden: (at) => !trait(at)?.confirmed, run: ({ p, on, here }) => revokeTrait(p, on, here.of) },
   Label: { icon: PenTool, run: annotate },
   Review: { icon: ListChecks, why: ({ p, on }) => (on?.kind === "inference" ? (latestOf(p, index(p).inference.get(on.id) as Inference, 1).length ? null : "Its images are not found") : queueOf(p).length ? null : "Nothing to review"), run: review },
@@ -300,13 +308,13 @@ export const COMMANDS = {
   Reset: { icon: RotateCcw, hidden: ({ p, here }) => !p.drafts.has(taught(p, here.of)?.subject ?? ""), run: ({ p, here, on, beside }) => { const s = taught(p, here.of)?.subject; if (s) { if (beside && on) choose(s, on.id, null); else chooseAll(s); } } },
   Stop: { icon: SquareStop, hidden: ({ p, here, on, beside }) => (!beside && ["training/new", "training/run"].includes(here.page)) || (!here.panes.includes("agent") && !goingOn(p, [on?.id, here.of], here.page)), why: ({ p, here, on }) => (goingOn(p, [on?.id, here.of], here.page) || (here.panes.includes("agent") && isWorking(p, useApp.getState().chat)) ? null : "Nothing is running"), run: ({ p, here, on }) => { const x = goingOn(p, [on?.id, here.of], here.page); if (x && !(on?.kind === "chat")) stopIt(p, x.id); else stopAgent(); } },
   Resume: { icon: StepForward, hidden: ({ p, here, on }) => !heldUp(p, [on?.id, here.of], here.page), run: ({ p, here, on }) => { const x = heldUp(p, [on?.id, here.of], here.page); if (x) resume(p, x.id); } },
-  Evaluate: { icon: Gauge, hidden: ({ p, here, on }) => { const m = methodNow(p, judgedTrait(p, [on?.id, here.of, here.at]) ?? ""); return !m || m.how === "people" || m.how === "field" || m.how === "traits"; }, why: ({ p, here, on }) => { const own = index(p).model.get(on?.id ?? "") ?? index(p).model.get(here.of ?? ""); const m = methodNow(p, judgedTrait(p, [on?.id, here.of, here.at]) ?? ""); return own && !own.record ? "It has no record, so it is view only" : own && !own.inUse ? "Use this model first" : m?.how === "model" && !m.model ? "No models yet" : null; }, run: asks("Evaluate") },
+  Evaluate: { icon: Gauge, tip: () => MEANS.Evaluate ?? null, hidden: ({ p, here, on }) => { const m = methodNow(p, judgedTrait(p, [on?.id, here.of, here.at]) ?? ""); return !m || m.how === "people" || m.how === "field" || m.how === "traits"; }, why: ({ p, here, on }) => { const own = index(p).model.get(on?.id ?? "") ?? index(p).model.get(here.of ?? ""); const m = methodNow(p, judgedTrait(p, [on?.id, here.of, here.at]) ?? ""); return own && !own.record ? "It has no record, so it is view only" : own && !own.inUse ? "Use this model first" : m?.how === "model" && !m.model ? "No models yet" : null; }, run: asks("Evaluate") },
   "Analyze errors": { icon: CircleAlert, isOn: () => useApp.getState().here.page === "training/model" && useApp.getState().here.at === "errors", why: ({ p, here }) => (here.page !== "training/model" && !p.evaluations.length ? "Nothing is evaluated yet" : null), run: ({ p, here, on }) => analyze(p, [on?.id, here.of], here) },
   "Use this model": { icon: CircleCheckBig, hidden: ({ p }) => !p.models.length, why: ({ p, here, on }) => { const m = index(p).model.get(on?.id ?? "") ?? index(p).model.get(here.of ?? ""); return !m ? "Select a model first" : m.inUse ? "In use now" : !m.record ? "It has no record, so it is view only" : m.state !== "here" ? "File not found: it was moved or deleted" : null; }, run: ({ p, here, on }) => { const m = index(p).model.get(on?.id ?? "") ?? index(p).model.get(here.of ?? ""); if (m) putToUse(m.id); } },
-  "Run inference": { icon: Scan, hidden: noModels, why: ({ p, here }) => { if (!p.models.length) return "No models yet"; if (here.page !== "inference/new") return null; const r = readingNow(p, here, viewOf(p, here)); return !r ? "Its model is not here" : !r.captures.length ? "No new images" : r.m.record ? null : "It has no record, so it is view only"; }, run: ({ p, here, on }) => { const r = here.page === "inference/new" ? readingNow(p, here, viewOf(p, here)) : null; if (r) startReading(p, r.m.id, r.captures.map((c) => c.id)); else go({ page: "inference/new", of: index(p).model.get(on?.id ?? "")?.id ?? index(p).inference.get(on?.id ?? "")?.model ?? (here.page === "training/model" ? here.of : undefined) }); } },
+  "Run inference": { icon: Scan, hidden: (at) => noModels(at) || (at.here.page === "annotate/image" && ratedNow(at.p)), why: ({ p, here }) => { if (!p.models.length) return "No models yet"; if (here.page !== "inference/new") return null; const r = readingNow(p, here, viewOf(p, here)); return !r ? "Its model is not here" : !r.captures.length ? "No new images" : r.m.record ? null : "It has no record, so it is view only"; }, run: ({ p, here, on }) => { const r = here.page === "inference/new" ? readingNow(p, here, viewOf(p, here)) : null; if (r) startReading(p, r.m.id, r.captures.map((c) => c.id)); else go({ page: "inference/new", of: index(p).model.get(on?.id ?? "")?.id ?? index(p).inference.get(on?.id ?? "")?.model ?? (here.page === "training/model" ? here.of : undefined) }); } },
   Compare: { icon: Columns2, why: (at) => (pairOf(at) ? null : "Nothing to compare it with"), run: (at) => open(pairOf(at) ?? undefined) },
   Swap: { icon: ArrowLeftRight, why: ({ p, here }) => (pairIn(p, here)[1] ? null : "Nothing to compare yet"), run: ({ p, here }) => { const [a, b] = pairIn(p, here).map(sideOf); turn({ of: b, at: a }); } },
-  "Update results": { icon: RefreshCcwDot, hidden: ({ p }) => !behind(p, null).length, why: ({ p, on, here }) => { const own = behind(p, on, here.of); const m = own.map((x) => unread(p, x)).find(Boolean); return !own.length ? "Nothing in it is out of date" : own.every((x) => unread(p, x)) ? `Model ${m?.n} has no predictions for it yet` : null; }, run: ({ p, on, here }) => updateResults(p, on, here.of) },
+  "Update results": { icon: RefreshCcwDot, tip: () => "Calculate the values again from new images", hidden: ({ p }) => !behind(p, null).length, why: ({ p, on, here }) => { const own = behind(p, on, here.of); const m = own.map((x) => unread(p, x)).find(Boolean); return !own.length ? "Nothing in it is out of date" : own.every((x) => unread(p, x)) ? `Model ${m?.n} has no predictions for it yet` : null; }, run: ({ p, on, here }) => updateResults(p, on, here.of) },
   Exclude: { icon: CircleSlash, tip: () => "Leave this value out of results", hidden: ({ p, on, here }) => isExcluded(p, on, here.of), why: ({ on }) => (on && ["plant", "picked", "image"].includes(on.kind) ? null : "Select a plant first"), run: ({ p, on, here }) => exclude(p, on, here.of) },
   Include: { icon: CirclePlus, hidden: ({ p, on, here }) => !isExcluded(p, on, here.of), run: ({ p, on, here }) => include(p, on, here.of) },
   Remove: { icon: Archive, why: needsThing, run: asks("Remove") },

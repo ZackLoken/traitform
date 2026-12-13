@@ -175,11 +175,14 @@ export function rate(value: string, ruled?: Edited["ruled"]): void {
   if (askedOf(f.p, f.image, f.s)) { answer(f, value); return; }
   const settling = f.p.labelings.some((l) => answersFor(l, f));
   if (!ruled && !settling && isCompleted(f) && f.items.some((y) => y.layer.kind === "labels" && y.x.value === value && !isOpen(y))) return;
+  const was = isCompleted(f);
   act((n) => (n === 1 ? `Labeled ${f.s.values.find((v) => v.id === value)?.name}:` : `Labeled ${n} images, the last one`), ref("image", f.image.id), (p) => {
     const more = over(f, { whole: value, ruled });
     return { ...more, labelings: settled(more.labelings ?? p.labelings, f) };
   }, `whole ${f.s.id}`);
-  if (settling) nextDiffering(f);
+  if (settling) { nextDiffering(f); return; }
+  const now = front();
+  if (!was && now && isCompleted(now)) moveOn(now);
 }
 const answersFor = (l: Labeling, f: Front): boolean => isFor(l, f) && isApart(l, f.image.i);
 /** Settle an image on one of two people's answers, or every image they still differ on. */
@@ -334,6 +337,13 @@ export function complete(all?: Ruling["what"]): void {
     return { ...more, labelings };
   }, `completed ${s.id}`);
   if (settling) { nextDiffering(f); return; }
+  moveOn(f);
+}
+
+/** After an image is completed, go to the next that waits: in the review queue the next of the queue, else the next image of its labeling not completed. */
+function moveOn(f: Front): void {
+  const { p, c, image, s } = f;
+  const l = labelingOn(p, image.id, s.id) ?? p.labelings.find((x) => x.capture === c.id && x.subject === s.id);
   const { here, program } = useApp.getState();
   if (here.by === "queue") {
     const all = queueOf(program).filter((x) => !here.find || x.why === here.find);

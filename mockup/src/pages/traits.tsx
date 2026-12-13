@@ -10,12 +10,12 @@ import { between, levelsOf, sayTolerance, type Capture, type Day, day, type Eval
 import { ofPage, ofThing, stepOf, yearOfResult } from "../states";
 import { Big, Filtered, Head, List, needsFirst, Panel, Row, Sized, Table, useHand } from "../ui/parts";
 import { Command, Link, Name, Needs, Says } from "../ui/said";
-import { count } from "../words";
+import { count, MEANS, say } from "../words";
 import { Empty, exampleOf, Marked, Next, Section, useAll, Values } from "./kit";
 
 export const GIVES: Record<Trait["kind"], string> = Object.fromEntries(KINDS) as Record<Trait["kind"], string>;
 const HOW: Record<Method["how"], string> = { people: "By people, from images", model: "With a model", points: "From a point cloud or height model", traits: "From other traits", custom: "Custom steps", field: "From the field" };
-export const howOf = (p: Program, t: Trait) => { const m = methodNow(p, t.id); return m ? HOW[m.how] : "No method yet"; };
+export const howOf = (p: Program, t: Trait) => { const m = methodNow(p, t.id); return !m ? "No method yet" : m.how === "points" ? say("Method/by its points") : HOW[m.how]; };
 /** The orchards and the year an evaluation is of. */
 export const coversOf = (p: Program, e: Evaluation): string => `${e.orchards.map((o) => orchardName(p, o)).join(" and ")}, ${e.year}`;
 /** A trait's own kind and unit, as its page names them under its name. */
@@ -41,7 +41,7 @@ export function Trust({ p, t, orchard, year }: { p: Program; t: Trait; orchard?:
   const s = standingOf(p, t.id, orchard, year);
   const words = TRUST[s.state];
   const cls = { validated: "good", "not validated": "warn", "not evaluated": "soft", "by people": "soft", reference: "soft", none: "" }[s.state];
-  return <Link to={s.evaluation ? { page: "results/evaluation", of: s.evaluation.id } : undefined} className={cls}>{s.evaluation ? `${words} for ${coversOf(p, s.evaluation)}` : words}</Link>;
+  return <Link to={s.evaluation ? { page: "results/evaluation", of: s.evaluation.id } : undefined} className={cls} say={MEANS[words]}>{s.evaluation ? `${words} for ${coversOf(p, s.evaluation)}` : words}</Link>;
 }
 
 export function Traits() {
@@ -154,7 +154,7 @@ export function Trait_() {
   return (
     <div className="two">
       <div className="col">
-        <Head states={page.filter((x) => !isMethod(x.key))}><span className="facts">{[kindLine(p, t), index(p).crop.get(t.crop)?.name ?? ""].filter(Boolean).map((x) => <span key={x} className="fact">{x}</span>)}</span></Head>
+        <Head states={page.filter((x) => !isMethod(x.key))}><span className="facts">{[kindLine(p, t), p.crops.length > 1 ? (index(p).crop.get(t.crop)?.name ?? "") : ""].filter(Boolean).map((x) => <span key={x} className="fact">{x}</span>)}</span></Head>
         <p className="means large">{t.means}</p>
         <div className="head-row low"><h3>Method</h3><div className="facts">{how.filter((x) => !["Method/none", "Method/changed", "Method/proposed and not confirmed"].includes(x.key)).map((x, i) => <span key={i} className="fact"><Says s={x} plain /></span>)}</div></div>
         <Needs all={how.filter((x) => ["Method/none", "Method/changed", "Method/proposed and not confirmed"].includes(x.key))} />
@@ -162,7 +162,7 @@ export function Trait_() {
         {s && s.values.length > 0 && <Values s={s} />}
       </div>
       <Panel of={ref("trait", t.id)} picture={s && s.scene !== "aerial" ? <Distance trait={t.id} /> : undefined} title={<Link to={{ page: "results/traits", of: t.id }}>Results</Link>}>
-        {[...new Set(waitingFlights(p, t.id).map((r) => yearOf(r.day)))].map((y) => <div key={`waits${y}`} className="year-line"><div className="run-row"><span>{y}</span><i>No value yet</i></div><Command name="Update results" look="small" on={ref("trait", t.id)} /></div>)}
+        {[...new Set(waitingFlights(p, t.id).map((r) => yearOf(r.day)))].map((y) => <div key={`waits${y}`} className="year-line"><div className="run-row"><span>{y}</span><i>Its new images have no values yet</i></div><Command name="Update results" look="small" on={ref("trait", t.id)} /></div>)}
         {years.map((y) => { const r = resultOf(p, t.id, y); return <div key={y} className="year-line"><div className="run-row"><Link to={{ page: "results/trait", of: t.id, years: yearsOf(p).length > 1 ? [y] : []}}>{y}</Link><i>{count(r.measured)} plants</i></div><Sized className="spread tiny">{(w, h) => <Spread w={w} h={h} p={p} t={t} values={r.values} year={y} />}</Sized></div>; })}
         {!years.length && (stepOf(p, t) ? <Next step={stepOf(p, t)} /> : <p className="soft">None yet</p>)}
         {own.length > 1 && <Section name="Versions">{own.map((x) => <button type="button" key={x.id} aria-pressed={x === m} className={`row ${x === m ? "on" : ""}`} onClick={() => turn({ at: x.id }, true)}>{`Version ${x.version}`}<span className="n">{x.state === "in use" ? "In use" : day(x.made.on)}</span></button>)}</Section>}

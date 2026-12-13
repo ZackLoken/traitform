@@ -6,6 +6,7 @@ import { useApp } from "../app/store";
 import { colorOf, Mark, Picture, pictureOf, sizeOf } from "../draw/Picture";
 import { atNow, canAct, isCommand } from "../commands/registry";
 import { cellOf } from "../design";
+import { MEANS } from "../words";
 import { type Capture, type Image, imageAt, imageOf, index, type Line, once, type Program, type Shape, shapesOn, type Subject, wholeValue, valueName, isWhole } from "../program";
 import { endOf, lost, type State, statesOn, type Step, firstStep, type View, viewOf } from "../states";
 import { Command, Says } from "../ui/said";
@@ -117,4 +118,4 @@ export function Values({ s, most, className = "" }: { s: Subject; most?: number;
   return <div className={`examples ${className}`} style={className ? undefined : { gridTemplateColumns: `repeat(${all.length}, minmax(0, min(240px, 24vh)))` }}>{all.map(({ v, i, name }) => <figure key={v.id}><Example s={s} value={i} /><figcaption>{name}</figcaption></figure>)}</div>;
 }
 
-export const Section = ({ name, children, className = "" }: { name: ReactNode; children: ReactNode; className?: string }) => <section className={`part ${className}`}><h3>{name}</h3>{children}</section>;
+export const Section = ({ name, children, className = "" }: { name: ReactNode; children: ReactNode; className?: string }) => <section className={`part ${className}`}><h3 data-tip={typeof name === "string" ? MEANS[name] : undefined}>{name}</h3>{children}</section>;

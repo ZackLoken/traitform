@@ -6,7 +6,7 @@ import { go, turn } from "../app/store";
 import { Curve, sayAt, Scatter, ticks } from "../draw/charts";
 import { Field, Key, SIDE_HUES } from "../draw/Field";
 import { colorOf, Mark, Picture, sizeOf } from "../draw/Picture";
-import { type Accession, type Capture, type Changed, changesOf, choicesFor, countSides, day, type Evaluation, foundIn, imageAt, index, isClose, labelsIn, learnsOf, type Method, type Model, nameOf, type Orchard, orchardName, personName, type Plant, type Program, type Ref, ref, resultOf, sayGap, sayValue, type Shape, shapesOn, type Side, sideOf, SIDES, sidesOf, type Subject, TASKS, type Trait, usedBy, whereOf, wrongOf, yearsMeasured, yearsOf, plotName } from "../program";
+import { meanOff, type Accession, type Capture, type Changed, changesOf, choicesFor, countSides, day, type Evaluation, foundIn, imageAt, index, isClose, labelsIn, learnsOf, type Method, type Model, nameOf, type Orchard, orchardName, personName, type Plant, type Program, type Ref, ref, resultOf, sayGap, sayValue, type Shape, shapesOn, type Side, sideOf, SIDES, sidesOf, type Subject, TASKS, type Trait, usedBy, whereOf, wrongOf, yearsMeasured, yearsOf, plotName } from "../program";
 import { alike, type Half, judgedAlike, latestOf, methodsBeside, ofThing, pairIn, sideOf as sideOf_, type State, wordsOf } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Big, Head, Sized, Table, useHand } from "../ui/parts";
@@ -203,7 +203,6 @@ function Answers({ p, a, b, judged: [one, two] }: { p: Program; a: Half; b: Half
   const gap = (x: typeof both[number]) => Math.abs(x.value - (at.get(x.plant)?.value ?? 0));
   const rows = [...both].sort((x, y) => gap(y) - gap(x));
   const hand = rows.find((x) => x.plant === here.find) ?? rows[0];
-  const off = (e: Evaluation) => side(e).plants.reduce((n, x) => n + Math.abs(x.value - x.truth), 0) / Math.max(1, both.length);
   const close = (e: Evaluation) => side(e).plants.filter((x) => isClose(t, x)).length;
   const models = [m, k].map((x) => index(p).model.get(x.model ?? ""));
   const s = index(p).subject.get(t.subject ?? "");
@@ -213,7 +212,7 @@ function Answers({ p, a, b, judged: [one, two] }: { p: Program; a: Half; b: Half
   const each = (x: Method, e: Evaluation, model?: Model) => (
     <figure key={x.id}>
       <figcaption><Beside_ half={x === m ? a : b} at={x === m ? "of" : "at"} other={x === m ? b : a} />{model && <span className="soft"><Name of={ref("model", model.id)} />{`, ${model.task}`}</span>}</figcaption>
-      <div className="bigs">{t.allowed > 0 && <Big n={sayGap(t, off(e))}>mean error</Big>}<Big n={`${close(e)} of ${both.length}`}>{t.allowed ? `within ${sayGap(t, t.allowed)}` : "the same"}</Big></div>
+      <div className="bigs">{t.allowed > 0 && <Big n={meanOff(t, side(e).plants)[0]}>{`mean error, ${meanOff(t, side(e).plants)[1]}`}</Big>}<Big n={`${close(e)} of ${both.length}`}>{t.allowed ? `within ${sayGap(t, t.allowed)}` : "the same"}</Big></div>
       <Sized className="scatter short">{(w, h) => <Scatter w={w} h={h} p={p} t={t} e={side(e)} hand={hand?.plant} onHand={(y) => turn({ find: y }, true)} />}</Sized>
       {id && s && model && <Picture id={id} wide={700} subject={s.id}><Both p={p} id={id} s={s} m={model} /></Picture>}
     </figure>

@@ -6,7 +6,7 @@ import { go, turn, useApp } from "../app/store";
 import { behind } from "../commands/do";
 import { Axis, endsOf, hasNames, namesOf, painter, Plants, sayAt, Scatter, Share, spanFor, Spread } from "../draw/charts";
 import { Field, Key, Ramp } from "../draw/Field";
-import { captureYear, day, levelsOf, methodNow, sayLevel, sayTolerance, shareNeeded, type Evaluation, type Export, index, isClose, judged, middle, nameOf, orchardName, personName, type Plant, type PlantValue, plotName, type Program, ref, type Reference, resultOf, sayGap, sayValue, type Selection, standingOf, type Trait, usedBy, yearOf, yearsMeasured, cropOn, grows, plantsFor, runsOf, staleOf } from "../program";
+import { captureYear, day, meanOff, plotsNote, sayOff, levelsOf, methodNow, sayLevel, sayRated, sayTolerance, shareNeeded, type Evaluation, type Export, index, isClose, judged, middle, nameOf, orchardName, personName, type Plant, type PlantValue, plotName, type Program, ref, type Reference, resultOf, sayGap, sayValue, type Selection, standingOf, type Trait, usedBy, yearOf, yearsMeasured, cropOn, grows, plantsFor, runsOf, staleOf } from "../program";
 import { asksFor, measuredIn, missesOf, ofPage, ofThing, type View, viewOf, yearOfResult, firstStep, stepOf } from "../states";
 import { Bar, type Column, Filtered, Head, List, needsFirst, Panel, Row, Sized, Table, useHand } from "../ui/parts";
 import { Command, Link, Name, Needs, Says, Who } from "../ui/said";
@@ -72,6 +72,7 @@ function trustColumns(p: Program, t: Trait): Column<Yearly>[] {
     { name: "Validated", get: (y) => TRUST[of(y).state] },
     { name: "Tolerance", get: () => sayTolerance(t) },
     { name: "Evaluation", get: (y) => { const e = of(y).evaluation; if (!e) return ""; const j = judged(p, e); return <Name of={ref("evaluation", e.id)}>{`${j.within} of ${j.of} plants within tolerance, ${coversOf(p, e)}`}</Name>; } },
+    { name: "Error", n: true, get: (y) => { const d = of(y).evaluation?.plants.find((z) => z.plant === y.plant.id); return d ? sayOff(t, d.value - d.truth) : ""; } },
   ];
 }
 
@@ -85,7 +86,8 @@ export function Result_() {
   const own = useMemo(() => inView(p, t, v, year), [p, t, v, year]);
   const ways = gathers(p, t);
   const by = ways.find((x) => x === here.by) ?? ways[0];
-  const lines = useMemo(() => linesOf(p, t, own, by), [p, t, own, by]);
+  const typed = here.find && here.find !== "no value" ? here.find.toLowerCase() : "";
+  const lines = useMemo(() => linesOf(p, t, own, by).filter((l) => !typed || l.kind !== "plant" || `${plotName(index(p).plant.get(l.id) as Plant)} ${nameOf(p, ref("accession", index(p).plant.get(l.id)?.accession ?? ""))}`.toLowerCase().includes(typed)), [p, t, own, by, typed]);
   const measured = own.filter((x) => x.n !== null);
   const line = lines.find((l) => l.id === here.at || l.values.some((x) => x.plant.id === here.at)) ?? lines[0];
   const held = own.find((x) => x.plant.id === here.at) ?? line?.values.find((x) => x.n !== null);
@@ -118,9 +120,10 @@ export function Result_() {
         <Head states={states.filter((s) => s.key !== "Result/a plant with no value")} title={nameOf(p, ref("trait", t.id))} />
         <Sized className="spread over">{(w, h) => <Spread w={w} h={h} p={p} t={t} values={own} year={year} visits={visits} hand={held && held.n !== null ? [held.n] : []} />}</Sized>
         <div className="chips wrap">
-          {ways.length > 1 && ways.map((x) => <button type="button" key={x} aria-pressed={!blanks && by === x} className={`chip ${!blanks && by === x ? "on" : ""}`} onClick={() => turn({ by: x, find: undefined })}>{BY[x]}</button>)}
+          {ways.length > 1 && ways.map((x) => <button type="button" key={x} aria-pressed={!blanks && by === x} className={`chip ${!blanks && by === x ? "on" : ""}`} onClick={() => turn({ by: x, find: undefined, at: held?.plant.id ?? here.at })}>{BY[x]}</button>)}
           {page.filter((s) => s.key === "Result/a plant with no value").map((s) => <span key={s.key} className={`chip-in ${blanks ? "on" : ""}`}><Says s={s} plain /></span>)}
-          {by === "plant" && own.every((x) => x.plant.of === 1) && <span className="soft">Each plot holds one plant</span>}
+          {by === "plant" && <span className="soft">{plotsNote(own.map((x) => x.plant))}</span>}
+          {by === "plant" && <input className="find" aria-label="Find a plot or accession" placeholder="Find a plot or accession" value={typed ? here.find : ""} onChange={(e) => turn({ find: e.target.value || undefined }, true)} />}
           <Filtered /><span className="grow" />
           {years.length > 1 && years.map((y) => <button type="button" key={y} aria-pressed={y === year} className={`chip ${y === year ? "on" : ""}`} onClick={() => turn({ years: [y], at: undefined })}>{y}</button>)}
         </div>
@@ -153,7 +156,8 @@ function Held({ p, t, x, year }: { p: Program; t: Trait; x: PlantValue; year: nu
   const shares = t.kind === "date" ? shareOf(p, t, x.plant, year) : [];
   return (
     <section className="held">
-      <div className="head-row"><h2><Name of={ref("plant", x.plant.id)}>{plotName(x.plant)}</Name></h2><span className="soft">{x.plant.accession ? nameOf(p, ref("accession", x.plant.accession)) : ""}</span><span className="grow" /><b className="val-in">{x.n === null ? x.blank : `${sayValue(p, t, x)}, ${year}`}</b></div>
+      <div className="head-row"><h2><Name of={ref("plant", x.plant.id)}>{plotName(x.plant)}</Name></h2><span className="soft">{x.plant.accession ? nameOf(p, ref("accession", x.plant.accession)) : ""}</span></div>
+      <div className="held-value"><b className="val-in">{x.n === null ? x.blank : sayRated(p, t, x)}</b><span className="soft">{year}</span></div>
       <div className="pair"><Command name="Keep" on={ref("plant", x.plant.id)} look="small" /><Command name="Exclude" on={ref("plant", x.plant.id)} look="small" /><Command name="Include" on={ref("plant", x.plant.id)} look="small" /></div>
       {g && <Row name="Reference">{sayValue(p, t, { n: g.value })}</Row>}
       {shares.length > 1 && <Sized className="plot-in short">{(w, h) => <Share w={w} h={h} all={shares} level={t.level} on={x.day} />}</Sized>}
@@ -196,7 +200,6 @@ export function Evaluation_() {
   const missed = missesOf(p, e.id);
   const far = [...e.plants].sort((x, y) => +isClose(t, x) - +isClose(t, y) || Math.abs(y.value - y.truth) - Math.abs(x.value - x.truth));
   const agree = peopleAgree(p, t.subject ?? "");
-  const off = e.plants.map((x) => Math.abs(x.value - x.truth));
   const against = againstOf(p, e);
   const hand = here.at ?? missed[0]?.plant;
   const page = ofPage(states);
@@ -206,8 +209,8 @@ export function Evaluation_() {
         <Head states={page.filter((x) => x.key !== "Evaluation/many")} title={page.some((x) => x.title) ? undefined : nameOf(p, ref("trait", t.id))}>{page.some((x) => x.title) && <span className="soft"><Name of={ref("trait", t.id)} /></span>}</Head>
         <Sized className="scatter">{(w, h) => <Scatter w={w} h={h} p={p} t={t} e={e} hand={hand} onHand={(id) => turn({ at: id }, true)} />}</Sized>
         <div className="bigs">
-          <div className="big"><b className={j.validated ? "good" : ""}>{`${j.within} of ${j.of}`}</b><span>{t.allowed ? `within ${sayGap(t, t.allowed)}` : "the same"}</span></div><div className="big"><b>{e.need}</b><span>{`needed: ${shareNeeded(t) * 100}% of the plants within the tolerance`}</span></div>
-          {t.allowed > 0 && <div className="big"><b>{sayGap(t, meanOf(off))}</b><span>mean error</span></div>}
+          <div className="big"><b className={j.validated ? "good" : ""}>{`${j.within} of ${j.of}`}</b><span>{t.allowed ? `within ${sayGap(t, t.allowed)}` : "the same"}</span></div><div className="big"><b>{`${e.need} of ${j.of}`}</b><span>{`needed, ${shareNeeded(t) * 100}%`}</span></div>
+          {t.allowed > 0 && <div className="big"><b>{meanOff(t, e.plants)[0]}</b><span>{`mean error, ${meanOff(t, e.plants)[1]}`}</span></div>}
           {agree !== null && <div className="big"><b>{`${Math.round(agree * 100)}%`}</b><span>agreement of both people</span></div>}
         </div>
       </div>

@@ -6,7 +6,7 @@ import { endsOf, hasNames, namesOf, painter, sayAt } from "../draw/charts";
 import { Field, HUES, Key, Ramp, SIDE_HUES } from "../draw/Field";
 import { Marks as LabelMarks, Next } from "./kit";
 import { Picture } from "../draw/Picture";
-import { sourceOf, type Accession, type Capture, captureYear, day, empties, type Family, imageAt, imageId, imagesOfPlant, index, nameOf, personName, type Orchard, orchardName, type Plant, plantImages, plantsFor, plotName, projectNow, type Program, type ProjectRow, ref, resultOf, runsOf, sayValue, sideOf, SIDES, someOf, type Trait, yearOf, yearsOf, cropOn, grows, learnsOf, spansOf } from "../program";
+import { methodNow, plotsNote, sourceOf, type Accession, type Capture, captureYear, day, empties, type Family, imageAt, imageId, imagesOfPlant, index, nameOf, personName, type Orchard, orchardName, type Plant, plantImages, plantsFor, plotName, projectNow, type Program, type ProjectRow, ref, resultOf, runsOf, sayValue, sideOf, SIDES, someOf, type Trait, yearOf, yearsOf, cropOn, grows, learnsOf, spansOf } from "../program";
 import { imagesIn, lost, ofThing, problemsOf, rasterStates, type State, statesOn, yearOfResult, firstStep, viewOf } from "../states";
 import { Bar, Chain, type Column, Filtered, Head, List, needsFirst, Panel, Row, Table, useHand } from "../ui/parts";
 import { Command, Link, Name, Says } from "../ui/said";
@@ -47,6 +47,8 @@ function coverOf(p: Program, x: ProjectRow): string | undefined {
 
 /** How many images of a capture are labeled or read by a model, each counted once. */
 function readIn(p: Program, c: Capture): number {
+  const fed = !!c.flight && p.traits.some((t) => methodNow(p, t.id)?.how === "points" && resultOf(p, t.id, captureYear(p, c)).values.some((x) => x.n !== null && x.plant.orchard === c.orchard));
+  if (fed) return c.count;
   let read = 0;
   for (const x of p.inferences) for (const s of spansOf(p, x)) if (s.capture === c.id) read = Math.max(read, s.to);
   const labeled = new Set(p.labelings.filter((l) => l.capture === c.id).flatMap((l) => l.images.slice(0, l.completed)));
@@ -76,7 +78,7 @@ export function Overview() {
     <div className="two">
       <div className="col has-matrix">
         <Head states={page.filter((s) => s.key !== "Person/changed")} title={p.projects.find((x) => x.id === p.open)?.name} />
-        <p className="soft note-in">The percent under each capture is of its images with labels or predictions</p>
+        <p className="soft note-in">The percent under each capture is of its images with labels, predictions or results</p>
         <div className="matrix" style={{ gridTemplateColumns: `minmax(110px, 150px) ${v.years.map((y) => v.captures.some((c) => captureYear(p, c) === y) ? "minmax(0, 1fr)" : "92px").join(" ")}`, gridTemplateRows: `auto repeat(${places.length}, minmax(64px, 1fr))` }}>
           <span />
           {v.years.map((y) => { const s = ofThing(states, ref("page", `year-${y}`))[0]; return <span key={y} className="year"><b>{y}</b>{s && <i><Says s={s} plain /></i>}</span>; })}
@@ -95,7 +97,7 @@ export function Overview() {
                 return (
                   <button type="button" key={y} className="cell" aria-label={`${orchardName(p, o.id) || "No orchard yet"}, ${y}: ${count(n)} images`} data-cell={`${o.id}/${y}`} data-to="project/images" onClick={() => go({ page: "project/images", by: "capture", orchards: p.orchards.length > 1 && o.id ? [o.id] : [], years: yearsOf(p).length > 1 ? [y] : []})}>
                     <span className={`pictures ${alone ? "grid" : ""}`}>{shown.map((id) => <Picture key={id} id={id} wide={v.years.length > 1 ? 260 : alone ? 420 : 900} opens={false} />)}</span>
-                    <span className="foot-line"><b>{count(n)}</b> images<span className="grow" /><i data-tip="Images with labels or predictions">{`${Math.round(share * 100)}%`}</i></span>
+                    <span className="foot-line"><b>{count(n)}</b> images<span className="grow" /><i data-tip="Images with labels, predictions or results">{`${Math.round(share * 100)}%`}</i></span>
                     <Bar share={share} />
                   </button>
                 );
@@ -163,7 +165,7 @@ export function Orchards() {
             { name: "Accessions", n: true, get: (f) => p.accessions.filter((a) => a.family === f.id).length }, { name: "Plants", n: true, get: (f) => p.accessions.filter((a) => a.family === f.id).reduce((n, a) => n + (plantsOf.get(a.id)?.filter(inView).length ?? 0), 0) },
           ]} />
         )}
-        {by === "plant" && p.plants.every((x) => x.of === 1) && <p className="soft note-in">Each plot holds one plant</p>}
+        {by === "plant" && <p className="soft note-in">{plotsNote(plants)}</p>}
         {by === "plant" && (
           <Table<Plant> label="Plants" rows={plants} keyOf={(x) => x.id} hand={held?.id} onHand={(x) => turn({ of: x.id }, true)} onOpen={(x) => go({ page: "project/plant", of: x.id })} columns={[
             { name: "Plant", get: (x) => <Name of={ref("plant", x.id)}>{plotName(x)}</Name> }, { name: "Orchard", get: (x) => <Name of={ref("orchard", x.orchard)} /> }, { name: "Row", n: true, get: (x) => x.row + 1 },

@@ -6,8 +6,8 @@ import { isCommand } from "../commands/registry";
 import { cellOf } from "../design";
 import { capturesOf } from "../pages/inference";
 import { useAll } from "../pages/kit";
-import { type Export as Sent, imageId, index, labelCount, methodNow, nameOf, orchardName, personName, type Program, ref, resultOf, standingOf, type Trait, yearsMeasured, yearsOf } from "../program";
-import { labelingsIn, measuredIn, ofThing, statesOn, type View, viewOf, wordsOf, yearOfResult } from "../states";
+import { type Export as Sent, fileOf, plotsNote, imageId, index, labelCount, methodNow, nameOf, orchardName, personName, type Program, ref, resultOf, standingOf, type Trait, yearsMeasured, yearsOf } from "../program";
+import { labelingsIn, measuredIn, ofThing, statesOn, type View, viewOf, wordsOf } from "../states";
 import { Asks, Form, Ticks, type Way, Ways } from "../ui/Form";
 import { Command, Name, Says } from "../ui/said";
 import { count, several } from "../words";
@@ -32,11 +32,12 @@ function maySend(p: Program, t: Trait, v: View): boolean {
 export function Export() {
   const { p, here, v: top } = useAll();
   const picked = (here.about ?? "").split(",").flatMap((x) => (/^(result|trait):/.test(x) ? [x.slice(x.indexOf(":") + 1)] : []));
+  const others = (here.about ?? "").split(",").filter((x) => x && !/^(result|trait):/.test(x));
+  const fromPage = others.find((x) => x.startsWith("year:"));
   const [chosen, setOrchards] = useState<string[] | null>(null);
   const [named, setYears] = useState<number[] | null>(null);
-  const lead = picked[0] ? index(p).trait.get(picked[0]) : undefined;
   const orchards = chosen ?? top.orchards.map((o) => o.id);
-  const years = named ?? (lead ? [yearOfResult(p, lead, top)] : top.years);
+  const years = named ?? (fromPage ? [Number(fromPage.slice(5))] : top.years);
   const v = viewOf(p, { orchards: orchards.length === p.orchards.length ? [] : orchards, years: years.length === yearsOf(p).length ? [] : years });
   const [what, setWhat] = useState<What>(picked.length ? "result" : here.about?.startsWith("plan:") ? "plan" : (FROM_PAGE.find(([page]) => here.page.startsWith(page))?.[1] ?? "result"));
   const [first] = useState(() => new Set(picked));
@@ -48,13 +49,14 @@ export function Export() {
   const lines = own.flatMap((t) => ofThing(states, ref("result", t.id)));
   const causes = to === "database" ? [...new Map(lines.map((s) => [wordsOf(s), s])).values()] : [];
   const kept = own.filter((t) => to !== "database" || maySend(p, t, v));
+  const blanks = own.map((t) => { const why = new Map<string, number>(); for (const y of v.years) for (const x of resultOf(p, t.id, y).values) if (x.n === null && v.ids.has(x.plant.orchard)) why.set(x.blank ?? "No value", (why.get(x.blank ?? "No value") ?? 0) + 1); return { t, why: [...why].sort((a, b) => b[1] - a[1]) }; }).filter((x) => x.why.length);
   const inApp = (t: Trait) => !!index(p).crop.get(t.crop)?.inApp;
   const labels = labelCount(p, labelingsIn(p, v));
   const reads = p.inferences.filter((x) => capturesOf(p, x).some((c) => v.captures.includes(c)));
   const marks = p.selections.filter((z) => v.ids.has(index(p).plant.get(z.plant)?.orchard ?? ""));
   const plans = p.capturePlans.filter((x) => v.ids.has(x.orchard)).sort((a, b) => +(here.about === `plan:${b.id}`) - +(here.about === `plan:${a.id}`));
   const all: Way<What>[] = [
-    { id: "result", name: "Results", about: "Each plant's value, with whether it is validated, its tolerance and its evaluation", why: traits.length ? null : "No results yet" }, { id: "labels", name: "Labels", about: "The labels of each image with their classes", why: labels ? null : "No labels yet" }, ...(p.models.length ? [{ id: "predictions" as const, name: "Predictions", about: "The predictions of each image, marked as not validated", why: reads.length ? null : "No predictions yet" }] : []),
+    { id: "result", name: "Results", about: own.length && own.every((t) => methodNow(p, t.id)?.how === "people") ? "Each plant's value, labeled by people" : "Each plant's value, with whether it is validated, its tolerance and its evaluation", why: traits.length ? null : "No results yet" }, { id: "labels", name: "Labels", about: "The labels of each image with their classes", why: labels ? null : "No labels yet" }, ...(p.models.length ? [{ id: "predictions" as const, name: "Predictions", about: "The predictions of each image, marked as not validated", why: reads.length ? null : "No predictions yet" }] : []),
     ...(p.selections.length ? [{ id: "selections" as const, name: "Selections", about: "Each selected plant with its mark and note", why: marks.length ? null : "None in these orchards" }] : []), ...(p.capturePlans.length ? [{ id: "plan" as const, name: "Capture plan", about: "Which plants to capture, where and when", why: plans.length ? null : "None in these orchards" }] : []), { id: "project", name: "The project", about: "Its plants, traits, labels, results and files" },
   ];
   const places: Way<typeof to>[] = [
@@ -69,20 +71,21 @@ export function Export() {
     const list: Sent[] = what === "result"
       ? kept.map((t, i) => { const own = yearsMeasured(p, t.id, v.years).sort(); return made(i, `${t.name} ${own.join(" and ")}`, ref("result", t.id), measuredIn(p, t, v), to === "file" ? "file" : inApp(t) ? "field app" : "upload table", to === "database" && inApp(t) ? "awaiting" : "saved", own); })
       : [made(0, `${(all.find((x) => x.id === what)?.name ?? "").replace("The project", "Project")}${years}`, what === "plan" ? ref("plan", plans[0].id) : ref("page", what), rows, to === "app" ? "field app" : "file", "saved")];
-    act("Exported", ref("export", list[0].id), (q) => ({ exports: [...list, ...q.exports], ...(to === "app" ? { capturePlans: q.capturePlans.map((x) => (x.id === plans[0].id ? { ...x, sent: q.today } : x)) } : {}) }));
+    act("Exported", ref("export", list[0].id), (q) => ({ exports: [...list, ...q.exports], files: [...q.files, ...list.filter((x) => x.to === "file").map(fileOf)], ...(to === "app" ? { capturePlans: q.capturePlans.map((x) => (x.id === plans[0].id ? { ...x, sent: q.today } : x)) } : {}) }));
     go({ page: "results/exports", of: list[0].id });
   };
   return (
     <Form title="Export" onMain={send} why={why} wide={560}>
       <Ways name="Export" all={all} value={what} onPick={(x) => { setWhat(x); setForm(undefined); setTo(x === "plan" && p.app?.signedIn ? "app" : "file"); }} />
-      {what === "result" && traits.length > 0 && <Ticks name="Traits" all={[...traits].sort((a, b) => +first.has(b.id) - +first.has(a.id)).map((t) => ({ id: t.id, name: nameOf(p, ref("trait", t.id)), about: several(measuredIn(p, t, v), "value") }))} on={own.map((t) => t.id)} onTick={(next) => turn({ about: next.map((x) => `result:${x}`).join(",") || undefined }, true)} most={5} />}
+      {what === "result" && blanks.map(({ t, why }) => <p key={t.id} className="warn note-in">{`${own.length > 1 ? `${t.name}: ` : ""}${several(why.reduce((n, [, k]) => n + k, 0), "plant")} with no value: ${why.map(([w, k]) => (why.length > 1 ? `${count(k)} ${w.toLowerCase()}` : w.toLowerCase())).join(", ")}`}</p>)}
+      {what === "result" && traits.length > 0 && <Ticks name="Traits" all={[...traits].sort((a, b) => +first.has(b.id) - +first.has(a.id)).map((t) => ({ id: t.id, name: nameOf(p, ref("trait", t.id)), about: `${several(measuredIn(p, t, v), "value")}, ${yearsMeasured(p, t.id, v.years).sort().join(" and ")}` }))} on={own.map((t) => t.id)} onTick={(next) => turn({ about: [...next.map((x) => `result:${x}`), ...others].join(",") || undefined }, true)} most={5} />}
       {what === "labels" && <Asks name="Labels"><span>{`${count(labels)} on ${several(new Set(labelingsIn(p, v).flatMap((l) => l.images.map((i) => imageId(l.capture, i)))).size, "image")}`}</span></Asks>}
       {what === "predictions" && <Asks name="Inference runs" note="Marked as not validated in the file"><span>{count(reads.length)}</span></Asks>}
       {what === "selections" && <Asks name="Plants"><span>{count(marks.length)}</span></Asks>}
       {what === "plan" && plans[0] && <Asks name="Plan"><span>{`${nameOf(p, ref("plan", plans[0].id))}, ${several(plans[0].plants, "plant")}`}</span></Asks>}
       {p.orchards.length > 1 ? <Ticks name="Orchards" all={p.orchards.map((o) => ({ id: o.id, name: orchardName(p, o.id) }))} on={orchards} onTick={(x) => setOrchards(x.length ? x : orchards)} wrap /> : <Asks name="Orchard"><span>{p.orchards[0] ? orchardName(p, p.orchards[0].id) : "None"}</span></Asks>}
       {yearsOf(p).length > 1 && <Ticks name="Years" all={yearsOf(p).map((y) => ({ id: String(y), name: String(y) }))} on={years.map(String)} onTick={(x) => setYears(x.length ? x.map(Number) : years)} wrap />}
-      <Ways name="As" all={LAID[what].map((x) => (x.id === "plant" && p.plants.every((y) => y.of === 1) ? { ...x, about: `${x.about}; each plot holds one plant` } : x))} value={form ?? LAID[what][0].id} onPick={setForm} />
+      <Ways name="As" all={LAID[what].map((x) => (x.id === "plant" ? { ...x, about: `${x.about}; ${plotsNote(p.plants.filter((y) => v.ids.has(y.orchard))).toLowerCase()}` } : x))} value={form ?? LAID[what][0].id} onPick={setForm} />
       {places.length > 1 && <Ways name="To" all={places} value={to} onPick={setTo} />}
       {to === "database" && own.length > 0 && (
         <div className="goes">

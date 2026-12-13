@@ -220,7 +220,8 @@ export function Distance({ trait }: { trait: string }) {
   return (
     <div className="distance">
       <div className="distance-at"><Crop id={seen.id} at={seen.at ?? [w / 2, h / 2]} wide={wide} dots={dots} /></div>
-      <label className="q"><span className="q-name">{`Camera distance ${far.toFixed(1)} m: ${dots < 65 ? "too small to see" : dots < 100 ? "hard to see" : "clear to see"}`}</span><input type="range" aria-label="Distance" min={0.6} max={most} step={0.1} value={far} onChange={(e) => setFar(Number(e.target.value))} /></label>
+      <p className="soft note-in">{`The ${s.name.toLowerCase()} at this camera distance: ${dots < 65 ? "too small to see" : dots < 100 ? "hard to see" : "clear to see"}`}</p>
+      <label className="q"><span className="q-name">{`Camera distance, ${far.toFixed(1)} m`}</span><input type="range" aria-label="Distance" min={0.6} max={most} step={0.1} value={far} onChange={(e) => setFar(Number(e.target.value))} /></label>
     </div>
   );
 }

@@ -183,5 +183,5 @@ export function addPerson(name: string): void {
 }
 export const setMe = (me: string): void => { useApp.setState(({ program }) => ({ program: changed(program, { me }) })); keep(); };
 /** Open a command's dialog over the page, on the things it is about. Going on from the page shuts it. */
-export const ask = (name: string, about: Ref[] = []): void => turn({ ask: name, about: about.map((x) => `${x.kind}:${x.id}`).join(",") || undefined }, true);
+export const ask = (name: string, about: Ref[] = [], more: string[] = []): void => turn({ ask: name, about: [...about.map((x) => `${x.kind}:${x.id}`), ...more].join(",") || undefined }, true);
 export const shut = (): void => turn(SHUT, true);

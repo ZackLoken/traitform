@@ -4,9 +4,9 @@ import { useLayoutEffect, useMemo } from "react";
 import { type Command as Act, type CommandName, COMMANDS, isCommand, isHidden, whyNot } from "../commands/registry";
 import { pageRow } from "../design";
 import { completedNow } from "../canvas/edit";
-import { day, nameOf, personName, queueOf, ref, shared, yearsOf } from "../program";
+import { day, index, nameOf, personName, type Program, queueOf, ref, shared, standingOf, yearsOf } from "../program";
 import { Page } from "../pages";
-import { problemsOf } from "../states";
+import { problemsOf, viewOf, yearOfResult } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Command, keysOf } from "../ui/said";
 import { Sized } from "../ui/parts";
@@ -33,6 +33,12 @@ function Pushes() {
       <button type="button" className="strip-pick" data-push="day" data-tip="Next day" onClick={nextDay}>{day(p.today, true)}</button>
     </>
   );
+}
+/** The main command of the page in hand: on a result whose year no evaluation covers, Evaluate where it can act. */
+function mainOf(p: Program, here: Here): string | undefined {
+  const t = here.page === "results/trait" ? index(p).trait.get(here.of ?? "") : undefined;
+  const at = { p, here, on: null };
+  return t && standingOf(p, t.id, undefined, yearOfResult(p, t, viewOf(p, here))).state === "not evaluated" && !isHidden("Evaluate", at) && !whyNot("Evaluate", at) ? "Evaluate" : MAIN[here.page];
 }
 /** The switches of the mockup itself, above the window and plainly no part of it. */
 function Strip() {
@@ -172,7 +178,7 @@ function ThinRow() {
   const depth = useApp((s) => s.depth);
   const place = placeOf(here.page);
   const at = { p, here, on: hand };
-  const main = MAIN[here.page];
+  const main = mainOf(p, here);
   const all = useMemo(() => pageRow(here.page).acts.filter((x): x is CommandName => isCommand(x) && x !== main && !ON_TOP.includes(x) && !(ON_PAGE[here.page] ?? []).includes(x) && !isHidden(x, at)), [p, here, hand]);
   const pages = place === "none" ? [] : pagesOf(place);
   const main_ = main && isCommand(main) && pageRow(here.page).acts.includes(main) && !isHidden(main, at) ? main : null;

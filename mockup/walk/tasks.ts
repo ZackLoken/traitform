@@ -61,6 +61,8 @@ async function grip(seat: Seat, name: string, by: number): Promise<void> {
   await seat.settle();
 }
 const NO_IMAGES: To = { page: "annotate/image" };
+/** The canvas on a subject that is drawn, where Auto-label stands; a subject rated on the whole image by people has none. */
+const drawnCanvas = async (seat: Seat): Promise<To> => ({ page: "annotate/image", subject: await seat.ask((p) => p.subjects.find((s) => s.lies !== "whole image")?.id) });
 
 /** An image of this program to draw a shape on, with the tool for it in hand. */
 async function drawing(at: At): Promise<{ kind: "box" | "polygon"; size: [number, number] }> {
@@ -268,7 +270,7 @@ const DO: Record<string, Doing> = {
   async 8(at) {
     const { me, seat, part } = at;
     if (at.program === "empty") await stop(at, NO_IMAGES, "Import");
-    if (at.program === "small") await stop(at, { page: "annotate/image" }, "Auto-label");
+    if (at.program === "small") await stop(at, await drawnCanvas(seat), "Auto-label");
     const to = await seat.ask((p) => { const x = p.inferences.find((y) => y.captures.length > 2 && y.state === "completed") as { captures: string[]; model: string }; return { of: `${x.captures[1]}-9`, subject: p.models.find((m) => m.id === x.model)?.subject, model: x.model }; });
     await me.open({ page: "annotate/image", of: to.of, subject: to.subject });
     await seat.page.locator('[aria-label="Confidence threshold"]').fill("0.7");
@@ -297,7 +299,7 @@ const DO: Record<string, Doing> = {
     const { me, seat, part } = at;
     if (at.program === "empty") await stop(at, NO_IMAGES, "Import");
     const to = await seat.ask((p) => { const q = p.proposals.filter((x) => !x.removed && p.labelings.find((l) => l.subject === x.subject)?.shape !== "whole image").pop(); return q ? { page: "annotate/image", of: `${q.capture}-${q.images[0] + 1}`, subject: q.subject } : null; });
-    if (!to) return stop(at, { page: "annotate/image" }, "Auto-label");
+    if (!to) return stop(at, await drawnCanvas(seat), "Auto-label");
     await me.open(to);
     const first = (await items(seat)).find((x) => x.open) as Item;
     await me.open({ ...to, at: first.id });
@@ -369,7 +371,7 @@ const DO: Record<string, Doing> = {
   async 56(at) {
     const { me, seat, part } = at;
     if (at.program === "empty") await stop(at, NO_IMAGES, "Import");
-    if (at.program === "small") await stop(at, NO_IMAGES, "Auto-label");
+    if (at.program === "small") await stop(at, await drawnCanvas(seat), "Auto-label");
     const to = await seat.ask((p) => { const x = p.inferences.find((y) => p.models.find((m) => m.id === y.model)?.task === "segmentation") as { captures: string[]; model: string }; return { page: "annotate/image", of: `${x.captures[0]}-5`, subject: p.models.find((m) => m.id === x.model)?.subject }; });
     await me.open(to);
     const first = (await items(seat)).find((x) => x.open && x.layer === "predictions") as Item;
@@ -719,7 +721,7 @@ const DO: Record<string, Doing> = {
     if (at.program === "empty") await stop(at, { page: "project/traits" }, "Add trait");
     const t = await seat.ask((p) => p.traits.find((x) => x.subject && p.subjects.find((s) => s.id === x.subject)?.scene !== "aerial" && p.labelings.some((l) => l.subject === x.subject))?.id);
     await me.open({ page: "project/trait", of: t });
-    const said = () => seat.page.locator(".distance .q-name").innerText();
+    const said = () => seat.page.locator(".distance").innerText();
     const was = await said();
     await seat.page.locator('[aria-label="Distance"]').fill(await seat.page.locator('[aria-label="Distance"]').getAttribute("max") ?? ""); me.actions += 1; await seat.settle();
     me.holds("the distance changed nothing", await said() !== was && /too small/.test(await said()));

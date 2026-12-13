@@ -555,6 +555,7 @@ button.picture { cursor: zoom-in; }
 .props > h3 { padding: 0 8px 3px; }
 .layers .pane-head b { font-size: 15px; font-weight: 600; }
 .layers .pane-head .name { margin-left: -8px; }
+.layers > .note-in { padding: 2px 8px; }
 .row i.key { color: #161616; }
 .row.value .give, .row.group .give { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; height: 28px; text-align: left; }
 .row .cmd.icon { width: 22px; height: 22px; margin-right: -6px; opacity: 0.55; }
@@ -670,7 +671,8 @@ button.val svg.i { width: 14px; height: 14px; flex: none; color: var(--faint); }
 .held { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
 .held .head-row { padding: 0 8px; gap: 10px; flex-wrap: nowrap; white-space: nowrap; }
 .held .head-row > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.held .val-in { flex: none; font-size: 17px; }
+.held .val-in { font-size: 17px; }
+.held-value { display: flex; align-items: baseline; gap: 10px; padding: 0 8px; }
 .part.under { flex: none; }
 .held-back { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0 12px; }
 .held-back > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; padding: 0 8px; }

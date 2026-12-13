@@ -9,7 +9,7 @@ import { Stage } from "../canvas/Stage";
 import { filtersOf, type Front, frontOf, heldTo, isOff, paint, tintsOf } from "../canvas/view";
 import { type CommandName } from "../commands/registry";
 import { Picture } from "../draw/Picture";
-import { answersOn, type Capture, day, imageAt, imageOf, index, type Item, labelingOn, type Layer, nameOf, notShown, openFlag, orchardName, PALETTE, personName, plantImages, plotName, type Program, ref, type Subject, whereOf, toldTo, askedOf, isApart, valueName, areasOf, mapsIn, type Orchard, type Raster, imageId, shapeOf, SHAPES } from "../program";
+import { answersOn, type Capture, captureYear, day, imagesOfPlant, lastStep, ratedByPeople, resultOf, sayRated, imageAt, imageOf, index, type Item, labelingOn, type Layer, nameOf, notShown, openFlag, orchardName, PALETTE, personName, plantImages, plotName, type Program, ref, type Subject, whereOf, toldTo, askedOf, isApart, valueName, areasOf, mapsIn, type Orchard, type Raster, imageId, shapeOf, SHAPES } from "../program";
 import { asksFor, firstImage, ofPage, ofThing, type State, stepToSubject } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Row, useHand } from "../ui/parts";
@@ -112,6 +112,18 @@ function toldOf(f: Front, plant: string): { from: "label" | "prediction" | null;
   const found = f.layers.find((x) => x.kind === "predictions" && x.ran);
   return { from: found ? "prediction" : null, n: on(found) };
 }
+/** A plant's value from the levels of its images, and how its images make it. */
+function PlantRule({ f, plant }: { f: Front; plant: string }) {
+  const { p, c, s } = f;
+  const year = captureYear(p, c);
+  const x = index(p).plant.get(plant);
+  return <>{x && p.traits.filter((t) => t.subject === s.id).map((t) => {
+    const v = resultOf(p, t.id, year).values.find((y) => y.plant.id === plant);
+    const n = imagesOfPlant(p, x, s.scene, year).reduce((k, y) => k + y.at.length, 0);
+    const rule = t.kind === "rating" ? `the highest level of its ${n} images` : lastStep(t).toLowerCase();
+    return <p key={t.id} className="soft note-in"><Name of={ref("plant", plant)}>{plotName(x)}</Name>{`: ${v && v.n !== null ? sayRated(p, t, v) : "no value yet"}, ${rule}`}</p>;
+  })}</>;
+}
 /** The layers of an image in their groups, which are the key to its colors and turn on and off. */
 function LayerList({ f, states }: { f: Front; states: State[] }) {
   const { p, c, s, image, whole, layers, item } = f;
@@ -125,7 +137,9 @@ function LayerList({ f, states }: { f: Front; states: State[] }) {
   const now = whole ? rating : (item ? item.x.value : (next[s.id] ?? s.values[0]?.id));
   const subjects = p.subjects.filter((x) => x.scene === c.scene && x.crop === s.crop);
   const color = states.find((x) => x.key === "Colors/changed");
-  const [labels, ...rest] = layers;
+  const rated = ratedByPeople(p, s);
+  const [labels, ...others] = layers;
+  const rest = rated ? [] : others;
   const row = (x: Layer, title: ReactNode) => (
     <div key={x.id} className="row deep">
       {!whole && (x.shapes.length > 0 || isOff(x, off)) && <EyeAt of={x.id} name={x.model ? `Model ${x.model.n}` : "these"} />}<i className={`line ${x.kind === "proposals" ? "dashed" : ""}`} style={tints.has(x.id) ? { borderColor: tints.get(x.id) } : undefined} />{title}
@@ -137,7 +151,7 @@ function LayerList({ f, states }: { f: Front; states: State[] }) {
     <section className="layers" aria-label="Layers">
       <div className="pane-head" data-state={color?.key}>
         <Menu label="Subject" className="name lead" face={<><b className="words">{s.name}</b>{subjects.length > 1 && <ChevronDown className="i" />}</>}>{(close) => subjects.map((x) => <MenuItem key={x.id} name={x.name} checked={x === s} onPick={() => { close(); paint({ also: [], editing: null, only: null }); turn({ subject: x.id, at: undefined }); }} />)}</Menu>
-        <span className="grow" /><Colors s={s} /><AddLayer f={f} />
+        <span className="grow" /><Colors s={s} />{!rated && <AddLayer f={f} />}
       </div>
       <div className="row group">{!whole && <EyeAt of="labels" name="labels" />}{pull("Label/one").concat(pull("Label/many")).map((x) => <Says key={x.key} s={x} plain />)}{!pull("Label/one").length && !pull("Label/many").length && "Labels"}</div>
       {s.values.map((x) => {
@@ -151,6 +165,8 @@ function LayerList({ f, states }: { f: Front; states: State[] }) {
         );
       })}
       {!s.values.length && <div className="row deep"><i className="key" style={{ background: s.color }} />{s.name}<span className="n">{labels.shapes.length}</span></div>}
+      {rated && <p className="soft note-in">The image is completed once it has a level</p>}
+      {rated && image.plants.length === 1 && <PlantRule f={f} plant={image.plants[0]} />}
       {of("earlier").map((x) => row(x, <span className="words">{x.by ? personName(p, x.by) : `Version ${x.version?.n}, ${day(x.version?.on ?? p.today)}`}</span>))}
       {of("proposals").length > 0 && <div className="row group">{!whole && <EyeAt of="proposals" name="proposals" />}{pull("Proposal/one").length ? pull("Proposal/one").map((x) => <Says key={x.key} s={x} plain />) : "Proposals"}</div>}
       {of("proposals").map((x) => row(x, ofThing(states, ref("proposals", x.id)).map((z) => <Says key={z.key} s={z} plain />)))}
@@ -284,7 +300,7 @@ export function Canvas() {
     <div className="canvas-page">
       <div className="film-col"><Dates p={p} c={c} s={f?.s ?? null} />{pull("Capture date/how many are completed").map((x) => <span key={x.key} className="soft small-note"><Says s={x} plain /></span>)}<Film c={c} at={image.i} s={f?.s ?? null} /></div>
       <div className="canvas-col">
-        <div className="well"><Tools f={f} />{f ? <Stage f={f} whole={rating ? `${f.s.name}: ${valueName(p, f.s, rating)}` : null} /> : <Picture id={image.id} wide={1600} opens={false} whole />}</div>
+        <div className="well">{!(f && ratedByPeople(p, f.s)) && <Tools f={f} />}{f ? <Stage f={f} whole={rating ? `${f.s.name}: ${valueName(p, f.s, rating)}` : null} /> : <Picture id={image.id} wide={1600} opens={false} whole />}</div>
         {f && <Strip f={f} />}
       </div>
       <aside className="panel" data-panel>
