@@ -47,18 +47,22 @@ export function traitsOf(named: TraitName[], subjects: Subject[], by: string, on
   });
 }
 
+/** The step that makes one value of a plant from the values of its images, by the trait's kind. */
+export function lastStep(t: Trait): string {
+  const last: Record<string, string> = {
+    date: `The date it reaches ${t.level}%`, percent: "Median of the plant's images", size: "Mean of the plant's images", count: "Median of the plant's images",
+    rating: "The highest level of the plant's images", category: "Most common of the plant's images", presence: "Yes if one image shows it",
+  };
+  return last[t.kind] ?? "Mean of the plant's images";
+}
 /** What a method does, one line for a step, before the step that makes one value of a plant's images. */
 function stepsFor(t: Trait, s: Subject | null, how: Method["how"], of: string[], shape: Drawn | null): string[] {
   const what = s ? s.name.toLowerCase() : "";
-  const last: Record<string, string> = {
-    date: `The date it reaches ${t.level}%`, percent: "Median of the plant's images", size: "Mean of the plant's images", count: "Median of the plant's images",
-    rating: "Median of the plant's images", category: "Most common of the plant's images", presence: "Yes if one image shows it",
-  };
-  const end = last[t.kind] ?? "Mean of the plant's images";
+  const end = lastStep(t);
   if (how === "people") return [`Label each image: ${(s ?? t).name.toLowerCase()}`, end];
   if (how === "field") return ["Import from the field app"];
   if (how === "traits") return ["Use the plant's values", `Divide ${of[0]} by ${of[1]}`];
-  if (how === "points") return ["Separate the plant in the point cloud", "Use the height below the plant", t.unit === "m" ? "Measure the height from bottom to top" : "Measure the volume of the canopy"];
+  if (how === "points") return ["Separate the plant in the point cloud", "The height of the ground under the plant", t.unit === "m" ? "Measure the height from bottom to top" : "Measure the volume of the canopy"];
   if (shape === "whole image") return [`Predict the ${t.kind === "rating" ? "level" : "class"} of the image`, end];
   if (s?.points?.length && how === "model") return [`Predict the keypoints of each ${what}`, `Measure from the ${s.points[0].toLowerCase()} to the ${s.points[s.points.length - 1].toLowerCase()} keypoint`, end];
   const middle = t.kind === "date" || t.kind === "percent" ? `Percent that is ${s?.values.find((v) => v.id === t.value)?.name.toLowerCase()}` : t.kind === "size" ? (shape === "box" ? "Measure the width of each box" : "Measure the width of each polygon") : `Count each ${what}`;

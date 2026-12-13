@@ -58,9 +58,13 @@ export function smallProgram(names: Names): Program {
     dataset: "d1", orchard: "o1", day: on, scene: "leaf", camera: "k1", by: "p1", match: "file name",
     plants: field.plants, sides: size.images / size.plots,
   }, 0);
+  const again = captureOf({
+    dataset: "d1", orchard: "o1", day: "2026-09-08", scene: "leaf", camera: "k1", by: "p1", match: "file name",
+    plants: field.plants, sides: size.images / size.plots,
+  }, 1);
   const p: Program = {
-    ...base, ...field, subjects, traits, captures: [c],
-    projects: [{ ...base.projects[0], crops: [named.name], orchards: 1, images: c.count }],
+    ...base, ...field, subjects, traits, captures: [c, again],
+    projects: [{ ...base.projects[0], crops: [named.name], orchards: 1, images: c.count + again.count }],
     cameras: [cameraOf("k1", names.cameras.phone, [3200, 2400])],
     datasets: [datasetOf("d1", names.datasets.small[0], "This computer", [named.id], later(on, 1))],
     methods: traits.map((t, i) => methodOf(t, names.smallTraits[i], [], subjects, null, 1, { by: "p1", on: "2026-07-14" })),

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { act, withOne } from "../app/act";
 import { go } from "../app/store";
 import { Crop, exampleOf } from "../pages/kit";
-import { type CapturePlan, index, later, type Method, methodNow, nameOf, orchardName, plotName, type Program, type Ref, ref, grows, type Drawn, DRAWS } from "../program";
+import { type CapturePlan, index, lastStep, later, type Trait, type Method, methodNow, nameOf, orchardName, plotName, type Program, type Ref, ref, grows, type Drawn, DRAWS } from "../program";
 import { Asks, DayPick, Form, Text, Ticks, Ways } from "../ui/Form";
 import { Name } from "../ui/said";
 import { several } from "../words";
@@ -70,10 +70,10 @@ export function PlanCapture() {
 }
 
 const HOWS: { id: Method["how"]; name: string }[] = [{ id: "people", name: "By people, from images" }, { id: "model", name: "With a model" }, { id: "points", name: "From a point cloud or height model" }, { id: "traits", name: "From other traits" }, { id: "custom", name: "Custom steps" }, { id: "field", name: "From the field" }];
-const USUAL: Record<Method["how"], string[]> = {
-  people: ["Label the images", "Median of the plant's images"], model: ["Predict it on the images", "Median of the plant's images"], points: ["Separate the plant in the point cloud", "Use the height below the plant", "Measure the height from bottom to top"],
+const usual = (t: Trait): Record<Method["how"], string[]> => ({
+  people: ["Label the images", lastStep(t)], model: ["Predict it on the images", lastStep(t)], points: ["Separate the plant in the point cloud", "The height of the ground under the plant", "Measure the height from bottom to top"],
   traits: ["Use the plant's values", "Divide one by the next"], custom: ["What to do first"], field: ["Import from a table"],
-};
+});
 /** Change how a trait is measured. What a person saves is confirmed in their name. */
 export function EditMethod() {
   const { p, on, here } = useAbout();
@@ -81,7 +81,7 @@ export function EditMethod() {
   const m = t && (p.methods.find((x) => x.trait === t.id && x.state === "proposed") ?? methodNow(p, t.id));
   const models = p.models.filter((x) => x.subject === t?.subject && x.record && x.state === "here");
   const [how, setHow] = useState<Method["how"]>(m?.how ?? "people");
-  const [steps, setSteps] = useState<string[]>(m?.steps ?? USUAL.people);
+  const [steps, setSteps] = useState<string[]>(m?.steps ?? (t ? usual(t).people : []));
   const [shape, setShape] = useState<Drawn>(m?.shape ?? DRAWS[t?.kind ?? "count"] ?? "box");
   const [sure, setSure] = useState(m?.threshold ? String(m.threshold) : "");
   const [model, setModel] = useState(m?.model ?? (models.find((x) => x.inUse) ?? models[0])?.id ?? "");
@@ -100,7 +100,7 @@ export function EditMethod() {
   }));
   return (
     <Form title={`Edit method of ${t.name.toLowerCase()}`} main="Save" why={why} wide={580} onMain={save}>
-      <Ways name="Method" all={HOWS.filter((x) => x.id === how || x.id !== "points" || t.kind === "height or volume" || p.flights.length > 0)} value={how} onPick={(x) => { setHow(x); setSteps(x === m?.how ? m.steps : USUAL[x]); }} />
+      <Ways name="Method" all={HOWS.filter((x) => x.id === how || x.id !== "points" || t.kind === "height or volume" || p.flights.length > 0)} value={how} onPick={(x) => { setHow(x); setSteps(x === m?.how ? m.steps : usual(t)[x]); }} />
       <div className="q" role="group" aria-label="Steps">
         <span className="q-name">Steps</span>
         {steps.map((x, i) => (

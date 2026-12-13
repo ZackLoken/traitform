@@ -108,7 +108,7 @@ function fromImages(p: Program, t: Trait, m: Method, plant: Plant, year: number,
     }
   }
   if (!all.length) return { n: null, images: 0, blank: reasons.find((r) => r !== NO_IMAGE) ?? NO_IMAGE };
-  if (t.kind !== "date") return { n: t.kind === "rating" ? Math.round(middle(all) - 0.01) : t.kind === "category" || t.kind === "count" ? Math.round(middle(all)) : t.kind === "presence" ? Math.max(...all) : t.kind === "percent" ? middle(all) : mean(all), images: all.length };
+  if (t.kind !== "date") return { n: t.kind === "rating" ? Math.max(...all) : t.kind === "category" || t.kind === "count" ? Math.round(middle(all)) : t.kind === "presence" ? Math.max(...all) : t.kind === "percent" ? middle(all) : mean(all), images: all.length };
   const i = shares.findIndex(([, v]) => v >= t.level);
   const first = shares[0][0];
   const last = shares[shares.length - 1][0];
@@ -192,11 +192,15 @@ export function sayValue(p: Program, t: Trait, v: Pick<PlantValue, "n" | "day" |
 }
 /** A difference in the trait's unit. */
 export const sayGap = (t: Trait, n: number): string =>
-  t.kind === "date" ? `${n.toFixed(0)} d` : t.kind === "percent" ? `${n.toFixed(0)}%` : `${n.toFixed(1)}${t.unit ? ` ${t.unit}` : ""}`;
+  t.kind === "date" ? `${n.toFixed(0)} d` : t.kind === "percent" ? `${n.toFixed(0)}%` : t.kind === "rating" ? `${n} ${n === 1 ? "level" : "levels"}` : `${n.toFixed(1)}${t.unit ? ` ${t.unit}` : ""}`;
+/** A trait's tolerance as a person reads it: its allowed error, or the same level or class where it allows none. */
+export const sayTolerance = (t: Trait): string => (t.allowed ? sayGap(t, t.allowed) : t.kind === "rating" ? "The same level" : "The same class");
 
 /** How many plants of an evaluation lie within the allowed error, or agree where the answer is a level or a name. */
 export const isClose = (t: Trait, x: { value: number; truth: number }): boolean =>
   t.allowed ? Math.abs(x.value - x.truth) <= t.allowed : Math.round(x.value) === Math.round(x.truth);
+/** The share of an evaluation's plants that must lie within the tolerance for its method to be validated. */
+export const shareNeeded = (t: Trait): number => (t.kind === "rating" || t.kind === "category" ? 0.75 : 0.8);
 /** A method judged on a year: its values beside a table of references, or beside what people labeled on the plants its model never learned from. It reads every image of them for that. */
 export function judge(p: Program, x: Pick<Evaluation, "trait" | "method" | "year" | "orchards" | "against">): Omit<Evaluation, "id" | "on" | "by"> {
   const t = index(p).trait.get(x.trait) as Trait;
@@ -206,8 +210,7 @@ export function judge(p: Program, x: Pick<Evaluation, "trait" | "method" | "year
   const every = new Map(p.captures.map((c) => [c.id, c.count]));
   const plants = valuesBy(p, t, m, x.year, every).filter((v) => v.n !== null && (!x.orchards.length || x.orchards.includes(v.plant.orchard)) && (x.against !== "labels" ? rows.has(v.plant.id) : sideOf(p, t.subject ?? "", v.plant, run ? learnsOf(run).by : undefined) === "Holdout")).slice(0, 48)
     .flatMap((v) => { const truth = rows.get(v.plant.id) ?? seenValue(p, t, m, v.plant, x.year); return truth === null || v.n === null ? [] : [{ plant: v.plant.id, value: v.n, truth }]; });
-  const share = t.kind === "rating" || t.kind === "category" ? 0.75 : 0.8;
-  return { ...x, orchards: x.orchards.length ? x.orchards : [...new Set(plants.map((y) => index(p).plant.get(y.plant)?.orchard ?? ""))], plants, need: Math.ceil(plants.length * share), needPlants: 20 };
+  return { ...x, orchards: x.orchards.length ? x.orchards : [...new Set(plants.map((y) => index(p).plant.get(y.plant)?.orchard ?? ""))], plants, need: Math.ceil(plants.length * shareNeeded(t)), needPlants: 20 };
 }
 /** Why an evaluation is behind: it judged a version of the method that is no longer in use, and the one in use has not been judged on that year. */
 export function oldOf(p: Program, e: Evaluation): string | null {
@@ -222,7 +225,7 @@ export function judged(p: Program, e: Evaluation): { within: number; of: number;
   const within = e.plants.filter((x) => isClose(t, x)).length;
   const of = e.plants.length;
   const enough = of >= e.needPlants;
-  return { within, of, validated: enough && within >= e.need, why: !enough ? `${of} plants, needs ${e.needPlants}` : `${within} of ${of} plants within ${t.allowed ? sayGap(t, t.allowed) : "one level"}, needs ${e.need}` };
+  return { within, of, validated: enough && within >= e.need, why: !enough ? `${of} plants, needs ${e.needPlants}` : `${within} of ${of} plants ${t.allowed ? `within ${sayGap(t, t.allowed)}` : `at ${sayTolerance(t).toLowerCase()}`}, needs ${e.need}` };
 }
 
 interface Standing { state: "validated" | "not validated" | "not evaluated" | "by people" | "reference" | "none"; evaluation: Evaluation | null; why: string }

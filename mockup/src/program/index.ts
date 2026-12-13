@@ -12,7 +12,7 @@ export { troubledProgram } from "./trouble";
 export { type Names, readNames, readPhotos } from "./names";
 export * from "./shapes";
 export * from "./items";
-export { DRAWS, methodOf, PALETTE, slug, subjectFor, subjectsOf, valuesOf } from "./meaning";
+export { DRAWS, lastStep, methodOf, PALETTE, slug, subjectFor, subjectsOf, valuesOf } from "./meaning";
 export * from "./versions";
 export * from "./picked";
 export * from "./areas";
