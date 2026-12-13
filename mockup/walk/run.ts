@@ -1,3 +1,4 @@
+/** Go through the application as a person would and say what holds. `npm run walk` goes through all of it, `npm run walk -- --only cells --program small` through a part, and `npm run walk -- --only tasks --task 1,23` through those tasks. */
 import { parseArgs } from "node:util";
 
 import { byLink, cells, commands, counts, dialogs, judged, type Line, looks, notOffered, type Tried, views, ways } from "./checks.ts";
@@ -13,12 +14,10 @@ import { tasks } from "./tasks.ts";
 import { wander } from "./wander.ts";
 import { type Seat, seat, type Setting } from "./window.ts";
 
-/** Go through the application as a person would and say what holds. `npm run walk` goes through all of it, `npm run walk -- --only cells --program small` through a part, and `npm run walk -- --only tasks --task 1,23` through those tasks. */
-
 const PROGRAMS = ["first", "empty", "small", "large", "trouble"];
-const WIDTHS = [1600, 1280, 1920];
+const WIDTHS = ["1280", "1600", "1920"];
 const KINDS = ["cells", "pages", "looks", "counts", "commands", "tasks", "paths", "numbers", "feel", "gone", "wander", "refusals", "names"];
-const { values: asked } = parseArgs({ options: { version: { type: "string", default: "3" }, layout: { type: "string", default: "A" }, theme: { type: "string", default: "dark" }, program: { type: "string", default: "all" }, only: { type: "string", default: "all" }, task: { type: "string", default: "" }, real: { type: "string", default: "" }, line: { type: "string", default: "" } } });
+const { values: asked } = parseArgs({ options: { version: { type: "string", default: "3" }, layout: { type: "string", default: "A" }, theme: { type: "string", default: "dark" }, wide: { type: "string", default: "all" }, program: { type: "string", default: "all" }, only: { type: "string", default: "all" }, task: { type: "string", default: "" }, real: { type: "string", default: "" }, line: { type: "string", default: "" } } });
 const among = (said: string, all: string[], what: string): string[] => {
   const got = said === "all" ? all : said.split(",");
   const strange = got.filter((x) => !all.includes(x));
@@ -28,6 +27,7 @@ const among = (said: string, all: string[], what: string): string[] => {
 const versions = among(asked.version, ["1", "2", "3", "4", "5", "6"], "version");
 const layouts = among(asked.layout, ["A", "B", "C"], "layout");
 const themes = among(asked.theme, ["dark", "light"], "theme");
+const widths = among(asked.wide, WIDTHS, "width").map(Number);
 const programs = among(asked.program, PROGRAMS, "program");
 const task = asked.task.split(",").filter(Boolean);
 const lineOf = asked.line.split(",").filter(Boolean);
@@ -41,12 +41,14 @@ async function guarded(kind: string, where: string, check: () => Promise<Line[]>
 const served = await serve();
 const started = Date.now();
 const lines: (Line & { set: string })[] = [];
+const took: string[] = [];
 try {
-  for (const version of versions) for (const layout of layouts) for (const theme of themes) {
+  for (const version of versions) for (const layout of layouts) for (const theme of themes) for (const wide of widths) {
+    const began = Date.now();
     const set: Setting = { version, layout, theme };
-    const name = `version ${version}, layout ${layout}, ${theme}`;
+    const name = `version ${version}, layout ${layout}, ${theme}, ${wide}`;
     const put = (all: Line[]) => lines.push(...all.map((x) => ({ ...x, set: name })));
-    const first = await seat(served, "first", set, 1600);
+    const first = await seat(served, "first", set, wide);
     const drawn = new URLSearchParams(await first.page.evaluate(() => location.search));
     await first.close();
     if (drawn.get("version") !== version || drawn.get("layout") !== layout) {
@@ -62,7 +64,7 @@ try {
     const all = await Promise.all(programs.map(async (program) => {
       const own: Line[] = [];
       const inside = program !== "first";
-      const come = async (kind: string, check: (s: Seat) => Promise<Line[]>, where = program, wide = 1600) => { const s = await seat(served, program, set, wide); own.push(...await guarded(kind, where, () => check(s))); await s.close(); };
+      const come = async (kind: string, check: (s: Seat) => Promise<Line[]>) => { const s = await seat(served, program, set, wide); own.push(...await guarded(kind, program, () => check(s))); await s.close(); };
       await come("open", async (s) => {
         s.errors.length = 0;
         await s.page.goto(`${served.url}?version=${version}&layout=${layout}&theme=${theme}&program=${program}&photos=drawn`);
@@ -82,7 +84,7 @@ try {
       if (only.has("gone") && inside) await come("gone", gone);
       if (only.has("refusals")) await come("refusal", async (s) => { turned.set(program, await refused(s, await textsOf(s, [...await views(s), ...await dialogs(s)]), asked.real, lineOf)); return []; });
       if (only.has("names")) await come("name", (s) => gather(s, said, written));
-      if (only.has("looks")) for (const wide of WIDTHS) await come("look", (s) => looks(s, wide), `${program} at ${wide}`, wide);
+      if (only.has("looks")) await come("look", looks);
       return own;
     }));
     put(all.flat());
@@ -90,7 +92,8 @@ try {
     if (only.has("pages")) put(PAGES.map((x): Line => ({ kind: "page", where: "all", name: `${x.id} by a link`, wrong: linked.has(x.id) || led(x.id) ? null : "no name and no command on any page leads there", how: linked.has(x.id) ? undefined : `by ${led(x.id)}` })));
     if (only.has("commands")) put(judged(tried, layout));
     if (only.has("names")) put(named(said, written));
-    if (only.has("refusals")) put(refusals(turned, lines, lineOf));
+    if (only.has("refusals")) put(refusals(turned, lines.filter((x) => x.set === name), lineOf));
+    took.push(`${name}: ${Math.round((Date.now() - began) / 1000)} s`);
   }
 } finally {
   await served.close();
@@ -105,6 +108,7 @@ for (const kind of new Set(lines.map((x) => x.kind))) {
   const ended = (how: string) => `${how} ${held.filter((x) => x.how?.startsWith(how)).length}`;
   console.log(`${kind.padEnd(8)} ${held.length} of ${own.length} hold${kind === "task" ? ` (${["done", "stopped with a step", "not offered"].map(ended).join(", ")})` : ""}`);
 }
+for (const x of took) console.log(`time     ${x}`);
 const held = lines.filter((x) => !x.wrong).length;
 console.log(`all      ${held} of ${lines.length} hold, ${lines.length - held} do not, in ${Math.round((Date.now() - started) / 1000)} s`);
 process.exitCode = held === lines.length ? 0 : 1;

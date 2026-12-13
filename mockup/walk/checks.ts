@@ -168,16 +168,16 @@ export async function views(seat: Seat): Promise<To[]> {
 }
 const sayTo = (to: To): string => [to.page, to.ask && `with ${to.ask} open`, to.by, to.of, to.panes && `with ${[to.panes].flat().join(" and ")}`].filter(Boolean).join(" ");
 /** Every page at one width: nothing cut, spilled or laid over something else, and no error said. */
-export async function looks(seat: Seat, wide: number): Promise<Line[]> {
+export async function looks(seat: Seat): Promise<Line[]> {
   const out: Line[] = [];
   for (const to of [...await views(seat), ...await dialogs(seat)]) {
     seat.errors.length = 0;
     await seat.go(to);
-    if (to.ask && !await seat.page.locator("[role=dialog]").count()) { out.push({ kind: "look", where: `${seat.program} at ${wide}`, name: sayTo(to), wrong: "no dialog opened" }); continue; }
+    if (to.ask && !await seat.page.locator("[role=dialog]").count()) { out.push({ kind: "look", where: seat.program, name: sayTo(to), wrong: "no dialog opened" }); continue; }
     let bad = await seat.page.evaluate(spoiled);
     if (bad.length) { await seat.page.waitForTimeout(400); bad = await seat.page.evaluate(spoiled); }
     const wrong = [...seat.errors.map((x) => `error: ${x}`), ...bad, ...await seat.page.evaluate(hollow)];
-    out.push({ kind: "look", where: `${seat.program} at ${wide}`, name: sayTo(to), wrong: wrong.length ? `${wrong.slice(0, 5).join("; ")}${wrong.length > 5 ? `; and ${wrong.length - 5} more` : ""}` : null });
+    out.push({ kind: "look", where: seat.program, name: sayTo(to), wrong: wrong.length ? `${wrong.slice(0, 5).join("; ")}${wrong.length > 5 ? `; and ${wrong.length - 5} more` : ""}` : null });
   }
   return out;
 }
@@ -302,9 +302,9 @@ export async function commands(seat: Seat, into: Map<string, Tried[]>): Promise<
 }
 const KEYS: Record<string, string> = { up: "Up", down: "Down", left: "Left", right: "Right", space: "Space", enter: "Enter", delete: "Delete" };
 const keyed = (key: string): string => key.split("+").map((x) => KEYS[x.toLowerCase()] ?? (x.length === 1 ? x.toUpperCase() : x)).join("+");
-/** One line for each command of the sheet: it stands somewhere, with its icon and its key, it acts on some page, and where it cannot it says why. */
 /** The commands that only some layouts have, by the sheet's own words for them. */
 const ONLY_IN: Record<string, string[]> = { Dock: ["B", "C"] };
+/** One line for each command of the sheet: it stands somewhere, with its icon and its key, it acts on some page, and where it cannot it says why. */
 export function judged(tried: Map<string, Tried[]>, layout: string): Line[] {
   const sheet = new Set(COMMANDS.map((c) => c.name));
   return [
