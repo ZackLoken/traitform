@@ -4,7 +4,7 @@ import { turn } from "../app/store";
 import { openWaiting } from "../canvas/view";
 
 import { Picture } from "../draw/Picture";
-import { day, imageId, index, type Labeling, labelsIn, nameOf, personName, queueOf, ref, subjectName, type Subject, unreviewed, type Waiting, whereOf, isWhole, shapesIn, SHAPES, manyOf, shapeOf, type Drawn } from "../program";
+import { day, imageId, index, type Labeling, labelsIn, nameOf, personName, queueOf, ref, type Subject, unreviewed, type Waiting, whereOf, isWhole, shapesIn, SHAPES, manyOf, shapeOf, type Drawn } from "../program";
 import { labelingsIn, ofPage, ofThing, stepToSubject } from "../states";
 import { Bar, Filtered, Head, List, needsFirst, Panel, Row, useHand, Gallery } from "../ui/parts";
 import { Link, Name, Says, Shot, Who } from "../ui/said";
@@ -30,7 +30,7 @@ export function Queue() {
         <Gallery<Waiting> label="Review queue" all={all} keyOf={(w) => w.image} wide={240} card={(w) => { const s = index(p).subject.get(w.subject) as Subject; return <><Picture id={w.image} wide={320} onOpen={() => openWaiting(w, here.find)}><Marks p={p} id={w.image} s={s} model={w.why === "Lowest confidence"} /></Picture><div className="caption"><Shot id={w.image} /><span>{w.why === "Lowest confidence" ? w.sure.toFixed(2) : w.why}</span></div></>; }} />
       </div>
       <aside className="panel" data-panel>
-        <Section name="Proposals">{p.proposals.filter((q) => v.captures.some((c) => c.id === q.capture)).map((q) => <div key={q.id} className={`over-it ${q.id === here.of ? "on" : ""}`}><span>{nameOf(p, ref("capture", q.capture))}</span><span className="soft">{`${subjectName(p, q.subject)}, ${several(q.images.length, "image")}`}</span>{ofThing(states, ref("proposals", q.id)).map((s) => <Says key={s.key} s={s} />)}</div>)}</Section>
+        <Section name="Proposals">{p.proposals.filter((q) => v.captures.some((c) => c.id === q.capture)).map((q) => <div key={q.id} className={`over-it ${q.id === here.of ? "on" : ""}`}><span>{nameOf(p, ref("capture", q.capture))}</span><span className="soft"><Name of={ref("subject", q.subject)} />{`, ${several(q.images.length, "image")}`}</span>{ofThing(states, ref("proposals", q.id)).map((s) => <Says key={s.key} s={s} />)}</div>)}</Section>
         {p.flags.length > 0 && <Section name="Flags">{p.flags.filter((f) => v.captures.some((c) => c.id === whereOf(f.image)[0])).map((f) => <div key={f.id} className="over-it"><Name of={ref("flag", f.id)} /><span className="soft">{`${personName(p, f.by)}, ${day(f.on)}`}</span>{ofThing(states, ref("flag", f.id)).map((s) => <Says key={s.key} s={s} plain />)}</div>)}</Section>}
         {p.queue && <><Row name="Built with"><Name of={ref("model", p.queue.model)} /></Row><Row name="Built">{day(p.queue.on)}</Row></>}
       </aside>

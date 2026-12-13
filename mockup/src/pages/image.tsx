@@ -210,6 +210,7 @@ function ImageProps({ f }: { f: Front }) {
   return (
     <>
       <Row name={image.plants.length > 1 ? "Plots" : "Plot"}>{image.plants.length ? image.plants.slice(0, 4).map((x) => <Name key={x} of={ref("plant", x)}>{plotName(index(p).plant.get(x) as never)}</Name>) : "None"}{!r && p.plants.length > 0 && <Command name="Set plant" on={ref("image", image.id)} look="icon" />}</Row>
+      <Row name="Subject"><Name of={ref("subject", f.s.id)} /></Row>
       <Row name="Orchard">{c.orchard ? <Name of={ref("orchard", c.orchard)}>{orchardName(p, c.orchard)}</Name> : "None yet"}</Row>{r ? <><Row name="Flight"><Name of={ref("flight", r.flight)} /></Row><Row name="Scale">{`${r.cm} cm per pixel`}</Row><Row name="Coordinate system">{r.map ?? "Not stated"}</Row></> : <Row name="Camera"><Name of={ref("camera", c.camera)} /></Row>}<Row name="Taken by"><Name of={ref("person", c.by)} /></Row>
       {own && <FlagText id={own.id} text={own.text} by={personName(p, own.by)} />}
     </>

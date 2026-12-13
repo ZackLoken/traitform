@@ -124,7 +124,7 @@ export function Predictions() {
         <List<Inference> label="Predictions" rows={rows} refOf={(y) => ref("inference", y.id)} states={states} hand={x.id} columns={[{ name: "Dates", n: true, get: (y) => y.captures.length }, { name: "Predictions", n: true, get: (y) => count(foundIn(p, y.id).shapes) }, { name: "Per image", n: true, get: (y) => { const f = foundIn(p, y.id); return f.images ? (f.shapes / f.images).toFixed(1) : ""; } }]} />
       </div>
       <div className="col panel-col">
-        <div className="head-row"><h2><Name of={ref("model", m.id)} /></h2><TraitOf id={x.trait} /></div>
+        <div className="head-row"><h2><Name of={ref("model", m.id)} /></h2><TraitOf id={x.trait} /><Name of={ref("subject", m.subject)} /></div>
         <div className="told">{trust(x)}</div>
         {late.length ? <div className="found">{late.map((id) => <Found key={id} p={p} id={id} s={s} m={m} wide={460} />)}</div> : <div className="none-yet">Its images are not found</div>}
       </div>

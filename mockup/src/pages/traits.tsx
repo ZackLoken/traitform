@@ -50,6 +50,7 @@ export function Traits() {
       </div>
       {t && !spare && (
         <Panel of={ref("trait", t.id)} title={<Name of={ref("trait", t.id)} />}>
+          {(() => { const c = crop.get(t.crop); return c?.database ? <Row name="Crop"><Name of={ref("crop", c.id)} />{", in "}<Name of={ref("database", c.database)} /></Row> : null; })()}
           <p className="means">{t.means}</p>
           <Next step={stepOf(p, t)} />
           {s && <Values s={s} most={10} className="small" />}

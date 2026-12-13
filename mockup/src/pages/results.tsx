@@ -6,7 +6,7 @@ import { go, turn, useApp } from "../app/store";
 import { behind } from "../commands/do";
 import { Axis, endsOf, hasNames, namesOf, painter, Plants, sayAt, Scatter, Share, spanFor, Spread } from "../draw/charts";
 import { Field, Key, Ramp } from "../draw/Field";
-import { captureYear, day, levelsOf, sayLevel, type Evaluation, type Export, index, isClose, judged, middle, nameOf, orchardName, personName, type Plant, type PlantValue, plotName, type Program, ref, type Reference, resultOf, sayGap, sayValue, type Selection, standingOf, type Trait, usedBy, yearOf, yearsMeasured, cropOn, grows, plantsFor, runsOf, staleOf } from "../program";
+import { captureYear, day, levelsOf, methodNow, sayLevel, type Evaluation, type Export, index, isClose, judged, middle, nameOf, orchardName, personName, type Plant, type PlantValue, plotName, type Program, ref, type Reference, resultOf, sayGap, sayValue, type Selection, standingOf, type Trait, usedBy, yearOf, yearsMeasured, cropOn, grows, plantsFor, runsOf, staleOf } from "../program";
 import { asksFor, measuredIn, missesOf, ofPage, ofThing, type View, viewOf, yearOfResult, firstStep, stepOf } from "../states";
 import { Bar, type Column, Filtered, Head, List, needsFirst, Panel, Row, Sized, Table, useHand } from "../ui/parts";
 import { Command, Link, Name, Needs, Says, Who } from "../ui/said";
@@ -123,6 +123,7 @@ export function Result_() {
       <aside className="panel" data-panel>
         {o && <div className="peek map"><Field orchard={o} color={(x) => paint(of.get(x.id))} tell={(x) => { const y = of.get(x.id); return y ? (y.n === null ? (y.blank ?? "") : sayValue(p, t, y)) : "No value"; }} lit={some ? new Set(picked.map((x) => x.id)) : line ? new Set(line.values.map((x) => x.plant.id)) : undefined} onPick={(x) => turn({ at: x.id }, true)} picking={picking} onSome={(plots) => { useApp.setState({ picking: false }); turn({ at: `plots:${o.id}/${runsOf(plots)}` }, true); }} /></div>}
         <div className="key-at">{names ? <Key all={names} /> : <Ramp from={from} to={to} />}</div>
+        {(() => { const model = methodNow(p, t.id)?.model; const x = model ? p.inferences.filter((y) => y.model === model).slice(-1)[0] : undefined; return x ? <Row name="Predictions"><Link to={{ page: "inference/predictions", of: x.id }}>{nameOf(p, ref("inference", x.id))}</Link></Row> : null; })()}
         {o && where.length > 1 && <p className="soft"><Name of={ref("orchard", o.id)}>{orchardName(p, o.id)}</Name></p>}
         {some ? <section className="held"><div className="head-row"><h2>{several(picked.length, "plant")}</h2><span className="grow" /><button type="button" className="chip" onClick={() => turn({ at: undefined }, true)}>Clear</button></div><div className="pair">{(["Keep", "Cross", "Drop"] as const).map((x) => <Command key={x} name={x} on={some} />)}</div></section> : held && <Held p={p} t={t} x={held} year={year} />}
         <Made p={p} t={t} />
@@ -268,6 +269,11 @@ export function Exports() {
       {x && t && (
         <Panel of={ref("export", x.id)}>
           <Row name="By"><Who id={x.by} /></Row><Row name="To">{TO[x.to]}</Row>
+          {(() => { const m = t && methodNow(p, t.id); const model = m?.model ? index(p).model.get(m.model) : undefined; const read = model ? p.inferences.filter((y) => y.model === model.id).slice(-1)[0] : undefined; return <>
+            {model && <Row name="Model"><Name of={ref("model", model.id)} /></Row>}
+            {read && <Row name="Predictions"><Link to={{ page: "inference/predictions", of: read.id }}>{nameOf(p, ref("inference", read.id))}</Link></Row>}
+            {t?.subject && <Row name="Labels"><Link to={{ page: "annotate/labels", subject: t.subject }}>{nameOf(p, ref("subject", t.subject))}</Link></Row>}
+          </>; })()}
           <div className="sheet"><Table<PlantValue> label={x.name} rows={values} keyOf={(y) => y.plant.id} columns={[{ name: "Plant", get: (y) => <Name of={ref("plant", y.plant.id)} /> }, { name: t.name, n: true, get: (y) => <span className={x.changed?.includes(y.plant.id) ? "warn" : ""}>{sayValue(p, t, y)}</span> }]} /></div>
         </Panel>
       )}

@@ -328,6 +328,7 @@ export function Plant_() {
       <Panel of={ref("plant", x.id)} picture={<Field orchard={o} still lit={new Set([x.id])} color={(y) => (y.id === x.id ? "#fff" : y.accession && y.accession === x.accession ? HUES[0] : null)} />}>
         <div className="told col-told">{said("Accession/one").map((s) => <Says key={s.key} s={s} plain />)}{said("Family/one").map((s) => <Says key={s.key} s={s} plain />)}</div>
         <Row name="Row"><Link to={{ page: "project/orchard", of: o.id, at: x.id }}>{x.row + 1}</Link></Row><Row name="Column">{x.col + 1}</Row>
+        {(() => { const last = imagesOfPlant(p, x).slice(-1)[0]; return last ? <Row name="Last image"><Name of={ref("image", imageId(last.capture.id, last.at[last.at.length - 1]))} /></Row> : null; })()}
         {p.selections.filter((z) => z.plant === x.id).map((z) => <Row key={z.id} name={z.mark}><Name of={ref("selection", z.id)}>{z.why || personName(p, z.by)}</Name></Row>)}
         {samples.length > 0 && <div className="told col-told">{samples.flatMap((s) => ofThing(states, ref("sample", s.id)).filter((z) => z.key === "Sample/one" || z.key === "Sample/same_name")).map((s, i) => <Says key={i} s={s} plain />)}</div>}
         {p.references.map((r) => ofThing(states, ref("reference", r.id)).map((s) => <Row key={r.id} name={index(p).trait.get(r.trait)?.name ?? ""}><Says s={s} plain /> <span className="soft">{yearOf(r.on)}</span></Row>))}
