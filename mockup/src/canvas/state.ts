@@ -2,7 +2,7 @@ import type { Point, Shape, Drawn } from "../program";
 
 /** What the canvas remembers, and what a hand is in the middle of on it. */
 
-export type Tool = "Select" | "Pan" | "Box" | "Polygon" | "Point" | "Freehand" | "Cut" | "Add point" | "Remove point" | "Set scale" | "Move top" | "Move ground" | "Classify points";
+export type Tool = "Select" | "Pan" | "Box" | "Polygon" | "Point" | "Freehand" | "Cut" | "Add vertex" | "Remove vertex" | "Set scale" | "Move top" | "Move ground" | "Classify points";
 /** What a hand is in the middle of, before it is a change. */
 export type Draft =
   | { kind: "box"; a: Point; b: Point } | { kind: "line"; a: Point; b: Point; done?: boolean } | { kind: "free"; points: Point[] }

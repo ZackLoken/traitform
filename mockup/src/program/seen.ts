@@ -32,13 +32,13 @@ export const spotsOn = (p: Program, c: Capture, image: Image, plant: Plant): num
 };
 const levelOf = (n: number, image: Image, of: string, at: number, most: number): number => Math.max(0, Math.min(most - 1, Math.round(Math.max(1, Math.min(most, n)) + spread(seed(image.id), seed(of), at) * 0.35) - 1));
 /** What a plant of a made-up program gives for a trait added here: its middle, and how far accessions and then plants lie from it. */
-export const MIDDLE = { rating: [2.4, 1.1, 0.5], count: [24, 6, 3], size: [18, 2.4, 1], percent: [50, 14, 6], "3D size": [2.4, 0.5, 0.2], number: [12, 2, 1], "not from images": [12, 2, 1], category: [1, 0.6, 0.2], presence: [0.5, 0.4, 0.1] } as const;
+export const MIDDLE = { rating: [2.4, 1.1, 0.5], count: [24, 6, 3], size: [18, 2.4, 1], percent: [50, 14, 6], "height or volume": [2.4, 0.5, 0.2], number: [12, 2, 1], "from the field": [12, 2, 1], category: [1, 0.6, 0.2], presence: [0.5, 0.4, 0.1] } as const;
 
 /** How large a plant was beside its size a year later. */
 const GROWS = 0.89;
 /** The true value of a plant for a trait that is a number, a level or the place of a name in its list. */
 export function truthOf(p: Program, t: Trait, plant: Plant, year: number): number {
-  const grows = t.kind === "3D size";
+  const grows = t.kind === "height or volume";
   const { bred, own } = standing(p, plant, t.kind === "rating" && index(p).subject.get(t.subject ?? "")?.scene === "leaf" ? SPOTS : t.id, grows ? 0 : year);
   const raw = t.mean + t.between * bred + t.within * own;
   if (t.kind === "rating") return Math.max(1, Math.min(levelsOf(p, t).length, raw));

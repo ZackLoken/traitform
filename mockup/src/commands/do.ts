@@ -40,7 +40,7 @@ export function updateResults(p: Program, on: Ref | null, of?: string): void {
   const [first] = ids;
   if (!first) return;
   const flights = new Set([...ids].flatMap((x) => waitingFlights(p, x).map((r) => r.id)));
-  act(ids.size > 1 ? `Updated ${ids.size} results, the first of` : "Updated the results of", ref("result", first), (q) => ({
+  act(ids.size > 1 ? `Updated ${ids.size} results, one of them:` : "Updated the results of", ref("result", first), (q) => ({
     ...remade(q, [...ids]),
     rasters: flights.size ? q.rasters.map((r) => (flights.has(r.id) ? { ...r, waits: false } : r)) : q.rasters,
   }));
@@ -56,7 +56,7 @@ function keysFor(p: Program, on: Ref, of?: string): string[] {
   return plantsFor(p, on).flatMap((x) => p.traits.filter((t) => t.crop === x.crop && methodNow(p, t.id) && (!index(p).trait.has(of ?? "") || t.id === of)).map((t) => `${t.id}/${x.id}`));
 }
 export function exclude(p: Program, on: Ref | null, of?: string): void {
-  if (on) act("Excluded", on, (q) => ({ excluded: new Map([...q.excluded, ...keysFor(p, on, of).map((k): [string, string] => [k, "Left out by a person"])]) }));
+  if (on) act("Excluded", on, (q) => ({ excluded: new Map([...q.excluded, ...keysFor(p, on, of).map((k): [string, string] => [k, "Excluded by a person"])]) }));
 }
 export function include(p: Program, on: Ref | null, of?: string): void {
   if (on) { const keys = new Set(keysFor(p, on, of)); act("Included", on, (q) => ({ excluded: new Map([...q.excluded].filter(([k]) => !keys.has(k))) })); }
@@ -77,7 +77,7 @@ export function buildQueue(p: Program): void {
 
 const planNow = (p: Program, of?: string): AgentPlan | undefined => p.agentPlans.find((a) => a.id === of) ?? p.agentPlans[0];
 /** The step of a plan that is in hand: the one picked, or the first that waits on a person. */
-export const stepNow = (p: Program, on: Ref | null, of?: string): Step | undefined => { const all = planNow(p, of)?.steps ?? []; return all.find((s) => s.id === on?.id) ?? all.find((s) => s.needs === "Your approval") ?? all.find((s) => s.state !== "done"); };
+export const stepNow = (p: Program, on: Ref | null, of?: string): Step | undefined => { const all = planNow(p, of)?.steps ?? []; return all.find((s) => s.id === on?.id) ?? all.find((s) => s.needs === "Awaiting approval") ?? all.find((s) => s.state !== "done"); };
 const steps = (what: string, of: string | undefined, change: (all: Step[]) => Step[]): void => {
   const a = planNow(useApp.getState().program, of);
   if (a) act(what, ref("agentplan", a.id), (q) => ({ agentPlans: withOne(q.agentPlans, a.id, { steps: change(a.steps), edited: q.me ?? "" }) }));
@@ -91,5 +91,5 @@ export function removeStep(p: Program, on: Ref | null, of?: string): void {
   if (s) steps("Removed a step of", of, (all) => all.filter((x) => x.id !== s.id));
 }
 export function cancelPlan(of?: string): void {
-  steps("Canceled", of, (all) => all.map((x) => (x.state === "done" ? x : { ...x, state: "skipped", why: "the plan was canceled" })));
+  steps("Stopped", of, (all) => all.map((x) => (x.state === "done" ? x : { ...x, state: "skipped", why: "stopped by a person" })));
 }

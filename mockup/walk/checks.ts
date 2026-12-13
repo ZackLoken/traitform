@@ -256,7 +256,7 @@ export async function commands(seat: Seat, into: Map<string, Tried[]>): Promise<
   for (const x of none ? ["help"] : ["agent", "notifications", "help"]) usual.push({ to: { page: homeOf(seat.program), panes: [x] } });
   const rarer: Stand[] = none ? [] : [
     ...(await views(seat)).map((to) => ({ to })), ...special.map((x) => ({ to: { page: "annotate/image", ...x } })), { to: { page: "annotate/cloud" }, first: "Exclude" }, ...special.slice(0, 1).map((x) => ({ to: { page: "annotate/image", ...x }, first: "Next flag" })), ...special.slice(2, 3).map((x) => ({ to: { page: "annotate/image", ...x }, two: true })), ...spare.map((of) => ({ to: { page: "training/model", of } })),
-    { to: { page: "project/overview", panes: ["agent"] }, first: "Collapse" }, { to: { page: "project/history" }, first: "Undo" }, { to: { page: "project/plant" }, first: "Show in field" }, { to: { page: "project/history", find: "Nov" } },
+    { to: { page: "project/overview", panes: ["agent"] }, first: "Collapse" }, { to: { page: "project/history" }, first: "Undo" }, { to: { page: "project/plant" }, first: "Show in orchard" }, { to: { page: "project/history", find: "Nov" } },
   ];
   const more = page.getByRole("button", { name: "More actions", exact: true });
   const act = (name: string, listed = false) => page.locator(listed ? ".menu [role^=menuitem]" : `[data-command="${name}"]:not([aria-disabled])`).filter({ hasText: listed ? name : "" }).first();

@@ -3,6 +3,7 @@ import { parseArgs } from "node:util";
 import { byLink, cells, commands, counts, dialogs, judged, type Line, looks, notOffered, type Tried, views, ways } from "./checks.ts";
 import { CELLS, COMMANDS, PAGES } from "./order.ts";
 import { paths } from "./paths.ts";
+import { gather, named } from "./names.ts";
 import { refusals, refused, textsOf } from "./refusals.ts";
 import { feel } from "./feel.ts";
 import { gone } from "./gone.ts";
@@ -16,7 +17,7 @@ import { type Seat, seat, type Setting } from "./window.ts";
 
 const PROGRAMS = ["first", "empty", "small", "large", "trouble"];
 const WIDTHS = [1600, 1280, 1920];
-const KINDS = ["cells", "pages", "looks", "counts", "commands", "tasks", "paths", "numbers", "feel", "gone", "wander", "refusals"];
+const KINDS = ["cells", "pages", "looks", "counts", "commands", "tasks", "paths", "numbers", "feel", "gone", "wander", "refusals", "names"];
 const { values: asked } = parseArgs({ options: { version: { type: "string", default: "3" }, layout: { type: "string", default: "A" }, theme: { type: "string", default: "dark" }, program: { type: "string", default: "all" }, only: { type: "string", default: "all" }, task: { type: "string", default: "" }, real: { type: "string", default: "" }, line: { type: "string", default: "" } } });
 const among = (said: string, all: string[], what: string): string[] => {
   const got = said === "all" ? all : said.split(",");
@@ -55,6 +56,8 @@ try {
     }
     const tried = new Map<string, Tried[]>();
     const linked = new Set<string>();
+    const said = new Map<string, string>();
+    const written = new Set<string>();
     const turned = new Map<string, Awaited<ReturnType<typeof refused>>>();
     const all = await Promise.all(programs.map(async (program) => {
       const own: Line[] = [];
@@ -72,6 +75,7 @@ try {
       if (only.has("wander") && !inside) await come("wander", wander);
       if (only.has("gone") && inside) await come("gone", gone);
       if (only.has("refusals")) await come("refusal", async (s) => { turned.set(program, await refused(s, await textsOf(s, [...await views(s), ...await dialogs(s)]), asked.real, lineOf)); return []; });
+      if (only.has("names")) await come("name", (s) => gather(s, said, written));
       if (only.has("looks")) for (const wide of WIDTHS) await come("look", (s) => looks(s, wide), `${program} at ${wide}`, wide);
       return own;
     }));
@@ -80,6 +84,7 @@ try {
     if (only.has("pages")) put(PAGES.map((x): Line => ({ kind: "page", where: "all", name: `${x.id} by a link`, wrong: linked.has(x.id) || led(x.id) ? null : "no name and no command on any page leads there", how: linked.has(x.id) ? undefined : `by ${led(x.id)}` })));
     if (only.has("commands")) put(judged(tried, layout));
     if (only.has("refusals")) put(refusals(turned, lines, lineOf));
+    if (only.has("names")) put(named(said, written));
   }
 } finally {
   await served.close();

@@ -17,14 +17,14 @@ export function emptyProgram(id: ProgramId, names: Names): Program {
   const first = id === "first";
   return {
     id, today: TODAY, me: first ? null : "p1", open: first ? null : "here",
-    projects: first ? [] : [{ id: "here", name: names.sites[id], place: "Laptop", crops: [], orchards: 0, images: 0, opened: TODAY, state: "here" }],
+    projects: first ? [] : [{ id: "here", name: names.sites[id], place: "This computer", crops: [], orchards: 0, images: 0, opened: TODAY, state: "here" }],
     people: first ? [] : people([names.soleUser]), databases: [], app: null,
     crops: [], orchards: [], families: [], accessions: [], plants: [],
     cameras: [], datasets: [], captures: [], flights: [], rasters: [], samples: [], notes: new Map(), photos: new Map(),
     subjects: [], traits: [], methods: [], labelings: [], proposals: [], flags: [],
     runs: [], sweeps: [], models: [], inferences: [], evaluations: [], references: [], exports: [], selections: [],
     capturePlans: [], agentPlans: [], instructions: [], chats: [], files: [], reports: [], events: [], fixed: [], excluded: new Map(), edited: new Map(), heights: new Map(), done: [], removed: [], queue: null, drafts: new Map(), made: new Map(),
-    rules: ["Holdout plants never train a model.", "Only a person says what a trait means.", "A number that is not validated says so."],
+    rules: ["Training skips all holdout images.", "Only a person confirms a definition.", "A value that is not validated is marked so."],
     system: { gpu: "8 GB", memory: 8, used: 0.6, disk: 512, diskLeft: 214 }, agentReady: true,
   };
 }
@@ -62,18 +62,18 @@ export function smallProgram(names: Names): Program {
     ...base, ...field, subjects, traits, captures: [c],
     projects: [{ ...base.projects[0], crops: [named.name], orchards: 1, images: c.count }],
     cameras: [cameraOf("k1", names.cameras.phone, [3200, 2400])],
-    datasets: [datasetOf("d1", names.datasets.small[0], "Laptop", [named.id], later(on, 1))],
+    datasets: [datasetOf("d1", names.datasets.small[0], "This computer", [named.id], later(on, 1))],
     methods: traits.map((t, i) => methodOf(t, names.smallTraits[i], [], subjects, null, 1, { by: "p1", on: "2026-07-14" })),
-    instructions: [{ id: "i1", text: "Rate the upper side of the leaf.", by: "p1", on: "2026-07-22" }],
+    instructions: [{ id: "i1", text: "Label the top of the leaf.", by: "p1", on: "2026-07-22" }],
     chats: [{
-      id: "h1", name: "Matching the leaves", on: "2026-07-22",
+      id: "h1", name: "Match images to plots", on: "2026-07-22",
       messages: [
-        { from: "person", text: ["Match these leaves to my plots."] },
-        { from: "agent", text: ["The file names hold the plot numbers, so all of ", ref("capture", c.id), " is matched."] },
+        { from: "person", text: ["Match these images to the plots."] },
+        { from: "agent", text: ["All images of ", ref("capture", c.id), " are matched by file name."] },
       ],
     }],
     files: [{ id: "f1", name: "plots.csv", folder: "Tables", kind: "table", size: 9, on: "2026-07-14", here: true, by: "p1" }],
-    events: [{ id: "e1", on: "2026-08-03", text: [`${c.count} leaves rated. `, ref("result", traits[0].id), " is ready."], isNew: true }],
+    events: [{ id: "e1", on: "2026-08-03", text: [`${c.count} images completed. `, ref("result", traits[0].id), " updated."], isNew: true }],
   };
   const [leaf, blade] = subjects;
   p.labelings = [labeled(p, c, leaf, c.count, "p1", "2026-08-03"), labeled(p, c, blade, 24, "p1", "2026-08-10", { completed: 17 })];

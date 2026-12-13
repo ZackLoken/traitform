@@ -3,7 +3,7 @@ import { useLayoutEffect, useMemo } from "react";
 
 import { type Command as Act, type CommandName, COMMANDS, isCommand, isHidden, whyNot } from "../commands/registry";
 import { pageRow } from "../design";
-import { day, personName, queueOf, shared, yearsOf } from "../program";
+import { day, nameOf, personName, queueOf, ref, shared, yearsOf } from "../program";
 import { Page } from "../pages";
 import { problemsOf } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
@@ -23,10 +23,10 @@ import { Asked } from "../forms";
 function Pushes() {
   const p = useApp((s) => s.program);
   const left = agentLeft(p, useApp((s) => s.stepped));
-  const why = !p.open ? "No project is open" : !p.agentReady ? "TCIP Agent is not set up on this computer" : !left ? "It has said all it has" : undefined;
+  const why = !p.open ? "No project is open" : !p.agentReady ? "TCIP Agent is not set up on this computer" : !left ? "Completed" : undefined;
   return (
     <>
-      <button type="button" className="strip-pick" data-push="agent" aria-disabled={why ? true : undefined} data-tip={why ? "Agent's next step" : undefined} data-why={why} onClick={() => { if (!why) agentNext(); }}>Agent's next step</button>
+      <button type="button" className="strip-pick" data-push="agent" aria-disabled={why ? true : undefined} data-tip={why ? "Next step of TCIP Agent" : undefined} data-why={why} onClick={() => { if (!why) agentNext(); }}>Next step of TCIP Agent</button>
       <button type="button" className="strip-pick" data-push="time" onClick={() => later(10)}>10 minutes later</button>
       <button type="button" className="strip-pick" data-push="day" data-tip="Next day" onClick={nextDay}>{day(p.today, true)}</button>
     </>
@@ -37,7 +37,7 @@ function Strip() {
   const here = useApp((s) => s.here);
   const pick = <K extends "version" | "layout" | "program" | "theme">(key: K, name: string, all: [Here[K], string][], built: (x: Here[K]) => boolean = () => true) => (
     <Menu label={name} className="strip-pick" face={<>{all.find(([x]) => x === here[key])?.[1]}<ChevronDown className="i" /></>}>
-      {(close) => all.map(([x, word]) => <MenuItem key={String(x)} name={word} checked={x === here[key]} why={built(x) ? null : "Comes after version 3 in layout A"} onPick={() => { close(); change({ [key]: x }); }} />)}
+      {(close) => all.map(([x, word]) => <MenuItem key={String(x)} name={word} checked={x === here[key]} why={built(x) ? null : "Not in this version"} onPick={() => { close(); change({ [key]: x }); }} />)}
     </Menu>
   );
   return (
@@ -48,19 +48,19 @@ function Strip() {
       {pick("program", "Program", Object.entries(PROGRAM_NAMES) as [Here["program"], string][])}
       {pick("theme", "Theme", [["dark", "Dark"], ["light", "Light"]])}
       <Pushes />
-      <span className="strip-end">{here.photos === "drawn" ? "Every picture is drawn" : "Made-up program. Pictures are drawn, but for 12 photographs."}</span>
+      <span className="strip-end">{here.photos === "drawn" ? "No image is real" : "No data here is real, 12 images are"}</span>
     </div>
   );
 }
 
-const Ring = ({ share }: { share: number }) => <svg viewBox="0 0 20 20" className="ring" aria-hidden><circle cx={10} cy={10} r={7.5} fill="none" stroke="var(--lift)" strokeWidth={3} /><circle cx={10} cy={10} r={7.5} fill="none" stroke="var(--green)" strokeWidth={3} strokeDasharray={`${share * 47.1} 47.1`} transform="rotate(-90 10 10)" /></svg>;
+const Ring = ({ share }: { share: number }) => <svg viewBox="0 0 20 20" className="ring" role="progressbar" aria-valuenow={Math.round(share * 100)} aria-valuemin={0} aria-valuemax={100}><circle cx={10} cy={10} r={7.5} fill="none" stroke="var(--lift)" strokeWidth={3} /><circle cx={10} cy={10} r={7.5} fill="none" stroke="var(--green)" strokeWidth={3} strokeDasharray={`${share * 47.1} 47.1`} transform="rotate(-90 10 10)" /></svg>;
 /** What is running now, each a way to it. */
 function Running() {
   const p = useApp((s) => s.program);
-  const runs = p.runs.filter((r) => r.state === "running").map((r) => ({ id: r.id, name: `Run ${r.n}`, share: r.epoch / r.epochs, to: { page: "training/run", of: r.id } }));
+  const runs = p.runs.filter((r) => r.state === "running").map((r) => ({ id: r.id, name: nameOf(p, ref("run", r.id)), share: r.epoch / r.epochs, to: { page: "training/run", of: r.id } }));
   const reads = p.inferences.filter((x) => x.state === "running").map((x) => ({ id: x.id, name: "Inference", share: x.done / x.of, to: { page: "inference/runs", of: x.id } }));
   const all = [...runs, ...reads];
-  return <>{all.slice(0, 2).map((x) => <button type="button" key={x.id} className="act wide running" data-to={x.to.page} aria-label={`${x.name}, ${Math.round(x.share * 100)}% done`} data-tip={`${x.name}, ${Math.round(x.share * 100)}%`} onClick={() => go(x.to)}><Ring share={x.share} />{x.name}</button>)}</>;
+  return <>{all.slice(0, 2).map((x) => <button type="button" key={x.id} className="act wide running" data-to={x.to.page} aria-label={x.name} data-tip={x.name} onClick={() => go(x.to)}><Ring share={x.share} />{x.name}</button>)}</>;
 }
 
 function Scope() {
@@ -72,7 +72,7 @@ function Scope() {
   const names = p.orchards.map((o) => ({ id: o.id, name: shared(p.orchards.map((x) => x.name), o.name) ? `${o.name}, ${o.sits}` : o.name }));
   const toggle = <T,>(all: T[], x: T): T[] => (all.includes(x) ? all.filter((y) => y !== x) : [...all, x]);
   const pick = <T extends string | number>(label: string, every: string, all: { id: T; name: string }[], chosen: T[], set: (x: T[]) => void) => (
-    <Menu label={label} className={`name scope ${on ? "" : "idle"}`} tip={on ? undefined : "This page shows all of them"} face={<>{chosen.length === 0 ? (all.length === 1 ? all[0].name : every) : chosen.length === 1 ? all.find((x) => x.id === chosen[0])?.name : `${chosen.length} ${label.toLowerCase()}`}<ChevronDown className="i" /></>}>
+    <Menu label={label} className={`name scope ${on ? "" : "idle"}`} tip={on ? undefined : "Not used on this page"} face={<>{chosen.length === 0 ? (all.length === 1 ? all[0].name : every) : chosen.length === 1 ? all.find((x) => x.id === chosen[0])?.name : `${chosen.length} ${label.toLowerCase()}`}<ChevronDown className="i" /></>}>
       {() => (
         <>
           {all.length > 1 && <MenuItem name={every} checked={!chosen.length} onPick={() => set([])} />}
@@ -101,7 +101,7 @@ function Person() {
           <>
             <div className="menu-head"><UserRound className="i" />Switch person</div>
             {p.people.map((x) => <MenuItem key={x.id} name={shared(p.people.map((y) => y.name), x.name) ? `${x.name}, ${x.team}` : x.name} checked={x.id === me} onPick={() => { close(); setMe(x.id); }} />)}
-            <input className="menu-field" aria-label="Someone else" placeholder="Someone else" onKeyDown={(e) => { const name = e.currentTarget.value.trim(); if (e.key === "Enter" && name) { close(); addPerson(name); } }} />
+            <input className="menu-field" aria-label="Another person" placeholder="Another person" onKeyDown={(e) => { const name = e.currentTarget.value.trim(); if (e.key === "Enter" && name) { close(); addPerson(name); } }} />
           </>
         )}
       </Menu>

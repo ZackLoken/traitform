@@ -150,7 +150,7 @@ export const HUES = ["#8fb593", "#62b6c8", "#ffe08a", "#e6976b", "#b79ad6", "#dd
 /** Small to large in one hue, dark to light. */
 const RAMP = ["#21485a", "#2a6678", "#3b8da5", "#5fb3ca", "#94d3e4", "#c9edf6"];
 export const tone = (share: number): string => RAMP[Math.min(RAMP.length - 1, Math.max(0, Math.floor(share * RAMP.length)))];
-export const SIDE_HUES = { Train: "#6fa374", Val: "#62b6c8", Holdout: "#ffe08a" } as const;
+export const SIDE_HUES = { Training: "#6fa374", Validation: "#62b6c8", Holdout: "#ffe08a" } as const;
 /** What the colors of a ramp stand for. */
 export const Ramp = ({ from, to }: { from: string; to: string }) => <span className="ramp"><span>{from}</span>{RAMP.map((r) => <i key={r} style={{ background: r }} />)}<span>{to}</span></span>;
 export const Key = ({ all }: { all: [string, string, (number | string)?][] }) => <span className="keys">{all.map(([name, color, n]) => <span key={name}><i className="dot1" style={{ background: color }} />{name}{n !== undefined && <i className="n">{typeof n === "number" ? n.toLocaleString("en-US") : n}</i>}</span>)}</span>;

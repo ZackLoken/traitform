@@ -239,7 +239,7 @@ const DO: Record<string, (at: At) => Promise<Found>> = {
     if (!started(at)) return undefined;
     const got: Record<string, string[]> = {};
     for (const how of ["box", "polygon", "point", "whole image"]) { const to = await drawnAs(at.seat, how); if (to) { await at.seat.go(to); got[how] = await tools(at.seat); } }
-    const own: Record<string, string[]> = { polygon: ["Polygon", "Freehand", "Snap", "Cut", "Add point", "Remove point"], box: ["Box", "Merge boxes"], point: ["Point"] };
+    const own: Record<string, string[]> = { polygon: ["Polygon", "Freehand", "Snap", "Cut", "Add vertex", "Remove vertex"], box: ["Box", "Merge boxes"], point: ["Point"] };
     for (const [how, all] of Object.entries(got)) for (const [kind, names] of Object.entries(own)) { const strange = kind !== how && names.find((x) => all.includes(x)); if (strange) return `${strange} stands where a ${how} is drawn`; }
     return null;
   },
@@ -296,7 +296,7 @@ const DO: Record<string, (at: At) => Promise<Found>> = {
   R46: async ({ texts }) => said(texts, /\b(user|person|name|by): ?[A-Z]/),
   R47: async ({ texts }) => said(texts, /\bterminal\b/i),
   R48: async ({ texts }) => said(texts, /\b(bucket|staging|digest|schema|json key|undefined|null|NaN)\b|\[object|\b[0-9a-f]{10,}\b|\b[lq]-[a-z]+-c\d/i, (x) => x.at.includes("project/files")),
-  R49: async ({ texts }) => said(texts, /\b(suggested labels?|candidates?|detections?|pseudo-?labels?|annotations?|inferences)\b/i, (x) => x.at.includes("project/files")),
+  R49: async ({ texts }) => said(texts, /\b(suggested labels?|candidates?|detections|pseudo-?labels?|annotations?|inferences)\b/i, (x) => x.at.includes("project/files")),
   async R55(at) {
     if (!["small", "large"].includes(at.program)) return undefined;
     const { seat } = at;

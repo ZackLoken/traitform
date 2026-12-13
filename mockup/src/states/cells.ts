@@ -37,7 +37,7 @@ function* addresses(p: Program, page: string): Generator<To> {
       for (const r of p.rasters.filter((x) => x.kind !== "Orthomosaic")) { yield { page, of: r.id }; for (const at of r.gaps.slice(0, 2)) yield { page, of: r.id, at }; }
       for (const r of p.rasters.filter((x) => x.kind === "Point cloud" || x.kind === "Canopy height model")) {
         for (const at of p.rasters.filter((g) => g.orchard === r.orchard).flatMap((g) => g.gaps)) yield { page, of: r.id, at };
-        for (const t of p.traits) for (const y of yearsOf(p)) for (const v of resultOf(p, t.id, y).values) if (v.blank === "Too few points" && v.plant.orchard === r.orchard) yield { page, of: r.id, at: v.plant.id };
+        for (const t of p.traits) for (const y of yearsOf(p)) for (const v of resultOf(p, t.id, y).values) if (v.blank === "Too few points in the cloud to measure" && v.plant.orchard === r.orchard) yield { page, of: r.id, at: v.plant.id };
         for (const x of index(p).plantsIn.get(r.orchard)?.slice(0, 40) ?? []) yield { page, of: r.id, at: x.id };
       }
       return;

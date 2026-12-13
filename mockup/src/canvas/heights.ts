@@ -22,10 +22,10 @@ function write(what: string, more: Partial<Height>, joins?: string): void {
   if (!s) return;
   act(what, ref("plant", s.id), (p) => ({ heights: new Map(p.heights).set(s.key, { top: s.high, ground: 0, ...p.heights.get(s.key), by: p.me ?? "", on: p.today, rejected: false, ...more }) }), joins);
 }
-export const setLines = (top: number, ground: number): void => { const s = seenNow(); write("Measured the height of", { top, ground }, `height ${s?.key}`); };
+export const setLines = (top: number, ground: number): void => { const s = seenNow(); write("Set the height of", { top, ground }, `height ${s?.key}`); };
 /** Take what lies beyond a line, seen from above, off the plant. */
-export const cutOff = (line: Height["cut"]): void => { write("Cut a neighbor off", { cut: line }); pickTool("Select"); };
-export const classify = (mark: CloudMark): void => write("Said what points are of", { marks: [...(seenNow()?.set?.marks ?? []), mark] });
+export const cutOff = (line: Height["cut"]): void => { write("Cut", { cut: line }); pickTool("Select"); };
+export const classify = (mark: CloudMark): void => write("Classified points of", { marks: [...(seenNow()?.set?.marks ?? []), mark] });
 
 /** The living plants of the orchard in the order they stand. */
 const standing = (s: Seen) => (index(s.p).plantsIn.get(s.r.orchard) ?? []).filter((x) => x.state === "alive" && x.nth === 1);
@@ -44,5 +44,5 @@ function rule(rejected: boolean): void {
 export const acceptHeight = (): void => rule(false);
 export const rejectHeight = (): void => rule(true);
 /** Why the height of the plant in hand cannot be ruled on. */
-export const notRead = (): string | null => { const s = seenNow(); return !s ? "No plant is in hand" : s.r.here ? null : "Its file is not found"; };
+export const notRead = (): string | null => { const s = seenNow(); return !s ? "No plant is selected" : s.r.here ? null : "File not found: it was moved or deleted"; };
 export const plotNow = (): string => { const s = seenNow(); const x = s && index(s.p).plant.get(s.id); return x ? plotName(x) : ""; };

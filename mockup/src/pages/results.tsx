@@ -23,7 +23,7 @@ export function Traits_() {
   const rows = p.traits.filter((t) => v.orchards.some((o) => grows(o, t.crop))).sort((a, b) => +(measuredIn(p, b, v) > 0) - +(measuredIn(p, a, v) > 0));
   const hand = rows.find((t) => t.id === here.of);
   useHand(hand ? ref("result", hand.id) : null);
-  if (!rows.some((t) => measuredIn(p, t, v))) return <Empty states={ofPage(states)} next={firstStep(p)}>{firstStep(p) ? null : <div><p>None of the orchards and years chosen at the top has any</p><button type="button" className="cmd main" data-to="results/traits" onClick={() => turn({ orchards: [], years: [] })}><span>Show all of them</span></button></div>}</Empty>;
+  if (!rows.some((t) => measuredIn(p, t, v))) return <Empty states={ofPage(states)} next={firstStep(p)}>{firstStep(p) ? null : <div><p>None in the selected orchards and years</p><button type="button" className="cmd main" data-to="results/traits" onClick={() => turn({ orchards: [], years: [] })}><span>Show all of them</span></button></div>}</Empty>;
   const told = new Map(rows.map((t) => { const year = yearOfResult(p, t, v); const own = inView(p, t, v, year); return [t.id, { year, own, n: own.filter((x) => x.n !== null).length }]; }));
   const of = (t: Trait) => told.get(t.id) as { year: number; own: PlantValue[]; n: number };
   return (
@@ -34,7 +34,7 @@ export function Traits_() {
         { name: "Spread over the plants", w: 240, grows: true, get: (t) => (of(t).n ? <Sized className="spread tiny">{(w, h) => <Spread w={w} h={h} p={p} t={t} values={of(t).own} year={of(t).year} />}</Sized> : <Next step={stepOf(p, t)} />) },
         { name: "Plants with a value", get: (t) => (of(t).own.length ? <span className="with-bar"><Bar share={of(t).n / of(t).own.length} /><i>{`${count(of(t).n)} of ${count(of(t).own.length)}`}</i></span> : "") },
         { name: "Measured", get: (t) => howOf(p, t) },
-        { name: "Can it be trusted", get: (t) => { const s = standingOf(p, t.id, undefined, of(t).n ? of(t).year : undefined); return <span className="two-line"><Trust p={p} t={t} year={of(t).n ? of(t).year : undefined} />{staleOf(p, t.id) ? <i className="warn" data-tip={staleOf(p, t.id)}>Out of date</i> : s.why && s.state !== "validated" && <i data-tip={s.why}>{s.why}</i>}</span>; } },
+        { name: "Evaluation", get: (t) => { const s = standingOf(p, t.id, undefined, of(t).n ? of(t).year : undefined); return <span className="two-line"><Trust p={p} t={t} year={of(t).n ? of(t).year : undefined} />{staleOf(p, t.id) ? <i className="warn" data-tip={staleOf(p, t.id)}>Out of date</i> : s.why && s.state !== "validated" && <i data-tip={s.why}>{s.why}</i>}</span>; } },
       ]} />
     </div>
   );
@@ -84,7 +84,7 @@ export function Result_() {
   const where = v.orchards.filter((o) => own.some((x) => x.plant.orchard === o.id));
   const o = where.find((x) => x.id === (picked[0]?.orchard ?? held?.plant.orchard)) ?? where[0];
   const page = ofPage(states);
-  if (!measured.length) return <div className="two"><div className="col"><Head states={states} title={nameOf(p, ref("trait", t.id))} /><div className="empty"><div><h1>No result yet</h1>{behind(p, ref("trait", t.id)).length > 0 ? <Command name="Update results" on={ref("trait", t.id)} look="main" /> : stepOf(p, t) ? <Next step={stepOf(p, t)} look="main" /> : <><p>None in the orchards and years chosen at the top</p><button type="button" className="cmd main" data-to="results/trait" onClick={() => turn({ orchards: [], years: [] })}><span>Show all of them</span></button></>}</div></div></div><Panel of={ref("result", t.id)} /></div>;
+  if (!measured.length) return <div className="two"><div className="col"><Head states={states} title={nameOf(p, ref("trait", t.id))} /><div className="empty"><div><h1>No result yet</h1>{behind(p, ref("trait", t.id)).length > 0 ? <Command name="Update results" on={ref("trait", t.id)} look="main" /> : stepOf(p, t) ? <Next step={stepOf(p, t)} look="main" /> : <><p>None in the selected orchards and years</p><button type="button" className="cmd main" data-to="results/trait" onClick={() => turn({ orchards: [], years: [] })}><span>Show all of them</span></button></>}</div></div></div><Panel of={ref("result", t.id)} /></div>;
   const of = new Map(own.map((x) => [x.plant.id, x]));
   const paint = painter(p, t, own);
   const [from, to] = endsOf(p, t, own, year);
@@ -97,8 +97,8 @@ export function Result_() {
     { name: " ", n: true, get: (l) => <span className="faint">{lines.indexOf(l) + 1}</span> },
     { name: BY[by].replace(/ies$/, "y").replace(/s$/, ""), get: (l) => <Name of={ref(l.kind, l.id)}>{l.kind === "plant" ? `${plotName(index(p).plant.get(l.id) as Plant)}` : undefined}</Name> },
     ...(by === "plant" ? [] : [{ name: "Plants", n: true, get: (l: Line) => l.values.length }, { name: "No value", n: true, get: (l: Line) => { const n = l.values.filter((x) => x.n === null).length; return n || <span className="faint">0</span>; } }]),
-    { name: t.kind === "presence" ? "With it" : by === "plant" ? "Value" : "Middle", n: true, get: (l) => <b>{by === "plant" ? sayValue(p, t, l.values[0]) : sayMid(p, t, l.mid as number, year)}</b> },
-    { name: "Each plant", head: <Sized className="line-in">{(w) => <Axis w={w} p={p} t={t} span={span} year={year} />}</Sized>, w: 260, grows: true, get: (l) => <Sized className="line-in">{(w) => <Plants w={w} p={p} t={t} values={l.values} span={span} allowed={by === "plant" ? 0 : t.allowed} />}</Sized> },
+    { name: t.kind === "presence" ? "With it" : by === "plant" ? "Value" : "Median", n: true, get: (l) => <b>{by === "plant" ? sayValue(p, t, l.values[0]) : sayMid(p, t, l.mid as number, year)}</b> },
+    { name: "Values", head: <Sized className="line-in">{(w) => <Axis w={w} p={p} t={t} span={span} year={year} />}</Sized>, w: 260, grows: true, get: (l) => <Sized className="line-in">{(w) => <Plants w={w} p={p} t={t} values={l.values} span={span} allowed={by === "plant" ? 0 : t.allowed} />}</Sized> },
   ];
   return (
     <div className="two">
@@ -124,7 +124,7 @@ export function Result_() {
         {o && <div className="peek map"><Field orchard={o} color={(x) => paint(of.get(x.id))} tell={(x) => { const y = of.get(x.id); return y ? (y.n === null ? (y.blank ?? "") : sayValue(p, t, y)) : "No value"; }} lit={some ? new Set(picked.map((x) => x.id)) : line ? new Set(line.values.map((x) => x.plant.id)) : undefined} onPick={(x) => turn({ at: x.id }, true)} picking={picking} onSome={(plots) => { useApp.setState({ picking: false }); turn({ at: `plots:${o.id}/${runsOf(plots)}` }, true); }} /></div>}
         <div className="key-at">{names ? <Key all={names} /> : <Ramp from={from} to={to} />}</div>
         {o && where.length > 1 && <p className="soft"><Name of={ref("orchard", o.id)}>{orchardName(p, o.id)}</Name></p>}
-        {some ? <section className="held"><div className="head-row"><h2>{several(picked.length, "plant")}</h2><span className="grow" /><button type="button" className="chip" onClick={() => turn({ at: undefined }, true)}>Let go</button></div><div className="pair">{(["Keep", "Cross", "Drop"] as const).map((x) => <Command key={x} name={x} on={some} />)}</div></section> : held && <Held p={p} t={t} x={held} year={year} />}
+        {some ? <section className="held"><div className="head-row"><h2>{several(picked.length, "plant")}</h2><span className="grow" /><button type="button" className="chip" onClick={() => turn({ at: undefined }, true)}>Clear</button></div><div className="pair">{(["Keep", "Cross", "Drop"] as const).map((x) => <Command key={x} name={x} on={some} />)}</div></section> : held && <Held p={p} t={t} x={held} year={year} />}
         <Made p={p} t={t} />
       </aside>
     </div>
@@ -163,7 +163,7 @@ function Made({ p, t }: { p: Program; t: Trait }) {
         {model && <div className="row"><Name of={ref("model", model.id)} /></div>}
         {model?.run && <div className="row"><Name of={ref("run", model.run)} /></div>}
         {t.subject && <div className="row"><Link to={{ page: "annotate/labels", subject: t.subject }}>Labels</Link></div>}
-        {scene && <div className="row"><Link to={{ page: "project/images", by: "capture" }}>{several(p.captures.filter((c) => c.scene === scene && cropOn(p, c) === t.crop).length, "visit")}</Link></div>}
+        {scene && <div className="row"><Link to={{ page: "project/images", by: "capture" }}>{several(p.captures.filter((c) => c.scene === scene && cropOn(p, c) === t.crop).length, "capture")}</Link></div>}
       </section>
       {out.length > 0 && <section className="chain"><h3>Used by</h3>{out.map((r) => <div key={`${r.kind}${r.id}`} className="row"><Name of={r} /></div>)}</section>}
     </>
@@ -175,7 +175,7 @@ export function Evaluation_() {
   const { p, here, states } = useAll();
   const e = p.evaluations.find((x) => x.id === here.of) ?? p.evaluations[0];
   useHand(e ? ref("evaluation", e.id) : null);
-  if (!e) return <div className="empty"><div><h1>Nothing to evaluate yet</h1><p>A result from a model is evaluated</p><Command name="New training run" look="main" /></div></div>;
+  if (!e) return <div className="empty"><div><h1>Nothing to evaluate yet</h1><p>Only results from a model are evaluated</p><Command name="New training run" look="main" /></div></div>;
   const t = index(p).trait.get(e.trait) as Trait;
   const j = judged(p, e);
   const s = index(p).subject.get(t.subject ?? "");
@@ -193,11 +193,11 @@ export function Evaluation_() {
         <Sized className="scatter">{(w, h) => <Scatter w={w} h={h} p={p} t={t} e={e} hand={hand} onHand={(id) => turn({ at: id }, true)} />}</Sized>
         <div className="bigs">
           <div className="big"><b className={j.validated ? "good" : ""}>{`${j.within} of ${j.of}`}</b><span>{t.allowed ? `within ${sayGap(t, t.allowed)}` : "the same"}</span></div><div className="big"><b>{e.need}</b><span>needed</span></div>
-          {t.allowed > 0 && <div className="big"><b>{sayGap(t, meanOf(off))}</b><span>off on average</span></div>}
-          {agree !== null && <div className="big"><b>{`${Math.round(agree * 100)}%`}</b><span>of images two people label the same</span></div>}
+          {t.allowed > 0 && <div className="big"><b>{sayGap(t, meanOf(off))}</b><span>mean error</span></div>}
+          {agree !== null && <div className="big"><b>{`${Math.round(agree * 100)}%`}</b><span>agreement of both people</span></div>}
         </div>
       </div>
-      <Panel of={ref("evaluation", e.id)} title={missed.length || t.allowed ? "Furthest off" : "None is off"}>
+      <Panel of={ref("evaluation", e.id)} title={missed.length || t.allowed ? "Highest errors" : "No errors"}>
         <div className="stack">{!missed.length && !t.allowed ? null : (here.at && !far.slice(0, 3).some((x) => x.plant === here.at) ? [...e.plants.filter((x) => x.plant === here.at), ...far] : far).slice(0, 3).map((x) => { const plant = index(p).plant.get(x.plant) as Plant; const id = s ? imageFor(p, t, plant, e.year) : null; return (
           <figure key={x.plant} className={x.plant === hand ? "on" : ""}>{id && s && <Marked id={id} s={s} model wide={420} />}<figcaption><Name of={ref("plant", x.plant)} /><span className={isClose(t, x) ? "" : "warn"}>{`${sayValue(p, t, { n: x.value, ...(t.kind === "date" ? { day: undefined } : {}) }, true)} for ${sayValue(p, t, { n: x.truth })}`}</span></figcaption></figure>); })}</div>
         <Row name="Reference">{against ? <Name of={ref("reference", against.id)} /> : "Labels by people on the holdout"}</Row><Row name="By"><Who id={e.by} />{`, ${day(e.on)}`}</Row><Row name="Year">{e.year}</Row>
@@ -221,7 +221,7 @@ export function Selections() {
   useHand(first ? ref("plant", here.at ?? first.plant) : null);
   if (!own.length || !lead) {
     const measured = p.traits.find((t) => measuredIn(p, t, viewOf(p, { orchards: [], years: [] })) > 0);
-    return <Empty states={ofPage(states)} next={measured ? null : undefined}>{measured && <div><p>Keep, Cross and Drop stand beside a plant and an accession of a result</p><button type="button" className="cmd main" data-to="results/trait" onClick={() => go({ page: "results/trait", of: measured.id })}><span>{`Open ${measured.name.toLowerCase()}`}</span></button></div>}</Empty>;
+    return <Empty states={ofPage(states)} next={measured ? null : undefined}>{measured && <div><p>Select plants in Results to keep or drop them</p><button type="button" className="cmd main" data-to="results/trait" onClick={() => go({ page: "results/trait", of: measured.id })}><span>{`Open ${measured.name.toLowerCase()}`}</span></button></div>}</Empty>;
   }
   const view = viewOf(p, { orchards: here.orchards, years: here.years });
   const year = yearOfResult(p, lead, view);
@@ -241,15 +241,15 @@ export function Selections() {
       <Head states={states}>{crops.length > 1 && <div className="chips">{crops.map((c) => <button type="button" key={c} aria-pressed={c === crop} className={`chip ${c === crop ? "on" : ""}`} onClick={() => turn({ by: c, of: undefined })}>{index(p).crop.get(c)?.name}</button>)}</div>}</Head>
       <Table<PlantValue> label="Selections" rows={rows} keyOf={(x) => x.plant.id} hand={here.at ?? first?.plant} onHand={(x) => turn({ at: x.plant.id, of: of(x)?.id, by: crop }, true)} onOpen={(x) => go({ page: "project/plant", of: x.plant.id })} columns={[
         { name: "Plant", get: (x) => <Name of={ref("plant", x.plant.id)} /> }, { name: "Accession", get: (x) => (x.plant.accession ? <Name of={ref("accession", x.plant.accession)} /> : "") },
-        ...traits.map((t): Column<PlantValue> => ({ name: t.name, head: t === lead ? undefined : <span className="told">{t.name}<button type="button" className="bare" aria-label={`Hide ${t.name.toLowerCase()}`} data-tip="Hide" onClick={() => turn({ subject: columns.filter((x) => x !== t.id).join() }, true)}><X className="i" /></button></span>, get: (x) => { const y = values.get(t.id)?.all.get(x.plant.id); return y && y.n !== null ? <span className="swatch"><i style={{ background: values.get(t.id)?.paint(y) ?? undefined }} />{sayValue(p, t, y)}</span> : <span className="faint">{y?.blank === "Not measured" ? ofThing(states, ref("result", t.id)).map((s) => <Says key={s.key} s={s} plain />) : y?.blank ?? ""}</span>; } })),
-        { name: "Mark", get: (x) => { const z = of(x); return z ? <b className={MARK[z.mark]}>{z.mark}</b> : near(x) ? <span className="faint" data-tip={`Within ${sayGap(lead, lead.allowed)} of the last one kept`}>Close to the cut</span> : ""; } },
-        { name: "Why", get: (x) => of(x)?.why ?? "" }, { name: "By", get: (x) => { const z = of(x); return z ? <span data-tip={day(z.on)}>{personName(p, z.by)}</span> : ""; } },
+        ...traits.map((t): Column<PlantValue> => ({ name: t.name, head: t === lead ? undefined : <span className="told">{t.name}<button type="button" className="bare" aria-label={`Hide ${t.name.toLowerCase()}`} data-tip="Hide" onClick={() => turn({ subject: columns.filter((x) => x !== t.id).join() }, true)}><X className="i" /></button></span>, get: (x) => { const y = values.get(t.id)?.all.get(x.plant.id); return y && y.n !== null ? <span className="swatch"><i style={{ background: values.get(t.id)?.paint(y) ?? undefined }} />{sayValue(p, t, y)}</span> : <span className="faint">{y?.blank === "No value" ? ofThing(states, ref("result", t.id)).map((s) => <Says key={s.key} s={s} plain />) : y?.blank ?? ""}</span>; } })),
+        { name: "Mark", get: (x) => { const z = of(x); return z ? <b className={MARK[z.mark]}>{z.mark}</b> : near(x) ? <span className="faint" data-tip={`Within ${sayGap(lead, lead.allowed)} of the last one kept`}>Close to the threshold</span> : ""; } },
+        { name: "Note", get: (x) => of(x)?.why ?? "" }, { name: "By", get: (x) => { const z = of(x); return z ? <span data-tip={day(z.on)}>{personName(p, z.by)}</span> : ""; } },
       ]} />
     </div>
   );
 }
 
-const TO: Record<Export["to"], string> = { file: "A file", "field app": "The field app", "upload sheet": "An upload sheet", "plant database": "The plant database" };
+const TO: Record<Export["to"], string> = { file: "A file", "field app": "The field app", "upload table": "An upload table", "plant database": "The plant database" };
 export function Exports() {
   const { p, here, states } = useAll();
   const rows = needsFirst([...p.exports].sort((a, b) => (a.on < b.on ? 1 : -1)), states, (x) => ref("export", x.id));

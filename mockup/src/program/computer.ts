@@ -33,7 +33,7 @@ const next = (all: { id: string }[], letters: string): string => { let n = all.l
 const sceneOf = (p: Program, o: Orchard): Scene => p.subjects.find((s) => grows(o, s.crop) && !["nuts", "fruit", "aerial"].includes(s.scene))?.scene ?? (index(p).crop.get(o.crops[0])?.plant === "tree" ? "tree" : "row");
 const whichOrchard = (p: Program, first?: Orchard): Question[] => (p.orchards.length > 1 ? [{ id: "orchard", name: "Orchard", all: p.orchards.map((o) => ({ id: o.id, name: orchardName(p, o.id) })), given: (first ?? p.orchards[0]).id }] : []);
 /** Whether images are matched by the plots their files name, which they are unless a person says otherwise. */
-const MATCH: Question = { id: "match", name: "The files are named by their plots", all: [{ id: "yes", name: "Match them to the plants" }, { id: "no", name: "Leave them not matched" }], given: "yes" };
+const MATCH: Question = { id: "match", name: "Plot numbers in the file names", all: [{ id: "yes", name: "Match to the plants" }, { id: "no", name: "Do not match" }], given: "yes" };
 /** The first images of a program with none: one leaf of each of the first plots. */
 const FIRST_LEAVES = 48;
 
@@ -46,14 +46,14 @@ function photographs(p: Program): Offer {
   const name = `Phone, ${scene === "leaf" ? "Jul" : "Nov"} 14`;
   return {
     id: "phone", name, folder: true, about: `${n} images`, from: "computer", on: ["project/overview", "project/images", "annotate/image", "project/orchard", "project/orchards"],
-    finds: [{ words: "images", n }, { words: `Taken ${day(on)}` }, { words: "By a phone, 12 MP" }, ...(loose ? [{ words: "images state no date", n: loose, wrong: true }] : []), ...(o ? [] : [{ words: `Named by their plots, 1 to ${n}. They are matched once there is an orchard` }])],
-    asks: [...whichOrchard(p), ...(o ? [MATCH] : []), ...(loose ? [{ id: "dates", name: `The ${loose} with no date`, all: [{ id: "same", name: `Same day, ${day(on)}` }, { id: "none", name: "Leave them with none" }], given: "none" }] : [])],
+    finds: [{ words: "images", n }, { words: `Images taken ${day(on)}` }, { words: "Camera: phone, 12 MP" }, ...(loose ? [{ words: "images with no capture date", n: loose, wrong: true }] : []), ...(o ? [] : [{ words: `Plots 1 to ${n} in the file names. They match when an orchard is added` }])],
+    asks: [...whichOrchard(p), ...(o ? [MATCH] : []), ...(loose ? [{ id: "dates", name: `${loose} images with no capture date`, all: [{ id: "same", name: `Use ${day(on)}` }, { id: "none", name: "No capture date" }], given: "none" }] : [])],
     take: (a) => {
       const at = index(p).orchard.get(a.orchard ?? "") ?? o;
       const own = at ? alive(p, at).slice(0, n) : [];
       const taken = [...own, ...Array.from({ length: n }, (_, i): Plant => ({ id: `x-${i + 1}`, orchard: "", plot: i + 1, row: 0, col: i, block: 1, crop: "", accession: null, nth: 1, of: 1, state: "alive" })).slice(own.length)];
       const camera = p.cameras.find((k) => k.size[0] < k.size[1] && k.known) ?? cameraOf("k1", "Phone, 12 MP", [2400, 3200]);
-      const set = datasetOf(next(p.datasets, "d"), name, "Laptop", at?.crops ?? [], p.today);
+      const set = datasetOf(next(p.datasets, "d"), name, "This computer", at?.crops ?? [], p.today);
       const c: Capture = { id: next(p.captures, "c"), dataset: set.id, orchard: at?.id ?? "", day: on, camera: camera.id, from: "hand", scene, plants: [], each: 1, sides: 1, count: n, by: p.me ?? "", match: null, taken };
       const notes = new Map(p.notes);
       for (let i = 0; i < c.count; i += 1) notes.set(imageId(c.id, i), { unmatched: "never", undated: (a.dates === "none" && i % 4 === 3 && i > 10 && i < 11 + loose * 4) || undefined });
@@ -68,11 +68,11 @@ function fromApp(p: Program): Offer[] {
   const o = p.orchards.find((x) => x.crops.some((c) => index(p).crop.get(c)?.inApp)) ?? p.orchards[0];
   if (!p.app || !n || !o) return [];
   return [{
-    id: "app", name: "Images waiting in the field app", folder: true, about: `${n} images`, from: "app", on: ["project/images"],
-    finds: [{ words: "images", n }, { words: `In ${orchardName(p, o.id)}, taken ${day(later(p.today, -1))}` }, { words: "Each names its plant" }], asks: [],
+    id: "app", name: "New images in the field app", folder: true, about: `${n} images`, from: "app", on: ["project/images"],
+    finds: [{ words: "images", n }, { words: `In ${orchardName(p, o.id)}, taken ${day(later(p.today, -1))}` }, { words: "All matched to plants in the field app" }], asks: [],
     take: () => {
       const camera = p.cameras.find((k) => k.known) ?? cameraOf("k1", "Phone, 12 MP", [2400, 3200]);
-      const set = datasetOf(next(p.datasets, "d"), "From the field app", "Laptop", o.crops, p.today);
+      const set = datasetOf(next(p.datasets, "d"), "From the field app", "This computer", o.crops, p.today);
       const plants = alive(p, o).slice(0, n);
       const c: Capture = { id: next(p.captures, "c"), dataset: set.id, orchard: o.id, day: later(p.today, -1), camera: camera.id, from: "hand", scene: sceneOf(p, o), plants: plants.map((x) => x.id), each: 1, sides: 1, count: plants.length, by: p.me ?? "", match: "field app" };
       return { more: { datasets: [...p.datasets, set], captures: [...p.captures, c], cameras: p.cameras.includes(camera) ? p.cameras : [...p.cameras, camera], app: p.app && { ...p.app, waiting: 0 } }, of: ref("dataset", set.id), to: { page: "project/images", by: "image", of: c.id } };
@@ -87,19 +87,19 @@ function unlisted(p: Program, name: string): Orchard {
   return { ...orchards[orchards.length - 1], listed: false };
 }
 function flight(p: Program): Offer {
-  const o = p.orchards.find((x) => p.traits.some((t) => t.kind === "3D size" && grows(x, t.crop))) ?? p.orchards[0];
+  const o = p.orchards.find((x) => p.traits.some((t) => t.kind === "height or volume" && grows(x, t.crop))) ?? p.orchards[0];
   const on: Day = "2026-11-13";
   return {
-    id: "flight", name: "Flight, Nov 13", folder: true, about: "Images and what was made of them", from: "computer", on: ["project/orchard", "project/images"],
-    finds: [{ words: "images from a drone", n: 640 }, { words: "orthomosaic, 2.5 cm", n: 1 }, { words: "surface model", n: 1 }, { words: "point cloud", n: 1 }, { words: `Flown ${day(on)}` }, { words: `Map system ${o?.map || UTM}` }],
+    id: "flight", name: "Flight, Nov 13", folder: true, about: "Images, orthomosaic, surface model, point cloud", from: "computer", on: ["project/orchard", "project/images"],
+    finds: [{ words: "images from a drone", n: 640 }, { words: "orthomosaic, 2.5 cm", n: 1 }, { words: "surface model", n: 1 }, { words: "point cloud", n: 1 }, { words: `Flight, ${day(on)}` }, { words: `Coordinate system ${o?.map || UTM}` }],
     asks: [
-      { id: "orchard", name: "Orchard", all: [...p.orchards.map((x) => ({ id: x.id, name: orchardName(p, x.id) })), { id: "new", name: "One not here yet" }], given: o?.id ?? "new" },
-      { id: "name", name: "Its name", when: (a) => a.orchard === "new" }, { id: "above", name: "Heights in the surface model are above", all: [{ id: "sea level", name: "Sea level" }, { id: "ground", name: "The ground" }], note: "The file does not say" }],
+      { id: "orchard", name: "Orchard", all: [...p.orchards.map((x) => ({ id: x.id, name: orchardName(p, x.id) })), { id: "new", name: "Another orchard" }], given: o?.id ?? "new" },
+      { id: "name", name: "Name", when: (a) => a.orchard === "new" }, { id: "above", name: "Heights above", all: [{ id: "sea level", name: "Sea level" }, { id: "ground", name: "Ground" }], note: "Not stated in the file" }],
     take: (a) => {
       const fresh = a.orchard === "new" ? unlisted(p, a.name) : null;
       const at = fresh ?? (index(p).orchard.get(a.orchard) as Orchard);
       const camera = p.cameras.find((k) => /drone/i.test(k.name)) ?? cameraOf(next(p.cameras, "k"), "Drone, 45 MP", [3200, 2400]);
-      const set = datasetOf(next(p.datasets, "d"), "Flight, Nov 13", "Laptop", at.crops, p.today);
+      const set = datasetOf(next(p.datasets, "d"), "Flight, Nov 13", "This computer", at.crops, p.today);
       const f = { id: next(p.flights, "fl"), dataset: set.id, day: on, n: 1, orchards: [at.id], camera: camera.id, outside: [] };
       const plants = alive(p, at).map((x) => x.id);
       const c: Capture = { id: next(p.captures, "c"), dataset: set.id, orchard: at.id, day: on, camera: camera.id, from: "drone", scene: "aerial", plants, each: 12, sides: 1, count: 640, flight: f.id, by: p.me ?? "", match: "position" };
@@ -110,7 +110,7 @@ function flight(p: Program): Offer {
   };
 }
 
-const COLUMNS = ["Plot", "Row", "Place in the row", "Accession", "Nothing"].map((name) => ({ id: name, name }));
+const COLUMNS = ["Plot", "Row", "Position", "Accession", "Nothing"].map((name) => ({ id: name, name }));
 /** A table of plants: accessions for an orchard that was typed in, or an orchard of its own. */
 function plantsTable(p: Program): Offer[] {
   if (p.databases.length) return [];
@@ -118,9 +118,9 @@ function plantsTable(p: Program): Offer[] {
   const n = bare ? alive(p, bare).length : 120;
   const crop = p.crops[0]?.id ?? "";
   return [{
-    id: "plants", name: "plants.csv", folder: false, about: `${n} rows`, from: "computer", on: ["project/orchards", "project/orchard"],
-    finds: [{ words: "plants", n }, { words: "accessions", n: 12 }, bare ? { words: `For ${bare.name}, whose plants have no accession` } : { words: "An orchard that is not here yet: East Slope" }],
-    asks: [{ id: "acc_no", name: "The column acc_no is", all: COLUMNS, note: "plot, row and col were matched by their names" }, ...(waiting(p).length && !bare ? [{ ...MATCH, name: `${waiting(p).reduce((k, c) => k + c.count, 0)} images here are named by their plots` }] : [])],
+    id: "plants", name: "plants.csv", folder: false, about: `${n} plants`, from: "computer", on: ["project/orchards", "project/orchard"],
+    finds: [{ words: "plants", n }, { words: "accessions", n: 12 }, bare ? { words: `${bare.name}: plants with no accession` } : { words: "New orchard: East Slope" }],
+    asks: [{ id: "acc_no", name: "Column acc_no", all: COLUMNS, note: "The other columns are matched by name" }, ...(waiting(p).length && !bare ? [{ ...MATCH, name: `${waiting(p).reduce((k, c) => k + c.count, 0)} images with plot numbers in the file names` }] : [])],
     why: undefined,
     take: (a) => {
       const named = a.acc_no === "Accession";
@@ -137,8 +137,8 @@ function positions(p: Program): Offer[] {
   if (!o) return [];
   const n = alive(p, o).length;
   return [{
-    id: "positions", name: "positions.gpkg", folder: false, about: `${n.toLocaleString("en-US")} points`, from: "computer", on: ["project/orchard"],
-    finds: [{ words: "positions", n }, { words: `For ${orchardName(p, o.id)}` }, { words: o.placed ? "0.1 m from the ones held, in the middle" : "The orchard has none yet" }, { words: "points near no plant", n: 2, wrong: true }], asks: [],
+    id: "positions", name: "positions.gpkg", folder: false, about: `${n.toLocaleString("en-US")} positions`, from: "computer", on: ["project/orchard"],
+    finds: [{ words: "positions", n }, { words: `For ${orchardName(p, o.id)}` }, { words: o.placed ? "Median 0.1 m from the positions here" : "No positions yet" }, { words: "positions match no plant", n: 2, wrong: true }], asks: [],
     take: () => ({ more: { orchards: p.orchards.map((x) => (x === o ? { ...x, placed: true, changed: undefined } : x)) }, of: ref("orchard", o.id), to: { page: "project/orchard", of: o.id } }),
   }];
 }
@@ -150,7 +150,7 @@ function labelsFile(p: Program): Offer[] {
   const images = Array.from({ length: Math.min(30, c.count) }, (_, i) => Math.floor((i * c.count) / Math.min(30, c.count)));
   return [{
     id: "labels", name: "labels.json", folder: false, about: "COCO", from: "computer", on: ["annotate/labels", "annotate/image"],
-    finds: [{ words: "images with labels", n: images.length }, { words: `Subject ${withCrop(p, s).toLowerCase()}` }, { words: `On ${day(c.day)}, ${orchardName(p, c.orchard)}` }, { words: "rows name an image that is not here", n: 2, wrong: true }], asks: [],
+    finds: [{ words: "images with labels", n: images.length }, { words: `Subject ${withCrop(p, s).toLowerCase()}` }, { words: `On ${day(c.day)}, ${orchardName(p, c.orchard)}` }, { words: "table rows match no image", n: 2, wrong: true }], asks: [],
     take: () => {
       const had = p.labelings.find((l) => l.capture === c.id && l.subject === s.id);
       const of = had?.id ?? `l-${s.id}-${c.id}`;
@@ -169,17 +169,17 @@ function measurements(p: Program): Offer {
   const first = all.find((t) => t.unit) ?? all[0];
   const rows = first ? p.plants.filter((x) => x.crop === first.crop && x.state === "alive" && x.nth === 1).slice(0, 60) : [];
   return {
-    id: "measurements", name: "calipers.csv", folder: false, about: "63 rows", from: "computer", on: ["project/reference", "project/trait"], why: first ? undefined : "Add a trait first, so the numbers have one to go to",
-    finds: [{ words: "plants measured", n: rows.length }, { words: `Measured ${day("2026-10-30")}` }, { words: "Numbers write a comma for a decimal, as 12,4" }, { words: "rows match no plant", n: 3, wrong: true }],
-    asks: first ? [{ id: "trait", name: "The column value is", all: all.slice(0, 6).map((t) => ({ id: t.id, name: withCrop(p, t) })), given: first.id }, { id: "unit", name: "Its unit", all: UNITS, note: "The file does not say" }] : [],
+    id: "measurements", name: "calipers.csv", folder: false, about: "63 measurements", from: "computer", on: ["project/reference", "project/trait"], why: first ? undefined : "Add a trait first",
+    finds: [{ words: "plants with a value", n: rows.length }, { words: `Taken ${day("2026-10-30")}` }, { words: "Decimal comma, as 12,4" }, { words: "table rows match no plant", n: 3, wrong: true }],
+    asks: first ? [{ id: "trait", name: "Column value", all: all.slice(0, 6).map((t) => ({ id: t.id, name: withCrop(p, t) })), given: first.id }, { id: "unit", name: "Unit", all: UNITS, note: "Not stated in the file" }] : [],
     take: (a) => {
       const t = index(p).trait.get(a.trait) ?? first;
       const own = p.plants.filter((x) => x.crop === t.crop && x.state === "alive" && x.nth === 1).slice(0, 60);
       const id = next(p.references, "t");
       const unit = a.unit === "None" ? "" : a.unit;
-      const r = { id, name: `${t.name}, calipers`, trait: t.id, on: "2026-10-30", by: p.me ?? "", unit: unit || null, source: "table" as const, rows: own.map((x, i) => ({ plant: x.id, value: Number(((t.mean || 12) + spread(seedOf(x.accession ?? x.id), 3) * (t.between || 2) + spread(seedOf(x.id), i) * (t.within || 1)).toFixed(1)) })), unmatched: ["77-B", "1204", "blank"] };
+      const r = { id, name: t.name, trait: t.id, on: "2026-10-30", by: p.me ?? "", unit: unit || null, source: "table" as const, rows: own.map((x, i) => ({ plant: x.id, value: Number(((t.mean || 12) + spread(seedOf(x.accession ?? x.id), 3) * (t.between || 2) + spread(seedOf(x.id), i) * (t.within || 1)).toFixed(1)) })), unmatched: ["77-B", "1204", "blank"] };
       const needs = !methodNow(p, t.id);
-      const methods = needs ? [...p.methods, { ...methodOf(t, { ...t, how: "field", subject: null, of: [] } as never, [], p.subjects, null, 1, { by: p.me ?? "", on: p.today }), steps: ["Read from a table"] }] : p.methods;
+      const methods = needs ? [...p.methods, { ...methodOf(t, { ...t, how: "field", subject: null, of: [] } as never, [], p.subjects, null, 1, { by: p.me ?? "", on: p.today }), steps: ["Import from a table"] }] : p.methods;
       return { more: { references: [...p.references, r], methods }, of: ref("reference", id), to: { page: "project/reference", of: id } };
     },
   };
@@ -190,9 +190,9 @@ function models(p: Program): Offer[] {
     const t = p.traits.find((x) => x.subject && ["model", "custom"].includes(methodNow(p, x.id)?.how ?? "")) ?? p.traits.find((x) => x.subject);
     const s = t?.subject ? index(p).subject.get(t.subject) : undefined;
     return {
-      id: record ? "model" : "model bare", name: record ? "model-2025" : "weights.pt", folder: record, about: record ? "A model with its record" : "A model with no record", from: "computer", on: ["training/models", "annotate/image"], why: t && s ? undefined : "Add a subject it finds first",
-      finds: record ? [{ words: "model, 168 MB", n: 1 }, { words: s ? `Finds ${withCrop(p, s).toLowerCase()}` : "" }, { words: "Its training data and its scores are with it" }] : [{ words: "model, 168 MB", n: 1 }, { words: "No record of what it was trained on", wrong: true }, { words: "For looking only: it cannot be the one in use" }],
-      asks: record || p.subjects.length < 2 ? [] : [{ id: "subject", name: "What it finds", all: p.subjects.slice(0, 6).map((x) => ({ id: x.id, name: withCrop(p, x) })), given: s?.id }],
+      id: record ? "model" : "model bare", name: record ? "model-2025" : "weights.pt", folder: record, about: record ? "A model with its record" : "A model with no record", from: "computer", on: ["training/models", "annotate/image"], why: t && s ? undefined : "Add a subject first",
+      finds: record ? [{ words: "model, 168 MB", n: 1 }, { words: s ? `Trained on ${withCrop(p, s).toLowerCase()}` : "" }, { words: "Training data and score included" }] : [{ words: "model, 168 MB", n: 1 }, { words: "No record of its training data", wrong: true }, { words: "View only, imported with no record" }],
+      asks: record || p.subjects.length < 2 ? [] : [{ id: "subject", name: "Subject it predicts", all: p.subjects.slice(0, 6).map((x) => ({ id: x.id, name: withCrop(p, x) })), given: s?.id }],
       take: (a) => {
         const of = index(p).subject.get(a.subject ?? "") ?? s;
         const own = p.traits.find((x) => x.subject === of?.id) ?? t;
@@ -213,8 +213,8 @@ function fromProjects(p: Program, names: Names): Offer[] {
     const fresh = lent.map((t) => ({ ...t, id: `${t.id}-from`, subject: t.subject && `${t.subject}-from`, value: t.value && `${t.value}-from`, confirmed: null }));
     const own = p.subjects.some((s) => s.id === `${subjects[0].id}-from`);
     return {
-      id: x.id, name: x.name, folder: true, about: `${lent.length} traits, ${subjects.length} subjects`, from: "project", on: ["project/traits", "annotate/subjects"], why: own ? "Its traits are here already" : undefined,
-      finds: [{ words: "traits", n: lent.length }, { words: fresh.map((t) => t.name).join(", ") }, { words: "subjects with their values and keys", n: subjects.length }, { words: "Each trait waits for your confirmation here" }], asks: [],
+      id: x.id, name: x.name, folder: true, about: `${lent.length} traits, ${subjects.length} subjects`, from: "project", on: ["project/traits", "annotate/subjects"], why: own ? "Its traits are imported" : undefined,
+      finds: [{ words: "traits", n: lent.length }, { words: fresh.map((t) => t.name).join(", ") }, { words: "subjects with classes and keys", n: subjects.length }, { words: "Traits not confirmed here yet" }], asks: [],
       take: () => ({
         more: {
           crops: p.crops.some((c) => c.id === crop?.id) || !crop ? p.crops : [...p.crops, { ...crop, database: null, inApp: false, found: true }],

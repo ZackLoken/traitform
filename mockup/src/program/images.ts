@@ -65,12 +65,12 @@ export const datasetOf = (id: string, name: string, place: string, crops: string
   id, name, folder: `${place}/${name}`, place, crops, read, state: "here",
 });
 
-/** The samples of a bench capture: one tray to an image, each of a plant but for the last few, which are of an accession alone. */
-export function traysOf(c: Capture, plants: Map<string, Plant>, picked: Day, loose: number): Sample[] {
+/** The samples of a bench capture: one sample to an image, each of a plant but for the last few, which are of an accession alone. */
+export function traysOf(c: Capture, plants: Map<string, Plant>, collected: Day, loose: number): Sample[] {
   return Array.from({ length: c.count }, (_, i) => {
     const plant = plants.get(plantsOn(c, i)[0]) as Plant;
     const alone = i >= c.count - loose;
-    return { id: `s-${c.id}-${i + 1}`, n: (i % c.sides) + 1, plant: alone ? null : plant.id, accession: plant.accession, orchard: c.orchard, picked, capture: c.id, i };
+    return { id: `s-${c.id}-${i + 1}`, n: (i % c.sides) + 1, plant: alone ? null : plant.id, accession: plant.accession, orchard: c.orchard, collected, capture: c.id, i };
   });
 }
 

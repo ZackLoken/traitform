@@ -18,7 +18,7 @@ function named(p: Program): Hit[] {
     ...p.traits.map((t) => hit(ref("trait", t.id), `Trait, ${crop.get(t.crop)?.name}`, t.name)),
     ...p.orchards.map((o) => hit(ref("orchard", o.id), "Orchard")), ...p.accessions.map((a) => hit(ref("accession", a.id), `Accession, ${crop.get(a.crop)?.name}`)), ...p.families.map((f) => hit(ref("family", f.id), "Family")),
     ...p.subjects.map((s) => hit(ref("subject", s.id), "Subject")), ...p.models.map((m) => hit(ref("model", m.id), "Model")), ...p.runs.map((r) => hit(ref("run", r.id), "Training run")), ...p.datasets.map((d) => hit(ref("dataset", d.id), "Dataset")),
-    ...p.rasters.map((r) => hit(ref("raster", r.id), "Map")), ...p.references.map((r) => hit(ref("reference", r.id), "Reference measurements")), ...p.exports.map((x) => hit(ref("export", x.id), "Export")), ...p.people.map((x) => hit(ref("person", x.id), "Person")), ...p.files.map((f) => hit(ref("file", f.id), "File")),
+    ...p.rasters.map((r) => hit(ref("raster", r.id), r.kind)), ...p.references.map((r) => hit(ref("reference", r.id), "Reference measurements")), ...p.exports.map((x) => hit(ref("export", x.id), "Export")), ...p.people.map((x) => hit(ref("person", x.id), "Person")), ...p.files.map((f) => hit(ref("file", f.id), "File")),
     ...p.plants.filter((x) => x.state !== "replaced").map((x) => hit(ref("plant", x.id), orchardName(p, x.orchard), plotName(x))),
   ];
 }
@@ -58,12 +58,12 @@ export function Search() {
         <Dialog.Content className="finder" aria-describedby={undefined} data-pane="search">
           <Dialog.Title className="hidden">Search</Dialog.Title>
           <input
-            autoFocus aria-label="Search" placeholder="A plot, an accession, an image, a trait, a command" value={typed} onChange={(e) => { setTyped(e.target.value); setAt(0); }}
+            autoFocus aria-label="Search" placeholder="Search plots, accessions, images, traits, commands" value={typed} onChange={(e) => { setTyped(e.target.value); setAt(0); }}
             onKeyDown={(e) => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setAt((n) => Math.max(0, Math.min(hits.length - 1, n + (e.key === "ArrowDown" ? 1 : -1)))); } if (e.key === "Enter") pick(hits[at]); }}
           />
-          <div className="hits" role="listbox" aria-label="Found">
+          <div className="hits" role="listbox" aria-label="Results">
             {hits.map((h, i) => <button type="button" role="option" aria-selected={i === at} aria-disabled={h.why ? true : undefined} data-tip={h.why ? h.name : undefined} data-why={h.why ?? undefined} key={h.key} className={`row ${i === at ? "on" : ""} ${h.why ? "hid" : ""}`} onPointerMove={() => setAt(i)} onClick={() => pick(h)}><span>{h.name}</span><span className="n">{h.what}</span></button>)}
-            {!hits.length && <div className="none-yet">Nothing has that name</div>}
+            {!hits.length && <div className="none-yet">Nothing matches</div>}
           </div>
         </Dialog.Content>
       </Dialog.Portal>

@@ -186,9 +186,9 @@ async function byTwo(seat: Seat, line: Say): Promise<void> {
   const told = await seat.page.evaluate((x) => (document.querySelector("[data-page]") as HTMLElement).innerText.includes(x), `${found.me} labeled this image`);
   await me.key("b"); await box(300); await box(900); await me.key("Escape"); await me.key("Enter");
   await me.open(to);
-  const apart = await seat.page.locator(".answers [data-command='Use this']").count();
+  const apart = await seat.page.locator(".answers [data-command='Use this answer']").count();
   if (!apart) { line(name, seen ? `the second sees ${seen} items` : "the two are not laid side by side"); return; }
-  await seat.page.locator(".answers [data-command='Use this']").nth(1).click(); await seat.settle();
+  await seat.page.locator(".answers [data-command='Use this answer']").nth(1).click(); await seat.settle();
   await me.open(to);
   line(name, seen ? `the second sees ${seen} items` : !told ? "the second is not told why nothing shows" : await mine() !== 2 ? "taking the second's did not put their labels on the image" : await seat.page.locator(".answers").count() ? "it is still open" : null);
 }

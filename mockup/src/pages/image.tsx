@@ -19,14 +19,14 @@ import { Empty, Next, useAll } from "./kit";
 
 /** One image on the canvas, with its tools, its layers and the strip that goes through what is drawn on it. */
 
-const TOOLS: CommandName[][] = [["Select", "Pan"], ["Box", "Polygon", "Point", "Freehand", "Snap", "Cut", "Add point", "Remove point", "Merge boxes"], ["Delete"]];
+const TOOLS: CommandName[][] = [["Select", "Pan"], ["Box", "Polygon", "Point", "Freehand", "Snap", "Cut", "Add vertex", "Remove vertex", "Merge boxes"], ["Delete"]];
 export const Tools = ({ of = TOOLS, f }: { of?: CommandName[][]; f?: Front | null }) => <div className="tools" data-tools>{of.map((group, i) => <div key={i}>{group.map((x) => <Command key={x} name={x} look="icon" />)}</div>)}{f && <OtherShape f={f} />}</div>;
 /** The other shapes there are, for one that the method in hand does not ask for. */
 function OtherShape({ f }: { f: Front }) {
   const asked = shapeOf(f.p, f.s);
   return (
-    <Menu label="Label in another shape" className="cmd icon" tip="Label in another shape" face={<Ellipsis className="i" />}>
-      {(close) => [...SHAPES].sort((a, b) => +(b.id === asked) - +(a.id === asked)).map((x) => <MenuItem key={x.id} name={upper(x.many)} keys={x.id === asked ? "its method" : undefined} checked={x.id === f.shape} why={x.id === "whole image" && f.s.values.length < 2 ? "It has no values to give an image" : null} onPick={() => { close(); paint({ as: x.id === asked ? null : { subject: f.s.id, shape: x.id }, tool: "Select" }); }} />)}
+    <Menu label="Label as" className="cmd icon" tip="Label as" face={<Ellipsis className="i" />}>
+      {(close) => [...SHAPES].sort((a, b) => +(b.id === asked) - +(a.id === asked)).map((x) => <MenuItem key={x.id} name={upper(x.many)} keys={x.id === asked ? "its method" : undefined} checked={x.id === f.shape} why={x.id === "whole image" && f.s.values.length < 2 ? "Add classes to label a whole image" : null} onPick={() => { close(); paint({ as: x.id === asked ? null : { subject: f.s.id, shape: x.id }, tool: "Select" }); }} />)}
     </Menu>
   );
 }
@@ -96,7 +96,7 @@ function AddLayer({ f }: { f: Front }) {
           {models.map((m) => <MenuItem key={m.id} name={`Model ${m.n}`} keys="Predictions" onPick={() => add(m.id, close)} />)}
           {out.map((q) => <MenuItem key={q.id} name={nameOf(f.p, ref("proposals", q.id))} keys="Proposals" onPick={() => add(q.id, close)} />)}
           {[...versions].reverse().map((v) => <MenuItem key={v.n} name={`Version ${v.n}, ${personName(f.p, v.by)}, ${day(v.on)}`} keys="Labels" onPick={() => add(`v:${l?.id}/${v.n}`, close)} />)}
-          {models.length + out.length + versions.length === 0 && <p className="menu-none">Every layer of this image is here</p>}
+          {models.length + out.length + versions.length === 0 && <p className="menu-none">All layers are shown</p>}
         </>
       )}
     </Menu>
@@ -104,7 +104,7 @@ function AddLayer({ f }: { f: Front }) {
 }
 
 /** How many a layer draws, and how many of them still wait for a person where some do not. */
-const leftOf = (x: Layer): string => { const open = x.shapes.filter((y) => !y.review).length; const n = x.shapes.length; return x.kind === "earlier" || open === n ? String(n) : open ? `${open} left of ${n}` : `${n} rejected`; };
+const leftOf = (x: Layer): string => { const open = x.shapes.filter((y) => !y.review).length; const n = x.shapes.length; return x.kind === "earlier" || open === n ? String(n) : open ? `${open} of ${n} not reviewed` : `${n} rejected`; };
 /** How many of the labels lie on one plant of an image, or of what the last model found where nothing is labeled. */
 function toldOf(f: Front, plant: string): { from: "label" | "prediction" | null; n: number } {
   const on = (x?: Layer) => x?.shapes.filter((y) => plantOf(f, y) === plant).length ?? 0;
@@ -156,7 +156,7 @@ function LayerList({ f, states }: { f: Front; states: State[] }) {
       {of("proposals").map((x) => row(x, ofThing(states, ref("proposals", x.id)).map((z) => <Says key={z.key} s={z} plain />)))}
       {of("predictions").length > 0 && <div className="row group">{!whole && <EyeAt of="predictions" name="predictions" />}Predictions</div>}
       {of("predictions").map((x) => row(x, ofThing(states, ref("model", x.id)).slice(0, 1).map((z) => <Says key={z.key} s={z} plain />)))}
-      {!whole && of("predictions").some((x) => x.ran) && <label className="row deep sure"><span>{`From ${sure.toFixed(2)}`}</span><input type="range" min={0.5} max={0.95} step={0.05} value={sure} aria-label="Lowest confidence shown" onChange={(e) => paint({ sure: Number(e.target.value) })} /></label>}
+      {!whole && of("predictions").some((x) => x.ran) && <label className="row deep sure"><span>{`From ${sure.toFixed(2)}`}</span><input type="range" min={0.5} max={0.95} step={0.05} value={sure} aria-label="Confidence threshold" onChange={(e) => paint({ sure: Number(e.target.value) })} /></label>}
       {image.plants.length > 1 && <div className={`row group ${at === "plants" ? "on" : ""}`}><button type="button" className="give" aria-pressed={at === "plants"} onClick={() => turn({ at: at === "plants" ? undefined : "plants" }, true)}>Plants</button><span className="n">{image.plants.length}</span></div>}
       {image.plants.length > 1 && image.plants.length <= 6 && image.plants.map((x) => { const { from, n } = toldOf(f, x); return <div key={x} className="row deep" data-of-plant={x}><Name of={ref("plant", x)}>{plotName(index(p).plant.get(x) as never)}</Name><span className="n">{whole ? "" : from ? several(n, from) : ""}</span></div>; })}
     </section>
@@ -171,10 +171,10 @@ function Answers({ f, states }: { f: Front; states: State[] }) {
   const pair = answersOn(f.p, l, f.image.i);
   const drew = [f.layers[0], f.layers.find((x) => x.by)].map((x) => several(x?.shapes.length ?? 0, "label"));
   return (
-    <section className="answers" aria-label="Two answers">
+    <section className="answers" aria-label="Disagreement">
       {ofPage(states).filter((x) => x.key === "Review/one image two people differ on").map((x) => <Says key={x.key} s={x} bare />)}
-      {[l.by, l.second.by].map((id, i) => { const v = pair && f.s.values.find((x) => x.id === pair[i]); return <div key={id} className="row">{v && <i className="key" style={{ background: v.color }}>{v.key}</i>}<Who id={id} />{!pair && <span className="soft">{drew[i]}</span>}<span className="grow" /><Command name="Use this" on={ref("person", id)} look="small" /></div>; })}
-      {l.second.open > 1 && <button type="button" role="checkbox" aria-checked={all} className="tick" onClick={() => paint({ all: !all })}><i className="box" /><span>{`For all ${l.second.open} left`}</span></button>}
+      {[l.by, l.second.by].map((id, i) => { const v = pair && f.s.values.find((x) => x.id === pair[i]); return <div key={id} className="row">{v && <i className="key" style={{ background: v.color }}>{v.key}</i>}<Who id={id} />{!pair && <span className="soft">{drew[i]}</span>}<span className="grow" /><Command name="Use this answer" on={ref("person", id)} look="small" /></div>; })}
+      {l.second.open > 1 && <button type="button" role="checkbox" aria-checked={all} className="tick" onClick={() => paint({ all: !all })}><i className="box" /><span>{`Use for all ${l.second.open}`}</span></button>}
     </section>
   );
 }
@@ -200,7 +200,7 @@ function ItemProps({ f, item, states }: { f: Front; item: Item; states: State[] 
 function FlagText({ id, text, by }: { id: string; text: string; by: string }) {
   const [now, setNow] = useState(text);
   useEffect(() => setNow(text), [id, text]);
-  return <div className="flag-text"><FlagIcon className="i" /><input className="typed" data-flag={id} aria-label="What is the question" placeholder={`${by} flagged it. Why?`} value={now} onChange={(e) => setNow(e.target.value)} onBlur={() => { if (now !== text) sayFlag(id, now); }} onKeyDown={(e) => { if (e.key === "Enter" || e.key === "Escape") { e.preventDefault(); e.currentTarget.blur(); } }} /></div>;
+  return <div className="flag-text"><FlagIcon className="i" /><input className="typed" data-flag={id} aria-label="Add a note" placeholder={`${by} flagged it. Why?`} value={now} onChange={(e) => setNow(e.target.value)} onBlur={() => { if (now !== text) sayFlag(id, now); }} onKeyDown={(e) => { if (e.key === "Enter" || e.key === "Escape") { e.preventDefault(); e.currentTarget.blur(); } }} /></div>;
 }
 function ImageProps({ f }: { f: Front }) {
   const { p, c, image } = f;
@@ -209,7 +209,7 @@ function ImageProps({ f }: { f: Front }) {
   return (
     <>
       <Row name="Plants">{image.plants.length ? image.plants.slice(0, 4).map((x) => <Name key={x} of={ref("plant", x)}>{plotName(index(p).plant.get(x) as never)}</Name>) : "None"}{!r && p.plants.length > 0 && <Command name="Set plant" on={ref("image", image.id)} look="icon" />}</Row>
-      <Row name="Orchard">{c.orchard ? <Name of={ref("orchard", c.orchard)}>{orchardName(p, c.orchard)}</Name> : "None yet"}</Row>{r ? <><Row name="Flight"><Name of={ref("flight", r.flight)} /></Row><Row name="Detail">{`${r.cm} cm to the pixel`}</Row><Row name="Map system">{r.map ?? "Not stated"}</Row></> : <Row name="Camera"><Name of={ref("camera", c.camera)} /></Row>}<Row name="Taken by"><Name of={ref("person", c.by)} /></Row>
+      <Row name="Orchard">{c.orchard ? <Name of={ref("orchard", c.orchard)}>{orchardName(p, c.orchard)}</Name> : "None yet"}</Row>{r ? <><Row name="Flight"><Name of={ref("flight", r.flight)} /></Row><Row name="Scale">{`${r.cm} cm per pixel`}</Row><Row name="Coordinate system">{r.map ?? "Not stated"}</Row></> : <Row name="Camera"><Name of={ref("camera", c.camera)} /></Row>}<Row name="Taken by"><Name of={ref("person", c.by)} /></Row>
       {own && <FlagText id={own.id} text={own.text} by={personName(p, own.by)} />}
     </>
   );
@@ -246,7 +246,7 @@ function Strip({ f }: { f: Front }) {
       <div className="side">{(!f.whole || f.items.length > 0) && <>
         <Command name="Previous item" look="icon" /><Command name="Next item" look="icon" />
         <span className="count-of" data-count-of>{f.item ? <><b>{f.item.n}</b>{` of ${f.items.length}`}</> : several(heldTo(f, only).length, "item")}</span>
-        <Menu label="Items to step through" className="name" tip="Items to step through" face={<>{filters.find((x) => x.id === only)?.name ?? "All"}<ChevronDown className="i" /></>}>
+        <Menu label="Show next" className="name" tip="Show next" face={<>{filters.find((x) => x.id === only)?.name ?? "All"}<ChevronDown className="i" /></>}>
           {(close) => all.map((x) => <MenuItem key={x.id ?? "all"} name={x.name} keys={String(f.items.filter(x.has).length)} checked={x.id === only} onPick={() => { close(); paint({ only: x.id }); const first = f.items.find(x.has); if (x.id && first && !(f.item && x.has(f.item))) turn({ at: first.x.id }, true); }} />)}
         </Menu>
         <Command name="Previous flag" look="icon" /><Command name="Next flag" look="icon" /></>}
@@ -291,7 +291,7 @@ export function Canvas() {
         <Needs all={said.filter((x) => asksFor(x) && !told.includes(x.key))} />
         <div className="facts low">{pull("Completed/one").concat(pull("Completed/none")).map((x) => <span key={x.key} className={`fact ${x.key === "Completed/one" ? "good" : ""}`}><Says s={x} plain bare /></span>)}</div>
         {!f && <Next step={stepToSubject(p)} />}
-        {alone && <p className="soft">{`${personName(p, l?.by ?? "")} labeled this image. You were asked to do it by yourself, so nothing of theirs is shown until all of yours are done.`}</p>}
+        {alone && <p className="soft">{`${personName(p, l?.by ?? "")} labeled this image. Their labels are shown when you complete all images.`}</p>}
         {f && <Answers f={f} states={states} />}
         {f && <LayerList f={f} states={states} />}
         <section className="props">

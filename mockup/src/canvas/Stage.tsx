@@ -13,8 +13,8 @@ import { type Front, tintsOf } from "./view";
 const points = (all: Point[]): string => all.map((x) => x.join(",")).join(" ");
 /** What to do with the tool in hand, for a tool a click alone does not explain. */
 const HINTS: Record<string, string> = {
-  Polygon: "Click each corner, then Enter to close it", Freehand: "Draw round it without letting go", Point: "Click each one", Cut: "Draw a line right across the shape in hand", "Add point": "Click the edge of the shape in hand",
-  "Remove point": "Click a point of the shape in hand", "Set scale": "Draw a line as long as something you know the size of",
+  Polygon: "Click to add each vertex, Enter to close", Freehand: "Drag along the edge", Point: "Click to add", Cut: "Drag a line across the selected item", "Add vertex": "Click the edge of the selected polygon",
+  "Remove vertex": "Click a vertex to remove it", "Set scale": "Drag along an item of known size",
 };
 
 /** The image as large as it goes, with every layer that is on drawn over it, and what a hand does to it. */
@@ -186,7 +186,7 @@ function Length({ left, top, k, w, h }: { left: number; top: number; k: number; 
   const [x, y] = [left + Math.max(draft.a[0], draft.b[0]) * k + 12, top + ((draft.a[1] + draft.b[1]) / 2) * k];
   return (
     <div className="length" data-length style={{ left: Math.min(w - 220, x), top: Math.max(8, Math.min(h - 50, y - 20)) }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); save(); } if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); dropAll(); } }}>
-      <input ref={text} aria-label="How long it is, in mm" inputMode="decimal" autoComplete="off" /><span>mm</span>
+      <input ref={text} aria-label="Size in mm" inputMode="decimal" autoComplete="off" /><span>mm</span>
       <button type="button" className="cmd main" onClick={save}><span>Save</span></button>
     </div>
   );

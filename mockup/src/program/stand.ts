@@ -7,7 +7,7 @@ import type { Orchard, Plant, Program } from "./types";
 
 /** How far a plant's crown reaches from its trunk, in meters. */
 export function crownOf(p: Program, x: Plant, o: Orchard): number {
-  const t = p.traits.find((y) => y.kind === "3D size" && y.crop === x.crop);
+  const t = p.traits.find((y) => y.kind === "height or volume" && y.crop === x.crop);
   const big = t ? Math.min(1.3, truthOf(p, t, x, Number(p.today.slice(0, 4))) / t.mean) : 1;
   return Math.min(...o.apart) * (0.34 + noise(seed(x.id), 2) * 0.2) * big;
 }

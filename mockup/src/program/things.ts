@@ -54,12 +54,12 @@ function called(p: Program, { kind, id }: Ref): string {
     case "camera": return at.camera.get(id)?.name || "Unknown camera";
     case "image": return imageOf(p, id)?.name ?? "";
     case "raster": { const r = at.raster.get(id); return r ? `${r.kind}, ${day(r.day)}, ${orchardName(p, r.orchard)}` : ""; }
-    case "sample": { const s = at.sample.get(id); return s ? `Sample ${s.n}, picked ${day(s.picked)}` : ""; }
+    case "sample": { const s = at.sample.get(id); return s ? `Sample ${s.n}, collected ${day(s.collected)}` : ""; }
     case "plan": { const x = find(p.capturePlans, id); return x ? `${day(x.day)}, ${orchardName(p, x.orchard)}` : ""; }
     case "subject": { const s = at.subject.get(id); return s ? withCrop(p, s) : ""; }
     case "trait": case "result": { const t = at.trait.get(id); return t ? withCrop(p, t) : ""; }
     case "method": { const m = at.method.get(id); return m ? `Method ${m.version}, ${nameOf(p, ref("trait", m.trait))}` : ""; }
-    case "labeling": { const l = find(p.labelings, id); return l ? `${nameOf(p, ref("subject", l.subject))} on ${nameOf(p, ref("capture", l.capture)).replace(/^Ortho/, "the ortho")}` : ""; }
+    case "labeling": { const l = find(p.labelings, id); return l ? `${nameOf(p, ref("subject", l.subject))} on ${nameOf(p, ref("capture", l.capture))}` : ""; }
     case "proposals": { const q = find(p.proposals, id); return q ? `${personName(p, q.by)}, ${day(q.on)}` : ""; }
     case "run": { const r = at.run.get(id); return r ? runName(p, r) : ""; }
     case "sweep": { const w = find(p.sweeps, id); return w ? runName(p, w) : ""; }
@@ -73,7 +73,7 @@ function called(p: Program, { kind, id }: Ref): string {
     case "chat": { const h = find(p.chats, id); return h ? `${h.name}, ${day(h.on)}` : ""; }
     case "instruction": return find(p.instructions, id)?.text ?? "";
     case "file": { const f = find(p.files, id); return f ? (shared(p.files.map((y) => y.name), f.name) ? `${f.name}, in ${f.folder}` : f.name) : ""; }
-    case "report": { const n = find(p.reports, id); return n ? `Report of ${day(n.on)}` : ""; }
+    case "report": { const n = find(p.reports, id); return n ? `Problem report, ${day(n.on)}` : ""; }
     case "picked": { const [o, words] = id.split("/"); const n = plantsFor(p, { kind, id }).length; return n === 1 ? `Plot ${words}${p.orchards.length > 1 ? `, ${orchardName(p, o)}` : ""}` : `${n.toLocaleString("en-US")} plants${p.orchards.length > 1 ? `, ${orchardName(p, o)}` : ""}`; }
     case "removed": return find(p.removed, id)?.name ?? "";
     case "flag": return find(p.flags, id)?.text ?? "";

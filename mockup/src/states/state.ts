@@ -27,7 +27,7 @@ export const endOf = (s: State): string | undefined => { const { end } = cellOf(
 export const asksFor = (s: State): boolean => { const c = cellOf(s.key); return !!c.step || (c.in === "trouble" && !s.title); };
 
 /** Steps that go on with the work, so their states are no trouble. */
-const ONWARD = ["Stop", "Restore", "Reset", "Import", "Show changes", "Review", "Annotate", "Add trait", "Add crop", "Add orchard", "New training run", "New subject", "New project", "Run inference", "Plan capture", "Build review queue", "Complete", "Switch person", "Ask TCIP Agent", "Compare", "Undo", "Connect", "Set status", "Add instruction"];
+const ONWARD = ["Stop", "Restore", "Reset", "Import", "Show changes", "Review", "Label", "Add trait", "Add crop", "Add orchard", "New training run", "Add subject", "New project", "Run inference", "Plan capture", "Build review queue", "Complete", "Switch person", "Ask TCIP Agent", "Compare", "Undo", "Connect", "Set status", "Add instruction"];
 /** Whether a state is trouble, which is marked and comes first. */
 export const isWrong = (s: State): boolean => asksFor(s) && !ONWARD.includes(cellOf(s.key).step ?? "");
 
@@ -48,7 +48,7 @@ export const lost = (p: Program, captures: Capture[]): Capture[] => captures.fil
 export function misplaced(d: Dataset): State[] {
   const on = ref("dataset", d.id);
   return [
-    ...when(d.state === "gone", "Dataset/its folder is gone", {}, { on }), ...when(d.state === "moved", "Dataset/found in another place", { name: d.moved }, { on }),
+    ...when(d.state === "gone", "Dataset/its folder not found", {}, { on }), ...when(d.state === "moved", "Dataset/found in another place", { name: d.moved }, { on }),
     ...when(d.state === "another", "Dataset/another dataset stands in its place", {}, { on }), ...when(d.state === "unreadable", "Dataset/its record will not read", { why: d.why }, { on }),
   ];
 }

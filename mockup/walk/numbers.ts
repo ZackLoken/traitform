@@ -43,7 +43,7 @@ export async function numbers(seat: Seat): Promise<Line[]> {
     const got = await seat.page.evaluate(() => {
       const items = /([0-9,]+) items?/.exec(document.querySelector<HTMLElement>("[data-strip-foot]")?.innerText ?? "")?.[1];
       const rows = [...document.querySelectorAll<HTMLElement>(".layers .row.deep .n")].map((x) => x.innerText);
-      return items && !window.mockup.front()?.whole ? { items: Number(items.replace(",", "")), sum: rows.reduce((n, x) => n + Number(/(\d+)(?: rejected)?$/.exec(x.replace(",", ""))?.[1] ?? 0), 0), rows } : null;
+      return items && !window.mockup.front()?.whole ? { items: Number(items.replace(",", "")), sum: rows.reduce((n, x) => n + Number(/(\d+)(?: rejected| not reviewed)?$/.exec(x.replace(",", ""))?.[1] ?? 0), 0), rows } : null;
     });
     if (!got) continue;
     summed += 1;
@@ -87,7 +87,7 @@ export async function numbers(seat: Seat): Promise<Line[]> {
 
   const height = await seat.page.evaluate(() => {
     const p = window.mockup.app.getState().program;
-    for (const t of p.traits.filter((x) => x.kind === "3D size" && x.unit === "m")) for (const r of p.rasters.filter((x) => x.kind === "Point cloud" && x.here)) {
+    for (const t of p.traits.filter((x) => x.kind === "height or volume" && x.unit === "m")) for (const r of p.rasters.filter((x) => x.kind === "Point cloud" && x.here)) {
       const year = Number(r.day.slice(0, 4));
       const plant = window.mockup.valued(t.id, year).find((x) => p.plants.find((y) => y.id === x)?.orchard === r.orchard);
       if (plant) return { trait: t.id, name: t.name, year, plant, cloud: r.id };

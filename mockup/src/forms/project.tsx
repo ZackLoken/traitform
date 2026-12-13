@@ -17,12 +17,12 @@ export function NewProject() {
   const [name, setName] = useState("");
   const [person, setPerson] = useState("");
   const asks = p.me === null;
-  const why = !name.trim() ? "Give it a name first" : p.projects.some((x) => x.name === name.trim()) ? "A project has that name" : asks && !person.trim() ? "Say who you are first" : null;
+  const why = !name.trim() ? "Name it first" : p.projects.some((x) => x.name === name.trim()) ? "Another project has this name" : asks && !person.trim() ? "Add your name first" : null;
   return (
     <Form title="New project" main="Create" why={why} onMain={() => createProject(name.trim(), asks ? person.trim() : undefined)}>
       <Text name="Name" value={name} onText={setName} first wide />
-      {asks && <Text name={say("Person/none")} state="Person/none" value={person} onText={setPerson} wide note="Asked once. It stands beside what you do." />}
-      <p className="note-in">It is kept on this laptop</p>
+      {asks && <Text name={say("Person/none")} state="Person/none" value={person} onText={setPerson} wide note="Shown beside your work. Asked only once." />}
+      <p className="note-in">Kept on this computer</p>
     </Form>
   );
 }
@@ -31,22 +31,22 @@ export function Rename() {
   const { p, on } = useAbout();
   const x = p.projects.find((y) => y.id === on?.id) ?? p.projects.find((y) => y.id === p.open);
   const [name, setName] = useState(x?.name ?? "");
-  const why = !name.trim() ? "Give it a name first" : name.trim() === x?.name ? "It has that name" : p.projects.some((y) => y !== x && y.name === name.trim()) ? "A project has that name" : null;
+  const why = !name.trim() ? "Name it first" : name.trim() === x?.name ? "It has this name" : p.projects.some((y) => y !== x && y.name === name.trim()) ? "Another project has this name" : null;
   const save = done(() => { if (x) act(`Renamed from ${x.name}:`, ref("project", x.id), (q) => ({ projects: withOne(q.projects, x.id, { name: name.trim() }) })); });
   return <Form title="Rename" main="Save" why={why} onMain={save}><Text name="Name" value={name} onText={setName} first wide /></Form>;
 }
 
 /** What each list of the program holds, one of it. */
 const ONE_OF: Record<string, string> = {
-  orchards: "orchard", plants: "plant", captures: "visit", labelings: "set of labels", proposals: "set of proposals", flights: "flight", rasters: "map", samples: "sample", capturePlans: "capture plan", selections: "selection", flags: "flag", methods: "method",
-  runs: "training run", sweeps: "sweep", models: "model", inferences: "inference run", evaluations: "evaluation", references: "reference table", exports: "export", traits: "trait", datasets: "dataset", subjects: "subject", files: "file", instructions: "instruction",
+  orchards: "orchard", plants: "plant", captures: "capture", labelings: "capture with labels", proposals: "capture with proposals", flights: "flight", rasters: "layer", samples: "sample", capturePlans: "capture plan", selections: "selection", flags: "flag", methods: "method",
+  runs: "training run", sweeps: "sweep", models: "model", inferences: "inference run", evaluations: "evaluation", references: "table of reference measurements", exports: "export", traits: "trait", datasets: "dataset", subjects: "subject", files: "file", instructions: "instruction",
 };
-const WHYS = ["Blurred", "Wrong plant", "Taken twice", "Nothing to see"];
+const WHYS = ["Blurred", "Not this plant", "Two of the same", "Nothing to see"];
 /** Why a thing cannot be taken out, where something else stands on it. */
 function heldBy(p: Program, on: Ref): string | null {
-  if (on.kind === "subject") { const t = p.traits.find((x) => x.subject === on.id); return t ? `${withCrop(p, t)} is measured with it. Remove that trait first.` : null; }
-  if (on.kind === "model") return index(p).model.get(on.id)?.inUse ? "It is the model in use. Use another one first." : null;
-  if (on.kind === "orchard" && p.databases.length && index(p).orchard.get(on.id)?.found) return "The plant database holds it. It is removed there.";
+  if (on.kind === "subject") { const t = p.traits.find((x) => x.subject === on.id); return t ? `${withCrop(p, t)} uses it. Remove the trait first.` : null; }
+  if (on.kind === "model") return index(p).model.get(on.id)?.inUse ? "In use now. Use another model first." : null;
+  if (on.kind === "orchard" && p.databases.length && index(p).orchard.get(on.id)?.found) return "It is from the plant database. Remove it there.";
   if (on.kind === "trait" && index(p).trait.get(on.id)?.inDatabase) return null;
   return null;
 }
@@ -65,22 +65,22 @@ export function Remove() {
   if (on.kind === "image") return (
     <Form title={`Remove ${name}`}>
       <Ways name="Why" all={WHYS.map((x) => ({ id: x, name: x }))} value={undefined} onPick={(x) => done(() => act("Removed", on, (q) => ({ notes: new Map(q.notes).set(on.id, { ...q.notes.get(on.id), removed: { by: q.me ?? "", on: q.today, why: x } }) })))()} />
-      <p className="note-in">Every result and every run leaves it out. Restore brings it back.</p>
+      <p className="note-in">Results and training skip it. You can restore it.</p>
     </Form>
   );
   if (on.kind === "project") return (
-    <Form title={`Remove ${name}`} main="Remove" why={typed.trim() === name ? null : "Type its name first"} onMain={done(() => { act("Removed the project", on, (q) => ({ projects: withOne(q.projects, on.id, { state: "archived", since: q.today }) })); if (on.id === p.open) go({ page: "projects" }); })}>
-      <p>It leaves the projects in use. Its images stay where they are, and Restore brings it back.</p>
-      <Text name="Type its name" value={typed} onText={setTyped} hint={name} first wide />
+    <Form title={`Remove ${name}`} main="Remove" why={typed.trim() === name ? null : "Name the project to remove it"} onMain={done(() => { act("Removed the project", on, (q) => ({ projects: withOne(q.projects, on.id, { state: "archived", since: q.today }) })); if (on.id === p.open) go({ page: "projects" }); })}>
+      <p>Its images stay in their folders. You can restore it.</p>
+      <Text name="Project name" value={typed} onText={setTyped} hint={name} first wide />
     </Form>
   );
   if (on.kind === "proposals") return (
     <Form title="Remove proposals" main="Remove" onMain={done(() => act("Removed the proposals of", on, (q) => ({ proposals: withOne(q.proposals, on.id, { removed: { by: q.me ?? "", on: q.today } }) })))}>
-      <p>{`${name}. What was accepted from them stays a label.`}</p>
+      <p>{`${name}. Accepted labels are kept.`}</p>
     </Form>
   );
   const parts = partsWith(p, on);
-  const held = heldBy(p, on) ?? (parts.length ? null : "It cannot be taken out here");
+  const held = heldBy(p, on) ?? (parts.length ? null : "It cannot be removed here");
   const others = [...new Set(parts.map((x) => x.list))].flatMap((list) => { const own = parts.filter((x) => x.list === list && (x.item as { id?: string }).id !== on.id); return list !== "edited" && own.length ? [{ list, n: own.length }] : []; });
   const runs = on.kind === "labeling" ? p.runs.filter((r) => r.labelings.includes(on.id)) : [];
   const remove = done(() => {
@@ -92,10 +92,10 @@ export function Remove() {
     <Form title="Remove" why={held} onMain={remove}>
       <p><b>{name}</b></p>
       {held && <p className="note-in">{held}</p>}
-      {!held && others.length > 0 && <Asks name="Goes with it"><ul className="finds">{others.map((x) => <li key={x.list}>{x.n > 1 && ONE_OF[x.list].startsWith("set of") ? `${count(x.n)} ${ONE_OF[x.list].replace("set", "sets")}` : several(x.n, ONE_OF[x.list])}</li>)}</ul></Asks>}
-      {!held && runs.length > 0 && <Asks name="These learned from it"><ul className="finds">{runs.map((r) => <li key={r.id}><Name of={ref("run", r.id)} /></li>)}</ul></Asks>}
-      {!held && <Text name="Why" value={why} onText={setWhy} hint="Can be left empty" wide />}
-      {!held && <p className="note-in">Restore, in History, brings all of it back</p>}
+      {!held && others.length > 0 && <Asks name="Also removed"><ul className="finds">{others.map((x) => <li key={x.list}>{x.n > 1 && ONE_OF[x.list].startsWith("capture with") ? `${count(x.n)} ${ONE_OF[x.list].replace("capture", "captures")}` : several(x.n, ONE_OF[x.list])}</li>)}</ul></Asks>}
+      {!held && runs.length > 0 && <Asks name="Trained on it"><ul className="finds">{runs.map((r) => <li key={r.id}><Name of={ref("run", r.id)} /></li>)}</ul></Asks>}
+      {!held && <Text name="Why" value={why} onText={setWhy} hint="Not needed" wide />}
+      {!held && <p className="note-in">You can restore it in History</p>}
     </Form>
   );
 }
@@ -123,10 +123,10 @@ export function Restore() {
   const { p, here } = useAbout();
   const [why, setWhy] = useState("");
   if (here.page !== "compare") {
-    const files = [{ id: "b1", name: "Cutting trial 2023", images: 640 }, { id: "b2", name: "Nursery 2022", images: 412 }].filter((x) => !p.projects.some((y) => y.id === x.id));
+    const files = [{ id: "b1", name: "Cuttings 2023", images: 640 }, { id: "b2", name: "Nursery 2022", images: 412 }].filter((x) => !p.projects.some((y) => y.id === x.id));
     return (
       <Form title="Restore a project">
-        <Finder name="Files" where="Lab drive, Backups" onPick={(id) => { const f = files.find((x) => x.id === id); if (f) done(() => act("Restored", ref("project", id), (q) => ({ projects: [...q.projects, { id, name: f.name, place: "Laptop", crops: namesNow().crops.slice(0, 1).map((c) => c.name), orchards: 1, images: f.images, opened: q.today, state: "here" }] })))(); }} all={files.map((x) => ({ id: x.id, name: `${x.name}.tcip`, about: `1 orchard, ${x.images} images` }))} />
+        <Finder name="Files" where="Lab drive, Backups" onPick={(id) => { const f = files.find((x) => x.id === id); if (f) done(() => act("Restored", ref("project", id), (q) => ({ projects: [...q.projects, { id, name: f.name, place: "This computer", crops: namesNow().crops.slice(0, 1).map((c) => c.name), orchards: 1, images: f.images, opened: q.today, state: "here" }] })))(); }} all={files.map((x) => ({ id: x.id, name: `${x.name}.tcip`, about: `1 orchard, ${x.images} images` }))} />
       </Form>
     );
   }
@@ -150,9 +150,9 @@ export function Restore() {
     if (m) go({ page: "project/trait", of: m.trait });
   });
   return (
-    <Form title="Restore" why={!l && !m ? "Labels and methods have versions to go back to" : now ? "It is the one there is. Swap brings the other one here." : null} onMain={save}>
-      <p>{l ? `Version ${n} of ${nameOf(p, ref("labeling", l.id))}. The ones after it are kept, and it becomes version ${l.versions.length + 1}.` : m ? `Method ${m.version} of ${nameOf(p, ref("trait", m.trait))}` : "Nothing with versions is compared"}</p>
-      <Text name="Why" value={why} onText={setWhy} hint="Can be left empty" wide first />
+    <Form title="Restore" why={!l && !m ? "Only labels and methods have versions" : now ? "This version is in use. Swap shows the other one." : null} onMain={save}>
+      <p>{l ? `Version ${n} of ${nameOf(p, ref("labeling", l.id))}. Newer versions are kept. This one is saved as version ${l.versions.length + 1}.` : m ? `Method ${m.version} of ${nameOf(p, ref("trait", m.trait))}` : "Only labels and methods have versions"}</p>
+      <Text name="Why" value={why} onText={setWhy} hint="Not needed" wide first />
     </Form>
   );
 }
@@ -165,12 +165,12 @@ export function Connect() {
   const [address, setAddress] = useState("");
   const [code, setCode] = useState("");
   const bare = address.trim().replace(/^https?:[/]{2}/, "");
-  const why = !bare ? "Give its address first" : !/^[a-z0-9.-]+[.][a-z]{2,}([/].*)?$/i.test(bare) ? "An address reads like plants.example.org" : code.trim().length < 4 ? "Give its access code first" : null;
+  const why = !bare ? "Add its address first" : !/^[a-z0-9.-]+[.][a-z]{2,}([/].*)?$/i.test(bare) ? "Use an address like plants.example.org" : code.trim().length < 4 ? "Add its access code first" : null;
   return (
     <Form title="Connect" why={why} onMain={done(() => act("Connected", what === "app" ? ref("app", "app") : ref("database", "db1"), (q) => connected(q, namesNow(), what, bare)))}>
-      {open.length > 1 && <Ways name="What" all={open} value={what} onPick={setWhat} />}
+      {open.length > 1 && <Ways name="System" all={open} value={what} onPick={setWhat} />}
       <Text name="Address" value={address} onText={setAddress} hint={what === "app" ? "field.example.org" : "plants.example.org"} first wide />
-      <Text name="Access code" value={code} onText={setCode} wide note={what === "app" ? "The field app shows it beside your name" : "Whoever keeps the database gives it"} />
+      <Text name="Access code" value={code} onText={setCode} wide note={what === "app" ? "Shown in the field app, next to your name" : "Ask the person who runs the database"} />
     </Form>
   );
 }
@@ -178,8 +178,8 @@ export function SignIn() {
   const { p } = useAbout();
   const [code, setCode] = useState("");
   return (
-    <Form title="Sign in" why={code.trim().length < 4 ? "Give your access code first" : null} onMain={done(() => act("Signed in to", ref("app", "app"), (q) => ({ app: q.app && { ...q.app, signedIn: true, read: q.today } })))}>
-      <Text name="Access code" value={code} onText={setCode} first wide note={`${p.app?.name ?? "The field app"} shows it beside your name`} />
+    <Form title="Sign in" why={code.trim().length < 4 ? "Add your access code first" : null} onMain={done(() => act("Signed in to", ref("app", "app"), (q) => ({ app: q.app && { ...q.app, signedIn: true, read: q.today } })))}>
+      <Text name="Access code" value={code} onText={setCode} first wide note={`Shown in ${p.app?.name ?? "the field app"}, next to your name`} />
     </Form>
   );
 }
@@ -189,12 +189,12 @@ export function ReportIssue() {
   const { p, here } = useAbout();
   const [text, setText] = useState("");
   const hand = useApp((s) => s.hand);
-  const goes = [`Page: ${pageRow(here.page).name}`, `In hand: ${hand && hand.kind !== "page" ? `one ${hand.kind}` : "nothing"}`, `The project holds ${several(p.orchards.length, "orchard")} and ${several(p.captures.reduce((n, c) => n + c.count, 0), "image")}`, "No image, no name and no measurement goes with it"];
+  const goes = [`Page: ${pageRow(here.page).name}`, `Selected: ${hand && hand.kind !== "page" ? `one ${hand.kind}` : "nothing"}`, `Project: ${several(p.orchards.length, "orchard")} and ${several(p.captures.reduce((n, c) => n + c.count, 0), "image")}`, "Not included: images, names, measurements"];
   return (
-    <Form title="Report issue" main="Save" wide={540} why={text.trim() ? null : "Say what happened first"} onMain={done(() => act("Reported an issue:", ref("report", `n${p.reports.length + 1}`), (q) => ({ reports: [{ id: `n${q.reports.length + 1}`, on: q.today, text: text.trim(), by: q.me ?? "", saved: q.today }, ...q.reports] })))}>
-      <label className="q"><span className="q-name">What happened</span><textarea className="typed wide" aria-label="What happened" rows={4} value={text} autoFocus onChange={(e) => setText(e.target.value)} /></label>
-      <Asks name="What goes with your words"><ul className="finds">{goes.map((x) => <li key={x}>{x}</li>)}</ul></Asks>
-      <p className="note-in">Saved as a file under Files, for you to send</p>
+    <Form title="Report problem" main="Save" wide={540} why={text.trim() ? null : "Name the problem first"} onMain={done(() => act("Reported problem:", ref("report", `n${p.reports.length + 1}`), (q) => ({ reports: [{ id: `n${q.reports.length + 1}`, on: q.today, text: text.trim(), by: q.me ?? "", saved: q.today }, ...q.reports] })))}>
+      <label className="q"><span className="q-name">What is wrong</span><textarea className="typed wide" aria-label="What is wrong" rows={4} value={text} autoFocus onChange={(e) => setText(e.target.value)} /></label>
+      <Asks name="Included in the report"><ul className="finds">{goes.map((x) => <li key={x}>{x}</li>)}</ul></Asks>
+      <p className="note-in">Saved as a file in Files</p>
     </Form>
   );
 }
@@ -208,7 +208,7 @@ export function OpenFolder() {
   return (
     <Form title="Open folder">
       <Finder
-        name={f?.folder ?? project} where={f ? `Laptop, TCIP, ${project}` : "Laptop, TCIP"} value={f?.id}
+        name={f?.folder ?? project} where={f ? `This computer, TCIP, ${project}` : "This computer, TCIP"} value={f?.id}
         all={f ? p.files.filter((x) => x.folder === f.folder).map((x) => ({ id: x.id, name: x.name, about: `${x.size} KB` })) : folders.map((x) => ({ id: p.files.find((y) => y.folder === x)?.id ?? "", name: x, folder: true, about: several(p.files.filter((y) => y.folder === x).length, "file") }))}
         onPick={(id) => done(() => go({ page: "project/files", of: id }))()}
       />

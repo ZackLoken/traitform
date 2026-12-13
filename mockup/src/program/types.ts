@@ -84,7 +84,7 @@ export interface Raster {
   /** Whether the heights read off it wait for a person. */
   waits?: boolean;
 }
-export interface Sample { id: string; n: number; plant: string | null; accession: string | null; orchard: string; picked: Day; capture: string; i: number }
+export interface Sample { id: string; n: number; plant: string | null; accession: string | null; orchard: string; collected: Day; capture: string; i: number }
 
 /** What is true of one image and not of the rest of its capture. */
 export interface ImageNote {
@@ -110,8 +110,8 @@ export type Task = "detection" | "segmentation" | "keypoints" | "classification"
 export interface Subject { id: string; name: string; crop: string; lies: Drawn; values: Value[]; scene: Scene; color: string; season?: Season }
 
 export type TraitKind =
-  | "date" | "percent" | "size" | "count" | "rating" | "category" | "presence" | "3D size"
-  | "from other traits" | "not from images" | "number";
+  | "date" | "percent" | "size" | "count" | "rating" | "category" | "presence" | "height or volume"
+  | "from other traits" | "from the field" | "number";
 export type How = "people" | "model" | "points" | "traits" | "custom" | "field";
 export interface Trait {
   id: string; name: string; crop: string; kind: TraitKind; means: string; subject: string | null;
@@ -147,7 +147,7 @@ export interface Shape {
   plant?: string;
 }
 
-export type Side = "Train" | "Val" | "Holdout";
+export type Side = "Training" | "Validation" | "Holdout";
 /** Where a run comes to: its best epoch, and the score it has then. */
 export interface Peak { best: number; score: number }
 export interface Run {
@@ -183,7 +183,7 @@ export interface Reference {
   rows: { plant: string; value: number }[]; unmatched: string[]; changed?: { rows: number; on: Day };
 }
 export interface Export {
-  id: string; name: string; of: Ref; on: Day; by: string; to: "file" | "field app" | "upload sheet" | "plant database"; rows: number;
+  id: string; name: string; of: Ref; on: Day; by: string; to: "file" | "field app" | "upload table" | "plant database"; rows: number;
   state: "saved" | "awaiting" | "accepted" | "returned" | "gone"; accepted?: Day; why?: string; changed?: string[];
 }
 export interface Selection { id: string; plant: string; mark: "Keep" | "Cross" | "Drop"; /** The trait it was marked on. */ trait: string; why: string; by: string; on: Day; moved?: boolean }

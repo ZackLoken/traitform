@@ -91,7 +91,7 @@ export function treeIn(p: Program, r: Raster, asked?: string): string {
 }
 export const cloudInHand = (p: Program, here: Here, v: View): Raster | undefined =>
   index(p).raster.get(here.of ?? "") ?? p.rasters.filter((r) => r.kind === "Point cloud" && v.ids.has(r.orchard)).slice(-1)[0] ?? p.rasters.filter((r) => r.kind !== "Orthomosaic" && v.ids.has(r.orchard))[0];
-export const tooFew = (p: Program, plant: string): boolean => p.traits.some((t) => methodNow(p, t.id)?.how === "points" && yearsOf(p).some((y) => resultOf(p, t.id, y).values.some((v) => v.plant.id === plant && v.blank === "Too few points")));
+export const tooFew = (p: Program, plant: string): boolean => p.traits.some((t) => methodNow(p, t.id)?.how === "points" && yearsOf(p).some((y) => resultOf(p, t.id, y).values.some((v) => v.plant.id === plant && v.blank === "Too few points in the cloud to measure")));
 
 export function cloud(p: Program, here: Here, v: View): State[] {
   const r = cloudInHand(p, here, v);
@@ -122,7 +122,7 @@ export function queue(p: Program, _: Here, v: View): State[] {
   return [
     ...when(!all.length, "Review queue/none"), ...when(all.length, "Review queue/many", { n: all.length }, { title: true }), ...when(all.length, "Review queue/one", { n: all.length }, { on: ref("page", "first"), title: true }),
     ...when(open, "Proposal/many", { n: open }, { go: { page: "annotate/queue", find: "Proposals" } }), ...many(flags.filter((f) => !f.resolved).length, "Flag/many", { go: { page: "annotate/queue", find: "Flagged" } }),
-    ...many(labelingsIn(p, v).reduce((n, l) => n + (l.second?.open ?? 0), 0), "Review/two people differ", { go: { page: "annotate/queue", find: "Labeled differently" } }),
+    ...many(labelingsIn(p, v).reduce((n, l) => n + (l.second?.open ?? 0), 0), "Review/two people differ", { go: { page: "annotate/queue", find: "Disagreements" } }),
     ...many(ruled, "Review/many"),
     ...when(built && newest && newest.n > built.n, "Review queue/changed", { n: [String(built?.n), String(newest?.n)] }),
     ...gone.map((q) => st("Proposal/changed", { n: q.images.length, date: day(q.removed?.on ?? TODAY) }, { on: ref("proposals", q.id) })),
@@ -162,7 +162,7 @@ export function labels(p: Program, _: Here, v: View): State[] {
     ...when(!own.length, "Label/none"), ...when(own.length, "Label/many", { n: labelCount(p, own) }, { title: true }),
     ...when(own.length > 1, "Completed/many", { n: [own.reduce((n, l) => n + l.completed, 0), shown] }),
     ...when(both, "Review/how often two people agree", { n: [Math.round((same / Math.max(1, both)) * 100), both] }),
-    ...when(own.length === 1 || p.people.length === 1 ? own.length : 0, "Annotation time/one", { n: Math.round((shown / Math.max(1, seconds)) * 3600) }), ...when(own.length > 1 && p.people.length > 1, "Annotation time/many", { n: Math.round((shown / Math.max(1, seconds)) * 3600) }),
+    ...when(own.length === 1 || p.people.length === 1 ? own.length : 0, "Labeling time/one", { n: Math.round((shown / Math.max(1, seconds)) * 3600) }), ...when(own.length > 1 && p.people.length > 1, "Labeling time/many", { n: Math.round((shown / Math.max(1, seconds)) * 3600) }),
     ...many(own.reduce((n, l) => n + unreviewed(p, l), 0), "Label/made by the agent and not reviewed", { go: { page: "annotate/labels", find: "TCIP Agent" } }),
     ...many(away.reduce((n, l) => n + labelsIn(p, l).n, 0), "Label/not_found", { go: toLost }), ...many(own.reduce((n, l) => n + l.strange, 0), "Label/file from another tool does not fit", { go: { page: "annotate/labels", find: "no image" } }),
     ...own.flatMap((l) => when(l.versions.length > 1, "Label history/many", { n: l.versions.length }, { on: ref("labeling", l.id), go: { page: "compare", of: `labeling:${l.id}/1`, at: `labeling:${l.id}/${l.versions.length}` } })),
@@ -172,18 +172,18 @@ export function labels(p: Program, _: Here, v: View): State[] {
 export function runs(p: Program): State[] {
   const twinned = new Set(p.runs.filter((r) => p.runs.some((x) => x !== r && x.n === r.n)).map((r) => r.id));
   return [
-    ...when(!p.runs.length, "Training run/none"), ...when(p.runs.length > 1, "Training run/many", { n: p.runs.length }), ...when(p.sweeps.length > 1, "Hyperparameter sweep/many", { n: p.sweeps.length }),
-    ...when(!p.system.gpu && p.runs.length, "System/none"), ...when(p.system.gpu, "System/one", { n: [freeMemory(p).toFixed(1), p.system.memory] }),
+    ...when(!p.runs.length, "Training run/none"), ...when(p.runs.length > 1, "Training run/many", { n: p.runs.length }), ...when(p.sweeps.length > 1, "Sweep/many", { n: p.sweeps.length }),
+    ...when(!p.system.gpu && p.runs.length, "This computer/none"), ...when(p.system.gpu, "This computer/one", { n: [freeMemory(p).toFixed(1), p.system.memory] }),
     ...p.runs.flatMap((r) => {
       const on = ref("run", r.id);
       return [
         ...when(twinned.has(r.id), "Training run/same_name", { n: String(r.n), name: subjectName(p, r.subject) }, { on, title: true, go: { page: "training/run", of: r.id } }),
         ...when(r.state === "running", "Training run/running", { n: [r.epoch, r.epochs] }, { on }), ...when(r.state === "completed", "Training run/completed", {}, { on }), ...when(r.state === "stopping", "Training run/stopping", {}, { on }),
-        ...when(r.state === "canceled", "Training run/canceled", { name: personName(p, r.stopped ?? "") }, { on }), ...when(r.state === "stopped early", "Training run/stopped early", { n: r.best }, { on }),
+        ...when(r.state === "canceled", "Training run/stopped", { name: personName(p, r.stopped ?? "") }, { on }), ...when(r.state === "stopped early", "Training run/stopped early", { n: r.best }, { on }),
         ...when(r.state === "failed", "Training run/failed", { why: r.why }, { on }), ...when(r.state === "interrupted", "Training run/interrupted", { n: r.epoch }, { on }),
       ];
     }),
-    ...p.sweeps.map((w) => st("Hyperparameter sweep/same_name", { n: String(w.n), name: subjectName(p, w.subject) }, { on: ref("sweep", w.id), title: true, go: { page: "training/run", of: w.id } })),
+    ...p.sweeps.map((w) => st("Sweep/same_name", { n: String(w.n), name: subjectName(p, w.subject) }, { on: ref("sweep", w.id), title: true, go: { page: "training/run", of: w.id } })),
   ];
 }
 
@@ -192,8 +192,8 @@ export function run(p: Program, here: Here): State[] {
   if (w) {
     const top = w.trials.reduce((a, b) => (b.score > a.score ? b : a), { value: 0, score: 0 });
     return [
-      st("Hyperparameter sweep/one", { n: String(w.n) }, { title: true }), st("Hyperparameter sweep/trials done", { n: [w.trials.length, w.of] }),
-      ...when(w.trials.length > 1 && w.trials.length === w.of && top.value === Math.max(...w.trials.map((x) => x.value)), "Hyperparameter sweep/best value at the edge"),
+      st("Sweep/one", { n: String(w.n) }, { title: true }), st("Sweep/runs done", { n: [w.trials.length, w.of] }),
+      ...when(w.trials.length > 1 && w.trials.length === w.of && top.value === Math.max(...w.trials.map((x) => x.value)), "Sweep/best value at the edge"),
     ];
   }
   const r = index(p).run.get(here.of as string);
@@ -203,7 +203,7 @@ export function run(p: Program, here: Here): State[] {
     st("Training run/one", { n: String(r.n) }, { title: true }),
     ...when(missing(p, captures).length, "Training run/not_found", {}, { go: toLost }), ...when(r.changed, "Training run/changed", { n: r.changed }), ...when(r.changed, "Split/changed", { n: r.changed }, { on: ref("page", "split") }),
     ...when(r.state === "running", "Training run/running", { n: [r.epoch, r.epochs] }), ...when(r.state === "stopping", "Training run/stopping"), ...when(r.state === "completed", "Training run/completed"),
-    ...when(r.state === "canceled", "Training run/canceled", { name: personName(p, r.stopped ?? "") }), ...when(r.state === "stopped early", "Training run/stopped early", { n: r.best }),
+    ...when(r.state === "canceled", "Training run/stopped", { name: personName(p, r.stopped ?? "") }), ...when(r.state === "stopped early", "Training run/stopped early", { n: r.best }),
     ...when(r.state === "failed", "Training run/failed", { why: r.why }), ...when(r.state === "interrupted", "Training run/interrupted", { n: r.epoch }),
   ];
 }
@@ -221,7 +221,7 @@ export function newRun(p: Program, here: Here): State[] {
   const choices = choicesFor(p, t.subject ?? "");
   const split = sidesOf(p, learnsBy(choices));
   const sides = countSides(split);
-  const total = sides.Train + sides.Val + sides.Holdout;
+  const total = sides.Training + sides.Validation + sides.Holdout;
   const away = imagesIn(missing(p, own.map((l) => l.capture)));
   const running = p.runs.find((r) => r.state === "running") ?? p.runs.find((r) => r.state === "stopping");
   const orchardsHeld = new Set([...split].filter(([, side]) => side === "Holdout").map(([id]) => index(p).capture.get(whereOf(id)[0])?.orchard));
@@ -230,14 +230,14 @@ export function newRun(p: Program, here: Here): State[] {
   const labeledBy = new Set(own.map((l) => index(p).capture.get(l.capture)?.camera));
   const strange = p.captures.filter((c) => c.scene === index(p).subject.get(t.subject ?? "")?.scene && !labeledBy.has(c.camera));
   const moved = p.runs.filter((r) => r.subject === t.subject).reduce((n, r) => n + (r.moved?.length ?? 0), 0);
-  if (total < NEEDED && !choices.some(isChanged)) return [st("Split/none", { n: NEEDED - total })];
+  if (total < NEEDED && (!total || !choices.some(isChanged))) return [st("Split/none", { n: NEEDED - total })];
   return [
-    st("Split/one", { n: [sides.Train, sides.Val, sides.Holdout] }, { on: ref("page", "split") }),
-    ...when(away, "Split/not_found", { n: away }, { on: ref("page", "split"), go: toLost }), ...many(moved, "Split/one plant on two sides", { on: ref("page", "split"), go: { page: "training/new", of: t.id, find: "moved" } }),
-    ...when(total && unheld, "Split/a year or an orchard on one side alone", { name: unheld ? orchardName(p, unheld.id) : "" }, { on: ref("page", "split") }), ...many(imagesIn(strange), "Camera/changed", { on: ref("page", "split") }),
+    st("Split/one", { n: [sides.Training, sides.Validation, sides.Holdout] }, { on: ref("page", "split") }),
+    ...when(away, "Split/not_found", { n: away }, { on: ref("page", "split"), go: toLost }), ...many(moved, "Split/one plant in two parts", { on: ref("page", "split"), go: { page: "training/new", of: t.id, find: "moved" } }),
+    ...when(total && unheld, "Split/a year or an orchard in one part alone", { name: unheld ? orchardName(p, unheld.id) : "" }, { on: ref("page", "split") }), ...many(imagesIn(strange), "Camera/changed", { on: ref("page", "split") }),
     ...when(finds(nowOf(choices, "task") as Task), "Parameter/one", {}, { on: ref("page", "tile"), title: true }), st("Parameter/many", {}, { go: { page: "training/new", of: t.id, at: "all" } }), ...choices.flatMap((c) => [...when(isChanged(c) && !c.bad, "Parameter/changed", { n: c.was }, { on: ref("page", c.id) }), ...when(c.bad, "Parameter/not allowed", { why: c.bad ?? "" }, { on: ref("page", c.id) })]),
     ...when(!isChanged(choices[0]), "Parameter/suggested with its reason", {}, { on: ref("page", choices[0].id) }),
-    ...when(p.system.gpu && running && memoryOf(choices) > freeMemory(p), "System/changed", { n: String(running?.n) }),
+    ...when(p.system.gpu && running && memoryOf(choices) > freeMemory(p), "This computer/changed", { n: String(running?.n) }),
   ];
 }
 
@@ -270,7 +270,7 @@ export function model(p: Program, here: Here): State[] {
   return [
     st("Model/one", { n: String(m.n) }, { title: true }), ...when(m.state === "gone", "Model/not_found"), ...when(m.state === "changed", "Model/changed"),
     ...when(m.from && m.record, "Model/from another project with its record", { name: m.from ?? "" }), ...when(m.from && !m.record, "Model/from outside with no record"),
-    ...neverSaw(p, m.id).map((name) => st("Model/never saw this orchard or camera", { name }, { on: ref("page", "data") })),
+    ...neverSaw(p, m.id).map((name) => st("Model/was not trained on this orchard or camera", { name }, { on: ref("page", "data") })),
   ];
 }
 
@@ -392,7 +392,7 @@ export function result(p: Program, here: Here, v: View): State[] {
     ...when(stand.state === "not validated", "Result/not validated", { why: stand.why }, { go: stand.evaluation ? { page: "results/evaluation", of: stand.evaluation.id } : undefined }),
     ...when(stand.state === "not evaluated", "Evaluation/none"), ...uncovered.map((o) => st("Evaluation/does not cover an orchard or a year", { name: orchardName(p, o) })),
     ...when(stand.state === "by people", "Result/by people alone"), ...many(own.length - measured.length, "Result/a plant with no value", { go: { page: "results/trait", of: t.id, find: "no value" } }),
-    ...when(days.some((x) => x.beyond === "before"), "Result/a day outside the visits", { date: day(visits[0] ?? TODAY) }), ...when(days.some((x) => x.beyond === "after"), "Result/a day after the last visit", { date: day(visits[visits.length - 1] ?? TODAY) }),
+    ...when(days.some((x) => x.beyond === "before"), "Result/a day outside the captures", { date: day(visits[0] ?? TODAY) }), ...when(days.some((x) => x.beyond === "after"), "Result/a day after the last capture", { date: day(visits[visits.length - 1] ?? TODAY) }),
     ...many(measured.length ? tooClose(p, t, v) : 0, "Result/too few plants to tell two accessions apart"),
     ...when(r.method?.how === "custom", "Result/a plain number of a method of its own", { n: r.method?.steps.length ?? 0 }, { go: { page: "project/trait", of: t.id } }),
   ];
@@ -409,7 +409,7 @@ export function evaluation(p: Program, here: Here): State[] {
   return [
     ...when(j.validated, "Evaluation/one", { name: e.orchards.map((o) => orchardName(p, o)).join(" and ") }, { title: true }),
     ...when(e.gone, "Evaluation/not_found", {}, { go: toLost }), ...when(old, "Evaluation/changed", { why: old ?? "" }), ...when(!few && !j.validated, "Evaluation/failed", { why: j.why }, { title: true }),
-    ...when(few, "Evaluation/too few to judge", { n: [e.plants.length, e.needPlants] }), ...when(own.length > 1, "Evaluation/many", { n: own.length }),
+    ...when(few, "Evaluation/too few to evaluate", { n: [e.plants.length, e.needPlants] }), ...when(own.length > 1, "Evaluation/many", { n: own.length }),
     ...own.map((x) => st("Evaluation/same_name", { name: nameOf(p, ref("trait", t.id)), date: day(x.on) }, { on: ref("evaluation", x.id), title: true, go: { page: "results/evaluation", of: x.id } })),
   ];
 }
@@ -478,7 +478,7 @@ export function exports(p: Program, here: Here, v: View): State[] {
     const s = standingOf(p, t.id);
     const weak = t.of.find((x) => !["validated", "by people"].includes(standingOf(p, x).state));
     return [
-      ...when(weak, "Export/worked out from a trait that cannot be sent", { name: nameOf(p, ref("trait", weak ?? "")) }, { on }), ...when(!weak && (s.state === "not validated" || s.state === "not evaluated"), "Export/cannot be sent", {}, { on }),
+      ...when(weak, "Export/calculated from a trait that cannot be sent", { name: nameOf(p, ref("trait", weak ?? "")) }, { on }), ...when(!weak && (s.state === "not validated" || s.state === "not evaluated"), "Export/cannot be sent", {}, { on }),
       ...when(!t.repeats && yearsOf(p).filter((y) => resultOf(p, t.id, y).measured).length > 1 && t.kind !== "date", "Export/the database keeps one value for each plant", {}, { on }), ...when(!t.imageVersion, "Trait/no place in the database for a value from images", {}, { on }),
     ];
   };
@@ -489,7 +489,7 @@ export function exports(p: Program, here: Here, v: View): State[] {
       const twin = shared(p.exports.map((y) => y.name), x.name);
       return [
         st(twin ? "Export/same_name" : "Export/one", { name: x.name, date: day(x.on) }, { on, title: true, go: { page: "results/exports", of: x.id } }),
-        ...when(x.state === "awaiting", "Export/waits for review on its way to the database", {}, { on }), ...when(x.to === "upload sheet", "Export/a crop the field app does not have", {}, { on }), ...when(x.state === "accepted", "Export/in the database", { date: day(x.accepted ?? x.on) }, { on }),
+        ...when(x.state === "awaiting", "Export/waits for review on its way to the database", {}, { on }), ...when(x.to === "upload table", "Export/a crop the field app does not have", {}, { on }), ...when(x.state === "accepted", "Export/in the database", { date: day(x.accepted ?? x.on) }, { on }),
         ...when(x.state === "returned", "Export/sent back", { why: x.why }, { on, go: { page: "results/trait", of: x.of.id } }), ...when(x.state === "gone", "Export/not_found", {}, { on }), ...when(x.changed, "Export/changed", { n: x.changed?.length ?? 0 }, { on }),
         ...when(methodNow(p, x.of.id)?.how === "people", "Export/made by people", {}, { on }),
       ];

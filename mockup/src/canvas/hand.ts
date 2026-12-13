@@ -65,7 +65,7 @@ export function press(at: Point, k: number, shift: boolean): boolean {
       else { const to = snapped(f, q, k); hold({ kind: "polygon", points: [...points, to], to }); }
       return start("nothing");
     }
-    case "Add point": {
+    case "Add vertex": {
       const all = held?.x.at.polygon;
       const near = all && nearestSide(all, q);
       if (!held || !all || !near || near.off > 12 / k) break;
@@ -73,7 +73,7 @@ export function press(at: Point, k: number, shift: boolean): boolean {
       hold({ kind: "shape", id: held.x.id, at: { polygon: next } });
       return start("shape", { id: held.x.id, at: { polygon: next }, by: { kind: "point", i: near.after + 1 }, fresh: true });
     }
-    case "Remove point": {
+    case "Remove vertex": {
       const all = held?.x.at.polygon;
       const i = all ? all.reduce((m, p, j) => (apart(p, q) < apart(all[m], q) ? j : m), 0) : -1;
       if (!held || !all || all.length < 4 || apart(all[i], q) > 12 / k) break;

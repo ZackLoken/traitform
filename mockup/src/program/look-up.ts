@@ -78,7 +78,7 @@ export const shownOn = (p: Program, image: Image): Plant[] => { const taken = in
 
 /** The year a capture's images count in: the year their samples were picked, or that of the season they were taken in. */
 const yearsOfCaptures = worked("capture years", (p) => {
-  const picked = new Map(p.samples.map((s) => [s.capture, yearOf(s.picked)]));
+  const picked = new Map(p.samples.map((s) => [s.capture, yearOf(s.collected)]));
   return new Map([...p.captures, ...mapsIn(p)].map((c) => [c.id, picked.get(c.id) ?? seasonOf(c.day)]));
 });
 export const captureYear = (p: Program, c: Capture): number => yearsOfCaptures(p).get(c.id) as number;

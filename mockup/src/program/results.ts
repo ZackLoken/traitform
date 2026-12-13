@@ -57,7 +57,7 @@ export function staleOf(p: Program, id: string): string | null {
     if (!pin) return null;
     if (pin.method !== m.id) return !m.model || index(p).method.get(pin.method)?.model === m.model ? "the method was edited" : `Model ${index(p).model.get(m.model)?.n} is in use now`;
     const more = [...readFor(p, t, m)].reduce((n, [c, k]) => n + Math.max(0, k - (pin.read.get(c) ?? 0)), 0);
-    return more ? `${more.toLocaleString("en-US")} images were read since` : null;
+    return more ? `${more.toLocaleString("en-US")} new images since` : null;
   });
 }
 
@@ -100,9 +100,9 @@ function fromImages(p: Program, t: Trait, m: Method, plant: Plant, year: number,
       if (bad) { reasons.push(bad); continue; }
       if (image.plants.length && !image.plants.includes(plant.id)) { reasons.push(NO_IMAGE); continue; }
       const done = m.how === "people" ? isLabeled(p, t, imageId(capture.id, i)) : i < (read.get(capture.id) ?? 0);
-      if (!done) { reasons.push("Not read yet"); continue; }
+      if (!done) { reasons.push("No inference yet"); continue; }
       const n = measure(p, t, capture, { ...image, plants: [plant.id] }, model, m);
-      if (n === null) { reasons.push(model ? "Not found by the model" : "Nothing to measure"); continue; }
+      if (n === null) { reasons.push(model ? "None predicted" : "Nothing to measure"); continue; }
       all.push(n);
       shares.push([capture.day, n]);
     }
@@ -130,7 +130,7 @@ const isLabeled = (p: Program, t: Trait, image: string): boolean =>
 export const readHeight = (p: Program, t: Trait, plant: Plant, year: number): number => truthOf(p, t, plant, year) + t.allowed * 1.05 * spread(seed(plant.id), 13);
 
 /** How high a plant stands in a year, in meters, whether its crop has a height trait or not. */
-export const plantHigh = (p: Program, x: Plant, year: number): number => { const t = p.traits.find((y) => y.kind === "3D size" && y.unit === "m" && y.crop === x.crop); return Math.max(0.6, t ? readHeight(p, t, x, year) : 2.6 * (0.8 + noise(seed(x.id), 6) * 0.5)); };
+export const plantHigh = (p: Program, x: Plant, year: number): number => { const t = p.traits.find((y) => y.kind === "height or volume" && y.unit === "m" && y.crop === x.crop); return Math.max(0.6, t ? readHeight(p, t, x, year) : 2.6 * (0.8 + noise(seed(x.id), 6) * 0.5)); };
 
 /** Every plant of a trait's crop with its value by a method, which has read so many images of each capture. A method that waits for a model, or whose numbers nobody has worked out yet, measures none. */
 function valuesBy(p: Program, t: Trait, m: Method | null, year: number, read: Map<string, number> | null): PlantValue[] {
@@ -144,8 +144,8 @@ function valuesBy(p: Program, t: Trait, m: Method | null, year: number, read: Ma
     return own.flatMap((plant): PlantValue[] => {
       const out = p.excluded.get(`${id}/${plant.id}`);
       if (out) return [none(plant, "Excluded")];
-      if (!m || !read) return [none(plant, "Not measured yet")];
-      if (m.how === "field") { const n = rows.get(plant.id); return n === undefined ? [none(plant, "Not measured")] : [{ plant, n, images: 0 }]; }
+      if (!m || !read) return [none(plant, "No value yet")];
+      if (m.how === "field") { const n = rows.get(plant.id); return n === undefined ? [none(plant, "No value")] : [{ plant, n, images: 0 }]; }
       if (m.how === "traits") {
         const [a, b] = parts.map((x) => x.get(plant.id));
         if (!a || !b) return [];
@@ -156,8 +156,8 @@ function valuesBy(p: Program, t: Trait, m: Method | null, year: number, read: Ma
         if (plant.state === "dead") return [none(plant, "Dead")];
         const set = t.unit === "m" ? p.heights.get(`${plant.id}/${year}`) : undefined;
         if (set) return [set.rejected ? none(plant, "Rejected") : { plant, n: set.top - set.ground, images: 1 }];
-        if (waits.has(plant.orchard)) return [none(plant, "Not measured yet")];
-        return noise(seed(plant.id), 77) < 0.006 ? [none(plant, "Too few points")] : [{ plant, n: readHeight(p, t, plant, year), images: 1 }];
+        if (waits.has(plant.orchard)) return [none(plant, "No value yet")];
+        return noise(seed(plant.id), 77) < 0.006 ? [none(plant, "Too few points in the cloud to measure")] : [{ plant, n: readHeight(p, t, plant, year), images: 1 }];
       }
       const visited = p.captures.some((c) => c.orchard === plant.orchard && captureYear(p, c) === year && c.scene === index(p).subject.get(t.subject ?? "")?.scene);
       if (!visited) return [];
@@ -192,7 +192,7 @@ export function sayValue(p: Program, t: Trait, v: Pick<PlantValue, "n" | "day" |
 }
 /** A difference in the trait's unit. */
 export const sayGap = (t: Trait, n: number): string =>
-  t.kind === "date" ? `${n.toFixed(0)} d` : t.kind === "percent" ? `${n.toFixed(0)} points` : `${n.toFixed(1)}${t.unit ? ` ${t.unit}` : ""}`;
+  t.kind === "date" ? `${n.toFixed(0)} d` : t.kind === "percent" ? `${n.toFixed(0)}%` : `${n.toFixed(1)}${t.unit ? ` ${t.unit}` : ""}`;
 
 /** How many plants of an evaluation lie within the allowed error, or agree where the answer is a level or a name. */
 export const isClose = (t: Trait, x: { value: number; truth: number }): boolean =>
@@ -243,7 +243,7 @@ export function standingOf(p: Program, id: string, orchard?: string, year?: numb
   const own = all.filter((e) => e.method === now?.id);
   if (!own.length) return { state: "not validated", evaluation: null, why: `version ${now?.version} of its method is not evaluated` };
   const here = own.find((e) => (!orchard || e.orchards.includes(orchard)) && (!year || e.year === year));
-  if (!here) return { state: "not validated", evaluation: null, why: "this orchard and year are not in an evaluation" };
+  if (!here) return { state: "not validated", evaluation: null, why: "not evaluated on this orchard and year" };
   const j = judged(p, here);
   return { state: j.validated ? "validated" : "not validated", evaluation: here, why: j.why };
 }

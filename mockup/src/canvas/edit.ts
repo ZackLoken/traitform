@@ -1,6 +1,6 @@
 import { act } from "../app/act";
 import { go, turn, useApp, ask } from "../app/store";
-import { answersOn, askedOf, type Capture, type Edited, type Flag, type Image, imageAt, imageId, isOpen, type Item, type Labeling, openFlag, type Point, type Program, queueOf, ref, type Ruling, type Shape, type Subject, subjectName, wholeValue, drewAlike, isApart, shapesOn, type Drawn } from "../program";
+import { answersOn, askedOf, type Capture, type Edited, type Flag, type Image, imageAt, imageId, isOpen, personName, type Item, type Labeling, openFlag, type Point, type Program, queueOf, ref, type Ruling, type Shape, type Subject, subjectName, wholeValue, drewAlike, isApart, shapesOn, type Drawn } from "../program";
 import { areaOf, around, type At, cutBy } from "./geometry";
 import { type Front, front, heldTo, openWaiting, paint, pickTool } from "./view";
 
@@ -45,7 +45,7 @@ export function draw(...at: At[]): void {
   const { p, s } = f;
   const value = s.values.length ? (useApp.getState().canvas.next[s.id] ?? s.values[0].id) : null;
   const shapes = at.map((x): Shape => ({ id: newId(f), subject: s.id, value, at: x, layer: "labels", by: p.me ?? "", on: p.today, sure: null, review: null }));
-  change(f, "Drew a label on", { labels: [...labelsOf(f), ...shapes] });
+  change(f, "Added a label on", { labels: [...labelsOf(f), ...shapes] });
   turn({ at: shapes[shapes.length - 1].id }, true);
 }
 /** A proposal or a prediction as the label it becomes. */
@@ -113,7 +113,7 @@ function nextDiffering(f: Front): void {
 }
 /** Give one's own answer on an image someone else rated. With the last of them the two are laid side by side, those that differ first. */
 function answer(f: Front, value: string): void {
-  act((n) => (n === 1 ? `Gave ${f.s.values.find((v) => v.id === value)?.name} to` : `Rated ${n} images, the last one`), ref("image", f.image.id), (p) => ({ labelings: p.labelings.map((l) => (isFor(l, f) && l.asked ? beside(p, f, l, { ...l.asked, said: { ...l.asked.said, [f.image.i]: value } }) : l)) }), `rated ${f.s.id}`);
+  act((n) => (n === 1 ? `Labeled ${f.s.values.find((v) => v.id === value)?.name}:` : `Labeled ${n} images, the last one`), ref("image", f.image.id), (p) => ({ labelings: p.labelings.map((l) => (isFor(l, f) && l.asked ? beside(p, f, l, { ...l.asked, said: { ...l.asked.said, [f.image.i]: value } }) : l)) }), `whole ${f.s.id}`);
   toNextAsked(f);
 }
 const answered = (asked: NonNullable<Labeling["asked"]>, i: number): boolean => !!asked.said?.[i] || !!asked.done?.includes(i);
@@ -143,10 +143,10 @@ export function rate(value: string, ruled?: Edited["ruled"]): void {
   if (askedOf(f.p, f.image, f.s)) { answer(f, value); return; }
   const settling = f.p.labelings.some((l) => answersFor(l, f));
   if (!ruled && !settling && isCompleted(f) && f.items.some((y) => y.layer.kind === "labels" && y.x.value === value && !isOpen(y))) return;
-  act((n) => (n === 1 ? `Gave ${f.s.values.find((v) => v.id === value)?.name} to` : `Rated ${n} images, the last one`), ref("image", f.image.id), (p) => {
+  act((n) => (n === 1 ? `Labeled ${f.s.values.find((v) => v.id === value)?.name}:` : `Labeled ${n} images, the last one`), ref("image", f.image.id), (p) => {
     const more = over(f, { whole: value, ruled });
     return { ...more, labelings: settled(more.labelings ?? p.labelings, f) };
-  }, `rated ${f.s.id}`);
+  }, `whole ${f.s.id}`);
   if (settling) nextDiffering(f);
 }
 const answersFor = (l: Labeling, f: Front): boolean => isFor(l, f) && isApart(l, f.image.i);
@@ -156,7 +156,7 @@ export function settle(by: "first" | "second", all: boolean): void {
   const l = f && f.p.labelings.find((x) => x.capture === f.c.id && x.subject === f.s.id && x.images.includes(f.image.i));
   if (!f || !l?.second) return;
   const ids = all ? l.images.slice(0, l.second.open) : [f.image.i];
-  act(all ? `Settled ${ids.length} images of` : "Settled", all ? ref("labeling", l.id) : ref("image", f.image.id), (p) => {
+  act(all ? `Used the answer of ${personName(f.p, by === "first" ? l.by : l.second.by)} for ${ids.length} images of` : `Used the answer of ${personName(f.p, by === "first" ? l.by : l.second.by)} on`, all ? ref("labeling", l.id) : ref("image", f.image.id), (p) => {
     const edited = new Map(p.edited);
     for (const i of ids) { const key = `${imageId(f.c.id, i)}/${f.s.id}`; const pair = answersOn(p, l, i); if (pair) edited.set(key, { ...edited.get(key), whole: pair[by === "first" ? 0 : 1] }); else if (by === "second") edited.set(key, { ...edited.get(key), labels: l.second?.drew?.[i] ?? [] }); }
     return { edited, labelings: all ? p.labelings.map((x) => (x.id === l.id ? { ...x, second: x.second && { ...x.second, open: 0 } } : x)) : settled(p.labelings, f) };
@@ -190,7 +190,7 @@ export function nextLayer(f: Front | null): { id: string; name: string; open: It
   const open = f.items.filter(isOpen);
   const of = (f.item && isOpen(f.item) ? f.item : open[0])?.layer;
   if (!of) return null;
-  return { id: of.id, open: open.filter((y) => y.layer.id === of.id), name: of.kind === "labels" ? "TCIP Agent's labels" : of.model ? `Model ${of.model.n}'s predictions` : "TCIP Agent's proposals" };
+  return { id: of.id, open: open.filter((y) => y.layer.id === of.id), name: of.kind === "labels" ? "TCIP Agent labels" : of.model ? `Model ${of.model.n}'s predictions` : "TCIP Agent proposals" };
 }
 export function acceptAll(): void {
   const f = front();
@@ -229,7 +229,7 @@ export function cut(a: Point, b: Point): boolean {
   if (!f || !x || !parts) return false;
   const [one, two] = parts.sort((m, n) => areaOf({ polygon: n }) - areaOf({ polygon: m }));
   const base: Shape = f.item?.layer.kind === "labels" ? { ...x, ...touched(f.p, x) } : { ...taken(f.p, x), ...touched(f.p, x) };
-  change(f, "Cut a label on", { labels: [...labelsOf(f).filter((y) => y.id !== x.id), { ...base, at: { polygon: one } }, { ...base, id: newId(f), at: { polygon: two } }], ...(f.item?.layer.kind === "labels" ? {} : { ruled: { [x.id]: ruling("Accepted", f.p) } }) });
+  change(f, "Cut", { labels: [...labelsOf(f).filter((y) => y.id !== x.id), { ...base, at: { polygon: one } }, { ...base, id: newId(f), at: { polygon: two } }], ...(f.item?.layer.kind === "labels" ? {} : { ruled: { [x.id]: ruling("Accepted", f.p) } }) });
   return true;
 }
 
@@ -257,7 +257,7 @@ export function complete(all?: Ruling["what"]): void {
   const { p, c, image, s } = f;
   const l = p.labelings.find((x) => x.capture === c.id && x.subject === s.id);
   const at = l ? l.images.indexOf(image.i) : -1;
-  if (!isCompleted(f) || settling) act((n) => (n === 1 ? "Completed" : `Completed ${n} ${c.within ? "areas" : "images"}, the last one`), ref("image", image.id), () => {
+  if (!isCompleted(f) || settling) act((n) => (n === 1 ? "Completed" : `Completed ${n}, the last one`), ref("image", image.id), () => {
     const offered = waits.filter((y) => y.layer.kind === "proposals");
     const kept = labelsOf(f).flatMap((x) => (!waits.some((y) => y.x.id === x.id) ? [x] : all === "Accepted" ? [{ ...x, review: ruling("Accepted", p) }] : []));
     const more = at < 0 || waits.length ? over(f, { labels: [...kept, ...(all === "Accepted" ? offered.map((y) => taken(p, y.x)) : [])], ...(offered.length ? { ruled: Object.fromEntries(offered.map((y) => [y.x.id, ruling(all ?? "Rejected", p)])) } : {}) }) : {};
@@ -294,7 +294,7 @@ export function resolveFlag(): void {
   const one = flagHere(f) ?? f?.p.flags.find((x) => x.image === f.image.id && !x.resolved);
   if (f && one) act("Resolved a flag on", ref("image", f.image.id), (p) => ({ flags: p.flags.map((x) => (x.id === one.id ? { ...x, resolved: { by: p.me ?? "", on: p.today } } : x)) }));
 }
-export const sayFlag = (id: string, text: string): void => act("Wrote on a flag on", ref("image", front()?.image.id ?? ""), (p) => ({ flags: p.flags.map((x) => (x.id === id ? { ...x, text } : x)) }), `flag ${id}`);
+export const sayFlag = (id: string, text: string): void => act("Edited a flag on", ref("image", front()?.image.id ?? ""), (p) => ({ flags: p.flags.map((x) => (x.id === id ? { ...x, text } : x)) }), `flag ${id}`);
 
 /** How many millimeters a line on the image is, which gives every size read off it. */
 export function setScale(a: Point, b: Point, mm: number): void {
@@ -305,13 +305,13 @@ export function setScale(a: Point, b: Point, mm: number): void {
   pickTool("Select");
 }
 /** Where the ground of one plant ends and the next one's begins on an image of several. */
-export const setAreas = (image: string, cuts: number[]): void => act("Moved the plants' areas on", ref("image", image), (p) => ({ notes: new Map(p.notes).set(image, { ...p.notes.get(image), cuts }) }), `areas ${image}`);
+export const setAreas = (image: string, cuts: number[]): void => act("Changed the plant positions on", ref("image", image), (p) => ({ notes: new Map(p.notes).set(image, { ...p.notes.get(image), cuts }) }), `areas ${image}`);
 export const setColor = (subject: string, value: string | null, color: string): void =>
   act("Changed a color of", ref("subject", subject), (p) => ({ subjects: p.subjects.map((s) => (s.id !== subject ? s : value ? { ...s, values: s.values.map((v) => (v.id === value ? { ...v, color } : v)) } : { ...s, color })) }), `color ${subject} ${value}`);
 /** Offer what images show of a subject and nobody has labeled. */
 export function propose(subject: string, on: { capture: string; images: number[] }[]): void {
   const n = on.reduce((k, x) => k + x.images.length, 0);
-  act(`Proposals of ${subjectName(useApp.getState().program, subject).toLowerCase()} for ${n === 1 ? "an image" : `${n.toLocaleString("en-US")} images`} of`, ref("capture", on[0].capture), (p) => ({
+  act(`Auto-labeled ${subjectName(useApp.getState().program, subject).toLowerCase()} on ${n === 1 ? "an image" : `${n.toLocaleString("en-US")} images`} of`, ref("capture", on[0].capture), (p) => ({
     proposals: [...p.proposals, ...on.map((x, i) => ({ id: `q${p.proposals.length + 1 + i}`, subject, capture: x.capture, images: x.images, by: "agent", on: p.today, fresh: true }))],
   }));
 }

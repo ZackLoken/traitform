@@ -1,6 +1,7 @@
 import { act } from "../app/act";
 import { waitingFlights } from "../commands/do";
 import { go, namesNow, turn } from "../app/store";
+import { KINDS } from "../forms/add";
 import { Distance } from "../forms/plan";
 import { painter, sayAt, Share, Spread } from "../draw/charts";
 import { Points, Slice, useStand } from "../draw/Cloud";
@@ -12,8 +13,8 @@ import { Command, Link, Name, Needs, Says } from "../ui/said";
 import { count } from "../words";
 import { Empty, exampleOf, Marked, Next, Section, useAll, Values } from "./kit";
 
-export const GIVES: Record<Trait["kind"], string> = { date: "A day", percent: "A percent", size: "A size", count: "A count", rating: "A level", category: "A name", presence: "Yes or no", "3D size": "A 3D size", "from other traits": "A ratio", "not from images": "A field value", number: "A number" };
-const HOW: Record<Method["how"], string> = { people: "By people, from images", model: "With a model", points: "From points or heights", traits: "From other traits", custom: "Custom steps", field: "From the field" };
+export const GIVES: Record<Trait["kind"], string> = Object.fromEntries(KINDS) as Record<Trait["kind"], string>;
+const HOW: Record<Method["how"], string> = { people: "By people, from images", model: "With a model", points: "From a point cloud or height model", traits: "From other traits", custom: "Custom steps", field: "From the field" };
 export const howOf = (p: Program, t: Trait) => { const m = methodNow(p, t.id); return m ? HOW[m.how] : "No method yet"; };
 /** The orchards and the year an evaluation is of. */
 export const coversOf = (p: Program, e: Evaluation): string => `${e.orchards.map((o) => orchardName(p, o)).join(", ")}, ${e.year}`;
@@ -42,7 +43,7 @@ export function Traits() {
         <Head states={states.filter((x) => x.key !== "Crop/many" && x.key !== "Crop/one")} />
         {p.crops.length > 0 && <div className="chips wrap">{ofPage(states).filter((x) => x.key.startsWith("Crop/")).map((x) => <span key={x.key} className="fact lead"><Says s={x} plain /></span>)}{p.crops.length > 1 && p.crops.map((c) => <button type="button" key={c.id} aria-pressed={only === c.id} className={`chip ${only === c.id ? "on" : ""}`} onClick={() => turn({ of: undefined, by: only === c.id ? undefined : c.id })}>{c.name}</button>)}<span className="grow" />{unused.length > 0 && p.traits.length > 0 && <button type="button" aria-pressed={spare} className={`chip ${spare ? "on" : ""}`} onClick={() => turn({ at: spare ? undefined : "unused" })}>{`${unused.length} more in the plant databases`}</button>}</div>}
         <Needs all={p.crops.flatMap((c) => ofThing(states, ref("crop", c.id)))} />
-        {spare && <Table<(typeof unused)[number]> label="In the plant database" rows={unused.filter((x) => !only || x.crop === only)} keyOf={(x) => `${x.crop}/${x.name}`} columns={[{ name: "Trait", get: (x) => x.name }, { name: "Crop", get: (x) => crop.get(x.crop)?.name }, { name: "Plant database", get: (x) => x.from }, { name: " ", get: (x) => <button type="button" className="cmd small" onClick={() => { const got = withTrait(p, namesNow(), x, p.today); act("Took up", ref("trait", got.id), () => got.more); go({ page: "project/trait", of: got.id }); }}>Use it here</button> }]} />}
+        {spare && <Table<(typeof unused)[number]> label="In the plant database" rows={unused.filter((x) => !only || x.crop === only)} keyOf={(x) => `${x.crop}/${x.name}`} columns={[{ name: "Trait", get: (x) => x.name }, { name: "Crop", get: (x) => crop.get(x.crop)?.name }, { name: "Plant database", get: (x) => x.from }, { name: " ", get: (x) => <button type="button" className="cmd small" onClick={() => { const got = withTrait(p, namesNow(), x, p.today); act("Added", ref("trait", got.id), () => got.more); go({ page: "project/trait", of: got.id }); }}>Use it here</button> }]} />}
         {!spare && <List<Trait> label="Trait" rows={rows} refOf={(x) => ref("trait", x.id)} states={states} hand={t?.id} onHand={(x) => turn({ of: x.id, by: only }, true)} columns={[
           ...(p.crops.length > 1 ? [{ name: "Crop", get: (x: Trait) => crop.get(x.crop)?.name }] : []), { name: "Gives", get: (x) => GIVES[x.kind]}, { name: "Measured", get: (x) => howOf(p, x) }, { name: "Result", get: (x) => <Trust p={p} t={x} /> },
         ]} />}
@@ -134,21 +135,21 @@ export function Trait_() {
   return (
     <div className="two">
       <div className="col">
-        <Head states={page.filter((x) => !isMethod(x.key))}><span className="soft">{[`${GIVES[t.kind]}${t.unit && t.unit !== "%" ? ` in ${t.unit}` : ""}`, index(p).crop.get(t.crop)?.name].filter(Boolean).join(", ")}</span></Head>
+        <Head states={page.filter((x) => !isMethod(x.key))}><span className="facts">{[GIVES[t.kind], t.unit && t.unit !== "%" ? t.unit : "", index(p).crop.get(t.crop)?.name ?? ""].filter(Boolean).map((x) => <span key={x} className="fact">{x}</span>)}</span></Head>
         <p className="means large">{t.means}</p>
-        <div className="head-row low"><h3>How it is measured</h3><div className="facts">{how.filter((x) => !["Method/none", "Method/changed", "Method/proposed and not confirmed"].includes(x.key)).map((x, i) => <span key={i} className="fact"><Says s={x} plain /></span>)}</div></div>
+        <div className="head-row low"><h3>Method</h3><div className="facts">{how.filter((x) => !["Method/none", "Method/changed", "Method/proposed and not confirmed"].includes(x.key)).map((x, i) => <span key={i} className="fact"><Says s={x} plain /></span>)}</div></div>
         <Needs all={how.filter((x) => ["Method/none", "Method/changed", "Method/proposed and not confirmed"].includes(x.key))} />
         {m && <Steps p={p} t={t} m={m} />}
         {s && s.values.length > 0 && <Values s={s} />}
       </div>
       <Panel of={ref("trait", t.id)} picture={s && s.scene !== "aerial" ? <Distance trait={t.id} /> : undefined} title={<Link to={{ page: "results/traits", of: t.id }}>Results</Link>}>
-        {[...new Set(waitingFlights(p, t.id).map((r) => yearOf(r.day)))].map((y) => <div key={`waits${y}`} className="year-line"><div className="run-row"><span>{y}</span><i>Not measured yet</i></div><Command name="Update results" look="small" on={ref("trait", t.id)} /></div>)}
+        {[...new Set(waitingFlights(p, t.id).map((r) => yearOf(r.day)))].map((y) => <div key={`waits${y}`} className="year-line"><div className="run-row"><span>{y}</span><i>No value yet</i></div><Command name="Update results" look="small" on={ref("trait", t.id)} /></div>)}
         {years.map((y) => { const r = resultOf(p, t.id, y); return <div key={y} className="year-line"><div className="run-row"><Link to={{ page: "results/trait", of: t.id, years: yearsOf(p).length > 1 ? [y] : []}}>{y}</Link><i>{count(r.measured)} plants</i></div><Sized className="spread tiny">{(w, h) => <Spread w={w} h={h} p={p} t={t} values={r.values} year={y} />}</Sized></div>; })}
         {!years.length && (stepOf(p, t) ? <Next step={stepOf(p, t)} /> : <p className="soft">None yet</p>)}
         {own.length > 1 && <Section name="Versions">{own.map((x) => <button type="button" key={x.id} aria-pressed={x === m} className={`row ${x === m ? "on" : ""}`} onClick={() => turn({ at: x.id }, true)}>{`Version ${x.version}`}<span className="n">{x.state === "in use" ? "In use" : day(x.made.on)}</span></button>)}</Section>}
         {tested.length > 0 && <Section name="Evaluations">{tested.map((e) => <EvaluationRow key={e.id} p={p} e={e} />)}</Section>}
         <Row name="Confirmed">{t.confirmed ? <><Name of={ref("person", t.confirmed.by)} />{`, ${day(t.confirmed.on)}`}</> : null}</Row>
-        <Row name="Within">{t.allowed ? `${t.allowed}${t.unit === "%" ? " points" : t.kind === "date" ? " d" : t.unit ? ` ${t.unit}` : ""} of the reference` : null}</Row>
+        <Row name="Tolerance">{t.allowed ? `${t.allowed}${t.unit === "%" ? "%" : t.kind === "date" ? " d" : t.unit ? ` ${t.unit}` : ""}` : null}</Row>
         <Row name="Model">{model ? <Name of={ref("model", model.id)}>{modelName(p, model)}</Name> : null}</Row>
       </Panel>
     </div>
@@ -175,10 +176,10 @@ export function References() {
       {r && t && (
         <div className="col panel-col">
           <h2><Says s={ofThing(states, ref("reference", r.id)).find((s) => s.title) as never} plain /></h2>
-          <div className="facts low"><span className="fact"><Name of={ref("trait", t.id)} /></span><span className="fact"><Name of={ref("person", r.by)} /></span><span className="fact">{{ "field app": "From the field app", table: "From a table", tray: "From tray images" }[r.source]}</span></div>
+          <div className="facts low"><span className="fact"><Name of={ref("trait", t.id)} /></span><span className="fact"><Name of={ref("person", r.by)} /></span><span className="fact">{{ "field app": "From the field app", table: "From a table", tray: "From bench images" }[r.source]}</span></div>
           <Sized className="spread">{(w, h) => <Spread w={w} h={h} p={p} t={t} values={own.map((x) => ({ plant: index(p).plant.get(x.plant) as Plant, n: x.value, images: 0 }))} year={yearOf(r.on)} />}</Sized>
           <Filtered />
-          {here.find === "no plant" ? <Table label="Rows that match no plant" rows={r.unmatched} keyOf={(x) => x} columns={[{ name: "Row", get: (x) => x }]} /> : (
+          {here.find === "no plant" ? <Table label="Not matched" rows={r.unmatched} keyOf={(x) => x} columns={[{ name: "Row", get: (x) => x }]} /> : (
             <Table label="Measurements" rows={own} keyOf={(x) => x.plant} columns={[{ name: "Plant", get: (x) => <Name of={ref("plant", x.plant)} /> }, { name: "Reference", n: true, get: (x) => (t.kind === "date" ? sayAt(p, t, x.value, yearOf(r.on)) : sayValue(p, t, { n: x.value })) }, ...(beside.size ? [{ name: "From images", n: true, get: (x: { plant: string }) => { const y = beside.get(x.plant); return y && y.n !== null ? sayValue(p, t, y) : <span className="faint">{y?.blank ?? ""}</span>; } }] : [])]} />
           )}
         </div>

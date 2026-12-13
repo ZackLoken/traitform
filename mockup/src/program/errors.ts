@@ -20,7 +20,7 @@ export function wrongOf(p: Program, m: Model): Wrong[] {
       if (!c || id !== imageId(of, i)) return [];
       const image = imageAt(p, c, i);
       const got = foundOn(p, c, image, s, m);
-      return [{ id, side, n: toldOn(p, c, image, s).n, missed: got.missed, turned: got.turned, seen: side === "Val" || (side === "Holdout" && judged) }];
+      return [{ id, side, n: toldOn(p, c, image, s).n, missed: got.missed, turned: got.turned, seen: side === "Validation" || (side === "Holdout" && judged) }];
     }).sort((a, b) => b.missed + b.turned - a.missed - a.turned || a.n - b.n);
   });
 }

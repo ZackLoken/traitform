@@ -97,7 +97,7 @@ export function openProject(id: string): void {
 export function createProject(name: string, person?: string): void {
   const { program } = useApp.getState();
   const id = `project-${program.projects.length + 1}`;
-  const row = { id, name, place: "Laptop", crops: [], orchards: 0, images: 0, opened: program.today, state: "here" as const };
+  const row = { id, name, place: "This computer", crops: [], orchards: 0, images: 0, opened: program.today, state: "here" as const };
   const people = person ? [...program.people, { id: `p${program.people.length + 1}`, name: person, team: "", maySend: true }] : program.people;
   useApp.setState({ program: changed(program, { projects: [...program.projects, row], people, me: program.me ?? people[people.length - 1].id }) });
   openProject(id);

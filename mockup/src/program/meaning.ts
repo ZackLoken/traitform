@@ -52,17 +52,17 @@ const many = (name: string) => `${name.toLowerCase()}s`.replace(/fs$/, "ves");
 function stepsFor(t: Trait, s: Subject | null, how: Method["how"], of: string[], shape: Drawn | null): string[] {
   const what = s ? many(s.name) : "";
   const last: Record<string, string> = {
-    date: `Find the day ${t.level}% is crossed`, percent: "Take the middle of the plant's images", size: "Take the mean of the plant's images", count: "Take the middle of the plant's images",
-    rating: "Take the middle of the plant's images", category: "Take the commonest of the plant's images", presence: "Yes when any image shows one",
+    date: `The date it reaches ${t.level}%`, percent: "Median of the plant's images", size: "Mean of the plant's images", count: "Median of the plant's images",
+    rating: "Median of the plant's images", category: "Most common of the plant's images", presence: "Yes if one image shows it",
   };
-  const end = last[t.kind] ?? "Take the mean of the plant's images";
-  if (how === "people") return [`Rate each image by its ${(s ?? t).name.toLowerCase()}`, end];
-  if (how === "field") return ["Read from the field app"];
-  if (how === "traits") return ["Take each plant's values", `Divide ${of[0]} by ${of[1]}`];
-  if (how === "points") return ["Cut the plant out of the cloud", "Find the ground under it", t.unit === "m" ? "Measure from the ground to the top" : "Wrap the crown and measure inside"];
-  if (shape === "whole image") return [`Read the ${t.kind === "rating" ? "level" : "name"} from the image`, end];
-  const middle = t.kind === "date" || t.kind === "percent" ? `Take the share that is ${s?.values.find((v) => v.id === t.value)?.name.toLowerCase()}` : t.kind === "size" ? (shape === "box" ? "Take the width of each box by the scale" : "Take the width across each polygon by the scale") : `Count the ${what}`;
-  return [`Find the ${what}${t.kind === "size" ? (shape === "box" ? ", a box for each" : ", a polygon for each") : ""}`, middle, end];
+  const end = last[t.kind] ?? "Mean of the plant's images";
+  if (how === "people") return [`Label each image: ${(s ?? t).name.toLowerCase()}`, end];
+  if (how === "field") return ["Import from the field app"];
+  if (how === "traits") return ["Use the plant's values", `Divide ${of[0]} by ${of[1]}`];
+  if (how === "points") return ["Separate the plant in the point cloud", "Use the height below the plant", t.unit === "m" ? "Measure the height from bottom to top" : "Measure the volume of the canopy"];
+  if (shape === "whole image") return [`Predict the ${t.kind === "rating" ? "level" : "class"} of the image`, end];
+  const middle = t.kind === "date" || t.kind === "percent" ? `Percent that is ${s?.values.find((v) => v.id === t.value)?.name.toLowerCase()}` : t.kind === "size" ? (shape === "box" ? "Measure the width of each box" : "Measure the width of each polygon") : `Count the ${what}`;
+  return [`Predict the ${what}${t.kind === "size" ? (shape === "box" ? " as boxes" : " as polygons") : ""}`, middle, end];
 }
 
 /** A version of the method of a trait, from its name's own steps or the usual ones for its kind. */
@@ -73,6 +73,6 @@ export function methodOf(t: Trait, named: TraitName, of: string[], subjects: Sub
   return {
     id: `${t.id}-m${version}`, trait: t.id, version, how, shape, model: how === "model" || how === "custom" ? model : null, made, state: now ? "in use" : "earlier",
     steps: named.steps ?? stepsFor(t, s, how, of, shape),
-    why: version === 1 ? "The first that was confirmed" : (as ? "A polygon keeps to the edge, where a box takes in more" : "A lower threshold finds more of the small ones"), threshold: how === "model" ? Number((0.5 - version * 0.06).toFixed(2)) : null,
+    why: version === 1 ? "The first one confirmed" : (as ? "A polygon follows the edge, a box is wider" : "A lower threshold keeps more of the small ones"), threshold: how === "model" ? Number((0.5 - version * 0.06).toFixed(2)) : null,
   };
 }

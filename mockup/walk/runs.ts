@@ -15,7 +15,7 @@ const run = (seat: Seat, id: string | undefined) => seat.page.evaluate((x) => { 
 async function enough(at: At): Promise<void> {
   if (at.program === "empty") await stop(at, NEW, "Import");
   await at.me.open(NEW);
-  if (await at.seat.page.locator('[data-page] [data-state="Split/none"]').count()) await stop(at, NEW, "Annotate");
+  if (await at.seat.page.locator('[data-page] [data-state="Split/none"]').count()) await stop(at, NEW, "Label");
 }
 /** Take what is suggested where what was chosen before cannot be. */
 async function allowed({ me, seat }: At): Promise<void> {
@@ -52,7 +52,7 @@ export const MAKING: Record<string, Doing> = {
   async 15(at) {
     const { me, seat, part } = at;
     await enough(at);
-    await me.see(/[\d,]+ images, \d+ visits?/);
+    await me.see(/[\d,]+ images, \d+ captures?/);
     part();
     const n = () => seat.page.locator("table.sides tbody tr").first().innerText();
     const was = await n();
@@ -81,7 +81,7 @@ export const MAKING: Record<string, Doing> = {
     if (at.program === "empty") await stop(at, RUNS, "Import");
     const id = await started(at);
     await me.open(RUNS);
-    await me.click(`[data-row="${id}"] [data-to="training/run"]`); await me.see(/left at most/);
+    await me.click(`[data-row="${id}"] [data-to="training/run"]`); await me.see(/or less to go/);
     part();
     await me.give("Stop"); await me.see("Stopping");
     part();
@@ -125,11 +125,11 @@ export const MAKING: Record<string, Doing> = {
     const n = await seat.ask((p) => p.runs.length);
     const empty = await seat.ask((p) => p.runs.filter((r) => ["failed", "canceled"].includes(r.state) && !r.model).length);
     if (!n) await enough(at);
-    if (!empty) { me.holds("Clear is offered with nothing to clear", await seat.page.locator('[data-command="Clear"]').count() === 0); part(); return; }
-    me.actions = 0; await me.give("Clear", ".thin");
+    if (!empty) { me.holds("Delete is offered with no empty run", await seat.page.locator('[data-command="Delete"]').count() === 0); part(); return; }
+    me.actions = 0; await me.give("Delete", ".thin");
     me.holds("they are still there", await seat.ask((p) => p.runs.length) === n - empty);
     part();
-    await me.open({ page: "project/history" }); await me.see(/Cleared/);
+    await me.open({ page: "project/history" }); await me.see(/Deleted/);
   },
   async 37(at) {
     const { me, seat, part } = at;
@@ -164,7 +164,7 @@ export const MAKING: Record<string, Doing> = {
     if (at.program === "empty") await stop(at, { page: "inference/new" }, "Import");
     if (!await seat.ask((p) => p.models.some((m) => m.state === "here" && m.record))) return stop(at, { page: "inference/new" }, "New training run");
     await me.open({ page: "inference/new", of: await reader(seat) });
-    await me.see(/[\d,]+ new images? of [\d,]+/); await me.see("to read them");
+    await me.see(/[\d,]+ new images? of [\d,]+/); await me.see("for all of them");
     part();
     if (!await seat.ask((p) => p.inferences.some((x) => x.state === "interrupted"))) {
       await me.open({ page: "inference/runs" });
@@ -202,7 +202,7 @@ export const MAKING: Record<string, Doing> = {
     const id = await seat.ask((p) => p.models.find((m) => m.state === "here" && m.inUse)?.id);
     if (!id) return stop(at, MODELS, "New training run");
     await me.open({ page: "training/model", of: id }); await me.give("Analyze errors");
-    const [n, m] = [await seat.page.locator("[data-wrong]").count(), await seat.page.locator('[data-side="Train"]').count()];
+    const [n, m] = [await seat.page.locator("[data-wrong]").count(), await seat.page.locator('[data-side="Training"]').count()];
     me.holds("no image it fails on is shown", n > 0); me.holds("images it learned from are shown as its errors", m === 0);
     part();
     const wrong = await seat.page.locator("[data-wrong]").evaluateAll((all) => all.map((x) => Number((x as HTMLElement).dataset.wrong)));
@@ -230,7 +230,7 @@ export const MAKING: Record<string, Doing> = {
     if (at.program === "empty") await stop(at, NEW, "Import");
     await enough(at);
     await me.open(RUNS); await me.give("New training run");
-    await me.see(/As the model gets it|One tile, of/);
+    await me.see(/Tiles and augmentation|One tile, of/);
     me.holds("the image does not stand beside it", await seat.page.locator(".pair-in [data-picture]").count() > 0);
     part();
   },
@@ -253,12 +253,12 @@ export const MAKING: Record<string, Doing> = {
     const n = await seat.ask((p) => p.exports.length);
     const [id] = await rowsWith(at, RESULTS, /Validated for/, /Out of date|No place/);
     await me.open({ page: "results/trait", of: id }); await me.give("Export");
-    if (await seat.ask((p) => !p.people.find((x) => x.id === p.me)?.maySend)) { me.holds("it does not say that this person may not", await seat.page.locator('[data-why="You may not send to the plant database"]').count() > 0); await me.key("Escape"); throw new Stopped("this person may not send"); }
-    await me.choose("The plant database"); await me.see(/Through the field app's review|On a sheet for whoever uploads it/); await me.finish();
+    if (await seat.ask((p) => !p.people.find((x) => x.id === p.me)?.maySend)) { me.holds("it does not say that this person may not", await seat.page.locator('[data-why="Your account cannot export to the plant database"]').count() > 0); await me.key("Escape"); throw new Stopped("this person may not send"); }
+    await me.choose("The plant database"); await me.see(/To review in the field app|As an upload table/); await me.finish();
     me.holds("nothing was sent", await seat.ask((p) => p.exports.length) === n + 1);
     part();
     const [weak] = await rowsWith(at, RESULTS, /Not validated|Not evaluated/);
-    if (weak) { await me.open({ page: "results/trait", of: weak }); await me.give("Export"); await me.choose("The plant database"); await me.see(/Not validated, so it cannot go|which is not validated/); await me.key("Escape"); }
+    if (weak) { await me.open({ page: "results/trait", of: weak }); await me.give("Export"); await me.choose("The plant database"); await me.see(/Not validated, so it cannot be exported|which is not validated/); await me.key("Escape"); }
   },
 };
 /** Judge a method against what it has been judged by before, where the program has one that can be. */

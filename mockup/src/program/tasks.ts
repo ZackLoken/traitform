@@ -11,12 +11,12 @@ export const manyOf = (x: Drawn): string => SHAPES.find((y) => y.id === x)?.many
 const WHOLE = { from: ["whole image"] as Drawn[], needs: "a value for the whole image", teaches: "a value for the whole image", models: ["ResNet-50", "EfficientNet-B2"] };
 /** What each task learns from, what its labels have to show, what it gives, and the models it is done with, the usual one first. */
 export const TASKS: Record<Task, { from: Drawn[]; needs: string; teaches: string; gives: string; models: string[] }> = {
-  detection: { from: ["box", "polygon"], needs: "boxes or polygons", teaches: "boxes", gives: "Finds each one and boxes it", models: ["Faster R-CNN, ResNet-50", "RetinaNet, ResNet-50"] },
-  segmentation: { from: ["polygon"], needs: "polygons", teaches: "polygons", gives: "Finds each one and its mask, drawn as a polygon", models: ["Mask R-CNN, ResNet-50", "Mask R-CNN, ResNet-101"] },
-  keypoints: { from: ["point"], needs: "points", teaches: "points", gives: "Finds each one and puts its points on it", models: ["Keypoint R-CNN, ResNet-50", "HRNet-W32"] },
-  classification: { ...WHOLE, gives: "Gives an image one of its names" },
-  ordinal: { ...WHOLE, gives: "Gives an image one of its levels, which have an order" },
-  regression: { ...WHOLE, gives: "Gives an image a number" },
+  detection: { from: ["box", "polygon"], needs: "boxes or polygons", teaches: "boxes", gives: "A box and a class for each item", models: ["Faster R-CNN, ResNet-50", "RetinaNet, ResNet-50"] },
+  segmentation: { from: ["polygon"], needs: "polygons", teaches: "polygons", gives: "A mask and a class for each item, as a polygon", models: ["Mask R-CNN, ResNet-50", "Mask R-CNN, ResNet-101"] },
+  keypoints: { from: ["point"], needs: "keypoints", teaches: "keypoints", gives: "Keypoints on each item", models: ["Keypoint R-CNN, ResNet-50", "HRNet-W32"] },
+  classification: { ...WHOLE, gives: "One class for the whole image" },
+  ordinal: { ...WHOLE, gives: "One level for the whole image" },
+  regression: { ...WHOLE, gives: "One measurement for the whole image" },
 };
 export const EVERY_TASK = Object.keys(TASKS) as Task[];
 /** Whether a task finds shapes on an image, which can be tiled and have a confidence. */

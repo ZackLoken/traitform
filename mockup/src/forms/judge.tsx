@@ -12,7 +12,6 @@ import { done, numberIn, useAbout } from "./kit";
 
 /** The dialogs that judge a method, and that try a parameter out. */
 
-const CLOSE: Partial<Record<string, string>> = { size: "How far off a size may be", count: "How far off a count may be", number: "How far off it may be", "3D size": "How far off a height may be", percent: "How many points off it may be", date: "How many days off it may be" };
 /** Judge the method of a trait on plants its model never learned from. */
 export function EvaluateForm() {
   const { p, on, here } = useAbout();
@@ -31,14 +30,14 @@ export function EvaluateForm() {
   if (!t || !m) return null;
   const asks = !t.allowed && !["rating", "category", "presence"].includes(t.kind);
   const n = year ? judge(p, { trait: t.id, method: m.id, year, orchards: [], against }).plants.length : 0;
-  const why = !year ? "No year has numbers to judge" : !n ? "No plant has both a number and a reference" : asks && !numberIn(near) ? "Say how far off is still right" : null;
+  const why = !year ? "No results yet" : !n ? "No plant with both a value and a reference measurement" : asks && !numberIn(near) ? "Set the tolerance first" : null;
   return (
     <Form title={`Evaluate ${withCrop(p, t).toLowerCase()}`} main="Start" why={why} onMain={done(() => startEvaluation(p, { trait: t.id, year: year as number, against, allowed: asks ? (numberIn(near) ?? undefined) : undefined }))}>
       <p className="note-in"><Name of={ref("method", m.id)}>{`Version ${m.version} of its method`}</Name>{m.model ? <>{" with "}<Name of={ref("model", m.model)} /></> : null}</p>
-      <Ways name="Against" tall all={[...tables.map((r) => ({ id: r.id, name: r.name, about: `${several(r.rows.length, "plant")}, ${day(r.on)}` })), ...(m.how === "points" ? [] : [{ id: "labels", name: "Labels by people on the holdout", about: labeled ? "Plants the model never learned from" : undefined, why: labeled ? null : "Nothing is labeled yet" }])]} value={against} onPick={setAgainst} />
+      <Ways name="Compare with" tall all={[...tables.map((r) => ({ id: r.id, name: r.name, about: `${several(r.rows.length, "plant")}, ${day(r.on)}` })), ...(m.how === "points" ? [] : [{ id: "labels", name: "Labels by people on the holdout", about: labeled ? "Not trained on these plants" : undefined, why: labeled ? null : "Nothing is labeled yet" }])]} value={against} onPick={setAgainst} />
       {ways.length > 1 && <Ways name="Year" all={ways.map((y) => ({ id: String(y), name: String(y) }))} value={String(year)} onPick={(y) => setYear(Number(y))} />}
-      {asks && <Text name={CLOSE[t.kind] ?? "How far off it may be"} value={near} onText={setNear} hint={t.unit || "2"} note={t.unit ? `In ${t.unit}. Kept with the trait` : "Kept with the trait"} />}
-      <Asks name="Judged on"><span>{year ? `${several(n, "plant")}${resultOf(p, t.id, year).measured ? ` of ${count(resultOf(p, t.id, year).measured)} with a number` : ""}` : "None"}</span></Asks>
+      {asks && <Text name="Tolerance" value={near} onText={setNear} hint={t.unit || "2"} note={t.unit ? `In ${t.unit}. Saved with the trait` : "Saved with the trait"} />}
+      <Asks name="Evaluated on"><span>{year ? `${several(n, "plant")}${resultOf(p, t.id, year).measured ? ` of ${count(resultOf(p, t.id, year).measured)} with a value` : ""}` : "None"}</span></Asks>
     </Form>
   );
 }
@@ -56,9 +55,9 @@ export function SweepForm() {
   const values = [...from.filter((x) => !tried.includes(x)), ...from.filter((x) => tried.includes(x))].slice(0, Number(n)).sort((a, b) => a - b);
   return (
     <Form title={`New sweep for ${subjectName(p, t.subject).toLowerCase()}`} main="Start" onMain={done(() => startSweep(t.subject as string, over, Number(n)))}>
-      <Ways name="What to vary" all={Object.entries(VARIED).map(([id, x]) => ({ id, name: x.name }))} value={over} onPick={setOver} />
-      <Ways name="How many values" all={["3", "5", "7"].map((id) => ({ id, name: id }))} value={n} onPick={setN} />
-      <Asks name="It tries" note="One run each, about 12 min. The rest stays as suggested"><span>{values.map((x) => `${x.toLocaleString("en-US", { maximumFractionDigits: 5 })}${unit ? ` ${unit}` : ""}`).join(", ")}</span></Asks>
+      <Ways name="Parameter" all={Object.entries(VARIED).map(([id, x]) => ({ id, name: x.name }))} value={over} onPick={setOver} />
+      <Ways name="Values to compare" all={["3", "5", "7"].map((id) => ({ id, name: id }))} value={n} onPick={setN} />
+      <Asks name="Values" note="About 12 min each. The other parameters stay as suggested"><span>{values.map((x) => `${x.toLocaleString("en-US", { maximumFractionDigits: 5 })}${unit ? ` ${unit}` : ""}`).join(", ")}</span></Asks>
     </Form>
   );
 }
@@ -72,7 +71,7 @@ export function ColumnForm() {
   const all = p.traits.filter((t) => t.crop === lead?.crop && !shown.includes(t.id) && yearsMeasured(p, t.id, yearsOf(p)).length);
   const [on, setOn] = useState(all[0]?.id);
   return (
-    <Form title="Add column" main="Add" why={all.length ? null : "Every trait with numbers is here"} onMain={done(() => turn({ subject: [...shown, on].join() }, true))}>
+    <Form title="Add column" main="Add" why={all.length ? null : "All traits with values are shown"} onMain={done(() => turn({ subject: [...shown, on].join() }, true))}>
       <Ways name="Trait" tall all={all.map((t) => ({ id: t.id, name: t.name }))} value={on} onPick={setOn} />
     </Form>
   );

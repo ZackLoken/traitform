@@ -19,9 +19,9 @@ export function projects(p: Program, here: Here): State[] {
         st(twin ? "Project/same_name" : "Project/one", { name: twin ? [x.name, x.place] : x.name }, { on, title: true, go: x.id === p.open ? { page: "project/overview" } : undefined }),
         ...when(x.state === "here", "Project/changed", { date: day(x.opened) }, { on }),
         ...when(x.state === "no drive", "Project/not_found", {}, { on }),
-        ...when(x.state === "gone", "Project/its folder is gone", {}, { on }),
+        ...when(x.state === "gone", "Project/its folder not found", {}, { on }),
         ...when(x.state === "elsewhere", "Project/open on another computer", { name: x.by }, { on }),
-        ...when(x.state === "archived", "Project/archived", { date: day(x.since ?? x.opened) }, { on }),
+        ...when(x.state === "archived", "Project/removed", { date: day(x.since ?? x.opened) }, { on }),
       ];
     }),
   ];
@@ -38,13 +38,13 @@ export function overview(p: Program, _: Here, v: View): State[] {
     ...when(p.people.length > 1, "Person/changed", { name: personName(p, p.me ?? "") }),
     ...when(yearsOf(p).length > 1, "Year/many", { n: yearsOf(p).length }, { go: { page: "project/overview", years: [] } }),
     ...when(problems > 1, "Problem/the same on the way in", { n: problems }, { go: { page: "project/overview", panes: ["notifications"] } }),
-    ...v.years.flatMap((y) => when(p.captures.some((c) => captureYear(p, c) === y && yearOf(c.day) < y && c.from !== "lab"), "Year/a season that crosses New Year", { n: spanOf(p.captures.filter((c) => captureYear(p, c) === y).map((c) => c.day)) }, { on: ref("page", `year-${y}`), title: true })),
+    ...v.years.flatMap((y) => when(p.captures.some((c) => captureYear(p, c) === y && yearOf(c.day) < y && c.from !== "lab"), "Year/a year that crosses New Year", { n: spanOf(p.captures.filter((c) => captureYear(p, c) === y).map((c) => c.day)) }, { on: ref("page", `year-${y}`), title: true })),
     ...v.orchards.flatMap((o) => v.years.flatMap((y) => {
       const on = ref("page", `${o.id}/${y}`);
       const seen = v.captures.some((c) => c.orchard === o.id && captureYear(p, c) === y);
       if (seen) return [];
       const read = p.references.some((r) => yearOf(r.on) === y && r.rows.some((row) => index(p).plant.get(row.plant)?.orchard === o.id));
-      return read ? [st("Year/values and no images", {}, { on, go: { page: "project/reference", years: [y] } })] : [st("Year/an orchard not visited that year", {}, { on })];
+      return read ? [st("Year/values and no images", {}, { on, go: { page: "project/reference", years: [y] } })] : [st("Year/an orchard not captured that year", {}, { on })];
     })),
   ];
 }
@@ -130,7 +130,7 @@ export function rasterStates(p: Program, r: Raster): State[] {
       ...when(surface && r.redone, "Height model/changed", { date: day(r.redone ?? TODAY) }, { on }),
       ...when(!r.above, "Height model/heights above what is not stated", {}, { on }),
       ...when(surface && r.map && r.off > 0.5, "Height model/laid off the plant positions", { n: r.off.toFixed(1) }, { on }),
-      ...when(surface && !r.map, "Height model/no map system", {}, { on }),
+      ...when(surface && !r.map, "Height model/no coordinate system", {}, { on }),
     ];
   if (r.kind === "Point cloud") return [];
   return [
@@ -140,8 +140,8 @@ export function rasterStates(p: Program, r: Raster): State[] {
     ...when(r.redone, "Orthomosaic/changed", { date: day(r.redone ?? TODAY) }, { on }),
     ...many(r.gaps.length, "Orthomosaic/gaps in it", { on, go: { page: "project/orchard", of: r.orchard, find: "in a gap" } }),
     ...when(r.map === home && r.off > 0.5, "Orthomosaic/laid off the plant positions", { n: r.off.toFixed(1) }, { on }),
-    ...when(!r.map, "Orthomosaic/no map system", {}, { on }),
-    ...when(r.map && r.map !== home, "Orthomosaic/another map system than the plants", { name: [r.map ?? other(p, r), home] }, { on }),
+    ...when(!r.map, "Orthomosaic/no coordinate system", {}, { on }),
+    ...when(r.map && r.map !== home, "Orthomosaic/another coordinate system than the plants", { name: [r.map ?? other(p, r), home] }, { on }),
   ];
 }
 
@@ -206,9 +206,9 @@ export function plant(p: Program, here: Here): State[] {
     ...when(unseen, "Plant/not seen in an image", { date: day(index(p).capture.get(unseen?.capture ?? "")?.day ?? TODAY) }, { go: { page: "annotate/image", of: unseen?.id } }),
     ...when(a, "Accession/one", { name: a?.name }, { on: ref("accession", a?.id ?? ""), title: true, go: { page: "project/orchards", by: "accession", of: a?.id } }),
     ...when(f?.pollen, "Family/one", { name: [f?.seed ?? "", f?.pollen ?? ""] }, { on: ref("family", f?.id ?? ""), title: true, go: { page: "project/orchards", by: "family", of: f?.id } }),
-    ...when(samples.length === 1, "Sample/one", { date: day(samples[0]?.picked ?? TODAY) }, { on: ref("sample", samples[0]?.id ?? "") }),
-    ...(samples.length > 1 ? samples : []).map((s) => st("Sample/same_name", { n: s.n, date: day(s.picked) }, { on: ref("sample", s.id) })),
-    ...samples.flatMap((s) => { const c = index(p).capture.get(s.capture); return when(c && yearOf(c.day) > yearOf(s.picked), "Sample/picked in one year and imaged in the next", { date: [day(s.picked), day(c?.day ?? TODAY)] }, { on: ref("sample", s.id) }); }),
+    ...when(samples.length === 1, "Sample/one", { date: day(samples[0]?.collected ?? TODAY) }, { on: ref("sample", samples[0]?.id ?? "") }),
+    ...(samples.length > 1 ? samples : []).map((s) => st("Sample/same_name", { n: s.n, date: day(s.collected) }, { on: ref("sample", s.id) })),
+    ...samples.flatMap((s) => { const c = index(p).capture.get(s.capture); return when(c && yearOf(c.day) > yearOf(s.collected), "Sample/collected in one year with images in the next", { date: [day(s.collected), day(c?.day ?? TODAY)] }, { on: ref("sample", s.id) }); }),
     ...images.flatMap((i) => matchStates(p, x, i.id)),
     ...p.references.flatMap((r) => { const row = r.rows.find((y) => y.plant === x.id); return row ? [st("Reference measurements/one", { n: `${row.value}${r.unit === "%" ? "%" : r.unit ? ` ${r.unit}` : ""}` }, { on: ref("reference", r.id), go: { page: "project/reference", of: r.id } })] : []; }),
     ...p.selections.filter((z) => z.plant === x.id && z.mark === "Keep").slice(0, 1).map((z) => st("Selection/one", { name: personName(p, z.by), why: z.why }, { on })),
@@ -253,9 +253,9 @@ export function images(p: Program, here: Here, v: View): State[] {
     ...when(moved.length, "Plant match/changed", {}, { go: by("capture") }), ...many(n((x) => x.plant?.better), "Plant match/a row one place off", { go: by("image", "one plant along") }),
     ...many(n((x) => x.undated), "Capture date/images with no date", { go: by("image", "no date") }),
     ...many(imagesIn(v.captures.filter((c) => !camera.get(c.camera)?.known)), "Camera/none", { go: by("image", "unknown camera") }),
-    ...many(n((x) => x.unreadable), "Image/will not open", { go: by("image", "unreadable") }), ...many(n((x) => x.removed), "Image/removed", { go: by("image", "removed") }), ...many(n((x) => x.blurred), "Image/too blurred or dark to use", { go: by("image", "blurred") }),
+    ...many(n((x) => x.unreadable), "Image/unreadable", { go: by("image", "unreadable") }), ...many(n((x) => x.removed), "Image/removed", { go: by("image", "removed") }), ...many(n((x) => x.blurred), "Image/too blurred or dark to use", { go: by("image", "blurred") }),
     ...many(samples.filter((s) => !s.plant && s.accession).length, "Sample/of an accession and no one plant", { go: by("sample", "of an accession") }), ...many(samples.filter((s) => !s.plant && !s.accession).length, "Sample/names no plant", { go: by("sample", "no plant") }),
-    ...many(clouds.filter((r) => !r.map).length, "Point cloud/no map system", { go: by("cloud") }),
+    ...many(clouds.filter((r) => !r.map).length, "Point cloud/no coordinate system", { go: by("cloud") }),
     ...many(n((x) => x.scale === "none"), "Scale/none", { go: by("image", "no scale") }), ...many(n((x) => x.scale === "by agent"), "Scale/read by the agent and not reviewed", { go: by("image", "scale not reviewed") }),
     ...datasets.flatMap((d) => {
       const on = ref("dataset", d.id);
@@ -317,8 +317,8 @@ export function trait(p: Program, here: Here): State[] {
     ...when(late && now, "Method/changed", { date: day(now?.made.on ?? TODAY), n: resultsOn(p, t.id) }), ...when(offered, "Method/proposed and not confirmed"),
     ...when(now?.how === "model" && model, "Method/with a model", { n: String(model?.n) }, { go: { page: "training/model", of: model?.id } }),
     ...when(now?.how === "points", "Method/by its points", {}, { go: { page: "annotate/cloud" } }),
-    ...when(now?.how === "traits", "Method/worked out from other traits", { name: t.of.map((x) => nameOf(p, ref("trait", x))) }),
-    ...when((now ?? offered)?.how === "custom", "Method/steps of its own", { n: (now ?? offered)?.steps.length ?? 0 }),
+    ...when(now?.how === "traits", "Method/calculated from other traits", { name: t.of.map((x) => nameOf(p, ref("trait", x))) }),
+    ...when((now ?? offered)?.how === "custom", "Method/custom steps", { n: (now ?? offered)?.steps.length ?? 0 }),
   ];
 }
 const resultsOn = (p: Program, id: string): number => yearsOf(p).filter((y) => resultOf(p, id, y).measured).length;

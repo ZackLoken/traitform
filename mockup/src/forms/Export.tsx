@@ -14,9 +14,9 @@ import { count, several } from "../words";
 
 type What = "result" | "labels" | "predictions" | "selections" | "plan" | "project";
 const LAID: Record<What, Way<string>[]> = {
-  result: [{ id: "plant", name: "A row for each plant" }, { id: "accession", name: "A row for each accession" }],
+  result: [{ id: "plant", name: "By plant" }, { id: "accession", name: "By accession" }],
   labels: [{ id: "coco", name: "COCO" }, { id: "yolo", name: "YOLO" }, { id: "table", name: "Table" }], predictions: [{ id: "coco", name: "COCO" }, { id: "yolo", name: "YOLO" }, { id: "table", name: "Table" }],
-  selections: [{ id: "table", name: "Table" }], plan: [{ id: "table", name: "Table" }], project: [{ id: "whole", name: "Everything but the images" }, { id: "images", name: "With its images" }],
+  selections: [{ id: "table", name: "Table" }], plan: [{ id: "table", name: "Table" }], project: [{ id: "whole", name: "Without the images" }, { id: "images", name: "With its images" }],
 };
 const FROM_PAGE: [string, What][] = [["annotate", "labels"], ["inference", "predictions"], ["results/selections", "selections"], ["project/capture", "plan"], ["project/overview", "project"], ["project/settings", "project"]];
 
@@ -46,38 +46,38 @@ export function Export() {
   const marks = p.selections.filter((z) => v.ids.has(index(p).plant.get(z.plant)?.orchard ?? ""));
   const plans = p.capturePlans.filter((x) => v.ids.has(x.orchard)).sort((a, b) => +(here.about === `plan:${b.id}`) - +(here.about === `plan:${a.id}`));
   const all: Way<What>[] = [
-    { id: "result", name: "Results", why: traits.length ? null : "No result yet" }, { id: "labels", name: "Labels", why: labels ? null : "Nothing is labeled yet" }, ...(p.models.length ? [{ id: "predictions" as const, name: "Predictions", why: reads.length ? null : "No model has read an image yet" }] : []),
+    { id: "result", name: "Results", why: traits.length ? null : "No results yet" }, { id: "labels", name: "Labels", why: labels ? null : "No labels yet" }, ...(p.models.length ? [{ id: "predictions" as const, name: "Predictions", why: reads.length ? null : "No predictions yet" }] : []),
     ...(p.selections.length ? [{ id: "selections" as const, name: "Selections", why: marks.length ? null : "None in these orchards" }] : []), ...(p.capturePlans.length ? [{ id: "plan" as const, name: "Capture plan", why: plans.length ? null : "None in these orchards" }] : []), { id: "project", name: "The project" },
   ];
   const places: Way<typeof to>[] = [
-    { id: "file", name: "A file" }, ...(what === "result" && p.databases.length ? [{ id: "database" as const, name: "The plant database", why: index(p).person.get(p.me ?? "")?.maySend ? null : "You may not send to the plant database" }] : []),
+    { id: "file", name: "A file" }, ...(what === "result" && p.databases.length ? [{ id: "database" as const, name: "The plant database", why: index(p).person.get(p.me ?? "")?.maySend ? null : "Your account cannot export to the plant database" }] : []),
     ...(what === "plan" && p.app ? [{ id: "app" as const, name: "The field app", why: p.app.signedIn ? null : "Sign in to the field app first" }] : []),
   ];
-  const why = what !== "result" ? (all.find((x) => x.id === what)?.why ?? null) : !own.length ? "Pick a trait first" : !kept.length ? "None of these can go to the plant database" : null;
+  const why = what !== "result" ? (all.find((x) => x.id === what)?.why ?? null) : !own.length ? "Select a trait first" : !kept.length ? "Not validated, so it cannot be exported to the plant database" : null;
   const send = () => {
     const made = (i: number, name: string, of: Sent["of"], rows: number, where: Sent["to"], state: Sent["state"]): Sent => ({ id: `x${p.exports.length + 1 + i}`, name, of, on: p.today, by: p.me ?? "", to: where, rows, state });
     const years = v.years.length < yearsOf(p).length ? ` ${v.years.join(" and ")}` : "";
     const rows = { result: 0, labels, predictions: reads.length, selections: marks.length, plan: plans[0]?.plants ?? 0, project: p.plants.length }[what];
     const list: Sent[] = what === "result"
-      ? kept.map((t, i) => made(i, `${t.name} ${yearsMeasured(p, t.id, v.years)[0]}`, ref("result", t.id), measuredIn(p, t, v), to === "file" ? "file" : inApp(t) ? "field app" : "upload sheet", to === "database" && inApp(t) ? "awaiting" : "saved"))
+      ? kept.map((t, i) => made(i, `${t.name} ${yearsMeasured(p, t.id, v.years)[0]}`, ref("result", t.id), measuredIn(p, t, v), to === "file" ? "file" : inApp(t) ? "field app" : "upload table", to === "database" && inApp(t) ? "awaiting" : "saved"))
       : [made(0, `${(all.find((x) => x.id === what)?.name ?? "").replace("The project", "Project")}${years}`, what === "plan" ? ref("plan", plans[0].id) : ref("page", what), rows, to === "app" ? "field app" : "file", "saved")];
     act("Exported", ref("export", list[0].id), (q) => ({ exports: [...list, ...q.exports], ...(to === "app" ? { capturePlans: q.capturePlans.map((x) => (x.id === plans[0].id ? { ...x, sent: q.today } : x)) } : {}) }));
     go({ page: "results/exports", of: list[0].id });
   };
   return (
     <Form title="Export" onMain={send} why={why} wide={560}>
-      <Ways name="What" all={all} value={what} onPick={(x) => { setWhat(x); setForm(undefined); setTo(x === "plan" && p.app?.signedIn ? "app" : "file"); }} />
+      <Ways name="Export" all={all} value={what} onPick={(x) => { setWhat(x); setForm(undefined); setTo(x === "plan" && p.app?.signedIn ? "app" : "file"); }} />
       {what === "result" && traits.length > 0 && <Ticks name="Traits" all={[...traits].sort((a, b) => +first.has(b.id) - +first.has(a.id)).map((t) => ({ id: t.id, name: nameOf(p, ref("trait", t.id)), about: several(measuredIn(p, t, v), "value") }))} on={own.map((t) => t.id)} onTick={(next) => turn({ about: next.map((x) => `result:${x}`).join(",") || undefined }, true)} most={7} />}
       {what === "labels" && <Asks name="Labels"><span>{`${count(labels)} on ${several(labelingsIn(p, v).reduce((n, l) => n + l.images.length, 0), "image")}`}</span></Asks>}
-      {what === "predictions" && <Asks name="Inference runs" note="Predictions are marked as not validated"><span>{count(reads.length)}</span></Asks>}
+      {what === "predictions" && <Asks name="Inference runs" note="Marked as not validated in the file"><span>{count(reads.length)}</span></Asks>}
       {what === "selections" && <Asks name="Plants"><span>{count(marks.length)}</span></Asks>}
       {what === "plan" && plans[0] && <Asks name="Plan"><span>{`${nameOf(p, ref("plan", plans[0].id))}, ${several(plans[0].plants, "plant")}`}</span></Asks>}
       <Asks name="From"><span>{`${v.orchards.length === p.orchards.length && p.orchards.length > 1 ? `All ${p.orchards.length} orchards` : v.orchards.map((o) => orchardName(p, o.id)).join(", ")}${v.years.length ? `, ${v.years.join(", ")}` : ""}`}</span></Asks>
-      <Ways name="Form" all={LAID[what]} value={form ?? LAID[what][0].id} onPick={setForm} />
+      <Ways name="As" all={LAID[what]} value={form ?? LAID[what][0].id} onPick={setForm} />
       {places.length > 1 && <Ways name="To" all={places} value={to} onPick={setTo} />}
       {to === "database" && own.length > 0 && (
         <div className="goes">
-          {kept.map((t) => <div key={t.id} className="run-row"><span>{nameOf(p, ref("trait", t.id))}</span><i>{inApp(t) ? "Through the field app's review" : "On a sheet for whoever uploads it"}</i></div>)}
+          {kept.map((t) => <div key={t.id} className="run-row"><span>{nameOf(p, ref("trait", t.id))}</span><i>{inApp(t) ? "To review in the field app" : "As an upload table"}</i></div>)}
           {causes.map((s) => {
             const same = lines.filter((x) => wordsOf(x) === wordsOf(s));
             const { step } = cellOf(s.key);
@@ -85,7 +85,7 @@ export function Export() {
           })}
         </div>
       )}
-      {to === "file" && own.some((t) => !["field", "people"].includes(methodNow(p, t.id)?.how ?? "") && !maySend(p, t, v)) && <p className="note-in">Values that are not validated say so in the file</p>}
+      {to === "file" && own.some((t) => !["field", "people"].includes(methodNow(p, t.id)?.how ?? "") && !maySend(p, t, v)) && <p className="note-in">Values not validated are marked in the file</p>}
       {to === "database" && !why && <p className="note-in">{`${several(kept.reduce((n, t) => n + measuredIn(p, t, v), 0), "value")} as ${personName(p, p.me ?? "")}`}</p>}
     </Form>
   );

@@ -55,7 +55,7 @@ export function Command({ name, on, look = "chip", children }: { name: CommandNa
   );
 }
 
-export const Asked = () => <TriangleAlert className="i asked" aria-label="Needs a look" />;
+export const Asked = () => <TriangleAlert className="i asked" aria-label="Not reviewed" />;
 /** What a state says, with a number in it standing out, where its words lead, and the step that mends it. `short` keeps where it ends for its tip, and `onOpen` is for words that open something on the spot. */
 export function Says({ s, plain, bare, short, onOpen }: { s: State; plain?: boolean; bare?: boolean; short?: boolean; onOpen?: () => void }) {
   const { step } = cellOf(s.key);

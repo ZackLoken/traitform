@@ -20,13 +20,13 @@ export const problemsOf = (p: Program): State[] =>
     ];
     return [
       ...when(away.length, "Problem/one cause that holds up many things", { n: [away.length, waits] }),
-      ...when(p.system.diskLeft < 10, "System/disk nearly full", { n: p.system.diskLeft }),
+      ...when(p.system.diskLeft < 10, "This computer/drive nearly full", { n: p.system.diskLeft }),
       ...told.flatMap(([states, go]) => states.flatMap((s) => (s && isProblem(s) ? [{ ...s, go: s.on ? { ...go, of: s.on.id } : (s.go ?? go) }] : []))),
     ];
   });
 
 /** States that are in trouble and yet no problem to be told of: they are met where they stand. */
-const QUIET = ["Dataset/not_found", "Inference run/left some out", "Export/cannot be sent", "Export/worked out", "Export/the database keeps", "Trait/no place", "/same_name", "Trait/not_found", "Accession/", "Family/"];
+const QUIET = ["Dataset/not_found", "Inference run/left some out", "Export/cannot be sent", "Export/calculated", "Export/the database keeps", "Trait/no place", "/same_name", "Trait/not_found", "Accession/", "Family/"];
 const isProblem = (s: State): boolean => cellOf(s.key).in === "trouble" && !s.title && !QUIET.some((q) => s.key.includes(q));
 
 export const notifications = (p: Program): State[] => {

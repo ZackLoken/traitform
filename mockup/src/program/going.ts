@@ -38,11 +38,11 @@ function peakFor(p: Program, subject: string, n: number): Peak {
   const all = choicesFor(p, subject);
   const task = nowOf(all, "task") as Task;
   const before = Math.max(0, ...p.models.filter((m) => m.subject === subject && m.task === task && m.record).map((m) => m.score));
-  const images = countSides(sidesOf(p, learnsBy(all))).Train;
+  const images = countSides(sidesOf(p, learnsBy(all))).Training;
   const dice = noise(seedOf(subject), n, 31);
   const off = (id: string, usual: number) => Math.abs(Math.log2(Number(nowOf(all, id)) / usual));
   const last = p.runs.filter((r) => r.subject === subject && r.model).slice(-1)[0];
-  const more = last ? Math.max(0, images - countSides(sidesOf(p, learnsOf(last))).Train) : 0;
+  const more = last ? Math.max(0, images - countSides(sidesOf(p, learnsOf(last))).Training) : 0;
   const score = Math.max(before ? before + 0.008 + dice * 0.018 + Math.min(0.06, more * 0.015) : 0, 0.78 + Math.min(1, images / 320) * 0.09 + dice * 0.02) - Math.max(0, off("tile", 1536) - 0.6) * 0.04 - Math.max(0, off("rate", finds(task) ? 0.005 : 0.0003) - 1) * 0.03;
   return { best: Math.round(14 + dice * 8), score: Math.min(0.96, Math.max(0.3, score)) };
 }
@@ -127,7 +127,7 @@ export function tick(p: Program, minutes: number): Partial<Program> {
     const m = modelOf({ ...p, models }, next);
     models = [...models, m];
     if (m.inUse) methods = filled({ ...p, methods }, m);
-    ended([ref("run", r.id), " finished. ", ref("model", m.id), " is ready."], r.id);
+    ended([ref("run", r.id), " completed. ", ref("model", m.id), " created."], r.id);
     return { ...next, state: end < r.epochs ? "stopped early" : "completed", model: m.id };
   });
   const sweeps = p.sweeps.map((w): Sweep => {
@@ -158,7 +158,7 @@ export function overnight(p: Program): Partial<Program> {
 /** The versions of the methods once a model takes the place of the one in use: a new one for each trait of its subject that is measured with a model, or by nothing yet. */
 export function withModel(p: Program, m: Model): { models: Model[]; methods: Method[] } {
   const own = p.traits.filter((t) => t.subject === m.subject && (methodNow(p, t.id)?.how ?? "model") === "model" && methodNow(p, t.id)?.model !== m.id);
-  const made = own.map((t): Method => { const now = methodNow(p, t.id) ?? firstMethod(p, t, m); const version = Math.max(0, ...p.methods.filter((x) => x.trait === t.id).map((x) => x.version)) + 1; return { ...now, id: `${t.id}-m${version}`, version, model: m.id, threshold: m.threshold, shape: m.task === "segmentation" ? "polygon" : m.task === "detection" ? "box" : m.task === "keypoints" ? "point" : "whole image", made: { by: p.me ?? "", on: p.today }, state: "in use", why: version === 1 ? "The first model of it" : `Model ${m.n} in the place of the one before` }; });
+  const made = own.map((t): Method => { const now = methodNow(p, t.id) ?? firstMethod(p, t, m); const version = Math.max(0, ...p.methods.filter((x) => x.trait === t.id).map((x) => x.version)) + 1; return { ...now, id: `${t.id}-m${version}`, version, model: m.id, threshold: m.threshold, shape: m.task === "segmentation" ? "polygon" : m.task === "detection" ? "box" : m.task === "keypoints" ? "point" : "whole image", made: { by: p.me ?? "", on: p.today }, state: "in use", why: version === 1 ? "The first model of it" : `Model ${m.n} in use, the one before it is kept` }; });
   const ids = new Set(own.map((t) => t.id));
   return { models: p.models.map((x) => (x.subject === m.subject ? { ...x, inUse: x.id === m.id } : x)), methods: [...p.methods.map((x) => (ids.has(x.trait) && x.state === "in use" ? { ...x, state: "earlier" as const } : x)), ...made] };
 }

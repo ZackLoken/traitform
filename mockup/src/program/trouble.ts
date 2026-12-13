@@ -45,7 +45,7 @@ function inTheSystems(p: Program, names: Names): void {
   changed(p.crops, names.lostCrop.id, { found: false });
   p.agentReady = false;
   p.system = { gpu: null, memory: 8, used: 7.6, disk: 512, diskLeft: 3 };
-  p.fixed = [{ text: "The lab drive was not connected", on: "2026-11-11", of: ref("dataset", (p.datasets.find((d) => d.state === "here") as Dataset).id) }];
+  p.fixed = [{ text: "Lab drive not connected", on: "2026-11-11", of: ref("dataset", (p.datasets.find((d) => d.state === "here") as Dataset).id) }];
   p.files = p.files.map((f) => (f.id === "f20" ? { ...f, here: false } : f));
 }
 
@@ -102,9 +102,9 @@ function inTheImages(p: Program): void {
   changed(p.datasets, "d2", { state: "no drive", place: "Field drive" });
   changed(p.datasets, "d5", { state: "gone" });
   changed(p.datasets, "d6", { changed: { files: 18, on: "2026-11-10" } });
-  changed(p.datasets, "d7", { state: "moved", moved: "Office disk" });
+  changed(p.datasets, "d7", { state: "moved", moved: "Office drive" });
   changed(p.datasets, "d8", { state: "another" });
-  p.datasets.push({ ...p.datasets[0], id: "d9", place: "Field drive", folder: `Field drive/${p.datasets[0].name}`, state: "unreadable", why: "its list of files is cut short" });
+  p.datasets.push({ ...p.datasets[0], id: "d9", place: "Field drive", folder: `Field drive/${p.datasets[0].name}`, state: "unreadable", why: "its list of files is not complete" });
   p.datasets.push({ ...p.datasets[2], id: "d10", place: "Field drive", folder: `Field drive/${p.datasets[2].name}`, state: "no drive" });
   p.cameras.push({ id: "k6", name: "", size: [2400, 3200], known: false });
   const visits = seasonVisits(p);
@@ -151,24 +151,24 @@ function inTheMeaning(p: Program, names: Names): void {
     const heir = (x: { trait: string; id: string }) => (x.trait === was ? { ...x, trait: p.methods.find((m) => p.models.some((y) => y.id === m.model && y.trait === was))?.trait ?? "" } : x);
     p.runs = p.runs.map((x) => heir(x) as typeof x); p.sweeps = p.sweeps.map((x) => heir(x) as typeof x); p.inferences = p.inferences.map((x) => heir(x) as typeof x); p.models = p.models.map((x) => heir(x) as typeof x);
   }
-  changed(p.traits, "nut-size", { redefined: { from: "The width of the nut across its base.", on: "2026-11-06" } });
-  changed(p.traits, "branching", { missing: "where a branch begins" });
+  changed(p.traits, "nut-size", { redefined: { from: "The width of the nut at its base.", on: "2026-11-06" } });
+  changed(p.traits, "branching", { missing: "where a branch starts" });
   changed(p.traits, "cap", { confirmed: null, revoked: "2026-11-08", imageVersion: false });
   changed(p.traits, "per-cluster", { small: true });
   changed(p.traits, "tassel-share", { repeats: false });
   const last = p.methods.find((m) => m.trait === "fruit-size" && m.state === "in use");
   if (last) {
     changed(p.methods, last.id, { state: "earlier" });
-    p.methods.push({ ...last, id: "fruit-size-m3", version: 3, made: { by: "p5", on: "2026-11-12" }, why: "Fruit cut by the edge is left out" });
+    p.methods.push({ ...last, id: "fruit-size-m3", version: 3, made: { by: "p5", on: "2026-11-12" }, why: "Fruit at the edge of an image is excluded" });
   }
   const tassel = index(p).subject.get("tassel");
-  if (tassel) p.lately = { name: "Renamed a value of", of: ref("subject", "tassel"), before: { subjects: [...p.subjects] } };
-  if (tassel) changed(p.subjects, tassel.id, { values: tassel.values.map((v, i) => (i === 1 ? { ...v, renamed: { from: "Swelling", on: "2026-11-10" } } : v)) });
-  p.instructions.push({ id: "i5", text: "Never use the calipers on soft fruit.", by: "p4", on: "2026-11-09", against: "i3" });
+  if (tassel) p.lately = { name: "Renamed a class of", of: ref("subject", "tassel"), before: { subjects: [...p.subjects] } };
+  if (tassel) changed(p.subjects, tassel.id, { values: tassel.values.map((v, i) => (i === 1 ? { ...v, renamed: { from: "Opening", on: "2026-11-10" } } : v)) });
+  p.instructions.push({ id: "i5", text: "Never measure fruit at its widest part.", by: "p4", on: "2026-11-09", against: "i3" });
   p.instructions = p.instructions.map((x) => (x.id === "i3" ? { ...x, against: "i5" } : x));
   changed(p.capturePlans, "y3", { stale: true });
   const plan = p.agentPlans[0];
-  changed(p.agentPlans, plan.id, { steps: plan.steps.map((s) => (s.id === "s2" ? { ...s, state: "skipped", why: "one person rated all of them" } : s.id === "s3" ? { ...s, state: "paused", why: "its images are not found", on: ref("dataset", "d8") } : s)) });
+  changed(p.agentPlans, plan.id, { steps: plan.steps.map((s) => (s.id === "s2" ? { ...s, state: "skipped", why: "one person labeled all images" } : s.id === "s3" ? { ...s, state: "paused", why: "dataset not found", on: ref("dataset", "d8") } : s)) });
 }
 
 /** The labels, the runs, what they made, and what was sent. */
@@ -189,7 +189,7 @@ function inTheWork(p: Program): void {
   run("r-tassel-4", { changed: 41, moved: p.plants.slice(30, 33).map((x) => x.id) });
   run("r-flower-2", { state: "failed", why: "the drive was not connected", stopped: undefined });
   run(p.runs.find((r) => r.state === "stopping")?.id ?? "", { state: "canceled", stopped: "p1" });
-  run("r-leaf-3", { state: "interrupted", epoch: 22, why: "the computer went to sleep" });
+  run("r-leaf-3", { state: "interrupted", epoch: 22, why: "the computer was off" });
   changed(p.sweeps, "w-tassel-1", { trials: p.sweeps[0].trials.map((t, i) => ({ ...t, score: [0.61, 0.7, 0.78, 0.83, 0.86][i] })) });
   changed(p.models, "m-stem-1", { state: "gone" });
   changed(p.models, "m-tassel-2", { state: "changed" });

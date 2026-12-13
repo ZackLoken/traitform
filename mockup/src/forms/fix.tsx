@@ -11,8 +11,12 @@ import { done, imagesFor, livingOf, useAbout } from "./kit";
 
 /** The dialogs that mend what is missing or wrong. One that asks a single thing is done when it is answered. */
 
-/** Find a folder that is not where it was. */
-export function FindFolder() {
+/** Point a project, a dataset or a file that moved to where it is now. */
+export function Relink() {
+  const { on } = useAbout();
+  return !on || on.kind === "dataset" || on.kind === "project" ? <RelinkFolder /> : <RelinkFile />;
+}
+function RelinkFolder() {
   const { p, on } = useAbout();
   const d = on?.kind === "project" ? undefined : (index(p).dataset.get(on?.id ?? "") ?? p.datasets.find((x) => x.state !== "here"));
   const x = on?.kind === "project" ? p.projects.find((y) => y.id === on.id) : undefined;
@@ -20,27 +24,27 @@ export function FindFolder() {
   const n = d ? p.captures.filter((c) => c.dataset === d.id).reduce((k, c) => k + c.count, 0) : 0;
   const pick = (id: string) => done(() => {
     if (id === "other") return;
-    if (d) act("Found the folder of", ref("dataset", d.id), (q) => ({ datasets: withOne(q.datasets, d.id, { state: "here", place: "Backup drive", folder: `Backup drive/${d.name}`, why: undefined, moved: undefined, read: q.today }) }));
-    else if (x) act("Found the folder of", ref("project", x.id), (q) => ({ projects: withOne(q.projects, x.id, { state: "here", place: "Backup drive" }) }));
+    if (d) act("Relinked", ref("dataset", d.id), (q) => ({ datasets: withOne(q.datasets, d.id, { state: "here", place: "Backup drive", folder: `Backup drive/${d.name}`, why: undefined, moved: undefined, read: q.today }) }));
+    else if (x) act("Relinked", ref("project", x.id), (q) => ({ projects: withOne(q.projects, x.id, { state: "here", place: "Backup drive" }) }));
   })();
   return (
-    <Form title={`Find ${name}`}>
-      <Finder name="Folders" where="Backup drive" value={undefined} onPick={(id) => { if (id !== "other") pick(id); }} all={[{ id: "it", name, folder: true, about: n ? `${count(n)} images, the same ones` : "The same project" }, { id: "other", name: "Old copies", folder: true, about: "Other images" }]} />
-      <p className="note-in">Picking its folder puts it right everywhere</p>
+    <Form title={`Relink ${name}`}>
+      <Finder name="Folders" where="Backup drive" value={undefined} onPick={(id) => { if (id !== "other") pick(id); }} all={[{ id: "it", name, folder: true, about: n ? `${count(n)} images, the same` : "The same project" }, { id: "other", name: "Old copies", folder: true, about: "Different images" }]} />
+      <p className="note-in">Select the folder it is in now</p>
     </Form>
   );
 }
 
-/** Find the file of a map, an export or a file, or put another in its place. */
-export function FindFile() {
+function RelinkFile() {
   const { p, on, here } = useAbout();
   const r = on?.kind === "raster" ? index(p).raster.get(on.id) : p.rasters.find((x) => x.id === here.of) ?? p.rasters.find((x) => !x.here);
   const f = on?.kind === "file" ? p.files.find((x) => x.id === on.id) : undefined;
+  const m = on?.kind === "model" ? index(p).model.get(on.id) : undefined;
   const e = on?.kind === "export" ? p.exports.find((x) => x.id === on.id) : undefined;
-  const name = f?.name ?? (e ? `${e.name}.csv` : r ? `${r.kind}, ${day(r.day)}.${r.kind === "Point cloud" ? "laz" : "tif"}` : "");
+  const name = f?.name ?? (m ? `${nameOf(p, ref("model", m.id))}.pt` : e ? `${e.name}.csv` : r ? `${r.kind}, ${day(r.day)}.${r.kind === "Point cloud" ? "laz" : "tif"}` : "");
   return (
-    <Form title="Find file">
-      <Finder name="Files" where="Backup drive" onPick={(id) => { if (id !== "it") return; done(() => act("Found the file of", f ? ref("file", f.id) : e ? ref("export", e.id) : ref("raster", r?.id ?? ""), (q) => (f ? { files: withOne(q.files, f.id, { here: true }) } : e ? { exports: withOne(q.exports, e.id, { state: "saved" }) } : { rasters: withOne(q.rasters, r?.id ?? "", { here: true }) })))(); }} all={[{ id: "it", name, about: "The one that was here" }, { id: "other", name: `Copy of ${name}`, about: "Differs from it" }]} />
+    <Form title="Relink">
+      <Finder name="Files" where="Backup drive" onPick={(id) => { if (id !== "it") return; done(() => act("Relinked", m ? ref("model", m.id) : f ? ref("file", f.id) : e ? ref("export", e.id) : ref("raster", r?.id ?? ""), (q) => (m ? { models: withOne(q.models, m.id, { state: "here" }) } : f ? { files: withOne(q.files, f.id, { here: true }) } : e ? { exports: withOne(q.exports, e.id, { state: "saved" }) } : { rasters: withOne(q.rasters, r?.id ?? "", { here: true }) })))(); }} all={[{ id: "it", name, about: "The same file" }, { id: "other", name: `Copy of ${name}`, about: "Differs from it" }]} />
     </Form>
   );
 }
@@ -55,7 +59,7 @@ export function ReplaceFile() {
   const name = nameOf(p, ref("image", id));
   return (
     <Form title={`Replace ${name}`}>
-      <Finder name="Files" where="Laptop, Camera card" onPick={() => done(() => act("Replaced the file of", ref("image", id), (q) => setNotes(q, [id], () => ({ unreadable: undefined }))))()} all={[{ id: "it", name, about: `4.1 MB, taken ${day(index(p).capture.get(whereOf(id)[0])?.day ?? p.today)}` }, { id: "copy", name: name.replace(".", " copy."), about: "4.1 MB" }]} />
+      <Finder name="Files" where="This computer, Camera card" onPick={() => done(() => act("Replaced the file of", ref("image", id), (q) => setNotes(q, [id], () => ({ unreadable: undefined }))))()} all={[{ id: "it", name, about: `4.1 MB, taken ${day(index(p).capture.get(whereOf(id)[0])?.day ?? p.today)}` }, { id: "copy", name: name.replace(".", " copy."), about: "4.1 MB" }]} />
     </Form>
   );
 }
@@ -68,8 +72,8 @@ export function SetCaptureDate() {
   const c = index(p).capture.get(whereOf(ids[0] ?? "-0")[0]);
   return (
     <Form title="Set capture date">
-      <DayPick name={several(ids.length, "image")} value={undefined} upTo={p.today} near={c?.day} onPick={(x) => done(() => act(`Set the date of ${several(ids.length, "image")} on`, ofImages(ids), (q) => setNotes(q, ids, () => ({ undated: undefined, day: x }))))()} />
-      {c && <p className="note-in">{`The rest of their folder was taken ${day(c.day)}`}</p>}
+      <DayPick name={several(ids.length, "image")} value={undefined} upTo={p.today} near={c?.day} onPick={(x) => done(() => act(`Set capture date of ${several(ids.length, "image")} on`, ofImages(ids), (q) => setNotes(q, ids, () => ({ undated: undefined, day: x }))))()} />
+      {c && <p className="note-in">{`Others in this folder: ${day(c.day)}`}</p>}
     </Form>
   );
 }
@@ -83,7 +87,7 @@ export function SetUnit() {
   const r = p.references.find((x) => x.id === on?.id) ?? p.references.find((x) => x.unit === null);
   const t = index(p).trait.get(r?.trait ?? "");
   const some = r?.rows.slice(0, 4).map((x) => x.value).join(", ");
-  return r ? <OneOf title="Set unit" name={`The numbers of ${r.name} are in`} note={some && `Its first numbers are ${some}. ${t?.name} is in ${t?.unit || "no unit"}.`} all={["mm", "cm", "m", "%", "g"].map((id) => ({ id, name: id }))} onPick={(unit) => act("Set the unit of", ref("reference", r.id), (q) => ({ references: withOne(q.references, r.id, { unit }) }))} /> : null;
+  return r ? <OneOf title="Set unit" name={`Unit of ${r.name}`} note={some && `First values: ${some}. The unit of ${t?.name} is ${t?.unit || "not stated"}.`} all={["mm", "cm", "m", "%", "g"].map((id) => ({ id, name: id }))} onPick={(unit) => act("Set the unit of", ref("reference", r.id), (q) => ({ references: withOne(q.references, r.id, { unit }) }))} /> : null;
 }
 const bareMaps = (p: Program, on: Ref | undefined): Raster[] => { const one = p.rasters.filter((r) => r.id === on?.id && !r.map); return one.length ? one : p.rasters.filter((r) => !r.map && (on?.kind !== "orchard" || r.orchard === on.id)); };
 export function SetMapSystem() {
@@ -91,18 +95,18 @@ export function SetMapSystem() {
   const all = bareMaps(p, on);
   const ids = new Set(all.map((r) => r.id));
   const here = p.orchards[0]?.map;
-  return all.length ? <OneOf title="Set map system" name={all.length === 1 ? nameOf(p, ref("raster", all[0].id)) : several(all.length, "map")} note={`The orchards are in ${here}`} all={["WGS 84, UTM 15N", "WGS 84, UTM 16N", "NAD83, UTM 15N", "WGS 84, degrees"].map((id) => ({ id, name: id }))} onPick={(map) => act("Set the map system of", ref("raster", all[0].id), (q) => ({ rasters: q.rasters.map((r) => (ids.has(r.id) ? { ...r, map } : r)) }))} /> : null;
+  return all.length ? <OneOf title="Set coordinate system" name={all.length === 1 ? nameOf(p, ref("raster", all[0].id)) : several(all.length, "layer")} note={`Orchards: ${here}`} all={["WGS 84, UTM 15N", "WGS 84, UTM 16N", "NAD83, UTM 15N", "WGS 84, degrees"].map((id) => ({ id, name: id }))} onPick={(map) => act("Set coordinate system of", ref("raster", all[0].id), (q) => ({ rasters: q.rasters.map((r) => (ids.has(r.id) ? { ...r, map } : r)) }))} /> : null;
 }
 export function SetHeights() {
   const { p, on } = useAbout();
   const r = p.rasters.find((x) => x.id === on?.id && !x.above) ?? p.rasters.find((x) => !x.above && x.kind !== "Orthomosaic" && (on?.kind !== "orchard" || x.orchard === on.id));
-  return r ? <OneOf title="Set heights" name={`Heights in the ${r.kind.toLowerCase()} are above`} note="Its lowest are 211 m and its highest 217 m" all={[{ id: "ground", name: "The ground" }, { id: "sea level", name: "Sea level" }]} onPick={(above) => act("Set what heights are above in", ref("raster", r.id), (q) => ({ rasters: withOne(q.rasters, r.id, { above: above as Raster["above"] }) }))} /> : null;
+  return r ? <OneOf title="Set heights" name={"Heights above"} note="Lowest 211 m, highest 217 m" all={[{ id: "ground", name: "Ground" }, { id: "sea level", name: "Sea level" }]} onPick={(above) => act("Set heights of", ref("raster", r.id), (q) => ({ rasters: withOne(q.rasters, r.id, { above: above as Raster["above"] }) }))} /> : null;
 }
 export function MatchOrchard() {
   const { p, on } = useAbout();
   const o = index(p).orchard.get(on?.kind === "orchard" ? on.id : "") ?? p.orchards.find((x) => !x.found);
   const d = p.databases[0];
-  return o && d ? <OneOf title="Match orchard" name={`In ${d.name}, ${orchardName(p, o.id)} is`} all={[{ id: "a", name: `${o.name} field` }, { id: "b", name: `${o.name} nursery` }, { id: "none", name: "Not there" }]} onPick={(x) => { if (x !== "none") act("Matched", ref("orchard", o.id), (q) => ({ orchards: withOne(q.orchards, o.id, { found: true }) })); }} /> : null;
+  return o && d ? <OneOf title="Match orchard" name={`${orchardName(p, o.id)} in ${d.name}`} all={[{ id: "a", name: `${o.name} field` }, { id: "b", name: `${o.name} nursery` }, { id: "none", name: "None of them" }]} onPick={(x) => { if (x !== "none") act("Matched", ref("orchard", o.id), (q) => ({ orchards: withOne(q.orchards, o.id, { found: true }) })); }} /> : null;
 }
 
 /** Whether plants are dead or were replaced, and since when. */
@@ -111,26 +115,26 @@ export function SetStatus() {
   const plants = livingOf(p, on);
   const [state, setState] = useState<"dead" | "replaced" | "alive">(plants.length && plants.every((x) => x.state === "dead") ? "alive" : "dead");
   const ids = new Set(plants.map((x) => x.id));
-  const set = (since?: string) => done(() => act(`${state === "alive" ? "Recorded alive" : state === "dead" ? "Recorded dead" : "Recorded replaced"}:`, on ?? null, (q) => {
+  const set = (since?: string) => done(() => act(`${state === "alive" ? "Set alive" : state === "dead" ? "Set dead" : "Set replaced"}:`, on ?? null, (q) => {
     const by = { by: q.me ?? "", on: q.today };
     if (state !== "replaced") return { plants: q.plants.map((x) => (ids.has(x.id) ? { ...x, state, since, setBy: by } : x)) };
     return { plants: q.plants.flatMap((x): Plant[] => { if (!ids.has(x.id)) return [x]; const id = `${x.id}-new`; return [{ ...x, state: "replaced", since, next: id, setBy: by }, { ...x, id, accession: null, state: "alive", since: undefined, next: undefined, setBy: by }]; }) };
   }))();
   return (
     <Form title={`Set status of ${plants.length === 1 ? plotName(plants[0]).toLowerCase() : several(plants.length, "plant")}`} main="Save" onMain={state === "alive" ? () => set() : undefined}>
-      <Ways name="It is" all={[{ id: "dead", name: "Dead" }, { id: "replaced", name: "Replaced" }, { id: "alive", name: "Alive" }]} value={state} onPick={setState} />
+      <Ways name="Status" all={[{ id: "dead", name: "Dead" }, { id: "replaced", name: "Replaced" }, { id: "alive", name: "Alive" }]} value={state} onPick={setState} />
       {state !== "alive" && <DayPick name="Since" upTo={p.today} value={undefined} onPick={(x) => set(x)} />}
-      {state === "replaced" && <p className="note-in">The new plant stands at the same place, with no accession yet</p>}
+      {state === "replaced" && <p className="note-in">The new plant has the same plot, no accession yet</p>}
     </Form>
   );
 }
 
 const WAYS: { id: string; name: string; about: string; can: (p: Program, ids: string[]) => string | null }[] = [
-  { id: "file name", name: "By the name of the file", about: "012a.jpg is plot 12", can: (p, ids) => { const c = index(p).capture.get(whereOf(ids[0] ?? "-0")[0]); return c && (c.taken || c.match === "file name") ? null : "Its names hold no plot numbers"; } },
-  { id: "position", name: "By where it was taken", about: "The plant nearest to each image", can: (p, ids) => { const o = index(p).orchard.get(index(p).capture.get(whereOf(ids[0] ?? "-0")[0])?.orchard ?? ""); return !o?.placed ? "The orchard has no positions yet" : null; } },
-  { id: "table", name: "By a table", about: "One row for each image, with its plot", can: () => null },
-  { id: "tag", name: "By a tag in the image", about: "A printed code beside the plant", can: () => "No tag was found in any of them" },
-  { id: "field app", name: "By the field app", about: "The plant named when it was taken", can: (p) => (p.app?.signedIn ? null : "The field app is not connected") },
+  { id: "file name", name: "By file name", about: "012a.jpg is plot 12", can: (p, ids) => { const c = index(p).capture.get(whereOf(ids[0] ?? "-0")[0]); return c && (c.taken || c.match === "file name") ? null : "No plot numbers in the file names"; } },
+  { id: "position", name: "By position", about: "The plant next to the camera", can: (p, ids) => { const o = index(p).orchard.get(index(p).capture.get(whereOf(ids[0] ?? "-0")[0])?.orchard ?? ""); return !o?.placed ? "No plant positions yet" : null; } },
+  { id: "table", name: "By a table", about: "Columns: image, plot", can: () => null },
+  { id: "tag", name: "By a code in the image", about: "Shown next to the plant", can: () => "No codes in these images" },
+  { id: "field app", name: "By the field app", about: "Set there when the image was taken", can: (p) => (p.app?.signedIn ? null : "The field app is not connected") },
 ];
 /** Tie images to their plants, one way for all of them, with ten to look at first. */
 export function MatchPlants() {
@@ -150,10 +154,10 @@ export function MatchPlants() {
   const found = ids.filter((id) => first(id).length);
   const match = way === "table" || way === "tag" ? "table" : way;
   return (
-    <Form title="Match plants" main={`Match ${several(found.length, "image")}`} wide={760} why={!p.orchards.length ? "Add an orchard first" : !way ? "Pick a way first" : !found.length ? "None of them names a plot of this orchard" : null} onMain={done(() => { if (!c) return; act(`Matched ${several(found.length, "image")} on`, ref("capture", c.id), (q) => (c.taken && o ? byPlot(q, [c], o, match as typeof c.match) : { ...setNotes(q, ids, () => ({ unmatched: undefined })), captures: withOne(q.captures, c.id, { match: match as typeof c.match }) })); })}>
+    <Form title="Match plants" main={`Match ${several(found.length, "image")}`} wide={760} why={!p.orchards.length ? "Add an orchard first" : !way ? "Select one of these first" : !found.length ? "No plots of this orchard in the file names" : null} onMain={done(() => { if (!c) return; act(`Matched ${several(found.length, "image")} on`, ref("capture", c.id), (q) => (c.taken && o ? byPlot(q, [c], o, match as typeof c.match) : { ...setNotes(q, ids, () => ({ unmatched: undefined })), captures: withOne(q.captures, c.id, { match: match as typeof c.match }) })); })}>
       {c && !c.orchard && p.orchards.length > 1 && <Ways name="Orchard" all={p.orchards.map((x) => ({ id: x.id, name: orchardName(p, x.id) }))} value={orchard} onPick={setOrchard} />}
-      <Ways name="How" tall all={ways} value={way} onPick={setWay} />
-      {way && <Asks name="The first ten, matched this way"><div className="ten">{ids.slice(0, 10).map((id) => { const x = index(p).plant.get(first(id)[0] ?? ""); return <figure key={id}><Picture id={id} wide={160} opens={false} /><figcaption>{nameOf(p, ref("image", id))}<b>{x ? plotName(x) : "None"}</b></figcaption></figure>; })}</div></Asks>}
+      <Ways name="Match by" tall all={ways} value={way} onPick={setWay} />
+      {way && <Asks name="First 10"><div className="ten">{ids.slice(0, 10).map((id) => { const x = index(p).plant.get(first(id)[0] ?? ""); return <figure key={id}><Picture id={id} wide={160} opens={false} /><figcaption>{nameOf(p, ref("image", id))}<b>{x ? plotName(x) : "None"}</b></figcaption></figure>; })}</div></Asks>}
     </Form>
   );
 }
@@ -180,9 +184,9 @@ export function SetPlant() {
   const now = imageAt(p, c, whereOf(id)[1]).plants;
   return (
     <Form title={`Set the plant of ${nameOf(p, ref("image", id))}`} wide={860}>
-      {own.length > 1 && <Ways name="Which image" all={own.map((x) => ({ id: x, name: `${nameOf(p, ref("image", x))}, ${day(index(p).capture.get(whereOf(x)[0])?.day ?? p.today)}` }))} value={id} onPick={setPicked} />}
+      {own.length > 1 && <Ways name="Image" all={own.map((x) => ({ id: x, name: `${nameOf(p, ref("image", x))}, ${day(index(p).capture.get(whereOf(x)[0])?.day ?? p.today)}` }))} value={id} onPick={setPicked} />}
       <div className="set-plant"><Picture id={id} wide={420} opens={false} /><Field orchard={o} lit={new Set(now)} color={() => HUES[0]} tell={(x) => (x.accession ? nameOf(p, ref("accession", x.accession)) : "")} onPick={(x) => done(() => act(`Set ${plotName(x).toLowerCase()} on`, ref("image", id), (q) => setNotes(q, [id], () => ({ unmatched: undefined, plant: { id: x.id, by: q.me ?? "" } }))))()} /></div>
-      <p className="note-in">{now.length === 1 ? `It is on ${plotName(index(p).plant.get(now[0]) as Plant).toLowerCase()} now. Click the plant it shows.` : "Click the plant it shows"}</p>
+      <p className="note-in">{now.length === 1 ? `Now ${plotName(index(p).plant.get(now[0]) as Plant).toLowerCase()}. Select the plant in this image.` : "Select the plant in this image"}</p>
     </Form>
   );
 }
@@ -205,15 +209,15 @@ export function Align() {
   const spots = Array.from({ length: 60 }, (_, i): [number, number] => [40 + (i % 10) * ax, 40 + Math.floor(i / 10) * ay]).filter(([x, y]) => x < W && y < H);
   const points = [spots[1], spots[spots.length - 2]];
   return (
-    <Form title="Align" main="Save" wide={720} why={moved.every(Boolean) ? null : `Drag ${moved.some(Boolean) ? "the other point" : "two points"} onto the plants they show`} onMain={done(() => act("Aligned", ref("raster", r.id), (q) => ({ rasters: q.rasters.map((x) => (x.flight === r.flight && x.orchard === r.orchard ? { ...x, off: Number(Math.max(0.02, left).toFixed(2)) } : x)) })))}>
-      <p>{`${nameOf(p, ref("raster", r.id))}: ${left.toFixed(1)} m off the plants`}</p>
+    <Form title="Align" main="Save" wide={720} why={moved.every(Boolean) ? null : moved.some(Boolean) ? "Move the other circle to its plant" : "Move both circles to their plants"} onMain={done(() => act("Aligned", ref("raster", r.id), (q) => ({ rasters: q.rasters.map((x) => (x.flight === r.flight && x.orchard === r.orchard ? { ...x, off: Number(Math.max(0.02, left).toFixed(2)) } : x)) })))}>
+      <p>{`${nameOf(p, ref("raster", r.id))}: ${left.toFixed(1)} m off the plant positions`}</p>
       <svg width={W} height={H} className="align" data-align onPointerMove={(e) => { const h = hold.current; if (h) setBy(by.map((x, i) => (i === h.i ? [h.from[0] + e.clientX - h.x, h.from[1] + e.clientY - h.y] : x))); }} onPointerUp={() => { hold.current = null; }}>
         <rect width={W} height={H} className="soil" />
         {spots.map(([x, y], i) => <circle key={i} cx={x + off[0] + shift[0]} cy={y + off[1] + shift[1]} r={Math.min(ax, ay) * 0.3} className="crown" />)}
         {spots.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={5} className="stands" />)}
         {points.map(([x, y], i) => <g key={i} data-point={i} data-x={x + off[0] + by[i][0]} data-y={y + off[1] + by[i][1]} data-to-x={x} data-to-y={y} className={`pull ${moved[i] ? "set" : ""}`} onPointerDown={(e) => { (e.currentTarget.ownerSVGElement as SVGSVGElement).setPointerCapture(e.pointerId); hold.current = { i, x: e.clientX, y: e.clientY, from: by[i] }; }}><circle cx={x + off[0] + by[i][0]} cy={y + off[1] + by[i][1]} r={13} /><circle cx={x + off[0] + by[i][0]} cy={y + off[1] + by[i][1]} r={2.5} className="dot" /></g>)}
       </svg>
-      <p className="note-in">The green crowns are the map. The dots are where the plants stand.</p>
+      <p className="note-in">Green: the canopy in the orthomosaic. Dots: plant positions.</p>
     </Form>
   );
 }
@@ -224,10 +228,10 @@ export function toRetry(p: Program, on: Ref | null, { page, of }: { page: string
   const image = page === "annotate/image" && of ? index(p).capture.get(whereOf(of)[0])?.dataset : undefined;
   const gone = p.datasets.filter((x) => x.state === "no drive");
   const lost = page === "projects" ? (p.projects.find((x) => x.id === on?.id && x.state === "no drive") ?? p.projects.find((x) => x.state === "no drive")) : undefined;
-  if (lost) return () => act("Found", ref("project", lost.id), (q) => ({ projects: withOne(q.projects, lost.id, { state: "here" }) }));
+  if (lost) return () => act("Retried", ref("project", lost.id), (q) => ({ projects: withOne(q.projects, lost.id, { state: "here" }) }));
   const d = p.databases.find((x) => !x.answers && x.id === on?.id) ?? (page === "project/settings" ? p.databases.find((x) => !x.answers) : undefined);
-  if (d) return () => act("Connected again to", ref("database", d.id), (q) => ({ databases: withOne(q.databases, d.id, { answers: true, read: q.today }) }));
-  if (page === "annotate/image" ? gone.some((x) => x.id === image) : gone.length > 0) return () => act("Found again", ref("dataset", gone[0].id), (q) => ({ datasets: q.datasets.map((x) => (x.state === "no drive" ? { ...x, state: "here", read: q.today } : x)) }));
+  if (d) return () => act("Retried", ref("database", d.id), (q) => ({ databases: withOne(q.databases, d.id, { answers: true, read: q.today }) }));
+  if (page === "annotate/image" ? gone.some((x) => x.id === image) : gone.length > 0) return () => act("Retried", ref("dataset", gone[0].id), (q) => ({ datasets: q.datasets.map((x) => (x.state === "no drive" ? { ...x, state: "here", read: q.today } : x)) }));
   return null;
 }
 export function relink(p: Program, on: Ref | null): void {

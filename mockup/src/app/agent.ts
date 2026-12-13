@@ -19,7 +19,7 @@ function put(words: Message[], more: (p: Program) => Partial<Program> = () => ({
   const { chat } = useApp.getState();
   pass((p) => {
     const now = chatNow(p, chat);
-    const next: Chat = now ?? { id: `h${p.chats.length + 1}`, name: name ?? "First questions", on: p.today, messages: [] };
+    const next: Chat = now ?? { id: `h${p.chats.length + 1}`, name: name ?? "New chat", on: p.today, messages: [] };
     const one = { ...next, name: next.messages.length ? next.name : (name ?? next.name), messages: [...next.messages, ...words] };
     return { ...more(p), chats: now ? withOne(p.chats, now.id, one) : [one, ...p.chats] };
   });
@@ -41,7 +41,7 @@ function show(p: Program, not?: string): { to: To; say: () => Message } | null {
   const flag = p.flags.find((x) => x.image === w.image && x.subject === w.subject && !x.resolved);
   return {
     to: { page: "annotate/image", of: w.image, subject: w.subject, at: flag?.shape ?? undefined },
-    say: () => { const f = front(); return { from: "agent", text: ["This one next: ", ref("image", w.image), f?.item ? `. It is item ${f.item.n} of ${f.items.length}.` : ".", ...(flag ? [` ${personName(p, flag.by)} flagged it: ${flag.text}`] : [])] }; },
+    say: () => { const f = front(); return { from: "agent", text: ["Next: ", ref("image", w.image), f?.item ? `. Item ${f.item.n} of ${f.items.length}.` : ".", ...(flag ? [` ${personName(p, flag.by)}: ${flag.text}`] : [])] }; },
   };
 }
 function lead(p: Program, not?: string): boolean {
@@ -61,13 +61,13 @@ export function tell(text: string, names: CommandName[]): void {
   const low = said.toLowerCase();
   const command = /where|how do|how can/.test(low) ? [...names].sort((a, b) => b.length - a.length).find((x) => low.includes(x.toLowerCase())) : undefined;
   const page = command && (pageRow(here.page).acts.includes(command) ? here.page : PAGES.find((x) => x.acts.includes(command))?.id);
-  if (command && page) { put([{ from: "agent", text: [ref("command", command), page === here.page ? " is on this page." : " is on ", ...(page === here.page ? [] : [ref("page", page), "."])] }]); return; }
+  if (command && page) { put([{ from: "agent", text: [ref("command", command), page === here.page ? " is here." : " is on ", ...(page === here.page ? [] : [ref("page", page), "."])] }]); return; }
   if (/next|show|which|wrong|look/.test(low) && lead(p, here.of)) return;
   const id = `a${p.agentPlans.length + 1}`;
   const plan: AgentPlan = { id, name: said.replace(/[.?!]$/, ""), on: p.today, chat: "", steps: [
-    { id: `${id}-1`, name: "Read what the project holds", needs: "", state: "now" }, { id: `${id}-2`, name: said.replace(/[.?!]$/, ""), needs: "Your approval", state: "next" }, { id: `${id}-3`, name: "Show you the first ten", needs: "", state: "next" },
+    { id: `${id}-1`, name: "Looked at the project", needs: "", state: "now" }, { id: `${id}-2`, name: said.replace(/[.?!]$/, ""), needs: "Awaiting approval", state: "next" }, { id: `${id}-3`, name: "Show the first 10 images", needs: "", state: "next" },
   ] };
-  put([{ from: "agent", text: ["I wrote it as a plan: ", ref("agentplan", id), ". I wait for you at its second step."] }], (q) => ({ agentPlans: [plan, ...q.agentPlans] }));
+  put([{ from: "agent", text: ["New plan: ", ref("agentplan", id), ". Awaiting your answer at step 2."] }], (q) => ({ agentPlans: [plan, ...q.agentPlans] }));
 }
 
 /** Answer what a conversation waits on. */
@@ -75,15 +75,15 @@ export function answer(text: string): void {
   const { program: p, chat } = useApp.getState();
   const c = chatNow(p, chat);
   if (!c?.waits) return;
-  act(`Answered ${text.toLowerCase()} in`, ref("chat", c.id), (q) => ({ chats: withOne(q.chats, c.id, { waits: undefined, messages: [...c.messages, { from: "agent", text: [c.waits ?? ""] }, { from: "person", text: [text] }, { from: "agent", text: [text === "Yes" ? "I go on with that." : "I leave them as they are."] }] }) }));
+  act(`Answered ${text.toLowerCase()} in the chat`, ref("chat", c.id), (q) => ({ chats: withOne(q.chats, c.id, { waits: undefined, messages: [...c.messages, { from: "agent", text: [c.waits ?? ""] }, { from: "person", text: [text] }, { from: "agent", text: [text === "Yes" ? "Added to the proposals." : "Not added."] }] }) }));
 }
 export const isWorking = (p: Program, id?: string): boolean => !!chatNow(p, id)?.working;
 export function stopAgent(): void {
   const { program: p, chat } = useApp.getState();
   const c = chatNow(p, chat);
-  if (c) act("Stopped the agent in", ref("chat", c.id), (q) => ({
-    chats: withOne(q.chats, c.id, { working: undefined, messages: [...c.messages, { from: "agent", text: ["I stopped. What is done stays."] }] }),
-    agentPlans: q.agentPlans.map((a) => (a.chat !== c.id ? a : { ...a, steps: a.steps.map((s) => (s.state === "now" ? { ...s, state: "paused", why: "you stopped it" } : s)) })),
+  if (c) act("Stopped TCIP Agent in", ref("chat", c.id), (q) => ({
+    chats: withOne(q.chats, c.id, { working: undefined, messages: [...c.messages, { from: "agent", text: ["Stopped. Completed steps are kept."] }] }),
+    agentPlans: q.agentPlans.map((a) => (a.chat !== c.id ? a : { ...a, steps: a.steps.map((s) => (s.state === "now" ? { ...s, state: "paused", why: "stopped by you" } : s)) })),
   }));
 }
 
@@ -98,26 +98,26 @@ function steps(p: Program): Next[] {
   const shown = bare && (index(p).subject.get(bare.subject ?? "") ?? [...p.labelings].reverse().flatMap((x) => index(p).subject.get(x.subject) ?? []).find((x) => x.crop === bare.crop));
   const event = (text: Event["text"]) => (q: Program): Event[] => [{ id: `e${q.events.length + 1}-${q.today}`, on: q.today, text, isNew: true }, ...q.events];
   return [
-    () => put([{ from: "agent", text: waiting.length ? [`I went through the images. ${waiting.length} wait for you in `, ref("page", "annotate/queue"), "."] : p.captures.length ? ["I read the images. None waits for you. The first labels are yours: ", ref("command", "Annotate"), "."] : ["There is nothing here yet. ", ref("command", "Import"), " brings in the first images."] }]),
+    () => put([{ from: "agent", text: waiting.length ? [`${waiting.length} proposals to review in `, ref("page", "annotate/queue"), "."] : p.captures.length ? ["Nothing to review. No labels yet: ", ref("command", "Label"), "."] : ["No images added: ", ref("command", "Import"), "."] }]),
     ...(waiting.length ? [() => { lead(p); }] : []),
-    () => put([{ from: "agent", text: ["I can hold to this from now on: ask before any run over an hour."], offer: "Ask before any run over an hour." }]),
+    () => put([{ from: "agent", text: ["Add this instruction?"], offer: "Ask before training longer than an hour." }]),
     ...(c && s ? [() => {
       const held = new Set(p.labelings.filter((x) => x.capture === c.id && x.subject === s.id).flatMap((x) => x.images));
       const images = Array.from({ length: c.count }, (_, i) => i).filter((i) => !held.has(i)).slice(4, 44);
       const file = `f${p.files.length + 101}`;
-      put([{ from: "agent", text: [`I proposed ${s.name.toLowerCase()} labels on ${images.length} images of `, ref("capture", c.id), ". What I was unsure of is in ", ref("file", file), "."] }], (q) => ({
+      put([{ from: "agent", text: [`${images.length} images with proposed labels for ${s.name.toLowerCase()} in `, ref("capture", c.id), ". Lowest confidence listed in ", ref("file", file), "."] }], (q) => ({
         proposals: [...q.proposals, { id: `q${q.proposals.length + 1}`, subject: s.id, capture: c.id, images, by: "agent", on: q.today, fresh: true }],
-        files: [...q.files, { id: file, name: "unsure.md", folder: "TCIP Agent", kind: "text", size: 6, on: q.today, here: true, by: "agent" }],
+        files: [...q.files, { id: file, name: "review-first.md", folder: "TCIP Agent", kind: "text", size: 6, on: q.today, here: true, by: "agent" }],
         events: event(["TCIP Agent proposed labels on ", ref("capture", c.id), "."])(q),
       }));
     }, () => {
       const ids = [c.count - 3, c.count - 2].map((i) => imageId(c.id, Math.max(0, i)));
-      put([{ from: "agent", text: ["Two images of ", ref("capture", c.id), " did not open: ", ref("image", ids[0]), " and ", ref("image", ids[1]), ". I went on without them. They need their files again."] }], (q) => ({
-        notes: new Map([...q.notes, ...ids.map((id): [string, object] => [id, { ...q.notes.get(id), unreadable: "The file is cut short" }])]), events: event([`Two images of ${nameOf(p, ref("capture", c.id))} did not open.`])(q),
+      put([{ from: "agent", text: ["2 unreadable images in ", ref("capture", c.id), ": ", ref("image", ids[0]), " and ", ref("image", ids[1]), ". Both skipped. Replace file adds them again."] }], (q) => ({
+        notes: new Map([...q.notes, ...ids.map((id): [string, object] => [id, { ...q.notes.get(id), unreadable: "The file is not complete" }])]), events: event([`2 unreadable images in ${nameOf(p, ref("capture", c.id))}.`])(q),
       }));
     }] : []),
-    ...(bare ? [() => put([{ from: "agent", text: ["Nothing measures ", ref("trait", bare.id), ". I held the labels there are against its table, and no label alone shows it. The color of what is labeled follows it. The method is there for you to read."] }], (q) => ({
-      methods: [...q.methods, { id: `${bare.id}-m1`, trait: bare.id, version: 1, how: "custom", shape: null, steps: [`Cut the ${shown?.name.toLowerCase() ?? "plant"} out of each image`, "Take the middle of its color", "Turn the color into a number by the plants in the table", "Take the mean of the plant's images"], model: null, made: { by: "agent", on: q.today }, state: "proposed", why: "No label there is shows it", threshold: null }],
+    ...(bare ? [() => put([{ from: "agent", text: ["No method measures ", ref("trait", bare.id), " yet. Compared with its reference measurements, the labels show no correlation. Their color does. Review the proposed method."] }], (q) => ({
+      methods: [...q.methods, { id: `${bare.id}-m1`, trait: bare.id, version: 1, how: "custom", shape: null, steps: [`Select the ${shown?.name.toLowerCase() ?? "plant"} on each image`, "Median of its color", "Match the color to the reference measurements", "Mean of the plant's images"], model: null, made: { by: "agent", on: q.today }, state: "proposed", why: "Labels show no correlation, color does", threshold: null }],
       traits: q.traits.map((t) => (t.id === bare.id && !t.subject && shown ? { ...t, subject: shown.id } : t)),
     }))] : []),
   ];

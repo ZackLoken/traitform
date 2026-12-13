@@ -14,7 +14,7 @@ import { Command, Name, Needs, Says, Who } from "../ui/said";
 import { count, several } from "../words";
 import { Crop, Empty, exampleOf, Section, useAll } from "./kit";
 
-const FROM = { hand: "By hand", "golf cart": "From a golf cart", drone: "By drone", lab: "On the bench" };
+const FROM = { hand: "Handheld", "golf cart": "Golf cart", drone: "Drone", lab: "Bench" };
 
 /** The line each visit is named on, the first of three where its name lies over no other, or none. */
 function laid(rows: CapturePlan[], at: (day: string) => number, w: number): { y: CapturePlan; i: number; end: boolean }[] {
@@ -33,7 +33,7 @@ export function CapturePlans() {
   const rows = needsFirst(p.capturePlans.filter((x) => v.ids.has(x.orchard)), states, (x) => ref("plan", x.id));
   const x = rows.find((y) => y.id === here.of) ?? rows[0];
   useHand(x ? ref("plan", x.id) : null);
-  if (!rows.length) return <Empty states={ofPage(states)}>{!p.orchards.length && <div className="none-yet">An orchard comes first<Command name="Add orchard" look="small" /></div>}</Empty>;
+  if (!rows.length) return <Empty states={ofPage(states)}>{!p.orchards.length && <div className="none-yet">Add an orchard first<Command name="Add orchard" look="small" /></div>}</Empty>;
   const days = rows.map((y) => y.day).sort();
   const [from, to] = [later(days[0] < p.today ? days[0] : p.today, -20), later(days[days.length - 1], 25)];
   const t = x.traits.map((id) => index(p).trait.get(id)).find((y) => y?.subject);
@@ -52,8 +52,8 @@ export function CapturePlans() {
             </>
           )}</Season>
         )}</Sized>
-        <List<CapturePlan> label="Visit" rows={rows} refOf={(y) => ref("plan", y.id)} states={states} hand={x.id} columns={[{ name: "Traits", get: (y) => <span className="told">{y.traits.map((id) => <Name key={id} of={ref("trait", id)} />)}</span> }, { name: "Plants", n: true, get: (y) => count(y.plants) }]} />
-        {found?.at && t && <Section name={`${s?.name} in the image`} className="far">{[[x.far / 2, "Near"], [x.far, "Farthest planned"], [x.far * 2, "Too far to tell"]].map(([far, say], i) => <figure key={i}><Crop id={found.id} at={found.at as [number, number]} wide={found.size * 1.6 * 2 ** i} className={i > 1 ? "dim" : ""} /><figcaption><b>{`${far} m`}</b><span className="soft">{say}</span></figcaption></figure>)}</Section>}
+        <List<CapturePlan> label="Capture" rows={rows} refOf={(y) => ref("plan", y.id)} states={states} hand={x.id} columns={[{ name: "Traits", get: (y) => <span className="told">{y.traits.map((id) => <Name key={id} of={ref("trait", id)} />)}</span> }, { name: "Plants", n: true, get: (y) => count(y.plants) }]} />
+        {found?.at && t && <Section name={`${s?.name} in the image`} className="far">{[[x.far / 2, "Best"], [x.far, "Longest planned"], [x.far * 2, "Outside the plan"]].map(([far, say], i) => <figure key={i}><Crop id={found.id} at={found.at as [number, number]} wide={found.size * 1.6 * 2 ** i} className={i > 1 ? "dim" : ""} /><figcaption><b>{`${far} m`}</b><span className="soft">{say}</span></figcaption></figure>)}</Section>}
       </div>
       <Panel of={ref("plan", x.id)} picture={o ? <Field still orchard={o} color={(y) => (index(p).trait.get(x.traits[0])?.crop === y.crop ? HUES[0] : null)} /> : undefined}>
         <Row name="From">{FROM[x.from]}</Row><Row name="Farthest">{`${x.far} m from the plant`}</Row><Row name="Plants">{count(x.plants)}</Row><Row name="Images">{`${count(x.plants * x.sides)}, ${x.sides} to a plant`}</Row><Row name="Planned by"><Who id={x.by} /></Row>
@@ -81,7 +81,7 @@ export function Plan() {
             <Head states={page.filter((s) => !s.key.startsWith("Instruction/") && s.key !== "Agent plan/many")} title={a.name} />
             <ol className="plan">
               {a.steps.map((s, i) => { const Icon = STEP[s.state]; return (
-                <li key={s.id} className={`${s.state} ${s.id === here.at ? "on" : ""}`} data-step={s.id} onClick={() => turn({ at: s.id === here.at ? undefined : s.id }, true)}><Icon className="i" aria-label={s.state} /><div><b>{s.name}</b><span>{ofThing(states, ref("page", s.id)).map((z) => <Says key={z.key} s={z} />)}{!ofThing(states, ref("page", s.id)).length && s.needs}</span>{s.on && <Name of={s.on} />}</div><i className="n">{i + 1}</i></li>); })}
+                <li key={s.id} className={`${s.state} ${s.id === here.at ? "on" : ""}`} data-step={s.id} onClick={() => turn({ at: s.id === here.at ? undefined : s.id }, true)}><Icon className="i" aria-label={{ done: "Completed", now: "Running", next: "Next", skipped: "Skipped", paused: "Interrupted" }[s.state]} /><div><b>{s.name}</b><span>{ofThing(states, ref("page", s.id)).map((z) => <Says key={z.key} s={z} />)}{!ofThing(states, ref("page", s.id)).length && s.needs}</span>{s.on && <Name of={s.on} />}</div><i className="n">{i + 1}</i></li>); })}
             </ol>
             <div className="pair"><Command name="Edit step" on={step ? ref("page", step.id) : undefined} /><Command name="Remove step" on={step ? ref("page", step.id) : undefined} /><Command name="Add step" /></div>
             {seen && <Evidence id={seen.id} />}
@@ -102,7 +102,7 @@ export function Plan() {
     const y = yearsMeasured(p, id, yearsOf(p))[0];
     const r = y ? resultOf(p, id, y) : null;
     const last = r?.values.find((x) => x.n !== null);
-    return last && r ? <Section name="So far"><div className="row"><Name of={ref("result", id)}>{`${t.name}, ${y}`}</Name><span className="n">{`${count(r.measured)} plants`}</span></div><div className="row"><Name of={ref("plant", last.plant.id)} /><span className="n">{sayValue(p, t, last)}</span></div></Section> : null;
+    return last && r ? <Section name="Last results"><div className="row"><Name of={ref("result", id)}>{`${t.name}, ${y}`}</Name><span className="n">{`${count(r.measured)} plants`}</span></div><div className="row"><Name of={ref("plant", last.plant.id)} /><span className="n">{sayValue(p, t, last)}</span></div></Section> : null;
   }
 }
 
@@ -120,7 +120,7 @@ export function History() {
         {p.done.some((d) => d.by === "agent") && <button type="button" aria-pressed={who === "agent"} className={`row ${who === "agent" ? "on" : ""}`} onClick={() => turn({ of: who === "agent" ? undefined : "agent" })}>TCIP Agent<span className="n">{p.done.filter((d) => d.by === "agent").length}</span></button>}
       </nav>
       <div className="col">
-        <Head states={states.filter((s) => !s.key.startsWith("Person/") && s.key !== "History/not_found")}><span className="grow" /><input className="find" aria-label="Search the history" placeholder="Who, what or when" value={here.find ?? ""} onChange={(e) => turn({ find: e.target.value || undefined }, true)} /><Command name="Clear filter" look="icon" /></Head>
+        <Head states={states.filter((s) => !s.key.startsWith("Person/") && s.key !== "History/not_found")}><span className="grow" /><input className="find" aria-label="Search the history" placeholder="Search by person, name or date" value={here.find ?? ""} onChange={(e) => turn({ find: e.target.value || undefined }, true)} /><Command name="Clear filter" look="icon" /></Head>
         {page.filter((s) => s.key === "History/not_found").map((s) => <div key={s.key} className="none-yet"><Says s={s} /></div>)}
         {all.length > 0 && <Table<Deed> label="History" rows={all} keyOf={(x) => x.id} columns={[{ name: "Day", get: (x) => day(x.on) }, { name: "Who", get: (x) => <Who id={x.by} /> }, { name: "What", get: (x) => <span className="told"><span className="soft">{x.what}</span>{x.of && (isHere(p, x.of) ? <Name of={x.of} /> : <span>{nameOf(asItWas(p), x.of) || nameOf(p, x.of)}</span>)}{x.of && x.what.startsWith("Removed") && <Command name="Restore" on={x.of} look="small" />}</span> }]} />}
       </div>
@@ -165,7 +165,7 @@ export function Files() {
     if (taken && measured) return <Table label={x.name} rows={taken.rows} keyOf={(v) => v.plant} columns={[{ name: "plant", get: (v) => nameOf(p, ref("plant", v.plant)) }, { name: measured.name.toLowerCase(), get: (v) => sayValue(p, measured, { n: v.value }) }]} />;
     if (x.kind === "picture") return <Picture id={imageId(p.labelings[0].capture, p.labelings[0].images[0])} wide={900} />;
     if (x.kind === "table") return <Table label={x.name} rows={p.plants} keyOf={(v) => v.id} columns={[{ name: "plot", get: (v) => nameOf(p, ref("plant", v.id)) }, { name: "row", n: true, get: (v) => v.row + 1 }, { name: "accession", get: (v) => (v.accession ? nameOf(p, ref("accession", v.accession)) : "") }]} />;
-    if (x.kind === "other") return <div className="none-yet">No preview of this kind of file</div>;
+    if (x.kind === "other") return <div className="none-yet">No preview of this file</div>;
     return <div className="paper">{p.agentPlans[0] && <><h3>{p.agentPlans[0].name}</h3>{p.agentPlans[0].steps.map((s, i) => <p key={s.id}>{`${i + 1}. ${s.name}. ${s.needs}`}</p>)}</>}{p.traits.slice(0, 6).map((z) => <p key={z.id}>{`${z.name}: ${z.means}`}</p>)}</div>;
   }
 }
@@ -187,13 +187,13 @@ export function SettingsPage() {
         <Needs all={of("Field app/none")} />
         {p.app && <div className="system"><div><b>{p.app.name}</b><span className="soft">{p.app.system}</span></div><span className="soft">{p.app.address}</span><span>{p.crops.filter((c) => c.inApp).map((c) => c.name).join(", ")}</span><span className="told">{ofThing(states, ref("app", "app")).map((s) => <Says key={s.key} s={s} plain={s.key === "Field app/one"} />)}</span></div>}
       </Section>
-      {p.datasets.length > 0 && <Section name="Where the images are">{p.datasets.map((d) => <div key={d.id} className="system"><div><b><Name of={ref("dataset", d.id)} /></b></div><span className="soft">{d.folder}</span><span className="soft">{several(p.captures.filter((c) => c.dataset === d.id).reduce((n, c) => n + c.count, 0), "image")}</span><span className="soft">{`Read ${day(d.read)}`}</span></div>)}</Section>}
+      {p.datasets.length > 0 && <Section name="Folders">{p.datasets.map((d) => <div key={d.id} className="system"><div><b><Name of={ref("dataset", d.id)} /></b></div><span className="soft">{d.folder}</span><span className="soft">{several(p.captures.filter((c) => c.dataset === d.id).reduce((n, c) => n + c.count, 0), "image")}</span><span className="soft">{`Imported ${day(d.read)}`}</span></div>)}</Section>}
     </div>
     <aside className="panel sections" data-panel>
       <Section name="Project">
-        <Row name="Name">{project?.name}</Row><Row name="Folder">{project?.place}</Row><Row name="Season starts">{day(`${p.today.slice(0, 4)}-${SEASON}`)}</Row><Row name="Map system">{[...new Set(p.orchards.map((o) => o.map))].filter(Boolean).join(", ") || null}</Row></Section>
-      {p.system.disk > 0 && <Section name="This computer"><Row name="Disk">{`${count(p.system.diskLeft)} of ${count(p.system.disk)} GB free`}</Row><Bar share={1 - p.system.diskLeft / p.system.disk} /><Row name="GPU">{p.system.gpu}</Row></Section>}
-      <Section name="Leaves this computer"><div className="rule">What you export</div><div className="rule">What you ask TCIP Agent, with the page you are on</div></Section>
+        <Row name="Name">{project?.name}</Row><Row name="Folder">{project?.place}</Row><Row name="Year starts">{day(`${p.today.slice(0, 4)}-${SEASON}`)}</Row><Row name="Coordinate system">{[...new Set(p.orchards.map((o) => o.map))].filter(Boolean).join(", ") || null}</Row></Section>
+      {p.system.disk > 0 && <Section name="This computer"><Row name="Drive">{`${count(p.system.diskLeft)} of ${count(p.system.disk)} GB free`}</Row><Bar share={1 - p.system.diskLeft / p.system.disk} /><Row name="GPU">{p.system.gpu}</Row></Section>}
+      <Section name="Sent from this computer"><div className="rule">What you export</div><div className="rule">What you ask TCIP Agent, and the page you have open</div></Section>
     </aside>
     </div>
   );

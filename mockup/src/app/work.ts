@@ -14,7 +14,7 @@ const free = (all: { id: string }[], letters: string): string => { let n = all.l
 
 /** Choose a parameter of the next run of a subject, or take what is suggested again. */
 export function choose(subject: string, id: string, value: string | null): void {
-  act((n) => (n > 1 ? `Changed ${n} parameters of the next run of` : "Changed a parameter of the next run of"), ref("subject", subject), (p) => {
+  act((n) => (n > 1 ? `Changed ${n} training parameters of` : "Changed a training parameter of"), ref("subject", subject), (p) => {
     const given = choicesFor(p, subject).find((c) => c.id === id)?.given;
     const own: Chosen = { ...p.drafts.get(subject), [id]: value ?? "" };
     if (value === null || value === given) delete own[id];
@@ -24,11 +24,11 @@ export function choose(subject: string, id: string, value: string | null): void 
     return { drafts };
   }, `draft ${subject}`);
 }
-export const chooseAll = (subject: string): void => act("Took what is suggested for the next run of", ref("subject", subject), (p) => { const drafts = new Map(p.drafts); drafts.delete(subject); return { drafts }; });
+export const chooseAll = (subject: string): void => act("Reset the training parameters of", ref("subject", subject), (p) => { const drafts = new Map(p.drafts); drafts.delete(subject); return { drafts }; });
 
 export function startTraining(p: Program, subject: string): void {
   const run = startedRun(p, subject);
-  act("Started", ref("run", run.id), (q) => { const drafts = new Map(q.drafts); drafts.delete(subject); return { runs: [...q.runs, run], drafts }; });
+  act("Started training:", ref("run", run.id), (q) => { const drafts = new Map(q.drafts); drafts.delete(subject); return { runs: [...q.runs, run], drafts }; });
   go({ page: "training/run", of: run.id });
 }
 const isOn = (r: Run): boolean => r.state === "running";
@@ -50,18 +50,18 @@ export function resume(p: Program, id: string): void {
 }
 /** The runs that failed or left nothing. */
 export const empties = (p: Program): Run[] => p.runs.filter((r) => ["failed", "canceled"].includes(r.state) && !r.model);
-/** Clear the run in hand where it left nothing, or every one that did. */
+/** Delete the run in hand where it left nothing, or every one that did. */
 export function clearRuns(p: Program, ids: (string | undefined)[]): void {
   const all = empties(p);
   const own = all.filter((r) => ids.includes(r.id));
   const gone = new Set((own.length ? own : all).map((r) => r.id));
-  act(gone.size > 1 ? `Cleared ${gone.size} runs that left nothing, the first` : "Cleared", ref("run", [...gone][0]), (q) => ({ runs: q.runs.filter((r) => !gone.has(r.id)) }));
+  act(gone.size > 1 ? `Deleted ${gone.size} empty runs, one of them` : "Deleted", ref("run", [...gone][0]), (q) => ({ runs: q.runs.filter((r) => !gone.has(r.id)) }));
 }
 
 export function startSweep(subject: string, over: string, of: number): void {
   const { best: _, name, unit, from } = VARIED[over];
   let id = "";
-  act("Started a sweep over", ref("subject", subject), (p) => {
+  act("Started a sweep of", ref("subject", subject), (p) => {
     const n = Math.max(0, ...p.sweeps.filter((w) => w.subject === subject).map((w) => w.n)) + 1;
     id = `w-${subject}-${n}`;
     const tried = p.sweeps.filter((w) => w.subject === subject && w.over === name).flatMap((w) => w.trials.map((t) => t.value));
@@ -72,7 +72,7 @@ export function startSweep(subject: string, over: string, of: number): void {
 
 /** Measure with a model from here on: a new version of the method of every trait it is for. */
 export function putToUse(id: string): void {
-  act("Put to use", ref("model", id), (p) => { const m = index(p).model.get(id); return m ? withModel(p, m) : {}; });
+  act("Now in use:", ref("model", id), (p) => { const m = index(p).model.get(id); return m ? withModel(p, m) : {}; });
 }
 
 /** Read some captures with a model, from the first image of each it has not read. */
@@ -84,7 +84,7 @@ export function startReading(p: Program, model: string, captures: string[]): voi
   const skip = Object.fromEntries(left.flatMap((c) => (had.get(c) ? [[c, had.get(c) as number]] : [])));
   const of = spansOf(p, { captures: left, done: Infinity, skip }).reduce((n, s) => n + s.to - s.from, 0);
   const id = free(p.inferences, "x");
-  act("Started an inference run of", ref("model", model), (q) => ({ inferences: [...q.inferences.map((x) => (x.model === model ? { ...x, added: 0 } : x)), { id, model, trait: m.trait, captures: left, skip, by: q.me ?? "", on: q.today, done: 0, of, state: "running", added: 0 }] }));
+  act("Started inference:", ref("model", model), (q) => ({ inferences: [...q.inferences.map((x) => (x.model === model ? { ...x, added: 0 } : x)), { id, model, trait: m.trait, captures: left, skip, by: q.me ?? "", on: q.today, done: 0, of, state: "running", added: 0 }] }));
   go({ page: "inference/runs", of: id });
 }
 
@@ -121,8 +121,8 @@ export function judgedTrait(p: Program, ids: (string | undefined)[]): string | u
 export function findSimilar(p: Program, model: string, image: string): void {
   const m = index(p).model.get(model);
   if (!m) return;
-  act("Found images like", ref("image", image), () => ({ queue: { subject: m.subject, model: m.id, on: p.today, like: image } }));
-  go({ page: "annotate/queue", find: "Alike" });
+  act("Similar images to", ref("image", image), () => ({ queue: { subject: m.subject, model: m.id, on: p.today, like: image } }));
+  go({ page: "annotate/queue", find: "Similar" });
 }
 export const analyze = (p: Program, ids: (string | undefined)[], here: To): void => {
   const id = ids.flatMap((x) => index(p).model.get(x ?? "")?.id ?? index(p).method.get(p.evaluations.find((e) => e.id === x)?.method ?? "")?.model ?? [])[0] ?? methodMade(p, judgedTrait(p, ids) ?? "")?.model;

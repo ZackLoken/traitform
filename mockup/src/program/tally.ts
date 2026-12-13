@@ -80,18 +80,18 @@ export interface Waiting { image: string; subject: string; why: string; sure: nu
 export const queueOf = worked("queue", (p): Waiting[] => {
   const all: Waiting[] = [];
   const add = (image: string, subject: string, why: string, sure: number) => { if (!all.some((x) => x.image === image)) all.push({ image, subject, why, sure }); };
-  for (const l of p.labelings) if (l.second?.open) l.images.slice(0, l.second.open).forEach((i, k) => add(`${l.capture}-${i + 1}`, l.subject, "Labeled differently", k / 1000));
+  for (const l of p.labelings) if (l.second?.open) l.images.slice(0, l.second.open).forEach((i, k) => add(`${l.capture}-${i + 1}`, l.subject, "Disagreements", k / 1000));
   for (const l of p.labelings) if (l.asked?.by === p.me) l.images.slice(0, l.asked.images).forEach((i, k) => { if (!l.asked?.said?.[i] && !l.asked?.done?.includes(i)) add(`${l.capture}-${i + 1}`, l.subject, "Asked of you", k / 1000); });
   for (const f of p.flags) if (!f.resolved) add(f.image, p.subjects.find((s) => f.shape?.includes(`-${s.id}-`))?.id ?? subjectHere(p, f.image), "Flagged", 0.1);
   for (const q of p.proposals) if (!q.removed) for (const i of q.images) add(`${q.capture}-${i + 1}`, q.subject, "Proposals", 0.2);
   if (p.queue) {
     const s = subjectOf(p, p.queue.subject);
     const captures = p.captures.filter((c) => c.scene === s.scene && c.day.startsWith("2026"));
-    if (p.queue.like) for (const id of alike(p, s, p.queue.like)) add(id, s.id, "Alike", 0.3);
+    if (p.queue.like) for (const id of alike(p, s, p.queue.like)) add(id, s.id, "Similar", 0.3);
     else for (const c of captures)
       for (let i = 3; i < c.count; i += 17) {
         const sure = 0.5 + noise(seed(`${c.id}-${i}`), seed(p.queue.model)) * 0.5;
-        if (sure < 0.62 && !labelingOn(p, `${c.id}-${i + 1}`, s.id)) add(`${c.id}-${i + 1}`, s.id, "Least certain", sure);
+        if (sure < 0.62 && !labelingOn(p, `${c.id}-${i + 1}`, s.id)) add(`${c.id}-${i + 1}`, s.id, "Lowest confidence", sure);
       }
   }
   return all.sort((a, b) => a.sure - b.sure);
@@ -138,10 +138,10 @@ export function historyOf(p: Program): Deed[] {
   for (const m of p.methods) add(m.made.on, m.made.by, m.version > 1 ? "Edited the method of" : "Set the method of", ref("trait", m.trait));
   for (const l of p.labelings) for (const v of l.versions) add(v.on, v.by, v.n > 1 ? `Changed ${v.changed} labels of` : `Labeled ${l.images.length} images of`, ref("labeling", l.id));
   for (const r of p.runs) add(r.on, r.by, "Started", ref("run", r.id));
-  for (const x of p.inferences) add(x.on, x.by, "Ran", ref("inference", x.id));
+  for (const x of p.inferences) add(x.on, x.by, "Started inference:", ref("inference", x.id));
   for (const e of p.evaluations) add(e.on, e.by, "Evaluated", ref("evaluation", e.id));
   for (const x of p.exports) add(x.on, x.by, "Exported", ref("export", x.id));
-  for (const z of p.selections) add(z.on, z.by, `Marked ${z.mark.toLowerCase()}`, ref("plant", z.plant));
+  for (const z of p.selections) add(z.on, z.by, z.mark, ref("plant", z.plant));
   for (const q of p.proposals) { add(q.on, q.by, "Proposed labels on", ref("capture", q.capture)); if (q.removed) add(q.removed.on, q.removed.by, "Removed", ref("proposals", q.id)); }
   for (const a of p.accessions) if (a.renamed) add(a.renamed.on, p.people[1].id, `Renamed from ${a.renamed.from}:`, ref("accession", a.id));
   for (const f of p.families) if (f.changed) add(f.changed.on, p.people[1].id, `Changed a parent, before ${f.changed.from}:`, ref("family", f.id));

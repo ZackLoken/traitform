@@ -52,7 +52,7 @@ export function grownProject(names: Names, base: Program, x: { name: string; cro
   const each = Math.floor(x.images / x.orchards);
   return {
     ...base, ...field, cameras: [{ id: "k1", name: names.cameras.phone, size: [2400, 3200], known: true }],
-    datasets: [{ id: "d1", name: x.name, folder: `Laptop/${x.name}`, place: "Laptop", crops: crops.map((c) => c.id), read: base.today, state: "here" }],
+    datasets: [{ id: "d1", name: x.name, folder: `This computer/${x.name}`, place: "This computer", crops: crops.map((c) => c.id), read: base.today, state: "here" }],
     captures: field.orchards.map((o, i) => { const plants = field.plants.filter((y) => y.orchard === o.id && y.nth === 1).map((y) => y.id); const count = i ? each : x.images - each * (x.orchards - 1); return { id: `c${i + 1}`, dataset: "d1", orchard: o.id, day: "2025-09-12", camera: "k1", from: "hand", scene: crops[i % crops.length].plant === "tree" ? "tree" : "leaf", plants, each: 1, sides: Math.ceil(count / plants.length), count, by: base.me ?? "", match: "field app" }; }),
   };
 }

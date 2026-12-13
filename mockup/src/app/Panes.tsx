@@ -37,7 +37,7 @@ export function Panes() {
   const full = open.filter(([id]) => !folded.includes(id));
   return (
     <div className="panes" style={{ width: wide }}>
-      <Grip along="x" label="Pane width" onDrag={(by) => useApp.setState(({ wide: w }) => ({ wide: Math.max(260, Math.min(560, w - by)) }))} />
+      <Grip along="x" label="Width" onDrag={(by) => useApp.setState(({ wide: w }) => ({ wide: Math.max(260, Math.min(560, w - by)) }))} />
       {open.map(([id, name], i) => {
         const shut = folded.includes(id);
         const before = open.slice(0, i).reverse().find(([x]) => !folded.includes(x));
@@ -143,7 +143,7 @@ function Help() {
       {!whyNot("Reset window layout", at) && ofThing(states, ref("page", "layout")).map((s) => <div key={s.key} className="row">{<Command name="Reset window layout" look="small"><span data-state={s.key}>Reset window layout</span></Command>}</div>)}
       {ofPage(states).length > 0 || p.reports.length ? <h3>{ofPage(states).map((s) => <Says key={s.key} s={s} plain />)}</h3> : null}
       {p.reports.map((r) => <div key={r.id} className="report"><div className="told">{ofThing(states, ref("report", r.id)).map((s) => <Says key={s.key} s={s} plain={!!s.title} />)}</div><span>{r.text}</span><i>{personName(p, r.by)}</i></div>)}
-      <div className="row"><Command name="Report issue" /></div>
+      <div className="row"><Command name="Report problem" /></div>
     </div>
   );
 }

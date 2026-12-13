@@ -28,14 +28,14 @@ export function largeProgram(names: Names, photos: Photo[]): Program {
   Object.assign(p, said(p));
   p.files = filesOf(p);
   p.reports = [
-    { id: "n1", on: "2026-11-06", text: "The map jumped when I dragged over two rows.", by: "p4", saved: "2026-11-06" },
-    { id: "n2", on: "2026-09-22", text: "A cart image opened on its side.", by: "p2" },
+    { id: "n1", on: "2026-11-06", text: "The orthomosaic moved when I zoomed.", by: "p4", saved: "2026-11-06" },
+    { id: "n2", on: "2026-09-22", text: "A golf cart image opened with the wrong rotation.", by: "p2" },
   ];
   p.events = [
     { id: "e2", on: "2026-11-15", text: ["TCIP Agent proposed labels on ", ref("capture", p.proposals[3].capture), "."], isNew: true },
-    { id: "e3", on: "2026-11-12", text: [ref("export", "x2"), " went to the field app."], isNew: true },
-    { id: "e4", on: "2026-11-02", text: [ref("evaluation", "v1"), " finished."], isNew: false },
-    { id: "e5", on: "2026-10-28", text: [ref("dataset", "d6"), " was read."], isNew: false },
+    { id: "e3", on: "2026-11-12", text: [ref("export", "x2"), " exported to the field app."], isNew: true },
+    { id: "e4", on: "2026-11-02", text: [ref("evaluation", "v1"), " completed."], isNew: false },
+    { id: "e5", on: "2026-10-28", text: [ref("dataset", "d6"), " imported."], isNew: false },
   ];
   p.queue = { subject: "tassel", model: "m-tassel-4", on: "2026-11-15" };
   p.system = { ...p.system, used: 1 };
@@ -47,8 +47,8 @@ export function largeProgram(names: Names, photos: Photo[]): Program {
 function notesOf(p: Program): Program["notes"] {
   const notes: Program["notes"] = new Map();
   const stems = p.captures.find((c) => c.scene === "stems") as Capture;
-  for (let i = 0; i < 9; i += 1) notes.set(imageId(stems.id, 410 + i), { unreadable: "The file is cut short" });
-  for (let i = 0; i < 14; i += 1) notes.set(imageId(stems.id, 900 + i * 7), { removed: { by: "p2", on: "2026-09-10", why: "Thumb over the lens" } });
+  for (let i = 0; i < 9; i += 1) notes.set(imageId(stems.id, 410 + i), { unreadable: "The file is not complete" });
+  for (let i = 0; i < 14; i += 1) notes.set(imageId(stems.id, 900 + i * 7), { removed: { by: "p2", on: "2026-09-10", why: "Blurred, nothing to see" } });
   const branch = p.captures.find((c) => c.scene === "branch") as Capture;
   notes.set(imageId(branch.id, 60), { plant: { id: branch.plants[61], by: "p2" } });
   return notes;
@@ -84,8 +84,8 @@ function offered(p: Program): void {
   ];
   const flag = (id: string, image: string, item: number, text: string): Flag => ({ id, image, subject, shape: `l-${subject}-${whereOf(image)[0]}-${whereOf(image)[1]}-${item}`, text, by: "p3", on: "2026-11-13" });
   p.flags = [
-    flag("g1", seen[0], 3, "Is this one open?"), flag("g2", seen[1], 2, "Broken off"), flag("g3", seen[2], 4, "Two in one box"),
-    { ...flag("g4", imageId(last.capture, last.images[4]), 1, "This is a leaf"), resolved: { by: "p1", on: "2026-11-15" } },
+    flag("g1", seen[0], 3, "Is this one open?"), flag("g2", seen[1], 2, "Not alive"), flag("g3", seen[2], 4, "One box, two items"),
+    { ...flag("g4", imageId(last.capture, last.images[4]), 1, "Not the subject"), resolved: { by: "p1", on: "2026-11-15" } },
   ];
 }
 
@@ -103,7 +103,7 @@ function referencesOf(p: Program): Reference[] {
     table("t1", "oil", "2025-10-20", 9, "field app", "p2"), table("t2", "oil", "2023-10-18", 14, "field app", "p2"),
     table("t3", "sugar", "2026-07-10", 6, "field app", "p4"),
     table("t4", "flavor", "2026-10-29", 2, "field app", "p5"), table("t5", "flavor", "2023-10-25", 3, "field app", "p5"),
-    table("t6", "fruit-size", "2026-10-14", 9, "table", "p3", "Calipers, fruit"), table("t7", "berry-size", "2026-07-08", 14, "tray", "p4", "Tray, berries"),
+    table("t6", "fruit-size", "2026-10-14", 9, "table", "p3", "Calipers, fruit"), table("t7", "berry-size", "2026-07-08", 14, "tray", "p4", "Bench, berries"),
     table("t8", "nut-size", "2025-09-30", 8, "table", "p3", "Calipers, nuts"),
     table("t9", "height", "2026-08-20", 14, "table", "p4", "Pole, heights"), table("t10", "height", "2025-08-14", 14, "table", "p4", "Pole, heights"),
     table("t11", "canker-length", "2026-09-09", 40, "table", "p2", "Ruler, cankers"),
@@ -134,7 +134,7 @@ function exportsOf(p: Program): Export[] {
     ({ id, name: `${traitIn(p, trait).name} ${year}`, of: ref("result", trait), on, by: "p1", to, state, rows: resultOf(p, trait, year).measured, accepted });
   return [
     sent("x1", "tassel-first", "2026-07-06", 2026, "field app", "accepted", "2026-07-11"), sent("x2", "tassel-half", "2026-11-12", 2026, "field app", "awaiting"),
-    sent("x3", "fruit-size", "2026-11-03", 2026, "upload sheet", "saved"), sent("x4", "cap", "2026-11-04", 2026, "upload sheet", "saved"),
+    sent("x3", "fruit-size", "2026-11-03", 2026, "upload table", "saved"), sent("x4", "cap", "2026-11-04", 2026, "upload table", "saved"),
     sent("x5", "spot", "2026-08-18", 2026, "file", "saved"), sent("x6", "tassel-first", "2025-12-11", 2025, "field app", "accepted", "2025-12-16"),
     sent("x7", "spot", "2026-09-21", 2026, "file", "saved"), sent("x8", "branching", "2026-10-12", 2026, "file", "saved"),
   ];
@@ -144,9 +144,9 @@ function selectionsOf(p: Program): Selection[] {
   const ranked = (trait: string) => resultOf(p, trait, 2026).values.filter((v) => v.n !== null && !v.beyond).sort((a, b) => (b.n ?? 0) - (a.n ?? 0)).map((v) => v.plant.id);
   const fruit = ranked("fruit-size");
   const marked: [string, Selection["mark"], string, string][] = [
-    ...fruit.slice(0, 5).map((x, i): [string, Selection["mark"], string, string] => [x, i < 3 ? "Keep" : "Cross", "fruit-size", "Large and even"]),
-    ...ranked("tassel-half").slice(0, 6).map((x, i): [string, Selection["mark"], string, string] => [x, i < 4 ? "Keep" : "Cross", "tassel-half", "Late, past the frost"]),
-    [fruit[fruit.length - 1], "Drop", "fruit-size", "Small two years running"],
+    ...fruit.slice(0, 5).map((x, i): [string, Selection["mark"], string, string] => [x, i < 3 ? "Keep" : "Cross", "fruit-size", "Highest of all"]),
+    ...ranked("tassel-half").slice(0, 6).map((x, i): [string, Selection["mark"], string, string] => [x, i < 4 ? "Keep" : "Cross", "tassel-half", "Open after the last frost"]),
+    [fruit[fruit.length - 1], "Drop", "fruit-size", "Lowest in 2 years"],
   ];
   return marked.map(([plant, mark, trait, why], i) => ({ id: `z${i + 1}`, plant, mark, trait, why, by: i % 2 ? "p5" : "p1", on: "2026-11-05" }));
 }
@@ -169,37 +169,37 @@ function said(p: Program): Pick<Program, "agentPlans" | "instructions" | "chats"
   const things = `${index(p).subject.get("tassel")?.name}s`;
   const where = `${traitIn(p, "blight").name} on ${p.orchards[0].name}`;
   const done = (names: string[]): AgentPlan["steps"] => names.map((name, i) => ({ id: `s${i + 1}`, name, needs: "", state: "done" }));
-  const find = `Find the ${things.toLowerCase()}`;
-  const ready: Chat["messages"] = [{ from: "person", text: ["Date every bush."] }, { from: "agent", text: [ref("result", "tassel-first"), " is ready."] }];
+  const find = `Predict the ${things.toLowerCase()}`;
+  const ready: Chat["messages"] = [{ from: "person", text: ["Update the dates of all plants."] }, { from: "agent", text: [ref("result", "tassel-first"), " is up to date."] }];
   return {
     chats: [
       { id: "h1", name: where, on: TODAY, working: true, messages: [
-        { from: "person", text: ["Rate blight on every bush from the September images."] },
-        { from: "agent", text: ["One level from 1 to 5 for each bush, as ", ref("trait", "blight"), " says."] },
-        { from: "agent", text: [RUNNING, " is under way."] },
+        { from: "person", text: ["Label blight on all plants from the September images."] },
+        { from: "agent", text: ["One level per plant, by the definition of ", ref("trait", "blight"), "."] },
+        { from: "agent", text: [RUNNING, " is running."] },
       ] },
-      { id: "h2", name: `${things} near the cut`, on: "2026-11-14", waits: "Are these open? They hang loose along their whole length.", messages: [
-        { from: "person", text: ["Find the ones I missed."] }, { from: "agent", text: ["I proposed some on ", ref("capture", p.proposals[1].capture), "."] },
+      { id: "h2", name: `${things} to review`, on: "2026-11-14", waits: "Are these open?", messages: [
+        { from: "person", text: ["Propose what is not labeled yet."] }, { from: "agent", text: ["New proposals on ", ref("capture", p.proposals[1].capture), "."] },
       ] },
       { id: "h3", name: `${things}, dates`, on: "2026-06-24", messages: ready },
       { id: "h4", name: `${things}, dates`, on: "2025-12-09", messages: ready },
     ],
     agentPlans: [
       { id: "a1", name: where, on: "2026-11-13", edited: "p1", chat: "h1", steps: [
-        { id: "s1", name: "Read the stem images", needs: "", state: "done", on: ref("capture", stems.id) },
-        { id: "s2", name: "Compare the two raters", needs: "", state: "done", on: ref("subject", "bush") },
-        { id: "s3", name: "Run inference on every bush", needs: "About 40 min", state: "now", on: RUNNING },
+        { id: "s1", name: "Import the plant images", needs: "", state: "done", on: ref("capture", stems.id) },
+        { id: "s2", name: "Compare labels of both people", needs: "", state: "done", on: ref("subject", "bush") },
+        { id: "s3", name: "Predict on all plants", needs: "About 40 min", state: "now", on: RUNNING },
         { id: "s4", name: "Evaluate on the holdout", needs: "About 5 min", state: "next", on: ref("evaluation", "v8") },
-        { id: "s5", name: "Export the levels", needs: "Your approval", state: "next", on: ref("result", "blight") },
+        { id: "s5", name: "Export the results", needs: "Awaiting approval", state: "next", on: ref("result", "blight") },
       ] },
-      { id: "a2", name: `${things}, dates`, on: "2026-06-16", chat: "h3", steps: done([find, "Evaluate on the holdout", "Find the days"]) },
-      { id: "a3", name: `${things}, dates`, on: "2025-11-30", chat: "h4", steps: done([find, "Find the days"]) },
+      { id: "a2", name: `${things}, dates`, on: "2026-06-16", chat: "h3", steps: done([find, "Evaluate on the holdout", "Calculate the dates"]) },
+      { id: "a3", name: `${things}, dates`, on: "2025-11-30", chat: "h4", steps: done([find, "Calculate the dates"]) },
     ],
     instructions: [
-      { id: "i1", text: "Rate a bush from both sides.", by: "p1", on: "2026-02-10" },
-      { id: "i2", text: "Ask before any run over 2 hours.", by: "p1", on: "2026-02-10", edited: { by: "p5", on: "2026-09-14" } },
-      { id: "i3", text: "Use the calipers as the reference for fruit.", by: "p3", on: "2026-10-12" },
-      { id: "i4", text: "Leave the border rows out of every split.", by: "p5", on: "2026-03-02" },
+      { id: "i1", text: "Label both images of a plant.", by: "p1", on: "2026-02-10" },
+      { id: "i2", text: "Ask before training longer than 2 hours.", by: "p1", on: "2026-02-10", edited: { by: "p5", on: "2026-09-14" } },
+      { id: "i3", text: "Measure fruit at its widest part.", by: "p3", on: "2026-10-12" },
+      { id: "i4", text: "Exclude border plants from all splits.", by: "p5", on: "2026-03-02" },
     ],
   };
 }

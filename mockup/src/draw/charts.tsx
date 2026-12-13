@@ -139,7 +139,7 @@ export function Scatter({ w, h, p, t, e, hand, onHand }: { w: number; h: number;
           return <circle key={q.plant} data-plant={q.plant} cx={x(q.truth) + ox} cy={y(q.value) + oy} r={q.plant === hand ? 7 : 5} className={`${ok ? "ok" : "miss"} ${q.plant === hand ? "lit-line" : ""}`} style={{ cursor: "pointer" }} onClick={() => onHand?.(q.plant)} />;
         })}
       </g>
-      <text x={w - r} y={h - 6} textAnchor="end" className="soft">Reference</text><text x={l} y={h - 6} className="soft">{a > 0 && !names ? `Band: ${sayGap(t, a)} either way` : ""}</text>
+      <text x={w - r} y={h - 6} textAnchor="end" className="soft">Reference</text><text x={l} y={h - 6} className="soft">{a > 0 && !names ? `Tolerance: ${sayGap(t, a)} either way` : ""}</text>
     </svg>
   );
 }
@@ -187,7 +187,7 @@ export function Season({ w, h, from, to, children }: { w: number; h: number; fro
   const months: string[] = [];
   for (let y = yearOf(from), m = Number(from.slice(5, 7)); `${y}-${String(m).padStart(2, "0")}-01` <= to; m += 1) { if (m > 12) { m = 1; y += 1; } months.push(`${y}-${String(m).padStart(2, "0")}-01`); }
   return (
-    <svg width={w} height={h} className="plot" aria-label="The season">
+    <svg width={w} height={h} className="plot" aria-label="Dates">
       {months.filter((d) => d >= from && d <= to).map((d) => <g key={d}><line x1={x(d)} x2={x(d)} y1={4} y2={h - 20} className="grid" /><text x={x(d) + 5} y={h - 6}>{day(d, d.slice(5, 7) === "01").replace(" 1", "")}</text></g>)}
       <line x1={14} x2={w - 14} y1={h - 20} y2={h - 20} className="base" />
       {children(x, h - 20)}
@@ -205,7 +205,7 @@ export function Share({ w, h, all, level, on, others = [] }: { w: number; h: num
   const named = (i: number): string => { let last = all[0][0]; for (let k = 1; k < i; k += 1) if (x(all[k][0]) - x(last) > 62) last = all[k][0]; return last; };
   const line = (q: [string, number][]) => q.map(([d, v], i) => `${i ? "L" : "M"}${x(d)} ${y(v)}`).join("");
   return (
-    <svg width={w} height={h} className="plot" aria-label="Share on each date">
+    <svg width={w} height={h} className="plot" aria-label="Percent by date">
       {[0, 50, 100].map((v) => <text key={v} x={l - 8} y={y(v) + 4} textAnchor="end">{v}%</text>)}
       <line x1={l} x2={w - r} y1={y(level)} y2={y(level)} className="level" />
       {others.map((q, i) => <path key={i} d={line(q)} className="other-line" />)}
