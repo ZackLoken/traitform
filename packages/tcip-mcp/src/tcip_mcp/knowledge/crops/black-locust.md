@@ -42,8 +42,9 @@ Exact program germplasm and mating-system specifics are not asserted here; see
 ## Trait authority
 
 crops.yml is the trait authority (10 black-locust traits), served whole by
-`serve_domain_knowledge(name='crops')`. Verify every trait there; never assert one it does not list. This skill partitions those traits by how
-they can (or cannot) be measured; it does not reproduce the catalog.
+`serve_domain_knowledge(name='crops')`. Verify every trait there; never assert one it does not list.
+This skill partitions those traits by how they can (or cannot) be measured; it does not reproduce
+the catalog.
 
 ## Field-imageable vs lab / destructive
 
@@ -60,7 +61,7 @@ living plant, and which cannot come from imagery at all. The imaging modality
   face is imageable; internal tunneling severity is not (see below).
 - Growth / habit: `plant_growth_habit` (nominal class), `thorns` (ordinal),
   `suckers` (ordinal), `seeds` (binary, inferred from pod presence).
-- Structural size, but requires metric-calibrated 3D that TCIP does not yet
+- Structural size, but requires metric-calibrated 3D that Traitform does not yet
   build. The platform's scope today is 2D imagery, object detection first;
   LiDAR/SfM point clouds are not built. So `plant_height` (m) and `dbh` (m, at
   1.37 m) are field-*sensible* in principle but are not deliverable from current
@@ -199,11 +200,12 @@ Black-locust-specific traps:
 
 ## Sources
 
-- USDA Forest Service, Silvics of North America: Black Locust (*Robinia pseudoacacia*). https://research.fs.usda.gov/silvics/black-locust
-- USDA Forest Service, Fire Effects Information System (FEIS): *Robinia pseudoacacia*. https://www.fs.usda.gov/database/feis/plants/tree/robpse/all.html
-- Savanna Institute, Black Locust program page. https://www.savannainstitute.org/blacklocust/
-- The Morton Arboretum, Locust Borer (*Megacyllene robiniae*). https://mortonarb.org/plant-and-protect/tree-plant-care/plant-care-resources/locust-borer/
-- Missouri Department of Conservation, Locust Borer field guide. https://mdc.mo.gov/discover-nature/field-guide/locust-borer
-- Bugwood Wiki (University of Georgia), Locust Borer (HPIPM). https://wiki.bugwood.org/HPIPM:Locust_Borer
-- USDA NRCS Plant Guide, Black Locust (*Robinia pseudoacacia*), symbol ROPS. https://plants.sc.egov.usda.gov/DocumentLibrary/plantguide/pdf/pg_ROPS.pdf
-- iForest (2023), Breeding and improvement of black locust with a special focus on Hungary: a review. https://iforest.sisef.org/contents/?id=ifor4254-016
+- USDA Forest Service, Silvics of North America: Black Locust (*Robinia pseudoacacia*). <https://research.fs.usda.gov/silvics/black-locust>
+- USDA Forest Service, Fire Effects Information System (FEIS): *Robinia pseudoacacia*. <https://www.fs.usda.gov/database/feis/plants/tree/robpse/all.html>
+- Savanna Institute, Black Locust program page. <https://www.savannainstitute.org/blacklocust/>
+- The Morton Arboretum, Locust Borer (*Megacyllene robiniae*). <https://mortonarb.org/plant-and-protect/tree-plant-care/plant-care-resources/locust-borer/>
+- Missouri Department of Conservation, Locust Borer field guide. <https://mdc.mo.gov/discover-nature/field-guide/locust-borer>
+- Bugwood Wiki (University of Georgia), Locust Borer (HPIPM). <https://wiki.bugwood.org/HPIPM:Locust_Borer>
+- USDA NRCS Plant Guide, Black Locust (*Robinia pseudoacacia*), symbol ROPS. <https://plants.sc.egov.usda.gov/DocumentLibrary/plantguide/pdf/pg_ROPS.pdf>
+- iForest (2023), Breeding and improvement of black locust with a special focus on Hungary: a
+  review. <https://iforest.sisef.org/contents/?id=ifor4254-016>

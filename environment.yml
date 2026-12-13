@@ -1,4 +1,4 @@
-# Platform-agnostic conda environment for TCIP Agent, created as README.md's Setup states.
+# Platform-agnostic conda environment for Traitform, created as README.md's Setup states.
 #
 # This installs conda-managed Python + Node, then via pip the four local packages, editable,
 # with the dependencies and extras each declares. Run it from the

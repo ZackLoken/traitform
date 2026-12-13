@@ -1,9 +1,9 @@
 # Security and data egress
 
-This document is for an adopter deciding whether TCIP is safe for commercially sensitive breeding
-data. Local-first storage answers where data rests. It does not answer what leaves the machine when
-an agent drives the platform, which is what this document covers. Read the first channel first: it
-is the largest and the least bounded.
+This document is for an adopter deciding whether Traitform is safe for commercially sensitive
+breeding data. Local-first storage answers where data rests. It does not answer what leaves the
+machine when an agent drives the platform, which is what this document covers. Read the first
+channel first: it is the largest and the least bounded.
 
 ## Channel 1: the in-app agent, to the model provider
 
@@ -12,7 +12,7 @@ three harnesses, Claude Code, Codex or Antigravity, with the workspace of breedi
 working directory; the Claude Code row also adds this repository through `--add-dir`. Each row's
 enforcement is the `confinement` its definition in `terminal.py`'s `PROVIDERS` states, recorded on
 every launch. Every prompt, every file the agent reads, and every image it views becomes
-model-provider context. Nothing in TCIP bounds, filters, or redacts what enters that context.
+model-provider context. Nothing in Traitform bounds, filters, or redacts what enters that context.
 
 Some of this leaves without the agent choosing to read anything. The session-start hook injects the
 active project's name into the first model turn of a new conversation (a resumed one is told
@@ -69,12 +69,12 @@ fail at install, at first model build and at first proposal.
 - The web package holds no provider SDK, so the GUI runs no direct provider API loop of its own; all
   provider contact is through the harness process the operator's terminal row launches.
 
-## Agent transcripts sit outside TCIP retention
+## Agent transcripts sit outside Traitform retention
 
-Your agent's session transcripts are written by its harness, outside every TCIP retention or
+Your agent's session transcripts are written by its harness, outside every Traitform retention or
 deletion control: Claude Code writes them to `~/.claude/projects/`, Codex under its `CODEX_HOME`
 (its documentation's example is `~/.codex/history.jsonl`), and Antigravity where it chooses.
-Deleting a TCIP project deletes none of its transcripts.
+Deleting a Traitform project deletes none of its transcripts.
 
 ## The trust boundary today, and where it stops holding
 

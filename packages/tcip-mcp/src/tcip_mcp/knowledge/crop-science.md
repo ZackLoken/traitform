@@ -7,8 +7,8 @@ description: "Cross-cutting domain context for TCIP's six perennial tree-crop br
 
 General ground for phenotyping the Savanna Institute's six perennial tree crops. This is
 the shared context; per-crop detail lives in the per-crop documents, each served under its crop's
-name, and bloom-milestone math in the `phenology` document. The recurring question: given the physics of the sensor, can this trait even be
-observed, and if so, at what perspective?
+name, and bloom-milestone math in the `phenology` document. The recurring question: given the
+physics of the sensor, can this trait even be observed, and if so, at what perspective?
 
 ## The six crops at a glance
 
@@ -99,7 +99,7 @@ Two rules of thumb recur across the literature:
   `plant_volume`, `plant_surface_area`, `plant_width_inrow`, `plant_width_betweenrow`, and
   biomass estimated allometrically from volume, `plant_biomass`). Top-of-canopy only:
   internal branch geometry and under-canopy organs are largely unrecoverable from above.
-  Note: 3D point-cloud LiDAR/SfM traits are *not built* in the TCIP pipeline today;
+  Note: 3D point-cloud LiDAR/SfM traits are *not built* in the Traitform pipeline today;
   treat them as not-yet-in-pipeline, not available, when scoping.
 
 ### Ground / proximal (handheld, tripod, UGV): fine morphology at low throughput
@@ -109,8 +109,8 @@ The modality for small structures, fine morphology, and visible disease: hazelnu
 `burrs_density`), and lesions/damage scored close-range (`efb_canker_length`,
 `efb_presence`, `efb_damage`, `big_bud_mite_damage`, `weevil_damage`, `borer_damage`).
 Enables tiled sliding-window detection of many small objects (compose
-`run_inference(stated={"tile": True, "rationale": ...})`; see `phenology`). Constraints: occlusion, variable field
-lighting, low area throughput, no chemistry. Frame order is not plant identity:
+`run_inference(stated={"tile": True, "rationale": ...})`; see `phenology`). Constraints: occlusion,
+variable field lighting, low area throughput, no chemistry. Frame order is not plant identity:
 hedgerow frames span multiple or partial plants, so per-plant attribution needs the spatial
 plant mapping (see `phenology`), never an every-Nth-frame rule.
 
@@ -126,7 +126,7 @@ plant mapping (see `phenology`), never an every-Nth-frame rule.
   Requires a crop- and state-specific calibration model; chemistry cannot be inferred from
   RGB pixels.
 - Out of built scope: thermal IR (a water-stress proxy) and ground-penetrating radar
-  (below-ground `root_crown_inrow_width` geometry) are edge-of-scope and not in the TCIP
+  (below-ground `root_crown_inrow_width` geometry) are edge-of-scope and not in the Traitform
   pipeline today; flag, do not assume.
 
 ## The field-imageable vs lab/destructive principle

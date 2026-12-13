@@ -1,6 +1,6 @@
 ---
 name: project-setup
-description: "The front-door arc: turn a breeder's raw pile of photos plus a stated goal into a structured, trainable TCIP project. Covers creating the project (its id, display name, site and capture invariances), ingest_images (capture-date bucketing), translating a goal into a trait/task/subjects.json, model-proposed bootstrap annotation, splitting, bespoke model design, training, inference, and review handoff. Load this when someone arrives with unstructured images and a phenotyping goal rather than a prepared dataset."
+description: "The front-door arc: turn a breeder's raw pile of photos plus a stated goal into a structured, trainable Traitform project. Covers creating the project (its id, display name, site and capture invariances), ingest_images (capture-date bucketing), translating a goal into a trait/task/subjects.json, model-proposed bootstrap annotation, splitting, bespoke model design, training, inference, and review handoff. Load this when someone arrives with unstructured images and a phenotyping goal rather than a prepared dataset."
 ---
 
 # Project setup: from raw photos to a trainable project
@@ -117,9 +117,10 @@ ingest_images(source="<raw folder or glob>")
   image or `.bandgroup` manifest, refuses the whole call, naming both sides; re-ingesting
   the exact same file already placed is the one exception, skipped and reported in
   `skipped_collisions`. A source `.bandgroup` file that will not read refuses the whole call
-  before anything is copied or moved, as a raised tool error naming that file. Relay the manifest to the human: its `files` (each with its date,
-  which names its bucket) and `skipped_collisions`, especially a refusal, many files in the undated bucket
-  (their dates may need stating), and each `unreadable` date, which separates files whose
+  before anything is copied or moved, as a raised tool error naming that file. Relay the
+  manifest to the human: its `files` (each with its date, which names its bucket) and
+  `skipped_collisions`, especially a refusal, many files in the undated bucket (their dates
+  may need stating), and each `unreadable` date, which separates files whose
   container could not be read at all from files that simply state no date.
   Every admitted file is ingested either way; the date never gates ingestion.
 
@@ -169,8 +170,9 @@ There must be something to train on. Three paths (see the `annotation` document)
   identity, choosing an engine by what survives review and the review on the breeder's canvas
   are the `annotation` document's, and so is when an empty label document is a negative.
 - Human path: hand off to the GUI Annotate tab for the breeder to label a seed set.
-- Existing labels in an external dataset-level COCO: `import_coco(document, dataset_root, date, vertex_spacing, rationale)`
-  converts them into per-image documents over the images `ingest_images` placed under that date.
+- Existing labels in an external dataset-level COCO:
+  `import_coco(document, dataset_root, date, vertex_spacing, rationale)` converts them into
+  per-image documents over the images `ingest_images` placed under that date.
   Nothing trains on the COCO file itself.
 
 Never train or evaluate on an unconfirmed format: the one per-image label reader refuses any

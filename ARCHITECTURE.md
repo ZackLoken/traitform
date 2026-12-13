@@ -1,4 +1,4 @@
-# TCIP architecture and API
+# Traitform architecture and API
 
 This document maps the public surface an adopter may rely on, the on-disk formats, and the
 cross-layer seam inventory. Each package's `CLAUDE.md` states where its modules live. A citation
