@@ -16,7 +16,7 @@ import { canMove } from "../canvas/hand";
 import { acceptHeight, notRead, rejectHeight } from "../canvas/heights";
 import type { Tool } from "../canvas/state";
 import { front, goToItem, heldTo, openWaiting, paint, pickTool } from "../canvas/view";
-import { relink, retry } from "../forms/fix";
+import { relink, retry, imageToPlace } from "../forms/fix";
 import { changedOf } from "../forms/plan";
 import { allBack, canRestore, restored, takenOut } from "../forms/project";
 import { imageAt, imageId, index, isOpen, nameOf, offeredIn, pageOf, type Program, queueOf, ref, type Ref, resultOf, same, sizeOfImage, trainable, whereOf, yearsOf } from "../program";
@@ -218,7 +218,7 @@ export const COMMANDS = {
   "Find file": { icon: FileSearch, hidden: ({ on }) => !on, run: asks("Find file") },
   Relink: { icon: FolderCheck, hidden: ({ p, on }) => !on || index(p).dataset.get(on.id)?.state !== "moved", run: ({ p, on }) => relink(p, on) },
   "Match plants": { icon: Locate, why: ({ p }) => (p.captures.length ? null : "No images added"), run: asks("Match plants") },
-  "Set plant": { icon: MapPin, why: ({ on }) => (on?.kind === "image" ? null : "Pick an image first"), run: asks("Set plant") },
+  "Set plant": { icon: MapPin, why: ({ p, on }) => (imageToPlace(p, on) ? null : "Pick an image first"), run: asks("Set plant") },
   "Set capture date": { icon: Calendar, hidden: ({ p }) => ![...p.notes.values()].some((n) => n.undated), run: asks("Set capture date") },
   "Set unit": { icon: RulerDimensionLine, hidden: ({ p }) => p.references.every((r) => r.unit), run: asks("Set unit") },
   "Set map system": { icon: Globe, hidden: (at) => rastersHere(at).every((r) => r.map), run: asks("Set map system") },

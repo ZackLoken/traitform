@@ -153,13 +153,22 @@ export function MatchPlants() {
   );
 }
 
+/** The image whose plant would be set: the one in hand, the last of the plant in hand, or the first with no plant near it. */
+export function imageToPlace(p: Program, on: Ref | null): string | undefined {
+  if (on?.kind === "image") return on.id;
+  const x = index(p).plant.get(on?.kind === "plant" ? on.id : "");
+  const last = x && imagesOfPlant(p, x).slice(-1)[0];
+  if (last) return imageId(last.capture.id, last.at[0]);
+  const all = [...p.notes].filter(([, n]) => n.unmatched);
+  return (all.find(([, n]) => n.unmatched === "none near") ?? all[0])?.[0];
+}
 /** Say which plant an image shows, by a click on the field. */
 export function SetPlant() {
   const { p, on } = useAbout();
   const of = index(p).plant.get(on?.kind === "plant" ? on.id : "");
   const own = of ? imagesOfPlant(p, of).reverse().flatMap((g) => g.at.map((i) => imageId(g.capture.id, i))).slice(0, 8) : [];
   const [picked, setPicked] = useState<string>();
-  const id = picked ?? (on?.kind === "image" ? on.id : (own[0] ?? [...p.notes].find(([, n]) => n.unmatched)?.[0] ?? ""));
+  const id = picked ?? imageToPlace(p, on ?? null) ?? "";
   const c = index(p).capture.get(whereOf(id)[0]);
   const o = index(p).orchard.get(c?.orchard ?? "");
   if (!c || !o) return null;

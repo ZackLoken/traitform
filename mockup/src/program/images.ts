@@ -55,7 +55,7 @@ export function imageAt(p: Program, c: Capture, i: number): Image {
   const plants = note.unmatched ? [] : note.plant ? [note.plant.id] : shown;
   const sample = p.samples.length && c.from === "lab" ? (p.samples.find((s) => s.capture === c.id && s.i === i)?.id ?? null) : null;
   const serial = c.named || c.match === "file name" ? `${shown[0].split("-")[1].padStart(3, "0")}${"ab"[i % c.sides]}` : `${PREFIX[c.from]}${String(i + 1).padStart(4, "0")}`;
-  return { id, capture: c.id, i, name: `${serial}.jpg`, plants, sample, note, photo: p.photos.get(id) ?? null };
+  return { id, capture: c.id, i, name: `${serial}.jpg`, plants, shows: shown, sample, note, photo: p.photos.get(id) ?? null };
 }
 
 export function imageOf(p: Program, id: string): Image | null {

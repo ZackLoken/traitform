@@ -55,7 +55,7 @@ export function seenOn(p: Program, c: Capture, image: Image, s: Subject): Seen {
     const own = image.photo.shapes.filter((x) => x.subject === s.id);
     return { n: own.length, by: s.values.map((v) => own.filter((x) => x.value === v.name).length) };
   }
-  const plants = image.plants.map((id) => index(p).plant.get(id)).filter((x): x is Plant => !!x && x.state !== "dead");
+  const plants = image.shows.map((id) => index(p).plant.get(id)).filter((x): x is Plant => !!x && x.state !== "dead");
   const all = plants.map((plant, k) => onePlant(p, c, image, s, plant, k));
   return { n: all.reduce((t, x) => t + x.n, 0), by: s.values.map((_, i) => all.reduce((t, x) => t + (x.by[i] ?? 0), 0)) };
 }

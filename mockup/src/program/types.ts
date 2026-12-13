@@ -95,7 +95,7 @@ export interface ImageNote {
   perMm?: number; cuts?: number[];
 }
 export interface Image {
-  id: string; capture: string; i: number; name: string; plants: string[]; sample: string | null; note: ImageNote; photo: Photo | null;
+  id: string; capture: string; i: number; name: string; plants: string[]; /** The plants the picture was really taken of, whatever it is matched to. */ shows: string[]; sample: string | null; note: ImageNote; photo: Photo | null;
 }
 /** One of the twelve photographs, with the labels drawn on it. */
 export interface Photo { url: string; small: string; size: [number, number]; scene: Scene; shapes: { subject: string; value: string | null; box?: [number, number, number, number]; polygon?: Point[] }[] }

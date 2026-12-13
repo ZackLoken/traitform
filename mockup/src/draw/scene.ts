@@ -1,4 +1,4 @@
-import { along, branchesOf, type Capture, type Image, index, noise, type Plant, plantsOf, type Program, seed, seenOn, spread, type Subject, type Thing, thingsOn, truthOf, wholeValue } from "../program";
+import { along, branchesOf, type Capture, type Image, index, noise, type Plant, shownOn, type Program, seed, seenOn, spread, type Subject, type Thing, thingsOn, truthOf, wholeValue } from "../program";
 
 /** Pictures drawn by code: each scene looks like what it stands for, and its things lie where the labels will be. */
 
@@ -78,7 +78,7 @@ function stems(v: Scene): void {
   blur(v, ["rgba(92,122,72,0.5)", "rgba(150,170,130,0.35)", "rgba(70,90,52,0.45)"], 0, 0.6, 90);
   const marks = things(v, (x) => x.drawn === "point");
   const sick = things(v, (x) => x.drawn === "polygon");
-  const rated = v.p.subjects.find((x) => x.scene === "stems" && x.drawn === "whole image" && x.crop === index(v.p).plant.get(v.image.plants[0])?.crop);
+  const rated = v.p.subjects.find((x) => x.scene === "stems" && x.drawn === "whole image" && x.crop === index(v.p).plant.get(v.image.shows[0])?.crop);
   const worse = rated ? Math.max(0, seenOn(v.p, v.c, v.image, rated).by.findIndex((n) => n > 0)) / Math.max(1, rated.values.length - 1) : 0;
   for (const [i, x] of marks.entries()) {
     const lean = (x.x / w - 0.5) * 0.9 + spread(s, i, 71) * 0.12;
@@ -168,7 +168,7 @@ function tree(v: Scene): void {
 function row(v: Scene): void {
   const { ctx, w, h, p, c, image, fine } = v;
   wash(v, [[0, "#c2d0da"], [0.32, "#b9c4bd"], [0.36, "#6f8150"], [0.78, "#66743d"], [1, "#4c5630"]]);
-  const own = plantsOf(p, image);
+  const own = shownOn(p, image);
   const shape = p.subjects.find((x) => x.scene === "row" && x.drawn === "whole image");
   const habit = shape ? Math.min(2, Math.max(0, seenOn(p, c, image, shape).by.findIndex((n) => n > 0))) : 1;
   own.forEach((x, k) => {
@@ -206,7 +206,7 @@ const LOBES: [number, number][] = [[0, 0.46], [-0.12, 0.4], [-0.3, 0.45], [-0.42
 function leaf(v: Scene): void {
   const { ctx, w, h, s, p, c, image, fine } = v;
   wash(v, [[0, "#b9bdbd"], [1, "#a4a8a7"]]);
-  const plant = plantsOf(p, image)[0];
+  const plant = shownOn(p, image)[0];
   const rated = p.subjects.find((x) => x.scene === "leaf" && x.drawn === "whole image");
   const level = rated ? wholeValue(p, c, image, rated, null) : 0;
   const long = p.traits.find((t) => t.kind === "size" && p.subjects.find((x) => x.id === t.subject)?.scene === "leaf");
@@ -266,7 +266,7 @@ export function ground(ctx: Ctx, w: number, h: number, s: number, strip: number,
 function aerial(v: Scene): void {
   const { ctx, w, h, s, p, image, fine } = v;
   ground(ctx, w, h, s, h / 3, fine);
-  const own = plantsOf(p, image);
+  const own = shownOn(p, image);
   const turn = spread(s, 5) * 0.06;
   ctx.save(); ctx.translate(w / 2, h / 2); ctx.rotate(turn); ctx.translate(-w / 2, -h / 2);
   for (let r = -1; r < 4; r += 1) for (let c = -1; c < 6; c += 1) {

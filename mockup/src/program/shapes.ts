@@ -59,7 +59,7 @@ function place(p: Program, c: Capture, image: Image, s: Subject): Thing[] {
   const [w, h] = size;
   const base = seed(image.id) ^ seed(s.id);
   const values = by.flatMap((k, v) => Array.from({ length: k }, () => v));
-  const plants = image.plants.flatMap((id) => index(p).plant.get(id) ?? []);
+  const plants = shownOn(p, image);
   const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => noise(base, a, 9) - noise(base, b, 9));
   return order.map((from, i): Thing => {
     const [r1, r2, r3] = [noise(base, i, 1), noise(base, i, 2), noise(base, i, 3)];
@@ -221,4 +221,6 @@ export function answersOn(p: Program, l: Labeling, i: number): [string, string] 
   return own < 0 ? null : [s.values[own].id, l.second.said?.[i] ?? s.values[own > 0 ? own - 1 : own + 1].id];
 }
 
+/** The plants a picture was really taken of, whatever it is matched to. */
+export const shownOn = (p: Program, image: Image): Plant[] => image.shows.flatMap((id) => index(p).plant.get(id) ?? []);
 export const plantsOf = (p: Program, image: Image): Plant[] => image.plants.flatMap((id) => index(p).plant.get(id) ?? []);
