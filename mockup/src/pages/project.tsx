@@ -170,7 +170,7 @@ export function Orchards() {
         )}
       </div>
       {held && hand && (
-        <Panel of={hand} picture={where && by !== "orchard" && <Field orchard={where} still lit={new Set(own.map((x) => x.id))} color={(x) => (own.length ? (own.includes(x) ? HUES[0] : null) : HUES[Math.max(0, where.crops.indexOf(x.crop))])} />} links={by !== "orchard"}>
+        <Panel of={hand} picture={where && by !== "orchard" && <div className="fields">{p.orchards.filter((o) => places.has(o.id) || (!own.length && o === where)).map((o) => <figure key={o.id}><figcaption><Name of={ref("orchard", o.id)} /></figcaption><Field orchard={o} still lit={new Set(own.map((x) => x.id))} color={(x) => (own.length ? (own.includes(x) ? HUES[0] : null) : HUES[Math.max(0, o.crops.indexOf(x.crop))])} /></figure>)}</div>} links={by !== "orchard"}>
           {by === "orchard" && orchard && (
             <>
               <Row name="Crops">{orchard.crops.length > 1 ? <Key all={orchard.crops.map((c, i) => [crop.get(c)?.name ?? "", HUES[i]])} /> : crop.get(orchard.crops[0])?.name}</Row>

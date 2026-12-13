@@ -773,3 +773,5 @@ textarea.typed { height: auto; padding: 9px 11px; resize: vertical; font: inheri
 .plot .axis-name { fill: var(--soft); font-size: 11px; }
 @media (max-width: 1500px) { .act.running .running-name { display: none; } }
 .epoch-cap span { white-space: normal; }
+.fields { display: flex; flex-direction: column; gap: 8px; }
+.fields figcaption { padding: 2px 8px; color: var(--soft); }

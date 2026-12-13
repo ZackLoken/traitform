@@ -18,7 +18,13 @@ export const sayAt = (p: Program, t: Trait, n: number, year: number, bare = true
 const spanOf = (all: number[], pad = 0.04): [number, number] => { const [lo, hi] = [Math.min(...all), Math.max(...all)]; const room = (hi - lo || 1) * pad; return [lo - room, hi + room]; };
 
 /** A name as long as its room, and by its key alone where the room is small. */
-const fitted = (name: string, room: number): string => (name.length * 6.4 < room ? name : name.split(",")[0]);
+/** A name in lines that fit a room of so many pixels, two at most, each word whole. */
+const fitted = (name: string, room: number): string[] => {
+  const most = Math.max(4, Math.floor(room / 6.4));
+  const lines: string[] = [];
+  for (const word of name.split(" ")) { const last = lines[lines.length - 1]; if (last !== undefined && `${last} ${word}`.length <= most) lines[lines.length - 1] = `${last} ${word}`; else lines.push(word); }
+  return lines.length > 2 ? [lines[0], lines.slice(1).join(" ")] : lines;
+};
 /** Whether a trait's answer is a name or a yes, which has no place on an axis. */
 const isName = (t: Trait): boolean => t.kind === "category" || t.kind === "presence";
 /** Whether the key to a trait's colors is a list: its names, or every level of its scale. */
@@ -51,12 +57,13 @@ export function Spread({ w, h, p, t, values, year, visits = [], hand, level }: {
     const from = t.kind === "rating" ? 1 : 0;
     const n = names.map((_, i) => all.filter((v) => Math.round(v.n) === i + from).length);
     const step = (w - l - r) / names.length;
+    const low = names.some(([name]) => fitted(name, step).length > 1) ? 12 : 0;
     const most = Math.max(...n, 1);
     return (
       <svg width={w} height={h} className="plot" aria-label={`Spread of ${t.name}`}>
-        {names.map(([name, color], i) => { const tall = ((base - top - 12) * n[i]) / most; return (
-          <g key={name}><rect x={l + step * i + step * 0.12} y={base - tall} width={step * 0.76} height={tall} rx={3} fill={color} /><text x={l + step * (i + 0.5)} y={base - tall - (hand?.some((x) => Math.round(x) === i + from) ? 8 : 5)} textAnchor="middle" className="soft">{n[i].toLocaleString("en-US")}</text><text x={l + step * (i + 0.5)} y={h - 7} textAnchor="middle">{fitted(name, step)}</text>
-            {hand?.some((x) => Math.round(x) === i + from) && <rect x={l + step * i + step * 0.12 - 3} y={base - tall - 3} width={step * 0.76 + 6} height={tall + 6} rx={5} fill="none" className="lit-line" />}</g>); })}
+        {names.map(([name, color], i) => { const tall = ((base - low - top - 12) * n[i]) / most; return (
+          <g key={name}><rect x={l + step * i + step * 0.12} y={base - low - tall} width={step * 0.76} height={tall} rx={3} fill={color} /><text x={l + step * (i + 0.5)} y={base - low - tall - (hand?.some((x) => Math.round(x) === i + from) ? 8 : 5)} textAnchor="middle" className="soft">{n[i].toLocaleString("en-US")}</text><text x={l + step * (i + 0.5)} y={h - 7 - (fitted(name, step).length - 1) * 12} textAnchor="middle">{fitted(name, step).map((x, k) => <tspan key={k} x={l + step * (i + 0.5)} dy={k ? 12 : 0}>{x}</tspan>)}</text>
+            {hand?.some((x) => Math.round(x) === i + from) && <rect x={l + step * i + step * 0.12 - 3} y={base - low - tall - 3} width={step * 0.76 + 6} height={tall + 6} rx={5} fill="none" className="lit-line" />}</g>); })}
       </svg>
     );
   }
@@ -76,6 +83,7 @@ export function Spread({ w, h, p, t, values, year, visits = [], hand, level }: {
       {held.map((n, i) => n > 0 && <rect key={i} x={l + i * step + 0.5} y={base - ((base - top) * n) / most} width={Math.max(1, step - 1.5)} height={((base - top) * n) / most} rx={Math.min(2, step / 3)} fill={color({ n: lo + ((i + 0.5) / bins) * (hi - lo) } as PlantValue) ?? undefined} />)}
       <line x1={l} x2={w - r} y1={base + 0.5} y2={base + 0.5} className="base" />
       {ticks(lo, hi).map((n) => <text key={n} x={x(n)} y={h - 7} textAnchor="middle">{sayAt(p, t, n, year)}</text>)}
+      {t.unit && t.kind !== "date" && <text x={w - r} y={11} textAnchor="end" className="axis-name">{t.unit}</text>}
       {visits.map((d) => <circle key={d} cx={x((Date.parse(d) - Date.parse(`${year}-01-01`)) / 864e5)} cy={base + 0.5} r={4} className="visit" />)}
       {hand?.map((n, i) => <rect key={i} x={x(n) - 4} y={base - 10} width={8} height={8} rx={1.5} transform={`rotate(45 ${x(n)} ${base - 6})`} className="gem" />)}
       {level && <text x={w - r} y={11} textAnchor="end">{level}</text>}
@@ -139,7 +147,8 @@ export function Scatter({ w, h, p, t, e, hand, onHand }: { w: number; h: number;
           return <circle key={q.plant} data-plant={q.plant} cx={x(q.truth) + ox} cy={y(q.value) + oy} r={q.plant === hand ? 7 : 5} className={`${ok ? "ok" : "miss"} ${q.plant === hand ? "lit-line" : ""}`} style={{ cursor: "pointer" }} onClick={() => onHand?.(q.plant)} />;
         })}
       </g>
-      <text x={w - r} y={h - 6} textAnchor="end" className="soft">Reference</text><text x={l} y={h - 6} className="soft">{a > 0 && !names ? `Tolerance: ${sayGap(t, a)} either way` : ""}</text>
+      <text x={l} y={10} className="axis-name">{`Method${t.unit ? `, ${t.unit}` : ""}`}</text>
+      <text x={w - r} y={h - 6} textAnchor="end" className="soft">{`Reference${t.unit ? `, ${t.unit}` : ""}`}</text><text x={l} y={h - 6} className="soft">{a > 0 && !names ? `Tolerance: ${sayGap(t, a)} either way` : ""}</text>
     </svg>
   );
 }

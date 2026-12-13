@@ -50,6 +50,6 @@ export const stepToSubject = (p: Program): Step => firstStep(p) ?? { says: "Add 
 /** What a model still needs before there is one, where no trait is measured with any. */
 export function stepToModel(p: Program): Step | null {
   const t = p.traits.find((x) => x.subject && methodNow(p, x.id)?.how === "model") ?? p.traits.find((x) => x.subject);
-  if (!t) return p.traits.length || p.captures.length ? { says: "No trait here uses images", does: "Add trait" } : firstStep(p);
+  if (!t) return p.traits.length || p.captures.length ? { says: "No trait here uses images", does: "Add trait" } : { says: "Training needs labeled images. No images added", does: "Import" };
   return methodNow(p, t.id)?.how === "model" ? stepOf(p, t) : { says: `${t.name} has no model. Training uses its labels`, does: "Edit method", on: ref("trait", t.id) };
 }

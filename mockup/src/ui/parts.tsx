@@ -1,7 +1,7 @@
 import { type CSSProperties, type KeyboardEvent, type ReactNode, type UIEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { go, turn, useApp } from "../app/store";
-import { nameOf, pageOf, type Program, type Ref, same, sourceOf, usedBy } from "../program";
+import { index, nameOf, pageOf, type Program, type Ref, same, sourceOf, usedBy } from "../program";
 import { asksFor, isWrong, ofPage, ofThing, type State, wordsOf } from "../states";
 import { count } from "../words";
 import { Command, Facts, Name, Needs, Says } from "./said";
@@ -158,13 +158,21 @@ export function List<T>({ label, rows, refOf, states, columns, first = label, on
 export const Row = ({ name, children }: { name: string; children: ReactNode }) => (children === null || children === undefined || children === "" ? null : <div className="kv"><span>{name}</span><span>{children}</span></div>);
 
 const MOST = 6;
+/** What each kind of thing is called where a list names things of several kinds. */
+const KIND: Partial<Record<Ref["kind"], string>> = {
+  database: "Plant database", app: "Field app", crop: "Crop", orchard: "Orchard", block: "Block", plant: "Plant", accession: "Accession", family: "Family", person: "Person", dataset: "Dataset", capture: "Capture", flight: "Flight", camera: "Camera", image: "Image",
+  sample: "Sample", plan: "Capture plan", subject: "Subject", trait: "Trait", method: "Method", labeling: "Labels", proposals: "Proposals", run: "Training run", sweep: "Sweep", model: "Model", inference: "Inference run", evaluation: "Evaluation",
+  reference: "Reference measurements", result: "Result", export: "Export", selection: "Selection", agentplan: "Agent plan", instruction: "Instruction", chat: "Chat", file: "File", report: "Problem report", flag: "Flag",
+};
+/** The kind of a thing beside its name, where the name does not say it already. */
+const kindOf = (p: Program, r: Ref): string => { const word = r.kind === "raster" ? (index(p).raster.get(r.id)?.kind ?? "") : (KIND[r.kind] ?? ""); const name = nameOf(p, r); return word && !name.startsWith(word.split(" ")[0]) ? word : ""; };
 export function Chain({ name, all, p }: { name: string; all: Ref[]; p: Program }) {
   const [more, setMore] = useState(false);
   if (!all.length) return null;
   return (
     <section className="chain">
       <h3>{name}</h3>
-      {(more ? all : all.slice(0, MOST)).map((r) => <div key={`${r.kind}${r.id}`} className="row"><Name of={r}>{nameOf(p, r)}</Name></div>)}
+      {(more ? all : all.slice(0, MOST)).map((r) => <div key={`${r.kind}${r.id}`} className="row"><Name of={r}>{nameOf(p, r)}</Name>{kindOf(p, r) && <span className="soft n">{kindOf(p, r)}</span>}</div>)}
       {all.length > MOST && !more && <button type="button" className="row link" onClick={() => setMore(true)}>{count(all.length - MOST)} more</button>}
     </section>
   );
