@@ -784,3 +784,6 @@ textarea.typed { height: auto; padding: 9px 11px; resize: vertical; font: inheri
 .change-of { display: flex; flex-direction: column; gap: 8px; padding: 16px; }
 .answers .said-in, .answers .words { white-space: normal; }
 .held .head-row h2 { white-space: normal; }
+.ways-on { display: flex; flex-direction: column; gap: 2px; max-width: 520px; }
+.face-in { display: inline; }
+.face-in .says { display: inline; }

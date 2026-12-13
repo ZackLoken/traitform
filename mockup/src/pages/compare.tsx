@@ -43,7 +43,7 @@ function labelings(p: Program, a: Half, b: Half, at: number): Beside | null {
   return {
     a: `Version ${one}`, b: `Version ${two}`,
     left: c && <Labeled p={p} s={s} id={c.id} shapes={c.what === "removed" ? earlier : later} lit={lit} gone={c.what === "removed"} />,
-    right: c && lit && <div className="change-of"><p><b>{upper(c.what)}</b>{` on ${nameOf(p, ref("image", c.id)).split(",")[0]}, version ${Math.max(one, two)}`}</p><p>{c.what === "changed" ? `${s.values.find((v) => v.id === other?.value)?.name ?? ""} to ${s.values.find((v) => v.id === lit.value)?.name ?? ""}` : (s.values.find((v) => v.id === lit.value)?.name ?? s.name)}</p><p className="soft">{c.what === "removed" ? "Shown where it was" : "Marked on the image"}</p></div>,
+    right: c && <div className="change-of"><p><b>{upper(c.what)}</b>{` on ${nameOf(p, ref("image", c.id)).split(",")[0]}, version ${Math.max(one, two)}`}</p><p>{c.what === "changed" && lit ? `${s.values.find((v) => v.id === other?.value)?.name ?? ""} to ${s.values.find((v) => v.id === lit.value)?.name ?? ""}` : (s.values.find((v) => v.id === lit?.value)?.name ?? s.name)}</p><p className="soft">{c.what === "removed" ? "Shown where it was" : "Marked on the image"}</p></div>,
     rows: [["By", person(one), person(two)], ["Labels", count(labelsIn(p, l).n - tally("added") + tally("removed")), count(labelsIn(p, l).n)], ["Added", "", tally("added") || null], ["Removed", "", tally("removed") || null], ["Changed value", "", tally("changed") || null]],
     over: <div className="chips wrap">{all.map((x, i) => <button type="button" key={`${x.id}${i}`} aria-pressed={x === c} className={`chip ${x === c ? "on" : ""}`} onClick={() => turn({ find: String(i) }, true)}>{nameOf(p, ref("image", x.id)).split(",")[0]}<i className="count">{x.what}</i></button>)}</div>,
     rests: usedBy(p, ref("labeling", l.id)),
@@ -261,7 +261,7 @@ function Beside_({ half, at, other, said = [] }: { half: Half; at: "of" | "at"; 
   const on = sideOf_(half);
   const name = all.find((x) => x.half === on)?.name ?? "";
   const same = said.find((s) => name === wordsOf(s) || name.startsWith(`${wordsOf(s)}, `));
-  return <Menu label={at === "of" ? "First" : "Second"} className="chip" face={<>{same ? <><span className="says" data-state={same.key}><span className="words">{wordsOf(same)}</span></span>{name.slice(wordsOf(same).length)}</> : name}<ChevronDown className="i" /></>}>{(close) => all.map((x) => <MenuItem key={x.half} name={x.name} checked={x.half === on} why={x.half === sideOf_(other) && x.half !== on ? "Shown next to it" : null} onPick={() => { close(); turn({ [at]: x.half, find: undefined }, true); }} />)}</Menu>;
+  return <Menu label={at === "of" ? "First" : "Second"} className="chip" face={<>{same ? <span className="face-in"><span className="says" data-state={same.key}><span className="words">{wordsOf(same)}</span></span>{name.slice(wordsOf(same).length)}</span> : name}<ChevronDown className="i" /></>}>{(close) => all.map((x) => <MenuItem key={x.half} name={x.name} checked={x.half === on} why={x.half === sideOf_(other) && x.half !== on ? "Shown next to it" : null} onPick={() => { close(); turn({ [at]: x.half, find: undefined }, true); }} />)}</Menu>;
 }
 /** What of a trait is laid side by side: its years, its orchards or its methods. */
 function Modes({ t, on }: { t: Trait; on: "Years" | "Orchards" | "Methods" }) {

@@ -159,11 +159,11 @@ export function Trait_() {
         <p className="means large">{t.means}</p>
         <div className="head-row low"><h3>Method</h3><div className="facts">{how.filter((x) => !["Method/none", "Method/changed", "Method/proposed and not confirmed"].includes(x.key)).map((x, i) => <span key={i} className="fact"><Says s={x} plain /></span>)}</div></div>
         <Needs all={how.filter((x) => ["Method/none", "Method/changed", "Method/proposed and not confirmed"].includes(x.key))} />
-        {how.some((x) => x.key === "Method/none") && <ol className="starts">
-          <li><b>People measure it on images</b><Command name="Edit method" on={ref("trait", t.id)} look="small" /></li>
-          <li><b>Values come from a table</b><Command name="Import" look="small" /></li>
-          <li><b>Agent proposes a method, and you confirm it</b><Command name="Ask Agent" look="small" /></li>
-        </ol>}
+        {how.some((x) => x.key === "Method/none") && <div className="ways-on">
+          <div className="run-row"><span>People measure it on images</span><Command name="Edit method" on={ref("trait", t.id)} look="small" /></div>
+          <div className="run-row"><span>Values come from a table</span><Command name="Import" look="small" /></div>
+          <div className="run-row"><span>Agent proposes a method, and you confirm it</span><Command name="Ask Agent" look="small" /></div>
+        </div>}
         {m && <Steps p={p} t={t} m={m} />}
         {s && s.values.length > 0 && <Values s={s} />}
       </div>
