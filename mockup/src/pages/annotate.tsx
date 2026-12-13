@@ -7,7 +7,7 @@ import { Picture } from "../draw/Picture";
 import { day, heldBy, imageId, index, type Labeling, labelsIn, nameOf, personName, queueOf, ref, type Subject, unreviewed, type Waiting, whereOf, isWhole, shapesIn, SHAPES, manyOf, shapeOf, type Drawn } from "../program";
 import { labelingsIn, ofPage, ofThing, stepToSubject } from "../states";
 import { Bar, Filtered, Head, List, needsFirst, Panel, Row, useHand, Gallery } from "../ui/parts";
-import { Link, Name, Says, Shot, Who } from "../ui/said";
+import { Command, Link, Name, Says, Shot, Who } from "../ui/said";
 import { count, several } from "../words";
 
 import { Colors } from "./image";
@@ -58,7 +58,7 @@ export function Subjects() {
         {rows.map((x) => <button type="button" key={x.id} aria-pressed={x === s} className={`row ${x === s ? "on" : ""}`} onClick={() => turn({ of: x.id }, true)}><i className="mark" style={{ background: x.color }} />{ofThing(told, ref("subject", x.id)).filter((z) => z.key !== "Subject/the whole image").map((z) => <Says key={z.key} s={{ ...z, go: undefined }} plain />)}<span className="n">{count(total(x))}</span></button>)}
       </nav>
       <div className="col">
-        <div className="head-row"><h1>{nameOf(p, ref("subject", s.id))}</h1><div className="facts">{shapes.map(([shape, n]) => <span key={shape} className="fact" data-shapes={shape}>{shape === "whole image" ? <>{count(n)} {ofThing(told, ref("subject", s.id)).filter((z) => z.key === "Subject/the whole image").map((z) => <Says key={z.key} s={z} plain />)}</> : n === 1 ? `1 ${SHAPES.find((x) => x.id === shape)?.one}` : `${count(n)} ${manyOf(shape)}`}</span>)}{!shapes.length && <span className="fact">No labels yet</span>}</div></div>
+        <div className="head-row"><h1>{nameOf(p, ref("subject", s.id))}</h1>{s.values.some((v) => v.renamed) && <Command name="Compare" on={ref("subject", s.id)} look="small" />}<div className="facts">{shapes.map(([shape, n]) => <span key={shape} className="fact" data-shapes={shape}>{shape === "whole image" ? <>{count(n)} {ofThing(told, ref("subject", s.id)).filter((z) => z.key === "Subject/the whole image").map((z) => <Says key={z.key} s={z} plain />)}</> : n === 1 ? `1 ${SHAPES.find((x) => x.id === shape)?.one}` : `${count(n)} ${manyOf(shape)}`}</span>)}{!shapes.length && <span className="fact">No labels yet</span>}</div></div>
         <div className={`values-of ${whole ? "" : "beside"}`}>
           {!whole && first && <div className="on-image"><Marked id={first} s={s} wide={1000} /><div className="caption"><Shot id={first} /></div></div>}
           {(s.values.length ? s.values : [{ id: s.id, name: s.name, key: "", color: s.color }]).map((x, i) => { const z = ofThing(states, ref("page", x.id)); return (

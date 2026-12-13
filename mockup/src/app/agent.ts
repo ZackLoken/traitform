@@ -98,9 +98,9 @@ function steps(p: Program): Next[] {
   const shown = bare && (index(p).subject.get(bare.subject ?? "") ?? [...p.labelings].reverse().flatMap((x) => index(p).subject.get(x.subject) ?? []).find((x) => x.crop === bare.crop));
   const event = (text: Event["text"]) => (q: Program): Event[] => [{ id: `e${q.events.length + 1}-${q.today}`, on: q.today, text, isNew: true }, ...q.events];
   return [
-    () => put([{ from: "agent", text: waiting.length ? [`${waiting.length} proposals to review in `, ref("page", "annotate/queue"), "."] : p.captures.length ? ["Nothing to review. No labels yet: ", ref("command", "Label"), "."] : ["No images added: ", ref("command", "Import"), "."] }]),
+    () => put([{ from: "agent", text: waiting.length ? [`${waiting.length.toLocaleString("en-US")} images wait in `, ref("page", "annotate/queue"), "."] : p.captures.length ? ["Nothing to review. No labels yet: ", ref("command", "Label"), "."] : ["No images added: ", ref("command", "Import"), "."] }]),
     ...(waiting.length ? [() => { lead(p); }] : []),
-    () => put([{ from: "agent", text: ["Add this instruction?"], offer: "Ask before training longer than an hour." }]),
+    () => put([{ from: "agent", text: ["Add this instruction? \"Ask before training longer than an hour.\""], offer: "Ask before training longer than an hour." }]),
     ...(c && s ? [() => {
       const held = new Set(p.labelings.filter((x) => x.capture === c.id && x.subject === s.id).flatMap((x) => x.images));
       const images = Array.from({ length: c.count }, (_, i) => i).filter((i) => !held.has(i)).slice(4, 44);

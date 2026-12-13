@@ -20,7 +20,7 @@ import { front, goToItem, heldTo, openWaiting, paint, pickTool } from "../canvas
 import { relink, toRetry, imageToPlace } from "../forms/fix";
 import { changedOf } from "../forms/plan";
 import { allBack, canRestore, restored, takenOut } from "../forms/project";
-import { boxedImages, boxesAndPolygons, drawnAs, ratedByPeople, imageId, index, owedBy, measuresFromPolygon, isOpen, nameOf, offeredIn, pageOf, type Method, type Program, queueOf, ref, type Ref, resultOf, same, sizeOfImage, trainable, whereOf, yearsOf, grows, isApart, toldTo, labelingOn, type Raster, cannotStart, methodNow, wrongOf, type Model, plantsFor, type Inference } from "../program";
+import { boxedImages, boxesAndPolygons, drawnAs, ratedByPeople, rematched, imageId, index, owedBy, measuresFromPolygon, isOpen, nameOf, offeredIn, pageOf, type Method, type Program, queueOf, ref, type Ref, resultOf, same, sizeOfImage, trainable, whereOf, yearsOf, grows, isApart, toldTo, labelingOn, type Raster, cannotStart, methodNow, wrongOf, type Model, plantsFor, type Inference } from "../program";
 import { cloudInHand, firstImage, firstStep, yearOfResult, measuredIn, pairIn, sideOf, taught, treeIn, viewOf, readingNow, methodsBeside, latestOf } from "../states";
 import { approveStep, behind, buildQueue, cancelPlan, confirmTrait, disconnect, exclude, include, isExcluded, queueModel, removeStep, revokeTrait, stepNow, updateResults } from "./do";
 import { MEANS, several } from "../words";
@@ -127,6 +127,8 @@ function pairOf({ p, here, on }: At): To | null {
   const pair = (a: string, b: string): To => ({ page: "compare", of: a, at: b });
   const labeling = p.labelings.find((l) => l.id === on?.id && l.versions.length > 1) ?? (here.page === "annotate/labels" ? p.labelings.find((l) => l.versions.length > 1) : undefined);
   if (labeling) return pair(`labeling:${labeling.id}/1`, `labeling:${labeling.id}/${labeling.versions.length}`);
+  if (on?.kind === "subject" && index(p).subject.get(on.id)?.values.some((v) => v.renamed)) return pair(`subject:${on.id}/1`, `subject:${on.id}/2`);
+  if (on?.kind === "image" && rematched(p, on.id)) return pair(`match:${on.id}/1`, `match:${on.id}/2`);
   const next = (kind: "run" | "model" | "inference", all: { id: string; subject?: string }[]): To | null => {
     const one = all.find((x) => x.id === on?.id) ?? all[0];
     const two = one && all.find((x) => x !== one && x.subject === one.subject);

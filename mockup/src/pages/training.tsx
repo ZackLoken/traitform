@@ -7,7 +7,7 @@ import { go, turn } from "../app/store";
 import { Curve, Trials } from "../draw/charts";
 import { Field, SIDE_HUES } from "../draw/Field";
 import { Mark, Picture, colorOf, sizeOf } from "../draw/Picture";
-import { MEASURE, boxesAndPolygons, imageAt, keypointsOff, scaleOf, type Choice, choicesFor, type Trait, wayFor, countSides, day, finds, freeMemory, imageId, imageOf, index, isChanged, isJudged, isSweeping, type Learns, learnsBy, learnsOf, memoryOf, minutesFor, type Model, nameOf, noise, nowOf, once, orchardName, type Program, ref, rightOn, type Run, seedOf, shapesOn, type Side, sideOf, SIDES, sidesOf, judged, type Subject, subjectName, type Sweep, type Task, trainable, VARIED, whereOf, wholeValue, type Wrong, wrongOf, foundBy, sideFilter, type Ref, toldOn } from "../program";
+import { MEASURE, boxesAndPolygons, methodNow, personName, imageAt, keypointsOff, scaleOf, type Choice, choicesFor, type Trait, wayFor, countSides, day, finds, freeMemory, imageId, imageOf, index, isChanged, isJudged, isSweeping, type Learns, learnsBy, learnsOf, memoryOf, minutesFor, type Model, nameOf, noise, nowOf, once, orchardName, type Program, ref, rightOn, type Run, seedOf, shapesOn, type Side, sideOf, SIDES, sidesOf, judged, type Subject, subjectName, type Sweep, type Task, trainable, VARIED, whereOf, wholeValue, type Wrong, wrongOf, foundBy, sideFilter, type Ref, toldOn } from "../program";
 import { neverSaw, ofPage, ofThing, type State, taught, stepToModel } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Bar, Big, Head, List, needsFirst, Panel, Row, Sized, useHand } from "../ui/parts";
@@ -120,7 +120,7 @@ export function Run_() {
         {m && m.state === "here" && <div className="acts-in">{!m.inUse && <Command name="Use this model" on={ref("model", m.id)} />}<Command name="Run inference" on={ref("model", m.id)} /></div>}
         {r.score > 0 && <Row name="Best score">{`${r.score.toFixed(2)} ${MEASURE[r.task]}, epoch ${r.best}`}</Row>}<Row name="Trait"><TraitOf id={r.trait} /></Row><Row name="By"><Who id={r.by} />{`, ${day(r.on)}`}</Row><Row name={isGoing(r) ? "Running for" : "Time"}>{sayMinutes((r.minutes * r.epoch) / r.epochs)}</Row>
         <Section name="Split"><SideBar sides={countSides(sides)} />{SIDES.map((x) => <div key={x} className="run-row"><span><i className="dot1" style={{ background: SIDE_HUES[x] }} />{x}</span><OfSide p={p} side={x} of={ref("run", r.id)} n={countSides(sides)[x]} /></div>)}</Section>
-        <Section name="Parameters">{choicesFor(p, r.subject, r).filter((c) => (c.main || isChanged(c)) && c.id !== "split").map((c) => <Row key={c.id} name={c.name}><span data-tip={c.why}>{c.value}</span></Row>)}</Section>
+        <Section name="Parameters">{choicesFor(p, r.subject, r).filter((c) => (c.main || isChanged(c)) && c.id !== "split").map((c) => <Row key={c.id} name={c.name}><span className="two-line"><b>{c.value}</b><i>{c.set ? `Set by ${personName(p, c.set.by)}, ${day(c.set.on)}, was ${c.was}` : c.why}</i></span></Row>)}</Section>
       </Panel>
     </div>
   );
@@ -222,7 +222,7 @@ export function NewRun() {
             <li key={c.id} className="choice" data-choice={c.id}>
               <span className="what">{named ? <Says s={named} plain /> : c.name}</span>
               <Choose s={s} c={c} />
-              <span className="why">{c.why}{all.filter((x) => x.key === "Parameter/suggested with its reason").map((x) => <span key={x.key} className="tagged"><Says s={x} plain /></span>)}</span>
+              <span className="why">{c.why}{" "}<Name of={c.from} />{c.set && <span className="soft">{`Set by ${personName(p, c.set.by)}, ${day(c.set.on)}`}</span>}{all.filter((x) => x.key === "Parameter/suggested with its reason").map((x) => <span key={x.key} className="tagged"><Says s={x} plain /></span>)}</span>
               {all.filter((x) => x.key === "Parameter/changed" || x.key === "Parameter/not allowed").map((x) => <div key={x.key} className="needs"><Says s={x} plain={x.key === "Parameter/changed"} />{x.key === "Parameter/not allowed" && c.id === "task" && <Command name="Label" on={ref("trait", t.id)} look="small" />}</div>)}
               {c.id === "split" && <div className="needs">{all.map((x) => <Says key={x.key} s={x} plain={x.key === "Split/one"} />)}</div>}
             </li>); })}
@@ -338,7 +338,7 @@ export function Model_() {
         {groups.length > 0 && <Section name={`Where its ${count(errors)} errors are`}>{groups.map(([id, name, n]) => <div key={id} className="run-row"><button type="button" className="link" data-to="training/model" onClick={() => turn({ at: "errors", by: `all/${id}` })}>{name}</button><i>{count(n)}</i><Bar share={n / errors} /></div>)}</Section>}
         {keyed.length > 0 && <Row name="Keypoints off">{`${keyedMean.toFixed(1)} mm on average, ${count(keyed.reduce((k, x) => k + x.n, 0))} keypoints on validation images`}</Row>}
         {keyed.length > 0 && <Section name="Keypoints furthest off">{keyed.slice(0, 3).map((x) => <figure key={x.id}><Picture id={x.id} wide={320} subject={s.id} /><figcaption><Shot id={x.id} /><span>{`${x.mm.toFixed(1)} mm off`}</span></figcaption></figure>)}</Section>}
-        <Row name="Evaluation"><ModelTrust p={p} m={m} /></Row><Row name="Task">{upper(m.task)}</Row><Row name="Score">{`${m.score.toFixed(2)} ${MEASURE[m.task]}, on validation images`}</Row><Row name="Model architecture">{m.architecture}</Row>{m.threshold !== null && <Row name="Confidence threshold">{m.threshold.toFixed(2)}</Row>}<Row name="Trained on">{r ? `${several(learned(p, r), "image")} of ${several(r.labelings.length, "capture")}` : null}</Row>
+        <Row name="Evaluation"><ModelTrust p={p} m={m} /></Row><Row name="Task">{upper(m.task)}</Row><Row name="Score">{`${m.score.toFixed(2)} ${MEASURE[m.task]}, on validation images`}</Row><Row name="Model architecture">{m.architecture}</Row>{(() => { const used = methodNow(p, m.trait); return used?.threshold != null ? <Row name="Confidence threshold">{`${used.threshold.toFixed(2)}, `}<Name of={ref("method", used.id)} /></Row> : null; })()}<Row name="Trained on">{r ? `${several(learned(p, r), "image")} of ${several(r.labelings.length, "capture")}` : null}</Row>
       </Panel>
     </div>
   );

@@ -6,7 +6,7 @@ import { go, turn } from "../app/store";
 import { Curve, sayAt, Scatter, ticks } from "../draw/charts";
 import { Field, Key, SIDE_HUES } from "../draw/Field";
 import { colorOf, Mark, Picture, sizeOf } from "../draw/Picture";
-import { meanOff, type Accession, type Capture, type Changed, changesOf, choicesFor, countSides, day, type Evaluation, foundIn, imageAt, index, isClose, labelsIn, learnsOf, type Method, type Model, nameOf, type Orchard, orchardName, personName, type Plant, type Program, type Ref, ref, resultOf, sayGap, sayValue, type Shape, shapesOn, type Side, sideOf, SIDES, sidesOf, type Subject, TASKS, type Trait, usedBy, whereOf, wrongOf, yearsMeasured, yearsOf, plotName } from "../program";
+import { imageOf, meanOff, type Accession, type Capture, type Changed, changesOf, choicesFor, countSides, day, type Evaluation, foundIn, imageAt, index, isClose, labelsIn, learnsOf, type Method, type Model, nameOf, type Orchard, orchardName, personName, type Plant, type Program, type Ref, ref, resultOf, sayGap, sayValue, type Shape, shapesOn, type Side, sideOf, SIDES, sidesOf, type Subject, TASKS, type Trait, usedBy, whereOf, wrongOf, yearsMeasured, yearsOf, plotName } from "../program";
 import { alike, type Half, judgedAlike, latestOf, methodsBeside, ofThing, pairIn, sideOf as sideOf_, type State, wordsOf } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Big, Head, Sized, Table, useHand } from "../ui/parts";
@@ -272,7 +272,29 @@ function Modes({ t, on }: { t: Trait; on: "Years" | "Orchards" | "Methods" }) {
   return <div className="chips">{all.flatMap(([name, to]) => (to ? [<button type="button" key={name} aria-pressed={name === on} className={`chip ${name === on ? "on" : ""}`} onClick={() => turn({ of: to[0], at: to[1], find: undefined }, true)}>{name}</button>] : []))}</div>;
 }
 
-const KINDS: Record<string, (p: Program, a: Half, b: Half, at: number) => Beside | null> = { labeling: labelings, run: runs, model: models, inference: inferences, method: methods, orchard: orchards, accession: accessions };
+/** A subject before its values were renamed, beside it now. */
+function subjects(p: Program, a: Half): Beside | null {
+  const s = index(p).subject.get(a.id);
+  if (!s) return null;
+  const list = (then: boolean) => <ul className="versus">{s.values.map((v) => <li key={v.id}><i className="key" style={{ background: v.color }}>{v.key}</i>{then ? (v.renamed?.from ?? v.name) : v.name}</li>)}</ul>;
+  const when = s.values.find((v) => v.renamed)?.renamed;
+  return {
+    a: "Version 1", b: when ? `Version 2, ${day(when.on)}` : "Version 2", left: list(true), right: list(false),
+    rows: s.values.filter((v) => v.renamed).map((v): [string, ReactNode, ReactNode] => [v.key, v.renamed?.from, v.name]),
+  };
+}
+/** An image matched by its place in the capture, beside the plant a person matched it to. */
+function matches(p: Program, a: Half): Beside | null {
+  const x = imageOf(p, a.id);
+  const now = x?.note.plant;
+  if (!x || !now) return null;
+  const plot = (id?: string) => { const y = index(p).plant.get(id ?? ""); return y ? <Name of={ref("plant", y.id)}>{plotName(y)}</Name> : "None"; };
+  return {
+    a: "By its place in the capture", b: now.by ? `By ${personName(p, now.by)}` : "Matched again", left: <figure className="versus"><Picture id={x.id} wide={600} /><figcaption>{plot(x.shows[0])}</figcaption></figure>, right: <figure className="versus"><Picture id={x.id} wide={600} /><figcaption>{plot(now.id)}</figcaption></figure>,
+    rows: [["Plot", plot(x.shows[0]), plot(now.id)]],
+  };
+}
+const KINDS: Record<string, (p: Program, a: Half, b: Half, at: number) => Beside | null> = { labeling: labelings, run: runs, model: models, inference: inferences, method: methods, orchard: orchards, accession: accessions, subject: subjects, match: matches };
 
 export function Compare() {
   const { p, here, states } = useAll();

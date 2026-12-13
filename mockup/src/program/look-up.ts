@@ -117,6 +117,10 @@ export const levelsOf = (p: Program, t: Trait): Pick<Value, "key" | "name">[] =>
 export const sayLevel = (v: Pick<Value, "key" | "name">): string => (v.name === v.key ? v.key : `${v.key}, ${v.name[0].toLowerCase()}${v.name.slice(1)}`);
 /** A value by its name, and a level of a rating by its key before it. */
 export const valueName = (p: Program, s: Subject, v: Value): string => (p.traits.some((t) => t.subject === s.id && t.kind === "rating") ? sayLevel(v) : v.name);
+/** The confidence threshold of the method in use that reads a subject with a model, where there is one. */
+export const lowestShown = (p: Program, subject: string): number => p.traits.flatMap((t) => (t.subject === subject ? [methodNow(p, t.id)?.threshold ?? null] : [])).find((x): x is number => x !== null) ?? 0;
+/** Whether a person matched an image to another plant than its place in the capture says. */
+export const rematched = (p: Program, id: string): boolean => { const x = imageOf(p, id); return !!x?.note.plant && !x.shows.includes(x.note.plant.id); };
 /** Whether a thing is of a trait whose value is a date, so that a page opens on it only where nothing else is there. */
 export const ofDate = (p: Program, trait: string | undefined): boolean => index(p).trait.get(trait ?? "")?.kind === "date";
 /** What a list of plants says of its plots: that each holds one plant, or how many hold more than one. */

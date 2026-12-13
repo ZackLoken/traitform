@@ -1,6 +1,6 @@
 import type { Here, To } from "../app/here";
 import { go, turn, useApp } from "../app/store";
-import { type Capture, type Image, imageOf, index, isOpen, type Item, itemAt, itemsIn, type Layer, layersOn, openFlag, personName, type Program, type Subject, type Waiting, type Drawn, shapeOf } from "../program";
+import { type Capture, type Image, imageOf, index, lowestShown, isOpen, type Item, itemAt, itemsIn, type Layer, layersOn, openFlag, personName, type Program, type Subject, type Waiting, type Drawn, shapeOf } from "../program";
 import { firstImage, subjectOn, viewOf } from "../states";
 import type { Canvas, Draft, Tool } from "./state";
 
@@ -12,7 +12,8 @@ export function frontOf(p: Program, here: Here, canvas: Pick<Canvas, "added" | "
   const c = image && index(p).capture.get(image.capture);
   const s = image && subjectOn(p, image, here.subject);
   if (!image || !c || !s) return null;
-  const layers = layersOn(p, c, image, s, canvas.added, canvas.out).map((l) => (l.kind === "predictions" && canvas.sure > 0.5 ? { ...l, shapes: l.shapes.filter((x) => (x.sure ?? 1) >= canvas.sure) } : l));
+  const floor = canvas.sure ?? lowestShown(p, s.id);
+  const layers = layersOn(p, c, image, s, canvas.added, canvas.out).map((l) => (l.kind === "predictions" && floor > 0 ? { ...l, shapes: l.shapes.filter((x) => (x.sure ?? 1) >= floor) } : l));
   const items = itemsIn(layers);
   const shape = canvas.as?.subject === s.id ? canvas.as.shape : shapeOf(p, s);
   return { p, image, c, s, shape, whole: shape === "whole image", layers, items, item: itemAt(items, here.at) };

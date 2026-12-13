@@ -1,4 +1,4 @@
-import { day } from "./dates";
+import { type Day, day } from "./dates";
 import { imageAt, imageId } from "./images";
 import { cropOn, index } from "./look-up";
 import { once } from "./memo";
@@ -25,6 +25,8 @@ export interface Choice {
   id: string; name: string; why: string; main: boolean; given: string; now: string; value: string; /** What is suggested, in words. */ was: string;
   ways: Way[]; /** Several ways can be taken at once. */ many?: boolean; /** A number can be typed, in this unit. */ unit?: string;
   /** Why it cannot be taken. */ bad: string | null;
+  /** The data its suggestion comes from. */ from: Ref;
+  /** Who set it otherwise than suggested, and when. */ set?: { by: string; on: Day };
 }
 /** What a person chose otherwise than was suggested, by the choice's id. */
 export type Chosen = Record<string, string>;
@@ -101,7 +103,8 @@ export function choicesFor(p: Program, subject: string, run?: Run): Choice[] {
     const list = ways.map((x): Way => (typeof x === "string" ? { id: x, name: words(x) } : x));
     const now = chosen[id] ?? given;
     const say = (x: string) => (more.many ? listed(x).map((y) => list.find((z) => z.id === y)?.name ?? y).join(", ") || "None" : (list.find((z) => z.id === x)?.name ?? words(x)));
-    return { id, name, why, main: false, given, now, value: say(now), was: say(given), ways: list, bad: null, ...more };
+    const set = now === given ? undefined : run ? { by: run.by, on: run.on } : { by: p.me ?? "", on: p.today };
+    return { id, name, why, main: false, given, now, value: say(now), was: say(given), ways: list, bad: null, from: before ? ref("run", before.id) : own[0] ? ref("labeling", own[0].id) : ref("subject", subject), set, ...more };
   };
   const agents = own.reduce((n, l) => n + l.byAgent.length, 0);
   const open = own.reduce((n, l) => n + l.images.length - l.completed, 0);

@@ -198,6 +198,7 @@ function inTheWork(p: Program): void {
   const burrs = p.inferences.find((x) => x.id === "x-burr-2026") ?? p.inferences[0];
   inference(burrs.id, { state: "paused", done: Math.round(burrs.of * 0.4) });
   inference("x-bush-2026", { state: "interrupted" });
+  p.chats = p.chats.map((c) => ({ ...c, working: c.messages.some((m) => m.text.includes(" is running.")) ? undefined : c.working, messages: c.messages.map((m) => (m.text.includes(" is running.") ? { ...m, text: m.text.map((x) => (x === " is running." ? " was interrupted." : x)) } : m)) }));
   inference("x-tassel-2026", { added: 40 });
   const before = p.made.get("fruit-size");
   p.made = madeOf({ ...p, made: new Map() });

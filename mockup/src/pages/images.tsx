@@ -3,10 +3,10 @@ import { useMemo } from "react";
 import { go, turn } from "../app/store";
 import { Field } from "../draw/Field";
 import { Picture } from "../draw/Picture";
-import { type Camera, type Capture, captureYear, type Dataset, day, type Flight, imageAt, imageId, imageOf, type ImageNote, index, nameOf, orchardName, personName, plotName, type Program, type Raster, ref, type Ref, type Sample, whereOf, yearOf, onSide } from "../program";
+import { rematched, type Camera, type Capture, captureYear, type Dataset, day, type Flight, imageAt, imageId, imageOf, type ImageNote, index, nameOf, orchardName, personName, plotName, type Program, type Raster, ref, type Ref, type Sample, whereOf, yearOf, onSide } from "../program";
 import { asksFor, imagesIn, lost, ofPage, ofThing, type State, firstStep } from "../states";
 import { Filtered, List, needsFirst, Panel, Row, useHand, Gallery } from "../ui/parts";
-import { Link, Name, Says, Shot } from "../ui/said";
+import { Command, Link, Name, Says, Shot } from "../ui/said";
 import { count, several } from "../words";
 import { Empty, Next, useAll } from "./kit";
 
@@ -89,6 +89,7 @@ export function Images() {
           {held && <><Row name="From">{words(held.from)}</Row><Row name="Taken by"><Name of={ref("person", held.by)} /></Row><Row name="Images"><Link to={{ page: "project/images", by: "image", of: held.id }}>{count(held.count)}</Link></Row><Row name="Year">{captureYear(p, held)}</Row></>}
           {hand.kind === "camera" && <Row name="Image size">{camera.get(hand.id)?.size.join(" × ")}</Row>}
           {hand.kind === "image" && <ImageRows p={p} id={hand.id} />}
+          {hand.kind === "image" && rematched(p, hand.id) && <div className="acts-in"><Command name="Compare" on={hand} look="small" /></div>}
           {hand.kind === "raster" && (() => { const r = index(p).raster.get(hand.id) as Raster; return <><Row name="Scale">{`${r.cm} cm per pixel`}</Row><Row name="Heights">{r.above ? `Above ${r.above}` : null}</Row><Row name="Off the plant positions by">{`${r.off.toFixed(1)} m`}</Row></>; })()}
         </Panel>
       )}

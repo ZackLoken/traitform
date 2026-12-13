@@ -1,7 +1,7 @@
 import { act, withOne } from "./act";
 import { pass } from "./agent";
 import type { To } from "./here";
-import { go, turn } from "./store";
+import { go, turn, useApp } from "./store";
 import { type Chosen, choicesFor, type Evaluation, index, isSweeping, judge, leadTrait, madeOf, methodMade, methodNow, overnight, type Program, readOf, ref, type Run, spansOf, staleOf, startedRun, type Sweep, tick, VARIED, withModel, standingOf, readFor } from "../program";
 
 /** What people do with training runs, models, inference runs and evaluations, and the clock those go by. */
@@ -14,7 +14,9 @@ const free = (all: { id: string }[], letters: string): string => { let n = all.l
 
 /** Choose a parameter of the next run of a subject, or take what is suggested again. */
 export function choose(subject: string, id: string, value: string | null): void {
-  act((n) => (n > 1 ? `Changed ${n} training parameters of` : "Changed a training parameter of"), ref("subject", subject), (p) => {
+  const c = choicesFor(useApp.getState().program, subject).find((x) => x.id === id);
+  const said = c ? `${c.name} from ${c.value} to ${value === null ? c.was : (c.ways.find((x) => x.id === value)?.name ?? `${value}${c.unit ? ` ${c.unit}` : ""}`)}` : "a training parameter";
+  act((n) => (n > 1 ? `Changed ${n} training parameters, the last ${said}, of` : `Changed ${said}, of`), ref("subject", subject), (p) => {
     const given = choicesFor(p, subject).find((c) => c.id === id)?.given;
     const own: Chosen = { ...p.drafts.get(subject), [id]: value ?? "" };
     if (value === null || value === given) delete own[id];

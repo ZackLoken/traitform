@@ -17,7 +17,8 @@ export interface Canvas {
   /** Layers and values that are not drawn, layers added to an image's own, and layers taken out of them. */
   off: string[]; added: string[]; out: string[];
   /** The least confidence a prediction is drawn with. */
-  sure: number;
+  /** The lowest confidence of a prediction shown, where a person moved it from the method's threshold. */
+  sure: number | null;
   /** What the strip steps through: one named filter, or everything. */
   only: string | null;
   /** The proposal or prediction that is being changed before it is accepted. */
@@ -31,4 +32,4 @@ export interface Canvas {
   /** Whether the next keypoint marked is occluded. */
   occluded?: boolean;
 }
-export const FRESH: Canvas = { tool: "Select", snap: true, as: null, also: [], off: [], added: [], out: [], sure: 0.5, only: null, editing: null, next: {}, all: false, kind: 1 };
+export const FRESH: Canvas = { tool: "Select", snap: true, as: null, also: [], off: [], added: [], out: [], sure: null, only: null, editing: null, next: {}, all: false, kind: 1 };

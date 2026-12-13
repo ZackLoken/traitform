@@ -273,13 +273,13 @@ const DO: Record<string, Doing> = {
     if (at.program === "small") await stop(at, await drawnCanvas(seat), "Auto-label");
     const to = await seat.ask((p) => { const x = p.inferences.find((y) => y.captures.length > 2 && y.state === "completed") as { captures: string[]; model: string }; return { of: `${x.captures[1]}-9`, subject: p.models.find((m) => m.id === x.model)?.subject, model: x.model }; });
     await me.open({ page: "annotate/image", of: to.of, subject: to.subject });
-    await seat.page.locator('[aria-label="Confidence threshold"]').fill("0.7");
+    await seat.page.locator('[aria-label="Lowest confidence shown"]').fill("0.7");
     const layers = () => seat.page.evaluate(() => window.mockup.front()?.layers.filter((l) => l.kind === "predictions").map((l) => l.id).join());
     const was = await layers();
     me.actions = 0;
     await me.click("[data-other]");
     me.holds("the date did not change", (await here(seat)).of !== to.of);
-    me.holds("the confidence did not stay", await seat.page.locator('[aria-label="Confidence threshold"]').inputValue() === "0.7");
+    me.holds("the confidence did not stay", await seat.page.locator('[aria-label="Lowest confidence shown"]').inputValue() === "0.7");
     me.holds("the models did not stay", await layers() === was);
     part();
   },
