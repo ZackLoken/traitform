@@ -7,8 +7,8 @@ import { go, turn } from "../app/store";
 import { Curve, Trials } from "../draw/charts";
 import { Field, SIDE_HUES } from "../draw/Field";
 import { Mark, Picture, colorOf, sizeOf } from "../draw/Picture";
-import { type Choice, choicesFor, countSides, day, finds, freeMemory, imageId, imageOf, index, isChanged, isJudged, isSweeping, type Learns, learnsBy, learnsOf, memoryOf, minutesFor, type Model, nameOf, noise, nowOf, once, orchardName, type Program, ref, rightOn, type Run, seedOf, shapesOn, type Side, sideOf, SIDES, sidesOf, judged, type Subject, subjectName, type Sweep, type Task, trainable, VARIED, whereOf, wholeValue, type Wrong, wrongOf, foundBy, sideFilter, type Ref, toldOn } from "../program";
-import { neverSaw, ofPage, ofThing, taught, stepToModel } from "../states";
+import { boxesAndPolygons, type Choice, choicesFor, type Trait, wayFor, countSides, day, finds, freeMemory, imageId, imageOf, index, isChanged, isJudged, isSweeping, type Learns, learnsBy, learnsOf, memoryOf, minutesFor, type Model, nameOf, noise, nowOf, once, orchardName, type Program, ref, rightOn, type Run, seedOf, shapesOn, type Side, sideOf, SIDES, sidesOf, judged, type Subject, subjectName, type Sweep, type Task, trainable, VARIED, whereOf, wholeValue, type Wrong, wrongOf, foundBy, sideFilter, type Ref, toldOn } from "../program";
+import { neverSaw, ofPage, ofThing, type State, taught, stepToModel } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Bar, Big, Head, List, needsFirst, Panel, Row, Sized, useHand } from "../ui/parts";
 import { Link, Name, Needs, Says, Shot, Who, TraitOf, Command } from "../ui/said";
@@ -161,6 +161,22 @@ function Choose({ s, c }: { s: Subject; c: Choice }) {
   );
 }
 
+/** Labels of the subject that are partly boxes and partly polygons: the two ways to train on them, the one offered first, and the polygons proposed inside boxes while they wait for review. */
+function Mixed({ p, t, states }: { p: Program; t: Trait; states: State[] }) {
+  const both = ofThing(states, ref("page", "mixed"));
+  const waits = states.find((x) => x.key === "Proposal/many" && x.on?.kind === "proposals");
+  if (!both.length) return null;
+  const first = wayFor(p, t);
+  const { boxes } = boxesAndPolygons(p, t.subject ?? "");
+  const other = first === "Make polygons" ? "Use boxes" : "Make polygons";
+  return (
+    <div className="needs mixed">
+      {both.map((x) => <Says key={x.key} s={x} bare />)}
+      {waits ? <div className="pair"><Says s={waits} bare /><Command name="Review" on={waits.on} /><Command name="Accept all" on={waits.on} look="main" /></div> : <div className="pair">{([first, other] as const).map((x, i) => <Command key={x} name={x} look={i ? "chip" : "main"}>{x === "Make polygons" ? <>{x}<i className="count">{count(boxes)}</i></> : undefined}</Command>)}</div>}
+    </div>
+  );
+}
+
 export function NewRun() {
   const { p, here, states } = useAll();
   const t = taught(p, here.of);
@@ -197,6 +213,7 @@ export function NewRun() {
     <div className="two even">
       <div className="col">
         {heading}
+        <Mixed p={p} t={t} states={states} />
         <Needs all={loose} />
         <ul className="choices">
           {choices.filter((c) => c.main || open || isChanged(c) || c.bad).map((c) => { const all = about(c.id); const named = all.find((x) => x.key === "Parameter/one"); return (

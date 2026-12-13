@@ -137,7 +137,7 @@ export interface Labeling {
 /** A version of a labeling. `was` holds what people had changed before it, for one made here. */
 export interface Version { n: number; by: string; on: Day; changed: number; was?: [string, Edited | undefined][] }
 /** Shapes the agent offers on some images of a capture. Fresh ones are of what no label covers yet. */
-export interface Proposals { id: string; subject: string; capture: string; images: number[]; by: string; on: Day; removed?: Act; fresh?: boolean }
+export interface Proposals { id: string; subject: string; capture: string; images: number[]; by: string; on: Day; removed?: Act; fresh?: boolean; /** A polygon proposed inside each box, to take its place in the same label. */ inBoxes?: boolean }
 
 export interface Shape {
   id: string; subject: string; value: string | null; at: { box?: [number, number, number, number]; polygon?: Point[]; point?: Point };
@@ -145,6 +145,8 @@ export interface Shape {
   review: Ruling | null; edited?: Act;
   /** The plant it was said to be of, where its place says another. */
   plant?: string;
+  /** The label whose box a proposed polygon takes the place of. */
+  replaces?: string;
 }
 
 export type Side = "Training" | "Validation" | "Holdout";

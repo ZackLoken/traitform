@@ -4,14 +4,14 @@ import {
   CircleCheck, CircleCheckBig, CircleHelp, CircleMinus, CircleOff, CirclePlus, CircleSlash, Columns2, Columns3, Combine, CornerUpLeft, Download, FileInput, FileUp, FilterX, Flag, FlagOff, FlagTriangleLeft, FlagTriangleRight,
   FolderOpen, FolderPlus, FolderSearch, Gauge, GitCompare, Globe, Grid3x3, Hand, HeartPulse, History, Images, Lasso, Layers, LayoutPanelLeft, Leaf, Link, ListChecks, ListOrdered, ListPlus, ListTree, Locate, LogIn, type LucideIcon, Magnet, Map, MapPin,
   MessageSquare, MessageSquarePlus, MessageSquareWarning, Minus, Mountain, MousePointer2, Move, MoveHorizontal, MoveVertical, Palette, PanelRight, Pencil, PencilLine, Pentagon, PenTool, Play, Plug, Plus, Radar, Redo2, RefreshCcwDot, RefreshCw, RotateCcw, Ruler,
-  RulerDimensionLine, Scan, ScanSearch, Scissors, Search, Settings, Shapes, Shuffle, SlidersHorizontal, Sparkles, Sprout, Square, SquareStop, Star, StepForward, Tags, TextCursorInput, Trash2, Trees, Undo2, Unplug, UserCheck, UserPlus, UserRound, X,
+  RulerDimensionLine, Scan, ScanSearch, Scissors, Search, Settings, Shapes, Shuffle, SlidersHorizontal, Sparkles, Sprout, Square, SquareDashed, SquareStop, Star, StepForward, Tags, TextCursorInput, Trash2, Trees, Undo2, VectorSquare, Unplug, UserCheck, UserPlus, UserRound, X,
 } from "lucide-react";
 
 import type { Here, To } from "../app/here";
 import { act, redo, undo } from "../app/act";
 import { answer, isWorking, newChat, stopAgent, tell } from "../app/agent";
 import { ask, back, go, openProject, pane, PANE, turn, useApp } from "../app/store";
-import { accept, acceptAll, complete, flag, flagHere, merge, nextLayer, picked, reject, remove, resolveFlag, settle, unruled } from "../canvas/edit";
+import { accept, acceptAll, acceptInBoxes, complete, makePolygons, flag, flagHere, merge, nextLayer, picked, reject, remove, resolveFlag, settle, unruled } from "../canvas/edit";
 import { boundsOf } from "../canvas/geometry";
 import { canMove } from "../canvas/hand";
 import { acceptHeight, notRead, rejectHeight } from "../canvas/heights";
@@ -20,7 +20,7 @@ import { front, goToItem, heldTo, openWaiting, paint, pickTool } from "../canvas
 import { relink, toRetry, imageToPlace } from "../forms/fix";
 import { changedOf } from "../forms/plan";
 import { allBack, canRestore, restored, takenOut } from "../forms/project";
-import { imageId, index, isOpen, nameOf, offeredIn, pageOf, type Program, queueOf, ref, type Ref, resultOf, same, sizeOfImage, trainable, whereOf, yearsOf, grows, isApart, toldTo, labelingOn, type Raster, cannotStart, methodNow, wrongOf, type Model, plantsFor, type Inference } from "../program";
+import { boxedImages, boxesAndPolygons, drawnAs, imageId, index, measuresFromPolygon, isOpen, nameOf, offeredIn, pageOf, type Program, queueOf, ref, type Ref, resultOf, same, sizeOfImage, trainable, whereOf, yearsOf, grows, isApart, toldTo, labelingOn, type Raster, cannotStart, methodNow, wrongOf, type Model, plantsFor, type Inference } from "../program";
 import { cloudInHand, firstImage, firstStep, measuredIn, pairIn, sideOf, taught, treeIn, viewOf, readingNow, methodsBeside, latestOf } from "../states";
 import { approveStep, behind, buildQueue, cancelPlan, confirmTrait, disconnect, exclude, include, isExcluded, queueModel, removeStep, revokeTrait, stepNow, updateResults } from "./do";
 import { several } from "../words";
@@ -186,6 +186,17 @@ function changes({ p, here, on }: At): void {
 const emptyHere = (p: Program, here: Here, on: Ref | null | undefined, beside?: boolean) => empties(p).filter((r) => (beside ? r.id === on?.id : here.page === "training/run" ? r.id === here.of : here.page === "training/runs"));
 /** What Relink acts on: the thing it stands beside where that moved, or else the cloud whose page it is. */
 const linkOf = ({ p, on, here }: At): Ref | null => (movedOf(p, on) || here.page !== "annotate/cloud" || !here.of ? (on ?? null) : ref("raster", here.of));
+/** Whether a subject's labels are both boxes and polygons. */
+const isMixed = (p: Program, subject: string): boolean => { const n = boxesAndPolygons(p, subject); return n.boxes > 0 && n.polygons > 0; };
+/** The boxes Make polygons would propose in: on the image in hand, or on every image of the subject of the trait in hand. */
+function boxedFor(p: Program, here: Here): { boxes: number }[] {
+  if (here.page === "annotate/image") { const f = front(); return f && !f.whole ? [{ boxes: f.layers.find((l) => l.kind === "labels")?.shapes.filter((x) => drawnAs(x.at) === "box").length ?? 0 }].filter((x) => x.boxes) : []; }
+  const s = here.page === "training/new" ? taught(p, here.of)?.subject : undefined;
+  const waits = p.proposals.some((q) => q.inBoxes && q.subject === s && openInBoxes(q.id));
+  return s && isMixed(p, s) && !waits ? [{ boxes: boxesAndPolygons(p, s).boxes }] : [];
+}
+/** Whether a set of polygons proposed inside boxes still waits for review. */
+const openInBoxes = (id: string): boolean => { const { program } = useApp.getState(); return !!program.proposals.find((x) => x.id === id && x.inBoxes) && boxedImages(program, program.proposals.find((x) => x.id === id)?.subject ?? "").length > 0; };
 /** Whether a thing is not where it was, so that it can be linked to its new place. */
 function movedOf(p: Program, on: Ref | null | undefined): boolean {
   switch (on?.kind) {
@@ -229,7 +240,7 @@ export const COMMANDS = {
   Accept: { icon: Check, keys: ["a"], why: ({ here }) => (here.page === "annotate/cloud" ? notRead() : ruled("Accepted")), run: ({ here }) => (here.page === "annotate/cloud" ? acceptHeight() : accept()) },
   Edit: { icon: PencilLine, keys: ["e"], isOn: () => !!useApp.getState().canvas.editing, why: ({ here }) => { if (here.page === "annotate/subjects") return null; const f = front(); return !f?.item ? "Nothing is selected" : f.whole ? "Select another class" : f.item.layer.kind === "labels" ? "A label needs no Edit" : null; }, run: ({ on, here }) => { if (here.page === "annotate/subjects") { ask("Edit subject", on ? [on] : []); return; } const id = front()?.item?.x.id; paint({ editing: useApp.getState().canvas.editing === id ? null : (id ?? null), tool: "Select" }); } },
   Reject: { icon: X, keys: ["r"], why: ({ here }) => (here.page === "annotate/cloud" ? notRead() : ruled("Rejected")), run: ({ here }) => (here.page === "annotate/cloud" ? rejectHeight() : reject()) },
-  "Accept all": { icon: CheckCheck, hidden: () => !!front()?.whole, why: () => (nextLayer(front()) ? null : "Nothing to review"), tip: () => { const l = nextLayer(front()); return l ? `${several(l.open.length, "item")} of ${l.name}` : null; }, run: acceptAll },
+  "Accept all": { icon: CheckCheck, hidden: ({ on }) => (on?.kind === "proposals" ? !openInBoxes(on.id) : !!front()?.whole), why: ({ on }) => (on?.kind === "proposals" || nextLayer(front()) ? null : "Nothing to review"), tip: () => { const l = nextLayer(front()); return l ? `${several(l.open.length, "item")} of ${l.name}` : null; }, run: ({ on }) => { if (on?.kind === "proposals") acceptInBoxes(on.id); else acceptAll(); } },
   "Use this answer": { icon: UserCheck, hidden: ({ p, here }) => !p.labelings.some((l) => whereOf(here.of ?? "-0")[0] === l.capture && isApart(l, whereOf(here.of ?? "-0")[1])), run: ({ p, here, on }) => { const l = p.labelings.find((x) => x.capture === whereOf(here.of ?? "-0")[0] && x.second?.open); settle(on?.id === l?.second?.by ? "second" : "first", useApp.getState().canvas.all); } },
   Delete: { icon: Trash2, keys: ["delete"], hidden: ({ p, here, on, beside }) => here.page !== "annotate/image" && !emptyHere(p, here, on, beside).length, why: ({ here }) => (here.page !== "annotate/image" || picked(front()).length ? null : front()?.item ? "Use Reject for a proposal" : "Nothing is selected"), tip: () => { const { program, here } = useApp.getState(); const n = here.page === "annotate/image" ? 0 : empties(program).length; return n > 1 ? `${n} empty runs` : null; }, run: ({ p, here, on, beside }) => { if (here.page === "annotate/image") remove(); else clearRuns(p, emptyHere(p, here, on, beside).map((r) => r.id)); } },
   "Add layer": { icon: Layers, run: openBeside("Add layer") },
@@ -279,6 +290,8 @@ export const COMMANDS = {
   "Request labels": { icon: UserPlus, why: ({ p }) => (p.captures.length ? null : "No images added"), run: asks("Request labels") },
   "Find similar": { icon: Images, why: ({ p, here }) => (alikeTo(p, here) ? null : "Select an image first"), run: ({ p, here }) => { const id = alikeTo(p, here); if (id) findSimilar(p, here.of ?? "", id); } },
   "New training run": { icon: Plus, hidden: noModels, why: ({ p }) => (p.traits.length ? null : "No trait yet"), run: ({ p, here, on }) => go({ page: "training/new", of: taught(p, index(p).model.get(on?.id ?? "")?.trait ?? index(p).run.get(on?.id ?? here.of ?? "")?.trait ?? on?.id)?.id }) },
+  "Make polygons": { icon: VectorSquare, hidden: ({ p, here }) => !boxedFor(p, here).length, tip: () => { const { program, here } = useApp.getState(); const n = boxedFor(program, here).reduce((k, x) => k + x.boxes, 0); return n ? `${n.toLocaleString("en-US")} ${n === 1 ? "box" : "boxes"}` : null; }, run: ({ p, here }) => { const s = here.page === "annotate/image" ? front()?.s.id : taught(p, here.of)?.subject; const f = front(); if (!s) return; if (here.page === "annotate/image" && f) makePolygons(s, { capture: f.c.id, images: [f.image.i] }); else makePolygons(s); } },
+  "Use boxes": { icon: SquareDashed, hidden: ({ p, here }) => { const t = taught(p, here.of); return here.page !== "training/new" || !t?.subject || !isMixed(p, t.subject); }, tip: () => { const { program: p, here } = useApp.getState(); const t = taught(p, here.of); return t && measuresFromPolygon(p, t) ? `${t.name} is measured from the polygons` : null; }, run: ({ p, here }) => { const s = taught(p, here.of)?.subject; if (s) choose(s, "task", "detection"); } },
   "New sweep": { icon: Grid3x3, hidden: ({ p }) => !p.runs.length, run: asks("New sweep") },
   "Start training": { icon: Play, why: ({ p, here }) => { const s = taught(p, here.of)?.subject; return s ? cannotStart(p, s) : "No trait uses a model"; }, run: ({ p, here }) => { const s = taught(p, here.of)?.subject; if (s) startTraining(p, s); } },
   "All parameters": { icon: SlidersHorizontal, run: ({ here }) => turn({ at: here.at === "all" ? undefined : "all" }) },

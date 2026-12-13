@@ -47,7 +47,7 @@ export function Command({ name, on, look = "chip", children }: { name: CommandNa
   return (
     <button
       type="button" aria-label={name} aria-disabled={why ? true : undefined} aria-pressed={isOn?.()} data-command={name}
-      data-tip={look === "icon" || why || (COMMANDS[name] as Entry).keys ? `${name}${tip?.() ? `: ${tip?.()}` : ""}${keysOf(name) ? `  ${keysOf(name)}` : ""}` : undefined} data-why={why ?? undefined}
+      data-tip={look === "icon" || why || (COMMANDS[name] as Entry).keys || tip?.() ? `${name}${tip?.() ? `: ${tip?.()}` : ""}${keysOf(name) ? `  ${keysOf(name)}` : ""}` : undefined} data-why={why ?? undefined}
       className={`cmd ${look}`} onClick={(e) => { e.stopPropagation(); if (!why) run?.(atNow(on)); }}
     >
       {look !== "small" && <Icon className="i" />}{look !== "icon" && <span>{label}</span>}

@@ -165,7 +165,7 @@ export function shapesOn(p: Program, c: Capture, image: Image, s: Subject): OnIm
     if (shape === "whole image") return wholes(p, c, image, s, l);
     const alone = askedOf(p, image, s);
     if (alone) return { things, labels: alone.drew?.[image.i] ?? [], proposals: [], predictions: [] };
-    const offers = p.proposals.filter((q) => !q.removed && !q.fresh && q.subject === s.id && q.capture === c.id && q.images.includes(image.i));
+    const offers = p.proposals.filter((q) => !q.removed && !q.fresh && !q.inBoxes && q.subject === s.id && q.capture === c.id && q.images.includes(image.i));
     const offered = offers.map((q) => (q.images.length === 1 ? 1 : Math.min(5, Math.max(1, things.length - 2))));
     const kept = things.slice(0, Math.max(0, things.length - offered.reduce((a, b) => a + b, 0)));
     const value = (x: Thing) => s.values[x.value]?.id ?? null;
@@ -183,6 +183,10 @@ export function shapesOn(p: Program, c: Capture, image: Image, s: Subject): OnIm
       from += offered[k];
       return { id: q.id, shapes: mine.map((x, i): Shape => ({ id: `${q.id}-${image.i}-${i + 1}`, subject: s.id, value: value(x), at: geometry(shape, x), layer: q.id, by: "agent", on: q.on, sure: 0.52 + noise(x.seed, 8) * 0.3, review: ruling(`${q.id}-${image.i}-${i + 1}`, i === 2 ? { what: "Rejected", by: "p1", on: TODAY } : null) })).filter((x) => x.review?.what !== "Accepted") };
     });
+    for (const q of p.proposals.filter((x) => x.inBoxes && !x.removed && x.subject === s.id && x.capture === c.id && x.images.includes(image.i))) {
+      const of = (x: Shape) => things[Number(x.id.split("-").pop()) - 1];
+      proposals.push({ id: q.id, shapes: labels.filter((x) => drawnAs(x.at) === "box" && of(x)?.outline).map((x): Shape => { const id = `${q.id}-${image.i}-${x.id.split("-").pop()}`; return { id, subject: s.id, value: x.value, at: { polygon: of(x).outline }, layer: q.id, by: q.by, on: q.on, sure: 0.6 + noise(of(x).seed, 8) * 0.38, review: ruling(id, null), replaces: x.id }; }).filter((x) => x.review?.what !== "Accepted") });
+    }
     for (const q of p.proposals.filter((x) => x.fresh && !x.removed && x.subject === s.id && x.capture === c.id && x.images.includes(image.i))) {
       const held = [...labels, ...proposals.flatMap((x) => x.shapes)].map((x) => middleOf(x.at));
       const bare = things.map((x, i) => ({ x, i })).filter(({ x, i }) => ruling(`${q.id}-${image.i}-${i + 1}`, null) || !held.some(([a, b]) => Math.abs(a - x.x) < Math.max(x.w, 6) && Math.abs(b - x.y) < Math.max(x.h, 6)));

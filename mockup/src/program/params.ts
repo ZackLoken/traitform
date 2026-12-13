@@ -2,6 +2,7 @@ import { day } from "./dates";
 import { imageAt } from "./images";
 import { cropOn, index } from "./look-up";
 import { once } from "./memo";
+import { shapeNow } from "./mixed";
 import { thingsOn } from "./shapes";
 import { ALSO, type Also, countSides, type Learns, learnsOf, SIDES, sidesOf, type SplitBy } from "./split";
 import { EVERY_TASK, finds, manyOf, shapeOf, SHAPES, taskOf, TASKS } from "./tasks";
@@ -45,7 +46,7 @@ export const leadTrait = (p: Program, subject: string): Trait | undefined => { c
 /** How many completed images of a subject have labels of each shape. */
 const imagesWith = (p: Program, subject: string): Record<Drawn, number> => {
   const n: Record<Drawn, number> = { box: 0, polygon: 0, point: 0, "whole image": 0 };
-  for (const l of p.labelings) if (l.subject === subject) n[l.shape] += l.completed;
+  for (const l of p.labelings) if (l.subject === subject) n[shapeNow(p, l)] += l.completed;
   return n;
 };
 const teaching = (p: Program, subject: string, task: Task): number => { const n = imagesWith(p, subject); return TASKS[task].from.reduce((k, x) => k + n[x], 0); };
@@ -77,7 +78,7 @@ const HANGS = ["branch", "cluster", "row"];
 const listed = (ids: string): string[] => ids.split(",").filter(Boolean);
 
 /** The labelings a run of a task can learn from. */
-export const labelingsFor = (p: Program, subject: string, task: Task): Labeling[] => p.labelings.filter((l) => l.subject === subject && l.completed > 0 && TASKS[task].from.includes(l.shape));
+export const labelingsFor = (p: Program, subject: string, task: Task): Labeling[] => p.labelings.filter((l) => l.subject === subject && l.completed > 0 && TASKS[task].from.includes(shapeNow(p, l)));
 
 /** The parameters of a run of a subject, each with its reason: those it was started with, or for a new one what is suggested, changed where a person chose otherwise. */
 export function choicesFor(p: Program, subject: string, run?: Run): Choice[] {
@@ -106,7 +107,7 @@ export function choicesFor(p: Program, subject: string, run?: Run): Choice[] {
     found: { id: "found", name: "Predictions of the model in use", note: "Not reviewed, errors included", why: p.models.some((m) => m.subject === subject && m.inUse) ? null : "No model is in use" },
   };
   const data = one("data", "Training data", own.map((l) => l.id).join(), [
-    ...all.map((l): Way => { const c = index(p).capture.get(l.capture); return { id: l.id, name: `${c ? day(c.day) : ""}${p.orchards.length > 1 && c ? `, ${orchardName(p, c.orchard)}` : ""}`, note: `${l.completed} with ${manyOf(l.shape)}`, why: TASKS[task].from.includes(l.shape) ? (l.completed ? null : "None is completed") : `${manyOf(l.shape)} are not used`.replace(/^./, (x) => x.toUpperCase()) }; }), ...ALSO.map((x) => also[x]),
+    ...all.map((l): Way => { const c = index(p).capture.get(l.capture); return { id: l.id, name: `${c ? day(c.day) : ""}${p.orchards.length > 1 && c ? `, ${orchardName(p, c.orchard)}` : ""}`, note: `${l.completed} with ${manyOf(shapeNow(p, l))}`, why: TASKS[task].from.includes(shapeNow(p, l)) ? (l.completed ? null : "None is completed") : `${manyOf(shapeNow(p, l))} are not used`.replace(/^./, (x) => x.toUpperCase()) }; }), ...ALSO.map((x) => also[x]),
   ], "All completed and reviewed images", { main: true, many: true });
   const held = listed(data.now);
   const visits = held.filter((x) => !ALSO.includes(x as Also)).length;

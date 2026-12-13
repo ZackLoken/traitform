@@ -39,7 +39,61 @@ const RESULTS: To = { page: "results/traits" };
 /** The models that can read images, the one in use first. */
 const reader = (seat: Seat): Promise<string | undefined> => seat.ask((p) => p.models.filter((m) => m.state === "here" && m.record).sort((a, b) => +b.inUse - +a.inUse)[0]?.id);
 
+/** What a trait's subject holds of boxes and polygons, and the shape and class of one label that is a box. */
+const mixedOf = (seat: Seat, of: string) => seat.page.evaluate((id) => {
+  const { program: p } = window.mockup.app.getState();
+  const t = p.traits.find((x) => x.id === id);
+  const own = p.labelings.filter((l) => l.subject === t?.subject);
+  return { labels: own.reduce((n, l) => n + l.completed, 0), edited: p.edited.size, words: document.querySelector<HTMLElement>(".mixed")?.innerText.replace(/\s+/g, " ") ?? "", first: document.querySelector<HTMLElement>(".mixed .cmd.main")?.dataset.command ?? "", count: document.querySelector<HTMLElement>(".mixed .cmd.main .count")?.innerText ?? "", tip: document.querySelector<HTMLElement>('.mixed [data-command="Use boxes"]')?.dataset.tip ?? "" };
+}, of);
+/** The traits whose subject's labels are both boxes and polygons: one measured from the polygons first, and one with no method. */
+const mixedTraits = (seat: Seat) => seat.ask((p) => {
+  const both = (s: string | null) => ["box", "polygon"].every((x) => p.labelings.some((l) => l.subject === s && l.shape === x && l.completed));
+  const now = (t: { id: string }) => p.methods.find((m) => m.trait === t.id && m.state === "in use");
+  const all = p.traits.filter((t) => both(t.subject));
+  return { measured: all.find((t) => now(t)?.shape === "polygon")?.id, bare: all.find((t) => !now(t))?.id };
+});
+
 export const MAKING: Record<string, Doing> = {
+  async 88(at) {
+    const { me, seat, part } = at;
+    if (at.program === "empty") await stop(at, NEW, "Import");
+    const { measured, bare } = await mixedTraits(seat);
+    if (!measured) await stop(at, NEW, "Label");
+    const to = { page: "training/new", of: measured as string };
+    await me.open(to); await allowed(at); me.actions = 0;
+    const was = await mixedOf(seat, to.of);
+    me.holds("it does not say how many boxes and polygons there are", /[\d,]+ boxes and [\d,]+ polygons/.test(was.words));
+    me.holds(`Make polygons is not the way offered for a trait measured from the polygons, but ${was.first}`, was.first === "Make polygons");
+    me.holds("Make polygons does not carry the count of boxes", !!was.count && was.words.startsWith(`${was.count} boxes`));
+    me.holds("Use boxes does not say what would no longer be measured", /measured from the polygons/.test(was.tip));
+    const label = await seat.ask((p) => { const l = p.labelings.find((x) => x.shape === "box" && x.completed && p.traits.some((t) => t.subject === x.subject && p.methods.some((m) => m.trait === t.id && m.state === "in use" && m.shape === "polygon"))); return l && { key: `${l.capture}-${l.images[0] + 1}/${l.subject}`, capture: l.capture, i: l.images[0], subject: l.subject }; });
+    const before = label && await seat.page.evaluate((x) => window.mockup.app.getState().program.edited.get(x.key)?.labels ?? null, label);
+    await me.give("Make polygons", ".mixed"); await me.give("Accept all", ".mixed");
+    const after = await mixedOf(seat, to.of);
+    me.holds("boxes are left after every proposed polygon was accepted", !/boxes and/.test(after.words));
+    me.holds("the count of labels changed", after.labels === was.labels);
+    const turned = label && await seat.page.evaluate((x) => window.mockup.app.getState().program.edited.get(x.key)?.labels ?? [], label);
+    me.holds("a box did not become a polygon in the same label with its class", !!turned && turned.length > 0 && turned.every((y) => !!y.at.polygon && !y.at.box) && (!before || before.every((b) => turned.some((y) => y.id === b.id && y.value === b.value))));
+    if (await seat.page.locator('.thin [data-command="Start training"][aria-disabled]').count()) { me.holds("Start training does not say why it cannot", !!await seat.page.locator('.thin [data-command="Start training"]').getAttribute("data-why")); throw new Stopped(`Start training cannot act: ${await seat.page.locator('.thin [data-command="Start training"]').getAttribute("data-why")}`); }
+    await me.give("Start training");
+    me.holds("the run is not a segmentation run", await seat.ask((p) => p.runs[p.runs.length - 1].task) === "segmentation");
+    part();
+    await seat.startOver(); await me.open(to); await allowed(at); me.actions = 0;
+    const edits = await seat.ask((p) => p.edited.size);
+    await me.give("Use boxes", ".mixed");
+    me.holds("Use boxes changed a label", await seat.ask((p) => p.edited.size) === edits);
+    await me.give("Start training");
+    me.holds("the run is not a detection run", await seat.ask((p) => p.runs[p.runs.length - 1].task) === "detection");
+    part();
+    if (bare) {
+      await seat.startOver(); await me.open({ page: "training/new", of: bare });
+      const n = await seat.ask((p) => p.labelings.length);
+      const got = await mixedOf(seat, bare);
+      const [boxes, polygons] = (/([\d,]+) boxes and ([\d,]+) polygons/.exec(got.words) ?? []).slice(1).map((x) => Number(x.replace(/,/g, "")));
+      me.holds(`a trait with no method is offered ${got.first}, not the way that changes fewer labels`, got.first === (boxes <= polygons ? "Make polygons" : "Use boxes") && n > 0);
+    }
+  },
   async 9(at) {
     const { me, seat, part } = at;
     if (at.program === "empty") await stop(at, MODELS, "Import");

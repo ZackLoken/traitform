@@ -1,6 +1,6 @@
 import { act } from "../app/act";
 import { go, turn, useApp, ask } from "../app/store";
-import { answersOn, askedOf, type Capture, type Edited, type Flag, type Image, imageAt, imageId, isOpen, personName, type Item, type Labeling, openFlag, type Point, type Program, queueOf, ref, type Ruling, type Shape, type Subject, subjectName, wholeValue, drewAlike, isApart, shapesOn, type Drawn } from "../program";
+import { answersOn, askedOf, boxedImages, index, type Capture, type Edited, type Flag, type Image, imageAt, imageId, isOpen, personName, type Item, type Labeling, openFlag, type Point, type Program, queueOf, ref, type Ruling, type Shape, type Subject, subjectName, wholeValue, drewAlike, isApart, shapesOn, type Drawn } from "../program";
 import { areaOf, around, type At, cutBy } from "./geometry";
 import { type Front, front, heldTo, openWaiting, paint, pickTool } from "./view";
 
@@ -48,6 +48,8 @@ export function draw(...at: At[]): void {
   change(f, "Added a label on", { labels: [...labelsOf(f), ...shapes] });
   turn({ at: shapes[shapes.length - 1].id }, true);
 }
+/** A label's box with the polygon proposed inside it in its place: the same label, with its class. */
+const turned = (p: Program, labels: Shape[], offered: Shape[]): Shape[] => labels.map((x) => { const y = offered.find((z) => z.replaces === x.id); return y ? { ...x, at: { polygon: y.at.polygon }, review: ruling("Accepted", p), ...touched(p, x) } : x; });
 /** A proposal or a prediction as the label it becomes. */
 const taken = (p: Program, x: Shape, more: Partial<Shape> = {}): Shape => ({ ...x, layer: "labels", review: ruling("Accepted", p), ...more });
 
@@ -172,7 +174,7 @@ export function accept(): void {
   if (f.whole) { if (item.x.value) rate(item.x.value, { [item.x.id]: ruling("Accepted", p) }); return; }
   const own = item.layer.kind === "labels";
   const to = after(f, item);
-  change(f, "Accepted a label on", own ? { labels: labelsOf(f).map((x) => (x.id === item.x.id ? { ...x, review: ruling("Accepted", p) } : x)) } : { labels: [...labelsOf(f), taken(p, item.x)], ruled: { [item.x.id]: ruling("Accepted", p) } });
+  change(f, "Accepted a label on", own ? { labels: labelsOf(f).map((x) => (x.id === item.x.id ? { ...x, review: ruling("Accepted", p) } : x)) } : { labels: item.x.replaces ? turned(p, labelsOf(f), [item.x]) : [...labelsOf(f), taken(p, item.x)], ruled: { [item.x.id]: ruling("Accepted", p) } });
   goOn(to);
 }
 /** Turn the item in hand down. A label the agent wrote goes; a proposal or a prediction stays as rejected. */
@@ -198,7 +200,42 @@ export function acceptAll(): void {
   if (!f || !layer) return;
   const ids = new Set(layer.open.map((y) => y.x.id));
   const own = layer.id === "labels";
-  act(`Accepted ${ids.size} of ${layer.name} on`, ref("image", f.image.id), (p) => over(f, own ? { labels: labelsOf(f).map((x) => (ids.has(x.id) ? { ...x, review: ruling("Accepted", p) } : x)) } : { labels: [...labelsOf(f), ...layer.open.map((y) => taken(p, y.x))], ruled: Object.fromEntries([...ids].map((id) => [id, ruling("Accepted", p)])) }));
+  act(`Accepted ${ids.size} of ${layer.name} on`, ref("image", f.image.id), (p) => over(f, own ? { labels: labelsOf(f).map((x) => (ids.has(x.id) ? { ...x, review: ruling("Accepted", p) } : x)) } : { labels: [...turned(p, labelsOf(f), layer.open.map((y) => y.x)), ...layer.open.filter((y) => !y.x.replaces).map((y) => taken(p, y.x))], ruled: Object.fromEntries([...ids].map((id) => [id, ruling("Accepted", p)])) }));
+}
+/** Accept every polygon a set of proposals made inside boxes, on all its images at once. Each takes the place of its box, and the labeling gains a version. */
+export function acceptInBoxes(id: string): void {
+  const { program } = useApp.getState();
+  const q = program.proposals.find((x) => x.id === id);
+  const c = q && index(program).capture.get(q.capture);
+  const s = q && index(program).subject.get(q.subject);
+  if (!q || !c || !s) return;
+  act("Accepted the polygons of", ref("proposals", id), (p) => {
+    const edited = new Map(p.edited);
+    let n = 0;
+    for (const i of q.images) {
+      const image = imageAt(p, c, i);
+      const on = shapesOn(p, c, image, s);
+      const offered = on.proposals.find((x) => x.id === id)?.shapes ?? [];
+      if (!offered.length) continue;
+      n += offered.length;
+      const key = `${image.id}/${s.id}`;
+      const was = edited.get(key);
+      edited.set(key, { ...was, labels: turned(p, on.labels, offered), ruled: { ...was?.ruled, ...Object.fromEntries(offered.map((x) => [x.id, ruling("Accepted", p)])) } });
+    }
+    const l = p.labelings.find((x) => x.capture === q.capture && x.subject === q.subject && x.shape === "box");
+    return { edited, labelings: l ? p.labelings.map((x) => (x === l ? { ...x, versions: [...x.versions, { n: x.versions.length + 1, by: p.me ?? "", on: p.today, changed: n }] } : x)) : p.labelings };
+  });
+}
+/** Propose a polygon inside each box of a subject that is still a box: on the image in hand, or on every image that holds one. */
+export function makePolygons(subject: string, on?: { capture: string; images: number[] }): string | null {
+  const { program } = useApp.getState();
+  const all = on ? [on] : boxedImages(program, subject);
+  if (!all.length) return null;
+  const first = `q${program.proposals.length + 1}`;
+  act("Made polygons in the boxes of", on ? ref("image", imageId(on.capture, on.images[0])) : ref("subject", subject), (p) => ({
+    proposals: [...p.proposals, ...all.map((x, k) => ({ id: `q${p.proposals.length + 1 + k}`, subject, capture: x.capture, images: x.images, by: "sam", on: p.today, inBoxes: true }))],
+  }));
+  return first;
 }
 /** The labels that are picked: the item in hand where it is one, and those picked beside it. */
 export const picked = (f: Front | null): Shape[] => { const { also } = useApp.getState().canvas; return f ? labelsOf(f).filter((x) => x.id === f.item?.x.id || also.includes(x.id)) : []; };

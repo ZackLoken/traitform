@@ -1,6 +1,6 @@
 import { several } from "../words";
 import type { Here } from "../app/here";
-import { type Capture, captureYear, countSides, day, foundIn, freeMemory, imageId, type Image, imageOf, index, isClose, itemAt, itemsIn, judged, type Labeling, labelCount, labelingOn, labelsIn, layersOn, methodNow, middle, type Model, modelName, nameOf, offeredIn, orchardName, personName, type Program, queueOf, type Raster, ref, resultOf, scaleOf, shapesOn, shared, sidesOf, standingOf, subjectName, pointsOn, TODAY, touching, type Trait, unreviewed, whereOf, answersOn, askedOf, toldTo, yearOf, yearsOf, cropOn, valueName, grows, isApart, showing, imagesOf, shapesIn, shapeOn, NEEDED, choicesFor, isChanged, learnsBy, memoryOf, oldOf, readOf, staleOf, type Evaluation, finds, nowOf, type Task, type Inference, spansOf, imageAt, trainable } from "../program";
+import { boxedIn, boxesAndPolygons, type Capture, captureYear, countSides, day, foundIn, freeMemory, imageId, type Image, imageOf, index, isClose, itemAt, itemsIn, judged, type Labeling, labelCount, labelingOn, labelsIn, layersOn, methodNow, middle, type Model, modelName, nameOf, offeredIn, orchardName, personName, type Program, queueOf, type Raster, ref, resultOf, scaleOf, shapesOn, shared, sidesOf, standingOf, subjectName, pointsOn, TODAY, touching, type Trait, unreviewed, whereOf, answersOn, askedOf, toldTo, yearOf, yearsOf, cropOn, valueName, grows, isApart, showing, imagesOf, shapesIn, shapeOn, NEEDED, choicesFor, isChanged, learnsBy, memoryOf, oldOf, readOf, staleOf, type Evaluation, finds, nowOf, type Task, type Inference, spansOf, imageAt, trainable } from "../program";
 import { imagesIn, lost, many, misplaced, st, type State, type View, when } from "./state";
 
 /** The states the pages of the labels, the models and the results show. */
@@ -231,7 +231,11 @@ export function newRun(p: Program, here: Here): State[] {
   const strange = p.captures.filter((c) => c.scene === index(p).subject.get(t.subject ?? "")?.scene && !labeledBy.has(c.camera));
   const moved = p.runs.filter((r) => r.subject === t.subject).reduce((n, r) => n + (r.moved?.length ?? 0), 0);
   if (total < NEEDED && (!total || !choices.some(isChanged))) return [st("Split/none", { n: NEEDED - total })];
+  const both = boxesAndPolygons(p, t.subject ?? "");
+  const waiting = p.proposals.filter((q) => q.inBoxes && q.subject === t.subject && !q.removed && boxedIn(p, p.labelings.find((l) => l.capture === q.capture && l.subject === q.subject && l.shape === "box") ?? own[0]).length);
   return [
+    ...when(both.boxes > 0 && both.polygons > 0, "Label/boxes and polygons of one subject", { n: [both.boxes, both.polygons] }, { on: ref("page", "mixed") }),
+    ...(waiting.length ? [st("Proposal/many", { n: both.boxes }, { on: ref("proposals", waiting[0].id) })] : []),
     st("Split/one", { n: [sides.Training, sides.Validation, sides.Holdout] }, { on: ref("page", "split") }),
     ...when(away, "Split/not_found", { n: away }, { on: ref("page", "split"), go: toLost }), ...many(moved, "Split/one plant in two parts", { on: ref("page", "split"), go: { page: "training/new", of: t.id, find: "moved" } }),
     ...when(total && unheld, "Split/a year or an orchard in one part alone", { name: unheld ? orchardName(p, unheld.id) : "" }, { on: ref("page", "split") }), ...many(imagesIn(strange), "Camera/changed", { on: ref("page", "split") }),

@@ -154,7 +154,7 @@ function inTheMeaning(p: Program, names: Names): void {
   changed(p.traits, "nut-size", { redefined: { from: "The width of the nut at its base.", on: "2026-11-06" } });
   changed(p.traits, "branching", { missing: "where a branch starts" });
   changed(p.traits, "cap", { confirmed: null, revoked: "2026-11-08", imageVersion: false });
-  changed(p.traits, "per-cluster", { small: true });
+  changed(p.traits, "burrs", { small: true });
   changed(p.traits, "tassel-share", { repeats: false });
   const last = p.methods.find((m) => m.trait === "fruit-size" && m.state === "in use");
   if (last) {
