@@ -99,7 +99,7 @@ const WALKS: Path[] = [
       await place("Annotate");
       if (!await count(seat, "subjects")) { await me.give("New subject"); if (await seat.page.locator('[aria-label="Name"]').inputValue() === "") await me.type("Name", "Plant"); await me.finish(); await place("Annotate"); }
       for (let i = 0; i < 20; i += 1) {
-        const how = await seat.page.evaluate(() => window.mockup.front()?.s.drawn);
+        const how = await seat.page.evaluate(() => window.mockup.front()?.shape);
         if (how === "whole image") await me.key("2"); else { await me.key("b"); await me.drag([300, 300], [700, 900]); await me.key("Enter"); continue; }
         await me.key("ArrowRight");
       }
@@ -122,7 +122,7 @@ const WALKS: Path[] = [
   { program: "large", steps: [
     ["samples with calipers in their images", async ({ me, seat, place }) => { await place("Project"); await me.open({ page: "project/images", by: "sample" }); me.holds("no sample has a size on a bench", await seat.ask((p) => p.samples.length) > 0); }],
     ["a scale put right", async ({ me, seat }) => {
-      const to = await seat.ask((p) => { const s = p.subjects.find((x) => x.drawn === "polygon" && p.traits.some((t) => t.kind === "size" && t.subject === x.id)); const c = p.captures.find((x) => x.scene === s?.scene); return { page: "annotate/image", of: `${c?.id}-7`, subject: s?.id }; });
+      const to = await seat.ask((p) => { const s = p.subjects.find((x) => p.labelings.find((l) => l.subject === x.id)?.shape === "polygon" && p.traits.some((t) => t.kind === "size" && t.subject === x.id)); const c = p.captures.find((x) => x.scene === s?.scene); return { page: "annotate/image", of: `${c?.id}-7`, subject: s?.id }; });
       await me.open(to); await me.key("s"); await me.drag([200, 300], [200, 900]); await me.type("How long it is, in mm", "50"); await me.key("Enter");
       me.holds("no scale was kept", await seat.page.evaluate((x) => !!window.mockup.app.getState().program.notes.get(x)?.perMm, to.of));
     }],

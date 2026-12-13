@@ -1,4 +1,4 @@
-import type { Point, Shape } from "../program";
+import type { Point, Shape, Drawn } from "../program";
 
 /** What the canvas remembers, and what a hand is in the middle of on it. */
 
@@ -10,6 +10,8 @@ export type Draft =
 /** What the canvas remembers from one image to the next. */
 export interface Canvas {
   tool: Tool; snap: boolean;
+  /** A shape other than its method's that a subject is being labeled in. */
+  as: { subject: string; shape: Drawn } | null;
   /** Labels picked beside the item in hand. */
   also: string[];
   /** Layers and values that are not drawn, layers added to an image's own, and layers taken out of them. */
@@ -27,4 +29,4 @@ export interface Canvas {
   /** What the points in the next box of a cloud are. */
   kind: number;
 }
-export const FRESH: Canvas = { tool: "Select", snap: true, also: [], off: [], added: [], out: [], sure: 0.5, only: null, editing: null, next: {}, all: false, kind: 1 };
+export const FRESH: Canvas = { tool: "Select", snap: true, as: null, also: [], off: [], added: [], out: [], sure: 0.5, only: null, editing: null, next: {}, all: false, kind: 1 };

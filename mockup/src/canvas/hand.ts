@@ -90,7 +90,7 @@ export function press(at: Point, k: number, shift: boolean): boolean {
   if (held && by && !(canvas.tool === "Box" && by.kind === "whole")) return start("shape", { id: held.x.id, at: held.x.at, by });
   const first = picks(under(f, q, k), undefined);
   if (first && !shift && canvas.tool !== "Box" && first.layer.kind === "labels" && canMove(f, first)) return start("shape", { id: first.x.id, at: first.x.at, by: { kind: "whole" } });
-  if (f.s.drawn === "box" && !shut && ["Select", "Box"].includes(canvas.tool)) return start("box");
+  if (f.shape === "box" && !shut && ["Select", "Box"].includes(canvas.tool)) return start("box");
   return false;
 }
 
@@ -172,7 +172,7 @@ export function cursorAt(q: Point, k: number): string {
   if (held?.kind === "point") return "pointer";
   if (held && canvas.tool !== "Box") return "move";
   if (under(f, q, k).length) return "pointer";
-  return f.s.drawn === "box" ? "crosshair" : "grab";
+  return f.shape === "box" ? "crosshair" : "grab";
 }
 /** The plant an item is of: the one said, or the one whose ground most of it lies on. */
 export function plantOf(f: Front, x: Shape): string | undefined {

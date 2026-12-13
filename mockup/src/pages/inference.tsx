@@ -2,7 +2,7 @@ import { ChevronDown } from "lucide-react";
 
 import { turn } from "../app/store";
 import { Picture } from "../draw/Picture";
-import { type Capture, choicesFor, day, foundIn, type Image, imageAt, imageId, imageOf, index, type Inference, type Model, modelName, noise, orchardName, type Program, ref, seedOf, seenOn, shapesOn, sidesOf, standingOf, type Subject, subjectName, whereOf, wholeValue, trainable } from "../program";
+import { type Capture, choicesFor, day, foundIn, type Image, imageAt, imageId, imageOf, index, type Inference, type Model, modelName, noise, orchardName, type Program, ref, seedOf, seenOn, shapesOn, sidesOf, standingOf, type Subject, subjectName, whereOf, wholeValue, trainable, isWhole } from "../program";
 import { imagesIn, latest, lost, ofPage, readBy, readerIn, visitsFor, stepToModel } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Bar, Big, Head, List, needsFirst, Panel, Row, Table, useHand } from "../ui/parts";
@@ -32,7 +32,7 @@ export function Found({ p, id, s, m, wide }: { p: Program; id: string; s: Subjec
   const image = imageOf(p, id) as Image;
   const c = index(p).capture.get(whereOf(id)[0]) as Capture;
   const got = shapesOn(p, c, image, s).predictions.find((x) => x.model.id === m.id)?.shapes.length ?? 0;
-  return <figure><Picture id={id} wide={wide} subject={s.id}><Marks p={p} id={id} s={s} model /></Picture><figcaption><Shot id={id} /><span>{s.drawn === "whole image" ? s.values[wholeValue(p, c, image, s, m)]?.name : `${got} found`}</span></figcaption></figure>;
+  return <figure><Picture id={id} wide={wide} subject={s.id}><Marks p={p} id={id} s={s} model /></Picture><figcaption><Shot id={id} /><span>{isWhole(p, s) ? s.values[wholeValue(p, c, image, s, m)]?.name : `${got} found`}</span></figcaption></figure>;
 }
 
 export function Inferences() {
@@ -78,7 +78,7 @@ export function NewInference() {
   useHand(m ? ref("model", m.id) : null);
   if (!m) return <Empty states={states} next={trainable(p).length ? undefined : stepToModel(p)} />;
   const s = index(p).subject.get(m.subject) as Subject;
-  const whole = s.drawn === "whole image";
+  const whole = isWhole(p, s);
   const read = readBy(p, m);
   const left = (c: Capture) => c.count - (read.get(c.id) ?? 0);
   const captures = visitsFor(p, v, m).sort((a, b) => +(left(b) > 0) - +(left(a) > 0) || (a.day < b.day ? 1 : -1));

@@ -48,7 +48,7 @@ function readBy(p: Program, t: Trait, m: Method): Map<string, number> {
 export function measure(p: Program, t: Trait, c: Capture, image: Image, model: Model | null): number | null {
   const s = t.subject ? index(p).subject.get(t.subject) : undefined;
   if (!s) return null;
-  const got = model ? foundOn(p, c, image, s, model) : toldOn(p, c, image, s);
+  const got = model ? foundOn(p, c, image, s, model) : toldOn(p, c, image, s, methodNow(p, t.id)?.shape ?? undefined);
   if (t.kind === "count") return got.n;
   if (t.kind === "presence") return got.n > 0 ? 1 : 0;
   if (t.kind === "rating") return got.n ? got.by.findIndex((n) => n > 0) + 1 : null;

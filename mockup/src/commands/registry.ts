@@ -19,8 +19,8 @@ import { front, goToItem, heldTo, openWaiting, paint, pickTool } from "../canvas
 import { relink, toRetry, imageToPlace } from "../forms/fix";
 import { changedOf } from "../forms/plan";
 import { allBack, canRestore, restored, takenOut } from "../forms/project";
-import { imageAt, imageId, index, isOpen, nameOf, offeredIn, pageOf, type Program, queueOf, ref, type Ref, resultOf, same, sizeOfImage, trainable, whereOf, yearsOf, grows, isApart, toldTo, labelingOn, type Raster } from "../program";
-import { cloudInHand, firstImage, firstStep, measuredIn, pairIn, sideOf, subjectOn, taught, treeIn, viewOf } from "../states";
+import { imageId, index, isOpen, nameOf, offeredIn, pageOf, type Program, queueOf, ref, type Ref, resultOf, same, sizeOfImage, trainable, whereOf, yearsOf, grows, isApart, toldTo, labelingOn, type Raster } from "../program";
+import { cloudInHand, firstImage, firstStep, measuredIn, pairIn, sideOf, taught, treeIn, viewOf } from "../states";
 import { approveStep, behind, buildQueue, cancelPlan, confirmTrait, disconnect, exclude, include, isExcluded, queueModel, removeStep, revokeTrait, stepNow, updateResults } from "./do";
 import { several } from "../words";
 
@@ -176,15 +176,15 @@ const notFound = ({ p, on }: At) => !on || (on.kind === "dataset" ? index(p).dat
 export const COMMANDS = {
   Select: { icon: MousePointer2, keys: ["v"], isOn: () => useApp.getState().canvas.tool === "Select", run: () => pickTool("Select") },
   Pan: { icon: Hand, keys: [" "], isOn: () => useApp.getState().canvas.tool === "Pan", run: () => pickTool(useApp.getState().canvas.tool === "Pan" ? "Select" : "Pan") },
-  Box: { icon: Square, keys: ["b"], hidden: ({ p, here }) => drawnAs(p, here) !== "box", ...drawing("Box") },
-  Polygon: { icon: Pentagon, keys: ["p"], hidden: ({ p, here }) => drawnAs(p, here) !== "polygon", ...drawing("Polygon") },
-  Point: { icon: MapPin, keys: ["o"], hidden: ({ p, here }) => drawnAs(p, here) !== "point", ...drawing("Point") },
-  Freehand: { icon: Pencil, hidden: ({ p, here }) => drawnAs(p, here) !== "polygon", ...drawing("Freehand") },
-  Snap: { icon: Magnet, hidden: ({ p, here }) => drawnAs(p, here) !== "polygon", isOn: () => useApp.getState().canvas.snap, run: () => paint({ snap: !useApp.getState().canvas.snap }) },
-  Cut: { icon: Scissors, hidden: ({ p, here }) => here.page !== "annotate/cloud" && drawnAs(p, here) !== "polygon", ...drawing("Cut"), why: ({ here }) => (here.page === "annotate/cloud" ? notRead() : (shut() ?? (handed()?.x.at.polygon ? null : "Pick a shape first"))) },
-  "Add point": { icon: CirclePlus, hidden: ({ p, here }) => drawnAs(p, here) !== "polygon", ...drawing("Add point", "polygon") },
-  "Remove point": { icon: CircleMinus, hidden: ({ p, here }) => drawnAs(p, here) !== "polygon", ...drawing("Remove point", "polygon") },
-  "Merge boxes": { icon: Combine, keys: ["m"], hidden: () => picked(front()).length < 2 || front()?.s.drawn !== "box", run: merge },
+  Box: { icon: Square, keys: ["b"], hidden: () => shapeNow() !== "box", ...drawing("Box") },
+  Polygon: { icon: Pentagon, keys: ["p"], hidden: () => shapeNow() !== "polygon", ...drawing("Polygon") },
+  Point: { icon: MapPin, keys: ["o"], hidden: () => shapeNow() !== "point", ...drawing("Point") },
+  Freehand: { icon: Pencil, hidden: () => shapeNow() !== "polygon", ...drawing("Freehand") },
+  Snap: { icon: Magnet, hidden: () => shapeNow() !== "polygon", isOn: () => useApp.getState().canvas.snap, run: () => paint({ snap: !useApp.getState().canvas.snap }) },
+  Cut: { icon: Scissors, hidden: ({ here }) => here.page !== "annotate/cloud" && shapeNow() !== "polygon", ...drawing("Cut"), why: ({ here }) => (here.page === "annotate/cloud" ? notRead() : (shut() ?? (handed()?.x.at.polygon ? null : "Pick a shape first"))) },
+  "Add point": { icon: CirclePlus, hidden: () => shapeNow() !== "polygon", ...drawing("Add point", "polygon") },
+  "Remove point": { icon: CircleMinus, hidden: () => shapeNow() !== "polygon", ...drawing("Remove point", "polygon") },
+  "Merge boxes": { icon: Combine, keys: ["m"], hidden: () => picked(front()).length < 2 || front()?.shape !== "box", run: merge },
   "Auto-annotate": { icon: Sparkles, hidden: ({ p }) => !p.subjects.length, run: asks("Auto-annotate") },
   Undo: { icon: Undo2, keys: ["ctrl+z"], tip: lastStep, why: ({ on, beside }) => { const { past } = useApp.getState(); const at = past.findIndex((x) => x.of && on && same(x.of, on)); return !past.length ? "Nothing to undo" : beside && at >= 0 && at < past.length - 1 ? "Undo what was done after it first" : null; }, run: undo },
   Redo: { icon: Redo2, keys: ["ctrl+y"], tip: () => useApp.getState().ahead[0]?.name ?? null, why: () => (useApp.getState().ahead.length ? null : "Nothing to redo"), run: redo },
@@ -309,11 +309,8 @@ export const COMMANDS = {
 export type CommandName = keyof typeof COMMANDS;
 export const isCommand = (name: string): name is CommandName => name in COMMANDS;
 
-function drawnAs(p: Program, here: Here): string | undefined {
-  const [of, i] = whereOf(here.of ?? firstImage(p, viewOf(p, here)) ?? "-0");
-  const c = index(p).capture.get(of);
-  return c ? subjectOn(p, imageAt(p, c, i), here.subject)?.drawn : undefined;
-}
+/** The shape the canvas labels in now. */
+const shapeNow = (): string | undefined => front()?.shape;
 /** Bring the item in hand near, with some of what is round it. */
 function zoomTo(): void {
   const f = front();

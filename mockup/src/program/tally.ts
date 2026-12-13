@@ -1,11 +1,12 @@
+import { SHAPES } from "./tasks";
 import { type Day, TODAY } from "./dates";
 import { imageAt, whereOf } from "./images";
 import { imagesOfPlant, index, methodNow } from "./look-up";
 import { once, worked } from "./memo";
 import { noise } from "./rand";
 import { foundOn, seed, toldOn } from "./seen";
-import { labelingOn, shapesOn } from "./shapes";
-import type { Capture, Deed, Image, Labeling, Orchard, Plant, Program, Subject } from "./types";
+import { labelingOn, shapesOn, drawnAs } from "./shapes";
+import type { Capture, Deed, Image, Labeling, Orchard, Plant, Program, Subject, Drawn } from "./types";
 import { ref } from "./types";
 
 /** Counts and lists worked out from the program's things. */
@@ -34,7 +35,7 @@ export function labelsIn(p: Program, l: Labeling): { n: number; by: number[] } {
     let n = 0;
     for (const i of l.images) {
       const image = imageAt(p, c, i);
-      if (s.drawn === "whole image") { const got = toldOn(p, c, image, s); got.by.forEach((k, v) => { by[v] += k; }); n += got.n; continue; }
+      if (l.shape === "whole image") { const got = toldOn(p, c, image, s, l.shape); got.by.forEach((k, v) => { by[v] += k; }); n += got.n; }
       const { labels } = shapesOn(p, c, image, s);
       n += labels.length;
       for (const x of labels) { const v = s.values.findIndex((y) => y.id === x.value); if (v >= 0) by[v] += 1; }
@@ -42,6 +43,19 @@ export function labelsIn(p: Program, l: Labeling): { n: number; by: number[] } {
     return { n, by };
   });
 }
+/** How many labels of a subject have each shape. */
+export const shapesIn = (p: Program, s: Subject): [Drawn, number][] => once(p, `shapes in/${s.id}`, () => {
+  void p.labelings;
+  const n = new Map<Drawn, number>();
+  const add = (shape: Drawn, k: number) => n.set(shape, (n.get(shape) ?? 0) + k);
+  for (const l of p.labelings.filter((x) => x.subject === s.id)) {
+    const c = captureOfLabeling(p, l);
+    let drawn = 0;
+    for (const i of l.images) for (const x of shapesOn(p, c, imageAt(p, c, i), s).labels) { add(drawnAs(x.at), 1); drawn += 1; }
+    if (l.shape === "whole image") add(l.shape, labelsIn(p, l).n - drawn);
+  }
+  return SHAPES.flatMap(({ id }): [Drawn, number][] => { const k = n.get(id) ?? 0; return k ? [[id, k]] : []; });
+});
 export const labelCount = (p: Program, all: Labeling[]): number => all.reduce((n, l) => n + labelsIn(p, l).n, 0);
 /** The labels the agent wrote that nobody has looked at. */
 export const unreviewed = (p: Program, l: Labeling): number =>

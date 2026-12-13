@@ -1,6 +1,6 @@
 import { act } from "../app/act";
 import { go, turn, useApp, ask } from "../app/store";
-import { answersOn, askedOf, type Capture, type Edited, type Flag, type Image, imageAt, imageId, isOpen, type Item, type Labeling, openFlag, type Point, type Program, queueOf, ref, type Ruling, type Shape, type Subject, subjectName, wholeValue, drewAlike, isApart, shapesOn } from "../program";
+import { answersOn, askedOf, type Capture, type Edited, type Flag, type Image, imageAt, imageId, isOpen, type Item, type Labeling, openFlag, type Point, type Program, queueOf, ref, type Ruling, type Shape, type Subject, subjectName, wholeValue, drewAlike, isApart, shapesOn, type Drawn } from "../program";
 import { areaOf, around, type At, cutBy } from "./geometry";
 import { type Front, front, heldTo, openWaiting, paint, pickTool } from "./view";
 
@@ -13,10 +13,11 @@ const newId = (f: Front): string => `n-${f.image.id}-${f.s.id}-${(made += 1)}`;
 
 const isFor = (l: Labeling, f: Front): boolean => l.capture === f.c.id && l.subject === f.s.id;
 /** The labelings with an image among them, and today's version of the one it is in. */
-function holding(p: Program, c: Capture, image: Image, s: Subject, whole: boolean, reviewed = false): Labeling[] {
+function holding(p: Program, c: Capture, image: Image, s: Subject, shape: Drawn, reviewed = false): Labeling[] {
   const by = p.me ?? "";
+  const whole = shape === "whole image";
   const own = p.labelings.find((l) => l.subject === s.id && l.capture === c.id);
-  if (!own) return [...p.labelings, { id: `l-${s.id}-${c.id}`, subject: s.id, capture: c.id, images: [image.i], completed: whole ? 1 : 0, by, on: p.today, byAgent: [], versions: [{ n: 1, by, on: p.today, changed: 0 }], seconds: whole ? 6 : 95, strange: 0 }];
+  if (!own) return [...p.labelings, { id: `l-${s.id}-${c.id}`, subject: s.id, capture: c.id, shape, images: [image.i], completed: whole ? 1 : 0, by, on: p.today, byAgent: [], versions: [{ n: 1, by, on: p.today, changed: 0 }], seconds: whole ? 6 : 95, strange: 0 }];
   const last = own.versions[own.versions.length - 1];
   const today = last.on === p.today && last.by === by;
   const was = () => own.images.map((i): [string, Edited | undefined] => { const key = `${imageId(c.id, i)}/${s.id}`; return [key, p.edited.get(key)]; });
@@ -33,7 +34,7 @@ function over(f: Front, more: Edited): Partial<Program> {
   const key = `${image.id}/${s.id}`;
   const was = p.edited.get(key);
   const edited = new Map(p.edited).set(key, { ...was, ...more, ruled: more.ruled || was?.ruled ? { ...was?.ruled, ...more.ruled } : undefined });
-  return { edited, ...(more.labels || more.whole !== undefined ? { labelings: holding(p, c, image, s, f.whole, !(more.labels ?? []).some((x) => x.by === "agent" && !x.review)) } : {}) };
+  return { edited, ...(more.labels || more.whole !== undefined ? { labelings: holding(p, c, image, s, f.shape, !(more.labels ?? []).some((x) => x.by === "agent" && !x.review)) } : {}) };
 }
 const change = (f: Front, what: string, more: Edited): void => act((n) => (n === 1 ? what : `Changed ${n} labels on`), ref("image", f.image.id), () => over(f, more), `labels ${f.image.id}`);
 

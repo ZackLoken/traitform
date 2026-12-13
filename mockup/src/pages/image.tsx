@@ -1,5 +1,5 @@
 import { Field } from "../draw/Field";
-import { ChevronDown, CircleCheck, Eye, EyeOff, Flag as FlagIcon } from "lucide-react";
+import { ChevronDown, CircleCheck, Eye, EyeOff, Flag as FlagIcon, Ellipsis } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 import { go, turn, useApp } from "../app/store";
@@ -9,18 +9,27 @@ import { Stage } from "../canvas/Stage";
 import { filtersOf, type Front, frontOf, heldTo, isOff, paint, tintsOf } from "../canvas/view";
 import { type CommandName } from "../commands/registry";
 import { Picture } from "../draw/Picture";
-import { answersOn, type Capture, day, imageAt, imageOf, index, type Item, labelingOn, type Layer, nameOf, notShown, openFlag, orchardName, PALETTE, personName, plantImages, plotName, type Program, ref, type Subject, whereOf, toldTo, askedOf, isApart, valueName, areasOf, mapsIn, type Orchard, type Raster, imageId } from "../program";
+import { answersOn, type Capture, day, imageAt, imageOf, index, type Item, labelingOn, type Layer, nameOf, notShown, openFlag, orchardName, PALETTE, personName, plantImages, plotName, type Program, ref, type Subject, whereOf, toldTo, askedOf, isApart, valueName, areasOf, mapsIn, type Orchard, type Raster, imageId, shapeOf, SHAPES } from "../program";
 import { asksFor, firstImage, ofPage, ofThing, type State, stepToSubject } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Row, useHand } from "../ui/parts";
 import { Command, Facts, Name, Needs, Says, Who } from "../ui/said";
-import { several } from "../words";
+import { several, upper } from "../words";
 import { Empty, Next, useAll } from "./kit";
 
 /** One image on the canvas, with its tools, its layers and the strip that goes through what is drawn on it. */
 
 const TOOLS: CommandName[][] = [["Select", "Pan"], ["Box", "Polygon", "Point", "Freehand", "Snap", "Cut", "Add point", "Remove point", "Merge boxes"], ["Delete"]];
-export const Tools = ({ of = TOOLS }: { of?: CommandName[][]}) => <div className="tools" data-tools>{of.map((group, i) => <div key={i}>{group.map((x) => <Command key={x} name={x} look="icon" />)}</div>)}</div>;
+export const Tools = ({ of = TOOLS, f }: { of?: CommandName[][]; f?: Front | null }) => <div className="tools" data-tools>{of.map((group, i) => <div key={i}>{group.map((x) => <Command key={x} name={x} look="icon" />)}</div>)}{f && <OtherShape f={f} />}</div>;
+/** The other shapes there are, for one that the method in hand does not ask for. */
+function OtherShape({ f }: { f: Front }) {
+  const asked = shapeOf(f.p, f.s);
+  return (
+    <Menu label="Label in another shape" className="cmd icon" tip="Label in another shape" face={<Ellipsis className="i" />}>
+      {(close) => [...SHAPES].sort((a, b) => +(b.id === asked) - +(a.id === asked)).map((x) => <MenuItem key={x.id} name={upper(x.many)} keys={x.id === asked ? "its method" : undefined} checked={x.id === f.shape} why={x.id === "whole image" && f.s.values.length < 2 ? "It has no values to give an image" : null} onPick={() => { close(); paint({ as: x.id === asked ? null : { subject: f.s.id, shape: x.id }, tool: "Select" }); }} />)}
+    </Menu>
+  );
+}
 
 /** The images of the date in hand, drawn as they come into view, with the ones that are completed marked. */
 function Film({ c, at, s }: { c: Capture; at: number; s: Subject | null }) {
@@ -246,11 +255,11 @@ function Strip({ f }: { f: Front }) {
 
 export function Canvas() {
   const { p, here, v, states } = useAll();
-  const { added, out, sure } = useApp((s) => s.canvas);
+  const { added, out, sure, as } = useApp((s) => s.canvas);
   const id = here.of ?? firstImage(p, v);
   const image = id ? imageOf(p, id) : null;
   useHand(image ? ref("image", image.id) : null);
-  const f = useMemo(() => frontOf(p, here, { added, out, sure }), [p, here, added, out, sure]);
+  const f = useMemo(() => frontOf(p, here, { added, out, sure, as }), [p, here, added, out, sure, as]);
   if (!image) return <Empty states={ofPage(states).filter((s) => !s.title)} />;
   const c = index(p).capture.get(image.capture) as Capture;
   const page = states.filter((x) => !x.on || x.on.kind === "dataset");
@@ -265,7 +274,7 @@ export function Canvas() {
     <div className="canvas-page">
       <div className="film-col"><Dates p={p} c={c} s={f?.s ?? null} />{pull("Capture date/how many are completed").map((x) => <span key={x.key} className="soft small-note"><Says s={x} plain /></span>)}<Film c={c} at={image.i} s={f?.s ?? null} /></div>
       <div className="canvas-col">
-        <div className="well"><Tools />{f ? <Stage f={f} whole={rating ? `${f.s.name}: ${valueName(p, f.s, rating)}` : null} /> : <Picture id={image.id} wide={1600} opens={false} whole />}</div>
+        <div className="well"><Tools f={f} />{f ? <Stage f={f} whole={rating ? `${f.s.name}: ${valueName(p, f.s, rating)}` : null} /> : <Picture id={image.id} wide={1600} opens={false} whole />}</div>
         {f && <Strip f={f} />}
       </div>
       <aside className="panel" data-panel>

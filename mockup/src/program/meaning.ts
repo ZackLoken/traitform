@@ -1,6 +1,6 @@
 import type { Day } from "./dates";
 import type { SubjectName, TraitName } from "./names";
-import type { Method, Scene, Subject, Trait, TraitKind, Value } from "./types";
+import type { Method, Scene, Subject, Trait, TraitKind, Value, Drawn } from "./types";
 
 /** Three states told apart by the color-vision check of the chart skill, in the Savanna Institute's blue, yellow and orange. */
 const STATES = ["#3aa7cc", "#bd9a14", "#cc5236"];
@@ -19,15 +19,15 @@ export const valuesOf = (subject: string, named: string[]): Value[] => {
   return named.map((name, i) => ({ id: `${subject}-${slug(name)}`, name, key: String(i + 1), color: colors[i % colors.length] }));
 };
 /** How a kind of trait is labeled on an image. The kinds that no image is labeled for have none. */
-export const DRAWS: Partial<Record<TraitKind, Subject["drawn"]>> = { rating: "whole image", category: "whole image", presence: "whole image", count: "box", size: "polygon", percent: "box", date: "box" };
+export const DRAWS: Partial<Record<TraitKind, Drawn>> = { rating: "whole image", category: "whole image", presence: "whole image", count: "box", size: "polygon", percent: "box", date: "box" };
 /** What gets labeled for a trait, in colors no other subject has. */
-export const subjectFor = (all: Subject[], x: { id: string; name: string; crop: string; drawn: Subject["drawn"]; values: string[]; scene: Scene }): Subject =>
-  ({ id: x.id, name: x.name, crop: x.crop, drawn: x.drawn, scene: x.scene, color: PALETTE.find((c) => !all.some((s) => s.color === c)) ?? PALETTE[all.length % PALETTE.length], values: valuesOf(x.id, x.values) });
+export const subjectFor = (all: Subject[], x: { id: string; name: string; crop: string; lies: Drawn; values: string[]; scene: Scene }): Subject =>
+  ({ id: x.id, name: x.name, crop: x.crop, lies: x.lies, scene: x.scene, color: PALETTE.find((c) => !all.some((s) => s.color === c)) ?? PALETTE[all.length % PALETTE.length], values: valuesOf(x.id, x.values) });
 
 export function subjectsOf(named: SubjectName[]): Subject[] {
   return named.map((s, i) => {
     return {
-      id: s.id, name: s.name, crop: s.crop, drawn: s.drawn, color: PLAIN[i % PLAIN.length], scene: s.scene, season: s.season,
+      id: s.id, name: s.name, crop: s.crop, lies: s.lies, color: PLAIN[i % PLAIN.length], scene: s.scene, season: s.season,
       values: valuesOf(s.id, s.values),
     };
   });
@@ -49,7 +49,7 @@ export function traitsOf(named: TraitName[], subjects: Subject[], by: string, on
 
 const many = (name: string) => `${name.toLowerCase()}s`.replace(/fs$/, "ves");
 /** What a method does, one line for a step, before the step that makes one value of a plant's images. */
-function stepsFor(t: Trait, s: Subject | null, how: Method["how"], of: string[]): string[] {
+function stepsFor(t: Trait, s: Subject | null, how: Method["how"], of: string[], shape: Drawn | null): string[] {
   const what = s ? many(s.name) : "";
   const last: Record<string, string> = {
     date: `Find the day ${t.level}% is crossed`, percent: "Take the middle of the plant's images", size: "Take the mean of the plant's images", count: "Take the middle of the plant's images",
@@ -60,17 +60,19 @@ function stepsFor(t: Trait, s: Subject | null, how: Method["how"], of: string[])
   if (how === "field") return ["Read from the field app"];
   if (how === "traits") return ["Take each plant's values", `Divide ${of[0]} by ${of[1]}`];
   if (how === "points") return ["Cut the plant out of the cloud", "Find the ground under it", t.unit === "m" ? "Measure from the ground to the top" : "Wrap the crown and measure inside"];
-  if (s?.drawn === "whole image") return [`Read the ${t.kind === "rating" ? "level" : "name"} from the image`, end];
-  const middle = t.kind === "date" || t.kind === "percent" ? `Take the share that is ${s?.values.find((v) => v.id === t.value)?.name.toLowerCase()}` : t.kind === "size" ? "Turn pixels into the unit by the scale" : `Count the ${what}`;
-  return [`Find the ${what}`, middle, end];
+  if (shape === "whole image") return [`Read the ${t.kind === "rating" ? "level" : "name"} from the image`, end];
+  const middle = t.kind === "date" || t.kind === "percent" ? `Take the share that is ${s?.values.find((v) => v.id === t.value)?.name.toLowerCase()}` : t.kind === "size" ? (shape === "box" ? "Take the width of each box by the scale" : "Take the width across each outline by the scale") : `Count the ${what}`;
+  return [`Find the ${what}${t.kind === "size" ? (shape === "box" ? ", a box for each" : ", an outline for each") : ""}`, middle, end];
 }
 
 /** A version of the method of a trait, from its name's own steps or the usual ones for its kind. */
-export function methodOf(t: Trait, named: TraitName, of: string[], subjects: Subject[], model: string | null, version: number, made: Method["made"], now = true): Method {
+export function methodOf(t: Trait, named: TraitName, of: string[], subjects: Subject[], model: string | null, version: number, made: Method["made"], now = true, as?: Drawn): Method {
   const how = named.how ?? "people";
+  const s = subjects.find((x) => x.id === t.subject) ?? null;
+  const shape = ["people", "model", "custom"].includes(how) && s ? (as ?? s.lies) : null;
   return {
-    id: `${t.id}-m${version}`, trait: t.id, version, how, model: how === "model" || how === "custom" ? model : null, made, state: now ? "in use" : "earlier",
-    steps: named.steps ?? stepsFor(t, subjects.find((s) => s.id === t.subject) ?? null, how, of),
-    why: version === 1 ? "The first that was confirmed" : "A lower threshold finds more of the small ones", threshold: how === "model" ? Number((0.5 - version * 0.06).toFixed(2)) : null,
+    id: `${t.id}-m${version}`, trait: t.id, version, how, shape, model: how === "model" || how === "custom" ? model : null, made, state: now ? "in use" : "earlier",
+    steps: named.steps ?? stepsFor(t, s, how, of, shape),
+    why: version === 1 ? "The first that was confirmed" : (as ? "An outline keeps to the edge, where a box takes in more" : "A lower threshold finds more of the small ones"), threshold: how === "model" ? Number((0.5 - version * 0.06).toFixed(2)) : null,
   };
 }

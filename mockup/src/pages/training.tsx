@@ -5,9 +5,7 @@ import { go, turn } from "../app/store";
 import { Curve, Trials } from "../draw/charts";
 import { Field, Key, SIDE_HUES } from "../draw/Field";
 import { Mark, Picture, colorOf, sizeOf } from "../draw/Picture";
-import {
-  choicesFor, countSides, day, foundOn, freeMemory, imageAt, imageId, imageOf, index, type Labeling, labelsIn, type Model, nameOf, noise, once, orchardName, type Program, ref, type Run, seedOf, seenOn, shapesOn, type Side, SIDES, sideOf, sidesOf, standingOf, type Subject, subjectName, type Sweep, trainable, USUAL, whereOf, wholeValue,
-} from "../program";
+import { choicesFor, countSides, day, foundOn, freeMemory, imageAt, imageId, imageOf, index, type Labeling, labelsIn, type Model, nameOf, noise, once, orchardName, type Program, ref, type Run, seedOf, seenOn, shapesOn, type Side, SIDES, sideOf, sidesOf, standingOf, type Subject, subjectName, type Sweep, trainable, USUAL, whereOf, wholeValue, isWhole } from "../program";
 import { neverSaw, ofPage, ofThing, taught, stepToModel } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Bar, Big, Head, List, needsFirst, Panel, Row, Sized, useHand } from "../ui/parts";
@@ -64,7 +62,7 @@ function AtEpoch({ p, run, epoch, id, s }: { p: Program; run: Run; epoch: number
   const found = all.filter((x, i) => noise(seedOf(x.id), i) < score);
   const real = wholeValue(p, c, image, s, null);
   const read = noise(seedOf(id), 3) < score ? real : Math.max(0, real + (epoch % 2 ? 1 : -1));
-  const whole = s.drawn === "whole image";
+  const whole = isWhole(p, s);
   return (
     <figure>
       <Picture id={id} wide={520} subject={s.id}>{!whole && <>{found.map((x) => <Mark key={x.id} x={x} color={colorOf(s, x.value)} line="label" px={sizeOf(p, id)[0] / 320} />)}</>}</Picture>
@@ -92,8 +90,8 @@ export function Run_() {
   }
   const s = index(p).subject.get(r.subject) as Subject;
   const sides = sidesOf(p, labelingsOf(p, r.labelings));
-  const turns = (id: string) => { const n = noise(seedOf(id), 3); return +(s.drawn === "whole image" && n > (r.curve[0] ?? 0) && n < (r.curve[r.best - 1] ?? 0)); };
-  const val = [...sides].filter(([id, side]) => side === "Val" && shapesOn(p, index(p).capture.get(whereOf(id)[0]) as never, imageOf(p, id) as never, s).labels.length >= (s.drawn === "whole image" ? 0 : 3)).map(([id]) => id).sort((a, b) => turns(b) - turns(a))[0];
+  const turns = (id: string) => { const n = noise(seedOf(id), 3); return +(isWhole(p, s) && n > (r.curve[0] ?? 0) && n < (r.curve[r.best - 1] ?? 0)); };
+  const val = [...sides].filter(([id, side]) => side === "Val" && shapesOn(p, index(p).capture.get(whereOf(id)[0]) as never, imageOf(p, id) as never, s).labels.length >= (isWhole(p, s) ? 0 : 3)).map(([id]) => id).sort((a, b) => turns(b) - turns(a))[0];
   const last = Math.max(1, r.curve.length);
   const epochs = [...new Set([1, Math.max(1, Math.round(Math.min(r.best || last, last) / 6)), Math.min(r.best || last, last)])];
   return (
@@ -187,8 +185,8 @@ export function NewRun() {
         <table className="sides"><thead><tr><th />{SIDES.map((x) => <th key={x}><i className="dot1" style={{ background: SIDE_HUES[x] }} />{x}</th>)}</tr></thead>
           <tbody>{inSplit.map(([name, n], i) => <tr key={i}><th>{name}</th>{SIDES.map((x) => <td key={x}>{count(n(x))}</td>)}</tr>)}</tbody></table>
         <div className="pair-in">
-          <figure><Picture id={first} wide={420}>{s.drawn !== "whole image" && W > tile && <rect x={(W - tile) / 2} y={Math.max(0, (H - tile) / 2)} width={tile} height={Math.min(H, tile)} className="tile-edge" style={{ strokeWidth: W / 160 }} />}</Picture><figcaption>The image</figcaption></figure>
-          <figure><Crop id={first} at={[W / 2, H / 2]} wide={s.drawn === "whole image" ? Math.min(W, H) : Math.min(W, H, tile)}><Marks p={p} id={first} s={s} /></Crop><figcaption>{s.drawn === "whole image" ? "As the model gets it" : `One tile, of ${Math.ceil(W / tile) * Math.ceil(H / tile)}`}</figcaption></figure>
+          <figure><Picture id={first} wide={420}>{!isWhole(p, s) && W > tile && <rect x={(W - tile) / 2} y={Math.max(0, (H - tile) / 2)} width={tile} height={Math.min(H, tile)} className="tile-edge" style={{ strokeWidth: W / 160 }} />}</Picture><figcaption>The image</figcaption></figure>
+          <figure><Crop id={first} at={[W / 2, H / 2]} wide={isWhole(p, s) ? Math.min(W, H) : Math.min(W, H, tile)}><Marks p={p} id={first} s={s} /></Crop><figcaption>{isWhole(p, s) ? "As the model gets it" : `One tile, of ${Math.ceil(W / tile) * Math.ceil(H / tile)}`}</figcaption></figure>
         </div>
       </div>
     </div>
@@ -241,7 +239,7 @@ export function Models() {
         ]} />
       </div>
       <Panel of={ref("model", m.id)} picture={worst && <Picture id={worst.id} wide={420} subject={s.id}><Both p={p} id={worst.id} s={s} m={m} /></Picture>}>
-        {worst && <p className="means">{`Worst image: ${kindsOf(worst, s.drawn === "whole image").toLowerCase()}`}</p>}
+        {worst && <p className="means">{`Worst image: ${kindsOf(worst, isWhole(p, s)).toLowerCase()}`}</p>}
         <Row name="Kind">{m.architecture}</Row><Row name="Made">{day(m.on)}</Row>{neverSaw(p, m.id).length > 0 && <Row name="Never saw">{neverSaw(p, m.id).join(", ")}</Row>}
       </Panel>
     </div>
@@ -251,7 +249,7 @@ export function Models() {
 export const Both = ({ p, id, s, m }: { p: Program; id: string; s: Subject; m: Model }) => {
   const image = imageOf(p, id);
   const c = index(p).capture.get(whereOf(id)[0]);
-  if (!image || !c || s.drawn === "whole image") return null;
+  if (!image || !c || isWhole(p, s)) return null;
   const on = shapesOn(p, c, image, s);
   const px = sizeOf(p, id)[0] / 320;
   const found = on.predictions.find((x) => x.model.id === m.id)?.shapes ?? [];
@@ -263,7 +261,7 @@ export function Model_() {
   const m = index(p).model.get(here.of as string) as Model;
   useHand(ref("model", m.id));
   const s = index(p).subject.get(m.subject) as Subject;
-  const whole = s.drawn === "whole image";
+  const whole = isWhole(p, s);
   const all = m.state === "here" ? wrongOf(p, m) : [];
   const held = all.filter((x) => x.side !== "Train" && x.missed + x.turned > 0);
   const agree = peopleAgree(p, m.subject);

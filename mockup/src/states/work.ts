@@ -1,6 +1,6 @@
 import { several } from "../words";
 import type { Here } from "../app/here";
-import { type Capture, captureYear, countSides, day, foundIn, freeMemory, imageId, type Image, imageOf, index, isClose, itemAt, itemsIn, judged, type Labeling, labelCount, labelingOn, labelsIn, layersOn, methodNow, middle, type Model, modelName, nameOf, offeredIn, once, orchardName, personName, type Program, queueOf, type Raster, ref, resultOf, scaleOf, shapesOn, shared, sidesOf, standingOf, subjectName, pointsOn, TODAY, touching, type Trait, unreviewed, USUAL, whereOf, answersOn, askedOf, toldTo, yearOf, yearsOf, cropOn, valueName, grows, isApart, showing, imagesOf } from "../program";
+import { type Capture, captureYear, countSides, day, foundIn, freeMemory, imageId, type Image, imageOf, index, isClose, itemAt, itemsIn, judged, type Labeling, labelCount, labelingOn, labelsIn, layersOn, methodNow, middle, type Model, modelName, nameOf, offeredIn, once, orchardName, personName, type Program, queueOf, type Raster, ref, resultOf, scaleOf, shapesOn, shared, sidesOf, standingOf, subjectName, pointsOn, TODAY, touching, type Trait, unreviewed, USUAL, whereOf, answersOn, askedOf, toldTo, yearOf, yearsOf, cropOn, valueName, grows, isApart, showing, imagesOf, shapesIn, shapeOn } from "../program";
 import { NEEDED } from "./steps";
 import { imagesIn, lost, many, misplaced, st, type State, type View, when } from "./state";
 
@@ -45,7 +45,7 @@ export function canvas(p: Program, here: Here, v: View): State[] {
   const own = p.labelings.filter((x) => x.subject === s.id && x.capture === c.id);
   const done = own.reduce((n, x) => n + x.completed, 0);
   const { labels, proposals, predictions } = shapesOn(p, c, image, s);
-  const whole = s.drawn === "whole image";
+  const whole = shapeOn(p, image.id, s) === "whole image";
   const rated = whole && l ? toldTo(p, c, image, s) : -1;
   const n = whole ? Number(rated >= 0) : labels.length;
   const mine = askedOf(p, image, s);
@@ -141,7 +141,7 @@ export function subjects(p: Program): State[] {
       const go = { page: "annotate/subjects", of: s.id };
       return [
         st(twin ? "Subject/same_name" : "Subject/one", { name: twin ? [s.name, index(p).crop.get(s.crop)?.name ?? ""] : s.name }, { on, title: true, go }),
-        ...when(s.drawn === "whole image", "Subject/the whole image", {}, { on, title: true }),
+        ...when(shapesIn(p, s).some(([x]) => x === "whole image"), "Subject/the whole image", {}, { on, title: true }),
         ...s.values.flatMap((x, i) => [
           st("Subject/a value no label holds", { n: own.reduce((n, l) => n + labelsIn(p, l).by[i], 0) }, { on: ref("page", x.id), title: true, go: { page: "annotate/labels", find: x.name, subject: s.id } }),
           ...when(x.renamed, "Subject/changed", { date: day(x.renamed?.on ?? TODAY) }, { on: ref("page", x.id) }),

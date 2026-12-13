@@ -6,7 +6,7 @@ import { useApp } from "../app/store";
 import { colorOf, Mark, Picture, pictureOf, sizeOf } from "../draw/Picture";
 import { atNow, canAct, isCommand } from "../commands/registry";
 import { cellOf } from "../design";
-import { type Capture, type Image, imageAt, imageOf, index, type Line, once, type Program, type Shape, shapesOn, type Subject, wholeValue, valueName } from "../program";
+import { type Capture, type Image, imageAt, imageOf, index, type Line, once, type Program, type Shape, shapesOn, type Subject, wholeValue, valueName, isWhole } from "../program";
 import { endOf, lost, type State, statesOn, type Step, firstStep, type View, viewOf } from "../states";
 import { Command, Says } from "../ui/said";
 
@@ -43,7 +43,7 @@ function drawnOn(p: Program, image: Image, s: Subject, model = false): { shapes:
 }
 export const Marks = ({ p, id, s, model }: { p: Program; id: string; s: Subject; model?: boolean }) => {
   const image = imageOf(p, id);
-  if (!image || s.drawn === "whole image") return null;
+  if (!image || isWhole(p, s)) return null;
   const { shapes, line } = drawnOn(p, image, s, model);
   return <>{shapes.map((x) => <Mark key={x.id} x={x} color={colorOf(s, x.value)} line={line} px={sizeOf(p, id)[0] / 320} />)}</>;
 };
@@ -84,7 +84,7 @@ export const exampleOf = (p: Program, s: Subject, value: number): Shown | null =
 export const examplesOf = (p: Program, s: Subject, value: number, most: number): Shown[] => once(p, `examples/${s.id}/${value}/${most}`, () => {
   void p.notes; void p.labelings; void p.edited;
   const got: Shown[] = [];
-  const looked = p.labelings.filter((l) => l.subject === s.id).flatMap((l) => l.images.slice(0, s.drawn === "whole image" ? undefined : 60).map((i) => [l.capture, i] as const));
+  const looked = p.labelings.filter((l) => l.subject === s.id).flatMap((l) => l.images.slice(0, isWhole(p, s) ? undefined : 60).map((i) => [l.capture, i] as const));
   const apart = Math.max(1, Math.floor(looked.length / 40));
   for (const [id, i] of [...looked.filter((_, k) => k % apart === 0), ...looked]) {
     if (got.length === most) break;
@@ -93,7 +93,7 @@ export const examplesOf = (p: Program, s: Subject, value: number, most: number):
     if (lost(p, [capture]).length) continue;
     const image = imageAt(p, capture, i);
     if (image.photo || image.note.unreadable || image.note.blurred) continue;
-    if (s.drawn === "whole image") { if (wholeValue(p, capture, image, s, null) === value) got.push({ id: image.id, at: null, size: 0 }); continue; }
+    if (isWhole(p, s)) { if (wholeValue(p, capture, image, s, null) === value) got.push({ id: image.id, at: null, size: 0 }); continue; }
     const x = shapesOn(p, capture, image, s).labels.find((y) => value < 0 || y.value === s.values[value]?.id);
     if (x) { const [left, top, w, h] = boundsOf(x.at); got.push({ id: image.id, at: [left + w / 2, top + h / 2], size: Math.max(w, h) }); }
   }

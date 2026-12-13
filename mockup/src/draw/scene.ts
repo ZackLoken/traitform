@@ -30,7 +30,7 @@ function grass({ ctx, w, h, s, fine }: Scene, from: number, n = 1800): void {
     ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + spread(s, i, 46) * long * 0.3, y - long * 0.6, x + spread(s, i, 47) * long * 0.6, y - long); ctx.stroke();
   }
 }
-const things = ({ p, c, image }: Scene, test: (s: Subject) => boolean): Thing[] => p.subjects.filter((x) => x.scene === c.scene && x.crop === cropOn(p, c) && x.drawn !== "whole image" && test(x)).flatMap((x) => thingsOn(p, c, image, x));
+const things = ({ p, c, image }: Scene, test: (s: Subject) => boolean): Thing[] => p.subjects.filter((x) => x.scene === c.scene && x.crop === cropOn(p, c) && x.lies !== "whole image" && test(x)).flatMap((x) => thingsOn(p, c, image, x));
 const limb = (ctx: Ctx, points: [number, number][], wide: number, color: string): void => {
   ctx.strokeStyle = color; ctx.lineCap = "round"; ctx.lineJoin = "round";
   for (let i = 1; i < points.length; i += 1) { ctx.lineWidth = wide * (1 - (i / points.length) * 0.7); ctx.beginPath(); ctx.moveTo(...points[i - 1]); ctx.lineTo(...points[i]); ctx.stroke(); }
@@ -76,9 +76,9 @@ function stems(v: Scene): void {
   const { ctx, w, s, fine } = v;
   wash(v, [[0, "#8fa08a"], [0.45, "#6f8063"], [0.75, "#7c7a4e"], [1, "#5d5634"]]);
   blur(v, ["rgba(92,122,72,0.5)", "rgba(150,170,130,0.35)", "rgba(70,90,52,0.45)"], 0, 0.6, 90);
-  const marks = things(v, (x) => x.drawn === "point");
-  const sick = things(v, (x) => x.drawn === "polygon");
-  const rated = v.p.subjects.find((x) => x.scene === "stems" && x.drawn === "whole image" && x.crop === cropOn(v.p, v.c));
+  const marks = things(v, (x) => x.lies === "point");
+  const sick = things(v, (x) => x.lies === "polygon");
+  const rated = v.p.subjects.find((x) => x.scene === "stems" && x.lies === "whole image" && x.crop === cropOn(v.p, v.c));
   const worse = rated ? Math.max(0, seenOn(v.p, v.c, v.image, rated).by.findIndex((n) => n > 0)) / Math.max(1, rated.values.length - 1) : 0;
   for (const [i, x] of marks.entries()) {
     const lean = (x.x / w - 0.5) * 0.9 + spread(s, i, 71) * 0.12;
@@ -128,7 +128,7 @@ function fruit(v: Scene): void {
   const { ctx, p, c, image } = v;
   wash(v, [[0, "#8d9296"], [1, "#767b7f"]]);
   ruler(v);
-  const held = p.subjects.find((x) => x.scene === "fruit" && x.drawn === "whole image");
+  const held = p.subjects.find((x) => x.scene === "fruit" && x.lies === "whole image");
   const firm = held ? wholeValue(p, c, image, held, null) : 1;
   for (const x of things(v, () => true)) {
     ctx.fillStyle = "rgba(30,30,30,0.3)"; disc(ctx, x.x + x.w * 0.1, x.y + x.h * 0.14, x.w * 1.02, x.h);
@@ -169,7 +169,7 @@ function row(v: Scene): void {
   const { ctx, w, h, p, c, image, fine } = v;
   wash(v, [[0, "#c2d0da"], [0.32, "#b9c4bd"], [0.36, "#6f8150"], [0.78, "#66743d"], [1, "#4c5630"]]);
   const own = shownOn(p, image);
-  const shape = p.subjects.find((x) => x.scene === "row" && x.drawn === "whole image");
+  const shape = p.subjects.find((x) => x.scene === "row" && x.lies === "whole image");
   const habit = shape ? Math.min(2, Math.max(0, seenOn(p, c, image, shape).by.findIndex((n) => n > 0))) : 1;
   own.forEach((x, k) => {
     const mid = w * ((k + 0.5) / own.length);
@@ -184,7 +184,7 @@ function row(v: Scene): void {
       ctx.fillStyle = rgb(92 * light, 132 * light, 58 * light); disc(ctx, lx, ly, w * (fine ? 0.011 : 0.018), w * (fine ? 0.0075 : 0.012), a);
     }
   });
-  for (const x of things(v, (y) => y.drawn === "box")) for (let k = 0; k < (fine ? 9 : 3); k += 1) { ctx.fillStyle = ["#9db257", "#e4df8c", "#b98e58"][Math.max(0, x.value)]; disc(ctx, x.x + (k % 2 ? 1 : -1) * x.w * 0.4, x.y - x.h + (k / 8) * x.h * 2, x.w * 0.5); }
+  for (const x of things(v, (y) => y.lies === "box")) for (let k = 0; k < (fine ? 9 : 3); k += 1) { ctx.fillStyle = ["#9db257", "#e4df8c", "#b98e58"][Math.max(0, x.value)]; disc(ctx, x.x + (k % 2 ? 1 : -1) * x.w * 0.4, x.y - x.h + (k / 8) * x.h * 2, x.w * 0.5); }
   grass(v, 0.8, 1500);
 }
 function cluster(v: Scene): void {
@@ -193,7 +193,7 @@ function cluster(v: Scene): void {
   blur(v, ["rgba(134,168,92,0.5)", "rgba(52,74,38,0.6)", "rgba(168,190,130,0.3)"], 0, 1, 90);
   for (const x of [0.3, 0.7]) limb(ctx, [[w * x, -20], [w * x + w * 0.004, h * 0.4], [w * x, h * 0.9]], w * 0.007, "#8ba35c");
   const ink: [string, string, string][] = [["#f19a86", "#c22a21", "#6d100d"], ["#6b6880", "#26222f", "#0c0a10"], ["#f4f1d8", "#d9d6a6", "#a09a62"]];
-  for (const x of things(v, (y) => y.drawn === "polygon")) {
+  for (const x of things(v, (y) => y.lies === "polygon")) {
     const [a, b, c] = ink[Math.max(0, x.value)];
     const g = ctx.createRadialGradient(x.x - x.w * 0.35, x.y - x.h * 0.4, x.w * 0.05, x.x, x.y, x.w);
     g.addColorStop(0, a); g.addColorStop(0.5, b); g.addColorStop(1, c); ctx.fillStyle = g; outline(ctx, x); ctx.fill();

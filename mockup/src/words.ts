@@ -43,3 +43,5 @@ export function say(key: string, fills: Fills = {}): string {
     return `${count(next)}${next === 1 ? single(after) : after}`;
   });
 }
+/** Words with their first letter large, as a name starts. */
+export const upper = (x: string): string => x && x[0].toUpperCase() + x.slice(1);

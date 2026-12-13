@@ -35,8 +35,8 @@ export function labeled(p: Program, c: Capture, s: Subject, k: number, by: strin
   const own = [...p.photos.keys()].filter((id) => id.startsWith(`${c.id}-`)).map((id) => Number(id.split("-")[1]) - 1);
   const images = [...new Set([...own, ...Array.from({ length: Math.min(k, c.count) }, (_, i) => i * stride)])];
   return {
-    id: `l-${s.id}-${c.id}`, subject: s.id, capture: c.id, images, completed: images.length, by, on, byAgent: [],
-    versions: [{ n: 1, by, on, changed: 0 }], seconds: s.drawn === "whole image" ? 6 : 95, strange: 0, ...more,
+    id: `l-${s.id}-${c.id}`, subject: s.id, capture: c.id, shape: s.lies, images, completed: images.length, by, on, byAgent: [],
+    versions: [{ n: 1, by, on, changed: 0 }], seconds: s.lies === "whole image" ? 6 : 95, strange: 0, ...more,
   };
 }
 

@@ -2,10 +2,10 @@ import { useState } from "react";
 
 import { act, withOne } from "../app/act";
 import { go } from "../app/store";
-import { type Accession, byPlot, type Crop, cropOn, DRAWS, index, levelsOf, methodOf, MIDDLE, newOrchard, orchardName, type Plant, plantsSeen, plotsOf, type Program, ref, type Scene, slug, type Subject, subjectFor, type Trait, type TraitKind, valuesOf, waiting, withCrop, mapsIn } from "../program";
+import { type Accession, byPlot, type Crop, cropOn, DRAWS, index, levelsOf, methodOf, MIDDLE, newOrchard, orchardName, type Plant, plantsSeen, plotsOf, type Program, ref, type Scene, slug, type Subject, subjectFor, type Trait, type TraitKind, valuesOf, waiting, withCrop, mapsIn, type Drawn, isWhole } from "../program";
 import { imagesIn } from "../states";
 import { Asks, Finder, Form, Text, Ways } from "../ui/Form";
-import { several } from "../words";
+import { several, upper } from "../words";
 import { done, numberIn, useAbout } from "./kit";
 
 /** The dialogs that add an orchard, an accession, a crop, a trait or a subject, and those that change one. */
@@ -78,7 +78,6 @@ type How = (typeof HOW)[number]["id"];
 /** The ways a kind of trait can be measured, the usual one first. */
 const waysFor = (kind: TraitKind): How[] => (kind === "3D size" ? ["points", "field", "later"] : kind === "from other traits" ? ["traits"] : kind === "not from images" || kind === "number" ? ["field", "later"] : ["people", "model", "field", "later"]);
 const blank = (id: string, crop: string, kind: TraitKind): Trait => { const [mean, between, within] = MIDDLE[kind as keyof typeof MIDDLE] ?? [0, 1, 0.5]; return { id, name: "", crop, kind, means: "", subject: null, unit: "", value: null, level: kind === "date" ? 50 : 0, allowed: 0, of: [], mean, between, within, confirmed: null, inDatabase: false, imageVersion: true, repeats: kind !== "date", examples: false }; };
-const upper = (x: string) => x && x[0].toUpperCase() + x.slice(1);
 const listed = (x: string) => x.split(",").map((y) => upper(y.trim())).filter(Boolean);
 /** A subject's values under other names, each the value it was where it can be told. */
 const renamed = (p: Program, old: Subject, named: string[]): Subject["values"] => valuesOf(old.id, named).map((v, i) => { const was = old.values.find((x) => x.name === v.name) ?? (old.values.length === named.length ? old.values[i] : undefined); return was ? { ...was, name: v.name, key: v.key, ...(was.name !== v.name ? { renamed: { from: was.name, on: p.today } } : {}) } : v; });
@@ -100,21 +99,21 @@ export function TraitForm() {
   const [names, setNames] = useState(had && old?.kind !== "rating" ? had.values.map((v) => v.name).join(", ") : "");
   const [seen, setSeen] = useState(had?.id ?? "new");
   const [thing, setThing] = useState(had?.name ?? "");
-  const [way, setWay] = useState<Subject["drawn"]>();
+  const [way, setWay] = useState<Drawn>();
   const [of, setOf] = useState<string[]>(old?.of ?? []);
   const draws = DRAWS[kind];
   const whole = draws === "whole image";
   const drawn = whole ? draws : (way ?? draws);
   const how = picked && waysFor(kind).includes(picked) ? picked : waysFor(kind)[0];
-  const fits = whole || !draws ? [] : p.subjects.filter((s) => s.crop === crop && s.drawn !== "whole image" && (NAMED[kind] ? s.values.length > 1 : kind !== "size" || s.drawn !== "point"));
-  const own = old && draws && had && (had.drawn === "whole image") === whole ? had : fits.find((s) => s.id === seen);
+  const fits = whole || !draws ? [] : p.subjects.filter((s) => s.crop === crop && !isWhole(p, s) && (NAMED[kind] ? s.values.length > 1 : true));
+  const own = old && draws && had && isWhole(p, had) === whole ? had : fits.find((s) => s.id === seen);
   const asks = NAMED[kind];
   const values = kind === "rating" ? levels.map((x, i) => upper(x.trim()) || String(i + 1)) : kind === "presence" ? ["No", "Yes"] : asks && (!own || own === had) ? listed(names) : (own?.values.map((v) => v.name) ?? []);
   const others = p.traits.filter((t) => t !== old && t.crop === crop && !["date", "rating", "category", "presence", "from other traits"].includes(t.kind));
   const twin = p.traits.some((t) => t !== old && t.crop === crop && t.name.toLowerCase() === name.trim().toLowerCase());
   const id = old?.id ?? free(p.traits, slug(name));
   const what = upper((whole ? "" : thing.trim()) || name.trim());
-  const subject: Subject | null = !draws || how === "field" ? null : own ? { ...own, values: values.length ? renamed(p, own, values) : own.values } : subjectFor(p.subjects, { id: free(p.subjects, slug(what)), name: what, crop, drawn: drawn as Subject["drawn"], values, scene: [...p.captures].reverse().find((c) => c.scene !== "aerial" && cropOn(p, c) === crop)?.scene ?? "leaf" });
+  const subject: Subject | null = !draws || how === "field" ? null : own ? { ...own, values: values.length ? renamed(p, own, values) : own.values } : subjectFor(p.subjects, { id: free(p.subjects, slug(what)), name: what, crop, lies: drawn as Drawn, values, scene: [...p.captures].reverse().find((c) => c.scene !== "aerial" && cropOn(p, c) === crop)?.scene ?? "leaf" });
   const [first, second] = of.map((x) => index(p).trait.get(x));
   const next: Trait = { ...(old ?? blank(id, crop, kind)), name: name.trim(), kind, means: means.trim(), unit: kind === "percent" ? "%" : unit.trim(), subject: subject?.id ?? null, value: asks && subject ? (subject.values[subject.values.length - 1]?.id ?? null) : null, of: kind === "from other traits" ? of : [], ...(old ? {} : { confirmed: { by: p.me ?? "", on: p.today } }), ...(kind === "from other traits" && first && second ? { mean: first.mean / second.mean, between: first.mean / second.mean / 5, within: first.mean / second.mean / 12 } : {}) };
   const why = !name.trim() ? "Give it a name first" : twin ? "A trait of this crop has that name" : !means.trim() ? "Say what it means first" : ["size", "3D size"].includes(kind) && !unit.trim() ? "Say its unit first"
@@ -127,7 +126,7 @@ export function TraitForm() {
     act(old ? "Edited" : "Added", ref("trait", id), (q) => ({
       traits: old ? withOne(q.traits, id, { ...next, ...(meant ? { confirmed: null, redefined: { from: old.means, on: q.today } } : {}) }) : [...q.traits, next],
       subjects: !subject ? q.subjects : q.subjects.some((s) => s.id === subject.id) ? q.subjects.map((s) => (s.id === subject.id ? subject : s)) : [...q.subjects, subject],
-      methods: old || how === "later" ? q.methods : [...q.methods, { ...methodOf(next, { ...next, how } as never, of.map((x) => index(p).trait.get(x)?.name.toLowerCase() ?? ""), [...q.subjects, ...(subject ? [subject] : [])], null, 1, { by: q.me ?? "", on: q.today }), ...(how === "field" ? { steps: ["Read from a table"] } : {}) }],
+      methods: old || how === "later" ? q.methods : [...q.methods, { ...methodOf(next, { ...next, how } as never, of.map((x) => index(p).trait.get(x)?.name.toLowerCase() ?? ""), [...q.subjects, ...(subject ? [subject] : [])], null, 1, { by: q.me ?? "", on: q.today }, true, drawn), ...(how === "field" ? { steps: ["Read from a table"] } : {}) }],
     }));
     go({ page: "project/trait", of: id });
   };
@@ -140,7 +139,7 @@ export function TraitForm() {
       {kind === "rating" && <Asks name="What each level looks like" note="Can be left for later">{levels.map((x, i) => <div key={i} className="step-in"><b>{i + 1}</b><input className="typed wide" aria-label={`Level ${i + 1}`} value={x} placeholder={i === 0 ? "The least" : i === levels.length - 1 ? "The most" : ""} autoComplete="off" spellCheck={false} onChange={(e) => setLevels(levels.map((y, k) => (k === i ? e.target.value : y)))} /></div>)}{!labeled && <div className="chips"><button type="button" className="chip" aria-disabled={levels.length > 8 ? true : undefined} onClick={() => { if (levels.length < 9) setLevels([...levels, ""]); }}>One more level</button><button type="button" className="chip" aria-disabled={levels.length < 3 ? true : undefined} onClick={() => { if (levels.length > 2) setLevels(levels.slice(0, -1)); }}>One less</button></div>}</Asks>}
       {["size", "3D size", "number", "not from images", "from other traits"].includes(kind) && <Text name="Unit" value={unit} onText={setUnit} hint={kind === "3D size" ? "m" : "mm"} />}
       {draws && !whole && how !== "field" && (fits.length > 0 && <Ways name="Labeled on images as" all={[...fits.map((s) => ({ id: s.id, name: withCrop(p, s) })), { id: "new", name: "Something new" }]} value={own?.id ?? "new"} onPick={setSeen} />)}
-      {draws && !whole && how !== "field" && !own && <div className="pair"><Text name="What is labeled on an image" value={thing} onText={setThing} hint={name.trim() || "Leaf"} /><Ways name="Drawn with" all={DRAWN.filter((x) => x.id !== "whole image" && (kind !== "size" || x.id !== "point"))} value={drawn as "box"} onPick={setWay} /></div>}
+      {draws && !whole && how !== "field" && <div className="pair">{!own && <Text name="What is labeled on an image" value={thing} onText={setThing} hint={name.trim() || "Leaf"} />}<Ways name="Labeled with" all={DRAWN.filter((x) => x.id !== "whole image" && (kind !== "size" || x.id !== "point"))} value={drawn as "box"} onPick={setWay} /></div>}
       {asks && how !== "field" && (!own || own === had) && <Text name={asks[0]} value={names} onText={setNames} wide hint={asks[1]} note="With commas between them" />}
       {kind === "from other traits" && others.length > 1 && <><Ways name="Divide" all={others.map((t) => ({ id: t.id, name: t.name, why: of[1] === t.id ? "It is divided by this one" : null }))} value={of[0]} onPick={(x) => setOf([x, of[1] ?? ""])} /><Ways name="By" all={others.map((t) => ({ id: t.id, name: t.name, why: of[0] === t.id ? "It is the one that is divided" : null }))} value={of[1]} onPick={(x) => setOf([of[0] ?? "", x])} /></>}
       {!old && waysFor(kind).length > 1 && <Ways name="Measured" all={HOW.filter((x) => waysFor(kind).includes(x.id)).map((x) => ({ id: x.id, name: x.name }))} value={how} onPick={setHow} />}
@@ -148,14 +147,13 @@ export function TraitForm() {
   );
 }
 
-const DRAWN: { id: Subject["drawn"]; name: string }[] = [{ id: "box", name: "Boxes" }, { id: "polygon", name: "Polygons" }, { id: "point", name: "Points" }, { id: "whole image", name: "The whole image" }];
+export const DRAWN: { id: Drawn; name: string }[] = [{ id: "box", name: "Boxes" }, { id: "polygon", name: "Outlines" }, { id: "point", name: "Points" }, { id: "whole image", name: "The whole image" }];
 const SEEN: [Scene, string][] = [["leaf", "Leaves"], ["branch", "Branches"], ["stems", "Stems"], ["tree", "Whole trees"], ["cluster", "Clusters"], ["fruit", "Fruit on a bench"], ["nuts", "Nuts on a bench"], ["row", "Rows"], ["mosaic", "Plants from above, on an orthomosaic"]];
 /** What gets labeled, as it is added or changed. */
 export function SubjectForm() {
   const { p, on, here } = useAbout();
   const old = here.ask === "Edit subject" ? index(p).subject.get(on?.id ?? "") : undefined;
   const [name, setName] = useState(old?.name ?? "");
-  const [drawn, setDrawn] = useState<Subject["drawn"]>(old?.drawn ?? "box");
   const [values, setValues] = useState(old?.values.map((v) => v.name).join(", ") ?? "");
   const every = [...p.captures, ...mapsIn(p)];
   const scenes = SEEN.filter(([id]) => every.some((c) => c.scene === id));
@@ -163,19 +161,17 @@ export function SubjectForm() {
   const from = every.find((c) => c.scene === scene);
   const crop = old?.crop ?? (from ? cropOn(p, from) : p.crops[0]?.id ?? "");
   const list = listed(values);
-  const held = old ? p.labelings.some((l) => l.subject === old.id) : false;
-  const why = !name.trim() ? "Give it a name first" : p.subjects.some((s) => s !== old && s.crop === crop && s.name.toLowerCase() === name.trim().toLowerCase()) ? "A subject has that name" : new Set(list).size < list.length ? "Two values have one name" : list.length > 9 ? "Nine values at most, one for each key" : drawn === "whole image" && list.length < 2 ? "Say the levels or the names a whole image can have" : null;
+  const why = !name.trim() ? "Give it a name first" : p.subjects.some((s) => s !== old && s.crop === crop && s.name.toLowerCase() === name.trim().toLowerCase()) ? "A subject has that name" : new Set(list).size < list.length ? "Two values have one name" : list.length > 9 ? "Nine values at most, one for each key" : null;
   const save = () => {
     const id = old?.id ?? free(p.subjects, slug(name));
-    const next: Subject = old ? { ...old, name: name.trim(), drawn, scene, values: renamed(p, old, list) } : subjectFor(p.subjects, { id, name: name.trim(), crop, drawn, values: list, scene });
+    const next: Subject = old ? { ...old, name: name.trim(), scene, values: renamed(p, old, list) } : subjectFor(p.subjects, { id, name: name.trim(), crop, lies: "box", values: list, scene });
     act(old ? "Edited" : "Added", ref("subject", id), (q) => ({ subjects: old ? q.subjects.map((s) => (s.id === id ? next : s)) : [...q.subjects, next] }));
     go({ page: "annotate/subjects", of: id });
   };
   return (
     <Form title={old ? `Edit ${old.name.toLowerCase()}` : "New subject"} main="Save" why={why} onMain={save} wide={560}>
       <Text name="Name" value={name} onText={setName} first wide />
-      <Ways name="Drawn with" all={DRAWN.map((x) => ({ ...x, why: held && x.id !== drawn ? "It has labels drawn the other way" : null }))} value={drawn} onPick={setDrawn} />
-      <Text name="Values" value={values} onText={setValues} hint="Closed, open, spent" wide note={list.length ? `Keys 1 to ${list.length}` : drawn === "whole image" ? "With commas between them" : "With commas between them. Leave it empty where there is only one kind"} />
+      <Text name="Values" value={values} onText={setValues} hint="Closed, open, spent" wide note={list.length ? `Keys 1 to ${list.length}` : "With commas between them. Leave it empty where there is only one kind"} />
       {scenes.length > 1 && !old && <Ways name="On images of" all={scenes.map(([id, x]) => ({ id, name: x }))} value={scene} onPick={setScene} />}
     </Form>
   );

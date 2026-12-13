@@ -91,7 +91,7 @@ type Next = () => void;
 /** The steps of the canned conversation that this program has anything to show for. */
 function steps(p: Program): Next[] {
   const waiting = queueOf(p);
-  const l = [...p.labelings].reverse().find((x) => index(p).capture.has(x.capture) && index(p).subject.get(x.subject)?.drawn !== "whole image") ?? p.labelings[p.labelings.length - 1];
+  const l = [...p.labelings].reverse().find((x) => index(p).capture.has(x.capture) && x.shape !== "whole image") ?? p.labelings[p.labelings.length - 1];
   const c = p.captures.find((x) => x.id === l?.capture) ?? p.captures[p.captures.length - 1];
   const s = index(p).subject.get(l?.subject ?? "") ?? p.subjects.find((x) => x.scene === c?.scene);
   const bare = p.traits.find((t) => !p.methods.some((m) => m.trait === t.id));
@@ -116,7 +116,7 @@ function steps(p: Program): Next[] {
       }));
     }] : []),
     ...(bare ? [() => put([{ from: "agent", text: ["Nothing measures ", ref("trait", bare.id), ". I tried the labels there are, and none shows it. People can rate it on the images. The method is there for you to read."] }], (q) => ({
-      methods: [...q.methods, { id: `${bare.id}-m1`, trait: bare.id, version: 1, how: "people", steps: [`Rate each image by ${withCrop(p, bare).toLowerCase()}`, "Take the middle of the plant's images"], model: null, made: { by: "agent", on: q.today }, state: "proposed", why: "No label there is shows it", threshold: null }],
+      methods: [...q.methods, { id: `${bare.id}-m1`, trait: bare.id, version: 1, how: "people", shape: "whole image", steps: [`Rate each image by ${withCrop(p, bare).toLowerCase()}`, "Take the middle of the plant's images"], model: null, made: { by: "agent", on: q.today }, state: "proposed", why: "No label there is shows it", threshold: null }],
     }))] : []),
   ];
 }

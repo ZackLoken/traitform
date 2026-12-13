@@ -1,10 +1,11 @@
+import { DRAWN } from "./add";
 import { sizeOf } from "../draw/Picture";
 import { useState } from "react";
 
 import { act, withOne } from "../app/act";
 import { go } from "../app/store";
 import { Crop, exampleOf } from "../pages/kit";
-import { type CapturePlan, index, later, type Method, methodNow, nameOf, orchardName, plotName, type Program, type Ref, ref, grows } from "../program";
+import { type CapturePlan, index, later, type Method, methodNow, nameOf, orchardName, plotName, type Program, type Ref, ref, grows, type Drawn, DRAWS } from "../program";
 import { Asks, DayPick, Form, Text, Ticks, Ways } from "../ui/Form";
 import { Name } from "../ui/said";
 import { several } from "../words";
@@ -80,17 +81,19 @@ export function EditMethod() {
   const models = p.models.filter((x) => x.subject === t?.subject && x.record && x.state === "here");
   const [how, setHow] = useState<Method["how"]>(m?.how ?? "people");
   const [steps, setSteps] = useState<string[]>(m?.steps ?? USUAL.people);
+  const [shape, setShape] = useState<Drawn>(m?.shape ?? DRAWS[t?.kind ?? "count"] ?? "box");
   const [sure, setSure] = useState(m?.threshold ? String(m.threshold) : "");
   const [model, setModel] = useState(m?.model ?? (models.find((x) => x.inUse) ?? models[0])?.id ?? "");
   if (!t) return null;
+  const looks = !!t.subject && ["people", "model", "custom"].includes(how);
   const list = steps.map((x) => x.trim()).filter(Boolean);
   const [n, by] = [numberIn(sure), { by: p.me ?? "", on: p.today }];
   const reads = how === "model" || how === "custom";
-  const same = m && m.state !== "proposed" && how === m.how && list.join("|") === m.steps.join("|") && (!reads || ((m.model ?? "") === model && (n ?? 0) === (m.threshold ?? 0)));
+  const same = m && m.state !== "proposed" && how === m.how && list.join("|") === m.steps.join("|") && (!looks || shape === m.shape) && (!reads || ((m.model ?? "") === model && (n ?? 0) === (m.threshold ?? 0)));
   const why = !list.length ? "Say its steps first" : sure.trim() && (n === null || n < 0 || n > 1) ? "The threshold lies between 0 and 1" : same ? "Nothing is changed yet" : null;
   const save = done(() => act("Edited the method of", ref("trait", t.id), (q) => {
     const version = Math.max(0, ...q.methods.filter((x) => x.trait === t.id).map((x) => x.version)) + 1;
-    const next: Method = { id: `${t.id}-m${version}`, trait: t.id, version, how, steps: list, model: (reads && model) || null, made: by, state: "in use", why: "", threshold: how === "model" ? n : null };
+    const next: Method = { id: `${t.id}-m${version}`, trait: t.id, version, how, shape: looks ? shape : null, steps: list, model: (reads && model) || null, made: by, state: "in use", why: "", threshold: how === "model" ? n : null };
     const others = q.methods.filter((x) => x.trait !== t.id || x.state !== "proposed").map((x) => (x.trait === t.id && x.state === "in use" ? { ...x, state: "earlier" as const } : x));
     return { methods: [...others, next], evaluations: q.evaluations.map((e) => (e.trait === t.id ? { ...e, stale: "the method was edited" } : e)), traits: withOne(q.traits, t.id, { confirmed: by, revoked: undefined, missing: undefined }) };
   }));
@@ -104,7 +107,8 @@ export function EditMethod() {
         ))}
         <button type="button" className="chip" onClick={() => setSteps([...steps, ""])}>Add a step</button>
       </div>
-      {reads && models.length > 0 && <Ways name="Model" all={models.map((x) => ({ id: x.id, name: `Model ${x.n}` }))} value={model} onPick={setModel} />}
+      {looks && <Ways name="Labeled with" all={DRAWN} value={shape} onPick={setShape} />}
+      {reads && models.length > 0 && <Ways name="Model" all={models.map((x) => ({ id: x.id, name: `Model ${x.n}, ${x.task}` }))} value={model} onPick={setModel} />}
       {reads && !models.length && <p className="note-in">No model reads this yet. New training run makes one.</p>}
       {how === "model" && models.length > 0 && <Text name="Confidence from" value={sure} onText={setSure} hint="0.38" />}
       <p className="note-in">{p.evaluations.some((e) => e.trait === t.id) ? "Saving it confirms it in your name. Its results have to be updated and evaluated again." : "Saving it confirms it in your name"}</p>

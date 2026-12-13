@@ -24,7 +24,7 @@ export function layersOn(p: Program, c: Capture, image: Image, s: Subject, added
     const whole: Shape[] = then.whole ? [{ id: "", subject: s.id, value: then.whole, at: {}, layer: id, by: version.by, on: version.on, sure: null, review: null }] : [];
     return [{ id, kind: "earlier", version, shapes: (then.labels ?? whole).map((x) => ({ ...x, id: `${version.n}~${x.id}` })) }];
   });
-  const second: Layer[] = l?.second && s.drawn !== "whole image" && isApart(l, image.i) && !askedOf(p, image, s) ? [{ id: "second", kind: "earlier", by: l.second.by, shapes: (l.second.drew?.[image.i] ?? []).map((x) => ({ ...x, id: `second~${x.id}` })) }] : [];
+  const second: Layer[] = l?.second && l.shape !== "whole image" && isApart(l, image.i) && !askedOf(p, image, s) ? [{ id: "second", kind: "earlier", by: l.second.by, shapes: (l.second.drew?.[image.i] ?? []).map((x) => ({ ...x, id: `second~${x.id}` })) }] : [];
   return [
     { id: "labels", kind: "labels" as const, shapes: image.note.labels === "not loaded" ? [] : labels },
     ...second,

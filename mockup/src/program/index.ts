@@ -16,6 +16,7 @@ export { DRAWS, methodOf, PALETTE, slug, subjectFor, subjectsOf, valuesOf } from
 export * from "./versions";
 export * from "./picked";
 export * from "./areas";
+export * from "./tasks";
 export * from "./computer";
 export * from "./grow";
 export * from "./stand";

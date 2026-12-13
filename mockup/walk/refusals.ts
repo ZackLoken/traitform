@@ -19,13 +19,13 @@ const layered = (seat: Seat): Promise<To | null> => seat.ask((p) => {
   for (const q of p.proposals.filter((x) => !x.removed)) {
     const s = p.subjects.find((x) => x.id === q.subject);
     const i = q.images.find((n) => p.labelings.some((l) => l.capture === q.capture && l.subject === q.subject && l.images.includes(n)));
-    if (s?.drawn !== "whole image" && i !== undefined && p.models.some((m) => m.subject === q.subject)) return { page: "annotate/image", of: `${q.capture}-${i + 1}`, subject: q.subject };
+    if (s && i !== undefined && p.labelings.some((l) => l.capture === q.capture && l.subject === q.subject && l.shape !== "whole image") && p.models.some((m) => m.subject === q.subject)) return { page: "annotate/image", of: `${q.capture}-${i + 1}`, subject: q.subject };
   }
   return null;
 });
 const drawnAs = (seat: Seat, how: string): Promise<To | null> => seat.page.evaluate((x) => {
   const { program: p } = window.mockup.app.getState();
-  const l = p.labelings.find((y) => p.subjects.find((s) => s.id === y.subject)?.drawn === x);
+  const l = p.labelings.find((y) => y.shape === x);
   return l ? { page: "annotate/image", of: `${l.capture}-${l.images[0] + 1}`, subject: l.subject } : null;
 }, how);
 const shapes = (seat: Seat): Promise<number> => seat.page.locator(".stage-in [data-shape]").count();
@@ -272,7 +272,7 @@ const DO: Record<string, (at: At) => Promise<Found>> = {
     return now.n === one.labels + 1 && now.value === one.value ? null : "a proposal with a wrong value was not taken with the right one";
   },
   async R41(at) {
-    const to = started(at) ? await at.seat.ask((p) => { const l = p.labelings.find((x) => x.byAgent.length && p.subjects.find((s) => s.id === x.subject)?.drawn !== "whole image"); return l ? { page: "annotate/image", of: `${l.capture}-${l.byAgent[0] + 1}`, subject: l.subject, at: "1" } : null; }) : null;
+    const to = started(at) ? await at.seat.ask((p) => { const l = p.labelings.find((x) => x.byAgent.length && x.shape !== "whole image"); return l ? { page: "annotate/image", of: `${l.capture}-${l.byAgent[0] + 1}`, subject: l.subject, at: "1" } : null; }) : null;
     if (!to) return undefined;
     const { seat, me } = at;
     await me.open(to);

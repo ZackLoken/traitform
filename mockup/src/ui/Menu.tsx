@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -121,7 +122,7 @@ export function MenuItem({ name, icon, keys, why, checked, onPick }: ItemProps) 
       className="menu-item"
       onClick={() => !why && onPick()}
     >
-      <span className="menu-icon">{icon}</span>
+      <span className="menu-icon">{icon ?? (checked ? <Check className="i" /> : null)}</span>
       <span className="grow">{name}</span>
       {keys && <kbd>{keys}</kbd>}
     </button>

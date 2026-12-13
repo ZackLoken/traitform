@@ -1,3 +1,4 @@
+import { shapeOf } from "./tasks";
 import { type Orchard } from "./types";
 import { crownOf } from "./stand";
 import { later, TODAY } from "./dates";
@@ -6,7 +7,7 @@ import { index, shownOn, placeOn, sizeOfImage } from "./look-up";
 import { editedOn, once } from "./memo";
 import { noise, spread } from "./rand";
 import { foundOn, seed, seenOn, toldOn, truthOf } from "./seen";
-import type { Capture, Image, Labeling, Model, Plant, Point, Program, Shape, Subject } from "./types";
+import type { Capture, Image, Labeling, Model, Plant, Point, Program, Shape, Subject, Drawn } from "./types";
 
 /** Where everything on an image lies, and the labels, proposals and predictions drawn round it. */
 
@@ -56,7 +57,7 @@ function place(p: Program, c: Capture, image: Image, s: Subject): Thing[] {
       return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: (x1 - x0) / 2, h: (y1 - y0) / 2, turn: 0, value: s.values.findIndex((v) => v.name === x.value), outline: x.polygon, seed: i };
     });
   const { n, by } = seenOn(p, c, image, s);
-  if (s.drawn === "whole image") return [];
+  if (s.lies === "whole image") return [];
   const size = sizeOfImage(p, image);
   const [w, h] = size;
   const base = seed(image.id) ^ seed(s.id);
@@ -101,7 +102,7 @@ function place(p: Program, c: Capture, image: Image, s: Subject): Thing[] {
       return at((w * (k + 0.5 + Math.cos(a) * d * 0.27)) / Math.max(1, plants.length), h * (0.56 + Math.sin(a) * d * 0.22), w * 0.008, h * (0.018 + r2 * 0.012));
     }
     if (c.scene === "cluster") {
-      const berry = s.drawn === "polygon";
+      const berry = s.lies === "polygon";
       if (!berry) return at(w * (0.3 + i * 0.4), h * 0.5, w * 0.09, h * 0.4);
       const r = w * 0.032 * (0.9 + r2 * 0.2);
       const side = i % 2 ? 1 : -1;
@@ -112,7 +113,7 @@ function place(p: Program, c: Capture, image: Image, s: Subject): Thing[] {
       if (blade) return at(w * 0.5, h * 0.5, w * 0.3, h * 0.36, 0, 0.1);
       return at(w * (0.42 + r1 * 0.2), h * (0.4 + i * 0.2), w * 0.1, h * 0.08, r3, 0.16);
     }
-    if (s.drawn === "point") return at(w * (0.3 + ((i + 0.5) / n) * 0.4), h * (0.86 - r1 * 0.05), w * 0.011, w * 0.011);
+    if (s.lies === "point") return at(w * (0.3 + ((i + 0.5) / n) * 0.4), h * (0.86 - r1 * 0.05), w * 0.011, w * 0.011);
     return at(w * (0.36 + r1 * 0.28), h * (0.3 + r2 * 0.4), w * 0.014, h * (0.03 + r3 * 0.05), spread(base, i, 5) * 0.2, 0.18);
   });
 }
@@ -122,16 +123,23 @@ const middleOf = ({ box, polygon, point }: Shape["at"]): Point => {
   const all = polygon ?? (point ? [point] : [[-1e6, -1e6]]);
   return [all.reduce((n, q) => n + q[0], 0) / all.length, all.reduce((n, q) => n + q[1], 0) / all.length];
 };
-const geometry = (s: Subject, x: Thing): Shape["at"] =>
-  s.drawn === "box" && !x.outline ? { box: [x.x - x.w, x.y - x.h, x.w * 2, x.h * 2] }
-    : s.drawn === "point" ? { point: [x.x, x.y] }
-      : s.drawn === "box" ? { box: [x.x - x.w * 1.12, x.y - x.h * 1.06, x.w * 2.24, x.h * 2.12] }
+const geometry = (shape: Drawn, x: Thing): Shape["at"] =>
+  shape === "box" && !x.outline ? { box: [x.x - x.w, x.y - x.h, x.w * 2, x.h * 2] }
+    : shape === "point" ? { point: [x.x, x.y] }
+      : shape === "box" ? { box: [x.x - x.w * 1.12, x.y - x.h * 1.06, x.w * 2.24, x.h * 2.12] }
         : { polygon: x.outline };
 
 export const labelingOn = (p: Program, image: string, subject: string): Labeling | null => {
   const [capture, i] = whereOf(image);
   return p.labelings.find((l) => l.capture === capture && l.subject === subject && l.images.includes(i)) ?? null;
 };
+
+/** The shape the labels of a subject have on an image, or would have. */
+export const shapeOn = (p: Program, image: string, s: Subject): Drawn => labelingOn(p, image, s.id)?.shape ?? shapeOf(p, s);
+/** The shape a model draws round what it finds. What is labeled with points is found as points. */
+const shapeBy = (s: Subject, m: Model): Drawn => (m.task === "segmentation" ? "polygon" : s.lies === "point" ? "point" : "box");
+/** The shape a label was drawn in. */
+export const drawnAs = ({ box, polygon, point }: Shape["at"]): Drawn => (box ? "box" : polygon ? "polygon" : point ? "point" : "whole image");
 
 interface OnImage { things: Thing[]; labels: Shape[]; proposals: { id: string; shapes: Shape[] }[]; predictions: { model: Model; shapes: Shape[]; ran: boolean }[] }
 
@@ -143,7 +151,8 @@ export function shapesOn(p: Program, c: Capture, image: Image, s: Subject): OnIm
     const ruling = (id: string, seeded: Shape["review"]) => own?.ruled?.[id] ?? seeded;
     const things = thingsOn(p, c, image, s);
     const l = labelingOn(p, image.id, s.id);
-    if (s.drawn === "whole image") return wholes(p, c, image, s, l);
+    const shape = shapeOn(p, image.id, s);
+    if (shape === "whole image") return wholes(p, c, image, s, l);
     const alone = askedOf(p, image, s);
     if (alone) return { things, labels: alone.drew?.[image.i] ?? [], proposals: [], predictions: [] };
     const offers = p.proposals.filter((q) => !q.removed && !q.fresh && q.subject === s.id && q.capture === c.id && q.images.includes(image.i));
@@ -154,7 +163,7 @@ export function shapesOn(p: Program, c: Capture, image: Image, s: Subject): OnIm
       const agents = l.byAgent.includes(image.i);
       const taken = !agents && i % 7 === 2;
       return {
-        id: `${l.id}-${image.i}-${i + 1}`, subject: s.id, value: value(x), at: geometry(s, x), layer: "labels", by: agents ? "agent" : l.by, on: l.on, sure: null,
+        id: `${l.id}-${image.i}-${i + 1}`, subject: s.id, value: value(x), at: geometry(shape, x), layer: "labels", by: agents ? "agent" : l.by, on: l.on, sure: null,
         review: taken ? { what: "Accepted", by: l.by, on: l.on } : null, edited: !agents && i % 7 === 4 ? { by: "p3", on: later(l.on, 4) > TODAY ? TODAY : later(l.on, 4) } : undefined,
       };
     }) : []);
@@ -162,19 +171,19 @@ export function shapesOn(p: Program, c: Capture, image: Image, s: Subject): OnIm
     const proposals = offers.map((q, k) => {
       const mine = things.slice(from, from + offered[k]);
       from += offered[k];
-      return { id: q.id, shapes: mine.map((x, i): Shape => ({ id: `${q.id}-${image.i}-${i + 1}`, subject: s.id, value: value(x), at: geometry(s, x), layer: q.id, by: "agent", on: q.on, sure: 0.52 + noise(x.seed, 8) * 0.3, review: ruling(`${q.id}-${image.i}-${i + 1}`, i === 2 ? { what: "Rejected", by: "p1", on: TODAY } : null) })).filter((x) => x.review?.what !== "Accepted") };
+      return { id: q.id, shapes: mine.map((x, i): Shape => ({ id: `${q.id}-${image.i}-${i + 1}`, subject: s.id, value: value(x), at: geometry(shape, x), layer: q.id, by: "agent", on: q.on, sure: 0.52 + noise(x.seed, 8) * 0.3, review: ruling(`${q.id}-${image.i}-${i + 1}`, i === 2 ? { what: "Rejected", by: "p1", on: TODAY } : null) })).filter((x) => x.review?.what !== "Accepted") };
     });
     for (const q of p.proposals.filter((x) => x.fresh && !x.removed && x.subject === s.id && x.capture === c.id && x.images.includes(image.i))) {
       const held = [...labels, ...proposals.flatMap((x) => x.shapes)].map((x) => middleOf(x.at));
       const bare = things.map((x, i) => ({ x, i })).filter(({ x, i }) => ruling(`${q.id}-${image.i}-${i + 1}`, null) || !held.some(([a, b]) => Math.abs(a - x.x) < Math.max(x.w, 6) && Math.abs(b - x.y) < Math.max(x.h, 6)));
-      proposals.push({ id: q.id, shapes: bare.map(({ x, i }): Shape => ({ id: `${q.id}-${image.i}-${i + 1}`, subject: s.id, value: value(x), at: geometry(s, x), layer: q.id, by: q.by, on: q.on, sure: 0.55 + noise(x.seed, 8) * 0.43, review: ruling(`${q.id}-${image.i}-${i + 1}`, null) })).filter((x) => x.review?.what !== "Accepted") });
+      proposals.push({ id: q.id, shapes: bare.map(({ x, i }): Shape => ({ id: `${q.id}-${image.i}-${i + 1}`, subject: s.id, value: value(x), at: geometry(shape, x), layer: q.id, by: q.by, on: q.on, sure: 0.55 + noise(x.seed, 8) * 0.43, review: ruling(`${q.id}-${image.i}-${i + 1}`, null) })).filter((x) => x.review?.what !== "Accepted") });
     }
     const predictions = modelsOn(p, s).map((model) => {
       const ran = readOn(p, c, image, model);
       const found = ran ? foundOn(p, c, image, s, model) : null;
       const shapes = found ? things.slice(0, found.n).map((x, i): Shape => {
         const turned = x.value === s.values.length - 1 && i < found.turned + 1 && found.turned > 0;
-        return { id: `${model.id}-${image.i}-${i + 1}`, subject: s.id, value: turned ? s.values[Math.max(0, x.value - 1)].id : value(x), at: geometry(s, x), layer: model.id, by: model.id, on: model.on, sure: 0.5 + noise(x.seed, 3) * 0.49, review: ruling(`${model.id}-${image.i}-${i + 1}`, null) };
+        return { id: `${model.id}-${image.i}-${i + 1}`, subject: s.id, value: turned ? s.values[Math.max(0, x.value - 1)].id : value(x), at: geometry(shapeBy(s, model), x), layer: model.id, by: model.id, on: model.on, sure: 0.5 + noise(x.seed, 3) * 0.49, review: ruling(`${model.id}-${image.i}-${i + 1}`, null) };
       }).filter((x) => x.review?.what !== "Accepted") : [];
       return { model, shapes, ran };
     });
@@ -203,7 +212,7 @@ function wholes(p: Program, c: Capture, image: Image, s: Subject, l: Labeling | 
   const proposals = p.proposals.filter((q) => !q.removed && q.subject === s.id && q.capture === c.id && q.images.includes(image.i) && (!l || own?.ruled?.[`${q.id}-${image.i}`]))
     .map((q) => ({ id: q.id, shapes: offer(q.id, q.id, q.by, q.on, seenOn(p, c, image, s).by.findIndex((n) => n > 0), 0.6 + noise(seed(image.id), 8) * 0.35) }));
   const predictions = modelsOn(p, s).map((model) => { const ran = readOn(p, c, image, model); return { model, ran, shapes: ran ? offer(model.id, model.id, model.id, model.on, wholeValue(p, c, image, s, model), 0.5 + noise(seed(image.id), 3) * 0.49) : [] }; });
-  return { things: [], labels: [], proposals, predictions };
+  return { things: [], labels: own?.labels ?? [], proposals, predictions };
 }
 
 /** The level or name people gave a whole image, or the model did, as the place of it in the subject's values. */
@@ -234,7 +243,7 @@ export const drewAlike = (a: Shape[], b: Shape[]): boolean => {
 export function answersOn(p: Program, l: Labeling, i: number): [string, string] | null {
   const s = index(p).subject.get(l.subject);
   const c = index(p).capture.get(l.capture);
-  if (!s || !c || s.drawn !== "whole image" || !isApart(l, i)) return null;
+  if (!s || !c || l.shape !== "whole image" || !isApart(l, i)) return null;
   const own = wholeValue(p, c, imageAt(p, c, i), s, null);
   return own < 0 ? null : [s.values[own].id, l.second?.said?.[i] ?? s.values[own > 0 ? own - 1 : own + 1].id];
 }

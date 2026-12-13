@@ -1,4 +1,4 @@
-import type { From, How, Photo, Point, Scene, TraitKind } from "./types";
+import type { From, How, Photo, Point, Scene, TraitKind, Drawn } from "./types";
 
 /** The made-up names of the programs, read from a file git ignores. */
 export interface TraitName {
@@ -8,7 +8,7 @@ export interface TraitName {
 }
 /** When the objects of a subject change their state: the middle day, how many days accessions differ by, how fast it goes, and how many an image shows. */
 export interface Season { middle: string; wide: number; pace: number; many: number }
-export interface SubjectName { id: string; name: string; crop: string; drawn: "box" | "polygon" | "point" | "whole image"; scene: Scene; values: string[]; season?: Season }
+export interface SubjectName { id: string; name: string; crop: string; lies: Drawn; scene: Scene; values: string[]; season?: Season }
 export interface CropName { id: string; name: string; plant: "tree" | "bush" }
 export interface Names {
   people: [string, string][]; namesake: [string, string]; soleUser: [string, string];

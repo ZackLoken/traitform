@@ -149,7 +149,7 @@ export async function views(seat: Seat): Promise<To[]> {
   if (seat.program === "first") return [{ page: "projects" }, { page: "projects", panes: ["help"] }];
   const kinds = await seat.ask((p) => {
     const one = <T, K>(all: T[], key: (x: T) => K) => [...new Map(all.map((x) => [key(x), x])).values()];
-    const models = one(p.models, (m) => p.subjects.find((s) => s.id === m.subject)?.drawn);
+    const models = one(p.models, (m) => m.task);
     return {
       traits: one(p.traits, (t) => t.kind).map((t) => t.id), models: models.map((m) => m.id), taught: models.map((m) => m.trait), scenes: one(p.captures, (c) => c.scene).map((c) => `${c.id}-3`),
       evaluations: one(p.evaluations, (e) => p.traits.find((t) => t.id === e.trait)?.kind).map((e) => e.id), flat: p.rasters.filter((r) => r.kind === "Orthomosaic").slice(0, 1).map((r) => r.id), deep: one(p.rasters.filter((r) => r.kind !== "Orthomosaic"), (r) => r.kind).map((r) => r.id),
@@ -246,7 +246,7 @@ export async function commands(seat: Seat, into: Map<string, Tried[]>): Promise<
   const add = (name: string, t: Tried) => into.set(name, [...(into.get(name) ?? []), t]);
   const { page } = seat;
   const none = seat.program === "first";
-  const special = await seat.ask((p) => { const l = p.labelings.find((x) => x.second?.open); const on = (drawn: string) => { const s = p.subjects.filter((x) => x.drawn === drawn).map((x) => x.id); const y = p.labelings.find((x) => s.includes(x.subject)); return { of: y && `${y.capture}-${y.images[0] + 1}`, subject: y?.subject, at: "1" }; };
+  const special = await seat.ask((p) => { const l = p.labelings.find((x) => x.second?.open); const on = (shape: string) => { const y = p.labelings.find((x) => x.shape === shape); return { of: y && `${y.capture}-${y.images[0] + 1}`, subject: y?.subject, at: "1" }; };
     const q = p.proposals.find((x) => !x.removed);
     return [{ of: p.flags.find((f) => !f.resolved)?.image }, { of: l && `${l.capture}-${l.images[0] + 1}`, subject: l?.subject }, on("box"), on("polygon"), on("point"), { of: q && `${q.capture}-${q.images[0] + 1}`, subject: q?.subject, at: "1" }].filter((x) => x.of); });
   const spare = await seat.ask((p) => p.models.filter((m) => !m.inUse && m.record).slice(0, 1).map((m) => m.id));

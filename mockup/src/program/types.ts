@@ -102,7 +102,12 @@ export interface Photo { url: string; small: string; size: [number, number]; sce
 
 export type Point = [number, number];
 export interface Value { id: string; name: string; key: string; color: string; renamed?: Was }
-export interface Subject { id: string; name: string; crop: string; drawn: "box" | "polygon" | "point" | "whole image"; values: Value[]; scene: Scene; color: string; season?: Season }
+/** The shape of a label. */
+export type Drawn = "box" | "polygon" | "point" | "whole image";
+/** What a model was taught to do. It is the training run's, and its model keeps it. */
+export type Task = "detection" | "segmentation" | "classification" | "ordinal" | "regression";
+/** What gets labeled. It has no shape of its own: `lies` is only how its things are laid out on a picture drawn by code. */
+export interface Subject { id: string; name: string; crop: string; lies: Drawn; values: Value[]; scene: Scene; color: string; season?: Season }
 
 export type TraitKind =
   | "date" | "percent" | "size" | "count" | "rating" | "category" | "presence" | "3D size"
@@ -116,13 +121,13 @@ export interface Trait {
   inDatabase: boolean; imageVersion: boolean; repeats: boolean; examples: boolean;
 }
 export interface Method {
-  id: string; trait: string; version: number; how: How; steps: string[]; model: string | null; made: Act;
+  id: string; trait: string; version: number; how: How; /** The shape it asks labels to have, where it looks at images. */ shape: Drawn | null; steps: string[]; model: string | null; made: Act;
   state: "in use" | "earlier" | "proposed"; why: string; threshold: number | null;
 }
 
 /** Which images of a capture are labeled with a subject, and by whom. */
 export interface Labeling {
-  id: string; subject: string; capture: string; images: number[]; completed: number; by: string; on: Day;
+  id: string; subject: string; capture: string; /** The shape its labels were given in. One drawn since says its own. */ shape: Drawn; images: number[]; completed: number; by: string; on: Day;
   /** The images the agent labeled that still hold a label nobody has reviewed. */
   byAgent: number[]; second?: { by: string; images: number; differ: number; open: number; said?: Record<number, string>; drew?: Record<number, Shape[]> }; versions: Version[];
   seconds: number; strange: number; changedSince?: number[];
@@ -144,7 +149,7 @@ export interface Shape {
 
 export type Side = "Train" | "Val" | "Holdout";
 export interface Run {
-  id: string; n: number; subject: string; trait: string; by: string; on: Day; minutes: number;
+  id: string; n: number; subject: string; trait: string; task: Task; by: string; on: Day; minutes: number;
   state: "running" | "stopping" | "completed" | "canceled" | "stopped early" | "failed" | "interrupted";
   stopped?: string; why?: string; epoch: number; epochs: number; best: number; score: number; curve: number[];
   labelings: string[]; model: string | null; sweep: string | null;
@@ -152,7 +157,7 @@ export interface Run {
 }
 export interface Sweep { id: string; n: number; subject: string; trait: string; over: string; unit: string; by: string; on: Day; of: number; trials: { value: number; score: number }[] }
 export interface Model {
-  id: string; n: number; trait: string; subject: string; run: string | null; architecture: string; on: Day; by: string;
+  id: string; n: number; trait: string; subject: string; task: Task; run: string | null; architecture: string; on: Day; by: string;
   from: string | null; record: boolean; inUse: boolean; state: "here" | "gone" | "changed"; score: number; size: number;
 }
 export interface Inference {

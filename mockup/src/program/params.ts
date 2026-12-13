@@ -1,3 +1,4 @@
+import { isWhole, shapeOf, taskOf, TASKS } from "./tasks";
 import { cropOn, index } from "./look-up";
 import { once } from "./memo";
 import { subjectName } from "./things";
@@ -26,12 +27,13 @@ const across = (p: Program, s: Subject): number => once(p, `across/${s.id}`, () 
 /** The parameters of a run of a subject, each with its reason: those it was started with, or for a new one what is suggested. A first run had smaller tiles. */
 export function choicesFor(p: Program, subject: string, run?: Run): Choice[] {
   const s = index(p).subject.get(subject) as Subject;
-  const whole = s.drawn === "whole image";
+  const whole = isWhole(p, s);
+  const task = run?.task ?? taskOf(shapeOf(p, s), p.traits.find((t) => t.subject === s.id)?.kind);
   const before = p.runs.filter((r) => r.subject === subject && r.model && (!run || r.n < run.n)).slice(-1)[0];
   const wide = across(p, s);
   return [
     { id: "tile", name: whole ? "Image size" : "Tile size", value: run?.n === 1 ? "1024 px" : "1536 px", why: whole ? "The whole image, at the size the labels were made" : `${wide ? `A ${subjectName(p, subject).toLowerCase()} is about ${wide} px across` : "Keeps small things large enough"}`, main: true },
-    { id: "architecture", name: "Model", value: { box: "Faster R-CNN", point: "Faster R-CNN", polygon: "Mask R-CNN", "whole image": "ResNet-50" }[s.drawn], why: { box: "Finds and boxes each one", point: "Finds each one", polygon: "Finds and outlines each one", "whole image": "Gives one answer for an image" }[s.drawn], main: true },
+    { id: "architecture", name: "Model", value: TASKS[task].model, why: TASKS[task].gives, main: true },
     { id: "epochs", name: "Epochs", value: String(run?.epochs ?? USUAL.epochs), why: before ? `Run ${before.n} was best at epoch ${before.best}` : "Stops early once it no longer improves", main: true },
     { id: "augmentation", name: "Augmentation", value: "Flip, brightness", why: "Covers light from early to late in the day", main: true },
     { id: "batch", name: "Batch size", value: whole ? "32" : "4", why: `What fits ${p.system.memory || 8} GB`, main: false },

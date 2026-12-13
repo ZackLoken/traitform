@@ -64,7 +64,7 @@ export async function feel(seat: Seat): Promise<Line[]> {
   await fresh();
   const small = await free();
   const [x0, y0, w0, h0] = small.box;
-  if (await page.evaluate(() => window.mockup.front()?.s.drawn) === "box") { await me.key("b"); await me.drag([Math.max(0, x0 - 150), Math.max(0, y0 - 150)], [x0 + w0 + 150, y0 + h0 + 150]); await me.key("Escape"); } else { await me.give("Freehand"); await me.drag([x0 - 150, y0 - 150], [x0 + w0 + 150, y0 - 150], [x0 + w0 + 150, y0 + h0 + 150], [x0 - 150, y0 + h0 + 150], [x0 - 150, y0 - 150]); await me.key("Escape"); }
+  if (await page.evaluate(() => window.mockup.front()?.shape) === "box") { await me.key("b"); await me.drag([Math.max(0, x0 - 150), Math.max(0, y0 - 150)], [x0 + w0 + 150, y0 + h0 + 150]); await me.key("Escape"); } else { await me.give("Freehand"); await me.drag([x0 - 150, y0 - 150], [x0 + w0 + 150, y0 - 150], [x0 + w0 + 150, y0 + h0 + 150], [x0 - 150, y0 + h0 + 150], [x0 - 150, y0 - 150]); await me.key("Escape"); }
   await me.key("Escape");
   const drawn = (await items(seat)).find((y) => inside(small, y) && !y.id.startsWith("l-"));
   await me.tap(small.mid);
@@ -82,7 +82,7 @@ export async function feel(seat: Seat): Promise<Line[]> {
   }
   line("Escape puts every tool down", wrong.join("; ") || null);
 
-  const kind = to && await page.evaluate(() => window.mockup.front()?.s.drawn);
+  const kind = to && await page.evaluate(() => window.mockup.front()?.shape);
   if (kind === "box") {
     await fresh(); const n = await steps(seat); const s = await screen(seat); const [a, b] = s.at([200, 200]);
     await page.keyboard.press("b"); await page.mouse.move(a, b); await page.mouse.down(); await page.mouse.move(a + 60, b + 60, { steps: 3 }); await page.keyboard.press("Escape"); await page.mouse.up(); await seat.settle();
@@ -124,7 +124,7 @@ export async function feel(seat: Seat): Promise<Line[]> {
 type Say = (name: string, wrong: string | null) => void;
 /** What becomes of proposals: a corner dragged corrects one, the Enter that ends a typed word stays in its field, and Complete asks once for all that are left. */
 async function byOffers(seat: Seat, line: Say): Promise<void> {
-  const to = await seat.page.evaluate(() => { const { program: p } = window.mockup.app.getState(); const q = p.proposals.find((x) => !x.removed && p.subjects.find((s) => s.id === x.subject)?.drawn === "box"); return q ? { page: "annotate/image", of: `${q.capture}-${q.images[0] + 1}`, subject: q.subject } : null; });
+  const to = await seat.page.evaluate(() => { const { program: p } = window.mockup.app.getState(); const q = p.proposals.find((x) => !x.removed && p.labelings.find((l) => l.subject === x.subject)?.shape === "box"); return q ? { page: "annotate/image", of: `${q.capture}-${q.images[0] + 1}`, subject: q.subject } : null; });
   if (!to) return;
   const me = person(seat);
   const { page } = seat;
@@ -168,7 +168,7 @@ async function byTwo(seat: Seat, line: Say): Promise<void> {
   const found = await seat.page.evaluate(() => {
     const { program: p } = window.mockup.app.getState();
     const here = (c: { dataset: string }) => p.datasets.find((d) => d.id === c.dataset)?.state === "here";
-    const s = p.subjects.find((x) => x.drawn === "box" && p.captures.some((c) => c.scene === x.scene && here(c) && !p.labelings.some((l) => l.capture === c.id) && !p.proposals.some((q) => q.capture === c.id)));
+    const s = p.subjects.find((x) => p.labelings.find((l) => l.subject === x.id)?.shape === "box" && p.captures.some((c) => c.scene === x.scene && here(c) && !p.labelings.some((l) => l.capture === c.id) && !p.proposals.some((q) => q.capture === c.id)));
     const c = s && p.captures.find((x) => x.scene === s.scene && here(x) && !p.labelings.some((l) => l.capture === x.id) && !p.proposals.some((q) => q.capture === x.id));
     const other = p.people.find((x) => x.id !== p.me);
     return s && c && other ? { to: { page: "annotate/image", of: `${c.id}-1`, subject: s.id }, other: other.name, me: p.people.find((x) => x.id === p.me)?.name ?? "" } : null;

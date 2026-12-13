@@ -26,7 +26,7 @@ export function editedAt(p: Program, l: Labeling, i: number, n: number): Edited 
   const was = next?.was?.find(([k]) => k === key);
   const then = next ? changed(p, { edited: new Map(was?.[1] ? [[key, was[1]]] : []) }) : p;
   const later = l.versions.filter((v) => v.n > n).flatMap((v) => changesOf(l, v.n)).filter((x) => whereOf(x.id)[1] === i);
-  if (s.drawn === "whole image") { const on = wholeValue(then, c, image, s, null); return { whole: on < 0 ? null : later.length ? nextValue(s, s.values[on].id) : s.values[on].id }; }
+  if (l.shape === "whole image") { const on = wholeValue(then, c, image, s, null); return { whole: on < 0 ? null : later.length ? nextValue(s, s.values[on].id) : s.values[on].id }; }
   const labels = later.reduce((all: Shape[], x) => {
     const k = Math.floor(x.at * all.length);
     return x.what === "removed" ? all : all.flatMap((y, at) => (at !== k ? [y] : x.what === "added" ? [] : [{ ...y, value: nextValue(s, y.value) }]));

@@ -2,7 +2,7 @@ import { between, type Day, yearOf } from "./dates";
 import { captureYear, index, levelsOf, shownOn } from "./look-up";
 import { editedOn, once } from "./memo";
 import { noise, seedOf, spread } from "./rand";
-import type { Capture, Image, Model, Plant, Program, Subject, Trait } from "./types";
+import type { Capture, Image, Model, Plant, Program, Subject, Trait, Drawn } from "./types";
 
 /** What is there to be seen, and what a model makes of it. The truth of a plant is worked out from its accession, its
  *  family and itself; an image shows that truth; a model reads the image with the error its score says. */
@@ -72,10 +72,10 @@ export function seenOn(p: Program, c: Capture, image: Image, s: Subject): Seen {
 }
 
 /** The same as people labeled it, which is what they changed where they did. */
-export function toldOn(p: Program, c: Capture, image: Image, s: Subject): Seen {
+export function toldOn(p: Program, c: Capture, image: Image, s: Subject, shape: Drawn = s.lies): Seen {
   const own = editedOn(p, image.id, s.id);
-  if (own?.whole !== undefined) return { n: own.whole === null ? 0 : 1, by: s.values.map((v) => (v.id === own.whole ? 1 : 0)) };
-  if (own?.labels) return { n: own.labels.length, by: s.values.map((v) => own.labels?.filter((x) => x.value === v.id).length ?? 0) };
+  if (own?.whole !== undefined && (shape === "whole image" || !own.labels)) return { n: own.whole === null ? 0 : 1, by: s.values.map((v) => (v.id === own.whole ? 1 : 0)) };
+  if (own?.labels && shape !== "whole image") return { n: own.labels.length, by: s.values.map((v) => own.labels?.filter((x) => x.value === v.id).length ?? 0) };
   return seenOn(p, c, image, s);
 }
 
@@ -90,7 +90,7 @@ function onePlant(p: Program, c: Capture, image: Image, s: Subject, plant: Plant
     const turning = Math.min(n - last, Math.round(n * shareOn(p, s, plant, c.day) * (1 - shareOn(p, s, plant, c.day)) * 1.6));
     return { n, by: s.scene === "branch" ? [n - last - turning, turning, last] : [n - last, last, 0] };
   }
-  if (s.drawn === "whole image") {
+  if (s.lies === "whole image") {
     const t = p.traits.find((x) => x.subject === s.id);
     if (!t) return { n: 0, by: [] };
     const n = truthOf(p, t, plant, year);
@@ -113,7 +113,7 @@ function onePlant(p: Program, c: Capture, image: Image, s: Subject, plant: Plant
   }
   const there = traitOn(p, s, "presence");
   if (there) {
-    const rated = p.subjects.find((x) => x.scene === s.scene && x.crop === s.crop && x.drawn === "whole image");
+    const rated = p.subjects.find((x) => x.scene === s.scene && x.crop === s.crop && x.lies === "whole image");
     const has = rated ? onePlant(p, c, image, rated, plant, at).by[0] === 0 : truthOf(p, there, plant, year) > 0;
     return whole(has ? 1 + Math.floor(noise(seed(plant.id), 5) * 3) : 0);
   }
@@ -127,7 +127,7 @@ export function foundOn(p: Program, c: Capture, image: Image, s: Subject, model:
     const seen = seenOn(p, c, image, s);
     const weak = 1 - model.score;
     const dice = noise(seed(image.id), seed(model.id));
-    if (s.drawn === "whole image") {
+    if (s.lies === "whole image") {
       const on = seen.by.findIndex((n) => n > 0);
       const turned = on >= 0 && dice < weak * 1.1 ? 1 : 0;
       const to = turned ? (on === 0 ? 1 : on - 1) : on;
@@ -143,4 +143,6 @@ export function foundOn(p: Program, c: Capture, image: Image, s: Subject, model:
 }
 
 /** How far a model's size of a plant's thing is off, as a share of it. */
-export const sizeError = (image: string, model: Model | null): number => spread(seed(image), model ? seed(model.id) : 1, 9) * (model ? (1 - model.score) * 0.62 : 0.01);
+export const sizeError = (image: string, model: Model | null): number => (model?.task === "detection" ? BOXED : 0) + spread(seed(image), model ? seed(model.id) : 1, 9) * (model ? (1 - model.score) * 0.62 : 0.01);
+/** How much larger a thing is by its box than by its outline, as a share of it. */
+const BOXED = 0.06;

@@ -1,3 +1,4 @@
+import { isWhole, taskOf, shapeOf, TASKS } from "./tasks";
 import type { To } from "../app/here";
 import { type Day, day, later } from "./dates";
 import { cameraOf, datasetOf, imageId } from "./images";
@@ -143,7 +144,7 @@ function positions(p: Program): Offer[] {
 }
 
 function labelsFile(p: Program): Offer[] {
-  const s = p.subjects.find((x) => x.drawn !== "whole image" && p.captures.some((c) => c.scene === x.scene));
+  const s = p.subjects.find((x) => !isWhole(p, x) && p.captures.some((c) => c.scene === x.scene));
   const c = s && (p.captures.find((x) => x.scene === s.scene && cropOn(p, x) === s.crop && !p.labelings.some((l) => l.capture === x.id && l.subject === s.id)) ?? p.captures.find((x) => x.scene === s.scene));
   if (!s || !c) return [{ id: "labels", name: "labels.json", folder: false, about: "COCO", from: "computer", on: ["annotate/labels"], finds: [{ words: "labels", n: 412 }], asks: [], why: "None of its images is here", take: () => ({ more: {}, of: ref("page", "labels"), to: { page: "annotate/labels" } }) }];
   const images = Array.from({ length: Math.min(30, c.count) }, (_, i) => Math.floor((i * c.count) / Math.min(30, c.count)));
@@ -155,7 +156,7 @@ function labelsFile(p: Program): Offer[] {
       const of = had?.id ?? `l-${s.id}-${c.id}`;
       const more = [...new Set([...(had?.images ?? []), ...images])];
       const labelings = had ? p.labelings.map((l) => (l === had ? { ...l, images: more, strange: 2, versions: [...l.versions, { n: l.versions.length + 1, by: p.me ?? "", on: p.today, changed: more.length - l.images.length }] } : l))
-        : [...p.labelings, { id: of, subject: s.id, capture: c.id, images, completed: images.length, by: p.me ?? "", on: p.today, byAgent: [], versions: [{ n: 1, by: p.me ?? "", on: p.today, changed: 0 }], seconds: 0, strange: 2 }];
+        : [...p.labelings, { id: of, subject: s.id, capture: c.id, shape: shapeOf(p, s), images, completed: images.length, by: p.me ?? "", on: p.today, byAgent: [], versions: [{ n: 1, by: p.me ?? "", on: p.today, changed: 0 }], seconds: 0, strange: 2 }];
       return { more: { labelings }, of: ref("labeling", of), to: { page: "annotate/labels", of } };
     },
   }];
@@ -197,7 +198,7 @@ function models(p: Program): Offer[] {
         const own = p.traits.find((x) => x.subject === of?.id) ?? t;
         const n = Math.max(0, ...p.models.filter((m) => m.subject === of?.id).map((m) => m.n)) + 1;
         const id = `m-${of?.id}-${n}`;
-        return { more: { models: [...p.models, { id, n, trait: own?.id ?? "", subject: of?.id ?? "", run: null, architecture: "Faster R-CNN, ResNet-50", on: p.today, by: p.me ?? "", from: record ? "model-2025" : "outside", record, inUse: false, state: "here", score: 0.81, size: 168 }] }, of: ref("model", id), to: { page: "training/models", of: id } };
+        return { more: { models: [...p.models, { id, n, trait: own?.id ?? "", subject: of?.id ?? "", task: of ? taskOf(shapeOf(p, of), own?.kind) : "detection", run: null, architecture: TASKS[of ? taskOf(shapeOf(p, of), own?.kind) : "detection"].model, on: p.today, by: p.me ?? "", from: record ? "model-2025" : "outside", record, inUse: false, state: "here", score: 0.81, size: 168 }] }, of: ref("model", id), to: { page: "training/models", of: id } };
       },
     };
   });

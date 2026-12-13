@@ -30,7 +30,7 @@ export function stepOf(p: Program, t: Trait): Step | null {
   if (!captures.length) return { says: "No images of it are here yet", does: "Import" };
   const done = p.labelings.filter((l) => l.subject === t.subject).reduce((n, l) => n + l.completed, 0);
   if (m.how === "people") {
-    if (!done) return { says: s?.drawn === "whole image" ? "None of its images has been rated" : "None of its images has been labeled and completed", does: "Annotate", on };
+    if (!done) return { says: m.shape === "whole image" ? "None of its images has been rated" : "None of its images has been labeled and completed", does: "Annotate", on };
     return p.plants.length ? { says: "Its images are matched to no plants", does: "Match plants" } : { says: "Its images wait for an orchard, whose plants they are matched to", does: "Add orchard" };
   }
   const models = p.models.filter((x) => x.subject === t.subject && x.record && x.state === "here");

@@ -43,8 +43,8 @@ const sizeNow = (seat: Seat): Promise<[number, number]> => seat.page.evaluate(()
 /** An image with labels of a subject that is drawn one way, or nothing where the program has none. */
 export const labeled = (seat: Seat, drawn: string, values = 0): Promise<To | null> => seat.page.evaluate(([how, least]) => {
   const { program: p } = window.mockup.app.getState();
-  const of = p.subjects.filter((s) => s.drawn === how && s.values.length >= Number(least)).map((s) => s.id);
-  const l = p.labelings.find((x) => of.includes(x.subject) && !x.byAgent.length && !x.second?.open) ?? p.labelings.find((x) => of.includes(x.subject));
+  const of = p.labelings.filter((x) => x.shape === how && (p.subjects.find((s) => s.id === x.subject)?.values.length ?? 0) >= Number(least));
+  const l = of.find((x) => !x.byAgent.length && !x.second?.open) ?? of[0];
   return l ? { page: "annotate/image", of: `${l.capture}-${l.images[3] + 1}`, subject: l.subject } : null;
 }, [drawn, values] as [string, number]);
 const done = (seat: Seat): Promise<number> => seat.page.evaluate(() => window.mockup.app.getState().past.length);
@@ -160,7 +160,7 @@ const DO: Record<string, Doing> = {
   async 6(at) {
     const { me, seat, part } = at;
     if (at.program === "empty") await stop(at, NO_IMAGES, "Import");
-    const to = await seat.ask((p) => { const l = p.labelings.find((x) => x.byAgent.length && !p.proposals.some((q) => q.capture === x.capture && q.subject === x.subject && q.images.includes(x.byAgent[0])) && p.subjects.find((s) => s.id === x.subject)?.drawn !== "whole image"); const q = p.proposals.find((x) => !x.removed && p.subjects.find((s) => s.id === x.subject)?.drawn !== "whole image"); return l ? { page: "annotate/image", of: `${l.capture}-${l.byAgent[0] + 1}`, subject: l.subject } : q ? { page: "annotate/image", of: `${q.capture}-${q.images[0] + 1}`, subject: q.subject } : null; });
+    const to = await seat.ask((p) => { const l = p.labelings.find((x) => x.byAgent.length && !p.proposals.some((q) => q.capture === x.capture && q.subject === x.subject && q.images.includes(x.byAgent[0])) && x.shape !== "whole image"); const q = p.proposals.find((x) => !x.removed && p.labelings.find((l) => l.subject === x.subject)?.shape !== "whole image"); return l ? { page: "annotate/image", of: `${l.capture}-${l.byAgent[0] + 1}`, subject: l.subject } : q ? { page: "annotate/image", of: `${q.capture}-${q.images[0] + 1}`, subject: q.subject } : null; });
     if (!to) return stop(at, { page: "annotate/queue" }, "Auto-annotate");
     await me.open(to);
     const open = (await items(seat)).filter((x) => x.open && x.by === "agent").length;
@@ -205,7 +205,7 @@ const DO: Record<string, Doing> = {
     const { me, seat, part } = at;
     if (at.program === "empty") await stop(at, NO_IMAGES, "Import");
     await me.open(await seat.ask((p) => {
-      const s = p.subjects.find((x) => x.drawn !== "whole image" && p.labelings.some((l) => l.subject === x.id));
+      const s = p.subjects.find((x) => p.labelings.some((l) => l.subject === x.id && l.shape !== "whole image"));
       const had = (c: { id: string }) => p.labelings.filter((l) => l.capture === c.id && l.subject === s?.id).flatMap((l) => l.images);
       const c = p.captures.find((x) => x.scene === s?.scene && had(x).length < x.count);
       return { page: "annotate/image", of: `${c?.id}-${[...Array(c?.count ?? 0).keys()].findIndex((i) => c && !had(c).includes(i)) + 1}`, subject: s?.id };
@@ -295,7 +295,7 @@ const DO: Record<string, Doing> = {
   async 11(at) {
     const { me, seat, part } = at;
     if (at.program === "empty") await stop(at, NO_IMAGES, "Import");
-    const to = await seat.ask((p) => { const q = p.proposals.filter((x) => !x.removed && p.subjects.find((s) => s.id === x.subject)?.drawn !== "whole image").pop(); return q ? { page: "annotate/image", of: `${q.capture}-${q.images[0] + 1}`, subject: q.subject } : null; });
+    const to = await seat.ask((p) => { const q = p.proposals.filter((x) => !x.removed && p.labelings.find((l) => l.subject === x.subject)?.shape !== "whole image").pop(); return q ? { page: "annotate/image", of: `${q.capture}-${q.images[0] + 1}`, subject: q.subject } : null; });
     if (!to) return stop(at, { page: "annotate/image" }, "Auto-annotate");
     await me.open(to);
     const first = (await items(seat)).find((x) => x.open) as Item;
@@ -369,7 +369,7 @@ const DO: Record<string, Doing> = {
     const { me, seat, part } = at;
     if (at.program === "empty") await stop(at, NO_IMAGES, "Import");
     if (at.program === "small") await stop(at, NO_IMAGES, "Auto-annotate");
-    const to = await seat.ask((p) => { const x = p.inferences.find((y) => p.subjects.find((s) => s.id === p.models.find((m) => m.id === y.model)?.subject)?.drawn === "polygon") as { captures: string[]; model: string }; return { page: "annotate/image", of: `${x.captures[0]}-5`, subject: p.models.find((m) => m.id === x.model)?.subject }; });
+    const to = await seat.ask((p) => { const x = p.inferences.find((y) => p.models.find((m) => m.id === y.model)?.task === "segmentation") as { captures: string[]; model: string }; return { page: "annotate/image", of: `${x.captures[0]}-5`, subject: p.models.find((m) => m.id === x.model)?.subject }; });
     await me.open(to);
     const first = (await items(seat)).find((x) => x.open && x.layer === "predictions") as Item;
     me.holds("a mask is not drawn as a polygon", first?.points.length > 4);

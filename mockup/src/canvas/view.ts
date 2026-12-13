@@ -1,26 +1,27 @@
 import type { Here, To } from "../app/here";
 import { go, turn, useApp } from "../app/store";
-import { type Capture, type Image, imageOf, index, isOpen, type Item, itemAt, itemsIn, type Layer, layersOn, openFlag, personName, type Program, type Subject, type Waiting } from "../program";
+import { type Capture, type Image, imageOf, index, isOpen, type Item, itemAt, itemsIn, type Layer, layersOn, openFlag, personName, type Program, type Subject, type Waiting, type Drawn, shapeOf } from "../program";
 import { firstImage, subjectOn, viewOf } from "../states";
 import type { Canvas, Draft, Tool } from "./state";
 
 /** What the canvas has in front of it: the image, its subject, its layers and its items. */
 
-export interface Front { p: Program; image: Image; c: Capture; s: Subject; whole: boolean; layers: Layer[]; items: Item[]; item: Item | undefined }
-export function frontOf(p: Program, here: Here, canvas: Pick<Canvas, "added" | "out" | "sure">): Front | null {
+export interface Front { p: Program; image: Image; c: Capture; s: Subject; /** The shape it is being labeled in. */ shape: Drawn; whole: boolean; layers: Layer[]; items: Item[]; item: Item | undefined }
+export function frontOf(p: Program, here: Here, canvas: Pick<Canvas, "added" | "out" | "sure" | "as">): Front | null {
   const image = imageOf(p, here.of ?? firstImage(p, viewOf(p, here)) ?? "");
   const c = image && index(p).capture.get(image.capture);
   const s = image && subjectOn(p, image, here.subject);
   if (!image || !c || !s) return null;
   const layers = layersOn(p, c, image, s, canvas.added, canvas.out).map((l) => (l.kind === "predictions" && canvas.sure > 0.5 ? { ...l, shapes: l.shapes.filter((x) => (x.sure ?? 1) >= canvas.sure) } : l));
   const items = itemsIn(layers);
-  return { p, image, c, s, whole: s.drawn === "whole image", layers, items, item: itemAt(items, here.at) };
+  const shape = canvas.as?.subject === s.id ? canvas.as.shape : shapeOf(p, s);
+  return { p, image, c, s, shape, whole: shape === "whole image", layers, items, item: itemAt(items, here.at) };
 }
 let last: { of: unknown[]; is: Front | null } = { of: [], is: null };
 /** The same for what is on the screen now, worked out once until that changes. */
 export function front(): Front | null {
   const { program, here, canvas } = useApp.getState();
-  const of = [program, here, canvas.added, canvas.out, canvas.sure];
+  const of = [program, here, canvas.added, canvas.out, canvas.sure, canvas.as];
   if (of.some((x, i) => x !== last.of[i])) last = { of, is: here.page === "annotate/image" ? frontOf(program, here, canvas) : null };
   return last.is;
 }
