@@ -76,7 +76,7 @@ function ownNames(listed: Set<string>, written: Set<string>, flags: string): Reg
   const take = (x: unknown): void => {
     if (typeof x === "string") out.add(x);
     else if (Array.isArray(x)) x.forEach(take);
-    else if (x && typeof x === "object") for (const [key, y] of Object.entries(x)) if (!/^(id|crop|kind|lies|scene|how|file|label|subject|value|of|plant)$/.test(key)) take(y);
+    else if (x && typeof x === "object") for (const [key, y] of Object.entries(x)) if (!/^(id|crop|kind|lies|scene|how|file|label|subject|value|of|means|steps)$/.test(key)) take(y);
   };
   take(JSON.parse(readFileSync(join(LOCAL, "names.json"), "utf8")));
   const plain = (x: string) => (x.toLowerCase().match(/[a-z]+/g) ?? []).every((w) => listed.has(w));
