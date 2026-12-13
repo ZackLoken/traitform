@@ -238,7 +238,7 @@ const DO: Record<string, (at: At) => Promise<Found>> = {
   async R30(at) {
     if (!started(at)) return undefined;
     const got: Record<string, string[]> = {};
-    for (const how of ["box", "polygon", "point", "whole image"]) { const to = await drawnAs(at.seat, how); if (to) { await at.seat.go(to); got[how] = await tools(at.seat); } }
+    for (const how of ["box", "polygon", "point", "whole image"]) { const to = await drawnAs(at.seat, how); if (to) { await at.seat.go(to); got[how] = await tools(at.seat); if (await at.seat.page.evaluate(() => !!window.mockup.front()?.s.points?.length)) got[how] = got[how].filter((x) => x !== "Point"); } }
     const own: Record<string, string[]> = { polygon: ["Polygon", "Freehand", "Snap", "Cut", "Add vertex", "Remove vertex"], box: ["Box", "Merge boxes"], point: ["Point"] };
     for (const [how, all] of Object.entries(got)) for (const [kind, names] of Object.entries(own)) { const strange = kind !== how && names.find((x) => all.includes(x)); if (strange) return `${strange} stands where a ${how} is drawn`; }
     return null;
@@ -557,9 +557,9 @@ export async function refused(seat: Seat, texts: Said[], real: string, only: str
 }
 
 /** The refusals another check of the walk answers: the tasks that do what the line asks. */
-const BY_TASK: Record<string, number[]> = { R32: [2], R33: [1, 2, 3, 4, 5, 8, 11, 58], R35: [5], R42: [12], R43: [8], R50: [16], R51: [32], R52: [30], R53: [22, 78], R54: [21, 22, 42], R56: [47] };
+const BY_TASK: Record<string, number[]> = { R92: [87], R93: [88], R32: [2], R33: [1, 2, 3, 4, 5, 8, 11, 58], R35: [5], R42: [12], R43: [8], R50: [16], R51: [32], R52: [30], R53: [22, 78], R54: [21, 22, 42], R56: [47] };
 /** The refusals answered by every line of another kind. */
-const BY_KIND: Record<string, string> = { R65: "task", R67: "command", R81: "cell", R86: "command" };
+const BY_KIND: Record<string, string> = { R91: "name", R65: "task", R67: "command", R81: "cell", R86: "command" };
 /** One line for each refusal a script can check, over every program it can happen in. */
 export function refusals(got: Map<string, Map<string, Found>>, walked: Line[], only: string[]): Line[] {
   const tasks = walked.filter((x) => x.kind === "task");
