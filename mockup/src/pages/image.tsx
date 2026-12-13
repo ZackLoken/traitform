@@ -12,7 +12,7 @@ import { Picture } from "../draw/Picture";
 import { answersOn, type Capture, lowestShown, captureYear, day, imagesOfPlant, lastStep, ratedByPeople, resultOf, sayRated, imageAt, imageOf, index, type Item, labelingOn, type Layer, nameOf, notShown, openFlag, orchardName, PALETTE, personName, plantImages, plotName, type Program, ref, type Subject, whereOf, toldTo, askedOf, isApart, valueName, areasOf, mapsIn, type Orchard, type Raster, imageId, shapeOf, SHAPES } from "../program";
 import { asksFor, firstImage, ofPage, ofThing, type State, stepToSubject } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
-import { Row, useHand } from "../ui/parts";
+import { Chain, Row, useHand } from "../ui/parts";
 import { Command, Facts, Name, Needs, Says, Who } from "../ui/said";
 import { count, several, upper } from "../words";
 import { Empty, Next, useAll } from "./kit";
@@ -210,6 +210,10 @@ function ItemProps({ f, item, states }: { f: Front; item: Item; states: State[] 
       {image.plants.length > 1 && on && <Row name="Plant">{item.layer.kind === "labels" ? <Menu label="Plant" className="name" face={<>{plot(on)}<ChevronDown className="i" /></>}>{(close) => image.plants.map((id) => <MenuItem key={id} name={plot(id)} checked={id === on} onPick={() => { close(); reshape(x.id, { plant: id }); }} />)}</Menu> : plot(on)}</Row>}
       {one && <FlagText id={one.id} text={one.text} by={personName(p, one.by)} />}
       <div className="told col-told">{states.map((z) => <Says key={z.key} s={z} />)}</div>
+      {(() => { const l = item.layer.kind === "labels" ? labelingOn(p, image.id, s.id) : null; const read = item.layer.kind === "predictions" && item.layer.model ? p.inferences.filter((y) => y.model === item.layer.model?.id && y.captures.includes(image.capture)).slice(-1)[0] : undefined; const offered = item.layer.kind === "proposals" ? p.proposals.find((q) => q.id === item.layer.id) : undefined; return <>
+        <Chain name="Source" all={[ref("image", image.id), ...(l ? [ref("labeling", l.id)] : []), ...(read ? [ref("inference", read.id)] : item.layer.model ? [ref("model", item.layer.model.id)] : []), ...(offered ? [ref("proposals", offered.id)] : [])]} p={p} />
+        <Chain name="Used by" all={l ? p.runs.filter((r) => r.labelings.includes(l.id)).map((r) => ref("run", r.id)) : []} p={p} />
+      </>; })()}
     </>
   );
 }
@@ -229,6 +233,8 @@ function ImageProps({ f }: { f: Front }) {
       <Row name="Subject"><Name of={ref("subject", f.s.id)} /></Row>
       <Row name="Orchard">{c.orchard ? <Name of={ref("orchard", c.orchard)}>{orchardName(p, c.orchard)}</Name> : "None yet"}</Row>{r ? <><Row name="Flight"><Name of={ref("flight", r.flight)} /></Row><Row name="Scale">{`${r.cm} cm per pixel`}</Row><Row name="Coordinate system">{r.map ?? "Not stated"}</Row></> : <Row name="Camera"><Name of={ref("camera", c.camera)} /></Row>}<Row name="Taken by"><Name of={ref("person", c.by)} /></Row>
       {own && <FlagText id={own.id} text={own.text} by={personName(p, own.by)} />}
+      <Chain name="Source" all={[ref("capture", c.id), ...image.plants.map((x) => ref("plant", x))]} p={p} />
+      <Chain name="Used by" all={[...p.labelings.filter((l) => l.capture === c.id && l.images.includes(image.i)).map((l) => ref("labeling", l.id)), ...p.inferences.filter((x) => x.captures.includes(c.id)).map((x) => ref("inference", x.id))]} p={p} />
     </>
   );
 }

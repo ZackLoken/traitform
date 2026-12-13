@@ -782,3 +782,4 @@ textarea.typed { height: auto; padding: 9px 11px; resize: vertical; font: inheri
 .fields figcaption { padding: 2px 8px; color: var(--soft); }
 .end-lead { color: var(--faint); margin: 0 4px 0 8px; }
 .nowrap { white-space: nowrap; }
+.change-of { display: flex; flex-direction: column; gap: 8px; padding: 16px; }

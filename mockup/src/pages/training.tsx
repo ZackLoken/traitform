@@ -31,6 +31,8 @@ const refFor = (x: Tried) => ref(isSweep(x) ? "sweep" : "run", x.id);
 const isGoing = (r: Run): boolean => r.state === "running" || r.state === "stopping";
 const bestOf = (x: Tried): number => (isSweep(x) ? Math.max(0, ...x.trials.map((t) => t.score)) : x.score);
 /** How many images a run learned from. */
+/** What a list of runs or models says where their tasks differ. */
+const MIXED = "Each score is the measure of its task; the scores of one task and another are not the same score";
 const learned = (p: Program, r: Run): number => countSides(sidesOf(p, learnsOf(r))).Training;
 
 export function Runs() {
@@ -43,8 +45,9 @@ export function Runs() {
     <div className="two">
       <div className="col">
         <Head states={states} />
+        {new Set(rows.filter((r) => !isSweep(r)).map((r) => (r as Run).task)).size > 1 && <p className="soft note-in">{MIXED}</p>}
         <List<Tried> label="Run" rows={rows} refOf={refFor} states={states} hand={x.id} columns={[
-          { name: "Trait", get: (r) => <TraitOf id={r.trait} /> }, { name: "Task", get: (r) => (isSweep(r) ? "" : upper(r.task)) }, { name: "Score", get: (r) => ((isSweep(r) ? !r.trials.length : !r.curve.length) ? "" : <span className="with-bar"><Bar share={bestOf(r)} /><i>{bestOf(r).toFixed(2)}</i></span>) },
+          { name: "Trait", get: (r) => <TraitOf id={r.trait} /> }, { name: "Task", get: (r) => (isSweep(r) ? "" : upper(r.task)) }, { name: "Score", get: (r) => ((isSweep(r) ? !r.trials.length : !r.curve.length) ? "" : <span className="with-bar"><Bar share={bestOf(r)} /><i>{`${bestOf(r).toFixed(2)}${isSweep(r) ? "" : ` ${MEASURE[r.task]}`}`}</i></span>) },
           { name: "Time", n: true, get: (r) => (isSweep(r) ? `${r.trials.length} runs` : sayMinutes((r.minutes * r.epoch) / r.epochs)) }, { name: "By", get: (r) => <Who id={r.by} /> }, { name: "Day", get: (r) => day(r.on) },
         ]} />
       </div>
@@ -265,8 +268,9 @@ export function Models() {
     <div className="two">
       <div className="col">
         <Head states={states} />
+        {new Set(rows.map((x) => x.task)).size > 1 && <p className="soft note-in">{MIXED}</p>}
         <List<Model> label="Model" rows={rows} refOf={(x) => ref("model", x.id)} states={states} hand={m.id} columns={[
-          { name: "Trait", get: (x) => <TraitOf id={x.trait} /> }, { name: "Task", get: (x) => upper(x.task) }, { name: "Score", get: (x) => <span className="with-bar"><Bar share={x.score} /><i>{x.score.toFixed(2)}</i></span> }, { name: "Trained on", n: true, get: (x) => { const r = index(p).run.get(x.run ?? ""); return r ? count(learned(p, r)) : ""; } }, { name: "In use", get: (x) => (x.inUse ? "Yes" : "") }, { name: "Evaluation", get: (x) => <ModelTrust p={p} m={x} /> },
+          { name: "Trait", get: (x) => <TraitOf id={x.trait} /> }, { name: "Task", get: (x) => upper(x.task) }, { name: "Score", get: (x) => <span className="with-bar"><Bar share={x.score} /><i>{`${x.score.toFixed(2)} ${MEASURE[x.task]}`}</i></span> }, { name: "Trained on", n: true, get: (x) => { const r = index(p).run.get(x.run ?? ""); return r ? count(learned(p, r)) : ""; } }, { name: "In use", get: (x) => (x.inUse ? "Yes" : "") }, { name: "Evaluation", get: (x) => <ModelTrust p={p} m={x} /> },
         ]} />
       </div>
       <Panel of={ref("model", m.id)} picture={worst && <Picture id={worst.id} wide={420} subject={s.id}><Both p={p} id={worst.id} s={s} m={m} /></Picture>}>
@@ -334,7 +338,7 @@ export function Model_() {
       <Panel of={ref("model", m.id)} title={<TraitOf id={m.trait} />}>
         {here.find && <div className="acts-in"><Command name="Find similar" on={ref("image", here.find)} /></div>}
         <div className="told col-told">{ofThing(states, ref("page", "data")).map((x) => <Says key={x.fills.name as string} s={x} plain />)}</div>
-        {all.length > 0 && <Section name="Evaluated on">{sides.map((x) => { const own = all.filter((y) => y.side === x); return x === "Holdout" && !isJudged(p, m.id) ? <div key={x} className="run-row"><span>{x}</span><i className="faint">Not evaluated</i></div> : <div key={x} className="run-row"><span>{x}</span><i>{`${Math.round(rightOn(own) * 100)}%`}</i><Bar share={rightOn(own)} tone={SIDE_HUES[x]} /></div>; })}{agree !== null && <div className="run-row"><span>Two people</span><i>{`${Math.round(agree * 100)}%`}</i><Bar share={agree} tone="#a3a3a0" /></div>}</Section>}
+        {all.length > 0 && <Section name="Evaluated on">{sides.map((x) => { const own = all.filter((y) => y.side === x); return x === "Holdout" && !isJudged(p, m.id) ? <div key={x} className="run-row"><span>{x}</span><i className="faint">Not evaluated</i></div> : <div key={x} className="run-row"><span>{x}</span><i>{rightOn(own).toFixed(2)}</i><Bar share={rightOn(own)} tone={SIDE_HUES[x]} /></div>; })}{agree !== null && <div className="run-row"><span>Two people</span><i>{agree.toFixed(2)}</i><Bar share={agree} tone="#a3a3a0" /></div>}</Section>}
         {groups.length > 0 && <Section name={`Where its ${count(errors)} errors are`}>{groups.map(([id, name, n]) => <div key={id} className="run-row"><button type="button" className="link" data-to="training/model" onClick={() => turn({ at: "errors", by: `all/${id}` })}>{name}</button><i>{count(n)}</i><Bar share={n / errors} /></div>)}</Section>}
         {keyed.length > 0 && <Row name="Keypoints off">{`${keyedMean.toFixed(1)} mm on average, ${count(keyed.reduce((k, x) => k + x.n, 0))} keypoints on validation images`}</Row>}
         {keyed.length > 0 && <Section name="Keypoints furthest off">{keyed.slice(0, 3).map((x) => <figure key={x.id}><Picture id={x.id} wide={320} subject={s.id} /><figcaption><Shot id={x.id} /><span>{`${x.mm.toFixed(1)} mm off`}</span></figcaption></figure>)}</Section>}

@@ -1,5 +1,5 @@
 import { SIZES } from "../design";
-import { type Day, later, TODAY } from "./dates";
+import { type Day, later, SEASON, TODAY } from "./dates";
 import { cropOf, plantField } from "./field";
 import { cameraOf, captureOf, datasetOf } from "./images";
 import { methodOf, subjectsOf, traitsOf } from "./meaning";
@@ -62,7 +62,7 @@ export function smallProgram(names: Names): Program {
   }, 0);
   const p: Program = {
     ...base, ...field, subjects, traits, captures: [c],
-    projects: [{ ...base.projects[0], crops: [named.name], orchards: 1, images: c.count }],
+    projects: [{ ...base.projects[0], crops: [named.name], orchards: 1, images: c.count, yearStarts: SEASON, units: "metric" }],
     cameras: [cameraOf("k1", names.cameras.phone, [3200, 2400])],
     datasets: [datasetOf("d1", names.datasets.small[0], "This computer", [named.id], later(on, 1))],
     methods: traits.map((t, i) => methodOf(t, names.smallTraits[i], [], subjects, null, 1, { by: "p1", on: "2026-07-14" })),

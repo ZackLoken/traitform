@@ -57,4 +57,5 @@ export const ON_PAGE: Record<string, string[]> = {
   "training/new": ["All parameters", "Reset"], "inference/new": ["All parameters", "Reset"],
   "project/plan": ["Edit step", "Add step", "Remove step", "Add instruction"],
   "annotate/subjects": ["Change color", "Compare"],
+  "project/trait": ["Import", "Ask Agent"],
 };

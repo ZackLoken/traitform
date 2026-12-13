@@ -42,7 +42,8 @@ function labelings(p: Program, a: Half, b: Half, at: number): Beside | null {
   const later = !c || !lit || c.what !== "removed" ? shapes : shapes.filter((x) => x !== lit);
   return {
     a: `Version ${one}`, b: `Version ${two}`,
-    left: c && <Labeled p={p} s={s} id={c.id} shapes={one < two ? earlier : later} lit={c.what === "changed" ? other : lit} gone={c.what === "removed"} />, right: c && <Labeled p={p} s={s} id={c.id} shapes={one < two ? later : earlier} lit={lit} />,
+    left: c && <Labeled p={p} s={s} id={c.id} shapes={c.what === "removed" ? earlier : later} lit={lit} gone={c.what === "removed"} />,
+    right: c && lit && <div className="change-of"><p><b>{upper(c.what)}</b>{` on ${nameOf(p, ref("image", c.id)).split(",")[0]}, version ${Math.max(one, two)}`}</p><p>{c.what === "changed" ? `${s.values.find((v) => v.id === other?.value)?.name ?? ""} to ${s.values.find((v) => v.id === lit.value)?.name ?? ""}` : (s.values.find((v) => v.id === lit.value)?.name ?? s.name)}</p><p className="soft">{c.what === "removed" ? "Drawn dashed where it was" : "Marked on the image"}</p></div>,
     rows: [["By", person(one), person(two)], ["Labels", count(labelsIn(p, l).n - tally("added") + tally("removed")), count(labelsIn(p, l).n)], ["Added", "", tally("added") || null], ["Removed", "", tally("removed") || null], ["Changed value", "", tally("changed") || null]],
     over: <div className="chips wrap">{all.map((x, i) => <button type="button" key={`${x.id}${i}`} aria-pressed={x === c} className={`chip ${x === c ? "on" : ""}`} onClick={() => turn({ find: String(i) }, true)}>{nameOf(p, ref("image", x.id)).split(",")[0]}<i className="count">{x.what}</i></button>)}</div>,
     rests: usedBy(p, ref("labeling", l.id)),

@@ -3,7 +3,7 @@ import { reached, VARIED } from "./going";
 import { trains } from "./params";
 import { TASKS, taskOf, finds } from "./tasks";
 import { SIZES } from "../design";
-import { type Day, later, TODAY } from "./dates";
+import { type Day, later, SEASON, TODAY } from "./dates";
 import { cropOf, plantField, type Planting } from "./field";
 import { cameraOf, captureOf, datasetOf, layPhotos, traysOf, type Visit } from "./images";
 import { captureYear, index, showing } from "./look-up";
@@ -109,7 +109,7 @@ export function largeField(names: Names, photos: Photo[]): Program {
     datasets: names.datasets.large.map(([name, of], i) => datasetOf(`d${i + 1}`, name, i % 2 ? "Field drive" : "Lab drive", of, "2026-11-10")),
     photos: layPhotos(photos, captures, { branch: [2, 0, 1, 0, 1, 0, 2, 0, 2, 0], fruit: [2, 2] }),
     projects: [
-      { ...base.projects[0], place: "Lab drive", crops: crops.map((c) => c.name), orchards: field.orchards.length, images: size.images },
+      { ...base.projects[0], place: "Lab drive", crops: crops.map((c) => c.name), orchards: field.orchards.length, images: size.images, yearStarts: SEASON, units: "metric", copied: "2026-11-09" },
       ...names.otherProjects.map(([name, c, orchards, images], i) => ({
         id: `other${i + 1}`, name, place: names.places[i % 3], crops: c, orchards, images, opened: later(TODAY, -(9 + i * 23)),
         ...(i === 4 ? { state: "archived" as const, since: "2026-03-30" } : { state: "here" as const }),

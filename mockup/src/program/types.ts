@@ -27,6 +27,8 @@ export interface Person { id: string; name: string; team: string; maySend: boole
 export interface ProjectRow {
   id: string; name: string; place: string; crops: string[]; orchards: number; images: number; opened: Day;
   state: "here" | "archived" | "no drive" | "gone" | "elsewhere"; since?: Day; by?: string;
+  /** What a person set: the month and day a year starts, the units, and the day of the last copy of its data. */
+  yearStarts?: string; units?: "metric"; copied?: Day;
 }
 
 export interface Database {

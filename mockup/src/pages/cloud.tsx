@@ -60,7 +60,7 @@ function Plant({ r, o }: { r: Raster; o: Orchard }) {
             {points && r.here && <Menu label="Classify points" command="Classify points">{(close) => [...CLASSES, ["This plant", MINE, ""] as const].map(([name, k]) => <MenuItem key={name} name={name} checked={tool === "Classify points" && kind === k} onPick={() => { close(); paint({ tool: "Classify points", kind: k }); }} />)}</Menu>}
           </div></div>{(refused || HINTS[tool]) && <span className="hint" role="status">{refused || HINTS[tool]}</span>}</>)}
         {view("Slice", null, (w, h) => (r.here ? <Slice w={w} h={h} s={s} lines={now} said={thin && !set && !lines ? "No height" : unread && !lines ? `Proposed ${said}` : said} unseen={unseen ? "Ground not seen here" : null} put={tool === "Move top" ? "top" : tool === "Move ground" ? "ground" : null} onDrag={setDrag} onDrop={(to) => { setDrag(null); setLines(to.top, to.ground); if (tool.startsWith("Move")) paint({ tool: "Select" }); }} onBox={boxed("slice")} /> : null))}
-        {view("From above", `${(s.wide * 2).toFixed(1)} m width`, (w, h) => (r.here ? <Above w={w} h={h} s={s} cut={set?.cut} onCut={tool === "Cut" ? cutOff : undefined} onBox={boxed("above")} /> : null))}
+        {view("From above", null, (w, h) => (r.here ? <Above w={w} h={h} s={s} cut={set?.cut} onCut={tool === "Cut" ? cutOff : undefined} onBox={boxed("above")} /> : null))}
         {view("Orchard", <Name of={ref("orchard", o.id)} />, () => <Field orchard={o} lit={lit} color={(y) => (y.id === id ? "#fff" : p.heights.has(`${y.id}/${year}`) ? HUES[2] : HUES[0])} onPick={(y) => turn({ at: y.id }, true)} />)}
       </div>
       <aside className="panel" data-panel>
@@ -68,6 +68,7 @@ function Plant({ r, o }: { r: Raster; o: Orchard }) {
         <Facts all={page.filter((z) => !asksFor(z))} /><Needs all={page.filter(asksFor)} />
         {traits.map((t) => { const q = value(t); const g = p.references.find((z) => z.trait === t.id && yearOf(z.on) === year)?.rows.find((z) => z.plant === id); const n = lines && t.unit === "m" ? said : q && q.n !== null ? sayValue(p, t, q) : q?.blank === "No value yet" && t.unit === "m" ? `Proposed ${said}` : q?.blank ?? "None"; return <div key={t.id} className="measure"><Name of={ref("trait", t.id)} /><Big n={n} />{q?.blank === "No value yet" && !lines && <Command name="Update results" look="small" on={ref("trait", t.id)} />}<p>{t.means}</p>{g && <Row name="Reference">{sayValue(p, t, { n: g.value })}</Row>}</div>; })}
         {!traits.length && <div className="measure"><span>Height</span><Big n={said} /></div>}
+        <div className="measure"><span>Canopy width</span><Big n={`${(s.wide * 2).toFixed(1)} m`} /><p>Across the canopy, seen from above</p></div>
         {set ? <Row name={set.rejected ? "Rejected by" : "Reviewed by"}><Who id={set.by} />{`, ${day(set.on)}`}</Row> : <Row name="Reviewed">{notRead() ?? "Not yet"}</Row>}
         <Row name="Plants reviewed">{`${count(reviewedIn(p, r))} of ${count(all)}`}</Row>
         <div className="pair"><Command name="Accept" /><Command name="Reject" /></div>

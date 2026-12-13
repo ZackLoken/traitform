@@ -169,9 +169,9 @@ export const sourceOf = (p: Program, r: Ref): Ref[] => {
 };
 /** The links of a part to the whole it is a part of, which are no use of the whole: a capture of its dataset, labels of their subject, a file of its export. */
 const PARTS: Partial<Record<Kind, Kind[]>> = { capture: ["dataset"], labeling: ["subject", "capture"], proposals: ["subject", "capture"], file: ["export"] };
-/** What was made from a thing and uses it, its own parts left out. */
+/** What was made from a thing and uses it, its own parts left out; a dataset is used by what uses its dates. */
 export const usedBy = (p: Program, r: Ref): Ref[] =>
-  once(p, "used by", () => {
+  r.kind === "dataset" ? [...new Map(p.captures.filter((c) => c.dataset === r.id).flatMap((c) => usedBy(p, ref("capture", c.id))).map((x) => [keyOf(x), x])).values()] : once(p, "used by", () => {
     const used = new Map<string, Ref[]>();
     const listed: [Kind, { id: string }[]][] = [
       ["orchard", p.orchards], ["accession", p.accessions], ["capture", p.captures], ["flight", p.flights], ["raster", p.rasters], ["plan", p.capturePlans], ["trait", p.traits], ["method", p.methods], ["labeling", p.labelings], ["proposals", p.proposals],
