@@ -124,29 +124,30 @@ export function pageOf(p: Program, { kind, id }: Ref): To {
   }
 }
 
+const databaseOf = (p: Program, crop?: string): Ref | null => { const db = index(p).crop.get(crop ?? "")?.database; return db ? ref("database", db) : null; };
 /** What each kind of thing rests on. A thing there are tens of thousands of is counted, never listed. */
 const RESTS: Partial<Record<Kind, (p: Program, id: string) => (Ref | null | undefined)[]>> = {
-  orchard: (p, id) => { const o = index(p).orchard.get(id); const db = index(p).crop.get(o?.crops[0] ?? "")?.database; return [db ? ref("database", db) : null]; },
-  plant: (p, id) => { const x = index(p).plant.get(id); return x ? [ref("orchard", x.orchard), x.accession ? ref("accession", x.accession) : null] : []; },
-  accession: (p, id) => { const a = index(p).accession.get(id) as Accession | undefined; return a ? [ref("crop", a.crop), a.family ? ref("family", a.family) : null] : []; },
+  orchard: (p, id) => { const o = index(p).orchard.get(id); return [databaseOf(p, o?.crops[0])]; },
+  plant: (p, id) => { const x = index(p).plant.get(id); return x ? [ref("orchard", x.orchard), x.accession ? ref("accession", x.accession) : null, databaseOf(p, x.crop)] : []; },
+  accession: (p, id) => { const a = index(p).accession.get(id) as Accession | undefined; return a ? [ref("crop", a.crop), a.family ? ref("family", a.family) : null, databaseOf(p, a.crop)] : []; },
   capture: (p, id) => { const c = index(p).capture.get(id); return c ? [ref("dataset", c.dataset), c.orchard ? ref("orchard", c.orchard) : null, ref("camera", c.camera), c.flight ? ref("flight", c.flight) : null] : []; },
   flight: (p, id) => { const f = index(p).flight.get(id); return f ? [ref("dataset", f.dataset), ...f.orchards.map((o) => ref("orchard", o))] : []; },
   image: (_, id) => [ref("capture", whereOf(id)[0])],
   raster: (p, id) => { const r = index(p).raster.get(id); return r ? [ref("flight", r.flight), ref("orchard", r.orchard)] : []; },
   plan: (p, id) => { const x = find(p.capturePlans, id); return x ? [ref("orchard", x.orchard), ...x.traits.map((t) => ref("trait", t))] : []; },
-  crop: (p, id) => { const db = index(p).crop.get(id)?.database; return [db ? ref("database", db) : null]; },
+  crop: (p, id) => [databaseOf(p, id)],
   trait: (p, id) => { const t = index(p).trait.get(id); return t ? [ref("crop", t.crop), t.subject ? ref("subject", t.subject) : null, ...t.of.map((o) => ref("trait", o))] : []; },
   method: (p, id) => { const m = index(p).method.get(id); return m ? [ref("trait", m.trait), m.model ? ref("model", m.model) : null] : []; },
   labeling: (p, id) => { const l = find(p.labelings, id); return l ? [ref("capture", l.capture), ref("subject", l.subject)] : []; },
   proposals: (p, id) => { const q = find(p.proposals, id); return q ? [ref("capture", q.capture), ref("subject", q.subject)] : []; },
-  run: (p, id) => { const r = index(p).run.get(id); return r ? [ref("trait", r.trait), ...r.labelings.map((l) => ref("labeling", l))] : []; },
+  run: (p, id) => { const r = index(p).run.get(id); return r ? [ref("trait", r.trait), ref("subject", r.subject), ...r.labelings.map((l) => ref("labeling", l))] : []; },
   sweep: (p, id) => { const w = find(p.sweeps, id); return w ? [ref("trait", w.trait)] : []; },
   model: (p, id) => { const m = index(p).model.get(id); return m?.run ? [ref("run", m.run)] : []; },
-  inference: (p, id) => { const x = index(p).inference.get(id); return x ? [ref("model", x.model), ...x.captures.map((c) => ref("capture", c))] : []; },
+  inference: (p, id) => { const x = index(p).inference.get(id); return x ? [ref("model", x.model), ref("subject", index(p).model.get(x.model)?.subject ?? ""), ...x.captures.map((c) => ref("capture", c))] : []; },
   evaluation: (p, id) => { const e = find(p.evaluations, id); return e ? [ref("method", e.method), p.references.some((r) => r.id === e.against) ? ref("reference", e.against) : null] : []; },
   reference: (p, id) => { const r = find(p.references, id); return r ? [ref("trait", r.trait)] : []; },
   result: (p, id) => { const m = methodMade(p, id); return [m ? ref("method", m.id) : ref("trait", id), ...(m?.model ? p.inferences.filter((x) => x.model === m.model).map((x) => ref("inference", x.id)) : [])]; },
-  export: (p, id) => { const x = find(p.exports, id); return [x?.of]; },
+  export: (p, id) => { const x = find(p.exports, id); return x ? [x.of, ...(x.of.kind === "result" ? (RESTS.result?.(p, x.of.id) ?? []).slice(0, 2) : [])] : []; },
   selection: (p, id) => { const z = find(p.selections, id); return z ? [ref("plant", z.plant)] : []; },
   agentplan: (p, id) => { const a = find(p.agentPlans, id); return a ? [ref("chat", a.chat), ...a.steps.map((s) => s.on)] : []; },
   file: (p, id) => [find(p.files, id)?.of],

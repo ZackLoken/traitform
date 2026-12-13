@@ -19,6 +19,10 @@ export const CELLS: Cell[] = program.parts.flatMap(({ part, cells, also = [] }) 
 /** What some programs are not offered: a task's number, the programs, and what must be on no page of theirs. */
 export const NOT_OFFERED = Object.entries(program.not_offered).map(([task, x]) => ({ task: Number(task), in: x.in, without: x.without }));
 
+const parts = parse(read("questions/parts.yaml")) as { parts: { name: string; rests_on?: { to: string; may_lack?: string }[] }[] };
+/** What each part is made from, by name. */
+export const LINKS: [from: string, to: string][] = parts.parts.flatMap((x) => (x.rests_on ?? []).filter((y) => y.to !== "any").map((y): [string, string] => [x.name, y.to]));
+
 export interface PageRow { id: string; place: string; name: string; row: string; acts: string[] }
 const screens = parse(read("screens.yaml")) as { pages: PageRow[]; panes: PageRow[] };
 export const PAGES = screens.pages;

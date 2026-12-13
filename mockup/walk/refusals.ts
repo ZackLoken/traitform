@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 
 import type { Line } from "./checks.ts";
-import { PAGES, PARTS, REFUSALS } from "./order.ts";
+import { LINKS, PAGES, PARTS, REFUSALS } from "./order.ts";
 import { person, type Person } from "./person.ts";
 import type { Seat, To } from "./window.ts";
 
@@ -283,8 +283,9 @@ const DO: Record<string, (at: At) => Promise<Found>> = {
     await me.open(to);
     return /Accepted/i.test(await panel()) ? null : "it does not say who ruled on it";
   },
-  async R44({ texts }) {
-    for (const x of texts.filter((y) => y.at.startsWith("key "))) if (words(x.text) > 3) return `an entry of the key says "${x.text}"`;
+  async R44({ seat, texts }) {
+    const own = new Set(await seat.ask((p) => p.subjects.flatMap((s) => s.values.map((v) => v.name.toLowerCase()))));
+    for (const x of texts.filter((y) => y.at.startsWith("key "))) if (words(x.text) > 3 && !own.has(x.text.split("\n").map((y) => y.trim()).filter((y) => /[A-Za-z]/.test(y)).join(" ").replace(/^[0-9]+ /, "").toLowerCase())) return `an entry of the key says "${x.text}"`;
     return null;
   },
   async R45({ seat, program }) {
@@ -296,6 +297,18 @@ const DO: Record<string, (at: At) => Promise<Found>> = {
   R47: async ({ texts }) => said(texts, /\bterminal\b/i),
   R48: async ({ texts }) => said(texts, /\b(bucket|staging|digest|schema|json key|undefined|null|NaN)\b|\[object|\b[0-9a-f]{10,}\b|\b[lq]-[a-z]+-c\d/i, (x) => x.at.includes("project/files")),
   R49: async ({ texts }) => said(texts, /\b(suggested labels?|candidates?|detections?|pseudo-?labels?|annotations?|inferences)\b/i, (x) => x.at.includes("project/files")),
+  async R55(at) {
+    if (!["small", "large"].includes(at.program)) return undefined;
+    const { seat } = at;
+    for (const of of await seat.ask((p) => p.traits.map((t) => t.id))) {
+      await seat.go({ page: "results/trait", of, by: "plant" });
+      if (await seat.page.locator("[data-page] input:not([type=range])").count()) return `the result of ${of} asks for something to be typed`;
+      const n = await seat.page.evaluate((x) => window.mockup.measured(x, window.mockup.app.getState().program), of);
+      const rows = Number(await seat.page.locator("[data-page] .table").first().getAttribute("aria-rowcount").catch(() => "0") ?? 0);
+      if (n && rows !== n) return `${n} plants have a value of ${of} and its table holds ${rows}`;
+    }
+    return null;
+  },
   async R57(at) {
     if (!["empty", "small"].includes(at.program)) return undefined;
     const absent = PARTS.flatMap((x) => Object.values(x.cells).some((c) => c.nothing && c.in === at.program) ? [x.part] : []).filter((x) => /orthomosaic|height model|point cloud|flight|family|plant database|field app/i.test(x));
@@ -311,6 +324,43 @@ const DO: Record<string, (at: At) => Promise<Found>> = {
     if (h.page !== IMAGE || !await heldId(seat)) return "the page did not move to the item the agent shows";
     const at_ = await seat.page.evaluate(() => { const id = window.mockup.front()?.item?.x.id; const a = document.querySelector(`.stage-in [data-shape="${id}"]`)?.getBoundingClientRect(); const b = document.querySelector(".well")?.getBoundingClientRect(); return a && b ? { inside: a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom, zoom: Number(document.querySelector<HTMLElement>("[data-zoom]")?.dataset.zoom) } : null; });
     return !at_?.inside ? "the item is not in view" : null;
+  },
+  /** A parameter is read on the page of what it belongs to, and the project is one of the places, so neither is a click from a page. */
+  async R66(at) {
+    if (at.program !== "large") return undefined;
+    const { seat, me } = at;
+    const pagesOf = (name: string): string[] => [...new Set(Object.values(PARTS.find((x) => x.part === name)?.cells ?? {}).concat(PARTS.find((x) => x.part === name)?.also ?? []).filter((c) => !c.never && PAGES.some((y) => y.id === c.at)).map((c) => c.at))];
+    const links = new Map<string, Map<string, To>>();
+    const onto = async (page: string): Promise<Map<string, To>> => {
+      const had = links.get(page); if (had) return had;
+      await seat.go({ page });
+      const all = new Map<string, To>();
+      const look = async (): Promise<void> => { const got = await seat.page.evaluate(() => ({ at: (({ page, of, at, by, find }) => ({ page, of, at, by, find }))(window.mockup.app.getState().here), to: [...document.querySelectorAll<HTMLElement>("[data-page] [data-to]")].filter((x) => x.getClientRects().length).map((x) => x.dataset.to as string) })); for (const x of got.to) if (!all.has(x)) all.set(x, got.at); };
+      await look();
+      const rows = seat.page.locator("[data-page] [data-row]");
+      for (let i = 1; i < Math.min(5, await rows.count()); i += 1) { await rows.nth(i).click({ position: { x: 5, y: 8 } }); await seat.settle(); if ((await here(seat)).page !== page) { await seat.go({ page }); continue; } await look(); }
+      links.set(page, all); return all;
+    };
+    const followed = new Set<string>();
+    const apart: string[] = [];
+    for (const [from, to] of LINKS) {
+      if (to === "Project" || [from, to].includes("Parameter")) continue;
+      const [a, b] = [pagesOf(from), pagesOf(to)];
+      if (!a.length || !b.length || a.some((x) => b.includes(x))) continue;
+      let done = false;
+      for (const x of a) {
+        const all = await onto(x); const go = [...all.keys()].find((y) => b.includes(y));
+        if (!go) continue;
+        done = true;
+        if (followed.has(`${x}>${go}`)) break;
+        followed.add(`${x}>${go}`);
+        await seat.go(all.get(go) as To); await me.click(`[data-page] [data-to="${go}"]`);
+        if ((await here(seat)).page !== go) return `a click from ${x} does not come to ${go}`;
+        break;
+      }
+      if (!done) apart.push(`${from} to ${to}`);
+    }
+    return apart.length ? `no click leads from ${apart.join("; ")}` : followed.size ? null : "no link was followed";
   },
   R68: async ({ texts }) => said(texts, /\b(not supported|unsupported|the platform|not implemented|backend|coming soon)\b/i, (x) => x.at.includes("project/plan")),
   R69: async ({ texts }) => said(texts, /\brun (a|the) model\b/i),
@@ -355,6 +405,41 @@ const DO: Record<string, (at: At) => Promise<Found>> = {
       if (x.at.startsWith("page ")) { const long = x.text.split(/(?<=[.?!])\s+|\n+/).find((y) => words(y) > 20); if (long) bad.add(`${x.at} says "${long.slice(0, 90)}"`); }
     }
     return [...bad].slice(0, 12).join("; ") || null;
+  },
+  async R75(at) {
+    if (at.program !== "trouble") return undefined;
+    const { seat, me } = at;
+    for (const [page, what] of [["annotate/labels", "labels"], ["inference/predictions", "predictions"], ["training/runs", "splits"], ["training/models", "models"], ["project/trait", "methods"], ["results/trait", "results"]]) {
+      await me.open({ page }); await me.give("Compare");
+      if ((await here(seat)).page !== "compare" || !await seat.page.locator("[data-page] .beside figure, [data-page] svg[aria-label*=' against '], [data-page] .versus").count()) return `two ${what} do not stand side by side`;
+      if (what === "splits" && !/Train/.test(await seat.page.locator("[data-page]").innerText())) return "two runs say nothing of their splits";
+    }
+    const traits = await seat.ask((p) => p.traits.find((t) => t.redefined)); const subject = await seat.ask((p) => p.subjects.find((s) => s.values.some((v) => v.renamed)));
+    const moved = await seat.ask((p) => [...p.notes].find(([, n]) => n.plant?.app !== undefined)?.[0]);
+    if (!traits || !subject || !moved) return "no trait, subject or plant match has another version";
+    for (const [to, was] of [[{ page: "project/trait", of: traits.id }, traits.redefined?.from], [{ page: "project/images", by: "image", at: moved }, "Plot"]] as const) {
+      await me.open(to); await me.give("Show changes");
+      if (!(await seat.page.locator("[role=dialog] s").allInnerTexts()).some((x) => x.includes(was ?? "")) || !await seat.page.locator("[role=dialog] b").count()) return `${to.page} does not show what it was beside what it is`;
+      await seat.page.keyboard.press("Escape"); await seat.settle();
+    }
+    await me.open({ page: "annotate/subjects", of: subject.id });
+    return (await seat.page.locator("[data-page]").innerText()).includes(subject.values.find((v) => v.renamed)?.renamed?.from ?? "?") ? null : "a renamed value does not say what it was";
+  },
+  async R79(at) {
+    if (at.program !== "large") return undefined;
+    const { seat } = at;
+    const all = await seat.ask((p) => p.traits.map((t) => ({ id: t.id, kind: t.kind as string })));
+    const drawn = new Set<string>();
+    for (const t of all) {
+      await seat.go({ page: "results/trait", of: t.id });
+      const got = await seat.page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[data-page] .spread")].map((x) => x.textContent ?? ""));
+      if (!got.length) { if (await seat.page.evaluate((x) => window.mockup.measured(x, window.mockup.app.getState().program), t.id)) return `${t.id} has values and no drawing`; continue; }
+      const dates = got.some((x) => /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d/.test(x));
+      if (dates !== (t.kind === "date")) return `${t.id} is a ${t.kind} and ${dates ? "draws" : "does not draw"} dates`;
+      drawn.add(t.kind);
+    }
+    const none = [...new Set(all.map((t) => t.kind))].filter((x) => !drawn.has(x));
+    return none.length ? `no ${none.join(", ")} is drawn` : null;
   },
   async R76(at) {
     if (!started(at) || at.program === "small") return undefined;
@@ -472,7 +557,7 @@ export async function refused(seat: Seat, texts: Said[], real: string, only: str
 }
 
 /** The refusals another check of the walk answers: the tasks that do what the line asks. */
-const BY_TASK: Record<string, number[]> = { R32: [2], R33: [1, 2, 3, 4, 5, 8, 11, 58], R35: [5], R42: [12], R43: [8] };
+const BY_TASK: Record<string, number[]> = { R32: [2], R33: [1, 2, 3, 4, 5, 8, 11, 58], R35: [5], R42: [12], R43: [8], R50: [16], R51: [32], R52: [30], R53: [22, 78], R54: [21, 22, 42], R56: [47] };
 /** The refusals answered by every line of another kind. */
 const BY_KIND: Record<string, string> = { R65: "task", R67: "command", R81: "cell", R86: "command" };
 /** One line for each refusal a script can check, over every program it can happen in. */

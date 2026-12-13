@@ -167,6 +167,7 @@ export function changedOf(p: Program, on: Ref | null | undefined): Other[] {
     case "dataset": { const d = at.dataset.get(on.id); return d?.changed ? [{ name: "Its files", to: `${several(d.changed.files, "file")} other than when it was read` }] : []; }
     case "reference": { const r = p.references.find((x) => x.id === on.id); return r?.changed ? r.rows.slice(0, r.changed.rows).map((x) => ({ name: "", of: ref("plant", x.plant), from: (x.value * 0.96).toFixed(1), to: String(x.value) })) : []; }
     case "raster": { const r = at.raster.get(on.id); return r?.redone ? [{ name: "Its file", to: "Made again from the same images" }] : []; }
+    case "image": { const m = p.notes.get(on.id)?.plant; return m && m.app !== undefined ? [{ name: "Its plant", from: `Plot ${m.app}`, to: plotName(at.plant.get(m.id) as never) }] : []; }
     case "orchard": return at.orchard.get(on.id)?.changed ? [{ name: "Where its plants stand", to: "Surveyed again" }] : [];
     case "export": return (p.exports.find((x) => x.id === on.id)?.changed ?? []).map((x) => ({ name: x }));
     default: return [];
