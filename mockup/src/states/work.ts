@@ -1,6 +1,6 @@
 import { several } from "../words";
 import type { Here } from "../app/here";
-import { boxedIn, boxesAndPolygons, type Capture, captureYear, countSides, day, foundIn, freeMemory, imageId, type Image, imageOf, index, isClose, itemAt, itemsIn, judged, type Labeling, labelCount, labelingOn, labelsIn, layersOn, methodNow, middle, type Model, modelName, nameOf, offeredIn, orchardName, personName, type Program, queueOf, type Raster, ref, resultOf, scaleOf, shapesOn, shared, sidesOf, standingOf, subjectName, pointsOn, TODAY, touching, type Trait, unreviewed, whereOf, answersOn, askedOf, toldTo, yearOf, yearsOf, cropOn, valueName, grows, isApart, showing, imagesOf, shapesIn, shapeOn, NEEDED, choicesFor, isChanged, learnsBy, memoryOf, oldOf, readOf, staleOf, type Evaluation, finds, nowOf, type Task, type Inference, spansOf, imageAt, trainable } from "../program";
+import { boxedIn, boxesAndPolygons, sayGap, type Capture, captureYear, countSides, day, foundIn, freeMemory, imageId, type Image, imageOf, index, isClose, itemAt, itemsIn, judged, type Labeling, labelCount, labelingOn, labelsIn, layersOn, methodNow, middle, type Model, modelName, nameOf, offeredIn, orchardName, personName, type Program, queueOf, type Raster, ref, resultOf, scaleOf, shapesOn, shared, sidesOf, standingOf, subjectName, pointsOn, TODAY, touching, type Trait, unreviewed, whereOf, answersOn, askedOf, toldTo, yearOf, yearsOf, cropOn, valueName, grows, isApart, showing, imagesOf, shapesIn, shapeOn, NEEDED, choicesFor, isChanged, learnsBy, memoryOf, oldOf, readOf, staleOf, type Evaluation, finds, nowOf, type Task, type Inference, spansOf, imageAt, trainable } from "../program";
 import { imagesIn, lost, many, misplaced, st, type State, type View, when } from "./state";
 
 /** The states the pages of the labels, the models and the results show. */
@@ -400,7 +400,7 @@ export function result(p: Program, here: Here, v: View): State[] {
     ...when(stand.state === "not evaluated", "Evaluation/none"), ...uncovered.map((o) => st("Evaluation/does not cover an orchard or a year", { name: orchardName(p, o) })),
     ...when(stand.state === "by people", "Result/by people alone"), ...many(own.length - measured.length, "Result/a plant with no value", { go: { page: "results/trait", of: t.id, find: "no value" } }),
     ...when(days.some((x) => x.beyond === "before"), "Result/a day outside the captures", { date: day(visits[0] ?? TODAY) }), ...when(days.some((x) => x.beyond === "after"), "Result/a day after the last capture", { date: day(visits[visits.length - 1] ?? TODAY) }),
-    ...many(measured.length ? tooClose(p, t, v) : 0, "Result/too few plants to tell two accessions apart"),
+    ...many(measured.length ? tooClose(p, t, v) : 0, "Result/too few plants to tell two accessions apart", { tip: `Their medians lie closer than the tolerance, ${t.allowed ? sayGap(t, t.allowed) : "one level"}` }),
     ...when(r.method?.how === "custom", "Result/a plain number of a method of its own", { n: r.method?.steps.length ?? 0 }, { go: { page: "project/trait", of: t.id } }),
   ];
 }
@@ -414,7 +414,7 @@ export function evaluation(p: Program, here: Here): State[] {
   const few = e.plants.length < e.needPlants;
   const old = oldOf(p, e);
   return [
-    ...when(j.validated, "Evaluation/one", { name: e.orchards.map((o) => orchardName(p, o)).join(" and ") }, { title: true }),
+    ...when(j.validated, "Evaluation/one", { name: `${e.orchards.map((o) => orchardName(p, o)).join(" and ")}, ${e.year}` }, { title: true }),
     ...when(e.gone, "Evaluation/not_found", {}, { go: toLost }), ...when(old, "Evaluation/changed", { why: old ?? "" }), ...when(!few && !j.validated, "Evaluation/failed", { why: j.why }, { title: true }),
     ...when(few, "Evaluation/too few to evaluate", { n: [e.plants.length, e.needPlants] }), ...when(own.length > 1, "Evaluation/many", { n: own.length }),
     ...own.map((x) => st("Evaluation/same_name", { name: nameOf(p, ref("trait", t.id)), date: day(x.on) }, { on: ref("evaluation", x.id), title: true, go: { page: "results/evaluation", of: x.id } })),

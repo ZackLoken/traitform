@@ -150,7 +150,7 @@ function Held({ p, t, x, year }: { p: Program; t: Trait; x: PlantValue; year: nu
   const shares = t.kind === "date" ? shareOf(p, t, x.plant, year) : [];
   return (
     <section className="held">
-      <div className="head-row"><h2><Name of={ref("plant", x.plant.id)}>{plotName(x.plant)}</Name></h2><span className="soft">{x.plant.accession ? nameOf(p, ref("accession", x.plant.accession)) : ""}</span><span className="grow" /><b className="val-in">{x.n === null ? x.blank : sayValue(p, t, x)}</b></div>
+      <div className="head-row"><h2><Name of={ref("plant", x.plant.id)}>{plotName(x.plant)}</Name></h2><span className="soft">{x.plant.accession ? nameOf(p, ref("accession", x.plant.accession)) : ""}</span><span className="grow" /><b className="val-in">{x.n === null ? x.blank : `${sayValue(p, t, x)}, ${year}`}</b></div>
       <div className="pair"><Command name="Keep" on={ref("plant", x.plant.id)} look="small" /><Command name="Exclude" on={ref("plant", x.plant.id)} look="small" /><Command name="Include" on={ref("plant", x.plant.id)} look="small" /></div>
       {g && <Row name="Reference">{sayValue(p, t, { n: g.value })}</Row>}
       {shares.length > 1 && <Sized className="plot-in short">{(w, h) => <Share w={w} h={h} all={shares} level={t.level} on={x.day} />}</Sized>}
@@ -203,7 +203,7 @@ export function Evaluation_() {
         <Head states={page.filter((x) => x.key !== "Evaluation/many")} title={page.some((x) => x.title) ? undefined : nameOf(p, ref("trait", t.id))}>{page.some((x) => x.title) && <span className="soft"><Name of={ref("trait", t.id)} /></span>}</Head>
         <Sized className="scatter">{(w, h) => <Scatter w={w} h={h} p={p} t={t} e={e} hand={hand} onHand={(id) => turn({ at: id }, true)} />}</Sized>
         <div className="bigs">
-          <div className="big"><b className={j.validated ? "good" : ""}>{`${j.within} of ${j.of}`}</b><span>{t.allowed ? `within ${sayGap(t, t.allowed)}` : "the same"}</span></div><div className="big"><b>{e.need}</b><span>needed</span></div>
+          <div className="big"><b className={j.validated ? "good" : ""}>{`${j.within} of ${j.of}`}</b><span>{t.allowed ? `within ${sayGap(t, t.allowed)}` : "the same"}</span></div><div className="big"><b>{e.need}</b><span>{`needed: ${t.kind === "rating" || t.kind === "category" ? 75 : 80}% of the plants within the tolerance`}</span></div>
           {t.allowed > 0 && <div className="big"><b>{sayGap(t, meanOf(off))}</b><span>mean error</span></div>}
           {agree !== null && <div className="big"><b>{`${Math.round(agree * 100)}%`}</b><span>agreement of both people</span></div>}
         </div>

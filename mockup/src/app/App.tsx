@@ -3,6 +3,8 @@ import { useLayoutEffect, useMemo } from "react";
 
 import { type Command as Act, type CommandName, COMMANDS, isCommand, isHidden, whyNot } from "../commands/registry";
 import { pageRow } from "../design";
+import { isCompleted, unruled } from "../canvas/edit";
+import { front } from "../canvas/view";
 import { day, nameOf, personName, queueOf, ref, shared, yearsOf } from "../program";
 import { Page } from "../pages";
 import { problemsOf } from "../states";
@@ -32,6 +34,8 @@ function Pushes() {
     </>
   );
 }
+/** What a page is, where its name alone may not say. */
+const TIPS: Partial<Record<string, string>> = { "annotate/subjects": "What gets labeled on an image, such as a leaf or a fruit" };
 /** The switches of the mockup itself, above the window and plainly no part of it. */
 function Strip() {
   const here = useApp((s) => s.here);
@@ -178,7 +182,7 @@ function ThinRow() {
     <div className="thin">
       {depth > 0 && <Command name="Back" look="icon" />}
       <nav className="chips" aria-label={place === "none" ? "Page" : place}>
-        {pages.map((id) => <button type="button" key={id} aria-current={id === here.page ? "page" : undefined} className={`chip ${id === here.page ? "on" : id === rowOf(here.page) ? "near" : ""}`} onClick={() => go({ page: id })}>{pageRow(id).name}{id === "annotate/queue" && queueOf(p).length > 0 && <i className="count">{queueOf(p).length}</i>}</button>)}
+        {pages.map((id) => <button type="button" key={id} aria-current={id === here.page ? "page" : undefined} className={`chip ${id === here.page ? "on" : id === rowOf(here.page) ? "near" : ""}`} data-tip={TIPS[id]} onClick={() => go({ page: id })}>{pageRow(id).name}{id === "annotate/queue" && queueOf(p).length > 0 && <i className="count">{queueOf(p).length}</i>}</button>)}
         {place === "none" && <span className="chip on">{pageRow(here.page).name}</span>}
       </nav>
       <Sized className="acts-at">
@@ -198,7 +202,7 @@ function ThinRow() {
                   {(close) => rest.map((x) => { const Icon = COMMANDS[x].icon; const why = whyNot(x, at); return <MenuItem key={x} name={x} icon={<Icon className="i" />} keys={keysOf(x)} why={why} onPick={() => { close(); (COMMANDS[x] as { run?: (a: typeof at) => void }).run?.(at); }} />; })}
                 </Menu>
               )}
-              {main_ && <Command name={main_} look="main" />}
+              {main_ && (main_ === "Complete" && (() => { const f = front(); return !!f && isCompleted(f) && !unruled(f).length; })() ? <Command name={main_}>Completed</Command> : <Command name={main_} look="main" />)}
             </div>
           );
         }}

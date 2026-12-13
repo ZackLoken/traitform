@@ -9,6 +9,8 @@ export interface State {
   fills: Fills;
   /** The thing it is true of. Without one it is true of the page. */
   on?: Ref;
+  /** What the pointer on its words shows: the rule behind them. */
+  tip?: string;
   /** Where its words lead: what a count counts, or what the state opens. */
   go?: To;
   /** It is the name the page or the row carries. */

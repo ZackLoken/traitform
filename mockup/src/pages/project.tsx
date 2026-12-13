@@ -162,6 +162,7 @@ export function Orchards() {
             { name: "Accessions", n: true, get: (f) => p.accessions.filter((a) => a.family === f.id).length }, { name: "Plants", n: true, get: (f) => p.accessions.filter((a) => a.family === f.id).reduce((n, a) => n + (plantsOf.get(a.id)?.filter(inView).length ?? 0), 0) },
           ]} />
         )}
+        {by === "plant" && p.plants.every((x) => x.of === 1) && <p className="soft note-in">Each plot holds one plant</p>}
         {by === "plant" && (
           <Table<Plant> label="Plants" rows={plants} keyOf={(x) => x.id} hand={held?.id} onHand={(x) => turn({ of: x.id }, true)} onOpen={(x) => go({ page: "project/plant", of: x.id })} columns={[
             { name: "Plant", get: (x) => <Name of={ref("plant", x.id)}>{plotName(x)}</Name> }, { name: "Orchard", get: (x) => <Name of={ref("orchard", x.orchard)} /> }, { name: "Row", n: true, get: (x) => x.row + 1 },

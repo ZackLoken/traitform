@@ -63,7 +63,7 @@ export function Says({ s, plain, bare, short, onOpen }: { s: State; plain?: bool
   const ends = endOf(s);
   return (
     <span className={`says ${isWrong(s) && !plain ? "asks" : ""}`} data-state={s.key}>
-      <span className="said-in">{isWrong(s) && !plain && <Asked />}{onOpen ? <button type="button" className="link words" onClick={onOpen}>{words}</button> : <Link to={s.go} className="words" say={plain || short ? ends : undefined}>{words}</Link>}</span>
+      <span className="said-in">{isWrong(s) && !plain && <Asked />}{onOpen ? <button type="button" className="link words" onClick={onOpen}>{words}</button> : <Link to={s.go} className="words" say={s.tip ?? (plain || short ? ends : undefined)}>{words}</Link>}</span>
       {step && !bare && isCommand(step) && <Command name={step} on={s.on} look="small" beside />}
       {!plain && !short && ends && <><span className="end-lead">Not here:</span><span className="end">{ends}</span></>}
     </span>
