@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 
 import type { Line } from "./checks.ts";
-import { LINKS, PAGES, PARTS, REFUSALS } from "./order.ts";
+import { FEATURES, LINKS, PAGES, PARTS, REFUSALS } from "./order.ts";
 import { person, type Person } from "./person.ts";
 import type { Seat, To } from "./window.ts";
 
@@ -325,14 +325,37 @@ const DO: Record<string, (at: At) => Promise<Found>> = {
     return null;
   },
   async R58(at) {
-    if (at.program !== "large") return undefined;
-    const { seat } = at;
+    if (!["large", "trouble"].includes(at.program)) return undefined;
+    const { seat, me } = at;
+    const kept = (): Promise<string | null> => seat.page.evaluate(() => {
+      const s = window.mockup.app.getState();
+      const m = (s.program.chats.find((c) => c.id === s.chat) ?? s.program.chats[0])?.messages.at(-1);
+      if (!m || m.from !== "agent") return null;
+      const [a, b] = m.text;
+      if (a === "Next: " && typeof b === "object" && b.kind === "image") return s.here.page === "annotate/image" && s.here.of === b.id ? null : `Agent says it shows ${b.id}, and the page is ${s.here.page} ${s.here.of ?? ""}`;
+      if (typeof a === "object" && a.kind === "command" && b === " is here.") return [...document.querySelectorAll(`[data-command="${a.id}"]`)].some((x) => x.getClientRects().length) ? null : `Agent says ${a.id} is here, and the page shows none`;
+      return null;
+    });
     await seat.go({ page: "project/overview", panes: ["agent"] });
-    for (let i = 0; i < 4 && (await here(seat)).page !== IMAGE; i += 1) { await seat.page.click("[data-push=agent]"); await seat.settle(); }
-    const h = await here(seat);
-    if (h.page !== IMAGE || !await heldId(seat)) return "the page did not move to the item the agent shows";
-    const at_ = await seat.page.evaluate(() => { const id = window.mockup.front()?.item?.x.id; const a = document.querySelector(`.stage-in [data-shape="${id}"]`)?.getBoundingClientRect(); const b = document.querySelector(".well")?.getBoundingClientRect(); return a && b ? { inside: a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom, zoom: Number(document.querySelector<HTMLElement>("[data-zoom]")?.dataset.zoom) } : null; });
-    return !at_?.inside ? "the item is not in view" : null;
+    let moved = false;
+    for (let i = 0; i < 8 && await seat.page.locator("[data-push=agent]:not([aria-disabled])").count(); i += 1) {
+      await seat.page.click("[data-push=agent]"); await seat.settle();
+      const bad = await kept(); if (bad) return bad;
+      if (!moved && (await here(seat)).page === IMAGE) {
+        moved = true;
+        if (!await heldId(seat)) return "the page did not move to the item the agent shows";
+        const at_ = await seat.page.evaluate(() => { const id = window.mockup.front()?.item?.x.id; const a = document.querySelector(`.stage-in [data-shape="${id}"]`)?.getBoundingClientRect(); const b = document.querySelector(".well")?.getBoundingClientRect(); return a && b ? { inside: a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom } : null; });
+        if (!at_?.inside) return "the item is not in view";
+      }
+    }
+    if (at.program === "large" && !moved) return "the page did not move to the item the agent shows";
+    for (const [page, asked] of [["annotate/queue", "Show me the next one"], ["project/overview", "Where is Import?"]]) {
+      await seat.go({ page, panes: ["agent"] });
+      if (!await seat.page.locator("[data-ask]:not([disabled])").count()) { if (at.program === "large") return "Agent cannot be asked"; continue; }
+      await me.type("Ask Agent", asked); await me.key("Enter");
+      const bad = await kept(); if (bad) return `asked "${asked}": ${bad}`;
+    }
+    return null;
   },
   /** A parameter is read on the page of what it belongs to, and the project is one of the places, so neither is a click from a page. */
   async R66(at) {
@@ -376,12 +399,23 @@ const DO: Record<string, (at: At) => Promise<Found>> = {
   R69: async ({ texts }) => said(texts, /\brun (a|the) model\b/i),
   R70: async ({ texts }) => said(texts, /\brests? on\b/i),
   async R71({ seat, program }) {
-    for (const x of PAGES.filter((y) => program !== "first" || y.id === "projects")) {
-      await seat.go({ page: x.id });
-      const light = await seat.page.evaluate(() => { const [r, g, b] = (/\d+, \d+, \d+/.exec(getComputedStyle(document.querySelector("[data-window]") as HTMLElement).backgroundColor)?.[0] ?? "255, 255, 255").split(", ").map(Number); return (r + g + b) / 3; });
-      if (light > 60) return `${x.id} is light at first`;
+    const back = seat.page.url();
+    const was = new URL(back);
+    try {
+      for (const x of PAGES.filter((y) => program !== "first" || y.id === "projects")) {
+        const bare = new URL(was.origin + was.pathname);
+        for (const key of ["version", "layout", "program"]) bare.searchParams.set(key, was.searchParams.get(key) ?? "");
+        bare.searchParams.set("page", x.id);
+        await seat.page.goto(bare.href);
+        await seat.page.waitForSelector("[data-page]");
+        const light = await seat.page.evaluate(drawnLight);
+        if (light > 60) return `${x.id} is light at first, ${Math.round(light)} of 255`;
+      }
+      return null;
+    } finally {
+      await seat.page.goto(back);
+      await seat.page.waitForSelector("[data-page]");
     }
-    return null;
   },
   async R72(at) {
     if (at.program === "first") return undefined;
@@ -454,9 +488,18 @@ const DO: Record<string, (at: At) => Promise<Found>> = {
   },
   async R76(at) {
     if (!started(at) || at.program === "small") return undefined;
-    await at.seat.go({ page: "project/plan" });
-    const all = await at.seat.page.locator("[data-page]").innerText();
-    return /rules/i.test(all) ? null : "the rules the agent works under are not to be read";
+    const { seat, me } = at;
+    await me.open({ page: "project/plan" });
+    const steps = seat.page.locator("[data-page] ol.plan [data-step]");
+    if (!await steps.count()) return "the plan is not to be read";
+    await steps.first().click(); await seat.settle();
+    await me.give("Edit step"); await me.type("The step", "Measure the first two rows only"); await me.finish();
+    if (!await seat.page.locator('[data-page] ol.plan [data-step]:has-text("Measure the first two rows only")').count()) return "a changed step does not show in the plan";
+    if (!await seat.page.locator('[data-page] [aria-label="Edit instruction"]').count()) { await me.give("Add instruction"); await me.type("Instruction", "Ask before training longer than an hour"); await me.finish(); }
+    await me.click('[data-page] [aria-label="Edit instruction"]'); await me.type("Instruction", "Rate each bush from both sides"); await me.finish();
+    if (!await seat.page.locator('[data-page] [data-instruction]:has-text("Rate each bush from both sides")').count()) return "an edited instruction does not show";
+    const rules = await seat.page.locator("[data-page] section.part").filter({ has: seat.page.locator("h3", { hasText: /rules/i }) }).locator(".rule").allInnerTexts();
+    return rules.some((x) => /[a-z]{3,}/i.test(x)) ? null : "the rules the agent works under are not to be read";
   },
   async R78(at) {
     if (!["large", "trouble"].includes(at.program)) return undefined;
@@ -570,7 +613,15 @@ export async function refused(seat: Seat, texts: Said[], real: string, only: str
 /** The refusals another check of the walk answers: the tasks that do what the line asks. */
 const BY_TASK: Record<string, number[]> = { R92: [87], R93: [88], R32: [2], R33: [1, 2, 3, 4, 5, 8, 11, 58], R35: [5], R42: [12], R43: [8], R50: [16], R51: [32], R52: [30], R53: [22, 78], R54: [21, 22, 42], R56: [47] };
 /** The refusals answered by every line of another kind. */
-const BY_KIND: Record<string, string> = { R91: "name", R65: "task", R67: "command", R81: "cell", R86: "command" };
+const BY_KIND: Record<string, string> = { R91: "name", R67: "command", R81: "cell", R86: "command" };
+/** How light the background drawn behind the window is, from 0 to 255: that of the window or of its first ancestor, up to the body, whose background is not transparent. */
+export const drawnLight = (): number => {
+  for (let x = document.querySelector<HTMLElement>("[data-window]"); x; x = x === document.body ? null : x.parentElement) {
+    const m = /rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/.exec(getComputedStyle(x).backgroundColor);
+    if (m && Number(m[4] ?? 1) > 0) return (Number(m[1]) + Number(m[2]) + Number(m[3])) / 3;
+  }
+  return 255;
+};
 /** One line for each refusal a script can check, over every program it can happen in. */
 export function refusals(got: Map<string, Map<string, Found>>, walked: Line[], only: string[]): Line[] {
   const tasks = walked.filter((x) => x.kind === "task");
@@ -581,6 +632,10 @@ export function refusals(got: Map<string, Map<string, Found>>, walked: Line[], o
       const own = walked.filter((x) => x.kind === kind);
       const bad = own.filter((x) => x.wrong);
       return line(!own.length ? `its ${kind} lines were not walked` : bad.length ? `${bad.length} of ${own.length} ${kind} lines do not hold` : null, `by every ${kind} line`);
+    }
+    if (id === "R65") {
+      const undone = FEATURES.filter((n) => !tasks.some((x) => x.name.startsWith(`${n} `) && !x.wrong && x.how?.startsWith("done")));
+      return line(undone.length ? `${undone.length} of ${FEATURES.length} tasks are done in no program: ${undone.join(", ")}` : null, `each of the ${FEATURES.length} tasks of the feature list, done in a program`);
     }
     const by = BY_TASK[id];
     if (by) {

@@ -47,5 +47,7 @@ function mostOf(text: string): number[] {
 }
 export const TASKS: Task[] = rows(under("The tasks")).filter(([n]) => /^\d/.test(n)).flatMap(([n, words, most]) => n.split(",").map((x) => ({ task: Number(x), words, most: mostOf(most) })));
 export const PATHS = rows(under("The paths")).slice(1).map(([name]) => name);
+/** The number of every task of `feature-list.md`. */
+export const FEATURES = [...read("feature-list.md").matchAll(/^### (\d+)\./gm)].map((x) => Number(x[1]));
 /** The lines of `refusals.md` a script can check, each by its number. */
 export const REFUSALS = rows(read("refusals.md").split("\n")).filter(([n, , how]) => /^R\d+$/.test(n) && /\b(walk|text)\b/.test(how ?? "")).map(([id, words]) => ({ id, words }));
