@@ -105,12 +105,14 @@ interface ItemProps {
   name: string;
   icon?: ReactNode;
   keys?: string;
+  /** What else is to be known of it, under its name. */
+  note?: string;
   why?: string | null;
   checked?: boolean;
   onPick: () => void;
 }
 
-export function MenuItem({ name, icon, keys, why, checked, onPick }: ItemProps) {
+export function MenuItem({ name, icon, keys, note, why, checked, onPick }: ItemProps) {
   return (
     <button
       type="button"
@@ -123,7 +125,7 @@ export function MenuItem({ name, icon, keys, why, checked, onPick }: ItemProps) 
       onClick={() => !why && onPick()}
     >
       <span className="menu-icon">{icon ?? (checked ? <Check className="i" /> : null)}</span>
-      <span className="grow">{name}</span>
+      <span className="grow">{name}{note && <i className="note">{note}</i>}</span>
       {keys && <kbd>{keys}</kbd>}
     </button>
   );

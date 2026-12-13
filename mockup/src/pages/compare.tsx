@@ -1,20 +1,21 @@
+import { imageFor } from "./traits";
+import { ChevronDown } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 
 import { go, turn } from "../app/store";
-import { Curve, sayAt, ticks } from "../draw/charts";
+import { Curve, sayAt, Scatter, ticks } from "../draw/charts";
 import { Field, Key, SIDE_HUES } from "../draw/Field";
 import { colorOf, Mark, Picture, sizeOf } from "../draw/Picture";
-import {
-  type Accession, type Capture, type Changed, changesOf, choicesFor, countSides, day, foundIn, imageAt, index, labelsIn, type Model, nameOf, type Orchard, orchardName, personName, type Plant, type Program, ref, resultOf, sayValue, type Shape, shapesOn, type Side, SIDES, sideOf, sidesOf, type Subject, type Trait, usedBy, whereOf, yearsOf,
-} from "../program";
-import { alike, type Half, ofThing, pairIn, type State } from "../states";
-import { Head, Sized, Table, useHand } from "../ui/parts";
+import { type Accession, type Capture, type Changed, changesOf, choicesFor, countSides, day, type Evaluation, foundIn, imageAt, index, isClose, labelsIn, learnsOf, type Method, type Model, nameOf, type Orchard, orchardName, personName, type Plant, type Program, type Ref, ref, resultOf, sayGap, sayValue, type Shape, shapesOn, type Side, sideOf, SIDES, sidesOf, type Subject, TASKS, type Trait, usedBy, whereOf, wrongOf, yearsMeasured, yearsOf, plotName } from "../program";
+import { alike, type Half, judgedAlike, latestOf, methodsBeside, ofThing, pairIn, sideOf as sideOf_, type State } from "../states";
+import { Menu, MenuItem } from "../ui/Menu";
+import { Big, Head, Sized, Table, useHand } from "../ui/parts";
 import { Name, Says } from "../ui/said";
-import { count } from "../words";
+import { count, upper } from "../words";
 import { Section, useAll } from "./kit";
-import { capturesOf, Found, latestOf } from "./inference";
+import { capturesOf, Found } from "./inference";
 import { linesOf, sayMid } from "./results";
-import { Both, SideBar, wrongOf } from "./training";
+import { Both, SideBar } from "./training";
 
 /** Two of one kind side by side: the same image, field or chart on each side, and what differs, counted. */
 
@@ -51,12 +52,12 @@ function labelings(p: Program, a: Half, b: Half, at: number): Beside | null {
 function runs(p: Program, a: Half, b: Half): Beside | null {
   const [one, two] = [index(p).run.get(a.id), index(p).run.get(b.id)];
   if (!one || !two) return null;
-  const sides = (r: typeof one) => sidesOf(p, p.labelings.filter((l) => r.labelings.includes(l.id)));
+  const sides = (r: typeof one) => sidesOf(p, learnsOf(r));
   const field = (r: typeof one) => {
     const own = [...sides(r).keys()].map((id) => index(p).capture.get(whereOf(id)[0]) as Capture);
     const o = index(p).orchard.get(own[0]?.orchard ?? "");
     const seen = new Set(own.filter((c) => c.orchard === o?.id).flatMap((c) => c.plants));
-    return o && <Field still orchard={o} color={(x: Plant) => (seen.has(x.id) ? SIDE_HUES[sideOf(r.subject, x)] : null)} />;
+    return o && <Field still orchard={o} color={(x: Plant) => (seen.has(x.id) ? SIDE_HUES[sideOf(p, r.subject, x, learnsOf(r).by)] : null)} />;
   };
   const choices = (r: typeof one) => choicesFor(p, r.subject, r);
   const [x, y] = [choices(one), choices(two)];
@@ -73,14 +74,15 @@ function runs(p: Program, a: Half, b: Half): Beside | null {
 function models(p: Program, a: Half, b: Half): Beside | null {
   const [one, two] = [index(p).model.get(a.id), index(p).model.get(b.id)];
   if (!one || !two) return null;
-  const worst = (m: Model) => wrongOf(p, m).filter((x) => x.side !== "Train");
+  const worst = (m: Model) => wrongOf(p, m).filter((x) => x.seen);
   const id = (m: Model) => { const own = worst(m); return (own.find((x) => two.subject === one.subject && worst(two).some((y) => y.id === x.id)) ?? own[0])?.id; };
   const side = (m: Model, at?: string) => { const s = index(p).subject.get(m.subject) as Subject; return at && <Picture id={at} wide={900}><Both p={p} id={at} s={s} m={m} /></Picture>; };
   const shown = one.subject === two.subject ? id(one) : undefined;
   const errors = (m: Model) => { const own = worst(m); return count(own.reduce((n, x) => n + x.missed + x.turned, 0)); };
   return {
     a: <Name of={ref("model", one.id)} />, b: <Name of={ref("model", two.id)} />, left: side(one, shown ?? id(one)), right: side(two, shown ?? id(two)),
-    rows: [["Score", one.score.toFixed(2), two.score.toFixed(2)], ["Errors on images it did not learn from", errors(one), errors(two)], ["Kind", one.architecture, two.architecture], ["Made", day(one.on), day(two.on)], ["In use", one.inUse ? "Yes" : "No", two.inUse ? "Yes" : "No"]],
+    rows: [["Score", one.score.toFixed(2), two.score.toFixed(2)], ["Task", upper(one.task), upper(two.task)], ["Errors on images it did not learn from", errors(one), errors(two)], ["Kind", one.architecture, two.architecture], ["Made", day(one.on), day(two.on)], ["In use", one.inUse ? "Yes" : "No", two.inUse ? "Yes" : "No"]],
+    over: <TasksApart one={one} two={two} />,
     rests: [one, two].flatMap((m) => usedBy(p, ref("model", m.id)).filter((r) => r.kind !== "inference")),
   };
 }
@@ -161,7 +163,7 @@ function Results({ p, a, b, states }: { p: Program; a: Half; b: Half; states: St
   return (
     <div className="two">
       <div className="col">
-        <Head states={states} title={<Name of={ref("result", t.id)} />} />
+        <Head states={states} title={<Name of={ref("result", t.id)} />}><Modes t={t} on={x.orchard ? "Orchards" : "Years"} /><Beside_ half={a} at="of" other={b} /><Beside_ half={b} at="at" other={a} /></Head>
         {all.length > 0 ? (
           <Sized className="scatter">{(w, h) => {
             const [l, r, top, base] = [62, 16, 12, 44];
@@ -190,6 +192,85 @@ function Results({ p, a, b, states }: { p: Program; a: Half; b: Half; states: St
   );
 }
 
+/** Two ways to measure one trait, held against the same plants: how far off each was, and the plants where they differ. */
+function Answers({ p, a, b, judged: [one, two] }: { p: Program; a: Half; b: Half; judged: [Evaluation, Evaluation] }) {
+  const { here } = useAll();
+  const t = index(p).trait.get(one.trait) as Trait;
+  const [m, k] = [a, b].map((x) => index(p).method.get(x.id) as Method);
+  const at = new Map(two.plants.map((x) => [x.plant, x]));
+  const both = one.plants.filter((x) => at.has(x.plant));
+  const side = (e: Evaluation): Evaluation => ({ ...e, plants: both.map((x) => (e === one ? x : at.get(x.plant) as typeof x)) });
+  const gap = (x: typeof both[number]) => Math.abs(x.value - (at.get(x.plant)?.value ?? 0));
+  const rows = [...both].sort((x, y) => gap(y) - gap(x));
+  const hand = rows.find((x) => x.plant === here.find) ?? rows[0];
+  const off = (e: Evaluation) => side(e).plants.reduce((n, x) => n + Math.abs(x.value - x.truth), 0) / Math.max(1, both.length);
+  const close = (e: Evaluation) => side(e).plants.filter((x) => isClose(t, x)).length;
+  const models = [m, k].map((x) => index(p).model.get(x.model ?? ""));
+  const s = index(p).subject.get(t.subject ?? "");
+  const plant = hand && index(p).plant.get(hand.plant);
+  const id = plant && imageFor(p, t, plant, one.year);
+  const say = (n: number) => sayValue(p, t, { n });
+  const each = (x: Method, e: Evaluation, model?: Model) => (
+    <figure key={x.id}>
+      <figcaption><Beside_ half={x === m ? a : b} at={x === m ? "of" : "at"} other={x === m ? b : a} />{model && <span className="soft"><Name of={ref("model", model.id)} />{`, ${model.task}`}</span>}</figcaption>
+      <div className="bigs">{t.allowed > 0 && <Big n={sayGap(t, off(e))}>off on average</Big>}<Big n={`${close(e)} of ${both.length}`}>{t.allowed ? `within ${sayGap(t, t.allowed)}` : "the same"}</Big></div>
+      <Sized className="scatter short">{(w, h) => <Scatter w={w} h={h} p={p} t={t} e={side(e)} hand={hand?.plant} onHand={(y) => turn({ find: y }, true)} />}</Sized>
+      {id && s && model && <Picture id={id} wide={700} subject={s.id}><Both p={p} id={id} s={s} m={model} /></Picture>}
+    </figure>
+  );
+  return (
+    <div className="two">
+      <div className="col">
+        <div className="head-row"><h1><Name of={ref("trait", t.id)} /></h1><Modes t={t} on="Methods" /></div>
+        {models[0] && models[1] && <TasksApart one={models[0]} two={models[1]} />}
+        <div className="beside">{each(m, one, models[0])}{each(k, two, models[1])}</div>
+      </div>
+      <aside className="panel" data-panel>
+        <h2>Plants where they differ most</h2>
+        <Table<typeof both[number]> label="Plants" rows={rows} keyOf={(x) => x.plant} hand={hand?.plant} onHand={(x) => turn({ find: x.plant }, true)} onOpen={(x) => go({ page: "project/plant", of: x.plant })} columns={[{ name: "Plant", get: (x) => <Name of={ref("plant", x.plant)}>{new Set(both.map((y) => index(p).plant.get(y.plant)?.orchard)).size > 1 ? undefined : plotName(index(p).plant.get(x.plant) as Plant)}</Name> }, { name: `Version ${m.version}`, n: true, get: (x) => say(x.value) }, { name: `Version ${k.version}`, n: true, get: (x) => say(at.get(x.plant)?.value ?? 0) }, { name: "Reference", n: true, get: (x) => say(x.truth) }]} />
+        <Section name="Both held against">{p.references.some((r) => r.id === one.against) ? <div className="row"><Name of={ref("reference", one.against)} /></div> : <p>Labels by people on the holdout</p>}</Section>
+      </aside>
+    </div>
+  );
+}
+/** That two models of different tasks are not scored alike. */
+function TasksApart({ one, two }: { one: Model; two: Model }) {
+  return one.task === two.task ? null : <p className="note-in" data-apart>{`Their scores are not the same score: ${one.task} is scored on ${TASKS[one.task].teaches}, ${two.task} on ${TASKS[two.task].teaches}. Compare them by what they say of the trait.`}</p>;
+}
+
+/** The others of its kind a side can be changed for, the nearest first. */
+function othersOf(p: Program, x: Half): { half: string; name: string }[] {
+  const named = (kind: Ref["kind"], all: { id: string }[]) => all.map((y) => ({ half: `${kind}:${y.id}`, name: nameOf(p, ref(kind, y.id)) }));
+  const near = <T extends { id: string; subject: string }>(all: T[]): T[] => { const own = all.find((y) => y.id === x.id)?.subject; return [...all].sort((y, z) => +(z.subject === own) - +(y.subject === own)); };
+  if (x.kind === "labeling") return (p.labelings.find((l) => l.id === x.id)?.versions ?? []).map((y) => ({ half: `labeling:${x.id}/${y.n}`, name: `Version ${y.n}, ${personName(p, y.by)}` }));
+  if (x.kind === "run") return named("run", near(p.runs));
+  if (x.kind === "model") return named("model", near(p.models));
+  if (x.kind === "inference") return named("inference", near(p.inferences.map((y) => ({ id: y.id, subject: index(p).model.get(y.model)?.subject ?? "" }))));
+  if (x.kind === "method") { const of = index(p).method.get(x.id)?.trait; return p.methods.filter((m) => m.trait === of).map((m) => ({ half: `method:${m.id}`, name: `Version ${m.version}` })); }
+  if (x.kind === "orchard") return named("orchard", p.orchards);
+  if (x.kind === "accession") { const own = index(p).accession.get(x.id); return named("accession", p.accessions.filter((y) => y.crop === own?.crop).sort((y, z) => +(z.family === own?.family) - +(y.family === own?.family)).slice(0, 40)); }
+  if (x.kind !== "result") return [];
+  const [year, orchard] = (x.rest ?? "").split("@");
+  return orchard ? orchardsWith(p, x.id, Number(year)).map((o) => ({ half: `result:${x.id}/${year}@${o}`, name: orchardName(p, o) })) : yearsMeasured(p, x.id, yearsOf(p)).map((y) => ({ half: `result:${x.id}/${y}`, name: String(y) }));
+}
+const orchardsWith = (p: Program, trait: string, year: number): string[] => [...new Set(resultOf(p, trait, year).values.flatMap((v) => (v.n !== null ? [v.plant.orchard] : [])))];
+/** The name of one side, which opens the others of its kind. */
+function Beside_({ half, at, other }: { half: Half; at: "of" | "at"; other: Half }) {
+  const { p } = useAll();
+  const all = othersOf(p, half);
+  const on = sideOf_(half);
+  return <Menu label={at === "of" ? "First" : "Second"} className="chip" face={<>{all.find((x) => x.half === on)?.name ?? ""}<ChevronDown className="i" /></>}>{(close) => all.map((x) => <MenuItem key={x.half} name={x.name} checked={x.half === on} why={x.half === sideOf_(other) && x.half !== on ? "It is on the other side" : null} onPick={() => { close(); turn({ [at]: x.half, find: undefined }, true); }} />)}</Menu>;
+}
+/** What of a trait is laid side by side: its years, its orchards or its methods. */
+function Modes({ t, on }: { t: Trait; on: "Years" | "Orchards" | "Methods" }) {
+  const { p } = useAll();
+  const years = yearsMeasured(p, t.id, yearsOf(p));
+  const where = years[0] ? orchardsWith(p, t.id, years[0]) : [];
+  const ways = methodsBeside(p, t.id);
+  const all: [typeof on, [string, string] | null][] = [["Years", years.length > 1 ? [`result:${t.id}/${years[1]}`, `result:${t.id}/${years[0]}`] : null], ["Orchards", where.length > 1 ? [`result:${t.id}/${years[0]}@${where[0]}`, `result:${t.id}/${years[0]}@${where[1]}`] : null], ["Methods", ways]];
+  return <div className="chips">{all.flatMap(([name, to]) => (to ? [<button type="button" key={name} aria-pressed={name === on} className={`chip ${name === on ? "on" : ""}`} onClick={() => turn({ of: to[0], at: to[1], find: undefined }, true)}>{name}</button>] : []))}</div>;
+}
+
 const KINDS: Record<string, (p: Program, a: Half, b: Half, at: number) => Beside | null> = { labeling: labelings, run: runs, model: models, inference: inferences, method: methods, orchard: orchards, accession: accessions };
 
 export function Compare() {
@@ -197,17 +278,20 @@ export function Compare() {
   useHand(null);
   const [a, b] = pairIn(p, here);
   if (a?.kind === "result" && b) return <Results p={p} a={a} b={b} states={states} />;
+  const pair = a?.kind === "method" && b ? judgedAlike(p, a.id, b.id) : null;
+  if (a && b && pair) return <Answers p={p} a={a} b={b} judged={pair} />;
   const x = a && b && KINDS[a.kind]?.(p, a, b, Number(here.find ?? 0));
-  if (!x) return <div className="empty"><div><h1>Nothing to compare yet</h1><p>Compare opens from two labelings, runs, models, orchards or results</p></div></div>;
+  if (!x || !a || !b) return <div className="empty"><div><h1>Nothing to compare yet</h1><p>Compare opens from two labelings, runs, models, orchards or results</p></div></div>;
   const title = ofThing(states, ref("page", "first"));
   return (
     <div className="two">
       <div className="col">
         {states.some((s) => !s.on) && <Head states={states} />}
+        {a.kind === "method" && <div className="head-row"><h1><Name of={ref("trait", index(p).method.get(a.id)?.trait ?? "")} /></h1><Modes t={index(p).trait.get(index(p).method.get(a.id)?.trait ?? "") as Trait} on="Methods" /></div>}
         {x.over}
         <div className="beside">
-          <figure><figcaption>{title.length ? title.map((s) => <Says key={s.key} s={s} plain />) : x.a}</figcaption><div className="beside-in">{x.left}</div></figure>
-          <figure><figcaption>{x.b}</figcaption><div className="beside-in">{x.right}</div></figure>
+          <figure><figcaption>{title.map((s) => <Says key={s.key} s={s} plain />)}<Beside_ half={a} at="of" other={b} /></figcaption><div className="beside-in">{x.left}</div></figure>
+          <figure><figcaption><Beside_ half={b} at="at" other={a} /></figcaption><div className="beside-in">{x.right}</div></figure>
         </div>
       </div>
       <aside className="panel" data-panel>

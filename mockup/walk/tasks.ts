@@ -780,7 +780,7 @@ const DO: Record<string, Doing> = {
       me.holds("it is not confirmed", await seat.page.evaluate((x) => !!window.mockup.app.getState().program.traits.find((t) => t.id === x)?.confirmed, open));
     } else { me.actions = 0; await me.open({ page: "project/trait" }); await me.see("Confirmed"); }
     part();
-    const t = await seat.ask((p) => p.evaluations.find((e) => !e.stale)?.trait) ?? open ?? await seat.ask((p) => p.traits[0].id);
+    const t = await seat.ask((p) => p.evaluations.find((e) => p.methods.find((m) => m.id === e.method)?.state === "in use")?.trait) ?? open ?? await seat.ask((p) => p.traits[0].id);
     const n = await seat.page.evaluate((x) => window.mockup.app.getState().program.methods.filter((m) => m.trait === x).length, t);
     await me.open({ page: "project/trait", of: t });
     await me.give("Edit method"); await me.type("Step 1", "Rate both sides of the plant"); await me.finish();

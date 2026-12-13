@@ -1,10 +1,13 @@
 import { useMemo } from "react";
 
-import { go, turn } from "../app/store";
+import { X } from "lucide-react";
+import type { Here } from "../app/here";
+import { go, turn, useApp } from "../app/store";
+import { behind } from "../commands/do";
 import { Axis, endsOf, hasNames, namesOf, painter, Plants, sayAt, Scatter, Share, spanFor, Spread } from "../draw/charts";
 import { Field, Key, Ramp } from "../draw/Field";
 import {
-  captureYear, day, type Evaluation, type Export, index, isClose, judged, middle, nameOf, orchardName, personName, type Plant, type PlantValue, plotName, type Program, ref, type Reference, resultOf, sayGap, sayValue, type Selection, standingOf, type Trait, usedBy, yearOf, yearsMeasured, cropOn, grows
+  captureYear, day, type Evaluation, type Export, index, isClose, judged, middle, nameOf, orchardName, personName, type Plant, type PlantValue, plotName, type Program, ref, type Reference, resultOf, sayGap, sayValue, type Selection, standingOf, type Trait, usedBy, yearOf, yearsMeasured, cropOn, grows, plantsFor, runsOf
 } from "../program";
 import { asksFor, measuredIn, missesOf, ofPage, ofThing, type View, viewOf, yearOfResult, firstStep, stepOf } from "../states";
 import { Bar, type Column, Filtered, Head, List, needsFirst, Panel, Row, Sized, Table, useHand } from "../ui/parts";
@@ -65,7 +68,9 @@ const BY = { accession: "Accessions", family: "Families", plant: "Plants" };
 export function Result_() {
   const { p, here, v, states } = useAll();
   const t = index(p).trait.get(here.of as string) as Trait;
-  useHand(ref("result", t.id));
+  const picking = useApp((s) => s.picking);
+  const some = here.at?.startsWith("plots:") ? ref("picked", here.at.slice(6)) : null;
+  useHand(some ?? (index(p).plant.has(here.at ?? "") ? ref("plant", here.at as string) : index(p).accession.has(here.at ?? "") ? ref("accession", here.at as string) : index(p).family.has(here.at ?? "") ? ref("family", here.at as string) : ref("result", t.id)));
   const year = yearOfResult(p, t, v);
   const own = useMemo(() => inView(p, t, v, year), [p, t, v, year]);
   const ways = gathers(p, t);
@@ -73,14 +78,15 @@ export function Result_() {
   const lines = useMemo(() => linesOf(p, t, own, by), [p, t, own, by]);
   const measured = own.filter((x) => x.n !== null);
   const line = lines.find((l) => l.id === here.at || l.values.some((x) => x.plant.id === here.at)) ?? lines[0];
-  const held = line?.values.find((x) => x.plant.id === here.at) ?? (line?.values.find((x) => x.n !== null));
+  const held = own.find((x) => x.plant.id === here.at) ?? line?.values.find((x) => x.n !== null);
+  const picked = some ? plantsFor(p, some) : [];
   const scene = index(p).subject.get(t.subject ?? "")?.scene;
   const visits = t.kind === "date" ? v.captures.filter((c) => c.scene === scene && captureYear(p, c) === year).map((c) => c.day) : [];
   const years = yearsMeasured(p, t.id, v.years);
   const where = v.orchards.filter((o) => own.some((x) => x.plant.orchard === o.id));
-  const o = where.find((x) => x.id === held?.plant.orchard) ?? where[0];
+  const o = where.find((x) => x.id === (picked[0]?.orchard ?? held?.plant.orchard)) ?? where[0];
   const page = ofPage(states);
-  if (!measured.length) return <div className="two"><div className="col"><Head states={states} title={nameOf(p, ref("trait", t.id))} /><div className="empty"><div><h1>No result yet</h1>{stepOf(p, t) ? <Next step={stepOf(p, t)} look="main" /> : <><p>None in the orchards and years chosen at the top</p><button type="button" className="cmd main" data-to="results/trait" onClick={() => turn({ orchards: [], years: [] })}><span>Show all of them</span></button></>}</div></div></div><Panel of={ref("result", t.id)} /></div>;
+  if (!measured.length) return <div className="two"><div className="col"><Head states={states} title={nameOf(p, ref("trait", t.id))} /><div className="empty"><div><h1>No result yet</h1>{behind(p, ref("trait", t.id)).length > 0 ? <Command name="Update results" on={ref("trait", t.id)} look="main" /> : stepOf(p, t) ? <Next step={stepOf(p, t)} look="main" /> : <><p>None in the orchards and years chosen at the top</p><button type="button" className="cmd main" data-to="results/trait" onClick={() => turn({ orchards: [], years: [] })}><span>Show all of them</span></button></>}</div></div></div><Panel of={ref("result", t.id)} /></div>;
   const of = new Map(own.map((x) => [x.plant.id, x]));
   const paint = painter(p, t, own);
   const [from, to] = endsOf(p, t, own, year);
@@ -117,10 +123,10 @@ export function Result_() {
         )}
       </div>
       <aside className="panel" data-panel>
-        {o && <div className="peek map"><Field orchard={o} color={(x) => paint(of.get(x.id))} tell={(x) => { const y = of.get(x.id); return y ? (y.n === null ? (y.blank ?? "") : sayValue(p, t, y)) : "No value"; }} lit={line ? new Set(line.values.map((x) => x.plant.id)) : undefined} onPick={(x) => turn({ at: x.id }, true)} /></div>}
+        {o && <div className="peek map"><Field orchard={o} color={(x) => paint(of.get(x.id))} tell={(x) => { const y = of.get(x.id); return y ? (y.n === null ? (y.blank ?? "") : sayValue(p, t, y)) : "No value"; }} lit={some ? new Set(picked.map((x) => x.id)) : line ? new Set(line.values.map((x) => x.plant.id)) : undefined} onPick={(x) => turn({ at: x.id }, true)} picking={picking} onSome={(plots) => { useApp.setState({ picking: false }); turn({ at: `plots:${o.id}/${runsOf(plots)}` }, true); }} /></div>}
         <div className="key-at">{names ? <Key all={names} /> : <Ramp from={from} to={to} />}</div>
         {o && where.length > 1 && <p className="soft"><Name of={ref("orchard", o.id)}>{orchardName(p, o.id)}</Name></p>}
-        {held && <Held p={p} t={t} x={held} year={year} />}
+        {some ? <section className="held"><div className="head-row"><h2>{several(picked.length, "plant")}</h2><span className="grow" /><button type="button" className="chip" onClick={() => turn({ at: undefined }, true)}>Let go</button></div><div className="pair">{(["Keep", "Cross", "Drop"] as const).map((x) => <Command key={x} name={x} on={some} />)}</div></section> : held && <Held p={p} t={t} x={held} year={year} />}
         <Made p={p} t={t} />
       </aside>
     </div>
@@ -136,6 +142,7 @@ function Held({ p, t, x, year }: { p: Program; t: Trait; x: PlantValue; year: nu
   return (
     <section className="held">
       <div className="head-row"><h2><Name of={ref("plant", x.plant.id)}>{plotName(x.plant)}</Name></h2><span className="soft">{x.plant.accession ? nameOf(p, ref("accession", x.plant.accession)) : ""}</span><span className="grow" /><b className="val-in">{x.n === null ? x.blank : sayValue(p, t, x)}</b></div>
+      <div className="pair"><Command name="Keep" on={ref("plant", x.plant.id)} look="small" /><Command name="Exclude" on={ref("plant", x.plant.id)} look="small" /><Command name="Include" on={ref("plant", x.plant.id)} look="small" /></div>
       {g && <Row name="Reference">{sayValue(p, t, { n: g.value })}</Row>}
       {shares.length > 1 && <Sized className="plot-in short">{(w, h) => <Share w={w} h={h} all={shares} level={t.level} on={x.day} />}</Sized>}
       {id && s && <div className="peek wide"><Marked id={id} s={s} model={resultOf(p, t.id, year).method?.how !== "people"} wide={420} /></div>}
@@ -202,6 +209,8 @@ export function Evaluation_() {
   );
 }
 
+/** The traits the selections are read by: those asked for, or the one they were picked by and the next few. */
+export const columnsOf = (p: Program, here: Here, lead: Trait, year: number): string[] => here.subject?.split(",") ?? [lead, ...p.traits.filter((t) => t.crop === lead.crop && t !== lead && resultOf(p, t.id, year).measured)].slice(0, 4).map((t) => t.id);
 const MARK = { Keep: "good", Cross: "cross", Drop: "faint" };
 export function Selections() {
   const { p, here, v, states } = useAll();
@@ -211,14 +220,15 @@ export function Selections() {
   const crop = crops.find((c) => c === here.by) ?? index(p).plant.get(first?.plant ?? "")?.crop;
   const on = own.find((z) => index(p).plant.get(z.plant)?.crop === crop)?.trait;
   const lead = index(p).trait.get(on ?? "");
-  useHand(first ? ref("selection", first.id) : null);
+  useHand(first ? ref("plant", here.at ?? first.plant) : null);
   if (!own.length || !lead) {
     const measured = p.traits.find((t) => measuredIn(p, t, viewOf(p, { orchards: [], years: [] })) > 0);
     return <Empty states={ofPage(states)} next={measured ? null : undefined}>{measured && <div><p>Keep, Cross and Drop stand beside a plant and an accession of a result</p><button type="button" className="cmd main" data-to="results/trait" onClick={() => go({ page: "results/trait", of: measured.id })}><span>{`Open ${measured.name.toLowerCase()}`}</span></button></div>}</Empty>;
   }
   const view = viewOf(p, { orchards: here.orchards, years: here.years });
   const year = yearOfResult(p, lead, view);
-  const traits = [lead, ...p.traits.filter((t) => t.crop === crop && t !== lead && resultOf(p, t.id, year).measured)].slice(0, 5);
+  const columns = columnsOf(p, here, lead, year);
+  const traits = columns.flatMap((id) => index(p).trait.get(id) ?? []);
   const values = new Map(traits.map((t) => { const all = inView(p, t, view, year); return [t.id, { all: new Map(all.map((x) => [x.plant.id, x])), paint: painter(p, t, all) }]; }));
   const marks = new Map(own.map((z) => [z.plant, z]));
   const ranked = [...(values.get(lead.id)?.all.values() ?? [])].filter((x) => x.n !== null && !x.beyond).sort((a, b) => (b.n as number) - (a.n as number));
@@ -233,7 +243,7 @@ export function Selections() {
       <Head states={states}>{crops.length > 1 && <div className="chips">{crops.map((c) => <button type="button" key={c} aria-pressed={c === crop} className={`chip ${c === crop ? "on" : ""}`} onClick={() => turn({ by: c, of: undefined })}>{index(p).crop.get(c)?.name}</button>)}</div>}</Head>
       <Table<PlantValue> label="Selections" rows={rows} keyOf={(x) => x.plant.id} hand={here.at ?? first?.plant} onHand={(x) => turn({ at: x.plant.id, of: of(x)?.id, by: crop }, true)} onOpen={(x) => go({ page: "project/plant", of: x.plant.id })} columns={[
         { name: "Plant", get: (x) => <Name of={ref("plant", x.plant.id)} /> }, { name: "Accession", get: (x) => (x.plant.accession ? <Name of={ref("accession", x.plant.accession)} /> : "") },
-        ...traits.map((t): Column<PlantValue> => ({ name: t.name, get: (x) => { const y = values.get(t.id)?.all.get(x.plant.id); return y && y.n !== null ? <span className="swatch"><i style={{ background: values.get(t.id)?.paint(y) ?? undefined }} />{sayValue(p, t, y)}</span> : <span className="faint">{y?.blank === "Not measured" ? ofThing(states, ref("result", t.id)).map((s) => <Says key={s.key} s={s} plain />) : y?.blank ?? ""}</span>; } })),
+        ...traits.map((t): Column<PlantValue> => ({ name: t.name, head: t === lead ? undefined : <span className="told">{t.name}<button type="button" className="bare" aria-label={`Hide ${t.name.toLowerCase()}`} data-tip="Hide" onClick={() => turn({ subject: columns.filter((x) => x !== t.id).join() }, true)}><X className="i" /></button></span>, get: (x) => { const y = values.get(t.id)?.all.get(x.plant.id); return y && y.n !== null ? <span className="swatch"><i style={{ background: values.get(t.id)?.paint(y) ?? undefined }} />{sayValue(p, t, y)}</span> : <span className="faint">{y?.blank === "Not measured" ? ofThing(states, ref("result", t.id)).map((s) => <Says key={s.key} s={s} plain />) : y?.blank ?? ""}</span>; } })),
         { name: "Mark", get: (x) => { const z = of(x); return z ? <b className={MARK[z.mark]}>{z.mark}</b> : near(x) ? <span className="faint" data-tip={`Within ${sayGap(lead, lead.allowed)} of the last one kept`}>Close to the cut</span> : ""; } },
         { name: "Why", get: (x) => of(x)?.why ?? "" }, { name: "By", get: (x) => { const z = of(x); return z ? <span data-tip={day(z.on)}>{personName(p, z.by)}</span> : ""; } },
       ]} />

@@ -235,7 +235,7 @@ export async function counts(seat: Seat): Promise<Line[]> {
 }
 
 /** What a command did on a page that holds it, and the page it led to. */
-export interface Tried { program: string; page: string; how: "acts" | "refuses" | "not built" | "dead" | "breaks"; shown: Shown; led?: string }
+export interface Tried { program: string; page: string; how: "acts" | "refuses" | "dead" | "breaks"; shown: Shown; led?: string }
 /** A page to look for commands on, and the command to click first, for one that stands there only afterward. */
 interface Stand { to: To; first?: string; two?: boolean }
 /** The key pressed before a command so that it has something to change. */
@@ -275,8 +275,8 @@ export async function commands(seat: Seat, into: Map<string, Tried[]>): Promise<
     const here = await seat.at();
     const shown = new Map((await page.evaluate(commandsShown)).reverse().map((x) => [`${x.name}/${x.why}`, x]));
     for (const x of shown.values()) {
-      if (once && mine(x.name).some((t) => t.how === "acts" || t.how === "not built" || (x.why !== null && x.why !== "Not built yet"))) continue;
-      if (x.why !== null) { add(x.name, { program: seat.program, page: to.page, how: x.why === "Not built yet" ? "not built" : x.why ? "refuses" : "dead", shown: x }); continue; }
+      if (once && mine(x.name).some((t) => t.how === "acts" || x.why !== null)) continue;
+      if (x.why !== null) { add(x.name, { program: seat.program, page: to.page, how: x.why ? "refuses" : "dead", shown: x }); continue; }
       const open = await come();
       if (!x.more && open) await page.keyboard.press("Escape");
       if (BEFORE[x.name]) await page.keyboard.press(BEFORE[x.name]);
@@ -309,7 +309,7 @@ export function judged(tried: Map<string, Tried[]>, layout: string): Line[] {
       const icon = all.find((t) => t.shown.icon)?.shown.icon ?? "";
       const told = all.find((t) => t.shown.tip.includes("  "))?.shown.tip.split("  ")[1] ?? "";
       const wrong = [
-        ...(all.length ? [] : ["on no page"]), ...(all.length && ONLY_IN[c.name] && !ONLY_IN[c.name].includes(layout) ? [`it stands in layout ${layout}`] : []), ...say("not built yet", "not built"), ...say("a click changes nothing", "dead"), ...say("a click ends in an error", "breaks"),
+        ...(all.length ? [] : ["on no page"]), ...(all.length && ONLY_IN[c.name] && !ONLY_IN[c.name].includes(layout) ? [`it stands in layout ${layout}`] : []), ...say("a click changes nothing", "dead"), ...say("a click ends in an error", "breaks"),
         ...(all.length && all.every((t) => t.how === "refuses") ? [`it can act on no page: ${[...new Set(all.map((t) => t.shown.why))].slice(0, 2).join(", ")}`] : []),
         ...(icon && !icon.split(" ").includes(`lucide-${c.icon}`) ? [`its icon is ${icon.replace(/lucide lucide-|\bi\b/g, "").trim()} and the sheet's is ${c.icon}`] : []), ...(all.length && c.key && told !== keyed(c.key) ? [`its key is ${told || "not said"} and the sheet's is ${c.key}`] : []),
       ];

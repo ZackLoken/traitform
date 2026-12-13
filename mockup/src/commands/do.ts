@@ -1,6 +1,7 @@
+import { remade, unread, waitsFor } from "../app/work";
 import { act, withOne } from "../app/act";
 import { useApp, go } from "../app/store";
-import { disconnected, index, type AgentPlan, methodNow, nameOf, type Program, ref, type Ref, type Step, grows } from "../program";
+import { disconnected, index, type AgentPlan, methodNow, nameOf, type Program, ref, type Ref, type Step, grows, plantsFor } from "../program";
 
 /** The commands that act at once, with nothing to ask. */
 
@@ -31,34 +32,34 @@ export const waitingFlights = (p: Program, trait_: string) => {
 /** The traits whose results are behind what they were made from: the one asked for, or every one. */
 export const behind = (p: Program, on: Ref | null, of?: string): string[] => {
   const t = trait(p, on, of);
-  return (t ? [t] : p.traits).filter((x) => p.evaluations.some((e) => e.trait === x.id && e.stale) || waitingFlights(p, x.id).length).map((x) => x.id);
+  return (t ? [t] : p.traits).filter((x) => waitsFor(p, x.id) || waitingFlights(p, x.id).length).map((x) => x.id);
 };
-/** Work out again what is behind. Its evaluations are judged on the numbers as they now are. */
+/** Work out again what is behind, from what its method and its model are now. */
 export function updateResults(p: Program, on: Ref | null, of?: string): void {
-  const ids = new Set(behind(p, on, of));
+  const ids = new Set(behind(p, on, of).filter((x) => !unread(p, x)));
   const [first] = ids;
   if (!first) return;
   const flights = new Set([...ids].flatMap((x) => waitingFlights(p, x).map((r) => r.id)));
   act(ids.size > 1 ? `Updated ${ids.size} results, the first of` : "Updated the results of", ref("result", first), (q) => ({
-    evaluations: q.evaluations.map((e) => (ids.has(e.trait) && e.stale ? { ...e, stale: undefined, on: q.today } : e)),
+    ...remade(q, [...ids]),
     rasters: flights.size ? q.rasters.map((r) => (flights.has(r.id) ? { ...r, waits: false } : r)) : q.rasters,
   }));
   const { page } = useApp.getState().here;
-  if (page.startsWith("project/") && page !== "project/trait") go({ page: "results/trait", of: first });
+  if (page !== "project/trait" && !page.startsWith("results/")) go({ page: "results/trait", of: first });
 }
 
 /** Leave a plant, an image or a value out of every result, or take it in again. */
-export const isExcluded = (p: Program, on: Ref | null): boolean => !!on && keysFor(p, on).some((k) => p.excluded.has(k));
-function keysFor(p: Program, on: Ref): string[] {
+export const isExcluded = (p: Program, on: Ref | null, of?: string): boolean => !!on && keysFor(p, on, of).some((k) => p.excluded.has(k));
+/** What leaving a thing out leaves out: an image, or the values of some plants, of one trait where its result is in hand and of every one else. */
+function keysFor(p: Program, on: Ref, of?: string): string[] {
   if (on.kind === "image") return [`image/${on.id}`];
-  const x = on.kind === "plant" ? index(p).plant.get(on.id) : undefined;
-  return x ? p.traits.filter((t) => t.crop === x.crop && methodNow(p, t.id)).map((t) => `${t.id}/${x.id}`) : [];
+  return plantsFor(p, on).flatMap((x) => p.traits.filter((t) => t.crop === x.crop && methodNow(p, t.id) && (!index(p).trait.has(of ?? "") || t.id === of)).map((t) => `${t.id}/${x.id}`));
 }
-export function exclude(p: Program, on: Ref | null): void {
-  if (on) act("Excluded", on, (q) => ({ excluded: new Map([...q.excluded, ...keysFor(p, on).map((k): [string, string] => [k, "Left out by a person"])]) }));
+export function exclude(p: Program, on: Ref | null, of?: string): void {
+  if (on) act("Excluded", on, (q) => ({ excluded: new Map([...q.excluded, ...keysFor(p, on, of).map((k): [string, string] => [k, "Left out by a person"])]) }));
 }
-export function include(p: Program, on: Ref | null): void {
-  if (on) act("Included", on, (q) => ({ excluded: new Map([...q.excluded].filter(([k]) => !keysFor(p, on).includes(k))) }));
+export function include(p: Program, on: Ref | null, of?: string): void {
+  if (on) { const keys = new Set(keysFor(p, on, of)); act("Included", on, (q) => ({ excluded: new Map([...q.excluded].filter(([k]) => !keys.has(k))) })); }
 }
 
 export function disconnect(p: Program, on: Ref | null): void {

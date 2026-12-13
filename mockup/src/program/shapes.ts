@@ -1,3 +1,4 @@
+import { readOf } from "./going";
 import { shapeOf } from "./tasks";
 import { type Orchard } from "./types";
 import { crownOf } from "./stand";
@@ -137,9 +138,18 @@ export const labelingOn = (p: Program, image: string, subject: string): Labeling
 /** The shape the labels of a subject have on an image, or would have. */
 export const shapeOn = (p: Program, image: string, s: Subject): Drawn => labelingOn(p, image, s.id)?.shape ?? shapeOf(p, s);
 /** The shape a model draws round what it finds. What is labeled with points is found as points. */
-const shapeBy = (s: Subject, m: Model): Drawn => (m.task === "segmentation" ? "polygon" : s.lies === "point" ? "point" : "box");
+const shapeBy = (m: Model): Drawn => (m.task === "segmentation" ? "polygon" : m.task === "keypoints" ? "point" : "box");
 /** The shape a label was drawn in. */
 export const drawnAs = ({ box, polygon, point }: Shape["at"]): Drawn => (box ? "box" : polygon ? "polygon" : point ? "point" : "whole image");
+
+/** What a model finds of a subject on an image, whether or not an inference run has read it. */
+export function foundBy(p: Program, c: Capture, image: Image, s: Subject, model: Model): Shape[] {
+  const found = foundOn(p, c, image, s, model);
+  return thingsOn(p, c, image, s).slice(0, found.n).map((x, i): Shape => {
+    const turned = x.value === s.values.length - 1 && i < found.turned + 1 && found.turned > 0;
+    return { id: `${model.id}-${image.i}-${i + 1}`, subject: s.id, value: s.values[turned ? Math.max(0, x.value - 1) : x.value]?.id ?? null, at: geometry(shapeBy(model), x), layer: model.id, by: model.id, on: model.on, sure: 0.5 + noise(x.seed, 3) * 0.49, review: null };
+  });
+}
 
 interface OnImage { things: Thing[]; labels: Shape[]; proposals: { id: string; shapes: Shape[] }[]; predictions: { model: Model; shapes: Shape[]; ran: boolean }[] }
 
@@ -180,11 +190,7 @@ export function shapesOn(p: Program, c: Capture, image: Image, s: Subject): OnIm
     }
     const predictions = modelsOn(p, s).map((model) => {
       const ran = readOn(p, c, image, model);
-      const found = ran ? foundOn(p, c, image, s, model) : null;
-      const shapes = found ? things.slice(0, found.n).map((x, i): Shape => {
-        const turned = x.value === s.values.length - 1 && i < found.turned + 1 && found.turned > 0;
-        return { id: `${model.id}-${image.i}-${i + 1}`, subject: s.id, value: turned ? s.values[Math.max(0, x.value - 1)].id : value(x), at: geometry(shapeBy(s, model), x), layer: model.id, by: model.id, on: model.on, sure: 0.5 + noise(x.seed, 3) * 0.49, review: ruling(`${model.id}-${image.i}-${i + 1}`, null) };
-      }).filter((x) => x.review?.what !== "Accepted") : [];
+      const shapes = ran ? foundBy(p, c, image, s, model).map((x): Shape => ({ ...x, review: ruling(x.id, null) })).filter((x) => x.review?.what !== "Accepted") : [];
       return { model, shapes, ran };
     });
     return { things, labels, proposals, predictions };
@@ -194,12 +200,7 @@ export function shapesOn(p: Program, c: Capture, image: Image, s: Subject): OnIm
 /** The models that read images for a subject, and whether one of them read an image. */
 const modelsOn = (p: Program, s: Subject): Model[] => p.models.filter((m) => m.subject === s.id && p.inferences.some((r) => r.model === m.id));
 function readOn(p: Program, c: Capture, image: Image, model: Model): boolean {
-  let upTo = 0;
-  for (const r of p.inferences.filter((x) => x.model === model.id)) {
-    let left = r.done;
-    for (const id of r.captures) { const n = index(p).capture.get(id)?.count ?? 0; if (id === c.id) upTo = Math.max(upTo, Math.min(n, left)); left -= n; }
-  }
-  return image.i < upTo && !image.note.unreadable;
+  return image.i < (readOf(p, model.id).get(c.id) ?? 0) && !image.note.unreadable;
 }
 /** The same for a subject that is the whole image, where an offer is a level or a name with no shape. */
 function wholes(p: Program, c: Capture, image: Image, s: Subject, l: Labeling | null): OnImage {

@@ -1,7 +1,7 @@
 import type { CommandName } from "../commands/registry";
 import { front, goToItem } from "../canvas/view";
 import { PAGES, pageRow } from "../design";
-import { type AgentPlan, changed, type Chat, type Event, imageId, index, later, type Message, nameOf, personName, type Program, queueOf, ref, withCrop } from "../program";
+import { type AgentPlan, changed, type Chat, type Event, imageId, index, type Message, nameOf, personName, type Program, queueOf, ref, withCrop } from "../program";
 import { act, withOne } from "./act";
 import type { To } from "./here";
 import { go, keep, useApp } from "./store";
@@ -129,16 +129,4 @@ export function agentNext(): void {
   next?.();
   if (!agentLeft(useApp.getState().program, stepped + 1)) pass((q) => ({ chats: q.chats.map((c) => (c.id === chatNow(q, useApp.getState().chat)?.id ? { ...c, working: undefined } : c)) }));
   useApp.setState({ stepped: stepped + 1 });
-}
-
-/** Push the day on by one. What finished is no longer new, and an inference run that was under way is done. */
-export function nextDay(): void {
-  pass((p) => {
-    const read = p.inferences.filter((x) => x.state === "running");
-    const today = later(p.today, 1);
-    return {
-      today, inferences: read.length ? p.inferences.map((x) => (x.state === "running" ? { ...x, state: "completed", done: x.of } : x)) : p.inferences,
-      events: [...read.map((x, i): Event => ({ id: `e${p.events.length + 1 + i}-${today}`, on: today, text: [ref("inference", x.id), " finished."], isNew: true })), ...p.events.map((e) => ({ ...e, isNew: false }))],
-    };
-  });
 }

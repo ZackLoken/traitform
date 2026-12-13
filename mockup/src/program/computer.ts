@@ -198,7 +198,7 @@ function models(p: Program): Offer[] {
         const own = p.traits.find((x) => x.subject === of?.id) ?? t;
         const n = Math.max(0, ...p.models.filter((m) => m.subject === of?.id).map((m) => m.n)) + 1;
         const id = `m-${of?.id}-${n}`;
-        return { more: { models: [...p.models, { id, n, trait: own?.id ?? "", subject: of?.id ?? "", task: of ? taskOf(shapeOf(p, of), own?.kind) : "detection", run: null, architecture: TASKS[of ? taskOf(shapeOf(p, of), own?.kind) : "detection"].model, on: p.today, by: p.me ?? "", from: record ? "model-2025" : "outside", record, inUse: false, state: "here", score: 0.81, size: 168 }] }, of: ref("model", id), to: { page: "training/models", of: id } };
+        return { more: { models: [...p.models, { id, n, trait: own?.id ?? "", subject: of?.id ?? "", task: of ? taskOf(shapeOf(p, of), own?.kind) : "detection", run: null, architecture: TASKS[of ? taskOf(shapeOf(p, of), own?.kind) : "detection"].models[0], threshold: 0.5, on: p.today, by: p.me ?? "", from: record ? "model-2025" : "outside", record, inUse: false, state: "here", score: 0.81, size: 168 }] }, of: ref("model", id), to: { page: "training/models", of: id } };
       },
     };
   });

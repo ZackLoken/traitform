@@ -1,4 +1,4 @@
-import { Check, ChevronDown, Ellipsis, Files, FolderKanban, Settings, UserRound } from "lucide-react";
+import { ChevronDown, Ellipsis, Files, FolderKanban, Settings, UserRound } from "lucide-react";
 import { useLayoutEffect, useMemo } from "react";
 
 import { type Command as Act, type CommandName, COMMANDS, isCommand, isHidden, whyNot } from "../commands/registry";
@@ -15,7 +15,8 @@ import { Panes } from "./Panes";
 import { BESIDE, MAIN, ON_PAGE, ON_TOP, pagesOf, PLACES, placeOf, rowOf } from "./places";
 import { Search } from "./Search";
 import { addPerson, change, go, setMe, turn, useApp } from "./store";
-import { agentLeft, agentNext, nextDay } from "./agent";
+import { agentLeft, agentNext } from "./agent";
+import { later, nextDay } from "./work";
 import { Asked } from "../forms";
 
 /** What the mockup pushes on by hand: the agent's side of the conversation, and the day. */
@@ -26,6 +27,7 @@ function Pushes() {
   return (
     <>
       <button type="button" className="strip-pick" data-push="agent" aria-disabled={why ? true : undefined} data-tip={why ? "Agent's next step" : undefined} data-why={why} onClick={() => { if (!why) agentNext(); }}>Agent's next step</button>
+      <button type="button" className="strip-pick" data-push="time" onClick={() => later(10)}>10 minutes later</button>
       <button type="button" className="strip-pick" data-push="day" data-tip="Next day" onClick={nextDay}>{day(p.today, true)}</button>
     </>
   );
@@ -35,7 +37,7 @@ function Strip() {
   const here = useApp((s) => s.here);
   const pick = <K extends "version" | "layout" | "program" | "theme">(key: K, name: string, all: [Here[K], string][], built: (x: Here[K]) => boolean = () => true) => (
     <Menu label={name} className="strip-pick" face={<>{all.find(([x]) => x === here[key])?.[1]}<ChevronDown className="i" /></>}>
-      {(close) => all.map(([x, word]) => <MenuItem key={String(x)} name={word} checked={x === here[key]} icon={x === here[key] ? <Check className="i" /> : null} why={built(x) ? null : "Not built yet"} onPick={() => { close(); change({ [key]: x }); }} />)}
+      {(close) => all.map(([x, word]) => <MenuItem key={String(x)} name={word} checked={x === here[key]} why={built(x) ? null : "Comes after version 3 in layout A"} onPick={() => { close(); change({ [key]: x }); }} />)}
     </Menu>
   );
   return (
@@ -73,8 +75,8 @@ function Scope() {
     <Menu label={label} className={`name scope ${on ? "" : "idle"}`} tip={on ? undefined : "This page shows all of them"} face={<>{chosen.length === 0 ? (all.length === 1 ? all[0].name : every) : chosen.length === 1 ? all.find((x) => x.id === chosen[0])?.name : `${chosen.length} ${label.toLowerCase()}`}<ChevronDown className="i" /></>}>
       {() => (
         <>
-          {all.length > 1 && <MenuItem name={every} checked={!chosen.length} icon={!chosen.length ? <Check className="i" /> : null} onPick={() => set([])} />}
-          {all.map((x) => { const held = chosen.includes(x.id); return <MenuItem key={x.id} name={x.name} checked={held} icon={held ? <Check className="i" /> : null} onPick={() => { const next = toggle(chosen, x.id); set(next.length === all.length ? [] : next); }} />; })}
+          {all.length > 1 && <MenuItem name={every} checked={!chosen.length} onPick={() => set([])} />}
+          {all.map((x) => { const held = chosen.includes(x.id); return <MenuItem key={x.id} name={x.name} checked={held} onPick={() => { const next = toggle(chosen, x.id); set(next.length === all.length ? [] : next); }} />; })}
         </>
       )}
     </Menu>
@@ -98,7 +100,7 @@ function Person() {
         {(close) => (
           <>
             <div className="menu-head"><UserRound className="i" />Switch person</div>
-            {p.people.map((x) => <MenuItem key={x.id} name={shared(p.people.map((y) => y.name), x.name) ? `${x.name}, ${x.team}` : x.name} checked={x.id === me} icon={x.id === me ? <Check className="i" /> : null} onPick={() => { close(); setMe(x.id); }} />)}
+            {p.people.map((x) => <MenuItem key={x.id} name={shared(p.people.map((y) => y.name), x.name) ? `${x.name}, ${x.team}` : x.name} checked={x.id === me} onPick={() => { close(); setMe(x.id); }} />)}
             <input className="menu-field" aria-label="Someone else" placeholder="Someone else" onKeyDown={(e) => { const name = e.currentTarget.value.trim(); if (e.key === "Enter" && name) { close(); addPerson(name); } }} />
           </>
         )}

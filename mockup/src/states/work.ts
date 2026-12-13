@@ -1,7 +1,6 @@
 import { several } from "../words";
 import type { Here } from "../app/here";
-import { type Capture, captureYear, countSides, day, foundIn, freeMemory, imageId, type Image, imageOf, index, isClose, itemAt, itemsIn, judged, type Labeling, labelCount, labelingOn, labelsIn, layersOn, methodNow, middle, type Model, modelName, nameOf, offeredIn, once, orchardName, personName, type Program, queueOf, type Raster, ref, resultOf, scaleOf, shapesOn, shared, sidesOf, standingOf, subjectName, pointsOn, TODAY, touching, type Trait, unreviewed, USUAL, whereOf, answersOn, askedOf, toldTo, yearOf, yearsOf, cropOn, valueName, grows, isApart, showing, imagesOf, shapesIn, shapeOn } from "../program";
-import { NEEDED } from "./steps";
+import { type Capture, captureYear, countSides, day, foundIn, freeMemory, imageId, type Image, imageOf, index, isClose, itemAt, itemsIn, judged, type Labeling, labelCount, labelingOn, labelsIn, layersOn, methodNow, middle, type Model, modelName, nameOf, offeredIn, orchardName, personName, type Program, queueOf, type Raster, ref, resultOf, scaleOf, shapesOn, shared, sidesOf, standingOf, subjectName, pointsOn, TODAY, touching, type Trait, unreviewed, whereOf, answersOn, askedOf, toldTo, yearOf, yearsOf, cropOn, valueName, grows, isApart, showing, imagesOf, shapesIn, shapeOn, NEEDED, choicesFor, isChanged, learnsBy, memoryOf, oldOf, readOf, staleOf, type Evaluation, finds, nowOf, type Task, type Inference, spansOf, imageAt } from "../program";
 import { imagesIn, lost, many, misplaced, st, type State, type View, when } from "./state";
 
 /** The states the pages of the labels, the models and the results show. */
@@ -191,10 +190,10 @@ export function runs(p: Program): State[] {
 export function run(p: Program, here: Here): State[] {
   const w = p.sweeps.find((x) => x.id === here.of);
   if (w) {
-    const top = w.trials.reduce((a, b) => (b.score > a.score ? b : a));
+    const top = w.trials.reduce((a, b) => (b.score > a.score ? b : a), { value: 0, score: 0 });
     return [
       st("Hyperparameter sweep/one", { n: String(w.n) }, { title: true }), st("Hyperparameter sweep/trials done", { n: [w.trials.length, w.of] }),
-      ...when(w.trials.length === w.of && top.value === Math.max(...w.trials.map((x) => x.value)), "Hyperparameter sweep/best value at the edge"),
+      ...when(w.trials.length > 1 && w.trials.length === w.of && top.value === Math.max(...w.trials.map((x) => x.value)), "Hyperparameter sweep/best value at the edge"),
     ];
   }
   const r = index(p).run.get(here.of as string);
@@ -214,30 +213,30 @@ export const taught = (p: Program, asked?: string): Trait | undefined => {
   const can = p.traits.filter((t) => t.subject && methodNow(p, t.id) && (methodNow(p, t.id)?.how === "model" || !p.models.length));
   return can.find((t) => t.id === asked) ?? can.find((t) => p.models.some((m) => m.subject === t.subject)) ?? can.find((t) => methodNow(p, t.id)?.how === "model") ?? can[0];
 };
-/** The images a split needs before it has some on each side. */
-
 export function newRun(p: Program, here: Here): State[] {
   const t = taught(p, here.of);
   if (!t) return [];
   const own = p.labelings.filter((l) => l.subject === t.subject);
-  const sides = countSides(sidesOf(p, own));
+  const choices = choicesFor(p, t.subject ?? "");
+  const split = sidesOf(p, learnsBy(choices));
+  const sides = countSides(split);
   const total = sides.Train + sides.Val + sides.Holdout;
   const away = imagesIn(missing(p, own.map((l) => l.capture)));
-  const running = p.runs.find((r) => r.state === "running" || r.state === "stopping");
-  const orchardsHeld = new Set([...sidesOf(p, own)].filter(([, side]) => side === "Holdout").map(([id]) => index(p).capture.get(whereOf(id)[0])?.orchard));
+  const running = p.runs.find((r) => r.state === "running") ?? p.runs.find((r) => r.state === "stopping");
+  const orchardsHeld = new Set([...split].filter(([, side]) => side === "Holdout").map(([id]) => index(p).capture.get(whereOf(id)[0])?.orchard));
   const pictured = new Set(p.captures.filter((c) => c.scene === index(p).subject.get(t.subject ?? "")?.scene).map((c) => c.orchard));
   const unheld = p.orchards.find((o) => grows(o, t.crop) && pictured.has(o.id) && !orchardsHeld.has(o.id));
   const labeledBy = new Set(own.map((l) => index(p).capture.get(l.capture)?.camera));
   const strange = p.captures.filter((c) => c.scene === index(p).subject.get(t.subject ?? "")?.scene && !labeledBy.has(c.camera));
   const moved = p.runs.filter((r) => r.subject === t.subject).reduce((n, r) => n + (r.moved?.length ?? 0), 0);
-  if (total < NEEDED) return [st("Split/none", { n: NEEDED - total })];
+  if (total < NEEDED && !choices.some((c) => c.bad)) return [st("Split/none", { n: NEEDED - total })];
   return [
     st("Split/one", { n: [sides.Train, sides.Val, sides.Holdout] }, { on: ref("page", "split") }),
     ...when(away, "Split/not_found", { n: away }, { on: ref("page", "split"), go: toLost }), ...many(moved, "Split/one plant on two sides", { on: ref("page", "split"), go: { page: "training/new", of: t.id, find: "moved" } }),
-    ...when(unheld, "Split/a year or an orchard on one side alone", { name: unheld ? orchardName(p, unheld.id) : "" }, { on: ref("page", "split") }), ...many(imagesIn(strange), "Camera/changed", { on: ref("page", "split") }),
-    st("Parameter/one", {}, { on: ref("page", "tile"), title: true }), st("Parameter/many", {}, { go: { page: "training/new", of: t.id, at: "all" } }), st("Parameter/changed", { n: 1280 }, { on: ref("page", "tile") }),
-    st("Parameter/suggested with its reason", {}, { on: ref("page", "architecture") }), ...when(p.refused, "Parameter/not allowed", { why: p.refused?.why }, { on: ref("page", p.refused?.parameter ?? "") }),
-    ...when(p.system.gpu && running && freeMemory(p) < USUAL.memory, "System/changed", { n: String(running?.n) }),
+    ...when(total && unheld, "Split/a year or an orchard on one side alone", { name: unheld ? orchardName(p, unheld.id) : "" }, { on: ref("page", "split") }), ...many(imagesIn(strange), "Camera/changed", { on: ref("page", "split") }),
+    ...when(finds(nowOf(choices, "task") as Task), "Parameter/one", {}, { on: ref("page", "tile"), title: true }), st("Parameter/many", {}, { go: { page: "training/new", of: t.id, at: "all" } }), ...choices.flatMap((c) => [...when(isChanged(c) && !c.bad, "Parameter/changed", { n: c.was }, { on: ref("page", c.id) }), ...when(c.bad, "Parameter/not allowed", { why: c.bad ?? "" }, { on: ref("page", c.id) })]),
+    ...when(!isChanged(choices[0]), "Parameter/suggested with its reason", {}, { on: ref("page", choices[0].id) }),
+    ...when(p.system.gpu && running && memoryOf(choices) > freeMemory(p), "System/changed", { n: String(running?.n) }),
   ];
 }
 
@@ -277,6 +276,16 @@ export function model(p: Program, here: Here): State[] {
 const passesIn = (p: Program, v: View) => p.inferences.filter((x) => x.captures.some((c) => inView(p, v, c)));
 /** The inference run in hand, or the one under way, or the last one. */
 export const latest = (p: Program, v: View, hand?: string) => { const all = passesIn(p, v); return all.find((x) => x.id === hand) ?? all.find((x) => x.state === "running") ?? all[0]; };
+/** The last images a run has read that can be opened. */
+export function latestOf(p: Program, x: Inference, n: number): string[] {
+  const read: string[] = [];
+  for (const { capture, from, to } of spansOf(p, x)) {
+    const c = index(p).capture.get(capture);
+    if (!c || lost(p, [c]).length) continue;
+    for (let i = Math.max(from, to - n * 2); i < to; i += 1) { const { note } = imageAt(p, c, i); if (!note.unreadable && !note.removed) read.push(imageId(c.id, i)); }
+  }
+  return read.slice(-n).reverse();
+}
 const passName = (p: Program, id: string): State => {
   const x = index(p).inference.get(id);
   const m = x && index(p).model.get(x.model);
@@ -301,17 +310,21 @@ export function inferences(p: Program, here: Here, v: View): State[] {
 }
 /** The visits in view whose images show what a model looks for. */
 export const visitsFor = (p: Program, v: View, m: Model): Capture[] => { const s = index(p).subject.get(m.subject); return s ? showing(p, s).filter((c) => v.captures.includes(c) || v.maps.includes(c)) : []; };
-/** How many images of each visit a model has read. */
-export const readBy = (p: Program, m: Model): Map<string, number> => once(p, `read by/${m.id}`, () => {
-  const all = new Map<string, number>();
-  for (const x of p.inferences.filter((y) => y.model === m.id)) { let left = x.done; for (const id of x.captures) { const k = Math.min(left, index(p).capture.get(id)?.count ?? 0); all.set(id, Math.max(all.get(id) ?? 0, k)); left -= k; } }
-  return all;
-});
 /** The model asked for, or the one in use with the most images it has not read. */
 export const readerIn = (p: Program, here: Here, v: View): Model | undefined => {
-  const unread = (m: Model) => { const read = readBy(p, m); return visitsFor(p, v, m).filter((c) => !lost(p, [c]).length).reduce((n, c) => n + c.count - (read.get(c.id) ?? 0), 0); };
+  const unread = (m: Model) => { const read = readOf(p, m.id); return visitsFor(p, v, m).filter((c) => !lost(p, [c]).length).reduce((n, c) => n + c.count - (read.get(c.id) ?? 0), 0); };
   return index(p).model.get(here.of ?? "") ?? p.models.filter((m) => m.inUse && m.state === "here").sort((a, b) => unread(b) - unread(a))[0];
 };
+/** The model in hand, the visits a run would read with it, and how many images of each are new. What a person left out is named in the address. */
+export function readingNow(p: Program, here: Here, v: View): { m: Model; all: Capture[]; captures: Capture[]; fresh: (c: Capture) => number } | null {
+  const m = readerIn(p, here, v);
+  if (!m) return null;
+  const read = readOf(p, m.id);
+  const out = new Set((here.find ?? "").split(","));
+  const fresh = (c: Capture) => c.count - (read.get(c.id) ?? 0);
+  const all = visitsFor(p, v, m).sort((a, b) => +(fresh(b) > 0) - +(fresh(a) > 0) || (a.day < b.day ? 1 : -1));
+  return { m, all, captures: all.filter((c) => fresh(c) > 0 && !lost(p, [c]).length && !out.has(c.id)), fresh };
+}
 export const newInference = (p: Program, here: Here, v: View): State[] => {
   const m = readerIn(p, here, v);
   return [...when(!m, "Model/none"), ...when(m, "Model/one", { n: String(m?.n) }, { title: true })];
@@ -366,16 +379,16 @@ export function result(p: Program, here: Here, v: View): State[] {
   const stand = standingOf(p, t.id, where.length === 1 ? where[0] : undefined, year);
   const judgedIn = new Set(p.evaluations.filter((e) => e.trait === t.id && e.year === year).flatMap((e) => e.orchards));
   const uncovered = stand.state === "validated" || stand.state === "not validated" ? where.filter((o) => !judgedIn.has(o)) : [];
-  const stale = p.evaluations.find((e) => e.trait === t.id && e.stale);
+  const stale = staleOf(p, t.id);
   const days = own.filter((x) => x.beyond);
   const visits = v.captures.filter((c) => c.scene === index(p).subject.get(t.subject ?? "")?.scene && captureYear(p, c) === year).map((c) => c.day).sort();
   const away = missing(p, v.captures.filter((c) => c.scene === index(p).subject.get(t.subject ?? "")?.scene && captureYear(p, c) === year).map((c) => c.id)).flatMap((c) => c.plants);
   const scaled = t.kind === "size" ? [...p.notes].filter(([id, n]) => n.scale === "changed" && index(p).capture.get(whereOf(id)[0])?.scene === index(p).subject.get(t.subject ?? "")?.scene).length : 0;
   return [
     ...when(measured.length, "Result/one", { n: measured.length }),
-    ...when(stale, "Result/changed", { why: stale?.stale }), ...many(new Set(away).size, "Result/not_found", { go: toLost }), ...many(scaled, "Scale/changed"),
-    ...when(!stale && stand.state === "validated" && !uncovered.length, "Result/validated", {}, { go: { page: "results/evaluation", of: stand.evaluation?.id } }),
-    ...when(!stale && stand.state === "not validated", "Result/not validated", { why: stand.why }, { go: stand.evaluation ? { page: "results/evaluation", of: stand.evaluation.id } : undefined }),
+    ...when(stale, "Result/changed", { why: stale ?? "" }), ...many(new Set(away).size, "Result/not_found", { go: toLost }), ...many(scaled, "Scale/changed"),
+    ...when(stand.state === "validated" && !uncovered.length, "Result/validated", {}, { go: { page: "results/evaluation", of: stand.evaluation?.id } }),
+    ...when(stand.state === "not validated", "Result/not validated", { why: stand.why }, { go: stand.evaluation ? { page: "results/evaluation", of: stand.evaluation.id } : undefined }),
     ...when(stand.state === "not evaluated", "Evaluation/none"), ...uncovered.map((o) => st("Evaluation/does not cover an orchard or a year", { name: orchardName(p, o) })),
     ...when(stand.state === "by people", "Result/by people alone"), ...many(own.length - measured.length, "Result/a plant with no value", { go: { page: "results/trait", of: t.id, find: "no value" } }),
     ...when(days.some((x) => x.beyond === "before"), "Result/a day outside the visits", { date: day(visits[0] ?? TODAY) }), ...when(days.some((x) => x.beyond === "after"), "Result/a day after the last visit", { date: day(visits[visits.length - 1] ?? TODAY) }),
@@ -391,9 +404,10 @@ export function evaluation(p: Program, here: Here): State[] {
   const own = p.evaluations.filter((x) => x.trait === e.trait);
   const j = judged(p, e);
   const few = e.plants.length < e.needPlants;
+  const old = oldOf(p, e);
   return [
     ...when(j.validated, "Evaluation/one", { name: e.orchards.map((o) => orchardName(p, o)).join(" and ") }, { title: true }),
-    ...when(e.gone, "Evaluation/not_found", {}, { go: toLost }), ...when(e.stale, "Evaluation/changed", { why: e.stale }), ...when(!few && !e.stale && !j.validated, "Evaluation/failed", { why: j.why }, { title: true }),
+    ...when(e.gone, "Evaluation/not_found", {}, { go: toLost }), ...when(old, "Evaluation/changed", { why: old ?? "" }), ...when(!few && !j.validated, "Evaluation/failed", { why: j.why }, { title: true }),
     ...when(few, "Evaluation/too few to judge", { n: [e.plants.length, e.needPlants] }), ...when(own.length > 1, "Evaluation/many", { n: own.length }),
     ...own.map((x) => st("Evaluation/same_name", { name: nameOf(p, ref("trait", t.id)), date: day(x.on) }, { on: ref("evaluation", x.id), title: true, go: { page: "results/evaluation", of: x.id } })),
   ];
@@ -419,6 +433,19 @@ export function alike(p: Program, a: { trait: string; year: number; orchard?: st
   const rho = n > 2 ? 1 - (6 * both.reduce((s, id) => s + ((ra.get(id) ?? 0) - (rb.get(id) ?? 0)) ** 2, 0)) / (n * (n * n - 1)) : 0;
   return { one, two, both, rho };
 }
+/** Two versions of how a trait is measured, as a comparison names them: the last two judged on the same reference and year where there are such, else the first and the last. */
+export function methodsBeside(p: Program, trait: string): [string, string] | null {
+  const own = p.methods.filter((m) => m.trait === trait && m.state !== "proposed");
+  if (own.length < 2) return null;
+  const last = own[own.length - 1];
+  const other = [...own].reverse().find((m) => m !== last && judgedAlike(p, m.id, last.id)) ?? own[0];
+  return [`method:${other.id}`, `method:${last.id}`];
+}
+/** The evaluations of two methods that can be laid side by side: of one year, against one reference. */
+export function judgedAlike(p: Program, a: string, b: string): [Evaluation, Evaluation] | null {
+  for (const x of p.evaluations.filter((e) => e.method === a)) { const y = p.evaluations.find((e) => e.method === b && e.year === x.year && e.against === x.against); if (y) return [x, y]; }
+  return null;
+}
 export interface Half { kind: string; id: string; rest?: string }
 /** A side of a comparison, as the address writes it: its kind, its id, and what of it. */
 export const sideIn = (text?: string): Half | null => { const m = /^([a-z]+):([^/]+)(?:\/(.+))?$/.exec(text ?? ""); return m ? { kind: m[1], id: m[2], rest: m[3] } : null; };
@@ -437,7 +464,7 @@ export function compare(p: Program, here: Here): State[] {
   if (!a || !b) return [];
   if (a.kind === "labeling") return [st("Label history/one", {}, { on: ref("page", "first"), title: true })];
   if (a.kind === "run") return [st("Split/many", { n: 2 })];
-  if (a.kind !== "result") return [];
+  if (a.kind !== "result" || b.kind !== "result") return [];
   const part = (s: Half) => { const [year, orchard] = (s.rest ?? "").split("@"); return { trait: s.id, year: Number(year), orchard }; };
   const { both, rho } = alike(p, part(a), part(b));
   return both.length > 2 ? [st("Result/compared with another year or orchard", { n: [rho.toFixed(2), both.length] })] : [st("Result/no accession in both", {}, { go: { page: "project/orchards", by: "family" } })];

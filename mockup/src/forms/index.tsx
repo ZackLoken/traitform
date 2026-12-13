@@ -1,3 +1,4 @@
+import { ColumnForm, EvaluateForm, SweepForm } from "./judge";
 import type { ComponentType } from "react";
 
 import { useApp } from "../app/store";
@@ -15,7 +16,7 @@ export const FORMS: Partial<Record<CommandName | "Edit instruction" | "Edit subj
   Import, Export, Complete: CompleteForm, "Add orchard": AddOrchard, "Add accession": AddAccession, "Add crop": AddCrop, "Add trait": TraitForm, "Edit trait": TraitForm, "New subject": SubjectForm, "Edit subject": SubjectForm, "Find plants": FindPlants,
   "Find folder": FindFolder, "Find file": FindFile, "Replace file": ReplaceFile, "Set capture date": SetCaptureDate, "Set unit": SetUnit, "Set map system": SetMapSystem, "Set heights": SetHeights, "Match orchard": MatchOrchard, "Match plants": MatchPlants, "Set plant": SetPlant, "Set status": SetStatus, Align,
   "New project": NewProject, Rename, Remove, Restore, Connect, "Sign in": SignIn, "Report issue": ReportIssue, "Open folder": OpenFolder,
-  Keep: MarkPlants, Cross: MarkPlants, Drop: MarkPlants, "Plan capture": PlanCapture, "Edit method": EditMethod, "Edit step": StepForm, "Add step": StepForm, Return: StepForm, "Add instruction": InstructionForm, "Edit instruction": InstructionForm, "Show changes": Changes, "Request labels": RequestLabels, "Auto-annotate": AutoAnnotate,
+  Keep: MarkPlants, Cross: MarkPlants, Drop: MarkPlants, "Plan capture": PlanCapture, "Edit method": EditMethod, "Edit step": StepForm, "Add step": StepForm, Return: StepForm, "Add instruction": InstructionForm, "Edit instruction": InstructionForm, "Show changes": Changes, "Request labels": RequestLabels, "Auto-annotate": AutoAnnotate, Evaluate: EvaluateForm, "New sweep": SweepForm, "Add column": ColumnForm,
 };
 
 /** The dialog that is open, where one is. */

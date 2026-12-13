@@ -1,22 +1,25 @@
+import { numberIn } from "../forms/kit";
+import { choose } from "../app/work";
 import { ChevronDown } from "lucide-react";
-import { type ReactNode, useMemo } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 
 import { go, turn } from "../app/store";
 import { Curve, Trials } from "../draw/charts";
 import { Field, Key, SIDE_HUES } from "../draw/Field";
 import { Mark, Picture, colorOf, sizeOf } from "../draw/Picture";
-import { choicesFor, countSides, day, foundOn, freeMemory, imageAt, imageId, imageOf, index, type Labeling, labelsIn, type Model, nameOf, noise, once, orchardName, type Program, ref, type Run, seedOf, seenOn, shapesOn, type Side, SIDES, sideOf, sidesOf, standingOf, type Subject, subjectName, type Sweep, trainable, USUAL, whereOf, wholeValue, isWhole } from "../program";
+import { type Choice, choicesFor, countSides, day, finds, freeMemory, imageId, imageOf, index, isChanged, isJudged, isSweeping, type Learns, learnsBy, learnsOf, memoryOf, minutesFor, type Model, nameOf, noise, nowOf, once, orchardName, type Program, ref, rightOn, type Run, seedOf, seenOn, shapesOn, type Side, sideOf, SIDES, sidesOf, judged, type Subject, subjectName, type Sweep, type Task, trainable, VARIED, whereOf, wholeValue, type Wrong, wrongOf, foundBy } from "../program";
 import { neverSaw, ofPage, ofThing, taught, stepToModel } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Bar, Big, Head, List, needsFirst, Panel, Row, Sized, useHand } from "../ui/parts";
-import { Link, Name, Needs, Says, Shot, Who, TraitOf } from "../ui/said";
-import { count } from "../words";
+import { Link, Name, Needs, Says, Shot, Who, TraitOf, Command } from "../ui/said";
+import { count, several, upper } from "../words";
 import { Crop, Empty, Marks, Section, useAll } from "./kit";
 import { coversOf } from "./traits";
 
+/** The parameter a sweep varies, as a run names it. */
+const idOf = (w: Sweep): string => Object.keys(VARIED).find((x) => VARIED[x].name === w.over) ?? "rate";
 /** The time a run takes as a person reads it. */
 export const sayMinutes = (n: number): string => (n < 60 ? `${Math.round(n)} min` : `${(n / 60).toFixed(1)} h`);
-const labelingsOf = (p: Program, ids: string[]): Labeling[] => ids.flatMap((id) => p.labelings.find((l) => l.id === id) ?? []);
 export const SideBar = ({ sides }: { sides: Record<Side, number> }) => {
   const all = SIDES.reduce((n, s) => n + sides[s], 0) || 1;
   return <span className="side-bar">{SIDES.map((s) => <i key={s} style={{ width: `${(sides[s] / all) * 100}%`, background: SIDE_HUES[s]}} />)}</span>;
@@ -26,11 +29,13 @@ type Tried = Run | Sweep;
 const isSweep = (x: Tried): x is Sweep => "trials" in x;
 const refFor = (x: Tried) => ref(isSweep(x) ? "sweep" : "run", x.id);
 const isGoing = (r: Run): boolean => r.state === "running" || r.state === "stopping";
-const bestOf = (x: Tried): number => (isSweep(x) ? Math.max(...x.trials.map((t) => t.score)) : x.score);
+const bestOf = (x: Tried): number => (isSweep(x) ? Math.max(0, ...x.trials.map((t) => t.score)) : x.score);
+/** How many images a run learned from. */
+const learned = (p: Program, r: Run): number => countSides(sidesOf(p, learnsOf(r))).Train;
 
 export function Runs() {
   const { p, here, states } = useAll();
-  const rows = useMemo(() => needsFirst([...p.runs, ...p.sweeps].sort((a, b) => ((isSweep(b) ? 0 : +(b.state === "running")) - (isSweep(a) ? 0 : +(a.state === "running")) || (a.on < b.on ? 1 : -1))), states, refFor), [p, states]);
+  const rows = useMemo(() => needsFirst([...p.runs, ...p.sweeps].sort((a, b) => (+(isSweep(b) ? isSweeping(b) : isGoing(b)) - +(isSweep(a) ? isSweeping(a) : isGoing(a)) || (a.on < b.on ? 1 : -1))), states, refFor), [p, states]);
   const x = rows.find((r) => r.id === here.of) ?? rows[0];
   useHand(x ? refFor(x) : null);
   if (!x) return <Empty states={ofPage(states).filter((s) => s.key === "Training run/none")} next={trainable(p).length ? undefined : stepToModel(p)}>{ofPage(states).filter((s) => s.key !== "Training run/none").map((s) => <p key={s.key}><Says s={s} plain /></p>)}</Empty>;
@@ -39,14 +44,14 @@ export function Runs() {
       <div className="col">
         <Head states={states} />
         <List<Tried> label="Run" rows={rows} refOf={refFor} states={states} hand={x.id} columns={[
-          { name: "Trait", get: (r) => <TraitOf id={r.trait} /> }, { name: "Score", get: (r) => (!isSweep(r) && !r.curve.length ? "" : <span className="with-bar"><Bar share={bestOf(r)} /><i>{bestOf(r).toFixed(2)}</i></span>) },
+          { name: "Trait", get: (r) => <TraitOf id={r.trait} /> }, { name: "Task", get: (r) => (isSweep(r) ? "" : upper(r.task)) }, { name: "Score", get: (r) => ((isSweep(r) ? !r.trials.length : !r.curve.length) ? "" : <span className="with-bar"><Bar share={bestOf(r)} /><i>{bestOf(r).toFixed(2)}</i></span>) },
           { name: "Took", n: true, get: (r) => (isSweep(r) ? `${r.trials.length} runs` : sayMinutes((r.minutes * r.epoch) / r.epochs)) }, { name: "By", get: (r) => <Who id={r.by} /> }, { name: "Day", get: (r) => day(r.on) },
         ]} />
       </div>
       <Panel of={refFor(x)} picture={<Sized className="plot-in">{(w, h) => (isSweep(x) ? <Trials w={w} h={h} sweep={x} /> : <Curve w={w} h={h} run={x} />)}</Sized>}>
         {!isSweep(x) && x.state === "running" && <Row name="Time left">{sayMinutes(((x.epochs - x.epoch) * x.minutes) / x.epochs)}</Row>}
         {isSweep(x) && <Row name="Tried">{`${x.over}, ${x.trials.length} values`}</Row>}
-        {!isSweep(x) && <Row name="Learns from">{`${count([...sidesOf(p, labelingsOf(p, x.labelings)).values()].filter((s) => s === "Train").length)} images`}</Row>}
+        {!isSweep(x) && <Row name="Learns from">{several(learned(p, x), "image")}</Row>}
       </Panel>
     </div>
   );
@@ -62,7 +67,7 @@ function AtEpoch({ p, run, epoch, id, s }: { p: Program; run: Run; epoch: number
   const found = all.filter((x, i) => noise(seedOf(x.id), i) < score);
   const real = wholeValue(p, c, image, s, null);
   const read = noise(seedOf(id), 3) < score ? real : Math.max(0, real + (epoch % 2 ? 1 : -1));
-  const whole = isWhole(p, s);
+  const whole = !finds(run.task);
   return (
     <figure>
       <Picture id={id} wide={520} subject={s.id}>{!whole && <>{found.map((x) => <Mark key={x.id} x={x} color={colorOf(s, x.value)} line="label" px={sizeOf(p, id)[0] / 320} />)}</>}</Picture>
@@ -77,21 +82,23 @@ export function Run_() {
   const r = index(p).run.get(here.of as string) as Run;
   useHand(w ? ref("sweep", w.id) : ref("run", r.id));
   if (w) {
-    const top = w.trials.reduce((a, b) => (b.score > a.score ? b : a));
+    const top = [...w.trials].sort((a, b) => b.score - a.score)[0];
     return (
       <div className="two">
-        <div className="col"><Head states={states}><span className="soft">{subjectName(p, w.subject)}</span></Head><Sized className="plot-in tall">{(a, b) => <Trials w={a} h={b} sweep={w} />}</Sized></div>
+        <div className="col"><Head states={states}><span className="soft">{subjectName(p, w.subject)}</span></Head>{w.trials.length > 0 ? <Sized className="plot-in tall">{(a, b) => <Trials w={a} h={b} sweep={w} />}</Sized> : <div className="none-yet">Its first run is under way</div>}</div>
         <Panel of={ref("sweep", w.id)} title={w.over}>
-          <Big n={`${top.value.toLocaleString("en-US", { maximumFractionDigits: 5 })}${w.unit ? ` ${w.unit}` : ""}`}>{`best, ${top.score.toFixed(2)}`}</Big>
+          {top && <Big n={`${top.value.toLocaleString("en-US", { maximumFractionDigits: 5 })}${w.unit ? ` ${w.unit}` : ""}`}>{`best${isSweeping(w) ? " so far" : ""}, ${top.score.toFixed(2)}`}</Big>}
+          {top && !isSweeping(w) && Number(nowOf(choicesFor(p, w.subject), idOf(w))) !== top.value && <button type="button" className="chip" data-to="training/new" onClick={() => { choose(w.subject, idOf(w), String(top.value)); go({ page: "training/new", of: w.trait }); }}>{`Train with ${w.over.toLowerCase()} ${top.value.toLocaleString("en-US", { maximumFractionDigits: 5 })}`}</button>}
           {[...w.trials].sort((a, b) => b.score - a.score).map((t) => <div key={t.value} className="run-row"><span>{t.value.toLocaleString("en-US", { maximumFractionDigits: 5 })}</span><i>{t.score.toFixed(2)}</i><Bar share={t.score} /></div>)}
         </Panel>
       </div>
     );
   }
   const s = index(p).subject.get(r.subject) as Subject;
-  const sides = sidesOf(p, labelingsOf(p, r.labelings));
-  const turns = (id: string) => { const n = noise(seedOf(id), 3); return +(isWhole(p, s) && n > (r.curve[0] ?? 0) && n < (r.curve[r.best - 1] ?? 0)); };
-  const val = [...sides].filter(([id, side]) => side === "Val" && shapesOn(p, index(p).capture.get(whereOf(id)[0]) as never, imageOf(p, id) as never, s).labels.length >= (isWhole(p, s) ? 0 : 3)).map(([id]) => id).sort((a, b) => turns(b) - turns(a))[0];
+  const sides = sidesOf(p, learnsOf(r));
+  const m = index(p).model.get(r.model ?? "");
+  const turns = (id: string) => { const n = noise(seedOf(id), 3); return +(!finds(r.task) && n > (r.curve[0] ?? 0) && n < (r.curve[r.best - 1] ?? 0)); };
+  const val = [...sides].filter(([id, side]) => side === "Val" && shapesOn(p, index(p).capture.get(whereOf(id)[0]) as never, imageOf(p, id) as never, s).labels.length >= (!finds(r.task) ? 0 : 3)).map(([id]) => id).sort((a, b) => turns(b) - turns(a))[0];
   const last = Math.max(1, r.curve.length);
   const epochs = [...new Set([1, Math.max(1, Math.round(Math.min(r.best || last, last) / 6)), Math.min(r.best || last, last)])];
   return (
@@ -101,24 +108,24 @@ export function Run_() {
         <Needs all={ofThing(states, ref("page", "split"))} />
         {r.curve.length > 0 && <Sized className="plot-in tall">{(a, b) => <Curve w={a} h={b} run={r} />}</Sized>}
         {val && r.curve.length > 0 && <div className="epochs">{epochs.map((e) => <AtEpoch key={e} p={p} run={r} epoch={e} id={val} s={s} />)}</div>}
-        {!r.curve.length && <div className="none-yet">It stopped before its first epoch</div>}
+        {!r.curve.length && <div className="none-yet">{isGoing(r) ? "Its first epoch is under way" : "It stopped before its first epoch"}</div>}
       </div>
-      <Panel of={ref("run", r.id)} title={r.model ? <Name of={ref("model", r.model)} /> : isGoing(r) ? "Its model comes when it ends" : "It made no model"}>
-        {r.state === "running" && <Big n={sayMinutes(((r.epochs - r.epoch) * r.minutes) / r.epochs)}>left</Big>}
-        <Row name="Trait"><TraitOf id={r.trait} /></Row><Row name="By"><Who id={r.by} />{`, ${day(r.on)}`}</Row><Row name={isGoing(r) ? "So far" : "Took"}>{sayMinutes((r.minutes * r.epoch) / r.epochs)}</Row>
+      <Panel of={ref("run", r.id)} title={m ? <Name of={ref("model", m.id)} /> : isGoing(r) ? "Its model comes when it ends" : "It made no model"}>
+        {r.state === "running" && <Big n={sayMinutes(((r.epochs - r.epoch) * r.minutes) / r.epochs)}>left at most</Big>}
+        {m && m.state === "here" && <div className="acts-in">{!m.inUse && <Command name="Use this model" on={ref("model", m.id)} />}<Command name="Run inference" on={ref("model", m.id)} /></div>}
+        {r.score > 0 && <Row name="Best score">{`${r.score.toFixed(2)} at epoch ${r.best}`}</Row>}<Row name="Trait"><TraitOf id={r.trait} /></Row><Row name="By"><Who id={r.by} />{`, ${day(r.on)}`}</Row><Row name={isGoing(r) ? "So far" : "Took"}>{sayMinutes((r.minutes * r.epoch) / r.epochs)}</Row>
         <Section name="Split"><SideBar sides={countSides(sides)} /><Key all={SIDES.map((x) => [x, SIDE_HUES[x], countSides(sides)[x]])} /></Section>
-        <Section name="Parameters">{choicesFor(p, r.subject, r).filter((c) => c.main).map((c) => <Row key={c.id} name={c.name}>{c.value}</Row>)}</Section>
+        <Section name="Parameters">{choicesFor(p, r.subject, r).filter((c) => (c.main || isChanged(c)) && c.id !== "split").map((c) => <Row key={c.id} name={c.name}><span data-tip={c.why}>{c.value}</span></Row>)}</Section>
       </Panel>
     </div>
   );
 }
 
 /** What lies on each side of a split: its images, plants and accessions, and how many of each value. */
-function sidesTold(p: Program, s: Subject) {
-  return once(p, `sides told/${s.id}`, () => {
-    const own = p.labelings.filter((l) => l.subject === s.id);
+function sidesTold(p: Program, s: Subject, learns: Learns) {
+  return once(p, `sides told/${s.id}/${JSON.stringify(learns)}`, () => {
     const told = Object.fromEntries(SIDES.map((x) => [x, { images: 0, plants: new Set<string>(), accessions: new Set<string>(), by: s.values.map(() => 0) }])) as Record<Side, { images: number; plants: Set<string>; accessions: Set<string>; by: number[]}>;
-    for (const [id, side] of sidesOf(p, own)) {
+    for (const [id, side] of sidesOf(p, learns)) {
       const image = imageOf(p, id);
       const c = index(p).capture.get(whereOf(id)[0]);
       if (!image || !c) continue;
@@ -131,31 +138,53 @@ function sidesTold(p: Program, s: Subject) {
   });
 }
 
+/** A parameter's value, which opens the other ways it can go, and a number typed where it is one. */
+function Choose({ s, c }: { s: Subject; c: Choice }) {
+  const { here } = useAll();
+  const [typed, setTyped] = useState("");
+  const value = <>{c.value}</>;
+  if (!c.ways.some((x) => x.id !== c.now) && c.unit === undefined) return <span className="val">{value}</span>;
+  const held = c.now.split(",").filter(Boolean);
+  const number = numberIn(typed);
+  return (
+    <Menu label={c.name} className="val" face={<>{value}<ChevronDown className="i" /></>} key={here.of}>
+      {(close) => (
+        <>
+          {c.ways.map((x) => { const on = c.many ? held.includes(x.id) : x.id === c.now; return <MenuItem key={x.id} name={x.name} note={x.note} why={on ? null : x.why} checked={on} onPick={() => { if (!c.many) { close(); choose(s.id, c.id, x.id); return; } choose(s.id, c.id, c.ways.map((y) => y.id).filter((y) => (y === x.id ? !on : held.includes(y))).join()); }} />; })}
+          {c.unit !== undefined && <label className="menu-type"><input className="menu-field" aria-label={`${c.name}, another`} placeholder="Another" value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && number !== null) { e.stopPropagation(); close(); setTyped(""); choose(s.id, c.id, String(number)); } }} />{c.unit && <i>{c.unit}</i>}</label>}
+        </>
+      )}
+    </Menu>
+  );
+}
+
 export function NewRun() {
   const { p, here, states } = useAll();
   const t = taught(p, here.of);
   useHand(t ? ref("trait", t.id) : null);
   const s = t && index(p).subject.get(t.subject ?? "");
   if (!t || !s) return <Empty states={[]} next={stepToModel(p)}><div><h1>No trait is measured with a model</h1></div></Empty>;
-  const own = p.labelings.filter((l) => l.subject === s.id);
-  const sides = sidesOf(p, own);
   const some = trainable(p).length ? trainable(p) : [s];
   const heading = <div className="head-row"><h1><Name of={ref("trait", t.id)} /></h1>{some.length > 1 && <Menu label="Subject" className="chip" face={<>{nameOf(p, ref("subject", s.id))}<ChevronDown className="i" /></>}>{(close) => some.map((x) => <MenuItem key={x.id} name={nameOf(p, ref("subject", x.id))} checked={x === s} onPick={() => { close(); turn({ of: p.traits.find((y) => y.subject === x.id && taught(p, y.id) === y)?.id }); }} />)}</Menu>}</div>;
   const short = states.filter((x) => x.key === "Split/none");
   if (short.length) return <div className="col">{heading}<Empty states={short} /></div>;
-  const told = sidesTold(p, s);
   const choices = choicesFor(p, s.id);
+  const learns = learnsBy(choices);
+  const sides = sidesOf(p, learns);
+  const told = sidesTold(p, s, learns);
   const open = here.at === "all";
-  const captures = own.flatMap((l) => index(p).capture.get(l.capture) ?? []);
+  const whole = !finds(nowOf(choices, "task") as Task);
+  const own = p.labelings.filter((l) => l.subject === s.id);
+  const captures = (learns.labelings.length ? own.filter((l) => learns.labelings.includes(l.id)) : own).flatMap((l) => index(p).capture.get(l.capture) ?? []);
   const orchards = [...new Set(captures.map((c) => c.orchard))];
   const shown = index(p).orchard.get(here.by && orchards.includes(here.by) ? here.by : orchards[0]);
   const moved = here.find === "moved" ? new Set(p.runs.filter((r) => r.subject === s.id).flatMap((r) => r.moved ?? [])) : undefined;
   const first = [...sides].find(([, side]) => side === "Train")?.[0] ?? imageId(captures[0].id, 0);
   const [W, H] = sizeOf(p, first);
-  const tile = Number.parseInt(choices[0].value, 10);
+  const tile = Math.max(64, Number(nowOf(choices, "tile")) || 64);
   const pictured = new Set(captures.filter((c) => c.orchard === shown?.id).flatMap((c) => c.plants));
   const about = (id: string) => ofThing(states, ref("page", id));
-  const minutes = Math.round((countSides(sides).Train * 60 * 0.12) / 10);
+  const need = memoryOf(choices);
   const loose = ofPage(states).filter((x) => x.key !== "Parameter/many");
   const inSplit: [ReactNode, (x: Side) => number][] = [["Images", (x) => told[x].images], ["Plants", (x) => told[x].plants.size]];
   if (p.accessions.length) inSplit.push(["Accessions", (x) => told[x].accessions.size]);
@@ -166,51 +195,32 @@ export function NewRun() {
         {heading}
         <Needs all={loose} />
         <ul className="choices">
-          <li className="choice">
-            <span className="what">Split</span><span className="val">{about("split").filter((x) => x.key === "Split/one").map((x) => <Says key={x.key} s={x} plain />)}</span><span className="why">Every plant of an accession on one side</span>
-            <Needs all={about("split").filter((x) => x.key !== "Split/one")} />
-          </li>
-          {choices.filter((c) => c.main || open).map((c) => { const all = about(c.id); return (
+          {choices.filter((c) => c.main || open || isChanged(c) || c.bad).map((c) => { const all = about(c.id); const named = all.find((x) => x.key === "Parameter/one"); return (
             <li key={c.id} className="choice" data-choice={c.id}>
-              <span className="what">{all.some((x) => x.key === "Parameter/one") && c.name === "Tile size" ? all.filter((x) => x.key === "Parameter/one").map((x) => <Says key={x.key} s={x} plain />) : c.name}</span><button type="button" className="val" aria-disabled data-tip={c.name} data-why="Not built yet">{c.value}</button><span className="why">{c.why}{all.filter((x) => x.key === "Parameter/suggested with its reason").map((x) => <span key={x.key} className="tagged"><Says s={x} plain /></span>)}</span>
-              {all.filter((x) => x.key === "Parameter/changed" || x.key === "Parameter/not allowed").map((x) => <div key={x.key} className="needs"><Says s={x} plain={x.key === "Parameter/changed"} /></div>)}
+              <span className="what">{named ? <Says s={named} plain /> : c.name}</span>
+              <Choose s={s} c={c} />
+              <span className="why">{c.why}{all.filter((x) => x.key === "Parameter/suggested with its reason").map((x) => <span key={x.key} className="tagged"><Says s={x} plain /></span>)}</span>
+              {all.filter((x) => x.key === "Parameter/changed" || x.key === "Parameter/not allowed").map((x) => <div key={x.key} className="needs"><Says s={x} plain={x.key === "Parameter/changed"} />{x.key === "Parameter/not allowed" && c.id === "task" && <Command name="Annotate" on={ref("trait", t.id)} look="small" />}</div>)}
+              {c.id === "split" && <div className="needs">{all.map((x) => <Says key={x.key} s={x} plain={x.key === "Split/one"} />)}</div>}
             </li>); })}
         </ul>
         <div className="told">{ofPage(states).filter((x) => x.key === "Parameter/many").map((x) => <button type="button" key={x.key} className="chip" aria-pressed={open} data-command="All parameters" onClick={() => turn({ at: open ? undefined : "all" })}><Says s={{ ...x, go: undefined }} plain /></button>)}</div>
-        <div className="bigs"><Big n={sayMinutes(minutes)}>to train</Big>{p.system.gpu ? <Big n={`${freeMemory(p).toFixed(1)} GB`}>{`free, needs ${USUAL.memory}`}</Big> : !states.some((x) => x.key === "System/changed") && <Big n="No GPU">on this computer</Big>}</div>
+        <div className="bigs"><Big n={sayMinutes(minutesFor(p, choices))}>to train at most</Big>{p.system.gpu ? <Big n={`${need.toFixed(1)} GB`}>{`of the GPU, ${freeMemory(p).toFixed(1)} free`}</Big> : <Big n="No GPU">so it takes far longer</Big>}</div>
       </div>
       <div className="col panel-col">
         <div className="head-row low"><h3>Where the split lies</h3>{orchards.length > 1 && <div className="chips">{orchards.map((o) => <button type="button" key={o} aria-pressed={o === shown?.id} className={`chip ${o === shown?.id ? "on" : ""}`} onClick={() => turn({ by: o }, true)}>{orchardName(p, o)}</button>)}</div>}</div>
-        {shown && <Field orchard={shown} className="large" lit={moved} color={(x) => (pictured.has(x.id) && x.state === "alive" ? SIDE_HUES[sideOf(s.id, x)] : null)} tell={(x) => (pictured.has(x.id) ? sideOf(s.id, x) : "No image")} onPick={(x) => go({ page: "project/plant", of: x.id })} />}
+        {shown && <Field orchard={shown} className="large" lit={moved} color={(x) => (pictured.has(x.id) && x.state === "alive" ? SIDE_HUES[sideOf(p, s.id, x, learns.by)] : null)} tell={(x) => (pictured.has(x.id) ? sideOf(p, s.id, x, learns.by) : "No image")} onPick={(x) => go({ page: "project/plant", of: x.id })} />}
         <table className="sides"><thead><tr><th />{SIDES.map((x) => <th key={x}><i className="dot1" style={{ background: SIDE_HUES[x] }} />{x}</th>)}</tr></thead>
           <tbody>{inSplit.map(([name, n], i) => <tr key={i}><th>{name}</th>{SIDES.map((x) => <td key={x}>{count(n(x))}</td>)}</tr>)}</tbody></table>
         <div className="pair-in">
-          <figure><Picture id={first} wide={420}>{!isWhole(p, s) && W > tile && <rect x={(W - tile) / 2} y={Math.max(0, (H - tile) / 2)} width={tile} height={Math.min(H, tile)} className="tile-edge" style={{ strokeWidth: W / 160 }} />}</Picture><figcaption>The image</figcaption></figure>
-          <figure><Crop id={first} at={[W / 2, H / 2]} wide={isWhole(p, s) ? Math.min(W, H) : Math.min(W, H, tile)}><Marks p={p} id={first} s={s} /></Crop><figcaption>{isWhole(p, s) ? "As the model gets it" : `One tile, of ${Math.ceil(W / tile) * Math.ceil(H / tile)}`}</figcaption></figure>
+          <figure><Picture id={first} wide={420}>{!whole && W > tile && <rect x={(W - tile) / 2} y={Math.max(0, (H - tile) / 2)} width={tile} height={Math.min(H, tile)} className="tile-edge" style={{ strokeWidth: W / 160 }} />}</Picture><figcaption>The image</figcaption></figure>
+          <figure><Crop id={first} at={[W / 2, H / 2]} wide={whole ? Math.min(W, H) : Math.min(W, H, tile)}><Marks p={p} id={first} s={s} /></Crop><figcaption>{whole ? "As the model gets it" : `One tile, of ${Math.ceil(W / tile) * Math.ceil(H / tile)}`}</figcaption></figure>
         </div>
       </div>
     </div>
   );
 }
 
-/** The images people labeled that a model did not learn from, with what it got wrong on each, the worst first. */
-interface Wrong { id: string; missed: number; turned: number; n: number; side: Side }
-export function wrongOf(p: Program, m: Model): Wrong[] {
-  return once(p, `wrong/${m.id}`, () => {
-    const s = index(p).subject.get(m.subject) as Subject;
-    const own = labelingsOf(p, m.run ? (index(p).run.get(m.run)?.labelings ?? []) : p.labelings.filter((l) => l.subject === m.subject).map((l) => l.id));
-    return [...sidesOf(p, own)].flatMap(([id, side]): Wrong[] => {
-      const [cid, i] = whereOf(id);
-      const c = index(p).capture.get(cid);
-      if (!c) return [];
-      const image = imageAt(p, c, i);
-      const got = foundOn(p, c, image, s, m);
-      const n = seenOn(p, c, image, s).n;
-      return [{ id, side, n, missed: got.missed, turned: got.turned }];
-    }).sort((a, b) => (b.missed + b.turned) / Math.max(1, b.n) - (a.missed + a.turned) / Math.max(1, a.n));
-  });
-}
-const rightOn = (all: Wrong[]): number => { const n = all.reduce((k, x) => k + x.n, 0); return n ? 1 - all.reduce((k, x) => k + x.missed + x.turned, 0) / n : 0; };
 const kindsOf = (x: Wrong, whole: boolean): string => [x.missed ? `${x.missed} missed` : "", x.turned ? (whole ? "Read wrong" : `${x.turned} wrong`) : ""].filter(Boolean).join(", ") || "All right";
 /** How often two people agreed on a subject, which is as much as can be asked of a model. */
 export function peopleAgree(p: Program, subject: string): number | null {
@@ -219,7 +229,6 @@ export function peopleAgree(p: Program, subject: string): number | null {
   return n ? 1 - pairs.reduce((k, l) => k + (l.second?.differ ?? 0), 0) / n : null;
 }
 
-const standing = (p: Program, m: Model) => { const t = p.traits.find((x) => x.id === m.trait); const s = t ? standingOf(p, t.id) : null; return s && m.inUse && s.evaluation ? <Link to={{ page: "results/evaluation", of: s.evaluation.id }} className={s.state === "validated" ? "good" : "warn"}>{`${s.state === "validated" ? "Validated" : "Not validated"} for ${coversOf(p, s.evaluation)}`}</Link> : <span className="faint">{m.inUse ? "Not evaluated" : ""}</span>; };
 
 export function Models() {
   const { p, here, states } = useAll();
@@ -228,65 +237,82 @@ export function Models() {
   useHand(m ? ref("model", m.id) : null);
   if (!m) return <Empty states={ofPage(states)} next={trainable(p).length ? undefined : stepToModel(p)} />;
   const s = index(p).subject.get(m.subject) as Subject;
-  const worst = m.state === "here" ? wrongOf(p, m).filter((x) => x.side !== "Train")[0] : undefined;
-  const learned = (x: Model) => (x.run ? [...sidesOf(p, labelingsOf(p, index(p).run.get(x.run)?.labelings ?? [])).values()].filter((y) => y === "Train").length : null);
+  const worst = m.state === "here" ? wrongOf(p, m).filter((x) => x.seen)[0] : undefined;
   return (
     <div className="two">
       <div className="col">
         <Head states={states} />
         <List<Model> label="Model" rows={rows} refOf={(x) => ref("model", x.id)} states={states} hand={m.id} columns={[
-          { name: "Trait", get: (x) => <TraitOf id={x.trait} /> }, { name: "Score", get: (x) => <span className="with-bar"><Bar share={x.score} /><i>{x.score.toFixed(2)}</i></span> }, { name: "Learned from", n: true, get: (x) => { const n = learned(x); return n === null ? "" : count(n); } }, { name: "In use", get: (x) => (x.inUse ? "Yes" : "") }, { name: "Evaluation", get: (x) => standing(p, x) },
+          { name: "Trait", get: (x) => <TraitOf id={x.trait} /> }, { name: "Task", get: (x) => upper(x.task) }, { name: "Score", get: (x) => <span className="with-bar"><Bar share={x.score} /><i>{x.score.toFixed(2)}</i></span> }, { name: "Learned from", n: true, get: (x) => { const r = index(p).run.get(x.run ?? ""); return r ? count(learned(p, r)) : ""; } }, { name: "In use", get: (x) => (x.inUse ? "Yes" : "") }, { name: "Evaluation", get: (x) => <ModelTrust p={p} m={x} /> },
         ]} />
       </div>
       <Panel of={ref("model", m.id)} picture={worst && <Picture id={worst.id} wide={420} subject={s.id}><Both p={p} id={worst.id} s={s} m={m} /></Picture>}>
-        {worst && <p className="means">{`Worst image: ${kindsOf(worst, isWhole(p, s)).toLowerCase()}`}</p>}
-        <Row name="Kind">{m.architecture}</Row><Row name="Made">{day(m.on)}</Row>{neverSaw(p, m.id).length > 0 && <Row name="Never saw">{neverSaw(p, m.id).join(", ")}</Row>}
+        {worst && <p className="means">{`Worst image: ${kindsOf(worst, !finds(m.task)).toLowerCase()}`}</p>}
+        <Row name="Score">{`${m.score.toFixed(2)} on validation images`}</Row><Row name="Kind">{m.architecture}</Row><Row name="Made">{day(m.on)}</Row>{neverSaw(p, m.id).length > 0 && <Row name="Never saw">{neverSaw(p, m.id).join(", ")}</Row>}
       </Panel>
     </div>
   );
 }
 /** What people drew on an image and what a model found there, one over the other. */
+/** Whether what a model measures can be trusted, by the last evaluation of a method with it. */
+export function ModelTrust({ p, m }: { p: Program; m: Model }) {
+  const e = p.evaluations.filter((x) => index(p).method.get(x.method)?.model === m.id).sort((a, b) => (a.on < b.on ? 1 : -1))[0];
+  if (!e) return <span className="soft">{m.record ? "Not evaluated" : ""}</span>;
+  const { validated } = judged(p, e);
+  return <Link to={{ page: "results/evaluation", of: e.id }} className={validated ? "good" : "warn"}>{`${validated ? "Validated" : "Not validated"} for ${coversOf(p, e)}`}</Link>;
+}
 export const Both = ({ p, id, s, m }: { p: Program; id: string; s: Subject; m: Model }) => {
   const image = imageOf(p, id);
   const c = index(p).capture.get(whereOf(id)[0]);
-  if (!image || !c || isWhole(p, s)) return null;
+  if (!image || !c || !finds(m.task)) return null;
   const on = shapesOn(p, c, image, s);
   const px = sizeOf(p, id)[0] / 320;
-  const found = on.predictions.find((x) => x.model.id === m.id)?.shapes ?? [];
+  const found = foundBy(p, c, image, s, m);
   return <>{on.labels.map((x) => <Mark key={x.id} x={x} color={colorOf(s, x.value)} line="label" px={px} />)}{found.map((x) => <Mark key={x.id} x={x} color={colorOf(s, x.value)} line="prediction" px={px} />)}</>;
 };
+
+/** The errors of a model by kind, as a person holds the page to one of them. */
+const ERRORS = [{ id: "all", name: "All errors", is: () => true }, { id: "missed", name: "Missed", is: (x: Wrong) => x.missed > 0 }, { id: "wrong", name: "Read wrong", is: (x: Wrong) => x.turned > 0 }];
 
 export function Model_() {
   const { p, here, states } = useAll();
   const m = index(p).model.get(here.of as string) as Model;
   useHand(ref("model", m.id));
   const s = index(p).subject.get(m.subject) as Subject;
-  const whole = isWhole(p, s);
+  const whole = !finds(m.task);
   const all = m.state === "here" ? wrongOf(p, m) : [];
-  const held = all.filter((x) => x.side !== "Train" && x.missed + x.turned > 0);
+  const held = all.filter((x) => x.seen && x.missed + x.turned > 0);
   const agree = peopleAgree(p, m.subject);
-  const r = m.run ? index(p).run.get(m.run) : undefined;
+  const r = index(p).run.get(m.run ?? "");
   const share = (key: (x: Wrong) => string) => { const n = new Map<string, number>(); for (const x of held) n.set(key(x), (n.get(key(x)) ?? 0) + x.missed + x.turned); return [...n].sort((a, b) => b[1] - a[1]); };
   const errors = held.reduce((n, x) => n + x.missed + x.turned, 0);
-  const where = share((x) => index(p).capture.get(whereOf(x.id)[0])?.orchard ?? "");
-  const when = share((x) => index(p).capture.get(whereOf(x.id)[0])?.day ?? "");
-  const groups: [string, [string, number, ReturnType<typeof ref>][]][] = [["Orchard", where.map(([id, n]) => [orchardName(p, id), n, ref("orchard", id)])], ["Date", when.slice(0, 4).map(([on, n]) => [day(on), n, ref("capture", whereOf(held.find((x) => index(p).capture.get(whereOf(x.id)[0])?.day === on)?.id ?? "")[0])])]];
+  const orchardOf = (x: Wrong) => index(p).capture.get(whereOf(x.id)[0])?.orchard ?? "";
+  const dayOf = (x: Wrong) => index(p).capture.get(whereOf(x.id)[0])?.day ?? "";
+  const groups: [string, string, number][] = [...(new Set(held.map(orchardOf)).size > 1 ? share(orchardOf).map(([id, n]): [string, string, number] => [id, orchardName(p, id), n]) : []), ...(new Set(held.map(dayOf)).size > 1 ? share(dayOf).slice(0, 4).map(([on, n]): [string, string, number] => [on, day(on), n]) : [])];
+  const every = here.at === "errors";
+  const [kind, where] = (here.by ?? "all/").split("/");
+  const kinds = ERRORS.filter((x) => x.id === "all" || held.some(x.is));
+  const shown = held.filter((x) => (ERRORS.find((y) => y.id === kind) ?? ERRORS[0]).is(x) && (!where || orchardOf(x) === where || dayOf(x) === where)).slice(0, every ? 60 : 6);
+  const card = (x: Wrong) => <figure key={x.id} data-wrong={x.missed + x.turned} data-side={x.side} className={here.find === x.id ? "on" : ""} onClick={() => turn({ find: here.find === x.id ? undefined : x.id }, true)}><Picture id={x.id} wide={460} subject={s.id}><Both p={p} id={x.id} s={s} m={m} /></Picture><figcaption><Shot id={x.id} /><span className="warn">{kindsOf(x, whole)}</span></figcaption></figure>;
+  const sides = SIDES.filter((x) => all.some((y) => y.side === x));
   return (
     <div className="two">
       <div className="col">
         <Head states={states}><span className="soft">{subjectName(p, m.subject)}</span></Head>
         {held.length > 0 ? (
           <>
-            <div className="head-row low"><h3>Worst unseen images</h3>{!whole && <span className="keys"><span><i className="line" />Label</span><span><i className="line dashed" />Found</span></span>}</div>
-            <div className="worst">{held.slice(0, 6).map((x) => <figure key={x.id} data-wrong={x.missed + x.turned}><Picture id={x.id} wide={460} subject={s.id}><Both p={p} id={x.id} s={s} m={m} /></Picture><figcaption><Shot id={x.id} /><span className="warn">{kindsOf(x, whole)}</span></figcaption></figure>)}</div>
+            <div className="head-row low"><h3>{every ? `${several(held.length, "image")} with an error` : "Worst images it never learned from"}</h3>{!whole && <span className="keys"><span><i className="line" />Label</span><span><i className="line dashed" />Found</span></span>}</div>
+            {every && <div className="chips wrap">{kinds.length > 2 && kinds.map((x) => <button type="button" key={x.id} aria-pressed={x.id === kind} className={`chip ${x.id === kind ? "on" : ""}`} onClick={() => turn({ by: `${x.id}/${where}` }, true)}>{x.name}</button>)}{groups.map(([id, name]) => <button type="button" key={id} aria-pressed={id === where} className={`chip ${id === where ? "on" : ""}`} onClick={() => turn({ by: `${kind}/${id === where ? "" : id}` }, true)}>{name}</button>)}</div>}
+            <div className={every ? "worst every" : "worst"}>{shown.map(card)}</div>
           </>
-        ) : <div className="none-yet">{m.state === "here" ? "No labeled image to judge it on" : "Its file cannot be read, so it cannot be judged"}</div>}
+        ) : <div className="none-yet">{m.state !== "here" ? "Its file cannot be read, so it cannot be judged" : all.length ? "It got every validation image right" : "No labeled image to judge it on"}</div>}
       </div>
       <Panel of={ref("model", m.id)} title={<TraitOf id={m.trait} />}>
+        {here.find && <div className="acts-in"><Command name="Find similar" on={ref("image", here.find)} /></div>}
         <div className="told col-told">{ofThing(states, ref("page", "data")).map((x) => <Says key={x.fills.name as string} s={x} plain />)}</div>
-        {all.length > 0 && <Section name="Right on">{SIDES.map((x) => { const own = all.filter((y) => y.side === x); return own.length ? <div key={x} className="run-row"><span>{x}</span><i>{`${Math.round(rightOn(own) * 100)}%`}</i><Bar share={rightOn(own)} tone={SIDE_HUES[x]} /></div> : null; })}{agree !== null && <div className="run-row"><span>Two people</span><i>{`${Math.round(agree * 100)}%`}</i><Bar share={agree} tone="#a3a3a0" /></div>}</Section>}
-        {errors > 0 && <Section name={`Where its ${count(errors)} errors are`}>{groups.filter(([, x]) => x.length > 1).flatMap(([, x]) => x).map(([name, n, of]) => <div key={`${of.kind}${of.id}`} className="run-row"><Name of={of}>{name}</Name><i>{count(n)}</i><Bar share={n / errors} /></div>)}</Section>}
-        <Row name="Kind">{m.architecture}</Row><Row name="Learned from">{r ? `${count([...sidesOf(p, labelingsOf(p, r.labelings)).values()].filter((x) => x === "Train").length)} images, ${count(labelingsOf(p, r.labelings).reduce((n, l) => n + labelsIn(p, l).n, 0))} labels` : null}</Row>
+        {all.length > 0 && <Section name="Right on">{sides.map((x) => { const own = all.filter((y) => y.side === x); return x === "Holdout" && !isJudged(p, m.id) ? <div key={x} className="run-row"><span>{x}</span><i className="faint">Not evaluated</i></div> : <div key={x} className="run-row"><span>{x}</span><i>{`${Math.round(rightOn(own) * 100)}%`}</i><Bar share={rightOn(own)} tone={SIDE_HUES[x]} /></div>; })}{agree !== null && <div className="run-row"><span>Two people</span><i>{`${Math.round(agree * 100)}%`}</i><Bar share={agree} tone="#a3a3a0" /></div>}</Section>}
+        {groups.length > 0 && <Section name={`Where its ${count(errors)} errors are`}>{groups.map(([id, name, n]) => <div key={id} className="run-row"><button type="button" className="link" data-to="training/model" onClick={() => turn({ at: "errors", by: `all/${id}` })}>{name}</button><i>{count(n)}</i><Bar share={n / errors} /></div>)}</Section>}
+        <Row name="Evaluation"><ModelTrust p={p} m={m} /></Row><Row name="Task">{upper(m.task)}</Row><Row name="Score">{`${m.score.toFixed(2)} on validation images`}</Row><Row name="Kind">{m.architecture}</Row>{m.threshold !== null && <Row name="Best confidence">{m.threshold.toFixed(2)}</Row>}<Row name="Learned from">{r ? `${several(learned(p, r), "image")} of ${several(r.labelings.length, "visit")}` : null}</Row>
       </Panel>
     </div>
   );

@@ -105,7 +105,7 @@ export interface Value { id: string; name: string; key: string; color: string; r
 /** The shape of a label. */
 export type Drawn = "box" | "polygon" | "point" | "whole image";
 /** What a model was taught to do. It is the training run's, and its model keeps it. */
-export type Task = "detection" | "segmentation" | "classification" | "ordinal" | "regression";
+export type Task = "detection" | "segmentation" | "keypoints" | "classification" | "ordinal" | "regression";
 /** What gets labeled. It has no shape of its own: `lies` is only how its things are laid out on a picture drawn by code. */
 export interface Subject { id: string; name: string; crop: string; lies: Drawn; values: Value[]; scene: Scene; color: string; season?: Season }
 
@@ -148,25 +148,35 @@ export interface Shape {
 }
 
 export type Side = "Train" | "Val" | "Holdout";
+/** Where a run comes to: its best epoch, and the score it has then. */
+export interface Peak { best: number; score: number }
 export interface Run {
   id: string; n: number; subject: string; trait: string; task: Task; by: string; on: Day; minutes: number;
   state: "running" | "stopping" | "completed" | "canceled" | "stopped early" | "failed" | "interrupted";
   stopped?: string; why?: string; epoch: number; epochs: number; best: number; score: number; curve: number[];
-  labelings: string[]; model: string | null; sweep: string | null;
+  /** What it will come to, which nobody sees. */
+  to: Peak;
+  /** What it learned from, how many completed images each held then, and what was chosen otherwise than suggested, by the choice. */
+  labelings: string[]; took: number[]; chose: Record<string, string>;
+  model: string | null; sweep: string | null;
   changed?: number; moved?: string[]; cleared?: boolean;
 }
-export interface Sweep { id: string; n: number; subject: string; trait: string; over: string; unit: string; by: string; on: Day; of: number; trials: { value: number; score: number }[] }
+export interface Sweep { id: string; n: number; subject: string; trait: string; over: string; unit: string; by: string; on: Day; of: number; trials: { value: number; score: number }[]; /** The values still to try. */ left?: number[] }
 export interface Model {
   id: string; n: number; trait: string; subject: string; task: Task; run: string | null; architecture: string; on: Day; by: string;
   from: string | null; record: boolean; inUse: boolean; state: "here" | "gone" | "changed"; score: number; size: number;
+  /** The confidence that did best on the validation images, for one that finds shapes. */
+  threshold: number | null;
 }
 export interface Inference {
-  id: string; model: string; trait: string; captures: string[]; by: string; on: Day; threshold: number;
+  id: string; model: string; trait: string; captures: string[]; by: string; on: Day;
+  /** How many images of a capture it left out, as they had been read before. */
+  skip?: Record<string, number>;
   done: number; of: number; state: "completed" | "running" | "interrupted" | "paused"; added: number;
 }
 export interface Evaluation {
   id: string; trait: string; method: string; on: Day; by: string; orchards: string[]; year: number; against: string;
-  plants: { plant: string; value: number; truth: number }[]; need: number; needPlants: number; why: string; stale?: string; gone?: boolean;
+  plants: { plant: string; value: number; truth: number }[]; need: number; needPlants: number; gone?: boolean;
 }
 export interface Reference {
   id: string; name: string; trait: string; on: Day; by: string; unit: string | null; source: "field app" | "table" | "tray";
@@ -208,6 +218,9 @@ export interface Ruling { what: "Accepted" | "Rejected"; by: string; on: Day }
 export interface Edited { labels?: Shape[]; ruled?: Record<string, Ruling>; whole?: string | null }
 export interface System { gpu: string | null; memory: number; used: number; disk: number; diskLeft: number }
 
+/** The version of a method a result rests on, and how many images of each capture its model had read. */
+export interface Made { method: string; read: Map<string, number> }
+
 export interface Program {
   id: ProgramId; today: Day; me: string | null;
   projects: ProjectRow[]; open: string | null;
@@ -222,9 +235,11 @@ export interface Program {
   capturePlans: CapturePlan[]; agentPlans: AgentPlan[]; instructions: Instruction[]; rules: string[]; chats: Chat[];
   files: ProjectFile[]; reports: IssueReport[]; events: Event[]; fixed: { text: string; on: Day; of: Ref }[]; system: System;
   /** The review queue as it was last built: for which subject, and with which model. */
-  queue: { subject: string; model: string; on: Day } | null;
-  /** A choice for a run that cannot be taken, and why. */
-  refused: { parameter: string; why: string } | null;
+  queue: { subject: string; model: string; on: Day; /** The image the others are to be like, instead of the least certain. */ like?: string } | null;
+  /** What was chosen for the next run of a subject, and is not started yet. */
+  drafts: Map<string, Record<string, string>>;
+  /** What the numbers of a trait that a model measures were worked out from, when they last were. */
+  made: Map<string, Made>;
   agentReady: boolean; excluded: Map<string, string>;
   /** What people changed on images here, by `image/subject`, and what was done here, the last first. */
   edited: Map<string, Edited>; done: Deed[]; removed: Removed[];

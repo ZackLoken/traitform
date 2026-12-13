@@ -6,9 +6,7 @@ import { endsOf, hasNames, namesOf, painter, sayAt } from "../draw/charts";
 import { Field, HUES, Key, Ramp, SIDE_HUES } from "../draw/Field";
 import { Marks as LabelMarks, Next } from "./kit";
 import { Picture } from "../draw/Picture";
-import {
-  type Accession, type Capture, captureYear, day, empties, type Family, imageAt, imageId, imagesOfPlant, index, nameOf, personName, type Orchard, orchardName, type Plant, plantImages, plantsFor, plotName, projectNow, type Program, type ProjectRow, ref, resultOf, runsOf, sayValue, sideOf, SIDES, someOf, type Trait, yearOf, yearsOf, cropOn, grows
-} from "../program";
+import { type Accession, type Capture, captureYear, day, empties, type Family, imageAt, imageId, imagesOfPlant, index, nameOf, personName, type Orchard, orchardName, type Plant, plantImages, plantsFor, plotName, projectNow, type Program, type ProjectRow, ref, resultOf, runsOf, sayValue, sideOf, SIDES, someOf, type Trait, yearOf, yearsOf, cropOn, grows, learnsOf, spansOf } from "../program";
 import { imagesIn, lost, measuredIn, ofThing, problemsOf, rasterStates, type State, yearOfResult, firstStep, viewOf } from "../states";
 import { Bar, type Column, Filtered, Head, List, needsFirst, Panel, Row, Table, useHand } from "../ui/parts";
 import { Command, Link, Name, Says } from "../ui/said";
@@ -50,7 +48,7 @@ function coverOf(p: Program, x: ProjectRow): string | undefined {
 /** How much of a capture has been labeled or read by a model. */
 function readIn(p: Program, c: Capture): number {
   let most = p.labelings.filter((l) => l.capture === c.id).reduce((n, l) => Math.max(n, l.completed), 0);
-  for (const x of p.inferences) { let left = x.done; for (const id of x.captures) { const n = index(p).capture.get(id)?.count ?? 0; if (id === c.id) most = Math.max(most, Math.min(n, left)); left = Math.max(0, left - n); } }
+  for (const x of p.inferences) for (const s of spansOf(p, x)) if (s.capture === c.id) most = Math.max(most, s.to);
   return Math.min(c.count, most);
 }
 
@@ -212,8 +210,10 @@ function coloring(p: Program, o: Orchard, by: string, year?: number): Coloring {
   }
   if (kind === "block") return { color: (x) => HUES[x.block % HUES.length], tell: (x) => `Block ${x.block}`, key: <Key all={Array.from({ length: o.blocks }, (_, i) => [`Block ${i + 1}`, HUES[(i + 1) % HUES.length], plants.filter((x) => x.block === i + 1).length])} /> };
   if (kind === "split") {
-    const s = index(p).run.get(id)?.subject ?? id;
-    return { color: (x) => (x.state === "dead" ? null : SIDE_HUES[sideOf(s, x)]), tell: (x) => sideOf(s, x), key: <Key all={SIDES.map((side) => [side, SIDE_HUES[side], plants.filter((x) => x.state === "alive" && sideOf(s, x) === side).length])} /> };
+    const r = index(p).run.get(id);
+    const s = r?.subject ?? id;
+    const by = r && learnsOf(r).by;
+    return { color: (x) => (x.state === "dead" ? null : SIDE_HUES[sideOf(p, s, x, by)]), tell: (x) => sideOf(p, s, x, by), key: <Key all={SIDES.map((side) => [side, SIDE_HUES[side], plants.filter((x) => x.state === "alive" && sideOf(p, s, x, by) === side).length])} /> };
   }
   const n = new Map<string, number>();
   const ids = p.captures.filter((c) => c.orchard === o.id && (!year || captureYear(p, c) === year));

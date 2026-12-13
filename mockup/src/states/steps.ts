@@ -1,11 +1,9 @@
 import type { CommandName } from "../commands/registry";
-import { grows, index, methodNow, type Program, ref, type Ref, resultOf, type Trait, yearsOf } from "../program";
+import { grows, index, methodNow, type Program, ref, type Ref, resultOf, type Trait, yearsOf, NEEDED } from "../program";
 
 /** The one thing that gets a person nearer to a number, and what is missing that it mends. */
 export interface Step { says: string; does: CommandName; on?: Ref }
 
-/** How many labeled images a model can first be taught from, as the split of a first run needs them. */
-export const NEEDED = 30;
 /** The kinds of map a height is read from. */
 const HEIGHTS = ["Point cloud", "Canopy height model", "Surface model"];
 

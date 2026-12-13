@@ -23,5 +23,7 @@ export * from "./stand";
 export * from "./tally";
 export * from "./things";
 export * from "./params";
+export * from "./going";
+export * from "./errors";
 export { afresh, changed, editedOn, once, watched } from "./memo";
 export * from "./connect";

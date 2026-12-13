@@ -76,6 +76,9 @@ svg.i { width: 17px; height: 17px; stroke-width: 1.6; flex: none; }
 .ring { width: 18px; height: 18px; }
 .undo-redo { display: flex; gap: 2px; margin-right: 8px; }
 .menu-field { width: calc(100% - 12px); height: 30px; margin: 4px 6px 6px; padding: 0 10px; border-radius: 6px; background: var(--well); }
+.menu-type { display: flex; align-items: center; gap: 8px; padding-right: 12px; color: var(--faint); }
+.menu-type i, .grow > .note { font-style: normal; color: var(--faint); }
+.grow > .note { display: block; font-size: 12px; white-space: normal; }
 .initials { display: grid; place-items: center; width: 28px; height: 28px; flex: none; margin-left: 6px; border-radius: 50%; background: var(--green-wash); color: var(--green); font-size: 11px; font-weight: 600; }
 .thin { display: flex; align-items: center; gap: 4px; height: 38px; flex: none; padding-bottom: 8px; }
 .thin .chips { flex: none; flex-wrap: nowrap; gap: 2px; }
@@ -384,6 +387,7 @@ button.picture { cursor: zoom-in; }
 .spread.over { margin: 0 8px; }
 .spread.tiny { height: 60px; }
 .scatter { margin: 0 8px; }
+.scatter.short { margin: 0; flex: 1.2; min-height: 190px; }
 .line-in { height: 26px; }
 .tile-edge { fill: none; stroke: #fff; }
 .note { padding: 4px 8px; }
@@ -623,7 +627,7 @@ figcaption { min-width: 0; }
 .epochs figcaption, .worst figcaption, .found figcaption, .stack figcaption, .pair-in figcaption { display: flex; justify-content: space-between; gap: 10px; padding: 0 3px; color: var(--soft); white-space: nowrap; overflow: hidden; }
 .epochs figcaption b, .worst .link, .found .link, .stack .link { color: var(--ink); font-weight: 400; white-space: normal; }
 .choices { display: flex; flex-direction: column; gap: 2px; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
-.choice { display: grid; grid-template-columns: 112px minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; gap: 4px 14px; min-height: 46px; padding: 7px 8px; border-radius: 9px; }
+.choice { flex: none; display: grid; grid-template-columns: 112px minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; gap: 4px 14px; min-height: 46px; padding: 7px 8px; border-radius: 9px; }
 .choice:hover { background: var(--lift); }
 .choice .what { color: var(--soft); }
 .choice .val { font-size: 14px; font-weight: 500; }
@@ -633,6 +637,12 @@ button.val { justify-self: start; max-width: 100%; padding: 6px 11px; border-rad
 .choice .needs { grid-column: 2 / -1; gap: 5px 18px; }
 .tagged { margin-left: 8px; color: var(--green); }
 .choice .says .words { white-space: normal; }
+button.val { display: inline-flex; align-items: center; gap: 6px; text-align: left; }
+button.val svg.i { width: 14px; height: 14px; flex: none; color: var(--faint); }
+.worst.every { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); grid-auto-rows: 210px; align-content: start; overflow-y: auto; }
+.worst figure { cursor: pointer; padding: 4px; border-radius: 10px; }
+.worst figure.on { background: var(--lift); }
+.acts-in { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 4px; flex: none; }
 .sides { border-collapse: collapse; flex: none; width: 100%; white-space: nowrap; }
 .sides th { font-weight: 400; color: var(--soft); text-align: right; padding: 3px 8px; }
 .sides th .dot1 { margin-right: 7px; }

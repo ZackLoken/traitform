@@ -4,7 +4,7 @@ import { imageId, plantsOn } from "./images";
 import { index } from "./look-up";
 import { methodOf, traitsOf } from "./meaning";
 import type { Names } from "./names";
-import { resultOf } from "./results";
+import { madeOf, resultOf } from "./results";
 import type { Capture, Dataset, Export, ImageNote, Photo, Program, Raster } from "./types";
 import { ref } from "./types";
 import { largeProgram, seasonVisits } from "./work";
@@ -178,7 +178,7 @@ function inTheWork(p: Program): void {
   changed(p.proposals, "q1", { images: p.proposals[0].images.slice(0, 5) });
   p.queue = p.queue && { ...p.queue, model: "m-tassel-3", on: "2026-05-02" };
 
-  p.refused = { parameter: "augmentation", why: "a turned image would turn the stem end" };
+  p.drafts = new Map([["tassel", { augmentation: "flip,brightness,rotate" }]]);
   p.labelings = p.labelings.filter((l) => l.subject !== "tassel" || index(p).capture.get(l.capture)?.orchard === "o1");
   const left = p.labelings.filter((l) => l.subject === "tassel").flatMap((l) => l.images.slice(-2).map((i) => ({ image: imageId(l.capture, i), shape: `${l.id}-${i}-1` })));
   p.flags = p.flags.flatMap((f, i) => (left[i] ? [{ ...f, ...left[i] }] : []));
@@ -197,9 +197,11 @@ function inTheWork(p: Program): void {
   inference(burrs.id, { state: "paused", done: Math.round(burrs.of * 0.4) });
   inference("x-bush-2026", { state: "interrupted" });
   inference("x-tassel-2026", { added: 40 });
+  const before = p.made.get("fruit-size");
+  p.made = madeOf({ ...p, made: new Map() });
+  if (before) p.made.set("fruit-size", before);
 
   const evaluation = (id: string, more: Partial<Program["evaluations"][number]>) => changed(p.evaluations, id, more);
-  evaluation("v1", { stale: "the method was edited" });
   const few = p.evaluations.find((e) => e.id === "v12");
   if (few) evaluation("v12", { plants: few.plants.slice(0, 11), need: 9 });
   evaluation("v10", { gone: true });

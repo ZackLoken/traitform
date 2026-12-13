@@ -1,4 +1,6 @@
-import { TASKS, taskOf } from "./tasks";
+import { madeOf } from "./results";
+import { reached, VARIED } from "./going";
+import { TASKS, taskOf, finds } from "./tasks";
 import { SIZES } from "../design";
 import { type Day, later, TODAY } from "./dates";
 import { cropOf, plantField, type Planting } from "./field";
@@ -8,7 +10,7 @@ import { emptyProgram, labeled, people } from "./make";
 import { methodOf, slug, subjectsOf, traitsOf } from "./meaning";
 import type { Names } from "./names";
 import { USUAL } from "./params";
-import { noise, seedOf, spread } from "./rand";
+import { noise, seedOf } from "./rand";
 import type { Capture, Method, Model, Photo, Plant, Program, Raster, Run, Subject, Sweep, Trait, Task } from "./types";
 
 /** The large program as far as its models: the orchards, the images, what is measured, the labels, the runs and what they read. */
@@ -58,17 +60,9 @@ function visitsOf(at: Record<"north" | "creek" | "maple" | "south" | "quarry" | 
 }
 
 /** A run with the curve that leads to its best epoch. */
-function runOf(p: Program, run: Omit<Run, "curve" | "id" | "labelings" | "model" | "sweep">): Run {
-  const seed = seedOf(`${run.subject}${run.n}`);
-  const top = run.best * 0.34;
-  return {
-    ...run, id: `r-${run.subject}-${run.n}`, model: null, sweep: null,
-    labelings: p.labelings.filter((l) => l.subject === run.subject && TASKS[run.task].from.includes(l.shape)).slice(0, run.n + 1).map((l) => l.id),
-    curve: Array.from({ length: run.epoch }, (_, i) => {
-      const n = i + 1;
-      return n === run.best ? run.score : Math.max(0.05, run.score * (1 - 0.72 * Math.exp(-n / top)) - 0.012 - Math.max(0, n - run.best) * 0.004 + Math.min(0.01, spread(seed, i) * 0.012));
-    }),
-  };
+function runOf(p: Program, run: Omit<Run, "curve" | "id" | "best" | "score" | "labelings" | "took" | "chose" | "model" | "sweep">): Run {
+  const from = p.labelings.filter((l) => l.subject === run.subject && TASKS[run.task].from.includes(l.shape)).slice(0, run.n + 1);
+  return { ...run, ...reached(run, run.epoch), id: `r-${run.subject}-${run.n}`, model: null, sweep: null, chose: run.n === 1 ? { tile: "1024" } : {}, labelings: from.map((l) => l.id), took: from.map((l) => l.completed) };
 }
 
 const atMost = (on: Day, days: number): Day => (on > TODAY ? later(TODAY, -days) : on);
@@ -150,7 +144,7 @@ function learn(p: Program, names: Names): void {
     const whole = s.lies === "whole image";
     const k = s.id === "cap" ? c.count : Math.round((whole ? 150 : 44) + noise(at, i) * (whole ? 90 : 40));
     const by = `p${1 + ((at + i) % 3)}`;
-    const made = labeled(p, c, s, k, by, atMost(later(c.day, 9 + i * 3 + (at % 5)), 3));
+    const made = labeled(p, c, s, k, by, s.id === BOTH ? `2026-10-2${3 + i}` : atMost(later(c.day, 9 + i * 3 + (at % 5)), 3));
     if (whole && i === 0) made.second = { by: by === "p1" ? "p5" : "p1", images: Math.min(60, made.images.length), differ: 7, open: 0 };
     if (!whole) made.completed = made.images.length - 4;
     if (s.id === BOTH && i === 1) made.shape = "box";
@@ -171,38 +165,37 @@ function learn(p: Program, names: Names): void {
     for (let n = 1; n <= tries; n += 1) {
       const early = n === tries;
       p.runs.push(runOf(p, {
-        n, subject: s.id, trait: given(s), task: taskIn(s, n), by: n % 2 ? "p3" : "p1", on: atMost(later(last.on, 4 + n * 5), 2), minutes: 34 + n * 11, state: early ? "stopped early" : "completed",
-        epoch: early ? 18 + (n % 4) + USUAL.patience : USUAL.epochs, epochs: USUAL.epochs, best: early ? 18 + (n % 4) : USUAL.epochs - 3, score: Math.min(0.95, 0.83 + n * 0.025 + noise(seedOf(s.id), 8) * 0.06),
+        n, subject: s.id, trait: given(s), task: taskIn(s, n), by: n % 2 ? "p3" : "p1", on: s.id === BOTH ? `2026-10-${26 + n * 2}` : atMost(later(last.on, 4 + n * 5), 2), minutes: 34 + n * 11, state: early ? "stopped early" : "completed",
+        epoch: early ? 18 + (n % 4) + USUAL.patience : USUAL.epochs, epochs: USUAL.epochs, to: { best: early ? 18 + (n % 4) : USUAL.epochs - 3, score: Math.min(0.95, 0.83 + n * 0.025 + noise(seedOf(s.id), 8) * 0.06) },
       }));
     }
   }
   for (const r of p.runs) {
     r.model = `m-${r.subject}-${r.n}`;
     p.models.push({
-      id: r.model, n: r.n, trait: r.trait, subject: r.subject, task: r.task, run: r.id, architecture: TASKS[r.task].model, on: r.on, by: r.by, from: null, record: true,
-      inUse: !p.runs.some((x) => x.subject === r.subject && x.n > r.n), state: "here", score: r.score, size: 160 + (seedOf(r.id) % 30),
+      id: r.model, n: r.n, trait: r.trait, subject: r.subject, task: r.task, run: r.id, architecture: TASKS[r.task].models[0], on: r.on, by: r.by, from: null, record: true,
+      inUse: !p.runs.some((x) => x.subject === r.subject && x.n > r.n), state: "here", score: r.score, size: 160 + (seedOf(r.id) % 30), threshold: null,
     });
   }
   const under = (id: string, state: Run["state"], epoch: number, more: Partial<Run> = {}) => {
     const n = p.runs.filter((r) => r.subject === id).length + 1;
-    p.runs.push({ ...runOf(p, { n, subject: id, trait: taught(subject(id))[0].id, task: taskIn(subject(id), n), by: "p1", on: TODAY, minutes: epoch * 2, state, epoch, epochs: USUAL.epochs, best: epoch - 2, score: 0.88 }), ...more });
+    p.runs.push({ ...runOf(p, { n, subject: id, trait: taught(subject(id))[0].id, task: taskIn(subject(id), n), by: "p1", on: TODAY, minutes: 60, state, epoch, epochs: USUAL.epochs, to: { best: 21, score: 0.9 } }), ...more });
   };
   under("leaf", "running", 22);
   under("burr", "stopping", 12);
   under("flower", "canceled", 6, { stopped: "p3", on: "2026-06-11" });
   const sweep = (id: string, over: string, unit: string, of: number, trials: [number, number][]): Sweep =>
-    ({ id: `w-${id}-1`, n: 1, subject: id, trait: taught(subject(id))[0].id, over, unit, by: "p3", on: "2026-04-09", of, trials: trials.map(([value, score]) => ({ value, score })) });
+    ({ id: `w-${id}-1`, n: 1, subject: id, trait: taught(subject(id))[0].id, over, unit, by: "p3", on: trials.length < of ? TODAY : "2026-04-09", of, left: VARIED.rate.from.filter((x) => !trials.some(([y]) => y === x)).slice(0, of - trials.length), trials: trials.map(([value, score]) => ({ value, score })) });
   p.sweeps = [
     sweep("tassel", "Learning rate", "", 5, [[0.0001, 0.71], [0.0003, 0.82], [0.001, 0.86], [0.003, 0.84], [0.01, 0.62]]),
     sweep("fruit", "Tile size", "px", 4, [[512, 0.78], [768, 0.85], [1024, 0.88], [1280, 0.87]]),
     sweep("leaf", "Learning rate", "", 6, [[0.0003, 0.8], [0.001, 0.86], [0.003, 0.83]]),
   ];
   const brought = (id: string, n: number, from: string, record: boolean): Model => ({
-    id: `m-${id}-${n}`, n, trait: taught(subject(id))[0].id, subject: id, task: "detection", run: null, architecture: TASKS.detection.model, on: "2026-05-04", by: "p1",
-    from, record, inUse: false, state: "here", score: 0.81, size: 168,
+    id: `m-${id}-${n}`, n, trait: taught(subject(id))[0].id, subject: id, task: taskIn(subject(id), n), run: null, architecture: TASKS[taskIn(subject(id), n)].models[0], on: "2026-05-04", by: "p1",
+    from, record, inUse: false, state: "here", score: 0.81, size: 168, threshold: 0.5,
   });
   p.models.push(brought("burr", 3, names.otherProjects[1][0], true), brought("tassel", 5, "outside", false));
-  readAll(p, learned);
 
   const inUse = (t: Trait) => p.models.find((m) => m.subject === t.subject && m.inUse)?.id ?? null;
   p.methods = p.traits.flatMap((t, i): Method[] => {
@@ -212,6 +205,9 @@ function learn(p: Program, names: Names): void {
       ? [methodOf(t, names.traits[i], of, p.subjects, oldest, 1, { by: "p1", on: "2025-11-18" }, false, t.subject === BOTH ? "box" : undefined), methodOf(t, names.traits[i], of, p.subjects, inUse(t), 2, { by: "p5", on: "2026-06-02" }, true, t.subject === BOTH ? "polygon" : undefined)]
       : [methodOf(t, names.traits[i], of, p.subjects, inUse(t), 1, { by: "p1", on: "2025-11-18" })];
   });
+  for (const m of p.models) if (finds(m.task)) m.threshold = p.methods.filter((x) => x.model === m.id).slice(-1)[0]?.threshold ?? m.threshold ?? 0.44;
+  readAll(p, learned);
+  p.made = madeOf(p);
 }
 
 /** Run each model in use over every image that shows its subject, one inference run a year, with one still under way. */
@@ -224,15 +220,17 @@ function readAll(p: Program, learned: Subject[]): void {
       const own = all.filter((c) => captureYear(p, c) === year);
       const running = s.id === "bush";
       p.inferences.push({
-        id: `x-${s.id}-${year}`, model: model.id, trait: model.trait, captures: own.map((c) => c.id), by: "p3", threshold: 0.38, added: 0, of: total(own),
+        id: `x-${s.id}-${year}`, model: model.id, trait: model.trait, captures: own.map((c) => c.id), by: "p3", added: 0, of: total(own),
         on: running ? TODAY : atMost([later(model.on, 3 + Math.max(...years) - year), later(own.map((c) => c.day).sort().slice(-1)[0], 9)].sort()[1], 1), done: running ? Math.round(total(own) * 0.62) : total(own), state: running ? "running" : "completed",
       });
     }
   }
   const late = p.captures.filter((c) => c.scene === "branch" && c.dataset === "d1").slice(6, 9);
   p.inferences.push({
-    id: "x-tassel-before", model: "m-tassel-3", trait: "tassel-first", captures: late.map((c) => c.id), by: "p3", on: "2026-04-21", threshold: 0.44,
+    id: "x-tassel-before", model: "m-tassel-3", trait: "tassel-first", captures: late.map((c) => c.id), by: "p3", on: "2026-04-21",
     done: total(late), of: total(late), state: "completed", added: 0,
   });
+  const both = showing(p, learned.find((s) => s.id === BOTH) as Subject);
+  p.inferences.push({ id: `x-${BOTH}-before`, model: `m-${BOTH}-1`, trait: "fruit-size", captures: both.map((c) => c.id), by: "p3", on: "2026-10-29", done: total(both), of: total(both), state: "completed", added: 0 });
 }
 

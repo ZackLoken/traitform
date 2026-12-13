@@ -1,3 +1,4 @@
+import { methodMade } from "./results";
 import type { To } from "../app/here";
 import { day } from "./dates";
 import { plantsFor } from "./picked";
@@ -144,7 +145,7 @@ const RESTS: Partial<Record<Kind, (p: Program, id: string) => (Ref | null | unde
   inference: (p, id) => { const x = index(p).inference.get(id); return x ? [ref("model", x.model), ...x.captures.map((c) => ref("capture", c))] : []; },
   evaluation: (p, id) => { const e = find(p.evaluations, id); return e ? [ref("method", e.method), p.references.some((r) => r.id === e.against) ? ref("reference", e.against) : null] : []; },
   reference: (p, id) => { const r = find(p.references, id); return r ? [ref("trait", r.trait)] : []; },
-  result: (p, id) => { const m = p.methods.find((x) => x.trait === id && x.state === "in use"); return [m ? ref("method", m.id) : ref("trait", id), ...(m?.model ? p.inferences.filter((x) => x.model === m.model).map((x) => ref("inference", x.id)) : [])]; },
+  result: (p, id) => { const m = methodMade(p, id); return [m ? ref("method", m.id) : ref("trait", id), ...(m?.model ? p.inferences.filter((x) => x.model === m.model).map((x) => ref("inference", x.id)) : [])]; },
   export: (p, id) => { const x = find(p.exports, id); return [x?.of]; },
   selection: (p, id) => { const z = find(p.selections, id); return z ? [ref("plant", z.plant)] : []; },
   agentplan: (p, id) => { const a = find(p.agentPlans, id); return a ? [ref("chat", a.chat), ...a.steps.map((s) => s.on)] : []; },

@@ -1,8 +1,5 @@
 import type { Here } from "../app/here";
-import {
-  captureYear, day, type Deed, empties, index, methodNow, nameOf, noise, orchardName, type Orchard, personName, type Plant, plantImages, type Program, type Raster, ref,
-  resultOf, seed, shared, TODAY, yearOf, yearsOf,
-} from "../program";
+import { captureYear, day, type Deed, empties, index, methodNow, nameOf, noise, orchardName, type Orchard, personName, type Plant, plantImages, type Program, type Raster, ref, resultOf, seed, shared, TODAY, yearOf, yearsOf, staleOf } from "../program";
 import { problemsOf } from "./problems";
 import { imagesIn, many, misplaced, st, type State, type View, when } from "./state";
 
@@ -308,7 +305,7 @@ export function trait(p: Program, here: Here): State[] {
   const now = methodNow(p, t.id);
   const offered = own.find((m) => m.state === "proposed");
   const lastMade = own.map((m) => m.version).sort((a, b) => b - a)[0] ?? 0;
-  const late = now && now.version === lastMade && p.evaluations.some((e) => e.trait === t.id && e.stale);
+  const late = now && now.version === lastMade && staleOf(p, t.id);
   const model = now?.model ? index(p).model.get(now.model) : undefined;
   return [
     st("Trait/one", { name: t.name }, { title: true }),

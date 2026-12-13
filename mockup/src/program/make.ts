@@ -23,7 +23,7 @@ export function emptyProgram(id: ProgramId, names: Names): Program {
     cameras: [], datasets: [], captures: [], flights: [], rasters: [], samples: [], notes: new Map(), photos: new Map(),
     subjects: [], traits: [], methods: [], labelings: [], proposals: [], flags: [],
     runs: [], sweeps: [], models: [], inferences: [], evaluations: [], references: [], exports: [], selections: [],
-    capturePlans: [], agentPlans: [], instructions: [], chats: [], files: [], reports: [], events: [], fixed: [], excluded: new Map(), edited: new Map(), heights: new Map(), done: [], removed: [], queue: null, refused: null,
+    capturePlans: [], agentPlans: [], instructions: [], chats: [], files: [], reports: [], events: [], fixed: [], excluded: new Map(), edited: new Map(), heights: new Map(), done: [], removed: [], queue: null, drafts: new Map(), made: new Map(),
     rules: ["Holdout plants never train a model.", "Only a person says what a trait means.", "A number that is not validated says so."],
     system: { gpu: "8 GB", memory: 8, used: 0.6, disk: 512, diskLeft: 214 }, agentReady: true,
   };

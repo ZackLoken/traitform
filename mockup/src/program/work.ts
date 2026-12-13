@@ -5,9 +5,8 @@ import { index } from "./look-up";
 import { slug } from "./meaning";
 import type { Names } from "./names";
 import { seedOf, spread } from "./rand";
-import { resultOf, seenValue } from "./results";
+import { judge, resultOf } from "./results";
 import { truthOf } from "./seen";
-import { sideOf } from "./split";
 import type {
   AgentPlan, Capture, CapturePlan, Chat, Evaluation, Export, Flag, From, Photo, Program, ProjectFile, Ref, Reference, Selection, Trait,
 } from "./types";
@@ -39,7 +38,8 @@ export function largeProgram(names: Names, photos: Photo[]): Program {
     { id: "e5", on: "2026-10-28", text: [ref("dataset", "d6"), " was read."], isNew: false },
   ];
   p.queue = { subject: "tassel", model: "m-tassel-4", on: "2026-11-15" };
-  p.system = { ...p.system, used: 5.4 };
+  p.system = { ...p.system, used: 1 };
+  p.drafts = new Map([["fruit", { tile: "2048" }]]);
   return { ...p };
 }
 
@@ -111,30 +111,21 @@ function referencesOf(p: Program): Reference[] {
 }
 
 function evaluationsOf(p: Program): Evaluation[] {
-  /** A method's values beside the reference: a table, or what people labeled on plants it never learned from. */
-  const judge = (id: string, trait: string, on: Day, year: number, orchards: string[], by: string, against = "labels", share = 0.8): Evaluation => {
-    const t = traitIn(p, trait);
+  /** A method judged on a day, the last version made by then, or one that is named. */
+  const on = (id: string, trait: string, day: Day, year: number, orchards: string[], by: string, against = "labels", version?: number): Evaluation => {
     const own = p.methods.filter((x) => x.trait === trait);
-    const m = own.filter((x) => x.made.on <= on).slice(-1)[0] ?? own[0];
-    const rows = new Map(p.references.find((r) => r.id === against)?.rows.map((r) => [r.plant, r.value]));
-    const plants = resultOf(p, trait, year).values
-      .filter((v) => v.n !== null && orchards.includes(v.plant.orchard) && (rows.size ? rows.has(v.plant.id) : sideOf(t.subject ?? "", v.plant) === "Holdout"))
-      .slice(0, 48)
-      .flatMap((v) => {
-        const truth = rows.get(v.plant.id) ?? seenValue(p, t, m, v.plant, year);
-        return truth === null || v.n === null ? [] : [{ plant: v.plant.id, value: m.state === "earlier" ? v.n + t.allowed * 0.7 : v.n, truth }];
-      });
-    return { id, trait, method: m.id, on, by, orchards, year, against, plants, need: Math.ceil(plants.length * share), needPlants: 20, why: "" };
+    const m = own.find((x) => x.version === version) ?? own.filter((x) => x.made.on <= day).slice(-1)[0] ?? own[0];
+    return { id, on: day, by, ...judge(p, { trait, method: m.id, year, orchards, against }) };
   };
   return [
-    judge("v1", "fruit-size", "2026-11-02", 2026, ["o4"], "p3", "t6"), judge("v2", "berry-size", "2026-07-30", 2026, ["o5"], "p3", "t7"),
-    judge("v3", "nut-size", "2026-06-12", 2025, ["o3"], "p3", "t8"), judge("v4", "height", "2025-11-24", 2025, ["o2"], "p5", "t10"),
-    judge("v5", "tassel-first", "2026-06-24", 2026, ["o1", "o2"], "p1"), judge("v6", "tassel-half", "2026-06-24", 2026, ["o1", "o2"], "p1"),
-    judge("v7", "flower-half", "2026-06-12", 2026, ["o5"], "p1"), judge("v8", "blight", "2026-10-02", 2026, ["o1"], "p1", "labels", 0.75),
-    judge("v9", "spot", "2026-08-14", 2026, ["o5"], "p5", "labels", 0.75), judge("v10", "burrs", "2026-02-03", 2024, ["o3"], "p3"),
-    judge("v11", "berry-color", "2026-08-02", 2026, ["o5"], "p3", "labels", 0.75), judge("v12", "canker", "2026-10-03", 2026, ["o1"], "p1"),
-    judge("v13", "fruit-size", "2026-05-20", 2026, ["o4"], "p3", "t6"), judge("v14", "canker-length", "2026-10-05", 2026, ["o1"], "p1", "t11"),
-    judge("v15", "tassel-share", "2026-06-25", 2026, ["o1", "o2"], "p1"), judge("v16", "tassel-first", "2025-12-09", 2025, ["o1"], "p1"),
+    on("v1", "fruit-size", "2026-11-02", 2026, ["o4"], "p3", "t6"), on("v2", "berry-size", "2026-08-05", 2026, ["o5"], "p3", "t7"),
+    on("v3", "nut-size", "2026-06-12", 2025, ["o3"], "p3", "t8"), on("v4", "height", "2025-11-24", 2025, ["o2"], "p5", "t10"),
+    on("v5", "tassel-first", "2026-06-24", 2026, ["o1", "o2"], "p1"), on("v6", "tassel-half", "2026-06-24", 2026, ["o1", "o2"], "p1"),
+    on("v7", "flower-half", "2026-06-12", 2026, ["o5"], "p1"), on("v8", "blight", "2026-10-02", 2026, ["o1"], "p1"),
+    on("v9", "spot", "2026-08-18", 2026, ["o5"], "p5"), on("v10", "burrs", "2026-02-03", 2024, ["o3"], "p3"),
+    on("v11", "berry-color", "2026-08-02", 2026, ["o5"], "p3"), on("v12", "canker", "2026-10-03", 2026, ["o1"], "p1"),
+    on("v13", "fruit-size", "2026-10-30", 2026, ["o4"], "p3", "t6", 1), on("v14", "canker-length", "2026-10-05", 2026, ["o1"], "p1", "t11"),
+    on("v15", "tassel-share", "2026-06-25", 2026, ["o1", "o2"], "p1"), on("v16", "tassel-first", "2026-06-26", 2025, ["o1"], "p1"),
   ];
 }
 

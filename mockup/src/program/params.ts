@@ -1,16 +1,31 @@
-import { isWhole, shapeOf, taskOf, TASKS } from "./tasks";
+import { day } from "./dates";
+import { imageAt } from "./images";
 import { cropOn, index } from "./look-up";
 import { once } from "./memo";
-import { subjectName } from "./things";
 import { thingsOn } from "./shapes";
-import { imageAt } from "./images";
-import type { Program, Run, Subject } from "./types";
+import { ALSO, type Also, countSides, type Learns, sidesOf, type SplitBy } from "./split";
+import { EVERY_TASK, finds, manyOf, shapeOf, SHAPES, taskOf, TASKS } from "./tasks";
+import { orchardName, subjectName } from "./things";
+import type { Drawn, Labeling, Program, Run, Subject, Task, Trait } from "./types";
 
-/** The most epochs a run takes, how many it goes on for without a gain, and the GPU memory it needs, in GB. */
-export const USUAL = { epochs: 30, patience: 5, memory: 2.2 };
+/** The most epochs a run takes, and how many it goes on for without a gain. */
+export const USUAL = { epochs: 30, patience: 5 };
+/** How many labeled images a model can first be taught from, as the split of a first run needs them. */
+export const NEEDED = 30;
+/** The GPU memory a run takes with tiles of 1536 px and the batch that fits, in GB. */
+const MEMORY = 2.2;
+const TILE = 1536;
 
-/** What a run is started with. */
-interface Choice { id: string; name: string; value: string; why: string; main: boolean }
+/** One way a choice can go. */
+interface Way { id: string; name: string; note?: string; why?: string | null }
+/** What a run is started with: what is suggested, what it stands at, and why. */
+export interface Choice {
+  id: string; name: string; why: string; main: boolean; given: string; now: string; value: string; /** What is suggested, in words. */ was: string;
+  ways: Way[]; /** Several ways can be taken at once. */ many?: boolean; /** A number can be typed, in this unit. */ unit?: string;
+  /** Why it cannot be taken. */ bad: string | null;
+}
+/** What a person chose otherwise than was suggested, by the choice's id. */
+export type Chosen = Record<string, string>;
 
 /** How many pixels across the things of a subject are, the middle one of the first images that hold some. */
 const across = (p: Program, s: Subject): number => once(p, `across/${s.id}`, () => {
@@ -24,25 +39,126 @@ const across = (p: Program, s: Subject): number => once(p, `across/${s.id}`, () 
   return Math.round(sizes[sizes.length >> 1] ?? 0);
 });
 
-/** The parameters of a run of a subject, each with its reason: those it was started with, or for a new one what is suggested. A first run had smaller tiles. */
+/** The trait a subject's model is for first: the one whose method reads images with a model, or the first there is. */
+export const leadTrait = (p: Program, subject: string): Trait | undefined => { const own = p.traits.filter((t) => t.subject === subject); return own.find((t) => p.methods.some((m) => m.trait === t.id && m.how === "model" && m.state === "in use")) ?? own[0]; };
+/** How many completed images of a subject have labels of each shape. */
+const imagesWith = (p: Program, subject: string): Record<Drawn, number> => {
+  const n: Record<Drawn, number> = { box: 0, polygon: 0, point: 0, "whole image": 0 };
+  for (const l of p.labelings) if (l.subject === subject) n[l.shape] += l.completed;
+  return n;
+};
+const teaching = (p: Program, subject: string, task: Task): number => { const n = imagesWith(p, subject); return TASKS[task].from.reduce((k, x) => k + n[x], 0); };
+/** Why the labels of a subject cannot teach a task, with what is missing. Nothing where they can. */
+export function cannotTeach(p: Program, s: Subject, task: Task): string | null {
+  const t = leadTrait(p, s.id);
+  if (task === "ordinal" && t && ["category", "presence"].includes(t.kind)) return "its names have no order";
+  if (task === "regression" && t && ["category", "presence"].includes(t.kind)) return "a name is no number";
+  const n = teaching(p, s.id, task);
+  if (n >= NEEDED) return null;
+  const has = imagesWith(p, s.id);
+  const other = SHAPES.find((x) => has[x.id] && !TASKS[task].from.includes(x.id));
+  return `${other ? `${other.id === "whole image" ? "a value for the whole image does" : `${other.many} do`} not teach ${TASKS[task].teaches}. ` : ""}${NEEDED - n} more images with ${TASKS[task].needs} are needed`;
+}
+/** The task a new run is best given, and why. */
+export function suggestTask(p: Program, s: Subject): { task: Task; why: string } {
+  const t = leadTrait(p, s.id);
+  const wished = taskOf(shapeOf(p, s), t?.kind);
+  const order: Task[] = [wished, "segmentation", "detection", "keypoints", taskOf("whole image", t?.kind)];
+  const task = order.find((x) => !cannotTeach(p, s, x)) ?? wished;
+  const n = teaching(p, s.id, task).toLocaleString("en-US");
+  const gives = t ? `${t.name} is ${{ date: "a date", percent: "a share", size: "a size", count: "a count", rating: "a level", category: "a name", presence: "a yes or no", "3D size": "a size", number: "a number", "from other traits": "a number", "not from images": "a number" }[t.kind]}, and ` : "";
+  return { task, why: `${gives}${n} images have ${finds(task) ? manyOf(shapeOf(p, s)) : "a value for the whole image"}` };
+}
+
+const px = (n: string): string => `${n} px`;
+/** Scenes whose things hang, so that a turned image shows what no image will. */
+const HANGS = ["branch", "cluster", "row"];
+const listed = (ids: string): string[] => ids.split(",").filter(Boolean);
+
+/** The labelings a run of a task can learn from. */
+export const labelingsFor = (p: Program, subject: string, task: Task): Labeling[] => p.labelings.filter((l) => l.subject === subject && l.completed > 0 && TASKS[task].from.includes(l.shape));
+
+/** The parameters of a run of a subject, each with its reason: those it was started with, or for a new one what is suggested, changed where a person chose otherwise. */
 export function choicesFor(p: Program, subject: string, run?: Run): Choice[] {
   const s = index(p).subject.get(subject) as Subject;
-  const whole = isWhole(p, s);
-  const task = run?.task ?? taskOf(shapeOf(p, s), p.traits.find((t) => t.subject === s.id)?.kind);
-  const before = p.runs.filter((r) => r.subject === subject && r.model && (!run || r.n < run.n)).slice(-1)[0];
+  const chosen: Chosen = run ? { ...run.chose, task: run.task, epochs: String(run.epochs) } : (p.drafts.get(subject) ?? {});
+  const best = suggestTask(p, s);
+  const task = (chosen.task as Task) ?? best.task;
+  const whole = !finds(task);
+  const before = p.runs.filter((r) => r.subject === subject && r.model && r.task === task && (!run || r.n < run.n)).slice(-1)[0];
   const wide = across(p, s);
+  const things = subjectName(p, subject).toLowerCase();
+  const mosaic = s.scene === "mosaic";
+  const own = run ? run.labelings.flatMap((id) => p.labelings.find((l) => l.id === id) ?? []) : labelingsFor(p, subject, task);
+  const all = run ? own : p.labelings.filter((l) => l.subject === subject);
+  const one = (id: string, name: string, given: string, ways: (string | Way)[], why: string, more: Partial<Choice> = {}, words: (x: string) => string = (x) => x): Choice => {
+    const list = ways.map((x): Way => (typeof x === "string" ? { id: x, name: words(x) } : x));
+    const now = chosen[id] ?? given;
+    const say = (x: string) => (more.many ? listed(x).map((y) => list.find((z) => z.id === y)?.name ?? y).join(", ") || "None" : (list.find((z) => z.id === x)?.name ?? words(x)));
+    return { id, name, why, main: false, given, now, value: say(now), was: say(given), ways: list, bad: null, ...more };
+  };
+  const agents = own.reduce((n, l) => n + l.byAgent.length, 0);
+  const open = own.reduce((n, l) => n + l.images.length - l.completed, 0);
+  const also: Record<Also, Way> = {
+    agent: { id: "agent", name: "Labels of TCIP Agent nobody reviewed", note: `${agents}, never to evaluate`, why: agents ? null : "There are none" },
+    open: { id: "open", name: "Images not completed", note: `${open}, whose rest counts as empty`, why: open ? null : "There are none" },
+    found: { id: "found", name: "What the model in use found", note: "Its mistakes are learned too", why: p.models.some((m) => m.subject === subject && m.inUse) ? null : "No model is in use" },
+  };
+  const data = one("data", "Training data", own.map((l) => l.id).join(), [
+    ...all.map((l): Way => { const c = index(p).capture.get(l.capture); return { id: l.id, name: `${c ? day(c.day) : ""}${p.orchards.length > 1 && c ? `, ${orchardName(p, c.orchard)}` : ""}`, note: `${l.completed} with ${manyOf(l.shape)}`, why: TASKS[task].from.includes(l.shape) ? (l.completed ? null : "None is completed") : `${manyOf(l.shape)} do not teach it`.replace(/^./, (x) => x.toUpperCase()) }; }), ...ALSO.map((x) => also[x]),
+  ], "Every image people completed and looked over", { main: true, many: true });
+  const held = listed(data.now);
+  const visits = held.filter((x) => !ALSO.includes(x as Also)).length;
+  const wordsFor = (ids: string[]) => { const n = p.labelings.filter((l) => ids.includes(l.id)).reduce((k, l) => k + (run ? (run.took[run.labelings.indexOf(l.id)] ?? 0) : l.completed), 0); return `${n.toLocaleString("en-US")} images, ${ids.filter((x) => !ALSO.includes(x as Also)).length} ${visits === 1 ? "visit" : "visits"}${ids.some((x) => ALSO.includes(x as Also)) ? ", and more" : ""}`; };
+  data.value = wordsFor(held);
+  data.was = wordsFor(listed(data.given));
+  if (!visits && (run || !cannotTeach(p, s, task))) data.bad = "nothing would be left to learn from";
+  const tile = one("tile", whole ? "Image size" : "Tile size", String(TILE), ["512", "768", "1024", "1280", "1536", "2048"], whole ? "The whole image, at the size the labels were made" : wide ? `A ${things} is about ${wide} px across` : "Keeps small things large enough", { main: true, unit: "px" }, px);
+  const batch = one("batch", "Batch size", whole ? "32" : "4", whole ? ["8", "16", "32", "64"] : ["1", "2", "4", "8"], `What fits ${p.system.memory || 8} GB`, { unit: "images" });
+  const need = memoryFor(task, Number(tile.now), Number(batch.now));
+  if (!(Number(tile.now) >= 128)) tile.bad = "a size is at least 128 px";
+  else if (!whole && wide && Number(tile.now) < wide) tile.bad = `a ${things} is ${wide} px across and would never be whole`;
+  else if (need > p.system.memory && p.system.gpu) (batch.now === batch.given ? tile : batch).bad = `it needs ${need.toFixed(1)} GB, and this computer has ${p.system.memory}`;
+  const turn = one("augmentation", "Augmentation", "flip,brightness", [{ id: "flip", name: "Flip" }, { id: "brightness", name: "Brightness" }, { id: "rotate", name: "Rotate" }, { id: "blur", name: "Blur" }], "Covers light from early to late in the day", { main: true, many: true });
+  turn.value = turn.value.replace(/, (.)/g, (_, x: string) => `, ${x.toLowerCase()}`);
+  if (HANGS.includes(s.scene) && listed(turn.now).includes("rotate")) turn.bad = `a ${things} hangs, and a turned image would show it as none does`;
+  const epochs = one("epochs", "Epochs", String(USUAL.epochs), ["10", "20", "30", "50", "100"], before ? `Run ${before.n} was best at epoch ${before.best}` : "Stops early once it no longer improves", { main: true, unit: "epochs" });
+  if (!(Number(epochs.now) >= 1)) epochs.bad = "a run takes one epoch at least";
+  const { models } = TASKS[task];
+  const ready = p.models.filter((m) => m.subject === subject && m.task === task && m.state === "here" && m.record);
   return [
-    { id: "tile", name: whole ? "Image size" : "Tile size", value: run?.n === 1 ? "1024 px" : "1536 px", why: whole ? "The whole image, at the size the labels were made" : `${wide ? `A ${subjectName(p, subject).toLowerCase()} is about ${wide} px across` : "Keeps small things large enough"}`, main: true },
-    { id: "architecture", name: "Model", value: TASKS[task].model, why: TASKS[task].gives, main: true },
-    { id: "epochs", name: "Epochs", value: String(run?.epochs ?? USUAL.epochs), why: before ? `Run ${before.n} was best at epoch ${before.best}` : "Stops early once it no longer improves", main: true },
-    { id: "augmentation", name: "Augmentation", value: "Flip, brightness", why: "Covers light from early to late in the day", main: true },
-    { id: "batch", name: "Batch size", value: whole ? "32" : "4", why: `What fits ${p.system.memory || 8} GB`, main: false },
-    { id: "rate", name: "Learning rate", value: whole ? "0.0003" : "0.005", why: "The usual one for this model", main: false },
-    { id: "decay", name: "Weight decay", value: "0.0001", why: "The usual one for this model", main: false },
-    { id: "patience", name: "Stop after no gain", value: `${USUAL.patience} epochs`, why: "The score moves about for a few epochs", main: false },
-    { id: "start", name: "Starts from", value: before ? `Model ${before.n}` : "ImageNet weights", why: before ? "It already finds most of them" : "No model of this project yet", main: false },
-    { id: "frozen", name: "Frozen layers", value: "2", why: "Few images", main: false },
-    ...(whole ? [] : [{ id: "overlap", name: "Tile overlap", value: "128 px", why: "So that nothing is cut by an edge twice", main: false }]),
-    { id: "seed", name: "Seed", value: "0", why: "The same run comes out the same", main: false },
+    one("task", "Task", best.task, EVERY_TASK.map((x) => ({ id: x, name: x[0].toUpperCase() + x.slice(1), note: TASKS[x].gives })), !run && task === best.task ? best.why : TASKS[task].gives, { main: true, bad: run ? null : cannotTeach(p, s, task) }),
+    data,
+    one("split", "Kept together", mosaic ? "area" : s.crop && p.accessions.some((a) => a.crop === s.crop) ? "accession" : "plant", mosaic ? [{ id: "area", name: "Each area, on every date" }] : [
+      { id: "accession", name: "Plants of an accession", why: p.accessions.some((a) => a.crop === s.crop) ? null : "No accession is known" }, { id: "plant", name: "Images of a plant" }, { id: "orchard", name: "An orchard", why: new Set(own.map((l) => index(p).capture.get(l.capture)?.orchard)).size > 1 ? null : "Only one orchard is labeled" },
+    ], mosaic ? "Neighbors look alike" : { accession: "Its plants are alike, so it is judged on others", plant: "All its dates are on one side", orchard: "The last one is held out whole" }[chosen.split ?? "accession"] ?? "", { main: true }),
+    tile,
+    one("architecture", "Model", models[0], models, "The usual one for this task", { main: true }),
+    epochs, turn, batch,
+    one("rate", "Learning rate", whole ? "0.0003" : "0.005", ["0.0001", "0.0003", "0.001", "0.003", "0.005", "0.01"], "The usual one for this model", { unit: "" }),
+    one("decay", "Weight decay", "0.0001", ["0", "0.0001", "0.0005", "0.001"], "The usual one for this model", { unit: "" }),
+    one("patience", "Stop after no gain", String(USUAL.patience), ["3", "5", "10"], "The score moves about for a few epochs", { unit: "epochs" }, (x) => `${x} epochs`),
+    one("start", "Starts from", before ? (before.model as string) : "none", [{ id: "none", name: "ImageNet weights" }, ...ready.map((m) => ({ id: m.id, name: `Model ${m.n}` }))], before ? "It already finds most of them" : "No model of this task yet"),
+    one("frozen", "Frozen layers", "2", ["0", "1", "2", "3", "4"], "Few images"),
+    ...(whole ? [] : [one("overlap", "Tile overlap", "128", ["0", "64", "128", "256"], "So that nothing is cut by an edge twice", { unit: "px" }, px)]),
+    one("seed", "Seed", "0", ["0", "1", "2"], "The same run comes out the same", { unit: "" }),
+    ...(whole ? [] : [one("threshold", "Confidence from", "end", [{ id: "end", name: "Found when it ends" }], "On the validation images, never on the holdout")]),
   ];
 }
+/** What a person changed, or what cannot be taken. */
+export const isChanged = (c: Choice): boolean => c.now !== c.given;
+export const nowOf = (all: Choice[], id: string): string => all.find((c) => c.id === id)?.now ?? "";
+
+/** What a run with these choices learns from. */
+export function learnsBy(all: Choice[]): Learns {
+  const ids = listed(nowOf(all, "data"));
+  return { labelings: ids.filter((x) => !ALSO.includes(x as Also)), by: nowOf(all, "split") as SplitBy, also: ALSO.filter((x) => ids.includes(x)) };
+}
+
+/** The GPU memory a run takes, in GB. */
+const memoryFor = (task: Task, tile: number, batch: number): number => MEMORY * (tile / TILE) ** 2 * (batch / (finds(task) ? 4 : 32));
+export const memoryOf = (all: Choice[]): number => memoryFor(nowOf(all, "task") as Task, Number(nowOf(all, "tile")), Number(nowOf(all, "batch")));
+/** The GPU memory no run has taken, in GB. */
+export const freeMemory = (p: Program): number => Math.max(0, p.system.memory - p.system.used - p.runs.filter((r) => r.state === "running" || r.state === "stopping").reduce((n, r) => n + memoryOf(choicesFor(p, r.subject, r)), 0));
+/** How long a run takes, in minutes. A computer with no GPU takes twelve times as long. */
+export const minutesFor = (p: Program, all: Choice[]): number => Math.max(8, Math.round(countSides(sidesOf(p, learnsBy(all))).Train * Number(nowOf(all, "epochs")) * 0.012 * (p.system.gpu ? 1 : 12)));

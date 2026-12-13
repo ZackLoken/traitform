@@ -1,43 +1,31 @@
+
+import { behind } from "../commands/do";
 import { ChevronDown } from "lucide-react";
 
 import { turn } from "../app/store";
 import { Picture } from "../draw/Picture";
-import { type Capture, choicesFor, day, foundIn, type Image, imageAt, imageId, imageOf, index, type Inference, type Model, modelName, noise, orchardName, type Program, ref, seedOf, seenOn, shapesOn, sidesOf, standingOf, type Subject, subjectName, whereOf, wholeValue, trainable, isWhole } from "../program";
-import { imagesIn, latest, lost, ofPage, readBy, readerIn, visitsFor, stepToModel } from "../states";
+import { type Capture, choicesFor, day, finds, foundIn, type Image, imageOf, index, type Inference, learnsBy, learnsOf, type Model, modelName, noise, orchardName, PACE, type Program, ref, seedOf, seenOn, sidesOf, standingOf, type Subject, subjectName, trainable, whereOf, wholeValue, foundBy, methodNow } from "../program";
+import { imagesIn, latest, lost, ofPage, readerIn, readingNow, stepToModel, latestOf } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Bar, Big, Head, List, needsFirst, Panel, Row, Table, useHand } from "../ui/parts";
-import { Link, Name, Says, Shot, Who, TraitOf } from "../ui/said";
+import { Link, Name, Says, Shot, Who, TraitOf, Command } from "../ui/said";
 import { count } from "../words";
 import { Empty, Marks, useAll } from "./kit";
-import { Both, sayMinutes } from "./training";
+import { Both, sayMinutes, ModelTrust } from "./training";
 
-/** Images a model reads in a minute. */
-const PACE = 40;
 export const capturesOf = (p: Program, x: Inference): Capture[] => x.captures.flatMap((id) => index(p).capture.get(id) ?? []);
 const orchardsOf = (p: Program, x: Inference): string[] => [...new Set(capturesOf(p, x).map((c) => c.orchard))];
-/** The last images a run has read that can be opened. */
-export function latestOf(p: Program, x: Inference, n: number): string[] {
-  let left = x.done;
-  const read: string[] = [];
-  for (const c of capturesOf(p, x)) {
-    const k = Math.min(left, c.count);
-    left -= k;
-    if (lost(p, [c]).length) continue;
-    for (let i = Math.max(0, k - n * 2); i < k; i += 1) { const { note } = imageAt(p, c, i); if (!note.unreadable && !note.removed) read.push(imageId(c.id, i)); }
-  }
-  return read.slice(-n).reverse();
-}
 /** An image with what a model found on it, and how much that is. */
 export function Found({ p, id, s, m, wide }: { p: Program; id: string; s: Subject; m: Model; wide: number }) {
   const image = imageOf(p, id) as Image;
   const c = index(p).capture.get(whereOf(id)[0]) as Capture;
-  const got = shapesOn(p, c, image, s).predictions.find((x) => x.model.id === m.id)?.shapes.length ?? 0;
-  return <figure><Picture id={id} wide={wide} subject={s.id}><Marks p={p} id={id} s={s} model /></Picture><figcaption><Shot id={id} /><span>{isWhole(p, s) ? s.values[wholeValue(p, c, image, s, m)]?.name : `${got} found`}</span></figcaption></figure>;
+  const got = foundBy(p, c, image, s, m).length;
+  return <figure><Picture id={id} wide={wide} subject={s.id}><Marks p={p} id={id} s={s} model /></Picture><figcaption><Shot id={id} /><span>{!finds(m.task) ? s.values[wholeValue(p, c, image, s, m)]?.name : `${got} found`}</span></figcaption></figure>;
 }
 
 export function Inferences() {
   const { p, here, v, states } = useAll();
-  const rows = needsFirst(p.inferences.filter((x) => capturesOf(p, x).some((c) => v.captures.includes(c))).sort((a, b) => +(b.state === "running") - +(a.state === "running") || (a.on < b.on ? 1 : -1)), states, (x) => ref("inference", x.id));
+  const rows = needsFirst(p.inferences.filter((x) => capturesOf(p, x).some((c) => v.captures.includes(c))).sort((a, b) => (a.on < b.on ? 1 : -1)), states, (x) => ref("inference", x.id)).sort((a, b) => +(b.state === "running") - +(a.state === "running"));
   const x = latest(p, v, here.of);
   useHand(x ? ref("inference", x.id) : null);
   if (!x) return <Empty states={ofPage(states)} next={p.models.length || trainable(p).length ? undefined : stepToModel(p)} />;
@@ -55,7 +43,8 @@ export function Inferences() {
       <Panel of={ref("inference", x.id)} title={states.filter((y) => y.key === "Inference run/one").map((y) => <Says key={y.key} s={y} plain />)}>
         {x.state === "running" && <Row name="Time left">{sayMinutes((x.of - x.done) / PACE)}</Row>}
         {late.length > 0 && <div className="stack">{late.map((id) => <Found key={id} p={p} id={id} s={s} m={m} wide={420} />)}</div>}
-        {!late.length && <p className="soft">Its images cannot be opened</p>}
+        {!late.length && <p className="soft">{x.done ? "Its images cannot be opened" : "It has not read an image yet"}</p>}
+        {x.state === "completed" && p.traits.filter((t) => methodNow(p, t.id)?.model === m.id && behind(p, ref("trait", t.id)).length).slice(0, 1).map((t) => <div key={t.id} className="acts-in"><Command name="Update results" on={ref("trait", t.id)} /></div>)}
         <Row name="By"><Who id={x.by} /></Row>
       </Panel>
     </div>
@@ -66,7 +55,7 @@ export function Inferences() {
 function offOn(p: Program, id: string, s: Subject, m: Model): { missed: number; extra: number; n: number } {
   const image = imageOf(p, id) as Image;
   const c = index(p).capture.get(whereOf(id)[0]) as Capture;
-  const found = shapesOn(p, c, image, s).predictions.find((x) => x.model.id === m.id)?.shapes.length ?? 0;
+  const found = foundBy(p, c, image, s, m).length;
   const { n } = seenOn(p, c, image, s);
   return { n, missed: Math.max(0, n - found), extra: Math.max(0, found - n) };
 }
@@ -78,35 +67,38 @@ export function NewInference() {
   useHand(m ? ref("model", m.id) : null);
   if (!m) return <Empty states={states} next={trainable(p).length ? undefined : stepToModel(p)} />;
   const s = index(p).subject.get(m.subject) as Subject;
-  const whole = isWhole(p, s);
-  const read = readBy(p, m);
-  const left = (c: Capture) => c.count - (read.get(c.id) ?? 0);
-  const captures = visitsFor(p, v, m).sort((a, b) => +(left(b) > 0) - +(left(a) > 0) || (a.day < b.day ? 1 : -1));
-  const open = captures.filter((c) => !lost(p, [c]).length);
-  const fresh = open.reduce((n, c) => n + left(c), 0);
+  const whole = !finds(m.task);
+  const { all, captures: taken, fresh: left } = readingNow(p, here, v) as NonNullable<ReturnType<typeof readingNow>>;
+  const out = (here.find ?? "").split(",").filter(Boolean);
+  const open = all.filter((c) => !lost(p, [c]).length);
+  const fresh = taken.reduce((n, c) => n + left(c), 0);
+  const r = index(p).run.get(m.run ?? "");
+  const method = p.methods.find((x) => x.model === m.id && x.state === "in use") ?? p.methods.find((x) => x.model === m.id);
   const bad = [...p.notes].filter(([id, n]) => n.unreadable && open.some((c) => c.id === whereOf(id)[0])).length;
   const captureOf = (id: string) => index(p).capture.get(whereOf(id)[0]) as Capture;
-  const val = [...sidesOf(p, p.labelings.filter((l) => l.subject === s.id))]
+  const val = [...sidesOf(p, r ? learnsOf(r) : learnsBy(choicesFor(p, s.id)))]
     .filter(([id, side]) => side === "Val" && !lost(p, [captureOf(id)]).length && (whole || seenOn(p, captureOf(id), imageOf(p, id) as Image, s).n > 3)).map(([id]) => id)
     .sort((a, b) => noise(seedOf(a)) - noise(seedOf(b))).slice(0, 3);
   const off = val.map((id) => offOn(p, id, s, m));
-  const threshold = p.methods.find((x) => x.model === m.id && x.threshold)?.threshold ?? 0.5;
+  const threshold = method?.threshold ?? m.threshold ?? 0.5;
+  const tick = (c: Capture) => turn({ find: (out.includes(c.id) ? out.filter((x) => x !== c.id) : [...out, c.id]).join() || undefined }, true);
   return (
     <div className="two even">
       <div className="col">
         <header className="head"><div className="head-row">
           <h1>{states.filter((x) => x.title).map((x) => <Says key={x.key} s={x} plain />)}</h1>
           <Menu label="Model" className="chip" face={<>{subjectName(p, m.subject)}<ChevronDown className="i" /></>}>{(close) => can.map((x) => <MenuItem key={x.id} name={modelName(p, x)} checked={x === m} onPick={() => { close(); turn({ of: x.id }); }} />)}</Menu>
-          <TraitOf id={m.trait} />
+          <TraitOf id={m.trait} /><ModelTrust p={p} m={m} />
         </div></header>
-        <div className="short-list" style={{ height: 30 + captures.length * 34 }}><Table<Capture> label="Dates" rows={captures} keyOf={(c) => c.id} columns={[
-          { name: "Date", get: (c) => <Name of={ref("capture", c.id)}>{day(c.day)}</Name> }, { name: "Orchard", get: (c) => <Name of={ref("orchard", c.orchard)}>{orchardName(p, c.orchard)}</Name> }, { name: "Read", get: (c) => <span className="with-bar"><Bar share={(read.get(c.id) ?? 0) / c.count} /><i>{count(read.get(c.id) ?? 0)}</i></span> },
+        <div className="short-list" style={{ height: 30 + all.length * 34 }}><Table<Capture> label="Dates" rows={all} keyOf={(c) => c.id} columns={[
+          { name: " ", get: (c) => { const can = left(c) > 0 && !lost(p, [c]).length; const on = can && !out.includes(c.id); return can ? <button type="button" role="checkbox" aria-checked={on} aria-label={`Read ${day(c.day)}, ${orchardName(p, c.orchard)}`} className="tick" onClick={(e) => { e.stopPropagation(); tick(c); }}><span className="box" /></button> : null; } },
+          { name: "Date", get: (c) => <Name of={ref("capture", c.id)}>{day(c.day)}</Name> }, { name: "Orchard", get: (c) => <Name of={ref("orchard", c.orchard)}>{orchardName(p, c.orchard)}</Name> }, { name: "Read", get: (c) => <span className="with-bar"><Bar share={(c.count - left(c)) / c.count} /><i>{count(c.count - left(c))}</i></span> },
           { name: "New", n: true, get: (c) => (lost(p, [c]).length ? <span className="warn">Not found</span> : count(left(c))) },
         ]} /></div>
-        <div className="bigs"><Big n={count(fresh)}>{`new images of ${count(imagesIn(captures))}`}</Big><Big n={sayMinutes(fresh / PACE)}>to read them</Big>{bad > 0 && <Big n={<Link to={{ page: "project/images", by: "image", find: "unreadable" }}>{bad}</Link>}>cannot be read</Big>}</div>
+        <div className="bigs"><Big n={count(fresh)}>{`new images of ${count(imagesIn(all))}`}</Big><Big n={sayMinutes(fresh / PACE)}>to read them</Big>{bad > 0 && <Big n={<Link to={{ page: "project/images", by: "image", find: "unreadable" }}>{bad}</Link>}>cannot be read</Big>}</div>
       </div>
       <div className="col panel-col">
-        <div className="head-row low"><h3>{whole ? "On three validation images" : `Confidence ${threshold}, on three validation images`}</h3>{!whole && <span className="keys"><span><i className="line" />Label</span><span><i className="line dashed" />Found</span></span>}</div>
+        <div className="head-row low"><h3>{whole ? "On three validation images" : <>{method ? <Name of={ref("method", method.id)}>{`Confidence ${threshold.toFixed(2)}`}</Name> : `Confidence ${threshold.toFixed(2)}`}, on three validation images</>}</h3>{!whole && <span className="keys"><span><i className="line" />Label</span><span><i className="line dashed" />Found</span></span>}</div>
         {!whole && <div className="bigs"><Big n={off.reduce((n, x) => n + x.missed, 0)}>{`missed of ${off.reduce((n, x) => n + x.n, 0)}`}</Big><Big n={off.reduce((n, x) => n + x.extra, 0)}>extra</Big></div>}
         <div className="stack grow-in">{val.map((id) => (whole ? <Found key={id} p={p} id={id} s={s} m={m} wide={640} /> : <figure key={id}><Picture id={id} wide={640} subject={s.id}><Both p={p} id={id} s={s} m={m} /></Picture><figcaption><Shot id={id} /></figcaption></figure>))}{!val.length && <div className="none-yet">No labeled image to try it on</div>}</div>
         {here.at === "all" && <div>{choicesFor(p, s.id).filter((c) => ["tile", "overlap", "batch"].includes(c.id)).map((c) => <Row key={c.id} name={c.name}>{c.value}</Row>)}</div>}

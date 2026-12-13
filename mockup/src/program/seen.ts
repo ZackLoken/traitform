@@ -121,9 +121,9 @@ function onePlant(p: Program, c: Capture, image: Image, s: Subject, plant: Plant
   return whole(9 + Math.floor(noise(seed(image.id), 3) * 4));
 }
 
-/** What a model finds of it: some are missed, a few are given the value beside their own. `missed` and `turned` say how many. */
-export function foundOn(p: Program, c: Capture, image: Image, s: Subject, model: Model): Seen & { missed: number; turned: number } {
-  return once(p, `found/${model.id}/${image.id}`, () => {
+/** What a model finds of it: some are missed, a few are given the value beside their own. `missed` and `turned` say how many. From a lower confidence it misses fewer. */
+export function foundOn(p: Program, c: Capture, image: Image, s: Subject, model: Model, from: number | null = model.threshold): Seen & { missed: number; turned: number } {
+  return once(p, `found/${model.id}/${image.id}/${from}`, () => {
     const seen = seenOn(p, c, image, s);
     const weak = 1 - model.score;
     const dice = noise(seed(image.id), seed(model.id));
@@ -133,7 +133,7 @@ export function foundOn(p: Program, c: Capture, image: Image, s: Subject, model:
       const to = turned ? (on === 0 ? 1 : on - 1) : on;
       return { n: seen.n, by: seen.by.map((_, i) => (i === to ? 1 : 0)), missed: 0, turned };
     }
-    const missed = Math.min(seen.n, Math.round(seen.n * weak * dice * 1.9));
+    const missed = Math.min(seen.n, Math.round(seen.n * weak * dice * 1.9 * ((from ?? 1) / (model.threshold ?? 1))));
     const by = [...seen.by];
     for (let left = missed, i = 0; left > 0 && i < by.length; i += 1) { const off = Math.min(by[i], left); by[i] -= off; left -= off; }
     const turned = by.length > 1 && by[by.length - 1] > 1 ? Math.round(by[by.length - 1] * weak * 2.6 * noise(seed(model.id), seed(image.id))) : 0;

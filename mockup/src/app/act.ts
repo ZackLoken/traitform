@@ -41,17 +41,39 @@ export function act(what: string | ((n: number) => string), of: Ref | null, make
   if (fixed.length) after.fixed = to.fixed;
   show(to, { past: [...past, { name: typeof what === "string" ? what : what(1), of, before: partsOf(from, after), after, from, to, at: { page: here.page, of: here.of, subject: here.subject } }], ahead: [] });
 }
+/** Put the parts a change wrote back as they were before it, or as it made them, and leave what went on in them since: by the clock, or by someone else. */
+function over(p: Program, from: Partial<Program>, to: Partial<Program>): Partial<Program> {
+  const rows = (x: unknown): [string, unknown][] | null => (x instanceof Map ? [...x] : Array.isArray(x) && x.every((y) => typeof y?.id === "string") ? x.map((y: { id: string }) => [y.id, y]) : null);
+  return Object.fromEntries(Object.entries(to).map(([key, target]) => {
+    const [now, was, next] = [p[key as keyof Program], from[key as keyof Program], target].map(rows);
+    if (!now || !was || !next || p[key as keyof Program] === from[key as keyof Program]) return [key, target];
+    const [had, then] = [new Map(was), new Map(now)];
+    const kept = next.flatMap(([id, x]): [string, unknown][] => (had.get(id) !== x ? [[id, x]] : then.has(id) ? [[id, then.get(id)]] : []));
+    const ids = new Set([...next.map(([id]) => id), ...had.keys()]);
+    const since = now.filter(([id]) => !ids.has(id));
+    const all = now[0] && since[0] === now[0] ? [...since, ...kept] : [...kept, ...since];
+    return [key, target instanceof Map ? new Map(all) : all.map(([, x]) => x)];
+  }));
+}
+/** A program with nothing left of the runs that were just taken back: no model of theirs, nothing it read, and no method that waits on it. */
+function whole(p: Program, started: Program["runs"] = []): Program {
+  const runs = new Set(p.runs.map((r) => r.id));
+  const back = new Set(started.flatMap((r) => (runs.has(r.id) ? [] : [r.id])));
+  const gone = new Set(p.models.filter((m) => m.run && back.has(m.run) && !p.evaluations.some((e) => p.methods.find((x) => x.id === e.method)?.model === m.id)).map((m) => m.id));
+  if (!gone.size) return p;
+  return changed(p, { models: p.models.filter((m) => !gone.has(m.id)), inferences: p.inferences.filter((x) => !gone.has(x.model)), methods: p.methods.map((m) => (m.model && gone.has(m.model) ? { ...m, model: null } : m)) });
+}
 /** Take the last change back. What else has happened since stays. */
 export function undo(): void {
   const { program, past, ahead } = useApp.getState();
   const step = past[past.length - 1];
-  if (step) show(program === step.to ? step.from : changed(program, step.before), { past: past.slice(0, -1), ahead: [step, ...ahead] }, step.at);
+  if (step) show(program === step.to ? step.from : whole(changed(program, over(program, step.after, step.before)), step.after.runs), { past: past.slice(0, -1), ahead: [step, ...ahead] }, step.at);
 }
 /** Put on again the change that was last taken back. */
 export function redo(): void {
   const { program, past, ahead } = useApp.getState();
   const [step, ...rest] = ahead;
-  if (step) show(program === step.from ? step.to : changed(program, step.after), { past: [...past, step], ahead: rest }, step.at);
+  if (step) show(program === step.from ? step.to : changed(program, over(program, step.before, step.after)), { past: [...past, step], ahead: rest }, step.at);
 }
 /** Write over one thing of a list by its id. */
 export const withOne = <T extends { id: string }>(all: T[], id: string, more: Partial<T>): T[] => all.map((x) => (x.id === id ? { ...x, ...more } : x));

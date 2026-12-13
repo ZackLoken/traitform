@@ -1,10 +1,11 @@
+import { spansOf } from "./going";
 import { SHAPES } from "./tasks";
-import { type Day, TODAY } from "./dates";
+import { type Day, TODAY, between } from "./dates";
 import { imageAt, whereOf } from "./images";
-import { imagesOfPlant, index, methodNow } from "./look-up";
+import { imagesOfPlant, index, methodNow, cropOn, imageOf } from "./look-up";
 import { once, worked } from "./memo";
 import { noise } from "./rand";
-import { foundOn, seed, toldOn } from "./seen";
+import { foundOn, seed, toldOn, seenOn } from "./seen";
 import { labelingOn, shapesOn, drawnAs } from "./shapes";
 import type { Capture, Deed, Image, Labeling, Orchard, Plant, Program, Subject, Drawn } from "./types";
 import { ref } from "./types";
@@ -86,7 +87,8 @@ export const queueOf = worked("queue", (p): Waiting[] => {
   if (p.queue) {
     const s = subjectOf(p, p.queue.subject);
     const captures = p.captures.filter((c) => c.scene === s.scene && c.day.startsWith("2026"));
-    for (const c of captures)
+    if (p.queue.like) for (const id of alike(p, s, p.queue.like)) add(id, s.id, "Alike", 0.3);
+    else for (const c of captures)
       for (let i = 3; i < c.count; i += 17) {
         const sure = 0.5 + noise(seed(`${c.id}-${i}`), seed(p.queue.model)) * 0.5;
         if (sure < 0.62 && !labelingOn(p, `${c.id}-${i + 1}`, s.id)) add(`${c.id}-${i + 1}`, s.id, "Least certain", sure);
@@ -95,6 +97,15 @@ export const queueOf = worked("queue", (p): Waiting[] => {
   return all.sort((a, b) => a.sure - b.sure);
 });
 
+/** The images nobody labeled that are most like one: of its orchard, taken near its day, with about as much on them. */
+function alike(p: Program, s: Subject, id: string): string[] {
+  const image = imageOf(p, id);
+  const c = image && index(p).capture.get(image.capture);
+  if (!image || !c) return [];
+  const own = seenOn(p, c, image, s).n;
+  return p.captures.filter((x) => x.scene === s.scene && cropOn(p, x) === s.crop).flatMap((x) => Array.from({ length: Math.floor(x.count / 7) }, (_, k) => { const y = imageAt(p, x, k * 7 + 2); return { id: y.id, off: (x.orchard === c.orchard ? 0 : 3) + Math.abs(between(x.day, c.day)) / 10 + Math.abs(seenOn(p, x, y, s).n - own) }; }))
+    .filter((x) => x.id !== id && !labelingOn(p, x.id, s.id)).sort((a, b) => a.off - b.off).slice(0, 24).map((x) => x.id);
+}
 /** How many of a model's images it read, what it found on them, and what it could not read. */
 export function foundIn(p: Program, inference: string): { images: number; shapes: number; left: string[] } {
   return once(p, `found in/${inference}`, () => {
@@ -102,13 +113,11 @@ export function foundIn(p: Program, inference: string): { images: number; shapes
     const m = x && index(p).model.get(x.model);
     const s = m && index(p).subject.get(m.subject);
     if (!x || !m || !s) return { images: 0, shapes: 0, left: [] };
-    let left = x.done;
     let shapes = 0;
     const out: string[] = [];
-    for (const c of x.captures.flatMap((id) => index(p).capture.get(id) ?? [])) {
-      const n = Math.min(left, c.count);
-      left -= n;
-      for (let i = 0; i < n; i += 1) {
+    for (const span of spansOf(p, x)) {
+      const c = index(p).capture.get(span.capture);
+      for (let i = span.from; c && i < span.to; i += 1) {
         const image = imageAt(p, c, i);
         if (image.note.unreadable || image.note.removed) { if (image.note.unreadable) out.push(image.id); continue; }
         shapes += foundOn(p, c, image, s, m).n;
@@ -138,8 +147,5 @@ export function historyOf(p: Program): Deed[] {
   for (const f of p.families) if (f.changed) add(f.changed.on, p.people[1].id, `Changed a parent, before ${f.changed.from}:`, ref("family", f.id));
   return all.sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : 0)).map((x, i) => ({ ...x, id: `h${i + 1}` }));
 }
-
-/** The GPU memory no run has taken, in GB. */
-export const freeMemory = (p: Program): number => Math.max(0, p.system.memory - p.system.used - 2.9 * p.runs.filter((r) => r.state === "running" || r.state === "stopping").length);
 
 export const trainable = (p: Program): Subject[] => p.subjects.filter((s) => p.traits.some((t) => t.subject === s.id && ["model", "custom"].includes(methodNow(p, t.id)?.how ?? "")));
