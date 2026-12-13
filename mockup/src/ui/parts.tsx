@@ -152,7 +152,7 @@ export function List<T>({ label, rows, refOf, states, columns, first = label, on
     ...columns,
     ...(told ? [{ name: "Status", get: (x: T) => <span className={`told ${tight ? "stacked" : ""}`}>{of(x).filter((s) => !s.title).map((s, i, all) => <Fragment key={`${s.key}${i}`}>{i > 0 && !cellOf(all[i - 1].key).step && <span className="told-sep" aria-hidden="true">.</span>}<Says s={s} short /></Fragment>)}</span> }] : []),
   ];
-  return <Table label={label} rows={rows} columns={all} keyOf={(x) => refOf(x).id} hand={hand} onHand={onHand ?? ((x) => turn({ of: refOf(x).id }, true))} onOpen={(x) => go(pageOf(p, refOf(x)))} tall={tall ?? (tight ? 66 : undefined)} />;
+  return <Table label={label} rows={rows} columns={all} keyOf={(x) => refOf(x).id} hand={hand} onHand={onHand ?? ((x) => turn({ of: refOf(x).id }, true))} onOpen={(x) => go(pageOf(p, refOf(x)))} tall={Math.max(tall ?? 0, tight ? 66 : 0) || undefined} />;
 }
 
 /** A name and what stands beside it. Nothing is drawn for one with nothing to say. */
