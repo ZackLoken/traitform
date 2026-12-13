@@ -3,9 +3,7 @@ import { useMemo } from "react";
 import { go, turn } from "../app/store";
 import { Field } from "../draw/Field";
 import { Picture } from "../draw/Picture";
-import {
-  type Camera, type Capture, captureYear, type Dataset, day, type Flight, imageAt, imageId, imageOf, type ImageNote, index, nameOf, orchardName, personName, plotName, type Program, type Raster, ref, type Ref, type Sample, whereOf, yearOf,
-} from "../program";
+import { type Camera, type Capture, captureYear, type Dataset, day, type Flight, imageAt, imageId, imageOf, type ImageNote, index, nameOf, orchardName, personName, plotName, type Program, type Raster, ref, type Ref, type Sample, whereOf, yearOf, onSide } from "../program";
 import { asksFor, imagesIn, lost, ofPage, ofThing, type State, firstStep } from "../states";
 import { Filtered, List, needsFirst, Panel, Row, useHand, Gallery } from "../ui/parts";
 import { Link, Name, Says, Shot } from "../ui/said";
@@ -23,6 +21,8 @@ const saysOf = (n: ImageNote): string => FINDS.filter(([, test]) => test(n)).map
 function idsIn(p: Program, captures: Capture[], find?: string): string[] {
   const test = FINDS.find(([name]) => name === find)?.[1];
   const held = new Set(captures.map((c) => c.id));
+  const side = onSide(p, find);
+  if (side) return [...side].filter((id) => held.has(whereOf(id)[0]));
   if (test) return [...p.notes].filter(([id, n]) => held.has(whereOf(id)[0]) && test(n)).map(([id]) => id);
   const some = find === "unknown camera" ? captures.filter((c) => !index(p).camera.get(c.camera)?.known) : captures;
   const out = find === "matched" ? (n: ImageNote) => n.unmatched : find === "with a scale" ? (n: ImageNote) => n.scale === "none" : null;

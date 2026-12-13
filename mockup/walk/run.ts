@@ -49,7 +49,7 @@ try {
     const drawn = new URLSearchParams(await first.page.evaluate(() => location.search));
     await first.close();
     if (drawn.get("version") !== version || drawn.get("layout") !== layout) {
-      const none = (kind: string, where: string, what: string): Line => ({ kind, where, name: what, wrong: `${name} is not built` });
+      const none = (kind: string, where: string, what: string): Line => ({ kind, where, name: what, wrong: `there is no ${name}` });
       put([...programs.flatMap((p) => CELLS.filter((c) => c.in === p).map((c) => none("cell", p, c.key))), ...PAGES.map((x) => none("page", "all", x.id)), ...COMMANDS.map((c) => none("command", "all", c.name))]);
       continue;
     }

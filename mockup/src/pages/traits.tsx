@@ -139,7 +139,7 @@ export function Trait_() {
         <div className="head-row low"><h3>How it is measured</h3><div className="facts">{how.filter((x) => !["Method/none", "Method/changed", "Method/proposed and not confirmed"].includes(x.key)).map((x, i) => <span key={i} className="fact"><Says s={x} plain /></span>)}</div></div>
         <Needs all={how.filter((x) => ["Method/none", "Method/changed", "Method/proposed and not confirmed"].includes(x.key))} />
         {m && <Steps p={p} t={t} m={m} />}
-        {s && <Values s={s} />}
+        {s && s.values.length > 0 && <Values s={s} />}
       </div>
       <Panel of={ref("trait", t.id)} picture={s && s.scene !== "aerial" ? <Distance trait={t.id} /> : undefined} title={<Link to={{ page: "results/traits", of: t.id }}>Results</Link>}>
         {[...new Set(waitingFlights(p, t.id).map((r) => yearOf(r.day)))].map((y) => <div key={`waits${y}`} className="year-line"><div className="run-row"><span>{y}</span><i>Not measured yet</i></div><Command name="Update results" look="small" on={ref("trait", t.id)} /></div>)}

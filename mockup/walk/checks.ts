@@ -154,12 +154,14 @@ export async function views(seat: Seat): Promise<To[]> {
       traits: one(p.traits, (t) => t.kind).map((t) => t.id), models: models.map((m) => m.id), taught: models.map((m) => m.trait), scenes: one(p.captures, (c) => c.scene).map((c) => `${c.id}-3`),
       evaluations: one(p.evaluations, (e) => p.traits.find((t) => t.id === e.trait)?.kind).map((e) => e.id), flat: p.rasters.filter((r) => r.kind === "Orthomosaic").slice(0, 1).map((r) => r.id), deep: one(p.rasters.filter((r) => r.kind !== "Orthomosaic"), (r) => r.kind).map((r) => r.id),
       plants: one(p.plants, (x) => x.crop).map((x) => x.id), orchards: p.orchards.map((o) => o.id),
+      gathered: [["accession", p.accessions], ["family", p.families], ["plant", p.plants]].flatMap(([by, all]) => (all.length ? [by as string] : [])),
+      images: [["capture", p.captures], ["flight", p.flights], ["orthomosaic", p.rasters.filter((r) => r.kind === "Orthomosaic")], ["height", p.rasters.filter((r) => /model$/.test(r.kind))], ["cloud", p.rasters.filter((r) => r.kind === "Point cloud")], ["sample", p.samples], ["image", p.captures], ["camera", p.cameras]].flatMap(([by, all]) => (all.length ? [by as string] : [])),
     };
   });
   const each = (page: string, all: string[]): To[] => all.map((of) => ({ page, of }));
   return [
     ...PAGES.map((x): To => ({ page: x.id })), ...["agent", "notifications", "help"].map((x): To => ({ page: "project/overview", panes: [x] })), { page: "annotate/image", panes: ["agent", "notifications", "help"] },
-    ...["accession", "family", "plant"].map((by): To => ({ page: "project/orchards", by })), ...["capture", "flight", "orthomosaic", "height", "cloud", "sample", "image", "camera"].map((by): To => ({ page: "project/images", by })),
+    ...kinds.gathered.map((by): To => ({ page: "project/orchards", by })), ...kinds.images.map((by): To => ({ page: "project/images", by })),
     ...each("project/trait", kinds.traits), ...each("results/trait", kinds.traits), ...each("training/model", kinds.models), ...each("training/new", kinds.taught), ...each("inference/new", kinds.models), ...each("annotate/image", [...kinds.scenes, ...kinds.flat]), ...each("annotate/cloud", kinds.deep),
     ...each("results/evaluation", kinds.evaluations), ...each("project/plant", kinds.plants), ...each("project/orchard", kinds.orchards),
   ];

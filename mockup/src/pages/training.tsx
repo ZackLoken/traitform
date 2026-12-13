@@ -5,9 +5,9 @@ import { type ReactNode, useMemo, useState } from "react";
 
 import { go, turn } from "../app/store";
 import { Curve, Trials } from "../draw/charts";
-import { Field, Key, SIDE_HUES } from "../draw/Field";
+import { Field, SIDE_HUES } from "../draw/Field";
 import { Mark, Picture, colorOf, sizeOf } from "../draw/Picture";
-import { type Choice, choicesFor, countSides, day, finds, freeMemory, imageId, imageOf, index, isChanged, isJudged, isSweeping, type Learns, learnsBy, learnsOf, memoryOf, minutesFor, type Model, nameOf, noise, nowOf, once, orchardName, type Program, ref, rightOn, type Run, seedOf, seenOn, shapesOn, type Side, sideOf, SIDES, sidesOf, judged, type Subject, subjectName, type Sweep, type Task, trainable, VARIED, whereOf, wholeValue, type Wrong, wrongOf, foundBy } from "../program";
+import { type Choice, choicesFor, countSides, day, finds, freeMemory, imageId, imageOf, index, isChanged, isJudged, isSweeping, type Learns, learnsBy, learnsOf, memoryOf, minutesFor, type Model, nameOf, noise, nowOf, once, orchardName, type Program, ref, rightOn, type Run, seedOf, seenOn, shapesOn, type Side, sideOf, SIDES, sidesOf, judged, type Subject, subjectName, type Sweep, type Task, trainable, VARIED, whereOf, wholeValue, type Wrong, wrongOf, foundBy, sideFilter, type Ref } from "../program";
 import { neverSaw, ofPage, ofThing, taught, stepToModel } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Bar, Big, Head, List, needsFirst, Panel, Row, Sized, useHand } from "../ui/parts";
@@ -48,7 +48,7 @@ export function Runs() {
           { name: "Took", n: true, get: (r) => (isSweep(r) ? `${r.trials.length} runs` : sayMinutes((r.minutes * r.epoch) / r.epochs)) }, { name: "By", get: (r) => <Who id={r.by} /> }, { name: "Day", get: (r) => day(r.on) },
         ]} />
       </div>
-      <Panel of={refFor(x)} picture={<Sized className="plot-in">{(w, h) => (isSweep(x) ? <Trials w={w} h={h} sweep={x} /> : <Curve w={w} h={h} run={x} />)}</Sized>}>
+      <Panel of={refFor(x)} picture={<Sized className="plot-in">{(w, h) => (isSweep(x) ? x.trials.length > 0 && <Trials w={w} h={h} sweep={x} /> : <Curve w={w} h={h} run={x} />)}</Sized>}>
         {!isSweep(x) && x.state === "running" && <Row name="Time left">{sayMinutes(((x.epochs - x.epoch) * x.minutes) / x.epochs)}</Row>}
         {isSweep(x) && <Row name="Tried">{`${x.over}, ${x.trials.length} values`}</Row>}
         {!isSweep(x) && <Row name="Learns from">{several(learned(p, x), "image")}</Row>}
@@ -56,6 +56,9 @@ export function Runs() {
     </div>
   );
 }
+
+/** How many images lie on a side of a split, which opens them. */
+const OfSide = ({ p, side, of, n }: { p: Program; side: Side; of: Ref; n: number }) => <Link to={n ? { page: "project/images", by: "image", find: sideFilter(p, side, of) } : undefined}>{count(n)}</Link>;
 
 /** One validation image as the run read it after some of its epochs: it finds more as it learns. */
 function AtEpoch({ p, run, epoch, id, s }: { p: Program; run: Run; epoch: number; id: string; s: Subject }) {
@@ -114,7 +117,7 @@ export function Run_() {
         {r.state === "running" && <Big n={sayMinutes(((r.epochs - r.epoch) * r.minutes) / r.epochs)}>left at most</Big>}
         {m && m.state === "here" && <div className="acts-in">{!m.inUse && <Command name="Use this model" on={ref("model", m.id)} />}<Command name="Run inference" on={ref("model", m.id)} /></div>}
         {r.score > 0 && <Row name="Best score">{`${r.score.toFixed(2)} at epoch ${r.best}`}</Row>}<Row name="Trait"><TraitOf id={r.trait} /></Row><Row name="By"><Who id={r.by} />{`, ${day(r.on)}`}</Row><Row name={isGoing(r) ? "So far" : "Took"}>{sayMinutes((r.minutes * r.epoch) / r.epochs)}</Row>
-        <Section name="Split"><SideBar sides={countSides(sides)} /><Key all={SIDES.map((x) => [x, SIDE_HUES[x], countSides(sides)[x]])} /></Section>
+        <Section name="Split"><SideBar sides={countSides(sides)} />{SIDES.map((x) => <div key={x} className="run-row"><span><i className="dot1" style={{ background: SIDE_HUES[x] }} />{x}</span><OfSide p={p} side={x} of={ref("run", r.id)} n={countSides(sides)[x]} /></div>)}</Section>
         <Section name="Parameters">{choicesFor(p, r.subject, r).filter((c) => (c.main || isChanged(c)) && c.id !== "split").map((c) => <Row key={c.id} name={c.name}><span data-tip={c.why}>{c.value}</span></Row>)}</Section>
       </Panel>
     </div>
@@ -211,7 +214,7 @@ export function NewRun() {
         <div className="head-row low"><h3>Where the split lies</h3>{orchards.length > 1 && <div className="chips">{orchards.map((o) => <button type="button" key={o} aria-pressed={o === shown?.id} className={`chip ${o === shown?.id ? "on" : ""}`} onClick={() => turn({ by: o }, true)}>{orchardName(p, o)}</button>)}</div>}</div>
         {shown && <Field orchard={shown} className="large" lit={moved} color={(x) => (pictured.has(x.id) && x.state === "alive" ? SIDE_HUES[sideOf(p, s.id, x, learns.by)] : null)} tell={(x) => (pictured.has(x.id) ? sideOf(p, s.id, x, learns.by) : "No image")} onPick={(x) => go({ page: "project/plant", of: x.id })} />}
         <table className="sides"><thead><tr><th />{SIDES.map((x) => <th key={x}><i className="dot1" style={{ background: SIDE_HUES[x] }} />{x}</th>)}</tr></thead>
-          <tbody>{inSplit.map(([name, n], i) => <tr key={i}><th>{name}</th>{SIDES.map((x) => <td key={x}>{count(n(x))}</td>)}</tr>)}</tbody></table>
+          <tbody>{inSplit.map(([name, n], i) => <tr key={i}><th>{name}</th>{SIDES.map((x) => <td key={x}>{i === 0 ? <OfSide p={p} side={x} of={ref("subject", s.id)} n={n(x)} /> : count(n(x))}</td>)}</tr>)}</tbody></table>
         <div className="pair-in">
           <figure><Picture id={first} wide={420}>{!whole && W > tile && <rect x={(W - tile) / 2} y={Math.max(0, (H - tile) / 2)} width={tile} height={Math.min(H, tile)} className="tile-edge" style={{ strokeWidth: W / 160 }} />}</Picture><figcaption>The image</figcaption></figure>
           <figure><Crop id={first} at={[W / 2, H / 2]} wide={whole ? Math.min(W, H) : Math.min(W, H, tile)}><Marks p={p} id={first} s={s} /></Crop><figcaption>{whole ? "As the model gets it" : `One tile, of ${Math.ceil(W / tile) * Math.ceil(H / tile)}`}</figcaption></figure>

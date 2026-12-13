@@ -2,7 +2,7 @@ import { act, withOne } from "./act";
 import { pass } from "./agent";
 import type { To } from "./here";
 import { go, turn } from "./store";
-import { type Chosen, choicesFor, type Evaluation, index, isSweeping, judge, leadTrait, madeOf, methodMade, methodNow, overnight, type Program, readOf, ref, type Run, spansOf, staleOf, startedRun, type Sweep, tick, VARIED, withModel } from "../program";
+import { type Chosen, choicesFor, type Evaluation, index, isSweeping, judge, leadTrait, madeOf, methodMade, methodNow, overnight, type Program, readOf, ref, type Run, spansOf, staleOf, startedRun, type Sweep, tick, VARIED, withModel, standingOf } from "../program";
 
 /** What people do with training runs, models, inference runs and evaluations, and the clock those go by. */
 
@@ -106,13 +106,13 @@ export function startEvaluation(p: Program, x: { trait: string; year: number; ag
   });
   go({ page: "results/evaluation", of: id });
 }
-/** The trait an evaluation would be of, from the thing in hand or the page. */
+/** The trait an evaluation would be of, from the thing in hand or the page. One worked out from others is judged by the first of them that is not validated. */
 export function judgedTrait(p: Program, ids: (string | undefined)[]): string | undefined {
   for (const id of ids) {
     const e = p.evaluations.find((x) => x.id === id);
     const m = index(p).model.get(id ?? "") ?? index(p).model.get(index(p).method.get(id ?? "")?.model ?? "");
     const t = e?.trait ?? (index(p).trait.has(id ?? "") ? id : undefined) ?? (m && (p.traits.find((x) => methodNow(p, x.id)?.model === m.id)?.id ?? m.trait)) ?? p.exports.find((x) => x.id === id)?.of.id;
-    if (t) return t;
+    if (t) return methodNow(p, t)?.how === "traits" ? (index(p).trait.get(t)?.of.find((x) => standingOf(p, x).state !== "validated") ?? t) : t;
   }
   return p.traits.find((t) => methodNow(p, t.id)?.model && staleOf(p, t.id) === null)?.id;
 }

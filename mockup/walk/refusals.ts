@@ -494,6 +494,6 @@ export function refusals(got: Map<string, Map<string, Found>>, walked: Line[], o
     }
     const all = [...got].filter(([, x]) => x.get(id) !== undefined && x.has(id));
     const bad = all.find(([, x]) => x.get(id));
-    return line(bad ? `${bad[0]}: ${bad[1].get(id)}` : all.length ? null : "not built", `in ${all.map(([x]) => x).join(", ")}`);
+    return line(bad ? `${bad[0]}: ${bad[1].get(id)}` : all.length ? null : "nothing checks this line", `in ${all.map(([x]) => x).join(", ")}`);
   });
 }

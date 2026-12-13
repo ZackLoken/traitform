@@ -229,7 +229,7 @@ export function newRun(p: Program, here: Here): State[] {
   const labeledBy = new Set(own.map((l) => index(p).capture.get(l.capture)?.camera));
   const strange = p.captures.filter((c) => c.scene === index(p).subject.get(t.subject ?? "")?.scene && !labeledBy.has(c.camera));
   const moved = p.runs.filter((r) => r.subject === t.subject).reduce((n, r) => n + (r.moved?.length ?? 0), 0);
-  if (total < NEEDED && !choices.some((c) => c.bad)) return [st("Split/none", { n: NEEDED - total })];
+  if (total < NEEDED && !choices.some(isChanged)) return [st("Split/none", { n: NEEDED - total })];
   return [
     st("Split/one", { n: [sides.Train, sides.Val, sides.Holdout] }, { on: ref("page", "split") }),
     ...when(away, "Split/not_found", { n: away }, { on: ref("page", "split"), go: toLost }), ...many(moved, "Split/one plant on two sides", { on: ref("page", "split"), go: { page: "training/new", of: t.id, find: "moved" } }),

@@ -198,6 +198,7 @@ svg.i.asked { width: 14px; height: 14px; color: var(--wrong); stroke-width: 2; }
 .pic-name { display: inline-flex; align-items: baseline; gap: 8px; min-width: 0; overflow: hidden; white-space: nowrap; }
 figcaption > .pic-name, .caption > .pic-name { flex-direction: column; align-items: flex-start; gap: 0; }
 .pic-name i { color: var(--faint); overflow: hidden; text-overflow: ellipsis; }
+figcaption > .pic-name i { white-space: normal; }
 .finder input { width: 100%; height: 42px; padding: 0 12px; font-size: 16px; outline: none; }
 .finder input::placeholder, .find::placeholder, .ask input::placeholder { color: var(--faint); }
 .hits { display: flex; flex-direction: column; max-height: 56vh; overflow-y: auto; padding-top: 6px; }

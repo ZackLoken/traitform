@@ -1,4 +1,4 @@
-import { changed, type Deed, keyOf, nameOf, type Program, type Ref } from "../program";
+import { changed, type Deed, keyOf, nameOf, type Program, type Ref, isHere } from "../program";
 import { problemsOf, wordsOf } from "../states";
 import { settled } from "./places";
 import type { To } from "./here";
@@ -63,11 +63,16 @@ function whole(p: Program, started: Program["runs"] = []): Program {
   if (!gone.size) return p;
   return changed(p, { models: p.models.filter((m) => !gone.has(m.id)), inferences: p.inferences.filter((x) => !gone.has(x.model)), methods: p.methods.map((m) => (m.model && gone.has(m.model) ? { ...m, model: null } : m)) });
 }
+/** A program without the messages about things that were there before and are no longer. */
+function quiet(was: Program, p: Program): Program {
+  const events = p.events.filter((e) => e.text.every((x) => typeof x === "string" || isHere(p, x) || !isHere(was, x)));
+  return events.length === p.events.length ? p : changed(p, { events });
+}
 /** Take the last change back. What else has happened since stays. */
 export function undo(): void {
   const { program, past, ahead } = useApp.getState();
   const step = past[past.length - 1];
-  if (step) show(program === step.to ? step.from : whole(changed(program, over(program, step.after, step.before)), step.after.runs), { past: past.slice(0, -1), ahead: [step, ...ahead] }, step.at);
+  if (step) show(program === step.to ? step.from : quiet(program, whole(changed(program, over(program, step.after, step.before)), step.after.runs)), { past: past.slice(0, -1), ahead: [step, ...ahead] }, step.at);
 }
 /** Put on again the change that was last taken back. */
 export function redo(): void {

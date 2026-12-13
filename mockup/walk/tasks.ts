@@ -1,19 +1,20 @@
 import type { Line } from "./checks.ts";
 import { NOT_OFFERED, type Task, TASKS } from "./order.ts";
 import { person, type Person } from "./person.ts";
+import { MAKING, evaluated } from "./runs.ts";
 import { sight } from "./see.ts";
 import type { Seat, To } from "./window.ts";
 
 /** Every task of the design, done by a person's clicks and keys from its own page, with its actions counted. */
 
 /** What a task needs of the program before it can be done is missing: the page says so and gives the step, which works. */
-class Stopped extends Error {}
-interface At { me: Person; seat: Seat; program: string; /** End one of the ways a task is done, and start counting the next. */ part: () => void }
-type Doing = (at: At) => Promise<void>;
+export class Stopped extends Error {}
+export interface At { me: Person; seat: Seat; program: string; /** End one of the ways a task is done, and start counting the next. */ part: () => void; /** How the clock was pushed on, in turn. */ pushed: ("time" | "day")[] }
+export type Doing = (at: At) => Promise<void>;
 
 const DATABASE = ["large", "trouble"];
 /** Open a page that cannot go on, read why, and take the step it gives. */
-async function stop({ me, seat }: At, to: To, step: string): Promise<never> {
+export async function stop({ me, seat }: At, to: To, step: string): Promise<never> {
   await me.open(to);
   const said = await seat.page.evaluate((x) => {
     const b = [...document.querySelectorAll<HTMLElement>(`[data-command="${x}"]`)].find((y) => y.getClientRects().length);
@@ -821,13 +822,15 @@ const DO: Record<string, Doing> = {
 DO[49] = async (at) => {
   const { me, seat, part } = at;
   if (at.program === "empty") await stop(at, NO_IMAGES, "Import");
+  const judged = await evaluated(at);
   const to = await seat.ask((p) => { const t = p.traits.find((x) => x.kind === "size" && p.labelings.some((l) => l.subject === x.subject)); const l = p.labelings.find((x) => x.subject === t?.subject); return l ? { page: "annotate/image", of: `${l.capture}-${l.images[2] + 1}`, subject: l.subject } : null; });
   if (!to) { await me.open(NO_IMAGES); me.holds("Set scale is offered where no trait is a size", await seat.page.locator('[data-command="Set scale"]').count() === 0); throw new Stopped("no trait is a size"); }
   await me.open(to);
   const [W, H] = await sizeNow(seat);
   await me.key("s"); await me.drag([W * 0.06, H * 0.1], [W * 0.06, H * 0.3]); await me.type("How long it is, in mm", "50"); await seat.page.keyboard.press("Enter"); me.actions += 1; await seat.settle();
   me.holds("no scale was kept", await seat.page.evaluate((x) => !!window.mockup.app.getState().program.notes.get(x)?.perMm, to.of));
-  me.most = 1; part();
+  if (!judged) me.most = 1;
+  part();
 };
 
 /** Answer what an import asks of its files, up to a number of questions, each by the first answer that can be given. */
@@ -850,8 +853,8 @@ function differ(a: Said, b: Said): string | null {
   }
   return null;
 }
-/** What a task changed is the same on every page as if it were worked out afresh, is in History with who and when, is taken back by Undo and put on again by Redo. */
-async function turnedBack(seat: Seat, start: Said): Promise<string | null> {
+/** What a task changed is the same on every page as if it were worked out afresh, is in History with who and when, is taken back by Undo and put on again by Redo. What the clock did in between stays, and a run that is put on again starts from its first epoch. */
+async function turnedBack(seat: Seat, start: Said, pushed: At["pushed"]): Promise<string | null> {
   const now = () => seat.page.evaluate(() => { const { past, ahead, program } = window.mockup.app.getState(); const [last] = program.done; return { past: past.length, ahead: ahead.length, by: last?.by, on: last?.on, me: program.me, today: program.today, what: last?.what }; });
   const was = await now();
   const after = await sayings(seat);
@@ -863,16 +866,23 @@ async function turnedBack(seat: Seat, start: Said): Promise<string | null> {
   const least = await seat.page.evaluate(() => (window.mockup.app.getState().program.id === "trouble" ? 1 : 0));
   const n = was.past - least;
   for (let i = 0; i < n; i += 1) await give("Undo");
-  const back = differ(start, await sayings(seat));
+  const left = await sayings(seat);
+  const back = pushed.length ? null : differ(start, left);
   if (back) return `Undo leaves something: ${back}`;
   for (let i = 0; i < n; i += 1) await give("Redo");
-  const again = differ(after, await sayings(seat));
+  const again = pushed.length ? null : differ(after, await sayings(seat));
   if (again) return `Redo brings back something else: ${again}`;
   const held = await now();
-  return held.past === was.past && held.ahead === was.ahead ? null : `after Redo ${held.past} changes can be undone, and ${was.past} could before`;
+  if (held.past !== was.past || held.ahead !== was.ahead) return `after Redo ${held.past} changes can be undone, and ${was.past} could before`;
+  if (!pushed.length) return null;
+  await seat.startOver();
+  for (const x of pushed) { await seat.page.click(`[data-push=${x}]`); await seat.settle(); }
+  const alone = differ(await sayings(seat), left);
+  return alone && `Undo leaves something that the clock did not bring: ${alone}`;
 }
 
-const keyOf = (t: Task): string => (t.task === 42 && t.words.startsWith("Restore") ? "42 Restore" : String(t.task));
+const keyOf = (t: Task): string => (t.task === 42 ? (t.words.startsWith("Restore") ? "42 Restore" : "42 Export") : String(t.task));
+const doingOf = (t: Task): Doing | undefined => DO[keyOf(t)] ?? MAKING[keyOf(t)];
 /** The tasks of a program, each ended as done, stopped with a step, or not offered, and what it took against Most. */
 export async function tasks(seat: Seat, only: string[]): Promise<Line[]> {
   const out: Line[] = [];
@@ -881,8 +891,8 @@ export async function tasks(seat: Seat, only: string[]): Promise<Line[]> {
     if (only.length && !only.includes(String(t.task))) continue;
     if (absent.has(t.task) && keyOf(t) === String(t.task)) continue;
     const line = (wrong: string | null, how?: string) => out.push({ kind: "task", where: seat.program, name: `${t.task} ${t.words.split(":")[0].slice(0, 60)}`, wrong, how });
-    const doing = DO[keyOf(t)];
-    if (!doing) { line("not built"); continue; }
+    const doing = doingOf(t);
+    if (!doing) { line("nothing walks this task"); continue; }
     await seat.page.keyboard.press("Escape"); await seat.page.keyboard.press("Escape");
     if (!await seat.page.locator("[data-page]").count()) { await seat.page.reload(); await seat.page.waitForSelector("[data-page]"); }
     await seat.startOver();
@@ -890,13 +900,13 @@ export async function tasks(seat: Seat, only: string[]): Promise<Line[]> {
     const took: number[] = [];
     const start = await sayings(seat);
     const [open, steps] = await seat.page.evaluate(() => { const x = window.mockup.app.getState(); return [x.program.open, x.past.length] as const; });
-    const at: At = { me, seat, program: seat.program, part: () => { took.push(me.actions); me.actions = 0; } };
+    const at: At = { me, seat, pushed: [], program: seat.program, part: () => { took.push(me.actions); me.actions = 0; } };
     const spent = () => took.map((n, i) => { const most = t.most[Math.min((me.most ?? 0) + i, t.most.length - 1)]; return { n, most, over: n > most }; });
     try {
       await doing(at);
       const all = spent();
       const changedIt = await seat.page.evaluate(([was, n]) => { const x = window.mockup.app.getState(); return x.program.open === was && x.past.length > n; }, [open, steps] as const);
-      if (changedIt) out.push({ kind: "change", where: seat.program, name: `${t.task} ${t.words.split(":")[0].slice(0, 60)}`, wrong: await turnedBack(seat, start) });
+      if (changedIt) out.push({ kind: "change", where: seat.program, name: `${t.task} ${t.words.split(":")[0].slice(0, 60)}`, wrong: await turnedBack(seat, start, at.pushed) });
       const errors = seat.errors.splice(0);
       line(errors.length ? `the console says ${errors[0]}` : all.some((x) => x.over) ? `it took ${all.map((x) => `${x.n} of ${x.most}`).join(", ")}` : null, `done, ${all.map((x) => `${x.n} of ${x.most}`).join(", ")}`);
     } catch (error) {

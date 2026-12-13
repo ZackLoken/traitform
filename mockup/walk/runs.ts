@@ -1,0 +1,287 @@
+import type { Seat, To } from "./window.ts";
+import { type At, type Doing, stop, Stopped } from "./tasks.ts";
+
+/** The tasks of training, reading images with a model, and what comes out of it. */
+
+const here = (seat: Seat) => seat.page.evaluate(() => { const { here: h } = window.mockup.app.getState(); return { page: h.page, of: h.of, at: h.at, about: h.about }; });
+/** Push the clock on. What it did stays when the person's change is taken back, so the walk counts how often. */
+const push = async ({ seat, pushed }: At, what: "time" | "day", times = 1): Promise<void> => { for (let i = 0; i < times; i += 1) { await seat.page.click(`[data-push=${what}]`); await seat.settle(); pushed.push(what); } };
+const NEW: To = { page: "training/new" };
+const RUNS: To = { page: "training/runs" };
+const MODELS: To = { page: "training/models" };
+/** What a run says of itself, by its id. */
+const run = (seat: Seat, id: string | undefined) => seat.page.evaluate((x) => { const r = window.mockup.app.getState().program.runs.find((y) => y.id === x); return r && { state: r.state, epoch: r.epoch, curve: r.curve.length, model: r.model, task: r.task }; }, id);
+/** End a task that needs labels enough to learn from where there are too few, by the step the page gives. */
+async function enough(at: At): Promise<void> {
+  if (at.program === "empty") await stop(at, NEW, "Import");
+  await at.me.open(NEW);
+  if (await at.seat.page.locator('[data-page] [data-state="Split/none"]').count()) await stop(at, NEW, "Annotate");
+}
+/** Take what is suggested where what was chosen before cannot be. */
+async function allowed({ me, seat }: At): Promise<void> {
+  if (await seat.page.locator('[data-command="Start training"][aria-disabled]').count() && await seat.page.locator('[data-command="Reset"]').count()) await me.give("Reset");
+}
+/** Start a run as the page suggests it, and stay on its page. */
+async function started(at: At): Promise<string> {
+  const { me, seat } = at;
+  await enough(at); await allowed(at); await me.give("Start training");
+  const { page, of } = await here(seat);
+  me.holds("the new run did not open", page === "training/run");
+  return of as string;
+}
+/** The rows of a page that say one thing and not another, by their ids. */
+async function rowsWith({ me, seat }: At, to: To, says: RegExp, not?: RegExp): Promise<string[]> {
+  await me.open(to);
+  const all = await seat.page.locator("[data-page] [data-row]").evaluateAll((x) => x.map((y) => [(y as HTMLElement).dataset.row ?? "", (y as HTMLElement).innerText.replace(/\s+/g, " ")]));
+  return all.filter(([, text]) => says.test(text) && !not?.test(text)).map(([id]) => id);
+}
+const RESULTS: To = { page: "results/traits" };
+/** The models that can read images, the one in use first. */
+const reader = (seat: Seat): Promise<string | undefined> => seat.ask((p) => p.models.filter((m) => m.state === "here" && m.record).sort((a, b) => +b.inUse - +a.inUse)[0]?.id);
+
+export const MAKING: Record<string, Doing> = {
+  async 9(at) {
+    const { me, seat, part } = at;
+    if (at.program === "empty") await stop(at, MODELS, "Import");
+    const id = await seat.ask((p) => p.models.find((m) => m.state === "here" && p.models.some((n) => n !== m && n.subject === m.subject && n.state === "here"))?.id);
+    if (!id) { await me.open(MODELS); me.holds("Compare does not say why it cannot", await seat.page.locator('[data-command="Compare"][data-why]').count() > 0); throw new Stopped("there is one model of everything"); }
+    await me.open({ page: "training/model", of: id }); await me.give("Compare");
+    me.holds("Compare did not open", (await here(seat)).page === "compare");
+    part();
+  },
+  async 15(at) {
+    const { me, seat, part } = at;
+    await enough(at);
+    await me.see(/[\d,]+ images, \d+ visits?/);
+    part();
+    const n = () => seat.page.locator("table.sides tbody tr").first().innerText();
+    const was = await n();
+    await me.click('[data-choice=data] button.val');
+    const off = seat.page.locator('[role=menu] [aria-checked=true]');
+    if (await off.count() > 1) { await off.last().click(); await seat.settle(); await me.key("Escape"); me.holds("leaving a visit out changes no count", await n() !== was); await me.give("Reset", "[data-choice=data]"); me.holds("Reset did not bring it back", await n() === was); } else await me.key("Escape");
+  },
+  async 16(at) {
+    const { me, seat, part } = at;
+    if (at.program === "empty") await stop(at, RUNS, "Import");
+    await enough(at); await allowed(at);
+    const n = await seat.ask((p) => p.runs.length);
+    await me.open(RUNS); await me.give("New training run"); await me.give("Start training");
+    const { page, of } = await here(seat);
+    me.holds("no run was started", page === "training/run" && await seat.ask((p) => p.runs.length) === n + 1);
+    part();
+    const was = await run(seat, of);
+    await push(at, "time"); const then = await run(seat, of);
+    me.holds("time passes and the run stands still", (then?.curve ?? 0) > (was?.curve ?? 0));
+    for (let i = 0; i < 60 && !(await run(seat, of))?.model; i += 1) await push(at, "time");
+    me.holds("the run never made a model", !!(await run(seat, of))?.model);
+    await me.see(/Stopped early|Completed/);
+  },
+  async 17(at) {
+    const { me, seat, part } = at;
+    if (at.program === "empty") await stop(at, RUNS, "Import");
+    const id = await started(at);
+    await me.open(RUNS);
+    await me.click(`[data-row="${id}"] [data-to="training/run"]`); await me.see(/left at most/);
+    part();
+    await me.give("Stop"); await me.see("Stopping");
+    part();
+    for (let i = 0; i < 4; i += 1) await push(at, "time");
+    const now = await run(seat, id);
+    me.holds(`it goes on as ${now?.state}`, now?.state === "canceled");
+  },
+  async 19(at) {
+    const { me, seat, part } = at;
+    if (at.program === "empty") await stop(at, { page: "inference/runs" }, "Import");
+    const n = await seat.ask((p) => p.inferences.length);
+    const id = await seat.ask((p) => p.models.filter((m) => m.state === "here" && m.record).sort((a, b) => +a.inUse - +b.inUse)[0]?.id);
+    if (!id) return stop(at, { page: "inference/runs" }, "New training run");
+    await me.open({ page: "training/model", of: id }); await me.give("Run inference"); await me.see(/new images? of/);
+    await me.give("Run inference");
+    me.holds("no inference run was started", await seat.ask((p) => p.inferences.length) === n + 1);
+    part();
+    const { of } = await here(seat);
+    const at_ = () => seat.page.evaluate((x) => { const y = window.mockup.app.getState().program.inferences.find((z) => z.id === x); return { done: y?.done ?? 0, of: y?.of, state: y?.state }; }, of);
+    for (let i = 0; i < 80 && (await at_()).state === "running"; i += 1) await push(at, "time");
+    const end = await at_();
+    me.holds(`it ended as ${end.state} at ${end.done} of ${end.of}`, end.state === "completed");
+  },
+  async 21(at) { await toFile(at, { page: "annotate/labels" }, "Labels", "Import"); },
+  async 22(at) { await toFile(at, { page: "results/trait" }, "Results", "Import"); },
+  async "42 Export"(at) { await toFile(at, { page: "project/settings" }, "The project", "Import"); },
+  async 30(at) {
+    const { me, seat, part } = at;
+    await enough(at);
+    me.holds("the split is not drawn on the field", await seat.page.locator(".panel-col canvas[data-field]").count() === 1);
+    const n = await seat.page.locator("table.sides tbody tr").first().locator("td").nth(1).innerText();
+    me.actions = 0;
+    await me.click('table.sides tbody tr:first-child td:nth-child(3) [data-to="project/images"]');
+    me.holds(`the filter does not hold the ${n} images of its side`, await seat.page.locator(".head-row .soft").first().innerText() === n);
+    part();
+  },
+  async 32(at) {
+    const { me, seat, part } = at;
+    if (at.program === "empty") await stop(at, RUNS, "Import");
+    await me.open(RUNS);
+    const n = await seat.ask((p) => p.runs.length);
+    const empty = await seat.ask((p) => p.runs.filter((r) => ["failed", "canceled"].includes(r.state) && !r.model).length);
+    if (!n) await enough(at);
+    if (!empty) { me.holds("Clear is offered with nothing to clear", await seat.page.locator('[data-command="Clear"]').count() === 0); part(); return; }
+    me.actions = 0; await me.give("Clear", ".thin");
+    me.holds("they are still there", await seat.ask((p) => p.runs.length) === n - empty);
+    part();
+    await me.open({ page: "project/history" }); await me.see(/Cleared/);
+  },
+  async 37(at) {
+    const { me, seat, part } = at;
+    if (at.program === "empty") await stop(at, RUNS, "Import");
+    if (!await seat.ask((p) => p.runs.length)) await started(at);
+    await me.open(RUNS); await me.click('[data-page] [data-row] [data-to="training/run"]:text-matches("^Run")');
+    await me.see("Split"); await me.see("Parameters"); await me.see(/Tile size|Image size/);
+    part();
+  },
+  async 38(at) {
+    const { me, part } = at;
+    if (at.program === "empty") await stop(at, RUNS, "Import");
+    await me.open(RUNS); await me.see(/GB|No GPU found/);
+    part();
+  },
+  async 39(at) {
+    const { me, seat, part } = at;
+    if (at.program === "empty") await stop(at, { page: "inference/runs" }, "Import");
+    if (!await seat.ask((p) => p.models.some((m) => m.state === "here" && m.record))) return stop(at, { page: "inference/runs" }, "New training run");
+    if (!await seat.ask((p) => p.inferences.some((x) => x.state === "running"))) {
+      const held = await seat.ask((p) => p.inferences.find((x) => x.state === "interrupted")?.id);
+      if (held) { await me.open({ page: "inference/runs", of: held }); await me.give("Resume"); } else { await me.open({ page: "inference/new", of: await reader(seat) }); await me.give("Run inference"); }
+    }
+    await me.open({ page: "inference/runs" });
+    await me.see("Time left");
+    part();
+    await me.give("Stop"); await me.see("Interrupted");
+    part();
+  },
+  async 40(at) {
+    const { me, seat, part } = at;
+    if (at.program === "empty") await stop(at, { page: "inference/new" }, "Import");
+    if (!await seat.ask((p) => p.models.some((m) => m.state === "here" && m.record))) return stop(at, { page: "inference/new" }, "New training run");
+    await me.open({ page: "inference/new", of: await reader(seat) });
+    await me.see(/[\d,]+ new images? of [\d,]+/); await me.see("to read them");
+    part();
+    if (!await seat.ask((p) => p.inferences.some((x) => x.state === "interrupted"))) {
+      await me.open({ page: "inference/runs" });
+      if (!await seat.ask((p) => p.inferences.some((x) => x.state === "running"))) { await me.open({ page: "inference/new", of: await reader(seat) }); await me.give("Run inference"); }
+      await me.give("Stop");
+    }
+    const id = await seat.ask((p) => p.inferences.find((x) => x.state === "interrupted")?.id);
+    await me.open({ page: "inference/runs", of: id }); await me.give("Resume");
+    me.holds("it does not go on", await seat.page.evaluate((x) => window.mockup.app.getState().program.inferences.find((y) => y.id === x)?.state, id) === "running");
+    part();
+  },
+  async 47(at) {
+    const { me, seat, part } = at;
+    await enough(at);
+    const lines = seat.page.locator(".choice");
+    for (let i = 0; i < await lines.count(); i += 1) me.holds("a choice has no reason", (await lines.nth(i).locator(".why").innerText()).length > 5);
+    await me.click("[data-choice=data] button.val"); await me.see(/\d+ with /);
+    part();
+  },
+  async 50(at) {
+    const { me, seat, part } = at;
+    if (at.program === "empty") await stop(at, { page: "results/traits" }, "Import");
+    await me.open({ page: "results/traits" });
+    await me.click("[data-page] [data-row] [data-to='results/trait']");
+    me.holds("no result opened", (await here(seat)).page === "results/trait");
+    await seat.page.locator("[data-page] .table [data-row]").nth(1).click({ position: { x: 30, y: 12 } }); me.actions += 1; await seat.settle();
+    me.holds("the accession shows no plant with its image", await seat.page.locator("[data-panel] [data-picture]").count() > 0);
+    await me.click('[data-panel] [data-to="project/plant"]');
+    me.holds("the plant has no image", await seat.page.locator("[data-picture]").count() > 0);
+    part();
+  },
+  async 51(at) {
+    const { me, seat, part } = at;
+    if (at.program === "empty") await stop(at, MODELS, "Import");
+    const id = await seat.ask((p) => p.models.find((m) => m.state === "here" && m.inUse)?.id);
+    if (!id) return stop(at, MODELS, "New training run");
+    await me.open({ page: "training/model", of: id }); await me.give("Analyze errors");
+    const [n, m] = [await seat.page.locator("[data-wrong]").count(), await seat.page.locator('[data-side="Train"]').count()];
+    me.holds("no image it fails on is shown", n > 0); me.holds("images it learned from are shown as its errors", m === 0);
+    part();
+    const wrong = await seat.page.locator("[data-wrong]").evaluateAll((all) => all.map((x) => Number((x as HTMLElement).dataset.wrong)));
+    me.holds("the worst does not come first", wrong.every((x, i) => i === 0 || x <= wrong[i - 1]));
+    await seat.page.locator("[data-wrong]").first().locator("figcaption .warn").click(); await seat.settle();
+    await me.give("Find similar");
+    me.holds("no images like it are lined up", (await here(seat)).page === "annotate/queue" && await seat.page.locator("[data-page] [data-picture]").count() > 0);
+  },
+  async 52(at) {
+    const { me, seat, part } = at;
+    if (at.program === "empty") await stop(at, RUNS, "Import");
+    if (!await seat.ask((p) => p.runs.length)) await started(at);
+    const n = await seat.ask((p) => p.sweeps.length);
+    await me.open(RUNS); await me.give("New sweep"); await me.choose("Tile size"); await me.choose("3"); await me.finish();
+    me.holds("no sweep was started", await seat.ask((p) => p.sweeps.length) === n + 1);
+    part();
+    const { of } = await here(seat);
+    const trials = () => seat.page.evaluate((x) => window.mockup.app.getState().program.sweeps.find((w) => w.id === x)?.trials.length ?? 0, of);
+    for (let i = 0; i < 30 && await trials() < 3; i += 1) await push(at, "time");
+    me.holds("it did not try three values", await trials() === 3);
+    await me.see(/best, 0\.\d+/);
+  },
+  async 67(at) {
+    const { me, seat, part } = at;
+    if (at.program === "empty") await stop(at, NEW, "Import");
+    await enough(at);
+    await me.open(RUNS); await me.give("New training run");
+    await me.see(/As the model gets it|One tile, of/);
+    me.holds("the image does not stand beside it", await seat.page.locator(".pair-in [data-picture]").count() > 0);
+    part();
+  },
+  async 71(at) {
+    const { me, seat, part } = at;
+    if (at.program === "empty") await stop(at, { page: "results/traits" }, "Import");
+    const [late] = await rowsWith(at, RESULTS, /Out of date/);
+    const id = late ?? (await rowsWith(at, RESULTS, /[1-9][\d,]* of [\d,]+/))[0];
+    await me.open({ page: "results/trait", of: id }); me.actions = 1; await me.see(/Source.{0,20}Method, version \d|Out of date/);
+    part();
+    if (!late) { await me.open({ page: "results/trait", of: id }); me.holds("Update results is offered with nothing out of date", await seat.page.locator('[data-command="Update results"]:not([data-why])').count() === 0); return; }
+    await me.open({ page: "results/trait", of: late }); await me.see("Out of date"); await me.give("Update results");
+    me.holds("it is still out of date", !(await rowsWith(at, RESULTS, /Out of date/)).includes(late));
+    part();
+  },
+  async 78(at) {
+    const { me, seat, part } = at;
+    if (at.program === "small") { await me.open({ page: "results/traits" }); await me.give("Export"); me.holds("a plant database is offered where none is connected", await seat.page.getByRole("radio", { name: "The plant database" }).count() === 0); await me.key("Escape"); throw new Stopped("no plant database is connected"); }
+    if (at.program === "empty") await stop(at, { page: "results/traits" }, "Import");
+    const n = await seat.ask((p) => p.exports.length);
+    const [id] = await rowsWith(at, RESULTS, /Validated for/, /Out of date|No place/);
+    await me.open({ page: "results/trait", of: id }); await me.give("Export");
+    if (await seat.ask((p) => !p.people.find((x) => x.id === p.me)?.maySend)) { me.holds("it does not say that this person may not", await seat.page.locator('[data-why="You may not send to the plant database"]').count() > 0); await me.key("Escape"); throw new Stopped("this person may not send"); }
+    await me.choose("The plant database"); await me.see(/Through the field app's review|On a sheet for whoever uploads it/); await me.finish();
+    me.holds("nothing was sent", await seat.ask((p) => p.exports.length) === n + 1);
+    part();
+    const [weak] = await rowsWith(at, RESULTS, /Not validated|Not evaluated/);
+    if (weak) { await me.open({ page: "results/trait", of: weak }); await me.give("Export"); await me.choose("The plant database"); await me.see(/Not validated, so it cannot go|which is not validated/); await me.key("Escape"); }
+  },
+};
+/** Judge a method against what it has been judged by before, where the program has one that can be. */
+export async function evaluated(at: At): Promise<boolean> {
+  const { me, seat, part } = at;
+  const id = await seat.ask((p) => p.evaluations.map((e) => p.methods.find((m) => m.id === e.method && m.state === "in use" && m.model)?.trait).find((x) => x));
+  if (!id) return false;
+  const n = await seat.ask((p) => p.evaluations.length);
+  await me.open({ page: "results/trait", of: id }); await me.give("Evaluate"); await me.finish();
+  me.holds("nothing was evaluated", await seat.ask((p) => p.evaluations.length) === n + 1);
+  await me.see(/Validated|Not validated/);
+  part();
+  return true;
+}
+/** Send what a page is of to a file, and read there what went. */
+async function toFile(at: At, to: To, what: string, step: string): Promise<void> {
+  const { me, seat, part } = at;
+  if (at.program === "empty" && what !== "The project") await stop(at, to, step);
+  const n = await seat.ask((p) => p.exports.length);
+  await me.open(to); await me.give("Export");
+  me.holds(`${what} is not what is offered first`, await seat.page.getByRole("radio", { name: what, exact: true }).getAttribute("aria-checked") === "true");
+  await me.finish();
+  me.holds("no file was made", await seat.ask((p) => p.exports.length) === n + 1);
+  me.holds("the file is not shown", (await here(seat)).page === "results/exports");
+  part();
+}

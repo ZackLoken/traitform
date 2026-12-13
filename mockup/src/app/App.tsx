@@ -192,13 +192,13 @@ function ThinRow() {
           const rest = all.filter((x) => !fits.has(x));
           return (
             <div className="acts" data-commands>
-              {shown.map((x) => <Command key={x} name={x} on={hand} />)}
+              {shown.map((x) => <Command key={x} name={x} />)}
               {rest.length > 0 && (
                 <Menu label="More actions" className="cmd icon" tip="More actions" right face={<Ellipsis className="i" />}>
                   {(close) => rest.map((x) => { const Icon = COMMANDS[x].icon; const why = whyNot(x, at); return <MenuItem key={x} name={x} icon={<Icon className="i" />} keys={keysOf(x)} why={why} onPick={() => { close(); (COMMANDS[x] as { run?: (a: typeof at) => void }).run?.(at); }} />; })}
                 </Menu>
               )}
-              {main_ && <Command name={main_} on={hand} look="main" />}
+              {main_ && <Command name={main_} look="main" />}
             </div>
           );
         }}

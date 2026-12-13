@@ -21,7 +21,7 @@ export function wrongOf(p: Program, m: Model): Wrong[] {
       const image = imageAt(p, c, i);
       const got = foundOn(p, c, image, s, m);
       return [{ id, side, n: toldOn(p, c, image, s).n, missed: got.missed, turned: got.turned, seen: side === "Val" || (side === "Holdout" && judged) }];
-    }).sort((a, b) => (b.missed + b.turned) / Math.max(1, b.n) - (a.missed + a.turned) / Math.max(1, a.n));
+    }).sort((a, b) => b.missed + b.turned - a.missed - a.turned || a.n - b.n);
   });
 }
 /** The share of what is on some images that a model got right. */

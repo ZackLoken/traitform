@@ -148,6 +148,8 @@ function inTheMeaning(p: Program, names: Names): void {
     for (const kind of ["evaluations", "references"] as const) Object.assign(p, { [kind]: (p[kind] as { trait: string }[]).filter((x) => x.trait !== was) });
     p.exports = p.exports.filter((x) => x.of.id !== was);
     p.selections = p.selections.filter((x) => x.id !== was);
+    const heir = (x: { trait: string; id: string }) => (x.trait === was ? { ...x, trait: p.methods.find((m) => p.models.some((y) => y.id === m.model && y.trait === was))?.trait ?? "" } : x);
+    p.runs = p.runs.map((x) => heir(x) as typeof x); p.sweeps = p.sweeps.map((x) => heir(x) as typeof x); p.inferences = p.inferences.map((x) => heir(x) as typeof x); p.models = p.models.map((x) => heir(x) as typeof x);
   }
   changed(p.traits, "nut-size", { redefined: { from: "The width of the nut across its base.", on: "2026-11-06" } });
   changed(p.traits, "branching", { missing: "where a branch begins" });

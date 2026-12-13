@@ -5,7 +5,7 @@ import type { Seat } from "./window.ts";
 
 /** A person's work gone through from its first step to its last in one window, each step on what the one before it made. */
 
-/** A step with nothing to do is one whose place is not built, and the path ends there. */
+/** A step with nothing to do is one nothing walks yet, and the path ends there. */
 type Step = [name: string, doing: ((at: At) => Promise<void>) | null];
 interface At { me: Person; seat: Seat; place: (name: string) => Promise<void>; row: (name: string) => Promise<void>; /** Open Files, Settings or the projects from the project's name. */ menu: (name: string) => Promise<void> }
 interface Path { program: string; steps: Step[] }
@@ -214,7 +214,7 @@ export async function paths(seat: Seat): Promise<Line[]> {
       row: async (name) => { await page.locator(".thin nav").getByRole("button", { name: new RegExp(`^${name}`) }).first().click(); await settle(); },
     };
     for (const [name, doing] of path.steps) {
-      if (!doing) { line(name, "not built"); break; }
+      if (!doing) { line(name, "nothing walks this step"); break; }
       try { await doing(at); } catch (error) { line(name, String((error as Error).message).split("\n")[0].slice(0, 200)); break; }
       const apart = await page.evaluate(() => { const [a, b] = [window.mockup.sayings(), window.mockup.sayings(true)]; return Object.keys(a).find((x) => a[x].join() !== b[x]?.join()); });
       const wrong = seat.errors.length ? `the console says ${seat.errors[0]}` : apart ? `${apart} does not show it` : null;

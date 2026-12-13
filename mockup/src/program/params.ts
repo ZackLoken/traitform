@@ -3,10 +3,11 @@ import { imageAt } from "./images";
 import { cropOn, index } from "./look-up";
 import { once } from "./memo";
 import { thingsOn } from "./shapes";
-import { ALSO, type Also, countSides, type Learns, sidesOf, type SplitBy } from "./split";
+import { ALSO, type Also, countSides, type Learns, learnsOf, SIDES, sidesOf, type SplitBy } from "./split";
 import { EVERY_TASK, finds, manyOf, shapeOf, SHAPES, taskOf, TASKS } from "./tasks";
-import { orchardName, subjectName } from "./things";
-import type { Drawn, Labeling, Program, Run, Subject, Task, Trait } from "./types";
+import { nameOf, orchardName, subjectName } from "./things";
+import type { Drawn, Labeling, Program, Ref, Run, Side, Subject, Task, Trait } from "./types";
+import { ref } from "./types";
 
 /** The most epochs a run takes, and how many it goes on for without a gain. */
 export const USUAL = { epochs: 30, patience: 5 };
@@ -153,6 +154,18 @@ export const nowOf = (all: Choice[], id: string): string => all.find((c) => c.id
 export function learnsBy(all: Choice[]): Learns {
   const ids = listed(nowOf(all, "data"));
   return { labelings: ids.filter((x) => !ALSO.includes(x as Also)), by: nowOf(all, "split") as SplitBy, also: ALSO.filter((x) => ids.includes(x)) };
+}
+
+/** What a filter says that holds the images to one side of the split of a run, or of the next run of a subject. */
+export const sideFilter = (p: Program, side: Side, of: Ref): string => `${side}, ${of.kind === "run" ? nameOf(p, of) : `next run of ${nameOf(p, of).toLowerCase()}`}`;
+/** The images such a filter holds, or nothing where a filter is of something else. */
+export function onSide(p: Program, find: string | undefined): Set<string> | null {
+  const side = SIDES.find((x) => find?.startsWith(`${x}, `));
+  if (!side) return null;
+  const r = p.runs.find((x) => sideFilter(p, side, ref("run", x.id)) === find);
+  const s = p.subjects.find((x) => sideFilter(p, side, ref("subject", x.id)) === find);
+  const learns = r ? learnsOf(r) : s ? learnsBy(choicesFor(p, s.id)) : null;
+  return learns && new Set([...sidesOf(p, learns)].filter(([, x]) => x === side).map(([id]) => id));
 }
 
 /** The GPU memory a run takes, in GB. */

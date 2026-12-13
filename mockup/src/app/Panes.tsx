@@ -85,7 +85,7 @@ function Agent() {
     <>
       <div className="pane-acts">
         {page.filter((s) => s.key === "Chat/many").map((s) => <Says key={s.key} s={s} plain />)}<span className="grow" />
-        <Command name="New chat" look="icon" />{rest.length > 0 && <Menu label="Earlier chats" command="Earlier chats" right>{(close) => rest.map((c) => <MenuItem key={c.id} name={nameOf(p, ref("chat", c.id))} onPick={() => { close(); useApp.setState({ chat: c.id }); }} />)}</Menu>}{isWorking(p, open) && <Command name="Stop" look="icon" />}
+        <Command name="New chat" look="icon" />{rest.length > 0 && <Menu label="Earlier chats" command="Earlier chats" right>{(close) => rest.map((c) => <MenuItem key={c.id} name={nameOf(p, ref("chat", c.id))} onPick={() => { close(); useApp.setState({ chat: c.id }); }} />)}</Menu>}{isWorking(p, open) && <Command name="Stop" on={ref("chat", open ?? "")} look="icon" />}
       </div>
       <div className="pane-body talk">
         <Needs all={page.filter((s) => s.key === "Chat/not_found")} />
