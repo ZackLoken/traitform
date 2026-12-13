@@ -131,7 +131,7 @@ function evaluationsOf(p: Program): Evaluation[] {
 
 function exportsOf(p: Program): Export[] {
   const sent = (id: string, trait: string, on: Day, year: number, to: Export["to"], state: Export["state"], accepted?: Day): Export =>
-    ({ id, name: `${traitIn(p, trait).name} ${year}`, of: ref("result", trait), on, by: "p1", to, state, rows: resultOf(p, trait, year).measured, years: [year], accepted });
+    ({ id, name: `${traitIn(p, trait).name} ${year}`, of: ref("result", trait), on, by: "p1", to, state, rows: resultOf(p, trait, year).measured, years: [year], orchards: p.orchards.map((o) => o.id), accepted });
   return [
     sent("x1", "tassel-first", "2026-07-06", 2026, "field app", "accepted", "2026-07-11"), sent("x2", "tassel-half", "2026-11-12", 2026, "field app", "awaiting"),
     sent("x3", "fruit-size", "2026-11-03", 2026, "upload table", "saved"), sent("x4", "cap", "2026-11-04", 2026, "upload table", "saved"),

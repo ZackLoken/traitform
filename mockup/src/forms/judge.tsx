@@ -37,7 +37,7 @@ export function EvaluateForm() {
       <Ways name="Compare with" tall all={[...tables.map((r) => ({ id: r.id, name: r.name, about: `${several(r.rows.length, "plant")}, ${day(r.on)}` })), ...(m.how === "points" ? [] : [{ id: "labels", name: "Labels by people on the holdout", about: labeled ? "Not trained on these plants" : undefined, why: labeled ? null : "Nothing is labeled yet" }])]} value={against} onPick={setAgainst} />
       {ways.length > 1 && <Ways name="Year" all={ways.map((y) => ({ id: String(y), name: String(y) }))} value={String(year)} onPick={(y) => setYear(Number(y))} />}
       {asks && <Text name="Tolerance" value={near} onText={setNear} hint={t.unit || "2"} note={t.unit ? `In ${t.unit}. Saved with the trait` : "Saved with the trait"} />}
-      {year ? <Asks name="Compared with"><span>{`${[...new Set(judge(p, { trait: t.id, method: m.id, year, orchards: [], against }).plants.map((x) => orchardName(p, index(p).plant.get(x.plant)?.orchard ?? "")))].join(", ")}, ${year} results${held ? `, from ${day(held.on)}` : ""}`}</span></Asks> : null}
+      {year ? <Asks name="Results"><span>{`${[...new Set(judge(p, { trait: t.id, method: m.id, year, orchards: [], against }).plants.map((x) => orchardName(p, index(p).plant.get(x.plant)?.orchard ?? "")))].join(", ")}, ${year}${held ? `, from ${day(held.on)}` : ""}`}</span></Asks> : null}
       <Asks name="Evaluated on"><span>{year ? `${several(n, "plant")}${resultOf(p, t.id, year).measured ? ` of ${count(resultOf(p, t.id, year).measured)} with a value` : ""}` : "None"}</span></Asks>
     </Form>
   );

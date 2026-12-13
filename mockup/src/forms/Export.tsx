@@ -63,7 +63,7 @@ export function Export() {
   ];
   const why = what !== "result" ? (all.find((x) => x.id === what)?.why ?? null) : !own.length ? "Select a trait first" : !kept.length ? "Not validated, so it cannot be exported to the plant database" : null;
   const send = () => {
-    const made = (i: number, name: string, of: Sent["of"], rows: number, where: Sent["to"], state: Sent["state"], years = v.years): Sent => ({ id: `x${p.exports.length + 1 + i}`, name, of, on: p.today, by: p.me ?? "", to: where, rows, state, years });
+    const made = (i: number, name: string, of: Sent["of"], rows: number, where: Sent["to"], state: Sent["state"], years = v.years): Sent => ({ id: `x${p.exports.length + 1 + i}`, name, of, on: p.today, by: p.me ?? "", to: where, rows, state, years, orchards: v.orchards.map((o) => o.id) });
     const years = v.years.length < yearsOf(p).length ? ` ${v.years.join(" and ")}` : "";
     const rows = { result: 0, labels, predictions: reads.length, selections: marks.length, plan: plans[0]?.plants ?? 0, project: p.plants.length }[what];
     const list: Sent[] = what === "result"

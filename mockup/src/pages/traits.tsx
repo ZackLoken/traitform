@@ -40,7 +40,7 @@ export function Trust({ p, t, orchard, year }: { p: Program; t: Trait; orchard?:
   const s = standingOf(p, t.id, orchard, year);
   const words = TRUST[s.state];
   const cls = { validated: "good", "not validated": "warn", "not evaluated": "soft", "by people": "soft", reference: "soft", none: "" }[s.state];
-  return <Link to={s.evaluation ? { page: "results/evaluation", of: s.evaluation.id } : undefined} className={cls}>{s.evaluation && year === undefined ? `${words} for ${coversOf(p, s.evaluation)}` : words}</Link>;
+  return <Link to={s.evaluation ? { page: "results/evaluation", of: s.evaluation.id } : undefined} className={cls}>{s.evaluation && year === undefined ? `${words} for ${coversOf(p, s.evaluation)}` : s.evaluation ? `${words}, ${year}` : words}</Link>;
 }
 
 export function Traits() {
@@ -62,7 +62,7 @@ export function Traits() {
         <Needs all={p.crops.flatMap((c) => ofThing(states, ref("crop", c.id)))} />
         {spare && <Table<(typeof unused)[number]> label="In the plant database" rows={unused.filter((x) => !only || x.crop === only)} keyOf={(x) => `${x.crop}/${x.name}`} columns={[{ name: "Trait", get: (x) => x.name }, { name: "Crop", get: (x) => crop.get(x.crop)?.name }, { name: "Plant database", get: (x) => x.from }, { name: " ", get: (x) => <button type="button" className="cmd small" onClick={() => { const got = withTrait(p, namesNow(), x, p.today); act("Added", ref("trait", got.id), () => got.more); go({ page: "project/trait", of: got.id }); }}>Use it here</button> }]} />}
         {!spare && <List<Trait> label="Trait" rows={rows} refOf={(x) => ref("trait", x.id)} states={states} hand={t?.id} onHand={(x) => turn({ of: x.id, by: only }, true)} columns={[
-          ...(p.crops.length > 1 ? [{ name: "Crop", get: (x: Trait) => crop.get(x.crop)?.name }] : []), { name: "Gives", get: (x) => GIVES[x.kind]}, { name: "Measured", get: (x) => howOf(p, x) }, { name: "Result", get: (x) => <Trust p={p} t={x} /> },
+          ...(p.crops.length > 1 ? [{ name: "Crop", get: (x: Trait) => crop.get(x.crop)?.name }] : []), { name: "Gives", get: (x) => kindLine(p, x) }, { name: "Measured", get: (x) => howOf(p, x) }, { name: "Result", get: (x) => <Trust p={p} t={x} /> },
         ]} />}
       </div>
       {t && !spare && (

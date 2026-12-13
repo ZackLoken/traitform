@@ -213,7 +213,7 @@ function inTheWork(p: Program): void {
   reference("t3", { changed: { rows: 12, on: "2026-10-30" } });
   reference("t9", { unit: null });
 
-  const row = (x: Partial<Export> & Pick<Export, "id" | "of" | "name">): Export => ({ on: "2026-11-10", by: "p1", to: "field app", state: "returned", rows: resultOf(p, x.of.id, 2026).measured, years: [2026], ...x });
+  const row = (x: Partial<Export> & Pick<Export, "id" | "of" | "name">): Export => ({ on: "2026-11-10", by: "p1", to: "field app", state: "returned", rows: resultOf(p, x.of.id, 2026).measured, years: [2026], orchards: p.orchards.map((o) => o.id), ...x });
   const named = (id: string) => `${index(p).trait.get(id)?.name} 2026`;
   changed(p.exports, "x5", { state: "gone" });
   changed(p.exports, "x3", { changed: resultOf(p, "fruit-size", 2026).values.slice(0, 18).map((v) => v.plant.id) });

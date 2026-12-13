@@ -120,6 +120,7 @@ export function Result_() {
         <div className="chips wrap">
           {ways.length > 1 && ways.map((x) => <button type="button" key={x} aria-pressed={!blanks && by === x} className={`chip ${!blanks && by === x ? "on" : ""}`} onClick={() => turn({ by: x, find: undefined })}>{BY[x]}</button>)}
           {page.filter((s) => s.key === "Result/a plant with no value").map((s) => <span key={s.key} className={`chip-in ${blanks ? "on" : ""}`}><Says s={s} plain /></span>)}
+          {by === "plant" && own.every((x) => x.plant.of === 1) && <span className="soft">Each plot holds one plant</span>}
           <Filtered /><span className="grow" />
           {years.length > 1 && years.map((y) => <button type="button" key={y} aria-pressed={y === year} className={`chip ${y === year ? "on" : ""}`} onClick={() => turn({ years: [y], at: undefined })}>{y}</button>)}
         </div>
@@ -270,7 +271,7 @@ export function Exports() {
   useHand(x ? ref("export", x.id) : null);
   if (!p.exports.length) return <Empty states={ofPage(states).filter((s) => s.key === "Export/none")}><Needs all={ofPage(states).filter((s) => s.key !== "Export/none" && asksFor(s))} /></Empty>;
   const t = x && index(p).trait.get(x.of.id);
-  const values: Yearly[] = t ? x.years.flatMap((year) => resultOf(p, t.id, year).values.filter((y) => y.n !== null).map((y) => ({ ...y, year }))) : [];
+  const values: Yearly[] = t ? x.years.flatMap((year) => resultOf(p, t.id, year).values.filter((y) => y.n !== null && x.orchards.includes(y.plant.orchard)).map((y) => ({ ...y, year }))) : [];
   return (
     <div className="two">
       <div className="col">

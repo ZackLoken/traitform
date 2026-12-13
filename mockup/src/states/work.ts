@@ -21,7 +21,8 @@ export function subjectOn(p: Program, image: Image | null, asked?: string) {
 export function firstImage(p: Program, v: View): string | undefined {
   const flagged = queueOf(p).find((w) => w.why === "Proposals" && inView(p, v, whereOf(w.image)[0]));
   const l = labelingsIn(p, v)[0];
-  return flagged?.image ?? (l ? imageId(l.capture, l.images[0]) : v.captures[0] && imageId(v.captures[0].id, 0));
+  const fresh = l && l.completed >= l.images.length ? v.captures.find((c) => !p.labelings.some((x) => x.capture === c.id)) : undefined;
+  return flagged?.image ?? (fresh ? imageId(fresh.id, 0) : l ? imageId(l.capture, l.images[0]) : v.captures[0] && imageId(v.captures[0].id, 0));
 }
 
 export function canvas(p: Program, here: Here, v: View): State[] {
