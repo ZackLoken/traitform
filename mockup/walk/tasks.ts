@@ -864,7 +864,9 @@ async function turnedBack(seat: Seat, start: Said): Promise<string | null> {
   if (back) return `Undo leaves something: ${back}`;
   for (let i = 0; i < n; i += 1) await give("Redo");
   const again = differ(after, await sayings(seat));
-  return again ? `Redo brings back something else: ${again}` : null;
+  if (again) return `Redo brings back something else: ${again}`;
+  const held = await now();
+  return held.past === was.past && held.ahead === was.ahead ? null : `after Redo ${held.past} changes can be undone, and ${was.past} could before`;
 }
 
 const keyOf = (t: Task): string => (t.task === 42 && t.words.startsWith("Restore") ? "42 Restore" : String(t.task));
