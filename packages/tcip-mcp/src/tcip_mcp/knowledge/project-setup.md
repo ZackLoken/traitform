@@ -5,8 +5,7 @@ description: "The front-door arc: turn a breeder's raw pile of photos plus a sta
 
 # Project setup: from raw photos to a trainable project
 
-The real user is a plant breeder, not an ML/CV engineer, and the first interaction
-is a sentence, not a folder picker:
+The user is a plant breeder, and the first interaction is a sentence:
 
 > "I have all these images of hazelnut bushes with catkins on the plant. Help me detect
 > the individual catkins."
