@@ -87,8 +87,8 @@ function Agent() {
         {page.filter((s) => s.key === "Chat/many").map((s) => <Says key={s.key} s={s} plain />)}<span className="grow" />
         <Command name="New chat" look="icon" />{rest.length > 0 && <Menu label="Earlier chats" command="Earlier chats" right>{(close) => rest.map((c) => <MenuItem key={c.id} name={nameOf(p, ref("chat", c.id))} onPick={() => { close(); useApp.setState({ chat: c.id }); }} />)}</Menu>}{isWorking(p, open) && <Command name="Stop" on={ref("chat", open ?? "")} look="icon" />}
       </div>
+      <Needs all={page.filter((s) => s.key === "Chat/not_found")} />
       <div className="pane-body talk">
-        <Needs all={page.filter((s) => s.key === "Chat/not_found")} />
         {rest.slice(0, 4).map((c) => <div key={c.id} className="row told" role="button" tabIndex={0} data-chat={c.id} onClick={() => useApp.setState({ chat: c.id })}>{ofThing(states, ref("chat", c.id)).map((s, i) => <Says key={i} s={s} plain={!!s.title} />)}</div>)}
         {!now && page.filter((s) => s.key === "Chat/none").map((s) => <div key={s.key} className="none-yet"><Says s={s} plain /></div>)}
         {now && <div className="chat"><h3>{ofThing(states, ref("chat", now.id)).filter((s) => s.title).map((s) => <Says key={s.key} s={s} plain />)}</h3>{now.messages.map((m, i) => <Said key={i} m={m} />)}{ofThing(states, ref("chat", now.id)).filter((s) => !s.title).map((s) => <div key={s.key} className="wait"><Says s={s} />{s.key === "Chat/waits for a person" && <span className="pair"><Command name="Approve" on={ref("chat", now.id)} look="small" /><Command name="Return" on={ref("chat", now.id)} look="small" /></span>}</div>)}</div>}

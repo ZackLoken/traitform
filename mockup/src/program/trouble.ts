@@ -167,10 +167,6 @@ function inTheMeaning(p: Program, names: Names): void {
   p.instructions.push({ id: "i5", text: "Never measure fruit at its widest part.", by: "p4", on: "2026-11-09", against: "i3" });
   p.instructions = p.instructions.map((x) => (x.id === "i3" ? { ...x, against: "i5" } : x));
   changed(p.capturePlans, "y3", { stale: true });
-  const plan = p.agentPlans[0];
-  const differ = p.labelings.reduce((n, l) => n + (l.second?.open ?? 0), 0);
-  const judged = p.evaluations.find((e) => e.trait === "blight");
-  changed(p.agentPlans, plan.id, { steps: plan.steps.map((s) => (s.id === "s2" && differ ? { ...s, state: "paused", why: `two people differ on ${differ} images`, on: ref("page", "annotate/queue") } : s.id === "s3" ? { ...s, state: "paused", why: "the inference run was interrupted" } : s.id === "s4" && judged ? { ...s, state: "skipped", why: `evaluated already, ${day(judged.on)}`, on: ref("evaluation", judged.id) } : s)) });
 }
 
 /** The labels, the runs, what they made, and what was sent. */
@@ -178,6 +174,10 @@ function inTheWork(p: Program): void {
   const on = (subject: string, nth = 0) => p.labelings.filter((l) => l.subject === subject)[nth];
   const bush = on("bush");
   changed(p.labelings, bush.id, { changedSince: bush.images.slice(0, 6), second: bush.second && { ...bush.second, differ: 12, open: 12 } });
+  const plan = p.agentPlans[0];
+  const differ = p.labelings.reduce((n, l) => n + (l.second?.open ?? 0), 0);
+  const judged = p.evaluations.find((e) => e.trait === "blight");
+  changed(p.agentPlans, plan.id, { steps: plan.steps.map((s) => (s.id === "s2" && differ ? { ...s, state: "paused", why: `two people differ on ${differ} images`, on: ref("page", "annotate/queue") } : s.id === "s3" ? { ...s, state: "paused", why: "the inference run was interrupted" } : s.id === "s4" && judged ? { ...s, state: "skipped", why: `evaluated already, ${day(judged.on)}`, on: ref("evaluation", judged.id) } : s)) });
   changed(p.labelings, on("leaf").id, { strange: 14 });
   changed(p.proposals, "q1", { images: p.proposals[0].images.slice(0, 5) });
   p.queue = p.queue && { ...p.queue, model: "m-tassel-3", on: "2026-05-02" };
