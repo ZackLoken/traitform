@@ -214,7 +214,7 @@ export const COMMANDS = {
   Select: { icon: MousePointer2, keys: ["v"], isOn: () => useApp.getState().canvas.tool === "Select", run: () => pickTool("Select") },
   Pan: { icon: Hand, keys: [" "], isOn: () => useApp.getState().canvas.tool === "Pan", run: () => pickTool(useApp.getState().canvas.tool === "Pan" ? "Select" : "Pan") },
   Box: { icon: Square, keys: ["b"], hidden: () => shapeNow() !== "box", ...drawing("Box") },
-  Polygon: { icon: Pentagon, keys: ["p"], hidden: () => shapeNow() !== "polygon", ...drawing("Polygon") },
+  Polygon: { icon: Pentagon, keys: ["p"], hidden: ({ p }) => shapeNow() !== "polygon" && !(shapeNow() === "box" && boxesAndPolygons(p, front()?.s.id ?? "").polygons > 0), ...drawing("Polygon") },
   Point: { icon: MapPin, keys: ["o"], hidden: () => shapeNow() !== "point" && !front()?.s.points, ...drawing("Point") },
   "Mark occluded": { icon: CircleDashed, keys: ["h"], hidden: () => !front()?.s.points || useApp.getState().canvas.tool !== "Point", isOn: () => !!useApp.getState().canvas.occluded, run: () => toggleOccluded() },
   "Skip keypoint": { icon: SkipForward, keys: ["n"], hidden: () => !front()?.s.points || useApp.getState().canvas.tool !== "Point", run: () => skipKeypoint() },

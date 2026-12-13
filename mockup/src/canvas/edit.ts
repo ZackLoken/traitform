@@ -40,10 +40,22 @@ function over(f: Front, more: Edited): Partial<Program> {
 const change = (f: Front, what: string, more: Edited): void => act((n) => (n === 1 ? what : `Changed ${n} labels on`), ref("image", f.image.id), () => over(f, more), `labels ${f.image.id}`);
 
 /** Put new shapes on the image with the value the next one gets, and take the last in hand. */
+/** Whether most of a polygon lies inside a box, so that it is drawn on that box. */
+const inBox = ([x, y, w, h]: [number, number, number, number], all: Point[]): boolean => all.length > 2 && all.filter(([a, b]) => a >= x && a <= x + w && b >= y && b <= y + h).length >= all.length * 0.7;
 export function draw(...at: At[]): void {
   const f = front();
   if (!f || f.image.note.labels === "not loaded") return;
   const { p, s } = f;
+  const box = at.length === 1 && at[0].polygon ? labelsOf(f).find((x) => x.at.box && inBox(x.at.box, at[0].polygon ?? [])) : undefined;
+  if (box) {
+    act("Drew a polygon in place of the box of", ref("image", f.image.id), (q) => {
+      const more = over(f, { labels: labelsOf(f).map((x) => (x === box ? { ...x, at: { polygon: at[0].polygon, points: x.at.points }, ...touched(q, x) } : x)) });
+      const l = labelingOn(q, f.image.id, s.id);
+      return { ...more, labelings: (more.labelings ?? q.labelings).map((x) => (x.id === l?.id ? { ...x, versions: [...x.versions, { n: x.versions.length + 1, by: q.me ?? "", on: q.today, changed: 1 }] } : x)) };
+    });
+    turn({ at: box.id }, true);
+    return;
+  }
   const value = s.values.length ? (useApp.getState().canvas.next[s.id] ?? s.values[0].id) : null;
   const shapes = at.map((x): Shape => ({ id: newId(f), subject: s.id, value, at: x, layer: "labels", by: p.me ?? "", on: p.today, sure: null, review: null }));
   change(f, "Added a label on", { labels: [...labelsOf(f), ...shapes] });

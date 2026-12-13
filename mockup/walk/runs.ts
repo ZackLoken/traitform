@@ -137,6 +137,22 @@ export const MAKING: Record<string, Doing> = {
     await me.give("Start training");
     me.holds("the run is not a detection run", await seat.ask((p) => p.runs[p.runs.length - 1].task) === "detection");
     part();
+    if (label) {
+      await seat.startOver(); await me.open(label);
+      const was = await onCanvas();
+      const one = await seat.page.evaluate(() => window.mockup.front()?.layers.find((x) => x.kind === "labels")?.shapes.find((y) => y.at.box));
+      if (one?.at.box) {
+        const [x, y, w, h] = one.at.box;
+        await seat.page.evaluate((id) => window.mockup.app.setState((s) => ({ here: { ...s.here, at: id } })), one.id);
+        await me.give("Polygon");
+        for (const [a, b] of [[0.3, 0.2], [0.8, 0.3], [0.7, 0.8], [0.2, 0.7]] as const) await me.tap([x + w * a, y + h * b]);
+        await me.key("Enter");
+        const now = await onCanvas();
+        me.holds("a polygon drawn on a box is not that label, or the count changed", now.length === was.length && !!now.find((z) => z.id === one.id)?.polygon);
+        await me.key("Control+z");
+        me.holds("Undo does not give the box back in one step", !!(await onCanvas()).find((z) => z.id === one.id)?.box);
+      }
+    }
     for (const [of, what] of [[keyed, "a length taken from keypoints"], [bare, "a trait with no method"]] as const) {
       if (!of) continue;
       await seat.startOver(); await me.open({ page: "training/new", of });
