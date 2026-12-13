@@ -74,7 +74,7 @@ function AtEpoch({ p, run, epoch, id, s }: { p: Program; run: Run; epoch: number
   return (
     <figure>
       <Picture id={id} wide={520} subject={s.id}>{!whole && <>{found.map((x) => <Mark key={x.id} x={x} color={colorOf(s, x.value)} line="label" px={sizeOf(p, id)[0] / 320} />)}</>}</Picture>
-      <figcaption><b>{`Epoch ${epoch}`}</b><span>{whole ? `Labeled ${s.values[read]?.name ?? s.values[real]?.name}` : `${found.length} of ${all.length} predicted`}</span></figcaption>
+      <figcaption><b>{`Epoch ${epoch}`}</b><span>{whole ? `Predicted ${s.values[read]?.name ?? ""}, labeled ${s.values[real]?.name ?? ""}` : `${found.length} of ${all.length} predicted`}</span></figcaption>
     </figure>
   );
 }
@@ -116,7 +116,7 @@ export function Run_() {
       <Panel of={ref("run", r.id)} title={m ? <Name of={ref("model", m.id)} /> : isGoing(r) ? "Running" : "No model"}>
         {r.state === "running" && <Big n={sayMinutes(((r.epochs - r.epoch) * r.minutes) / r.epochs)}>or less to go</Big>}
         {m && m.state === "here" && <div className="acts-in">{!m.inUse && <Command name="Use this model" on={ref("model", m.id)} />}<Command name="Run inference" on={ref("model", m.id)} /></div>}
-        {r.score > 0 && <Row name="Best score">{`${r.score.toFixed(2)} at epoch ${r.best}`}</Row>}<Row name="Trait"><TraitOf id={r.trait} /></Row><Row name="By"><Who id={r.by} />{`, ${day(r.on)}`}</Row><Row name={"Time"}>{sayMinutes((r.minutes * r.epoch) / r.epochs)}</Row>
+        {r.score > 0 && <Row name="Best score">{`${r.score.toFixed(2)} at epoch ${r.best}`}</Row>}<Row name="Trait"><TraitOf id={r.trait} /></Row><Row name="By"><Who id={r.by} />{`, ${day(r.on)}`}</Row><Row name={isGoing(r) ? "Running for" : "Time"}>{sayMinutes((r.minutes * r.epoch) / r.epochs)}</Row>
         <Section name="Split"><SideBar sides={countSides(sides)} />{SIDES.map((x) => <div key={x} className="run-row"><span><i className="dot1" style={{ background: SIDE_HUES[x] }} />{x}</span><OfSide p={p} side={x} of={ref("run", r.id)} n={countSides(sides)[x]} /></div>)}</Section>
         <Section name="Parameters">{choicesFor(p, r.subject, r).filter((c) => (c.main || isChanged(c)) && c.id !== "split").map((c) => <Row key={c.id} name={c.name}><span data-tip={c.why}>{c.value}</span></Row>)}</Section>
       </Panel>
@@ -229,7 +229,7 @@ export function NewRun() {
         <div className="bigs"><Big n={sayMinutes(minutesFor(p, choices))}>or less</Big>{p.system.gpu ? <Big n={`${need.toFixed(1)} GB`}>{`of the GPU, ${freeMemory(p).toFixed(1)} free`}</Big> : <Big n="No GPU">so training will be slow</Big>}</div>
       </div>
       <div className="col panel-col">
-        <div className="head-row low"><h3>Split by plot</h3>{orchards.length > 1 && <div className="chips">{orchards.map((o) => <button type="button" key={o} aria-pressed={o === shown?.id} className={`chip ${o === shown?.id ? "on" : ""}`} onClick={() => turn({ by: o }, true)}>{orchardName(p, o)}</button>)}</div>}</div>
+        <div className="head-row low"><h3>{`Split ${{ accession: "by accession", plant: "by plant", orchard: "by orchard", area: "by plot" }[nowOf(choices, "split")] ?? ""}`}</h3>{orchards.length > 1 && <div className="chips">{orchards.map((o) => <button type="button" key={o} aria-pressed={o === shown?.id} className={`chip ${o === shown?.id ? "on" : ""}`} onClick={() => turn({ by: o }, true)}>{orchardName(p, o)}</button>)}</div>}</div>
         {shown && <Field orchard={shown} className="large" lit={moved} color={(x) => (pictured.has(x.id) && x.state === "alive" ? SIDE_HUES[sideOf(p, s.id, x, learns.by)] : null)} tell={(x) => (pictured.has(x.id) ? sideOf(p, s.id, x, learns.by) : "No image")} onPick={(x) => go({ page: "project/plant", of: x.id })} />}
         <table className="sides"><thead><tr><th />{SIDES.map((x) => <th key={x}><i className="dot1" style={{ background: SIDE_HUES[x] }} />{x}</th>)}</tr></thead>
           <tbody>{inSplit.map(([name, n], i) => <tr key={i}><th>{name}</th>{SIDES.map((x) => <td key={x}>{i === 0 ? <OfSide p={p} side={x} of={ref("subject", s.id)} n={n(x)} /> : count(n(x))}</td>)}</tr>)}</tbody></table>

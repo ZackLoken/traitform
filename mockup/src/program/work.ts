@@ -188,7 +188,7 @@ function said(p: Program): Pick<Program, "agentPlans" | "instructions" | "chats"
       { id: "a1", name: where, on: "2026-11-13", edited: "p1", chat: "h1", steps: [
         { id: "s1", name: "Import the plant images", needs: "", state: "done", on: ref("capture", stems.id) },
         { id: "s2", name: "Compare labels of both people", needs: "", state: "done", on: ref("subject", "bush") },
-        { id: "s3", name: "Predict on all plants", needs: "About 40 min", state: "now", on: RUNNING },
+        { id: "s3", name: "Run inference", needs: "About 40 min", state: "now", on: RUNNING },
         { id: "s4", name: "Evaluate on the holdout", needs: "About 5 min", state: "next", on: ref("evaluation", "v8") },
         { id: "s5", name: "Export the results", needs: "Awaiting approval", state: "next", on: ref("result", "blight") },
       ] },

@@ -55,7 +55,7 @@ export function Command({ name, on, look = "chip", children }: { name: CommandNa
   );
 }
 
-export const Asked = () => <TriangleAlert className="i asked" aria-label="Not reviewed" />;
+export const Asked = () => <TriangleAlert className="i asked" aria-label="Problem" />;
 /** What a state says, with a number in it standing out, where its words lead, and the step that mends it. `short` keeps where it ends for its tip, and `onOpen` is for words that open something on the spot. */
 export function Says({ s, plain, bare, short, onOpen }: { s: State; plain?: boolean; bare?: boolean; short?: boolean; onOpen?: () => void }) {
   const { step } = cellOf(s.key);
@@ -65,7 +65,7 @@ export function Says({ s, plain, bare, short, onOpen }: { s: State; plain?: bool
     <span className={`says ${isWrong(s) && !plain ? "asks" : ""}`} data-state={s.key}>
       <span className="said-in">{isWrong(s) && !plain && <Asked />}{onOpen ? <button type="button" className="link words" onClick={onOpen}>{words}</button> : <Link to={s.go} className="words" say={plain || short ? ends : undefined}>{words}</Link>}</span>
       {step && !bare && isCommand(step) && <Command name={step} on={s.on} look="small" />}
-      {!plain && !short && ends && <span className="end">{ends}</span>}
+      {!plain && !short && ends && <span className="end">{`Not here: ${ends}`}</span>}
     </span>
   );
 }

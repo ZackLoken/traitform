@@ -85,7 +85,7 @@ export function Plan() {
             </ol>
             <div className="pair"><Command name="Edit step" on={step ? ref("page", step.id) : undefined} /><Command name="Remove step" on={step ? ref("page", step.id) : undefined} /><Command name="Add step" /></div>
             {seen && <Evidence id={seen.id} />}
-            {p.agentPlans.length > 1 && <Section name={page.filter((s) => s.key === "Agent plan/many").map((s) => <Says key={s.key} s={s} plain />)}>{p.agentPlans.map((x) => <div key={x.id} className={`row ${x === a ? "on" : ""}`}>{ofThing(states, ref("agentplan", x.id)).map((s) => <Says key={s.key} s={s} plain />)}<span className="n">{`${x.steps.filter((s) => s.state === "done").length} of ${x.steps.length}`}</span></div>)}</Section>}
+            {p.agentPlans.length > 1 && <Section name={page.filter((s) => s.key === "Agent plan/many").map((s) => <Says key={s.key} s={s} plain />)}>{p.agentPlans.map((x) => <div key={x.id} className={`row ${x === a ? "on" : ""}`}>{ofThing(states, ref("agentplan", x.id)).map((s) => <Says key={s.key} s={s} plain />)}<span className="n">{`${x.steps.filter((s) => ["done", "now", "paused", "skipped"].includes(s.state)).length} of ${x.steps.length}`}</span></div>)}</Section>}
           </>
         ) : <Empty states={page.filter((s) => s.key.startsWith("Agent plan/"))} />}
       </div>
@@ -117,6 +117,7 @@ export function History() {
       <nav className="side-list" aria-label="People">
         {page.filter((s) => s.key === "Person/many").map((s) => <h3 key={s.key}><Says s={s} plain /></h3>)}
         {p.people.map((x) => <button type="button" key={x.id} aria-pressed={who === x.id} className={`row ${who === x.id ? "on" : ""}`} onClick={() => turn({ of: who === x.id ? undefined : x.id })}>{ofThing(states, ref("person", x.id)).map((s) => <Says key={s.key} s={{ ...s, go: undefined }} plain />)}<span className="n">{p.done.filter((d) => d.by === x.id).length}</span></button>)}
+        {p.done.some((d) => d.by === "agent") && <h3>Also</h3>}
         {p.done.some((d) => d.by === "agent") && <button type="button" aria-pressed={who === "agent"} className={`row ${who === "agent" ? "on" : ""}`} onClick={() => turn({ of: who === "agent" ? undefined : "agent" })}>Agent<span className="n">{p.done.filter((d) => d.by === "agent").length}</span></button>}
       </nav>
       <div className="col">

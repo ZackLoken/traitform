@@ -223,6 +223,7 @@ export function newRun(p: Program, here: Here): State[] {
   const split = sidesOf(p, learnsBy(choices, p));
   const sides = countSides(split);
   const total = sides.Training + sides.Validation + sides.Holdout;
+  const taken = learnsBy(choices, p).labelings.reduce((n, id) => n + (p.labelings.find((l) => l.id === id)?.completed ?? 0), 0);
   const away = imagesIn(missing(p, own.map((l) => l.capture)));
   const running = p.runs.find((r) => r.state === "running") ?? p.runs.find((r) => r.state === "stopping");
   const orchardsHeld = new Set([...split].filter(([, side]) => side === "Holdout").map(([id]) => index(p).capture.get(whereOf(id)[0])?.orchard));
@@ -238,6 +239,7 @@ export function newRun(p: Program, here: Here): State[] {
     ...when(both.boxes > 0 && both.polygons > 0, "Label/boxes and polygons of one subject", { n: [both.boxes, both.polygons] }, { on: ref("page", "mixed") }),
     ...(waiting.length ? [st("Proposal/many", { n: both.boxes }, { on: ref("proposals", waiting[0].id) })] : []),
     st("Split/one", { n: [sides.Training, sides.Validation, sides.Holdout] }, { on: ref("page", "split") }),
+    ...when(taken > split.size, "Plant match/not_found", { n: taken - split.size }, { on: ref("page", "split") }),
     ...when(away, "Split/not_found", { n: away }, { on: ref("page", "split"), go: toLost }), ...many(moved, "Split/one plant in two parts", { on: ref("page", "split"), go: { page: "training/new", of: t.id, find: "moved" } }),
     ...when(total && unheld, "Split/a year or an orchard in one part alone", { name: unheld ? orchardName(p, unheld.id) : "" }, { on: ref("page", "split") }), ...many(imagesIn(strange), "Camera/changed", { on: ref("page", "split") }),
     ...when(finds(nowOf(choices, "task") as Task), "Parameter/one", {}, { on: ref("page", "tile"), title: true }), st("Parameter/many", {}, { go: { page: "training/new", of: t.id, at: "all" } }), ...choices.flatMap((c) => [...when(isChanged(c) && !c.bad, "Parameter/changed", { n: c.was }, { on: ref("page", c.id) }), ...when(c.bad, "Parameter/not allowed", { why: c.bad ?? "" }, { on: ref("page", c.id) })]),

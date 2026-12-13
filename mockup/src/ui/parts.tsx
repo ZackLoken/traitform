@@ -149,7 +149,7 @@ export function List<T>({ label, rows, refOf, states, columns, first = label, on
     ...before,
     { name: first, get: (x) => { const s = of(x).filter((y) => y.title); return s.length ? s.map((y) => <Says key={y.key} s={y} plain />) : <Name of={refOf(x)} />; } },
     ...columns,
-    ...(told ? [{ name: "", get: (x: T) => <span className={`told ${tight ? "stacked" : ""}`}>{of(x).filter((s) => !s.title).map((s, i) => <Says key={`${s.key}${i}`} s={s} short />)}</span> }] : []),
+    ...(told ? [{ name: "Status", get: (x: T) => <span className={`told ${tight ? "stacked" : ""}`}>{of(x).filter((s) => !s.title).map((s, i) => <Says key={`${s.key}${i}`} s={s} short />)}</span> }] : []),
   ];
   return <Table label={label} rows={rows} columns={all} keyOf={(x) => refOf(x).id} hand={hand} onHand={onHand ?? ((x) => turn({ of: refOf(x).id }, true))} onOpen={(x) => go(pageOf(p, refOf(x)))} tall={tall ?? (tight ? 66 : undefined)} />;
 }

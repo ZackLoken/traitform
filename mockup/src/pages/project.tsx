@@ -109,7 +109,7 @@ export function Overview() {
         {running.length > 0 && <Section name="Running">{running.map((x) => <div key={x.of.id} className="run-row"><Name of={x.of} /><i>{Math.round(x.share * 100)}%</i><Bar share={x.share} /></div>)}</Section>}
         {fresh.length > 0 && <Section name="Completed">{fresh.map((e) => <div key={e.id} className="event"><span>{e.text.map((x, i) => (typeof x === "string" ? x : <Name key={i} of={x} />))}</span><i>{day(e.on)}</i></div>)}</Section>}
         {next && <Section name="Next capture"><div className="run-row"><Name of={ref("plan", next.id)}>{orchard.get(next.orchard)?.name}</Name><i>{day(next.day)}</i></div></Section>}
-        {!p.capturePlans.length && p.traits.length > 0 && <Section name="Traits">{p.traits.map((t) => <div key={t.id} className="run-row"><Name of={ref("trait", t.id)} /><i>{measuredIn(p, t, v) ? `${count(measuredIn(p, t, v))} measured` : "No results"}</i></div>)}</Section>}
+        {!p.capturePlans.length && p.traits.length > 0 && <Section name="Traits">{p.traits.map((t) => <div key={t.id} className="run-row"><Name of={ref("trait", t.id)} /><i>{measuredIn(p, t, v) ? `${count(measuredIn(p, t, v))} plants with a value` : "No results"}</i></div>)}</Section>}
       </aside>
     </div>
   );
@@ -173,7 +173,7 @@ export function Orchards() {
           {by === "orchard" && orchard && (
             <>
               <Row name="Crops">{orchard.crops.length > 1 ? <Key all={orchard.crops.map((c, i) => [crop.get(c)?.name ?? "", HUES[i]])} /> : crop.get(orchard.crops[0])?.name}</Row>
-              <Row name="Rows">{`${orchard.rows} of ${orchard.perRow}`}</Row><Row name="Plant positions">{`${orchard.apart[0]} m × ${orchard.apart[1]} m`}</Row><Row name="Accessions">{count(new Set((plantsIn.get(orchard.id) ?? []).flatMap((x) => x.accession ?? [])).size)}</Row>
+              <Row name="Rows">{`${orchard.rows} of ${orchard.perRow}`}</Row><Row name="Spacing">{`${orchard.apart[0]} m in a row, ${orchard.apart[1]} m between rows`}</Row><Row name="Accessions">{count(new Set((plantsIn.get(orchard.id) ?? []).flatMap((x) => x.accession ?? [])).size)}</Row>
               <Row name="Captures">{p.captures.filter((c) => c.orchard === orchard.id && ids.has(c)).length || null}</Row>
             </>
           )}

@@ -22,7 +22,7 @@ export function MarkPlants() {
   const traits = p.traits.filter((t) => t.crop === plants[0]?.crop);
   const [trait, setTrait] = useState((traits.find((t) => t.id === here.of || here.by === `trait:${t.id}`) ?? traits[0])?.id ?? "");
   const own = new Set(plants.map((x) => x.id));
-  const save = done(() => act(mark, on ?? null, (q) => ({
+  const save = done(() => act(({ Keep: "Kept", Cross: "Crossed", Drop: "Dropped" } as const)[mark], on ?? null, (q) => ({
     selections: [...plants.map((x, i) => ({ id: `z${q.selections.length + q.done.length + 1 + i}`, plant: x.id, mark, trait, why: why.trim(), by: q.me ?? "", on: q.today })), ...q.selections.filter((z) => !own.has(z.plant))],
   })));
   return (
@@ -220,7 +220,7 @@ export function Distance({ trait }: { trait: string }) {
   return (
     <div className="distance">
       <div className="distance-at"><Crop id={seen.id} at={seen.at ?? [w / 2, h / 2]} wide={wide} dots={dots} /></div>
-      <label className="q"><span className="q-name">{`From ${far.toFixed(1)} m: ${dots < 65 ? "too small to tell" : dots < 100 ? "hard to tell" : "it shows"}`}</span><input type="range" aria-label="Distance" min={0.6} max={most} step={0.1} value={far} onChange={(e) => setFar(Number(e.target.value))} /></label>
+      <label className="q"><span className="q-name">{`At ${far.toFixed(1)} m: ${dots < 65 ? "too small to see" : dots < 100 ? "hard to see" : "clear to see"}`}</span><input type="range" aria-label="Distance" min={0.6} max={most} step={0.1} value={far} onChange={(e) => setFar(Number(e.target.value))} /></label>
     </div>
   );
 }

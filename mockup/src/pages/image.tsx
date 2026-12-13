@@ -156,7 +156,7 @@ function LayerList({ f, states }: { f: Front; states: State[] }) {
       {of("proposals").map((x) => row(x, ofThing(states, ref("proposals", x.id)).map((z) => <Says key={z.key} s={z} plain />)))}
       {of("predictions").length > 0 && <div className="row group">{!whole && <EyeAt of="predictions" name="predictions" />}Predictions</div>}
       {of("predictions").map((x) => row(x, ofThing(states, ref("model", x.id)).slice(0, 1).map((z) => <Says key={z.key} s={z} plain />)))}
-      {!whole && of("predictions").some((x) => x.ran) && <label className="row deep sure"><span>{`From ${sure.toFixed(2)}`}</span><input type="range" min={0.5} max={0.95} step={0.05} value={sure} aria-label="Confidence threshold" onChange={(e) => paint({ sure: Number(e.target.value) })} /></label>}
+      {!whole && of("predictions").some((x) => x.ran) && <label className="row deep sure"><span>{`Confidence threshold ${sure.toFixed(2)}`}</span><input type="range" min={0.5} max={0.95} step={0.05} value={sure} aria-label="Confidence threshold" onChange={(e) => paint({ sure: Number(e.target.value) })} /></label>}
       {image.plants.length > 1 && <div className={`row group ${at === "plants" ? "on" : ""}`}><button type="button" className="give" aria-pressed={at === "plants"} onClick={() => turn({ at: at === "plants" ? undefined : "plants" }, true)}>Plants</button><span className="n">{image.plants.length}</span></div>}
       {image.plants.length > 1 && image.plants.length <= 6 && image.plants.map((x) => { const { from, n } = toldOf(f, x); return <div key={x} className="row deep" data-of-plant={x}><Name of={ref("plant", x)}>{plotName(index(p).plant.get(x) as never)}</Name><span className="n">{whole ? "" : from ? several(n, from) : ""}</span></div>; })}
     </section>
@@ -209,7 +209,7 @@ function ImageProps({ f }: { f: Front }) {
   const own = p.flags.find((x) => x.image === image.id && !x.shape && !x.resolved);
   return (
     <>
-      <Row name="Plants">{image.plants.length ? image.plants.slice(0, 4).map((x) => <Name key={x} of={ref("plant", x)}>{plotName(index(p).plant.get(x) as never)}</Name>) : "None"}{!r && p.plants.length > 0 && <Command name="Set plant" on={ref("image", image.id)} look="icon" />}</Row>
+      <Row name={image.plants.length > 1 ? "Plots" : "Plot"}>{image.plants.length ? image.plants.slice(0, 4).map((x) => <Name key={x} of={ref("plant", x)}>{plotName(index(p).plant.get(x) as never)}</Name>) : "None"}{!r && p.plants.length > 0 && <Command name="Set plant" on={ref("image", image.id)} look="icon" />}</Row>
       <Row name="Orchard">{c.orchard ? <Name of={ref("orchard", c.orchard)}>{orchardName(p, c.orchard)}</Name> : "None yet"}</Row>{r ? <><Row name="Flight"><Name of={ref("flight", r.flight)} /></Row><Row name="Scale">{`${r.cm} cm per pixel`}</Row><Row name="Coordinate system">{r.map ?? "Not stated"}</Row></> : <Row name="Camera"><Name of={ref("camera", c.camera)} /></Row>}<Row name="Taken by"><Name of={ref("person", c.by)} /></Row>
       {own && <FlagText id={own.id} text={own.text} by={personName(p, own.by)} />}
     </>

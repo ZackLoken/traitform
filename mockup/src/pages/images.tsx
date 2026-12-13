@@ -60,7 +60,7 @@ export function Images() {
   const lower = page.filter((s) => !asksFor(s) && s.go?.find);
   const asks = page.filter(asksFor);
   const on = (s: State) => (here.find ? s.go?.find === here.find && s.go?.by === by : s.go?.by === by && !s.go?.find);
-  const line = (s: State, i: number) => <div key={`${s.key}${i}`} className={`row ${on(s) ? "on" : ""}`}><Says s={s} plain={!asksFor(s)} />{s.key === "Sample/of an accession and no one plant" && <span className="faint">samples, of no one plant</span>}</div>;
+  const line = (s: State, i: number) => <div key={`${s.key}${i}`} className={`row ${on(s) ? "on" : ""}`}><Says s={s} plain={!asksFor(s)} /></div>;
   const held = hand?.kind === "capture" ? capture.get(hand.id) : undefined;
   const pick = (id: string) => turn(dataset ? { at: id } : { of: id }, true);
   return (
