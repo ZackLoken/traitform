@@ -142,8 +142,8 @@ svg.i.asked { width: 14px; height: 14px; color: var(--wrong); stroke-width: 2; }
 .sets { display: flex; flex-direction: column; gap: 6px; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
 .set { display: flex; flex-direction: column; gap: 8px; flex: none; padding: 10px; border-radius: 11px; }
 .set.on { background: var(--well); }
-.set header { display: flex; align-items: baseline; gap: 14px; min-width: 0; white-space: nowrap; }
-.set .told { min-width: 0; }
+.set header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; min-width: 0; white-space: nowrap; }
+.set .told { min-width: 0; flex: 1 1 200px; }
 .strip-of { display: flex; gap: 6px; height: clamp(110px, 17vh, 190px); overflow: hidden; }
 .strip-of .picture { width: auto; height: 100%; flex: none; border-radius: 7px; }
 .set h2 { flex: none; }
@@ -438,6 +438,8 @@ button.picture { cursor: zoom-in; }
 .dates.large .picture { aspect-ratio: auto; height: 100%; flex: 1; min-width: 0; }
 .date > .told { flex-direction: column; align-items: flex-start; color: var(--soft); }
 .date > .told .words { white-space: normal; }
+.date > .told .says { flex-wrap: wrap; align-items: flex-start; }
+.date > .told .said-in { flex: 1 1 auto; }
 .values { display: flex; flex: 0 1 auto; min-height: 120px; }
 .value { display: inline-flex; gap: 10px; }
 .value b { font-weight: 500; }

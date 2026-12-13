@@ -18,16 +18,12 @@ export const sayAt = (p: Program, t: Trait, n: number, year: number, bare = true
 /** The span of some numbers, padded on both sides. */
 const spanOf = (all: number[], pad = 0.04): [number, number] => { const [lo, hi] = [Math.min(...all), Math.max(...all)]; const room = (hi - lo || 1) * pad; return [lo - room, hi + room]; };
 
-/** A name in lines that fit a room of so many pixels, two at most, each word whole. */
+/** A name in lines that fit a room of so many pixels, each word whole and the name never cut. */
 const fitted = (name: string, room: number): string[] => {
   const most = Math.max(4, Math.floor(room / 6.4));
   const lines: string[] = [];
   for (const word of name.split(" ")) { const last = lines[lines.length - 1]; if (last !== undefined && `${last} ${word}`.length <= most) lines[lines.length - 1] = `${last} ${word}`; else lines.push(word); }
-  if (lines.length <= 2) return lines;
-  const rest = lines.slice(1).join(" ").split(" ");
-  let shown = "";
-  for (const word of rest) { if (`${shown} ${word}`.trim().length > most - 1) break; shown = `${shown} ${word}`.trim(); }
-  return [lines[0], shown.length < rest.join(" ").length ? `${shown}…` : shown];
+  return lines;
 };
 /** Whether a trait's answer is a name or a yes, which has no place on an axis. */
 const isName = (t: Trait): boolean => t.kind === "category" || t.kind === "presence";
@@ -61,12 +57,14 @@ export function Spread({ w, h, p, t, values, year, visits = [], hand, level }: {
     const from = t.kind === "rating" ? 1 : 0;
     const n = names.map((_, i) => all.filter((v) => Math.round(v.n) === i + from).length);
     const step = (w - l - r) / names.length;
-    const low = names.some(([name]) => fitted(name, step).length > 1) ? 12 : 0;
+    const keyed = from > 0 && names.some(([name]) => fitted(name, step).length > Math.max(1, 1 + Math.floor((h - 62) / 12)));
+    const said = names.map(([name], i) => (keyed ? [String(i + from)] : fitted(name, step)));
+    const low = (Math.max(...said.map((x) => x.length)) - 1) * 12;
     const most = Math.max(...n, 1);
     return (
       <svg width={w} height={h} className="plot" aria-label={`Spread of ${t.name}`}>
         {names.map(([name, color], i) => { const tall = Math.max(0, ((base - low - top - 12) * n[i]) / most); return (
-          <g key={name} data-tip={fitted(name, step).join(" ") !== name ? name : undefined}><rect x={l + step * i + step * 0.12} y={base - low - tall} width={step * 0.76} height={tall} rx={3} fill={color} /><text x={l + step * (i + 0.5)} y={base - low - tall - (hand?.some((x) => Math.round(x) === i + from) ? 8 : 5)} textAnchor="middle" className="soft">{n[i].toLocaleString("en-US")}</text><text x={l + step * (i + 0.5)} y={h - 7 - (fitted(name, step).length - 1) * 12} textAnchor="middle">{fitted(name, step).map((x, k, all) => <tspan key={k} x={l + step * (i + 0.5)} dy={k ? 12 : 0}>{k < all.length - 1 ? `${x} ` : x}</tspan>)}</text>
+          <g key={name} data-tip={keyed ? name : undefined}><rect x={l + step * i + step * 0.12} y={base - low - tall} width={step * 0.76} height={tall} rx={3} fill={color} /><text x={l + step * (i + 0.5)} y={base - low - tall - (hand?.some((x) => Math.round(x) === i + from) ? 8 : 5)} textAnchor="middle" className="soft">{n[i].toLocaleString("en-US")}</text><text x={l + step * (i + 0.5)} y={h - 7 - (said[i].length - 1) * 12} textAnchor="middle">{said[i].map((x, k, all) => <tspan key={k} x={l + step * (i + 0.5)} dy={k ? 12 : 0}>{k < all.length - 1 ? `${x} ` : x}</tspan>)}</text>
             {hand?.some((x) => Math.round(x) === i + from) && <rect x={l + step * i + step * 0.12 - 3} y={base - low - tall - 3} width={step * 0.76 + 6} height={tall + 6} rx={5} fill="none" className="lit-line" />}</g>); })}
       </svg>
     );
