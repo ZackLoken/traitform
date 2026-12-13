@@ -2,7 +2,6 @@ import { type Day, TODAY, yearOf } from "./dates";
 import { imageId, whereOf } from "./images";
 import { largeField } from "./large";
 import { index } from "./look-up";
-import { slug } from "./meaning";
 import type { Names } from "./names";
 import { seedOf, spread } from "./rand";
 import { fileOf, judge, resultOf } from "./results";
@@ -23,7 +22,6 @@ export function largeProgram(names: Names, photos: Photo[]): Program {
   p.references = referencesOf(p);
   p.evaluations = evaluationsOf(p);
   p.exports = exportsOf(p);
-  p.files = [...p.files, ...p.exports.filter((x) => x.to === "file").map(fileOf)];
   p.selections = selectionsOf(p);
   p.capturePlans = plansOf(p);
   Object.assign(p, said(p));
@@ -209,7 +207,7 @@ function filesOf(p: Program): ProjectFile[] {
   const file = (id: string, name: string, folder: string, kind: ProjectFile["kind"], on: Day, by: string, of?: Ref, edited?: Day): ProjectFile =>
     ({ id, name, folder, kind, size: 4 + (seedOf(id) % 180), on, by, here: true, of, edited });
   return [
-    ...p.exports.map((x, i) => file(`f${i + 1}`, `${slug(x.name)}${p.exports.slice(0, i).some((y) => y.name === x.name) ? "-2" : ""}.csv`, "Exports", "table", x.on, "p1", ref("export", x.id))),
+    ...p.exports.map((x) => fileOf(p, x)),
     file("f20", "blight-notes.md", "Agent", "text", "2026-11-13", "agent", undefined, "2026-11-15"),
     file("f21", "errors.png", "Agent", "picture", "2026-11-14", "agent"), file("f22", "summary.md", "Agent", "text", "2026-06-25", "agent"),
     file("f23", "summary.md", "Reports", "text", "2026-07-02", "p1"), file("f24", "field-notes.docx", "Reports", "other", "2026-03-11", "p2"),

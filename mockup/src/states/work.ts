@@ -1,6 +1,6 @@
-import { several } from "../words";
+import { MEANS, several } from "../words";
 import type { Here } from "../app/here";
-import { boxedIn, boxesAndPolygons, completedOnce, fileOf, NOT_COMPLETED, openOf, owedBy, sayTolerance, type Capture, captureYear, countSides, day, foundIn, freeMemory, imageId, type Image, imageOf, index, isClose, itemAt, itemsIn, judged, type Labeling, labelCount, labelingOn, labelsIn, layersOn, methodNow, middle, type Model, modelName, nameOf, offeredIn, orchardName, personName, type Program, queueOf, type Raster, ref, resultOf, scaleOf, shapesOn, shared, sidesOf, standingOf, subjectName, pointsOn, TODAY, touching, type Trait, unreviewed, whereOf, answersOn, askedOf, toldTo, yearOf, yearsOf, cropOn, valueName, grows, isApart, showing, imagesOf, shapesIn, shapeOn, NEEDED, choicesFor, isChanged, learnsBy, memoryOf, oldOf, readOf, staleOf, type Evaluation, finds, nowOf, type Task, type Inference, spansOf, imageAt, trainable } from "../program";
+import { boxedIn, boxesAndPolygons, completedOnce, NOT_COMPLETED, openOf, owedBy, sayTolerance, type Capture, captureYear, countSides, day, foundIn, freeMemory, imageId, type Image, imageOf, index, isClose, itemAt, itemsIn, judged, type Labeling, labelCount, labelingOn, labelsIn, layersOn, methodNow, middle, type Model, modelName, nameOf, offeredIn, orchardName, personName, type Program, queueOf, type Raster, ref, resultOf, scaleOf, shapesOn, shared, sidesOf, standingOf, subjectName, pointsOn, TODAY, touching, type Trait, unreviewed, whereOf, answersOn, askedOf, toldTo, yearOf, yearsOf, cropOn, valueName, grows, isApart, showing, imagesOf, shapesIn, shapeOn, NEEDED, choicesFor, isChanged, learnsBy, memoryOf, oldOf, readOf, staleOf, type Evaluation, finds, nowOf, type Task, type Inference, spansOf, imageAt, trainable } from "../program";
 import { imagesIn, lost, many, misplaced, st, type State, type View, when } from "./state";
 
 /** The states the pages of the labels, the models and the results show. */
@@ -397,13 +397,13 @@ export function result(p: Program, here: Here, v: View): State[] {
   return [
     ...when(measured.length, "Result/one", { n: measured.length }),
     ...when(stale, "Result/changed", { why: stale ?? "" }), ...many(new Set(away).size, "Result/not_found", { go: toLost }), ...many(scaled, "Scale/changed"),
-    ...when(stand.state === "validated" && !uncovered.length, "Result/validated", { name: (stand.evaluation?.orchards ?? []).map((o) => orchardName(p, o)).join(" and "), n: String(year) }, { go: { page: "results/evaluation", of: stand.evaluation?.id } }),
-    ...when(stand.state === "not validated", "Result/not validated", { why: stand.why }, { go: stand.evaluation ? { page: "results/evaluation", of: stand.evaluation.id } : undefined }),
+    ...when(stand.state === "validated" && !uncovered.length, "Result/validated", { name: (stand.evaluation?.orchards ?? []).map((o) => orchardName(p, o)).join(" and "), n: String(year) }, { tip: MEANS.Validated, go: { page: "results/evaluation", of: stand.evaluation?.id } }),
+    ...when(stand.state === "not validated", "Result/not validated", { why: stand.why }, { tip: MEANS.Validated, go: stand.evaluation ? { page: "results/evaluation", of: stand.evaluation.id } : undefined }),
     ...when(stand.state === "not evaluated", "Evaluation/none"), ...uncovered.map((o) => st("Evaluation/does not cover an orchard or a year", { name: orchardName(p, o) })),
     ...when(stand.state === "by people", "Result/by people alone"), ...many(own.length - measured.length, "Result/a plant with no value", { go: { page: "results/trait", of: t.id, find: "no value" } }),
     ...many(own.filter((x) => x.blank === NOT_COMPLETED).length, "Result/images not completed", { go: open[0] ? { page: "annotate/image", of: open[0], subject: t.subject ?? undefined } : undefined }),
     ...when(days.some((x) => x.beyond === "before"), "Result/a day outside the captures", { date: day(visits[0] ?? TODAY) }), ...when(days.some((x) => x.beyond === "after"), "Result/a day after the last capture", { date: day(visits[visits.length - 1] ?? TODAY) }),
-    ...many(measured.length ? tooClose(p, t, v) : 0, "Result/too few plants to tell two accessions apart", { tip: `Each median is within the tolerance of the first, ${sayTolerance(t).toLowerCase()}` }),
+    ...many(measured.length ? tooClose(p, t, v) : 0, "Result/too few plants to tell two accessions apart", { tip: `Each median is within the tolerance of the first, ${sayTolerance(t).toLowerCase()}, so the trait does not rank them` }),
     ...when(r.method?.how === "custom", "Result/a plain number of a method of its own", { n: r.method?.steps.length ?? 0 }, { go: { page: "project/trait", of: t.id } }),
   ];
 }
@@ -417,7 +417,7 @@ export function evaluation(p: Program, here: Here): State[] {
   const few = e.plants.length < e.needPlants;
   const old = oldOf(p, e);
   return [
-    ...when(j.validated, "Evaluation/one", { name: e.orchards.map((o) => orchardName(p, o)).join(" and "), n: String(e.year) }, { title: true }),
+    ...when(j.validated, "Evaluation/one", { name: e.orchards.map((o) => orchardName(p, o)).join(" and "), n: String(e.year) }, { title: true, tip: MEANS.Validated }),
     ...when(e.gone, "Evaluation/not_found", {}, { go: toLost }), ...when(old, "Evaluation/changed", { why: old ?? "" }), ...when(!few && !j.validated, "Evaluation/failed", { why: j.why }, { title: true }),
     ...when(few, "Evaluation/too few to evaluate", { n: [e.plants.length, e.needPlants] }), ...when(own.length > 1, "Evaluation/many", { n: own.length }),
     ...own.map((x) => st("Evaluation/same_name", { name: nameOf(p, ref("trait", t.id)), date: day(x.on) }, { on: ref("evaluation", x.id), title: true, go: { page: "results/evaluation", of: x.id } })),
@@ -502,7 +502,7 @@ export function exports(p: Program, here: Here, v: View): State[] {
         ...when(x.state === "awaiting", "Export/waits for review on its way to the database", {}, { on }), ...when(x.to === "upload table", "Export/a crop the field app does not have", {}, { on }), ...when(x.state === "accepted", "Export/in the database", { date: day(x.accepted ?? x.on) }, { on }),
         ...when(x.state === "returned", "Export/sent back", { why: x.why }, { on, go: { page: "results/trait", of: x.of.id } }), ...when(x.state === "gone", "Export/not_found", {}, { on }), ...when(x.changed, "Export/changed", { n: x.changed?.length ?? 0 }, { on }),
         ...when(methodNow(p, x.of.id)?.how === "people", "Export/made by people", {}, { on }),
-        ...when(x.to === "file" && x.state === "saved", "Export/saved to a file", { name: fileOf(x).name }, { on, go: { page: "project/files", of: fileOf(x).id } }),
+        ...(() => { const f = p.files.find((y) => y.of?.kind === "export" && y.of.id === x.id); return when(x.to === "file" && x.state === "saved" && !!f, "Export/saved to a file", { name: f?.name ?? "" }, { on, go: { page: "project/files", of: f?.id } }); })(),
       ];
     }),
     ...picked.filter((t) => methodNow(p, t.id)?.how !== "field" && measuredIn(p, t, v)).flatMap(held),

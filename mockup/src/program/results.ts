@@ -1,6 +1,8 @@
 import { learnsOf, sideOf } from "./split";
 import { readOf } from "./going";
 import { between, day, later, yearOf } from "./dates";
+import { slug } from "./meaning";
+import { seedOf } from "./rand";
 import { imageAt, imageId, scaleOf } from "./images";
 import { captureYear, imagesOfPlant, index, methodNow, sayLevel } from "./look-up";
 import { once } from "./memo";
@@ -202,8 +204,11 @@ export function resultOf(p: Program, id: string, year: number): Result {
 /** The years a trait has a value in, the last first. */
 export const yearsMeasured = (p: Program, id: string, years: number[]): number[] => years.filter((y) => resultOf(p, id, y).measured > 0).sort((a, b) => b - a);
 
-/** The file an export to a file makes, in the folder of exports. */
-export const fileOf = (x: Export): ProjectFile => ({ id: `f-${x.id}`, name: `${x.name} ${x.on}.csv`, folder: "Exports", kind: "table", size: Math.max(1, Math.round(x.rows / 40)), on: x.on, here: true, by: x.by, of: ref("export", x.id) });
+/** The file an export makes, in the folder of exports: its name in lower case words, numbered after the first export of the same name. */
+export function fileOf(p: Program, x: Export): ProjectFile {
+  const n = p.exports.filter((y) => y !== x && y.name === x.name && (y.on < x.on || (y.on === x.on && y.id < x.id))).length;
+  return { id: `f-${x.id}`, name: `${slug(x.name)}${n ? `-${n + 1}` : ""}.csv`, folder: "Exports", kind: "table", size: 4 + (seedOf(x.id) % 180), on: x.on, here: true, by: x.by, of: ref("export", x.id) };
+}
 /** A value as a person reads it, a level of a rating with its name. */
 export function sayRated(p: Program, t: Trait, v: Pick<PlantValue, "n" | "day" | "beyond">): string {
   const level = t.kind === "rating" && v.n !== null ? index(p).subject.get(t.subject ?? "")?.values.find((x) => x.key === String(v.n)) : undefined;
@@ -224,11 +229,11 @@ export const sayGap = (t: Trait, n: number): string =>
   t.kind === "date" ? `${n.toFixed(0)} d` : t.kind === "percent" ? `${n.toFixed(0)}%` : t.kind === "rating" ? `${n} ${n === 1 ? "level" : "levels"}` : `${n.toFixed(1)}${t.unit ? ` ${t.unit}` : ""}`;
 /** A difference from a reference with its sign, as a person reads it. */
 export const sayOff = (t: Trait, n: number): string => { const size = sayGap(t, Math.abs(n)); return `${parseFloat(size) === 0 ? "" : n > 0 ? "+" : "-"}${size}`; };
-/** The mean of the differences of an evaluation's plants from their references, with its sign, and which way it lies. */
-export function meanOff(t: Trait, plants: { value: number; truth: number }[]): [string, string] {
-  const n = plants.reduce((k, x) => k + x.value - x.truth, 0) / Math.max(1, plants.length);
-  const said = sayOff(t, n);
-  return [said, said.startsWith("+") ? "over the reference" : said.startsWith("-") ? "under the reference" : "on the reference"];
+/** An evaluation's mean error either way, and its mean with its sign, with the way the method lies from the reference. */
+export function meanOff(t: Trait, plants: { value: number; truth: number }[]): { size: string; signed: string; way: string } {
+  const k = Math.max(1, plants.length);
+  const signed = sayOff(t, plants.reduce((n, x) => n + x.value - x.truth, 0) / k);
+  return { size: sayGap(t, plants.reduce((n, x) => n + Math.abs(x.value - x.truth), 0) / k), signed, way: signed.startsWith("+") ? "over the reference" : signed.startsWith("-") ? "under the reference" : "on the reference" };
 }
 /** A trait's tolerance as a person reads it: its allowed error, or the same level or class where it allows none. */
 export const sayTolerance = (t: Trait): string => (t.allowed ? sayGap(t, t.allowed) : t.kind === "rating" ? "The same level" : "The same class");

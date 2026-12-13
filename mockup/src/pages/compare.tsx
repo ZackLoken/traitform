@@ -212,7 +212,7 @@ function Answers({ p, a, b, judged: [one, two] }: { p: Program; a: Half; b: Half
   const each = (x: Method, e: Evaluation, model?: Model) => (
     <figure key={x.id}>
       <figcaption><Beside_ half={x === m ? a : b} at={x === m ? "of" : "at"} other={x === m ? b : a} />{model && <span className="soft"><Name of={ref("model", model.id)} />{`, ${model.task}`}</span>}</figcaption>
-      <div className="bigs">{t.allowed > 0 && <Big n={meanOff(t, side(e).plants)[0]}>{`mean error, ${meanOff(t, side(e).plants)[1]}`}</Big>}<Big n={`${close(e)} of ${both.length}`}>{t.allowed ? `within ${sayGap(t, t.allowed)}` : "the same"}</Big></div>
+      <div className="bigs">{t.allowed > 0 && <><Big n={meanOff(t, side(e).plants).size}>mean error, either way</Big><Big n={meanOff(t, side(e).plants).signed}>{`on average, ${meanOff(t, side(e).plants).way}`}</Big></>}<Big n={`${close(e)} of ${both.length}`}>{t.allowed ? `within ${sayGap(t, t.allowed)}` : "the same"}</Big></div>
       <Sized className="scatter short">{(w, h) => <Scatter w={w} h={h} p={p} t={t} e={side(e)} hand={hand?.plant} onHand={(y) => turn({ find: y }, true)} />}</Sized>
       {id && s && model && <Picture id={id} wide={700} subject={s.id}><Both p={p} id={id} s={s} m={model} /></Picture>}
     </figure>

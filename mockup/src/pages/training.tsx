@@ -12,7 +12,7 @@ import { neverSaw, ofPage, ofThing, type State, taught, stepToModel } from "../s
 import { Menu, MenuItem } from "../ui/Menu";
 import { Bar, Big, Head, List, needsFirst, Panel, Row, Sized, useHand } from "../ui/parts";
 import { Link, Name, Needs, Says, Shot, Who, TraitOf, Command } from "../ui/said";
-import { count, several, upper } from "../words";
+import { count, MEANS, several, upper } from "../words";
 import { Crop, Empty, Marks, Section, useAll } from "./kit";
 import { coversOf } from "./traits";
 
@@ -281,7 +281,7 @@ export function ModelTrust({ p, m }: { p: Program; m: Model }) {
   const e = p.evaluations.filter((x) => index(p).method.get(x.method)?.model === m.id).sort((a, b) => (a.on < b.on ? 1 : -1))[0];
   if (!e) return <span className="soft">{m.record ? "Not evaluated" : ""}</span>;
   const { validated } = judged(p, e);
-  return <Link to={{ page: "results/evaluation", of: e.id }} className={validated ? "good" : "warn"}>{`${validated ? "Validated" : "Not validated"} for ${coversOf(p, e)}`}</Link>;
+  return <Link to={{ page: "results/evaluation", of: e.id }} className={validated ? "good" : "warn"} say={MEANS.Validated}>{`${validated ? "Validated" : "Not validated"} for ${coversOf(p, e)}`}</Link>;
 }
 export const Both = ({ p, id, s, m }: { p: Program; id: string; s: Subject; m: Model }) => {
   const image = imageOf(p, id);

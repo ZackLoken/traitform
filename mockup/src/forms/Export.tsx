@@ -71,13 +71,13 @@ export function Export() {
     const list: Sent[] = what === "result"
       ? kept.map((t, i) => { const own = yearsMeasured(p, t.id, v.years).sort(); return made(i, `${t.name} ${own.join(" and ")}`, ref("result", t.id), measuredIn(p, t, v), to === "file" ? "file" : inApp(t) ? "field app" : "upload table", to === "database" && inApp(t) ? "awaiting" : "saved", own); })
       : [made(0, `${(all.find((x) => x.id === what)?.name ?? "").replace("The project", "Project")}${years}`, what === "plan" ? ref("plan", plans[0].id) : ref("page", what), rows, to === "app" ? "field app" : "file", "saved")];
-    act("Exported", ref("export", list[0].id), (q) => ({ exports: [...list, ...q.exports], files: [...q.files, ...list.filter((x) => x.to === "file").map(fileOf)], ...(to === "app" ? { capturePlans: q.capturePlans.map((x) => (x.id === plans[0].id ? { ...x, sent: q.today } : x)) } : {}) }));
+    act("Exported", ref("export", list[0].id), (q) => ({ exports: [...list, ...q.exports], files: [...q.files, ...list.map((x) => fileOf({ ...q, exports: [...list, ...q.exports] }, x))], ...(to === "app" ? { capturePlans: q.capturePlans.map((x) => (x.id === plans[0].id ? { ...x, sent: q.today } : x)) } : {}) }));
     go({ page: "results/exports", of: list[0].id });
   };
   return (
     <Form title="Export" onMain={send} why={why} wide={560}>
       <Ways name="Export" all={all} value={what} onPick={(x) => { setWhat(x); setForm(undefined); setTo(x === "plan" && p.app?.signedIn ? "app" : "file"); }} />
-      {what === "result" && blanks.map(({ t, why }) => <p key={t.id} className="warn note-in">{`${own.length > 1 ? `${t.name}: ` : ""}${several(why.reduce((n, [, k]) => n + k, 0), "plant")} with no value: ${why.map(([w, k]) => (why.length > 1 ? `${count(k)} ${w.toLowerCase()}` : w.toLowerCase())).join(", ")}`}</p>)}
+      {what === "result" && blanks.map(({ t, why }) => <p key={t.id} className="warn note-in">{`${own.length > 1 ? `${t.name}: ` : ""}${several(why.reduce((n, [, k]) => n + k, 0), "plant")} with no value${yearsMeasured(p, t.id, v.years).length > 1 ? `, ${yearsMeasured(p, t.id, v.years).sort().join(" and ")}` : ""}: ${why.map(([w, k]) => (why.length > 1 ? `${count(k)} ${w.toLowerCase()}` : w.toLowerCase())).join(", ")}`}</p>)}
       {what === "result" && traits.length > 0 && <Ticks name="Traits" all={[...traits].sort((a, b) => +first.has(b.id) - +first.has(a.id)).map((t) => ({ id: t.id, name: nameOf(p, ref("trait", t.id)), about: `${several(measuredIn(p, t, v), "value")}, ${yearsMeasured(p, t.id, v.years).sort().join(" and ")}` }))} on={own.map((t) => t.id)} onTick={(next) => turn({ about: [...next.map((x) => `result:${x}`), ...others].join(",") || undefined }, true)} most={5} />}
       {what === "labels" && <Asks name="Labels"><span>{`${count(labels)} on ${several(new Set(labelingsIn(p, v).flatMap((l) => l.images.map((i) => imageId(l.capture, i)))).size, "image")}`}</span></Asks>}
       {what === "predictions" && <Asks name="Inference runs" note="Marked as not validated in the file"><span>{count(reads.length)}</span></Asks>}

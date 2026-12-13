@@ -124,7 +124,7 @@ export function Result_() {
           {page.filter((s) => s.key === "Result/a plant with no value").map((s) => <span key={s.key} className={`chip-in ${blanks ? "on" : ""}`}><Says s={s} plain /></span>)}
           {by === "plant" && <span className="soft">{plotsNote(own.map((x) => x.plant))}</span>}
           {by === "plant" && <input className="find" aria-label="Find a plot or accession" placeholder="Find a plot or accession" value={typed ? here.find : ""} onChange={(e) => turn({ find: e.target.value || undefined }, true)} />}
-          <Filtered /><span className="grow" />
+          {!(by === "plant" && typed) && <Filtered />}<span className="grow" />
           {years.length > 1 && years.map((y) => <button type="button" key={y} aria-pressed={y === year} className={`chip ${y === year ? "on" : ""}`} onClick={() => turn({ years: [y], at: undefined })}>{y}</button>)}
         </div>
         {blanks ? (
@@ -133,6 +133,7 @@ export function Result_() {
             <Table<PlantValue> label="Plants with no value" rows={[...reasons.values()].flat()} keyOf={(x) => x.plant.id} hand={here.at} onHand={(x) => turn({ at: x.plant.id }, true)} onOpen={(x) => go({ page: "project/plant", of: x.plant.id })} columns={[{ name: "Plant", get: (x) => <Name of={ref("plant", x.plant.id)} /> }, { name: "Accession", get: (x) => (x.plant.accession ? <Name of={ref("accession", x.plant.accession)} /> : "None") }, { name: "Why", get: (x) => x.blank }]} />
           </div>
         ) : (
+          by === "plant" && typed && !lines.length ? <div className="empty-find">{(() => { const blank = own.filter((x) => x.n === null && `${plotName(x.plant)} ${nameOf(p, ref("accession", x.plant.accession ?? ""))}`.toLowerCase().includes(typed)); return blank.length ? blank.slice(0, 6).map((x) => <p key={x.plant.id} className="note-in"><Name of={ref("plant", x.plant.id)}>{plotName(x.plant)}</Name>{`: no value, ${(x.blank ?? "").toLowerCase()}`}</p>) : <p className="soft note-in">No plot or accession matches</p>; })()}</div> :
           <Table<Line> label={BY[by]} rows={lines} columns={cols} keyOf={(l) => l.id} hand={line?.id} onHand={(l) => turn({ at: l.id }, true)} onOpen={(l) => go(l.kind === "plant" ? { page: "project/plant", of: l.id } : { page: "project/orchards", by: l.kind, of: l.id })} />
         )}
       </div>
@@ -210,7 +211,7 @@ export function Evaluation_() {
         <Sized className="scatter">{(w, h) => <Scatter w={w} h={h} p={p} t={t} e={e} hand={hand} onHand={(id) => turn({ at: id }, true)} />}</Sized>
         <div className="bigs">
           <div className="big"><b className={j.validated ? "good" : ""}>{`${j.within} of ${j.of}`}</b><span>{t.allowed ? `within ${sayGap(t, t.allowed)}` : "the same"}</span></div><div className="big"><b>{`${e.need} of ${j.of}`}</b><span>{`needed, ${shareNeeded(t) * 100}%`}</span></div>
-          {t.allowed > 0 && <div className="big"><b>{meanOff(t, e.plants)[0]}</b><span>{`mean error, ${meanOff(t, e.plants)[1]}`}</span></div>}
+          {t.allowed > 0 && <><div className="big"><b>{meanOff(t, e.plants).size}</b><span>mean error, either way</span></div><div className="big"><b>{meanOff(t, e.plants).signed}</b><span>{`on average, ${meanOff(t, e.plants).way}`}</span></div></>}
           {agree !== null && <div className="big"><b>{`${Math.round(agree * 100)}%`}</b><span>agreement of both people</span></div>}
         </div>
       </div>
