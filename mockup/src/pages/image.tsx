@@ -246,7 +246,7 @@ export function Canvas() {
   if (raster) return <Mosaic r={raster} states={states} />;
   if (!image) return <Empty states={ofPage(states).filter((s) => !s.title)} />;
   const c = index(p).capture.get(image.capture) as Capture;
-  const page = ofPage(states);
+  const page = states.filter((x) => !x.on || x.on.kind === "dataset");
   const said = page.filter((x) => !x.title);
   const pull = (key: string) => said.filter((x) => x.key === key);
   const told = ["Label/one", "Label/many", "Capture date/how many are completed", "Completed/one", "Completed/none", "Proposal/one", "Review/one image two people differ on"];

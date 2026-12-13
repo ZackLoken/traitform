@@ -3,7 +3,7 @@ import {
   type Capture, captureYear, countSides, day, foundIn, freeMemory, imageId, type Image, imageOf, index, isClose, itemAt, itemsIn, judged, type Labeling, labelCount, labelingOn, labelsIn, layersOn, methodNow, middle, type Model, modelName, nameOf, offeredIn, once, orchardName,
   personName, type Program, queueOf, type Raster, ref, resultOf, scaleOf, shapesOn, shared, sidesOf, standingOf, subjectName, pointsOn, TODAY, touching, type Trait, unreviewed, USUAL, whereOf, answersOn, askedOf, toldTo, yearOf, yearsOf,
 } from "../program";
-import { imagesIn, isHere, lost, many, st, type State, type View, when } from "./state";
+import { imagesIn, lost, many, misplaced, st, type State, type View, when } from "./state";
 
 /** The states the pages of the labels, the models and the results show. */
 
@@ -32,11 +32,12 @@ export function canvas(p: Program, here: Here, v: View): State[] {
   const image = imageOf(p, here.of ?? firstImage(p, v) ?? "");
   if (!image) return when(!p.captures.length, "Image/none");
   const c = index(p).capture.get(image.capture) as Capture;
+  const from = index(p).dataset.get(c.dataset);
   const s = subjectOn(p, image, here.subject);
   const where = { page: "annotate/image", of: image.id, subject: s?.id };
   const all: State[] = [
     ...when(p.orchards.length === 1, "Image/one", { name: image.name }, { title: true }), ...when(p.orchards.length > 1, "Image/same_name", { name: image.name, date: day(c.day) }, { title: true }),
-    ...when(!isHere(p, c) && lost(p, [c]).length, "Image/not_found"), ...when(image.note.changed, "Image/changed"), ...when(image.note.labels === "not loaded", "Image/its labels have not loaded"),
+    ...when(from?.state === "no drive", "Image/not_found"), ...(from ? misplaced(from) : []), ...when(image.note.changed, "Image/changed"), ...when(image.note.labels === "not loaded", "Image/its labels have not loaded"),
     ...when(image.note.labels === "not saved", "Label/not saved", { why: "the drive is full" }), ...when(image.plants.length > 1, "Image/several plants on it", { n: image.plants.length }, { go: { ...where, at: "plants" } }),
     st("Window layout/one", {}, { on: ref("page", "properties"), title: true }),
   ];

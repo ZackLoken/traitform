@@ -1,7 +1,6 @@
 import { useRef, useState } from "react";
 
 import { act, withOne } from "../app/act";
-import { useApp } from "../app/store";
 
 import { Field, HUES } from "../draw/Field";
 import { Picture } from "../draw/Picture";
@@ -213,16 +212,17 @@ export function Align() {
   );
 }
 
-/** Retry what did not answer or was not connected. */
-export function retry(p: Program, on: Ref | null): void {
-  const image = on?.kind === "image" ? p.notes.get(on.id) : undefined;
-  if (on && image?.labels) { act("Retried", on, (q) => setNotes(q, [on.id], () => ({ labels: undefined }))); return; }
-  const d = p.databases.find((x) => x.id === on?.id) ?? (p.datasets.some((x) => x.id === on?.id) ? undefined : p.databases.find((x) => !x.answers));
-  const lost = on?.kind === "project" && (p.projects.find((x) => x.state === "no drive" && (x.id === on.id || useApp.getState().here.page === "projects")));
-  if (lost) { act("Found", ref("project", lost.id), (q) => ({ projects: withOne(q.projects, lost.id, { state: "here" }) })); return; }
-  if (d && on?.kind !== "dataset") { act("Connected again to", ref("database", d.id), (q) => ({ databases: withOne(q.databases, d.id, { answers: true, read: q.today }) })); return; }
+/** What Retry would try again, of the thing in hand or else of the page: labels that did not load, a drive, a project or a database that did not answer. */
+export function toRetry(p: Program, on: Ref | null, { page, of }: { page: string; of?: string }): (() => void) | null {
+  if (on?.kind === "image" && p.notes.get(on.id)?.labels) return () => act("Retried", on, (q) => setNotes(q, [on.id], () => ({ labels: undefined })));
+  const image = page === "annotate/image" && of ? index(p).capture.get(whereOf(of)[0])?.dataset : undefined;
   const gone = p.datasets.filter((x) => x.state === "no drive");
-  if (gone.length) act("Found again", ref("dataset", gone[0].id), (q) => ({ datasets: q.datasets.map((x) => (x.state === "no drive" ? { ...x, state: "here", read: q.today } : x)) }));
+  const lost = page === "projects" ? (p.projects.find((x) => x.id === on?.id && x.state === "no drive") ?? p.projects.find((x) => x.state === "no drive")) : undefined;
+  if (lost) return () => act("Found", ref("project", lost.id), (q) => ({ projects: withOne(q.projects, lost.id, { state: "here" }) }));
+  const d = p.databases.find((x) => !x.answers && x.id === on?.id) ?? (page === "project/settings" ? p.databases.find((x) => !x.answers) : undefined);
+  if (d) return () => act("Connected again to", ref("database", d.id), (q) => ({ databases: withOne(q.databases, d.id, { answers: true, read: q.today }) }));
+  if (page === "annotate/image" ? gone.some((x) => x.id === image) : gone.length > 0) return () => act("Found again", ref("dataset", gone[0].id), (q) => ({ datasets: q.datasets.map((x) => (x.state === "no drive" ? { ...x, state: "here", read: q.today } : x)) }));
+  return null;
 }
 export function relink(p: Program, on: Ref | null): void {
   const d = index(p).dataset.get(on?.id ?? "");

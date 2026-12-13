@@ -1,6 +1,6 @@
 import type { Here, To } from "../app/here";
 import { cellOf } from "../design";
-import { type Capture, captureYear, index, type Orchard, type Program, type Ref, same, yearsOf } from "../program";
+import { type Capture, captureYear, type Dataset, index, type Orchard, type Program, type Ref, ref, same, yearsOf } from "../program";
 import { type Fills, say } from "../words";
 
 /** One state of a thing as a page shows it: which words, what fills them, what it is true of and where a click on it leads. */
@@ -42,8 +42,16 @@ export function viewOf(p: Program, here: Pick<Here, "orchards" | "years">): View
 export const imagesIn = (captures: Capture[]): number => captures.reduce((n, c) => n + c.count, 0);
 
 /** Whether a capture's images can be opened: its dataset is found where it was. */
-export const isHere = (p: Program, c: Capture): boolean => ["here"].includes(index(p).dataset.get(c.dataset)?.state ?? "");
 export const lost = (p: Program, captures: Capture[]): Capture[] => captures.filter((c) => ["no drive", "gone", "another", "unreadable"].includes(index(p).dataset.get(c.dataset)?.state ?? ""));
+
+/** What is wrong with where a dataset lies, besides its drive not being connected. */
+export function misplaced(d: Dataset): State[] {
+  const on = ref("dataset", d.id);
+  return [
+    ...when(d.state === "gone", "Dataset/its folder is gone", {}, { on }), ...when(d.state === "moved", "Dataset/found in another place", { name: d.moved }, { on }),
+    ...when(d.state === "another", "Dataset/another dataset stands in its place", {}, { on }), ...when(d.state === "unreadable", "Dataset/its record will not read", { why: d.why }, { on }),
+  ];
+}
 
 export const ofPage = (all: State[]): State[] => all.filter((s) => !s.on);
 export const ofThing = (all: State[], r: Ref): State[] => all.filter((s) => same(s.on, r));

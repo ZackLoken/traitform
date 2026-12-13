@@ -16,7 +16,7 @@ import { canMove } from "../canvas/hand";
 import { acceptHeight, notRead, rejectHeight } from "../canvas/heights";
 import type { Tool } from "../canvas/state";
 import { front, goToItem, heldTo, openWaiting, paint, pickTool } from "../canvas/view";
-import { relink, retry, imageToPlace } from "../forms/fix";
+import { relink, toRetry, imageToPlace } from "../forms/fix";
 import { changedOf } from "../forms/plan";
 import { allBack, canRestore, restored, takenOut } from "../forms/project";
 import { imageAt, imageId, index, isOpen, nameOf, offeredIn, pageOf, type Program, queueOf, ref, type Ref, resultOf, same, sizeOfImage, trainable, whereOf, yearsOf } from "../program";
@@ -213,7 +213,7 @@ export const COMMANDS = {
   "Next plant": { icon: ChevronRight, keys: ["arrowright"], run: plants(1) },
   Import: { icon: FileInput, run: asks("Import") },
   Export: { icon: Download, why: ({ p, here }) => (here.page.startsWith("results") && !p.methods.length ? "No result yet" : null), run: ({ p, here, on }) => { const t = on?.kind === "export" ? p.exports.find((x) => x.id === on.id)?.of : on?.kind === "trait" ? ref("result", on.id) : on; ask("Export", t && ["result", "plan"].includes(t.kind) ? [t] : here.page.startsWith("results/") && here.page !== "results/selections" ? [firstResult(p, here)] : []); } },
-  Retry: { icon: RefreshCw, hidden: ({ p }) => p.databases.every((d) => d.answers) && p.datasets.every((d) => d.state !== "no drive") && p.projects.every((x) => x.state !== "no drive"), run: ({ p, on }) => retry(p, on) },
+  Retry: { icon: RefreshCw, hidden: ({ p, here, on }) => !toRetry(p, on, here), run: ({ p, here, on }) => toRetry(p, on, here)?.() },
   "Find folder": { icon: FolderSearch, hidden: notFound, run: asks("Find folder") },
   "Find file": { icon: FileSearch, hidden: ({ on }) => !on, run: asks("Find file") },
   Relink: { icon: FolderCheck, hidden: ({ p, on }) => !on || index(p).dataset.get(on.id)?.state !== "moved", run: ({ p, on }) => relink(p, on) },

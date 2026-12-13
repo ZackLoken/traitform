@@ -4,7 +4,7 @@ import {
   resultOf, seed, shared, TODAY, yearOf, yearsOf,
 } from "../program";
 import { problemsOf } from "./problems";
-import { imagesIn, many, st, type State, type View, when } from "./state";
+import { imagesIn, many, misplaced, st, type State, type View, when } from "./state";
 
 /** The states the pages of the field and of the images show. */
 
@@ -265,8 +265,7 @@ export function images(p: Program, here: Here, v: View): State[] {
       return [
         ...when(shared(p.datasets.map((y) => y.name), d.name), "Dataset/same_name", { name: [d.name, d.place] }, { on, title: true, go: { page: "project/images", of: d.id } }),
         ...when(d.state === "no drive", "Dataset/not_found", {}, { on }), ...when(d.changed, "Dataset/changed", { n: d.changed?.files ?? 0, date: day(d.changed?.on ?? TODAY) }, { on }),
-        ...when(d.state === "gone", "Dataset/its folder is gone", {}, { on }), ...when(d.state === "moved", "Dataset/found in another place", { name: d.moved }, { on }),
-        ...when(d.state === "another", "Dataset/another dataset stands in its place", {}, { on }), ...when(d.state === "unreadable", "Dataset/its record will not read", { why: d.why }, { on }),
+        ...misplaced(d),
       ];
     }),
     ...(here.by === "capture" || here.of ? v.captures.filter((c) => !here.of || c.dataset === here.of || here.by === "capture") : []).flatMap((c) => {
