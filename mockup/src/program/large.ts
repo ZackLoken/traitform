@@ -2,7 +2,7 @@ import { SIZES } from "../design";
 import { type Day, later, TODAY } from "./dates";
 import { cropOf, plantField, type Planting } from "./field";
 import { cameraOf, captureOf, datasetOf, layPhotos, traysOf, type Visit } from "./images";
-import { captureYear, cropOn, index } from "./look-up";
+import { captureYear, index, showing } from "./look-up";
 import { emptyProgram, labeled, people } from "./make";
 import { methodOf, slug, subjectsOf, traitsOf } from "./meaning";
 import type { Names } from "./names";
@@ -126,7 +126,6 @@ export function largeField(names: Names, photos: Photo[]): Program {
   p.rasters = flights.flatMap((f, i) => f.orchards.flatMap((orchard): Raster[] => {
     const one = (kind: Raster["kind"], cm: number, above: Raster["above"]): Raster => ({
       id: `${slug(kind)}-${f.id}-${orchard}`, kind, flight: f.id, orchard, day: f.day, cm, map: names.maps[0], above, off: 0.04, here: true, gaps: [], waits: !!above && `o${(FLIGHTS[i].waits ?? -1) + 1}` === orchard,
-      done: kind === "Orthomosaic" && f.day === "2026-08-19" ? [1, 2, 3, 4, 5, 6] : [],
     });
     return [one("Orthomosaic", 2.5, null), ...FLIGHTS[i].built.map((b) => { const [kind, cm, above] = BUILT[b]; return one(kind, cm, above); })];
   }));
@@ -134,13 +133,19 @@ export function largeField(names: Names, photos: Photo[]): Program {
   return { ...p };
 }
 
-/** The captures that show a subject. */
-const showing = (p: Program, s: Subject): Capture[] =>
-  p.captures.filter((c) => c.scene === s.scene && cropOn(p, c) === s.crop);
+/** Outline every crown on an orthomosaic a year old, and on half the areas of the last one, with the agent's proposals on the next two. */
+function outline(p: Program, s: Subject): void {
+  const all = showing(p, s);
+  const [first, last] = [all[0], all[all.length - 1]];
+  const areas = (c: Capture) => (c.within ?? []).flatMap((x, i) => (index(p).plant.get(x[0] ?? "")?.crop === s.crop ? [i] : []));
+  const own = areas(last);
+  const of = (c: Capture, images: number[], by: string, on: Day) => ({ ...labeled(p, c, s, 1, by, on), images, completed: images.length });
+  p.labelings.push(of(first, areas(first), "p3", "2025-09-02"), of(last, own.slice(0, own.length / 2), "p5", "2026-09-04"));
+}
 
 /** Label the subjects, train on the labels and read the images with what was trained. */
 function learn(p: Program, names: Names): void {
-  p.subjects.forEach((s, at) => showing(p, s).forEach((c, i) => {
+  p.subjects.forEach((s, at) => (s.scene === "mosaic" ? outline(p, s) : showing(p, s).forEach((c, i) => {
     if (i > 5 || (["berry", "burr", "trunk"].includes(s.id) && i > 0)) return;
     const whole = s.drawn === "whole image";
     const k = s.id === "cap" ? c.count : Math.round((whole ? 150 : 44) + noise(at, i) * (whole ? 90 : 40));
@@ -152,10 +157,11 @@ function learn(p: Program, names: Names): void {
     if (i === 0) made.versions.push({ n: 2, by: "p1", on: atMost(later(made.on, 6), 2), changed: 9 });
     if (i === 0 && at % 3 === 0) made.versions.push({ n: 3, by: "p3", on: atMost(later(made.on, 21), 1), changed: 4 });
     p.labelings.push(made);
-  }));
+  })));
 
   const taught = (s: Subject): Trait[] => p.traits.filter((t, i) => t.subject === s.id && names.traits[i].how === "model");
-  const learned = p.subjects.filter((s) => taught(s).length);
+  const learned = p.subjects.filter((s) => taught(s).length || s.scene === "mosaic");
+  const given = (s: Subject): string => taught(s)[0]?.id ?? "";
   const subject = (id: string) => learned.find((s) => s.id === id) as Subject;
   for (const s of learned) {
     const tries = s.id === "tassel" ? 4 : ["fruit", "berry", "leaf", "burr"].includes(s.id) ? 2 : 1;
@@ -163,7 +169,7 @@ function learn(p: Program, names: Names): void {
     for (let n = 1; n <= tries; n += 1) {
       const early = n === tries;
       p.runs.push(runOf(p, {
-        n, subject: s.id, trait: taught(s)[0].id, by: n % 2 ? "p3" : "p1", on: atMost(later(last.on, 4 + n * 5), 2), minutes: 34 + n * 11, state: early ? "stopped early" : "completed",
+        n, subject: s.id, trait: given(s), by: n % 2 ? "p3" : "p1", on: atMost(later(last.on, 4 + n * 5), 2), minutes: 34 + n * 11, state: early ? "stopped early" : "completed",
         epoch: early ? 18 + (n % 4) + USUAL.patience : USUAL.epochs, epochs: USUAL.epochs, best: early ? 18 + (n % 4) : USUAL.epochs - 3, score: Math.min(0.95, 0.83 + n * 0.025 + noise(seedOf(s.id), 8) * 0.06),
       }));
     }

@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, type UIEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, type ReactNode, type UIEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { go, turn, useApp } from "../app/store";
 import { nameOf, pageOf, type Program, type Ref, same, sourceOf, usedBy } from "../program";
@@ -186,3 +186,40 @@ export const Bar = ({ share, tone }: { share: number; tone?: string }) => <span 
 export const Big = ({ n, children }: { n: ReactNode; children?: ReactNode }) => <div className="big"><b>{n}</b>{children && <span>{children}</span>}</div>;
 /** What a filter holds the page to, with the way to let it go. */
 export const Filtered = () => { const find = useApp((s) => s.here.find); return find ? <Command name="Clear filter">{find}</Command> : null; };
+
+interface GalleryProps<T> { label: string; all: T[]; keyOf: (x: T) => string; card: (x: T) => ReactNode; wide?: number; hand?: string; onHand?: (x: T) => void; onOpen?: (x: T) => void }
+const BETWEEN = 12;
+const FOOT = 46;
+/** Pictures in rows that fill the width, made as they come into view. With a hand the arrows move it and Enter opens what it holds. */
+export function Gallery<T>(props: GalleryProps<T>) { return <Sized className="gallery">{(w, h) => <Pictures {...props} w={w} h={h} />}</Sized>; }
+function Pictures<T>({ label, all, keyOf, card, wide = 240, hand, onHand, onOpen, w, h }: GalleryProps<T> & { w: number; h: number }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [top, setTop] = useState(0);
+  const across = Math.max(2, Math.floor((w + BETWEEN) / (wide + BETWEEN)));
+  const each = (w - 16 - (across - 1) * BETWEEN) / across;
+  const tall = each * 0.75 + FOOT;
+  const from = Math.max(0, Math.floor(top / tall) - 1);
+  const at = hand === undefined ? -1 : all.findIndex((x) => keyOf(x) === hand);
+  useEffect(() => {
+    const el = box.current as HTMLDivElement;
+    const y = Math.floor(at / across) * tall;
+    if (at >= 0 && (y < el.scrollTop || y + tall > el.scrollTop + el.clientHeight)) el.scrollTop = y < el.scrollTop ? y : y + tall - el.clientHeight;
+  }, [at, across, tall, all.length]);
+  const onKeyDown = (e: KeyboardEvent) => {
+    const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -across, ArrowDown: across }[e.key];
+    const to = by === undefined ? undefined : all[at + by];
+    if (e.target !== e.currentTarget || !onHand || at < 0 || (by === undefined && e.key !== "Enter")) return;
+    e.preventDefault(); e.stopPropagation();
+    if (to) onHand(to); else if (e.key === "Enter") onOpen?.(all[at]);
+  };
+  return (
+    <div ref={box} className="gallery-in" aria-label={label} onScroll={(e) => setTop(e.currentTarget.scrollTop)} tabIndex={0} onKeyDown={onKeyDown}>
+      <div style={{ height: Math.ceil(all.length / across) * tall, position: "relative" }}>
+        {all.slice(from * across, (from + Math.ceil(h / tall) + 2) * across).map((x, i) => {
+          const n = from * across + i;
+          return <div key={keyOf(x)} data-row={keyOf(x)} aria-selected={onHand ? n === at : undefined} className={`card ${onHand ? "picks" : ""} ${n === at ? "on" : ""}`} style={{ left: (n % across) * (each + BETWEEN), top: Math.floor(n / across) * tall, width: each, height: tall - BETWEEN }} onClick={() => onHand?.(x)}>{card(x)}</div>;
+        })}
+      </div>
+    </div>
+  );
+}

@@ -1,8 +1,8 @@
 import type { To } from "../app/here";
 import { day } from "./dates";
 import { plantsFor } from "./picked";
-import { imageOf, whereOf } from "./images";
-import { index, shared } from "./look-up";
+import { whereOf } from "./images";
+import { index, shared, imageOf } from "./look-up";
 import { once } from "./memo";
 import type { Accession, Family, Kind, Model, Plant, Program, Ref, Run, Subject, Sweep, Trait } from "./types";
 import { ref } from "./types";
@@ -48,7 +48,7 @@ function called(p: Program, { kind, id }: Ref): string {
     case "family": { const f = at.family.get(id); return f ? familyName(f) : ""; }
     case "person": { const x = at.person.get(id); return x ? (shared(p.people.map((y) => y.name), x.name) ? `${x.name}, ${x.team}` : x.name) : personName(p, id); }
     case "dataset": { const d = at.dataset.get(id); return d ? (shared(p.datasets.map((y) => y.name), d.name) ? `${d.name}, in ${d.place}` : d.name) : ""; }
-    case "capture": { const c = at.capture.get(id); return c ? `${day(c.day)}, ${c.orchard ? orchardName(p, c.orchard) : "no orchard yet"}` : ""; }
+    case "capture": { const c = at.capture.get(id); return c?.within ? nameOf(p, ref("raster", id)) : c ? `${day(c.day)}, ${c.orchard ? orchardName(p, c.orchard) : "no orchard yet"}` : ""; }
     case "flight": { const f = at.flight.get(id); return f ? `${day(f.day)}, flight ${f.n}` : ""; }
     case "camera": return at.camera.get(id)?.name || "Unknown camera";
     case "image": return imageOf(p, id)?.name ?? "";
@@ -58,7 +58,7 @@ function called(p: Program, { kind, id }: Ref): string {
     case "subject": { const s = at.subject.get(id); return s ? withCrop(p, s) : ""; }
     case "trait": case "result": { const t = at.trait.get(id); return t ? withCrop(p, t) : ""; }
     case "method": { const m = at.method.get(id); return m ? `Method ${m.version}, ${nameOf(p, ref("trait", m.trait))}` : ""; }
-    case "labeling": { const l = find(p.labelings, id); return l ? `${nameOf(p, ref("subject", l.subject))} on ${nameOf(p, ref("capture", l.capture))}` : ""; }
+    case "labeling": { const l = find(p.labelings, id); return l ? `${nameOf(p, ref("subject", l.subject))} on ${nameOf(p, ref("capture", l.capture)).replace(/^Ortho/, "the ortho")}` : ""; }
     case "proposals": { const q = find(p.proposals, id); return q ? `${personName(p, q.by)}, ${day(q.on)}` : ""; }
     case "run": { const r = at.run.get(id); return r ? runName(p, r) : ""; }
     case "sweep": { const w = find(p.sweeps, id); return w ? runName(p, w) : ""; }
@@ -94,7 +94,7 @@ export function pageOf(p: Program, { kind, id }: Ref): To {
     case "family": return { page: "project/orchards", by: "family", of: id };
     case "person": return { page: "project/history", of: id };
     case "dataset": return { page: "project/images", of: id };
-    case "capture": return { page: "project/images", by: "image", of: id };
+    case "capture": return at.capture.get(id)?.within ? { page: "annotate/image", of: id } : { page: "project/images", by: "image", of: id };
     case "flight": return { page: "project/images", by: "flight", of: id };
     case "camera": return { page: "project/images", by: "camera", of: id };
     case "image": return { page: "annotate/image", of: id };

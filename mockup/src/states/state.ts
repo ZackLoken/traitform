@@ -1,6 +1,6 @@
 import type { Here, To } from "../app/here";
 import { cellOf } from "../design";
-import { type Capture, captureYear, type Dataset, index, type Orchard, type Program, type Ref, ref, same, yearsOf } from "../program";
+import { type Capture, captureYear, type Dataset, index, type Orchard, type Program, type Ref, ref, same, yearsOf, mapsIn } from "../program";
 import { type Fills, say } from "../words";
 
 /** One state of a thing as a page shows it: which words, what fills them, what it is true of and where a click on it leads. */
@@ -32,17 +32,17 @@ const ONWARD = ["Stop", "Restore", "Reset", "Import", "Show changes", "Review", 
 export const isWrong = (s: State): boolean => asksFor(s) && !ONWARD.includes(cellOf(s.key).step ?? "");
 
 /** The part of the program in view: the orchards and years chosen at the top, or all of them. */
-export interface View { orchards: Orchard[]; ids: Set<string>; years: number[]; captures: Capture[]; whole: boolean }
+export interface View { orchards: Orchard[]; ids: Set<string>; years: number[]; captures: Capture[]; /** The orthomosaics, as captures of their areas. */ maps: Capture[]; whole: boolean }
 export function viewOf(p: Program, here: Pick<Here, "orchards" | "years">): View {
   const orchards = p.orchards.filter((o) => !here.orchards.length || here.orchards.includes(o.id));
   const ids = new Set(orchards.map((o) => o.id));
   const years = yearsOf(p).filter((y) => !here.years.length || here.years.includes(y));
-  return { orchards, ids, years, captures: p.captures.filter((c) => (c.orchard ? ids.has(c.orchard) : !here.orchards.length) && years.includes(captureYear(p, c))), whole: !here.orchards.length && !here.years.length };
+  return { orchards, ids, years, captures: p.captures.filter((c) => (c.orchard ? ids.has(c.orchard) : !here.orchards.length) && years.includes(captureYear(p, c))), maps: mapsIn(p).filter((c) => ids.has(c.orchard) && years.includes(captureYear(p, c))), whole: !here.orchards.length && !here.years.length };
 }
 export const imagesIn = (captures: Capture[]): number => captures.reduce((n, c) => n + c.count, 0);
 
 /** Whether a capture's images can be opened: its dataset is found where it was. */
-export const lost = (p: Program, captures: Capture[]): Capture[] => captures.filter((c) => ["no drive", "gone", "another", "unreadable"].includes(index(p).dataset.get(c.dataset)?.state ?? ""));
+export const lost = (p: Program, captures: Capture[]): Capture[] => captures.filter((c) => ["no drive", "gone", "another", "unreadable"].includes(index(p).dataset.get(c.dataset)?.state ?? "") || index(p).raster.get(c.id)?.here === false);
 
 /** What is wrong with where a dataset lies, besides its drive not being connected. */
 export function misplaced(d: Dataset): State[] {

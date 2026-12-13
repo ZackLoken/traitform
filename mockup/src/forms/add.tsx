@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { act, withOne } from "../app/act";
 import { go } from "../app/store";
-import { type Accession, byPlot, type Crop, cropOn, DRAWS, index, levelsOf, methodOf, MIDDLE, newOrchard, orchardName, type Plant, plantsSeen, plotsOf, type Program, ref, type Scene, slug, type Subject, subjectFor, type Trait, type TraitKind, valuesOf, waiting, withCrop } from "../program";
+import { type Accession, byPlot, type Crop, cropOn, DRAWS, index, levelsOf, methodOf, MIDDLE, newOrchard, orchardName, type Plant, plantsSeen, plotsOf, type Program, ref, type Scene, slug, type Subject, subjectFor, type Trait, type TraitKind, valuesOf, waiting, withCrop, mapsIn } from "../program";
 import { imagesIn } from "../states";
 import { Asks, Finder, Form, Text, Ways } from "../ui/Form";
 import { several } from "../words";
@@ -149,7 +149,7 @@ export function TraitForm() {
 }
 
 const DRAWN: { id: Subject["drawn"]; name: string }[] = [{ id: "box", name: "Boxes" }, { id: "polygon", name: "Polygons" }, { id: "point", name: "Points" }, { id: "whole image", name: "The whole image" }];
-const SEEN: [Scene, string][] = [["leaf", "Leaves"], ["branch", "Branches"], ["stems", "Stems"], ["tree", "Whole trees"], ["cluster", "Clusters"], ["fruit", "Fruit on a bench"], ["nuts", "Nuts on a bench"], ["row", "Rows"]];
+const SEEN: [Scene, string][] = [["leaf", "Leaves"], ["branch", "Branches"], ["stems", "Stems"], ["tree", "Whole trees"], ["cluster", "Clusters"], ["fruit", "Fruit on a bench"], ["nuts", "Nuts on a bench"], ["row", "Rows"], ["mosaic", "Plants from above, on an orthomosaic"]];
 /** What gets labeled, as it is added or changed. */
 export function SubjectForm() {
   const { p, on, here } = useAbout();
@@ -157,9 +157,10 @@ export function SubjectForm() {
   const [name, setName] = useState(old?.name ?? "");
   const [drawn, setDrawn] = useState<Subject["drawn"]>(old?.drawn ?? "box");
   const [values, setValues] = useState(old?.values.map((v) => v.name).join(", ") ?? "");
-  const scenes = SEEN.filter(([id]) => p.captures.some((c) => c.scene === id));
+  const every = [...p.captures, ...mapsIn(p)];
+  const scenes = SEEN.filter(([id]) => every.some((c) => c.scene === id));
   const [scene, setScene] = useState<Scene>(old?.scene ?? [...p.captures].reverse().find((c) => c.scene !== "aerial")?.scene ?? "leaf");
-  const from = p.captures.find((c) => c.scene === scene);
+  const from = every.find((c) => c.scene === scene);
   const crop = old?.crop ?? (from ? cropOn(p, from) : p.crops[0]?.id ?? "");
   const list = listed(values);
   const held = old ? p.labelings.some((l) => l.subject === old.id) : false;

@@ -1,3 +1,4 @@
+import { Field } from "../draw/Field";
 import { ChevronDown, CircleCheck, Eye, EyeOff, Flag as FlagIcon } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
@@ -8,16 +9,13 @@ import { Stage } from "../canvas/Stage";
 import { filtersOf, type Front, frontOf, heldTo, isOff, paint, tintsOf } from "../canvas/view";
 import { type CommandName } from "../commands/registry";
 import { Picture } from "../draw/Picture";
-import {
-  answersOn, type Capture, day, imageAt, imageOf, index, type Item, labelingOn, type Layer, nameOf, notShown, openFlag, orchardName, PALETTE, personName, plantImages, plotName, type Program, ref, type Subject, whereOf, toldTo,
-} from "../program";
+import { answersOn, type Capture, day, imageAt, imageOf, index, type Item, labelingOn, type Layer, nameOf, notShown, openFlag, orchardName, PALETTE, personName, plantImages, plotName, type Program, ref, type Subject, whereOf, toldTo, askedOf, isApart, valueName, areasOf, mapsIn, type Orchard, type Raster, imageId } from "../program";
 import { asksFor, firstImage, ofPage, ofThing, type State, stepToSubject } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Row, useHand } from "../ui/parts";
 import { Command, Facts, Name, Needs, Says, Who } from "../ui/said";
 import { several } from "../words";
 import { Empty, Next, useAll } from "./kit";
-import { Mosaic } from "./mosaic";
 
 /** One image on the canvas, with its tools, its layers and the strip that goes through what is drawn on it. */
 
@@ -31,7 +29,7 @@ function Film({ c, at, s }: { c: Capture; at: number; s: Subject | null }) {
   const [from, setFrom] = useState(0);
   const tall = 70;
   const l = s ? p.labelings.find((x) => x.capture === c.id && x.subject === s.id) : undefined;
-  const done = new Set(l?.images.slice(0, l.completed));
+  const done = new Set(l?.asked?.by === p.me ? [...(l.asked.done ?? []), ...Object.keys(l.asked.said ?? {}).map(Number)] : l?.images.slice(0, l.completed));
   useEffect(() => { const el = box.current as HTMLDivElement; if (at * tall < el.scrollTop || (at + 1) * tall > el.scrollTop + el.clientHeight) el.scrollTop = at * tall - el.clientHeight / 2 + tall / 2; }, [at, c.id]);
   return (
     <div ref={box} className="film" onScroll={(e) => setFrom(Math.max(0, Math.floor(e.currentTarget.scrollTop / tall) - 2))}>
@@ -51,11 +49,11 @@ function Film({ c, at, s }: { c: Capture; at: number; s: Subject | null }) {
 }
 /** The date in hand, and the others its orchard was photographed the same way on. */
 function Dates({ p, c, s }: { p: Program; c: Capture; s: Subject | null }) {
-  const all = p.captures.filter((x) => x.orchard === c.orchard && x.scene === c.scene);
+  const all = (c.within ? mapsIn(p) : p.captures).filter((x) => x.orchard === c.orchard && x.scene === c.scene);
   const done = (x: Capture) => p.labelings.filter((l) => l.capture === x.id && l.subject === s?.id).reduce((n, l) => n + l.completed, 0);
   return (
     <Menu label="Date" className="name strong" face={<><span className="words">{day(c.day)}</span><ChevronDown className="i" /></>}>
-      {(close) => all.map((x) => <MenuItem key={x.id} name={day(x.day)} keys={`${done(x)} of ${x.count} completed`} checked={x === c} onPick={() => { close(); go({ page: "annotate/image", of: `${x.id}-1`, subject: s?.id }); }} />)}
+      {(close) => all.map((x) => <MenuItem key={x.id} name={day(x.day)} keys={`${done(x)} of ${x.count} completed`} checked={x === c} onPick={() => { close(); go({ page: "annotate/image", of: x.within ? x.id : `${x.id}-1`, subject: s?.id }); }} />)}
     </Menu>
   );
 }
@@ -96,6 +94,8 @@ function AddLayer({ f }: { f: Front }) {
   );
 }
 
+/** How many a layer draws, and how many of them still wait for a person where some do not. */
+const leftOf = (x: Layer): string => { const open = x.shapes.filter((y) => !y.review).length; const n = x.shapes.length; return x.kind === "earlier" || open === n ? String(n) : open ? `${open} left of ${n}` : `${n} rejected`; };
 /** The layers of an image in their groups, which are the key to its colors and turn on and off. */
 function LayerList({ f, states }: { f: Front; states: State[] }) {
   const { p, c, s, image, whole, layers, item } = f;
@@ -113,7 +113,7 @@ function LayerList({ f, states }: { f: Front; states: State[] }) {
   const row = (x: Layer, title: ReactNode) => (
     <div key={x.id} className="row deep">
       {!whole && (x.shapes.length > 0 || isOff(x, off)) && <EyeAt of={x.id} name={x.model ? `Model ${x.model.n}` : "these"} />}<i className={`line ${x.kind === "proposals" ? "dashed" : ""}`} style={tints.has(x.id) ? { borderColor: tints.get(x.id) } : undefined} />{title}
-      <span className="n">{x.kind === "proposals" && !x.shapes.length ? "Nothing new" : whole ? s.values.find((v) => v.id === x.shapes[0]?.value)?.name : x.ran === false ? "" : x.shapes.filter((y) => !y.review || x.kind === "earlier").length}</span><Command name="Remove layer" on={ref(x.kind === "proposals" ? "proposals" : "model", x.id)} look="icon" />
+      <span className="n">{x.kind === "proposals" && !x.shapes.length ? "Nothing new" : whole ? s.values.find((v) => v.id === x.shapes[0]?.value)?.name : x.ran === false ? "" : leftOf(x)}</span>{!x.by && <Command name="Remove layer" on={ref(x.kind === "proposals" ? "proposals" : "model", x.id)} look="icon" />}
     </div>
   );
   const of = (kind: Layer["kind"]) => rest.filter((x) => x.kind === kind);
@@ -135,7 +135,7 @@ function LayerList({ f, states }: { f: Front; states: State[] }) {
         );
       })}
       {!s.values.length && <div className="row deep"><i className="key" style={{ background: s.color }} />{s.name}<span className="n">{labels.shapes.length}</span></div>}
-      {of("earlier").map((x) => row(x, <span className="words">{`Version ${x.version?.n}, ${day(x.version?.on ?? p.today)}`}</span>))}
+      {of("earlier").map((x) => row(x, <span className="words">{x.by ? personName(p, x.by) : `Version ${x.version?.n}, ${day(x.version?.on ?? p.today)}`}</span>))}
       {of("proposals").length > 0 && <div className="row group">{!whole && <EyeAt of="proposals" name="proposals" />}{pull("Proposal/one").length ? pull("Proposal/one").map((x) => <Says key={x.key} s={x} plain />) : "Proposals"}</div>}
       {of("proposals").map((x) => row(x, ofThing(states, ref("proposals", x.id)).map((z) => <Says key={z.key} s={z} plain />)))}
       {of("predictions").length > 0 && <div className="row group">{!whole && <EyeAt of="predictions" name="predictions" />}Predictions</div>}
@@ -150,12 +150,13 @@ function LayerList({ f, states }: { f: Front; states: State[] }) {
 function Answers({ f, states }: { f: Front; states: State[] }) {
   const all = useApp((x) => x.canvas.all);
   const l = labelingOn(f.p, f.image.id, f.s.id);
-  const pair = l && answersOn(f.p, l, f.image.i);
-  if (!l?.second || !pair) return null;
+  if (!l?.second || !isApart(l, f.image.i) || askedOf(f.p, f.image, f.s)) return null;
+  const pair = answersOn(f.p, l, f.image.i);
+  const drew = [f.layers[0], f.layers.find((x) => x.by)].map((x) => several(x?.shapes.length ?? 0, "label"));
   return (
     <section className="answers" aria-label="Two answers">
       {ofPage(states).filter((x) => x.key === "Review/one image two people differ on").map((x) => <Says key={x.key} s={x} bare />)}
-      {[l.by, l.second.by].map((id, i) => { const v = f.s.values.find((x) => x.id === pair[i]); return <div key={id} className="row"><i className="key" style={{ background: v?.color }}>{v?.key}</i><Who id={id} /><span className="grow" /><Command name="Use this" on={ref("person", id)} look="small" /></div>; })}
+      {[l.by, l.second.by].map((id, i) => { const v = pair && f.s.values.find((x) => x.id === pair[i]); return <div key={id} className="row">{v && <i className="key" style={{ background: v.color }}>{v.key}</i>}<Who id={id} />{!pair && <span className="soft">{drew[i]}</span>}<span className="grow" /><Command name="Use this" on={ref("person", id)} look="small" /></div>; })}
       {l.second.open > 1 && <button type="button" role="checkbox" aria-checked={all} className="tick" onClick={() => paint({ all: !all })}><i className="box" /><span>{`For all ${l.second.open} left`}</span></button>}
     </section>
   );
@@ -186,14 +187,22 @@ function FlagText({ id, text, by }: { id: string; text: string; by: string }) {
 }
 function ImageProps({ f }: { f: Front }) {
   const { p, c, image } = f;
+  const r = index(p).raster.get(c.id);
   const own = p.flags.find((x) => x.image === image.id && !x.shape && !x.resolved);
   return (
     <>
       <Row name="Plants">{image.plants.length ? image.plants.slice(0, 4).map((x) => <Name key={x} of={ref("plant", x)}>{plotName(index(p).plant.get(x) as never)}</Name>) : "None"}</Row>
-      <Row name="Orchard">{c.orchard ? <Name of={ref("orchard", c.orchard)}>{orchardName(p, c.orchard)}</Name> : "None yet"}</Row><Row name="Camera"><Name of={ref("camera", c.camera)} /></Row><Row name="Taken by"><Name of={ref("person", c.by)} /></Row>
+      <Row name="Orchard">{c.orchard ? <Name of={ref("orchard", c.orchard)}>{orchardName(p, c.orchard)}</Name> : "None yet"}</Row>{r ? <><Row name="Flight"><Name of={ref("flight", r.flight)} /></Row><Row name="Detail">{`${r.cm} cm to the pixel`}</Row><Row name="Map system">{r.map ?? "Not stated"}</Row></> : <Row name="Camera"><Name of={ref("camera", c.camera)} /></Row>}<Row name="Taken by"><Name of={ref("person", c.by)} /></Row>
       {own && <FlagText id={own.id} text={own.text} by={personName(p, own.by)} />}
     </>
   );
+}
+/** The whole orthomosaic, with the area that is open, those that are completed, and a click that opens another. */
+function Whole({ p, c, i, s }: { p: Program; c: Capture; i: number; s: Subject | null }) {
+  const r = index(p).raster.get(c.id) as Raster;
+  const o = index(p).orchard.get(c.orchard) as Orchard;
+  const l = p.labelings.find((x) => x.capture === c.id && x.subject === s?.id);
+  return <div className="peek whole-map" style={{ height: Math.max(150, Math.min(340, (300 * o.rows * o.apart[1]) / (o.perRow * o.apart[0]))) }}><Field orchard={o} mosaic lit={new Set(r.gaps)} areas={{ all: areasOf(o), done: (l?.images.slice(0, l.completed) ?? []).map((x) => x + 1), on: i + 1, onArea: (n) => turn({ of: imageId(c.id, n - 1), at: undefined }) }} /></div>;
 }
 /** The same plant on its other dates, a picture each, those nearest in time. */
 function OtherDates({ f }: { f: Front }) {
@@ -238,12 +247,10 @@ function Strip({ f }: { f: Front }) {
 export function Canvas() {
   const { p, here, v, states } = useAll();
   const { added, out, sure } = useApp((s) => s.canvas);
-  const raster = index(p).raster.get(here.of ?? "");
-  const id = here.of && !raster ? here.of : firstImage(p, v);
-  const image = !raster && id ? imageOf(p, id) : null;
-  useHand(raster ? ref("raster", raster.id) : image ? ref("image", image.id) : null);
-  const f = useMemo(() => (raster ? null : frontOf(p, here, { added, out, sure })), [p, here, added, out, sure, raster]);
-  if (raster) return <Mosaic r={raster} states={states} />;
+  const id = here.of ?? firstImage(p, v);
+  const image = id ? imageOf(p, id) : null;
+  useHand(image ? ref("image", image.id) : null);
+  const f = useMemo(() => frontOf(p, here, { added, out, sure }), [p, here, added, out, sure]);
   if (!image) return <Empty states={ofPage(states).filter((s) => !s.title)} />;
   const c = index(p).capture.get(image.capture) as Capture;
   const page = states.filter((x) => !x.on || x.on.kind === "dataset");
@@ -252,12 +259,13 @@ export function Canvas() {
   const told = ["Label/one", "Label/many", "Capture date/how many are completed", "Completed/one", "Completed/none", "Proposal/one", "Review/one image two people differ on"];
   const props = states.find((x) => x.key === "Window layout/one");
   const l = f && labelingOn(p, image.id, f.s.id);
+  const alone = f && askedOf(p, image, f.s);
   const rating = f?.whole && l && image.note.labels !== "not loaded" ? f.s.values[toldTo(p, c, image, f.s)] : undefined;
   return (
     <div className="canvas-page">
       <div className="film-col"><Dates p={p} c={c} s={f?.s ?? null} />{pull("Capture date/how many are completed").map((x) => <span key={x.key} className="soft small-note"><Says s={x} plain /></span>)}<Film c={c} at={image.i} s={f?.s ?? null} /></div>
       <div className="canvas-col">
-        <div className="well"><Tools />{f ? <Stage f={f} whole={rating ? `${f.s.name}: ${rating.name}` : null} /> : <Picture id={image.id} wide={1600} opens={false} whole />}</div>
+        <div className="well"><Tools />{f ? <Stage f={f} whole={rating ? `${f.s.name}: ${valueName(p, f.s, rating)}` : null} /> : <Picture id={image.id} wide={1600} opens={false} whole />}</div>
         {f && <Strip f={f} />}
       </div>
       <aside className="panel" data-panel>
@@ -266,11 +274,12 @@ export function Canvas() {
         <Needs all={said.filter((x) => asksFor(x) && !told.includes(x.key))} />
         <div className="facts low">{pull("Completed/one").concat(pull("Completed/none")).map((x) => <span key={x.key} className={`fact ${x.key === "Completed/one" ? "good" : ""}`}><Says s={x} plain bare /></span>)}</div>
         {!f && <Next step={stepToSubject(p)} />}
+        {alone && <p className="soft">{`${personName(p, l?.by ?? "")} labeled this image. You were asked to do it by yourself, so nothing of theirs is shown until all of yours are done.`}</p>}
         {f && <Answers f={f} states={states} />}
         {f && <LayerList f={f} states={states} />}
         <section className="props">
           {f && props && <h3><Says s={props} plain /></h3>}
-          {f?.item ? <ItemProps f={f} item={f.item} states={ofThing(states, ref("label", f.item.x.id))} /> : f && <ImageProps f={f} />}
+          {c.within ? <Whole p={p} c={c} i={image.i} s={f?.s ?? null} /> : null}{f?.item ? <ItemProps f={f} item={f.item} states={ofThing(states, ref("label", f.item.x.id))} /> : f && <ImageProps f={f} />}
         </section>
         {f && <OtherDates f={f} />}
       </aside>

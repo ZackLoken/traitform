@@ -1,4 +1,4 @@
-import { along, branchesOf, type Capture, type Image, index, noise, type Plant, shownOn, type Program, seed, seenOn, spread, type Subject, type Thing, thingsOn, truthOf, wholeValue, cropOn, spotsOn } from "../program";
+import { along, branchesOf, type Capture, type Image, index, noise, type Plant, shownOn, type Program, seed, seenOn, spread, type Subject, type Thing, thingsOn, truthOf, wholeValue, cropOn, spotsOn, type Orchard, placeOn, crownOf, sizeOfImage } from "../program";
 
 /** Pictures drawn by code: each scene looks like what it stands for, and its things lie where the labels will be. */
 
@@ -278,10 +278,19 @@ function aerial(v: Scene): void {
   ctx.restore();
 }
 
-const SCENES: Record<string, (v: Scene) => void> = { branch, stems, nuts, fruit, tree, row, cluster, leaf, aerial };
+/** An area of an orthomosaic: every plant at its own place, as large as it is. */
+function mosaic(v: Scene): void {
+  const { ctx, w, h, s, p, c, image, fine } = v;
+  const o = index(p).orchard.get(c.orchard) as Orchard;
+  const k = 100 / (index(p).raster.get(c.id)?.cm ?? 2.5);
+  ground(ctx, w, h, s, o.apart[1] * k, fine);
+  for (const x of shownOn(p, image)) { const [a, b] = placeOn(p, image, x); crown(ctx, a, b, crownOf(p, x, o) * k, seed(x.id), fine, x.state === "dead"); }
+}
+
+const SCENES: Record<string, (v: Scene) => void> = { branch, stems, nuts, fruit, tree, row, cluster, leaf, aerial, mosaic };
 /** Draw an image at a size on the screen. A small one leaves out what nobody could see. */
 export function drawPicture(ctx: Ctx, p: Program, c: Capture, image: Image, wide: number): void {
-  const [w, h] = index(p).camera.get(c.camera)?.size ?? [3200, 2400];
+  const [w, h] = sizeOfImage(p, image);
   ctx.save(); ctx.scale(wide / w, wide / w);
   ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
   SCENES[c.scene]({ ctx, w, h, s: seed(image.id), p, c, image, fine: wide > 340 });

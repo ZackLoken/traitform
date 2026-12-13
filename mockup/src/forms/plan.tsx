@@ -176,7 +176,7 @@ export function Changes() {
 /** Ask a person to label images by themselves, so that two people's answers can be laid beside each other. */
 export function RequestLabels() {
   const { p, on, v } = useAbout();
-  const own = p.labelings.filter((l) => !l.second && !l.asked && v.captures.some((c) => c.id === l.capture));
+  const own = p.labelings.filter((l) => !l.second && !l.asked && v.captures.some((c) => c.id === l.capture)).sort((a, b) => b.on.localeCompare(a.on));
   const [id, setId] = useState((own.find((l) => l.id === on?.id) ?? own[0])?.id ?? "");
   const l = own.find((x) => x.id === id);
   const others = p.people.filter((x) => x.id !== l?.by && x.id !== p.me);
@@ -190,7 +190,7 @@ export function RequestLabels() {
   }); });
   return (
     <Form title="Request labels" main="Ask" why={why} wide={560} onMain={save}>
-      {own.length > 1 && <Ways name="Of these images" all={own.slice(0, 8).map((x) => ({ id: x.id, name: nameOf(p, ref("labeling", x.id)) }))} value={id} onPick={setId} />}
+      {own.length > 1 && <Ways name="Of these images" all={own.map((x) => ({ id: x.id, name: nameOf(p, ref("labeling", x.id)) }))} value={id} onPick={setId} />}
       {own.length === 1 && <Asks name="Of these images"><span>{nameOf(p, ref("labeling", own[0].id))}</span></Asks>}
       <Ways name="Who" all={[...others.map((x) => ({ id: x.id, name: nameOf(p, ref("person", x.id)) })), { id: "new", name: "Someone else" }]} value={who} onPick={setWho} />
       {who === "new" && <Text name="Their name" value={name} onText={setName} wide />}

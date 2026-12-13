@@ -1,14 +1,12 @@
+import { several } from "../words";
 import type { Here } from "../app/here";
-import {
-  type Capture, captureYear, countSides, day, foundIn, freeMemory, imageId, type Image, imageOf, index, isClose, itemAt, itemsIn, judged, type Labeling, labelCount, labelingOn, labelsIn, layersOn, methodNow, middle, type Model, modelName, nameOf, offeredIn, once, orchardName,
-  personName, type Program, queueOf, type Raster, ref, resultOf, scaleOf, shapesOn, shared, sidesOf, standingOf, subjectName, pointsOn, TODAY, touching, type Trait, unreviewed, USUAL, whereOf, answersOn, askedOf, toldTo, yearOf, yearsOf, cropOn, valueName, grows
-} from "../program";
+import { type Capture, captureYear, countSides, day, foundIn, freeMemory, imageId, type Image, imageOf, index, isClose, itemAt, itemsIn, judged, type Labeling, labelCount, labelingOn, labelsIn, layersOn, methodNow, middle, type Model, modelName, nameOf, offeredIn, once, orchardName, personName, type Program, queueOf, type Raster, ref, resultOf, scaleOf, shapesOn, shared, sidesOf, standingOf, subjectName, pointsOn, TODAY, touching, type Trait, unreviewed, USUAL, whereOf, answersOn, askedOf, toldTo, yearOf, yearsOf, cropOn, valueName, grows, isApart, showing, imagesOf } from "../program";
 import { NEEDED } from "./steps";
 import { imagesIn, lost, many, misplaced, st, type State, type View, when } from "./state";
 
 /** The states the pages of the labels, the models and the results show. */
 
-const inView = (p: Program, v: View, id: string): boolean => { const c = index(p).capture.get(id); return !!c && v.captures.includes(c); };
+const inView = (p: Program, v: View, id: string): boolean => { const c = index(p).capture.get(id); return !!c && (v.captures.includes(c) || v.maps.includes(c)); };
 export const labelingsIn = (p: Program, v: View): Labeling[] => p.labelings.filter((l) => inView(p, v, l.capture));
 const missing = (p: Program, captures: string[]): Capture[] => lost(p, captures.flatMap((id) => index(p).capture.get(id) ?? []));
 const toLost = { page: "project/images", by: "dataset", find: "not found" };
@@ -28,8 +26,6 @@ export function firstImage(p: Program, v: View): string | undefined {
 }
 
 export function canvas(p: Program, here: Here, v: View): State[] {
-  const raster = index(p).raster.get(here.of ?? "");
-  if (raster) return mosaic(p, raster);
   const image = imageOf(p, here.of ?? firstImage(p, v) ?? "");
   if (!image) return when(!p.captures.length, "Image/none");
   const c = index(p).capture.get(image.capture) as Capture;
@@ -37,7 +33,8 @@ export function canvas(p: Program, here: Here, v: View): State[] {
   const s = subjectOn(p, image, here.subject);
   const where = { page: "annotate/image", of: image.id, subject: s?.id };
   const all: State[] = [
-    ...when(p.orchards.length < 2, "Image/one", { name: image.name }, { title: true }), ...when(p.orchards.length > 1, "Image/same_name", { name: image.name, date: day(c.day) }, { title: true }),
+    ...when(c.within, "Orthomosaic/same_name", { date: day(c.day), name: orchardName(p, c.orchard) }, { title: true }), ...many(c.within ? p.labelings.filter((x) => x.capture === c.id).reduce((n, x) => n + x.completed, 0) : 0, "Completed/one area of an orthomosaic"),
+    ...when(!c.within && p.orchards.length < 2, "Image/one", { name: image.name }, { title: true }), ...when(!c.within && p.orchards.length > 1, "Image/same_name", { name: image.name, date: day(c.day) }, { title: true }),
     ...when(from?.state === "no drive", "Image/not_found"), ...(from ? misplaced(from) : []), ...when(image.note.changed, "Image/changed"), ...when(image.note.labels === "not loaded", "Image/its labels have not loaded"),
     ...when(image.note.labels === "not saved", "Label/not saved", { why: "the drive is full" }), ...when(image.plants.length > 1, "Image/several plants on it", { n: image.plants.length }, { go: { ...where, at: "plants" } }),
     st("Window layout/one", {}, { on: ref("page", "properties"), title: true }),
@@ -51,7 +48,8 @@ export function canvas(p: Program, here: Here, v: View): State[] {
   const whole = s.drawn === "whole image";
   const rated = whole && l ? toldTo(p, c, image, s) : -1;
   const n = whole ? Number(rated >= 0) : labels.length;
-  const mine = whole ? askedOf(p, image, s) : null;
+  const mine = askedOf(p, image, s);
+  const said = !!mine && (whole ? rated >= 0 : !!mine.done?.includes(image.i));
   const layers = layersOn(p, c, image, s);
   const drawn = new Set(layers.map((x) => x.id));
   const item = itemAt(itemsIn(layers), here.at)?.x;
@@ -59,11 +57,12 @@ export function canvas(p: Program, here: Here, v: View): State[] {
   const others = p.proposals.filter((q) => !q.removed && q.subject === s.id && q.capture === c.id && !q.images.includes(image.i)).reduce((k, q) => k + q.images.length, 0);
   const sized = p.traits.some((t) => t.subject === s.id && t.kind === "size");
   const pair = l && answersOn(p, l, image.i);
+  const drew = l && !mine && !whole && isApart(l, image.i) ? [labels, layers.find((x) => x.by)?.shapes ?? []].map((x) => several(x.length, "label")) : null;
   const named = (id: string) => { const v = s.values.find((x) => x.id === id); return v ? valueName(p, s, v) : ""; };
   return [
-    ...all, st("Capture date/how many are completed", { n: [done, c.count] }),
+    ...all, st("Capture date/how many are completed", { n: [done, imagesOf(p, c, s)] }),
     ...when(n, n > 1 ? "Label/many" : "Label/one", { n }), ...when(l && at < l.completed && l.changedSince?.includes(image.i), "Completed/changed"),
-    ...when(l && at >= 0 && at < l.completed && !l.changedSince?.includes(image.i) && (!mine || n), "Completed/one"), ...when(!n && (mine || !l || at < 0 || at >= l.completed), "Completed/none"),
+    ...when(mine ? said : l && at >= 0 && at < l.completed && !l.changedSince?.includes(image.i), "Completed/one"), ...when(!n && !said && (mine || !l || at < 0 || at >= l.completed), "Completed/none"),
     ...when(open === 1, "Proposal/one", { n: 1 }), ...when(!proposals.length && others, "Proposal/not_found", { n: others }, { go: { page: "annotate/queue" } }),
     ...proposals.map((q) => { const set = p.proposals.find((x) => x.id === q.id); return st("Proposal/same_name", { name: personName(p, set?.by ?? ""), date: day(set?.on ?? TODAY) }, { on: ref("proposals", q.id), title: true }); }),
     ...many(p.flags.filter((f) => f.image === image.id && !f.resolved).length, "Flag/one"),
@@ -71,6 +70,7 @@ export function canvas(p: Program, here: Here, v: View): State[] {
     ...when(item && !item.review && item.by === "agent", "Review/none", {}, { on: ref("label", item?.id ?? "") }),
     ...when(item?.review?.what === "Accepted", "Review/one", { name: personName(p, item?.review?.by ?? "") }, { on: ref("label", item?.id ?? "") }),
     ...when(item?.review?.what === "Rejected", "Review/changed", { name: personName(p, item?.review?.by ?? ""), date: day(item?.review?.on ?? TODAY) }, { on: ref("label", item?.id ?? "") }),
+    ...when(drew, "Review/one image two people differ on", { name: [personName(p, l?.by ?? ""), drew?.[0] ?? "", personName(p, l?.second?.by ?? ""), drew?.[1] ?? ""] }),
     ...when(pair, "Review/one image two people differ on", { name: [personName(p, l?.by ?? ""), named(pair?.[0] ?? ""), personName(p, l?.second?.by ?? ""), named(pair?.[1] ?? "")] }),
     ...[...predictions].sort((a, b) => Number(drawn.has(b.model.id)) - Number(drawn.has(a.model.id))).flatMap(({ model, shapes, ran }) => {
       const on = ref("model", model.id);
@@ -82,10 +82,6 @@ export function canvas(p: Program, here: Here, v: View): State[] {
     ...when(p.subjects.length > 3 && !s.values.length, "Colors/many", { name: s.name }, { on: ref("subject", s.id), title: true }),
     ...when(p.subjects.length > 3, "Colors/changed", { name: s.name }, { on: ref("page", "color"), title: true }),
   ];
-}
-
-function mosaic(p: Program, r: Raster): State[] {
-  return [st("Orthomosaic/same_name", { date: day(r.day), name: orchardName(p, r.orchard) }, { title: true }), ...many(r.done.length, "Completed/one area of an orthomosaic"), st("Window layout/one", {}, { on: ref("page", "properties"), title: true })];
 }
 
 /** The plant in a cloud that is in hand: the one asked for, or one that touches its neighbor. */
@@ -304,7 +300,7 @@ export function inferences(p: Program, here: Here, v: View): State[] {
   ];
 }
 /** The visits in view whose images show what a model looks for. */
-export const visitsFor = (p: Program, v: View, m: Model): Capture[] => { const s = index(p).subject.get(m.subject); return v.captures.filter((c) => c.scene === s?.scene && cropOn(p, c) === s.crop); };
+export const visitsFor = (p: Program, v: View, m: Model): Capture[] => { const s = index(p).subject.get(m.subject); return s ? showing(p, s).filter((c) => v.captures.includes(c) || v.maps.includes(c)) : []; };
 /** How many images of each visit a model has read. */
 export const readBy = (p: Program, m: Model): Map<string, number> => once(p, `read by/${m.id}`, () => {
   const all = new Map<string, number>();
@@ -349,12 +345,14 @@ export function results(p: Program, _: Here, v: View): State[] {
 export const yearOfResult = (p: Program, t: Trait, v: View): number =>
   [...v.years].reverse().find((y) => resultOf(p, t.id, y).values.some((x) => x.n !== null && v.ids.has(x.plant.orchard))) ?? v.years[v.years.length - 1] ?? yearOf(TODAY);
 
-/** Whether some of the first accessions cannot be told apart: their plants spread wider than the gap between two of them. */
-export function tooClose(p: Program, t: Trait, v: View): boolean {
+/** How many of the first accessions cannot be told apart, as the plants of each spread wider than the gap to the next. None where the first stands clear. */
+export function tooClose(p: Program, t: Trait, v: View): number {
   const own = new Map<string, number[]>();
   for (const x of resultOf(p, t.id, yearOfResult(p, t, v)).values) if (x.n !== null && x.plant.accession && v.ids.has(x.plant.orchard)) own.set(x.plant.accession, [...(own.get(x.plant.accession) ?? []), x.n]);
-  const top = [...own.values()].filter((x) => x.length > 1).map((x) => ({ mid: middle(x), wide: Math.max(...x) - Math.min(...x) })).sort((x, y) => y.mid - x.mid).slice(0, 10);
-  return top.some((a, i) => i > 0 && top[i - 1].mid - a.mid < Math.max(a.wide, top[i - 1].wide));
+  const top = [...own.values()].filter((x) => x.length > 1).map((x) => ({ mid: middle(x), wide: Math.max(...x) - Math.min(...x) })).sort((x, y) => (t.kind === "date" ? x.mid - y.mid : y.mid - x.mid));
+  const clear = top.findIndex((a, i) => i > 0 && Math.abs(top[i - 1].mid - a.mid) >= Math.max(a.wide, top[i - 1].wide));
+  const n = clear < 0 ? top.length : clear;
+  return n > 1 ? n : 0;
 }
 
 export function result(p: Program, here: Here, v: View): State[] {
@@ -381,7 +379,7 @@ export function result(p: Program, here: Here, v: View): State[] {
     ...when(stand.state === "not evaluated", "Evaluation/none"), ...uncovered.map((o) => st("Evaluation/does not cover an orchard or a year", { name: orchardName(p, o) })),
     ...when(stand.state === "by people", "Result/by people alone"), ...many(own.length - measured.length, "Result/a plant with no value", { go: { page: "results/trait", of: t.id, find: "no value" } }),
     ...when(days.some((x) => x.beyond === "before"), "Result/a day outside the visits", { date: day(visits[0] ?? TODAY) }), ...when(days.some((x) => x.beyond === "after"), "Result/a day after the last visit", { date: day(visits[visits.length - 1] ?? TODAY) }),
-    ...when(measured.length && tooClose(p, t, v), "Result/too few plants to tell two accessions apart"),
+    ...many(measured.length ? tooClose(p, t, v) : 0, "Result/too few plants to tell two accessions apart"),
     ...when(r.method?.how === "custom", "Result/a plain number of a method of its own", { n: r.method?.steps.length ?? 0 }, { go: { page: "project/trait", of: t.id } }),
   ];
 }

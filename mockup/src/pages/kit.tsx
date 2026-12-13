@@ -1,3 +1,4 @@
+import { boundsOf } from "../canvas/geometry";
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 
 import type { Here } from "../app/here";
@@ -5,7 +6,7 @@ import { useApp } from "../app/store";
 import { colorOf, Mark, Picture, pictureOf, sizeOf } from "../draw/Picture";
 import { atNow, canAct, isCommand } from "../commands/registry";
 import { cellOf } from "../design";
-import { type Capture, type Image, imageAt, imageOf, index, type Line, once, type Program, type Shape, shapesOn, type Subject, thingsOn, wholeValue, cropOn } from "../program";
+import { type Capture, type Image, imageAt, imageOf, index, type Line, once, type Program, type Shape, shapesOn, type Subject, wholeValue, valueName } from "../program";
 import { endOf, lost, type State, statesOn, type Step, firstStep, type View, viewOf } from "../states";
 import { Command, Says } from "../ui/said";
 
@@ -79,34 +80,41 @@ export function Crop({ id, at, wide, dots, className = "", children }: { id: str
 export interface Shown { id: string; at: [number, number] | null; size: number }
 /** An image that shows a value of a subject, and where on it. */
 export const exampleOf = (p: Program, s: Subject, value: number): Shown | null => examplesOf(p, s, value, 1)[0] ?? null;
-/** So many of them, each from an image of its own. */
+/** So many of them, each from an image of its own that someone labeled. */
 export const examplesOf = (p: Program, s: Subject, value: number, most: number): Shown[] => once(p, `examples/${s.id}/${value}/${most}`, () => {
-  void p.notes; void p.labelings;
+  void p.notes; void p.labelings; void p.edited;
   const got: Shown[] = [];
-  const c = index(p).capture;
-  const own = p.labelings.filter((l) => l.subject === s.id);
-  const looked = own.length ? own.flatMap((l) => l.images.slice(0, s.drawn === "whole image" ? undefined : 60).map((i) => [l.capture, i] as const)) : p.captures.filter((x) => x.scene === s.scene && cropOn(p, x) === s.crop).flatMap((x) => Array.from({ length: Math.min(60, x.count) }, (_, i) => [x.id, i] as const));
+  const looked = p.labelings.filter((l) => l.subject === s.id).flatMap((l) => l.images.slice(0, s.drawn === "whole image" ? undefined : 60).map((i) => [l.capture, i] as const));
   const apart = Math.max(1, Math.floor(looked.length / 40));
   for (const [id, i] of [...looked.filter((_, k) => k % apart === 0), ...looked]) {
     if (got.length === most) break;
     if (got.some((x) => x.id === `${id}-${i + 1}`)) continue;
-    const capture = c.get(id) as Capture;
+    const capture = index(p).capture.get(id) as Capture;
     if (lost(p, [capture]).length) continue;
     const image = imageAt(p, capture, i);
     if (image.photo || image.note.unreadable || image.note.blurred) continue;
     if (s.drawn === "whole image") { if (wholeValue(p, capture, image, s, null) === value) got.push({ id: image.id, at: null, size: 0 }); continue; }
-    const t = thingsOn(p, capture, image, s).find((x) => value < 0 || x.value === value);
-    if (t) got.push({ id: image.id, at: [t.x, t.y], size: Math.max(t.w, t.h) * 2 });
+    const x = shapesOn(p, capture, image, s).labels.find((y) => value < 0 || y.value === s.values[value]?.id);
+    if (x) { const [left, top, w, h] = boundsOf(x.at); got.push({ id: image.id, at: [left + w / 2, top + h / 2], size: Math.max(w, h) }); }
   }
   return got;
 });
-/** What a value of a subject looks like on a real image of this project. */
+/** What a value of a subject looks like on an image of this project that has it. */
 export function Example({ s, value, className, nth = 0, of = 1 }: { s: Subject; value: number; className?: string; nth?: number; of?: number }) {
   const p = useApp((x) => x.program);
   const found = examplesOf(p, s, value, of)[nth];
   if (!found && nth) return null;
-  if (!found) return <span className="picture none-there" />;
+  if (!found) return <span className="picture none-there"><i>None yet</i></span>;
   return found.at ? <Crop id={found.id} at={found.at} wide={Math.max(found.size * 2.4, 260)} className={className} /> : <Picture id={found.id} className={className} wide={260} opens={false} />;
+}
+/** The values of a subject, each with an image that has it. Before the first label there is no such image, and they are a list of words. */
+export function Values({ s, most, className = "" }: { s: Subject; most?: number; className?: string }) {
+  const p = useApp((x) => x.program);
+  const all = s.values.slice(0, most).map((v, i) => ({ v, i, name: valueName(p, s, v) }));
+  const none = s.values.length ? all.every(({ i }) => !exampleOf(p, s, i)) : !exampleOf(p, s, -1);
+  if (!s.values.length) return none ? null : <div className={`examples ${className}`}><figure><Example s={s} value={-1} /><figcaption>{s.name}</figcaption></figure></div>;
+  if (none) return <div className="value-list">{all.map(({ v }) => <div key={v.id} className="row"><i className="key" style={{ background: v.color }}>{v.key}</i>{v.name}</div>)}</div>;
+  return <div className={`examples ${className}`} style={className ? undefined : { gridTemplateColumns: `repeat(${all.length}, minmax(0, min(240px, 24vh)))` }}>{all.map(({ v, i, name }) => <figure key={v.id}><Example s={s} value={i} /><figcaption>{name}</figcaption></figure>)}</div>;
 }
 
 export const Section = ({ name, children, className = "" }: { name: ReactNode; children: ReactNode; className?: string }) => <section className={`part ${className}`}><h3>{name}</h3>{children}</section>;

@@ -55,7 +55,7 @@ export interface Plant {
   found?: { on: Day; reviewed: boolean };
 }
 
-export type Scene = "branch" | "stems" | "nuts" | "tree" | "fruit" | "row" | "cluster" | "leaf" | "aerial";
+export type Scene = "branch" | "stems" | "nuts" | "tree" | "fruit" | "row" | "cluster" | "leaf" | "aerial" | "mosaic";
 export type From = "hand" | "golf cart" | "drone" | "lab";
 export interface Camera { id: string; name: string; size: [number, number]; known: boolean }
 export interface Dataset {
@@ -72,6 +72,8 @@ export interface Capture {
   match: "file name" | "field app" | "position" | "table" | null;
   /** For files named by their plots: the plant of each image as it stood in the field that day, whether or not the program has it. */
   taken?: Plant[];
+  /** For an orthomosaic, whose images are its areas: the plants in each. */
+  within?: string[][];
   added?: { images: number; on: Day };
 }
 export interface Flight { id: string; dataset: string; day: Day; n: number; orchards: string[]; camera: string; outside: string[] }
@@ -79,8 +81,6 @@ export interface Raster {
   id: string; kind: "Orthomosaic" | "Canopy height model" | "Surface model" | "Ground model" | "Point cloud";
   flight: string; orchard: string; day: Day; cm: number; map: string | null; above: "ground" | "sea level" | null;
   off: number; here: boolean; redone?: Day; gaps: string[];
-  /** The areas of it that were looked over, by their numbers. */
-  done: number[];
   /** Whether the heights read off it wait for a person. */
   waits?: boolean;
 }
@@ -124,10 +124,10 @@ export interface Method {
 export interface Labeling {
   id: string; subject: string; capture: string; images: number[]; completed: number; by: string; on: Day;
   /** The images the agent labeled that still hold a label nobody has reviewed. */
-  byAgent: number[]; second?: { by: string; images: number; differ: number; open: number; said?: Record<number, string> }; versions: Version[];
+  byAgent: number[]; second?: { by: string; images: number; differ: number; open: number; said?: Record<number, string>; drew?: Record<number, Shape[]> }; versions: Version[];
   seconds: number; strange: number; changedSince?: number[];
-  /** Who was asked to label some of the images by themselves, and how many. */
-  asked?: Act & { images: number; said?: Record<number, string> };
+  /** Who was asked to label some of the images by themselves, how many, and what they gave or drew so far, with the images they say are done. */
+  asked?: Act & { images: number; said?: Record<number, string>; drew?: Record<number, Shape[]>; done?: number[] };
 }
 /** A version of a labeling. `was` holds what people had changed before it, for one made here. */
 export interface Version { n: number; by: string; on: Day; changed: number; was?: [string, Edited | undefined][] }

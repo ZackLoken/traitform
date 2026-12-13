@@ -51,5 +51,5 @@ export async function readPhotos(names: Names, drawn: boolean): Promise<Photo[]>
 }
 
 export const FROM: Record<Scene, From> = {
-  branch: "hand", stems: "hand", nuts: "lab", tree: "hand", fruit: "lab", row: "golf cart", cluster: "hand", leaf: "hand", aerial: "drone",
+  branch: "hand", stems: "hand", nuts: "lab", tree: "hand", fruit: "lab", row: "golf cart", cluster: "hand", leaf: "hand", aerial: "drone", mosaic: "drone",
 };

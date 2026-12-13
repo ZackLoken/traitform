@@ -102,7 +102,7 @@ function flight(p: Program): Offer {
       const f = { id: next(p.flights, "fl"), dataset: set.id, day: on, n: 1, orchards: [at.id], camera: camera.id, outside: [] };
       const plants = alive(p, at).map((x) => x.id);
       const c: Capture = { id: next(p.captures, "c"), dataset: set.id, orchard: at.id, day: on, camera: camera.id, from: "drone", scene: "aerial", plants, each: 12, sides: 1, count: 640, flight: f.id, by: p.me ?? "", match: "position" };
-      const one = (kind: Raster["kind"], cm: number, above: Raster["above"]): Raster => ({ id: `${kind.toLowerCase().replace(/ /g, "-")}-${f.id}-${at.id}`, kind, flight: f.id, orchard: at.id, day: on, cm, map: at.map || UTM, above, off: 0.04, here: true, gaps: [], done: [], waits: above !== null });
+      const one = (kind: Raster["kind"], cm: number, above: Raster["above"]): Raster => ({ id: `${kind.toLowerCase().replace(/ /g, "-")}-${f.id}-${at.id}`, kind, flight: f.id, orchard: at.id, day: on, cm, map: at.map || UTM, above, off: 0.04, here: true, gaps: [], waits: above !== null });
       const rasters = [one("Orthomosaic", 2.5, null), one("Surface model", 5, a.above as Raster["above"]), one("Point cloud", 1, "ground")];
       return { more: { orchards: [...p.orchards.map((x) => (x === at && !x.map ? { ...x, map: UTM } : x)), ...(fresh ? [{ ...fresh, map: UTM }] : [])], datasets: [...p.datasets, set], flights: [...p.flights, f], captures: [...p.captures, c], cameras: p.cameras.includes(camera) ? p.cameras : [...p.cameras, camera], rasters: [...p.rasters, ...rasters] }, of: ref("flight", f.id), to: { page: "project/orchard", of: at.id } };
     },

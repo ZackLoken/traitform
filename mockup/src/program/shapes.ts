@@ -1,6 +1,8 @@
+import { type Orchard } from "./types";
+import { crownOf } from "./stand";
 import { later, TODAY } from "./dates";
 import { imageAt, whereOf } from "./images";
-import { index, shownOn } from "./look-up";
+import { index, shownOn, placeOn, sizeOfImage } from "./look-up";
 import { editedOn, once } from "./memo";
 import { noise, spread } from "./rand";
 import { foundOn, seed, seenOn, toldOn, truthOf } from "./seen";
@@ -55,7 +57,7 @@ function place(p: Program, c: Capture, image: Image, s: Subject): Thing[] {
     });
   const { n, by } = seenOn(p, c, image, s);
   if (s.drawn === "whole image") return [];
-  const size = index(p).camera.get(c.camera)?.size ?? [3200, 2400];
+  const size = sizeOfImage(p, image);
   const [w, h] = size;
   const base = seed(image.id) ^ seed(s.id);
   const values = by.flatMap((k, v) => Array.from({ length: k }, () => v));
@@ -71,6 +73,12 @@ function place(p: Program, c: Capture, image: Image, s: Subject): Thing[] {
       const [x, y] = along(lines[i % lines.length], 0.14 + ((i / n) * 0.8 + r1 * 0.12) * 0.94);
       const long = h * [0.026, 0.044, 0.066][Math.max(0, value)] * (0.85 + r2 * 0.4);
       return at(x + spread(base, i, 6) * 12, y + long + 8, w * 0.0105, long, spread(base, i, 7) * 0.16);
+    }
+    if (c.within) {
+      const on = plants.filter((x) => x.state !== "dead" && x.crop === s.crop)[from];
+      const [x, y] = placeOn(p, image, on);
+      const r = (crownOf(p, on, index(p).orchard.get(on.orchard) as Orchard) * 100) / (index(p).raster.get(c.id)?.cm ?? 2.5);
+      return at(x, y, r * 1.04, r, r1 * 3, 0.07);
     }
     if (c.scene === "nuts" || c.scene === "fruit") {
       const across = c.scene === "nuts" ? 4 : 3;
@@ -136,6 +144,8 @@ export function shapesOn(p: Program, c: Capture, image: Image, s: Subject): OnIm
     const things = thingsOn(p, c, image, s);
     const l = labelingOn(p, image.id, s.id);
     if (s.drawn === "whole image") return wholes(p, c, image, s, l);
+    const alone = askedOf(p, image, s);
+    if (alone) return { things, labels: alone.drew?.[image.i] ?? [], proposals: [], predictions: [] };
     const offers = p.proposals.filter((q) => !q.removed && !q.fresh && q.subject === s.id && q.capture === c.id && q.images.includes(image.i));
     const offered = offers.map((q) => (q.images.length === 1 ? 1 : Math.min(5, Math.max(1, things.length - 2))));
     const kept = things.slice(0, Math.max(0, things.length - offered.reduce((a, b) => a + b, 0)));
@@ -184,6 +194,7 @@ function readOn(p: Program, c: Capture, image: Image, model: Model): boolean {
 }
 /** The same for a subject that is the whole image, where an offer is a level or a name with no shape. */
 function wholes(p: Program, c: Capture, image: Image, s: Subject, l: Labeling | null): OnImage {
+  if (askedOf(p, image, s)) return { things: [], labels: [], proposals: [], predictions: [] };
   const own = editedOn(p, image.id, s.id);
   const offer = (id: string, layer: string, by: string, on: string, value: number, sure: number): Shape[] => {
     const x: Shape = { id: `${id}-${image.i}`, subject: s.id, value: s.values[value]?.id ?? null, at: {}, layer, by, on, sure, review: own?.ruled?.[`${id}-${image.i}`] ?? null };
@@ -211,14 +222,21 @@ export function toldTo(p: Program, c: Capture, image: Image, s: Subject): number
   const own = askedOf(p, image, s);
   return own ? s.values.findIndex((v) => v.id === own.said?.[image.i]) : wholeValue(p, c, image, s, null);
 }
-/** The two answers people gave on an image they differ on. */
+/** Whether two people differ on an image of a labeling and nobody has settled it. */
+export const isApart = (l: Labeling, i: number): boolean => { const at = l.images.indexOf(i); return at >= 0 && at < (l.second?.open ?? 0); };
+/** Whether two people drew the same on an image: each shape of one lies on a shape of the other with the same value. */
+export const drewAlike = (a: Shape[], b: Shape[]): boolean => {
+  const size = ({ box, polygon }: Shape["at"]): number => (box ? Math.max(box[2], box[3]) : polygon ? Math.max(...polygon.map((q) => q[0])) - Math.min(...polygon.map((q) => q[0])) : 40);
+  const met = (x: Shape, all: Shape[]) => all.some((y) => { const [m, n] = [middleOf(x.at), middleOf(y.at)]; return x.value === y.value && Math.hypot(m[0] - n[0], m[1] - n[1]) < Math.max(size(x.at), size(y.at)) / 2; });
+  return a.every((x) => met(x, b)) && b.every((x) => met(x, a));
+};
+/** The two levels or names people gave an image they differ on. */
 export function answersOn(p: Program, l: Labeling, i: number): [string, string] | null {
   const s = index(p).subject.get(l.subject);
   const c = index(p).capture.get(l.capture);
-  const at = l.images.indexOf(i);
-  if (!s || !c || !l.second?.open || at < 0 || at >= l.second.open) return null;
+  if (!s || !c || s.drawn !== "whole image" || !isApart(l, i)) return null;
   const own = wholeValue(p, c, imageAt(p, c, i), s, null);
-  return own < 0 ? null : [s.values[own].id, l.second.said?.[i] ?? s.values[own > 0 ? own - 1 : own + 1].id];
+  return own < 0 ? null : [s.values[own].id, l.second?.said?.[i] ?? s.values[own > 0 ? own - 1 : own + 1].id];
 }
 
 /** The plants a picture was really taken of, whatever it is matched to. */

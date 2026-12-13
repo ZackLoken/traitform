@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+
 
 import { turn } from "../app/store";
 import { openWaiting } from "../canvas/view";
@@ -8,29 +8,12 @@ import {
   day, imageId, index, type Labeling, labelsIn, nameOf, personName, queueOf, ref, subjectName, type Subject, unreviewed, type Waiting, whereOf, 
 } from "../program";
 import { labelingsIn, ofPage, ofThing, stepToSubject } from "../states";
-import { Bar, Filtered, Head, List, needsFirst, Panel, Row, Sized, useHand } from "../ui/parts";
+import { Bar, Filtered, Head, List, needsFirst, Panel, Row, useHand, Gallery } from "../ui/parts";
 import { Link, Name, Says, Shot, Who } from "../ui/said";
 import { count, several } from "../words";
 
 import { Colors } from "./image";
 import { Empty, Next, Example, examplesOf, Marked, Marks, Section, useAll } from "./kit";
-
-/** Pictures in rows that fill the width, made as they come into view. */
-function Gallery<T>({ all, keyOf, card, wide = 250, ratio = 0.75, foot = 46 }: { all: T[]; keyOf: (x: T) => string; card: (x: T) => ReactNode; wide?: number; ratio?: number; foot?: number }) {
-  const [top, setTop] = useState(0);
-  return (
-    <Sized className="gallery">
-      {(w, h) => {
-        const across = Math.max(2, Math.floor((w + 12) / (wide + 12)));
-        const each = (w - 10 - (across - 1) * 12) / across;
-        const tall = each * ratio + foot;
-        const from = Math.max(0, Math.floor(top / tall) - 1);
-        const some = all.slice(from * across, (from + Math.ceil(h / tall) + 2) * across);
-        return <div className="gallery-in" onScroll={(e) => setTop(e.currentTarget.scrollTop)} tabIndex={0}><div style={{ height: Math.ceil(all.length / across) * tall, position: "relative" }}>{some.map((x, i) => { const n = from * across + i; return <div key={keyOf(x)} className="card" style={{ left: (n % across) * (each + 12), top: Math.floor(n / across) * tall, width: each, height: tall - 12 }}>{card(x)}</div>; })}</div></div>;
-      }}
-    </Sized>
-  );
-}
 
 export function Queue() {
   const { p, here, v, states } = useAll();
@@ -46,7 +29,7 @@ export function Queue() {
       <div className="col">
         <Head states={states} at={(s) => s.go?.find === here.find && !!here.find} />
         <div className="chips wrap"><button type="button" aria-pressed={!here.find} className={`chip ${here.find ? "" : "on"}`} onClick={() => turn({ find: undefined })}>All<i className="count">{inView.length}</i></button>{reasons.map((x) => <button type="button" key={x} aria-pressed={here.find === x} className={`chip ${here.find === x ? "on" : ""}`} onClick={() => turn({ find: x })}>{x}<i className="count">{inView.filter((w) => w.why === x).length}</i></button>)}<span className="grow" />{ofThing(states, ref("page", "first")).map((s) => <span key={s.key} className="soft"><Says s={s} plain /></span>)}</div>
-        <Gallery<Waiting> all={all} keyOf={(w) => w.image} wide={240} card={(w) => { const s = index(p).subject.get(w.subject) as Subject; return <><Picture id={w.image} wide={320} onOpen={() => openWaiting(w, here.find)}><Marks p={p} id={w.image} s={s} model={w.why === "Least certain"} /></Picture><div className="caption"><Shot id={w.image} /><span>{w.why === "Least certain" ? w.sure.toFixed(2) : w.why}</span></div></>; }} />
+        <Gallery<Waiting> label="Review queue" all={all} keyOf={(w) => w.image} wide={240} card={(w) => { const s = index(p).subject.get(w.subject) as Subject; return <><Picture id={w.image} wide={320} onOpen={() => openWaiting(w, here.find)}><Marks p={p} id={w.image} s={s} model={w.why === "Least certain"} /></Picture><div className="caption"><Shot id={w.image} /><span>{w.why === "Least certain" ? w.sure.toFixed(2) : w.why}</span></div></>; }} />
       </div>
       <aside className="panel" data-panel>
         <Section name="Proposals">{p.proposals.filter((q) => v.captures.some((c) => c.id === q.capture)).map((q) => <div key={q.id} className={`over-it ${q.id === here.of ? "on" : ""}`}><span>{nameOf(p, ref("capture", q.capture))}</span><span className="soft">{`${subjectName(p, q.subject)}, ${several(q.images.length, "image")}`}</span>{ofThing(states, ref("proposals", q.id)).map((s) => <Says key={s.key} s={s} />)}</div>)}</Section>

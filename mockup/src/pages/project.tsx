@@ -9,7 +9,7 @@ import { Picture } from "../draw/Picture";
 import {
   type Accession, type Capture, captureYear, day, empties, type Family, imageAt, imageId, imagesOfPlant, index, nameOf, personName, type Orchard, orchardName, type Plant, plantImages, plantsFor, plotName, projectNow, type Program, type ProjectRow, ref, resultOf, runsOf, sayValue, sideOf, SIDES, someOf, type Trait, yearOf, yearsOf, cropOn, grows
 } from "../program";
-import { imagesIn, lost, measuredIn, ofThing, problemsOf, rasterStates, type State, yearOfResult, firstStep } from "../states";
+import { imagesIn, lost, measuredIn, ofThing, problemsOf, rasterStates, type State, yearOfResult, firstStep, viewOf } from "../states";
 import { Bar, type Column, Filtered, Head, List, needsFirst, Panel, Row, Table, useHand } from "../ui/parts";
 import { Command, Link, Name, Says } from "../ui/said";
 import { Menu, MenuItem } from "../ui/Menu";
@@ -196,7 +196,7 @@ function coloring(p: Program, o: Orchard, by: string, year?: number): Coloring {
   const [kind, id] = by.split(":");
   if (kind === "trait") {
     const t = index(p).trait.get(id) as Trait;
-    const y = year ?? yearOfResult(p, t, { orchards: [o], ids: new Set([o.id]), years: yearsOf(p), captures: p.captures, whole: true });
+    const y = year ?? yearOfResult(p, t, viewOf(p, { orchards: [o.id], years: [] }));
     const values = resultOf(p, id, y).values.filter((v) => v.plant.orchard === o.id);
     const of = new Map(values.map((v) => [v.plant.id, v]));
     const paint = painter(p, t, values);

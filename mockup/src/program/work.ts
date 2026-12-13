@@ -80,6 +80,7 @@ function offered(p: Program): void {
     { id: "q3", subject, capture: late[4].id, images: [3, 4, 5], by: "agent", on: "2026-10-30", removed: { by: "p1", on: "2026-11-02" } },
     { id: "q4", subject, capture: late[8].id, images: [18], by: "agent", on: "2026-11-15" },
     { id: "q5", subject, capture: last.capture, images: last.images.slice(-3), by: "agent", on: "2026-11-13" },
+    ...p.labelings.filter((l) => index(p).subject.get(l.subject)?.scene === "mosaic").slice(-1).map((l) => ({ id: "q6", subject: l.subject, capture: l.capture, images: [1, 2].map((n) => Math.max(...l.images) + n), by: "agent", on: "2026-11-11" as Day })),
   ];
   const flag = (id: string, image: string, item: number, text: string): Flag => ({ id, image, subject, shape: `l-${subject}-${whereOf(image)[0]}-${whereOf(image)[1]}-${item}`, text, by: "p3", on: "2026-11-13" });
   p.flags = [

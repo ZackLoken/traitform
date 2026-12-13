@@ -11,7 +11,7 @@ import {
 import { neverSaw, ofPage, ofThing, taught, stepToModel } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Bar, Big, Head, List, needsFirst, Panel, Row, Sized, useHand } from "../ui/parts";
-import { Link, Name, Needs, Says, Shot, Who } from "../ui/said";
+import { Link, Name, Needs, Says, Shot, Who, TraitOf } from "../ui/said";
 import { count } from "../words";
 import { Crop, Empty, Marks, Section, useAll } from "./kit";
 import { coversOf } from "./traits";
@@ -41,7 +41,7 @@ export function Runs() {
       <div className="col">
         <Head states={states} />
         <List<Tried> label="Run" rows={rows} refOf={refFor} states={states} hand={x.id} columns={[
-          { name: "Trait", get: (r) => <Name of={ref("trait", r.trait)} /> }, { name: "Score", get: (r) => (!isSweep(r) && !r.curve.length ? "" : <span className="with-bar"><Bar share={bestOf(r)} /><i>{bestOf(r).toFixed(2)}</i></span>) },
+          { name: "Trait", get: (r) => <TraitOf id={r.trait} /> }, { name: "Score", get: (r) => (!isSweep(r) && !r.curve.length ? "" : <span className="with-bar"><Bar share={bestOf(r)} /><i>{bestOf(r).toFixed(2)}</i></span>) },
           { name: "Took", n: true, get: (r) => (isSweep(r) ? `${r.trials.length} runs` : sayMinutes((r.minutes * r.epoch) / r.epochs)) }, { name: "By", get: (r) => <Who id={r.by} /> }, { name: "Day", get: (r) => day(r.on) },
         ]} />
       </div>
@@ -107,7 +107,7 @@ export function Run_() {
       </div>
       <Panel of={ref("run", r.id)} title={r.model ? <Name of={ref("model", r.model)} /> : isGoing(r) ? "Its model comes when it ends" : "It made no model"}>
         {r.state === "running" && <Big n={sayMinutes(((r.epochs - r.epoch) * r.minutes) / r.epochs)}>left</Big>}
-        <Row name="Trait"><Name of={ref("trait", r.trait)} /></Row><Row name="By"><Who id={r.by} />{`, ${day(r.on)}`}</Row><Row name={isGoing(r) ? "So far" : "Took"}>{sayMinutes((r.minutes * r.epoch) / r.epochs)}</Row>
+        <Row name="Trait"><TraitOf id={r.trait} /></Row><Row name="By"><Who id={r.by} />{`, ${day(r.on)}`}</Row><Row name={isGoing(r) ? "So far" : "Took"}>{sayMinutes((r.minutes * r.epoch) / r.epochs)}</Row>
         <Section name="Split"><SideBar sides={countSides(sides)} /><Key all={SIDES.map((x) => [x, SIDE_HUES[x], countSides(sides)[x]])} /></Section>
         <Section name="Parameters">{choicesFor(p, r.subject, r).filter((c) => c.main).map((c) => <Row key={c.id} name={c.name}>{c.value}</Row>)}</Section>
       </Panel>
@@ -237,7 +237,7 @@ export function Models() {
       <div className="col">
         <Head states={states} />
         <List<Model> label="Model" rows={rows} refOf={(x) => ref("model", x.id)} states={states} hand={m.id} columns={[
-          { name: "Trait", get: (x) => <Name of={ref("trait", x.trait)} /> }, { name: "Score", get: (x) => <span className="with-bar"><Bar share={x.score} /><i>{x.score.toFixed(2)}</i></span> }, { name: "Learned from", n: true, get: (x) => { const n = learned(x); return n === null ? "" : count(n); } }, { name: "In use", get: (x) => (x.inUse ? "Yes" : "") }, { name: "Evaluation", get: (x) => standing(p, x) },
+          { name: "Trait", get: (x) => <TraitOf id={x.trait} /> }, { name: "Score", get: (x) => <span className="with-bar"><Bar share={x.score} /><i>{x.score.toFixed(2)}</i></span> }, { name: "Learned from", n: true, get: (x) => { const n = learned(x); return n === null ? "" : count(n); } }, { name: "In use", get: (x) => (x.inUse ? "Yes" : "") }, { name: "Evaluation", get: (x) => standing(p, x) },
         ]} />
       </div>
       <Panel of={ref("model", m.id)} picture={worst && <Picture id={worst.id} wide={420} subject={s.id}><Both p={p} id={worst.id} s={s} m={m} /></Picture>}>
@@ -284,7 +284,7 @@ export function Model_() {
           </>
         ) : <div className="none-yet">{m.state === "here" ? "No labeled image to judge it on" : "Its file cannot be read, so it cannot be judged"}</div>}
       </div>
-      <Panel of={ref("model", m.id)} title={<Name of={ref("trait", m.trait)} />}>
+      <Panel of={ref("model", m.id)} title={<TraitOf id={m.trait} />}>
         <div className="told col-told">{ofThing(states, ref("page", "data")).map((x) => <Says key={x.fills.name as string} s={x} plain />)}</div>
         {all.length > 0 && <Section name="Right on">{SIDES.map((x) => { const own = all.filter((y) => y.side === x); return own.length ? <div key={x} className="run-row"><span>{x}</span><i>{`${Math.round(rightOn(own) * 100)}%`}</i><Bar share={rightOn(own)} tone={SIDE_HUES[x]} /></div> : null; })}{agree !== null && <div className="run-row"><span>Two people</span><i>{`${Math.round(agree * 100)}%`}</i><Bar share={agree} tone="#a3a3a0" /></div>}</Section>}
         {errors > 0 && <Section name={`Where its ${count(errors)} errors are`}>{groups.filter(([, x]) => x.length > 1).flatMap(([, x]) => x).map(([name, n, of]) => <div key={`${of.kind}${of.id}`} className="run-row"><Name of={of}>{name}</Name><i>{count(n)}</i><Bar share={n / errors} /></div>)}</Section>}

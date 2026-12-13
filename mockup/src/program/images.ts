@@ -28,6 +28,7 @@ export function whereOf(id: string): [string, number] {
 /** The plants an image of a capture shows, before anyone matched it to another. From the air an image
  *  shows the dozen plants under it; on the ground it shows the next plant of the row, or the next few. */
 export function plantsOn(c: Capture, i: number): string[] {
+  if (c.within) return c.within[i];
   const at = c.from === "drone" ? Math.floor((i / c.count) * c.plants.length) : Math.floor(i / c.sides) * c.each;
   return c.plants.slice(at, at + c.each);
 }
@@ -55,14 +56,8 @@ export function imageAt(p: Program, c: Capture, i: number): Image {
   const plants = note.unmatched ? [] : note.plant ? [note.plant.id] : c.taken ? shown.filter(Boolean) : shown;
   const sample = p.samples.length && c.from === "lab" ? (p.samples.find((s) => s.capture === c.id && s.i === i)?.id ?? null) : null;
   const plot = c.taken ? String(c.taken[i].plot) : c.match === "file name" ? shown[0].split("-")[1] : null;
-  const serial = plot ? `${plot.padStart(3, "0")}${"ab"[i % c.sides]}` : `${PREFIX[c.from]}${String(i + 1).padStart(4, "0")}`;
-  return { id, capture: c.id, i, name: `${serial}.jpg`, plants, shows: shown, sample, note, photo: p.photos.get(id) ?? null };
-}
-
-export function imageOf(p: Program, id: string): Image | null {
-  const [of, i] = whereOf(id);
-  const capture = p.captures.find((c) => c.id === of);
-  return capture && i >= 0 && i < capture.count ? imageAt(p, capture, i) : null;
+  const serial = c.within ? `Area ${i + 1}` : plot ? `${plot.padStart(3, "0")}${"ab"[i % c.sides]}` : `${PREFIX[c.from]}${String(i + 1).padStart(4, "0")}`;
+  return { id, capture: c.id, i, name: c.within ? serial : `${serial}.jpg`, plants, shows: shown, sample, note, photo: p.photos.get(id) ?? null };
 }
 
 export const cameraOf = (id: string, name: string, size: [number, number]): Camera => ({ id, name, size, known: true });

@@ -1,9 +1,9 @@
 import { useState } from "react";
 
 import { go } from "../app/store";
-import { propose } from "../canvas/edit";
+import { propose, complete, unruled } from "../canvas/edit";
 import { front } from "../canvas/view";
-import { day, index, orchardName, type Program, type Subject, whereOf, withCrop, cropOn } from "../program";
+import { day, index, orchardName, type Program, type Subject, whereOf, withCrop, showing } from "../program";
 import { Asks, Form, Ticks, Ways } from "../ui/Form";
 import { count, several } from "../words";
 import { done, useAbout } from "./kit";
@@ -17,6 +17,20 @@ function unlabeled(p: Program, subject: string, capture: string): number[] {
   return open.filter((_, i) => i % every === 0).slice(0, 60);
 }
 
+/** What becomes of what still waits for a person on an image that is said to be done: one answer for all of it. */
+export function CompleteForm() {
+  const f = front();
+  if (!f) return null;
+  const waits = unruled(f);
+  const drew = waits.filter((y) => y.layer.kind === "labels").length;
+  return (
+    <Form title="Complete" wide={420}>
+      <p>{`${several(waits.length, drew === waits.length ? "label" : "proposal")} of TCIP Agent on this image ${waits.length === 1 ? "is" : "are"} not reviewed`}</p>
+      <div className="pair answers-all"><button type="button" className="cmd main" onClick={done(() => complete("Accepted"))}><span>Accept all</span></button><button type="button" className="cmd" onClick={done(() => complete("Rejected"))}><span>Reject all</span></button></div>
+    </Form>
+  );
+}
+
 /** Ask the agent to propose labels, on the image in hand or on whole dates. */
 export function AutoAnnotate() {
   const { p, here, on, v } = useAbout();
@@ -24,11 +38,11 @@ export function AutoAnnotate() {
   const image = on?.kind === "image" ? on.id : f?.image.id;
   const at = whereOf(image ?? "-0");
   const scene = index(p).capture.get(at[0])?.scene;
-  const subjects = p.subjects.filter((s: Subject) => (image ? s.scene === scene : v.captures.some((c) => c.scene === s.scene)));
+  const subjects = p.subjects.filter((s: Subject) => (image ? s.scene === scene : [...v.captures, ...v.maps].some((c) => c.scene === s.scene)));
   const [subject, setSubject] = useState(f?.s.id ?? subjects[0]?.id ?? "");
   const [days, setDays] = useState<string[]>(on?.kind === "capture" ? [on.id] : []);
   const s = index(p).subject.get(subject);
-  const dates = v.captures.filter((c) => c.scene === s?.scene && cropOn(p, c) === s?.crop).sort((a, b) => (a.day < b.day ? 1 : -1));
+  const dates = (s ? showing(p, s).filter((c) => v.captures.includes(c) || v.maps.includes(c)) : []).sort((a, b) => (a.day < b.day ? 1 : -1));
   const picks = image ? [{ capture: at[0], images: [at[1]] }] : days.map((capture) => ({ capture, images: unlabeled(p, subject, capture) })).filter((x) => x.images.length);
   const n = picks.reduce((k, x) => k + x.images.length, 0);
   const why = !s ? "Add a subject first" : !image && !days.length ? "Pick a date first" : !n ? "Every image of it is labeled" : null;

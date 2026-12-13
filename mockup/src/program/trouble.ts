@@ -93,7 +93,7 @@ function onTheGround(p: Program, names: Names): void {
   raster("point-cloud-fl1-o3", { here: false, map: null });
   raster("point-cloud-fl4-o3", { redone: "2026-11-04", off: 0.8 });
   raster("point-cloud-fl4-o2", { map: null });
-  p.rasters.push({ ...p.rasters[0], id: "orthomosaic-fl6-o8", flight: "fl6", orchard: "o8", day: "2026-08-27", here: true, gaps: [], off: 0.04, done: [] });
+  p.rasters.push({ ...p.rasters[0], id: "orthomosaic-fl6-o8", flight: "fl6", orchard: "o8", day: "2026-08-27", here: true, gaps: [], off: 0.04 });
   changed(p.flights, "fl6", { orchards: ["o4", "o8"], outside: some("o4", 0, 25) });
 }
 

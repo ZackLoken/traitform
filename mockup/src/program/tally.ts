@@ -66,7 +66,7 @@ export const queueOf = worked("queue", (p): Waiting[] => {
   const all: Waiting[] = [];
   const add = (image: string, subject: string, why: string, sure: number) => { if (!all.some((x) => x.image === image)) all.push({ image, subject, why, sure }); };
   for (const l of p.labelings) if (l.second?.open) l.images.slice(0, l.second.open).forEach((i, k) => add(`${l.capture}-${i + 1}`, l.subject, "Labeled differently", k / 1000));
-  for (const l of p.labelings) if (l.asked?.by === p.me) l.images.slice(0, l.asked.images).forEach((i, k) => { if (!l.asked?.said?.[i]) add(`${l.capture}-${i + 1}`, l.subject, "Asked of you", k / 1000); });
+  for (const l of p.labelings) if (l.asked?.by === p.me) l.images.slice(0, l.asked.images).forEach((i, k) => { if (!l.asked?.said?.[i] && !l.asked?.done?.includes(i)) add(`${l.capture}-${i + 1}`, l.subject, "Asked of you", k / 1000); });
   for (const f of p.flags) if (!f.resolved) add(f.image, p.subjects.find((s) => f.shape?.includes(`-${s.id}-`))?.id ?? subjectHere(p, f.image), "Flagged", 0.1);
   for (const q of p.proposals) if (!q.removed) for (const i of q.images) add(`${q.capture}-${i + 1}`, q.subject, "Proposals", 0.2);
   if (p.queue) {

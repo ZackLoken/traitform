@@ -18,7 +18,7 @@ export function pictureOf(p: Program, id: string, wide: number): HTMLCanvasEleme
   const image = imageOf(p, id);
   const c = image && index(p).capture.get(image.capture);
   if (!image || !c) return null;
-  const [w, h] = index(p).camera.get(c.camera)?.size ?? [3200, 2400];
+  const [w, h] = sizeOfImage(p, image);
   const canvas = document.createElement("canvas");
   canvas.width = wide;
   canvas.height = Math.round((wide * h) / w);

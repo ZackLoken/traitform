@@ -66,7 +66,7 @@ export function seenOn(p: Program, c: Capture, image: Image, s: Subject): Seen {
     const own = image.photo.shapes.filter((x) => x.subject === s.id);
     return { n: own.length, by: s.values.map((v) => own.filter((x) => x.value === v.name).length) };
   }
-  const plants = shownOn(p, image).filter((x) => x.state !== "dead");
+  const plants = shownOn(p, image).filter((x) => x.state !== "dead" && (!c.within || x.crop === s.crop));
   const all = plants.map((plant, k) => onePlant(p, c, image, s, plant, k));
   return { n: all.reduce((t, x) => t + x.n, 0), by: s.values.map((_, i) => all.reduce((t, x) => t + (x.by[i] ?? 0), 0)) };
 }
@@ -117,7 +117,7 @@ function onePlant(p: Program, c: Capture, image: Image, s: Subject, plant: Plant
     const has = rated ? onePlant(p, c, image, rated, plant, at).by[0] === 0 : truthOf(p, there, plant, year) > 0;
     return whole(has ? 1 + Math.floor(noise(seed(plant.id), 5) * 3) : 0);
   }
-  if (s.scene === "leaf") return whole(1);
+  if (s.scene === "leaf" || s.scene === "mosaic") return whole(1);
   return whole(9 + Math.floor(noise(seed(image.id), 3) * 4));
 }
 

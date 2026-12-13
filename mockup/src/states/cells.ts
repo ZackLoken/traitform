@@ -1,6 +1,6 @@
 import type { Here, To } from "../app/here";
 import { cellOf, PARTS } from "../design";
-import { index, type Program, shownFirst, trainable, whereOf, yearsOf, grows } from "../program";
+import { index, type Program, shownFirst, trainable, whereOf, yearsOf, grows, showing } from "../program";
 import { queueOf, resultOf } from "../program";
 import type { Fills } from "../words";
 import { type State, statesOn, wordsOf } from ".";
@@ -29,7 +29,7 @@ function* addresses(p: Program, page: string): Generator<To> {
       const ids = [...shownFirst(p), ...queueOf(p).slice(0, 80).map((w) => w.image), ...[...p.notes.keys()].filter((id) => Object.keys(p.notes.get(id) ?? {}).some((k) => ["labels", "changed"].includes(k))), ...p.flags.map((f) => f.image), ...p.labelings.flatMap((l) => l.images.filter((_, i) => i % 9 === 0 || i > l.completed - 2).slice(0, 12).map((i) => `${l.capture}-${i + 1}`)),
         ...p.captures.flatMap((c) => [2, 41, c.count - 2].map((i) => `${c.id}-${i + 1}`))];
       for (const of of ids) for (const at of [undefined, "2", "3", "5", "28", "29", "30", "31", "32", "33"]) yield { page, of, at };
-      for (const s of p.subjects) for (const c of p.captures.filter((x) => x.scene === s.scene)) yield { page, of: `${c.id}-${c.count - 1}`, subject: s.id };
+      for (const s of p.subjects) for (const c of showing(p, s)) yield { page, of: `${c.id}-${c.count - 1}`, subject: s.id };
       for (const s of p.subjects) for (const l of p.labelings.filter((x) => x.subject === s.id)) yield { page, of: `${l.capture}-${l.images[0] + 1}`, subject: s.id };
       yield* each(p.rasters.filter((r) => r.kind === "Orthomosaic")); return;
     }

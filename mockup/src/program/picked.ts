@@ -1,8 +1,8 @@
 import { index } from "./look-up";
-import type { Orchard, Plant, Program, Ref } from "./types";
+import type { Plant, Program, Ref } from "./types";
 import { ref } from "./types";
 
-/** Some plants of an orchard as a person picked them, and the areas an orthomosaic is completed by. */
+/** Some plants of an orchard as a person picked them. */
 
 /** Plot numbers as words that stay short: "3-40,55". */
 export function runsOf(plots: number[]): string {
@@ -29,13 +29,3 @@ export function plantsFor(p: Program, on: Ref | null): Plant[] {
   const plots = new Set(plotsOf(words));
   return (at.plantsIn.get(o) ?? []).filter((x) => plots.has(x.plot) && x.state !== "replaced");
 }
-
-/** A piece of an orchard: its number, and the rows and the places in them it holds. */
-export interface Area { n: number; row: [number, number]; col: [number, number] }
-/** The pieces an orthomosaic of an orchard is completed by. */
-export function areasOf(o: Orchard): Area[] {
-  const [down, across] = [Math.min(o.rows, 4), Math.min(o.perRow, 6)];
-  const part = (all: number, of: number, i: number): [number, number] => [Math.round((i * all) / of), Math.round(((i + 1) * all) / of) - 1];
-  return Array.from({ length: down * across }, (_, i) => ({ n: i + 1, row: part(o.rows, down, Math.floor(i / across)), col: part(o.perRow, across, i % across) }));
-}
-export const inArea = (a: Area, x: Plant): boolean => x.row >= a.row[0] && x.row <= a.row[1] && x.col >= a.col[0] && x.col <= a.col[1];

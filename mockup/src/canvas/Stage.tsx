@@ -3,11 +3,11 @@ import { type PointerEvent, useEffect, useMemo, useRef } from "react";
 
 import { useApp, WHOLE } from "../app/store";
 import { cannotOpen, colorOf, Drawing, Mark, topOf } from "../draw/Picture";
-import { index, type Item, lineOf, plotName, type Point, sizeOfImage } from "../program";
+import { index, type Item, lineOf, plotName, type Point, sizeOfImage, placeOn, plantsOf } from "../program";
 import { Sized } from "../ui/parts";
 import { setScale } from "./edit";
 import { areaOf, boundsOf, boxOf, middleOf } from "./geometry";
-import { clickAt, cursorAt, cutsOf, drawnItems, dropAll, letGo, press, pull } from "./hand";
+import { clickAt, cursorAt, cutsOf, drawnItems, dropAll, letGo, press, pull, canMove } from "./hand";
 import { type Front, tintsOf } from "./view";
 
 const points = (all: Point[]): string => all.map((x) => x.join(",")).join(" ");
@@ -81,9 +81,10 @@ export function Stage({ f, whole }: { f: Front; whole: string | null }) {
               <div className="photo" style={{ left, top, width: W * k, height: H * k }}>
                 {shut ? <span className="shut-picture">{shut}</span> : image.photo ? <img src={image.photo.url} alt="" draggable={false} /> : <Drawing id={image.id} wide={1600} />}
                 {!shut && <Still f={f} drawn={drawn} k={k} also={also} />}
-                {!shut && <Moving f={f} k={k} editing={editing} areas={at === "plants"} />}
+                {!shut && <Moving f={f} k={k} areas={at === "plants"} />}
               </div>
               {!shut && <Tags f={f} drawn={drawn} k={k} left={left} top={top} w={w} h={h} />}
+              {!shut && f.c.within && at === "plants" && plantsOf(p, image).map((x) => { const [a, b] = placeOn(p, image, x); return <span key={x.id} className="tag plot on" style={{ left: left + a * k, top: top + b * k }}>{x.plot}</span>; })}
               {!shut && image.plants.length > 1 && cutsOf(f).length > 0 && <Plots f={f} k={k} left={left} top={top} on={at === "plants"} />}
               {!shut && whole && <span className="tag whole" style={{ left: Math.max(12, left + 12), top: Math.max(12, top + 12) }}>{whole}</span>}
               {!shut && <Length left={left} top={top} k={k} w={w} h={h} />}
@@ -130,7 +131,7 @@ function Still({ f, drawn, k, also }: { f: Front; drawn: Item[]; k: number; also
   return useMemo(() => <svg viewBox={`0 0 ${W} ${H}`}>{drawn.filter((y) => y.x.id !== held).map((y) => ({ y, n: areaOf(y.x.at) })).sort((a, b) => b.n - a.n).map(({ y }) => <Mark key={y.x.id} x={y.x} color={tints.get(y.layer.id) ?? colorOf(f.s, y.x.value)} line={lineOf(y.layer, y.x)} px={1 / k} on={also.includes(y.x.id)} />)}</svg>, [drawn, held, k, also, W, H, f.s, tints]);
 }
 /** The shape in hand and what is being drawn, which follow the pointer. */
-function Moving({ f, k, editing, areas }: { f: Front; k: number; editing: string | null; areas: boolean }) {
+function Moving({ f, k, areas }: { f: Front; k: number; areas: boolean }) {
   const draft = useApp((x) => x.draft);
   const next = useApp((x) => x.canvas.next[f.s.id]);
   const snap = useApp((x) => x.canvas.tool === "Polygon");
@@ -143,8 +144,9 @@ function Moving({ f, k, editing, areas }: { f: Front; k: number; editing: string
   const cuts = draft?.kind === "areas" ? draft.cuts : cutsOf(f);
   return (
     <svg viewBox={`0 0 ${W} ${H}`}>
+      {f.c.within && plantsOf(f.p, f.image).map((x) => { const [a, b] = placeOn(f.p, f.image, x); return <path key={x.id} d={`M${a - 4 / k} ${b}h${8 / k}M${a} ${b - 4 / k}v${8 / k}`} stroke="#fff" strokeOpacity={0.7} strokeWidth={1} vectorEffect="non-scaling-stroke" />; })}
       {f.image.plants.length > 1 && cuts.map((c, i) => <line key={i} x1={c * W} x2={c * W} y1={0} y2={H} stroke="#fff" strokeOpacity={areas ? 0.95 : 0.4} strokeWidth={areas ? 2.5 : 1} strokeDasharray={areas ? undefined : "6 6"} vectorEffect="non-scaling-stroke" />)}
-      {item && x && <Mark x={x} color={colorOf(s, x.value)} line={lineOf(item.layer, item.x)} px={1 / k} on held={item.layer.kind === "labels" || editing === x.id} />}
+      {item && x && <Mark x={x} color={colorOf(s, x.value)} line={lineOf(item.layer, item.x)} px={1 / k} on held={canMove(f, item)} />}
       {draft?.kind === "box" && (() => { const [a, b, c, d] = boxOf(draft.a, draft.b); return <rect x={a} y={b} width={c} height={d} {...line} fill={color} fillOpacity={0.16} />; })()}
       {draft?.kind === "free" && <polyline points={points(draft.points)} {...line} />}
       {draft?.kind === "polygon" && <><polyline points={points([...draft.points, draft.to])} {...line} />{draft.points.map(corner)}{snap && <circle cx={draft.to[0]} cy={draft.to[1]} r={2.5 / k} fill={color} />}</>}

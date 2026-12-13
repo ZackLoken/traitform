@@ -31,6 +31,8 @@ export function Shot({ id }: { id: string }) {
   if (!c) return null;
   return <span className="pic-name"><Name of={ref("image", id)} /><i>{`${day(c.day)}${p.orchards.length > 1 ? `, ${orchardName(p, c.orchard)}` : ""}`}</i></span>;
 }
+/** The trait a run or a model is for. One of a thing that is only outlined is for none. */
+export const TraitOf = ({ id }: { id: string }) => (id ? <Name of={ref("trait", id)} /> : <span className="faint">No trait</span>);
 export const Who = ({ id }: { id: string }) => { const p = useApp((s) => s.program); return id === "agent" ? <Link to={{ page: "project/plan" }}>{personName(p, id)}</Link> : <Name of={ref("person", id)} />; };
 
 /** A command as a button. One that cannot act says why on hover and on focus; one that can never apply is not there. */

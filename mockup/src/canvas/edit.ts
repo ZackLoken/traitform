@@ -1,6 +1,6 @@
 import { act } from "../app/act";
-import { go, turn, useApp } from "../app/store";
-import { answersOn, askedOf, type Area, areasOf, inArea, type Raster, type Capture, type Edited, type Flag, type Image, imageAt, imageId, index, isOpen, type Item, type Labeling, openFlag, type Point, type Program, queueOf, ref, type Ruling, type Shape, type Subject, subjectName, wholeValue } from "../program";
+import { go, turn, useApp, ask } from "../app/store";
+import { answersOn, askedOf, type Capture, type Edited, type Flag, type Image, imageAt, imageId, isOpen, type Item, type Labeling, openFlag, type Point, type Program, queueOf, ref, type Ruling, type Shape, type Subject, subjectName, wholeValue, drewAlike, isApart, shapesOn } from "../program";
 import { areaOf, around, type At, cutBy } from "./geometry";
 import { type Front, front, heldTo, openWaiting, paint, pickTool } from "./view";
 
@@ -11,6 +11,7 @@ const ruling = (what: Ruling["what"], p: Program): Ruling => ({ what, by: p.me ?
 let made = 0;
 const newId = (f: Front): string => `n-${f.image.id}-${f.s.id}-${(made += 1)}`;
 
+const isFor = (l: Labeling, f: Front): boolean => l.capture === f.c.id && l.subject === f.s.id;
 /** The labelings with an image among them, and today's version of the one it is in. */
 function holding(p: Program, c: Capture, image: Image, s: Subject, whole: boolean, reviewed = false): Labeling[] {
   const by = p.me ?? "";
@@ -28,6 +29,7 @@ function holding(p: Program, c: Capture, image: Image, s: Subject, whole: boolea
 /** The program's parts with an image's labels, rulings or whole value written over. */
 function over(f: Front, more: Edited): Partial<Program> {
   const { p, c, image, s } = f;
+  if (more.labels && askedOf(p, image, s)) return { labelings: p.labelings.map((l) => (isFor(l, f) && l.asked ? { ...l, asked: { ...l.asked, drew: { ...l.asked.drew, [image.i]: more.labels as Shape[] } } } : l)) };
   const key = `${image.id}/${s.id}`;
   const was = p.edited.get(key);
   const edited = new Map(p.edited).set(key, { ...was, ...more, ruled: more.ruled || was?.ruled ? { ...was?.ruled, ...more.ruled } : undefined });
@@ -91,7 +93,7 @@ export function setValue(value: string): void {
 /** An image of a labeling that two people differ on leaves those that wait, once it has one answer. */
 function settled(all: Labeling[], f: Front): Labeling[] {
   return all.map((l) => {
-    const at = l.capture === f.c.id && l.subject === f.s.id ? l.images.indexOf(f.image.i) : -1;
+    const at = isFor(l, f) ? l.images.indexOf(f.image.i) : -1;
     if (at < 0 || !l.second?.open || at >= l.second.open) return l;
     const images = [...l.images];
     const last = l.second.open - 1;
@@ -110,16 +112,24 @@ function nextDiffering(f: Front): void {
 }
 /** Give one's own answer on an image someone else rated. With the last of them the two are laid side by side, those that differ first. */
 function answer(f: Front, value: string): void {
-  act((n) => (n === 1 ? `Gave ${f.s.values.find((v) => v.id === value)?.name} to` : `Rated ${n} images, the last one`), ref("image", f.image.id), (p) => ({ labelings: p.labelings.map((l) => {
-    if (l.capture !== f.c.id || l.subject !== f.s.id || !l.asked) return l;
-    const asked = { ...l.asked, said: { ...l.asked.said, [f.image.i]: value } };
-    const own = l.images.slice(0, asked.images);
-    if (own.some((i) => !asked.said[i])) return { ...l, asked };
-    const apart = own.filter((i) => f.s.values[wholeValue(p, f.c, imageAt(p, f.c, i), f.s, null)]?.id !== asked.said[i]);
-    return { ...l, images: [...apart, ...l.images.filter((i) => !apart.includes(i))], asked: undefined, second: { by: asked.by, images: own.length, differ: apart.length, open: apart.length, said: asked.said } };
-  }) }), `rated ${f.s.id}`);
-  const l = useApp.getState().program.labelings.find((x) => x.capture === f.c.id && x.subject === f.s.id);
-  const left = l?.asked ? l.images.slice(0, l.asked.images).filter((i) => !l.asked?.said?.[i]).sort((a, b) => a - b) : [];
+  act((n) => (n === 1 ? `Gave ${f.s.values.find((v) => v.id === value)?.name} to` : `Rated ${n} images, the last one`), ref("image", f.image.id), (p) => ({ labelings: p.labelings.map((l) => (isFor(l, f) && l.asked ? beside(p, f, l, { ...l.asked, said: { ...l.asked.said, [f.image.i]: value } }) : l)) }), `rated ${f.s.id}`);
+  toNextAsked(f);
+}
+const answered = (asked: NonNullable<Labeling["asked"]>, i: number): boolean => !!asked.said?.[i] || !!asked.done?.includes(i);
+/** A labeling with what a second person gave so far. With the last of their images the two are laid side by side, those that differ first. */
+function beside(p: Program, f: Front, l: Labeling, asked: NonNullable<Labeling["asked"]>): Labeling {
+  const own = l.images.slice(0, asked.images);
+  if (own.some((i) => !answered(asked, i))) return { ...l, asked };
+  /** The first person's labels, which the second one is not shown. */
+  const first = { ...p, labelings: p.labelings.map((x) => (x.id === l.id ? { ...x, asked: undefined } : x)) };
+  const apart = own.filter((i) => { const image = imageAt(p, f.c, i); return f.whole ? f.s.values[wholeValue(first, f.c, image, f.s, null)]?.id !== asked.said?.[i] : !drewAlike(shapesOn(first, f.c, image, f.s).labels, asked.drew?.[i] ?? []); });
+  return { ...l, images: [...apart, ...l.images.filter((i) => !apart.includes(i))], asked: undefined, second: { by: asked.by, images: own.length, differ: apart.length, open: apart.length, said: asked.said, drew: asked.drew } };
+}
+/** Go on to the next image a person was asked to label by themselves. */
+function toNextAsked(f: Front): void {
+  const l = useApp.getState().program.labelings.find((x) => isFor(x, f));
+  const asked = l?.asked;
+  const left = asked ? l.images.slice(0, asked.images).filter((i) => !answered(asked, i)).sort((a, b) => a - b) : [];
   const next = left.find((i) => i > f.image.i) ?? left[0];
   const { by, find } = useApp.getState().here;
   if (next !== undefined) go({ page: "annotate/image", of: imageId(f.c.id, next), subject: f.s.id, by, find });
@@ -138,7 +148,7 @@ export function rate(value: string, ruled?: Edited["ruled"]): void {
   }, `rated ${f.s.id}`);
   if (settling) nextDiffering(f);
 }
-const answersFor = (l: Labeling, f: Front): boolean => l.capture === f.c.id && l.subject === f.s.id && l.images.slice(0, l.second?.open ?? 0).includes(f.image.i);
+const answersFor = (l: Labeling, f: Front): boolean => isFor(l, f) && isApart(l, f.image.i);
 /** Settle an image on one of two people's answers, or every image they still differ on. */
 export function settle(by: "first" | "second", all: boolean): void {
   const f = front();
@@ -147,7 +157,7 @@ export function settle(by: "first" | "second", all: boolean): void {
   const ids = all ? l.images.slice(0, l.second.open) : [f.image.i];
   act(all ? `Settled ${ids.length} images of` : "Settled", all ? ref("labeling", l.id) : ref("image", f.image.id), (p) => {
     const edited = new Map(p.edited);
-    for (const i of ids) { const key = `${imageId(f.c.id, i)}/${f.s.id}`; const pair = answersOn(p, l, i); if (pair) edited.set(key, { ...edited.get(key), whole: pair[by === "first" ? 0 : 1] }); }
+    for (const i of ids) { const key = `${imageId(f.c.id, i)}/${f.s.id}`; const pair = answersOn(p, l, i); if (pair) edited.set(key, { ...edited.get(key), whole: pair[by === "first" ? 0 : 1] }); else if (by === "second") edited.set(key, { ...edited.get(key), labels: l.second?.drew?.[i] ?? [] }); }
     return { edited, labelings: all ? p.labelings.map((x) => (x.id === l.id ? { ...x, second: x.second && { ...x.second, open: 0 } } : x)) : settled(p.labelings, f) };
   });
   nextDiffering(f);
@@ -228,41 +238,32 @@ export function isCompleted({ p, c, image, s }: Front): boolean {
   const at = l ? l.images.indexOf(image.i) : -1;
   return !!l && at >= 0 && at < l.completed && !l.byAgent.includes(image.i);
 }
-/** The orthomosaic on the canvas, with the area of it in hand. */
-export function mosaicNow(): { r: Raster; all: Area[]; area: Area } | null {
-  const { program: p, here } = useApp.getState();
-  const r = here.page === "annotate/image" ? index(p).raster.get(here.of ?? "") : undefined;
-  const o = r && index(p).orchard.get(r.orchard);
-  if (!r || !o) return null;
-  const all = areasOf(o);
-  const x = index(p).plant.get(here.at ?? "");
-  const area = all.find((a) => (x ? inArea(a, x) : `area-${a.n}` === here.at)) ?? all.find((a) => !r.done.includes(a.n)) ?? all[0];
-  return { r, all, area };
-}
-/** Say the area in hand is done and go on to the next one. Returns false where no orthomosaic is on the canvas. */
-function completeArea(): boolean {
-  const on = mosaicNow();
-  if (!on) return false;
-  const { r, all, area } = on;
-  if (!r.done.includes(area.n)) act((n) => (n === 1 ? "Completed an area of" : `Completed ${n} areas of`), ref("raster", r.id), (p) => ({ rasters: p.rasters.map((x) => (x.id === r.id ? { ...x, done: [...x.done, area.n] } : x)) }), `areas of ${r.id}`);
-  const next = [...all.slice(area.n), ...all].find((a) => a.n !== area.n && !r.done.includes(a.n));
-  if (next) turn({ at: `area-${next.n}` }, true);
-  return true;
-}
-/** Say the image is done and go on to the next one that is not. */
-export function complete(): void {
-  if (completeArea()) return;
+/** What the agent offers or wrote on an image and nobody has ruled on. A model's predictions are no offer: they stay whether or not the image is done. */
+export const unruled = (f: Front): Item[] => f.items.filter((y) => isOpen(y) && (y.layer.kind === "labels" || y.layer.kind === "proposals"));
+/** Say the image is done and go on to the next one that is not. Where something still waits for a person it asks once what becomes of all of it. */
+export function complete(all?: Ruling["what"]): void {
   const f = front();
   if (!f) return;
+  if (askedOf(f.p, f.image, f.s)) {
+    act((n) => (n === 1 ? "Completed" : `Completed ${n} images, the last one`), ref("image", f.image.id), (p) => ({ labelings: p.labelings.map((l) => (isFor(l, f) && l.asked ? beside(p, f, l, { ...l.asked, done: [...new Set([...(l.asked.done ?? []), f.image.i])] }) : l)) }), `completed ${f.s.id}`);
+    toNextAsked(f);
+    return;
+  }
+  const waits = isCompleted(f) ? [] : unruled(f);
+  if (f.whole && waits.length && all === "Accepted") { rate(waits[0].x.value ?? "", { [waits[0].x.id]: ruling("Accepted", f.p) }); return; }
+  if (waits.length && !all) { ask("Complete", [ref("image", f.image.id)]); return; }
+  const settling = f.p.labelings.some((l) => answersFor(l, f));
   const { p, c, image, s } = f;
   const l = p.labelings.find((x) => x.capture === c.id && x.subject === s.id);
   const at = l ? l.images.indexOf(image.i) : -1;
-  if (!isCompleted(f)) act((n) => (n === 1 ? "Completed" : `Completed ${n} images, the last one`), ref("image", image.id), () => {
-    const open = labelsOf(f).some((x) => x.by === "agent" && !x.review);
-    const more = at < 0 || open ? over(f, { labels: labelsOf(f).map((x) => (x.by === "agent" && !x.review ? { ...x, review: ruling("Accepted", p) } : x)) }) : {};
-    const labelings = (more.labelings ?? p.labelings).map((x) => { if (x.capture !== c.id || x.subject !== s.id || (l && at >= 0 && at < l.completed)) return x; const images = x.images.filter((i) => i !== image.i); images.splice(x.completed, 0, image.i); return { ...x, images, completed: x.completed + 1 }; });
+  if (!isCompleted(f) || settling) act((n) => (n === 1 ? "Completed" : `Completed ${n} ${c.within ? "areas" : "images"}, the last one`), ref("image", image.id), () => {
+    const offered = waits.filter((y) => y.layer.kind === "proposals");
+    const kept = labelsOf(f).flatMap((x) => (!waits.some((y) => y.x.id === x.id) ? [x] : all === "Accepted" ? [{ ...x, review: ruling("Accepted", p) }] : []));
+    const more = at < 0 || waits.length ? over(f, { labels: [...kept, ...(all === "Accepted" ? offered.map((y) => taken(p, y.x)) : [])], ...(offered.length ? { ruled: Object.fromEntries(offered.map((y) => [y.x.id, ruling(all ?? "Rejected", p)])) } : {}) }) : {};
+    const labelings = settled(more.labelings ?? p.labelings, f).map((x) => { if (x.capture !== c.id || x.subject !== s.id || (l && at >= 0 && at < l.completed)) return x; const images = x.images.filter((i) => i !== image.i); images.splice(x.completed, 0, image.i); return { ...x, images, completed: x.completed + 1 }; });
     return { ...more, labelings };
   }, `completed ${s.id}`);
+  if (settling) { nextDiffering(f); return; }
   const { here, program } = useApp.getState();
   if (here.by === "queue") {
     const all = queueOf(program).filter((x) => !here.find || x.why === here.find);

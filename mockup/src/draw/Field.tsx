@@ -24,7 +24,7 @@ interface Paint {
   /** A plain picture of the orchard: nothing in it moves. */
   still?: boolean;
   near?: string;
-  /** The pieces it is completed by: which are done, and the one in hand, which is brought near. */
+  /** The pieces it is completed by: which are done, and the one in hand. */
   areas?: { all: Area[]; done: number[]; on: number; onArea: (n: number) => void };
   /** Whether a drag picks plants, and what it picked. A plant clicked is picked by itself. */
   onSome?: (plots: number[]) => void;
@@ -51,14 +51,12 @@ function Map_({ w, h, paint }: { w: number; h: number; paint: Paint }) {
   const drag = useRef<{ x: number; y: number; moved: number } | null>(null);
   const [box, setBox] = useState<{ a: [number, number]; b: [number, number] } | null>(null);
   const cornersOf = useCallback((a: Area): [[number, number], [number, number]] => { const [p1, p2] = [place(a.row[0], a.col[0]), place(a.row[1], a.col[1])]; const [dx, dy] = turned ? [ay / 2, ax / 2] : [ax / 2, ay / 2]; return [[p1[0] - dx, p1[1] - dy], [p2[0] + dx, p2[1] + dy]]; }, [place, turned, ax, ay]);
-  const area = areas?.all.find((a) => a.n === areas.on);
   useEffect(() => {
     const on = near ? spots.find((s) => s.x.id === near) : undefined;
-    if (!on && area) { const [[x0, y0], [x1, y1]] = cornersOf(area); const k = Math.max(fit.k, Math.min(90, Math.min((w - 30) / (x1 - x0), (h - 60) / (y1 - y0)))); setView({ k, x: w / 2 - ((x0 + x1) / 2) * k, y: h / 2 - ((y0 + y1) / 2) * k }); return; }
     if (!on) { setView(fit); return; }
     const k = Math.max(fit.k, Math.min(w, h) / (Math.max(ax, ay) * 9));
     setView({ k, x: w / 2 - on.at[0] * k, y: h / 2 - on.at[1] * k });
-  }, [fit, near, spots, w, h, ax, ay, areas?.on]);
+  }, [fit, near, spots, w, h, ax, ay]);
 
   useLayoutEffect(() => {
     const el = canvas.current as HTMLCanvasElement;
@@ -130,12 +128,12 @@ function Map_({ w, h, paint }: { w: number; h: number; paint: Paint }) {
           if (d) { const [dx, dy] = [e.clientX - d.x, e.clientY - d.y]; d.moved += Math.abs(dx) + Math.abs(dy); d.x = e.clientX; d.y = e.clientY; if (onSome) { const q = spot(e); setBox((b) => b && { a: b.a, b: q }); return; } if (d.moved > 4 && view.k > fit.k) setView((v) => ({ ...v, x: v.x + dx, y: v.y + dy })); return; }
           setOver(under(e));
         }}
-        onPointerUp={(e) => { const d = drag.current; drag.current = null; setBox(null); if (d && d.moved > 4 && onSome) { if (some?.length) onSome((some ?? []).map((s) => s.x.plot)); return; } if (d && d.moved <= 4) { const s = under(e); if (s) onPick?.(s.x); else if (areas) { const q = spot(e as React.PointerEvent); const a = areas.all.find((y) => { const [m, n] = cornersOf(y); return q[0] >= m[0] && q[0] <= n[0] && q[1] >= m[1] && q[1] <= n[1]; }); if (a) areas.onArea(a.n); } } }}
+        onPointerUp={(e) => { const d = drag.current; drag.current = null; setBox(null); if (d && d.moved > 4 && onSome) { if (some?.length) onSome((some ?? []).map((s) => s.x.plot)); return; } if (d && d.moved <= 4) { const s = under(e); if (s && onPick) onPick(s.x); else if (areas) { const q = spot(e as React.PointerEvent); const a = areas.all.find((y) => { const [m, n] = cornersOf(y); return q[0] >= m[0] && q[0] <= n[0] && q[1] >= m[1] && q[1] <= n[1]; }); if (a) areas.onArea(a.n); } } }}
         onPointerLeave={() => setOver(null)}
       />
       {(areas || box) && (
         <svg width={w} height={h} className="plot over">
-          {areas?.all.map((a) => { const [m, n] = cornersOf(a).map(onScreen); return <g key={a.n} className={`area ${a.n === areas.on ? "on" : ""} ${areas.done.includes(a.n) ? "done" : ""}`} data-area={a.n}><rect x={m[0]} y={m[1]} width={n[0] - m[0]} height={n[1] - m[1]} />{n[0] - m[0] > 46 && <text x={Math.max(8, m[0] + 8)} y={Math.max(18, m[1] + 18)} className="halo">{`Area ${a.n}${areas.done.includes(a.n) ? ", completed" : ""}`}</text>}</g>; })}
+          {areas?.all.map((a) => { const [m, n] = cornersOf(a).map(onScreen); return <g key={a.n} className={`area ${a.n === areas.on ? "on" : ""} ${areas.done.includes(a.n) ? "done" : ""}`} data-area={a.n}><rect x={m[0]} y={m[1]} width={n[0] - m[0]} height={n[1] - m[1]} />{n[0] - m[0] > 90 && <text x={Math.max(8, m[0] + 8)} y={Math.max(18, m[1] + 18)} className="halo">{`Area ${a.n}${areas.done.includes(a.n) ? ", completed" : ""}`}</text>}</g>; })}
           {box && <rect className="picks" x={onScreen([Math.min(box.a[0], box.b[0]), 0])[0]} y={onScreen([0, Math.min(box.a[1], box.b[1])])[1]} width={Math.abs(box.a[0] - box.b[0]) * view.k} height={Math.abs(box.a[1] - box.b[1]) * view.k} />}
         </svg>
       )}

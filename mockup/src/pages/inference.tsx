@@ -6,7 +6,7 @@ import { type Capture, choicesFor, day, foundIn, type Image, imageAt, imageId, i
 import { imagesIn, latest, lost, ofPage, readBy, readerIn, visitsFor, stepToModel } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Bar, Big, Head, List, needsFirst, Panel, Row, Table, useHand } from "../ui/parts";
-import { Link, Name, Says, Shot, Who } from "../ui/said";
+import { Link, Name, Says, Shot, Who, TraitOf } from "../ui/said";
 import { count } from "../words";
 import { Empty, Marks, useAll } from "./kit";
 import { Both, sayMinutes } from "./training";
@@ -97,7 +97,7 @@ export function NewInference() {
         <header className="head"><div className="head-row">
           <h1>{states.filter((x) => x.title).map((x) => <Says key={x.key} s={x} plain />)}</h1>
           <Menu label="Model" className="chip" face={<>{subjectName(p, m.subject)}<ChevronDown className="i" /></>}>{(close) => can.map((x) => <MenuItem key={x.id} name={modelName(p, x)} checked={x === m} onPick={() => { close(); turn({ of: x.id }); }} />)}</Menu>
-          <Name of={ref("trait", m.trait)} />
+          <TraitOf id={m.trait} />
         </div></header>
         <div className="short-list" style={{ height: 30 + captures.length * 34 }}><Table<Capture> label="Dates" rows={captures} keyOf={(c) => c.id} columns={[
           { name: "Date", get: (c) => <Name of={ref("capture", c.id)}>{day(c.day)}</Name> }, { name: "Orchard", get: (c) => <Name of={ref("orchard", c.orchard)}>{orchardName(p, c.orchard)}</Name> }, { name: "Read", get: (c) => <span className="with-bar"><Bar share={(read.get(c.id) ?? 0) / c.count} /><i>{count(read.get(c.id) ?? 0)}</i></span> },
@@ -132,7 +132,7 @@ export function Predictions() {
         <List<Inference> label="Predictions" rows={rows} refOf={(y) => ref("inference", y.id)} states={states} hand={x.id} columns={[{ name: "Dates", n: true, get: (y) => y.captures.length }, { name: "Found", n: true, get: (y) => count(foundIn(p, y.id).shapes) }, { name: "To an image", n: true, get: (y) => { const f = foundIn(p, y.id); return f.images ? (f.shapes / f.images).toFixed(1) : ""; } }]} />
       </div>
       <div className="col panel-col">
-        <div className="head-row"><h2><Name of={ref("model", m.id)} /></h2><Name of={ref("trait", x.trait)} /></div>
+        <div className="head-row"><h2><Name of={ref("model", m.id)} /></h2><TraitOf id={x.trait} /></div>
         <div className="told">{trust(x)}</div>
         {late.length ? <div className="found">{late.map((id) => <Found key={id} p={p} id={id} s={s} m={m} wide={460} />)}</div> : <div className="none-yet">Its images cannot be opened</div>}
       </div>

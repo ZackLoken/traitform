@@ -7,7 +7,7 @@ import {
   type Camera, type Capture, captureYear, type Dataset, day, type Flight, imageAt, imageId, imageOf, type ImageNote, index, nameOf, orchardName, personName, plotName, type Program, type Raster, ref, type Ref, type Sample, whereOf, yearOf,
 } from "../program";
 import { asksFor, imagesIn, lost, ofPage, ofThing, type State, firstStep } from "../states";
-import { Filtered, List, needsFirst, Panel, Row, Table, useHand } from "../ui/parts";
+import { Filtered, List, needsFirst, Panel, Row, useHand, Gallery } from "../ui/parts";
 import { Link, Name, Says, Shot } from "../ui/said";
 import { count, several } from "../words";
 import { Empty, Next, useAll } from "./kit";
@@ -69,7 +69,7 @@ export function Images() {
         {facts.map(line)}
         {lower.length > 0 && <div className="space" />}{lower.map(line)}
         {asks.length > 0 && <div className="space" />}{asks.map(line)}
-        {firstStep(p) && <><div className="space" /><h3>Next</h3><Next step={firstStep(p)} /></>}
+        {firstStep(p) && <><div className="space" /><h2 className="small-head">Next</h2><Next step={firstStep(p)} /></>}
       </nav>
       <div className="col">
         {(dataset || only || here.find) && <div className="head-row low">{(dataset || only) && <h1>{nameOf(p, dataset ? ref("dataset", dataset) : ref("capture", only as string))}</h1>}<Filtered />{by === "image" && <span className="soft">{count(ids.length)}</span>}</div>}
@@ -81,11 +81,7 @@ export function Images() {
         {by === "camera" && <List<Camera> label="Camera" rows={rows as Camera[]} refOf={(k) => ref("camera", k.id)} states={[]} hand={inHand?.id} columns={[{ name: "Image size", get: (k) => k.size.join(" × ") }, { name: "Images", n: true, get: (k) => count(imagesIn(v.captures.filter((c) => c.camera === k.id))) }]} />}
         {by === "sample" && <List<Sample> label="Sample" rows={rows as Sample[]} refOf={(s) => ref("sample", s.id)} states={[]} hand={inHand?.id} columns={[{ name: "Plant", get: (s) => (s.plant ? <Name of={ref("plant", s.plant)} /> : <span className="faint">None</span>) }, { name: "Accession", get: (s) => (s.accession ? <Name of={ref("accession", s.accession)} /> : <span className="faint">None</span>) }, { name: "Image", get: (s) => <Shot id={imageId(s.capture, s.i)} /> }]} />}
         {KINDS[by] && <List<Raster> label="Map" rows={rows as Raster[]} refOf={(r) => ref("raster", r.id)} states={states} hand={inHand?.id} columns={[{ name: "Detail", get: (r) => `${r.cm} cm` }, { name: "Map system", get: (r) => r.map ?? <span className="faint">Not stated</span> }, { name: "Flight", get: (r) => <Name of={ref("flight", r.flight)} /> }]} />}
-        {by === "image" && <Table<string> label="Images" rows={ids} keyOf={(x) => x} hand={at} onHand={(x) => turn({ at: x }, true)} onOpen={(x) => go({ page: "annotate/image", of: x })} tall={48} columns={[
-          { name: " ", w: 64, get: (id) => <Picture id={id} wide={96} /> }, { name: "Image", get: (id) => <Name of={ref("image", id)} /> }, { name: "Date", get: (id) => (p.notes.get(id)?.undated ? "None" : <Name of={ref("capture", whereOf(id)[0])} />) },
-          { name: "Plant", get: (id) => { const x = imageOf(p, id); return x && x.plants.length === 1 ? <Name of={ref("plant", x.plants[0])}>{plotName(index(p).plant.get(x.plants[0]) as never)}</Name> : x && x.plants.length ? several(x.plants.length, "plant") : <span className="faint">None</span>; } },
-          { name: "Camera", get: (id) => <Name of={ref("camera", capture.get(whereOf(id)[0])?.camera ?? "")} /> }, { name: "State", get: (id) => { const n = p.notes.get(id); return n ? <span className={n.unreadable || n.unmatched || n.undated ? "warn" : "soft"}>{saysOf(n)}</span> : ""; } },
-        ]} />}
+        {by === "image" && <Gallery<string> label="Images" all={ids} keyOf={(x) => x} hand={at} onHand={(x) => turn({ at: x }, true)} onOpen={(x) => go({ page: "annotate/image", of: x })} card={(id) => <><Picture id={id} wide={320} /><OneImage p={p} id={id} /></>} />}
       </div>
       {hand && (
         <Panel of={hand} picture={hand.kind === "image" ? <Picture id={hand.id} wide={420} /> : held ? <Picture id={imageId(held.id, Math.min(6, held.count - 1))} wide={420} /> : hand.kind === "dataset" && p.captures.some((c) => c.dataset === hand.id) ? <Picture id={firstOf(p.captures.filter((c) => c.dataset === hand.id).slice(-1)[0])} wide={420} /> : hand.kind === "camera" ? <Picture id={firstOf(p.captures.filter((c) => c.camera === hand.id).slice(-1)[0])} wide={420} /> : hand.kind === "raster" || hand.kind === "flight" ? <Field still mosaic={by !== "height" && by !== "cloud"} orchard={index(p).orchard.get(hand.kind === "raster" ? (index(p).raster.get(hand.id) as Raster).orchard : (index(p).flight.get(hand.id) as Flight).orchards[0]) as never} /> : hand.kind === "sample" ? <Picture id={imageId((index(p).sample.get(hand.id) as Sample).capture, (index(p).sample.get(hand.id) as Sample).i)} wide={420} /> : undefined}>
@@ -122,6 +118,13 @@ const words = (from: Capture["from"]): string => ({ hand: "Hand", "golf cart": "
 function spanOfDays(all: Capture[]): string {
   const days = all.map((c) => c.day).sort();
   return !days.length ? "" : days.length === 1 || days[0] === days[days.length - 1] ? day(days[0]) : `${day(days[0])} to ${day(days[days.length - 1])}`;
+}
+/** What is under a picture: its name and date, the plant it is of, and what is wrong with it. */
+function OneImage({ p, id }: { p: Program; id: string }) {
+  const image = imageOf(p, id);
+  const n = p.notes.get(id);
+  const wrong = n ? saysOf(n) : "";
+  return <div className="caption">{image && !n?.undated ? <Shot id={id} /> : <span className="pic-name"><Name of={ref("image", id)} /></span>}<span className={wrong ? (n?.unreadable || n?.unmatched || n?.undated ? "warn" : "soft") : ""}>{wrong || (image && (image.plants.length === 1 ? plotName(index(p).plant.get(image.plants[0]) as never) : image.plants.length ? several(image.plants.length, "plant") : "No plant"))}</span></div>;
 }
 function ImageRows({ p, id }: { p: Program; id: string }) {
   const image = imageAt(p, index(p).capture.get(whereOf(id)[0]) as Capture, whereOf(id)[1]);

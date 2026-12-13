@@ -47,15 +47,17 @@ function readBy(p: Program, t: Trait, m: Method): Map<string, number> {
 /** One number from one image. Null when the image holds nothing the trait is measured on. */
 export function measure(p: Program, t: Trait, c: Capture, image: Image, model: Model | null): number | null {
   const s = t.subject ? index(p).subject.get(t.subject) : undefined;
-  const plant = index(p).plant.get(image.plants[0] ?? "");
-  if (!s || !plant) return null;
+  if (!s) return null;
   const got = model ? foundOn(p, c, image, s, model) : toldOn(p, c, image, s);
-  const on = s.values.findIndex((v) => v.id === t.value);
-  if (t.kind === "date" || t.kind === "percent") return s.scene === "leaf" ? truthOf(p, t, plant, captureYear(p, c)) : got.n ? (got.by[on] / got.n) * 100 : null;
-  if (t.kind === "count" || (t.kind === "number" && !t.allowed)) return t.kind === "count" ? got.n : truthOf(p, t, plant, captureYear(p, c));
+  if (t.kind === "count") return got.n;
   if (t.kind === "presence") return got.n > 0 ? 1 : 0;
   if (t.kind === "rating") return got.n ? got.by.findIndex((n) => n > 0) + 1 : null;
   if (t.kind === "category") return got.n ? got.by.indexOf(Math.max(...got.by)) : null;
+  const plant = index(p).plant.get(image.plants[0] ?? "");
+  if (!plant) return null;
+  const on = s.values.findIndex((v) => v.id === t.value);
+  if (t.kind === "date" || t.kind === "percent") return s.scene === "leaf" ? truthOf(p, t, plant, captureYear(p, c)) : got.n ? (got.by[on] / got.n) * 100 : null;
+  if (t.kind === "number" && !t.allowed) return truthOf(p, t, plant, captureYear(p, c));
   return got.n ? truthOf(p, t, plant, captureYear(p, c)) * (1 + sizeError(image.id, model)) * (image.note.perMm ? scaleOf({ ...image, note: {} }, c) / image.note.perMm : 1) : null;
 }
 

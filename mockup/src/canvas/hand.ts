@@ -1,5 +1,5 @@
 import { turn, useApp } from "../app/store";
-import { type Item, type Point, type Shape, sizeOfImage } from "../program";
+import { type Item, type Point, type Shape, sizeOfImage, placeOn, plantsOf, type Plant } from "../program";
 import { cut, draw, reshape, setAreas } from "./edit";
 import { apart, areaOf, type At, boundsOf, boxOf, type Hold, holdOf, holds, inside, nearestSide, plainer, pulled } from "./geometry";
 import { type Front, front, hold, isOff, paint } from "./view";
@@ -12,8 +12,8 @@ let grip: Grip | null = null;
 const REACH = 6;
 /** The items that are drawn: those of the layers and values that are on, and the one in hand. */
 export const drawnItems = (f: Front, off: string[]): Item[] => f.items.filter((y) => y.x.id === f.item?.x.id || (!isOff(y.layer, off) && !off.includes(y.x.value ?? "") && y.x.review?.what !== "Rejected"));
-/** Whether a hand can change an item where it lies: a label, or an offer that is being changed. */
-export const canMove = (f: Front, y: Item | undefined): y is Item => !!y && !f.whole && f.image.note.labels !== "not loaded" && (y.layer.kind === "labels" || useApp.getState().canvas.editing === y.x.id);
+/** Whether a hand can change an item where it lies: anything in front but what an earlier version or another person drew. */
+export const canMove = (f: Front, y: Item | undefined): y is Item => !!y && !f.whole && f.image.note.labels !== "not loaded" && y.layer.kind !== "earlier";
 /** The items under a point, the smallest first. */
 function under(f: Front, q: Point, k: number): Item[] {
   return drawnItems(f, useApp.getState().canvas.off).filter((y) => holds(y.x.at, q, REACH / k / 2)).map((y) => ({ y, n: areaOf(y.x.at) })).sort((a, b) => a.n - b.n).map(({ y }) => y);
@@ -31,7 +31,7 @@ function snapped(f: Front, q: Point, k: number): Point {
   return near.length ? near.reduce((m, p) => (apart(p, q) < apart(m, q) - 2 / k ? p : m)) : q;
 }
 /** Where the ground of each plant on an image of several ends, as shares of its width. */
-export const cutsOf = (f: Front): number[] => f.image.note.cuts ?? f.image.plants.slice(1).map((_, i) => (i + 1) / f.image.plants.length);
+export const cutsOf = (f: Front): number[] => f.c.within ? [] : f.image.note.cuts ?? f.image.plants.slice(1).map((_, i) => (i + 1) / f.image.plants.length);
 
 const commit = (at: At) => { const { editing } = useApp.getState().canvas; if (editing) reshape(editing, { at }); else draw(at); };
 export function closePolygon(): void {
@@ -89,7 +89,7 @@ export function press(at: Point, k: number, shift: boolean): boolean {
   const by = held && !shift ? holdOf(held.x.at, q, REACH / k) : null;
   if (held && by && !(canvas.tool === "Box" && by.kind === "whole")) return start("shape", { id: held.x.id, at: held.x.at, by });
   const first = picks(under(f, q, k), undefined);
-  if (first && !shift && canvas.tool !== "Box" && canMove(f, first)) return start("shape", { id: first.x.id, at: first.x.at, by: { kind: "whole" } });
+  if (first && !shift && canvas.tool !== "Box" && first.layer.kind === "labels" && canMove(f, first)) return start("shape", { id: first.x.id, at: first.x.at, by: { kind: "whole" } });
   if (f.s.drawn === "box" && !shut && ["Select", "Box"].includes(canvas.tool)) return start("box");
   return false;
 }
@@ -177,7 +177,8 @@ export function cursorAt(q: Point, k: number): string {
 /** The plant an item is of: the one said, or the one whose ground most of it lies on. */
 export function plantOf(f: Front, x: Shape): string | undefined {
   if (x.plant || f.image.plants.length < 2) return x.plant ?? f.image.plants[0];
-  const [a, , w] = boundsOf(x.at);
+  const [a, b, w, h] = boundsOf(x.at);
+  if (f.c.within) { const off = (y: Plant) => { const q = placeOn(f.p, f.image, y); return Math.hypot(q[0] - a - w / 2, q[1] - b - h / 2); }; return plantsOf(f.p, f.image).reduce((m, y) => (off(y) < off(m) ? y : m)).id; }
   const mid = (a + w / 2) / sizeOfImage(f.p, f.image)[0];
   return f.image.plants[cutsOf(f).filter((c) => c < mid).length];
 }

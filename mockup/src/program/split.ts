@@ -12,6 +12,8 @@ export function sideOf(subject: string, plant: Plant): Side {
   return at < 0.68 ? "Train" : at < 0.84 ? "Val" : "Holdout";
 }
 
+/** The side of each area of an orthomosaic, in turn, so that neighbors in one area stay together and the same ground is on one side on every date. */
+const AREAS: Side[] = ["Train", "Train", "Val", "Train", "Train", "Holdout"];
 /** The side of each image some labelings would teach from. An image with a label nobody reviewed is left out,
  *  and so is one that is not completed. */
 export function sidesOf(p: Program, labelings: Labeling[]): Map<string, Side> {
@@ -25,7 +27,7 @@ export function sidesOf(p: Program, labelings: Labeling[]): Map<string, Side> {
       for (const i of l.images.slice(0, l.completed)) {
         if (l.byAgent.includes(i)) continue;
         const on = plant.get(plantsOn(c, i)[0]);
-        if (on) sides.set(imageId(c.id, i), sideOf(l.subject, on));
+        if (on) sides.set(imageId(c.id, i), c.within ? AREAS[i % AREAS.length] : sideOf(l.subject, on));
       }
     }
     return sides;

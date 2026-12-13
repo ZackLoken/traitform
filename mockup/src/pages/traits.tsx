@@ -5,14 +5,12 @@ import { Distance } from "../forms/plan";
 import { painter, sayAt, Share, Spread } from "../draw/charts";
 import { Points, Slice, useStand } from "../draw/Cloud";
 import { Field } from "../draw/Field";
-import {
-  between, type Capture, type Day, day, type Evaluation, imageAt, imageId, imagesOfPlant, index, judged, measure, type Method, methodNow, modelName, orchardName, type Plant, type PlantValue, type Program, type Raster, ref, type Reference, resultOf, sayValue, standingOf, type Trait, whereOf, withTrait, yearOf, yearsMeasured, yearsOf, valueName, grows
-} from "../program";
+import { between, type Capture, type Day, day, type Evaluation, imageAt, imageId, imagesOfPlant, index, judged, measure, type Method, methodNow, modelName, orchardName, type Plant, type PlantValue, type Program, type Raster, ref, type Reference, resultOf, sayValue, standingOf, type Trait, whereOf, withTrait, yearOf, yearsMeasured, yearsOf, grows, cropOn } from "../program";
 import { ofPage, ofThing, stepOf } from "../states";
 import { Big, Filtered, Head, List, needsFirst, Panel, Row, Sized, Table, useHand } from "../ui/parts";
 import { Command, Link, Name, Needs, Says } from "../ui/said";
 import { count } from "../words";
-import { Empty, Example, exampleOf, Marked, Next, Section, useAll } from "./kit";
+import { Empty, exampleOf, Marked, Next, Section, useAll, Values } from "./kit";
 
 export const GIVES: Record<Trait["kind"], string> = { date: "A day", percent: "A percent", size: "A size", count: "A count", rating: "A level", category: "A name", presence: "Yes or no", "3D size": "A 3D size", "from other traits": "A ratio", "not from images": "A field value", number: "A number" };
 const HOW: Record<Method["how"], string> = { people: "By people, from images", model: "With a model", points: "From points or heights", traits: "From other traits", custom: "Custom steps", field: "From the field" };
@@ -53,7 +51,7 @@ export function Traits() {
         <Panel of={ref("trait", t.id)} title={<Name of={ref("trait", t.id)} />}>
           <p className="means">{t.means}</p>
           <Next step={stepOf(p, t)} />
-          {s && <div className="examples small">{(s.values.length ? s.values : [{ id: "", name: s.name, key: "", color: "" }]).slice(0, 5).map((x, i) => <figure key={x.id}><Example s={s} value={s.values.length ? i : -1} /><figcaption>{s.values.length ? valueName(p, s, x) : x.name}</figcaption></figure>)}</div>}
+          {s && <Values s={s} most={10} className="small" />}
         </Panel>
       )}
     </div>
@@ -86,7 +84,8 @@ function Steps({ p, t, m }: { p: Program; t: Trait; m: Method }) {
   const s = index(p).subject.get(t.subject ?? "");
   const shown = shownPlant(p, t);
   const image = shown && s ? imageFor(p, t, shown.v.plant, shown.year, shown.v.day) : null;
-  const some = s ? exampleOf(p, s, -1)?.id : null;
+  const seen = s && p.captures.find((c) => c.scene === s.scene && cropOn(p, c) === s.crop);
+  const some = s && (exampleOf(p, s, -1)?.id ?? (seen && imageId(seen.id, 0)));
   const at = image ?? some;
   const values = shown ? resultOf(p, t.id, shown.year).values : [];
   const from = t.of.map((id) => index(p).trait.get(id) as Trait);
@@ -104,7 +103,8 @@ function Steps({ p, t, m }: { p: Program; t: Trait; m: Method }) {
     return null;
   };
   const large = (i: number) => i === 0 ? !from.length : (i === m.steps.length - 1 && t.kind === "date") || (!s && i < m.steps.length - 1);
-  return <ol className="steps">{m.steps.map((x, i) => <li key={x} className={large(i) ? "" : "small"}><span className="step-name"><b>{i + 1}</b>{x}</span><div className="step-picture">{picture(i)}</div></li>)}</ol>;
+  const pictures = m.steps.map((_, i) => picture(i));
+  return <ol className={`steps ${pictures.some((x) => x) ? "" : "told"}`}>{m.steps.map((x, i) => <li key={x} className={large(i) && pictures[i] ? "" : "small"}><span className="step-name"><b>{i + 1}</b>{x}</span>{pictures[i] && <div className="step-picture">{pictures[i]}</div>}</li>)}</ol>;
 }
 const colorsOf = (p: Program, t: Trait, values: PlantValue[]) => { const of = new Map(values.map((v) => [v.plant.id, v])); const paint = painter(p, t, values); return (x: Plant) => paint(of.get(x.id)); };
 /** A plant as its point cloud holds it, or a slice through it with the ground under it. */
@@ -131,7 +131,6 @@ export function Trait_() {
   const page = ofPage(states);
   const isMethod = (k: string) => k.startsWith("Method/");
   const how = page.filter((x) => isMethod(x.key));
-  const sides = s ? (s.values.length ? s.values.map((x, i) => [valueName(p, s, x), i] as const) : [[s.name, -1] as const]) : [];
   return (
     <div className="two">
       <div className="col">
@@ -140,7 +139,7 @@ export function Trait_() {
         <div className="head-row low"><h3>How it is measured</h3><div className="facts">{how.filter((x) => !["Method/none", "Method/changed", "Method/proposed and not confirmed"].includes(x.key)).map((x, i) => <span key={i} className="fact"><Says s={x} plain /></span>)}</div></div>
         <Needs all={how.filter((x) => ["Method/none", "Method/changed", "Method/proposed and not confirmed"].includes(x.key))} />
         {m && <Steps p={p} t={t} m={m} />}
-        {sides.length > 0 && <div className="examples" style={{ gridTemplateColumns: `repeat(${sides.length}, minmax(0, min(240px, 24vh)))` }}>{sides.map(([name, i]) => <figure key={name}><Example s={s as never} value={i} /><figcaption>{name}</figcaption></figure>)}</div>}
+        {s && <Values s={s} />}
       </div>
       <Panel of={ref("trait", t.id)} picture={s && s.scene !== "aerial" ? <Distance trait={t.id} /> : undefined} title={<Link to={{ page: "results/traits", of: t.id }}>Results</Link>}>
         {[...new Set(waitingFlights(p, t.id).map((r) => yearOf(r.day)))].map((y) => <div key={`waits${y}`} className="year-line"><div className="run-row"><span>{y}</span><i>Not measured yet</i></div><Command name="Update results" look="small" on={ref("trait", t.id)} /></div>)}

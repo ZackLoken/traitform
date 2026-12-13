@@ -256,6 +256,7 @@ i.line.dashed { border-top-style: dashed; }
 .panel > .needs, .panel .facts { gap: 6px 14px; }
 .panel > .head-row { padding: 0 8px; }
 .side-list { display: flex; flex-direction: column; gap: 1px; width: 232px; flex: none; overflow-y: auto; scrollbar-width: thin; }
+.side-list .small-head { padding: 0 8px 4px; }
 .side-list h3 { padding: 0 8px 8px; color: var(--ink); font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
 .side-list .row { align-items: flex-start; min-height: 30px; padding: 6px 8px; white-space: normal; flex: none; }
 .side-list .row .mark { margin-top: 3px; }
@@ -439,6 +440,10 @@ button.picture { cursor: zoom-in; }
 .examples.small { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
 .steps { display: flex; gap: 14px; flex: 1.5; min-height: 200px; padding: 0 8px; }
 .steps li { flex: 1 1 0; }
+.steps.told { flex-direction: column; gap: 0; flex: none; min-height: 0; }
+.whole-map { display: flex; flex: none; margin-bottom: 8px; }
+.peek.whole-map .sized { height: auto; flex: 1; }
+.value-list { display: flex; flex-direction: column; flex: none; max-width: 420px; padding: 0 8px; }
 .steps li.small { flex: 0 0 196px; }
 .steps .small .step-picture { flex: none; max-height: 100%; }
 .steps .small .outs { align-items: flex-start; gap: 3px; padding: 16px; width: 100%; }
@@ -589,6 +594,8 @@ button.picture { cursor: zoom-in; }
 .gallery { min-height: 160px; }
 .gallery-in { overflow-y: auto; scrollbar-width: thin; padding: 0 8px; }
 .card { position: absolute; display: flex; flex-direction: column; gap: 6px; }
+.card.picks { cursor: pointer; border-radius: 6px; }
+.card.on { background: var(--on); box-shadow: 0 0 0 4px var(--on); }
 .card .picture { flex: 1; min-height: 0; aspect-ratio: auto; }
 .caption { display: flex; justify-content: space-between; gap: 10px; height: 38px; padding: 0 3px; color: var(--soft); white-space: nowrap; overflow: hidden; }
 .caption > span:last-child { flex: none; }

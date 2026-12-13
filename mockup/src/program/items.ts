@@ -1,13 +1,13 @@
-import { index } from "./look-up";
+
 import { once } from "./memo";
-import { labelingOn, shapesOn } from "./shapes";
+import { askedOf, isApart, labelingOn, shapesOn } from "./shapes";
 import type { Capture, Image, Labeling, Model, Program, Shape, Subject } from "./types";
 import { editedAt } from "./versions";
 
 /** Everything drawn on an image as layers, and the one count of its items that the strip, the keys and the agent share. */
 
 export type Line = "label" | "unreviewed" | "proposal" | "prediction";
-export interface Layer { id: string; kind: "labels" | "proposals" | "predictions" | "earlier"; shapes: Shape[]; model?: Model; ran?: boolean; version?: Labeling["versions"][number] }
+export interface Layer { id: string; kind: "labels" | "proposals" | "predictions" | "earlier"; shapes: Shape[]; model?: Model; ran?: boolean; version?: Labeling["versions"][number]; /** Whose labels they are, for those of a second person. */ by?: string }
 export const lineOf = (layer: Layer, x: Shape): Line => (layer.kind === "labels" ? (x.by === "agent" && !x.review ? "unreviewed" : "label") : layer.kind === "proposals" ? "proposal" : "prediction");
 
 /** The layers of an image: the labels, the proposals, the last model that read it, any model that did not, and what was added by hand, less what was taken out. */
@@ -24,8 +24,10 @@ export function layersOn(p: Program, c: Capture, image: Image, s: Subject, added
     const whole: Shape[] = then.whole ? [{ id: "", subject: s.id, value: then.whole, at: {}, layer: id, by: version.by, on: version.on, sure: null, review: null }] : [];
     return [{ id, kind: "earlier", version, shapes: (then.labels ?? whole).map((x) => ({ ...x, id: `${version.n}~${x.id}` })) }];
   });
+  const second: Layer[] = l?.second && s.drawn !== "whole image" && isApart(l, image.i) && !askedOf(p, image, s) ? [{ id: "second", kind: "earlier", by: l.second.by, shapes: (l.second.drew?.[image.i] ?? []).map((x) => ({ ...x, id: `second~${x.id}` })) }] : [];
   return [
     { id: "labels", kind: "labels" as const, shapes: image.note.labels === "not loaded" ? [] : labels },
+    ...second,
     ...earlier,
     ...proposals.map((x): Layer => ({ id: x.id, kind: "proposals", shapes: x.shapes })),
     ...[...first, ...more].map((x): Layer => ({ id: x.model.id, kind: "predictions", shapes: x.shapes, model: x.model, ran: x.ran })),
@@ -41,4 +43,3 @@ export const itemAt = (items: Item[], at: string | undefined): Item | undefined 
 /** Whether nobody has ruled on an item yet. */
 export const isOpen = (y: Item): boolean => !y.x.review && y.layer.kind !== "earlier" && (y.layer.kind !== "labels" || y.x.by === "agent");
 export const openFlag = (p: Program, shape: string) => p.flags.find((f) => f.shape === shape && !f.resolved);
-export const sizeOfImage = (p: Program, image: Image): [number, number] => image.photo?.size ?? index(p).camera.get(index(p).capture.get(image.capture)?.camera ?? "")?.size ?? [3200, 2400];

@@ -10,7 +10,7 @@ import type { Here, To } from "../app/here";
 import { act, redo, undo } from "../app/act";
 import { answer, isWorking, newChat, stopAgent, tell } from "../app/agent";
 import { ask, back, go, openProject, pane, PANE, turn, useApp } from "../app/store";
-import { accept, acceptAll, complete, flag, flagHere, merge, mosaicNow, nextLayer, picked, reject, remove, resolveFlag, settle } from "../canvas/edit";
+import { accept, acceptAll, complete, flag, flagHere, merge, nextLayer, picked, reject, remove, resolveFlag, settle, unruled } from "../canvas/edit";
 import { boundsOf } from "../canvas/geometry";
 import { canMove } from "../canvas/hand";
 import { acceptHeight, notRead, rejectHeight } from "../canvas/heights";
@@ -19,7 +19,7 @@ import { front, goToItem, heldTo, openWaiting, paint, pickTool } from "../canvas
 import { relink, toRetry, imageToPlace } from "../forms/fix";
 import { changedOf } from "../forms/plan";
 import { allBack, canRestore, restored, takenOut } from "../forms/project";
-import { imageAt, imageId, index, isOpen, nameOf, offeredIn, pageOf, type Program, queueOf, ref, type Ref, resultOf, same, sizeOfImage, trainable, whereOf, yearsOf, grows } from "../program";
+import { imageAt, imageId, index, isOpen, nameOf, offeredIn, pageOf, type Program, queueOf, ref, type Ref, resultOf, same, sizeOfImage, trainable, whereOf, yearsOf, grows, isApart, toldTo, labelingOn, type Raster } from "../program";
 import { cloudInHand, firstImage, firstStep, measuredIn, pairIn, sideOf, subjectOn, taught, treeIn, viewOf } from "../states";
 import { approveStep, behind, buildQueue, cancelPlan, confirmTrait, disconnect, exclude, include, isExcluded, queueModel, removeStep, revokeTrait, stepNow, updateResults } from "./do";
 import { several } from "../words";
@@ -48,6 +48,8 @@ const noModels = ({ p }: At) => p.traits.length > 0 && !trainable(p).length;
 const needsThing = ({ on }: At) => (on ? null : "Nothing is picked");
 const open = (to: To | undefined) => to && go(to);
 /** The maps in question: those of the orchard whose page it is, or all. */
+/** Whether a page is of a raster: its own, that of its orchard, or that of one of its areas. */
+const isHere = (r: Raster, of = ""): boolean => [r.orchard, r.id].includes(of) || whereOf(of)[0] === r.id;
 const rastersHere = ({ p, here }: At) => p.rasters.filter((r) => here.page !== "project/orchard" || r.orchard === here.of);
 /** Open a command's dialog on the thing it acts on. */
 const asks = (name: string) => ({ on }: At): void => ask(name, on ? [on] : []);
@@ -57,7 +59,9 @@ const shutOut = (p: Program, id: string): string | null => { const x = p.project
 const lastStep = (): string | null => { const { past } = useApp.getState(); return past[past.length - 1]?.name ?? null; };
 const images = ({ p, here }: At) => { const c = index(p).capture.get(whereOf(here.of ?? firstImage(p, viewOf(p, here)) ?? "")[0]); return { c, i: whereOf(here.of ?? firstImage(p, viewOf(p, here)) ?? "-0")[1] }; };
 const step = (by: number) => (at: At) => { const { c, i } = images(at); if (c) turn({ of: imageId(c.id, (i + by + c.count) % c.count), at: undefined }); };
-const oneImage = (at: At) => (images(at).c ? null : index(at.p).raster.has(at.here.of ?? "") ? "For single images" : "No image is open");
+/** Why the image cannot be said to be done: nothing is looked for on it, or it is a whole image that nobody gave a value. */
+const unrated = ({ p }: At): string | null => { const f = front(); return !f ? "Nothing is looked for on it yet" : f.whole && (!labelingOn(p, f.image.id, f.s.id) || toldTo(p, f.c, f.image, f.s) < 0) && !unruled(f).length ? "Give it a value first" : null; };
+const oneImage = (at: At) => (images(at).c ? null : "No image is open");
 /** Step to the next item that the strip is held to, from the one in hand. */
 const item = (by: number) => () => {
   const f = front();
@@ -191,7 +195,7 @@ export const COMMANDS = {
   "Next image": { icon: ChevronRight, keys: ["arrowright"], why: oneImage, run: step(1) },
   "Previous item": { icon: ChevronUp, keys: ["arrowup"], why: noItems, run: item(-1) },
   "Next item": { icon: ChevronDown, keys: ["arrowdown"], why: noItems, run: item(1) },
-  Complete: { icon: CircleCheck, keys: ["enter"], why: (at) => (mosaicNow() ? null : (oneImage(at) ?? shut() ?? (front() ? null : "Nothing is looked for on it yet"))), run: complete },
+  Complete: { icon: CircleCheck, keys: ["enter"], why: (at) => ((oneImage(at) ?? shut() ?? (unrated(at)))), run: () => complete() },
   Flag: { icon: Flag, keys: ["c"], why: (at) => oneImage(at) ?? (flagHere(front()) ? "Already flagged" : null), run: flag },
   "Resolve flag": { icon: FlagOff, hidden: noFlag, why: () => (flagHere(front()) ? null : "The one in hand has no flag"), run: resolveFlag },
   "Previous flag": { icon: FlagTriangleLeft, hidden: noFlag, run: flagged(-1) },
@@ -200,7 +204,7 @@ export const COMMANDS = {
   Edit: { icon: PencilLine, keys: ["e"], isOn: () => !!useApp.getState().canvas.editing, why: ({ here }) => { if (here.page === "annotate/subjects") return null; const f = front(); return !f?.item ? "Nothing is picked" : f.whole ? "Press the key of another value" : f.item.layer.kind === "labels" ? "A label can be changed as it is" : null; }, run: ({ on, here }) => { if (here.page === "annotate/subjects") { ask("Edit subject", on ? [on] : []); return; } const id = front()?.item?.x.id; paint({ editing: useApp.getState().canvas.editing === id ? null : (id ?? null), tool: "Select" }); } },
   Reject: { icon: X, keys: ["r"], why: ({ here }) => (here.page === "annotate/cloud" ? notRead() : ruled("Rejected")), run: ({ here }) => (here.page === "annotate/cloud" ? rejectHeight() : reject()) },
   "Accept all": { icon: CheckCheck, hidden: () => !!front()?.whole, why: () => (nextLayer(front()) ? null : "Nothing waits for review"), tip: () => { const l = nextLayer(front()); return l ? `${several(l.open.length, "item")} of ${l.name}` : null; }, run: acceptAll },
-  "Use this": { icon: UserCheck, hidden: ({ p, here }) => !p.labelings.some((l) => l.second?.open && whereOf(here.of ?? "-0")[0] === l.capture && l.images.indexOf(whereOf(here.of ?? "-0")[1]) < l.second.open), run: ({ p, here, on }) => { const l = p.labelings.find((x) => x.capture === whereOf(here.of ?? "-0")[0] && x.second?.open); settle(on?.id === l?.second?.by ? "second" : "first", useApp.getState().canvas.all); } },
+  "Use this": { icon: UserCheck, hidden: ({ p, here }) => !p.labelings.some((l) => whereOf(here.of ?? "-0")[0] === l.capture && isApart(l, whereOf(here.of ?? "-0")[1])), run: ({ p, here, on }) => { const l = p.labelings.find((x) => x.capture === whereOf(here.of ?? "-0")[0] && x.second?.open); settle(on?.id === l?.second?.by ? "second" : "first", useApp.getState().canvas.all); } },
   Delete: { icon: Trash2, keys: ["delete"], why: () => (picked(front()).length ? null : front()?.item ? "Reject turns this one down" : "Nothing is picked"), run: remove },
   "Add layer": { icon: Layers, run: openBeside("Add layer") },
   "Remove layer": { icon: Minus, run: ({ on }) => { const { added, out } = useApp.getState().canvas; if (on) paint({ added: added.filter((x) => x !== on.id), out: added.includes(on.id) ? out : [...out, on.id] }); } },
@@ -223,7 +227,7 @@ export const COMMANDS = {
   "Set unit": { icon: RulerDimensionLine, hidden: ({ p }) => p.references.every((r) => r.unit), run: asks("Set unit") },
   "Set map system": { icon: Globe, hidden: (at) => rastersHere(at).every((r) => r.map), run: asks("Set map system") },
   "Set heights": { icon: Mountain, hidden: (at) => rastersHere(at).every((r) => r.above || r.kind === "Orthomosaic"), run: asks("Set heights") },
-  Align: { icon: Move, hidden: ({ p, here }) => !p.rasters.some((r) => r.map && (r.orchard === here.of || r.id === here.of)), why: ({ p, here }) => (p.rasters.some((r) => r.off > 0.5 && (r.orchard === here.of || r.id === here.of)) ? null : "It lies on the plants"), run: asks("Align") },
+  Align: { icon: Move, hidden: ({ p, here }) => !p.rasters.some((r) => r.map && isHere(r, here.of)), why: ({ p, here }) => (p.rasters.some((r) => r.off > 0.5 && isHere(r, here.of)) ? null : "It lies on the plants"), run: asks("Align") },
   "Replace file": { icon: FileUp, hidden: ({ p }) => ![...p.notes.values()].some((n) => n.unreadable), run: asks("Replace file") },
   "Add orchard": { icon: Trees, hidden: hasDatabase, run: asks("Add orchard") },
   "Add accession": { icon: Sprout, hidden: hasDatabase, why: ({ p }) => (p.orchards.length ? null : "No orchard yet"), run: asks("Add accession") },
