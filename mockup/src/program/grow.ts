@@ -1,4 +1,4 @@
-import { plantField } from "./field";
+import { cropOf, plantField } from "./field";
 import { imageId, whereOf } from "./images";
 import { index } from "./look-up";
 import type { Names } from "./names";
@@ -45,7 +45,7 @@ export function newAccessions(p: Program, o: Orchard, n: number): { accessions: 
 
 /** A project of the list as it opens, made of its crops, its orchards and its images. */
 export function grownProject(names: Names, base: Program, x: { name: string; crops: string[]; orchards: number; images: number }): Program {
-  const crops = names.crops.filter((c) => x.crops.includes(c.name)).map((c) => ({ ...c, database: null, inApp: false, found: true }));
+  const crops = names.crops.filter((c) => x.crops.includes(c.name)).map((c) => cropOf(c, null, false));
   if (!crops.length || !x.orchards) return base;
   const places = [...names.orchards.large].sort((a, b) => noise(seedOf(x.name), seedOf(a)) - noise(seedOf(x.name), seedOf(b)));
   const field = plantField(names, crops, Array.from({ length: x.orchards }, (_, i) => ({ name: places[i], rows: 10, perRow: 24, apart: [2, 4] as [number, number], blocks: 2, planted: 2020 + i, crops: [{ crop: crops[i % crops.length].id, rows: 10, accessions: 30 }], trials: 0, empty: 0.02, dead: 0.02 })), {});
@@ -53,7 +53,7 @@ export function grownProject(names: Names, base: Program, x: { name: string; cro
   return {
     ...base, ...field, cameras: [{ id: "k1", name: names.cameras.phone, size: [2400, 3200], known: true }],
     datasets: [{ id: "d1", name: x.name, folder: `This computer/${x.name}`, place: "This computer", crops: crops.map((c) => c.id), read: base.today, state: "here" }],
-    captures: field.orchards.map((o, i) => { const plants = field.plants.filter((y) => y.orchard === o.id && y.nth === 1).map((y) => y.id); const count = i ? each : x.images - each * (x.orchards - 1); return { id: `c${i + 1}`, dataset: "d1", orchard: o.id, day: "2025-09-12", camera: "k1", from: "hand", scene: crops[i % crops.length].plant === "tree" ? "tree" : "leaf", plants, each: 1, sides: Math.ceil(count / plants.length), count, by: base.me ?? "", match: "field app" }; }),
+    captures: field.orchards.map((o, i) => { const plants = field.plants.filter((y) => y.orchard === o.id && y.nth === 1).map((y) => y.id); const count = i ? each : x.images - each * (x.orchards - 1); return { id: `c${i + 1}`, dataset: "d1", orchard: o.id, day: "2025-09-12", camera: "k1", from: "hand", scene: names.subjects.some((s) => s.crop === crops[i % crops.length].id && s.scene === "tree") ? "tree" : "leaf", plants, each: 1, sides: Math.ceil(count / plants.length), count, by: base.me ?? "", match: "field app" }; }),
   };
 }
 

@@ -12,7 +12,7 @@ export interface Planting {
 
 export interface Field { crops: Crop[]; orchards: Orchard[]; families: Family[]; accessions: Accession[]; plants: Plant[] }
 
-export const cropOf = (named: CropName, database: string | null, inApp: boolean): Crop => ({ ...named, database, inApp, found: true });
+export const cropOf = ({ id, name }: CropName, database: string | null, inApp: boolean): Crop => ({ id, name, database, inApp, found: true });
 
 const shuffled = (n: number, seed: number): number[] =>
   Array.from({ length: n }, (_, i) => ({ i, k: noise(seed, i, 3) })).sort((a, b) => a.k - b.k).map((x) => x.i);

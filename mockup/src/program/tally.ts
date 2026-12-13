@@ -138,7 +138,7 @@ export function historyOf(p: Program): Deed[] {
   for (const m of p.methods) add(m.made.on, m.made.by, m.version > 1 ? "Edited the method of" : "Set the method of", ref("trait", m.trait));
   for (const l of p.labelings) for (const v of l.versions) add(v.on, v.by, v.n > 1 ? `Changed ${v.changed} labels of` : `Labeled ${l.images.length} images of`, ref("labeling", l.id));
   for (const r of p.runs) add(r.on, r.by, "Started training:", ref("run", r.id));
-  for (const x of p.inferences) add(x.on, x.by, "Started inference:", ref("inference", x.id));
+  for (const x of p.inferences) add(x.on, x.by, "Run inference:", ref("inference", x.id));
   for (const e of p.evaluations) add(e.on, e.by, "Evaluated", ref("evaluation", e.id));
   for (const x of p.exports) add(x.on, x.by, "Exported", ref("export", x.id));
   for (const z of p.selections) add(z.on, z.by, z.mark, ref("plant", z.plant));

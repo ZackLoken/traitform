@@ -7,6 +7,8 @@ import { tone } from "./Field";
 
 type P = [x: number, y: number, z: number, kind: number];
 const [GROUND, LOW, OTHER, MINE, TUBE] = [0, 1, 2, 3, 4];
+/** The height above which a plant stands in a tree shelter, in m: the made-up bushes reach 3.4 m at most (plantHigh) and the trees average 4.6 m (the height trait in local/names.json). */
+const TALL = 3.5;
 export interface Stand { high: number; wide: number; points: P[]; slope: (x: number, y: number) => number; around: { x: Plant; at: [number, number]; high: number; wide: number }[]; counts: Record<number, number>; thin: boolean }
 
 function standOf(p: Program, r: Raster, o: Orchard, id: string, thin: boolean): Stand | null {
@@ -37,7 +39,7 @@ function standOf(p: Program, r: Raster, o: Orchard, id: string, thin: boolean): 
     const limbs = Array.from({ length: 14 }, (_, i) => (toward !== null && i > 10 ? { a: toward + (i - 12) * 0.2, from: q.high * 0.3, up: 0.3 + (i - 11) * 0.2, out: 1.4 } : { a: next() * 6.283, from: q.high * (0.2 + next() * 0.3), up: i ? 0.4 + next() * 0.6 : 1.04, out: i ? 0.5 + next() * 0.5 : 0.06 }));
     const many = (thin && mine ? 140 : mine ? pointsOn(id) : 2600) * 0.95;
     for (let i = 0; i < many / 19; i += 1) { const a = next() * 6.283; points.push([q.at[0] + Math.cos(a) * 0.04, q.at[1] + Math.sin(a) * 0.04, base + next() * q.high * 0.5, kind]); }
-    if (index(p).crop.get(q.x.crop)?.plant === "tree") for (let i = 0; i < many * 0.06; i += 1) { const a = next() * 6.283; points.push([q.at[0] + Math.cos(a) * 0.09, q.at[1] + Math.sin(a) * 0.09, base + next() * 1.1, TUBE]); }
+    if (q.high > TALL) for (let i = 0; i < many * 0.06; i += 1) { const a = next() * 6.283; points.push([q.at[0] + Math.cos(a) * 0.09, q.at[1] + Math.sin(a) * 0.09, base + next() * 1.1, TUBE]); }
     for (let i = 0; i < many; i += 1) {
       const l = limbs[Math.floor(next() * limbs.length)];
       const t = Math.sqrt(next());

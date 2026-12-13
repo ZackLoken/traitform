@@ -29,8 +29,8 @@ export interface Offer {
 
 const alive = (p: Program, o: Orchard): Plant[] => (index(p).plantsIn.get(o.id) ?? []).filter((x) => x.state === "alive" && x.nth === 1);
 const next = (all: { id: string }[], letters: string): string => { let n = all.length + 1; while (all.some((x) => x.id === `${letters}${n}`)) n += 1; return `${letters}${n}`; };
-/** What a hand-held camera shows of a crop: what is measured of it from images, or the whole plant. */
-const sceneOf = (p: Program, o: Orchard): Scene => p.subjects.find((s) => grows(o, s.crop) && !["nuts", "fruit", "aerial"].includes(s.scene))?.scene ?? (index(p).crop.get(o.crops[0])?.plant === "tree" ? "tree" : "row");
+/** What a handheld camera shows of a crop: what is measured of it from images, or else the whole plant where plants stand 3 m apart or more, and the row where they stand closer. */
+const sceneOf = (p: Program, o: Orchard): Scene => p.subjects.find((s) => grows(o, s.crop) && !["nuts", "fruit", "aerial"].includes(s.scene))?.scene ?? (o.apart[0] >= 3 ? "tree" : "row");
 const whichOrchard = (p: Program, first?: Orchard): Question[] => (p.orchards.length > 1 ? [{ id: "orchard", name: "Orchard", all: p.orchards.map((o) => ({ id: o.id, name: orchardName(p, o.id) })), given: (first ?? p.orchards[0]).id }] : []);
 /** Whether images are matched by the plots their files name, which they are unless a person says otherwise. */
 const MATCH: Question = { id: "match", name: "Plot numbers in the file names", all: [{ id: "yes", name: "Match to the plants" }, { id: "no", name: "Do not match" }], given: "yes" };

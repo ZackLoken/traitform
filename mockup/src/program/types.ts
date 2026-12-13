@@ -38,7 +38,7 @@ export interface Database {
 }
 export interface FieldApp { name: string; system: string; address: string; signedIn: boolean; read: Day; waiting: number }
 
-export interface Crop { id: string; name: string; plant: "tree" | "bush"; database: string | null; inApp: boolean; found: boolean }
+export interface Crop { id: string; name: string; database: string | null; inApp: boolean; found: boolean }
 export interface Orchard {
   id: string; name: string; sits: string; crops: string[]; rows: number; perRow: number;
   /** Meters between plants in a row, and between rows. */

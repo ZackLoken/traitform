@@ -14,7 +14,7 @@ import { Command, Name, Needs, Says, Who } from "../ui/said";
 import { count, several } from "../words";
 import { Crop, Empty, exampleOf, Section, useAll } from "./kit";
 
-const FROM = { hand: "Handheld", "golf cart": "Golf cart", drone: "Drone", lab: "Bench" };
+const FROM = { hand: "Handheld", "golf cart": "Cart", drone: "Drone", lab: "Bench" };
 
 /** The line each visit is named on, the first of three where its name lies over no other, or none. */
 function laid(rows: CapturePlan[], at: (day: string) => number, w: number): { y: CapturePlan; i: number; end: boolean }[] {

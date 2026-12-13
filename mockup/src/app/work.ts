@@ -84,7 +84,7 @@ export function startReading(p: Program, model: string, captures: string[]): voi
   const skip = Object.fromEntries(left.flatMap((c) => (had.get(c) ? [[c, had.get(c) as number]] : [])));
   const of = spansOf(p, { captures: left, done: Infinity, skip }).reduce((n, s) => n + s.to - s.from, 0);
   const id = free(p.inferences, "x");
-  act("Started inference:", ref("model", model), (q) => ({ inferences: [...q.inferences.map((x) => (x.model === model ? { ...x, added: 0 } : x)), { id, model, trait: m.trait, captures: left, skip, by: q.me ?? "", on: q.today, done: 0, of, state: "running", added: 0 }] }));
+  act("Run inference:", ref("model", model), (q) => ({ inferences: [...q.inferences.map((x) => (x.model === model ? { ...x, added: 0 } : x)), { id, model, trait: m.trait, captures: left, skip, by: q.me ?? "", on: q.today, done: 0, of, state: "running", added: 0 }] }));
   go({ page: "inference/runs", of: id });
 }
 

@@ -151,7 +151,7 @@ export function List<T>({ label, rows, refOf, states, columns, first = label, on
     ...columns,
     ...(told ? [{ name: "", get: (x: T) => <span className={`told ${tight ? "stacked" : ""}`}>{of(x).filter((s) => !s.title).map((s, i) => <Says key={`${s.key}${i}`} s={s} short />)}</span> }] : []),
   ];
-  return <Table label={label} rows={rows} columns={all} keyOf={(x) => refOf(x).id} hand={hand} onHand={onHand ?? ((x) => turn({ of: refOf(x).id }, true))} onOpen={(x) => go(pageOf(p, refOf(x)))} tall={tall ?? (tight ? 46 : undefined)} />;
+  return <Table label={label} rows={rows} columns={all} keyOf={(x) => refOf(x).id} hand={hand} onHand={onHand ?? ((x) => turn({ of: refOf(x).id }, true))} onOpen={(x) => go(pageOf(p, refOf(x)))} tall={tall ?? (tight ? 66 : undefined)} />;
 }
 
 /** A name and what stands beside it. Nothing is drawn for one with nothing to say. */

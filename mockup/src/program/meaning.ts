@@ -47,10 +47,9 @@ export function traitsOf(named: TraitName[], subjects: Subject[], by: string, on
   });
 }
 
-const many = (name: string) => `${name.toLowerCase()}s`.replace(/fs$/, "ves");
 /** What a method does, one line for a step, before the step that makes one value of a plant's images. */
 function stepsFor(t: Trait, s: Subject | null, how: Method["how"], of: string[], shape: Drawn | null): string[] {
-  const what = s ? many(s.name) : "";
+  const what = s ? s.name.toLowerCase() : "";
   const last: Record<string, string> = {
     date: `The date it reaches ${t.level}%`, percent: "Median of the plant's images", size: "Mean of the plant's images", count: "Median of the plant's images",
     rating: "Median of the plant's images", category: "Most common of the plant's images", presence: "Yes if one image shows it",
@@ -61,8 +60,8 @@ function stepsFor(t: Trait, s: Subject | null, how: Method["how"], of: string[],
   if (how === "traits") return ["Use the plant's values", `Divide ${of[0]} by ${of[1]}`];
   if (how === "points") return ["Separate the plant in the point cloud", "Use the height below the plant", t.unit === "m" ? "Measure the height from bottom to top" : "Measure the volume of the canopy"];
   if (shape === "whole image") return [`Predict the ${t.kind === "rating" ? "level" : "class"} of the image`, end];
-  const middle = t.kind === "date" || t.kind === "percent" ? `Percent that is ${s?.values.find((v) => v.id === t.value)?.name.toLowerCase()}` : t.kind === "size" ? (shape === "box" ? "Measure the width of each box" : "Measure the width of each polygon") : `Count the ${what}`;
-  return [`Predict the ${what}${t.kind === "size" ? (shape === "box" ? " as boxes" : " as polygons") : ""}`, middle, end];
+  const middle = t.kind === "date" || t.kind === "percent" ? `Percent that is ${s?.values.find((v) => v.id === t.value)?.name.toLowerCase()}` : t.kind === "size" ? (shape === "box" ? "Measure the width of each box" : "Measure the width of each polygon") : `Count each ${what}`;
+  return [`Predict each ${what}${t.kind === "size" ? (shape === "box" ? " as a box" : " as a polygon") : ""}`, middle, end];
 }
 
 /** A version of the method of a trait, from its name's own steps or the usual ones for its kind. */

@@ -34,7 +34,7 @@ export function MarkPlants() {
   );
 }
 
-const FROM: { id: CapturePlan["from"]; name: string; far: number; sides: number }[] = [{ id: "hand", name: "Handheld", far: 1.4, sides: 1 }, { id: "golf cart", name: "Golf cart", far: 2.2, sides: 2 }, { id: "drone", name: "Drone", far: 20, sides: 1 }];
+const FROM: { id: CapturePlan["from"]; name: string; far: number; sides: number }[] = [{ id: "hand", name: "Handheld", far: 1.4, sides: 1 }, { id: "golf cart", name: "Cart", far: 2.2, sides: 2 }, { id: "drone", name: "Drone", far: 20, sides: 1 }];
 /** A capture to plan: where, which traits, how and on which day. */
 export function PlanCapture() {
   const { p, on, here } = useAbout();

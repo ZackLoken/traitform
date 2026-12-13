@@ -17,13 +17,23 @@ const SHOWN = join(LOCAL, "shown.json");
 const RULES = join(DESIGN, "questions", "names.yaml");
 const CHECK = join(DESIGN, "questions", "words.py");
 
-/** Every line a person can read or hear on the page as it stands, with its tips and the reasons its commands are off. */
+/** Every line a person can read or hear on the page as it stands, with its tips and the reasons its commands are off. Each item of a row or a grid is a line of its own, as it stands apart on the screen, and words the style puts before an element stand in its line. */
 function textsHere(): string[] {
   const strip = document.querySelector<HTMLElement>("[data-strip]");
   const out: string[] = [];
+  const apart: Text[] = [];
+  for (const box of document.body.querySelectorAll<HTMLElement>("*")) {
+    if (!/flex|grid/.test(getComputedStyle(box).display)) continue;
+    for (const one of [...box.children].slice(1)) { const tab = document.createTextNode("\t"); box.insertBefore(tab, one); apart.push(tab); }
+  }
+  for (const el of document.body.querySelectorAll<HTMLElement>("*")) {
+    const before = /^"(.*)"$/.exec(getComputedStyle(el, "::before").content)?.[1];
+    if (before) { const said = document.createTextNode(before); el.prepend(said); apart.push(said); }
+  }
   for (const root of document.querySelectorAll<HTMLElement>("body > *")) {
     if (root.getClientRects().length || root.matches("[role=dialog], [role=menu]")) out.push(...root.innerText.split(/[\n\t]/));
   }
+  for (const tab of apart) tab.remove();
   for (const el of document.querySelectorAll("svg text, svg title")) if (!strip?.contains(el)) out.push(el.textContent ?? "");
   for (const el of document.querySelectorAll("[aria-label], [placeholder], [title], [data-tip], [data-why]")) for (const x of ["aria-label", "placeholder", "title", "data-tip", "data-why"]) out.push(...(el.getAttribute(x) ?? "").split(/\s{2,}/));
   const key = /^(((Ctrl|Alt|Shift)\+)*([A-Z]\d*|Space|Enter|Delete|Esc|Up|Down|Left|Right))$/;

@@ -79,7 +79,7 @@ export function Images() {
         ]} />}
         {by === "flight" && <List<Flight> label="Flight" rows={rows as Flight[]} refOf={(f) => ref("flight", f.id)} states={states} hand={inHand?.id} columns={[{ name: "Orchards", get: (f) => <span className="told">{f.orchards.map((o) => <Name key={o} of={ref("orchard", o)} />)}</span> }, { name: "Images", n: true, get: (f) => count(imagesIn(p.captures.filter((c) => c.flight === f.id))) }]} />}
         {by === "camera" && <List<Camera> label="Camera" rows={rows as Camera[]} refOf={(k) => ref("camera", k.id)} states={[]} hand={inHand?.id} columns={[{ name: "Image size", get: (k) => k.size.join(" × ") }, { name: "Images", n: true, get: (k) => count(imagesIn(v.captures.filter((c) => c.camera === k.id))) }]} />}
-        {by === "sample" && <List<Sample> label="Sample" rows={rows as Sample[]} refOf={(s) => ref("sample", s.id)} states={[]} hand={inHand?.id} columns={[{ name: "Plant", get: (s) => (s.plant ? <Name of={ref("plant", s.plant)} /> : <span className="faint">None</span>) }, { name: "Accession", get: (s) => (s.accession ? <Name of={ref("accession", s.accession)} /> : <span className="faint">None</span>) }, { name: "Image", get: (s) => <Shot id={imageId(s.capture, s.i)} /> }]} />}
+        {by === "sample" && <List<Sample> label="Sample" rows={rows as Sample[]} refOf={(s) => ref("sample", s.id)} states={[]} hand={inHand?.id} columns={[{ name: "Plant", get: (s) => (s.plant ? <Name of={ref("plant", s.plant)} /> : <span className="faint">None</span>) }, { name: "Accession", get: (s) => (s.accession ? <Name of={ref("accession", s.accession)} /> : <span className="faint">None</span>) }, { name: "Image", get: (s) => <Name of={ref("image", imageId(s.capture, s.i))} /> }]} />}
         {KINDS[by] && <List<Raster> label="Layer" rows={rows as Raster[]} refOf={(r) => ref("raster", r.id)} states={states} hand={inHand?.id} columns={[{ name: "Scale", get: (r) => `${r.cm} cm per pixel` }, { name: "Coordinate system", get: (r) => r.map ?? <span className="faint">Not stated</span> }, { name: "Flight", get: (r) => <Name of={ref("flight", r.flight)} /> }]} />}
         {by === "image" && <Gallery<string> label="Images" all={ids} keyOf={(x) => x} hand={at} onHand={(x) => turn({ at: x }, true)} onOpen={(x) => go({ page: "annotate/image", of: x })} card={(id) => <><Picture id={id} wide={320} /><OneImage p={p} id={id} /></>} />}
       </div>
@@ -114,7 +114,7 @@ function OneSet({ p, d, captures, states, on }: { p: Program; d: Dataset; captur
   );
 }
 const firstOf = (c: Capture): string => imageId(c.id, Math.min(6, c.count - 1));
-const words = (from: Capture["from"]): string => ({ hand: "Handheld", "golf cart": "Golf cart", drone: "Drone", lab: "Bench" })[from];
+const words = (from: Capture["from"]): string => ({ hand: "Handheld", "golf cart": "Cart", drone: "Drone", lab: "Bench" })[from];
 function spanOfDays(all: Capture[]): string {
   const days = all.map((c) => c.day).sort();
   return !days.length ? "" : days.length === 1 || days[0] === days[days.length - 1] ? day(days[0]) : `${day(days[0])} to ${day(days[days.length - 1])}`;

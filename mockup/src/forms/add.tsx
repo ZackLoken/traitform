@@ -63,7 +63,7 @@ export function AddCrop() {
   const [name, setName] = useState("");
   const why = !name.trim() ? "Name it first" : p.crops.some((c) => c.name.toLowerCase() === name.trim().toLowerCase()) ? "Another crop has this name" : null;
   return (
-    <Form title="Add crop" why={why} onMain={done(() => { const id = free(p.crops, slug(name)); act("Added", ref("crop", id), (q) => ({ crops: [...q.crops, { id, name: name.trim(), plant: "bush", database: null, inApp: false, found: true }], ...(q.crops.length ? {} : { orchards: q.orchards.map((o) => (o.crops.length ? o : { ...o, crops: [id] })), plants: q.plants.map((x) => (x.crop ? x : { ...x, crop: id })), accessions: q.accessions.map((x) => (x.crop ? x : { ...x, crop: id })), traits: q.traits.map((x) => (x.crop ? x : { ...x, crop: id })), subjects: q.subjects.map((x) => (x.crop ? x : { ...x, crop: id })) }) })); })}>
+    <Form title="Add crop" why={why} onMain={done(() => { const id = free(p.crops, slug(name)); act("Added", ref("crop", id), (q) => ({ crops: [...q.crops, { id, name: name.trim(), database: null, inApp: false, found: true }], ...(q.crops.length ? {} : { orchards: q.orchards.map((o) => (o.crops.length ? o : { ...o, crops: [id] })), plants: q.plants.map((x) => (x.crop ? x : { ...x, crop: id })), accessions: q.accessions.map((x) => (x.crop ? x : { ...x, crop: id })), traits: q.traits.map((x) => (x.crop ? x : { ...x, crop: id })), subjects: q.subjects.map((x) => (x.crop ? x : { ...x, crop: id })) }) })); })}>
       <Text name="Name" value={name} onText={setName} first wide />
       {!p.crops.length && p.plants.length > 0 && <p className="note-in">{`Set for all ${several(p.plants.length, "plant")}`}</p>}
     </Form>
@@ -146,7 +146,7 @@ export function TraitForm() {
 }
 
 export const DRAWN: { id: Drawn; name: string }[] = [{ id: "box", name: "Boxes" }, { id: "polygon", name: "Polygons" }, { id: "point", name: "Points" }, { id: "whole image", name: "The whole image" }];
-const SEEN: [Scene, string][] = [["leaf", "Leaves"], ["branch", "Branches"], ["stems", "Stems"], ["tree", "Whole plants"], ["cluster", "Clusters"], ["fruit", "Fruit on a bench"], ["nuts", "Nuts on a bench"], ["row", "Rows"], ["mosaic", "Orthomosaics"]];
+const SEEN: [Scene, string][] = [["leaf", "Leaves"], ["branch", "Branches"], ["stems", "Stems"], ["tree", "Whole plants"], ["cluster", "Clusters"], ["fruit", "Fruit on a bench"], ["nuts", "Nut samples on a bench"], ["row", "Rows"], ["mosaic", "Orthomosaics"]];
 /** What gets labeled, as it is added or changed. */
 export function SubjectForm() {
   const { p, on, here } = useAbout();

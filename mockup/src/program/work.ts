@@ -29,7 +29,7 @@ export function largeProgram(names: Names, photos: Photo[]): Program {
   p.files = filesOf(p);
   p.reports = [
     { id: "n1", on: "2026-11-06", text: "The orthomosaic moved when I zoomed.", by: "p4", saved: "2026-11-06" },
-    { id: "n2", on: "2026-09-22", text: "A golf cart image opened with the wrong rotation.", by: "p2" },
+    { id: "n2", on: "2026-09-22", text: "A cart image opened with the wrong rotation.", by: "p2" },
   ];
   p.events = [
     { id: "e2", on: "2026-11-15", text: ["Agent proposed labels on ", ref("capture", p.proposals[3].capture), "."], isNew: true },
