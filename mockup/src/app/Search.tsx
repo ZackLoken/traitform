@@ -5,7 +5,7 @@ import { atNow, type Command, type CommandName, COMMANDS, isHidden, whyNot } fro
 import { inRow, PAGES } from "../design";
 import { imageAt, index, nameOf, orchardName, pageOf, plotName, type Program, ref, type Ref } from "../program";
 import type { To } from "./here";
-import { go, useApp } from "./store";
+import { go, turn, useApp } from "./store";
 
 interface Hit { key: string; name: string; what: string; to?: To; run?: () => void; why?: string | null }
 
@@ -38,18 +38,20 @@ const MOST = 40;
 
 export function Search() {
   const p = useApp((s) => s.program);
-  const [typed, setTyped] = useState("");
+  const typed = useApp((s) => s.here.search ?? "");
   const [at, setAt] = useState(0);
   const all = useMemo(() => named(p), [p]);
-  const close = () => useApp.setState({ searching: false });
+  const close = () => turn({ search: undefined }, true);
   const hits = useMemo(() => {
     const q = typed.trim().toLowerCase();
     const acts = Object.keys(COMMANDS).filter((x) => !isHidden(x as CommandName, atNow())).map((x): Hit => ({ key: `command:${x}`, name: x, what: "Command", run: () => (COMMANDS[x as CommandName] as Command).run?.(atNow()), why: whyNot(x as CommandName, atNow()) }));
     const pool = [...all.slice(0, 22), ...acts, ...all.slice(22)];
     if (!q) return all.slice(0, 14);
     const rank = (h: Hit) => { const n = h.name.toLowerCase(); return n === q ? 0 : n.startsWith(q) ? 1 : n.includes(q) ? 2 : `${n} ${h.what.toLowerCase()}`.includes(q) ? 3 : 9; };
-    return [...pool.map((h) => ({ h, r: rank(h) })).filter((x) => x.r < 9).sort((a, b) => a.r - b.r).slice(0, MOST).map((x) => x.h), ...images(p, q, 12)].slice(0, MOST);
+    const matched = pool.map((h) => ({ h, r: rank(h) })).filter((x) => x.r < 9);
+    return Object.assign([...matched.sort((a, b) => a.r - b.r).slice(0, MOST).map((x) => x.h), ...images(p, q, 12)].slice(0, MOST), { total: matched.length });
   }, [typed, all, p]);
+  const total = "total" in hits ? (hits as Hit[] & { total: number }).total : hits.length;
   const pick = (h?: Hit) => { if (!h || h.why) return; close(); if (h.to) go(h.to); h.run?.(); };
   return (
     <Dialog.Root open onOpenChange={(open) => !open && close()}>
@@ -58,9 +60,10 @@ export function Search() {
         <Dialog.Content className="finder" aria-describedby={undefined} data-pane="search">
           <Dialog.Title className="hidden">Search</Dialog.Title>
           <input
-            autoFocus aria-label="Search" placeholder="Search plots, accessions, images, traits, commands" value={typed} onChange={(e) => { setTyped(e.target.value); setAt(0); }}
+            autoFocus aria-label="Search" placeholder="Search plots, accessions, images, traits, commands" value={typed} onChange={(e) => { turn({ search: e.target.value }, true); setAt(0); }}
             onKeyDown={(e) => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setAt((n) => Math.max(0, Math.min(hits.length - 1, n + (e.key === "ArrowDown" ? 1 : -1)))); } if (e.key === "Enter") pick(hits[at]); }}
           />
+          {total > hits.length && <div className="soft count-of">{`${total.toLocaleString("en-US")} match, the first ${hits.length} shown`}</div>}
           <div className="hits" role="listbox" aria-label="Results">
             {hits.map((h, i) => <button type="button" role="option" aria-selected={i === at} aria-disabled={h.why ? true : undefined} data-tip={h.why ? h.name : undefined} data-why={h.why ?? undefined} key={h.key} className={`row ${i === at ? "on" : ""} ${h.why ? "hid" : ""}`} onPointerMove={() => setAt(i)} onClick={() => pick(h)}><span>{h.name}</span><span className="n">{h.what}</span></button>)}
             {!hits.length && <div className="none-yet">Nothing matches</div>}

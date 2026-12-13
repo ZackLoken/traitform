@@ -139,7 +139,7 @@ function TopBar() {
       <div className="side end">
         {project && <Running />}
         {project && <span className="undo-redo"><Command name="Undo" look="icon" /><Command name="Redo" look="icon" /></span>}
-        {project && <button type="button" className="search" aria-label="Search" data-command="Search" data-tip={`Search  ${keysOf("Search")}`} onClick={() => useApp.setState({ searching: true })}><COMMANDS.Search.icon className="i" /><span>Search</span></button>}
+        {project && <button type="button" className="search" aria-label="Search" data-command="Search" data-tip={`Search  ${keysOf("Search")}`} onClick={() => turn({ search: "" }, true)}><COMMANDS.Search.icon className="i" /><span>Search</span></button>}
         {project && <PaneButton id="agent" name="Agent" mark={waits ? "waits" : ""} />}
         {project && <PaneButton id="notifications" name="Notifications" mark={wrong ? "wrong" : ""} n={news} />}
         <PaneButton id="help" name="Help" mark="" />
@@ -210,7 +210,7 @@ function ThinRow() {
 export function App() {
   const theme = useApp((s) => s.here.theme);
   const page = useApp((s) => s.here.page);
-  const searching = useApp((s) => s.searching);
+  const searching = useApp((s) => s.here.search !== undefined);
   useLayoutEffect(() => { document.documentElement.className = theme; }, [theme]);
   return (
     <div className="mock">

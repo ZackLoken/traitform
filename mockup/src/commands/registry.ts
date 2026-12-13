@@ -329,7 +329,7 @@ export const COMMANDS = {
   Agent: { icon: Bot, keys: ["ctrl+j"], run: () => pane("agent") },
   Notifications: { icon: Bell, run: () => pane("notifications") },
   Help: { icon: CircleHelp, keys: ["f1"], run: () => pane("help") },
-  Search: { icon: Search, keys: ["ctrl+k"], run: () => useApp.setState({ searching: true }) },
+  Search: { icon: Search, keys: ["ctrl+k"], run: () => turn({ search: "" }, true) },
   "Ask Agent": { icon: ArrowUp, why: ({ p, here }) => (!p.agentReady ? "Agent is not set up on this computer" : here.panes.includes("agent") && !useApp.getState().asking.trim() ? "Ask something first" : null), run: ({ here }) => { if (!here.panes.includes("agent")) { pane("agent"); return; } tell(useApp.getState().asking, Object.keys(COMMANDS) as CommandName[]); useApp.setState({ asking: "" }); } },
   "New chat": { icon: MessageSquare, run: newChat },
   "Earlier chats": { icon: History, hidden: ({ p }) => p.chats.length < 2, run: openBeside("Earlier chats") },

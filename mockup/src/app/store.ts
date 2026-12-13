@@ -19,7 +19,6 @@ interface App {
   /** What a hand is drawing or dragging, before it is a change. */
   draft: Draft | null;
   look: Look;
-  searching: boolean;
   /** Why the key pressed last did nothing, for as long as it is said. */
   refused: string;
   /** The thing the page has in hand: the row that is picked, or the page's own thing. */
@@ -116,7 +115,7 @@ export const namesNow = (): Names => names;
 export const keep = (): void => { const { here, program, past, ahead } = useApp.getState(); made.set(keyOf(here), { program, past, ahead }); };
 
 export const useApp = create<App>(() => ({}) as App);
-const fresh = { chat: undefined, stepped: 0, asking: "", picking: false, canvas: FRESH, draft: null, look: WHOLE, searching: false, refused: "" };
+const fresh = { chat: undefined, stepped: 0, asking: "", picking: false, canvas: FRESH, draft: null, look: WHOLE, refused: "" };
 /** An image is first seen whole, at the fit the last one was seen at. What was in hand on the last one is let go of. */
 const opened = ({ look, canvas }: App, from: Here, to: Here) => (from.page === to.page && from.of === to.of ? {} : { look: { ...WHOLE, fit: look.fit }, draft: null, canvas: { ...canvas, also: [], editing: null } });
 
@@ -136,7 +135,7 @@ export function start(named: Names, taken: Photo[]): void {
     window.history.replaceState({ depth }, "", writeHere(here));
     const was = useApp.getState();
     const same = was.here && keyOf(was.here) === keyOf(here);
-    useApp.setState({ ...(same ? { picking: false, searching: false, ...opened(was, was.here, here) } : fresh), here, ...now, depth });
+    useApp.setState({ ...(same ? { picking: false, ...opened(was, was.here, here) } : fresh), here, ...now, depth });
   };
   useApp.setState({ hand: null, heights: {}, folded: [], last: {} });
   arrive(0);
@@ -152,7 +151,7 @@ export function go(to: To): void {
   const next = settled({ ...here, ...OPENED, ...to }, program);
   if (writeHere(next) === writeHere(here)) return;
   window.history.pushState({ depth: depth + 1 }, "", writeHere(next));
-  useApp.setState((s) => ({ here: next, depth: depth + 1, searching: false, last: { ...s.last, ...left(here) }, ...opened(s, here, next) }));
+  useApp.setState((s) => ({ here: next, depth: depth + 1, last: { ...s.last, ...left(here) }, ...opened(s, here, next) }));
 }
 /** Change what is in hand on the page without leaving it. */
 export function turn(more: Partial<Omit<To, "page">>, over = false): void {
