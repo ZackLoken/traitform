@@ -11,8 +11,8 @@ import { ref } from "./types";
 
 /** The most epochs a run takes, and how many it goes on for without a gain. */
 export const USUAL = { epochs: 30, patience: 5 };
-/** How many labeled images a model can first be taught from, as the split of a first run needs them. */
-export const NEEDED = 30;
+/** How many labeled images a model can first be taught from: the twenty the design's path of a connected program starts its first run with. */
+export const NEEDED = 20;
 /** The GPU memory a run takes with tiles of 1536 px and the batch that fits, in GB. */
 const MEMORY = 2.2;
 const TILE = 1536;

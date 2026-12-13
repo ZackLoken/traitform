@@ -7,7 +7,7 @@ import { go, turn } from "../app/store";
 import { Curve, Trials } from "../draw/charts";
 import { Field, SIDE_HUES } from "../draw/Field";
 import { Mark, Picture, colorOf, sizeOf } from "../draw/Picture";
-import { type Choice, choicesFor, countSides, day, finds, freeMemory, imageId, imageOf, index, isChanged, isJudged, isSweeping, type Learns, learnsBy, learnsOf, memoryOf, minutesFor, type Model, nameOf, noise, nowOf, once, orchardName, type Program, ref, rightOn, type Run, seedOf, seenOn, shapesOn, type Side, sideOf, SIDES, sidesOf, judged, type Subject, subjectName, type Sweep, type Task, trainable, VARIED, whereOf, wholeValue, type Wrong, wrongOf, foundBy, sideFilter, type Ref } from "../program";
+import { type Choice, choicesFor, countSides, day, finds, freeMemory, imageId, imageOf, index, isChanged, isJudged, isSweeping, type Learns, learnsBy, learnsOf, memoryOf, minutesFor, type Model, nameOf, noise, nowOf, once, orchardName, type Program, ref, rightOn, type Run, seedOf, shapesOn, type Side, sideOf, SIDES, sidesOf, judged, type Subject, subjectName, type Sweep, type Task, trainable, VARIED, whereOf, wholeValue, type Wrong, wrongOf, foundBy, sideFilter, type Ref, toldOn } from "../program";
 import { neverSaw, ofPage, ofThing, taught, stepToModel } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Bar, Big, Head, List, needsFirst, Panel, Row, Sized, useHand } from "../ui/parts";
@@ -135,7 +135,7 @@ function sidesTold(p: Program, s: Subject, learns: Learns) {
       const t = told[side];
       t.images += 1;
       for (const x of image.plants) { t.plants.add(x); const a = index(p).plant.get(x)?.accession; if (a) t.accessions.add(a); }
-      seenOn(p, c, image, s).by.forEach((n, i) => { t.by[i] += n; });
+      toldOn(p, c, image, s).by.forEach((n, i) => { t.by[i] += n; });
     }
     return told;
   });
@@ -251,12 +251,11 @@ export function Models() {
       </div>
       <Panel of={ref("model", m.id)} picture={worst && <Picture id={worst.id} wide={420} subject={s.id}><Both p={p} id={worst.id} s={s} m={m} /></Picture>}>
         {worst && <p className="means">{`Worst image: ${kindsOf(worst, !finds(m.task)).toLowerCase()}`}</p>}
-        <Row name="Score">{`${m.score.toFixed(2)} on validation images`}</Row><Row name="Kind">{m.architecture}</Row><Row name="Made">{day(m.on)}</Row>{neverSaw(p, m.id).length > 0 && <Row name="Never saw">{neverSaw(p, m.id).join(", ")}</Row>}
+        <Row name="Score">{`${m.score.toFixed(2)} on validation images`}</Row><Row name="Kind">{m.architecture}</Row><Row name="Made">{day(m.on)}</Row><Row name="In use">{m.inUse ? "Yes" : "No"}</Row>{neverSaw(p, m.id).length > 0 && <Row name="Never saw">{neverSaw(p, m.id).join(", ")}</Row>}
       </Panel>
     </div>
   );
 }
-/** What people drew on an image and what a model found there, one over the other. */
 /** Whether what a model measures can be trusted, by the last evaluation of a method with it. */
 export function ModelTrust({ p, m }: { p: Program; m: Model }) {
   const e = p.evaluations.filter((x) => index(p).method.get(x.method)?.model === m.id).sort((a, b) => (a.on < b.on ? 1 : -1))[0];

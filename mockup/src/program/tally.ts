@@ -148,4 +148,4 @@ export function historyOf(p: Program): Deed[] {
   return all.sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : 0)).map((x, i) => ({ ...x, id: `h${i + 1}` }));
 }
 
-export const trainable = (p: Program): Subject[] => p.subjects.filter((s) => p.traits.some((t) => t.subject === s.id && ["model", "custom"].includes(methodNow(p, t.id)?.how ?? "")));
+export const trainable = (p: Program): Subject[] => p.subjects.filter((s) => p.traits.some((t) => { const how = methodNow(p, t.id)?.how; return t.subject === s.id && (how ? how === "model" || how === "custom" : p.labelings.some((l) => l.subject === s.id && l.completed > 0)); }));

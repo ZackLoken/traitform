@@ -125,8 +125,8 @@ export function largeField(names: Names, photos: Photo[]): Program {
   return { ...p };
 }
 
-/** Outline every crown on an orthomosaic a year old, and on half the areas of the last one, with the agent's proposals on the next two. */
-function outline(p: Program, s: Subject): void {
+/** Draw a polygon round every crown on an orthomosaic a year old, and on half the areas of the last one, with the agent's proposals on the next two. */
+function crowns(p: Program, s: Subject): void {
   const all = showing(p, s);
   const [first, last] = [all[0], all[all.length - 1]];
   const areas = (c: Capture) => (c.within ?? []).flatMap((x, i) => (index(p).plant.get(x[0] ?? "")?.crop === s.crop ? [i] : []));
@@ -135,11 +135,11 @@ function outline(p: Program, s: Subject): void {
   p.labelings.push(of(first, areas(first), "p3", "2025-09-02"), of(last, own.slice(0, own.length / 2), "p5", "2026-09-04"));
 }
 
-/** The subject that is measured by boxes in the first method of its trait and by outlines in the next, and has labels of both. */
+/** The subject that is measured by boxes in the first method of its trait and by polygons in the next, and has labels of both. */
 const BOTH = "fruit";
 /** Label the subjects, train on the labels and read the images with what was trained. */
 function learn(p: Program, names: Names): void {
-  p.subjects.forEach((s, at) => (s.scene === "mosaic" ? outline(p, s) : showing(p, s).forEach((c, i) => {
+  p.subjects.forEach((s, at) => (s.scene === "mosaic" ? crowns(p, s) : showing(p, s).forEach((c, i) => {
     if (i > 5 || (["berry", "burr", "trunk"].includes(s.id) && i > 0)) return;
     const whole = s.lies === "whole image";
     const k = s.id === "cap" ? c.count : Math.round((whole ? 150 : 44) + noise(at, i) * (whole ? 90 : 40));

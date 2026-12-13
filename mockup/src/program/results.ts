@@ -32,14 +32,20 @@ const mean = (all: number[]): number => all.reduce((s, x) => s + x, 0) / all.len
 
 /** How many images of each capture people have completed for a trait. */
 const labeledBy = (p: Program, t: Trait): Map<string, number> => new Map(p.labelings.filter((l) => l.subject === t.subject).map((l) => [l.capture, l.completed]));
-/** What the results of some traits that a model measures would be worked out from now. */
+/** The images of each capture a method can be worked out on: what its model has read, or every one where its own steps need no model. */
+export function readFor(p: Program, t: Trait, m: Method | null): Map<string, number> {
+  if (m?.model) return readOf(p, m.model);
+  const scene = m?.how === "custom" ? index(p).subject.get(t.subject ?? "")?.scene : undefined;
+  return new Map(scene ? p.captures.filter((c) => c.scene === scene).map((c) => [c.id, c.count]) : []);
+}
+/** What the results of some traits that a model or steps of their own measure would be worked out from now. */
 export function madeOf(p: Program, only?: string[]): Program["made"] {
   const made = new Map(p.made);
-  for (const t of p.traits) { const m = methodNow(p, t.id); if (m?.model && (!only || only.includes(t.id))) { const read = readOf(p, m.model); if (read.size) made.set(t.id, { method: m.id, read }); } }
+  for (const t of p.traits) { const m = methodNow(p, t.id); if (m && (!only || only.includes(t.id))) { const read = readFor(p, t, m); if (read.size) made.set(t.id, { method: m.id, read }); } }
   return made;
 }
 /** The version of a trait's method its numbers rest on: the one in use, or the one in use when a model's numbers were last worked out. */
-export const methodMade = (p: Program, id: string): Method | null => { const m = methodNow(p, id); return (m?.model ? index(p).method.get(p.made.get(id)?.method ?? "") : null) ?? m; };
+export const methodMade = (p: Program, id: string): Method | null => { const m = methodNow(p, id); return (m?.model || m?.how === "custom" ? index(p).method.get(p.made.get(id)?.method ?? "") : null) ?? m; };
 /** Why the numbers of a trait are behind what they were made from, or null when they are not. */
 export function staleOf(p: Program, id: string): string | null {
   return once(p, `stale/${id}`, () => {
@@ -47,10 +53,10 @@ export function staleOf(p: Program, id: string): string | null {
     const m = methodNow(p, id);
     if (!t || !m) return null;
     if (m.how === "traits") { const of = t.of.find((x) => staleOf(p, x)); return of ? `${index(p).trait.get(of)?.name} is out of date` : null; }
-    const pin = m.model ? p.made.get(id) : undefined;
-    if (!m.model || !pin) return null;
-    if (pin.method !== m.id) return index(p).method.get(pin.method)?.model === m.model ? "the method was edited" : `Model ${index(p).model.get(m.model)?.n} is in use now`;
-    const more = [...readOf(p, m.model)].reduce((n, [c, k]) => n + Math.max(0, k - (pin.read.get(c) ?? 0)), 0);
+    const pin = m.model || m.how === "custom" ? p.made.get(id) : undefined;
+    if (!pin) return null;
+    if (pin.method !== m.id) return !m.model || index(p).method.get(pin.method)?.model === m.model ? "the method was edited" : `Model ${index(p).model.get(m.model)?.n} is in use now`;
+    const more = [...readFor(p, t, m)].reduce((n, [c, k]) => n + Math.max(0, k - (pin.read.get(c) ?? 0)), 0);
     return more ? `${more.toLocaleString("en-US")} images were read since` : null;
   });
 }

@@ -147,7 +147,7 @@ export function TraitForm() {
   );
 }
 
-export const DRAWN: { id: Drawn; name: string }[] = [{ id: "box", name: "Boxes" }, { id: "polygon", name: "Outlines" }, { id: "point", name: "Points" }, { id: "whole image", name: "The whole image" }];
+export const DRAWN: { id: Drawn; name: string }[] = [{ id: "box", name: "Boxes" }, { id: "polygon", name: "Polygons" }, { id: "point", name: "Points" }, { id: "whole image", name: "The whole image" }];
 const SEEN: [Scene, string][] = [["leaf", "Leaves"], ["branch", "Branches"], ["stems", "Stems"], ["tree", "Whole trees"], ["cluster", "Clusters"], ["fruit", "Fruit on a bench"], ["nuts", "Nuts on a bench"], ["row", "Rows"], ["mosaic", "Plants from above, on an orthomosaic"]];
 /** What gets labeled, as it is added or changed. */
 export function SubjectForm() {

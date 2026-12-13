@@ -144,5 +144,5 @@ export function foundOn(p: Program, c: Capture, image: Image, s: Subject, model:
 
 /** How far a model's size of a plant's thing is off, as a share of it. */
 export const sizeError = (image: string, model: Model | null): number => (model?.task === "detection" ? BOXED : 0) + spread(seed(image), model ? seed(model.id) : 1, 9) * (model ? (1 - model.score) * 0.62 : 0.01);
-/** How much larger a thing is by its box than by its outline, as a share of it. */
+/** How much larger a thing is by its box than by its polygon, as a share of it. */
 const BOXED = 0.06;

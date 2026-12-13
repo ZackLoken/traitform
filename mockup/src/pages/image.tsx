@@ -105,6 +105,13 @@ function AddLayer({ f }: { f: Front }) {
 
 /** How many a layer draws, and how many of them still wait for a person where some do not. */
 const leftOf = (x: Layer): string => { const open = x.shapes.filter((y) => !y.review).length; const n = x.shapes.length; return x.kind === "earlier" || open === n ? String(n) : open ? `${open} left of ${n}` : `${n} rejected`; };
+/** How many of the labels lie on one plant of an image, or of what the last model found where nothing is labeled. */
+function toldOf(f: Front, plant: string): { from: "label" | "prediction" | null; n: number } {
+  const on = (x?: Layer) => x?.shapes.filter((y) => plantOf(f, y) === plant).length ?? 0;
+  if (f.layers[0].shapes.length) return { from: "label", n: on(f.layers[0]) };
+  const found = f.layers.find((x) => x.kind === "predictions" && x.ran);
+  return { from: found ? "prediction" : null, n: on(found) };
+}
 /** The layers of an image in their groups, which are the key to its colors and turn on and off. */
 function LayerList({ f, states }: { f: Front; states: State[] }) {
   const { p, c, s, image, whole, layers, item } = f;
@@ -151,6 +158,7 @@ function LayerList({ f, states }: { f: Front; states: State[] }) {
       {of("predictions").map((x) => row(x, ofThing(states, ref("model", x.id)).slice(0, 1).map((z) => <Says key={z.key} s={z} plain />)))}
       {!whole && of("predictions").some((x) => x.ran) && <label className="row deep sure"><span>{`From ${sure.toFixed(2)}`}</span><input type="range" min={0.5} max={0.95} step={0.05} value={sure} aria-label="Lowest confidence shown" onChange={(e) => paint({ sure: Number(e.target.value) })} /></label>}
       {image.plants.length > 1 && <div className={`row group ${at === "plants" ? "on" : ""}`}><button type="button" className="give" aria-pressed={at === "plants"} onClick={() => turn({ at: at === "plants" ? undefined : "plants" }, true)}>Plants</button><span className="n">{image.plants.length}</span></div>}
+      {image.plants.length > 1 && image.plants.length <= 6 && image.plants.map((x) => { const { from, n } = toldOf(f, x); return <div key={x} className="row deep" data-of-plant={x}><Name of={ref("plant", x)}>{plotName(index(p).plant.get(x) as never)}</Name><span className="n">{whole ? "" : from ? several(n, from) : ""}</span></div>; })}
     </section>
   );
 }
@@ -200,7 +208,7 @@ function ImageProps({ f }: { f: Front }) {
   const own = p.flags.find((x) => x.image === image.id && !x.shape && !x.resolved);
   return (
     <>
-      <Row name="Plants">{image.plants.length ? image.plants.slice(0, 4).map((x) => <Name key={x} of={ref("plant", x)}>{plotName(index(p).plant.get(x) as never)}</Name>) : "None"}</Row>
+      <Row name="Plants">{image.plants.length ? image.plants.slice(0, 4).map((x) => <Name key={x} of={ref("plant", x)}>{plotName(index(p).plant.get(x) as never)}</Name>) : "None"}{!r && p.plants.length > 0 && <Command name="Set plant" on={ref("image", image.id)} look="icon" />}</Row>
       <Row name="Orchard">{c.orchard ? <Name of={ref("orchard", c.orchard)}>{orchardName(p, c.orchard)}</Name> : "None yet"}</Row>{r ? <><Row name="Flight"><Name of={ref("flight", r.flight)} /></Row><Row name="Detail">{`${r.cm} cm to the pixel`}</Row><Row name="Map system">{r.map ?? "Not stated"}</Row></> : <Row name="Camera"><Name of={ref("camera", c.camera)} /></Row>}<Row name="Taken by"><Name of={ref("person", c.by)} /></Row>
       {own && <FlagText id={own.id} text={own.text} by={personName(p, own.by)} />}
     </>

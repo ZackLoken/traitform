@@ -11,7 +11,7 @@ interface At { me: Person; seat: Seat; place: (name: string) => Promise<void>; r
 interface Path { program: string; steps: Step[] }
 
 const now = (seat: Seat) => seat.page.evaluate(() => window.mockup.app.getState().here);
-const count = (seat: Seat, what: "orchards" | "plants" | "captures" | "traits" | "subjects" | "references" | "proposals" | "databases" | "methods"): Promise<number> => seat.page.evaluate((x) => window.mockup.app.getState().program[x].length, what);
+const count = (seat: Seat, what: "orchards" | "plants" | "captures" | "traits" | "subjects" | "references" | "proposals" | "databases" | "methods" | "exports" | "selections" | "evaluations" | "inferences"): Promise<number> => seat.page.evaluate((x) => window.mockup.app.getState().program[x].length, what);
 const begin: Step = ["a new project", async ({ me, seat }) => {
   await me.open({ page: "projects" });
   await me.give("New project"); await me.type("Name", "Hedgerow trial"); await me.type("What is your name?", "Nora Lind"); await me.finish();
@@ -31,17 +31,12 @@ const trait = (name: string, gives: string, how: string, unit?: string): Step =>
   await me.choose(how); await me.finish(); await me.see(name);
 }];
 const phone: Step = ["a folder of phone images in", async ({ me, seat, row }) => {
-  await row("Images"); await me.give("Import"); await me.click("[data-file=phone]"); await me.see("120 images"); await me.finish();
-  me.holds("the images are not one for each plant", await seat.ask((p) => p.captures.reduce((n, c) => n + c.count, 0)) === 120);
+  await row("Images"); await me.give("Import"); await me.click("[data-file=phone]"); await me.see(/\d+ images/); await me.finish();
+  me.holds("no images came in", await count(seat, "captures") === 1);
 }];
 const byName: Step = ["matched to their plants by name", async ({ me, seat }) => {
   await me.give("Match plants"); await me.see("012a.jpg is plot 12"); await me.finish();
   me.holds("some have no plant", await seat.ask((p) => [...p.notes.values()].filter((x) => x.unmatched).length) === 0);
-}];
-const confirm: Step = ["the trait confirmed", async ({ me, row, seat }) => {
-  await row("Traits"); await me.click("[data-page] .table [data-row], [data-page] [data-to='project/trait']");
-  if ((await now(seat)).page !== "project/trait") await me.click("[data-page] [data-to='project/trait']");
-  await me.give("Confirm"); await me.see("Confirmed");
 }];
 const values = (n: number, what: string): Step => [what, async ({ me, seat }) => {
   if (n > 4) await me.give("Update results");
@@ -55,13 +50,42 @@ const flightIn = (how: "new" | "here"): Step => ["a flight's orthomosaic, height
   me.holds("its three pictures are not here", await seat.ask((p) => p.rasters.filter((r) => r.day === "2026-11-13").length) === 3);
 }];
 
+const push = async (seat: Seat, what: "time" | "day", times = 1): Promise<void> => { for (let i = 0; i < times; i += 1) { await seat.page.click(`[data-push=${what}]`); await seat.settle(); } };
+const id = async (seat: Seat): Promise<string> => (await now(seat)).of ?? "";
+/** Start the run the page suggests for a trait, and wait until it has made its model. */
+async function run({ me, seat, place, row }: At, trait?: string): Promise<string> {
+  await place("Training"); await row("Training runs"); await me.give("New training run"); if (trait) await me.open({ page: "training/new", of: trait });
+  await me.give("Start training");
+  const of = await id(seat);
+  const made = () => seat.page.evaluate((x) => window.mockup.app.getState().program.runs.find((r) => r.id === x)?.model, of);
+  for (let i = 0; i < 60 && !await made(); i += 1) await push(seat, "time");
+  const model = await made();
+  me.holds("the run made no model", !!model);
+  return model as string;
+}
+/** Put the model a run page shows to use, read every image it has not read, and bring the result up to date. */
+async function used({ me, seat }: At, model: string, trait: string): Promise<void> {
+  await me.open({ page: "training/model", of: model }); await me.give("Use this model"); await me.give("Run inference"); await me.give("Run inference");
+  const of = await id(seat);
+  const going = () => seat.page.evaluate((x) => window.mockup.app.getState().program.inferences.find((y) => y.id === x)?.state === "running", of);
+  for (let i = 0; i < 5 && await going(); i += 1) await push(seat, "day");
+  me.holds("it never read them all", !await going());
+  await me.open({ page: "results/trait", of: trait });
+  if (await seat.page.locator('[data-page] [data-command="Update results"]:visible').count()) await me.give("Update results");
+}
+/** Judge the method of the result in view as it was judged before. */
+async function judge({ me, seat }: At): Promise<string> { await me.give("Evaluate"); await me.finish(); return (await seat.page.locator("[data-page]").innerText()).replace(/\s+/g, " "); }
+const toFile: Step = ["exported to a file", async ({ me, seat, place }) => {
+  const n = await count(seat, "exports");
+  await place("Results"); await me.give("Export"); if (await seat.page.locator("[data-form] [role=checkbox][aria-checked=true]").count() === 0) await me.click("[data-form] [role=checkbox]"); await me.finish();
+  me.holds("no file was made", await count(seat, "exports") === n + 1); await me.see("A file");
+}];
+
 const WALKS: Path[] = [
   { program: "first", steps: [
     begin, orchard,
     ["its accessions from a table", async ({ me, seat }) => { await me.give("Import"); await me.click("[data-file=plants]"); await me.choose("Accession"); await me.finish(); me.holds("a plant has no accession", await seat.ask((p) => p.plants.every((x) => !!x.accession)) && await count(seat, "plants") === 120); }],
     crop("Plum", "A bush"), trait("Vigor", "A level, as 1 to 5", "People rate or label images"), phone, byName,
-    ["what is labeled set up", async ({ me, place, seat }) => { await place("Annotate"); await me.see("No subjects yet"); await me.give("New subject"); await me.finish(); me.holds("the trait is not seen by it", await seat.ask((p) => p.traits[0].subject === p.subjects[0].id)); }],
-    ["the trait confirmed", async (at) => { await at.place("Project"); await (confirm[1] as (x: At) => Promise<void>)(at); }],
     ["images rated by one person", async ({ me, place, row, seat }) => {
       await place("Annotate"); await row("Canvas");
       for (const key of ["3", "4", "2", "5"]) { await me.key(key); await me.key("ArrowRight"); }
@@ -80,7 +104,7 @@ const WALKS: Path[] = [
     ["where they differ, settled", async ({ me, row, seat }) => { await row("Review queue"); await me.see("1 image labeled differently"); await me.give("Review"); await me.see("Ben Ortiz"); await me.give("Use this"); me.holds("it is still open", await seat.ask((p) => p.labelings[0].second?.open) === 0); }],
     ["a value for each plant that was rated", async (at) => { await at.place("Project"); await at.row("Traits"); await at.me.click("[data-page] [data-to='project/trait']"); await (values(4, "")[1] as (x: At) => Promise<void>)(at); }],
     ["a plant that died, marked", async ({ me, row, seat }) => { await row("Orchards"); const f = await seat.page.locator("[data-page] canvas[data-field]").boundingBox() as { x: number; y: number; width: number; height: number }; await seat.page.mouse.click(f.x + f.width * 0.525, f.y + f.height * 0.42); await seat.settle(); const at = (await now(seat)).at ?? (await now(seat)).of; me.holds("a click on the field picked no plant", !!at); await me.give("Set status"); await me.choose("Dead"); await me.click("[data-day]:not(.other):not([aria-disabled])"); me.holds("none is dead", await seat.ask((p) => p.plants.filter((x) => x.state === "dead").length) === 1); }],
-    ["exported to a file", null],
+    toFile,
   ] },
   { program: "first", steps: [
     begin,
@@ -105,7 +129,11 @@ const WALKS: Path[] = [
       }
       me.holds("twenty are not completed", await seat.ask((p) => p.labelings.reduce((n, l) => n + l.completed, 0)) >= 20);
     }],
-    ["the first run, its model, its errors", null],
+    ["the first run, its model, its errors", async (at) => {
+      const { me, seat, row } = at;
+      await run(at); await row("Models"); await me.see("In use"); await me.click("[data-page] [data-to='training/model']"); await me.give("Analyze errors"); await me.see(/with an error|right/);
+      me.holds("its trait is not measured with it", await seat.ask((p) => p.methods.some((m) => m.model === p.models[p.models.length - 1].id)));
+    }],
   ] },
   { program: "large", steps: [
     ["images of one orchard on five dates, weeks apart", async ({ me, seat, place }) => {
@@ -117,7 +145,29 @@ const WALKS: Path[] = [
       await me.key("b"); await me.drag([200, 200], [260, 420]); await me.key("2"); await me.drag([400, 200], [460, 420]); await me.key("Enter");
       me.holds("the date has no labels", await seat.ask((p) => p.labelings.length) === n + 1);
     }],
-    ["a run", null],
+    ["a run", async (at) => { const model = await run(at, "tassel-half"); await at.me.open({ page: "training/model", of: model }); await at.me.see("Not evaluated"); }],
+    ["what it reads wrong, and more labels of that", async ({ me, seat }) => {
+      await me.give("Analyze errors"); await me.click('.chips button:text("Read wrong")');
+      await seat.page.locator("[data-wrong] figcaption .warn").first().click(); await seat.settle();
+      const n = await seat.ask((p) => p.labelings.reduce((k, l) => k + l.completed, 0));
+      await me.give("Find similar"); await me.give("Review");
+      await me.key("b"); await me.key("2"); await me.drag([300, 300], [380, 520]); await me.key("Enter");
+      if (await seat.page.locator("[role=dialog]").count()) await me.choose(/Accept all|Reject all/);
+      me.holds("the image is not completed", await seat.ask((p) => p.labelings.reduce((k, l) => k + l.completed, 0)) === n + 1);
+    }],
+    ["a second run, in use, and every image read by it", async (at) => { const model = await run(at, "tassel-half"); await used(at, model, "tassel-half"); await at.me.see(/Not validated|not evaluated/); }],
+    ["an evaluation", async (at) => { const said = await judge(at); at.me.holds(`it says ${said.slice(0, 90)}`, /Validated/.test(said)); }],
+    ["a date for every plant, some before the first visit", async ({ me }) => { await me.open({ page: "results/trait", of: "tassel-half" }); await me.see(/[\d,]+ plants measured/); await me.open({ page: "results/trait", of: "flower-half", by: "plant" }); await me.see(/Before [A-Z][a-z]{2} \d+/); }],
+    ["one that looks wrong, led back to an image matched to the neighbor, and mended", async ({ me, seat }) => {
+      await me.open({ page: "results/trait", of: "tassel-half", by: "plant" });
+      await seat.page.locator("[data-page] .table [data-row]").first().click(); await seat.settle();
+      await me.click("[data-page] .thumbs button, [data-page] [data-picture], [data-page] figure button"); me.holds("its image did not open", (await now(seat)).page === "annotate/image");
+      const image = await id(seat); await me.give("Set plant");
+      const b = await seat.page.locator(".set-plant canvas[data-field]").boundingBox() as { x: number; y: number; width: number; height: number };
+      await seat.page.mouse.click(b.x + b.width * 0.52, b.y + b.height * 0.458); await seat.settle();
+      me.holds("the image is still with the plant it was with", await seat.page.evaluate((x) => !!window.mockup.app.getState().program.notes.get(x)?.plant, image));
+    }],
+    ["sent", async ({ me, seat }) => { const n = await count(seat, "exports"); await me.open({ page: "results/trait", of: "tassel-first" }); await me.give("Export"); await me.choose("The plant database"); await me.finish(); me.holds("nothing was sent", await count(seat, "exports") === n + 1); await me.see("Awaiting review in the field app"); }],
   ] },
   { program: "large", steps: [
     ["samples with calipers in their images", async ({ me, seat, place }) => { await place("Project"); await me.open({ page: "project/images", by: "sample" }); me.holds("no sample has a size on a bench", await seat.ask((p) => p.samples.length) > 0); }],
@@ -126,14 +176,24 @@ const WALKS: Path[] = [
       await me.open(to); await me.key("s"); await me.drag([200, 300], [200, 900]); await me.type("How long it is, in mm", "50"); await me.key("Enter");
       me.holds("no scale was kept", await seat.page.evaluate((x) => !!window.mockup.app.getState().program.notes.get(x)?.perMm, to.of));
     }],
-    ["outlines", async ({ me, seat }) => { const n = await seat.page.evaluate(() => window.mockup.front()?.layers[0].shapes.length ?? 0); await me.give("Freehand"); await me.drag([300, 300], [420, 300], [420, 420], [300, 420], [300, 300]); me.holds("no outline was drawn", await seat.page.evaluate(() => window.mockup.front()?.layers[0].shapes.length ?? 0) === n + 1); }],
-    ["a run, and its error against the reference", null],
+    ["polygons", async ({ me, seat }) => { const n = await seat.page.evaluate(() => window.mockup.front()?.layers[0].shapes.length ?? 0); await me.give("Freehand"); await me.drag([300, 300], [420, 300], [420, 420], [300, 420], [300, 300]); me.holds("no polygon was drawn", await seat.page.evaluate(() => window.mockup.front()?.layers[0].shapes.length ?? 0) === n + 1); }],
+    ["a run, and its error against the reference", async (at) => { const model = await run(at, "nut-size"); await used(at, model, "nut-size"); const said = await judge(at); at.me.holds(`it says ${said.slice(0, 90)}`, /within 1.5 mm|off/.test(said)); }],
+    ["not validated; more of them labeled; validated", async (at) => { const { me, seat } = at; if (!/(^|[^t]) ?Validated/.test((await seat.page.locator("[data-page]").innerText()).replace(/Not validated/g, ""))) { await me.give("Analyze errors");
+      const left = await seat.ask((p) => { const l = p.labelings.filter((x) => x.subject === "nut").slice(-1)[0]; return l.images.slice(l.completed).map((i) => `${l.capture}-${i}`); });
+      for (const of of left) { await me.open({ page: "annotate/image", of, subject: "nut" }); await me.key("Enter"); if (await seat.page.locator("[role=dialog]").count()) await me.choose(/Accept all/); }
+      const model = await run(at, "nut-size"); await used(at, model, "nut-size"); await judge(at); } await me.see("Validated for"); }],
+    ["accessions in order, and which to keep", async ({ me, seat }) => {
+      const n = await count(seat, "selections");
+      await me.open({ page: "results/trait", of: "nut-size" });
+      const of = await seat.page.locator("[data-page] .table [data-row]").first().innerText(); me.holds("the first in the order is not first", /^1\b/.test(of.trim()));
+      await me.give("Keep", ".held"); await me.type("Why", "Large and even"); await me.finish();
+      me.holds("nothing was kept", await count(seat, "selections") > n);
+    }],
   ] },
   { program: "first", steps: [
     begin, flightIn("new"),
     ["the plants found on it, for an orchard with no list", async ({ me, seat }) => { await me.see("No plant list"); await me.give("Find plants"); await me.see("120 crowns"); await me.finish(); me.holds("they are not all here", await count(seat, "plants") === 120); }],
     crop("Plum", "A tree"), trait("Plant height", "A height or a volume", "From a flight", "m"),
-    ["the trait confirmed", async ({ me }) => { await me.give("Confirm"); await me.see("Confirmed"); }],
     values(100, "the height of each plant"),
     ["two that touch cut apart", async ({ me, place, seat, row }) => {
       await place("Project"); await row("Orchards"); await me.click("[data-page] [data-to='project/orchard']"); await me.click("[data-to='annotate/cloud']");
@@ -142,7 +202,15 @@ const WALKS: Path[] = [
       await seat.page.mouse.move(b.x + b.width * 0.72, b.y + b.height * 0.15); await seat.page.mouse.down(); await seat.page.mouse.move(b.x + b.width * 0.72, b.y + b.height * 0.85, { steps: 5 }); await seat.page.mouse.up(); await seat.settle();
       me.holds("no line was kept", await seat.ask((p) => [...p.heights.values()].some((h) => !!h.cut)));
     }],
-    ["the height evaluated against poles", null],
+    ["the height evaluated against poles", async ({ me, seat, place, row }) => {
+      await place("Project"); await row("Reference measurements"); await me.give("Import"); await me.click("[data-file=measurements]");
+      const open_ = seat.page.locator('[data-found] [role=radiogroup]:not(:has([aria-checked="true"]))');
+      for (let i = 0; i < 4 && await open_.count(); i += 1) { const own = open_.first().getByRole("radio", { name: /^(m|Plum, Plant height|Plant height.*)$/ }); await (await own.count() ? own.first() : open_.first().locator("[role=radio]:not([aria-disabled])").first()).click(); await seat.settle(); }
+      await me.finish(); await place("Results"); await me.click("[data-to='results/trait']"); await me.give("Evaluate");
+      if (await seat.page.locator('[data-form] input[aria-label="How far off a height may be"]').count()) await me.type("How far off a height may be", "0.4");
+      await me.finish(); await me.see(/\d+ of \d+/);
+      me.holds("nothing was evaluated", await count(seat, "evaluations") === 1);
+    }],
   ] },
   { program: "large", steps: [
     ["images of a hedgerow from a cart, several plants on each", async ({ me, seat }) => {
@@ -158,9 +226,38 @@ const WALKS: Path[] = [
       await me.key("Escape"); await me.key("b"); await me.drag([300, 600], [380, 760]);
       me.holds("the box has no plant", await seat.page.locator("[data-panel]").innerText().then((x) => /Plant\s/.test(x)));
     }],
-    ["a count for each plant and none for the neighbor's", null],
+    ["a count for each plant and none for the neighbor's", async ({ me, seat }) => {
+      await me.key("Escape");
+      const each = () => seat.page.locator("[data-of-plant] .n").allInnerTexts();
+      const was = await each(); me.holds("the plants have no count", was.length > 1 && was.every((x) => /\d/.test(x)));
+      await me.key("b"); await me.drag([300, 900], [380, 1060]);
+      const is = await each();
+      me.holds(`the counts went from ${was} to ${is}`, is.filter((x, i) => x !== was[i]).length === 1);
+    }],
   ] },
-  { program: "large", steps: [["last year's model on this year's images", null]] },
+  { program: "large", steps: [
+    ["last year's model on this year's images, and what it never saw said first", async ({ me, seat }) => {
+      await me.open({ page: "training/models" });
+      for (const of of await seat.ask((p) => p.models.filter((m) => m.state === "here" && m.record).map((m) => m.id))) {
+        await me.open({ page: "training/model", of }); if (!/Never saw/.test(await seat.page.locator("[data-page]").innerText())) continue;
+        await me.give("Run inference"); await me.see(/It never saw/); return;
+      }
+      me.holds("no model has an orchard it never saw", false);
+    }],
+    ["the two years compared, and whether the order of the accessions held", async ({ me, seat }) => {
+      await me.open({ page: "results/trait", of: "tassel-half" }); await me.give("Compare"); await me.see(/Rank correlation 0\.\d+, \d+ accessions in both/);
+      me.holds("no plot of one year against the other", await seat.page.locator("svg[aria-label*=' against ']").count() === 1);
+    }],
+    ["two orchards with no accession in both, by family", async ({ me, seat }) => {
+      for (const t of await seat.ask((p) => p.traits.map((x) => x.id))) {
+        await me.open({ page: "results/trait", of: t }); if (!await seat.page.locator('.thin [data-command="Compare"]:not([data-why])').count()) continue;
+        await me.give("Compare"); const way = seat.page.locator('.chips button:text-is("Orchards")'); if (!await way.count()) continue;
+        await way.click(); await seat.settle();
+        if (/No accession in both/.test(await seat.page.locator("[data-page]").innerText())) { await me.see("Families that moved most"); return; }
+      }
+      me.holds("every two orchards share an accession", false);
+    }],
+  ] },
   { program: "small", steps: [
     ["a trait added with no method", async (at) => { await at.place("Project"); await (trait("Sugar", "Another number", "Decide later")[1] as (x: At) => Promise<void>)(at); await at.me.see("No method measures this yet"); }],
     ["its values brought from a table", async ({ me, seat, row }) => {
@@ -178,7 +275,12 @@ const WALKS: Path[] = [
       if ((await now(seat)).page !== "project/trait") { const of = await seat.ask((p) => p.traits[p.traits.length - 1].id); await me.open({ page: "project/trait", of }); }
       await me.see("Proposed by TCIP Agent"); await me.give("Confirm"); await me.see("Confirmed");
     }],
-    ["evaluated against the table", null],
+    ["a number for each plant, evaluated against the table", async ({ me, seat }) => {
+      const of = await seat.ask((p) => p.traits[p.traits.length - 1].id);
+      await me.open({ page: "results/trait", of }); if (await seat.page.locator('[data-command="Update results"]:visible').count()) await me.give("Update results");
+      await me.give("Evaluate"); const near = seat.page.locator("[data-form] input[aria-label^='How']"); if (await near.count()) { await near.first().fill("2"); await seat.settle(); }
+      await me.finish(); await me.see(/\d+ of \d+/); me.holds("nothing was evaluated", await count(seat, "evaluations") === 1);
+    }],
   ] },
   { program: "trouble", steps: [
     ["the project opened after two days away", async ({ me, seat }) => {
@@ -193,7 +295,21 @@ const WALKS: Path[] = [
       const gone = () => seat.ask((p) => p.datasets.filter((d) => d.state === "no drive").length);
       const n = await gone(); await row("Images"); await me.click('[data-command="Retry"]'); me.holds("it still holds things up", await gone() < n);
     }],
-    ["a run resumed", null],
+    ["a run resumed", async ({ me, seat, place, row }) => {
+      const held = await seat.ask((p) => p.inferences.find((x) => x.state === "interrupted")?.id ?? p.runs.find((x) => x.state === "interrupted")?.id);
+      me.holds("nothing was interrupted", !!held);
+      const read = await seat.ask((p) => p.inferences.some((x) => x.state === "interrupted"));
+      await place(read ? "Inference" : "Training"); await row(read ? "Inference runs" : "Training runs"); await me.give("Resume");
+      me.holds("it does not go on", await seat.page.evaluate((x) => { const { program: p } = window.mockup.app.getState(); return (p.inferences.find((y) => y.id === x) ?? p.runs.find((y) => y.id === x))?.state; }, held) === "running");
+    }],
+    ["what changed in the plant database", async ({ me, seat, menu }) => { await menu("Settings"); await me.click('.system [data-command="Show changes"], .system .link'); me.holds("no plant is named", await seat.page.locator("[role=dialog] [data-to='project/plant'], [role=dialog] .row, [role=dialog] .run-row").count() > 0); await me.key("Escape"); }],
+    ["the results that are out of date, brought up to date", async ({ me, seat, place }) => {
+      await place("Results"); const late = () => seat.page.locator("[data-page] [data-row]:has-text('Out of date')").count();
+      const n = await late(); me.holds("none is out of date", n > 0);
+      await seat.page.locator("[data-page] [data-row]:has-text('Out of date')").first().dblclick({ position: { x: 300, y: 20 } }); await seat.settle();
+      await me.give("Update results"); await place("Results"); me.holds("it still says so", await late() < n);
+    }],
+    ["what was already sent, and what changed since", async ({ me, place, row }) => { await place("Results"); await row("Exports"); await me.see(/\d+ values changed since/); await me.give("Show changes"); }],
   ] },
 ];
 

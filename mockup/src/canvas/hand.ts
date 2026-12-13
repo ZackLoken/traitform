@@ -23,7 +23,7 @@ function picks(all: Item[], now: Item | undefined): Item | undefined {
   const alike = all.filter((y) => areaOf(y.x.at) <= areaOf(all[0].x.at) * 1.02);
   return alike[(alike.findIndex((y) => y.x.id === now?.x.id) + 1) % Math.max(1, alike.length)];
 }
-/** A point drawn onto the outline of a shape beside it, where Snap is on. */
+/** A point drawn onto the edge of a shape beside it, where Snap is on. */
 function snapped(f: Front, q: Point, k: number): Point {
   const { canvas } = useApp.getState();
   if (!canvas.snap) return q;

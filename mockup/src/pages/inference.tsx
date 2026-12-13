@@ -4,8 +4,8 @@ import { ChevronDown } from "lucide-react";
 
 import { turn } from "../app/store";
 import { Picture } from "../draw/Picture";
-import { type Capture, choicesFor, day, finds, foundIn, type Image, imageOf, index, type Inference, learnsBy, learnsOf, type Model, modelName, noise, orchardName, PACE, type Program, ref, seedOf, seenOn, sidesOf, standingOf, type Subject, subjectName, trainable, whereOf, wholeValue, foundBy, methodNow } from "../program";
-import { imagesIn, latest, lost, ofPage, readerIn, readingNow, stepToModel, latestOf } from "../states";
+import { type Capture, choicesFor, day, finds, foundIn, type Image, imageOf, index, type Inference, learnsBy, learnsOf, type Model, modelName, noise, orchardName, PACE, type Program, ref, seedOf, seenOn, sidesOf, standingOf, type Subject, subjectName, trainable, whereOf, wholeValue, foundBy, methodNow, toldOn } from "../program";
+import { imagesIn, latest, lost, ofPage, readerIn, readingNow, stepToModel, latestOf, neverSaw } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Bar, Big, Head, List, needsFirst, Panel, Row, Table, useHand } from "../ui/parts";
 import { Link, Name, Says, Shot, Who, TraitOf, Command } from "../ui/said";
@@ -56,7 +56,7 @@ function offOn(p: Program, id: string, s: Subject, m: Model): { missed: number; 
   const image = imageOf(p, id) as Image;
   const c = index(p).capture.get(whereOf(id)[0]) as Capture;
   const found = foundBy(p, c, image, s, m).length;
-  const { n } = seenOn(p, c, image, s);
+  const { n } = toldOn(p, c, image, s);
   return { n, missed: Math.max(0, n - found), extra: Math.max(0, found - n) };
 }
 
@@ -89,7 +89,7 @@ export function NewInference() {
           <h1>{states.filter((x) => x.title).map((x) => <Says key={x.key} s={x} plain />)}</h1>
           <Menu label="Model" className="chip" face={<>{subjectName(p, m.subject)}<ChevronDown className="i" /></>}>{(close) => can.map((x) => <MenuItem key={x.id} name={modelName(p, x)} checked={x === m} onPick={() => { close(); turn({ of: x.id }); }} />)}</Menu>
           <TraitOf id={m.trait} /><ModelTrust p={p} m={m} />
-        </div></header>
+        </div>{neverSaw(p, m.id).length > 0 && <div className="facts"><span className="fact warn">{`It never saw ${neverSaw(p, m.id).join(", ")}`}</span></div>}</header>
         <div className="short-list" style={{ height: 30 + all.length * 34 }}><Table<Capture> label="Dates" rows={all} keyOf={(c) => c.id} columns={[
           { name: " ", get: (c) => { const can = left(c) > 0 && !lost(p, [c]).length; const on = can && !out.includes(c.id); return can ? <button type="button" role="checkbox" aria-checked={on} aria-label={`Read ${day(c.day)}, ${orchardName(p, c.orchard)}`} className="tick" onClick={(e) => { e.stopPropagation(); tick(c); }}><span className="box" /></button> : null; } },
           { name: "Date", get: (c) => <Name of={ref("capture", c.id)}>{day(c.day)}</Name> }, { name: "Orchard", get: (c) => <Name of={ref("orchard", c.orchard)}>{orchardName(p, c.orchard)}</Name> }, { name: "Read", get: (c) => <span className="with-bar"><Bar share={(c.count - left(c)) / c.count} /><i>{count(c.count - left(c))}</i></span> },

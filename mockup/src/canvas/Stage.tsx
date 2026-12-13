@@ -13,7 +13,7 @@ import { type Front, tintsOf } from "./view";
 const points = (all: Point[]): string => all.map((x) => x.join(",")).join(" ");
 /** What to do with the tool in hand, for a tool a click alone does not explain. */
 const HINTS: Record<string, string> = {
-  Polygon: "Click each corner, then Enter to close it", Freehand: "Draw round it without letting go", Point: "Click each one", Cut: "Draw a line right across the shape in hand", "Add point": "Click the outline of the shape in hand",
+  Polygon: "Click each corner, then Enter to close it", Freehand: "Draw round it without letting go", Point: "Click each one", Cut: "Draw a line right across the shape in hand", "Add point": "Click the edge of the shape in hand",
   "Remove point": "Click a point of the shape in hand", "Set scale": "Draw a line as long as something you know the size of",
 };
 

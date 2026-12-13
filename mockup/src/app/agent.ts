@@ -1,7 +1,7 @@
 import type { CommandName } from "../commands/registry";
 import { front, goToItem } from "../canvas/view";
 import { PAGES, pageRow } from "../design";
-import { type AgentPlan, changed, type Chat, type Event, imageId, index, type Message, nameOf, personName, type Program, queueOf, ref, withCrop } from "../program";
+import { type AgentPlan, changed, type Chat, type Event, imageId, index, type Message, nameOf, personName, type Program, queueOf, ref } from "../program";
 import { act, withOne } from "./act";
 import type { To } from "./here";
 import { go, keep, useApp } from "./store";
@@ -95,6 +95,7 @@ function steps(p: Program): Next[] {
   const c = p.captures.find((x) => x.id === l?.capture) ?? p.captures[p.captures.length - 1];
   const s = index(p).subject.get(l?.subject ?? "") ?? p.subjects.find((x) => x.scene === c?.scene);
   const bare = p.traits.find((t) => !p.methods.some((m) => m.trait === t.id));
+  const shown = bare && (index(p).subject.get(bare.subject ?? "") ?? [...p.labelings].reverse().flatMap((x) => index(p).subject.get(x.subject) ?? []).find((x) => x.crop === bare.crop));
   const event = (text: Event["text"]) => (q: Program): Event[] => [{ id: `e${q.events.length + 1}-${q.today}`, on: q.today, text, isNew: true }, ...q.events];
   return [
     () => put([{ from: "agent", text: waiting.length ? [`I went through the images. ${waiting.length} wait for you in `, ref("page", "annotate/queue"), "."] : p.captures.length ? ["I read the images. None waits for you. The first labels are yours: ", ref("command", "Annotate"), "."] : ["There is nothing here yet. ", ref("command", "Import"), " brings in the first images."] }]),
@@ -115,8 +116,9 @@ function steps(p: Program): Next[] {
         notes: new Map([...q.notes, ...ids.map((id): [string, object] => [id, { ...q.notes.get(id), unreadable: "The file is cut short" }])]), events: event([`Two images of ${nameOf(p, ref("capture", c.id))} did not open.`])(q),
       }));
     }] : []),
-    ...(bare ? [() => put([{ from: "agent", text: ["Nothing measures ", ref("trait", bare.id), ". I tried the labels there are, and none shows it. People can rate it on the images. The method is there for you to read."] }], (q) => ({
-      methods: [...q.methods, { id: `${bare.id}-m1`, trait: bare.id, version: 1, how: "people", shape: "whole image", steps: [`Rate each image by ${withCrop(p, bare).toLowerCase()}`, "Take the middle of the plant's images"], model: null, made: { by: "agent", on: q.today }, state: "proposed", why: "No label there is shows it", threshold: null }],
+    ...(bare ? [() => put([{ from: "agent", text: ["Nothing measures ", ref("trait", bare.id), ". I held the labels there are against its table, and no label alone shows it. The color of what is labeled follows it. The method is there for you to read."] }], (q) => ({
+      methods: [...q.methods, { id: `${bare.id}-m1`, trait: bare.id, version: 1, how: "custom", shape: null, steps: [`Cut the ${shown?.name.toLowerCase() ?? "plant"} out of each image`, "Take the middle of its color", "Turn the color into a number by the plants in the table", "Take the mean of the plant's images"], model: null, made: { by: "agent", on: q.today }, state: "proposed", why: "No label there is shows it", threshold: null }],
+      traits: q.traits.map((t) => (t.id === bare.id && !t.subject && shown ? { ...t, subject: shown.id } : t)),
     }))] : []),
   ];
 }

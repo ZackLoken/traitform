@@ -61,8 +61,8 @@ function stepsFor(t: Trait, s: Subject | null, how: Method["how"], of: string[],
   if (how === "traits") return ["Take each plant's values", `Divide ${of[0]} by ${of[1]}`];
   if (how === "points") return ["Cut the plant out of the cloud", "Find the ground under it", t.unit === "m" ? "Measure from the ground to the top" : "Wrap the crown and measure inside"];
   if (shape === "whole image") return [`Read the ${t.kind === "rating" ? "level" : "name"} from the image`, end];
-  const middle = t.kind === "date" || t.kind === "percent" ? `Take the share that is ${s?.values.find((v) => v.id === t.value)?.name.toLowerCase()}` : t.kind === "size" ? (shape === "box" ? "Take the width of each box by the scale" : "Take the width across each outline by the scale") : `Count the ${what}`;
-  return [`Find the ${what}${t.kind === "size" ? (shape === "box" ? ", a box for each" : ", an outline for each") : ""}`, middle, end];
+  const middle = t.kind === "date" || t.kind === "percent" ? `Take the share that is ${s?.values.find((v) => v.id === t.value)?.name.toLowerCase()}` : t.kind === "size" ? (shape === "box" ? "Take the width of each box by the scale" : "Take the width across each polygon by the scale") : `Count the ${what}`;
+  return [`Find the ${what}${t.kind === "size" ? (shape === "box" ? ", a box for each" : ", a polygon for each") : ""}`, middle, end];
 }
 
 /** A version of the method of a trait, from its name's own steps or the usual ones for its kind. */
@@ -73,6 +73,6 @@ export function methodOf(t: Trait, named: TraitName, of: string[], subjects: Sub
   return {
     id: `${t.id}-m${version}`, trait: t.id, version, how, shape, model: how === "model" || how === "custom" ? model : null, made, state: now ? "in use" : "earlier",
     steps: named.steps ?? stepsFor(t, s, how, of, shape),
-    why: version === 1 ? "The first that was confirmed" : (as ? "An outline keeps to the edge, where a box takes in more" : "A lower threshold finds more of the small ones"), threshold: how === "model" ? Number((0.5 - version * 0.06).toFixed(2)) : null,
+    why: version === 1 ? "The first that was confirmed" : (as ? "A polygon keeps to the edge, where a box takes in more" : "A lower threshold finds more of the small ones"), threshold: how === "model" ? Number((0.5 - version * 0.06).toFixed(2)) : null,
   };
 }

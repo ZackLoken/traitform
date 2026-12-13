@@ -1,6 +1,6 @@
 import { several } from "../words";
 import type { Here } from "../app/here";
-import { type Capture, captureYear, countSides, day, foundIn, freeMemory, imageId, type Image, imageOf, index, isClose, itemAt, itemsIn, judged, type Labeling, labelCount, labelingOn, labelsIn, layersOn, methodNow, middle, type Model, modelName, nameOf, offeredIn, orchardName, personName, type Program, queueOf, type Raster, ref, resultOf, scaleOf, shapesOn, shared, sidesOf, standingOf, subjectName, pointsOn, TODAY, touching, type Trait, unreviewed, whereOf, answersOn, askedOf, toldTo, yearOf, yearsOf, cropOn, valueName, grows, isApart, showing, imagesOf, shapesIn, shapeOn, NEEDED, choicesFor, isChanged, learnsBy, memoryOf, oldOf, readOf, staleOf, type Evaluation, finds, nowOf, type Task, type Inference, spansOf, imageAt } from "../program";
+import { type Capture, captureYear, countSides, day, foundIn, freeMemory, imageId, type Image, imageOf, index, isClose, itemAt, itemsIn, judged, type Labeling, labelCount, labelingOn, labelsIn, layersOn, methodNow, middle, type Model, modelName, nameOf, offeredIn, orchardName, personName, type Program, queueOf, type Raster, ref, resultOf, scaleOf, shapesOn, shared, sidesOf, standingOf, subjectName, pointsOn, TODAY, touching, type Trait, unreviewed, whereOf, answersOn, askedOf, toldTo, yearOf, yearsOf, cropOn, valueName, grows, isApart, showing, imagesOf, shapesIn, shapeOn, NEEDED, choicesFor, isChanged, learnsBy, memoryOf, oldOf, readOf, staleOf, type Evaluation, finds, nowOf, type Task, type Inference, spansOf, imageAt, trainable } from "../program";
 import { imagesIn, lost, many, misplaced, st, type State, type View, when } from "./state";
 
 /** The states the pages of the labels, the models and the results show. */
@@ -210,7 +210,8 @@ export function run(p: Program, here: Here): State[] {
 
 /** The trait a new run or an inference run is for: the one asked for, or the first whose method could have a model. */
 export const taught = (p: Program, asked?: string): Trait | undefined => {
-  const can = p.traits.filter((t) => t.subject && methodNow(p, t.id) && (methodNow(p, t.id)?.how === "model" || !p.models.length));
+  const open = new Set(trainable(p).map((s) => s.id));
+  const can = p.traits.filter((t) => t.subject && (open.has(t.subject) || methodNow(p, t.id)) && ((methodNow(p, t.id)?.how ?? "model") === "model" || !p.models.length));
   return can.find((t) => t.id === asked) ?? can.find((t) => p.models.some((m) => m.subject === t.subject)) ?? can.find((t) => methodNow(p, t.id)?.how === "model") ?? can[0];
 };
 export function newRun(p: Program, here: Here): State[] {

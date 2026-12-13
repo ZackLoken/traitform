@@ -2,7 +2,7 @@ import { act, withOne } from "./act";
 import { pass } from "./agent";
 import type { To } from "./here";
 import { go, turn } from "./store";
-import { type Chosen, choicesFor, type Evaluation, index, isSweeping, judge, leadTrait, madeOf, methodMade, methodNow, overnight, type Program, readOf, ref, type Run, spansOf, staleOf, startedRun, type Sweep, tick, VARIED, withModel, standingOf } from "../program";
+import { type Chosen, choicesFor, type Evaluation, index, isSweeping, judge, leadTrait, madeOf, methodMade, methodNow, overnight, type Program, readOf, ref, type Run, spansOf, staleOf, startedRun, type Sweep, tick, VARIED, withModel, standingOf, readFor } from "../program";
 
 /** What people do with training runs, models, inference runs and evaluations, and the clock those go by. */
 
@@ -89,7 +89,7 @@ export function startReading(p: Program, model: string, captures: string[]): voi
 }
 
 /** The traits whose results are behind what they were made from, or were never worked out of what was read: the one asked for, or every one. */
-export const waitsFor = (p: Program, id: string): boolean => { const m = methodNow(p, id); return !!staleOf(p, id) || (!!m?.model && !p.made.has(id) && readOf(p, m.model).size > 0); };
+export const waitsFor = (p: Program, id: string): boolean => { const t = index(p).trait.get(id); return !!staleOf(p, id) || (!!t && !p.made.has(id) && readFor(p, t, methodNow(p, id)).size > 0); };
 /** Why the numbers of a trait cannot be worked out again yet: the model in use has read none of its images. */
 export const unread = (p: Program, id: string) => { const t = index(p).trait.get(id); const own = [id, ...(t?.of ?? [])].flatMap((x) => { const m = methodNow(p, x)?.model; return m && !readOf(p, m).size ? (index(p).model.get(m) ?? []) : []; }); return own[0]; };
 export const remade = (p: Program, ids: string[]): Partial<Program> => ({ made: madeOf(p, ids.flatMap((id) => [id, ...(index(p).trait.get(id)?.of ?? [])])) });
