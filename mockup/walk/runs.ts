@@ -179,7 +179,7 @@ export const MAKING: Record<string, Doing> = {
     const { me, seat, part } = at;
     if (at.program === "empty") await stop(at, MODELS, "Import");
     const id = await seat.ask((p) => p.models.find((m) => m.state === "here" && p.models.some((n) => n !== m && n.subject === m.subject && n.state === "here"))?.id);
-    if (!id) { await me.open(MODELS); me.holds("Compare does not say why it cannot", await seat.page.locator('[data-command="Compare"][data-why]').count() > 0); throw new Stopped("there is one model of everything"); }
+    if (!id) { await me.open(MODELS); me.holds("Compare does not say why it cannot", await seat.page.locator('[data-command="Compare"][data-why]').count() > 0); await stop(at, MODELS, "New training run"); }
     await me.open({ page: "training/model", of: id }); await me.give("Compare");
     me.holds("Compare did not open", (await here(seat)).page === "compare");
     part();

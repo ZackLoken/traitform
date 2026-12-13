@@ -21,6 +21,7 @@ export async function stop({ me, seat }: At, to: To, step: string): Promise<neve
     return b ? { why: b.dataset.why ?? "", words: document.querySelector<HTMLElement>(".empty, .none-yet, .needs")?.innerText.replace(/\s+/g, " ") ?? document.querySelector<HTMLElement>(".page")?.innerText.replace(/\s+/g, " ") ?? "" } : null;
   }, step);
   me.holds(`${to.page} gives no ${step}`, !!said);
+  me.holds(`${to.page} does not say in words why the task stops`, /[a-z]{3,}/i.test(said?.words ?? ""));
   me.holds(`${step} cannot act: ${said?.why}`, !said?.why);
   const was = await seat.page.evaluate(sight);
   await me.give(step);
