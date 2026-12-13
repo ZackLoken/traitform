@@ -94,9 +94,10 @@ function steps(p: Program): Next[] {
   const l = [...p.labelings].reverse().find((x) => index(p).capture.has(x.capture) && x.shape !== "whole image") ?? p.labelings[p.labelings.length - 1];
   const c = p.captures.find((x) => x.id === l?.capture) ?? p.captures[p.captures.length - 1];
   const s = index(p).subject.get(l?.subject ?? "") ?? p.subjects.find((x) => x.scene === c?.scene);
-  const bare = p.traits.find((t) => !p.methods.some((m) => m.trait === t.id));
+  const bare = p.traits.find((t) => { const own = p.methods.filter((m) => m.trait === t.id); return !own.length || own.every((m) => m.how === "field" && m.made.on === p.today); });
+  const tried = bare ? p.methods.filter((m) => m.trait === bare.id).length + 1 : 1;
   const shown = bare && (index(p).subject.get(bare.subject ?? "") ?? [...p.labelings].reverse().flatMap((x) => index(p).subject.get(x.subject) ?? []).find((x) => x.crop === bare.crop));
-  const fits = !!bare && (!!bare.subject || p.references.some((r) => r.trait === bare.id));
+  const fits = !!bare && p.references.some((r) => r.trait === bare.id);
   const waiting_ = p.traits.find((t) => !t.confirmed && methodNow(p, t.id));
   const waitingMethod = waiting_ ? methodNow(p, waiting_.id) : null;
   const event = (text: Event["text"]) => (q: Program): Event[] => [{ id: `e${q.events.length + 1}-${q.today}`, on: q.today, text, isNew: true }, ...q.events];
@@ -119,8 +120,8 @@ function steps(p: Program): Next[] {
         notes: new Map([...q.notes, ...ids.map((id): [string, object] => [id, { ...q.notes.get(id), unreadable: "The file is not complete" }])]), events: event([`2 unreadable images in ${nameOf(p, ref("capture", c.id))}.`])(q),
       }));
     }] : []),
-    ...(bare && fits ? [() => put([{ from: "agent", text: ["No method measures ", ref("trait", bare.id), " yet. Tried: its images beside its reference measurements; the labels show no correlation, their color does. It needs the color of each plant. Proposed method: ", ref("method", `${bare.id}-m1`), ". ", ref("command", "Confirm"), "."] }], (q) => ({
-      methods: [...q.methods, { id: `${bare.id}-m1`, trait: bare.id, version: 1, how: "custom", shape: null, steps: [`Select the ${shown?.name ?? "plant"} on each image`, "Median of its color", "Match the color to the reference measurements", "Mean of the plant's images"], model: null, made: { by: "agent", on: q.today }, state: "proposed", why: "Labels show no correlation, color does", threshold: null }],
+    ...(bare && fits ? [() => put([{ from: "agent", text: ["No method measures ", ref("trait", bare.id), " yet. Tried: its images beside its reference measurements; the labels show no correlation, their color does. It needs the color of each plant. Proposed method: ", ref("method", `${bare.id}-m${tried}`), ". ", ref("command", "Confirm"), "."] }], (q) => ({
+      methods: [...q.methods, { id: `${bare.id}-m${tried}`, trait: bare.id, version: tried, how: "custom", shape: null, steps: [`Select the ${shown?.name ?? "plant"} on each image`, "Median of its color", "Match the color to the reference measurements", "Mean of the plant's images"], model: null, made: { by: "agent", on: q.today }, state: "proposed", why: "Labels show no correlation, color does", threshold: null }],
       traits: q.traits.map((t) => (t.id === bare.id && !t.subject && shown ? { ...t, subject: shown.id } : t)),
     }))] : []),
     ...(bare && !fits ? [() => put([{ from: "agent", text: ["No method measures ", ref("trait", bare.id), " yet. Tried: the images of its crop and its reference measurements; none shows it. It needs a person to measure it, so Agent proposes no method. Next: ", ref("command", "Edit method"), "."] }])] : []),

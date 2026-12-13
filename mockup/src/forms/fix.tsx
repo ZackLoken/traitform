@@ -89,7 +89,7 @@ const MAPS = ["WGS 84, UTM 15N", "WGS 84, UTM 16N", "NAD83, UTM 15N", "WGS 84, d
 export function SetYearStart() {
   const { p, on } = useAbout();
   const x = projectOf(p, on) ?? p.projects.find((y) => y.id === p.open);
-  return x ? <OneOf title="Set year start" name="When a year starts" note="Each result belongs to the year its images were taken in, counted from this day" all={["01-01", "03-01", "07-01", "10-01", "12-01"].map((id) => ({ id, name: day(`${p.today.slice(0, 4)}-${id}`) }))} onPick={(yearStarts) => act("Set the year start of", ref("project", x.id), (q) => ({ projects: withOne(q.projects, x.id, { yearStarts }) }))} /> : null;
+  return x ? <OneOf title="Set year start" name="When a year starts" note="Each result is of the year its images are taken in, from this day on" all={["01-01", "03-01", "07-01", "10-01", "12-01"].map((id) => ({ id, name: day(`${p.today.slice(0, 4)}-${id}`) }))} onPick={(yearStarts) => act("Set the year start of", ref("project", x.id), (q) => ({ projects: withOne(q.projects, x.id, { yearStarts }) }))} /> : null;
 }
 export function SetUnit() {
   const { p, on } = useAbout();

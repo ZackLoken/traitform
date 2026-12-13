@@ -76,17 +76,19 @@ export function offeredIn(p: Program, id: string): { open: number; ruled: number
 }
 
 const subjectHere = (p: Program, image: string): string => { const [of] = whereOf(image); const c = index(p).capture.get(of); return (p.labelings.find((l) => l.capture === of)?.subject ?? p.subjects.find((s) => s.scene === c?.scene)?.id) as string; };
-export interface Waiting { image: string; subject: string; why: string; sure: number }
-/** The order of the review queue by why an image waits: flags, then what two people differ on, what was asked of you and proposals, and then what the model is least certain of. */
-const FIRST = ["Flagged", "Disagreements", "Asked of you", "Proposals", "Similar", "Lowest confidence"];
-/** The images a person should look at next, in the order FIRST gives, each kind by its own order within. */
+export interface Waiting { image: string; subject: string; why: string; sure: number; /** Where its kind stands in the queue, the first kind 0. */ rank: number }
+/** The images a person should look at next: flags, then what two people differ on, what was asked of you and proposals, and then what the model is least certain of, each kind in its own order. */
 export const queueOf = worked("queue", (p): Waiting[] => {
   const all: Waiting[] = [];
-  const add = (image: string, subject: string, why: string, sure: number) => { if (!all.some((x) => x.image === image)) all.push({ image, subject, why, sure }); };
+  let rank = 0;
+  const add = (image: string, subject: string, why: string, sure: number) => { if (!all.some((x) => x.image === image)) all.push({ image, subject, why, sure, rank }); };
   for (const f of p.flags) if (!f.resolved) add(f.image, p.subjects.find((s) => f.shape?.includes(`-${s.id}-`))?.id ?? subjectHere(p, f.image), "Flagged", 0.1);
+  rank = 1;
   for (const l of p.labelings) if (l.second?.open) l.images.slice(0, l.second.open).forEach((i, k) => add(`${l.capture}-${i + 1}`, l.subject, "Disagreements", k / 1000));
   for (const l of p.labelings) if (l.asked?.by === p.me) l.images.slice(0, l.asked.images).forEach((i, k) => { if (!l.asked?.said?.[i] && !l.asked?.done?.includes(i)) add(`${l.capture}-${i + 1}`, l.subject, "Asked of you", k / 1000); });
+  rank = 2;
   for (const q of p.proposals) if (!q.removed) for (const i of q.images) add(`${q.capture}-${i + 1}`, q.subject, "Proposals", 0.2);
+  rank = 3;
   if (p.queue) {
     const s = subjectOf(p, p.queue.subject);
     const captures = p.captures.filter((c) => c.scene === s.scene && c.day.startsWith("2026"));
@@ -97,7 +99,7 @@ export const queueOf = worked("queue", (p): Waiting[] => {
         if (sure < 0.62 && !labelingOn(p, `${c.id}-${i + 1}`, s.id)) add(`${c.id}-${i + 1}`, s.id, "Lowest confidence", sure);
       }
   }
-  return all.sort((a, b) => FIRST.indexOf(a.why) - FIRST.indexOf(b.why) || a.sure - b.sure);
+  return all.sort((a, b) => a.rank - b.rank || a.sure - b.sure);
 });
 
 /** The images nobody labeled that are most like one: of its orchard, taken near its day, with about as much on them. */

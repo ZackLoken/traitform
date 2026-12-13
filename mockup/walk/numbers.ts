@@ -27,7 +27,7 @@ export async function numbers(seat: Seat): Promise<Line[]> {
   if (await seat.ask((p) => p.proposals.length + p.flags.length > 0)) {
     await seat.go({ page: "annotate/queue" });
     const badge = plain((await seat.page.locator(".thin nav button:has-text('Review queue')").innerText()).replace("Review queue", "")).replace(",", "");
-    const head = /([0-9,]+) images?,/.exec(await text(seat))?.[1].replace(",", "");
+    const head = /([0-9,]+) images?[,:]/.exec(await text(seat))?.[1].replace(",", "");
     line("the images that wait for review", badge === head ? [] : [`the row says ${badge} and the page ${head}`]);
   }
 

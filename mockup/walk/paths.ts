@@ -263,6 +263,7 @@ const WALKS: Path[] = [
     ["its values brought from a table", async ({ me, seat, row }) => {
       const n = await count(seat, "references");
       await row("Reference measurements"); await me.give("Import"); await me.click("[data-file=measurements]");
+      const sugar = seat.page.locator("[data-found] [role=radio]", { hasText: "Sugar" }); if (await sugar.count()) { await sugar.first().click(); await seat.settle(); }
       const open_ = seat.page.locator('[data-found] [role=radiogroup]:not(:has([aria-checked="true"]))');
       for (let i = 0; i < 4 && await open_.count(); i += 1) { const own = open_.first().getByRole("radio", { name: /Sugar/ }); await (await own.count() ? own.first() : open_.first().locator("[role=radio]:not([aria-disabled])").first()).click(); await seat.settle(); }
       await me.finish(); me.holds("no table came in", await count(seat, "references") === n + 1);
