@@ -23,10 +23,10 @@ import { Asked } from "../forms";
 function Pushes() {
   const p = useApp((s) => s.program);
   const left = agentLeft(p, useApp((s) => s.stepped));
-  const why = !p.open ? "No project is open" : !p.agentReady ? "TCIP Agent is not set up on this computer" : !left ? "Completed" : undefined;
+  const why = !p.open ? "No project is open" : !p.agentReady ? "Agent is not set up on this computer" : !left ? "Completed" : undefined;
   return (
     <>
-      <button type="button" className="strip-pick" data-push="agent" aria-disabled={why ? true : undefined} data-tip={why ? "Next step of TCIP Agent" : undefined} data-why={why} onClick={() => { if (!why) agentNext(); }}>Next step of TCIP Agent</button>
+      <button type="button" className="strip-pick" data-push="agent" aria-disabled={why ? true : undefined} data-tip={why ? "Next step of Agent" : undefined} data-why={why} onClick={() => { if (!why) agentNext(); }}>Next step of Agent</button>
       <button type="button" className="strip-pick" data-push="time" onClick={() => later(10)}>10 minutes later</button>
       <button type="button" className="strip-pick" data-push="day" data-tip="Next day" onClick={nextDay}>{day(p.today, true)}</button>
     </>
@@ -140,7 +140,7 @@ function TopBar() {
         {project && <Running />}
         {project && <span className="undo-redo"><Command name="Undo" look="icon" /><Command name="Redo" look="icon" /></span>}
         {project && <button type="button" className="search" aria-label="Search" data-command="Search" data-tip={`Search  ${keysOf("Search")}`} onClick={() => useApp.setState({ searching: true })}><COMMANDS.Search.icon className="i" /><span>Search</span></button>}
-        {project && <PaneButton id="agent" name="TCIP Agent" mark={waits ? "waits" : ""} />}
+        {project && <PaneButton id="agent" name="Agent" mark={waits ? "waits" : ""} />}
         {project && <PaneButton id="notifications" name="Notifications" mark={wrong ? "wrong" : ""} n={news} />}
         <PaneButton id="help" name="Help" mark="" />
         <Person />

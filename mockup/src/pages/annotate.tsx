@@ -76,7 +76,7 @@ export function Labels() {
   const { p, here, v, states } = useAll();
   const every = labelingsIn(p, v);
   const value = here.subject && here.find ? index(p).subject.get(here.subject)?.values.findIndex((x) => x.name === here.find) : undefined;
-  const all = needsFirst(every.filter((l) => (!here.subject || l.subject === here.subject) && (here.find !== "TCIP Agent" || l.byAgent.length > 0) && (here.find !== "no image" || l.strange > 0)), states, (l) => ref("labeling", l.id));
+  const all = needsFirst(every.filter((l) => (!here.subject || l.subject === here.subject) && (here.find !== "Agent" || l.byAgent.length > 0) && (here.find !== "no image" || l.strange > 0)), states, (l) => ref("labeling", l.id));
   const l = all.find((x) => x.id === here.of) ?? all[0];
   useHand(l ? ref("labeling", l.id) : null);
   if (!every.length) return <Empty states={ofPage(states)} next={p.subjects.length && p.captures.length ? undefined : stepToSubject(p)} />;

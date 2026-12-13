@@ -60,7 +60,7 @@ const DO: Record<string, (at: At) => Promise<Found>> = {
     return null;
   },
   async R3({ seat, me, program }) {
-    for (const [id, name] of program === "first" ? [["help", "Help"]] : [["agent", "TCIP Agent"], ["notifications", "Notifications"], ["help", "Help"]]) {
+    for (const [id, name] of program === "first" ? [["help", "Help"]] : [["agent", "Agent"], ["notifications", "Notifications"], ["help", "Help"]]) {
       await me.open({ page: program === "first" ? "projects" : "project/overview" });
       const there = () => seat.page.locator(`[data-pane="${id}"]`).count();
       await me.click(`.top [data-command="${name}"]`); if (!await there()) return `${name} does not open`;
@@ -82,8 +82,8 @@ const DO: Record<string, (at: At) => Promise<Found>> = {
     if (at.program === "first") return undefined;
     const { seat } = at;
     await seat.go({ page: "project/overview", panes: ["agent", "notifications", "help"] });
-    const order = await seat.page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".top [data-command]")].map((x) => x.dataset.command).filter((x) => ["TCIP Agent", "Notifications", "Help"].includes(x ?? "")));
-    if (order.join() !== "TCIP Agent,Notifications,Help") return `the buttons stand as ${order}`;
+    const order = await seat.page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".top [data-command]")].map((x) => x.dataset.command).filter((x) => ["Agent", "Notifications", "Help"].includes(x ?? "")));
+    if (order.join() !== "Agent,Notifications,Help") return `the buttons stand as ${order}`;
     const high = () => seat.page.evaluate(() => document.querySelector<HTMLElement>("[data-pane=agent]")?.offsetHeight ?? 0);
     const was = await high();
     const b = await seat.page.locator(".grip.y").first().boundingBox();
@@ -277,7 +277,7 @@ const DO: Record<string, (at: At) => Promise<Found>> = {
     const { seat, me } = at;
     await me.open(to);
     const panel = () => seat.page.locator("[data-panel]").innerText();
-    if (!/TCIP Agent/.test(await panel())) return "nobody is said to have made it";
+    if (!/Agent/.test(await panel())) return "nobody is said to have made it";
     if (!/not reviewed/i.test(await panel())) return "it does not say that nobody has ruled on it";
     await me.give("Accept all");
     await me.open(to);

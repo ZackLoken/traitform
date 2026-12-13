@@ -84,7 +84,7 @@ export function named(all: Map<string, string>, written: Set<string>): Line[] {
   /** On a page a name may stand in lower case inside a sentence; in the source it stands only as written. */
   const masks = (flags: string) => { const [own, plainly] = ownNames(listed, written, flags); return (x: string) => x.replace(own, "{name}").replace(plainly, "{name}"); };
   const [onPage, inSource] = [masks("gi"), masks("g")];
-  const bare = (x: string, mask: (x: string) => string) => mask(x.replace(/[\w-]+\.(?:jpe?g|png|csv|json|pt|gpkg|txt|md|docx|tcip|tif|laz|example\.org)\b/gi, "{name}").replace(DATE, "{date}").replace(/#[0-9a-f]{3,8}\b/gi, "{n}").replace(/\b[A-Z]{1,2}\d{2,}[a-z]?\b/g, "{name}")).replace(/\d+(?:,\d{3})*(?:\.\d+)?/g, "{n}");
+  const bare = (x: string, mask: (x: string) => string) => mask(x.replace(/[\w-]+\.(?:jpe?g|png|csv|json|pt|gpkg|txt|md|docx|zip|tif|laz|example\.org)\b/gi, "{name}").replace(DATE, "{date}").replace(/#[0-9a-f]{3,8}\b/gi, "{n}").replace(/\b[A-Z]{1,2}\d{2,}[a-z]?\b/g, "{name}")).replace(/\d+(?:,\d{3})*(?:\.\d+)?/g, "{n}");
   const seen = [...all.keys()].join("\n");
   /** A whole text of the source is always held; a piece of one, which starts in lower case or holds a value, only where no page showed a line that holds each of its parts. */
   const reached = (x: string) => { if (!/^[a-z]|\{n\}/.test(x)) return false; const parts = x.split("{n}").map((y) => y.trim()).filter(Boolean); return parts.length > 0 && parts.every((y) => seen.includes(y)); };

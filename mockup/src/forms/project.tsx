@@ -126,7 +126,7 @@ export function Restore() {
     const files = [{ id: "b1", name: "Cuttings 2023", images: 640 }, { id: "b2", name: "Nursery 2022", images: 412 }].filter((x) => !p.projects.some((y) => y.id === x.id));
     return (
       <Form title="Restore a project">
-        <Finder name="Files" where="Lab drive, Backups" onPick={(id) => { const f = files.find((x) => x.id === id); if (f) done(() => act("Restored", ref("project", id), (q) => ({ projects: [...q.projects, { id, name: f.name, place: "This computer", crops: namesNow().crops.slice(0, 1).map((c) => c.name), orchards: 1, images: f.images, opened: q.today, state: "here" }] })))(); }} all={files.map((x) => ({ id: x.id, name: `${x.name}.tcip`, about: `1 orchard, ${x.images} images` }))} />
+        <Finder name="Files" where="Lab drive, Backups" onPick={(id) => { const f = files.find((x) => x.id === id); if (f) done(() => act("Restored", ref("project", id), (q) => ({ projects: [...q.projects, { id, name: f.name, place: "This computer", crops: namesNow().crops.slice(0, 1).map((c) => c.name), orchards: 1, images: f.images, opened: q.today, state: "here" }] })))(); }} all={files.map((x) => ({ id: x.id, name: `${x.name}.zip`, about: `1 orchard, ${x.images} images` }))} />
       </Form>
     );
   }
@@ -208,7 +208,7 @@ export function OpenFolder() {
   return (
     <Form title="Open folder">
       <Finder
-        name={f?.folder ?? project} where={f ? `This computer, TCIP, ${project}` : "This computer, TCIP"} value={f?.id}
+        name={f?.folder ?? project} where={f ? `This computer, Documents, ${project}` : "This computer, Documents"} value={f?.id}
         all={f ? p.files.filter((x) => x.folder === f.folder).map((x) => ({ id: x.id, name: x.name, about: `${x.size} KB` })) : folders.map((x) => ({ id: p.files.find((y) => y.folder === x)?.id ?? "", name: x, folder: true, about: several(p.files.filter((y) => y.folder === x).length, "file") }))}
         onPick={(id) => done(() => go({ page: "project/files", of: id }))()}
       />

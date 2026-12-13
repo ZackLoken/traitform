@@ -81,7 +81,7 @@ export const isWorking = (p: Program, id?: string): boolean => !!chatNow(p, id)?
 export function stopAgent(): void {
   const { program: p, chat } = useApp.getState();
   const c = chatNow(p, chat);
-  if (c) act("Stopped TCIP Agent in", ref("chat", c.id), (q) => ({
+  if (c) act("Stopped Agent in", ref("chat", c.id), (q) => ({
     chats: withOne(q.chats, c.id, { working: undefined, messages: [...c.messages, { from: "agent", text: ["Stopped. Completed steps are kept."] }] }),
     agentPlans: q.agentPlans.map((a) => (a.chat !== c.id ? a : { ...a, steps: a.steps.map((s) => (s.state === "now" ? { ...s, state: "paused", why: "stopped by you" } : s)) })),
   }));
@@ -107,8 +107,8 @@ function steps(p: Program): Next[] {
       const file = `f${p.files.length + 101}`;
       put([{ from: "agent", text: [`${images.length} images with proposed labels for ${s.name.toLowerCase()} in `, ref("capture", c.id), ". Lowest confidence listed in ", ref("file", file), "."] }], (q) => ({
         proposals: [...q.proposals, { id: `q${q.proposals.length + 1}`, subject: s.id, capture: c.id, images, by: "agent", on: q.today, fresh: true }],
-        files: [...q.files, { id: file, name: "review-first.md", folder: "TCIP Agent", kind: "text", size: 6, on: q.today, here: true, by: "agent" }],
-        events: event(["TCIP Agent proposed labels on ", ref("capture", c.id), "."])(q),
+        files: [...q.files, { id: file, name: "review-first.md", folder: "Agent", kind: "text", size: 6, on: q.today, here: true, by: "agent" }],
+        events: event(["Agent proposed labels on ", ref("capture", c.id), "."])(q),
       }));
     }, () => {
       const ids = [c.count - 3, c.count - 2].map((i) => imageId(c.id, Math.max(0, i)));

@@ -166,7 +166,7 @@ const DO: Record<string, Doing> = {
     await me.open(to);
     const open = (await items(seat)).filter((x) => x.open && x.by === "agent").length;
     me.holds("nothing of the agent's waits on it", open > 0);
-    await me.click('[aria-label="Show next"]'); await me.choose(/^By TCIP Agent/);
+    await me.click('[aria-label="Show next"]'); await me.choose(/^By Agent/);
     for (let left = open; left > 0;) {
       await me.give("Accept all");
       const now = (await items(seat)).filter((x) => x.open && x.by === "agent").length;
@@ -405,7 +405,7 @@ const DO: Record<string, Doing> = {
     const { me, seat, part } = at;
     if (at.program === "trouble") return stop(at, { page: "project/overview", panes: ["agent"] }, "Set up");
     await me.open({ page: "project/overview", panes: ["agent"] });
-    await me.type("Ask TCIP Agent", "Where is Import?"); await me.give("Ask TCIP Agent"); me.actions = 0;
+    await me.type("Ask Agent", "Where is Import?"); await me.give("Ask Agent"); me.actions = 0;
     await me.click("[data-shows=Import]");
     me.holds("nothing is outlined", await seat.page.locator(".shown").count() > 0);
     part();
@@ -423,14 +423,14 @@ const DO: Record<string, Doing> = {
     if (at.program === "trouble") return stop(at, { page: "project/overview", panes: ["agent"] }, "Set up");
     await me.open({ page: "project/overview" });
     const n = await seat.ask((p) => p.agentPlans.length);
-    await me.give("TCIP Agent"); await me.type("Ask TCIP Agent", "Count the dead plants in each row"); await seat.page.keyboard.press("Enter"); await seat.settle();
+    await me.give("Agent"); await me.type("Ask Agent", "Count the dead plants in each row"); await seat.page.keyboard.press("Enter"); await seat.settle();
     me.holds("it made no plan of it", await seat.ask((p) => p.agentPlans.length) === n + 1);
     await me.see("New plan");
     part();
   },
   async 72(at) {
     const { me, seat, part } = at;
-    if (!await seat.ask((p) => p.agentPlans.length)) return stop(at, { page: "project/plan" }, "Ask TCIP Agent");
+    if (!await seat.ask((p) => p.agentPlans.length)) return stop(at, { page: "project/plan" }, "Ask Agent");
     await me.open({ page: "project/overview" });
     await me.click('.thin .chip:has-text("Agent plan")'); await me.give("Edit step"); await me.type("The step", "Run the model on the first two rows"); await me.finish();
     await me.see("Run the model on the first two rows");

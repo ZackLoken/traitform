@@ -190,7 +190,7 @@ export function nextLayer(f: Front | null): { id: string; name: string; open: It
   const open = f.items.filter(isOpen);
   const of = (f.item && isOpen(f.item) ? f.item : open[0])?.layer;
   if (!of) return null;
-  return { id: of.id, open: open.filter((y) => y.layer.id === of.id), name: of.kind === "labels" ? "TCIP Agent labels" : of.model ? `Model ${of.model.n}'s predictions` : "TCIP Agent proposals" };
+  return { id: of.id, open: open.filter((y) => y.layer.id === of.id), name: of.kind === "labels" ? "Agent labels" : of.model ? `Model ${of.model.n}'s predictions` : "Agent proposals" };
 }
 export function acceptAll(): void {
   const f = front();

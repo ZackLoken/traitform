@@ -101,7 +101,7 @@ export function choicesFor(p: Program, subject: string, run?: Run): Choice[] {
   const agents = own.reduce((n, l) => n + l.byAgent.length, 0);
   const open = own.reduce((n, l) => n + l.images.length - l.completed, 0);
   const also: Record<Also, Way> = {
-    agent: { id: "agent", name: "TCIP Agent labels, not reviewed", note: `${agents}, not in the holdout`, why: agents ? null : "None" },
+    agent: { id: "agent", name: "Agent labels, not reviewed", note: `${agents}, not in the holdout`, why: agents ? null : "None" },
     open: { id: "open", name: "Images not completed", note: `${open}, empty outside the labels`, why: open ? null : "None" },
     found: { id: "found", name: "Predictions of the model in use", note: "Not reviewed, errors included", why: p.models.some((m) => m.subject === subject && m.inUse) ? null : "No model is in use" },
   };

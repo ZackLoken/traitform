@@ -6,7 +6,7 @@ import type { Tool } from "../canvas/state";
 import { front, hold, paint, stepOut } from "../canvas/view";
 import { useApp } from "./store";
 
-const ANYWHERE: CommandName[] = ["Search", "TCIP Agent", "Help", "Back", "Undo", "Redo"];
+const ANYWHERE: CommandName[] = ["Search", "Agent", "Help", "Back", "Undo", "Redo"];
 
 /** Whether a key typed here belongs to what holds the focus: a field, a list, a menu or a dialog. */
 const typedIn = (target: EventTarget | null): boolean =>

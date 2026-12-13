@@ -39,7 +39,7 @@ export function settled(here: Here, p: Program): Here {
 /** The one command a page is there to do, drawn last and in green. */
 export const MAIN: Record<string, string> = {
   projects: "New project", "project/overview": "Import", "project/orchards": "Import", "project/orchard": "Plan capture", "project/plant": "Show in orchard", "project/images": "Import", "project/traits": "Confirm", "project/trait": "Confirm", "project/reference": "Import",
-  "project/capture": "Plan capture", "project/plan": "Ask TCIP Agent", "project/settings": "Connect", "annotate/image": "Complete", "annotate/cloud": "Accept", "annotate/queue": "Review", "annotate/subjects": "Add subject", "annotate/labels": "Label",
+  "project/capture": "Plan capture", "project/plan": "Ask Agent", "project/settings": "Connect", "annotate/image": "Complete", "annotate/cloud": "Accept", "annotate/queue": "Review", "annotate/subjects": "Add subject", "annotate/labels": "Label",
   "training/runs": "New training run", "training/run": "New training run", "training/new": "Start training", "training/models": "New training run", "training/model": "Run inference", "inference/runs": "Run inference", "inference/new": "Run inference", "inference/predictions": "Review",
   "results/traits": "Export", "results/trait": "Export", "results/evaluation": "Analyze errors", "results/selections": "Export", "results/exports": "Export",
 };

@@ -12,7 +12,7 @@ import { ask, useApp } from "./store";
 
 /** The column at the right, as tall as the page, that the agent, Notifications and Help share. */
 
-const ORDER = [["agent", "TCIP Agent"], ["notifications", "Notifications"], ["help", "Help"]] as const;
+const ORDER = [["agent", "Agent"], ["notifications", "Notifications"], ["help", "Help"]] as const;
 
 /** A line that drags: it says how far the pointer went from where it took hold. */
 function Grip({ along, label, onDrag }: { along: "x" | "y"; label: string; onDrag: (by: number, el: HTMLElement) => void }) {
@@ -95,7 +95,7 @@ function Agent() {
         <div ref={foot} />
       </div>
       <div className="with">{pageRow(here.page).name}{hand ? `, ${nameOf(p, hand)}` : ""}</div>
-      <div className="ask"><input data-ask aria-label="Ask TCIP Agent" placeholder="Ask TCIP Agent" disabled={!p.agentReady} value={asking} onChange={(e) => useApp.setState({ asking: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter" && asking.trim()) { tell(asking, Object.keys(COMMANDS) as CommandName[]); useApp.setState({ asking: "" }); } }} /><Command name="Ask TCIP Agent" look="icon" /></div>
+      <div className="ask"><input data-ask aria-label="Ask Agent" placeholder="Ask Agent" disabled={!p.agentReady} value={asking} onChange={(e) => useApp.setState({ asking: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter" && asking.trim()) { tell(asking, Object.keys(COMMANDS) as CommandName[]); useApp.setState({ asking: "" }); } }} /><Command name="Ask Agent" look="icon" /></div>
     </>
   );
 }
@@ -139,7 +139,7 @@ function Help() {
       <h3>On this page</h3>
       {acts.map((x) => { const Icon = COMMANDS[x].icon; return <div key={x} className={`row ${whyNot(x, at) ? "hid" : ""}`}><Icon className="i" />{x}<span className="n">{keysOf(x)}</span></div>; })}
       <h3>Everywhere</h3>
-      {(["Search", "TCIP Agent", "Help", "Back"] as const).map((x) => { const Icon = COMMANDS[x].icon; return <div key={x} className="row"><Icon className="i" />{x}<span className="n">{keysOf(x)}</span></div>; })}
+      {(["Search", "Agent", "Help", "Back"] as const).map((x) => { const Icon = COMMANDS[x].icon; return <div key={x} className="row"><Icon className="i" />{x}<span className="n">{keysOf(x)}</span></div>; })}
       {!whyNot("Reset window layout", at) && ofThing(states, ref("page", "layout")).map((s) => <div key={s.key} className="row">{<Command name="Reset window layout" look="small"><span data-state={s.key}>Reset window layout</span></Command>}</div>)}
       {ofPage(states).length > 0 || p.reports.length ? <h3>{ofPage(states).map((s) => <Says key={s.key} s={s} plain />)}</h3> : null}
       {p.reports.map((r) => <div key={r.id} className="report"><div className="told">{ofThing(states, ref("report", r.id)).map((s) => <Says key={s.key} s={s} plain={!!s.title} />)}</div><span>{r.text}</span><i>{personName(p, r.by)}</i></div>)}

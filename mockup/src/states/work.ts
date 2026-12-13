@@ -163,7 +163,7 @@ export function labels(p: Program, _: Here, v: View): State[] {
     ...when(own.length > 1, "Completed/many", { n: [own.reduce((n, l) => n + l.completed, 0), shown] }),
     ...when(both, "Review/how often two people agree", { n: [Math.round((same / Math.max(1, both)) * 100), both] }),
     ...when(own.length === 1 || p.people.length === 1 ? own.length : 0, "Labeling time/one", { n: Math.round((shown / Math.max(1, seconds)) * 3600) }), ...when(own.length > 1 && p.people.length > 1, "Labeling time/many", { n: Math.round((shown / Math.max(1, seconds)) * 3600) }),
-    ...many(own.reduce((n, l) => n + unreviewed(p, l), 0), "Label/made by the agent and not reviewed", { go: { page: "annotate/labels", find: "TCIP Agent" } }),
+    ...many(own.reduce((n, l) => n + unreviewed(p, l), 0), "Label/made by the agent and not reviewed", { go: { page: "annotate/labels", find: "Agent" } }),
     ...many(away.reduce((n, l) => n + labelsIn(p, l).n, 0), "Label/not_found", { go: toLost }), ...many(own.reduce((n, l) => n + l.strange, 0), "Label/file from another tool does not fit", { go: { page: "annotate/labels", find: "no image" } }),
     ...own.flatMap((l) => when(l.versions.length > 1, "Label history/many", { n: l.versions.length }, { on: ref("labeling", l.id), go: { page: "compare", of: `labeling:${l.id}/1`, at: `labeling:${l.id}/${l.versions.length}` } })),
   ];

@@ -25,7 +25,7 @@ export function CompleteForm() {
   const drew = waits.filter((y) => y.layer.kind === "labels").length;
   return (
     <Form title="Complete" wide={420}>
-      <p>{`${several(waits.length, drew === waits.length ? "label" : "proposal")} of TCIP Agent on this image ${waits.length === 1 ? "is" : "are"} not reviewed`}</p>
+      <p>{`${several(waits.length, drew === waits.length ? "label" : "proposal")} of Agent on this image ${waits.length === 1 ? "is" : "are"} not reviewed`}</p>
       <div className="pair answers-all"><button type="button" className="cmd main" onClick={done(() => complete("Accepted"))}><span>Accept all</span></button><button type="button" className="cmd" onClick={done(() => complete("Rejected"))}><span>Reject all</span></button></div>
     </Form>
   );

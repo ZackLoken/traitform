@@ -32,7 +32,7 @@ export function largeProgram(names: Names, photos: Photo[]): Program {
     { id: "n2", on: "2026-09-22", text: "A golf cart image opened with the wrong rotation.", by: "p2" },
   ];
   p.events = [
-    { id: "e2", on: "2026-11-15", text: ["TCIP Agent proposed labels on ", ref("capture", p.proposals[3].capture), "."], isNew: true },
+    { id: "e2", on: "2026-11-15", text: ["Agent proposed labels on ", ref("capture", p.proposals[3].capture), "."], isNew: true },
     { id: "e3", on: "2026-11-12", text: [ref("export", "x2"), " exported to the field app."], isNew: true },
     { id: "e4", on: "2026-11-02", text: [ref("evaluation", "v1"), " completed."], isNew: false },
     { id: "e5", on: "2026-10-28", text: [ref("dataset", "d6"), " imported."], isNew: false },
@@ -209,8 +209,8 @@ function filesOf(p: Program): ProjectFile[] {
     ({ id, name, folder, kind, size: 4 + (seedOf(id) % 180), on, by, here: true, of, edited });
   return [
     ...p.exports.map((x, i) => file(`f${i + 1}`, `${slug(x.name)}${p.exports.slice(0, i).some((y) => y.name === x.name) ? "-2" : ""}.csv`, "Exports", "table", x.on, "p1", ref("export", x.id))),
-    file("f20", "blight-notes.md", "TCIP Agent", "text", "2026-11-13", "agent", undefined, "2026-11-15"),
-    file("f21", "errors.png", "TCIP Agent", "picture", "2026-11-14", "agent"), file("f22", "summary.md", "TCIP Agent", "text", "2026-06-25", "agent"),
+    file("f20", "blight-notes.md", "Agent", "text", "2026-11-13", "agent", undefined, "2026-11-15"),
+    file("f21", "errors.png", "Agent", "picture", "2026-11-14", "agent"), file("f22", "summary.md", "Agent", "text", "2026-06-25", "agent"),
     file("f23", "summary.md", "Reports", "text", "2026-07-02", "p1"), file("f24", "field-notes.docx", "Reports", "other", "2026-03-11", "p2"),
     file("f25", "calipers-fruit.csv", "Tables", "table", "2026-10-14", "p3", ref("reference", "t6")),
   ];

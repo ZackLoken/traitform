@@ -26,7 +26,7 @@ export const orchardName = (p: Program, id: string): string => {
   const o = index(p).orchard.get(id);
   return o ? `${o.name}${o.sits ? `, ${o.sits}` : ""}` : "";
 };
-export const personName = (p: Program, id: string): string => (id === "agent" ? "TCIP Agent" : (index(p).person.get(id)?.name ?? ""));
+export const personName = (p: Program, id: string): string => (id === "agent" ? "Agent" : (index(p).person.get(id)?.name ?? ""));
 const runName = (p: Program, x: Run | Sweep): string => `${"trials" in x ? "Sweep" : "Run"} ${x.n}, ${subjectName(p, x.subject)}`;
 export const modelName = (p: Program, m: Model): string => `Model ${m.n}, ${subjectName(p, m.subject)}`;
 const find = <T extends { id: string }>(all: T[], id: string): T | undefined => all.find((x) => x.id === id);

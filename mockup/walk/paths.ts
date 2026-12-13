@@ -273,7 +273,7 @@ const WALKS: Path[] = [
       me.holds("it proposed none", await count(seat, "methods") === n + 1);
       await place("Project"); await row("Traits"); await me.click("[data-page] [data-state='Trait/waits for a person'], [data-page] :text('Sugar')");
       if ((await now(seat)).page !== "project/trait") { const of = await seat.ask((p) => p.traits[p.traits.length - 1].id); await me.open({ page: "project/trait", of }); }
-      await me.see("Proposed by TCIP Agent"); await me.give("Confirm"); await me.see("Confirmed");
+      await me.see("Proposed by Agent"); await me.give("Confirm"); await me.see("Confirmed");
     }],
     ["a number for each plant, evaluated against the table", async ({ me, seat }) => {
       const of = await seat.ask((p) => p.traits[p.traits.length - 1].id);

@@ -117,7 +117,7 @@ export function History() {
       <nav className="side-list" aria-label="People">
         {page.filter((s) => s.key === "Person/many").map((s) => <h3 key={s.key}><Says s={s} plain /></h3>)}
         {p.people.map((x) => <button type="button" key={x.id} aria-pressed={who === x.id} className={`row ${who === x.id ? "on" : ""}`} onClick={() => turn({ of: who === x.id ? undefined : x.id })}>{ofThing(states, ref("person", x.id)).map((s) => <Says key={s.key} s={{ ...s, go: undefined }} plain />)}<span className="n">{p.done.filter((d) => d.by === x.id).length}</span></button>)}
-        {p.done.some((d) => d.by === "agent") && <button type="button" aria-pressed={who === "agent"} className={`row ${who === "agent" ? "on" : ""}`} onClick={() => turn({ of: who === "agent" ? undefined : "agent" })}>TCIP Agent<span className="n">{p.done.filter((d) => d.by === "agent").length}</span></button>}
+        {p.done.some((d) => d.by === "agent") && <button type="button" aria-pressed={who === "agent"} className={`row ${who === "agent" ? "on" : ""}`} onClick={() => turn({ of: who === "agent" ? undefined : "agent" })}>Agent<span className="n">{p.done.filter((d) => d.by === "agent").length}</span></button>}
       </nav>
       <div className="col">
         <Head states={states.filter((s) => !s.key.startsWith("Person/") && s.key !== "History/not_found")}><span className="grow" /><input className="find" aria-label="Search the history" placeholder="Search by person, name or date" value={here.find ?? ""} onChange={(e) => turn({ find: e.target.value || undefined }, true)} /><Command name="Clear filter" look="icon" /></Head>
@@ -193,7 +193,7 @@ export function SettingsPage() {
       <Section name="Project">
         <Row name="Name">{project?.name}</Row><Row name="Folder">{project?.place}</Row><Row name="Year starts">{day(`${p.today.slice(0, 4)}-${SEASON}`)}</Row><Row name="Coordinate system">{[...new Set(p.orchards.map((o) => o.map))].filter(Boolean).join(", ") || null}</Row></Section>
       {p.system.disk > 0 && <Section name="This computer"><Row name="Drive">{`${count(p.system.diskLeft)} of ${count(p.system.disk)} GB free`}</Row><Bar share={1 - p.system.diskLeft / p.system.disk} /><Row name="GPU">{p.system.gpu}</Row></Section>}
-      <Section name="Sent from this computer"><div className="rule">What you export</div><div className="rule">What you ask TCIP Agent, and the page you have open</div></Section>
+      <Section name="Sent from this computer"><div className="rule">What you export</div><div className="rule">What you ask Agent, and the page you have open</div></Section>
     </aside>
     </div>
   );
