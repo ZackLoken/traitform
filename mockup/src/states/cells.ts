@@ -23,7 +23,7 @@ function* addresses(p: Program, page: string): Generator<To> {
     case "project/images": yield { page }; for (const by of ["capture", "flight", "orthomosaic", "height", "cloud", "sample"]) yield { page, by }; return;
     case "project/trait": case "results/trait": yield* each(p.traits); return;
     case "project/plan": yield { page }; return;
-    case "annotate/subjects": yield { page }; yield* each(p.subjects); return;
+    case "annotate/subjects": yield* each(p.subjects); yield { page }; return;
     case "project/history": yield { page }; yield { page, find: "nothing like this" }; return;
     case "annotate/image": {
       yield { page };
@@ -76,7 +76,7 @@ export function carriers(p: Program): Record<string, Carrier | null> {
       if (!left.size) break;
       const here: Here = { version: 3, layout: "A", program: p.id, theme: "dark", photos: "all", orchards: [], years: [], panes: [], ...to };
       for (const s of statesOn(p, here, pane ? page : to.page))
-        if (left.has(s.key)) { if (s.go || !cellOf(s.key).opens) left.delete(s.key); if (s.go || !found[s.key]) found[s.key] = { to, fills: s.fills, on: s.on, go: s.go, words: wordsOf(s) }; }
+        if (left.has(s.key) && !(to.page === "annotate/subjects" && s.on?.kind === "subject" && here.of !== s.on.id)) { if (s.go || !cellOf(s.key).opens) left.delete(s.key); if (s.go || !found[s.key]) found[s.key] = { to, fills: s.fills, on: s.on, go: s.go, words: wordsOf(s) }; }
     }
   }
   return found;

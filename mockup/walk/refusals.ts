@@ -419,8 +419,9 @@ const DO: Record<string, (at: At) => Promise<Found>> = {
   async R75(at) {
     if (at.program !== "trouble") return undefined;
     const { seat, me } = at;
+    const twins = await seat.ask((p) => ({ model: p.models.find((m) => p.models.some((n) => n !== m && n.subject === m.subject))?.id, trait: p.traits.find((t) => p.methods.filter((m) => m.trait === t.id).length > 1)?.id }));
     for (const [page, what] of [["annotate/labels", "labels"], ["inference/predictions", "predictions"], ["training/runs", "splits"], ["training/models", "models"], ["project/trait", "methods"], ["results/trait", "results"]]) {
-      await me.open({ page }); await me.give("Compare");
+      await me.open({ page, of: page === "training/models" ? twins.model : page === "project/trait" ? twins.trait : undefined }); await me.give("Compare");
       if ((await here(seat)).page !== "compare" || !await seat.page.locator("[data-page] .beside figure, [data-page] svg[aria-label*=' against '], [data-page] .versus").count()) return `two ${what} do not stand side by side`;
       if (what === "splits" && !/Train/.test(await seat.page.locator("[data-page]").innerText())) return "two runs say nothing of their splits";
     }

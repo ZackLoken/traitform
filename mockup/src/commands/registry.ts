@@ -333,7 +333,7 @@ export const COMMANDS = {
   "Sign in": { icon: LogIn, hidden: ({ p }) => !p.app || p.app.signedIn, run: asks("Sign in") },
   Rename: { icon: TextCursorInput, run: asks("Rename") },
   "Switch person": { icon: UserRound, hidden: ({ p }) => p.people.length < 1, run: () => document.getElementById("person")?.click() },
-  "Show changes": { icon: GitCompare, hidden: ({ p, on }) => p.done.length < 2 || !on || !hasChanges(p, on), run: changes },
+  "Show changes": { icon: GitCompare, hidden: ({ p, on, here }) => p.done.length < 2 || !on || !(hasChanges(p, on) || (here.page === "annotate/cloud" && !!cloudInHand(p, here, viewOf(p, here))?.redone)), run: changes },
   "Clear filter": { icon: FilterX, hidden: ({ here }) => !here.find, run: () => turn({ find: undefined }) },
   Approve: { icon: Check, hidden: ({ p, on }) => on?.kind !== "chat" && !p.agentPlans.some((a) => a.steps.some((s) => s.state === "next")), why: ({ p, on, here }) => (on?.kind === "chat" ? null : (stepNow(p, on, here.of) ?? { needs: "Approved" }).needs === "Approved" ? "Approved" : null), run: ({ p, on, here }) => { if (on?.kind === "chat") answer("Yes"); else approveStep(p, on, here.of); } },
   Return: { icon: CornerUpLeft, hidden: ({ p, on }) => on?.kind !== "chat" && !p.agentPlans.some((a) => a.steps.some((s) => s.state === "next")), run: ({ on }) => { if (on?.kind === "chat") answer("No"); else ask("Return", on ? [on] : []); } },

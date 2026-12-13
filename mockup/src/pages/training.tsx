@@ -47,7 +47,7 @@ export function Runs() {
         <Head states={states} />
         {new Set(rows.filter((r) => !isSweep(r)).map((r) => (r as Run).task)).size > 1 && <p className="soft note-in">{MIXED}</p>}
         <List<Tried> label="Run" tall={56} rows={rows} refOf={refFor} states={states} hand={x.id} columns={[
-          { name: "Trait", get: (r) => <TraitOf id={r.trait} /> }, { name: "Task", get: (r) => (isSweep(r) ? "" : upper(r.task)) }, { name: "Score", w: 200, get: (r) => ((isSweep(r) ? !r.trials.length : !r.curve.length) ? "" : <span className="two-line"><b>{bestOf(r).toFixed(2)}</b><i>{isSweep(r) ? "" : MEASURE[r.task]}</i></span>) },
+          { name: "Trait", get: (r) => <TraitOf id={r.trait} /> }, { name: "Task", get: (r) => (isSweep(r) ? "" : upper(r.task)) }, { name: "Score", w: 150, get: (r) => ((isSweep(r) ? !r.trials.length : !r.curve.length) ? "" : <span className="two-line"><b>{bestOf(r).toFixed(2)}</b><i>{isSweep(r) ? "" : MEASURE[r.task]}</i></span>) },
           { name: "Time", n: true, get: (r) => (isSweep(r) ? `${r.trials.length} runs` : sayMinutes((r.minutes * r.epoch) / r.epochs)) }, { name: "By", get: (r) => <Who id={r.by} /> }, { name: "Day", get: (r) => day(r.on) },
         ]} />
       </div>
@@ -270,7 +270,7 @@ export function Models() {
         <Head states={states} />
         {new Set(rows.map((x) => x.task)).size > 1 && <p className="soft note-in">{MIXED}</p>}
         <List<Model> label="Model" tall={56} rows={rows} refOf={(x) => ref("model", x.id)} states={states} hand={m.id} columns={[
-          { name: "Trait", get: (x) => <TraitOf id={x.trait} /> }, { name: "Task", get: (x) => upper(x.task) }, { name: "Score", w: 200, get: (x) => <span className="two-line"><b>{x.score.toFixed(2)}</b><i>{MEASURE[x.task]}</i></span> }, { name: "Trained on", n: true, get: (x) => { const r = index(p).run.get(x.run ?? ""); return r ? count(learned(p, r)) : ""; } }, { name: "In use", get: (x) => (x.inUse ? "Yes" : "") }, { name: "Evaluation", get: (x) => <ModelTrust p={p} m={x} /> },
+          { name: "Trait", get: (x) => <TraitOf id={x.trait} /> }, { name: "Task", get: (x) => upper(x.task) }, { name: "Score", w: 150, get: (x) => <span className="two-line"><b>{x.score.toFixed(2)}</b><i>{MEASURE[x.task]}</i></span> }, { name: "Trained on", n: true, get: (x) => { const r = index(p).run.get(x.run ?? ""); return r ? count(learned(p, r)) : ""; } }, { name: "In use", get: (x) => (x.inUse ? "Yes" : "") }, { name: "Evaluation", get: (x) => <ModelTrust p={p} m={x} /> },
         ]} />
       </div>
       <Panel of={ref("model", m.id)} picture={worst && <Picture id={worst.id} wide={420} subject={s.id}><Both p={p} id={worst.id} s={s} m={m} /></Picture>}>
