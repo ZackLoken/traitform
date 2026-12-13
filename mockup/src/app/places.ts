@@ -1,5 +1,5 @@
 import { inRow, PAGES, pageRow } from "../design";
-import { index, type Program, imageOf } from "../program";
+import { index, type Program, imageOf, yearsMeasured, yearsOf } from "../program";
 import { cloudInHand, firstImage, viewOf } from "../states";
 import type { Here } from "./here";
 
@@ -20,10 +20,10 @@ export const rowOf = (page: string): string => UNDER[page] ?? page;
 const ONE: Record<string, (p: Program, of: string) => string | undefined> = {
   "project/orchard": (p, of) => (index(p).orchard.get(of) ?? p.orchards[0])?.id,
   "project/plant": (p, of) => (index(p).plant.get(of) ?? p.plants[0])?.id,
-  "project/trait": (p, of) => (index(p).trait.get(of) ?? p.traits[0])?.id,
-  "results/trait": (p, of) => (index(p).trait.get(of) ?? p.traits[0])?.id,
+  "project/trait": (p, of) => (index(p).trait.get(of) ?? p.traits.find((t) => t.kind === "height or volume") ?? p.traits.find((t) => t.kind !== "date") ?? p.traits[0])?.id,
+  "results/trait": (p, of) => (index(p).trait.get(of) ?? p.traits.find((t) => t.kind === "size" && yearsMeasured(p, t.id, yearsOf(p)).length) ?? p.traits.find((t) => t.kind !== "date") ?? p.traits[0])?.id,
   "training/run": (p, of) => (index(p).run.get(of) ?? p.sweeps.find((x) => x.id === of) ?? p.runs.find((x) => x.state === "running") ?? p.runs.filter((x) => x.model).sort((a, b) => (a.on < b.on ? 1 : -1))[0])?.id,
-  "training/model": (p, of) => (index(p).model.get(of) ?? p.models.find((x) => x.inUse))?.id,
+  "training/model": (p, of) => (index(p).model.get(of) ?? p.models.find((x) => (x.task === "keypoints" || x.task === "segmentation") && x.state === "here") ?? p.models.find((x) => x.inUse))?.id,
 };
 /** An address as this program can show it. Where there is nothing for a page to be of, it is the page that lists such things. */
 export function settled(here: Here, p: Program): Here {

@@ -44,7 +44,7 @@ export function Search() {
   const close = () => turn({ search: undefined }, true);
   const hits = useMemo(() => {
     const q = typed.trim().toLowerCase();
-    const acts = Object.keys(COMMANDS).filter((x) => !isHidden(x as CommandName, atNow())).map((x): Hit => ({ key: `command:${x}`, name: x, what: "Command", run: () => (COMMANDS[x as CommandName] as Command).run?.(atNow()), why: whyNot(x as CommandName, atNow()) }));
+    const acts = Object.keys(COMMANDS).filter((x) => !isHidden(x as CommandName, atNow()) && !whyNot(x as CommandName, atNow())).map((x): Hit => ({ key: `command:${x}`, name: x, what: "Command", run: () => (COMMANDS[x as CommandName] as Command).run?.(atNow()), why: whyNot(x as CommandName, atNow()) }));
     const pool = [...all.slice(0, 22), ...acts, ...all.slice(22)];
     if (!q) return all.slice(0, 14);
     const rank = (h: Hit) => { const n = h.name.toLowerCase(); return n === q ? 0 : n.startsWith(q) ? 1 : n.includes(q) ? 2 : `${n} ${h.what.toLowerCase()}`.includes(q) ? 3 : 9; };

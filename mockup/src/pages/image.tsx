@@ -308,7 +308,7 @@ export function Canvas() {
         <Facts all={said.filter((x) => !asksFor(x) && !told.includes(x.key))} />
         <Needs all={said.filter((x) => asksFor(x) && !told.includes(x.key))} />
         <div className="facts low">{pull("Completed/one").concat(pull("Completed/none")).map((x) => <span key={x.key} className={`fact ${x.key === "Completed/one" ? "good" : ""}`}><Says s={x} plain bare /></span>)}</div>
-        {!f && <Next step={stepToSubject(p)} />}
+        {!f && <Next step={p.subjects.length ? { says: "No trait here is measured on these images", does: "Add trait" } : stepToSubject(p)} />}
         {alone && <p className="soft">{`${personName(p, l?.by ?? "")} labeled this image. Their labels are shown when you complete all images.`}</p>}
         {f && <Answers f={f} states={states} />}
         {f && <LayerList f={f} states={states} />}

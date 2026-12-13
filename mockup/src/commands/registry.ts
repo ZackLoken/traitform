@@ -20,7 +20,7 @@ import { front, goToItem, heldTo, openWaiting, paint, pickTool } from "../canvas
 import { relink, toRetry, imageToPlace } from "../forms/fix";
 import { changedOf } from "../forms/plan";
 import { allBack, canRestore, restored, takenOut } from "../forms/project";
-import { boxedImages, boxesAndPolygons, drawnAs, ratedByPeople, imageId, index, owedBy, measuresFromPolygon, isOpen, nameOf, offeredIn, pageOf, type Program, queueOf, ref, type Ref, resultOf, same, sizeOfImage, trainable, whereOf, yearsOf, grows, isApart, toldTo, labelingOn, type Raster, cannotStart, methodNow, wrongOf, type Model, plantsFor, type Inference } from "../program";
+import { boxedImages, boxesAndPolygons, drawnAs, ratedByPeople, imageId, index, owedBy, measuresFromPolygon, isOpen, nameOf, offeredIn, pageOf, type Method, type Program, queueOf, ref, type Ref, resultOf, same, sizeOfImage, trainable, whereOf, yearsOf, grows, isApart, toldTo, labelingOn, type Raster, cannotStart, methodNow, wrongOf, type Model, plantsFor, type Inference } from "../program";
 import { cloudInHand, firstImage, firstStep, yearOfResult, measuredIn, pairIn, sideOf, taught, treeIn, viewOf, readingNow, methodsBeside, latestOf } from "../states";
 import { approveStep, behind, buildQueue, cancelPlan, confirmTrait, disconnect, exclude, include, isExcluded, queueModel, removeStep, revokeTrait, stepNow, updateResults } from "./do";
 import { MEANS, several } from "../words";
@@ -129,7 +129,7 @@ function pairOf({ p, here, on }: At): To | null {
   if (labeling) return pair(`labeling:${labeling.id}/1`, `labeling:${labeling.id}/${labeling.versions.length}`);
   const next = (kind: "run" | "model" | "inference", all: { id: string; subject?: string }[]): To | null => {
     const one = all.find((x) => x.id === on?.id) ?? all[0];
-    const two = one && (all.find((x) => x !== one && x.subject === one.subject) ?? all.find((x) => x !== one));
+    const two = one && all.find((x) => x !== one && x.subject === one.subject);
     return one && two ? pair(`${kind}:${two.id}`, `${kind}:${one.id}`) : null;
   };
   if (here.page.startsWith("training/run")) return next("run", p.runs);
@@ -164,6 +164,10 @@ function annotate({ p, here, on }: At): void {
   const left = l ? owedBy(p, l)[0] : undefined;
   go({ page: "annotate/image", of: imageId(c.id, left ?? l?.images[0] ?? 0), subject: subject ?? undefined });
 }
+/** Whether the canvas draws polygons and Polygon, or one of the tools that edit them, is the tool in hand. */
+const polygonTool = (): boolean => shapeNow() === "polygon" && ["Polygon", "Freehand", "Cut", "Add vertex", "Remove vertex"].includes(useApp.getState().canvas.tool);
+/** The model of the subject on the canvas: the one in use, else its latest. */
+const modelOfCanvas = (p: Program): string | undefined => { const s = front()?.s.id; const own = p.models.filter((m) => m.subject === s); return (own.find((m) => m.inUse) ?? own[own.length - 1])?.id; };
 /** Whether the subject in hand on the canvas is rated by people alone. */
 const ratedNow = (p: Program): boolean => { const f = front(); return !!f && ratedByPeople(p, f.s); };
 function review({ p, here, on }: At): void {
@@ -220,11 +224,11 @@ export const COMMANDS = {
   Point: { icon: MapPin, keys: ["o"], hidden: () => shapeNow() !== "point" && !front()?.s.points, ...drawing("Point") },
   "Mark occluded": { icon: CircleDashed, keys: ["h"], hidden: () => !front()?.s.points || useApp.getState().canvas.tool !== "Point", isOn: () => !!useApp.getState().canvas.occluded, run: () => toggleOccluded() },
   "Skip keypoint": { icon: SkipForward, keys: ["n"], hidden: () => !front()?.s.points || useApp.getState().canvas.tool !== "Point", run: () => skipKeypoint() },
-  Freehand: { icon: Pencil, hidden: () => shapeNow() !== "polygon", ...drawing("Freehand") },
-  Snap: { icon: Magnet, hidden: () => shapeNow() !== "polygon", isOn: () => useApp.getState().canvas.snap, run: () => paint({ snap: !useApp.getState().canvas.snap }) },
-  Cut: { icon: Scissors, hidden: ({ here }) => here.page !== "annotate/cloud" && shapeNow() !== "polygon", ...drawing("Cut"), why: ({ here }) => (here.page === "annotate/cloud" ? notRead() : (shut() ?? (handed()?.x.at.polygon ? null : "Select a polygon first"))) },
-  "Add vertex": { icon: CirclePlus, hidden: () => shapeNow() !== "polygon", ...drawing("Add vertex", "polygon") },
-  "Remove vertex": { icon: CircleMinus, hidden: () => shapeNow() !== "polygon", ...drawing("Remove vertex", "polygon") },
+  Freehand: { icon: Pencil, hidden: () => !polygonTool(), ...drawing("Freehand") },
+  Snap: { icon: Magnet, hidden: () => !polygonTool(), isOn: () => useApp.getState().canvas.snap, run: () => paint({ snap: !useApp.getState().canvas.snap }) },
+  Cut: { icon: Scissors, hidden: ({ here }) => here.page !== "annotate/cloud" && !polygonTool(), ...drawing("Cut"), why: ({ here }) => (here.page === "annotate/cloud" ? notRead() : (shut() ?? (handed()?.x.at.polygon ? null : "Select a polygon first"))) },
+  "Add vertex": { icon: CirclePlus, hidden: () => !polygonTool(), ...drawing("Add vertex", "polygon") },
+  "Remove vertex": { icon: CircleMinus, hidden: () => !polygonTool(), ...drawing("Remove vertex", "polygon") },
   "Merge boxes": { icon: Combine, keys: ["m"], hidden: () => picked(front()).length < 2 || front()?.shape !== "box", run: merge },
   "Auto-label": { icon: Sparkles, hidden: ({ p, here }) => !p.subjects.some((s) => !ratedByPeople(p, s)) || (here.page === "annotate/image" && ratedNow(p)), run: asks("Auto-label") },
   Undo: { icon: Undo2, keys: ["ctrl+z"], tip: lastStep, why: ({ on, beside }) => { const { past } = useApp.getState(); const at = past.findIndex((x) => x.of && on && same(x.of, on)); return !past.length ? "Nothing to undo" : beside && at >= 0 && at < past.length - 1 ? "Undo the newer changes first" : null; }, run: undo },
@@ -299,7 +303,7 @@ export const COMMANDS = {
   "Build review queue": { icon: ListOrdered, hidden: noModels, why: ({ p }) => (p.models.length ? null : "No models yet"), tip: () => { const { program } = useApp.getState(); const m = queueModel(program); return m ? `lowest confidence of Model ${m.n} first` : null; }, run: ({ p }) => buildQueue(p) },
   "Request labels": { icon: UserPlus, why: ({ p }) => (p.captures.length ? null : "No images added"), run: asks("Request labels") },
   "Find similar": { icon: Images, why: ({ p, here }) => (alikeTo(p, here) ? null : "Select an image first"), run: ({ p, here }) => { const id = alikeTo(p, here); if (id) findSimilar(p, here.of ?? "", id); } },
-  "New training run": { icon: Plus, hidden: noModels, why: ({ p }) => (p.traits.length ? null : "No trait yet"), run: ({ p, here, on }) => go({ page: "training/new", of: taught(p, index(p).model.get(on?.id ?? "")?.trait ?? index(p).run.get(on?.id ?? here.of ?? "")?.trait ?? on?.id)?.id }) },
+  "New training run": { icon: Plus, hidden: noModels, why: ({ p }) => (p.traits.length ? null : "No trait yet"), run: ({ p, here, on }) => go({ page: "training/new", of: taught(p, index(p).model.get(on?.id ?? "")?.trait ?? index(p).run.get(on?.id ?? here.of ?? "")?.trait ?? p.sweeps.find((x) => x.id === (on?.id ?? here.of))?.trait ?? on?.id)?.id }) },
   "Make polygons": { icon: VectorSquare, hidden: ({ p, here }) => !boxedFor(p, here).length, tip: () => { const { program, here } = useApp.getState(); const n = boxedFor(program, here).reduce((k, x) => k + x.boxes, 0); return n ? `${n.toLocaleString("en-US")} ${n === 1 ? "box" : "boxes"}` : null; }, run: ({ p, here }) => { const s = here.page === "annotate/image" ? front()?.s.id : taught(p, here.of)?.subject; const f = front(); if (!s) return; if (here.page === "annotate/image" && f) makePolygons(s, { capture: f.c.id, images: [f.image.i] }); else makePolygons(s); } },
   "Use boxes": { icon: SquareDashed, hidden: ({ p, here }) => { const t = taught(p, here.of); return here.page !== "training/new" || !t?.subject || !isMixed(p, t.subject); }, tip: () => { const { program: p, here } = useApp.getState(); const t = taught(p, here.of); return t && measuresFromPolygon(p, t) ? `${t.name} is measured from the polygons` : null; }, run: ({ p, here }) => { const s = taught(p, here.of)?.subject; if (s) choose(s, "task", index(p).subject.get(s)?.points?.length ? "keypoints" : "detection"); } },
   "New sweep": { icon: Grid3x3, hidden: ({ p }) => !p.runs.length, run: asks("New sweep") },
@@ -311,13 +315,13 @@ export const COMMANDS = {
   Evaluate: { icon: Gauge, tip: () => MEANS.Evaluate ?? null, hidden: ({ p, here, on }) => { const m = methodNow(p, judgedTrait(p, [on?.id, here.of, here.at]) ?? ""); return !m || m.how === "people" || m.how === "field" || m.how === "traits"; }, why: ({ p, here, on }) => { const own = index(p).model.get(on?.id ?? "") ?? index(p).model.get(here.of ?? ""); const m = methodNow(p, judgedTrait(p, [on?.id, here.of, here.at]) ?? ""); return own && !own.record ? "It has no record, so it is view only" : own && !own.inUse ? "Use this model first" : m?.how === "model" && !m.model ? "No models yet" : null; }, run: asks("Evaluate") },
   "Analyze errors": { icon: CircleAlert, isOn: () => useApp.getState().here.page === "training/model" && useApp.getState().here.at === "errors", why: ({ p, here }) => (here.page !== "training/model" && !p.evaluations.length ? "Nothing is evaluated yet" : null), run: ({ p, here, on }) => analyze(p, [on?.id, here.of], here) },
   "Use this model": { icon: CircleCheckBig, hidden: ({ p }) => !p.models.length, why: ({ p, here, on }) => { const m = index(p).model.get(on?.id ?? "") ?? index(p).model.get(here.of ?? ""); return !m ? "Select a model first" : m.inUse ? "In use now" : !m.record ? "It has no record, so it is view only" : m.state !== "here" ? "File not found: it was moved or deleted" : null; }, run: ({ p, here, on }) => { const m = index(p).model.get(on?.id ?? "") ?? index(p).model.get(here.of ?? ""); if (m) putToUse(m.id); } },
-  "Run inference": { icon: Scan, hidden: (at) => noModels(at) || (at.here.page === "annotate/image" && ratedNow(at.p)), why: ({ p, here }) => { if (!p.models.length) return "No models yet"; if (here.page !== "inference/new") return null; const r = readingNow(p, here, viewOf(p, here)); return !r ? "Its model is not here" : !r.captures.length ? "No new images" : r.m.record ? null : "It has no record, so it is view only"; }, run: ({ p, here, on }) => { const r = here.page === "inference/new" ? readingNow(p, here, viewOf(p, here)) : null; if (r) startReading(p, r.m.id, r.captures.map((c) => c.id)); else go({ page: "inference/new", of: index(p).model.get(on?.id ?? "")?.id ?? index(p).inference.get(on?.id ?? "")?.model ?? (here.page === "training/model" ? here.of : undefined) }); } },
+  "Run inference": { icon: Scan, hidden: (at) => noModels(at) || (at.here.page === "annotate/image" && ratedNow(at.p)), why: ({ p, here }) => { if (!p.models.length) return "No models yet"; if (here.page !== "inference/new") return null; const r = readingNow(p, here, viewOf(p, here)); return !r ? "Its model is not here" : !r.captures.length ? "No new images" : r.m.record ? null : "It has no record, so it is view only"; }, run: ({ p, here, on }) => { const r = here.page === "inference/new" ? readingNow(p, here, viewOf(p, here)) : null; if (r) startReading(p, r.m.id, r.captures.map((c) => c.id)); else go({ page: "inference/new", of: index(p).model.get(on?.id ?? "")?.id ?? index(p).inference.get(on?.id ?? "")?.model ?? (here.page === "training/model" ? here.of : here.page === "annotate/image" ? modelOfCanvas(p) : undefined) }); } },
   Compare: { icon: Columns2, why: (at) => (pairOf(at) ? null : "Nothing to compare it with"), run: (at) => open(pairOf(at) ?? undefined) },
   Swap: { icon: ArrowLeftRight, why: ({ p, here }) => (pairIn(p, here)[1] ? null : "Nothing to compare yet"), run: ({ p, here }) => { const [a, b] = pairIn(p, here).map(sideOf); turn({ of: b, at: a }); } },
   "Update results": { icon: RefreshCcwDot, tip: () => "Calculate the values again from new images", hidden: ({ p }) => !behind(p, null).length, why: ({ p, on, here }) => { const own = behind(p, on, here.of); const m = own.map((x) => unread(p, x)).find(Boolean); return !own.length ? "Nothing in it is out of date" : own.every((x) => unread(p, x)) ? `Model ${m?.n} has no predictions for it yet` : null; }, run: ({ p, on, here }) => updateResults(p, on, here.of) },
   Exclude: { icon: CircleSlash, tip: () => "Leave this value out of results", hidden: ({ p, on, here }) => isExcluded(p, on, here.of), why: ({ on }) => (on && ["plant", "picked", "image"].includes(on.kind) ? null : "Select a plant first"), run: ({ p, on, here }) => exclude(p, on, here.of) },
   Include: { icon: CirclePlus, hidden: ({ p, on, here }) => !isExcluded(p, on, here.of), run: ({ p, on, here }) => include(p, on, here.of) },
-  Remove: { icon: Archive, why: needsThing, run: asks("Remove") },
+  Remove: { icon: Archive, hidden: ({ p, on }) => on?.kind === "orchard" && p.databases.length > 0 && !!index(p).orchard.get(on.id)?.found, why: needsThing, run: asks("Remove") },
   Restore: { icon: ArchiveRestore, hidden: ({ p, here, on }) => here.page !== "compare" && here.page !== "projects" && !canRestore(p, on) && !(here.page === "project/images" && takenOut(p).length), run: ({ p, here, on }) => { if (restored(p, on)) return; if (here.page === "project/images") allBack(); else ask("Restore"); } },
   "New project": { icon: FolderPlus, run: asks("New project") },
   Connect: { icon: Plug, hidden: ({ p }) => p.databases.length > 0 && p.app !== null, run: asks("Connect") },
@@ -325,7 +329,7 @@ export const COMMANDS = {
   "Sign in": { icon: LogIn, hidden: ({ p }) => !p.app || p.app.signedIn, run: asks("Sign in") },
   Rename: { icon: TextCursorInput, run: asks("Rename") },
   "Switch person": { icon: UserRound, hidden: ({ p }) => p.people.length < 1, run: () => document.getElementById("person")?.click() },
-  "Show changes": { icon: GitCompare, hidden: ({ p, on }) => p.done.length < 2 || !on, run: changes },
+  "Show changes": { icon: GitCompare, hidden: ({ p, on }) => p.done.length < 2 || !on || (!changedOf(p, on).length && on.kind !== "labeling" && !p.done.some((d) => d.of?.kind === on.kind && d.of.id === on.id)), run: changes },
   "Clear filter": { icon: FilterX, hidden: ({ here }) => !here.find, run: () => turn({ find: undefined }) },
   Approve: { icon: Check, hidden: ({ p, on }) => on?.kind !== "chat" && !p.agentPlans.some((a) => a.steps.some((s) => s.state === "next")), why: ({ p, on, here }) => (on?.kind === "chat" ? null : (stepNow(p, on, here.of) ?? { needs: "Approved" }).needs === "Approved" ? "Approved" : null), run: ({ p, on, here }) => { if (on?.kind === "chat") answer("Yes"); else approveStep(p, on, here.of); } },
   Return: { icon: CornerUpLeft, hidden: ({ p, on }) => on?.kind !== "chat" && !p.agentPlans.some((a) => a.steps.some((s) => s.state === "next")), run: ({ on }) => { if (on?.kind === "chat") answer("No"); else ask("Return", on ? [on] : []); } },
@@ -378,7 +382,18 @@ function openBeside(name: string): () => void { return () => document.querySelec
 
 /** Why a command cannot act now, or null when it can. */
 export const whyNot = (name: CommandName, at: At): string | null => (COMMANDS[name] as Command).why?.(at) ?? null;
-export const isHidden = (name: CommandName, at: At): boolean => (COMMANDS[name] as Command).hidden?.(at) ?? false;
+/** The commands a trait's method decides, and those each method shows, as the sheet's table of methods has them. */
+const BY_METHOD: CommandName[] = ["Label", "Review", "Evaluate", "Plan capture", "New training run", "Run inference", "Auto-label"];
+const METHOD_SHOWS: Record<Method["how"] | "none", CommandName[]> = {
+  people: ["Label", "Review", "Plan capture"], model: BY_METHOD, points: ["Review", "Evaluate", "Plan capture"], traits: [], custom: ["Label", "Evaluate", "Plan capture"], field: [], none: [],
+};
+/** Whether a trait's method keeps a command off its pages. */
+const offByMethod = (name: CommandName, { p, here }: At): boolean => {
+  if (!BY_METHOD.includes(name) || !["project/trait", "results/trait"].includes(here.page)) return false;
+  const t = index(p).trait.get(here.of ?? "");
+  return !!t && !METHOD_SHOWS[methodNow(p, t.id)?.how ?? "none"].includes(name);
+};
+export const isHidden = (name: CommandName, at: At): boolean => offByMethod(name, at) || ((COMMANDS[name] as Command).hidden?.(at) ?? false);
 /** Whether a command is there and can act on what it would be given. */
 export const canAct = (name: CommandName, at: At): boolean => !isHidden(name, at) && !whyNot(name, at);
 /** Where a command acts: on the thing it stands beside, or on the one the page has in hand. */

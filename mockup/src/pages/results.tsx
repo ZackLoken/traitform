@@ -6,7 +6,7 @@ import { go, turn, useApp } from "../app/store";
 import { behind } from "../commands/do";
 import { Axis, endsOf, hasNames, namesOf, painter, Plants, sayAt, Scatter, Share, spanFor, Spread } from "../draw/charts";
 import { Field, Key, Ramp } from "../draw/Field";
-import { captureYear, day, meanOff, plotsNote, sayOff, levelsOf, methodNow, sayLevel, sayRated, sayTolerance, shareNeeded, type Evaluation, type Export, index, isClose, judged, middle, nameOf, orchardName, personName, type Plant, type PlantValue, plotName, type Program, ref, type Reference, resultOf, sayGap, sayValue, type Selection, standingOf, type Trait, usedBy, yearOf, yearsMeasured, cropOn, grows, plantsFor, runsOf, staleOf } from "../program";
+import { captureYear, day, ofDate, meanOff, plotsNote, sayOff, levelsOf, methodNow, sayLevel, sayRated, sayTolerance, shareNeeded, type Evaluation, type Export, index, isClose, judged, middle, nameOf, orchardName, personName, type Plant, type PlantValue, plotName, type Program, ref, type Reference, resultOf, sayGap, sayValue, type Selection, standingOf, type Trait, usedBy, yearOf, yearsMeasured, cropOn, grows, plantsFor, runsOf, staleOf } from "../program";
 import { asksFor, measuredIn, missesOf, ofPage, ofThing, type View, viewOf, yearOfResult, firstStep, stepOf } from "../states";
 import { Bar, type Column, Filtered, Head, List, needsFirst, Panel, Row, Sized, Table, useHand } from "../ui/parts";
 import { Command, Link, Name, Needs, Says, Who } from "../ui/said";
@@ -271,7 +271,7 @@ const TO: Record<Export["to"], string> = { file: "A file", "field app": "The fie
 export function Exports() {
   const { p, here, states } = useAll();
   const rows = needsFirst([...p.exports].sort((a, b) => (a.on < b.on ? 1 : -1)), states, (x) => ref("export", x.id));
-  const x = rows.find((y) => y.id === here.of) ?? rows[0];
+  const x = rows.find((y) => y.id === here.of) ?? rows.find((y) => !ofDate(p, y.of.id)) ?? rows[0];
   useHand(x ? ref("export", x.id) : null);
   if (!p.exports.length) return <Empty states={ofPage(states).filter((s) => s.key === "Export/none")}><Needs all={ofPage(states).filter((s) => s.key !== "Export/none" && asksFor(s))} /></Empty>;
   const t = x && index(p).trait.get(x.of.id);

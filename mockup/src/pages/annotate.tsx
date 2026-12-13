@@ -41,7 +41,7 @@ export function Queue() {
 export function Subjects() {
   const { p, here, states } = useAll();
   const rows = needsFirst(p.subjects, states, (s) => ref("subject", s.id));
-  const s = rows.find((x) => x.id === here.of) ?? rows[0];
+  const s = rows.find((x) => x.id === here.of) ?? rows.find((x) => x.lies === "polygon") ?? rows[0];
   useHand(s ? ref("subject", s.id) : null);
   if (!s) return <Empty states={ofPage(states)}><Next step={stepToSubject(p)} /></Empty>;
   const own = p.labelings.filter((l) => l.subject === s.id);
@@ -74,7 +74,7 @@ export function Subjects() {
 
 export function Labels() {
   const { p, here, v, states } = useAll();
-  const every = labelingsIn(p, v);
+  const every = [...labelingsIn(p, v)].sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : 0));
   const value = here.subject && here.find ? index(p).subject.get(here.subject)?.values.findIndex((x) => x.name === here.find) : undefined;
   const all = needsFirst(every.filter((l) => (!here.subject || l.subject === here.subject) && (here.find !== "Agent" || l.byAgent.length > 0) && (here.find !== "no image" || l.strange > 0)), states, (l) => ref("labeling", l.id));
   const l = all.find((x) => x.id === here.of) ?? all[0];

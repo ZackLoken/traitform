@@ -5,7 +5,7 @@ import { Season } from "../draw/charts";
 import { Field, HUES } from "../draw/Field";
 import { Picture } from "../draw/Picture";
 import {
-  asItWas, type CapturePlan, day, type Deed, imageId, index, isHere, later, nameOf, personName, type ProjectFile, ref, resultOf, sayValue, type Step, yearOf, yearsMeasured, yearsOf,
+  asItWas, type CapturePlan, day, ofDate, type Deed, imageId, index, isHere, later, nameOf, personName, type ProjectFile, ref, resultOf, sayValue, type Step, yearOf, yearsMeasured, yearsOf,
   SEASON,
 } from "../program";
 import { deedsIn, ofPage, ofThing } from "../states";
@@ -31,7 +31,7 @@ function laid(rows: CapturePlan[], at: (day: string) => number, w: number): { y:
 export function CapturePlans() {
   const { p, here, v, states } = useAll();
   const rows = needsFirst(p.capturePlans.filter((x) => v.ids.has(x.orchard)), states, (x) => ref("plan", x.id));
-  const x = rows.find((y) => y.id === here.of) ?? rows[0];
+  const x = rows.find((y) => y.id === here.of) ?? rows.find((y) => y.traits.some((t) => !ofDate(p, t))) ?? rows[0];
   useHand(x ? ref("plan", x.id) : null);
   if (!rows.length) return <Empty states={ofPage(states)}>{!p.orchards.length && <div className="none-yet">Add an orchard first<Command name="Add orchard" look="small" /></div>}</Empty>;
   const days = rows.map((y) => y.day).sort();
@@ -133,7 +133,7 @@ const ICON = { table: Table2, text: FileText, picture: Image, other: FileText };
 export function Files() {
   const { p, here, states } = useAll();
   const rows = needsFirst(p.files, states, (f) => ref("file", f.id));
-  const f = rows.find((x) => x.id === here.of) ?? rows.find((x) => x.kind !== "other") ?? rows[0];
+  const f = rows.find((x) => x.id === here.of) ?? rows.find((x) => x.kind === "table" && !ofDate(p, x.of?.kind === "export" ? p.exports.find((y) => y.id === x.of?.id)?.of.id : undefined)) ?? rows[0];
   useHand(f ? ref("file", f.id) : null);
   if (!p.files.length) return <Empty states={ofPage(states)} />;
   const source = f?.of ? nameOf(p, f.of) : "";

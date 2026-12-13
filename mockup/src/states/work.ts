@@ -40,7 +40,7 @@ export function canvas(p: Program, here: Here, v: View): State[] {
     ...when(image.note.labels === "not saved", "Label/not saved", { why: "the drive is full" }), ...when(image.plants.length > 1, "Image/several plants on it", { n: image.plants.length }, { go: { ...where, at: "plants" } }),
     st("Window layout/one", {}, { on: ref("page", "properties"), title: true }),
   ];
-  if (!s) return [...all.filter((x) => !x.key.startsWith("Window layout/")), st("Subject/none")];
+  if (!s) return [...all.filter((x) => !x.key.startsWith("Window layout/")), ...when(!p.subjects.length, "Subject/none")];
   const l = labelingOn(p, image.id, s.id);
   const at = l ? l.images.indexOf(image.i) : -1;
   const own = p.labelings.filter((x) => x.subject === s.id && x.capture === c.id);
@@ -215,7 +215,7 @@ export function run(p: Program, here: Here): State[] {
 export const taught = (p: Program, asked?: string): Trait | undefined => {
   const open = new Set(trainable(p).map((s) => s.id));
   const can = p.traits.filter((t) => t.subject && (open.has(t.subject) || methodNow(p, t.id)) && ((methodNow(p, t.id)?.how ?? "model") === "model" || !p.models.length));
-  return can.find((t) => t.id === asked) ?? can.find((t) => p.models.some((m) => m.subject === t.subject)) ?? can.find((t) => methodNow(p, t.id)?.how === "model") ?? can[0];
+  return can.find((t) => t.id === asked) ?? can.find((t) => p.models.some((m) => m.subject === t.subject && (m.task === "keypoints" || m.task === "segmentation"))) ?? can.find((t) => p.models.some((m) => m.subject === t.subject)) ?? can.find((t) => methodNow(p, t.id)?.how === "model") ?? can[0];
 };
 export function newRun(p: Program, here: Here): State[] {
   const t = taught(p, here.of);
@@ -465,7 +465,7 @@ export const sideOf = (s: Half | null): string | undefined => (s ? `${s.kind}:${
 /** The two things compared: the ones in the address, or two versions of the first labels that have them, or two models. */
 export function pairIn(p: Program, here: Here): [Half | null, Half | null] {
   if (here.of || here.at) return [sideIn(here.of), sideIn(here.at)];
-  const l = p.labelings.find((x) => x.versions.length > 1);
+  const l = p.labelings.find((x) => x.versions.length > 1 && index(p).subject.get(x.subject)?.lies === "polygon") ?? p.labelings.find((x) => x.versions.length > 1);
   if (l) return [{ kind: "labeling", id: l.id, rest: "1" }, { kind: "labeling", id: l.id, rest: String(l.versions.length) }];
   const [one, two] = p.models;
   return one && two ? [{ kind: "model", id: one.id }, { kind: "model", id: two.id }] : [null, null];

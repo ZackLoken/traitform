@@ -316,7 +316,7 @@ export function trait(p: Program, here: Here): State[] {
     ...when(!own.length, "Method/none"), ...when(now?.how === "people", "Method/one"), ...when(own.length > 1, "Method/many", { n: own.length }, { go: { page: "project/trait", of: t.id, at: own[0]?.id } }),
     ...when(late && now, "Method/changed", { date: day(now?.made.on ?? TODAY), n: resultsOn(p, t.id) }), ...when(offered, "Method/proposed and not confirmed"),
     ...when(now?.how === "model" && model, "Method/with a model", { n: String(model?.n) }, { go: { page: "training/model", of: model?.id } }),
-    ...when(now?.how === "points", "Method/by its points", {}, { go: { page: "annotate/cloud" } }),
+    ...when(now?.how === "points", "Method/by its points", {}, { go: { page: "annotate/cloud", of: p.rasters.filter((r) => r.kind === "Point cloud" && (index(p).plantsIn.get(r.orchard) ?? []).some((x) => x.crop === t.crop) && resultOf(p, t.id, yearOf(r.day)).measured).slice(-1)[0]?.id } }),
     ...when(now?.how === "traits", "Method/calculated from other traits", { name: t.of.map((x) => nameOf(p, ref("trait", x))) }),
     ...when((now ?? offered)?.how === "custom", "Method/custom steps", { n: (now ?? offered)?.steps.length ?? 0 }),
   ];
