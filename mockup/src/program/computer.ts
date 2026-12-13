@@ -90,7 +90,7 @@ function flight(p: Program): Offer {
   const o = p.orchards.find((x) => p.traits.some((t) => t.kind === "height or volume" && grows(x, t.crop))) ?? p.orchards[0];
   const on: Day = "2026-11-13";
   return {
-    id: "flight", name: "Flight, Nov 13", folder: true, about: "Images, orthomosaic, surface model, point cloud", from: "computer", on: ["project/orchard", "project/images"],
+    id: "flight", name: "Flight, Nov 13", folder: true, about: "Drone images and layers", from: "computer", on: ["project/orchard", "project/images"],
     finds: [{ words: "images from a drone", n: 640 }, { words: "orthomosaic, 2.5 cm", n: 1 }, { words: "surface model", n: 1 }, { words: "point cloud", n: 1 }, { words: `Flight, ${day(on)}` }, { words: `Coordinate system ${o?.map || UTM}` }],
     asks: [
       { id: "orchard", name: "Orchard", all: [...p.orchards.map((x) => ({ id: x.id, name: orchardName(p, x.id) })), { id: "new", name: "Another orchard" }], given: o?.id ?? "new" },
