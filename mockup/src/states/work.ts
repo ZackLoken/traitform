@@ -284,7 +284,8 @@ export function model(p: Program, here: Here): State[] {
   ];
 }
 
-const passesIn = (p: Program, v: View) => p.inferences.filter((x) => x.captures.some((c) => inView(p, v, c)));
+/** The inference runs over images in view. */
+export const passesIn = (p: Program, v: View) => p.inferences.filter((x) => x.captures.some((c) => inView(p, v, c)));
 /** The inference run in hand, or the one under way, or the last one. */
 export const latest = (p: Program, v: View, hand?: string) => { const all = passesIn(p, v); return all.find((x) => x.id === hand) ?? all.find((x) => x.state === "running") ?? all[0]; };
 /** The last images a run has read that can be opened. */

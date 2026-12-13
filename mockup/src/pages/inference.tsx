@@ -5,7 +5,7 @@ import { ChevronDown } from "lucide-react";
 import { turn } from "../app/store";
 import { Picture } from "../draw/Picture";
 import { type Capture, choicesFor, day, finds, foundIn, type Image, imageOf, index, type Inference, learnsBy, learnsOf, type Model, modelName, noise, orchardName, PACE, type Program, ref, seedOf, seenOn, sidesOf, standingOf, type Subject, trainable, whereOf, wholeValue, foundBy, methodNow, toldOn } from "../program";
-import { imagesIn, latest, lost, ofPage, readerIn, readingNow, stepToModel, latestOf, neverSaw } from "../states";
+import { imagesIn, latest, lost, passesIn, ofPage, readerIn, readingNow, stepToModel, latestOf, neverSaw } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Bar, Big, Head, List, needsFirst, Panel, Row, Table, useHand } from "../ui/parts";
 import { Link, Name, Says, Shot, Who, TraitOf, Command } from "../ui/said";
@@ -26,7 +26,7 @@ export function Found({ p, id, s, m, wide }: { p: Program; id: string; s: Subjec
 
 export function Inferences() {
   const { p, here, v, states } = useAll();
-  const rows = needsFirst(p.inferences.filter((x) => capturesOf(p, x).some((c) => v.captures.includes(c))).sort((a, b) => (a.on < b.on ? 1 : -1)), states, (x) => ref("inference", x.id)).sort((a, b) => +(b.state === "running") - +(a.state === "running"));
+  const rows = needsFirst(passesIn(p, v).sort((a, b) => (a.on < b.on ? 1 : -1)), states, (x) => ref("inference", x.id)).sort((a, b) => +(b.state === "running") - +(a.state === "running"));
   const x = latest(p, v, here.of);
   useHand(x ? ref("inference", x.id) : null);
   if (!x) return <Empty states={ofPage(states)} next={p.models.length || trainable(p).length ? undefined : stepToModel(p)} />;
@@ -110,7 +110,7 @@ export function NewInference() {
 
 export function Predictions() {
   const { p, here, v, states } = useAll();
-  const rows = needsFirst(p.inferences.filter((x) => capturesOf(p, x).some((c) => v.captures.includes(c))).sort((a, b) => (a.on < b.on ? 1 : -1)), states, (x) => ref("inference", x.id));
+  const rows = needsFirst(passesIn(p, v).sort((a, b) => (a.on < b.on ? 1 : -1)), states, (x) => ref("inference", x.id));
   const x = rows.find((y) => y.id === here.of) ?? rows[0];
   useHand(x ? ref("inference", x.id) : null);
   if (!x) return <Empty states={ofPage(states)} next={p.models.length || trainable(p).length ? undefined : stepToModel(p)} />;

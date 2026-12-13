@@ -169,7 +169,7 @@ function valuesBy(p: Program, t: Trait, m: Method | null, year: number, read: Ma
       const out = p.excluded.get(`${id}/${plant.id}`);
       if (out) return [none(plant, "Excluded")];
       if (!m || !read) return [none(plant, "No value yet")];
-      if (m.how === "field") { const n = rows.get(plant.id); return n === undefined ? [none(plant, "No value")] : [{ plant, n, images: 0 }]; }
+      if (m.how === "field") { const n = rows.get(plant.id); return n === undefined ? [none(plant, "Not in the table of its year")] : [{ plant, n, images: 0 }]; }
       if (m.how === "traits") {
         const [a, b] = parts.map((x) => x.get(plant.id));
         if (!a || !b) return [];

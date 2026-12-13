@@ -11,7 +11,7 @@ export { problemsOf } from "./problems";
 export { type Step, firstStep, stepOf, stepToModel, stepToSubject } from "./steps";
 export { carriers } from "./cells";
 export { deedsIn, matchStates, rasterStates } from "./field";
-export { alike, cloudInHand, firstImage, labelingsIn, latest, latestOf, measuredIn, judgedAlike, methodsBeside, missesOf, neverSaw, pairIn, readerIn, readingNow, sideOf, sideIn, subjectOn, taught, tooClose, tooFew, treeIn, type Half, visitsFor, yearOfResult } from "./work";
+export { alike, cloudInHand, firstImage, labelingsIn, latest, latestOf, passesIn, measuredIn, judgedAlike, methodsBeside, missesOf, neverSaw, pairIn, readerIn, readingNow, sideOf, sideIn, subjectOn, taught, tooClose, tooFew, treeIn, type Half, visitsFor, yearOfResult } from "./work";
 
 type Reader = (p: Program, here: Here, v: View) => State[];
 const PAGES: Record<string, Reader> = {
