@@ -302,7 +302,7 @@ const WALKS: Path[] = [
     ["what finished, what stopped and what waits", async ({ me }) => { await me.give("Notifications"); await me.see(/\d+ problems/); }],
     ["a drive plugged in again, and all it held up clear", async ({ me, seat, row }) => {
       const gone = () => seat.ask((p) => p.datasets.filter((d) => d.state === "no drive").length);
-      const n = await gone(); await row("Images"); await me.click('[data-command="Retry"]'); me.holds("it still holds things up", await gone() < n);
+      const n = await gone(); await row("Images"); await me.give("Retry"); me.holds("it still holds things up", await gone() < n);
     }],
     ["a run resumed", async ({ me, seat, place, row }) => {
       const held = await seat.ask((p) => p.inferences.find((x) => x.state === "interrupted")?.id ?? p.runs.find((x) => x.state === "interrupted")?.id);
