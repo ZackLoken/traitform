@@ -229,12 +229,6 @@ const DO: Record<string, (at: At) => Promise<Found>> = {
     const all = await at.seat.page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[data-window] [data-command]")].map((x) => x.dataset.command ?? "").filter((x) => /^fit/i.test(x)));
     return all.join() === "Fit Height,Fit Width" ? null : `it offers ${all.join(", ") || "none"}`;
   },
-  async R29(at) {
-    const to = started(at) && at.program !== "small" ? await at.seat.ask((p) => { for (const x of p.inferences) { const m = p.models.find((y) => y.id === x.model); const s = p.subjects.find((y) => y.id === m?.subject); const c = p.captures.find((y) => y.scene === s?.scene && !p.inferences.some((z) => z.captures.includes(y.id) && p.models.find((w) => w.id === z.model)?.subject === s.id) && p.plants.find((w) => w.id === y.plants[0])?.crop === s.crop); if (c) return { page: "annotate/image", of: `${c.id}-4`, subject: s?.id, n: m?.n }; } return null; }) : null;
-    if (!to) return undefined;
-    await at.seat.go({ page: to.page, of: to.of, subject: to.subject });
-    return /not (in|run|read)/i.test(await at.seat.page.locator(".layers").innerText()) ? null : `nothing says that no model was run on ${to.of}`;
-  },
   async R30(at) {
     if (!started(at)) return undefined;
     const got: Record<string, string[]> = {};
@@ -287,6 +281,21 @@ const DO: Record<string, (at: At) => Promise<Found>> = {
     const own = new Set(await seat.ask((p) => p.subjects.flatMap((s) => s.values.map((v) => v.name.toLowerCase()))));
     for (const x of texts.filter((y) => y.at.startsWith("key "))) if (words(x.text) > 3 && !own.has(x.text.split("\n").map((y) => y.trim()).filter((y) => /[A-Za-z]/.test(y)).join(" ").replace(/^[0-9]+ /, "").toLowerCase())) return `an entry of the key says "${x.text}"`;
     return null;
+  },
+  async R29({ seat, program }) {
+    if (!["large", "trouble"].includes(program)) return undefined;
+    const to = await seat.ask((p) => {
+      for (const x of p.inferences.filter((y) => y.state === "completed")) {
+        const m = p.models.find((y) => y.id === x.model);
+        const c = m && p.captures.find((y) => p.labelings.some((l) => l.subject === m.subject && l.capture === y.id) && !x.captures.includes(y.id) && !p.inferences.some((z) => z.model === m.id && z.captures.includes(y.id)));
+        if (m && c) return { page: "annotate/image", of: `${c.id}-1`, subject: m.subject, n: m.n };
+      }
+      return null;
+    });
+    if (!to) return "no image lies outside every inference run of its model";
+    await seat.go({ page: to.page, of: to.of, subject: to.subject });
+    const said = await seat.page.locator('[data-state="Prediction/the image was not in the run"]').innerText().catch(() => "");
+    return said.includes(`Model ${to.n} not run on this image`) ? null : `an image Model ${to.n} was not run on does not say so`;
   },
   async R45({ seat, program }) {
     await seat.go({ page: program === "first" ? "projects" : IMAGE, panes: ["help"] });
