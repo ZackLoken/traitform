@@ -46,6 +46,8 @@ export const MAIN: Record<string, string> = {
   "training/runs": "New training run", "training/run": "New training run", "training/new": "Start training", "training/models": "New training run", "training/model": "Run inference", "inference/runs": "Run inference", "inference/new": "Run inference", "inference/predictions": "Review",
   "results/traits": "Export", "results/trait": "Export", "results/evaluation": "Analyze errors", "results/selections": "Export", "results/exports": "Export",
 };
+/** Whether a command is a page's own: no page has it as its main command, or a page of the same place does. A step of another place is drawn only beside its words, as the way there. */
+export const isOwn = (command: string, page: string): boolean => { const homes = Object.keys(MAIN).filter((x) => MAIN[x] === command); return !homes.length || homes.some((x) => placeOf(x) === placeOf(page)); };
 /** The commands that mend something, each of which also stands beside what it mends, and so the first to leave the row where it is full. */
 export const BESIDE = ["Retry", "Relink", "Replace file", "Restore", "Set coordinate system", "Set capture date"];
 /** The commands that stand at the top of the window on every page. */
@@ -57,7 +59,8 @@ export const ON_PAGE: Record<string, string[]> = {
   "annotate/cloud": ["Move top", "Move ground", "Cut", "Classify points", "Previous plant", "Next plant"],
   "project/overview": ["Switch person"],
   "project/history": ["Clear filter"],
-  "training/new": ["All parameters", "Reset"], "inference/new": ["All parameters", "Reset"],
+  "training/new": ["All parameters", "Reset", "Label"], "inference/new": ["All parameters", "Reset"],
+  "inference/runs": ["New training run"], "inference/predictions": ["New training run"], "results/evaluation": ["Label"],
   "project/plan": ["Edit step", "Add step", "Remove step", "Add instruction"],
   "annotate/subjects": ["Change color", "Compare"],
   "project/trait": ["Import", "Ask Agent"],

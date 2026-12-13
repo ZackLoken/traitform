@@ -2,6 +2,7 @@ import { boundsOf } from "../canvas/geometry";
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 
 import type { Here } from "../app/here";
+import { isOwn } from "../app/places";
 import { useApp } from "../app/store";
 import { colorOf, Mark, Picture, pictureOf, sizeOf } from "../draw/Picture";
 import { atNow, canAct, isCommand } from "../commands/registry";
@@ -22,14 +23,20 @@ export function useAll(): All {
 }
 
 /** What is missing, and the one thing to do about it. */
-export const Next = ({ step, look = "small" }: { step: Step | null; look?: "small" | "main" }) => (step && canAct(step.does, atNow(step.on)) ? <div className={`next ${look}`}><p>{step.says}</p><Command name={step.does} on={step.on} look={look} /></div> : null);
+export function Next({ step, look = "small" }: { step: Step | null; look?: "small" | "main" }) {
+  const page = useApp((s) => s.here.page);
+  if (!step || !canAct(step.does, atNow(step.on))) return null;
+  const drawn = look === "main" && isOwn(step.does, page) ? "main" : "small";
+  return <div className={`next ${drawn}`}><p>{step.says}</p><Command name={step.does} on={step.on} look={drawn} /></div>;
+}
 /** A page with nothing on it yet: what there is none of, and the one thing to do. `next` is that thing where it is no step of the page's own, and null where what stands under it says it. */
 export function Empty({ states, children, next }: { states: State[]; children?: ReactNode; next?: Step | null }) {
   const p = useApp((s) => s.program);
+  const page = useApp((s) => s.here.page);
   const own = states.map((s) => ({ s, step: cellOf(s.key).step })).map(({ s, step }) => ({ s, step: !next && step && isCommand(step) && canAct(step, atNow(s.on)) ? step : null }));
   return (
     <div className="empty">
-      {own.map(({ s, step }) => <div key={s.key}><h1><Says s={s} bare plain /></h1>{step && <Command name={step} on={s.on} look="main" />}{endOf(s) && <p>{endOf(s)}</p>}</div>)}
+      {own.map(({ s, step }) => <div key={s.key}><h1><Says s={s} bare plain /></h1>{step && <Command name={step} on={s.on} look={isOwn(step, page) ? "main" : "small"} />}{endOf(s) && <p>{endOf(s)}</p>}</div>)}
       {children}
       {next !== null && !own.some((x) => x.step) && <Next step={next ?? firstStep(p)} look="main" />}
     </div>
