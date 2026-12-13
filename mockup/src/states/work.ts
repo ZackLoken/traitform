@@ -1,6 +1,7 @@
+import { pointsCounted } from "../draw/Cloud";
 import { MEANS, several } from "../words";
 import type { Here } from "../app/here";
-import { boxedIn, boxesAndPolygons, completedOnce, NOT_COMPLETED, openOf, owedBy, sayTolerance, type Capture, captureYear, countSides, day, foundIn, freeMemory, imageId, type Image, imageOf, index, isClose, itemAt, itemsIn, judged, type Labeling, labelCount, labelingOn, labelsIn, layersOn, methodNow, middle, type Model, modelName, nameOf, offeredIn, orchardName, personName, type Program, queueOf, type Raster, ref, resultOf, scaleOf, shapesOn, shared, sidesOf, standingOf, subjectName, pointsOn, TODAY, touching, type Trait, unreviewed, whereOf, answersOn, askedOf, toldTo, yearOf, yearsOf, cropOn, valueName, grows, isApart, showing, imagesOf, shapesIn, shapeOn, NEEDED, choicesFor, isChanged, learnsBy, memoryOf, oldOf, readOf, staleOf, type Evaluation, finds, nowOf, type Task, type Inference, spansOf, imageAt, trainable } from "../program";
+import { type Orchard, boxedIn, boxesAndPolygons, completedOnce, NOT_COMPLETED, openOf, owedBy, sayTolerance, type Capture, captureYear, countSides, day, foundIn, freeMemory, imageId, type Image, imageOf, index, isClose, itemAt, itemsIn, judged, type Labeling, labelCount, labelingOn, labelsIn, layersOn, methodNow, middle, type Model, modelName, nameOf, offeredIn, orchardName, personName, type Program, queueOf, type Raster, ref, resultOf, scaleOf, shapesOn, shared, sidesOf, standingOf, subjectName, TODAY, touching, type Trait, unreviewed, whereOf, answersOn, askedOf, toldTo, yearOf, yearsOf, cropOn, valueName, grows, isApart, showing, imagesOf, shapesIn, shapeOn, NEEDED, choicesFor, isChanged, learnsBy, memoryOf, oldOf, readOf, staleOf, type Evaluation, finds, nowOf, type Task, type Inference, spansOf, imageAt, trainable } from "../program";
 import { imagesIn, lost, many, misplaced, st, type State, type View, when } from "./state";
 
 /** The states the pages of the labels, the models and the results show. */
@@ -63,7 +64,7 @@ export function canvas(p: Program, here: Here, v: View): State[] {
   return [
     ...all, st("Capture date/how many are completed", { n: [done, imagesOf(p, c, s)] }),
     ...when(n, n > 1 ? "Label/many" : "Label/one", { n }), ...when(l && at < l.completed && l.changedSince?.includes(image.i), "Completed/changed"),
-    ...when(mine ? said : l && at >= 0 && at < l.completed && !l.changedSince?.includes(image.i), "Completed/one"), ...when(!n && !said && (mine || !l || at < 0 || at >= l.completed), "Completed/none"),
+    ...when(mine ? said : l && at >= 0 && at < l.completed && !l.changedSince?.includes(image.i), "Completed/one"), ...when(!said && (mine || !l || at < 0 || at >= l.completed), "Completed/none"),
     ...when(open === 1, "Proposal/one", { n: 1 }), ...when(!proposals.length && others, "Proposal/not_found", { n: others }, { go: { page: "annotate/queue" } }),
     ...proposals.map((q) => { const set = p.proposals.find((x) => x.id === q.id); return st("Proposal/same_name", { name: personName(p, set?.by ?? ""), date: day(set?.on ?? TODAY) }, { on: ref("proposals", q.id), title: true }); }),
     ...many(p.flags.filter((f) => f.image === image.id && !f.resolved).length, "Flag/one"),
@@ -105,7 +106,7 @@ export function cloud(p: Program, here: Here, v: View): State[] {
   const points = r.kind === "Point cloud";
   const set = p.heights.get(`${id}/${yearOf(r.day)}`);
   return [
-    ...when(points && r.here && !tooFew(p, id) && !set?.cut && !set?.marks, "Point cloud/one", { n: pointsOn(id) }), ...when(points && !r.here, "Point cloud/not_found"), ...when(points && r.redone, "Point cloud/changed", { date: day(r.redone ?? TODAY) }),
+    ...when(points && r.here && !tooFew(p, id) && !set?.cut && !set?.marks, "Point cloud/one", { n: pointsCounted(p, r, index(p).orchard.get(r.orchard) as Orchard, id, tooFew(p, id)) }), ...when(points && !r.here, "Point cloud/not_found"), ...when(points && r.redone, "Point cloud/changed", { date: day(r.redone ?? TODAY) }),
     ...when(beside && r.here && !set?.cut, "Point cloud/two canopies that touch", { n: String(beside?.plot) }, { go: { page: "annotate/cloud", of: r.id, at: beside?.id } }),
     ...when(points && tooFew(p, id), "Point cloud/too few points"), ...when(points && r.off > 0.5, "Point cloud/laid off the plant positions", { n: r.off.toFixed(1) }),
     ...when(!points && ground && r.kind !== "Ground model", "Height model/the ground from another flight", { date: day(ground?.day ?? TODAY) }), ...when(ground?.gaps.includes(id), "Height model/no ground under the canopy"),

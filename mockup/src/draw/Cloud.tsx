@@ -260,6 +260,8 @@ function told(s: Stand, set: Height | undefined): Stand {
   });
   return { ...s, points, counts: countsOf(points, s.wide) };
 }
+/** How many points lie on and by a plant in its cloud, every class counted: the sum its key of classes shows. */
+export const pointsCounted = (p: Program, r: Raster, o: Orchard, id: string, thin: boolean): number => Object.values(once(p, `stand/${r.id}/${id}/${thin}`, () => standOf(p, r, o, id, thin))?.counts ?? {}).reduce((n, k) => n + k, 0);
 export const useStand = (p: Program, r: Raster, o: Orchard, id: string, thin: boolean, set?: Height): Stand | null => {
   const s = once(p, `stand/${r.id}/${id}/${thin}`, () => standOf(p, r, o, id, thin));
   return useMemo(() => s && told(s, set), [s, set]);

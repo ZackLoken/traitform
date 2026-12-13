@@ -149,3 +149,5 @@ export function historyOf(p: Program): Deed[] {
 }
 
 export const trainable = (p: Program): Subject[] => p.subjects.filter((s) => p.traits.some((t) => { const how = methodNow(p, t.id)?.how; return t.subject === s.id && (how ? how === "model" || how === "custom" : p.labelings.some((l) => l.subject === s.id && l.completed > 0)); }));
+/** The images of the review queue whose captures are in the orchards and years in view. */
+export const queueIn = (p: Program, captures: Capture[]): Waiting[] => { const ids = new Set(captures.map((c) => c.id)); return queueOf(p).filter((w) => ids.has(whereOf(w.image)[0])); };

@@ -5,7 +5,7 @@ import { classify, cutOff, notRead, reviewedIn, setLines } from "../canvas/heigh
 import { paint } from "../canvas/view";
 import { Above, CLASSES, MINE, Points, Slice, Surface, useStand } from "../draw/Cloud";
 import { Field, HUES, Key } from "../draw/Field";
-import { day, index, nameOf, type Orchard, type Raster, ref, resultOf, sayValue, yearOf } from "../program";
+import { day, index, methodNow, nameOf, type Orchard, type Raster, ref, resultOf, sayValue, yearOf } from "../program";
 import { asksFor, cloudInHand, ofPage, tooFew, treeIn } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Big, Row, Sized, useHand } from "../ui/parts";
@@ -47,7 +47,8 @@ function Plant({ r, o }: { r: Raster; o: Orchard }) {
   const points = r.kind === "Point cloud";
   const now = lines ?? { top: set?.top ?? s.high, ground: set?.ground ?? 0 };
   const said = `${(now.top - now.ground).toFixed(1)} m`;
-  const all = (index(p).plantsIn.get(o.id) ?? []).filter((y) => y.state === "alive" && y.nth === 1).length;
+  const measured = new Set(p.traits.filter((t) => methodNow(p, t.id)?.how === "points").map((t) => t.crop));
+  const all = (index(p).plantsIn.get(o.id) ?? []).filter((y) => y.state === "alive" && y.nth === 1 && measured.has(y.crop)).length;
   const view = (name: string, n: ReactNode, children: (w: number, h: number) => ReactNode) => <figure className="view" data-view={name}><figcaption><span>{name}</span><span>{n}</span></figcaption><Sized className="well">{children}</Sized></figure>;
   const boxed = (from: "slice" | "above") => (tool === "Classify points" ? (box: [number, number, number, number]) => classify({ kind, from, box }) : undefined);
   return (

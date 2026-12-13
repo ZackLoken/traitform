@@ -4,7 +4,7 @@ import { useLayoutEffect, useMemo } from "react";
 import { type Command as Act, type CommandName, COMMANDS, isCommand, isHidden, whyNot } from "../commands/registry";
 import { pageRow } from "../design";
 import { completedNow } from "../canvas/edit";
-import { day, index, nameOf, personName, type Program, queueOf, ref, shared, standingOf, yearsOf } from "../program";
+import { day, index, nameOf, personName, type Program, queueIn, ref, shared, standingOf, yearsOf } from "../program";
 import { Page } from "../pages";
 import { problemsOf, viewOf, yearOfResult } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
@@ -179,6 +179,7 @@ function ThinRow() {
   const depth = useApp((s) => s.depth);
   const place = placeOf(here.page);
   const at = { p, here, on: hand };
+  const view = viewOf(p, here);
   const main = mainOf(p, here);
   const all = useMemo(() => pageRow(here.page).acts.filter((x): x is CommandName => isCommand(x) && x !== main && !ON_TOP.includes(x) && !(ON_PAGE[here.page] ?? []).includes(x) && !isHidden(x, at)), [p, here, hand]);
   const pages = place === "none" ? [] : pagesOf(place);
@@ -187,7 +188,7 @@ function ThinRow() {
     <div className="thin">
       {depth > 0 && <Command name="Back" look="icon" />}
       <nav className="chips" aria-label={place === "none" ? "Page" : place}>
-        {pages.map((id) => <button type="button" key={id} aria-current={id === here.page ? "page" : undefined} className={`chip ${id === here.page ? "on" : id === rowOf(here.page) ? "near" : ""}`} data-tip={MEANS[pageRow(id).name]} onClick={() => go({ page: id })}>{pageRow(id).name}{id === "annotate/queue" && queueOf(p).length > 0 && <i className="count">{queueOf(p).length}</i>}</button>)}
+        {pages.map((id) => <button type="button" key={id} aria-current={id === here.page ? "page" : undefined} className={`chip ${id === here.page ? "on" : id === rowOf(here.page) ? "near" : ""}`} data-tip={MEANS[pageRow(id).name]} onClick={() => go({ page: id })}>{pageRow(id).name}{id === "annotate/queue" && queueIn(p, [...view.captures, ...view.maps]).length > 0 && <i className="count">{queueIn(p, [...view.captures, ...view.maps]).length}</i>}</button>)}
         {place === "none" && <span className="chip on">{pageRow(here.page).name}</span>}
       </nav>
       <Sized className="acts-at">

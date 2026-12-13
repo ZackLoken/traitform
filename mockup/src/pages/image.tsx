@@ -143,7 +143,7 @@ function LayerList({ f, states }: { f: Front; states: State[] }) {
   const row = (x: Layer, title: ReactNode) => (
     <div key={x.id} className="row deep">
       {!whole && (x.shapes.length > 0 || isOff(x, off)) && <EyeAt of={x.id} name={x.model ? `Model ${x.model.n}` : "these"} />}<i className={`line ${x.kind === "proposals" ? "dashed" : ""}`} style={tints.has(x.id) ? { borderColor: tints.get(x.id) } : undefined} />{title}
-      <span className="n">{x.kind === "proposals" && !x.shapes.length ? "Nothing new" : whole ? s.values.find((v) => v.id === x.shapes[0]?.value)?.name : x.ran === false ? "" : leftOf(x)}</span>{!x.by && <Command name="Remove layer" on={ref(x.kind === "proposals" ? "proposals" : "model", x.id)} look="icon" />}
+      <span className="n">{x.kind === "proposals" && !x.shapes.length ? "Nothing new" : whole ? s.values.find((v) => v.id === x.shapes[0]?.value)?.name : x.ran === false || x.kind === "predictions" ? "" : leftOf(x)}</span>{!x.by && <Command name="Remove layer" on={ref(x.kind === "proposals" ? "proposals" : "model", x.id)} look="icon" />}
     </div>
   );
   const of = (kind: Layer["kind"]) => rest.filter((x) => x.kind === kind);

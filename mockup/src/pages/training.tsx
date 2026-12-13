@@ -204,7 +204,7 @@ export function NewRun() {
   const first = [...sides].find(([, side]) => side === "Training")?.[0] ?? imageId(captures[0].id, 0);
   const [W, H] = sizeOf(p, first);
   const tile = Math.max(64, Number(nowOf(choices, "tile")) || 64);
-  const pictured = new Set(captures.filter((c) => c.orchard === shown?.id).flatMap((c) => c.plants));
+  const pictured = new Set([...sides.keys()].flatMap((id) => { const c = index(p).capture.get(whereOf(id)[0]); return c && c.orchard === shown?.id ? imageAt(p, c, whereOf(id)[1]).plants : []; }));
   const about = (id: string) => ofThing(states, ref("page", id));
   const need = memoryOf(choices);
   const loose = ofPage(states).filter((x) => x.key !== "Parameter/many");
@@ -278,7 +278,7 @@ export function Models() {
 }
 /** Whether what a model measures can be trusted, by the last evaluation of a method with it. */
 export function ModelTrust({ p, m }: { p: Program; m: Model }) {
-  const e = p.evaluations.filter((x) => index(p).method.get(x.method)?.model === m.id).sort((a, b) => (a.on < b.on ? 1 : -1))[0];
+  const e = p.evaluations.filter((x) => index(p).method.get(x.method)?.model === m.id).sort((a, b) => b.year - a.year || (a.on < b.on ? 1 : -1))[0];
   if (!e) return <span className="soft">{m.record ? "Not evaluated" : ""}</span>;
   const { validated } = judged(p, e);
   return <Link to={{ page: "results/evaluation", of: e.id }} className={validated ? "good" : "warn"} say={MEANS.Validated}>{`${validated ? "Validated" : "Not validated"} for ${coversOf(p, e)}`}</Link>;

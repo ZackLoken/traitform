@@ -6,12 +6,12 @@ import { endsOf, hasNames, namesOf, painter, sayAt } from "../draw/charts";
 import { Field, HUES, Key, Ramp, SIDE_HUES } from "../draw/Field";
 import { Marks as LabelMarks, Next } from "./kit";
 import { Picture } from "../draw/Picture";
-import { methodNow, plotsNote, sourceOf, type Accession, type Capture, captureYear, day, empties, type Family, imageAt, imageId, imagesOfPlant, index, nameOf, personName, type Orchard, orchardName, type Plant, plantImages, plantsFor, plotName, projectNow, type Program, type ProjectRow, ref, resultOf, runsOf, sayValue, sideOf, SIDES, someOf, type Trait, yearOf, yearsOf, cropOn, grows, learnsOf, spansOf } from "../program";
+import { methodNow, plotsNote, sidesOf, sourceOf, whereOf, type Accession, type Capture, captureYear, day, empties, type Family, imageAt, imageId, imagesOfPlant, index, nameOf, personName, type Orchard, orchardName, type Plant, plantImages, plantsFor, plotName, projectNow, type Program, type ProjectRow, ref, resultOf, runsOf, sayValue, sideOf, SIDES, someOf, type Trait, yearOf, yearsOf, cropOn, grows, learnsOf, spansOf } from "../program";
 import { imagesIn, lost, ofThing, problemsOf, rasterStates, type State, statesOn, yearOfResult, firstStep, viewOf } from "../states";
 import { Bar, Chain, type Column, Filtered, Head, List, needsFirst, Panel, Row, Table, useHand } from "../ui/parts";
 import { Command, Link, Name, Says } from "../ui/said";
 import { Menu, MenuItem } from "../ui/Menu";
-import { count, several } from "../words";
+import { count, say, several } from "../words";
 import { Empty, Section, useAll } from "./kit";
 
 export function Projects() {
@@ -70,9 +70,10 @@ export function Overview() {
   const loose = v.captures.filter((c) => !c.orchard);
   const page = states.filter((s) => !s.on);
   const places: { id: string; crops: string[] }[] = [...v.orchards, ...(loose.length ? [{ id: "", crops: [] }] : [])];
-  const running = [...p.runs.filter((r) => r.state === "running").map((r) => ({ of: ref("run", r.id), share: r.epoch / r.epochs })), ...p.inferences.filter((x) => x.state === "running").map((x) => ({ of: ref("inference", x.id), share: x.done / x.of }))];
-  const fresh = p.events.filter((e) => e.isNew);
-  const next = p.capturePlans[0];
+  const seen = (c: string) => v.captures.some((x) => x.id === c) || v.maps.some((x) => x.id === c);
+  const running = [...p.runs.filter((r) => r.state === "running" && r.labelings.some((l) => seen(p.labelings.find((x) => x.id === l)?.capture ?? ""))).map((r) => ({ of: ref("run", r.id), share: r.epoch / r.epochs })), ...p.inferences.filter((x) => x.state === "running" && x.captures.some(seen)).map((x) => ({ of: ref("inference", x.id), share: x.done / x.of }))];
+  const fresh = p.events.filter((e) => e.isNew && e.text.every((x) => typeof x === "string" || (x.kind === "capture" ? seen(x.id) : x.kind === "orchard" ? v.ids.has(x.id) : true)));
+  const next = p.capturePlans.find((x) => v.ids.has(x.orchard));
   const wrong = problemsOf(p).length;
   return (
     <div className="two">
@@ -109,7 +110,7 @@ export function Overview() {
       <aside className="panel">
         {firstStep(p) && <Section name="Next"><Next step={firstStep(p)} /></Section>}
         {page.filter((s) => s.key === "Person/changed").map((s) => <div key={s.key} className="row quiet-row"><Says s={s} plain /></div>)}
-        {wrong > 0 && wrong < 2 && <Section name="Not reviewed"><div className="row">{problemsOf(p).map((s) => <Says key={s.key} s={s} />)}</div></Section>}
+        {wrong === 1 && <div className="row quiet-row"><Link to={{ ...here, panes: here.panes.includes("notifications") ? here.panes : [...here.panes, "notifications"] }} className="warn">{say("Problem/one", { n: 1 })}</Link></div>}
         {running.length > 0 && <Section name="Running">{running.map((x) => <div key={x.of.id} className="run-row"><Name of={x.of} /><i>{Math.round(x.share * 100)}%</i><Bar share={x.share} /></div>)}</Section>}
         {fresh.length > 0 && <Section name="Completed">{fresh.map((e) => <div key={e.id} className="event"><span>{e.text.map((x, i) => (typeof x === "string" ? x : <Name key={i} of={x} />))}</span><i>{day(e.on)}</i></div>)}</Section>}
         {next && <Section name="Next capture"><div className="run-row"><Name of={ref("plan", next.id)}>{orchard.get(next.orchard)?.name}</Name><i>{day(next.day)}</i></div></Section>}
@@ -151,7 +152,7 @@ export function Orchards() {
         {by === "orchard" && (
           <><div className="short-list" style={{ height: 30 + v.orchards.length * 34 }}><List<Orchard> label="Orchard" rows={needsFirst(v.orchards, states, (o) => ref("orchard", o.id))} refOf={(o) => ref("orchard", o.id)} states={list.filter((s) => s.key !== "Orchard/several crops in it")} hand={held?.id} columns={[
             { name: "Crops", get: (o) => { const s = ofThing(list, ref("orchard", o.id)).find((x) => x.key === "Orchard/several crops in it"); return s ? <Says s={s} plain /> : crop.get(o.crops[0])?.name; } },
-            { name: "Plots", n: true, get: (o) => count(o.rows * o.perRow) }, { name: "Plants", n: true, get: (o) => count((plantsIn.get(o.id) ?? []).filter((x) => x.state !== "replaced").length) }, { name: "Images", n: true, get: (o) => count(imagesAt(p, o.id, ids)) },
+            { name: "Plots", n: true, get: (o) => count(o.rows * o.perRow) }, { name: "Plants", n: true, get: (o) => count((plantsIn.get(o.id) ?? []).filter((x) => x.state !== "replaced" && !x.found).length) }, { name: "Images", n: true, get: (o) => count(imagesAt(p, o.id, ids)) },
             { name: "Dead", n: true, get: (o) => (plantsIn.get(o.id) ?? []).filter((x) => x.state === "dead").length }, { name: "Empty", n: true, get: (o) => (o.listed ? empties(p, o).length : "") },
           ]} /></div>{orchard && <Field orchard={orchard} color={(x) => HUES[Math.max(0, orchard.crops.indexOf(x.crop))]} tell={(x) => (x.accession ? nameOf(p, ref("accession", x.accession)) : "No accession")} onPick={(x) => go({ page: "project/plant", of: x.id })} />}</>
         )}
@@ -218,7 +219,9 @@ function coloring(p: Program, o: Orchard, by: string, year?: number): Coloring {
     const r = index(p).run.get(id);
     const s = r?.subject ?? id;
     const by = r && learnsOf(r).by;
-    return { color: (x) => (x.state === "dead" ? null : SIDE_HUES[sideOf(p, s, x, by)]), tell: (x) => sideOf(p, s, x, by), key: <Key all={SIDES.map((side) => [side, SIDE_HUES[side], plants.filter((x) => x.state === "alive" && sideOf(p, s, x, by) === side).length])} /> };
+    const pictured = new Set(r ? [...sidesOf(p, learnsOf(r)).keys()].flatMap((im) => { const c = index(p).capture.get(whereOf(im)[0]); return c ? imageAt(p, c, whereOf(im)[1]).plants : []; }) : []);
+    const drawn = (x: Plant) => x.state !== "dead" && pictured.has(x.id);
+    return { color: (x) => (drawn(x) ? SIDE_HUES[sideOf(p, s, x, by)] : null), tell: (x) => (drawn(x) ? sideOf(p, s, x, by) : "No image in this run"), key: <span className="told">{r && <Name of={ref("run", r.id)} />}<Key all={SIDES.map((side) => [side, SIDE_HUES[side], plants.filter((x) => drawn(x) && sideOf(p, s, x, by) === side).length])} /></span> };
   }
   const n = new Map<string, number>();
   const ids = p.captures.filter((c) => c.orchard === o.id && (!year || captureYear(p, c) === year));
