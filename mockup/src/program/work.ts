@@ -143,7 +143,7 @@ function selectionsOf(p: Program): Selection[] {
   const ranked = (trait: string) => resultOf(p, trait, 2026).values.filter((v) => v.n !== null && !v.beyond).sort((a, b) => (b.n ?? 0) - (a.n ?? 0)).map((v) => v.plant.id);
   const fruit = ranked("fruit-size");
   const marked: [string, Selection["mark"], string, string][] = [
-    ...fruit.slice(0, 5).map((x, i): [string, Selection["mark"], string, string] => [x, i < 3 ? "Keep" : "Cross", "fruit-size", "Highest of all"]),
+    ...fruit.slice(0, 5).map((x, i): [string, Selection["mark"], string, string] => [x, i < 3 ? "Keep" : "Cross", "fruit-size", i === 0 ? "Highest of all" : "One of the 5 highest"]),
     ...ranked("tassel-half").slice(0, 6).map((x, i): [string, Selection["mark"], string, string] => [x, i < 4 ? "Keep" : "Cross", "tassel-half", "Open after the last frost"]),
     [fruit[fruit.length - 1], "Drop", "fruit-size", "Lowest in 2 years"],
   ];

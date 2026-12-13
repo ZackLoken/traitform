@@ -122,7 +122,7 @@ export function Predictions() {
     <div className="two even">
       <div className="col">
         <Head states={states} />
-        <List<Inference> label="Predictions" rows={rows} refOf={(y) => ref("inference", y.id)} states={states} hand={x.id} columns={[{ name: "Dates", n: true, get: (y) => y.captures.length }, { name: "Predictions", n: true, get: (y) => count(foundIn(p, y.id).shapes) }, { name: "Per image", n: true, get: (y) => { const f = foundIn(p, y.id); return f.images ? (f.shapes / f.images).toFixed(1) : ""; } }]} />
+        <List<Inference> label="Predictions" first="Inference run" rows={rows} refOf={(y) => ref("inference", y.id)} states={states} hand={x.id} columns={[{ name: "Dates", n: true, get: (y) => y.captures.length }, { name: "Predictions", n: true, get: (y) => count(foundIn(p, y.id).shapes) }, { name: "Per image", n: true, get: (y) => { const f = foundIn(p, y.id); return f.images ? (f.shapes / f.images).toFixed(1) : ""; } }]} />
       </div>
       <div className="col panel-col">
         <div className="head-row"><h2><Name of={ref("model", m.id)} /></h2><TraitOf id={x.trait} /><Name of={ref("subject", m.subject)} /></div>

@@ -84,6 +84,8 @@ export function Mark({ x, color, line, on, held, px = 1, onPick }: { x: Shape; c
   };
   const { box, polygon, point, points: keys } = x.at;
   if (!box && !polygon && !point && !keys) return null;
+  const placed = (keys ?? []).flatMap((y) => (y.at ? [y.at] : []));
+  const tagged = placed.every((a, i) => i === 0 || Math.hypot(a[0] - placed[i - 1][0], a[1] - placed[i - 1][1]) / px > 64);
   const top = topOf(x);
   const xs = polygon ? polygon.map((q) => q[0]) : box ? [box[0], box[0] + box[2]] : [];
   const room = (Math.max(...xs) - Math.min(...xs)) / px;
@@ -94,7 +96,7 @@ export function Mark({ x, color, line, on, held, px = 1, onPick }: { x: Shape; c
       {polygon && <polygon points={points(polygon)} strokeLinejoin="round" {...look} />}
       {point && <circle cx={point[0]} cy={point[1]} r={7 * px} {...look} />}
       {keys && <polyline points={points(keys.flatMap((y) => (y.at ? [y.at] : [])))} fill="none" stroke={color} strokeWidth={look.strokeWidth} strokeDasharray={look.strokeDasharray} vectorEffect="non-scaling-stroke" pointerEvents="none" />}
-      {keys?.map((y) => (y.at ? <g key={y.name} data-keypoint={y.name} data-occluded={y.occluded || undefined}><circle cx={y.at[0]} cy={y.at[1]} r={6 * px} {...look} fill={y.occluded ? "none" : color} fillOpacity={y.occluded ? 0 : 0.85} /><text x={y.at[0] + 9 * px} y={y.at[1] - 9 * px} fontSize={13 * px} fill="#fff" stroke="#161616" strokeWidth={3 * px} paintOrder="stroke" pointerEvents="none">{y.name}</text></g> : null))}
+      {keys?.map((y) => (y.at ? <g key={y.name} data-keypoint={y.name} data-occluded={y.occluded || undefined}><circle cx={y.at[0]} cy={y.at[1]} r={6 * px} {...look} fill={y.occluded ? "none" : color} fillOpacity={y.occluded ? 0 : 0.85} /><text x={y.at[0] + 9 * px} y={y.at[1] - 9 * px} fontSize={13 * px} fill="#fff" stroke="#161616" strokeWidth={3 * px} paintOrder="stroke" pointerEvents="none" visibility={tagged ? undefined : "hidden"}>{y.name}</text></g> : null))}
       {line === "unreviewed" && <circle cx={top[0]} cy={top[1]} r={4 * px} fill="#161616" stroke={color} strokeWidth={1.75 * px} />}
       {held && box && room > 22 && [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b]) => <rect key={`${a}${b}`} x={box[0] + a * box[2] - 3.5 * px} y={box[1] + b * box[3] - 3.5 * px} width={7 * px} height={7 * px} rx={1.5 * px} fill="#fff" stroke="#161616" strokeWidth={px} />)}
       {held && room > 30 && polygon?.filter((_, i) => i % every === 0).map(([a, b]) => <circle key={`${a},${b}`} cx={a} cy={b} r={3 * px} fill="#fff" stroke="#161616" strokeWidth={px} />)}

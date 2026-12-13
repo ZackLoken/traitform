@@ -17,6 +17,7 @@ export function stepOf(p: Program, t: Trait): Step | null {
   const s = index(p).subject.get(t.subject ?? "");
   const done = p.labelings.filter((l) => l.subject === t.subject).reduce((n, l) => n + l.completed, 0);
   if (!m && s && done) return done < NEEDED ? { says: `${done} images completed. Training needs ${NEEDED}`, does: "Label", on } : { says: `${done} images completed, enough to start training`, does: "New training run", on };
+  if (!m && p.methods.some((x) => x.trait === t.id && x.state === "proposed")) return { says: "Its proposed method is not confirmed yet", does: "Confirm", on };
   if (!m) return { says: "No method measures this yet", does: "Edit method", on };
   if (m.how === "traits") { const open = t.of.flatMap((id) => { const x = index(p).trait.get(id); const step = x && stepOf(p, x); return x && step ? [{ ...step, says: `${x.name}: ${step.says}` }] : []; }); return open[0] ?? { says: "No plants with a value for both traits", does: "Edit method", on }; }
   if (m.how === "field") return { says: "No measurements added", does: "Import" };

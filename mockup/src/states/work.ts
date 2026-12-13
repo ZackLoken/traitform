@@ -62,7 +62,7 @@ export function canvas(p: Program, here: Here, v: View): State[] {
   const drew = l && !mine && !whole && isApart(l, image.i) ? [labels, layers.find((x) => x.by)?.shapes ?? []].map((x) => several(x.length, "label")) : null;
   const named = (id: string) => { const v = s.values.find((x) => x.id === id); return v ? valueName(p, s, v) : ""; };
   return [
-    ...all, st("Capture date/how many are completed", { n: [done, imagesOf(p, c, s)] }),
+    ...all, st("Capture date/how many are completed", { n: [done, imagesOf(p, c, s)] }, { tip: "Images of this date" }),
     ...when(n, n > 1 ? "Label/many" : "Label/one", { n }), ...when(l && at < l.completed && l.changedSince?.includes(image.i), "Completed/changed"),
     ...when(mine ? said : l && at >= 0 && at < l.completed && !l.changedSince?.includes(image.i), "Completed/one"), ...when(!said && (mine || !l || at < 0 || at >= l.completed), "Completed/none"),
     ...when(open === 1, "Proposal/one", { n: 1 }), ...when(!proposals.length && others, "Proposal/not_found", { n: others }, { go: { page: "annotate/queue" } }),
@@ -163,7 +163,7 @@ export function labels(p: Program, _: Here, v: View): State[] {
   const away = own.filter((l) => missing(p, [l.capture]).length);
   return [
     ...when(!own.length, "Label/none"), ...when(own.length, "Label/many", { n: labelCount(p, own) }, { title: true }),
-    ...when(own.length > 1, "Completed/many", { n: completedOnce(p, own) }),
+    ...when(own.length > 1, "Completed/many", { n: completedOnce(p, own) }, { tip: "Each image once, completed where every labeling that holds it is completed" }),
     ...when(both, "Review/how often two people agree", { n: [Math.round((same / Math.max(1, both)) * 100), both] }),
     ...when(own.length === 1 || p.people.length === 1 ? own.length : 0, "Labeling time/one", { n: Math.round((shown / Math.max(1, seconds)) * 3600) }), ...when(own.length > 1 && p.people.length > 1, "Labeling time/many", { n: Math.round((shown / Math.max(1, seconds)) * 3600) }),
     ...many(own.reduce((n, l) => n + unreviewed(p, l), 0), "Label/made by the agent and not reviewed", { go: { page: "annotate/labels", find: "Agent" } }),

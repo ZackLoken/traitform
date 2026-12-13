@@ -27,7 +27,7 @@ export function Menu({ label, face, command, className = "cmd icon", tip, about,
   const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  const [at, setAt] = useState({ left: 0, top: 0 });
+  const [at, setAt] = useState<{ left: number; top: number; maxHeight?: number; overflowY?: "auto" }>({ left: 0, top: 0 });
   const close = () => setOpen(false);
 
   useLayoutEffect(() => {
@@ -36,9 +36,14 @@ export function Menu({ label, face, command, className = "cmd icon", tip, about,
     const l = list.current.getBoundingClientRect();
     const left = right ? b.right - l.width : b.left;
     const below = b.bottom + 2;
+    const under = window.innerHeight - below - 4;
+    const over = b.top - 6;
+    const up = l.height > under && under < 160 && over > under;
+    const room = up ? over : under;
     setAt({
       left: Math.max(4, Math.min(left, window.innerWidth - l.width - 4)),
-      top: below + l.height > window.innerHeight - 4 ? Math.max(4, b.top - l.height - 2) : below,
+      top: up ? Math.max(4, b.top - Math.min(l.height, room) - 2) : below,
+      ...(l.height > room ? { maxHeight: room, overflowY: "auto" as const } : {}),
     });
     list.current.querySelector<HTMLElement>("[role^=menuitem], input, button")?.focus();
   }, [open, right]);

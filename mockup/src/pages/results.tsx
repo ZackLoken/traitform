@@ -196,7 +196,7 @@ export function Evaluation_() {
   const { p, here, states } = useAll();
   const e = p.evaluations.find((x) => x.id === here.of) ?? p.evaluations[0];
   useHand(e ? ref("evaluation", e.id) : null);
-  if (!e) return <div className="empty"><div><h1>Nothing to evaluate yet</h1><p>Only results from a model are evaluated</p><Command name="New training run" look="main" /></div></div>;
+  if (!e) return <div className="empty"><div><h1>Nothing to evaluate yet</h1><p>A result made by people is not evaluated</p><Command name="New training run" look="main" /></div></div>;
   const t = index(p).trait.get(e.trait) as Trait;
   const j = judged(p, e);
   const s = index(p).subject.get(t.subject ?? "");

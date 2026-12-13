@@ -179,7 +179,7 @@ export function Orchards() {
           {by === "orchard" && orchard && (
             <>
               <Row name="Crops">{orchard.crops.length > 1 ? <Key all={orchard.crops.map((c, i) => [crop.get(c)?.name ?? "", HUES[i]])} /> : crop.get(orchard.crops[0])?.name}</Row>
-              <Row name="Rows">{`${orchard.rows} of ${orchard.perRow}`}</Row><Row name="Spacing">{`${orchard.apart[0]} m × ${orchard.apart[1]} m`}</Row><Row name="Accessions">{count(new Set((plantsIn.get(orchard.id) ?? []).flatMap((x) => x.accession ?? [])).size)}</Row>
+              <Row name="Rows">{`${orchard.rows}, ${orchard.perRow} plots each`}</Row><Row name="Spacing">{`${orchard.apart[0]} m × ${orchard.apart[1]} m`}</Row><Row name="Accessions">{count(new Set((plantsIn.get(orchard.id) ?? []).flatMap((x) => x.accession ?? [])).size)}</Row>
               <Row name="Captures">{p.captures.filter((c) => c.orchard === orchard.id && ids.has(c)).length || null}</Row>
             </>
           )}

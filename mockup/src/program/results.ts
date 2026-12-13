@@ -240,8 +240,8 @@ export function meanOff(t: Trait, plants: { value: number; truth: number }[]): {
   const signed = sayOff(t, plants.reduce((n, x) => n + x.value - x.truth, 0) / k);
   return { size: sayGap(t, plants.reduce((n, x) => n + Math.abs(x.value - x.truth), 0) / k), signed, way: signed.startsWith("+") ? "over the reference" : signed.startsWith("-") ? "under the reference" : "on the reference" };
 }
-/** A trait's tolerance as a person reads it: its allowed error, or the same level or class where it allows none. */
-export const sayTolerance = (t: Trait): string => (t.allowed ? sayGap(t, t.allowed) : t.kind === "rating" ? "The same level" : "The same class");
+/** A trait's tolerance as a person reads it: its allowed error, the same level or class where a level or class must agree, or not set. */
+export const sayTolerance = (t: Trait): string => (t.allowed ? sayGap(t, t.allowed) : t.kind === "rating" ? "The same level" : t.kind === "category" || t.kind === "presence" ? "The same class" : "Not set");
 
 /** How many plants of an evaluation lie within the allowed error, or agree where the answer is a level or a name. */
 export const isClose = (t: Trait, x: { value: number; truth: number }): boolean =>

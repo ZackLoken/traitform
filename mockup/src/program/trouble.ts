@@ -1,4 +1,4 @@
-import { later, TODAY } from "./dates";
+import { day, later, TODAY } from "./dates";
 import { cropOf } from "./field";
 import { imageId, plantsOn } from "./images";
 import { index } from "./look-up";
@@ -168,7 +168,9 @@ function inTheMeaning(p: Program, names: Names): void {
   p.instructions = p.instructions.map((x) => (x.id === "i3" ? { ...x, against: "i5" } : x));
   changed(p.capturePlans, "y3", { stale: true });
   const plan = p.agentPlans[0];
-  changed(p.agentPlans, plan.id, { steps: plan.steps.map((s) => (s.id === "s2" ? { ...s, state: "skipped", why: "one person labeled all images" } : s.id === "s3" ? { ...s, state: "paused", why: "dataset not found", on: ref("dataset", "d8") } : s)) });
+  const differ = p.labelings.reduce((n, l) => n + (l.second?.open ?? 0), 0);
+  const judged = p.evaluations.find((e) => e.trait === "blight");
+  changed(p.agentPlans, plan.id, { steps: plan.steps.map((s) => (s.id === "s2" && differ ? { ...s, state: "paused", why: `two people differ on ${differ} images`, on: ref("page", "annotate/queue") } : s.id === "s3" ? { ...s, state: "paused", why: "the inference run was interrupted" } : s.id === "s4" && judged ? { ...s, state: "skipped", why: `evaluated already, ${day(judged.on)}`, on: ref("evaluation", judged.id) } : s)) });
 }
 
 /** The labels, the runs, what they made, and what was sent. */

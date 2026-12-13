@@ -259,8 +259,8 @@ function Beside_({ half, at, other, said = [] }: { half: Half; at: "of" | "at"; 
   const all = othersOf(p, half);
   const on = sideOf_(half);
   const name = all.find((x) => x.half === on)?.name ?? "";
-  const same = said.find((s) => wordsOf(s) === name);
-  return <Menu label={at === "of" ? "First" : "Second"} className="chip" face={<>{same ? <span className="says" data-state={same.key}><span className="words">{name}</span></span> : name}<ChevronDown className="i" /></>}>{(close) => all.map((x) => <MenuItem key={x.half} name={x.name} checked={x.half === on} why={x.half === sideOf_(other) && x.half !== on ? "Shown next to it" : null} onPick={() => { close(); turn({ [at]: x.half, find: undefined }, true); }} />)}</Menu>;
+  const same = said.find((s) => name === wordsOf(s) || name.startsWith(`${wordsOf(s)}, `));
+  return <Menu label={at === "of" ? "First" : "Second"} className="chip" face={<>{same ? <><span className="says" data-state={same.key}><span className="words">{wordsOf(same)}</span></span>{name.slice(wordsOf(same).length)}</> : name}<ChevronDown className="i" /></>}>{(close) => all.map((x) => <MenuItem key={x.half} name={x.name} checked={x.half === on} why={x.half === sideOf_(other) && x.half !== on ? "Shown next to it" : null} onPick={() => { close(); turn({ [at]: x.half, find: undefined }, true); }} />)}</Menu>;
 }
 /** What of a trait is laid side by side: its years, its orchards or its methods. */
 function Modes({ t, on }: { t: Trait; on: "Years" | "Orchards" | "Methods" }) {
@@ -310,10 +310,11 @@ export function Compare() {
     <div className="two">
       <div className="col">
         {states.some((s) => !s.on) && <Head states={states} />}
+        {a.kind === "labeling" && <div className="head-row"><h1><Name of={ref("labeling", a.id)} /></h1></div>}
         {a.kind === "method" && <div className="head-row"><h1><Name of={ref("trait", index(p).method.get(a.id)?.trait ?? "")} /></h1><Modes t={index(p).trait.get(index(p).method.get(a.id)?.trait ?? "") as Trait} on="Methods" /></div>}
         {x.over}
         <div className="beside">
-          <figure><figcaption>{title.filter((s) => wordsOf(s) !== (othersOf(p, a).find((y) => y.half === sideOf_(a))?.name ?? "")).map((s) => <Says key={s.key} s={s} plain />)}<Beside_ half={a} at="of" other={b} said={title} /></figcaption><div className="beside-in">{x.left}</div></figure>
+          <figure><figcaption>{title.filter((s) => { const shown = othersOf(p, a).find((y) => y.half === sideOf_(a))?.name ?? ""; return shown !== wordsOf(s) && !shown.startsWith(`${wordsOf(s)}, `); }).map((s) => <Says key={s.key} s={s} plain />)}<Beside_ half={a} at="of" other={b} said={title} /></figcaption><div className="beside-in">{x.left}</div></figure>
           <figure><figcaption><Beside_ half={b} at="at" other={a} /></figcaption><div className="beside-in">{x.right}</div></figure>
         </div>
       </div>

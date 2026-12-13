@@ -424,7 +424,8 @@ button.picture { cursor: zoom-in; }
 .over-it .says .words { white-space: normal; }
 .short-list { display: flex; flex: 0 1 auto; min-height: 100px; }
 .under-map { display: flex; flex: 1; min-height: 160px; }
-.dates { display: flex; gap: 14px; flex: none; overflow-x: auto; scrollbar-width: thin; padding: 0 8px 8px; }
+.dates { display: flex; flex-wrap: wrap; gap: 14px; flex: none; padding: 0 8px 8px; }
+.dates.large { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
 .date { display: flex; flex-direction: column; gap: 7px; width: calc((100% - 42px) / 4); flex: none; }
 @container (max-width: 900px) { .date { width: calc((100% - 28px) / 3); } }
 @container (min-width: 1400px) { .date { width: calc((100% - 56px) / 5); } }

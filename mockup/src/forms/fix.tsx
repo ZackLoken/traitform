@@ -105,7 +105,7 @@ export function SetHeights() {
 export function MatchOrchard() {
   const { p, on } = useAbout();
   const o = index(p).orchard.get(on?.kind === "orchard" ? on.id : "") ?? p.orchards.find((x) => !x.found);
-  const d = p.databases[0];
+  const d = p.databases.find((x) => o?.crops.some((c) => index(p).crop.get(c)?.database === x.id)) ?? p.databases[0];
   return o && d ? <OneOf title="Match orchard" name={`${orchardName(p, o.id)} in ${d.name}`} all={[{ id: "a", name: `${o.name} field` }, { id: "b", name: `${o.name} nursery` }, { id: "none", name: "None of them" }]} onPick={(x) => { if (x !== "none") act("Matched", ref("orchard", o.id), (q) => ({ orchards: withOne(q.orchards, o.id, { found: true }) })); }} /> : null;
 }
 

@@ -5,6 +5,7 @@ import { plantsFor } from "./picked";
 import { whereOf } from "./images";
 import { index, shared, imageOf } from "./look-up";
 import { once } from "./memo";
+import { manyOf } from "./tasks";
 import type { Accession, Family, Kind, Model, Plant, Program, Ref, Run, Subject, Sweep, Trait } from "./types";
 import { ref } from "./types";
 
@@ -59,7 +60,13 @@ function called(p: Program, { kind, id }: Ref): string {
     case "subject": { const s = at.subject.get(id); return s ? withCrop(p, s) : ""; }
     case "trait": case "result": { const t = at.trait.get(id); return t ? withCrop(p, t) : ""; }
     case "method": { const m = at.method.get(id); return m ? `Method ${m.version}, ${nameOf(p, ref("trait", m.trait))}` : ""; }
-    case "labeling": { const l = find(p.labelings, id); return l ? `${nameOf(p, ref("subject", l.subject))} on ${nameOf(p, ref("capture", l.capture))}` : ""; }
+    case "labeling": {
+      const l = find(p.labelings, id);
+      if (!l) return "";
+      const twins = p.labelings.filter((x) => x.subject === l.subject && x.capture === l.capture);
+      const apart = twins.length < 2 ? "" : new Set(twins.map((x) => x.shape)).size > 1 ? `, ${manyOf(l.shape)}` : new Set(twins.map((x) => x.on)).size > 1 ? `, labeled ${day(l.on)}` : `, ${twins.indexOf(l) + 1} of ${twins.length}`;
+      return `${nameOf(p, ref("subject", l.subject))} on ${nameOf(p, ref("capture", l.capture))}${apart}`;
+    }
     case "proposals": { const q = find(p.proposals, id); return q ? `${personName(p, q.by)}, ${day(q.on)}` : ""; }
     case "run": { const r = at.run.get(id); return r ? runName(p, r) : ""; }
     case "sweep": { const w = find(p.sweeps, id); return w ? runName(p, w) : ""; }

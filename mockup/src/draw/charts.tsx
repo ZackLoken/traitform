@@ -23,7 +23,9 @@ const fitted = (name: string, room: number): string[] => {
   const most = Math.max(4, Math.floor(room / 6.4));
   const lines: string[] = [];
   for (const word of name.split(" ")) { const last = lines[lines.length - 1]; if (last !== undefined && `${last} ${word}`.length <= most) lines[lines.length - 1] = `${last} ${word}`; else lines.push(word); }
-  return lines.length > 2 ? [lines[0], lines.slice(1).join(" ")] : lines;
+  if (lines.length <= 2) return lines;
+  const rest = lines.slice(1).join(" ");
+  return [lines[0], rest.length > most ? `${rest.slice(0, most - 1).trimEnd()}…` : rest];
 };
 /** Whether a trait's answer is a name or a yes, which has no place on an axis. */
 const isName = (t: Trait): boolean => t.kind === "category" || t.kind === "presence";
@@ -62,7 +64,7 @@ export function Spread({ w, h, p, t, values, year, visits = [], hand, level }: {
     return (
       <svg width={w} height={h} className="plot" aria-label={`Spread of ${t.name}`}>
         {names.map(([name, color], i) => { const tall = Math.max(0, ((base - low - top - 12) * n[i]) / most); return (
-          <g key={name}><rect x={l + step * i + step * 0.12} y={base - low - tall} width={step * 0.76} height={tall} rx={3} fill={color} /><text x={l + step * (i + 0.5)} y={base - low - tall - (hand?.some((x) => Math.round(x) === i + from) ? 8 : 5)} textAnchor="middle" className="soft">{n[i].toLocaleString("en-US")}</text><text x={l + step * (i + 0.5)} y={h - 7 - (fitted(name, step).length - 1) * 12} textAnchor="middle">{fitted(name, step).map((x, k, all) => <tspan key={k} x={l + step * (i + 0.5)} dy={k ? 12 : 0}>{k < all.length - 1 ? `${x} ` : x}</tspan>)}</text>
+          <g key={name} data-tip={fitted(name, step).join(" ") !== name ? name : undefined}><rect x={l + step * i + step * 0.12} y={base - low - tall} width={step * 0.76} height={tall} rx={3} fill={color} /><text x={l + step * (i + 0.5)} y={base - low - tall - (hand?.some((x) => Math.round(x) === i + from) ? 8 : 5)} textAnchor="middle" className="soft">{n[i].toLocaleString("en-US")}</text><text x={l + step * (i + 0.5)} y={h - 7 - (fitted(name, step).length - 1) * 12} textAnchor="middle">{fitted(name, step).map((x, k, all) => <tspan key={k} x={l + step * (i + 0.5)} dy={k ? 12 : 0}>{k < all.length - 1 ? `${x} ` : x}</tspan>)}</text>
             {hand?.some((x) => Math.round(x) === i + from) && <rect x={l + step * i + step * 0.12 - 3} y={base - low - tall - 3} width={step * 0.76 + 6} height={tall + 6} rx={5} fill="none" className="lit-line" />}</g>); })}
       </svg>
     );

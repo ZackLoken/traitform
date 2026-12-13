@@ -30,7 +30,7 @@ export function Queue() {
         <Gallery<Waiting> label="Review queue" all={all} keyOf={(w) => w.image} wide={240} card={(w) => { const s = index(p).subject.get(w.subject) as Subject; return <><Picture id={w.image} wide={320} onOpen={() => openWaiting(w, here.find)}><Marks p={p} id={w.image} s={s} model={w.why === "Lowest confidence"} /></Picture><div className="caption"><Shot id={w.image} /><span>{w.why === "Lowest confidence" ? w.sure.toFixed(2) : w.why}</span></div></>; }} />
       </div>
       <aside className="panel" data-panel>
-        <Section name="Proposals">{p.proposals.filter((q) => v.captures.some((c) => c.id === q.capture)).map((q) => <div key={q.id} className={`over-it ${q.id === here.of ? "on" : ""}`}><span>{nameOf(p, ref("capture", q.capture))}</span><span className="soft"><Name of={ref("subject", q.subject)} />{`, ${several(q.images.length, "image")}`}</span>{ofThing(states, ref("proposals", q.id)).map((s) => <Says key={s.key} s={s} />)}</div>)}</Section>
+        <Section name="Proposals">{p.proposals.filter((q) => v.captures.some((c) => c.id === q.capture)).map((q) => <div key={q.id} className={`over-it ${q.id === here.of ? "on" : ""}`}><span>{nameOf(p, ref("capture", q.capture))}</span><span className="soft"><Name of={ref("subject", q.subject)} />{`, ${several(q.images.length, "image")}, ${nameOf(p, ref("proposals", q.id))}`}</span>{ofThing(states, ref("proposals", q.id)).map((s) => <Says key={s.key} s={s} />)}</div>)}</Section>
         {p.flags.length > 0 && <Section name="Flags">{p.flags.filter((f) => v.captures.some((c) => c.id === whereOf(f.image)[0])).map((f) => <div key={f.id} className="over-it"><Name of={ref("flag", f.id)} /><span className="soft">{`${personName(p, f.by)}, ${day(f.on)}`}</span>{ofThing(states, ref("flag", f.id)).map((s) => <Says key={s.key} s={s} plain />)}</div>)}</Section>}
         {p.queue && <><Row name="Built with"><Name of={ref("model", p.queue.model)} /></Row><Row name="Built">{day(p.queue.on)}</Row></>}
       </aside>
@@ -87,7 +87,7 @@ export function Labels() {
       <div className="col">
         <Head states={states} at={(x) => x.go?.find === here.find && !!here.find}><Filtered /></Head>
         <List<Labeling> label="Labels" first="Subject" rows={all} refOf={(x) => ref("labeling", x.id)} states={states} hand={l?.id} before={[{ name: " ", w: 10, get: (x) => <i className="mark" style={{ background: index(p).subject.get(x.subject)?.color }} /> }]} columns={[
-          { name: "Completed", get: (x) => <span className="with-bar"><Bar share={x.completed / heldBy(p, x).length} /><i>{`${count(x.completed)} of ${count(heldBy(p, x).length)}`}</i></span> }, { name: "By", get: (x) => <Who id={x.by} /> },
+          { name: "Completed", head: <span data-tip="Images of this labeling">Completed</span>, get: (x) => <span className="with-bar"><Bar share={x.completed / heldBy(p, x).length} /><i>{`${count(x.completed)} of ${count(heldBy(p, x).length)}`}</i></span> }, { name: "By", get: (x) => <Who id={x.by} /> },
           { name: value !== undefined && value >= 0 ? (here.find as string) : "Labels", n: true, get: (x: Labeling) => count(value !== undefined && value >= 0 ? labelsIn(p, x).by[value] : labelsIn(p, x).n) }, { name: "Not reviewed", n: true, get: (x) => (x.byAgent.length ? <Link to={{ page: "annotate/queue" }}>{count(unreviewed(p, x))}</Link> : "") },
         ]} />
       </div>
