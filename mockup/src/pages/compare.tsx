@@ -7,7 +7,7 @@ import { Curve, sayAt, Scatter, ticks } from "../draw/charts";
 import { Field, Key, SIDE_HUES } from "../draw/Field";
 import { colorOf, Mark, Picture, sizeOf } from "../draw/Picture";
 import { type Accession, type Capture, type Changed, changesOf, choicesFor, countSides, day, type Evaluation, foundIn, imageAt, index, isClose, labelsIn, learnsOf, type Method, type Model, nameOf, type Orchard, orchardName, personName, type Plant, type Program, type Ref, ref, resultOf, sayGap, sayValue, type Shape, shapesOn, type Side, sideOf, SIDES, sidesOf, type Subject, TASKS, type Trait, usedBy, whereOf, wrongOf, yearsMeasured, yearsOf, plotName } from "../program";
-import { alike, type Half, judgedAlike, latestOf, methodsBeside, ofThing, pairIn, sideOf as sideOf_, type State } from "../states";
+import { alike, type Half, judgedAlike, latestOf, methodsBeside, ofThing, pairIn, sideOf as sideOf_, type State, wordsOf } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Big, Head, Sized, Table, useHand } from "../ui/parts";
 import { Name, Says } from "../ui/said";
@@ -255,11 +255,13 @@ function othersOf(p: Program, x: Half): { half: string; name: string }[] {
 }
 const orchardsWith = (p: Program, trait: string, year: number): string[] => [...new Set(resultOf(p, trait, year).values.flatMap((v) => (v.n !== null ? [v.plant.orchard] : [])))];
 /** The name of one side, which opens the others of its kind. */
-function Beside_({ half, at, other }: { half: Half; at: "of" | "at"; other: Half }) {
+function Beside_({ half, at, other, said = [] }: { half: Half; at: "of" | "at"; other: Half; said?: State[] }) {
   const { p } = useAll();
   const all = othersOf(p, half);
   const on = sideOf_(half);
-  return <Menu label={at === "of" ? "First" : "Second"} className="chip" face={<>{all.find((x) => x.half === on)?.name ?? ""}<ChevronDown className="i" /></>}>{(close) => all.map((x) => <MenuItem key={x.half} name={x.name} checked={x.half === on} why={x.half === sideOf_(other) && x.half !== on ? "Shown next to it" : null} onPick={() => { close(); turn({ [at]: x.half, find: undefined }, true); }} />)}</Menu>;
+  const name = all.find((x) => x.half === on)?.name ?? "";
+  const same = said.find((s) => wordsOf(s) === name);
+  return <Menu label={at === "of" ? "First" : "Second"} className="chip" face={<>{same ? <span className="says" data-state={same.key}><span className="words">{name}</span></span> : name}<ChevronDown className="i" /></>}>{(close) => all.map((x) => <MenuItem key={x.half} name={x.name} checked={x.half === on} why={x.half === sideOf_(other) && x.half !== on ? "Shown next to it" : null} onPick={() => { close(); turn({ [at]: x.half, find: undefined }, true); }} />)}</Menu>;
 }
 /** What of a trait is laid side by side: its years, its orchards or its methods. */
 function Modes({ t, on }: { t: Trait; on: "Years" | "Orchards" | "Methods" }) {
@@ -290,7 +292,7 @@ export function Compare() {
         {a.kind === "method" && <div className="head-row"><h1><Name of={ref("trait", index(p).method.get(a.id)?.trait ?? "")} /></h1><Modes t={index(p).trait.get(index(p).method.get(a.id)?.trait ?? "") as Trait} on="Methods" /></div>}
         {x.over}
         <div className="beside">
-          <figure><figcaption>{title.map((s) => <Says key={s.key} s={s} plain />)}<Beside_ half={a} at="of" other={b} /></figcaption><div className="beside-in">{x.left}</div></figure>
+          <figure><figcaption>{title.filter((s) => wordsOf(s) !== (othersOf(p, a).find((y) => y.half === sideOf_(a))?.name ?? "")).map((s) => <Says key={s.key} s={s} plain />)}<Beside_ half={a} at="of" other={b} said={title} /></figcaption><div className="beside-in">{x.left}</div></figure>
           <figure><figcaption><Beside_ half={b} at="at" other={a} /></figcaption><div className="beside-in">{x.right}</div></figure>
         </div>
       </div>

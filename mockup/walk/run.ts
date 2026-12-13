@@ -63,6 +63,12 @@ try {
       const own: Line[] = [];
       const inside = program !== "first";
       const come = async (kind: string, check: (s: Seat) => Promise<Line[]>, where = program, wide = 1600) => { const s = await seat(served, program, set, wide); own.push(...await guarded(kind, where, () => check(s))); await s.close(); };
+      await come("open", async (s) => {
+        s.errors.length = 0;
+        await s.page.goto(`${served.url}?version=${version}&layout=${layout}&theme=${theme}&program=${program}&photos=drawn`);
+        const opens = await s.page.waitForSelector("[data-page]", { timeout: 15000 }).then(() => true, () => false);
+        return [{ kind: "open", where: program, name: "it opens with every image drawn", wrong: !opens ? "nothing is drawn" : s.errors.length ? `the console says ${s.errors[0]}` : null }];
+      });
       if (only.has("cells")) await come("cell", cells);
       if (only.has("pages")) { await come("page", ways); await come("page", (s) => byLink(s, linked)); }
       if (only.has("counts")) await come("count", counts);

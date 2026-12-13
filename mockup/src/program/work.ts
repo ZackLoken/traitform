@@ -73,7 +73,7 @@ function offered(p: Program): void {
   const labeled = p.labelings.filter((l) => l.subject === subject);
   const last = labeled[labeled.length - 1];
   const own = [...p.photos.keys()].filter((id) => labeled.some((l) => l.capture === whereOf(id)[0] && l.images.includes(whereOf(id)[1])));
-  const seen = [...own, ...last.images.slice(2, 4).map((i) => imageId(last.capture, i))];
+  const seen = [...own, ...last.images.slice(2, 5).map((i) => imageId(last.capture, i))];
   p.proposals = [
     { id: "q1", subject, capture: late[6].id, images: [...on(late[6]), 12, 13, 14, 15, 16], by: "agent", on: "2026-11-12" },
     { id: "q2", subject, capture: late[8].id, images: [...on(late[8]), 12, 13, 14, 15, 16], by: "agent", on: "2026-11-14" },
