@@ -32,8 +32,11 @@ function maySend(p: Program, t: Trait, v: View): boolean {
 export function Export() {
   const { p, here, v: top } = useAll();
   const picked = (here.about ?? "").split(",").flatMap((x) => (/^(result|trait):/.test(x) ? [x.slice(x.indexOf(":") + 1)] : []));
-  const [orchards, setOrchards] = useState(() => top.orchards.map((o) => o.id));
-  const [years, setYears] = useState(() => { const t = picked[0] ? index(p).trait.get(picked[0]) : undefined; return t ? [yearOfResult(p, t, top)] : top.years; });
+  const [chosen, setOrchards] = useState<string[] | null>(null);
+  const [named, setYears] = useState<number[] | null>(null);
+  const lead = picked[0] ? index(p).trait.get(picked[0]) : undefined;
+  const orchards = chosen ?? top.orchards.map((o) => o.id);
+  const years = named ?? (lead ? [yearOfResult(p, lead, top)] : top.years);
   const v = viewOf(p, { orchards: orchards.length === p.orchards.length ? [] : orchards, years: years.length === yearsOf(p).length ? [] : years });
   const [what, setWhat] = useState<What>(picked.length ? "result" : here.about?.startsWith("plan:") ? "plan" : (FROM_PAGE.find(([page]) => here.page.startsWith(page))?.[1] ?? "result"));
   const [first] = useState(() => new Set(picked));
