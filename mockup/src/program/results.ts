@@ -9,7 +9,7 @@ import { once } from "./memo";
 import { foundOn, seed, sizeError, toldOn, truthOf } from "./seen";
 import { noise, spread } from "./rand";
 import { ref } from "./types";
-import type { Capture, Evaluation, Export, Image, Inference, Labeling, Method, ProjectFile, Model, Plant, Program, Trait } from "./types";
+import type { Capture, Evaluation, Export, Image, Inference, Labeling, Raster, Method, ProjectFile, Model, Plant, Program, Trait } from "./types";
 
 /** What each plant has for a trait in a year, worked out from its images by the trait's method. */
 
@@ -208,6 +208,8 @@ export function resultOf(p: Program, id: string, year: number): Result {
 /** The years a trait has a value in, the last first. */
 export const yearsMeasured = (p: Program, id: string, years: number[]): number[] => years.filter((y) => resultOf(p, id, y).measured > 0).sort((a, b) => b - a);
 
+/** The latest point cloud of an orchard that grows a trait and holds its values of that cloud's year. */
+export const cloudOf = (p: Program, t: Trait): Raster | undefined => p.rasters.filter((r) => r.kind === "Point cloud" && (index(p).plantsIn.get(r.orchard) ?? []).some((x) => x.crop === t.crop) && resultOf(p, t.id, yearOf(r.day)).measured > 0).slice(-1)[0];
 /** The latest inference run of the model in use for a trait over images of a year. */
 export function readOfYear(p: Program, trait: string, year: number): Inference | undefined {
   const model = methodNow(p, trait)?.model;

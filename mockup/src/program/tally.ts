@@ -1,4 +1,5 @@
 import { spansOf } from "./going";
+import { choicesFor } from "./params";
 import { SHAPES } from "./tasks";
 import { type Day, TODAY, between } from "./dates";
 import { imageAt, whereOf } from "./images";
@@ -76,13 +77,15 @@ export function offeredIn(p: Program, id: string): { open: number; ruled: number
 
 const subjectHere = (p: Program, image: string): string => { const [of] = whereOf(image); const c = index(p).capture.get(of); return (p.labelings.find((l) => l.capture === of)?.subject ?? p.subjects.find((s) => s.scene === c?.scene)?.id) as string; };
 export interface Waiting { image: string; subject: string; why: string; sure: number }
-/** The images a person should look at next: what two people differ on, proposals, flags, and then what the model is least certain of. */
+/** The order of the review queue by why an image waits: flags, then what two people differ on, what was asked of you and proposals, and then what the model is least certain of. */
+const FIRST = ["Flagged", "Disagreements", "Asked of you", "Proposals", "Similar", "Lowest confidence"];
+/** The images a person should look at next, in the order FIRST gives, each kind by its own order within. */
 export const queueOf = worked("queue", (p): Waiting[] => {
   const all: Waiting[] = [];
   const add = (image: string, subject: string, why: string, sure: number) => { if (!all.some((x) => x.image === image)) all.push({ image, subject, why, sure }); };
+  for (const f of p.flags) if (!f.resolved) add(f.image, p.subjects.find((s) => f.shape?.includes(`-${s.id}-`))?.id ?? subjectHere(p, f.image), "Flagged", 0.1);
   for (const l of p.labelings) if (l.second?.open) l.images.slice(0, l.second.open).forEach((i, k) => add(`${l.capture}-${i + 1}`, l.subject, "Disagreements", k / 1000));
   for (const l of p.labelings) if (l.asked?.by === p.me) l.images.slice(0, l.asked.images).forEach((i, k) => { if (!l.asked?.said?.[i] && !l.asked?.done?.includes(i)) add(`${l.capture}-${i + 1}`, l.subject, "Asked of you", k / 1000); });
-  for (const f of p.flags) if (!f.resolved) add(f.image, p.subjects.find((s) => f.shape?.includes(`-${s.id}-`))?.id ?? subjectHere(p, f.image), "Flagged", 0.1);
   for (const q of p.proposals) if (!q.removed) for (const i of q.images) add(`${q.capture}-${i + 1}`, q.subject, "Proposals", 0.2);
   if (p.queue) {
     const s = subjectOf(p, p.queue.subject);
@@ -94,7 +97,7 @@ export const queueOf = worked("queue", (p): Waiting[] => {
         if (sure < 0.62 && !labelingOn(p, `${c.id}-${i + 1}`, s.id)) add(`${c.id}-${i + 1}`, s.id, "Lowest confidence", sure);
       }
   }
-  return all.sort((a, b) => a.sure - b.sure);
+  return all.sort((a, b) => FIRST.indexOf(a.why) - FIRST.indexOf(b.why) || a.sure - b.sure);
 });
 
 /** The images nobody labeled that are most like one: of its orchard, taken near its day, with about as much on them. */
@@ -138,6 +141,7 @@ export function historyOf(p: Program): Deed[] {
   for (const m of p.methods) add(m.made.on, m.made.by, m.version > 1 ? "Edited the method of" : "Set the method of", ref("trait", m.trait));
   for (const l of p.labelings) for (const v of l.versions) add(v.on, v.by, v.n > 1 ? `Changed ${v.changed} labels of` : `Labeled ${l.images.length} images of`, ref("labeling", l.id));
   for (const r of p.runs) add(r.on, r.by, "Started training:", ref("run", r.id));
+  for (const r of p.runs) for (const c of Object.keys(r.chose).length ? choicesFor(p, r.subject, r) : []) if (c.set && c.id in r.chose) add(c.set.on, c.set.by, `Changed ${c.name} from ${c.was} to ${c.value}, of`, ref("run", r.id));
   for (const x of p.inferences) add(x.on, x.by, "Started inference:", ref("inference", x.id));
   for (const e of p.evaluations) add(e.on, e.by, "Evaluated", ref("evaluation", e.id));
   for (const x of p.exports) add(x.on, x.by, "Exported", ref("export", x.id));

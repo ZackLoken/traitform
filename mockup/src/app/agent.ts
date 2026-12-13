@@ -1,7 +1,7 @@
 import type { CommandName } from "../commands/registry";
 import { front, goToItem } from "../canvas/view";
 import { PAGES, pageRow } from "../design";
-import { type AgentPlan, changed, type Chat, type Event, imageId, index, type Message, nameOf, personName, type Program, queueOf, ref } from "../program";
+import { type AgentPlan, changed, methodNow, type Chat, type Event, imageId, index, type Message, nameOf, personName, type Program, queueOf, ref } from "../program";
 import { act, withOne } from "./act";
 import type { To } from "./here";
 import { go, keep, useApp } from "./store";
@@ -96,6 +96,9 @@ function steps(p: Program): Next[] {
   const s = index(p).subject.get(l?.subject ?? "") ?? p.subjects.find((x) => x.scene === c?.scene);
   const bare = p.traits.find((t) => !p.methods.some((m) => m.trait === t.id));
   const shown = bare && (index(p).subject.get(bare.subject ?? "") ?? [...p.labelings].reverse().flatMap((x) => index(p).subject.get(x.subject) ?? []).find((x) => x.crop === bare.crop));
+  const fits = !!bare && (!!bare.subject || p.references.some((r) => r.trait === bare.id));
+  const waiting_ = p.traits.find((t) => !t.confirmed && methodNow(p, t.id));
+  const waitingMethod = waiting_ ? methodNow(p, waiting_.id) : null;
   const event = (text: Event["text"]) => (q: Program): Event[] => [{ id: `e${q.events.length + 1}-${q.today}`, on: q.today, text, isNew: true }, ...q.events];
   return [
     () => put([{ from: "agent", text: waiting.length ? [`${waiting.length.toLocaleString("en-US")} images wait in `, ref("page", "annotate/queue"), "."] : p.captures.length ? ["Nothing to review. No labels yet: ", ref("command", "Label"), "."] : ["No images added: ", ref("command", "Import"), "."] }]),
@@ -116,10 +119,12 @@ function steps(p: Program): Next[] {
         notes: new Map([...q.notes, ...ids.map((id): [string, object] => [id, { ...q.notes.get(id), unreadable: "The file is not complete" }])]), events: event([`2 unreadable images in ${nameOf(p, ref("capture", c.id))}.`])(q),
       }));
     }] : []),
-    ...(bare ? [() => put([{ from: "agent", text: ["No method measures ", ref("trait", bare.id), " yet. Compared with its reference measurements, the labels show no correlation. Their color does. Review the proposed method."] }], (q) => ({
-      methods: [...q.methods, { id: `${bare.id}-m1`, trait: bare.id, version: 1, how: "custom", shape: null, steps: [`Select the ${shown?.name.toLowerCase() ?? "plant"} on each image`, "Median of its color", "Match the color to the reference measurements", "Mean of the plant's images"], model: null, made: { by: "agent", on: q.today }, state: "proposed", why: "Labels show no correlation, color does", threshold: null }],
+    ...(bare && fits ? [() => put([{ from: "agent", text: ["No method measures ", ref("trait", bare.id), " yet. Tried: its images beside its reference measurements; the labels show no correlation, their color does. It needs the color of each plant. Proposed method: ", ref("method", `${bare.id}-m1`), ". ", ref("command", "Confirm"), "."] }], (q) => ({
+      methods: [...q.methods, { id: `${bare.id}-m1`, trait: bare.id, version: 1, how: "custom", shape: null, steps: [`Select the ${shown?.name ?? "plant"} on each image`, "Median of its color", "Match the color to the reference measurements", "Mean of the plant's images"], model: null, made: { by: "agent", on: q.today }, state: "proposed", why: "Labels show no correlation, color does", threshold: null }],
       traits: q.traits.map((t) => (t.id === bare.id && !t.subject && shown ? { ...t, subject: shown.id } : t)),
     }))] : []),
+    ...(bare && !fits ? [() => put([{ from: "agent", text: ["No method measures ", ref("trait", bare.id), " yet. Tried: the images of its crop and its reference measurements; none shows it. It needs a person to measure it, so Agent proposes no method. Next: ", ref("command", "Edit method"), "."] }])] : []),
+    ...(!bare && waiting_ && waitingMethod ? [() => put([{ from: "agent", text: [ref("trait", waiting_.id), " is not confirmed. Tried: ", waitingMethod.steps.join(", "), ". It needs your Confirm of its definition and method before its results count. Proposed method: ", ref("method", waitingMethod.id), ". ", ref("command", "Confirm"), "."] }])] : []),
   ];
 }
 /** Whether the conversation goes on, and its next step. */

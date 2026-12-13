@@ -1,6 +1,6 @@
 import { analyze, choose, chooseAll, clearRuns, empties, findSimilar, goingOn, heldUp, judgedTrait, putToUse, resume, startReading, startTraining, stopIt, unread } from "../app/work";
 import {
-  Archive, ArchiveRestore, ArrowDownToLine, ArrowLeft, ArrowLeftRight, ArrowUp, ArrowUpRight, ArrowUpToLine, BadgeCheck, BadgeX, Ban, Bell, Bot, Calendar, CalendarPlus, Check, CheckCheck, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleAlert,
+  Archive, ArchiveRestore, ArrowDownToLine, ArrowLeft, ArrowLeftRight, ArrowUp, ArrowUpRight, ArrowUpToLine, BadgeCheck, BadgeX, Ban, Bell, Bot, Calendar, CalendarPlus, CalendarRange, Check, CheckCheck, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleAlert,
   CircleCheck, CircleDashed, CircleCheckBig, CircleHelp, CircleMinus, CircleOff, CirclePlus, CircleSlash, Columns2, Columns3, Combine, CornerUpLeft, Download, FileInput, FileUp, FilterX, Flag, FlagOff, FlagTriangleLeft, FlagTriangleRight,
   FolderOpen, FolderPlus, FolderSearch, Gauge, GitCompare, Globe, Grid3x3, Hand, HeartPulse, History, Images, Lasso, Layers, LayoutPanelLeft, Leaf, Link, ListChecks, ListOrdered, ListPlus, ListTree, Locate, LogIn, type LucideIcon, Magnet, Map, MapPin,
   MessageSquare, MessageSquarePlus, MessageSquareWarning, Minus, Mountain, MousePointer2, Move, MoveHorizontal, MoveVertical, Palette, PanelRight, Pencil, PencilLine, Pentagon, PenTool, Play, Plug, Plus, Radar, Redo2, RefreshCcwDot, RefreshCw, RotateCcw, Ruler,
@@ -20,7 +20,7 @@ import { front, goToItem, heldTo, openWaiting, paint, pickTool } from "../canvas
 import { relink, toRetry, imageToPlace } from "../forms/fix";
 import { changedOf } from "../forms/plan";
 import { allBack, canRestore, restored, takenOut } from "../forms/project";
-import { boxedImages, boxesAndPolygons, drawnAs, imageOf, ratedByPeople, rematched, imageId, index, owedBy, measuresFromPolygon, isOpen, nameOf, offeredIn, pageOf, type Method, type Program, queueOf, ref, type Ref, resultOf, same, sizeOfImage, trainable, whereOf, yearsOf, grows, isApart, toldTo, labelingOn, type Raster, cannotStart, methodNow, wrongOf, type Model, plantsFor, type Inference } from "../program";
+import { boxedImages, boxesAndPolygons, cloudOf, drawnAs, imageOf, ratedByPeople, rematched, imageId, index, owedBy, measuresFromPolygon, isOpen, nameOf, offeredIn, pageOf, type Method, type Program, queueOf, ref, type Ref, resultOf, same, sizeOfImage, trainable, whereOf, yearsOf, grows, isApart, toldTo, labelingOn, type Raster, cannotStart, methodNow, wrongOf, type Model, plantsFor, type Inference } from "../program";
 import { cloudInHand, firstImage, firstStep, yearOfResult, measuredIn, pairIn, sideOf, taught, treeIn, viewOf, readingNow, methodsBeside, latestOf } from "../states";
 import { approveStep, behind, buildQueue, cancelPlan, confirmTrait, disconnect, exclude, include, isExcluded, queueModel, removeStep, revokeTrait, stepNow, updateResults } from "./do";
 import { MEANS, several } from "../words";
@@ -170,11 +170,15 @@ function annotate({ p, here, on }: At): void {
 const polygonTool = (): boolean => shapeNow() === "polygon" && ["Polygon", "Freehand", "Cut", "Add vertex", "Remove vertex"].includes(useApp.getState().canvas.tool);
 /** Whether a thing has changes to show: another version of it, a change marked on it, or a line of History about it. */
 const hasChanges = (p: Program, on: Ref): boolean => changedOf(p, on).length > 0 || on.kind === "labeling" || !!(on.kind === "image" && imageOf(p, on.id)?.note.changed) || !!(on.kind === "raster" && index(p).raster.get(on.id)?.redone) || p.done.some((d) => d.of?.kind === on.kind && d.of.id === on.id);
+/** Whether a command of Settings acts on the project: on its page, or beside one of its rows. */
+const ofProject = (here: Here, on: Ref | null | undefined): boolean => here.page === "project/settings" || on?.kind === "project";
 /** The model of the subject on the canvas: the one in use, else its latest. */
 const modelOfCanvas = (p: Program): string | undefined => { const s = front()?.s.id; const own = p.models.filter((m) => m.subject === s); return (own.find((m) => m.inUse) ?? own[own.length - 1])?.id; };
 /** Whether the subject in hand on the canvas is rated by people alone. */
 const ratedNow = (p: Program): boolean => { const f = front(); return !!f && ratedByPeople(p, f.s); };
 function review({ p, here, on }: At): void {
+  const t = here.page === "project/trait" ? index(p).trait.get(here.of ?? "") : undefined;
+  if (t && methodNow(p, t.id)?.how === "points") { go({ page: "annotate/cloud", of: cloudOf(p, t)?.id }); return; }
   const q = on?.kind === "proposals" ? offeredIn(p, on.id).images[0] : undefined;
   const w = queueOf(p).find((x) => (here.of ? x.image === here.of : true) && (here.find ? x.why === here.find : true));
   const x = index(p).inference.get(on?.id ?? "");
@@ -277,8 +281,9 @@ export const COMMANDS = {
   "Match plants": { icon: Locate, why: ({ p }) => (!p.captures.length ? "No images added" : !p.plants.length ? "No plants added" : null), run: asks("Match plants") },
   "Set plant": { icon: MapPin, why: ({ p, on }) => (imageToPlace(p, on) ? null : "Select an image first"), run: asks("Set plant") },
   "Set capture date": { icon: Calendar, hidden: ({ p }) => ![...p.notes.values()].some((n) => n.undated), run: asks("Set capture date") },
-  "Set unit": { icon: RulerDimensionLine, hidden: ({ p }) => p.references.every((r) => r.unit), run: asks("Set unit") },
-  "Set coordinate system": { icon: Globe, hidden: (at) => rastersHere(at).every((r) => r.map), run: asks("Set coordinate system") },
+  "Set unit": { icon: RulerDimensionLine, hidden: ({ p, here, on }) => !ofProject(here, on) && p.references.every((r) => r.unit), run: asks("Set unit") },
+  "Set coordinate system": { icon: Globe, hidden: (at) => !ofProject(at.here, at.on) && rastersHere(at).every((r) => r.map), run: asks("Set coordinate system") },
+  "Set year start": { icon: CalendarRange, hidden: ({ p, here, on }) => !ofProject(here, on) && !!p.projects.find((x) => x.id === p.open)?.yearStarts, run: ({ p, on }) => ask("Set year start", [on?.kind === "project" ? on : ref("project", p.open ?? "")]) },
   "Set heights": { icon: Mountain, hidden: (at) => rastersHere(at).every((r) => r.above || r.kind === "Orthomosaic"), run: asks("Set heights") },
   Align: { icon: Move, hidden: ({ p, here }) => !p.rasters.some((r) => r.map && isHere(r, here.of)), why: ({ p, here }) => (p.rasters.some((r) => r.off > 0.5 && isHere(r, here.of)) ? null : "It matches the plant positions"), run: asks("Align") },
   "Replace file": { icon: FileUp, hidden: ({ p }) => ![...p.notes.values()].some((n) => n.unreadable), run: asks("Replace file") },

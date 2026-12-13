@@ -195,7 +195,9 @@ export function SettingsPage() {
     </div>
     <aside className="panel sections" data-panel>
       <Section name="Project">
-        <Row name="Name">{project?.name}</Row><Row name="Folder">{project?.place}</Row><Row name="Unit">{project?.units === "metric" ? "m, mm, cm and degrees" : "Not set"}</Row><Row name="Year starts">{project?.yearStarts ? day(`${p.today.slice(0, 4)}-${project.yearStarts}`) : "Not set"}</Row><Row name="Coordinate system">{[...new Set(p.orchards.map((o) => o.map))].filter(Boolean).join(", ") || "Not set"}</Row>
+        <Row name="Name">{project?.name}</Row><Row name="Folder">{project?.place}</Row><Row name="Unit">{project?.units === "metric" ? "m, mm, cm and degrees" : <>{"Not set"}{project && <Command name="Set unit" on={ref("project", project.id)} look="small" beside />}</>}</Row>
+        <Row name="Year starts">{project?.yearStarts ? day(`${p.today.slice(0, 4)}-${project.yearStarts}`) : <>{"Not set"}{project && <Command name="Set year start" on={ref("project", project.id)} look="small" beside />}</>}</Row>
+        <Row name="Coordinate system">{project?.map ?? ([...new Set(p.orchards.map((o) => o.map))].filter(Boolean).join(", ") || <>{"Not set"}{project && <Command name="Set coordinate system" on={ref("project", project.id)} look="small" beside />}</>)}</Row>
         <Row name="Size">{`${several(imagesIn(p.captures), "image")}, ${several(p.files.length, "file")}`}</Row><Row name="Saved to another drive">{project?.copied ? day(project.copied) : "Not yet"}</Row></Section>
       {p.system.disk > 0 && <Section name="This computer"><Row name="Drive">{`${count(p.system.diskLeft)} of ${count(p.system.disk)} GB free`}</Row><Bar share={1 - p.system.diskLeft / p.system.disk} /><Row name="GPU">{p.system.gpu}</Row></Section>}
       <Section name="Sent from this computer"><div className="rule">What you export</div><div className="rule">What you ask Agent, and the page you have open</div></Section>

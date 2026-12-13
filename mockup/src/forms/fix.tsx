@@ -82,8 +82,19 @@ export function SetCaptureDate() {
 function OneOf({ title, name, note, all, onPick }: { title: string; name: string; note?: string; all: { id: string; name: string }[]; onPick: (id: string) => void }) {
   return <Form title={title}><Ways name={name} all={all} value={undefined} onPick={(x) => done(() => onPick(x))()} />{note && <p className="note-in">{note}</p>}</Form>;
 }
+/** The project a form of Settings sets, where it is asked of the project. */
+const projectOf = (p: Program, on: Ref | undefined) => (on?.kind === "project" ? p.projects.find((x) => x.id === on.id) : undefined);
+const MAPS = ["WGS 84, UTM 15N", "WGS 84, UTM 16N", "NAD83, UTM 15N", "WGS 84, degrees"];
+/** Set when a year of the project starts, which every year of its results is counted from. */
+export function SetYearStart() {
+  const { p, on } = useAbout();
+  const x = projectOf(p, on) ?? p.projects.find((y) => y.id === p.open);
+  return x ? <OneOf title="Set year start" name="When a year starts" note="Each result belongs to the year its images were taken in, counted from this day" all={["01-01", "03-01", "07-01", "10-01", "12-01"].map((id) => ({ id, name: day(`${p.today.slice(0, 4)}-${id}`) }))} onPick={(yearStarts) => act("Set the year start of", ref("project", x.id), (q) => ({ projects: withOne(q.projects, x.id, { yearStarts }) }))} /> : null;
+}
 export function SetUnit() {
   const { p, on } = useAbout();
+  const own = projectOf(p, on);
+  if (own) return <OneOf title="Set unit" name="Unit of the project" all={[{ id: "metric", name: "m, mm, cm and degrees" }]} onPick={() => act("Set the unit of", ref("project", own.id), (q) => ({ projects: withOne(q.projects, own.id, { units: "metric" }) }))} />;
   const r = p.references.find((x) => x.id === on?.id) ?? p.references.find((x) => x.unit === null);
   const t = index(p).trait.get(r?.trait ?? "");
   const some = r?.rows.slice(0, 4).map((x) => x.value).join(", ");
@@ -92,10 +103,12 @@ export function SetUnit() {
 const bareMaps = (p: Program, on: Ref | undefined): Raster[] => { const one = p.rasters.filter((r) => r.id === on?.id && !r.map); return one.length ? one : p.rasters.filter((r) => !r.map && (on?.kind !== "orchard" || r.orchard === on.id)); };
 export function SetMapSystem() {
   const { p, on } = useAbout();
+  const own = projectOf(p, on);
+  if (own) return <OneOf title="Set coordinate system" name="Coordinate system of the project" all={MAPS.map((id) => ({ id, name: id }))} onPick={(map) => act("Set the coordinate system of", ref("project", own.id), (q) => ({ projects: withOne(q.projects, own.id, { map }) }))} />;
   const all = bareMaps(p, on);
   const ids = new Set(all.map((r) => r.id));
   const here = p.orchards[0]?.map;
-  return all.length ? <OneOf title="Set coordinate system" name={all.length === 1 ? nameOf(p, ref("raster", all[0].id)) : several(all.length, "layer")} note={`Orchards: ${here}`} all={["WGS 84, UTM 15N", "WGS 84, UTM 16N", "NAD83, UTM 15N", "WGS 84, degrees"].map((id) => ({ id, name: id }))} onPick={(map) => act("Set coordinate system of", ref("raster", all[0].id), (q) => ({ rasters: q.rasters.map((r) => (ids.has(r.id) ? { ...r, map } : r)) }))} /> : null;
+  return all.length ? <OneOf title="Set coordinate system" name={all.length === 1 ? nameOf(p, ref("raster", all[0].id)) : several(all.length, "layer")} note={`Orchards: ${here}`} all={MAPS.map((id) => ({ id, name: id }))} onPick={(map) => act("Set coordinate system of", ref("raster", all[0].id), (q) => ({ rasters: q.rasters.map((r) => (ids.has(r.id) ? { ...r, map } : r)) }))} /> : null;
 }
 export function SetHeights() {
   const { p, on } = useAbout();
