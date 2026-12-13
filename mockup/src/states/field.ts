@@ -10,10 +10,10 @@ import { imagesIn, many, misplaced, st, type State, type View, when } from "./st
 
 const dateOnly = (p: Program, orchards: string[]) => [...new Set(p.captures.filter((c) => orchards.includes(c.orchard)).map((c) => c.day))];
 
-export function projects(p: Program): State[] {
+export function projects(p: Program, here: Here): State[] {
   return [
     ...when(!p.projects.length, "Project/none"),
-    ...when(p.me === null, "Person/none"),
+    ...when(p.me === null && here.ask === "New project", "Person/none"),
     ...when(p.projects.length > 1, "Project/many", { n: p.projects.length }),
     ...p.projects.flatMap((x): State[] => {
       const on = ref("project", x.id);
@@ -249,7 +249,7 @@ export function images(p: Program, here: Here, v: View): State[] {
     ...when(heights.length > 1, "Height model/many", { n: heights.length }, { go: by("height") }),
     ...when(clouds.length > 1, "Point cloud/many", { n: clouds.length }, { go: by("cloud") }),
     ...when(samples.length > 1, "Sample/many", { n: samples.length }, { go: by("sample") }),
-    ...when(total, "Plant match/many", { n: total - never - none }, { go: by("image", "matched") }),
+    ...when(total - never - none, "Plant match/many", { n: total - never - none }, { go: by("image", "matched") }),
     ...when(scaled.length, "Scale/many", { n: imagesIn(scaled) - n((x) => x.scale === "none") }, { go: by("image", "with a scale") }),
     ...when(p.app?.signedIn && p.app.waiting, "Field app/changed", { n: p.app?.waiting ?? 0 }),
     ...many(never, "Plant match/none", { go: by("image", "not matched") }), ...many(none, "Plant match/not_found", { go: by("image", "unmatched") }),

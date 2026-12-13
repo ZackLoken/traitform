@@ -6,13 +6,13 @@ import { painter, sayAt, Share, Spread } from "../draw/charts";
 import { Points, Slice, useStand } from "../draw/Cloud";
 import { Field } from "../draw/Field";
 import {
-  between, type Capture, type Day, day, type Evaluation, imageAt, imageId, imagesOfPlant, index, judged, measure, type Method, methodNow, modelName, orchardName, type Plant, type PlantValue, type Program, type Raster, ref, type Reference, resultOf, sayValue, standingOf, type Trait, whereOf, withTrait, yearOf, yearsMeasured, yearsOf,
+  between, type Capture, type Day, day, type Evaluation, imageAt, imageId, imagesOfPlant, index, judged, measure, type Method, methodNow, modelName, orchardName, type Plant, type PlantValue, type Program, type Raster, ref, type Reference, resultOf, sayValue, standingOf, type Trait, whereOf, withTrait, yearOf, yearsMeasured, yearsOf, valueName, grows
 } from "../program";
-import { ofPage, ofThing } from "../states";
+import { ofPage, ofThing, stepOf } from "../states";
 import { Big, Filtered, Head, List, needsFirst, Panel, Row, Sized, Table, useHand } from "../ui/parts";
 import { Command, Link, Name, Needs, Says } from "../ui/said";
 import { count } from "../words";
-import { Empty, Example, exampleOf, Marked, Section, useAll } from "./kit";
+import { Empty, Example, exampleOf, Marked, Next, Section, useAll } from "./kit";
 
 export const GIVES: Record<Trait["kind"], string> = { date: "A day", percent: "A percent", size: "A size", count: "A count", rating: "A level", category: "A name", presence: "Yes or no", "3D size": "A 3D size", "from other traits": "A ratio", "not from images": "A field value", number: "A number" };
 const HOW: Record<Method["how"], string> = { people: "By people, from images", model: "With a model", points: "From points or heights", traits: "From other traits", custom: "Custom steps", field: "From the field" };
@@ -52,7 +52,8 @@ export function Traits() {
       {t && !spare && (
         <Panel of={ref("trait", t.id)} title={<Name of={ref("trait", t.id)} />}>
           <p className="means">{t.means}</p>
-          {s && <div className="examples small">{(s.values.length ? s.values : [{ id: "", name: s.name }]).slice(0, 5).map((x, i) => <figure key={x.id}><Example s={s} value={s.values.length ? i : -1} /><figcaption>{x.name}</figcaption></figure>)}</div>}
+          <Next step={stepOf(p, t)} />
+          {s && <div className="examples small">{(s.values.length ? s.values : [{ id: "", name: s.name, key: "", color: "" }]).slice(0, 5).map((x, i) => <figure key={x.id}><Example s={s} value={s.values.length ? i : -1} /><figcaption>{s.values.length ? valueName(p, s, x) : x.name}</figcaption></figure>)}</div>}
         </Panel>
       )}
     </div>
@@ -90,7 +91,7 @@ function Steps({ p, t, m }: { p: Program; t: Trait; m: Method }) {
   const values = shown ? resultOf(p, t.id, shown.year).values : [];
   const from = t.of.map((id) => index(p).trait.get(id) as Trait);
   const clouds = m.how === "points" ? p.rasters.filter((y) => y.kind === "Point cloud" && y.here) : [];
-  const cloud = (shown && clouds.find((y) => y.orchard === shown.v.plant.orchard && yearOf(y.day) === shown.year)) ?? clouds.find((y) => index(p).orchard.get(y.orchard)?.crops.includes(t.crop));
+  const cloud = (shown && clouds.find((y) => y.orchard === shown.v.plant.orchard && yearOf(y.day) === shown.year)) ?? clouds.find((y) => grows(index(p).orchard.get(y.orchard), t.crop));
   const inIt = shown && cloud?.orchard === shown.v.plant.orchard ? shown.v.plant : p.plants.find((x) => x.orchard === cloud?.orchard && x.crop === t.crop && x.state === "alive");
   const picture = (i: number) => {
     const last = i === m.steps.length - 1;
@@ -130,21 +131,21 @@ export function Trait_() {
   const page = ofPage(states);
   const isMethod = (k: string) => k.startsWith("Method/");
   const how = page.filter((x) => isMethod(x.key));
-  const sides = s ? (s.values.length ? s.values.map((x, i) => [x.name, i] as const) : [[s.name, -1] as const]) : [];
+  const sides = s ? (s.values.length ? s.values.map((x, i) => [valueName(p, s, x), i] as const) : [[s.name, -1] as const]) : [];
   return (
     <div className="two">
       <div className="col">
-        <Head states={page.filter((x) => !isMethod(x.key))}><span className="soft">{`${GIVES[t.kind]}${t.unit && t.unit !== "%" ? ` in ${t.unit}` : ""}, ${index(p).crop.get(t.crop)?.name}`}</span></Head>
+        <Head states={page.filter((x) => !isMethod(x.key))}><span className="soft">{[`${GIVES[t.kind]}${t.unit && t.unit !== "%" ? ` in ${t.unit}` : ""}`, index(p).crop.get(t.crop)?.name].filter(Boolean).join(", ")}</span></Head>
         <p className="means large">{t.means}</p>
         <div className="head-row low"><h3>How it is measured</h3><div className="facts">{how.filter((x) => !["Method/none", "Method/changed", "Method/proposed and not confirmed"].includes(x.key)).map((x, i) => <span key={i} className="fact"><Says s={x} plain /></span>)}</div></div>
         <Needs all={how.filter((x) => ["Method/none", "Method/changed", "Method/proposed and not confirmed"].includes(x.key))} />
         {m && <Steps p={p} t={t} m={m} />}
-        {sides.length > 0 && <div className="examples" style={{ gridTemplateColumns: `repeat(${sides.length}, minmax(0, min(240px, 24vh)))` }}>{sides.map(([name, i]) => <figure key={name}><Example s={s as never} value={i} /><figcaption>{name}{t.levels[i] && t.levels[i] !== name ? <i>{t.levels[i]}</i> : null}</figcaption></figure>)}</div>}
+        {sides.length > 0 && <div className="examples" style={{ gridTemplateColumns: `repeat(${sides.length}, minmax(0, min(240px, 24vh)))` }}>{sides.map(([name, i]) => <figure key={name}><Example s={s as never} value={i} /><figcaption>{name}</figcaption></figure>)}</div>}
       </div>
       <Panel of={ref("trait", t.id)} picture={s && s.scene !== "aerial" ? <Distance trait={t.id} /> : undefined} title={<Link to={{ page: "results/traits", of: t.id }}>Results</Link>}>
         {[...new Set(waitingFlights(p, t.id).map((r) => yearOf(r.day)))].map((y) => <div key={`waits${y}`} className="year-line"><div className="run-row"><span>{y}</span><i>Not measured yet</i></div><Command name="Update results" look="small" on={ref("trait", t.id)} /></div>)}
         {years.map((y) => { const r = resultOf(p, t.id, y); return <div key={y} className="year-line"><div className="run-row"><Link to={{ page: "results/trait", of: t.id, years: yearsOf(p).length > 1 ? [y] : []}}>{y}</Link><i>{count(r.measured)} plants</i></div><Sized className="spread tiny">{(w, h) => <Spread w={w} h={h} p={p} t={t} values={r.values} year={y} />}</Sized></div>; })}
-        {!years.length && <p className="soft">None yet</p>}
+        {!years.length && (stepOf(p, t) ? <Next step={stepOf(p, t)} /> : <p className="soft">None yet</p>)}
         {own.length > 1 && <Section name="Versions">{own.map((x) => <button type="button" key={x.id} aria-pressed={x === m} className={`row ${x === m ? "on" : ""}`} onClick={() => turn({ at: x.id }, true)}>{`Version ${x.version}`}<span className="n">{x.state === "in use" ? "In use" : day(x.made.on)}</span></button>)}</Section>}
         {tested.length > 0 && <Section name="Evaluations">{tested.map((e) => <EvaluationRow key={e.id} p={p} e={e} />)}</Section>}
         <Row name="Confirmed">{t.confirmed ? <><Name of={ref("person", t.confirmed.by)} />{`, ${day(t.confirmed.on)}`}</> : null}</Row>

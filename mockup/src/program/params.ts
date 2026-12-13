@@ -1,4 +1,4 @@
-import { index } from "./look-up";
+import { cropOn, index } from "./look-up";
 import { once } from "./memo";
 import { subjectName } from "./things";
 import { thingsOn } from "./shapes";
@@ -15,7 +15,7 @@ interface Choice { id: string; name: string; value: string; why: string; main: b
 const across = (p: Program, s: Subject): number => once(p, `across/${s.id}`, () => {
   const sizes: number[] = [];
   for (const c of p.captures) {
-    if (c.scene !== s.scene || index(p).plant.get(c.plants[0])?.crop !== s.crop) continue;
+    if (c.scene !== s.scene || cropOn(p, c) !== s.crop) continue;
     for (let i = 0; i < Math.min(8, c.count); i += 1) sizes.push(...thingsOn(p, c, imageAt(p, c, i), s).map((t) => Math.max(t.w, t.h) * 2));
     if (sizes.length > 20) break;
   }

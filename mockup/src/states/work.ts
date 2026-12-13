@@ -1,8 +1,9 @@
 import type { Here } from "../app/here";
 import {
   type Capture, captureYear, countSides, day, foundIn, freeMemory, imageId, type Image, imageOf, index, isClose, itemAt, itemsIn, judged, type Labeling, labelCount, labelingOn, labelsIn, layersOn, methodNow, middle, type Model, modelName, nameOf, offeredIn, once, orchardName,
-  personName, type Program, queueOf, type Raster, ref, resultOf, scaleOf, shapesOn, shared, sidesOf, standingOf, subjectName, pointsOn, TODAY, touching, type Trait, unreviewed, USUAL, whereOf, answersOn, askedOf, toldTo, yearOf, yearsOf,
+  personName, type Program, queueOf, type Raster, ref, resultOf, scaleOf, shapesOn, shared, sidesOf, standingOf, subjectName, pointsOn, TODAY, touching, type Trait, unreviewed, USUAL, whereOf, answersOn, askedOf, toldTo, yearOf, yearsOf, cropOn, valueName, grows
 } from "../program";
+import { NEEDED } from "./steps";
 import { imagesIn, lost, many, misplaced, st, type State, type View, when } from "./state";
 
 /** The states the pages of the labels, the models and the results show. */
@@ -15,7 +16,7 @@ const toLost = { page: "project/images", by: "dataset", find: "not found" };
 /** The subject in hand on an image: the one asked for, or the first one labeled or read there. */
 export function subjectOn(p: Program, image: Image | null, asked?: string) {
   const c = image && index(p).capture.get(image.capture);
-  const all = p.subjects.filter((s) => c && s.scene === c.scene && (!image.plants.length || index(p).plant.get(image.plants[0])?.crop === s.crop));
+  const all = p.subjects.filter((s) => c && s.scene === c.scene && (index(p).plant.get(image.plants[0] ?? "")?.crop ?? cropOn(p, c)) === s.crop);
   return all.find((s) => s.id === asked) ?? all[0] ?? null;
 }
 
@@ -36,7 +37,7 @@ export function canvas(p: Program, here: Here, v: View): State[] {
   const s = subjectOn(p, image, here.subject);
   const where = { page: "annotate/image", of: image.id, subject: s?.id };
   const all: State[] = [
-    ...when(p.orchards.length === 1, "Image/one", { name: image.name }, { title: true }), ...when(p.orchards.length > 1, "Image/same_name", { name: image.name, date: day(c.day) }, { title: true }),
+    ...when(p.orchards.length < 2, "Image/one", { name: image.name }, { title: true }), ...when(p.orchards.length > 1, "Image/same_name", { name: image.name, date: day(c.day) }, { title: true }),
     ...when(from?.state === "no drive", "Image/not_found"), ...(from ? misplaced(from) : []), ...when(image.note.changed, "Image/changed"), ...when(image.note.labels === "not loaded", "Image/its labels have not loaded"),
     ...when(image.note.labels === "not saved", "Label/not saved", { why: "the drive is full" }), ...when(image.plants.length > 1, "Image/several plants on it", { n: image.plants.length }, { go: { ...where, at: "plants" } }),
     st("Window layout/one", {}, { on: ref("page", "properties"), title: true }),
@@ -58,7 +59,7 @@ export function canvas(p: Program, here: Here, v: View): State[] {
   const others = p.proposals.filter((q) => !q.removed && q.subject === s.id && q.capture === c.id && !q.images.includes(image.i)).reduce((k, q) => k + q.images.length, 0);
   const sized = p.traits.some((t) => t.subject === s.id && t.kind === "size");
   const pair = l && answersOn(p, l, image.i);
-  const named = (id: string) => s.values.find((v) => v.id === id)?.name ?? "";
+  const named = (id: string) => { const v = s.values.find((x) => x.id === id); return v ? valueName(p, s, v) : ""; };
   return [
     ...all, st("Capture date/how many are completed", { n: [done, c.count] }),
     ...when(n, n > 1 ? "Label/many" : "Label/one", { n }), ...when(l && at < l.completed && l.changedSince?.includes(image.i), "Completed/changed"),
@@ -218,7 +219,6 @@ export const taught = (p: Program, asked?: string): Trait | undefined => {
   return can.find((t) => t.id === asked) ?? can.find((t) => p.models.some((m) => m.subject === t.subject)) ?? can.find((t) => methodNow(p, t.id)?.how === "model") ?? can[0];
 };
 /** The images a split needs before it has some on each side. */
-const NEEDED = 30;
 
 export function newRun(p: Program, here: Here): State[] {
   const t = taught(p, here.of);
@@ -230,7 +230,7 @@ export function newRun(p: Program, here: Here): State[] {
   const running = p.runs.find((r) => r.state === "running" || r.state === "stopping");
   const orchardsHeld = new Set([...sidesOf(p, own)].filter(([, side]) => side === "Holdout").map(([id]) => index(p).capture.get(whereOf(id)[0])?.orchard));
   const pictured = new Set(p.captures.filter((c) => c.scene === index(p).subject.get(t.subject ?? "")?.scene).map((c) => c.orchard));
-  const unheld = p.orchards.find((o) => o.crops.includes(t.crop) && pictured.has(o.id) && !orchardsHeld.has(o.id));
+  const unheld = p.orchards.find((o) => grows(o, t.crop) && pictured.has(o.id) && !orchardsHeld.has(o.id));
   const labeledBy = new Set(own.map((l) => index(p).capture.get(l.capture)?.camera));
   const strange = p.captures.filter((c) => c.scene === index(p).subject.get(t.subject ?? "")?.scene && !labeledBy.has(c.camera));
   const moved = p.runs.filter((r) => r.subject === t.subject).reduce((n, r) => n + (r.moved?.length ?? 0), 0);
@@ -266,7 +266,7 @@ export function neverSaw(p: Program, id: string): string[] {
   const r = m?.run ? index(p).run.get(m.run) : undefined;
   if (!s || !r) return [];
   const from = r.labelings.flatMap((l) => index(p).capture.get(p.labelings.find((x) => x.id === l)?.capture ?? "") ?? []);
-  return p.orchards.filter((o) => o.listed && o.crops.includes(s.crop) && !from.some((c) => c.orchard === o.id)).map((o) => orchardName(p, o.id));
+  return p.orchards.filter((o) => o.listed && grows(o, s.crop) && !from.some((c) => c.orchard === o.id)).map((o) => orchardName(p, o.id));
 }
 export function model(p: Program, here: Here): State[] {
   const m = index(p).model.get(here.of as string);
@@ -304,7 +304,7 @@ export function inferences(p: Program, here: Here, v: View): State[] {
   ];
 }
 /** The visits in view whose images show what a model looks for. */
-export const visitsFor = (p: Program, v: View, m: Model): Capture[] => { const s = index(p).subject.get(m.subject); return v.captures.filter((c) => c.scene === s?.scene && index(p).plant.get(c.plants[0])?.crop === s.crop); };
+export const visitsFor = (p: Program, v: View, m: Model): Capture[] => { const s = index(p).subject.get(m.subject); return v.captures.filter((c) => c.scene === s?.scene && cropOn(p, c) === s.crop); };
 /** How many images of each visit a model has read. */
 export const readBy = (p: Program, m: Model): Map<string, number> => once(p, `read by/${m.id}`, () => {
   const all = new Map<string, number>();
@@ -337,10 +337,10 @@ export function predictions(p: Program, _: Here, v: View): State[] {
 export const measuredIn = (p: Program, t: Trait, v: View): number => v.years.reduce((n, y) => n + resultOf(p, t.id, y).values.filter((x) => x.n !== null && v.ids.has(x.plant.orchard)).length, 0);
 
 export function results(p: Program, _: Here, v: View): State[] {
-  const here = p.traits.filter((t) => v.orchards.some((o) => o.crops.includes(t.crop)));
+  const here = p.traits.filter((t) => v.orchards.some((o) => grows(o, t.crop)));
   const measured = here.filter((t) => measuredIn(p, t, v));
   return [
-    ...when(!p.traits.length, "Result/none"), ...when(here.length, "Result/many", { n: [measured.length, here.length] }),
+    ...when(!measured.length, "Result/none"), ...when(measured.length, "Result/many", { n: [measured.length, here.length] }),
     ...here.flatMap((t) => when(shared(p.traits.map((y) => y.name), t.name), "Result/same_name", { name: [t.name, index(p).crop.get(t.crop)?.name ?? ""] }, { on: ref("result", t.id), title: true, go: { page: "results/trait", of: t.id } })),
   ];
 }

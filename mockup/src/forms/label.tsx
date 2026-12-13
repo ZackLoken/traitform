@@ -3,7 +3,7 @@ import { useState } from "react";
 import { go } from "../app/store";
 import { propose } from "../canvas/edit";
 import { front } from "../canvas/view";
-import { day, index, orchardName, type Program, type Subject, whereOf, withCrop } from "../program";
+import { day, index, orchardName, type Program, type Subject, whereOf, withCrop, cropOn } from "../program";
 import { Asks, Form, Ticks, Ways } from "../ui/Form";
 import { count, several } from "../words";
 import { done, useAbout } from "./kit";
@@ -28,7 +28,7 @@ export function AutoAnnotate() {
   const [subject, setSubject] = useState(f?.s.id ?? subjects[0]?.id ?? "");
   const [days, setDays] = useState<string[]>(on?.kind === "capture" ? [on.id] : []);
   const s = index(p).subject.get(subject);
-  const dates = v.captures.filter((c) => c.scene === s?.scene && index(p).plant.get(c.plants[0])?.crop === s?.crop).sort((a, b) => (a.day < b.day ? 1 : -1));
+  const dates = v.captures.filter((c) => c.scene === s?.scene && cropOn(p, c) === s?.crop).sort((a, b) => (a.day < b.day ? 1 : -1));
   const picks = image ? [{ capture: at[0], images: [at[1]] }] : days.map((capture) => ({ capture, images: unlabeled(p, subject, capture) })).filter((x) => x.images.length);
   const n = picks.reduce((k, x) => k + x.images.length, 0);
   const why = !s ? "Add a subject first" : !image && !days.length ? "Pick a date first" : !n ? "Every image of it is labeled" : null;

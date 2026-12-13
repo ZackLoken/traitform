@@ -7,7 +7,7 @@ import { editedAt, imageId, index, nameOf, partsWith, type Program, putBack, ref
 import { connected } from "../program/connect";
 import { Asks, Finder, Form, Text, Ways } from "../ui/Form";
 import { Name } from "../ui/said";
-import { count, several } from "../words";
+import { count, say, several } from "../words";
 import { done, useAbout } from "./kit";
 
 /** The dialogs of projects, of what is connected, and of what is taken out and put back. */
@@ -21,7 +21,7 @@ export function NewProject() {
   return (
     <Form title="New project" main="Create" why={why} onMain={() => createProject(name.trim(), asks ? person.trim() : undefined)}>
       <Text name="Name" value={name} onText={setName} first wide />
-      {asks && <Text name="Your name" value={person} onText={setPerson} wide note="Asked once. It stands beside what you do." />}
+      {asks && <Text name={say("Person/none")} state="Person/none" value={person} onText={setPerson} wide note="Asked once. It stands beside what you do." />}
       <p className="note-in">It is kept on this laptop</p>
     </Form>
   );

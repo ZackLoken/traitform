@@ -8,10 +8,10 @@ import { Mark, Picture, colorOf, sizeOf } from "../draw/Picture";
 import {
   choicesFor, countSides, day, foundOn, freeMemory, imageAt, imageId, imageOf, index, type Labeling, labelsIn, type Model, nameOf, noise, once, orchardName, type Program, ref, type Run, seedOf, seenOn, shapesOn, type Side, SIDES, sideOf, sidesOf, standingOf, type Subject, subjectName, type Sweep, trainable, USUAL, whereOf, wholeValue,
 } from "../program";
-import { neverSaw, ofPage, ofThing, taught } from "../states";
+import { neverSaw, ofPage, ofThing, taught, stepToModel } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Bar, Big, Head, List, needsFirst, Panel, Row, Sized, useHand } from "../ui/parts";
-import { Command, Link, Name, Needs, Says, Shot, Who } from "../ui/said";
+import { Link, Name, Needs, Says, Shot, Who } from "../ui/said";
 import { count } from "../words";
 import { Crop, Empty, Marks, Section, useAll } from "./kit";
 import { coversOf } from "./traits";
@@ -35,7 +35,7 @@ export function Runs() {
   const rows = useMemo(() => needsFirst([...p.runs, ...p.sweeps].sort((a, b) => ((isSweep(b) ? 0 : +(b.state === "running")) - (isSweep(a) ? 0 : +(a.state === "running")) || (a.on < b.on ? 1 : -1))), states, refFor), [p, states]);
   const x = rows.find((r) => r.id === here.of) ?? rows[0];
   useHand(x ? refFor(x) : null);
-  if (!x) return <Empty states={ofPage(states).filter((s) => s.key === "Training run/none")}>{ofPage(states).filter((s) => s.key !== "Training run/none").map((s) => <p key={s.key}><Says s={s} plain /></p>)}</Empty>;
+  if (!x) return <Empty states={ofPage(states).filter((s) => s.key === "Training run/none")} next={trainable(p).length ? undefined : stepToModel(p)}>{ofPage(states).filter((s) => s.key !== "Training run/none").map((s) => <p key={s.key}><Says s={s} plain /></p>)}</Empty>;
   return (
     <div className="two">
       <div className="col">
@@ -138,7 +138,7 @@ export function NewRun() {
   const t = taught(p, here.of);
   useHand(t ? ref("trait", t.id) : null);
   const s = t && index(p).subject.get(t.subject ?? "");
-  if (!t || !s) return <Empty states={[]}><div><h1>No trait needs a model</h1><Command name="Add trait" look="main" /></div></Empty>;
+  if (!t || !s) return <Empty states={[]} next={stepToModel(p)}><div><h1>No trait is measured with a model</h1></div></Empty>;
   const own = p.labelings.filter((l) => l.subject === s.id);
   const sides = sidesOf(p, own);
   const some = trainable(p).length ? trainable(p) : [s];
@@ -228,7 +228,7 @@ export function Models() {
   const rows = needsFirst([...p.models].sort((a, b) => +b.inUse - +a.inUse || (a.subject < b.subject ? -1 : a.subject > b.subject ? 1 : b.n - a.n)), states, (m) => ref("model", m.id));
   const m = rows.find((x) => x.id === here.of) ?? rows[0];
   useHand(m ? ref("model", m.id) : null);
-  if (!m) return <Empty states={ofPage(states)} />;
+  if (!m) return <Empty states={ofPage(states)} next={trainable(p).length ? undefined : stepToModel(p)} />;
   const s = index(p).subject.get(m.subject) as Subject;
   const worst = m.state === "here" ? wrongOf(p, m).filter((x) => x.side !== "Train")[0] : undefined;
   const learned = (x: Model) => (x.run ? [...sidesOf(p, labelingsOf(p, index(p).run.get(x.run)?.labelings ?? [])).values()].filter((y) => y === "Train").length : null);

@@ -4,7 +4,7 @@ import { act, withOne } from "../app/act";
 
 import { Field, HUES } from "../draw/Field";
 import { Picture } from "../draw/Picture";
-import { day, imageAt, imageId, imagesOfPlant, index, nameOf, orchardName, type Plant, plotName, type Program, type Raster, type Ref, ref, whereOf } from "../program";
+import { day, imageAt, imageId, imagesOfPlant, index, nameOf, orchardName, type Plant, plotName, type Program, type Raster, type Ref, ref, whereOf, byPlot } from "../program";
 import { Asks, DayPick, Finder, Form, Ways } from "../ui/Form";
 import { count, several } from "../words";
 import { done, imagesFor, livingOf, useAbout } from "./kit";
@@ -126,7 +126,7 @@ export function SetStatus() {
 }
 
 const WAYS: { id: string; name: string; about: string; can: (p: Program, ids: string[]) => string | null }[] = [
-  { id: "file name", name: "By the name of the file", about: "012a.jpg is plot 12", can: (p, ids) => { const c = index(p).capture.get(whereOf(ids[0] ?? "-0")[0]); return c && (c.named || c.match === "file name") ? null : "Its names hold no plot numbers"; } },
+  { id: "file name", name: "By the name of the file", about: "012a.jpg is plot 12", can: (p, ids) => { const c = index(p).capture.get(whereOf(ids[0] ?? "-0")[0]); return c && (c.taken || c.match === "file name") ? null : "Its names hold no plot numbers"; } },
   { id: "position", name: "By where it was taken", about: "The plant nearest to each image", can: (p, ids) => { const o = index(p).orchard.get(index(p).capture.get(whereOf(ids[0] ?? "-0")[0])?.orchard ?? ""); return !o?.placed ? "The orchard has no positions yet" : null; } },
   { id: "table", name: "By a table", about: "One row for each image, with its plot", can: () => null },
   { id: "tag", name: "By a tag in the image", about: "A printed code beside the plant", can: () => "No tag was found in any of them" },
@@ -142,10 +142,16 @@ export function MatchPlants() {
   const c = index(p).capture.get(whereOf(ids[0])[0]);
   const ways = WAYS.map((w) => ({ id: w.id, name: w.name, about: w.can(p, ids) ?? w.about, why: w.can(p, ids) }));
   const [way, setWay] = useState<string | undefined>(ways.find((w) => !w.why)?.id);
-  const first = (id: string) => { const [of, i] = whereOf(id); const x = index(p).capture.get(of); return x ? imageAt({ ...p, notes: new Map() }, x, i).plants : []; };
+  const [orchard, setOrchard] = useState(c?.orchard || (p.orchards[0]?.id ?? ""));
+  const o = index(p).orchard.get(orchard);
+  const tied = c && o && c.taken ? byPlot(p, [c], o) : null;
+  const then = tied ? { ...p, ...tied } : { ...p, notes: new Map() };
+  const first = (id: string) => { const [of, i] = whereOf(id); const x = then.captures.find((y) => y.id === of); return x ? imageAt(then, x, i).plants : []; };
+  const found = ids.filter((id) => first(id).length);
   const match = way === "table" || way === "tag" ? "table" : way;
   return (
-    <Form title="Match plants" main={`Match ${several(ids.length, "image")}`} wide={760} why={way ? null : "Pick a way first"} onMain={done(() => { if (!c) return; act(`Matched ${several(ids.length, "image")} on`, ref("capture", c.id), (q) => ({ ...setNotes(q, ids, () => ({ unmatched: undefined })), captures: withOne(q.captures, c.id, { match: match as typeof c.match }) })); })}>
+    <Form title="Match plants" main={`Match ${several(found.length, "image")}`} wide={760} why={!p.orchards.length ? "Add an orchard first" : !way ? "Pick a way first" : !found.length ? "None of them names a plot of this orchard" : null} onMain={done(() => { if (!c) return; act(`Matched ${several(found.length, "image")} on`, ref("capture", c.id), (q) => (c.taken && o ? byPlot(q, [c], o, match as typeof c.match) : { ...setNotes(q, ids, () => ({ unmatched: undefined })), captures: withOne(q.captures, c.id, { match: match as typeof c.match }) })); })}>
+      {c && !c.orchard && p.orchards.length > 1 && <Ways name="Orchard" all={p.orchards.map((x) => ({ id: x.id, name: orchardName(p, x.id) }))} value={orchard} onPick={setOrchard} />}
       <Ways name="How" tall all={ways} value={way} onPick={setWay} />
       {way && <Asks name="The first ten, matched this way"><div className="ten">{ids.slice(0, 10).map((id) => { const x = index(p).plant.get(first(id)[0] ?? ""); return <figure key={id}><Picture id={id} wide={160} opens={false} /><figcaption>{nameOf(p, ref("image", id))}<b>{x ? plotName(x) : "None"}</b></figcaption></figure>; })}</div></Asks>}
     </Form>

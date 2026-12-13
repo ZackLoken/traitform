@@ -1,6 +1,6 @@
 import { act, withOne } from "../app/act";
-import { useApp } from "../app/store";
-import { disconnected, index, type AgentPlan, methodNow, nameOf, type Program, ref, type Ref, type Step } from "../program";
+import { useApp, go } from "../app/store";
+import { disconnected, index, type AgentPlan, methodNow, nameOf, type Program, ref, type Ref, type Step, grows } from "../program";
 
 /** The commands that act at once, with nothing to ask. */
 
@@ -26,7 +26,7 @@ export function revokeTrait(p: Program, on: Ref | null, of?: string): void {
 /** The flights whose heights of a trait's crop nobody has worked out yet. */
 export const waitingFlights = (p: Program, trait_: string) => {
   const t = index(p).trait.get(trait_);
-  return methodNow(p, trait_)?.how === "points" ? p.rasters.filter((r) => r.waits && index(p).orchard.get(r.orchard)?.crops.includes(t?.crop ?? "")) : [];
+  return methodNow(p, trait_)?.how === "points" ? p.rasters.filter((r) => r.waits && grows(index(p).orchard.get(r.orchard), t?.crop ?? "")) : [];
 };
 /** The traits whose results are behind what they were made from: the one asked for, or every one. */
 export const behind = (p: Program, on: Ref | null, of?: string): string[] => {
@@ -43,6 +43,8 @@ export function updateResults(p: Program, on: Ref | null, of?: string): void {
     evaluations: q.evaluations.map((e) => (ids.has(e.trait) && e.stale ? { ...e, stale: undefined, on: q.today } : e)),
     rasters: flights.size ? q.rasters.map((r) => (flights.has(r.id) ? { ...r, waits: false } : r)) : q.rasters,
   }));
+  const { page } = useApp.getState().here;
+  if (page.startsWith("project/") && page !== "project/trait") go({ page: "results/trait", of: first });
 }
 
 /** Leave a plant, an image or a value out of every result, or take it in again. */

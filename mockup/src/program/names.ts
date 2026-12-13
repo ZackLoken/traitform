@@ -3,7 +3,7 @@ import type { From, How, Photo, Point, Scene, TraitKind } from "./types";
 /** The made-up names of the programs, read from a file git ignores. */
 export interface TraitName {
   id: string; name: string; crop: string; kind: TraitKind; how: How | null; means: string; subject: string | null; unit?: string;
-  value?: string; level?: number; mean?: number; between?: number; within?: number; allowed?: number; levels?: string[];
+  value?: string; level?: number; mean?: number; between?: number; within?: number; allowed?: number;
   steps?: string[]; of?: string[];
 }
 /** When the objects of a subject change their state: the middle day, how many days accessions differ by, how fast it goes, and how many an image shows. */

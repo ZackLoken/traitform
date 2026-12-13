@@ -1,6 +1,6 @@
 import type { Day } from "./dates";
 import type { SubjectName, TraitName } from "./names";
-import type { Method, Subject, Trait } from "./types";
+import type { Method, Scene, Subject, Trait, TraitKind, Value } from "./types";
 
 /** Three states told apart by the color-vision check of the chart skill, in the Savanna Institute's blue, yellow and orange. */
 const STATES = ["#3aa7cc", "#bd9a14", "#cc5236"];
@@ -13,12 +13,22 @@ export const PALETTE = [...new Set([...STATES, ...LEVELS, ...PLAIN])];
 
 export const slug = (...words: string[]): string => words.join("-").toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
+/** Values with a key for each, from the least to the most where they are levels. */
+export const valuesOf = (subject: string, named: string[]): Value[] => {
+  const colors = named.length > 3 ? [...LEVELS, ...PLAIN] : STATES;
+  return named.map((name, i) => ({ id: `${subject}-${slug(name)}`, name, key: String(i + 1), color: colors[i % colors.length] }));
+};
+/** How a kind of trait is labeled on an image. The kinds that no image is labeled for have none. */
+export const DRAWS: Partial<Record<TraitKind, Subject["drawn"]>> = { rating: "whole image", category: "whole image", presence: "whole image", count: "box", size: "polygon", percent: "box", date: "box" };
+/** What gets labeled for a trait, in colors no other subject has. */
+export const subjectFor = (all: Subject[], x: { id: string; name: string; crop: string; drawn: Subject["drawn"]; values: string[]; scene: Scene }): Subject =>
+  ({ id: x.id, name: x.name, crop: x.crop, drawn: x.drawn, scene: x.scene, color: PALETTE.find((c) => !all.some((s) => s.color === c)) ?? PALETTE[all.length % PALETTE.length], values: valuesOf(x.id, x.values) });
+
 export function subjectsOf(named: SubjectName[]): Subject[] {
   return named.map((s, i) => {
-    const colors = s.values.length > 3 ? LEVELS : STATES;
     return {
       id: s.id, name: s.name, crop: s.crop, drawn: s.drawn, color: PLAIN[i % PLAIN.length], scene: s.scene, season: s.season,
-      values: s.values.map((name, k) => ({ id: `${s.id}-${slug(name)}`, name, key: /^\d$/.test(name) ? name : String(k + 1), color: colors[k % colors.length] })),
+      values: valuesOf(s.id, s.values),
     };
   });
 }
@@ -30,7 +40,7 @@ export function traitsOf(named: TraitName[], subjects: Subject[], by: string, on
     const subject = subjects.find((s) => s.id === t.subject) ?? null;
     return {
       id: t.id, name: t.name, crop: t.crop, kind: t.kind, means: t.means, subject: subject?.id ?? null, unit: t.unit ?? (t.kind === "percent" ? "%" : ""),
-      value: subject?.values.find((v) => v.name === t.value)?.id ?? null, level: t.level ?? 0, levels: t.levels ?? [], allowed: t.allowed ?? ALLOWED[t.kind] ?? 0,
+      value: subject?.values.find((v) => v.name === t.value)?.id ?? null, level: t.level ?? 0, allowed: t.allowed ?? ALLOWED[t.kind] ?? 0,
       of: t.of ?? [], mean: t.mean ?? 0, between: t.between ?? 1, within: t.within ?? 0.5, confirmed: { by, on },
       inDatabase, imageVersion: true, repeats: t.kind !== "date", examples: true,
     };

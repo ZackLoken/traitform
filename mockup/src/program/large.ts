@@ -2,7 +2,7 @@ import { SIZES } from "../design";
 import { type Day, later, TODAY } from "./dates";
 import { cropOf, plantField, type Planting } from "./field";
 import { cameraOf, captureOf, datasetOf, layPhotos, traysOf, type Visit } from "./images";
-import { captureYear, index } from "./look-up";
+import { captureYear, cropOn, index } from "./look-up";
 import { emptyProgram, labeled, people } from "./make";
 import { methodOf, slug, subjectsOf, traitsOf } from "./meaning";
 import type { Names } from "./names";
@@ -136,7 +136,7 @@ export function largeField(names: Names, photos: Photo[]): Program {
 
 /** The captures that show a subject. */
 const showing = (p: Program, s: Subject): Capture[] =>
-  p.captures.filter((c) => c.scene === s.scene && index(p).plant.get(c.plants[0])?.crop === s.crop);
+  p.captures.filter((c) => c.scene === s.scene && cropOn(p, c) === s.crop);
 
 /** Label the subjects, train on the labels and read the images with what was trained. */
 function learn(p: Program, names: Names): void {

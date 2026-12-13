@@ -283,6 +283,10 @@ i.line.dashed { border-top-style: dashed; }
 .empty { display: grid; place-content: center; justify-items: center; gap: 26px; flex: 1; padding-bottom: 12vh; text-align: center; }
 .empty > div { display: grid; justify-items: center; gap: 16px; }
 .empty p { color: var(--soft); }
+.next { display: grid; justify-items: start; gap: 8px; padding: 0 8px; }
+.next.main { justify-items: center; gap: 16px; }
+.next p { margin: 0; }
+.had { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); }
 .starts { display: flex; flex-direction: column; gap: 10px; text-align: left; }
 .starts li { display: grid; grid-template-columns: 150px auto; align-items: center; gap: 16px; color: var(--soft); }
 .none-yet { display: grid; place-items: center; align-content: center; gap: 10px; flex: 1; min-height: 80px; padding: 12px; color: var(--soft); text-align: center; }

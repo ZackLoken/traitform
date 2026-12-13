@@ -37,7 +37,7 @@ export function viewOf(p: Program, here: Pick<Here, "orchards" | "years">): View
   const orchards = p.orchards.filter((o) => !here.orchards.length || here.orchards.includes(o.id));
   const ids = new Set(orchards.map((o) => o.id));
   const years = yearsOf(p).filter((y) => !here.years.length || here.years.includes(y));
-  return { orchards, ids, years, captures: p.captures.filter((c) => ids.has(c.orchard) && years.includes(captureYear(p, c))), whole: !here.orchards.length && !here.years.length };
+  return { orchards, ids, years, captures: p.captures.filter((c) => (c.orchard ? ids.has(c.orchard) : !here.orchards.length) && years.includes(captureYear(p, c))), whole: !here.orchards.length && !here.years.length };
 }
 export const imagesIn = (captures: Capture[]): number => captures.reduce((n, c) => n + c.count, 0);
 

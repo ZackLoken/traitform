@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { day, type Evaluation, index, isClose, later, middle, type PlantValue, type Program, type Run, sayGap, sayValue, type Trait, yearOf } from "../program";
+import { day, type Evaluation, index, isClose, later, levelsOf, middle, type PlantValue, type Program, type Run, sayGap, sayLevel, sayValue, type Trait, yearOf } from "../program";
 import { HUES, tone } from "./Field";
 
 /** Charts. Every plant is drawn, and what is in hand stands over the rest. */
@@ -17,15 +17,20 @@ export const sayAt = (p: Program, t: Trait, n: number, year: number, bare = true
 
 const spanOf = (all: number[], pad = 0.04): [number, number] => { const [lo, hi] = [Math.min(...all), Math.max(...all)]; const room = (hi - lo || 1) * pad; return [lo - room, hi + room]; };
 
+/** A name as long as its room, and by its key alone where the room is small. */
+const fitted = (name: string, room: number): string => (name.length * 6.4 < room ? name : name.split(",")[0]);
 /** Whether a trait's answer is a name or a yes, which has no place on an axis. */
 const isName = (t: Trait): boolean => t.kind === "category" || t.kind === "presence";
+/** Whether the key to a trait's colors is a list: its names, or every level of its scale. */
+export const hasNames = (t: Trait): boolean => isName(t) || t.kind === "rating";
 /** The names a result can have, each with its color. */
 export const namesOf = (p: Program, t: Trait): [string, string][] =>
-  t.kind === "presence" ? [["No", "#4c5a60"], ["Yes", HUES[0]]] : (index(p).subject.get(t.subject ?? "")?.values ?? []).map((v): [string, string] => [v.name, v.color]);
+  t.kind === "presence" ? [["No", "#4c5a60"], ["Yes", HUES[0]]] : t.kind === "rating" ? levelsOf(p, t).map((v, i, all): [string, string] => [sayLevel(v), tone(i / (all.length - 1))]) : (index(p).subject.get(t.subject ?? "")?.values ?? []).map((v): [string, string] => [v.name, v.color]);
 
 /** The color of a value on a map or a chart. */
 export function painter(p: Program, t: Trait, values: PlantValue[]): (v?: PlantValue) => string | null {
   if (isName(t)) { const all = namesOf(p, t); return (v) => (v?.n === null || v?.n === undefined ? null : all[Math.round(v.n)]?.[1] ?? null); }
+  if (t.kind === "rating") { const most = levelsOf(p, t).length; return (v) => (v?.n === null || v?.n === undefined ? null : tone((v.n - 1) / (most - 1))); }
   const all = values.flatMap((v) => (v.n === null ? [] : [v.n])).sort((a, b) => a - b);
   const [lo, hi] = [all[Math.floor(all.length * 0.03)] ?? 0, all[Math.floor(all.length * 0.97)] ?? 1];
   return (v) => (v?.n === null || v?.n === undefined ? null : tone((v.n - lo) / (hi - lo || 1)));
@@ -42,7 +47,7 @@ export function Spread({ w, h, p, t, values, year, visits = [], hand, level }: {
   if (!all.length) return null;
   const [l, r, top, base] = [8, 12, 14, h - 24];
   if (isName(t) || t.kind === "rating") {
-    const names: [string, string][] = t.kind === "rating" ? t.levels.map((_, i) => [String(i + 1), tone((i + 0.5) / Math.max(5, t.levels.length))]) : namesOf(p, t);
+    const names = namesOf(p, t);
     const from = t.kind === "rating" ? 1 : 0;
     const n = names.map((_, i) => all.filter((v) => Math.round(v.n) === i + from).length);
     const step = (w - l - r) / names.length;
@@ -50,7 +55,7 @@ export function Spread({ w, h, p, t, values, year, visits = [], hand, level }: {
     return (
       <svg width={w} height={h} className="plot" aria-label={`Spread of ${t.name}`}>
         {names.map(([name, color], i) => { const tall = ((base - top - 12) * n[i]) / most; return (
-          <g key={name}><rect x={l + step * i + step * 0.12} y={base - tall} width={step * 0.76} height={tall} rx={3} fill={color} /><text x={l + step * (i + 0.5)} y={base - tall - (hand?.some((x) => Math.round(x) === i + from) ? 8 : 5)} textAnchor="middle" className="soft">{n[i].toLocaleString("en-US")}</text><text x={l + step * (i + 0.5)} y={h - 7} textAnchor="middle">{name}</text>
+          <g key={name}><rect x={l + step * i + step * 0.12} y={base - tall} width={step * 0.76} height={tall} rx={3} fill={color} /><text x={l + step * (i + 0.5)} y={base - tall - (hand?.some((x) => Math.round(x) === i + from) ? 8 : 5)} textAnchor="middle" className="soft">{n[i].toLocaleString("en-US")}</text><text x={l + step * (i + 0.5)} y={h - 7} textAnchor="middle">{fitted(name, step)}</text>
             {hand?.some((x) => Math.round(x) === i + from) && <rect x={l + step * i + step * 0.12 - 3} y={base - tall - 3} width={step * 0.76 + 6} height={tall + 6} rx={5} fill="none" className="lit-line" />}</g>); })}
       </svg>
     );

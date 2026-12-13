@@ -1,4 +1,4 @@
-import { along, branchesOf, type Capture, type Image, index, noise, type Plant, shownOn, type Program, seed, seenOn, spread, type Subject, type Thing, thingsOn, truthOf, wholeValue } from "../program";
+import { along, branchesOf, type Capture, type Image, index, noise, type Plant, shownOn, type Program, seed, seenOn, spread, type Subject, type Thing, thingsOn, truthOf, wholeValue, cropOn, spotsOn } from "../program";
 
 /** Pictures drawn by code: each scene looks like what it stands for, and its things lie where the labels will be. */
 
@@ -30,7 +30,7 @@ function grass({ ctx, w, h, s, fine }: Scene, from: number, n = 1800): void {
     ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + spread(s, i, 46) * long * 0.3, y - long * 0.6, x + spread(s, i, 47) * long * 0.6, y - long); ctx.stroke();
   }
 }
-const things = ({ p, c, image }: Scene, test: (s: Subject) => boolean): Thing[] => p.subjects.filter((x) => x.scene === c.scene && x.crop === index(p).plant.get(c.plants[0])?.crop && x.drawn !== "whole image" && test(x)).flatMap((x) => thingsOn(p, c, image, x));
+const things = ({ p, c, image }: Scene, test: (s: Subject) => boolean): Thing[] => p.subjects.filter((x) => x.scene === c.scene && x.crop === cropOn(p, c) && x.drawn !== "whole image" && test(x)).flatMap((x) => thingsOn(p, c, image, x));
 const limb = (ctx: Ctx, points: [number, number][], wide: number, color: string): void => {
   ctx.strokeStyle = color; ctx.lineCap = "round"; ctx.lineJoin = "round";
   for (let i = 1; i < points.length; i += 1) { ctx.lineWidth = wide * (1 - (i / points.length) * 0.7); ctx.beginPath(); ctx.moveTo(...points[i - 1]); ctx.lineTo(...points[i]); ctx.stroke(); }
@@ -78,7 +78,7 @@ function stems(v: Scene): void {
   blur(v, ["rgba(92,122,72,0.5)", "rgba(150,170,130,0.35)", "rgba(70,90,52,0.45)"], 0, 0.6, 90);
   const marks = things(v, (x) => x.drawn === "point");
   const sick = things(v, (x) => x.drawn === "polygon");
-  const rated = v.p.subjects.find((x) => x.scene === "stems" && x.drawn === "whole image" && x.crop === index(v.p).plant.get(v.image.shows[0])?.crop);
+  const rated = v.p.subjects.find((x) => x.scene === "stems" && x.drawn === "whole image" && x.crop === cropOn(v.p, v.c));
   const worse = rated ? Math.max(0, seenOn(v.p, v.c, v.image, rated).by.findIndex((n) => n > 0)) / Math.max(1, rated.values.length - 1) : 0;
   for (const [i, x] of marks.entries()) {
     const lean = (x.x / w - 0.5) * 0.9 + spread(s, i, 71) * 0.12;
@@ -207,16 +207,16 @@ function leaf(v: Scene): void {
   const { ctx, w, h, s, p, c, image, fine } = v;
   wash(v, [[0, "#b9bdbd"], [1, "#a4a8a7"]]);
   const plant = shownOn(p, image)[0];
-  const rated = p.subjects.find((x) => x.scene === "leaf" && x.drawn === "whole image");
-  const level = rated ? wholeValue(p, c, image, rated, null) : 0;
+  const rated = p.subjects.find((x) => x.scene === "leaf" && p.traits.some((t) => t.subject === x.id && t.kind === "rating"));
+  const level = rated ? wholeValue(p, c, image, rated, null) : spotsOn(p, c, image, plant);
   const long = p.traits.find((t) => t.kind === "size" && p.subjects.find((x) => x.id === t.subject)?.scene === "leaf");
   const pale = p.traits.find((t) => t.kind === "percent" && p.subjects.find((x) => x.id === t.subject)?.scene === "leaf");
-  const size = Math.min(w, h) * 0.82 * (long && plant ? truthOf(p, long, plant, 2026) / long.mean : 0.9 + noise(s, 3) * 0.16);
+  const size = Math.min(w, h) * 0.82 * (long ? truthOf(p, long, plant, 2026) / long.mean : 0.9 + noise(s, 3) * 0.16);
   ctx.save(); ctx.translate(w * 0.5, h * 0.5); ctx.rotate(spread(s, 4) * 0.16);
   const path = () => { ctx.beginPath(); LOBES.forEach(([x, y], i) => { const [nx, ny] = LOBES[(i + 1) % LOBES.length]; const [mx, my] = [((x + nx) / 2) * size, ((y + ny) / 2) * size]; if (i === 0) ctx.moveTo(x * size, y * size); ctx.quadraticCurveTo(nx === 0 ? mx : x * size * 1.02, ny === 0 ? my : y * size * 1.02, mx, my); }); ctx.closePath(); };
   ctx.save(); ctx.translate(size * 0.012, size * 0.016); ctx.fillStyle = "rgba(40,44,40,0.35)"; path(); ctx.fill(); ctx.restore();
   ctx.strokeStyle = "#7f8f4c"; ctx.lineWidth = size * 0.016; ctx.beginPath(); ctx.moveTo(0, size * 0.38); ctx.quadraticCurveTo(size * 0.02, size * 0.5, size * 0.05, size * 0.6); ctx.stroke();
-  const share = pale && plant ? truthOf(p, pale, plant, 2026) / 100 : 0.08;
+  const share = pale ? truthOf(p, pale, plant, 2026) / 100 : 0.08;
   const g = ctx.createLinearGradient(0, -size * 0.5, 0, size * 0.5);
   g.addColorStop(0, share > 0.2 ? "#a9a544" : "#6b8f42"); g.addColorStop(Math.min(0.95, 0.12 + share), "#5f863c"); g.addColorStop(1, "#4a6f31");
   ctx.fillStyle = g; path(); ctx.fill(); path(); ctx.save(); ctx.clip();

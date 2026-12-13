@@ -14,7 +14,7 @@ const now = (seat: Seat) => seat.page.evaluate(() => window.mockup.app.getState(
 const count = (seat: Seat, what: "orchards" | "plants" | "captures" | "traits" | "subjects" | "references" | "proposals" | "databases" | "methods"): Promise<number> => seat.page.evaluate((x) => window.mockup.app.getState().program[x].length, what);
 const begin: Step = ["a new project", async ({ me, seat }) => {
   await me.open({ page: "projects" });
-  await me.give("New project"); await me.type("Name", "Hedgerow trial"); await me.type("Your name", "Nora Lind"); await me.finish();
+  await me.give("New project"); await me.type("Name", "Hedgerow trial"); await me.type("What is your name?", "Nora Lind"); await me.finish();
   me.holds("the project is not open", (await now(seat)).page === "project/overview");
 }];
 const orchard: Step = ["an orchard typed as rows by plants", async ({ me, seat, row }) => {

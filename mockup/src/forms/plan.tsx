@@ -4,7 +4,7 @@ import { useState } from "react";
 import { act, withOne } from "../app/act";
 import { go } from "../app/store";
 import { Crop, exampleOf } from "../pages/kit";
-import { type CapturePlan, index, later, type Method, methodNow, nameOf, orchardName, plotName, type Program, type Ref, ref } from "../program";
+import { type CapturePlan, index, later, type Method, methodNow, nameOf, orchardName, plotName, type Program, type Ref, ref, grows } from "../program";
 import { Asks, DayPick, Form, Text, Ticks, Ways } from "../ui/Form";
 import { Name } from "../ui/said";
 import { several } from "../words";
@@ -37,13 +37,13 @@ const FROM: { id: CapturePlan["from"]; name: string; far: number; sides: number 
 export function PlanCapture() {
   const { p, on, here } = useAbout();
   const trait = index(p).trait.get(on?.kind === "trait" || on?.kind === "result" ? on.id : "");
-  const start = trait ? p.orchards.find((o) => o.crops.includes(trait.crop)) : (index(p).orchard.get(on?.kind === "picked" ? on.id.split("/")[0] : (index(p).plant.get(on?.id ?? "")?.orchard ?? on?.id ?? "")) ?? index(p).orchard.get(here.of ?? ""));
+  const start = trait ? p.orchards.find((o) => grows(o, trait.crop)) : (index(p).orchard.get(on?.kind === "picked" ? on.id.split("/")[0] : (index(p).plant.get(on?.id ?? "")?.orchard ?? on?.id ?? "")) ?? index(p).orchard.get(here.of ?? ""));
   const [orchard, setOrchard] = useState((start ?? p.orchards[0])?.id ?? "");
-  const [traits, setTraits] = useState<string[]>(trait ? [trait.id] : []);
+  const [traits, setTraits] = useState<string[]>(trait ? [trait.id] : p.traits.length === 1 ? [p.traits[0].id] : []);
   const [from, setFrom] = useState<CapturePlan["from"]>("hand");
   const [when, setWhen] = useState<string>();
   const o = index(p).orchard.get(orchard);
-  const all = p.traits.filter((t) => o?.crops.includes(t.crop) && t.kind !== "not from images" && t.kind !== "from other traits");
+  const all = p.traits.filter((t) => grows(o, t.crop) && t.kind !== "not from images" && t.kind !== "from other traits");
   const plants = livingOf(p, on?.kind === "picked" && on.id.startsWith(`${orchard}/`) ? on : ref("orchard", orchard)).filter((x) => x.state === "alive").length;
   const way = FROM.find((x) => x.id === from) ?? FROM[0];
   const why = !all.length ? "No trait of this orchard is seen on images" : !traits.length ? "Pick a trait first" : !when ? "Pick the day first" : null;

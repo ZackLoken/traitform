@@ -1,5 +1,5 @@
 import { between, type Day, yearOf } from "./dates";
-import { captureYear, index } from "./look-up";
+import { captureYear, index, levelsOf, shownOn } from "./look-up";
 import { editedOn, once } from "./memo";
 import { noise, seedOf, spread } from "./rand";
 import type { Capture, Image, Model, Plant, Program, Subject, Trait } from "./types";
@@ -23,14 +23,25 @@ function standing(p: Program, plant: Plant, of: string, year: number): { bred: n
   return { bred: 0.6 * spread(f, s, 1) + 0.75 * spread(a, s, 2), own: spread(seed(plant.id), s, year) };
 }
 
+/** What a rating of a leaf goes by: the spots on it, which are there whether or not a trait is made of them. */
+const SPOTS = "spot";
+/** The level of the spots on a leaf that nobody rates, from 0, in the middle and the spread a trait added here gets. */
+export const spotsOn = (p: Program, c: Capture, image: Image, plant: Plant): number => {
+  const { bred, own } = standing(p, plant, SPOTS, captureYear(p, c));
+  return levelOf(MIDDLE.rating[0] + MIDDLE.rating[1] * bred + MIDDLE.rating[2] * own, image, "leaf", 0, 5);
+};
+const levelOf = (n: number, image: Image, of: string, at: number, most: number): number => Math.max(0, Math.min(most - 1, Math.round(Math.max(1, Math.min(most, n)) + spread(seed(image.id), seed(of), at) * 0.35) - 1));
+/** What a plant of a made-up program gives for a trait added here: its middle, and how far accessions and then plants lie from it. */
+export const MIDDLE = { rating: [2.4, 1.1, 0.5], count: [24, 6, 3], size: [18, 2.4, 1], percent: [50, 14, 6], "3D size": [2.4, 0.5, 0.2], number: [12, 2, 1], "not from images": [12, 2, 1], category: [1, 0.6, 0.2], presence: [0.5, 0.4, 0.1] } as const;
+
 /** How large a plant was beside its size a year later. */
 const GROWS = 0.89;
 /** The true value of a plant for a trait that is a number, a level or the place of a name in its list. */
 export function truthOf(p: Program, t: Trait, plant: Plant, year: number): number {
   const grows = t.kind === "3D size";
-  const { bred, own } = standing(p, plant, t.id, grows ? 0 : year);
+  const { bred, own } = standing(p, plant, t.kind === "rating" && index(p).subject.get(t.subject ?? "")?.scene === "leaf" ? SPOTS : t.id, grows ? 0 : year);
   const raw = t.mean + t.between * bred + t.within * own;
-  if (t.kind === "rating") return Math.max(1, Math.min(t.levels.length, raw));
+  if (t.kind === "rating") return Math.max(1, Math.min(levelsOf(p, t).length, raw));
   if (t.kind === "percent") return Math.max(0, Math.min(100, raw));
   if (t.kind === "category") return Math.max(0, Math.min(2, Math.round(raw)));
   if (t.kind === "presence") return raw > 0.5 ? 1 : 0;
@@ -55,7 +66,7 @@ export function seenOn(p: Program, c: Capture, image: Image, s: Subject): Seen {
     const own = image.photo.shapes.filter((x) => x.subject === s.id);
     return { n: own.length, by: s.values.map((v) => own.filter((x) => x.value === v.name).length) };
   }
-  const plants = image.shows.map((id) => index(p).plant.get(id)).filter((x): x is Plant => !!x && x.state !== "dead");
+  const plants = shownOn(p, image).filter((x) => x.state !== "dead");
   const all = plants.map((plant, k) => onePlant(p, c, image, s, plant, k));
   return { n: all.reduce((t, x) => t + x.n, 0), by: s.values.map((_, i) => all.reduce((t, x) => t + (x.by[i] ?? 0), 0)) };
 }
@@ -82,8 +93,8 @@ function onePlant(p: Program, c: Capture, image: Image, s: Subject, plant: Plant
   if (s.drawn === "whole image") {
     const t = p.traits.find((x) => x.subject === s.id);
     if (!t) return { n: 0, by: [] };
-    const level = t.kind === "category" ? truthOf(p, t, plant, year) : Math.round(truthOf(p, t, plant, year) + wobble * 0.35) - 1;
-    const on = Math.max(0, Math.min(s.values.length - 1, level));
+    const n = truthOf(p, t, plant, year);
+    const on = t.kind === "rating" ? levelOf(n, image, s.scene === "leaf" ? s.scene : s.id, at, s.values.length) : Math.max(0, Math.min(s.values.length - 1, n));
     return { n: 1, by: s.values.map((_, i) => (i === on ? 1 : 0)) };
   }
   const percent = traitOn(p, s, "percent");

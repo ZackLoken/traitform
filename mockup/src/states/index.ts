@@ -8,6 +8,7 @@ import * as work from "./work";
 
 export * from "./state";
 export { problemsOf } from "./problems";
+export { type Step, firstStep, stepOf, stepToModel, stepToSubject } from "./steps";
 export { carriers } from "./cells";
 export { deedsIn, matchStates, rasterStates } from "./field";
 export { alike, cloudInHand, firstImage, labelingsIn, latest, measuredIn, missesOf, neverSaw, pairIn, readBy, readerIn, sideOf, sideIn, subjectOn, taught, tooClose, tooFew, treeIn, type Half, visitsFor, yearOfResult } from "./work";

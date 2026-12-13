@@ -52,9 +52,10 @@ export function imageAt(p: Program, c: Capture, i: number): Image {
   const id = imageId(c.id, i);
   const note = p.notes.get(id) ?? NOTHING;
   const shown = plantsOn(c, i);
-  const plants = note.unmatched ? [] : note.plant ? [note.plant.id] : shown;
+  const plants = note.unmatched ? [] : note.plant ? [note.plant.id] : c.taken ? shown.filter(Boolean) : shown;
   const sample = p.samples.length && c.from === "lab" ? (p.samples.find((s) => s.capture === c.id && s.i === i)?.id ?? null) : null;
-  const serial = c.named || c.match === "file name" ? `${shown[0].split("-")[1].padStart(3, "0")}${"ab"[i % c.sides]}` : `${PREFIX[c.from]}${String(i + 1).padStart(4, "0")}`;
+  const plot = c.taken ? String(c.taken[i].plot) : c.match === "file name" ? shown[0].split("-")[1] : null;
+  const serial = plot ? `${plot.padStart(3, "0")}${"ab"[i % c.sides]}` : `${PREFIX[c.from]}${String(i + 1).padStart(4, "0")}`;
   return { id, capture: c.id, i, name: `${serial}.jpg`, plants, shows: shown, sample, note, photo: p.photos.get(id) ?? null };
 }
 

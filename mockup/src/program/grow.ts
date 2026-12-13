@@ -4,7 +4,7 @@ import { index } from "./look-up";
 import type { Names } from "./names";
 import { once } from "./memo";
 import { noise, seedOf } from "./rand";
-import type { Accession, Family, Orchard, Plant, Program, Ref, Removed } from "./types";
+import type { Accession, Capture, Family, Orchard, Plant, Program, Ref, Removed } from "./types";
 
 /** What people add to a program, and what they take out of it and put back. */
 
@@ -22,6 +22,17 @@ export function newOrchard(p: Program, x: { name: string; rows: number; perRow: 
   const plants = Array.from({ length: x.rows * x.perRow }, (_, i): Plant => ({ id: `${id}-${i + 1}`, orchard: id, plot: i + 1, row: Math.floor(i / x.perRow), col: i % x.perRow, block: 1, crop: x.crop, accession: null, nth: 1, of: 1, state: "alive" }));
   const more = { orchards: [...p.orchards, o], plants: [...p.plants, ...plants], accessions: p.accessions, families: p.families };
   return x.accessions ? { ...more, ...newAccessions({ ...p, ...more }, o, x.accessions) } : more;
+}
+
+/** The images that came in before the orchard they were taken in, named by its plots. */
+export const waiting = (p: Program): Capture[] => p.captures.filter((c) => c.taken && !c.orchard);
+/** Captures whose files are named by their plots, tied to the plants of an orchard. An image of a plot where no plant stands stays not matched. */
+export function byPlot(p: Program, some: Capture[], o: Orchard, match: Capture["match"] = "file name"): Pick<Program, "captures" | "notes"> {
+  const at = new Map(p.plants.filter((x) => x.orchard === o.id && x.nth === 1 && x.state === "alive").map((x) => [x.plot, x.id]));
+  const notes = new Map(p.notes);
+  const placed = new Map(some.map((c) => [c.id, (c.taken ?? []).map((x) => at.get(x.plot) ?? "")]));
+  for (const [id, plants] of placed) plants.forEach((x, i) => { const key = imageId(id, i); if (!notes.get(key)?.plant) notes.set(key, { ...notes.get(key), unmatched: x ? undefined : "never" }); });
+  return { captures: p.captures.map((c) => (placed.has(c.id) ? { ...c, orchard: o.id, plants: placed.get(c.id) as string[], match } : c)), notes };
 }
 
 /** Accessions for the plants of an orchard that have none, in turn along the rows. */

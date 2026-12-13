@@ -7,13 +7,13 @@ import { Picture } from "../draw/Picture";
 import {
   day, imageId, index, type Labeling, labelsIn, nameOf, personName, queueOf, ref, subjectName, type Subject, unreviewed, type Waiting, whereOf, 
 } from "../program";
-import { labelingsIn, ofPage, ofThing } from "../states";
+import { labelingsIn, ofPage, ofThing, stepToSubject } from "../states";
 import { Bar, Filtered, Head, List, needsFirst, Panel, Row, Sized, useHand } from "../ui/parts";
 import { Link, Name, Says, Shot, Who } from "../ui/said";
 import { count, several } from "../words";
 
 import { Colors } from "./image";
-import { Empty, Example, examplesOf, Marked, Marks, Section, useAll } from "./kit";
+import { Empty, Next, Example, examplesOf, Marked, Marks, Section, useAll } from "./kit";
 
 /** Pictures in rows that fill the width, made as they come into view. */
 function Gallery<T>({ all, keyOf, card, wide = 250, ratio = 0.75, foot = 46 }: { all: T[]; keyOf: (x: T) => string; card: (x: T) => ReactNode; wide?: number; ratio?: number; foot?: number }) {
@@ -63,12 +63,11 @@ export function Subjects() {
   const rows = needsFirst(p.subjects, states, (s) => ref("subject", s.id));
   const s = rows.find((x) => x.id === here.of) ?? rows[0];
   useHand(s ? ref("subject", s.id) : null);
-  if (!s) return <Empty states={ofPage(states)} />;
+  if (!s) return <Empty states={ofPage(states)}><Next step={stepToSubject(p)} /></Empty>;
   const own = p.labelings.filter((l) => l.subject === s.id);
   const total = (x: Subject) => p.labelings.filter((l) => l.subject === x.id).reduce((n, l) => n + labelsIn(p, l).n, 0);
   const told = states.filter((x) => x.on?.kind === "subject");
   const whole = s.drawn === "whole image";
-  const levels = p.traits.find((t) => t.subject === s.id && t.levels.length === s.values.length)?.levels ?? [];
   const first = examplesOf(p, s, s.values.length ? s.values.length - 1 : -1, 3)[0]?.id;
   return (
     <div className="three">
@@ -81,7 +80,7 @@ export function Subjects() {
         <div className={`values-of ${whole ? "" : "beside"}`}>
           {!whole && first && <div className="on-image"><Marked id={first} s={s} wide={1000} /><div className="caption"><Shot id={first} /></div></div>}
           {(s.values.length ? s.values : [{ id: s.id, name: s.name, key: "", color: s.color }]).map((x, i) => { const z = ofThing(states, ref("page", x.id)); return (
-            <figure key={x.id}><div className="some">{own.length > 0 && examplesOf(p, s, s.values.length ? i : -1, 3).length ? [0, 1, 2].map((nth) => <Example key={nth} s={s} value={s.values.length ? i : -1} nth={nth} of={3} />) : <span className="picture none-there"><i>None on an image yet</i></span>}</div><figcaption><i className="key" style={{ background: x.color }}>{x.key}</i><b>{levels[i] && levels[i] !== x.name ? levels[i] : x.name}</b><span className="grow" />{z.filter((y) => y.title).map((y) => <Says key={y.key} s={y} plain />)}<Colors s={s} value={s.values.length ? x.id : undefined} /></figcaption>{z.filter((y) => !y.title).map((y) => <div key={y.key} className="told"><Says s={y} /></div>)}</figure>); })}
+            <figure key={x.id}><div className="some">{own.length > 0 && examplesOf(p, s, s.values.length ? i : -1, 3).length ? [0, 1, 2].map((nth) => <Example key={nth} s={s} value={s.values.length ? i : -1} nth={nth} of={3} />) : <span className="picture none-there"><i>None on an image yet</i></span>}</div><figcaption><i className="key" style={{ background: x.color }}>{x.key}</i><b>{x.name}</b><span className="grow" />{z.filter((y) => y.title).map((y) => <Says key={y.key} s={y} plain />)}<Colors s={s} value={s.values.length ? x.id : undefined} /></figcaption>{z.filter((y) => !y.title).map((y) => <div key={y.key} className="told"><Says s={y} /></div>)}</figure>); })}
         </div>
       </div>
       <Panel of={ref("subject", s.id)} />
@@ -96,7 +95,7 @@ export function Labels() {
   const all = needsFirst(every.filter((l) => (!here.subject || l.subject === here.subject) && (here.find !== "TCIP Agent" || l.byAgent.length > 0) && (here.find !== "no image" || l.strange > 0)), states, (l) => ref("labeling", l.id));
   const l = all.find((x) => x.id === here.of) ?? all[0];
   useHand(l ? ref("labeling", l.id) : null);
-  if (!every.length) return <Empty states={ofPage(states)} />;
+  if (!every.length) return <Empty states={ofPage(states)} next={p.subjects.length && p.captures.length ? undefined : stepToSubject(p)} />;
   const s = l && index(p).subject.get(l.subject);
   const c = l && index(p).capture.get(l.capture);
   const people = new Map<string, number>();

@@ -70,8 +70,8 @@ export interface Capture {
   plants: string[]; each: number; sides: number; count: number;
   flight?: string; by: string;
   match: "file name" | "field app" | "position" | "table" | null;
-  /** Whether its files are named by their plots, however they were matched. */
-  named?: boolean;
+  /** For files named by their plots: the plant of each image as it stood in the field that day, whether or not the program has it. */
+  taken?: Plant[];
   added?: { images: number; on: Day };
 }
 export interface Flight { id: string; dataset: string; day: Day; n: number; orchards: string[]; camera: string; outside: string[] }
@@ -95,7 +95,7 @@ export interface ImageNote {
   perMm?: number; cuts?: number[];
 }
 export interface Image {
-  id: string; capture: string; i: number; name: string; plants: string[]; /** The plants the picture was really taken of, whatever it is matched to. */ shows: string[]; sample: string | null; note: ImageNote; photo: Photo | null;
+  id: string; capture: string; i: number; name: string; plants: string[]; /** The plants its place in the capture says, whatever it is matched to. */ shows: string[]; sample: string | null; note: ImageNote; photo: Photo | null;
 }
 /** One of the twelve photographs, with the labels drawn on it. */
 export interface Photo { url: string; small: string; size: [number, number]; scene: Scene; shapes: { subject: string; value: string | null; box?: [number, number, number, number]; polygon?: Point[] }[] }
@@ -110,7 +110,7 @@ export type TraitKind =
 export type How = "people" | "model" | "points" | "traits" | "custom" | "field";
 export interface Trait {
   id: string; name: string; crop: string; kind: TraitKind; means: string; subject: string | null;
-  unit: string; value: string | null; level: number; levels: string[]; allowed: number; of: string[];
+  unit: string; value: string | null; level: number; allowed: number; of: string[];
   mean: number; between: number; within: number;
   confirmed: Act | null; revoked?: Day; redefined?: Was; missing?: string; small?: boolean;
   inDatabase: boolean; imageVersion: boolean; repeats: boolean; examples: boolean;

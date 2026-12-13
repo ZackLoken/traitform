@@ -11,12 +11,12 @@ import { Picture } from "../draw/Picture";
 import {
   answersOn, type Capture, day, imageAt, imageOf, index, type Item, labelingOn, type Layer, nameOf, notShown, openFlag, orchardName, PALETTE, personName, plantImages, plotName, type Program, ref, type Subject, whereOf, toldTo,
 } from "../program";
-import { asksFor, firstImage, ofPage, ofThing, type State } from "../states";
+import { asksFor, firstImage, ofPage, ofThing, type State, stepToSubject } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Row, useHand } from "../ui/parts";
 import { Command, Facts, Name, Needs, Says, Who } from "../ui/said";
 import { several } from "../words";
-import { Empty, useAll } from "./kit";
+import { Empty, Next, useAll } from "./kit";
 import { Mosaic } from "./mosaic";
 
 /** One image on the canvas, with its tools, its layers and the strip that goes through what is drawn on it. */
@@ -190,7 +190,7 @@ function ImageProps({ f }: { f: Front }) {
   return (
     <>
       <Row name="Plants">{image.plants.length ? image.plants.slice(0, 4).map((x) => <Name key={x} of={ref("plant", x)}>{plotName(index(p).plant.get(x) as never)}</Name>) : "None"}</Row>
-      <Row name="Orchard"><Name of={ref("orchard", c.orchard)}>{orchardName(p, c.orchard)}</Name></Row><Row name="Camera"><Name of={ref("camera", c.camera)} /></Row><Row name="Taken by"><Name of={ref("person", c.by)} /></Row>
+      <Row name="Orchard">{c.orchard ? <Name of={ref("orchard", c.orchard)}>{orchardName(p, c.orchard)}</Name> : "None yet"}</Row><Row name="Camera"><Name of={ref("camera", c.camera)} /></Row><Row name="Taken by"><Name of={ref("person", c.by)} /></Row>
       {own && <FlagText id={own.id} text={own.text} by={personName(p, own.by)} />}
     </>
   );
@@ -265,10 +265,11 @@ export function Canvas() {
         <Facts all={said.filter((x) => !asksFor(x) && !told.includes(x.key))} />
         <Needs all={said.filter((x) => asksFor(x) && !told.includes(x.key))} />
         <div className="facts low">{pull("Completed/one").concat(pull("Completed/none")).map((x) => <span key={x.key} className={`fact ${x.key === "Completed/one" ? "good" : ""}`}><Says s={x} plain bare /></span>)}</div>
+        {!f && <Next step={stepToSubject(p)} />}
         {f && <Answers f={f} states={states} />}
         {f && <LayerList f={f} states={states} />}
         <section className="props">
-          {props && <h3><Says s={props} plain /></h3>}
+          {f && props && <h3><Says s={props} plain /></h3>}
           {f?.item ? <ItemProps f={f} item={f.item} states={ofThing(states, ref("label", f.item.x.id))} /> : f && <ImageProps f={f} />}
         </section>
         {f && <OtherDates f={f} />}

@@ -1,6 +1,6 @@
 import type { Here, To } from "../app/here";
 import { cellOf, PARTS } from "../design";
-import { index, type Program, shownFirst, trainable, whereOf, yearsOf } from "../program";
+import { index, type Program, shownFirst, trainable, whereOf, yearsOf, grows } from "../program";
 import { queueOf, resultOf } from "../program";
 import type { Fills } from "../words";
 import { type State, statesOn, wordsOf } from ".";
@@ -13,6 +13,7 @@ function* addresses(p: Program, page: string): Generator<To> {
   const each = function* (all: { id: string }[]) { for (const x of all) yield { page, of: x.id }; };
   const { capture } = index(p);
   switch (page) {
+    case "projects": yield { page }; yield { page, ask: "New project" }; return;
     case "project/orchards": for (const by of ["orchard", "accession", "family", "plant"]) yield { page, by }; return;
     case "project/orchard": yield* each(p.orchards); return;
     case "project/plant":
@@ -50,7 +51,7 @@ function* addresses(p: Program, page: string): Generator<To> {
       if (l) yield { page, of: `labeling:${l.id}/1`, at: `labeling:${l.id}/${l.versions.length}` };
       if (p.runs.length > 1) yield { page, of: `run:${p.runs[0].id}`, at: `run:${p.runs[1].id}` };
       for (const t of p.traits) { const ys = yearsOf(p).filter((y) => resultOf(p, t.id, y).measured); if (ys.length > 1) yield { page, of: `result:${t.id}/${ys[0]}`, at: `result:${t.id}/${ys[1]}` }; }
-      for (const t of p.traits) for (const a of p.orchards) for (const b of p.orchards) { const y = yearsOf(p).slice(-1)[0]; if (a.id < b.id && a.crops.includes(t.crop) && b.crops.includes(t.crop)) yield { page, of: `result:${t.id}/${y}@${a.id}`, at: `result:${t.id}/${y}@${b.id}` }; }
+      for (const t of p.traits) for (const a of p.orchards) for (const b of p.orchards) { const y = yearsOf(p).slice(-1)[0]; if (a.id < b.id && grows(a, t.crop) && grows(b, t.crop)) yield { page, of: `result:${t.id}/${y}@${a.id}`, at: `result:${t.id}/${y}@${b.id}` }; }
       return;
     }
     default: yield { page };

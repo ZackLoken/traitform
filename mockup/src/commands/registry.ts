@@ -19,8 +19,8 @@ import { front, goToItem, heldTo, openWaiting, paint, pickTool } from "../canvas
 import { relink, toRetry, imageToPlace } from "../forms/fix";
 import { changedOf } from "../forms/plan";
 import { allBack, canRestore, restored, takenOut } from "../forms/project";
-import { imageAt, imageId, index, isOpen, nameOf, offeredIn, pageOf, type Program, queueOf, ref, type Ref, resultOf, same, sizeOfImage, trainable, whereOf, yearsOf } from "../program";
-import { cloudInHand, firstImage, measuredIn, pairIn, sideOf, subjectOn, taught, treeIn, viewOf } from "../states";
+import { imageAt, imageId, index, isOpen, nameOf, offeredIn, pageOf, type Program, queueOf, ref, type Ref, resultOf, same, sizeOfImage, trainable, whereOf, yearsOf, grows } from "../program";
+import { cloudInHand, firstImage, firstStep, measuredIn, pairIn, sideOf, subjectOn, taught, treeIn, viewOf } from "../states";
 import { approveStep, behind, buildQueue, cancelPlan, confirmTrait, disconnect, exclude, include, isExcluded, queueModel, removeStep, revokeTrait, stepNow, updateResults } from "./do";
 import { several } from "../words";
 
@@ -109,7 +109,7 @@ const plants = (by: number) => ({ p, here }: At) => {
 function inField({ p, on }: At): void {
   if (!on) return;
   if (on.kind === "plant") { const x = index(p).plant.get(on.id); if (x) go({ page: "project/orchard", of: x.orchard, at: x.id }); return; }
-  if (on.kind === "result" || on.kind === "trait") { const t = index(p).trait.get(on.id); const o = p.orchards.find((y) => y.crops.includes(t?.crop ?? "")); if (o) go({ page: "project/orchard", of: o.id, by: `trait:${on.id}` }); return; }
+  if (on.kind === "result" || on.kind === "trait") { const t = index(p).trait.get(on.id); const o = p.orchards.find((y) => grows(y, t?.crop ?? "")); if (o) go({ page: "project/orchard", of: o.id, by: `trait:${on.id}` }); return; }
   const own = on.kind === "accession" ? index(p).plantsOf.get(on.id) : on.kind === "family" ? p.accessions.filter((a) => a.family === on.id).flatMap((a) => index(p).plantsOf.get(a.id) ?? []) : undefined;
   if (own?.[0]) go({ page: "project/orchard", of: own[0].orchard, by: on.kind, find: nameOf(p, on) });
   else if (on.kind === "orchard") go({ page: "project/orchard", of: on.id });
@@ -136,7 +136,7 @@ function pairOf({ p, here, on }: At): To | null {
   if (!t) return null;
   const ys = years(t.id);
   if (ys.length > 1) return pair(`result:${t.id}/${ys[ys.length - 2]}`, `result:${t.id}/${ys[ys.length - 1]}`);
-  const here_ = p.orchards.filter((o) => o.crops.includes(t.crop) && ys.some((y) => resultOf(p, t.id, y).values.some((v) => v.n !== null && v.plant.orchard === o.id)));
+  const here_ = p.orchards.filter((o) => grows(o, t.crop) && ys.some((y) => resultOf(p, t.id, y).values.some((v) => v.n !== null && v.plant.orchard === o.id)));
   return here_.length > 1 ? pair(`result:${t.id}/${ys[0]}@${here_[0].id}`, `result:${t.id}/${ys[0]}@${here_[1].id}`) : null;
 }
 /** The first trait in view that has a result. */
@@ -191,7 +191,7 @@ export const COMMANDS = {
   "Next image": { icon: ChevronRight, keys: ["arrowright"], why: oneImage, run: step(1) },
   "Previous item": { icon: ChevronUp, keys: ["arrowup"], why: noItems, run: item(-1) },
   "Next item": { icon: ChevronDown, keys: ["arrowdown"], why: noItems, run: item(1) },
-  Complete: { icon: CircleCheck, keys: ["enter"], why: (at) => (mosaicNow() ? null : (oneImage(at) ?? shut())), run: complete },
+  Complete: { icon: CircleCheck, keys: ["enter"], why: (at) => (mosaicNow() ? null : (oneImage(at) ?? shut() ?? (front() ? null : "Nothing is looked for on it yet"))), run: complete },
   Flag: { icon: Flag, keys: ["c"], why: (at) => oneImage(at) ?? (flagHere(front()) ? "Already flagged" : null), run: flag },
   "Resolve flag": { icon: FlagOff, hidden: noFlag, why: () => (flagHere(front()) ? null : "The one in hand has no flag"), run: resolveFlag },
   "Previous flag": { icon: FlagTriangleLeft, hidden: noFlag, run: flagged(-1) },
@@ -212,12 +212,12 @@ export const COMMANDS = {
   "Previous plant": { icon: ChevronLeft, keys: ["arrowleft"], run: plants(-1) },
   "Next plant": { icon: ChevronRight, keys: ["arrowright"], run: plants(1) },
   Import: { icon: FileInput, run: asks("Import") },
-  Export: { icon: Download, why: ({ p, here }) => (here.page.startsWith("results") && !p.methods.length ? "No result yet" : null), run: ({ p, here, on }) => { const t = on?.kind === "export" ? p.exports.find((x) => x.id === on.id)?.of : on?.kind === "trait" ? ref("result", on.id) : on; ask("Export", t && ["result", "plan"].includes(t.kind) ? [t] : here.page.startsWith("results/") && here.page !== "results/selections" ? [firstResult(p, here)] : []); } },
+  Export: { icon: Download, why: ({ p, here }) => (here.page.startsWith("results") && firstStep(p) ? "No result yet" : null), run: ({ p, here, on }) => { const t = on?.kind === "export" ? p.exports.find((x) => x.id === on.id)?.of : on?.kind === "trait" ? ref("result", on.id) : on; ask("Export", t && ["result", "plan"].includes(t.kind) ? [t] : here.page.startsWith("results/") && here.page !== "results/selections" ? [firstResult(p, here)] : []); } },
   Retry: { icon: RefreshCw, hidden: ({ p, here, on }) => !toRetry(p, on, here), run: ({ p, here, on }) => toRetry(p, on, here)?.() },
   "Find folder": { icon: FolderSearch, hidden: notFound, run: asks("Find folder") },
   "Find file": { icon: FileSearch, hidden: ({ on }) => !on, run: asks("Find file") },
   Relink: { icon: FolderCheck, hidden: ({ p, on }) => !on || index(p).dataset.get(on.id)?.state !== "moved", run: ({ p, on }) => relink(p, on) },
-  "Match plants": { icon: Locate, why: ({ p }) => (p.captures.length ? null : "No images added"), run: asks("Match plants") },
+  "Match plants": { icon: Locate, why: ({ p }) => (!p.captures.length ? "No images added" : !p.plants.length ? "No orchard yet, whose plants they could be matched to" : null), run: asks("Match plants") },
   "Set plant": { icon: MapPin, why: ({ p, on }) => (imageToPlace(p, on) ? null : "Pick an image first"), run: asks("Set plant") },
   "Set capture date": { icon: Calendar, hidden: ({ p }) => ![...p.notes.values()].some((n) => n.undated), run: asks("Set capture date") },
   "Set unit": { icon: RulerDimensionLine, hidden: ({ p }) => p.references.every((r) => r.unit), run: asks("Set unit") },
@@ -229,7 +229,7 @@ export const COMMANDS = {
   "Add accession": { icon: Sprout, hidden: hasDatabase, why: ({ p }) => (p.orchards.length ? null : "No orchard yet"), run: asks("Add accession") },
   "Add crop": { icon: Leaf, hidden: hasDatabase, run: asks("Add crop") },
   "Add trait": { icon: ListPlus, hidden: hasDatabase, run: asks("Add trait") },
-  "Find plants": { icon: Radar, hidden: ({ p, here }) => index(p).orchard.get(here.of ?? "")?.listed !== false, run: asks("Find plants") },
+  "Find plants": { icon: Radar, hidden: ({ p, here, on }) => index(p).orchard.get(on?.kind === "orchard" ? on.id : (here.of ?? ""))?.listed !== false, run: asks("Find plants") },
   "Set status": { icon: HeartPulse, hidden: hasDatabase, why: ({ p }) => (p.plants.length ? null : "No plants added"), run: asks("Set status") },
   "Match orchard": { icon: Link, hidden: ({ p }) => noDatabase({ p } as At) || p.orchards.every((o) => o.found), run: asks("Match orchard") },
   "Pick plants": { icon: Lasso, isOn: () => useApp.getState().picking, run: () => useApp.setState(({ picking }) => ({ picking: !picking })) },
@@ -239,7 +239,7 @@ export const COMMANDS = {
   Cross: { icon: Shuffle, why: needsThing, run: asks("Cross") },
   Drop: { icon: CircleOff, why: needsThing, run: asks("Drop") },
   "Add column": { icon: Columns3 },
-  "Plan capture": { icon: CalendarPlus, why: ({ p }) => (!p.orchards.length ? "No orchard yet" : null), run: asks("Plan capture") },
+  "Plan capture": { icon: CalendarPlus, why: ({ p }) => (!p.orchards.length ? "No orchard yet" : !p.traits.some((t) => t.kind !== "not from images" && t.kind !== "from other traits") ? "No trait is seen on images yet" : null), run: asks("Plan capture") },
   "New subject": { icon: Shapes, run: asks("New subject") },
   "Edit trait": { icon: Pencil, hidden: hasDatabase, run: asks("Edit trait") },
   "Edit method": { icon: ListTree, run: asks("Edit method") },
@@ -332,5 +332,7 @@ function openBeside(name: string): () => void { return () => document.querySelec
 /** Why a command cannot act now, or null when it can. One that does nothing yet says so. */
 export const whyNot = (name: CommandName, at: At): string | null => { const c: Command = COMMANDS[name]; return c.why?.(at) ?? (c.run ? null : NOT_BUILT); };
 export const isHidden = (name: CommandName, at: At): boolean => (COMMANDS[name] as Command).hidden?.(at) ?? false;
+/** Whether a command is there and can act on what it would be given. */
+export const canAct = (name: CommandName, at: At): boolean => !isHidden(name, at) && !whyNot(name, at);
 /** Where a command acts: on the thing it stands beside, or on the one the page has in hand. */
 export const atNow = (on?: Ref | null): At => { const { program: p, here, hand } = useApp.getState(); return { p, here, on: on ?? hand, beside: !!on }; };

@@ -6,11 +6,11 @@ import { Picture } from "../draw/Picture";
 import {
   type Camera, type Capture, captureYear, type Dataset, day, type Flight, imageAt, imageId, imageOf, type ImageNote, index, nameOf, orchardName, personName, plotName, type Program, type Raster, ref, type Ref, type Sample, whereOf, yearOf,
 } from "../program";
-import { asksFor, imagesIn, lost, ofPage, ofThing, type State } from "../states";
+import { asksFor, imagesIn, lost, ofPage, ofThing, type State, firstStep } from "../states";
 import { Filtered, List, needsFirst, Panel, Row, Table, useHand } from "../ui/parts";
 import { Link, Name, Says, Shot } from "../ui/said";
 import { count, several } from "../words";
-import { Empty, useAll } from "./kit";
+import { Empty, Next, useAll } from "./kit";
 
 /** The notes a filter holds the images to, and what each says in its row. */
 const FINDS: [string, (n: ImageNote) => unknown, string][] = [
@@ -69,12 +69,13 @@ export function Images() {
         {facts.map(line)}
         {lower.length > 0 && <div className="space" />}{lower.map(line)}
         {asks.length > 0 && <div className="space" />}{asks.map(line)}
+        {firstStep(p) && <><div className="space" /><h3>Next</h3><Next step={firstStep(p)} /></>}
       </nav>
       <div className="col">
         {(dataset || only || here.find) && <div className="head-row low">{(dataset || only) && <h1>{nameOf(p, dataset ? ref("dataset", dataset) : ref("capture", only as string))}</h1>}<Filtered />{by === "image" && <span className="soft">{count(ids.length)}</span>}</div>}
         {by === "dataset" && <div className="rows sets">{(rows as Dataset[]).map((d) => <OneSet key={d.id} p={p} d={d} captures={v.captures.filter((c) => c.dataset === d.id)} states={ofThing(states, ref("dataset", d.id))} on={d.id === inHand?.id} />)}</div>}
         {by === "capture" && <List<Capture> label="Date" rows={rows as Capture[]} refOf={(c) => ref("capture", c.id)} states={states} hand={hand?.id} onHand={(c) => pick(c.id)} columns={[
-          { name: "Camera", get: (c) => <Name of={ref("camera", c.camera)} /> }, { name: "From", get: (c) => (c.flight ? <Name of={ref("flight", c.flight)}>Drone</Name> : words(c.from)) }, { name: "Plants", n: true, get: (c) => count(c.plants.length) }, { name: "Images", n: true, get: (c) => <Link to={{ page: "project/images", by: "image", of: c.id }}>{count(c.count)}</Link> },
+          { name: "Camera", get: (c) => <Name of={ref("camera", c.camera)} /> }, { name: "From", get: (c) => (c.flight ? <Name of={ref("flight", c.flight)}>Drone</Name> : words(c.from)) }, { name: "Plants", n: true, get: (c) => count(c.plants.filter(Boolean).length) }, { name: "Images", n: true, get: (c) => <Link to={{ page: "project/images", by: "image", of: c.id }}>{count(c.count)}</Link> },
         ]} />}
         {by === "flight" && <List<Flight> label="Flight" rows={rows as Flight[]} refOf={(f) => ref("flight", f.id)} states={states} hand={inHand?.id} columns={[{ name: "Orchards", get: (f) => <span className="told">{f.orchards.map((o) => <Name key={o} of={ref("orchard", o)} />)}</span> }, { name: "Images", n: true, get: (f) => count(imagesIn(p.captures.filter((c) => c.flight === f.id))) }]} />}
         {by === "camera" && <List<Camera> label="Camera" rows={rows as Camera[]} refOf={(k) => ref("camera", k.id)} states={[]} hand={inHand?.id} columns={[{ name: "Image size", get: (k) => k.size.join(" × ") }, { name: "Images", n: true, get: (k) => count(imagesIn(v.captures.filter((c) => c.camera === k.id))) }]} />}
@@ -128,7 +129,7 @@ function ImageRows({ p, id }: { p: Program; id: string }) {
   return (
     <>
       <Row name="Plants">{image.plants.slice(0, 4).map((x) => <Name key={x} of={ref("plant", x)}>{plotName(index(p).plant.get(x) as never)}</Name>)}{image.plants.length > 4 ? ` ${image.plants.length - 4} more` : ""}{!image.plants.length && "None"}</Row>
-      <Row name="Orchard"><Name of={ref("orchard", c.orchard)}>{orchardName(p, c.orchard)}</Name></Row>
+      <Row name="Orchard">{c.orchard ? <Name of={ref("orchard", c.orchard)}>{orchardName(p, c.orchard)}</Name> : "None yet"}</Row>
       <Row name="State">{saysOf(image.note)}</Row>
       {image.note.removed && <Row name="Removed">{`${personName(p, image.note.removed.by)}, ${day(image.note.removed.on)}: ${image.note.removed.why}`}</Row>}
     </>

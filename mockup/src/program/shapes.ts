@@ -1,6 +1,6 @@
 import { later, TODAY } from "./dates";
 import { imageAt, whereOf } from "./images";
-import { index } from "./look-up";
+import { index, shownOn } from "./look-up";
 import { editedOn, once } from "./memo";
 import { noise, spread } from "./rand";
 import { foundOn, seed, seenOn, toldOn, truthOf } from "./seen";
@@ -222,5 +222,4 @@ export function answersOn(p: Program, l: Labeling, i: number): [string, string] 
 }
 
 /** The plants a picture was really taken of, whatever it is matched to. */
-export const shownOn = (p: Program, image: Image): Plant[] => image.shows.flatMap((id) => index(p).plant.get(id) ?? []);
 export const plantsOf = (p: Program, image: Image): Plant[] => image.plants.flatMap((id) => index(p).plant.get(id) ?? []);

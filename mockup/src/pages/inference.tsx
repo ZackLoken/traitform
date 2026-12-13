@@ -2,10 +2,8 @@ import { ChevronDown } from "lucide-react";
 
 import { turn } from "../app/store";
 import { Picture } from "../draw/Picture";
-import {
-  type Capture, choicesFor, day, foundIn, type Image, imageAt, imageId, imageOf, index, type Inference, type Model, modelName, noise, orchardName, type Program, ref, seedOf, seenOn, shapesOn, sidesOf, standingOf, type Subject, subjectName, whereOf, wholeValue,
-} from "../program";
-import { imagesIn, latest, lost, ofPage, readBy, readerIn, visitsFor } from "../states";
+import { type Capture, choicesFor, day, foundIn, type Image, imageAt, imageId, imageOf, index, type Inference, type Model, modelName, noise, orchardName, type Program, ref, seedOf, seenOn, shapesOn, sidesOf, standingOf, type Subject, subjectName, whereOf, wholeValue, trainable } from "../program";
+import { imagesIn, latest, lost, ofPage, readBy, readerIn, visitsFor, stepToModel } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Bar, Big, Head, List, needsFirst, Panel, Row, Table, useHand } from "../ui/parts";
 import { Link, Name, Says, Shot, Who } from "../ui/said";
@@ -42,7 +40,7 @@ export function Inferences() {
   const rows = needsFirst(p.inferences.filter((x) => capturesOf(p, x).some((c) => v.captures.includes(c))).sort((a, b) => +(b.state === "running") - +(a.state === "running") || (a.on < b.on ? 1 : -1)), states, (x) => ref("inference", x.id));
   const x = latest(p, v, here.of);
   useHand(x ? ref("inference", x.id) : null);
-  if (!x) return <Empty states={ofPage(states)} />;
+  if (!x) return <Empty states={ofPage(states)} next={p.models.length || trainable(p).length ? undefined : stepToModel(p)} />;
   const m = index(p).model.get(x.model) as Model;
   const s = index(p).subject.get(m.subject) as Subject;
   const late = latestOf(p, x, 3);
@@ -78,7 +76,7 @@ export function NewInference() {
   const can = p.models.filter((m) => m.state === "here");
   const m = readerIn(p, here, v);
   useHand(m ? ref("model", m.id) : null);
-  if (!m) return <Empty states={states} />;
+  if (!m) return <Empty states={states} next={trainable(p).length ? undefined : stepToModel(p)} />;
   const s = index(p).subject.get(m.subject) as Subject;
   const whole = s.drawn === "whole image";
   const read = readBy(p, m);
@@ -122,7 +120,7 @@ export function Predictions() {
   const rows = needsFirst(p.inferences.filter((x) => capturesOf(p, x).some((c) => v.captures.includes(c))).sort((a, b) => (a.on < b.on ? 1 : -1)), states, (x) => ref("inference", x.id));
   const x = rows.find((y) => y.id === here.of) ?? rows[0];
   useHand(x ? ref("inference", x.id) : null);
-  if (!x) return <Empty states={ofPage(states)} />;
+  if (!x) return <Empty states={ofPage(states)} next={p.models.length || trainable(p).length ? undefined : stepToModel(p)} />;
   const m = index(p).model.get(x.model) as Model;
   const s = index(p).subject.get(m.subject) as Subject;
   const late = latestOf(p, x, 6);

@@ -28,7 +28,7 @@ async function row(seat: Seat, place: string, page: string): Promise<void> {
 async function fill(seat: Seat, want: Want): Promise<string | null> {
   const { page } = seat;
   const title = await page.locator("[data-form]").getAttribute("data-form");
-  const typed: Record<string, string> = { Name: title === "Add trait" ? want.name : title === "New project" ? "Hedgerow trial" : "Pond Row", "Your name": "Nora Lind", "What is your name?": "Nora Lind", Unit: want.unit, Rows: "4", "Plants in a row": "12", "Its name": "Pond Row" };
+  const typed: Record<string, string> = { Name: title === "Add trait" ? want.name : title === "New project" ? "Hedgerow trial" : "Pond Row", "What is your name?": "Nora Lind", Unit: want.unit, Rows: "4", "Plants in a row": "12", "Its name": "Pond Row" };
   const file = page.locator(`[data-form] [data-file=${want.file}]`);
   if (await file.count()) { await file.click(); await seat.settle(); }
   if (title === "Add trait") { await page.locator("[data-form] [role=radio]").filter({ hasText: want.gives }).click(); await seat.settle(); }
@@ -39,7 +39,10 @@ async function fill(seat: Seat, want: Want): Promise<string | null> {
     const bare = await page.evaluate((x) => [...document.querySelectorAll<HTMLInputElement>("[data-form] :is(input, textarea)")].filter((y) => !y.value).map((y) => y.getAttribute("aria-label") ?? "").find((y) => !x.includes(y)), [...had]);
     if (bare) { had.add(bare); await page.locator(`[data-form] :is(input, textarea)[aria-label="${bare}"]`).fill(typed[bare] ?? (/means/.test(bare) ? want.means : "3")); await seat.settle(); continue; }
     const one = page.locator("[data-form] [role=radiogroup]:not(:has([aria-checked=true])) [role=radio]:not([aria-disabled])").first();
-    const first = await one.count() ? one : page.locator("[data-form] .files-in:not(:has([aria-pressed=true])) [data-file]").first();
+    const tick = page.locator("[data-form] .ticks:not(:has([aria-checked=true])) [role=checkbox]").first();
+    const first = await one.count() ? one : await tick.count() ? tick : page.locator("[data-form] .files-in:not(:has([aria-pressed=true])) [data-file]").first();
+    const days = page.locator("[data-form] .month [data-day]:not([aria-disabled])").last();
+    if (!await first.count() && await days.count() && !had.has("day")) { had.add("day"); await days.click(); await seat.settle(); continue; }
     if (!await first.count()) return `${title} cannot go on: ${why}`;
     await first.click(); await seat.settle();
   }
@@ -70,7 +73,7 @@ const offered = (seat: Seat): Promise<{ names: string[]; empty: string | null }>
   const root = document.querySelector<HTMLElement>("[data-page]") as HTMLElement;
   const acts = (all: Iterable<HTMLElement>) => [...all].filter((x) => x.getClientRects().length && !x.hasAttribute("aria-disabled")).map((x) => x.dataset.command as string).filter((x) => !never.includes(x));
   const bare = [...root.querySelectorAll<HTMLElement>(".empty")].find((x) => x.getClientRects().length);
-  return { names: [...new Set([...acts(root.querySelectorAll(".empty [data-command]")), ...acts(root.querySelectorAll(".needs [data-command], .told [data-command]")), ...acts(document.querySelectorAll(".thin .cmd.main[data-command]"))])], empty: bare && !acts(bare.querySelectorAll("[data-command]")).length ? bare.innerText.replace(/\s+/g, " ") : null };
+  return { names: [...new Set([...acts(root.querySelectorAll(".empty [data-command]")), ...acts(root.querySelectorAll(".next [data-command]")), ...acts(root.querySelectorAll(".needs [data-command], .told [data-command]")), ...acts(document.querySelectorAll(".thin .cmd.main[data-command]"))])], empty: bare && !acts(bare.querySelectorAll("[data-command]")).length && !bare.querySelector("[data-to]") ? bare.innerText.replace(/\s+/g, " ") : null };
 }, NEVER);
 
 async function way(seat: Seat, goal: Goal, [order, place, page]: [string, string, string]): Promise<Line> {
@@ -104,7 +107,7 @@ async function way(seat: Seat, goal: Goal, [order, place, page]: [string, string
       if (await seat.page.locator("[data-form]").count()) { await scan(); const wrong = await fill(seat, want); if (wrong) return line(`${wrong}; after ${path.join(", ")}`); }
       continue;
     }
-    if (turns > 3) break;
+    if (turns > 6) break;
     turns += 1;
     path.push(want.place);
     for (const key of [...pressed]) if (key.startsWith(want.place.toLowerCase())) pressed.delete(key);

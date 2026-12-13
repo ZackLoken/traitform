@@ -48,7 +48,7 @@ function called(p: Program, { kind, id }: Ref): string {
     case "family": { const f = at.family.get(id); return f ? familyName(f) : ""; }
     case "person": { const x = at.person.get(id); return x ? (shared(p.people.map((y) => y.name), x.name) ? `${x.name}, ${x.team}` : x.name) : personName(p, id); }
     case "dataset": { const d = at.dataset.get(id); return d ? (shared(p.datasets.map((y) => y.name), d.name) ? `${d.name}, in ${d.place}` : d.name) : ""; }
-    case "capture": { const c = at.capture.get(id); return c ? `${day(c.day)}, ${orchardName(p, c.orchard)}` : ""; }
+    case "capture": { const c = at.capture.get(id); return c ? `${day(c.day)}, ${c.orchard ? orchardName(p, c.orchard) : "no orchard yet"}` : ""; }
     case "flight": { const f = at.flight.get(id); return f ? `${day(f.day)}, flight ${f.n}` : ""; }
     case "camera": return at.camera.get(id)?.name || "Unknown camera";
     case "image": return imageOf(p, id)?.name ?? "";
@@ -128,7 +128,7 @@ const RESTS: Partial<Record<Kind, (p: Program, id: string) => (Ref | null | unde
   orchard: (p, id) => { const o = index(p).orchard.get(id); const db = index(p).crop.get(o?.crops[0] ?? "")?.database; return [db ? ref("database", db) : null]; },
   plant: (p, id) => { const x = index(p).plant.get(id); return x ? [ref("orchard", x.orchard), x.accession ? ref("accession", x.accession) : null] : []; },
   accession: (p, id) => { const a = index(p).accession.get(id) as Accession | undefined; return a ? [ref("crop", a.crop), a.family ? ref("family", a.family) : null] : []; },
-  capture: (p, id) => { const c = index(p).capture.get(id); return c ? [ref("dataset", c.dataset), ref("orchard", c.orchard), ref("camera", c.camera), c.flight ? ref("flight", c.flight) : null] : []; },
+  capture: (p, id) => { const c = index(p).capture.get(id); return c ? [ref("dataset", c.dataset), c.orchard ? ref("orchard", c.orchard) : null, ref("camera", c.camera), c.flight ? ref("flight", c.flight) : null] : []; },
   flight: (p, id) => { const f = index(p).flight.get(id); return f ? [ref("dataset", f.dataset), ...f.orchards.map((o) => ref("orchard", o))] : []; },
   image: (_, id) => [ref("capture", whereOf(id)[0])],
   raster: (p, id) => { const r = index(p).raster.get(id); return r ? [ref("flight", r.flight), ref("orchard", r.orchard)] : []; },
@@ -155,7 +155,7 @@ export const same = (a?: Ref | null, b?: Ref | null): boolean => !!a && !!b && k
 
 /** What a thing was made from, the nearest first. */
 export const sourceOf = (p: Program, r: Ref): Ref[] => {
-  const all = (RESTS[r.kind]?.(p, r.id) ?? []).filter((x): x is Ref => !!x);
+  const all = (RESTS[r.kind]?.(p, r.id) ?? []).filter((x): x is Ref => !!x?.id);
   return [...new Map(all.map((x) => [keyOf(x), x])).values()];
 };
 /** What was made from a thing. */

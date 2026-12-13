@@ -3,10 +3,10 @@ import { type ReactNode, useLayoutEffect, useRef } from "react";
 import type { Here } from "../app/here";
 import { useApp } from "../app/store";
 import { colorOf, Mark, Picture, pictureOf, sizeOf } from "../draw/Picture";
-import { type CommandName, isCommand } from "../commands/registry";
+import { atNow, canAct, isCommand } from "../commands/registry";
 import { cellOf } from "../design";
-import { type Capture, type Image, imageAt, imageOf, index, type Line, once, type Program, type Shape, shapesOn, type Subject, thingsOn, wholeValue } from "../program";
-import { endOf, lost, type State, statesOn, type View, viewOf } from "../states";
+import { type Capture, type Image, imageAt, imageOf, index, type Line, once, type Program, type Shape, shapesOn, type Subject, thingsOn, wholeValue, cropOn } from "../program";
+import { endOf, lost, type State, statesOn, type Step, firstStep, type View, viewOf } from "../states";
 import { Command, Says } from "../ui/said";
 
 /** What every page starts from, and the few drawings several pages share. */
@@ -18,13 +18,20 @@ export function useAll(): All {
   return { p, here, v: viewOf(p, here), states: statesOn(p, here) };
 }
 
-/** A page with nothing on it yet: what there is none of, and the one thing to do. */
-export const Empty = ({ states, children }: { states: State[]; children?: ReactNode }) => (
-  <div className="empty">
-    {states.map((s) => { const { step } = cellOf(s.key); return <div key={s.key}><h1><Says s={s} bare plain /></h1>{step && isCommand(step) && <Command name={step as CommandName} on={s.on} look="main" />}{endOf(s) && <p>{endOf(s)}</p>}</div>; })}
-    {children}
-  </div>
-);
+/** What is missing, and the one thing to do about it. */
+export const Next = ({ step, look = "small" }: { step: Step | null; look?: "small" | "main" }) => (step && canAct(step.does, atNow(step.on)) ? <div className={`next ${look}`}><p>{step.says}</p><Command name={step.does} on={step.on} look={look} /></div> : null);
+/** A page with nothing on it yet: what there is none of, and the one thing to do. `next` is that thing where it is no step of the page's own, and null where what stands under it says it. */
+export function Empty({ states, children, next }: { states: State[]; children?: ReactNode; next?: Step | null }) {
+  const p = useApp((s) => s.program);
+  const own = states.map((s) => ({ s, step: cellOf(s.key).step })).map(({ s, step }) => ({ s, step: !next && step && isCommand(step) && canAct(step, atNow(s.on)) ? step : null }));
+  return (
+    <div className="empty">
+      {own.map(({ s, step }) => <div key={s.key}><h1><Says s={s} bare plain /></h1>{step && <Command name={step} on={s.on} look="main" />}{endOf(s) && <p>{endOf(s)}</p>}</div>)}
+      {children}
+      {next !== null && !own.some((x) => x.step) && <Next step={next ?? firstStep(p)} look="main" />}
+    </div>
+  );
+}
 
 /** The shapes people drew on an image, or the model's where nobody has. */
 function drawnOn(p: Program, image: Image, s: Subject, model = false): { shapes: Shape[]; line: Line } {
@@ -78,7 +85,7 @@ export const examplesOf = (p: Program, s: Subject, value: number, most: number):
   const got: Shown[] = [];
   const c = index(p).capture;
   const own = p.labelings.filter((l) => l.subject === s.id);
-  const looked = own.length ? own.flatMap((l) => l.images.slice(0, s.drawn === "whole image" ? undefined : 60).map((i) => [l.capture, i] as const)) : p.captures.filter((x) => x.scene === s.scene && index(p).plant.get(x.plants[0])?.crop === s.crop).flatMap((x) => Array.from({ length: Math.min(60, x.count) }, (_, i) => [x.id, i] as const));
+  const looked = own.length ? own.flatMap((l) => l.images.slice(0, s.drawn === "whole image" ? undefined : 60).map((i) => [l.capture, i] as const)) : p.captures.filter((x) => x.scene === s.scene && cropOn(p, x) === s.crop).flatMap((x) => Array.from({ length: Math.min(60, x.count) }, (_, i) => [x.id, i] as const));
   const apart = Math.max(1, Math.floor(looked.length / 40));
   for (const [id, i] of [...looked.filter((_, k) => k % apart === 0), ...looked]) {
     if (got.length === most) break;

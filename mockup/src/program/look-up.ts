@@ -1,7 +1,7 @@
 import { seasonOf, yearOf } from "./dates";
 import { imageId, shotsOf, whereOf } from "./images";
 import { worked } from "./memo";
-import type { Capture, Plant, Program, ProjectRow } from "./types";
+import type { Capture, Image, Orchard, Plant, Program, ProjectRow, Subject, Trait, Value } from "./types";
 
 const byId = <T extends { id: string }>(all: T[]): Map<string, T> => new Map(all.map((x) => [x.id, x]));
 
@@ -21,6 +21,13 @@ export const index = worked("index", (p) => {
     placeIn: new Map(p.captures.map((c) => [c.id, new Map(c.plants.map((x, i) => [x, i]))])),
   };
 });
+
+/** Whether an orchard holds a crop. What was made before any crop was named goes with what else has none. */
+export const grows = (o: Orchard | undefined, crop: string): boolean => !!o && (o.crops.length ? o.crops.includes(crop) : !crop);
+/** The crop a capture shows: that of its plants, else that of its orchard, else the first there is. */
+export const cropOn = (p: Program, c: Capture): string => index(p).plant.get(c.plants.find(Boolean) ?? "")?.crop || (index(p).orchard.get(c.orchard)?.crops[0] ?? p.crops[0]?.id ?? "");
+/** The plants the picture was really taken of, as they stood that day. */
+export const shownOn = (p: Program, image: Image): Plant[] => { const taken = index(p).capture.get(image.capture)?.taken; return taken ? [taken[image.i]] : image.shows.flatMap((id) => index(p).plant.get(id) ?? []); };
 
 /** The year a capture's images count in: the year their samples were picked, or that of the season they were taken in. */
 const yearsOfCaptures = worked("capture years", (p) => {
@@ -57,6 +64,12 @@ export function imagesOfPlant(p: Program, plant: Plant, scene?: string, year?: n
 
 /** A project of the list as it stands: the open one by what it holds now. */
 export const projectNow = (p: Program, x: ProjectRow): ProjectRow => (x.id === p.open ? { ...x, crops: p.crops.filter((c) => c.found).map((c) => c.name), orchards: p.orchards.length, images: p.captures.reduce((n, c) => n + c.count, 0) } : x);
+/** The levels of a rating from the least to the most, each with its key and its words. One that is rated nowhere but in the field runs from 1 to 5, as its form says. */
+export const levelsOf = (p: Program, t: Trait): Pick<Value, "key" | "name">[] => { const all = index(p).subject.get(t.subject ?? "")?.values ?? []; return all.length ? all : ["1", "2", "3", "4", "5"].map((key) => ({ key, name: key })); };
+/** A level as its key and its words, where it has words. */
+export const sayLevel = (v: Pick<Value, "key" | "name">): string => (v.name === v.key ? v.key : `${v.key}, ${v.name[0].toLowerCase()}${v.name.slice(1)}`);
+/** A value by its name, and a level of a rating by its key before it. */
+export const valueName = (p: Program, s: Subject, v: Value): string => (p.traits.some((t) => t.subject === s.id && t.kind === "rating") ? sayLevel(v) : v.name);
 export const methodNow = (p: Program, trait: string) => p.methods.find((m) => m.trait === trait && m.state === "in use") ?? null;
 /** A name of a list by itself, and one that several share with what each sits in. */
 export const shared = (names: string[], name: string): boolean => names.filter((x) => x === name).length > 1;

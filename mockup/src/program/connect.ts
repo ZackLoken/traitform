@@ -1,6 +1,6 @@
 import { newOrchard } from "./grow";
 import { index } from "./look-up";
-import { methodOf, slug, traitsOf } from "./meaning";
+import { methodOf, slug, subjectsOf, traitsOf } from "./meaning";
 import type { Names, TraitName } from "./names";
 import type { Day } from "./dates";
 import type { Program } from "./types";
@@ -35,13 +35,14 @@ export function withTrait(p: Program, names: Names, x: { name: string; crop: str
   const known = names.traits.find((t) => t.name === x.name && names.crops.find((c) => c.id === t.crop)?.name === crop?.name);
   const base = known?.id ?? slug(x.name);
   const id = p.traits.some((t) => t.id === base) ? `${base}-${p.traits.length}` : base;
-  const named: TraitName = { ...(known ?? { kind: "number", how: null, means: `${x.name}, as the plant database says it` }), id, name: x.name, crop: x.crop, subject: null };
-  const t = { ...traitsOf([named], [], "", on, true)[0], confirmed: null };
+  const named: TraitName = { ...(known ?? { kind: "number", how: null, means: `${x.name}, as the plant database says it`, subject: null }), id, name: x.name, crop: x.crop };
+  const subjects = subjectsOf(names.subjects.filter((s) => s.id === known?.subject)).map((s) => ({ ...s, crop: x.crop }));
+  const t = { ...traitsOf([named], subjects, "", on, true)[0], confirmed: null };
   return {
     id,
     more: {
-      traits: [...p.traits, t], databases: p.databases.map((d) => ({ ...d, unused: d.unused.filter((y) => !(y.name === x.name && y.crop === x.crop)) })),
-      methods: named.how === "field" ? [...p.methods, methodOf(t, named, [], p.subjects, null, 1, { by: p.me ?? "", on })] : p.methods,
+      traits: [...p.traits, t], subjects: [...p.subjects, ...subjects.filter((s) => !index(p).subject.has(s.id))], databases: p.databases.map((d) => ({ ...d, unused: d.unused.filter((y) => !(y.name === x.name && y.crop === x.crop)) })),
+      methods: named.how === "field" ? [...p.methods, methodOf(t, named, [], subjects, null, 1, { by: p.me ?? "", on })] : p.methods,
     },
   };
 }
