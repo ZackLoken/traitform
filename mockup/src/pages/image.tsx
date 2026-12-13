@@ -182,7 +182,7 @@ function ItemProps({ f, item, states }: { f: Front; item: Item; states: State[] 
 function FlagText({ id, text, by }: { id: string; text: string; by: string }) {
   const [now, setNow] = useState(text);
   useEffect(() => setNow(text), [id, text]);
-  return <div className="flag-text"><FlagIcon className="i" /><input className="typed" aria-label="What is the question" placeholder={`${by} flagged it. Why?`} value={now} onChange={(e) => setNow(e.target.value)} onBlur={() => { if (now !== text) sayFlag(id, now); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); } }} /></div>;
+  return <div className="flag-text"><FlagIcon className="i" /><input className="typed" data-flag={id} aria-label="What is the question" placeholder={`${by} flagged it. Why?`} value={now} onChange={(e) => setNow(e.target.value)} onBlur={() => { if (now !== text) sayFlag(id, now); }} onKeyDown={(e) => { if (e.key === "Enter" || e.key === "Escape") { e.preventDefault(); e.currentTarget.blur(); } }} /></div>;
 }
 function ImageProps({ f }: { f: Front }) {
   const { p, c, image } = f;

@@ -22,6 +22,7 @@ export function Stage({ f, whole }: { f: Front; whole: string | null }) {
   const { p, image, item } = f;
   const look = useApp((x) => x.look);
   const tool = useApp((x) => x.canvas.tool);
+  const refused = useApp((x) => x.refused);
   const off = useApp((x) => x.canvas.off);
   const also = useApp((x) => x.canvas.also);
   const editing = useApp((x) => x.canvas.editing);
@@ -86,8 +87,8 @@ export function Stage({ f, whole }: { f: Front; whole: string | null }) {
               {!shut && image.plants.length > 1 && cutsOf(f).length > 0 && <Plots f={f} k={k} left={left} top={top} on={at === "plants"} />}
               {!shut && whole && <span className="tag whole" style={{ left: Math.max(12, left + 12), top: Math.max(12, top + 12) }}>{whole}</span>}
               {!shut && <Length left={left} top={top} k={k} w={w} h={h} />}
-              {!shut && HINTS[tool] && <span className="hint">{HINTS[tool]}</span>}
-              {!shut && editing && !HINTS[tool] && <span className="hint">Change it and it is accepted</span>}
+              {refused ? <span className="hint" role="status">{refused}</span> : !shut && HINTS[tool] && <span className="hint">{HINTS[tool]}</span>}
+              {!shut && editing && !refused && !HINTS[tool] && <span className="hint">Change it and it is accepted</span>}
             </div>
             <Follow item={item} W={W} H={H} cx={cx} cy={cy} rx={w / 2 / k / W} ry={h / 2 / k / H} />
           </Wheel>

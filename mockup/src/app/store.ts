@@ -20,6 +20,8 @@ interface App {
   draft: Draft | null;
   look: Look;
   searching: boolean;
+  /** Why the key pressed last did nothing, for as long as it is said. */
+  refused: string;
   /** The thing the page has in hand: the row that is picked, or the page's own thing. */
   hand: Ref | null;
   /** The share of the right column each pane takes, and the ones folded to their head. */
@@ -114,7 +116,7 @@ export const namesNow = (): Names => names;
 export const keep = (): void => { const { here, program, past, ahead } = useApp.getState(); made.set(keyOf(here), { program, past, ahead }); };
 
 export const useApp = create<App>(() => ({}) as App);
-const fresh = { chat: undefined, stepped: 0, asking: "", picking: false, canvas: FRESH, draft: null, look: WHOLE, searching: false };
+const fresh = { chat: undefined, stepped: 0, asking: "", picking: false, canvas: FRESH, draft: null, look: WHOLE, searching: false, refused: "" };
 /** An image is first seen whole, at the fit the last one was seen at. What was in hand on the last one is let go of. */
 const opened = ({ look, canvas }: App, from: Here, to: Here) => (from.page === to.page && from.of === to.of ? {} : { look: { ...WHOLE, fit: look.fit }, draft: null, canvas: { ...canvas, also: [], editing: null } });
 

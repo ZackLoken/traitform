@@ -15,7 +15,7 @@ import { boundsOf } from "../canvas/geometry";
 import { canMove } from "../canvas/hand";
 import { acceptHeight, notRead, rejectHeight } from "../canvas/heights";
 import type { Tool } from "../canvas/state";
-import { front, goToItem, heldTo, paint, pickTool } from "../canvas/view";
+import { front, goToItem, heldTo, openWaiting, paint, pickTool } from "../canvas/view";
 import { relink, retry } from "../forms/fix";
 import { changedOf } from "../forms/plan";
 import { allBack, canRestore, restored, takenOut } from "../forms/project";
@@ -158,7 +158,8 @@ function annotate({ p, here, on }: At): void {
 function review({ p, here, on }: At): void {
   const q = on?.kind === "proposals" ? offeredIn(p, on.id).images[0] : undefined;
   const w = queueOf(p).find((x) => (here.of ? x.image === here.of : true) && (here.find ? x.why === here.find : true));
-  if (here.page === "annotate/queue" || q) goToItem({ page: "annotate/image", of: q ?? w?.image, subject: w?.subject });
+  if (q) goToItem({ page: "annotate/image", of: q, subject: w?.subject });
+  else if (here.page === "annotate/queue" && w) openWaiting(w, here.find);
   else go({ page: "annotate/queue" });
 }
 function changes({ p, here, on }: At): void {

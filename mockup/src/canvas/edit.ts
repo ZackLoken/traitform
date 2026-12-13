@@ -1,8 +1,8 @@
 import { act } from "../app/act";
 import { go, turn, useApp } from "../app/store";
-import { answersOn, askedOf, type Area, areasOf, inArea, type Raster, type Capture, type Edited, type Flag, type Image, imageAt, imageId, index, isOpen, type Item, type Labeling, openFlag, type Point, type Program, ref, type Ruling, type Shape, type Subject, subjectName, wholeValue } from "../program";
+import { answersOn, askedOf, type Area, areasOf, inArea, type Raster, type Capture, type Edited, type Flag, type Image, imageAt, imageId, index, isOpen, type Item, type Labeling, openFlag, type Point, type Program, queueOf, ref, type Ruling, type Shape, type Subject, subjectName, wholeValue } from "../program";
 import { areaOf, around, type At, cutBy } from "./geometry";
-import { type Front, front, heldTo, paint, pickTool } from "./view";
+import { type Front, front, heldTo, openWaiting, paint, pickTool } from "./view";
 
 /** What a person's hand changes on an image. Each is one change, written over the image's own labels. */
 
@@ -48,6 +48,9 @@ export function draw(...at: At[]): void {
 /** A proposal or a prediction as the label it becomes. */
 const taken = (p: Program, x: Shape, more: Partial<Shape> = {}): Shape => ({ ...x, layer: "labels", review: ruling("Accepted", p), ...more });
 
+/** Who changed a shape that someone else made. */
+const touched = (p: Program, x: Shape): Partial<Shape> => (x.by === p.me && !x.edited ? {} : { edited: { by: p.me ?? "", on: p.today } });
+
 /** The next item nobody has ruled on, after one, in its own layer first. */
 function after(f: Front, from: Item): string {
   const held = heldTo(f, useApp.getState().canvas.only).filter((y) => isOpen(y) && y.x.id !== from.x.id);
@@ -62,7 +65,7 @@ export function reshape(id: string, more: Partial<Pick<Shape, "at" | "value" | "
   const { p } = f;
   const own = item.layer.kind === "labels";
   const onward = isOpen(item) && more.value !== undefined ? after(f, item) : null;
-  const mark = item.x.by === p.me && !item.x.edited ? {} : { edited: { by: p.me ?? "", on: p.today } };
+  const mark = touched(p, item.x);
   const next: Shape = own ? { ...item.x, ...more, ...mark, review: item.x.by === "agent" ? (item.x.review ?? ruling("Accepted", p)) : item.x.review } : taken(p, item.x, { ...more, ...mark });
   change(f, more.at || more.plant ? "Changed a label on" : "Changed a value on", { labels: own ? labelsOf(f).map((x) => (x.id === id ? next : x)) : [...labelsOf(f), next], ...(own ? {} : { ruled: { [id]: ruling("Accepted", p) } }) });
   paint({ editing: null });
@@ -123,11 +126,13 @@ export function rate(value: string, ruled?: Edited["ruled"]): void {
   const f = front();
   if (!f) return;
   if (askedOf(f.p, f.image, f.s)) { answer(f, value); return; }
+  const settling = f.p.labelings.some((l) => answersFor(l, f));
+  if (!ruled && !settling && isCompleted(f) && f.items.some((y) => y.layer.kind === "labels" && y.x.value === value && !isOpen(y))) return;
   act((n) => (n === 1 ? `Gave ${f.s.values.find((v) => v.id === value)?.name} to` : `Rated ${n} images, the last one`), ref("image", f.image.id), (p) => {
     const more = over(f, { whole: value, ruled });
     return { ...more, labelings: settled(more.labelings ?? p.labelings, f) };
   }, `rated ${f.s.id}`);
-  if (f.p.labelings.some((l) => answersFor(l, f))) nextDiffering(f);
+  if (settling) nextDiffering(f);
 }
 const answersFor = (l: Labeling, f: Front): boolean => l.capture === f.c.id && l.subject === f.s.id && l.images.slice(0, l.second?.open ?? 0).includes(f.image.i);
 /** Settle an image on one of two people's answers, or every image they still differ on. */
@@ -208,7 +213,7 @@ export function cut(a: Point, b: Point): boolean {
   const parts = x?.at.polygon && cutBy(x.at.polygon, a, b);
   if (!f || !x || !parts) return false;
   const [one, two] = parts.sort((m, n) => areaOf({ polygon: n }) - areaOf({ polygon: m }));
-  const base = { ...taken(f.p, x), edited: { by: f.p.me ?? "", on: f.p.today } };
+  const base: Shape = f.item?.layer.kind === "labels" ? { ...x, ...touched(f.p, x) } : { ...taken(f.p, x), ...touched(f.p, x) };
   change(f, "Cut a label on", { labels: [...labelsOf(f).filter((y) => y.id !== x.id), { ...base, at: { polygon: one } }, { ...base, id: newId(f), at: { polygon: two } }], ...(f.item?.layer.kind === "labels" ? {} : { ruled: { [x.id]: ruling("Accepted", f.p) } }) });
   return true;
 }
@@ -254,17 +259,27 @@ export function complete(): void {
     const labelings = (more.labelings ?? p.labelings).map((x) => { if (x.capture !== c.id || x.subject !== s.id || (l && at >= 0 && at < l.completed)) return x; const images = x.images.filter((i) => i !== image.i); images.splice(x.completed, 0, image.i); return { ...x, images, completed: x.completed + 1 }; });
     return { ...more, labelings };
   }, `completed ${s.id}`);
+  const { here, program } = useApp.getState();
+  if (here.by === "queue") {
+    const all = queueOf(program).filter((x) => !here.find || x.why === here.find);
+    const was = queueOf(p).filter((x) => !here.find || x.why === here.find);
+    const from = was.findIndex((x) => x.image === image.id && x.subject === s.id);
+    const onward = [...was.slice(from + 1), ...was.slice(0, Math.max(0, from))].find((x) => all.some((y) => y.image === x.image && y.subject === x.subject));
+    if (onward) openWaiting(onward, here.find); else go({ page: "annotate/queue" });
+    return;
+  }
   const left = l ? l.images.slice(l.completed).filter((i) => i !== image.i) : [];
   const next = left.find((i) => i > image.i) ?? left[0] ?? (image.i + 1 < c.count ? image.i + 1 : undefined);
   if (next !== undefined) go({ page: "annotate/image", of: imageId(c.id, next), subject: s.id });
 }
 
-/** Flag the item in hand, or the image where there is none. */
+/** Flag the item in hand, or the image where there is none, and wait for the question. */
 export function flag(): void {
   const f = front();
   if (!f) return;
   const one: Flag = { id: `g${f.p.flags.length + 1}`, image: f.image.id, subject: f.s.id, shape: f.item?.x.id ?? null, text: "", by: f.p.me ?? "", on: f.p.today };
   act(f.item ? `Flagged item ${f.item.n} on` : "Flagged", ref("image", f.image.id), (p) => ({ flags: [one, ...p.flags] }));
+  requestAnimationFrame(() => document.querySelector<HTMLInputElement>(`[data-flag="${one.id}"]`)?.focus());
 }
 /** The flag on the item in hand, or on the image where there is none. */
 export const flagHere = (f: Front | null): Flag | undefined => (f ? (f.item ? openFlag(f.p, f.item.x.id) : f.p.flags.find((x) => x.image === f.image.id && !x.shape && !x.resolved)) : undefined);

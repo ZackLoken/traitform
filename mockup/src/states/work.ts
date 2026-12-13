@@ -61,7 +61,7 @@ export function canvas(p: Program, here: Here, v: View): State[] {
   return [
     ...all, st("Capture date/how many are completed", { n: [done, c.count] }),
     ...when(n, n > 1 ? "Label/many" : "Label/one", { n }), ...when(l && at < l.completed && l.changedSince?.includes(image.i), "Completed/changed"),
-    ...when(l && at >= 0 && at < l.completed && !l.changedSince?.includes(image.i) && (!mine || n), "Completed/one"), ...when(!l || at >= l.completed || (mine && !n), "Completed/none"),
+    ...when(l && at >= 0 && at < l.completed && !l.changedSince?.includes(image.i) && (!mine || n), "Completed/one"), ...when(!n && (mine || !l || at < 0 || at >= l.completed), "Completed/none"),
     ...when(open === 1, "Proposal/one", { n: 1 }), ...when(!proposals.length && others, "Proposal/not_found", { n: others }, { go: { page: "annotate/queue" } }),
     ...proposals.map((q) => { const set = p.proposals.find((x) => x.id === q.id); return st("Proposal/same_name", { name: personName(p, set?.by ?? ""), date: day(set?.on ?? TODAY) }, { on: ref("proposals", q.id), title: true }); }),
     ...many(p.flags.filter((f) => f.image === image.id && !f.resolved).length, "Flag/one"),

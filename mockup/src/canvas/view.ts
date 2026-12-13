@@ -1,6 +1,6 @@
 import type { Here, To } from "../app/here";
 import { go, turn, useApp } from "../app/store";
-import { type Capture, type Image, imageOf, index, isOpen, type Item, itemAt, itemsIn, type Layer, layersOn, openFlag, personName, type Program, type Subject } from "../program";
+import { type Capture, type Image, imageOf, index, isOpen, type Item, itemAt, itemsIn, type Layer, layersOn, openFlag, personName, type Program, type Subject, type Waiting } from "../program";
 import { firstImage, subjectOn, viewOf } from "../states";
 import type { Canvas, Draft, Tool } from "./state";
 
@@ -53,6 +53,8 @@ export function goToItem(to: To): void {
   const open = f?.items.find((y) => y.x.id === to.at) ?? f?.items.find(isOpen) ?? f?.items.find((y) => openFlag(f.p, y.x.id));
   if (open && useApp.getState().here.page === "annotate/image") turn({ at: open.x.id }, true);
 }
+/** Open an image that waits for review. Completing it goes on to the next that waits. */
+export const openWaiting = (w: Waiting, why?: string): void => goToItem({ page: "annotate/image", of: w.image, subject: w.subject, by: "queue", find: why });
 export const hold = (draft: Draft | null): void => useApp.setState({ draft });
 export const pickTool = (tool: Tool): void => useApp.setState(({ canvas }) => ({ draft: null, canvas: { ...canvas, tool } }));
 export const paint = (more: Partial<Canvas>): void => useApp.setState(({ canvas }) => ({ canvas: { ...canvas, ...more } }));

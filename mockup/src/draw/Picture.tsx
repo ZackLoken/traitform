@@ -49,7 +49,7 @@ export function Drawing({ id, wide }: { id: string; wide: number }) {
 }
 
 /** One image as a picture that fills its box. A click opens it, with the subject that is said of it. */
-export function Picture({ id, wide = 320, className = "", children, opens = true, whole, subject }: { id: string; subject?: string; wide?: number; className?: string; children?: ReactNode; opens?: boolean; whole?: boolean }) {
+export function Picture({ id, wide = 320, className = "", children, opens = true, whole, subject, onOpen }: { onOpen?: () => void; id: string; subject?: string; wide?: number; className?: string; children?: ReactNode; opens?: boolean; whole?: boolean }) {
   const p = useApp((s) => s.program);
   const image = imageOf(p, id);
   const c = index(p).capture.get(image?.capture ?? "");
@@ -64,7 +64,7 @@ export function Picture({ id, wide = 320, className = "", children, opens = true
     </>
   );
   const cls = `picture ${whole ? "whole" : ""} ${className}`;
-  return opens ? <button type="button" className={cls} aria-label={image.name} data-picture={id} onClick={(e) => { e.stopPropagation(); go({ page: "annotate/image", of: id, subject }); }}>{inside}</button> : <span className={cls} data-picture={id}>{inside}</span>;
+  return opens ? <button type="button" className={cls} aria-label={image.name} data-picture={id} onClick={(e) => { e.stopPropagation(); if (onOpen) onOpen(); else go({ page: "annotate/image", of: id, subject }); }}>{inside}</button> : <span className={cls} data-picture={id}>{inside}</span>;
 }
 
 const points = (all: Point[]): string => all.map((x) => x.join(",")).join(" ");

@@ -16,13 +16,22 @@ function onKey(e: KeyboardEvent): void {
   const key = `${e.ctrlKey || e.metaKey ? "ctrl+" : ""}${e.altKey ? "alt+" : ""}${e.key.toLowerCase()}`;
   const held = e.target instanceof HTMLElement && e.target.matches("button, a") && (e.key === "Enter" || e.key === " ");
   if (e.defaultPrevented || (typedIn(e.target) && (!e.ctrlKey || key === "ctrl+z" || key === "ctrl+y")) || held) return;
+  if (useApp.getState().refused) useApp.setState({ refused: "" });
   if (key === "escape") { if (stepOut()) e.preventDefault(); return; }
   if (useApp.getState().here.page === "annotate/image" && drawnBy(key)) { e.preventDefault(); return; }
   const here = pageRow(useApp.getState().here.page).acts.filter(isCommand);
   const name = [...here, ...ANYWHERE].find((x) => (COMMANDS[x] as Command).keys?.includes(key));
   if (!name || isHidden(name, atNow())) return;
   e.preventDefault();
-  if (!whyNot(name, atNow())) (COMMANDS[name] as Command).run?.(atNow());
+  const why = whyNot(name, atNow());
+  if (why) refuse(why); else (COMMANDS[name] as Command).run?.(atNow());
+}
+/** Say for a moment why a key did nothing. */
+let told = 0;
+function refuse(why: string): void {
+  useApp.setState({ refused: why });
+  clearTimeout(told);
+  told = window.setTimeout(() => useApp.setState({ refused: "" }), 2500);
 }
 
 /** The keys of what is being drawn, and the digits, which give a value. */

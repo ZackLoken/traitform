@@ -28,6 +28,7 @@ function Plant({ r, o }: { r: Raster; o: Orchard }) {
   const { p, here, states } = useAll();
   const tool = useApp((s) => s.canvas.tool);
   const kind = useApp((s) => s.canvas.kind);
+  const refused = useApp((s) => s.refused);
   const [lines, setDrag] = useState<{ top: number; ground: number } | null>(null);
   const id = treeIn(p, r, here.at);
   const thin = tooFew(p, id);
@@ -56,7 +57,7 @@ function Plant({ r, o }: { r: Raster; o: Orchard }) {
           <div className="tools" data-tools><div>
             <Command name="Move top" look="icon" /><Command name="Move ground" look="icon" />{points && <Command name="Cut" look="icon" />}
             {points && r.here && <Menu label="Classify points" command="Classify points">{(close) => [...CLASSES, ["This plant", MINE, ""] as const].map(([name, k]) => <MenuItem key={name} name={name} checked={tool === "Classify points" && kind === k} onPick={() => { close(); paint({ tool: "Classify points", kind: k }); }} />)}</Menu>}
-          </div></div>{HINTS[tool] && <span className="hint">{HINTS[tool]}</span>}</>)}
+          </div></div>{(refused || HINTS[tool]) && <span className="hint" role="status">{refused || HINTS[tool]}</span>}</>)}
         {view("Slice", null, (w, h) => (r.here ? <Slice w={w} h={h} s={s} lines={now} said={thin && !set && !lines ? "No height" : unread && !lines ? "" : said} unseen={unseen ? "Ground read from around it" : null} put={tool === "Move top" ? "top" : tool === "Move ground" ? "ground" : null} onDrag={setDrag} onDrop={(to) => { setDrag(null); setLines(to.top, to.ground); if (tool.startsWith("Move")) paint({ tool: "Select" }); }} onBox={boxed("slice")} /> : null))}
         {view("From above", `${(s.wide * 2).toFixed(1)} m wide`, (w, h) => (r.here ? <Above w={w} h={h} s={s} cut={set?.cut} onCut={tool === "Cut" ? cutOff : undefined} onBox={boxed("above")} /> : null))}
         {view("Orchard", <Name of={ref("orchard", o.id)} />, () => <Field orchard={o} lit={lit} color={(y) => (y.id === id ? "#fff" : p.heights.has(`${y.id}/${year}`) ? HUES[2] : HUES[0])} onPick={(y) => turn({ at: y.id }, true)} />)}

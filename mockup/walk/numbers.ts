@@ -45,11 +45,11 @@ export async function numbers(seat: Seat): Promise<Line[]> {
   /** What a plant has for a trait on its own page, in Results and on the map. */
   let compared = 0;
   const same = async (trait: string, name: string, year: number, plant: string): Promise<string | null> => {
-    await seat.go({ page: "results/trait", of: trait, at: plant, years: [year] });
-    const there = await seat.page.evaluate((x) => { const row = document.querySelector<HTMLElement>(`[data-page] .table [data-row="${x}"]`); const heads = [...document.querySelectorAll<HTMLElement>("[data-page] .table [role=columnheader]")].map((y) => y.innerText.trim()); const i = heads.findIndex((y) => /^(Value|\d{4})$/.test(y)); return row && i >= 0 ? row.querySelectorAll<HTMLElement>("[role=cell]")[i].innerText : null; }, plant);
+    await seat.go({ page: "results/trait", of: trait, by: "plant", at: plant, years: [year] });
+    const there = await seat.page.evaluate((x) => { const row = document.querySelector<HTMLElement>(`[data-page] .table [data-row="${x}"]`); const heads = [...document.querySelectorAll<HTMLElement>("[data-page] .table [role=columnheader]")].map((y) => y.innerText.trim()); const i = heads.findIndex((y) => /^(Value|Middle|\d{4})$/.test(y)); return row && i >= 0 ? row.querySelectorAll<HTMLElement>("[role=cell]")[i].innerText : null; }, plant);
     if (there === null) return null;
     await seat.go({ page: "project/plant", of: plant });
-    const own = await seat.page.evaluate(([x, y]) => { const heads = [...document.querySelectorAll<HTMLElement>("[data-page] .values [role=columnheader]")].map((z) => z.innerText.trim()); const i = heads.indexOf(y); const row = [...document.querySelectorAll<HTMLElement>("[data-page] .values [data-row]")].find((z) => z.dataset.row === x); return row && i >= 0 ? row.querySelectorAll<HTMLElement>("[role=cell]")[i].innerText : null; }, [trait, String(year)]);
+    const own = await seat.page.evaluate(([x, y]) => { const heads = [...document.querySelectorAll<HTMLElement>("[data-page] .values [role=columnheader]")].map((z) => z.innerText.trim()); const i = heads.indexOf(y); const row = [...document.querySelectorAll<HTMLElement>("[data-page] .values [data-row]")].find((z) => z.dataset.row === x); return row && i >= 0 ? row.querySelectorAll<HTMLElement>("[role=cell]")[i].innerText.split("\n")[0] : null; }, [trait, String(year)]);
     const orchard = await seat.page.evaluate((x) => window.mockup.app.getState().program.plants.find((z) => z.id === x)?.orchard, plant);
     await seat.go({ page: "project/orchard", of: orchard, by: `trait:${trait}`, at: plant, years: [year] });
     const map = after(await text(seat, "[data-panel]"), "Shown");
@@ -65,11 +65,18 @@ export async function numbers(seat: Seat): Promise<Line[]> {
   for (const x of some) { const wrong = await same(x.trait, x.name, x.year, x.plant); if (wrong) values.push(wrong); }
   if (some.length) line("the value of a plant, in Results, on its page and on the map", compared * 2 >= some.length ? values : [`${compared} of ${some.length} could be compared`]);
 
-  const height = some.find((x) => x.trait.includes("height") || /height/i.test(x.name));
-  const cloud = height && await seat.page.evaluate((x) => { const p = window.mockup.app.getState().program; const o = p.plants.find((y) => y.id === x)?.orchard; return p.rasters.find((r) => r.kind === "Point cloud" && r.here && r.orchard === o)?.id; }, height.plant);
-  if (height && cloud) {
+  const height = await seat.page.evaluate(() => {
+    const p = window.mockup.app.getState().program;
+    for (const t of p.traits.filter((x) => x.kind === "3D size" && x.unit === "m")) for (const r of p.rasters.filter((x) => x.kind === "Point cloud" && x.here)) {
+      const year = Number(r.day.slice(0, 4));
+      const plant = window.mockup.valued(t.id, year).find((x) => p.plants.find((y) => y.id === x)?.orchard === r.orchard);
+      if (plant) return { trait: t.id, name: t.name, year, plant, cloud: r.id };
+    }
+    return null;
+  });
+  if (height) {
     const me = person(seat);
-    await me.open({ page: "annotate/cloud", of: cloud, at: height.plant });
+    await me.open({ page: "annotate/cloud", of: height.cloud, at: height.plant });
     const grip = await seat.page.locator("[data-grip=top]").boundingBox();
     if (grip) {
       const [x, y] = [grip.x + grip.width / 2, grip.y + grip.height / 2];
