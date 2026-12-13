@@ -179,7 +179,7 @@ const WALKS: Path[] = [
     ["polygons", async ({ me, seat }) => { const n = await seat.page.evaluate(() => window.mockup.front()?.layers[0].shapes.length ?? 0); await me.give("Freehand"); await me.drag([300, 300], [420, 300], [420, 420], [300, 420], [300, 300]); me.holds("no polygon was drawn", await seat.page.evaluate(() => window.mockup.front()?.layers[0].shapes.length ?? 0) === n + 1); }],
     ["a run, and its error against the reference", async (at) => { const model = await run(at, "nut-size"); await used(at, model, "nut-size"); const said = await judge(at); at.me.holds(`it says ${said.slice(0, 90)}`, /within 1.5 mm|off/.test(said)); }],
     ["not validated; more of them labeled; validated", async (at) => { const { me, seat } = at; if (!/(^|[^t]) ?Validated/.test((await seat.page.locator("[data-page]").innerText()).replace(/Not validated/g, ""))) { await me.give("Analyze errors");
-      const left = await seat.ask((p) => { const l = p.labelings.filter((x) => x.subject === "nut").slice(-1)[0]; return l.images.slice(l.completed).map((i) => `${l.capture}-${i}`); });
+      const left = await seat.ask((p) => { const l = p.labelings.filter((x) => x.subject === "nut" && x.completed < x.images.length).slice(-1)[0]; return l.images.slice(l.completed).map((i) => `${l.capture}-${i}`); });
       for (const of of left) { await me.open({ page: "annotate/image", of, subject: "nut" }); await me.key("Enter"); if (await seat.page.locator("[role=dialog]").count()) await me.choose(/Accept all/); }
       const model = await run(at, "nut-size"); await used(at, model, "nut-size"); await judge(at); } await me.see("Validated for"); }],
     ["accessions in order, and which to keep", async ({ me, seat }) => {

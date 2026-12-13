@@ -51,7 +51,7 @@ const mixedTraits = (seat: Seat) => seat.ask((p) => {
   const both = (s: string | null) => ["box", "polygon"].every((x) => p.labelings.some((l) => l.subject === s && l.shape === x && l.completed));
   const now = (t: { id: string }) => p.methods.find((m) => m.trait === t.id && m.state === "in use");
   const all = p.traits.filter((t) => both(t.subject));
-  return { measured: all.find((t) => now(t)?.shape === "polygon")?.id, keyed: all.find((t) => now(t)?.shape === "point")?.id, bare: all.find((t) => !now(t))?.id };
+  return { measured: all.find((t) => now(t)?.shape === "polygon" && !p.subjects.find((s) => s.id === t.subject)?.points?.length)?.id, keyed: all.find((t) => !!now(t) && !!p.subjects.find((s) => s.id === t.subject)?.points?.length)?.id, bare: all.find((t) => !now(t))?.id };
 });
 
 /** The keypoints of each item on the image in hand, in the order they were marked. */
@@ -112,7 +112,7 @@ export const MAKING: Record<string, Doing> = {
     me.holds(`Make polygons is not the way offered for a trait measured from the polygons, but ${was.first}`, was.first === "Make polygons");
     me.holds("Make polygons does not carry the count of boxes", !!was.count && was.words.startsWith(`${was.count} boxes`));
     me.holds("Use boxes does not say what would no longer be measured", /measured from the polygons/.test(was.tip));
-    const label = await seat.ask((p) => { const l = p.labelings.find((x) => x.shape === "box" && x.completed && p.traits.some((t) => t.subject === x.subject && p.methods.some((m) => m.trait === t.id && m.state === "in use" && m.shape === "polygon"))); return l && { key: `${l.capture}-${l.images[0] + 1}/${l.subject}`, capture: l.capture, i: l.images[0], subject: l.subject }; });
+    const label = await seat.ask((p) => { const s = p.traits.find((t) => t.id === new URLSearchParams(location.search).get("of"))?.subject; const l = p.labelings.find((x) => x.shape === "box" && x.completed && x.subject === s); return l && { key: `${l.capture}-${l.images[0] + 1}/${l.subject}`, capture: l.capture, i: l.images[0], subject: l.subject }; });
     const before = label && await seat.page.evaluate((x) => window.mockup.app.getState().program.edited.get(x.key)?.labels ?? null, label);
     await me.give("Make polygons", ".mixed"); await me.give("Accept all", ".mixed");
     const after = await mixedOf(seat, to.of);

@@ -44,7 +44,7 @@ export async function feel(seat: Seat): Promise<Line[]> {
     let worst = 0;
     for (const [dx, dy] of [[9, 4], [23, 11], [41, 30], [36, 22]] as Dot[]) {
       await page.mouse.move(a + dx, b + dy); await seat.settle();
-      const [x0, y0] = await page.evaluate(() => { const g = document.querySelector('.stage-in [data-shape].on, .stage-in .on[data-shape]') ?? document.querySelectorAll(".stage-in svg")[1].querySelector("[data-shape]"); const r = g?.getBoundingClientRect(); return r ? [r.x + r.width / 2, r.y + r.height / 2] : [0, 0]; });
+      const [x0, y0] = await page.evaluate(() => { const g = document.querySelector('.stage-in [data-shape].on, .stage-in .on[data-shape]') ?? document.querySelectorAll(".stage-in svg")[1].querySelector("[data-shape]"); const r = (g?.querySelector(":scope > polygon, :scope > rect, :scope > circle") ?? g)?.getBoundingClientRect(); return r ? [r.x + r.width / 2, r.y + r.height / 2] : [0, 0]; });
       const [cx, cy] = s.at(was.mid);
       worst = Math.max(worst, Math.hypot(x0 - cx - dx, y0 - cy - dy));
     }

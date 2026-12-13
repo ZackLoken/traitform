@@ -64,7 +64,7 @@ export function cannotTeach(p: Program, s: Subject, task: Task): string | null {
 /** The task a new run is best given, and why. */
 export function suggestTask(p: Program, s: Subject): { task: Task; why: string } {
   const t = leadTrait(p, s.id);
-  const wished = taskOf(shapeOf(p, s), t?.kind);
+  const wished = s.points?.length ? "keypoints" : taskOf(shapeOf(p, s), t?.kind);
   const order: Task[] = [wished, "segmentation", "detection", "keypoints", taskOf("whole image", t?.kind)];
   const task = order.find((x) => !cannotTeach(p, s, x)) ?? wished;
   const n = teaching(p, s.id, task).toLocaleString("en-US");
