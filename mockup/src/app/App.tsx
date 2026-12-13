@@ -3,8 +3,7 @@ import { useLayoutEffect, useMemo } from "react";
 
 import { type Command as Act, type CommandName, COMMANDS, isCommand, isHidden, whyNot } from "../commands/registry";
 import { pageRow } from "../design";
-import { isCompleted, unruled } from "../canvas/edit";
-import { front } from "../canvas/view";
+import { completedNow } from "../canvas/edit";
 import { day, nameOf, personName, queueOf, ref, shared, yearsOf } from "../program";
 import { Page } from "../pages";
 import { problemsOf } from "../states";
@@ -201,7 +200,7 @@ function ThinRow() {
                   {(close) => rest.map((x) => { const Icon = COMMANDS[x].icon; const why = whyNot(x, at); return <MenuItem key={x} name={x} icon={<Icon className="i" />} keys={keysOf(x)} why={why} onPick={() => { close(); (COMMANDS[x] as { run?: (a: typeof at) => void }).run?.(at); }} />; })}
                 </Menu>
               )}
-              {main_ && (main_ === "Complete" && (() => { const f = front(); return !!f && isCompleted(f) && !unruled(f).length; })() ? <Command name={main_}>{say("Completed/one")}</Command> : <Command name={main_} look="main" />)}
+              {main_ && (main_ === "Complete" && completedNow() ? <Command name={main_}>{say("Completed/one")}</Command> : <Command name={main_} look="main" />)}
             </div>
           );
         }}

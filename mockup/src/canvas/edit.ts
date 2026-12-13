@@ -307,6 +307,8 @@ export function isCompleted({ p, c, image, s }: Front): boolean {
   return !!l && at >= 0 && at < l.completed && !l.byAgent.includes(image.i);
 }
 /** What the agent offers or wrote on an image and nobody has ruled on. A model's predictions are no offer: they stay whether or not the image is done. */
+/** Whether the image on the canvas stands completed, with nothing on it left to decide. */
+export const completedNow = (): boolean => { const f = front(); return !!f && isCompleted(f) && !unruled(f).length; };
 export const unruled = (f: Front): Item[] => f.items.filter((y) => isOpen(y) && (y.layer.kind === "labels" || y.layer.kind === "proposals"));
 /** Say the image is done and go on to the next one that is not. Where something still waits for a person it asks once what becomes of all of it. */
 export function complete(all?: Ruling["what"]): void {

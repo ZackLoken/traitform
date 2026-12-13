@@ -1,4 +1,4 @@
-import { type CSSProperties, type KeyboardEvent, type ReactNode, type UIEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, Fragment, type KeyboardEvent, type ReactNode, type UIEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { go, turn, useApp } from "../app/store";
 import { index, nameOf, pageOf, type Program, type Ref, same, sourceOf, usedBy } from "../program";
@@ -149,7 +149,7 @@ export function List<T>({ label, rows, refOf, states, columns, first = label, on
     ...before,
     { name: first, get: (x) => { const s = of(x).filter((y) => y.title); return s.length ? s.map((y) => <Says key={y.key} s={y} plain />) : <Name of={refOf(x)} />; } },
     ...columns,
-    ...(told ? [{ name: "Status", get: (x: T) => <span className={`told ${tight ? "stacked" : ""}`}>{of(x).filter((s) => !s.title).map((s, i) => <Says key={`${s.key}${i}`} s={s} short />)}</span> }] : []),
+    ...(told ? [{ name: "Status", get: (x: T) => <span className={`told ${tight ? "stacked" : ""}`}>{of(x).filter((s) => !s.title).map((s, i) => <Fragment key={`${s.key}${i}`}>{i > 0 && <span className="told-sep" aria-hidden="true">.</span>}<Says s={s} short /></Fragment>)}</span> }] : []),
   ];
   return <Table label={label} rows={rows} columns={all} keyOf={(x) => refOf(x).id} hand={hand} onHand={onHand ?? ((x) => turn({ of: refOf(x).id }, true))} onOpen={(x) => go(pageOf(p, refOf(x)))} tall={tall ?? (tight ? 66 : undefined)} />;
 }

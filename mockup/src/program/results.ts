@@ -79,6 +79,8 @@ export function measure(p: Program, t: Trait, c: Capture, image: Image, model: M
 }
 
 const NO_IMAGE = "No image";
+/** The blank of a plant some of whose images are being labeled and not completed yet. */
+export const NOT_COMPLETED = "Images not completed";
 /** Why an image cannot be used, or null when it can. */
 function unfit(p: Program, t: Trait, image: Image): string | null {
   if (image.note.removed) return NO_IMAGE;
@@ -100,6 +102,7 @@ function fromImages(p: Program, t: Trait, m: Method, plant: Plant, year: number,
       if (bad) { reasons.push(bad); continue; }
       if (image.plants.length && !image.plants.includes(plant.id)) { reasons.push(NO_IMAGE); continue; }
       const done = m.how === "people" ? isLabeled(p, t, imageId(capture.id, i)) : i < (read.get(capture.id) ?? 0);
+      if (!done && m.how === "people" && openOf(p, t.subject).has(imageId(capture.id, i))) return { n: null, images: 0, blank: NOT_COMPLETED };
       if (!done) { reasons.push("No inference yet"); continue; }
       const n = measure(p, t, capture, { ...image, plants: [plant.id] }, model, m);
       if (n === null) { reasons.push(model ? "None predicted" : "Nothing to measure"); continue; }
@@ -123,6 +126,9 @@ export function seenValue(p: Program, t: Trait, m: Method, plant: Plant, year: n
 }
 
 /** Whether a person, or the agent, has completed an image for the trait's subject. */
+/** The images in a labeling of a subject that are not completed yet. */
+export const openOf = (p: Program, subject: string | null): Set<string> =>
+  once(p, `open/${subject}`, () => new Set(p.labelings.filter((l) => l.subject === subject).flatMap((l) => l.images.slice(l.completed).map((i) => imageId(l.capture, i)))));
 const isLabeled = (p: Program, t: Trait, image: string): boolean =>
   once(p, `labeled/${t.subject}`, () => new Set(p.labelings.filter((l) => l.subject === t.subject).flatMap((l) => l.images.slice(0, l.completed).map((i) => imageId(l.capture, i))))).has(image);
 

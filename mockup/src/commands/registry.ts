@@ -11,7 +11,7 @@ import type { Here, To } from "../app/here";
 import { act, redo, undo } from "../app/act";
 import { answer, isWorking, newChat, stopAgent, tell } from "../app/agent";
 import { ask, back, go, openProject, pane, PANE, turn, useApp } from "../app/store";
-import { accept, acceptAll, acceptInBoxes, complete, makePolygons, skipKeypoint, toggleOccluded, flag, flagHere, merge, nextLayer, picked, reject, remove, resolveFlag, settle, unruled } from "../canvas/edit";
+import { accept, acceptAll, acceptInBoxes, complete, completedNow, makePolygons, skipKeypoint, toggleOccluded, flag, flagHere, merge, nextLayer, picked, reject, remove, resolveFlag, settle, unruled } from "../canvas/edit";
 import { boundsOf } from "../canvas/geometry";
 import { canMove } from "../canvas/hand";
 import { acceptHeight, notRead, rejectHeight } from "../canvas/heights";
@@ -234,7 +234,7 @@ export const COMMANDS = {
   "Next image": { icon: ChevronRight, keys: ["arrowright"], why: oneImage, run: step(1) },
   "Previous item": { icon: ChevronUp, keys: ["arrowup"], why: noItems, run: item(-1) },
   "Next item": { icon: ChevronDown, keys: ["arrowdown"], why: noItems, run: item(1) },
-  Complete: { icon: CircleCheck, keys: ["enter"], why: (at) => ((oneImage(at) ?? shut() ?? (unrated(at)))), run: () => complete() },
+  Complete: { icon: CircleCheck, keys: ["enter"], tip: () => (completedNow() ? "Set this image back to not completed" : null), why: (at) => ((oneImage(at) ?? shut() ?? (unrated(at)))), run: () => complete() },
   Flag: { icon: Flag, keys: ["c"], why: (at) => oneImage(at) ?? (flagHere(front()) ? "It has a flag" : null), run: flag },
   "Resolve flag": { icon: FlagOff, hidden: noFlag, why: () => (flagHere(front()) ? null : "The selected item has no flag"), run: resolveFlag },
   "Previous flag": { icon: FlagTriangleLeft, hidden: noFlag, run: flagged(-1) },

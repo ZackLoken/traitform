@@ -12,6 +12,7 @@ import { Link, Name, Says, Shot, Who, TraitOf, Command } from "../ui/said";
 import { count, several } from "../words";
 import { Empty, Marks, useAll } from "./kit";
 import { Both, sayMinutes, ModelTrust } from "./training";
+import { Trust } from "./traits";
 
 export const capturesOf = (p: Program, x: Inference): Capture[] => x.captures.flatMap((id) => index(p).capture.get(id) ?? []);
 const orchardsOf = (p: Program, x: Inference): string[] => [...new Set(capturesOf(p, x).map((c) => c.orchard))];
@@ -116,7 +117,7 @@ export function Predictions() {
   const m = index(p).model.get(x.model) as Model;
   const s = index(p).subject.get(m.subject) as Subject;
   const late = latestOf(p, x, 6);
-  const trust = (y: Inference) => orchardsOf(p, y).map((o) => { const k = standingOf(p, y.trait, o, v.years.slice(-1)[0]); return <span key={o} className="told"><Name of={ref("orchard", o)}>{orchardName(p, o)}</Name><Link to={k.evaluation ? { page: "results/evaluation", of: k.evaluation.id } : undefined} className={k.state === "validated" ? "good" : "faint"}>{k.state === "validated" ? "Validated" : "Not validated"}</Link></span>; });
+  const trust = (y: Inference) => orchardsOf(p, y).map((o) => { const t = index(p).trait.get(y.trait); const k = standingOf(p, y.trait, o, v.years.slice(-1)[0]); return <span key={o} className="told">{t && k.evaluation ? <Trust p={p} t={t} orchard={o} year={v.years.slice(-1)[0]} /> : <><Name of={ref("orchard", o)}>{orchardName(p, o)}</Name><span className="faint">Not validated</span></>}</span>; });
   return (
     <div className="two even">
       <div className="col">

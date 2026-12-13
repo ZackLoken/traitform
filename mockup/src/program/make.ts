@@ -45,6 +45,8 @@ export function smallProgram(names: Names): Program {
   const size = SIZES.small;
   const base = emptyProgram("small", names);
   const on = "2026-07-21";
+  // Made up for the mockup: how many leaf images are completed so far.
+  const leavesDone = 560;
   const named = names.crops.find((c) => c.id === names.smallTraits[0].crop);
   if (!named) throw new Error("The small program's traits are of a crop that has no name");
   const field = plantField(names, [cropOf(named, null, false)], [{
@@ -58,13 +60,9 @@ export function smallProgram(names: Names): Program {
     dataset: "d1", orchard: "o1", day: on, scene: "leaf", camera: "k1", by: "p1", match: "file name",
     plants: field.plants, sides: size.images / size.plots,
   }, 0);
-  const again = captureOf({
-    dataset: "d1", orchard: "o1", day: "2026-09-08", scene: "leaf", camera: "k1", by: "p1", match: "file name",
-    plants: field.plants, sides: size.images / size.plots,
-  }, 1);
   const p: Program = {
-    ...base, ...field, subjects, traits, captures: [c, again],
-    projects: [{ ...base.projects[0], crops: [named.name], orchards: 1, images: c.count + again.count }],
+    ...base, ...field, subjects, traits, captures: [c],
+    projects: [{ ...base.projects[0], crops: [named.name], orchards: 1, images: c.count }],
     cameras: [cameraOf("k1", names.cameras.phone, [3200, 2400])],
     datasets: [datasetOf("d1", names.datasets.small[0], "This computer", [named.id], later(on, 1))],
     methods: traits.map((t, i) => methodOf(t, names.smallTraits[i], [], subjects, null, 1, { by: "p1", on: "2026-07-14" })),
@@ -77,9 +75,9 @@ export function smallProgram(names: Names): Program {
       ],
     }],
     files: [{ id: "f1", name: "plots.csv", folder: "Tables", kind: "table", size: 9, on: "2026-07-14", here: true, by: "p1" }],
-    events: [{ id: "e1", on: "2026-08-03", text: [`${c.count} images completed. `, ref("result", traits[0].id), " updated."], isNew: true }],
+    events: [{ id: "e1", on: "2026-08-03", text: [`${leavesDone} images completed. `, ref("result", traits[0].id), " updated."], isNew: true }],
   };
   const [leaf, blade] = subjects;
-  p.labelings = [labeled(p, c, leaf, c.count, "p1", "2026-08-03"), labeled(p, c, blade, 24, "p1", "2026-08-10", { completed: 17 })];
+  p.labelings = [labeled(p, c, leaf, c.count, "p1", "2026-08-03", { completed: leavesDone }), labeled(p, c, blade, 24, "p1", "2026-08-10", { completed: 17 })];
   return p;
 }

@@ -69,9 +69,9 @@ type Yearly = PlantValue & { year: number };
 function trustColumns(p: Program, t: Trait): Column<Yearly>[] {
   const of = (y: Yearly) => standingOf(p, t.id, y.plant.orchard, y.year);
   return [
-    { name: "Evaluation", get: (y) => TRUST[of(y).state] },
+    { name: "Validated", get: (y) => TRUST[of(y).state] },
     { name: "Tolerance", get: () => sayTolerance(t) },
-    { name: "Within tolerance", get: (y) => { const e = of(y).evaluation; if (!e) return ""; const j = judged(p, e); return `${j.within} of ${j.of}, ${coversOf(p, e)}`; } },
+    { name: "Evaluation", get: (y) => { const e = of(y).evaluation; if (!e) return ""; const j = judged(p, e); return <Name of={ref("evaluation", e.id)}>{`${j.within} of ${j.of} plants within tolerance, ${coversOf(p, e)}`}</Name>; } },
   ];
 }
 

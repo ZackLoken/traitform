@@ -7,7 +7,7 @@ import { painter, sayAt, Share, Spread } from "../draw/charts";
 import { Points, Slice, useStand } from "../draw/Cloud";
 import { Field } from "../draw/Field";
 import { between, levelsOf, sayTolerance, type Capture, type Day, day, type Evaluation, imageAt, imageId, imagesOfPlant, index, judged, measure, type Method, methodNow, modelName, orchardName, type Plant, type PlantValue, type Program, type Raster, ref, type Reference, resultOf, sayValue, standingOf, type Trait, whereOf, withTrait, yearOf, yearsMeasured, yearsOf, grows, cropOn } from "../program";
-import { ofPage, ofThing, stepOf } from "../states";
+import { ofPage, ofThing, stepOf, yearOfResult } from "../states";
 import { Big, Filtered, Head, List, needsFirst, Panel, Row, Sized, Table, useHand } from "../ui/parts";
 import { Command, Link, Name, Needs, Says } from "../ui/said";
 import { count } from "../words";
@@ -17,12 +17,12 @@ export const GIVES: Record<Trait["kind"], string> = Object.fromEntries(KINDS) as
 const HOW: Record<Method["how"], string> = { people: "By people, from images", model: "With a model", points: "From a point cloud or height model", traits: "From other traits", custom: "Custom steps", field: "From the field" };
 export const howOf = (p: Program, t: Trait) => { const m = methodNow(p, t.id); return m ? HOW[m.how] : "No method yet"; };
 /** The orchards and the year an evaluation is of. */
-export const coversOf = (p: Program, e: Evaluation): string => `${e.orchards.map((o) => orchardName(p, o)).join(", ")}, ${e.year}`;
+export const coversOf = (p: Program, e: Evaluation): string => `${e.orchards.map((o) => orchardName(p, o)).join(" and ")}, ${e.year}`;
 /** A trait's own kind and unit, as its page names them under its name. */
 export function kindLine(p: Program, t: Trait): string {
   const unit = t.unit && t.unit !== "%" ? `, ${t.unit}` : "";
   switch (t.kind) {
-    case "rating": return `Rating, 1 to ${levelsOf(p, t).length}`;
+    case "rating": return `Level, 1 to ${levelsOf(p, t).length}`;
     case "height or volume": return `${t.unit === "m" ? "Height" : "Volume"}${unit}`;
     case "size": return `Size${unit}`;
     case "count": return `Count${unit}`;
@@ -35,16 +35,16 @@ export function kindLine(p: Program, t: Trait): string {
 }
 /** How far a trait's numbers can be trusted, in a word or two for each standing. */
 export const TRUST = { validated: "Validated", "not validated": "Not validated", "not evaluated": "Not evaluated", "by people": "By people", reference: "Reference", none: "" } as const;
-/** How far a trait's numbers can be trusted, in one or two words. Where the page is of no one year, it says what it is validated for. */
+/** How far a trait's numbers can be trusted, with the orchards and the year of the evaluation it rests on where there is one. */
 export function Trust({ p, t, orchard, year }: { p: Program; t: Trait; orchard?: string; year?: number }) {
   const s = standingOf(p, t.id, orchard, year);
   const words = TRUST[s.state];
   const cls = { validated: "good", "not validated": "warn", "not evaluated": "soft", "by people": "soft", reference: "soft", none: "" }[s.state];
-  return <Link to={s.evaluation ? { page: "results/evaluation", of: s.evaluation.id } : undefined} className={cls}>{s.evaluation && year === undefined ? `${words} for ${coversOf(p, s.evaluation)}` : s.evaluation ? `${words}, ${year}` : words}</Link>;
+  return <Link to={s.evaluation ? { page: "results/evaluation", of: s.evaluation.id } : undefined} className={cls}>{s.evaluation ? `${words} for ${coversOf(p, s.evaluation)}` : words}</Link>;
 }
 
 export function Traits() {
-  const { p, here, states } = useAll();
+  const { p, here, states, v } = useAll();
   const { crop, subject } = index(p);
   const only = here.of && crop.has(here.of) ? here.of : here.by;
   const rows = needsFirst(p.traits.filter((t) => !only || t.crop === only), states, (t) => ref("trait", t.id));
@@ -62,12 +62,12 @@ export function Traits() {
         <Needs all={p.crops.flatMap((c) => ofThing(states, ref("crop", c.id)))} />
         {spare && <Table<(typeof unused)[number]> label="In the plant database" rows={unused.filter((x) => !only || x.crop === only)} keyOf={(x) => `${x.crop}/${x.name}`} columns={[{ name: "Trait", get: (x) => x.name }, { name: "Crop", get: (x) => crop.get(x.crop)?.name }, { name: "Plant database", get: (x) => x.from }, { name: " ", get: (x) => <button type="button" className="cmd small" onClick={() => { const got = withTrait(p, namesNow(), x, p.today); act("Added", ref("trait", got.id), () => got.more); go({ page: "project/trait", of: got.id }); }}>Use it here</button> }]} />}
         {!spare && <List<Trait> label="Trait" rows={rows} refOf={(x) => ref("trait", x.id)} states={states} hand={t?.id} onHand={(x) => turn({ of: x.id, by: only }, true)} columns={[
-          ...(p.crops.length > 1 ? [{ name: "Crop", get: (x: Trait) => crop.get(x.crop)?.name }] : []), { name: "Gives", get: (x) => kindLine(p, x) }, { name: "Measured", get: (x) => howOf(p, x) }, { name: "Result", get: (x) => <Trust p={p} t={x} /> },
+          ...(p.crops.length > 1 ? [{ name: "Crop", get: (x: Trait) => crop.get(x.crop)?.name }] : []), { name: "Gives", get: (x) => kindLine(p, x) }, { name: "Measured", get: (x) => howOf(p, x) }, { name: "Result", get: (x) => <Trust p={p} t={x} year={yearOfResult(p, x, v)} /> },
         ]} />}
       </div>
       {t && !spare && (
         <Panel of={ref("trait", t.id)} title={<Name of={ref("trait", t.id)} />}>
-          {(() => { const c = crop.get(t.crop); return c?.database ? <Row name="Crop"><Name of={ref("crop", c.id)} />{", in "}<Name of={ref("database", c.database)} /></Row> : null; })()}
+          {(() => { const c = crop.get(t.crop); return c ? <><Row name="Crop"><Name of={ref("crop", c.id)} /></Row>{c.database && <Row name="Plant database"><Name of={ref("database", c.database)} /></Row>}</> : null; })()}
           <p className="means">{t.means}</p>
           <Next step={stepOf(p, t)} />
           {s && <Values s={s} most={10} className="small" />}

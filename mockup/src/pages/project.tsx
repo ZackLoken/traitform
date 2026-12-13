@@ -7,7 +7,7 @@ import { Field, HUES, Key, Ramp, SIDE_HUES } from "../draw/Field";
 import { Marks as LabelMarks, Next } from "./kit";
 import { Picture } from "../draw/Picture";
 import { sourceOf, type Accession, type Capture, captureYear, day, empties, type Family, imageAt, imageId, imagesOfPlant, index, nameOf, personName, type Orchard, orchardName, type Plant, plantImages, plantsFor, plotName, projectNow, type Program, type ProjectRow, ref, resultOf, runsOf, sayValue, sideOf, SIDES, someOf, type Trait, yearOf, yearsOf, cropOn, grows, learnsOf, spansOf } from "../program";
-import { imagesIn, lost, measuredIn, ofThing, problemsOf, rasterStates, type State, yearOfResult, firstStep, viewOf } from "../states";
+import { imagesIn, lost, ofThing, problemsOf, rasterStates, type State, statesOn, yearOfResult, firstStep, viewOf } from "../states";
 import { Bar, Chain, type Column, Filtered, Head, List, needsFirst, Panel, Row, Table, useHand } from "../ui/parts";
 import { Command, Link, Name, Says } from "../ui/said";
 import { Menu, MenuItem } from "../ui/Menu";
@@ -53,7 +53,7 @@ function readIn(p: Program, c: Capture): number {
 }
 
 export function Overview() {
-  const { p, v, states } = useAll();
+  const { p, v, here, states } = useAll();
   useHand(null);
   const { orchard } = index(p);
   const pictures = p.captures.length > 0 || p.rasters.length > 0;
@@ -110,7 +110,7 @@ export function Overview() {
         {running.length > 0 && <Section name="Running">{running.map((x) => <div key={x.of.id} className="run-row"><Name of={x.of} /><i>{Math.round(x.share * 100)}%</i><Bar share={x.share} /></div>)}</Section>}
         {fresh.length > 0 && <Section name="Completed">{fresh.map((e) => <div key={e.id} className="event"><span>{e.text.map((x, i) => (typeof x === "string" ? x : <Name key={i} of={x} />))}</span><i>{day(e.on)}</i></div>)}</Section>}
         {next && <Section name="Next capture"><div className="run-row"><Name of={ref("plan", next.id)}>{orchard.get(next.orchard)?.name}</Name><i>{day(next.day)}</i></div></Section>}
-        {!p.capturePlans.length && p.traits.length > 0 && <Section name="Traits">{p.traits.map((t) => <div key={t.id} className="run-row"><Name of={ref("trait", t.id)} /><i>{measuredIn(p, t, v) ? `${count(measuredIn(p, t, v))} plants with a value` : "No results"}</i></div>)}</Section>}
+        {!p.capturePlans.length && p.traits.length > 0 && <Section name="Traits">{p.traits.map((t) => { const told = statesOn(p, { ...here, page: "results/trait", of: t.id }); const one = told.find((s) => s.key === "Result/one"); const open = told.find((s) => s.key === "Result/images not completed"); return <div key={t.id} className="run-row"><Name of={ref("trait", t.id)} /><i>{one ? <Says s={one} plain /> : "No results"}</i>{open && <span className="run-under"><Says s={open} plain /></span>}</div>; })}</Section>}
       </aside>
     </div>
   );

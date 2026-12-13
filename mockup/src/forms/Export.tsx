@@ -14,10 +14,10 @@ import { count, several } from "../words";
 
 type What = "result" | "labels" | "predictions" | "selections" | "plan" | "project";
 const LAID: Record<What, Way<string>[]> = {
-  result: [{ id: "plant", name: "By plant", about: "A table file, a value for each plant" }, { id: "accession", name: "By accession", about: "A table file, the median of the plants of each accession" }],
-  labels: [{ id: "coco", name: "COCO", about: "One file of the items of every image, their classes and polygons or boxes" }, { id: "yolo", name: "YOLO", about: "A text file for each image" }, { id: "table", name: "Table", about: "A table file, an item to a line" }],
-  predictions: [{ id: "coco", name: "COCO", about: "One file of the predictions of every image" }, { id: "yolo", name: "YOLO", about: "A text file for each image" }, { id: "table", name: "Table", about: "A table file, a prediction to a line" }],
-  selections: [{ id: "table", name: "Table", about: "A table file, each selected plant with its mark and note" }], plan: [{ id: "table", name: "Table", about: "A table file, the plants to capture" }],
+  result: [{ id: "plant", name: "By plant", about: "A CSV table, a value for each plant" }, { id: "accession", name: "By accession", about: "A CSV table, the median of the plants of each accession" }],
+  labels: [{ id: "coco", name: "COCO", about: "One file of the items of every image, their classes and polygons or boxes" }, { id: "yolo", name: "YOLO", about: "A text file for each image" }, { id: "table", name: "Table", about: "A CSV table, an item to a line" }],
+  predictions: [{ id: "coco", name: "COCO", about: "One file of the predictions of every image" }, { id: "yolo", name: "YOLO", about: "A text file for each image" }, { id: "table", name: "Table", about: "A CSV table, a prediction to a line" }],
+  selections: [{ id: "table", name: "Table", about: "A CSV table, each selected plant with its mark and note" }], plan: [{ id: "table", name: "Table", about: "A CSV table, the plants to capture" }],
   project: [{ id: "whole", name: "Without the images", about: "A folder of its plants, traits, labels, results and files" }, { id: "images", name: "With its images", about: "The same folder, with every image in it" }],
 };
 const FROM_PAGE: [string, What][] = [["annotate", "labels"], ["inference", "predictions"], ["results/selections", "selections"], ["project/capture", "plan"], ["project/overview", "project"], ["project/settings", "project"]];
@@ -54,7 +54,7 @@ export function Export() {
   const marks = p.selections.filter((z) => v.ids.has(index(p).plant.get(z.plant)?.orchard ?? ""));
   const plans = p.capturePlans.filter((x) => v.ids.has(x.orchard)).sort((a, b) => +(here.about === `plan:${b.id}`) - +(here.about === `plan:${a.id}`));
   const all: Way<What>[] = [
-    { id: "result", name: "Results", about: "The value of each plant for others to use, with whether it is validated, its tolerance and its evaluation", why: traits.length ? null : "No results yet" }, { id: "labels", name: "Labels", about: "The labels of each image with their classes", why: labels ? null : "No labels yet" }, ...(p.models.length ? [{ id: "predictions" as const, name: "Predictions", about: "The predictions of each image, marked as not validated", why: reads.length ? null : "No predictions yet" }] : []),
+    { id: "result", name: "Results", about: "Each plant's value, with whether it is validated, its tolerance and its evaluation", why: traits.length ? null : "No results yet" }, { id: "labels", name: "Labels", about: "The labels of each image with their classes", why: labels ? null : "No labels yet" }, ...(p.models.length ? [{ id: "predictions" as const, name: "Predictions", about: "The predictions of each image, marked as not validated", why: reads.length ? null : "No predictions yet" }] : []),
     ...(p.selections.length ? [{ id: "selections" as const, name: "Selections", about: "Each selected plant with its mark and note", why: marks.length ? null : "None in these orchards" }] : []), ...(p.capturePlans.length ? [{ id: "plan" as const, name: "Capture plan", about: "Which plants to capture, where and when", why: plans.length ? null : "None in these orchards" }] : []), { id: "project", name: "The project", about: "Its plants, traits, labels, results and files" },
   ];
   const places: Way<typeof to>[] = [
