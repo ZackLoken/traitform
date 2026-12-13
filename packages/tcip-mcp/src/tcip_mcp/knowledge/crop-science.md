@@ -5,10 +5,11 @@ description: "Cross-cutting domain context for TCIP's six perennial tree-crop br
 
 # Crop science: cross-cutting domain context
 
-General ground for phenotyping the Savanna Institute's six perennial tree crops. This is
-the shared context; per-crop detail lives in the per-crop documents, each served under its crop's
-name, and bloom-milestone math in the `phenology` document. The recurring question: given the
-physics of the sensor, can this trait even be observed, and if so, at what perspective?
+General ground for phenotyping the six perennial tree crops of TCIP, the Tree Crop Improvement
+Program of the Savanna Institute's Research Department. This is the shared context; per-crop detail
+lives in the per-crop documents, each served under its crop's name, and bloom-milestone math in the
+`phenology` document. The recurring question: given the physics of the sensor, can this trait even
+be observed, and if so, at what perspective?
 
 ## The six crops at a glance
 
