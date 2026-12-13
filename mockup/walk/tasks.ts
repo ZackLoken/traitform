@@ -17,7 +17,7 @@ async function stop({ me, seat }: At, to: To, step: string): Promise<never> {
   await me.open(to);
   const said = await seat.page.evaluate((x) => {
     const b = [...document.querySelectorAll<HTMLElement>(`[data-command="${x}"]`)].find((y) => y.getClientRects().length);
-    return b ? { why: b.dataset.why ?? "", words: document.querySelector<HTMLElement>(".empty, .none-yet, .needs")?.innerText.replace(/\s+/g, " ") ?? document.querySelector<HTMLElement>(".page")?.innerText.slice(0, 60) ?? "" } : null;
+    return b ? { why: b.dataset.why ?? "", words: document.querySelector<HTMLElement>(".empty, .none-yet, .needs")?.innerText.replace(/\s+/g, " ") ?? document.querySelector<HTMLElement>(".page")?.innerText.replace(/\s+/g, " ") ?? "" } : null;
   }, step);
   me.holds(`${to.page} gives no ${step}`, !!said);
   me.holds(`${step} cannot act: ${said?.why}`, !said?.why);
