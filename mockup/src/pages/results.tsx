@@ -63,6 +63,16 @@ function gathers(p: Program, t: Trait): Line["kind"][] {
 export const sayMid = (p: Program, t: Trait, n: number, year: number): string => (t.kind === "date" ? sayAt(p, t, Math.round(n), year) : t.kind === "presence" ? `${Math.round(n * 100)}%` : sayValue(p, t, { n }));
 const BY = { accession: "Accessions", family: "Families", plant: "Plants" };
 
+/** What a result's export carries beside each value: whether its method is validated for the plant's orchard and year, the tolerance, and the evaluation behind it. */
+export function trustColumns(p: Program, t: Trait, year: number): Column<PlantValue>[] {
+  const of = (y: PlantValue) => standingOf(p, t.id, y.plant.orchard, year);
+  return [
+    { name: "Validated", get: (y) => ({ validated: "Yes", "not validated": "No", "not evaluated": "Not evaluated", "by people": "By people", reference: "Reference", none: "" })[of(y).state] },
+    { name: "Tolerance", get: () => (t.allowed ? sayGap(t, t.allowed) : "") },
+    { name: "Evaluation", get: (y) => { const e = of(y).evaluation; if (!e) return ""; const j = judged(p, e); return `${j.within} of ${j.of} within ${t.allowed ? sayGap(t, t.allowed) : "one level"}`; } },
+  ];
+}
+
 export function Result_() {
   const { p, here, v, states } = useAll();
   const t = index(p).trait.get(here.of as string) as Trait;
@@ -274,7 +284,8 @@ export function Exports() {
             {read && <Row name="Predictions"><Link to={{ page: "inference/predictions", of: read.id }}>{nameOf(p, ref("inference", read.id))}</Link></Row>}
             {t?.subject && <Row name="Labels"><Link to={{ page: "annotate/labels", subject: t.subject }}>{nameOf(p, ref("subject", t.subject))}</Link></Row>}
           </>; })()}
-          <div className="sheet"><Table<PlantValue> label={x.name} rows={values} keyOf={(y) => y.plant.id} columns={[{ name: "Plant", get: (y) => <Name of={ref("plant", y.plant.id)} /> }, { name: t.name, n: true, get: (y) => <span className={x.changed?.includes(y.plant.id) ? "warn" : ""}>{sayValue(p, t, y)}</span> }]} /></div>
+          <div className="sheet"><Table<PlantValue> label={x.name} rows={values} keyOf={(y) => y.plant.id} columns={[{ name: "Plant", get: (y) => <Name of={ref("plant", y.plant.id)} /> }, { name: t.name, n: true, get: (y) => <span className={x.changed?.includes(y.plant.id) ? "warn" : ""}>{sayValue(p, t, y)}</span> },
+            ...trustColumns(p, t, year)]} /></div>
         </Panel>
       )}
     </div>

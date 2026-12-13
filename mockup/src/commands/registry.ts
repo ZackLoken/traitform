@@ -255,7 +255,7 @@ export const COMMANDS = {
   "Previous plant": { icon: ChevronLeft, keys: ["arrowleft"], run: plants(-1) },
   "Next plant": { icon: ChevronRight, keys: ["arrowright"], run: plants(1) },
   Import: { icon: FileInput, run: asks("Import") },
-  Export: { icon: Download, why: ({ p, here }) => (here.page.startsWith("results") && firstStep(p) ? "No results yet" : null), run: ({ p, here, on }) => { const t = on?.kind === "export" ? p.exports.find((x) => x.id === on.id)?.of : on?.kind === "trait" ? ref("result", on.id) : on; ask("Export", t && ["result", "plan"].includes(t.kind) ? [t] : here.page.startsWith("results/") && here.page !== "results/selections" ? [firstResult(p, here)] : []); } },
+  Export: { icon: Download, why: ({ p, here }) => (here.page.startsWith("results") && firstStep(p) ? "No results yet" : null), run: ({ p, here, on }) => { const t = on?.kind === "export" ? p.exports.find((x) => x.id === on.id)?.of : on?.kind === "trait" ? ref("result", on.id) : on; ask("Export", t && ["result", "plan"].includes(t.kind) ? [t] : ["results/trait", "project/trait"].includes(here.page) && here.of ? [ref("result", here.of)] : here.page.startsWith("results/") && here.page !== "results/selections" ? [firstResult(p, here)] : []); } },
   Retry: { icon: RefreshCw, hidden: ({ p, here, on }) => !toRetry(p, on, here), run: ({ p, here, on }) => toRetry(p, on, here)?.() },
   Relink: { icon: FolderSearch, hidden: (at) => !movedOf(at.p, linkOf(at)), run: (at) => { const on = linkOf(at); if (on && index(at.p).dataset.get(on.id)?.moved) relink(at.p, on); else ask("Relink", on ? [on] : []); } },
   "Match plants": { icon: Locate, why: ({ p }) => (!p.captures.length ? "No images added" : !p.plants.length ? "No plants added" : null), run: asks("Match plants") },
