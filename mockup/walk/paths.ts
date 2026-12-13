@@ -101,7 +101,7 @@ const WALKS: Path[] = [
       }
       me.holds("the two are not laid side by side", await seat.ask((p) => p.labelings[0].second?.differ) === 1);
     }],
-    ["where they differ, settled", async ({ me, row, seat }) => { await row("Review queue"); await me.see("1 image labeled differently"); await me.give("Review"); await me.see("Ben Ortiz"); await me.give("Use this answer"); me.holds("it is still open", await seat.ask((p) => p.labelings[0].second?.open) === 0); }],
+    ["where they differ, settled", async ({ me, row, seat }) => { await row("Review queue"); await me.see(/1 disagreements?/); await me.give("Review"); await me.see("Ben Ortiz"); await me.give("Use this answer"); me.holds("it is still open", await seat.ask((p) => p.labelings[0].second?.open) === 0); }],
     ["a value for each plant that was rated", async (at) => { await at.place("Project"); await at.row("Traits"); await at.me.click("[data-page] [data-to='project/trait']"); await (values(4, "")[1] as (x: At) => Promise<void>)(at); }],
     ["a plant that died, marked", async ({ me, row, seat }) => { await row("Orchards"); const f = await seat.page.locator("[data-page] canvas[data-field]").boundingBox() as { x: number; y: number; width: number; height: number }; await seat.page.mouse.click(f.x + f.width * 0.525, f.y + f.height * 0.42); await seat.settle(); const at = (await now(seat)).at ?? (await now(seat)).of; me.holds("a click on the field picked no plant", !!at); await me.give("Set status"); await me.choose("Dead"); await me.click("[data-day]:not(.other):not([aria-disabled])"); me.holds("none is dead", await seat.ask((p) => p.plants.filter((x) => x.state === "dead").length) === 1); }],
     toFile,
@@ -253,7 +253,7 @@ const WALKS: Path[] = [
         await me.open({ page: "results/trait", of: t }); if (!await seat.page.locator('.thin [data-command="Compare"]:not([data-why])').count()) continue;
         await me.give("Compare"); const way = seat.page.locator('.chips button:text-is("Orchards")'); if (!await way.count()) continue;
         await way.click(); await seat.settle();
-        if (/No accession in both/.test(await seat.page.locator("[data-page]").innerText())) { await me.see("Families that moved most"); return; }
+        if (/No accession in both/.test(await seat.page.locator("[data-page]").innerText())) { await me.see("Families that changed most"); return; }
       }
       me.holds("every two orchards share an accession", false);
     }],

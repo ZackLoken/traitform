@@ -184,8 +184,8 @@ function changes({ p, here, on }: At): void {
 }
 /** The runs that left nothing: the one a command stands beside, the one whose page it is, or every one. */
 const emptyHere = (p: Program, here: Here, on: Ref | null | undefined, beside?: boolean) => empties(p).filter((r) => (beside ? r.id === on?.id : here.page === "training/run" ? r.id === here.of : here.page === "training/runs"));
-/** What Relink acts on: the thing it stands beside, or the cloud whose page it is. */
-const linkOf = ({ on, here }: At): Ref | null => on ?? (here.page === "annotate/cloud" && here.of ? ref("raster", here.of) : null);
+/** What Relink acts on: the thing it stands beside where that moved, or else the cloud whose page it is. */
+const linkOf = ({ p, on, here }: At): Ref | null => (movedOf(p, on) || here.page !== "annotate/cloud" || !here.of ? (on ?? null) : ref("raster", here.of));
 /** Whether a thing is not where it was, so that it can be linked to its new place. */
 function movedOf(p: Program, on: Ref | null | undefined): boolean {
   switch (on?.kind) {
