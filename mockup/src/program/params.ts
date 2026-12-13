@@ -68,7 +68,7 @@ export function suggestTask(p: Program, s: Subject): { task: Task; why: string }
   const task = order.find((x) => !cannotTeach(p, s, x)) ?? wished;
   const n = teaching(p, s.id, task).toLocaleString("en-US");
   const gives = t ? `${t.name} is ${{ date: "a date", percent: "a percent", size: "a size", count: "a count", rating: "a level", category: "a class", presence: "yes or no", "height or volume": "a height or volume", number: "a number", "from other traits": "a number", "from the field": "a number" }[t.kind]}. ` : "";
-  return { task, why: `${gives}${n} images with ${finds(task) ? manyOf(shapeOf(p, s)) : "a value"}` };
+  return { task, why: `${gives}${n} labeled images` };
 }
 
 const px = (n: string): string => `${n} px`;

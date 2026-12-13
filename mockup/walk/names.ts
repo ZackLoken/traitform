@@ -25,7 +25,7 @@ function textsHere(): string[] {
     if (root.getClientRects().length || root.matches("[role=dialog], [role=menu]")) out.push(...root.innerText.split(/[\n\t]/));
   }
   for (const el of document.querySelectorAll("svg text, svg title")) if (!strip?.contains(el)) out.push(el.textContent ?? "");
-  for (const el of document.querySelectorAll("[aria-label], [placeholder], [title], [data-tip], [data-why]")) for (const x of ["aria-label", "placeholder", "title", "data-tip", "data-why"]) out.push(el.getAttribute(x) ?? "");
+  for (const el of document.querySelectorAll("[aria-label], [placeholder], [title], [data-tip], [data-why]")) for (const x of ["aria-label", "placeholder", "title", "data-tip", "data-why"]) out.push(...(el.getAttribute(x) ?? "").split(/\s{2,}/));
   return [...new Set(out.map((x) => x.replace(/\s+/g, " ").trim()).filter((x) => /[A-Za-z]/.test(x)))];
 }
 
