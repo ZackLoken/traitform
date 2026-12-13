@@ -1,13 +1,14 @@
 import { isWhole, taskOf, shapeOf, TASKS } from "./tasks";
 import type { To } from "../app/here";
 import { type Day, day, later } from "./dates";
-import { cameraOf, datasetOf, imageId } from "./images";
+import { cameraOf, datasetOf, imageAt, imageId } from "./images";
+import { shapesOn } from "./shapes";
 import { cropOn, grows, index, methodNow } from "./look-up";
 import { methodOf, subjectsOf, traitsOf } from "./meaning";
 import type { Names } from "./names";
 import { seedOf, spread } from "./rand";
 import { byPlot, newAccessions, newOrchard, waiting } from "./grow";
-import { orchardName, withCrop } from "./things";
+import { nameOf, orchardName, withCrop } from "./things";
 import type { Capture, Orchard, Plant, Program, Raster, Ref, Scene, Trait } from "./types";
 import { ref } from "./types";
 
@@ -143,6 +144,28 @@ function positions(p: Program): Offer[] {
   }];
 }
 
+/** Labels brought in over labels already there: each item paired with the one where it lies. A pair is kept as one label with the polygon; what only the file has, and a pair that is not sure, waits for a person among proposals. */
+function labelsOver(p: Program): Offer[] {
+  const l = p.labelings.find((x) => x.shape !== "whole image" && x.completed > 8 && index(p).capture.has(x.capture));
+  const c = l && index(p).capture.get(l.capture);
+  const s = l && index(p).subject.get(l.subject);
+  if (!l || !c || !s) return [];
+  const images = l.images.slice(0, Math.min(20, l.completed));
+  const inProject = images.reduce((n, i) => n + shapesOn(p, c, imageAt(p, c, i), s).labels.length, 0);
+  const unsure = Math.round(inProject * 0.04);
+  const projectOnly = Math.round(inProject * 0.05);
+  const same = inProject - unsure - projectOnly;
+  const fileOnly = Math.round(inProject * 0.07);
+  return [{
+    id: "labels-over", name: "labels-reviewed.json", folder: false, about: "COCO, over labels already here", from: "computer", on: ["annotate/labels"],
+    finds: [{ words: `images of ${nameOf(p, ref("labeling", l.id))}`, n: images.length }, { words: "items in the file", n: same + unsure + fileOnly }, { words: "items in the project", n: inProject }, { words: "items the same in both, kept as one label with the polygon", n: same }, { words: "items only in the file, to review", n: fileOnly, wrong: true }, { words: "items only in the project, kept", n: projectOnly }, { words: "pairs not sure, to review", n: unsure, wrong: true }], asks: [],
+    take: () => ({
+      more: { labelings: p.labelings.map((x) => (x.id === l.id ? { ...x, versions: [...x.versions, { n: x.versions.length + 1, by: p.me ?? "", on: p.today, changed: same }] } : x)), proposals: [...p.proposals, { id: `q${p.proposals.length + 1}`, subject: s.id, capture: c.id, images, by: p.me ?? "", on: p.today, fresh: true }] },
+      of: ref("labeling", l.id), to: { page: "annotate/queue", find: "Proposals" },
+    }),
+  }];
+}
+
 function labelsFile(p: Program): Offer[] {
   const s = p.subjects.find((x) => !isWhole(p, x) && p.captures.some((c) => c.scene === x.scene));
   const c = s && (p.captures.find((x) => x.scene === s.scene && cropOn(p, x) === s.crop && !p.labelings.some((l) => l.capture === x.id && l.subject === s.id)) ?? p.captures.find((x) => x.scene === s.scene));
@@ -233,6 +256,6 @@ const notesFile = (p: Program): Offer => ({
 
 /** Everything there is to take in, what a page's own comes first. */
 export function offersFor(p: Program, names: Names, page: string): Offer[] {
-  const all = [photographs(p), flight(p), ...plantsTable(p), ...positions(p), ...labelsFile(p), measurements(p), ...models(p), notesFile(p), ...fromApp(p), ...fromProjects(p, names)];
+  const all = [photographs(p), flight(p), ...plantsTable(p), ...positions(p), ...labelsFile(p), ...labelsOver(p), measurements(p), ...models(p), notesFile(p), ...fromApp(p), ...fromProjects(p, names)];
   return all.map((x, i) => ({ x, i })).sort((a, b) => +b.x.on.includes(page) - +a.x.on.includes(page) || a.i - b.i).map(({ x }) => x);
 }

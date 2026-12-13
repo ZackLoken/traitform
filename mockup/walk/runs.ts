@@ -153,6 +153,18 @@ export const MAKING: Record<string, Doing> = {
         me.holds("Undo does not give the box back in one step", !!(await onCanvas()).find((z) => z.id === one.id)?.box);
       }
     }
+    await seat.startOver(); await me.open({ page: "annotate/labels", ask: "Import" });
+    const over = seat.page.locator("[role=dialog] [data-file=labels-over]");
+    if (await over.count()) {
+      await over.click(); await seat.settle();
+      const lines = await seat.page.locator("[role=dialog] .finds li").allInnerTexts();
+      const n = (words: string) => Number((lines.find((x) => x.includes(words)) ?? "").replace(/,/g, "").match(/^\d+/)?.[0] ?? NaN);
+      const [file, project, same, fileOnly, projectOnly, unsure] = ["items in the file", "items in the project", "the same in both", "only in the file", "only in the project", "not sure"].map(n);
+      me.holds(`the import's numbers do not add up: ${lines.join("; ")}`, file === same + fileOnly + unsure && project === same + projectOnly + unsure);
+      const [props, versions] = await seat.ask((p) => [p.proposals.length, p.labelings.reduce((k, l) => k + l.versions.length, 0)]);
+      await me.finish();
+      me.holds("what only the file has and the pairs not sure do not wait for a person, or the labels gained no version", await seat.ask((p) => p.proposals.length) === props + 1 && await seat.ask((p) => p.labelings.reduce((k, l) => k + l.versions.length, 0)) === versions + 1);
+    }
     for (const [of, what] of [[keyed, "a length taken from keypoints"], [bare, "a trait with no method"]] as const) {
       if (!of) continue;
       await seat.startOver(); await me.open({ page: "training/new", of });
