@@ -9,7 +9,7 @@ import { gone } from "./gone.ts";
 import { numbers } from "./numbers.ts";
 import { serve } from "./serve.ts";
 import { tasks } from "./tasks.ts";
-import { seat, type Setting } from "./window.ts";
+import { type Seat, seat, type Setting } from "./window.ts";
 
 /** Go through the application as a person would and say what holds. `npm run walk` goes through all of it, `npm run walk -- --only cells --program small` through a part, and `npm run walk -- --only tasks --task 1,23` through those tasks. */
 
@@ -57,20 +57,20 @@ try {
     const turned = new Map<string, Awaited<ReturnType<typeof refused>>>();
     const all = await Promise.all(programs.map(async (program) => {
       const own: Line[] = [];
-      const s = await seat(served, program, set, 1600);
-      if (only.has("cells")) own.push(...await guarded("cell", program, () => cells(s)));
-      if (only.has("pages")) own.push(...await guarded("page", program, () => ways(s)), ...await guarded("page", program, () => byLink(s, linked)));
-      if (only.has("counts")) own.push(...await guarded("count", program, () => counts(s)));
-      if (only.has("commands") || (only.has("tasks") && !task.length) || only.has("pages")) own.push(...await guarded("command", program, async () => { await commands(s, tried); return []; }));
-      if (only.has("tasks") && !task.length) own.push(...await notOffered(s, tried));
-      if (only.has("tasks") && program !== "first") own.push(...await guarded("task", program, () => tasks(s, task)));
-      if (only.has("paths")) own.push(...await guarded("path", program, () => paths(s)));
-      if (only.has("numbers") && program !== "first") { await s.startOver(); own.push(...await guarded("number", program, () => numbers(s))); }
-      if (only.has("feel") && program !== "first") own.push(...await guarded("feel", program, () => feel(s)));
-      if (only.has("gone") && program !== "first") own.push(...await guarded("gone", program, () => gone(s)));
-      if (only.has("refusals")) { await s.startOver(); turned.set(program, await refused(s, await textsOf(s, [...await views(s), ...await dialogs(s)]), asked.real, lineOf)); }
-      await s.close();
-      if (only.has("looks")) for (const wide of WIDTHS) { const t = await seat(served, program, set, wide); own.push(...await guarded("look", `${program} at ${wide}`, () => looks(t, wide))); await t.close(); }
+      const inside = program !== "first";
+      const come = async (kind: string, check: (s: Seat) => Promise<Line[]>, where = program, wide = 1600) => { const s = await seat(served, program, set, wide); own.push(...await guarded(kind, where, () => check(s))); await s.close(); };
+      if (only.has("cells")) await come("cell", cells);
+      if (only.has("pages")) { await come("page", ways); await come("page", (s) => byLink(s, linked)); }
+      if (only.has("counts")) await come("count", counts);
+      if (only.has("commands") || (only.has("tasks") && !task.length) || only.has("pages")) await come("command", async (s) => { await commands(s, tried); return []; });
+      if (only.has("tasks") && !task.length) await come("task", (s) => notOffered(s, tried));
+      if (only.has("tasks") && inside) await come("task", (s) => tasks(s, task));
+      if (only.has("paths")) await come("path", paths);
+      if (only.has("numbers") && inside) await come("number", numbers);
+      if (only.has("feel") && inside) await come("feel", feel);
+      if (only.has("gone") && inside) await come("gone", gone);
+      if (only.has("refusals")) await come("refusal", async (s) => { turned.set(program, await refused(s, await textsOf(s, [...await views(s), ...await dialogs(s)]), asked.real, lineOf)); return []; });
+      if (only.has("looks")) for (const wide of WIDTHS) await come("look", (s) => looks(s, wide), `${program} at ${wide}`, wide);
       return own;
     }));
     put(all.flat());
