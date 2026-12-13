@@ -130,10 +130,12 @@ const geometry = (shape: Drawn, x: Thing): Shape["at"] =>
       : shape === "box" ? { box: [x.x - x.w * 1.12, x.y - x.h * 1.06, x.w * 2.24, x.h * 2.12] }
         : { polygon: x.outline };
 
-/** A label's shape with its item's keypoints where the subject has them, spread along the item's own length: the first at its foot and the last at its top, as the item is turned. */
+/** A label's shape with its item's keypoints where the subject has them, spread along the item's longer side as it is turned: across a wide item from left to right, up a tall one from its foot to its top. */
 const withKeys = (s: Subject, x: Thing, at: Shape["at"]): Shape["at"] => {
   if (!s.points?.length) return at;
-  const [dx, dy] = [Math.sin(x.turn) * x.h, -Math.cos(x.turn) * x.h];
+  const wide = x.w > x.h;
+  const [ax, ay] = wide ? [Math.cos(x.turn) * x.w, Math.sin(x.turn) * x.w] : [Math.sin(x.turn) * x.h, -Math.cos(x.turn) * x.h];
+  const [dx, dy] = wide && ax < 0 ? [-ax, -ay] : [ax, ay];
   const [first, last]: Point[] = [[x.x - dx, x.y - dy], [x.x + dx, x.y + dy]];
   const hidden = noise(x.seed, 11) < 0.12;
   return { ...at, points: s.points.map((name, i) => ({ name, ...(hidden && i === 0 ? { occluded: true } : {}), at: [first[0] + ((last[0] - first[0]) * i) / Math.max(1, s.points!.length - 1), first[1] + ((last[1] - first[1]) * i) / Math.max(1, s.points!.length - 1)] as Point })) };

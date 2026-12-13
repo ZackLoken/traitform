@@ -112,14 +112,20 @@ export const MAKING: Record<string, Doing> = {
     me.holds(`Make polygons is not the way offered for a trait measured from the polygons, but ${was.first}`, was.first === "Make polygons");
     me.holds("Make polygons does not carry the count of boxes", !!was.count && was.words.startsWith(`${was.count} boxes`));
     me.holds("Use boxes does not say what would no longer be measured", /measured from the polygons/.test(was.tip));
-    const label = await seat.ask((p) => { const s = p.traits.find((t) => t.id === new URLSearchParams(location.search).get("of"))?.subject; const l = p.labelings.find((x) => x.shape === "box" && x.completed && x.subject === s); return l && { key: `${l.capture}-${l.images[0] + 1}/${l.subject}`, capture: l.capture, i: l.images[0], subject: l.subject }; });
-    const before = label && await seat.page.evaluate((x) => window.mockup.app.getState().program.edited.get(x.key)?.labels ?? null, label);
+    const label = await seat.ask((p) => { const s = p.traits.find((t) => t.id === new URLSearchParams(location.search).get("of"))?.subject; const l = p.labelings.find((x) => x.shape === "box" && x.completed && x.subject === s); return l && { page: "annotate/image", of: `${l.capture}-${l.images[0] + 1}`, subject: l.subject }; });
+    const onCanvas = () => seat.page.evaluate(() => window.mockup.front()?.layers.find((x) => x.kind === "labels")?.shapes.map((y) => ({ id: y.id, value: y.value, box: !!y.at.box, polygon: !!y.at.polygon })) ?? []);
+    if (label) await me.open(label);
+    const before = label ? await onCanvas() : [];
+    await me.open(to); await allowed(at); me.actions = 0;
     await me.give("Make polygons", ".mixed"); await me.give("Accept all", ".mixed");
     const after = await mixedOf(seat, to.of);
     me.holds("boxes are left after every proposed polygon was accepted", !/boxes and/.test(after.words));
     me.holds("the count of labels changed", after.labels === was.labels);
-    const turned = label && await seat.page.evaluate((x) => window.mockup.app.getState().program.edited.get(x.key)?.labels ?? [], label);
-    me.holds("a box did not become a polygon in the same label with its class", !!turned && turned.length > 0 && turned.every((y) => !!y.at.polygon && !y.at.box) && (!before || before.every((b) => turned.some((y) => y.id === b.id && y.value === b.value))));
+    const back = me.actions;
+    if (label) await me.open(label);
+    const turned = label ? await onCanvas() : [];
+    me.holds("a box did not become a polygon in the same label with its class, or the count of items changed", before.some((b) => b.box) && turned.length === before.length && turned.every((y) => y.polygon && !y.box) && before.every((b) => turned.some((y) => y.id === b.id && y.value === b.value)));
+    await me.open(to); me.actions = back;
     if (await seat.page.locator('.thin [data-command="Start training"][aria-disabled]').count()) { me.holds("Start training does not say why it cannot", !!await seat.page.locator('.thin [data-command="Start training"]').getAttribute("data-why")); throw new Stopped(`Start training cannot act: ${await seat.page.locator('.thin [data-command="Start training"]').getAttribute("data-why")}`); }
     await me.give("Start training");
     me.holds("the run is not a segmentation run", await seat.ask((p) => p.runs[p.runs.length - 1].task) === "segmentation");
