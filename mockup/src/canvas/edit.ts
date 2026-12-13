@@ -104,7 +104,9 @@ function nextDiffering(f: Front): void {
   const l = useApp.getState().program.labelings.find((x) => x.capture === f.c.id && x.subject === f.s.id);
   const left = l ? l.images.slice(0, l.second?.open ?? 0).sort((a, b) => a - b) : [];
   const next = left.find((i) => i > f.image.i) ?? left[0];
-  if (next !== undefined) go({ page: "annotate/image", of: imageId(f.c.id, next), subject: f.s.id });
+  const { by, find } = useApp.getState().here;
+  if (next !== undefined) go({ page: "annotate/image", of: imageId(f.c.id, next), subject: f.s.id, by, find });
+  else if (by === "queue") go({ page: "annotate/queue" });
 }
 /** Give one's own answer on an image someone else rated. With the last of them the two are laid side by side, those that differ first. */
 function answer(f: Front, value: string): void {
@@ -119,7 +121,9 @@ function answer(f: Front, value: string): void {
   const l = useApp.getState().program.labelings.find((x) => x.capture === f.c.id && x.subject === f.s.id);
   const left = l?.asked ? l.images.slice(0, l.asked.images).filter((i) => !l.asked?.said?.[i]).sort((a, b) => a - b) : [];
   const next = left.find((i) => i > f.image.i) ?? left[0];
-  if (next !== undefined) go({ page: "annotate/image", of: imageId(f.c.id, next), subject: f.s.id });
+  const { by, find } = useApp.getState().here;
+  if (next !== undefined) go({ page: "annotate/image", of: imageId(f.c.id, next), subject: f.s.id, by, find });
+  else if (by === "queue") go({ page: "annotate/queue" });
 }
 /** Name or rate the whole image, which completes it. */
 export function rate(value: string, ruled?: Edited["ruled"]): void {

@@ -49,7 +49,7 @@ export function PlanCapture() {
   const why = !all.length ? "No trait of this orchard is seen on images" : !traits.length ? "Pick a trait first" : !when ? "Pick the day first" : null;
   const save = done(() => {
     const one: CapturePlan = { id: `y${p.capturePlans.length + p.done.length + 1}`, orchard, day: when ?? p.today, traits, plants, sides: way.sides, far: way.far, from, by: p.me ?? "", on: p.today };
-    act("Planned a visit:", ref("plan", one.id), (q) => ({ capturePlans: [...q.capturePlans, one] }));
+    act("Planned a visit:", ref("plan", one.id), (q) => ({ capturePlans: [...q.capturePlans, one].sort((a, b) => a.day.localeCompare(b.day)) }));
     go({ page: "project/capture", of: one.id });
   });
   return (
@@ -92,7 +92,7 @@ export function EditMethod() {
     const version = Math.max(0, ...q.methods.filter((x) => x.trait === t.id).map((x) => x.version)) + 1;
     const next: Method = { id: `${t.id}-m${version}`, trait: t.id, version, how, steps: list, model: (reads && model) || null, made: by, state: "in use", why: "", threshold: how === "model" ? n : null };
     const others = q.methods.filter((x) => x.trait !== t.id || x.state !== "proposed").map((x) => (x.trait === t.id && x.state === "in use" ? { ...x, state: "earlier" as const } : x));
-    return { methods: [...others, next], traits: withOne(q.traits, t.id, { confirmed: by, revoked: undefined, missing: undefined }) };
+    return { methods: [...others, next], evaluations: q.evaluations.map((e) => (e.trait === t.id ? { ...e, stale: "the method was edited" } : e)), traits: withOne(q.traits, t.id, { confirmed: by, revoked: undefined, missing: undefined }) };
   }));
   return (
     <Form title={`Edit method of ${t.name.toLowerCase()}`} main="Save" why={why} wide={580} onMain={save}>

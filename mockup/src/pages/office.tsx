@@ -16,6 +16,18 @@ import { Crop, Empty, exampleOf, Section, useAll } from "./kit";
 
 const FROM = { hand: "By hand", "golf cart": "From a golf cart", drone: "By drone", lab: "On the bench" };
 
+/** The line each visit is named on, the first of three where its name lies over no other, or none. */
+function laid(rows: CapturePlan[], at: (day: string) => number, w: number): { y: CapturePlan; i: number; end: boolean }[] {
+  const taken: [number, number][][] = [[], [], []];
+  return rows.map((y) => {
+    const x = at(y.day);
+    const end = x > w - 190;
+    const [from, to] = end ? [x - 170, x] : [x, x + 170];
+    const i = taken.findIndex((line) => line.every(([a, b]) => to < a || from > b));
+    if (i >= 0) taken[i].push([from, to]);
+    return { y, i, end };
+  });
+}
 export function CapturePlans() {
   const { p, here, v, states } = useAll();
   const rows = needsFirst(p.capturePlans.filter((x) => v.ids.has(x.orchard)), states, (x) => ref("plan", x.id));
@@ -36,7 +48,7 @@ export function CapturePlans() {
           <Season w={w} h={h} from={from} to={to}>{(at, base) => (
             <>
               <line x1={at(p.today)} x2={at(p.today)} y1={4} y2={base} className="today" /><text x={at(p.today) + 6} y={16} className="soft">Today</text>
-              {rows.map((y, i) => { const end = at(y.day) > w - 190; return <g key={y.id} style={{ cursor: "pointer" }} onClick={() => turn({ of: y.id }, true)}><line x1={at(y.day)} x2={at(y.day)} y1={30 + (i % 3) * 22} y2={base} className="grid" /><circle cx={at(y.day)} cy={base} r={y === x ? 8 : 5} className={y === x ? "gem" : "visit"} /><text x={at(y.day) + (end ? -7 : 7)} y={38 + (i % 3) * 22} textAnchor={end ? "end" : "start"} className={y === x ? "strong" : "soft"}>{`${day(y.day)}, ${index(p).orchard.get(y.orchard)?.name}`}</text></g>; })}
+              {laid(rows, at, w).map(({ y, i, end }) => { return <g key={y.id} style={{ cursor: "pointer" }} onClick={() => turn({ of: y.id }, true)}><line x1={at(y.day)} x2={at(y.day)} y1={30 + Math.max(0, i) * 22} y2={base} className="grid" /><circle cx={at(y.day)} cy={base} r={y === x ? 8 : 5} className={y === x ? "gem" : "visit"} /><text x={at(y.day) + (end ? -7 : 7)} y={38 + i * 22} textAnchor={end ? "end" : "start"} className={y === x ? "strong" : "soft"}>{i < 0 ? "" : `${day(y.day)}, ${index(p).orchard.get(y.orchard)?.name}`}</text></g>; })}
             </>
           )}</Season>
         )}</Sized>

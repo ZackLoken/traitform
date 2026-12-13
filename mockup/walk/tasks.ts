@@ -233,6 +233,7 @@ const DO: Record<string, Doing> = {
     await me.open({ page: "annotate/queue", find: "Labeled differently" });
     await me.click(".gallery [data-picture]"); await me.click('.answers [data-command="Use this"]');
     me.holds("they still differ on as many", await seat.ask((p) => p.labelings.reduce((n, l) => n + (l.second?.open ?? 0), 0)) === open - 1);
+    me.holds("it left the queue", open === 1 || new URLSearchParams(await seat.page.evaluate(() => location.search)).get("find") === "Labeled differently");
     part();
   },
   async 79({ me, seat, part }) {
@@ -730,6 +731,7 @@ const DO: Record<string, Doing> = {
     const n = await seat.ask((p) => p.capturePlans.length);
     await me.give("Plan capture"); await me.click("[data-tick]"); await me.click('[data-day="2026-11-24"]'); await me.finish();
     me.holds("no visit was planned", await seat.ask((p) => p.capturePlans.length) === n + 1);
+    await me.see("Next: Nov 24"); await me.open({ page: "project/overview" }); if (at.program !== "small") await me.see(/Next visit.{0,40}Nov 24/);
     part();
   },
   async 80(at) {
@@ -784,6 +786,7 @@ const DO: Record<string, Doing> = {
     await me.give("Edit method"); await me.type("Step 1", "Rate both sides of the plant"); await me.finish();
     me.holds("no new version was made", await seat.page.evaluate((x) => window.mockup.app.getState().program.methods.filter((m) => m.trait === x && m.state !== "proposed").length, t) >= n);
     await me.see("Rate both sides of the plant");
+    if (await seat.page.evaluate((x) => window.mockup.app.getState().program.evaluations.some((e) => e.trait === x), t)) await me.see("use the one before");
     part();
   },
   async 69(at) {

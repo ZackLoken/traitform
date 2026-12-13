@@ -154,7 +154,7 @@ export function Trait_() {
     </div>
   );
 }
-const EvaluationRow = ({ p, e }: { p: Program; e: Evaluation }) => { const j = judged(p, e); return <div className="row"><Name of={ref("evaluation", e.id)}>{day(e.on)}</Name><span className={`n ${j.validated ? "good" : ""}`}>{`${j.within} of ${j.of}`}</span></div>; };
+const EvaluationRow = ({ p, e }: { p: Program; e: Evaluation }) => { const j = judged(p, e); return <div className="row"><Name of={ref("evaluation", e.id)}>{day(e.on)}</Name><span className="soft">{`of ${e.year}`}</span><span className={`n ${j.validated ? "good" : ""}`}>{`${j.within} of ${j.of}`}</span></div>; };
 
 export function References() {
   const { p, here, v, states } = useAll();

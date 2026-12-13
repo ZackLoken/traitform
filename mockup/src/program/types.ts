@@ -172,6 +172,7 @@ export interface Export {
   state: "saved" | "awaiting" | "accepted" | "returned" | "gone"; accepted?: Day; why?: string; changed?: string[];
 }
 export interface Selection { id: string; plant: string; mark: "Keep" | "Cross" | "Drop"; /** The trait it was marked on. */ trait: string; why: string; by: string; on: Day; moved?: boolean }
+/** A visit to come. A program holds them by day, the next one first. */
 export interface CapturePlan {
   id: string; orchard: string; day: Day; traits: string[]; plants: number; sides: number; far: number; from: From; by: string; on: Day; sent?: Day; stale?: boolean;
 }
