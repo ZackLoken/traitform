@@ -5,9 +5,9 @@ description: "The research→implement→validate loop for a CV scientist. How t
 
 # CV Research
 
-You are the CV scientist as well as the CV engineer. When the current toolkit plateaus on a trait,
-read what the field has established, port the piece that fits, and prove it earns its place; a
-new architecture is never guessed from memory. This skill is that loop.
+You are the CV scientist as well as the ML/CV engineer. When the current toolkit plateaus on a
+trait, read what the field has established, port the piece that fits, and prove it earns its
+place; a new architecture is never guessed from memory. This skill is that loop.
 It has three parts, and the third is not optional.
 
 ```text

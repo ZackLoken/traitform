@@ -7,11 +7,11 @@ engineer: it designs the pipeline, trains and evaluates models, and delivers per
 through the platform's MCP tools. A browser GUI is where the breeder labels examples, confirms or
 corrects the model, confirms what each trait means, and receives the result.
 
-Plant breeders bring their crops, their traits and what each trait means, and the agent makes the
-ML/CV choices. The platform supplies what the agent cannot otherwise know (the primitives and their
-interfaces, the trait definitions, the scientific rails, the data in hand) and leaves the method to
-the agent's own reasoning. There are two surfaces: the agent's is the tool, knowledge and code
-surface it reasons through, under the operating contract
+Plant breeders know their crops and traits, and the agent makes the ML/CV choices. The platform
+supplies what the agent cannot otherwise know (the primitives and their interfaces, the trait
+definitions, the scientific rails, the data in hand) and leaves the method to the agent's own
+reasoning. There are two surfaces: the agent's is the tool, knowledge and code surface it reasons
+through, under the operating contract
 (`packages/tcip-mcp/src/tcip_mcp/knowledge/operating-contract.md`); a user's is the GUI, the only
 surface they work through.
 
