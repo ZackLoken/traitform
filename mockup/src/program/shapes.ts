@@ -153,12 +153,23 @@ const shapeBy = (m: Model): Drawn => (m.task === "segmentation" ? "polygon" : m.
 /** The shape a label was drawn in. */
 export const drawnAs = ({ box, polygon, point, points }: Shape["at"]): Drawn => (box ? "box" : polygon ? "polygon" : point || points ? "point" : "whole image");
 
+/** Keypoints as a model predicts them: each a little off where it truly lies, more for a weaker model. */
+const offKeys = (at: Shape["at"], model: Model, x: Thing): Shape["at"] => ({ points: at.points?.map((k, i) => ({ ...k, occluded: undefined, at: k.at && [k.at[0] + noise(x.seed, 20 + i) * (1 - model.score) * x.w * 0.6, k.at[1] + noise(x.seed, 30 + i) * (1 - model.score) * x.h * 0.6] as Point })) });
+/** How far a model's keypoints lie from people's on an image, in pixels: the mean over every keypoint both have, and how many there are. */
+export function keypointsOff(p: Program, c: Capture, image: Image, s: Subject, model: Model): { px: number; n: number } {
+  const labels = shapesOn(p, c, image, s).labels;
+  const found = foundBy(p, c, image, s, model);
+  let [sum, n] = [0, 0];
+  for (const y of found) { const own = labels.find((z) => z.id.split("-").pop() === y.id.split("-").pop()); for (const [i, k] of (y.at.points ?? []).entries()) { const t = own?.at.points?.[i]?.at; if (k.at && t) { sum += Math.hypot(k.at[0] - t[0], k.at[1] - t[1]); n += 1; } } }
+  return { px: n ? sum / n : 0, n };
+}
 /** What a model finds of a subject on an image, whether or not an inference run has read it. */
 export function foundBy(p: Program, c: Capture, image: Image, s: Subject, model: Model): Shape[] {
   const found = foundOn(p, c, image, s, model);
   return thingsOn(p, c, image, s).slice(0, found.n).map((x, i): Shape => {
     const turned = x.value === s.values.length - 1 && i < found.turned + 1 && found.turned > 0;
-    return { id: `${model.id}-${image.i}-${i + 1}`, subject: s.id, value: s.values[turned ? Math.max(0, x.value - 1) : x.value]?.id ?? null, at: geometry(shapeBy(model), x), layer: model.id, by: model.id, on: model.on, sure: 0.5 + noise(x.seed, 3) * 0.49, review: null };
+    const at = model.task === "keypoints" && s.points?.length ? offKeys(withKeys(s, x, {}), model, x) : geometry(shapeBy(model), x);
+    return { id: `${model.id}-${image.i}-${i + 1}`, subject: s.id, value: s.values[turned ? Math.max(0, x.value - 1) : x.value]?.id ?? null, at, layer: model.id, by: model.id, on: model.on, sure: 0.5 + noise(x.seed, 3) * 0.49, review: null };
   });
 }
 
@@ -192,7 +203,7 @@ export function shapesOn(p: Program, c: Capture, image: Image, s: Subject): OnIm
     const proposals = offers.map((q, k) => {
       const mine = things.slice(from, from + offered[k]);
       from += offered[k];
-      return { id: q.id, shapes: mine.map((x, i): Shape => ({ id: `${q.id}-${image.i}-${i + 1}`, subject: s.id, value: value(x), at: geometry(shape, x), layer: q.id, by: "agent", on: q.on, sure: 0.52 + noise(x.seed, 8) * 0.3, review: ruling(`${q.id}-${image.i}-${i + 1}`, i === 2 ? { what: "Rejected", by: "p1", on: TODAY } : null) })).filter((x) => x.review?.what !== "Accepted") };
+      return { id: q.id, shapes: mine.map((x, i): Shape => ({ id: `${q.id}-${image.i}-${i + 1}`, subject: s.id, value: value(x), at: withKeys(s, x, geometry(shape, x)), layer: q.id, by: "agent", on: q.on, sure: 0.52 + noise(x.seed, 8) * 0.3, review: ruling(`${q.id}-${image.i}-${i + 1}`, i === 2 ? { what: "Rejected", by: "p1", on: TODAY } : null) })).filter((x) => x.review?.what !== "Accepted") };
     });
     for (const q of p.proposals.filter((x) => x.inBoxes && !x.removed && x.subject === s.id && x.capture === c.id && x.images.includes(image.i))) {
       const of = (x: Shape) => things[Number(x.id.split("-").pop()) - 1];
@@ -201,7 +212,7 @@ export function shapesOn(p: Program, c: Capture, image: Image, s: Subject): OnIm
     for (const q of p.proposals.filter((x) => x.fresh && !x.removed && x.subject === s.id && x.capture === c.id && x.images.includes(image.i))) {
       const held = [...labels, ...proposals.flatMap((x) => x.shapes)].map((x) => middleOf(x.at));
       const bare = things.map((x, i) => ({ x, i })).filter(({ x, i }) => ruling(`${q.id}-${image.i}-${i + 1}`, null) || !held.some(([a, b]) => Math.abs(a - x.x) < Math.max(x.w, 6) && Math.abs(b - x.y) < Math.max(x.h, 6)));
-      proposals.push({ id: q.id, shapes: bare.map(({ x, i }): Shape => ({ id: `${q.id}-${image.i}-${i + 1}`, subject: s.id, value: value(x), at: geometry(shape, x), layer: q.id, by: q.by, on: q.on, sure: 0.55 + noise(x.seed, 8) * 0.43, review: ruling(`${q.id}-${image.i}-${i + 1}`, null) })).filter((x) => x.review?.what !== "Accepted") });
+      proposals.push({ id: q.id, shapes: bare.map(({ x, i }): Shape => ({ id: `${q.id}-${image.i}-${i + 1}`, subject: s.id, value: value(x), at: withKeys(s, x, geometry(shape, x)), layer: q.id, by: q.by, on: q.on, sure: 0.55 + noise(x.seed, 8) * 0.43, review: ruling(`${q.id}-${image.i}-${i + 1}`, null) })).filter((x) => x.review?.what !== "Accepted") });
     }
     const predictions = modelsOn(p, s).map((model) => {
       const ran = readOn(p, c, image, model);

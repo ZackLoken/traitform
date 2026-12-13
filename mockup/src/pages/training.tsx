@@ -7,7 +7,7 @@ import { go, turn } from "../app/store";
 import { Curve, Trials } from "../draw/charts";
 import { Field, SIDE_HUES } from "../draw/Field";
 import { Mark, Picture, colorOf, sizeOf } from "../draw/Picture";
-import { MEASURE, boxesAndPolygons, type Choice, choicesFor, type Trait, wayFor, countSides, day, finds, freeMemory, imageId, imageOf, index, isChanged, isJudged, isSweeping, type Learns, learnsBy, learnsOf, memoryOf, minutesFor, type Model, nameOf, noise, nowOf, once, orchardName, type Program, ref, rightOn, type Run, seedOf, shapesOn, type Side, sideOf, SIDES, sidesOf, judged, type Subject, subjectName, type Sweep, type Task, trainable, VARIED, whereOf, wholeValue, type Wrong, wrongOf, foundBy, sideFilter, type Ref, toldOn } from "../program";
+import { MEASURE, boxesAndPolygons, keypointsOff, scaleOf, type Choice, choicesFor, type Trait, wayFor, countSides, day, finds, freeMemory, imageId, imageOf, index, isChanged, isJudged, isSweeping, type Learns, learnsBy, learnsOf, memoryOf, minutesFor, type Model, nameOf, noise, nowOf, once, orchardName, type Program, ref, rightOn, type Run, seedOf, shapesOn, type Side, sideOf, SIDES, sidesOf, judged, type Subject, subjectName, type Sweep, type Task, trainable, VARIED, whereOf, wholeValue, type Wrong, wrongOf, foundBy, sideFilter, type Ref, toldOn } from "../program";
 import { neverSaw, ofPage, ofThing, type State, taught, stepToModel } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Bar, Big, Head, List, needsFirst, Panel, Row, Sized, useHand } from "../ui/parts";
@@ -310,6 +310,8 @@ export function Model_() {
   const dayOf = (x: Wrong) => index(p).capture.get(whereOf(x.id)[0])?.day ?? "";
   const groups: [string, string, number][] = [...(new Set(held.map(orchardOf)).size > 1 ? share(orchardOf).map(([id, n]): [string, string, number] => [id, orchardName(p, id), n]) : []), ...(new Set(held.map(dayOf)).size > 1 ? share(dayOf).slice(0, 4).map(([on, n]): [string, string, number] => [on, day(on), n]) : [])];
   const every = here.at === "errors";
+  const keyed = m.task === "keypoints" && !!s.points?.length && r ? [...sidesOf(p, learnsOf(r))].filter(([, side]) => side === "Validation").slice(0, 24).map(([id]) => { const c = index(p).capture.get(whereOf(id)[0])!; const image = imageOf(p, id)!; const off = keypointsOff(p, c, image, s, m); return { id, mm: off.px / scaleOf(image, c), n: off.n }; }).filter((x) => x.n).sort((a, b) => b.mm - a.mm) : [];
+  const keyedMean = keyed.length ? keyed.reduce((k, x) => k + x.mm * x.n, 0) / keyed.reduce((k, x) => k + x.n, 0) : 0;
   const [kind, where] = (here.by ?? "all/").split("/");
   const kinds = ERRORS.filter((x) => x.id === "all" || held.some(x.is));
   const shown = held.filter((x) => (ERRORS.find((y) => y.id === kind) ?? ERRORS[0]).is(x) && (!where || orchardOf(x) === where || dayOf(x) === where)).slice(0, every ? 60 : 6);
@@ -332,6 +334,8 @@ export function Model_() {
         <div className="told col-told">{ofThing(states, ref("page", "data")).map((x) => <Says key={x.fills.name as string} s={x} plain />)}</div>
         {all.length > 0 && <Section name="Evaluated on">{sides.map((x) => { const own = all.filter((y) => y.side === x); return x === "Holdout" && !isJudged(p, m.id) ? <div key={x} className="run-row"><span>{x}</span><i className="faint">Not evaluated</i></div> : <div key={x} className="run-row"><span>{x}</span><i>{`${Math.round(rightOn(own) * 100)}%`}</i><Bar share={rightOn(own)} tone={SIDE_HUES[x]} /></div>; })}{agree !== null && <div className="run-row"><span>Two people</span><i>{`${Math.round(agree * 100)}%`}</i><Bar share={agree} tone="#a3a3a0" /></div>}</Section>}
         {groups.length > 0 && <Section name={`Where its ${count(errors)} errors are`}>{groups.map(([id, name, n]) => <div key={id} className="run-row"><button type="button" className="link" data-to="training/model" onClick={() => turn({ at: "errors", by: `all/${id}` })}>{name}</button><i>{count(n)}</i><Bar share={n / errors} /></div>)}</Section>}
+        {keyed.length > 0 && <Row name="Keypoints off">{`${keyedMean.toFixed(1)} mm on average, ${count(keyed.reduce((k, x) => k + x.n, 0))} keypoints on validation images`}</Row>}
+        {keyed.length > 0 && <Section name="Keypoints furthest off">{keyed.slice(0, 3).map((x) => <figure key={x.id}><Picture id={x.id} wide={320} subject={s.id} /><figcaption><Shot id={x.id} /><span>{`${x.mm.toFixed(1)} mm off`}</span></figcaption></figure>)}</Section>}
         <Row name="Evaluation"><ModelTrust p={p} m={m} /></Row><Row name="Task">{upper(m.task)}</Row><Row name="Score">{`${m.score.toFixed(2)} ${MEASURE[m.task]}, on validation images`}</Row><Row name="Model architecture">{m.architecture}</Row>{m.threshold !== null && <Row name="Confidence threshold">{m.threshold.toFixed(2)}</Row>}<Row name="Trained on">{r ? `${several(learned(p, r), "image")} of ${several(r.labelings.length, "capture")}` : null}</Row>
       </Panel>
     </div>
