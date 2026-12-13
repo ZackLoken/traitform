@@ -171,7 +171,7 @@ async function byTwo(seat: Seat, line: Say): Promise<void> {
     const s = p.subjects.find((x) => p.labelings.find((l) => l.subject === x.id)?.shape === "box" && p.captures.some((c) => c.scene === x.scene && here(c) && !p.labelings.some((l) => l.capture === c.id) && !p.proposals.some((q) => q.capture === c.id)));
     const c = s && p.captures.find((x) => x.scene === s.scene && here(x) && !p.labelings.some((l) => l.capture === x.id) && !p.proposals.some((q) => q.capture === x.id));
     const other = p.people.find((x) => x.id !== p.me);
-    return s && c && other ? { to: { page: "annotate/image", of: `${c.id}-1`, subject: s.id }, other: other.name, me: p.people.find((x) => x.id === p.me)?.name ?? "" } : null;
+    return s && c && other ? { to: { page: "annotate/image", of: `${c.id}-1`, subject: s.id }, other: p.people.filter((y) => y.name === other.name).length > 1 ? `${other.name}, ${other.team}` : other.name, me: p.people.find((x) => x.id === p.me)?.name ?? "" } : null;
   });
   if (!found) return;
   const me = person(seat);

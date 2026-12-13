@@ -1,6 +1,6 @@
 import { act } from "../app/act";
 import { go, turn, useApp, ask } from "../app/store";
-import { answersOn, askedOf, boxedImages, index, type Capture, type Edited, type Flag, type Image, imageAt, imageId, isOpen, personName, type Item, type Labeling, openFlag, type Point, type Program, queueOf, ref, type Ruling, type Shape, type Subject, subjectName, wholeValue, drewAlike, isApart, shapesOn, type Drawn } from "../program";
+import { answersOn, askedOf, boxedImages, index, labelingOn, type Capture, type Edited, type Flag, type Image, imageAt, imageId, isOpen, personName, type Item, type Labeling, openFlag, type Point, type Program, queueOf, ref, type Ruling, type Shape, type Subject, subjectName, wholeValue, drewAlike, isApart, shapesOn, type Drawn } from "../program";
 import { areaOf, around, type At, cutBy } from "./geometry";
 import { type Front, front, heldTo, openWaiting, paint, pickTool } from "./view";
 
@@ -11,7 +11,8 @@ const ruling = (what: Ruling["what"], p: Program): Ruling => ({ what, by: p.me ?
 let made = 0;
 const newId = (f: Front): string => `n-${f.image.id}-${f.s.id}-${(made += 1)}`;
 
-const isFor = (l: Labeling, f: Front): boolean => l.capture === f.c.id && l.subject === f.s.id;
+/** Whether a labeling is the one of the image in hand: of its capture and subject, and the one that holds the image where one does. */
+const isFor = (l: Labeling, f: Front): boolean => { if (l.capture !== f.c.id || l.subject !== f.s.id) return false; const own = labelingOn(f.p, f.image.id, f.s.id); return !own || own.id === l.id; };
 /** The labelings with an image among them, and today's version of the one it is in. */
 function holding(p: Program, c: Capture, image: Image, s: Subject, shape: Drawn, reviewed = false): Labeling[] {
   const by = p.me ?? "";
@@ -289,7 +290,7 @@ export function cut(a: Point, b: Point): boolean {
 
 /** Whether an image was said to be done, with nothing of the agent's left to review. */
 export function isCompleted({ p, c, image, s }: Front): boolean {
-  const l = p.labelings.find((x) => x.capture === c.id && x.subject === s.id);
+  const l = labelingOn(p, image.id, s.id) ?? p.labelings.find((x) => x.capture === c.id && x.subject === s.id);
   const at = l ? l.images.indexOf(image.i) : -1;
   return !!l && at >= 0 && at < l.completed && !l.byAgent.includes(image.i);
 }
@@ -309,13 +310,13 @@ export function complete(all?: Ruling["what"]): void {
   if (waits.length && !all) { ask("Complete", [ref("image", f.image.id)]); return; }
   const settling = f.p.labelings.some((l) => answersFor(l, f));
   const { p, c, image, s } = f;
-  const l = p.labelings.find((x) => x.capture === c.id && x.subject === s.id);
+  const l = labelingOn(p, image.id, s.id) ?? p.labelings.find((x) => x.capture === c.id && x.subject === s.id);
   const at = l ? l.images.indexOf(image.i) : -1;
   if (!isCompleted(f) || settling) act((n) => (n === 1 ? "Completed" : `Completed ${n}, the last one`), ref("image", image.id), () => {
     const offered = waits.filter((y) => y.layer.kind === "proposals");
     const kept = labelsOf(f).flatMap((x) => (!waits.some((y) => y.x.id === x.id) ? [x] : all === "Accepted" ? [{ ...x, review: ruling("Accepted", p) }] : []));
     const more = at < 0 || waits.length ? over(f, { labels: [...kept, ...(all === "Accepted" ? offered.map((y) => taken(p, y.x)) : [])], ...(offered.length ? { ruled: Object.fromEntries(offered.map((y) => [y.x.id, ruling(all ?? "Rejected", p)])) } : {}) }) : {};
-    const labelings = settled(more.labelings ?? p.labelings, f).map((x) => { if (x.capture !== c.id || x.subject !== s.id || (l && at >= 0 && at < l.completed)) return x; const images = x.images.filter((i) => i !== image.i); images.splice(x.completed, 0, image.i); return { ...x, images, completed: x.completed + 1 }; });
+    const labelings = settled(more.labelings ?? p.labelings, f).map((x) => { if (!isFor(x, f) || (l && at >= 0 && at < l.completed)) return x; const images = x.images.filter((i) => i !== image.i); images.splice(x.completed, 0, image.i); return { ...x, images, completed: x.completed + 1 }; });
     return { ...more, labelings };
   }, `completed ${s.id}`);
   if (settling) { nextDiffering(f); return; }

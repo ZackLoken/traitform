@@ -154,7 +154,7 @@ function inTheMeaning(p: Program, names: Names): void {
   changed(p.traits, "nut-size", { redefined: { from: "The width of the nut at its base.", on: "2026-11-06" } });
   changed(p.traits, "branching", { missing: "where a branch starts" });
   changed(p.traits, "cap", { confirmed: null, revoked: "2026-11-08", imageVersion: false });
-  changed(p.traits, "burrs", { small: true });
+  changed(p.traits, "per-cluster", { small: true });
   changed(p.traits, "tassel-share", { repeats: false });
   const last = p.methods.find((m) => m.trait === "fruit-size" && m.state === "in use");
   if (last) {
@@ -211,7 +211,7 @@ function inTheWork(p: Program): void {
   const reference = (id: string, more: Partial<Program["references"][number]>) => changed(p.references, id, more);
   reference("t8", { unmatched: ["88-A", "88-B", "91-A", "1204", "o3/77", "blank", "214b"] });
   reference("t3", { changed: { rows: 12, on: "2026-10-30" } });
-  reference("t11", { unit: null });
+  reference("t9", { unit: null });
 
   const row = (x: Partial<Export> & Pick<Export, "id" | "of" | "name">): Export => ({ on: "2026-11-10", by: "p1", to: "field app", state: "returned", rows: resultOf(p, x.of.id, 2026).measured, ...x });
   const named = (id: string) => `${index(p).trait.get(id)?.name} 2026`;
