@@ -381,9 +381,12 @@ export function predictions(p: Program, _: Here, v: View): State[] {
 /** How many values of a trait the orchards and years in view hold. */
 export const measuredIn = (p: Program, t: Trait, v: View): number => v.years.reduce((n, y) => n + resultOf(p, t.id, y).values.filter((x) => x.n !== null && v.ids.has(x.plant.orchard)).length, 0);
 
+/** The traits whose results are in view: of a crop in view, grown in an orchard in view. */
+export const resultTraitsIn = (p: Program, v: View): Trait[] => p.traits.filter((t) => v.crops.has(t.crop) && v.orchards.some((o) => grows(o, t.crop)));
+
 /** The states of the list of results. */
 export function results(p: Program, _: Here, v: View): State[] {
-  const here = p.traits.filter((t) => v.orchards.some((o) => grows(o, t.crop)));
+  const here = resultTraitsIn(p, v);
   const measured = here.filter((t) => measuredIn(p, t, v));
   return [
     ...when(!measured.length, "Result/none"), ...when(measured.length, "Result/many", { n: [measured.length, here.length] }),

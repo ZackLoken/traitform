@@ -8,8 +8,8 @@ import { go, turn, useApp } from "../app/store";
 import { behind } from "../commands/do";
 import { Axis, endsOf, hasNames, namesOf, painter, Plants, sayAt, Scatter, Share, spanFor, Spread } from "../draw/charts";
 import { Field, Key, Ramp } from "../draw/Field";
-import { NO_FIELD_VALUE, NOT_IN_TABLE, captureYear, day, ofDate, readOfYear, yearsOf, meanOff, plotsNote, sayOff, levelsOf, methodNow, sayLevel, sayRated, sayTolerance, shareNeeded, type Evaluation, type Export, index, isClose, judged, middle, nameOf, orchardName, personName, type Plant, type PlantValue, plotName, type Program, ref, type Reference, resultOf, sayGap, sayValue, type Selection, standingOf, type Trait, usedBy, yearOf, yearsMeasured, cropOn, grows, plantsFor, runsOf, staleOf } from "../program";
-import { asksFor, lost, measuredIn, missesOf, ofPage, ofThing, type View, yearOfResult, firstStep, stepOf, inView, viewOf } from "../states";
+import { NO_FIELD_VALUE, NOT_IN_TABLE, captureYear, day, ofDate, readOfYear, yearsOf, meanOff, plotsNote, sayOff, levelsOf, methodNow, sayLevel, sayRated, sayTolerance, shareNeeded, type Evaluation, type Export, index, isClose, judged, middle, nameOf, orchardName, personName, type Plant, type PlantValue, plotName, type Program, ref, type Reference, resultOf, sayGap, sayValue, type Selection, standingOf, type Trait, usedBy, yearOf, yearsMeasured, cropOn, plantsFor, runsOf, staleOf } from "../program";
+import { asksFor, lost, measuredIn, resultTraitsIn, missesOf, ofPage, ofThing, type View, yearOfResult, firstStep, stepOf, inView, viewOf } from "../states";
 import { Bar, type Column, Filtered, Head, List, needsFirst, Panel, Row, Sized, Table, useHand, Docked } from "../ui/parts";
 import { Command, Link, Name, Needs, Says, Who } from "../ui/said";
 import { count, several } from "../words";
@@ -28,7 +28,7 @@ interface Yearly_ { t: Trait; year: number | null; own: PlantValue[]; n: number 
 /** The list of results: each trait grown in view, by year, the measured first. */
 export function Traits_() {
   const { p, here, v, states } = useAll();
-  const rows = p.traits.filter((t) => v.orchards.some((o) => grows(o, t.crop))).sort((a, b) => +(measuredIn(p, b, v) > 0) - +(measuredIn(p, a, v) > 0));
+  const rows = resultTraitsIn(p, v).sort((a, b) => +(measuredIn(p, b, v) > 0) - +(measuredIn(p, a, v) > 0));
   const hand = rows.find((t) => t.id === here.of);
   useHand(hand ? ref("result", hand.id) : null);
   if (!rows.some((t) => measuredIn(p, t, v))) return p.traits.some((t) => measuredIn(p, t, viewOf(p, NO_VIEW))) ? <NoneInView says="No results in this view" /> : <Empty states={ofPage(states)} next={firstStep(p)} />;
