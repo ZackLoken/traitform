@@ -15,7 +15,7 @@ export interface Served { url: string; browser: Browser; open: (wide: number, hi
 export async function serve(): Promise<Served> {
   await build({ root: ROOT, logLevel: "error", build: { minify: false } });
   const server: PreviewServer = await preview({ root: ROOT, logLevel: "warn", preview: { host: "127.0.0.1", port: PORT, strictPort: false } });
-  const browser = await chromium.launch({ channel: "msedge" });
+  const browser = await chromium.launch({ channel: "chrome" });
   const url = server.resolvedUrls?.local[0] ?? "";
   return {
     url, browser,

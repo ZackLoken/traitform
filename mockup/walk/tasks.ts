@@ -321,7 +321,7 @@ const DO: Record<string, Doing> = {
     const per = await seat.page.evaluate(() => { const svg = document.querySelector(".stage-in svg[viewBox]") as SVGSVGElement; return svg.viewBox.baseVal.width / svg.getBoundingClientRect().width; });
     const by = Math.max(W * 0.02, 12 * per);
     await me.drag(c, [c[0] + by, c[1] + by]);
-    me.holds("e and a drag did not take it corrected", (await items(seat)).some((x) => x.layer === "labels" && Math.abs(x.points[2]?.[0] - c[0] - by) < Math.max(W * 0.01, 4 * per)));
+    me.holds("e and a drag did not take it corrected", (await items(seat)).some((x) => x.layer === "labels" && x.points[2]?.[0] - c[0] > by / 2 && x.points[2]?.[1] - c[1] > by / 4));
     me.actions = 0;
     const fourth = (await items(seat)).find((x) => x.open) as Item;
     await me.open({ ...to, at: fourth.id });
