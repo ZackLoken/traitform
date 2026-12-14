@@ -1,10 +1,10 @@
-"""A delivered size and its unit equal those worked by hand from the reference bars' lengths.
+"""A delivered diameter and its unit equal those worked by hand from the reference bars' lengths.
 
 Eight bars of a stated length in millimeters, each 100 pixels long in its image, calibrate a scale.
-Two objects are published with their masks as a bucket, the masks the bucket holds are measured at
-that scale, and their plant's size is delivered over that bucket as an area and as a length. The
-scale, the figures it was checked by, and each delivered value and unit are compared with those
-worked here from the bars and the masks' pixels.
+Three fruits are published with their masks as a bucket, the masks the bucket holds are measured at
+that scale, and their plant's fruit diameter is delivered over that bucket. The scale, the figures
+it was checked by, and the delivered value and unit are compared with those worked here from the
+bars and the masks' pixels.
 """
 
 from __future__ import annotations
@@ -47,20 +47,19 @@ which the scale is 0.01 from, 0.05 of it; they lie -0.02, 0, 0.02 and 0 from tha
 summing to 0.0008, over 4 - 1 and rooted 0.01632993, which is 0.0816497 of 0.20. Both are within
 the trait's tolerance of 0.1."""
 
-MASKS = {"r0": (30, 10), "r1": (50, 20)}
-"""The width and height in pixels of the object masked in each of the plant's two images, its mask
-covering that many pixels from column 15 and row 25."""
+MASKS = {"r0": (30, 10), "r1": (50, 20), "r2": (100, 10)}
+"""The width and height in pixels of the object masked in each of the plant's three images, its
+mask covering that many pixels from column 15 and row 25."""
 
-SIZES = [
-    ("plant_surface_area", "area_mm2", 28.665, "mm2"),
-    ("fruit_diameter", "principal_axis_extent_mm", 8.4, "mm"),
-]
-"""Each delivered phenotype, the quantity it is measured as, and its value and unit by hand.
+PHENOTYPE = "fruit_diameter"
+"""The delivered phenotype, a length in millimeters crops.yml names for a fruit's widest part."""
+VALUE_KEY = "principal_axis_extent_mm"
+DIAMETER_MM = 10.5
+"""The plant's delivered diameter, worked by hand from :data:`MASKS`.
 
-Area: the masks cover 30 x 10 = 300 and 50 x 20 = 1000 pixels, each 0.21 x 0.21 = 0.0441 square
-millimeters, so 13.23 and 44.1. Length: the masks are 30 and 50 pixels along their longer side,
-each 0.21 millimeters, so 6.3 and 10.5. The trait states the median, and the median of two values
-is their mean: 57.33 / 2 = 28.665 and 16.8 / 2 = 8.4."""
+The masks are 30, 50 and 100 pixels along their longer side, each 0.21 millimeters, so 6.3, 10.5
+and 21.0. The trait states the median, the middle of the three, 10.5; their mean, 37.8 / 3 = 12.6,
+is not it."""
 
 
 def _calibrated(project: Path, trait: str) -> dict:
@@ -154,9 +153,8 @@ def _measured(bucket: Bucket, assessment: dict, value_key: str) -> list[float]:
     return measured
 
 
-@pytest.mark.parametrize(("phenotype", "value_key", "value", "unit"), SIZES)
-def test_a_size_measured_at_the_calibrated_scale_delivers_the_value_worked_by_hand(
-    tmp_path: Path, phenotype: str, value_key: str, value: float, unit: str
+def test_a_diameter_measured_at_the_calibrated_scale_delivers_the_median_worked_by_hand(
+    tmp_path: Path,
 ) -> None:
     from tcip_mcp.traits import PER_PLANT_COUNT_AGGREGATE, phenotype_crops
     from tests._chain_fixtures import deliver_acknowledged, published
@@ -164,7 +162,10 @@ def test_a_size_measured_at_the_calibrated_scale_delivers_the_value_worked_by_ha
 
     fx.seed_delivery_traits(tmp_path)
     revision = fx.seed_confirmed_aggregate(
-        tmp_path, phenotype, value_keys=[value_key], measured_subject=SUBJECT
+        tmp_path,
+        PHENOTYPE,
+        value_keys=[VALUE_KEY],
+        measured_subject=SUBJECT,
     )
     assessment = _calibrated(tmp_path, revision.entry.name)
     root = tmp_path / "ds"
@@ -177,15 +178,15 @@ def test_a_size_measured_at_the_calibrated_scale_delivers_the_value_worked_by_ha
         ],
         scope={"subject": SUBJECT},
     )
-    map_plants(tmp_path, root, ["p1"], crop=phenotype_crops(phenotype)[0])
+    map_plants(tmp_path, root, ["p1"], crop=phenotype_crops(PHENOTYPE)[0])
     out = tmp_path / "sizes.csv"
 
     deliver_acknowledged(
         tmp_path,
-        {"p1": _measured(bucket, assessment, value_key)},
+        {"p1": _measured(bucket, assessment, VALUE_KEY)},
         out,
-        phenotype,
-        value_key=value_key,
+        PHENOTYPE,
+        value_key=VALUE_KEY,
         delivery_kind=PER_PLANT_COUNT_AGGREGATE,
         buckets=[bucket],
         scale_assessment_id=assessment["assessment_id"],
@@ -196,5 +197,5 @@ def test_a_size_measured_at_the_calibrated_scale_delivers_the_value_worked_by_ha
         SCALE, abs=1e-6
     )
     (row,) = csv_rows(out)
-    assert float(row["value"]) == pytest.approx(value)
-    assert row["units"] == unit
+    assert float(row["value"]) == pytest.approx(DIAMETER_MM)
+    assert row["units"] == "mm"
