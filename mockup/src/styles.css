@@ -793,12 +793,14 @@ textarea.typed { height: auto; padding: 9px 11px; resize: vertical; font: inheri
 .face-in .says { display: inline; }
 .tree-side { display: flex; flex-direction: column; width: 300px; flex: none; min-height: 0; gap: 10px; }
 .tree { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
-.tree-ladders { display: flex; flex-direction: column; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
-.tree-ladders .view-col { padding: 8px 0 2px; border-left: 0; }
-.tree-ladders .view-col > h3 { padding: 0 8px 4px; }
-.tree-ladders .view-tree { overflow: visible; }
-.tree-ladders .view-col.at > h3 { color: var(--ink); }
-.tree-ladders .tick { min-height: 28px; }
+.ladder-panel { display: flex; flex-direction: column; width: 280px; flex: none; min-height: 0; overflow-y: auto; scrollbar-width: thin; border-right: 1px solid var(--line); padding-right: 8px; }
+.ladder-head { display: flex; justify-content: flex-end; min-height: 30px; }
+.ladders { display: flex; flex-direction: column; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.ladders .view-col { padding: 8px 0 2px; border-left: 0; }
+.ladders .view-col > h3 { padding: 0 8px 4px; }
+.ladders .view-tree { overflow: visible; }
+.ladders .view-col.at > h3 { color: var(--ink); }
+.ladders .tick { min-height: 28px; }
 .tree-place > h3 { padding: 10px 8px 4px; color: var(--faint); font-size: 12px; font-weight: 500; }
 .tree-row { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border-radius: 7px; cursor: default; white-space: nowrap; }
 .tree-row:hover { background: var(--lift); }
@@ -830,8 +832,6 @@ textarea.typed { height: auto; padding: 9px 11px; resize: vertical; font: inheri
 .tabbed.split .page .tr:not(.on) { background-color: var(--ground); }
 .crop-selections { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: 6px; }
 .crop-selections > h2 { padding: 0 8px; }
-.view-menu { position: fixed; z-index: 31; top: 52px; left: 50%; display: flex; flex-direction: column; width: min(980px, 94vw); max-height: min(640px, 80vh); transform: translateX(-50%); border-radius: 12px; background: var(--ground); box-shadow: 0 0 0 1px var(--line), 0 18px 48px #0007; }
-.view-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); min-height: 0; flex: 1; }
 .view-col { display: flex; flex-direction: column; min-height: 0; padding: 12px 10px; border-left: 1px solid var(--line); }
 .view-col:first-child { border-left: 0; }
 .view-col > h3 { padding: 0 9px 6px; color: var(--faint); font-size: 12px; font-weight: 500; }

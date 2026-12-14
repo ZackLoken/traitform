@@ -14,7 +14,7 @@ import { type Here, HOME, type To } from "./here";
 import { pagesOf, PLACES, placeOf, rowOf } from "./places";
 import { go, useApp } from "./store";
 import { countOf, noneInView, thingsOf, type Thing } from "./listed";
-import { Ladders, useViewMenu, ViewHead } from "./View";
+import { Ladders, useLadderAt, ViewHead } from "./View";
 
 /** A group of more things than this opens on a search and its first rows, from the design sheet. */
 const MANY = 40;
@@ -134,10 +134,10 @@ function Pages() {
 function InView() {
   const p = useApp((s) => s.program);
   const here = useApp((s) => s.here);
-  const at = useViewMenu((s) => s.open);
-  useEffect(() => { if (at) useViewMenu.setState({ open: null }); }, [at]);
+  const at = useLadderAt((s) => s.at);
+  useEffect(() => { if (at) useLadderAt.setState({ at: null }); }, [at]);
   if (!p.institution) return null;
-  return <section className="tree-ladders" aria-label="View"><Ladders p={p} here={here} home={p.institution.name} at={at} /></section>;
+  return <section className="ladders" aria-label="View"><Ladders p={p} here={here} home={p.institution.name} at={at} /></section>;
 }
 
 /** The left column of layout B: what is in view and the saved views at its head, then one tree of the three ladders, whose ticks put things in view, and the pages, which open as tabs. */

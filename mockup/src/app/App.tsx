@@ -21,7 +21,7 @@ import { addPerson, change, go, setMe, turn, useApp } from "./store";
 import { agentLeft, agentNext } from "./agent";
 import { later, nextDay } from "./work";
 import { Asked } from "../forms";
-import { sayView, ViewMenu, ViewLine, viewShown } from "./View";
+import { LadderPanel, sayView, ViewLine, viewShown } from "./View";
 
 /** What the mockup pushes on by hand: the agent's side of the conversation, and the day. */
 function Pushes() {
@@ -188,13 +188,12 @@ export function App() {
       <div className="win" data-window>
         <TopBar />
         <div className="main">
-          {layout === "B" ? <><TreeSide /><Tabbed /></> : <div className="work"><ThinRow /><main className="page" data-page={page} key={page}><Page /></main></div>}
+          {layout === "B" ? <><TreeSide /><Tabbed /></> : <><LadderPanel /><div className="work"><ThinRow /><main className="page" data-page={page} key={page}><Page /></main></div></>}
           <Panes />
         </div>
       </div>
       {searching && <Search />}
       <Asked />
-      <ViewMenu />
       <Tip />
     </div>
   );

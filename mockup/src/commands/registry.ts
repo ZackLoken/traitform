@@ -27,7 +27,6 @@ import { boxedImages, boxesAndPolygons, cloudOf, readKey, drawnAs, imageOf, rate
 import { cloudInHand, firstImage, firstStep, readerIn, yearOfResult, measuredIn, pairIn, sideOf, taught, treeIn, viewOf, readingNow, methodsBeside, latestOf } from "../states";
 import { approveStep, behind, buildQueue, cancelPlan, confirmTrait, disconnect, exclude, include, isExcluded, queueModel, removeStep, revokeTrait, stepNow, updateResults } from "./do";
 import { MEANS, say, several } from "../words";
-import { useViewMenu } from "../app/View";
 
 /** Every command, once: its name, its icon, its key, where it can never apply, and why it cannot act now. */
 
@@ -392,7 +391,7 @@ export const COMMANDS = {
   "Show changes": { icon: GitCompare, hidden: ({ p, on, here }) => p.done.length < 2 || !on || !(hasChanges(p, on) || (here.page === "annotate/cloud" && !!cloudInHand(p, here, viewOf(p, here))?.redone)), run: changes },
   "Clear filter": { icon: FilterX, hidden: ({ here }) => !here.find && !here.filter.length && !here.carry, run: () => turn({ find: undefined, filter: [], carry: undefined }) },
   Filter: { icon: ListFilter, keys: ["/"], run: () => document.querySelector<HTMLInputElement>("[data-filter] input")?.focus() },
-  "Save view": { icon: Bookmark, hidden: ({ p, here }) => viewOf(p, here).whole, run: () => { useViewMenu.setState({ open: null }); ask("Save view"); } },
+  "Save view": { icon: Bookmark, hidden: ({ p, here }) => viewOf(p, here).whole, run: asks("Save view") },
   "Clear view": { icon: X, hidden: ({ p, here }) => viewOf(p, here).whole, run: () => turn(NO_VIEW) },
   "View only this": { icon: Focus, hidden: (at) => { const x = alone(at); return !x || Object.entries(x).every(([k, v]) => JSON.stringify(at.here[k as keyof Selected]) === JSON.stringify(v)); }, run: (at) => { const x = alone(at); if (x) turn(x); } },
   "View only these": { icon: Scan, hidden: ({ p, on, here }) => { const ids = on?.kind === "picked" ? plantsFor(p, on).map((x) => x.id) : []; return !ids.length || JSON.stringify(ids) === JSON.stringify(here.plants); }, run: ({ p, on }) => { if (on?.kind === "picked") turn({ plants: plantsFor(p, on).map((x) => x.id), crops: [], families: [], accessions: [] }); } },
