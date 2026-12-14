@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { create } from "zustand";
 
 import { captureYear, day, index, nameOf, NO_VIEW, type Orchard, type Program, ref, type SavedView, type Selected, yearsOf } from "../program";
-import { shownIn, viewOf } from "../states";
+import { imagesIn, viewOf } from "../states";
 import { Command } from "../ui/said";
 import { count } from "../words";
 import { type Here, LADDERS, type Level } from "./here";
@@ -134,19 +134,18 @@ function Plants({ p, here }: { p: Program; here: Here }) {
   );
 }
 
-/** The time ladder: the years and their capture dates, each with its images within the rest of the view: those of a capture that show a plant in view. */
+/** The time ladder: the years and their capture dates, each with its images within the rest of the view, a capture counted whole. */
 function Time({ p, here }: { p: Program; here: Here }) {
   const v = useMemo(() => viewOf(p, { ...here, years: [], dates: [] }), [p, here]);
-  const shown = useMemo(() => new Map(v.captures.map((c) => [c.id, shownIn(p, v, c, here.blocks)])), [p, v, here.blocks]);
-  const byYear = (y: number) => v.captures.filter((c) => captureYear(p, c) === y && (shown.get(c.id) ?? 0) > 0);
+  const byYear = (y: number) => v.captures.filter((c) => captureYear(p, c) === y);
   return (
     <>
       {yearsOf(p).map((y) => {
         const own = byYear(y);
         const ticked = here.years.includes(y) ? true : own.some((c) => here.dates.includes(c.id)) ? "mixed" : false;
         return (
-          <Node key={y} name={String(y)} ticked={ticked} depth={0} n={own.reduce((k, c) => k + (shown.get(c.id) ?? 0), 0)} onTick={() => select({ years: toggled(here.years, y), dates: here.dates.filter((d) => !own.some((c) => c.id === d)) })}>
-            {own.length > 0 && [...own].sort((a, b) => (a.day < b.day ? -1 : 1)).map((c) => <Node key={c.id} name={`${day(c.day)}, ${nameOf(p, ref("orchard", c.orchard))}`} ticked={here.years.includes(y) || here.dates.includes(c.id)} depth={1} n={shown.get(c.id) ?? 0} onTick={() => select({ dates: toggled(here.dates, c.id) })} />)}
+          <Node key={y} name={String(y)} ticked={ticked} depth={0} n={imagesIn(own)} onTick={() => select({ years: toggled(here.years, y), dates: here.dates.filter((d) => !own.some((c) => c.id === d)) })}>
+            {own.length > 0 && [...own].sort((a, b) => (a.day < b.day ? -1 : 1)).map((c) => <Node key={c.id} name={`${day(c.day)}, ${nameOf(p, ref("orchard", c.orchard))}`} ticked={here.years.includes(y) || here.dates.includes(c.id)} depth={1} n={c.count} onTick={() => select({ dates: toggled(here.dates, c.id) })} />)}
           </Node>
         );
       })}
