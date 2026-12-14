@@ -238,7 +238,7 @@ const DO: Record<string, Doing> = {
     const { me, seat, part } = at;
     const open = (await seat.ask((p) => p.labelings.reduce((n, l) => n + (l.second?.open ?? 0), 0)));
     if (!open) { return stop(at, { page: "annotate/queue" }, at.program === "empty" ? "Label" : "Request labels"); }
-    await me.open({ page: "annotate/queue", find: "Disagreements" });
+    await me.open({ page: "annotate/queue", filter: ["kind:Disagreements"] });
     await me.click(".gallery [data-picture]"); await me.click('.answers [data-command="Use this answer"]');
     me.holds("they still differ on as many", await seat.ask((p) => p.labelings.reduce((n, l) => n + (l.second?.open ?? 0), 0)) === open - 1);
     me.holds("it left the queue", open === 1 || new URLSearchParams(await seat.page.evaluate(() => location.search)).get("find") === "Disagreements");
@@ -356,7 +356,7 @@ const DO: Record<string, Doing> = {
     const { me, seat, part } = at;
     if (at.program === "empty") await stop(at, { page: "annotate/queue" }, "Label");
     if (at.program === "small") await stop(at, { page: "annotate/queue" }, "Auto-label");
-    await me.open({ page: "annotate/queue", find: "Lowest confidence" });
+    await me.open({ page: "annotate/queue", filter: ["kind:Lowest confidence"] });
     await me.give("Build review queue"); await me.give("Review");
     me.holds("no image opened", (await here(seat)).page === "annotate/image");
     part();

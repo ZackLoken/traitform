@@ -167,7 +167,7 @@ function labelsOver(p: Program): Offer[] {
     finds: [{ words: `images of ${nameOf(p, ref("labeling", l.id))}`, n: images.length }, { words: "items in the file", n: same + unsure + fileOnly }, { words: "items here", n: here }, { words: "items the same in both, kept as one label with the polygon", n: same }, { words: "items only in the file, to review", n: fileOnly, wrong: true }, { words: "items only here, kept", n: hereOnly }, { words: "pairs not sure, to review", n: unsure, wrong: true }], asks: [],
     take: () => ({
       more: { labelings: p.labelings.map((x) => (x.id === l.id ? { ...x, versions: [...x.versions, { n: x.versions.length + 1, by: p.me ?? "", on: p.today, changed: same }] } : x)), proposals: [...p.proposals, { id: `q${p.proposals.length + 1}`, subject: s.id, capture: c.id, images, by: p.me ?? "", on: p.today, fresh: true }] },
-      of: ref("labeling", l.id), to: { page: "annotate/queue", find: "Proposals" },
+      of: ref("labeling", l.id), to: { page: "annotate/queue", filter: ["kind:Proposals"] },
     }),
   }];
 }

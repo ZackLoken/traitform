@@ -8,7 +8,7 @@ import {
   RulerDimensionLine, Scan, ScanSearch, Scissors, Search, Settings, Shapes, Shuffle, SkipForward, SlidersHorizontal, Sparkles, Sprout, Square, SquareDashed, SquareStop, Star, StepForward, Tags, TextCursorInput, Trash2, Trees, Undo2, VectorSquare, Unplug, UserCheck, UserPlus, UserRound, X, Bookmark, Focus,
 } from "lucide-react";
 
-import { imagesKept } from "../app/filter";
+import { imagesKept, ofKinds, queueKinds } from "../app/filter";
 import type { Here, To } from "../app/here";
 import { NO_VIEW } from "../app/here";
 import { act, redo, undo } from "../app/act";
@@ -23,7 +23,7 @@ import { front, goToItem, heldTo, openWaiting, paint, pickTool } from "../canvas
 import { relink, toRetry, imageToPlace } from "../forms/fix";
 import { changedOf } from "../forms/plan";
 import { allBack, canRestore, restored, takenOut } from "../forms/institution";
-import { boxedImages, boxesAndPolygons, cloudOf, readKey, drawnAs, imageOf, ratedByPeople, rematched, imageId, index, owedBy, measuresFromPolygon, isOpen, nameOf, offeredIn, pageOf, type Method, type Program, queueOf, ref, type Ref, resultOf, same, sizeOfImage, trainable, whereOf, yearsOf, grows, isApart, toldTo, labelingOn, type Raster, cannotStart, methodNow, wrongOf, type Model, plantsFor, type Inference, type Selected } from "../program";
+import { boxedImages, boxesAndPolygons, cloudOf, readKey, drawnAs, imageOf, ratedByPeople, rematched, imageId, index, owedBy, measuresFromPolygon, isOpen, offeredIn, pageOf, type Method, type Program, queueOf, ref, type Ref, resultOf, same, sizeOfImage, trainable, whereOf, yearsOf, grows, isApart, toldTo, labelingOn, type Raster, cannotStart, methodNow, wrongOf, type Model, plantsFor, type Inference, type Selected } from "../program";
 import { cloudInHand, firstImage, firstStep, readerIn, yearOfResult, measuredIn, pairIn, sideOf, taught, treeIn, viewOf, readingNow, methodsBeside, latestOf } from "../states";
 import { approveStep, behind, buildQueue, cancelPlan, confirmTrait, disconnect, exclude, include, isExcluded, queueModel, removeStep, revokeTrait, stepNow, updateResults } from "./do";
 import { MEANS, say, several } from "../words";
@@ -228,7 +228,7 @@ function review({ p, here, on }: At): void {
   const t = here.page === "home/trait" ? index(p).trait.get(here.of ?? "") : undefined;
   if (t && methodNow(p, t.id)?.how === "points") { go({ page: "annotate/cloud", of: cloudOf(p, t)?.id }); return; }
   const q = on?.kind === "proposals" ? offeredIn(p, on.id).images[0] : undefined;
-  const w = queueOf(p).find((x) => (here.of ? x.image === here.of : true) && (here.find ? x.why === here.find : true));
+  const w = queueOf(p).find((x) => (here.of ? x.image === here.of : true) && ofKinds(queueKinds(here), x));
   const x = index(p).inference.get(on?.id ?? "");
   if (x) {
     const [id] = latestOf(p, x, 1);
@@ -236,14 +236,14 @@ function review({ p, here, on }: At): void {
     return;
   }
   if (q) goToItem({ page: "annotate/image", of: q, subject: w?.subject });
-  else if (here.page === "annotate/queue" && w) openWaiting(w, here.find);
+  else if (here.page === "annotate/queue" && w) openWaiting(w, queueKinds(here));
   else go({ page: "annotate/queue" });
 }
 /** Show the changes of the thing in hand, or open the comparison of a labeling with its twin. */
 function changes({ p, here, on }: At): void {
   if (changedOf(p, on).length) ask("Show changes", on ? [on] : []);
   else if (on?.kind === "labeling") open(pairOf({ p, here, on }) ?? undefined);
-  else go({ page: "home/history", find: on ? nameOf(p, on).split(",")[0] : undefined });
+  else go({ page: "home/history", filter: on ? [`thing:${on.kind}:${on.id}`] : [] });
 }
 /** The runs that left nothing: the one a command stands beside, the one whose page it is, or every one. */
 const emptyHere = (p: Program, here: Here, on: Ref | null | undefined, beside?: boolean) => empties(p).filter((r) => (beside ? r.id === on?.id : here.page === "training/run" ? r.id === here.of : here.page === "training/runs"));

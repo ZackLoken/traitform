@@ -58,7 +58,7 @@ export function goToItem(to: To): void {
   if (open && useApp.getState().here.page === "annotate/image") turn({ at: open.x.id }, true);
 }
 /** Open an image that waits for review. Completing it goes on to the next that waits. */
-export const openWaiting = (w: Waiting, why?: string): void => goToItem({ page: "annotate/image", of: w.image, subject: w.subject, by: "queue", find: why });
+export const openWaiting = (w: Waiting, kinds: string[]): void => goToItem({ page: "annotate/image", of: w.image, subject: w.subject, by: "queue", filter: kinds.map((x) => `kind:${x}`) });
 /** Keep a shape being drawn. */
 export const hold = (draft: Draft | null): void => useApp.setState({ draft });
 /** Take a tool in hand, leaving what was being drawn. */

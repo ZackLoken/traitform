@@ -1,3 +1,4 @@
+import { contextOf, filtered, HISTORY } from "../app/filter";
 import type { Here } from "../app/here";
 import { captureYear, cloudOf, day, type Deed, empties, farmName, index, methodNow, nameOf, noise, orchardName, type Orchard, personName, type Plant, plantImages, type Program, type Raster, ref, type SavedView, resultOf, seed, shared, TODAY, yearOf, yearsOf, staleOf } from "../program";
 import { problemsOf } from "./problems";
@@ -109,7 +110,7 @@ export function orchards(p: Program, here: Here, v: View): State[] {
       const places = new Set(plantsOf.get(a.id)?.map((x) => x.orchard)).size;
       return [
         ...when(places > 1, "Accession/in several orchards", { n: places }, { on }),
-        ...when(a.renamed, "Accession/changed", { name: a.renamed?.from }, { on, go: { page: "home/history", find: a.name } }),
+        ...when(a.renamed, "Accession/changed", { name: a.renamed?.from }, { on, go: { page: "home/history", filter: [`thing:accession:${a.id}`] } }),
         ...when(a.like, "Accession/same_name", { name: index(p).accession.get(a.like ?? "")?.name }, { on }),
       ];
     }),
@@ -117,7 +118,7 @@ export function orchards(p: Program, here: Here, v: View): State[] {
       const on = ref("family", f.id);
       return [
         ...when(!f.pollen, "Family/one parent known", { name: f.seed }, { on, title: true }),
-        ...when(f.changed, "Family/changed", { date: day(f.changed?.on ?? TODAY) }, { on, go: { page: "home/history", find: f.seed } }),
+        ...when(f.changed, "Family/changed", { date: day(f.changed?.on ?? TODAY) }, { on, go: { page: "home/history", filter: [`thing:family:${f.id}`] } }),
       ];
     }),
     ...(here.by === "plant" ? v.orchards : []).flatMap((o) => Array.from({ length: o.blocks > 1 ? o.blocks : 0 }, (_, i) =>
@@ -400,21 +401,20 @@ export function plan(p: Program, here: Here, v: View): State[] {
 
 /** The changes the history lists: those about what is in view, one person's or the agent's where one is picked, and those that hold the words looked for. */
 export function deedsIn(p: Program, here: Here): Deed[] {
-  const who = here.of === "agent" || index(p).person.has(here.of ?? "") ? here.of : undefined;
   const v = viewOf(p, here);
-  return p.done.filter((x) => (!x.of || inView(p, v, x.of)) && (!who || x.by === who) && (!here.find || `${x.what} ${x.of ? nameOf(p, x.of) : ""} ${personName(p, x.by)}`.toLowerCase().includes(here.find.toLowerCase())));
+  return filtered(p, here, HISTORY, HISTORY.rows(p, v), v, contextOf(p, v)).shown;
 }
 /** The states of History. */
 export function history(p: Program, here: Here): State[] {
   const v = viewOf(p, here);
-  const all = p.done.filter((x) => !x.of || inView(p, v, x.of));
+  const all = HISTORY.rows(p, v);
   const left = deedsIn(p, here);
   return [
     ...when(all.length === 1, "History/one"), ...when(all.length > 1 && left.length, "History/many", { n: left.length }), ...when(!left.length, "History/not_found"),
     ...when(p.people.length > 1, "Person/many", { n: p.people.length }),
     ...p.people.map((x) => {
       const twin = shared(p.people.map((y) => y.name), x.name);
-      return st(twin ? "Person/same_name" : "Person/one", { name: twin ? [x.name, x.team] : x.name }, { on: ref("person", x.id), title: true, go: { page: "home/history", of: x.id } });
+      return st(twin ? "Person/same_name" : "Person/one", { name: twin ? [x.name, x.team] : x.name }, { on: ref("person", x.id), title: true, go: { page: "home/history", filter: [`by:${x.id}`] } });
     }),
   ];
 }

@@ -27,7 +27,7 @@ function* addresses(p: Program, page: string): Generator<To> {
     case "home/trait": case "results/trait": yield* each(p.traits); return;
     case "home/plan": yield { page }; return;
     case "annotate/subjects": yield* each(p.subjects); yield { page }; return;
-    case "home/history": yield { page }; yield { page, find: "nothing like this" }; return;
+    case "home/history": yield { page }; yield { page, filter: ["month:1900-01"] }; return;
     case "annotate/image": {
       yield { page };
       const ids = [...shownFirst(p), ...queueOf(p).slice(0, 80).map((w) => w.image), ...[...p.notes.keys()].filter((id) => Object.keys(p.notes.get(id) ?? {}).some((k) => ["labels", "changed"].includes(k))), ...p.flags.map((f) => f.image), ...p.labelings.flatMap((l) => l.images.filter((_, i) => i % 9 === 0 || i > l.completed - 2).slice(0, 12).map((i) => `${l.capture}-${i + 1}`)),

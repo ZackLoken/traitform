@@ -2,13 +2,15 @@
 import { Check, CircleDashed, CircleDot, CirclePause, CircleSlash, FileText, Image, Pencil, Table2, X } from "lucide-react";
 
 import { ask, turn } from "../app/store";
+import { HISTORY } from "../app/filter";
+import { useFilter } from "../ui/Filter";
 import { Season } from "../draw/charts";
 import { Field, HUES } from "../draw/Field";
 import { Picture } from "../draw/Picture";
 import {
   asItWas, type CapturePlan, day, ofDate, type Deed, imageId, index, isHere, later, nameOf, personName, type InstitutionFile, ref, resultOf, sayValue, type Step, yearOf, yearsMeasured, yearsOf,
 } from "../program";
-import { deedsIn, imagesIn, ofPage, ofThing, inView } from "../states";
+import { imagesIn, ofPage, ofThing, inView } from "../states";
 import { Bar, Filtered, Head, List, needsFirst, Panel, Row, Sized, Table, useHand } from "../ui/parts";
 import { Command, Name, Needs, Says, Who } from "../ui/said";
 import { count, several } from "../words";
@@ -117,19 +119,22 @@ export function Plan() {
 export function History() {
   const { p, here, states } = useAll();
   useHand(null);
-  const who = here.of && index(p).person.has(here.of) ? here.of : here.of === "agent" ? "agent" : undefined;
-  const all = deedsIn(p, here);
+  const filter = useFilter(p, here, HISTORY, (w) => HISTORY.rows(p, w));
+  const all = filter.shown;
+  const by = (id: string) => here.filter.includes(`by:${id}`);
+  const toggle = (id: string) => turn({ filter: by(id) ? here.filter.filter((x) => x !== `by:${id}`) : [...here.filter, `by:${id}`] }, true);
   const page = ofPage(states);
   return (
     <div className="three">
       <nav className="side-list" aria-label="People">
         {page.filter((s) => s.key === "Person/many").map((s) => <h3 key={s.key}><Says s={s} plain /></h3>)}
-        {p.people.map((x) => <button type="button" key={x.id} aria-pressed={who === x.id} className={`row ${who === x.id ? "on" : ""}`} onClick={() => turn({ of: who === x.id ? undefined : x.id })}>{ofThing(states, ref("person", x.id)).map((s) => <Says key={s.key} s={{ ...s, go: undefined }} plain />)}<span className="n">{p.done.filter((d) => d.by === x.id).length}</span></button>)}
+        {p.people.map((x) => <button type="button" key={x.id} aria-pressed={by(x.id)} className={`row ${by(x.id) ? "on" : ""}`} onClick={() => toggle(x.id)}>{ofThing(states, ref("person", x.id)).map((s) => <Says key={s.key} s={{ ...s, go: undefined }} plain />)}<span className="n">{p.done.filter((d) => d.by === x.id).length}</span></button>)}
         {p.done.some((d) => d.by === "agent") && <h3>Also</h3>}
-        {p.done.some((d) => d.by === "agent") && <button type="button" aria-pressed={who === "agent"} className={`row ${who === "agent" ? "on" : ""}`} onClick={() => turn({ of: who === "agent" ? undefined : "agent" })}>Agent<span className="n">{p.done.filter((d) => d.by === "agent").length}</span></button>}
+        {p.done.some((d) => d.by === "agent") && <button type="button" aria-pressed={by("agent")} className={`row ${by("agent") ? "on" : ""}`} onClick={() => toggle("agent")}>Agent<span className="n">{p.done.filter((d) => d.by === "agent").length}</span></button>}
       </nav>
       <div className="col">
-        <Head states={states.filter((s) => !s.key.startsWith("Person/") && s.key !== "History/not_found")}><span className="grow" /><input className="find" aria-label="Search the history" placeholder="Search by person, name or date" value={here.find ?? ""} onChange={(e) => turn({ find: e.target.value || undefined }, true)} /><Command name="Clear filter" look="icon" /></Head>
+        <Head states={states.filter((s) => !s.key.startsWith("Person/") && s.key !== "History/not_found")} />
+        {filter.bar}
         {page.filter((s) => s.key === "History/not_found").map((s) => <div key={s.key} className="none-yet"><Says s={s} /></div>)}
         {all.length > 0 && <Table<Deed> label="History" rows={all} keyOf={(x) => x.id} columns={[{ name: "Day", get: (x) => day(x.on) }, { name: "Who", get: (x) => <Who id={x.by} /> }, { name: "What", get: (x) => <span className="told"><span className="soft">{x.what}</span>{x.of && (isHere(p, x.of) ? <Name of={x.of} /> : <span>{nameOf(asItWas(p), x.of) || nameOf(p, x.of)}</span>)}{x.of && x.what.startsWith("Removed") && <Command name="Restore" on={x.of} look="small" />}</span> }]} />}
       </div>

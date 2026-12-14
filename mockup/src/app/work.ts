@@ -151,7 +151,7 @@ export function findSimilar(p: Program, model: string, image: string): void {
   const m = index(p).model.get(model);
   if (!m) return;
   act("Similar images to", ref("image", image), () => ({ queue: { subject: m.subject, model: m.id, on: p.today, like: image } }));
-  go({ page: "annotate/queue", find: "Similar" });
+  go({ page: "annotate/queue", filter: ["kind:Similar"] });
 }
 /** Open the errors of the model a run, a model, an evaluation or a trait in hand rests on. */
 export const analyze = (p: Program, ids: (string | undefined)[], here: To): void => {

@@ -2,6 +2,7 @@
 
 
 import { turn } from "../app/store";
+import { QUEUE, queueKinds } from "../app/filter";
 import { LABELS } from "../app/filter";
 import { useFilter } from "../ui/Filter";
 import { openWaiting } from "../canvas/view";
@@ -20,18 +21,19 @@ import { Empty, Next, Example, examplesOf, Marked, Marks, Section, useAll } from
 export function Queue() {
   const { p, here, v, states } = useAll();
   useHand(here.of ? ref("proposals", here.of) : null);
-  const inView = queueInView(p, v);
+  const filter = useFilter(p, here, QUEUE, (w) => queueInView(p, w));
+  const inView = filter.all;
   const set = p.proposals.find((q) => q.id === here.of);
-  const all = inView.filter((w) => (!here.find || w.why === here.find) && (!set || (whereOf(w.image)[0] === set.capture && set.images.includes(whereOf(w.image)[1]))));
-  const reasons = [...new Set(inView.map((w) => w.why))];
+  const all = filter.shown.filter((w) => !set || (whereOf(w.image)[0] === set.capture && set.images.includes(whereOf(w.image)[1])));
+  const kinds = queueKinds(here);
   const page = ofPage(states);
   if (!inView.length) return <Empty states={page.filter((s) => s.key === "Review queue/none")}>{page.filter((s) => s.key !== "Review queue/none").map((s) => <div key={s.key} className="none-yet"><Says s={s} /></div>)}</Empty>;
   return (
     <div className="two">
       <div className="col">
-        <Head states={states} at={(s) => s.go?.find === here.find && !!here.find} />
-        <div className="chips wrap"><span className="soft">Images</span><button type="button" aria-pressed={!here.find} className={`chip ${here.find ? "" : "on"}`} onClick={() => turn({ find: undefined })}>All<i className="count">{inView.length}</i></button>{reasons.map((x) => <button type="button" key={x} aria-pressed={here.find === x} className={`chip ${here.find === x ? "on" : ""}`} onClick={() => turn({ find: x })}>{x}<i className="count">{inView.filter((w) => w.why === x).length}</i></button>)}<span className="grow" />{ofThing(states, ref("page", "first")).map((s) => <span key={s.key} className="soft"><Says s={s} plain /></span>)}</div>
-        <Gallery<Waiting> label="Review queue" all={all} keyOf={(w) => w.image} wide={240} card={(w) => { const s = index(p).subject.get(w.subject) as Subject; return <><Picture id={w.image} wide={320} onOpen={() => openWaiting(w, here.find)}><Marks p={p} id={w.image} s={s} model={w.why === "Lowest confidence"} /></Picture><div className="caption"><Shot id={w.image} /><span>{w.why === "Lowest confidence" ? w.sure.toFixed(2) : w.why}</span></div></>; }} />
+        <Head states={states} at={(s) => !!here.filter.length && (s.go?.filter ?? []).join() === here.filter.join()} />
+        {filter.bar}
+        <Gallery<Waiting> label="Review queue" all={all} keyOf={(w) => w.image} wide={240} card={(w) => { const s = index(p).subject.get(w.subject) as Subject; return <><Picture id={w.image} wide={320} onOpen={() => openWaiting(w, kinds)}><Marks p={p} id={w.image} s={s} model={w.why === "Lowest confidence"} /></Picture><div className="caption"><Shot id={w.image} /><span>{w.why === "Lowest confidence" ? w.sure.toFixed(2) : w.why}</span></div></>; }} />
       </div>
       <Docked><aside className="panel" data-panel>
         <Section name="Proposals">{p.proposals.filter((q) => v.captures.some((c) => c.id === q.capture)).map((q) => <div key={q.id} className={`over-it ${q.id === here.of ? "on" : ""}`}><span>{nameOf(p, ref("capture", q.capture))}</span><span className="soft"><Name of={ref("subject", q.subject)} />{`, ${several(q.images.length, "image")}, ${nameOf(p, ref("proposals", q.id))}`}</span>{ofThing(states, ref("proposals", q.id)).map((s) => <Says key={s.key} s={s} />)}</div>)}</Section>

@@ -132,8 +132,8 @@ export function queue(p: Program, _: Here, v: View): State[] {
   const gone = sets.filter((q) => q.removed);
   return [
     ...when(!all.length, "Review queue/none"), ...when(all.length, "Review queue/many", { n: all.length }, { title: true }), ...when(all.length, "Review queue/one", { n: all.length }, { on: ref("page", "first"), title: true }),
-    ...when(open, "Proposal/many", { n: open }, { go: { page: "annotate/queue", find: "Proposals" } }), ...many(flags.filter((f) => !f.resolved).length, "Flag/many", { go: { page: "annotate/queue", find: "Flagged" } }),
-    ...many(labelingsIn(p, v).reduce((n, l) => n + (l.second?.open ?? 0), 0), "Review/two people differ", { go: { page: "annotate/queue", find: "Disagreements" } }),
+    ...when(open, "Proposal/many", { n: open }, { go: { page: "annotate/queue", filter: ["kind:Proposals"] } }), ...many(flags.filter((f) => !f.resolved).length, "Flag/many", { go: { page: "annotate/queue", filter: ["kind:Flagged"] } }),
+    ...many(labelingsIn(p, v).reduce((n, l) => n + (l.second?.open ?? 0), 0), "Review/two people differ", { go: { page: "annotate/queue", filter: ["kind:Disagreements"] } }),
     ...many(ruled, "Review/many"),
     ...when(built && newest && newest.n > built.n, "Review queue/changed", { n: [String(built?.n), String(newest?.n)] }),
     ...gone.map((q) => st("Proposal/changed", { n: q.images.length, date: day(q.removed?.on ?? TODAY) }, { on: ref("proposals", q.id) })),

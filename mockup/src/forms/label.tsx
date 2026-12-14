@@ -48,7 +48,7 @@ export function AutoAnnotate() {
   const n = picks.reduce((k, x) => k + x.images.length, 0);
   const why = !s ? "Add a subject first" : !image && !days.length ? "Select a date first" : !n ? "All its images are labeled" : null;
   return (
-    <Form title="Auto-label" main="Start" why={why} onMain={done(() => { propose(subject, picks); if (!image) go({ page: "annotate/queue", find: "Proposals" }); else if (f && f.s.id !== subject) go({ page: "annotate/image", of: image, subject }); })}>
+    <Form title="Auto-label" main="Start" why={why} onMain={done(() => { propose(subject, picks); if (!image) go({ page: "annotate/queue", filter: ["kind:Proposals"] }); else if (f && f.s.id !== subject) go({ page: "annotate/image", of: image, subject }); })}>
       {subjects.length > 0 && <Ways name="Subject" all={subjects.map((x) => ({ id: x.id, name: withCrop(p, x) }))} value={subject} onPick={(x) => { setSubject(x); setDays([]); }} />}
       {image ? <Asks name="On"><span>This image</span></Asks> : <Ticks name="Dates" all={dates.map((c) => ({ id: c.id, name: `${day(c.day)}, ${orchardName(p, c.orchard)}`, about: `${count(unlabeled(p, subject, c.id).length)} of ${count(c.count)}` }))} on={days} onTick={setDays} most={7} />}
       <p className="note-in">{n ? `Proposals on ${several(n, "image")}. You review them next.` : "You review the proposals next"}</p>

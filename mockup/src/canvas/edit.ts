@@ -1,4 +1,5 @@
 import { act } from "../app/act";
+import { ofKinds, queueKinds } from "../app/filter";
 import { go, turn, useApp, ask } from "../app/store";
 import { answersOn, askedOf, boxedImages, index, labelingOn, owedBy, type Capture, type Edited, type Flag, type Image, imageAt, imageId, isOpen, personName, type Item, type Labeling, openFlag, type Point, type Program, queueOf, ref, type Ruling, type Shape, type Subject, subjectName, wholeValue, drewAlike, isApart, shapesOn, type Drawn } from "../program";
 import { areaOf, around, type At, cutBy } from "./geometry";
@@ -357,11 +358,12 @@ function moveOn(f: Front): void {
   const l = labelingOn(p, image.id, s.id) ?? p.labelings.find((x) => x.capture === c.id && x.subject === s.id);
   const { here, program } = useApp.getState();
   if (here.by === "queue") {
-    const all = queueOf(program).filter((x) => !here.find || x.why === here.find);
-    const was = queueOf(p).filter((x) => !here.find || x.why === here.find);
+    const kinds = queueKinds(here);
+    const all = queueOf(program).filter((x) => ofKinds(kinds, x));
+    const was = queueOf(p).filter((x) => ofKinds(kinds, x));
     const from = was.findIndex((x) => x.image === image.id && x.subject === s.id);
     const onward = [...was.slice(from + 1), ...was.slice(0, Math.max(0, from))].find((x) => all.some((y) => y.image === x.image && y.subject === x.subject));
-    if (onward) openWaiting(onward, here.find); else go({ page: "annotate/queue" });
+    if (onward) openWaiting(onward, kinds); else go({ page: "annotate/queue", filter: kinds.map((x) => `kind:${x}`) });
     return;
   }
   const left = l ? owedBy(p, l).filter((i) => i !== image.i) : [];

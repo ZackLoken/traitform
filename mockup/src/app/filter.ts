@@ -1,7 +1,7 @@
 /** The one filter: the fields each kind of list offers, the chips a page holds in its address, and what they keep. A field of a ladder is a pick on the view; any other field narrows the list on its page. */
-import { day, imageAt, imageId, index, type Inference, type Labeling, labelsIn, type Model, nameOf, orchardName, personName, type ImageNote, type Plant, type Program, ref, type Run, type Selection, type Sweep, unreviewed, whereOf } from "../program";
+import { day, type Deed, imageAt, imageId, index, type Inference, isOpen, type Item, openFlag, type Ref, type Waiting, type Labeling, labelsIn, type Model, nameOf, orchardName, personName, type ImageNote, type Plant, type Program, ref, type Run, type Selection, type Sweep, unreviewed, whereOf } from "../program";
 import { upper } from "../words";
-import { inView, labelingsIn, lost, unshot, type View } from "../states";
+import { inView, labelingsIn, lost, queueInView, unshot, type View } from "../states";
 import type { Here, Level } from "./here";
 
 /** A value of a field, with how many of the rows have it. */
@@ -24,22 +24,29 @@ export const chipsOf = (here: Pick<Here, "filter">): Chip[] => here.filter.map((
 /** A chip as the address writes it. */
 export const chipKey = (c: Chip): string => `${c.field}:${c.value}`;
 
-/** What a kind works its fields out from, once for the view. */
+/** What a kind works its fields out from, once for the view, each part worked out the first time a field asks for it. */
 export function contextOf(p: Program, v: View): Context {
-  const shot = new Set(v.captures.flatMap((c) => c.plants));
-  const gapped = new Set(p.rasters.filter((r) => r.kind === "Orthomosaic").flatMap((r) => r.gaps));
-  const scaled = new Set(v.captures.filter((k) => p.traits.some((t) => t.kind === "size" && index(p).subject.get(t.subject ?? "")?.scene === k.scene)).map((k) => k.id));
-  const marks = new Map<string, string[]>();
-  for (const z of p.selections) marks.set(z.plant, [...(marks.get(z.plant) ?? []), z.mark]);
-  const plantDates = new Map<string, string[]>();
-  for (const c of v.captures) for (const x of c.plants) plantDates.set(x, [...(plantDates.get(x) ?? []), c.id]);
-  const done = new Set<string>();
-  const labeledBy = new Map<string, string[]>();
-  for (const l of p.labelings) for (const i of l.images.slice(0, l.completed)) { const id = imageId(l.capture, i); done.add(id); labeledBy.set(id, [...new Set([...(labeledBy.get(id) ?? []), l.by])]); }
-  const flagged = new Set(p.flags.filter((f) => !f.resolved).map((f) => f.image));
-  const proposed = new Set(p.proposals.filter((x) => !x.removed).flatMap((x) => x.images.map((i) => imageId(x.capture, i))));
-  const lostSet = new Set(lost(p, v.captures).map((c) => c.id));
-  return { v, shot, gapped, scaled, marks, plantDates, done, labeledBy, flagged, proposed, lostCaptures: lostSet };
+  const made = new Map<string, unknown>();
+  const once = <T,>(key: string, make: () => T): T => { if (!made.has(key)) made.set(key, make()); return made.get(key) as T; };
+  const labeled = () => once("labeled", () => {
+    const done = new Set<string>();
+    const by = new Map<string, string[]>();
+    for (const l of p.labelings) for (const i of l.images.slice(0, l.completed)) { const id = imageId(l.capture, i); done.add(id); by.set(id, [...new Set([...(by.get(id) ?? []), l.by])]); }
+    return { done, by };
+  });
+  return {
+    v,
+    get shot() { return once("shot", () => new Set(v.captures.flatMap((c) => c.plants))); },
+    get gapped() { return once("gapped", () => new Set(p.rasters.filter((r) => r.kind === "Orthomosaic").flatMap((r) => r.gaps))); },
+    get scaled() { return once("scaled", () => new Set(v.captures.filter((k) => p.traits.some((t) => t.kind === "size" && index(p).subject.get(t.subject ?? "")?.scene === k.scene)).map((k) => k.id))); },
+    get marks() { return once("marks", () => { const m = new Map<string, string[]>(); for (const z of p.selections) m.set(z.plant, [...(m.get(z.plant) ?? []), z.mark]); return m; }); },
+    get plantDates() { return once("plantDates", () => { const m = new Map<string, string[]>(); for (const c of v.captures) for (const x of c.plants) m.set(x, [...(m.get(x) ?? []), c.id]); return m; }); },
+    get done() { return labeled().done; },
+    get labeledBy() { return labeled().by; },
+    get flagged() { return once("flagged", () => new Set(p.flags.filter((f) => !f.resolved).map((f) => f.image))); },
+    get proposed() { return once("proposed", () => new Set(p.proposals.filter((x) => !x.removed).flatMap((x) => x.images.map((i) => imageId(x.capture, i))))); },
+    get lostCaptures() { return once("lost", () => new Set(lost(p, v.captures).map((c) => c.id))); },
+  };
 }
 
 /** The rows that meet every chip of the kind's fields that narrow, the chips of one field joined by or. Chips of a field of a ladder are left to the view. */
@@ -183,9 +190,51 @@ export const SELECTIONS: Kind<Selection> = {
   ],
 };
 
+
+/** The kind of change a step of History is, by the first word of what it says. */
+const changeOf = (d: Deed): string => d.what.split(/[\s:]/)[0];
+/** The fields of History, as the design's table of fields lists them: person, kind of change, thing and date. */
+export const HISTORY: Kind<Deed> = {
+  id: "history", one: "step", many: "steps",
+  rows: (p, v) => p.done.filter((x) => !x.of || inView(p, v, x.of)),
+  fields: [
+    byField<Deed>("Person"),
+    { id: "change", name: "Kind of change", of: (_, d) => [changeOf(d)], say: (_, id) => id },
+    { id: "thing", name: "Thing", of: (_, d) => (d.of ? [`${d.of.kind}:${d.of.id}`] : []), say: (p, id) => { const at = id.indexOf(":"); return nameOf(p, ref(id.slice(0, at) as Ref["kind"], id.slice(at + 1))) || id; } },
+    { id: "month", name: "Date", of: (_, d) => [monthOf(d.on)], say: sayMonth },
+  ],
+};
+/** The fields of the review queue: why an image waits, its kind in the queue, and its subject. */
+export const QUEUE: Kind<Waiting> = {
+  id: "queue", one: "image", many: "images",
+  rows: (p, v) => queueInView(p, v),
+  fields: [
+    { id: "kind", name: "Kind", of: (_, w) => [w.why], say: (_, id) => id },
+    { id: "subject", name: "Subject", of: (_, w) => [w.subject], say: named("subject") },
+  ],
+};
+/** Who made an item on an image: a person, Agent, or a model. */
+const makerOf = (p: Program, y: Item): string => (p.people.some((x) => x.id === y.x.by) || y.x.by === "agent" ? y.x.by : "model");
+/** The fields of the items on the image in hand, as the design's table lists them for labels, proposals and predictions. */
+export const ITEMS: Kind<Item> = {
+  id: "items", one: "item", many: "items",
+  rows: () => [],
+  fields: [
+    { id: "open", name: "Reviewed", of: (_, y) => [isOpen(y) ? "no" : "yes"], say: (_, id) => (id === "yes" ? "Reviewed" : "Not reviewed") },
+    { id: "flag", name: "Flagged", of: (p, y) => (openFlag(p, y.x.id) ? ["yes"] : []), say: () => "Flagged" },
+    { id: "class", name: "Class or level", of: (_, y) => (y.x.value ? [y.x.value] : []), say: (p, id) => p.subjects.flatMap((x) => x.values).find((x) => x.id === id)?.name ?? id },
+    { id: "maker", name: "Made by", of: (p, y) => [makerOf(p, y)], say: (p, id) => (id === "model" ? "A model" : personName(p, id)) },
+  ],
+};
+
+/** The kinds of the review queue the page's filter holds, which opening an image from the queue carries along. */
+export const queueKinds = (here: Pick<Here, "filter">): string[] => chipsOf(here).filter((x) => x.field === "kind").map((x) => x.value);
+/** Whether a waiting image is of a kind the filter holds, or of any where it holds none. */
+export const ofKinds = (kinds: string[], w: Waiting): boolean => !kinds.length || kinds.includes(w.why);
+
 /** The kind of list each page's filter is of. */
 export const KIND_OF: Record<string, Kind<unknown>> = {
-  "home/orchards": PLANTS, "home/orchard": PLANTS, "home/images": IMAGES_KIND, "annotate/image": IMAGES_KIND, "annotate/labels": LABELS, "training/runs": RUNS, "training/models": MODELS, "inference/predictions": PREDICTIONS, "results/selections": SELECTIONS,
+  "home/orchards": PLANTS, "home/orchard": PLANTS, "home/images": IMAGES_KIND, "annotate/image": IMAGES_KIND, "annotate/labels": LABELS, "training/runs": RUNS, "training/models": MODELS, "inference/predictions": PREDICTIONS, "results/selections": SELECTIONS, "home/history": HISTORY, "annotate/queue": QUEUE,
 };
 
 /** What a page's filter keeps of some rows: its chips of the kind's fields that narrow, the plants it carries where the kind takes a carried filter, and the rows that meet both. */

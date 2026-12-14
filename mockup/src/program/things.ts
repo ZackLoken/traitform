@@ -113,7 +113,7 @@ export function pageOf(p: Program, { kind, id }: Ref): To {
     case "plant": return { page: "home/plant", of: id };
     case "accession": return { page: "home/orchards", by: "accession", of: id };
     case "family": return { page: "home/orchards", by: "family", of: id };
-    case "person": return { page: "home/history", of: id };
+    case "person": return { page: "home/history", filter: [`by:${id}`] };
     case "dataset": return { page: "home/images", of: id };
     case "capture": return at.capture.get(id)?.within ? { page: "annotate/image", of: id } : { page: "home/images", by: "image", of: id };
     case "flight": return { page: "home/images", by: "flight", of: id };

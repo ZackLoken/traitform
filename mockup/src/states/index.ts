@@ -27,6 +27,6 @@ const PAGES: Record<string, Reader> = {
 
 /** Everything a page or a pane says of the things it shows, where a person stands. */
 export function statesOn(p: Program, here: Here, page = here.page): State[] {
-  const key = `states/${page}/${here.of}/${here.at}/${here.subject}/${here.by}/${here.find}/${here.ask}/${here.about}/${viewKey(here)}`;
+  const key = `states/${page}/${here.of}/${here.at}/${here.subject}/${here.by}/${here.find}/${here.filter.join(",")}/${here.carry ?? ""}/${here.ask}/${here.about}/${viewKey(here)}`;
   return once(p, key, () => PAGES[page](p, here, viewOf(p, here)));
 }
