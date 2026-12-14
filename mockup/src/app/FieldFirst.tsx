@@ -15,9 +15,9 @@ import { Command } from "../ui/said";
 import { count } from "../words";
 import { Acts } from "./Acts";
 import { useTabs } from "./beside";
-import type { Here } from "./here";
+import { type Here, HOME } from "./here";
 import { tabName } from "./Tree";
-import { pagesOf, PLACES } from "./places";
+import { pagesOf, PLACES, placeOf } from "./places";
 import { go, turn, useApp } from "./store";
 import { openView, viewParts } from "./View";
 
@@ -48,7 +48,7 @@ function useFollow(): Deep {
   return useDeep();
 }
 
-/** The view line across the window: its place part the path, the institution first, each step a way back, then the crops and the time in view, each opening the view's menu, and Clear view. */
+/** The view line across the window: its place part the path, all farms first, each step a way back, then the crops and the time in view, each opening the view's menu, and Clear view. */
 function Line({ deep, menu }: { deep: Deep; menu: boolean }) {
   const p = useApp((s) => s.program);
   const here = useApp((s) => s.here);
@@ -57,7 +57,8 @@ function Line({ deep, menu }: { deep: Deep; menu: boolean }) {
   const own = onPlace(p, here);
   const one = (here.farms.length || here.orchards.length) && own.length === 1 ? own[0] : undefined;
   const x = deep.plant ? index(p).plant.get(deep.plant) : undefined;
-  const steps: [string, () => void][] = [[p.institution?.name ?? "", () => placeOnly({ farms: [], orchards: [] })]];
+  if (!p.institution) return menu ? <div className="field-line"><span className="grow" /><PageMenu byPage /></div> : null;
+  const steps: [string, () => void][] = [[p.farms.length === 1 ? p.farms[0].name : "All farms", () => placeOnly({ farms: [], orchards: [] })]];
   if (farms.length) steps.push([farms.length <= 2 ? farms.map((f) => nameOf(p, ref("farm", f))).join(" and ") : `${count(farms.length)} farms`, () => placeOnly({ farms, orchards: [] })]);
   if (one) steps.push([orchardName(p, one.id), () => { useDeep.setState({ plant: undefined, image: undefined }); go({ page: "home/orchard", of: one.id, farms: [], orchards: [one.id] }); }]);
   else if (!here.farms.length && here.orchards.length > 1) steps.push([here.orchards.length <= 2 ? here.orchards.map((o) => orchardName(p, o)).join(" and ") : `${count(here.orchards.length)} orchards`, () => placeOnly({ farms: [], orchards: here.orchards })]);
@@ -89,7 +90,7 @@ function PageMenu({ byPage = false }: { byPage?: boolean }) {
     <Menu label="Page" className="chip on" face={<>{byPage ? pageRow(here.page).name : tabName(p, here)}<ChevronDown className="i" /></>}>
       {(close) => (
         <>
-          {p.institution && <MenuItem name={pageRow("views").name} checked={here.page === "views"} onPick={() => { close(); go({ page: "views" }); }} />}
+          {p.institution ? <MenuItem name={pageRow("views").name} checked={here.page === "views"} onPick={() => { close(); go({ page: "views" }); }} /> : [<div key="home" className="menu-head">{placeOf(HOME)}</div>, <MenuItem key={HOME} name={pageRow(HOME).name} checked={here.page === HOME} onPick={() => { close(); go({ page: HOME }); }} />]}
           {p.institution && PLACES.map((place) => [<div key={place} className="menu-head">{place}</div>, ...pagesOf(place).map((id) => <MenuItem key={id} name={pageRow(id).name} checked={here.page === id} onPick={() => { close(); go({ page: id }); }} />)])}
         </>
       )}

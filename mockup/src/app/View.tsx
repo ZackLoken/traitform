@@ -39,7 +39,7 @@ function Node({ name, ticked, n, onTick, children, depth, opened = false }: { na
 }
 
 /** The place ladder: the institution, its farms and their orchards, each with its plants within the rest of the view. */
-function Place({ p, here }: { p: Program; here: Here }) {
+function Place({ p, here, home }: { p: Program; here: Here; home: string }) {
   const counts = useMemo(() => {
     const v = viewOf(p, { ...here, farms: [], orchards: [] });
     const by = new Map<string, number>();
@@ -56,7 +56,7 @@ function Place({ p, here }: { p: Program; here: Here }) {
   };
   const all = !here.farms.length && !here.orchards.length;
   return (
-    <Node name={p.institution?.name ?? ""} ticked={all ? true : "mixed"} depth={0} opened onTick={() => select({ farms: [], orchards: [] })}>
+    <Node name={home} ticked={all ? true : "mixed"} depth={0} opened onTick={() => select({ farms: [], orchards: [] })}>
       {p.farms.map((f) => {
         const mine = own(f.id);
         const ticked = here.farms.includes(f.id) ? true : mine.some((o) => here.orchards.includes(o.id)) ? "mixed" : false;
@@ -129,10 +129,10 @@ const named = (levels: [string[], string, string][]): string => {
   const all = levels.flatMap(([names]) => names);
   return all.length <= 2 ? all.join(" and ") : levels.filter(([names]) => names.length).map(([names, one, many]) => `${count(names.length)} ${names.length === 1 ? one : many}`).join(" and ");
 };
-/** What is in view, as one sentence: "Everything at {institution}", or what is selected on each ladder, the rest as all of it. */
+/** What is in view, as one sentence: "Everything", or what is selected on each ladder, the rest as all of it. */
 export function sayView(p: Program, here: Selected): string {
   const { plants, place, time } = viewParts(p, here);
-  if (!plants && !place && !time) return `Everything at ${p.institution?.name ?? ""}`;
+  if (!plants && !place && !time) return "Everything";
   const said = [plants ?? "all crops", place ?? "all farms", time ?? "all years"].join(", ");
   return `${said[0].toUpperCase()}${said.slice(1)}`;
 }
@@ -192,7 +192,8 @@ export function ViewMenu() {
     return () => { document.removeEventListener("mousedown", away, true); document.removeEventListener("keydown", key, true); };
   }, [open]);
   useEffect(() => { useViewMenu.setState({ open: null }); }, [here.page, here.program]);
-  if (!open) return null;
+  if (!open || !p.institution) return null;
+  const home = p.institution.name;
   return (
     <>
       <div className="view-menu" role="dialog" aria-label="View" data-view-menu>
@@ -201,7 +202,7 @@ export function ViewMenu() {
           {(["place", "plants", "time"] as Ladder[]).map((l) => (
             <section key={l} className={`view-col ${open === l ? "at" : ""}`} data-ladder={l} ref={(el) => { if (el && open === l) el.scrollIntoView({ block: "nearest" }); }}>
               <h3>{{ place: "Farms and orchards", plants: "Crops and accessions", time: "Years and dates" }[l]}<span className="unit">{l === "time" ? ", images" : ", plants"}</span></h3>
-              <div className="view-tree">{l === "place" ? <Place p={p} here={here} /> : l === "plants" ? <Plants p={p} here={here} /> : <Time p={p} here={here} />}</div>
+              <div className="view-tree">{l === "place" ? <Place p={p} here={here} home={home} /> : l === "plants" ? <Plants p={p} here={here} /> : <Time p={p} here={here} />}</div>
             </section>
           ))}
         </div>
