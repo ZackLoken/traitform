@@ -1,16 +1,17 @@
-# TCIP Agent
+# Traitform
 
-An agentic ML/CV platform for automated phenotyping in tree-crop breeding programs, entering alpha
-testing. An agent (Claude Code, Codex or Antigravity, or any MCP client) does the work of a
-computer-vision engineer: it designs the pipeline, trains and evaluates models, and delivers
-per-plant results through the platform's MCP tools. A browser GUI is where the breeder labels
-examples, confirms or corrects the model, confirms what each trait means, and receives the result.
+Traitform is an agentic phenotyping platform for plant breeding, developed by the Tree Crop
+Improvement Program (TCIP) of the Savanna Institute's Research Department and entering alpha
+testing. An agent (Claude Code, Codex or Antigravity, or any MCP client) does the work of an ML/CV
+engineer: it designs the pipeline, trains and evaluates models, and delivers per-plant results
+through the platform's MCP tools. A browser GUI is where the breeder labels examples, confirms or
+corrects the model, confirms what each trait means, and receives the result.
 
-Who it's for: plant breeders, not CV engineers. They know their crops and traits; they don't write
-PyTorch or make CV decisions. The platform supplies what the agent cannot otherwise know (the
-primitives and their interfaces, the trait definitions, the scientific rails, the data in hand) and
-leaves the method to the agent's own reasoning. There are two surfaces: the agent's is the tool,
-knowledge and code surface it reasons through, under the operating contract
+Plant breeders know their crops and traits, and the agent makes the ML/CV choices. The platform
+supplies what the agent cannot otherwise know (the primitives and their interfaces, the trait
+definitions, the scientific rails, the data in hand) and leaves the method to the agent's own
+reasoning. There are two surfaces: the agent's is the tool, knowledge and code surface it reasons
+through, under the operating contract
 (`packages/tcip-mcp/src/tcip_mcp/knowledge/operating-contract.md`); a user's is the GUI, the only
 surface they work through.
 
@@ -113,6 +114,9 @@ bash and PowerShell except the one `export` line, whose PowerShell form sits bes
 README says the Windows installer's defaults leave `conda` in the Miniforge Prompt alone until
 `conda init` is run there ("conda/mamba usable in any terminals"), and that the Unix installer
 prompts to initialize your shell ("Unix-like platforms").
+
+The code's name is `tcip`: the packages `tcip-*`, the `tcip` command, the `TCIP_*` settings, a
+project's `.tcip` folder and the `tcip-agent` conda environment.
 
 ```bash
 # Python: creates the env and installs the four packages (editable).
@@ -249,9 +253,9 @@ Not built yet:
 
 When the agent works, the breeding data it reads is sent to your model provider, as it would be if
 you pasted it into a chat, and the platform does not bound or redact it. Read
-[SECURITY.md](SECURITY.md) before using TCIP on commercially sensitive data: it lists every channel
-that leaves the machine, the one phone-home you can disable, and the trust boundary the loopback
-bind rests on.
+[SECURITY.md](SECURITY.md) before using Traitform on commercially sensitive data: it lists every
+channel that leaves the machine, the one phone-home you can disable, and the trust boundary the
+loopback bind rests on.
 
 Contributing: [CONTRIBUTING.md](CONTRIBUTING.md) says how to report a problem or ask for a feature,
 and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) the standards contributors are held to. What an
@@ -260,5 +264,5 @@ explains what the version number does and doesn't promise.
 
 ## License
 
-TCIP Agent is released under the [Apache License 2.0](LICENSE) (© 2026 Zack Loken). Commercial use
+Traitform is released under the [Apache License 2.0](LICENSE) (© 2026 Zack Loken). Commercial use
 is permitted. Third-party attributions are in [NOTICE](NOTICE).

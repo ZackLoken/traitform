@@ -31,7 +31,8 @@ governs how the floral traits must be imaged:
 ## Trait authority
 
 `crops.yml` is the trait authority (21 chestnut traits), served whole by
-`serve_domain_knowledge(name='crops')`. Verify every trait there; never assert one it does not list. This skill does not reproduce the catalog.
+`serve_domain_knowledge(name='crops')`. Verify every trait there; never assert one it does not list.
+This skill does not reproduce the catalog.
 
 ## Field-imageable vs lab / destructive
 
@@ -48,7 +49,7 @@ Field-imageable (standing tree / ground or canopy views):
   quantities until an in-frame scale / photogrammetric calibration makes them metric. Pixels are
   not millimeters.
 - `plant_surface_area` and `plant_volume` are defined from a 3D canopy model (SfM/LiDAR).
-  TCIP is 2D-only today (3D not built), so these are not achievable yet: a 2D bbox
+  Traitform is 2D-only today (3D not built), so these are not achievable yet: a 2D bbox
   height/area is not a valid proxy for crown volume or planimetric area.
 - `n_burrs` / `burrs_density` from a single 2D view undercount occluded burrs; a raw count is
   not the true per-tree total without multi-view or occlusion modeling.
@@ -157,8 +158,8 @@ Chestnut-specific traps:
 - `cryphonectria_parasitica` / `chestnut_anthracnose` / `phytophthora_cinnamomi`: the breeder's
   ordinal severity is not a raw lesion-pixel fraction; calibrate and validate against expert
   scores. Phytophthora canopy wilt is a nonspecific proxy for a root pathogen.
-- `plant_volume` / `plant_surface_area`: valid only from real 3D reconstruction, which TCIP does
-  not have today; no 2D surrogate.
+- `plant_volume` / `plant_surface_area`: valid only from real 3D reconstruction, which Traitform
+  does not have today; no 2D surrogate.
 - `weevil_damage`: no valid infestation call from external nut appearance before exit holes;
   needs cut/float-test ground truth.
 

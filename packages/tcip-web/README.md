@@ -1,7 +1,7 @@
 # tcip-web
 
-Browser-based GUI for TCIP: a FastAPI backend + React frontend that both human operators and the
-agent drive through the same state store.
+Browser-based GUI for Traitform: a FastAPI backend + React frontend that both human operators and
+the agent drive through the same state store.
 
 ## Layout
 

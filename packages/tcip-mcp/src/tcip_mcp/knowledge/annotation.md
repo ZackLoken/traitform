@@ -1,6 +1,6 @@
 ---
 name: annotation
-description: "Annotation and review workflows for TCIP's native per-image label documents, and the import of an external dataset-level COCO into them. Covers engine-assisted auto-labeling (a method-neutral proposal seam over engines you name), the one editor where a person accepts, corrects or rejects proposals and marks an image complete, active learning scoring, and quality metrics. Load when labeling or reviewing image annotations, scoring unlabeled images for active learning, running engine-assisted auto-labeling, or preparing/QCing training data."
+description: "Annotation and review workflows for Traitform's native per-image label documents, and the import of an external dataset-level COCO into them. Covers engine-assisted auto-labeling (a method-neutral proposal seam over engines you name), the one editor where a person accepts, corrects or rejects proposals and marks an image complete, active learning scoring, and quality metrics. Load when labeling or reviewing image annotations, scoring unlabeled images for active learning, running engine-assisted auto-labeling, or preparing/QCing training data."
 ---
 
 # Annotation Workflow
@@ -44,12 +44,12 @@ writer refuses (a record's `image_id` and its content are checked independently,
 can report both), an image id that is not an integer or is listed twice, an image not in the
 capture, a frame the image does not have (each image record states its `width` and `height`), or
 an existing per-image document. Every document and the import's audit event then commit
-together, or none does: a label placed meanwhile refuses the whole import. A crowd region keeps its `iscrowd` flag, and a run-length mask
-becomes the rings `mask_contours.mask_to_polygon_rings` extracts from it, simplified at the
-stated `vertex_spacing`, pixels of perimeter per vertex: each ring keeps at most the vertex count
-its own perimeter implies at that spacing (the nearest integer, at least
-`state.RING_MIN_POINTS`), as the subset of the contour's own vertices `cv2.approxPolyDP` keeps at
-the least tolerance reaching it, so 0 keeps
+together, or none does: a label placed meanwhile refuses the whole import. A crowd region keeps its
+`iscrowd` flag, and a run-length mask becomes the rings `mask_contours.mask_to_polygon_rings`
+extracts from it, simplified at the stated `vertex_spacing`, pixels of perimeter per vertex: each
+ring keeps at most the vertex count its own perimeter implies at that spacing (the nearest integer,
+at least `state.RING_MIN_POINTS`), as the subset of the contour's own vertices `cv2.approxPolyDP`
+keeps at the least tolerance reaching it, so 0 keeps
 every contour vertex. The records keep the provenance the COCO carried and gain none. The
 audit event records the COCO file's path, the digest of the bytes read, the stated spacing with
 its rationale and the documents written; an import that writes no document, whether
@@ -63,12 +63,12 @@ or an object is paired, the classifier calibration's pairing included. Every loa
 it under `iscrowd`, so a `train(ctx)` of your own can act on it.
 
 The per-image document is read by `json_io.read_label_document`, wrapped for the agent by
-`read_annotations`, and written by `save_annotations`. A missing label document reads as no annotations; a present one the reader
-cannot make sense of raises `json_io.UnreadableLabelDocumentError` naming the document or the
-malformed record's index, rather than reading short: a stored value that does not decode, a
-non-dict document, a completion mark missing any of its fields, an `annotations` value that is
-not a list, a record that is not a dict, a record with no string subject, and a record carrying a
-value that is not what the schema states,
+`read_annotations`, and written by `save_annotations`. A missing label document reads as no
+annotations; a present one the reader cannot make sense of raises
+`json_io.UnreadableLabelDocumentError` naming the document or the malformed record's index, rather
+than reading short: a stored value that does not decode, a non-dict document, a completion mark
+missing any of its fields, an `annotations` value that is not a list, a record that is not a dict, a
+record with no string subject, and a record carrying a value that is not what the schema states,
 whichever geometry the record resolves to (a `bbox` that is not four numbers or has no positive
 extent, a `segmentation` that is not rings `state.is_ring` admits, a `point` that is not two
 numbers, a `score` that is not a number, an attribute value that is not a non-empty name, an
@@ -86,8 +86,8 @@ your own work for a project, and import it. COCO is the one built-in import of a
 A project's own labels leave it through `export_labels(dataset_root, destination)`, a zip holding
 every label document and flags record as stored, completion marks and provenance included, beside
 the dataset's identity and subject registry. They come back into another project holding the same
-images by capture and file name through `import_labels(container, dataset_root)`, which writes them as
-stored and refuses the whole import, naming each fault, over an image the capture lacks, a frame
+images by capture and file name through `import_labels(container, dataset_root)`, which writes them
+as stored and refuses the whole import, naming each fault, over an image the capture lacks, a frame
 that differs, a subject its registry declares otherwise or not at all, or a label already present.
 
 ## Coordinate frame: the reading and its count, a photograph's EXIF applied once
@@ -186,10 +186,10 @@ Full workflow, one image per call:
 
 1. `propose_annotations(image_path, engine=<name>)` → the engine proposes candidates, renders a
    numbered overlay. `region={cells: [...], tile_size, overlap}` (the grid's geometry as
-   `overlay_reference_grid` echoed it) restricts the pass to the named cells' bounding rect instead of the
-   whole frame, useful on a large or crowded image; the engine itself never sees a region, only a
-   crop, and the returned candidates are already in full-frame coordinates. It stages the run as
-   a record of its own under a fresh `staging_id` the answer carries, keyed by the dataset,
+   `overlay_reference_grid` echoed it) restricts the pass to the named cells' bounding rect instead
+   of the whole frame, useful on a large or crowded image; the engine itself never sees a region,
+   only a crop, and the returned candidates are already in full-frame coordinates. It stages the run
+   as a record of its own under a fresh `staging_id` the answer carries, keyed by the dataset,
    capture date, stem and that id, alongside the content identity of the pixels the engine ran on;
    an earlier run's record stays as it was. A run proposing nothing answers nothing and stages
    nothing, and a path outside any dataset's `images/` tree refuses before the engine runs, since
