@@ -27,7 +27,7 @@ try {
     return {
       farms: p.farms, orchards: p.orchards.map((o) => ({ id: o.id, name: o.name, farm: o.farm, crops: o.crops })), crops: p.crops.map((c) => ({ id: c.id, name: c.name })),
       plants: p.plants.map((x) => ({ id: x.id, orchard: x.orchard, crop: x.crop, accession: x.accession, state: x.state })), accessions: p.accessions.map((a) => ({ id: a.id, crop: a.crop })), samples: p.samples.map((x) => ({ capture: x.capture, collected: x.collected })),
-      captures: p.captures.map((c) => ({ id: c.id, orchard: c.orchard, day: c.day, dataset: c.dataset })), datasets: p.datasets.map((x) => x.id),
+      captures: p.captures.map((c) => ({ id: c.id, orchard: c.orchard, day: c.day, dataset: c.dataset })), maps: p.rasters.filter((r) => r.kind === "Orthomosaic").map((r) => ({ id: r.id, orchard: r.orchard, day: r.day })), datasets: p.datasets.map((x) => x.id),
       subjects: p.subjects.map((x) => ({ id: x.id, crop: x.crop })), traits: p.traits.map((x) => ({ id: x.id, crop: x.crop })), models: p.models.map((x) => ({ id: x.id, subject: x.subject })),
       runs: [...p.runs, ...p.sweeps].map((x) => ({ id: x.id, subject: x.subject })), labelings: p.labelings.map((x) => ({ id: x.id, capture: x.capture, subject: x.subject })), proposals: p.proposals.map((x) => ({ id: x.id, capture: x.capture, subject: x.subject })),
       inferences: p.inferences.map((x) => ({ id: x.id, captures: x.captures, model: x.model })), evaluations: p.evaluations.map((x) => ({ id: x.id, trait: x.trait, year: x.year, orchards: x.orchards })), references: p.references.map((x) => ({ trait: x.trait, on: x.on, plants: x.rows.map((y) => y.plant) })),
@@ -59,7 +59,7 @@ try {
     const cropIn = new Set(chosen.filter((x) => !view.farms.length || grown.has(x)));
     const orchardIn = new Set(placed.filter((o) => !o.crops.length || o.crops.some((x) => cropIn.has(x))).map((o) => o.id));
     const plantIn = new Set(d.plants.filter((x) => orchardIn.has(x.orchard) && (!picked || view.crops.includes(x.crop) || (!!x.accession && view.accessions.includes(x.accession)))).map((x) => x.id));
-    const captureIn = new Set(d.captures.filter((c) => orchardIn.has(c.orchard) && yearIn(yearOfCapture(c))).map((c) => c.id));
+    const captureIn = new Set([...d.captures, ...d.maps].filter((c) => orchardIn.has(c.orchard) && yearIn(yearOfCapture(c))).map((c) => c.id));
     const subjectIn = (id: string) => { const s = d.subjects.find((x) => x.id === id); return !s?.crop || cropIn.has(s.crop); };
     const traitIn = (id: string) => { const t = d.traits.find((x) => x.id === id); return !t || cropIn.has(t.crop); };
     const modelIn = (id: string) => { const m = d.models.find((x) => x.id === id); return !m || subjectIn(m.subject); };
