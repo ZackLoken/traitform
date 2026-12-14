@@ -13,7 +13,7 @@ import { Asks, Form, Ticks, type Way, Ways } from "../ui/Form";
 import { Command, Name, Says } from "../ui/said";
 import { count, several } from "../words";
 import { NO_VIEW } from "../app/here";
-import { sayView } from "../app/View";
+import { sayView, selectedOf } from "../app/View";
 
 type What = "result" | "labels" | "predictions" | "selections" | "plan" | "view";
 const LAID: Record<What, Way<string>[]> = {
@@ -44,6 +44,7 @@ export function Export() {
   const years = named ?? (fromPage ? [Number(fromPage.slice(5))] : top.years);
   const asked = { ...NO_VIEW, orchards: orchards.length === p.orchards.length ? [] : orchards, years: years.length === yearsOf(p).length ? [] : years };
   const v = viewOf(p, asked);
+  const whole = { ...selectedOf(here), ...(chosen ? { farms: [], orchards: asked.orchards } : {}), ...(named ? { years: asked.years, dates: [] } : {}) };
   const [what, setWhat] = useState<What>(picked.length ? "result" : here.about?.startsWith("plan:") ? "plan" : (FROM_PAGE.find(([page]) => here.page.startsWith(page))?.[1] ?? "result"));
   const [first] = useState(() => new Set(picked));
   const [form, setForm] = useState<string>();
@@ -72,10 +73,10 @@ export function Export() {
   const send = () => {
     const made = (i: number, name: string, of: Sent["of"], rows: number, where: Sent["to"], state: Sent["state"], years = v.years): Sent => ({ id: `x${p.exports.length + 1 + i}`, name, of, on: p.today, by: p.me ?? "", to: where, rows, state, years, orchards: v.orchards.map((o) => o.id) });
     const years = v.years.length < yearsOf(p).length ? ` ${v.years.join(" and ")}` : "";
-    const rows = { result: 0, labels, predictions: reads.length, selections: marks.length, plan: plans[0]?.plants ?? 0, view: p.plants.filter(v.plantIn).length }[what];
+    const rows = { result: 0, labels, predictions: reads.length, selections: marks.length, plan: plans[0]?.plants ?? 0, view: p.plants.filter((x) => x.state !== "replaced" && viewOf(p, whole).plantIn(x)).length }[what];
     const list: Sent[] = what === "result"
       ? kept.map((t, i) => { const own = yearsMeasured(p, t.id, v.years).sort(); return made(i, `${t.name} ${own.join(" and ")}`, ref("result", t.id), measuredIn(p, t, v), to === "file" ? "file" : inApp(t) ? "field app" : "upload table", to === "database" && inApp(t) ? "awaiting" : "saved", own); })
-      : [made(0, what === "view" ? sayView(p, asked) : `${all.find((x) => x.id === what)?.name ?? ""}${years}`, what === "plan" ? ref("plan", plans[0].id) : ref("page", what), rows, to === "app" ? "field app" : "file", "saved")];
+      : [made(0, what === "view" ? sayView(p, whole) : `${all.find((x) => x.id === what)?.name ?? ""}${years}`, what === "plan" ? ref("plan", plans[0].id) : ref("page", what), rows, to === "app" ? "field app" : "file", "saved")];
     act("Exported", ref("export", list[0].id), (q) => ({ exports: [...list, ...q.exports], files: [...q.files, ...list.map((x) => fileOf({ ...q, exports: [...list, ...q.exports] }, x))], ...(to === "app" ? { capturePlans: q.capturePlans.map((x) => (x.id === plans[0].id ? { ...x, sent: q.today } : x)) } : {}) }));
     go({ page: "results/exports", of: list[0].id });
   };
