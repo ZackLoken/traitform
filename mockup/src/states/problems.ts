@@ -12,7 +12,7 @@ import { st, type State, viewOf, when } from "./state";
 export const problemsOf = (p: Program): State[] =>
   once(p, "problems", () => {
     if (!p.institution) return [];
-    const all: Here = { ...NO_VIEW, page: "home/images", panes: [], filter: [], version: 3, layout: "A", program: p.id, theme: "dark", photos: "all" };
+    const all: Here = { ...NO_VIEW, page: "home/images", panes: [], filter: [], version: 3, program: p.id, theme: "dark", photos: "all" };
     const v = viewOf(p, all);
     const away = p.datasets.filter((d) => d.state === "no drive");
     const waits = p.traits.filter((t) => p.captures.some((c) => away.some((d) => d.id === c.dataset) && index(p).subject.get(t.subject ?? "")?.scene === c.scene)).flatMap((t) => yearsOf(p).filter((y) => resultOf(p, t.id, y).measured)).length;

@@ -17,7 +17,7 @@ import { type Seat, seat, type Setting } from "./window.ts";
 const PROGRAMS = ["first", "empty", "small", "large", "trouble"];
 const WIDTHS = ["1280", "1600", "1920"];
 const KINDS = ["cells", "pages", "looks", "counts", "commands", "tasks", "paths", "numbers", "feel", "gone", "wander", "refusals", "names"];
-const { values: asked } = parseArgs({ options: { version: { type: "string", default: "3" }, layout: { type: "string", default: "A" }, theme: { type: "string", default: "dark" }, wide: { type: "string", default: "all" }, program: { type: "string", default: "all" }, only: { type: "string", default: "all" }, task: { type: "string", default: "" }, real: { type: "string", default: "" }, line: { type: "string", default: "" } } });
+const { values: asked } = parseArgs({ options: { version: { type: "string", default: "3" }, theme: { type: "string", default: "dark" }, wide: { type: "string", default: "all" }, program: { type: "string", default: "all" }, only: { type: "string", default: "all" }, task: { type: "string", default: "" }, real: { type: "string", default: "" }, line: { type: "string", default: "" } } });
 /** The values asked for of a switch, all where it says all; it throws for one there is not. */
 const among = (said: string, all: string[], what: string): string[] => {
   const got = said === "all" ? all : said.split(",");
@@ -26,7 +26,6 @@ const among = (said: string, all: string[], what: string): string[] => {
   return got;
 };
 const versions = among(asked.version, ["2", "3", "4", "5"], "version");
-const layouts = among(asked.layout, ["A", "B"], "layout");
 const themes = among(asked.theme, ["dark", "light"], "theme");
 const widths = among(asked.wide, WIDTHS, "width").map(Number);
 const programs = among(asked.program, PROGRAMS, "program");
@@ -44,15 +43,15 @@ const started = Date.now();
 const lines: (Line & { set: string })[] = [];
 const took: string[] = [];
 try {
-  for (const version of versions) for (const layout of layouts) for (const theme of themes) for (const wide of widths) {
+  for (const version of versions) for (const theme of themes) for (const wide of widths) {
     const began = Date.now();
-    const set: Setting = { version, layout, theme };
-    const name = `version ${version}, layout ${layout}, ${theme}, ${wide}`;
+    const set: Setting = { version, theme };
+    const name = `version ${version}, ${theme}, ${wide}`;
     const put = (all: Line[]) => lines.push(...all.map((x) => ({ ...x, set: name })));
     const first = await seat(served, "first", set, wide);
     const drawn = new URLSearchParams(await first.page.evaluate(() => location.search));
     await first.close();
-    if (drawn.get("version") !== version || drawn.get("layout") !== layout) {
+    if (drawn.get("version") !== version) {
       const none = (kind: string, where: string, what: string): Line => ({ kind, where, name: what, wrong: `there is no ${name}` });
       put([...programs.flatMap((p) => CELLS.filter((c) => c.in === p).map((c) => none("cell", p, c.key))), ...PAGES.map((x) => none("page", "all", x.id)), ...COMMANDS.map((c) => none("command", "all", c.name))]);
       continue;
@@ -68,7 +67,7 @@ try {
       const come = async (kind: string, check: (s: Seat) => Promise<Line[]>) => { const s = await seat(served, program, set, wide); own.push(...await guarded(kind, program, () => check(s))); await s.close(); };
       await come("open", async (s) => {
         s.errors.length = 0;
-        await s.page.goto(`${served.url}?version=${version}&layout=${layout}&theme=${theme}&program=${program}&photos=drawn`);
+        await s.page.goto(`${served.url}?version=${version}&theme=${theme}&program=${program}&photos=drawn`);
         const opens = await s.page.waitForSelector("[data-page]", { timeout: 15000 }).then(() => true, () => false);
         return [{ kind: "open", where: program, name: "it opens with every image drawn", wrong: !opens ? "nothing is drawn" : s.errors.length ? `the console says ${s.errors[0]}` : null }];
       });
@@ -91,7 +90,7 @@ try {
     put(all.flat());
     const led = (id: string) => [...tried].find(([, all]) => all.some((t) => t.led === id))?.[0];
     if (only.has("pages")) put(PAGES.map((x): Line => ({ kind: "page", where: "all", name: `${x.id} by a link`, wrong: linked.has(x.id) || led(x.id) ? null : "no name and no command on any page leads there", how: linked.has(x.id) ? undefined : `by ${led(x.id)}` })));
-    if (only.has("commands")) put(judged(tried, layout));
+    if (only.has("commands")) put(judged(tried));
     if (only.has("names")) put(named(said, written));
     if (only.has("refusals")) put(refusals(turned, lines.filter((x) => x.set === name), lineOf));
     took.push(`${name}: ${Math.round((Date.now() - began) / 1000)} s`);

@@ -21,7 +21,7 @@ const out: string[] = [];
 let bad = 0;
 let viewed = 0;
 try {
-  const s = await seat(served, "large", { version: "3", layout: "A", theme: "dark" }, 1600);
+  const s = await seat(served, "large", { version: "3", theme: "dark" }, 1600);
   const d = await s.page.evaluate(() => {
     const { program: p } = window.mockup.app.getState();
     return {

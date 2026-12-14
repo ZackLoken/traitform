@@ -1,7 +1,6 @@
 import { type CSSProperties, Fragment, type KeyboardEvent, type ReactNode, type UIEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 
-import { useBeside, useSplit } from "../app/beside";
 import { go, turn, useApp } from "../app/store";
 import { cellOf } from "../design";
 import { index, manyOf, nameOf, pageOf, type Program, type Ref, same, sourceOf, usedBy } from "../program";
@@ -29,8 +28,7 @@ export function Sized({ className = "", children }: { className?: string; childr
 /** Keep the thing a page has in hand where the commands find it. */
 export function useHand(of: Ref | null): void {
   const key = of ? `${of.kind}:${of.id}` : "";
-  const beside = useBeside();
-  useLayoutEffect(() => { if (beside) return undefined; useApp.setState({ hand: of }); return () => useApp.setState({ hand: null }); }, [key, beside]);
+  useLayoutEffect(() => { useApp.setState({ hand: of }); return () => useApp.setState({ hand: null }); }, [key]);
 }
 
 /** The head of a page: what it is about in large type, its counts, and what needs a person. */
@@ -57,12 +55,11 @@ export interface Column<T> { name: string; head?: ReactNode; get: (x: T) => Reac
 const ROW = 34;
 const GAP = 14;
 /** Share a table's width out: each column what it needs, and where that is too much, the widest give way first, unless the table is `whole`, which keeps every cell whole and scrolls sideways. */
-function shared(columns: Column<never>[], needs: number[], wide: number, whole: boolean): string {
+function shared(columns: Column<never>[], needs: number[], wide: number): string {
   const over = wide - GAP * (columns.length - 1);
   const firm = columns.map((c) => c.w !== undefined || c.n);
   const sum = (most: number) => needs.reduce((n, x, i) => n + (firm[i] ? x : Math.min(x, most)), 0);
   if (sum(Infinity) <= over) return columns.map((c, i) => (c.grows || !firm[i] ? `minmax(${needs[i]}px, ${c.grows ? needs[i] * 2 : needs[i]}fr)` : `${needs[i]}px`)).join(" ");
-  if (whole) return needs.map((x) => `${x}px`).join(" ");
   let most = Math.max(...needs);
   while (most > 40 && sum(most) > over) most -= 1;
   return needs.map((x, i) => `${firm[i] ? x : Math.min(x, most)}px`).join(" ");
@@ -73,7 +70,6 @@ interface TableProps<T> {
 /** A table of any length: only the rows in view are made, and the arrow keys move in it. */
 export function Table<T>({ label, rows, columns, keyOf, hand, onHand, onOpen, tall = ROW }: TableProps<T>) {
   const box = useRef<HTMLDivElement>(null);
-  const whole = useSplit();
   const head = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ from: 0, n: 40 });
   const read = (el: HTMLElement) => { const from = Math.max(0, Math.floor(el.scrollTop / tall) - 4); const n = Math.ceil(el.clientHeight / tall) + 8; setView((was) => (was.from === from && was.n === n ? was : { from, n })); };
@@ -95,16 +91,14 @@ export function Table<T>({ label, rows, columns, keyOf, hand, onHand, onOpen, ta
       for (const row of el.querySelectorAll(".tr")) [...row.children].forEach((cell, i) => { if (columns[i].w === undefined) had[i] = Math.max(had[i], Math.ceil(cell.getBoundingClientRect().width)); });
       needs.current = { of: rows, by: had };
       el.classList.remove("measuring");
-      const gridTemplateColumns = shared(columns, had, (box.current as HTMLDivElement).clientWidth - 16, whole);
+      const gridTemplateColumns = shared(columns, had, (box.current as HTMLDivElement).clientWidth - 16);
       setGrid((was) => (was.gridTemplateColumns === gridTemplateColumns ? was : { gridTemplateColumns }));
     };
     read();
     const watch = new ResizeObserver(read);
     watch.observe(el);
     return () => watch.disconnect();
-  }, [rows, view.from, columns.map((c) => c.name).join(), whole]);
-  const cols = String(grid.gridTemplateColumns ?? "").split(" ");
-  const across = whole && cols.every((x) => x.endsWith("px")) ? cols.reduce((n, x) => n + parseFloat(x), 0) + GAP * (cols.length - 1) + 16 : undefined;
+  }, [rows, view.from, columns.map((c) => c.name).join()]);
   return (
     <div ref={table} className="table" role="table" aria-label={label} aria-rowcount={rows.length}>
       <div ref={head} className="tr th" role="row" style={grid}>{columns.map((c) => <span key={c.name} role="columnheader" className={c.n ? "num" : ""} data-tip={MEANS[c.name]}>{c.head ?? c.name}</span>)}</div>
@@ -116,7 +110,7 @@ export function Table<T>({ label, rows, columns, keyOf, hand, onHand, onOpen, ta
           if (e.key === "Enter" && rows[at]) { e.preventDefault(); e.stopPropagation(); onOpen?.(rows[at]); }
         }}
       >
-        <div style={{ height: rows.length * tall, position: "relative", width: across, minWidth: "100%" }}>
+        <div style={{ height: rows.length * tall, position: "relative", minWidth: "100%" }}>
           {rows.slice(view.from, view.from + view.n).map((x, i) => {
             const key = keyOf(x);
             return (
@@ -191,19 +185,13 @@ export function Chain({ name, all, p }: { name: string; all: Ref[]; p: Program }
 export function Panel({ of, title, children, picture, links = true }: { of?: Ref | null; title?: ReactNode; children?: ReactNode; picture?: ReactNode; links?: boolean }) {
   const p = useApp((s) => s.program);
   return (
-    <Docked>
       <aside className="panel" data-panel>
         {picture && <div className="peek">{picture}</div>}
         {(title || of) && <h2>{title ?? nameOf(p, of as Ref)}</h2>}
         {children}
         {of && links && <><Chain name="Source" all={sourceOf(p, of)} p={p} /><Chain name="Used by" all={usedBy(p, of).filter((r) => !same(r, of))} p={p} /></>}
       </aside>
-    </Docked>
   );
-}
-/** What is known of the thing in hand, drawn beside the page; a page drawn beside the tab in front shows none. */
-export function Docked({ children }: { children: ReactNode }) {
-  return useBeside() ? null : <>{children}</>;
 }
 
 /** A bar filled to a share, from 0 to 1. */

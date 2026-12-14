@@ -412,7 +412,7 @@ const DO: Record<string, (at: At) => Promise<Found>> = {
     try {
       for (const x of PAGES.filter((y) => program !== "first" || y.id === "home/overview")) {
         const bare = new URL(was.origin + was.pathname);
-        for (const key of ["version", "layout", "program"]) bare.searchParams.set(key, was.searchParams.get(key) ?? "");
+        for (const key of ["version", "program"]) bare.searchParams.set(key, was.searchParams.get(key) ?? "");
         bare.searchParams.set("page", x.id);
         await seat.page.goto(bare.href);
         await seat.page.waitForSelector("[data-page]");

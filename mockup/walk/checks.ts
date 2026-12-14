@@ -65,17 +65,7 @@ export async function ways(seat: Seat): Promise<Line[]> {
   const line = (name: string, wrong: string | null) => out.push({ kind: "page", where: seat.program, name, wrong });
   const { page } = seat;
   await seat.go({ page: HOME });
-  const tree = !(await page.locator("nav.places").count());
   for (const row of PAGES.filter((x) => x.row === "yes" && seat.program !== "first")) {
-    if (tree) {
-      const own = page.locator(`[data-tree="${row.id}"]`);
-      if (!(await own.count())) continue;
-      await own.click();
-      await seat.settle();
-      const at = await seat.at();
-      line(`${row.id} by the tree`, at !== row.id ? `it led to ${at}` : null);
-      continue;
-    }
     await page.locator("nav.places").getByRole("button", { name: row.place, exact: true }).click();
     await page.locator(".thin nav").getByRole("button", { name: new RegExp(`^${row.name}`) }).first().click();
     await seat.settle();
@@ -319,19 +309,17 @@ export async function commands(seat: Seat, into: Map<string, Tried[]>): Promise<
 const KEYS: Record<string, string> = { up: "Up", down: "Down", left: "Left", right: "Right", space: "Space", enter: "Enter", delete: "Delete" };
 /** A key as the sheet writes it. */
 const keyed = (key: string): string => key.split("+").map((x) => KEYS[x.toLowerCase()] ?? (x.length === 1 ? x.toUpperCase() : x)).join("+");
-/** The commands that only some layouts have, by the sheet's own words for them. */
-const ONLY_IN: Record<string, string[]> = { Dock: ["B"] };
 /** One line for each command of the sheet: it stands somewhere, with its icon and its key, it acts on some page, and where it cannot it says why. */
-export function judged(tried: Map<string, Tried[]>, layout: string): Line[] {
+export function judged(tried: Map<string, Tried[]>): Line[] {
   const sheet = new Set(COMMANDS.map((c) => c.name));
   return [
-    ...COMMANDS.filter((c) => !ONLY_IN[c.name] || ONLY_IN[c.name].includes(layout) || tried.has(c.name)).map((c): Line => {
+    ...COMMANDS.map((c): Line => {
       const all = tried.get(c.name) ?? [];
       const say = (words: string, how: Tried["how"]) => { const at = [...new Set(all.filter((t) => t.how === how).map((t) => `${t.page} in ${t.program}`))]; return at.length ? [`${words} on ${at[0]}${at.length > 1 ? ` and ${at.length - 1} more` : ""}`] : []; };
       const icon = all.find((t) => t.shown.icon)?.shown.icon ?? "";
       const told = all.find((t) => t.shown.tip.includes("  "))?.shown.tip.split("  ")[1] ?? "";
       const wrong = [
-        ...(all.length ? [] : ["on no page"]), ...(all.length && ONLY_IN[c.name] && !ONLY_IN[c.name].includes(layout) ? [`it stands in layout ${layout}`] : []), ...say("a click changes nothing", "dead"), ...say("a click ends in an error", "breaks"),
+        ...(all.length ? [] : ["on no page"]), ...say("a click changes nothing", "dead"), ...say("a click ends in an error", "breaks"),
         ...(all.length && all.every((t) => t.how === "refuses") ? [`it can act on no page: ${[...new Set(all.map((t) => t.shown.why))].slice(0, 2).join(", ")}`] : []),
         ...(icon && !icon.split(" ").includes(`lucide-${c.icon}`) ? [`its icon is ${icon.replace(/lucide lucide-|\bi\b/g, "").trim()} and the sheet's is ${c.icon}`] : []), ...(all.length && c.key && told !== keyed(c.key) ? [`its key is ${told || "not said"} and the sheet's is ${c.key}`] : []),
       ];

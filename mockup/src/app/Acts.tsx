@@ -12,7 +12,6 @@ import { Menu, MenuItem } from "../ui/Menu";
 import { Sized } from "../ui/parts";
 import { Command, keysOf } from "../ui/said";
 import { say } from "../words";
-import { useBeside } from "./beside";
 import type { Here } from "./here";
 import { BESIDE, MAIN, ON_PAGE, ON_TOP } from "./places";
 import { useApp } from "./store";
@@ -22,8 +21,7 @@ import { noneInView } from "./listed";
 const useSteps = create<{ steps: string[] }>(() => ({ steps: [] }));
 /** Say which commands the page's empty state offers as its steps, for as long as it stands; a page beside the one in front says none. */
 export function useStepsShown(names: string[]): void {
-  const beside = useBeside();
-  const key = beside ? "" : names.join();
+  const key = names.join();
   useLayoutEffect(() => { if (!key) return undefined; useSteps.setState({ steps: key.split(",") }); return () => useSteps.setState({ steps: [] }); }, [key]);
 }
 /** Ask Agent stays in the row whatever the page offers. */

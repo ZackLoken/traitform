@@ -148,7 +148,7 @@ export function turn(more: Partial<Omit<To, "page">>, over = false): void {
 export const back = (): void => window.history.back();
 
 /** Turn one of the mockup's own switches. Another program opens on its own first page. */
-export function change(more: Partial<Pick<Here, "version" | "layout" | "program" | "theme">>): void {
+export function change(more: Partial<Pick<Here, "version" | "program" | "theme">>): void {
   const { here } = useApp.getState();
   const next: Here = { ...here, ...more, ...(more.program ? { ...OPENED, page: HOME, ...NO_VIEW, panes: [], filter: [], carry: undefined } : {}) };
   if (more.program) filters.clear();

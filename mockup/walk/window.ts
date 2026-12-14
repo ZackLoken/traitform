@@ -6,7 +6,7 @@ import type { Carrier } from "../src/states/cells.ts";
 import type { Served } from "./serve.ts";
 
 export type To = { page: string } & Record<string, string | string[] | number[] | undefined>;
-export interface Setting { version: string; layout: string; theme: string }
+export interface Setting { version: string; theme: string }
 
 /** One window of the application on one program, moved about by its address. */
 export interface Seat {
@@ -33,14 +33,14 @@ export async function seat(served: Served, program: string, set: Setting, wide: 
   const errors: string[] = [];
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text().slice(0, 160)); });
   page.on("pageerror", (e) => errors.push(String(e).slice(0, 160)));
-  await page.goto(`${served.url}?version=${set.version}&layout=${set.layout}&theme=${set.theme}&program=${program}`);
+  await page.goto(`${served.url}?version=${set.version}&theme=${set.theme}&program=${program}`);
   await page.waitForSelector("[data-page]");
   const settle = async () => { await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))); };
   const go = async (to: To): Promise<void> => {
       await page.evaluate((more) => {
         const now = new URLSearchParams(location.search);
         const q = new URLSearchParams();
-        for (const key of ["version", "layout", "theme", "program"]) q.set(key, now.get(key) ?? "");
+        for (const key of ["version", "theme", "program"]) q.set(key, now.get(key) ?? "");
         for (const [key, x] of Object.entries(more)) if (x !== undefined && String(x) !== "") q.set(key, String(x));
         history.pushState({ depth: 0 }, "", `?${q}`);
         dispatchEvent(new PopStateEvent("popstate", { state: { depth: 0 } }));

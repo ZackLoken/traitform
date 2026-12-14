@@ -3,7 +3,7 @@ import { index, type Program, imageOf, yearsMeasured, yearsOf } from "../program
 import { cloudInHand, firstImage, viewOf } from "../states";
 import { type Here, HOME } from "./here";
 
-/** How layout A gets to a page: its place on top, and the row under it. */
+/** How a person gets to a page: its place on top, and the row under it. */
 
 export const PLACES = [...new Set(PAGES.map((x) => x.place).filter((x) => x !== "none"))];
 /** The pages of a place that its row shows. */

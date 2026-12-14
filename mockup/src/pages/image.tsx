@@ -16,7 +16,7 @@ import { Picture } from "../draw/Picture";
 import { answersOn, type Capture, lowestShown, captureYear, day, imagesOfPlant, lastStep, ratedByPeople, resultOf, sayRated, imageAt, imageOf, index, type Item, labelingOn, type Layer, nameOf, notShown, openFlag, orchardName, PALETTE, personName, plantImages, plotName, type Program, ref, type Subject, whereOf, toldTo, askedOf, isApart, valueName, areasOf, type Orchard, type Raster, imageId, shapeOf, SHAPES } from "../program";
 import { asksFor, firstImage, ofPage, ofThing, type State, stepToSubject } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
-import { Chain, Docked, Row, useHand } from "../ui/parts";
+import { Chain, Row, useHand } from "../ui/parts";
 import { Command, Facts, Name, Needs, Says, Who } from "../ui/said";
 import { several, upper } from "../words";
 import { Empty, Next, useAll } from "./kit";
@@ -313,7 +313,7 @@ export function Canvas() {
         <div className="well">{!(f && ratedByPeople(p, f.s)) && <Tools f={f} />}{f ? <Stage f={f} whole={rating ? `${f.s.name}: ${valueName(p, f.s, rating)}` : null} /> : <Picture id={image.id} wide={1600} opens={false} whole />}</div>
         {f && <Strip f={f} />}
       </div>
-      <Docked><aside className="panel" data-panel>
+      <aside className="panel" data-panel>
         <h1 className="image-name">{page.filter((x) => x.title).map((x) => <Says key={x.key} s={x} plain />)}</h1>
         <Facts all={said.filter((x) => !asksFor(x) && !told.includes(x.key))} />
         <Needs all={said.filter((x) => asksFor(x) && !told.includes(x.key))} />
@@ -327,7 +327,7 @@ export function Canvas() {
           {c.within ? <Whole p={p} c={c} i={image.i} s={f?.s ?? null} /> : null}{f?.item ? <ItemProps f={f} item={f.item} states={ofThing(states, ref("label", f.item.x.id))} /> : f && <ImageProps f={f} />}
         </section>
         {f && <OtherDates f={f} />}
-      </aside></Docked>
+      </aside>
     </div>
   );
 }

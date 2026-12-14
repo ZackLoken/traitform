@@ -12,7 +12,7 @@ import { Axis, endsOf, hasNames, namesOf, painter, Plants, sayAt, Scatter, Share
 import { Field, Key, Ramp } from "../draw/Field";
 import { NO_FIELD_VALUE, NOT_IN_TABLE, captureYear, day, ofDate, readOfYear, yearsOf, meanOff, plotsNote, sayOff, levelsOf, methodNow, sayLevel, sayRated, sayTolerance, shareNeeded, type Evaluation, type Export, index, isClose, judged, middle, nameOf, orchardName, personName, type Plant, type PlantValue, plotName, type Program, ref, type Reference, resultOf, sayGap, sayValue, type Selection, standingOf, type Trait, usedBy, yearOf, yearsMeasured, cropOn, plantsFor, runsOf, staleOf } from "../program";
 import { asksFor, lost, measuredIn, resultTraitsIn, missesOf, ofPage, ofThing, type View, yearOfResult, firstStep, stepOf, inView, viewOf } from "../states";
-import { Bar, type Column, Head, List, needsFirst, Panel, Row, Sized, Table, useHand, Docked } from "../ui/parts";
+import { Bar, type Column, Head, List, needsFirst, Panel, Row, Sized, Table, useHand } from "../ui/parts";
 import { Command, Link, Name, Needs, Says, Who } from "../ui/said";
 import { count, several } from "../words";
 import { Empty, Marked, Next, Section, useAll, NoneInView } from "./kit";
@@ -149,14 +149,14 @@ export function Result_() {
           <Table<Line> label={BY[by]} rows={lines} columns={cols} keyOf={(l) => l.id} hand={line?.id} onHand={(l) => turn({ at: l.id }, true)} onOpen={(l) => go(l.kind === "plant" ? { page: "home/plant", of: l.id } : { page: "home/orchards", by: l.kind, of: l.id })} />
         )}
       </div>
-      <Docked><aside className="panel" data-panel>
+      <aside className="panel" data-panel>
         {o && <div className="peek map"><Field orchard={o} color={(x) => paint(of.get(x.id))} tell={(x) => { const y = of.get(x.id); return y ? (y.n === null ? (y.blank ?? "") : sayValue(p, t, y)) : "No value"; }} lit={some ? new Set(picked.map((x) => x.id)) : line ? new Set(line.values.map((x) => x.plant.id)) : undefined} onPick={(x) => turn({ at: x.id }, true)} picking={picking} onSome={(plots) => { useApp.setState({ picking: false }); turn({ at: `plots:${o.id}/${runsOf(plots)}` }, true); }} /></div>}
         <div className="key-at">{names ? <Key all={names} /> : <Ramp from={from} to={to} />}</div>
         {(() => { const x = readOfYear(p, t.id, year); return x ? <Row name="Predictions"><Link to={{ page: "inference/predictions", of: x.id }}>{nameOf(p, ref("inference", x.id))}</Link>{lost(p, capturesOf(p, x)).length > 0 && <span className="warn">{" Its images are not found"}</span>}</Row> : null; })()}
         {o && where.length > 1 && <p className="soft"><Name of={ref("orchard", o.id)}>{orchardName(p, o.id)}</Name></p>}
         {some ? <section className="held"><div className="head-row"><h2>{several(picked.length, "plant")}</h2><span className="grow" /><button type="button" className="chip" onClick={() => turn({ at: undefined }, true)}>Clear</button></div><div className="pair">{(["Keep", "Cross", "Drop"] as const).map((x) => <Command key={x} name={x} on={some} />)}</div></section> : held && <Held p={p} t={t} x={held} year={year} />}
         <Made p={p} t={t} />
-      </aside></Docked>
+      </aside>
     </div>
   );
 }

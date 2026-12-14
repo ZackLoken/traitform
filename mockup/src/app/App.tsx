@@ -11,12 +11,11 @@ import { Menu, MenuItem } from "../ui/Menu";
 import { Command, keysOf } from "../ui/said";
 import { Tip } from "../ui/Tip";
 import { MEANS } from "../words";
-import { LAYOUTS, PROGRAM_NAMES, DRAWN, type Here, VERSIONS } from "./here";
+import { PROGRAM_NAMES, DRAWN, type Here, VERSIONS } from "./here";
 import { Panes } from "./Panes";
 import { pagesOf, PLACES, placeOf, rowOf } from "./places";
 import { Search } from "./Search";
 import { Acts } from "./Acts";
-import { Tabbed, TreeSide } from "./Tree";
 import { addPerson, change, go, setMe, turn, useApp } from "./store";
 import { agentLeft, agentNext } from "./agent";
 import { later, nextDay } from "./work";
@@ -39,7 +38,7 @@ function Pushes() {
 /** The switches of the mockup itself, above the window and plainly no part of it. */
 function Strip() {
   const here = useApp((s) => s.here);
-  const pick = <K extends "version" | "layout" | "program" | "theme">(key: K, name: string, all: [Here[K], string][], built: (x: Here[K]) => boolean = () => true) => (
+  const pick = <K extends "version" | "program" | "theme">(key: K, name: string, all: [Here[K], string][], built: (x: Here[K]) => boolean = () => true) => (
     <Menu label={name} className="strip-pick" face={<>{all.find(([x]) => x === here[key])?.[1]}<ChevronDown className="i" /></>}>
       {(close) => all.map(([x, word]) => <MenuItem key={String(x)} name={word} checked={x === here[key]} why={built(x) ? null : "Not built yet"} onPick={() => { close(); change({ [key]: x }); }} />)}
     </Menu>
@@ -48,7 +47,6 @@ function Strip() {
     <div className="strip" data-strip>
       <span>Mockup</span>
       {pick("version", "Version", Object.entries(VERSIONS).map(([n, word]) => [Number(n), `${n}. ${word}`]), (x) => DRAWN.versions.includes(x))}
-      {pick("layout", "Layout", (Object.keys(LAYOUTS) as Here["layout"][]).map((x) => [x, `${x}. ${LAYOUTS[x]}`]), (x) => DRAWN.layouts.includes(x))}
       {pick("program", "Program", Object.entries(PROGRAM_NAMES) as [Here["program"], string][])}
       {pick("theme", "Theme", [["dark", "Dark"], ["light", "Light"]])}
       <Pushes />
@@ -124,13 +122,12 @@ function TopBar() {
       <div className="side">
         <button type="button" className="logo" aria-label={pageRow("views").name} aria-disabled={named ? undefined : true} data-why={named ? undefined : "Name the institution first"} data-tip={pageRow("views").name} data-to={named ? "views" : undefined} onClick={() => { if (named) go({ page: "views" }); }}><img src="/assets/WHITE_SI_logo_CIRCLEONLY.png" alt="" /></button>
         {named && <InstitutionMenu p={p} here={here} name={named} />}
-        {here.layout === "A" && <ViewLine />}
+        <ViewLine />
       </div>
-      {here.layout === "A" && <nav className="places" aria-label="Places">
+      <nav className="places" aria-label="Places">
         {!named && PLACES.map((x) => <button type="button" key={x} className="place" aria-disabled data-why="Name the institution first" data-tip={x}>{x}</button>)}
         {named && PLACES.map((x) => <button type="button" key={x} aria-current={x === place ? "page" : undefined} className={`place ${x === place ? "on" : ""}`} onClick={() => go(last[x] ?? { page: pagesOf(x)[0] })}>{x}</button>)}
-      </nav>}
-      {here.layout !== "A" && <span className="grow" />}
+      </nav>
       <div className="side end">
         {named && <Running />}
         {named && <span className="undo-redo"><Command name="Undo" look="icon" /><Command name="Redo" look="icon" /></span>}
@@ -179,16 +176,15 @@ function ThinRow() {
 export function App() {
   const theme = useApp((s) => s.here.theme);
   const page = useApp((s) => s.here.page);
-  const layout = useApp((s) => s.here.layout);
   const searching = useApp((s) => s.here.search !== undefined);
   useLayoutEffect(() => { document.documentElement.className = theme; }, [theme]);
   return (
-    <div className={`mock layout-${layout}`}>
+    <div className="mock">
       <Strip />
       <div className="win" data-window>
         <TopBar />
         <div className="main">
-          {layout === "B" ? <><TreeSide /><Tabbed /></> : <><LadderPanel /><div className="work"><ThinRow /><main className="page" data-page={page} key={page}><Page /></main></div></>}
+          <LadderPanel /><div className="work"><ThinRow /><main className="page" data-page={page} key={page}><Page /></main></div>
           <Panes />
         </div>
       </div>

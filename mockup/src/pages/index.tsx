@@ -27,11 +27,11 @@ const DRAWN_BY: Record<string, () => ReactElement | null> = {
   "results/traits": Traits_, "results/trait": Result_, "results/evaluation": Evaluation_, "results/selections": Selections, "results/exports": Exports, compare: Compare,
 };
 /** The page the address asks for, or another page, drawn beside it; a list page whose kind the view holds none of says so instead. */
-export function Page({ at }: { at?: string }) {
+export function Page() {
   const own = useApp((s) => s.here.page);
   const p = useApp((s) => s.program);
   const here = useApp((s) => s.here);
-  const page = at ?? own;
+  const page = own;
   const none = useMemo(() => noneInView(p, here, page), [p, viewKey(here), page]);
   if (none) return <NoneInView key={page} says={none} />;
   const Drawn = DRAWN_BY[page];

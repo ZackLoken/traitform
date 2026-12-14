@@ -1,9 +1,9 @@
-/** What stands under each row of the tree, and what a list page says when the view holds none of its kind. */
-import { day, imageId, index, labelCount, nameOf, orchardName, plotName, type Program, type Ref, ref } from "../program";
+/** The things in view each list page holds, and what a list page says when the view holds none of its kind. */
+import { day, imageId, index, nameOf, orchardName, plotName, type Program, type Ref, ref } from "../program";
 import { inView, labelingsIn, passesIn, queueInView, resultTraitsIn, type View, viewOf } from "../states";
 import { type Here, type Level, NO_VIEW, type To } from "./here";
 
-/** A thing that stands under a row of the tree: its name, where it opens, what it is, how many it holds, and what stands under it. */
+/** A thing a list page holds: its name, where it opens, what it is, how many it holds, and what stands under it. */
 export interface Thing { key: string; name: string; to: To; of?: Ref; n?: number; kids?: () => Thing[] }
 
 /** The images of a capture, each opening on the canvas. */
@@ -12,7 +12,7 @@ const imagesOf = (p: Program, capture: string, subject?: string): Thing[] => {
   return c ? Array.from({ length: c.count }, (_, i) => { const id = imageId(c.id, i); return { key: id, name: nameOf(p, ref("image", id)), to: { page: "annotate/image", of: id, subject }, of: ref("image", id) }; }) : [];
 };
 
-/** The things in view that stand under each row of the tree. */
+/** The things in view a list page holds. */
 export function thingsOf(p: Program, v: View, page: string): Thing[] {
   return held(p, v, everyThingOf(p, v, page));
 }
@@ -47,17 +47,7 @@ function everyThingOf(p: Program, v: View, page: string): Thing[] {
   }
 }
 
-/** The number a row of the tree shows for its page, the one its page's heading counts: training runs without the sweeps, reference measurements and labels rather than their tables and labelings. */
-export function countOf(p: Program, v: View, page: string, things: Thing[]): number {
-  switch (page) {
-    case "training/runs": return things.filter((x) => x.of?.kind === "run").length;
-    case "home/reference": return things.reduce((n, x) => n + (x.n ?? 0), 0);
-    case "annotate/labels": return labelCount(p, labelingsIn(p, v));
-    default: return things.length;
-  }
-}
-
-/** The kind each list page lists, as the tree has it, and its plural in a sentence. The overview lists the orchards. */
+/** The kind each list page lists, and its plural in a sentence. The overview lists the orchards. */
 const LISTS: Record<string, [string, string]> = {
   "home/overview": ["home/orchards", "orchards"], "home/orchards": ["home/orchards", "orchards"], "home/images": ["home/images", "images"],
   "home/traits": ["home/traits", "traits"], "home/reference": ["home/reference", "reference measurements"], "home/capture": ["home/capture", "capture plans"],

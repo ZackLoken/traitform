@@ -4,7 +4,7 @@ import {
   Archive, ArchiveRestore, ArrowDownToLine, ArrowLeft, ArrowLeftRight, ArrowUp, ArrowUpRight, ArrowUpToLine, BadgeCheck, BadgeX, Ban, Bell, Bot, Calendar, CalendarPlus, CalendarRange, Check, CheckCheck, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleAlert,
   CircleCheck, CircleDashed, CircleCheckBig, CircleHelp, CircleMinus, CircleOff, CirclePlus, CircleSlash, Columns2, Columns3, Combine, CornerUpLeft, Download, FileInput, FileUp, FilterX, Flag, FlagOff, FlagTriangleLeft, FlagTriangleRight,
   FolderOpen, FolderSearch, Gauge, GitCompare, Globe, Grid3x3, Hand, HeartPulse, History, Images, Landmark, Lasso, Layers, ListFilter, LayoutPanelLeft, Leaf, Link, ListChecks, ListOrdered, ListPlus, ListTree, Locate, LogIn, type LucideIcon, Magnet, Map, MapPin,
-  MessageSquare, MessageSquarePlus, MessageSquareWarning, Minus, Mountain, MousePointer2, Move, MoveHorizontal, MoveVertical, Palette, PanelRight, Pencil, PencilLine, Pentagon, PenTool, Play, Plug, Plus, Radar, Redo2, RefreshCcwDot, RefreshCw, RotateCcw, Ruler,
+  MessageSquare, MessageSquarePlus, MessageSquareWarning, Minus, Mountain, MousePointer2, Move, MoveHorizontal, MoveVertical, Palette, Pencil, PencilLine, Pentagon, PenTool, Play, Plug, Plus, Radar, Redo2, RefreshCcwDot, RefreshCw, RotateCcw, Ruler,
   RulerDimensionLine, Scan, ScanSearch, Scissors, Search, Settings, Shapes, Shuffle, SkipForward, SlidersHorizontal, Sparkles, Sprout, Square, SquareDashed, SquareStop, Star, StepForward, Tags, TextCursorInput, Trash2, Trees, Undo2, VectorSquare, Unplug, UserCheck, UserPlus, UserRound, X, Bookmark, Focus,
 } from "lucide-react";
 
@@ -414,7 +414,6 @@ export const COMMANDS = {
   "Report problem": { icon: MessageSquareWarning, run: asks("Report problem") },
   "Open folder": { icon: FolderOpen, run: asks("Open folder") },
   Dismiss: { icon: X, run: ({ on }) => on && pane(on.id) },
-  Dock: { icon: PanelRight, hidden: ({ here }) => here.layout === "A", run: ({ on }) => on && pane(on.id) },
   Collapse: { icon: ChevronUp, run: ({ on }) => on && useApp.setState(({ folded }) => ({ folded: [...folded, on.id] })) },
   Expand: { icon: ChevronDown, run: ({ on }) => on && useApp.setState(({ folded }) => ({ folded: folded.filter((x) => x !== on.id) })) },
   "Reset window layout": { icon: LayoutPanelLeft, why: () => { const { heights, folded, wide } = useApp.getState(); return folded.length || Object.keys(heights).length || wide !== PANE ? null : "Nothing was moved"; }, run: () => useApp.setState({ heights: {}, folded: [], wide: PANE }) },

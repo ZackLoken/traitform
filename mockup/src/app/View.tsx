@@ -1,4 +1,4 @@
-/** What is in view: the three ladders, each a tree of check boxes with the count of each value within the rest of the view, as the view's menu in A and as B's tree. */
+/** What is in view: the three ladders, each a tree of check boxes with the count of each value within the rest of the view, as the panel at the left of the page. */
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { create } from "zustand";
@@ -14,14 +14,14 @@ import { turn, useApp } from "./store";
 export type Ladder = keyof typeof LADDERS;
 /** The ladder a person asked to see, such as the image strip's date, until the ladders bring it into sight; null otherwise. */
 export const useLadderAt = create<{ at: Ladder | null }>(() => ({ at: null }));
-/** Where the browser keeps whether A's panel of ladders was left open. */
+/** Where the browser keeps whether the panel of ladders was left open. */
 const PANEL_KEY = "mockup/ladder-panel";
-/** Whether A's panel of ladders is open, as it was last left. */
+/** Whether the panel of ladders is open, as it was last left. */
 export const usePanel = create<{ open: boolean }>(() => ({ open: localStorage.getItem(PANEL_KEY) === "open" }));
-/** Open or collapse A's panel of ladders, and keep that for the next visit. */
+/** Open or collapse the panel of ladders, and keep that for the next visit. */
 export const togglePanel = (open = !usePanel.getState().open): void => { usePanel.setState({ open }); localStorage.setItem(PANEL_KEY, open ? "open" : "collapsed"); };
-/** Bring a ladder into sight: in A the panel opens on it, in B the tree scrolls to it. */
-export const openView = (at: Ladder = "place"): void => { if (useApp.getState().here.layout === "A") togglePanel(true); useLadderAt.setState({ at }); };
+/** Bring a ladder into sight: the panel opens on it. */
+export const openView = (at: Ladder = "place"): void => { togglePanel(true); useLadderAt.setState({ at }); };
 /** A level of hundreds opens on a search, from the design sheet. */
 const MANY = 40;
 
@@ -187,7 +187,7 @@ export const sameView = (a: Selected, b: Selected): boolean => (Object.keys(NO_V
 /** The saved view whose picks are exactly what is in view, if one is. */
 export const viewShown = (p: Program, here: Selected): SavedView | undefined => p.views.find((x) => sameView(x.selected, here));
 
-/** The view line: what is in view, as one sentence, which opens and collapses A's panel of ladders, and Clear view at its end while anything is selected. */
+/** The view line: what is in view, as one sentence, which opens and collapses the panel of ladders, and Clear view at its end while anything is selected. */
 export function ViewLine() {
   const p = useApp((s) => s.program);
   const here = useApp((s) => s.here);
@@ -199,31 +199,6 @@ export function ViewLine() {
       <button type="button" className="name view-words" aria-label="View" data-tip={said} aria-expanded={open} onClick={() => togglePanel()}><span className="words">{said}</span><ChevronDown className="i" /></button>
       <Command name="Clear view" look="icon" />
     </span>
-  );
-}
-
-/** The saved views, each put in view in one click, and Save view. */
-function Saved({ p, here }: { p: Program; here: Here }) {
-  const shown = viewShown(p, here);
-  return (
-    <div className="view-saved">
-      {p.views.map((x) => <button type="button" key={x.id} className={`chip ${x === shown ? "on" : ""}`} aria-pressed={x === shown} onClick={() => select(x.selected)}>{x.name}</button>)}
-      <span className="grow" />
-      <Command name="Save view" look="small" />
-    </div>
-  );
-}
-
-/** The head of B's tree: what is in view as one sentence, Clear view while anything is selected, and the saved views with Save view. The tree under it is the view's menu. */
-export function ViewHead() {
-  const p = useApp((s) => s.program);
-  const here = useApp((s) => s.here);
-  if (!p.institution) return null;
-  return (
-    <div className="view-head" data-view-line>
-      <div className="view-said"><span className="words">{sayView(p, here)}</span><Command name="Clear view" look="icon" /></div>
-      <Saved p={p} here={here} />
-    </div>
   );
 }
 
@@ -243,7 +218,7 @@ export function Ladders({ p, here, home, at }: { p: Program; here: Here; home: s
   );
 }
 
-/** A's panel of the three ladders, at the left of the page, with Save view and Clear view at its head while anything is selected. The view line opens and collapses it. */
+/** the panel of the three ladders, at the left of the page, with Save view and Clear view at its head while anything is selected. The view line opens and collapses it. */
 export function LadderPanel() {
   const p = useApp((s) => s.program);
   const here = useApp((s) => s.here);
