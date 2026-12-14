@@ -1,4 +1,4 @@
-/** Hold every row page of the large program to the view: with a farm, a crop and a year in view, with a farm alone, and with a farm and a crop it does not grow, each page's count is the count worked out here from the program's data by the rule that a thing is in view when it meets every ladder it touches, the crops in view being those grown on the farm, a page whose count is none says that none is in this view, and no control of the page besides the view selects a place, a crop or a year. `node walk/inview.ts`. */
+/** Hold every row page of the large program to the view: with a farm, a crop and a year in view, with a farm alone, with a farm and a crop it does not grow, and with three accessions alone, each page's count is the count worked out here from the program's data by the rule that a thing is in view when it meets every ladder it touches, the crops in view being those selected or of the accessions selected, grown on the farm, a page whose count is none says that none is in this view, and no control of the page besides the view selects a place, a crop or a year. `node walk/inview.ts`. */
 import { seasonOf } from "../src/program/dates.ts";
 import type { Ref } from "../src/program/index.ts";
 import { serve } from "./serve.ts";
@@ -26,7 +26,7 @@ try {
     const { program: p } = window.mockup.app.getState();
     return {
       farms: p.farms, orchards: p.orchards.map((o) => ({ id: o.id, name: o.name, farm: o.farm, crops: o.crops })), crops: p.crops.map((c) => ({ id: c.id, name: c.name })),
-      plants: p.plants.map((x) => ({ id: x.id, orchard: x.orchard, crop: x.crop, state: x.state })), samples: p.samples.map((x) => ({ capture: x.capture, collected: x.collected })),
+      plants: p.plants.map((x) => ({ id: x.id, orchard: x.orchard, crop: x.crop, accession: x.accession, state: x.state })), accessions: p.accessions.map((a) => ({ id: a.id, crop: a.crop })), samples: p.samples.map((x) => ({ capture: x.capture, collected: x.collected })),
       captures: p.captures.map((c) => ({ id: c.id, orchard: c.orchard, day: c.day, dataset: c.dataset })), datasets: p.datasets.map((x) => x.id),
       subjects: p.subjects.map((x) => ({ id: x.id, crop: x.crop })), traits: p.traits.map((x) => ({ id: x.id, crop: x.crop })), models: p.models.map((x) => ({ id: x.id, subject: x.subject })),
       runs: [...p.runs, ...p.sweeps].map((x) => ({ id: x.id, subject: x.subject })), labelings: p.labelings.map((x) => ({ id: x.id, capture: x.capture, subject: x.subject })), proposals: p.proposals.map((x) => ({ id: x.id, capture: x.capture, subject: x.subject })),
@@ -40,10 +40,12 @@ try {
   const onFarm = d.orchards.filter((o) => o.farm === farm);
   const crop = onFarm[0]?.crops[0] ?? "";
   const elsewhere = d.crops.find((x) => !onFarm.some((o) => o.crops.includes(x.id)))?.id ?? "";
-  const views: { said: string; view: { farms: string[]; crops: string[]; years: number[] } }[] = [
-    { said: `a farm, a crop and ${YEAR}`, view: { farms: [farm], crops: [crop], years: [YEAR] } },
-    { said: "a farm and no crop, so its own crops", view: { farms: [farm], crops: [], years: [] } },
-    { said: "a farm and a crop it does not grow, so none", view: { farms: [farm], crops: [elsewhere], years: [] } },
+  const three = d.accessions.filter((a) => a.crop === crop).slice(0, 3).map((a) => a.id);
+  const views: { said: string; view: { farms: string[]; crops: string[]; accessions: string[]; years: number[] } }[] = [
+    { said: `a farm, a crop and ${YEAR}`, view: { farms: [farm], crops: [crop], accessions: [], years: [YEAR] } },
+    { said: "a farm and no crop, so its own crops", view: { farms: [farm], crops: [], accessions: [], years: [] } },
+    { said: "a farm and a crop it does not grow, so none", view: { farms: [farm], crops: [elsewhere], accessions: [], years: [] } },
+    { said: "three accessions of one crop on every farm", view: { farms: [], crops: [], accessions: three, years: [] } },
   ];
   const sampled = new Map(d.samples.map((x) => [x.capture, Number(x.collected.slice(0, 4))]));
   const yearOfCapture = (c: { id: string; day: string }) => sampled.get(c.id) ?? seasonOf(c.day);
@@ -52,9 +54,11 @@ try {
     const yearIn = (y: number) => !view.years.length || view.years.includes(y);
     const placed = d.orchards.filter((o) => !view.farms.length || view.farms.includes(o.farm));
     const grown = new Set(placed.flatMap((o) => o.crops));
-    const cropIn = new Set((view.crops.length ? view.crops : d.crops.map((x) => x.id)).filter((x) => !view.farms.length || grown.has(x)));
+    const picked = view.crops.length + view.accessions.length > 0;
+    const chosen = picked ? [...view.crops, ...d.accessions.filter((a) => view.accessions.includes(a.id)).map((a) => a.crop)] : d.crops.map((x) => x.id);
+    const cropIn = new Set(chosen.filter((x) => !view.farms.length || grown.has(x)));
     const orchardIn = new Set(placed.filter((o) => !o.crops.length || o.crops.some((x) => cropIn.has(x))).map((o) => o.id));
-    const plantIn = new Set(d.plants.filter((x) => orchardIn.has(x.orchard) && (!view.crops.length || view.crops.includes(x.crop))).map((x) => x.id));
+    const plantIn = new Set(d.plants.filter((x) => orchardIn.has(x.orchard) && (!picked || view.crops.includes(x.crop) || (!!x.accession && view.accessions.includes(x.accession)))).map((x) => x.id));
     const captureIn = new Set(d.captures.filter((c) => orchardIn.has(c.orchard) && yearIn(yearOfCapture(c))).map((c) => c.id));
     const subjectIn = (id: string) => { const s = d.subjects.find((x) => x.id === id); return !s?.crop || cropIn.has(s.crop); };
     const traitIn = (id: string) => { const t = d.traits.find((x) => x.id === id); return !t || cropIn.has(t.crop); };
