@@ -170,4 +170,12 @@ export const SIDE_HUES = { Training: "#6fa374", Validation: "#62b6c8", Holdout: 
 /** What the colors of a ramp stand for. */
 export const Ramp = ({ from, to }: { from: string; to: string }) => <span className="ramp"><span>{from}</span>{RAMP.map((r) => <i key={r} style={{ background: r }} />)}<span>{to}</span></span>;
 /** A key of names, each with its color and any count. */
+/** The key of the marks of several orchards drawn side by side, said once under them all. */
+export function FieldKey({ orchards }: { orchards: Orchard[] }) {
+  const p = useApp((s) => s.program);
+  const gaps = orchards.some((o) => o.listed && empties(p, o).length > 0);
+  const dead = orchards.some((o) => (index(p).plantsIn.get(o.id) ?? []).some((x) => x.state === "dead"));
+  if (!gaps && !dead) return null;
+  return <span className="field-key below">{gaps && <span><i className="mark-cross" />Empty plot</span>}{dead && <span><i className="mark-small" />Dead</span>}</span>;
+}
 export const Key = ({ all }: { all: [string, string, (number | string)?][] }) => <span className="keys">{all.map(([name, color, n]) => <span key={name}><i className="dot1" style={{ background: color }} />{name}{n !== undefined && <i className="n">{typeof n === "number" ? n.toLocaleString("en-US") : n}</i>}</span>)}</span>;

@@ -2,6 +2,7 @@
 import { Check } from "lucide-react";
 import { Fragment, useMemo } from "react";
 
+import { useStepsShown } from "../app/Acts";
 import { go, openProject, turn, useApp } from "../app/store";
 import { endsOf, hasNames, namesOf, painter, sayAt } from "../draw/charts";
 import { Field, HUES, Key, Ramp, SIDE_HUES } from "../draw/Field";
@@ -63,11 +64,14 @@ export function Overview() {
   useHand(null);
   const { orchard } = index(p);
   const pictures = p.captures.length > 0 || p.rasters.length > 0;
-  if (!pictures && (!p.orchards.length || !p.traits.length))
+  const starting = !pictures && (!p.orchards.length || !p.traits.length);
+  const starts = ([["Import", "A folder of images, a flight, or a table of plants", ""], ["Add trait", "What to measure on a plant", p.traits.map((t) => t.name).join(", ")], ["Add orchard", "Plots and positions. Not needed for images", p.orchards.map((o) => o.name).join(", ")]] as const);
+  useStepsShown(starting ? starts.filter(([, , had]) => !had).map(([name]) => name) : []);
+  if (starting)
     return (
       <div className="empty">
         <div><h1>{p.projects.find((x) => x.id === p.open)?.name}</h1></div>
-        <ol className="starts">{([["Import", "A folder of images, a flight, or a table of plants", ""], ["Add trait", "What to measure on a plant", p.traits.map((t) => t.name).join(", ")], ["Add orchard", "Plots and positions. Not needed for images", p.orchards.map((o) => o.name).join(", ")]] as const).map(([name, about, had]) => <li key={name}>{had ? <span className="had"><Check className="i" />{had}</span> : <Command name={name} look={name === "Import" ? "main" : "chip"} />}<span>{had ? "" : about}</span></li>)}</ol>
+        <ol className="starts">{starts.map(([name, about, had]) => <li key={name}>{had ? <span className="had"><Check className="i" />{had}</span> : <Command name={name} look={name === "Import" ? "main" : "chip"} />}<span>{had ? "" : about}</span></li>)}</ol>
       </div>
     );
   const loose = v.captures.filter((c) => !c.orchard);

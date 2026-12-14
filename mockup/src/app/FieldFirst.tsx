@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { create } from "zustand";
 
 import { pageRow } from "../design";
-import { Field, HUES } from "../draw/Field";
+import { Field, FieldKey, HUES } from "../draw/Field";
 import { Picture } from "../draw/Picture";
 import { Next } from "../pages/kit";
 import { Page } from "../pages";
@@ -87,7 +87,7 @@ function Ground({ deep }: { deep: Deep }) {
     if (!groups.length && !clouds.length) return <div className="ground"><p className="soft">No images of this plant</p></div>;
     return (
       <div className="ground plant-ground">
-        {clouds.length > 0 && <div className="chips">{clouds.map((r) => <button type="button" key={r.id} className="chip" data-to="annotate/cloud" onClick={() => go({ page: "annotate/cloud", of: r.id, at: x.id })}>{nameOf(p, ref("raster", r.id))}</button>)}</div>}
+        {clouds.length > 0 && <div className="chips wrap">{clouds.map((r) => <button type="button" key={r.id} className="chip" data-to="annotate/cloud" onClick={() => go({ page: "annotate/cloud", of: r.id, at: x.id })}>{nameOf(p, ref("raster", r.id))}</button>)}</div>}
         {groups.map(({ capture: c, at }) => (
           <figure key={c.id} className="ground-date">
             <figcaption>{nameOf(p, ref("capture", c.id))}</figcaption>
@@ -100,12 +100,15 @@ function Ground({ deep }: { deep: Deep }) {
   if (o) return <div className="ground"><Field orchard={o} color={(y) => HUES[Math.max(0, o.crops.indexOf(y.crop))]} tell={(y) => (y.accession ? nameOf(p, ref("accession", y.accession)) : plotName(y))} near={deep.plant} onPick={(y) => { useDeep.setState({ plant: y.id, image: undefined }); go({ page: PAGE_OF.plant, of: y.id }); }} /></div>;
   return (
     <div className="ground orchards-ground">
+      <div className="orchard-grid">
       {p.orchards.map((y) => (
         <figure key={y.id} className="ground-orchard" data-orchard={y.id} onClick={() => { useDeep.setState({ orchard: y.id, plant: undefined, image: undefined }); go({ page: PAGE_OF.orchard, of: y.id }); }}>
           <figcaption>{orchardName(p, y.id)}<span className="n">{count((index(p).plantsIn.get(y.id) ?? []).filter((z) => z.state !== "replaced").length)}</span></figcaption>
           <Field orchard={y} still bare color={(z) => HUES[Math.max(0, y.crops.indexOf(z.crop))]} />
         </figure>
       ))}
+      </div>
+      <FieldKey orchards={p.orchards} />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 /** The page's own commands in one row, the main one last and in green, with what does not fit in a menu. */
 import { Ellipsis } from "lucide-react";
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo } from "react";
+import { create } from "zustand";
 
 import { completedNow } from "../canvas/edit";
 import { type CommandName, COMMANDS, isCommand, isHidden, whyNot } from "../commands/registry";
@@ -11,9 +12,21 @@ import { Menu, MenuItem } from "../ui/Menu";
 import { Sized } from "../ui/parts";
 import { Command, keysOf } from "../ui/said";
 import { say } from "../words";
+import { useBeside } from "./beside";
 import type { Here } from "./here";
 import { BESIDE, MAIN, ON_PAGE, ON_TOP } from "./places";
 import { useApp } from "./store";
+
+/** The commands the page's own empty state offers as its steps, which its row then leaves out. */
+const useSteps = create<{ steps: string[] }>(() => ({ steps: [] }));
+/** Say which commands the page's empty state offers as its steps, for as long as it stands; a page beside the one in front says none. */
+export function useStepsShown(names: string[]): void {
+  const beside = useBeside();
+  const key = beside ? "" : names.join();
+  useLayoutEffect(() => { if (!key) return undefined; useSteps.setState({ steps: key.split(",") }); return () => useSteps.setState({ steps: [] }); }, [key]);
+}
+/** Ask Agent stays in the row whatever the page offers. */
+const KEPT = ["Ask Agent"];
 
 /** The main command of the page in hand: on a result whose year no evaluation covers, Evaluate where it can act. */
 function mainOf(p: Program, here: Here): string | undefined {
@@ -33,8 +46,10 @@ export function Acts() {
   const hand = useApp((s) => s.hand);
   const at = { p, here, on: hand };
   const main = mainOf(p, here);
-  const all = useMemo(() => pageRow(here.page).acts.filter((x): x is CommandName => isCommand(x) && x !== main && !ON_TOP.includes(x) && !(ON_PAGE[here.page] ?? []).includes(x) && !isHidden(x, at)), [p, here, hand]);
-  const main_ = main && isCommand(main) && pageRow(here.page).acts.includes(main) && !isHidden(main, at) ? main : null;
+  const steps = useSteps((s) => s.steps);
+  const offered = (x: string) => steps.includes(x) && !KEPT.includes(x);
+  const all = useMemo(() => pageRow(here.page).acts.filter((x): x is CommandName => isCommand(x) && x !== main && !ON_TOP.includes(x) && !(ON_PAGE[here.page] ?? []).includes(x) && !isHidden(x, at) && !offered(x)), [p, here, hand, steps]);
+  const main_ = main && isCommand(main) && pageRow(here.page).acts.includes(main) && !isHidden(main, at) && !offered(main) ? main : null;
   return (
     <Sized className="acts-at">
       {(w) => {

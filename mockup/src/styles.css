@@ -818,8 +818,8 @@ textarea.typed { height: auto; padding: 9px 11px; resize: vertical; font: inheri
 .tabbed { display: flex; flex: 1; min-height: 0; gap: 18px; }
 .tabbed > .page.second { border-left: 1px solid var(--line); padding-left: 18px; }
 .field-first { display: flex; flex: 1; min-width: 0; min-height: 0; gap: 18px; }
-.field-col { display: flex; flex-direction: column; flex: 1 1 56%; min-width: 0; min-height: 0; gap: 6px; }
-.path { display: flex; align-items: center; gap: 2px; height: 34px; flex: none; }
+.field-col { display: flex; flex-direction: column; flex: 1 1 56%; min-width: 0; min-height: 0; gap: 6px; overflow: hidden; }
+.path { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-height: 34px; flex: 0 1 auto; min-width: 0; }
 .path-step { display: inline-flex; align-items: center; gap: 2px; color: var(--faint); }
 .field-bar { display: flex; align-items: center; justify-content: flex-start; height: 34px; flex: none; }
 .field-bar .acts-at { flex: 1; min-width: 0; }
@@ -827,7 +827,9 @@ textarea.typed { height: auto; padding: 9px 11px; resize: vertical; font: inheri
 .ground { display: flex; flex: 1; min-height: 0; border-radius: 10px; }
 .ground > .field { flex: 1; }
 .empty-ground { align-items: center; justify-content: center; background: var(--well); }
-.orchards-ground { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); grid-auto-rows: 240px; gap: 14px; overflow-y: auto; scrollbar-width: thin; align-content: start; }
+.orchards-ground { flex-direction: column; gap: 10px; overflow-y: auto; scrollbar-width: thin; }
+.orchard-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); grid-auto-rows: 240px; gap: 14px; }
+.field-key.below { position: static; }
 .ground-orchard { display: flex; flex-direction: column; gap: 6px; min-height: 0; cursor: pointer; }
 .ground-orchard figcaption { display: flex; gap: 10px; font-weight: 500; }
 .ground-orchard figcaption .n { color: var(--faint); font-weight: 400; }
@@ -837,7 +839,7 @@ textarea.typed { height: auto; padding: 9px 11px; resize: vertical; font: inheri
 .ground-pictures { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .ground-picture { border-radius: 8px; overflow: hidden; }
 .ground-picture.on { box-shadow: 0 0 0 2px var(--green); }
-.side-panel { display: flex; flex-direction: column; flex: 1 1 44%; min-width: 0; min-height: 0; }
+.side-panel { display: flex; flex-direction: column; flex: 1 1 44%; min-width: min(780px, 62%); min-height: 0; }
 .field-first.whole .side-panel { flex: 1 1 100%; }
 .side-head .acts-at { flex: 1; min-width: 0; }
 .tab .cmd { visibility: hidden; }
@@ -848,3 +850,9 @@ textarea.typed { height: auto; padding: 9px 11px; resize: vertical; font: inheri
 .tabbed.split .page .tr.th > :first-child, .field-first:not(.whole) .side-panel .tr.th > :first-child { background: var(--ground); }
 .tabbed.split .page .tr:not(.on), .field-first:not(.whole) .side-panel .tr:not(.on) { background-color: var(--ground); }
 .path-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.field-first:not(.whole) .side-panel .page { container-type: inline-size; }
+@container (max-width: 1000px) {
+  .page > .two, .page > .three { flex-wrap: wrap; row-gap: 14px; align-content: stretch; }
+  .page > .two > :not(.panel), .page > .three > :not(.panel) { height: calc(58% - 7px); overflow: hidden auto; scrollbar-width: thin; }
+  .page > .two > .panel, .page > .three > .panel { flex: 1 1 100%; width: auto; height: calc(42% - 7px); border-top: 1px solid var(--line); padding-top: 10px; }
+}

@@ -44,7 +44,7 @@ async function inTree(s: Seat, target: string): Promise<Reached> {
     for (const page of from) {
       if (!await row(page).count()) continue;
       await row(page).click();
-      const b = s.page.locator(`.tab-row [data-command="${name}"]`);
+      const b = s.page.locator(`:is(.tab-row, [data-page]) [data-command="${name}"]:visible`);
       if (!await b.count()) continue;
       if (await b.first().getAttribute("aria-disabled")) { why ||= (await b.first().getAttribute("data-why")) ?? ""; continue; }
       await b.first().click(); await s.settle();
@@ -103,7 +103,7 @@ async function inField(s: Seat, target: string, depth = 0): Promise<Reached> {
     let why = "";
     for (const page of from) {
       if (!await listed(page)) continue;
-      const b = s.page.locator(`:is(.side-head, .field-bar) [data-command="${name}"]`);
+      const b = s.page.locator(`:is(.side-head, .field-bar, [data-page]) [data-command="${name}"]:visible`);
       if (!await b.count()) continue;
       if (await b.first().getAttribute("aria-disabled")) { why ||= (await b.first().getAttribute("data-why")) ?? ""; continue; }
       await b.first().click(); await s.settle();
@@ -175,7 +175,7 @@ async function onTop(s: Seat, target: string, depth = 0): Promise<Reached> {
     let why = "";
     for (const page of from) {
       if (!await inRow(page)) continue;
-      const b = s.page.locator(`.thin [data-command="${name}"]`);
+      const b = s.page.locator(`:is(.thin, [data-page]) [data-command="${name}"]:visible`);
       if (!await b.count()) continue;
       if (await b.first().getAttribute("aria-disabled")) { why ||= (await b.first().getAttribute("data-why")) ?? ""; continue; }
       await b.first().click(); await s.settle();

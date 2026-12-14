@@ -3,6 +3,7 @@ import { type ReactNode, useContext, useLayoutEffect, useRef } from "react";
 
 import type { Here } from "../app/here";
 import { HereBeside } from "../app/beside";
+import { useStepsShown } from "../app/Acts";
 import { isOwn } from "../app/places";
 import { useApp } from "../app/store";
 import { colorOf, Mark, Picture, pictureOf, sizeOf } from "../draw/Picture";
@@ -36,11 +37,13 @@ export function Empty({ states, children, next }: { states: State[]; children?: 
   const p = useApp((s) => s.program);
   const page = useApp((s) => s.here.page);
   const own = states.map((s) => ({ s, step: cellOf(s.key).step })).map(({ s, step }) => ({ s, step: !next && step && isCommand(step) && canAct(step, atNow(s.on)) ? step : null }));
+  const further = next !== null && !own.some((x) => x.step) ? (next ?? firstStep(p)) : null;
+  useStepsShown([...own.flatMap((x) => (x.step ? [x.step] : [])), ...(further && canAct(further.does, atNow(further.on)) ? [further.does] : [])]);
   return (
     <div className="empty">
       {own.map(({ s, step }) => <div key={s.key}><h1><Says s={s} bare plain /></h1>{step && <Command name={step} on={s.on} look={isOwn(step, page) ? "main" : "small"} />}{endOf(s) && <p>{endOf(s)}</p>}</div>)}
       {children}
-      {next !== null && !own.some((x) => x.step) && <Next step={next ?? firstStep(p)} look="main" />}
+      {further && <Next step={further} look="main" />}
     </div>
   );
 }
