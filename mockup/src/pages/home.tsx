@@ -5,7 +5,7 @@ import { Fragment, useMemo } from "react";
 import { useStepsShown } from "../app/Acts";
 import { go, showView, turn, useApp } from "../app/store";
 import { sayView, viewShown } from "../app/View";
-import { pageRow } from "../design";
+import { cellOf, pageRow } from "../design";
 import { endsOf, hasNames, namesOf, painter, sayAt } from "../draw/charts";
 import { Field, HUES, Key, Ramp, SIDE_HUES } from "../draw/Field";
 import { Marks as LabelMarks, Next } from "./kit";
@@ -28,14 +28,14 @@ export function Views() {
     <div className="col">
       <Head states={states} title={p.views.length > 1 ? undefined : pageRow("views").name} />
       <div className="view-cards">
-        {p.views.map((x) => { const on = ref("view", x.id); const v = viewOf(p, x.selected); const cover = coverOf(p, v); const plants = p.plants.filter((y) => y.state !== "replaced" && v.plantIn(y)).length; return (
+        {p.views.map((x) => { const on = ref("view", x.id); const v = viewOf(p, x.selected); const cover = coverOf(p, v); const plants = p.plants.filter((y) => y.state !== "replaced" && v.plantIn(y)).length; const told = ofThing(states, on).filter((s) => !s.title); return (
           <article key={x.id} data-row={x.id} data-to="home/overview" className={`view-card ${x.id === here.of ? "on" : ""}`} onClick={() => showView(x.id)}>
             {cover ? <Picture id={cover} wide={420} opens={false} /> : <span className="picture none-there" />}
             <h2>{ofThing(states, on).filter((s) => s.title).map((s) => <Says key={s.key} s={{ ...s, go: undefined }} onOpen={() => showView(x.id)} plain />)}</h2>
             <p>{sayView(p, x.selected)}</p>
             <p className="soft">{peopleOf(p, x, v).map((id) => personName(p, id)).join(", ")}</p>
             <p className="soft">{[several(plants, "plant"), several(v.orchards.length, "orchard"), several(imagesIn(v.captures), "image")].join(", ")}</p>
-            <div className="told col-told">{ofThing(states, on).filter((s) => !s.title).map((s) => <Says key={s.key} s={s} />)}<span className="grow" /><Command name="Rename" on={on} look="small" /><Command name="Remove" on={on} look="small" /></div>
+            <div className="told col-told">{told.map((s) => <Says key={s.key} s={s} />)}<span className="grow" /><Command name="Rename" on={on} look="small" />{!told.some((s) => cellOf(s.key).step === "Remove") && <Command name="Remove" on={on} look="small" />}</div>
           </article>); })}
       </div>
     </div>

@@ -12,7 +12,7 @@ import type { Here, To } from "../app/here";
 import { NO_VIEW } from "../app/here";
 import { act, redo, undo } from "../app/act";
 import { answer, isWorking, newChat, stopAgent, tell } from "../app/agent";
-import { ask, back, go, pane, PANE, showView, turn, useApp } from "../app/store";
+import { ask, back, go, pane, PANE, turn, useApp } from "../app/store";
 import { accept, acceptAll, acceptInBoxes, complete, completedNow, makePolygons, skipKeypoint, toggleOccluded, flag, flagHere, merge, nextLayer, picked, reject, remove, resolveFlag, settle, unruled } from "../canvas/edit";
 import { boundsOf } from "../canvas/geometry";
 import { canMove } from "../canvas/hand";
@@ -336,7 +336,7 @@ export const COMMANDS = {
   "Match orchard": { icon: Link, hidden: ({ p }) => noDatabase({ p } as At) || p.orchards.every((o) => o.found), run: asks("Match orchard") },
   "Select plants": { icon: Lasso, isOn: () => useApp.getState().picking, run: () => useApp.setState(({ picking }) => ({ picking: !picking })) },
   "Show in orchard": { icon: Map, why: needsThing, run: inField },
-  Open: { icon: ArrowUpRight, keys: ["enter"], hidden: ({ p, here, on }) => { const to = on && pageOf(p, on); return !!to && to.page === here.page && to.of === here.of; }, why: needsThing, run: ({ p, on }) => { if (on?.kind === "view") showView(on.id); else if (on) go(pageOf(p, on)); } },
+  Open: { icon: ArrowUpRight, keys: ["enter"], hidden: ({ p, here, on }) => { const to = on && pageOf(p, on); return !!to && to.page === here.page && to.of === here.of; }, why: needsThing, run: ({ p, on }) => { if (on) go(pageOf(p, on)); } },
   Keep: { icon: Star, tip: () => "Keep this plant for the next selection", why: needsPlants, run: asks("Keep") },
   Cross: { icon: Shuffle, tip: () => "Use this plant as a parent", why: needsPlants, run: asks("Cross") },
   Drop: { icon: CircleOff, tip: () => "Leave this plant out of the next selection", why: needsPlants, run: asks("Drop") },
@@ -375,7 +375,7 @@ export const COMMANDS = {
   Include: { icon: CirclePlus, hidden: ({ p, on, here }) => !isExcluded(p, on, here.of), run: ({ p, on, here }) => include(p, on, here.of) },
   Remove: { icon: Archive, hidden: ({ p, on }) => on?.kind === "orchard" && p.databases.length > 0 && !!index(p).orchard.get(on.id)?.found, why: needsThing, run: asks("Remove") },
   Restore: { icon: ArchiveRestore, hidden: ({ p, here, on }) => here.page !== "compare" && !canRestore(p, on) && !(here.page === "home/images" && takenOut(p).length), run: ({ p, here, on }) => { if (restored(p, on)) return; if (here.page === "home/images") allBack(); else ask("Restore"); } },
-  "Name institution": { icon: Landmark, run: asks("Name institution") },
+  "Name institution": { icon: Landmark, hidden: ({ p }) => !!p.institution, run: asks("Name institution") },
   Connect: { icon: Plug, hidden: ({ p }) => p.databases.length > 0 && p.app !== null, run: asks("Connect") },
   Disconnect: { icon: Unplug, hidden: ({ p }) => !p.databases.length && !p.app, run: ({ p, on }) => disconnect(p, on) },
   "Sign in": { icon: LogIn, hidden: ({ p }) => !p.app || p.app.signedIn, run: asks("Sign in") },

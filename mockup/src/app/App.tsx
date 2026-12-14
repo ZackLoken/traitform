@@ -2,7 +2,7 @@
 import { ChevronDown, Files, Library, Settings, UserRound } from "lucide-react";
 import { useLayoutEffect } from "react";
 
-import { type Command as Act, type CommandName, COMMANDS } from "../commands/registry";
+import { atNow, type Command as Act, type CommandName, COMMANDS, isHidden, whyNot } from "../commands/registry";
 import { pageRow } from "../design";
 import { day, nameOf, personName, type Program, ref, shared } from "../program";
 import { Page } from "../pages";
@@ -18,7 +18,7 @@ import { Search } from "./Search";
 import { Acts } from "./Acts";
 import { Tabbed, TreeSide } from "./Tree";
 import { FieldFirst } from "./FieldFirst";
-import { addPerson, ask, change, go, setMe, turn, useApp } from "./store";
+import { addPerson, change, go, setMe, turn, useApp } from "./store";
 import { agentLeft, agentNext } from "./agent";
 import { later, nextDay } from "./work";
 import { Asked } from "../forms";
@@ -93,7 +93,7 @@ function Person() {
 /** The institution's menu: its saved views, each of which puts its picks in view, Save view, and the institution's files and settings. */
 function InstitutionMenu({ p, here, name }: { p: Program; here: Here; name: string }) {
   const shown = viewShown(p, here);
-  const whole = viewOf(p, here).whole;
+  const at = atNow();
   const Keep = COMMANDS["Save view"].icon;
   return (
     <Menu label="Institution" className="name institution" face={<>{name}<ChevronDown className="i" /></>}>
@@ -101,7 +101,7 @@ function InstitutionMenu({ p, here, name }: { p: Program; here: Here; name: stri
         <>
           <MenuItem name={pageRow("views").name} icon={<Library className="i" />} onPick={() => { close(); go({ page: "views" }); }} />
           {p.views.map((x) => <MenuItem key={x.id} name={x.name} note={sayView(p, x.selected)} checked={x === shown} onPick={() => { close(); turn(x.selected); }} />)}
-          <MenuItem name="Save view" icon={<Keep className="i" />} why={whole ? "Select what to keep in view first" : null} onPick={() => { close(); ask("Save view"); }} />
+          {!isHidden("Save view", at) && <MenuItem name="Save view" icon={<Keep className="i" />} keys={keysOf("Save view")} why={whyNot("Save view", at)} onPick={() => { close(); (COMMANDS["Save view"] as Act).run?.(at); }} />}
           <MenuItem name="Files" icon={<Files className="i" />} onPick={() => { close(); go({ page: "home/files" }); }} />
           <MenuItem name="Settings" icon={<Settings className="i" />} onPick={() => { close(); go({ page: "home/settings" }); }} />
         </>

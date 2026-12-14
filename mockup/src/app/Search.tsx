@@ -6,7 +6,7 @@ import { atNow, type Command, type CommandName, COMMANDS, isHidden, whyNot } fro
 import { inRow, PAGES } from "../design";
 import { imageAt, index, nameOf, orchardName, pageOf, plotName, type Program, ref, type Ref } from "../program";
 import type { To } from "./here";
-import { go, turn, useApp } from "./store";
+import { go, showView, turn, useApp } from "./store";
 import { inView, viewOf, viewKey, type View } from "../states";
 
 interface Hit { key: string; name: string; what: string; to?: To; run?: () => void; why?: string | null }
@@ -17,7 +17,7 @@ function named(p: Program, v: View): Hit[] {
   const { crop } = index(p);
   return [
     ...PAGES.filter((x) => inRow(x) || ["views", "home/files", "home/settings"].includes(x.id)).map((x) => ({ key: x.id, name: x.name, what: "Page", to: { page: x.id } })),
-    ...p.views.map((x) => ({ key: `view:${x.id}`, name: x.name, what: "Saved view", to: { page: "home/overview", ...x.selected } })),
+    ...p.views.map((x) => ({ key: `view:${x.id}`, name: x.name, what: "Saved view", run: () => showView(x.id) })),
     ...p.traits.flatMap((t) => hit(ref("trait", t.id), `Trait, ${crop.get(t.crop)?.name}`, t.name)),
     ...p.orchards.flatMap((o) => hit(ref("orchard", o.id), "Orchard")), ...p.accessions.flatMap((a) => hit(ref("accession", a.id), `Accession, ${crop.get(a.crop)?.name}`)), ...p.families.flatMap((f) => hit(ref("family", f.id), "Family")),
     ...p.subjects.flatMap((s) => hit(ref("subject", s.id), "Subject")), ...p.models.flatMap((m) => hit(ref("model", m.id), "Model")), ...p.runs.flatMap((r) => hit(ref("run", r.id), "Training run")), ...p.datasets.flatMap((d) => hit(ref("dataset", d.id), "Dataset")),

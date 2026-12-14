@@ -63,5 +63,6 @@ export const ON_PAGE: Record<string, string[]> = {
   "inference/runs": ["New training run"], "inference/predictions": ["New training run"], "results/evaluation": ["Label"],
   "home/plan": ["Edit step", "Add step", "Remove step", "Add instruction"],
   "annotate/subjects": ["Change color", "Compare"],
+  views: ["Rename", "Remove"],
   "home/trait": ["Import", "Ask Agent"],
 };
