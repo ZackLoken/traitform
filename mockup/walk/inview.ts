@@ -60,7 +60,7 @@ try {
     const grown = new Set(placed.flatMap((o) => o.crops));
     const picked = view.crops.length + view.accessions.length > 0;
     const chosen = picked ? [...view.crops, ...d.accessions.filter((a) => view.accessions.includes(a.id)).map((a) => a.crop)] : d.crops.map((x) => x.id);
-    const cropIn = new Set(chosen.filter((x) => !view.farms.length || grown.has(x)));
+    const cropIn = new Set(chosen.filter((x) => (!view.farms.length && !view.blocks.length) || grown.has(x)));
     const orchardIn = new Set(placed.filter((o) => !o.crops.length || o.crops.some((x) => cropIn.has(x))).map((o) => o.id));
     const plantIn = new Set(d.plants.filter((x) => orchardIn.has(x.orchard) && blockIn(x) && (!picked || view.crops.includes(x.crop) || (!!x.accession && view.accessions.includes(x.accession)))).map((x) => x.id));
     const captureIn = new Set([...d.captures, ...d.maps].filter((c) => orchardIn.has(c.orchard) && yearIn(yearOfCapture(c))).map((c) => c.id));
