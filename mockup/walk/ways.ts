@@ -100,7 +100,7 @@ const served = await serve();
 let bad = 0;
 try {
   for (const program of asked.program.split(",")) {
-    const s = await seat(served, program, { version: "3", theme: "dark" }, wide);
+    const s = await seat(served, program, { theme: "dark" }, wide);
     const said: string[] = [];
     for (const { id } of PAGES) {
       s.errors.length = 0;

@@ -1,13 +1,11 @@
 import { useRef, useState } from "react";
 
 import { act, withOne } from "../app/act";
-import { versionOf } from "../app/here";
 
 import { Field, HUES } from "../draw/Field";
 import { Picture } from "../draw/Picture";
 import { day, imageAt, imageId, imagesOfPlant, index, nameOf, orchardName, type Plant, plotName, type Program, type Raster, type Ref, ref, whereOf, byPlot } from "../program";
 import { Asks, DayPick, Finder, Form, Ways } from "../ui/Form";
-import { Command } from "../ui/said";
 import { count, several } from "../words";
 import { done, imagesFor, livingOf, useAbout } from "./kit";
 
@@ -148,13 +146,12 @@ export function SetStatus() {
   );
 }
 
-/** The ways plants can be matched: what each does, what it needs, which is its cost in version 4, and why these images cannot take it. */
-const WAYS: { id: string; name: string; about: string; needs: string; can: (p: Program, ids: string[]) => string | null }[] = [
-  { id: "file name", name: "By file name", about: "012a.jpg is plot 12", needs: "Needs plot numbers in the file names", can: (p, ids) => { const c = index(p).capture.get(whereOf(ids[0] ?? "-0")[0]); return c && (c.taken || c.match === "file name") ? null : "No plot numbers in the file names"; } },
-  { id: "position", name: "By position", about: "The plant next to the camera", needs: "Needs plant positions", can: (p, ids) => { const o = index(p).orchard.get(index(p).capture.get(whereOf(ids[0] ?? "-0")[0])?.orchard ?? ""); return !o?.placed ? "No plant positions yet" : null; } },
-  { id: "table", name: "By a table", about: "Columns: image, plot", needs: "Needs a table of images and plots", can: () => null },
-  { id: "tag", name: "By a code in the image", about: "Shown next to the plant", needs: "Needs a code in each image", can: () => "No codes in these images" },
-  { id: "field app", name: "By the field app", about: "Set there when the image was taken", needs: "Needs the field app signed in", can: (p) => (p.app?.signedIn ? null : "The field app is not connected") },
+const WAYS: { id: string; name: string; about: string; can: (p: Program, ids: string[]) => string | null }[] = [
+  { id: "file name", name: "By file name", about: "012a.jpg is plot 12", can: (p, ids) => { const c = index(p).capture.get(whereOf(ids[0] ?? "-0")[0]); return c && (c.taken || c.match === "file name") ? null : "No plot numbers in the file names"; } },
+  { id: "position", name: "By position", about: "The plant next to the camera", can: (p, ids) => { const o = index(p).orchard.get(index(p).capture.get(whereOf(ids[0] ?? "-0")[0])?.orchard ?? ""); return !o?.placed ? "No plant positions yet" : null; } },
+  { id: "table", name: "By a table", about: "Columns: image, plot", can: () => null },
+  { id: "tag", name: "By a code in the image", about: "Shown next to the plant", can: () => "No codes in these images" },
+  { id: "field app", name: "By the field app", about: "Set there when the image was taken", can: (p) => (p.app?.signedIn ? null : "The field app is not connected") },
 ];
 /** Tie images to their plants, one way for all of them, with ten to look at first. */
 export function MatchPlants() {
@@ -164,11 +161,8 @@ export function MatchPlants() {
   const open = asked.length ? asked : [...p.notes].filter(([, n]) => n.unmatched).map(([id]) => id);
   const ids = open.length ? open.filter((id) => whereOf(id)[0] === whereOf(open[0])[0]) : imagesFor(p, [ref("capture", (p.captures.find((c) => c.dataset === here.of || c.id === here.of) ?? p.captures[0]).id)]);
   const c = index(p).capture.get(whereOf(ids[0])[0]);
-  const v = versionOf(here.version, p.agentReady);
-  const all = WAYS.map((w) => ({ id: w.id, name: w.name, about: w.can(p, ids) ?? (v === 4 ? `${w.about}. ${w.needs}` : w.about), why: w.can(p, ids) }));
-  const suggested = all.find((w) => !w.why);
-  const ways = v === 5 ? all.filter((w) => w === suggested) : v === 4 ? all.filter((w) => !w.why).slice(0, 3) : all;
-  const [way, setWay] = useState<string | undefined>(suggested?.id);
+  const ways = WAYS.map((w) => ({ id: w.id, name: w.name, about: w.can(p, ids) ?? w.about, why: w.can(p, ids) }));
+  const [way, setWay] = useState<string | undefined>(ways.find((w) => !w.why)?.id);
   const [orchard, setOrchard] = useState(c?.orchard || (p.orchards[0]?.id ?? ""));
   const o = index(p).orchard.get(orchard);
   const tied = c && o && c.taken ? byPlot(p, [c], o) : null;
@@ -179,10 +173,7 @@ export function MatchPlants() {
   return (
     <Form title="Match plants" main={`Match ${several(found.length, "image")}`} wide={760} why={!p.orchards.length ? "Add an orchard first" : !way ? "Select one of these first" : !found.length ? "No plots of this orchard in the file names" : null} onMain={done(() => { if (!c) return; act(`Matched ${several(found.length, "image")} on`, ref("capture", c.id), (q) => (c.taken && o ? byPlot(q, [c], o, match as typeof c.match) : { ...setNotes(q, ids, () => ({ unmatched: undefined })), captures: withOne(q.captures, c.id, { match: match as typeof c.match }) })); })}>
       {c && !c.orchard && p.orchards.length > 1 && <Ways name="Orchard" all={p.orchards.map((x) => ({ id: x.id, name: orchardName(p, x.id) }))} value={orchard} onPick={setOrchard} />}
-      {v !== here.version && <p className="note-in">Agent is not set up on this computer</p>}
       <Ways name="Match by" tall all={ways} value={way} onPick={setWay} />
-      {(v === 2 || v === 5) && suggested && <p className="note-in">{`Suggested: ${suggested.name}, the first way these images allow`}</p>}
-      {v === 5 && <div className="pair"><Command name="Return" on={ref("page", "param:match")} look="small" /></div>}
       {way && <Asks name="First 10"><div className="ten">{ids.slice(0, 10).map((id) => { const x = index(p).plant.get(first(id)[0] ?? ""); return <figure key={id}><Picture id={id} wide={160} opens={false} /><figcaption>{nameOf(p, ref("image", id))}<b>{x ? plotName(x) : "None"}</b></figcaption></figure>; })}</div></Asks>}
     </Form>
   );

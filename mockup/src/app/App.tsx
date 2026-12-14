@@ -11,7 +11,7 @@ import { Menu, MenuItem } from "../ui/Menu";
 import { Command, keysOf } from "../ui/said";
 import { Tip } from "../ui/Tip";
 import { MEANS } from "../words";
-import { PROGRAM_NAMES, DRAWN, type Here, VERSIONS } from "./here";
+import { PROGRAM_NAMES, type Here } from "./here";
 import { Panes } from "./Panes";
 import { pagesOf, PLACES, placeOf, rowOf } from "./places";
 import { Search } from "./Search";
@@ -38,15 +38,14 @@ function Pushes() {
 /** The switches of the mockup itself, above the window and plainly no part of it. */
 function Strip() {
   const here = useApp((s) => s.here);
-  const pick = <K extends "version" | "program" | "theme">(key: K, name: string, all: [Here[K], string][], built: (x: Here[K]) => boolean = () => true) => (
+  const pick = <K extends "program" | "theme">(key: K, name: string, all: [Here[K], string][]) => (
     <Menu label={name} className="strip-pick" face={<>{all.find(([x]) => x === here[key])?.[1]}<ChevronDown className="i" /></>}>
-      {(close) => all.map(([x, word]) => <MenuItem key={String(x)} name={word} checked={x === here[key]} why={built(x) ? null : "Not built yet"} onPick={() => { close(); change({ [key]: x }); }} />)}
+      {(close) => all.map(([x, word]) => <MenuItem key={String(x)} name={word} checked={x === here[key]} onPick={() => { close(); change({ [key]: x }); }} />)}
     </Menu>
   );
   return (
     <div className="strip" data-strip>
       <span>Mockup</span>
-      {pick("version", "Version", Object.entries(VERSIONS).map(([n, word]) => [Number(n), `${n}. ${word}`]), (x) => DRAWN.versions.includes(x))}
       {pick("program", "Program", Object.entries(PROGRAM_NAMES) as [Here["program"], string][])}
       {pick("theme", "Theme", [["dark", "Dark"], ["light", "Light"]])}
       <Pushes />

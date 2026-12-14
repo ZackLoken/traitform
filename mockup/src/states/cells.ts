@@ -76,7 +76,7 @@ export function carriers(p: Program): Record<string, Carrier | null> {
     const pane = PANES.includes(page);
     for (const to of pane ? [{ page: HOME, panes: [page] }] : addresses(p, page)) {
       if (!left.size) break;
-      const here: Here = { version: 3, program: p.id, theme: "dark", photos: "all", ...NO_VIEW, panes: [], filter: [], ...to };
+      const here: Here = { program: p.id, theme: "dark", photos: "all", ...NO_VIEW, panes: [], filter: [], ...to };
       for (const s of statesOn(p, here, pane ? page : to.page))
         if (left.has(s.key) && !(to.page === "annotate/subjects" && s.on?.kind === "subject" && here.of !== s.on.id)) { if (s.go || !cellOf(s.key).opens) left.delete(s.key); if (s.go || !found[s.key]) found[s.key] = { to, fills: s.fills, on: s.on, go: s.go, words: wordsOf(s) }; }
     }

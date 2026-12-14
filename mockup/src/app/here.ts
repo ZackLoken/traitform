@@ -4,7 +4,6 @@ import type { Selected, ProgramId } from "../program";
 
 /** Where a person is and what they have in hand, as the address holds it, with what is in view. */
 export interface Here extends Selected {
-  version: number;
   program: ProgramId;
   theme: "dark" | "light";
   photos: "all" | "drawn";
@@ -36,14 +35,7 @@ export { NO_VIEW } from "../program";
 export type To = Pick<Here, "page"> & Partial<Pick<Here, "of" | "at" | "subject" | "by" | "find" | "filter" | "carry" | "search" | "ask" | "about" | Level | "panes">>;
 
 const PROGRAMS: ProgramId[] = ["first", "empty", "small", "large", "trouble"];
-export const VERSIONS: Record<number, string> = {
-  2: "Values suggested, you edit", 3: "Summary first, you edit", 4: "Agent offers options, you select", 5: "Agent proposes, you approve",
-};
 export const PROGRAM_NAMES: Record<ProgramId, string> = { first: "First run", empty: "Nothing yet", small: "Small", large: "Large", trouble: "Large, with trouble" };
-/** The versions there are so far. */
-export const DRAWN = { versions: [2, 3, 4, 5] };
-/** The version a parameter is met in: the one asked for, or 3 where 4 or 5 is asked for and the agent is not set up. */
-export const versionOf = (asked: number, ready: boolean): number => (asked >= 4 && !ready ? 3 : asked);
 
 /** The parts of a comma-separated value. */
 const listed = (text: string | null): string[] => (text ? text.split(",") : []);
@@ -57,7 +49,7 @@ export function readHere(search: string): Here {
   const program = one("program", PROGRAMS, "large");
   const page = one("page", PAGES.map((x) => x.id), HOME);
   return {
-    version: Number(one("version", DRAWN.versions.map(String), "3")), program, theme: one("theme", ["dark", "light"], "dark"), photos: one("photos", ["all", "drawn"], "all"), page,
+    program, theme: one("theme", ["dark", "light"], "dark"), photos: one("photos", ["all", "drawn"], "all"), page,
     of: q.get("of") ?? undefined, at: q.get("at") ?? undefined, subject: q.get("subject") ?? undefined, by: q.get("by") ?? undefined, search: q.get("search") ?? undefined, find: q.get("find") ?? undefined, ask: q.get("ask") ?? undefined, about: q.get("about") ?? undefined,
     farms: listed(q.get("farms")), orchards: listed(q.get("orchards")), blocks: listed(q.get("blocks")), crops: listed(q.get("crops")), families: listed(q.get("families")), accessions: listed(q.get("accessions")), plants: listed(q.get("plants")),
     years: listed(q.get("years")).map(Number), dates: listed(q.get("dates")), panes: listed(q.get("panes")), filter: listed(q.get("filter")), carry: q.get("carry") ?? undefined,

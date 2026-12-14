@@ -15,7 +15,7 @@ import { Bar, Big, Head, List, needsFirst, Panel, Row, Table, useHand } from "..
 import { Link, Name, Says, Shot, Who, TraitOf, Command } from "../ui/said";
 import { count, several } from "../words";
 import { Empty, Marks, useAll } from "./kit";
-import { Both, Params, sayMinutes, ModelTrust } from "./training";
+import { Both, Choose, sayMinutes, ModelTrust, Reason } from "./training";
 import { Trust } from "./traits";
 
 /** The captures an inference run reads. */
@@ -105,7 +105,15 @@ export function NewInference() {
           { name: "Date", get: (c) => <Name of={ref("capture", c.id)}>{day(c.day)}</Name> }, { name: "Orchard", get: (c) => <Name of={ref("orchard", c.orchard)}>{orchardName(p, c.orchard)}</Name> }, { name: "Completed", get: (c) => <span className="with-bar"><Bar share={(c.count - left(c)) / c.count} /><i>{count(c.count - left(c))}</i></span> },
           { name: "New", n: true, get: (c) => (lost(p, [c]).length ? <span className="warn">Not found</span> : count(left(c))) },
         ]} /></div>
-        <Params choices={choices} pick={(id, value) => chooseRead(m.id, id, value)} costFrom="Missed and extra objects on the 3 validation images beside" cost={(c, value) => { if (c.id !== "threshold" || whole) return null; const at = val.map((id) => offOn(p, id, s, m, Number(value))); return `${at.reduce((n, x) => n + x.missed, 0)} missed, ${at.reduce((n, x) => n + x.extra, 0)} extra`; }} told={(c) => ({ tag: isChanged(c) ? <span className="tagged">{`Was ${c.was}`}</span> : undefined })} />
+        <ul className="choices">
+          {choices.filter((c) => c.main || here.at === "all" || isChanged(c)).map((c) => (
+            <li key={c.id} className="choice" data-choice={c.id}>
+              <span className="what">{c.name}</span>
+              <Choose c={c} pick={(id, value) => chooseRead(m.id, id, value)} />
+              <Reason c={c} />
+            </li>
+          ))}
+        </ul>
         <div className="pair"><Command name="All parameters" look="small" /><Command name="Reset" look="small" /></div>
         <div className="bigs"><Big n={count(fresh)}>{`new images of ${count(imagesIn(all))}`}</Big><Big n={sayMinutes(fresh / PACE)}>for all of them</Big>{bad > 0 && <Big n={<Link to={{ page: "home/images", by: "image", filter: ["problem:unreadable"] }}>{bad}</Link>}>unreadable</Big>}</div>
       </div>

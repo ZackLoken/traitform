@@ -61,7 +61,7 @@ export const ON_PAGE: Record<string, string[]> = {
   "annotate/cloud": ["Move top", "Move ground", "Cut", "Classify points", "Previous plant", "Next plant"],
   "home/overview": ["Switch person", "Save view", "Clear view"],
   "home/history": BAR, "annotate/queue": BAR, "results/traits": BAR, "results/trait": BAR,
-  "training/new": ["All parameters", "Reset", "Label", "Approve", "Return"], "inference/new": ["All parameters", "Reset", "Approve", "Return"],
+  "training/new": ["All parameters", "Reset", "Label"], "inference/new": ["All parameters", "Reset"],
   "inference/runs": ["New training run"], "inference/predictions": ["New training run", ...BAR], "results/evaluation": ["Label"],
   "home/plan": ["Edit step", "Add step", "Remove step", "Add instruction"],
   "annotate/subjects": ["Change color", "Compare"],

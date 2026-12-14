@@ -39,12 +39,10 @@ export const COMMANDS = rows(under("The commands")).slice(1).flatMap(([names, ic
   const [n, i, k] = [names, icons, keys].map((x) => x.split(",").map((y) => y.trim()));
   return n.map((name, at) => ({ name, icon: i[at] ?? i[0], key: k[at] ?? "" }));
 });
-/** A task, and the most actions each of the ways it is done may take in version 3. */
+/** A task, and the most actions each of the ways it is done may take. */
 export interface Task { task: number; words: string; most: number[] }
-/** What the sheet writes under Most: one number for each way of doing it, or one for each version, which then holds its ways as they are. */
+/** What the sheet writes under Most: one number for each way of doing it. */
 function mostOf(text: string): number[] {
-  const byVersion = [...text.matchAll(/((?:\d(?:, | and )?)+): (\d+)/g)];
-  if (byVersion.length) return byVersion.filter(([, who]) => /3/.test(who)).map(([, , n]) => Number(n));
   return text.split(",").map((x) => x.trim()).filter(Boolean).map((x) => (/^\d/.test(x) ? parseInt(x, 10) : NaN));
 }
 export const TASKS: Task[] = rows(under("The tasks")).filter(([n]) => /^\d/.test(n)).flatMap(([n, words, most]) => n.split(",").map((x) => ({ task: Number(x), words, most: mostOf(most) })));

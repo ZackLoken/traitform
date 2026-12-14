@@ -2,7 +2,7 @@
 import { parseArgs } from "node:util";
 
 import { byLink, cells, commands, counts, dialogs, judged, type Line, looks, notOffered, type Tried, views, ways } from "./checks.ts";
-import { CELLS, COMMANDS, PAGES } from "./order.ts";
+import { PAGES } from "./order.ts";
 import { paths } from "./paths.ts";
 import { gather, named } from "./names.ts";
 import { refusals, refused, textsOf } from "./refusals.ts";
@@ -17,7 +17,7 @@ import { type Seat, seat, type Setting } from "./window.ts";
 const PROGRAMS = ["first", "empty", "small", "large", "trouble"];
 const WIDTHS = ["1280", "1600", "1920"];
 const KINDS = ["cells", "pages", "looks", "counts", "commands", "tasks", "paths", "numbers", "feel", "gone", "wander", "refusals", "names"];
-const { values: asked } = parseArgs({ options: { version: { type: "string", default: "3" }, theme: { type: "string", default: "dark" }, wide: { type: "string", default: "all" }, program: { type: "string", default: "all" }, only: { type: "string", default: "all" }, task: { type: "string", default: "" }, real: { type: "string", default: "" }, line: { type: "string", default: "" } } });
+const { values: asked } = parseArgs({ options: { theme: { type: "string", default: "dark" }, wide: { type: "string", default: "all" }, program: { type: "string", default: "all" }, only: { type: "string", default: "all" }, task: { type: "string", default: "" }, real: { type: "string", default: "" }, line: { type: "string", default: "" } } });
 /** The values asked for of a switch, all where it says all; it throws for one there is not. */
 const among = (said: string, all: string[], what: string): string[] => {
   const got = said === "all" ? all : said.split(",");
@@ -25,7 +25,6 @@ const among = (said: string, all: string[], what: string): string[] => {
   if (strange.length) throw new Error(`No ${what} is called ${strange.join(" or ")}. There is ${all.join(", ")}.`);
   return got;
 };
-const versions = among(asked.version, ["2", "3", "4", "5"], "version");
 const themes = among(asked.theme, ["dark", "light"], "theme");
 const widths = among(asked.wide, WIDTHS, "width").map(Number);
 const programs = among(asked.program, PROGRAMS, "program");
@@ -43,19 +42,11 @@ const started = Date.now();
 const lines: (Line & { set: string })[] = [];
 const took: string[] = [];
 try {
-  for (const version of versions) for (const theme of themes) for (const wide of widths) {
+  for (const theme of themes) for (const wide of widths) {
     const began = Date.now();
-    const set: Setting = { version, theme };
-    const name = `version ${version}, ${theme}, ${wide}`;
+    const set: Setting = { theme };
+    const name = `${theme}, ${wide}`;
     const put = (all: Line[]) => lines.push(...all.map((x) => ({ ...x, set: name })));
-    const first = await seat(served, "first", set, wide);
-    const drawn = new URLSearchParams(await first.page.evaluate(() => location.search));
-    await first.close();
-    if (drawn.get("version") !== version) {
-      const none = (kind: string, where: string, what: string): Line => ({ kind, where, name: what, wrong: `there is no ${name}` });
-      put([...programs.flatMap((p) => CELLS.filter((c) => c.in === p).map((c) => none("cell", p, c.key))), ...PAGES.map((x) => none("page", "all", x.id)), ...COMMANDS.map((c) => none("command", "all", c.name))]);
-      continue;
-    }
     const tried = new Map<string, Tried[]>();
     const linked = new Set<string>();
     const said = new Map<string, string>();
@@ -67,7 +58,7 @@ try {
       const come = async (kind: string, check: (s: Seat) => Promise<Line[]>) => { const s = await seat(served, program, set, wide); own.push(...await guarded(kind, program, () => check(s))); await s.close(); };
       await come("open", async (s) => {
         s.errors.length = 0;
-        await s.page.goto(`${served.url}?version=${version}&theme=${theme}&program=${program}&photos=drawn`);
+        await s.page.goto(`${served.url}?theme=${theme}&program=${program}&photos=drawn`);
         const opens = await s.page.waitForSelector("[data-page]", { timeout: 15000 }).then(() => true, () => false);
         return [{ kind: "open", where: program, name: "it opens with every image drawn", wrong: !opens ? "nothing is drawn" : s.errors.length ? `the console says ${s.errors[0]}` : null }];
       });
