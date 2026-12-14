@@ -1,9 +1,10 @@
 /** The pages of training: the runs, a run, a new run, the models and a model, with the parts they share. */
 import { numberIn } from "../forms/kit";
-import { choose } from "../app/work";
+import { answerKey, choose, useAnswered } from "../app/work";
 import { ChevronDown } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 
+import { versionOf } from "../app/here";
 import { go, turn } from "../app/store";
 import { MODELS, RUNS } from "../app/filter";
 import { useFilter } from "../ui/Filter";
@@ -190,6 +191,50 @@ export function Choose({ c, pick }: { c: Choice; pick: (id: string, value: strin
   );
 }
 
+
+/** A page's parameters, met as the version in use says. 2: every field, with its suggestion and reason. 3: the main ones and those changed or refused, the rest under All parameters. 4: two or three options for each, with what each costs and gains. 5: the one proposed, with its reason, to approve or to return with a note. Where 4 or 5 is asked for and the agent is not set up, they are met as in 3, and one line says why. `row` draws a parameter as 2 and 3 do; `cost` says what an option costs, where its page can work that out; `costFrom` says where those costs come from. */
+export function Params({ choices, row, pick, cost, costFrom }: { choices: Choice[]; row: (c: Choice) => ReactNode; pick: (id: string, value: string | null) => void; cost: (c: Choice, value: string) => string | null; costFrom: string }) {
+  const { p, here } = useAll();
+  const answered = useAnswered();
+  const v = versionOf(here.version, p.agentReady);
+  const open = here.at === "all";
+  const shown = choices.filter((c) => v === 2 || c.main || open || isChanged(c) || c.bad);
+  return (
+    <>
+      {v !== here.version && <p className="soft note-in">Agent is not set up on this computer</p>}
+      <ul className="choices">
+        {shown.map((c) => {
+          if (v <= 3) return row(c);
+          if (v === 5) {
+            const said = answered[answerKey(here.page, here.of, c.id)];
+            return (
+              <li key={c.id} className="choice proposed" data-choice={c.id}>
+                <span className="what">{c.name}</span><span className="val">{c.value}</span><Reason c={c} />
+                <span className="pair">{said?.note ? <span className="soft">{`Returned: ${said.note}`}</span> : <><Command name="Approve" on={ref("page", `param:${c.id}`)} look="small" /><Command name="Return" on={ref("page", `param:${c.id}`)} look="small" /></>}</span>
+              </li>
+            );
+          }
+          const options = [c.ways.find((x) => x.id === c.given), ...c.ways.filter((x) => x.id !== c.given && !x.why)].filter((x): x is NonNullable<typeof x> => !!x).slice(0, 3);
+          if (c.many || options.length < 2) return row(c);
+          return (
+            <li key={c.id} className="choice offered" data-choice={c.id}>
+              <span className="what">{c.name}</span>
+              <span className="options">{options.map((x) => (
+                <button type="button" key={x.id} className={`option ${x.id === c.now ? "on" : ""}`} aria-pressed={x.id === c.now} onClick={() => pick(c.id, x.id === c.given ? null : x.id)}>
+                  <b>{x.name}</b>{x.id === c.given && <span className="soft">Suggested</span>}
+                  {(x.note ?? (x.id === c.given ? c.why : null)) && <span className="soft">{x.note ?? c.why}</span>}
+                  {cost(c, x.id) && <span className="soft">{cost(c, x.id)}</span>}
+                </button>
+              ))}</span>
+            </li>
+          );
+        })}
+      </ul>
+      {v === 4 && <p className="soft note-in">{costFrom}</p>}
+    </>
+  );
+}
+
 /** Labels of the subject that are partly boxes and partly polygons: the two ways to train on them, the one offered first, and the polygons proposed inside boxes while they wait for review. */
 function Mixed({ p, t, states }: { p: Program; t: Trait; states: State[] }) {
   const both = ofThing(states, ref("page", "mixed"));
@@ -245,16 +290,14 @@ export function NewRun() {
         {heading}
         <Mixed p={p} t={t} states={states} />
         <Needs all={loose} />
-        <ul className="choices">
-          {choices.filter((c) => c.main || open || isChanged(c) || c.bad).map((c) => { const all = about(c.id); const named = all.find((x) => x.key === "Parameter/one"); return (
+        <Params choices={choices} pick={(id, value) => choose(s.id, id, value)} costFrom="Time and GPU memory as this page works them out from the run's images" cost={(c, value) => { const alt = choices.map((x) => (x.id === c.id ? { ...x, now: value } : x)); return `${sayMinutes(minutesFor(p, alt))}, ${memoryOf(alt).toFixed(1)} GB of the GPU`; }} row={(c) => { const all = about(c.id); const named = all.find((x) => x.key === "Parameter/one"); return (
             <li key={c.id} className="choice" data-choice={c.id}>
               <span className="what">{named ? <Says s={named} plain /> : c.name}</span>
               <Choose c={c} pick={(id, value) => choose(s.id, id, value)} />
               <Reason c={c}>{all.filter((x) => x.key === "Parameter/suggested with its reason").map((x) => <span key={x.key} className="tagged"><Says s={x} plain /></span>)}</Reason>
               {all.filter((x) => x.key === "Parameter/changed" || x.key === "Parameter/not allowed").map((x) => <div key={x.key} className="needs"><Says s={x} plain={x.key === "Parameter/changed"} />{x.key === "Parameter/not allowed" && c.id === "task" && <Command name="Label" on={ref("trait", t.id)} look="small" />}</div>)}
               {c.id === "split" && <div className="needs">{all.map((x) => <Says key={x.key} s={x} plain={x.key === "Split/one"} />)}</div>}
-            </li>); })}
-        </ul>
+            </li>); }} />
         <div className="told">{ofPage(states).filter((x) => x.key === "Parameter/many").map((x) => <button type="button" key={x.key} className="chip" aria-pressed={open} data-command="All parameters" onClick={() => turn({ at: open ? undefined : "all" })}><Says s={{ ...x, go: undefined }} plain /></button>)}</div>
         <div className="bigs"><Big n={sayMinutes(minutesFor(p, choices))}>or less</Big>{p.system.gpu ? <Big n={`${need.toFixed(1)} GB`}>{`of the GPU, ${freeMemory(p).toFixed(1)} free`}</Big> : <Big n="No GPU">so training will be slow</Big>}</div>
       </div>

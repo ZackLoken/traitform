@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { act, withOne } from "../app/act";
 import { go } from "../app/store";
+import { answerKey, useAnswered } from "../app/work";
 import { Crop, exampleOf } from "../pages/kit";
 import { type CapturePlan, index, lastStep, later, type Trait, type Method, methodNow, nameOf, orchardName, plotName, type Program, type Ref, ref, grows, type Drawn, DRAWS } from "../program";
 import { Asks, DayPick, Form, Text, Ticks, Ways } from "../ui/Form";
@@ -121,6 +122,19 @@ export function EditMethod() {
 
 /** Give a step of the agent's plan other words, add one, or give one back with what to change. */
 export function StepForm() {
+  const { on } = useAbout();
+  return on?.kind === "page" && on.id.startsWith("param:") ? <ReturnParameter id={on.id.slice(6)} /> : <PlanStep />;
+}
+/** Give a parameter the agent proposed back to it, in version 5, with what to change. */
+function ReturnParameter({ id }: { id: string }) {
+  const { here } = useAbout();
+  const [text, setText] = useState("");
+  const said = text.trim();
+  const save = done(() => useAnswered.setState({ [answerKey(here.page, here.of, id)]: { note: said } }));
+  return <Form title="Return" main="Return" why={said ? null : "Add what to change first"} onMain={save}><Text name="What to change" value={text} onText={setText} first wide /></Form>;
+}
+/** A step of the agent's plan given other words, added, or given back. */
+function PlanStep() {
   const { p, on, here } = useAbout();
   const a = p.agentPlans.find((x) => x.id === here.of) ?? p.agentPlans[0];
   const s = a?.steps.find((x) => x.id === on?.id) ?? a?.steps.find((x) => x.state !== "done");

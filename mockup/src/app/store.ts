@@ -106,9 +106,12 @@ const left = ({ page, of, at, subject, by, find }: Here): Record<string, To> => 
 export function start(named: Names, taken: Photo[]): void {
   names = named;
   photos = taken;
+  let arrived = false;
   const arrive = (depth: number) => {
     const asked = readHere(window.location.search);
     const now = programOf(asked);
+    if (!arrived && !new URLSearchParams(window.location.search).has("panes")) asked.panes = agentStarts(asked.version, now.program.agentReady, asked.panes);
+    arrived = true;
     const here = settled(asked, now.program);
     window.history.replaceState({ depth }, "", writeHere(here));
     const was = useApp.getState();
@@ -154,8 +157,12 @@ export function change(more: Partial<Pick<Here, "version" | "program" | "theme">
   if (more.program) filters.clear();
   window.history.pushState({ depth: 0 }, "", writeHere(next));
   const now = programOf(next);
+  if (more.program || more.version) next.panes = agentStarts(next.version, now.program.agentReady, next.panes);
+  window.history.replaceState({ depth: 0 }, "", writeHere(next));
   useApp.setState(({ last, wide }) => ({ ...fresh, here: next, ...now, depth: 0, last: more.program ? {} : last, wide: more.program ? (now.program.column ?? PANE) : wide }));
 }
+/** The panes a version starts with: in 4 and 5 the agent's pane is open where the agent is set up, in 2 and 3 it is closed. */
+const agentStarts = (version: number, ready: boolean, panes: string[]): string[] => (version >= 4 && ready ? [...new Set([...panes, "agent"])] : panes.filter((x) => x !== "agent"));
 
 /** Open a pane, or shut it where it is open. */
 export const pane = (id: string): void => {

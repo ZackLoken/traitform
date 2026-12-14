@@ -1,3 +1,5 @@
+import { create } from "zustand";
+
 import { act, withOne } from "./act";
 import { pass } from "./agent";
 import type { To } from "./here";
@@ -15,6 +17,11 @@ export const nextDay = (): void => pass(overnight);
 const free = (all: { id: string }[], letters: string): string => { let n = all.length + 1; while (all.some((x) => x.id === `${letters}${n}`)) n += 1; return `${letters}${n}`; };
 
 /** Choose a parameter of an inference run on a model, or take what is suggested again. */
+/** What a person answered of a parameter the agent proposed, in version 5, by the page, what it is of and the parameter: approved, or returned with a note. */
+export const useAnswered = create<Record<string, { approved?: boolean; note?: string }>>(() => ({}));
+/** The key a proposed parameter is answered under. */
+export const answerKey = (page: string, of: string | undefined, id: string): string => `${page}/${of ?? ""}/${id}`;
+
 export function chooseRead(model: string, id: string, value: string | null): void {
   const p0 = useApp.getState().program;
   const m = index(p0).model.get(model);

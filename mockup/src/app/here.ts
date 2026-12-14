@@ -41,7 +41,9 @@ export const VERSIONS: Record<number, string> = {
 };
 export const PROGRAM_NAMES: Record<ProgramId, string> = { first: "First run", empty: "Nothing yet", small: "Small", large: "Large", trouble: "Large, with trouble" };
 /** The versions there are so far. */
-export const DRAWN = { versions: [3] };
+export const DRAWN = { versions: [2, 3, 4, 5] };
+/** The version a parameter is met in: the one asked for, or 3 where 4 or 5 is asked for and the agent is not set up. */
+export const versionOf = (asked: number, ready: boolean): number => (asked >= 4 && !ready ? 3 : asked);
 
 /** The parts of a comma-separated value. */
 const listed = (text: string | null): string[] => (text ? text.split(",") : []);

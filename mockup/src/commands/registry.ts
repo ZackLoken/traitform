@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 
 import { imagesKept, ofKinds, queueKinds } from "../app/filter";
+import { answerKey, useAnswered } from "../app/work";
 import { openView } from "../app/View";
 import type { Here, To } from "../app/here";
 import { NO_VIEW } from "../app/here";
@@ -102,6 +103,8 @@ const step = (by: number) => (at: At) => {
 };
 /** Why the image cannot be said to be done: nothing is looked for on it, or it is a whole image that nobody gave a value. */
 const unrated = ({ p }: At): string | null => { const f = front(); return !f ? "Add a subject first" : f.whole && (!labelingOn(p, f.image.id, f.s.id) || toldTo(p, f.c, f.image, f.s) < 0) && !unruled(f).length ? "Label it first" : null; };
+/** Whether a thing is a parameter the agent proposed, in version 5. */
+const proposed = (on: Ref | null | undefined): boolean => on?.kind === "page" && on.id.startsWith("param:");
 /** Why a command that acts on an image cannot: no image is open. */
 const oneImage = (at: At) => (images(at).c ? null : "No image is open");
 /** Step to the next item that the strip is held to, from the one in hand. */
@@ -396,8 +399,8 @@ export const COMMANDS = {
   "Clear view": { icon: X, hidden: ({ p, here }) => viewOf(p, here).whole, run: () => turn(NO_VIEW) },
   "View only this": { icon: Focus, hidden: (at) => { const x = alone(at); return !x || Object.entries(x).every(([k, v]) => JSON.stringify(at.here[k as keyof Selected]) === JSON.stringify(v)); }, run: (at) => { const x = alone(at); if (x) turn(x); } },
   "View only these": { icon: Scan, hidden: ({ p, on, here }) => { const ids = on?.kind === "picked" ? plantsFor(p, on).map((x) => x.id) : []; return !ids.length || JSON.stringify(ids) === JSON.stringify(here.plants); }, run: ({ p, on }) => { if (on?.kind === "picked") turn({ plants: plantsFor(p, on).map((x) => x.id), crops: [], families: [], accessions: [] }); } },
-  Approve: { icon: Check, hidden: ({ p, on }) => on?.kind !== "chat" && !p.agentPlans.some((a) => a.steps.some((s) => s.state === "next")), why: ({ p, on, here }) => (on?.kind === "chat" ? null : (stepNow(p, on, here.of) ?? { needs: "Approved" }).needs === "Approved" ? "Approved" : null), run: ({ p, on, here }) => { if (on?.kind === "chat") answer("Yes"); else approveStep(p, on, here.of); } },
-  Return: { icon: CornerUpLeft, hidden: ({ p, on }) => on?.kind !== "chat" && !p.agentPlans.some((a) => a.steps.some((s) => s.state === "next")), run: ({ on }) => { if (on?.kind === "chat") answer("No"); else ask("Return", on ? [on] : []); } },
+  Approve: { icon: Check, hidden: ({ p, on }) => on?.kind !== "chat" && !proposed(on) && !p.agentPlans.some((a) => a.steps.some((s) => s.state === "next")), why: ({ p, on, here }) => (on?.kind === "chat" ? null : proposed(on) ? (useAnswered.getState()[answerKey(here.page, here.of, (on as Ref).id.slice(6))]?.approved ? "Approved" : null) : (stepNow(p, on, here.of) ?? { needs: "Approved" }).needs === "Approved" ? "Approved" : null), run: ({ p, on, here }) => { if (on?.kind === "chat") answer("Yes"); else if (proposed(on)) useAnswered.setState({ [answerKey(here.page, here.of, (on as Ref).id.slice(6))]: { approved: true } }); else approveStep(p, on, here.of); } },
+  Return: { icon: CornerUpLeft, hidden: ({ p, on }) => on?.kind !== "chat" && !proposed(on) && !p.agentPlans.some((a) => a.steps.some((s) => s.state === "next")), run: ({ on }) => { if (on?.kind === "chat") answer("No"); else ask("Return", on ? [on] : []); } },
   "Edit step": { icon: Pencil, hidden: ({ p }) => !p.agentPlans.length, run: asks("Edit step") },
   "Add step": { icon: Plus, hidden: ({ p }) => !p.agentPlans.length, run: asks("Add step") },
   "Remove step": { icon: X, hidden: ({ p }) => !p.agentPlans.length, run: ({ p, on, here }) => removeStep(p, on, here.of) },
