@@ -3,7 +3,7 @@ import { analyze, choose, chooseAll, chooseAllRead, clearRuns, empties, findSimi
 import {
   Archive, ArchiveRestore, ArrowDownToLine, ArrowLeft, ArrowLeftRight, ArrowUp, ArrowUpRight, ArrowUpToLine, BadgeCheck, BadgeX, Ban, Bell, Bot, Calendar, CalendarPlus, CalendarRange, Check, CheckCheck, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleAlert,
   CircleCheck, CircleDashed, CircleCheckBig, CircleHelp, CircleMinus, CircleOff, CirclePlus, CircleSlash, Columns2, Columns3, Combine, CornerUpLeft, Download, FileInput, FileUp, FilterX, Flag, FlagOff, FlagTriangleLeft, FlagTriangleRight,
-  FolderOpen, FolderSearch, Gauge, GitCompare, Globe, Grid3x3, Hand, HeartPulse, History, Images, Landmark, Lasso, Layers, LayoutPanelLeft, Leaf, Link, ListChecks, ListOrdered, ListPlus, ListTree, Locate, LogIn, type LucideIcon, Magnet, Map, MapPin,
+  FolderOpen, FolderSearch, Gauge, GitCompare, Globe, Grid3x3, Hand, HeartPulse, History, Images, Landmark, Lasso, Layers, ListFilter, LayoutPanelLeft, Leaf, Link, ListChecks, ListOrdered, ListPlus, ListTree, Locate, LogIn, type LucideIcon, Magnet, Map, MapPin,
   MessageSquare, MessageSquarePlus, MessageSquareWarning, Minus, Mountain, MousePointer2, Move, MoveHorizontal, MoveVertical, Palette, PanelRight, Pencil, PencilLine, Pentagon, PenTool, Play, Plug, Plus, Radar, Redo2, RefreshCcwDot, RefreshCw, RotateCcw, Ruler,
   RulerDimensionLine, Scan, ScanSearch, Scissors, Search, Settings, Shapes, Shuffle, SkipForward, SlidersHorizontal, Sparkles, Sprout, Square, SquareDashed, SquareStop, Star, StepForward, Tags, TextCursorInput, Trash2, Trees, Undo2, VectorSquare, Unplug, UserCheck, UserPlus, UserRound, X, Bookmark, Focus,
 } from "lucide-react";
@@ -382,7 +382,8 @@ export const COMMANDS = {
   Rename: { icon: TextCursorInput, why: needsThing, run: asks("Rename") },
   "Switch person": { icon: UserRound, hidden: ({ p }) => p.people.length < 1, run: () => document.getElementById("person")?.click() },
   "Show changes": { icon: GitCompare, hidden: ({ p, on, here }) => p.done.length < 2 || !on || !(hasChanges(p, on) || (here.page === "annotate/cloud" && !!cloudInHand(p, here, viewOf(p, here))?.redone)), run: changes },
-  "Clear filter": { icon: FilterX, hidden: ({ here }) => !here.find, run: () => turn({ find: undefined }) },
+  "Clear filter": { icon: FilterX, hidden: ({ here }) => !here.find && !here.filter.length && !here.carry, run: () => turn({ find: undefined, filter: [], carry: undefined }) },
+  Filter: { icon: ListFilter, keys: ["/"], run: () => document.querySelector<HTMLInputElement>("[data-filter] input")?.focus() },
   "Save view": { icon: Bookmark, hidden: ({ p, here }) => viewOf(p, here).whole, run: () => { useViewMenu.setState({ open: null }); ask("Save view"); } },
   "Clear view": { icon: X, hidden: ({ p, here }) => viewOf(p, here).whole, run: () => turn(NO_VIEW) },
   "View only this": { icon: Focus, hidden: (at) => { const x = alone(at); return !x || Object.entries(x).every(([k, v]) => JSON.stringify(at.here[k as keyof Selected]) === JSON.stringify(v)); }, run: (at) => { const x = alone(at); if (x) turn(x); } },

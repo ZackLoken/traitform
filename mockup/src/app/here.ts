@@ -18,6 +18,10 @@ export interface Here extends Selected {
   /** How a page gathers or colors what it shows. */
   by?: string;
   find?: string;
+  /** The chips of the page's filter that narrow its list, each `field:value`. */
+  filter: string[];
+  /** A filter on plants carried from the page it was set on: that page and its chips, `page|field:value;field:value`. */
+  carry?: string;
   /** What is typed in Search while it is open, which may be nothing yet. */
   search?: string;
   /** The command whose dialog is open, and what it is about. */
@@ -30,7 +34,7 @@ export const LADDERS = { place: ["farms", "orchards", "blocks"], plants: ["crops
 export type Level = keyof Selected;
 export { NO_VIEW } from "../program";
 /** Somewhere to go: a page, with what it opens on. The rest stays as it is. */
-export type To = Pick<Here, "page"> & Partial<Pick<Here, "of" | "at" | "subject" | "by" | "find" | "search" | "ask" | "about" | Level | "panes">>;
+export type To = Pick<Here, "page"> & Partial<Pick<Here, "of" | "at" | "subject" | "by" | "find" | "filter" | "carry" | "search" | "ask" | "about" | Level | "panes">>;
 
 const PROGRAMS: ProgramId[] = ["first", "empty", "small", "large", "trouble"];
 export const VERSIONS: Record<number, string> = {
@@ -56,7 +60,7 @@ export function readHere(search: string): Here {
     version: Number(one("version", DRAWN.versions.map(String), "3")), layout: one("layout", DRAWN.layouts, "A"), program, theme: one("theme", ["dark", "light"], "dark"), photos: one("photos", ["all", "drawn"], "all"), page,
     of: q.get("of") ?? undefined, at: q.get("at") ?? undefined, subject: q.get("subject") ?? undefined, by: q.get("by") ?? undefined, search: q.get("search") ?? undefined, find: q.get("find") ?? undefined, ask: q.get("ask") ?? undefined, about: q.get("about") ?? undefined,
     farms: listed(q.get("farms")), orchards: listed(q.get("orchards")), blocks: listed(q.get("blocks")), crops: listed(q.get("crops")), families: listed(q.get("families")), accessions: listed(q.get("accessions")), plants: listed(q.get("plants")),
-    years: listed(q.get("years")).map(Number), dates: listed(q.get("dates")), panes: listed(q.get("panes")),
+    years: listed(q.get("years")).map(Number), dates: listed(q.get("dates")), panes: listed(q.get("panes")), filter: listed(q.get("filter")), carry: q.get("carry") ?? undefined,
   };
 }
 

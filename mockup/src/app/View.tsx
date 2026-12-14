@@ -20,9 +20,9 @@ export const openView = (at: Ladder = "place"): void => useViewMenu.setState({ o
 const MANY = 40;
 
 /** Put what is selected on some levels in view, the rest as it is. */
-const select = (more: Partial<Pick<Here, Level>>): void => turn(more);
+export const select = (more: Partial<Pick<Here, Level>>): void => turn(more);
 /** A list with a value in it or not, as it toggles. */
-const toggled = <T,>(all: T[], x: T): T[] => (all.includes(x) ? all.filter((y) => y !== x) : [...all, x]);
+export const toggled = <T,>(all: T[], x: T): T[] => (all.includes(x) ? all.filter((y) => y !== x) : [...all, x]);
 
 /** One row of a tree: its check box, ticked, not ticked or partly ticked, its name and its count, gray where nothing in the rest of the view matches it, and what stands under it, shown where `opened` or once unfolded. */
 function Node({ name, ticked, n, onTick, children, depth, opened = false }: { name: string; ticked: boolean | "mixed"; n?: number; onTick: () => void; children?: ReactNode; depth: number; opened?: boolean }) {
@@ -44,7 +44,7 @@ const blocksOf = (o: Orchard): string[] => (o.blocks > 1 ? Array.from({ length: 
 const orchardOf = (block: string): string => block.slice(0, block.indexOf("/"));
 type Placed = Pick<Selected, "farms" | "orchards" | "blocks">;
 /** The place picks after a tick on a farm, an orchard or a block, each of which covers what stands under it. A tick on something covered takes it out and keeps the rest of what covered it; a group that becomes whole is picked as the one above it. */
-function placeTicked(p: Program, here: Placed, kind: "farm" | "orchard" | "block", id: string): Placed {
+export function placeTicked(p: Program, here: Placed, kind: "farm" | "orchard" | "block", id: string): Placed {
   let { farms, orchards, blocks } = here;
   const ofFarm = (f: string) => p.orchards.filter((o) => o.farm === f).map((o) => o.id);
   const o = kind === "farm" ? undefined : index(p).orchard.get(kind === "orchard" ? id : orchardOf(id));

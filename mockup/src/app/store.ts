@@ -3,6 +3,7 @@ import { create } from "zustand";
 
 import { changed, emptyProgram, historyOf, largeProgram, type Names, pageOf, type Photo, type Program, type Ref, smallProgram, troubledProgram, watched } from "../program";
 import type { Step } from "./act";
+import { KIND_OF } from "./filter";
 import { placeOf, settled } from "./places";
 import { type Canvas, type Draft, FRESH } from "../canvas/state";
 import { type Here, HOME, readHere, type To, writeHere, NO_VIEW } from "./here";
@@ -122,10 +123,15 @@ export function start(named: Names, taken: Photo[]): void {
 
 const SHUT = { ask: undefined, about: undefined };
 const OPENED = { of: undefined, at: undefined, subject: undefined, by: undefined, find: undefined, ...SHUT };
-/** Go to a page. What is chosen at the top and the open panes come along; what was in hand on the last page does not. */
+/** The filter each page had when it was last left, which it has again when it is next opened. */
+const filters = new Map<string, string[]>();
+/** The filter on plants a page carries onward once it is left: its own, where its rows are of plants and it narrows them, or else the one it was given. */
+const carriedFrom = (here: Here): string | undefined => (here.filter.length && KIND_OF[here.page]?.plantsOf ? `${here.page}|${here.filter.join(";")}` : here.carry);
+/** Go to a page. What is chosen at the top, the open panes and a carried filter come along; what was in hand on the last page does not, and the page's own filter is the one it was left with. */
 export function go(to: To): void {
   const { here, depth, program } = useApp.getState();
-  const next = settled({ ...here, ...OPENED, ...to }, program);
+  filters.set(here.page, here.filter);
+  const next = settled({ ...here, ...OPENED, filter: to.page === here.page ? here.filter : (filters.get(to.page) ?? []), carry: to.page === here.page ? here.carry : carriedFrom(here), ...to }, program);
   if (writeHere(next) === writeHere(here)) return;
   window.history.pushState({ depth: depth + 1 }, "", writeHere(next));
   useApp.setState((s) => ({ here: next, depth: depth + 1, last: { ...s.last, ...left(here) }, ...opened(s, here, next) }));
@@ -134,6 +140,7 @@ export function go(to: To): void {
 export function turn(more: Partial<Omit<To, "page">>, over = false): void {
   const { here, depth } = useApp.getState();
   const next = { ...here, ...more };
+  if (more.filter) filters.set(here.page, more.filter);
   window.history[over ? "replaceState" : "pushState"]({ depth: over ? depth : depth + 1 }, "", writeHere(next));
   useApp.setState((s) => ({ here: next, depth: over ? depth : depth + 1, ...opened(s, here, next) }));
 }
@@ -143,7 +150,8 @@ export const back = (): void => window.history.back();
 /** Turn one of the mockup's own switches. Another program opens on its own first page. */
 export function change(more: Partial<Pick<Here, "version" | "layout" | "program" | "theme">>): void {
   const { here } = useApp.getState();
-  const next: Here = { ...here, ...more, ...(more.program ? { ...OPENED, page: HOME, ...NO_VIEW, panes: [] } : {}) };
+  const next: Here = { ...here, ...more, ...(more.program ? { ...OPENED, page: HOME, ...NO_VIEW, panes: [], filter: [], carry: undefined } : {}) };
+  if (more.program) filters.clear();
   window.history.pushState({ depth: 0 }, "", writeHere(next));
   const now = programOf(next);
   useApp.setState(({ last, wide }) => ({ ...fresh, here: next, ...now, depth: 0, last: more.program ? {} : last, wide: more.program ? (now.program.column ?? PANE) : wide }));
