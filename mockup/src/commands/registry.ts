@@ -5,10 +5,11 @@ import {
   CircleCheck, CircleDashed, CircleCheckBig, CircleHelp, CircleMinus, CircleOff, CirclePlus, CircleSlash, Columns2, Columns3, Combine, CornerUpLeft, Download, FileInput, FileUp, FilterX, Flag, FlagOff, FlagTriangleLeft, FlagTriangleRight,
   FolderOpen, FolderPlus, FolderSearch, Gauge, GitCompare, Globe, Grid3x3, Hand, HeartPulse, History, Images, Lasso, Layers, LayoutPanelLeft, Leaf, Link, ListChecks, ListOrdered, ListPlus, ListTree, Locate, LogIn, type LucideIcon, Magnet, Map, MapPin,
   MessageSquare, MessageSquarePlus, MessageSquareWarning, Minus, Mountain, MousePointer2, Move, MoveHorizontal, MoveVertical, Palette, PanelRight, Pencil, PencilLine, Pentagon, PenTool, Play, Plug, Plus, Radar, Redo2, RefreshCcwDot, RefreshCw, RotateCcw, Ruler,
-  RulerDimensionLine, Scan, ScanSearch, Scissors, Search, Settings, Shapes, Shuffle, SkipForward, SlidersHorizontal, Sparkles, Sprout, Square, SquareDashed, SquareStop, Star, StepForward, Tags, TextCursorInput, Trash2, Trees, Undo2, VectorSquare, Unplug, UserCheck, UserPlus, UserRound, X,
+  RulerDimensionLine, Scan, ScanSearch, Scissors, Search, Settings, Shapes, Shuffle, SkipForward, SlidersHorizontal, Sparkles, Sprout, Square, SquareDashed, SquareStop, Star, StepForward, Tags, TextCursorInput, Trash2, Trees, Undo2, VectorSquare, Unplug, UserCheck, UserPlus, UserRound, X, Bookmark, Focus,
 } from "lucide-react";
 
 import type { Here, To } from "../app/here";
+import { NO_VIEW } from "../app/here";
 import { act, redo, undo } from "../app/act";
 import { answer, isWorking, newChat, stopAgent, tell } from "../app/agent";
 import { ask, back, go, openProject, pane, PANE, turn, useApp } from "../app/store";
@@ -21,10 +22,11 @@ import { front, goToItem, heldTo, openWaiting, paint, pickTool } from "../canvas
 import { relink, toRetry, imageToPlace } from "../forms/fix";
 import { changedOf } from "../forms/plan";
 import { allBack, canRestore, restored, takenOut } from "../forms/project";
-import { boxedImages, boxesAndPolygons, cloudOf, readKey, drawnAs, imageOf, ratedByPeople, rematched, imageId, index, owedBy, measuresFromPolygon, isOpen, nameOf, offeredIn, pageOf, type Method, type Program, queueOf, ref, type Ref, resultOf, same, sizeOfImage, trainable, whereOf, yearsOf, grows, isApart, toldTo, labelingOn, type Raster, cannotStart, methodNow, wrongOf, type Model, plantsFor, type Inference } from "../program";
+import { boxedImages, boxesAndPolygons, cloudOf, readKey, drawnAs, imageOf, ratedByPeople, rematched, imageId, index, owedBy, measuresFromPolygon, isOpen, nameOf, offeredIn, pageOf, type Method, type Program, queueOf, ref, type Ref, resultOf, same, sizeOfImage, trainable, whereOf, yearsOf, grows, isApart, toldTo, labelingOn, type Raster, cannotStart, methodNow, wrongOf, type Model, plantsFor, type Inference, type Picks } from "../program";
 import { cloudInHand, firstImage, firstStep, readerIn, yearOfResult, measuredIn, pairIn, sideOf, taught, treeIn, viewOf, readingNow, methodsBeside, latestOf } from "../states";
 import { approveStep, behind, buildQueue, cancelPlan, confirmTrait, disconnect, exclude, include, isExcluded, queueModel, removeStep, revokeTrait, stepNow, updateResults } from "./do";
 import { MEANS, say, several } from "../words";
+import { useViewMenu } from "../app/View";
 
 /** Every command, once: its name, its icon, its key, where it can never apply, and why it cannot act now. */
 
@@ -55,6 +57,27 @@ const needsThing = ({ on }: At) => (on ? null : "Nothing is selected");
 const needsPlants = ({ p, on }: At) => (plantsFor(p, on).length ? null : "Select a plant or an accession first");
 /** Go to an address, where there is one. */
 const open = (to: To | undefined) => to && go(to);
+/** What View only this puts alone in view on its ladder: the farm, orchard, crop or accession in hand or that the page is of, or a trait's crop. */
+function alone({ p, on, here }: At): Partial<Picks> | null {
+  const of = on ?? (here.of ? pageThing(p, here) : null);
+  if (!of) return null;
+  const at = index(p);
+  const crop = (id: string): Partial<Picks> => ({ crops: [id], families: [], accessions: [], plants: [] });
+  if (of.kind === "farm") return { farms: [of.id], orchards: [] };
+  if (of.kind === "orchard") return { farms: [], orchards: [of.id] };
+  if (of.kind === "crop") return crop(of.id);
+  if (of.kind === "accession") return { crops: [], families: [], accessions: [of.id], plants: [] };
+  if (of.kind === "trait" || of.kind === "result") { const t = at.trait.get(of.id); return t ? crop(t.crop) : null; }
+  return null;
+}
+/** The thing a page of one thing is of, where it is a farm, an orchard, a crop or a trait. */
+const pageThing = (p: Program, here: At["here"]): Ref | null => {
+  const of = here.of ?? "";
+  if (index(p).orchard.has(of)) return ref("orchard", of);
+  if (index(p).trait.has(of)) return ref("trait", of);
+  if (index(p).crop.has(of)) return ref("crop", of);
+  return null;
+};
 /** Whether a page is of a raster: its own, that of its orchard, or that of one of its areas. */
 const isHere = (r: Raster, of = ""): boolean => [r.orchard, r.id].includes(of) || whereOf(of)[0] === r.id;
 /** The maps in question: those of the orchard whose page it is, or all. */
@@ -363,6 +386,10 @@ export const COMMANDS = {
   "Switch person": { icon: UserRound, hidden: ({ p }) => p.people.length < 1, run: () => document.getElementById("person")?.click() },
   "Show changes": { icon: GitCompare, hidden: ({ p, on, here }) => p.done.length < 2 || !on || !(hasChanges(p, on) || (here.page === "annotate/cloud" && !!cloudInHand(p, here, viewOf(p, here))?.redone)), run: changes },
   "Clear filter": { icon: FilterX, hidden: ({ here }) => !here.find, run: () => turn({ find: undefined }) },
+  "Save view": { icon: Bookmark, hidden: ({ p, here }) => viewOf(p, here).whole, run: () => { useViewMenu.setState({ open: null }); ask("Save view"); } },
+  "Clear view": { icon: X, hidden: ({ p, here }) => viewOf(p, here).whole, run: () => turn(NO_VIEW) },
+  "View only this": { icon: Focus, hidden: (at) => { const x = alone(at); return !x || Object.entries(x).every(([k, v]) => JSON.stringify(at.here[k as keyof Picks]) === JSON.stringify(v)); }, run: (at) => { const x = alone(at); if (x) turn(x); } },
+  "View only these": { icon: Scan, hidden: ({ p, on, here }) => { const ids = on?.kind === "picked" ? plantsFor(p, on).map((x) => x.id) : []; return !ids.length || JSON.stringify(ids) === JSON.stringify(here.plants); }, run: ({ p, on }) => { if (on?.kind === "picked") turn({ plants: plantsFor(p, on).map((x) => x.id), crops: [], families: [], accessions: [] }); } },
   Approve: { icon: Check, hidden: ({ p, on }) => on?.kind !== "chat" && !p.agentPlans.some((a) => a.steps.some((s) => s.state === "next")), why: ({ p, on, here }) => (on?.kind === "chat" ? null : (stepNow(p, on, here.of) ?? { needs: "Approved" }).needs === "Approved" ? "Approved" : null), run: ({ p, on, here }) => { if (on?.kind === "chat") answer("Yes"); else approveStep(p, on, here.of); } },
   Return: { icon: CornerUpLeft, hidden: ({ p, on }) => on?.kind !== "chat" && !p.agentPlans.some((a) => a.steps.some((s) => s.state === "next")), run: ({ on }) => { if (on?.kind === "chat") answer("No"); else ask("Return", on ? [on] : []); } },
   "Edit step": { icon: Pencil, hidden: ({ p }) => !p.agentPlans.length, run: asks("Edit step") },

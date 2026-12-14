@@ -1,9 +1,9 @@
 /** Where the window is: the mockup's switches, the page, what it is of, the scope and the panes, read from and written to the address. */
 import { PAGES } from "../design";
-import type { ProgramId } from "../program";
+import type { Picks, ProgramId } from "../program";
 
-/** Where a person is and what they have in hand, as the address holds it. */
-export interface Here {
+/** Where a person is and what they have in hand, as the address holds it, with what is in view. */
+export interface Here extends Picks {
   version: number;
   layout: "A" | "B" | "C";
   program: ProgramId;
@@ -25,17 +25,13 @@ export interface Here {
   /** The command whose dialog is open, and what it is about. */
   ask?: string;
   about?: string;
-  /** What is in view: what is selected on each level of the three ladders, place, plants and time. Nothing selected on a ladder is all of it. */
-  farms: string[]; orchards: string[];
-  crops: string[]; families: string[]; accessions: string[]; plants: string[];
-  years: number[]; dates: string[];
   panes: string[];
 }
 /** The levels of each ladder of what is in view, each a key of the address. */
-export const LADDERS = { place: ["farms", "orchards"], plants: ["crops", "families", "accessions", "plants"], time: ["years", "dates"] } as const;
-export type Level = (typeof LADDERS)[keyof typeof LADDERS][number];
+export const LADDERS = { place: ["farms", "orchards"], plants: ["crops", "families", "accessions", "plants"], time: ["years", "dates"] } as const satisfies Record<string, readonly (keyof Picks)[]>;
+export type Level = keyof Picks;
 /** What is selected on every level: nothing, so everything is in view. */
-export const NO_VIEW: Pick<Here, Level> = { farms: [], orchards: [], crops: [], families: [], accessions: [], plants: [], years: [], dates: [] };
+export const NO_VIEW: Picks = { farms: [], orchards: [], crops: [], families: [], accessions: [], plants: [], years: [], dates: [] };
 /** Somewhere to go: a page, with what it opens on. The rest stays as it is. */
 export type To = Pick<Here, "page"> & Partial<Pick<Here, "of" | "at" | "subject" | "by" | "find" | "search" | "ask" | "about" | Level | "panes">>;
 

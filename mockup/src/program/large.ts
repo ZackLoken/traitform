@@ -97,7 +97,7 @@ export function largeField(names: Names, photos: Photo[]): Program {
     .map((t) => ({ ...t, confirmed: t.id === "habit" ? null : t.confirmed }));
   const plants = new Map(field.plants.map((x) => [x.id, x]));
   const p: Program = {
-    ...base, ...field, farms: farmsOf(names.farms.large), column: 344, subjects, traits, captures, flights, people: people(names.people),
+    ...base, ...field, farms: farmsOf(names.farms.large), views: [{ id: "view1", name: crops[0].name, picks: { farms: [], orchards: [], crops: [crops[0].id], families: [], accessions: [], plants: [], years: [], dates: [] } }], column: 344, subjects, traits, captures, flights, people: people(names.people),
     samples: captures.filter((c) => c.from === "lab").flatMap((c, i) => traysOf(c, plants, c.scene === "nuts" ? PICKED : later(c.day, -2), i === 0 ? 4 : 0)),
     databases: names.systems.databases.map(([name, system, address], i) => ({
       id: `db${i + 1}`, name, system, address, crops: crops.filter((c) => c.database === `db${i + 1}`).map((c) => c.id), read: "2026-11-15", answers: true,

@@ -10,6 +10,7 @@ import { Asks, DayPick, Form, Text, Ticks, Ways } from "../ui/Form";
 import { Name } from "../ui/said";
 import { several } from "../words";
 import { done, livingOf, numberIn, useAbout } from "./kit";
+import { sayView } from "../app/View";
 
 /** The dialogs of what is planned, how a trait is measured, what the agent is told, and what changed. */
 
@@ -141,6 +142,16 @@ export function StepForm() {
       <Text name={what === "Return" ? "What to change" : "The step"} value={text} onText={setText} first wide />
     </Form>
   );
+}
+/** The dialog that keeps what is in view under a name, which the view's menu then puts in view in one click. */
+export function SaveView() {
+  const { p, here } = useAbout();
+  const [text, setText] = useState(sayView(p, here));
+  const said = text.trim();
+  const id = `view${p.views.length + p.done.length + 1}`;
+  const picks = { farms: here.farms, orchards: here.orchards, crops: here.crops, families: here.families, accessions: here.accessions, plants: here.plants, years: here.years, dates: here.dates };
+  const save = done(() => act("Saved the view", ref("project", p.open ?? ""), (q) => ({ views: [...q.views, { id, name: said, picks }] })));
+  return <Form title="Save view" main="Save" why={!said ? "Name the view first" : p.views.some((x) => x.name === said) ? "A saved view has this name" : null} onMain={save}><Text name="Name" value={text} onText={setText} first wide /></Form>;
 }
 /** The dialog that adds an instruction for the agent, or edits one. */
 export function InstructionForm() {

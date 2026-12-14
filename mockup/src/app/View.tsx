@@ -1,10 +1,11 @@
 /** What is in view: the view's menu, a column for each ladder, each a tree of check boxes with the count of each value within the rest of the view. */
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { create } from "zustand";
 
-import { captureYear, day, index, nameOf, type Program, ref, yearsOf } from "../program";
+import { captureYear, day, index, nameOf, type Picks, type Program, ref, yearsOf } from "../program";
 import { viewOf } from "../states";
+import { Command } from "../ui/said";
 import { count } from "../words";
 import { type Here, LADDERS, type Level } from "./here";
 import { turn, useApp } from "./store";
@@ -23,9 +24,9 @@ const select = (more: Partial<Pick<Here, Level>>): void => turn(more);
 /** A list with a value in it or not, as it toggles. */
 const toggled = <T,>(all: T[], x: T): T[] => (all.includes(x) ? all.filter((y) => y !== x) : [...all, x]);
 
-/** One row of a tree: its check box, ticked, not ticked or partly ticked, its name and its count, and what stands under it. */
-function Node({ name, ticked, n, onTick, children, depth }: { name: string; ticked: boolean | "mixed"; n?: number; onTick: () => void; children?: ReactNode; depth: number }) {
-  const [open, setOpen] = useState(depth === 0);
+/** One row of a tree: its check box, ticked, not ticked or partly ticked, its name and its count, and what stands under it, shown where `opened` or once unfolded. */
+function Node({ name, ticked, n, onTick, children, depth, opened = false }: { name: string; ticked: boolean | "mixed"; n?: number; onTick: () => void; children?: ReactNode; depth: number; opened?: boolean }) {
+  const [open, setOpen] = useState(opened);
   return (
     <>
       <div className="view-node" style={{ paddingLeft: depth * 16 }}>
@@ -55,7 +56,7 @@ function Place({ p, here }: { p: Program; here: Here }) {
   };
   const all = !here.farms.length && !here.orchards.length;
   return (
-    <Node name={p.institution} ticked={all ? true : "mixed"} depth={0} onTick={() => select({ farms: [], orchards: [] })}>
+    <Node name={p.institution} ticked={all ? true : "mixed"} depth={0} opened onTick={() => select({ farms: [], orchards: [] })}>
       {p.farms.map((f) => {
         const mine = own(f.id);
         const ticked = here.farms.includes(f.id) ? true : mine.some((o) => here.orchards.includes(o.id)) ? "mixed" : false;
@@ -123,17 +124,69 @@ function Time({ p, here }: { p: Program; here: Here }) {
   );
 }
 
-/** The view's menu: a column for each ladder. It opens only on a click and shuts on a click outside it. */
+/** Names in their shortest form: one or two by name, more by a count of each level they are of. */
+const named = (levels: [string[], string, string][]): string => {
+  const all = levels.flatMap(([names]) => names);
+  return all.length <= 2 ? all.join(" and ") : levels.filter(([names]) => names.length).map(([names, one, many]) => `${count(names.length)} ${names.length === 1 ? one : many}`).join(" and ");
+};
+/** What is in view, as one sentence: "Everything at {institution}", or what is selected on each ladder, the rest as all of it. */
+export function sayView(p: Program, here: Picks): string {
+  const at = index(p);
+  const plants: [string[], string, string][] = [[here.crops.map((id) => at.crop.get(id)?.name ?? ""), "crop", "crops"], [here.families.map((id) => nameOf(p, ref("family", id))), "family", "families"], [here.accessions.map((id) => at.accession.get(id)?.name ?? ""), "accession", "accessions"], [here.plants.map((id) => nameOf(p, ref("plant", id))), "plant", "plants"]];
+  const place: [string[], string, string][] = [[here.farms.map((id) => nameOf(p, ref("farm", id))), "farm", "farms"], [here.orchards.map((id) => nameOf(p, ref("orchard", id))), "orchard", "orchards"]];
+  const time: [string[], string, string][] = [[here.years.map(String), "year", "years"], [here.dates.map((id) => { const c = at.capture.get(id); return c ? day(c.day) : ""; }), "date", "dates"]];
+  const some = (levels: [string[], string, string][]) => levels.some(([names]) => names.length);
+  if (!some(plants) && !some(place) && !some(time)) return `Everything at ${p.institution}`;
+  const said = [some(plants) ? named(plants) : "all crops", some(place) ? named(place) : "all farms", some(time) ? named(time) : "all years"].join(", ");
+  return `${said[0].toUpperCase()}${said.slice(1)}`;
+}
+/** The picks of the window as they stand. */
+const picksOf = (here: Here): Picks => ({ farms: here.farms, orchards: here.orchards, crops: here.crops, families: here.families, accessions: here.accessions, plants: here.plants, years: here.years, dates: here.dates });
+
+/** The view line: what is in view, as one sentence, which opens the view's menu, and Clear view at its end while anything is selected. */
+export function ViewLine() {
+  const p = useApp((s) => s.program);
+  const here = useApp((s) => s.here);
+  if (!p.open) return null;
+  return (
+    <span className="view-line" data-view-line>
+      <button type="button" className="name view-words" aria-label="View" aria-expanded={useViewMenu.getState().open !== null} onClick={() => openView("place")}><span className="words">{sayView(p, here)}</span><ChevronDown className="i" /></button>
+      <Command name="Clear view" look="icon" />
+    </span>
+  );
+}
+
+/** The saved views, each put in view in one click, and Save view. */
+function Saved({ p, here }: { p: Program; here: Here }) {
+  const now = JSON.stringify(picksOf(here));
+  return (
+    <div className="view-saved">
+      {p.views.map((x) => <button type="button" key={x.id} className={`chip ${JSON.stringify(x.picks) === now ? "on" : ""}`} aria-pressed={JSON.stringify(x.picks) === now} onClick={() => { select(x.picks); useViewMenu.setState({ open: null }); }}>{x.name}</button>)}
+      <span className="grow" />
+      <Command name="Save view" look="small" />
+    </div>
+  );
+}
+
+/** The view's menu: a column for each ladder. It opens only on a click and shuts on a click outside it, which goes on to what it was on. */
 export function ViewMenu() {
   const open = useViewMenu((s) => s.open);
   const p = useApp((s) => s.program);
   const here = useApp((s) => s.here);
+  useEffect(() => {
+    if (!open) return undefined;
+    const away = (e: MouseEvent) => { if (!(e.target instanceof Element) || !e.target.closest("[data-view-menu], [data-view-line] .view-words, [role=dialog]")) useViewMenu.setState({ open: null }); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); useViewMenu.setState({ open: null }); } };
+    document.addEventListener("mousedown", away, true);
+    document.addEventListener("keydown", key, true);
+    return () => { document.removeEventListener("mousedown", away, true); document.removeEventListener("keydown", key, true); };
+  }, [open]);
+  useEffect(() => { useViewMenu.setState({ open: null }); }, [here.page, here.program]);
   if (!open) return null;
-  const shut = () => useViewMenu.setState({ open: null });
   return (
     <>
-      <div className="view-shade" onClick={shut} />
-      <div className="view-menu" role="dialog" aria-label="View" data-view-menu onKeyDown={(e) => { if (e.key === "Escape") shut(); }}>
+      <div className="view-menu" role="dialog" aria-label="View" data-view-menu>
+        <Saved p={p} here={here} />
         <div className="view-cols">
           {(["place", "plants", "time"] as Ladder[]).map((l) => (
             <section key={l} className={`view-col ${open === l ? "at" : ""}`} data-ladder={l} ref={(el) => { if (el && open === l) el.scrollIntoView({ block: "nearest" }); }}>

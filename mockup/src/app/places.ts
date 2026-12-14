@@ -57,7 +57,7 @@ const CANVAS = ["Select", "Pan", "Box", "Polygon", "Point", "Mark occluded", "Sk
 export const ON_PAGE: Record<string, string[]> = {
   "annotate/image": CANVAS,
   "annotate/cloud": ["Move top", "Move ground", "Cut", "Classify points", "Previous plant", "Next plant"],
-  "project/overview": ["Switch person"],
+  "project/overview": ["Switch person", "Save view", "Clear view"],
   "project/history": ["Clear filter"],
   "training/new": ["All parameters", "Reset", "Label"], "inference/new": ["All parameters", "Reset"],
   "inference/runs": ["New training run"], "inference/predictions": ["New training run"], "results/evaluation": ["Label"],

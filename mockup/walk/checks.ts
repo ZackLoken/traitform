@@ -244,7 +244,7 @@ export async function counts(seat: Seat): Promise<Line[]> {
 /** What a command did on a page that holds it, and the page it led to. */
 export interface Tried { program: string; page: string; how: "acts" | "refuses" | "dead" | "breaks"; shown: Shown; led?: string }
 /** A page to look for commands on, and the command to click first, for one that stands there only afterward. */
-interface Stand { to: To; first?: string; two?: boolean }
+interface Stand { to: To; first?: string; two?: boolean; /** What is clicked to open where the commands stand, such as the view's menu. */ open?: string }
 /** The key pressed before a command so that it has something to change. */
 const BEFORE: Record<string, string> = { "Fit Height": "w", "Fit Width": "f" };
 /** Find every command on every page, and click each that says it can act. */
@@ -264,12 +264,12 @@ export async function commands(seat: Seat, into: Map<string, Tried[]>): Promise<
   const rarer: Stand[] = none ? [] : [
     ...(await views(seat)).map((to) => ({ to })), ...special.map((x) => ({ to: { page: "annotate/image", ...x } })), { to: { page: "annotate/cloud" }, first: "Exclude" }, ...special.slice(0, 1).map((x) => ({ to: { page: "annotate/image", ...x }, first: "Next flag" })), ...special.slice(2, 3).map((x) => ({ to: { page: "annotate/image", ...x }, two: true })), ...spare.map((of) => ({ to: { page: "training/model", of } })),
     ...keyed.map((x) => ({ to: { page: "annotate/image", ...x }, first: "Point" })), ...special.slice(3, 4).map((x) => ({ to: { page: "annotate/image", ...x }, first: "Polygon" })), ...mixed.map((of) => ({ to: { page: "training/new", of } })),
-    { to: { page: "project/overview", panes: ["agent"] }, first: "Collapse" }, { to: { page: "project/history" }, first: "Undo" }, { to: { page: "project/plant" }, first: "Show in orchard" }, { to: { page: "project/history", find: "Nov" } },
+    { to: { page: "project/overview", panes: ["agent"] }, first: "Collapse" }, { to: { page: "project/overview", crops: await seat.ask((p) => p.crops.slice(0, 1).map((c) => c.id)) }, open: "[data-view-line] .view-words" }, { to: { page: "project/orchard", of: await seat.ask((p) => p.orchards[0]?.id ?? ""), at: "plots:1-20" } }, { to: { page: "project/history" }, first: "Undo" }, { to: { page: "project/plant" }, first: "Show in orchard" }, { to: { page: "project/history", find: "Nov" } },
   ];
   const more = page.getByRole("button", { name: "More actions", exact: true });
   const act = (name: string, listed = false) => page.locator(listed ? ".menu [role^=menuitem]" : `[data-command="${name}"]:not([aria-disabled])`).filter({ hasText: listed ? name : "" }).first();
   const laid = await page.evaluate(() => { const { folded, heights, wide } = window.mockup.app.getState(); return { folded, heights, wide }; });
-  for (const { to, first, once, two } of [...usual.map((x) => ({ ...x, once: false })), ...rarer.map((x) => ({ ...x, once: true }))]) {
+  for (const { to, first, once, two, open: opener } of [...usual.map((x) => ({ ...x, once: false })), ...rarer.map((x) => ({ ...x, once: true }))]) {
     const come = async (): Promise<boolean> => {
       await page.keyboard.press("Escape");
       await seat.startOver();
@@ -277,6 +277,7 @@ export async function commands(seat: Seat, into: Map<string, Tried[]>): Promise<
       await seat.go(to);
       if (two) await page.evaluate(() => { const { canvas } = window.mockup.app.getState(); const all = window.mockup.front()?.layers.find((l) => l.kind === "labels")?.shapes ?? []; window.mockup.app.setState({ canvas: { ...canvas, also: all.slice(0, 2).map((x) => x.id) } }); });
       if (first && await act(first).isVisible()) { await act(first).click(); await seat.settle(); }
+      if (opener && await page.locator(opener).isVisible()) { await page.locator(opener).click(); await seat.settle(); }
       const open = await more.isVisible();
       if (open) await more.click();
       return open;

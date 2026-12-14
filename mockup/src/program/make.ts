@@ -19,7 +19,7 @@ export function emptyProgram(id: ProgramId, names: Names): Program {
     id, today: TODAY, me: first ? null : "p1", open: first ? null : "here",
     projects: first ? [] : [{ id: "here", name: names.sites[id], place: "This computer", crops: [], orchards: 0, images: 0, opened: TODAY, state: "here" }],
     people: first ? [] : people([names.soleUser]), databases: [], app: null,
-    institution: names.institution, farms: [],
+    institution: names.institution, farms: [], views: [],
     crops: [], orchards: [], families: [], accessions: [], plants: [],
     cameras: [], datasets: [], captures: [], flights: [], rasters: [], samples: [], notes: new Map(), photos: new Map(),
     subjects: [], traits: [], methods: [], labelings: [], proposals: [], flags: [],

@@ -22,7 +22,7 @@ import { addPerson, change, go, setMe, turn, useApp } from "./store";
 import { agentLeft, agentNext } from "./agent";
 import { later, nextDay } from "./work";
 import { Asked } from "../forms";
-import { ViewMenu } from "./View";
+import { ViewMenu, ViewLine } from "./View";
 
 /** What the mockup pushes on by hand: the agent's side of the conversation, and the day. */
 function Pushes() {
@@ -140,7 +140,7 @@ function TopBar() {
             </>
           )}
         </Menu>
-        <Scope />
+        {here.layout === "A" ? <ViewLine /> : <Scope />}
       </div>
       {here.layout === "A" && <nav className="places" aria-label="Places">
         {!project && PLACES.map((x) => <button type="button" key={x} className="place" aria-disabled data-why="Open a project first" data-tip={x}>{x}</button>)}
