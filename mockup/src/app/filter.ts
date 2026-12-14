@@ -124,7 +124,7 @@ const byField = <T extends { by: string }>(name: string): Field<T> => ({ id: "by
 
 /** The fields of labels: a subject's labels on one capture, as the design's table of fields lists them for labels, proposals and predictions. */
 export const LABELS: Kind<Labeling> = {
-  id: "labels", one: "set of labels", many: "sets of labels", carried: true,
+  id: "labels", one: "capture with labels", many: "captures with labels", carried: true,
   rows: (p, v) => labelingsIn(p, v),
   plantsOf: (p, l) => index(p).capture.get(l.capture)?.plants ?? [],
   fields: [
@@ -137,12 +137,12 @@ export const LABELS: Kind<Labeling> = {
   ],
 };
 
-/** The fields shared by training runs, sweeps and models: trait, subject, task, state, date and person. */
+/** The fields shared by training runs, sweeps and models: trait, subject, task, status, date and person. */
 const trainedFields = <T extends { trait: string; subject: string; by: string; on: string }>(task: (x: T) => string[], state: (x: T) => string[]): Field<T>[] => [
   { id: "trait", name: "Trait", of: (_, x) => [x.trait], say: named("trait") },
   { id: "subject", name: "Subject", of: (_, x) => [x.subject], say: named("subject") },
   { id: "task", name: "Task", of: (_, x) => task(x), say: (_, id) => upper(id) },
-  { id: "state", name: "State", of: (_, x) => state(x), say: (_, id) => upper(id) },
+  { id: "state", name: "Status", of: (_, x) => state(x), say: (_, id) => (id === "canceled" ? "Stopped" : upper(id)) },
   { id: "month", name: "Date", of: (_, x) => [monthOf(x.on)], say: sayMonth },
   byField<T>("Person"),
 ];
@@ -156,7 +156,7 @@ export const RUNS: Kind<Run | Sweep> = {
 export const MODELS: Kind<Model> = {
   id: "models", one: "model", many: "models",
   rows: (p, v) => p.models.filter((m) => inView(p, v, ref("model", m.id))),
-  fields: trainedFields<Model>((m) => [m.task], (m) => [m.inUse ? "in use" : m.state === "here" ? "not in use" : m.state]),
+  fields: trainedFields<Model>((m) => [m.task], (m) => [m.inUse ? "in use" : m.state === "here" ? "not in use" : m.state === "gone" ? "not found" : "changed"]),
 };
 /** The fields of predictions: an inference run's predictions, by subject, the model that made them and their capture dates. */
 export const PREDICTIONS: Kind<Inference> = {

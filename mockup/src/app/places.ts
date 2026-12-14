@@ -52,17 +52,20 @@ export const isOwn = (command: string, page: string): boolean => { const homes =
 export const BESIDE = ["Retry", "Relink", "Replace file", "Restore", "Set coordinate system", "Set capture date"];
 /** The commands that stand at the top of the window on every page. */
 export const ON_TOP = ["Undo", "Redo"];
+/** The commands of the filter bar, which stand in it on every page that holds one. */
+const BAR = ["Filter", "Clear filter"];
 /** The commands that stand on the page itself, beside what they act on, and so not in the row. */
 const CANVAS = ["Select", "Pan", "Box", "Polygon", "Point", "Mark occluded", "Skip keypoint", "Freehand", "Snap", "Cut", "Add vertex", "Remove vertex", "Merge boxes", "Delete", "Previous image", "Next image", "Previous item", "Next item", "Flag", "Previous flag", "Next flag", "Resolve flag", "Accept all", "Accept", "Edit", "Reject", "Use this answer", "Add layer", "Remove layer", "Change color", "Fit Height", "Fit Width", "Zoom to item"];
 export const ON_PAGE: Record<string, string[]> = {
-  "annotate/image": CANVAS,
+  "annotate/image": [...CANVAS, ...BAR],
   "annotate/cloud": ["Move top", "Move ground", "Cut", "Classify points", "Previous plant", "Next plant"],
   "home/overview": ["Switch person", "Save view", "Clear view"],
   "home/history": ["Clear filter"],
   "training/new": ["All parameters", "Reset", "Label"], "inference/new": ["All parameters", "Reset"],
-  "inference/runs": ["New training run"], "inference/predictions": ["New training run"], "results/evaluation": ["Label"],
+  "inference/runs": ["New training run"], "inference/predictions": ["New training run", ...BAR], "results/evaluation": ["Label"],
   "home/plan": ["Edit step", "Add step", "Remove step", "Add instruction"],
   "annotate/subjects": ["Change color", "Compare"],
   views: ["Rename", "Remove"],
+  "home/orchards": BAR, "home/orchard": BAR, "home/images": BAR, "annotate/labels": BAR, "training/runs": BAR, "training/models": BAR, "results/selections": BAR,
   "home/trait": ["Import", "Ask Agent"],
 };
