@@ -399,7 +399,7 @@ button.picture { cursor: zoom-in; }
 .note { padding: 4px 8px; }
 
 /* Project */
-.matrix { display: grid; gap: 10px 12px; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 0 8px; align-content: start; justify-content: start; }
+.matrix { display: grid; gap: 10px 12px; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 0 8px; }
 .matrix .year { display: flex; align-items: baseline; gap: 8px; min-width: 0; white-space: nowrap; }
 .matrix .year b { font-weight: 600; }
 .matrix .year i { color: var(--faint); overflow: hidden; text-overflow: ellipsis; }
@@ -415,6 +415,7 @@ button.picture { cursor: zoom-in; }
 .foot-line { display: flex; gap: 5px; padding: 0 4px; color: var(--soft); }
 .foot-line b { color: var(--ink); font-weight: 500; }
 .foot-line i { color: var(--faint); }
+.matrix .pictures.grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: minmax(0, 1fr); }
 .matrix .bar { flex: none; margin: 0 4px 2px; height: 4px; }
 .event { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 5px 8px; }
 .event i { color: var(--faint); white-space: nowrap; }
