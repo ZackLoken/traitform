@@ -60,6 +60,7 @@ svg.i { width: 17px; height: 17px; stroke-width: 1.6; flex: none; }
 .name:hover, .name[aria-expanded="true"], .act:hover, .cmd:hover, .place:hover, .chip:hover { background: var(--lift); }
 .name.scope { font-weight: 400; color: var(--soft); }
 .name.scope.idle { opacity: 0.55; }
+.top .side > .name { flex: none; }
 .places { display: flex; gap: 2px; }
 .place { height: 30px; padding: 0 13px; border-radius: 7px; color: var(--soft); }
 .place.on { background: var(--lift); color: var(--ink); font-weight: 500; }
