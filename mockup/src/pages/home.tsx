@@ -18,6 +18,8 @@ import { Menu, MenuItem } from "../ui/Menu";
 import { count, say, several } from "../words";
 import { Empty, Section, useAll } from "./kit";
 import { NO_VIEW } from "../app/here";
+import { PLANTS } from "../app/filter";
+import { useFilter } from "../ui/Filter";
 
 /** The saved views, each with its picks in words, its people and what it holds; one opens on the overview with its picks in view. */
 export function Views() {
@@ -137,7 +139,6 @@ export function Overview() {
 
 /** How many images of an orchard some captures hold. */
 const imagesAt = (p: Program, orchard: string, ids: Set<Capture>): number => imagesIn(p.captures.filter((c) => c.orchard === orchard && ids.has(c)));
-const FINDS: Record<string, (p: Program, x: Plant) => boolean> = { "no accession": (_, x) => !x.accession, "not in the database": (_, x) => !!x.gone, dead: (_, x) => x.state === "dead" };
 
 /** The orchards in view, by orchard, plant, accession or family. */
 export function Orchards() {
@@ -146,12 +147,13 @@ export function Orchards() {
   const ids = useMemo(() => new Set(v.captures), [v]);
   const { plantsOf, plantsIn, accession, family, crop } = index(p);
   const inView = (x: Plant) => x.state !== "replaced" && v.plantIn(x);
-  const at = (s: State) => (s.go?.by ?? "") === by && !s.go?.find;
+  const at = (s: State) => (s.go?.by ?? "") === by && (s.go?.find ?? "") === (here.find ?? "") && (s.go?.filter ?? []).join() === here.filter.join();
   const of = here.of;
   const orchard = by === "orchard" ? (v.orchards.find((o) => o.id === of) ?? needsFirst(v.orchards, states, (o) => ref("orchard", o.id))[0]) : undefined;
   const accessions = useMemo(() => (by === "accession" ? needsFirst(p.accessions.filter((a) => { const own = (plantsOf.get(a.id) ?? []).filter(inView); return own.length && (here.find !== "one plant" || plantsOf.get(a.id)?.length === 1); }), states, (a) => ref("accession", a.id)) : []), [p, by, v, here.find, states]);
   const families = useMemo(() => (by === "family" ? needsFirst(p.families.filter((f) => p.accessions.some((a) => a.family === f.id && plantsOf.get(a.id)?.some(inView))), states, (f) => ref("family", f.id)) : []), [p, by, v, states]);
-  const plants = useMemo(() => (by === "plant" ? p.plants.filter((x) => inView(x) && !x.found && (!here.find || (FINDS[here.find] ? FINDS[here.find](p, x) : true))) : []), [p, by, v, here.find]);
+  const filter = useFilter(p, here, PLANTS, (w) => (by === "plant" ? PLANTS.rows(p, w).filter((x) => !x.found) : []));
+  const plants = filter.shown;
   const held: Accession | Family | Plant | Orchard | undefined = by === "orchard" ? orchard : by === "accession" ? (accessions.find((a) => a.id === of) ?? accessions[0]) : by === "family" ? (families.find((f) => f.id === of) ?? families[0]) : (plants.find((x) => x.id === of) ?? plants[0]);
   const hand = held ? ref(by as "orchard", held.id) : null;
   useHand(hand);
@@ -183,6 +185,7 @@ export function Orchards() {
             { name: "Accessions", n: true, get: (f) => p.accessions.filter((a) => a.family === f.id).length }, { name: "Plants", n: true, get: (f) => p.accessions.filter((a) => a.family === f.id).reduce((n, a) => n + (plantsOf.get(a.id)?.filter(inView).length ?? 0), 0) },
           ]} />
         )}
+        {by === "plant" && filter.bar}
         {by === "plant" && <p className="soft note-in">{plotsNote(plants)}</p>}
         {by === "plant" && (
           <Table<Plant> label="Plants" rows={plants} keyOf={(x) => x.id} hand={held?.id} onHand={(x) => turn({ of: x.id }, true)} onOpen={(x) => go({ page: "home/plant", of: x.id })} columns={[
@@ -250,7 +253,6 @@ function coloring(p: Program, o: Orchard, by: string, year?: number): Coloring {
 }
 
 /** The plots of an orchard that lie in a gap of its orthomosaics. */
-const inGap = (p: Program, o: string) => new Set(p.rasters.filter((r) => r.orchard === o && r.kind === "Orthomosaic").flatMap((r) => r.gaps));
 /** The page of one orchard: its map, its plants and its rasters. */
 export function Orchard_() {
   const { p, here, v, states } = useAll();
@@ -261,16 +263,16 @@ export function Orchard_() {
   const year = v.years.length === 1 ? v.years[0] : undefined;
   const paint = useMemo(() => coloring(p, o, by, year), [p, o, by, year]);
   const all = index(p).plantsIn.get(o.id) ?? [];
-  const shot = useMemo(() => new Set(v.captures.filter((c) => c.orchard === o.id).flatMap((c) => c.plants)), [v, o]);
+  const pickAll = (rows: Plant[]) => turn({ at: `plots:${runsOf(rows.map((x) => x.plot))}` }, true);
+  const filter = useFilter(p, here, PLANTS, (w) => PLANTS.rows(p, w).filter((x) => x.orchard === o.id), { name: "Select all", run: pickAll });
+  const narrows = filter.narrows || v.plants || here.blocks.length > 0;
   const lit = useMemo(() => {
-    const f = here.find;
-    const pick = !f ? null : f === "no image" ? (x: Plant) => x.state === "alive" && x.nth === 1 && !x.found && !shot.has(x.id) : f === "not in the database" ? (x: Plant) => !!x.gone : f === "in a gap" ? (x: Plant) => inGap(p, o.id).has(x.id) : f === "outside the flight" ? (x: Plant) => p.flights.some((y) => y.outside.includes(x.id)) : f === "empty" ? () => false : (x: Plant) => [x.accession ? index(p).accession.get(x.accession)?.name : "", nameOf(p, ref("family", index(p).accession.get(x.accession ?? "")?.family ?? ""))].includes(f);
-    const some = pick ? all.filter(pick).map((x) => x.id) : [];
+    const some = narrows ? filter.shown.map((x) => x.id) : [];
     if (plots) return new Set(plantsFor(p, ref("picked", `${o.id}/${plots}`)).map((x) => x.id));
     return new Set(here.at && here.at !== "table" && here.at !== "trials" ? [...some, here.at] : some);
-  }, [p, o, here.find, here.at, all, shot]);
+  }, [p, o, narrows, filter.shown, here.at]);
   const picked = here.at ? index(p).plant.get(here.at) : undefined;
-  const held = plots ? plantsFor(p, ref("picked", `${o.id}/${plots}`)) : here.find && !picked ? all.filter((x) => lit.has(x.id)) : [];
+  const held = plots ? plantsFor(p, ref("picked", `${o.id}/${plots}`)) : narrows && !picked ? filter.shown : [];
   const some = held.length ? someOf(o.id, held.map((x) => x.plot)) : null;
   useHand(picked ? ref("plant", picked.id) : some ?? ref("orchard", o.id));
   const crops = p.traits.filter((t) => grows(o, t.crop) && yearsOf(p).some((y) => resultOf(p, t.id, y).values.some((x) => x.plant.orchard === o.id && x.n !== null)));
@@ -280,13 +282,13 @@ export function Orchard_() {
   const clouds = p.rasters.filter((r) => r.orchard === o.id && v.years.includes(yearOf(r.day)) && r.kind === "Point cloud");
   const flights = p.flights.filter((f) => f.orchards.includes(o.id) && v.years.includes(yearOf(f.day)));
   const mode = (id: string, name: string) => <button type="button" key={id} aria-pressed={by === id} className={`chip ${by === id ? "on" : ""}`} onClick={() => turn({ by: id })}>{name}</button>;
-  const seen = here.find ? all.filter((x) => lit?.has(x.id)) : all.filter((x) => x.state !== "replaced");
+  const seen = narrows ? filter.shown : all.filter((x) => x.state !== "replaced");
   const visits = v.captures.filter((c) => c.orchard === o.id && c.from !== "drone");
-  const table = here.at === "table" || (!!here.find && here.find !== "empty");
+  const table = here.at === "table" || narrows;
   return (
     <div className="two">
       <div className="col">
-        <Head states={states} title={nameOf(p, ref("orchard", o.id))}><Filtered /></Head>
+        <Head states={states} title={nameOf(p, ref("orchard", o.id))} />
         <div className="chips wrap">
           {mode("images", "Images")}
           {crops.length > 0 && (
@@ -295,14 +297,14 @@ export function Orchard_() {
           {taught.length > 0 && mode(`split:${taught[taught.length - 1].id}`, "Split")}
           {p.accessions.length > 0 && mode("accession", "Accession")}{p.families.length > 0 && mode("family", "Family")}{o.blocks > 1 && mode("block", "Block")}{o.crops.length > 1 && mode("crop", "Crop")}
           <span className="grow" /><span className="key-at">{paint.key}</span>
-          <button type="button" className={`chip ${table ? "on" : ""}`} aria-pressed={table} onClick={() => turn({ at: here.at === "table" ? undefined : "table", find: table ? undefined : here.find })}>Table</button>
+          <button type="button" className={`chip ${table ? "on" : ""}`} aria-pressed={table} onClick={() => turn({ at: here.at === "table" ? undefined : "table" })}>Table</button>
         </div>
-        <Field orchard={o} mosaic={mosaic} color={o.listed ? paint.color : undefined} tell={paint.tell} write={o.listed ? paint.write : () => ""} lit={lit} near={picked && here.find === undefined ? picked.id : undefined} onPick={(x) => turn({ at: x.id }, true)} picking={picking} onSome={(all_) => { useApp.setState({ picking: false }); turn({ at: `plots:${runsOf(all_)}`, find: undefined }, true); }} className="large" />
+        <Field orchard={o} mosaic={mosaic} color={o.listed ? paint.color : undefined} tell={paint.tell} write={o.listed ? paint.write : () => ""} lit={lit} near={picked && !narrows ? picked.id : undefined} onPick={(x) => turn({ at: x.id }, true)} picking={picking} onSome={(all_) => { useApp.setState({ picking: false }); turn({ at: `plots:${runsOf(all_)}`, find: undefined }, true); }} className="large" />
         {table && <div className="under-map"><Table<Plant> label="Plants" rows={seen} keyOf={(x) => x.id} hand={here.at} onHand={(x) => turn({ at: x.id }, true)} onOpen={(x) => go({ page: "home/plant", of: x.id })} columns={[{ name: "Plant", get: (x) => <Name of={ref("plant", x.id)}>{plotName(x)}</Name> }, { name: "Row", n: true, get: (x) => x.row + 1 }, { name: "Accession", get: (x) => (x.accession ? <Name of={ref("accession", x.accession)} /> : "None") }, { name: by.startsWith("trait") ? nameOf(p, ref("trait", by.slice(6))) : "Shown", get: (x) => paint.tell(x) }, { name: "Status", get: (x) => (x.state === "dead" ? `Dead since ${day(x.since ?? "")}` : "") }]} /></div>}
       </div>
       <Docked><aside className="panel" data-panel>
         {firstStep(p) && <Section name="Next"><Next step={firstStep(p)} /></Section>}
-        {some && <div className="held"><div className="head-row"><h2>{several(held.length, "plant")}</h2><span className="grow" /><button type="button" className="chip" onClick={() => turn({ at: undefined, find: undefined }, true)}>Clear</button></div><p className="soft">{`Plots ${runsOf(held.map((x) => x.plot)).replace(/,/g, ", ")}`}</p><div className="pair">{(["Keep", "Cross", "Drop"] as const).map((x) => <Command key={x} name={x} on={some} />)}</div></div>}
+        {some && <div className="held"><div className="head-row"><h2>{several(held.length, "plant")}</h2><span className="grow" /><button type="button" className="chip" onClick={() => turn({ at: undefined }, true)}>Clear</button></div><p className="soft">{`Plots ${runsOf(held.map((x) => x.plot)).replace(/,/g, ", ")}`}</p><div className="pair">{(["Keep", "Cross", "Drop"] as const).map((x) => <Command key={x} name={x} on={some} />)}</div></div>}
         {picked && <><h2><Name of={ref("plant", picked.id)} /></h2><Row name="Shown">{paint.tell(picked)}</Row><Row name="Accession">{picked.accession ? <Name of={ref("accession", picked.accession)} /> : "None"}</Row>{plantImages(p, picked)[0] && <div className="peek wide"><Picture id={plantImages(p, picked).slice(-1)[0].id} /></div>}</>}
         {here.at === "trials" && <Section name="Trials">{o.trials.map((t) => <div key={t.name} className="row">{t.name}<span className="n">{t.year}</span></div>)}</Section>}
         {flights.length + rasters.length + clouds.length > 0 && <Section name="Flights">

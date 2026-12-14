@@ -336,7 +336,7 @@ export function inferences(p: Program, here: Here, v: View): State[] {
       const out = foundIn(p, x.id).left.length;
       return [
         passName(p, x.id), ...when(x.state === "running", "Inference run/running", { n: [x.done, x.of] }, { on }), ...when(x.state === "interrupted", "Inference run/interrupted", { n: [x.done, x.of] }, { on }), ...when(x.state === "paused", "Inference run/not_found", {}, { on }),
-        ...many(out, "Inference run/left some out", { on, go: { page: "home/images", by: "image", find: "unreadable" } }),
+        ...many(out, "Inference run/left some out", { on, go: { page: "home/images", by: "image", filter: ["problem:unreadable"] } }),
       ];
     }),
   ];

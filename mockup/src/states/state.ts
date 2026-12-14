@@ -122,6 +122,8 @@ export function inView(p: Program, v: View, r: Ref): boolean {
 }
 /** How many images some captures hold. */
 export const imagesIn = (captures: Capture[]): number => captures.reduce((n, c) => n + c.count, 0);
+/** Whether a plant has no image among some captures' plants: a living plant of its plot, not one found on an orthomosaic. */
+export const unshot = (x: Plant, shot: Set<string>): boolean => x.state === "alive" && x.nth === 1 && !x.found && !shot.has(x.id);
 /** How many images of a capture in view show a plant in view: all of them where no block and no plant is picked, else those whose plants as photographed include one in view. */
 export function shownIn(p: Program, v: View, c: Capture, blocks: string[]): number {
   if (!v.plants && !blocks.length) return c.count;

@@ -3,7 +3,7 @@ import { X } from "lucide-react";
 import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-import { type Chip, chipKey, chipsOf, type Choice, choicesOf, carriedPlants, contextOf, type Field, kept, type Kind } from "../app/filter";
+import { type Chip, chipKey, type Choice, choicesOf, carriedPlants, contextOf, type Field, filtered, kept, type Kind } from "../app/filter";
 import type { Here, Level } from "../app/here";
 import { turn } from "../app/store";
 import { placeTicked, select, toggled } from "../app/View";
@@ -39,10 +39,8 @@ export function useFilter<T>(p: Program, here: Here, kind: Kind<T>, rowsOf: (v: 
   const v = useMemo(() => viewOf(p, here), [p, here]);
   const c = useMemo(() => contextOf(p, v), [p, v]);
   const all = useMemo(() => rowsOf(v), [p, v, rowsOf]);
-  const chips = chipsOf(here).filter((x) => kind.fields.some((f) => f.id === x.field && !f.level));
-  const carry = kind.carried ? carriedPlants(p, here, v, c) : null;
+  const { chips, carry, shown } = useMemo(() => filtered(p, here, kind, all, v, c), [p, all, here.filter, here.carry, here.page, c]);
   const by = (rows: T[]) => (carry ? rows.filter((x) => (kind.plantsOf?.(p, x, c) ?? []).some((y) => carry.plants.has(y))) : rows);
-  const shown = useMemo(() => by(kept(p, kind, all, chips, c)), [p, all, here.filter, here.carry, c]);
   const narrows = chips.length > 0 || !!carry;
   const bar = <Bar p={p} here={here} kind={kind} all={all} shown={shown} chips={chips} c={c} carry={carry} by={by} rowsOf={rowsOf} onAll={onAll} />;
   return { all, shown, narrows, bar };

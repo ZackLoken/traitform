@@ -1,6 +1,6 @@
 /** The one filter: the fields each kind of list offers, the chips a page holds in its address, and what they keep. A field of a ladder is a pick on the view; any other field narrows the list on its page. */
 import { day, imageAt, imageId, index, nameOf, orchardName, personName, type ImageNote, type Plant, type Program, ref, whereOf } from "../program";
-import { lost, type View } from "../states";
+import { lost, unshot, type View } from "../states";
 import type { Here, Level } from "./here";
 
 /** A value of a field, with how many of the rows have it. */
@@ -12,9 +12,9 @@ export interface Field<T> {
   say(p: Program, value: string): string;
 }
 /** What a kind works its fields out from once for all its rows. */
-export interface Context { v: View; shot: Set<string>; marks: Map<string, string[]>; plantDates: Map<string, string[]>; done: Set<string>; labeledBy: Map<string, string[]>; flagged: Set<string>; proposed: Set<string>; lostCaptures: Set<string> }
-/** A kind of list: what one and several of its rows are called, its rows in a view, its fields, the plants a row is of where its rows are of plants, and whether a filter on plants carried from another page narrows it. */
-export interface Kind<T> { id: string; one: string; many: string; rows(p: Program, v: View): T[]; fields: Field<T>[]; plantsOf?(p: Program, x: T, c: Context): string[]; carried?: boolean }
+export interface Context { v: View; shot: Set<string>; gapped: Set<string>; scaled: Set<string>; marks: Map<string, string[]>; plantDates: Map<string, string[]>; done: Set<string>; labeledBy: Map<string, string[]>; flagged: Set<string>; proposed: Set<string>; lostCaptures: Set<string> }
+/** A kind of list: what one and several of its rows are called, its rows in a view, its fields, the plants a row is of, whether a filter on plants carried from another page narrows it, and whether its own filter is carried onward as one, its rows being plants. */
+export interface Kind<T> { id: string; one: string; many: string; rows(p: Program, v: View): T[]; fields: Field<T>[]; plantsOf?(p: Program, x: T, c: Context): string[]; carried?: boolean; carries?: boolean }
 
 /** A chip of the address: a field and one of its values. */
 export interface Chip { field: string; value: string }
@@ -26,6 +26,8 @@ export const chipKey = (c: Chip): string => `${c.field}:${c.value}`;
 /** What a kind works its fields out from, once for the view. */
 export function contextOf(p: Program, v: View): Context {
   const shot = new Set(v.captures.flatMap((c) => c.plants));
+  const gapped = new Set(p.rasters.filter((r) => r.kind === "Orthomosaic").flatMap((r) => r.gaps));
+  const scaled = new Set(v.captures.filter((k) => p.traits.some((t) => t.kind === "size" && index(p).subject.get(t.subject ?? "")?.scene === k.scene)).map((k) => k.id));
   const marks = new Map<string, string[]>();
   for (const z of p.selections) marks.set(z.plant, [...(marks.get(z.plant) ?? []), z.mark]);
   const plantDates = new Map<string, string[]>();
@@ -36,7 +38,7 @@ export function contextOf(p: Program, v: View): Context {
   const flagged = new Set(p.flags.filter((f) => !f.resolved).map((f) => f.image));
   const proposed = new Set(p.proposals.filter((x) => !x.removed).flatMap((x) => x.images.map((i) => imageId(x.capture, i))));
   const lostSet = new Set(lost(p, v.captures).map((c) => c.id));
-  return { v, shot, marks, plantDates, done, labeledBy, flagged, proposed, lostCaptures: lostSet };
+  return { v, shot, gapped, scaled, marks, plantDates, done, labeledBy, flagged, proposed, lostCaptures: lostSet };
 }
 
 /** The rows that meet every chip of the kind's fields that narrow, the chips of one field joined by or. Chips of a field of a ladder are left to the view. */
@@ -60,7 +62,7 @@ const named = (kind: Parameters<typeof ref>[0]) => (p: Program, id: string): str
 
 /** The fields of plants, as the design's table of fields lists them. */
 export const PLANTS: Kind<Plant> = {
-  id: "plants", one: "plant", many: "plants",
+  id: "plants", one: "plant", many: "plants", carries: true,
   rows: (p, v) => p.plants.filter((x) => x.state !== "replaced" && v.plantIn(x)),
   plantsOf: (_, x) => [x.id],
   fields: [
@@ -71,21 +73,25 @@ export const PLANTS: Kind<Plant> = {
     { id: "accession", name: "Accession", level: "accessions", of: (_, x) => (x.accession ? [x.accession] : []), say: named("accession") },
     { id: "family", name: "Family", level: "families", of: (p, x) => { const f = x.accession ? index(p).accession.get(x.accession)?.family : null; return f ? [f] : []; }, say: named("family") },
     { id: "status", name: "Status", of: (_, x) => [x.state === "dead" ? "dead" : "alive", ...(x.accession ? [] : ["no accession"]), ...(x.gone ? ["not in the database"] : [])], say: (_, id) => STATUS[id] ?? id },
-    { id: "images", name: "Images", of: (p, x, c) => [c.shot.has(x.id) ? "some" : x.state === "alive" && x.nth === 1 && !x.found ? "no image" : "", ...(p.flights.some((y) => y.outside.includes(x.id)) ? ["outside the flight"] : [])].filter(Boolean), say: (_, id) => IMAGES[id] ?? id },
+    { id: "images", name: "Images", of: (p, x, c) => [c.shot.has(x.id) ? "some" : unshot(x, c.shot) ? "no image" : "", ...(c.gapped.has(x.id) ? ["in a gap"] : []), ...(p.flights.some((y) => y.outside.includes(x.id)) ? ["outside the flight"] : [])].filter(Boolean), say: (_, id) => IMAGES[id] ?? id },
     { id: "date", name: "Capture date", level: "dates", of: (_, x, c) => c.plantDates.get(x.id) ?? [], say: (p, id) => { const k = index(p).capture.get(id); return k ? `${day(k.day)}, ${orchardName(p, k.orchard)}` : id; } },
     { id: "selection", name: "Selection", of: (_, x, c) => c.marks.get(x.id) ?? [], say: (_, id) => id },
   ],
 };
 const STATUS: Record<string, string> = { alive: "Alive", dead: "Dead", "no accession": "No accession", "not in the database": "Not in the plant database" };
-const IMAGES: Record<string, string> = { some: "With images", "no image": "No image", "outside the flight": "Outside the flight" };
+const IMAGES: Record<string, string> = { some: "With images", "no image": "No image", "in a gap": "In a gap of an orthomosaic", "outside the flight": "Outside the flight" };
 
-/** What is wrong with an image, by the note kept of it. */
-const PROBLEMS: [string, (n: ImageNote) => unknown, string][] = [
-  ["unreadable", (n) => n.unreadable, "Unreadable"], ["no date", (n) => n.undated, "No capture date"], ["not matched", (n) => n.unmatched === "never", "Not matched"], ["unmatched", (n) => n.unmatched === "none near", "Match no plant"], ["no scale", (n) => n.scale === "none", "No scale"],
-  ["scale not reviewed", (n) => n.scale === "by agent", "Scale not reviewed"], ["one plant along", (n) => n.plant?.better, "Match is better one plant along"], ["blurred", (n) => n.blurred, "Blurred or dark"], ["removed", (n) => n.removed, "Removed"],
+/** What a note says of an image: its value in the address, the test, its words, and the field it is a value of. */
+const NOTES: [string, (n: ImageNote) => unknown, string, "problem" | "match" | "scale"][] = [
+  ["unreadable", (n) => n.unreadable, "Unreadable", "problem"], ["no date", (n) => n.undated, "No capture date", "problem"], ["never", (n) => n.unmatched === "never", "Not matched", "match"], ["none near", (n) => n.unmatched === "none near", "Match no plant", "match"],
+  ["none", (n) => n.scale === "none", "No scale", "scale"], ["by agent", (n) => n.scale === "by agent", "Scale not reviewed", "scale"], ["one along", (n) => n.plant?.better, "Match is better one plant along", "match"], ["blurred", (n) => n.blurred, "Blurred or dark", "problem"], ["removed", (n) => n.removed, "Removed", "problem"],
 ];
 /** What is wrong with an image, in words, as its row says it. */
-export const problemsOf = (n: ImageNote): string => PROBLEMS.filter(([, test]) => test(n)).map(([, , words]) => words).join(", ");
+export const problemsOf = (n: ImageNote): string => NOTES.filter(([, test]) => test(n)).map(([, , words]) => words).join(", ");
+/** The values a note gives an image in one field. */
+const notesIn = (field: string, n: ImageNote | undefined): string[] => (n ? NOTES.filter(([, test, , f]) => f === field && test(n)).map(([key]) => key) : []);
+/** The words of a value a note gives. */
+const noteWords = (key: string): string | undefined => NOTES.find(([k]) => k === key)?.[2];
 
 /** The fields of images, as the design's table of fields lists them, with what is wrong with one among them. */
 export const IMAGES_KIND: Kind<string> = {
@@ -101,7 +107,9 @@ export const IMAGES_KIND: Kind<string> = {
     { id: "labeled", name: "Labeled by", of: (_, id, c) => c.labeledBy.get(id) ?? [], say: personName },
     { id: "proposals", name: "Proposals", of: (_, id, c) => (c.proposed.has(id) ? ["yes"] : []), say: () => "With proposals" },
     { id: "flagged", name: "Flagged", of: (_, id, c) => (c.flagged.has(id) ? ["yes"] : []), say: () => "Flagged" },
-    { id: "problem", name: "Problem", of: (p, id, c) => { const n = p.notes.get(id); return [...(n ? PROBLEMS.filter(([, test]) => test(n)).map(([key]) => key) : []), ...(c.lostCaptures.has(whereOf(id)[0]) ? ["not found"] : [])]; }, say: (_, id) => PROBLEMS.find(([key]) => key === id)?.[2] ?? (id === "not found" ? "Not found" : id) },
+    { id: "match", name: "Plant match", of: (p, id) => { const n = p.notes.get(id); return [...(n?.unmatched ? [] : ["matched"]), ...notesIn("match", n)]; }, say: (_, id) => noteWords(id) ?? "Matched" },
+    { id: "scale", name: "Scale", of: (p, id, c) => { const n = p.notes.get(id); return c.scaled.has(whereOf(id)[0]) ? [...(n?.scale === "none" ? [] : ["with"]), ...notesIn("scale", n)] : []; }, say: (_, id) => noteWords(id) ?? "With a scale" },
+    { id: "problem", name: "Problem", of: (p, id, c) => [...notesIn("problem", p.notes.get(id)), ...(c.lostCaptures.has(whereOf(id)[0]) ? ["not found"] : [])], say: (_, id) => noteWords(id) ?? "Not found" },
   ],
 };
 
@@ -110,12 +118,25 @@ export const KIND_OF: Record<string, Kind<unknown>> = {
   "home/orchards": PLANTS , "home/orchard": PLANTS , "home/images": IMAGES_KIND , "annotate/image": IMAGES_KIND ,
 };
 
+/** What a page's filter keeps of some rows: its chips of the kind's fields that narrow, the plants it carries where the kind takes a carried filter, and the rows that meet both. */
+export function filtered<T>(p: Program, here: Pick<Here, "filter" | "carry" | "page">, kind: Kind<T>, rows: T[], v: View, c: Context): { chips: Chip[]; carry: ReturnType<typeof carriedPlants>; shown: T[] } {
+  const chips = chipsOf(here).filter((x) => kind.fields.some((f) => f.id === x.field && !f.level));
+  const carry = kind.carried ? carriedPlants(p, here, v, c) : null;
+  const kept_ = kept(p, kind, rows, chips, c);
+  return { chips, carry, shown: carry ? kept_.filter((x) => (kind.plantsOf?.(p, x, c) ?? []).some((y) => carry.plants.has(y))) : kept_ };
+}
+/** The images of a capture a page's filter keeps, in order, which the image strip shows and steps through. */
+export const imagesKept = (p: Program, here: Here, v: View, capture: string): string[] => {
+  const c = index(p).capture.get(capture);
+  return c ? filtered(p, here, IMAGES_KIND, Array.from({ length: c.count }, (_, i) => imageId(c.id, i)), v, contextOf(p, v)).shown : [];
+};
+
 /** The plants a carried filter holds, worked out again on the page it came from under the view as it is now, and the name of that page; none where nothing is carried. */
 export function carriedPlants(p: Program, here: Pick<Here, "carry" | "page">, v: View, c: Context): { from: string; plants: Set<string> } | null {
   if (!here.carry) return null;
   const [from, chips] = [here.carry.slice(0, here.carry.indexOf("|")), here.carry.slice(here.carry.indexOf("|") + 1)];
   const kind: Kind<unknown> | undefined = KIND_OF[from];
-  if (!kind?.plantsOf || from === here.page) return null;
+  if (!kind?.carries || from === here.page) return null;
   const rows = kept(p, kind, kind.rows(p, v), chipsOf({ filter: chips.split(";").filter(Boolean) }), c);
   return { from, plants: new Set(rows.flatMap((x) => kind.plantsOf?.(p, x, c) ?? [])) };
 }

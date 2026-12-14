@@ -1,37 +1,18 @@
 /** The page of the images in view. */
 import { useMemo } from "react";
 
+import { IMAGES_KIND, problemsOf } from "../app/filter";
+import { useFilter } from "../ui/Filter";
+
 import { go, turn } from "../app/store";
 import { Field } from "../draw/Field";
 import { Picture } from "../draw/Picture";
-import { rematched, type Camera, type Capture, captureYear, type Dataset, day, type Flight, imageAt, imageId, imageOf, type ImageNote, index, nameOf, orchardName, personName, plotName, type Program, type Raster, ref, type Ref, type Sample, whereOf, yearOf, onSide } from "../program";
+import { rematched, type Camera, type Capture, captureYear, type Dataset, day, type Flight, imageAt, imageId, imageOf, index, nameOf, orchardName, personName, plotName, type Program, type Raster, ref, type Ref, type Sample, whereOf, yearOf, onSide } from "../program";
 import { asksFor, imagesIn, lost, ofPage, ofThing, type State, firstStep, inView } from "../states";
 import { Filtered, List, needsFirst, Panel, Row, useHand, Gallery } from "../ui/parts";
 import { Command, Link, Name, Says, Shot } from "../ui/said";
 import { count, several } from "../words";
 import { Empty, Next, useAll } from "./kit";
-
-/** The notes a filter holds the images to, and what each says in its row. */
-const FINDS: [string, (n: ImageNote) => unknown, string][] = [
-  ["unreadable", (n) => n.unreadable, "Unreadable"], ["no date", (n) => n.undated, "No capture date"], ["not matched", (n) => n.unmatched === "never", "Not matched"], ["unmatched", (n) => n.unmatched === "none near", "Match no plant"], ["no scale", (n) => n.scale === "none", "No scale"],
-  ["scale not reviewed", (n) => n.scale === "by agent", "Scale not reviewed"], ["one plant along", (n) => n.plant?.better, "Match is better one plant along"], ["blurred", (n) => n.blurred, "Blurred or dark"], ["removed", (n) => n.removed, "Removed"],
-];
-/** What is wrong with an image, in words. */
-const saysOf = (n: ImageNote): string => FINDS.filter(([, test]) => test(n)).map(([, , words]) => words).join(", ");
-
-/** Every image in view as its id, made as a row only when it is looked at. */
-function idsIn(p: Program, captures: Capture[], find?: string): string[] {
-  const test = FINDS.find(([name]) => name === find)?.[1];
-  const held = new Set(captures.map((c) => c.id));
-  const side = onSide(p, find);
-  if (side) return [...side].filter((id) => held.has(whereOf(id)[0]));
-  if (test) return [...p.notes].filter(([id, n]) => held.has(whereOf(id)[0]) && test(n)).map(([id]) => id);
-  const some = find === "unknown camera" ? captures.filter((c) => !index(p).camera.get(c.camera)?.known) : captures;
-  const out = find === "matched" ? (n: ImageNote) => n.unmatched : find === "with a scale" ? (n: ImageNote) => n.scale === "none" : null;
-  const sized = find === "with a scale" ? some.filter((c) => p.traits.some((t) => t.kind === "size" && index(p).subject.get(t.subject ?? "")?.scene === c.scene)) : some;
-  const all = sized.flatMap((c) => Array.from({ length: c.count }, (_, i) => imageId(c.id, i)));
-  return out ? all.filter((id) => { const n = p.notes.get(id); return !n || !out(n); }) : all;
-}
 
 const KINDS: Record<string, Raster["kind"][]> = { orthomosaic: ["Orthomosaic"], height: ["Canopy height model", "Surface model", "Ground model"], cloud: ["Point cloud"]};
 
@@ -51,7 +32,9 @@ export function Images() {
     if (by === "sample") { const seen = new Set(v.captures.map((c) => c.id)); return p.samples.filter((s) => seen.has(s.capture) && (here.find === "of an accession" ? !s.plant && s.accession : here.find === "no plant" ? !s.plant && !s.accession : true)); }
     return KINDS[by] ? p.rasters.filter((r) => KINDS[by].includes(r.kind) && v.ids.has(r.orchard) && v.years.includes(yearOf(r.day))) : [];
   }, [p, by, captures, states, v, here.find]);
-  const ids = useMemo(() => (by === "image" ? idsIn(p, captures, here.find) : []), [p, by, captures, here.find]);
+  const filter = useFilter(p, here, IMAGES_KIND, (w) => (by === "image" ? IMAGES_KIND.rows(p, w).filter((id) => { const c = capture.get(whereOf(id)[0]); return !!c && (!dataset || c.dataset === dataset) && (!only || c.id === only); }) : []));
+  const side = onSide(p, here.find);
+  const ids = useMemo(() => (side ? filter.shown.filter((id) => side.has(id)) : filter.shown), [filter.shown, side]);
   const at = by === "image" ? (here.at && ids.includes(here.at) ? here.at : ids[0]) : undefined;
   const inHand = by === "image" ? undefined : ((rows as { id: string }[]).find((x) => x.id === here.of) ?? rows[0]);
   const kind = KINDS[by] ? "raster" : by;
@@ -59,10 +42,11 @@ export function Images() {
   useHand(hand);
   const page = ofPage(states);
   if (!p.datasets.length) return <Empty states={page} />;
-  const facts = page.filter((s) => !asksFor(s) && !(s.go && s.go.find));
-  const lower = page.filter((s) => !asksFor(s) && s.go?.find);
+  const narrowed = (s: State) => !!s.go?.find || !!s.go?.filter?.length;
+  const facts = page.filter((s) => !asksFor(s) && !narrowed(s));
+  const lower = page.filter((s) => !asksFor(s) && narrowed(s));
   const asks = page.filter(asksFor);
-  const on = (s: State) => (here.find ? s.go?.find === here.find && s.go?.by === by : s.go?.by === by && !s.go?.find);
+  const on = (s: State) => s.go?.by === by && (s.go?.find ?? "") === (here.find ?? "") && (s.go?.filter ?? []).join() === here.filter.join();
   const line = (s: State, i: number) => <div key={`${s.key}${i}`} className={`row ${on(s) ? "on" : ""}`}><Says s={s} plain={!asksFor(s)} /></div>;
   const held = hand?.kind === "capture" ? capture.get(hand.id) : undefined;
   const pick = (id: string) => turn(dataset ? { at: id } : { of: id }, true);
@@ -75,7 +59,8 @@ export function Images() {
         {firstStep(p) && <><div className="space" /><h2 className="small-head">Next</h2><Next step={firstStep(p)} /></>}
       </nav>
       <div className="col">
-        {(dataset || only || here.find) && <div className="head-row low">{(dataset || only) && <h1>{nameOf(p, dataset ? ref("dataset", dataset) : ref("capture", only as string))}</h1>}<Filtered />{by === "image" && <span className="soft">{count(ids.length)}</span>}</div>}
+        {(dataset || only || here.find) && <div className="head-row low">{(dataset || only) && <h1>{nameOf(p, dataset ? ref("dataset", dataset) : ref("capture", only as string))}</h1>}<Filtered /></div>}
+        {by === "image" && filter.bar}
         {by === "dataset" && <div className="rows sets">{(rows as Dataset[]).map((d) => <OneSet key={d.id} p={p} d={d} captures={v.captures.filter((c) => c.dataset === d.id)} states={ofThing(states, ref("dataset", d.id))} on={d.id === inHand?.id} />)}</div>}
         {by === "capture" && <List<Capture> label="Date" rows={rows as Capture[]} refOf={(c) => ref("capture", c.id)} states={states} hand={hand?.id} onHand={(c) => pick(c.id)} columns={[
           { name: "Camera", get: (c) => <Name of={ref("camera", c.camera)} /> }, { name: "From", get: (c) => (c.flight ? <Name of={ref("flight", c.flight)}>Drone</Name> : words(c.from)) }, { name: "Plants", n: true, get: (c) => count(c.plants.filter(Boolean).length) }, { name: "Images", n: true, get: (c) => <Link to={{ page: "home/images", by: "image", of: c.id }}>{count(c.count)}</Link> },
@@ -130,7 +115,7 @@ function spanOfDays(all: Capture[]): string {
 function OneImage({ p, id }: { p: Program; id: string }) {
   const image = imageOf(p, id);
   const n = p.notes.get(id);
-  const wrong = n ? saysOf(n) : "";
+  const wrong = n ? problemsOf(n) : "";
   return <div className="caption">{image && !n?.undated ? <Shot id={id} /> : <span className="pic-name"><Name of={ref("image", id)} /></span>}<span className={wrong ? (n?.unreadable || n?.unmatched || n?.undated ? "warn" : "soft") : ""}>{wrong || (image && (image.plants.length === 1 ? plotName(index(p).plant.get(image.plants[0]) as never) : image.plants.length ? several(image.plants.length, "plant") : "No plant"))}</span></div>;
 }
 /** The rows of one image: its file, capture, size and notes. */
@@ -141,7 +126,7 @@ function ImageRows({ p, id }: { p: Program; id: string }) {
     <>
       <Row name="Plants">{image.plants.slice(0, 4).map((x) => <Name key={x} of={ref("plant", x)}>{plotName(index(p).plant.get(x) as never)}</Name>)}{image.plants.length > 4 ? ` ${image.plants.length - 4} more` : ""}{!image.plants.length && "None"}</Row>
       <Row name="Orchard">{c.orchard ? <Name of={ref("orchard", c.orchard)}>{orchardName(p, c.orchard)}</Name> : "None yet"}</Row>
-      <Row name="Status">{saysOf(image.note)}</Row>
+      <Row name="Status">{problemsOf(image.note)}</Row>
       {image.note.removed && <Row name="Removed">{`${personName(p, image.note.removed.by)}, ${day(image.note.removed.on)}: ${image.note.removed.why}`}</Row>}
     </>
   );

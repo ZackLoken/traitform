@@ -126,7 +126,7 @@ const OPENED = { of: undefined, at: undefined, subject: undefined, by: undefined
 /** The filter each page had when it was last left, which it has again when it is next opened. */
 const filters = new Map<string, string[]>();
 /** The filter on plants a page carries onward once it is left: its own, where its rows are of plants and it narrows them, or else the one it was given. */
-const carriedFrom = (here: Here): string | undefined => (here.filter.length && KIND_OF[here.page]?.plantsOf ? `${here.page}|${here.filter.join(";")}` : here.carry);
+const carriedFrom = (here: Here): string | undefined => (here.filter.length && KIND_OF[here.page]?.carries ? `${here.page}|${here.filter.join(";")}` : here.carry);
 /** Go to a page. What is chosen at the top, the open panes and a carried filter come along; what was in hand on the last page does not, and the page's own filter is the one it was left with. */
 export function go(to: To): void {
   const { here, depth, program } = useApp.getState();

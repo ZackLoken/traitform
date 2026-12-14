@@ -1,7 +1,7 @@
 import type { Here } from "../app/here";
 import { captureYear, cloudOf, day, type Deed, empties, farmName, index, methodNow, nameOf, noise, orchardName, type Orchard, personName, type Plant, plantImages, type Program, type Raster, ref, type SavedView, resultOf, seed, shared, TODAY, yearOf, yearsOf, staleOf } from "../program";
 import { problemsOf } from "./problems";
-import { imagesIn, inView, many, misplaced, st, type State, type View, viewOf, when } from "./state";
+import { imagesIn, inView, many, misplaced, st, type State, unshot, type View, viewOf, when } from "./state";
 
 /** The states the pages of the field and of the images show. */
 
@@ -93,7 +93,7 @@ export function orchards(p: Program, here: Here, v: View): State[] {
     ...when(families.length, "Family/many", { n: families.length }, { go: by("family") }),
     ...when(plants.length, "Plant/many", { n: [plants.length, new Set(plants.map((x) => `${x.orchard}/${x.plot}`)).size] }, { go: by("plant") }),
     ...many(alone, "Accession/one plant alone", { go: { ...by("accession"), find: "one plant" } }),
-    ...many(unnamed, "Accession/not_found", { go: { ...by("plant"), find: "no accession" } }),
+    ...many(unnamed, "Accession/not_found", { go: { ...by("plant"), filter: ["status:no accession"] } }),
     ...v.orchards.flatMap((o) => {
       const on = ref("orchard", o.id);
       return [
@@ -148,7 +148,7 @@ export function rasterStates(p: Program, r: Raster): State[] {
     ...when(r.here, "Scale/read from the orthomosaic's file", { n: r.cm.toFixed(1) }, { on }),
     ...when(!r.here, "Orthomosaic/not_found", {}, { on }),
     ...when(r.redone, "Orthomosaic/changed", { date: day(r.redone ?? TODAY) }, { on }),
-    ...many(r.gaps.length, "Orthomosaic/gaps in it", { on, go: { page: "home/orchard", of: r.orchard, find: "in a gap" } }),
+    ...many(r.gaps.length, "Orthomosaic/gaps in it", { on, go: { page: "home/orchard", of: r.orchard, filter: ["images:in a gap"] } }),
     ...when(r.map === home && r.off > 0.5, "Orthomosaic/laid off the plant positions", { n: r.off.toFixed(1) }, { on }),
     ...when(!r.map, "Orthomosaic/no coordinate system", {}, { on }),
     ...when(r.map && r.map !== home, "Orthomosaic/another coordinate system than the plants", { name: [r.map ?? other(p, r), home] }, { on }),
@@ -164,19 +164,19 @@ export function orchard(p: Program, here: Here, v: View): State[] {
   const days = dateOnly(p, [o.id]);
   const inYears = v.captures.filter((c) => c.orchard === o.id);
   const photographed = new Set(inYears.flatMap((c) => c.plants));
-  const without = all.filter((x) => x.state === "alive" && x.nth === 1 && !x.found && !photographed.has(x.id)).length;
+  const without = all.filter((x) => unshot(x, photographed)).length;
   return [
     ...when(o.trials.length > 1, "Orchard/several trials of the plant database", { n: o.trials.length }, { go: { ...list, at: "trials" } }),
     ...when(o.listed && !o.placed, "Orchard/no plant positions"), ...when(!o.listed, "Orchard/no plant list"),
     ...when(o.blocks > 1, "Block/many", { n: o.blocks }, { go: { ...list, by: "block" } }),
     ...when(days.length === 1, "Capture date/one", { date: day(days[0] ?? TODAY) }, { go: { page: "home/images" } }),
-    ...many(all.filter((x) => x.gone).length, "Plant/not_found", { go: { ...list, find: "not in the database" } }),
-    ...many(o.listed ? empties(p, o).length : 0, "Plant/empty plot", { go: { ...list, find: "empty" } }),
-    ...many(o.listed ? without : 0, "Plant/no images", { go: { ...list, find: "no image" } }),
+    ...many(all.filter((x) => x.gone).length, "Plant/not_found", { go: { ...list, filter: ["status:not in the database"] } }),
+    ...many(o.listed ? empties(p, o).length : 0, "Plant/empty plot", { go: list }),
+    ...many(o.listed ? without : 0, "Plant/no images", { go: { ...list, filter: ["images:no image"] } }),
     ...many(all.filter((x) => x.found && !x.found.reviewed).length, "Plant/found on an orthomosaic and not reviewed"),
     ...p.flights.filter((f) => f.orchards.includes(o.id) && v.years.includes(yearOf(f.day))).flatMap((f) => [
       st("Flight/one", { date: day(f.day) }, { on: ref("flight", f.id), title: true, go: { page: "home/images", by: "flight", of: f.id } }),
-      ...many(f.outside.filter((x) => index(p).plant.get(x)?.orchard === o.id).length, "Flight/covers part of an orchard", { on: ref("flight", f.id), go: { ...list, find: "outside the flight" } }),
+      ...many(f.outside.filter((x) => index(p).plant.get(x)?.orchard === o.id).length, "Flight/covers part of an orchard", { on: ref("flight", f.id), go: { ...list, filter: ["images:outside the flight"] } }),
     ]),
     ...p.rasters.filter((r) => r.orchard === o.id && v.years.includes(yearOf(r.day))).flatMap((r) => rasterStates(p, r)),
   ];
@@ -245,6 +245,8 @@ export function images(p: Program, here: Here, v: View): State[] {
   const none = n((x) => x.unmatched === "none near");
   const scaled = v.captures.filter((c) => p.traits.some((t) => t.kind === "size" && index(p).subject.get(t.subject ?? "")?.scene === c.scene));
   const by = (which: string, find?: string) => ({ page: "home/images", by: which, find });
+  /** The images of the images page that some chips of the filter keep. */
+  const kept = (...filter: string[]) => ({ page: "home/images", by: "image", filter });
   const aYear = v.years.length === 1 && p.orchards.length === 1;
   const moved = p.orchards.filter((o) => v.ids.has(o.id) && o.changed && v.captures.some((c) => c.orchard === o.id && c.match === "position"));
   return [
@@ -259,17 +261,17 @@ export function images(p: Program, here: Here, v: View): State[] {
     ...when(heights.length > 1, "Height model/many", { n: heights.length }, { go: by("height") }),
     ...when(clouds.length > 1, "Point cloud/many", { n: clouds.length }, { go: by("cloud") }),
     ...when(samples.length > 1, "Sample/many", { n: samples.length }, { go: by("sample") }),
-    ...when(total - never - none, "Plant match/many", { n: total - never - none }, { go: by("image", "matched") }),
-    ...when(scaled.length, "Scale/many", { n: imagesIn(scaled) - n((x) => x.scale === "none") }, { go: by("image", "with a scale") }),
+    ...when(total - never - none, "Plant match/many", { n: total - never - none }, { go: kept("match:matched") }),
+    ...when(scaled.length, "Scale/many", { n: imagesIn(scaled) - n((x) => x.scale === "none") }, { go: kept("scale:with") }),
     ...when(p.app?.signedIn && p.app.waiting, "Field app/changed", { n: p.app?.waiting ?? 0 }),
-    ...many(never, "Plant match/none", { go: by("image", "not matched") }), ...many(none, "Plant match/not_found", { go: by("image", "unmatched") }),
-    ...when(moved.length, "Plant match/changed", {}, { go: by("capture") }), ...many(n((x) => x.plant?.better), "Plant match/a row one place off", { go: by("image", "one plant along") }),
-    ...many(n((x) => x.undated), "Capture date/images with no date", { go: by("image", "no date") }),
-    ...many(imagesIn(v.captures.filter((c) => !camera.get(c.camera)?.known)), "Camera/none", { go: by("image", "unknown camera") }),
-    ...many(n((x) => x.unreadable), "Image/unreadable", { go: by("image", "unreadable") }), ...many(n((x) => x.removed), "Image/removed", { go: by("image", "removed") }), ...many(n((x) => x.blurred), "Image/too blurred or dark to use", { go: by("image", "blurred") }),
+    ...many(never, "Plant match/none", { go: kept("match:never") }), ...many(none, "Plant match/not_found", { go: kept("match:none near") }),
+    ...when(moved.length, "Plant match/changed", {}, { go: by("capture") }), ...many(n((x) => x.plant?.better), "Plant match/a row one place off", { go: kept("match:one along") }),
+    ...many(n((x) => x.undated), "Capture date/images with no date", { go: kept("problem:no date") }),
+    ...many(imagesIn(v.captures.filter((c) => !camera.get(c.camera)?.known)), "Camera/none", { go: kept(...[...new Set(v.captures.filter((c) => !camera.get(c.camera)?.known).map((c) => `camera:${c.camera}`))]) }),
+    ...many(n((x) => x.unreadable), "Image/unreadable", { go: kept("problem:unreadable") }), ...many(n((x) => x.removed), "Image/removed", { go: kept("problem:removed") }), ...many(n((x) => x.blurred), "Image/too blurred or dark to use", { go: kept("problem:blurred") }),
     ...many(samples.filter((s) => !s.plant && s.accession).length, "Sample/of an accession and no one plant", { go: by("sample", "of an accession") }), ...many(samples.filter((s) => !s.plant && !s.accession).length, "Sample/names no plant", { go: by("sample", "no plant") }),
     ...many(clouds.filter((r) => !r.map).length, "Point cloud/no coordinate system", { go: by("cloud") }),
-    ...many(n((x) => x.scale === "none"), "Scale/none", { go: by("image", "no scale") }), ...many(n((x) => x.scale === "by agent"), "Scale/read by the agent and not reviewed", { go: by("image", "scale not reviewed") }),
+    ...many(n((x) => x.scale === "none"), "Scale/none", { go: kept("scale:none") }), ...many(n((x) => x.scale === "by agent"), "Scale/read by the agent and not reviewed", { go: kept("scale:by agent") }),
     ...datasets.flatMap((d) => {
       const on = ref("dataset", d.id);
       return [

@@ -8,6 +8,7 @@ import {
   RulerDimensionLine, Scan, ScanSearch, Scissors, Search, Settings, Shapes, Shuffle, SkipForward, SlidersHorizontal, Sparkles, Sprout, Square, SquareDashed, SquareStop, Star, StepForward, Tags, TextCursorInput, Trash2, Trees, Undo2, VectorSquare, Unplug, UserCheck, UserPlus, UserRound, X, Bookmark, Focus,
 } from "lucide-react";
 
+import { imagesKept } from "../app/filter";
 import type { Here, To } from "../app/here";
 import { NO_VIEW } from "../app/here";
 import { act, redo, undo } from "../app/act";
@@ -90,8 +91,15 @@ const trait = ({ p, on, here }: At) => index(p).trait.get(on?.kind === "trait" |
 const lastStep = (): string | null => { const { past } = useApp.getState(); return past[past.length - 1]?.name ?? null; };
 /** The capture and number of the image in front, or of the first image in view. */
 const images = ({ p, here }: At) => { const c = index(p).capture.get(whereOf(here.of ?? firstImage(p, viewOf(p, here)) ?? "")[0]); return { c, i: whereOf(here.of ?? firstImage(p, viewOf(p, here)) ?? "-0")[1] }; };
-/** Step a number of images on from the one in front, round the capture. */
-const step = (by: number) => (at: At) => { const { c, i } = images(at); if (c) turn({ of: imageId(c.id, (i + by + c.count) % c.count), at: undefined }); };
+/** Step a number of images on from the one in front, round the images of its capture that the filter keeps. */
+const step = (by: number) => (at: At) => {
+  const { c, i } = images(at);
+  if (!c) return;
+  const ids = imagesKept(at.p, at.here, viewOf(at.p, at.here), c.id);
+  const k = ids.findIndex((id) => whereOf(id)[1] === i);
+  const next = k >= 0 ? ids[(k + by + ids.length) % ids.length] : by > 0 ? (ids.find((id) => whereOf(id)[1] > i) ?? ids[0]) : ([...ids].reverse().find((id) => whereOf(id)[1] < i) ?? ids[ids.length - 1]);
+  if (next) turn({ of: next, at: undefined });
+};
 /** Why the image cannot be said to be done: nothing is looked for on it, or it is a whole image that nobody gave a value. */
 const unrated = ({ p }: At): string | null => { const f = front(); return !f ? "Add a subject first" : f.whole && (!labelingOn(p, f.image.id, f.s.id) || toldTo(p, f.c, f.image, f.s) < 0) && !unruled(f).length ? "Label it first" : null; };
 /** Why a command that acts on an image cannot: no image is open. */
@@ -157,7 +165,7 @@ function inField({ p, on }: At): void {
   if (on.kind === "plant") { const x = index(p).plant.get(on.id); if (x) go({ page: "home/orchard", of: x.orchard, at: x.id }); return; }
   if (on.kind === "result" || on.kind === "trait") { const t = index(p).trait.get(on.id); const o = p.orchards.find((y) => grows(y, t?.crop ?? "")); if (o) go({ page: "home/orchard", of: o.id, by: `trait:${on.id}` }); return; }
   const own = on.kind === "accession" ? index(p).plantsOf.get(on.id) : on.kind === "family" ? p.accessions.filter((a) => a.family === on.id).flatMap((a) => index(p).plantsOf.get(a.id) ?? []) : undefined;
-  if (own?.[0]) go({ page: "home/orchard", of: own[0].orchard, by: on.kind, find: nameOf(p, on) });
+  if (own?.[0]) go({ page: "home/orchard", of: own[0].orchard, by: on.kind, ...(on.kind === "accession" ? { accessions: [on.id] } : { families: [on.id] }) });
   else if (on.kind === "orchard") go({ page: "home/orchard", of: on.id });
 }
 /** Two of one kind to lay beside each other: the thing in hand and the nearest other one. */

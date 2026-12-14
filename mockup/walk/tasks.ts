@@ -560,12 +560,12 @@ const DO: Record<string, Doing> = {
     if (at.program === "empty") await stop(at, { page: "home/images" }, "Import");
     const id = await seat.ask((p) => [...p.notes].find(([, x]) => x.unreadable)?.[0]);
     if (!id) { await me.open({ page: "home/images" }); me.holds("Replace file is offered where every file opens", await seat.page.locator('[data-command="Replace file"]').count() === 0); throw new Stopped("every file opens"); }
-    await me.open({ page: "home/images", by: "image", find: "unreadable", at: id });
+    await me.open({ page: "home/images", by: "image", filter: ["problem:unreadable"], at: id });
     await me.give("Replace file"); await me.click("[data-file]");
     me.holds("it still does not open", await seat.page.evaluate((x) => !window.mockup.app.getState().program.notes.get(x)?.unreadable, id));
     part();
     const other = await seat.ask((p) => [...p.notes].find(([, x]) => x.unreadable)?.[0]) as string;
-    await me.open({ page: "home/images", by: "image", find: "unreadable", at: other });
+    await me.open({ page: "home/images", by: "image", filter: ["problem:unreadable"], at: other });
     await me.give("Remove"); await me.click("[data-form] [role=radio]"); me.actions -= 1; part();
   },
   async 63(at) {

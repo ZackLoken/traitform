@@ -113,7 +113,7 @@ export function NewInference() {
           ))}
         </ul>
         <div className="pair"><Command name="All parameters" look="small" /><Command name="Reset" look="small" /></div>
-        <div className="bigs"><Big n={count(fresh)}>{`new images of ${count(imagesIn(all))}`}</Big><Big n={sayMinutes(fresh / PACE)}>for all of them</Big>{bad > 0 && <Big n={<Link to={{ page: "home/images", by: "image", find: "unreadable" }}>{bad}</Link>}>unreadable</Big>}</div>
+        <div className="bigs"><Big n={count(fresh)}>{`new images of ${count(imagesIn(all))}`}</Big><Big n={sayMinutes(fresh / PACE)}>for all of them</Big>{bad > 0 && <Big n={<Link to={{ page: "home/images", by: "image", filter: ["problem:unreadable"] }}>{bad}</Link>}>unreadable</Big>}</div>
       </div>
       <div className="col panel-col">
         <div className="head-row low"><h3>{whole ? "On 3 validation images" : <>{method ? <Name of={ref("method", method.id)}>{`Confidence ${threshold.toFixed(2)}`}</Name> : `Confidence ${threshold.toFixed(2)}`}, on 3 validation images</>}</h3></div>

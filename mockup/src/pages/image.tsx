@@ -3,6 +3,9 @@ import { Field } from "../draw/Field";
 import { ChevronDown, CircleCheck, Eye, EyeOff, Flag as FlagIcon, Ellipsis } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
+import { IMAGES_KIND } from "../app/filter";
+import { useFilter } from "../ui/Filter";
+
 import { go, turn, useApp } from "../app/store";
 import { reshape, sayFlag, setColor, setValue } from "../canvas/edit";
 import { plantOf } from "../canvas/hand";
@@ -34,22 +37,24 @@ function OtherShape({ f }: { f: Front }) {
   );
 }
 
-/** The images of the date in hand, drawn as they come into view, with the ones that are completed marked. */
-function Film({ c, at, s }: { c: Capture; at: number; s: Subject | null }) {
+/** The images of the date in hand that its filter keeps, drawn as they come into view, with the ones that are completed marked. */
+function Film({ c, ids, at, s }: { c: Capture; ids: string[]; at: number; s: Subject | null }) {
   const p = useApp((x) => x.program);
   const box = useRef<HTMLDivElement>(null);
   const [from, setFrom] = useState(0);
   const tall = 70;
   const l = s ? p.labelings.find((x) => x.capture === c.id && x.subject === s.id) : undefined;
   const done = new Set(l?.asked?.by === p.me ? [...(l.asked.done ?? []), ...Object.keys(l.asked.said ?? {}).map(Number)] : l?.images.slice(0, l.completed));
-  useEffect(() => { const el = box.current as HTMLDivElement; if (at * tall < el.scrollTop || (at + 1) * tall > el.scrollTop + el.clientHeight) el.scrollTop = at * tall - el.clientHeight / 2 + tall / 2; }, [at, c.id]);
+  const k = ids.findIndex((id) => whereOf(id)[1] === at);
+  useEffect(() => { const el = box.current as HTMLDivElement; if (k >= 0 && (k * tall < el.scrollTop || (k + 1) * tall > el.scrollTop + el.clientHeight)) el.scrollTop = k * tall - el.clientHeight / 2 + tall / 2; }, [k, c.id]);
   return (
     <div ref={box} className="film" onScroll={(e) => setFrom(Math.max(0, Math.floor(e.currentTarget.scrollTop / tall) - 2))}>
-      <div style={{ height: c.count * tall, position: "relative" }}>
-        {Array.from({ length: Math.min(18, c.count - from) }, (_, k) => from + k).map((i) => {
+      <div style={{ height: ids.length * tall, position: "relative" }}>
+        {ids.slice(from, from + 18).map((id, n) => {
+          const i = whereOf(id)[1];
           const image = imageAt(p, c, i);
           return (
-            <button type="button" key={i} aria-label={`${image.name}${done.has(i) ? ", completed" : ""}`} aria-current={i === at ? "true" : undefined} className={`shot ${i === at ? "on" : ""}`} style={{ top: i * tall }} onClick={() => turn({ of: image.id, at: undefined })}>
+            <button type="button" key={i} aria-label={`${image.name}${done.has(i) ? ", completed" : ""}`} aria-current={i === at ? "true" : undefined} className={`shot ${i === at ? "on" : ""}`} style={{ top: (from + n) * tall }} onClick={() => turn({ of: image.id, at: undefined })}>
               <Picture id={image.id} wide={110} opens={false} />
               <span>{image.name.replace(".jpg", "")}{done.has(i) && <CircleCheck className="i good" />}{p.flags.some((f) => f.image === image.id && !f.resolved) && <FlagIcon className="i" />}</span>
             </button>
@@ -293,6 +298,7 @@ export function Canvas() {
   const image = id ? imageOf(p, id) : null;
   useHand(image ? ref("image", image.id) : null);
   const f = useMemo(() => frontOf(p, here, { added, out, sure, as }), [p, here, added, out, sure, as]);
+  const strip = useFilter(p, here, IMAGES_KIND, () => { const k = image ? index(p).capture.get(image.capture) : undefined; return k ? Array.from({ length: k.count }, (_, i) => imageId(k.id, i)) : []; });
   if (!image) return <Empty states={ofPage(states).filter((s) => !s.title)} />;
   const c = index(p).capture.get(image.capture) as Capture;
   const page = states.filter((x) => !x.on || x.on.kind === "dataset");
@@ -305,7 +311,7 @@ export function Canvas() {
   const rating = f?.whole && l && image.note.labels !== "not loaded" ? f.s.values[toldTo(p, c, image, f.s)] : undefined;
   return (
     <div className="canvas-page">
-      <div className="film-col"><Dates c={c} />{pull("Capture date/how many are completed").map((x) => <span key={x.key} className="soft small-note"><Says s={x} plain /></span>)}<Film c={c} at={image.i} s={f?.s ?? null} /></div>
+      <div className="film-col"><Dates c={c} />{pull("Capture date/how many are completed").map((x) => <span key={x.key} className="soft small-note"><Says s={x} plain /></span>)}{strip.bar}<Film c={c} ids={strip.shown} at={image.i} s={f?.s ?? null} /></div>
       <div className="canvas-col">
         <div className="well">{!(f && ratedByPeople(p, f.s)) && <Tools f={f} />}{f ? <Stage f={f} whole={rating ? `${f.s.name}: ${valueName(p, f.s, rating)}` : null} /> : <Picture id={image.id} wide={1600} opens={false} whole />}</div>
         {f && <Strip f={f} />}
