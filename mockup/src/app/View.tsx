@@ -243,7 +243,7 @@ export function Ladders({ p, here, home, at }: { p: Program; here: Here; home: s
   );
 }
 
-/** A's panel of the three ladders, at the left of the page, with Clear view at its head. The view line opens and collapses it. */
+/** A's panel of the three ladders, at the left of the page, with Save view and Clear view at its head while anything is selected. The view line opens and collapses it. */
 export function LadderPanel() {
   const p = useApp((s) => s.program);
   const here = useApp((s) => s.here);
@@ -253,7 +253,7 @@ export function LadderPanel() {
   if (!open || !p.institution) return null;
   return (
     <aside className="ladder-panel" aria-label="View" data-ladder-panel>
-      <div className="ladder-head"><Command name="Clear view" look="small" /></div>
+      <div className="ladder-head"><Command name="Save view" look="small" /><Command name="Clear view" look="small" /></div>
       <section className="ladders"><Ladders p={p} here={here} home={p.institution.name} at={at} /></section>
     </aside>
   );
