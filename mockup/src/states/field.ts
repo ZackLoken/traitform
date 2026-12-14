@@ -38,7 +38,7 @@ export function overview(p: Program, _: Here, v: View): State[] {
   const problems = problemsOf(p).length;
   return [
     ...when(p.people.length > 1, "Person/changed", { name: personName(p, p.me ?? "") }),
-    ...when(yearsOf(p).length > 1, "Year/many", { n: yearsOf(p).length }, { go: { page: "project/overview", years: [] } }),
+    ...when(v.years.length > 1, "Year/many", { n: v.years.length }),
     ...when(problems > 1, "Problem/the same on the way in", { n: problems }, { go: { page: "project/overview", panes: ["notifications"] } }),
     ...v.years.flatMap((y) => when(p.captures.some((c) => captureYear(p, c) === y && yearOf(c.day) < y && c.from !== "lab"), "Year/a year that crosses New Year", { n: spanOf(p.captures.filter((c) => captureYear(p, c) === y).map((c) => c.day)) }, { on: ref("page", `year-${y}`), title: true })),
     ...v.orchards.flatMap((o) => v.years.flatMap((y) => {
