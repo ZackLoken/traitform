@@ -881,12 +881,12 @@ textarea.typed { height: auto; padding: 9px 11px; resize: vertical; font: inheri
 .field-line { display: flex; align-items: center; gap: 6px; min-height: 34px; flex: none; flex-wrap: nowrap; min-width: 0; }
 .field-line .path { flex: 0 1 auto; flex-wrap: nowrap; overflow: hidden; }
 .field-line .view-words, .field-line .view-time { flex: none; }
-.farm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.farm-grid { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(min-content, 1fr); gap: 14px; }
 .ground-farm { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 10px; background: var(--well); cursor: pointer; }
 .ground-farm figcaption { display: flex; gap: 10px; font-weight: 500; }
 .ground-farm figcaption .n { color: var(--faint); font-weight: 400; }
-.farm-orchards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.farm-orchard { display: flex; flex-direction: column; gap: 4px; height: 170px; }
+.farm-orchards { display: grid; flex: 1; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.farm-orchard { display: flex; flex-direction: column; gap: 4px; min-height: 170px; }
 .farm-orchard .field { flex: 1; }
 .layout-C .view-menu { top: 112px; left: 14px; transform: none; width: max(720px, calc(100vw - 850px)); }
 .tree-view { display: flex; flex: none; min-width: 0; padding: 0 0 4px; border-bottom: 1px solid var(--line); }
