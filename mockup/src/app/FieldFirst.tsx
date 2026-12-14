@@ -48,7 +48,7 @@ function useFollow(): Deep {
   return useDeep();
 }
 
-/** The view line across the window: its place part the path, all farms first, each step a way back, then the crops and the time in view, each opening the view's menu, and Clear view. */
+/** The view line across the window: its place part the path, all farms first or the one farm there is, each step a way back, then the crops and the time in view, each opening the view's menu, and Clear view. */
 function Line({ deep, menu }: { deep: Deep; menu: boolean }) {
   const p = useApp((s) => s.program);
   const here = useApp((s) => s.here);
@@ -58,7 +58,7 @@ function Line({ deep, menu }: { deep: Deep; menu: boolean }) {
   const one = (here.farms.length || here.orchards.length) && own.length === 1 ? own[0] : undefined;
   const x = deep.plant ? index(p).plant.get(deep.plant) : undefined;
   if (!p.institution) return menu ? <div className="field-line"><span className="grow" /><PageMenu byPage /></div> : null;
-  const steps: [string, () => void][] = [[p.farms.length === 1 ? p.farms[0].name : "All farms", () => placeOnly({ farms: [], orchards: [] })]];
+  const steps: [string, () => void][] = p.farms.length ? [[p.farms.length === 1 ? p.farms[0].name : "All farms", () => placeOnly({ farms: [], orchards: [] })]] : [];
   if (farms.length) steps.push([farms.length <= 2 ? farms.map((f) => nameOf(p, ref("farm", f))).join(" and ") : `${count(farms.length)} farms`, () => placeOnly({ farms, orchards: [] })]);
   if (one) steps.push([orchardName(p, one.id), () => { useDeep.setState({ plant: undefined, image: undefined }); go({ page: "home/orchard", of: one.id, farms: [], orchards: [one.id] }); }]);
   else if (!here.farms.length && here.orchards.length > 1) steps.push([here.orchards.length <= 2 ? here.orchards.map((o) => orchardName(p, o)).join(" and ") : `${count(here.orchards.length)} orchards`, () => placeOnly({ farms: [], orchards: here.orchards })]);
