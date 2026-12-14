@@ -320,7 +320,7 @@ const KEYS: Record<string, string> = { up: "Up", down: "Down", left: "Left", rig
 /** A key as the sheet writes it. */
 const keyed = (key: string): string => key.split("+").map((x) => KEYS[x.toLowerCase()] ?? (x.length === 1 ? x.toUpperCase() : x)).join("+");
 /** The commands that only some layouts have, by the sheet's own words for them. */
-const ONLY_IN: Record<string, string[]> = { Dock: ["B", "C"] };
+const ONLY_IN: Record<string, string[]> = { Dock: ["B"] };
 /** One line for each command of the sheet: it stands somewhere, with its icon and its key, it acts on some page, and where it cannot it says why. */
 export function judged(tried: Map<string, Tried[]>, layout: string): Line[] {
   const sheet = new Set(COMMANDS.map((c) => c.name));

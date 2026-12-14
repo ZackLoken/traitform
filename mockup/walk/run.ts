@@ -26,7 +26,7 @@ const among = (said: string, all: string[], what: string): string[] => {
   return got;
 };
 const versions = among(asked.version, ["2", "3", "4", "5"], "version");
-const layouts = among(asked.layout, ["A", "B", "C"], "layout");
+const layouts = among(asked.layout, ["A", "B"], "layout");
 const themes = among(asked.theme, ["dark", "light"], "theme");
 const widths = among(asked.wide, WIDTHS, "width").map(Number);
 const programs = among(asked.program, PROGRAMS, "program");

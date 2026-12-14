@@ -17,7 +17,6 @@ import { pagesOf, PLACES, placeOf, rowOf } from "./places";
 import { Search } from "./Search";
 import { Acts } from "./Acts";
 import { Tabbed, TreeSide } from "./Tree";
-import { FieldFirst } from "./FieldFirst";
 import { addPerson, change, go, setMe, turn, useApp } from "./store";
 import { agentLeft, agentNext } from "./agent";
 import { later, nextDay } from "./work";
@@ -189,7 +188,7 @@ export function App() {
       <div className="win" data-window>
         <TopBar />
         <div className="main">
-          {layout === "B" ? <><TreeSide /><Tabbed /></> : layout === "C" ? <FieldFirst /> : <div className="work"><ThinRow /><main className="page" data-page={page} key={page}><Page /></main></div>}
+          {layout === "B" ? <><TreeSide /><Tabbed /></> : <div className="work"><ThinRow /><main className="page" data-page={page} key={page}><Page /></main></div>}
           <Panes />
         </div>
       </div>

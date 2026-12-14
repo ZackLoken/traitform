@@ -1,4 +1,4 @@
-/** What is in view: the three ladders, each a tree of check boxes with the count of each value within the rest of the view, as the view's menu in A and C and as the head of B's tree. */
+/** What is in view: the three ladders, each a tree of check boxes with the count of each value within the rest of the view, as the view's menu in A and as B's tree. */
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { create } from "zustand";

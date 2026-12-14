@@ -70,74 +70,6 @@ async function inTree(s: Seat, target: string): Promise<Reached> {
   return NONE;
 }
 
-/** The page a page that has no place in the menu is opened from in layout C. */
-const FROM: Record<string, string> = {
-  "home/trait": "home/traits", "annotate/image": "home/plant", "annotate/cloud": "home/plant",
-  "training/run": "training/runs", "training/model": "training/models", "results/trait": "results/traits", "results/evaluation": "results/trait",
-};
-
-/** Reach a page in layout C: by the panel's menu, the field and its path, a name on the page the panel shows, or a command of it. */
-async function inField(s: Seat, target: string, depth = 0): Promise<Reached> {
-  const me = person(s);
-  const there = async () => (await pageNow(s)) === target;
-  if (target === "views") { await me.click('.top [data-to="views"]'); return (await there()) ? "reached" : "the logo does not lead to Saved views"; }
-  if (MENU[target]) { await me.click('.top [aria-label="Institution"]'); await me.click(`.menu .menu-item:has-text("${MENU[target]}")`); return (await there()) ? "reached" : `the institution's menu does not lead to ${MENU[target]}`; }
-  const listed = async (page: string): Promise<boolean> => {
-    await me.click('[aria-label="Page"]');
-    const item = s.page.locator(".menu .menu-item").filter({ hasText: new RegExp(`^${(PAGES.find((x) => x.id === page)?.name ?? page).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) });
-    if (!await item.count()) { await s.page.keyboard.press("Escape"); return false; }
-    await item.first().click(); await s.settle();
-    return (await pageNow(s)) === page;
-  };
-  if (await listed(target)) return "reached";
-  if (target === "home/orchard" || target === "home/plant") {
-    const steps = s.page.locator(".path .chip");
-    if (await steps.count()) { await steps.first().click(); await s.settle(); }
-    const farm = s.page.locator(".ground-farm:has(.farm-orchard)");
-    if (!await farm.count()) return NONE;
-    await farm.first().click(); await s.settle();
-    const o = s.page.locator(".ground-orchard");
-    if (await o.count()) { await o.first().click(); await s.settle(); }
-    if (target === "home/orchard") { await s.page.locator(".path .chip").last().click(); await s.settle(); return (await there()) ? "reached" : "the orchard's step of the path does not open it"; }
-    await pickPlant(s, ".ground .field");
-    return (await there()) ? "reached" : "a plant of the field does not open it";
-  }
-  if (BY_COMMAND[target]) {
-    const [name, from] = BY_COMMAND[target];
-    let why = "";
-    for (const page of from) {
-      if (!await listed(page)) continue;
-      const b = s.page.locator(`:is(.side-head, .field-bar, [data-page]) [data-command="${name}"]:visible`);
-      if (!await b.count()) continue;
-      if (await b.first().getAttribute("aria-disabled")) { why ||= (await b.first().getAttribute("data-why")) ?? ""; continue; }
-      await b.first().click(); await s.settle();
-      if (await there()) return "reached";
-    }
-    return why ? `${NONE}: ${name} cannot act, ${why}` : `no ${name} opens it`;
-  }
-  const from = FROM[target];
-  if (!from || depth > 3) return NONE;
-  const up = await inField(s, from, depth + 1);
-  if (up !== "reached") return up.startsWith(NONE) ? up : `on the way through ${from}: ${up}`;
-  const cloud = s.page.locator('.ground [data-to="annotate/cloud"]');
-  if (target === "annotate/cloud" && await cloud.count()) { await cloud.first().click(); await s.settle(); if (await there()) return "reached"; }
-  const picture = s.page.locator(".ground-picture");
-  if (target === "annotate/image" && await picture.count()) { await picture.first().click(); await s.settle(); if (await there()) return "reached"; }
-  const link = s.page.locator(`[data-page] [data-to="${target}"]`);
-  const follow = async (): Promise<boolean> => { for (let i = 0; i < Math.min(6, await link.count()); i += 1) { if (!await link.nth(i).isVisible()) continue; await link.nth(i).click(); await s.settle(); return there(); } return false; };
-  if (await follow()) return "reached";
-  if (from === "home/orchard") {
-    for (let i = 1; i < await s.page.locator(".ground-orchard").count() || i < 8; i += 1) {
-      await s.page.locator(".path .chip").first().click(); await s.settle();
-      const o = s.page.locator(".ground-orchard");
-      if (i >= await o.count()) break;
-      await o.nth(i).click(); await s.settle();
-      if (await follow()) return "reached";
-    }
-  }
-  return NONE;
-}
-
 /** Pick a plant on the field drawn in a place, where the pointer finds one. */
 async function pickPlant(s: Seat, field: string): Promise<void> {
   const box = await s.page.locator(field).first().boundingBox();
@@ -207,7 +139,7 @@ async function onTop(s: Seat, target: string, depth = 0): Promise<Reached> {
   return NONE;
 }
 
-const WAYS: Record<string, (s: Seat, target: string) => Promise<Reached>> = { A: onTop, B: inTree, C: inField };
+const WAYS: Record<string, (s: Seat, target: string) => Promise<Reached>> = { A: onTop, B: inTree };
 const way = WAYS[asked.layout];
 if (!way) throw new Error(`No way around is written for layout ${asked.layout}. There is ${Object.keys(WAYS).join(", ")}.`);
 
