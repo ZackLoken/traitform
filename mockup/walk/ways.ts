@@ -185,6 +185,17 @@ async function onTop(s: Seat, target: string, depth = 0): Promise<Reached> {
   }
   const from = FROM_A[target];
   if (!from || depth > 3) return NONE;
+  if (target === "annotate/cloud") {
+    for (let i = 0; i < 12; i += 1) {
+      if (!await inRow("project/orchards")) return NONE;
+      const orchards = s.page.locator('[data-page] [data-to="project/orchard"]');
+      if (i >= await orchards.count()) return NONE;
+      await orchards.nth(i).click(); await s.settle();
+      const cloud = s.page.locator('[data-page] [data-to="annotate/cloud"]');
+      if (await cloud.count()) { await cloud.first().click(); await s.settle(); if (await there()) return "reached"; }
+    }
+    return NONE;
+  }
   const up = await onTop(s, from, depth + 1);
   if (up !== "reached") return up.startsWith(NONE) ? up : `on the way through ${from}: ${up}`;
   const link = s.page.locator(`[data-page] [data-to="${target}"]`);

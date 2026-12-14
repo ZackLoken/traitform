@@ -59,12 +59,12 @@ function Bar({ deep }: { deep: Deep }) {
   return depth && PAGE_OF[depth] === page ? <div className="field-bar"><Acts /></div> : null;
 }
 
-/** The menu of every page, by place, named for the page open. */
-function PageMenu() {
+/** The menu of every page, by place, named for the thing the open page is of, or by its page where the path already names the thing. */
+function PageMenu({ byPage = false }: { byPage?: boolean }) {
   const p = useApp((s) => s.program);
   const here = useApp((s) => s.here);
   return (
-    <Menu label="Page" className="chip on" face={<>{tabName(p, here)}<ChevronDown className="i" /></>}>
+    <Menu label="Page" className="chip on" face={<>{byPage ? pageRow(here.page).name : tabName(p, here)}<ChevronDown className="i" /></>}>
       {(close) => (
         <>
           <MenuItem name={pageRow("projects").name} checked={here.page === "projects"} onPick={() => { close(); go({ page: "projects" }); }} />
@@ -132,7 +132,7 @@ export function FieldFirst() {
   const page = useApp((s) => s.here.page);
   const depth = depthOf(deep);
   const own = !whole && !!depth && PAGE_OF[depth] === page;
-  if (DRAWN_WHOLE.includes(page)) return <div className="field-first"><div className="field-col"><div className="path-row"><Path deep={deep} /><PageMenu /></div><div className="field-bar"><Acts /></div><main className="page" data-page={page} key={page}><Page /></main></div></div>;
+  if (DRAWN_WHOLE.includes(page)) return <div className="field-first"><div className="field-col"><div className="path-row"><Path deep={deep} /><PageMenu byPage /></div><div className="field-bar"><Acts /></div><main className="page" data-page={page} key={page}><Page /></main></div></div>;
   return (
     <div className={`field-first ${whole ? "whole" : ""}`}>
       {!whole && <div className="field-col"><Path deep={deep} /><Bar deep={deep} /><Ground deep={deep} /></div>}
