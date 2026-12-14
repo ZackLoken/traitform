@@ -40,7 +40,7 @@ export const isWrong = (s: State): boolean => asksFor(s) && !ONWARD.includes(cel
 export interface View {
   /** The orchards in view: on a place selected and growing a crop in view. */
   orchards: Orchard[]; ids: Set<string>;
-  /** The crops and years in view. */
+  /** The crops in view, those selected narrowed to those grown on the places selected, and the years in view. */
   crops: Set<string>; years: number[];
   /** The captures in view, and the orthomosaics as captures of their areas. */
   captures: Capture[]; maps: Capture[];
@@ -64,6 +64,7 @@ export function viewOf(p: Program, here: Pick<Here, Level>): View {
   ]);
   const years = yearsOf(p).filter((y) => !time || here.years.includes(y) || here.dates.some((id) => { const c = at.capture.get(id); return !!c && captureYear(p, c) === y; }));
   const onPlace = (o: Orchard) => !place || here.orchards.includes(o.id) || here.farms.includes(o.farm);
+  if (place) { const grown = new Set(p.orchards.filter(onPlace).flatMap((o) => o.crops)); for (const c of [...crops]) if (!grown.has(c)) crops.delete(c); }
   const orchards = p.orchards.filter((o) => onPlace(o) && (!o.crops.length || o.crops.some((c) => crops.has(c))));
   const ids = new Set(orchards.map((o) => o.id));
   const onTime = (c: Capture) => !time || here.dates.includes(c.id) || here.years.includes(captureYear(p, c));

@@ -888,3 +888,7 @@ textarea.typed { height: auto; padding: 9px 11px; resize: vertical; font: inheri
 .farm-orchard { display: flex; flex-direction: column; gap: 4px; height: 170px; }
 .farm-orchard .field { flex: 1; }
 .layout-C .view-menu { top: 112px; left: 14px; transform: none; width: max(720px, calc(100vw - 850px)); }
+.tree-view { display: flex; flex: none; min-width: 0; padding: 0 0 4px; border-bottom: 1px solid var(--line); }
+.tree-view .view-line { flex: 1; min-width: 0; }
+.tree-view .view-words { flex: 1; max-width: none; }
+.layout-B .view-menu { top: 76px; left: 322px; transform: none; width: min(980px, calc(100vw - 340px)); }

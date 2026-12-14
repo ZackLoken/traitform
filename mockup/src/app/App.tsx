@@ -4,7 +4,7 @@ import { useLayoutEffect } from "react";
 
 import { type Command as Act, type CommandName, COMMANDS } from "../commands/registry";
 import { pageRow } from "../design";
-import { day, nameOf, orchardName, personName, ref, shared, yearsOf } from "../program";
+import { day, nameOf, personName, ref, shared } from "../program";
 import { Page } from "../pages";
 import { problemsOf, viewOf, queueInView } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
@@ -69,33 +69,6 @@ function Running() {
   return <>{all.slice(0, 2).map((x) => <button type="button" key={x.id} className="act wide running" data-to={x.to.page} aria-label={x.name} data-tip={x.name} onClick={() => go(x.to)}><Ring share={x.share} /><span className="running-name">{x.name}</span></button>)}</>;
 }
 
-/** The orchards and years the pages show, each a menu, where the project has an orchard. */
-function Scope() {
-  const p = useApp((s) => s.program);
-  const here = useApp((s) => s.here);
-  if (!p.orchards.length) return null;
-  const years = yearsOf(p);
-  const on = pageRow(here.page).scope;
-  const names = p.orchards.map((o) => ({ id: o.id, name: orchardName(p, o.id) }));
-  const toggle = <T,>(all: T[], x: T): T[] => (all.includes(x) ? all.filter((y) => y !== x) : [...all, x]);
-  const pick = <T extends string | number>(label: string, every: string, all: { id: T; name: string }[], chosen: T[], set: (x: T[]) => void) => (
-    <Menu label={label} className={`name scope ${on ? "" : "idle"}`} tip={on ? undefined : "Not used on this page"} face={<>{chosen.length === 0 ? (all.length === 1 ? all[0].name : every) : chosen.length === 1 ? all.find((x) => x.id === chosen[0])?.name : `${chosen.length} ${label.toLowerCase()}`}<ChevronDown className="i" /></>}>
-      {() => (
-        <>
-          {all.length > 1 && <MenuItem name={every} checked={!chosen.length} onPick={() => set([])} />}
-          {all.map((x) => { const held = chosen.includes(x.id); return <MenuItem key={x.id} name={x.name} checked={held} onPick={() => { const next = toggle(chosen, x.id); set(next.length === all.length ? [] : next); }} />; })}
-        </>
-      )}
-    </Menu>
-  );
-  return (
-    <>
-      {pick("Orchards", `All ${p.orchards.length} orchards`, names, here.orchards, (orchards) => turn({ orchards }))}
-      {years.length > 0 && pick("Years", `All ${years.length} years`, years.map((y) => ({ id: y, name: String(y) })), here.years, (next) => turn({ years: next }))}
-    </>
-  );
-}
-
 /** The person at work, by initials, with a menu to change who is at work. */
 function Person() {
   const p = useApp((s) => s.program);
@@ -140,7 +113,7 @@ function TopBar() {
             </>
           )}
         </Menu>
-        {here.layout === "A" ? <ViewLine /> : here.layout === "B" ? <Scope /> : null}
+        {here.layout === "A" && <ViewLine />}
       </div>
       {here.layout === "A" && <nav className="places" aria-label="Places">
         {!project && PLACES.map((x) => <button type="button" key={x} className="place" aria-disabled data-why="Open a project first" data-tip={x}>{x}</button>)}

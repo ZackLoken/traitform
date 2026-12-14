@@ -13,6 +13,7 @@ import { HereBeside, type Tab, useTabs } from "./beside";
 import type { Here, To } from "./here";
 import { pagesOf, PLACES, rowOf } from "./places";
 import { go, useApp } from "./store";
+import { ViewLine } from "./View";
 
 /** A thing that stands under a row of the tree: its name, where it opens, what it is, how many it holds, and what stands under it. */
 interface Thing { key: string; name: string; to: To; of?: Ref; n?: number; kids?: () => Thing[] }
@@ -167,10 +168,11 @@ function Tree() {
   );
 }
 
-/** The left column of layout B: the tree, and under it the properties of what is in hand, or the layers while an image is in front. */
+/** The left column of layout B: the view line at its head, the tree that follows it, and under it the properties of what is in hand, or the layers while an image is in front. */
 export function TreeSide() {
   return (
     <div className="tree-side">
+      <div className="tree-view"><ViewLine /></div>
       <Tree />
       <div className="tree-props" ref={(el) => { if (useTabs.getState().props !== el) useTabs.setState({ props: el }); }} />
     </div>
