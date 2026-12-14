@@ -101,10 +101,10 @@ function Bar<T>({ p, here, kind, all, shown, chips, c, carry, by, rowsOf, onAll 
         />
         {open && hits.length > 0 && <Hits at={input.current} hits={hits} onPick={choose} />}
       </span>
-      {(chips.length > 0 || carry) && <span className="soft filter-n">{`${count(shown.length)} of ${several(all.length, kind.one)}`}</span>}
+      {(chips.length > 0 || carry) && <span className="soft filter-n">{`${count(shown.length)} of ${counted(kind, all.length)}`}</span>}
       <Command name="Clear filter" look="small" />
       {onAll && (chips.length > 0 || carry) && shown.length > 0 && <button type="button" className="chip" onClick={() => onAll.run(shown)}>{`${onAll.name}, ${count(shown.length)}`}</button>}
-      {back && <span className="filter-none"><span>{`None match. Without ${back.name}, ${several(back.n, kind.one)}`}</span><button type="button" className="chip" onClick={back.drop}>Remove</button></span>}
+      {back && <span className="filter-none"><span>{`None match. Without ${back.name}, ${counted(kind, back.n)}`}</span><button type="button" className="chip" onClick={back.drop}>Remove</button></span>}
     </div>
   );
 }
@@ -130,3 +130,5 @@ function Hits<T>({ at, hits, onPick }: { at: HTMLElement | null; hits: { f: Fiel
     document.body,
   );
 }
+/** A number of a kind's rows, with the word for one or several. */
+const counted = <T,>(kind: Kind<T>, n: number): string => `${count(n)} ${n === 1 ? kind.one : kind.many}`;

@@ -155,7 +155,7 @@ export function subjects(p: Program, _: Here, v: View): State[] {
         st(twin ? "Subject/same_name" : "Subject/one", { name: twin ? [s.name, index(p).crop.get(s.crop)?.name ?? ""] : s.name }, { on, title: true, go }),
         ...when(shapesIn(p, s).some(([x]) => x === "whole image"), "Subject/the whole image", {}, { on, title: true }),
         ...s.values.flatMap((x, i) => [
-          st("Subject/a value no label holds", { n: own.reduce((n, l) => n + labelsIn(p, l).by[i], 0) }, { on: ref("page", x.id), title: true, go: { page: "annotate/labels", find: x.name, subject: s.id } }),
+          st("Subject/a value no label holds", { n: own.reduce((n, l) => n + labelsIn(p, l).by[i], 0) }, { on: ref("page", x.id), title: true, go: { page: "annotate/labels", filter: [`subject:${s.id}`, `value:${s.id}/${i}`] } }),
           ...when(x.renamed, "Subject/changed", { date: day(x.renamed?.on ?? TODAY) }, { on: ref("page", x.id) }),
         ]),
       ];
@@ -177,8 +177,8 @@ export function labels(p: Program, _: Here, v: View): State[] {
     ...when(own.length > 1, "Completed/many", { n: completedOnce(p, own) }, { tip: "Each image once, completed where every labeling that holds it is completed" }),
     ...when(both, "Review/how often two people agree", { n: [Math.round((same / Math.max(1, both)) * 100), both] }),
     ...when(own.length === 1 || p.people.length === 1 ? own.length : 0, "Labeling time/one", { n: Math.round((shown / Math.max(1, seconds)) * 3600) }), ...when(own.length > 1 && p.people.length > 1, "Labeling time/many", { n: Math.round((shown / Math.max(1, seconds)) * 3600) }),
-    ...many(own.reduce((n, l) => n + unreviewed(p, l), 0), "Label/made by the agent and not reviewed", { go: { page: "annotate/labels", find: "Agent" } }),
-    ...many(away.reduce((n, l) => n + labelsIn(p, l).n, 0), "Label/not_found", { go: toLost }), ...many(own.reduce((n, l) => n + l.strange, 0), "Label/file from another tool does not fit", { go: { page: "annotate/labels", find: "no image" } }),
+    ...many(own.reduce((n, l) => n + unreviewed(p, l), 0), "Label/made by the agent and not reviewed", { go: { page: "annotate/labels", filter: ["made:agent"] } }),
+    ...many(away.reduce((n, l) => n + labelsIn(p, l).n, 0), "Label/not_found", { go: toLost }), ...many(own.reduce((n, l) => n + l.strange, 0), "Label/file from another tool does not fit", { go: { page: "annotate/labels", filter: ["problem:strange"] } }),
     ...own.flatMap((l) => when(l.versions.length > 1, "Label history/many", { n: l.versions.length }, { on: ref("labeling", l.id), go: { page: "compare", of: `labeling:${l.id}/1`, at: `labeling:${l.id}/${l.versions.length}` } })),
   ];
 }

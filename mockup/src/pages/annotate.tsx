@@ -2,12 +2,14 @@
 
 
 import { turn } from "../app/store";
+import { LABELS } from "../app/filter";
+import { useFilter } from "../ui/Filter";
 import { openWaiting } from "../canvas/view";
 
 import { Picture } from "../draw/Picture";
 import { day, heldBy, imageId, index, type Labeling, labelsIn, nameOf, personName, ref, type Subject, unreviewed, type Waiting, whereOf, isWhole, shapesIn, SHAPES, manyOf } from "../program";
 import { labelingsIn, ofPage, ofThing, stepToSubject, queueInView, inView } from "../states";
-import { Bar, Filtered, Head, List, needsFirst, Panel, Row, useHand, Gallery, Docked } from "../ui/parts";
+import { Bar, Head, List, needsFirst, Panel, Row, useHand, Gallery, Docked } from "../ui/parts";
 import { Command, Link, Name, Says, Shot, Who } from "../ui/said";
 import { count, several } from "../words";
 
@@ -75,13 +77,15 @@ export function Subjects() {
 
 /** The labelings in view, the newest first. */
 export function Labels() {
-  const { p, here, v, states } = useAll();
-  const every = [...labelingsIn(p, v)].sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : 0));
-  const value = here.subject && here.find ? index(p).subject.get(here.subject)?.values.findIndex((x) => x.name === here.find) : undefined;
-  const all = needsFirst(every.filter((l) => (!here.subject || l.subject === here.subject) && (here.find !== "Agent" || l.byAgent.length > 0) && (here.find !== "no image" || l.strange > 0)), states, (l) => ref("labeling", l.id));
+  const { p, here, states } = useAll();
+  const filter = useFilter(p, here, LABELS, (w) => [...labelingsIn(p, w)].sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : 0)));
+  const values = here.filter.filter((x) => x.startsWith("value:"));
+  const value = values.length === 1 ? Number(values[0].slice(values[0].lastIndexOf("/") + 1)) : undefined;
+  const valueName = values.length === 1 ? LABELS.fields.find((f) => f.id === "value")?.say(p, values[0].slice(6)) : undefined;
+  const all = needsFirst(filter.shown, states, (l) => ref("labeling", l.id));
   const l = all.find((x) => x.id === here.of) ?? all[0];
   useHand(l ? ref("labeling", l.id) : null);
-  if (!every.length) return <Empty states={ofPage(states)} next={p.subjects.length && p.captures.length ? undefined : stepToSubject(p)} />;
+  if (!filter.all.length) return <Empty states={ofPage(states)} next={p.subjects.length && p.captures.length ? undefined : stepToSubject(p)} />;
   const s = l && index(p).subject.get(l.subject);
   const c = l && index(p).capture.get(l.capture);
   const people = new Map<string, number>();
@@ -89,10 +93,11 @@ export function Labels() {
   return (
     <div className="two">
       <div className="col">
-        <Head states={states} at={(x) => x.go?.find === here.find && !!here.find}><Filtered /></Head>
+        <Head states={states} at={(x) => !!here.filter.length && (x.go?.filter ?? []).join() === here.filter.join()} />
+        {filter.bar}
         <List<Labeling> label="Labels" first="Subject" rows={all} refOf={(x) => ref("labeling", x.id)} states={states} hand={l?.id} before={[{ name: " ", w: 10, get: (x) => <i className="mark" style={{ background: index(p).subject.get(x.subject)?.color }} /> }]} columns={[
           { name: "Completed", head: <span data-tip="Images of this labeling">Completed</span>, get: (x) => <span className="with-bar"><Bar share={x.completed / heldBy(p, x).length} /><i>{`${count(x.completed)} of ${count(heldBy(p, x).length)}`}</i></span> }, { name: "By", get: (x) => <Who id={x.by} /> },
-          { name: value !== undefined && value >= 0 ? (here.find as string) : "Labels", n: true, get: (x: Labeling) => count(value !== undefined && value >= 0 ? labelsIn(p, x).by[value] : labelsIn(p, x).n) }, { name: "Not reviewed", n: true, get: (x) => (x.byAgent.length ? <Link to={{ page: "annotate/queue" }}>{count(unreviewed(p, x))}</Link> : "") },
+          { name: valueName ?? "Labels", n: true, get: (x: Labeling) => count(value !== undefined ? labelsIn(p, x).by[value] : labelsIn(p, x).n) }, { name: "Not reviewed", n: true, get: (x) => (x.byAgent.length ? <Link to={{ page: "annotate/queue" }}>{count(unreviewed(p, x))}</Link> : "") },
         ]} />
       </div>
       {l && s && c && (

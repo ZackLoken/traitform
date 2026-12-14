@@ -4,6 +4,8 @@ import { behind } from "../commands/do";
 import { ChevronDown } from "lucide-react";
 
 import { turn } from "../app/store";
+import { PREDICTIONS } from "../app/filter";
+import { useFilter } from "../ui/Filter";
 import { chooseRead } from "../app/work";
 import { Picture } from "../draw/Picture";
 import { type Capture, choicesFor, day, isChanged, readChoicesFor, finds, foundIn, type Image, imageOf, index, type Inference, learnsBy, learnsOf, type Model, modelName, noise, orchardName, PACE, type Program, ref, seedOf, seenOn, sidesOf, standingOf, type Subject, trainable, whereOf, wholeValue, foundBy, methodNow, toldOn } from "../program";
@@ -127,9 +129,11 @@ export function NewInference() {
 /** The predictions of the inference runs in view. */
 export function Predictions() {
   const { p, here, v, states } = useAll();
-  const rows = needsFirst(passesIn(p, v).sort((a, b) => (a.on < b.on ? 1 : -1)), states, (x) => ref("inference", x.id));
+  const filter = useFilter(p, here, PREDICTIONS, (w) => passesIn(p, w));
+  const rows = needsFirst([...filter.shown].sort((a, b) => (a.on < b.on ? 1 : -1)), states, (x) => ref("inference", x.id));
   const x = rows.find((y) => y.id === here.of) ?? rows[0];
   useHand(x ? ref("inference", x.id) : null);
+  if (!x && filter.narrows) return <div className="col"><Head states={states} />{filter.bar}</div>;
   if (!x) return <Empty states={ofPage(states)} next={p.models.length || trainable(p).length ? undefined : stepToModel(p)} />;
   const m = index(p).model.get(x.model) as Model;
   const s = index(p).subject.get(m.subject) as Subject;
@@ -139,6 +143,7 @@ export function Predictions() {
     <div className="two even">
       <div className="col">
         <Head states={states} />
+        {filter.bar}
         <List<Inference> label="Predictions" first="Inference run" rows={rows} refOf={(y) => ref("inference", y.id)} states={states} hand={x.id} columns={[{ name: "Dates", n: true, get: (y) => y.captures.length }, { name: "Predictions", n: true, get: (y) => count(foundIn(p, y.id).shapes) }, { name: "Per image", n: true, get: (y) => { const f = foundIn(p, y.id); return f.images ? (f.shapes / f.images).toFixed(1) : ""; } }]} />
       </div>
       <div className="col panel-col">

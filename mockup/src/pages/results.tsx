@@ -4,6 +4,8 @@ import { useMemo } from "react";
 import { X } from "lucide-react";
 import type { Here } from "../app/here";
 import { NO_VIEW } from "../app/here";
+import { SELECTIONS } from "../app/filter";
+import { useFilter } from "../ui/Filter";
 import { go, turn, useApp } from "../app/store";
 import { behind } from "../commands/do";
 import { Axis, endsOf, hasNames, namesOf, painter, Plants, sayAt, Scatter, Share, spanFor, Spread } from "../draw/charts";
@@ -189,7 +191,7 @@ function Made({ p, t }: { p: Program; t: Trait }) {
         {t.of.map((id) => <div key={id} className="row"><Name of={ref("result", id)} /></div>)}
         {model && <div className="row"><Name of={ref("model", model.id)} /></div>}
         {model?.run && <div className="row"><Name of={ref("run", model.run)} /></div>}
-        {t.subject && <div className="row"><Link to={{ page: "annotate/labels", subject: t.subject }}>Labels</Link></div>}
+        {t.subject && <div className="row"><Link to={{ page: "annotate/labels", filter: [`subject:${t.subject}`] }}>Labels</Link></div>}
         {scene && <div className="row"><Link to={{ page: "home/images", by: "capture" }}>{several(p.captures.filter((c) => c.scene === scene && cropOn(p, c) === t.crop).length, "capture")}</Link></div>}
       </section>
       {out.length > 0 && <section className="chain"><h3>Used by</h3>{out.map((r) => <div key={`${r.kind}${r.id}`} className="row"><Name of={r} /></div>)}</section>}
@@ -241,18 +243,20 @@ const MARK = { Keep: "good", Cross: "cross", Drop: "faint" };
 /** The plants selected in view, with why each was. */
 export function Selections() {
   const { p, here, v, states } = useAll();
-  const own = p.selections.filter((z) => inView(p, v, ref("selection", z.id)));
+  const filter = useFilter(p, here, SELECTIONS, (w) => p.selections.filter((z) => inView(p, w, ref("selection", z.id))));
+  const own = filter.shown;
   const first = own.find((z) => z.id === here.of) ?? own[0];
   const crops = [...new Set(own.map((z) => index(p).plant.get(z.plant)?.crop ?? ""))];
   const leads = crops.flatMap((c) => { const id = own.find((z) => index(p).plant.get(z.plant)?.crop === c)?.trait; const lead = index(p).trait.get(id ?? ""); return lead ? [{ crop: c, lead }] : []; });
   useHand(first ? ref("plant", here.at ?? first.plant) : null);
-  if (!own.length || !leads.length) {
+  if (!filter.all.length) {
     const measured = p.traits.find((t) => measuredIn(p, t, v) > 0);
     return <Empty states={ofPage(states)} next={measured ? null : undefined}>{measured && <div><p>Select plants in Results to keep or drop them</p><button type="button" className="cmd main" data-to="results/trait" onClick={() => go({ page: "results/trait", of: measured.id })}><span>{`Open ${measured.name}`}</span></button></div>}</Empty>;
   }
   return (
     <div className="col">
       <Head states={states} />
+      {filter.bar}
       {leads.map((x) => <CropSelections key={x.crop} crop={x.crop} lead={x.lead} own={own} named={leads.length > 1} />)}
     </div>
   );
@@ -313,7 +317,7 @@ export function Exports() {
           {(() => { const m = t && methodNow(p, t.id); const model = m?.model ? index(p).model.get(m.model) : undefined; const read = t ? readOfYear(p, t.id, Math.max(...x.years)) : undefined; return <>
             {model && <Row name="Model"><Name of={ref("model", model.id)} /></Row>}
             {read && <Row name="Predictions"><Link to={{ page: "inference/predictions", of: read.id }}>{nameOf(p, ref("inference", read.id))}</Link></Row>}
-            {t?.subject && <Row name="Labels"><Link to={{ page: "annotate/labels", subject: t.subject }}>{nameOf(p, ref("subject", t.subject))}</Link></Row>}
+            {t?.subject && <Row name="Labels"><Link to={{ page: "annotate/labels", filter: [`subject:${t.subject}`] }}>{nameOf(p, ref("subject", t.subject))}</Link></Row>}
           </>; })()}
         </Panel>
       )}

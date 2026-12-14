@@ -1,6 +1,7 @@
 /** The one filter: the fields each kind of list offers, the chips a page holds in its address, and what they keep. A field of a ladder is a pick on the view; any other field narrows the list on its page. */
-import { day, imageAt, imageId, index, nameOf, orchardName, personName, type ImageNote, type Plant, type Program, ref, whereOf } from "../program";
-import { lost, unshot, type View } from "../states";
+import { day, imageAt, imageId, index, type Inference, type Labeling, labelsIn, type Model, nameOf, orchardName, personName, type ImageNote, type Plant, type Program, ref, type Run, type Selection, type Sweep, unreviewed, whereOf } from "../program";
+import { upper } from "../words";
+import { inView, labelingsIn, lost, unshot, type View } from "../states";
 import type { Here, Level } from "./here";
 
 /** A value of a field, with how many of the rows have it. */
@@ -113,9 +114,78 @@ export const IMAGES_KIND: Kind<string> = {
   ],
 };
 
+
+/** The month of a day, as a field's value: `yyyy-mm`. */
+const monthOf = (on: string): string => on.slice(0, 7);
+/** A month in words. */
+const sayMonth = (_: Program, ym: string): string => new Date(`${ym}-01T12:00:00`).toLocaleString("en-US", { month: "long", year: "numeric" });
+/** The person a thing was made by, as a field's value. */
+const byField = <T extends { by: string }>(name: string): Field<T> => ({ id: "by", name, of: (_, x) => [x.by], say: personName });
+
+/** The fields of labels: a subject's labels on one capture, as the design's table of fields lists them for labels, proposals and predictions. */
+export const LABELS: Kind<Labeling> = {
+  id: "labels", one: "set of labels", many: "sets of labels", carried: true,
+  rows: (p, v) => labelingsIn(p, v),
+  plantsOf: (p, l) => index(p).capture.get(l.capture)?.plants ?? [],
+  fields: [
+    { id: "subject", name: "Subject", of: (_, l) => [l.subject], say: named("subject") },
+    { id: "value", name: "Class or level", of: (p, l) => labelsIn(p, l).by.flatMap((n, i) => (n ? [`${l.subject}/${i}`] : [])), say: (p, id) => index(p).subject.get(id.slice(0, id.lastIndexOf("/")))?.values[Number(id.slice(id.lastIndexOf("/") + 1))]?.name ?? id },
+    { id: "made", name: "Made by", of: (_, l) => [l.by, ...(l.byAgent.length ? ["agent"] : [])], say: personName },
+    { id: "reviewed", name: "Reviewed", of: (p, l) => [unreviewed(p, l) ? "no" : "yes"], say: (_, id) => (id === "yes" ? "Reviewed" : "Not reviewed") },
+    { id: "date", name: "Capture date", level: "dates", of: (_, l) => [l.capture], say: (p, id) => { const k = index(p).capture.get(id); return k ? `${day(k.day)}, ${orchardName(p, k.orchard)}` : id; } },
+    { id: "problem", name: "Problem", of: (_, l) => (l.strange ? ["strange"] : []), say: () => "Table rows that match no image" },
+  ],
+};
+
+/** The fields shared by training runs, sweeps and models: trait, subject, task, state, date and person. */
+const trainedFields = <T extends { trait: string; subject: string; by: string; on: string }>(task: (x: T) => string[], state: (x: T) => string[]): Field<T>[] => [
+  { id: "trait", name: "Trait", of: (_, x) => [x.trait], say: named("trait") },
+  { id: "subject", name: "Subject", of: (_, x) => [x.subject], say: named("subject") },
+  { id: "task", name: "Task", of: (_, x) => task(x), say: (_, id) => upper(id) },
+  { id: "state", name: "State", of: (_, x) => state(x), say: (_, id) => upper(id) },
+  { id: "month", name: "Date", of: (_, x) => [monthOf(x.on)], say: sayMonth },
+  byField<T>("Person"),
+];
+/** The fields of training runs and sweeps. */
+export const RUNS: Kind<Run | Sweep> = {
+  id: "runs", one: "training run", many: "training runs",
+  rows: (p, v) => [...p.runs.filter((r) => inView(p, v, ref("run", r.id))), ...p.sweeps.filter((w) => inView(p, v, ref("sweep", w.id)))],
+  fields: trainedFields<Run | Sweep>((x) => ("task" in x ? [x.task] : []), (x) => ("state" in x ? [x.state] : [])),
+};
+/** The fields of models. */
+export const MODELS: Kind<Model> = {
+  id: "models", one: "model", many: "models",
+  rows: (p, v) => p.models.filter((m) => inView(p, v, ref("model", m.id))),
+  fields: trainedFields<Model>((m) => [m.task], (m) => [m.inUse ? "in use" : m.state === "here" ? "not in use" : m.state]),
+};
+/** The fields of predictions: an inference run's predictions, by subject, the model that made them and their capture dates. */
+export const PREDICTIONS: Kind<Inference> = {
+  id: "predictions", one: "inference run", many: "inference runs",
+  rows: (p, v) => p.inferences.filter((x) => inView(p, v, ref("inference", x.id))),
+  fields: [
+    { id: "subject", name: "Subject", of: (p, x) => { const m = index(p).model.get(x.model); return m ? [m.subject] : []; }, say: named("subject") },
+    { id: "model", name: "Made by", of: (_, x) => [x.model], say: named("model") },
+    { id: "date", name: "Capture date", level: "dates", of: (_, x) => x.captures, say: (p, id) => { const k = index(p).capture.get(id); return k ? `${day(k.day)}, ${orchardName(p, k.orchard)}` : id; } },
+    byField<Inference>("Person"),
+  ],
+};
+/** The fields of selections: the plants kept, crossed or dropped, as the design's table of fields lists them for results and selections. */
+export const SELECTIONS: Kind<Selection> = {
+  id: "selections", one: "selection", many: "selections", carries: true, carried: true,
+  rows: (p, v) => p.selections.filter((z) => inView(p, v, ref("plant", z.plant))),
+  plantsOf: (_, z) => [z.plant],
+  fields: [
+    { id: "trait", name: "Trait", of: (_, z) => [z.trait], say: named("trait") },
+    { id: "mark", name: "Mark", of: (_, z) => [z.mark], say: (_, id) => id },
+    { id: "accession", name: "Accession", level: "accessions", of: (p, z) => { const a = index(p).plant.get(z.plant)?.accession; return a ? [a] : []; }, say: named("accession") },
+    { id: "family", name: "Family", level: "families", of: (p, z) => { const a = index(p).plant.get(z.plant)?.accession; const f = a ? index(p).accession.get(a)?.family : null; return f ? [f] : []; }, say: named("family") },
+    byField<Selection>("Person"),
+  ],
+};
+
 /** The kind of list each page's filter is of. */
 export const KIND_OF: Record<string, Kind<unknown>> = {
-  "home/orchards": PLANTS , "home/orchard": PLANTS , "home/images": IMAGES_KIND , "annotate/image": IMAGES_KIND ,
+  "home/orchards": PLANTS, "home/orchard": PLANTS, "home/images": IMAGES_KIND, "annotate/image": IMAGES_KIND, "annotate/labels": LABELS, "training/runs": RUNS, "training/models": MODELS, "inference/predictions": PREDICTIONS, "results/selections": SELECTIONS,
 };
 
 /** What a page's filter keeps of some rows: its chips of the kind's fields that narrow, the plants it carries where the kind takes a carried filter, and the rows that meet both. */

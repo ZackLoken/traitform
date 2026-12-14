@@ -5,11 +5,13 @@ import { ChevronDown } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 
 import { go, turn } from "../app/store";
+import { MODELS, RUNS } from "../app/filter";
+import { useFilter } from "../ui/Filter";
 import { Curve, Trials } from "../draw/charts";
 import { Field, SIDE_HUES } from "../draw/Field";
 import { Mark, Picture, colorOf, sizeOf } from "../draw/Picture";
 import { MEASURE, boxesAndPolygons, methodNow, personName, imageAt, keypointsOff, scaleOf, type Choice, choicesFor, type Trait, wayFor, countSides, day, finds, freeMemory, imageId, imageOf, index, isChanged, isJudged, isSweeping, type Learns, learnsBy, learnsOf, memoryOf, minutesFor, type Model, nameOf, noise, nowOf, once, orchardName, type Program, ref, rightOn, type Run, seedOf, shapesOn, type Side, sideOf, SIDES, sidesOf, judged, type Subject, subjectName, type Sweep, type Task, trainable, VARIED, whereOf, wholeValue, type Wrong, wrongOf, foundBy, sideFilter, type Ref, toldOn } from "../program";
-import { neverSaw, ofPage, ofThing, type State, taught, stepToModel, inView } from "../states";
+import { neverSaw, ofPage, ofThing, type State, taught, stepToModel } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Bar, Big, Head, List, needsFirst, Panel, Row, Sized, useHand } from "../ui/parts";
 import { Link, Name, Needs, Says, Shot, Who, TraitOf, Command } from "../ui/said";
@@ -43,15 +45,18 @@ const learned = (p: Program, r: Run): number => countSides(sidesOf(p, learnsOf(r
 
 /** The training runs and sweeps, the going ones first. */
 export function Runs() {
-  const { p, here, states, v } = useAll();
-  const rows = useMemo(() => needsFirst([...p.runs.filter((r) => inView(p, v, ref("run", r.id))), ...p.sweeps.filter((w) => inView(p, v, ref("sweep", w.id)))].sort((a, b) => (+(isSweep(b) ? isSweeping(b) : isGoing(b)) - +(isSweep(a) ? isSweeping(a) : isGoing(a)) || (a.on < b.on ? 1 : -1))), states, refFor), [p, states]);
+  const { p, here, states } = useAll();
+  const filter = useFilter(p, here, RUNS, (w) => RUNS.rows(p, w));
+  const rows = useMemo(() => needsFirst([...filter.shown].sort((a, b) => (+(isSweep(b) ? isSweeping(b) : isGoing(b)) - +(isSweep(a) ? isSweeping(a) : isGoing(a)) || (a.on < b.on ? 1 : -1))), states, refFor), [filter.shown, states]);
   const x = rows.find((r) => r.id === here.of) ?? rows[0];
   useHand(x ? refFor(x) : null);
+  if (!x && filter.narrows) return <div className="col"><Head states={states} />{filter.bar}</div>;
   if (!x) return <Empty states={ofPage(states).filter((s) => s.key === "Training run/none")} next={trainable(p).length ? undefined : stepToModel(p)}>{ofPage(states).filter((s) => s.key !== "Training run/none").map((s) => <p key={s.key}><Says s={s} plain /></p>)}</Empty>;
   return (
     <div className="two">
       <div className="col">
         <Head states={states} />
+        {filter.bar}
         {new Set(rows.filter((r) => !isSweep(r)).map((r) => (r as Run).task)).size > 1 && <p className="soft note-in">{MIXED}</p>}
         <List<Tried> label="Run" rows={rows} refOf={refFor} states={states} hand={x.id} columns={[
           { name: "Trait", get: (r) => <TraitOf id={r.trait} /> }, { name: "Task", get: (r) => (isSweep(r) ? "" : upper(r.task)) }, { name: "Score", get: (r) => ((isSweep(r) ? !r.trials.length : !r.curve.length) ? "" : <span className="with-bar" data-tip={isSweep(r) ? undefined : MEASURE[r.task]}><Bar share={bestOf(r)} /><i>{bestOf(r).toFixed(2)}</i></span>) },
@@ -279,10 +284,12 @@ export function peopleAgree(p: Program, subject: string): number | null {
 
 /** The models, the one in use first. */
 export function Models() {
-  const { p, here, states, v } = useAll();
-  const rows = needsFirst(p.models.filter((m) => inView(p, v, ref("model", m.id))).sort((a, b) => +b.inUse - +a.inUse || (a.subject < b.subject ? -1 : a.subject > b.subject ? 1 : b.n - a.n)), states, (m) => ref("model", m.id));
+  const { p, here, states } = useAll();
+  const models = useFilter(p, here, MODELS, (w) => MODELS.rows(p, w));
+  const rows = needsFirst([...models.shown].sort((a, b) => +b.inUse - +a.inUse || (a.subject < b.subject ? -1 : a.subject > b.subject ? 1 : b.n - a.n)), states, (m) => ref("model", m.id));
   const m = rows.find((x) => x.id === here.of) ?? rows[0];
   useHand(m ? ref("model", m.id) : null);
+  if (!m && models.narrows) return <div className="col"><Head states={states} />{models.bar}</div>;
   if (!m) return <Empty states={ofPage(states)} next={trainable(p).length ? undefined : stepToModel(p)} />;
   const s = index(p).subject.get(m.subject) as Subject;
   const worst = m.state === "here" ? wrongOf(p, m).filter((x) => x.seen)[0] : undefined;
@@ -290,6 +297,7 @@ export function Models() {
     <div className="two">
       <div className="col">
         <Head states={states} />
+        {models.bar}
         {new Set(rows.map((x) => x.task)).size > 1 && <p className="soft note-in">{MIXED}</p>}
         <List<Model> label="Model" tall={52} rows={rows} refOf={(x) => ref("model", x.id)} states={states} hand={m.id} columns={[
           { name: "Trait", get: (x) => <TraitOf id={x.trait} /> }, { name: "Task", get: (x) => upper(x.task) }, { name: "Score", get: (x) => <span className="with-bar" data-tip={MEASURE[x.task]}><Bar share={x.score} /><i>{x.score.toFixed(2)}</i></span> }, { name: "Trained on", n: true, get: (x) => { const r = index(p).run.get(x.run ?? ""); return r ? count(learned(p, r)) : ""; } }, { name: "In use", get: (x) => (x.inUse ? "Yes" : "") }, { name: "Evaluation", get: (x) => <ModelTrust p={p} m={x} /> },
