@@ -2,17 +2,19 @@
 import { later, TODAY } from "./dates";
 import type { CropName, Names } from "./names";
 import { noise, seedOf } from "./rand";
-import type { Accession, Crop, Family, Orchard, Plant } from "./types";
+import type { Accession, Crop, Family, Farm, Orchard, Plant } from "./types";
 
 /** An orchard to be planted: its crops with the rows each fills, and the accessions that stand in it. */
 export interface Planting {
-  name: string; rows: number; perRow: number; apart: [number, number]; blocks: number; planted: number;
+  name: string; farm: string; rows: number; perRow: number; apart: [number, number]; blocks: number; planted: number;
   crops: { crop: string; rows: number; accessions: number; shared?: number; seedlings?: boolean }[];
   trials: number; empty: number; dead: number; doubled?: number;
 }
 
 export interface Field { crops: Crop[]; orchards: Orchard[]; families: Family[]; accessions: Accession[]; plants: Plant[] }
 
+/** The farms of the names given, in order. */
+export const farmsOf = (named: string[]): Farm[] => named.map((name, i) => ({ id: `farm${i + 1}`, name }));
 /** A crop that was found, with its database and whether the field app has it. */
 export const cropOf = ({ id, name }: CropName, database: string | null, inApp: boolean): Crop => ({ id, name, database, inApp, found: true });
 
@@ -76,7 +78,7 @@ export function plantField(names: Names, crops: Crop[], plantings: Planting[], f
       from += part.rows;
     }
     return {
-      id, name: p.name, sits: "", crops: p.crops.map((c) => c.crop), rows: p.rows, perRow: p.perRow, apart: p.apart, blocks: p.blocks, planted: p.planted,
+      id, name: p.name, farm: p.farm, crops: p.crops.map((c) => c.crop), rows: p.rows, perRow: p.perRow, apart: p.apart, blocks: p.blocks, planted: p.planted,
       trials: Array.from({ length: p.trials }, (_, i) => ({ name: `${p.name} ${2024 + i}`, year: 2024 + i })),
       placed: true, listed: true, found: true, map: names.maps[0],
     };

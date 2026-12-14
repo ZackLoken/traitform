@@ -5,7 +5,7 @@ import { go, turn } from "../app/store";
 import { Field } from "../draw/Field";
 import { Picture } from "../draw/Picture";
 import { rematched, type Camera, type Capture, captureYear, type Dataset, day, type Flight, imageAt, imageId, imageOf, type ImageNote, index, nameOf, orchardName, personName, plotName, type Program, type Raster, ref, type Ref, type Sample, whereOf, yearOf, onSide } from "../program";
-import { asksFor, imagesIn, lost, ofPage, ofThing, type State, firstStep } from "../states";
+import { asksFor, imagesIn, lost, ofPage, ofThing, type State, firstStep, inView } from "../states";
 import { Filtered, List, needsFirst, Panel, Row, useHand, Gallery } from "../ui/parts";
 import { Command, Link, Name, Says, Shot } from "../ui/said";
 import { count, several } from "../words";
@@ -44,7 +44,7 @@ export function Images() {
   const only = by === "image" && here.of && capture.has(here.of) ? here.of : undefined;
   const captures = useMemo(() => v.captures.filter((c) => (!dataset || c.dataset === dataset) && (!only || c.id === only)), [v, dataset, only]);
   const rows = useMemo(() => {
-    if (by === "dataset") return needsFirst(p.datasets.filter((d) => v.whole || v.captures.some((c) => c.dataset === d.id) || d.state === "unreadable"), states, (d) => ref("dataset", d.id));
+    if (by === "dataset") return needsFirst(p.datasets.filter((d) => inView(p, v, ref("dataset", d.id))), states, (d) => ref("dataset", d.id));
     if (by === "capture") return needsFirst([...captures].reverse(), states, (c) => ref("capture", c.id));
     if (by === "flight") return p.flights.filter((f) => f.orchards.some((o) => v.ids.has(o)) && v.years.includes(yearOf(f.day)));
     if (by === "camera") return p.cameras.filter((k) => v.captures.some((c) => c.camera === k.id));

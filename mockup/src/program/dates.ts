@@ -21,5 +21,5 @@ export function day(d: Day, year = d.slice(0, 4) !== TODAY.slice(0, 4)): string 
 }
 /** The month and day a season starts on, which names it by the year it ends in. */
 export const SEASON = "12-01";
-/** The year of the season a day falls in. A season starts on the first of November. */
+/** The year of the season a day falls in. A season starts on the first of December. */
 export const seasonOf = (d: Day): number => yearOf(d) + (d.slice(5) >= SEASON ? 1 : 0);

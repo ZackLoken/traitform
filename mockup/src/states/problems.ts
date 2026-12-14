@@ -1,5 +1,7 @@
 /** The problems of a program and the notifications. */
 import type { To } from "../app/here";
+import { type Here } from "../app/here";
+import { NO_VIEW } from "../app/here";
 import { cellOf } from "../design";
 import { day, index, once, pageOf, type Program, resultOf, yearsOf } from "../program";
 import { exports, inferences, models, runs } from "./work";
@@ -10,14 +12,13 @@ import { st, type State, viewOf, when } from "./state";
 export const problemsOf = (p: Program): State[] =>
   once(p, "problems", () => {
     if (!p.open) return [];
-    const here = { page: "project/images", orchards: [], years: [], panes: [], version: 3, layout: "A", program: p.id, theme: "dark", photos: "all" } as const;
-    const all = { ...here, orchards: [] as string[], years: [] as number[], panes: [] as string[] };
+    const all: Here = { ...NO_VIEW, page: "project/images", panes: [], version: 3, layout: "A", program: p.id, theme: "dark", photos: "all" };
     const v = viewOf(p, all);
     const away = p.datasets.filter((d) => d.state === "no drive");
     const waits = p.traits.filter((t) => p.captures.some((c) => away.some((d) => d.id === c.dataset) && index(p).subject.get(t.subject ?? "")?.scene === c.scene)).flatMap((t) => yearsOf(p).filter((y) => resultOf(p, t.id, y).measured)).length;
     const told: [(State | undefined)[], To][] = [
-      [settings(p), { page: "project/settings" }], [images(p, all, v), { page: "project/images" }], [orchards(p, all, v), { page: "project/orchards" }], [traits(p), { page: "project/traits" }],
-      [runs(p), { page: "training/runs" }], [models(p), { page: "training/models" }], [inferences(p, all, v), { page: "inference/runs" }], [exports(p, all, v), { page: "results/exports" }], [files(p), { page: "project/files" }],
+      [settings(p), { page: "project/settings" }], [images(p, all, v), { page: "project/images" }], [orchards(p, all, v), { page: "project/orchards" }], [traits(p, all, v), { page: "project/traits" }],
+      [runs(p, all, v), { page: "training/runs" }], [models(p, all, v), { page: "training/models" }], [inferences(p, all, v), { page: "inference/runs" }], [exports(p, all, v), { page: "results/exports" }], [files(p), { page: "project/files" }],
     ];
     return [
       ...when(away.length, "Problem/one cause that holds up many things", { n: [away.length, waits] }),

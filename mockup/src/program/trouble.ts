@@ -52,12 +52,10 @@ function inTheSystems(p: Program, names: Names): void {
 
 /** The orchards, their plants, and the maps laid over them. */
 function onTheGround(p: Program, names: Names): void {
-  const [lower, upper] = names.orchards.namesakeAt;
   changed(p.orchards, "o1", { changed: "2026-11-02" });
-  changed(p.orchards, "o4", { sits: lower });
   changed(p.orchards, "o6", { placed: false });
-  const twin = { ...p.orchards[3], id: "o7", sits: upper, rows: 6, perRow: 20, blocks: 1, trials: [], planted: 2026, found: false };
-  p.orchards.push(twin, { ...twin, id: "o8", name: names.orchards.unlisted, sits: "", crops: ["nuttree"], rows: 12, perRow: 18, found: true, listed: false });
+  const twin = { ...p.orchards[3], id: "o7", farm: "farm3", rows: 6, perRow: 20, blocks: 1, trials: [], planted: 2026, found: false };
+  p.orchards.push(twin, { ...twin, id: "o8", name: names.orchards.unlisted, crops: ["nuttree"], rows: 12, perRow: 18, found: true, listed: false });
   for (let i = 0; i < 120; i += 1)
     p.plants.push({ id: `o7-${i + 1}`, orchard: "o7", plot: i + 1, row: Math.floor(i / 20), col: i % 20, block: 1, crop: "fruittree", accession: `fruittree-a${(i % 25) + 1}`, nth: 1, of: 1, state: "alive" });
   let left = { gone: 5, none: 14, found: 12 };

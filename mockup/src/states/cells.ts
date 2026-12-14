@@ -1,5 +1,6 @@
 /** Where each state of `program.yaml` is carried in a program, and what fills its words. */
 import type { Here, To } from "../app/here";
+import { NO_VIEW } from "../app/here";
 import { cellOf, PARTS } from "../design";
 import { index, type Program, shownFirst, trainable, whereOf, yearsOf, grows, showing } from "../program";
 import { queueOf, resultOf } from "../program";
@@ -75,7 +76,7 @@ export function carriers(p: Program): Record<string, Carrier | null> {
     const home = p.open ? "project/overview" : "projects";
     for (const to of pane ? [{ page: home, panes: [page] }] : addresses(p, page)) {
       if (!left.size) break;
-      const here: Here = { version: 3, layout: "A", program: p.id, theme: "dark", photos: "all", orchards: [], years: [], panes: [], ...to };
+      const here: Here = { version: 3, layout: "A", program: p.id, theme: "dark", photos: "all", ...NO_VIEW, panes: [], ...to };
       for (const s of statesOn(p, here, pane ? page : to.page))
         if (left.has(s.key) && !(to.page === "annotate/subjects" && s.on?.kind === "subject" && here.of !== s.on.id)) { if (s.go || !cellOf(s.key).opens) left.delete(s.key); if (s.go || !found[s.key]) found[s.key] = { to, fills: s.fills, on: s.on, go: s.go, words: wordsOf(s) }; }
     }

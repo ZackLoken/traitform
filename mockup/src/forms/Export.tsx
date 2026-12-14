@@ -12,6 +12,7 @@ import { labelingsIn, measuredIn, ofThing, statesOn, type View, viewOf, wordsOf 
 import { Asks, Form, Ticks, type Way, Ways } from "../ui/Form";
 import { Command, Name, Says } from "../ui/said";
 import { count, several } from "../words";
+import { NO_VIEW } from "../app/here";
 
 type What = "result" | "labels" | "predictions" | "selections" | "plan" | "project";
 const LAID: Record<What, Way<string>[]> = {
@@ -40,7 +41,7 @@ export function Export() {
   const [named, setYears] = useState<number[] | null>(null);
   const orchards = chosen ?? top.orchards.map((o) => o.id);
   const years = named ?? (fromPage ? [Number(fromPage.slice(5))] : top.years);
-  const v = viewOf(p, { orchards: orchards.length === p.orchards.length ? [] : orchards, years: years.length === yearsOf(p).length ? [] : years });
+  const v = viewOf(p, { ...NO_VIEW, orchards: orchards.length === p.orchards.length ? [] : orchards, years: years.length === yearsOf(p).length ? [] : years });
   const [what, setWhat] = useState<What>(picked.length ? "result" : here.about?.startsWith("plan:") ? "plan" : (FROM_PAGE.find(([page]) => here.page.startsWith(page))?.[1] ?? "result"));
   const [first] = useState(() => new Set(picked));
   const [form, setForm] = useState<string>();

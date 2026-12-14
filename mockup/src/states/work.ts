@@ -1,14 +1,13 @@
 import { pointsCounted } from "../draw/Cloud";
 import { MEANS, several } from "../words";
 import type { Here } from "../app/here";
-import { type Orchard, yearsMeasured, boxedIn, boxesAndPolygons, completedOnce, NOT_COMPLETED, openOf, owedBy, sayTolerance, type Capture, captureYear, countSides, day, foundIn, freeMemory, imageId, type Image, imageOf, index, isClose, itemAt, itemsIn, judged, type Labeling, labelCount, labelingOn, labelsIn, layersOn, methodNow, middle, type Model, modelName, nameOf, offeredIn, orchardName, personName, type Program, queueOf, type Raster, ref, resultOf, scaleOf, shapesOn, shared, sidesOf, standingOf, subjectName, TODAY, touching, type Trait, unreviewed, whereOf, answersOn, askedOf, toldTo, yearOf, yearsOf, cropOn, valueName, grows, isApart, showing, imagesOf, shapesIn, shapeOn, NEEDED, choicesFor, isChanged, learnsBy, memoryOf, oldOf, readOf, staleOf, type Evaluation, finds, nowOf, type Task, type Inference, spansOf, imageAt, trainable } from "../program";
-import { imagesIn, lost, many, misplaced, st, type State, type View, when } from "./state";
+import { type Orchard, yearsMeasured, boxedIn, boxesAndPolygons, completedOnce, NOT_COMPLETED, openOf, owedBy, sayTolerance, type Capture, captureYear, countSides, day, foundIn, freeMemory, imageId, type Image, imageOf, index, isClose, itemAt, itemsIn, judged, type Labeling, labelCount, labelingOn, labelsIn, layersOn, methodNow, middle, type Model, modelName, nameOf, offeredIn, orchardName, personName, type Program, queueOf, type Raster, ref, resultOf, scaleOf, shapesOn, shared, sidesOf, standingOf, subjectName, TODAY, touching, type Trait, unreviewed, whereOf, answersOn, askedOf, toldTo, yearOf, yearsOf, cropOn, valueName, grows, isApart, showing, imagesOf, shapesIn, shapeOn, NEEDED, choicesFor, isChanged, learnsBy, memoryOf, oldOf, readOf, staleOf, type Evaluation, finds, nowOf, type Task, type Inference, spansOf, imageAt, trainable, type Waiting } from "../program";
+import { imagesIn, inView, lost, many, misplaced, st, type State, type View, when } from "./state";
 
 /** The states the pages of the labels, the models and the results show. */
 
-const inView = (p: Program, v: View, id: string): boolean => { const c = index(p).capture.get(id); return !!c && (v.captures.includes(c) || v.maps.includes(c)); };
 /** The labelings of the captures in view. */
-export const labelingsIn = (p: Program, v: View): Labeling[] => p.labelings.filter((l) => inView(p, v, l.capture));
+export const labelingsIn = (p: Program, v: View): Labeling[] => p.labelings.filter((l) => inView(p, v, ref("labeling", l.id)));
 /** The captures among some that are not found. */
 const missing = (p: Program, captures: string[]): Capture[] => lost(p, captures.flatMap((id) => index(p).capture.get(id) ?? []));
 const toLost = { page: "project/images", by: "dataset", find: "not found" };
@@ -22,7 +21,7 @@ export function subjectOn(p: Program, image: Image | null, asked?: string) {
 
 /** The image a person comes to when none is asked for: one with proposals to review, else the first image not completed, else the first image. */
 export function firstImage(p: Program, v: View): string | undefined {
-  const flagged = queueOf(p).find((w) => w.why === "Proposals" && inView(p, v, whereOf(w.image)[0]));
+  const flagged = queueOf(p).find((w) => w.why === "Proposals" && inView(p, v, ref("capture", whereOf(w.image)[0])));
   const all = labelingsIn(p, v);
   const open = all.find((x) => owedBy(p, x).length);
   const l = all[0];
@@ -119,13 +118,15 @@ export function cloud(p: Program, here: Here, v: View): State[] {
   ];
 }
 
+/** The images that wait in the review queue in view: by their place and date, and by their subject's crop. */
+export const queueInView = (p: Program, v: View): Waiting[] => queueOf(p).filter((w) => inView(p, v, ref("image", w.image)) && inView(p, v, ref("subject", w.subject)));
 /** The states of the review queue. */
 export function queue(p: Program, _: Here, v: View): State[] {
-  const all = queueOf(p).filter((w) => inView(p, v, whereOf(w.image)[0]));
-  const sets = p.proposals.filter((q) => inView(p, v, q.capture));
+  const all = queueInView(p, v);
+  const sets = p.proposals.filter((q) => inView(p, v, ref("proposals", q.id)));
   const open = sets.reduce((n, q) => n + offeredIn(p, q.id).open, 0);
   const ruled = sets.reduce((n, q) => n + offeredIn(p, q.id).ruled, 0);
-  const flags = p.flags.filter((f) => inView(p, v, whereOf(f.image)[0]));
+  const flags = p.flags.filter((f) => inView(p, v, ref("capture", whereOf(f.image)[0])));
   const newest = p.models.filter((m) => m.subject === p.queue?.subject && m.run).sort((a, b) => b.n - a.n)[0];
   const built = p.queue && index(p).model.get(p.queue.model);
   const gone = sets.filter((q) => q.removed);
@@ -141,12 +142,13 @@ export function queue(p: Program, _: Here, v: View): State[] {
 }
 
 /** The states of the subjects. */
-export function subjects(p: Program): State[] {
+export function subjects(p: Program, _: Here, v: View): State[] {
+  const own_ = p.subjects.filter((s) => inView(p, v, ref("subject", s.id)));
   return [
-    ...when(!p.subjects.length, "Subject/none"), ...when(p.subjects.length > 1, "Subject/many", { n: p.subjects.length }),
-    ...p.subjects.flatMap((s) => {
+    ...when(!own_.length, "Subject/none"), ...when(own_.length > 1, "Subject/many", { n: own_.length }),
+    ...own_.flatMap((s) => {
       const on = ref("subject", s.id);
-      const twin = shared(p.subjects.map((y) => y.name), s.name);
+      const twin = shared(own_.map((y) => y.name), s.name);
       const own = p.labelings.filter((l) => l.subject === s.id);
       const go = { page: "annotate/subjects", of: s.id };
       return [
@@ -182,12 +184,14 @@ export function labels(p: Program, _: Here, v: View): State[] {
 }
 
 /** The states of the training runs. */
-export function runs(p: Program): State[] {
-  const twinned = new Set(p.runs.filter((r) => p.runs.some((x) => x !== r && x.n === r.n)).map((r) => r.id));
+export function runs(p: Program, _: Here, v: View): State[] {
+  const runs_ = p.runs.filter((r) => inView(p, v, ref("run", r.id)));
+  const sweeps = p.sweeps.filter((w) => inView(p, v, ref("sweep", w.id)));
+  const twinned = new Set(runs_.filter((r) => runs_.some((x) => x !== r && x.n === r.n)).map((r) => r.id));
   return [
-    ...when(!p.runs.length, "Training run/none"), ...when(p.runs.length > 1, "Training run/many", { n: p.runs.length }), ...when(p.sweeps.length > 1, "Sweep/many", { n: p.sweeps.length }),
-    ...when(!p.system.gpu && p.runs.length, "This computer/none"), ...when(p.system.gpu, "This computer/one", { n: [freeMemory(p).toFixed(1), p.system.memory] }),
-    ...p.runs.flatMap((r) => {
+    ...when(!runs_.length, "Training run/none"), ...when(runs_.length > 1, "Training run/many", { n: runs_.length }), ...when(sweeps.length > 1, "Sweep/many", { n: sweeps.length }),
+    ...when(!p.system.gpu && runs_.length, "This computer/none"), ...when(p.system.gpu, "This computer/one", { n: [freeMemory(p).toFixed(1), p.system.memory] }),
+    ...runs_.flatMap((r) => {
       const on = ref("run", r.id);
       return [
         ...when(twinned.has(r.id), "Training run/same_name", { n: String(r.n), name: subjectName(p, r.subject) }, { on, title: true, go: { page: "training/run", of: r.id } }),
@@ -196,7 +200,7 @@ export function runs(p: Program): State[] {
         ...when(r.state === "failed", "Training run/failed", { why: r.why }, { on }), ...when(r.state === "interrupted", "Training run/interrupted", { n: r.epoch }, { on }),
       ];
     }),
-    ...p.sweeps.map((w) => st("Sweep/same_name", { n: String(w.n), name: subjectName(p, w.subject) }, { on: ref("sweep", w.id), title: true, go: { page: "training/run", of: w.id } })),
+    ...sweeps.map((w) => st("Sweep/same_name", { n: String(w.n), name: subjectName(p, w.subject) }, { on: ref("sweep", w.id), title: true, go: { page: "training/run", of: w.id } })),
   ];
 }
 
@@ -264,10 +268,11 @@ export function newRun(p: Program, here: Here): State[] {
 }
 
 /** The states of the models. */
-export function models(p: Program): State[] {
+export function models(p: Program, _: Here, v: View): State[] {
+  const own = p.models.filter((m) => inView(p, v, ref("model", m.id)));
   return [
-    ...when(!p.models.length, "Model/none"), ...when(p.models.length > 1, "Model/many", { n: p.models.length }),
-    ...p.models.flatMap((m) => {
+    ...when(!own.length, "Model/none"), ...when(own.length > 1, "Model/many", { n: own.length }),
+    ...own.flatMap((m) => {
       const on = ref("model", m.id);
       return [
         st("Model/same_name", { n: String(m.n), name: subjectName(p, m.subject) }, { on, title: true, go: { page: "training/model", of: m.id } }),
@@ -299,7 +304,7 @@ export function model(p: Program, here: Here): State[] {
 }
 
 /** The inference runs over images in view. */
-export const passesIn = (p: Program, v: View) => p.inferences.filter((x) => x.captures.some((c) => inView(p, v, c)));
+export const passesIn = (p: Program, v: View) => p.inferences.filter((x) => inView(p, v, ref("inference", x.id)));
 /** The inference run in hand, or the one under way, or the last one. */
 export const latest = (p: Program, v: View, hand?: string) => { const all = passesIn(p, v); return all.find((x) => x.id === hand) ?? all.find((x) => x.state === "running") ?? all[0]; };
 /** The last images a run has read that can be opened. */
@@ -510,6 +515,7 @@ export function compare(p: Program, here: Here): State[] {
 
 /** The states of the exports and of the dialog that exports. */
 export function exports(p: Program, here: Here, v: View): State[] {
+  const sent = p.exports.filter((x) => inView(p, v, ref("export", x.id)));
   const picked = here.ask === "Export" ? p.traits.filter((t) => (here.about ?? "").split(",").includes(`result:${t.id}`)) : [];
   const held = (t: Trait): State[] => {
     const on = ref("result", t.id);
@@ -522,10 +528,10 @@ export function exports(p: Program, here: Here, v: View): State[] {
     ];
   };
   return [
-    ...when(!p.exports.length, "Export/none"), ...when(p.exports.length > 1, "Export/many", { n: p.exports.length }), ...when(p.app && p.people[0] && !p.people[0].maySend, "Person/may not send to the plant database"),
-    ...p.exports.flatMap((x) => {
+    ...when(!sent.length, "Export/none"), ...when(sent.length > 1, "Export/many", { n: sent.length }), ...when(p.app && p.people[0] && !p.people[0].maySend, "Person/may not send to the plant database"),
+    ...sent.flatMap((x) => {
       const on = ref("export", x.id);
-      const twin = shared(p.exports.map((y) => y.name), x.name);
+      const twin = shared(sent.map((y) => y.name), x.name);
       return [
         st(twin ? "Export/same_name" : "Export/one", { name: x.name, date: day(x.on) }, { on, title: true, go: { page: "results/exports", of: x.id } }),
         ...when(x.state === "awaiting", "Export/waits for review on its way to the database", {}, { on }), ...when(x.to === "upload table", "Export/a crop the field app does not have", {}, { on }), ...when(x.state === "accepted", "Export/in the database", { date: day(x.accepted ?? x.on) }, { on }),

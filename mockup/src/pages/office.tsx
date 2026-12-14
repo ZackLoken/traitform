@@ -8,7 +8,7 @@ import { Picture } from "../draw/Picture";
 import {
   asItWas, type CapturePlan, day, ofDate, type Deed, imageId, index, isHere, later, nameOf, personName, type ProjectFile, ref, resultOf, sayValue, type Step, yearOf, yearsMeasured, yearsOf,
 } from "../program";
-import { deedsIn, imagesIn, ofPage, ofThing } from "../states";
+import { deedsIn, imagesIn, ofPage, ofThing, inView } from "../states";
 import { Bar, Filtered, Head, List, needsFirst, Panel, Row, Sized, Table, useHand } from "../ui/parts";
 import { Command, Name, Needs, Says, Who } from "../ui/said";
 import { count, several } from "../words";
@@ -31,7 +31,7 @@ function laid(rows: CapturePlan[], at: (day: string) => number, w: number): { y:
 /** The capture plans of the orchards in view. */
 export function CapturePlans() {
   const { p, here, v, states } = useAll();
-  const rows = needsFirst(p.capturePlans.filter((x) => v.ids.has(x.orchard)), states, (x) => ref("plan", x.id));
+  const rows = needsFirst(p.capturePlans.filter((x) => inView(p, v, ref("plan", x.id))), states, (x) => ref("plan", x.id));
   const x = rows.find((y) => y.id === here.of) ?? rows.find((y) => y.traits.some((t) => !ofDate(p, t))) ?? rows[0];
   useHand(x ? ref("plan", x.id) : null);
   if (!rows.length) return <Empty states={ofPage(states)}>{!p.orchards.length && <div className="none-yet">Add an orchard first<Command name="Add orchard" look="small" /></div>}</Empty>;
@@ -66,8 +66,9 @@ export function CapturePlans() {
 const STEP: Record<Step["state"], typeof Check> = { done: Check, now: CircleDot, next: CircleDashed, skipped: CircleSlash, paused: CirclePause };
 /** The agent's plan with its steps, its instructions and the rules it works under. */
 export function Plan() {
-  const { p, here, states } = useAll();
-  const a = p.agentPlans.find((x) => x.id === here.of) ?? p.agentPlans[0];
+  const { p, here, states, v } = useAll();
+  const plans = p.agentPlans.filter((x) => inView(p, v, ref("agentplan", x.id)));
+  const a = plans.find((x) => x.id === here.of) ?? plans[0];
   const step = a?.steps.find((x) => x.id === here.at);
   const told_ = p.instructions.find((x) => x.id === here.at);
   useHand(step ? ref("page", step.id) : told_ ? ref("instruction", told_.id) : a ? ref("agentplan", a.id) : null);
@@ -88,10 +89,10 @@ export function Plan() {
             <div className="pair"><Command name="Edit step" on={step ? ref("page", step.id) : undefined} /><Command name="Remove step" on={step ? ref("page", step.id) : undefined} /><Command name="Add step" /></div>
             {seen && <Evidence id={seen.id} />}
             {now?.on && !seen && <Section name="Why this step"><div className="row"><Name of={now.on} />{(now.why ?? now.needs) && <span className="soft">{now.why ?? now.needs}</span>}</div></Section>}
-            <Section name="Project memory">{[...p.agentPlans.filter((x) => x !== a && x.steps.every((s) => s.state === "done")).map((x) => <div key={x.id} className="row"><Name of={ref("agentplan", x.id)} /><span className="n">{day(x.on)}</span></div>), ...p.files.filter((f) => f.folder === "Agent").map((f) => <div key={f.id} className="row"><Name of={ref("file", f.id)} /><span className="n">{day(f.on)}</span></div>)]}</Section>
+            <Section name="Project memory">{[...plans.filter((x) => x !== a && x.steps.every((s) => s.state === "done")).map((x) => <div key={x.id} className="row"><Name of={ref("agentplan", x.id)} /><span className="n">{day(x.on)}</span></div>), ...p.files.filter((f) => f.folder === "Agent").map((f) => <div key={f.id} className="row"><Name of={ref("file", f.id)} /><span className="n">{day(f.on)}</span></div>)]}</Section>
             <Section name="Without you"><div className="rule">Propose labels</div><div className="rule">Run inference with the model in use</div><div className="rule">Make notes in its folder</div></Section>
             <Section name="Needs your yes"><div className="rule">Start a training run</div><div className="rule">Export results</div><div className="rule">Remove what was made</div></Section>
-            {p.agentPlans.length > 1 && <Section name={page.filter((s) => s.key === "Agent plan/many").map((s) => <Says key={s.key} s={s} plain />)}>{p.agentPlans.map((x) => <div key={x.id} className={`row ${x === a ? "on" : ""}`}>{ofThing(states, ref("agentplan", x.id)).map((s) => <Says key={s.key} s={s} plain />)}<span className="n">{`${x.steps.filter((s) => ["done", "now", "paused", "skipped"].includes(s.state)).length} of ${x.steps.length}`}</span></div>)}</Section>}
+            {plans.length > 1 && <Section name={page.filter((s) => s.key === "Agent plan/many").map((s) => <Says key={s.key} s={s} plain />)}>{plans.map((x) => <div key={x.id} className={`row ${x === a ? "on" : ""}`}>{ofThing(states, ref("agentplan", x.id)).map((s) => <Says key={s.key} s={s} plain />)}<span className="n">{`${x.steps.filter((s) => ["done", "now", "paused", "skipped"].includes(s.state)).length} of ${x.steps.length}`}</span></div>)}</Section>}
           </>
         ) : <Empty states={page.filter((s) => s.key.startsWith("Agent plan/"))} />}
       </div>

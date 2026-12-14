@@ -5,7 +5,7 @@ import { changed, emptyProgram, grownProject, historyOf, projectNow, largeProgra
 import type { Step } from "./act";
 import { placeOf, settled } from "./places";
 import { type Canvas, type Draft, FRESH } from "../canvas/state";
-import { type Here, homeOf, readHere, type To, writeHere } from "./here";
+import { type Here, homeOf, readHere, type To, writeHere, NO_VIEW } from "./here";
 
 /** How an image is looked at: how far in, and what stands in the middle. */
 export interface Look { fit: "all" | "height" | "width"; zoom: number; x: number; y: number }
@@ -86,7 +86,7 @@ export function openProject(id: string): void {
   if (id === program.open) { go({ page: "project/overview" }); return; }
   const listed = program.projects.map((x) => ({ ...projectNow(program, x), ...(x.id === id ? { opened: program.today } : {}) }));
   keep();
-  const next: Here = { ...here, ...OPENED, project: id === "here" && here.program !== "first" ? undefined : id, page: "project/overview", orchards: [], years: [] };
+  const next: Here = { ...here, ...OPENED, project: id === "here" && here.program !== "first" ? undefined : id, page: "project/overview", ...NO_VIEW };
   const own = made.get(keyOf({ ...here, project: undefined }));
   if (own) made.set(keyOf({ ...here, project: undefined }), { ...own, program: changed(own.program, { projects: listed, people: program.people, me: program.me }) });
   const now = programOf(next);
@@ -169,7 +169,7 @@ export const back = (): void => window.history.back();
 /** Turn one of the mockup's own switches. Another program opens on its own first page. */
 export function change(more: Partial<Pick<Here, "version" | "layout" | "program" | "theme">>): void {
   const { here } = useApp.getState();
-  const next: Here = { ...here, ...more, ...(more.program ? { ...OPENED, page: homeOf(more.program), project: undefined, orchards: [], years: [], panes: [] } : {}) };
+  const next: Here = { ...here, ...more, ...(more.program ? { ...OPENED, page: homeOf(more.program), project: undefined, ...NO_VIEW, panes: [] } : {}) };
   window.history.pushState({ depth: 0 }, "", writeHere(next));
   const now = programOf(next);
   useApp.setState(({ last, wide }) => ({ ...fresh, here: next, ...now, depth: 0, last: more.program ? {} : last, wide: more.program ? (now.program.column ?? PANE) : wide }));

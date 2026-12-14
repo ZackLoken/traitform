@@ -8,7 +8,7 @@ import { behind } from "../commands/do";
 import { Axis, endsOf, hasNames, namesOf, painter, Plants, sayAt, Scatter, Share, spanFor, Spread } from "../draw/charts";
 import { Field, Key, Ramp } from "../draw/Field";
 import { NO_FIELD_VALUE, NOT_IN_TABLE, captureYear, day, ofDate, readOfYear, yearsOf, meanOff, plotsNote, sayOff, levelsOf, methodNow, sayLevel, sayRated, sayTolerance, shareNeeded, type Evaluation, type Export, index, isClose, judged, middle, nameOf, orchardName, personName, type Plant, type PlantValue, plotName, type Program, ref, type Reference, resultOf, sayGap, sayValue, type Selection, standingOf, type Trait, usedBy, yearOf, yearsMeasured, cropOn, grows, plantsFor, runsOf, staleOf } from "../program";
-import { asksFor, lost, measuredIn, missesOf, ofPage, ofThing, type View, viewOf, yearOfResult, firstStep, stepOf } from "../states";
+import { asksFor, lost, measuredIn, missesOf, ofPage, ofThing, type View, yearOfResult, firstStep, stepOf, inView } from "../states";
 import { Bar, type Column, Filtered, Head, List, needsFirst, Panel, Row, Sized, Table, useHand, Docked } from "../ui/parts";
 import { Command, Link, Name, Needs, Says, Who } from "../ui/said";
 import { count, several } from "../words";
@@ -17,8 +17,8 @@ import { coversOf, howOf, imageFor, kindLine, shareOf, Trust, TRUST } from "./tr
 import { capturesOf } from "./inference";
 import { peopleAgree } from "./training";
 
-/** The values of a trait in a year, of the orchards in view. */
-const inView = (p: Program, t: Trait, v: View, year: number): PlantValue[] => resultOf(p, t.id, year).values.filter((x) => v.ids.has(x.plant.orchard));
+/** The values of a trait in a year, of the plants in view. */
+const valuesInView = (p: Program, t: Trait, v: View, year: number): PlantValue[] => resultOf(p, t.id, year).values.filter((x) => v.plantIn(x.plant));
 /** The mean of some numbers, or 0 where there are none. */
 const meanOf = (all: number[]): number => all.reduce((n, x) => n + x, 0) / Math.max(1, all.length);
 
@@ -31,7 +31,7 @@ export function Traits_() {
   const hand = rows.find((t) => t.id === here.of);
   useHand(hand ? ref("result", hand.id) : null);
   if (!rows.some((t) => measuredIn(p, t, v))) return <Empty states={ofPage(states)} next={firstStep(p)}>{firstStep(p) ? null : <div><p>None in the selected orchards and years</p><button type="button" className="cmd main" data-to="results/traits" onClick={() => turn({ orchards: [], years: [] })}><span>Show all of them</span></button></div>}</Empty>;
-  const lines: Yearly_[] = rows.flatMap((t): Yearly_[] => { const years = yearsMeasured(p, t.id, v.years); return years.length ? years.map((year) => { const own = inView(p, t, v, year); return { t, year, own, n: own.filter((x) => x.n !== null).length }; }) : [{ t, year: null, own: [], n: 0 }]; });
+  const lines: Yearly_[] = rows.flatMap((t): Yearly_[] => { const years = yearsMeasured(p, t.id, v.years); return years.length ? years.map((year) => { const own = valuesInView(p, t, v, year); return { t, year, own, n: own.filter((x) => x.n !== null).length }; }) : [{ t, year: null, own: [], n: 0 }]; });
   return (
     <div className="col">
       <Head states={states} />
@@ -92,7 +92,7 @@ export function Result_() {
   const some = here.at?.startsWith("plots:") ? ref("picked", here.at.slice(6)) : null;
   useHand(some ?? (index(p).plant.has(here.at ?? "") ? ref("plant", here.at as string) : index(p).accession.has(here.at ?? "") ? ref("accession", here.at as string) : index(p).family.has(here.at ?? "") ? ref("family", here.at as string) : ref("result", t.id)));
   const year = yearOfResult(p, t, v);
-  const own = useMemo(() => inView(p, t, v, year), [p, t, v, year]);
+  const own = useMemo(() => valuesInView(p, t, v, year), [p, t, v, year]);
   const ways = gathers(p, t);
   const by = ways.find((x) => x === here.by) ?? ways[0];
   const typed = here.find && here.find !== "no value" ? here.find.toLowerCase() : "";
@@ -103,7 +103,6 @@ export function Result_() {
   const picked = some ? plantsFor(p, some) : [];
   const scene = index(p).subject.get(t.subject ?? "")?.scene;
   const visits = t.kind === "date" ? v.captures.filter((c) => c.scene === scene && captureYear(p, c) === year).map((c) => c.day) : [];
-  const years = yearsMeasured(p, t.id, v.years);
   const where = v.orchards.filter((o) => own.some((x) => x.plant.orchard === o.id));
   const o = where.find((x) => x.id === (picked[0]?.orchard ?? held?.plant.orchard)) ?? where[0];
   const page = ofPage(states);
@@ -134,7 +133,6 @@ export function Result_() {
           {by === "plant" && <span className="soft">{plotsNote(own.map((x) => x.plant))}</span>}
           {by === "plant" && <input className="find" aria-label="Find a plot or accession" placeholder="Find a plot or accession" value={typed ? here.find : ""} onChange={(e) => turn({ find: e.target.value || undefined }, true)} />}
           {!(by === "plant" && typed) && <Filtered />}<span className="grow" />
-          {years.length > 1 && years.map((y) => <button type="button" key={y} aria-pressed={y === year} className={`chip ${y === year ? "on" : ""}`} onClick={() => turn({ years: [y], at: undefined })}>{y}</button>)}
         </div>
         {blanks ? (
           <div className="blanks">
@@ -242,22 +240,31 @@ const MARK = { Keep: "good", Cross: "cross", Drop: "faint" };
 /** The plants selected in view, with why each was. */
 export function Selections() {
   const { p, here, v, states } = useAll();
-  const own = p.selections.filter((z) => v.ids.has(index(p).plant.get(z.plant)?.orchard ?? ""));
+  const own = p.selections.filter((z) => inView(p, v, ref("selection", z.id)));
   const first = own.find((z) => z.id === here.of) ?? own[0];
   const crops = [...new Set(own.map((z) => index(p).plant.get(z.plant)?.crop ?? ""))];
-  const crop = crops.find((c) => c === here.by) ?? index(p).plant.get(first?.plant ?? "")?.crop;
-  const on = own.find((z) => index(p).plant.get(z.plant)?.crop === crop)?.trait;
-  const lead = index(p).trait.get(on ?? "");
+  const leads = crops.flatMap((c) => { const id = own.find((z) => index(p).plant.get(z.plant)?.crop === c)?.trait; const lead = index(p).trait.get(id ?? ""); return lead ? [{ crop: c, lead }] : []; });
   useHand(first ? ref("plant", here.at ?? first.plant) : null);
-  if (!own.length || !lead) {
+  if (!own.length || !leads.length) {
     const measured = p.traits.find((t) => measuredIn(p, t, v) > 0);
     return <Empty states={ofPage(states)} next={measured ? null : undefined}>{measured && <div><p>Select plants in Results to keep or drop them</p><button type="button" className="cmd main" data-to="results/trait" onClick={() => go({ page: "results/trait", of: measured.id })}><span>{`Open ${measured.name}`}</span></button></div>}</Empty>;
   }
-  const view = viewOf(p, { orchards: here.orchards, years: here.years });
+  return (
+    <div className="col">
+      <Head states={states} />
+      {leads.map((x) => <CropSelections key={x.crop} crop={x.crop} lead={x.lead} own={own} named={leads.length > 1} />)}
+    </div>
+  );
+}
+
+/** The selections of one crop in view, ranked within the crop by its lead trait, with the plants near the last one kept. */
+function CropSelections({ crop, lead, own, named }: { crop: string; lead: Trait; own: Selection[]; named: boolean }) {
+  const { p, here, v: view, states } = useAll();
+  const first = own.find((z) => z.id === here.of) ?? own[0];
   const year = yearOfResult(p, lead, view);
   const columns = columnsOf(p, here, lead, year);
   const traits = columns.flatMap((id) => index(p).trait.get(id) ?? []);
-  const values = new Map(traits.map((t) => { const all = inView(p, t, view, year); return [t.id, { all: new Map(all.map((x) => [x.plant.id, x])), paint: painter(p, t, all) }]; }));
+  const values = new Map(traits.map((t) => { const all = valuesInView(p, t, view, year); return [t.id, { all: new Map(all.map((x) => [x.plant.id, x])), paint: painter(p, t, all) }]; }));
   const marks = new Map(own.map((z) => [z.plant, z]));
   const ranked = [...(values.get(lead.id)?.all.values() ?? [])].filter((x) => x.n !== null && !x.beyond).sort((a, b) => (b.n as number) - (a.n as number));
   const kept = ranked.filter((x) => ["Keep", "Cross"].includes(marks.get(x.plant.id)?.mark ?? ""));
@@ -267,24 +274,24 @@ export function Selections() {
   const rows: PlantValue[] = [...gone.map((z): PlantValue => ({ plant: index(p).plant.get(z.plant) as Plant, n: null, images: 0 })), ...ranked];
   const of = (x: PlantValue): Selection | undefined => marks.get(x.plant.id);
   return (
-    <div className="col">
-      <Head states={states}>{crops.length > 1 && <div className="chips">{crops.map((c) => <button type="button" key={c} aria-pressed={c === crop} className={`chip ${c === crop ? "on" : ""}`} onClick={() => turn({ by: c, of: undefined })}>{index(p).crop.get(c)?.name}</button>)}</div>}</Head>
+    <section className="crop-selections">
+      {named && <h2>{index(p).crop.get(crop)?.name}</h2>}
       <p className="soft note-in">{`${several(rows.length, "plant")} of ${index(p).crop.get(crop ?? "")?.name ?? ""}, highest value first, with ${count(rows.filter((x) => marks.has(x.plant.id)).length)} of the ${count(p.selections.length)} selections. The color before each value is its color on Results`}</p>
-      <Table<PlantValue> label="Selections" rows={rows} keyOf={(x) => x.plant.id} hand={here.at ?? first?.plant} onHand={(x) => turn({ at: x.plant.id, of: of(x)?.id, by: crop }, true)} onOpen={(x) => go({ page: "project/plant", of: x.plant.id })} columns={[
+      <Table<PlantValue> label="Selections" rows={rows} keyOf={(x) => x.plant.id} hand={here.at ?? first?.plant} onHand={(x) => turn({ at: x.plant.id, of: of(x)?.id }, true)} onOpen={(x) => go({ page: "project/plant", of: x.plant.id })} columns={[
         { name: "Plant", get: (x) => <Name of={ref("plant", x.plant.id)} /> }, { name: "Accession", get: (x) => (x.plant.accession ? <Name of={ref("accession", x.plant.accession)} /> : "") },
         ...traits.map((t): Column<PlantValue> => ({ name: t.name, head: t === lead ? undefined : <span className="told">{t.name}<button type="button" className="bare" aria-label={`Hide ${t.name.toLowerCase()}`} data-tip="Hide" onClick={() => turn({ subject: columns.filter((x) => x !== t.id).join() }, true)}><X className="i" /></button></span>, get: (x) => { const y = values.get(t.id)?.all.get(x.plant.id); return y && y.n !== null ? <span className="swatch"><i style={{ background: values.get(t.id)?.paint(y) ?? undefined }} />{t.kind === "rating" && levelsOf(p, t)[Math.round(y.n) - 1] ? sayLevel(levelsOf(p, t)[Math.round(y.n) - 1]) : sayValue(p, t, y)}</span> : <span className="faint">{y?.blank === NO_FIELD_VALUE ? <>{ofThing(states, ref("result", t.id)).filter((s) => s.key === "Result/no field value for this plant").map((s) => <Says key={s.key} s={s} plain />)}<span className="soft">{`, ${NOT_IN_TABLE.toLowerCase()}`}</span></> : y?.blank ?? ""}</span>; } })),
         { name: "Mark", get: (x) => { const z = of(x); return z ? <b className={MARK[z.mark]}>{z.mark}</b> : ""; } },
         { name: "Note", get: (x) => of(x)?.why ?? (near(x) ? <span className="faint" data-tip={`Within ${sayGap(lead, lead.allowed)} of the last one kept`}>Close to the selection threshold</span> : "") }, { name: "By", get: (x) => { const z = of(x); return z ? <span data-tip={day(z.on)}>{personName(p, z.by)}</span> : ""; } },
       ]} />
-    </div>
+    </section>
   );
 }
 
 const TO: Record<Export["to"], string> = { file: "A file", "field app": "The field app", "upload table": "An upload table", "plant database": "The plant database" };
 /** The exports, the newest first. */
 export function Exports() {
-  const { p, here, states } = useAll();
-  const rows = needsFirst([...p.exports].sort((a, b) => (a.on < b.on ? 1 : -1)), states, (x) => ref("export", x.id));
+  const { p, here, states, v } = useAll();
+  const rows = needsFirst(p.exports.filter((x) => inView(p, v, ref("export", x.id))).sort((a, b) => (a.on < b.on ? 1 : -1)), states, (x) => ref("export", x.id));
   const x = rows.find((y) => y.id === here.of) ?? rows.find((y) => !ofDate(p, y.of.id)) ?? rows[0];
   useHand(x ? ref("export", x.id) : null);
   if (!p.exports.length) return <Empty states={ofPage(states).filter((s) => s.key === "Export/none")}><Needs all={ofPage(states).filter((s) => s.key !== "Export/none" && asksFor(s))} /></Empty>;

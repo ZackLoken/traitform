@@ -7,27 +7,28 @@ import { inRow, PAGES } from "../design";
 import { imageAt, index, nameOf, orchardName, pageOf, plotName, type Program, ref, type Ref } from "../program";
 import type { To } from "./here";
 import { go, turn, useApp } from "./store";
+import { inView, viewOf, viewKey, type View } from "../states";
 
 interface Hit { key: string; name: string; what: string; to?: To; run?: () => void; why?: string | null }
 
-/** Everything that has a name, with what it sits in. */
-function named(p: Program): Hit[] {
-  const hit = (r: Ref, what: string, name = nameOf(p, r)): Hit => ({ key: `${r.kind}:${r.id}`, name, what, to: pageOf(p, r) });
+/** Everything in view that has a name, with what it sits in. */
+function named(p: Program, v: View): Hit[] {
+  const hit = (r: Ref, what: string, name = nameOf(p, r)): Hit[] => (inView(p, v, r) ? [{ key: `${r.kind}:${r.id}`, name, what, to: pageOf(p, r) }] : []);
   const { crop } = index(p);
   return [
     ...PAGES.filter((x) => inRow(x) || ["projects", "project/files", "project/settings"].includes(x.id)).map((x) => ({ key: x.id, name: x.name, what: "Page", to: { page: x.id } })),
-    ...p.traits.map((t) => hit(ref("trait", t.id), `Trait, ${crop.get(t.crop)?.name}`, t.name)),
-    ...p.orchards.map((o) => hit(ref("orchard", o.id), "Orchard")), ...p.accessions.map((a) => hit(ref("accession", a.id), `Accession, ${crop.get(a.crop)?.name}`)), ...p.families.map((f) => hit(ref("family", f.id), "Family")),
-    ...p.subjects.map((s) => hit(ref("subject", s.id), "Subject")), ...p.models.map((m) => hit(ref("model", m.id), "Model")), ...p.runs.map((r) => hit(ref("run", r.id), "Training run")), ...p.datasets.map((d) => hit(ref("dataset", d.id), "Dataset")),
-    ...p.rasters.map((r) => hit(ref("raster", r.id), r.kind)), ...p.references.map((r) => hit(ref("reference", r.id), "Reference measurements")), ...p.exports.map((x) => hit(ref("export", x.id), "Export")), ...p.people.map((x) => hit(ref("person", x.id), "Person")), ...p.files.map((f) => hit(ref("file", f.id), "File")),
-    ...p.plants.filter((x) => x.state !== "replaced").map((x) => hit(ref("plant", x.id), orchardName(p, x.orchard), plotName(x))),
+    ...p.traits.flatMap((t) => hit(ref("trait", t.id), `Trait, ${crop.get(t.crop)?.name}`, t.name)),
+    ...p.orchards.flatMap((o) => hit(ref("orchard", o.id), "Orchard")), ...p.accessions.flatMap((a) => hit(ref("accession", a.id), `Accession, ${crop.get(a.crop)?.name}`)), ...p.families.flatMap((f) => hit(ref("family", f.id), "Family")),
+    ...p.subjects.flatMap((s) => hit(ref("subject", s.id), "Subject")), ...p.models.flatMap((m) => hit(ref("model", m.id), "Model")), ...p.runs.flatMap((r) => hit(ref("run", r.id), "Training run")), ...p.datasets.flatMap((d) => hit(ref("dataset", d.id), "Dataset")),
+    ...p.rasters.flatMap((r) => hit(ref("raster", r.id), r.kind)), ...p.references.flatMap((r) => hit(ref("reference", r.id), "Reference measurements")), ...p.exports.flatMap((x) => hit(ref("export", x.id), "Export")), ...p.people.flatMap((x) => hit(ref("person", x.id), "Person")), ...p.files.flatMap((f) => hit(ref("file", f.id), "File")),
+    ...p.plants.filter((x) => x.state !== "replaced").flatMap((x) => hit(ref("plant", x.id), orchardName(p, x.orchard), plotName(x))),
   ];
 }
-/** The images whose name starts as typed. */
-function images(p: Program, typed: string, most: number): Hit[] {
+/** The images in view whose name starts as typed. */
+function images(p: Program, v: View, typed: string, most: number): Hit[] {
   const found: Hit[] = [];
   if (typed.length < 2) return found;
-  for (const c of p.captures) {
+  for (const c of v.captures) {
     for (let i = 0; i < c.count && found.length < most; i += 1) {
       const x = imageAt(p, c, i);
       if (x.name.toLowerCase().startsWith(typed)) { found.push({ key: x.id, name: x.name, what: `Image, ${nameOf(p, ref("capture", c.id))}`, to: { page: "annotate/image", of: x.id } }); break; }
@@ -42,7 +43,9 @@ export function Search() {
   const p = useApp((s) => s.program);
   const typed = useApp((s) => s.here.search ?? "");
   const [at, setAt] = useState(0);
-  const all = useMemo(() => named(p), [p]);
+  const here = useApp((s) => s.here);
+  const v = useMemo(() => viewOf(p, here), [p, viewKey(here)]);
+  const all = useMemo(() => named(p, v), [p, v]);
   const close = () => turn({ search: undefined }, true);
   const hits = useMemo(() => {
     const q = typed.trim().toLowerCase();
@@ -51,7 +54,7 @@ export function Search() {
     if (!q) return all.slice(0, 14);
     const rank = (h: Hit) => { const n = h.name.toLowerCase(); return n === q ? 0 : n.startsWith(q) ? 1 : n.includes(q) ? 2 : `${n} ${h.what.toLowerCase()}`.includes(q) ? 3 : 9; };
     const matched = pool.map((h) => ({ h, r: rank(h) })).filter((x) => x.r < 9);
-    return Object.assign([...matched.sort((a, b) => a.r - b.r).slice(0, MOST).map((x) => x.h), ...images(p, q, 12)].slice(0, MOST), { total: matched.length });
+    return Object.assign([...matched.sort((a, b) => a.r - b.r).slice(0, MOST).map((x) => x.h), ...images(p, v, q, 12)].slice(0, MOST), { total: matched.length });
   }, [typed, all, p]);
   const total = "total" in hits ? (hits as Hit[] & { total: number }).total : hits.length;
   const pick = (h?: Hit) => { if (!h || h.why) return; close(); if (h.to) go(h.to); h.run?.(); };

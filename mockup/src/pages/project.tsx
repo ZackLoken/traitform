@@ -15,6 +15,7 @@ import { Command, Link, Name, Says } from "../ui/said";
 import { Menu, MenuItem } from "../ui/Menu";
 import { count, say, several } from "../words";
 import { Empty, Section, useAll } from "./kit";
+import { NO_VIEW } from "../app/here";
 
 /** The list of projects, with the one in hand. */
 export function Projects() {
@@ -210,7 +211,7 @@ function coloring(p: Program, o: Orchard, by: string, year?: number): Coloring {
   const [kind, id] = by.split(":");
   if (kind === "trait") {
     const t = index(p).trait.get(id) as Trait;
-    const y = year ?? yearOfResult(p, t, viewOf(p, { orchards: [o.id], years: [] }));
+    const y = year ?? yearOfResult(p, t, viewOf(p, { ...NO_VIEW, orchards: [o.id] }));
     const values = resultOf(p, id, y).values.filter((v) => v.plant.orchard === o.id);
     const of = new Map(values.map((v) => [v.plant.id, v]));
     const paint = painter(p, t, values);

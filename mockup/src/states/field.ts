@@ -1,7 +1,7 @@
 import type { Here } from "../app/here";
-import { captureYear, cloudOf, day, type Deed, empties, index, methodNow, nameOf, noise, orchardName, type Orchard, personName, type Plant, plantImages, type Program, type Raster, ref, resultOf, seed, shared, TODAY, yearOf, yearsOf, staleOf } from "../program";
+import { captureYear, cloudOf, day, type Deed, empties, farmName, index, methodNow, nameOf, noise, orchardName, type Orchard, personName, type Plant, plantImages, type Program, type Raster, ref, resultOf, seed, shared, TODAY, yearOf, yearsOf, staleOf } from "../program";
 import { problemsOf } from "./problems";
-import { imagesIn, many, misplaced, st, type State, type View, when } from "./state";
+import { imagesIn, inView, many, misplaced, st, type State, type View, viewOf, when } from "./state";
 
 /** The states the pages of the field and of the images show. */
 
@@ -93,7 +93,7 @@ export function orchards(p: Program, here: Here, v: View): State[] {
     ...v.orchards.flatMap((o) => {
       const on = ref("orchard", o.id);
       return [
-        ...when(twice.includes(o), "Orchard/same_name", { name: [o.name, o.sits] }, { on, title: true, go: { page: "project/orchard", of: o.id } }),
+        ...when(twice.includes(o), "Orchard/same_name", { name: [o.name, farmName(p, o.farm)] }, { on, title: true, go: { page: "project/orchard", of: o.id } }),
         ...when(!o.found, "Orchard/not_found", {}, { on }),
         ...when(o.changed, "Orchard/changed", { n: changedIn(p, o), date: day(o.changed ?? TODAY) }, { on }),
         ...when(!p.captures.some((c) => c.orchard === o.id) && !p.rasters.some((r) => r.orchard === o.id), "Orchard/no images", {}, { on }),
@@ -229,7 +229,7 @@ export function images(p: Program, here: Here, v: View): State[] {
   const seen = new Set(v.captures.map((c) => c.id));
   const notes = [...p.notes].filter(([id]) => seen.has(id.slice(0, id.lastIndexOf("-"))));
   const n = (test: (x: (typeof notes)[number][1]) => unknown) => notes.filter(([, x]) => test(x)).length;
-  const datasets = p.datasets.filter((d) => v.whole || v.captures.some((c) => c.dataset === d.id) || d.state === "unreadable");
+  const datasets = p.datasets.filter((d) => inView(p, v, ref("dataset", d.id)));
   const rasters = p.rasters.filter((r) => v.ids.has(r.orchard) && v.years.includes(yearOf(r.day)));
   const kind = (k: Raster["kind"][]) => rasters.filter((r) => k.includes(r.kind));
   const [mosaics, heights, clouds] = [kind(["Orthomosaic"]), kind(["Canopy height model", "Surface model", "Ground model"]), kind(["Point cloud"])];
@@ -292,16 +292,18 @@ export function images(p: Program, here: Here, v: View): State[] {
 }
 
 /** The states of the list of traits. */
-export function traits(p: Program): State[] {
+export function traits(p: Program, _: Here, v: View): State[] {
+  const crops = p.crops.filter((c) => v.crops.has(c.id));
+  const own = p.traits.filter((t) => inView(p, v, ref("trait", t.id)));
   return [
-    ...when(!p.crops.length, "Crop/none"), ...when(!p.traits.length, "Trait/none"),
-    ...when(p.crops.length === 1, "Crop/one", { name: p.crops[0]?.name }), ...when(p.crops.length > 1, "Crop/many", { n: p.crops.length }),
-    ...when(p.traits.length > 1, "Trait/many", { n: p.traits.length }),
-    ...p.crops.flatMap((c) => when(!c.found, "Crop/not_found", { name: c.name }, { on: ref("crop", c.id) })),
-    ...p.traits.flatMap((t) => {
+    ...when(!crops.length, "Crop/none"), ...when(!own.length, "Trait/none"),
+    ...when(crops.length === 1, "Crop/one", { name: crops[0]?.name }), ...when(crops.length > 1, "Crop/many", { n: crops.length }),
+    ...when(own.length > 1, "Trait/many", { n: own.length }),
+    ...crops.flatMap((c) => when(!c.found, "Crop/not_found", { name: c.name }, { on: ref("crop", c.id) })),
+    ...own.flatMap((t) => {
       const on = ref("trait", t.id);
       return [
-        ...when(shared(p.traits.map((y) => y.name), t.name), "Trait/same_name", { name: [t.name, index(p).crop.get(t.crop)?.name ?? ""] }, { on, title: true, go: { page: "project/trait", of: t.id } }),
+        ...when(shared(own.map((y) => y.name), t.name), "Trait/same_name", { name: [t.name, index(p).crop.get(t.crop)?.name ?? ""] }, { on, title: true, go: { page: "project/trait", of: t.id } }),
         ...when(!t.confirmed && !t.revoked, "Trait/waits for a person", {}, { on }), ...when(p.databases.length && !t.inDatabase, "Trait/not_found", {}, { on }),
       ];
     }),
@@ -337,7 +339,7 @@ const resultsOn = (p: Program, id: string): number => yearsOf(p).filter((y) => r
 
 /** The states of the tables of reference measurements in view. */
 export function reference(p: Program, _: Here, v: View): State[] {
-  const own = p.references.filter((r) => v.years.includes(yearOf(r.on)) && r.rows.some((x) => v.ids.has(index(p).plant.get(x.plant)?.orchard ?? "")));
+  const own = p.references.filter((r) => inView(p, v, ref("reference", r.id)));
   const rows = own.reduce((n, r) => n + r.rows.filter((x) => v.ids.has(index(p).plant.get(x.plant)?.orchard ?? "")).length, 0);
   return [
     ...when(!p.references.length, "Reference measurements/none"), ...when(rows > 1, "Reference measurements/many", { n: rows }),
@@ -355,7 +357,7 @@ export function reference(p: Program, _: Here, v: View): State[] {
 
 /** The states of the capture plans in view. */
 export function capture(p: Program, _: Here, v: View): State[] {
-  const own = p.capturePlans.filter((x) => v.ids.has(x.orchard));
+  const own = p.capturePlans.filter((x) => inView(p, v, ref("plan", x.id)));
   return [
     ...when(!own.length, "Capture plan/none"), ...when(own.length, "Capture plan/one", { date: day(own[0]?.day ?? TODAY) }, { title: true }), ...when(own.length > 1, "Capture plan/many", { n: own.length }),
     ...own.flatMap((x) => {
@@ -369,13 +371,14 @@ export function capture(p: Program, _: Here, v: View): State[] {
 }
 
 /** The states of the agent's plan and its instructions. */
-export function plan(p: Program, here: Here): State[] {
-  const a = p.agentPlans.find((x) => x.id === here.of) ?? p.agentPlans[0];
+export function plan(p: Program, here: Here, v: View): State[] {
+  const plans = p.agentPlans.filter((x) => inView(p, v, ref("agentplan", x.id)));
+  const a = plans.find((x) => x.id === here.of) ?? plans[0];
   const at = a ? a.steps.filter((s) => s.state === "done" || s.state === "now" || s.state === "paused" || s.state === "skipped").length : 0;
   return [
-    ...when(!a, "Agent plan/none"), ...when(a, "Agent plan/one", { n: [at, a?.steps.length ?? 0] }), ...when(p.agentPlans.length > 1, "Agent plan/many", { n: p.agentPlans.length }),
+    ...when(!a, "Agent plan/none"), ...when(a, "Agent plan/one", { n: [at, a?.steps.length ?? 0] }), ...when(plans.length > 1, "Agent plan/many", { n: plans.length }),
     ...when(a?.edited, "Agent plan/changed", { name: personName(p, a?.edited ?? "") }),
-    ...p.agentPlans.map((x) => st("Agent plan/same_name", { name: x.name, date: day(x.on) }, { on: ref("agentplan", x.id), title: true, go: { page: "project/plan", of: x.id } })),
+    ...plans.map((x) => st("Agent plan/same_name", { name: x.name, date: day(x.on) }, { on: ref("agentplan", x.id), title: true, go: { page: "project/plan", of: x.id } })),
     ...(a?.steps ?? []).flatMap((s) => [
       ...when(s.state === "skipped", "Agent plan/a step skipped", { why: s.why }, { on: ref("page", s.id) }),
       ...when(s.state === "paused", "Agent plan/a step that cannot go on", { why: s.why }, { on: ref("page", s.id), go: { page: "project/images", of: s.on?.id } }),
@@ -389,14 +392,16 @@ export function plan(p: Program, here: Here): State[] {
   ];
 }
 
-/** The changes the history lists: one person's, or the agent's, where one is picked, and those that hold the words looked for. */
+/** The changes the history lists: those about what is in view, one person's or the agent's where one is picked, and those that hold the words looked for. */
 export function deedsIn(p: Program, here: Here): Deed[] {
   const who = here.of === "agent" || index(p).person.has(here.of ?? "") ? here.of : undefined;
-  return p.done.filter((x) => (!who || x.by === who) && (!here.find || `${x.what} ${x.of ? nameOf(p, x.of) : ""} ${personName(p, x.by)}`.toLowerCase().includes(here.find.toLowerCase())));
+  const v = viewOf(p, here);
+  return p.done.filter((x) => (!x.of || inView(p, v, x.of)) && (!who || x.by === who) && (!here.find || `${x.what} ${x.of ? nameOf(p, x.of) : ""} ${personName(p, x.by)}`.toLowerCase().includes(here.find.toLowerCase())));
 }
 /** The states of History. */
 export function history(p: Program, here: Here): State[] {
-  const all = p.done;
+  const v = viewOf(p, here);
+  const all = p.done.filter((x) => !x.of || inView(p, v, x.of));
   const left = deedsIn(p, here);
   return [
     ...when(all.length === 1, "History/one"), ...when(all.length > 1 && left.length, "History/many", { n: left.length }), ...when(!left.length, "History/not_found"),

@@ -10,13 +10,14 @@ import { Stage } from "../canvas/Stage";
 import { filtersOf, type Front, frontOf, heldTo, isOff, paint, tintsOf } from "../canvas/view";
 import { type CommandName } from "../commands/registry";
 import { Picture } from "../draw/Picture";
-import { answersOn, type Capture, lowestShown, captureYear, day, imagesOfPlant, lastStep, ratedByPeople, resultOf, sayRated, imageAt, imageOf, index, type Item, labelingOn, type Layer, nameOf, notShown, openFlag, orchardName, PALETTE, personName, plantImages, plotName, type Program, ref, type Subject, whereOf, toldTo, askedOf, isApart, valueName, areasOf, mapsIn, type Orchard, type Raster, imageId, shapeOf, SHAPES } from "../program";
+import { answersOn, type Capture, lowestShown, captureYear, day, imagesOfPlant, lastStep, ratedByPeople, resultOf, sayRated, imageAt, imageOf, index, type Item, labelingOn, type Layer, nameOf, notShown, openFlag, orchardName, PALETTE, personName, plantImages, plotName, type Program, ref, type Subject, whereOf, toldTo, askedOf, isApart, valueName, areasOf, type Orchard, type Raster, imageId, shapeOf, SHAPES } from "../program";
 import { asksFor, firstImage, ofPage, ofThing, type State, stepToSubject } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Chain, Docked, Row, useHand } from "../ui/parts";
 import { Command, Facts, Name, Needs, Says, Who } from "../ui/said";
-import { count, several, upper } from "../words";
+import { several, upper } from "../words";
 import { Empty, Next, useAll } from "./kit";
+import { openView } from "../app/View";
 
 /** One image on the canvas, with its tools, its layers and the strip that goes through what is drawn on it. */
 
@@ -58,15 +59,9 @@ function Film({ c, at, s }: { c: Capture; at: number; s: Subject | null }) {
     </div>
   );
 }
-/** The date in hand, and the others its orchard was photographed the same way on. */
-function Dates({ p, c, s }: { p: Program; c: Capture; s: Subject | null }) {
-  const all = (c.within ? mapsIn(p) : p.captures).filter((x) => x.orchard === c.orchard && x.scene === c.scene);
-  const done = (x: Capture) => p.labelings.filter((l) => l.capture === x.id && l.subject === s?.id).reduce((n, l) => n + l.completed, 0);
-  return (
-    <Menu label="Date" className="name strong" face={<><span className="words">{day(c.day)}</span><ChevronDown className="i" /></>}>
-      {(close) => all.map((x) => <MenuItem key={x.id} name={day(x.day)} keys={`${count(done(x))} of ${count(x.count)} completed`} checked={x === c} onPick={() => { close(); go({ page: "annotate/image", of: x.within ? x.id : `${x.id}-1`, subject: s?.id }); }} />)}
-    </Menu>
-  );
+/** The date in hand, which opens the view's menu at time. */
+function Dates({ c }: { c: Capture }) {
+  return <button type="button" className="name strong" aria-label="Date" onClick={() => openView("time")}><span className="words">{day(c.day)}</span><ChevronDown className="i" /></button>;
 }
 
 /** A button that shows or hides a layer. */
@@ -310,7 +305,7 @@ export function Canvas() {
   const rating = f?.whole && l && image.note.labels !== "not loaded" ? f.s.values[toldTo(p, c, image, f.s)] : undefined;
   return (
     <div className="canvas-page">
-      <div className="film-col"><Dates p={p} c={c} s={f?.s ?? null} />{pull("Capture date/how many are completed").map((x) => <span key={x.key} className="soft small-note"><Says s={x} plain /></span>)}<Film c={c} at={image.i} s={f?.s ?? null} /></div>
+      <div className="film-col"><Dates c={c} />{pull("Capture date/how many are completed").map((x) => <span key={x.key} className="soft small-note"><Says s={x} plain /></span>)}<Film c={c} at={image.i} s={f?.s ?? null} /></div>
       <div className="canvas-col">
         <div className="well">{!(f && ratedByPeople(p, f.s)) && <Tools f={f} />}{f ? <Stage f={f} whole={rating ? `${f.s.name}: ${valueName(p, f.s, rating)}` : null} /> : <Picture id={image.id} wide={1600} opens={false} whole />}</div>
         {f && <Strip f={f} />}

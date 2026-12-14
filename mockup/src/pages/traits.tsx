@@ -8,7 +8,7 @@ import { painter, sayAt, Share, Spread } from "../draw/charts";
 import { Points, Slice, useStand } from "../draw/Cloud";
 import { Field } from "../draw/Field";
 import { between, levelsOf, sayTolerance, type Capture, type Day, day, type Evaluation, imageAt, imageId, imagesOfPlant, index, judged, measure, type Method, methodNow, modelName, orchardName, type Plant, type PlantValue, type Program, type Raster, ref, type Reference, resultOf, sayValue, standingOf, type Trait, whereOf, withTrait, yearOf, yearsMeasured, yearsOf, grows, cropOn } from "../program";
-import { ofPage, ofThing, stepOf, yearOfResult } from "../states";
+import { ofPage, ofThing, stepOf, yearOfResult, inView } from "../states";
 import { Big, Filtered, Head, List, needsFirst, Panel, Row, Sized, Table, useHand } from "../ui/parts";
 import { Command, Link, Name, Needs, Says } from "../ui/said";
 import { count, MEANS, say } from "../words";
@@ -51,8 +51,7 @@ export function Trust({ p, t, orchard, year }: { p: Program; t: Trait; orchard?:
 export function Traits() {
   const { p, here, states, v } = useAll();
   const { crop, subject } = index(p);
-  const only = here.of && crop.has(here.of) ? here.of : here.by;
-  const rows = needsFirst(p.traits.filter((t) => !only || t.crop === only), states, (t) => ref("trait", t.id));
+  const rows = needsFirst(p.traits.filter((t) => inView(p, v, ref("trait", t.id))), states, (t) => ref("trait", t.id));
   const t = rows.find((x) => x.id === here.of) ?? rows[0];
   useHand(t ? ref("trait", t.id) : null);
   const s = t?.subject ? subject.get(t.subject) : undefined;
@@ -63,11 +62,11 @@ export function Traits() {
     <div className="two">
       <div className="col">
         <Head states={states.filter((x) => x.key !== "Crop/many" && x.key !== "Crop/one")} />
-        {p.crops.length > 0 && <div className="chips wrap">{ofPage(states).filter((x) => x.key.startsWith("Crop/")).map((x) => <span key={x.key} className="fact lead"><Says s={x} plain /></span>)}{p.crops.length > 1 && p.crops.map((c) => <button type="button" key={c.id} aria-pressed={only === c.id} className={`chip ${only === c.id ? "on" : ""}`} onClick={() => turn({ of: undefined, by: only === c.id ? undefined : c.id })}>{c.name}</button>)}<span className="grow" />{unused.length > 0 && p.traits.length > 0 && <button type="button" aria-pressed={spare} className={`chip ${spare ? "on" : ""}`} onClick={() => turn({ at: spare ? undefined : "unused" })}>{`${unused.length} more in the plant databases`}</button>}</div>}
+        {p.crops.length > 0 && <div className="chips wrap">{ofPage(states).filter((x) => x.key.startsWith("Crop/")).map((x) => <span key={x.key} className="fact lead"><Says s={x} plain /></span>)}<span className="grow" />{unused.length > 0 && p.traits.length > 0 && <button type="button" aria-pressed={spare} className={`chip ${spare ? "on" : ""}`} onClick={() => turn({ at: spare ? undefined : "unused" })}>{`${unused.length} more in the plant databases`}</button>}</div>}
         <Needs all={p.crops.flatMap((c) => ofThing(states, ref("crop", c.id)))} />
-        {spare && <Table<(typeof unused)[number]> label="In the plant database" rows={unused.filter((x) => !only || x.crop === only)} keyOf={(x) => `${x.crop}/${x.name}`} columns={[{ name: "Trait", get: (x) => x.name }, { name: "Crop", get: (x) => crop.get(x.crop)?.name }, { name: "Plant database", get: (x) => x.from }, { name: " ", get: (x) => <button type="button" className="cmd small" onClick={() => { const got = withTrait(p, namesNow(), x, p.today); act("Added", ref("trait", got.id), () => got.more); go({ page: "project/trait", of: got.id }); }}>Use it here</button> }]} />}
-        {!spare && <List<Trait> label="Trait" rows={rows} refOf={(x) => ref("trait", x.id)} states={states} hand={t?.id} onHand={(x) => turn({ of: x.id, by: only }, true)} columns={[
-          ...(p.crops.length > 1 ? [{ name: "Crop", get: (x: Trait) => crop.get(x.crop)?.name }] : []), { name: "Gives", get: (x) => kindLine(p, x) }, { name: "Measured", get: (x) => howOf(p, x) }, { name: "Result", get: (x) => <Trust p={p} t={x} year={yearOfResult(p, x, v)} /> },
+        {spare && <Table<(typeof unused)[number]> label="In the plant database" rows={unused.filter((x) => v.crops.has(x.crop))} keyOf={(x) => `${x.crop}/${x.name}`} columns={[{ name: "Trait", get: (x) => x.name }, { name: "Crop", get: (x) => crop.get(x.crop)?.name }, { name: "Plant database", get: (x) => x.from }, { name: " ", get: (x) => <button type="button" className="cmd small" onClick={() => { const got = withTrait(p, namesNow(), x, p.today); act("Added", ref("trait", got.id), () => got.more); go({ page: "project/trait", of: got.id }); }}>Use it here</button> }]} />}
+        {!spare && <List<Trait> label="Trait" rows={rows} refOf={(x) => ref("trait", x.id)} states={states} hand={t?.id} onHand={(x) => turn({ of: x.id }, true)} columns={[
+          ...(v.crops.size > 1 ? [{ name: "Crop", get: (x: Trait) => crop.get(x.crop)?.name }] : []), { name: "Gives", get: (x) => kindLine(p, x) }, { name: "Measured", get: (x) => howOf(p, x) }, { name: "Result", get: (x) => <Trust p={p} t={x} year={yearOfResult(p, x, v)} /> },
         ]} />}
       </div>
       {t && !spare && (
@@ -191,7 +190,7 @@ const EvaluationRow = ({ p, e }: { p: Program; e: Evaluation }) => { const j = j
 /** The tables of reference measurements in view. */
 export function References() {
   const { p, here, v, states } = useAll();
-  const rows = needsFirst(p.references.filter((r) => v.years.includes(yearOf(r.on)) && r.rows.some((x) => v.ids.has(index(p).plant.get(x.plant)?.orchard ?? ""))), states, (r) => ref("reference", r.id));
+  const rows = needsFirst(p.references.filter((r) => inView(p, v, ref("reference", r.id))), states, (r) => ref("reference", r.id));
   const r = rows.find((x) => x.id === here.of) ?? rows[0];
   useHand(r ? ref("reference", r.id) : null);
   if (!p.references.length) return <Empty states={ofPage(states)} />;

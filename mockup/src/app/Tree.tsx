@@ -3,9 +3,9 @@ import { ChevronDown, ChevronRight, Columns2, X } from "lucide-react";
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 
 import { pageRow } from "../design";
-import { day, imageId, index, nameOf, orchardName, plotName, type Program, queueIn, type Ref, ref } from "../program";
+import { day, imageId, index, nameOf, orchardName, plotName, type Program, type Ref, ref } from "../program";
 import { Page } from "../pages";
-import { asksFor, labelingsIn, ofThing, passesIn, type State, statesOn, type View, viewOf, wordsOf } from "../states";
+import { asksFor, labelingsIn, ofThing, passesIn, type State, statesOn, type View, viewOf, wordsOf, viewKey, queueInView, inView } from "../states";
 import { Asked } from "../ui/said";
 import { count } from "../words";
 import { Acts } from "./Acts";
@@ -34,20 +34,24 @@ const imagesOf = (p: Program, capture: string, subject?: string): Thing[] => {
   return c ? Array.from({ length: c.count }, (_, i) => { const id = imageId(c.id, i); return { key: id, name: nameOf(p, ref("image", id)), to: { page: "annotate/image", of: id, subject }, of: ref("image", id) }; }) : [];
 };
 
-/** The things that stand under each row of the tree. */
+/** The things in view that stand under each row of the tree. */
 function thingsOf(p: Program, v: View, page: string): Thing[] {
+  return everyThingOf(p, v, page).filter((x) => !x.of || inView(p, v, x.of));
+}
+/** Every thing that stands under a row of the tree, before the view. */
+function everyThingOf(p: Program, v: View, page: string): Thing[] {
   const at = index(p);
   switch (page) {
     case "project/orchards": return v.orchards.map((o) => { const plants = (at.plantsIn.get(o.id) ?? []).filter((x) => x.state !== "replaced"); return { key: o.id, name: orchardName(p, o.id), to: { page: "project/orchard", of: o.id }, of: ref("orchard", o.id), n: plants.length, kids: () => plants.map((x) => ({ key: x.id, name: plotName(x), to: { page: "project/plant", of: x.id }, of: ref("plant", x.id) })) }; });
     case "project/images": return [
-      ...p.datasets.filter((d) => v.whole || v.captures.some((c) => c.dataset === d.id)).map((d) => { const own = v.captures.filter((c) => c.dataset === d.id); return { key: d.id, name: nameOf(p, ref("dataset", d.id)), to: { page: "project/images", of: d.id }, of: ref("dataset", d.id), n: own.length, kids: () => own.map((c) => ({ key: c.id, name: nameOf(p, ref("capture", c.id)), to: { page: "project/images", of: d.id, at: c.id }, of: ref("capture", c.id), n: c.count, kids: () => imagesOf(p, c.id) })) }; }),
+      ...p.datasets.filter((d) => inView(p, v, ref("dataset", d.id))).map((d) => { const own = v.captures.filter((c) => c.dataset === d.id); return { key: d.id, name: nameOf(p, ref("dataset", d.id)), to: { page: "project/images", of: d.id }, of: ref("dataset", d.id), n: own.length, kids: () => own.map((c) => ({ key: c.id, name: nameOf(p, ref("capture", c.id)), to: { page: "project/images", of: d.id, at: c.id }, of: ref("capture", c.id), n: c.count, kids: () => imagesOf(p, c.id) })) }; }),
       ...p.rasters.filter((r) => r.kind !== "Orthomosaic" && v.ids.has(r.orchard)).map((r) => ({ key: r.id, name: nameOf(p, ref("raster", r.id)), to: { page: "annotate/cloud", of: r.id }, of: ref("raster", r.id) })),
     ];
     case "project/traits": return p.traits.map((t) => ({ key: t.id, name: nameOf(p, ref("trait", t.id)), to: { page: "project/trait", of: t.id }, of: ref("trait", t.id) }));
     case "project/reference": return p.references.map((r) => ({ key: r.id, name: nameOf(p, ref("reference", r.id)), to: { page: "project/reference", of: r.id }, of: ref("reference", r.id), n: r.rows.length }));
-    case "project/capture": return p.capturePlans.filter((x) => v.ids.has(x.orchard)).map((x) => ({ key: x.id, name: nameOf(p, ref("plan", x.id)), to: { page: "project/capture", of: x.id }, of: ref("plan", x.id) }));
+    case "project/capture": return p.capturePlans.filter((x) => inView(p, v, ref("plan", x.id))).map((x) => ({ key: x.id, name: nameOf(p, ref("plan", x.id)), to: { page: "project/capture", of: x.id }, of: ref("plan", x.id) }));
     case "project/plan": return p.agentPlans.map((a) => ({ key: a.id, name: a.name, to: { page: "project/plan", of: a.id }, of: ref("agentplan", a.id), n: a.steps.length }));
-    case "annotate/queue": return queueIn(p, v.captures).map((w) => ({ key: `${w.image}/${w.subject}`, name: nameOf(p, ref("image", w.image)), to: { page: "annotate/image", of: w.image, subject: w.subject }, of: ref("image", w.image) }));
+    case "annotate/queue": return queueInView(p, v).map((w) => ({ key: `${w.image}/${w.subject}`, name: nameOf(p, ref("image", w.image)), to: { page: "annotate/image", of: w.image, subject: w.subject }, of: ref("image", w.image) }));
     case "annotate/subjects": return p.subjects.map((s) => ({ key: s.id, name: s.name, to: { page: "annotate/subjects", of: s.id }, of: ref("subject", s.id) }));
     case "annotate/labels": return labelingsIn(p, v).map((l) => ({ key: l.id, name: nameOf(p, ref("labeling", l.id)), to: { page: "annotate/labels", of: l.id }, of: ref("labeling", l.id), n: l.images.length, kids: () => l.images.map((i) => { const id = imageId(l.capture, i); return { key: id, name: nameOf(p, ref("image", id)), to: { page: "annotate/image", of: id, subject: l.subject }, of: ref("image", id) }; }) }));
     case "training/runs": return [...p.runs.map((r) => ({ key: r.id, name: nameOf(p, ref("run", r.id)), to: { page: "training/run", of: r.id }, of: ref("run", r.id) })), ...p.sweeps.map((w) => ({ key: w.id, name: nameOf(p, ref("sweep", w.id)), to: { page: "training/run", of: w.id }, of: ref("sweep", w.id) }))];
@@ -126,7 +130,7 @@ function Things({ all, states, depth }: { all: Thing[]; states: State[]; depth: 
 function PageRow({ page, open, onFold }: { page: string; open: boolean; onFold: () => void }) {
   const p = useApp((s) => s.program);
   const here = useApp((s) => s.here);
-  const v = useMemo(() => viewOf(p, here), [p, here.orchards, here.years]);
+  const v = useMemo(() => viewOf(p, here), [p, viewKey(here)]);
   const things = useMemo(() => thingsOf(p, v, page), [p, v, page]);
   const states = statesOn(p, { ...here, page, of: undefined, at: undefined, subject: undefined, by: undefined, find: undefined, ask: undefined, about: undefined });
   const asked = states.filter((s) => !s.on && !s.title && asksFor(s));

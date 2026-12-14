@@ -9,7 +9,7 @@ import { Curve, Trials } from "../draw/charts";
 import { Field, SIDE_HUES } from "../draw/Field";
 import { Mark, Picture, colorOf, sizeOf } from "../draw/Picture";
 import { MEASURE, boxesAndPolygons, methodNow, personName, imageAt, keypointsOff, scaleOf, type Choice, choicesFor, type Trait, wayFor, countSides, day, finds, freeMemory, imageId, imageOf, index, isChanged, isJudged, isSweeping, type Learns, learnsBy, learnsOf, memoryOf, minutesFor, type Model, nameOf, noise, nowOf, once, orchardName, type Program, ref, rightOn, type Run, seedOf, shapesOn, type Side, sideOf, SIDES, sidesOf, judged, type Subject, subjectName, type Sweep, type Task, trainable, VARIED, whereOf, wholeValue, type Wrong, wrongOf, foundBy, sideFilter, type Ref, toldOn } from "../program";
-import { neverSaw, ofPage, ofThing, type State, taught, stepToModel } from "../states";
+import { neverSaw, ofPage, ofThing, type State, taught, stepToModel, inView } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Bar, Big, Head, List, needsFirst, Panel, Row, Sized, useHand } from "../ui/parts";
 import { Link, Name, Needs, Says, Shot, Who, TraitOf, Command } from "../ui/said";
@@ -43,8 +43,8 @@ const learned = (p: Program, r: Run): number => countSides(sidesOf(p, learnsOf(r
 
 /** The training runs and sweeps, the going ones first. */
 export function Runs() {
-  const { p, here, states } = useAll();
-  const rows = useMemo(() => needsFirst([...p.runs, ...p.sweeps].sort((a, b) => (+(isSweep(b) ? isSweeping(b) : isGoing(b)) - +(isSweep(a) ? isSweeping(a) : isGoing(a)) || (a.on < b.on ? 1 : -1))), states, refFor), [p, states]);
+  const { p, here, states, v } = useAll();
+  const rows = useMemo(() => needsFirst([...p.runs.filter((r) => inView(p, v, ref("run", r.id))), ...p.sweeps.filter((w) => inView(p, v, ref("sweep", w.id)))].sort((a, b) => (+(isSweep(b) ? isSweeping(b) : isGoing(b)) - +(isSweep(a) ? isSweeping(a) : isGoing(a)) || (a.on < b.on ? 1 : -1))), states, refFor), [p, states]);
   const x = rows.find((r) => r.id === here.of) ?? rows[0];
   useHand(x ? refFor(x) : null);
   if (!x) return <Empty states={ofPage(states).filter((s) => s.key === "Training run/none")} next={trainable(p).length ? undefined : stepToModel(p)}>{ofPage(states).filter((s) => s.key !== "Training run/none").map((s) => <p key={s.key}><Says s={s} plain /></p>)}</Empty>;
@@ -279,8 +279,8 @@ export function peopleAgree(p: Program, subject: string): number | null {
 
 /** The models, the one in use first. */
 export function Models() {
-  const { p, here, states } = useAll();
-  const rows = needsFirst([...p.models].sort((a, b) => +b.inUse - +a.inUse || (a.subject < b.subject ? -1 : a.subject > b.subject ? 1 : b.n - a.n)), states, (m) => ref("model", m.id));
+  const { p, here, states, v } = useAll();
+  const rows = needsFirst(p.models.filter((m) => inView(p, v, ref("model", m.id))).sort((a, b) => +b.inUse - +a.inUse || (a.subject < b.subject ? -1 : a.subject > b.subject ? 1 : b.n - a.n)), states, (m) => ref("model", m.id));
   const m = rows.find((x) => x.id === here.of) ?? rows[0];
   useHand(m ? ref("model", m.id) : null);
   if (!m) return <Empty states={ofPage(states)} next={trainable(p).length ? undefined : stepToModel(p)} />;

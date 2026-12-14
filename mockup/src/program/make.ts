@@ -1,6 +1,6 @@
 import { SIZES } from "../design";
 import { type Day, later, SEASON, TODAY } from "./dates";
-import { cropOf, plantField } from "./field";
+import { cropOf, farmsOf, plantField } from "./field";
 import { cameraOf, captureOf, datasetOf } from "./images";
 import { methodOf, subjectsOf, traitsOf } from "./meaning";
 import type { Names } from "./names";
@@ -19,6 +19,7 @@ export function emptyProgram(id: ProgramId, names: Names): Program {
     id, today: TODAY, me: first ? null : "p1", open: first ? null : "here",
     projects: first ? [] : [{ id: "here", name: names.sites[id], place: "This computer", crops: [], orchards: 0, images: 0, opened: TODAY, state: "here" }],
     people: first ? [] : people([names.soleUser]), databases: [], app: null,
+    institution: names.institution, farms: [],
     crops: [], orchards: [], families: [], accessions: [], plants: [],
     cameras: [], datasets: [], captures: [], flights: [], rasters: [], samples: [], notes: new Map(), photos: new Map(),
     subjects: [], traits: [], methods: [], labelings: [], proposals: [], flags: [],
@@ -50,7 +51,7 @@ export function smallProgram(names: Names): Program {
   const named = names.crops.find((c) => c.id === names.smallTraits[0].crop);
   if (!named) throw new Error("The small program's traits are of a crop that has no name");
   const field = plantField(names, [cropOf(named, null, false)], [{
-    name: names.orchards.small[0], rows: 8, perRow: size.plots / 8, apart: [1.2, 3], blocks: 1, planted: 2021,
+    name: names.orchards.small[0], farm: "farm1", rows: 8, perRow: size.plots / 8, apart: [1.2, 3], blocks: 1, planted: 2021,
     crops: [{ crop: named.id, rows: 8, accessions: size.accessions }], trials: 0, empty: 0, dead: 0,
   }], {});
   const subjects = subjectsOf(names.smallSubjects);
@@ -61,7 +62,7 @@ export function smallProgram(names: Names): Program {
     plants: field.plants, sides: size.images / size.plots,
   }, 0);
   const p: Program = {
-    ...base, ...field, subjects, traits, captures: [c],
+    ...base, ...field, farms: farmsOf(names.farms.small), subjects, traits, captures: [c],
     projects: [{ ...base.projects[0], crops: [named.name], orchards: 1, images: c.count, yearStarts: SEASON, units: "metric" }],
     cameras: [cameraOf("k1", names.cameras.phone, [3200, 2400])],
     datasets: [datasetOf("d1", names.datasets.small[0], "This computer", [named.id], later(on, 1))],

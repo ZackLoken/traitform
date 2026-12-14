@@ -4,7 +4,7 @@ import { once, type Program } from "../program";
 import * as field from "./field";
 import { agent, help } from "./panes";
 import { notifications } from "./problems";
-import { type State, type View, viewOf } from "./state";
+import { type State, type View, viewOf, viewKey } from "./state";
 import * as work from "./work";
 
 export * from "./state";
@@ -12,7 +12,7 @@ export { problemsOf } from "./problems";
 export { type Step, firstStep, stepOf, stepToModel, stepToSubject } from "./steps";
 export { carriers } from "./cells";
 export { deedsIn, matchStates, rasterStates } from "./field";
-export { alike, cloudInHand, firstImage, labelingsIn, latest, latestOf, passesIn, measuredIn, judgedAlike, methodsBeside, missesOf, neverSaw, pairIn, readerIn, readingNow, sideOf, sideIn, subjectOn, taught, tooClose, tooFew, treeIn, type Half, visitsFor, yearOfResult } from "./work";
+export { alike, cloudInHand, firstImage, labelingsIn, queueInView, latest, latestOf, passesIn, measuredIn, judgedAlike, methodsBeside, missesOf, neverSaw, pairIn, readerIn, readingNow, sideOf, sideIn, subjectOn, taught, tooClose, tooFew, treeIn, type Half, visitsFor, yearOfResult } from "./work";
 
 type Reader = (p: Program, here: Here, v: View) => State[];
 const PAGES: Record<string, Reader> = {
@@ -27,6 +27,6 @@ const PAGES: Record<string, Reader> = {
 
 /** Everything a page or a pane says of the things it shows, where a person stands. */
 export function statesOn(p: Program, here: Here, page = here.page): State[] {
-  const key = `states/${page}/${here.of}/${here.at}/${here.subject}/${here.by}/${here.find}/${here.ask}/${here.about}/${here.orchards}/${here.years}`;
+  const key = `states/${page}/${here.of}/${here.at}/${here.subject}/${here.by}/${here.find}/${here.ask}/${here.about}/${viewKey(here)}`;
   return once(p, key, () => PAGES[page](p, here, viewOf(p, here)));
 }

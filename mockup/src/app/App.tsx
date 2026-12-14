@@ -4,9 +4,9 @@ import { useLayoutEffect } from "react";
 
 import { type Command as Act, type CommandName, COMMANDS } from "../commands/registry";
 import { pageRow } from "../design";
-import { day, nameOf, personName, queueIn, ref, shared, yearsOf } from "../program";
+import { day, nameOf, orchardName, personName, ref, shared, yearsOf } from "../program";
 import { Page } from "../pages";
-import { problemsOf, viewOf } from "../states";
+import { problemsOf, viewOf, queueInView } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Command, keysOf } from "../ui/said";
 import { Tip } from "../ui/Tip";
@@ -22,6 +22,7 @@ import { addPerson, change, go, setMe, turn, useApp } from "./store";
 import { agentLeft, agentNext } from "./agent";
 import { later, nextDay } from "./work";
 import { Asked } from "../forms";
+import { ViewMenu } from "./View";
 
 /** What the mockup pushes on by hand: the agent's side of the conversation, and the day. */
 function Pushes() {
@@ -75,7 +76,7 @@ function Scope() {
   if (!p.orchards.length) return null;
   const years = yearsOf(p);
   const on = pageRow(here.page).scope;
-  const names = p.orchards.map((o) => ({ id: o.id, name: shared(p.orchards.map((x) => x.name), o.name) ? `${o.name}, ${o.sits}` : o.name }));
+  const names = p.orchards.map((o) => ({ id: o.id, name: orchardName(p, o.id) }));
   const toggle = <T,>(all: T[], x: T): T[] => (all.includes(x) ? all.filter((y) => y !== x) : [...all, x]);
   const pick = <T extends string | number>(label: string, every: string, all: { id: T; name: string }[], chosen: T[], set: (x: T[]) => void) => (
     <Menu label={label} className={`name scope ${on ? "" : "idle"}`} tip={on ? undefined : "Not used on this page"} face={<>{chosen.length === 0 ? (all.length === 1 ? all[0].name : every) : chosen.length === 1 ? all.find((x) => x.id === chosen[0])?.name : `${chosen.length} ${label.toLowerCase()}`}<ChevronDown className="i" /></>}>
@@ -182,7 +183,7 @@ function ThinRow() {
     <div className="thin">
       {depth > 0 && <Command name="Back" look="icon" />}
       <nav className="chips" aria-label={place === "none" ? "Page" : place}>
-        {pages.map((id) => <button type="button" key={id} aria-current={id === here.page ? "page" : undefined} className={`chip ${id === here.page ? "on" : id === rowOf(here.page) ? "near" : ""}`} data-tip={MEANS[pageRow(id).name]} onClick={() => go({ page: id })}>{pageRow(id).name}{id === "annotate/queue" && queueIn(p, [...view.captures, ...view.maps]).length > 0 && <i className="count">{queueIn(p, [...view.captures, ...view.maps]).length}</i>}</button>)}
+        {pages.map((id) => <button type="button" key={id} aria-current={id === here.page ? "page" : undefined} className={`chip ${id === here.page ? "on" : id === rowOf(here.page) ? "near" : ""}`} data-tip={MEANS[pageRow(id).name]} onClick={() => go({ page: id })}>{pageRow(id).name}{id === "annotate/queue" && queueInView(p, view).length > 0 && <i className="count">{queueInView(p, view).length}</i>}</button>)}
         {place === "none" && <span className="chip on">{pageRow(here.page).name}</span>}
       </nav>
       <Acts />
@@ -209,6 +210,7 @@ export function App() {
       </div>
       {searching && <Search />}
       <Asked />
+      <ViewMenu />
       <Tip />
     </div>
   );

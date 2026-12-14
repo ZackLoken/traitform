@@ -25,12 +25,19 @@ export interface Here {
   /** The command whose dialog is open, and what it is about. */
   ask?: string;
   about?: string;
-  orchards: string[];
-  years: number[];
+  /** What is in view: what is selected on each level of the three ladders, place, plants and time. Nothing selected on a ladder is all of it. */
+  farms: string[]; orchards: string[];
+  crops: string[]; families: string[]; accessions: string[]; plants: string[];
+  years: number[]; dates: string[];
   panes: string[];
 }
+/** The levels of each ladder of what is in view, each a key of the address. */
+export const LADDERS = { place: ["farms", "orchards"], plants: ["crops", "families", "accessions", "plants"], time: ["years", "dates"] } as const;
+export type Level = (typeof LADDERS)[keyof typeof LADDERS][number];
+/** What is selected on every level: nothing, so everything is in view. */
+export const NO_VIEW: Pick<Here, Level> = { farms: [], orchards: [], crops: [], families: [], accessions: [], plants: [], years: [], dates: [] };
 /** Somewhere to go: a page, with what it opens on. The rest stays as it is. */
-export type To = Pick<Here, "page"> & Partial<Pick<Here, "of" | "at" | "subject" | "by" | "find" | "search" | "ask" | "about" | "orchards" | "years" | "panes">>;
+export type To = Pick<Here, "page"> & Partial<Pick<Here, "of" | "at" | "subject" | "by" | "find" | "search" | "ask" | "about" | Level | "panes">>;
 
 const PROGRAMS: ProgramId[] = ["first", "empty", "small", "large", "trouble"];
 export const VERSIONS: Record<number, string> = {
@@ -55,7 +62,8 @@ export function readHere(search: string): Here {
   return {
     version: Number(one("version", DRAWN.versions.map(String), "3")), layout: one("layout", DRAWN.layouts, "A"), program, theme: one("theme", ["dark", "light"], "dark"), photos: one("photos", ["all", "drawn"], "all"), page,
     project: q.get("project") ?? undefined, of: q.get("of") ?? undefined, at: q.get("at") ?? undefined, subject: q.get("subject") ?? undefined, by: q.get("by") ?? undefined, search: q.get("search") ?? undefined, find: q.get("find") ?? undefined, ask: q.get("ask") ?? undefined, about: q.get("about") ?? undefined,
-    orchards: listed(q.get("orchards")), years: listed(q.get("years")).map(Number), panes: listed(q.get("panes")),
+    farms: listed(q.get("farms")), orchards: listed(q.get("orchards")), crops: listed(q.get("crops")), families: listed(q.get("families")), accessions: listed(q.get("accessions")), plants: listed(q.get("plants")),
+    years: listed(q.get("years")).map(Number), dates: listed(q.get("dates")), panes: listed(q.get("panes")),
   };
 }
 

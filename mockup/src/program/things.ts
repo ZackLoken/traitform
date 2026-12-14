@@ -24,10 +24,12 @@ export const subjectName = (p: Program, id: string): string => {
 };
 /** The name of a plant's plot, with its place in the plot where it shares one. */
 export const plotName = (x: Plant): string => `Plot ${x.plot}${x.of > 1 ? `.${x.nth}` : ""}`;
-/** The name of an orchard, with where it sits where that is known. */
+/** The name of a farm. */
+export const farmName = (p: Program, id: string): string => p.farms.find((f) => f.id === id)?.name ?? "";
+/** The name of an orchard, with its farm where another orchard has the same name. */
 export const orchardName = (p: Program, id: string): string => {
   const o = index(p).orchard.get(id);
-  return o ? `${o.name}${o.sits ? `, ${o.sits}` : ""}` : "";
+  return o ? `${o.name}${p.orchards.some((x) => x !== o && x.name === o.name) ? `, ${farmName(p, o.farm)}` : ""}` : "";
 };
 /** The name of a person, of the agent or of SAM. */
 export const personName = (p: Program, id: string): string => (id === "agent" ? "Agent" : id === "sam" ? "SAM" : (index(p).person.get(id)?.name ?? ""));
@@ -50,6 +52,7 @@ function called(p: Program, { kind, id }: Ref): string {
     case "database": return find(p.databases, id)?.name ?? "";
     case "app": return p.app?.name ?? "";
     case "crop": return at.crop.get(id)?.name ?? "";
+    case "farm": return farmName(p, id);
     case "orchard": return orchardName(p, id);
     case "block": return `${orchardName(p, id.split("/")[0])}, block ${id.split("/")[1]}`;
     case "plant": { const x = at.plant.get(id); return x ? (p.orchards.length > 1 ? `${plotName(x)}, ${orchardName(p, x.orchard)}` : plotName(x)) : ""; }
@@ -101,7 +104,8 @@ export function pageOf(p: Program, { kind, id }: Ref): To {
   switch (kind) {
     case "project": return id === p.open ? { page: "project/overview" } : { page: "projects", of: id };
     case "database": case "app": return { page: "project/settings", of: id };
-    case "crop": return { page: "project/traits", of: id };
+    case "crop": return { page: "project/traits", crops: [id] };
+    case "farm": return { page: "project/orchards", farms: [id] };
     case "orchard": return { page: "project/orchard", of: id };
     case "block": return { page: "project/orchard", of: id.split("/")[0], by: "block" };
     case "plant": return { page: "project/plant", of: id };

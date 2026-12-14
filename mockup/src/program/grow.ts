@@ -1,4 +1,4 @@
-import { cropOf, plantField } from "./field";
+import { cropOf, farmsOf, plantField } from "./field";
 import { imageId, whereOf } from "./images";
 import { index } from "./look-up";
 import type { Names } from "./names";
@@ -18,7 +18,7 @@ export function plantsSeen(p: Program, o: Orchard): Plant[] {
 /** An orchard laid out as rows of plants, with as many accessions as are known. */
 export function newOrchard(p: Program, x: { name: string; rows: number; perRow: number; crop: string; accessions?: number; found?: boolean }): { orchards: Orchard[]; plants: Plant[]; accessions: Accession[]; families: Family[] } {
   const id = free(p.orchards, "o");
-  const o: Orchard = { id, name: x.name, sits: "", crops: x.crop ? [x.crop] : [], rows: x.rows, perRow: x.perRow, apart: [2, 4], blocks: 1, planted: Number(p.today.slice(0, 4)), trials: [], placed: true, listed: true, found: true, map: p.orchards[0]?.map ?? "" };
+  const o: Orchard = { id, name: x.name, farm: p.farms[0]?.id ?? "", crops: x.crop ? [x.crop] : [], rows: x.rows, perRow: x.perRow, apart: [2, 4], blocks: 1, planted: Number(p.today.slice(0, 4)), trials: [], placed: true, listed: true, found: true, map: p.orchards[0]?.map ?? "" };
   const plants = Array.from({ length: x.rows * x.perRow }, (_, i): Plant => ({ id: `${id}-${i + 1}`, orchard: id, plot: i + 1, row: Math.floor(i / x.perRow), col: i % x.perRow, block: 1, crop: x.crop, accession: null, nth: 1, of: 1, state: "alive" }));
   const more = { orchards: [...p.orchards, o], plants: [...p.plants, ...plants], accessions: p.accessions, families: p.families };
   return x.accessions ? { ...more, ...newAccessions({ ...p, ...more }, o, x.accessions) } : more;
@@ -48,10 +48,10 @@ export function grownProject(names: Names, base: Program, x: { name: string; cro
   const crops = names.crops.filter((c) => x.crops.includes(c.name)).map((c) => cropOf(c, null, false));
   if (!crops.length || !x.orchards) return base;
   const places = [...names.orchards.large].sort((a, b) => noise(seedOf(x.name), seedOf(a)) - noise(seedOf(x.name), seedOf(b)));
-  const field = plantField(names, crops, Array.from({ length: x.orchards }, (_, i) => ({ name: places[i], rows: 10, perRow: 24, apart: [2, 4] as [number, number], blocks: 2, planted: 2020 + i, crops: [{ crop: crops[i % crops.length].id, rows: 10, accessions: 30 }], trials: 0, empty: 0.02, dead: 0.02 })), {});
+  const field = plantField(names, crops, Array.from({ length: x.orchards }, (_, i) => ({ name: places[i], farm: "farm1", rows: 10, perRow: 24, apart: [2, 4] as [number, number], blocks: 2, planted: 2020 + i, crops: [{ crop: crops[i % crops.length].id, rows: 10, accessions: 30 }], trials: 0, empty: 0.02, dead: 0.02 })), {});
   const each = Math.floor(x.images / x.orchards);
   return {
-    ...base, ...field, cameras: [{ id: "k1", name: names.cameras.phone, size: [2400, 3200], known: true }],
+    ...base, ...field, farms: farmsOf(names.farms.large.slice(0, 1)), cameras: [{ id: "k1", name: names.cameras.phone, size: [2400, 3200], known: true }],
     datasets: [{ id: "d1", name: x.name, folder: `This computer/${x.name}`, place: "This computer", crops: crops.map((c) => c.id), read: base.today, state: "here" }],
     captures: field.orchards.map((o, i) => { const plants = field.plants.filter((y) => y.orchard === o.id && y.nth === 1).map((y) => y.id); const count = i ? each : x.images - each * (x.orchards - 1); return { id: `c${i + 1}`, dataset: "d1", orchard: o.id, day: "2025-09-12", camera: "k1", from: "hand", scene: names.subjects.some((s) => s.crop === crops[i % crops.length].id && s.scene === "tree") ? "tree" : "leaf", plants, each: 1, sides: Math.ceil(count / plants.length), count, by: base.me ?? "", match: "field app" }; }),
   };

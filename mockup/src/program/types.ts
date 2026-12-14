@@ -7,7 +7,7 @@ import type { Season } from "./names";
 export type ProgramId = "first" | "empty" | "small" | "large" | "trouble";
 
 export type Kind =
-  | "project" | "database" | "app" | "crop" | "orchard" | "block" | "plant" | "accession" | "family" | "person"
+  | "project" | "database" | "app" | "crop" | "farm" | "orchard" | "block" | "plant" | "accession" | "family" | "person"
   | "dataset" | "capture" | "flight" | "camera" | "image" | "raster" | "sample" | "plan"
   | "subject" | "trait" | "method" | "label" | "labeling" | "proposals" | "run" | "sweep" | "model" | "inference"
   | "evaluation" | "reference" | "result" | "export" | "selection" | "agentplan" | "instruction" | "chat"
@@ -42,8 +42,10 @@ export interface Database {
 export interface FieldApp { name: string; system: string; address: string; signedIn: boolean; read: Day; waiting: number }
 
 export interface Crop { id: string; name: string; database: string | null; inApp: boolean; found: boolean }
+/** A group of orchards in one geographic location. */
+export interface Farm { id: string; name: string }
 export interface Orchard {
-  id: string; name: string; sits: string; crops: string[]; rows: number; perRow: number;
+  id: string; name: string; /** The farm it lies on. */ farm: string; crops: string[]; rows: number; perRow: number;
   /** Meters between plants in a row, and between rows. */
   apart: [number, number];
   blocks: number; planted: number; trials: { name: string; year: number }[];
@@ -237,6 +239,8 @@ export interface Program {
   id: ProgramId; today: Day; me: string | null;
   projects: ProjectRow[]; open: string | null;
   people: Person[]; databases: Database[]; app: FieldApp | null;
+  /** The institution the install holds, the root of the place ladder. */
+  institution: string; farms: Farm[];
   crops: Crop[]; orchards: Orchard[]; families: Family[]; accessions: Accession[]; plants: Plant[];
   cameras: Camera[]; datasets: Dataset[]; captures: Capture[]; flights: Flight[]; rasters: Raster[]; samples: Sample[];
   notes: Map<string, ImageNote>; photos: Map<string, Photo>;

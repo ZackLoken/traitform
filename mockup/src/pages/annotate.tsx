@@ -5,8 +5,8 @@ import { turn } from "../app/store";
 import { openWaiting } from "../canvas/view";
 
 import { Picture } from "../draw/Picture";
-import { day, heldBy, imageId, index, type Labeling, labelsIn, nameOf, personName, queueOf, ref, type Subject, unreviewed, type Waiting, whereOf, isWhole, shapesIn, SHAPES, manyOf } from "../program";
-import { labelingsIn, ofPage, ofThing, stepToSubject } from "../states";
+import { day, heldBy, imageId, index, type Labeling, labelsIn, nameOf, personName, ref, type Subject, unreviewed, type Waiting, whereOf, isWhole, shapesIn, SHAPES, manyOf } from "../program";
+import { labelingsIn, ofPage, ofThing, stepToSubject, queueInView, inView } from "../states";
 import { Bar, Filtered, Head, List, needsFirst, Panel, Row, useHand, Gallery, Docked } from "../ui/parts";
 import { Command, Link, Name, Says, Shot, Who } from "../ui/said";
 import { count, several } from "../words";
@@ -18,7 +18,7 @@ import { Empty, Next, Example, examplesOf, Marked, Marks, Section, useAll } from
 export function Queue() {
   const { p, here, v, states } = useAll();
   useHand(here.of ? ref("proposals", here.of) : null);
-  const inView = queueOf(p).filter((w) => [...v.captures, ...v.maps].some((c) => c.id === whereOf(w.image)[0]));
+  const inView = queueInView(p, v);
   const set = p.proposals.find((q) => q.id === here.of);
   const all = inView.filter((w) => (!here.find || w.why === here.find) && (!set || (whereOf(w.image)[0] === set.capture && set.images.includes(whereOf(w.image)[1]))));
   const reasons = [...new Set(inView.map((w) => w.why))];
@@ -42,8 +42,8 @@ export function Queue() {
 
 /** The subjects: what is labeled, with its shape, values and labels. */
 export function Subjects() {
-  const { p, here, states } = useAll();
-  const rows = needsFirst(p.subjects, states, (s) => ref("subject", s.id));
+  const { p, here, states, v } = useAll();
+  const rows = needsFirst(p.subjects.filter((s) => inView(p, v, ref("subject", s.id))), states, (s) => ref("subject", s.id));
   const s = rows.find((x) => x.id === here.of) ?? rows.find((x) => x.lies === "polygon") ?? rows[0];
   useHand(s ? ref("subject", s.id) : null);
   if (!s) return <Empty states={ofPage(states)}><Next step={stepToSubject(p)} /></Empty>;

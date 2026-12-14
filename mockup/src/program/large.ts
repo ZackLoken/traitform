@@ -5,7 +5,7 @@ import { trains } from "./params";
 import { TASKS, taskOf, finds } from "./tasks";
 import { SIZES } from "../design";
 import { type Day, later, SEASON, TODAY } from "./dates";
-import { cropOf, plantField, type Planting } from "./field";
+import { cropOf, farmsOf, plantField, type Planting } from "./field";
 import { cameraOf, captureOf, datasetOf, layPhotos, traysOf, type Visit } from "./images";
 import { captureYear, index, showing } from "./look-up";
 import { emptyProgram, labeled, people } from "./make";
@@ -18,12 +18,12 @@ import type { Capture, Method, Model, Photo, Plant, Program, Raster, Run, Subjec
 /** The large program as far as its models: the orchards, the images, what is measured, the labels, the runs and what they read. */
 
 const plantings = (o: string[]): Planting[] => [
-  { name: o[0], rows: 40, perRow: 60, apart: [1.8, 4.5], blocks: 6, planted: 2018, crops: [{ crop: "nutbush", rows: 40, accessions: 50 }], trials: 3, empty: 0.012, dead: 0.014 },
-  { name: o[1], rows: 30, perRow: 40, apart: [3, 6], blocks: 4, planted: 2019, crops: [{ crop: "nutbush", rows: 15, accessions: 40, shared: 20 }, { crop: "posttree", rows: 15, accessions: 18 }], trials: 1, empty: 0.015, dead: 0.012 },
-  { name: o[2], rows: 35, perRow: 46, apart: [4.5, 7.5], blocks: 5, planted: 2016, crops: [{ crop: "nuttree", rows: 35, accessions: 42 }], trials: 2, empty: 0.018, dead: 0.02, doubled: 0.012 },
-  { name: o[3], rows: 20, perRow: 25, apart: [4, 6], blocks: 4, planted: 2015, crops: [{ crop: "fruittree", rows: 20, accessions: 25 }], trials: 1, empty: 0.01, dead: 0.016 },
-  { name: o[4], rows: 28, perRow: 60, apart: [1.2, 3.2], blocks: 6, planted: 2020, crops: [{ crop: "berry", rows: 28, accessions: 35 }], trials: 2, empty: 0.01, dead: 0.01 },
-  { name: o[5], rows: 8, perRow: 15, apart: [1.2, 3.2], blocks: 1, planted: 2023, crops: [{ crop: "berry", rows: 8, accessions: 120 }], trials: 1, empty: 0, dead: 0.02 },
+  { name: o[0], farm: "farm1", rows: 40, perRow: 60, apart: [1.8, 4.5], blocks: 6, planted: 2018, crops: [{ crop: "nutbush", rows: 40, accessions: 50 }], trials: 3, empty: 0.012, dead: 0.014 },
+  { name: o[1], farm: "farm2", rows: 30, perRow: 40, apart: [3, 6], blocks: 4, planted: 2019, crops: [{ crop: "nutbush", rows: 15, accessions: 40, shared: 20 }, { crop: "posttree", rows: 15, accessions: 18 }], trials: 1, empty: 0.015, dead: 0.012 },
+  { name: o[2], farm: "farm2", rows: 35, perRow: 46, apart: [4.5, 7.5], blocks: 5, planted: 2016, crops: [{ crop: "nuttree", rows: 35, accessions: 42 }], trials: 2, empty: 0.018, dead: 0.02, doubled: 0.012 },
+  { name: o[3], farm: "farm1", rows: 20, perRow: 25, apart: [4, 6], blocks: 4, planted: 2015, crops: [{ crop: "fruittree", rows: 20, accessions: 25 }], trials: 1, empty: 0.01, dead: 0.016 },
+  { name: o[4], farm: "farm3", rows: 28, perRow: 60, apart: [1.2, 3.2], blocks: 6, planted: 2020, crops: [{ crop: "berry", rows: 28, accessions: 35 }], trials: 2, empty: 0.01, dead: 0.01 },
+  { name: o[5], farm: "farm3", rows: 8, perRow: 15, apart: [1.2, 3.2], blocks: 1, planted: 2023, crops: [{ crop: "berry", rows: 8, accessions: 120 }], trials: 1, empty: 0, dead: 0.02 },
 ];
 
 const BUILT = {
@@ -97,7 +97,7 @@ export function largeField(names: Names, photos: Photo[]): Program {
     .map((t) => ({ ...t, confirmed: t.id === "habit" ? null : t.confirmed }));
   const plants = new Map(field.plants.map((x) => [x.id, x]));
   const p: Program = {
-    ...base, ...field, column: 344, subjects, traits, captures, flights, people: people(names.people),
+    ...base, ...field, farms: farmsOf(names.farms.large), column: 344, subjects, traits, captures, flights, people: people(names.people),
     samples: captures.filter((c) => c.from === "lab").flatMap((c, i) => traysOf(c, plants, c.scene === "nuts" ? PICKED : later(c.day, -2), i === 0 ? 4 : 0)),
     databases: names.systems.databases.map(([name, system, address], i) => ({
       id: `db${i + 1}`, name, system, address, crops: crops.filter((c) => c.database === `db${i + 1}`).map((c) => c.id), read: "2026-11-15", answers: true,

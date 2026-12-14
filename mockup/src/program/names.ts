@@ -15,7 +15,9 @@ export interface Names {
   people: [string, string][]; namesake: [string, string]; soleUser: [string, string];
   sites: Record<"empty" | "small" | "large" | "trouble", string>;
   otherProjects: [string, string[], number, number][]; places: string[];
-  orchards: { small: string[]; large: string[]; namesakeAt: [string, string]; unlisted: string };
+  orchards: { small: string[]; large: string[]; unlisted: string };
+  institution: string;
+  farms: { small: string[]; large: string[] };
   crops: CropName[]; lostCrop: CropName; parents: string[]; maps: [string, string];
   cameras: Record<"phone" | "phone2" | "cart" | "drone" | "bench", string>;
   systems: { databases: [string, string, string][]; app: [string, string, string]; unused: Record<string, string[]> };
