@@ -19,7 +19,6 @@ export interface Canvas {
   /** The lowest confidence of a prediction shown, where a person moved it from the method's threshold. */
   sure: number | null;
   /** What the strip steps through: one named filter, or everything. */
-  only: string | null;
   /** The proposal or prediction that is being changed before it is accepted. */
   editing: string | null;
   /** The value the next shape of a subject gets. */
@@ -31,4 +30,4 @@ export interface Canvas {
   /** Whether the next keypoint marked is occluded. */
   occluded?: boolean;
 }
-export const FRESH: Canvas = { tool: "Select", snap: true, as: null, also: [], off: [], added: [], out: [], sure: null, only: null, editing: null, next: {}, all: false, kind: 1 };
+export const FRESH: Canvas = { tool: "Select", snap: true, as: null, also: [], off: [], added: [], out: [], sure: null, editing: null, next: {}, all: false, kind: 1 };

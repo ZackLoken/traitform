@@ -107,7 +107,7 @@ const oneImage = (at: At) => (images(at).c ? null : "No image is open");
 /** Step to the next item that the strip is held to, from the one in hand. */
 const item = (by: number) => () => {
   const f = front();
-  const all = f ? heldTo(f, useApp.getState().canvas.only) : [];
+  const all = f ? heldTo(f, useApp.getState().here) : [];
   if (!f || !all.length) return;
   const now = f.item?.n ?? (by > 0 ? 0 : f.items.length + 1);
   const next = by > 0 ? (all.find((y) => y.n > now) ?? all[0]) : ([...all].reverse().find((y) => y.n < now) ?? all[all.length - 1]);
@@ -129,7 +129,7 @@ const alikeTo = (p: Program, here: Here): string | undefined => here.find ?? (in
 /** Whether no flag is open. */
 const noFlag = ({ p }: At) => !p.flags.some((f) => !f.resolved);
 /** Why a command that acts on items cannot: nothing is drawn on the image. */
-const noItems = () => { const f = front(); return f && heldTo(f, useApp.getState().canvas.only).length ? null : "Nothing is drawn on this image"; };
+const noItems = () => { const f = front(); return f && heldTo(f, useApp.getState().here).length ? null : "Nothing is drawn on this image"; };
 /** Why the labels of the image in front cannot be changed: they did not load. */
 const shut = () => (front()?.image.note.labels === "not loaded" ? "Labels not loaded" : null);
 /** A drawing tool's command: it takes the tool in hand or puts it down, and says why it cannot. */

@@ -3,14 +3,14 @@ import { Field } from "../draw/Field";
 import { ChevronDown, CircleCheck, Eye, EyeOff, Flag as FlagIcon, Ellipsis } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
-import { IMAGES_KIND } from "../app/filter";
+import { IMAGES_KIND, ITEMS } from "../app/filter";
 import { useFilter } from "../ui/Filter";
 
 import { go, turn, useApp } from "../app/store";
 import { reshape, sayFlag, setColor, setValue } from "../canvas/edit";
 import { plantOf } from "../canvas/hand";
 import { Stage } from "../canvas/Stage";
-import { filtersOf, type Front, frontOf, heldTo, isOff, paint, tintsOf } from "../canvas/view";
+import { type Front, frontOf, isOff, paint, tintsOf } from "../canvas/view";
 import { type CommandName } from "../commands/registry";
 import { Picture } from "../draw/Picture";
 import { answersOn, type Capture, lowestShown, captureYear, day, imagesOfPlant, lastStep, ratedByPeople, resultOf, sayRated, imageAt, imageOf, index, type Item, labelingOn, type Layer, nameOf, notShown, openFlag, orchardName, PALETTE, personName, plantImages, plotName, type Program, ref, type Subject, whereOf, toldTo, askedOf, isApart, valueName, areasOf, type Orchard, type Raster, imageId, shapeOf, SHAPES } from "../program";
@@ -153,7 +153,7 @@ function LayerList({ f, states }: { f: Front; states: State[] }) {
   return (
     <section className="layers" aria-label="Layers">
       <div className="pane-head" data-state={color?.key}>
-        <Menu label="Subject" className="name lead" face={<><b className="words">{s.name}</b>{subjects.length > 1 && <ChevronDown className="i" />}</>}>{(close) => subjects.map((x) => <MenuItem key={x.id} name={x.name} checked={x === s} onPick={() => { close(); paint({ also: [], editing: null, only: null }); turn({ subject: x.id, at: undefined }); }} />)}</Menu>
+        <Menu label="Subject" className="name lead" face={<><b className="words">{s.name}</b>{subjects.length > 1 && <ChevronDown className="i" />}</>}>{(close) => subjects.map((x) => <MenuItem key={x.id} name={x.name} checked={x === s} onPick={() => { close(); paint({ also: [], editing: null }); turn({ subject: x.id, at: undefined, filter: useApp.getState().here.filter.filter((y) => !y.startsWith("class:")) }); }} />)}</Menu>
         <span className="grow" /><Colors s={s} />{!rated && <AddLayer f={f} />}
       </div>
       <div className="row group">{!whole && <EyeAt of="labels" name="labels" />}{pull("Label/one").concat(pull("Label/many")).map((x) => <Says key={x.key} s={x} plain />)}{!pull("Label/one").length && !pull("Label/many").length && "Labels"}</div>
@@ -265,19 +265,16 @@ function OtherDates({ f }: { f: Front }) {
 
 /** The strip at the foot: which item is in hand, what is made of it, and how the image is seen. */
 function Strip({ f }: { f: Front }) {
-  const only = useApp((s) => s.canvas.only);
+  const here = useApp((s) => s.here);
+  const items = useFilter(f.p, here, ITEMS, () => f.items);
   const look = useApp((s) => s.look);
-  const filters = filtersOf(f);
   const saved = f.image.note.labels === "not saved" ? "Not saved" : f.p.edited.has(`${f.image.id}/${f.s.id}`) ? "Saved" : "";
-  const all: { id: string | null; name: string; has: (y: Item) => boolean }[] = [{ id: null, name: "All", has: () => true }, ...filters];
   return (
     <div className="foot" data-strip-foot>
       <div className="side">{(!f.whole || f.items.length > 0) && <>
         <Command name="Previous item" look="icon" /><Command name="Next item" look="icon" />
-        <span className="count-of" data-count-of>{f.item ? <><b>{f.item.n}</b>{` of ${f.items.length}`}</> : several(heldTo(f, only).length, "item")}</span>
-        <Menu label="Show next" className="name" tip="Show next" face={<><span className="soft">Show next</span>{filters.find((x) => x.id === only)?.name ?? "All"}<ChevronDown className="i" /></>}>
-          {(close) => all.map((x) => <MenuItem key={x.id ?? "all"} name={x.name} keys={String(f.items.filter(x.has).length)} checked={x.id === only} onPick={() => { close(); paint({ only: x.id }); const first = f.items.find(x.has); if (x.id && first && !(f.item && x.has(f.item))) turn({ at: first.x.id }, true); }} />)}
-        </Menu>
+        <span className="count-of" data-count-of>{f.item ? <><b>{f.item.n}</b>{` of ${f.items.length}`}</> : several(items.shown.length, "item")}</span>
+        {items.bar}
         <Command name="Previous flag" look="icon" /><Command name="Next flag" look="icon" /></>}
       </div>
       <div className="rule-set">

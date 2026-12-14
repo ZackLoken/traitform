@@ -1,6 +1,7 @@
+import { chipsOf, contextOf, ITEMS, kept } from "../app/filter";
 import type { Here, To } from "../app/here";
 import { go, turn, useApp } from "../app/store";
-import { type Capture, type Image, imageOf, index, lowestShown, isOpen, type Item, itemAt, itemsIn, type Layer, layersOn, openFlag, personName, type Program, type Subject, type Waiting, type Drawn, shapeOf } from "../program";
+import { type Capture, type Image, imageOf, index, lowestShown, isOpen, type Item, itemAt, itemsIn, type Layer, layersOn, openFlag, type Program, type Subject, type Waiting, type Drawn, shapeOf } from "../program";
 import { firstImage, subjectOn, viewOf } from "../states";
 import type { Canvas, Draft, Tool } from "./state";
 
@@ -28,18 +29,8 @@ export function front(): Front | null {
   return last.is;
 }
 
-/** The filters of the strip, each with the items it holds it to. */
-export function filtersOf({ p, s, items }: Front): { id: string; name: string; has: (y: Item) => boolean }[] {
-  const maker = (y: Item) => (p.people.some((x) => x.id === y.x.by) || y.x.by === "agent" ? y.x.by : "model");
-  const makers = [...new Set(items.map(maker))];
-  return [
-    { id: "open", name: "Not reviewed", has: isOpen }, { id: "flagged", name: "Flagged", has: (y: Item) => !!openFlag(p, y.x.id) },
-    ...s.values.map((v) => ({ id: v.id, name: v.name, has: (y: Item) => y.x.value === v.id })),
-    ...(makers.length > 1 ? makers : []).map((by) => ({ id: `by ${by}`, name: by === "model" ? "By a model" : `By ${personName(p, by)}`, has: (y: Item) => maker(y) === by })),
-  ];
-}
-/** The items of the image in hand that a filter holds, or all of them. */
-export const heldTo = (f: Front, only: string | null): Item[] => { const one = filtersOf(f).find((x) => x.id === only); return one ? f.items.filter(one.has) : f.items; };
+/** The items of the image in hand that the page's filter keeps, or all of them where it narrows none. */
+export const heldTo = (f: Front, here: Here): Item[] => kept(f.p, ITEMS, f.items, chipsOf(here), contextOf(f.p, viewOf(f.p, here)));
 /** Whether a layer is not drawn. Its group turns it on and off whole. */
 export const isOff = (l: Layer, off: string[]): boolean => off.includes(l.id) || (l.kind === "proposals" && off.includes("proposals")) || (l.kind === "predictions" && off.includes("predictions"));
 

@@ -95,7 +95,7 @@ const touched = (p: Program, x: Shape): Partial<Shape> => (x.by === p.me && !x.e
 
 /** The next item nobody has ruled on, after one, in its own layer first. */
 function after(f: Front, from: Item): string {
-  const held = heldTo(f, useApp.getState().canvas.only).filter((y) => isOpen(y) && y.x.id !== from.x.id);
+  const held = heldTo(f, useApp.getState().here).filter((y) => isOpen(y) && y.x.id !== from.x.id);
   return (held.find((y) => y.layer.id === from.layer.id && y.n > from.n) ?? held.find((y) => y.layer.id === from.layer.id) ?? held.find((y) => y.n > from.n) ?? held[0])?.x.id ?? from.x.id;
 }
 /** Take an item of the image in hand into hand, where it is still on the image. */

@@ -173,7 +173,7 @@ const DO: Record<string, Doing> = {
     await me.open(to);
     const open = (await items(seat)).filter((x) => x.open && x.by === "agent").length;
     me.holds("nothing of the agent's waits on it", open > 0);
-    await me.click('[aria-label="Show next"]'); await me.choose(/^By Agent/);
+    await me.type("Filter items", "Agent"); await seat.page.keyboard.press("Enter"); await seat.settle();
     for (let left = open; left > 0;) {
       await me.give("Accept all");
       const now = (await items(seat)).filter((x) => x.open && x.by === "agent").length;
