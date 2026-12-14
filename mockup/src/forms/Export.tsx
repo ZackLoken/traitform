@@ -28,7 +28,7 @@ const FROM_PAGE: [string, What][] = [["annotate", "labels"], ["inference", "pred
 /** Whether a trait's values may go to the plant database, for the orchards and the years in view. */
 function maySend(p: Program, t: Trait, v: View): boolean {
   const years = yearsMeasured(p, t.id, v.years);
-  const where = (y: number) => [...new Set(resultOf(p, t.id, y).values.filter((x) => x.n !== null && v.ids.has(x.plant.orchard)).map((x) => x.plant.orchard))];
+  const where = (y: number) => [...new Set(resultOf(p, t.id, y).values.filter((x) => x.n !== null && v.plantIn(x.plant)).map((x) => x.plant.orchard))];
   return t.imageVersion && years.every((y) => where(y).every((o) => ["validated", "by people"].includes(standingOf(p, t.id, o, y).state)));
 }
 
@@ -56,7 +56,7 @@ export function Export() {
   const lines = own.flatMap((t) => ofThing(states, ref("result", t.id)));
   const causes = to === "database" ? [...new Map(lines.map((s) => [wordsOf(s), s])).values()] : [];
   const kept = own.filter((t) => to !== "database" || maySend(p, t, v));
-  const blanks = own.map((t) => { const why = new Map<string, number>(); for (const y of v.years) for (const x of resultOf(p, t.id, y).values) if (x.n === null && v.ids.has(x.plant.orchard)) why.set(x.blank ?? "No value", (why.get(x.blank ?? "No value") ?? 0) + 1); return { t, why: [...why].sort((a, b) => b[1] - a[1]) }; }).filter((x) => x.why.length);
+  const blanks = own.map((t) => { const why = new Map<string, number>(); for (const y of v.years) for (const x of resultOf(p, t.id, y).values) if (x.n === null && v.plantIn(x.plant)) why.set(x.blank ?? "No value", (why.get(x.blank ?? "No value") ?? 0) + 1); return { t, why: [...why].sort((a, b) => b[1] - a[1]) }; }).filter((x) => x.why.length);
   const inApp = (t: Trait) => !!index(p).crop.get(t.crop)?.inApp;
   const labels = labelCount(p, labelingsIn(p, v));
   const reads = p.inferences.filter((x) => capturesOf(p, x).some((c) => v.captures.includes(c)));

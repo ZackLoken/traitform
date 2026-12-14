@@ -41,7 +41,7 @@ function everyThingOf(p: Program, v: View, page: string): Thing[] {
     case "inference/runs": return passesIn(p, v).map((x) => ({ key: x.id, name: nameOf(p, ref("inference", x.id)), to: { page: "inference/runs", of: x.id }, of: ref("inference", x.id) }));
     case "inference/predictions": return passesIn(p, v).map((x) => ({ key: x.id, name: nameOf(p, ref("inference", x.id)), to: { page: "inference/predictions", of: x.id }, of: ref("inference", x.id) }));
     case "results/traits": return resultTraitsIn(p, v).map((t) => { const own = p.evaluations.filter((e) => e.trait === t.id && inView(p, v, ref("evaluation", e.id))); return { key: t.id, name: nameOf(p, ref("trait", t.id)), to: { page: "results/trait", of: t.id }, of: ref("result", t.id), n: own.length || undefined, kids: own.length ? () => own.map((e) => ({ key: e.id, name: `${e.year}, ${day(e.on)}`, to: { page: "results/evaluation", of: e.id }, of: ref("evaluation", e.id) })) : undefined }; });
-    case "results/selections": return p.selections.filter((z) => v.ids.has(at.plant.get(z.plant)?.orchard ?? "")).map((z) => ({ key: z.id, name: nameOf(p, ref("plant", z.plant)), to: { page: "results/selections", of: z.id }, of: ref("selection", z.id) }));
+    case "results/selections": return p.selections.filter((z) => inView(p, v, ref("plant", z.plant))).map((z) => ({ key: z.id, name: nameOf(p, ref("plant", z.plant)), to: { page: "results/selections", of: z.id }, of: ref("selection", z.id) }));
     case "results/exports": return p.exports.map((x) => ({ key: x.id, name: nameOf(p, ref("export", x.id)), to: { page: "results/exports", of: x.id }, of: ref("export", x.id) }));
     default: return [];
   }

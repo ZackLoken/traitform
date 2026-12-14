@@ -379,7 +379,7 @@ export function predictions(p: Program, _: Here, v: View): State[] {
 }
 
 /** How many values of a trait the orchards and years in view hold. */
-export const measuredIn = (p: Program, t: Trait, v: View): number => v.years.reduce((n, y) => n + resultOf(p, t.id, y).values.filter((x) => x.n !== null && v.ids.has(x.plant.orchard)).length, 0);
+export const measuredIn = (p: Program, t: Trait, v: View): number => v.years.reduce((n, y) => n + resultOf(p, t.id, y).values.filter((x) => x.n !== null && v.plantIn(x.plant)).length, 0);
 
 /** The traits whose results are in view: of a crop in view, grown in an orchard in view. */
 export const resultTraitsIn = (p: Program, v: View): Trait[] => p.traits.filter((t) => v.crops.has(t.crop) && v.orchards.some((o) => grows(o, t.crop)));
@@ -396,12 +396,12 @@ export function results(p: Program, _: Here, v: View): State[] {
 
 /** The year a trait's result is read in: the last one in view that has any. */
 export const yearOfResult = (p: Program, t: Trait, v: View): number =>
-  [...v.years].reverse().find((y) => resultOf(p, t.id, y).values.some((x) => x.n !== null && v.ids.has(x.plant.orchard))) ?? v.years[v.years.length - 1] ?? yearOf(TODAY);
+  [...v.years].reverse().find((y) => resultOf(p, t.id, y).values.some((x) => x.n !== null && v.plantIn(x.plant))) ?? v.years[v.years.length - 1] ?? yearOf(TODAY);
 
 /** How many of the first accessions cannot be told apart, as their medians are within the tolerance of the first one's. None where the first stands clear. */
 export function tooClose(p: Program, t: Trait, v: View): number {
   const own = new Map<string, number[]>();
-  for (const x of resultOf(p, t.id, yearOfResult(p, t, v)).values) if (x.n !== null && x.plant.accession && v.ids.has(x.plant.orchard)) own.set(x.plant.accession, [...(own.get(x.plant.accession) ?? []), x.n]);
+  for (const x of resultOf(p, t.id, yearOfResult(p, t, v)).values) if (x.n !== null && x.plant.accession && v.plantIn(x.plant)) own.set(x.plant.accession, [...(own.get(x.plant.accession) ?? []), x.n]);
   const top = [...own.values()].filter((x) => x.length > 1).map(middle).sort((x, y) => (t.kind === "date" ? x - y : y - x));
   const n = top.filter((x) => Math.abs(top[0] - x) <= (t.allowed ?? 1)).length;
   return n > 1 ? n : 0;
@@ -413,7 +413,7 @@ export function result(p: Program, here: Here, v: View): State[] {
   if (!t) return [];
   const year = yearOfResult(p, t, v);
   const r = resultOf(p, t.id, year);
-  const own = r.values.filter((x) => v.ids.has(x.plant.orchard));
+  const own = r.values.filter((x) => v.plantIn(x.plant));
   const measured = own.filter((x) => x.n !== null);
   const where = [...new Set(measured.map((x) => x.plant.orchard))];
   const stand = standingOf(p, t.id, where.length === 1 ? where[0] : undefined, year);
