@@ -16,8 +16,8 @@ export type Ladder = keyof typeof LADDERS;
 export const useLadderAt = create<{ at: Ladder | null }>(() => ({ at: null }));
 /** Where the browser keeps whether the panel of ladders was left open. */
 const PANEL_KEY = "mockup/ladder-panel";
-/** Whether the panel of ladders is open, as it was last left. */
-export const usePanel = create<{ open: boolean }>(() => ({ open: localStorage.getItem(PANEL_KEY) === "open" }));
+/** Whether the panel of ladders is open: open unless it was last left collapsed. */
+export const usePanel = create<{ open: boolean }>(() => ({ open: localStorage.getItem(PANEL_KEY) !== "collapsed" }));
 /** Open or collapse the panel of ladders, and keep that for the next visit. */
 export const togglePanel = (open = !usePanel.getState().open): void => { usePanel.setState({ open }); localStorage.setItem(PANEL_KEY, open ? "open" : "collapsed"); };
 /** Bring a ladder into sight: the panel opens on it. */
