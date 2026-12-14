@@ -43,7 +43,7 @@ interface App {
 }
 
 /** The last thing the person did before the program was opened here, which can still be taken back. */
-const pastOf = (p: Program): Step[] => (p.lately ? [{ name: p.lately.name, of: p.lately.of, at: pageOf(p, p.lately.of) ?? { page: "home/overview" }, before: p.lately.before, after: Object.fromEntries(Object.keys(p.lately.before).map((key) => [key, p[key as keyof Program]])), from: changed(p, p.lately.before), to: p }] : []);
+const pastOf = (p: Program): Step[] => (p.lately ? [{ name: p.lately.name, of: p.lately.of, at: pageOf(p, p.lately.of) ?? { page: HOME }, before: p.lately.before, after: Object.fromEntries(Object.keys(p.lately.before).map((key) => [key, p[key as keyof Program]])), from: changed(p, p.lately.before), to: p }] : []);
 
 let names: Names;
 let photos: Photo[] = [];
@@ -72,12 +72,12 @@ export function nameInstitution(name: string, person?: string): void {
   const people = person ? [...program.people, { id: `p${program.people.length + 1}`, name: person, team: "", maySend: true }] : program.people;
   useApp.setState({ program: changed(program, { institution: { name, place: "This computer" }, people, me: program.me ?? people[people.length - 1].id }) });
   keep();
-  go({ page: "home/overview" });
+  go({ page: HOME });
 }
 /** Put a saved view's picks in view, every level it does not pick as all of it, and go to the overview. */
 export function showView(id: string): void {
   const v = useApp.getState().program.views.find((x) => x.id === id);
-  if (v) go({ page: "home/overview", ...v.selected });
+  if (v) go({ page: HOME, ...v.selected });
 }
 /** Put the program back as it was first made, with nothing done in it. */
 export function startOver(): void {

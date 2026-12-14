@@ -61,7 +61,7 @@ const DO: Record<string, (at: At) => Promise<Found>> = {
   },
   async R2({ seat, program }) {
     for (const pane of program === "first" ? ["help"] : ["agent", "notifications", "help"]) {
-      await seat.go({ page: program === "first" ? "home/overview" : "home/overview", panes: [pane] });
+      await seat.go({ page: "home/overview", panes: [pane] });
       const cut = await seat.page.evaluate((id) => { const box = document.querySelector(`[data-pane="${id}"]`) as HTMLElement; return [...box.querySelectorAll<HTMLElement>("*")].filter((x) => x.children.length === 0 && x.innerText?.trim() && x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).overflowX !== "visible" && x.tagName !== "INPUT").map((x) => x.innerText)[0]; }, pane);
       if (cut) return `${pane} cuts "${cut}"`;
     }
@@ -69,7 +69,7 @@ const DO: Record<string, (at: At) => Promise<Found>> = {
   },
   async R3({ seat, me, program }) {
     for (const [id, name] of program === "first" ? [["help", "Help"]] : [["agent", "Agent"], ["notifications", "Notifications"], ["help", "Help"]]) {
-      await me.open({ page: program === "first" ? "home/overview" : "home/overview" });
+      await me.open({ page: "home/overview" });
       const there = () => seat.page.locator(`[data-pane="${id}"]`).count();
       await me.click(`.top [data-command="${name}"]`); if (!await there()) return `${name} does not open`;
       const [pane, main] = await seat.page.evaluate((x) => [document.querySelector(`[data-pane="${x}"]`)?.getBoundingClientRect().right ?? 0, innerWidth], id);

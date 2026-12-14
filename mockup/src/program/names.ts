@@ -15,7 +15,9 @@ export interface SavedViewName { name: string; crops?: string[]; farms?: string[
 export interface Names {
   people: [string, string][]; namesake: [string, string]; soleUser: [string, string];
   /** The large program's saved views, each picking crops, farms, orchards and years by name, with who saved it, by their place in `people`, and when. */
-  views: SavedViewName[]; smallView: string;
+  views: SavedViewName[];
+  /** The name of the small program's one saved view. */
+  smallView: string;
   orchards: { small: string[]; large: string[]; unlisted: string };
   /** The institution the install holds, and another one a model may be brought from. */
   institution: string; partner: string;
