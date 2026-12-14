@@ -65,7 +65,17 @@ export async function ways(seat: Seat): Promise<Line[]> {
   const line = (name: string, wrong: string | null) => out.push({ kind: "page", where: seat.program, name, wrong });
   const { page } = seat;
   await seat.go({ page: HOME });
+  const tree = !(await page.locator("nav.places").count());
   for (const row of PAGES.filter((x) => x.row === "yes" && seat.program !== "first")) {
+    if (tree) {
+      const own = page.locator(`[data-tree="${row.id}"]`);
+      if (!(await own.count())) continue;
+      await own.click();
+      await seat.settle();
+      const at = await seat.at();
+      line(`${row.id} by the tree`, at !== row.id ? `it led to ${at}` : null);
+      continue;
+    }
     await page.locator("nav.places").getByRole("button", { name: row.place, exact: true }).click();
     await page.locator(".thin nav").getByRole("button", { name: new RegExp(`^${row.name}`) }).first().click();
     await seat.settle();
