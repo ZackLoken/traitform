@@ -60,6 +60,7 @@ function Line({ deep, menu }: { deep: Deep; menu: boolean }) {
   const steps: [string, () => void][] = [[p.institution, () => placeOnly({ farms: [], orchards: [] })]];
   if (farms.length) steps.push([farms.length <= 2 ? farms.map((f) => nameOf(p, ref("farm", f))).join(" and ") : `${count(farms.length)} farms`, () => placeOnly({ farms, orchards: [] })]);
   if (one) steps.push([orchardName(p, one.id), () => { useDeep.setState({ plant: undefined, image: undefined }); go({ page: "project/orchard", of: one.id, farms: [], orchards: [one.id] }); }]);
+  else if (!here.farms.length && here.orchards.length > 1) steps.push([here.orchards.length <= 2 ? here.orchards.map((o) => orchardName(p, o)).join(" and ") : `${count(here.orchards.length)} orchards`, () => placeOnly({ farms: [], orchards: here.orchards })]);
   if (x && own.some((o) => o.id === x.orchard)) steps.push([plotName(x), () => { useDeep.setState({ image: undefined }); go({ page: PAGE_OF.plant, of: x.id }); }]);
   if (deep.image && x) steps.push([nameOf(p, ref("image", deep.image)), () => go({ page: PAGE_OF.image, of: deep.image })]);
   return (
