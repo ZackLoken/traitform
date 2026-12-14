@@ -33,6 +33,7 @@ export function Queue() {
       <div className="col">
         <Head states={states} at={(s) => !!here.filter.length && (s.go?.filter ?? []).join() === here.filter.join()} />
         {filter.bar}
+        {ofThing(states, ref("page", "first")).map((s) => <p key={s.key} className="soft note-in"><Says s={s} plain /></p>)}
         <Gallery<Waiting> label="Review queue" all={all} keyOf={(w) => w.image} wide={240} card={(w) => { const s = index(p).subject.get(w.subject) as Subject; return <><Picture id={w.image} wide={320} onOpen={() => openWaiting(w, kinds)}><Marks p={p} id={w.image} s={s} model={w.why === "Lowest confidence"} /></Picture><div className="caption"><Shot id={w.image} /><span>{w.why === "Lowest confidence" ? w.sure.toFixed(2) : w.why}</span></div></>; }} />
       </div>
       <Docked><aside className="panel" data-panel>
