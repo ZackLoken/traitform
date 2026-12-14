@@ -21,8 +21,12 @@ import pytest
 pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tests import test_orthomosaic_tools as ortho  # noqa: E402
-from tests._mapping_fixtures import write_plant_csv  # noqa: E402
+from tests import csv_rows, test_orthomosaic_tools as ortho  # noqa: E402
+from tests._mapping_fixtures import (  # noqa: E402
+    COUNT_CROP,
+    register_plant_registry_for,
+    write_plant_csv,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -39,7 +43,7 @@ DETECTIONS = {
     "d5": (12.0, 38.5),
     "d6": (12.0, 61.5),
     "d7": (48.0, 10.0),
-    "d8": (10.0, 48.0),
+    "d8": (14.0, 52.0),
 }
 """Each detection's center, the box published around it four pixels on a side."""
 OUTLINES = [
@@ -65,13 +69,15 @@ A and B: d2 is 11.5 from A and 12.5 from B, so A's, and d3 is 12.5 from A and 11
 d4 is 12.5 from B, its nearest, so no plant's. d5 is 11.5 above C and d6 is 11.5 below it, so both
 are C's. d7 is (12, 10) from B, its nearest, which is sqrt(244) = 15.6, so no plant's. d8 is (2, 2)
 from C, so C's."""
-INSIDE = {"A": 1, "B": 3, "C": 1}
+INSIDE = {"A": 1, "B": 3, "C": 0}
 """The counts by canopy outline, worked by hand.
 
 d1 is inside A's. d2, d3 and d4 are inside B's, which spans columns 22 to 50 and rows 8 to 36. d5,
 at row 38.5, is above C's, which starts at row 44, and below A's, which ends at row 28. d6, at row
 61.5, is below C's, which ends at row 50.75. d7 is inside B's span and outside its cut corner: the
-cut is the line column - row = 32, and d7 is at 38. d8 is inside C's."""
+cut is the line column - row = 32, and d7 is at 38. d8, at column 14 and row 52, is right of and
+below C's, which ends at column 12.75 and row 50.75, so C's outline holds no detection and C is
+delivered a count of 0."""
 
 
 def _scene(project: Path) -> tuple:
@@ -109,15 +115,23 @@ def _scene(project: Path) -> tuple:
             [x for x, _ in places],
             [y for _, y in places],
         )
-    registry = ortho._plant_registry(
+    registry = register_plant_registry_for(
         project,
-        write_plant_csv(
-            project / "plants.csv",
-            [
-                {"plot": p, "accession": f"acc-{p}", "lat": lat, "lon": lon}
-                for p, lat, lon in zip(PLANTS, lats, lons, strict=True)
-            ],
-        ),
+        [
+            write_plant_csv(
+                project / "plants.csv",
+                [
+                    {
+                        "plot": p,
+                        "accession": f"acc-{p}",
+                        "lat": lat,
+                        "lon": lon,
+                    }
+                    for p, lat, lon in zip(PLANTS, lats, lons, strict=True)
+                ],
+            )
+        ],
+        crop=COUNT_CROP,
     )
     return bucket, registry
 
@@ -140,8 +154,8 @@ def test_each_regime_delivers_the_plant_counts_worked_by_hand(
         )
         assert "error" not in answer, answer
         delivered[regime] = {
-            plant: int(row["value"])
-            for plant, row in ortho._rows(tmp_path).items()
+            row["plant_id"]: int(row["value"])
+            for row in csv_rows(answer["output_path"])
         }
 
     assert delivered == {"nearest": NEAREST, "inside": INSIDE}
