@@ -1,4 +1,4 @@
-/** Hold every row page of the large program to the view: with a farm, a crop and a year in view, each page's count is the count worked out here from the program's data by the rule that a thing is in view when it meets every ladder it touches, and no control of the page besides the view selects a place, a crop or a year. `node walk/inview.ts`. */
+/** Hold every row page of the large program to the view: with a farm, a crop and a year in view, with a farm alone, and with a farm and a crop it does not grow, each page's count is the count worked out here from the program's data by the rule that a thing is in view when it meets every ladder it touches, the crops in view being those grown on the farm, a page whose count is none says that none is in this view, and no control of the page besides the view selects a place, a crop or a year. `node walk/inview.ts`. */
 import { seasonOf } from "../src/program/dates.ts";
 import type { Ref } from "../src/program/index.ts";
 import { serve } from "./serve.ts";
@@ -7,18 +7,19 @@ import { type Seat, seat } from "./window.ts";
 /** The year in view, one the large program has captures in. */
 const YEAR = 2025;
 
-/** What the page shows its count by: the rows of its first list, how many of an element it has, or the first number in an element's text. */
-type Reader = { rows: true } | { many: string } | { number: string };
+/** What the page shows its count by: the rows of its first list, the things its rows are of where a thing has a row for each year, how many of an element it has, or the first number in an element's text. */
+type Reader = { rows: true } | { things: true } | { many: string } | { number: string };
 const READ: Record<string, Reader> = {
   "project/overview": { many: ".matrix .orchard" }, "project/orchards": { rows: true }, "project/images": { many: ".sets .set" }, "project/traits": { rows: true },
   "project/reference": { rows: true }, "project/capture": { rows: true }, "project/plan": { number: "section.part h3" }, "project/history": { rows: true },
-  "annotate/queue": { rows: true }, "annotate/subjects": { many: "nav.side-list[aria-label=Subjects] > button.row" }, "annotate/labels": { rows: true }, "training/runs": { rows: true }, "training/models": { rows: true },
-  "inference/runs": { rows: true }, "inference/predictions": { rows: true }, "results/traits": { rows: true }, "results/selections": { number: ".crop-selections .note-in" }, "results/exports": { rows: true },
+  "annotate/queue": { number: "header.head h1" }, "annotate/subjects": { many: "nav.side-list[aria-label=Subjects] > button.row" }, "annotate/labels": { rows: true }, "training/runs": { rows: true }, "training/models": { rows: true },
+  "inference/runs": { rows: true }, "inference/predictions": { rows: true }, "results/traits": { things: true }, "results/selections": { number: ".crop-selections .note-in" }, "results/exports": { rows: true },
 };
 
 const served = await serve();
 const out: string[] = [];
 let bad = 0;
+let viewed = 0;
 try {
   const s = await seat(served, "large", { version: "3", layout: "A", theme: "dark" }, 1600);
   const d = await s.page.evaluate(() => {
@@ -36,77 +37,94 @@ try {
     };
   });
   const farm = d.farms[0].id;
-  const crop = d.orchards.find((o) => o.farm === farm)?.crops[0] ?? "";
-  const view = { farms: [farm], crops: [crop], years: [YEAR] };
+  const onFarm = d.orchards.filter((o) => o.farm === farm);
+  const crop = onFarm[0]?.crops[0] ?? "";
+  const elsewhere = d.crops.find((x) => !onFarm.some((o) => o.crops.includes(x.id)))?.id ?? "";
+  const views: { said: string; view: { farms: string[]; crops: string[]; years: number[] } }[] = [
+    { said: `a farm, a crop and ${YEAR}`, view: { farms: [farm], crops: [crop], years: [YEAR] } },
+    { said: "a farm and no crop, so its own crops", view: { farms: [farm], crops: [], years: [] } },
+    { said: "a farm and a crop it does not grow, so none", view: { farms: [farm], crops: [elsewhere], years: [] } },
+  ];
   const sampled = new Map(d.samples.map((x) => [x.capture, Number(x.collected.slice(0, 4))]));
   const yearOfCapture = (c: { id: string; day: string }) => sampled.get(c.id) ?? seasonOf(c.day);
-  const orchardIn = new Set(d.orchards.filter((o) => o.farm === farm && o.crops.includes(crop)).map((o) => o.id));
-  const plantIn = new Set(d.plants.filter((x) => orchardIn.has(x.orchard) && x.crop === crop).map((x) => x.id));
-  const captureIn = new Set(d.captures.filter((c) => orchardIn.has(c.orchard) && yearOfCapture(c) === YEAR).map((c) => c.id));
-  const subjectIn = (id: string) => { const s = d.subjects.find((x) => x.id === id); return !s?.crop || s.crop === crop; };
-  const traitIn = (id: string) => { const t = d.traits.find((x) => x.id === id); return !t || t.crop === crop; };
-  const modelIn = (id: string) => { const m = d.models.find((x) => x.id === id); return !m || subjectIn(m.subject); };
-  const refIn = (r: Ref): boolean => {
-    switch (r.kind) {
-      case "trait": case "result": return traitIn(r.id);
-      case "orchard": return orchardIn.has(r.id);
-      case "plant": return plantIn.has(r.id);
-      case "capture": return captureIn.has(r.id);
-      case "image": return captureIn.has(r.id.slice(0, r.id.lastIndexOf("-")));
-      case "subject": return subjectIn(r.id);
-      case "model": return modelIn(r.id);
-      case "run": case "sweep": { const x = d.runs.find((y) => y.id === r.id); return !x || subjectIn(x.subject); }
-      case "labeling": case "proposals": { const x = [...d.labelings, ...d.proposals].find((y) => y.id === r.id); return !x || (captureIn.has(x.capture) && subjectIn(x.subject)); }
-      case "inference": { const x = d.inferences.find((y) => y.id === r.id); return !x || (x.captures.some((c) => captureIn.has(c)) && modelIn(x.model)); }
-      case "dataset": { const own = d.captures.filter((c) => c.dataset === r.id); return !own.length || own.some((c) => captureIn.has(c.id)); }
-      case "export": { const x = d.exports.find((y) => y.id === r.id); return !x || exportIn(x); }
-      case "evaluation": { const x = d.evaluations.find((y) => y.id === r.id); return !x || (traitIn(x.trait) && x.year === YEAR && (!x.orchards.length || x.orchards.some((o) => orchardIn.has(o)))); }
-      default: return true;
-    }
-  };
-  const exportIn = (x: (typeof d.exports)[number]) => refIn(x.of) && (!x.years.length || x.years.includes(YEAR)) && (!x.orchards.length || x.orchards.some((o) => orchardIn.has(o)));
-  const expected: Record<string, number> = {
-    "project/overview": orchardIn.size,
-    "project/orchards": orchardIn.size,
-    "project/images": d.datasets.filter((id) => { const own = d.captures.filter((c) => c.dataset === id); return !own.length || own.some((c) => captureIn.has(c.id)); }).length,
-    "project/traits": d.traits.filter((t) => t.crop === crop).length,
-    "project/reference": d.references.filter((x) => traitIn(x.trait) && Number(x.on.slice(0, 4)) === YEAR && x.plants.some((y) => plantIn.has(y))).length,
-    "project/capture": d.plans.filter((x) => orchardIn.has(x.orchard) && (!x.traits.length || x.traits.some(traitIn))).length,
-    "project/plan": d.agentPlans.filter((on) => !on.length || on.some(refIn)).length,
-    "project/history": d.done.filter((of) => !of || refIn(of)).length,
-    "annotate/queue": d.queue.filter((w) => refIn({ kind: "image", id: w.image }) && subjectIn(w.subject)).length,
-    "annotate/subjects": d.subjects.filter((x) => subjectIn(x.id)).length,
-    "annotate/labels": d.labelings.filter((x) => captureIn.has(x.capture) && subjectIn(x.subject)).length,
-    "training/runs": d.runs.filter((x) => subjectIn(x.subject)).length,
-    "training/models": d.models.filter((x) => subjectIn(x.subject)).length,
-    "inference/runs": d.inferences.filter((x) => x.captures.some((c) => captureIn.has(c)) && modelIn(x.model)).length,
-    "inference/predictions": d.inferences.filter((x) => x.captures.some((c) => captureIn.has(c)) && modelIn(x.model)).length,
-    "results/traits": d.traits.filter((t) => t.crop === crop).length,
-    "results/selections": d.selections.filter((x) => plantIn.has(x)).length,
-    "results/exports": d.exports.filter(exportIn).length,
-  };
   const names = new Set([...d.farms.map((f) => f.name), ...d.orchards.map((o) => o.name), ...d.crops.map((c) => c.name), ...d.years]);
-  for (const [page, read] of Object.entries(READ)) {
-    await s.go({ page, ...view });
-    await s.page.waitForFunction(() => (document.querySelector("[data-page]")?.textContent ?? "").trim().length > 0);
-    await s.settle();
-    const shown = await count(s, read);
-    const others = await s.page.evaluate((all) => [...document.querySelectorAll<HTMLElement>("[data-page] :is(button.chip, [role=tab], [aria-pressed])")].filter((x) => x.getClientRects().length && all.includes(x.innerText.trim())).map((x) => x.innerText.trim()), [...names]);
-    const wrong = [shown !== expected[page] ? `the page counts ${shown}, the view holds ${expected[page]}` : "", others.length ? `the page also selects ${[...new Set(others)].join(", ")}` : ""].filter(Boolean).join("; ");
-    if (wrong) bad += 1;
-    out.push(`${wrong ? "fails" : "holds"}  ${page}: ${wrong || `${shown}`}`);
+  for (const { said, view } of views) {
+    const yearIn = (y: number) => !view.years.length || view.years.includes(y);
+    const placed = d.orchards.filter((o) => !view.farms.length || view.farms.includes(o.farm));
+    const grown = new Set(placed.flatMap((o) => o.crops));
+    const cropIn = new Set((view.crops.length ? view.crops : d.crops.map((x) => x.id)).filter((x) => !view.farms.length || grown.has(x)));
+    const orchardIn = new Set(placed.filter((o) => !o.crops.length || o.crops.some((x) => cropIn.has(x))).map((o) => o.id));
+    const plantIn = new Set(d.plants.filter((x) => orchardIn.has(x.orchard) && (!view.crops.length || view.crops.includes(x.crop))).map((x) => x.id));
+    const captureIn = new Set(d.captures.filter((c) => orchardIn.has(c.orchard) && yearIn(yearOfCapture(c))).map((c) => c.id));
+    const subjectIn = (id: string) => { const s = d.subjects.find((x) => x.id === id); return !s?.crop || cropIn.has(s.crop); };
+    const traitIn = (id: string) => { const t = d.traits.find((x) => x.id === id); return !t || cropIn.has(t.crop); };
+    const modelIn = (id: string) => { const m = d.models.find((x) => x.id === id); return !m || subjectIn(m.subject); };
+    const refIn = (r: Ref): boolean => {
+      switch (r.kind) {
+        case "trait": case "result": return traitIn(r.id);
+        case "orchard": return orchardIn.has(r.id);
+        case "plant": return plantIn.has(r.id);
+        case "capture": return captureIn.has(r.id);
+        case "image": return captureIn.has(r.id.slice(0, r.id.lastIndexOf("-")));
+        case "subject": return subjectIn(r.id);
+        case "model": return modelIn(r.id);
+        case "run": case "sweep": { const x = d.runs.find((y) => y.id === r.id); return !x || subjectIn(x.subject); }
+        case "labeling": case "proposals": { const x = [...d.labelings, ...d.proposals].find((y) => y.id === r.id); return !x || (captureIn.has(x.capture) && subjectIn(x.subject)); }
+        case "inference": { const x = d.inferences.find((y) => y.id === r.id); return !x || (x.captures.some((c) => captureIn.has(c)) && modelIn(x.model)); }
+        case "dataset": { const own = d.captures.filter((c) => c.dataset === r.id); return !own.length || own.some((c) => captureIn.has(c.id)); }
+        case "export": { const x = d.exports.find((y) => y.id === r.id); return !x || exportIn(x); }
+        case "evaluation": { const x = d.evaluations.find((y) => y.id === r.id); return !x || (traitIn(x.trait) && yearIn(x.year) && (!x.orchards.length || x.orchards.some((o) => orchardIn.has(o)))); }
+        default: return true;
+      }
+    };
+    const exportIn = (x: (typeof d.exports)[number]) => refIn(x.of) && (!x.years.length || x.years.some(yearIn)) && (!x.orchards.length || x.orchards.some((o) => orchardIn.has(o)));
+    const expected: Record<string, number> = {
+      "project/overview": orchardIn.size,
+      "project/orchards": orchardIn.size,
+      "project/images": d.datasets.filter((id) => { const own = d.captures.filter((c) => c.dataset === id); return !own.length || own.some((c) => captureIn.has(c.id)); }).length,
+      "project/traits": d.traits.filter((t) => cropIn.has(t.crop)).length,
+      "project/reference": d.references.filter((x) => traitIn(x.trait) && yearIn(Number(x.on.slice(0, 4))) && x.plants.some((y) => plantIn.has(y))).length,
+      "project/capture": d.plans.filter((x) => orchardIn.has(x.orchard) && (!x.traits.length || x.traits.some(traitIn))).length,
+      "project/plan": d.agentPlans.filter((on) => !on.length || on.some(refIn)).length,
+      "project/history": d.done.filter((of) => !of || refIn(of)).length,
+      "annotate/queue": d.queue.filter((w) => refIn({ kind: "image", id: w.image }) && subjectIn(w.subject)).length,
+      "annotate/subjects": d.subjects.filter((x) => subjectIn(x.id)).length,
+      "annotate/labels": d.labelings.filter((x) => captureIn.has(x.capture) && subjectIn(x.subject)).length,
+      "training/runs": d.runs.filter((x) => subjectIn(x.subject)).length,
+      "training/models": d.models.filter((x) => subjectIn(x.subject)).length,
+      "inference/runs": d.inferences.filter((x) => x.captures.some((c) => captureIn.has(c)) && modelIn(x.model)).length,
+      "inference/predictions": d.inferences.filter((x) => x.captures.some((c) => captureIn.has(c)) && modelIn(x.model)).length,
+      "results/traits": d.traits.filter((t) => cropIn.has(t.crop)).length,
+      "results/selections": d.selections.filter((x) => plantIn.has(x)).length,
+      "results/exports": d.exports.filter(exportIn).length,
+    };
+    const before = out.length;
+    viewed += 1;
+    for (const [page, read] of Object.entries(READ)) {
+      await s.go({ page, ...view });
+      await s.page.waitForFunction(() => (document.querySelector("[data-page]")?.textContent ?? "").trim().length > 0);
+      await s.settle();
+      const shown = await count(s, read);
+      const others = await s.page.evaluate((all) => [...document.querySelectorAll<HTMLElement>("[data-page] :is(button.chip, [role=tab], [aria-pressed])")].filter((x) => x.getClientRects().length && all.includes(x.innerText.trim())).map((x) => x.innerText.trim()), [...names]);
+      const none = await s.page.locator("[data-page] [data-none-in-view]").count();
+      const wrong = [shown !== expected[page] ? `the page counts ${shown}, the view holds ${expected[page]}` : "", !expected[page] && page !== "project/history" && page !== "project/plan" && !none ? "the page does not say none is in this view" : "", expected[page] && none ? "the page says none is in this view" : "", others.length ? `the page also selects ${[...new Set(others)].join(", ")}` : ""].filter(Boolean).join("; ");
+      if (wrong) bad += 1;
+      out.push(`${wrong ? "fails" : "holds"}  ${said}, ${page}: ${wrong || `${shown}`}`);
+    }
+    out.push(`inview   ${out.length - before - out.slice(before).filter((x) => x.startsWith("fails")).length} of ${out.length - before} pages hold to ${said} in view`);
   }
   await s.close();
 } finally {
   await served.close();
 }
 console.log(out.join("\n"));
-console.log(`inview   ${out.length - bad} of ${out.length} pages hold to a farm, a crop and ${YEAR} in view`);
+console.log(`inview   ${bad ? `${bad} pages fail` : "every page holds"} over ${viewed} views`);
 process.exitCode = bad ? 1 : 0;
 
 /** The count a page shows, by its reader. */
 async function count(s: Seat, read: Reader): Promise<number> {
   if ("rows" in read) return Number(await s.page.locator("[data-page] [role=table][aria-rowcount]").first().getAttribute("aria-rowcount").catch(() => null) ?? (await s.page.locator("[data-page] .empty").count() ? 0 : -1));
+  if ("things" in read) return (await s.page.locator("[data-page] [role=table] [data-row]").count()) ? new Set((await s.page.locator("[data-page] [role=table] [data-row]").evaluateAll((all) => all.map((x) => x.getAttribute("data-row") ?? ""))).map((x) => x.split("/")[0])).size : (await s.page.locator("[data-page] .empty").count() ? 0 : -1);
   if ("many" in read) return s.page.locator(`[data-page] ${read.many}`).count();
   const text = await s.page.locator(`[data-page] ${read.number}`).allInnerTexts();
   const n = text.map((x) => /([\d,]+) of the/.exec(x) ?? /^([\d,]+) /.exec(x)).find(Boolean);

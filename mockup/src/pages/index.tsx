@@ -1,12 +1,15 @@
 /** The component that draws each page. */
-import type { ReactElement } from "react";
+import { type ReactElement, useMemo } from "react";
 
+import { noneInView } from "../app/listed";
 import { useApp } from "../app/store";
+import { viewKey } from "../states";
 import { Labels, Queue, Subjects } from "./annotate";
 import { CloudPage } from "./cloud";
 import { Canvas } from "./image";
 import { Compare } from "./compare";
 import { Images } from "./images";
+import { NoneInView } from "./kit";
 import { Inferences, NewInference, Predictions } from "./inference";
 import { CapturePlans, Files, History, Plan, SettingsPage } from "./office";
 import { Orchard_, Orchards, Overview, Plant_, Projects } from "./project";
@@ -23,10 +26,14 @@ const DRAWN_BY: Record<string, () => ReactElement | null> = {
   "inference/runs": Inferences, "inference/new": NewInference, "inference/predictions": Predictions,
   "results/traits": Traits_, "results/trait": Result_, "results/evaluation": Evaluation_, "results/selections": Selections, "results/exports": Exports, compare: Compare,
 };
-/** The page the address asks for, or another page, drawn beside it. */
+/** The page the address asks for, or another page, drawn beside it; a list page whose kind the view holds none of says so instead. */
 export function Page({ at }: { at?: string }) {
   const own = useApp((s) => s.here.page);
+  const p = useApp((s) => s.program);
+  const here = useApp((s) => s.here);
   const page = at ?? own;
+  const none = useMemo(() => noneInView(p, here, page), [p, viewKey(here), page]);
+  if (none) return <NoneInView key={page} says={none} />;
   const Drawn = DRAWN_BY[page];
   return <Drawn key={page} />;
 }

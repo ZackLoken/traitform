@@ -16,6 +16,7 @@ import { useBeside } from "./beside";
 import type { Here } from "./here";
 import { BESIDE, MAIN, ON_PAGE, ON_TOP } from "./places";
 import { useApp } from "./store";
+import { noneInView } from "./listed";
 
 /** The commands the page's own empty state offers as its steps, which its row then leaves out. */
 const useSteps = create<{ steps: string[] }>(() => ({ steps: [] }));
@@ -28,8 +29,9 @@ export function useStepsShown(names: string[]): void {
 /** Ask Agent stays in the row whatever the page offers. */
 const KEPT = ["Ask Agent"];
 
-/** The main command of the page in hand: on a result whose year no evaluation covers, Evaluate where it can act. */
+/** The main command of the page in hand: on a result whose year no evaluation covers, Evaluate where it can act; none where the view holds none of the page's kind, since Clear view is then the page's step. */
 function mainOf(p: Program, here: Here): string | undefined {
+  if (noneInView(p, here, here.page)) return undefined;
   const t = here.page === "results/trait" ? index(p).trait.get(here.of ?? "") : undefined;
   const at = { p, here, on: null };
   return t && standingOf(p, t.id, undefined, yearOfResult(p, t, viewOf(p, here))).state === "not evaluated" && !isHidden("Evaluate", at) && !whyNot("Evaluate", at) ? "Evaluate" : MAIN[here.page];

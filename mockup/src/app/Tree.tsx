@@ -3,9 +3,9 @@ import { ChevronDown, ChevronRight, Columns2, X } from "lucide-react";
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 
 import { pageRow } from "../design";
-import { day, imageId, index, nameOf, orchardName, plotName, type Program, type Ref, ref } from "../program";
+import { nameOf, type Program, type Ref, ref } from "../program";
 import { Page } from "../pages";
-import { asksFor, labelingsIn, ofThing, passesIn, type State, statesOn, type View, viewOf, wordsOf, viewKey, queueInView, inView } from "../states";
+import { asksFor, ofThing, type State, statesOn, viewOf, wordsOf, viewKey } from "../states";
 import { Asked } from "../ui/said";
 import { count } from "../words";
 import { Acts } from "./Acts";
@@ -13,10 +13,8 @@ import { HereBeside, type Tab, useTabs } from "./beside";
 import type { Here, To } from "./here";
 import { pagesOf, PLACES, rowOf } from "./places";
 import { go, useApp } from "./store";
+import { countOf, noneInView, thingsOf, type Thing } from "./listed";
 import { ViewLine } from "./View";
-
-/** A thing that stands under a row of the tree: its name, where it opens, what it is, how many it holds, and what stands under it. */
-interface Thing { key: string; name: string; to: To; of?: Ref; n?: number; kids?: () => Thing[] }
 
 /** A group of more things than this opens on a search and its first rows, from the design sheet. */
 const MANY = 40;
@@ -28,47 +26,6 @@ const ALONE = ["annotate/image", "annotate/cloud"];
 const KIND_OF: Record<string, Ref["kind"]> = {
   "project/orchard": "orchard", "project/plant": "plant", "project/trait": "trait", "annotate/image": "image", "annotate/cloud": "raster", "training/run": "run", "training/model": "model", "results/trait": "trait", "results/evaluation": "evaluation",
 };
-
-/** The images of a capture, each opening on the canvas. */
-const imagesOf = (p: Program, capture: string, subject?: string): Thing[] => {
-  const c = index(p).capture.get(capture);
-  return c ? Array.from({ length: c.count }, (_, i) => { const id = imageId(c.id, i); return { key: id, name: nameOf(p, ref("image", id)), to: { page: "annotate/image", of: id, subject }, of: ref("image", id) }; }) : [];
-};
-
-/** The things in view that stand under each row of the tree. */
-function thingsOf(p: Program, v: View, page: string): Thing[] {
-  return held(p, v, everyThingOf(p, v, page));
-}
-/** The things in view among these, each with only its own things in view when it unfolds. */
-function held(p: Program, v: View, all: Thing[]): Thing[] {
-  return all.filter((x) => !x.of || inView(p, v, x.of)).map((x) => { const kids = x.kids; return kids ? { ...x, kids: () => held(p, v, kids()) } : x; });
-}
-/** Every thing that stands under a row of the tree, before the view. */
-function everyThingOf(p: Program, v: View, page: string): Thing[] {
-  const at = index(p);
-  switch (page) {
-    case "project/orchards": return v.orchards.map((o) => { const plants = (at.plantsIn.get(o.id) ?? []).filter((x) => x.state !== "replaced" && v.plantIn(x)); return { key: o.id, name: orchardName(p, o.id), to: { page: "project/orchard", of: o.id }, of: ref("orchard", o.id), n: plants.length, kids: () => plants.map((x) => ({ key: x.id, name: plotName(x), to: { page: "project/plant", of: x.id }, of: ref("plant", x.id) })) }; });
-    case "project/images": return [
-      ...p.datasets.filter((d) => inView(p, v, ref("dataset", d.id))).map((d) => { const own = v.captures.filter((c) => c.dataset === d.id); return { key: d.id, name: nameOf(p, ref("dataset", d.id)), to: { page: "project/images", of: d.id }, of: ref("dataset", d.id), n: own.length, kids: () => own.map((c) => ({ key: c.id, name: nameOf(p, ref("capture", c.id)), to: { page: "project/images", of: d.id, at: c.id }, of: ref("capture", c.id), n: c.count, kids: () => imagesOf(p, c.id) })) }; }),
-      ...p.rasters.filter((r) => r.kind !== "Orthomosaic" && v.ids.has(r.orchard)).map((r) => ({ key: r.id, name: nameOf(p, ref("raster", r.id)), to: { page: "annotate/cloud", of: r.id }, of: ref("raster", r.id) })),
-    ];
-    case "project/traits": return p.traits.map((t) => ({ key: t.id, name: nameOf(p, ref("trait", t.id)), to: { page: "project/trait", of: t.id }, of: ref("trait", t.id) }));
-    case "project/reference": return p.references.map((r) => ({ key: r.id, name: nameOf(p, ref("reference", r.id)), to: { page: "project/reference", of: r.id }, of: ref("reference", r.id), n: r.rows.length }));
-    case "project/capture": return p.capturePlans.filter((x) => inView(p, v, ref("plan", x.id))).map((x) => ({ key: x.id, name: nameOf(p, ref("plan", x.id)), to: { page: "project/capture", of: x.id }, of: ref("plan", x.id) }));
-    case "project/plan": return p.agentPlans.map((a) => ({ key: a.id, name: a.name, to: { page: "project/plan", of: a.id }, of: ref("agentplan", a.id), n: a.steps.length }));
-    case "annotate/queue": return queueInView(p, v).map((w) => ({ key: `${w.image}/${w.subject}`, name: nameOf(p, ref("image", w.image)), to: { page: "annotate/image", of: w.image, subject: w.subject }, of: ref("image", w.image) }));
-    case "annotate/subjects": return p.subjects.map((s) => ({ key: s.id, name: s.name, to: { page: "annotate/subjects", of: s.id }, of: ref("subject", s.id) }));
-    case "annotate/labels": return labelingsIn(p, v).map((l) => ({ key: l.id, name: nameOf(p, ref("labeling", l.id)), to: { page: "annotate/labels", of: l.id }, of: ref("labeling", l.id), n: l.images.length, kids: () => l.images.map((i) => { const id = imageId(l.capture, i); return { key: id, name: nameOf(p, ref("image", id)), to: { page: "annotate/image", of: id, subject: l.subject }, of: ref("image", id) }; }) }));
-    case "training/runs": return [...p.runs.map((r) => ({ key: r.id, name: nameOf(p, ref("run", r.id)), to: { page: "training/run", of: r.id }, of: ref("run", r.id) })), ...p.sweeps.map((w) => ({ key: w.id, name: nameOf(p, ref("sweep", w.id)), to: { page: "training/run", of: w.id }, of: ref("sweep", w.id) }))];
-    case "training/models": return p.models.map((m) => ({ key: m.id, name: nameOf(p, ref("model", m.id)), to: { page: "training/model", of: m.id }, of: ref("model", m.id) }));
-    case "inference/runs": return passesIn(p, v).map((x) => ({ key: x.id, name: nameOf(p, ref("inference", x.id)), to: { page: "inference/runs", of: x.id }, of: ref("inference", x.id) }));
-    case "inference/predictions": return passesIn(p, v).map((x) => ({ key: x.id, name: nameOf(p, ref("inference", x.id)), to: { page: "inference/predictions", of: x.id }, of: ref("inference", x.id) }));
-    case "results/traits": return p.traits.filter((t) => v.orchards.some((o) => o.crops.includes(t.crop))).map((t) => { const own = p.evaluations.filter((e) => e.trait === t.id && inView(p, v, ref("evaluation", e.id))); return { key: t.id, name: nameOf(p, ref("trait", t.id)), to: { page: "results/trait", of: t.id }, of: ref("result", t.id), n: own.length || undefined, kids: own.length ? () => own.map((e) => ({ key: e.id, name: `${e.year}, ${day(e.on)}`, to: { page: "results/evaluation", of: e.id }, of: ref("evaluation", e.id) })) : undefined }; });
-    case "results/selections": return p.selections.filter((z) => v.ids.has(at.plant.get(z.plant)?.orchard ?? "")).map((z) => ({ key: z.id, name: nameOf(p, ref("plant", z.plant)), to: { page: "results/selections", of: z.id }, of: ref("selection", z.id) }));
-    case "results/exports": return p.exports.map((x) => ({ key: x.id, name: nameOf(p, ref("export", x.id)), to: { page: "results/exports", of: x.id }, of: ref("export", x.id) }));
-    default: return [];
-  }
-}
 
 /** Open a page in a tab: the passing one, or a kept one on a double click. A page already open in a tab is brought to the front. */
 export function openTab(to: To, keep: boolean): void {
@@ -131,14 +88,15 @@ function Things({ all, states, depth }: { all: Thing[]; states: State[]; depth: 
   );
 }
 
-/** A row of the tree for a page, with its count and state, and its things under it. */
+/** A row of the tree for a page, with its count and state, the state left out where the view holds none of its kind, and its things under it. */
 function PageRow({ page, open, onFold }: { page: string; open: boolean; onFold: () => void }) {
   const p = useApp((s) => s.program);
   const here = useApp((s) => s.here);
   const v = useMemo(() => viewOf(p, here), [p, viewKey(here)]);
   const things = useMemo(() => thingsOf(p, v, page), [p, v, page]);
   const states = statesOn(p, { ...here, page, of: undefined, at: undefined, subject: undefined, by: undefined, find: undefined, ask: undefined, about: undefined });
-  const asked = states.filter((s) => !s.on && !s.title && asksFor(s));
+  const none = useMemo(() => noneInView(p, here, page), [p, v, page]);
+  const asked = none ? [] : states.filter((s) => !s.on && !s.title && asksFor(s));
   const on = rowOf(here.page) === page && !things.some((x) => x.to.page === here.page && x.to.of === here.of);
   return (
     <div data-tree-group={page}>
@@ -146,7 +104,7 @@ function PageRow({ page, open, onFold }: { page: string; open: boolean; onFold: 
         <Fold has={things.length > 0} open={open} onFold={onFold} />
         <span className="tree-name">{pageRow(page).name}</span>
         {asked.length > 0 && <span className="tree-state" data-tip={asked.map(wordsOf).join(". ")}><Asked /></span>}
-        {things.length > 0 && <span className="n">{count(things.length)}</span>}
+        {things.length > 0 && <span className="n">{count(countOf(p, v, page, things))}</span>}
       </div>
       {open && <Things all={things} states={states} depth={1} />}
     </div>

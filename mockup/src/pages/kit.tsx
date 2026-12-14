@@ -32,6 +32,11 @@ export function Next({ step, look = "small" }: { step: Step | null; look?: "smal
   const drawn = look === "main" && isOwn(step.does, page) ? "main" : "small";
   return <div className={`next ${drawn}`}><p>{step.says}</p><Command name={step.does} on={step.on} look={drawn} /></div>;
 }
+/** A list page where the view holds none of its kind and the program has some outside it: that sentence, and Clear view as its one step. */
+export function NoneInView({ says }: { says: string }) {
+  useStepsShown(["Clear view"]);
+  return <div className="empty" data-none-in-view><div><h1>{says}</h1><Command name="Clear view" look="main" /></div></div>;
+}
 /** A page with nothing on it yet: what there is none of, and the one thing to do. `next` is that thing where it is no step of the page's own, and null where what stands under it says it. */
 export function Empty({ states, children, next }: { states: State[]; children?: ReactNode; next?: Step | null }) {
   const p = useApp((s) => s.program);

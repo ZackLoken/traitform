@@ -3,16 +3,17 @@ import { useMemo } from "react";
 
 import { X } from "lucide-react";
 import type { Here } from "../app/here";
+import { NO_VIEW } from "../app/here";
 import { go, turn, useApp } from "../app/store";
 import { behind } from "../commands/do";
 import { Axis, endsOf, hasNames, namesOf, painter, Plants, sayAt, Scatter, Share, spanFor, Spread } from "../draw/charts";
 import { Field, Key, Ramp } from "../draw/Field";
 import { NO_FIELD_VALUE, NOT_IN_TABLE, captureYear, day, ofDate, readOfYear, yearsOf, meanOff, plotsNote, sayOff, levelsOf, methodNow, sayLevel, sayRated, sayTolerance, shareNeeded, type Evaluation, type Export, index, isClose, judged, middle, nameOf, orchardName, personName, type Plant, type PlantValue, plotName, type Program, ref, type Reference, resultOf, sayGap, sayValue, type Selection, standingOf, type Trait, usedBy, yearOf, yearsMeasured, cropOn, grows, plantsFor, runsOf, staleOf } from "../program";
-import { asksFor, lost, measuredIn, missesOf, ofPage, ofThing, type View, yearOfResult, firstStep, stepOf, inView } from "../states";
+import { asksFor, lost, measuredIn, missesOf, ofPage, ofThing, type View, yearOfResult, firstStep, stepOf, inView, viewOf } from "../states";
 import { Bar, type Column, Filtered, Head, List, needsFirst, Panel, Row, Sized, Table, useHand, Docked } from "../ui/parts";
 import { Command, Link, Name, Needs, Says, Who } from "../ui/said";
 import { count, several } from "../words";
-import { Empty, Marked, Next, Section, useAll } from "./kit";
+import { Empty, Marked, Next, Section, useAll, NoneInView } from "./kit";
 import { coversOf, howOf, imageFor, kindLine, shareOf, Trust, TRUST } from "./traits";
 import { capturesOf } from "./inference";
 import { peopleAgree } from "./training";
@@ -30,7 +31,7 @@ export function Traits_() {
   const rows = p.traits.filter((t) => v.orchards.some((o) => grows(o, t.crop))).sort((a, b) => +(measuredIn(p, b, v) > 0) - +(measuredIn(p, a, v) > 0));
   const hand = rows.find((t) => t.id === here.of);
   useHand(hand ? ref("result", hand.id) : null);
-  if (!rows.some((t) => measuredIn(p, t, v))) return <Empty states={ofPage(states)} next={firstStep(p)}>{firstStep(p) ? null : <div><p>None in the selected orchards and years</p><button type="button" className="cmd main" data-to="results/traits" onClick={() => turn({ orchards: [], years: [] })}><span>Show all of them</span></button></div>}</Empty>;
+  if (!rows.some((t) => measuredIn(p, t, v))) return p.traits.some((t) => measuredIn(p, t, viewOf(p, NO_VIEW))) ? <NoneInView says="No results in this view" /> : <Empty states={ofPage(states)} next={firstStep(p)} />;
   const lines: Yearly_[] = rows.flatMap((t): Yearly_[] => { const years = yearsMeasured(p, t.id, v.years); return years.length ? years.map((year) => { const own = valuesInView(p, t, v, year); return { t, year, own, n: own.filter((x) => x.n !== null).length }; }) : [{ t, year: null, own: [], n: 0 }]; });
   return (
     <div className="col">
