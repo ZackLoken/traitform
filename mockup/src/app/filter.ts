@@ -1,5 +1,5 @@
 /** The one filter: the fields each kind of list offers, the chips a page holds in its address, and what they keep. A field of a ladder is a pick on the view; any other field narrows the list on its page. */
-import { day, type Deed, imageAt, imageId, index, type Inference, isOpen, type Item, openFlag, type Ref, type Waiting, type Labeling, labelsIn, type Model, nameOf, orchardName, personName, type ImageNote, type Plant, type Program, ref, type Run, type Selection, type Sweep, unreviewed, whereOf } from "../program";
+import { day, type Deed, imageAt, imageId, index, type Inference, isOpen, type Item, openFlag, type PlantValue, type Ref, type Trait, type Waiting, type Labeling, labelsIn, type Model, nameOf, orchardName, personName, type ImageNote, type Plant, type Program, ref, type Run, type Selection, type Sweep, unreviewed, whereOf } from "../program";
 import { upper } from "../words";
 import { inView, labelingsIn, lost, queueInView, unshot, type View } from "../states";
 import type { Here, Level } from "./here";
@@ -193,23 +193,23 @@ export const SELECTIONS: Kind<Selection> = {
 
 /** The kind of change a step of History is, by the first word of what it says. */
 const changeOf = (d: Deed): string => d.what.split(/[\s:]/)[0];
-/** The fields of History, as the design's table of fields lists them: person, kind of change, thing and date. */
+/** The fields of History, as the design's table of fields lists them: the person, the kind of change, what it was of, and the month. */
 export const HISTORY: Kind<Deed> = {
   id: "history", one: "step", many: "steps",
   rows: (p, v) => p.done.filter((x) => !x.of || inView(p, v, x.of)),
   fields: [
     byField<Deed>("Person"),
-    { id: "change", name: "Kind of change", of: (_, d) => [changeOf(d)], say: (_, id) => id },
-    { id: "thing", name: "Thing", of: (_, d) => (d.of ? [`${d.of.kind}:${d.of.id}`] : []), say: (p, id) => { const at = id.indexOf(":"); return nameOf(p, ref(id.slice(0, at) as Ref["kind"], id.slice(at + 1))) || id; } },
+    { id: "change", name: "Change", of: (_, d) => [changeOf(d)], say: (_, id) => id },
+    { id: "thing", name: "What", of: (_, d) => (d.of ? [`${d.of.kind}:${d.of.id}`] : []), say: (p, id) => { const at = id.indexOf(":"); return nameOf(p, ref(id.slice(0, at) as Ref["kind"], id.slice(at + 1))) || id; } },
     { id: "month", name: "Date", of: (_, d) => [monthOf(d.on)], say: sayMonth },
   ],
 };
-/** The fields of the review queue: why an image waits, its kind in the queue, and its subject. */
+/** The fields of the review queue: why an image waits, and its subject. */
 export const QUEUE: Kind<Waiting> = {
   id: "queue", one: "image", many: "images",
   rows: (p, v) => queueInView(p, v),
   fields: [
-    { id: "kind", name: "Kind", of: (_, w) => [w.why], say: (_, id) => id },
+    { id: "kind", name: "Why", of: (_, w) => [w.why], say: (_, id) => id },
     { id: "subject", name: "Subject", of: (_, w) => [w.subject], say: named("subject") },
   ],
 };
@@ -232,9 +232,36 @@ export const queueKinds = (here: Pick<Here, "filter">): string[] => chipsOf(here
 /** Whether a waiting image is of a kind the filter holds, or of any where it holds none. */
 export const ofKinds = (kinds: string[], w: Waiting): boolean => !kinds.length || kinds.includes(w.why);
 
+/** The fields of a trait's results, one value for each plant, as the design's table of fields lists them for results and selections. */
+export const RESULTS: Kind<PlantValue> = {
+  id: "results", one: "plant", many: "plants", carried: true,
+  rows: () => [],
+  plantsOf: (_, x) => [x.plant.id],
+  fields: [
+    { id: "orchard", name: "Orchard", level: "orchards", of: (_, x) => [x.plant.orchard], say: orchardName },
+    { id: "accession", name: "Accession", level: "accessions", of: (_, x) => (x.plant.accession ? [x.plant.accession] : []), say: named("accession") },
+    { id: "family", name: "Family", level: "families", of: (p, x) => { const f = x.plant.accession ? index(p).accession.get(x.plant.accession)?.family : null; return f ? [f] : []; }, say: named("family") },
+    { id: "value", name: "Value", of: (_, x) => [x.n === null ? "none" : "some"], say: (_, id) => (id === "none" ? "No value" : "With a value") },
+    { id: "why", name: "No value and why", of: (_, x) => (x.n === null && x.blank ? [x.blank] : []), say: (_, id) => id },
+    { id: "selection", name: "Selection", of: (_, x, c) => c.marks.get(x.plant.id) ?? [], say: (_, id) => id },
+  ],
+};
+/** A trait's result in one year, as a row of Results. */
+export interface YearResult { t: Trait; year: number | null }
+/** The fields of Results: the trait, its crop and the year. */
+export const YEARLY: Kind<YearResult> = {
+  id: "yearly", one: "result", many: "results",
+  rows: () => [],
+  fields: [
+    { id: "trait", name: "Trait", of: (_, l) => [l.t.id], say: named("trait") },
+    { id: "crop", name: "Crop", level: "crops", of: (_, l) => [l.t.crop], say: named("crop") },
+    { id: "year", name: "Year", level: "years", of: (_, l) => (l.year === null ? [] : [String(l.year)]), say: (_, id) => id },
+  ],
+};
+
 /** The kind of list each page's filter is of. */
 export const KIND_OF: Record<string, Kind<unknown>> = {
-  "home/orchards": PLANTS, "home/orchard": PLANTS, "home/images": IMAGES_KIND, "annotate/image": IMAGES_KIND, "annotate/labels": LABELS, "training/runs": RUNS, "training/models": MODELS, "inference/predictions": PREDICTIONS, "results/selections": SELECTIONS, "home/history": HISTORY, "annotate/queue": QUEUE,
+  "home/orchards": PLANTS, "home/orchard": PLANTS, "home/images": IMAGES_KIND, "annotate/image": IMAGES_KIND, "annotate/labels": LABELS, "training/runs": RUNS, "training/models": MODELS, "inference/predictions": PREDICTIONS, "results/selections": SELECTIONS, "home/history": HISTORY, "annotate/queue": QUEUE, "results/trait": RESULTS, "results/traits": YEARLY,
 };
 
 /** What a page's filter keeps of some rows: its chips of the kind's fields that narrow, the plants it carries where the kind takes a carried filter, and the rows that meet both. */

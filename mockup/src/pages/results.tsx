@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { X } from "lucide-react";
 import type { Here } from "../app/here";
 import { NO_VIEW } from "../app/here";
-import { SELECTIONS } from "../app/filter";
+import { RESULTS, SELECTIONS, type YearResult, YEARLY } from "../app/filter";
 import { useFilter } from "../ui/Filter";
 import { go, turn, useApp } from "../app/store";
 import { behind } from "../commands/do";
@@ -12,7 +12,7 @@ import { Axis, endsOf, hasNames, namesOf, painter, Plants, sayAt, Scatter, Share
 import { Field, Key, Ramp } from "../draw/Field";
 import { NO_FIELD_VALUE, NOT_IN_TABLE, captureYear, day, ofDate, readOfYear, yearsOf, meanOff, plotsNote, sayOff, levelsOf, methodNow, sayLevel, sayRated, sayTolerance, shareNeeded, type Evaluation, type Export, index, isClose, judged, middle, nameOf, orchardName, personName, type Plant, type PlantValue, plotName, type Program, ref, type Reference, resultOf, sayGap, sayValue, type Selection, standingOf, type Trait, usedBy, yearOf, yearsMeasured, cropOn, plantsFor, runsOf, staleOf } from "../program";
 import { asksFor, lost, measuredIn, resultTraitsIn, missesOf, ofPage, ofThing, type View, yearOfResult, firstStep, stepOf, inView, viewOf } from "../states";
-import { Bar, type Column, Filtered, Head, List, needsFirst, Panel, Row, Sized, Table, useHand, Docked } from "../ui/parts";
+import { Bar, type Column, Head, List, needsFirst, Panel, Row, Sized, Table, useHand, Docked } from "../ui/parts";
 import { Command, Link, Name, Needs, Says, Who } from "../ui/said";
 import { count, several } from "../words";
 import { Empty, Marked, Next, Section, useAll, NoneInView } from "./kit";
@@ -26,18 +26,21 @@ const valuesInView = (p: Program, t: Trait, v: View, year: number): PlantValue[]
 const meanOf = (all: number[]): number => all.reduce((n, x) => n + x, 0) / Math.max(1, all.length);
 
 /** A trait's result of one year, as a row of the list of results; a trait with none in view has a row with no year. */
-interface Yearly_ { t: Trait; year: number | null; own: PlantValue[]; n: number }
+interface Yearly_ extends YearResult { own: PlantValue[]; n: number }
 /** The list of results: each trait grown in view, by year, the measured first. */
 export function Traits_() {
   const { p, here, v, states } = useAll();
   const rows = resultTraitsIn(p, v).sort((a, b) => +(measuredIn(p, b, v) > 0) - +(measuredIn(p, a, v) > 0));
   const hand = rows.find((t) => t.id === here.of);
   useHand(hand ? ref("result", hand.id) : null);
+  const all: Yearly_[] = rows.flatMap((t): Yearly_[] => { const years = yearsMeasured(p, t.id, v.years); return years.length ? years.map((year) => { const own = valuesInView(p, t, v, year); return { t, year, own, n: own.filter((x) => x.n !== null).length }; }) : [{ t, year: null, own: [], n: 0 }]; });
+  const filter = useFilter(p, here, YEARLY, () => all);
+  const lines = all.filter((l) => filter.shown.includes(l));
   if (!rows.some((t) => measuredIn(p, t, v))) return p.traits.some((t) => measuredIn(p, t, viewOf(p, NO_VIEW))) ? <NoneInView says="No results in this view" /> : <Empty states={ofPage(states)} next={firstStep(p)} />;
-  const lines: Yearly_[] = rows.flatMap((t): Yearly_[] => { const years = yearsMeasured(p, t.id, v.years); return years.length ? years.map((year) => { const own = valuesInView(p, t, v, year); return { t, year, own, n: own.filter((x) => x.n !== null).length }; }) : [{ t, year: null, own: [], n: 0 }]; });
   return (
     <div className="col">
       <Head states={states} />
+      {filter.bar}
       <Table<Yearly_> label="Traits" rows={lines} keyOf={(l) => `${l.t.id}/${l.year}`} hand={hand ? `${hand.id}/${lines.find((l) => l.t === hand)?.year}` : undefined} tall={64} onHand={(l) => turn({ of: l.t.id }, true)} onOpen={(l) => go({ page: "results/trait", of: l.t.id, years: l.year && yearsOf(p).length > 1 ? [l.year] : [] })} columns={[
         { name: "Trait", get: ({ t, year }) => { const s = ofThing(states, ref("result", t.id)); return <span className="two-line"><b>{s.length ? s.map((x) => <Says key={x.key} s={x} plain />) : <Name of={ref("result", t.id)}>{t.name}</Name>}</b><i>{[p.crops.length > 1 ? index(p).crop.get(t.crop)?.name : "", year ?? kindLine(p, t)].filter(Boolean).join(", ")}</i></span>; } },
         { name: "Spread over the plants", w: 240, grows: true, get: (l) => (l.n && l.year ? <Sized className="spread tiny">{(w, h) => <Spread w={w} h={h} p={p} t={l.t} values={l.own} year={l.year as number} />}</Sized> : <Next step={stepOf(p, l.t)} />) },
@@ -98,8 +101,8 @@ export function Result_() {
   const own = useMemo(() => valuesInView(p, t, v, year), [p, t, v, year]);
   const ways = gathers(p, t);
   const by = ways.find((x) => x === here.by) ?? ways[0];
-  const typed = here.find && here.find !== "no value" ? here.find.toLowerCase() : "";
-  const lines = useMemo(() => linesOf(p, t, own, by).filter((l) => !typed || l.kind !== "plant" || `${plotName(index(p).plant.get(l.id) as Plant)} ${nameOf(p, ref("accession", index(p).plant.get(l.id)?.accession ?? ""))}`.toLowerCase().includes(typed)), [p, t, own, by, typed]);
+  const filter = useFilter(p, here, RESULTS, (w) => valuesInView(p, t, w, year));
+  const lines = useMemo(() => linesOf(p, t, filter.shown, by), [p, t, filter.shown, by]);
   const measured = own.filter((x) => x.n !== null);
   const line = lines.find((l) => l.id === here.at || l.values.some((x) => x.plant.id === here.at)) ?? lines[0];
   const held = own.find((x) => x.plant.id === here.at) ?? line?.values.find((x) => x.n !== null);
@@ -114,7 +117,7 @@ export function Result_() {
   const paint = painter(p, t, own);
   const [from, to] = endsOf(p, t, own, year);
   const names = hasNames(t) ? namesOf(p, t) : null;
-  const blanks = here.find === "no value";
+  const blanks = here.filter.includes("value:none");
   const reasons = new Map<string, PlantValue[]>();
   for (const x of own) if (x.n === null) reasons.set(x.blank ?? "", [...(reasons.get(x.blank ?? "") ?? []), x]);
   const span = spanFor(own);
@@ -131,19 +134,18 @@ export function Result_() {
         <Head states={states.filter((s) => s.key !== "Result/a plant with no value")} title={nameOf(p, ref("trait", t.id))} />
         <Sized className="spread over">{(w, h) => <Spread w={w} h={h} p={p} t={t} values={own} year={year} visits={visits} hand={held && held.n !== null ? [held.n] : []} />}</Sized>
         <div className="chips wrap">
-          {ways.length > 1 && ways.map((x) => <button type="button" key={x} aria-pressed={!blanks && by === x} className={`chip ${!blanks && by === x ? "on" : ""}`} onClick={() => turn({ by: x, find: undefined, at: held?.plant.id ?? here.at })}>{BY[x]}</button>)}
+          {ways.length > 1 && ways.map((x) => <button type="button" key={x} aria-pressed={!blanks && by === x} className={`chip ${!blanks && by === x ? "on" : ""}`} onClick={() => turn({ by: x, filter: here.filter.filter((y) => y !== "value:none"), at: held?.plant.id ?? here.at })}>{BY[x]}</button>)}
           {page.filter((s) => s.key === "Result/a plant with no value").map((s) => <span key={s.key} className={`chip-in ${blanks ? "on" : ""}`}><Says s={s} plain /></span>)}
           {by === "plant" && <span className="soft">{plotsNote(own.map((x) => x.plant))}</span>}
-          {by === "plant" && <input className="find" aria-label="Find a plot or accession" placeholder="Find a plot or accession" value={typed ? here.find : ""} onChange={(e) => turn({ find: e.target.value || undefined }, true)} />}
-          {!(by === "plant" && typed) && <Filtered />}<span className="grow" />
+<span className="grow" />
         </div>
+        {filter.bar}
         {blanks ? (
           <div className="blanks">
             <div className="reasons">{[...reasons].sort((a, b) => b[1].length - a[1].length).map(([why, all]) => <div key={why} className="run-row"><span>{why}</span><i>{count(all.length)}</i><Bar share={all.length / (own.length - measured.length)} /></div>)}</div>
             <Table<PlantValue> label="Plants with no value" rows={[...reasons.values()].flat()} keyOf={(x) => x.plant.id} hand={here.at} onHand={(x) => turn({ at: x.plant.id }, true)} onOpen={(x) => go({ page: "home/plant", of: x.plant.id })} columns={[{ name: "Plant", get: (x) => <Name of={ref("plant", x.plant.id)} /> }, { name: "Accession", get: (x) => (x.plant.accession ? <Name of={ref("accession", x.plant.accession)} /> : "None") }, { name: "Why", get: (x) => x.blank }]} />
           </div>
         ) : (
-          by === "plant" && typed && !lines.length ? <div className="empty-find">{(() => { const blank = own.filter((x) => x.n === null && `${plotName(x.plant)} ${nameOf(p, ref("accession", x.plant.accession ?? ""))}`.toLowerCase().includes(typed)); return blank.length ? blank.slice(0, 6).map((x) => <p key={x.plant.id} className="note-in"><Name of={ref("plant", x.plant.id)}>{plotName(x.plant)}</Name>{`: no value, ${(x.blank ?? "").toLowerCase()}`}</p>) : <p className="soft note-in">No plot or accession matches</p>; })()}</div> :
           <Table<Line> label={BY[by]} rows={lines} columns={cols} keyOf={(l) => l.id} hand={line?.id} onHand={(l) => turn({ at: l.id }, true)} onOpen={(l) => go(l.kind === "plant" ? { page: "home/plant", of: l.id } : { page: "home/orchards", by: l.kind, of: l.id })} />
         )}
       </div>
