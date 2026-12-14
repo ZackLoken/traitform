@@ -23,6 +23,8 @@ interface Paint {
   mosaic?: boolean;
   /** A plain picture of the orchard: nothing in it moves. */
   still?: boolean;
+  /** Whether the key under the drawing is left out, where several orchards stand side by side. */
+  bare?: boolean;
   near?: string;
   /** The pieces it is completed by: which are done, and the one in hand. */
   areas?: { all: Area[]; done: number[]; on: number; onArea: (n: number) => void };
@@ -37,7 +39,7 @@ interface Spot { x: Plant; at: [number, number]; r: number }
 
 /** The map of an orchard at this size, with its plants, areas and pictures painted as asked. */
 function Map_({ w, h, paint }: { w: number; h: number; paint: Paint }) {
-  const { orchard: o, color, lit, tell, write, onPick, mosaic, still, near, areas, onSome: pick, picking, open } = paint;
+  const { orchard: o, color, lit, tell, write, onPick, mosaic, still, bare, near, areas, onSome: pick, picking, open } = paint;
   const p = useApp((s) => s.program);
   const theme = useApp((s) => s.here.theme);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -48,7 +50,7 @@ function Map_({ w, h, paint }: { w: number; h: number; paint: Paint }) {
   const place = useCallback((row: number, col: number, shift = 0): [number, number] => { const [x, y] = [(col + 0.5) * ax + shift, (row + 0.5) * ay]; return turned ? [y, x] : [x, y]; }, [ax, ay, turned]);
   const spots = useMemo<Spot[]>(() => (o.listed ? (index(p).plantsIn.get(o.id) ?? []) : plantsSeen(p, o)).filter((x) => x.state !== "replaced").map((x) => ({ x, at: place(x.row, x.col, x.of > 1 ? (x.nth - (x.of + 1) / 2) * ax * 0.42 : 0), r: crownOf(p, x, o) })), [p, o, place, ax]);
   const gaps = useMemo(() => (o.listed ? empties(p, o).map((e) => place(e.row, e.col)) : []), [p, o, place]);
-  const keyed = !mosaic && (gaps.length > 0 || spots.some((s) => s.x.state === "dead") || (!!open && !!color && spots.some((s) => !color(s.x))));
+  const keyed = !mosaic && !bare && (gaps.length > 0 || spots.some((s) => s.x.state === "dead") || (!!open && !!color && spots.some((s) => !color(s.x))));
   const room = keyed ? 22 : 0;
   const fit = useMemo(() => { const k = Math.min((w - 16) / fw, (h - 16 - room) / fh); return { k, x: (w - fw * k) / 2, y: (h - room - fh * k) / 2 }; }, [w, h, fw, fh, room]);
   const [view, setView] = useState(fit);

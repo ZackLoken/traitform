@@ -75,8 +75,8 @@ export function openTab(to: To, keep: boolean): void {
 
 /** The address a tab keeps of where the window is. */
 const toOf = ({ page, of, at, subject, by, find }: Here): To => ({ page, of, at, subject, by, find });
-/** The name of a tab: the thing it is of, or its page. */
-function tabName(p: Program, to: To): string {
+/** The name of a tab or an open page: the thing it is of, or its page. */
+export function tabName(p: Program, to: To): string {
   const kind = KIND_OF[to.page];
   const of = kind && to.of ? (kind === "run" && p.sweeps.some((w) => w.id === to.of) ? ref("sweep", to.of) : ref(kind, to.of)) : null;
   return (of && nameOf(p, of)) || pageRow(to.page).name;
@@ -92,7 +92,7 @@ function ThingRow({ x, states, depth }: { x: Thing; states: State[]; depth: numb
   useEffect(() => { if (on) row.current?.scrollIntoView({ block: "nearest" }); }, [on]);
   return (
     <>
-      <div ref={row} className={`tree-row thing ${on ? "on" : ""}`} style={{ paddingLeft: 8 + depth * 14 }} data-tree-thing={x.key} onClick={() => openTab(x.to, false)} onDoubleClick={() => openTab(x.to, true)}>
+      <div ref={row} className={`tree-row thing ${on ? "on" : ""}`} style={{ paddingLeft: 8 + depth * 14 }} data-tree-thing={x.key} data-depth={depth} onClick={() => openTab(x.to, false)} onDoubleClick={() => openTab(x.to, true)}>
         <Fold has={!!x.kids} open={open} onFold={() => setOpen(!open)} />
         <span className="tree-name">{x.name}</span>
         {told[0] && <span className="tree-state" data-tip={told.map(wordsOf).join(". ")}><Asked /></span>}
@@ -194,7 +194,7 @@ function TabRow() {
     <div className="thin tab-row">
       <div className="tabs" role="tablist">
         {tabs.map((t) => (
-          <div key={t.id} role="tab" aria-selected={t.id === at} className={`tab ${t.id === at ? "on" : ""} ${t.kept ? "" : "passing"} ${t.id === beside ? "beside" : ""}`} data-tab={t.to.page} onClick={() => front(t)} onDoubleClick={() => useTabs.setState({ tabs: tabs.map((x) => (x.id === t.id ? { ...x, kept: true } : x)) })}>
+          <div key={t.id} role="tab" aria-selected={t.id === at} className={`tab ${t.id === at ? "on" : ""} ${t.kept ? "" : "passing"} ${t.id === beside ? "second" : ""}`} data-tab={t.to.page} onClick={() => front(t)} onDoubleClick={() => useTabs.setState({ tabs: tabs.map((x) => (x.id === t.id ? { ...x, kept: true } : x)) })}>
             <span className="tab-name">{tabName(p, t.to)}</span>
             {t.id !== at && !ALONE.includes(t.to.page) && <button type="button" className="cmd icon" aria-label="Beside" data-tip="Beside" aria-pressed={t.id === beside} onClick={(e) => { e.stopPropagation(); useTabs.setState({ beside: beside === t.id ? null : t.id }); }}><Columns2 className="i" /></button>}
             {tabs.length > 1 && <button type="button" className="cmd icon" aria-label="Close" data-tip="Close" onClick={(e) => { e.stopPropagation(); shut(t); }}><X className="i" /></button>}
@@ -215,9 +215,9 @@ export function Tabbed() {
   return (
     <div className="work">
       <TabRow />
-      <div className="tabbed">
+      <div className={`tabbed ${there ? "split" : ""}`}>
         <main className="page" data-page={here.page} key={here.page}><Page /></main>
-        {there && <HereBeside.Provider value={there}><main className="page beside" data-beside={there.page} key={`beside ${there.page}`}><Page at={there.page} /></main></HereBeside.Provider>}
+        {there && <HereBeside.Provider value={there}><main className="page second" data-beside={there.page} key={`beside ${there.page}`}><Page at={there.page} /></main></HereBeside.Provider>}
       </div>
     </div>
   );

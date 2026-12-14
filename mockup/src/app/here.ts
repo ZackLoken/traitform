@@ -39,7 +39,7 @@ export const VERSIONS: Record<number, string> = {
 export const LAYOUTS: Record<Here["layout"], string> = { A: "Work on top", B: "Tree with tabs", C: "Field map first" };
 export const PROGRAM_NAMES: Record<ProgramId, string> = { first: "Before the first project", empty: "Nothing yet", small: "Small", large: "Large", trouble: "Large, with trouble" };
 /** The versions and layouts there are so far. */
-export const DRAWN = { versions: [3], layouts: ["A", "B"] as Here["layout"][] };
+export const DRAWN = { versions: [3], layouts: ["A", "B", "C"] as Here["layout"][] };
 
 /** The parts of a comma-separated value. */
 const listed = (text: string | null): string[] => (text ? text.split(",") : []);

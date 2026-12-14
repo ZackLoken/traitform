@@ -2,7 +2,7 @@ import { type CSSProperties, Fragment, type KeyboardEvent, type ReactNode, type 
 
 import { createPortal } from "react-dom";
 
-import { useBeside, useTabs } from "../app/beside";
+import { useBeside, useSplit, useTabs } from "../app/beside";
 import { go, turn, useApp } from "../app/store";
 import { cellOf } from "../design";
 import { index, manyOf, nameOf, pageOf, type Program, type Ref, same, sourceOf, usedBy } from "../program";
@@ -57,12 +57,13 @@ export function Head({ states, title, at, children }: { states: State[]; title?:
 export interface Column<T> { name: string; head?: ReactNode; get: (x: T) => ReactNode; w?: number; grows?: boolean; n?: boolean }
 const ROW = 34;
 const GAP = 14;
-/** Share a table's width out: each column what it needs, and where that is too much, the widest give way first. */
-function shared(columns: Column<never>[], needs: number[], wide: number): string {
+/** Share a table's width out: each column what it needs, and where that is too much, the widest give way first, unless the table is `whole`, which keeps every cell whole and scrolls sideways. */
+function shared(columns: Column<never>[], needs: number[], wide: number, whole: boolean): string {
   const over = wide - GAP * (columns.length - 1);
   const firm = columns.map((c) => c.w !== undefined || c.n);
   const sum = (most: number) => needs.reduce((n, x, i) => n + (firm[i] ? x : Math.min(x, most)), 0);
   if (sum(Infinity) <= over) return columns.map((c, i) => (c.grows || !firm[i] ? `minmax(${needs[i]}px, ${c.grows ? needs[i] * 2 : needs[i]}fr)` : `${needs[i]}px`)).join(" ");
+  if (whole) return needs.map((x) => `${x}px`).join(" ");
   let most = Math.max(...needs);
   while (most > 40 && sum(most) > over) most -= 1;
   return needs.map((x, i) => `${firm[i] ? x : Math.min(x, most)}px`).join(" ");
@@ -73,6 +74,8 @@ interface TableProps<T> {
 /** A table of any length: only the rows in view are made, and the arrow keys move in it. */
 export function Table<T>({ label, rows, columns, keyOf, hand, onHand, onOpen, tall = ROW }: TableProps<T>) {
   const box = useRef<HTMLDivElement>(null);
+  const whole = useSplit();
+  const head = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ from: 0, n: 40 });
   const read = (el: HTMLElement) => { const from = Math.max(0, Math.floor(el.scrollTop / tall) - 4); const n = Math.ceil(el.clientHeight / tall) + 8; setView((was) => (was.from === from && was.n === n ? was : { from, n })); };
   useLayoutEffect(() => { const el = box.current as HTMLDivElement; read(el); const watch = new ResizeObserver(() => read(el)); watch.observe(el); return () => watch.disconnect(); }, [tall]);
@@ -93,26 +96,28 @@ export function Table<T>({ label, rows, columns, keyOf, hand, onHand, onOpen, ta
       for (const row of el.querySelectorAll(".tr")) [...row.children].forEach((cell, i) => { if (columns[i].w === undefined) had[i] = Math.max(had[i], Math.ceil(cell.getBoundingClientRect().width)); });
       needs.current = { of: rows, by: had };
       el.classList.remove("measuring");
-      const gridTemplateColumns = shared(columns, had, (box.current as HTMLDivElement).clientWidth - 16);
+      const gridTemplateColumns = shared(columns, had, (box.current as HTMLDivElement).clientWidth - 16, whole);
       setGrid((was) => (was.gridTemplateColumns === gridTemplateColumns ? was : { gridTemplateColumns }));
     };
     read();
     const watch = new ResizeObserver(read);
     watch.observe(el);
     return () => watch.disconnect();
-  }, [rows, view.from, columns.map((c) => c.name).join()]);
+  }, [rows, view.from, columns.map((c) => c.name).join(), whole]);
+  const cols = String(grid.gridTemplateColumns ?? "").split(" ");
+  const across = whole && cols.every((x) => x.endsWith("px")) ? cols.reduce((n, x) => n + parseFloat(x), 0) + GAP * (cols.length - 1) + 16 : undefined;
   return (
     <div ref={table} className="table" role="table" aria-label={label} aria-rowcount={rows.length}>
-      <div className="tr th" role="row" style={grid}>{columns.map((c) => <span key={c.name} role="columnheader" className={c.n ? "num" : ""} data-tip={MEANS[c.name]}>{c.head ?? c.name}</span>)}</div>
+      <div ref={head} className="tr th" role="row" style={grid}>{columns.map((c) => <span key={c.name} role="columnheader" className={c.n ? "num" : ""} data-tip={MEANS[c.name]}>{c.head ?? c.name}</span>)}</div>
       <div
-        ref={box} className="rows" tabIndex={0} onScroll={(e: UIEvent<HTMLDivElement>) => read(e.currentTarget)}
+        ref={box} className="rows" tabIndex={0} onScroll={(e: UIEvent<HTMLDivElement>) => { read(e.currentTarget); if (head.current) head.current.scrollLeft = e.currentTarget.scrollLeft; }}
         onKeyDown={(e) => {
           if (e.target !== e.currentTarget || !onHand) return;
           if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); e.stopPropagation(); const x = rows[at + (e.key === "ArrowDown" ? 1 : -1)]; if (x) onHand(x); }
           if (e.key === "Enter" && rows[at]) { e.preventDefault(); e.stopPropagation(); onOpen?.(rows[at]); }
         }}
       >
-        <div style={{ height: rows.length * tall, position: "relative" }}>
+        <div style={{ height: rows.length * tall, position: "relative", width: across, minWidth: "100%" }}>
           {rows.slice(view.from, view.from + view.n).map((x, i) => {
             const key = keyOf(x);
             return (

@@ -811,12 +811,12 @@ textarea.typed { height: auto; padding: 9px 11px; resize: vertical; font: inheri
 .tab-row .tabs { display: flex; align-items: center; gap: 2px; flex: 0 1 auto; min-width: 0; overflow: hidden; }
 .tab { display: inline-flex; align-items: center; gap: 2px; height: 30px; padding: 0 4px 0 11px; border-radius: 8px; color: var(--soft); white-space: nowrap; min-width: 0; }
 .tab.on { background: var(--lift); color: var(--ink); }
-.tab.beside { box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); }
+.tab.second { box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); }
 .tab.passing .tab-name { font-style: italic; }
 .tab .tab-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; padding-right: 4px; }
 .tab-row .acts-at { flex: 1; min-width: 0; }
 .tabbed { display: flex; flex: 1; min-height: 0; gap: 18px; }
-.tabbed > .page.beside { border-left: 1px solid var(--line); padding-left: 18px; }
+.tabbed > .page.second { border-left: 1px solid var(--line); padding-left: 18px; }
 .field-first { display: flex; flex: 1; min-width: 0; min-height: 0; gap: 18px; }
 .field-col { display: flex; flex-direction: column; flex: 1 1 56%; min-width: 0; min-height: 0; gap: 6px; }
 .path { display: flex; align-items: center; gap: 2px; height: 34px; flex: none; }
@@ -842,3 +842,9 @@ textarea.typed { height: auto; padding: 9px 11px; resize: vertical; font: inheri
 .side-head .acts-at { flex: 1; min-width: 0; }
 .tab .cmd { visibility: hidden; }
 .tab:hover .cmd, .tab:focus-within .cmd, .tab .cmd[aria-pressed="true"] { visibility: visible; }
+.tabbed.split .page .tr.th, .field-first:not(.whole) .side-panel .tr.th { overflow-x: hidden; }
+.tabbed.split .page .tr > span, .tabbed.split .page .rows .tr *, .field-first:not(.whole) .side-panel .tr > span, .field-first:not(.whole) .side-panel .rows .tr * { white-space: nowrap; }
+.tabbed.split .page .tr > :first-child, .field-first:not(.whole) .side-panel .tr > :first-child { position: sticky; left: 0; z-index: 1; align-self: stretch; display: flex; align-items: center; margin-left: -8px; padding: 0 10px 0 8px; background: inherit; box-shadow: 6px 0 6px -6px #0006; }
+.tabbed.split .page .tr.th > :first-child, .field-first:not(.whole) .side-panel .tr.th > :first-child { background: var(--ground); }
+.tabbed.split .page .tr:not(.on), .field-first:not(.whole) .side-panel .tr:not(.on) { background-color: var(--ground); }
+.path-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
