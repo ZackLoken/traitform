@@ -1,7 +1,7 @@
 /** A state, the view the scope gives, and what the pages ask of both. */
 import type { Here, Level, To } from "../app/here";
 import { cellOf } from "../design";
-import { type Capture, captureYear, type Dataset, index, type Orchard, type Plant, type Program, type Ref, ref, same, whereOf, yearOf, yearsOf, mapsIn } from "../program";
+import { type Capture, captureYear, type Dataset, index, type Orchard, type Plant, plantsOn, type Program, type Ref, ref, same, whereOf, yearOf, yearsOf, mapsIn } from "../program";
 import { type Fills, say } from "../words";
 
 /** One state of a thing as a page shows it: which words, what fills them, what it is true of and where a click on it leads. */
@@ -122,6 +122,14 @@ export function inView(p: Program, v: View, r: Ref): boolean {
 }
 /** How many images some captures hold. */
 export const imagesIn = (captures: Capture[]): number => captures.reduce((n, c) => n + c.count, 0);
+/** How many images of a capture in view show a plant in view: all of them where no block and no plant is picked, else those whose plants as photographed include one in view. */
+export function shownIn(p: Program, v: View, c: Capture, blocks: string[]): number {
+  if (!v.plants && !blocks.length) return c.count;
+  const at = index(p);
+  let n = 0;
+  for (let i = 0; i < c.count; i += 1) if (plantsOn(c, i).some((id) => { const x = at.plant.get(id); return !!x && v.plantIn(x); })) n += 1;
+  return n;
+}
 
 /** Whether a capture's images can be opened: its dataset is found where it was. */
 export const lost = (p: Program, captures: Capture[]): Capture[] => captures.filter((c) => ["no drive", "gone", "another", "unreadable"].includes(index(p).dataset.get(c.dataset)?.state ?? "") || index(p).raster.get(c.id)?.here === false);
