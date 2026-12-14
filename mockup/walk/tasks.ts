@@ -246,7 +246,7 @@ const DO: Record<string, Doing> = {
   },
   async 79({ me, seat, part }) {
     const o = await seat.ask((p) => p.rasters.find((r) => r.kind === "Point cloud" && r.here)?.orchard);
-    await me.open({ page: "project/orchard", of: o });
+    await me.open({ page: "home/orchard", of: o });
     const n = await seat.ask((p) => p.heights.size);
     await me.click('.panel .link:has-text("Point cloud")');
     await grip(seat, "top", 24); me.actions += 1;
@@ -257,13 +257,13 @@ const DO: Record<string, Doing> = {
   },
   async 85(at) {
     const { me, seat, part } = at;
-    await me.open({ page: "project/overview" });
+    await me.open({ page: "home/overview" });
     const [was, others] = await seat.ask((p) => [p.me, p.people.filter((x) => x.id !== p.me).map((x) => x.name)] as [string, string[]]);
     if (!others.length) {
       await me.click('[aria-label="Switch person"]');
       me.holds("it does not name who works", await seat.page.locator(".menu [role=menuitemradio]").count() === 1);
       await seat.page.keyboard.press("Escape");
-      await me.open({ page: "project/overview" });
+      await me.open({ page: "home/overview" });
       await me.click('[aria-label="Switch person"]'); await me.type("Another person", "Ana Reyes"); await seat.page.keyboard.press("Enter"); await seat.settle();
       me.holds("the new person is not at work", await seat.ask((p) => p.people.find((x) => x.id === p.me)?.name) === "Ana Reyes");
       part(); return;
@@ -391,8 +391,8 @@ const DO: Record<string, Doing> = {
   async 12(at) {
     const { me, seat, part } = at;
     if (at.program === "empty") return stop(at, { page: "annotate/queue" }, "Label");
-    if (at.program === "trouble") return stop(at, { page: "project/overview", panes: ["agent"] }, "Set up");
-    await me.open({ page: "project/overview" });
+    if (at.program === "trouble") return stop(at, { page: "home/overview", panes: ["agent"] }, "Set up");
+    await me.open({ page: "home/overview" });
     await seat.page.click("[data-push=agent]"); await seat.page.click("[data-push=agent]"); await seat.settle();
     if (at.program === "small") { me.holds("the agent says nothing", await seat.page.locator(".theirs").count() > 0); part(); return; }
     const got = await here(seat);
@@ -405,15 +405,15 @@ const DO: Record<string, Doing> = {
   },
   async 13(at) {
     const { me, seat, part } = at;
-    await me.open({ page: "project/overview", panes: ["agent"] });
+    await me.open({ page: "home/overview", panes: ["agent"] });
     await me.see(/Overview/);
     me.holds("what goes with the words is not said over the box", await seat.page.locator("[data-pane=agent] .with").innerText() !== "");
     part();
   },
   async 14(at) {
     const { me, seat, part } = at;
-    if (at.program === "trouble") return stop(at, { page: "project/overview", panes: ["agent"] }, "Set up");
-    await me.open({ page: "project/overview", panes: ["agent"] });
+    if (at.program === "trouble") return stop(at, { page: "home/overview", panes: ["agent"] }, "Set up");
+    await me.open({ page: "home/overview", panes: ["agent"] });
     await me.type("Ask Agent", "Where is Import?"); await me.give("Ask Agent"); me.actions = 0;
     await me.click("[data-shows=Import]");
     me.holds("nothing is outlined", await seat.page.locator(".shown").count() > 0);
@@ -421,7 +421,7 @@ const DO: Record<string, Doing> = {
   },
   async 28(at) {
     const { me, part } = at;
-    await me.open({ page: "project/overview" });
+    await me.open({ page: "home/overview" });
     await me.click('.thin .chip:has-text("Agent plan")');
     if (at.program === "empty") { await me.see("No instructions yet"); part(); return; }
     await me.see(at.program === "small" ? "Instructions" : /rules/i);
@@ -429,8 +429,8 @@ const DO: Record<string, Doing> = {
   },
   async 46(at) {
     const { me, seat, part } = at;
-    if (at.program === "trouble") return stop(at, { page: "project/overview", panes: ["agent"] }, "Set up");
-    await me.open({ page: "project/overview" });
+    if (at.program === "trouble") return stop(at, { page: "home/overview", panes: ["agent"] }, "Set up");
+    await me.open({ page: "home/overview" });
     const n = await seat.ask((p) => p.agentPlans.length);
     await me.give("Agent"); await me.type("Ask Agent", "Count the dead plants in each row"); await seat.page.keyboard.press("Enter"); await seat.settle();
     me.holds("it made no plan of it", await seat.ask((p) => p.agentPlans.length) === n + 1);
@@ -439,24 +439,24 @@ const DO: Record<string, Doing> = {
   },
   async 72(at) {
     const { me, seat, part } = at;
-    if (!await seat.ask((p) => p.agentPlans.length)) return stop(at, { page: "project/plan" }, "Ask Agent");
-    await me.open({ page: "project/overview" });
+    if (!await seat.ask((p) => p.agentPlans.length)) return stop(at, { page: "home/plan" }, "Ask Agent");
+    await me.open({ page: "home/overview" });
     await me.click('.thin .chip:has-text("Agent plan")'); await me.give("Edit step"); await me.type("The step", "Run the model on the first two rows"); await me.finish();
     await me.see("Run the model on the first two rows");
     part();
   },
   async 73(at) {
     const { me, seat, part } = at;
-    if (!await seat.ask((p) => p.instructions.length)) return stop(at, { page: "project/plan" }, "Add instruction");
-    await me.open({ page: "project/overview" });
+    if (!await seat.ask((p) => p.instructions.length)) return stop(at, { page: "home/plan" }, "Add instruction");
+    await me.open({ page: "home/overview" });
     await me.click('.thin .chip:has-text("Agent plan")'); await me.click('[aria-label="Edit instruction"]'); await me.type("Instruction", "Rate a bush from both sides, in shade"); await me.finish();
     await me.see("Rate a bush from both sides, in shade");
     part();
   },
   async 59(at) {
     const { me, seat, part } = at;
-    if (at.program === "empty") await stop(at, { page: "project/reference" }, "Import");
-    await me.open({ page: "project/reference" });
+    if (at.program === "empty") await stop(at, { page: "home/reference" }, "Import");
+    await me.open({ page: "home/reference" });
     const n = await seat.ask((p) => p.references.length);
     await me.give("Import"); await me.click("[data-file=measurements]");
     await answer(at); await me.finish();
@@ -468,10 +468,10 @@ const DO: Record<string, Doing> = {
     await me.open({ page: "projects" });
     await me.give("New project"); await me.type("Name", "Hedgerow trial"); await me.finish();
     await me.see("Hedgerow trial");
-    me.holds("the project is not open", (await here(seat)).page === "project/overview");
+    me.holds("the project is not open", (await here(seat)).page === "home/overview");
     part();
     await seat.startOver();
-    await me.open({ page: "project/images" });
+    await me.open({ page: "home/images" });
     const n = await seat.ask((p) => p.captures.reduce((k, c) => k + c.count, 0));
     await me.give("Import"); await me.click("[data-file=phone]"); await answer(at, 1);
     if (await seat.page.locator("[data-form] [data-main][aria-disabled]").count()) { me.holds("it does not say why it cannot", await seat.page.locator("[data-form] .note-in").count() > 0); throw new Stopped("an orchard comes first"); }
@@ -490,7 +490,7 @@ const DO: Record<string, Doing> = {
   async 23(at) {
     const { me, seat, part } = at;
     if (at.program === "empty") {
-      await me.open({ page: "project/traits" });
+      await me.open({ page: "home/traits" });
       await me.give("Add trait"); await me.type("Name", "Vigor"); await me.type("Definition", "How strongly it grows."); await me.finish(); me.actions = 0;
     } else {
       const to = await labeled(seat, "whole image") as To;
@@ -511,9 +511,9 @@ const DO: Record<string, Doing> = {
   async 41(at) {
     const { me, seat, part } = at;
     const n = await seat.ask((p) => [...p.notes.values()].filter((x) => x.undated).length);
-    if (at.program === "empty") await stop(at, { page: "project/images" }, "Import");
-    if (!n) { me.holds("a date is asked for that is there", true); await me.open({ page: "project/images", by: "image" }); me.holds("Set capture date is offered where every image has its date", await seat.page.locator('[data-command="Set capture date"]').count() === 0); throw new Stopped("every image states its date"); }
-    await me.open({ page: "project/images" });
+    if (at.program === "empty") await stop(at, { page: "home/images" }, "Import");
+    if (!n) { me.holds("a date is asked for that is there", true); await me.open({ page: "home/images", by: "image" }); me.holds("Set capture date is offered where every image has its date", await seat.page.locator('[data-command="Set capture date"]').count() === 0); throw new Stopped("every image states its date"); }
+    await me.open({ page: "home/images" });
     await me.click('[data-state] [data-command="Set capture date"]'); await me.click("[data-day]:not(.other)");
     me.holds("some still have none", await seat.ask((p) => [...p.notes.values()].filter((x) => x.undated).length) === 0);
     part();
@@ -528,7 +528,7 @@ const DO: Record<string, Doing> = {
   },
   async 43(at) {
     const { me, seat, part } = at;
-    await me.open({ page: "project/orchards" });
+    await me.open({ page: "home/orchards" });
     const n = await seat.ask((p) => p.plants.length);
     await me.give("Import"); await me.click("[data-file=plants]"); await answer(at, 1); await me.finish();
     me.holds("no plants came in", await seat.ask((p) => p.plants.length) !== n || at.program === "small");
@@ -546,15 +546,15 @@ const DO: Record<string, Doing> = {
   },
   async 61(at) {
     const { me, seat, part } = at;
-    if (at.program === "empty") await stop(at, { page: "project/images" }, "Import");
-    await me.open({ page: "project/images" });
+    if (at.program === "empty") await stop(at, { page: "home/images" }, "Import");
+    await me.open({ page: "home/images" });
     await me.give("Match plants");
     await me.see("First 10");
     await me.choose(/By a table/); await me.finish();
     me.holds("nothing was matched", await done(seat) > 0);
     part();
     const id = await seat.ask((p) => { const c = p.captures.find((x) => x.from === "hand" && x.each === 1) ?? p.captures[0]; return `${c.id}-12`; });
-    await me.open({ page: "project/images", by: "image", at: id });
+    await me.open({ page: "home/images", by: "image", at: id });
     await me.give("Set plant");
     const b = await seat.page.locator(".set-plant canvas[data-field]").boundingBox() as { x: number; y: number; width: number; height: number };
     await seat.page.mouse.click(b.x + b.width * 0.52, b.y + b.height * 0.458); me.actions += 1; await seat.settle();
@@ -563,42 +563,42 @@ const DO: Record<string, Doing> = {
   },
   async 62(at) {
     const { me, seat, part } = at;
-    if (at.program === "empty") await stop(at, { page: "project/images" }, "Import");
+    if (at.program === "empty") await stop(at, { page: "home/images" }, "Import");
     const id = await seat.ask((p) => [...p.notes].find(([, x]) => x.unreadable)?.[0]);
-    if (!id) { await me.open({ page: "project/images" }); me.holds("Replace file is offered where every file opens", await seat.page.locator('[data-command="Replace file"]').count() === 0); throw new Stopped("every file opens"); }
-    await me.open({ page: "project/images", by: "image", find: "unreadable", at: id });
+    if (!id) { await me.open({ page: "home/images" }); me.holds("Replace file is offered where every file opens", await seat.page.locator('[data-command="Replace file"]').count() === 0); throw new Stopped("every file opens"); }
+    await me.open({ page: "home/images", by: "image", find: "unreadable", at: id });
     await me.give("Replace file"); await me.click("[data-file]");
     me.holds("it still does not open", await seat.page.evaluate((x) => !window.mockup.app.getState().program.notes.get(x)?.unreadable, id));
     part();
     const other = await seat.ask((p) => [...p.notes].find(([, x]) => x.unreadable)?.[0]) as string;
-    await me.open({ page: "project/images", by: "image", find: "unreadable", at: other });
+    await me.open({ page: "home/images", by: "image", find: "unreadable", at: other });
     await me.give("Remove"); await me.click("[data-form] [role=radio]"); me.actions -= 1; part();
   },
   async 63(at) {
     const { me, seat, part } = at;
-    if (at.program === "empty") await stop(at, { page: "project/images" }, "Import");
+    if (at.program === "empty") await stop(at, { page: "home/images" }, "Import");
     const id = await seat.ask((p) => `${p.captures[0].id}-20`);
     const gone = () => seat.page.evaluate((x) => !!window.mockup.app.getState().program.notes.get(x)?.removed, id);
-    await me.open({ page: "project/images", by: "image", of: id.replace(/-20$/, ""), at: id });
+    await me.open({ page: "home/images", by: "image", of: id.replace(/-20$/, ""), at: id });
     await me.give("Remove"); await me.click("[data-form] [role=radio]");
     me.holds("it was not removed", await gone()); part();
     await me.give("Restore"); me.holds("it did not come back", !await gone()); part();
   },
   async 64(at) {
     const { me, seat, part } = at;
-    const to = at.program === "empty" ? null : { page: "project/images" };
-    if (!to) await stop(at, { page: "project/images" }, "Import");
+    const to = at.program === "empty" ? null : { page: "home/images" };
+    if (!to) await stop(at, { page: "home/images" }, "Import");
     await me.open(to as To);
     const n = await seat.ask((p) => p.captures.length);
     await me.give("Remove"); await me.see("Also removed"); await me.finish();
     me.holds("its dates are still here", await seat.ask((p) => p.captures.length) < n); part();
-    await me.open({ page: "project/history" });
+    await me.open({ page: "home/history" });
     await me.click('[data-command="Restore"]');
     me.holds("Restore did not bring it all back", await seat.ask((p) => p.captures.length) === n);
   },
   async 74(at) {
     const { me, seat, part } = at;
-    await me.open({ page: "project/settings" });
+    await me.open({ page: "home/settings" });
     if (DATABASE.includes(at.program)) {
       me.actions = 4; part();
       await me.click('.system [data-command="Show changes"], .system .link'); part();
@@ -609,7 +609,7 @@ const DO: Record<string, Doing> = {
     part();
   },
   async 75({ me, seat, part }) {
-    await me.open({ page: "project/orchards" });
+    await me.open({ page: "home/orchards" });
     const n = await seat.ask((p) => p.orchards.length);
     await me.give("Add orchard"); await me.type("Name", "Pond Row"); await me.type("Rows", "6"); await me.type("Columns", "20"); await me.finish();
     me.holds("no orchard was added", await seat.ask((p) => p.orchards.length) === n + 1);
@@ -620,16 +620,16 @@ const DO: Record<string, Doing> = {
     const { me, seat, part } = at;
     const gone = () => seat.ask((p) => p.datasets.filter((d) => d.state === "gone").length);
     const n = await gone();
-    if (!n) { if (at.program === "empty") await stop(at, { page: "project/images" }, "Import"); await me.open({ page: "project/images" }); me.holds("Relink is offered where every dataset is found", await seat.page.locator('[data-command="Relink"]').count() === 0); throw new Stopped("every dataset is found"); }
-    await me.open({ page: "project/images" });
+    if (!n) { if (at.program === "empty") await stop(at, { page: "home/images" }, "Import"); await me.open({ page: "home/images" }); me.holds("Relink is offered where every dataset is found", await seat.page.locator('[data-command="Relink"]').count() === 0); throw new Stopped("every dataset is found"); }
+    await me.open({ page: "home/images" });
     await me.click('[data-command="Relink"]'); await me.click("[data-file=it]");
     me.holds("it is still not found", await gone() === n - 1);
     part();
   },
   async 82(at) {
     const { me, seat, part } = at;
-    const to = await seat.ask((p) => ({ page: "project/orchard", of: p.rasters.find((r) => r.off > 0.5 && r.map)?.orchard }));
-    if (!to.of) { await me.open({ page: "project/orchard", of: await seat.ask((p) => p.rasters[0].orchard) }); me.holds("Align does not say it lies on the plants", await seat.page.locator('[data-command="Align"][data-why]').count() > 0 || await seat.page.locator('[data-command="Align"]').count() === 0); throw new Stopped("every map lies on its plants"); }
+    const to = await seat.ask((p) => ({ page: "home/orchard", of: p.rasters.find((r) => r.off > 0.5 && r.map)?.orchard }));
+    if (!to.of) { await me.open({ page: "home/orchard", of: await seat.ask((p) => p.rasters[0].orchard) }); me.holds("Align does not say it lies on the plants", await seat.page.locator('[data-command="Align"][data-why]').count() > 0 || await seat.page.locator('[data-command="Align"]').count() === 0); throw new Stopped("every map lies on its plants"); }
     await me.open(to); await me.give("Align");
     for (const i of [0, 1]) {
       const x = seat.page.locator(`[data-point="${i}"]`);
@@ -644,9 +644,9 @@ const DO: Record<string, Doing> = {
   },
   async 86(at) {
     const { me, seat, part } = at;
-    if (at.program === "empty") await stop(at, { page: "project/orchards" }, "Add orchard");
+    if (at.program === "empty") await stop(at, { page: "home/orchards" }, "Add orchard");
     const id = await seat.ask((p) => p.plants.find((x) => x.state === "alive")?.id) as string;
-    await me.open({ page: "project/plant", of: id });
+    await me.open({ page: "home/plant", of: id });
     await me.give("Set status"); await me.choose("Dead"); await me.click("[data-day]:not(.other):not([aria-disabled])");
     await me.see(/Dead/);
     me.holds("it is still alive", await seat.page.evaluate((x) => window.mockup.app.getState().program.plants.find((y) => y.id === x)?.state, id) === "dead");
@@ -656,19 +656,19 @@ const DO: Record<string, Doing> = {
     await me.open({ page: "projects" });
     const other = await seat.ask((p) => p.projects.filter((x) => x.id !== p.open && x.state === "here")[0]?.name ?? p.projects.find((x) => x.id === p.open)?.name) as string;
     await me.click(`.project:has-text("${other}")`);
-    me.holds("it did not open", (await here(seat)).page === "project/overview");
+    me.holds("it did not open", (await here(seat)).page === "home/overview");
     me.holds("another project opened", (await seat.page.locator(".top .name").first().innerText()).includes(other));
     part();
   },
   async 25({ me, seat, part }) {
     for (const wide of [1280, 1600, 1920]) {
-      await seat.page.setViewportSize({ width: wide, height: 900 }); await me.open({ page: "project/images" });
+      await seat.page.setViewportSize({ width: wide, height: 900 }); await me.open({ page: "home/images" });
       me.holds(`the commands wrap at ${wide}`, await seat.page.evaluate(() => { const all = [...document.querySelectorAll<HTMLElement>("[data-commands] > *")].map((x) => x.getBoundingClientRect().top); return new Set(all.map((x) => Math.round(x / 8))).size <= 1; }));
     }
     part();
   },
   async 26({ me, seat, part }) {
-    await me.open({ page: "project/overview", panes: ["notifications", "help"] });
+    await me.open({ page: "home/overview", panes: ["notifications", "help"] });
     const b = await seat.page.locator('.grip.x').boundingBox() as { x: number; y: number; height: number };
     const wide = () => seat.page.evaluate(() => document.querySelector<HTMLElement>(".panes")?.offsetWidth ?? 0);
     const was = await wide();
@@ -680,7 +680,7 @@ const DO: Record<string, Doing> = {
   },
   async 27(at) {
     const { me, seat, part } = at;
-    await me.open({ page: "project/overview" });
+    await me.open({ page: "home/overview" });
     await me.give("Notifications");
     if (at.program === "trouble") me.holds("no problem has its step", await seat.page.locator("[data-pane=notifications] .problem [data-command]").count() > 0);
     me.holds("the pane did not open", await seat.page.locator("[data-pane=notifications]").count() === 1);
@@ -688,36 +688,36 @@ const DO: Record<string, Doing> = {
   },
   async 31(at) {
     const { me, seat, part } = at;
-    await me.open({ page: "project/files" });
+    await me.open({ page: "home/files" });
     if (!await seat.ask((p) => p.files.length)) { await me.see("They come with the first export or run"); throw new Stopped("no files yet, they come with the first export or run"); }
     await me.click("[data-row]");
     me.holds("nothing to read opened", await seat.page.locator(".panel-col h2").count() > 0);
     part();
   },
   async 44({ me, seat, part }) {
-    await me.open({ page: "project/settings" });
+    await me.open({ page: "home/settings" });
     const name = await seat.ask((p) => p.projects.find((x) => x.id === p.open)?.name) as string;
     await me.give("Rename"); await me.type("Name", "Renamed trial"); await me.finish();
     await me.see("Renamed trial"); part();
-    await me.open({ page: "project/settings" });
+    await me.open({ page: "home/settings" });
     await me.give("Remove"); await me.type("Project name", "Renamed trial"); await me.finish();
     me.holds(`${name} is still among the projects in use`, await seat.ask((p) => p.projects.find((x) => x.name === "Renamed trial")?.state) === "archived");
     part();
   },
   async 45({ me, seat, part }) {
-    await me.open({ page: "project/overview" });
+    await me.open({ page: "home/overview" });
     await me.click('.top [aria-label="Project"]'); await me.choose("Files");
-    me.holds("Files did not open", (await here(seat)).page === "project/files");
+    me.holds("Files did not open", (await here(seat)).page === "home/files");
     part();
   },
   async 54({ me, seat, part }) {
-    await me.open({ page: "project/overview" });
+    await me.open({ page: "home/overview" });
     await me.give("Notifications"); part();
     await me.click('.thin .chip:has-text("History")');
-    me.holds("History did not open", (await here(seat)).page === "project/history"); part();
+    me.holds("History did not open", (await here(seat)).page === "home/history"); part();
   },
   async 60({ me, seat, part }) {
-    await me.open({ page: "project/overview", panes: ["help"] });
+    await me.open({ page: "home/overview", panes: ["help"] });
     const n = await seat.ask((p) => p.reports.length);
     await me.give("Report problem"); await me.see("Not included: images, names"); await me.type("What is wrong", "The map jumped."); await me.finish();
     me.holds("no report was saved", await seat.ask((p) => p.reports.length) === n + 1);
@@ -725,9 +725,9 @@ const DO: Record<string, Doing> = {
   },
   async 65(at) {
     const { me, seat, part } = at;
-    if (at.program === "empty") await stop(at, { page: "project/traits" }, "Add trait");
+    if (at.program === "empty") await stop(at, { page: "home/traits" }, "Add trait");
     const t = await seat.ask((p) => p.traits.find((x) => x.subject && p.subjects.find((s) => s.id === x.subject)?.scene !== "aerial" && p.labelings.some((l) => l.subject === x.subject))?.id);
-    await me.open({ page: "project/trait", of: t });
+    await me.open({ page: "home/trait", of: t });
     const said = () => seat.page.locator(".distance").innerText();
     const was = await said();
     await seat.page.locator('[aria-label="Distance"]').fill(await seat.page.locator('[aria-label="Distance"]').getAttribute("max") ?? ""); me.actions += 1; await seat.settle();
@@ -736,18 +736,18 @@ const DO: Record<string, Doing> = {
   },
   async 66(at) {
     const { me, seat, part } = at;
-    if (at.program === "empty") await stop(at, { page: "project/capture" }, "Add orchard");
-    await me.open({ page: "project/capture" });
+    if (at.program === "empty") await stop(at, { page: "home/capture" }, "Add orchard");
+    await me.open({ page: "home/capture" });
     const n = await seat.ask((p) => p.capturePlans.length);
     await me.give("Plan capture"); await me.click("[data-tick]"); await me.click('[data-day="2026-11-24"]'); await me.finish();
     me.holds("no visit was planned", await seat.ask((p) => p.capturePlans.length) === n + 1);
-    await me.see("Next: Nov 24"); await me.open({ page: "project/overview" }); if (at.program !== "small") await me.see(/Next capture.{0,40}Nov 24/);
+    await me.see("Next: Nov 24"); await me.open({ page: "home/overview" }); if (at.program !== "small") await me.see(/Next capture.{0,40}Nov 24/);
     part();
   },
   async 80(at) {
     const { me, seat, part } = at;
-    if (at.program === "empty") await stop(at, { page: "project/orchards" }, "Add orchard");
-    await me.open({ page: "project/images" });
+    if (at.program === "empty") await stop(at, { page: "home/orchards" }, "Add orchard");
+    await me.open({ page: "home/images" });
     const n = await seat.ask((p) => p.orchards.length);
     if (n === 1) { me.holds("there is no view line to select what is in view", await seat.page.locator("[data-view-line] .view-words").count() > 0); part(); return; }
     const was = await seat.page.locator("[data-page]").first().innerText();
@@ -757,25 +757,25 @@ const DO: Record<string, Doing> = {
     part();
   },
   async 81({ me, seat, part }) {
-    await me.open({ page: "project/overview" });
+    await me.open({ page: "home/overview" });
     await me.click('.thin .chip:has-text("History")'); await me.click(".side-list .row");
     me.holds("the list is not one person's", await seat.page.evaluate(() => { const who = document.querySelector(".side-list .row.on")?.childNodes[0].textContent ?? ""; const all = [...document.querySelectorAll<HTMLElement>("[aria-label=History] .tr")].slice(1); return all.length > 0 && all.every((x) => x.innerText.includes(who)); }));
     part();
   },
   async 83(at) {
     const { me, seat, part } = at;
-    await me.open({ page: "project/overview" });
+    await me.open({ page: "home/overview" });
     const name = await seat.ask((p) => p.accessions[4]?.name ?? "Settings");
     await seat.page.keyboard.press("Control+k"); await seat.settle();
     await me.type("Search", name); await me.key("Enter");
     const got = await here(seat);
-    me.holds("it did not open", at.program === "empty" ? got.page === "project/settings" : got.page === "project/orchards" && !!got.of);
+    me.holds("it did not open", at.program === "empty" ? got.page === "home/settings" : got.page === "home/orchards" && !!got.of);
     part();
   },
   async 84(at) {
     const { me, seat, part } = at;
-    if (at.program === "empty") await stop(at, { page: "project/orchards" }, "Add orchard");
-    await me.open({ page: "project/orchard" });
+    if (at.program === "empty") await stop(at, { page: "home/orchards" }, "Add orchard");
+    await me.open({ page: "home/orchard" });
     const b = await seat.page.locator(".page canvas[data-field]").boundingBox() as { x: number; y: number; width: number; height: number };
     await seat.page.mouse.move(b.x + b.width * 0.35, b.y + b.height * 0.35); await seat.page.mouse.down(); await seat.page.mouse.move(b.x + b.width * 0.6, b.y + b.height * 0.6, { steps: 6 }); await seat.page.mouse.up(); me.actions += 1; await seat.settle();
     me.holds("a drag picked no plants", /^plots:/.test((await here(seat)).at ?? ""));
@@ -784,16 +784,16 @@ const DO: Record<string, Doing> = {
   },
   async 48(at) {
     const { me, seat, part } = at;
-    if (at.program === "empty") await stop(at, { page: "project/traits" }, "Add trait");
+    if (at.program === "empty") await stop(at, { page: "home/traits" }, "Add trait");
     const open = await seat.ask((p) => p.traits.find((t) => !t.confirmed && p.methods.some((m) => m.trait === t.id))?.id);
     if (open) {
-      await me.open({ page: "project/trait", of: open }); await me.give("Confirm");
+      await me.open({ page: "home/trait", of: open }); await me.give("Confirm");
       me.holds("it is not confirmed", await seat.page.evaluate((x) => !!window.mockup.app.getState().program.traits.find((t) => t.id === x)?.confirmed, open));
-    } else { me.actions = 0; await me.open({ page: "project/trait" }); await me.see("Confirmed"); }
+    } else { me.actions = 0; await me.open({ page: "home/trait" }); await me.see("Confirmed"); }
     part();
     const t = await seat.ask((p) => p.evaluations.find((e) => p.methods.find((m) => m.id === e.method)?.state === "in use")?.trait) ?? open ?? await seat.ask((p) => p.traits[0].id);
     const n = await seat.page.evaluate((x) => window.mockup.app.getState().program.methods.filter((m) => m.trait === x).length, t);
-    await me.open({ page: "project/trait", of: t });
+    await me.open({ page: "home/trait", of: t });
     await me.give("Edit method"); await me.type("Step 1", "Rate both sides of the plant"); await me.finish();
     me.holds("no new version was made", await seat.page.evaluate((x) => window.mockup.app.getState().program.methods.filter((m) => m.trait === x && m.state !== "proposed").length, t) >= n);
     await me.see("Rate both sides of the plant");
@@ -802,8 +802,8 @@ const DO: Record<string, Doing> = {
   },
   async 69(at) {
     const { me, seat, part } = at;
-    if (at.program === "empty") await stop(at, { page: "project/orchards" }, "Add orchard");
-    await me.open({ page: "project/orchard" });
+    if (at.program === "empty") await stop(at, { page: "home/orchards" }, "Add orchard");
+    await me.open({ page: "home/orchard" });
     const n = await seat.ask((p) => p.selections.length);
     const b = await seat.page.locator(".page canvas[data-field]").boundingBox() as { x: number; y: number; width: number; height: number };
     await seat.page.mouse.move(b.x + b.width * 0.45, b.y + b.height * 0.4); await seat.page.mouse.down(); await seat.page.mouse.move(b.x + b.width * 0.55, b.y + b.height * 0.6, { steps: 6 }); await seat.page.mouse.up(); me.actions += 1; await seat.settle();
@@ -821,7 +821,7 @@ const DO: Record<string, Doing> = {
     part();
   },
   async 77({ me, seat, part }) {
-    await me.open({ page: "project/traits" });
+    await me.open({ page: "home/traits" });
     const n = await seat.ask((p) => p.traits.length);
     await me.give("Add trait"); await me.type("Name", "Vigor"); await me.choose("A level"); await me.type("Definition", "How strongly it grows against its neighbors."); await me.choose("By people, from images"); await me.finish();
     me.holds("no trait was added", await seat.ask((p) => p.traits.length) === n + 1);

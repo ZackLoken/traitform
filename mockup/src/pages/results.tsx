@@ -138,11 +138,11 @@ export function Result_() {
         {blanks ? (
           <div className="blanks">
             <div className="reasons">{[...reasons].sort((a, b) => b[1].length - a[1].length).map(([why, all]) => <div key={why} className="run-row"><span>{why}</span><i>{count(all.length)}</i><Bar share={all.length / (own.length - measured.length)} /></div>)}</div>
-            <Table<PlantValue> label="Plants with no value" rows={[...reasons.values()].flat()} keyOf={(x) => x.plant.id} hand={here.at} onHand={(x) => turn({ at: x.plant.id }, true)} onOpen={(x) => go({ page: "project/plant", of: x.plant.id })} columns={[{ name: "Plant", get: (x) => <Name of={ref("plant", x.plant.id)} /> }, { name: "Accession", get: (x) => (x.plant.accession ? <Name of={ref("accession", x.plant.accession)} /> : "None") }, { name: "Why", get: (x) => x.blank }]} />
+            <Table<PlantValue> label="Plants with no value" rows={[...reasons.values()].flat()} keyOf={(x) => x.plant.id} hand={here.at} onHand={(x) => turn({ at: x.plant.id }, true)} onOpen={(x) => go({ page: "home/plant", of: x.plant.id })} columns={[{ name: "Plant", get: (x) => <Name of={ref("plant", x.plant.id)} /> }, { name: "Accession", get: (x) => (x.plant.accession ? <Name of={ref("accession", x.plant.accession)} /> : "None") }, { name: "Why", get: (x) => x.blank }]} />
           </div>
         ) : (
           by === "plant" && typed && !lines.length ? <div className="empty-find">{(() => { const blank = own.filter((x) => x.n === null && `${plotName(x.plant)} ${nameOf(p, ref("accession", x.plant.accession ?? ""))}`.toLowerCase().includes(typed)); return blank.length ? blank.slice(0, 6).map((x) => <p key={x.plant.id} className="note-in"><Name of={ref("plant", x.plant.id)}>{plotName(x.plant)}</Name>{`: no value, ${(x.blank ?? "").toLowerCase()}`}</p>) : <p className="soft note-in">No plot or accession matches</p>; })()}</div> :
-          <Table<Line> label={BY[by]} rows={lines} columns={cols} keyOf={(l) => l.id} hand={line?.id} onHand={(l) => turn({ at: l.id }, true)} onOpen={(l) => go(l.kind === "plant" ? { page: "project/plant", of: l.id } : { page: "project/orchards", by: l.kind, of: l.id })} />
+          <Table<Line> label={BY[by]} rows={lines} columns={cols} keyOf={(l) => l.id} hand={line?.id} onHand={(l) => turn({ at: l.id }, true)} onOpen={(l) => go(l.kind === "plant" ? { page: "home/plant", of: l.id } : { page: "home/orchards", by: l.kind, of: l.id })} />
         )}
       </div>
       <Docked><aside className="panel" data-panel>
@@ -190,7 +190,7 @@ function Made({ p, t }: { p: Program; t: Trait }) {
         {model && <div className="row"><Name of={ref("model", model.id)} /></div>}
         {model?.run && <div className="row"><Name of={ref("run", model.run)} /></div>}
         {t.subject && <div className="row"><Link to={{ page: "annotate/labels", subject: t.subject }}>Labels</Link></div>}
-        {scene && <div className="row"><Link to={{ page: "project/images", by: "capture" }}>{several(p.captures.filter((c) => c.scene === scene && cropOn(p, c) === t.crop).length, "capture")}</Link></div>}
+        {scene && <div className="row"><Link to={{ page: "home/images", by: "capture" }}>{several(p.captures.filter((c) => c.scene === scene && cropOn(p, c) === t.crop).length, "capture")}</Link></div>}
       </section>
       {out.length > 0 && <section className="chain"><h3>Used by</h3>{out.map((r) => <div key={`${r.kind}${r.id}`} className="row"><Name of={r} /></div>)}</section>}
     </>
@@ -278,7 +278,7 @@ function CropSelections({ crop, lead, own, named }: { crop: string; lead: Trait;
     <section className="crop-selections">
       {named && <h2>{index(p).crop.get(crop)?.name}</h2>}
       <p className="soft note-in">{`${several(rows.length, "plant")} of ${index(p).crop.get(crop ?? "")?.name ?? ""}, highest value first, with ${count(rows.filter((x) => marks.has(x.plant.id)).length)} of the ${count(p.selections.length)} selections. The color before each value is its color on Results`}</p>
-      <Table<PlantValue> label="Selections" rows={rows} keyOf={(x) => x.plant.id} hand={here.at ?? first?.plant} onHand={(x) => turn({ at: x.plant.id, of: of(x)?.id }, true)} onOpen={(x) => go({ page: "project/plant", of: x.plant.id })} columns={[
+      <Table<PlantValue> label="Selections" rows={rows} keyOf={(x) => x.plant.id} hand={here.at ?? first?.plant} onHand={(x) => turn({ at: x.plant.id, of: of(x)?.id }, true)} onOpen={(x) => go({ page: "home/plant", of: x.plant.id })} columns={[
         { name: "Plant", get: (x) => <Name of={ref("plant", x.plant.id)} /> }, { name: "Accession", get: (x) => (x.plant.accession ? <Name of={ref("accession", x.plant.accession)} /> : "") },
         ...traits.map((t): Column<PlantValue> => ({ name: t.name, head: t === lead ? undefined : <span className="told">{t.name}<button type="button" className="bare" aria-label={`Hide ${t.name.toLowerCase()}`} data-tip="Hide" onClick={() => turn({ subject: columns.filter((x) => x !== t.id).join() }, true)}><X className="i" /></button></span>, get: (x) => { const y = values.get(t.id)?.all.get(x.plant.id); return y && y.n !== null ? <span className="swatch"><i style={{ background: values.get(t.id)?.paint(y) ?? undefined }} />{t.kind === "rating" && levelsOf(p, t)[Math.round(y.n) - 1] ? sayLevel(levelsOf(p, t)[Math.round(y.n) - 1]) : sayValue(p, t, y)}</span> : <span className="faint">{y?.blank === NO_FIELD_VALUE ? <>{ofThing(states, ref("result", t.id)).filter((s) => s.key === "Result/no field value for this plant").map((s) => <Says key={s.key} s={s} plain />)}<span className="soft">{`, ${NOT_IN_TABLE.toLowerCase()}`}</span></> : y?.blank ?? ""}</span>; } })),
         { name: "Mark", get: (x) => { const z = of(x); return z ? <b className={MARK[z.mark]}>{z.mark}</b> : ""; } },

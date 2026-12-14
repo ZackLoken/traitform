@@ -53,7 +53,7 @@ export function PlanCapture() {
   const save = done(() => {
     const one: CapturePlan = { id: `y${p.capturePlans.length + p.done.length + 1}`, orchard, day: when ?? p.today, traits, plants, sides: way.sides, far: way.far, from, by: p.me ?? "", on: p.today };
     act("Planned capture:", ref("plan", one.id), (q) => ({ capturePlans: [...q.capturePlans, one].sort((a, b) => a.day.localeCompare(b.day)) }));
-    go({ page: "project/capture", of: one.id });
+    go({ page: "home/capture", of: one.id });
   });
   return (
     <Form title="Plan capture" main="Save" why={why} onMain={save} wide={700}>

@@ -24,15 +24,15 @@ function held(p: Program, v: View, all: Thing[]): Thing[] {
 function everyThingOf(p: Program, v: View, page: string): Thing[] {
   const at = index(p);
   switch (page) {
-    case "project/orchards": return v.orchards.map((o) => { const plants = (at.plantsIn.get(o.id) ?? []).filter((x) => x.state !== "replaced" && v.plantIn(x)); return { key: o.id, name: orchardName(p, o.id), to: { page: "project/orchard", of: o.id }, of: ref("orchard", o.id), n: plants.length, kids: () => plants.map((x) => ({ key: x.id, name: plotName(x), to: { page: "project/plant", of: x.id }, of: ref("plant", x.id) })) }; });
-    case "project/images": return [
-      ...p.datasets.filter((d) => inView(p, v, ref("dataset", d.id))).map((d) => { const own = v.captures.filter((c) => c.dataset === d.id); return { key: d.id, name: nameOf(p, ref("dataset", d.id)), to: { page: "project/images", of: d.id }, of: ref("dataset", d.id), n: own.length, kids: () => own.map((c) => ({ key: c.id, name: nameOf(p, ref("capture", c.id)), to: { page: "project/images", of: d.id, at: c.id }, of: ref("capture", c.id), n: c.count, kids: () => imagesOf(p, c.id) })) }; }),
+    case "home/orchards": return v.orchards.map((o) => { const plants = (at.plantsIn.get(o.id) ?? []).filter((x) => x.state !== "replaced" && v.plantIn(x)); return { key: o.id, name: orchardName(p, o.id), to: { page: "home/orchard", of: o.id }, of: ref("orchard", o.id), n: plants.length, kids: () => plants.map((x) => ({ key: x.id, name: plotName(x), to: { page: "home/plant", of: x.id }, of: ref("plant", x.id) })) }; });
+    case "home/images": return [
+      ...p.datasets.filter((d) => inView(p, v, ref("dataset", d.id))).map((d) => { const own = v.captures.filter((c) => c.dataset === d.id); return { key: d.id, name: nameOf(p, ref("dataset", d.id)), to: { page: "home/images", of: d.id }, of: ref("dataset", d.id), n: own.length, kids: () => own.map((c) => ({ key: c.id, name: nameOf(p, ref("capture", c.id)), to: { page: "home/images", of: d.id, at: c.id }, of: ref("capture", c.id), n: c.count, kids: () => imagesOf(p, c.id) })) }; }),
       ...p.rasters.filter((r) => r.kind !== "Orthomosaic" && v.ids.has(r.orchard)).map((r) => ({ key: r.id, name: nameOf(p, ref("raster", r.id)), to: { page: "annotate/cloud", of: r.id }, of: ref("raster", r.id) })),
     ];
-    case "project/traits": return p.traits.map((t) => ({ key: t.id, name: nameOf(p, ref("trait", t.id)), to: { page: "project/trait", of: t.id }, of: ref("trait", t.id) }));
-    case "project/reference": return p.references.map((r) => ({ key: r.id, name: nameOf(p, ref("reference", r.id)), to: { page: "project/reference", of: r.id }, of: ref("reference", r.id), n: r.rows.length }));
-    case "project/capture": return p.capturePlans.filter((x) => inView(p, v, ref("plan", x.id))).map((x) => ({ key: x.id, name: nameOf(p, ref("plan", x.id)), to: { page: "project/capture", of: x.id }, of: ref("plan", x.id) }));
-    case "project/plan": return p.agentPlans.map((a) => ({ key: a.id, name: a.name, to: { page: "project/plan", of: a.id }, of: ref("agentplan", a.id), n: a.steps.length }));
+    case "home/traits": return p.traits.map((t) => ({ key: t.id, name: nameOf(p, ref("trait", t.id)), to: { page: "home/trait", of: t.id }, of: ref("trait", t.id) }));
+    case "home/reference": return p.references.map((r) => ({ key: r.id, name: nameOf(p, ref("reference", r.id)), to: { page: "home/reference", of: r.id }, of: ref("reference", r.id), n: r.rows.length }));
+    case "home/capture": return p.capturePlans.filter((x) => inView(p, v, ref("plan", x.id))).map((x) => ({ key: x.id, name: nameOf(p, ref("plan", x.id)), to: { page: "home/capture", of: x.id }, of: ref("plan", x.id) }));
+    case "home/plan": return p.agentPlans.map((a) => ({ key: a.id, name: a.name, to: { page: "home/plan", of: a.id }, of: ref("agentplan", a.id), n: a.steps.length }));
     case "annotate/queue": return queueInView(p, v).map((w) => ({ key: `${w.image}/${w.subject}`, name: nameOf(p, ref("image", w.image)), to: { page: "annotate/image", of: w.image, subject: w.subject }, of: ref("image", w.image) }));
     case "annotate/subjects": return p.subjects.map((s) => ({ key: s.id, name: s.name, to: { page: "annotate/subjects", of: s.id }, of: ref("subject", s.id) }));
     case "annotate/labels": return labelingsIn(p, v).map((l) => ({ key: l.id, name: nameOf(p, ref("labeling", l.id)), to: { page: "annotate/labels", of: l.id }, of: ref("labeling", l.id), n: l.images.length, kids: () => l.images.map((i) => { const id = imageId(l.capture, i); return { key: id, name: nameOf(p, ref("image", id)), to: { page: "annotate/image", of: id, subject: l.subject }, of: ref("image", id) }; }) }));
@@ -51,7 +51,7 @@ function everyThingOf(p: Program, v: View, page: string): Thing[] {
 export function countOf(p: Program, v: View, page: string, things: Thing[]): number {
   switch (page) {
     case "training/runs": return things.filter((x) => x.of?.kind === "run").length;
-    case "project/reference": return things.reduce((n, x) => n + (x.n ?? 0), 0);
+    case "home/reference": return things.reduce((n, x) => n + (x.n ?? 0), 0);
     case "annotate/labels": return labelCount(p, labelingsIn(p, v));
     default: return things.length;
   }
@@ -59,8 +59,8 @@ export function countOf(p: Program, v: View, page: string, things: Thing[]): num
 
 /** The kind each list page lists, as the tree has it, and its plural in a sentence. The overview lists the orchards. */
 const LISTS: Record<string, [string, string]> = {
-  "project/overview": ["project/orchards", "orchards"], "project/orchards": ["project/orchards", "orchards"], "project/images": ["project/images", "images"],
-  "project/traits": ["project/traits", "traits"], "project/reference": ["project/reference", "reference measurements"], "project/capture": ["project/capture", "capture plans"],
+  "home/overview": ["home/orchards", "orchards"], "home/orchards": ["home/orchards", "orchards"], "home/images": ["home/images", "images"],
+  "home/traits": ["home/traits", "traits"], "home/reference": ["home/reference", "reference measurements"], "home/capture": ["home/capture", "capture plans"],
   "annotate/queue": ["annotate/queue", "images to review"], "annotate/subjects": ["annotate/subjects", "subjects"], "annotate/labels": ["annotate/labels", "labels"],
   "training/runs": ["training/runs", "training runs"], "training/models": ["training/models", "models"], "inference/runs": ["inference/runs", "inference runs"],
   "inference/predictions": ["inference/predictions", "predictions"], "results/traits": ["results/traits", "results"], "results/selections": ["results/selections", "selections"],

@@ -108,8 +108,8 @@ function TopBar() {
           {(close) => (
             <>
               <MenuItem name="Projects" icon={<FolderKanban className="i" />} onPick={() => { close(); go({ page: "projects" }); }} />
-              {project && <MenuItem name="Files" icon={<Files className="i" />} onPick={() => { close(); go({ page: "project/files" }); }} />}
-              {project && <MenuItem name="Settings" icon={<Settings className="i" />} onPick={() => { close(); go({ page: "project/settings" }); }} />}
+              {project && <MenuItem name="Files" icon={<Files className="i" />} onPick={() => { close(); go({ page: "home/files" }); }} />}
+              {project && <MenuItem name="Settings" icon={<Settings className="i" />} onPick={() => { close(); go({ page: "home/settings" }); }} />}
             </>
           )}
         </Menu>

@@ -251,7 +251,7 @@ export function toRetry(p: Program, on: Ref | null, { page, of }: { page: string
   const gone = p.datasets.filter((x) => x.state === "no drive");
   const lost = page === "projects" ? (p.projects.find((x) => x.id === on?.id && x.state === "no drive") ?? p.projects.find((x) => x.state === "no drive")) : undefined;
   if (lost) return () => act("Retried", ref("project", lost.id), (q) => ({ projects: withOne(q.projects, lost.id, { state: "here" }) }));
-  const d = p.databases.find((x) => !x.answers && x.id === on?.id) ?? (page === "project/settings" ? p.databases.find((x) => !x.answers) : undefined);
+  const d = p.databases.find((x) => !x.answers && x.id === on?.id) ?? (page === "home/settings" ? p.databases.find((x) => !x.answers) : undefined);
   if (d) return () => act("Retried", ref("database", d.id), (q) => ({ databases: withOne(q.databases, d.id, { answers: true, read: q.today }) }));
   if (page === "annotate/image" ? gone.some((x) => x.id === image) : gone.length > 0) return () => act("Retried", ref("dataset", gone[0].id), (q) => ({ datasets: q.datasets.map((x) => (x.state === "no drive" ? { ...x, state: "here", read: q.today } : x)) }));
   return null;

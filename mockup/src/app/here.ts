@@ -47,7 +47,7 @@ export const DRAWN = { versions: [3], layouts: ["A", "B", "C"] as Here["layout"]
 /** The parts of a comma-separated value. */
 const listed = (text: string | null): string[] => (text ? text.split(",") : []);
 /** The page a program opens on. */
-export const homeOf = (program: ProgramId): string => (program === "first" ? "projects" : "project/overview");
+export const homeOf = (program: ProgramId): string => (program === "first" ? "projects" : "home/overview");
 
 /** Where the window is, read from its address. */
 export function readHere(search: string): Here {

@@ -17,7 +17,7 @@ const count = (seat: Seat, what: "orchards" | "plants" | "captures" | "traits" |
 const begin: Step = ["a new project", async ({ me, seat }) => {
   await me.open({ page: "projects" });
   await me.give("New project"); await me.type("Name", "Hedgerow trial"); await me.type("What is your name?", "Nora Lind"); await me.finish();
-  me.holds("the project is not open", (await now(seat)).page === "project/overview");
+  me.holds("the project is not open", (await now(seat)).page === "home/overview");
 }];
 const orchard: Step = ["an orchard typed as rows by plants", async ({ me, seat, row }) => {
   await row("Orchards");
@@ -110,7 +110,7 @@ const WALKS: Path[] = [
       me.holds("the two are not laid side by side", await seat.ask((p) => p.labelings[0].second?.differ) === 1);
     }],
     ["where they differ, settled", async ({ me, row, seat }) => { await row("Review queue"); await me.see(/1 disagreements?/); await me.give("Review"); await me.see("Ben Ortiz"); await me.give("Use this answer"); me.holds("it is still open", await seat.ask((p) => p.labelings[0].second?.open) === 0); }],
-    ["a value for each plant that was rated", async (at) => { await at.place("Project"); await at.row("Traits"); await at.me.click("[data-page] [data-to='project/trait']"); await (values(4, "")[1] as (x: At) => Promise<void>)(at); }],
+    ["a value for each plant that was rated", async (at) => { await at.place("Home"); await at.row("Traits"); await at.me.click("[data-page] [data-to='home/trait']"); await (values(4, "")[1] as (x: At) => Promise<void>)(at); }],
     ["a plant that died, marked", async ({ me, row, seat }) => { await row("Orchards"); const f = await seat.page.locator("[data-page] canvas[data-field]").boundingBox() as { x: number; y: number; width: number; height: number }; await seat.page.mouse.click(f.x + f.width * 0.525, f.y + f.height * 0.42); await seat.settle(); const at = (await now(seat)).at ?? (await now(seat)).of; me.holds("a click on the field picked no plant", !!at); await me.give("Set status"); await me.choose("Dead"); await me.click("[data-day]:not(.other):not([aria-disabled])"); me.holds("none is dead", await seat.ask((p) => p.plants.filter((x) => x.state === "dead").length) === 1); }],
     toFile,
   ] },
@@ -121,10 +121,10 @@ const WALKS: Path[] = [
       await me.give("Connect"); await me.type("Address", "plants.example.org"); await me.type("Access code", "oak-4471"); await me.finish();
       me.holds("no plants came", await count(seat, "plants") > 0 && await count(seat, "databases") === 1);
     }],
-    ["traits picked from the database", async ({ me, seat, place, row }) => { await place("Project"); await row("Traits"); await me.click('[data-page] .table button:has-text("Use it here")'); me.holds("no trait is here", await count(seat, "traits") === 1); }],
+    ["traits picked from the database", async ({ me, seat, place, row }) => { await place("Home"); await row("Traits"); await me.click('[data-page] .table button:has-text("Use it here")'); me.holds("no trait is here", await count(seat, "traits") === 1); }],
     ["images in, with their plants named", async ({ me, seat, menu, place, row }) => {
       if (!await seat.ask((p) => !!p.app)) { await menu("Settings"); await me.give("Connect"); await me.type("Address", "field.example.org"); await me.type("Access code", "oak-4471"); await me.finish(); }
-      await place("Project"); await row("Images"); await me.give("Import"); await me.choose("The field app"); await me.finish();
+      await place("Home"); await row("Images"); await me.give("Import"); await me.choose("The field app"); await me.finish();
       me.holds("an image has no plant", await count(seat, "captures") === 1 && await seat.ask((p) => [...p.notes.values()].every((x) => !x.unmatched)));
     }],
     ["twenty labeled", async ({ me, seat, place }) => {
@@ -145,7 +145,7 @@ const WALKS: Path[] = [
   ] },
   { program: "large", steps: [
     ["images of one orchard on five dates, weeks apart", async ({ me, seat, place }) => {
-      await place("Project"); const days = await seat.ask((p) => p.captures.filter((c) => c.scene === "branch" && c.dataset === "d1").map((c) => c.id)); me.holds(`there are ${days.length} dates`, days.length >= 5);
+      await place("Home"); const days = await seat.ask((p) => p.captures.filter((c) => c.scene === "branch" && c.dataset === "d1").map((c) => c.id)); me.holds(`there are ${days.length} dates`, days.length >= 5);
       await me.open({ page: "annotate/image", of: `${days[days.length - 1]}-31` }); await me.see(/completed/);
     }],
     ["labels of two states", async ({ me, seat }) => {
@@ -178,7 +178,7 @@ const WALKS: Path[] = [
     ["sent", async ({ me, seat }) => { const n = await count(seat, "exports"); await me.open({ page: "results/trait", of: "tassel-first" }); await me.give("Export"); await me.choose("The plant database"); await me.finish(); me.holds("nothing was sent", await count(seat, "exports") === n + 1); await me.see("Awaiting review in the field app"); }],
   ] },
   { program: "large", steps: [
-    ["samples with calipers in their images", async ({ me, seat, place }) => { await place("Project"); await me.open({ page: "project/images", by: "sample" }); me.holds("no sample has a size on a bench", await seat.ask((p) => p.samples.length) > 0); }],
+    ["samples with calipers in their images", async ({ me, seat, place }) => { await place("Home"); await me.open({ page: "home/images", by: "sample" }); me.holds("no sample has a size on a bench", await seat.ask((p) => p.samples.length) > 0); }],
     ["a scale put right", async ({ me, seat }) => {
       const to = await seat.ask((p) => { const s = p.subjects.find((x) => p.labelings.find((l) => l.subject === x.id)?.shape === "polygon" && p.traits.some((t) => t.kind === "size" && t.subject === x.id)); const c = p.captures.find((x) => x.scene === s?.scene); return { page: "annotate/image", of: `${c?.id}-7`, subject: s?.id }; });
       await me.open(to); await me.key("s"); await me.drag([200, 300], [200, 900]); await me.type("Size in mm", "50"); await me.key("Enter");
@@ -204,14 +204,14 @@ const WALKS: Path[] = [
     crop("Plum"), trait("Plant height", "A height or volume", "From a point cloud or height model", "m"),
     values(100, "the height of each plant"),
     ["two that touch cut apart", async ({ me, place, seat, row }) => {
-      await place("Project"); await row("Orchards"); await me.click("[data-page] [data-to='project/orchard']"); await me.click("[data-to='annotate/cloud']");
+      await place("Home"); await row("Orchards"); await me.click("[data-page] [data-to='home/orchard']"); await me.click("[data-to='annotate/cloud']");
       await me.see(/Touches plot [0-9]+/); await me.give("Cut");
       const b = await seat.page.locator("[data-above]").boundingBox() as { x: number; y: number; width: number; height: number };
       await seat.page.mouse.move(b.x + b.width * 0.72, b.y + b.height * 0.15); await seat.page.mouse.down(); await seat.page.mouse.move(b.x + b.width * 0.72, b.y + b.height * 0.85, { steps: 5 }); await seat.page.mouse.up(); await seat.settle();
       me.holds("no line was kept", await seat.ask((p) => [...p.heights.values()].some((h) => !!h.cut)));
     }],
     ["the height evaluated against poles", async ({ me, seat, place, row }) => {
-      await place("Project"); await row("Reference measurements"); await me.give("Import"); await me.click("[data-file=measurements]");
+      await place("Home"); await row("Reference measurements"); await me.give("Import"); await me.click("[data-file=measurements]");
       const open_ = seat.page.locator('[data-found] [role=radiogroup]:not(:has([aria-checked="true"]))');
       for (let i = 0; i < 4 && await open_.count(); i += 1) { const own = open_.first().getByRole("radio", { name: /^(m|Plum, Plant height|Plant height.*)$/ }); await (await own.count() ? own.first() : open_.first().locator("[role=radio]:not([aria-disabled])").first()).click(); await seat.settle(); }
       await me.finish(); await place("Results"); await me.click("[data-to='results/trait']"); await me.give("Evaluate");
@@ -267,7 +267,7 @@ const WALKS: Path[] = [
     }],
   ] },
   { program: "small", steps: [
-    ["a trait added with no method", async (at) => { await at.place("Project"); await (trait("Sugar", "A number", "Not yet")[1] as (x: At) => Promise<void>)(at); await at.me.see("No method measures this yet"); }],
+    ["a trait added with no method", async (at) => { await at.place("Home"); await (trait("Sugar", "A number", "Not yet")[1] as (x: At) => Promise<void>)(at); await at.me.see("No method measures this yet"); }],
     ["its values brought from a table", async ({ me, seat, row }) => {
       const n = await count(seat, "references");
       await row("Reference measurements"); await me.give("Import"); await me.click("[data-file=measurements]");
@@ -280,8 +280,8 @@ const WALKS: Path[] = [
       const n = await count(seat, "methods");
       for (let i = 0; i < 8 && await count(seat, "methods") === n; i += 1) { if (await seat.page.locator("[data-push=agent][aria-disabled]").count()) break; await seat.page.click("[data-push=agent]"); await seat.settle(); }
       me.holds("it proposed none", await count(seat, "methods") === n + 1);
-      await place("Project"); await row("Traits"); await me.click("[data-page] [data-state='Trait/waits for a person'], [data-page] :text('Sugar')");
-      if ((await now(seat)).page !== "project/trait") { const of = await seat.ask((p) => p.traits[p.traits.length - 1].id); await me.open({ page: "project/trait", of }); }
+      await place("Home"); await row("Traits"); await me.click("[data-page] [data-state='Trait/waits for a person'], [data-page] :text('Sugar')");
+      if ((await now(seat)).page !== "home/trait") { const of = await seat.ask((p) => p.traits[p.traits.length - 1].id); await me.open({ page: "home/trait", of }); }
       await me.see("Proposed by Agent"); await me.give("Confirm"); await me.see("Confirmed");
     }],
     ["a number for each plant, evaluated against the table", async ({ me, seat }) => {
@@ -297,7 +297,7 @@ const WALKS: Path[] = [
       const day = await seat.ask((p) => p.today);
       for (let i = 0; i < 2; i += 1) { await seat.page.click('[data-push=day], .strip :text("2026")'); await seat.settle(); }
       me.holds("no day went by", await seat.ask((p) => p.today) > day);
-      await me.click(".project"); me.holds("it did not open", (await now(seat)).page === "project/overview");
+      await me.click(".project"); me.holds("it did not open", (await now(seat)).page === "home/overview");
     }],
     ["what finished, what stopped and what waits", async ({ me }) => { await me.give("Notifications"); await me.see(/\d+ problems/); }],
     ["a drive plugged in again, and all it held up clear", async ({ me, seat, row }) => {
@@ -311,7 +311,7 @@ const WALKS: Path[] = [
       await place(read ? "Inference" : "Training"); await row(read ? "Inference runs" : "Training runs"); await me.give("Resume");
       me.holds("it does not go on", await seat.page.evaluate((x) => { const { program: p } = window.mockup.app.getState(); return (p.inferences.find((y) => y.id === x) ?? p.runs.find((y) => y.id === x))?.state; }, held) === "running");
     }],
-    ["what changed in the plant database", async ({ me, seat, menu }) => { await menu("Settings"); await me.click('.system [data-command="Show changes"], .system .link'); me.holds("no plant is named", await seat.page.locator("[role=dialog] [data-to='project/plant'], [role=dialog] .row, [role=dialog] .run-row").count() > 0); await me.key("Escape"); }],
+    ["what changed in the plant database", async ({ me, seat, menu }) => { await menu("Settings"); await me.click('.system [data-command="Show changes"], .system .link'); me.holds("no plant is named", await seat.page.locator("[role=dialog] [data-to='home/plant'], [role=dialog] .row, [role=dialog] .run-row").count() > 0); await me.key("Escape"); }],
     ["the results that are out of date, brought up to date", async ({ me, seat, place }) => {
       await place("Results"); const late = () => seat.page.locator("[data-page] [data-row]:has-text('Out of date')").count();
       const n = await late(); me.holds("none is out of date", n > 0);

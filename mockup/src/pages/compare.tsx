@@ -126,7 +126,7 @@ function orchards(p: Program, a: Half, b: Half): Beside | null {
   const own = (id: string) => new Set(plants(id).flatMap((x) => x.accession ?? []));
   const both = [...own(one.id)].filter((x) => own(two.id).has(x));
   const shared = new Set(both);
-  const field = (o: typeof one) => <Field orchard={o} color={(x: Plant) => (x.accession && shared.has(x.accession) ? "#ffe08a" : "#62b6c8")} onPick={(x) => go({ page: "project/plant", of: x.id })} />;
+  const field = (o: typeof one) => <Field orchard={o} color={(x: Plant) => (x.accession && shared.has(x.accession) ? "#ffe08a" : "#62b6c8")} onPick={(x) => go({ page: "home/plant", of: x.id })} />;
   const row = (name: string, of: (o: Orchard) => ReactNode): [string, ReactNode, ReactNode] => [name, of(one), of(two)];
   return {
     a: <Name of={ref("orchard", one.id)} />, b: <Name of={ref("orchard", two.id)} />, left: field(one), right: field(two),
@@ -141,7 +141,7 @@ function accessions(p: Program, a: Half, b: Half): Beside | null {
   if (!one || !two) return null;
   const plants = (x: Accession) => index(p).plantsOf.get(x.id) ?? [];
   const fields = (x: Accession) => [...new Set(plants(x).map((y) => y.orchard))].sort((m, n) => plants(x).filter((y) => y.orchard === n).length - plants(x).filter((y) => y.orchard === m).length);
-  const field = (x: Accession) => <Field orchard={index(p).orchard.get(fields(x)[0]) as Orchard} lit={new Set(plants(x).map((y) => y.id))} color={(y: Plant) => (y.accession === x.id ? "#ffe08a" : null)} onPick={(y) => go({ page: "project/plant", of: y.id })} />;
+  const field = (x: Accession) => <Field orchard={index(p).orchard.get(fields(x)[0]) as Orchard} lit={new Set(plants(x).map((y) => y.id))} color={(y: Plant) => (y.accession === x.id ? "#ffe08a" : null)} onPick={(y) => go({ page: "home/plant", of: y.id })} />;
   const row = (name: string, of: (x: Accession) => ReactNode): [string, ReactNode, ReactNode] => [name, of(one), of(two)];
   const measured = p.traits.filter((t) => t.crop === one.crop).flatMap((t) => { const year = yearsOf(p).filter((y) => resultOf(p, t.id, y).measured).slice(-1)[0]; return year ? [{ t, year }] : []; });
   const middleOf = (x: Accession, t: Trait, year: number) => { const own = linesOf(p, t, resultOf(p, t.id, year).values.filter((v) => v.plant.accession === x.id), "accession")[0]; return own && own.mid !== null ? sayMid(p, t, own.mid, year) : ""; };
@@ -236,7 +236,7 @@ function Answers({ p, a, b, judged: [one, two] }: { p: Program; a: Half; b: Half
       </div>
       <Docked><aside className="panel" data-panel>
         <h2>Highest differences by plant</h2>
-        <Table<typeof both[number]> label="Plants" rows={rows} keyOf={(x) => x.plant} hand={hand?.plant} onHand={(x) => turn({ find: x.plant }, true)} onOpen={(x) => go({ page: "project/plant", of: x.plant })} columns={[{ name: "Plant", get: (x) => <Name of={ref("plant", x.plant)}>{new Set(both.map((y) => index(p).plant.get(y.plant)?.orchard)).size > 1 ? undefined : plotName(index(p).plant.get(x.plant) as Plant)}</Name> }, { name: `Version ${m.version}`, n: true, get: (x) => say(x.value) }, { name: `Version ${k.version}`, n: true, get: (x) => say(at.get(x.plant)?.value ?? 0) }, { name: "Reference", n: true, get: (x) => say(x.truth) }]} />
+        <Table<typeof both[number]> label="Plants" rows={rows} keyOf={(x) => x.plant} hand={hand?.plant} onHand={(x) => turn({ find: x.plant }, true)} onOpen={(x) => go({ page: "home/plant", of: x.plant })} columns={[{ name: "Plant", get: (x) => <Name of={ref("plant", x.plant)}>{new Set(both.map((y) => index(p).plant.get(y.plant)?.orchard)).size > 1 ? undefined : plotName(index(p).plant.get(x.plant) as Plant)}</Name> }, { name: `Version ${m.version}`, n: true, get: (x) => say(x.value) }, { name: `Version ${k.version}`, n: true, get: (x) => say(at.get(x.plant)?.value ?? 0) }, { name: "Reference", n: true, get: (x) => say(x.truth) }]} />
         <Section name="Reference measurements">{p.references.some((r) => r.id === one.against) ? <div className="row"><Name of={ref("reference", one.against)} /></div> : <p>Labels by people on the holdout</p>}</Section>
       </aside></Docked>
     </div>

@@ -19,8 +19,8 @@ import { Model_, Models, NewRun, Run_, Runs } from "./training";
 
 /** Each page of `screens.yaml` and what draws it. */
 const DRAWN_BY: Record<string, () => ReactElement | null> = {
-  projects: Projects, "project/overview": Overview, "project/orchards": Orchards, "project/orchard": Orchard_, "project/plant": Plant_, "project/images": Images, "project/traits": Traits, "project/trait": Trait_, "project/reference": References,
-  "project/capture": CapturePlans, "project/plan": Plan, "project/history": History, "project/files": Files, "project/settings": SettingsPage,
+  projects: Projects, "home/overview": Overview, "home/orchards": Orchards, "home/orchard": Orchard_, "home/plant": Plant_, "home/images": Images, "home/traits": Traits, "home/trait": Trait_, "home/reference": References,
+  "home/capture": CapturePlans, "home/plan": Plan, "home/history": History, "home/files": Files, "home/settings": SettingsPage,
   "annotate/image": Canvas, "annotate/cloud": CloudPage, "annotate/queue": Queue, "annotate/subjects": Subjects, "annotate/labels": Labels,
   "training/runs": Runs, "training/run": Run_, "training/new": NewRun, "training/models": Models, "training/model": Model_,
   "inference/runs": Inferences, "inference/new": NewInference, "inference/predictions": Predictions,

@@ -16,17 +16,17 @@ function* addresses(p: Program, page: string): Generator<To> {
   const { capture } = index(p);
   switch (page) {
     case "projects": yield { page }; yield { page, ask: "New project" }; return;
-    case "project/orchards": for (const by of ["orchard", "accession", "family", "plant"]) yield { page, by }; return;
-    case "project/orchard": yield* each(p.orchards); return;
-    case "project/plant":
+    case "home/orchards": for (const by of ["orchard", "accession", "family", "plant"]) yield { page, by }; return;
+    case "home/orchard": yield* each(p.orchards); return;
+    case "home/plant":
       for (const id of [...p.selections.map((z) => z.plant), ...p.samples.filter((s) => s.plant).slice(0, 5).map((s) => s.plant as string), ...p.samples.filter((s) => s.plant && s.capture !== p.samples[0].capture).slice(-5).map((s) => s.plant as string)]) yield { page, of: id };
       for (const [id, note] of p.notes) { const c = capture.get(whereOf(id)[0]); const x = note.plant?.id ?? note.unseen; if (x && c) yield { page, of: x }; }
       yield* each(p.plants.filter((x) => x.state !== "alive" || x.of > 1)); yield* each(p.plants.filter((_, i) => i % 97 === 0)); return;
-    case "project/images": yield { page }; for (const by of ["capture", "flight", "orthomosaic", "height", "cloud", "sample"]) yield { page, by }; return;
-    case "project/trait": case "results/trait": yield* each(p.traits); return;
-    case "project/plan": yield { page }; return;
+    case "home/images": yield { page }; for (const by of ["capture", "flight", "orthomosaic", "height", "cloud", "sample"]) yield { page, by }; return;
+    case "home/trait": case "results/trait": yield* each(p.traits); return;
+    case "home/plan": yield { page }; return;
     case "annotate/subjects": yield* each(p.subjects); yield { page }; return;
-    case "project/history": yield { page }; yield { page, find: "nothing like this" }; return;
+    case "home/history": yield { page }; yield { page, find: "nothing like this" }; return;
     case "annotate/image": {
       yield { page };
       const ids = [...shownFirst(p), ...queueOf(p).slice(0, 80).map((w) => w.image), ...[...p.notes.keys()].filter((id) => Object.keys(p.notes.get(id) ?? {}).some((k) => ["labels", "changed"].includes(k))), ...p.flags.map((f) => f.image), ...p.labelings.flatMap((l) => l.images.filter((_, i) => i % 9 === 0 || i > l.completed - 2).slice(0, 12).map((i) => `${l.capture}-${i + 1}`)),
@@ -73,7 +73,7 @@ export function carriers(p: Program): Record<string, Carrier | null> {
     const left = new Set(keys);
     for (const key of keys) found[key] = null;
     const pane = PANES.includes(page);
-    const home = p.open ? "project/overview" : "projects";
+    const home = p.open ? "home/overview" : "projects";
     for (const to of pane ? [{ page: home, panes: [page] }] : addresses(p, page)) {
       if (!left.size) break;
       const here: Here = { version: 3, layout: "A", program: p.id, theme: "dark", photos: "all", ...NO_VIEW, panes: [], ...to };

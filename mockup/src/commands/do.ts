@@ -47,7 +47,7 @@ export function updateResults(p: Program, on: Ref | null, of?: string): void {
     rasters: flights.size ? q.rasters.map((r) => (flights.has(r.id) ? { ...r, waits: false } : r)) : q.rasters,
   }));
   const { page } = useApp.getState().here;
-  if (page !== "project/trait" && !page.startsWith("results/")) go({ page: "results/trait", of: first });
+  if (page !== "home/trait" && !page.startsWith("results/")) go({ page: "results/trait", of: first });
 }
 
 /** Leave a plant, an image or a value out of every result, or take it in again. */

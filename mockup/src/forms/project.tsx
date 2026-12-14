@@ -53,8 +53,8 @@ function heldBy(p: Program, on: Ref): string | null {
 }
 /** The page a thing is listed on, where a person stands once it is gone. */
 const LISTED: Partial<Record<Ref["kind"], string>> = {
-  orchard: "project/orchards", trait: "project/traits", subject: "annotate/subjects", dataset: "project/images", capture: "project/images", labeling: "annotate/labels", reference: "project/reference", plan: "project/capture", file: "project/files",
-  model: "training/models", instruction: "project/plan", raster: "project/images", export: "results/exports", evaluation: "results/traits",
+  orchard: "home/orchards", trait: "home/traits", subject: "annotate/subjects", dataset: "home/images", capture: "home/images", labeling: "annotate/labels", reference: "home/reference", plan: "home/capture", file: "home/files",
+  model: "training/models", instruction: "home/plan", raster: "home/images", export: "results/exports", evaluation: "results/traits",
 };
 /** Take something out, once what goes with it was read. Every bit of it comes back with Restore. */
 export function Remove() {
@@ -148,7 +148,7 @@ export function Restore() {
     });
     if (m) act(`Restored method ${m.version}${because} of`, ref("trait", m.trait), (q) => ({ methods: q.methods.map((x) => (x.trait !== m.trait ? x : x.id === m.id ? { ...x, state: "in use" } : x.state === "in use" ? { ...x, state: "earlier" } : x)) }));
     if (l) go({ page: "annotate/labels", of: l.id });
-    if (m) go({ page: "project/trait", of: m.trait });
+    if (m) go({ page: "home/trait", of: m.trait });
   });
   return (
     <Form title="Restore" why={!l && !m ? "Only labels and methods have versions" : now ? "This version is in use. Swap shows the other one." : null} onMain={save}>
@@ -212,7 +212,7 @@ export function OpenFolder() {
       <Finder
         name={f?.folder ?? project} where={f ? `This computer, Documents, ${project}` : "This computer, Documents"} value={f?.id}
         all={f ? p.files.filter((x) => x.folder === f.folder).map((x) => ({ id: x.id, name: x.name, about: `${x.size} KB` })) : folders.map((x) => ({ id: p.files.find((y) => y.folder === x)?.id ?? "", name: x, folder: true, about: several(p.files.filter((y) => y.folder === x).length, "file") }))}
-        onPick={(id) => done(() => go({ page: "project/files", of: id }))()}
+        onPick={(id) => done(() => go({ page: "home/files", of: id }))()}
       />
     </Form>
   );

@@ -10,8 +10,8 @@ const YEAR = 2025;
 /** What the page shows its count by: the rows of its first list, the things its rows are of where a thing has a row for each year, how many of an element it has, or the first number in an element's text. */
 type Reader = { rows: true } | { things: true } | { many: string } | { number: string };
 const READ: Record<string, Reader> = {
-  "project/overview": { many: ".matrix .orchard" }, "project/orchards": { rows: true }, "project/images": { many: ".sets .set" }, "project/traits": { rows: true },
-  "project/reference": { rows: true }, "project/capture": { rows: true }, "project/plan": { number: "section.part h3" }, "project/history": { rows: true },
+  "home/overview": { many: ".matrix .orchard" }, "home/orchards": { rows: true }, "home/images": { many: ".sets .set" }, "home/traits": { rows: true },
+  "home/reference": { rows: true }, "home/capture": { rows: true }, "home/plan": { number: "section.part h3" }, "home/history": { rows: true },
   "annotate/queue": { number: "header.head h1" }, "annotate/subjects": { many: "nav.side-list[aria-label=Subjects] > button.row" }, "annotate/labels": { rows: true }, "training/runs": { rows: true }, "training/models": { rows: true },
   "inference/runs": { rows: true }, "inference/predictions": { rows: true }, "results/traits": { things: true }, "results/selections": { number: ".crop-selections .note-in" }, "results/exports": { rows: true },
 };
@@ -83,14 +83,14 @@ try {
     };
     const exportIn = (x: (typeof d.exports)[number]) => refIn(x.of) && (!x.years.length || x.years.some(yearIn)) && (!x.orchards.length || x.orchards.some((o) => orchardIn.has(o)));
     const expected: Record<string, number> = {
-      "project/overview": orchardIn.size,
-      "project/orchards": orchardIn.size,
-      "project/images": d.datasets.filter((id) => { const own = d.captures.filter((c) => c.dataset === id); return !own.length || own.some((c) => captureIn.has(c.id)); }).length,
-      "project/traits": d.traits.filter((t) => cropIn.has(t.crop)).length,
-      "project/reference": d.references.filter((x) => traitIn(x.trait) && yearIn(Number(x.on.slice(0, 4))) && x.plants.some((y) => plantIn.has(y))).length,
-      "project/capture": d.plans.filter((x) => orchardIn.has(x.orchard) && (!x.traits.length || x.traits.some(traitIn))).length,
-      "project/plan": d.agentPlans.filter((on) => !on.length || on.some(refIn)).length,
-      "project/history": d.done.filter((of) => !of || refIn(of)).length,
+      "home/overview": orchardIn.size,
+      "home/orchards": orchardIn.size,
+      "home/images": d.datasets.filter((id) => { const own = d.captures.filter((c) => c.dataset === id); return !own.length || own.some((c) => captureIn.has(c.id)); }).length,
+      "home/traits": d.traits.filter((t) => cropIn.has(t.crop)).length,
+      "home/reference": d.references.filter((x) => traitIn(x.trait) && yearIn(Number(x.on.slice(0, 4))) && x.plants.some((y) => plantIn.has(y))).length,
+      "home/capture": d.plans.filter((x) => orchardIn.has(x.orchard) && (!x.traits.length || x.traits.some(traitIn))).length,
+      "home/plan": d.agentPlans.filter((on) => !on.length || on.some(refIn)).length,
+      "home/history": d.done.filter((of) => !of || refIn(of)).length,
       "annotate/queue": d.queue.filter((w) => refIn({ kind: "image", id: w.image }) && subjectIn(w.subject)).length,
       "annotate/subjects": d.subjects.filter((x) => subjectIn(x.id)).length,
       "annotate/labels": d.labelings.filter((x) => captureIn.has(x.capture) && subjectIn(x.subject)).length,
@@ -111,7 +111,7 @@ try {
       const shown = await count(s, read);
       const others = await s.page.evaluate((all) => [...document.querySelectorAll<HTMLElement>("[data-page] :is(button.chip, [role=tab], [aria-pressed])")].filter((x) => x.getClientRects().length && all.includes(x.innerText.trim())).map((x) => x.innerText.trim()), [...names]);
       const none = await s.page.locator("[data-page] [data-none-in-view]").count();
-      const wrong = [shown !== expected[page] ? `the page counts ${shown}, the view holds ${expected[page]}` : "", !expected[page] && page !== "project/history" && page !== "project/plan" && !none ? "the page does not say none is in this view" : "", expected[page] && none ? "the page says none is in this view" : "", others.length ? `the page also selects ${[...new Set(others)].join(", ")}` : ""].filter(Boolean).join("; ");
+      const wrong = [shown !== expected[page] ? `the page counts ${shown}, the view holds ${expected[page]}` : "", !expected[page] && page !== "home/history" && page !== "home/plan" && !none ? "the page does not say none is in this view" : "", expected[page] && none ? "the page says none is in this view" : "", others.length ? `the page also selects ${[...new Set(others)].join(", ")}` : ""].filter(Boolean).join("; ");
       if (wrong) bad += 1;
       out.push(`${wrong ? "fails" : "holds"}  ${said}, ${page}: ${wrong || `${shown}`}`);
     }

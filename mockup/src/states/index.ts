@@ -16,8 +16,8 @@ export { alike, cloudInHand, firstImage, labelingsIn, queueInView, latest, lates
 
 type Reader = (p: Program, here: Here, v: View) => State[];
 const PAGES: Record<string, Reader> = {
-  projects: field.projects, "project/overview": field.overview, "project/orchards": field.orchards, "project/orchard": field.orchard, "project/plant": field.plant, "project/images": field.images, "project/traits": field.traits, "project/trait": field.trait,
-  "project/reference": field.reference, "project/capture": field.capture, "project/plan": field.plan, "project/history": field.history, "project/files": field.files, "project/settings": field.settings,
+  projects: field.projects, "home/overview": field.overview, "home/orchards": field.orchards, "home/orchard": field.orchard, "home/plant": field.plant, "home/images": field.images, "home/traits": field.traits, "home/trait": field.trait,
+  "home/reference": field.reference, "home/capture": field.capture, "home/plan": field.plan, "home/history": field.history, "home/files": field.files, "home/settings": field.settings,
   "annotate/image": work.canvas, "annotate/cloud": work.cloud, "annotate/queue": work.queue, "annotate/subjects": work.subjects, "annotate/labels": work.labels,
   "training/runs": work.runs, "training/run": work.run, "training/new": work.newRun, "training/models": work.models, "training/model": work.model,
   "inference/runs": work.inferences, "inference/new": work.newInference, "inference/predictions": work.predictions,

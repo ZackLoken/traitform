@@ -81,7 +81,7 @@ const pageThing = (p: Program, here: At["here"]): Ref | null => {
 /** Whether a page is of a raster: its own, that of its orchard, or that of one of its areas. */
 const isHere = (r: Raster, of = ""): boolean => [r.orchard, r.id].includes(of) || whereOf(of)[0] === r.id;
 /** The maps in question: those of the orchard whose page it is, or all. */
-const rastersHere = ({ p, here }: At) => p.rasters.filter((r) => here.page !== "project/orchard" || r.orchard === here.of);
+const rastersHere = ({ p, here }: At) => p.rasters.filter((r) => here.page !== "home/orchard" || r.orchard === here.of);
 /** Open a command's dialog on the thing it acts on. */
 const asks = (name: string) => ({ on }: At): void => ask(name, on ? [on] : []);
 /** The trait in hand, or the one the page is of. */
@@ -156,11 +156,11 @@ const plants = (by: number) => ({ p, here }: At) => {
 /** Where a thing's plants stand. */
 function inField({ p, on }: At): void {
   if (!on) return;
-  if (on.kind === "plant") { const x = index(p).plant.get(on.id); if (x) go({ page: "project/orchard", of: x.orchard, at: x.id }); return; }
-  if (on.kind === "result" || on.kind === "trait") { const t = index(p).trait.get(on.id); const o = p.orchards.find((y) => grows(y, t?.crop ?? "")); if (o) go({ page: "project/orchard", of: o.id, by: `trait:${on.id}` }); return; }
+  if (on.kind === "plant") { const x = index(p).plant.get(on.id); if (x) go({ page: "home/orchard", of: x.orchard, at: x.id }); return; }
+  if (on.kind === "result" || on.kind === "trait") { const t = index(p).trait.get(on.id); const o = p.orchards.find((y) => grows(y, t?.crop ?? "")); if (o) go({ page: "home/orchard", of: o.id, by: `trait:${on.id}` }); return; }
   const own = on.kind === "accession" ? index(p).plantsOf.get(on.id) : on.kind === "family" ? p.accessions.filter((a) => a.family === on.id).flatMap((a) => index(p).plantsOf.get(a.id) ?? []) : undefined;
-  if (own?.[0]) go({ page: "project/orchard", of: own[0].orchard, by: on.kind, find: nameOf(p, on) });
-  else if (on.kind === "orchard") go({ page: "project/orchard", of: on.id });
+  if (own?.[0]) go({ page: "home/orchard", of: own[0].orchard, by: on.kind, find: nameOf(p, on) });
+  else if (on.kind === "orchard") go({ page: "home/orchard", of: on.id });
 }
 /** Two of one kind to lay beside each other: the thing in hand and the nearest other one. */
 function pairOf({ p, here, on }: At): To | null {
@@ -180,11 +180,11 @@ function pairOf({ p, here, on }: At): To | null {
   if (here.page.startsWith("inference")) return next("inference", p.inferences.map((x) => ({ id: x.id, subject: index(p).model.get(x.model)?.subject })));
   const named = on?.kind === "accession" ? index(p).accession.get(on.id) : undefined;
   if (named && here.page !== "results/trait") { const other = named.like ?? p.accessions.find((x) => x.id !== named.id && x.family === named.family)?.id; return other ? pair(`accession:${named.id}`, `accession:${other}`) : null; }
-  if (here.page === "project/orchards") return on?.kind === "orchard" && p.orchards.length > 1 ? pair(`orchard:${on.id}`, `orchard:${(p.orchards.find((o) => o.id !== on.id) ?? p.orchards[0]).id}`) : null;
+  if (here.page === "home/orchards") return on?.kind === "orchard" && p.orchards.length > 1 ? pair(`orchard:${on.id}`, `orchard:${(p.orchards.find((o) => o.id !== on.id) ?? p.orchards[0]).id}`) : null;
   const t = p.traits.find((x) => x.id === on?.id || x.id === here.of || x.id === p.evaluations.find((e) => e.id === here.of || e.id === on?.id)?.trait);
   const ways = t ? methodsBeside(p, t.id) : null;
   if (here.page === "results/evaluation" && ways) return pair(...ways);
-  if (here.page === "project/trait" && t) return ways && pair(...ways);
+  if (here.page === "home/trait" && t) return ways && pair(...ways);
   if (!t) return null;
   const ys = years(t.id);
   if (ys.length > 1) return pair(`result:${t.id}/${ys[ys.length - 2]}`, `result:${t.id}/${ys[ys.length - 1]}`);
@@ -212,14 +212,14 @@ const polygonTool = (): boolean => shapeNow() === "polygon" && ["Polygon", "Free
 /** Whether a thing has changes to show: another version of it, a change marked on it, or a line of History about it. */
 const hasChanges = (p: Program, on: Ref): boolean => changedOf(p, on).length > 0 || on.kind === "labeling" || !!(on.kind === "image" && imageOf(p, on.id)?.note.changed) || !!(on.kind === "raster" && index(p).raster.get(on.id)?.redone) || p.done.some((d) => d.of?.kind === on.kind && d.of.id === on.id);
 /** Whether a command of Settings acts on the project: on its page, or beside one of its rows. */
-const ofProject = (here: Here, on: Ref | null | undefined): boolean => here.page === "project/settings" || on?.kind === "project";
+const ofProject = (here: Here, on: Ref | null | undefined): boolean => here.page === "home/settings" || on?.kind === "project";
 /** The model of the subject on the canvas: the one in use, else its latest. */
 const modelOfCanvas = (p: Program): string | undefined => { const s = front()?.s.id; const own = p.models.filter((m) => m.subject === s); return (own.find((m) => m.inUse) ?? own[own.length - 1])?.id; };
 /** Whether the subject in hand on the canvas is rated by people alone. */
 const ratedNow = (p: Program): boolean => { const f = front(); return !!f && ratedByPeople(p, f.s); };
 /** Open what waits for review of the thing in hand: the queue, an image or a point cloud. */
 function review({ p, here, on }: At): void {
-  const t = here.page === "project/trait" ? index(p).trait.get(here.of ?? "") : undefined;
+  const t = here.page === "home/trait" ? index(p).trait.get(here.of ?? "") : undefined;
   if (t && methodNow(p, t.id)?.how === "points") { go({ page: "annotate/cloud", of: cloudOf(p, t)?.id }); return; }
   const q = on?.kind === "proposals" ? offeredIn(p, on.id).images[0] : undefined;
   const w = queueOf(p).find((x) => (here.of ? x.image === here.of : true) && (here.find ? x.why === here.find : true));
@@ -237,7 +237,7 @@ function review({ p, here, on }: At): void {
 function changes({ p, here, on }: At): void {
   if (changedOf(p, on).length) ask("Show changes", on ? [on] : []);
   else if (on?.kind === "labeling") open(pairOf({ p, here, on }) ?? undefined);
-  else go({ page: "project/history", find: on ? nameOf(p, on).split(",")[0] : undefined });
+  else go({ page: "home/history", find: on ? nameOf(p, on).split(",")[0] : undefined });
 }
 /** The runs that left nothing: the one a command stands beside, the one whose page it is, or every one. */
 const emptyHere = (p: Program, here: Here, on: Ref | null | undefined, beside?: boolean) => empties(p).filter((r) => (beside ? r.id === on?.id : here.page === "training/run" ? r.id === here.of : here.page === "training/runs"));
@@ -314,7 +314,7 @@ export const COMMANDS = {
   Import: { icon: FileInput, run: asks("Import") },
   Export: { icon: Download, why: ({ p, here }) => (here.page.startsWith("results") && firstStep(p) ? "No results yet" : null), run: ({ p, here, on }) => {
     const t = on?.kind === "export" ? p.exports.find((x) => x.id === on.id)?.of : on?.kind === "trait" ? ref("result", on.id) : on;
-    const own = here.page === "results/evaluation" ? p.evaluations.find((x) => x.id === here.of)?.trait : ["results/trait", "project/trait"].includes(here.page) ? here.of : undefined;
+    const own = here.page === "results/evaluation" ? p.evaluations.find((x) => x.id === here.of)?.trait : ["results/trait", "home/trait"].includes(here.page) ? here.of : undefined;
     const trait = own ? index(p).trait.get(own) : undefined;
     if (trait) { ask("Export", [ref("result", trait.id)], [`year:${yearOfResult(p, trait, viewOf(p, here))}`]); return; }
     ask("Export", t && ["result", "plan"].includes(t.kind) ? [t] : here.page.startsWith("results/") && here.page !== "results/selections" ? [firstResult(p, here)] : []);
@@ -377,7 +377,7 @@ export const COMMANDS = {
   Exclude: { icon: CircleSlash, tip: () => "Leave this value out of results", hidden: ({ p, on, here }) => isExcluded(p, on, here.of), why: ({ on }) => (on && ["plant", "picked", "image"].includes(on.kind) ? null : "Select a plant first"), run: ({ p, on, here }) => exclude(p, on, here.of) },
   Include: { icon: CirclePlus, hidden: ({ p, on, here }) => !isExcluded(p, on, here.of), run: ({ p, on, here }) => include(p, on, here.of) },
   Remove: { icon: Archive, hidden: ({ p, on }) => on?.kind === "orchard" && p.databases.length > 0 && !!index(p).orchard.get(on.id)?.found, why: needsThing, run: asks("Remove") },
-  Restore: { icon: ArchiveRestore, hidden: ({ p, here, on }) => here.page !== "compare" && here.page !== "projects" && !canRestore(p, on) && !(here.page === "project/images" && takenOut(p).length), run: ({ p, here, on }) => { if (restored(p, on)) return; if (here.page === "project/images") allBack(); else ask("Restore"); } },
+  Restore: { icon: ArchiveRestore, hidden: ({ p, here, on }) => here.page !== "compare" && here.page !== "projects" && !canRestore(p, on) && !(here.page === "home/images" && takenOut(p).length), run: ({ p, here, on }) => { if (restored(p, on)) return; if (here.page === "home/images") allBack(); else ask("Restore"); } },
   "New project": { icon: FolderPlus, run: asks("New project") },
   Connect: { icon: Plug, hidden: ({ p }) => p.databases.length > 0 && p.app !== null, run: asks("Connect") },
   Disconnect: { icon: Unplug, hidden: ({ p }) => !p.databases.length && !p.app, run: ({ p, on }) => disconnect(p, on) },
@@ -449,7 +449,7 @@ const METHOD_SHOWS: Record<Method["how"] | "none", CommandName[]> = {
 };
 /** Whether a trait's method keeps a command off its pages. */
 const offByMethod = (name: CommandName, { p, here }: At): boolean => {
-  if (!BY_METHOD.includes(name) || !["project/trait", "results/trait"].includes(here.page)) return false;
+  if (!BY_METHOD.includes(name) || !["home/trait", "results/trait"].includes(here.page)) return false;
   const t = index(p).trait.get(here.of ?? "");
   return !!t && !METHOD_SHOWS[methodNow(p, t.id)?.how ?? "none"].includes(name);
 };

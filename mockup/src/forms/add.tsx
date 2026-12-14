@@ -29,7 +29,7 @@ export function AddOrchard() {
   const [match, setMatch] = useState<"yes" | "no">("yes");
   const mosaic = p.rasters.some((x) => x.kind === "Orthomosaic" && !p.orchards.some((o) => o.id === x.orchard && o.listed));
   return (
-    <Form title="Add orchard" why={why} onMain={() => { if (!r || !n) return; const more = newOrchard(p, { name: name.trim(), rows: r, perRow: n, crop, accessions: from === "table" ? 12 : 0 }); const o = more.orchards[more.orchards.length - 1]; act("Added", ref("orchard", o.id), () => (match === "yes" && images.length ? { ...more, ...byPlot({ ...p, ...more }, images, o) } : more)); go({ page: "project/orchard", of: o.id }); }}>
+    <Form title="Add orchard" why={why} onMain={() => { if (!r || !n) return; const more = newOrchard(p, { name: name.trim(), rows: r, perRow: n, crop, accessions: from === "table" ? 12 : 0 }); const o = more.orchards[more.orchards.length - 1]; act("Added", ref("orchard", o.id), () => (match === "yes" && images.length ? { ...more, ...byPlot({ ...p, ...more }, images, o) } : more)); go({ page: "home/orchard", of: o.id }); }}>
       <Text name="Name" value={name} onText={setName} first wide />
       <Ways name="Plants" all={[{ id: "rows", name: "Rows" }, { id: "table", name: "From a table" }, ...(p.rasters.some((x) => x.kind === "Orthomosaic") ? [{ id: "map", name: "From an orthomosaic", why: mosaic ? null : "No orthomosaic of a new orchard" }] : [])]} value={from} onPick={(x) => setFrom(x as typeof from)} />
       {from === "rows" && <div className="pair"><Text name="Rows" value={rows} onText={setRows} hint="8" /><Text name="Columns" value={each} onText={setEach} hint="40" /></div>}
@@ -53,7 +53,7 @@ export function AddAccession() {
   const plants = (index(p).plantsIn.get(orchard ?? "") ?? []).filter((x) => own.has(x.plot));
   const why = !name.trim() ? "Name it first" : p.accessions.some((a) => a.name === name.trim()) ? "Another accession has this name" : plots.trim() && !plants.length ? "No plants in these plots" : null;
   return (
-    <Form title="Add accession" why={why} onMain={() => { const one: Accession = { id: free(p.accessions, `a-${slug(name)}`), name: name.trim(), crop: o?.crops[0] ?? p.crops[0]?.id ?? "", family: null }; act("Added", ref("accession", one.id), (q) => ({ accessions: [...q.accessions, one], plants: q.plants.map((x) => (plants.some((y) => y.id === x.id) ? { ...x, accession: one.id } : x)) })); go({ page: "project/orchards", by: "accession", of: one.id }); }}>
+    <Form title="Add accession" why={why} onMain={() => { const one: Accession = { id: free(p.accessions, `a-${slug(name)}`), name: name.trim(), crop: o?.crops[0] ?? p.crops[0]?.id ?? "", family: null }; act("Added", ref("accession", one.id), (q) => ({ accessions: [...q.accessions, one], plants: q.plants.map((x) => (plants.some((y) => y.id === x.id) ? { ...x, accession: one.id } : x)) })); go({ page: "home/orchards", by: "accession", of: one.id }); }}>
       <Text name="Name" value={name} onText={setName} first wide />
       {p.orchards.length > 1 && <Ways name="Orchard" all={p.orchards.map((x) => ({ id: x.id, name: orchardName(p, x.id) }))} value={orchard} onPick={setOrchard} />}
       <Text name="Plots" value={plots} onText={setPlots} hint="1-8, 41" note={plots.trim() ? several(plants.length, "plant") : "Not needed yet"} />
@@ -132,7 +132,7 @@ export function TraitForm() {
       subjects: !subject ? q.subjects : q.subjects.some((s) => s.id === subject.id) ? q.subjects.map((s) => (s.id === subject.id ? subject : s)) : [...q.subjects, subject],
       methods: old || how === "later" ? q.methods : [...q.methods, { ...methodOf(next, { ...next, how } as never, of.map((x) => index(p).trait.get(x)?.name ?? ""), [...q.subjects, ...(subject ? [subject] : [])], null, 1, { by: q.me ?? "", on: q.today }, true, drawn), ...(how === "field" ? { steps: ["Import from a table"] } : {}) }],
     }));
-    go({ page: "project/trait", of: id });
+    go({ page: "home/trait", of: id });
   };
   return (
     <Form title={old ? "Edit trait" : "Add trait"} main={old ? "Save" : "Add trait"} why={why} onMain={save} wide={600}>

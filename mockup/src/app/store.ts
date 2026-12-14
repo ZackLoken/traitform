@@ -43,7 +43,7 @@ interface App {
 }
 
 /** The last thing the person did before the program was opened here, which can still be taken back. */
-const pastOf = (p: Program): Step[] => (p.lately ? [{ name: p.lately.name, of: p.lately.of, at: pageOf(p, p.lately.of) ?? { page: "project/overview" }, before: p.lately.before, after: Object.fromEntries(Object.keys(p.lately.before).map((key) => [key, p[key as keyof Program]])), from: changed(p, p.lately.before), to: p }] : []);
+const pastOf = (p: Program): Step[] => (p.lately ? [{ name: p.lately.name, of: p.lately.of, at: pageOf(p, p.lately.of) ?? { page: "home/overview" }, before: p.lately.before, after: Object.fromEntries(Object.keys(p.lately.before).map((key) => [key, p[key as keyof Program]])), from: changed(p, p.lately.before), to: p }] : []);
 
 let names: Names;
 let photos: Photo[] = [];
@@ -83,10 +83,10 @@ function otherOf(here: Here): Made {
 /** Open a project of the list. The list itself, the people and who is at work come along. */
 export function openProject(id: string): void {
   const { here, program } = useApp.getState();
-  if (id === program.open) { go({ page: "project/overview" }); return; }
+  if (id === program.open) { go({ page: "home/overview" }); return; }
   const listed = program.projects.map((x) => ({ ...projectNow(program, x), ...(x.id === id ? { opened: program.today } : {}) }));
   keep();
-  const next: Here = { ...here, ...OPENED, project: id === "here" && here.program !== "first" ? undefined : id, page: "project/overview", ...NO_VIEW };
+  const next: Here = { ...here, ...OPENED, project: id === "here" && here.program !== "first" ? undefined : id, page: "home/overview", ...NO_VIEW };
   const own = made.get(keyOf({ ...here, project: undefined }));
   if (own) made.set(keyOf({ ...here, project: undefined }), { ...own, program: changed(own.program, { projects: listed, people: program.people, me: program.me }) });
   const now = programOf(next);

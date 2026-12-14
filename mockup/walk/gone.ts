@@ -27,7 +27,7 @@ export async function gone(seat: Seat): Promise<Line[]> {
     await seat.startOver();
     const line = (wrong: string | null) => out.push({ kind: "gone", where: seat.program, name: `one ${kind} removed`, wrong });
     const before = await sizes(seat);
-    await seat.go({ page: "project/history", ask: "Remove", about: `${kind}:${id}` });
+    await seat.go({ page: "home/history", ask: "Remove", about: `${kind}:${id}` });
     const box = seat.page.locator("[role=dialog]");
     if (!await box.count()) { line("no dialog asks for it"); continue; }
     const main = box.locator(".main").last();

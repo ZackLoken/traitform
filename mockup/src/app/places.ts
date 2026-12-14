@@ -13,7 +13,7 @@ export const placeOf = (page: string): string => pageRow(page).place;
 
 /** The page of the row that leads to one that has no row of its own. */
 const UNDER: Record<string, string> = {
-  "project/orchard": "project/orchards", "project/plant": "project/orchards", "project/trait": "project/traits", "annotate/cloud": "annotate/image", "training/run": "training/runs", "training/new": "training/runs",
+  "home/orchard": "home/orchards", "home/plant": "home/orchards", "home/trait": "home/traits", "annotate/cloud": "annotate/image", "training/run": "training/runs", "training/new": "training/runs",
   "training/model": "training/models", "inference/new": "inference/runs", "results/trait": "results/traits", "results/evaluation": "results/traits",
 };
 /** The page of the row that shows a page. */
@@ -21,9 +21,9 @@ export const rowOf = (page: string): string => UNDER[page] ?? page;
 
 /** The thing a page of one thing is of: the one asked for, or the one a person would look for first. */
 const ONE: Record<string, (p: Program, of: string) => string | undefined> = {
-  "project/orchard": (p, of) => (index(p).orchard.get(of) ?? p.orchards[0])?.id,
-  "project/plant": (p, of) => (index(p).plant.get(of) ?? p.plants[0])?.id,
-  "project/trait": (p, of) => (index(p).trait.get(of) ?? p.traits.find((t) => t.kind === "height or volume") ?? p.traits.find((t) => t.kind !== "date") ?? p.traits[0])?.id,
+  "home/orchard": (p, of) => (index(p).orchard.get(of) ?? p.orchards[0])?.id,
+  "home/plant": (p, of) => (index(p).plant.get(of) ?? p.plants[0])?.id,
+  "home/trait": (p, of) => (index(p).trait.get(of) ?? p.traits.find((t) => t.kind === "height or volume") ?? p.traits.find((t) => t.kind !== "date") ?? p.traits[0])?.id,
   "results/trait": (p, of) => (index(p).trait.get(of) ?? p.traits.find((t) => t.kind === "size" && yearsMeasured(p, t.id, yearsOf(p)).length) ?? p.traits.find((t) => t.kind !== "date") ?? p.traits[0])?.id,
   "training/run": (p, of) => (index(p).run.get(of) ?? p.sweeps.find((x) => x.id === of) ?? p.runs.find((x) => x.state === "running") ?? p.runs.filter((x) => x.model).sort((a, b) => (a.on < b.on ? 1 : -1))[0])?.id,
   "training/model": (p, of) => (index(p).model.get(of) ?? p.models.find((x) => (x.task === "keypoints" || x.task === "segmentation") && x.state === "here") ?? p.models.find((x) => x.inUse))?.id,
@@ -41,8 +41,8 @@ export function settled(here: Here, p: Program): Here {
 
 /** The one command a page is there to do, drawn last and in green. */
 export const MAIN: Record<string, string> = {
-  projects: "New project", "project/overview": "Import", "project/orchards": "Import", "project/orchard": "Plan capture", "project/plant": "Show in orchard", "project/images": "Import", "project/traits": "Confirm", "project/trait": "Confirm", "project/reference": "Import",
-  "project/capture": "Plan capture", "project/plan": "Ask Agent", "project/settings": "Connect", "annotate/image": "Complete", "annotate/cloud": "Accept", "annotate/queue": "Review", "annotate/subjects": "Add subject", "annotate/labels": "Label",
+  projects: "New project", "home/overview": "Import", "home/orchards": "Import", "home/orchard": "Plan capture", "home/plant": "Show in orchard", "home/images": "Import", "home/traits": "Confirm", "home/trait": "Confirm", "home/reference": "Import",
+  "home/capture": "Plan capture", "home/plan": "Ask Agent", "home/settings": "Connect", "annotate/image": "Complete", "annotate/cloud": "Accept", "annotate/queue": "Review", "annotate/subjects": "Add subject", "annotate/labels": "Label",
   "training/runs": "New training run", "training/run": "New training run", "training/new": "Start training", "training/models": "New training run", "training/model": "Run inference", "inference/runs": "Run inference", "inference/new": "Run inference", "inference/predictions": "Review",
   "results/traits": "Export", "results/trait": "Export", "results/evaluation": "Analyze errors", "results/selections": "Export", "results/exports": "Export",
 };
@@ -57,11 +57,11 @@ const CANVAS = ["Select", "Pan", "Box", "Polygon", "Point", "Mark occluded", "Sk
 export const ON_PAGE: Record<string, string[]> = {
   "annotate/image": CANVAS,
   "annotate/cloud": ["Move top", "Move ground", "Cut", "Classify points", "Previous plant", "Next plant"],
-  "project/overview": ["Switch person", "Save view", "Clear view"],
-  "project/history": ["Clear filter"],
+  "home/overview": ["Switch person", "Save view", "Clear view"],
+  "home/history": ["Clear filter"],
   "training/new": ["All parameters", "Reset", "Label"], "inference/new": ["All parameters", "Reset"],
   "inference/runs": ["New training run"], "inference/predictions": ["New training run"], "results/evaluation": ["Label"],
-  "project/plan": ["Edit step", "Add step", "Remove step", "Add instruction"],
+  "home/plan": ["Edit step", "Add step", "Remove step", "Add instruction"],
   "annotate/subjects": ["Change color", "Compare"],
-  "project/trait": ["Import", "Ask Agent"],
+  "home/trait": ["Import", "Ask Agent"],
 };

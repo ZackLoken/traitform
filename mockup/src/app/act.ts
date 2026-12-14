@@ -24,7 +24,7 @@ function mended(from: Program, to: Program): Program["fixed"] {
   const still = new Set(problemsOf(to).map((s) => `${s.key} ${s.on ? keyOf(s.on) : ""}`));
   const gone = problemsOf(from).filter((s) => !still.has(`${s.key} ${s.on ? keyOf(s.on) : ""}`));
   const cause = gone.filter((s) => s.key === "Problem/one cause that holds up many things");
-  return (cause.length ? cause : gone).slice(0, 4).map((s) => ({ text: `${s.on ? `${nameOf(from, s.on)}: ` : ""}${wordsOf(s)}`, on: from.today, of: s.on ?? { kind: "page", id: s.go?.page ?? "project/overview" } }));
+  return (cause.length ? cause : gone).slice(0, 4).map((s) => ({ text: `${s.on ? `${nameOf(from, s.on)}: ` : ""}${wordsOf(s)}`, on: from.today, of: s.on ?? { kind: "page", id: s.go?.page ?? "home/overview" } }));
 }
 
 /** Change the program and write it in History. Changes that share `joins` and come one after another are one line of History, with how many they were. */

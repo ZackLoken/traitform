@@ -22,7 +22,7 @@ export function Link({ to, children, className = "", say }: { to?: To; children:
 /** A thing's name, which opens its page. */
 export function Name({ of, children, className }: { of: Ref; children?: ReactNode; className?: string }) {
   const p = useApp((s) => s.program);
-  return <Link to={of.kind === "person" && !index(p).person.get(of.id) ? { page: "project/plan", panes: ["agent"] } : pageOf(p, of)} className={className}>{children ?? nameOf(p, of)}</Link>;
+  return <Link to={of.kind === "person" && !index(p).person.get(of.id) ? { page: "home/plan", panes: ["agent"] } : pageOf(p, of)} className={className}>{children ?? nameOf(p, of)}</Link>;
 }
 /** An image among others: its name, its date, and its orchard where there are several. */
 export function Shot({ id }: { id: string }) {
@@ -35,7 +35,7 @@ export function Shot({ id }: { id: string }) {
 /** The trait a run or a model is for. One of a thing that no trait takes is for none. */
 export const TraitOf = ({ id }: { id: string }) => (id ? <Name of={ref("trait", id)} /> : <span className="faint">No trait</span>);
 /** The name of a person, or of the agent, which opens the agent's plan. */
-export const Who = ({ id }: { id: string }) => { const p = useApp((s) => s.program); return id === "agent" ? <Link to={{ page: "project/plan" }}>{personName(p, id)}</Link> : <Name of={ref("person", id)} />; };
+export const Who = ({ id }: { id: string }) => { const p = useApp((s) => s.program); return id === "agent" ? <Link to={{ page: "home/plan" }}>{personName(p, id)}</Link> : <Name of={ref("person", id)} />; };
 
 /** A command as a button. One that cannot act says why on hover and on focus; one that can never apply is not there. */
 export function Command({ name, on, look = "chip", beside, children }: { name: CommandName; on?: Ref | null; look?: "chip" | "icon" | "main" | "small"; /** It stands beside what it mends, though that is the page. */ beside?: boolean; children?: ReactNode }) {

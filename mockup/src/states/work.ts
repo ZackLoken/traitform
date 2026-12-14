@@ -10,7 +10,7 @@ import { imagesIn, inView, lost, many, misplaced, st, type State, type View, whe
 export const labelingsIn = (p: Program, v: View): Labeling[] => p.labelings.filter((l) => inView(p, v, ref("labeling", l.id)));
 /** The captures among some that are not found. */
 const missing = (p: Program, captures: string[]): Capture[] => lost(p, captures.flatMap((id) => index(p).capture.get(id) ?? []));
-const toLost = { page: "project/images", by: "dataset", find: "not found" };
+const toLost = { page: "home/images", by: "dataset", find: "not found" };
 
 /** The subject in hand on an image: the one asked for, or the first one labeled or read there. */
 export function subjectOn(p: Program, image: Image | null, asked?: string) {
@@ -336,7 +336,7 @@ export function inferences(p: Program, here: Here, v: View): State[] {
       const out = foundIn(p, x.id).left.length;
       return [
         passName(p, x.id), ...when(x.state === "running", "Inference run/running", { n: [x.done, x.of] }, { on }), ...when(x.state === "interrupted", "Inference run/interrupted", { n: [x.done, x.of] }, { on }), ...when(x.state === "paused", "Inference run/not_found", {}, { on }),
-        ...many(out, "Inference run/left some out", { on, go: { page: "project/images", by: "image", find: "unreadable" } }),
+        ...many(out, "Inference run/left some out", { on, go: { page: "home/images", by: "image", find: "unreadable" } }),
       ];
     }),
   ];
@@ -435,7 +435,7 @@ export function result(p: Program, here: Here, v: View): State[] {
     ...many(own.filter((x) => x.blank === NOT_COMPLETED).length, "Result/images not completed", { go: open[0] ? { page: "annotate/image", of: open[0], subject: t.subject ?? undefined } : undefined }),
     ...when(days.some((x) => x.beyond === "before"), "Result/a day outside the captures", { date: day(visits[0] ?? TODAY) }), ...when(days.some((x) => x.beyond === "after"), "Result/a day after the last capture", { date: day(visits[visits.length - 1] ?? TODAY) }),
     ...many(measured.length ? tooClose(p, t, v) : 0, "Result/too few plants to tell two accessions apart", { tip: `Each median is within the tolerance of the first, ${sayTolerance(t).toLowerCase()}, so the trait does not rank them` }),
-    ...when(r.method?.how === "custom", "Result/a plain number of a method of its own", { n: r.method?.steps.length ?? 0 }, { go: { page: "project/trait", of: t.id } }),
+    ...when(r.method?.how === "custom", "Result/a plain number of a method of its own", { n: r.method?.steps.length ?? 0 }, { go: { page: "home/trait", of: t.id } }),
   ];
 }
 
@@ -513,7 +513,7 @@ export function compare(p: Program, here: Here): State[] {
   if (a.kind !== "result" || b.kind !== "result") return [];
   const part = (s: Half) => { const [year, orchard] = (s.rest ?? "").split("@"); return { trait: s.id, year: Number(year), orchard }; };
   const { both, rho } = alike(p, part(a), part(b));
-  return both.length > 2 ? [st("Result/compared with another year or orchard", { n: [rho.toFixed(2), both.length] })] : [st("Result/no accession in both", {}, { go: { page: "project/orchards", by: "family" } })];
+  return both.length > 2 ? [st("Result/compared with another year or orchard", { n: [rho.toFixed(2), both.length] })] : [st("Result/no accession in both", {}, { go: { page: "home/orchards", by: "family" } })];
 }
 
 /** The states of the exports and of the dialog that exports. */
@@ -540,7 +540,7 @@ export function exports(p: Program, here: Here, v: View): State[] {
         ...when(x.state === "awaiting", "Export/waits for review on its way to the database", {}, { on }), ...when(x.to === "upload table", "Export/a crop the field app does not have", {}, { on }), ...when(x.state === "accepted", "Export/in the database", { date: day(x.accepted ?? x.on) }, { on }),
         ...when(x.state === "returned", "Export/sent back", { why: x.why }, { on, go: { page: "results/trait", of: x.of.id } }), ...when(x.state === "gone", "Export/not_found", {}, { on }), ...when(x.changed, "Export/changed", { n: x.changed?.length ?? 0 }, { on }),
         ...when(methodNow(p, x.of.id)?.how === "people", "Export/made by people", {}, { on }),
-        ...(() => { const f = p.files.find((y) => y.of?.kind === "export" && y.of.id === x.id); return when(x.to === "file" && x.state === "saved" && !!f, "Export/saved to a file", { name: f?.name ?? "" }, { on, go: { page: "project/files", of: f?.id } }); })(),
+        ...(() => { const f = p.files.find((y) => y.of?.kind === "export" && y.of.id === x.id); return when(x.to === "file" && x.state === "saved" && !!f, "Export/saved to a file", { name: f?.name ?? "" }, { on, go: { page: "home/files", of: f?.id } }); })(),
       ];
     }),
     ...picked.filter((t) => methodNow(p, t.id)?.how !== "field" && measuredIn(p, t, v)).flatMap(held),
@@ -553,7 +553,7 @@ export function selections(p: Program, _: Here, v: View): State[] {
   const own = p.selections.filter((z) => v.ids.has(index(p).plant.get(z.plant)?.orchard ?? ""));
   const died = own.filter((z) => index(p).plant.get(z.plant)?.state === "dead");
   return [
-    ...when(!own.length, "Selection/none"), ...when(own.length, "Selection/many", { n: own.length }), ...many(died.length, "Selection/not_found", { go: { page: "project/plant", of: died[0]?.plant } }), ...many(own.filter((z) => z.moved).length, "Selection/changed"),
+    ...when(!own.length, "Selection/none"), ...when(own.length, "Selection/many", { n: own.length }), ...many(died.length, "Selection/not_found", { go: { page: "home/plant", of: died[0]?.plant } }), ...many(own.filter((z) => z.moved).length, "Selection/changed"),
     ...field.flatMap((t) => when(own.some((z) => index(p).plant.get(z.plant)?.crop === t.crop), "Result/no field value for this plant", {}, { on: ref("result", t.id) })),
   ];
 }

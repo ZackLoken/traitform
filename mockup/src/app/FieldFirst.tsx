@@ -26,7 +26,7 @@ interface Deep { plant?: string; image?: string }
 const useDeep = create<Deep>(() => ({}));
 
 /** The page of each depth below the orchard, which opening a thing there shows in the panel. */
-const PAGE_OF = { plant: "project/plant", image: "annotate/image" } as const;
+const PAGE_OF = { plant: "home/plant", image: "annotate/image" } as const;
 /** The pages that are the field itself at its deepest: an image, or a plant's point cloud, drawn in its place. */
 const DRAWN_WHOLE = ["annotate/image", "annotate/cloud"];
 
@@ -35,14 +35,14 @@ const onPlace = (p: Program, here: Here): Orchard[] => (here.farms.length || her
 /** The farms of the places selected: those selected, and those of the orchards selected. */
 const farmsOn = (p: Program, here: Here): string[] => [...new Set([...here.farms, ...here.orchards.flatMap((id) => index(p).orchard.get(id)?.farm ?? [])])];
 /** Put a place alone in view, and leave the plant and the image the field had gone into. */
-const placeOnly = (more: Pick<Here, "farms" | "orchards">): void => { useDeep.setState({ plant: undefined, image: undefined }); if (DRAWN_WHOLE.includes(useApp.getState().here.page)) go({ page: "project/overview", ...more }); else turn(more); };
+const placeOnly = (more: Pick<Here, "farms" | "orchards">): void => { useDeep.setState({ plant: undefined, image: undefined }); if (DRAWN_WHOLE.includes(useApp.getState().here.page)) go({ page: "home/overview", ...more }); else turn(more); };
 
 /** Follow the panel into the field: a plant or an image opened anywhere is where the field stands, below its orchard. */
 function useFollow(): Deep {
   const p = useApp((s) => s.program);
   const here = useApp((s) => s.here);
   useEffect(() => {
-    if (here.page === "project/plant" && here.of) useDeep.setState({ plant: here.of, image: undefined });
+    if (here.page === "home/plant" && here.of) useDeep.setState({ plant: here.of, image: undefined });
     if (here.page === "annotate/image" && here.of) { const plant = imageOf(p, here.of)?.plants[0]; useDeep.setState((s) => ({ plant: plant ?? s.plant, image: here.of })); }
   }, [here.page, here.of]);
   return useDeep();
@@ -59,7 +59,7 @@ function Line({ deep, menu }: { deep: Deep; menu: boolean }) {
   const x = deep.plant ? index(p).plant.get(deep.plant) : undefined;
   const steps: [string, () => void][] = [[p.institution, () => placeOnly({ farms: [], orchards: [] })]];
   if (farms.length) steps.push([farms.length <= 2 ? farms.map((f) => nameOf(p, ref("farm", f))).join(" and ") : `${count(farms.length)} farms`, () => placeOnly({ farms, orchards: [] })]);
-  if (one) steps.push([orchardName(p, one.id), () => { useDeep.setState({ plant: undefined, image: undefined }); go({ page: "project/orchard", of: one.id, farms: [], orchards: [one.id] }); }]);
+  if (one) steps.push([orchardName(p, one.id), () => { useDeep.setState({ plant: undefined, image: undefined }); go({ page: "home/orchard", of: one.id, farms: [], orchards: [one.id] }); }]);
   else if (!here.farms.length && here.orchards.length > 1) steps.push([here.orchards.length <= 2 ? here.orchards.map((o) => orchardName(p, o)).join(" and ") : `${count(here.orchards.length)} orchards`, () => placeOnly({ farms: [], orchards: here.orchards })]);
   if (x && own.some((o) => o.id === x.orchard)) steps.push([plotName(x), () => { useDeep.setState({ image: undefined }); go({ page: PAGE_OF.plant, of: x.id }); }]);
   if (deep.image && x) steps.push([nameOf(p, ref("image", deep.image)), () => go({ page: PAGE_OF.image, of: deep.image })]);
@@ -138,7 +138,7 @@ function Ground({ deep }: { deep: Deep }) {
     const flights = p.flights.filter((f) => f.orchards.some((o) => own.some((y) => y.id === o)) && v.years.includes(Number(f.day.slice(0, 4))));
     return (
       <div className="ground orchards-ground">
-        {flights.length > 0 && <div className="chips wrap">{flights.map((f) => <button type="button" key={f.id} className="chip" data-to="project/images" onClick={() => go({ page: "project/images", by: "flight", of: f.id })}>{nameOf(p, ref("flight", f.id))}</button>)}</div>}
+        {flights.length > 0 && <div className="chips wrap">{flights.map((f) => <button type="button" key={f.id} className="chip" data-to="home/images" onClick={() => go({ page: "home/images", by: "flight", of: f.id })}>{nameOf(p, ref("flight", f.id))}</button>)}</div>}
         <div className="orchard-grid">{own.map((o) => <OrchardCard key={o.id} p={p} o={o} n={plants(o)} />)}</div>
         <FieldKey orchards={own} />
       </div>

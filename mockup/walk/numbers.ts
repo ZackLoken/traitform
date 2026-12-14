@@ -59,7 +59,7 @@ export async function numbers(seat: Seat): Promise<Line[]> {
   for (const id of captures) {
     await seat.go({ page: "annotate/image", of: `${id}-1` });
     const shown = plain(await seat.page.locator(".film-col button").first().innerText());
-    await seat.go({ page: "project/images", by: "image", of: id });
+    await seat.go({ page: "home/images", by: "image", of: id });
     const list = plain(await seat.page.locator("[data-page] .gallery [data-row]").first().innerText());
     if (!list.includes(shown.replace(/, \d{4}$/, ""))) days.push(`${id} is of ${shown} on the canvas, and Images says ${list.slice(0, 40)}`);
   }
@@ -71,10 +71,10 @@ export async function numbers(seat: Seat): Promise<Line[]> {
     await seat.go({ page: "results/trait", of: trait, by: "plant", at: plant, years: [year] });
     const there = await seat.page.evaluate((x) => { const row = document.querySelector<HTMLElement>(`[data-page] .table [data-row="${x}"]`); const heads = [...document.querySelectorAll<HTMLElement>("[data-page] .table [role=columnheader]")].map((y) => y.innerText.trim()); const i = heads.findIndex((y) => /^(Value|Middle|\d{4})$/.test(y)); return row && i >= 0 ? row.querySelectorAll<HTMLElement>("[role=cell]")[i].innerText : null; }, plant);
     if (there === null) return null;
-    await seat.go({ page: "project/plant", of: plant });
+    await seat.go({ page: "home/plant", of: plant });
     const own = await seat.page.evaluate(([x, y]) => { const heads = [...document.querySelectorAll<HTMLElement>("[data-page] .values [role=columnheader]")].map((z) => z.innerText.trim()); const i = heads.indexOf(y); const row = [...document.querySelectorAll<HTMLElement>("[data-page] .values [data-row]")].find((z) => z.dataset.row === x); return row && i >= 0 ? row.querySelectorAll<HTMLElement>("[role=cell]")[i].innerText.split("\n")[0] : null; }, [trait, String(year)]);
     const orchard = await seat.page.evaluate((x) => window.mockup.app.getState().program.plants.find((z) => z.id === x)?.orchard, plant);
-    await seat.go({ page: "project/orchard", of: orchard, by: `trait:${trait}`, at: plant, years: [year] });
+    await seat.go({ page: "home/orchard", of: orchard, by: `trait:${trait}`, at: plant, years: [year] });
     const map = after(await text(seat, "[data-panel]"), "Shown");
     const all = [["Results", there], ["its page", own], ["the map", map]].filter(([, x]) => x !== null && x !== undefined).map(([a, b]) => [a, plain(b as string).replace(/,? ?(±|\().*$/, "").replace(/[^0-9A-Za-z.%-]+/g, " ").trim()]);
     if (all.length > 1) compared += 1;

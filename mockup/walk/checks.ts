@@ -8,7 +8,7 @@ import type { Seat, To } from "./window.ts";
 export interface Line { kind: string; where: string; name: string; wrong: string | null; how?: string }
 const PANE = new Set(PANES.map((x) => x.id));
 /** The page a program opens on. */
-const homeOf = (program: string): string => (program === "first" ? "projects" : "project/overview");
+const homeOf = (program: string): string => (program === "first" ? "projects" : "home/overview");
 /** The address of a page or of a pane over the first page. */
 const addressOf = (seat: Seat, at: string): To => (PANE.has(at) ? { page: homeOf(seat.program), panes: [at] } : { page: at });
 
@@ -73,7 +73,7 @@ export async function ways(seat: Seat): Promise<Line[]> {
     const on = (await page.locator(".thin nav [aria-current=page]").innerText()).split("\n")[0].trim();
     line(`${row.id} by the row`, at !== row.id ? `it led to ${at}` : on !== row.name ? `the row says ${on}` : null);
   }
-  for (const [id, name] of [["projects", "Projects"], ["project/files", "Files"], ["project/settings", "Settings"]].filter(([id]) => seat.program !== "first" || id === "projects")) {
+  for (const [id, name] of [["projects", "Projects"], ["home/files", "Files"], ["home/settings", "Settings"]].filter(([id]) => seat.program !== "first" || id === "projects")) {
     await page.locator(".top").getByRole("button", { name: "Project", exact: true }).first().click();
     await page.getByRole("menu").getByRole("menuitem", { name, exact: true }).click();
     await seat.settle();
@@ -105,7 +105,7 @@ export async function byLink(seat: Seat, reached: Set<string>): Promise<Line[]> 
   const out: Line[] = [];
   const asked = new Set<string>();
   const waits: To[] = PAGES.filter((x) => seat.program !== "first" ? x.row === "yes" || x.id === "projects" : x.id === "projects").map((x) => ({ page: x.id }));
-  if (seat.program !== "first") waits.push({ page: "project/overview", panes: ["notifications", "agent"] }, ...await seat.ask((p) => p.selections.slice(0, 1).map((x) => ({ page: "project/plant", of: x.plant }))));
+  if (seat.program !== "first") waits.push({ page: "home/overview", panes: ["notifications", "agent"] }, ...await seat.ask((p) => p.selections.slice(0, 1).map((x) => ({ page: "home/plant", of: x.plant }))));
   const come = async (to: To) => { await seat.go(to); for (const more of await seat.page.locator(".more").all()) await more.click(); };
   while (waits.length) {
     const from = waits.shift() as To;
@@ -163,10 +163,10 @@ export async function views(seat: Seat): Promise<To[]> {
   });
   const each = (page: string, all: string[]): To[] => all.map((of) => ({ page, of }));
   return [
-    ...PAGES.map((x): To => ({ page: x.id })), ...["agent", "notifications", "help"].map((x): To => ({ page: "project/overview", panes: [x] })), { page: "annotate/image", panes: ["agent", "notifications", "help"] },
-    ...kinds.gathered.map((by): To => ({ page: "project/orchards", by })), ...kinds.images.map((by): To => ({ page: "project/images", by })),
-    ...each("project/trait", kinds.traits), ...each("results/trait", kinds.traits), ...each("training/model", kinds.models), ...each("training/new", kinds.taught), ...each("inference/new", kinds.models), ...each("annotate/image", [...kinds.scenes, ...kinds.flat]), ...each("annotate/cloud", kinds.deep),
-    ...each("results/evaluation", kinds.evaluations), ...each("project/plant", kinds.plants), ...each("project/orchard", kinds.orchards),
+    ...PAGES.map((x): To => ({ page: x.id })), ...["agent", "notifications", "help"].map((x): To => ({ page: "home/overview", panes: [x] })), { page: "annotate/image", panes: ["agent", "notifications", "help"] },
+    ...kinds.gathered.map((by): To => ({ page: "home/orchards", by })), ...kinds.images.map((by): To => ({ page: "home/images", by })),
+    ...each("home/trait", kinds.traits), ...each("results/trait", kinds.traits), ...each("training/model", kinds.models), ...each("training/new", kinds.taught), ...each("inference/new", kinds.models), ...each("annotate/image", [...kinds.scenes, ...kinds.flat]), ...each("annotate/cloud", kinds.deep),
+    ...each("results/evaluation", kinds.evaluations), ...each("home/plant", kinds.plants), ...each("home/orchard", kinds.orchards),
   ];
 }
 /** An address in words. */
@@ -218,16 +218,16 @@ export async function counts(seat: Seat): Promise<Line[]> {
   const read = async (to: To, key: string) => { await seat.go(to); return counted(seat, key); };
   const over = async (to: To, key: string): Promise<number[]> => { const all: number[] = []; for (const o of orchards) all.push(await read({ ...to, orchards: [o] }, key)); return all; };
 
-  const images = await read({ page: "project/images" }, "Image/many");
-  agree("images, orchard by orchard", await over({ page: "project/images" }, "Image/many"), images);
+  const images = await read({ page: "home/images" }, "Image/many");
+  agree("images, orchard by orchard", await over({ page: "home/images" }, "Image/many"), images);
   const byYear: number[] = [];
-  for (const y of [2023, 2024, 2025, 2026]) byYear.push(await read({ page: "project/images", years: [y] }, "Image/many"));
+  for (const y of [2023, 2024, 2025, 2026]) byYear.push(await read({ page: "home/images", years: [y] }, "Image/many"));
   agree("images, year by year", byYear, images);
-  await seat.go({ page: "project/images" });
+  await seat.go({ page: "home/images" });
   agree("images, dataset by dataset", await seat.page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[data-page] [data-images]")].map((x) => Number(x.innerText.replace(/[^0-9]/g, "")))), images);
-  await seat.go({ page: "project/orchards" });
+  await seat.go({ page: "home/orchards" });
   agree("images, in the list of orchards", Object.values(await column(seat, "Images")), images);
-  agree("plants, orchard by orchard", await over({ page: "project/orchards" }, "Plant/many"), await read({ page: "project/orchards" }, "Plant/many"));
+  agree("plants, orchard by orchard", await over({ page: "home/orchards" }, "Plant/many"), await read({ page: "home/orchards" }, "Plant/many"));
   const labels = await read({ page: "annotate/labels" }, "Label/many");
   agree("labels, orchard by orchard", await over({ page: "annotate/labels" }, "Label/many"), labels);
   await seat.go({ page: "annotate/labels" });
@@ -264,7 +264,7 @@ export async function commands(seat: Seat, into: Map<string, Tried[]>): Promise<
   const rarer: Stand[] = none ? [] : [
     ...(await views(seat)).map((to) => ({ to })), ...special.map((x) => ({ to: { page: "annotate/image", ...x } })), { to: { page: "annotate/cloud" }, first: "Exclude" }, ...special.slice(0, 1).map((x) => ({ to: { page: "annotate/image", ...x }, first: "Next flag" })), ...special.slice(2, 3).map((x) => ({ to: { page: "annotate/image", ...x }, two: true })), ...spare.map((of) => ({ to: { page: "training/model", of } })),
     ...keyed.map((x) => ({ to: { page: "annotate/image", ...x }, first: "Point" })), ...special.slice(3, 4).map((x) => ({ to: { page: "annotate/image", ...x }, first: "Polygon" })), ...mixed.map((of) => ({ to: { page: "training/new", of } })),
-    { to: { page: "project/overview", panes: ["agent"] }, first: "Collapse" }, { to: { page: "project/overview", crops: await seat.ask((p) => p.crops.slice(0, 1).map((c) => c.id)) }, open: "[data-view-line] .view-words" }, { to: { page: "project/orchard", of: await seat.ask((p) => p.orchards[0]?.id ?? ""), at: "plots:1-20" } }, { to: { page: "project/history" }, first: "Undo" }, { to: { page: "project/plant" }, first: "Show in orchard" }, { to: { page: "project/history", find: "Nov" } },
+    { to: { page: "home/overview", panes: ["agent"] }, first: "Collapse" }, { to: { page: "home/overview", crops: await seat.ask((p) => p.crops.slice(0, 1).map((c) => c.id)) }, open: "[data-view-line] .view-words" }, { to: { page: "home/orchard", of: await seat.ask((p) => p.orchards[0]?.id ?? ""), at: "plots:1-20" } }, { to: { page: "home/history" }, first: "Undo" }, { to: { page: "home/plant" }, first: "Show in orchard" }, { to: { page: "home/history", find: "Nov" } },
   ];
   const more = page.getByRole("button", { name: "More actions", exact: true });
   const act = (name: string, listed = false) => page.locator(listed ? ".menu [role^=menuitem]" : `[data-command="${name}"]:not([aria-disabled])`).filter({ hasText: listed ? name : "" }).first();
@@ -339,7 +339,7 @@ export async function notOffered(seat: Seat, tried: Map<string, Tried[]>): Promi
     const line = (wrong: string | null): Line => ({ kind: "task", where: program, name: String(task), wrong, how: wrong ? undefined : "not offered" });
     const dialog = /\b(Import|Export)\b/.exec(without)?.[0];
     if (dialog) {
-      await seat.go({ page: dialog === "Import" ? "project/orchards" : "results/exports", ask: dialog });
+      await seat.go({ page: dialog === "Import" ? "home/orchards" : "results/exports", ask: dialog });
       const box = seat.page.locator("[role=dialog]");
       const bad = !await box.count() ? `${dialog} does not open` : dialog === "Import" ? (await box.locator("[data-file=plants]").count() ? "it takes plants" : null) : /plant database/i.test(await box.innerText()) ? "it goes to a plant database" : null;
       await seat.page.keyboard.press("Escape");

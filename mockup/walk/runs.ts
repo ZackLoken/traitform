@@ -252,14 +252,14 @@ export const MAKING: Record<string, Doing> = {
   },
   async 21(at) { await toFile(at, { page: "annotate/labels" }, "Labels", "Import"); },
   async 22(at) { await toFile(at, { page: "results/trait" }, "Results", "Import"); },
-  async "42 Export"(at) { await toFile(at, { page: "project/settings" }, "The project", "Import"); },
+  async "42 Export"(at) { await toFile(at, { page: "home/settings" }, "The project", "Import"); },
   async 30(at) {
     const { me, seat, part } = at;
     await enough(at);
     me.holds("the split is not drawn on the field", await seat.page.locator(".panel-col canvas[data-field]").count() === 1);
     const n = await seat.page.locator("table.sides tbody tr").first().locator("td").nth(1).innerText();
     me.actions = 0;
-    await me.click('table.sides tbody tr:first-child td:nth-child(3) [data-to="project/images"]');
+    await me.click('table.sides tbody tr:first-child td:nth-child(3) [data-to="home/images"]');
     me.holds(`the filter does not hold the ${n} images of its side`, await seat.page.locator(".head-row .soft").first().innerText() === n);
     part();
   },
@@ -274,7 +274,7 @@ export const MAKING: Record<string, Doing> = {
     me.actions = 0; await me.give("Delete", ".thin");
     me.holds("they are still there", await seat.ask((p) => p.runs.length) === n - empty);
     part();
-    await me.open({ page: "project/history" }); await me.see(/Deleted/);
+    await me.open({ page: "home/history" }); await me.see(/Deleted/);
   },
   async 37(at) {
     const { me, seat, part } = at;
@@ -337,7 +337,7 @@ export const MAKING: Record<string, Doing> = {
     me.holds("no result opened", (await here(seat)).page === "results/trait");
     await seat.page.locator("[data-page] .table [data-row]").nth(1).click({ position: { x: 30, y: 12 } }); me.actions += 1; await seat.settle();
     me.holds("the accession shows no plant with its image", await seat.page.locator("[data-panel] [data-picture]").count() > 0);
-    await me.click('[data-panel] [data-to="project/plant"]');
+    await me.click('[data-panel] [data-to="home/plant"]');
     me.holds("the plant has no image", await seat.page.locator("[data-picture]").count() > 0);
     part();
   },

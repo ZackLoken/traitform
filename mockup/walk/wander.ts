@@ -15,7 +15,7 @@ const WANTS: Record<Goal, Want> = {
   height: { name: "Plant height", means: "From the ground to the highest point", gives: /^A height/, file: "flight", unit: "m", place: "Results" },
 };
 /** What is pressed first: a page of the row, or nothing but what the first page offers. */
-const FIRST: [string, string, string][] = [["what the first page offers", "Project", ""], ["images first", "Project", "Images"], ["trait first", "Project", "Traits"], ["Labeling first", "Labeling", ""], ["Results first", "Results", ""]];
+const FIRST: [string, string, string][] = [["what the first page offers", "Home", ""], ["images first", "Home", "Images"], ["trait first", "Home", "Traits"], ["Labeling first", "Labeling", ""], ["Results first", "Results", ""]];
 const NEVER = ["Add subject", "Confirm", "Edit subject", "Undo", "Remove", "Restore", "Clear filter", "Open"];
 
 /** Open a page by its place and row. */

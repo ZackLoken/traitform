@@ -102,41 +102,41 @@ function called(p: Program, { kind, id }: Ref): string {
 export function pageOf(p: Program, { kind, id }: Ref): To {
   const at = index(p);
   switch (kind) {
-    case "project": return id === p.open ? { page: "project/overview" } : { page: "projects", of: id };
-    case "database": case "app": return { page: "project/settings", of: id };
-    case "crop": return { page: "project/traits", crops: [id] };
-    case "farm": return { page: "project/orchards", farms: [id] };
-    case "orchard": return { page: "project/orchard", of: id };
-    case "block": return { page: "project/orchard", of: id.split("/")[0], by: "block" };
-    case "plant": return { page: "project/plant", of: id };
-    case "accession": return { page: "project/orchards", by: "accession", of: id };
-    case "family": return { page: "project/orchards", by: "family", of: id };
-    case "person": return { page: "project/history", of: id };
-    case "dataset": return { page: "project/images", of: id };
-    case "capture": return at.capture.get(id)?.within ? { page: "annotate/image", of: id } : { page: "project/images", by: "image", of: id };
-    case "flight": return { page: "project/images", by: "flight", of: id };
-    case "camera": return { page: "project/images", by: "camera", of: id };
+    case "project": return id === p.open ? { page: "home/overview" } : { page: "projects", of: id };
+    case "database": case "app": return { page: "home/settings", of: id };
+    case "crop": return { page: "home/traits", crops: [id] };
+    case "farm": return { page: "home/orchards", farms: [id] };
+    case "orchard": return { page: "home/orchard", of: id };
+    case "block": return { page: "home/orchard", of: id.split("/")[0], by: "block" };
+    case "plant": return { page: "home/plant", of: id };
+    case "accession": return { page: "home/orchards", by: "accession", of: id };
+    case "family": return { page: "home/orchards", by: "family", of: id };
+    case "person": return { page: "home/history", of: id };
+    case "dataset": return { page: "home/images", of: id };
+    case "capture": return at.capture.get(id)?.within ? { page: "annotate/image", of: id } : { page: "home/images", by: "image", of: id };
+    case "flight": return { page: "home/images", by: "flight", of: id };
+    case "camera": return { page: "home/images", by: "camera", of: id };
     case "image": return { page: "annotate/image", of: id };
     case "raster": return at.raster.get(id)?.kind === "Orthomosaic" ? { page: "annotate/image", of: id } : { page: "annotate/cloud", of: id };
-    case "sample": { const s = at.sample.get(id); return s?.plant ? { page: "project/plant", of: s.plant } : { page: "project/images", by: "sample", of: id }; }
-    case "plan": return { page: "project/capture", of: id };
+    case "sample": { const s = at.sample.get(id); return s?.plant ? { page: "home/plant", of: s.plant } : { page: "home/images", by: "sample", of: id }; }
+    case "plan": return { page: "home/capture", of: id };
     case "subject": return { page: "annotate/subjects", of: id };
-    case "trait": return { page: "project/trait", of: id };
-    case "method": { const m = at.method.get(id); return { page: "project/trait", of: m?.trait, at: id }; }
+    case "trait": return { page: "home/trait", of: id };
+    case "method": { const m = at.method.get(id); return { page: "home/trait", of: m?.trait, at: id }; }
     case "labeling": return { page: "annotate/labels", of: id };
     case "proposals": return { page: "annotate/queue", of: id };
     case "run": case "sweep": return { page: "training/run", of: id };
     case "model": return { page: "training/model", of: id };
     case "inference": return { page: "inference/runs", of: id };
     case "evaluation": return { page: "results/evaluation", of: id };
-    case "reference": return { page: "project/reference", of: id };
+    case "reference": return { page: "home/reference", of: id };
     case "result": return { page: "results/trait", of: id };
     case "export": return { page: "results/exports", of: id };
     case "selection": return { page: "results/selections", of: id };
-    case "agentplan": return { page: "project/plan", of: id };
-    case "instruction": return { page: "project/plan", at: id };
-    case "chat": return { page: "project/plan", panes: ["agent"] };
-    case "file": return { page: "project/files", of: id };
+    case "agentplan": return { page: "home/plan", of: id };
+    case "instruction": return { page: "home/plan", at: id };
+    case "chat": return { page: "home/plan", panes: ["agent"] };
+    case "file": return { page: "home/files", of: id };
     case "flag": { const f = find(p.flags, id); return { page: "annotate/image", of: f?.image, subject: f?.subject, at: f?.shape ?? undefined }; }
     default: return { page: id };
   }

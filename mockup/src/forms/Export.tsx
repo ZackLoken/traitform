@@ -22,7 +22,7 @@ const LAID: Record<What, Way<string>[]> = {
   selections: [{ id: "table", name: "Table", about: "A CSV table, each selected plant with its mark and note" }], plan: [{ id: "table", name: "Table", about: "A CSV table, the plants to capture" }],
   project: [{ id: "whole", name: "Without the images", about: "A folder of its plants, traits, labels, results and files" }, { id: "images", name: "With its images", about: "The same folder, with every image in it" }],
 };
-const FROM_PAGE: [string, What][] = [["annotate", "labels"], ["inference", "predictions"], ["results/selections", "selections"], ["project/capture", "plan"], ["project/overview", "project"], ["project/settings", "project"]];
+const FROM_PAGE: [string, What][] = [["annotate", "labels"], ["inference", "predictions"], ["results/selections", "selections"], ["home/capture", "plan"], ["home/overview", "project"], ["home/settings", "project"]];
 
 /** Whether a trait's values may go to the plant database, for the orchards and the years in view. */
 function maySend(p: Program, t: Trait, v: View): boolean {

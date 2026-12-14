@@ -13,16 +13,16 @@ const wide = Number(asked.wide);
 const BY_COMMAND: Record<string, [string, string[]]> = {
   "training/new": ["New training run", ["training/runs", "training/models"]],
   "inference/new": ["Run inference", ["inference/runs", "training/models"]],
-  compare: ["Compare", ["training/models", "annotate/labels", "project/orchards", "results/traits", "training/runs"]],
+  compare: ["Compare", ["training/models", "annotate/labels", "home/orchards", "results/traits", "training/runs"]],
 };
 /** The rows of the tree whose things open a page that has no row of its own. */
 const UNDER: Record<string, string[]> = {
-  "project/orchard": ["project/orchards"], "project/plant": ["project/orchards"], "project/trait": ["project/traits"],
-  "annotate/image": ["annotate/queue", "annotate/labels", "project/images"], "annotate/cloud": ["project/images"],
+  "home/orchard": ["home/orchards"], "home/plant": ["home/orchards"], "home/trait": ["home/traits"],
+  "annotate/image": ["annotate/queue", "annotate/labels", "home/images"], "annotate/cloud": ["home/images"],
   "training/run": ["training/runs"], "training/model": ["training/models"], "results/trait": ["results/traits"], "results/evaluation": ["results/traits"],
 };
 /** The pages in the menu of the project's name. */
-const MENU: Record<string, string> = { "project/files": "Files", "project/settings": "Settings" };
+const MENU: Record<string, string> = { "home/files": "Files", "home/settings": "Settings" };
 
 type Reached = "reached" | string;
 /** What a page that nothing in the program can open is said to have. */
@@ -57,7 +57,7 @@ async function inTree(s: Seat, target: string): Promise<Reached> {
     if (!await group.count()) continue;
     const fold = group.locator('[data-tree] .tree-fold[aria-expanded="false"]');
     if (await fold.count()) { await fold.click(); await s.settle(); }
-    const deep = ["project/plant", "annotate/image", "results/evaluation"].includes(target);
+    const deep = ["home/plant", "annotate/image", "results/evaluation"].includes(target);
     const rows = group.locator(deep ? "[data-tree-thing]" : '[data-tree-thing][data-depth="1"]');
     for (let i = 0; i < Math.min(60, await rows.count()); i += 1) {
       const thing = rows.nth(i);
@@ -72,7 +72,7 @@ async function inTree(s: Seat, target: string): Promise<Reached> {
 
 /** The page a page that has no place in the menu is opened from in layout C. */
 const FROM: Record<string, string> = {
-  "project/trait": "project/traits", "annotate/image": "project/plant", "annotate/cloud": "project/plant",
+  "home/trait": "home/traits", "annotate/image": "home/plant", "annotate/cloud": "home/plant",
   "training/run": "training/runs", "training/model": "training/models", "results/trait": "results/traits", "results/evaluation": "results/trait",
 };
 
@@ -90,7 +90,7 @@ async function inField(s: Seat, target: string, depth = 0): Promise<Reached> {
     return (await pageNow(s)) === page;
   };
   if (await listed(target)) return "reached";
-  if (target === "project/orchard" || target === "project/plant") {
+  if (target === "home/orchard" || target === "home/plant") {
     const steps = s.page.locator(".path .chip");
     if (await steps.count()) { await steps.first().click(); await s.settle(); }
     const farm = s.page.locator(".ground-farm:has(.farm-orchard)");
@@ -98,7 +98,7 @@ async function inField(s: Seat, target: string, depth = 0): Promise<Reached> {
     await farm.first().click(); await s.settle();
     const o = s.page.locator(".ground-orchard");
     if (await o.count()) { await o.first().click(); await s.settle(); }
-    if (target === "project/orchard") { await s.page.locator(".path .chip").last().click(); await s.settle(); return (await there()) ? "reached" : "the orchard's step of the path does not open it"; }
+    if (target === "home/orchard") { await s.page.locator(".path .chip").last().click(); await s.settle(); return (await there()) ? "reached" : "the orchard's step of the path does not open it"; }
     await pickPlant(s, ".ground .field");
     return (await there()) ? "reached" : "a plant of the field does not open it";
   }
@@ -126,7 +126,7 @@ async function inField(s: Seat, target: string, depth = 0): Promise<Reached> {
   const link = s.page.locator(`[data-page] [data-to="${target}"]`);
   const follow = async (): Promise<boolean> => { for (let i = 0; i < Math.min(6, await link.count()); i += 1) { if (!await link.nth(i).isVisible()) continue; await link.nth(i).click(); await s.settle(); return there(); } return false; };
   if (await follow()) return "reached";
-  if (from === "project/orchard") {
+  if (from === "home/orchard") {
     for (let i = 1; i < await s.page.locator(".ground-orchard").count() || i < 8; i += 1) {
       await s.page.locator(".path .chip").first().click(); await s.settle();
       const o = s.page.locator(".ground-orchard");
@@ -152,7 +152,7 @@ async function pickPlant(s: Seat, field: string): Promise<void> {
 
 /** The page a page that is in no row is opened from in layout A, by a name on it. */
 const FROM_A: Record<string, string> = {
-  "project/orchard": "project/orchards", "project/plant": "project/orchard", "project/trait": "project/traits", "annotate/cloud": "project/orchard",
+  "home/orchard": "home/orchards", "home/plant": "home/orchard", "home/trait": "home/traits", "annotate/cloud": "home/orchard",
   "training/run": "training/runs", "training/model": "training/models", "results/trait": "results/traits", "results/evaluation": "results/trait",
 };
 
@@ -190,8 +190,8 @@ async function onTop(s: Seat, target: string, depth = 0): Promise<Reached> {
   if (!from || depth > 3) return NONE;
   if (target === "annotate/cloud") {
     for (let i = 0; i < 12; i += 1) {
-      if (!await inRow("project/orchards")) return NONE;
-      const orchards = s.page.locator('[data-page] [data-to="project/orchard"]');
+      if (!await inRow("home/orchards")) return NONE;
+      const orchards = s.page.locator('[data-page] [data-to="home/orchard"]');
       if (i >= await orchards.count()) return NONE;
       await orchards.nth(i).click(); await s.settle();
       const cloud = s.page.locator('[data-page] [data-to="annotate/cloud"]');
@@ -202,7 +202,7 @@ async function onTop(s: Seat, target: string, depth = 0): Promise<Reached> {
   const up = await onTop(s, from, depth + 1);
   if (up !== "reached") return up.startsWith(NONE) ? up : `on the way through ${from}: ${up}`;
   const link = s.page.locator(`[data-page] [data-to="${target}"]`);
-  if (target === "project/plant" && !await link.count()) await pickPlant(s, "[data-page] .field");
+  if (target === "home/plant" && !await link.count()) await pickPlant(s, "[data-page] .field");
   for (let i = 0; i < Math.min(8, await link.count()); i += 1) { if (!await link.nth(i).isVisible()) continue; await link.nth(i).click(); await s.settle(); if (await there()) return "reached"; break; }
   return NONE;
 }

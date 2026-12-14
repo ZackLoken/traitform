@@ -68,7 +68,7 @@ export function Runs() {
 }
 
 /** How many images lie on a side of a split, which opens them. */
-const OfSide = ({ p, side, of, n }: { p: Program; side: Side; of: Ref; n: number }) => <Link to={n ? { page: "project/images", by: "image", find: sideFilter(p, side, of) } : undefined}>{count(n)}</Link>;
+const OfSide = ({ p, side, of, n }: { p: Program; side: Side; of: Ref; n: number }) => <Link to={n ? { page: "home/images", by: "image", find: sideFilter(p, side, of) } : undefined}>{count(n)}</Link>;
 
 /** One validation image as the run read it after some of its epochs: it finds more as it learns. */
 function AtEpoch({ p, run, epoch, id, s }: { p: Program; run: Run; epoch: number; id: string; s: Subject }) {
@@ -127,7 +127,7 @@ export function Run_() {
       </div>
       <Panel of={ref("run", r.id)} title={m ? <Name of={ref("model", m.id)} /> : isGoing(r) ? "Running" : "No model"}>
         {r.state === "running" && <Big n={sayMinutes(((r.epochs - r.epoch) * r.minutes) / r.epochs)}>or less to go</Big>}
-        <Row name="Plants">{(() => { const n = new Set([...sidesOf(p, learnsOf(r)).keys()].flatMap((id) => { const c = index(p).capture.get(whereOf(id)[0]); return c ? imageAt(p, c, whereOf(id)[1]).plants : []; })).size; return n ? <Link to={{ page: "project/orchards", by: "plant" }}>{count(n)}</Link> : null; })()}</Row>
+        <Row name="Plants">{(() => { const n = new Set([...sidesOf(p, learnsOf(r)).keys()].flatMap((id) => { const c = index(p).capture.get(whereOf(id)[0]); return c ? imageAt(p, c, whereOf(id)[1]).plants : []; })).size; return n ? <Link to={{ page: "home/orchards", by: "plant" }}>{count(n)}</Link> : null; })()}</Row>
         {m && m.state === "here" && <div className="acts-in">{!m.inUse && <Command name="Use this model" on={ref("model", m.id)} />}<Command name="Run inference" on={ref("model", m.id)} /></div>}
         {r.score > 0 && <Row name="Best score">{`${r.score.toFixed(2)} ${MEASURE[r.task]}, epoch ${r.best}`}</Row>}<Row name="Trait"><TraitOf id={r.trait} /></Row><Row name="By"><Who id={r.by} />{`, ${day(r.on)}`}</Row><Row name={isGoing(r) ? "Running for" : "Time"}>{sayMinutes((r.minutes * r.epoch) / r.epochs)}</Row>
         <Section name="Split"><SideBar sides={countSides(sides)} />{SIDES.map((x) => <div key={x} className="run-row"><span><i className="dot1" style={{ background: SIDE_HUES[x] }} />{x}</span><OfSide p={p} side={x} of={ref("run", r.id)} n={countSides(sides)[x]} /></div>)}</Section>
@@ -255,7 +255,7 @@ export function NewRun() {
       </div>
       <div className="col panel-col">
         <div className="head-row low"><h3>{`Split ${{ accession: "by accession", plant: "by plant", orchard: "by orchard", area: "by plot" }[nowOf(choices, "split")] ?? ""}`}</h3>{orchards.length > 1 && <div className="chips">{orchards.map((o) => <button type="button" key={o} aria-pressed={o === shown?.id} className={`chip ${o === shown?.id ? "on" : ""}`} onClick={() => turn({ by: o }, true)}>{orchardName(p, o)}</button>)}</div>}</div>
-        {shown && <Field orchard={shown} className="large" open="No image in this run" lit={moved} color={(x) => (pictured.has(x.id) && x.state === "alive" ? SIDE_HUES[sideOf(p, s.id, x, learns.by)] : null)} tell={(x) => (pictured.has(x.id) ? sideOf(p, s.id, x, learns.by) : "No image")} onPick={(x) => go({ page: "project/plant", of: x.id })} />}
+        {shown && <Field orchard={shown} className="large" open="No image in this run" lit={moved} color={(x) => (pictured.has(x.id) && x.state === "alive" ? SIDE_HUES[sideOf(p, s.id, x, learns.by)] : null)} tell={(x) => (pictured.has(x.id) ? sideOf(p, s.id, x, learns.by) : "No image")} onPick={(x) => go({ page: "home/plant", of: x.id })} />}
         <table className="sides"><thead><tr><th />{SIDES.map((x) => <th key={x}><i className="dot1" style={{ background: SIDE_HUES[x] }} />{x}</th>)}</tr></thead>
           <tbody>{inSplit.map(([name, n], i) => <tr key={i}><th>{name}</th>{SIDES.map((x) => <td key={x}>{i === 0 ? <OfSide p={p} side={x} of={ref("subject", s.id)} n={n(x)} /> : count(n(x))}</td>)}</tr>)}</tbody></table>
         <div className="pair-in">

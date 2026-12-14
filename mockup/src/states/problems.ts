@@ -12,13 +12,13 @@ import { st, type State, viewOf, when } from "./state";
 export const problemsOf = (p: Program): State[] =>
   once(p, "problems", () => {
     if (!p.open) return [];
-    const all: Here = { ...NO_VIEW, page: "project/images", panes: [], version: 3, layout: "A", program: p.id, theme: "dark", photos: "all" };
+    const all: Here = { ...NO_VIEW, page: "home/images", panes: [], version: 3, layout: "A", program: p.id, theme: "dark", photos: "all" };
     const v = viewOf(p, all);
     const away = p.datasets.filter((d) => d.state === "no drive");
     const waits = p.traits.filter((t) => p.captures.some((c) => away.some((d) => d.id === c.dataset) && index(p).subject.get(t.subject ?? "")?.scene === c.scene)).flatMap((t) => yearsOf(p).filter((y) => resultOf(p, t.id, y).measured)).length;
     const told: [(State | undefined)[], To][] = [
-      [settings(p), { page: "project/settings" }], [images(p, all, v), { page: "project/images" }], [orchards(p, all, v), { page: "project/orchards" }], [traits(p, all, v), { page: "project/traits" }],
-      [runs(p, all, v), { page: "training/runs" }], [models(p, all, v), { page: "training/models" }], [inferences(p, all, v), { page: "inference/runs" }], [exports(p, all, v), { page: "results/exports" }], [files(p), { page: "project/files" }],
+      [settings(p), { page: "home/settings" }], [images(p, all, v), { page: "home/images" }], [orchards(p, all, v), { page: "home/orchards" }], [traits(p, all, v), { page: "home/traits" }],
+      [runs(p, all, v), { page: "training/runs" }], [models(p, all, v), { page: "training/models" }], [inferences(p, all, v), { page: "inference/runs" }], [exports(p, all, v), { page: "results/exports" }], [files(p), { page: "home/files" }],
     ];
     return [
       ...when(away.length, "Problem/one cause that holds up many things", { n: [away.length, waits] }),

@@ -24,7 +24,7 @@ const FIRST = 8;
 const ALONE = ["annotate/image", "annotate/cloud"];
 /** The kind of thing a page that is opened from a name is of. */
 const KIND_OF: Record<string, Ref["kind"]> = {
-  "project/orchard": "orchard", "project/plant": "plant", "project/trait": "trait", "annotate/image": "image", "annotate/cloud": "raster", "training/run": "run", "training/model": "model", "results/trait": "trait", "results/evaluation": "evaluation",
+  "home/orchard": "orchard", "home/plant": "plant", "home/trait": "trait", "annotate/image": "image", "annotate/cloud": "raster", "training/run": "run", "training/model": "model", "results/trait": "trait", "results/evaluation": "evaluation",
 };
 
 /** Open a page in a tab: the passing one, or a kept one on a double click. A page already open in a tab is brought to the front. */
