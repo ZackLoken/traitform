@@ -140,7 +140,7 @@ function TopBar() {
             </>
           )}
         </Menu>
-        {here.layout === "A" ? <ViewLine /> : <Scope />}
+        {here.layout === "A" ? <ViewLine /> : here.layout === "B" ? <Scope /> : null}
       </div>
       {here.layout === "A" && <nav className="places" aria-label="Places">
         {!project && PLACES.map((x) => <button type="button" key={x} className="place" aria-disabled data-why="Open a project first" data-tip={x}>{x}</button>)}

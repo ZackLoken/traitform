@@ -1,6 +1,6 @@
-/** Layout C: the window is the field, the orchards, then an orchard, then a plant, then its images, with the path over it; the open page stands in one panel at the right. */
+/** Layout C: the window is the field, the farms, then a farm's orchards, then one orchard, then a plant, then its images; the view line over it says what is in view, its place part the path; the open page stands in one panel at the right. */
 import { ChevronDown, ChevronRight, Maximize2, Minimize2 } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { create } from "zustand";
 
 import { pageRow } from "../design";
@@ -8,55 +8,76 @@ import { Field, FieldKey, HUES } from "../draw/Field";
 import { Picture } from "../draw/Picture";
 import { Next } from "../pages/kit";
 import { Page } from "../pages";
-import { imageId, imageOf, imagesOfPlant, index, nameOf, orchardName, plotName, ref, whereOf } from "../program";
-import { firstStep } from "../states";
+import { imageId, imageOf, imagesOfPlant, index, nameOf, type Orchard, orchardName, plotName, type Program, ref } from "../program";
+import { firstStep, viewKey, viewOf } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
+import { Command } from "../ui/said";
 import { count } from "../words";
 import { Acts } from "./Acts";
 import { useTabs } from "./beside";
+import type { Here } from "./here";
 import { tabName } from "./Tree";
 import { pagesOf, PLACES } from "./places";
-import { go, useApp } from "./store";
+import { go, turn, useApp } from "./store";
+import { openView, viewParts } from "./View";
 
-interface Deep { orchard?: string; plant?: string; image?: string }
-/** How deep the field is, kept while the panel shows a page about no place. */
+interface Deep { plant?: string; image?: string }
+/** The plant and the image the field has gone into, below the orchard the view holds. */
 const useDeep = create<Deep>(() => ({}));
 
-/** The page of each depth of the field, which opening a thing there shows in the panel. */
-const PAGE_OF = { orchard: "project/orchard", plant: "project/plant", image: "annotate/image" } as const;
+/** The page of each depth below the orchard, which opening a thing there shows in the panel. */
+const PAGE_OF = { plant: "project/plant", image: "annotate/image" } as const;
 /** The pages that are the field itself at its deepest: an image, or a plant's point cloud, drawn in its place. */
 const DRAWN_WHOLE = ["annotate/image", "annotate/cloud"];
-/** How deep the field stands, or null where it shows every orchard. */
-const depthOf = (deep: Deep): keyof typeof PAGE_OF | null => (deep.image ? "image" : deep.plant ? "plant" : deep.orchard ? "orchard" : null);
 
-/** Follow the panel into the field: an orchard, a plant or an image opened anywhere is where the field stands. */
+/** The orchards on the places selected, or every orchard where no place is selected. */
+const onPlace = (p: Program, here: Here): Orchard[] => (here.farms.length || here.orchards.length ? p.orchards.filter((o) => here.orchards.includes(o.id) || here.farms.includes(o.farm)) : p.orchards);
+/** The farms of the places selected: those selected, and those of the orchards selected. */
+const farmsOn = (p: Program, here: Here): string[] => [...new Set([...here.farms, ...here.orchards.flatMap((id) => index(p).orchard.get(id)?.farm ?? [])])];
+/** Put a place alone in view, and leave the plant and the image the field had gone into. */
+const placeOnly = (more: Pick<Here, "farms" | "orchards">): void => { useDeep.setState({ plant: undefined, image: undefined }); if (DRAWN_WHOLE.includes(useApp.getState().here.page)) go({ page: "project/overview", ...more }); else turn(more); };
+
+/** Follow the panel into the field: a plant or an image opened anywhere is where the field stands, below its orchard. */
 function useFollow(): Deep {
   const p = useApp((s) => s.program);
   const here = useApp((s) => s.here);
   useEffect(() => {
-    if (here.page === "project/orchard" && here.of) useDeep.setState({ orchard: here.of, plant: undefined, image: undefined });
-    if (here.page === "project/plant" && here.of) useDeep.setState({ orchard: index(p).plant.get(here.of)?.orchard, plant: here.of, image: undefined });
-    if (here.page === "annotate/image" && here.of) { const c = index(p).capture.get(whereOf(here.of)[0]); const plant = imageOf(p, here.of)?.plants[0]; useDeep.setState((s) => ({ orchard: c?.orchard ?? s.orchard, plant: plant ?? s.plant, image: here.of })); }
+    if (here.page === "project/plant" && here.of) useDeep.setState({ plant: here.of, image: undefined });
+    if (here.page === "annotate/image" && here.of) { const plant = imageOf(p, here.of)?.plants[0]; useDeep.setState((s) => ({ plant: plant ?? s.plant, image: here.of })); }
   }, [here.page, here.of]);
   return useDeep();
 }
 
-/** The path over the field: each step a way back out. */
-function Path({ deep }: { deep: Deep }) {
+/** The view line across the window: its place part the path, the institution first, each step a way back, then the crops and the time in view, each opening the view's menu, and Clear view. */
+function Line({ deep, menu }: { deep: Deep; menu: boolean }) {
   const p = useApp((s) => s.program);
+  const here = useApp((s) => s.here);
+  const parts = viewParts(p, here);
+  const farms = farmsOn(p, here);
+  const own = onPlace(p, here);
+  const one = (here.farms.length || here.orchards.length) && own.length === 1 ? own[0] : undefined;
   const x = deep.plant ? index(p).plant.get(deep.plant) : undefined;
-  const steps: [string, () => void][] = [[`${count(p.orchards.length)} orchards`, () => { useDeep.setState({ orchard: undefined, plant: undefined, image: undefined }); if (DRAWN_WHOLE.includes(useApp.getState().here.page)) go({ page: "project/overview" }); }]];
-  if (deep.orchard) steps.push([orchardName(p, deep.orchard), () => { useDeep.setState({ plant: undefined, image: undefined }); go({ page: PAGE_OF.orchard, of: deep.orchard }); }]);
-  if (x) steps.push([plotName(x), () => { useDeep.setState({ image: undefined }); go({ page: PAGE_OF.plant, of: x.id }); }]);
-  if (deep.image) steps.push([nameOf(p, ref("image", deep.image)), () => go({ page: PAGE_OF.image, of: deep.image })]);
-  return <nav className="path">{steps.map(([name, back], i) => <span key={i} className="path-step">{i > 0 && <ChevronRight className="i" />}<button type="button" className={`chip ${i === steps.length - 1 ? "on" : ""}`} onClick={back}>{name}</button></span>)}</nav>;
+  const steps: [string, () => void][] = [[p.institution, () => placeOnly({ farms: [], orchards: [] })]];
+  if (farms.length) steps.push([farms.length <= 2 ? farms.map((f) => nameOf(p, ref("farm", f))).join(" and ") : `${count(farms.length)} farms`, () => placeOnly({ farms, orchards: [] })]);
+  if (one) steps.push([orchardName(p, one.id), () => { useDeep.setState({ plant: undefined, image: undefined }); go({ page: "project/orchard", of: one.id, farms: [], orchards: [one.id] }); }]);
+  if (x && own.some((o) => o.id === x.orchard)) steps.push([plotName(x), () => { useDeep.setState({ image: undefined }); go({ page: PAGE_OF.plant, of: x.id }); }]);
+  if (deep.image && x) steps.push([nameOf(p, ref("image", deep.image)), () => go({ page: PAGE_OF.image, of: deep.image })]);
+  return (
+    <div className="field-line" data-view-line>
+      <nav className="path">{steps.map(([name, back], i) => <span key={i} className="path-step">{i > 0 && <ChevronRight className="i" />}<button type="button" className={`chip ${i === steps.length - 1 ? "on" : ""}`} onClick={back}>{name}</button></span>)}</nav>
+      <button type="button" className="name view-words" aria-label="Crops in view" onClick={() => openView("plants")}><span className="words">{parts.plants ?? "All crops"}</span><ChevronDown className="i" /></button>
+      <button type="button" className="name view-time" aria-label="Years in view" onClick={() => openView("time")}><span className="words">{parts.time ?? "All years"}</span><ChevronDown className="i" /></button>
+      <Command name="Clear view" look="icon" />
+      <span className="grow" />
+      {menu && <PageMenu byPage />}
+    </div>
+  );
 }
 
-/** The bar under the path: what can be done to what the field holds, while the panel shows it, and nothing else. */
+/** The bar under the line: what can be done to the plant or image the field holds, while the panel shows it, and nothing else. */
 function Bar({ deep }: { deep: Deep }) {
   const page = useApp((s) => s.here.page);
-  const depth = depthOf(deep);
-  return depth && PAGE_OF[depth] === page ? <div className="field-bar"><Acts /></div> : null;
+  return (deep.image && page === PAGE_OF.image) || (deep.plant && !deep.image && page === PAGE_OF.plant) ? <div className="field-bar"><Acts /></div> : null;
 }
 
 /** The menu of every page, by place, named for the thing the open page is of, or by its page where the path already names the thing. */
@@ -75,14 +96,28 @@ function PageMenu({ byPage = false }: { byPage?: boolean }) {
   );
 }
 
-/** The field at its depth: every orchard, one orchard, or a plant with its images. A program with no orchard is an empty ground with its first step. */
+/** An orchard drawn small, which puts it alone in view on a click. */
+function OrchardCard({ p, o, n }: { p: Program; o: Orchard; n: number }) {
+  return (
+    <figure className="ground-orchard" data-orchard={o.id} onClick={() => placeOnly({ farms: [], orchards: [o.id] })}>
+      <figcaption>{orchardName(p, o.id)}<span className="n">{count(n)}</span></figcaption>
+      <Field orchard={o} still bare color={(z) => HUES[Math.max(0, o.crops.indexOf(z.crop))]} />
+    </figure>
+  );
+}
+
+/** The field at the depth the view and the path hold: the farms, a farm's orchards, one orchard, or a plant with its images. A program with no orchard is an empty ground with its first step. */
 function Ground({ deep }: { deep: Deep }) {
   const p = useApp((s) => s.program);
+  const here = useApp((s) => s.here);
+  const v = useMemo(() => viewOf(p, here), [p, viewKey(here)]);
   if (!p.orchards.length) return <div className="ground empty-ground"><Next step={firstStep(p)} look="main" /></div>;
-  const o = deep.orchard ? index(p).orchard.get(deep.orchard) : undefined;
+  const plants = (o: Orchard) => (index(p).plantsIn.get(o.id) ?? []).filter((z) => z.state !== "replaced" && v.plantIn(z)).length;
+  const own = onPlace(p, here).filter((o) => v.ids.has(o.id));
+  const placed = here.farms.length + here.orchards.length > 0;
   const x = deep.plant ? index(p).plant.get(deep.plant) : undefined;
-  if (x && o) {
-    const groups = imagesOfPlant(p, x).sort((a, b) => (a.capture.day < b.capture.day ? 1 : -1));
+  if (x && own.some((o) => o.id === x.orchard)) {
+    const groups = imagesOfPlant(p, x).filter(({ capture: c }) => v.captures.includes(c)).sort((a, b) => (a.capture.day < b.capture.day ? 1 : -1));
     const clouds = p.rasters.filter((r) => r.orchard === x.orchard && r.kind !== "Orthomosaic" && r.here);
     if (!groups.length && !clouds.length) return <div className="ground"><p className="soft">No images of this plant</p></div>;
     return (
@@ -97,18 +132,28 @@ function Ground({ deep }: { deep: Deep }) {
       </div>
     );
   }
-  if (o) return <div className="ground"><Field orchard={o} color={(y) => HUES[Math.max(0, o.crops.indexOf(y.crop))]} tell={(y) => (y.accession ? nameOf(p, ref("accession", y.accession)) : plotName(y))} near={deep.plant} onPick={(y) => { useDeep.setState({ plant: y.id, image: undefined }); go({ page: PAGE_OF.plant, of: y.id }); }} /></div>;
+  if (placed && own.length === 1) { const o = own[0]; return <div className="ground"><Field orchard={o} color={(y) => (v.plantIn(y) ? HUES[Math.max(0, o.crops.indexOf(y.crop))] : null)} tell={(y) => (y.accession ? nameOf(p, ref("accession", y.accession)) : plotName(y))} near={deep.plant} onPick={(y) => { useDeep.setState({ plant: y.id, image: undefined }); go({ page: PAGE_OF.plant, of: y.id }); }} /></div>; }
+  if (placed) {
+    const flights = p.flights.filter((f) => f.orchards.some((o) => own.some((y) => y.id === o)) && v.years.includes(Number(f.day.slice(0, 4))));
+    return (
+      <div className="ground orchards-ground">
+        {flights.length > 0 && <div className="chips wrap">{flights.map((f) => <button type="button" key={f.id} className="chip" data-to="project/images" onClick={() => go({ page: "project/images", by: "flight", of: f.id })}>{nameOf(p, ref("flight", f.id))}</button>)}</div>}
+        <div className="orchard-grid">{own.map((o) => <OrchardCard key={o.id} p={p} o={o} n={plants(o)} />)}</div>
+        <FieldKey orchards={own} />
+      </div>
+    );
+  }
   return (
     <div className="ground orchards-ground">
-      <div className="orchard-grid">
-      {p.orchards.map((y) => (
-        <figure key={y.id} className="ground-orchard" data-orchard={y.id} onClick={() => { useDeep.setState({ orchard: y.id, plant: undefined, image: undefined }); go({ page: PAGE_OF.orchard, of: y.id }); }}>
-          <figcaption>{orchardName(p, y.id)}<span className="n">{count((index(p).plantsIn.get(y.id) ?? []).filter((z) => z.state !== "replaced").length)}</span></figcaption>
-          <Field orchard={y} still bare color={(z) => HUES[Math.max(0, y.crops.indexOf(z.crop))]} />
-        </figure>
-      ))}
+      <div className="farm-grid">
+        {p.farms.map((f) => { const mine = own.filter((o) => o.farm === f.id); return (
+          <figure key={f.id} className="ground-farm" data-farm={f.id} onClick={() => placeOnly({ farms: [f.id], orchards: [] })}>
+            <figcaption>{f.name}<span className="n">{count(mine.reduce((k, o) => k + plants(o), 0))}</span></figcaption>
+            <div className="farm-orchards">{mine.map((o) => <div key={o.id} className="farm-orchard"><span className="soft">{o.name}</span><Field orchard={o} still bare color={(z) => HUES[Math.max(0, o.crops.indexOf(z.crop))]} /></div>)}</div>
+          </figure>
+        ); })}
       </div>
-      <FieldKey orchards={p.orchards} />
+      <FieldKey orchards={own} />
     </div>
   );
 }
@@ -128,18 +173,20 @@ function Side({ whole, acts }: { whole: boolean; acts: boolean }) {
   );
 }
 
-/** The middle of layout C: the field with its path and bar, and the panel of the open page. */
+/** The middle of layout C: the view line across the window, the field with its bar, and the panel of the open page. */
 export function FieldFirst() {
   const deep = useFollow();
   const whole = useTabs((s) => s.drawnOut);
   const page = useApp((s) => s.here.page);
-  const depth = depthOf(deep);
-  const own = !whole && !!depth && PAGE_OF[depth] === page;
-  if (DRAWN_WHOLE.includes(page)) return <div className="field-first"><div className="field-col"><div className="path-row"><Path deep={deep} /><PageMenu byPage /></div><div className="field-bar"><Acts /></div><main className="page" data-page={page} key={page}><Page /></main></div></div>;
+  const own = !whole && ((deep.image && page === PAGE_OF.image) || (deep.plant && !deep.image && page === PAGE_OF.plant));
+  if (DRAWN_WHOLE.includes(page)) return <div className="field-first column"><Line deep={deep} menu /><div className="field-bar"><Acts /></div><main className="page" data-page={page} key={page}><Page /></main></div>;
   return (
-    <div className={`field-first ${whole ? "whole" : ""}`}>
-      {!whole && <div className="field-col"><Path deep={deep} /><Bar deep={deep} /><Ground deep={deep} /></div>}
-      <Side whole={whole} acts={!own} />
+    <div className="field-first column">
+      <Line deep={deep} menu={false} />
+      <div className={`field-body ${whole ? "whole" : ""}`}>
+        {!whole && <div className="field-col"><Bar deep={deep} /><Ground deep={deep} /></div>}
+        <Side whole={whole} acts={!own} />
+      </div>
     </div>
   );
 }

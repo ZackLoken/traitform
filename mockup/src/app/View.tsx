@@ -24,12 +24,12 @@ const select = (more: Partial<Pick<Here, Level>>): void => turn(more);
 /** A list with a value in it or not, as it toggles. */
 const toggled = <T,>(all: T[], x: T): T[] => (all.includes(x) ? all.filter((y) => y !== x) : [...all, x]);
 
-/** One row of a tree: its check box, ticked, not ticked or partly ticked, its name and its count, and what stands under it, shown where `opened` or once unfolded. */
+/** One row of a tree: its check box, ticked, not ticked or partly ticked, its name and its count, gray where nothing in the rest of the view matches it, and what stands under it, shown where `opened` or once unfolded. */
 function Node({ name, ticked, n, onTick, children, depth, opened = false }: { name: string; ticked: boolean | "mixed"; n?: number; onTick: () => void; children?: ReactNode; depth: number; opened?: boolean }) {
   const [open, setOpen] = useState(opened);
   return (
     <>
-      <div className="view-node" style={{ paddingLeft: depth * 16 }}>
+      <div className={`view-node ${n === 0 ? "none" : ""}`} style={{ paddingLeft: depth * 16 }}>
         {children ? <button type="button" className="tree-fold" aria-expanded={open} aria-label={open ? "Collapse" : "Expand"} onClick={() => setOpen(!open)}>{open ? <ChevronDown className="i" /> : <ChevronRight className="i" />}</button> : <span className="tree-fold" />}
         <button type="button" role="checkbox" aria-checked={ticked} className="tick" onClick={onTick}><i className="box" /><span>{name}</span>{n !== undefined && <em>{count(n)}</em>}</button>
       </div>
@@ -131,14 +131,19 @@ const named = (levels: [string[], string, string][]): string => {
 };
 /** What is in view, as one sentence: "Everything at {institution}", or what is selected on each ladder, the rest as all of it. */
 export function sayView(p: Program, here: Picks): string {
+  const { plants, place, time } = viewParts(p, here);
+  if (!plants && !place && !time) return `Everything at ${p.institution}`;
+  const said = [plants ?? "all crops", place ?? "all farms", time ?? "all years"].join(", ");
+  return `${said[0].toUpperCase()}${said.slice(1)}`;
+}
+/** What is selected on each ladder in its shortest form, or null where nothing is. */
+export function viewParts(p: Program, here: Picks): Record<Ladder, string | null> {
   const at = index(p);
   const plants: [string[], string, string][] = [[here.crops.map((id) => at.crop.get(id)?.name ?? ""), "crop", "crops"], [here.families.map((id) => nameOf(p, ref("family", id))), "family", "families"], [here.accessions.map((id) => at.accession.get(id)?.name ?? ""), "accession", "accessions"], [here.plants.map((id) => nameOf(p, ref("plant", id))), "plant", "plants"]];
   const place: [string[], string, string][] = [[here.farms.map((id) => nameOf(p, ref("farm", id))), "farm", "farms"], [here.orchards.map((id) => nameOf(p, ref("orchard", id))), "orchard", "orchards"]];
   const time: [string[], string, string][] = [[here.years.map(String), "year", "years"], [here.dates.map((id) => { const c = at.capture.get(id); return c ? day(c.day) : ""; }), "date", "dates"]];
-  const some = (levels: [string[], string, string][]) => levels.some(([names]) => names.length);
-  if (!some(plants) && !some(place) && !some(time)) return `Everything at ${p.institution}`;
-  const said = [some(plants) ? named(plants) : "all crops", some(place) ? named(place) : "all farms", some(time) ? named(time) : "all years"].join(", ");
-  return `${said[0].toUpperCase()}${said.slice(1)}`;
+  const part = (levels: [string[], string, string][]) => (levels.some(([names]) => names.length) ? named(levels) : null);
+  return { plants: part(plants), place: part(place), time: part(time) };
 }
 /** The picks of the window as they stand. */
 const picksOf = (here: Here): Picks => ({ farms: here.farms, orchards: here.orchards, crops: here.crops, families: here.families, accessions: here.accessions, plants: here.plants, years: here.years, dates: here.dates });
@@ -190,7 +195,7 @@ export function ViewMenu() {
         <div className="view-cols">
           {(["place", "plants", "time"] as Ladder[]).map((l) => (
             <section key={l} className={`view-col ${open === l ? "at" : ""}`} data-ladder={l} ref={(el) => { if (el && open === l) el.scrollIntoView({ block: "nearest" }); }}>
-              <h3>{{ place: "Farms and orchards", plants: "Crops and accessions", time: "Years and dates" }[l]}</h3>
+              <h3>{{ place: "Farms and orchards", plants: "Crops and accessions", time: "Years and dates" }[l]}<span className="unit">{l === "time" ? ", images" : ", plants"}</span></h3>
               <div className="view-tree">{l === "place" ? <Place p={p} here={here} /> : l === "plants" ? <Plants p={p} here={here} /> : <Time p={p} here={here} />}</div>
             </section>
           ))}

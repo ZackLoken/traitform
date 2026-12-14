@@ -840,17 +840,17 @@ textarea.typed { height: auto; padding: 9px 11px; resize: vertical; font: inheri
 .ground-picture { border-radius: 8px; overflow: hidden; }
 .ground-picture.on { box-shadow: 0 0 0 2px var(--green); }
 .side-panel { display: flex; flex-direction: column; flex: 1 1 44%; min-width: min(780px, 62%); min-height: 0; }
-.field-first.whole .side-panel { flex: 1 1 100%; }
+.field-body.whole .side-panel { flex: 1 1 100%; }
 .side-head .acts-at { flex: 1; min-width: 0; }
 .tab .cmd { visibility: hidden; }
 .tab:hover .cmd, .tab:focus-within .cmd, .tab .cmd[aria-pressed="true"] { visibility: visible; }
-.tabbed.split .page .tr.th, .field-first:not(.whole) .side-panel .tr.th { overflow-x: hidden; }
-.tabbed.split .page .tr > span, .tabbed.split .page .rows .tr *, .field-first:not(.whole) .side-panel .tr > span, .field-first:not(.whole) .side-panel .rows .tr * { white-space: nowrap; }
-.tabbed.split .page .tr > :first-child, .field-first:not(.whole) .side-panel .tr > :first-child { position: sticky; left: 0; z-index: 1; align-self: stretch; display: flex; align-items: center; margin-left: -8px; padding: 0 10px 0 8px; background: inherit; box-shadow: 6px 0 6px -6px #0006; }
-.tabbed.split .page .tr.th > :first-child, .field-first:not(.whole) .side-panel .tr.th > :first-child { background: var(--ground); }
-.tabbed.split .page .tr:not(.on), .field-first:not(.whole) .side-panel .tr:not(.on) { background-color: var(--ground); }
+.tabbed.split .page .tr.th, .field-body:not(.whole) .side-panel .tr.th { overflow-x: hidden; }
+.tabbed.split .page .tr > span, .tabbed.split .page .rows .tr *, .field-body:not(.whole) .side-panel .tr > span, .field-body:not(.whole) .side-panel .rows .tr * { white-space: nowrap; }
+.tabbed.split .page .tr > :first-child, .field-body:not(.whole) .side-panel .tr > :first-child { position: sticky; left: 0; z-index: 1; align-self: stretch; display: flex; align-items: center; margin-left: -8px; padding: 0 10px 0 8px; background: inherit; box-shadow: 6px 0 6px -6px #0006; }
+.tabbed.split .page .tr.th > :first-child, .field-body:not(.whole) .side-panel .tr.th > :first-child { background: var(--ground); }
+.tabbed.split .page .tr:not(.on), .field-body:not(.whole) .side-panel .tr:not(.on) { background-color: var(--ground); }
 .path-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.field-first:not(.whole) .side-panel .page { container-type: inline-size; }
+.field-body:not(.whole) .side-panel .page { container-type: inline-size; }
 @container (max-width: 1000px) {
   .page > .two, .page > .three { flex-wrap: wrap; row-gap: 14px; align-content: stretch; }
   .page > .two > :not(.panel), .page > .three > :not(.panel) { height: calc(58% - 7px); overflow: hidden auto; scrollbar-width: thin; }
@@ -873,3 +873,18 @@ textarea.typed { height: auto; padding: 9px 11px; resize: vertical; font: inheri
 .view-line .view-words { min-width: 0; max-width: 420px; }
 .view-line .view-words .words { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .view-saved { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.view-col > h3 .unit { color: var(--faint); font-weight: 400; }
+.view-node.none .tick, .view-node.none .tick em { color: var(--faint); }
+.field-first.column { flex-direction: column; gap: 6px; }
+.field-body { display: flex; flex: 1; min-width: 0; min-height: 0; gap: 18px; }
+.field-line { display: flex; align-items: center; gap: 6px; min-height: 34px; flex: none; flex-wrap: nowrap; min-width: 0; }
+.field-line .path { flex: 0 1 auto; flex-wrap: nowrap; overflow: hidden; }
+.field-line .view-words, .field-line .view-time { flex: none; }
+.farm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.ground-farm { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 10px; background: var(--well); cursor: pointer; }
+.ground-farm figcaption { display: flex; gap: 10px; font-weight: 500; }
+.ground-farm figcaption .n { color: var(--faint); font-weight: 400; }
+.farm-orchards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.farm-orchard { display: flex; flex-direction: column; gap: 4px; height: 170px; }
+.farm-orchard .field { flex: 1; }
+.layout-C .view-menu { top: 112px; left: 14px; transform: none; width: max(720px, calc(100vw - 850px)); }

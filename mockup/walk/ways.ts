@@ -72,7 +72,7 @@ async function inTree(s: Seat, target: string): Promise<Reached> {
 
 /** The page a page that has no place in the menu is opened from in layout C. */
 const FROM: Record<string, string> = {
-  "project/plant": "project/orchard", "project/trait": "project/traits", "annotate/image": "project/plant", "annotate/cloud": "project/plant",
+  "project/trait": "project/traits", "annotate/image": "project/plant", "annotate/cloud": "project/plant",
   "training/run": "training/runs", "training/model": "training/models", "results/trait": "results/traits", "results/evaluation": "results/trait",
 };
 
@@ -90,13 +90,17 @@ async function inField(s: Seat, target: string, depth = 0): Promise<Reached> {
     return (await pageNow(s)) === page;
   };
   if (await listed(target)) return "reached";
-  if (target === "project/orchard") {
+  if (target === "project/orchard" || target === "project/plant") {
     const steps = s.page.locator(".path .chip");
     if (await steps.count()) { await steps.first().click(); await s.settle(); }
+    const farm = s.page.locator(".ground-farm:has(.farm-orchard)");
+    if (!await farm.count()) return NONE;
+    await farm.first().click(); await s.settle();
     const o = s.page.locator(".ground-orchard");
-    if (!await o.count()) return NONE;
-    await o.first().click(); await s.settle();
-    return (await there()) ? "reached" : "an orchard of the field does not open it";
+    if (await o.count()) { await o.first().click(); await s.settle(); }
+    if (target === "project/orchard") { await s.page.locator(".path .chip").last().click(); await s.settle(); return (await there()) ? "reached" : "the orchard's step of the path does not open it"; }
+    await pickPlant(s, ".ground .field");
+    return (await there()) ? "reached" : "a plant of the field does not open it";
   }
   if (BY_COMMAND[target]) {
     const [name, from] = BY_COMMAND[target];
@@ -115,7 +119,6 @@ async function inField(s: Seat, target: string, depth = 0): Promise<Reached> {
   if (!from || depth > 3) return NONE;
   const up = await inField(s, from, depth + 1);
   if (up !== "reached") return up.startsWith(NONE) ? up : `on the way through ${from}: ${up}`;
-  if (target === "project/plant" && await s.page.locator(".ground .field").count()) { await pickPlant(s, ".ground .field"); if (await there()) return "reached"; }
   const cloud = s.page.locator('.ground [data-to="annotate/cloud"]');
   if (target === "annotate/cloud" && await cloud.count()) { await cloud.first().click(); await s.settle(); if (await there()) return "reached"; }
   const picture = s.page.locator(".ground-picture");
