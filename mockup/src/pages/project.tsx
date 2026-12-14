@@ -59,6 +59,10 @@ function readIn(p: Program, c: Capture): number {
   return Math.min(c.count, read + [...labeled].filter((i) => i >= read).length);
 }
 
+/** The widest a capture cell of the overview grows, in pixels: about its width with every orchard in view at 1920 wide, measured on the B overview screenshot; provisional. */
+const CELL_WIDE = 440;
+/** The tallest a capture cell of the overview grows, in pixels, measured the same way; provisional. */
+const CELL_TALL = 144;
 /** The overview of the project: what it holds and what waits. */
 export function Overview() {
   const { p, v, here, states } = useAll();
@@ -88,7 +92,7 @@ export function Overview() {
       <div className="col has-matrix">
         <Head states={page.filter((s) => s.key !== "Person/changed")} title={p.projects.find((x) => x.id === p.open)?.name} />
         <p className="soft note-in">The percent under each capture is of its images with labels, predictions or results</p>
-        <div className="matrix" style={{ gridTemplateColumns: `minmax(110px, 150px) ${v.years.map((y) => v.captures.some((c) => captureYear(p, c) === y) ? "minmax(0, 1fr)" : "92px").join(" ")}`, gridTemplateRows: `auto repeat(${places.length}, minmax(64px, 1fr))` }}>
+        <div className="matrix" style={{ gridTemplateColumns: `minmax(110px, 150px) ${v.years.map((y) => v.captures.some((c) => captureYear(p, c) === y) ? `minmax(0, ${CELL_WIDE}px)` : "92px").join(" ")}`, gridTemplateRows: `auto repeat(${places.length}, minmax(64px, ${CELL_TALL}px))` }}>
           <span />
           {v.years.map((y) => { const s = ofThing(states, ref("page", `year-${y}`))[0]; return <span key={y} className="year"><b>{y}</b>{s && <i><Says s={s} plain /></i>}</span>; })}
           {places.map((o) => (
@@ -99,13 +103,12 @@ export function Overview() {
                 const told = ofThing(states, ref("page", `${o.id}/${y}`));
                 if (!own.length) return <span key={y} className="cell none">{told.map((s) => <Says key={s.key} s={s} plain />)}</span>;
                 const scenes = [...new Map(own.map((c) => [c.scene, c])).values()].sort((a, b) => b.count - a.count).slice(0, v.years.length > 2 ? 2 : 4);
-                const alone = v.years.length === 1 && places.length === 1 && scenes.length < 4;
-                const shown = alone ? Array.from({ length: 6 }, (_, i) => { const c = scenes[i % scenes.length]; return imageId(c.id, Math.floor(((i + 0.5) * c.count) / 6)); }) : scenes.map((c) => imageId(c.id, Math.min(6, c.count - 1)));
+                const shown = scenes.map((c) => imageId(c.id, Math.min(6, c.count - 1)));
                 const n = imagesIn(own);
                 const share = own.reduce((k, c) => k + readIn(p, c), 0) / n;
                 return (
                   <button type="button" key={y} className="cell" aria-label={`${orchardName(p, o.id) || "No orchard yet"}, ${y}: ${count(n)} images`} data-cell={`${o.id}/${y}`} data-to="project/images" onClick={() => go({ page: "project/images", by: "capture", orchards: p.orchards.length > 1 && o.id ? [o.id] : [], years: yearsOf(p).length > 1 ? [y] : []})}>
-                    <span className={`pictures ${alone ? "grid" : ""}`}>{shown.map((id) => <Picture key={id} id={id} wide={v.years.length > 1 ? 260 : alone ? 420 : 900} opens={false} />)}</span>
+                    <span className="pictures">{shown.map((id) => <Picture key={id} id={id} wide={v.years.length > 1 ? 260 : 420} opens={false} />)}</span>
                     <span className="foot-line"><b>{count(n)}</b> images<span className="grow" /><i data-tip="Images with labels, predictions or results">{`${Math.round(share * 100)}%`}</i></span>
                     <Bar share={share} />
                   </button>
