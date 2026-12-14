@@ -1,8 +1,7 @@
 import { type CSSProperties, Fragment, type KeyboardEvent, type ReactNode, type UIEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { createPortal } from "react-dom";
 
-import { useBeside, useSplit, useTabs } from "../app/beside";
+import { useBeside, useSplit } from "../app/beside";
 import { go, turn, useApp } from "../app/store";
 import { cellOf } from "../design";
 import { index, manyOf, nameOf, pageOf, type Program, type Ref, same, sourceOf, usedBy } from "../program";
@@ -202,13 +201,9 @@ export function Panel({ of, title, children, picture, links = true }: { of?: Ref
     </Docked>
   );
 }
-/** What is known of the thing in hand, drawn where the layout keeps it: beside the page, or under the tree in layout B; a page drawn beside the tab in front shows none. */
+/** What is known of the thing in hand, drawn beside the page; a page drawn beside the tab in front shows none. */
 export function Docked({ children }: { children: ReactNode }) {
-  const tree = useApp((s) => s.here.layout === "B");
-  const at = useTabs((s) => s.props);
-  const beside = useBeside();
-  if (beside) return null;
-  return tree && at ? createPortal(children, at) : <>{children}</>;
+  return useBeside() ? null : <>{children}</>;
 }
 
 /** A bar filled to a share, from 0 to 1. */

@@ -1,4 +1,4 @@
-/** What is in view: the view's menu, a column for each ladder, each a tree of check boxes with the count of each value within the rest of the view. */
+/** What is in view: the three ladders, each a tree of check boxes with the count of each value within the rest of the view, as the view's menu in A and C and as the head of B's tree. */
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { create } from "zustand";
@@ -12,9 +12,9 @@ import { turn, useApp } from "./store";
 
 /** The ladders of the view. */
 export type Ladder = keyof typeof LADDERS;
-/** Which ladder the view's menu is open at, or null where it is shut. */
+/** Which ladder the view's menu is open at, or in B the ladder of the tree asked for, or null. */
 export const useViewMenu = create<{ open: Ladder | null }>(() => ({ open: null }));
-/** Open the view's menu, at a ladder. */
+/** Open the view's menu at a ladder, or in B bring that ladder of the tree into sight. */
 export const openView = (at: Ladder = "place"): void => useViewMenu.setState({ open: at });
 /** A level of hundreds opens on a search, from the design sheet. */
 const MANY = 40;
@@ -207,6 +207,19 @@ function Saved({ p, here }: { p: Program; here: Here }) {
   );
 }
 
+/** The head of B's tree: what is in view as one sentence, Clear view while anything is selected, and the saved views with Save view. The tree under it is the view's menu. */
+export function ViewHead() {
+  const p = useApp((s) => s.program);
+  const here = useApp((s) => s.here);
+  if (!p.institution) return null;
+  return (
+    <div className="view-head" data-view-line>
+      <div className="view-said"><span className="words">{sayView(p, here)}</span><Command name="Clear view" look="icon" /></div>
+      <Saved p={p} here={here} />
+    </div>
+  );
+}
+
 /** The heading of each ladder, and what its counts count. */
 const HEADS: Record<Ladder, [string, string]> = { place: ["Farms and orchards", ", plants"], plants: ["Crops and accessions", ", plants"], time: ["Years and dates", ", images"] };
 /** The three ladders, each a tree of check boxes under its heading; the one a person asked for is marked and brought into sight. */
@@ -237,7 +250,7 @@ export function ViewMenu() {
     return () => { document.removeEventListener("mousedown", away, true); document.removeEventListener("keydown", key, true); };
   }, [open]);
   useEffect(() => { useViewMenu.setState({ open: null }); }, [here.page, here.program]);
-  if (!open || !p.institution) return null;
+  if (!open || !p.institution || here.layout === "B") return null;
   return (
     <div className="view-menu" role="dialog" aria-label="View" data-view-menu>
       <Saved p={p} here={here} />

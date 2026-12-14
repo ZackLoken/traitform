@@ -792,7 +792,13 @@ textarea.typed { height: auto; padding: 9px 11px; resize: vertical; font: inheri
 .face-in { display: inline; }
 .face-in .says { display: inline; }
 .tree-side { display: flex; flex-direction: column; width: 300px; flex: none; min-height: 0; gap: 10px; }
-.tree { flex: 1 1 55%; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.tree { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.tree-ladders { display: flex; flex-direction: column; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.tree-ladders .view-col { padding: 8px 0 2px; border-left: 0; }
+.tree-ladders .view-col > h3 { padding: 0 8px 4px; }
+.tree-ladders .view-tree { overflow: visible; }
+.tree-ladders .view-col.at > h3 { color: var(--ink); }
+.tree-ladders .tick { min-height: 28px; }
 .tree-place > h3 { padding: 10px 8px 4px; color: var(--faint); font-size: 12px; font-weight: 500; }
 .tree-row { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border-radius: 7px; cursor: default; white-space: nowrap; }
 .tree-row:hover { background: var(--lift); }
@@ -805,9 +811,6 @@ textarea.typed { height: auto; padding: 9px 11px; resize: vertical; font: inheri
 .tree-find { display: flex; align-items: center; gap: 8px; padding: 2px 8px 4px; }
 .tree-find .typed { flex: 1; min-width: 0; height: 28px; }
 .tree-find .n { color: var(--faint); font-size: 12px; white-space: nowrap; }
-.tree-props { display: flex; flex: 1 1 45%; min-height: 0; border-top: 1px solid var(--line); padding-top: 8px; }
-.tree-props:empty { display: none; }
-.tree-props > .panel { width: 100%; }
 .tab-row .tabs { display: flex; align-items: center; gap: 2px; flex: 0 1 auto; min-width: 0; overflow: hidden; }
 .tab { display: inline-flex; align-items: center; gap: 2px; height: 30px; padding: 0 4px 0 11px; border-radius: 8px; color: var(--soft); white-space: nowrap; min-width: 0; }
 .tab.on { background: var(--lift); color: var(--ink); }
@@ -889,9 +892,7 @@ textarea.typed { height: auto; padding: 9px 11px; resize: vertical; font: inheri
 .farm-orchard .field { flex: 1; }
 .layout-C .view-menu { top: 112px; left: 14px; transform: none; width: max(720px, calc(100vw - 850px)); }
 .tree-view { display: flex; flex: none; min-width: 0; padding: 0 0 4px; border-bottom: 1px solid var(--line); }
-.tree-view .view-line { flex: 1; min-width: 0; }
-.tree-view .view-line { align-items: flex-start; }
-.tree-view .view-words { flex: 1; max-width: none; height: auto; min-height: 30px; padding: 5px 8px; align-items: flex-start; text-align: left; }
-.tree-view .view-words .words { white-space: normal; overflow: visible; line-height: 20px; }
-.tree-view .view-words svg.i { flex: none; margin-top: 3px; }
-.layout-B .view-menu { top: 76px; left: 322px; transform: none; width: min(980px, calc(100vw - 340px)); }
+.view-head { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.view-said { display: flex; align-items: flex-start; gap: 4px; min-height: 30px; padding: 5px 0 5px 8px; }
+.view-said .words { flex: 1; min-width: 0; line-height: 20px; color: var(--ink); font-weight: 500; }
+.view-head .view-saved { padding: 4px 0 6px 4px; border-bottom: 0; gap: 4px; }

@@ -1,4 +1,4 @@
-/** Layout B: the tree of pages at the left with properties under it, and the pages as tabs, one or two side by side. */
+/** Layout B: the tree at the left, the view's three ladders over the pages, and the pages as tabs, one or two side by side. */
 import { ChevronDown, ChevronRight, Columns2, X } from "lucide-react";
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 
@@ -14,7 +14,7 @@ import { type Here, HOME, type To } from "./here";
 import { pagesOf, PLACES, placeOf, rowOf } from "./places";
 import { go, useApp } from "./store";
 import { countOf, noneInView, thingsOf, type Thing } from "./listed";
-import { ViewLine } from "./View";
+import { Ladders, useViewMenu, ViewHead } from "./View";
 
 /** A group of more things than this opens on a search and its first rows, from the design sheet. */
 const MANY = 40;
@@ -111,15 +111,15 @@ function PageRow({ page, open, onFold }: { page: string; open: boolean; onFold: 
   );
 }
 
-/** The tree: the five places, each with its pages, and under each page its things by name. */
-function Tree() {
+/** The pages part of the tree: the five places, each with its pages, and under each page its things by name. */
+function Pages() {
   const p = useApp((s) => s.program);
   const page = useApp((s) => s.here.page);
   const [flipped, setFlipped] = useState<string[]>([]);
   const isOpen = (id: string) => (id !== page && id === rowOf(page)) !== flipped.includes(id);
-  if (!p.institution) return <nav className="tree" aria-label="Pages"><div className="tree-place"><h3>{placeOf(HOME)}</h3><div className={`tree-row page ${page === HOME ? "on" : ""}`} onClick={() => openTab({ page: HOME }, true)}><span className="tree-fold" /><span className="tree-name">{pageRow(HOME).name}</span></div></div></nav>;
+  if (!p.institution) return <nav className="tree-pages" aria-label="Pages"><div className="tree-place"><h3>{placeOf(HOME)}</h3><div className={`tree-row page ${page === HOME ? "on" : ""}`} onClick={() => openTab({ page: HOME }, true)}><span className="tree-fold" /><span className="tree-name">{pageRow(HOME).name}</span></div></div></nav>;
   return (
-    <nav className="tree" aria-label="Pages">
+    <nav className="tree-pages" aria-label="Pages">
       {PLACES.map((place) => (
         <div key={place} className="tree-place">
           <h3>{place}</h3>
@@ -130,13 +130,22 @@ function Tree() {
   );
 }
 
-/** The left column of layout B: the view line at its head, the tree that follows it, and under it the properties of what is in hand, or the layers while an image is in front. */
+/** The ladders part of the tree, which is B's view menu: a ladder asked for elsewhere, such as the image strip's date, is brought into sight here. */
+function InView() {
+  const p = useApp((s) => s.program);
+  const here = useApp((s) => s.here);
+  const at = useViewMenu((s) => s.open);
+  useEffect(() => { if (at) useViewMenu.setState({ open: null }); }, [at]);
+  if (!p.institution) return null;
+  return <section className="tree-ladders" aria-label="View"><Ladders p={p} here={here} home={p.institution.name} at={at} /></section>;
+}
+
+/** The left column of layout B: what is in view and the saved views at its head, then one tree of the three ladders, whose ticks put things in view, and the pages, which open as tabs. */
 export function TreeSide() {
   return (
     <div className="tree-side">
-      <div className="tree-view"><ViewLine /></div>
-      <Tree />
-      <div className="tree-props" ref={(el) => { if (useTabs.getState().props !== el) useTabs.setState({ props: el }); }} />
+      <div className="tree-view"><ViewHead /></div>
+      <div className="tree"><InView /><Pages /></div>
     </div>
   );
 }

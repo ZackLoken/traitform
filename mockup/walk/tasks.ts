@@ -744,10 +744,11 @@ const DO: Record<string, Doing> = {
     if (at.program === "empty") await stop(at, { page: "home/orchards" }, "Add orchard");
     await me.open({ page: "home/images" });
     const n = await seat.ask((p) => p.orchards.length);
-    if (n === 1) { me.holds("there is no view line to select what is in view", await seat.page.locator("[data-view-line] .view-words").count() > 0); part(); return; }
+    if (n === 1) { me.holds("there is no view line to select what is in view", await seat.page.locator("[data-view-line]").count() > 0); part(); return; }
     const was = await seat.page.locator("[data-page]").first().innerText();
-    const place = '[data-view-menu] [data-ladder="place"] .view-node';
-    await me.click("[data-view-line] .view-words"); await me.click(`${place} >> nth=1 >> .tree-fold`); await me.click(`${place} >> nth=2 >> .tick`); await seat.page.keyboard.press("Escape"); await seat.settle();
+    const place = '[data-ladder="place"] .view-node';
+    if (await seat.page.locator("[data-view-line] .view-words").count()) await me.click("[data-view-line] .view-words");
+    await me.click(`${place} >> nth=1 >> .tree-fold`); await me.click(`${place} >> nth=2 >> .tick`); await seat.page.keyboard.press("Escape"); await seat.settle();
     me.holds("the page still shows all of them", await seat.page.locator("[data-page]").first().innerText() !== was);
     part();
   },
