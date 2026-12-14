@@ -40,7 +40,7 @@ function inTheSystems(p: Program, names: Names): void {
   p.crops.push(cropOf(names.lostCrop, "db2", true));
   changed(p.crops, names.lostCrop.id, { found: false });
   p.views.push(
-    { ...p.views[2], id: `view${p.views.length + 1}`, by: "p6", on: "2026-09-21" },
+    { ...p.views[2], id: `view${p.views.length + 1}`, selected: { ...p.views[2].selected, crops: p.views[2].selected.crops.slice(0, 1) }, by: "p6", on: "2026-09-21" },
     { id: `view${p.views.length + 2}`, name: names.lostCrop.name, selected: { ...NO_VIEW, crops: [names.lostCrop.id] }, by: "p1", on: "2026-06-30" },
   );
   p.agentReady = false;

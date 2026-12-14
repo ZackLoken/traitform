@@ -123,7 +123,7 @@ function TopBar() {
   return (
     <div className="top">
       <div className="side">
-        <button type="button" className="logo" aria-label={pageRow("views").name} aria-disabled={named ? undefined : true} data-why={named ? undefined : "Name the institution first"} data-tip={pageRow("views").name} data-to="views" onClick={() => { if (named) go({ page: "views" }); }}><img src="/assets/WHITE_SI_logo_CIRCLEONLY.png" alt="" /></button>
+        <button type="button" className="logo" aria-label={pageRow("views").name} aria-disabled={named ? undefined : true} data-why={named ? undefined : "Name the institution first"} data-tip={pageRow("views").name} data-to={named ? "views" : undefined} onClick={() => { if (named) go({ page: "views" }); }}><img src="/assets/WHITE_SI_logo_CIRCLEONLY.png" alt="" /></button>
         {named && <InstitutionMenu p={p} here={here} name={named} />}
         {here.layout === "A" && <ViewLine />}
       </div>

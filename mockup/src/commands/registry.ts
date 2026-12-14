@@ -379,7 +379,7 @@ export const COMMANDS = {
   Connect: { icon: Plug, hidden: ({ p }) => p.databases.length > 0 && p.app !== null, run: asks("Connect") },
   Disconnect: { icon: Unplug, hidden: ({ p }) => !p.databases.length && !p.app, run: ({ p, on }) => disconnect(p, on) },
   "Sign in": { icon: LogIn, hidden: ({ p }) => !p.app || p.app.signedIn, run: asks("Sign in") },
-  Rename: { icon: TextCursorInput, run: asks("Rename") },
+  Rename: { icon: TextCursorInput, why: needsThing, run: asks("Rename") },
   "Switch person": { icon: UserRound, hidden: ({ p }) => p.people.length < 1, run: () => document.getElementById("person")?.click() },
   "Show changes": { icon: GitCompare, hidden: ({ p, on, here }) => p.done.length < 2 || !on || !(hasChanges(p, on) || (here.page === "annotate/cloud" && !!cloudInHand(p, here, viewOf(p, here))?.redone)), run: changes },
   "Clear filter": { icon: FilterX, hidden: ({ here }) => !here.find, run: () => turn({ find: undefined }) },
