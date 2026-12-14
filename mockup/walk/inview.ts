@@ -37,7 +37,7 @@ try {
   });
   const farm = d.farms[0].id;
   const crop = d.orchards.find((o) => o.farm === farm)?.crops[0] ?? "";
-  const picked = { farms: [farm], crops: [crop], years: [YEAR] };
+  const view = { farms: [farm], crops: [crop], years: [YEAR] };
   const sampled = new Map(d.samples.map((x) => [x.capture, Number(x.collected.slice(0, 4))]));
   const yearOfCapture = (c: { id: string; day: string }) => sampled.get(c.id) ?? seasonOf(c.day);
   const orchardIn = new Set(d.orchards.filter((o) => o.farm === farm && o.crops.includes(crop)).map((o) => o.id));
@@ -87,7 +87,7 @@ try {
   };
   const names = new Set([...d.farms.map((f) => f.name), ...d.orchards.map((o) => o.name), ...d.crops.map((c) => c.name), ...d.years]);
   for (const [page, read] of Object.entries(READ)) {
-    await s.go({ page, ...picked });
+    await s.go({ page, ...view });
     await s.page.waitForFunction(() => (document.querySelector("[data-page]")?.textContent ?? "").trim().length > 0);
     await s.settle();
     const shown = await count(s, read);

@@ -1,9 +1,9 @@
 /** Where the window is: the mockup's switches, the page, what it is of, the scope and the panes, read from and written to the address. */
 import { PAGES } from "../design";
-import type { Picks, ProgramId } from "../program";
+import type { Selected, ProgramId } from "../program";
 
 /** Where a person is and what they have in hand, as the address holds it, with what is in view. */
-export interface Here extends Picks {
+export interface Here extends Selected {
   version: number;
   layout: "A" | "B" | "C";
   program: ProgramId;
@@ -28,10 +28,10 @@ export interface Here extends Picks {
   panes: string[];
 }
 /** The levels of each ladder of what is in view, each a key of the address. */
-export const LADDERS = { place: ["farms", "orchards"], plants: ["crops", "families", "accessions", "plants"], time: ["years", "dates"] } as const satisfies Record<string, readonly (keyof Picks)[]>;
-export type Level = keyof Picks;
+export const LADDERS = { place: ["farms", "orchards"], plants: ["crops", "families", "accessions", "plants"], time: ["years", "dates"] } as const satisfies Record<string, readonly (keyof Selected)[]>;
+export type Level = keyof Selected;
 /** What is selected on every level: nothing, so everything is in view. */
-export const NO_VIEW: Picks = { farms: [], orchards: [], crops: [], families: [], accessions: [], plants: [], years: [], dates: [] };
+export const NO_VIEW: Selected = { farms: [], orchards: [], crops: [], families: [], accessions: [], plants: [], years: [], dates: [] };
 /** Somewhere to go: a page, with what it opens on. The rest stays as it is. */
 export type To = Pick<Here, "page"> & Partial<Pick<Here, "of" | "at" | "subject" | "by" | "find" | "search" | "ask" | "about" | Level | "panes">>;
 

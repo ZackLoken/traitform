@@ -37,13 +37,17 @@ const imagesOf = (p: Program, capture: string, subject?: string): Thing[] => {
 
 /** The things in view that stand under each row of the tree. */
 function thingsOf(p: Program, v: View, page: string): Thing[] {
-  return everyThingOf(p, v, page).filter((x) => !x.of || inView(p, v, x.of));
+  return held(p, v, everyThingOf(p, v, page));
+}
+/** The things in view among these, each with only its own things in view when it unfolds. */
+function held(p: Program, v: View, all: Thing[]): Thing[] {
+  return all.filter((x) => !x.of || inView(p, v, x.of)).map((x) => { const kids = x.kids; return kids ? { ...x, kids: () => held(p, v, kids()) } : x; });
 }
 /** Every thing that stands under a row of the tree, before the view. */
 function everyThingOf(p: Program, v: View, page: string): Thing[] {
   const at = index(p);
   switch (page) {
-    case "project/orchards": return v.orchards.map((o) => { const plants = (at.plantsIn.get(o.id) ?? []).filter((x) => x.state !== "replaced"); return { key: o.id, name: orchardName(p, o.id), to: { page: "project/orchard", of: o.id }, of: ref("orchard", o.id), n: plants.length, kids: () => plants.map((x) => ({ key: x.id, name: plotName(x), to: { page: "project/plant", of: x.id }, of: ref("plant", x.id) })) }; });
+    case "project/orchards": return v.orchards.map((o) => { const plants = (at.plantsIn.get(o.id) ?? []).filter((x) => x.state !== "replaced" && v.plantIn(x)); return { key: o.id, name: orchardName(p, o.id), to: { page: "project/orchard", of: o.id }, of: ref("orchard", o.id), n: plants.length, kids: () => plants.map((x) => ({ key: x.id, name: plotName(x), to: { page: "project/plant", of: x.id }, of: ref("plant", x.id) })) }; });
     case "project/images": return [
       ...p.datasets.filter((d) => inView(p, v, ref("dataset", d.id))).map((d) => { const own = v.captures.filter((c) => c.dataset === d.id); return { key: d.id, name: nameOf(p, ref("dataset", d.id)), to: { page: "project/images", of: d.id }, of: ref("dataset", d.id), n: own.length, kids: () => own.map((c) => ({ key: c.id, name: nameOf(p, ref("capture", c.id)), to: { page: "project/images", of: d.id, at: c.id }, of: ref("capture", c.id), n: c.count, kids: () => imagesOf(p, c.id) })) }; }),
       ...p.rasters.filter((r) => r.kind !== "Orthomosaic" && v.ids.has(r.orchard)).map((r) => ({ key: r.id, name: nameOf(p, ref("raster", r.id)), to: { page: "annotate/cloud", of: r.id }, of: ref("raster", r.id) })),
@@ -59,7 +63,7 @@ function everyThingOf(p: Program, v: View, page: string): Thing[] {
     case "training/models": return p.models.map((m) => ({ key: m.id, name: nameOf(p, ref("model", m.id)), to: { page: "training/model", of: m.id }, of: ref("model", m.id) }));
     case "inference/runs": return passesIn(p, v).map((x) => ({ key: x.id, name: nameOf(p, ref("inference", x.id)), to: { page: "inference/runs", of: x.id }, of: ref("inference", x.id) }));
     case "inference/predictions": return passesIn(p, v).map((x) => ({ key: x.id, name: nameOf(p, ref("inference", x.id)), to: { page: "inference/predictions", of: x.id }, of: ref("inference", x.id) }));
-    case "results/traits": return p.traits.filter((t) => v.orchards.some((o) => o.crops.includes(t.crop))).map((t) => { const own = p.evaluations.filter((e) => e.trait === t.id); return { key: t.id, name: nameOf(p, ref("trait", t.id)), to: { page: "results/trait", of: t.id }, of: ref("result", t.id), n: own.length || undefined, kids: own.length ? () => own.map((e) => ({ key: e.id, name: `${e.year}, ${day(e.on)}`, to: { page: "results/evaluation", of: e.id }, of: ref("evaluation", e.id) })) : undefined }; });
+    case "results/traits": return p.traits.filter((t) => v.orchards.some((o) => o.crops.includes(t.crop))).map((t) => { const own = p.evaluations.filter((e) => e.trait === t.id && inView(p, v, ref("evaluation", e.id))); return { key: t.id, name: nameOf(p, ref("trait", t.id)), to: { page: "results/trait", of: t.id }, of: ref("result", t.id), n: own.length || undefined, kids: own.length ? () => own.map((e) => ({ key: e.id, name: `${e.year}, ${day(e.on)}`, to: { page: "results/evaluation", of: e.id }, of: ref("evaluation", e.id) })) : undefined }; });
     case "results/selections": return p.selections.filter((z) => v.ids.has(at.plant.get(z.plant)?.orchard ?? "")).map((z) => ({ key: z.id, name: nameOf(p, ref("plant", z.plant)), to: { page: "results/selections", of: z.id }, of: ref("selection", z.id) }));
     case "results/exports": return p.exports.map((x) => ({ key: x.id, name: nameOf(p, ref("export", x.id)), to: { page: "results/exports", of: x.id }, of: ref("export", x.id) }));
     default: return [];

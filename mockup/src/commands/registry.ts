@@ -22,7 +22,7 @@ import { front, goToItem, heldTo, openWaiting, paint, pickTool } from "../canvas
 import { relink, toRetry, imageToPlace } from "../forms/fix";
 import { changedOf } from "../forms/plan";
 import { allBack, canRestore, restored, takenOut } from "../forms/project";
-import { boxedImages, boxesAndPolygons, cloudOf, readKey, drawnAs, imageOf, ratedByPeople, rematched, imageId, index, owedBy, measuresFromPolygon, isOpen, nameOf, offeredIn, pageOf, type Method, type Program, queueOf, ref, type Ref, resultOf, same, sizeOfImage, trainable, whereOf, yearsOf, grows, isApart, toldTo, labelingOn, type Raster, cannotStart, methodNow, wrongOf, type Model, plantsFor, type Inference, type Picks } from "../program";
+import { boxedImages, boxesAndPolygons, cloudOf, readKey, drawnAs, imageOf, ratedByPeople, rematched, imageId, index, owedBy, measuresFromPolygon, isOpen, nameOf, offeredIn, pageOf, type Method, type Program, queueOf, ref, type Ref, resultOf, same, sizeOfImage, trainable, whereOf, yearsOf, grows, isApart, toldTo, labelingOn, type Raster, cannotStart, methodNow, wrongOf, type Model, plantsFor, type Inference, type Selected } from "../program";
 import { cloudInHand, firstImage, firstStep, readerIn, yearOfResult, measuredIn, pairIn, sideOf, taught, treeIn, viewOf, readingNow, methodsBeside, latestOf } from "../states";
 import { approveStep, behind, buildQueue, cancelPlan, confirmTrait, disconnect, exclude, include, isExcluded, queueModel, removeStep, revokeTrait, stepNow, updateResults } from "./do";
 import { MEANS, say, several } from "../words";
@@ -58,11 +58,11 @@ const needsPlants = ({ p, on }: At) => (plantsFor(p, on).length ? null : "Select
 /** Go to an address, where there is one. */
 const open = (to: To | undefined) => to && go(to);
 /** What View only this puts alone in view on its ladder: the farm, orchard, crop or accession in hand or that the page is of, or a trait's crop. */
-function alone({ p, on, here }: At): Partial<Picks> | null {
+function alone({ p, on, here }: At): Partial<Selected> | null {
   const of = on ?? (here.of ? pageThing(p, here) : null);
   if (!of) return null;
   const at = index(p);
-  const crop = (id: string): Partial<Picks> => ({ crops: [id], families: [], accessions: [], plants: [] });
+  const crop = (id: string): Partial<Selected> => ({ crops: [id], families: [], accessions: [], plants: [] });
   if (of.kind === "farm") return { farms: [of.id], orchards: [] };
   if (of.kind === "orchard") return { farms: [], orchards: [of.id] };
   if (of.kind === "crop") return crop(of.id);
@@ -388,7 +388,7 @@ export const COMMANDS = {
   "Clear filter": { icon: FilterX, hidden: ({ here }) => !here.find, run: () => turn({ find: undefined }) },
   "Save view": { icon: Bookmark, hidden: ({ p, here }) => viewOf(p, here).whole, run: () => { useViewMenu.setState({ open: null }); ask("Save view"); } },
   "Clear view": { icon: X, hidden: ({ p, here }) => viewOf(p, here).whole, run: () => turn(NO_VIEW) },
-  "View only this": { icon: Focus, hidden: (at) => { const x = alone(at); return !x || Object.entries(x).every(([k, v]) => JSON.stringify(at.here[k as keyof Picks]) === JSON.stringify(v)); }, run: (at) => { const x = alone(at); if (x) turn(x); } },
+  "View only this": { icon: Focus, hidden: (at) => { const x = alone(at); return !x || Object.entries(x).every(([k, v]) => JSON.stringify(at.here[k as keyof Selected]) === JSON.stringify(v)); }, run: (at) => { const x = alone(at); if (x) turn(x); } },
   "View only these": { icon: Scan, hidden: ({ p, on, here }) => { const ids = on?.kind === "picked" ? plantsFor(p, on).map((x) => x.id) : []; return !ids.length || JSON.stringify(ids) === JSON.stringify(here.plants); }, run: ({ p, on }) => { if (on?.kind === "picked") turn({ plants: plantsFor(p, on).map((x) => x.id), crops: [], families: [], accessions: [] }); } },
   Approve: { icon: Check, hidden: ({ p, on }) => on?.kind !== "chat" && !p.agentPlans.some((a) => a.steps.some((s) => s.state === "next")), why: ({ p, on, here }) => (on?.kind === "chat" ? null : (stepNow(p, on, here.of) ?? { needs: "Approved" }).needs === "Approved" ? "Approved" : null), run: ({ p, on, here }) => { if (on?.kind === "chat") answer("Yes"); else approveStep(p, on, here.of); } },
   Return: { icon: CornerUpLeft, hidden: ({ p, on }) => on?.kind !== "chat" && !p.agentPlans.some((a) => a.steps.some((s) => s.state === "next")), run: ({ on }) => { if (on?.kind === "chat") answer("No"); else ask("Return", on ? [on] : []); } },

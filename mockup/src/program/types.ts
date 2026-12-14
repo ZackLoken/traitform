@@ -45,9 +45,9 @@ export interface Crop { id: string; name: string; database: string | null; inApp
 /** A group of orchards in one geographic location. */
 export interface Farm { id: string; name: string }
 /** What is selected on each level of the three ladders of what is in view, place, plants and time. Nothing selected on a ladder is all of it. */
-export interface Picks { farms: string[]; orchards: string[]; crops: string[]; families: string[]; accessions: string[]; plants: string[]; years: number[]; dates: string[] }
+export interface Selected { farms: string[]; orchards: string[]; crops: string[]; families: string[]; accessions: string[]; plants: string[]; years: number[]; dates: string[] }
 /** A view kept under a name, to put in view again in one click. */
-export interface SavedView { id: string; name: string; picks: Picks }
+export interface SavedView { id: string; name: string; selected: Selected }
 export interface Orchard {
   id: string; name: string; /** The farm it lies on. */ farm: string; crops: string[]; rows: number; perRow: number;
   /** Meters between plants in a row, and between rows. */
