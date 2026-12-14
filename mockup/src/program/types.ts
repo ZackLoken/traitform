@@ -7,7 +7,7 @@ import type { Season } from "./names";
 export type ProgramId = "first" | "empty" | "small" | "large" | "trouble";
 
 export type Kind =
-  | "project" | "database" | "app" | "crop" | "farm" | "orchard" | "block" | "plant" | "accession" | "family" | "person"
+  | "institution" | "view" | "database" | "app" | "crop" | "farm" | "orchard" | "block" | "plant" | "accession" | "family" | "person"
   | "dataset" | "capture" | "flight" | "camera" | "image" | "raster" | "sample" | "plan"
   | "subject" | "trait" | "method" | "label" | "labeling" | "proposals" | "run" | "sweep" | "model" | "inference"
   | "evaluation" | "reference" | "result" | "export" | "selection" | "agentplan" | "instruction" | "chat"
@@ -25,12 +25,8 @@ export interface Was { from: string; on: Day }
 
 export interface Person { id: string; name: string; team: string; maySend: boolean }
 
-export interface ProjectRow {
-  id: string; name: string; place: string; crops: string[]; orchards: number; images: number; opened: Day;
-  state: "here" | "archived" | "no drive" | "gone" | "elsewhere"; since?: Day; by?: string;
-  /** What a person set: the month and day a year starts, the units, and the day of the last copy of its data. */
-  yearStarts?: string; units?: "metric"; copied?: Day; map?: string;
-}
+/** The institution the install holds, the root of the place ladder: its name, the drive its data is kept on, and what a person set of it: the month and day a year starts, the units, the coordinate system and the day of the last copy of its data. */
+export interface Institution { name: string; place: string; yearStarts?: string; units?: "metric"; map?: string; copied?: Day }
 
 export interface Database {
   id: string; name: string; system: string; address: string; crops: string[]; read: Day; answers: boolean;
@@ -46,8 +42,10 @@ export interface Crop { id: string; name: string; database: string | null; inApp
 export interface Farm { id: string; name: string }
 /** What is selected on each level of the three ladders of what is in view, place, plants and time. Nothing selected on a ladder is all of it. */
 export interface Selected { farms: string[]; orchards: string[]; crops: string[]; families: string[]; accessions: string[]; plants: string[]; years: number[]; dates: string[] }
-/** A view kept under a name, to put in view again in one click. */
-export interface SavedView { id: string; name: string; selected: Selected }
+/** What is selected on every level: nothing, so everything is in view. */
+export const NO_VIEW: Selected = { farms: [], orchards: [], crops: [], families: [], accessions: [], plants: [], years: [], dates: [] };
+/** A view kept under a name, to put in view again in one click, with who saved it and when. */
+export interface SavedView { id: string; name: string; selected: Selected; by: string; on: Day }
 export interface Orchard {
   id: string; name: string; /** The farm it lies on. */ farm: string; crops: string[]; rows: number; perRow: number;
   /** Meters between plants in a row, and between rows. */
@@ -214,7 +212,7 @@ export interface AgentPlan { id: string; name: string; on: Day; steps: Step[]; e
 export interface Instruction { id: string; text: string; by: string; on: Day; edited?: Act; against?: string }
 export interface Message { from: "person" | "agent"; text: (string | Ref)[]; /** Words the agent offers to put into an instruction. */ offer?: string }
 export interface Chat { id: string; name: string; on: Day; messages: Message[]; working?: boolean; waits?: string }
-export interface ProjectFile { id: string; name: string; folder: string; kind: "table" | "text" | "picture" | "other"; size: number; on: Day; edited?: Day; here: boolean; by: string; of?: Ref }
+export interface InstitutionFile { id: string; name: string; folder: string; kind: "table" | "text" | "picture" | "other"; size: number; on: Day; edited?: Day; here: boolean; by: string; of?: Ref }
 export interface IssueReport { id: string; on: Day; text: string; by: string; saved?: Day }
 /** What was taken out of the program and can be put back: its parts, each with the list it stood in and where. */
 export interface Removed { id: string; of: Ref; name: string; by: string; on: Day; why: string; parts: { list: string; at: number; item: unknown }[] }
@@ -241,10 +239,9 @@ export interface Made { method: string; read: Map<string, number> }
 
 export interface Program {
   id: ProgramId; today: Day; me: string | null;
-  projects: ProjectRow[]; open: string | null;
   people: Person[]; databases: Database[]; app: FieldApp | null;
-  /** The institution the install holds, the root of the place ladder. */
-  institution: string; farms: Farm[]; views: SavedView[];
+  /** The institution the install holds, or null until it is named. */
+  institution: Institution | null; farms: Farm[]; views: SavedView[];
   crops: Crop[]; orchards: Orchard[]; families: Family[]; accessions: Accession[]; plants: Plant[];
   cameras: Camera[]; datasets: Dataset[]; captures: Capture[]; flights: Flight[]; rasters: Raster[]; samples: Sample[];
   notes: Map<string, ImageNote>; photos: Map<string, Photo>;
@@ -253,7 +250,7 @@ export interface Program {
   runs: Run[]; sweeps: Sweep[]; models: Model[]; inferences: Inference[];
   evaluations: Evaluation[]; references: Reference[]; exports: Export[]; selections: Selection[];
   capturePlans: CapturePlan[]; agentPlans: AgentPlan[]; instructions: Instruction[]; rules: string[]; chats: Chat[];
-  files: ProjectFile[]; reports: IssueReport[]; events: Event[]; fixed: { text: string; on: Day; of: Ref }[]; system: System;
+  files: InstitutionFile[]; reports: IssueReport[]; events: Event[]; fixed: { text: string; on: Day; of: Ref }[]; system: System;
   /** The review queue as it was last built: for which subject, and with which model. */
   queue: { subject: string; model: string; on: Day; /** The image the others are to be like, instead of the least certain. */ like?: string } | null;
   /** What was chosen for the next run of a subject, and is not started yet. */

@@ -1,15 +1,17 @@
-/** The pages of the project: the list of projects, the overview, the orchards, an orchard and a plant. */
+/** The pages of Home: the saved views, the overview, the orchards, an orchard and a plant. */
 import { Check } from "lucide-react";
 import { Fragment, useMemo } from "react";
 
 import { useStepsShown } from "../app/Acts";
-import { go, openProject, turn, useApp } from "../app/store";
+import { go, showView, turn, useApp } from "../app/store";
+import { sayView, viewShown } from "../app/View";
+import { pageRow } from "../design";
 import { endsOf, hasNames, namesOf, painter, sayAt } from "../draw/charts";
 import { Field, HUES, Key, Ramp, SIDE_HUES } from "../draw/Field";
 import { Marks as LabelMarks, Next } from "./kit";
 import { Picture } from "../draw/Picture";
-import { NO_FIELD_VALUE, NOT_IN_TABLE, methodNow, plotsNote, sidesOf, sourceOf, whereOf, type Accession, type Capture, captureYear, day, empties, type Family, imageAt, imageId, imagesOfPlant, index, nameOf, personName, type Orchard, orchardName, type Plant, plantImages, plantsFor, plotName, projectNow, type Program, type ProjectRow, ref, resultOf, runsOf, sayValue, sideOf, SIDES, someOf, type Trait, yearOf, yearsOf, cropOn, grows, learnsOf, spansOf } from "../program";
-import { imagesIn, lost, ofThing, problemsOf, rasterStates, type State, statesOn, yearOfResult, firstStep, viewOf } from "../states";
+import { NO_FIELD_VALUE, NOT_IN_TABLE, methodNow, plotsNote, sidesOf, sourceOf, whereOf, type Accession, type Capture, captureYear, day, empties, type Family, imageAt, imageId, imagesOfPlant, index, nameOf, personName, type Orchard, orchardName, type Plant, plantImages, plantsFor, plotName, type Program, ref, type SavedView, type Selected, resultOf, runsOf, sayValue, sideOf, SIDES, someOf, type Trait, yearOf, yearsOf, grows, learnsOf, spansOf } from "../program";
+import { imagesIn, lost, ofThing, problemsOf, rasterStates, type State, statesOn, yearOfResult, firstStep, viewOf, type View } from "../states";
 import { Bar, Chain, type Column, Filtered, Head, List, needsFirst, Panel, Row, Table, useHand, Docked } from "../ui/parts";
 import { Command, Link, Name, Says } from "../ui/said";
 import { Menu, MenuItem } from "../ui/Menu";
@@ -17,35 +19,36 @@ import { count, say, several } from "../words";
 import { Empty, Section, useAll } from "./kit";
 import { NO_VIEW } from "../app/here";
 
-/** The list of projects, with the one in hand. */
-export function Projects() {
+/** The saved views, each with its picks in words, its people and what it holds; one opens on the overview with its picks in view. */
+export function Views() {
   const { p, here, states } = useAll();
-  const hand = p.projects.find((x) => x.id === here.of)?.id ?? p.open;
-  useHand(hand ? ref("project", hand) : null);
-  if (!p.projects.length) return <Empty states={states.filter((s) => s.key === "Project/none")} />;
-  const rows = p.projects.map((x) => projectNow(p, x)).sort((a, b) => (a.id === p.open ? -1 : b.id === p.open ? 1 : 0));
+  useHand(p.views.some((x) => x.id === here.of) ? ref("view", here.of ?? "") : null);
+  if (!p.views.length) return <Empty states={states.filter((s) => s.key === "Saved view/none")} />;
   return (
     <div className="col">
-      <Head states={states} title={p.projects.length > 1 ? undefined : "Projects"} />
-      <div className="projects">
-        {rows.map((x) => { const on = ref("project", x.id); const cover = coverOf(p, x); return (
-          <article key={x.id} data-row={x.id} className={`project ${x.id === here.of || (!here.of && x.id === p.open) ? "on" : ""} ${x.state}`} onClick={() => (x.state === "here" ? openProject(x.id) : turn({ of: x.id }, true))}>
+      <Head states={states} title={p.views.length > 1 ? undefined : pageRow("views").name} />
+      <div className="view-cards">
+        {p.views.map((x) => { const on = ref("view", x.id); const v = viewOf(p, x.selected); const cover = coverOf(p, v); const plants = p.plants.filter((y) => y.state !== "replaced" && v.plantIn(y)).length; return (
+          <article key={x.id} data-row={x.id} data-to="home/overview" className={`view-card ${x.id === here.of ? "on" : ""}`} onClick={() => showView(x.id)}>
             {cover ? <Picture id={cover} wide={420} opens={false} /> : <span className="picture none-there" />}
-            <h2>{ofThing(states, on).filter((s) => s.title).map((s) => <Says key={s.key} s={{ ...s, go: undefined }} onOpen={x.state === "here" ? () => openProject(x.id) : undefined} plain />)}</h2>
-            <p className="soft">{x.crops.length ? x.crops.join(", ") : "No crops yet"}</p>
-            <p className="soft">{x.images ? `${several(x.orchards, "orchard")}, ${several(x.images, "image")}` : several(x.orchards, "orchard")}</p>
-            <div className="told col-told">{ofThing(states, on).filter((s) => !s.title).map((s) => <Says key={s.key} s={s} />)}</div>
+            <h2>{ofThing(states, on).filter((s) => s.title).map((s) => <Says key={s.key} s={{ ...s, go: undefined }} onOpen={() => showView(x.id)} plain />)}</h2>
+            <p>{sayView(p, x.selected)}</p>
+            <p className="soft">{peopleOf(p, x, v).map((id) => personName(p, id)).join(", ")}</p>
+            <p className="soft">{[several(plants, "plant"), several(v.orchards.length, "orchard"), several(imagesIn(v.captures), "image")].join(", ")}</p>
+            <div className="told col-told">{ofThing(states, on).filter((s) => !s.title).map((s) => <Says key={s.key} s={s} />)}<span className="grow" /><Command name="Rename" on={on} look="small" /><Command name="Remove" on={on} look="small" /></div>
           </article>); })}
       </div>
     </div>
   );
 }
 
-/** A picture for a project: one of its first crop, where this computer has any. */
-function coverOf(p: Program, x: ProjectRow): string | undefined {
-  const crop = p.crops.find((c) => c.name === x.crops[0])?.id;
-  if (x.state !== "here" && x.state !== "archived") return undefined;
-  for (const c of p.captures.filter((y) => !lost(p, [y]).length)) { const i = [4, c.count - 5].find((k) => k >= 0 && (index(p).plant.get(imageAt(p, c, k).plants[0])?.crop ?? cropOn(p, c)) === crop); if (i !== undefined) return imageId(c.id, i); }
+/** Who works in a saved view: who saved it, then whoever labeled images in it. */
+const peopleOf = (p: Program, x: SavedView, v: View): string[] => [...new Set([x.by, ...p.labelings.filter((l) => v.captures.some((c) => c.id === l.capture)).map((l) => l.by)])];
+
+/** A picture for a saved view: one of the images in it, where this computer has any. */
+function coverOf(p: Program, v: View): string | undefined {
+  const shows = (id: string | undefined) => { const x = id ? index(p).plant.get(id) : undefined; return !x || v.plantIn(x); };
+  for (const c of v.captures.filter((y) => !lost(p, [y]).length)) { const i = [4, c.count - 5].find((k) => k >= 0 && shows(imageAt(p, c, k).plants[0])); if (i !== undefined) return imageId(c.id, i); }
   return undefined;
 }
 
@@ -59,7 +62,10 @@ function readIn(p: Program, c: Capture): number {
   return Math.min(c.count, read + [...labeled].filter((i) => i >= read).length);
 }
 
-/** The overview of the project: what it holds and what waits. */
+/** The overview's heading: the institution's name with nothing selected, a saved view's name when exactly its picks are in view, and otherwise what is in view as one sentence. */
+const headOf = (p: Program, here: Selected): string => (viewOf(p, here).whole ? (p.institution?.name ?? "") : (viewShown(p, here)?.name ?? sayView(p, here)));
+
+/** The overview: what is in view, and what waits. */
 export function Overview() {
   const { p, v, here, states } = useAll();
   useHand(null);
@@ -67,11 +73,12 @@ export function Overview() {
   const pictures = p.captures.length > 0 || p.rasters.length > 0;
   const starting = !pictures && (!p.orchards.length || !p.traits.length);
   const starts = ([["Import", "A folder of images, a flight, or a table of plants", ""], ["Add trait", "What to measure on a plant", p.traits.map((t) => t.name).join(", ")], ["Add orchard", "Plots and positions. Not needed for images", p.orchards.map((o) => o.name).join(", ")]] as const);
-  useStepsShown(starting ? starts.filter(([, , had]) => !had).map(([name]) => name) : []);
+  useStepsShown(starting && p.institution ? starts.filter(([, , had]) => !had).map(([name]) => name) : []);
+  if (!p.institution) return <Empty states={states.filter((s) => s.key === "Institution/none")} />;
   if (starting)
     return (
       <div className="empty">
-        <div><h1>{p.projects.find((x) => x.id === p.open)?.name}</h1></div>
+        <div><h1>{p.institution.name}</h1></div>
         <ol className="starts">{starts.map(([name, about, had]) => <li key={name}>{had ? <span className="had"><Check className="i" />{had}</span> : <Command name={name} look={name === "Import" ? "main" : "chip"} />}<span>{had ? "" : about}</span></li>)}</ol>
       </div>
     );
@@ -86,7 +93,7 @@ export function Overview() {
   return (
     <div className="two">
       <div className="col has-matrix">
-        <Head states={page.filter((s) => s.key !== "Person/changed")} title={p.projects.find((x) => x.id === p.open)?.name} />
+        <Head states={page.filter((s) => s.key !== "Person/changed")} title={headOf(p, here)} />
         <p className="soft note-in">The percent under each capture is of its images with labels, predictions or results</p>
         <div className="matrix" style={{ gridTemplateColumns: `minmax(110px, 150px) ${v.years.map((y) => v.captures.some((c) => captureYear(p, c) === y) ? "minmax(0, 1fr)" : "92px").join(" ")}`, gridTemplateRows: `auto repeat(${places.length}, minmax(64px, 1fr))` }}>
           <span />

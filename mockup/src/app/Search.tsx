@@ -16,7 +16,8 @@ function named(p: Program, v: View): Hit[] {
   const hit = (r: Ref, what: string, name = nameOf(p, r)): Hit[] => (inView(p, v, r) ? [{ key: `${r.kind}:${r.id}`, name, what, to: pageOf(p, r) }] : []);
   const { crop } = index(p);
   return [
-    ...PAGES.filter((x) => inRow(x) || ["projects", "home/files", "home/settings"].includes(x.id)).map((x) => ({ key: x.id, name: x.name, what: "Page", to: { page: x.id } })),
+    ...PAGES.filter((x) => inRow(x) || ["views", "home/files", "home/settings"].includes(x.id)).map((x) => ({ key: x.id, name: x.name, what: "Page", to: { page: x.id } })),
+    ...p.views.map((x) => ({ key: `view:${x.id}`, name: x.name, what: "Saved view", to: { page: "home/overview", ...x.selected } })),
     ...p.traits.flatMap((t) => hit(ref("trait", t.id), `Trait, ${crop.get(t.crop)?.name}`, t.name)),
     ...p.orchards.flatMap((o) => hit(ref("orchard", o.id), "Orchard")), ...p.accessions.flatMap((a) => hit(ref("accession", a.id), `Accession, ${crop.get(a.crop)?.name}`)), ...p.families.flatMap((f) => hit(ref("family", f.id), "Family")),
     ...p.subjects.flatMap((s) => hit(ref("subject", s.id), "Subject")), ...p.models.flatMap((m) => hit(ref("model", m.id), "Model")), ...p.runs.flatMap((r) => hit(ref("run", r.id), "Training run")), ...p.datasets.flatMap((d) => hit(ref("dataset", d.id), "Dataset")),

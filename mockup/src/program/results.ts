@@ -9,7 +9,7 @@ import { once } from "./memo";
 import { foundOn, seed, sizeError, toldOn, truthOf } from "./seen";
 import { noise, spread } from "./rand";
 import { ref } from "./types";
-import type { Capture, Evaluation, Export, Image, Inference, Labeling, Raster, Method, ProjectFile, Model, Plant, Program, Trait } from "./types";
+import type { Capture, Evaluation, Export, Image, Inference, Labeling, Raster, Method, InstitutionFile, Model, Plant, Program, Trait } from "./types";
 
 /** What each plant has for a trait in a year, worked out from its images by the trait's method. */
 
@@ -220,7 +220,7 @@ export function readOfYear(p: Program, trait: string, year: number): Inference |
   return p.inferences.filter((x) => x.model === model && x.captures.some((c) => { const k = index(p).capture.get(c); return !!k && captureYear(p, k) === year; })).slice(-1)[0];
 }
 /** The file an export makes, in the folder of exports: its name in lower case words, numbered after the first export of the same name. */
-export function fileOf(p: Program, x: Export): ProjectFile {
+export function fileOf(p: Program, x: Export): InstitutionFile {
   const n = p.exports.filter((y) => y !== x && y.name === x.name && (y.on < x.on || (y.on === x.on && y.id < x.id))).length;
   return { id: `f-${x.id}`, name: `${slug(x.name)}${n ? `-${n + 1}` : ""}.csv`, folder: "Exports", kind: "table", size: 4 + (seedOf(x.id) % 180), on: x.on, here: true, by: x.by, of: ref("export", x.id) };
 }

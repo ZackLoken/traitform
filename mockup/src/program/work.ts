@@ -8,7 +8,7 @@ import { seedOf, spread } from "./rand";
 import { fileOf, judge, resultOf } from "./results";
 import { truthOf } from "./seen";
 import type {
-  AgentPlan, Capture, CapturePlan, Chat, Evaluation, Export, Flag, From, Photo, Program, ProjectFile, Ref, Reference, Selection, Trait,
+  AgentPlan, Capture, CapturePlan, Chat, Evaluation, Export, Flag, From, Photo, Program, InstitutionFile, Ref, Reference, Selection, Trait,
 } from "./types";
 import { ref } from "./types";
 
@@ -211,8 +211,8 @@ function said(p: Program): Pick<Program, "agentPlans" | "instructions" | "chats"
 }
 
 /** The files of the large program. */
-function filesOf(p: Program): ProjectFile[] {
-  const file = (id: string, name: string, folder: string, kind: ProjectFile["kind"], on: Day, by: string, of?: Ref, edited?: Day): ProjectFile =>
+function filesOf(p: Program): InstitutionFile[] {
+  const file = (id: string, name: string, folder: string, kind: InstitutionFile["kind"], on: Day, by: string, of?: Ref, edited?: Day): InstitutionFile =>
     ({ id, name, folder, kind, size: 4 + (seedOf(id) % 180), on, by, here: true, of, edited });
   return [
     ...p.exports.map((x) => fileOf(p, x)),

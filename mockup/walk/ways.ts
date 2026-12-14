@@ -21,7 +21,7 @@ const UNDER: Record<string, string[]> = {
   "annotate/image": ["annotate/queue", "annotate/labels", "home/images"], "annotate/cloud": ["home/images"],
   "training/run": ["training/runs"], "training/model": ["training/models"], "results/trait": ["results/traits"], "results/evaluation": ["results/traits"],
 };
-/** The pages in the menu of the project's name. */
+/** The pages in the menu of the institution's name. */
 const MENU: Record<string, string> = { "home/files": "Files", "home/settings": "Settings" };
 
 type Reached = "reached" | string;
@@ -31,12 +31,12 @@ const NONE = "nothing to open it from";
 /** The page the window shows. */
 const pageNow = (s: Seat): Promise<string> => s.page.evaluate(() => window.mockup.app.getState().here.page);
 
-/** Reach a page in layout B: by its row of the tree, a thing under a row, a command of a page, or the project's menu. */
+/** Reach a page in layout B: by its row of the tree, a thing under a row, a command of a page, or the institution's menu. */
 async function inTree(s: Seat, target: string): Promise<Reached> {
   const me = person(s);
   const row = (page: string) => s.page.locator(`[data-tree="${page}"]`);
-  if (target === "projects") { await me.click('.top [data-to="projects"]'); return (await pageNow(s)) === target ? "reached" : "the logo does not lead to Projects"; }
-  if (MENU[target]) { await me.click('.top [aria-label="Project"]'); await me.click(`.menu .menu-item:has-text("${MENU[target]}")`); return (await pageNow(s)) === target ? "reached" : `the project's menu does not lead to ${MENU[target]}`; }
+  if (target === "views") { await me.click('.top [data-to="views"]'); return (await pageNow(s)) === target ? "reached" : "the logo does not lead to Saved views"; }
+  if (MENU[target]) { await me.click('.top [aria-label="Institution"]'); await me.click(`.menu .menu-item:has-text("${MENU[target]}")`); return (await pageNow(s)) === target ? "reached" : `the institution's menu does not lead to ${MENU[target]}`; }
   if (await row(target).count()) { await row(target).click(); return (await pageNow(s)) === target ? "reached" : "its row does not open it"; }
   if (BY_COMMAND[target]) {
     const [name, from] = BY_COMMAND[target];
@@ -80,8 +80,8 @@ const FROM: Record<string, string> = {
 async function inField(s: Seat, target: string, depth = 0): Promise<Reached> {
   const me = person(s);
   const there = async () => (await pageNow(s)) === target;
-  if (target === "projects") { await me.click('.top [data-to="projects"]'); return (await there()) ? "reached" : "the logo does not lead to Projects"; }
-  if (MENU[target]) { await me.click('.top [aria-label="Project"]'); await me.click(`.menu .menu-item:has-text("${MENU[target]}")`); return (await there()) ? "reached" : `the project's menu does not lead to ${MENU[target]}`; }
+  if (target === "views") { await me.click('.top [data-to="views"]'); return (await there()) ? "reached" : "the logo does not lead to Saved views"; }
+  if (MENU[target]) { await me.click('.top [aria-label="Institution"]'); await me.click(`.menu .menu-item:has-text("${MENU[target]}")`); return (await there()) ? "reached" : `the institution's menu does not lead to ${MENU[target]}`; }
   const listed = async (page: string): Promise<boolean> => {
     await me.click('[aria-label="Page"]');
     const item = s.page.locator(".menu .menu-item").filter({ hasText: new RegExp(`^${(PAGES.find((x) => x.id === page)?.name ?? page).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) });
@@ -156,12 +156,12 @@ const FROM_A: Record<string, string> = {
   "training/run": "training/runs", "training/model": "training/models", "results/trait": "results/traits", "results/evaluation": "results/trait",
 };
 
-/** Reach a page in layout A: by its place and its row, a name on the page it is opened from, a command of the thin row, or the project's menu. */
+/** Reach a page in layout A: by its place and its row, a name on the page it is opened from, a command of the thin row, or the institution's menu. */
 async function onTop(s: Seat, target: string, depth = 0): Promise<Reached> {
   const me = person(s);
   const there = async () => (await pageNow(s)) === target;
-  if (target === "projects") { await me.click('.top [data-to="projects"]'); return (await there()) ? "reached" : "the logo does not lead to Projects"; }
-  if (MENU[target]) { await me.click('.top [aria-label="Project"]'); await me.click(`.menu .menu-item:has-text("${MENU[target]}")`); return (await there()) ? "reached" : `the project's menu does not lead to ${MENU[target]}`; }
+  if (target === "views") { await me.click('.top [data-to="views"]'); return (await there()) ? "reached" : "the logo does not lead to Saved views"; }
+  if (MENU[target]) { await me.click('.top [aria-label="Institution"]'); await me.click(`.menu .menu-item:has-text("${MENU[target]}")`); return (await there()) ? "reached" : `the institution's menu does not lead to ${MENU[target]}`; }
   const row = PAGES.find((x) => x.id === target);
   const inRow = async (id: string): Promise<boolean> => {
     const r = PAGES.find((x) => x.id === id);

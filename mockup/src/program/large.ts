@@ -13,7 +13,7 @@ import { methodOf, slug, subjectsOf, traitsOf } from "./meaning";
 import type { Names } from "./names";
 import { USUAL } from "./params";
 import { noise, seedOf } from "./rand";
-import type { Capture, Method, Model, Photo, Plant, Program, Raster, Run, Subject, Sweep, Trait, Task } from "./types";
+import { type Capture, type Method, type Model, NO_VIEW, type Photo, type Plant, type Program, type Raster, type Run, type SavedView, type Subject, type Sweep, type Trait, type Task } from "./types";
 
 /** The large program as far as its models: the orchards, the images, what is measured, the labels, the runs and what they read. */
 
@@ -72,6 +72,19 @@ const atMost = (on: Day, days: number): Day => (on > TODAY ? later(TODAY, -days)
 /** How many images some captures hold. */
 const total = (all: Capture[]): number => all.reduce((n, c) => n + c.count, 0);
 
+/** The saved views of the names file, each pick found by its name among the program's crops, farms and orchards; it throws for a name the program has not. */
+function viewsOf(p: Program, names: Names): SavedView[] {
+  const idOf = (all: { id: string; name: string }[], name: string, what: string): string => {
+    const found = all.find((x) => x.name === name);
+    if (!found) throw new Error(`A saved view picks the ${what} ${name}, which the large program has not`);
+    return found.id;
+  };
+  return names.views.map((x, i) => ({
+    id: `view${i + 1}`, name: x.name, by: p.people[x.by].id, on: x.on,
+    selected: { ...NO_VIEW, crops: (x.crops ?? []).map((n) => idOf(p.crops, n, "crop")), farms: (x.farms ?? []).map((n) => idOf(p.farms, n, "farm")), orchards: (x.orchards ?? []).map((n) => idOf(p.orchards, n, "orchard")), years: x.years ?? [] },
+  }));
+}
+
 /** The orchards, images, traits and labels, with the runs, models and inference runs that rest on them. */
 export function largeField(names: Names, photos: Photo[]): Program {
   const size = SIZES.large;
@@ -97,7 +110,7 @@ export function largeField(names: Names, photos: Photo[]): Program {
     .map((t) => ({ ...t, confirmed: t.id === "habit" ? null : t.confirmed }));
   const plants = new Map(field.plants.map((x) => [x.id, x]));
   const p: Program = {
-    ...base, ...field, farms: farmsOf(names.farms.large), views: [{ id: "view1", name: crops[0].name, selected: { farms: [], orchards: [], crops: [crops[0].id], families: [], accessions: [], plants: [], years: [], dates: [] } }], column: 344, subjects, traits, captures, flights, people: people(names.people),
+    ...base, ...field, farms: farmsOf(names.farms.large), column: 344, subjects, traits, captures, flights, people: people(names.people),
     samples: captures.filter((c) => c.from === "lab").flatMap((c, i) => traysOf(c, plants, c.scene === "nuts" ? PICKED : later(c.day, -2), i === 0 ? 4 : 0)),
     databases: names.systems.databases.map(([name, system, address], i) => ({
       id: `db${i + 1}`, name, system, address, crops: crops.filter((c) => c.database === `db${i + 1}`).map((c) => c.id), read: "2026-11-15", answers: true,
@@ -111,14 +124,9 @@ export function largeField(names: Names, photos: Photo[]): Program {
     ],
     datasets: names.datasets.large.map(([name, of], i) => datasetOf(`d${i + 1}`, name, i % 2 ? "Field drive" : "Lab drive", of, "2026-11-10")),
     photos: layPhotos(photos, captures, { branch: [2, 0, 1, 0, 1, 0, 2, 0, 2, 0], fruit: [2, 2] }),
-    projects: [
-      { ...base.projects[0], place: "Lab drive", crops: crops.map((c) => c.name), orchards: field.orchards.length, images: size.images, yearStarts: SEASON, units: "metric", copied: "2026-11-09" },
-      ...names.otherProjects.map(([name, c, orchards, images], i) => ({
-        id: `other${i + 1}`, name, place: names.places[i % 3], crops: c, orchards, images, opened: later(TODAY, -(9 + i * 23)),
-        ...(i === 4 ? { state: "archived" as const, since: "2026-03-30" } : { state: "here" as const }),
-      })),
-    ],
+    institution: { name: names.institution, place: "Lab drive", yearStarts: SEASON, units: "metric", copied: "2026-11-09" },
   };
+  p.views = viewsOf(p, names);
   p.rasters = flights.flatMap((f, i) => f.orchards.flatMap((orchard): Raster[] => {
     const one = (kind: Raster["kind"], cm: number, above: Raster["above"]): Raster => ({
       id: `${slug(kind)}-${f.id}-${orchard}`, kind, flight: f.id, orchard, day: f.day, cm, map: names.maps[0], above, off: 0.04, here: true, gaps: [], waits: !!above && `o${(FLIGHTS[i].waits ?? -1) + 1}` === orchard,
@@ -204,7 +212,7 @@ function learn(p: Program, names: Names): void {
     id: `m-${id}-${n}`, n, trait: taught(subject(id))[0].id, subject: id, task: taskIn(subject(id), n), run: null, architecture: TASKS[taskIn(subject(id), n)].models[0], on: "2026-05-04", by: "p1",
     from, record, inUse: false, state: "here", score: 0.81, size: 168, threshold: 0.5,
   });
-  p.models.push(brought("burr", 3, names.otherProjects[1][0], true), brought("tassel", 5, "outside", false));
+  p.models.push(brought("burr", 3, names.partner, true), brought("tassel", 5, "outside", false));
 
   const inUse = (t: Trait) => p.models.find((m) => m.subject === t.subject && m.inUse)?.id ?? null;
   p.methods = p.traits.flatMap((t, i): Method[] => {

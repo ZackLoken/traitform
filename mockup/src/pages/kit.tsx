@@ -119,7 +119,7 @@ export const examplesOf = (p: Program, s: Subject, value: number, most: number):
   }
   return got;
 });
-/** What a value of a subject looks like on an image of this project that has it. */
+/** What a value of a subject looks like on an image of this program that has it. */
 export function Example({ s, value, className, nth = 0, of = 1 }: { s: Subject; value: number; className?: string; nth?: number; of?: number }) {
   const p = useApp((x) => x.program);
   const found = examplesOf(p, s, value, of)[nth];

@@ -13,16 +13,17 @@ import { Asks, Form, Ticks, type Way, Ways } from "../ui/Form";
 import { Command, Name, Says } from "../ui/said";
 import { count, several } from "../words";
 import { NO_VIEW } from "../app/here";
+import { sayView } from "../app/View";
 
-type What = "result" | "labels" | "predictions" | "selections" | "plan" | "project";
+type What = "result" | "labels" | "predictions" | "selections" | "plan" | "view";
 const LAID: Record<What, Way<string>[]> = {
   result: [{ id: "plant", name: "By plant", about: "A CSV table, a value for each plant" }, { id: "accession", name: "By accession", about: "A CSV table, the median of the plants of each accession" }],
   labels: [{ id: "coco", name: "COCO", about: "One file of the items of every image, their classes and polygons or boxes" }, { id: "yolo", name: "YOLO", about: "A text file for each image" }, { id: "table", name: "Table", about: "A CSV table, an item to a line" }],
   predictions: [{ id: "coco", name: "COCO", about: "One file of the predictions of every image" }, { id: "yolo", name: "YOLO", about: "A text file for each image" }, { id: "table", name: "Table", about: "A CSV table, a prediction to a line" }],
   selections: [{ id: "table", name: "Table", about: "A CSV table, each selected plant with its mark and note" }], plan: [{ id: "table", name: "Table", about: "A CSV table, the plants to capture" }],
-  project: [{ id: "whole", name: "Without the images", about: "A folder of its plants, traits, labels, results and files" }, { id: "images", name: "With its images", about: "The same folder, with every image in it" }],
+  view: [{ id: "whole", name: "Without the images", about: "A folder of its plants, traits, labels, results and files" }, { id: "images", name: "With its images", about: "The same folder, with every image in it" }],
 };
-const FROM_PAGE: [string, What][] = [["annotate", "labels"], ["inference", "predictions"], ["results/selections", "selections"], ["home/capture", "plan"], ["home/overview", "project"], ["home/settings", "project"]];
+const FROM_PAGE: [string, What][] = [["annotate", "labels"], ["inference", "predictions"], ["results/selections", "selections"], ["home/capture", "plan"], ["home/overview", "view"], ["home/settings", "view"]];
 
 /** Whether a trait's values may go to the plant database, for the orchards and the years in view. */
 function maySend(p: Program, t: Trait, v: View): boolean {
@@ -41,7 +42,8 @@ export function Export() {
   const [named, setYears] = useState<number[] | null>(null);
   const orchards = chosen ?? top.orchards.map((o) => o.id);
   const years = named ?? (fromPage ? [Number(fromPage.slice(5))] : top.years);
-  const v = viewOf(p, { ...NO_VIEW, orchards: orchards.length === p.orchards.length ? [] : orchards, years: years.length === yearsOf(p).length ? [] : years });
+  const asked = { ...NO_VIEW, orchards: orchards.length === p.orchards.length ? [] : orchards, years: years.length === yearsOf(p).length ? [] : years };
+  const v = viewOf(p, asked);
   const [what, setWhat] = useState<What>(picked.length ? "result" : here.about?.startsWith("plan:") ? "plan" : (FROM_PAGE.find(([page]) => here.page.startsWith(page))?.[1] ?? "result"));
   const [first] = useState(() => new Set(picked));
   const [form, setForm] = useState<string>();
@@ -60,7 +62,7 @@ export function Export() {
   const plans = p.capturePlans.filter((x) => v.ids.has(x.orchard)).sort((a, b) => +(here.about === `plan:${b.id}`) - +(here.about === `plan:${a.id}`));
   const all: Way<What>[] = [
     { id: "result", name: "Results", about: own.length && own.every((t) => methodNow(p, t.id)?.how === "people") ? "Each plant's value, labeled by people" : "Each plant's value, with whether it is validated, its tolerance and its evaluation", why: traits.length ? null : "No results yet" }, { id: "labels", name: "Labels", about: "The labels of each image with their classes", why: labels ? null : "No labels yet" }, ...(p.models.length ? [{ id: "predictions" as const, name: "Predictions", about: "The predictions of each image, marked as not validated", why: reads.length ? null : "No predictions yet" }] : []),
-    ...(p.selections.length ? [{ id: "selections" as const, name: "Selections", about: "Each selected plant with its mark and note", why: marks.length ? null : "None in these orchards" }] : []), ...(p.capturePlans.length ? [{ id: "plan" as const, name: "Capture plan", about: "Which plants to capture, where and when", why: plans.length ? null : "None in these orchards" }] : []), { id: "project", name: "The project", about: "Its plants, traits, labels, results and files" },
+    ...(p.selections.length ? [{ id: "selections" as const, name: "Selections", about: "Each selected plant with its mark and note", why: marks.length ? null : "None in these orchards" }] : []), ...(p.capturePlans.length ? [{ id: "plan" as const, name: "Capture plan", about: "Which plants to capture, where and when", why: plans.length ? null : "None in these orchards" }] : []), { id: "view", name: "What is in view", about: "Its plants, traits, labels, results and files" },
   ];
   const places: Way<typeof to>[] = [
     { id: "file", name: "A file" }, ...(what === "result" && p.databases.length ? [{ id: "database" as const, name: "The plant database", why: index(p).person.get(p.me ?? "")?.maySend ? null : "Your account cannot export to the plant database" }] : []),
@@ -70,10 +72,10 @@ export function Export() {
   const send = () => {
     const made = (i: number, name: string, of: Sent["of"], rows: number, where: Sent["to"], state: Sent["state"], years = v.years): Sent => ({ id: `x${p.exports.length + 1 + i}`, name, of, on: p.today, by: p.me ?? "", to: where, rows, state, years, orchards: v.orchards.map((o) => o.id) });
     const years = v.years.length < yearsOf(p).length ? ` ${v.years.join(" and ")}` : "";
-    const rows = { result: 0, labels, predictions: reads.length, selections: marks.length, plan: plans[0]?.plants ?? 0, project: p.plants.length }[what];
+    const rows = { result: 0, labels, predictions: reads.length, selections: marks.length, plan: plans[0]?.plants ?? 0, view: p.plants.filter(v.plantIn).length }[what];
     const list: Sent[] = what === "result"
       ? kept.map((t, i) => { const own = yearsMeasured(p, t.id, v.years).sort(); return made(i, `${t.name} ${own.join(" and ")}`, ref("result", t.id), measuredIn(p, t, v), to === "file" ? "file" : inApp(t) ? "field app" : "upload table", to === "database" && inApp(t) ? "awaiting" : "saved", own); })
-      : [made(0, `${(all.find((x) => x.id === what)?.name ?? "").replace("The project", "Project")}${years}`, what === "plan" ? ref("plan", plans[0].id) : ref("page", what), rows, to === "app" ? "field app" : "file", "saved")];
+      : [made(0, what === "view" ? sayView(p, asked) : `${all.find((x) => x.id === what)?.name ?? ""}${years}`, what === "plan" ? ref("plan", plans[0].id) : ref("page", what), rows, to === "app" ? "field app" : "file", "saved")];
     act("Exported", ref("export", list[0].id), (q) => ({ exports: [...list, ...q.exports], files: [...q.files, ...list.map((x) => fileOf({ ...q, exports: [...list, ...q.exports] }, x))], ...(to === "app" ? { capturePlans: q.capturePlans.map((x) => (x.id === plans[0].id ? { ...x, sent: q.today } : x)) } : {}) }));
     go({ page: "results/exports", of: list[0].id });
   };

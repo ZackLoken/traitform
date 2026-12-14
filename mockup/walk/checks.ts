@@ -8,9 +8,9 @@ import type { Seat, To } from "./window.ts";
 export interface Line { kind: string; where: string; name: string; wrong: string | null; how?: string }
 const PANE = new Set(PANES.map((x) => x.id));
 /** The page a program opens on. */
-const homeOf = (program: string): string => (program === "first" ? "projects" : "home/overview");
+const HOME = "home/overview";
 /** The address of a page or of a pane over the first page. */
-const addressOf = (seat: Seat, at: string): To => (PANE.has(at) ? { page: homeOf(seat.program), panes: [at] } : { page: at });
+const addressOf = (at: string): To => (PANE.has(at) ? { page: HOME, panes: [at] } : { page: at });
 
 /** The words of a cell with its braces filled, worked out from the file and not by the application. */
 function filled(cell: Cell, fills: Carrier["fills"]): string {
@@ -36,7 +36,7 @@ export async function cells(seat: Seat): Promise<Line[]> {
   for (const cell of CELLS.filter((c) => c.in === seat.program)) {
     const line = (wrong: string | null) => out.push({ kind: "cell", where: seat.program, name: cell.key, wrong });
     if (cell.nothing) {
-      await seat.go(addressOf(seat, cell.at));
+      await seat.go(addressOf(cell.at));
       const words = await seat.page.evaluate(wordsOfPage, PANE.has(cell.at) ? cell.at : null);
       const there = new RegExp(`\\b${cell.part.replace(/y$/, "(y|ie)")}s?\\b`, "i").exec(words);
       line(there ? `${cell.at} names it: ${there[0]}` : null);
@@ -64,7 +64,7 @@ export async function ways(seat: Seat): Promise<Line[]> {
   const out: Line[] = [];
   const line = (name: string, wrong: string | null) => out.push({ kind: "page", where: seat.program, name, wrong });
   const { page } = seat;
-  await seat.go({ page: homeOf(seat.program) });
+  await seat.go({ page: HOME });
   for (const row of PAGES.filter((x) => x.row === "yes" && seat.program !== "first")) {
     await page.locator("nav.places").getByRole("button", { name: row.place, exact: true }).click();
     await page.locator(".thin nav").getByRole("button", { name: new RegExp(`^${row.name}`) }).first().click();
@@ -73,15 +73,15 @@ export async function ways(seat: Seat): Promise<Line[]> {
     const on = (await page.locator(".thin nav [aria-current=page]").innerText()).split("\n")[0].trim();
     line(`${row.id} by the row`, at !== row.id ? `it led to ${at}` : on !== row.name ? `the row says ${on}` : null);
   }
-  for (const [id, name] of [["projects", "Projects"], ["home/files", "Files"], ["home/settings", "Settings"]].filter(([id]) => seat.program !== "first" || id === "projects")) {
-    await page.locator(".top").getByRole("button", { name: "Project", exact: true }).first().click();
+  for (const [id, name] of seat.program === "first" ? [] : [["views", "Saved views"], ["home/files", "Files"], ["home/settings", "Settings"]]) {
+    await page.locator(".top").getByRole("button", { name: "Institution", exact: true }).first().click();
     await page.getByRole("menu").getByRole("menuitem", { name, exact: true }).click();
     await seat.settle();
     const at = await seat.at();
-    line(`${id} by the project's name`, at === id ? null : `it led to ${at}`);
+    line(`${id} by the institution's name`, at === id ? null : `it led to ${at}`);
   }
   for (const pane of PANES.filter((x) => seat.program !== "first" || x.id === "help")) {
-    await seat.go({ page: homeOf(seat.program) });
+    await seat.go({ page: HOME });
     const button = page.locator(".top").getByRole("button", { name: new RegExp(`^${pane.name}`) });
     const shown = page.locator(pane.id === "search" ? "[role=dialog]" : `[data-pane="${pane.id}"]`);
     const key = { agent: "Control+j", help: "F1", search: "Control+k" }[pane.id];
@@ -104,7 +104,7 @@ export async function ways(seat: Seat): Promise<Line[]> {
 export async function byLink(seat: Seat, reached: Set<string>): Promise<Line[]> {
   const out: Line[] = [];
   const asked = new Set<string>();
-  const waits: To[] = PAGES.filter((x) => seat.program !== "first" ? x.row === "yes" || x.id === "projects" : x.id === "projects").map((x) => ({ page: x.id }));
+  const waits: To[] = PAGES.filter((x) => seat.program !== "first" ? x.row === "yes" || x.id === "views" : x.id === HOME).map((x) => ({ page: x.id }));
   if (seat.program !== "first") waits.push({ page: "home/overview", panes: ["notifications", "agent"] }, ...await seat.ask((p) => p.selections.slice(0, 1).map((x) => ({ page: "home/plant", of: x.plant }))));
   const come = async (to: To) => { await seat.go(to); for (const more of await seat.page.locator(".more").all()) await more.click(); };
   while (waits.length) {
@@ -131,8 +131,8 @@ export async function dialogs(seat: Seat): Promise<To[]> {
   const forms = new Set(await seat.page.evaluate(() => window.mockup.forms));
   const had = new Set<string>();
   const out: To[] = [];
-  const pages: To[] = seat.program === "first" ? [{ page: "projects" }] : PAGES.map((x) => ({ page: x.id }));
-  for (const to of [...pages, { page: homeOf(seat.program), panes: ["help"] }]) {
+  const pages: To[] = seat.program === "first" ? [{ page: HOME }] : PAGES.map((x) => ({ page: x.id }));
+  for (const to of [...pages, { page: HOME, panes: ["help"] }]) {
     await seat.go(to);
     const more = seat.page.getByRole("button", { name: "More actions", exact: true });
     if (await more.isVisible()) await more.click();
@@ -149,7 +149,7 @@ export async function dialogs(seat: Seat): Promise<To[]> {
 }
 /** Every page, with each thing it draws in a way of its own: one trait of each kind, one image of each scene, every orchard. */
 export async function views(seat: Seat): Promise<To[]> {
-  if (seat.program === "first") return [{ page: "projects" }, { page: "projects", panes: ["help"] }];
+  if (seat.program === "first") return [{ page: HOME }, { page: HOME, panes: ["help"] }];
   const kinds = await seat.ask((p) => {
     const one = <T, K>(all: T[], key: (x: T) => K) => [...new Map(all.map((x) => [key(x), x])).values()];
     const models = one(p.models, (m) => m.task);
@@ -259,8 +259,8 @@ export async function commands(seat: Seat, into: Map<string, Tried[]>): Promise<
   const spare = await seat.ask((p) => p.models.filter((m) => !m.inUse && m.record).slice(0, 1).map((m) => m.id));
   const keyed = await seat.ask((p) => { const s = p.subjects.find((x) => x.points?.length); const l = s && p.labelings.find((x) => x.subject === s.id); return l ? [{ of: `${l.capture}-${l.images[0] + 1}`, subject: l.subject }] : []; });
   const mixed = await seat.ask((p) => p.traits.filter((t) => ["box", "polygon"].every((x) => p.labelings.some((l) => l.subject === t.subject && l.shape === x && l.completed))).slice(0, 1).map((t) => t.id));
-  const usual: Stand[] = (none ? ["projects"] : PAGES.map((x) => x.id)).map((x) => ({ to: { page: x } }));
-  for (const x of none ? ["help"] : ["agent", "notifications", "help"]) usual.push({ to: { page: homeOf(seat.program), panes: [x] } });
+  const usual: Stand[] = (none ? [HOME] : PAGES.map((x) => x.id)).map((x) => ({ to: { page: x } }));
+  for (const x of none ? ["help"] : ["agent", "notifications", "help"]) usual.push({ to: { page: HOME, panes: [x] } });
   const rarer: Stand[] = none ? [] : [
     ...(await views(seat)).map((to) => ({ to })), ...special.map((x) => ({ to: { page: "annotate/image", ...x } })), { to: { page: "annotate/cloud" }, first: "Exclude" }, ...special.slice(0, 1).map((x) => ({ to: { page: "annotate/image", ...x }, first: "Next flag" })), ...special.slice(2, 3).map((x) => ({ to: { page: "annotate/image", ...x }, two: true })), ...spare.map((of) => ({ to: { page: "training/model", of } })),
     ...keyed.map((x) => ({ to: { page: "annotate/image", ...x }, first: "Point" })), ...special.slice(3, 4).map((x) => ({ to: { page: "annotate/image", ...x }, first: "Polygon" })), ...mixed.map((of) => ({ to: { page: "training/new", of } })),

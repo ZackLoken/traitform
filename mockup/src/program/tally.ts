@@ -141,8 +141,9 @@ export function foundIn(p: Program, inference: string): { images: number; shapes
 export function historyOf(p: Program): Deed[] {
   const all: Omit<Deed, "id">[] = [];
   const add = (on: Day, by: string, what: string, of: Deed["of"]) => all.push({ on, by, what, of });
-  if (p.open && !p.plants.length) add(TODAY, p.me ?? "", "Project created", null);
-  else if (p.open) add(p.labelings[0] ? "2025-11-17" : TODAY, p.people[0].id, "Created the project", ref("project", p.open));
+  if (p.institution && !p.plants.length) add(TODAY, p.me ?? "", "Institution named", null);
+  else if (p.institution) add(p.labelings[0] ? "2025-11-17" : TODAY, p.people[0].id, "Named the institution", ref("institution", "institution"));
+  for (const v of p.views) add(v.on, v.by, "Saved the view", ref("view", v.id));
   for (const d of p.datasets) add(d.read, p.people[0].id, "Imported", ref("dataset", d.id));
   for (const t of p.traits) if (t.confirmed) add(t.confirmed.on, t.confirmed.by, "Confirmed", ref("trait", t.id));
   for (const m of p.methods) add(m.made.on, m.made.by, m.version > 1 ? "Edited the method of" : "Set the method of", ref("trait", m.trait));

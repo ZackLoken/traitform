@@ -1,4 +1,4 @@
-import { day, later, TODAY } from "./dates";
+import { day } from "./dates";
 import { cropOf } from "./field";
 import { imageId, plantsOn } from "./images";
 import { index } from "./look-up";
@@ -6,7 +6,7 @@ import { methodOf, traitsOf } from "./meaning";
 import type { Names } from "./names";
 import { madeOf, resultOf } from "./results";
 import type { Capture, Dataset, Export, ImageNote, Photo, Program, Raster } from "./types";
-import { ref } from "./types";
+import { NO_VIEW, ref } from "./types";
 import { largeProgram, seasonVisits } from "./work";
 
 /** The large program with a fault put in for every state that is in trouble. */
@@ -21,9 +21,8 @@ const changed = <T extends { id: string }>(all: T[], id: string, more: Partial<T
 export function troubledProgram(names: Names, photos: Photo[]): Program {
   const large = largeProgram(names, photos);
   const p: Program = { ...large, id: "trouble", notes: new Map(large.notes), excluded: new Map(large.excluded) };
-  for (const key of ["projects", "people", "databases", "crops", "orchards", "families", "accessions", "plants", "cameras", "datasets", "captures", "flights", "rasters", "samples", "subjects", "traits", "methods", "labelings", "proposals", "flags", "runs", "sweeps", "models", "inferences", "evaluations", "references", "exports", "selections", "capturePlans", "agentPlans", "instructions", "chats", "files"] as const)
+  for (const key of ["views", "people", "databases", "crops", "orchards", "families", "accessions", "plants", "cameras", "datasets", "captures", "flights", "rasters", "samples", "subjects", "traits", "methods", "labelings", "proposals", "flags", "runs", "sweeps", "models", "inferences", "evaluations", "references", "exports", "selections", "capturePlans", "agentPlans", "instructions", "chats", "files"] as const)
     Object.assign(p, { [key]: [...large[key]] });
-  p.projects[0] = { ...p.projects[0], name: names.sites.trouble };
   inTheSystems(p, names);
   onTheGround(p, names);
   inTheImages(p);
@@ -32,18 +31,18 @@ export function troubledProgram(names: Names, photos: Photo[]): Program {
   return { ...p };
 }
 
-/** The other projects, the plant databases, the field app, the people and this computer. */
+/** The saved views, the plant databases, the field app, the people and this computer. */
 function inTheSystems(p: Program, names: Names): void {
-  p.projects[1] = { ...p.projects[1], state: "no drive", place: "Field drive" };
-  p.projects[2] = { ...p.projects[2], state: "gone" };
-  p.projects[3] = { ...p.projects[3], state: "elsewhere", by: names.people[4][0] };
-  p.projects.push({ ...p.projects[0], id: "other6", place: "Field drive", images: 640, opened: later(TODAY, -201) });
   changed(p.databases, "db2", { answers: false, read: "2026-11-09" });
   if (p.app) p.app = { ...p.app, signedIn: false };
   p.people[0] = { ...p.people[0], maySend: false };
   p.people.push({ id: "p6", name: names.namesake[0], team: names.namesake[1], maySend: true });
   p.crops.push(cropOf(names.lostCrop, "db2", true));
   changed(p.crops, names.lostCrop.id, { found: false });
+  p.views.push(
+    { ...p.views[2], id: `view${p.views.length + 1}`, by: "p6", on: "2026-09-21" },
+    { id: `view${p.views.length + 2}`, name: names.lostCrop.name, selected: { ...NO_VIEW, crops: [names.lostCrop.id] }, by: "p1", on: "2026-06-30" },
+  );
   p.agentReady = false;
   p.system = { gpu: null, memory: 8, used: 7.6, disk: 512, diskLeft: 3 };
   p.fixed = [{ text: "Lab drive not connected", on: "2026-11-11", of: ref("dataset", (p.datasets.find((d) => d.state === "here") as Dataset).id) }];

@@ -7,17 +7,17 @@ import type { Seat } from "./window.ts";
 
 /** A step with nothing to do is one nothing walks yet, and the path ends there. */
 type Step = [name: string, doing: ((at: At) => Promise<void>) | null];
-interface At { me: Person; seat: Seat; place: (name: string) => Promise<void>; row: (name: string) => Promise<void>; /** Open Files, Settings or the projects from the project's name. */ menu: (name: string) => Promise<void> }
+interface At { me: Person; seat: Seat; place: (name: string) => Promise<void>; row: (name: string) => Promise<void>; /** Open Files, Settings or the saved views from the institution's name. */ menu: (name: string) => Promise<void> }
 interface Path { program: string; steps: Step[] }
 
 /** Where the window is. */
 const now = (seat: Seat) => seat.page.evaluate(() => window.mockup.app.getState().here);
 /** How many of a kind of thing the program holds. */
 const count = (seat: Seat, what: "orchards" | "plants" | "captures" | "traits" | "subjects" | "references" | "proposals" | "databases" | "methods" | "exports" | "selections" | "evaluations" | "inferences"): Promise<number> => seat.page.evaluate((x) => window.mockup.app.getState().program[x].length, what);
-const begin: Step = ["a new project", async ({ me, seat }) => {
-  await me.open({ page: "projects" });
-  await me.give("New project"); await me.type("Name", "Hedgerow trial"); await me.type("What is your name?", "Nora Lind"); await me.finish();
-  me.holds("the project is not open", (await now(seat)).page === "home/overview");
+const begin: Step = ["the institution named", async ({ me, seat }) => {
+  await me.open({ page: "home/overview" });
+  await me.give("Name institution"); await me.type("Name", "Hedgerow Station"); await me.type("What is your name?", "Nora Lind"); await me.finish();
+  me.holds("the institution is not named", (await now(seat)).page === "home/overview" && await seat.ask((p) => p.institution?.name) === "Hedgerow Station");
 }];
 const orchard: Step = ["an orchard typed as rows by plants", async ({ me, seat, row }) => {
   await row("Orchards");
@@ -292,12 +292,12 @@ const WALKS: Path[] = [
     }],
   ] },
   { program: "trouble", steps: [
-    ["the project opened after two days away", async ({ me, seat }) => {
-      await me.open({ page: "projects" });
+    ["a saved view opened after two days away", async ({ me, seat }) => {
+      await me.open({ page: "views" });
       const day = await seat.ask((p) => p.today);
       for (let i = 0; i < 2; i += 1) { await seat.page.click('[data-push=day], .strip :text("2026")'); await seat.settle(); }
       me.holds("no day went by", await seat.ask((p) => p.today) > day);
-      await me.click(".project"); me.holds("it did not open", (await now(seat)).page === "home/overview");
+      await me.click(".view-card"); me.holds("it did not open", (await now(seat)).page === "home/overview");
     }],
     ["what finished, what stopped and what waits", async ({ me }) => { await me.give("Notifications"); await me.see(/\d+ problems/); }],
     ["a drive plugged in again, and all it held up clear", async ({ me, seat, row }) => {
@@ -335,7 +335,7 @@ export async function paths(seat: Seat): Promise<Line[]> {
     const at: At = {
       seat, me: person(seat),
       place: async (name) => { await page.locator("nav.places").getByRole("button", { name, exact: true }).click(); await settle(); },
-      menu: async (name) => { await page.click('.top [aria-label="Project"]'); await page.getByRole("menuitem", { name, exact: true }).click(); await settle(); },
+      menu: async (name) => { await page.click('.top [aria-label="Institution"]'); await page.getByRole("menuitem", { name, exact: true }).click(); await settle(); },
       row: async (name) => { await page.locator(".thin nav").getByRole("button", { name: new RegExp(`^${name}`) }).first().click(); await settle(); },
     };
     for (const [name, doing] of path.steps) {

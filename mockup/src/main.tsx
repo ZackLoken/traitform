@@ -31,7 +31,7 @@ function sayings(again = false): Record<string, string[]> {
   const { program, here } = useApp.getState();
   const p = again ? afresh(program) : program;
   const own: Here = { ...here, ...NO_VIEW, of: undefined, at: undefined, subject: undefined, by: undefined, find: undefined, ask: undefined, about: undefined };
-  return Object.fromEntries(PAGES.filter((x) => x.id !== "compare").map((x) => { const to = settled({ ...own, page: x.id }, p); return [x.id, to.page === x.id ? statesOn(p, to).map((s) => `${wordsOf(s)} ${s.on?.id ?? ""}`) : []]; }).concat(p.open ? [["notifications", statesOn(p, own, "notifications").map(wordsOf)]] : []));
+  return Object.fromEntries(PAGES.filter((x) => x.id !== "compare").map((x) => { const to = settled({ ...own, page: x.id }, p); return [x.id, to.page === x.id ? statesOn(p, to).map((s) => `${wordsOf(s)} ${s.on?.id ?? ""}`) : []]; }).concat(p.institution ? [["notifications", statesOn(p, own, "notifications").map(wordsOf)]] : []));
 }
 
 /** Read the names and photographs, then start the application. */

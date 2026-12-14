@@ -57,7 +57,7 @@ function Line({ deep, menu }: { deep: Deep; menu: boolean }) {
   const own = onPlace(p, here);
   const one = (here.farms.length || here.orchards.length) && own.length === 1 ? own[0] : undefined;
   const x = deep.plant ? index(p).plant.get(deep.plant) : undefined;
-  const steps: [string, () => void][] = [[p.institution, () => placeOnly({ farms: [], orchards: [] })]];
+  const steps: [string, () => void][] = [[p.institution?.name ?? "", () => placeOnly({ farms: [], orchards: [] })]];
   if (farms.length) steps.push([farms.length <= 2 ? farms.map((f) => nameOf(p, ref("farm", f))).join(" and ") : `${count(farms.length)} farms`, () => placeOnly({ farms, orchards: [] })]);
   if (one) steps.push([orchardName(p, one.id), () => { useDeep.setState({ plant: undefined, image: undefined }); go({ page: "home/orchard", of: one.id, farms: [], orchards: [one.id] }); }]);
   else if (!here.farms.length && here.orchards.length > 1) steps.push([here.orchards.length <= 2 ? here.orchards.map((o) => orchardName(p, o)).join(" and ") : `${count(here.orchards.length)} orchards`, () => placeOnly({ farms: [], orchards: here.orchards })]);
@@ -89,8 +89,8 @@ function PageMenu({ byPage = false }: { byPage?: boolean }) {
     <Menu label="Page" className="chip on" face={<>{byPage ? pageRow(here.page).name : tabName(p, here)}<ChevronDown className="i" /></>}>
       {(close) => (
         <>
-          <MenuItem name={pageRow("projects").name} checked={here.page === "projects"} onPick={() => { close(); go({ page: "projects" }); }} />
-          {p.open && PLACES.map((place) => [<div key={place} className="menu-head">{place}</div>, ...pagesOf(place).map((id) => <MenuItem key={id} name={pageRow(id).name} checked={here.page === id} onPick={() => { close(); go({ page: id }); }} />)])}
+          {p.institution && <MenuItem name={pageRow("views").name} checked={here.page === "views"} onPick={() => { close(); go({ page: "views" }); }} />}
+          {p.institution && PLACES.map((place) => [<div key={place} className="menu-head">{place}</div>, ...pagesOf(place).map((id) => <MenuItem key={id} name={pageRow(id).name} checked={here.page === id} onPick={() => { close(); go({ page: id }); }} />)])}
         </>
       )}
     </Menu>

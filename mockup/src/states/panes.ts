@@ -17,5 +17,5 @@ export const agent = (p: Program): State[] => [
 export const help = (p: Program): State[] => [
   ...when(p.reports.length > 1, "Problem report/many", { n: p.reports.length }),
   ...p.reports.flatMap((r) => [st("Problem report/one", { date: day(r.on) }, { on: ref("report", r.id), title: true }), ...when(r.saved, "Problem report/changed", { date: day(r.saved ?? r.on) }, { on: ref("report", r.id) })]),
-  ...when(p.open, "Window layout/changed", {}, { on: ref("page", "layout") }),
+  ...when(!!p.institution, "Window layout/changed", {}, { on: ref("page", "layout") }),
 ];

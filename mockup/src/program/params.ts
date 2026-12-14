@@ -26,7 +26,7 @@ export interface Choice {
   id: string; name: string; why: string; main: boolean; given: string; now: string; value: string; /** What is suggested, in words. */ was: string;
   ways: Way[]; /** Several ways can be taken at once. */ many?: boolean; /** A number can be typed, in this unit. */ unit?: string;
   /** Why it cannot be taken. */ bad: string | null;
-  /** The data its value comes from, where it comes from data: a thing of the project, or words for one outside it such as this computer. */ from?: Ref | string;
+  /** The data its value comes from, where it comes from data: a thing of the program, or words for one outside it such as this computer. */ from?: Ref | string;
   /** Who set it otherwise than suggested, and when. */ set?: { by: string; on: Day };
 }
 /** What a person chose otherwise than was suggested, by the choice's id. */

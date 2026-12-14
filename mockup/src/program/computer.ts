@@ -4,22 +4,21 @@ import { type Day, day, later } from "./dates";
 import { cameraOf, datasetOf, imageAt, imageId } from "./images";
 import { shapesOn } from "./shapes";
 import { cropOn, grows, index, methodNow } from "./look-up";
-import { methodOf, subjectsOf, traitsOf } from "./meaning";
-import type { Names } from "./names";
+import { methodOf } from "./meaning";
 import { seedOf, spread } from "./rand";
 import { byPlot, newAccessions, newOrchard, waiting } from "./grow";
 import { nameOf, orchardName, withCrop } from "./things";
 import type { Capture, Orchard, Plant, Program, Raster, Ref, Scene, Trait } from "./types";
 import { ref } from "./types";
 
-/** What a made-up computer, a field app and other projects hold, what is found in each, and what taking it in adds to the program. */
+/** What a made-up computer and a field app hold, what is found in each, and what taking it in adds to the program. */
 
 /** Something the files do not say. One with no answer yet has to be answered. One with nothing to choose from is typed. */
 export interface Question { id: string; name: string; all?: { id: string; name: string }[]; given?: string; note?: string; when?: (a: Answers) => boolean }
 export interface FoundLine { words: string; n?: number; wrong?: boolean }
 export type Answers = Record<string, string>;
 export interface Offer {
-  id: string; name: string; folder: boolean; about: string; from: "computer" | "app" | "project";
+  id: string; name: string; folder: boolean; about: string; from: "computer" | "app";
   /** The pages it is looked for on first. */
   on: string[];
   finds: FoundLine[]; asks: Question[];
@@ -158,14 +157,14 @@ function labelsOver(p: Program): Offer[] {
   const s = l && index(p).subject.get(l.subject);
   if (!l || !c || !s) return [];
   const images = l.images.slice(0, Math.min(20, l.completed));
-  const inProject = images.reduce((n, i) => n + shapesOn(p, c, imageAt(p, c, i), s).labels.length, 0);
-  const unsure = Math.round(inProject * 0.04);
-  const projectOnly = Math.round(inProject * 0.05);
-  const same = inProject - unsure - projectOnly;
-  const fileOnly = Math.round(inProject * 0.07);
+  const here = images.reduce((n, i) => n + shapesOn(p, c, imageAt(p, c, i), s).labels.length, 0);
+  const unsure = Math.round(here * 0.04);
+  const hereOnly = Math.round(here * 0.05);
+  const same = here - unsure - hereOnly;
+  const fileOnly = Math.round(here * 0.07);
   return [{
     id: "labels-over", name: "labels-reviewed.json", folder: false, about: "COCO, over labels already here", from: "computer", on: ["annotate/labels"],
-    finds: [{ words: `images of ${nameOf(p, ref("labeling", l.id))}`, n: images.length }, { words: "items in the file", n: same + unsure + fileOnly }, { words: "items in the project", n: inProject }, { words: "items the same in both, kept as one label with the polygon", n: same }, { words: "items only in the file, to review", n: fileOnly, wrong: true }, { words: "items only in the project, kept", n: projectOnly }, { words: "pairs not sure, to review", n: unsure, wrong: true }], asks: [],
+    finds: [{ words: `images of ${nameOf(p, ref("labeling", l.id))}`, n: images.length }, { words: "items in the file", n: same + unsure + fileOnly }, { words: "items here", n: here }, { words: "items the same in both, kept as one label with the polygon", n: same }, { words: "items only in the file, to review", n: fileOnly, wrong: true }, { words: "items only here, kept", n: hereOnly }, { words: "pairs not sure, to review", n: unsure, wrong: true }], asks: [],
     take: () => ({
       more: { labelings: p.labelings.map((x) => (x.id === l.id ? { ...x, versions: [...x.versions, { n: x.versions.length + 1, by: p.me ?? "", on: p.today, changed: same }] } : x)), proposals: [...p.proposals, { id: `q${p.proposals.length + 1}`, subject: s.id, capture: c.id, images, by: p.me ?? "", on: p.today, fresh: true }] },
       of: ref("labeling", l.id), to: { page: "annotate/queue", find: "Proposals" },
@@ -237,28 +236,6 @@ function models(p: Program): Offer[] {
   });
 }
 
-/** What other projects on this computer can lend: their traits, with what is labeled for them. */
-function fromProjects(p: Program, names: Names): Offer[] {
-  const subjects = subjectsOf(names.smallSubjects);
-  const lent = traitsOf(names.smallTraits, subjects, p.me ?? "", p.today, false);
-  const crop = names.crops.find((c) => c.id === lent[0]?.crop);
-  return p.projects.filter((x) => x.id !== p.open && x.state === "here" && crop && x.crops.includes(crop.name)).map((x): Offer => {
-    const fresh = lent.map((t) => ({ ...t, id: `${t.id}-from`, subject: t.subject && `${t.subject}-from`, value: t.value && `${t.value}-from`, confirmed: null }));
-    const own = p.subjects.some((s) => s.id === `${subjects[0].id}-from`);
-    return {
-      id: x.id, name: x.name, folder: true, about: `${lent.length} traits, ${subjects.length} subjects`, from: "project", on: ["home/traits", "annotate/subjects"], why: own ? "Its traits are imported" : undefined,
-      finds: [{ words: "traits", n: lent.length }, { words: fresh.map((t) => t.name).join(", ") }, { words: "subjects with classes and keys", n: subjects.length }, { words: "Traits not confirmed here yet" }], asks: [],
-      take: () => ({
-        more: {
-          crops: p.crops.some((c) => c.id === crop?.id) || !crop ? p.crops : [...p.crops, { ...crop, database: null, inApp: false, found: true }],
-          subjects: [...p.subjects, ...subjects.map((s) => ({ ...s, id: `${s.id}-from`, values: s.values.map((v) => ({ ...v, id: `${v.id}-from` })) }))], traits: [...p.traits, ...fresh],
-          methods: [...p.methods, ...fresh.map((t, i) => methodOf(t, names.smallTraits[i], [], subjects, null, 1, { by: p.me ?? "", on: p.today }))],
-        }, of: ref("trait", fresh[0].id), to: { page: "home/traits", of: fresh[0].id },
-      }),
-    };
-  });
-}
-
 /** A text file of field notes on the computer to import. */
 const notesFile = (p: Program): Offer => ({
   id: "notes", name: "Field notes, October.txt", folder: false, about: "6 KB", from: "computer", on: ["home/files"], finds: [{ words: "text file", n: 1 }], asks: [],
@@ -266,7 +243,7 @@ const notesFile = (p: Program): Offer => ({
 });
 
 /** Everything there is to take in, what a page's own comes first. */
-export function offersFor(p: Program, names: Names, page: string): Offer[] {
-  const all = [photographs(p), flight(p), ...plantsTable(p), ...positions(p), ...labelsFile(p), ...labelsOver(p), measurements(p), ...models(p), notesFile(p), ...fromApp(p), ...fromProjects(p, names)];
+export function offersFor(p: Program, page: string): Offer[] {
+  const all = [photographs(p), flight(p), ...plantsTable(p), ...positions(p), ...labelsFile(p), ...labelsOver(p), measurements(p), ...models(p), notesFile(p), ...fromApp(p)];
   return all.map((x, i) => ({ x, i })).sort((a, b) => +b.x.on.includes(page) - +a.x.on.includes(page) || a.i - b.i).map(({ x }) => x);
 }

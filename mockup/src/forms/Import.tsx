@@ -2,17 +2,17 @@
 import { useMemo, useState } from "react";
 
 import { act } from "../app/act";
-import { go, namesNow } from "../app/store";
+import { go } from "../app/store";
 import { type Answers, offersFor } from "../program";
 import { useAll } from "../pages/kit";
 import { Asks, Finder, Form, Text, Ways } from "../ui/Form";
 import { count } from "../words";
 
-type From = "computer" | "app" | "project";
+type From = "computer" | "app";
 /** Take things into the program: where from, which, what was found in it, and what its files do not say. */
 export function Import() {
   const { p, here } = useAll();
-  const offers = useMemo(() => offersFor(p, namesNow(), here.page), [p, here.page]);
+  const offers = useMemo(() => offersFor(p, here.page), [p, here.page]);
   const [from, setFrom] = useState<From>("computer");
   const [id, setId] = useState<string>();
   const [said, setSaid] = useState<Answers>({});
@@ -23,12 +23,12 @@ export function Import() {
   const open = asks.find((q) => !answers[q.id]?.trim());
   const why = !one ? "Select what to import first" : (one.why ?? (open ? `Say this first: ${open.name.toLowerCase()}` : null));
   const take = () => { if (!one) return; const got = one.take(answers); act("Imported", got.of, () => got.more); go(got.to); };
-  const places = [{ id: "computer" as const, name: "This computer" }, ...(p.app ? [{ id: "app" as const, name: "The field app", why: !p.app.signedIn ? "Sign in to the field app first" : offers.some((x) => x.from === "app") ? null : "No new images in the field app" }] : []), ...(offers.some((x) => x.from === "project") ? [{ id: "project" as const, name: "Another project" }] : [])];
+  const places = [{ id: "computer" as const, name: "This computer" }, ...(p.app ? [{ id: "app" as const, name: "The field app", why: !p.app.signedIn ? "Sign in to the field app first" : offers.some((x) => x.from === "app") ? null : "No new images in the field app" }] : [])];
   return (
     <Form title="Import" onMain={take} why={why} wide={780}>
       {places.length > 1 && <Ways name="From" all={places} value={from} onPick={(x) => { setFrom(x); setId(offers.find((y) => y.from === x && x === "app")?.id); }} />}
       <div className="half">
-        <Finder name={from === "computer" ? "Folders and files" : from === "app" ? "New images" : "Projects"} where={from === "computer" ? "This computer, Downloads" : ""} all={own} value={id} onPick={setId} />
+        <Finder name={from === "computer" ? "Folders and files" : "New images"} where={from === "computer" ? "This computer, Downloads" : ""} all={own} value={id} onPick={setId} />
         <div className="found" data-found={one?.id}>
           {one ? (
             <>

@@ -1,7 +1,7 @@
 import { inRow, PAGES, pageRow } from "../design";
 import { index, type Program, imageOf, yearsMeasured, yearsOf } from "../program";
 import { cloudInHand, firstImage, viewOf } from "../states";
-import type { Here } from "./here";
+import { type Here, HOME } from "./here";
 
 /** How layout A gets to a page: its place on top, and the row under it. */
 
@@ -30,7 +30,7 @@ const ONE: Record<string, (p: Program, of: string) => string | undefined> = {
 };
 /** An address as this program can show it. Where there is nothing for a page to be of, it is the page that lists such things. */
 export function settled(here: Here, p: Program): Here {
-  if (!p.open && here.page !== "projects") return { ...here, page: "projects", of: undefined, at: undefined };
+  if (!p.institution && here.page !== HOME) return { ...here, page: HOME, of: undefined, at: undefined };
   if (here.page === "annotate/image") { const of = here.of ?? firstImage(p, viewOf(p, here)); return { ...here, of: imageOf(p, of ?? "")?.id ?? of }; }
   if (here.page === "annotate/cloud" && !here.of) return { ...here, of: cloudInHand(p, here, viewOf(p, here))?.id };
   const one = ONE[here.page];
@@ -41,7 +41,7 @@ export function settled(here: Here, p: Program): Here {
 
 /** The one command a page is there to do, drawn last and in green. */
 export const MAIN: Record<string, string> = {
-  projects: "New project", "home/overview": "Import", "home/orchards": "Import", "home/orchard": "Plan capture", "home/plant": "Show in orchard", "home/images": "Import", "home/traits": "Confirm", "home/trait": "Confirm", "home/reference": "Import",
+  views: "Save view", "home/overview": "Import", "home/orchards": "Import", "home/orchard": "Plan capture", "home/plant": "Show in orchard", "home/images": "Import", "home/traits": "Confirm", "home/trait": "Confirm", "home/reference": "Import",
   "home/capture": "Plan capture", "home/plan": "Ask Agent", "home/settings": "Connect", "annotate/image": "Complete", "annotate/cloud": "Accept", "annotate/queue": "Review", "annotate/subjects": "Add subject", "annotate/labels": "Label",
   "training/runs": "New training run", "training/run": "New training run", "training/new": "Start training", "training/models": "New training run", "training/model": "Run inference", "inference/runs": "Run inference", "inference/new": "Run inference", "inference/predictions": "Review",
   "results/traits": "Export", "results/trait": "Export", "results/evaluation": "Analyze errors", "results/selections": "Export", "results/exports": "Export",

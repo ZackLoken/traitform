@@ -5,21 +5,20 @@ import { cameraOf, captureOf, datasetOf } from "./images";
 import { methodOf, subjectsOf, traitsOf } from "./meaning";
 import type { Names } from "./names";
 import type { Capture, Labeling, Person, Program, ProgramId, Subject } from "./types";
-import { ref } from "./types";
+import { NO_VIEW, ref } from "./types";
 
 /** The program with nothing in it yet, and the small one. */
 
 export const people = (named: [string, string][]): Person[] =>
   named.map(([name, team], i) => ({ id: `p${i + 1}`, name, team, maySend: true }));
 
-/** A program with nothing in it yet; `first` has no project either. */
+/** A program with nothing in it yet; `first` has no institution named and no person either. */
 export function emptyProgram(id: ProgramId, names: Names): Program {
   const first = id === "first";
   return {
-    id, today: TODAY, me: first ? null : "p1", open: first ? null : "here",
-    projects: first ? [] : [{ id: "here", name: names.sites[id], place: "This computer", crops: [], orchards: 0, images: 0, opened: TODAY, state: "here" }],
+    id, today: TODAY, me: first ? null : "p1",
     people: first ? [] : people([names.soleUser]), databases: [], app: null,
-    institution: names.institution, farms: [], views: [],
+    institution: first ? null : { name: names.institution, place: "This computer" }, farms: [], views: [],
     crops: [], orchards: [], families: [], accessions: [], plants: [],
     cameras: [], datasets: [], captures: [], flights: [], rasters: [], samples: [], notes: new Map(), photos: new Map(),
     subjects: [], traits: [], methods: [], labelings: [], proposals: [], flags: [],
@@ -48,6 +47,8 @@ export function smallProgram(names: Names): Program {
   const on = "2026-07-21";
   // Made up for the mockup: how many leaf images are completed so far.
   const leavesDone = 560;
+  // Made up for the mockup: how many accessions the small program's one saved view picks.
+  const keep = 12;
   const named = names.crops.find((c) => c.id === names.smallTraits[0].crop);
   if (!named) throw new Error("The small program's traits are of a crop that has no name");
   const field = plantField(names, [cropOf(named, null, false)], [{
@@ -63,7 +64,8 @@ export function smallProgram(names: Names): Program {
   }, 0);
   const p: Program = {
     ...base, ...field, farms: farmsOf(names.farms.small), subjects, traits, captures: [c],
-    projects: [{ ...base.projects[0], crops: [named.name], orchards: 1, images: c.count, yearStarts: SEASON, units: "metric" }],
+    institution: { name: names.institution, place: "This computer", yearStarts: SEASON, units: "metric" },
+    views: [{ id: "view1", name: names.smallView, selected: { ...NO_VIEW, accessions: field.accessions.slice(0, keep).map((a) => a.id) }, by: "p1", on: "2026-08-04" }],
     cameras: [cameraOf("k1", names.cameras.phone, [3200, 2400])],
     datasets: [datasetOf("d1", names.datasets.small[0], "This computer", [named.id], later(on, 1))],
     methods: traits.map((t, i) => methodOf(t, names.smallTraits[i], [], subjects, null, 1, { by: "p1", on: "2026-07-14" })),

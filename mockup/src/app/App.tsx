@@ -1,10 +1,10 @@
 /** The application's window: the mockup's switches, the top bar, the place's row, the page and the panes. */
-import { ChevronDown, Files, FolderKanban, Settings, UserRound } from "lucide-react";
+import { ChevronDown, Files, Library, Settings, UserRound } from "lucide-react";
 import { useLayoutEffect } from "react";
 
 import { type Command as Act, type CommandName, COMMANDS } from "../commands/registry";
 import { pageRow } from "../design";
-import { day, nameOf, personName, ref, shared } from "../program";
+import { day, nameOf, personName, type Program, ref, shared } from "../program";
 import { Page } from "../pages";
 import { problemsOf, viewOf, queueInView } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
@@ -18,17 +18,17 @@ import { Search } from "./Search";
 import { Acts } from "./Acts";
 import { Tabbed, TreeSide } from "./Tree";
 import { FieldFirst } from "./FieldFirst";
-import { addPerson, change, go, setMe, turn, useApp } from "./store";
+import { addPerson, ask, change, go, setMe, turn, useApp } from "./store";
 import { agentLeft, agentNext } from "./agent";
 import { later, nextDay } from "./work";
 import { Asked } from "../forms";
-import { ViewMenu, ViewLine } from "./View";
+import { sayView, ViewMenu, ViewLine, viewShown } from "./View";
 
 /** What the mockup pushes on by hand: the agent's side of the conversation, and the day. */
 function Pushes() {
   const p = useApp((s) => s.program);
   const left = agentLeft(p, useApp((s) => s.stepped));
-  const why = !p.open ? "No project is open" : !p.agentReady ? "Agent is not set up on this computer" : !left ? "Completed" : undefined;
+  const why = !p.institution ? "Name the institution first" : !p.agentReady ? "Agent is not set up on this computer" : !left ? "Completed" : undefined;
   return (
     <>
       <button type="button" className="strip-pick" data-push="agent" aria-disabled={why ? true : undefined} data-tip={why ? "Next step of Agent" : undefined} data-why={why} onClick={() => { if (!why) agentNext(); }}>Next step of Agent</button>
@@ -90,12 +90,32 @@ function Person() {
   );
 }
 
-/** The top bar: the project, the scope, the places, what is going on, undo and redo, search and the panes. */
+/** The institution's menu: its saved views, each of which puts its picks in view, Save view, and the institution's files and settings. */
+function InstitutionMenu({ p, here, name }: { p: Program; here: Here; name: string }) {
+  const shown = viewShown(p, here);
+  const whole = viewOf(p, here).whole;
+  const Keep = COMMANDS["Save view"].icon;
+  return (
+    <Menu label="Institution" className="name institution" face={<>{name}<ChevronDown className="i" /></>}>
+      {(close) => (
+        <>
+          <MenuItem name={pageRow("views").name} icon={<Library className="i" />} onPick={() => { close(); go({ page: "views" }); }} />
+          {p.views.map((x) => <MenuItem key={x.id} name={x.name} note={sayView(p, x.selected)} checked={x === shown} onPick={() => { close(); turn(x.selected); }} />)}
+          <MenuItem name="Save view" icon={<Keep className="i" />} why={whole ? "Select what to keep in view first" : null} onPick={() => { close(); ask("Save view"); }} />
+          <MenuItem name="Files" icon={<Files className="i" />} onPick={() => { close(); go({ page: "home/files" }); }} />
+          <MenuItem name="Settings" icon={<Settings className="i" />} onPick={() => { close(); go({ page: "home/settings" }); }} />
+        </>
+      )}
+    </Menu>
+  );
+}
+
+/** The top bar: the institution, the view, the places, what is going on, undo and redo, search and the panes. */
 function TopBar() {
   const p = useApp((s) => s.program);
   const here = useApp((s) => s.here);
   const last = useApp((s) => s.last);
-  const project = p.projects.find((x) => x.id === p.open);
+  const named = p.institution?.name;
   const place = here.page === "compare" ? "" : placeOf(here.page);
   const news = p.events.filter((e) => e.isNew).length;
   const wrong = problemsOf(p).length;
@@ -103,29 +123,21 @@ function TopBar() {
   return (
     <div className="top">
       <div className="side">
-        <button type="button" className="logo" aria-label="Projects" data-tip="Projects" data-to="projects" onClick={() => go({ page: "projects" })}><img src="/assets/WHITE_SI_logo_CIRCLEONLY.png" alt="" /></button>
-        <Menu label="Project" className="name" face={<>{project?.name ?? "No project"}<ChevronDown className="i" /></>}>
-          {(close) => (
-            <>
-              <MenuItem name="Projects" icon={<FolderKanban className="i" />} onPick={() => { close(); go({ page: "projects" }); }} />
-              {project && <MenuItem name="Files" icon={<Files className="i" />} onPick={() => { close(); go({ page: "home/files" }); }} />}
-              {project && <MenuItem name="Settings" icon={<Settings className="i" />} onPick={() => { close(); go({ page: "home/settings" }); }} />}
-            </>
-          )}
-        </Menu>
+        <button type="button" className="logo" aria-label={pageRow("views").name} aria-disabled={named ? undefined : true} data-why={named ? undefined : "Name the institution first"} data-tip={pageRow("views").name} data-to="views" onClick={() => { if (named) go({ page: "views" }); }}><img src="/assets/WHITE_SI_logo_CIRCLEONLY.png" alt="" /></button>
+        {named && <InstitutionMenu p={p} here={here} name={named} />}
         {here.layout === "A" && <ViewLine />}
       </div>
       {here.layout === "A" && <nav className="places" aria-label="Places">
-        {!project && PLACES.map((x) => <button type="button" key={x} className="place" aria-disabled data-why="Open a project first" data-tip={x}>{x}</button>)}
-        {project && PLACES.map((x) => <button type="button" key={x} aria-current={x === place ? "page" : undefined} className={`place ${x === place ? "on" : ""}`} onClick={() => go(last[x] ?? { page: pagesOf(x)[0] })}>{x}</button>)}
+        {!named && PLACES.map((x) => <button type="button" key={x} className="place" aria-disabled data-why="Name the institution first" data-tip={x}>{x}</button>)}
+        {named && PLACES.map((x) => <button type="button" key={x} aria-current={x === place ? "page" : undefined} className={`place ${x === place ? "on" : ""}`} onClick={() => go(last[x] ?? { page: pagesOf(x)[0] })}>{x}</button>)}
       </nav>}
       {here.layout !== "A" && <span className="grow" />}
       <div className="side end">
-        {project && <Running />}
-        {project && <span className="undo-redo"><Command name="Undo" look="icon" /><Command name="Redo" look="icon" /></span>}
-        {project && <button type="button" className="search" aria-label="Search" data-command="Search" data-tip={`Search  ${keysOf("Search")}`} onClick={() => turn({ search: "" }, true)}><COMMANDS.Search.icon className="i" /><span>Search</span></button>}
-        {project && <PaneButton id="agent" name="Agent" mark={waits ? "waits" : ""} />}
-        {project && <PaneButton id="notifications" name="Notifications" mark={wrong ? "wrong" : ""} n={news} />}
+        {named && <Running />}
+        {named && <span className="undo-redo"><Command name="Undo" look="icon" /><Command name="Redo" look="icon" /></span>}
+        {named && <button type="button" className="search" aria-label="Search" data-command="Search" data-tip={`Search  ${keysOf("Search")}`} onClick={() => turn({ search: "" }, true)}><COMMANDS.Search.icon className="i" /><span>Search</span></button>}
+        {named && <PaneButton id="agent" name="Agent" mark={waits ? "waits" : ""} />}
+        {named && <PaneButton id="notifications" name="Notifications" mark={wrong ? "wrong" : ""} n={news} />}
         <PaneButton id="help" name="Help" mark="" />
         <Person />
       </div>

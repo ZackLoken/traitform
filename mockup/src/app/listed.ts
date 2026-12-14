@@ -69,7 +69,7 @@ const LISTS: Record<string, [string, string]> = {
 /** What a list page says where the view holds none of its kind and the program has some outside the view, or null where it holds some or the program has none. */
 export function noneInView(p: Program, here: Pick<Here, Level>, at: string): string | null {
   const list = LISTS[at];
-  if (!list || !p.open) return null;
+  if (!list || !p.institution) return null;
   const [page, kind] = list;
   if (thingsOf(p, viewOf(p, here), page).length || !thingsOf(p, viewOf(p, NO_VIEW), page).length) return null;
   return `No ${kind} in this view`;

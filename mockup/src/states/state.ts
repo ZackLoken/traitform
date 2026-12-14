@@ -32,7 +32,7 @@ export const endOf = (s: State): string | undefined => { const { end } = cellOf(
 export const asksFor = (s: State): boolean => { const c = cellOf(s.key); return !!c.step || (c.in === "trouble" && !s.title); };
 
 /** Steps that go on with the work, so their states are no trouble. */
-const ONWARD = ["Stop", "Restore", "Reset", "Import", "Show changes", "Review", "Label", "Add trait", "Add crop", "Add orchard", "New training run", "Add subject", "New project", "Run inference", "Plan capture", "Build review queue", "Complete", "Switch person", "Ask Agent", "Compare", "Undo", "Connect", "Set status", "Add instruction"];
+const ONWARD = ["Stop", "Restore", "Reset", "Import", "Show changes", "Review", "Label", "Add trait", "Add crop", "Add orchard", "New training run", "Add subject", "Name institution", "Run inference", "Plan capture", "Build review queue", "Complete", "Switch person", "Ask Agent", "Compare", "Undo", "Connect", "Set status", "Add instruction"];
 /** Whether a state is trouble, which is marked and comes first. */
 export const isWrong = (s: State): boolean => asksFor(s) && !ONWARD.includes(cellOf(s.key).step ?? "");
 

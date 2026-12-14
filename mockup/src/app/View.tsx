@@ -3,7 +3,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { create } from "zustand";
 
-import { captureYear, day, index, nameOf, type Selected, type Program, ref, yearsOf } from "../program";
+import { captureYear, day, index, nameOf, NO_VIEW, type Program, ref, type SavedView, type Selected, yearsOf } from "../program";
 import { viewOf } from "../states";
 import { Command } from "../ui/said";
 import { count } from "../words";
@@ -56,7 +56,7 @@ function Place({ p, here }: { p: Program; here: Here }) {
   };
   const all = !here.farms.length && !here.orchards.length;
   return (
-    <Node name={p.institution} ticked={all ? true : "mixed"} depth={0} opened onTick={() => select({ farms: [], orchards: [] })}>
+    <Node name={p.institution?.name ?? ""} ticked={all ? true : "mixed"} depth={0} opened onTick={() => select({ farms: [], orchards: [] })}>
       {p.farms.map((f) => {
         const mine = own(f.id);
         const ticked = here.farms.includes(f.id) ? true : mine.some((o) => here.orchards.includes(o.id)) ? "mixed" : false;
@@ -132,7 +132,7 @@ const named = (levels: [string[], string, string][]): string => {
 /** What is in view, as one sentence: "Everything at {institution}", or what is selected on each ladder, the rest as all of it. */
 export function sayView(p: Program, here: Selected): string {
   const { plants, place, time } = viewParts(p, here);
-  if (!plants && !place && !time) return `Everything at ${p.institution}`;
+  if (!plants && !place && !time) return `Everything at ${p.institution?.name ?? ""}`;
   const said = [plants ?? "all crops", place ?? "all farms", time ?? "all years"].join(", ");
   return `${said[0].toUpperCase()}${said.slice(1)}`;
 }
@@ -146,13 +146,17 @@ export function viewParts(p: Program, here: Selected): Record<Ladder, string | n
   return { plants: part(plants), place: part(place), time: part(time) };
 }
 /** What the window has selected on every level, as it stands. */
-const selectedOf = (here: Here): Selected => ({ farms: here.farms, orchards: here.orchards, crops: here.crops, families: here.families, accessions: here.accessions, plants: here.plants, years: here.years, dates: here.dates });
+export const selectedOf = (here: Selected): Selected => ({ farms: here.farms, orchards: here.orchards, crops: here.crops, families: here.families, accessions: here.accessions, plants: here.plants, years: here.years, dates: here.dates });
+/** Whether two selections pick the same on every level, whatever order each was picked in. */
+export const sameView = (a: Selected, b: Selected): boolean => (Object.keys(NO_VIEW) as (keyof Selected)[]).every((level) => { const x = new Set<string | number>(a[level]); const y: (string | number)[] = b[level]; return x.size === new Set(y).size && y.every((z) => x.has(z)); });
+/** The saved view whose picks are exactly what is in view, if one is. */
+export const viewShown = (p: Program, here: Selected): SavedView | undefined => p.views.find((x) => sameView(x.selected, here));
 
 /** The view line: what is in view, as one sentence, which opens the view's menu, and Clear view at its end while anything is selected. */
 export function ViewLine() {
   const p = useApp((s) => s.program);
   const here = useApp((s) => s.here);
-  if (!p.open) return null;
+  if (!p.institution) return null;
   const said = sayView(p, here);
   return (
     <span className="view-line" data-view-line>
@@ -164,10 +168,10 @@ export function ViewLine() {
 
 /** The saved views, each put in view in one click, and Save view. */
 function Saved({ p, here }: { p: Program; here: Here }) {
-  const now = JSON.stringify(selectedOf(here));
+  const shown = viewShown(p, here);
   return (
     <div className="view-saved">
-      {p.views.map((x) => <button type="button" key={x.id} className={`chip ${JSON.stringify(x.selected) === now ? "on" : ""}`} aria-pressed={JSON.stringify(x.selected) === now} onClick={() => { select(x.selected); useViewMenu.setState({ open: null }); }}>{x.name}</button>)}
+      {p.views.map((x) => <button type="button" key={x.id} className={`chip ${x === shown ? "on" : ""}`} aria-pressed={x === shown} onClick={() => { select(x.selected); useViewMenu.setState({ open: null }); }}>{x.name}</button>)}
       <span className="grow" />
       <Command name="Save view" look="small" />
     </div>

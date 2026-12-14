@@ -11,26 +11,24 @@ import { done, imagesFor, livingOf, useAbout } from "./kit";
 
 /** The dialogs that mend what is missing or wrong. One that asks a single thing is done when it is answered. */
 
-/** Point a project, a dataset or a file that moved to where it is now. */
+/** Point a dataset or a file that moved to where it is now. */
 export function Relink() {
   const { on } = useAbout();
-  return !on || on.kind === "dataset" || on.kind === "project" ? <RelinkFolder /> : <RelinkFile />;
+  return !on || on.kind === "dataset" ? <RelinkFolder /> : <RelinkFile />;
 }
 /** The dialog that links a folder of images that was moved. */
 function RelinkFolder() {
   const { p, on } = useAbout();
-  const d = on?.kind === "project" ? undefined : (index(p).dataset.get(on?.id ?? "") ?? p.datasets.find((x) => x.state !== "here"));
-  const x = on?.kind === "project" ? p.projects.find((y) => y.id === on.id) : undefined;
-  const name = d?.name ?? x?.name ?? "";
+  const d = index(p).dataset.get(on?.id ?? "") ?? p.datasets.find((x) => x.state !== "here");
+  const name = d?.name ?? "";
   const n = d ? p.captures.filter((c) => c.dataset === d.id).reduce((k, c) => k + c.count, 0) : 0;
   const pick = (id: string) => done(() => {
     if (id === "other") return;
     if (d) act("Relinked", ref("dataset", d.id), (q) => ({ datasets: withOne(q.datasets, d.id, { state: "here", place: "Backup drive", folder: `Backup drive/${d.name}`, why: undefined, moved: undefined, read: q.today }) }));
-    else if (x) act("Relinked", ref("project", x.id), (q) => ({ projects: withOne(q.projects, x.id, { state: "here", place: "Backup drive" }) }));
   })();
   return (
     <Form title={`Relink ${name}`}>
-      <Finder name="Folders" where="Backup drive" value={undefined} onPick={(id) => { if (id !== "other") pick(id); }} all={[{ id: "it", name, folder: true, about: n ? `${count(n)} images, the same` : "The same project" }, { id: "other", name: "Old copies", folder: true, about: "Different images" }]} />
+      <Finder name="Folders" where="Backup drive" value={undefined} onPick={(id) => { if (id !== "other") pick(id); }} all={[{ id: "it", name, folder: true, about: `${count(n)} images, the same` }, { id: "other", name: "Old copies", folder: true, about: "Different images" }]} />
       <p className="note-in">Select the folder it is in now</p>
     </Form>
   );
@@ -86,32 +84,29 @@ export function SetCaptureDate() {
 function OneOf({ title, name, note, all, onPick }: { title: string; name: string; note?: string; all: { id: string; name: string }[]; onPick: (id: string) => void }) {
   return <Form title={title}><Ways name={name} all={all} value={undefined} onPick={(x) => done(() => onPick(x))()} />{note && <p className="note-in">{note}</p>}</Form>;
 }
-/** The project a form of Settings sets, where it is asked of the project. */
-const projectOf = (p: Program, on: Ref | undefined) => (on?.kind === "project" ? p.projects.find((x) => x.id === on.id) : undefined);
+/** The institution a form of Settings sets, where it is asked of the institution. */
+const institutionOf = (p: Program, on: Ref | undefined) => (on?.kind === "institution" ? p.institution : null);
 const MAPS = ["WGS 84, UTM 15N", "WGS 84, UTM 16N", "NAD83, UTM 15N", "WGS 84, degrees"];
-/** Set when a year of the project starts, which every year of its results is counted from. */
+/** Set when a year of the institution starts, which every year of its results is counted from. */
 export function SetYearStart() {
-  const { p, on } = useAbout();
-  const x = projectOf(p, on) ?? p.projects.find((y) => y.id === p.open);
-  return x ? <OneOf title="Set year start" name="When a year starts" note="Each result is of the year its images are taken in, from this day on" all={["01-01", "03-01", "07-01", "10-01", "12-01"].map((id) => ({ id, name: day(`${p.today.slice(0, 4)}-${id}`) }))} onPick={(yearStarts) => act("Set the year start of", ref("project", x.id), (q) => ({ projects: withOne(q.projects, x.id, { yearStarts }) }))} /> : null;
+  const { p } = useAbout();
+  return p.institution ? <OneOf title="Set year start" name="When a year starts" note="Each result is of the year its images are taken in, from this day on" all={["01-01", "03-01", "07-01", "10-01", "12-01"].map((id) => ({ id, name: day(`${p.today.slice(0, 4)}-${id}`) }))} onPick={(yearStarts) => act("Set the year start of", ref("institution", "institution"), (q) => ({ institution: q.institution && { ...q.institution, yearStarts } }))} /> : null;
 }
-/** The dialog that sets the unit of a project or a raster. */
+/** The dialog that sets the unit of the institution or of a table of reference measurements. */
 export function SetUnit() {
   const { p, on } = useAbout();
-  const own = projectOf(p, on);
-  if (own) return <OneOf title="Set unit" name="Unit of the project" all={[{ id: "metric", name: "m, mm, cm and degrees" }]} onPick={() => act("Set the unit of", ref("project", own.id), (q) => ({ projects: withOne(q.projects, own.id, { units: "metric" }) }))} />;
+  if (institutionOf(p, on)) return <OneOf title="Set unit" name="Unit of the institution" all={[{ id: "metric", name: "m, mm, cm and degrees" }]} onPick={() => act("Set the unit of", ref("institution", "institution"), (q) => ({ institution: q.institution && { ...q.institution, units: "metric" } }))} />;
   const r = p.references.find((x) => x.id === on?.id) ?? p.references.find((x) => x.unit === null);
   const t = index(p).trait.get(r?.trait ?? "");
   const some = r?.rows.slice(0, 4).map((x) => x.value).join(", ");
   return r ? <OneOf title="Set unit" name={`Unit of ${r.name}`} note={some && `First values: ${some}. The unit of ${t?.name} is ${t?.unit || "not stated"}.`} all={["mm", "cm", "m", "%", "g"].map((id) => ({ id, name: id }))} onPick={(unit) => act("Set the unit of", ref("reference", r.id), (q) => ({ references: withOne(q.references, r.id, { unit }) }))} /> : null;
 }
-/** The rasters with no map system: the one asked for, or every one of the orchard asked for or of the project. */
+/** The rasters with no map system: the one asked for, or every one of the orchard asked for or of the institution. */
 const bareMaps = (p: Program, on: Ref | undefined): Raster[] => { const one = p.rasters.filter((r) => r.id === on?.id && !r.map); return one.length ? one : p.rasters.filter((r) => !r.map && (on?.kind !== "orchard" || r.orchard === on.id)); };
-/** The dialog that sets the map system of a project or a raster. */
+/** The dialog that sets the map system of the institution or of a raster. */
 export function SetMapSystem() {
   const { p, on } = useAbout();
-  const own = projectOf(p, on);
-  if (own) return <OneOf title="Set coordinate system" name="Coordinate system of the project" all={MAPS.map((id) => ({ id, name: id }))} onPick={(map) => act("Set the coordinate system of", ref("project", own.id), (q) => ({ projects: withOne(q.projects, own.id, { map }) }))} />;
+  if (institutionOf(p, on)) return <OneOf title="Set coordinate system" name="Coordinate system of the institution" all={MAPS.map((id) => ({ id, name: id }))} onPick={(map) => act("Set the coordinate system of", ref("institution", "institution"), (q) => ({ institution: q.institution && { ...q.institution, map } }))} />;
   const all = bareMaps(p, on);
   const ids = new Set(all.map((r) => r.id));
   const here = p.orchards[0]?.map;
@@ -244,13 +239,11 @@ export function Align() {
   );
 }
 
-/** What Retry would try again, of the thing in hand or else of the page: labels that did not load, a drive, a project or a database that did not answer. */
+/** What Retry would try again, of the thing in hand or else of the page: labels that did not load, a drive or a database that did not answer. */
 export function toRetry(p: Program, on: Ref | null, { page, of }: { page: string; of?: string }): (() => void) | null {
   if (on?.kind === "image" && p.notes.get(on.id)?.labels) return () => act("Retried", on, (q) => setNotes(q, [on.id], () => ({ labels: undefined })));
   const image = page === "annotate/image" && of ? index(p).capture.get(whereOf(of)[0])?.dataset : undefined;
   const gone = p.datasets.filter((x) => x.state === "no drive");
-  const lost = page === "projects" ? (p.projects.find((x) => x.id === on?.id && x.state === "no drive") ?? p.projects.find((x) => x.state === "no drive")) : undefined;
-  if (lost) return () => act("Retried", ref("project", lost.id), (q) => ({ projects: withOne(q.projects, lost.id, { state: "here" }) }));
   const d = p.databases.find((x) => !x.answers && x.id === on?.id) ?? (page === "home/settings" ? p.databases.find((x) => !x.answers) : undefined);
   if (d) return () => act("Retried", ref("database", d.id), (q) => ({ databases: withOne(q.databases, d.id, { answers: true, read: q.today }) }));
   if (page === "annotate/image" ? gone.some((x) => x.id === image) : gone.length > 0) return () => act("Retried", ref("dataset", gone[0].id), (q) => ({ datasets: q.datasets.map((x) => (x.state === "no drive" ? { ...x, state: "here", read: q.today } : x)) }));

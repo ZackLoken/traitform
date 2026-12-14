@@ -12,14 +12,14 @@ import { Images } from "./images";
 import { NoneInView } from "./kit";
 import { Inferences, NewInference, Predictions } from "./inference";
 import { CapturePlans, Files, History, Plan, SettingsPage } from "./office";
-import { Orchard_, Orchards, Overview, Plant_, Projects } from "./project";
+import { Orchard_, Orchards, Overview, Plant_, Views } from "./home";
 import { Evaluation_, Exports, Result_, Selections, Traits_ } from "./results";
 import { References, Trait_, Traits } from "./traits";
 import { Model_, Models, NewRun, Run_, Runs } from "./training";
 
 /** Each page of `screens.yaml` and what draws it. */
 const DRAWN_BY: Record<string, () => ReactElement | null> = {
-  projects: Projects, "home/overview": Overview, "home/orchards": Orchards, "home/orchard": Orchard_, "home/plant": Plant_, "home/images": Images, "home/traits": Traits, "home/trait": Trait_, "home/reference": References,
+  views: Views, "home/overview": Overview, "home/orchards": Orchards, "home/orchard": Orchard_, "home/plant": Plant_, "home/images": Images, "home/traits": Traits, "home/trait": Trait_, "home/reference": References,
   "home/capture": CapturePlans, "home/plan": Plan, "home/history": History, "home/files": Files, "home/settings": SettingsPage,
   "annotate/image": Canvas, "annotate/cloud": CloudPage, "annotate/queue": Queue, "annotate/subjects": Subjects, "annotate/labels": Labels,
   "training/runs": Runs, "training/run": Run_, "training/new": NewRun, "training/models": Models, "training/model": Model_,

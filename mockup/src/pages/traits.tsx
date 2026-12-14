@@ -102,7 +102,7 @@ export function imageFor(p: Program, t: Trait, plant: Plant, year: number, on?: 
   return g ? imageId(g.capture.id, g.at[0]) : null;
 }
 
-/** What goes in and what comes out of each step of a method, on one plant of this project. */
+/** What goes in and what comes out of each step of a method, on one plant of this program. */
 function Steps({ p, t, m }: { p: Program; t: Trait; m: Method }) {
   const s = index(p).subject.get(t.subject ?? "");
   const shown = shownPlant(p, t);

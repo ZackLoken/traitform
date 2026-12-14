@@ -465,10 +465,12 @@ const DO: Record<string, Doing> = {
   },
   async 18(at) {
     const { me, seat, part } = at;
-    await me.open({ page: "projects" });
-    await me.give("New project"); await me.type("Name", "Hedgerow trial"); await me.finish();
-    await me.see("Hedgerow trial");
-    me.holds("the project is not open", (await here(seat)).page === "home/overview");
+    if (!await seat.ask((p) => !!p.institution)) {
+      await me.open({ page: "home/overview" });
+      await me.give("Name institution"); await me.type("Name", "Hedgerow Station"); await me.finish();
+      await me.see("Hedgerow Station");
+      me.holds("the institution is not named", await seat.ask((p) => p.institution?.name) === "Hedgerow Station");
+    }
     part();
     await seat.startOver();
     await me.open({ page: "home/images" });
@@ -516,14 +518,6 @@ const DO: Record<string, Doing> = {
     await me.open({ page: "home/images" });
     await me.click('[data-state] [data-command="Set capture date"]'); await me.click("[data-day]:not(.other)");
     me.holds("some still have none", await seat.ask((p) => [...p.notes.values()].filter((x) => x.undated).length) === 0);
-    part();
-  },
-  async "42 Restore"({ me, seat, part }) {
-    await me.open({ page: "projects" });
-    const n = await seat.ask((p) => p.projects.length);
-    if (await seat.ask((p) => p.projects.some((x) => x.state === "archived"))) { await me.click('.project.archived [data-command="Restore"]'); me.holds("it is still put away", !await seat.ask((p) => p.projects.some((x) => x.state === "archived"))); part(); return; }
-    await me.give("Restore"); await me.click("[data-file]");
-    me.holds("no project came back", await seat.ask((p) => p.projects.length) === n + 1);
     part();
   },
   async 43(at) {
@@ -653,11 +647,12 @@ const DO: Record<string, Doing> = {
     part();
   },
   async 24({ me, seat, part }) {
-    await me.open({ page: "projects" });
-    const other = await seat.ask((p) => p.projects.filter((x) => x.id !== p.open && x.state === "here")[0]?.name ?? p.projects.find((x) => x.id === p.open)?.name) as string;
-    await me.click(`.project:has-text("${other}")`);
+    await me.open({ page: "views" });
+    const name = await seat.ask((p) => p.views.at(-1)?.name) as string | undefined;
+    if (!name) { await me.see("No saved views yet"); throw new Stopped("no saved views yet, Save view keeps the first"); }
+    await me.click(`.view-card:has-text("${name}")`);
     me.holds("it did not open", (await here(seat)).page === "home/overview");
-    me.holds("another project opened", (await seat.page.locator(".top .name").first().innerText()).includes(other));
+    me.holds("the overview is not headed by the saved view", (await seat.page.locator("[data-page] .head h1").first().innerText()).includes(name));
     part();
   },
   async 25({ me, seat, part }) {
@@ -695,18 +690,18 @@ const DO: Record<string, Doing> = {
     part();
   },
   async 44({ me, seat, part }) {
-    await me.open({ page: "home/settings" });
-    const name = await seat.ask((p) => p.projects.find((x) => x.id === p.open)?.name) as string;
-    await me.give("Rename"); await me.type("Name", "Renamed trial"); await me.finish();
-    await me.see("Renamed trial"); part();
-    await me.open({ page: "home/settings" });
-    await me.give("Remove"); await me.type("Project name", "Renamed trial"); await me.finish();
-    me.holds(`${name} is still among the projects in use`, await seat.ask((p) => p.projects.find((x) => x.name === "Renamed trial")?.state) === "archived");
+    await me.open({ page: "views" });
+    if (!await seat.ask((p) => p.views.length)) { await me.see("No saved views yet"); throw new Stopped("no saved views yet, Save view keeps the first"); }
+    await me.click('.view-card [data-command="Rename"]'); await me.type("Name", "Renamed view"); await me.finish();
+    await me.see("Renamed view"); part();
+    const n = await seat.ask((p) => p.views.length);
+    await me.click('.view-card:has-text("Renamed view") [data-command="Remove"]'); await me.finish();
+    me.holds("the saved view is still there", await seat.ask((p) => p.views.length) === n - 1 && !await seat.ask((p) => p.views.some((x) => x.name === "Renamed view")));
     part();
   },
   async 45({ me, seat, part }) {
     await me.open({ page: "home/overview" });
-    await me.click('.top [aria-label="Project"]'); await me.choose("Files");
+    await me.click('.top [aria-label="Institution"]'); await me.choose("Files");
     me.holds("Files did not open", (await here(seat)).page === "home/files");
     part();
   },
@@ -912,13 +907,13 @@ export async function tasks(seat: Seat, only: string[]): Promise<Line[]> {
     const me = person(seat);
     const took: number[] = [];
     const start = await sayings(seat);
-    const [open, steps] = await seat.page.evaluate(() => { const x = window.mockup.app.getState(); return [x.program.open, x.past.length] as const; });
+    const [open, steps] = await seat.page.evaluate(() => { const x = window.mockup.app.getState(); return [x.program.id, x.past.length] as const; });
     const at: At = { me, seat, pushed: [], program: seat.program, part: () => { took.push(me.actions); me.actions = 0; } };
     const spent = () => took.map((n, i) => { const most = t.most[Math.min((me.most ?? 0) + i, t.most.length - 1)]; return { n, most, over: n > most }; });
     try {
       await doing(at);
       const all = spent();
-      const changedIt = await seat.page.evaluate(([was, n]) => { const x = window.mockup.app.getState(); return x.program.open === was && x.past.length > n; }, [open, steps] as const);
+      const changedIt = await seat.page.evaluate(([was, n]) => { const x = window.mockup.app.getState(); return x.program.id === was && x.past.length > n; }, [open, steps] as const);
       if (changedIt) out.push({ kind: "change", where: seat.program, name: `${t.task} ${t.words.split(":")[0].slice(0, 60)}`, wrong: await turnedBack(seat, start, at.pushed) });
       const errors = seat.errors.splice(0);
       line(errors.length ? `the console says ${errors[0]}` : all.some((x) => x.over) ? `it took ${all.map((x) => `${x.n} of ${x.most}`).join(", ")}` : null, `done, ${all.map((x) => (Number.isNaN(x.most) ? String(x.n) : `${x.n} of ${x.most}`)).join(", ")}`);

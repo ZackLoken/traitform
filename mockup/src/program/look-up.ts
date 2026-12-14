@@ -3,7 +3,7 @@ import { seasonOf, yearOf } from "./dates";
 import { areasOf, inArea } from "./areas";
 import { imageAt, imageId, shotsOf, whereOf } from "./images";
 import { worked } from "./memo";
-import type { Capture, Image, Orchard, Plant, Program, ProjectRow, Subject, Trait, Value } from "./types";
+import type { Capture, Image, Orchard, Plant, Program, Subject, Trait, Value } from "./types";
 
 /** Things by their id. */
 const byId = <T extends { id: string }>(all: T[]): Map<string, T> => new Map(all.map((x) => [x.id, x]));
@@ -112,8 +112,6 @@ export function imagesOfPlant(p: Program, plant: Plant, scene?: string, year?: n
   });
 }
 
-/** A project of the list as it stands: the open one by what it holds now. */
-export const projectNow = (p: Program, x: ProjectRow): ProjectRow => (x.id === p.open ? { ...x, crops: p.crops.filter((c) => c.found).map((c) => c.name), orchards: p.orchards.length, images: p.captures.reduce((n, c) => n + c.count, 0) } : x);
 /** The levels of a rating from the least to the most, each with its key and its words. One that is rated nowhere but in the field runs from 1 to 5, as its form says. */
 export const levelsOf = (p: Program, t: Trait): Pick<Value, "key" | "name">[] => { const all = index(p).subject.get(t.subject ?? "")?.values ?? []; return all.length ? all : ["1", "2", "3", "4", "5"].map((key) => ({ key, name: key })); };
 /** A level as its key and its words, where it has words. */

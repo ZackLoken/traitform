@@ -48,7 +48,8 @@ export const isHere = (p: Program, r: Ref): boolean => !!called(p, r);
 function called(p: Program, { kind, id }: Ref): string {
   const at = index(p);
   switch (kind) {
-    case "project": return find(p.projects, id)?.name ?? "";
+    case "institution": return p.institution?.name ?? "";
+    case "view": return find(p.views, id)?.name ?? "";
     case "database": return find(p.databases, id)?.name ?? "";
     case "app": return p.app?.name ?? "";
     case "crop": return at.crop.get(id)?.name ?? "";
@@ -102,7 +103,8 @@ function called(p: Program, { kind, id }: Ref): string {
 export function pageOf(p: Program, { kind, id }: Ref): To {
   const at = index(p);
   switch (kind) {
-    case "project": return id === p.open ? { page: "home/overview" } : { page: "projects", of: id };
+    case "institution": return { page: "home/settings" };
+    case "view": return { page: "views", of: id };
     case "database": case "app": return { page: "home/settings", of: id };
     case "crop": return { page: "home/traits", crops: [id] };
     case "farm": return { page: "home/orchards", farms: [id] };

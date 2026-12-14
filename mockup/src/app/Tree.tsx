@@ -1,4 +1,4 @@
-/** Layout B: the project's tree at the left with properties under it, and the pages as tabs, one or two side by side. */
+/** Layout B: the tree of pages at the left with properties under it, and the pages as tabs, one or two side by side. */
 import { ChevronDown, ChevronRight, Columns2, X } from "lucide-react";
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 
@@ -10,8 +10,8 @@ import { Asked } from "../ui/said";
 import { count } from "../words";
 import { Acts } from "./Acts";
 import { HereBeside, type Tab, useTabs } from "./beside";
-import type { Here, To } from "./here";
-import { pagesOf, PLACES, rowOf } from "./places";
+import { type Here, HOME, type To } from "./here";
+import { pagesOf, PLACES, placeOf, rowOf } from "./places";
 import { go, useApp } from "./store";
 import { countOf, noneInView, thingsOf, type Thing } from "./listed";
 import { ViewLine } from "./View";
@@ -117,9 +117,9 @@ function Tree() {
   const page = useApp((s) => s.here.page);
   const [flipped, setFlipped] = useState<string[]>([]);
   const isOpen = (id: string) => (id !== page && id === rowOf(page)) !== flipped.includes(id);
-  if (!p.open) return <nav className="tree" aria-label="Project"><div className={`tree-row page ${page === "projects" ? "on" : ""}`} onClick={() => openTab({ page: "projects" }, true)}><span className="tree-fold" /><span className="tree-name">{pageRow("projects").name}</span></div></nav>;
+  if (!p.institution) return <nav className="tree" aria-label="Pages"><div className="tree-place"><h3>{placeOf(HOME)}</h3><div className={`tree-row page ${page === HOME ? "on" : ""}`} onClick={() => openTab({ page: HOME }, true)}><span className="tree-fold" /><span className="tree-name">{pageRow(HOME).name}</span></div></div></nav>;
   return (
-    <nav className="tree" aria-label="Project">
+    <nav className="tree" aria-label="Pages">
       {PLACES.map((place) => (
         <div key={place} className="tree-place">
           <h3>{place}</h3>

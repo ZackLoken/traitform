@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { act, withOne } from "../app/act";
-import { createProject, go, namesNow, useApp } from "../app/store";
+import { go, nameInstitution, namesNow, useApp } from "../app/store";
 import { pageRow } from "../design";
 import { editedAt, imageId, index, nameOf, partsWith, type Program, putBack, ref, type Ref, withCrop, without } from "../program";
 import { connected } from "../program/connect";
@@ -10,16 +10,17 @@ import { Name } from "../ui/said";
 import { count, say, several } from "../words";
 import { done, useAbout } from "./kit";
 
-/** The dialogs of projects, of what is connected, and of what is taken out and put back. */
+/** The dialogs of the institution and its saved views, of what is connected, and of what is taken out and put back. */
 
-export function NewProject() {
+/** The dialog that names the institution the install holds, and the person at work where nobody is yet. */
+export function NameInstitution() {
   const { p } = useAbout();
   const [name, setName] = useState("");
   const [person, setPerson] = useState("");
   const asks = p.me === null;
-  const why = !name.trim() ? "Name it first" : p.projects.some((x) => x.name === name.trim()) ? "Another project has this name" : asks && !person.trim() ? "Add your name first" : null;
+  const why = !name.trim() ? "Name it first" : asks && !person.trim() ? "Add your name first" : null;
   return (
-    <Form title="New project" main="Create" why={why} onMain={() => createProject(name.trim(), asks ? person.trim() : undefined)}>
+    <Form title="Name institution" main="Save" why={why} onMain={() => nameInstitution(name.trim(), asks ? person.trim() : undefined)}>
       <Text name="Name" value={name} onText={setName} first wide />
       {asks && <Text name={say("Person/none")} state="Person/none" value={person} onText={setPerson} wide note="Shown beside your work. Asked only once." />}
       <p className="note-in">Kept on this computer</p>
@@ -27,13 +28,18 @@ export function NewProject() {
   );
 }
 
-/** The dialog that renames a project. */
+/** The dialog that renames a saved view, or the institution where no view is asked about. */
 export function Rename() {
   const { p, on } = useAbout();
-  const x = p.projects.find((y) => y.id === on?.id) ?? p.projects.find((y) => y.id === p.open);
-  const [name, setName] = useState(x?.name ?? "");
-  const why = !name.trim() ? "Name it first" : name.trim() === x?.name ? "It has this name" : p.projects.some((y) => y !== x && y.name === name.trim()) ? "Another project has this name" : null;
-  const save = done(() => { if (x) act(`Renamed from ${x.name}:`, ref("project", x.id), (q) => ({ projects: withOne(q.projects, x.id, { name: name.trim() }) })); });
+  const v = on?.kind === "view" ? p.views.find((x) => x.id === on.id) : undefined;
+  const was = v?.name ?? p.institution?.name ?? "";
+  const [name, setName] = useState(was);
+  const said = name.trim();
+  const why = !said ? "Name it first" : said === was ? "It has this name" : v && p.views.some((x) => x !== v && x.name === said) ? "A saved view has this name" : null;
+  const save = done(() => {
+    if (v) act(`Renamed from ${was}:`, ref("view", v.id), (q) => ({ views: withOne(q.views, v.id, { name: said }) }));
+    else act(`Renamed from ${was}:`, ref("institution", "institution"), (q) => ({ institution: q.institution && { ...q.institution, name: said } }));
+  });
   return <Form title="Rename" main="Save" why={why} onMain={save}><Text name="Name" value={name} onText={setName} first wide /></Form>;
 }
 
@@ -54,25 +60,18 @@ function heldBy(p: Program, on: Ref): string | null {
 /** The page a thing is listed on, where a person stands once it is gone. */
 const LISTED: Partial<Record<Ref["kind"], string>> = {
   orchard: "home/orchards", trait: "home/traits", subject: "annotate/subjects", dataset: "home/images", capture: "home/images", labeling: "annotate/labels", reference: "home/reference", plan: "home/capture", file: "home/files",
-  model: "training/models", instruction: "home/plan", raster: "home/images", export: "results/exports", evaluation: "results/traits",
+  model: "training/models", instruction: "home/plan", raster: "home/images", export: "results/exports", evaluation: "results/traits", view: "views",
 };
 /** Take something out, once what goes with it was read. Every bit of it comes back with Restore. */
 export function Remove() {
   const { p, on } = useAbout();
   const [why, setWhy] = useState("");
-  const [typed, setTyped] = useState("");
   if (!on) return null;
   const name = nameOf(p, on);
   if (on.kind === "image") return (
     <Form title={`Remove ${name}`}>
       <Ways name="Why" all={WHYS.map((x) => ({ id: x, name: x }))} value={undefined} onPick={(x) => done(() => act("Removed", on, (q) => ({ notes: new Map(q.notes).set(on.id, { ...q.notes.get(on.id), removed: { by: q.me ?? "", on: q.today, why: x } }) })))()} />
       <p className="note-in">Results and training skip it. You can restore it.</p>
-    </Form>
-  );
-  if (on.kind === "project") return (
-    <Form title={`Remove ${name}`} main="Remove" why={typed.trim() === name ? null : "Name the project to remove it"} onMain={done(() => { act("Removed the project", on, (q) => ({ projects: withOne(q.projects, on.id, { state: "archived", since: q.today }) })); if (on.id === p.open) go({ page: "projects" }); })}>
-      <p>Its images stay in their folders. You can restore it.</p>
-      <Text name="Project name" value={typed} onText={setTyped} hint={name} first wide />
     </Form>
   );
   if (on.kind === "proposals") return (
@@ -102,7 +101,7 @@ export function Remove() {
 }
 
 /** Whether a thing was taken out and can come back. */
-export const canRestore = (p: Program, on: Ref | null): boolean => !!on && (p.removed.some((x) => x.id === on.id || (x.of.kind === on.kind && x.of.id === on.id)) || (on.kind === "image" && !!p.notes.get(on.id)?.removed) || (on.kind === "proposals" && !!p.proposals.find((x) => x.id === on.id)?.removed) || (on.kind === "project" && p.projects.find((x) => x.id === on.id)?.state === "archived"));
+export const canRestore = (p: Program, on: Ref | null): boolean => !!on && (p.removed.some((x) => x.id === on.id || (x.of.kind === on.kind && x.of.id === on.id)) || (on.kind === "image" && !!p.notes.get(on.id)?.removed) || (on.kind === "proposals" && !!p.proposals.find((x) => x.id === on.id)?.removed));
 /** Put back what was taken out, whatever kind of thing it is. Returns whether there was such a thing. */
 export function restored(p: Program, on: Ref | null): boolean {
   if (!on || !canRestore(p, on)) return false;
@@ -110,27 +109,18 @@ export function restored(p: Program, on: Ref | null): boolean {
   if (gone) { act("Restored", gone.of, (q) => putBack(q, gone)); return true; }
   if (on.kind === "image" && p.notes.get(on.id)?.removed) { act("Restored", on, (q) => ({ notes: new Map(q.notes).set(on.id, { ...q.notes.get(on.id), removed: undefined }) })); return true; }
   if (on.kind === "proposals" && p.proposals.find((x) => x.id === on.id)?.removed) { act("Restored the proposals of", on, (q) => ({ proposals: withOne(q.proposals, on.id, { removed: undefined }) })); return true; }
-  if (on.kind === "project" && p.projects.find((x) => x.id === on.id)?.state === "archived") { act("Restored", on, (q) => ({ projects: withOne(q.projects, on.id, { state: "here", since: undefined, opened: q.today }) })); return true; }
   return false;
 }
-/** The images that were taken out of the project. */
+/** The images that were taken out. */
 export const takenOut = (p: Program): string[] => [...p.notes].filter(([, x]) => x.removed).map(([id]) => id);
 /** Put back every image that was taken out. */
 export function allBack(): void {
   act(`Restored ${several(takenOut(useApp.getState().program).length, "image")}`, null, (q) => ({ notes: new Map([...q.notes].map(([id, x]) => [id, x.removed ? { ...x, removed: undefined } : x])) }));
 }
-/** Put an earlier version of two in the place of the one there is, or bring a project back from its file. */
+/** Put an earlier version of two in the place of the one there is. */
 export function Restore() {
   const { p, here } = useAbout();
   const [why, setWhy] = useState("");
-  if (here.page !== "compare") {
-    const files = [{ id: "b1", name: "Cuttings 2023", images: 640 }, { id: "b2", name: "Nursery 2022", images: 412 }].filter((x) => !p.projects.some((y) => y.id === x.id));
-    return (
-      <Form title="Restore a project">
-        <Finder name="Files" where="Lab drive, Backups" onPick={(id) => { const f = files.find((x) => x.id === id); if (f) done(() => act("Restored", ref("project", id), (q) => ({ projects: [...q.projects, { id, name: f.name, place: "This computer", crops: namesNow().crops.slice(0, 1).map((c) => c.name), orchards: 1, images: f.images, opened: q.today, state: "here" }] })))(); }} all={files.map((x) => ({ id: x.id, name: `${x.name}.zip`, about: `1 orchard, ${x.images} images` }))} />
-      </Form>
-    );
-  }
   const at = (here.of ?? "").indexOf(":");
   const [kind, id] = [(here.of ?? "").slice(0, at), (here.of ?? "").slice(at + 1)];
   const [lid, n] = id.split("/");
@@ -191,7 +181,7 @@ export function ReportIssue() {
   const { p, here } = useAbout();
   const [text, setText] = useState("");
   const hand = useApp((s) => s.hand);
-  const goes = [`Page: ${pageRow(here.page).name}`, `Selected: ${hand && hand.kind !== "page" ? `one ${hand.kind}` : "nothing"}`, `Project: ${several(p.orchards.length, "orchard")} and ${several(p.captures.reduce((n, c) => n + c.count, 0), "image")}`, "Not included: images, names, measurements"];
+  const goes = [`Page: ${pageRow(here.page).name}`, `Selected: ${hand && hand.kind !== "page" ? `one ${hand.kind}` : "nothing"}`, `Institution: ${several(p.orchards.length, "orchard")} and ${several(p.captures.reduce((n, c) => n + c.count, 0), "image")}`, "Not included: images, names, measurements"];
   return (
     <Form title="Report problem" main="Save" wide={540} why={text.trim() ? null : "Name the problem first"} onMain={done(() => act("Reported problem:", ref("report", `n${p.reports.length + 1}`), (q) => ({ reports: [{ id: `n${q.reports.length + 1}`, on: q.today, text: text.trim(), by: q.me ?? "", saved: q.today }, ...q.reports] })))}>
       <label className="q"><span className="q-name">What is wrong</span><textarea className="typed wide" aria-label="What is wrong" rows={4} value={text} autoFocus onChange={(e) => setText(e.target.value)} /></label>
@@ -205,12 +195,12 @@ export function ReportIssue() {
 export function OpenFolder() {
   const { p, on } = useAbout();
   const f = p.files.find((x) => x.id === on?.id || (on?.kind === "export" && x.of?.kind === "export" && x.of.id === on.id));
-  const project = p.projects.find((x) => x.id === p.open)?.name ?? "";
+  const home = p.institution?.name ?? "";
   const folders = [...new Set(p.files.map((x) => x.folder))];
   return (
     <Form title="Open folder">
       <Finder
-        name={f?.folder ?? project} where={f ? `This computer, Documents, ${project}` : "This computer, Documents"} value={f?.id}
+        name={f?.folder ?? home} where={f ? `This computer, Documents, ${home}` : "This computer, Documents"} value={f?.id}
         all={f ? p.files.filter((x) => x.folder === f.folder).map((x) => ({ id: x.id, name: x.name, about: `${x.size} KB` })) : folders.map((x) => ({ id: p.files.find((y) => y.folder === x)?.id ?? "", name: x, folder: true, about: several(p.files.filter((y) => y.folder === x).length, "file") }))}
         onPick={(id) => done(() => go({ page: "home/files", of: id }))()}
       />

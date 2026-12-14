@@ -1,6 +1,6 @@
 /** Where each state of `program.yaml` is carried in a program, and what fills its words. */
 import type { Here, To } from "../app/here";
-import { NO_VIEW } from "../app/here";
+import { HOME, NO_VIEW } from "../app/here";
 import { cellOf, PARTS } from "../design";
 import { index, type Program, shownFirst, trainable, whereOf, yearsOf, grows, showing } from "../program";
 import { queueOf, resultOf } from "../program";
@@ -15,7 +15,8 @@ function* addresses(p: Program, page: string): Generator<To> {
   const each = function* (all: { id: string }[]) { for (const x of all) yield { page, of: x.id }; };
   const { capture } = index(p);
   switch (page) {
-    case "projects": yield { page }; yield { page, ask: "New project" }; return;
+    case "views": yield { page }; return;
+    case "home/overview": yield { page }; if (!p.institution) yield { page, ask: "Name institution" }; return;
     case "home/orchards": for (const by of ["orchard", "accession", "family", "plant"]) yield { page, by }; return;
     case "home/orchard": yield* each(p.orchards); return;
     case "home/plant":
@@ -73,8 +74,7 @@ export function carriers(p: Program): Record<string, Carrier | null> {
     const left = new Set(keys);
     for (const key of keys) found[key] = null;
     const pane = PANES.includes(page);
-    const home = p.open ? "home/overview" : "projects";
-    for (const to of pane ? [{ page: home, panes: [page] }] : addresses(p, page)) {
+    for (const to of pane ? [{ page: HOME, panes: [page] }] : addresses(p, page)) {
       if (!left.size) break;
       const here: Here = { version: 3, layout: "A", program: p.id, theme: "dark", photos: "all", ...NO_VIEW, panes: [], ...to };
       for (const s of statesOn(p, here, pane ? page : to.page))

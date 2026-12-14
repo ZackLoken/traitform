@@ -56,7 +56,7 @@ function lead(p: Program, not?: string): boolean {
   return true;
 }
 
-/** Say something to the agent. It answers from what the project holds, shows what it is asked to show, and writes a plan of the rest. */
+/** Say something to the agent. It answers from what the program holds, shows what it is asked to show, and writes a plan of the rest. */
 export function tell(text: string, names: CommandName[]): void {
   const said = text.trim();
   if (!said) return;
@@ -69,7 +69,7 @@ export function tell(text: string, names: CommandName[]): void {
   if (/next|show|which|wrong|look/.test(low) && lead(p, here.of)) return;
   const id = `a${p.agentPlans.length + 1}`;
   const plan: AgentPlan = { id, name: said.replace(/[.?!]$/, ""), on: p.today, chat: "", steps: [
-    { id: `${id}-1`, name: "Looked at the project", needs: "", state: "now" }, { id: `${id}-2`, name: said.replace(/[.?!]$/, ""), needs: "Awaiting approval", state: "next" }, { id: `${id}-3`, name: "Show the first 10 images", needs: "", state: "next" },
+    { id: `${id}-1`, name: "Looked at what is in view", needs: "", state: "now" }, { id: `${id}-2`, name: said.replace(/[.?!]$/, ""), needs: "Awaiting approval", state: "next" }, { id: `${id}-3`, name: "Show the first 10 images", needs: "", state: "next" },
   ] };
   put([{ from: "agent", text: ["New plan: ", ref("agentplan", id), ". Awaiting your answer at step 2."] }], (q) => ({ agentPlans: [plan, ...q.agentPlans] }));
 }
@@ -135,7 +135,7 @@ function steps(p: Program): Next[] {
   ];
 }
 /** Whether the conversation goes on, and its next step. */
-export const agentLeft = (p: Program, at: number): number => (p.agentReady && p.open ? Math.max(0, steps(p).length - at) : 0);
+export const agentLeft = (p: Program, at: number): number => (p.agentReady && p.institution ? Math.max(0, steps(p).length - at) : 0);
 /** Take the next step of the agent's canned conversation, with its pane open. */
 export function agentNext(): void {
   const { program, stepped, here } = useApp.getState();

@@ -1,7 +1,5 @@
-import { cropOf, farmsOf, plantField } from "./field";
 import { imageId, whereOf } from "./images";
 import { index } from "./look-up";
-import type { Names } from "./names";
 import { once } from "./memo";
 import { noise, seedOf } from "./rand";
 import type { Accession, Capture, Family, Orchard, Plant, Program, Ref, Removed } from "./types";
@@ -43,22 +41,8 @@ export function newAccessions(p: Program, o: Orchard, n: number): { accessions: 
   return { accessions: [...p.accessions, ...fresh], plants: p.plants.map((x) => (x.orchard === o.id && !x.accession ? { ...x, accession: fresh[(x.col + x.row * 5) % n].id } : x)) };
 }
 
-/** A project of the list as it opens, made of its crops, its orchards and its images. */
-export function grownProject(names: Names, base: Program, x: { name: string; crops: string[]; orchards: number; images: number }): Program {
-  const crops = names.crops.filter((c) => x.crops.includes(c.name)).map((c) => cropOf(c, null, false));
-  if (!crops.length || !x.orchards) return base;
-  const places = [...names.orchards.large].sort((a, b) => noise(seedOf(x.name), seedOf(a)) - noise(seedOf(x.name), seedOf(b)));
-  const field = plantField(names, crops, Array.from({ length: x.orchards }, (_, i) => ({ name: places[i], farm: "farm1", rows: 10, perRow: 24, apart: [2, 4] as [number, number], blocks: 2, planted: 2020 + i, crops: [{ crop: crops[i % crops.length].id, rows: 10, accessions: 30 }], trials: 0, empty: 0.02, dead: 0.02 })), {});
-  const each = Math.floor(x.images / x.orchards);
-  return {
-    ...base, ...field, farms: farmsOf(names.farms.large.slice(0, 1)), cameras: [{ id: "k1", name: names.cameras.phone, size: [2400, 3200], known: true }],
-    datasets: [{ id: "d1", name: x.name, folder: `This computer/${x.name}`, place: "This computer", crops: crops.map((c) => c.id), read: base.today, state: "here" }],
-    captures: field.orchards.map((o, i) => { const plants = field.plants.filter((y) => y.orchard === o.id && y.nth === 1).map((y) => y.id); const count = i ? each : x.images - each * (x.orchards - 1); return { id: `c${i + 1}`, dataset: "d1", orchard: o.id, day: "2025-09-12", camera: "k1", from: "hand", scene: names.subjects.some((s) => s.crop === crops[i % crops.length].id && s.scene === "tree") ? "tree" : "leaf", plants, each: 1, sides: Math.ceil(count / plants.length), count, by: base.me ?? "", match: "field app" }; }),
-  };
-}
-
 type Part = Removed["parts"][number];
-const LISTS = ["orchards", "plants", "captures", "labelings", "proposals", "flights", "rasters", "samples", "capturePlans", "selections", "flags", "datasets", "subjects", "traits", "methods", "runs", "sweeps", "models", "inferences", "evaluations", "references", "exports", "files", "instructions", "databases"] as const;
+const LISTS = ["views", "orchards", "plants", "captures", "labelings", "proposals", "flights", "rasters", "samples", "capturePlans", "selections", "flags", "datasets", "subjects", "traits", "methods", "runs", "sweeps", "models", "inferences", "evaluations", "references", "exports", "files", "instructions", "databases"] as const;
 type List = (typeof LISTS)[number];
 /** Everything that goes when a thing is taken out: the thing, and what cannot stand without it. */
 function goesWith(p: Program, { kind, id }: Ref): Partial<Record<List, (x: never) => boolean>> {
@@ -89,6 +73,7 @@ function goesWith(p: Program, { kind, id }: Ref): Partial<Record<List, (x: never
     case "file": return { files: one };
     case "evaluation": return { evaluations: one };
     case "instruction": return { instructions: one };
+    case "view": return { views: one };
     default: return {};
   }
 }

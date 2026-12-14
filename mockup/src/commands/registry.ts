@@ -3,7 +3,7 @@ import { analyze, choose, chooseAll, chooseAllRead, clearRuns, empties, findSimi
 import {
   Archive, ArchiveRestore, ArrowDownToLine, ArrowLeft, ArrowLeftRight, ArrowUp, ArrowUpRight, ArrowUpToLine, BadgeCheck, BadgeX, Ban, Bell, Bot, Calendar, CalendarPlus, CalendarRange, Check, CheckCheck, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleAlert,
   CircleCheck, CircleDashed, CircleCheckBig, CircleHelp, CircleMinus, CircleOff, CirclePlus, CircleSlash, Columns2, Columns3, Combine, CornerUpLeft, Download, FileInput, FileUp, FilterX, Flag, FlagOff, FlagTriangleLeft, FlagTriangleRight,
-  FolderOpen, FolderPlus, FolderSearch, Gauge, GitCompare, Globe, Grid3x3, Hand, HeartPulse, History, Images, Lasso, Layers, LayoutPanelLeft, Leaf, Link, ListChecks, ListOrdered, ListPlus, ListTree, Locate, LogIn, type LucideIcon, Magnet, Map, MapPin,
+  FolderOpen, FolderSearch, Gauge, GitCompare, Globe, Grid3x3, Hand, HeartPulse, History, Images, Landmark, Lasso, Layers, LayoutPanelLeft, Leaf, Link, ListChecks, ListOrdered, ListPlus, ListTree, Locate, LogIn, type LucideIcon, Magnet, Map, MapPin,
   MessageSquare, MessageSquarePlus, MessageSquareWarning, Minus, Mountain, MousePointer2, Move, MoveHorizontal, MoveVertical, Palette, PanelRight, Pencil, PencilLine, Pentagon, PenTool, Play, Plug, Plus, Radar, Redo2, RefreshCcwDot, RefreshCw, RotateCcw, Ruler,
   RulerDimensionLine, Scan, ScanSearch, Scissors, Search, Settings, Shapes, Shuffle, SkipForward, SlidersHorizontal, Sparkles, Sprout, Square, SquareDashed, SquareStop, Star, StepForward, Tags, TextCursorInput, Trash2, Trees, Undo2, VectorSquare, Unplug, UserCheck, UserPlus, UserRound, X, Bookmark, Focus,
 } from "lucide-react";
@@ -12,7 +12,7 @@ import type { Here, To } from "../app/here";
 import { NO_VIEW } from "../app/here";
 import { act, redo, undo } from "../app/act";
 import { answer, isWorking, newChat, stopAgent, tell } from "../app/agent";
-import { ask, back, go, openProject, pane, PANE, turn, useApp } from "../app/store";
+import { ask, back, go, pane, PANE, showView, turn, useApp } from "../app/store";
 import { accept, acceptAll, acceptInBoxes, complete, completedNow, makePolygons, skipKeypoint, toggleOccluded, flag, flagHere, merge, nextLayer, picked, reject, remove, resolveFlag, settle, unruled } from "../canvas/edit";
 import { boundsOf } from "../canvas/geometry";
 import { canMove } from "../canvas/hand";
@@ -21,7 +21,7 @@ import type { Tool } from "../canvas/state";
 import { front, goToItem, heldTo, openWaiting, paint, pickTool } from "../canvas/view";
 import { relink, toRetry, imageToPlace } from "../forms/fix";
 import { changedOf } from "../forms/plan";
-import { allBack, canRestore, restored, takenOut } from "../forms/project";
+import { allBack, canRestore, restored, takenOut } from "../forms/institution";
 import { boxedImages, boxesAndPolygons, cloudOf, readKey, drawnAs, imageOf, ratedByPeople, rematched, imageId, index, owedBy, measuresFromPolygon, isOpen, nameOf, offeredIn, pageOf, type Method, type Program, queueOf, ref, type Ref, resultOf, same, sizeOfImage, trainable, whereOf, yearsOf, grows, isApart, toldTo, labelingOn, type Raster, cannotStart, methodNow, wrongOf, type Model, plantsFor, type Inference, type Selected } from "../program";
 import { cloudInHand, firstImage, firstStep, readerIn, yearOfResult, measuredIn, pairIn, sideOf, taught, treeIn, viewOf, readingNow, methodsBeside, latestOf } from "../states";
 import { approveStep, behind, buildQueue, cancelPlan, confirmTrait, disconnect, exclude, include, isExcluded, queueModel, removeStep, revokeTrait, stepNow, updateResults } from "./do";
@@ -45,11 +45,11 @@ export interface Command {
   tip?: () => string | null;
 }
 
-/** Whether the project has no plant database. */
+/** Whether the program has no plant database. */
 const noDatabase = ({ p }: At) => !p.databases.length;
-/** Whether the project has a plant database. */
+/** Whether the program has a plant database. */
 const hasDatabase = (at: At) => !noDatabase(at);
-/** Whether the project has traits and no subject a model can be trained on. */
+/** Whether the program has traits and no subject a model can be trained on. */
 const noModels = ({ p }: At) => p.traits.length > 0 && !trainable(p).length;
 /** Why a command that acts on a thing cannot: nothing is selected. */
 const needsThing = ({ on }: At) => (on ? null : "Nothing is selected");
@@ -86,8 +86,6 @@ const rastersHere = ({ p, here }: At) => p.rasters.filter((r) => here.page !== "
 const asks = (name: string) => ({ on }: At): void => ask(name, on ? [on] : []);
 /** The trait in hand, or the one the page is of. */
 const trait = ({ p, on, here }: At) => index(p).trait.get(on?.kind === "trait" || on?.kind === "result" ? on.id : (here.of ?? ""));
-/** Why a project of the list cannot be opened. */
-const shutOut = (p: Program, id: string): string | null => { const x = p.projects.find((y) => y.id === id); return !x || x.state === "here" ? null : x.state === "archived" ? "Restore it first" : x.state === "elsewhere" ? "Open on another computer" : x.state === "no drive" ? "Its drive is not connected" : "Not found"; };
 /** The name of the last step of History. */
 const lastStep = (): string | null => { const { past } = useApp.getState(); return past[past.length - 1]?.name ?? null; };
 /** The capture and number of the image in front, or of the first image in view. */
@@ -211,8 +209,8 @@ function annotate({ p, here, on }: At): void {
 const polygonTool = (): boolean => shapeNow() === "polygon" && ["Polygon", "Freehand", "Cut", "Add vertex", "Remove vertex"].includes(useApp.getState().canvas.tool);
 /** Whether a thing has changes to show: another version of it, a change marked on it, or a line of History about it. */
 const hasChanges = (p: Program, on: Ref): boolean => changedOf(p, on).length > 0 || on.kind === "labeling" || !!(on.kind === "image" && imageOf(p, on.id)?.note.changed) || !!(on.kind === "raster" && index(p).raster.get(on.id)?.redone) || p.done.some((d) => d.of?.kind === on.kind && d.of.id === on.id);
-/** Whether a command of Settings acts on the project: on its page, or beside one of its rows. */
-const ofProject = (here: Here, on: Ref | null | undefined): boolean => here.page === "home/settings" || on?.kind === "project";
+/** Whether a command of Settings acts on the institution: on its page, or beside one of its rows. */
+const ofInstitution = (here: Here, on: Ref | null | undefined): boolean => here.page === "home/settings" || on?.kind === "institution";
 /** The model of the subject on the canvas: the one in use, else its latest. */
 const modelOfCanvas = (p: Program): string | undefined => { const s = front()?.s.id; const own = p.models.filter((m) => m.subject === s); return (own.find((m) => m.inUse) ?? own[own.length - 1])?.id; };
 /** Whether the subject in hand on the canvas is rated by people alone. */
@@ -257,7 +255,6 @@ const openInBoxes = (id: string): boolean => { const { program } = useApp.getSta
 /** Whether a thing is not where it was, so that it can be linked to its new place. */
 function movedOf(p: Program, on: Ref | null | undefined): boolean {
   switch (on?.kind) {
-    case "project": return ["gone", "no drive"].includes(p.projects.find((x) => x.id === on.id)?.state ?? "");
     case "dataset": return (index(p).dataset.get(on.id)?.state ?? "here") !== "here";
     case "raster": return index(p).raster.get(on.id)?.here === false;
     case "model": return index(p).model.get(on.id)?.state === "gone";
@@ -324,9 +321,9 @@ export const COMMANDS = {
   "Match plants": { icon: Locate, why: ({ p }) => (!p.captures.length ? "No images added" : !p.plants.length ? "No plants added" : null), run: asks("Match plants") },
   "Set plant": { icon: MapPin, why: ({ p, on }) => (imageToPlace(p, on) ? null : "Select an image first"), run: asks("Set plant") },
   "Set capture date": { icon: Calendar, hidden: ({ p }) => ![...p.notes.values()].some((n) => n.undated), run: asks("Set capture date") },
-  "Set unit": { icon: RulerDimensionLine, hidden: ({ p, here, on }) => !ofProject(here, on) && p.references.every((r) => r.unit), run: asks("Set unit") },
-  "Set coordinate system": { icon: Globe, hidden: (at) => !ofProject(at.here, at.on) && rastersHere(at).every((r) => r.map), run: asks("Set coordinate system") },
-  "Set year start": { icon: CalendarRange, hidden: ({ p, here, on }) => !ofProject(here, on) && !!p.projects.find((x) => x.id === p.open)?.yearStarts, run: ({ p, on }) => ask("Set year start", [on?.kind === "project" ? on : ref("project", p.open ?? "")]) },
+  "Set unit": { icon: RulerDimensionLine, hidden: ({ p, here, on }) => !ofInstitution(here, on) && p.references.every((r) => r.unit), run: asks("Set unit") },
+  "Set coordinate system": { icon: Globe, hidden: (at) => !ofInstitution(at.here, at.on) && rastersHere(at).every((r) => r.map), run: asks("Set coordinate system") },
+  "Set year start": { icon: CalendarRange, hidden: ({ p, here, on }) => !ofInstitution(here, on) && !!p.institution?.yearStarts, run: asks("Set year start") },
   "Set heights": { icon: Mountain, hidden: (at) => rastersHere(at).every((r) => r.above || r.kind === "Orthomosaic"), run: asks("Set heights") },
   Align: { icon: Move, hidden: ({ p, here }) => !p.rasters.some((r) => r.map && isHere(r, here.of)), why: ({ p, here }) => (p.rasters.some((r) => r.off > 0.5 && isHere(r, here.of)) ? null : "It matches the plant positions"), run: asks("Align") },
   "Replace file": { icon: FileUp, hidden: ({ p }) => ![...p.notes.values()].some((n) => n.unreadable), run: asks("Replace file") },
@@ -339,7 +336,7 @@ export const COMMANDS = {
   "Match orchard": { icon: Link, hidden: ({ p }) => noDatabase({ p } as At) || p.orchards.every((o) => o.found), run: asks("Match orchard") },
   "Select plants": { icon: Lasso, isOn: () => useApp.getState().picking, run: () => useApp.setState(({ picking }) => ({ picking: !picking })) },
   "Show in orchard": { icon: Map, why: needsThing, run: inField },
-  Open: { icon: ArrowUpRight, keys: ["enter"], hidden: ({ p, here, on }) => { const to = on && pageOf(p, on); return !!to && to.page === here.page && to.of === here.of; }, why: (at) => needsThing(at) ?? (at.on?.kind === "project" ? shutOut(at.p, at.on.id) : null), run: ({ p, on }) => { if (on?.kind === "project") openProject(on.id); else if (on) go(pageOf(p, on)); } },
+  Open: { icon: ArrowUpRight, keys: ["enter"], hidden: ({ p, here, on }) => { const to = on && pageOf(p, on); return !!to && to.page === here.page && to.of === here.of; }, why: needsThing, run: ({ p, on }) => { if (on?.kind === "view") showView(on.id); else if (on) go(pageOf(p, on)); } },
   Keep: { icon: Star, tip: () => "Keep this plant for the next selection", why: needsPlants, run: asks("Keep") },
   Cross: { icon: Shuffle, tip: () => "Use this plant as a parent", why: needsPlants, run: asks("Cross") },
   Drop: { icon: CircleOff, tip: () => "Leave this plant out of the next selection", why: needsPlants, run: asks("Drop") },
@@ -377,8 +374,8 @@ export const COMMANDS = {
   Exclude: { icon: CircleSlash, tip: () => "Leave this value out of results", hidden: ({ p, on, here }) => isExcluded(p, on, here.of), why: ({ on }) => (on && ["plant", "picked", "image"].includes(on.kind) ? null : "Select a plant first"), run: ({ p, on, here }) => exclude(p, on, here.of) },
   Include: { icon: CirclePlus, hidden: ({ p, on, here }) => !isExcluded(p, on, here.of), run: ({ p, on, here }) => include(p, on, here.of) },
   Remove: { icon: Archive, hidden: ({ p, on }) => on?.kind === "orchard" && p.databases.length > 0 && !!index(p).orchard.get(on.id)?.found, why: needsThing, run: asks("Remove") },
-  Restore: { icon: ArchiveRestore, hidden: ({ p, here, on }) => here.page !== "compare" && here.page !== "projects" && !canRestore(p, on) && !(here.page === "home/images" && takenOut(p).length), run: ({ p, here, on }) => { if (restored(p, on)) return; if (here.page === "home/images") allBack(); else ask("Restore"); } },
-  "New project": { icon: FolderPlus, run: asks("New project") },
+  Restore: { icon: ArchiveRestore, hidden: ({ p, here, on }) => here.page !== "compare" && !canRestore(p, on) && !(here.page === "home/images" && takenOut(p).length), run: ({ p, here, on }) => { if (restored(p, on)) return; if (here.page === "home/images") allBack(); else ask("Restore"); } },
+  "Name institution": { icon: Landmark, run: asks("Name institution") },
   Connect: { icon: Plug, hidden: ({ p }) => p.databases.length > 0 && p.app !== null, run: asks("Connect") },
   Disconnect: { icon: Unplug, hidden: ({ p }) => !p.databases.length && !p.app, run: ({ p, on }) => disconnect(p, on) },
   "Sign in": { icon: LogIn, hidden: ({ p }) => !p.app || p.app.signedIn, run: asks("Sign in") },

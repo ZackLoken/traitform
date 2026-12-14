@@ -44,14 +44,14 @@ const said = (texts: Said[], wrong: RegExp, but?: (x: Said) => boolean): Found =
 };
 /** How many words a text holds. */
 const words = (x: string): number => x.trim().split(/\s+/).filter((y) => /[A-Za-z]/.test(y)).length;
-/** Whether a program has a project with something in it. */
+/** Whether a program has something in it. */
 const started = (at: At): boolean => !["first", "empty"].includes(at.program);
 
 const DO: Record<string, (at: At) => Promise<Found>> = {
   async R1({ seat, program }) {
     for (const wide of [1280, 1600, 1920]) {
       await seat.page.setViewportSize({ width: wide, height: Math.round((wide * 9) / 16) });
-      for (const x of PAGES.filter((y) => program !== "first" || y.id === "projects")) {
+      for (const x of PAGES.filter((y) => program !== "first" || y.id === "home/overview")) {
         await seat.go({ page: x.id });
         const high = await seat.page.evaluate(() => document.querySelector(".thin")?.getBoundingClientRect().height ?? 0);
         if (high > 44) return `the row is ${Math.round(high)} pixels high on ${x.id} at ${wide}`;
@@ -61,7 +61,7 @@ const DO: Record<string, (at: At) => Promise<Found>> = {
   },
   async R2({ seat, program }) {
     for (const pane of program === "first" ? ["help"] : ["agent", "notifications", "help"]) {
-      await seat.go({ page: program === "first" ? "projects" : "home/overview", panes: [pane] });
+      await seat.go({ page: program === "first" ? "home/overview" : "home/overview", panes: [pane] });
       const cut = await seat.page.evaluate((id) => { const box = document.querySelector(`[data-pane="${id}"]`) as HTMLElement; return [...box.querySelectorAll<HTMLElement>("*")].filter((x) => x.children.length === 0 && x.innerText?.trim() && x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).overflowX !== "visible" && x.tagName !== "INPUT").map((x) => x.innerText)[0]; }, pane);
       if (cut) return `${pane} cuts "${cut}"`;
     }
@@ -69,7 +69,7 @@ const DO: Record<string, (at: At) => Promise<Found>> = {
   },
   async R3({ seat, me, program }) {
     for (const [id, name] of program === "first" ? [["help", "Help"]] : [["agent", "Agent"], ["notifications", "Notifications"], ["help", "Help"]]) {
-      await me.open({ page: program === "first" ? "projects" : "home/overview" });
+      await me.open({ page: program === "first" ? "home/overview" : "home/overview" });
       const there = () => seat.page.locator(`[data-pane="${id}"]`).count();
       await me.click(`.top [data-command="${name}"]`); if (!await there()) return `${name} does not open`;
       const [pane, main] = await seat.page.evaluate((x) => [document.querySelector(`[data-pane="${x}"]`)?.getBoundingClientRect().right ?? 0, innerWidth], id);
@@ -113,8 +113,8 @@ const DO: Record<string, (at: At) => Promise<Found>> = {
     await me.open({ page: "home/overview" });
     const places = await seat.page.locator("nav.places button").allInnerTexts();
     if (places.length !== 5) return `there are ${places.length} places`;
-    await me.click('.top [aria-label="Project"]');
-    return await seat.page.getByRole("menuitem", { name: "Files", exact: true }).count() ? null : "Files is not one step from the project's name";
+    await me.click('.top [aria-label="Institution"]');
+    return await seat.page.getByRole("menuitem", { name: "Files", exact: true }).count() ? null : "Files is not one step from the institution's name";
   },
   async R9(at) {
     const { seat, me, program } = at;
@@ -306,7 +306,7 @@ const DO: Record<string, (at: At) => Promise<Found>> = {
     return said.includes(`Model ${to.n} not run on this image`) ? null : `an image Model ${to.n} was not run on does not say so`;
   },
   async R45({ seat, program }) {
-    await seat.go({ page: program === "first" ? "projects" : IMAGE, panes: ["help"] });
+    await seat.go({ page: program === "first" ? "home/overview" : IMAGE, panes: ["help"] });
     const long = await seat.page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[data-pane=help] .row")].map((x) => x.innerText.split("\n")[0]).find((x) => x.split(/\s+/).length > 6));
     return long ? `Help says "${long}"` : null;
   },
@@ -365,7 +365,7 @@ const DO: Record<string, (at: At) => Promise<Found>> = {
     }
     return null;
   },
-  /** A parameter is read on the page of what it belongs to, and the project is one of the places, so neither is a click from a page. */
+  /** A parameter is read on the page of what it belongs to, and a saved view is a set of picks, so neither is a click from a page. */
   async R66(at) {
     if (at.program !== "large") return undefined;
     const { seat, me } = at;
@@ -385,7 +385,7 @@ const DO: Record<string, (at: At) => Promise<Found>> = {
     const followed = new Set<string>();
     const apart: string[] = [];
     for (const [from, to] of LINKS) {
-      if (to === "Project" || [from, to].includes("Parameter")) continue;
+      if (to === "Saved view" || [from, to].includes("Parameter")) continue;
       const [a, b] = [pagesOf(from), pagesOf(to)];
       if (!a.length || !b.length || a.some((x) => b.includes(x))) continue;
       let done = false;
@@ -410,7 +410,7 @@ const DO: Record<string, (at: At) => Promise<Found>> = {
     const back = seat.page.url();
     const was = new URL(back);
     try {
-      for (const x of PAGES.filter((y) => program !== "first" || y.id === "projects")) {
+      for (const x of PAGES.filter((y) => program !== "first" || y.id === "home/overview")) {
         const bare = new URL(was.origin + was.pathname);
         for (const key of ["version", "layout", "program"]) bare.searchParams.set(key, was.searchParams.get(key) ?? "");
         bare.searchParams.set("page", x.id);
@@ -444,10 +444,11 @@ const DO: Record<string, (at: At) => Promise<Found>> = {
     return null;
   },
   async R73({ seat, program }) {
-    await seat.go({ page: program === "first" ? "projects" : "home/overview" });
+    if (program === "first") return undefined;
+    await seat.go({ page: "home/overview" });
     const [logo, name, places] = await seat.page.evaluate(() => [".logo", ".top .name", "nav.places"].map((x) => { const r = document.querySelector(x)?.getBoundingClientRect(); return r ? { l: r.left, r: r.right, y: r.top + r.height / 2 } : null; }));
     if (!logo || !name) return "no logo or no name";
-    return name.l - logo.r > 24 || Math.abs(name.y - logo.y) > 6 || (places && places.l !== places.r && Math.abs(places.y - logo.y) > 6) ? "the project's name does not stand beside the logo on the row of the places" : null;
+    return name.l - logo.r > 24 || Math.abs(name.y - logo.y) > 6 || (places && places.l !== places.r && Math.abs(places.y - logo.y) > 6) ? "the institution's name does not stand beside the logo on the row of the places" : null;
   },
   async R74({ texts }) {
     const bad = new Set<string>();

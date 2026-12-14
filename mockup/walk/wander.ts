@@ -4,7 +4,7 @@ import { person, type Person } from "./person.ts";
 import { hollow } from "./see.ts";
 import type { Seat } from "./window.ts";
 
-/** Someone who has never seen the application makes a project and gets to a first answer, whatever they press first. They read the page in front and press what it offers, never New subject and never Confirm. */
+/** Someone who has never seen the application names the institution and gets to a first answer, whatever they press first. They read the page in front and press what it offers, never New subject and never Confirm. */
 
 type Goal = "rating" | "box" | "height";
 interface Want { name: string; means: string; gives: RegExp; file: string; unit: string; place: string }
@@ -29,7 +29,7 @@ async function row(seat: Seat, place: string, page: string): Promise<void> {
 async function fill(seat: Seat, want: Want): Promise<string | null> {
   const { page } = seat;
   const title = await page.locator("[data-form]").getAttribute("data-form");
-  const typed: Record<string, string> = { Name: title === "Add trait" ? want.name : title === "New project" ? "Hedgerow trial" : "Pond Row", "What is your name?": "Nora Lind", Unit: want.unit, Rows: "4", Columns: "12" };
+  const typed: Record<string, string> = { Name: title === "Add trait" ? want.name : title === "Name institution" ? "Hedgerow Station" : "Pond Row", "What is your name?": "Nora Lind", Unit: want.unit, Rows: "4", Columns: "12" };
   const file = page.locator(`[data-form] [data-file=${want.file}]`);
   if (await file.count()) { await file.click(); await seat.settle(); }
   if (title === "Add trait") { await page.locator("[data-form] [role=radio]").filter({ hasText: want.gives }).click(); await seat.settle(); }
@@ -87,7 +87,7 @@ async function way(seat: Seat, goal: Goal, [order, place, page]: [string, string
   const bad: string[] = [];
   const scan = async () => { const at = await seat.at(); for (const x of await seat.page.evaluate(hollow)) bad.push(`${at}: ${x}`); };
   await seat.startOver();
-  await me.give("New project");
+  await me.give("Name institution");
   const stuck = await fill(seat, want);
   if (stuck) return line(stuck);
   if (order !== FIRST[0][0]) await row(seat, place, page);

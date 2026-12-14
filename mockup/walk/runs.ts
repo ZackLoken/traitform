@@ -161,8 +161,8 @@ export const MAKING: Record<string, Doing> = {
       await over.click(); await seat.settle();
       const lines = await seat.page.locator("[role=dialog] .finds li").allInnerTexts();
       const n = (words: string) => Number((lines.find((x) => x.includes(words)) ?? "").replace(/,/g, "").match(/^\d+/)?.[0] ?? NaN);
-      const [file, project, same, fileOnly, projectOnly, unsure] = ["items in the file", "items in the project", "the same in both", "only in the file", "only in the project", "not sure"].map(n);
-      me.holds(`the import's numbers do not add up: ${lines.join("; ")}`, file === same + fileOnly + unsure && project === same + projectOnly + unsure);
+      const [file, here, same, fileOnly, hereOnly, unsure] = ["items in the file", "items here", "the same in both", "only in the file", "only here", "not sure"].map(n);
+      me.holds(`the import's numbers do not add up: ${lines.join("; ")}`, file === same + fileOnly + unsure && here === same + hereOnly + unsure);
       const [props, versions] = await seat.ask((p) => [p.proposals.length, p.labelings.reduce((k, l) => k + l.versions.length, 0)]);
       await me.finish();
       me.holds("what only the file has and the pairs not sure do not wait for a person, or the labels gained no version", await seat.ask((p) => p.proposals.length) === props + 1 && await seat.ask((p) => p.labelings.reduce((k, l) => k + l.versions.length, 0)) === versions + 1);
@@ -252,7 +252,7 @@ export const MAKING: Record<string, Doing> = {
   },
   async 21(at) { await toFile(at, { page: "annotate/labels" }, "Labels", "Import"); },
   async 22(at) { await toFile(at, { page: "results/trait" }, "Results", "Import"); },
-  async "42 Export"(at) { await toFile(at, { page: "home/settings" }, "The project", "Import"); },
+  async "42 Export"(at) { await toFile(at, { page: "home/settings" }, "What is in view", "Import"); },
   async 30(at) {
     const { me, seat, part } = at;
     await enough(at);
@@ -421,7 +421,7 @@ export async function evaluated(at: At): Promise<boolean> {
 /** Send what a page is of to a file, and read there what went. */
 async function toFile(at: At, to: To, what: string, step: string): Promise<void> {
   const { me, seat, part } = at;
-  if (at.program === "empty" && what !== "The project") await stop(at, to, step);
+  if (at.program === "empty" && what !== "What is in view") await stop(at, to, step);
   const n = await seat.ask((p) => p.exports.length);
   await me.open(to); await me.give("Export");
   me.holds(`${what} is not what is offered first`, await seat.page.getByRole("radio", { name: what, exact: true }).getAttribute("aria-checked") === "true");

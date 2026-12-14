@@ -11,12 +11,14 @@ export interface TraitName {
 export interface Season { middle: string; wide: number; pace: number; many: number }
 export interface SubjectName { id: string; name: string; crop: string; lies: Drawn; scene: Scene; values: string[]; season?: Season; points?: string[] }
 export interface CropName { id: string; name: string }
+export interface SavedViewName { name: string; crops?: string[]; farms?: string[]; orchards?: string[]; years?: number[]; by: number; on: string }
 export interface Names {
   people: [string, string][]; namesake: [string, string]; soleUser: [string, string];
-  sites: Record<"empty" | "small" | "large" | "trouble", string>;
-  otherProjects: [string, string[], number, number][]; places: string[];
+  /** The large program's saved views, each picking crops, farms, orchards and years by name, with who saved it, by their place in `people`, and when. */
+  views: SavedViewName[]; smallView: string;
   orchards: { small: string[]; large: string[]; unlisted: string };
-  institution: string;
+  /** The institution the install holds, and another one a model may be brought from. */
+  institution: string; partner: string;
   farms: { small: string[]; large: string[] };
   crops: CropName[]; lostCrop: CropName; parents: string[]; maps: [string, string];
   cameras: Record<"phone" | "phone2" | "cart" | "drone" | "bench", string>;

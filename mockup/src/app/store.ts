@@ -1,11 +1,11 @@
 /** The application's state: the program open, where the window is, History, and the moves that change them. */
 import { create } from "zustand";
 
-import { changed, emptyProgram, grownProject, historyOf, projectNow, largeProgram, type Names, pageOf, type Photo, type Program, type Ref, smallProgram, troubledProgram, watched } from "../program";
+import { changed, emptyProgram, historyOf, largeProgram, type Names, pageOf, type Photo, type Program, type Ref, smallProgram, troubledProgram, watched } from "../program";
 import type { Step } from "./act";
 import { placeOf, settled } from "./places";
 import { type Canvas, type Draft, FRESH } from "../canvas/state";
-import { type Here, homeOf, readHere, type To, writeHere, NO_VIEW } from "./here";
+import { type Here, HOME, readHere, type To, writeHere, NO_VIEW } from "./here";
 
 /** How an image is looked at: how far in, and what stands in the middle. */
 export interface Look { fit: "all" | "height" | "width"; zoom: number; x: number; y: number }
@@ -52,14 +52,13 @@ const made = new Map<string, Made>();
 /** Each program as it was first made here. */
 const bare = new Map<string, Made>();
 /** The key a made program is kept under. */
-const keyOf = (here: Here): string => `${here.program}/${here.photos}/${here.project ?? ""}`;
+const keyOf = (here: Here): string => `${here.program}/${here.photos}`;
 /** The program of an address, made once and then kept. */
 function programOf(here: Here): Made {
   const key = keyOf(here);
   const taken = here.photos === "drawn" ? [] : photos;
   const had = made.get(key);
   if (had) return had;
-  if (here.project) return otherOf(here);
   const built = watched(here.program === "large" ? largeProgram(names, taken) : here.program === "trouble" ? troubledProgram(names, taken) : here.program === "small" ? smallProgram(names) : emptyProgram(here.program, names));
   const program = changed(built, { done: historyOf(built) });
   const own = { program, past: pastOf(program), ahead: [] };
@@ -67,49 +66,24 @@ function programOf(here: Here): Made {
   bare.set(key, own);
   return own;
 }
-/** Another project of the list, made when it is first opened. What is not in the list is the program's own. */
-function otherOf(here: Here): Made {
-  const own = programOf({ ...here, project: undefined });
-  const row = own.program.projects.find((x) => x.id === here.project);
-  if (!row) return own;
-  const id = here.program === "first" ? "empty" : here.program;
-  const base = { ...emptyProgram("empty", names), id, me: own.program.me, people: own.program.people, open: row.id, projects: own.program.projects };
-  const grown = grownProject(names, base, row);
-  const program = changed(watched(grown), { done: [{ id: "h1", on: row.images ? "2025-02-03" : base.today, by: base.me ?? "", what: "Created the project", of: { kind: "project", id: row.id } }] });
-  const made_ = { program, past: [], ahead: [] };
-  made.set(keyOf(here), made_);
-  return made_;
-}
-/** Open a project of the list. The list itself, the people and who is at work come along. */
-export function openProject(id: string): void {
-  const { here, program } = useApp.getState();
-  if (id === program.open) { go({ page: "home/overview" }); return; }
-  const listed = program.projects.map((x) => ({ ...projectNow(program, x), ...(x.id === id ? { opened: program.today } : {}) }));
-  keep();
-  const next: Here = { ...here, ...OPENED, project: id === "here" && here.program !== "first" ? undefined : id, page: "home/overview", ...NO_VIEW };
-  const own = made.get(keyOf({ ...here, project: undefined }));
-  if (own) made.set(keyOf({ ...here, project: undefined }), { ...own, program: changed(own.program, { projects: listed, people: program.people, me: program.me }) });
-  const now = programOf(next);
-  const shown = { ...now, program: changed(now.program, { projects: listed, people: program.people, me: program.me, today: program.today }) };
-  window.history.pushState({ depth: 0 }, "", writeHere(next));
-  useApp.setState({ ...fresh, here: next, ...shown, depth: 0, last: {}, hand: null });
-  keep();
-}
-/** Make a project and open it. */
-export function createProject(name: string, person?: string): void {
+/** Name the institution the install holds, with the person at work where nobody is yet, and go to its overview. */
+export function nameInstitution(name: string, person?: string): void {
   const { program } = useApp.getState();
-  const id = `project-${program.projects.length + 1}`;
-  const row = { id, name, place: "This computer", crops: [], orchards: 0, images: 0, opened: program.today, state: "here" as const };
   const people = person ? [...program.people, { id: `p${program.people.length + 1}`, name: person, team: "", maySend: true }] : program.people;
-  useApp.setState({ program: changed(program, { projects: [...program.projects, row], people, me: program.me ?? people[people.length - 1].id }) });
-  openProject(id);
+  useApp.setState({ program: changed(program, { institution: { name, place: "This computer" }, people, me: program.me ?? people[people.length - 1].id }) });
+  keep();
+  go({ page: "home/overview" });
+}
+/** Put a saved view's picks in view, every level it does not pick as all of it, and go to the overview. */
+export function showView(id: string): void {
+  const v = useApp.getState().program.views.find((x) => x.id === id);
+  if (v) go({ page: "home/overview", ...v.selected });
 }
 /** Put the program back as it was first made, with nothing done in it. */
 export function startOver(): void {
   const { here } = useApp.getState();
-  const own = bare.get(keyOf({ ...here, project: undefined }));
-  for (const key of [...made.keys()]) if (!bare.has(key)) made.delete(key);
-  if (own) made.set(keyOf({ ...here, project: undefined }), own);
+  const own = bare.get(keyOf(here));
+  if (own) made.set(keyOf(here), own);
   if (own) useApp.setState({ ...fresh, ...own, hand: null });
 }
 /** The made-up names the programs are written with. */
@@ -169,7 +143,7 @@ export const back = (): void => window.history.back();
 /** Turn one of the mockup's own switches. Another program opens on its own first page. */
 export function change(more: Partial<Pick<Here, "version" | "layout" | "program" | "theme">>): void {
   const { here } = useApp.getState();
-  const next: Here = { ...here, ...more, ...(more.program ? { ...OPENED, page: homeOf(more.program), project: undefined, ...NO_VIEW, panes: [] } : {}) };
+  const next: Here = { ...here, ...more, ...(more.program ? { ...OPENED, page: HOME, ...NO_VIEW, panes: [] } : {}) };
   window.history.pushState({ depth: 0 }, "", writeHere(next));
   const now = programOf(next);
   useApp.setState(({ last, wide }) => ({ ...fresh, here: next, ...now, depth: 0, last: more.program ? {} : last, wide: more.program ? (now.program.column ?? PANE) : wide }));

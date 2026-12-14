@@ -277,7 +277,7 @@ export function models(p: Program, _: Here, v: View): State[] {
       return [
         st("Model/same_name", { n: String(m.n), name: subjectName(p, m.subject) }, { on, title: true, go: { page: "training/model", of: m.id } }),
         ...when(m.state === "gone", "Model/not_found", {}, { on }), ...when(m.state === "changed", "Model/changed", {}, { on }),
-        ...when(m.from && m.record, "Model/from another project with its record", { name: m.from ?? "" }, { on }), ...when(m.from && !m.record, "Model/from outside with no record", {}, { on }),
+        ...when(m.from && m.record, "Model/from another institution with its record", { name: m.from ?? "" }, { on }), ...when(m.from && !m.record, "Model/from outside with no record", {}, { on }),
       ];
     }),
   ];
@@ -298,7 +298,7 @@ export function model(p: Program, here: Here): State[] {
   if (!m) return [];
   return [
     st("Model/one", { n: String(m.n) }, { title: true }), ...when(m.state === "gone", "Model/not_found"), ...when(m.state === "changed", "Model/changed"),
-    ...when(m.from && m.record, "Model/from another project with its record", { name: m.from ?? "" }), ...when(m.from && !m.record, "Model/from outside with no record"),
+    ...when(m.from && m.record, "Model/from another institution with its record", { name: m.from ?? "" }), ...when(m.from && !m.record, "Model/from outside with no record"),
     ...neverSaw(p, m.id).map((name) => st("Model/was not trained on this orchard or camera", { name }, { on: ref("page", "data") })),
   ];
 }

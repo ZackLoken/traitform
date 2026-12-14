@@ -11,7 +11,7 @@ import { st, type State, viewOf, when } from "./state";
 /** What is wrong in the program, gathered from the pages that show it, the worst first. One cause is one line. */
 export const problemsOf = (p: Program): State[] =>
   once(p, "problems", () => {
-    if (!p.open) return [];
+    if (!p.institution) return [];
     const all: Here = { ...NO_VIEW, page: "home/images", panes: [], version: 3, layout: "A", program: p.id, theme: "dark", photos: "all" };
     const v = viewOf(p, all);
     const away = p.datasets.filter((d) => d.state === "no drive");

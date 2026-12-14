@@ -1,5 +1,5 @@
 import type { Here } from "../app/here";
-import { captureYear, cloudOf, day, type Deed, empties, farmName, index, methodNow, nameOf, noise, orchardName, type Orchard, personName, type Plant, plantImages, type Program, type Raster, ref, resultOf, seed, shared, TODAY, yearOf, yearsOf, staleOf } from "../program";
+import { captureYear, cloudOf, day, type Deed, empties, farmName, index, methodNow, nameOf, noise, orchardName, type Orchard, personName, type Plant, plantImages, type Program, type Raster, ref, type SavedView, resultOf, seed, shared, TODAY, yearOf, yearsOf, staleOf } from "../program";
 import { problemsOf } from "./problems";
 import { imagesIn, inView, many, misplaced, st, type State, type View, viewOf, when } from "./state";
 
@@ -7,22 +7,23 @@ import { imagesIn, inView, many, misplaced, st, type State, type View, viewOf, w
 
 const dateOnly = (p: Program, orchards: string[]) => [...new Set(p.captures.filter((c) => orchards.includes(c.orchard)).map((c) => c.day))];
 
-/** The states of the list of projects. */
-export function projects(p: Program, here: Here): State[] {
+/** The names of what a saved view picks that is no longer found: a crop or an orchard the plant database no longer lists. */
+export const lostPicks = (p: Program, x: SavedView): string[] => [
+  ...x.selected.crops.flatMap((id) => { const c = index(p).crop.get(id); return c && !c.found ? [c.name] : []; }),
+  ...x.selected.orchards.flatMap((id) => { const o = index(p).orchard.get(id); return o && !o.found ? [orchardName(p, id)] : []; }),
+];
+/** The states of the saved views page. */
+export function views(p: Program): State[] {
   return [
-    ...when(!p.projects.length, "Project/none"),
-    ...when(p.me === null && here.ask === "New project", "Person/none"),
-    ...when(p.projects.length > 1, "Project/many", { n: p.projects.length }),
-    ...p.projects.flatMap((x): State[] => {
-      const on = ref("project", x.id);
-      const twin = shared(p.projects.map((y) => y.name), x.name);
+    ...when(!p.views.length, "Saved view/none"),
+    ...when(p.views.length > 1, "Saved view/many", { n: p.views.length }),
+    ...p.views.flatMap((x): State[] => {
+      const on = ref("view", x.id);
+      const twin = shared(p.views.map((y) => y.name), x.name);
       return [
-        st(twin ? "Project/same_name" : "Project/one", { name: twin ? [x.name, x.place] : x.name }, { on, title: true, go: x.id === p.open ? { page: "home/overview" } : undefined }),
-        ...when(x.state === "here", "Project/changed", { date: day(x.opened) }, { on }),
-        ...when(x.state === "no drive", "Project/not_found", {}, { on }),
-        ...when(x.state === "gone", "Project/its folder not found", {}, { on }),
-        ...when(x.state === "elsewhere", "Project/open on another computer", { name: x.by }, { on }),
-        ...when(x.state === "archived", "Project/removed", { date: day(x.since ?? x.opened) }, { on }),
+        st(twin ? "Saved view/same_name" : "Saved view/one", { name: twin ? [x.name, personName(p, x.by)] : x.name }, { on, title: true }),
+        st("Saved view/changed", { date: day(x.on) }, { on }),
+        ...lostPicks(p, x).map((name) => st("Saved view/not_found", { name }, { on })),
       ];
     }),
   ];
@@ -33,10 +34,12 @@ function spanOf(days: string[]): string[] {
   const all = [...days].sort();
   return (all.length ? [all[0], all[all.length - 1]] : []).map((x) => { const [month] = day(x).split(" "); return `${month} ${yearOf(x)}`; });
 }
-/** The states of the project's overview. */
-export function overview(p: Program, _: Here, v: View): State[] {
+/** The states of the overview. */
+export function overview(p: Program, here: Here, v: View): State[] {
   const problems = problemsOf(p).length;
   return [
+    ...when(!p.institution, "Institution/none"),
+    ...when(p.me === null && here.ask === "Name institution", "Person/none"),
     ...when(p.people.length > 1, "Person/changed", { name: personName(p, p.me ?? "") }),
     ...when(v.years.length > 1, "Year/many", { n: v.years.length }),
     ...when(problems > 1, "Problem/the same on the way in", { n: problems }, { go: { page: "home/overview", panes: ["notifications"] } }),
@@ -51,9 +54,10 @@ export function overview(p: Program, _: Here, v: View): State[] {
   ];
 }
 
-/** The states of the project's settings. */
+/** The states of the institution's settings. */
 export function settings(p: Program): State[] {
   return [
+    ...when(!!p.institution, "Institution/one", { name: p.institution?.name ?? "" }),
     ...when(!p.databases.length, "Plant database/none"),
     ...when(p.databases.length > 1, "Plant database/many", { n: p.databases.length }),
     ...p.databases.flatMap((d) => {
@@ -413,7 +417,7 @@ export function history(p: Program, here: Here): State[] {
   ];
 }
 
-/** The states of the project's files. */
+/** The states of the institution's files. */
 export function files(p: Program): State[] {
   return [
     ...when(!p.files.length, "File/none"), ...when(p.files.length > 1, "File/many", { n: p.files.length }),

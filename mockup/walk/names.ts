@@ -43,8 +43,8 @@ function textsHere(): string[] {
 
 /** The names a program's people gave its things, which no list of words can hold. Sentences they wrote are held to the names like any other text. */
 const writtenIn = (p: Program): string[] => [
-  ...p.references, ...p.datasets, ...p.files, ...p.projects, ...p.cameras, ...p.people, ...p.farms, ...p.orchards, ...p.accessions, ...p.crops, ...p.traits, ...p.subjects, ...p.subjects.flatMap((s) => s.values), ...p.subjects.map((s) => ({ name: `${p.crops.find((c) => c.id === s.crop)?.name} ${s.name.toLowerCase()}` })),
-].map((x) => x.name).concat([p.institution], p.families.flatMap((x) => [x.seed, x.pollen ?? ""]), p.accessions.flatMap((x) => x.renamed?.from ?? []), p.subjects.flatMap((s) => s.values.flatMap((v) => v.renamed?.from ?? [])));
+  ...p.references, ...p.datasets, ...p.files, ...p.views, ...p.cameras, ...p.people, ...p.farms, ...p.orchards, ...p.accessions, ...p.crops, ...p.traits, ...p.subjects, ...p.subjects.flatMap((s) => s.values), ...p.subjects.map((s) => ({ name: `${p.crops.find((c) => c.id === s.crop)?.name} ${s.name.toLowerCase()}` })),
+].map((x) => x.name).concat([p.institution?.name ?? ""], p.families.flatMap((x) => [x.seed, x.pollen ?? ""]), p.accessions.flatMap((x) => x.renamed?.from ?? []), p.subjects.flatMap((s) => s.values.flatMap((v) => v.renamed?.from ?? [])));
 
 /** Put every text one program shows into `all`, each with the page it was first seen on, and what its people named into `own`. */
 export async function gather(seat: Seat, all: Map<string, string>, own: Set<string>): Promise<Line[]> {
