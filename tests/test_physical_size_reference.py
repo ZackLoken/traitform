@@ -1,9 +1,10 @@
 """A delivered size and its unit equal those worked by hand from the reference bars' lengths.
 
 Eight bars of a stated length in millimeters, each 100 pixels long in its image, calibrate a scale.
-Two objects' masks are measured at that scale, and their plant's size is delivered as an area and
-as a length. The scale, the figures it was checked by, and each delivered value and unit are
-compared with those worked here from the bars and the masks' pixels.
+Two objects are published with their masks as a bucket, the masks the bucket holds are measured at
+that scale, and their plant's size is delivered over that bucket as an area and as a length. The
+scale, the figures it was checked by, and each delivered value and unit are compared with those
+worked here from the bars and the masks' pixels.
 """
 
 from __future__ import annotations
@@ -25,6 +26,9 @@ from tests.test_physical_scale_assessment import (  # noqa: E402
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from tcip_mcp.buckets import Bucket
+    from tcip_mcp.pipelines.inference.passes import DetectionPass
+
 BARS_MM = [18.0, 19.0, 21.0, 26.0, 18.0, 20.0, 22.0, 20.0]
 """The length of the bar in each of the images ``r0`` to ``r7``."""
 SIDES = {f"r{i}": "calibration" if i < 4 else "holdout" for i in range(8)}
@@ -44,7 +48,8 @@ summing to 0.0008, over 4 - 1 and rooted 0.01632993, which is 0.0816497 of 0.20.
 the trait's tolerance of 0.1."""
 
 MASKS = {"r0": (30, 10), "r1": (50, 20)}
-"""The width and height in pixels of the object masked in each of the plant's two images."""
+"""The width and height in pixels of the object masked in each of the plant's two images, its mask
+covering that many pixels from column 15 and row 25."""
 
 SIZES = [
     ("plant_surface_area", "area_mm2", 28.665, "mm2"),
@@ -86,21 +91,67 @@ def _calibrated(project: Path, trait: str) -> dict:
     return answer
 
 
-def _measured(assessment: dict, value_key: str) -> list[float]:
-    """Return each of :data:`MASKS` measured as ``value_key`` at the assessment's scale."""
+def _masked(image: Path, width: int, height: int) -> DetectionPass:
+    """Return a pass over ``image`` holding one object masked ``width`` by ``height`` pixels.
+
+    The mask is the rectangle whose corners are the first and last pixel it covers from column 15
+    and row 25, since a polygon's fill covers its edges
+    (:func:`~tcip_mcp.pipelines.data.datasets.instance_masks`).
+    """
+    from PIL import Image
+
+    from tests._chain_fixtures import detected, detection_pass
+
+    x0, y0 = 15, 25
+    x1, y1 = x0 + width - 1, y0 + height - 1
+    with Image.open(image) as frame:
+        size = frame.size
+    return detection_pass(
+        image,
+        size,
+        [
+            detected(
+                (x0, y0, x1 + 1, y1 + 1),
+                0.9,
+                mask=[[x0, y0, x1, y0, x1, y1, x0, y1]],
+            )
+        ],
+        cap=2,
+    )
+
+
+def _measured(bucket: Bucket, assessment: dict, value_key: str) -> list[float]:
+    """Return each mask ``bucket`` holds for :data:`MASKS`, measured as ``value_key``.
+
+    Each document's one detection is filled on its frame and measured at the assessment's scale.
+    """
+    from tcip_annotation.json_io import (
+        detection_annotations,
+        read_label_document,
+    )
+    from tcip_mcp.pipelines.data.datasets import instance_masks
     from tcip_mcp.pipelines.measurement import mask_geometry
-    from tests._producer_fixtures import painted_array
     from tests._training_values import MASK_BINARIZE
 
-    return [
-        mask_geometry(
-            painted_array(120, 120, [((15, 25, 15 + w, 25 + h), 1)]),
-            scale=assessment["scale"]["value"],
-            unit=assessment["scale"]["unit"],
-            threshold=MASK_BINARIZE,
-        )[value_key]
-        for w, h in MASKS.values()
-    ]
+    measured = []
+    for stem in MASKS:
+        key = bucket.document_key(stem)
+        assert key is not None, stem
+        document = read_label_document(key)
+        assert document.width is not None and document.height is not None
+        (detection,) = detection_annotations(document.annotations)
+        (mask,) = instance_masks(
+            [detection.geometry], (document.width, document.height)
+        )
+        measured.append(
+            mask_geometry(
+                mask,
+                scale=assessment["scale"]["value"],
+                unit=assessment["scale"]["unit"],
+                threshold=MASK_BINARIZE,
+            )[value_key]
+        )
+    return measured
 
 
 @pytest.mark.parametrize(("phenotype", "value_key", "value", "unit"), SIZES)
@@ -108,11 +159,7 @@ def test_a_size_measured_at_the_calibrated_scale_delivers_the_value_worked_by_ha
     tmp_path: Path, phenotype: str, value_key: str, value: float, unit: str
 ) -> None:
     from tcip_mcp.traits import PER_PLANT_COUNT_AGGREGATE, phenotype_crops
-    from tests._chain_fixtures import (
-        deliver_acknowledged,
-        predicted,
-        published,
-    )
+    from tests._chain_fixtures import deliver_acknowledged, published
     from tests._mapping_fixtures import map_plants
 
     fx.seed_delivery_traits(tmp_path)
@@ -125,8 +172,8 @@ def test_a_size_measured_at_the_calibrated_scale_delivers_the_value_worked_by_ha
         tmp_path,
         f"m/{DATE}",
         [
-            predicted(image_dir(root, DATE) / f"{stem}.png", [SUBJECT])
-            for stem in MASKS
+            _masked(image_dir(root, DATE) / f"{stem}.png", w, h)
+            for stem, (w, h) in MASKS.items()
         ],
         scope={"subject": SUBJECT},
     )
@@ -135,7 +182,7 @@ def test_a_size_measured_at_the_calibrated_scale_delivers_the_value_worked_by_ha
 
     deliver_acknowledged(
         tmp_path,
-        {"p1": _measured(assessment, value_key)},
+        {"p1": _measured(bucket, assessment, value_key)},
         out,
         phenotype,
         value_key=value_key,
