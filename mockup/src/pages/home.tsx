@@ -145,7 +145,7 @@ export function Orchards() {
   const by = here.by ?? "orchard";
   const ids = useMemo(() => new Set(v.captures), [v]);
   const { plantsOf, plantsIn, accession, family, crop } = index(p);
-  const inView = (x: Plant) => v.ids.has(x.orchard) && x.state !== "replaced";
+  const inView = (x: Plant) => x.state !== "replaced" && v.plantIn(x);
   const at = (s: State) => (s.go?.by ?? "") === by && !s.go?.find;
   const of = here.of;
   const orchard = by === "orchard" ? (v.orchards.find((o) => o.id === of) ?? needsFirst(v.orchards, states, (o) => ref("orchard", o.id))[0]) : undefined;

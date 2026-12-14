@@ -195,7 +195,7 @@ export function References() {
   useHand(r ? ref("reference", r.id) : null);
   if (!p.references.length) return <Empty states={ofPage(states)} />;
   const t = r && index(p).trait.get(r.trait);
-  const own = r ? r.rows.filter((x) => v.ids.has(index(p).plant.get(x.plant)?.orchard ?? "")) : [];
+  const own = r ? r.rows.filter((x) => inView(p, v, ref("plant", x.plant))) : [];
   const mine = t && r ? resultOf(p, t.id, yearOf(r.on)) : null;
   const beside = new Map(mine && mine.method?.how !== "field" ? mine.values.map((x) => [x.plant.id, x]) : []);
   return (

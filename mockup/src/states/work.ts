@@ -550,7 +550,7 @@ export function exports(p: Program, here: Here, v: View): State[] {
 /** The states of the selections in view. */
 export function selections(p: Program, _: Here, v: View): State[] {
   const field = p.traits.filter((t) => methodNow(p, t.id)?.how === "field");
-  const own = p.selections.filter((z) => v.ids.has(index(p).plant.get(z.plant)?.orchard ?? ""));
+  const own = p.selections.filter((z) => inView(p, v, ref("plant", z.plant)));
   const died = own.filter((z) => index(p).plant.get(z.plant)?.state === "dead");
   return [
     ...when(!own.length, "Selection/none"), ...when(own.length, "Selection/many", { n: own.length }), ...many(died.length, "Selection/not_found", { go: { page: "home/plant", of: died[0]?.plant } }), ...many(own.filter((z) => z.moved).length, "Selection/changed"),

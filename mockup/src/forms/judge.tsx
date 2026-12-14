@@ -4,7 +4,7 @@ import { judgedTrait, startEvaluation, startSweep } from "../app/work";
 import { turn } from "../app/store";
 import { index, judge, leadTrait, orchardName, methodNow, ref, resultOf, subjectName, VARIED, withCrop, yearOf, yearsMeasured, yearsOf, day } from "../program";
 import { columnsOf } from "../pages/results";
-import { taught, viewOf, yearOfResult } from "../states";
+import { inView, taught, viewOf, yearOfResult } from "../states";
 import { Asks, Form, Text, Ways } from "../ui/Form";
 import { Name } from "../ui/said";
 import { count, several } from "../words";
@@ -23,7 +23,7 @@ export function EvaluateForm() {
   const earlier = p.evaluations.filter((e) => e.trait === t?.id).sort((a, b) => (a.on < b.on ? 1 : -1))[0];
   const v = viewOf(p, here);
   const shown = t ? yearOfResult(p, t, v) : undefined;
-  const near_ = tables.find((r) => yearOf(r.on) === shown && r.rows.some((x) => v.ids.has(index(p).plant.get(x.plant)?.orchard ?? "")));
+  const near_ = tables.find((r) => yearOf(r.on) === shown && r.rows.some((x) => inView(p, v, ref("plant", x.plant))));
   const [against, setAgainst] = useState(near_?.id ?? earlier?.against ?? tables[0]?.id ?? "labels");
   const held = tables.find((r) => r.id === against);
   const ways = held ? years.filter((y) => y === yearOf(held.on)) : years;

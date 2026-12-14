@@ -78,9 +78,9 @@ const changedIn = (p: Program, o: Orchard): number => p.plants.filter((x) => x.o
 
 /** The states of the orchards in view. */
 export function orchards(p: Program, here: Here, v: View): State[] {
-  const plants = p.plants.filter((x) => v.ids.has(x.orchard) && x.state !== "replaced" && !x.found);
+  const plants = p.plants.filter((x) => x.state !== "replaced" && !x.found && v.plantIn(x));
   const { plantsOf } = index(p);
-  const inView = p.accessions.filter((a) => plantsOf.get(a.id)?.some((x) => v.ids.has(x.orchard)));
+  const inView = p.accessions.filter((a) => plantsOf.get(a.id)?.some((x) => v.plantIn(x)));
   const families = p.families.filter((f) => inView.some((a) => a.family === f.id));
   const alone = inView.filter((a) => plantsOf.get(a.id)?.length === 1).length;
   const unnamed = plants.filter((x) => !x.accession).length;
@@ -344,7 +344,7 @@ const resultsOn = (p: Program, id: string): number => yearsOf(p).filter((y) => r
 /** The states of the tables of reference measurements in view. */
 export function reference(p: Program, _: Here, v: View): State[] {
   const own = p.references.filter((r) => inView(p, v, ref("reference", r.id)));
-  const rows = own.reduce((n, r) => n + r.rows.filter((x) => v.ids.has(index(p).plant.get(x.plant)?.orchard ?? "")).length, 0);
+  const rows = own.reduce((n, r) => n + r.rows.filter((x) => inView(p, v, ref("plant", x.plant))).length, 0);
   return [
     ...when(!p.references.length, "Reference measurements/none"), ...when(rows > 1, "Reference measurements/many", { n: rows }),
     ...own.flatMap((r) => {

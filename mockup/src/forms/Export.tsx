@@ -8,7 +8,7 @@ import { cellOf } from "../design";
 import { capturesOf } from "../pages/inference";
 import { useAll } from "../pages/kit";
 import { type Export as Sent, fileOf, plotsNote, imageId, index, labelCount, methodNow, nameOf, orchardName, personName, type Program, ref, resultOf, standingOf, type Trait, yearsMeasured, yearsOf } from "../program";
-import { labelingsIn, measuredIn, ofThing, statesOn, type View, viewOf, wordsOf } from "../states";
+import { inView, labelingsIn, measuredIn, ofThing, statesOn, type View, viewOf, wordsOf } from "../states";
 import { Asks, Form, Ticks, type Way, Ways } from "../ui/Form";
 import { Command, Name, Says } from "../ui/said";
 import { count, several } from "../words";
@@ -60,7 +60,7 @@ export function Export() {
   const inApp = (t: Trait) => !!index(p).crop.get(t.crop)?.inApp;
   const labels = labelCount(p, labelingsIn(p, v));
   const reads = p.inferences.filter((x) => capturesOf(p, x).some((c) => v.captures.includes(c)));
-  const marks = p.selections.filter((z) => v.ids.has(index(p).plant.get(z.plant)?.orchard ?? ""));
+  const marks = p.selections.filter((z) => inView(p, v, ref("plant", z.plant)));
   const plans = p.capturePlans.filter((x) => v.ids.has(x.orchard)).sort((a, b) => +(here.about === `plan:${b.id}`) - +(here.about === `plan:${a.id}`));
   const all: Way<What>[] = [
     { id: "result", name: "Results", about: own.length && own.every((t) => methodNow(p, t.id)?.how === "people") ? "Each plant's value, labeled by people" : "Each plant's value, with whether it is validated, its tolerance and its evaluation", why: traits.length ? null : "No results yet" }, { id: "labels", name: "Labels", about: "The labels of each image with their classes", why: labels ? null : "No labels yet" }, ...(p.models.length ? [{ id: "predictions" as const, name: "Predictions", about: "The predictions of each image, marked as not validated", why: reads.length ? null : "No predictions yet" }] : []),
@@ -92,7 +92,7 @@ export function Export() {
       {what === "plan" && plans[0] && <Asks name="Plan"><span>{`${nameOf(p, ref("plan", plans[0].id))}, ${several(plans[0].plants, "plant")}`}</span></Asks>}
       {p.orchards.length > 1 ? <Ticks name="Orchards" all={p.orchards.map((o) => ({ id: o.id, name: orchardName(p, o.id) }))} on={orchards} onTick={(x) => setOrchards(x.length ? x : orchards)} wrap /> : <Asks name="Orchard"><span>{p.orchards[0] ? orchardName(p, p.orchards[0].id) : "None"}</span></Asks>}
       {yearsOf(p).length > 1 && <Ticks name="Years" all={yearsOf(p).map((y) => ({ id: String(y), name: String(y) }))} on={years.map(String)} onTick={(x) => setYears(x.length ? x.map(Number) : years)} wrap />}
-      <Ways name="As" all={LAID[what].map((x) => (x.id === "plant" ? { ...x, about: `${x.about}; ${plotsNote(p.plants.filter((y) => v.ids.has(y.orchard))).toLowerCase()}` } : x))} value={form ?? LAID[what][0].id} onPick={setForm} />
+      <Ways name="As" all={LAID[what].map((x) => (x.id === "plant" ? { ...x, about: `${x.about}; ${plotsNote(p.plants.filter((y) => v.plantIn(y))).toLowerCase()}` } : x))} value={form ?? LAID[what][0].id} onPick={setForm} />
       {places.length > 1 && <Ways name="To" all={places} value={to} onPick={setTo} />}
       {to === "database" && own.length > 0 && (
         <div className="goes">
