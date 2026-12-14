@@ -749,10 +749,11 @@ const DO: Record<string, Doing> = {
     if (at.program === "empty") await stop(at, { page: "project/orchards" }, "Add orchard");
     await me.open({ page: "project/images" });
     const n = await seat.ask((p) => p.orchards.length);
-    if (n === 1) { me.holds("the one orchard is not named at the top", await seat.page.locator(".scope").count() > 0); part(); return; }
-    const was = await seat.page.locator(".page").innerText();
-    await me.click('[aria-label="Orchards"]'); await me.click(".menu [role=menuitemradio] >> nth=2"); await seat.page.keyboard.press("Escape"); await seat.settle();
-    me.holds("the page still shows all of them", await seat.page.locator(".page").innerText() !== was);
+    if (n === 1) { me.holds("there is no view line to select what is in view", await seat.page.locator("[data-view-line] .view-words").count() > 0); part(); return; }
+    const was = await seat.page.locator("[data-page]").first().innerText();
+    const place = '[data-view-menu] [data-ladder="place"] .view-node';
+    await me.click("[data-view-line] .view-words"); await me.click(`${place} >> nth=1 >> .tree-fold`); await me.click(`${place} >> nth=2 >> .tick`); await seat.page.keyboard.press("Escape"); await seat.settle();
+    me.holds("the page still shows all of them", await seat.page.locator("[data-page]").first().innerText() !== was);
     part();
   },
   async 81({ me, seat, part }) {
