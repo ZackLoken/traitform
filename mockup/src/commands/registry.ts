@@ -63,8 +63,8 @@ function alone({ p, on, here }: At): Partial<Selected> | null {
   if (!of) return null;
   const at = index(p);
   const crop = (id: string): Partial<Selected> => ({ crops: [id], families: [], accessions: [], plants: [] });
-  if (of.kind === "farm") return { farms: [of.id], orchards: [] };
-  if (of.kind === "orchard") return { farms: [], orchards: [of.id] };
+  if (of.kind === "farm") return { farms: [of.id], orchards: [], blocks: [] };
+  if (of.kind === "orchard") return { farms: [], orchards: [of.id], blocks: [] };
   if (of.kind === "crop") return crop(of.id);
   if (of.kind === "accession") return { crops: [], families: [], accessions: [of.id], plants: [] };
   if (of.kind === "trait" || of.kind === "result") { const t = at.trait.get(of.id); return t ? crop(t.crop) : null; }

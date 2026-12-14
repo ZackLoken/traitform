@@ -41,9 +41,9 @@ export interface Crop { id: string; name: string; database: string | null; inApp
 /** A group of orchards in one geographic location. */
 export interface Farm { id: string; name: string }
 /** What is selected on each level of the three ladders of what is in view, place, plants and time. Nothing selected on a ladder is all of it. */
-export interface Selected { farms: string[]; orchards: string[]; crops: string[]; families: string[]; accessions: string[]; plants: string[]; years: number[]; dates: string[] }
+export interface Selected { farms: string[]; orchards: string[]; /** Blocks as `orchard/n`. */ blocks: string[]; crops: string[]; families: string[]; accessions: string[]; plants: string[]; years: number[]; dates: string[] }
 /** What is selected on every level: nothing, so everything is in view. */
-export const NO_VIEW: Selected = { farms: [], orchards: [], crops: [], families: [], accessions: [], plants: [], years: [], dates: [] };
+export const NO_VIEW: Selected = { farms: [], orchards: [], blocks: [], crops: [], families: [], accessions: [], plants: [], years: [], dates: [] };
 /** A view kept under a name, to put in view again in one click, with who saved it and when. */
 export interface SavedView { id: string; name: string; selected: Selected; by: string; on: Day }
 export interface Orchard {

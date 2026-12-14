@@ -3,7 +3,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { create } from "zustand";
 
-import { captureYear, day, index, nameOf, NO_VIEW, type Program, ref, type SavedView, type Selected, yearsOf } from "../program";
+import { captureYear, day, index, nameOf, NO_VIEW, type Orchard, type Program, ref, type SavedView, type Selected, yearsOf } from "../program";
 import { viewOf } from "../states";
 import { Command } from "../ui/said";
 import { count } from "../words";
@@ -38,31 +38,60 @@ function Node({ name, ticked, n, onTick, children, depth, opened = false }: { na
   );
 }
 
-/** The place ladder: the institution, its farms and their orchards, each with its plants within the rest of the view. */
+/** The blocks of an orchard as `orchard/n`, where it has more than one; a block is shown only then. */
+const blocksOf = (o: Orchard): string[] => (o.blocks > 1 ? Array.from({ length: o.blocks }, (_, i) => `${o.id}/${i + 1}`) : []);
+/** The orchard a block is of. */
+const orchardOf = (block: string): string => block.slice(0, block.indexOf("/"));
+type Placed = Pick<Selected, "farms" | "orchards" | "blocks">;
+/** The place picks after a tick on a farm, an orchard or a block, each of which covers what stands under it. A tick on something covered takes it out and keeps the rest of what covered it; a group that becomes whole is picked as the one above it. */
+function placeTicked(p: Program, here: Placed, kind: "farm" | "orchard" | "block", id: string): Placed {
+  let { farms, orchards, blocks } = here;
+  const ofFarm = (f: string) => p.orchards.filter((o) => o.farm === f).map((o) => o.id);
+  const o = kind === "farm" ? undefined : index(p).orchard.get(kind === "orchard" ? id : orchardOf(id));
+  const farm = o?.farm ?? id;
+  const covered = farms.includes(farm) || (!!o && orchards.includes(o.id)) || blocks.includes(id);
+  if (covered) {
+    if (kind !== "farm" && farms.includes(farm)) { farms = farms.filter((f) => f !== farm); orchards = [...orchards, ...ofFarm(farm)]; }
+    if (kind === "block" && o && orchards.includes(o.id)) { orchards = orchards.filter((x) => x !== o.id); blocks = [...blocks, ...blocksOf(o)]; }
+    if (kind === "farm") farms = farms.filter((f) => f !== id);
+    else if (kind === "orchard") orchards = orchards.filter((x) => x !== id);
+    else blocks = blocks.filter((x) => x !== id);
+  } else if (kind === "farm") { farms = [...farms, id]; orchards = orchards.filter((x) => !ofFarm(id).includes(x)); blocks = blocks.filter((x) => !ofFarm(id).includes(orchardOf(x))); }
+  else if (kind === "orchard") { orchards = [...orchards, id]; blocks = blocks.filter((x) => orchardOf(x) !== id); }
+  else blocks = [...blocks, id];
+  for (const x of p.orchards) { const all = blocksOf(x); if (all.length && all.every((y) => blocks.includes(y))) { blocks = blocks.filter((y) => !all.includes(y)); orchards = [...orchards, x.id]; } }
+  for (const f of p.farms) { const all = ofFarm(f.id); if (all.length && all.every((y) => orchards.includes(y))) { orchards = orchards.filter((y) => !all.includes(y)); farms = [...farms, f.id]; } }
+  return { farms: [...new Set(farms)], orchards: [...new Set(orchards)], blocks: [...new Set(blocks)] };
+}
+
+/** The place ladder: the institution, its farms, their orchards and an orchard's blocks, each with its plants within the rest of the view. */
 function Place({ p, here, home }: { p: Program; here: Here; home: string }) {
   const counts = useMemo(() => {
-    const v = viewOf(p, { ...here, farms: [], orchards: [] });
+    const v = viewOf(p, { ...here, farms: [], orchards: [], blocks: [] });
     const by = new Map<string, number>();
-    for (const x of p.plants) if (x.state !== "replaced" && v.plantIn(x)) by.set(x.orchard, (by.get(x.orchard) ?? 0) + 1);
+    const add = (key: string) => by.set(key, (by.get(key) ?? 0) + 1);
+    for (const x of p.plants) if (x.state !== "replaced" && v.plantIn(x)) { add(x.orchard); add(`${x.orchard}/${x.block}`); }
     return by;
   }, [p, here]);
   const own = (farm: string) => p.orchards.filter((o) => o.farm === farm);
-  const tickFarm = (farm: string) => select({ farms: toggled(here.farms, farm), orchards: here.orchards.filter((o) => !own(farm).some((x) => x.id === o)) });
-  const tickOrchard = (farm: string, id: string) => {
-    if (here.farms.includes(farm)) { select({ farms: here.farms.filter((f) => f !== farm), orchards: [...here.orchards, ...own(farm).filter((o) => o.id !== id).map((o) => o.id)] }); return; }
-    const next = toggled(here.orchards, id);
-    const whole = own(farm).every((o) => next.includes(o.id));
-    select(whole ? { farms: [...here.farms, farm], orchards: next.filter((o) => !own(farm).some((x) => x.id === o)) } : { orchards: next });
-  };
-  const all = !here.farms.length && !here.orchards.length;
+  const tick = (kind: "farm" | "orchard" | "block", id: string) => select(placeTicked(p, here, kind, id));
+  const all = !here.farms.length && !here.orchards.length && !here.blocks.length;
   return (
-    <Node name={home} ticked={all ? true : "mixed"} depth={0} opened onTick={() => select({ farms: [], orchards: [] })}>
+    <Node name={home} ticked={all ? true : "mixed"} depth={0} opened onTick={() => select({ farms: [], orchards: [], blocks: [] })}>
       {p.farms.map((f) => {
         const mine = own(f.id);
-        const ticked = here.farms.includes(f.id) ? true : mine.some((o) => here.orchards.includes(o.id)) ? "mixed" : false;
+        const ticked = here.farms.includes(f.id) ? true : mine.some((o) => here.orchards.includes(o.id) || here.blocks.some((x) => orchardOf(x) === o.id)) ? "mixed" : false;
         return (
-          <Node key={f.id} name={f.name} ticked={ticked} depth={1} n={mine.reduce((k, o) => k + (counts.get(o.id) ?? 0), 0)} onTick={() => tickFarm(f.id)}>
-            {mine.map((o) => <Node key={o.id} name={nameOf(p, ref("orchard", o.id))} ticked={here.farms.includes(f.id) || here.orchards.includes(o.id)} depth={2} n={counts.get(o.id) ?? 0} onTick={() => tickOrchard(f.id, o.id)} />)}
+          <Node key={f.id} name={f.name} ticked={ticked} depth={1} n={mine.reduce((k, o) => k + (counts.get(o.id) ?? 0), 0)} onTick={() => tick("farm", f.id)}>
+            {mine.map((o) => {
+              const whole = here.farms.includes(f.id) || here.orchards.includes(o.id);
+              const parts = blocksOf(o);
+              return (
+                <Node key={o.id} name={nameOf(p, ref("orchard", o.id))} ticked={whole ? true : parts.some((x) => here.blocks.includes(x)) ? "mixed" : false} depth={2} n={counts.get(o.id) ?? 0} onTick={() => tick("orchard", o.id)}>
+                  {parts.length > 0 && parts.map((x) => <Node key={x} name={`Block ${x.slice(x.indexOf("/") + 1)}`} ticked={whole || here.blocks.includes(x)} depth={3} n={counts.get(x) ?? 0} onTick={() => tick("block", x)} />)}
+                </Node>
+              );
+            })}
           </Node>
         );
       })}
@@ -140,13 +169,13 @@ export function sayView(p: Program, here: Selected): string {
 export function viewParts(p: Program, here: Selected): Record<Ladder, string | null> {
   const at = index(p);
   const plants: [string[], string, string][] = [[here.crops.map((id) => at.crop.get(id)?.name ?? ""), "crop", "crops"], [here.families.map((id) => nameOf(p, ref("family", id))), "family", "families"], [here.accessions.map((id) => at.accession.get(id)?.name ?? ""), "accession", "accessions"], [here.plants.map((id) => nameOf(p, ref("plant", id))), "plant", "plants"]];
-  const place: [string[], string, string][] = [[here.farms.map((id) => nameOf(p, ref("farm", id))), "farm", "farms"], [here.orchards.map((id) => nameOf(p, ref("orchard", id))), "orchard", "orchards"]];
+  const place: [string[], string, string][] = [[here.farms.map((id) => nameOf(p, ref("farm", id))), "farm", "farms"], [here.orchards.map((id) => nameOf(p, ref("orchard", id))), "orchard", "orchards"], [here.blocks.map((id) => nameOf(p, ref("block", id))), "block", "blocks"]];
   const time: [string[], string, string][] = [[here.years.map(String), "year", "years"], [here.dates.map((id) => { const c = at.capture.get(id); return c ? day(c.day) : ""; }), "date", "dates"]];
   const part = (levels: [string[], string, string][]) => (levels.some(([names]) => names.length) ? named(levels) : null);
   return { plants: part(plants), place: part(place), time: part(time) };
 }
 /** What the window has selected on every level, as it stands. */
-export const selectedOf = (here: Selected): Selected => ({ farms: here.farms, orchards: here.orchards, crops: here.crops, families: here.families, accessions: here.accessions, plants: here.plants, years: here.years, dates: here.dates });
+export const selectedOf = (here: Selected): Selected => ({ farms: here.farms, orchards: here.orchards, blocks: here.blocks, crops: here.crops, families: here.families, accessions: here.accessions, plants: here.plants, years: here.years, dates: here.dates });
 /** Whether two selections pick the same on every level, whatever order each was picked in. */
 export const sameView = (a: Selected, b: Selected): boolean => (Object.keys(NO_VIEW) as (keyof Selected)[]).every((level) => { const x = new Set<string | number>(a[level]); const y: (string | number)[] = b[level]; return x.size === new Set(y).size && y.every((z) => x.has(z)); });
 /** The saved view whose picks are exactly what is in view, if one is. */
@@ -178,6 +207,22 @@ function Saved({ p, here }: { p: Program; here: Here }) {
   );
 }
 
+/** The heading of each ladder, and what its counts count. */
+const HEADS: Record<Ladder, [string, string]> = { place: ["Farms and orchards", ", plants"], plants: ["Crops and accessions", ", plants"], time: ["Years and dates", ", images"] };
+/** The three ladders, each a tree of check boxes under its heading; the one a person asked for is marked and brought into sight. */
+export function Ladders({ p, here, home, at }: { p: Program; here: Here; home: string; at: Ladder | null }) {
+  return (
+    <>
+      {(["place", "plants", "time"] as Ladder[]).map((l) => (
+        <section key={l} className={`view-col ${at === l ? "at" : ""}`} data-ladder={l} ref={(el) => { if (el && at === l) el.scrollIntoView({ block: "nearest" }); }}>
+          <h3>{HEADS[l][0]}<span className="unit">{HEADS[l][1]}</span></h3>
+          <div className="view-tree">{l === "place" ? <Place p={p} here={here} home={home} /> : l === "plants" ? <Plants p={p} here={here} /> : <Time p={p} here={here} />}</div>
+        </section>
+      ))}
+    </>
+  );
+}
+
 /** The view's menu: a column for each ladder. It opens only on a click and shuts on a click outside it, which goes on to what it was on. */
 export function ViewMenu() {
   const open = useViewMenu((s) => s.open);
@@ -193,20 +238,10 @@ export function ViewMenu() {
   }, [open]);
   useEffect(() => { useViewMenu.setState({ open: null }); }, [here.page, here.program]);
   if (!open || !p.institution) return null;
-  const home = p.institution.name;
   return (
-    <>
-      <div className="view-menu" role="dialog" aria-label="View" data-view-menu>
-        <Saved p={p} here={here} />
-        <div className="view-cols">
-          {(["place", "plants", "time"] as Ladder[]).map((l) => (
-            <section key={l} className={`view-col ${open === l ? "at" : ""}`} data-ladder={l} ref={(el) => { if (el && open === l) el.scrollIntoView({ block: "nearest" }); }}>
-              <h3>{{ place: "Farms and orchards", plants: "Crops and accessions", time: "Years and dates" }[l]}<span className="unit">{l === "time" ? ", images" : ", plants"}</span></h3>
-              <div className="view-tree">{l === "place" ? <Place p={p} here={here} home={home} /> : l === "plants" ? <Plants p={p} here={here} /> : <Time p={p} here={here} />}</div>
-            </section>
-          ))}
-        </div>
-      </div>
-    </>
+    <div className="view-menu" role="dialog" aria-label="View" data-view-menu>
+      <Saved p={p} here={here} />
+      <div className="view-cols"><Ladders p={p} here={here} home={p.institution.name} at={open} /></div>
+    </div>
   );
 }

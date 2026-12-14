@@ -44,7 +44,7 @@ export function Export() {
   const years = named ?? (fromPage ? [Number(fromPage.slice(5))] : top.years);
   const asked = { ...NO_VIEW, orchards: orchards.length === p.orchards.length ? [] : orchards, years: years.length === yearsOf(p).length ? [] : years };
   const v = viewOf(p, asked);
-  const whole = { ...selectedOf(here), ...(chosen ? { farms: [], orchards: asked.orchards } : {}), ...(named ? { years: asked.years, dates: [] } : {}) };
+  const whole = { ...selectedOf(here), ...(chosen ? { farms: [], orchards: asked.orchards, blocks: [] } : {}), ...(named ? { years: asked.years, dates: [] } : {}) };
   const wv = viewOf(p, whole);
   const [what, setWhat] = useState<What>(picked.length ? "result" : here.about?.startsWith("plan:") ? "plan" : (FROM_PAGE.find(([page]) => here.page.startsWith(page))?.[1] ?? "result"));
   const [first] = useState(() => new Set(picked));

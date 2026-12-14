@@ -26,7 +26,7 @@ export interface Here extends Selected {
   panes: string[];
 }
 /** The levels of each ladder of what is in view, each a key of the address. */
-export const LADDERS = { place: ["farms", "orchards"], plants: ["crops", "families", "accessions", "plants"], time: ["years", "dates"] } as const satisfies Record<string, readonly (keyof Selected)[]>;
+export const LADDERS = { place: ["farms", "orchards", "blocks"], plants: ["crops", "families", "accessions", "plants"], time: ["years", "dates"] } as const satisfies Record<string, readonly (keyof Selected)[]>;
 export type Level = keyof Selected;
 export { NO_VIEW } from "../program";
 /** Somewhere to go: a page, with what it opens on. The rest stays as it is. */
@@ -55,7 +55,7 @@ export function readHere(search: string): Here {
   return {
     version: Number(one("version", DRAWN.versions.map(String), "3")), layout: one("layout", DRAWN.layouts, "A"), program, theme: one("theme", ["dark", "light"], "dark"), photos: one("photos", ["all", "drawn"], "all"), page,
     of: q.get("of") ?? undefined, at: q.get("at") ?? undefined, subject: q.get("subject") ?? undefined, by: q.get("by") ?? undefined, search: q.get("search") ?? undefined, find: q.get("find") ?? undefined, ask: q.get("ask") ?? undefined, about: q.get("about") ?? undefined,
-    farms: listed(q.get("farms")), orchards: listed(q.get("orchards")), crops: listed(q.get("crops")), families: listed(q.get("families")), accessions: listed(q.get("accessions")), plants: listed(q.get("plants")),
+    farms: listed(q.get("farms")), orchards: listed(q.get("orchards")), blocks: listed(q.get("blocks")), crops: listed(q.get("crops")), families: listed(q.get("families")), accessions: listed(q.get("accessions")), plants: listed(q.get("plants")),
     years: listed(q.get("years")).map(Number), dates: listed(q.get("dates")), panes: listed(q.get("panes")),
   };
 }

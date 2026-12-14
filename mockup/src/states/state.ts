@@ -50,11 +50,12 @@ export interface View {
   place: boolean; plants: boolean; time: boolean; whole: boolean;
 }
 /** What is selected on every level, as one key. */
-export const viewKey = (here: Pick<Here, Level>): string => [here.farms, here.orchards, here.crops, here.families, here.accessions, here.plants, here.years, here.dates].map((x) => x.join(",")).join("/");
+export const viewKey = (here: Pick<Here, Level>): string => [here.farms, here.orchards, here.blocks, here.crops, here.families, here.accessions, here.plants, here.years, here.dates].map((x) => x.join(",")).join("/");
 /** What is in view: on one ladder what is selected adds up, and across ladders it narrows. */
 export function viewOf(p: Program, here: Pick<Here, Level>): View {
   const at = index(p);
-  const place = here.farms.length + here.orchards.length > 0;
+  const place = here.farms.length + here.orchards.length + here.blocks.length > 0;
+  const blocked = new Set(here.blocks.map((b) => b.slice(0, b.indexOf("/"))));
   const plants = here.crops.length + here.families.length + here.accessions.length + here.plants.length > 0;
   const time = here.years.length + here.dates.length > 0;
   const crops = new Set(!plants ? p.crops.map((c) => c.id) : [
@@ -63,13 +64,15 @@ export function viewOf(p: Program, here: Pick<Here, Level>): View {
     ...here.plants.flatMap((id) => at.plant.get(id)?.crop ?? []),
   ]);
   const years = yearsOf(p).filter((y) => !time || here.years.includes(y) || here.dates.some((id) => { const c = at.capture.get(id); return !!c && captureYear(p, c) === y; }));
-  const onPlace = (o: Orchard) => !place || here.orchards.includes(o.id) || here.farms.includes(o.farm);
+  const whole = (o: Orchard) => here.orchards.includes(o.id) || here.farms.includes(o.farm);
+  const onPlace = (o: Orchard) => !place || whole(o) || blocked.has(o.id);
   if (place) { const grown = new Set(p.orchards.filter(onPlace).flatMap((o) => o.crops)); for (const c of [...crops]) if (!grown.has(c)) crops.delete(c); }
   const orchards = p.orchards.filter((o) => onPlace(o) && (!o.crops.length || o.crops.some((c) => crops.has(c))));
   const ids = new Set(orchards.map((o) => o.id));
   const onTime = (c: Capture) => !time || here.dates.includes(c.id) || here.years.includes(captureYear(p, c));
   const plantIn = (x: Plant) => {
     if (!ids.has(x.orchard)) return false;
+    if (place && !whole(at.orchard.get(x.orchard) as Orchard) && !here.blocks.includes(`${x.orchard}/${x.block}`)) return false;
     if (!plants) return true;
     const a = at.accession.get(x.accession ?? "");
     return here.crops.includes(x.crop) || here.plants.includes(x.id) || (!!x.accession && here.accessions.includes(x.accession)) || (!!a?.family && here.families.includes(a.family));

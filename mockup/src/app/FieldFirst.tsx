@@ -31,11 +31,13 @@ const PAGE_OF = { plant: "home/plant", image: "annotate/image" } as const;
 const DRAWN_WHOLE = ["annotate/image", "annotate/cloud"];
 
 /** The orchards on the places selected, or every orchard where no place is selected. */
-const onPlace = (p: Program, here: Here): Orchard[] => (here.farms.length || here.orchards.length ? p.orchards.filter((o) => here.orchards.includes(o.id) || here.farms.includes(o.farm)) : p.orchards);
+const onPlace = (p: Program, here: Here): Orchard[] => (here.farms.length || here.orchards.length || here.blocks.length ? p.orchards.filter((o) => here.orchards.includes(o.id) || here.farms.includes(o.farm) || here.blocks.some((b) => b.startsWith(`${o.id}/`))) : p.orchards);
 /** The farms of the places selected: those selected, and those of the orchards selected. */
-const farmsOn = (p: Program, here: Here): string[] => [...new Set([...here.farms, ...here.orchards.flatMap((id) => index(p).orchard.get(id)?.farm ?? [])])];
+const farmsOn = (p: Program, here: Here): string[] => [...new Set([...here.farms, ...[...here.orchards, ...here.blocks.map((b) => b.slice(0, b.indexOf("/")))].flatMap((id) => index(p).orchard.get(id)?.farm ?? [])])];
 /** Put a place alone in view, and leave the plant and the image the field had gone into. */
-const placeOnly = (more: Pick<Here, "farms" | "orchards">): void => { useDeep.setState({ plant: undefined, image: undefined }); if (DRAWN_WHOLE.includes(useApp.getState().here.page)) go({ page: "home/overview", ...more }); else turn(more); };
+const placeOnly = (more: Pick<Here, "farms" | "orchards">): void => placeAlone({ ...more, blocks: [] });
+/** Put the place picks given in view, the plant and the image the field had gone into let go of. */
+const placeAlone = (more: Pick<Here, "farms" | "orchards" | "blocks">): void => { useDeep.setState({ plant: undefined, image: undefined }); if (DRAWN_WHOLE.includes(useApp.getState().here.page)) go({ page: "home/overview", ...more }); else turn(more); };
 
 /** Follow the panel into the field: a plant or an image opened anywhere is where the field stands, below its orchard. */
 function useFollow(): Deep {
@@ -55,12 +57,12 @@ function Line({ deep, menu }: { deep: Deep; menu: boolean }) {
   const parts = viewParts(p, here);
   const farms = farmsOn(p, here);
   const own = onPlace(p, here);
-  const one = (here.farms.length || here.orchards.length) && own.length === 1 ? own[0] : undefined;
+  const one = (here.farms.length || here.orchards.length || here.blocks.length) && own.length === 1 ? own[0] : undefined;
   const x = deep.plant ? index(p).plant.get(deep.plant) : undefined;
   if (!p.institution) return menu ? <div className="field-line"><span className="grow" /><PageMenu byPage /></div> : null;
   const steps: [string, () => void][] = p.farms.length ? [[p.farms.length === 1 ? p.farms[0].name : "All farms", () => placeOnly({ farms: [], orchards: [] })]] : [];
   if (farms.length) steps.push([farms.length <= 2 ? farms.map((f) => nameOf(p, ref("farm", f))).join(" and ") : `${count(farms.length)} farms`, () => placeOnly({ farms, orchards: [] })]);
-  if (one) steps.push([orchardName(p, one.id), () => { useDeep.setState({ plant: undefined, image: undefined }); go({ page: "home/orchard", of: one.id, farms: [], orchards: [one.id] }); }]);
+  if (one) steps.push([orchardName(p, one.id), () => { useDeep.setState({ plant: undefined, image: undefined }); go({ page: "home/orchard", of: one.id, farms: [], orchards: [one.id], blocks: [] }); }]);
   else if (!here.farms.length && here.orchards.length > 1) steps.push([here.orchards.length <= 2 ? here.orchards.map((o) => orchardName(p, o)).join(" and ") : `${count(here.orchards.length)} orchards`, () => placeOnly({ farms: [], orchards: here.orchards })]);
   if (x && own.some((o) => o.id === x.orchard)) steps.push([plotName(x), () => { useDeep.setState({ image: undefined }); go({ page: PAGE_OF.plant, of: x.id }); }]);
   if (deep.image && x) steps.push([nameOf(p, ref("image", deep.image)), () => go({ page: PAGE_OF.image, of: deep.image })]);
@@ -116,7 +118,7 @@ function Ground({ deep }: { deep: Deep }) {
   if (!p.orchards.length) return <div className="ground empty-ground"><Next step={firstStep(p)} look="main" /></div>;
   const plants = (o: Orchard) => (index(p).plantsIn.get(o.id) ?? []).filter((z) => z.state !== "replaced" && v.plantIn(z)).length;
   const own = onPlace(p, here).filter((o) => v.ids.has(o.id));
-  const placed = here.farms.length + here.orchards.length > 0;
+  const placed = here.farms.length + here.orchards.length + here.blocks.length > 0;
   const x = deep.plant ? index(p).plant.get(deep.plant) : undefined;
   if (x && own.some((o) => o.id === x.orchard)) {
     const groups = imagesOfPlant(p, x).filter(({ capture: c }) => v.captures.includes(c)).sort((a, b) => (a.capture.day < b.capture.day ? 1 : -1));
