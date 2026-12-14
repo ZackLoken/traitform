@@ -9,7 +9,7 @@ import { Marks as LabelMarks, Next } from "./kit";
 import { Picture } from "../draw/Picture";
 import { NO_FIELD_VALUE, NOT_IN_TABLE, methodNow, plotsNote, sidesOf, sourceOf, whereOf, type Accession, type Capture, captureYear, day, empties, type Family, imageAt, imageId, imagesOfPlant, index, nameOf, personName, type Orchard, orchardName, type Plant, plantImages, plantsFor, plotName, projectNow, type Program, type ProjectRow, ref, resultOf, runsOf, sayValue, sideOf, SIDES, someOf, type Trait, yearOf, yearsOf, cropOn, grows, learnsOf, spansOf } from "../program";
 import { imagesIn, lost, ofThing, problemsOf, rasterStates, type State, statesOn, yearOfResult, firstStep, viewOf } from "../states";
-import { Bar, Chain, type Column, Filtered, Head, List, needsFirst, Panel, Row, Table, useHand } from "../ui/parts";
+import { Bar, Chain, type Column, Filtered, Head, List, needsFirst, Panel, Row, Table, useHand, Docked } from "../ui/parts";
 import { Command, Link, Name, Says } from "../ui/said";
 import { Menu, MenuItem } from "../ui/Menu";
 import { count, say, several } from "../words";
@@ -110,7 +110,7 @@ export function Overview() {
           ))}
         </div>
       </div>
-      <aside className="panel">
+      <Docked><aside className="panel">
         {firstStep(p) && <Section name="Next"><Next step={firstStep(p)} /></Section>}
         {page.filter((s) => s.key === "Person/changed").map((s) => <div key={s.key} className="row quiet-row"><Says s={s} plain /></div>)}
         {wrong === 1 && <div className="row quiet-row"><Link to={{ ...here, panes: here.panes.includes("notifications") ? here.panes : [...here.panes, "notifications"] }} className="warn">{say("Problem/one", { n: 1 })}</Link></div>}
@@ -118,7 +118,7 @@ export function Overview() {
         {fresh.length > 0 && <Section name="Completed">{fresh.map((e) => <div key={e.id} className="event"><span>{e.text.map((x, i) => (typeof x === "string" ? x : <Name key={i} of={x} />))}</span><i>{day(e.on)}</i></div>)}</Section>}
         {next && <Section name="Next capture"><div className="run-row"><Name of={ref("plan", next.id)}>{orchard.get(next.orchard)?.name}</Name><i>{day(next.day)}</i></div></Section>}
         {!p.capturePlans.length && p.traits.length > 0 && <Section name="Traits">{p.traits.map((t) => { const told = statesOn(p, { ...here, page: "results/trait", of: t.id }); const one = told.find((s) => s.key === "Result/one"); const open = told.find((s) => s.key === "Result/images not completed"); return <div key={t.id} className="run-row"><Name of={ref("trait", t.id)} /><i>{one ? <Says s={one} plain /> : "No results"}</i>{open && <span className="run-under"><Says s={open} plain /></span>}</div>; })}</Section>}
-      </aside>
+      </aside></Docked>
     </div>
   );
 }
@@ -288,7 +288,7 @@ export function Orchard_() {
         <Field orchard={o} mosaic={mosaic} color={o.listed ? paint.color : undefined} tell={paint.tell} write={o.listed ? paint.write : () => ""} lit={lit} near={picked && here.find === undefined ? picked.id : undefined} onPick={(x) => turn({ at: x.id }, true)} picking={picking} onSome={(all_) => { useApp.setState({ picking: false }); turn({ at: `plots:${runsOf(all_)}`, find: undefined }, true); }} className="large" />
         {table && <div className="under-map"><Table<Plant> label="Plants" rows={seen} keyOf={(x) => x.id} hand={here.at} onHand={(x) => turn({ at: x.id }, true)} onOpen={(x) => go({ page: "project/plant", of: x.id })} columns={[{ name: "Plant", get: (x) => <Name of={ref("plant", x.id)}>{plotName(x)}</Name> }, { name: "Row", n: true, get: (x) => x.row + 1 }, { name: "Accession", get: (x) => (x.accession ? <Name of={ref("accession", x.accession)} /> : "None") }, { name: by.startsWith("trait") ? nameOf(p, ref("trait", by.slice(6))) : "Shown", get: (x) => paint.tell(x) }, { name: "Status", get: (x) => (x.state === "dead" ? `Dead since ${day(x.since ?? "")}` : "") }]} /></div>}
       </div>
-      <aside className="panel" data-panel>
+      <Docked><aside className="panel" data-panel>
         {firstStep(p) && <Section name="Next"><Next step={firstStep(p)} /></Section>}
         {some && <div className="held"><div className="head-row"><h2>{several(held.length, "plant")}</h2><span className="grow" /><button type="button" className="chip" onClick={() => turn({ at: undefined, find: undefined }, true)}>Clear</button></div><p className="soft">{`Plots ${runsOf(held.map((x) => x.plot)).replace(/,/g, ", ")}`}</p><div className="pair">{(["Keep", "Cross", "Drop"] as const).map((x) => <Command key={x} name={x} on={some} />)}</div></div>}
         {picked && <><h2><Name of={ref("plant", picked.id)} /></h2><Row name="Shown">{paint.tell(picked)}</Row><Row name="Accession">{picked.accession ? <Name of={ref("accession", picked.accession)} /> : "None"}</Row>{plantImages(p, picked)[0] && <div className="peek wide"><Picture id={plantImages(p, picked).slice(-1)[0].id} /></div>}</>}
@@ -300,7 +300,7 @@ export function Orchard_() {
         </Section>}
         <Chain name="Source" all={sourceOf(p, ref("orchard", o.id))} p={p} />
         {visits.length > 0 && <Section name="Captures">{visits.sort((a, b) => (a.day < b.day ? 1 : -1)).slice(0, 14).map((c) => <div key={c.id} className="row"><Name of={ref("capture", c.id)}>{day(c.day)}</Name><span className="n">{count(c.count)}</span></div>)}</Section>}
-      </aside>
+      </aside></Docked>
     </div>
   );
 }

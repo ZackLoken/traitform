@@ -1,22 +1,23 @@
 /** The application's window: the mockup's switches, the top bar, the place's row, the page and the panes. */
-import { ChevronDown, Ellipsis, Files, FolderKanban, Settings, UserRound } from "lucide-react";
-import { useLayoutEffect, useMemo } from "react";
+import { ChevronDown, Files, FolderKanban, Settings, UserRound } from "lucide-react";
+import { useLayoutEffect } from "react";
 
-import { type Command as Act, type CommandName, COMMANDS, isCommand, isHidden, whyNot } from "../commands/registry";
+import { type Command as Act, type CommandName, COMMANDS } from "../commands/registry";
 import { pageRow } from "../design";
-import { completedNow } from "../canvas/edit";
-import { day, index, nameOf, personName, type Program, queueIn, ref, shared, standingOf, yearsOf } from "../program";
+import { day, nameOf, personName, queueIn, ref, shared, yearsOf } from "../program";
 import { Page } from "../pages";
-import { problemsOf, viewOf, yearOfResult } from "../states";
+import { problemsOf, viewOf } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Command, keysOf } from "../ui/said";
-import { Sized } from "../ui/parts";
 import { Tip } from "../ui/Tip";
-import { MEANS, say } from "../words";
+import { MEANS } from "../words";
 import { LAYOUTS, PROGRAM_NAMES, DRAWN, type Here, VERSIONS } from "./here";
 import { Panes } from "./Panes";
-import { BESIDE, MAIN, ON_PAGE, ON_TOP, pagesOf, PLACES, placeOf, rowOf } from "./places";
+import { pagesOf, PLACES, placeOf, rowOf } from "./places";
 import { Search } from "./Search";
+import { Acts } from "./Acts";
+import { Tabbed, TreeSide } from "./Tree";
+import { FieldFirst } from "./FieldFirst";
 import { addPerson, change, go, setMe, turn, useApp } from "./store";
 import { agentLeft, agentNext } from "./agent";
 import { later, nextDay } from "./work";
@@ -35,18 +36,12 @@ function Pushes() {
     </>
   );
 }
-/** The main command of the page in hand: on a result whose year no evaluation covers, Evaluate where it can act. */
-function mainOf(p: Program, here: Here): string | undefined {
-  const t = here.page === "results/trait" ? index(p).trait.get(here.of ?? "") : undefined;
-  const at = { p, here, on: null };
-  return t && standingOf(p, t.id, undefined, yearOfResult(p, t, viewOf(p, here))).state === "not evaluated" && !isHidden("Evaluate", at) && !whyNot("Evaluate", at) ? "Evaluate" : MAIN[here.page];
-}
 /** The switches of the mockup itself, above the window and plainly no part of it. */
 function Strip() {
   const here = useApp((s) => s.here);
   const pick = <K extends "version" | "layout" | "program" | "theme">(key: K, name: string, all: [Here[K], string][], built: (x: Here[K]) => boolean = () => true) => (
     <Menu label={name} className="strip-pick" face={<>{all.find(([x]) => x === here[key])?.[1]}<ChevronDown className="i" /></>}>
-      {(close) => all.map(([x, word]) => <MenuItem key={String(x)} name={word} checked={x === here[key]} why={built(x) ? null : "Not in this version"} onPick={() => { close(); change({ [key]: x }); }} />)}
+      {(close) => all.map(([x, word]) => <MenuItem key={String(x)} name={word} checked={x === here[key]} why={built(x) ? null : "Not built yet"} onPick={() => { close(); change({ [key]: x }); }} />)}
     </Menu>
   );
   return (
@@ -146,10 +141,11 @@ function TopBar() {
         </Menu>
         <Scope />
       </div>
-      <nav className="places" aria-label="Places">
+      {here.layout === "A" && <nav className="places" aria-label="Places">
         {!project && PLACES.map((x) => <button type="button" key={x} className="place" aria-disabled data-why="Open a project first" data-tip={x}>{x}</button>)}
         {project && PLACES.map((x) => <button type="button" key={x} aria-current={x === place ? "page" : undefined} className={`place ${x === place ? "on" : ""}`} onClick={() => go(last[x] ?? { page: pagesOf(x)[0] })}>{x}</button>)}
-      </nav>
+      </nav>}
+      {here.layout !== "A" && <span className="grow" />}
       <div className="side end">
         {project && <Running />}
         {project && <span className="undo-redo"><Command name="Undo" look="icon" /><Command name="Redo" look="icon" /></span>}
@@ -174,23 +170,14 @@ function PaneButton({ id, name, mark, n = 0 }: { id: string; name: CommandName; 
   );
 }
 
-const pen = document.createElement("canvas").getContext("2d") as CanvasRenderingContext2D;
-/** How wide a command's button is drawn, from its name. */
-const wide = (name: string, main: boolean): number => { pen.font = "500 13px Archivo"; return Math.ceil(pen.measureText(name).width) + (main ? 44 : 43); };
-
 /** The thin row: the place's pages at the left, the page's commands at the right, its main one last. */
 function ThinRow() {
   const here = useApp((s) => s.here);
   const p = useApp((s) => s.program);
-  const hand = useApp((s) => s.hand);
   const depth = useApp((s) => s.depth);
   const place = placeOf(here.page);
-  const at = { p, here, on: hand };
   const view = viewOf(p, here);
-  const main = mainOf(p, here);
-  const all = useMemo(() => pageRow(here.page).acts.filter((x): x is CommandName => isCommand(x) && x !== main && !ON_TOP.includes(x) && !(ON_PAGE[here.page] ?? []).includes(x) && !isHidden(x, at)), [p, here, hand]);
   const pages = place === "none" ? [] : pagesOf(place);
-  const main_ = main && isCommand(main) && pageRow(here.page).acts.includes(main) && !isHidden(main, at) ? main : null;
   return (
     <div className="thin">
       {depth > 0 && <Command name="Back" look="icon" />}
@@ -198,28 +185,7 @@ function ThinRow() {
         {pages.map((id) => <button type="button" key={id} aria-current={id === here.page ? "page" : undefined} className={`chip ${id === here.page ? "on" : id === rowOf(here.page) ? "near" : ""}`} data-tip={MEANS[pageRow(id).name]} onClick={() => go({ page: id })}>{pageRow(id).name}{id === "annotate/queue" && queueIn(p, [...view.captures, ...view.maps]).length > 0 && <i className="count">{queueIn(p, [...view.captures, ...view.maps]).length}</i>}</button>)}
         {place === "none" && <span className="chip on">{pageRow(here.page).name}</span>}
       </nav>
-      <Sized className="acts-at">
-        {(w) => {
-          let left = w - (main_ ? wide(main_, true) + 8 : 0);
-          const total = all.reduce((n, x) => n + wide(x, false), 0);
-          if (total > left) left -= 36;
-          const fits = new Set<CommandName>();
-          for (const x of [...all.filter((y) => !BESIDE.includes(y)), ...all.filter((y) => BESIDE.includes(y))]) { left -= wide(x, false); if (left < 0) break; fits.add(x); }
-          const shown = all.filter((x) => fits.has(x));
-          const rest = all.filter((x) => !fits.has(x));
-          return (
-            <div className="acts" data-commands>
-              {shown.map((x) => <Command key={x} name={x} />)}
-              {rest.length > 0 && (
-                <Menu label="More actions" className="cmd icon" tip="More actions" right face={<Ellipsis className="i" />}>
-                  {(close) => rest.map((x) => { const Icon = COMMANDS[x].icon; const why = whyNot(x, at); return <MenuItem key={x} name={x} icon={<Icon className="i" />} keys={keysOf(x)} why={why} onPick={() => { close(); (COMMANDS[x] as { run?: (a: typeof at) => void }).run?.(at); }} />; })}
-                </Menu>
-              )}
-              {main_ && (main_ === "Complete" && completedNow() ? <Command name={main_}>{say("Completed/one")}</Command> : <Command name={main_} look="main" />)}
-            </div>
-          );
-        }}
-      </Sized>
+      <Acts />
     </div>
   );
 }
@@ -228,15 +194,16 @@ function ThinRow() {
 export function App() {
   const theme = useApp((s) => s.here.theme);
   const page = useApp((s) => s.here.page);
+  const layout = useApp((s) => s.here.layout);
   const searching = useApp((s) => s.here.search !== undefined);
   useLayoutEffect(() => { document.documentElement.className = theme; }, [theme]);
   return (
-    <div className="mock">
+    <div className={`mock layout-${layout}`}>
       <Strip />
       <div className="win" data-window>
         <TopBar />
         <div className="main">
-          <div className="work"><ThinRow /><main className="page" data-page={page} key={page}><Page /></main></div>
+          {layout === "B" ? <><TreeSide /><Tabbed /></> : layout === "C" ? <FieldFirst /> : <div className="work"><ThinRow /><main className="page" data-page={page} key={page}><Page /></main></div>}
           <Panes />
         </div>
       </div>

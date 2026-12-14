@@ -25,7 +25,7 @@ const among = (said: string, all: string[], what: string): string[] => {
   if (strange.length) throw new Error(`No ${what} is called ${strange.join(" or ")}. There is ${all.join(", ")}.`);
   return got;
 };
-const versions = among(asked.version, ["1", "2", "3", "4", "5", "6"], "version");
+const versions = among(asked.version, ["2", "3", "4", "5"], "version");
 const layouts = among(asked.layout, ["A", "B", "C"], "layout");
 const themes = among(asked.theme, ["dark", "light"], "theme");
 const widths = among(asked.wide, WIDTHS, "width").map(Number);

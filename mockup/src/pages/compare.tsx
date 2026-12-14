@@ -10,7 +10,7 @@ import { colorOf, Mark, Picture, sizeOf } from "../draw/Picture";
 import { imageOf, meanOff, type Accession, type Capture, type Changed, changesOf, choicesFor, countSides, day, type Evaluation, foundIn, imageAt, index, isClose, labelsIn, learnsOf, type Method, type Model, nameOf, type Orchard, orchardName, personName, type Plant, type Program, type Ref, ref, resultOf, sayGap, sayValue, type Shape, shapesOn, type Side, sideOf, SIDES, sidesOf, type Subject, TASKS, type Trait, usedBy, whereOf, wrongOf, yearsMeasured, yearsOf, plotName } from "../program";
 import { alike, type Half, judgedAlike, latestOf, methodsBeside, ofThing, pairIn, sideOf as sideOf_, type State, wordsOf } from "../states";
 import { Menu, MenuItem } from "../ui/Menu";
-import { Big, Head, Sized, Table, useHand } from "../ui/parts";
+import { Big, Head, Sized, Table, useHand, Docked } from "../ui/parts";
 import { Name, Says } from "../ui/said";
 import { count, upper } from "../words";
 import { Section, useAll } from "./kit";
@@ -193,11 +193,11 @@ function Results({ p, a, b, states }: { p: Program; a: Half; b: Half; states: St
           }}</Sized>
         ) : <div className="none-yet">No families in both</div>}
       </div>
-      <aside className="panel" data-panel>
+      <Docked><aside className="panel" data-panel>
         <h2>{byFamily ? "Families" : "Accessions"} that changed most</h2>
         <Table<string> label="Changed most" rows={moved} keyOf={(id) => id} hand={hand} onHand={(id) => turn({ find: id }, true)} columns={[{ name: byFamily ? "Family" : "Accession", get: (id) => <Name of={ref(kind, id)} /> }, { name: named(x), n: true, get: (id) => say(left.get(id) as number, x.year) }, { name: named(y), n: true, get: (id) => say(right.get(id) as number, y.year) }]} />
         <div className="run-row"><span className="soft">Plants with a value</span><i>{[x, y].map((s) => count(resultOf(p, s.trait, s.year).values.filter((z) => z.n !== null && (!s.orchard || z.plant.orchard === s.orchard)).length)).join(" and ")}</i></div>
-      </aside>
+      </aside></Docked>
     </div>
   );
 }
@@ -234,11 +234,11 @@ function Answers({ p, a, b, judged: [one, two] }: { p: Program; a: Half; b: Half
         {models[0] && models[1] && <TasksApart one={models[0]} two={models[1]} />}
         <div className="beside">{each(m, one, models[0])}{each(k, two, models[1])}</div>
       </div>
-      <aside className="panel" data-panel>
+      <Docked><aside className="panel" data-panel>
         <h2>Highest differences by plant</h2>
         <Table<typeof both[number]> label="Plants" rows={rows} keyOf={(x) => x.plant} hand={hand?.plant} onHand={(x) => turn({ find: x.plant }, true)} onOpen={(x) => go({ page: "project/plant", of: x.plant })} columns={[{ name: "Plant", get: (x) => <Name of={ref("plant", x.plant)}>{new Set(both.map((y) => index(p).plant.get(y.plant)?.orchard)).size > 1 ? undefined : plotName(index(p).plant.get(x.plant) as Plant)}</Name> }, { name: `Version ${m.version}`, n: true, get: (x) => say(x.value) }, { name: `Version ${k.version}`, n: true, get: (x) => say(at.get(x.plant)?.value ?? 0) }, { name: "Reference", n: true, get: (x) => say(x.truth) }]} />
         <Section name="Reference measurements">{p.references.some((r) => r.id === one.against) ? <div className="row"><Name of={ref("reference", one.against)} /></div> : <p>Labels by people on the holdout</p>}</Section>
-      </aside>
+      </aside></Docked>
     </div>
   );
 }
@@ -330,10 +330,10 @@ export function Compare() {
           <figure><figcaption><Beside_ half={b} at="at" other={a} /></figcaption><div className="beside-in">{x.right}</div></figure>
         </div>
       </div>
-      <aside className="panel" data-panel>
+      <Docked><aside className="panel" data-panel>
         <div className="against"><span /><b>{x.a}</b><b>{x.b}</b>{x.rows.filter(([, m, k]) => m !== null && k !== null).map(([name, m, k]) => <Fragment key={name}><span>{name}</span><span>{m}</span><span className={m !== "" && m !== k && typeof m !== "object" ? "differs" : ""}>{k}</span></Fragment>)}</div>
         {x.rests && x.rests.length > 0 && <Section name="Used by">{x.rests.slice(0, 8).map((r, i) => <div key={i} className="row"><Name of={r} /></div>)}</Section>}
-      </aside>
+      </aside></Docked>
     </div>
   );
 }

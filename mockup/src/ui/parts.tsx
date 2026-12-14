@@ -1,5 +1,8 @@
 import { type CSSProperties, Fragment, type KeyboardEvent, type ReactNode, type UIEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { createPortal } from "react-dom";
+
+import { useBeside, useTabs } from "../app/beside";
 import { go, turn, useApp } from "../app/store";
 import { cellOf } from "../design";
 import { index, manyOf, nameOf, pageOf, type Program, type Ref, same, sourceOf, usedBy } from "../program";
@@ -27,7 +30,8 @@ export function Sized({ className = "", children }: { className?: string; childr
 /** Keep the thing a page has in hand where the commands find it. */
 export function useHand(of: Ref | null): void {
   const key = of ? `${of.kind}:${of.id}` : "";
-  useLayoutEffect(() => { useApp.setState({ hand: of }); return () => useApp.setState({ hand: null }); }, [key]);
+  const beside = useBeside();
+  useLayoutEffect(() => { if (beside) return undefined; useApp.setState({ hand: of }); return () => useApp.setState({ hand: null }); }, [key, beside]);
 }
 
 /** The head of a page: what it is about in large type, its counts, and what needs a person. */
@@ -183,13 +187,23 @@ export function Chain({ name, all, p }: { name: string; all: Ref[]; p: Program }
 export function Panel({ of, title, children, picture, links = true }: { of?: Ref | null; title?: ReactNode; children?: ReactNode; picture?: ReactNode; links?: boolean }) {
   const p = useApp((s) => s.program);
   return (
-    <aside className="panel" data-panel>
-      {picture && <div className="peek">{picture}</div>}
-      {(title || of) && <h2>{title ?? nameOf(p, of as Ref)}</h2>}
-      {children}
-      {of && links && <><Chain name="Source" all={sourceOf(p, of)} p={p} /><Chain name="Used by" all={usedBy(p, of).filter((r) => !same(r, of))} p={p} /></>}
-    </aside>
+    <Docked>
+      <aside className="panel" data-panel>
+        {picture && <div className="peek">{picture}</div>}
+        {(title || of) && <h2>{title ?? nameOf(p, of as Ref)}</h2>}
+        {children}
+        {of && links && <><Chain name="Source" all={sourceOf(p, of)} p={p} /><Chain name="Used by" all={usedBy(p, of).filter((r) => !same(r, of))} p={p} /></>}
+      </aside>
+    </Docked>
   );
+}
+/** What is known of the thing in hand, drawn where the layout keeps it: beside the page, or under the tree in layout B; a page drawn beside the tab in front shows none. */
+export function Docked({ children }: { children: ReactNode }) {
+  const tree = useApp((s) => s.here.layout === "B");
+  const at = useTabs((s) => s.props);
+  const beside = useBeside();
+  if (beside) return null;
+  return tree && at ? createPortal(children, at) : <>{children}</>;
 }
 
 /** A bar filled to a share, from 0 to 1. */

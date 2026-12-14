@@ -1,7 +1,8 @@
 import { boundsOf } from "../canvas/geometry";
-import { type ReactNode, useLayoutEffect, useRef } from "react";
+import { type ReactNode, useContext, useLayoutEffect, useRef } from "react";
 
 import type { Here } from "../app/here";
+import { HereBeside } from "../app/beside";
 import { isOwn } from "../app/places";
 import { useApp } from "../app/store";
 import { colorOf, Mark, Picture, pictureOf, sizeOf } from "../draw/Picture";
@@ -18,7 +19,8 @@ export interface All { p: Program; here: Here; v: View; states: State[]}
 /** The program, the address, the view and the states of the page in front. */
 export function useAll(): All {
   const p = useApp((s) => s.program);
-  const here = useApp((s) => s.here);
+  const own = useApp((s) => s.here);
+  const here = useContext(HereBeside) ?? own;
   return { p, here, v: viewOf(p, here), states: statesOn(p, here) };
 }
 

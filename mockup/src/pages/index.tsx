@@ -23,9 +23,10 @@ const DRAWN_BY: Record<string, () => ReactElement | null> = {
   "inference/runs": Inferences, "inference/new": NewInference, "inference/predictions": Predictions,
   "results/traits": Traits_, "results/trait": Result_, "results/evaluation": Evaluation_, "results/selections": Selections, "results/exports": Exports, compare: Compare,
 };
-/** The page the address asks for. */
-export function Page() {
-  const page = useApp((s) => s.here.page);
+/** The page the address asks for, or another page, drawn beside it. */
+export function Page({ at }: { at?: string }) {
+  const own = useApp((s) => s.here.page);
+  const page = at ?? own;
   const Drawn = DRAWN_BY[page];
   return <Drawn key={page} />;
 }
