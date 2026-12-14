@@ -1,4 +1,4 @@
-/** What layout B needs beyond the address: the tabs, the tab beside, and the place under the tree that properties are drawn in. */
+/** What the layouts need beyond the address: B's tabs and the tab beside the one in front, and whether C's panel is drawn out to the whole window. */
 import { createContext, useContext } from "react";
 import { create } from "zustand";
 
