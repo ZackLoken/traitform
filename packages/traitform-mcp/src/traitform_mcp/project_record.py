@@ -117,8 +117,8 @@ class ProjectRecord(BaseModel):
 def read_record(project_path: str | Path) -> ProjectRecord:
     """Return the project's record.
 
-    Raises ``traitform_store.ReadRefusedError`` naming the record: for a document that decodes but is
-    not one, its issues; for a project with no record yet, a document that does not decode or a
+    Raises ``traitform_store.ReadRefusedError`` naming the record: for a document that decodes but
+    is not one, its issues; for a project with no record yet, a document that does not decode or a
     database that will not open or answer, that error's sentence. A root the store refuses
     raises its own error. Never creates a store.
     """
@@ -156,8 +156,8 @@ def _record_place(project_path: str | Path) -> str:
 def _checked(project_path: str | Path, raw: object) -> ProjectRecord:
     """Return ``raw``, a record read from ``project_path``, validated as a :class:`ProjectRecord`.
 
-    Raises ``traitform_store.ReadRefusedError`` naming the record: for an absent record, the sentence
-    naming ``initialize_project``; otherwise what the record lacks.
+    Raises ``traitform_store.ReadRefusedError`` naming the record: for an absent record, the
+    sentence naming ``initialize_project``; otherwise what the record lacks.
     """
     where = _record_place(project_path)
     if raw is None:

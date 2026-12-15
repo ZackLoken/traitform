@@ -184,8 +184,8 @@ def proposal_staging_key(
 def _staging_key_for(image_path: str, staging_id: str) -> ts.Key:
     """Return the :func:`proposal_staging_key` of run ``staging_id`` on the image at ``image_path``.
 
-    Raises ``ValueError``, :func:`~traitform_mcp.dataset_layout.parse_image_path`'s own, for an image of
-    no capture.
+    Raises ``ValueError``, :func:`~traitform_mcp.dataset_layout.parse_image_path`'s own, for an
+    image of no capture.
     """
     return proposal_staging_key(*parse_image_path(image_path), staging_id)
 
@@ -280,16 +280,17 @@ def propose_annotations(
     ``stage_proposals``' ``assignments`` names.
 
     The run's candidates are staged as a record of their own, keyed by the image's dataset,
-    capture date, stem and the run's fresh id (:func:`~traitform_mcp.experiments.mint_experiment_id`),
-    which the response answers as ``staging_id``, alongside the content identity of the pixels the
-    engine ran on; an earlier run's record stays as it was, and a run proposing nothing stages
-    nothing. A path outside any dataset's ``images/`` tree, having no staging address, refuses
-    before the engine runs, as do an image of a dataset root never registered, naming
-    ``register_dataset``, and a path naming no logical image (a band of a grouped capture,
-    which names its manifest; :func:`~traitform_mcp.pipelines.image_utils.resolve_image_path`).
-    Writing the staged record leaves one audit line in the dataset's log naming its
-    ``staging_id``, by ``actor`` (the person who prompted the run, or ``None`` for a call no person
-    makes); a call that writes none leaves none.
+    capture date, stem and the run's fresh id
+    (:func:`~traitform_mcp.experiments.mint_experiment_id`), which the response answers as
+    ``staging_id``, alongside the content identity of the pixels the engine ran on; an earlier run's
+    record stays as it was, and a run proposing nothing stages nothing. A path outside any dataset's
+    ``images/`` tree, having no staging address, refuses before the engine runs, as do an image of a
+    dataset root never registered, naming ``register_dataset``, and a path naming no logical image
+    (a band of a grouped capture, which names its manifest;
+    :func:`~traitform_mcp.pipelines.image_utils.resolve_image_path`). Writing the staged record
+    leaves one audit line in the dataset's log naming its ``staging_id``, by ``actor`` (the person
+    who prompted the run, or ``None`` for a call no person makes); a call that writes none leaves
+    none.
 
     ``engine`` names one registered or a dotted 'module:factory'. Two ship registered: ``sam``, a
     promptable segmenter (``engine_params``: ``points``, a list of ``[x, y]`` pixel points, and
@@ -676,8 +677,8 @@ def _stage_document(
     Returns the bucket's name, ``<producer>/<capture>/<stem>/<id>`` under the image's dataset
     root, all three read off the staging key ``address`` (:func:`proposal_staging_key`), so the
     name says which staging it publishes and never lands on an earlier one
-    (:func:`~traitform_mcp.buckets.publish`); its record names ``producer`` as what proposed them and
-    carries ``execution``, what produced them, and its publication's audit line ``actor`` as who
+    (:func:`~traitform_mcp.buckets.publish`); its record names ``producer`` as what proposed them
+    and carries ``execution``, what produced them, and its publication's audit line ``actor`` as who
     staged them.
     """
     from traitform_annotation import json_io
@@ -932,13 +933,13 @@ def stage_proposals(
     publishes the image's proposal as a new bucket named ``<producer>/<date>/<stem>/<id>`` under
     that root, returned as ``bucket`` (:class:`Staged` for ``assignments``, :class:`StagedShapes`
     for explicit shapes): ``id`` is the run's ``staging_id`` for ``assignments`` and
-    a fresh one (:func:`~traitform_mcp.experiments.mint_experiment_id`) for explicit shapes. Its record
-    names the engine or ``model_name`` as what proposed it, carries the execution record of the
-    tiled pass the proposal ran through, or no pass where none ran (a prompt window, explicit
-    shapes; :data:`~traitform_mcp.pipelines.execution.ProposalExecution`), and names no checkpoint or
-    class scope. A bucket is published once: a second stage
-    of the same run refuses (:class:`~traitform_mcp.buckets.BucketExistsError`), and a new run or new
-    explicit shapes publish a bucket of their own, so nothing overwrites reviewed predictions or
+    a fresh one (:func:`~traitform_mcp.experiments.mint_experiment_id`) for explicit shapes. Its
+    record names the engine or ``model_name`` as what proposed it, carries the execution record of
+    the tiled pass the proposal ran through, or no pass where none ran (a prompt window, explicit
+    shapes; :data:`~traitform_mcp.pipelines.execution.ProposalExecution`), and names no checkpoint
+    or class scope. A bucket is published once: a second stage
+    of the same run refuses (:class:`~traitform_mcp.buckets.BucketExistsError`), and a new run or
+    new explicit shapes publish a bucket of their own, so nothing overwrites reviewed predictions or
     orphans their verdicts. The publication's audit line names ``actor``, the person who staged
     it, or ``None`` for a call no person makes. An image under a dataset root never registered
     refuses in either regime before anything is read, naming ``register_dataset``.

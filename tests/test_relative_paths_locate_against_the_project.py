@@ -1320,7 +1320,7 @@ def test_the_score_command_reads_a_relative_path_under_its_project(
 def test_the_doctor_reads_the_project_named_by_a_relative_root(
     tmp_path: Path,
 ) -> None:
-    """``traitform diagnose-project --project .`` run inside a project answers what the tool answers.
+    """``traitform diagnose-project --project .`` run in a project answers what the tool answers.
 
     The command's printed findings are those ``diagnose_project`` returns over the project.
     """

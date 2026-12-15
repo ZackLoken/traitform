@@ -1,7 +1,7 @@
 """The one matcher of detections to ground truth, and geometry helpers.
 
-The helpers work over :class:`~traitform_annotation.state.Annotation` geometries: box and polygon IoU
-as matrices and polygon containment.
+The helpers work over :class:`~traitform_annotation.state.Annotation` geometries: box and polygon
+IoU as matrices and polygon containment.
 """
 
 from __future__ import annotations
@@ -405,8 +405,8 @@ def pair_proposals(
     """Match ``annotations`` to the detection ``proposals`` by subject.
 
     The proposals matched are those that are detections
-    (:func:`~traitform_annotation.state.is_detection`) scoring at least ``conf_threshold`` (every one
-    for ``None``), matched through :func:`class_matchings`, indices into the two lists given.
+    (:func:`~traitform_annotation.state.is_detection`) scoring at least ``conf_threshold`` (every
+    one for ``None``), matched through :func:`class_matchings`, indices into the two lists given.
     """
     gt = [i for i, a in enumerate(annotations) if box_derivable(a.geometry)]
     dt = [i for i, p in enumerate(proposals) if is_detection(p)]

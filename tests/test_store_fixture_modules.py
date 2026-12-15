@@ -163,7 +163,7 @@ def test_a_spoiled_database_is_refused_by_the_identity_check_and_gone_after_the_
 def test_a_root_with_no_database_yet_is_spoiled_and_left_without_one(
     tmp_path: Path,
 ) -> None:
-    """A root holding no ``.traitform`` directory is refused inside the block and has no file after."""
+    """A root holding no ``.traitform`` directory is refused in the block and has no file after."""
     root = tmp_path / "fresh"
     root.mkdir()
     key = _record_key(root)

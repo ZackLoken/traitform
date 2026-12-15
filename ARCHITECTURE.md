@@ -15,13 +15,14 @@ Sections:
 
 ## 1. MCP tools
 
-`packages/traitform-mcp/src/traitform_mcp/server.py` builds the server (`build_server`) for the project it was
-started for. `python tools/list_tools.py` is the authority for the registered tool list and count; a
-count written here drifts, so none is. Every registered tool's name matches a `@tool()` decorator
-site in `packages/traitform-mcp/src/traitform_mcp/tools/*.py`. A mutating tool's site is followed by an
-`@audited` decorator (some spelled `@audited(scope_arg=...)`) unless its library records each of its
-acts itself, and a tool that only reads carries none. The "audited" column says which: `yes` for the
-decorator, `library` for a line its library operation writes, `no` for a read.
+`packages/traitform-mcp/src/traitform_mcp/server.py` builds the server (`build_server`) for the
+project it was started for. `python tools/list_tools.py` is the authority for the registered tool
+list and count; a count written here drifts, so none is. Every registered tool's name matches a
+`@tool()` decorator site in `packages/traitform-mcp/src/traitform_mcp/tools/*.py`. A mutating tool's
+site is followed by an `@audited` decorator (some spelled `@audited(scope_arg=...)`) unless its
+library records each of its acts itself, and a tool that only reads carries none. The "audited"
+column says which: `yes` for the decorator, `library` for a line its library operation writes, `no`
+for a read.
 
 Tables below group by defining module. Docstring is the function's docstring first line, verbatim.
 
@@ -56,7 +57,7 @@ Tables below group by defining module. Docstring is the function's docstring fir
 
 | tool                    | audited | docstring first line                                                                  |
 | ----------------------- | ------- | ------------------------------------------------------------------------------------- |
-| `push_panel_event`      | no      | Push structured data to a Traitform GUI panel via the traitform-web backend.                    |
+| `push_panel_event`      | no      | Push structured data to a Traitform GUI panel via the traitform-web backend.          |
 | `focus_human_attention` | no      | Drive the live Annotate tab to a (subject, date) frame in the right mode, showing the |
 
 ### inference_tools.py
@@ -132,19 +133,19 @@ Tables below group by defining module. Docstring is the function's docstring fir
 
 ### project_tools.py
 
-| tool                 | audited | docstring first line                                                                         |
-| -------------------- | ------- | -------------------------------------------------------------------------------------------- |
-| `register_dataset`   | yes     | Record a dataset's identity so a delivered number can be traced to the exact data behind it. |
-| `initialize_project` | yes     | Create a Traitform project: `.traitform/` with its artifacts and models directories, and its record    |
-| `view_gui_state`     | yes     | The live GUI session the human is looking at in this project: dataset, date, trait, tab,     |
-| `inspect_project`    | yes     | Get an overview of the project.                                                              |
+| tool                 | audited | docstring first line                                                                                |
+| -------------------- | ------- | --------------------------------------------------------------------------------------------------- |
+| `register_dataset`   | yes     | Record a dataset's identity so a delivered number can be traced to the exact data behind it.        |
+| `initialize_project` | yes     | Create a Traitform project: `.traitform/` with its artifacts and models directories, and its record |
+| `view_gui_state`     | yes     | The live GUI session the human is looking at in this project: dataset, date, trait, tab,            |
+| `inspect_project`    | yes     | Get an overview of the project.                                                                     |
 
 `archive_project` bundles every file under the project except the store's bookkeeping
 (`traitform_store.file_backend.is_bookkeeping`: locks, temp files, the database's WAL sidecars), each
-`.traitform/store.db` as the consistent copy `traitform_store.sqlite_backend.copy_database` takes, and without
-the checkpoints `model_registry.checkpoint_files` names unless `include_models`. `import_project`
-stages the bundle, refuses any bookkeeping member or one escaping the staging directory, and moves
-the staged tree onto an empty destination.
+`.traitform/store.db` as the consistent copy `traitform_store.sqlite_backend.copy_database` takes,
+and without the checkpoints `model_registry.checkpoint_files` names unless `include_models`.
+`import_project` stages the bundle, refuses any bookkeeping member or one escaping the staging
+directory, and moves the staged tree onto an empty destination.
 
 ### proposal_tools.py
 
@@ -171,12 +172,13 @@ the staged tree onto an empty destination.
 
 ## 2. HTTP routes and WebSocket endpoints
 
-`packages/traitform-web/src/traitform_web/app.py` builds the FastAPI app, registers its own routes and sockets
-directly, then calls `register_all(app)` from `packages/traitform-web/src/traitform_web/routes/__init__.py`,
-which `include_router`s each route module under `routes/` with a fixed prefix. `routes/__init__.py`
-and `routes/_body_common.py` define no routes of their own; `_body_common.py` holds
-`EmptyBodyPayload`, the empty body model a path-parameter-only route declares so the browser must
-send a preflighted request rather than reaching the handler as a simple one.
+`packages/traitform-web/src/traitform_web/app.py` builds the FastAPI app, registers its own routes
+and sockets directly, then calls `register_all(app)` from
+`packages/traitform-web/src/traitform_web/routes/__init__.py`, which `include_router`s each route
+module under `routes/` with a fixed prefix. `routes/__init__.py` and `routes/_body_common.py` define
+no routes of their own; `_body_common.py` holds `EmptyBodyPayload`, the empty body model a
+path-parameter-only route declares so the browser must send a preflighted request rather than
+reaching the handler as a simple one.
 
 WebSocket routes: `/ws/state` and `/ws/panel/{panel}` on `app.py`; `/api/terminal/ws/{session_id}`
 on `routes/terminal.py`; `/api/inference/jobs/{job_id}/stream` on `routes/inference.py`;
@@ -325,7 +327,7 @@ These registered backend routes have no caller under `packages/traitform-web/fro
 | ------ | --------------------- | ----------------------------------------------------------------------- |
 | GET    | `/health`             | not fetched from `frontend/src`; a liveness endpoint                    |
 | GET    | `/`                   | loaded by the browser's own navigation, not via fetch/XHR from app code |
-| POST   | `/api/events/{panel}` | posted by MCP tools (`traitform_mcp.web_client`), not by the browser         |
+| POST   | `/api/events/{panel}` | posted by MCP tools (`traitform_mcp.web_client`), not by the browser    |
 | GET    | `/api/state`          | no caller found                                                         |
 
 ## 3. traitform-annotation importable public symbols
@@ -345,8 +347,8 @@ These registered backend routes have no caller under `packages/traitform-web/fro
 | `cell_fields`            | `grid`           |
 
 No `import traitform_mcp` / `import traitform_web` statement exists anywhere in
-`packages/traitform-annotation/src/traitform_annotation/`; `packages/traitform-annotation/CLAUDE.md` states the
-same rule.
+`packages/traitform-annotation/src/traitform_annotation/`; `packages/traitform-annotation/CLAUDE.md`
+states the same rule.
 
 Names not re-exported in `__all__` but importable directly from their defining submodule:
 `json_io.ANNOTATIONS_KEY`, `json_io.UNASSESSED`, `json_io.attribute_ids`,
@@ -368,18 +370,19 @@ function a `@tool()` decorator (`server.py`) in `packages/traitform-mcp/src/trai
 declared, each bound to that project (`python tools/list_tools.py` lists them; the count is never
 written down, since it drifts).
 
-`python -m traitform_web`: `packages/traitform-web/src/traitform_web/__main__.py` defines `main()`, which reads the
-workspace once (`traitform_mcp.workspace.workspace_from_environment`, `workspace.py`, refusing an unset
-`TRAITFORM_WORKSPACE`), reads `TRAITFORM_WEB_PORT` (default `8765`) and binds the loopback address
-`LOOPBACK_HOST` (`packages/traitform-mcp/src/traitform_mcp/web_client.py`, `"127.0.0.1"`, the one host the MCP
-tools reach too), writes the bound port under that workspace
+`python -m traitform_web`: `packages/traitform-web/src/traitform_web/__main__.py` defines `main()`,
+which reads the workspace once (`traitform_mcp.workspace.workspace_from_environment`,
+`workspace.py`, refusing an unset `TRAITFORM_WORKSPACE`), reads `TRAITFORM_WEB_PORT` (default
+`8765`) and binds the loopback address `LOOPBACK_HOST`
+(`packages/traitform-mcp/src/traitform_mcp/web_client.py`, `"127.0.0.1"`, the one host the MCP tools
+reach too), writes the bound port under that workspace
 (`replace(backend_port_key(workspace), str(port))`), configures the app's `StateStore` with the same
 workspace (`store.configure(workspace, image_roots_from_environment())`), and serves the app via
 `uvicorn.run(app, host=LOOPBACK_HOST, port=port)`. The backend starts with no project open, and
-every project-scoped route answers 409 until one is opened from the picker. Every
-process reads the workspace once at its entry and hands it on as a value; a test configures its own
-`StateStore`. Locality is a property of the accepted connection rather than the bind host: every
-request is checked by `traitform_web.trust_boundary.TrustBoundaryMiddleware` (`trust_boundary.py`), which
+every project-scoped route answers 409 until one is opened from the picker. Every process reads the
+workspace once at its entry and hands it on as a value; a test configures its own `StateStore`.
+Locality is a property of the accepted connection rather than the bind host: every request is
+checked by `traitform_web.trust_boundary.TrustBoundaryMiddleware` (`trust_boundary.py`), which
 refuses an arrival that is not through this machine (`local_arrival`, `trust_boundary.py`). The same
 middleware applies one Origin policy (`origin_allowed`, `trust_boundary.py`) to every WebSocket
 scope and to every HTTP scope whose method is state-changing (`STATE_CHANGING_METHODS`,
@@ -396,8 +399,8 @@ file, so its presence or configuration varies per machine.
 (`python tools/<name>.py`), or as `python -m tools.<name>` from the repository root when it imports
 the test suite's helpers or another tool, and `tools/README.md` says what each does. An operator
 command instead lives as a `cli/` module inside the package whose imports it needs, registered
-under a name in `traitform_web.cli.COMMANDS` and run as `traitform <name>` (or, without the console script
-installed, `python -m traitform_web.cli <name>`).
+under a name in `traitform_web.cli.COMMANDS` and run as `traitform <name>` (or, without the console
+script installed, `python -m traitform_web.cli <name>`).
 
 ## On-disk formats
 
@@ -415,8 +418,8 @@ ground truth (`traitform_mcp.dataset_layout.label_key`,
 Writers: `traitform_annotation.json_io.write_label_document`,
 `packages/traitform-annotation/src/traitform_annotation/json_io.py`;
 `traitform_mcp.pipelines.data.coco_import.import_coco_document`,
-`packages/traitform-mcp/src/traitform_mcp/pipelines/data/coco_import.py`, every document of one import in one
-commit; `traitform_mcp.dataset_layout.save_label_document`,
+`packages/traitform-mcp/src/traitform_mcp/pipelines/data/coco_import.py`, every document of one
+import in one commit; `traitform_mcp.dataset_layout.save_label_document`,
 `packages/traitform-mcp/src/traitform_mcp/dataset_layout.py`, the one label save every door calls, its
 document, verdicts and audit line in one commit; `traitform_mcp.buckets.publish`,
 `packages/traitform-mcp/src/traitform_mcp/buckets.py`; `traitform_mcp.tools.proposal_tools._stage_document`,
@@ -428,9 +431,9 @@ Readers: `traitform_annotation.json_io.read_document_versioned`,
 `packages/traitform-mcp/src/traitform_mcp/dataset_layout.py`.
 
 A prediction record's `created_by` is one spelling, `buckets.prediction_producer`,
-`packages/traitform-mcp/src/traitform_mcp/buckets.py`, so every checkpoint-backed writer stamps the same
-`model:<checkpoint-stem>@<sha256-prefix>` producer identity rather than each door composing its own
-string.
+`packages/traitform-mcp/src/traitform_mcp/buckets.py`, so every checkpoint-backed writer stamps the
+same `model:<checkpoint-stem>@<sha256-prefix>` producer identity rather than each door composing its
+own string.
 
 Seam S17 ("Canonical per-image annotation JSON schema"), verdict `both-sides-one-implementation`:
 every writer and the shared `json_io.read_document_versioned` reader are exercised in round-trip
@@ -455,17 +458,17 @@ by every registry writer until the file is renamed to `subjects.json` by hand; n
 conforms it. See S20 below.
 
 Writer: `traitform_mcp.subject_registry.replace_registry`,
-`packages/traitform-mcp/src/traitform_mcp/subject_registry.py`, the one write both registry doors call (the
-GUI's `save_subjects` and the tool's `write_subject_registry`,
+`packages/traitform-mcp/src/traitform_mcp/subject_registry.py`, the one write both registry doors
+call (the GUI's `save_subjects` and the tool's `write_subject_registry`,
 `packages/traitform-mcp/src/traitform_mcp/tools/annotation_tools.py`).
 
 Readers: `traitform_mcp.subject_registry.read_registry`, `subject_registry.py`;
 `traitform_mcp.dataset_layout.list_subjects` (delegates to `subject_registry`),
 `packages/traitform-mcp/src/traitform_mcp/dataset_layout.py`.
 
-`registry_scope`, `packages/traitform-mcp/src/traitform_mcp/pipelines/data/label_queries.py`, reads every
-attribute this file declares for a subject into the admission's scope; a value's id is its position
-in its attribute's declared order, and no integer id is stored in the file itself.
+`registry_scope`, `packages/traitform-mcp/src/traitform_mcp/pipelines/data/label_queries.py`, reads
+every attribute this file declares for a subject into the admission's scope; a value's id is its
+position in its attribute's declared order, and no integer id is stored in the file itself.
 
 Seam S20 ("subjects.json subject registry"), verdict `both-sides-one-implementation`:
 `tests/test_name_based_annotation_schema.py` writes the registry through the real `replace_registry`
@@ -481,8 +484,8 @@ Path: `<dataset_root>/dataset.json`.
 Writer: `traitform_mcp.tools.project_tools.register_dataset`,
 `packages/traitform-mcp/src/traitform_mcp/tools/project_tools.py`.
 
-Reader: `traitform_mcp.pipelines.data.dataset_fingerprint.dataset_fingerprint` (recompute-on-read is the
-stated authority; the stored value is a cache),
+Reader: `traitform_mcp.pipelines.data.dataset_fingerprint.dataset_fingerprint` (recompute-on-read is
+the stated authority; the stored value is a cache),
 `packages/traitform-mcp/src/traitform_mcp/pipelines/data/dataset_fingerprint.py`
 (`def dataset_fingerprint(dataset_root: str | Path, admitted: Iterable[Sample] = ()) -> str | None:`).
 
@@ -518,10 +521,10 @@ edit, a negative is read alike at the admission, the queue and the listing, a ma
 
 ## 9. `audit_log`, one append-only store under two kinds of root
 
-Key: `audit_log_key`, `packages/traitform-mcp/src/traitform_mcp/audit.py`, a log in the database of the root
-an entry's scope names: a dataset root for an event that changed a record traveling with the data;
-the project root otherwise. Every writer names its scope; there is no process-wide default log.
-`traitform dump-store` writes the log out as a file for reading.
+Key: `audit_log_key`, `packages/traitform-mcp/src/traitform_mcp/audit.py`, a log in the database of
+the root an entry's scope names: a dataset root for an event that changed a record traveling with
+the data; the project root otherwise. Every writer names its scope; there is no process-wide default
+log. `traitform dump-store` writes the log out as a file for reading.
 
 Writers: two write paths, `audited` and `record_event_or_raise` (`audit.py`), each appending at
 `audit_log_key(scope)`; a line records no `scope` field, since the log it sits in is its scope.
@@ -589,19 +592,19 @@ it.
 ## 10-15. `.traitform/experiments/<experiment_id>/`, a run directory
 
 Path root: `.traitform/experiments/<experiment_id>/`, resolved via `experiments_dir`,
-`packages/traitform-mcp/src/traitform_mcp/experiments.py`, under the project the caller names. A run is a
-directory of plain files, not store records: each file is written by one process, the launch record
-once by the parent and the final status once by the child, and nothing in it is rewritten.
+`packages/traitform-mcp/src/traitform_mcp/experiments.py`, under the project the caller names. A run
+is a directory of plain files, not store records: each file is written by one process, the launch
+record once by the parent and the final status once by the child, and nothing in it is rewritten.
 Immutability is the files' own: `publish_once`, `experiments.py`, writes a file's whole bytes to a
 staging name and publishes them under the final name without replacing anything, so a file under its
 final name is always whole. A relaunch or a resume is a new directory naming its source
 (`relaunched_from`, `resume_from`); `create_run_directory`, `experiments.py`, refuses a directory
 that already exists (`RunDirectoryExistsError`). A sweep is the same shape one level up,
-`.traitform/experiments/<sweep_id>/` beside the runs, so the one directory creation reserves a name for
-runs and sweeps alike, and a sweep is told from a run by its `sweep.json` input written once before
-its body starts, a heartbeat, its final status, and one `<sweep_id>_<trial id>/` run directory per
-trial, which `run_dirs` lists beside the project's own runs, so every run route and tool reaches a
-trial by its id; the sweep's TensorBoard board is its own directory (`board_of`).
+`.traitform/experiments/<sweep_id>/` beside the runs, so the one directory creation reserves a name
+for runs and sweeps alike, and a sweep is told from a run by its `sweep.json` input written once
+before its body starts, a heartbeat, its final status, and one `<sweep_id>_<trial id>/` run
+directory per trial, which `run_dirs` lists beside the project's own runs, so every run route and
+tool reaches a trial by its id; the sweep's TensorBoard board is its own directory (`board_of`).
 
 - `run.json` (`RUN_FILE`, `experiments.py`): written once by `open_run`,
   `packages/traitform-mcp/src/traitform_mcp/tools/training_tools.py` (`def open_run(`), before the child
@@ -615,8 +618,8 @@ trial by its id; the sweep's TensorBoard board is its own directory (`board_of`)
   `run_resolution`, `experiments.py`, which `assessment.py` takes the partition from.
 - `metrics.jsonl` (`METRICS_FILE`, `experiments.py`, append-only): created empty with the directory,
   appended through `append_row`, `experiments.py`, by the training envelope's one sink,
-  `packages/traitform-mcp/src/traitform_mcp/pipelines/training/envelope.py` (`def _epoch_sink(`). Read by
-  `read_rows`, `experiments.py`. A row landing after the final status is reported as late
+  `packages/traitform-mcp/src/traitform_mcp/pipelines/training/envelope.py` (`def _epoch_sink(`).
+  Read by `read_rows`, `experiments.py`. A row landing after the final status is reported as late
   (`rows_after_end`), never read as reopening the run.
 - `heartbeat` (`HEARTBEAT_FILE`, `experiments.py`): touched by `keep_heartbeat`, `experiments.py`,
   while the run's process lives; `last_alive`, `experiments.py`, falls back to the launch record
@@ -657,19 +660,19 @@ Key: `registry_index_key`, `packages/traitform-mcp/src/traitform_mcp/model_regis
 
 The registry is one relation from sha256 to its one owner, `entries_over` (`registered_entries` is
 its call over every run of the project),
-`packages/traitform-mcp/src/traitform_mcp/model_registry.py`: the completed run whose final status names those
-bytes (`run_entry`, `model_registry.py`, named by the run's id and carrying it as `experiment_id`;
-the earliest to complete when two do), else the index's foreign entry with `experiment_id` null. A
-run's completion is its registration: nothing writes a run's entry into the index. The index holds
-foreign registrations, one entry per sha256, written by `ModelRegistry.register_model` (the
-`register_model` tool's door, `tools/model_tools.py`), which digests the bytes the verified
-checkpoint reader admits (`admitted_digest`, `model_registry.py`), replaces an earlier entry of the
-same sha256 and returns the owner the relation answers, so a registration before or after the
-producing run completes leaves one entry; a name is presentation only. What a ranking reads
-(`metrics`, `metrics_source`) comes from the checkpoint's payload through that reader
-(`entry_facts`, `model_registry.py`): a run's metrics are the ones its payload carries, sourced
-`"trainer"` or `"training_source"`, a foreign entry's the ones its registration stated, sourced
-`"caller"`.
+`packages/traitform-mcp/src/traitform_mcp/model_registry.py`: the completed run whose final status
+names those bytes (`run_entry`, `model_registry.py`, named by the run's id and carrying it as
+`experiment_id`; the earliest to complete when two do), else the index's foreign entry with
+`experiment_id` null. A run's completion is its registration: nothing writes a run's entry into the
+index. The index holds foreign registrations, one entry per sha256, written by
+`ModelRegistry.register_model` (the `register_model` tool's door, `tools/model_tools.py`), which
+digests the bytes the verified checkpoint reader admits (`admitted_digest`, `model_registry.py`),
+replaces an earlier entry of the same sha256 and returns the owner the relation answers, so a
+registration before or after the producing run completes leaves one entry; a name is presentation
+only. What a ranking reads (`metrics`, `metrics_source`) comes from the checkpoint's payload through
+that reader (`entry_facts`, `model_registry.py`): a run's metrics are the ones its payload carries,
+sourced `"trainer"` or `"training_source"`, a foreign entry's the ones its registration stated,
+sourced `"caller"`.
 
 The index record is `{entries: [...]}` at `registry_index_key`; an absent record answers no entries.
 `ModelRegistry.register_model` spells `checkpoint_path` through
@@ -701,11 +704,11 @@ the tree that does not).
 
 Seam S27 ("Trained-model registry index"), verdict `one-side-only`:
 `tests/test_lifecycle_wiring.py`, `tests/test_model_registry_metrics.py`,
-`tests/test_provenance_spine.py`, `tests/test_traitform_web_results_routes.py`. Gap: no test registers a
-real model and then calls `GET /api/results/models/registered`, or runs an inference launch end to
-end through the web route's identity-stamp block, to confirm the GUI-visible entry matches the
-MCP-registered one; the only two web-route tests check a 403-confinement case and an empty-registry
-case.
+`tests/test_provenance_spine.py`, `tests/test_traitform_web_results_routes.py`. Gap: no test
+registers a real model and then calls `GET /api/results/models/registered`, or runs an inference
+launch end to end through the web route's identity-stamp block, to confirm the GUI-visible entry
+matches the MCP-registered one; the only two web-route tests check a 403-confinement case and an
+empty-registry case.
 
 ## 17. Prediction buckets, write-once named publications
 
@@ -736,12 +739,12 @@ publish (`tests/test_end_to_end_measurement_chain.py`).
 Key: `bucket_key`, `packages/traitform-mcp/src/traitform_mcp/dataset_layout.py`, store `prediction_buckets`
 keyed by the bucket's name, in the dataset root's database (format 17).
 
-Writer: `publish`, `packages/traitform-mcp/src/traitform_mcp/buckets.py`, once, in the transaction that writes
-the documents it states: the producer (the checkpoint's sha256 and producing run), the scope
-(subject, attribute, id map), the execution record the pass ran under, the capture's dataset id and
-date, the raster path with the raster's identity for a raster pass, the documents by stem with the
-source file each was predicted from, the count of dropped zero-extent boxes, and the id of the
-assessment it was published under, if any. Every door that predicts publishes through it:
+Writer: `publish`, `packages/traitform-mcp/src/traitform_mcp/buckets.py`, once, in the transaction
+that writes the documents it states: the producer (the checkpoint's sha256 and producing run), the
+scope (subject, attribute, id map), the execution record the pass ran under, the capture's dataset
+id and date, the raster path with the raster's identity for a raster pass, the documents by stem
+with the source file each was predicted from, the count of dropped zero-extent boxes, and the id of
+the assessment it was published under, if any. Every door that predicts publishes through it:
 `run_inference` for an image directory and a raster alike, and the GUI's inference worker.
 
 Reader: `read_bucket`, `buckets.py`, the one decoder, refusing a name with no record or a record
@@ -752,20 +755,21 @@ for its checks (format 27).
 
 ## 19. The live GUI state snapshot
 
-Key: `gui_snapshot_key`, `packages/traitform-mcp/src/traitform_mcp/web_client.py`, store `gui_snapshot`, in
-the project's database.
+Key: `gui_snapshot_key`, `packages/traitform-mcp/src/traitform_mcp/web_client.py`, store
+`gui_snapshot`, in the project's database.
 
 Writer: `write_gui_snapshot`, `traitform_mcp/web_client.py`, called by `StateStore.mutate`
-(`traitform_web/state.py`) for the project open when the change is made, before the change is held; a
-write that fails raises and the change is not held.
+(`traitform_web/state.py`) for the project open when the change is made, before the change is held;
+a write that fails raises and the change is not held.
 
 Reader: `read_gui_snapshot`, `traitform_mcp/web_client.py`, run by `StateStore.open_project`
 (`traitform_web/state.py`) each time a project is opened and by the MCP `view_gui_state` tool; a snapshot
 that does not decode as its whole shape raises.
 
 `StateStore.mutate` validates the merged mutation through `GuiState` (`traitform_store.validated`)
-before holding it, raising `traitform_store.ReadRefusedError` on a field that does not validate or a key
-`GuiState` does not declare. Every caller hands it typed values, so no route answers that refusal.
+before holding it, raising `traitform_store.ReadRefusedError` on a field that does not validate or a
+key `GuiState` does not declare. Every caller hands it typed values, so no route answers that
+refusal.
 
 Seam S10 ("Live GUI state snapshot"): one writer and one reader, both in `traitform_mcp/web_client.py`;
 `tests/test_active_context.py` persists through the backend's own `StateStore` and reads the
@@ -827,7 +831,8 @@ identity, never its directory name.
 Writers: `create_record`, `project_record.py`, a create-only write: an absent record is written, a
 present record with the same display name and site is left as is, and one differing raises.
 `rename_project`, `project_record.py`, replaces the display name alone; `replace_site`,
-`project_record.py`, behind `traitform write-project-site --replace`, the site alone. Each keeps the id.
+`project_record.py`, behind `traitform write-project-site --replace`, the site alone. Each keeps the
+id.
 
 Readers: `read_record`, `project_record.py`; `record_fields`, `project_record.py`, is the one reader
 every surface (the picker, `inspect_project`, `diagnose_project`, `project_by_id`) calls, and
@@ -836,8 +841,8 @@ never raises.
 ## 26. `selection.json`, a partition `draw_splits` drew
 
 Path: `<output_path>/selection.json`, addressed by `selection_key`,
-`packages/traitform-mcp/src/traitform_mcp/pipelines/data/selection.py`, under whatever directory the caller
-asked the partition to be written to; no dataset resolver owns this layout.
+`packages/traitform-mcp/src/traitform_mcp/pipelines/data/selection.py`, under whatever directory the
+caller asked the partition to be written to; no dataset resolver owns this layout.
 
 Writer: `draw_splits`, `data_tools.py`, when `output_path` is given. A finished run's own drawn
 train/val partition freezes into the identical shape through `freeze_selection` (`data_tools.py`),
@@ -944,9 +949,10 @@ quotes.
 ## S03. Backend port discovery record
 
 Must agree: the MCP process finds the port the web backend actually bound. Side A:
-`packages/traitform-mcp/src/traitform_mcp/web_client.py` (`BACKEND_PORT_STORE`, declared beside the reader
-because the reader cannot import `traitform_web`; `backend_port_key`, `web_client.py`, is the one
-address, read in `web_client.py`). Side B: `packages/traitform-web/src/traitform_web/__main__.py`
+`packages/traitform-mcp/src/traitform_mcp/web_client.py` (`BACKEND_PORT_STORE`, declared beside the
+reader because the reader cannot import `traitform_web`; `backend_port_key`, `web_client.py`, is the
+one address, read in `web_client.py`). Side B:
+`packages/traitform-web/src/traitform_web/__main__.py`
 (`replace(backend_port_key(workspace), str(port))`, publishing through that same key under the
 workspace `main` resolved once, and raising rather than swallowing a failure, since the fallback
 silently misses an OS-picked port).
@@ -954,10 +960,11 @@ silently misses an OS-picked port).
 ## S04. Panel-event panel vocabulary (Panel)
 
 Must agree: sender and receiver accept the same set of panel names. One type states it,
-`packages/traitform-mcp/src/traitform_mcp/web_client.py` (`Panel = Literal[ActiveTab, "app"]`), which the
-`push_panel_event` tool's parameter, `post_panel_event`'s and both panel routes in
-`packages/traitform-web/src/traitform_web/app.py` annotate, so the MCP server's argument schema and FastAPI
-refuse any other name; `tools/generate_frontend_types.py` renders it as the frontend's `Panel`.
+`packages/traitform-mcp/src/traitform_mcp/web_client.py` (`Panel = Literal[ActiveTab, "app"]`),
+which the `push_panel_event` tool's parameter, `post_panel_event`'s and both panel routes in
+`packages/traitform-web/src/traitform_web/app.py` annotate, so the MCP server's argument schema and
+FastAPI refuse any other name; `tools/generate_frontend_types.py` renders it as the frontend's
+`Panel`.
 
 ## S05. Panel event_type vocabulary
 
@@ -976,21 +983,21 @@ tool's own event and asserts the advisory state's `active_subject`.
 Must agree: mutations from any process land in the log the scope names, a dataset's own for a record
 traveling with the data and the project's own otherwise, all with the same entry shape; and the
 project's own receipt gate (`plant_mapping.load_mapping`) trusts only what that project's own log
-actually recorded. Side A: `packages/traitform-mcp/src/traitform_mcp/audit.py` (`def audited(`, taking a
-declared `scope_arg` naming which tool argument carries the dataset a scoped tool mutates a record
-of) and `record_event_or_raise` (`audit.py`), the emitter for code that is neither an MCP tool nor a
-script-invoked door demoted from one; both append at the one `audit_log_key`, `audit.py`, and differ
-only in what a failed append raises: `record_event_or_raise` raises `AuditEntryNotWrittenError`; the
-decorator refuses (`MutationCommittedWithoutAuditLineError`), since its append runs after the tool
-body. Side B: the label save records through its library (`save_label_document`), its line committed
-with the document, so a line that cannot be written leaves the document unwritten; the registry
-write records through `replace_registry` whichever door calls it, a failed append raising
-`AuditEntryNotWrittenError`, which the GUI route answers as `routes/audit_gap.py`'s 409; the GUI
-inference worker writes no line of its own and publishes through the one publisher,
-`routes/inference.py` (`result = infer(`), whose line commits with the bucket. Reader:
-`pipelines/postprocessing/plant_mapping.py` (`_require_receipt`) trusts only a `plant_mapping_built`
-entry it finds in the log under the project its caller names (the MCP server's started project; the
-web backend's open project), scanned by `_scan_receipts`
+actually recorded. Side A: `packages/traitform-mcp/src/traitform_mcp/audit.py` (`def audited(`,
+taking a declared `scope_arg` naming which tool argument carries the dataset a scoped tool mutates a
+record of) and `record_event_or_raise` (`audit.py`), the emitter for code that is neither an MCP
+tool nor a script-invoked door demoted from one; both append at the one `audit_log_key`, `audit.py`,
+and differ only in what a failed append raises: `record_event_or_raise` raises
+`AuditEntryNotWrittenError`; the decorator refuses (`MutationCommittedWithoutAuditLineError`), since
+its append runs after the tool body. Side B: the label save records through its library
+(`save_label_document`), its line committed with the document, so a line that cannot be written
+leaves the document unwritten; the registry write records through `replace_registry` whichever door
+calls it, a failed append raising `AuditEntryNotWrittenError`, which the GUI route answers as
+`routes/audit_gap.py`'s 409; the GUI inference worker writes no line of its own and publishes
+through the one publisher, `routes/inference.py` (`result = infer(`), whose line commits with the
+bucket. Reader: `pipelines/postprocessing/plant_mapping.py` (`_require_receipt`) trusts only a
+`plant_mapping_built` entry it finds in the log under the project its caller names (the MCP server's
+started project; the web backend's open project), scanned by `_scan_receipts`
 (`pipelines/postprocessing/plant_mapping.py`), which refuses (never scans past) a page reporting
 corruption. Each writer is exercised through a real append and checked for its own tool name landing
 in the log its own scope names: `tests/test_traitform_web_routes.py`'s
@@ -1018,8 +1025,8 @@ log and final status beside it).
 ## S08. metrics.jsonl row format
 
 Must agree: the writer's row shape is what the reader and the stream consumer expect. Side A:
-`packages/traitform-mcp/src/traitform_mcp/pipelines/training/envelope.py` (`def _epoch_sink(`, the one writer;
-the trainer and a bespoke loop hand rows to it). Side B:
+`packages/traitform-mcp/src/traitform_mcp/pipelines/training/envelope.py` (`def _epoch_sink(`, the
+one writer; the trainer and a bespoke loop hand rows to it). Side B:
 `packages/traitform-web/src/traitform_web/routes/training.py`
 (`rows, cursor = await asyncio.to_thread(read_rows, observation.metrics_log, after=cursor)`, the
 training stream's incremental tail read off the event loop, pushed as a `TrainingMetricFrame` per
@@ -1029,10 +1036,11 @@ file shape written by the same sink.
 ## S10. Live GUI state snapshot
 
 Must agree: the MCP agent reading GUI context parses the snapshot the web backend wrote. Side A:
-`packages/traitform-mcp/src/traitform_mcp/web_client.py` (`def write_gui_snapshot(`, the one writer, through
-the one address `gui_snapshot_key`, which `StateStore.mutate` in `traitform_web/state.py` calls). Side B:
-`packages/traitform-mcp/src/traitform_mcp/tools/project_tools.py` (`state = read_gui_snapshot(project)`, the
-one reader, which the backend's own `open_project` also calls).
+`packages/traitform-mcp/src/traitform_mcp/web_client.py` (`def write_gui_snapshot(`, the one writer,
+through the one address `gui_snapshot_key`, which `StateStore.mutate` in `traitform_web/state.py`
+calls). Side B: `packages/traitform-mcp/src/traitform_mcp/tools/project_tools.py`
+(`state = read_gui_snapshot(project)`, the one reader, which the backend's own `open_project` also
+calls).
 
 ## S11. Live canvas state records, under the backend's open project
 
@@ -1041,10 +1049,11 @@ has open, and capture_live_canvas reads them from the project its MCP server was
 capture reads the GUI's live canvas only while the two are the same project. Both sides address the
 records through one key pair (`canvas_meta_key`, `packages/traitform-mcp/src/traitform_mcp/web_client.py`;
 `canvas_geometry_key`, `web_client.py`). The push carries the project id the browser drew for
-(`packages/traitform-web/src/traitform_web/routes/canvas.py`, `def push_canvas_state(`), compared with the
-open project's own id (`StateStore.project_id`, `packages/traitform-web/src/traitform_web/state.py`) before
-anything is written, and a panel event from the MCP side carries its project's id the same way
-(`web_client.py`), delivered only when that project is open.
+(`packages/traitform-web/src/traitform_web/routes/canvas.py`, `def push_canvas_state(`), compared
+with the open project's own id (`StateStore.project_id`,
+`packages/traitform-web/src/traitform_web/state.py`) before anything is written, and a panel event
+from the MCP side carries its project's id the same way (`web_client.py`), delivered only when that
+project is open.
 
 ## S12. Friction reports and retrospectives under .traitform/
 
@@ -1069,35 +1078,35 @@ reclassifies it from the label document later.
 ## S14. dataset_layout.py as the image-tree and record-key resolver
 
 Must agree: agent writes and GUI reads resolve to the same records. Side A:
-`packages/traitform-mcp/src/traitform_mcp/dataset_layout.py` (`def label_key(`, with `prediction_key` and
-`bucket_key` beside it and `parse_image_path` deriving an image's root, capture and stem). Side B:
-`packages/traitform-web/src/traitform_web/routes/dataset.py` (`select_dataset` resolves the image directory
-through the resolver; `doctor_tools`, `data_tools`, `project_tools` and `annotation_tools` no
-longer re-spell the tree).
+`packages/traitform-mcp/src/traitform_mcp/dataset_layout.py` (`def label_key(`, with
+`prediction_key` and `bucket_key` beside it and `parse_image_path` deriving an image's root, capture
+and stem). Side B: `packages/traitform-web/src/traitform_web/routes/dataset.py` (`select_dataset`
+resolves the image directory through the resolver; `doctor_tools`, `data_tools`, `project_tools` and
+`annotation_tools` no longer re-spell the tree).
 
 ## S15. Per-image label document key
 
 Must agree: the browser and the Python resolver name the same label document. Side A:
-`packages/traitform-mcp/src/traitform_mcp/dataset_layout.py` (`def parse_image_path(`, the one derivation of
-an image's document key from its own path). Side B: the browser names the image only; every annotate
-route derives the key through Side A.
+`packages/traitform-mcp/src/traitform_mcp/dataset_layout.py` (`def parse_image_path(`, the one
+derivation of an image's document key from its own path). Side B: the browser names the image only;
+every annotate route derives the key through Side A.
 
 ## S16. Verdict shard store
 
 Must agree: the verdict writer and every verdict reader look at the same shard (a bucket here is
 format 17's named publication, not a score bin). Side A:
-`packages/traitform-annotation/src/traitform_annotation/verdicts.py` (`def verdict_key(`, a shard in the
-dataset root's database keyed by the bucket's name and the image). Side B:
-`packages/traitform-mcp/src/traitform_mcp/dataset_layout.py` (`def verdict_key_of(`, the one address the label
-save writes and the editor's proposals route reads).
+`packages/traitform-annotation/src/traitform_annotation/verdicts.py` (`def verdict_key(`, a shard in
+the dataset root's database keyed by the bucket's name and the image). Side B:
+`packages/traitform-mcp/src/traitform_mcp/dataset_layout.py` (`def verdict_key_of(`, the one address
+the label save writes and the editor's proposals route reads).
 
 ## S17. Canonical per-image annotation JSON schema
 
 Must agree: every writer produces, and every reader accepts, the same name-based record shape. Side
-A: `packages/traitform-annotation/src/traitform_annotation/json_io.py` (`def annotation_from_payload(`, the
-one conversion from a client payload to a record, with `json_io.py` (`_annotations_of`) the one
-parse back and `json_io.py` (`document_payload`) the one encoder every writer commits). Side B:
-`packages/traitform-mcp/src/traitform_mcp/dataset_layout.py`
+A: `packages/traitform-annotation/src/traitform_annotation/json_io.py`
+(`def annotation_from_payload(`, the one conversion from a client payload to a record, with
+`json_io.py` (`_annotations_of`) the one parse back and `json_io.py` (`document_payload`) the one
+encoder every writer commits). Side B: `packages/traitform-mcp/src/traitform_mcp/dataset_layout.py`
 (`contents.append(annotation_from_payload(payload))`, inside the one label save every door calls
 rather than assembling records of its own).
 
@@ -1116,10 +1125,10 @@ sides of a match sit on one grid; a wire box becomes a `BBox` in `annotation_fro
 ## S19. Annotation format detection scope (json, coco)
 
 Must agree: a label document's shape is decided by its one reader, never guessed beside it. Side A:
-`packages/traitform-annotation/src/traitform_annotation/json_io.py` (`def label_document(`), the one decoder
-of a stored document; a dataset-level COCO enters only through `coco_import.import_coco_document`,
-never at a document's key. Side B: none; admission, `diagnose_project` and the read tool take that reader's
-answer.
+`packages/traitform-annotation/src/traitform_annotation/json_io.py` (`def label_document(`), the one
+decoder of a stored document; a dataset-level COCO enters only through
+`coco_import.import_coco_document`, never at a document's key. Side B: none; admission,
+`diagnose_project` and the read tool take that reader's answer.
 
 ## S20. subjects.json subject registry
 
@@ -1133,9 +1142,9 @@ admitted).
 ## S21. Training attribute ids versus inference attribute values
 
 Must agree: a prediction's attribute ids decode to the values the run trained them as. Side A:
-`packages/traitform-annotation/src/traitform_annotation/json_io.py` (`def attribute_ids(`, the one decoder of
-a record's values into ids, each a position in its attribute's declared order under the admission's
-scope). Side B: `packages/traitform-mcp/src/traitform_mcp/pipelines/execution.py`
+`packages/traitform-annotation/src/traitform_annotation/json_io.py` (`def attribute_ids(`, the one
+decoder of a record's values into ids, each a position in its attribute's declared order under the
+admission's scope). Side B: `packages/traitform-mcp/src/traitform_mcp/pipelines/execution.py`
 (`scope=ClassScope.of(checkpoint.data_config)`, the checkpoint's own recorded `scope`, every
 attribute record included, taken by the prepared pass every inference regime, the GUI worker and
 every assessment share, and decoded back to values by `json_io.py` (`def attribute_values(`); the
@@ -1146,9 +1155,9 @@ reserved-regions assessment reads it off that pass in `assessment.py`
 
 Must agree: a negative is an empty subject plus a person's mark, every consumer reads the same marks
 the same way, and each mark carries who made it and when. Side A:
-`packages/traitform-annotation/src/traitform_annotation/json_io.py` (`def completion_marks(`, the one decoder
-of a document's marks, keeping only those whose digest still names their subject's annotations).
-Side B: `packages/traitform-mcp/src/traitform_mcp/dataset_layout.py`
+`packages/traitform-annotation/src/traitform_annotation/json_io.py` (`def completion_marks(`, the
+one decoder of a document's marks, keeping only those whose digest still names their subject's
+annotations). Side B: `packages/traitform-mcp/src/traitform_mcp/dataset_layout.py`
 (`marks = {s: held for s, held in stored.marks.items() if gestures.complete.get(s, True)}`, the one
 writer's carry-over through the label save); the browser receives each subject's derived state from
 the load route and restates no predicate, its `SubjectState` type generated from the Python
@@ -1186,11 +1195,11 @@ wrote by `tests/test_registry_entry_shape_agreement.py`.
 ## S28. The prediction-bucket record
 
 Must agree: every publisher writes, and every consumer reads, the same record beside a bucket's
-predictions. Side A: `packages/traitform-mcp/src/traitform_mcp/buckets.py` (`def publish(`, the one writer,
-called through `inference_tools.infer` by `run_inference` for an image directory and a raster alike
-and by the GUI's inference worker, and by `stage_proposals` for a staged proposal). Side B:
-`packages/traitform-mcp/src/traitform_mcp/buckets.py` (`def read_bucket(`, the one decoder every reader
-calls).
+predictions. Side A: `packages/traitform-mcp/src/traitform_mcp/buckets.py` (`def publish(`, the one
+writer, called through `inference_tools.infer` by `run_inference` for an image directory and a
+raster alike and by the GUI's inference worker, and by `stage_proposals` for a staged proposal).
+Side B: `packages/traitform-mcp/src/traitform_mcp/buckets.py` (`def read_bucket(`, the one decoder
+every reader calls).
 
 ## S29. Prediction-bucket immutability
 
@@ -1203,40 +1212,41 @@ progress under the project, apart from the bucket it will publish.
 ## S30. split.json train/val partition
 
 Must agree: an assessment's reference is disjoint from the split the producing run actually trained
-and selected on. Side A: `packages/traitform-mcp/src/traitform_mcp/experiments.py` (`def run_resolution(`, the
-one reader of the partition the launcher resolved and wrote into the run's `run.json`). Side B:
-`assessment.py`'s `_disjointness`, a set intersection over group keys and source digests between the
-reference sides and the run's train and val sides read through it, and the reserved-regions
-assessment, which takes its regions from the same reader.
+and selected on. Side A: `packages/traitform-mcp/src/traitform_mcp/experiments.py`
+(`def run_resolution(`, the one reader of the partition the launcher resolved and wrote into the
+run's `run.json`). Side B: `assessment.py`'s `_disjointness`, a set intersection over group keys and
+source digests between the reference sides and the run's train and val sides read through it, and
+the reserved-regions assessment, which takes its regions from the same reader.
 
 ## S31. Checkpoint payload structural markers
 
 Must agree: a checkpoint written by the training envelope is rebuildable by the predictor that later
-loads it. Side A: `packages/traitform-mcp/src/traitform_mcp/pipelines/model_build.py` (`MODEL_SOURCE_KEY` and
-`STATE_DICT_KEY`, the one key vocabulary). Side B: the three checkpoint writers in
-`pipelines/training/generic_trainer.py` and the readers (`generic_predictor.py`,
+loads it. Side A: `packages/traitform-mcp/src/traitform_mcp/pipelines/model_build.py`
+(`MODEL_SOURCE_KEY` and `STATE_DICT_KEY`, the one key vocabulary). Side B: the three checkpoint
+writers in `pipelines/training/generic_trainer.py` and the readers (`generic_predictor.py`,
 `inference/predictor.py`, `training/eval_runners.py`) all bind through the constants.
 
 ## S32. One execution record for every pass
 
 Must agree: the same model, stated values and reference yield the same conf, object density, tile
 edge, overlap and merge whichever entry point asks for them, and the record executed is the record
-stamped. Side A: `packages/traitform-mcp/src/traitform_mcp/pipelines/execution.py` (`def prepare(`, readying a
-pass from the one `Stated` mapping a caller hands it, its record resolved by `execution_record` when
-`Preparation.runnable` runs, or restoring a record exactly through `Execution.of`, refusing a stated
-value the restored record differs on). Side B: every pass prepares through it:
-`tools/inference_tools.py`, `packages/traitform-web/src/traitform_web/routes/inference.py`, `assessment.py`
-(both assessment kinds, through `_prepared`), and `pipelines/training/eval_runners.py` (both
-regimes); the bucket record and the assessment record both carry `Execution.record()`.
+stamped. Side A: `packages/traitform-mcp/src/traitform_mcp/pipelines/execution.py` (`def prepare(`,
+readying a pass from the one `Stated` mapping a caller hands it, its record resolved by
+`execution_record` when `Preparation.runnable` runs, or restoring a record exactly through
+`Execution.of`, refusing a stated value the restored record differs on). Side B: every pass prepares
+through it: `tools/inference_tools.py`,
+`packages/traitform-web/src/traitform_web/routes/inference.py`, `assessment.py` (both assessment
+kinds, through `_prepared`), and `pipelines/training/eval_runners.py` (both regimes); the bucket
+record and the assessment record both carry `Execution.record()`.
 
 ## S33. No inference default beside the stated execution values
 
 Must agree: the MCP entry point and the GUI entry point start from the same unresolved values, and
 both read a caller's unstated parameter off the `None` sentinel, so a value a caller states is
-honored as stated. Side A: `packages/traitform-mcp/src/traitform_mcp/pipelines/execution.py` (`Stated`, every
-field `None` until a caller states it; an unstated conf refuses, an unstated merge threshold derives
-from a reference or refuses, the object density and tile lattice come from a reference or the
-checkpoint, and only the merge kind and the batch sizes keep documented defaults,
+honored as stated. Side A: `packages/traitform-mcp/src/traitform_mcp/pipelines/execution.py`
+(`Stated`, every field `None` until a caller states it; an unstated conf refuses, an unstated merge
+threshold derives from a reference or refuses, the object density and tile lattice come from a
+reference or the checkpoint, and only the merge kind and the batch sizes keep documented defaults,
 `DEFAULT_POSTPROCESS`, `DEFAULT_TILE_BATCH_SIZE` and `DEFAULT_IMAGE_BATCH_SIZE`). Side B:
 `packages/traitform-web/src/traitform_web/routes/inference.py` (`stated=payload.stated`: the GUI launch
 carries the one `Stated` mapping unresolved, `None` where omitted, and its worker resolves it
@@ -1263,21 +1273,21 @@ both deliver through), and `pipelines/postprocessing/phenology.py` (`def deliver
 Must agree: every named count objective has a registered picker function. Side A:
 `packages/traitform-mcp/src/traitform_mcp/traits.py` (`COUNT_UNBIASED = "count_unbiased"`, with `DETECTION_F1`
 and `PRESENCE` declared beside it). Side B:
-`packages/traitform-mcp/src/traitform_mcp/pipelines/operating_point.py` (`COUNT_OBJECTIVE_PICKERS`, keyed by
-those three names; an objective with no picker refuses in the count criterion). A picker's
+`packages/traitform-mcp/src/traitform_mcp/pipelines/operating_point.py` (`COUNT_OBJECTIVE_PICKERS`,
+keyed by those three names; an objective with no picker refuses in the count criterion). A picker's
 provenance label is read off that registry by `pipelines/derivations.py`, so registering a picker
 registers its label.
 
 ## S37. Trait entries against crops.yml controlled vocabulary
 
 Must agree: a trait entry's delivered phenotypes exist in the crops.yml vocabulary. Side A:
-`packages/traitform-mcp/src/traitform_mcp/knowledge/__init__.py` (`def crops_yml_path(`, the one placement of
-`packages/traitform-mcp/src/traitform_mcp/knowledge/crops/crops.yml`), reached through
-`packages/traitform-mcp/src/traitform_mcp/traits.py` (`def crops_yml_path(`, delegating), read whole or
-raising by `_crops_traits`, `traits.py`. Side B: `packages/traitform-mcp/src/traitform_mcp/traits.py`
-(`def check_proposed_entry(`, a proposal's one check of `delivers` against that read; a stored
-record decodes without it) and `tools/verify_skill_traits.py` (`load_vocab` checks a skill's trait
-tokens through that same read).
+`packages/traitform-mcp/src/traitform_mcp/knowledge/__init__.py` (`def crops_yml_path(`, the one
+placement of `packages/traitform-mcp/src/traitform_mcp/knowledge/crops/crops.yml`), reached through
+`packages/traitform-mcp/src/traitform_mcp/traits.py` (`def crops_yml_path(`, delegating), read whole
+or raising by `_crops_traits`, `traits.py`. Side B:
+`packages/traitform-mcp/src/traitform_mcp/traits.py` (`def check_proposed_entry(`, a proposal's one
+check of `delivers` against that read; a stored record decodes without it) and
+`tools/verify_skill_traits.py` (`load_vocab` checks a skill's trait tokens through that same read).
 
 ## S38. Per-project trait records
 
@@ -1286,11 +1296,11 @@ read one record per trait and agree on which revision a delivery ships under. Si
 `packages/traitform-mcp/src/traitform_mcp/traits.py` (`def trait_key(`, the one placement, with
 `TRAITS_STORE`, `traits.py`, the store every reader and writer addresses). Side B:
 `packages/traitform-mcp/src/traitform_mcp/traits.py` (`def propose_trait(`, the one append) and
-`packages/traitform-mcp/src/traitform_mcp/operationalization.py` (`def confirmed_revision(`, the one read of
-the latest confirmed revision every delivery door makes).
+`packages/traitform-mcp/src/traitform_mcp/operationalization.py` (`def confirmed_revision(`, the one
+read of the latest confirmed revision every delivery door makes).
 `packages/traitform-web/src/traitform_web/routes/results.py` (`def list_traits(`) and
-`packages/traitform-mcp/src/traitform_mcp/tools/doctor_tools.py` (`def check_traits(`) read the same record through
-`read_trait`.
+`packages/traitform-mcp/src/traitform_mcp/tools/doctor_tools.py` (`def check_traits(`) read the same
+record through `read_trait`.
 
 ## S39. Phenology CSV column vocabulary
 
@@ -1300,8 +1310,8 @@ them. Side A: `packages/traitform-mcp/src/traitform_mcp/pipelines/postprocessing
 `packages/traitform-mcp/src/traitform_mcp/pipelines/postprocessing/phenology.py`
 (`phenology_csv_columns(spec)`, inside `deliver_phenology`, the one writer both
 `tools/phenology_tools.py`'s `deliver_phenology_milestones` and
-`packages/traitform-web/src/traitform_web/routes/results.py`'s `export_csv` call through instead of assembling
-the names themselves).
+`packages/traitform-web/src/traitform_web/routes/results.py`'s `export_csv` call through instead of
+assembling the names themselves).
 
 ## S40. Per-band normalization stats for a non-3-channel model
 
@@ -1340,8 +1350,8 @@ Must agree: the smoke batch has the same shape the trainer actually feeds model.
 task. Side A: `packages/traitform-mcp/src/traitform_mcp/pipelines/model_contract.py` (`def _synth_batch(`,
 which synthesizes per-sample `(image, target)` items shaped like a dataset's `__getitem__` and hands
 them to the trainer's own collate). Side B:
-`packages/traitform-mcp/src/traitform_mcp/pipelines/training/collation.py` (`def task_collate(task: str):`,
-the collate the DataLoader assembles the training batch with).
+`packages/traitform-mcp/src/traitform_mcp/pipelines/training/collation.py`
+(`def task_collate(task: str):`, the collate the DataLoader assembles the training batch with).
 
 ## S45. Verdict entry encoding
 
@@ -1431,8 +1441,8 @@ Must agree: the directory Vite writes is one of the directories the backend look
 
 Must agree: every backend path the browser calls in dev falls under a proxied prefix. Side A:
 `packages/traitform-web/frontend/vite.config.ts` (`proxy: {`). Side B:
-`packages/traitform-web/src/traitform_web/app.py` (`@app.websocket("/ws/state")`, one of the endpoints not
-under the `/api` prefix). The prefix literals stand on their own;
+`packages/traitform-web/src/traitform_web/app.py` (`@app.websocket("/ws/state")`, one of the
+endpoints not under the `/api` prefix). The prefix literals stand on their own;
 `tests/test_frontend_route_paths.py` fails when a path the frontend references falls outside them,
 sockets under the API prefix included.
 
@@ -1471,15 +1481,15 @@ cell-name lookup) and `packages/traitform-web/src/traitform_web/routes/images.py
 ## S59. Path confinement (the derived allow-set)
 
 Must agree: every route that accepts a client-supplied path confines it to the same allowed roots.
-Side A: `packages/traitform-web/src/traitform_web/paths.py` (`def allowed_roots() -> list[Path]:`). Side B:
-`packages/traitform-web/src/traitform_web/paths.py` (`p = allowed_path(path)`, the one adapter every route
-shares).
+Side A: `packages/traitform-web/src/traitform_web/paths.py` (`def allowed_roots() -> list[Path]:`).
+Side B: `packages/traitform-web/src/traitform_web/paths.py` (`p = allowed_path(path)`, the one
+adapter every route shares).
 
 ## S64. MCP tool registry against documented tool names
 
 Must agree: any document naming a tool names one the server actually registers. Side A:
-`packages/traitform-mcp/src/traitform_mcp/server.py` (`def list_registered_tools() -> list[str]:`). Side B:
-`tools/list_tools.py` (`from traitform_mcp.server import list_registered_tools`).
+`packages/traitform-mcp/src/traitform_mcp/server.py` (`def list_registered_tools() -> list[str]:`).
+Side B: `tools/list_tools.py` (`from traitform_mcp.server import list_registered_tools`).
 
 ## S65. MCP client launch configuration
 

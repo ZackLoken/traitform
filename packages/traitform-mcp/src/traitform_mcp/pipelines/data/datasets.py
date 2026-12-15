@@ -174,12 +174,13 @@ class BaseImageDataset(BaseDataset):
 
         Each sample is keyed by its own location, distinct across capture dates, with its member
         name beside the key. Refuses, before indexing any of it, a sample no loader here can
-        read (:func:`~traitform_mcp.pipelines.data.selection.refuse_unreadable_samples`) and, where this
-        loader declares which geometries it reads, one whose document carries the subject only in
-        geometries it does not (:meth:`_refuse_unreadable_geometry`). Each sample's ground truth and
-        logical image are the ones it carries
+        read (:func:`~traitform_mcp.pipelines.data.selection.refuse_unreadable_samples`) and, where
+        this loader declares which geometries it reads, one whose document carries the subject only
+        in geometries it does not (:meth:`_refuse_unreadable_geometry`). Each sample's ground truth
+        and logical image are the ones it carries
         (:func:`~traitform_mcp.pipelines.data.label_queries.acquired`,
-        :func:`~traitform_mcp.pipelines.data.label_queries.resolved`), never read again by this loader.
+        :func:`~traitform_mcp.pipelines.data.label_queries.resolved`), never read again by this
+        loader.
         """
         refuse_unreadable_samples(samples)
         samples = resolved(acquired(samples))
@@ -1093,9 +1094,9 @@ def build_from_dataset_source(
             f"dataset_source builder {dataset_source.builder!r} returned a "
             f"{type(built).__name__}, and the platform reads a dataset's "
             "num_samples and sample_classes, which a "
-            "traitform_mcp.pipelines.data.datasets.BaseDataset states. Return a BaseDataset: one of "
-            "the built-in loaders, or a subclass of it. The platform sets its expected_channels "
-            "from the run's band count."
+            "traitform_mcp.pipelines.data.datasets.BaseDataset states. Return a BaseDataset: "
+            "one of the built-in loaders, or a subclass of it. The platform sets its "
+            "expected_channels from the run's band count."
         )
     return stamped(built, num_channels)
 

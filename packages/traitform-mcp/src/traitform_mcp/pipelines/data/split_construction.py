@@ -68,8 +68,8 @@ def data_dir_issues(data: DataSpec) -> list[str]:
 
     The objections are ``data.images_dir`` missing or naming a path that does not exist, and a
     stated ``data.labels_dir`` that is not a mask directory or a table
-    (:func:`~traitform_mcp.pipelines.data.label_queries.ground_truth_shape`). Empty for a config bound
-    to a selection.
+    (:func:`~traitform_mcp.pipelines.data.label_queries.ground_truth_shape`). Empty for a config
+    bound to a selection.
     """
     from traitform_mcp.pipelines.data.label_queries import ground_truth_shape
     from traitform_mcp.pipelines.schemas import BoundSplit
@@ -150,8 +150,9 @@ def admitted_membership(
     ``ground_truth`` is ``None`` for the images' own label documents. Each place is admitted by
     :func:`~traitform_mcp.pipelines.data.label_queries.admit` under ``scope``, read from the images'
     registry when it carries no attributes yet
-    (:func:`~traitform_mcp.pipelines.data.label_queries.registry_scope`), and the members are grouped
-    by :func:`~traitform_mcp.pipelines.data.splits.resolve_group_key_fn` over the identities.
+    (:func:`~traitform_mcp.pipelines.data.label_queries.registry_scope`), and the members are
+    grouped by :func:`~traitform_mcp.pipelines.data.splits.resolve_group_key_fn` over the
+    identities.
 
     Raises ``ValueError`` when nothing is admitted (the admission's own reason, naming every
     place searched and the tallies) and for a ``grouping`` that does not cover the members;
@@ -440,8 +441,8 @@ def spatial_single_source_split(
     The shares are :func:`stated_shares`' (``train``, ``val`` and each reserved side stated
     above zero), drawn by disjoint pixel strips
     (:func:`~traitform_mcp.pipelines.data.splits.spatial_strip_split`) and returned as the
-    :class:`~traitform_mcp.pipelines.schemas.SpatialManifest` a run's partition records; the reserved
-    regions record only their geometry and kept-tile count. It is drawn at the lattice and
+    :class:`~traitform_mcp.pipelines.schemas.SpatialManifest` a run's partition records; the
+    reserved regions record only their geometry and kept-tile count. It is drawn at the lattice and
     buffer of the resolved block ``data``'s tiling (:func:`_with_lattice`).
 
     ``sample`` is the ``task`` run's own single admitted sample, which every side's view here is
@@ -768,8 +769,8 @@ def run_sizes(
     """Return ``data`` with what a run resolved over ``samples`` recorded on it.
 
     That is the class space ``scope`` it was admitted under, and its sizes
-    (:func:`~traitform_mcp.pipelines.data.datasets.resolve_sizes` over the ones ``data`` states), each
-    by its own name.
+    (:func:`~traitform_mcp.pipelines.data.datasets.resolve_sizes` over the ones ``data`` states),
+    each by its own name.
     """
     from traitform_mcp.pipelines.data.datasets import (
         SIZE_NAMES,
@@ -1102,9 +1103,10 @@ def resolve_run(
     ``layout`` lays out the run's declared files (``model_build.SourceLayout``). The resolution
     covers its data block through :func:`auto_train_val`, the geometry its train dataset serves
     (:func:`~traitform_mcp.pipelines.training.generic_trainer.effective_data_geometry`), and its
-    trait revision (:func:`~traitform_mcp.pipelines.training.generic_trainer.resolve_trait_revision`),
-    or ``trait_revision`` as given. ``tallies_out`` is
-    :func:`auto_train_val`'s. Every refusal of the resolution raises.
+    trait revision
+    (:func:`~traitform_mcp.pipelines.training.generic_trainer.resolve_trait_revision`), or
+    ``trait_revision`` as given. ``tallies_out`` is :func:`auto_train_val`'s. Every refusal of the
+    resolution raises.
     """
     from traitform_mcp.pipelines.training.generic_trainer import (
         effective_data_geometry,

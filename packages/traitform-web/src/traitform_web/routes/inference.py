@@ -1,7 +1,7 @@
 """Inference routes: async runs + live progress WebSocket.
 
-Each job runs ``run_inference``'s operation (:func:`~traitform_mcp.tools.inference_tools.infer`) on a
-background thread, reporting each image and stopping at an image boundary once canceled. A launch
+Each job runs ``run_inference``'s operation (:func:`~traitform_mcp.tools.inference_tools.infer`) on
+a background thread, reporting each image and stopping at an image boundary once canceled. A launch
 naming the bucket a live job is still writing under the same dataset root refuses, naming that
 job; the publication itself refuses a bucket that already exists.
 """
@@ -184,9 +184,10 @@ def launch_inference(payload: LaunchInferencePayload) -> InferenceJob:
     record is the job's as it stands before the thread starts. A capture that is no directory
     refuses (404). The pass is then admitted as ``run_inference`` admits it
     (:func:`~traitform_mcp.tools.inference_tools.admitted_pass`, its dataset root and then its
-    checkpoint), each failure answered as :func:`~traitform_web.routes._admission.answered_admission`
-    answers it, starting no job. A bucket a live job under the same dataset root is still writing
-    refuses (409, :class:`BucketExistsRefusal`).
+    checkpoint), each failure answered as
+    :func:`~traitform_web.routes._admission.answered_admission` answers it, starting no job. A
+    bucket a live job under the same dataset root is still writing refuses (409,
+    :class:`BucketExistsRefusal`).
     """
     person = actor(payload.user)
     project = store.held().root

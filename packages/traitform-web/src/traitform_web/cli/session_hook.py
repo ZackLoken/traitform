@@ -5,10 +5,10 @@ name the conversation ``session_id``, how the session started ``source`` and the
 record ``transcript_path``, and Antigravity's, whose hook fires for a new conversation only, name
 them ``conversationId`` and ``transcriptPath``. The report goes to the
 session start route the argument names or, with none, to that of the terminal session
-``TRAITFORM_TERMINAL_SESSION`` names on the backend serving the workspace ``TRAITFORM_WORKSPACE`` names. The
-orientation the route answers is printed in the shape that harness reads from a hook's stdout,
-and nothing is printed when it answers none. An answer that is not 2xx is printed in that shape
-too.
+``TRAITFORM_TERMINAL_SESSION`` names on the backend serving the workspace ``TRAITFORM_WORKSPACE``
+names. The orientation the route answers is printed in the shape that harness reads from a hook's
+stdout, and nothing is printed when it answers none. An answer that is not 2xx is printed in that
+shape too.
 """
 
 from __future__ import annotations
@@ -85,8 +85,8 @@ def main(argv: list[str] | None = None, *, prog: str | None = None) -> int:
     Returns 0 once the backend answered. An answer that is not 2xx is printed in the same shape,
     as one sentence stating that the backend answered the start with that status and its body.
     Raises what ``httpx.post`` raises for an unreachable backend, ``ValidationError`` for an
-    input neither harness shape reads, and ``KeyError`` naming ``TRAITFORM_TERMINAL_SESSION`` when no
-    URL is given and it is unset.
+    input neither harness shape reads, and ``KeyError`` naming ``TRAITFORM_TERMINAL_SESSION`` when
+    no URL is given and it is unset.
     """
     parser = argparse.ArgumentParser(
         description=__doc__.splitlines()[0], prog=prog

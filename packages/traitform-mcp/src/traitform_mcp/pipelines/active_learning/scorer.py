@@ -247,8 +247,8 @@ def register_scorer(name: str, factory: Callable[..., BaseScorer]) -> None:
 
     The factory takes the task under :data:`TASK_PARAMETER` and the block's values as keywords;
     a scorer block naming ``name`` resolves to it. Its values model is read first
-    (:func:`~traitform_mcp.pipelines.active_learning.values_model`), whose refusal of a factory naming
-    no :data:`TASK_PARAMETER` propagates.
+    (:func:`~traitform_mcp.pipelines.active_learning.values_model`), whose refusal of a factory
+    naming no :data:`TASK_PARAMETER` propagates.
     """
     from traitform_mcp.pipelines.active_learning import values_model
 
@@ -260,8 +260,8 @@ def resolve_scorer(block: ScorerSpec, task: str) -> BaseScorer:
     """Build the scorer ``block`` names for ``task`` from the block's own values.
 
     The factory is the one registered under ``block.name``, or the dotted ``module:factory`` it
-    names (:func:`~traitform_mcp.pipelines.model_build.resolve_named`, whose refusals propagate), and
-    is called with the block's values (``ScorerSpec.model_extra``) and ``task`` under
+    names (:func:`~traitform_mcp.pipelines.model_build.resolve_named`, whose refusals propagate),
+    and is called with the block's values (``ScorerSpec.model_extra``) and ``task`` under
     :data:`TASK_PARAMETER`, all as keywords. The call refuses (``TypeError``) a value the factory
     requires that the block leaves unstated, one the block states that the factory does not take,
     a factory taking no :data:`TASK_PARAMETER`, and a block stating one, naming each; a factory

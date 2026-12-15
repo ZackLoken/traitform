@@ -1,8 +1,8 @@
 """The traitform_mcp.knowledge reader and the serve_domain_knowledge tool built on it.
 
-These tests hold the reader's contract over `packages/traitform-mcp/src/traitform_mcp/knowledge/` (each
-document accounted for, malformed or duplicate frontmatter refused) and the tool's surface (the
-index, a named document, the unknown-name error, and a description composed from that corpus at
+These tests hold the reader's contract over `packages/traitform-mcp/src/traitform_mcp/knowledge/`
+(each document accounted for, malformed or duplicate frontmatter refused) and the tool's surface
+(the index, a named document, the unknown-name error, and a description composed from that corpus at
 import time).
 """
 

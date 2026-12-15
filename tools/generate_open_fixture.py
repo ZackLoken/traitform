@@ -201,8 +201,8 @@ def produce() -> dict[str, JsonValue]:
     The selections are the select route's answers for the captures :func:`captures` names, made
     after the envelope; the trees ``GET /api/dataset/tree`` answers for the datasets ``ds``,
     ``troubled`` and ``empty`` (``ds_tree``, ``troubled_tree``, ``empty_tree``); and
-    :func:`~traitform_mcp.web_client.selection_for`'s selection of the photographs' capture under its
-    root spelled with a trailing separator (``separated``), which keeps that spelling while each
+    :func:`~traitform_mcp.web_client.selection_for`'s selection of the photographs' capture under
+    its root spelled with a trailing separator (``separated``), which keeps that spelling while each
     image's place is the one its scan found. All are normalized by :data:`STAMPED`, the epoch
     numbered and the project's minted id read as :data:`PROJECT_ID_STAND_IN`.
     """

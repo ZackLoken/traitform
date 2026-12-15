@@ -14,22 +14,22 @@ Tools may be added in any release.
 
 ## `traitform-annotation`'s public API
 
-`traitform-annotation` is the one package meant for standalone use outside this platform. Its public API
-is exactly what `packages/traitform-annotation/src/traitform_annotation/__init__.py`'s `__all__` declares: the
-`Annotation` record and its geometries (`BBox`, `Point`, `Polygon`, and `bbox_of`, a geometry's
-enclosing box), the external COCO reader (`parse_coco_annotations`), the point-in-polygon test among
-the matcher's geometry helpers (`point_in_polygon`), a binary mask's rings, one per connected region
-(`mask_to_polygon_rings`), and a reference-grid cell's name and rect (`cell_fields`). `__all__` is
-the only boundary.
+`traitform-annotation` is the one package meant for standalone use outside this platform. Its public
+API is exactly what `packages/traitform-annotation/src/traitform_annotation/__init__.py`'s `__all__`
+declares: the `Annotation` record and its geometries (`BBox`, `Point`, `Polygon`, and `bbox_of`, a
+geometry's enclosing box), the external COCO reader (`parse_coco_annotations`), the point-in-polygon
+test among the matcher's geometry helpers (`point_in_polygon`), a binary mask's rings, one per
+connected region (`mask_to_polygon_rings`), and a reference-grid cell's name and rect
+(`cell_fields`). `__all__` is the only boundary.
 
 ## Not stable
 
-- The web routes (`packages/traitform-web/src/traitform_web/routes/`): the GUI's own, free to change alongside
-  the frontend and the MCP server's own panel client (`traitform_mcp.web_client`, which posts to
-  `/api/events/<panel>`), which move with them.
+- The web routes (`packages/traitform-web/src/traitform_web/routes/`): the GUI's own, free to change
+  alongside the frontend and the MCP server's own panel client (`traitform_mcp.web_client`, which
+  posts to `/api/events/<panel>`), which move with them.
 - The frontend (`packages/traitform-web/frontend/`) in its entirety.
-- Internal functions inside a pipeline module (`packages/traitform-mcp/src/traitform_mcp/pipelines/`) that are
-  not themselves an MCP tool.
+- Internal functions inside a pipeline module
+  (`packages/traitform-mcp/src/traitform_mcp/pipelines/`) that are not themselves an MCP tool.
 - The prose inside a knowledge document (`packages/traitform-mcp/src/traitform_mcp/knowledge/`): domain
   knowledge that is expected to be refined as the platform and the crops it covers grow.
 - The audit log's line shape. What a given line's fields mean is not a promise this document

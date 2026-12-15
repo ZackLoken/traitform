@@ -78,10 +78,11 @@ class RegistryEntry(BaseModel):
     """One checkpoint a project can load, under the name and tags it was registered with.
 
     ``name`` is the run's id for a run's own entry and the registered name for a foreign one.
-    ``checkpoint_path`` is as stored (:func:`~traitform_mcp.registry_paths.checkpoint_registry_path_for`)
-    and ``sha256`` the digest of its bytes. ``metrics`` are the ones its registration asserted: a
-    caller's for a foreign checkpoint, none for a run's own entry, whose metrics its checkpoint
-    carries (:func:`entry_facts`).
+    ``checkpoint_path`` is as stored
+    (:func:`~traitform_mcp.registry_paths.checkpoint_registry_path_for`) and ``sha256`` the digest
+    of its bytes. ``metrics`` are the ones its registration asserted: a caller's for a foreign
+    checkpoint, none for a run's own entry, whose metrics its checkpoint carries
+    (:func:`entry_facts`).
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -139,9 +140,10 @@ def _checkpoint_entry_file(project_path: Path, raw: str) -> Path | None:
 def checkpoint_files(root: Path) -> frozenset[Path]:
     """Return every checkpoint file under the established project root ``root``.
 
-    These are each file in ``.traitform/models``, each file a registry entry names under the project,
-    and each ``.pt`` file a run directory (``experiments.run_dirs``, a sweep's trials included)
-    holds beside its run record. A stored entry path the resolver refuses raises its refusal.
+    These are each file in ``.traitform/models``, each file a registry entry names under the
+    project, and each ``.pt`` file a run directory (``experiments.run_dirs``, a sweep's trials
+    included) holds beside its run record. A stored entry path the resolver refuses raises its
+    refusal.
     """
     from traitform_mcp.experiments import run_dirs
 
@@ -164,10 +166,10 @@ def registry_checkpoint_disclosures(root: Path) -> dict[str, list]:
     """Return what the registry index of project root ``root`` says of checkpoints outside it.
 
     ``root`` is the established project root. ``checkpoint_paths_unresolved`` is every stored
-    path that is not a designed-external claim (:func:`~traitform_mcp.registry_paths.is_external_form`)
-    and names no file under the project, as stored; ``external_checkpoints`` is every
-    designed-external path with whether it exists. A stored path the resolver refuses raises its
-    refusal.
+    path that is not a designed-external claim
+    (:func:`~traitform_mcp.registry_paths.is_external_form`) and names no file under the project, as
+    stored; ``external_checkpoints`` is every designed-external path with whether it exists. A
+    stored path the resolver refuses raises its refusal.
     """
     stored = sorted(e.checkpoint_path for e in read_registry_index(root))
     return {
@@ -257,8 +259,8 @@ class CheckpointFacts(BaseModel):
 def checkpoint_metrics(payload: Mapping[str, Any]) -> dict[str, JsonValue]:
     """Return the metrics a checkpoint ``payload`` carries, an empty mapping when it carries none.
 
-    The metrics under ``model_build.METRICS_KEY`` are a ``traitform_store.FiniteJsonObject``; anything
-    else refuses (``pydantic.ValidationError``) naming the position.
+    The metrics under ``model_build.METRICS_KEY`` are a ``traitform_store.FiniteJsonObject``;
+    anything else refuses (``pydantic.ValidationError``) naming the position.
     """
     if METRICS_KEY not in payload:
         return {}
@@ -725,8 +727,8 @@ class ModelRegistry:
         Args:
             name: Model name (e.g. '<crop>_<trait>_detector_v1').
             checkpoint_path: Path to the .pt checkpoint file
-                (:func:`~traitform_mcp.registry_paths.located` against the project); its config is the
-                one its payload carries (:attr:`VerifiedCheckpoint.spec`).
+                (:func:`~traitform_mcp.registry_paths.located` against the project); its config is
+                the one its payload carries (:attr:`VerifiedCheckpoint.spec`).
             metrics: Evaluation metrics, a ``traitform_store.FiniteJsonObject``; omitted (``None``),
                 the entry carries none.
             tags: Optional tags for filtering.

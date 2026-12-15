@@ -215,8 +215,8 @@ def experiments_dir(project: Path | str) -> Path:
 def project_of_run(run_dir: Path) -> Path:
     """Return the project a run, sweep or trial directory lies under.
 
-    The project is the parent of the ``.traitform`` directory on its path. Refuses (``ValueError``) a
-    directory under no ``.traitform``.
+    The project is the parent of the ``.traitform`` directory on its path. Refuses (``ValueError``)
+    a directory under no ``.traitform``.
     """
     for parent in Path(run_dir).parents:
         if parent.name == ".traitform":
@@ -495,8 +495,8 @@ def read_run_record(path: Path) -> JsonValue:
     """Return the run or sweep record at ``path`` (:func:`read_record`).
 
     Each path :data:`RECORD_PATHS` names for its file is resolved against the directory's
-    project; one stored empty or carrying a ``..`` segment raises ``traitform_store.ReadRefusedError``
-    at ``path``.
+    project; one stored empty or carrying a ``..`` segment raises
+    ``traitform_store.ReadRefusedError`` at ``path``.
     """
     record, project = read_record(path), project_of_run(path)
     with unreadable(str(path), ValueError):
@@ -639,10 +639,10 @@ def read_rows(path: Path, *, after: int = 0) -> tuple[list[MetricsRow], int]:
 
     Beside them is the offset past the last complete one. A line still being appended is left for
     the next read. A log that does not exist raises ``FileNotFoundError``, and one whose read is
-    denied ``traitform_store.ReadRefusedError`` at ``path``. A complete line that does not decode, or
-    whose :class:`MetricsRow` refuses it, raises ``traitform_store.ReadRefusedError`` (``Unreadable``
-    or ``Invalid``) at ``<path>:<n>``, ``n`` the line's 1-based number in newline bytes from the
-    log's first byte, whatever ``after`` is.
+    denied ``traitform_store.ReadRefusedError`` at ``path``. A complete line that does not decode,
+    or whose :class:`MetricsRow` refuses it, raises ``traitform_store.ReadRefusedError``
+    (``Unreadable`` or ``Invalid``) at ``<path>:<n>``, ``n`` the line's 1-based number in newline
+    bytes from the log's first byte, whatever ``after`` is.
     """
     with unreadable(str(path), PermissionError), open(path, "rb") as handle:
         first = handle.read(after).count(b"\n") + 1

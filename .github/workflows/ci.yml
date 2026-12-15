@@ -295,8 +295,7 @@ jobs:
             }
           done
 
-  # The documented container path (packages/traitform-web/Dockerfile) is built and answers here, so a
-  # broken image reaches CI before an adopter.
+  # packages/traitform-web/Dockerfile is built and answers here, so a broken image reaches CI first.
   docker:
     runs-on: ubuntu-latest
     steps:
@@ -306,7 +305,9 @@ jobs:
         run: docker build -f packages/traitform-web/Dockerfile -t traitform-web:ci .
 
       - name: Import smoke (the system libs the slim base doesn't ship)
-        run: docker run --rm traitform-web:ci python -c "import cv2, rasterio, sahi, torch, traitform_web"
+        run: |
+          docker run --rm traitform-web:ci \
+            python -c "import cv2, rasterio, sahi, torch, traitform_web"
 
       - name: Run and poll for the GUI
         run: |

@@ -216,8 +216,8 @@ def gt_objects(
 ) -> list[dict]:
     """Return a per-image record's ground-truth objects of ``class_id``, every class for ``None``.
 
-    They are every ``gt`` entry but a crowd region (:func:`~traitform_annotation.matching.objects_of`);
-    with ``crowd``, the crowd regions instead.
+    They are every ``gt`` entry but a crowd region
+    (:func:`~traitform_annotation.matching.objects_of`); with ``crowd``, the crowd regions instead.
     """
     from traitform_annotation.matching import objects_of
 
@@ -897,10 +897,10 @@ def records_from_detector(
     """Return a torchvision target and a detector's output as one per-image record.
 
     The output was run on a ``width`` x ``height`` frame under ``cap``, every detection it holds
-    its :class:`~traitform_mcp.pipelines.inference.passes.Detection` (:func:`detection_records`), its
-    ``frame_count`` their number. With a ``mask_cut`` (instance segmentation; ``None`` for a pass
-    cutting no mask) every ground-truth and detection record also carries its mask's ``rings`` as
-    the cut draws them (:func:`_mask_rings`), for a mask match.
+    its :class:`~traitform_mcp.pipelines.inference.passes.Detection` (:func:`detection_records`),
+    its ``frame_count`` their number. With a ``mask_cut`` (instance segmentation; ``None`` for a
+    pass cutting no mask) every ground-truth and detection record also carries its mask's ``rings``
+    as the cut draws them (:func:`_mask_rings`), for a mask match.
     """
     boxes, scores, labels = (
         output[key].detach().cpu().tolist()
@@ -1025,8 +1025,8 @@ def bucket_reads(
     The images are :func:`~traitform_mcp.pipelines.image_utils.resolve_image_paths`' answers; the
     read returns each image's ``(source, ground truth, predictions)``, its label document's
     annotations and, where the bucket's record names a document for it, that prediction document
-    (:func:`~traitform_annotation.json_io.read_predictions`, ``None`` where it names none), each read
-    once. An image with no label document refuses
+    (:func:`~traitform_annotation.json_io.read_predictions`, ``None`` where it names none), each
+    read once. An image with no label document refuses
     (:class:`~traitform_annotation.json_io.UnreadableLabelDocumentError`).
     """
     from pathlib import Path
@@ -1534,12 +1534,12 @@ def evaluate(
     ``evaluation.mask_cut`` or the pass's execution record; ``None`` where no mask is cut, an
     instance segmentation pass collecting none included, which then scores by box.
 
-    ``dims`` is what the model was built at (:func:`~traitform_mcp.pipelines.model_build.model_dims`);
-    a class or rank count is read from it, never off the half being scored. A detector's metrics
-    are :func:`detection_metrics` (by mask where masks are cut) beside, when the run states
-    ``score_weights``, the composite ``objective`` they weight
-    (:func:`compute_composite_objective`); one whose dims carry ``attributes`` also reports
-    ``attribute_agreement``: per
+    ``dims`` is what the model was built at
+    (:func:`~traitform_mcp.pipelines.model_build.model_dims`); a class or rank count is read from
+    it, never off the half being scored. A detector's metrics are :func:`detection_metrics` (by mask
+    where masks are cut) beside, when the run states ``score_weights``, the composite ``objective``
+    they weight (:func:`compute_composite_objective`); one whose dims carry ``attributes`` also
+    reports ``attribute_agreement``: per
     attribute name, the matched pairs' count and :func:`classification_metrics` over them
     (:func:`attribute_pairs`, under the governing criterion at ``conf_threshold``). ``trait`` is
     the trait's confirmed entry whose criterion governs the count; ``None``, the IoU convention at

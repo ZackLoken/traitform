@@ -44,7 +44,6 @@ if TYPE_CHECKING:
     from traitform_mcp.pipelines.data.split_construction import ResolvedRun
     from traitform_mcp.pipelines.derivations import Region
     from traitform_mcp.pipelines.execution import MaskCut
-    from traitform_mcp.pipelines.model_contract import TraitformModel
     from traitform_mcp.pipelines.schemas import ScoreWeights
     from traitform_mcp.pipelines.training.envelope import TrainContext
     from traitform_mcp.pipelines.training.evaluation import EvaluationRecord
@@ -697,7 +696,7 @@ def test_the_density_the_trainer_validates_under_is_the_one_its_checkpoint_recor
     real = trainer.validate
 
     def recording(
-        *args: TraitformModel | DataLoader | device | str,
+        *args: nn.Module | DataLoader | device | str,
         **kwargs: Mapping[str, object]
         | float
         | ScoreWeights
@@ -738,7 +737,7 @@ def test_a_bespoke_detection_dataset_exposing_regions_records_its_density_and_va
     real = trainer.validate
 
     def recording(
-        *args: TraitformModel | DataLoader | device | str,
+        *args: nn.Module | DataLoader | device | str,
         **kwargs: Mapping[str, object]
         | float
         | ScoreWeights

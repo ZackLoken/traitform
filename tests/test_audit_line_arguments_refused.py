@@ -113,8 +113,8 @@ def test_a_run_cancel_over_a_launch_line_naming_no_run_is_recorded_at_the_audit_
 
     The run's detail reads the log's launch lines, so that line refuses the read after the cancel
     was written; the answer carries the refusal as invalid at the place
-    :func:`~traitform_mcp.audit.audit_entries` raises for the log, the cancel stands and its own line
-    lands ``ok``.
+    :func:`~traitform_mcp.audit.audit_entries` raises for the log, the cancel stands and its own
+    line lands ``ok``.
     """
     from tests._audit_fixtures import audit_rows
     from tests._verified_checkpoint_fixtures import (

@@ -279,8 +279,8 @@ complete.
 
 A person can flag an annotation, a proposal or the image as a whole with a comment asking for a
 second look, and anyone can resolve a flag with a reply. Flags save through the one label save
-into the image's own flags record (`traitform_annotation.flags`), are kept once resolved, and a flag on
-an annotation the save removes is resolved as removed. A flag is a note between people: it never
+into the image's own flags record (`traitform_annotation.flags`), are kept once resolved, and a flag
+on an annotation the save removes is resolved as removed. A flag is a note between people: it never
 changes a label, a verdict or a completion mark.
 
 ### The review channel: propose on canvas, never write GT blind

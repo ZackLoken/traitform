@@ -219,9 +219,9 @@ class StateStore:
         """Make ``project`` the open project (:meth:`_switch`), holding its persisted state.
 
         A fresh state is held when it has none. Raises what
-        :func:`traitform_mcp.web_client.read_gui_snapshot` raises, and ``traitform_store.ReadRefusedError``
-        for a departing project whose stats record will not read, leaving the open project
-        unchanged.
+        :func:`traitform_mcp.web_client.read_gui_snapshot` raises, and
+        ``traitform_store.ReadRefusedError`` for a departing project whose stats record will not
+        read, leaving the open project unchanged.
         """
         state = (
             await asyncio.to_thread(read_gui_snapshot, project.root)

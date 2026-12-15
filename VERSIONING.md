@@ -1,10 +1,10 @@
 # Versioning
 
-The four packages under `packages/` (`traitform-store`, `traitform-annotation`, `traitform-mcp`, `traitform-web`) share
-one version number and move together; they are not released independently. `traitform-mcp` depends on
-`traitform-store` and `traitform-annotation`, and `traitform-web` depends on `traitform-mcp`, inside one repository with
-no compatibility matrix between separately versioned parts. Each `pyproject.toml` today reads
-`0.1.0`.
+The four packages under `packages/` (`traitform-store`, `traitform-annotation`, `traitform-mcp`,
+`traitform-web`) share one version number and move together; they are not released independently.
+`traitform-mcp` depends on `traitform-store` and `traitform-annotation`, and `traitform-web` depends
+on `traitform-mcp`, inside one repository with no compatibility matrix between separately versioned
+parts. Each `pyproject.toml` today reads `0.1.0`.
 
 ## 0.x means no stability promise on surfaces
 

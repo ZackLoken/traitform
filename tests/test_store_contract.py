@@ -1,8 +1,8 @@
 """The storage seam's contract, through the ``store`` fixture.
 
 Isolation cases run across real OS processes, and also against a weakened backend
-(``TRAITFORM_STORE_CONTRACT_IGNORES_EXPECT=1``, or ``TRAITFORM_STORE_CONTRACT_COMMITS_EACH_WRITE=1`` for
-the crash case) where they fail.
+(``TRAITFORM_STORE_CONTRACT_IGNORES_EXPECT=1``, or ``TRAITFORM_STORE_CONTRACT_COMMITS_EACH_WRITE=1``
+for the crash case) where they fail.
 """
 
 from __future__ import annotations

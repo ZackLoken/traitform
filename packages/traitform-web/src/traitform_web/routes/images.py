@@ -528,8 +528,8 @@ def _described(header: SourceHeader, version: tuple) -> tuple[int, bool]:
     """Return the source's own band count and whether it displays plain, held under ``version``.
 
     The count is :attr:`~traitform_mcp.pipelines.raster_source.SourceHeader.channels`, the verdict
-    :func:`~traitform_mcp.pipelines.raster_source.displays_plain`; ``version`` is the source's version
-    on disk (:func:`_source_identity`).
+    :func:`~traitform_mcp.pipelines.raster_source.displays_plain`; ``version`` is the source's
+    version on disk (:func:`_source_identity`).
     """
     from traitform_mcp.pipelines.raster_source import displays_plain
 

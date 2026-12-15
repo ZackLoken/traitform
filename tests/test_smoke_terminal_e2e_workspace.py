@@ -1,7 +1,7 @@
 """``tools/smoke_terminal_e2e.py`` runs against the workspace its command line names.
 
-It sets ``TRAITFORM_WORKSPACE`` to the workspace ``--workspace`` names and opens nothing for a row that
-cannot launch.
+It sets ``TRAITFORM_WORKSPACE`` to the workspace ``--workspace`` names and opens nothing for a row
+that cannot launch.
 """
 
 from __future__ import annotations

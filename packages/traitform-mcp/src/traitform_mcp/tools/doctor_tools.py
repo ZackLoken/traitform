@@ -69,11 +69,11 @@ def _census(root: Path, findings: list) -> dict | None:
 
 
 def _buckets(root: Path, findings: list) -> dict[str, Bucket] | None:
-    """Read every bucket published under ``root`` once (:func:`~traitform_mcp.buckets.bucket_names`).
+    """Read each bucket published under ``root`` once (:func:`~traitform_mcp.buckets.bucket_names`).
 
     Returns each name whose record reads mapped to its :class:`~traitform_mcp.buckets.Bucket`; each
-    whose record's read raises ``ValueError`` (:func:`~traitform_mcp.buckets.read_bucket`) is left out,
-    with an error finding naming it. ``None`` with an error finding when the store refuses the
+    whose record's read raises ``ValueError`` (:func:`~traitform_mcp.buckets.read_bucket`) is left
+    out, with an error finding naming it. ``None`` with an error finding when the store refuses the
     listing of the names (:func:`_listed`), so no check treats a bucket as absent.
     """
     from traitform_mcp.buckets import bucket_names, read_bucket
@@ -279,11 +279,11 @@ def check_state(
     """Warn of every unreadable flags record or verdict shard and every shard naming no document.
 
     Warns of every verdict shard that will not read through
-    :func:`~traitform_annotation.verdicts.read_verdicts`, every one whose bucket the published buckets
-    ``buckets`` (:func:`_buckets`) hold no readable record of, every one naming an image its
+    :func:`~traitform_annotation.verdicts.read_verdicts`, every one whose bucket the published
+    buckets ``buckets`` (:func:`_buckets`) hold no readable record of, every one naming an image its
     bucket's record names no document for, and every flags record that will not read
-    (:func:`~traitform_annotation.flags.read_flags`). A listing of flags or of verdict shards the store
-    refuses is one error finding and that part is not checked (:func:`_listed`); ``None``,
+    (:func:`~traitform_annotation.flags.read_flags`). A listing of flags or of verdict shards the
+    store refuses is one error finding and that part is not checked (:func:`_listed`); ``None``,
     buckets the store would not list, compares no shard to a bucket.
     """
     import traitform_store

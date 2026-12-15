@@ -3,8 +3,8 @@
 An auto-labeling engine turns an image into candidate shapes. Two ship registered: ``sam``, a
 promptable segmenter whose prompts are ``points`` and ``boxes``, and ``grounding_dino``, a
 text-prompted detector whose prompt is a ``phrase``
-(:mod:`~traitform_mcp.pipelines.proposal_engines`). Register another (``register_proposal_engine``) or
-bring it by dotted ``module:factory`` path.
+(:mod:`~traitform_mcp.pipelines.proposal_engines`). Register another (``register_proposal_engine``)
+or bring it by dotted ``module:factory`` path.
 
 An engine implements :class:`Proposer`: ``propose`` answers a :class:`Proposal`, its candidates
 over an image beside the execution record of the platform's inference pass that produced them.

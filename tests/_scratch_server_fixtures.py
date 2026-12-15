@@ -56,7 +56,7 @@ def stopped(root: str, cwd: Path | None = None) -> None:
 
 
 def served_processes(root: Path) -> list[psutil.Process]:
-    """Return the running web backends (``-m traitform_web``) whose working directory is ``root``."""
+    """Return the live web backends (``-m traitform_web``) whose working directory is ``root``."""
     found = []
     for process in psutil.process_iter():
         try:

@@ -26,8 +26,8 @@ if TYPE_CHECKING:
 def probe_channels(image_path: str | Path | BandGroupRef) -> int:
     """Return the band count of a raster read from disk, as its own header states it.
 
-    Read off :attr:`~traitform_mcp.pipelines.raster_source.SourceHeader.channels`: a grouped capture's
-    one band per member.
+    Read off :attr:`~traitform_mcp.pipelines.raster_source.SourceHeader.channels`: a grouped
+    capture's one band per member.
     """
     from traitform_mcp.pipelines.raster_source import SourceHeader
 
@@ -406,10 +406,10 @@ def derive_block_scale_px(
     - Plant-spacing-derived, only attempted when ``plants`` is a nonempty list: this dataset's own
       planting-grid pitch (``plant_mapping.grid_pitch_m``) converted to pixels through the raster's
       own pixel size in meters, resolved by
-      :func:`~traitform_mcp.pipelines.pixel_size.resolve_pixel_size` (the CRS unit read from the EPSG
-      code, so a foot-unit raster converts correctly). A raster whose georeferencing falls short
-      (rotated, incomplete tags, unprojected, a user-defined or compound CRS, a unit other than
-      meter or foot, a zero, negative or anisotropic scale) falls back to the GT-object-spacing
+      :func:`~traitform_mcp.pipelines.pixel_size.resolve_pixel_size` (the CRS unit read from the
+      EPSG code, so a foot-unit raster converts correctly). A raster whose georeferencing falls
+      short (rotated, incomplete tags, unprojected, a user-defined or compound CRS, a unit other
+      than meter or foot, a zero, negative or anisotropic scale) falls back to the GT-object-spacing
       path below. A ``raster_path`` that is not a raster file, or one this derivation cannot open
       (truncated, corrupt, or otherwise unreadable), is refused by name. A nonempty ``plants``
       list with fewer than two georeferenced plants is refused by name.

@@ -601,7 +601,7 @@ def test_load_subjects_confines_the_dataset_root_before_scanning_it(
 def test_a_dataset_root_inside_the_workspace_clears_the_confinement_guard(
     client: TestClient, tmp_path: Path
 ) -> None:
-    """With no additive TRAITFORM_IMAGE_ROOTS set, a dataset root under the workspace is admitted."""
+    """With no additive TRAITFORM_IMAGE_ROOTS set, a dataset root in the workspace is admitted."""
     resp = client.post(
         "/api/subjects/save",
         json={

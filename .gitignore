@@ -1,7 +1,7 @@
 # ── Project data & workspace ─────────────────────────────────────────────
-# Projects live in the Traitform workspace (default ~/traitform-projects/) OUTSIDE the repo, so
-# they're never tracked. Defensively ignore a workspace or stray data dir if one ever
-# lands in the repo tree.
+# Projects live in the Traitform workspace (default ~/traitform-projects/) OUTSIDE the
+# repo, so they're never tracked. Defensively ignore a workspace or stray data dir if one
+# ever lands in the repo tree.
 /traitform-projects/
 /data/
 
@@ -30,8 +30,8 @@ node_modules/
 *.tsbuildinfo
 packages/traitform-web/src/traitform_web/static/
 
-# ── Claude Code config (dev tooling for working on Traitform; not something the shipped ──
-# ── platform uses at runtime) ────────────────────────────────────────────────
+# ── Claude Code config (dev tooling for working on Traitform; not something ──
+# ── the shipped platform uses at runtime) ────────────────────────────────────
 .claude/*
 
 # ── Editor workspace files ────────────────────────────────────────────────

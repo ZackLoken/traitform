@@ -1,4 +1,4 @@
-"""Every refusal the storage seam raises, a refused read's apart (:mod:`traitform_store.refusal`)."""
+"""Each refusal the storage seam raises, a refused read's apart (:mod:`traitform_store.refusal`)."""
 
 from __future__ import annotations
 

@@ -125,8 +125,8 @@ class Sample:
     which side it landed on.
 
     ``member`` is the name a membership record names this sample by, as its admission resolved it
-    (:class:`~traitform_mcp.pipelines.data.label_queries.Admitted`). ``source`` is the image path, or
-    the ``.bandgroup`` manifest path standing in for a grouped capture, or the raster path when
+    (:class:`~traitform_mcp.pipelines.data.label_queries.Admitted`). ``source`` is the image path,
+    or the ``.bandgroup`` manifest path standing in for a grouped capture, or the raster path when
     the sample is a region of it. ``ground_truth`` is what answers for this sample: a per-image
     label document's key, or the path of a mask raster or a table. ``row_key`` names this
     sample's row inside a tabular ``ground_truth``, and is ``None`` when the whole file answers
@@ -140,8 +140,8 @@ class Sample:
     (``traitform_store.Versioned``).
     ``image`` is the logical image this act resolved ``source`` to (a
     :class:`~traitform_mcp.pipelines.image_utils.BandGroupRef` for a grouped capture,
-    :func:`~traitform_mcp.pipelines.data.label_queries.resolved`). None of the three is ever recorded
-    or compared.
+    :func:`~traitform_mcp.pipelines.data.label_queries.resolved`). None of the three is ever
+    recorded or compared.
     """
 
     member: Text
@@ -501,10 +501,11 @@ def as_selection(document: JsonValue, *, where: str) -> Selection:
 
     Every refusal is ``traitform_store.ReadRefusedError`` naming the document at ``where``: the
     record's own issues (each field that does not decode, an empty ``samples`` list and a side
-    outside :data:`SIDES` among them), what :func:`~traitform_mcp.dataset_layout.source_root` refuses of
-    its samples' sources, a partition whose sides cross (:func:`refuse_crossing_sides`), or a
-    scope its samples' shape cannot be read under (:meth:`ClassScope.admitted_for`). A
-    :class:`~traitform_mcp.dataset_layout.NoOneRootError` alone is followed by the ``draw_splits`` step.
+    outside :data:`SIDES` among them), what :func:`~traitform_mcp.dataset_layout.source_root`
+    refuses of its samples' sources, a partition whose sides cross (:func:`refuse_crossing_sides`),
+    or a scope its samples' shape cannot be read under (:meth:`ClassScope.admitted_for`). A
+    :class:`~traitform_mcp.dataset_layout.NoOneRootError` alone is followed by the ``draw_splits``
+    step.
     """
     from traitform_mcp.dataset_layout import NoOneRootError, source_root
 

@@ -66,7 +66,7 @@ def render_skill(document: DocumentInfo) -> str:
     call = f"{serve_domain_knowledge.__name__}(name='{document.name}')"
     return (
         f"---\n{front}---\n\n"
-        f"Read it whole through the traitform tool `{call}` before acting in its "
+        f"Read it whole through the Traitform tool `{call}` before acting in its "
         "domain.\n"
     )
 

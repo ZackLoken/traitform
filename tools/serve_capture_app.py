@@ -1,9 +1,9 @@
 """Start or stop the served web app under a scratch environment.
 
-``start`` launches ``python -m traitform_web`` with ``TRAITFORM_WORKSPACE`` pointed at the ``workspace``
-directory of a caller-named harness root, on the port named or one the operating system assigns.
-It is ready when the port the backend recorded under that workspace answers for that same
-directory while the process it started still runs; it then records pid and port in
+``start`` launches ``python -m traitform_web`` with ``TRAITFORM_WORKSPACE`` pointed at the
+``workspace`` directory of a caller-named harness root, on the port named or one the operating
+system assigns. It is ready when the port the backend recorded under that workspace answers for that
+same directory while the process it started still runs; it then records pid and port in
 ``server_info.json`` under the root. A start that fails anywhere after the process exists ends
 that process tree before it refuses. ``stop`` kills the recorded process tree and removes the
 record, and keeps the record and refuses when the kill fails.
@@ -90,9 +90,9 @@ def _refuse_unsafe_root(root: Path) -> None:
     """Refuse (``SystemExit``) a harness root that would point a scratch server at real state.
 
     A harness root is never inside this repository. When this process is itself bound to a
-    ``TRAITFORM_WORKSPACE``, the root must alias it in neither direction (under it, or containing it);
-    when no ``TRAITFORM_WORKSPACE`` is bound, the root must not already look like a workspace, by
-    :func:`_existing_workspace_conflict`.
+    ``TRAITFORM_WORKSPACE``, the root must alias it in neither direction (under it, or containing
+    it); when no ``TRAITFORM_WORKSPACE`` is bound, the root must not already look like a workspace,
+    by :func:`_existing_workspace_conflict`.
     """
     resolved = root.resolve()
     if resolved.is_relative_to(REPO_ROOT):
@@ -106,8 +106,8 @@ def _refuse_unsafe_root(root: Path) -> None:
             workspace_path
         ) or workspace_path.is_relative_to(resolved):
             raise SystemExit(
-                f"{root} and this process's own TRAITFORM_WORKSPACE ({current_workspace}) alias one "
-                "another (one contains the other, or they are the same directory); a harness "
+                f"{root} and this process's own TRAITFORM_WORKSPACE ({current_workspace}) alias "
+                "one another (one contains the other, or they are the same directory); a harness "
                 "root must never alias the caller's active workspace in either direction"
             )
         return

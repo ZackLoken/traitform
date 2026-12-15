@@ -31,7 +31,8 @@ def test_a_routable_arrival_is_refused_whatever_the_environment_holds(
     """A routable arrival is refused with the insecure and advertised-host settings set.
 
     It is refused over HTTP and WebSocket with ``TRAITFORM_WEB_ALLOW_INSECURE`` and
-    ``TRAITFORM_WEB_ADVERTISED_HOSTS`` set, while a loopback request with a matching Origin is served.
+    ``TRAITFORM_WEB_ADVERTISED_HOSTS`` set, while a loopback request with a matching Origin is
+    served.
     """
     monkeypatch.setenv("TRAITFORM_WEB_ALLOW_INSECURE", "1")
     monkeypatch.setenv("TRAITFORM_WEB_ADVERTISED_HOSTS", "192.168.1.23:8765")

@@ -323,8 +323,8 @@ class DetectionAssignment:
 def detection_location(box: Sequence[float]) -> tuple[float, float]:
     """Return a detection's own location: the center of its corner box.
 
-    The center is :func:`~traitform_annotation.matching.box_centers`'s, in the pixel space the box is
-    stated in.
+    The center is :func:`~traitform_annotation.matching.box_centers`'s, in the pixel space the box
+    is stated in.
     """
     from traitform_annotation.matching import box_centers
 

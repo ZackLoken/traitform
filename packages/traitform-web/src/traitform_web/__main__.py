@@ -1,8 +1,8 @@
 """Entry point: ``python -m traitform_web``.
 
 Resolves the workspace ``TRAITFORM_WORKSPACE`` names once, binds the loopback address at
-``TRAITFORM_WEB_PORT`` (default 8765), records the port it bound under the workspace, then serves the
-app configured with that workspace.
+``TRAITFORM_WEB_PORT`` (default 8765), records the port it bound under the workspace, then serves
+the app configured with that workspace.
 """
 
 from __future__ import annotations

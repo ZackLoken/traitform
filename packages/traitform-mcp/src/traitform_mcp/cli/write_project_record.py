@@ -1,8 +1,8 @@
 """Correct one field of a project's record, the deliberate overwrite for an answer typed wrong once.
 
     traitform write-project-record site <project> <site> --user <name>
-    traitform write-project-record invariances <project> --[no-]horizontal-flip ... --rotation <degrees>
-        --user <name>
+    traitform write-project-record invariances <project> --[no-]horizontal-flip ...
+        --rotation <degrees> --user <name>
 
 Each correction replaces one field, keeping the record's id and every other field, records one
 line naming the person in the project's log, and refuses a project whose record does not read.

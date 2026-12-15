@@ -55,8 +55,8 @@ def overview_sidecar(path: str | Path) -> Path:
 def overview_dims(path: str | Path) -> list[tuple[int, int]]:
     """Return the levels of ``path``'s physical pyramid.
 
-    They are :meth:`~traitform_mcp.pipelines.raster_source.SourceHeader.gdal`'s ``level_dims``. Raises
-    what its header read and GDAL's open raise.
+    They are :meth:`~traitform_mcp.pipelines.raster_source.SourceHeader.gdal`'s ``level_dims``.
+    Raises what its header read and GDAL's open raise.
     """
     with SourceHeader(path).gdal() as source:
         return source.level_dims()

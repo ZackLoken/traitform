@@ -1,4 +1,4 @@
-"""Operator command sub-package: one module per operator-only ``traitform`` subcommand, and one adapter.
+"""Operator command package: one module per operator-only ``traitform`` subcommand, and one adapter.
 
 Each operator module exposes ``main(argv)``, which returns the exit code; :func:`run_tool` runs
 any registered MCP tool as the command of its own name.
@@ -47,12 +47,12 @@ def run_tool(
     """Call the registered tool whose command is ``command`` once and print its answer.
 
     The answer is printed as an MCP client reads it. One server answers the invocation
-    (:func:`~traitform_mcp.server.server_for`): its listing names the tool and its schema, and when no
-    tool is ``command`` the answer is ``unknown`` given that listing. The whole of ``argv`` is
+    (:func:`~traitform_mcp.server.server_for`): its listing names the tool and its schema, and when
+    no tool is ``command`` the answer is ``unknown`` given that listing. The whole of ``argv`` is
     parsed once, ``--help`` printing before ``--user`` is required, and the server's session is
     then bound to ``--project`` and to ``--user``, the person the call is made by
-    (:func:`~traitform_mcp.identity.actor`), whom it gives every tool taking ``actor``. Each argument
-    of the tool's advertised input schema is
+    (:func:`~traitform_mcp.identity.actor`), whom it gives every tool taking ``actor``. Each
+    argument of the tool's advertised input schema is
     stated ``--<argument> VALUE``, the argument :func:`hyphenated`: its JSON value, or the text
     itself where the schema admits a string; an argument stated more than once takes the list of
     its values. A value ``@<path>`` is always the contents of the file at that path, located

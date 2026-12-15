@@ -103,7 +103,7 @@ async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
 bind()
 
 
-app = FastAPI(title="Traitform Pipeline", version="0.1.0", lifespan=_lifespan)
+app = FastAPI(title="Traitform", version="0.1.0", lifespan=_lifespan)
 app.state.stale_bundle = None
 
 app.add_middleware(TrustBoundaryMiddleware)

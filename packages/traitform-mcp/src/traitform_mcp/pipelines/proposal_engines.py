@@ -181,8 +181,8 @@ def mask_candidate(
     """Return the candidate one boolean ``mask`` proposes, or ``None`` when it yields no ring.
 
     Its ``rings`` keep every contour vertex of every connected region
-    (:func:`~traitform_annotation.mask_contours.mask_to_polygon_rings` at spacing zero), its ``bbox``
-    is their enclosing box and its ``area`` the mask's foreground pixel count.
+    (:func:`~traitform_annotation.mask_contours.mask_to_polygon_rings` at spacing zero), its
+    ``bbox`` is their enclosing box and its ``area`` the mask's foreground pixel count.
     """
     import numpy as np
 
@@ -510,8 +510,8 @@ class TextPromptedDetector:
     def propose(self, image_path: str, **params: JsonValue) -> Proposal:
         """Return a box candidate per detection over the frame, through the platform's tiled pass.
 
-        ``params`` is :class:`DetectorParams`, refused (``traitform_store.ReadRefusedError``) as that
-        model refuses it. The frame runs through :class:`PhraseDetectionModel` by
+        ``params`` is :class:`DetectorParams`, refused (``traitform_store.ReadRefusedError``) as
+        that model refuses it. The frame runs through :class:`PhraseDetectionModel` by
         :func:`detected_proposal`, the processor's own ``shortest_edge`` the model's input edge,
         whose refusals propagate.
         """

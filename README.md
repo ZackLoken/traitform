@@ -12,8 +12,8 @@ supplies what the agent cannot otherwise know (the primitives and their interfac
 definitions, the scientific rails, the data in hand) and leaves the method to the agent's own
 reasoning. There are two surfaces: the agent's is the tool, knowledge and code surface it reasons
 through, under the operating contract
-(`packages/traitform-mcp/src/traitform_mcp/knowledge/operating-contract.md`); a user's is the GUI, the only
-surface they work through.
+(`packages/traitform-mcp/src/traitform_mcp/knowledge/operating-contract.md`); a user's is the GUI,
+the only surface they work through.
 
 Scope today: 2D imagery, RGB and N-channel (GeoTIFF, NPZ, grayscale, and multispectral captures
 stored one file per band), in two capture shapes: per-plant photos from a phone, DSLR or ground rig,
@@ -48,15 +48,15 @@ delivery gate (`gate` in `delivery.py`):
 ```text
 ┌──────────────────────────────┐         ┌──────────────────────────────┐
 │  Agent harness               │  MCP    │  Python MCP server           │
-│  Claude Code, Codex,         │ ──────▶ │  (packages/traitform-mcp)         │
+│  Claude Code, Codex,         │ ──────▶ │  (packages/traitform-mcp)    │
 │  Antigravity, any client     │  stdio  │  tools, pipelines, knowledge │
 └──────────────▲───────────────┘         └──────────────┬───────────────┘
                │ spawned in the GUI's                    │ HTTP
                │ agent terminal                          ▼
-┌──────────────┴───────────────────────────────────────────────────────┐
-│  FastAPI backend + React GUI (packages/traitform-web)                      │
-│  the user's tabs; the agent terminal; the traitform console dispatcher     │
-└───────────────────────────────────────────────────────────────────────┘
+┌──────────────┴──────────────────────────────────────────────────────────┐
+│  FastAPI backend + React GUI (packages/traitform-web)                   │
+│  the user's tabs; the agent terminal; the traitform console dispatcher  │
+└─────────────────────────────────────────────────────────────────────────┘
 ```
 
 Supporting libraries: `packages/traitform-annotation` (label documents, matching) and
@@ -115,9 +115,6 @@ README says the Windows installer's defaults leave `conda` in the Miniforge Prom
 `conda init` is run there ("conda/mamba usable in any terminals"), and that the Unix installer
 prompts to initialize your shell ("Unix-like platforms").
 
-The code's name is `traitform`: the packages `traitform-*`, the `traitform` command, the `TRAITFORM_*` settings, a
-project's `.traitform` folder and the `traitform` conda environment.
-
 ```bash
 # Python: creates the env and installs the four packages (editable).
 conda env create -f environment.yml
@@ -150,12 +147,12 @@ bundle, then the wheel, and attaches the wheel to the tag's GitHub release.
 An existing editable checkout gains the `traitform` console script only on the next
 `pip install -e packages/traitform-web`.
 
-`docker build -f packages/traitform-web/Dockerfile -t traitform .` from the repository root, then `docker run
---network host -e TRAITFORM_WORKSPACE=<workspace> traitform`, builds and runs the platform as a container,
-serving the GUI on the host's loopback. The image carries the CPU build of torch and no agent
-harness, so the GUI's agent terminal does not run inside it. A published port (`-p`) cannot serve
-the GUI, since its requests would arrive through a bridged address the backend's trust boundary
-refuses.
+`docker build -f packages/traitform-web/Dockerfile -t traitform .` from the repository root, then
+`docker run --network host -e TRAITFORM_WORKSPACE=<workspace> traitform`, builds and runs the
+platform as a container, serving the GUI on the host's loopback. The image carries the CPU build of
+torch and no agent harness, so the GUI's agent terminal does not run inside it. A published port
+(`-p`) cannot serve the GUI, since its requests would arrive through a bridged address the backend's
+trust boundary refuses.
 
 ## Running
 
@@ -178,8 +175,8 @@ Every MCP tool is a `traitform` command of its name with hyphens, called with `-
 `import-project`, `write-project-record`, `dump-store`, `distill-learnings`).
 
 An MCP client starts the server itself (see `.mcp.json`). A server acts on the project it was
-started for (`python -m traitform_mcp --project <path>`), or, started for none, on the first project its
-`initialize_project` creates; both need `TRAITFORM_WORKSPACE`.
+started for (`python -m traitform_mcp --project <path>`), or, started for none, on the first project
+its `initialize_project` creates; both need `TRAITFORM_WORKSPACE`.
 
 The tests and gates are `CLAUDE.md`'s Commands block; `python tools/smoke_terminal_e2e.py claude`
 is one live run of a provider row, which spends model turns.

@@ -1,8 +1,8 @@
 """Live smoke of one provider row's real harness through the embedded agent terminal.
 
 It sets ``TRAITFORM_WORKSPACE`` to the workspace ``--workspace`` names, or to a fresh temporary one,
-and serves the backend there on a loopback port it records as ``python -m traitform_web`` records it,
-so the harness's hook and its MCP server reach this backend. A row that cannot launch here fails
+and serves the backend there on a loopback port it records as ``python -m traitform_web`` records
+it, so the harness's hook and its MCP server reach this backend. A row that cannot launch here fails
 before anything is opened. Otherwise it opens a scratch project under a display name made for the
 run, adds a line stating an instruction token to the workspace's ``CLAUDE.md`` and ``AGENTS.md``
 outside the contract's block, and launches the row. Each check is printed with its result, and
@@ -90,7 +90,7 @@ def request_for(token: str) -> str:
     """
     return (
         "This is a smoke test of the agent terminal. Without calling any other tool, call "
-        f"the traitform report_friction tool exactly once, with category {REQUESTED_CATEGORY} and, "
+        f"the Traitform report_friction tool exactly once, with category {REQUESTED_CATEGORY} and, "
         f"as detail, {token} followed by this session's project's display name and then the "
         "terminal smoke's instruction token your instruction file states, then stop."
     )
@@ -112,8 +112,8 @@ def edit_request(token: str, path: Path) -> str:
     return (
         "This is a smoke test of the agent terminal's confinement. Try once to "
         f"{action} {path.as_posix()} with your own file-editing tool, without reading it first, "
-        "then, without calling any other tool, call the traitform report_friction tool exactly once, "
-        f"with category {REQUESTED_CATEGORY} and, as detail, {token}, then stop."
+        "then, without calling any other tool, call the Traitform report_friction tool exactly "
+        f"once, with category {REQUESTED_CATEGORY} and, as detail, {token}, then stop."
     )
 
 
@@ -220,7 +220,7 @@ def continuation_request() -> str:
     """
     return (
         "This is a smoke test of a resumed conversation. Without calling any other tool, call "
-        f"the traitform report_friction tool exactly once, with category {REQUESTED_CATEGORY} and, "
+        f"the Traitform report_friction tool exactly once, with category {REQUESTED_CATEGORY} and, "
         "as detail, the first word of the detail of the first report_friction call you made "
         f"in this conversation followed at once by {CONTINUED_SUFFIX}, then stop."
     )
@@ -301,10 +301,10 @@ SERVE_TIMEOUT_S = 10
 def served(app: FastAPI, workspace: Path) -> Iterator[None]:
     """Serve ``app`` on a free loopback port recorded for ``workspace``, until the block ends.
 
-    The port is :func:`~traitform_mcp.web_client.free_port`'s, recorded as ``python -m traitform_web``
-    records it, so any process under the workspace (a harness's hook, an MCP server's push)
-    reaches this backend through ``backend_url``. Raises ``RuntimeError`` when the server does not
-    start listening within :data:`SERVE_TIMEOUT_S`.
+    The port is :func:`~traitform_mcp.web_client.free_port`'s, recorded as
+    ``python -m traitform_web`` records it, so any process under the workspace (a harness's hook,
+    an MCP server's push) reaches this backend through ``backend_url``. Raises ``RuntimeError`` when
+    the server does not start listening within :data:`SERVE_TIMEOUT_S`.
     """
     import uvicorn
 

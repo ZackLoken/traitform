@@ -302,8 +302,8 @@ def ingest_images(
     source, an existing raw file, or an existing band-group manifest already holds in that bucket;
     re-ingesting the exact same destination file is skipped instead, recorded in
     ``skipped_collisions``. Raises
-    :class:`~traitform_mcp.pipelines.image_utils.UnreadableBandGroupError`, before anything is copied
-    or moved, when a band-group manifest among the sources will not read. Does not annotate,
+    :class:`~traitform_mcp.pipelines.image_utils.UnreadableBandGroupError`, before anything is
+    copied or moved, when a band-group manifest among the sources will not read. Does not annotate,
     split, choose a task, or write ``subjects.json``.
 
     Each file's bucket is the capture date it states (a photo's EXIF ``DateTimeOriginal``, a
@@ -453,8 +453,8 @@ def state_capture_date(
     (:func:`~traitform_mcp.pipelines.image_utils.resolve_image_paths`), and moves whole into
     ``images/<date>/`` in three phases: its files copied there (a grouped capture's band files
     beside its manifest), the call making the bucket directory through the store's own route
-    (:func:`traitform_store.ensure_parent`) when it is absent; then every record keyed by its capture
-    and stem (its label document, its flags and every proposal run staged for it) re-keyed
+    (:func:`traitform_store.ensure_parent`) when it is absent; then every record keyed by its
+    capture and stem (its label document, its flags and every proposal run staged for it) re-keyed
     unchanged to the new capture in one transaction with the act's audit line, in the dataset
     root's log, naming
     the images, the date and the rationale; then the original files deleted. A copy or the

@@ -196,9 +196,9 @@ def _legend_name(a: Annotation, *, scope: ClassScope | None) -> str:
     """Return the name a render's legend shows for ``a``.
 
     The name is its subject followed by each value it carries under ``scope``'s attributes, in
-    declared order (:func:`~traitform_annotation.json_io.attribute_ids` and its inverse), its subject
-    alone under no scope, a scope naming no subject or declaring no attribute, or for a record of
-    another subject.
+    declared order (:func:`~traitform_annotation.json_io.attribute_ids` and its inverse), its
+    subject alone under no scope, a scope naming no subject or declaring no attribute, or for a
+    record of another subject.
     """
     from traitform_annotation.json_io import attribute_ids, attribute_values
 

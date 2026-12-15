@@ -1,4 +1,4 @@
-"""``traitform dump-store``: every record and log of a project's store databases written out as files.
+"""``traitform dump-store``: every record and log of a project's store databases written as files.
 
 Each file decodes to the value the database holds.
 """

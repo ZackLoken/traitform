@@ -26,9 +26,9 @@ def audit_rows(
 ) -> list[Mapping[str, Any]]:
     """Return the entries of ``scope``'s audit log, or ``tool``'s entries when one is named.
 
-    The entries are :func:`traitform_mcp.audit.audit_entries`'s past the cursor ``after``, in the order
-    they landed, each as the JSON it was stored as; a page holding an entry that will not decode
-    raises the reader's ``traitform_store.ReadRefusedError``.
+    The entries are :func:`traitform_mcp.audit.audit_entries`'s past the cursor ``after``, in the
+    order they landed, each as the JSON it was stored as; a page holding an entry that will not
+    decode raises the reader's ``traitform_store.ReadRefusedError``.
     """
     entries, _cursor = audit_entries(scope, after=after)
     return [

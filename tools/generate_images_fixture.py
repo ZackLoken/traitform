@@ -2,8 +2,8 @@
 
 In a scratch session (``tools/fixture_session.py``), a project created through
 ``tests._web_fixtures.named_project`` and opened through the picker's route holds the rasters
-:data:`RASTERS` names (``tests.test_traitform_web_image_serving._wide_raster``) and a file that is no
-raster. ``GET /api/images/view`` answers, under :data:`DISPLAY_PIXELS`, the native cells a view
+:data:`RASTERS` names (``tests.test_traitform_web_image_serving._wide_raster``) and a file that is
+no raster. ``GET /api/images/view`` answers, under :data:`DISPLAY_PIXELS`, the native cells a view
 within that cap intersects (``native``), the overview level's cells a whole view of a raster
 whose pyramid is built serves (``level``), and the cells of a view down a one-pixel-wide raster
 (``skinny``). ``GET /api/images`` serves the native raster whole (``image``) and the

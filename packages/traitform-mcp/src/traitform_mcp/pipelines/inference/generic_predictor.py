@@ -197,8 +197,8 @@ class GenericPredictor:
 
         Each source is decoded whole as one slice the size of its frame at shift zero and run
         under its own frame's cap, each pass built by :meth:`_detection_pass` under the cap
-        its forward ran at; under an :attr:`~traitform_mcp.pipelines.execution.Execution.uncut` record
-        each carries ``soft_masks``, each detection's uncut mask as the model kept it
+        its forward ran at; under an :attr:`~traitform_mcp.pipelines.execution.Execution.uncut`
+        record each carries ``soft_masks``, each detection's uncut mask as the model kept it
         (``slicing.TraitformDetectionModel.soft_masks``).
         """
         from traitform_mcp.pipelines.derivations import detection_cap
@@ -286,8 +286,8 @@ class GenericPredictor:
     ) -> DetectionPass | HeadPass:
         """Run sliced detection over one source under a tiled ``execution`` record.
 
-        The source is cut on SAHI's lattice (:func:`~traitform_mcp.pipelines.slicing.slice_lattice`) at
-        its tile edge and overlap over the whole frame, each slice cut by array indexing and
+        The source is cut on SAHI's lattice (:func:`~traitform_mcp.pipelines.slicing.slice_lattice`)
+        at its tile edge and overlap over the whole frame, each slice cut by array indexing and
         predicted through :class:`~traitform_mcp.pipelines.slicing.TraitformDetectionModel`
         ``tile_batch_size`` at a time with its shift and the frame's shape, then the record's one
         SAHI merge (:func:`~traitform_mcp.pipelines.slicing.cross_tile_merge`) over every slice's

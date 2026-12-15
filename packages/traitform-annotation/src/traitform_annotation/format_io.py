@@ -103,8 +103,8 @@ def parse_coco_annotations(
     report both, and only a record whose ``image_id`` is valid is associated with an image. A
     run-length ``segmentation`` (a dict with ``counts`` and ``size``) is decoded to a mask by
     ``decode_rle`` and converted to rings by
-    :func:`~traitform_annotation.mask_contours.mask_to_polygon_rings` at ``vertex_spacing`` pixels of
-    perimeter per vertex; a mask that yields no ring is refused by the decoder like any other
+    :func:`~traitform_annotation.mask_contours.mask_to_polygon_rings` at ``vertex_spacing`` pixels
+    of perimeter per vertex; a mask that yields no ring is refused by the decoder like any other
     segmentation with no ring.
     """
     if "images" not in coco and "categories" not in coco:

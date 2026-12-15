@@ -7,9 +7,9 @@ disagree, the document wins on a domain fact and this file wins on how the code 
 ## The operating contract
 
 The platform's agent works under one operating contract,
-`packages/traitform-mcp/src/traitform_mcp/knowledge/operating-contract.md`, a knowledge document that every
-terminal launch renders into the workspace in the form its harness reads. Its sections "The
-foundation" and "Invariants that protect the science" bind the platform's code too: read them
+`packages/traitform-mcp/src/traitform_mcp/knowledge/operating-contract.md`, a knowledge document
+that every terminal launch renders into the workspace in the form its harness reads. Its sections
+"The foundation" and "Invariants that protect the science" bind the platform's code too: read them
 before changing code under `packages/`. This file restates none of it.
 
 Beyond what the contract's section "The foundation" settles, any file, tool, record or schema may
@@ -71,10 +71,10 @@ or schema that provides one may be replaced, as long as the guarantee holds.
 - Every process binds the store once, at its entry point, with `traitform_store.bind()`.
 - Code outside `packages/traitform-store` imports `traitform_store`'s public names, the ones its
   `__init__.py` lists in `__all__`, never a submodule.
-- Only a module under `packages/traitform-mcp/src/traitform_mcp/pipelines/` imports torch or torchvision at
-  its top. Every other module under `packages/` imports them, and imports any module of that
-  folder that does, inside the function that uses it, so the MCP server starts whether or not
-  torch is installed.
+- Only a module under `packages/traitform-mcp/src/traitform_mcp/pipelines/` imports torch or
+  torchvision at its top. Every other module under `packages/` imports them, and imports any module
+  of that folder that does, inside the function that uses it, so the MCP server starts whether or
+  not torch is installed.
 - The web backend acts on the project it has open, except where `packages/traitform-web/CLAUDE.md`
   says otherwise, and the MCP server on the project `packages/traitform-mcp/src/traitform_mcp/server.py`
   binds. Every other entry point obtains its project once and passes it to what it calls.
@@ -131,10 +131,11 @@ traitform dump-store <project> <out_dir>   # a project's records and logs writte
 
 - "User" names a person using the platform, and "breeder" the expert whose definition a trait's
   measurement rests on. A sentence about both says "breeder".
-- A standing capability the agent uses is an MCP tool, which runs in the traitform server; each
-  harness row's `confinement` in `packages/traitform-web/src/traitform_web/terminal.py` states what that
-  harness's own enforcement restricts and leaves open. When an operator runs it too, its console
-  command calls the same function. A capability only an operator uses is a console command alone.
+- A standing capability the agent uses is an MCP tool, which runs in the Traitform server; each
+  harness row's `confinement` in `packages/traitform-web/src/traitform_web/terminal.py` states what
+  that harness's own enforcement restricts and leaves open. When an operator runs it too, its
+  console command calls the same function. A capability only an operator uses is a console command
+  alone.
 - A trait is asserted only after it is read in
   `packages/traitform-mcp/src/traitform_mcp/knowledge/crops/crops.yml`.
 - Shipped prose (comments, docstrings, log and UI strings, test names, file names, scripts, the

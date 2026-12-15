@@ -51,8 +51,8 @@ at a time, and only where neither the images nor their answers settle it.
 
 Projects live under the workspace `TRAITFORM_WORKSPACE` names (every process refuses to start without
 it), one folder per project. `initialize_project(project_path, display_name, site, invariances)`
-creates one: its `.traitform/` scaffold and its record (`traitform_mcp.project_record`), which holds a
-freshly minted `id`, the `display_name` the picker shows, the `site`, and the capture
+creates one: its `.traitform/` scaffold and its record (`traitform_mcp.project_record`), which holds
+a freshly minted `id`, the `display_name` the picker shows, the `site`, and the capture
 `invariances`. The id is the project's identity; the
 folder's name and the display name are neither of them identity, so a display name is the
 breeder's own words, for example (hazelnut, one marked example) `Hazelnut catkin counts, north

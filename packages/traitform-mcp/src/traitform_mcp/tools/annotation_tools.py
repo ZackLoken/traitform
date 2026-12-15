@@ -97,8 +97,8 @@ def save_annotations(
 
     The document is keyed by the image's dataset root, capture and stem
     (:func:`~traitform_mcp.dataset_layout.label_key`) and written through
-    :func:`~traitform_mcp.dataset_layout.save_label_document` as the author ``save_annotations``, its
-    audit line by ``actor``:
+    :func:`~traitform_mcp.dataset_layout.save_label_document` as the author ``save_annotations``,
+    its audit line by ``actor``:
     each annotation takes the provenance of one stored record of the same content not yet
     claimed by another (:func:`~traitform_annotation.json_io.stamped`), and every other one is this
     tool's own. Each annotation is a dict carrying a ``subject`` (required, refused when
@@ -203,8 +203,8 @@ def _evaluate_image(
 ) -> dict:
     """Score ``bucket``'s predictions for one image against its ground truth.
 
-    Scored by :func:`~traitform_mcp.pipelines.training.evaluation.score_bucket`, with ``matches``, the
-    ``[gt_idx, pred_idx]`` pairs the matcher draws per subject over the predictions at or above
+    Scored by :func:`~traitform_mcp.pipelines.training.evaluation.score_bucket`, with ``matches``,
+    the ``[gt_idx, pred_idx]`` pairs the matcher draws per subject over the predictions at or above
     ``conf_threshold`` under the scoring's criterion, ordered by prediction index, the same
     matching its TP/FP/FN count. An image the bucket's record names no document for refuses
     (``ValueError``): it was not predicted, so there is nothing to score.
@@ -257,8 +257,8 @@ def _evaluate_folder(
     """Aggregate detection metrics across one images directory against ``bucket``'s documents.
 
     Every logical image of the directory is scored
-    (:func:`~traitform_mcp.pipelines.training.evaluation.score_bucket`), the images the bucket names no
-    document for listed under ``not_predicted`` and left out of every count.
+    (:func:`~traitform_mcp.pipelines.training.evaluation.score_bucket`), the images the bucket names
+    no document for listed under ``not_predicted`` and left out of every count.
 
     A ``.bandgroup``-grouped capture scores as one logical image, and a nested folder is not
     descended. A directory holding two raw images under one case-folded stem is refused by

@@ -1,7 +1,7 @@
 """traitform score-predictions: the scoring door's command-line entry point.
 
-A score names its project, and scores a single image without writing a ``.traitform`` directory under
-the working directory.
+A score names its project, and scores a single image without writing a ``.traitform`` directory
+under the working directory.
 """
 
 from __future__ import annotations

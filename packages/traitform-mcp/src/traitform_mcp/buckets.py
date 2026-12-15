@@ -223,9 +223,9 @@ def require_delivered_dataset(
     Returns the one root the buckets are published under and that root's identity record.
     Buckets under more than one root or none refuse
     (:class:`~traitform_mcp.dataset_layout.NoOneRootError`); a root carrying no identity
-    (:func:`~traitform_mcp.dataset_layout.require_dataset_identity`, naming ``register_dataset``) and
-    a bucket recording another dataset than its root's identity names refuse (``ValueError``); the
-    last names the bucket, its root, the id it records and the id of its root.
+    (:func:`~traitform_mcp.dataset_layout.require_dataset_identity`, naming ``register_dataset``)
+    and a bucket recording another dataset than its root's identity names refuse (``ValueError``);
+    the last names the bucket, its root, the id it records and the id of its root.
     """
     from traitform_mcp.dataset_layout import one_root, require_dataset_identity
 
@@ -266,8 +266,9 @@ def pass_documents(
     :class:`~traitform_mcp.pipelines.inference.passes.HeadPass`, refusing (``ValidationError``) one
     that is neither. A detector's is encoded as its prediction document under the pass's scope,
     carrying the cap its frame was predicted under and stamped with the checkpoint that
-    predicted it (:func:`~traitform_mcp.pipelines.postprocessing.export.encode_predictions`); a head's
-    is its own output (:func:`~traitform_mcp.pipelines.postprocessing.export.encode_head_output`).
+    predicted it (:func:`~traitform_mcp.pipelines.postprocessing.export.encode_predictions`); a
+    head's is its own output
+    (:func:`~traitform_mcp.pipelines.postprocessing.export.encode_head_output`).
     """
     from traitform_mcp.pipelines.inference.passes import (
         DetectionPass,

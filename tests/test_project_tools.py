@@ -524,8 +524,8 @@ def test_archive_project_includes_a_registered_run_checkpoint_outside_traitform_
     """``include_models=True`` bundles a registered run checkpoint outside ``.traitform/models/``.
 
     A completed run's checkpoint sits in its own run directory,
-    ``.traitform/experiments/<experiment_id>/model_final.pt``, not under ``.traitform/models/``, and the
-    archive carries it.
+    ``.traitform/experiments/<experiment_id>/model_final.pt``, not under ``.traitform/models/``, and
+    the archive carries it.
     """
     from tests._verified_checkpoint_fixtures import finished_run
 
@@ -545,7 +545,8 @@ def test_archive_project_includes_a_registered_run_checkpoint_outside_traitform_
     with zipfile.ZipFile(str(tmp_path / "export.zip")) as zf:
         names = zf.namelist()
     assert any(n.endswith("model_final.pt") for n in names), (
-        f"a registered run checkpoint outside .traitform/models/ is missing from the archive: {names}"
+        "a registered run checkpoint outside .traitform/models/ is missing from the archive: "
+        f"{names}"
     )
 
 
@@ -1250,7 +1251,7 @@ def test_initialize_project_refuses_an_undecodable_record(
 def test_initialize_project_records_on_a_directory_that_gained_traitform_with_no_creating_door(
     tmp_path: Path,
 ) -> None:
-    """``initialize_project`` records on a directory that gained ``.traitform`` with no creating door.
+    """``initialize_project`` records on a folder that gained ``.traitform`` with no creating door.
 
     That state is the one a store write with no door leaves (``report_friction`` on a bare
     directory); ``initialize_project`` on it afterward records the project with its site.

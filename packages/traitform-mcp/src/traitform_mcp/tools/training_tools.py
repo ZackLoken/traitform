@@ -581,8 +581,8 @@ def launch_training(
 
     The run's training body (dataset build, model forward/backward, checkpointing) executes in a
     separate OS process, writing into the run's own directory
-    (``<project>/.traitform/experiments/<experiment_id>/``). Use monitor_training to monitor progress
-    and cancel_training to stop a run. The platform itself stops a run when it is dead (its
+    (``<project>/.traitform/experiments/<experiment_id>/``). Use monitor_training to monitor
+    progress and cancel_training to stop a run. The platform itself stops a run when it is dead (its
     ``early_stopping.nonfinite_passes`` consecutive full training passes with no finite batch
     loss) or when its stages end it: its
     last stage ended (on its ``early_stopping`` plateau, or at a horizon-bound schedule's
@@ -1544,8 +1544,8 @@ def run_hyperparameter_search(
         search_seed: The search algorithm's own seed, recorded in the sweep's input; required, and
             distinct from the split seed a trial's data draw uses.
         trial_budget: The most trials this sweep may launch, counted the way Ray will launch them
-            (see :func:`~traitform_mcp.pipelines.training.hpo.planned_trial_count`). Required above one
-            draw on a launch that is not a relaunch; checked whenever stated, including at one
+            (see :func:`~traitform_mcp.pipelines.training.hpo.planned_trial_count`). Required above
+            one draw on a launch that is not a relaunch; checked whenever stated, including at one
             draw. Recorded in the sweep's input beside ``split_draws``, ``None`` when the caller
             stated none.
         split_draws: Above 1, adds ``data.split.seed`` to the search space as a grid over

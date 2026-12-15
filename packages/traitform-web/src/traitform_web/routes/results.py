@@ -125,8 +125,9 @@ def build_plant_mapping(
 ) -> plant_mapping.ServedBuild:
     """Build and persist the open project's plant mapping, answering it as served.
 
-    The build is :func:`~traitform_mcp.pipelines.postprocessing.plant_mapping.build_plant_mapping`'s,
-    from a ``dataset_root`` confined to the project, by the person ``user`` names, answered as
+    The build is
+    :func:`~traitform_mcp.pipelines.postprocessing.plant_mapping.build_plant_mapping`'s, from a
+    ``dataset_root`` confined to the project, by the person ``user`` names, answered as
     ``BuiltMapping.served`` states it.
 
     A refusal answers 400, an unknown registry 404, a rebuild a delivery event still cites 409
@@ -233,8 +234,9 @@ class PhenologyPayload(PhenologyInputs):
 def _measure(root: Path, payload: PhenologyInputs) -> PhenologyMeasurement:
     """Measure phenology over the buckets this route confines to the project ``root``.
 
-    The measurement is :func:`~traitform_mcp.pipelines.postprocessing.phenology.measure_phenology`'s;
-    each of its refusals answers 400.
+    The measurement is
+    :func:`~traitform_mcp.pipelines.postprocessing.phenology.measure_phenology`'s; each of its
+    refusals answers 400.
     """
     from traitform_mcp.operationalization import OperationalizationRefusedError
     from traitform_mcp.subject_registry import RegistryError
@@ -395,8 +397,8 @@ def _recorded_acknowledgment(
 
     The acknowledgment is recorded through :func:`~traitform_mcp.delivery.record_acknowledgment` in
     the project ``root`` by ``person``. A request with no browser ``Origin``, or one declaring an
-    agent identity (:data:`~traitform_mcp.agent_identity.HEADERS`), refuses (403), and a blank reason
-    refuses (400), before anything runs; an act recorded whose audit line could not follow
+    agent identity (:data:`~traitform_mcp.agent_identity.HEADERS`), refuses (403), and a blank
+    reason refuses (400), before anything runs; an act recorded whose audit line could not follow
     answers 409.
     """
     if payload.acknowledgment is None:

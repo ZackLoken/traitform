@@ -239,8 +239,8 @@ def build_plant_mapping(
     delivery event still cites, with ``supersede`` left ``False``, also names those events as
     ``citing_events``. A receipt that cannot be written fails the call naming the receipt: the
     record it would have named is left on disk but
-    :func:`~traitform_mcp.pipelines.postprocessing.plant_mapping.load_mapping` refuses to read it until
-    a rebuild replaces it.
+    :func:`~traitform_mcp.pipelines.postprocessing.plant_mapping.load_mapping` refuses to read it
+    until a rebuild replaces it.
 
     Returns the build as ``BuiltMapping.served`` states it, ``dates_without_images`` naming each
     listed date left out for holding no image, never the full per-image mapping (that lives in

@@ -54,12 +54,13 @@ def spelled(name: str) -> str:
 def dump_store(project: Path, out_dir: Path) -> list[Path]:
     """Write every record and log of every store database under ``project`` into ``out_dir``.
 
-    ``project`` is an established project root (:func:`~traitform_mcp.project_record.existing_project`)
-    and ``out_dir`` is resolved by :func:`~traitform_mcp.registry_paths.located` against it. A record is
-    written through :func:`traitform_store.encode_record` and a log one
-    :func:`traitform_store.encode_log_line` per line; returns the files written. Refuses
-    (``ValueError``) an ``out_dir`` inside the project, and (``traitform_store.ReadRefusedError``) a log
-    holding entries that will not decode, naming its key.
+    ``project`` is an established project root
+    (:func:`~traitform_mcp.project_record.existing_project`) and ``out_dir`` is resolved by
+    :func:`~traitform_mcp.registry_paths.located` against it. A record is written through
+    :func:`traitform_store.encode_record` and a log one :func:`traitform_store.encode_log_line` per
+    line; returns the files written. Refuses (``ValueError``) an ``out_dir`` inside the project, and
+    (``traitform_store.ReadRefusedError``) a log holding entries that will not decode, naming its
+    key.
     """
     from traitform_mcp.registry_paths import located
     from traitform_store import database_roots

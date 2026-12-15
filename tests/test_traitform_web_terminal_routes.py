@@ -65,7 +65,7 @@ INTERPRETER = pty_host.backend_interpreter()
 NO_RESUME_ARGUMENT = pty_host.NotResumed(
     why="the arguments rendered here hold no resume argument"
 )
-"""What a rendering of arguments with no :class:`~traitform_web.terminal.Resume` among them takes."""
+"""What a rendering of arguments with no :class:`~traitform_web.terminal.Resume` in them takes."""
 
 
 def _tool_names() -> list[str]:
@@ -386,7 +386,7 @@ def test_each_rows_rendered_argv_spawns_in_a_real_pty_and_streams(
     Claude's in exec form in its handed settings, whose permission lists are the shipped ones and
     name no console command, Codex's as a shell line in its overrides, and Antigravity's as a
     shell line naming the session's start route in the workspace's hooks file, beside allowing
-    only the traitform tools. Each row's preparation writes the operating contract, the knowledge
+    only the Traitform tools. Each row's preparation writes the operating contract, the knowledge
     document's text, and every document's skill into the workspace where its harness reads them.
     With the backend's ``PYTHONPATH`` and ``PWD`` naming the repository, no argument names it, the
     child inherits no ``PYTHONPATH`` and its ``PWD`` is the workspace.
@@ -706,8 +706,8 @@ def test_agys_hook_registration_keeps_the_hooks_files_other_entries(
 ) -> None:
     """Registering agy's session hook keeps every other hook of the workspace's hooks file.
 
-    The traitform hook states no timeout, so agy's own default governs it, a launch after it replaces
-    it rather than adding a second, and a file that does not hold a JSON object fails the
+    The Traitform hook states no timeout, so agy's own default governs it, a launch after it
+    replaces it rather than adding a second, and a file that does not hold a JSON object fails the
     preparation by name.
     """
     from traitform_web.state import store
@@ -3955,8 +3955,8 @@ def _hand_off_that_will_not_decode(
 
     The hand-off is :func:`_retrospective_declared_by`'s line, which then will not decode. Returns
     the log's cursor past it, and what an end reading the hand-off puts on the session's stream:
-    :data:`~traitform_web.routes.terminal.NO_END_LINE` before the log reader's refusal of the page past
-    the cursor the hand-off was asked at.
+    :data:`~traitform_web.routes.terminal.NO_END_LINE` before the log reader's refusal of the page
+    past the cursor the hand-off was asked at.
     """
     from tests._record_damage_fixtures import damage_last_log_entry
     from traitform_mcp.audit import audit_entries, audit_log_key

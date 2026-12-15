@@ -173,8 +173,8 @@ def get_dataset_identity(dataset_root: str) -> RootIdentity:
     """Return what :func:`~traitform_mcp.dataset_layout.read_dataset_identity` reads at a root.
 
     A registered root carries the open project's mappings built over it
-    (:func:`~traitform_mcp.pipelines.postprocessing.plant_mapping.mappings_over_dataset`); no project
-    open answers 409.
+    (:func:`~traitform_mcp.pipelines.postprocessing.plant_mapping.mappings_over_dataset`); no
+    project open answers 409.
     """
     root = allowed_path(dataset_root)
     project = store.held().root

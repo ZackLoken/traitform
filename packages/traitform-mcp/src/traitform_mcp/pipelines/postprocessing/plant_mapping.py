@@ -77,10 +77,10 @@ class ImageStamp:
     """Per-capture metadata: a photograph's EXIF, or a band group's or array raster's facts.
 
     ``kind`` is the capture's
-    :attr:`~traitform_mcp.pipelines.raster_source.SourceHeader.kind` (``"photo"``, ``"group"``, or an
-    array container's ``"tif"``/``"npy"``/``"npz"``), ``name`` its file name, ``readable`` whether
-    a photograph's EXIF read (``None`` for the other kinds), and ``manifest_sha256``/``members`` a
-    band group's own.
+    :attr:`~traitform_mcp.pipelines.raster_source.SourceHeader.kind` (``"photo"``, ``"group"``, or
+    an array container's ``"tif"``/``"npy"``/``"npz"``), ``name`` its file name, ``readable``
+    whether a photograph's EXIF read (``None`` for the other kinds), and
+    ``manifest_sha256``/``members`` a band group's own.
     """
 
     date_folder: str
@@ -1317,8 +1317,8 @@ def parse_plant_registry_csvs(
     """Parse the absolute ``csv_paths`` into registry entries, their digest and plant count.
 
     Returns the registry's own entries, each ``path`` spelled against ``project`` by
-    :func:`~traitform_mcp.registry_paths.stored_path`, the content digest over every parsed row and the
-    total plant count, committing nothing.
+    :func:`~traitform_mcp.registry_paths.stored_path`, the content digest over every parsed row and
+    the total plant count, committing nothing.
 
     Refuses every file in a sentence of its own, all in file order in one error: a file that
     parsed no georeferenced plant or is not UTF-8 text (a binary file, a shapefile's own

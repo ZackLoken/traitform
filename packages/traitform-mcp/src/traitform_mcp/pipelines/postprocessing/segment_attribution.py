@@ -98,12 +98,12 @@ def load_canopy_segments(
     Keeps the annotations whose ``subject`` is the stated one. Refuses by name: when the
     document's ``width``/``height`` differ from ``raster_identity``'s; when no annotation of
     ``subject`` exists; when an annotation of ``subject`` carries no geometry at all (an
-    image-level label) or is a :class:`~traitform_annotation.state.Point`, naming the record; and when
-    any annotation of ``subject`` is not positively a person's: a scored record (the model's own
-    unreviewed output), or a record whose authorship
-    (:func:`~traitform_annotation.json_io.authorship_of`) is neither a person's nor a tool's accepted by
-    a person, each refused naming the record. A person's own hand trace, and a proposal or an
-    unattributed record a reviewer has accepted, all admit.
+    image-level label) or is a :class:`~traitform_annotation.state.Point`, naming the record; and
+    when any annotation of ``subject`` is not positively a person's: a scored record (the model's
+    own unreviewed output), or a record whose authorship
+    (:func:`~traitform_annotation.json_io.authorship_of`) is neither a person's nor a tool's
+    accepted by a person, each refused naming the record. A person's own hand trace, and a proposal
+    or an unattributed record a reviewer has accepted, all admit.
     """
     if (int(document.width or -1), int(document.height or -1)) != (
         raster_identity.width,
@@ -211,8 +211,9 @@ class SegmentTie:
     """Plant ids of every in-frame plant that lies inside no canopy segment, sorted."""
     plants_outside_raster: list[str]
     """Plant ids, sorted, of every registry plant whose own projected position lies outside the
-    raster's frame (:func:`~traitform_mcp.pipelines.postprocessing.orthomosaic_mapping.plants_in_frame`),
-    never tested for containment at all."""
+    raster's frame
+    (:func:`~traitform_mcp.pipelines.postprocessing.orthomosaic_mapping.plants_in_frame`), never
+    tested for containment at all."""
 
     @property
     def plants_within_position_error(self) -> list[str]:

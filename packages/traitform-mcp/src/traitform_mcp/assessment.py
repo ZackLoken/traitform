@@ -412,8 +412,8 @@ def _retained(
     """Copy each of ``reads`` once into the run's reference folder; return them and the samples.
 
     ``reads`` are :func:`_reference_reads`'s, copied before anything is measured, a label document
-    as its stored record (:func:`traitform_store.encode_record`). The returned ``samples`` measure what
-    was retained: a mask's or a table's copy, and a document's record at the retained version
+    as its stored record (:func:`traitform_store.encode_record`). The returned ``samples`` measure
+    what was retained: a mask's or a table's copy, and a document's record at the retained version
     (its ``ground_truth_digest``).
     """
     import traitform_store
@@ -486,8 +486,8 @@ def _reference_sides(
 
     The id is the identity id of the one dataset root every sample of the selection lies under
     (:func:`~traitform_mcp.dataset_layout.registered_source_root`). A selection that will not read
-    refuses as :func:`~traitform_mcp.pipelines.data.selection.read_selection` does, its samples under
-    no dataset image tree or under two roots among it; a selection holding either side empty
+    refuses as :func:`~traitform_mcp.pipelines.data.selection.read_selection` does, its samples
+    under no dataset image tree or under two roots among it; a selection holding either side empty
     refuses (:class:`AssessmentRefusedError`); and a root never registered refuses
     (``ValueError``) naming ``register_dataset``.
     """
@@ -696,8 +696,8 @@ def assess(
     the calibration side's ground truth (the object density, any tile geometry the checkpoint
     does not record, the merge threshold), or the operating point the trait's count objective
     fits there (the conf). A count delivery's held-out check runs at the stated ``equivalence_z``
-    and ``dispersion_quantile`` (:func:`~traitform_mcp.pipelines.operating_point.count_criterion`); the
-    record carries ``rationale``, why the assessment states them.
+    and ``dispersion_quantile`` (:func:`~traitform_mcp.pipelines.operating_point.count_criterion`);
+    the record carries ``rationale``, why the assessment states them.
 
     Refuses before the revision is read or the checkpoint loads what :func:`_reference_sides`
     refuses: an unreadable selection, one holding no calibration or no holdout side, and one
@@ -862,8 +862,8 @@ def _records(
 ) -> list[EvaluationRecord]:
     """Return one evaluation record per sample of the loader ``ds``, predicted under ``execution``.
 
-    Each record is :func:`~traitform_mcp.pipelines.training.evaluation.result_record`'s, the sample's
-    source digest as its ``image_id``.
+    Each record is :func:`~traitform_mcp.pipelines.training.evaluation.result_record`'s, the
+    sample's source digest as its ``image_id``.
     """
     from traitform_mcp.pipelines.inference.passes import DetectionPass
     from traitform_mcp.pipelines.training.evaluation import (
@@ -972,8 +972,8 @@ def _mask_fit(
     fitted conf, under the calibration curve's own criterion (the matching the count criterion's
     sweep made, taken from ``held``). The cut is the ``mask_binarize``
     (:func:`~traitform_mcp.pipelines.derivations.derive_mask_binarize`), then the ``vertex_spacing``
-    of the masks cut at it (:func:`~traitform_mcp.pipelines.derivations.derive_vertex_spacing`), each
-    field's derivation label recorded as its own ``sources`` entry.
+    of the masks cut at it (:func:`~traitform_mcp.pipelines.derivations.derive_vertex_spacing`),
+    each field's derivation label recorded as its own ``sources`` entry.
     """
     from dataclasses import replace
 
@@ -1024,10 +1024,11 @@ def _classification_items(
     """Return one item per reference instance assessed for the state's attribute and matched.
 
     ``state`` is the positive state's ``(column, value id)``
-    (:meth:`~traitform_mcp.pipelines.data.selection.ClassScope.state_ids`). An instance is matched to
-    one detection at ``conf`` (:func:`~traitform_mcp.pipelines.training.evaluation.attribute_pairs`
-    under the trait's localization ``criterion``); its item says whether the reference's and the
-    model's value id of that attribute is the positive state's.
+    (:meth:`~traitform_mcp.pipelines.data.selection.ClassScope.state_ids`). An instance is matched
+    to one detection at ``conf``
+    (:func:`~traitform_mcp.pipelines.training.evaluation.attribute_pairs` under the trait's
+    localization ``criterion``); its item says whether the reference's and the model's value id of
+    that attribute is the positive state's.
     """
     from traitform_mcp.pipelines.training.evaluation import attribute_pairs
 

@@ -183,9 +183,9 @@ def scan_captures[T](
 ) -> dict[str, T]:
     """Return ``scan`` of each capture directory under the dataset root ``root``, by capture.
 
-    The captures are :func:`~traitform_mcp.dataset_layout.list_dates`', in its order, or those of them
-    ``captures`` holds when it is given; a capture it does not hold is never scanned. ``scan``'s
-    refusals propagate.
+    The captures are :func:`~traitform_mcp.dataset_layout.list_dates`', in its order, or those of
+    them ``captures`` holds when it is given; a capture it does not hold is never scanned.
+    ``scan``'s refusals propagate.
     """
     from traitform_mcp import dataset_layout
 
@@ -348,8 +348,8 @@ def resolve_image_path(image_path: str | Path) -> Path | BandGroupRef:
 def image_path_dimensions(image_path: str | Path) -> tuple[int, int]:
     """Return the display frame of the logical image ``image_path`` names.
 
-    The frame is :attr:`~traitform_mcp.pipelines.raster_source.SourceHeader.display_frame`, the image
-    resolved by :func:`resolve_image_path`, a grouped capture folded into its one frame. Its
+    The frame is :attr:`~traitform_mcp.pipelines.raster_source.SourceHeader.display_frame`, the
+    image resolved by :func:`resolve_image_path`, a grouped capture folded into its one frame. Its
     refusals propagate.
     """
     return raster_source.SourceHeader(

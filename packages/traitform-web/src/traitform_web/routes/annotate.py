@@ -155,9 +155,9 @@ class LabelDocumentAnswer(BaseModel):
 
     It holds the image's frame, the document's annotations, the completion of each subject the
     dataset's registry declares or the document names
-    (:meth:`~traitform_annotation.json_io.LabelDocument.state`), the image's flags oldest first, each
-    with the annotations it is on, and the token a save echoes back, the empty token for an image
-    with no document yet.
+    (:meth:`~traitform_annotation.json_io.LabelDocument.state`), the image's flags oldest first,
+    each with the annotations it is on, and the token a save echoes back, the empty token for an
+    image with no document yet.
     """
 
     image_path: str
@@ -329,9 +329,9 @@ def load_proposals(image_path: str, bucket: str) -> ServedProposals:
     The bucket is the one so named under the image's dataset root. Each proposal is a
     :class:`ServedProposal`; beside them the bucket's operating point, the ``conf`` a review may
     accept at on its assessment's authority or the reason none is
-    (:func:`~traitform_mcp.delivery.admitted_conf`), both read against the open project. A bucket that
-    names no document for the image answers no proposals; one that will not read answers 400; no
-    project open answers 409.
+    (:func:`~traitform_mcp.delivery.admitted_conf`), both read against the open project. A bucket
+    that names no document for the image answers no proposals; one that will not read answers 400;
+    no project open answers 409.
     """
     from traitform_annotation.verdicts import read_verdicts
     from traitform_mcp.dataset_layout import (
@@ -486,11 +486,11 @@ def propose(payload: ProposePayload) -> ProposeAnswer:
 
     The image is admitted by :func:`~traitform_web.paths.allowed_file`. The points and boxes prompt
     the segmenter for one best mask each through
-    :func:`~traitform_mcp.tools.proposal_tools.propose_annotations`, and every candidate of that run,
-    named by the ``staging_id`` it answers, is staged under ``subject`` through
-    :func:`~traitform_mcp.tools.proposal_tools.stage_assignments`, both on the open project and both by
-    the person :func:`~traitform_mcp.identity.actor` makes of ``user``; the answer is that staging, or
-    that the engine proposed nothing. Either door's error answers 400 carrying its text;
+    :func:`~traitform_mcp.tools.proposal_tools.propose_annotations`, and every candidate of that
+    run, named by the ``staging_id`` it answers, is staged under ``subject`` through
+    :func:`~traitform_mcp.tools.proposal_tools.stage_assignments`, both on the open project and both
+    by the person :func:`~traitform_mcp.identity.actor` makes of ``user``; the answer is that
+    staging, or that the engine proposed nothing. Either door's error answers 400 carrying its text;
     no project open answers 409.
     """
     from traitform_mcp.identity import actor
@@ -540,8 +540,8 @@ def find(payload: FindPayload) -> FindAnswer:
     detector under its libraries' own thresholds and merge
     (:func:`~traitform_mcp.pipelines.proposal_engines.detector_defaults`) through
     :func:`~traitform_mcp.tools.proposal_tools.propose_annotations`, on the open project and by the
-    person :func:`~traitform_mcp.identity.actor` makes of ``user``. A run that found boxes leaves the
-    proposal's staging record and its audit line; no subject is assigned and no bucket is
+    person :func:`~traitform_mcp.identity.actor` makes of ``user``. A run that found boxes leaves
+    the proposal's staging record and its audit line; no subject is assigned and no bucket is
     published, the boxes being prompts for the person to send on. The door's error answers 400
     carrying its text, an image under a dataset root never registered included; no project open
     answers 409.

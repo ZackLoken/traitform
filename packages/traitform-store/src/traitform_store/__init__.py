@@ -1,4 +1,4 @@
-"""Traitform's storage seam: a root's records and logs in one database, and files written by path."""
+"""The storage seam: a root's records and logs in one database, and files written by path."""
 
 from traitform_store.errors import (
     BackendUnavailableError,

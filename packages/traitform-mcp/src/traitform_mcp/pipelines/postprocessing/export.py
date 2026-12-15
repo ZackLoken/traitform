@@ -59,15 +59,15 @@ def encode_predictions(
 ) -> tuple[dict, int]:
     """Encode a detector pass as its name-based per-image prediction document.
 
-    Returns the document (:func:`~traitform_annotation.json_io.document_payload`), carrying the frame's
-    ``cap``, and the number of detections dropped.
+    Returns the document (:func:`~traitform_annotation.json_io.document_payload`), carrying the
+    frame's ``cap``, and the number of detections dropped.
 
     A ``scope`` naming no subject or attributes refuses (``ValueError``)
     (:meth:`~traitform_mcp.pipelines.data.selection.ClassScope.document_attributes`), and so does a
     detection whose attribute ids are not one per attribute the scope declares. Every
     prediction's ``subject`` is ``scope``'s, and its ``attributes`` each attribute's value its ids
-    name (:func:`~traitform_annotation.json_io.attribute_values`), none for a scope declaring none. An
-    image with no detection encodes ``{"annotations": []}``. ``created_by`` stamps every
+    name (:func:`~traitform_annotation.json_io.attribute_values`), none for a scope declaring none.
+    An image with no detection encodes ``{"annotations": []}``. ``created_by`` stamps every
     prediction.
 
     Each mask becomes one ``Polygon`` ring per polygon; a mask that binarized to nothing stores the
@@ -177,7 +177,8 @@ def deliver_per_image_counts_csv(
     one document in stem order: ``image`` (its source file name), ``detection_count``,
     ``avg_confidence`` and the delivery's own cells, written with the delivery's one event under
     ``door`` (:func:`~traitform_mcp.delivery.deliver_csv`); returns what was delivered. A bucket not
-    recording the dataset its root is refuses (:func:`~traitform_mcp.buckets.require_delivered_dataset`).
+    recording the dataset its root is refuses
+    (:func:`~traitform_mcp.buckets.require_delivered_dataset`).
     """
     from traitform_mcp.buckets import (
         detection_rows,

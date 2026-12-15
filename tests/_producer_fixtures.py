@@ -93,8 +93,8 @@ def label_image(
     The save is ``dataset_layout.save_label_document``'s for ``project``, against ``expect`` and
     with ``gestures``, at ``width`` by ``height``, or at the image's own frame
     (``image_utils.image_path_dimensions``) when no frame is stated. An annotation is handed over
-    as a client reads it (:class:`~traitform_annotation.json_io.ClientAnnotation`), so its content is
-    kept and its provenance is the save's; a payload as it is. Returns the save's answer.
+    as a client reads it (:class:`~traitform_annotation.json_io.ClientAnnotation`), so its content
+    is kept and its provenance is the save's; a payload as it is. Returns the save's answer.
     """
     from traitform_annotation.json_io import ClientAnnotation
     from traitform_mcp.dataset_layout import save_label_document
@@ -240,7 +240,8 @@ def unrooted_refusal(source: str | Path, what: str) -> str:
 def two_roots_refusal(roots: Iterable[Path], what: str) -> str:
     """Return the sentence ``what``, lying under each of ``roots``, is refused with.
 
-    The roots are named in their one canonical spelling (``traitform_store.canonical_path``), sorted.
+    The roots are named in their one canonical spelling (``traitform_store.canonical_path``),
+    sorted.
     """
     import traitform_store
 

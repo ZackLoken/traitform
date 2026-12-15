@@ -92,7 +92,8 @@ def resolve_tile_geometry(
     checkpoint's recorded edge (persisted, else native) raises :class:`TileEdgeContradictionError`
     naming both. A tiled pass whose edge came from the native frame runs each tile through the
     resize the run's recorded augmentation chain applied
-    (:func:`~traitform_mcp.pipelines.data.augmentations.recorded_resize`); every other pass runs none.
+    (:func:`~traitform_mcp.pipelines.data.augmentations.recorded_resize`); every other pass runs
+    none.
     """
     persisted = predictor.train_tile_size
     native = _native_ratio_tile_size(predictor.train_native_size)

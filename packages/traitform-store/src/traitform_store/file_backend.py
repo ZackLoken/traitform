@@ -43,7 +43,7 @@ _TEMP_SUFFIX = ".tmp"
 _LOCK_SUFFIX = ".lock"
 
 DATABASE_FILENAME = "store.db"
-"""The database file a root's records and logs live in, under the root's ``.traitform`` directory."""
+"""The database file a root's records and logs are in, under the root's ``.traitform`` directory."""
 
 DATABASE_LOG = f"{DATABASE_FILENAME}-wal"
 """The write-ahead log SQLite keeps beside a root's database, holding commits not yet in it."""

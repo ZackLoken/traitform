@@ -1,8 +1,8 @@
 # packages/traitform-annotation
 
 - The one Traitform package this package depends on is `traitform-store`, and it never depends on
-  `traitform-mcp` or `traitform-web`. A private copy of a `traitform-store` primitive does not stand in for
-  importing it.
+  `traitform-mcp` or `traitform-web`. A private copy of a `traitform-store` primitive does not stand
+  in for importing it.
 - There is one label shape: the per-image label document.
 - An external dataset-level COCO is read once, by `format_io.parse_coco_annotations`, on its way
   into per-image label documents. It is never written or trained on.

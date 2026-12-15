@@ -312,10 +312,10 @@ def read_audit_log(
     which a project root does too. ``scope=None`` reads the
     project's own log. A ``scope`` that resolves to none of these refuses by name. The whole log
     is read
-    through ``traitform_mcp.audit.audit_entries``, filtered in memory on each entry's own ``tool`` name,
-    ``status``, and ``timestamp``, then returned newest first by each entry's own stated timestamp.
-    ``skipped`` states how many entries this call is not returning, whether filtered out or
-    truncated by ``limit``.
+    through ``traitform_mcp.audit.audit_entries``, filtered in memory on each entry's own ``tool``
+    name, ``status``, and ``timestamp``, then returned newest first by each entry's own stated
+    timestamp. ``skipped`` states how many entries this call is not returning, whether filtered out
+    or truncated by ``limit``.
 
     ``since``/``until`` are each an ISO-8601 instant with its offset or a date, inclusive on both
     ends against each entry's own timestamp (:func:`_bound_instant`); a date ``until`` means the

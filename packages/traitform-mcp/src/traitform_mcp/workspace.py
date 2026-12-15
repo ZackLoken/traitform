@@ -94,7 +94,7 @@ def path_segment(name: str) -> str:
 
 
 def project_dirs(workspace: Path) -> list[Path]:
-    """Return every child directory of the workspace carrying a ``.traitform`` directory, by name."""
+    """Return each child directory of the workspace carrying a ``.traitform`` directory, by name."""
     return sorted(
         p
         for p in workspace.iterdir()

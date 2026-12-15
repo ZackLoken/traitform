@@ -219,8 +219,8 @@ def test_a_creation_whose_binding_refuses_answers_its_class_and_sentence(
 ) -> None:
     """A server for no project creates one, and the binding that follows refuses with its sentence.
 
-    With ``TRAITFORM_WORKSPACE`` blank the creation door writes the project, and the binding the server
-    takes of it (``server.binding_for``) refuses naming the variable.
+    With ``TRAITFORM_WORKSPACE`` blank the creation door writes the project, and the binding the
+    server takes of it (``server.binding_for``) refuses naming the variable.
     """
     from tests._web_fixtures import INVARIANCES
     from traitform_mcp.workspace import workspace_from_environment

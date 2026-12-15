@@ -2,11 +2,11 @@
 
 An operator-only command is its own module (:data:`COMMANDS`), exposing ``main(argv)`` and
 returning the exit code; every registered MCP tool is the command of its own name
-(:func:`traitform_mcp.cli.hyphenated`), run by :func:`traitform_mcp.cli.run_tool`, which builds the one
-server the invocation lists and calls. The dispatcher only routes.
+(:func:`traitform_mcp.cli.hyphenated`), run by :func:`traitform_mcp.cli.run_tool`, which builds the
+one server the invocation lists and calls. The dispatcher only routes.
 
-Run as ``python -m traitform_web.cli <command> [args...]`` or, once installed, as ``traitform <command>
-[args...]``.
+Run as ``python -m traitform_web.cli <command> [args...]`` or, once installed, as
+``traitform <command> [args...]``.
 """
 
 from __future__ import annotations

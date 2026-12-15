@@ -73,10 +73,10 @@ def resolve_pixel_size(header: SourceHeader) -> tuple[PixelSize | None, str]:
     1. The source is a raster at all (its header's ``kind`` an array container's); a
       photographic capture or a band group is never read here.
     2. Its header's georeference read
-      (:attr:`~traitform_mcp.pipelines.raster_source.SourceHeader.georeference`) found a geotransform,
-      its outcome mapped to a short clause never carrying the server's absolute path: a source
-      with no TIFF tags -> "it is not a TIFF", a header that cannot be read -> "it could not be
-      read", :class:`RotatedRasterError` -> "it is rotated or sheared", any other refusal ->
+      (:attr:`~traitform_mcp.pipelines.raster_source.SourceHeader.georeference`) found a
+      geotransform, its outcome mapped to a short clause never carrying the server's absolute path:
+      a source with no TIFF tags -> "it is not a TIFF", a header that cannot be read -> "it could
+      not be read", :class:`RotatedRasterError` -> "it is rotated or sheared", any other refusal ->
       "its georeferencing tags are incomplete".
     3. Its CRS spans a known number of meters per unit (:func:`meters_per_crs_unit`).
     4. ``pixel_scale_x`` and ``pixel_scale_y`` are both positive.

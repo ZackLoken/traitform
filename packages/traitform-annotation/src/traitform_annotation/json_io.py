@@ -291,8 +291,8 @@ def annotation_of_record(o: object) -> Annotation:
     raises ``ValueError`` naming the key, never reads as absent, whichever geometry wins
     precedence: a ``bbox`` that is not four numbers or has no positive extent
     (:func:`check_box_extent`), a ``segmentation`` that is not rings
-    :func:`~traitform_annotation.state.is_ring` admits (:func:`_polygon_of`), a ``point`` that is not
-    two numbers, a ``score`` that is not a number, attributes that are not value names
+    :func:`~traitform_annotation.state.is_ring` admits (:func:`_polygon_of`), a ``point`` that is
+    not two numbers, a ``score`` that is not a number, attributes that are not value names
     (:func:`attributes_of`), a crowd flag that is not one (:func:`iscrowd_of`). So does a record
     that is not an object (:func:`annotation_object`) or whose ``subject`` is not a non-empty
     string (:func:`_text`). Geometry precedence is rings, then box, then
@@ -621,7 +621,7 @@ def document_at(key: Key, stored: traitform_store.Versioned) -> LabelDocument:
 def read_stored(
     key: Key, *, default: ReadDefault = traitform_store.REQUIRED
 ) -> traitform_store.Versioned:
-    """Return the store's read of ``key`` (:func:`traitform_store.read_versioned`, ``default`` passed).
+    """Return the read of ``key`` (:func:`traitform_store.read_versioned`, ``default`` passed).
 
     Any of :data:`traitform_store.STORE_READ_REFUSALS` (a record that does not decode, an absent one
     read with no default, a database that will not open or answer or stays locked past the wait)
@@ -680,8 +680,8 @@ def detection_annotations(
 ) -> list[Annotation]:
     """Return ``annotations`` narrowed to the detections a count counts.
 
-    The narrowing is :func:`~traitform_annotation.state.is_detection`: a crowd region and a ``Point``
-    excluded.
+    The narrowing is :func:`~traitform_annotation.state.is_detection`: a crowd region and a
+    ``Point`` excluded.
     """
     return [a for a in annotations if is_detection(a)]
 

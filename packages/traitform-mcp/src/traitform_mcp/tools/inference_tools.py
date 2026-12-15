@@ -82,12 +82,13 @@ def registered_pass_root(
 ) -> Path:
     """Return the registered dataset root a pass over ``images_dir`` or ``raster_path`` reads.
 
-    The root of a raster is :func:`~traitform_mcp.dataset_layout.registered_source_root`'s for it and
-    the root of a capture directory is :func:`~traitform_mcp.dataset_layout.parse_capture_dir`'s;
-    exactly one of the two is stated. A raster under no dataset image tree, a directory that is
-    no capture or is readable two ways, a root never registered and an identity document that
-    does not decode each raise ``ValueError`` naming the cause
-    (:func:`~traitform_mcp.dataset_layout.require_dataset_identity` for the last two).
+    The root of a raster is :func:`~traitform_mcp.dataset_layout.registered_source_root`'s for it
+    and the root of a capture directory is
+    :func:`~traitform_mcp.dataset_layout.parse_capture_dir`'s; exactly one of the two is stated. A
+    raster under no dataset image tree, a directory that is no capture or is readable two ways, a
+    root never registered and an identity document that does not decode each raise ``ValueError``
+    naming the cause (:func:`~traitform_mcp.dataset_layout.require_dataset_identity` for the last
+    two).
     """
     from traitform_mcp.dataset_layout import (
         parse_capture_dir,

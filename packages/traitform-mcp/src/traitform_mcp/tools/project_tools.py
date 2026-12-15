@@ -107,8 +107,8 @@ def dataset_ids_citing(
 
     The citations are every entry of ``project``'s registry whose path is ``root``
     (:func:`entry_is_at`) and every bucket published under ``root``
-    (:func:`~traitform_mcp.buckets.buckets_under`), each named as a refusal names it. A registry or a
-    bucket record that does not read raises its reader's refusal.
+    (:func:`~traitform_mcp.buckets.buckets_under`), each named as a refusal names it. A registry or
+    a bucket record that does not read raises its reader's refusal.
     """
     from traitform_mcp.buckets import buckets_under
 
@@ -439,10 +439,10 @@ def initialize_project(
     *,
     actor: str | None,
 ) -> dict:
-    """Create a Traitform project: its ``.traitform/`` directories, its record and one creation log line.
+    """Create a project: its ``.traitform/`` directories, its record and one creation log line.
 
-    The project gets ``.traitform/`` with its artifacts and models directories, and its record holding
-    a freshly minted id, ``display_name``, ``site`` and ``invariances``, then one
+    The project gets ``.traitform/`` with its artifacts and models directories, and its record
+    holding a freshly minted id, ``display_name``, ``site`` and ``invariances``, then one
     ``project_created`` line by ``actor`` in its own log. Answers ``project_path`` and the
     ``record`` as :func:`inspect_project` carries it.
 
@@ -524,8 +524,8 @@ def inspect_project(project: Path) -> dict:
     record on ``kind`` ``read``, or on ``unread`` the ``problem`` naming why it will not read (a
     damaged record, or one in a database that will not open or answer). While the project holds
     an image root, ``dates`` is every capture's name and ``image_count`` their logical images
-    (:func:`~traitform_mcp.pipelines.image_utils.image_count`): the total, or the ``problem`` of each
-    capture left uncounted. ``plant_mappings`` is on
+    (:func:`~traitform_mcp.pipelines.image_utils.image_count`): the total, or the ``problem`` of
+    each capture left uncounted. ``plant_mappings`` is on
     ``kind`` ``listed`` every mapping name persisted under the project (:class:`MappingsListed`),
     or on ``unlisted`` why the store refuses to read the root (:class:`MappingsUnlisted`).
     ``recent_activity`` is :func:`_recent_activity`'s.
@@ -604,8 +604,8 @@ def _recent_activity(project: Path) -> dict:
     retrospective and since the last distillation pass, the retrospectives since that pass, the
     last retrospective's ``project_id`` and time, the last pass's time, and the time of the last
     report or retrospective. A log that will not read answers ``status_unavailable`` carrying
-    :func:`~traitform_mcp.audit.audit_entries`' refusal: the positions of entries that will not decode,
-    or the store's sentence for a database that will not open or answer.
+    :func:`~traitform_mcp.audit.audit_entries`' refusal: the positions of entries that will not
+    decode, or the store's sentence for a database that will not open or answer.
     """
     from traitform_mcp.audit import acts_of, audit_log_place
 
@@ -672,8 +672,8 @@ def write_archive(
 
     ``project`` is an established project root
     (:func:`~traitform_mcp.project_record.existing_project`) and ``destination`` is resolved by
-    :func:`~traitform_mcp.registry_paths.located` against it: a ZIP file for a :class:`ZipBundle`, the
-    identical bundle as a tree for a :class:`TreeBundle`.
+    :func:`~traitform_mcp.registry_paths.located` against it: a ZIP file for a :class:`ZipBundle`,
+    the identical bundle as a tree for a :class:`TreeBundle`.
 
     The bundle is every file under the project but the store's own bookkeeping
     (:func:`traitform_store.is_bookkeeping`), each under its path relative to the

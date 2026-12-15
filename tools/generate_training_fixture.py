@@ -9,8 +9,8 @@ runs ``tools.generate_tensorboard_fixture.RUNS`` names over it, each opened by t
 producer and writer (``tests._verified_checkpoint_fixtures.opened_run``), one sweep opened by the
 sweep door's own producer (``opened_sweep``) holding a trial that logs an epoch and completes and
 one still running (``training_tools.open_trial``), a run whose builder no import resolves
-(``tests.test_traitform_web_training_routes._opened``), the runs :data:`FINISHED_RUNS` names, which the
-child's own entry completes taking no optimizer step (``finished_run``), registering each
+(``tests.test_traitform_web_training_routes._opened``), the runs :data:`FINISHED_RUNS` names, which
+the child's own entry completes taking no optimizer step (``finished_run``), registering each
 checkpoint, a run that completes having logged nothing (:data:`EMPTY_RUN`), a canceled run over
 images under no dataset root (:data:`LOOSE_RUN`), and a run
 :data:`DECLARED_CLIENT` launches as a declared agent (``launch_training``). Each request is built

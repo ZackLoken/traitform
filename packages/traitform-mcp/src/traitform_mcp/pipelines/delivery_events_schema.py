@@ -65,8 +65,8 @@ class SegmentTieDisclosure(BaseModel):
     """One resolved segment-to-plant tie: the attribution claim itself, and its derived margin.
 
     The margin
-    (:class:`~traitform_mcp.pipelines.postprocessing.segment_attribution.TiedSegment.clearance_m``) is
-    what a displaced registry position would have to exceed to leave this segment.
+    (:class:`~traitform_mcp.pipelines.postprocessing.segment_attribution.TiedSegment.clearance_m``)
+    is what a displaced registry position would have to exceed to leave this segment.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -228,9 +228,9 @@ class DeliveryEventRecord(TraitRevisionRef):
     """The stored per-delivery record.
 
     It holds the trait revision it shipped under (its
-    :class:`~traitform_mcp.pipelines.schemas.TraitRevisionRef` fields), what shipped and of which kind,
-    from which producer, what the gate found per bucket and for the physical-scale assessment the
-    delivery named (:data:`ScaleRead`, ``None`` when it named none), and how it shipped
+    :class:`~traitform_mcp.pipelines.schemas.TraitRevisionRef` fields), what shipped and of which
+    kind, from which producer, what the gate found per bucket and for the physical-scale assessment
+    the delivery named (:data:`ScaleRead`, ``None`` when it named none), and how it shipped
     (:data:`Shipped`).
     """
 

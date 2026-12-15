@@ -44,7 +44,7 @@ apart."""
 
 
 def _portless(requested: int) -> int:
-    """Return what :func:`~traitform_mcp.web_client.free_port` answers when every bind is refused."""
+    """Return what :func:`~traitform_mcp.web_client.free_port` answers when each bind is refused."""
     with mock.patch.object(
         socket.socket, "bind", side_effect=OSError("bind refused")
     ):

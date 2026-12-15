@@ -911,8 +911,8 @@ def launch_resumes(
 ) -> ResumeDecision:
     """Return the conversation a launch of ``provider`` for ``project`` resumes, or why none.
 
-    An ``override`` launch, a row with no :class:`~traitform_web.terminal.Resume` and a launch for no
-    project resume none. Otherwise the row's newest session in the project's log
+    An ``override`` launch, a row with no :class:`~traitform_web.terminal.Resume` and a launch for
+    no project resume none. Otherwise the row's newest session in the project's log
     (:func:`recorded_session`) is resumed when this process does not hold it, its end, if one
     was written, was by no person or closed a switch of harness, its conversation was reported,
     and the newest line it left is within the row's ``cache_lifetime`` of :func:`now`. Every

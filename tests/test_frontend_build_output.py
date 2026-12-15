@@ -1,8 +1,8 @@
 """The frontend build writes its bundle where the backend serves it from.
 
 Vite's build output and its assets directory, as Vite's builder resolves them, are
-the backend's ``traitform_web.app.STATIC_DIR`` and ``ASSETS_DIR``; the repository's ignore file and the
-image build's ignore file each name that output, and the package's wheel carries it.
+the backend's ``traitform_web.app.STATIC_DIR`` and ``ASSETS_DIR``; the repository's ignore file and
+the image build's ignore file each name that output, and the package's wheel carries it.
 """
 
 from __future__ import annotations

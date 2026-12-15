@@ -161,7 +161,8 @@ def read_flags(read: Callable[..., JsonValue], key: Key) -> list[Flag]:
 
     ``read`` is a store or a transaction read. The record is named by the image's key parts; one
     that will not decode or sits in a database that will not open or answer refuses
-    (``traitform_store.ReadRefusedError``) as :func:`flags_of` does, and any other store error escapes.
+    (``traitform_store.ReadRefusedError``) as :func:`flags_of` does, and any other store error
+    escapes.
     """
     image = "/".join(key.parts)
     raw = traitform_store.read_raw(

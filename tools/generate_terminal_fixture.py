@@ -1,8 +1,8 @@
 """Write the agent terminal's route answers as a fixture file, produced by the platform itself.
 
 In a scratch session (``tools/fixture_session.py``) each session runs the fake agent
-``tests/fake_terminal_app.py`` named through ``traitform_web.terminal.TERMINAL_CMD_ENV``, which never
-turns bracketed paste on, so a request submitted through
+``tests/fake_terminal_app.py`` named through ``traitform_web.terminal.TERMINAL_CMD_ENV``, which
+never turns bracketed paste on, so a request submitted through
 ``POST /api/terminal/sessions/{id}/submit`` is never given to it. With no project open, a session
 of the first provider row is launched through ``POST /api/terminal/sessions``, given a request,
 and asked through ``POST .../hand-off`` for its hand-off, which ends it at once

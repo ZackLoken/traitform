@@ -124,8 +124,8 @@ def transaction(*keys: Key, timeout_s: float | None = None) -> Generator[Txn]:
     The body reads, writes, deletes and appends through the yielded :class:`Txn`; a clean exit
     commits every change at once and an exception commits none. Refuses with
     ``TransactionMisuseError``: no key, a second transaction of either kind on the same thread
-    (:func:`~traitform_store.model.held_transaction`), or keys under two roots. Raises ``StoreBusyError``
-    naming the first key when the write lock is not acquired in time.
+    (:func:`~traitform_store.model.held_transaction`), or keys under two roots. Raises
+    ``StoreBusyError`` naming the first key when the write lock is not acquired in time.
     """
     if not keys:
         raise TransactionMisuseError(

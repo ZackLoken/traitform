@@ -1,7 +1,7 @@
 """GUI-driving tools: push data to a panel, or drive the live Annotate tab to a frame.
 
-Delivery goes through the traitform-web event channel (:mod:`traitform_mcp.web_client`), which takes an
-event only when the backend has this server's project open; its answer's ``reason`` says why not
+Delivery goes through the traitform-web event channel (:mod:`traitform_mcp.web_client`), which takes
+an event only when the backend has this server's project open; its answer's ``reason`` says why not
 otherwise. A ``reason`` of ``None`` means the backend accepted the event, not that a browser was
 listening.
 """
@@ -34,8 +34,8 @@ def push_panel_event(
     The backend is the one serving the bound project's workspace, which takes it only while it
     has this project open.
 
-    Sends an HTTP POST to the running FastAPI server (see :mod:`traitform_mcp.web_client`); the backend
-    broadcasts to any connected browsers via WebSocket. The answer is
+    Sends an HTTP POST to the running FastAPI server (see :mod:`traitform_mcp.web_client`); the
+    backend broadcasts to any connected browsers via WebSocket. The answer is
     :data:`~traitform_mcp.web_client.PanelEventAnswer`: that the backend took it, or why not (the
     backend's refusal naming the other project it has open, none open, or no backend running).
 

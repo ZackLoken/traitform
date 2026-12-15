@@ -72,22 +72,22 @@ def import_coco_document(
 
     The documents are keyed under the capture ``date`` of ``dataset_root`` (both
     :func:`~traitform_mcp.registry_paths.located` against ``project``) and written by
-    :func:`~traitform_mcp.dataset_layout.write_label_records` as ``actor``'s, its audit line recording
-    the document's path, the digest of the one read of its bytes, the ``vertex_spacing`` a
+    :func:`~traitform_mcp.dataset_layout.write_label_records` as ``actor``'s, its audit line
+    recording the document's path, the digest of the one read of its bytes, the ``vertex_spacing`` a
     run-length mask's rings are simplified at and the ``rationale`` for it. The answer is that
     line's arguments.
 
-    ``date`` names the capture ``images/<date>/``; one :func:`~traitform_mcp.dataset_layout.list_dates`
-    does not list refuses. Each declared category must be a
-    subject the dataset's registry declares, and names the subject its records carry. Every
-    listed image is claimed by the document's ``file_name`` at the width and height the document
-    states for it, an annotated one with its document encoded at that frame and one the document
-    gives no annotation at the frame alone (:class:`~traitform_mcp.dataset_layout.ImageFrame`), which
-    writes nothing. The writer's one admission of them all
-    (:func:`~traitform_mcp.dataset_layout.admitted`) resolves each to the capture's image or names it
-    absent and admits it against the frame the image decodes to. Records keep the
-    provenance and the crowd flag the document carried and gain none; a run-length mask becomes
-    the rings its mask yields.
+    ``date`` names the capture ``images/<date>/``; one
+    :func:`~traitform_mcp.dataset_layout.list_dates` does not list refuses. Each declared category
+    must be a subject the dataset's registry declares, and names the subject its records carry.
+    Every listed image is claimed by the document's ``file_name`` at the width and height the
+    document states for it, an annotated one with its document encoded at that frame and one the
+    document gives no annotation at the frame alone
+    (:class:`~traitform_mcp.dataset_layout.ImageFrame`), which writes nothing. The writer's one
+    admission of them all (:func:`~traitform_mcp.dataset_layout.admitted`) resolves each to the
+    capture's image or names it absent and admits it against the frame the image decodes to. Records
+    keep the provenance and the crowd flag the document carried and gain none; a run-length mask
+    becomes the rings its mask yields.
 
     Every fault the reader and one pass over the listed images find is reported together with the
     writer's, and any of them refuses the import with nothing written: a malformed or repeated

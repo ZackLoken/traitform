@@ -197,8 +197,8 @@ def _candidates(
 
     The candidates are ``members`` when named, else every image (documents, ``ground_truth``
     ``None``, or a mask directory) or every row (a table), an image's label document being its
-    own key (:func:`~traitform_mcp.dataset_layout.label_key`). A mask directory holding another format
-    beside an image of the same stem, and no ``<stem>.png``, refuses.
+    own key (:func:`~traitform_mcp.dataset_layout.label_key`). A mask directory holding another
+    format beside an image of the same stem, and no ``<stem>.png``, refuses.
     """
     from traitform_mcp.dataset_layout import label_key_of
     from traitform_mcp.pipelines.data.selection import MASK, shape_of
@@ -384,8 +384,8 @@ class Admitted:
     ``ground_truth`` its label document's key or the file that answers for it,
     ``ground_truth_digest`` the version token of the read that admitted it, ``read`` what that
     read decodes to and ``stored`` what the store answered for it
-    (:attr:`~traitform_mcp.pipelines.data.selection.Sample.read`), with ``row_key`` naming its row when
-    one file answers for many.
+    (:attr:`~traitform_mcp.pipelines.data.selection.Sample.read`), with ``row_key`` naming its row
+    when one file answers for many.
     """
 
     member: str
@@ -446,8 +446,8 @@ def foreground_counts(
     """Return each admitted member's own foreground count, under the key ``members`` gives it.
 
     A member is an :class:`Admitted` record or the
-    :class:`~traitform_mcp.pipelines.data.selection.Sample` it became. A label document carries a count
-    of its own annotations of ``scope``'s subject, counted in the document its admission read
+    :class:`~traitform_mcp.pipelines.data.selection.Sample` it became. A label document carries a
+    count of its own annotations of ``scope``'s subject, counted in the document its admission read
     (``read``). A mask raster and a table row count as one each.
     """
     from traitform_mcp.pipelines.data.selection import DOCUMENT, shape_of
@@ -716,9 +716,9 @@ def admit(
     label document and its completion marks, under ``scope``; the mask's own existence beside the
     image for a mask directory, and the row's own presence beside a resolvable image for a table,
     both under an empty scope. The admitted scope is held to its shape
-    (:meth:`~traitform_mcp.pipelines.data.selection.ClassScope.admitted_for`), so a document scope with
-    no subject or no attributes read refuses by name, and a scope naming anything over a mask or a
-    table refuses by name, since that ground truth carries its own classes.
+    (:meth:`~traitform_mcp.pipelines.data.selection.ClassScope.admitted_for`), so a document scope
+    with no subject or no attributes read refuses by name, and a scope naming anything over a mask
+    or a table refuses by name, since that ground truth carries its own classes.
 
     A ``ground_truth`` this platform does not read, and an ``images_dir`` that is no capture
     (:func:`~traitform_mcp.dataset_layout.parse_capture_dir`), refuse by name. An empty admission is

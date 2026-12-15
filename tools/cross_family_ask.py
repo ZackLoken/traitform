@@ -92,7 +92,7 @@ def load_traitform_mcp_config() -> dict:
         declared = json.loads(mcp_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise SystemExit(
-            f"cannot read the traitform MCP server block from {mcp_path}: {exc}"
+            f"cannot read the Traitform MCP server block from {mcp_path}: {exc}"
         ) from exc
     server = declared.get("mcpServers", {}).get("traitform")
     if server is None:

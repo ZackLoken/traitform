@@ -775,12 +775,12 @@ def resolve_statement_registry(
 ) -> SubjectRegistry:
     """Return the registry a ``state_crossing_dates`` positive state is checked against.
 
-    ``dataset_root`` given: that dataset's own registry (:func:`~traitform_mcp.registry_paths.located`
-    against ``project``), refusing (``ValueError``) when it carries none. Empty: the project
-    root's own registry, served when ``project`` is unambiguously the one dataset the project
-    uses (its own ``subjects.json`` exists, and the project's dataset registry names at most one
-    dataset). Otherwise refuses (``ValueError``), naming the registered datasets and the
-    ``dataset_root`` parameter.
+    ``dataset_root`` given: that dataset's own registry
+    (:func:`~traitform_mcp.registry_paths.located` against ``project``), refusing (``ValueError``)
+    when it carries none. Empty: the project root's own registry, served when ``project`` is
+    unambiguously the one dataset the project uses (its own ``subjects.json`` exists, and the
+    project's dataset registry names at most one dataset). Otherwise refuses (``ValueError``),
+    naming the registered datasets and the ``dataset_root`` parameter.
     """
     from traitform_mcp.registry_paths import located
     from traitform_mcp.subject_registry import read_registry
@@ -899,8 +899,8 @@ def confirm_revision(
     """Record the breeder's confirmation of a trait revision, or its withdrawal, by ``actor``.
 
     ``confirmed`` confirms revision ``number`` of ``trait``; not ``confirmed`` withdraws a
-    confirmation they gave. ``actor`` is in :func:`~traitform_mcp.identity.actor`'s spelling. Neither
-    edits the entry.
+    confirmation they gave. ``actor`` is in :func:`~traitform_mcp.identity.actor`'s spelling.
+    Neither edits the entry.
 
     ``entry_sha256`` is the hash of the entry being confirmed; one that is not the revision's
     own raises :class:`RevisionMovedError`. Refuses a revision that does not exist, a

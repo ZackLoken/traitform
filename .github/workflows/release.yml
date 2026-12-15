@@ -1,7 +1,6 @@
 name: Release
 
-# A version tag builds the frontend bundle, builds the traitform-web wheel with the bundle inside it, and
-# attaches the wheel to the GitHub release of the tag.
+# A tag builds the traitform-web wheel holding the frontend bundle and attaches it to its release.
 on:
   push:
     tags: ["v*"]

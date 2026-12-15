@@ -1,7 +1,7 @@
 """The process entry point of one run's body or one sweep.
 
-Invoked as ``python -m traitform_mcp.pipelines.training.subprocess_worker --run-dir <dir>``, everything
-else it reads being in the directory's ``run.json``, or its ``sweep.json`` for a sweep.
+Invoked as ``python -m traitform_mcp.pipelines.training.subprocess_worker --run-dir <dir>``,
+everything else it reads being in the directory's ``run.json``, or its ``sweep.json`` for a sweep.
 """
 
 from __future__ import annotations

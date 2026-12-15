@@ -350,10 +350,10 @@ def count_by_class(
     ``scope`` is the bucket's own recorded scope. When it declares no attribute of ``state``
     listing its value (:meth:`~traitform_mcp.pipelines.data.selection.ClassScope.state_ids`), every
     detection is unclassified, a whole-bucket decision. Otherwise every record is decoded under
-    the scope's attributes (:func:`~traitform_annotation.json_io.attribute_ids`): a value its attribute
-    does not declare, a record of another subject and a record carrying no value under the state's
-    attribute refuse by name (:class:`~traitform_annotation.json_io.UndeclaredValueError`). A record
-    whose id there is the state's counts positive.
+    the scope's attributes (:func:`~traitform_annotation.json_io.attribute_ids`): a value its
+    attribute does not declare, a record of another subject and a record carrying no value under the
+    state's attribute refuse by name (:class:`~traitform_annotation.json_io.UndeclaredValueError`).
+    A record whose id there is the state's counts positive.
     """
     from traitform_annotation import json_io
 
@@ -627,8 +627,8 @@ def measure_phenology(
     each refuses as it does; the images the mapping's verification read
     (``MappingVerification.read_stems``) are the ones counted, an assigned image it did not read
     being a missing image. A revision delivering a phenotype crops.yml does not name for the
-    mapping's registry's crop refuses (:func:`~traitform_mcp.traits.require_delivered_for_crop`), and
-    so does :func:`per_plant_phenology` (:func:`measurement_refusals`).
+    mapping's registry's crop refuses (:func:`~traitform_mcp.traits.require_delivered_for_crop`),
+    and so does :func:`per_plant_phenology` (:func:`measurement_refusals`).
     """
     from traitform_mcp.buckets import by_recorded_date, read_bucket
     from traitform_mcp.operationalization import confirmed_revision

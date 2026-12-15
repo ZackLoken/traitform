@@ -255,7 +255,7 @@ def test_build_workspace_worksheet_ignores_non_project_dirs(
 
 
 def test_workspace_mode_never_writes_anything(tmp_path: Path) -> None:
-    """A workspace worksheet leaves a project's ``.traitform`` files unchanged, bookkeeping aside."""
+    """A workspace worksheet changes no file in a project's ``.traitform``, bookkeeping aside."""
     from traitform_store import is_bookkeeping
 
     distill = _load_distill()

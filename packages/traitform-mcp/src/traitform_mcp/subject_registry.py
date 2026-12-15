@@ -269,9 +269,9 @@ def replace_registry(
     set.
 
     ``expect`` is compare-and-set against the blob's actual version at write time
-    (``traitform_store.VersionConflictError`` on a mismatch, nothing written): a version read before,
-    or ``Version.ABSENT`` asserting no registry exists yet; ``None`` checks against the version
-    this call read.
+    (``traitform_store.VersionConflictError`` on a mismatch, nothing written): a version read
+    before, or ``Version.ABSENT`` asserting no registry exists yet; ``None`` checks against the
+    version this call read.
 
     The write's one audit line by ``actor`` follows it in the dataset's log
     (``AuditEntryNotWrittenError`` when it cannot be appended, carrying that line's arguments).

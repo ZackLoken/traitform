@@ -60,8 +60,8 @@ def orthomosaic_plant_counts(
     plants ``plants`` names, delivered as a ``per_plant_orthomosaic_count`` CSV at
     ``output_csv_path`` (both established locations) under ``project`` by ``actor`` through the
     door ``door`` names, over the registered plant registry ``registry_record``
-    (:func:`~traitform_mcp.pipelines.postprocessing.plant_mapping.load_registry`), whose ``crop`` every
-    row carries.
+    (:func:`~traitform_mcp.pipelines.postprocessing.plant_mapping.load_registry`), whose ``crop``
+    every row carries.
 
     The bucket must record the dataset its root is
     (:func:`~traitform_mcp.buckets.require_delivered_dataset`), and that dataset must be of the
@@ -85,11 +85,12 @@ def orthomosaic_plant_counts(
 
     Each plant's count is its value as it is, no per-plant statistic applied, under the meaning
     :func:`~traitform_mcp.pipelines.postprocessing.aggregation.plant_value_meaning` resolves, and is
-    delivered through :func:`~traitform_mcp.pipelines.postprocessing.aggregation.deliver_plant_values`
-    with no per-image cell, under the bucket's gate, the recorded acknowledgment
-    ``acknowledgment_id`` shipping it unvalidated. The delivery event carries a
-    ``PlantRegistryDisclosure`` or, under ``canopy_subject``, a ``CanopySegmentDisclosure``.
-    Refuses (``ValueError``) everything named above and whatever the delivery refuses.
+    delivered through
+    :func:`~traitform_mcp.pipelines.postprocessing.aggregation.deliver_plant_values` with no
+    per-image cell, under the bucket's gate, the recorded acknowledgment ``acknowledgment_id``
+    shipping it unvalidated. The delivery event carries a ``PlantRegistryDisclosure`` or, under
+    ``canopy_subject``, a ``CanopySegmentDisclosure``. Refuses (``ValueError``) everything named
+    above and whatever the delivery refuses.
     """
     from traitform_annotation.json_io import (
         detection_annotations,

@@ -319,8 +319,8 @@ def compute_class_weights(
     ``normalize``, weights are rescaled so the mean over present classes is 1.0.
 
     ``num_classes`` unstated is the count the distribution itself implies
-    (:func:`~traitform_mcp.pipelines.derivations.num_classes_from_distribution`); a distribution that
-    counted nothing implies no classes and weights none.
+    (:func:`~traitform_mcp.pipelines.derivations.num_classes_from_distribution`); a distribution
+    that counted nothing implies no classes and weights none.
     """
     _CLASS_WEIGHT_SCHEME.validate_python(scheme)
     if num_classes is None:

@@ -173,8 +173,8 @@ async def open_project(req: OpenRequest) -> OpenAnswer:
     400 for a request naming no one, 404 or 409 as :func:`workspace_project` answers when the
     workspace holds no single project with it, 409 when its persisted GUI state, or the stats
     record of the project it replaces, will not read, its detail the
-    :class:`~traitform_store.RefusedRead` naming the record and why, and 409 carrying the answer when
-    the open committed and a departed session's audit line could not be written
+    :class:`~traitform_store.RefusedRead` naming the record and why, and 409 carrying the answer
+    when the open committed and a departed session's audit line could not be written
     (:class:`~traitform_web.routes.audit_gap.AuditGapRefusal`).
     """
     from traitform_store import ReadRefusedError

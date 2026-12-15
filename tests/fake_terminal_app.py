@@ -9,7 +9,7 @@ Prints a banner naming the terminal session id it inherited, echoes each input l
 arrived meanwhile, then turns bracketed paste on and writes ``FAKE_TERMINAL_COMPOSER_READY``.
 Run with ``fail`` as its first argument it exits 3 immediately.
 
-With ``FAKE_TERMINAL_MEMORY_DIR`` set it stands in for Claude Code's row and the traitform server it
+With ``FAKE_TERMINAL_MEMORY_DIR`` set it stands in for Claude Code's row and the Traitform server it
 is handed: once its composer is ready it runs the ``SessionStart`` hook of its ``--settings``
 file for its conversation (the id after ``--resume``, a resume, else a new one, a startup),
 naming as its transcript ``<conversation>.jsonl`` in that directory and keeping the context the

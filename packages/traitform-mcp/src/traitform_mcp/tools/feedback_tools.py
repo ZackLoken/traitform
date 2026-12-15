@@ -79,8 +79,8 @@ def _reference_stems(
     The stems are the reference-side members (``selection.REFERENCE_SIDES``) the producing run of
     ``checkpoint`` in ``project`` froze in its partition (``experiments.run_resolution``) whose own
     image sits in ``images_dir``, the two directories compared through
-    ``traitform_store.canonical_path``, or ``None`` for a foreign checkpoint (its entry's ``origin``)
-    and for a run that bound no selection.
+    ``traitform_store.canonical_path``, or ``None`` for a foreign checkpoint (its entry's
+    ``origin``) and for a run that bound no selection.
     """
     if checkpoint.entry.origin == "foreign":
         return None

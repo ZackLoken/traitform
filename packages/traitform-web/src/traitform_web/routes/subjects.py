@@ -18,8 +18,8 @@ as an example subject::
         },
     }
 
-Read/written through :mod:`traitform_mcp.subject_registry`. The registry travels with the image set: a
-name-based label is undecodable without it.
+Read/written through :mod:`traitform_mcp.subject_registry`. The registry travels with the image set:
+a name-based label is undecodable without it.
 """
 
 from __future__ import annotations

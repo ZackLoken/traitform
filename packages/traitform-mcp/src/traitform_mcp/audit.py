@@ -88,9 +88,9 @@ def audit_entries(
     """Return every entry of ``scope``'s log past the cursor ``after``, and the log's cursor.
 
     Entries are read as :class:`AuditLine`, in the order they landed. A page holding entries that
-    will not decode (:func:`traitform_store.refuse_corrupt_entries`), an entry that is no audit line,
-    or a log in a database that will not open or answer or that another holder keeps locked past
-    the wait, raises ``traitform_store.ReadRefusedError`` naming the log.
+    will not decode (:func:`traitform_store.refuse_corrupt_entries`), an entry that is no audit
+    line, or a log in a database that will not open or answer or that another holder keeps locked
+    past the wait, raises ``traitform_store.ReadRefusedError`` naming the log.
     """
     from traitform_store import (
         STORE_READ_REFUSALS,
@@ -178,9 +178,9 @@ def audit_line(
     """Return the audit line of one act, stamped now.
 
     The line holds the clock, the tool, its redacted arguments, the person who performed the act
-    when one did (``actor``, :func:`~traitform_mcp.identity.actor`'s spelling), ``status``, a caller's
-    extra facts, and the agent identity this process established at its MCP handshake, if it has
-    one. A key of ``extra`` the line declares as a field of its own is no extra fact and is
+    when one did (``actor``, :func:`~traitform_mcp.identity.actor`'s spelling), ``status``, a
+    caller's extra facts, and the agent identity this process established at its MCP handshake, if
+    it has one. A key of ``extra`` the line declares as a field of its own is no extra fact and is
     dropped. An argument with no JSON form refuses (``pydantic.ValidationError``).
     """
     return _validated_line(

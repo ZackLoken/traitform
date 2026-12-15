@@ -75,8 +75,8 @@ def bucket_key(dataset_root: str | Path, bucket: str) -> Key:
 def is_bucket_name(name: str) -> bool:
     """Return whether ``name`` is legal as a capture bucket directory name under ``images/``.
 
-    It is legal as a :data:`~traitform_mcp.workspace.PathSegment` that does not start with a dot, so a
-    hidden directory (an editor's swap file, platform cruft) is never mistaken for one.
+    It is legal as a :data:`~traitform_mcp.workspace.PathSegment` that does not start with a dot, so
+    a hidden directory (an editor's swap file, platform cruft) is never mistaken for one.
     """
     from traitform_mcp.workspace import path_segment
     from traitform_store import ReadRefusedError
@@ -509,8 +509,8 @@ def save_label_document(
     proposal, the index in that document of the annotation it resolved to.
 
     The document holds every annotation parsed from ``payloads``, provenance stamped
-    (:func:`~traitform_annotation.json_io.stamped`): a record unchanged since it was stored keeps its
-    own, any other is ``author``'s at the save's time. Each annotation ``gestures`` confirms
+    (:func:`~traitform_annotation.json_io.stamped`): a record unchanged since it was stored keeps
+    its own, any other is ``author``'s at the save's time. Each annotation ``gestures`` confirms
     (:attr:`Gestures.confirm`) is signed off by ``author`` at the save's time
     (:func:`signed_off`). Each accepted proposal of ``gestures`` pairing no annotation
     (:func:`proposal_pairs`) joins it as ground truth, its geometry and subject only, every

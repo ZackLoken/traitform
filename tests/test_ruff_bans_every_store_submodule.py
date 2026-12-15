@@ -7,7 +7,7 @@ from tests import REPO_ROOT
 def test_ruffs_banned_api_names_exactly_the_modules_of_traitform_store() -> (
     None
 ):
-    """``ruff.toml``'s banned-api entries under ``traitform_store`` are exactly the package's modules.
+    """``ruff.toml``'s banned-api entries under ``traitform_store`` are exactly its modules.
 
     The modules are every module and subpackage ``pkgutil`` finds in the package's source folder,
     its ``__init__`` aside, so TID251 refuses an import of any of them outside the package.

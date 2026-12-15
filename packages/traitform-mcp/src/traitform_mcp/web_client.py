@@ -1,4 +1,4 @@
-"""HTTP client pushing state to the traitform-web backend, and the web package's shared declarations.
+"""HTTP client pushing state to the traitform-web backend, and that package's shared declarations.
 
 A push is an ``httpx.post`` to a ``backend_url``, the panel event's through ``post_panel_event``;
 the declarations are the stores, the port the backend records, the GUI state shape and the tab
@@ -180,7 +180,8 @@ class CanvasGeometry(BaseModel):
 def read_canvas_meta(project: str) -> CanvasMeta | None:
     """Return ``project``'s canvas meta record, or ``None`` when no push has landed.
 
-    A record that does not validate as its shape raises ``traitform_store.ReadRefusedError`` naming it.
+    A record that does not validate as its shape raises ``traitform_store.ReadRefusedError`` naming
+    it.
     """
     raw = traitform_store.read(canvas_meta_key(project), default=None)
     return (
@@ -195,7 +196,8 @@ def read_canvas_meta(project: str) -> CanvasMeta | None:
 def read_canvas_geometry(project: str) -> CanvasGeometry | None:
     """Return ``project``'s canvas geometry record, or ``None`` when no full push has landed.
 
-    A record that does not validate as its shape raises ``traitform_store.ReadRefusedError`` naming it.
+    A record that does not validate as its shape raises ``traitform_store.ReadRefusedError`` naming
+    it.
     """
     raw = traitform_store.read(canvas_geometry_key(project), default=None)
     return (
@@ -359,8 +361,8 @@ def selection_for(choice: DatasetChoice) -> DatasetSelection:
     """Return the selection ``choice`` names, its images the capture's in name order.
 
     Each image is placed at the path its scan found it at
-    (:func:`~traitform_mcp.pipelines.image_utils.source_path_of`); the index is clamped to them. Raises
-    ``LogicalImageError`` for a capture the enumerator refuses (two images of one stem, a
+    (:func:`~traitform_mcp.pipelines.image_utils.source_path_of`); the index is clamped to them.
+    Raises ``LogicalImageError`` for a capture the enumerator refuses (two images of one stem, a
     band-group manifest that will not read), and
     ``ValueError`` for a ``date`` that is no capture name.
     """

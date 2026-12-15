@@ -45,8 +45,8 @@ _EDIT = "Edit("
 def protected_paths() -> list[str]:
     """Return the workspace paths whose edits Claude's row denies, relative to the workspace.
 
-    They are the state directory `traitform_store`'s `database_file` names under a project, then, for
-    each provider row's `files`, its instruction file unless it sits in a directory another
+    They are the state directory `traitform_store`'s `database_file` names under a project, then,
+    for each provider row's `files`, its instruction file unless it sits in a directory another
     path names, and the directory its skills sit in, each directory with everything under it.
     """
     from traitform_store import database_file

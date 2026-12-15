@@ -923,7 +923,7 @@ def test_load_traitform_mcp_config_refuses_when_mcp_json_is_missing(
 ) -> None:
     monkeypatch.setattr(cross_family_ask, "REPO_ROOT", tmp_path)
     with pytest.raises(
-        SystemExit, match="cannot read the traitform MCP server block"
+        SystemExit, match="cannot read the Traitform MCP server block"
     ):
         cross_family_ask.load_traitform_mcp_config()
 

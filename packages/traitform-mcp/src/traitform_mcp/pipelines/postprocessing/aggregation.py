@@ -161,8 +161,8 @@ def plant_value_meaning(
     ``delivered_phenotype``, resolves to the one trait whose latest confirmed revision delivers
     it, and that revision's ``delivery_kind`` operationalization must cover it and, for a kind
     whose operationalization bounds its value keys, ``value_key``
-    (:func:`~traitform_mcp.operationalization.confirmed_revision`); a revision delivering a phenotype
-    crops.yml does not name for ``crop``, the delivered plants' registry's crop, refuses
+    (:func:`~traitform_mcp.operationalization.confirmed_revision`); a revision delivering a
+    phenotype crops.yml does not name for ``crop``, the delivered plants' registry's crop, refuses
     (:func:`~traitform_mcp.traits.require_delivered_for_crop`). Each refusal is a ``ValueError``.
     """
     from traitform_mcp.operationalization import confirmed_revision

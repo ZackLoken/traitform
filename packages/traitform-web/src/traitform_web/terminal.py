@@ -1,9 +1,9 @@
 """Embedded agent terminal: an agent harness from :data:`PROVIDERS` spawned in a pseudo-terminal.
 
 The pseudo-terminal is ConPTY via ``pywinpty`` on Windows and the stdlib ``pty`` on POSIX; its
-raw bytes are streamed out and keystrokes streamed in. ``TRAITFORM_TERMINAL_CMD`` overrides the spawn
-command. Every row's launch registers one session hook (:func:`session_hook_argv`), through which
-its harness reports its conversation and its agent is given its :func:`orientation`.
+raw bytes are streamed out and keystrokes streamed in. ``TRAITFORM_TERMINAL_CMD`` overrides the
+spawn command. Every row's launch registers one session hook (:func:`session_hook_argv`), through
+which its harness reports its conversation and its agent is given its :func:`orientation`.
 """
 
 from __future__ import annotations
@@ -201,8 +201,8 @@ def mcp_server(project: OpenProject | None) -> McpServer:
 def session_hook_argv() -> list[str]:
     """Return the session hook every row registers, naming nothing of any one launch.
 
-    It is the ``traitform`` console's ``session-hook`` command under :func:`backend_interpreter`, the
-    interpreter :func:`mcp_server` runs.
+    It is the ``traitform`` console's ``session-hook`` command under :func:`backend_interpreter`,
+    the interpreter :func:`mcp_server` runs.
     """
     return [backend_interpreter(), "-m", "traitform_web.cli", "session-hook"]
 
@@ -460,7 +460,7 @@ def prepare_antigravity(
     rule = write_text(
         store.workspace / files.instructions,
         f"---\ntrigger: always_on\n---\n{read_document(CONTRACT)}\n"
-        "This session's orientation is read from the traitform tools "
+        "This session's orientation is read from the Traitform tools "
         f"{', '.join(tool.__name__ for tool in orientation_tools())}; when this "
         "conversation's earlier turns have been summarized, read it again through them.\n",
     )
@@ -526,7 +526,7 @@ PROVIDERS: tuple[Provider, ...] = (
         composer_ready="\x1b[0 q",
         confinement=(
             "agy's --sandbox turns on its terminal restrictions, whose extent agy "
-            "defines; every traitform tool is allowed in agy's own settings file."
+            "defines; every Traitform tool is allowed in agy's own settings file."
         ),
         files=ANTIGRAVITY,
         prepare=prepare_antigravity,
@@ -548,7 +548,7 @@ PROVIDERS: tuple[Provider, ...] = (
         composer_ready="\x1b]0;",
         confinement=(
             "Codex's read-only sandbox holds the shell commands the model runs, which "
-            "write nothing and never ask to leave it; the traitform server is not one of "
+            "write nothing and never ask to leave it; the Traitform server is not one of "
             "them, so its tools run, without a prompt, and write the project's records."
         ),
         files=AGENTS,
@@ -568,7 +568,7 @@ def _override_argv() -> list[str] | None:
 
 
 class Command(NamedTuple):
-    """A provider row's launch command, and whether it is the ``TRAITFORM_TERMINAL_CMD`` override."""
+    """A provider row's launch command, and whether it is ``TRAITFORM_TERMINAL_CMD``'s override."""
 
     argv: list[str | Resume]
     override: bool
