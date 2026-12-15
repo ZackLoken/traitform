@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
-import tcip_store as ts
-from tcip_mcp.model_registry import ModelRegistry, registry_index_key
+import traitform_store as ts
+from traitform_mcp.model_registry import ModelRegistry, registry_index_key
 
 pytest.importorskip("torch")
 
@@ -38,14 +38,14 @@ def test_registered_models_are_recorded_in_the_index_not_copied_into_the_registr
     root = tmp_path / "proj"
     reg = ModelRegistry(str(root))
     for name, content in _RUNS.items():
-        run_dir = root / ".tcip" / "experiments" / name / "artifacts"
+        run_dir = root / ".traitform" / "experiments" / name / "artifacts"
         run_dir.mkdir(parents=True)
         ckpt = produced_checkpoint(run_dir / "model_best.pt", content)
         reg.register_model(
             name, str(ckpt), metrics={"val_map50": 0.42}, actor=None
         )
 
-    models_dir = root / ".tcip" / "models"
+    models_dir = root / ".traitform" / "models"
     assert ts.exists(registry_index_key(root))
     assert list(models_dir.glob("*.pt")) == []
 

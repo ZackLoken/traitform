@@ -22,10 +22,10 @@ import sys
 sys.meta_path.insert(0, _BlockTorch())
 import anyio
 
-import tcip_mcp.server
+import traitform_mcp.server
 assert "torch" not in sys.modules, "importing the server pulled torch into sys.modules"
-session = tcip_mcp.server.Session()
-print(len(anyio.run(tcip_mcp.server.build_server(session).list_tools)))
+session = traitform_mcp.server.Session()
+print(len(anyio.run(traitform_mcp.server.build_server(session).list_tools)))
 assert "torch" not in sys.modules, "building the server pulled torch into sys.modules"
 """
 

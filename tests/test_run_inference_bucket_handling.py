@@ -14,16 +14,10 @@ import pytest
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from tcip_mcp.workspace import BoundProject
+    from traitform_mcp.workspace import BoundProject
 
 torch = pytest.importorskip("torch")
-import tcip_store  # noqa: E402
-from tcip_mcp.dataset_layout import (  # noqa: E402
-    bucket_key,
-    image_dir,
-    image_root,
-)
-from tcip_mcp.pipelines.execution import Stated  # noqa: E402
+import traitform_store  # noqa: E402
 from tests._audit_fixtures import audit_rows  # noqa: E402
 from tests._mapping_fixtures import CROP  # noqa: E402
 from tests._predictor_fixtures import StubPredictor, install  # noqa: E402
@@ -42,6 +36,12 @@ from tests._verified_checkpoint_fixtures import (  # noqa: E402
     project_checkpoint,
 )
 from tests.test_typed_store_records import NO_ID  # noqa: E402
+from traitform_mcp.dataset_layout import (  # noqa: E402
+    bucket_key,
+    image_dir,
+    image_root,
+)
+from traitform_mcp.pipelines.execution import Stated  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
@@ -73,10 +73,10 @@ def test_run_inference_publishes_each_document_the_record_and_one_audit_line(
 ) -> None:
     import hashlib
 
-    from tcip_annotation.json_io import read_predictions
-    from tcip_annotation.state import BBox
-    from tcip_mcp.buckets import read_bucket
-    from tcip_mcp.tools.inference_tools import run_inference
+    from traitform_annotation.json_io import read_predictions
+    from traitform_annotation.state import BBox
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.tools.inference_tools import run_inference
 
     ckpt = Path(project_checkpoint(tmp_path))
     images_dir = _images(image_dir(tmp_path, "2026-01-01"))
@@ -95,7 +95,7 @@ def test_run_inference_publishes_each_document_the_record_and_one_audit_line(
     bucket = read_bucket(tmp_path, BUCKET)
     key = bucket.document_key("img")
     assert key is not None
-    data = tcip_store.read(key)
+    data = traitform_store.read(key)
     assert isinstance(data, dict)
     assert key.parts[-1] == "img" and "image" not in data
     document = read_predictions(key)
@@ -124,8 +124,8 @@ def test_a_second_run_into_a_published_bucket_refuses_and_leaves_it(
     A second run naming the same bucket refuses, leaving the first bucket's documents and record
     as they were, and a new bucket admits the same run.
     """
-    from tcip_mcp.dataset_layout import PREDICTION_DOCUMENTS
-    from tcip_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.dataset_layout import PREDICTION_DOCUMENTS
+    from traitform_mcp.tools.inference_tools import run_inference
 
     root = dataset_registered(tmp_path, tmp_path / "dataset", crop=CROP)
     images_dir = _images(image_dir(root, "2026-01-01"))
@@ -144,9 +144,11 @@ def test_a_second_run_into_a_published_bucket_refuses_and_leaves_it(
     def published() -> dict:
         keys = [
             bucket_key(root, BUCKET),
-            *tcip_store.keys(PREDICTION_DOCUMENTS, str(root), (BUCKET,)),
+            *traitform_store.keys(PREDICTION_DOCUMENTS, str(root), (BUCKET,)),
         ]
-        return {key: tcip_store.read_versioned(key).version for key in keys}
+        return {
+            key: traitform_store.read_versioned(key).version for key in keys
+        }
 
     before = published()
 
@@ -186,7 +188,7 @@ def test_a_run_over_an_empty_images_directory_refuses_and_publishes_nothing(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from tcip_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.tools.inference_tools import run_inference
 
     empty = image_dir(tmp_path, "2026-01-01")
     empty.mkdir(parents=True)
@@ -202,7 +204,7 @@ def test_a_run_over_an_empty_images_directory_refuses_and_publishes_nothing(
     )
 
     assert "no document" in ran["error"]
-    assert not tcip_store.exists(bucket_key(tmp_path, BUCKET))
+    assert not traitform_store.exists(bucket_key(tmp_path, BUCKET))
 
 
 @pytest.mark.parametrize(
@@ -224,7 +226,7 @@ def test_an_images_dir_that_is_no_capture_refuses_naming_it(
     A directory that is no capture (``<root>/images/<capture>``) refuses at the door naming it,
     and no bucket is published.
     """
-    from tcip_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.tools.inference_tools import run_inference
 
     images_dir = _images(where(tmp_path))
     _stubbed(monkeypatch)
@@ -239,7 +241,7 @@ def test_an_images_dir_that_is_no_capture_refuses_naming_it(
     )
 
     assert f"{str(images_dir)!r} is not a capture" in ran["error"]
-    assert not tcip_store.exists(bucket_key(tmp_path, BUCKET))
+    assert not traitform_store.exists(bucket_key(tmp_path, BUCKET))
 
 
 TILED = Stated(tile_size=32, overlap=0.0, **SAMPLE_DETECTOR_PASS)
@@ -267,9 +269,9 @@ def test_a_raster_outside_a_capture_publishes_a_bucket_of_its_roots_dataset(
 
     The bucket records the id ``tmp_path`` was registered with and no capture date.
     """
-    from tcip_mcp.buckets import read_bucket
-    from tcip_mcp.dataset_layout import require_dataset_identity
-    from tcip_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.dataset_layout import require_dataset_identity
+    from traitform_mcp.tools.inference_tools import run_inference
 
     raster = _mosaic(image_root(tmp_path) / "mosaic.tif")
     _stubbed(monkeypatch)
@@ -301,8 +303,8 @@ def test_a_bucket_record_stating_no_dataset_refuses_at_its_read(
     The bucket is published by ``run_inference`` and its record then rewritten through the store,
     a fault injected past its producer; the refusal names the bucket, its root and the field.
     """
-    from tcip_mcp.buckets import read_bucket
-    from tcip_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.tools.inference_tools import run_inference
 
     images_dir = _images(image_dir(tmp_path, "2026-01-01"))
     _stubbed(monkeypatch)
@@ -316,11 +318,11 @@ def test_a_bucket_record_stating_no_dataset_refuses_at_its_read(
     )
     assert "error" not in ran, ran
     key = bucket_key(tmp_path, BUCKET)
-    stored = tcip_store.read(key)
+    stored = traitform_store.read(key)
     assert isinstance(stored, dict)
-    tcip_store.replace(key, {**stored, "dataset_id": stated})
+    traitform_store.replace(key, {**stored, "dataset_id": stated})
 
-    with pytest.raises(tcip_store.ReadRefusedError) as refused:
+    with pytest.raises(traitform_store.ReadRefusedError) as refused:
         read_bucket(tmp_path, BUCKET)
 
     assert str(refused.value).startswith(
@@ -341,7 +343,7 @@ def test_a_pass_publishes_under_the_root_its_dry_run_states(
     root carrying its own state. The dry run's root is the door's reading at entry; the answer's
     and the publication's audit line's are the publication's own.
     """
-    from tcip_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.tools.inference_tools import run_inference
 
     if raster:
         root = dataset_registered(
@@ -521,7 +523,7 @@ def test_a_pass_under_a_root_never_registered_refuses_before_its_checkpoint_is_r
 
 def test_a_dry_run_previews_the_both_sources_refusal(tmp_path: Path) -> None:
     """A dry run naming both an images directory and a raster is refused, naming the rule."""
-    from tcip_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.tools.inference_tools import run_inference
 
     images_dir = image_root(tmp_path)
     images_dir.mkdir()
@@ -545,7 +547,7 @@ def test_a_dry_run_previews_the_both_sources_refusal(tmp_path: Path) -> None:
 def test_a_dry_run_names_the_bucket_and_the_execution_and_writes_nothing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from tcip_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.tools.inference_tools import run_inference
 
     images_dir = _images(image_dir(tmp_path, "2026-01-01"))
     _stubbed(monkeypatch)
@@ -567,4 +569,4 @@ def test_a_dry_run_names_the_bucket_and_the_execution_and_writes_nothing(
     )
     assert result["bucket_exists"] is False
     assert result["execution"]["tile_size"] is None
-    assert not tcip_store.exists(bucket_key(tmp_path, BUCKET))
+    assert not traitform_store.exists(bucket_key(tmp_path, BUCKET))

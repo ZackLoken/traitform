@@ -14,16 +14,15 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-from tcip_mcp.pipelines.execution import Stated
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.pipelines.execution import Stated
 
 if TYPE_CHECKING:
-    from tcip_mcp.experiments import RunObservation
+    from traitform_mcp.experiments import RunObservation
 
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tcip_annotation.state import Annotation, BBox, Polygon  # noqa: E402
 from tests._chain_fixtures import (  # noqa: E402
     BESPOKE_INSTANCE_SEG,
     BESPOKE_ORDINAL,
@@ -38,6 +37,7 @@ from tests._verified_checkpoint_fixtures import (  # noqa: E402
     trained_run,
 )
 from tests.tiny_trainer_fixtures import write_regression_dataset  # noqa: E402
+from traitform_annotation.state import Annotation, BBox, Polygon  # noqa: E402
 
 IMG = 64
 
@@ -50,7 +50,7 @@ _save_png = partial(write_noise_image, size=IMG)
 
 
 def _assert_trained(observation: RunObservation) -> None:
-    from tcip_mcp.experiments import (
+    from traitform_mcp.experiments import (
         METRICS_FILE,
         epoch_rows,
         read_rows,
@@ -265,7 +265,7 @@ def test_ordinal_evaluate_model_e2e(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """evaluate_model runs end to end for ordinal over a CSV of ranks and reports its metrics."""
-    from tcip_mcp.tools.training_tools import evaluate_model
+    from traitform_mcp.tools.training_tools import evaluate_model
 
     images_dir, csv_path = write_regression_dataset(
         tmp_path,
@@ -301,7 +301,7 @@ def test_regression_evaluate_model_e2e(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """evaluate_model runs end to end for regression over a CSV of values."""
-    from tcip_mcp.tools.training_tools import evaluate_model
+    from traitform_mcp.tools.training_tools import evaluate_model
 
     images_dir, csv_path = write_regression_dataset(
         tmp_path,

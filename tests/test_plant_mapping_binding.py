@@ -18,12 +18,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import tcip_store as ts
-from tcip_mcp.dataset_layout import image_dir, image_root
-from tcip_mcp.pipelines.postprocessing import plant_mapping
-from tcip_mcp.tools.phenology_tools import build_plant_mapping
-from tcip_mcp.tools.project_tools import register_dataset
-from tcip_web.routes.audit_gap import AuditGapRefusal
+import traitform_store as ts
 from tests import csv_rows
 from tests._audit_fixtures import audit_rows, held_by_another_writer
 from tests._image_fixtures import write_geo_image
@@ -43,12 +38,17 @@ from tests.test_second_trait_acceptance import (
     FLOWERS,
     _seed_currant_bloom_trait,
 )
+from traitform_mcp.dataset_layout import image_dir, image_root
+from traitform_mcp.pipelines.postprocessing import plant_mapping
+from traitform_mcp.tools.phenology_tools import build_plant_mapping
+from traitform_mcp.tools.project_tools import register_dataset
+from traitform_web.routes.audit_gap import AuditGapRefusal
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
 
-    from tcip_mcp.pipelines.postprocessing.phenology import Projection
-    from tcip_web.state import OpenProject
+    from traitform_mcp.pipelines.postprocessing.phenology import Projection
+    from traitform_web.state import OpenProject
 
 DATES = ["2026-02-11", "2026-02-25"]
 UNREAD_P2 = frozenset({f"{PLANTS[1]['plot']}_{DATES[0].replace('-', '')}"})
@@ -127,11 +127,11 @@ def _deliver(
     The delivery ships ``projection`` under ``by``'s acknowledgment and answers what was
     delivered as the tool answers it; a refusal answers ``{"error": ...}``.
     """
-    from tcip_mcp.pipelines.postprocessing import phenology
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from tests._chain_fixtures import acknowledged
+    from traitform_mcp.pipelines.postprocessing import phenology
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         MappingDeliveryError,
     )
-    from tests._chain_fixtures import acknowledged
 
     try:
         measurement = phenology.measure_phenology(
@@ -169,7 +169,7 @@ DOOR = "test_mapping_delivery"
 
 def _events(project: Path) -> list[dict]:
     """Return the delivery events :func:`_deliver` recorded under ``project``, as JSON forms."""
-    from tcip_mcp.delivery import read_delivery_events
+    from traitform_mcp.delivery import read_delivery_events
 
     return [
         e.model_dump(mode="json")
@@ -1045,8 +1045,8 @@ def test_a_receipt_that_cannot_be_written_fails_persist_mapping_and_the_record_s
     The receipt cannot be written under a held audit lock, and ``load_mapping`` refuses the record
     ``persist_mapping`` wrote.
     """
-    from tcip_mcp.audit import AuditEntryNotWrittenError, audit_log_key
     from tests._busy_store_fixtures import waiting
+    from traitform_mcp.audit import AuditEntryNotWrittenError, audit_log_key
 
     with waiting(0.2):
         _init(tmp_path)
@@ -1073,9 +1073,9 @@ def test_the_web_build_route_answers_409_when_the_receipt_cannot_be_written(
     client: TestClient,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from tcip_mcp.audit import audit_log_key
-    from tcip_web.state import store
     from tests._busy_store_fixtures import waiting
+    from traitform_mcp.audit import audit_log_key
+    from traitform_web.state import store
 
     project = _init(tmp_path)
     dataset_root = _dataset(tmp_path)
@@ -1135,7 +1135,7 @@ def test_a_supersede_whose_receipt_fails_answers_409_and_the_archive_still_loads
     writes the new record and its one receipt. When that receipt is refused the door answers 409
     with ``committed`` null, and the archived record still loads on its own build's receipt.
     """
-    from tcip_web.state import store
+    from traitform_web.state import store
 
     project = _init(tmp_path)
     dataset_root = _dataset(tmp_path)
@@ -1158,7 +1158,7 @@ def test_a_supersede_whose_receipt_fails_answers_409_and_the_archive_still_loads
     # A delivery event citing this build, so the rebuild below is the supersede path.
     _cite_mapping(tmp_path, "valley", dataset_root, preds_by_date)
 
-    import tcip_mcp.audit as audit_module
+    import traitform_mcp.audit as audit_module
 
     real_append = audit_module.append
     calls = {"n": 0}
@@ -1375,8 +1375,10 @@ def test_deliver_phenology_milestones_refuses_a_removed_plant_csv_naming_it(
 
     The refusal comes before any gate, so no output is written and no delivery event recorded.
     """
-    from tcip_mcp.delivery import read_delivery_events
-    from tcip_mcp.tools.phenology_tools import deliver_phenology_milestones
+    from traitform_mcp.delivery import read_delivery_events
+    from traitform_mcp.tools.phenology_tools import (
+        deliver_phenology_milestones,
+    )
 
     _init(tmp_path)
     dataset_root = _dataset(tmp_path)
@@ -1594,7 +1596,9 @@ def test_a_delivery_over_a_changed_registry_refuses_naming_each_changed_csv_as_t
     exactly the rewritten and removed CSVs and carries the sentence ``build_plant_mapping``
     answers over the same changed registry, and no output is written.
     """
-    from tcip_mcp.tools.phenology_tools import deliver_phenology_milestones
+    from traitform_mcp.tools.phenology_tools import (
+        deliver_phenology_milestones,
+    )
 
     _init(tmp_path)
     dataset_root = _dataset(tmp_path)
@@ -1755,7 +1759,7 @@ def test_plant_mapping_names_lists_legal_names_and_omits_a_stray_file(
 
     # A record written straight through the store under a key the key producer refuses to
     # build stands in for a stray file under either backend.
-    from tcip_mcp.project_paths import project_state_dir
+    from traitform_mcp.project_paths import project_state_dir
 
     ts.replace(
         ts.Key(
@@ -1882,7 +1886,7 @@ def test_an_image_ingested_under_a_mapped_date_refuses_the_delivery_naming_the_d
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from tcip_mcp.tools.ingest_tools import (
+    from traitform_mcp.tools.ingest_tools import (
         IngestManifest,
         bucket_of,
         ingest_images,
@@ -1939,7 +1943,7 @@ def test_a_band_group_written_under_a_mapped_date_refuses_the_delivery_the_same_
     previously-standalone files, so the date's capture set changes shape (two stems collapse into
     one), and no CSV is written.
     """
-    from tcip_mcp.pipelines.data.band_groups import (
+    from traitform_mcp.pipelines.data.band_groups import (
         detect_and_write_band_groups,
     )
 
@@ -2008,8 +2012,8 @@ def test_build_mapping_persists_and_reads_back_capture_digests(
     for the record equals the record digest recomputed over it, and a delivery through the
     mapping succeeds.
     """
-    from tcip_mcp.pipelines.image_utils import list_logical_images
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.pipelines.image_utils import list_logical_images
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         _read_date_stamps,
         capture_digests,
         record_digest,
@@ -2076,7 +2080,7 @@ def test_a_band_group_manifest_rewritten_in_place_refuses_the_delivery_naming_th
     The band group's own membership is unchanged (the same two files, the same stem); the
     delivery refuses naming the date and the band group's manifest, and no CSV is written.
     """
-    from tcip_mcp.pipelines.data.band_groups import (
+    from traitform_mcp.pipelines.data.band_groups import (
         detect_and_write_band_groups,
     )
 
@@ -2145,11 +2149,11 @@ def test_a_date_with_an_unreadable_image_a_raster_and_a_band_group_builds_and_de
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from tcip_mcp.pipelines.data.band_groups import (
+    from traitform_mcp.pipelines.data.band_groups import (
         detect_and_write_band_groups,
     )
-    from tcip_mcp.pipelines.image_utils import list_logical_images
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.pipelines.image_utils import list_logical_images
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         _read_date_stamps,
     )
 

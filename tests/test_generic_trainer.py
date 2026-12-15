@@ -14,18 +14,18 @@ import pytest
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from tcip_mcp.pipelines.training.envelope import TrainContext
+    from traitform_mcp.pipelines.training.envelope import TrainContext
 
 torch = pytest.importorskip("torch")
 
-from tcip_mcp.pipelines.training import generic_trainer as gt
-from tcip_mcp.pipelines.training.generic_trainer import train
+from traitform_mcp.pipelines.training import generic_trainer as gt
+from traitform_mcp.pipelines.training.generic_trainer import train
 
 # mint_experiment_id: id uniqueness (same-second and cross-thread)
 
 
 def test_mint_experiment_id_unique_within_one_second() -> None:
-    from tcip_mcp.experiments import mint_experiment_id
+    from traitform_mcp.experiments import mint_experiment_id
 
     ids = {mint_experiment_id() for _ in range(50)}
     assert (
@@ -34,7 +34,7 @@ def test_mint_experiment_id_unique_within_one_second() -> None:
 
 
 def test_mint_experiment_id_unique_across_threads() -> None:
-    from tcip_mcp.experiments import mint_experiment_id
+    from traitform_mcp.experiments import mint_experiment_id
 
     n = 16
     barrier = threading.Barrier(n)

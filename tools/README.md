@@ -67,7 +67,7 @@ a project are documented in `README.md`'s Running section instead.
   orphan check for a registered tool no surface names anywhere.
 - `verify_skill_traits.py` - flags any trait-like token in a crop/domain `SKILL.md` that isn't a
   real name in `crops.yml`, to catch fabricated trait names in skill prose.
-- `serve_capture_app.py` - starts and stops `python -m tcip_web` over a caller-named harness root's
+- `serve_capture_app.py` - starts and stops `python -m traitform_web` over a caller-named harness root's
   scratch workspace; its module docstring and `--help` say what it refuses, when a server counts as
   ready, and what it records.
 - `generate_favicon.ps1` - renders the browser-tab favicon from the source logo: crops its

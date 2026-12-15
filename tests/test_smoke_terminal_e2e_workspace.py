@@ -1,7 +1,7 @@
 """``tools/smoke_terminal_e2e.py`` runs against the workspace its command line names.
 
-It sets ``TCIP_WORKSPACE`` to the workspace ``--workspace`` names and opens nothing for a row that
-cannot launch.
+It sets ``TRAITFORM_WORKSPACE`` to the workspace ``--workspace`` names and opens nothing for a row
+that cannot launch.
 """
 
 from __future__ import annotations
@@ -12,9 +12,9 @@ import os
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
-from tcip_web import terminal as pty_host
 from tests.fake_terminal_app import transcript_entry
 from tools import smoke_terminal_e2e
+from traitform_web import terminal as pty_host
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -27,11 +27,12 @@ def test_runs_under_the_given_workspace_and_opens_nothing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The smoke binds the workspace ``--workspace`` names and opens nothing for a failed row."""
-    from tcip_web.state import store
+    from traitform_web.state import store
 
     monkeypatch.delenv(pty_host.TERMINAL_CMD_ENV, raising=False)
     row = dataclasses.replace(
-        pty_host.PROVIDERS[0], executable="tcip-smoke-test-nonexistent-cli"
+        pty_host.PROVIDERS[0],
+        executable="traitform-smoke-test-nonexistent-cli",
     )
     monkeypatch.setattr(pty_host, "PROVIDERS", (row,))
 
@@ -41,7 +42,7 @@ def test_runs_under_the_given_workspace_and_opens_nothing(
     )
 
     assert result == 1
-    assert os.environ["TCIP_WORKSPACE"] == str(scratch_ws)
+    assert os.environ["TRAITFORM_WORKSPACE"] == str(scratch_ws)
     assert store.workspace == scratch_ws.resolve()
     assert store.opened is None
 
@@ -55,7 +56,7 @@ def test_the_signal_is_a_friction_report_of_the_open_project_carrying_the_token(
     exactly one report whose detail carries the token, of the requested category: the token
     anywhere else, a report of another category, or a second call is not it.
     """
-    from tcip_mcp.tools.meta_tools import report_friction
+    from traitform_mcp.tools.meta_tools import report_friction
 
     token = "ack-0123456789ab"
     report_friction(
@@ -96,7 +97,7 @@ def test_the_first_signal_carries_the_display_name_its_request_never_states(
     A report of the token alone is not the signal once the name is asked for; a report of the
     token followed by the name is.
     """
-    from tcip_mcp.tools.meta_tools import report_friction
+    from traitform_mcp.tools.meta_tools import report_friction
 
     name = "Terminal smoke 0a1b2c3d"
     alone, named = "ack-0123456789ab", "ack-ba9876543210"
@@ -273,7 +274,7 @@ def test_the_resumed_signal_is_the_token_continued_no_request_names(
     once a report carries it, and the first token, then carried by two reports, no longer reads
     as the first launch's signal.
     """
-    from tcip_mcp.tools.meta_tools import report_friction
+    from traitform_mcp.tools.meta_tools import report_friction
 
     token = "ack-0123456789ab"
     continued = token + smoke_terminal_e2e.CONTINUED_SUFFIX
@@ -309,7 +310,7 @@ def test_the_instruction_token_is_added_to_each_instruction_file_and_each_restor
 
     A file that held text gets that text back; one that did not exist is removed again.
     """
-    from tcip_mcp.knowledge.harness_files import AGENTS, CLAUDE_CODE
+    from traitform_mcp.knowledge.harness_files import AGENTS, CLAUDE_CODE
 
     claude = tmp_path / CLAUDE_CODE.instructions
     agents = tmp_path / AGENTS.instructions
@@ -334,7 +335,7 @@ def test_the_websocket_url_is_absolute_and_carries_the_served_host(
 
     The path is the one the app reverses for a session's socket, as the smoke produces it.
     """
-    from tcip_web.app import app
+    from traitform_web.app import app
 
     path = app.url_path_for("terminal_ws", session_id="abc123")
 

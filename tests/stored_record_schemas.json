@@ -1,5 +1,5 @@
 {
-  "tcip_annotation.flags._FLAGS_RECORD": {
+  "traitform_annotation.flags._FLAGS_RECORD": {
     "$defs": {
       "Flag": {
         "additionalProperties": false,
@@ -175,7 +175,7 @@
     "title": "FlagsRecord",
     "type": "object"
   },
-  "tcip_annotation.verdicts._VERDICT": {
+  "traitform_annotation.verdicts._VERDICT": {
     "$defs": {
       "VerdictAction": {
         "enum": [
@@ -215,7 +215,7 @@
     "title": "Verdict",
     "type": "object"
   },
-  "tcip_mcp.assessment.ASSESSMENT_RECORD": {
+  "traitform_mcp.assessment.ASSESSMENT_RECORD": {
     "$defs": {
       "AssessmentEvidence": {
         "additionalProperties": false,
@@ -282,7 +282,7 @@
       },
       "CheckpointAssessment": {
         "additionalProperties": false,
-        "description": "An assessment of one checkpoint's numbers at one delivered kind.\n\n``producer`` is the checkpoint's\n(:attr:`~tcip_mcp.model_registry.VerifiedCheckpoint.producer`), ``execution`` the record of\nthe pass it ran under, and ``rationale`` why the assessment states the test settings it does.",
+        "description": "An assessment of one checkpoint's numbers at one delivered kind.\n\n``producer`` is the checkpoint's\n(:attr:`~traitform_mcp.model_registry.VerifiedCheckpoint.producer`), ``execution`` the record of\nthe pass it ran under, and ``rationale`` why the assessment states the test settings it does.",
         "properties": {
           "assessment_id": {
             "title": "Assessment Id",
@@ -560,7 +560,7 @@
       },
       "Execution": {
         "additionalProperties": false,
-        "description": "One pass's complete execution record.\n\n``conf`` and ``density`` (objects per pixel, which ``derivations.detection_cap`` scales to a\nframe) are ``None`` for a checkpoint whose head is not a detector. ``masks`` is whether the\npass collects each detection's mask and ``mask_cut`` how they become rings (:class:`MaskCut`),\n``None`` for a pass collecting no mask and for one keeping its masks uncut (:attr:`uncut`).\nThe tiled fields are ``None`` for an untiled pass. A record stating a tile edge without an\noverlap, a conf without a density, or either reverse, refuses (``ValueError``) at\nconstruction. ``sources`` names, per field whose value can come from more than one place,\nwhere it came from, in :class:`~tcip_mcp.pipelines.slicing.TileGeometry`'s words\n(``explicit`` for a value the caller stated, ``derived`` for the checkpoint's own recorded\none, ``native_ratio``), or the derivation or fit that produced it, by name; ``postprocess`` is\nonly ever stated. ``rationale`` is why the caller stated what it did, ``None`` when it stated\nnothing. ``kind`` tells a pass's record from :class:`NoPass` (:data:`ProposalExecution`).",
+        "description": "One pass's complete execution record.\n\n``conf`` and ``density`` (objects per pixel, which ``derivations.detection_cap`` scales to a\nframe) are ``None`` for a checkpoint whose head is not a detector. ``masks`` is whether the\npass collects each detection's mask and ``mask_cut`` how they become rings (:class:`MaskCut`),\n``None`` for a pass collecting no mask and for one keeping its masks uncut (:attr:`uncut`).\nThe tiled fields are ``None`` for an untiled pass. A record stating a tile edge without an\noverlap, a conf without a density, or either reverse, refuses (``ValueError``) at\nconstruction. ``sources`` names, per field whose value can come from more than one place,\nwhere it came from, in :class:`~traitform_mcp.pipelines.slicing.TileGeometry`'s words\n(``explicit`` for a value the caller stated, ``derived`` for the checkpoint's own recorded\none, ``native_ratio``), or the derivation or fit that produced it, by name; ``postprocess`` is\nonly ever stated. ``rationale`` is why the caller stated what it did, ``None`` when it stated\nnothing. ``kind`` tells a pass's record from :class:`NoPass` (:data:`ProposalExecution`).",
         "properties": {
           "conf": {
             "anyOf": [
@@ -1063,7 +1063,7 @@
       },
       "RetainedFile": {
         "additionalProperties": false,
-        "description": "One reference ground truth, its digest when retained, and its copy.\n\nIt holds the label document's key or the file's path it was read at, its\n:func:`~tcip_mcp.pipelines.data.selection.ground_truth_digest` when retained, and its copy\nunder the assessment's ``reference/``.",
+        "description": "One reference ground truth, its digest when retained, and its copy.\n\nIt holds the label document's key or the file's path it was read at, its\n:func:`~traitform_mcp.pipelines.data.selection.ground_truth_digest` when retained, and its copy\nunder the assessment's ``reference/``.",
         "properties": {
           "copy": {
             "title": "Copy",
@@ -1121,7 +1121,7 @@
       },
       "Sample": {
         "additionalProperties": false,
-        "description": "One sample of a selection.\n\nIt records where its pixels are, where its ground truth is, what it is grouped with, and\nwhich side it landed on.\n\n``member`` is the name a membership record names this sample by, as its admission resolved it\n(:class:`~tcip_mcp.pipelines.data.label_queries.Admitted`). ``source`` is the image path, or\nthe ``.bandgroup`` manifest path standing in for a grouped capture, or the raster path when\nthe sample is a region of it. ``ground_truth`` is what answers for this sample: a per-image\nlabel document's key, or the path of a mask raster or a table. ``row_key`` names this\nsample's row inside a tabular ``ground_truth``, and is ``None`` when the whole file answers\nfor the sample.\n\n``extent`` is the whole source or the region of it a within-image draw assigned.\n``ground_truth_digest`` is the ground truth's\n:func:`ground_truth_digest` when it was read, and ``read`` what that one read answered: the\ndecoded label document, or the table row's value; ``None`` for a mask and for a sample no\nadmission of this act has read; ``stored`` is what the store answered for that read\n(``tcip_store.Versioned``).\n``image`` is the logical image this act resolved ``source`` to (a\n:class:`~tcip_mcp.pipelines.image_utils.BandGroupRef` for a grouped capture,\n:func:`~tcip_mcp.pipelines.data.label_queries.resolved`). None of the three is ever recorded\nor compared.",
+        "description": "One sample of a selection.\n\nIt records where its pixels are, where its ground truth is, what it is grouped with, and\nwhich side it landed on.\n\n``member`` is the name a membership record names this sample by, as its admission resolved it\n(:class:`~traitform_mcp.pipelines.data.label_queries.Admitted`). ``source`` is the image path,\nor the ``.bandgroup`` manifest path standing in for a grouped capture, or the raster path when\nthe sample is a region of it. ``ground_truth`` is what answers for this sample: a per-image\nlabel document's key, or the path of a mask raster or a table. ``row_key`` names this\nsample's row inside a tabular ``ground_truth``, and is ``None`` when the whole file answers\nfor the sample.\n\n``extent`` is the whole source or the region of it a within-image draw assigned.\n``ground_truth_digest`` is the ground truth's\n:func:`ground_truth_digest` when it was read, and ``read`` what that one read answered: the\ndecoded label document, or the table row's value; ``None`` for a mask and for a sample no\nadmission of this act has read; ``stored`` is what the store answered for that read\n(``traitform_store.Versioned``).\n``image`` is the logical image this act resolved ``source`` to (a\n:class:`~traitform_mcp.pipelines.image_utils.BandGroupRef` for a grouped capture,\n:func:`~traitform_mcp.pipelines.data.label_queries.resolved`). None of the three is ever\nrecorded or compared.",
         "properties": {
           "extent": {
             "$ref": "#/$defs/Extent"
@@ -1516,7 +1516,7 @@
       }
     ]
   },
-  "tcip_mcp.audit.AuditLine": {
+  "traitform_mcp.audit.AuditLine": {
     "$defs": {
       "JsonValue": {}
     },
@@ -1639,7 +1639,7 @@
     "title": "AuditLine",
     "type": "object"
   },
-  "tcip_mcp.buckets._BUCKET": {
+  "traitform_mcp.buckets._BUCKET": {
     "$defs": {
       "Attribute": {
         "additionalProperties": false,
@@ -1694,7 +1694,7 @@
       },
       "ClassScope": {
         "additionalProperties": false,
-        "description": "The class space a run's ground truth was admitted under.\n\n``subject`` is the object class a document admission read completion and targets for, and\n``attributes`` every attribute the registry declares for it, each an\n:class:`~tcip_mcp.subject_registry.Attribute` whose value ids are positions in its declared\norder: ``None`` until the registry is read, empty for a subject that declares none. A mask\nraster and a table row carry their own classes: the scope over them has every field\n``None``. An empty subject is ``None``.",
+        "description": "The class space a run's ground truth was admitted under.\n\n``subject`` is the object class a document admission read completion and targets for, and\n``attributes`` every attribute the registry declares for it, each an\n:class:`~traitform_mcp.subject_registry.Attribute` whose value ids are positions in its declared\norder: ``None`` until the registry is read, empty for a subject that declares none. A mask\nraster and a table row carry their own classes: the scope over them has every field\n``None``. An empty subject is ``None``.",
         "properties": {
           "attributes": {
             "anyOf": [
@@ -1728,7 +1728,7 @@
         "type": "object"
       },
       "Execution": {
-        "description": "One pass's complete execution record.\n\n``conf`` and ``density`` (objects per pixel, which ``derivations.detection_cap`` scales to a\nframe) are ``None`` for a checkpoint whose head is not a detector. ``masks`` is whether the\npass collects each detection's mask and ``mask_cut`` how they become rings (:class:`MaskCut`),\n``None`` for a pass collecting no mask and for one keeping its masks uncut (:attr:`uncut`).\nThe tiled fields are ``None`` for an untiled pass. A record stating a tile edge without an\noverlap, a conf without a density, or either reverse, refuses (``ValueError``) at\nconstruction. ``sources`` names, per field whose value can come from more than one place,\nwhere it came from, in :class:`~tcip_mcp.pipelines.slicing.TileGeometry`'s words\n(``explicit`` for a value the caller stated, ``derived`` for the checkpoint's own recorded\none, ``native_ratio``), or the derivation or fit that produced it, by name; ``postprocess`` is\nonly ever stated. ``rationale`` is why the caller stated what it did, ``None`` when it stated\nnothing. ``kind`` tells a pass's record from :class:`NoPass` (:data:`ProposalExecution`).",
+        "description": "One pass's complete execution record.\n\n``conf`` and ``density`` (objects per pixel, which ``derivations.detection_cap`` scales to a\nframe) are ``None`` for a checkpoint whose head is not a detector. ``masks`` is whether the\npass collects each detection's mask and ``mask_cut`` how they become rings (:class:`MaskCut`),\n``None`` for a pass collecting no mask and for one keeping its masks uncut (:attr:`uncut`).\nThe tiled fields are ``None`` for an untiled pass. A record stating a tile edge without an\noverlap, a conf without a density, or either reverse, refuses (``ValueError``) at\nconstruction. ``sources`` names, per field whose value can come from more than one place,\nwhere it came from, in :class:`~traitform_mcp.pipelines.slicing.TileGeometry`'s words\n(``explicit`` for a value the caller stated, ``derived`` for the checkpoint's own recorded\none, ``native_ratio``), or the derivation or fit that produced it, by name; ``postprocess`` is\nonly ever stated. ``rationale`` is why the caller stated what it did, ``None`` when it stated\nnothing. ``kind`` tells a pass's record from :class:`NoPass` (:data:`ProposalExecution`).",
         "properties": {
           "conf": {
             "anyOf": [
@@ -2074,7 +2074,7 @@
         "type": "object"
       }
     },
-    "description": "One published bucket, as its record states it.\n\n``root`` is the dataset root its source images belong to and ``name`` the name it was\npublished under. ``producer`` is a checkpoint's sha256 and origin\n(:attr:`~tcip_mcp.model_registry.VerifiedCheckpoint.producer`), or the engine or agent that\nproposed the documents (:class:`Proposed`), which no class scope decodes (``scope`` empty).\n``execution`` is the record of the pass that produced the documents, or, for a proposal, no\npass (:data:`~tcip_mcp.pipelines.execution.ProposalExecution`). ``documents`` maps each\ndocument's stem to the source file name it was predicted from, ``raster_path`` is the\nraster as stored against the project (:meth:`raster`), and ``published_at`` the instant its\npublication committed.",
+    "description": "One published bucket, as its record states it.\n\n``root`` is the dataset root its source images belong to and ``name`` the name it was\npublished under. ``producer`` is a checkpoint's sha256 and origin\n(:attr:`~traitform_mcp.model_registry.VerifiedCheckpoint.producer`), or the engine or agent that\nproposed the documents (:class:`Proposed`), which no class scope decodes (``scope`` empty).\n``execution`` is the record of the pass that produced the documents, or, for a proposal, no\npass (:data:`~traitform_mcp.pipelines.execution.ProposalExecution`). ``documents`` maps each\ndocument's stem to the source file name it was predicted from, ``raster_path`` is the\nraster as stored against the project (:meth:`raster`), and ``published_at`` the instant its\npublication committed.",
     "properties": {
       "assessment_id": {
         "anyOf": [
@@ -2177,7 +2177,7 @@
     "title": "Bucket",
     "type": "object"
   },
-  "tcip_mcp.dataset_layout.DatasetRecord": {
+  "traitform_mcp.dataset_layout.DatasetRecord": {
     "additionalProperties": false,
     "description": "A dataset's identity document, ``dataset.json``: its crop, its minted id, its fingerprint.\n\n``fingerprint`` is ``None`` for a dataset that yielded none when it was registered.",
     "properties": {
@@ -2211,7 +2211,7 @@
     "title": "DatasetRecord",
     "type": "object"
   },
-  "tcip_mcp.experiments.CancelRequest": {
+  "traitform_mcp.experiments.CancelRequest": {
     "additionalProperties": false,
     "description": "The first cancellation request of a run or sweep: the instant it was made.",
     "properties": {
@@ -2227,7 +2227,7 @@
     "title": "CancelRequest",
     "type": "object"
   },
-  "tcip_mcp.experiments.FinalStatus": {
+  "traitform_mcp.experiments.FinalStatus": {
     "$defs": {
       "RunCheckpoint": {
         "additionalProperties": false,
@@ -2298,7 +2298,7 @@
     "title": "FinalStatus",
     "type": "object"
   },
-  "tcip_mcp.experiments.MetricsRow": {
+  "traitform_mcp.experiments.MetricsRow": {
     "$defs": {
       "JsonValue": {}
     },
@@ -2336,7 +2336,7 @@
     "title": "MetricsRow",
     "type": "object"
   },
-  "tcip_mcp.experiments.RunRecord": {
+  "traitform_mcp.experiments.RunRecord": {
     "$defs": {
       "Attribute": {
         "additionalProperties": false,
@@ -2426,7 +2426,7 @@
       },
       "ClassScope": {
         "additionalProperties": false,
-        "description": "The class space a run's ground truth was admitted under.\n\n``subject`` is the object class a document admission read completion and targets for, and\n``attributes`` every attribute the registry declares for it, each an\n:class:`~tcip_mcp.subject_registry.Attribute` whose value ids are positions in its declared\norder: ``None`` until the registry is read, empty for a subject that declares none. A mask\nraster and a table row carry their own classes: the scope over them has every field\n``None``. An empty subject is ``None``.",
+        "description": "The class space a run's ground truth was admitted under.\n\n``subject`` is the object class a document admission read completion and targets for, and\n``attributes`` every attribute the registry declares for it, each an\n:class:`~traitform_mcp.subject_registry.Attribute` whose value ids are positions in its declared\norder: ``None`` until the registry is read, empty for a subject that declares none. A mask\nraster and a table row carry their own classes: the scope over them has every field\n``None``. An empty subject is ``None``.",
         "properties": {
           "attributes": {
             "anyOf": [
@@ -2844,17 +2844,6 @@
             "title": "Python",
             "type": "string"
           },
-          "tcip_git_commit": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tcip Git Commit"
-          },
           "timm": {
             "anyOf": [
               {
@@ -2887,11 +2876,22 @@
               }
             ],
             "title": "Torchvision"
+          },
+          "traitform_git_commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Traitform Git Commit"
           }
         },
         "required": [
           "python",
-          "tcip_git_commit",
+          "traitform_git_commit",
           "torch",
           "torchvision",
           "timm",
@@ -3334,7 +3334,7 @@
       },
       "Sample": {
         "additionalProperties": false,
-        "description": "One sample of a selection.\n\nIt records where its pixels are, where its ground truth is, what it is grouped with, and\nwhich side it landed on.\n\n``member`` is the name a membership record names this sample by, as its admission resolved it\n(:class:`~tcip_mcp.pipelines.data.label_queries.Admitted`). ``source`` is the image path, or\nthe ``.bandgroup`` manifest path standing in for a grouped capture, or the raster path when\nthe sample is a region of it. ``ground_truth`` is what answers for this sample: a per-image\nlabel document's key, or the path of a mask raster or a table. ``row_key`` names this\nsample's row inside a tabular ``ground_truth``, and is ``None`` when the whole file answers\nfor the sample.\n\n``extent`` is the whole source or the region of it a within-image draw assigned.\n``ground_truth_digest`` is the ground truth's\n:func:`ground_truth_digest` when it was read, and ``read`` what that one read answered: the\ndecoded label document, or the table row's value; ``None`` for a mask and for a sample no\nadmission of this act has read; ``stored`` is what the store answered for that read\n(``tcip_store.Versioned``).\n``image`` is the logical image this act resolved ``source`` to (a\n:class:`~tcip_mcp.pipelines.image_utils.BandGroupRef` for a grouped capture,\n:func:`~tcip_mcp.pipelines.data.label_queries.resolved`). None of the three is ever recorded\nor compared.",
+        "description": "One sample of a selection.\n\nIt records where its pixels are, where its ground truth is, what it is grouped with, and\nwhich side it landed on.\n\n``member`` is the name a membership record names this sample by, as its admission resolved it\n(:class:`~traitform_mcp.pipelines.data.label_queries.Admitted`). ``source`` is the image path,\nor the ``.bandgroup`` manifest path standing in for a grouped capture, or the raster path when\nthe sample is a region of it. ``ground_truth`` is what answers for this sample: a per-image\nlabel document's key, or the path of a mask raster or a table. ``row_key`` names this\nsample's row inside a tabular ``ground_truth``, and is ``None`` when the whole file answers\nfor the sample.\n\n``extent`` is the whole source or the region of it a within-image draw assigned.\n``ground_truth_digest`` is the ground truth's\n:func:`ground_truth_digest` when it was read, and ``read`` what that one read answered: the\ndecoded label document, or the table row's value; ``None`` for a mask and for a sample no\nadmission of this act has read; ``stored`` is what the store answered for that read\n(``traitform_store.Versioned``).\n``image`` is the logical image this act resolved ``source`` to (a\n:class:`~traitform_mcp.pipelines.image_utils.BandGroupRef` for a grouped capture,\n:func:`~traitform_mcp.pipelines.data.label_queries.resolved`). None of the three is ever\nrecorded or compared.",
         "properties": {
           "extent": {
             "$ref": "#/$defs/Extent"
@@ -4035,7 +4035,7 @@
     "title": "RunRecord",
     "type": "object"
   },
-  "tcip_mcp.experiments.SweepRecord": {
+  "traitform_mcp.experiments.SweepRecord": {
     "$defs": {
       "JsonValue": {},
       "SweepInput": {
@@ -4217,7 +4217,7 @@
     "title": "SweepRecord",
     "type": "object"
   },
-  "tcip_mcp.experiments._Launched": {
+  "traitform_mcp.experiments._Launched": {
     "description": "The run a ``launch_training`` audit line's arguments name.",
     "properties": {
       "experiment_id": {
@@ -4231,7 +4231,7 @@
     "title": "_Launched",
     "type": "object"
   },
-  "tcip_mcp.model_registry.CheckpointStamp": {
+  "traitform_mcp.model_registry.CheckpointStamp": {
     "$defs": {
       "DetectorGeometry": {
         "additionalProperties": false,
@@ -4383,7 +4383,7 @@
     "title": "CheckpointStamp",
     "type": "object"
   },
-  "tcip_mcp.model_registry.RegistryIndex": {
+  "traitform_mcp.model_registry.RegistryIndex": {
     "$defs": {
       "JsonValue": {},
       "Origin": {
@@ -4395,7 +4395,7 @@
       },
       "RegistryEntry": {
         "additionalProperties": false,
-        "description": "One checkpoint a project can load, under the name and tags it was registered with.\n\n``name`` is the run's id for a run's own entry and the registered name for a foreign one.\n``checkpoint_path`` is as stored (:func:`~tcip_mcp.registry_paths.checkpoint_registry_path_for`)\nand ``sha256`` the digest of its bytes. ``metrics`` are the ones its registration asserted: a\ncaller's for a foreign checkpoint, none for a run's own entry, whose metrics its checkpoint\ncarries (:func:`entry_facts`).",
+        "description": "One checkpoint a project can load, under the name and tags it was registered with.\n\n``name`` is the run's id for a run's own entry and the registered name for a foreign one.\n``checkpoint_path`` is as stored\n(:func:`~traitform_mcp.registry_paths.checkpoint_registry_path_for`) and ``sha256`` the digest\nof its bytes. ``metrics`` are the ones its registration asserted: a caller's for a foreign\ncheckpoint, none for a run's own entry, whose metrics its checkpoint carries\n(:func:`entry_facts`).",
         "properties": {
           "checkpoint_path": {
             "title": "Checkpoint Path",
@@ -4462,7 +4462,7 @@
     "title": "RegistryIndex",
     "type": "object"
   },
-  "tcip_mcp.pipelines.data.band_groups.BandGroupManifest": {
+  "traitform_mcp.pipelines.data.band_groups.BandGroupManifest": {
     "$defs": {
       "JsonValue": {}
     },
@@ -4515,7 +4515,7 @@
     "title": "BandGroupManifest",
     "type": "object"
   },
-  "tcip_mcp.pipelines.data.selection._SELECTION": {
+  "traitform_mcp.pipelines.data.selection._SELECTION": {
     "$defs": {
       "Attribute": {
         "additionalProperties": false,
@@ -4553,7 +4553,7 @@
       },
       "ClassScope": {
         "additionalProperties": false,
-        "description": "The class space a run's ground truth was admitted under.\n\n``subject`` is the object class a document admission read completion and targets for, and\n``attributes`` every attribute the registry declares for it, each an\n:class:`~tcip_mcp.subject_registry.Attribute` whose value ids are positions in its declared\norder: ``None`` until the registry is read, empty for a subject that declares none. A mask\nraster and a table row carry their own classes: the scope over them has every field\n``None``. An empty subject is ``None``.",
+        "description": "The class space a run's ground truth was admitted under.\n\n``subject`` is the object class a document admission read completion and targets for, and\n``attributes`` every attribute the registry declares for it, each an\n:class:`~traitform_mcp.subject_registry.Attribute` whose value ids are positions in its declared\norder: ``None`` until the registry is read, empty for a subject that declares none. A mask\nraster and a table row carry their own classes: the scope over them has every field\n``None``. An empty subject is ``None``.",
         "properties": {
           "attributes": {
             "anyOf": [
@@ -4631,7 +4631,7 @@
         "type": "object"
       },
       "Sample": {
-        "description": "One sample of a selection.\n\nIt records where its pixels are, where its ground truth is, what it is grouped with, and\nwhich side it landed on.\n\n``member`` is the name a membership record names this sample by, as its admission resolved it\n(:class:`~tcip_mcp.pipelines.data.label_queries.Admitted`). ``source`` is the image path, or\nthe ``.bandgroup`` manifest path standing in for a grouped capture, or the raster path when\nthe sample is a region of it. ``ground_truth`` is what answers for this sample: a per-image\nlabel document's key, or the path of a mask raster or a table. ``row_key`` names this\nsample's row inside a tabular ``ground_truth``, and is ``None`` when the whole file answers\nfor the sample.\n\n``extent`` is the whole source or the region of it a within-image draw assigned.\n``ground_truth_digest`` is the ground truth's\n:func:`ground_truth_digest` when it was read, and ``read`` what that one read answered: the\ndecoded label document, or the table row's value; ``None`` for a mask and for a sample no\nadmission of this act has read; ``stored`` is what the store answered for that read\n(``tcip_store.Versioned``).\n``image`` is the logical image this act resolved ``source`` to (a\n:class:`~tcip_mcp.pipelines.image_utils.BandGroupRef` for a grouped capture,\n:func:`~tcip_mcp.pipelines.data.label_queries.resolved`). None of the three is ever recorded\nor compared.",
+        "description": "One sample of a selection.\n\nIt records where its pixels are, where its ground truth is, what it is grouped with, and\nwhich side it landed on.\n\n``member`` is the name a membership record names this sample by, as its admission resolved it\n(:class:`~traitform_mcp.pipelines.data.label_queries.Admitted`). ``source`` is the image path,\nor the ``.bandgroup`` manifest path standing in for a grouped capture, or the raster path when\nthe sample is a region of it. ``ground_truth`` is what answers for this sample: a per-image\nlabel document's key, or the path of a mask raster or a table. ``row_key`` names this\nsample's row inside a tabular ``ground_truth``, and is ``None`` when the whole file answers\nfor the sample.\n\n``extent`` is the whole source or the region of it a within-image draw assigned.\n``ground_truth_digest`` is the ground truth's\n:func:`ground_truth_digest` when it was read, and ``read`` what that one read answered: the\ndecoded label document, or the table row's value; ``None`` for a mask and for a sample no\nadmission of this act has read; ``stored`` is what the store answered for that read\n(``traitform_store.Versioned``).\n``image`` is the logical image this act resolved ``source`` to (a\n:class:`~traitform_mcp.pipelines.image_utils.BandGroupRef` for a grouped capture,\n:func:`~traitform_mcp.pipelines.data.label_queries.resolved`). None of the three is ever\nrecorded or compared.",
         "properties": {
           "extent": {
             "$ref": "#/$defs/Extent"
@@ -4833,7 +4833,7 @@
     "title": "Selection",
     "type": "object"
   },
-  "tcip_mcp.pipelines.data.selection._STORED_GROUND_TRUTH": {
+  "traitform_mcp.pipelines.data.selection._STORED_GROUND_TRUTH": {
     "$defs": {
       "StoredLabelKey": {
         "description": "A label document's key as a record stores it.",
@@ -4869,7 +4869,7 @@
       }
     ]
   },
-  "tcip_mcp.pipelines.delivery_events_schema.Acknowledgment": {
+  "traitform_mcp.pipelines.delivery_events_schema.Acknowledgment": {
     "additionalProperties": false,
     "description": "The breeder's recorded act of shipping one unvalidated result.\n\nIt holds its id, who did it and why (both required non-empty; a blank one refuses,\n``ValueError``), the digest of the result it was given for, and when it was recorded.",
     "properties": {
@@ -4907,7 +4907,7 @@
     "title": "Acknowledgment",
     "type": "object"
   },
-  "tcip_mcp.pipelines.delivery_events_schema.DeliveryEventRecord": {
+  "traitform_mcp.pipelines.delivery_events_schema.DeliveryEventRecord": {
     "$defs": {
       "Acknowledgment": {
         "additionalProperties": false,
@@ -4987,7 +4987,7 @@
       },
       "CanopySegmentDisclosure": {
         "additionalProperties": false,
-        "description": "The ``plant_mapping`` of an orthomosaic delivery's canopy-segment regime.\n\nNames the plant registry and the raster identity, plus the canopy document this delivery read\nits boundaries from, the resolved segment-to-plant ties, the position error in meters the ties\nwere held to, and the registry plants attribution excluded, by name and by reason: outside the\nraster's frame, inside no segment, within the position error of its segment's boundary, or\ninside a segment whose own detection was ambiguous\n(:data:`~tcip_mcp.pipelines.postprocessing.segment_attribution.SegmentAssignment`'s\n``\"overlapping_segments\"`` source). Every key is required.",
+        "description": "The ``plant_mapping`` of an orthomosaic delivery's canopy-segment regime.\n\nNames the plant registry and the raster identity, plus the canopy document this delivery read\nits boundaries from, the resolved segment-to-plant ties, the position error in meters the ties\nwere held to, and the registry plants attribution excluded, by name and by reason: outside the\nraster's frame, inside no segment, within the position error of its segment's boundary, or\ninside a segment whose own detection was ambiguous\n(:data:`~traitform_mcp.pipelines.postprocessing.segment_attribution.SegmentAssignment`'s\n``\"overlapping_segments\"`` source). Every key is required.",
         "properties": {
           "canopy_segments": {
             "$ref": "#/$defs/CanopySegmentsDocument"
@@ -5492,7 +5492,7 @@
       },
       "SegmentTieDisclosure": {
         "additionalProperties": false,
-        "description": "One resolved segment-to-plant tie: the attribution claim itself, and its derived margin.\n\nThe margin\n(:class:`~tcip_mcp.pipelines.postprocessing.segment_attribution.TiedSegment.clearance_m``) is\nwhat a displaced registry position would have to exceed to leave this segment.",
+        "description": "One resolved segment-to-plant tie: the attribution claim itself, and its derived margin.\n\nThe margin\n(:class:`~traitform_mcp.pipelines.postprocessing.segment_attribution.TiedSegment.clearance_m``)\nis what a displaced registry position would have to exceed to leave this segment.",
         "properties": {
           "clearance_m": {
             "title": "Clearance M",
@@ -5720,7 +5720,7 @@
       }
     },
     "additionalProperties": false,
-    "description": "The stored per-delivery record.\n\nIt holds the trait revision it shipped under (its\n:class:`~tcip_mcp.pipelines.schemas.TraitRevisionRef` fields), what shipped and of which kind,\nfrom which producer, what the gate found per bucket and for the physical-scale assessment the\ndelivery named (:data:`ScaleRead`, ``None`` when it named none), and how it shipped\n(:data:`Shipped`).",
+    "description": "The stored per-delivery record.\n\nIt holds the trait revision it shipped under (its\n:class:`~traitform_mcp.pipelines.schemas.TraitRevisionRef` fields), what shipped and of which\nkind, from which producer, what the gate found per bucket and for the physical-scale assessment\nthe delivery named (:data:`ScaleRead`, ``None`` when it named none), and how it shipped\n(:data:`Shipped`).",
     "properties": {
       "buckets": {
         "items": {
@@ -5820,11 +5820,11 @@
     "title": "DeliveryEventRecord",
     "type": "object"
   },
-  "tcip_mcp.pipelines.inference.generic_predictor.SliceBatch": {
+  "traitform_mcp.pipelines.inference.generic_predictor.SliceBatch": {
     "$defs": {
       "Detection": {
         "additionalProperties": false,
-        "description": "One detection in full-frame pixels.\n\nIt holds its xyxy ``box``, ``score``, 1-indexed ``label``, ``attributes`` (one value id per\nattribute the checkpoint's recorded dimensions declare, none where they declare none) and\n``mask``, its flat ``[x0, y0, x1, y1, ...]`` polygons or ``None``. A pass's detection carries\n``None`` under an execution cutting no mask and an empty list for a cut mask that binarized\nto nothing; a raster pass's progress row\n(:class:`~tcip_mcp.pipelines.inference.generic_predictor.SliceBatch`) carries ``None`` for\nboth.",
+        "description": "One detection in full-frame pixels.\n\nIt holds its xyxy ``box``, ``score``, 1-indexed ``label``, ``attributes`` (one value id per\nattribute the checkpoint's recorded dimensions declare, none where they declare none) and\n``mask``, its flat ``[x0, y0, x1, y1, ...]`` polygons or ``None``. A pass's detection carries\n``None`` under an execution cutting no mask and an empty list for a cut mask that binarized\nto nothing; a raster pass's progress row\n(:class:`~traitform_mcp.pipelines.inference.generic_predictor.SliceBatch`) carries ``None`` for\nboth.",
         "properties": {
           "attributes": {
             "items": {
@@ -5891,7 +5891,7 @@
       }
     },
     "additionalProperties": false,
-    "description": "Lattice slices a sliced pass predicted, with their shifted predictions.\n\n``slices`` are ``(x0, y0, x1, y1)`` (:func:`~tcip_mcp.pipelines.slicing.slice_lattice`) and\n``predictions`` their full-frame detections\n(:func:`~tcip_mcp.pipelines.slicing.prediction_rows`): one tile batch's, or every recorded\nbatch's together as an interrupted pass's prior.",
+    "description": "Lattice slices a sliced pass predicted, with their shifted predictions.\n\n``slices`` are ``(x0, y0, x1, y1)`` (:func:`~traitform_mcp.pipelines.slicing.slice_lattice`) and\n``predictions`` their full-frame detections\n(:func:`~traitform_mcp.pipelines.slicing.prediction_rows`): one tile batch's, or every recorded\nbatch's together as an interrupted pass's prior.",
     "properties": {
       "predictions": {
         "items": {
@@ -5931,7 +5931,7 @@
     "title": "SliceBatch",
     "type": "object"
   },
-  "tcip_mcp.pipelines.postprocessing.plant_mapping._MAPPING_RECORD": {
+  "traitform_mcp.pipelines.postprocessing.plant_mapping._MAPPING_RECORD": {
     "$defs": {
       "Assignment": {
         "additionalProperties": false,
@@ -6087,7 +6087,7 @@
       }
     },
     "additionalProperties": false,
-    "description": "One build's provenance plus its per-date assignments: the whole persisted record, in memory.\n\n``dataset_id`` is the dataset identity record's minted id; ``dataset_root`` is spelled\nagainst the owning project by :func:`~tcip_mcp.registry_paths.stored_path`.\n``capture_digests`` is the identity of the captures each date was built from\n(:func:`capture_digests`, one entry per stem), and ``match_radius`` the radius each date's\npositioned captures were matched within (:func:`date_match_radius`): every date the build\nwalked when one was stated, and a date with no positioned capture has no derived one.",
+    "description": "One build's provenance plus its per-date assignments: the whole persisted record, in memory.\n\n``dataset_id`` is the dataset identity record's minted id; ``dataset_root`` is spelled\nagainst the owning project by :func:`~traitform_mcp.registry_paths.stored_path`.\n``capture_digests`` is the identity of the captures each date was built from\n(:func:`capture_digests`, one entry per stem), and ``match_radius`` the radius each date's\npositioned captures were matched within (:func:`date_match_radius`): every date the build\nwalked when one was stated, and a date with no positioned capture has no derived one.",
     "properties": {
       "assignments": {
         "additionalProperties": {
@@ -6194,7 +6194,7 @@
     "title": "MappingBuild",
     "type": "object"
   },
-  "tcip_mcp.pipelines.postprocessing.plant_mapping._MappingBuilt": {
+  "traitform_mcp.pipelines.postprocessing.plant_mapping._MappingBuilt": {
     "description": "The mapping a ``plant_mapping_built`` audit line's arguments name.",
     "properties": {
       "name": {
@@ -6213,7 +6213,7 @@
     "title": "_MappingBuilt",
     "type": "object"
   },
-  "tcip_mcp.pipelines.postprocessing.plant_mapping._PLANT_REGISTRY": {
+  "traitform_mcp.pipelines.postprocessing.plant_mapping._PLANT_REGISTRY": {
     "$defs": {
       "RegistryCsv": {
         "additionalProperties": false,
@@ -6290,7 +6290,7 @@
     "title": "PlantRegistry",
     "type": "object"
   },
-  "tcip_mcp.pipelines.schemas.EvaluationSpec": {
+  "traitform_mcp.pipelines.schemas.EvaluationSpec": {
     "$defs": {
       "MaskCut": {
         "additionalProperties": false,
@@ -6438,7 +6438,7 @@
     "title": "EvaluationSpec",
     "type": "object"
   },
-  "tcip_mcp.pipelines.schemas.TrainConfigSchema": {
+  "traitform_mcp.pipelines.schemas.TrainConfigSchema": {
     "$defs": {
       "Attribute": {
         "additionalProperties": false,
@@ -6519,7 +6519,7 @@
       },
       "ClassScope": {
         "additionalProperties": false,
-        "description": "The class space a run's ground truth was admitted under.\n\n``subject`` is the object class a document admission read completion and targets for, and\n``attributes`` every attribute the registry declares for it, each an\n:class:`~tcip_mcp.subject_registry.Attribute` whose value ids are positions in its declared\norder: ``None`` until the registry is read, empty for a subject that declares none. A mask\nraster and a table row carry their own classes: the scope over them has every field\n``None``. An empty subject is ``None``.",
+        "description": "The class space a run's ground truth was admitted under.\n\n``subject`` is the object class a document admission read completion and targets for, and\n``attributes`` every attribute the registry declares for it, each an\n:class:`~traitform_mcp.subject_registry.Attribute` whose value ids are positions in its declared\norder: ``None`` until the registry is read, empty for a subject that declares none. A mask\nraster and a table row carry their own classes: the scope over them has every field\n``None``. An empty subject is ``None``.",
         "properties": {
           "attributes": {
             "anyOf": [
@@ -7964,7 +7964,7 @@
     "title": "TrainConfigSchema",
     "type": "object"
   },
-  "tcip_mcp.pipelines.training.lr_range.LrRangeResult": {
+  "traitform_mcp.pipelines.training.lr_range.LrRangeResult": {
     "$defs": {
       "RangeStop": {
         "additionalProperties": false,
@@ -8032,7 +8032,7 @@
     "title": "LrRangeResult",
     "type": "object"
   },
-  "tcip_mcp.project_record.ProjectRecord": {
+  "traitform_mcp.project_record.ProjectRecord": {
     "$defs": {
       "CaptureInvariances": {
         "additionalProperties": false,
@@ -8116,7 +8116,7 @@
     "title": "ProjectRecord",
     "type": "object"
   },
-  "tcip_mcp.subject_registry._REGISTRY": {
+  "traitform_mcp.subject_registry._REGISTRY": {
     "$defs": {
       "ByName_Attribute_": {
         "additionalProperties": {
@@ -8190,11 +8190,11 @@
     "title": "SubjectRegistry",
     "type": "object"
   },
-  "tcip_mcp.tools.inference_tools.RasterPassIdentity": {
+  "traitform_mcp.tools.inference_tools.RasterPassIdentity": {
     "$defs": {
       "Execution": {
         "additionalProperties": false,
-        "description": "One pass's complete execution record.\n\n``conf`` and ``density`` (objects per pixel, which ``derivations.detection_cap`` scales to a\nframe) are ``None`` for a checkpoint whose head is not a detector. ``masks`` is whether the\npass collects each detection's mask and ``mask_cut`` how they become rings (:class:`MaskCut`),\n``None`` for a pass collecting no mask and for one keeping its masks uncut (:attr:`uncut`).\nThe tiled fields are ``None`` for an untiled pass. A record stating a tile edge without an\noverlap, a conf without a density, or either reverse, refuses (``ValueError``) at\nconstruction. ``sources`` names, per field whose value can come from more than one place,\nwhere it came from, in :class:`~tcip_mcp.pipelines.slicing.TileGeometry`'s words\n(``explicit`` for a value the caller stated, ``derived`` for the checkpoint's own recorded\none, ``native_ratio``), or the derivation or fit that produced it, by name; ``postprocess`` is\nonly ever stated. ``rationale`` is why the caller stated what it did, ``None`` when it stated\nnothing. ``kind`` tells a pass's record from :class:`NoPass` (:data:`ProposalExecution`).",
+        "description": "One pass's complete execution record.\n\n``conf`` and ``density`` (objects per pixel, which ``derivations.detection_cap`` scales to a\nframe) are ``None`` for a checkpoint whose head is not a detector. ``masks`` is whether the\npass collects each detection's mask and ``mask_cut`` how they become rings (:class:`MaskCut`),\n``None`` for a pass collecting no mask and for one keeping its masks uncut (:attr:`uncut`).\nThe tiled fields are ``None`` for an untiled pass. A record stating a tile edge without an\noverlap, a conf without a density, or either reverse, refuses (``ValueError``) at\nconstruction. ``sources`` names, per field whose value can come from more than one place,\nwhere it came from, in :class:`~traitform_mcp.pipelines.slicing.TileGeometry`'s words\n(``explicit`` for a value the caller stated, ``derived`` for the checkpoint's own recorded\none, ``native_ratio``), or the derivation or fit that produced it, by name; ``postprocess`` is\nonly ever stated. ``rationale`` is why the caller stated what it did, ``None`` when it stated\nnothing. ``kind`` tells a pass's record from :class:`NoPass` (:data:`ProposalExecution`).",
         "properties": {
           "conf": {
             "anyOf": [
@@ -8527,7 +8527,7 @@
     "title": "RasterPassIdentity",
     "type": "object"
   },
-  "tcip_mcp.tools.ingest_tools.LabelExport": {
+  "traitform_mcp.tools.ingest_tools.LabelExport": {
     "$defs": {
       "ByName_Attribute_": {
         "additionalProperties": {
@@ -8751,7 +8751,7 @@
     "title": "LabelExport",
     "type": "object"
   },
-  "tcip_mcp.tools.meta_tools.FrictionReport": {
+  "traitform_mcp.tools.meta_tools.FrictionReport": {
     "$defs": {
       "JsonValue": {}
     },
@@ -8802,7 +8802,7 @@
     "title": "FrictionReport",
     "type": "object"
   },
-  "tcip_mcp.tools.meta_tools.Retrospective": {
+  "traitform_mcp.tools.meta_tools.Retrospective": {
     "additionalProperties": false,
     "description": "One retrospective as :func:`write_retrospective` records it, each section as written.",
     "properties": {
@@ -8858,7 +8858,7 @@
     "title": "Retrospective",
     "type": "object"
   },
-  "tcip_mcp.tools.project_tools.LastRetrospective": {
+  "traitform_mcp.tools.project_tools.LastRetrospective": {
     "description": "The last retrospective a project's log records: its ``project_id`` and when it landed.",
     "properties": {
       "modified_at": {
@@ -8878,7 +8878,7 @@
     "title": "LastRetrospective",
     "type": "object"
   },
-  "tcip_mcp.tools.project_tools._DATASET_REGISTRY": {
+  "traitform_mcp.tools.project_tools._DATASET_REGISTRY": {
     "$defs": {
       "DatasetEntry": {
         "additionalProperties": false,
@@ -8907,11 +8907,11 @@
     },
     "type": "array"
   },
-  "tcip_mcp.tools.proposal_tools.ProposalStaging": {
+  "traitform_mcp.tools.proposal_tools.ProposalStaging": {
     "$defs": {
       "Execution": {
         "additionalProperties": false,
-        "description": "One pass's complete execution record.\n\n``conf`` and ``density`` (objects per pixel, which ``derivations.detection_cap`` scales to a\nframe) are ``None`` for a checkpoint whose head is not a detector. ``masks`` is whether the\npass collects each detection's mask and ``mask_cut`` how they become rings (:class:`MaskCut`),\n``None`` for a pass collecting no mask and for one keeping its masks uncut (:attr:`uncut`).\nThe tiled fields are ``None`` for an untiled pass. A record stating a tile edge without an\noverlap, a conf without a density, or either reverse, refuses (``ValueError``) at\nconstruction. ``sources`` names, per field whose value can come from more than one place,\nwhere it came from, in :class:`~tcip_mcp.pipelines.slicing.TileGeometry`'s words\n(``explicit`` for a value the caller stated, ``derived`` for the checkpoint's own recorded\none, ``native_ratio``), or the derivation or fit that produced it, by name; ``postprocess`` is\nonly ever stated. ``rationale`` is why the caller stated what it did, ``None`` when it stated\nnothing. ``kind`` tells a pass's record from :class:`NoPass` (:data:`ProposalExecution`).",
+        "description": "One pass's complete execution record.\n\n``conf`` and ``density`` (objects per pixel, which ``derivations.detection_cap`` scales to a\nframe) are ``None`` for a checkpoint whose head is not a detector. ``masks`` is whether the\npass collects each detection's mask and ``mask_cut`` how they become rings (:class:`MaskCut`),\n``None`` for a pass collecting no mask and for one keeping its masks uncut (:attr:`uncut`).\nThe tiled fields are ``None`` for an untiled pass. A record stating a tile edge without an\noverlap, a conf without a density, or either reverse, refuses (``ValueError``) at\nconstruction. ``sources`` names, per field whose value can come from more than one place,\nwhere it came from, in :class:`~traitform_mcp.pipelines.slicing.TileGeometry`'s words\n(``explicit`` for a value the caller stated, ``derived`` for the checkpoint's own recorded\none, ``native_ratio``), or the derivation or fit that produced it, by name; ``postprocess`` is\nonly ever stated. ``rationale`` is why the caller stated what it did, ``None`` when it stated\nnothing. ``kind`` tells a pass's record from :class:`NoPass` (:data:`ProposalExecution`).",
         "properties": {
           "conf": {
             "anyOf": [
@@ -9109,7 +9109,7 @@
         "additionalProperties": {
           "$ref": "#/$defs/JsonValue"
         },
-        "description": "One engine candidate in the neutral schema, coordinates in the source image's frame.\n\n``rings`` is a :class:`~tcip_annotation.Polygon`'s, refused as that polygon refuses it, or\n``None`` for a candidate whose geometry is its ``bbox``. The engine's other keys (its\n``engine_meta`` signals) are kept as given, each a JSON value.",
+        "description": "One engine candidate in the neutral schema, coordinates in the source image's frame.\n\n``rings`` is a :class:`~traitform_annotation.Polygon`'s, refused as that polygon refuses it, or\n``None`` for a candidate whose geometry is its ``bbox``. The engine's other keys (its\n``engine_meta`` signals) are kept as given, each a JSON value.",
         "properties": {
           "area": {
             "title": "Area",
@@ -9312,7 +9312,7 @@
     "title": "ProposalStaging",
     "type": "object"
   },
-  "tcip_mcp.traits.TraitRecord": {
+  "traitform_mcp.traits.TraitRecord": {
     "$defs": {
       "Confirmed": {
         "additionalProperties": false,
@@ -9852,7 +9852,7 @@
     "title": "TraitRecord",
     "type": "object"
   },
-  "tcip_mcp.web_client.CanvasGeometry": {
+  "traitform_mcp.web_client.CanvasGeometry": {
     "$defs": {
       "CanvasBox": {
         "additionalProperties": false,
@@ -10383,7 +10383,7 @@
     "title": "CanvasGeometry",
     "type": "object"
   },
-  "tcip_mcp.web_client.CanvasMeta": {
+  "traitform_mcp.web_client.CanvasMeta": {
     "$defs": {
       "CanvasClass": {
         "additionalProperties": false,
@@ -10541,7 +10541,7 @@
     "title": "CanvasMeta",
     "type": "object"
   },
-  "tcip_mcp.web_client._PersistedGuiState": {
+  "traitform_mcp.web_client._PersistedGuiState": {
     "$defs": {
       "DatasetChoice": {
         "additionalProperties": false,
@@ -10620,7 +10620,7 @@
       }
     },
     "additionalProperties": false,
-    "description": "The GUI snapshot's whole shape: :class:`GuiState` with its dataset held as the choice.\n\nThe choice's ``dataset_root`` is spelled by :func:`tcip_mcp.registry_paths.stored_path`\nagainst the project.",
+    "description": "The GUI snapshot's whole shape: :class:`GuiState` with its dataset held as the choice.\n\nThe choice's ``dataset_root`` is spelled by :func:`traitform_mcp.registry_paths.stored_path`\nagainst the project.",
     "properties": {
       "active_subject": {
         "anyOf": [
@@ -10678,7 +10678,7 @@
     "title": "_PersistedGuiState",
     "type": "object"
   },
-  "tcip_web.routes.sessions.AnnotationStats": {
+  "traitform_web.routes.sessions.AnnotationStats": {
     "$defs": {
       "EndedSession": {
         "description": "A session an end marked, at the instant its ``session_ended`` line stamps.",
@@ -10822,7 +10822,7 @@
     "title": "AnnotationStats",
     "type": "object"
   },
-  "tcip_web.routes.terminal.SessionStartReported": {
+  "traitform_web.routes.terminal.SessionStartReported": {
     "description": "What an ``agent_terminal_reported`` line records: a session start report and its session.",
     "properties": {
       "conversation": {
@@ -10866,7 +10866,7 @@
     "title": "SessionStartReported",
     "type": "object"
   },
-  "tcip_web.routes.terminal.TerminalEnded": {
+  "traitform_web.routes.terminal.TerminalEnded": {
     "description": "What an ``agent_terminal_ended`` line records about the session it ends.\n\nBeside the :class:`TerminalEnd` an end answers, it holds the session, why it ended in words\nfor the person and its :data:`HandOff`.",
     "properties": {
       "cause": {
@@ -10903,10 +10903,10 @@
     "title": "TerminalEnded",
     "type": "object"
   },
-  "tcip_web.routes.terminal.TerminalLaunch": {
+  "traitform_web.routes.terminal.TerminalLaunch": {
     "$defs": {
       "LaunchedProgram": {
-        "description": "What a launch ran: its provider row, argv, version, confinement, preparation and resume.\n\nIt carries the provider row's id, the rendered argv, the version its executable (the first\nelement) declares, what the row states its harness's own enforcement restricts and leaves\nopen (``None`` for a ``TCIP_TERMINAL_CMD`` override, which runs no row's arguments), the\nsteps the row's preparation took before the launch, empty when it has none, and the\nconversation it resumed and the session that was in it, or why it resumed none.",
+        "description": "What a launch ran: its provider row, argv, version, confinement, preparation and resume.\n\nIt carries the provider row's id, the rendered argv, the version its executable (the first\nelement) declares, what the row states its harness's own enforcement restricts and leaves\nopen (``None`` for a ``TRAITFORM_TERMINAL_CMD`` override, which runs no row's arguments), the\nsteps the row's preparation took before the launch, empty when it has none, and the\nconversation it resumed and the session that was in it, or why it resumed none.",
         "properties": {
           "argv": {
             "items": {

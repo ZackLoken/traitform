@@ -4,9 +4,9 @@ Run as ``python tests/_store_worker.py <command> ...`` it executes one command a
 imported, it provides the store names its commands write under.
 
 Two weakened variants are each selected by its own environment variable:
-``TCIP_STORE_CONTRACT_IGNORES_EXPECT=1`` swaps in a backend that never compares ``expect``, and
-``TCIP_STORE_CONTRACT_COMMITS_EACH_WRITE=1`` makes :class:`PausingCommitBackend` commit each write
-of a transaction on its own.
+``TRAITFORM_STORE_CONTRACT_IGNORES_EXPECT=1`` swaps in a backend that never compares ``expect``, and
+``TRAITFORM_STORE_CONTRACT_COMMITS_EACH_WRITE=1`` makes :class:`PausingCommitBackend` commit each
+write of a transaction on its own.
 """
 
 from __future__ import annotations
@@ -18,8 +18,8 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import tcip_store as ts
-from tcip_store.sqlite_backend import SqliteBackend
+import traitform_store as ts
+from traitform_store.sqlite_backend import SqliteBackend
 
 if TYPE_CHECKING:
     import sqlite3
@@ -61,8 +61,8 @@ class PausingCommitBackend(SqliteBackend):
     """A ``SqliteBackend`` that pauses after its first write.
 
     After its first ``_put`` it writes ``pause_marker`` and sleeps ``pause_s`` seconds. With
-    ``TCIP_STORE_CONTRACT_COMMITS_EACH_WRITE=1`` each ``_put`` is followed by a commit and a new
-    ``begin immediate``.
+    ``TRAITFORM_STORE_CONTRACT_COMMITS_EACH_WRITE=1`` each ``_put`` is followed by a commit and a
+    new ``begin immediate``.
     """
 
     def __init__(
@@ -75,7 +75,10 @@ class PausingCommitBackend(SqliteBackend):
 
     def _put(self, conn: sqlite3.Connection, key: ts.Key, data: bytes) -> None:
         super()._put(conn, key, data)
-        if os.environ.get("TCIP_STORE_CONTRACT_COMMITS_EACH_WRITE") == "1":
+        if (
+            os.environ.get("TRAITFORM_STORE_CONTRACT_COMMITS_EACH_WRITE")
+            == "1"
+        ):
             conn.execute("commit")
             conn.execute("begin immediate")
         if not self._paused:
@@ -87,9 +90,10 @@ class PausingCommitBackend(SqliteBackend):
 def make_backend(**kwargs: float) -> SqliteBackend:
     """Return an ``IgnoredExpectBackend`` when the environment asks, else a ``SqliteBackend``.
 
-    The environment asks with ``TCIP_STORE_CONTRACT_IGNORES_EXPECT=1``; ``kwargs`` are passed on.
+    The environment asks with ``TRAITFORM_STORE_CONTRACT_IGNORES_EXPECT=1``; ``kwargs`` are passed
+    on.
     """
-    if os.environ.get("TCIP_STORE_CONTRACT_IGNORES_EXPECT") == "1":
+    if os.environ.get("TRAITFORM_STORE_CONTRACT_IGNORES_EXPECT") == "1":
         return IgnoredExpectBackend(**kwargs)
     return SqliteBackend(**kwargs)
 

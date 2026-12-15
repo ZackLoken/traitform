@@ -11,14 +11,17 @@ from typing import TYPE_CHECKING, NoReturn
 
 import pytest
 
-from tcip_annotation.format_io import coco_categories, parse_coco_annotations
-from tcip_annotation.state import RING_MIN_POINTS, Polygon
 from tests._training_values import VERTEX_SPACING
+from traitform_annotation.format_io import (
+    coco_categories,
+    parse_coco_annotations,
+)
+from traitform_annotation.state import RING_MIN_POINTS, Polygon
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from tcip_annotation.state import Annotation
+    from traitform_annotation.state import Annotation
 
 
 def _no_run_length(segmentation: dict) -> NoReturn:
@@ -301,7 +304,7 @@ def test_the_coco_reader_admits_a_byte_order_marked_document(
     tmp_path: Path,
 ) -> None:
     """The COCO reader reads both records of a document opening with a UTF-8 byte-order mark."""
-    from tcip_mcp.pipelines.data.coco_import import _read_coco
+    from traitform_mcp.pipelines.data.coco_import import _read_coco
 
     coco = _sample_coco_detect()
     path = tmp_path / "annotations.json"

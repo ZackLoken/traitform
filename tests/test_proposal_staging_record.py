@@ -6,7 +6,7 @@ the content identity of the pixels the engine ran on.
 ``propose_annotations`` writes the record and answers its ``staging_id``; ``stage_proposals``
 reads back the run that id names and refuses when the image does not match the identity that run
 recorded. Both tools run over a stub engine installed at
-``tcip_mcp.pipelines.proposal.resolve_proposer`` or named as a dotted ``module:factory``.
+``traitform_mcp.pipelines.proposal.resolve_proposer`` or named as a dotted ``module:factory``.
 """
 
 from __future__ import annotations
@@ -17,7 +17,6 @@ from typing import TYPE_CHECKING, NoReturn
 import numpy as np
 import pytest
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import (
     dataset_registered,
@@ -26,14 +25,15 @@ from tests._producer_fixtures import (
     write_image,
 )
 from tests.proposal_stub import STUB_ENGINE
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from tcip_mcp.pipelines.raster_source import RasterSource
-    from tcip_mcp.tools.vision_tools import DisplayRead
-    from tcip_mcp.workspace import BoundProject
-    from tcip_store import Key
+    from traitform_mcp.pipelines.raster_source import RasterSource
+    from traitform_mcp.tools.vision_tools import DisplayRead
+    from traitform_mcp.workspace import BoundProject
+    from traitform_store import Key
 
 
 @pytest.fixture(autouse=True)
@@ -61,14 +61,14 @@ def _make_image(path: Path, fill: tuple[int, int, int] = (50, 50, 50)) -> None:
 
 def _staged(root: Path, bucket: str, stem: str) -> Key:
     """Return the key of ``stem``'s document in the staged bucket ``bucket`` under ``root``."""
-    from tcip_mcp.dataset_layout import prediction_key
+    from traitform_mcp.dataset_layout import prediction_key
 
     return prediction_key(root, bucket, stem)
 
 
 def _staged_capture(root: Path, bucket: str) -> str | None:
     """Return the capture the record of the staged bucket ``bucket`` under ``root`` states."""
-    from tcip_mcp.buckets import Proposed, read_bucket
+    from traitform_mcp.buckets import Proposed, read_bucket
 
     record = read_bucket(root, bucket)
     assert record.producer == Proposed(proposed_by="stub"), record
@@ -76,7 +76,7 @@ def _staged_capture(root: Path, bucket: str) -> str | None:
 
 
 def _staged_annotations(root: Path, bucket: str, stem: str) -> list:
-    from tcip_annotation import json_io
+    from traitform_annotation import json_io
 
     return json_io.read_label_document(_staged(root, bucket, stem)).annotations
 
@@ -90,7 +90,7 @@ def test_two_dated_buckets_with_the_same_stem_stage_and_read_back_independently(
     Two images sharing a stem in different capture-date buckets have their own record: accepting
     the first stages the first run's candidate, not the second's.
     """
-    from tcip_mcp.tools.proposal_tools import (
+    from traitform_mcp.tools.proposal_tools import (
         propose_annotations,
         stage_proposals,
     )
@@ -139,13 +139,13 @@ def test_a_staging_publishes_under_the_root_its_staging_record_is_keyed_by(
     settled by the root carrying its own state. The staging record's key is the door's reading
     of the image at entry; the publication's audit line is the publication's own.
     """
-    import tcip_store as ts
-    from tcip_mcp.tools.proposal_tools import (
+    import traitform_store as ts
+    from tests._audit_fixtures import audit_rows
+    from traitform_mcp.tools.proposal_tools import (
         PROPOSAL_STAGING_STORE,
         propose_annotations,
         stage_proposals,
     )
-    from tests._audit_fixtures import audit_rows
 
     root = dataset_registered(tmp_path, tmp_path / "data", crop=CROP)
     image = image_dir(root, "images") / "leaf.jpg"
@@ -171,7 +171,7 @@ def test_a_staging_publishes_under_the_root_its_staging_record_is_keyed_by(
 def test_assignments_naming_no_run_are_refused_by_their_type() -> None:
     from pydantic import ValidationError
 
-    from tcip_mcp.tools.proposal_tools import StagedAssignments
+    from traitform_mcp.tools.proposal_tools import StagedAssignments
 
     with pytest.raises(ValidationError, match="staging_id"):
         StagedAssignments.model_validate(
@@ -182,7 +182,7 @@ def test_assignments_naming_no_run_are_refused_by_their_type() -> None:
 def test_assignments_keeping_no_candidate_are_refused_by_their_type() -> None:
     from pydantic import ValidationError
 
-    from tcip_mcp.tools.proposal_tools import StagedAssignments
+    from traitform_mcp.tools.proposal_tools import StagedAssignments
 
     with pytest.raises(ValidationError, match="candidates"):
         StagedAssignments.model_validate(
@@ -198,8 +198,8 @@ def test_a_kept_id_the_run_did_not_propose_refuses_naming_the_runs_ids(
 
     Nothing is staged; the run's own ids, kept, still stage.
     """
-    from tcip_mcp.buckets import buckets_under
-    from tcip_mcp.tools.proposal_tools import (
+    from traitform_mcp.buckets import buckets_under
+    from traitform_mcp.tools.proposal_tools import (
         Staged,
         propose_annotations,
         stage_proposals,
@@ -241,7 +241,7 @@ def test_an_assignment_naming_no_subject_is_refused_never_skipped(
 
     An assigned candidate is an annotation, refused by construction when it names no subject.
     """
-    from tcip_mcp.tools.proposal_tools import (
+    from traitform_mcp.tools.proposal_tools import (
         propose_annotations,
         stage_proposals,
     )
@@ -262,7 +262,7 @@ def test_an_assignment_naming_no_subject_is_refused_never_skipped(
         actor=None,
         assignments=kept(proposed, (0, "bur"), (1, "")),
     )
-    from tcip_mcp.buckets import buckets_under
+    from traitform_mcp.buckets import buckets_under
 
     assert staged["error"].startswith("assignment 1: ")
     assert buckets_under(tmp_path) == []
@@ -277,8 +277,8 @@ def test_accept_refuses_when_the_images_content_has_changed_since_the_proposal_r
     After a rewrite under the same name, the accept refuses naming the image, and no pixel of the
     changed image is read for display.
     """
-    from tcip_mcp.tools import vision_tools
-    from tcip_mcp.tools.proposal_tools import (
+    from traitform_mcp.tools import vision_tools
+    from traitform_mcp.tools.proposal_tools import (
         propose_annotations,
         stage_proposals,
     )
@@ -325,8 +325,8 @@ def test_the_envelope_carries_image_identity_at_the_dataset_rooted_location(
     and the id the run answers, and its envelope carries the identity of the pixels it was staged
     from.
     """
-    import tcip_store as ts
-    from tcip_mcp.tools.proposal_tools import (
+    import traitform_store as ts
+    from traitform_mcp.tools.proposal_tools import (
         PROPOSAL_STAGING_STORE,
         propose_annotations,
     )
@@ -368,9 +368,9 @@ def test_propose_outside_a_dataset_tree_refuses_before_the_engine_runs(
     still proposes and stages through :data:`STUB_ENGINE`. Both calls are made through the server
     and resolve their engine by its own name.
     """
-    import tcip_store as ts
-    from tcip_mcp.tools.proposal_tools import PROPOSAL_STAGING_STORE
+    import traitform_store as ts
     from tests._server_calls import called_through_the_server
+    from traitform_mcp.tools.proposal_tools import PROPOSAL_STAGING_STORE
 
     loose = tmp_path / "loose.jpg"
     _make_image(loose)
@@ -404,7 +404,7 @@ def test_propose_then_accept_stages_a_prediction_at_the_expected_location(
     capture: str,
 ) -> None:
     """An undated and a dated capture both propose, stage, and accept the same way."""
-    from tcip_mcp.tools.proposal_tools import (
+    from traitform_mcp.tools.proposal_tools import (
         propose_annotations,
         stage_proposals,
     )
@@ -442,11 +442,11 @@ def test_propose_then_accept_through_a_band_groups_manifest_path(
     """
     import tifffile
 
-    from tcip_mcp.tools.proposal_tools import (
+    from tests._producer_fixtures import write_band_group
+    from traitform_mcp.tools.proposal_tools import (
         propose_annotations,
         stage_proposals,
     )
-    from tests._producer_fixtures import write_band_group
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     images_dir.mkdir(parents=True)
@@ -489,12 +489,12 @@ def test_propose_on_a_band_groups_member_path_refuses_naming_the_manifest(
     """
     import tifffile
 
-    import tcip_store as ts
-    from tcip_mcp.tools.proposal_tools import (
+    import traitform_store as ts
+    from tests._producer_fixtures import write_band_group
+    from traitform_mcp.tools.proposal_tools import (
         PROPOSAL_STAGING_STORE,
         propose_annotations,
     )
-    from tests._producer_fixtures import write_band_group
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     images_dir.mkdir(parents=True)
@@ -531,17 +531,17 @@ def test_each_proposal_door_answers_a_path_naming_no_logical_image(
     ``propose_annotations``, ``stage_proposals``' assignments regime and its explicit regime;
     the group's manifest proposes, accepts and stages explicit shapes.
     """
-    from tcip_mcp.pipelines.image_utils import resolve_image_path
-    from tcip_mcp.tools.proposal_tools import (
-        Assignment,
-        StagedAssignments,
-        propose_annotations,
-        stage_proposals,
-    )
     from tests._producer_fixtures import (
         refusal_sentence,
         write_grouped_capture,
         write_stray,
+    )
+    from traitform_mcp.pipelines.image_utils import resolve_image_path
+    from traitform_mcp.tools.proposal_tools import (
+        Assignment,
+        StagedAssignments,
+        propose_annotations,
+        stage_proposals,
     )
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
@@ -603,8 +603,8 @@ def test_a_second_accept_of_the_same_staged_run_refuses_and_keeps_the_first(
     The run's bucket is named for the run, so it is published once; the first document's version
     is the one the first accept wrote.
     """
-    import tcip_store
-    from tcip_mcp.tools.proposal_tools import (
+    import traitform_store
+    from traitform_mcp.tools.proposal_tools import (
         propose_annotations,
         stage_proposals,
     )
@@ -628,7 +628,7 @@ def test_a_second_accept_of_the_same_staged_run_refuses_and_keeps_the_first(
     )
     assert "error" not in first, first
     document = _staged(tmp_path, first.bucket, "twice")
-    written = tcip_store.read_versioned(document).version
+    written = traitform_store.read_versioned(document).version
 
     second = stage_proposals(
         tmp_path,
@@ -637,7 +637,7 @@ def test_a_second_accept_of_the_same_staged_run_refuses_and_keeps_the_first(
         assignments=kept(proposed, (1, "nut")),
     )
     assert "already" in second["error"] and first.bucket in second["error"]
-    assert tcip_store.read_versioned(document).version == written
+    assert traitform_store.read_versioned(document).version == written
 
 
 def test_two_runs_on_one_image_stay_their_own_and_each_accept_stages_its_own(
@@ -649,7 +649,7 @@ def test_two_runs_on_one_image_stay_their_own_and_each_accept_stages_its_own(
     The earlier run's candidates are still the ones its ``staging_id`` stages after a later run,
     and each run publishes under a bucket named for its own id.
     """
-    from tcip_mcp.tools.proposal_tools import (
+    from traitform_mcp.tools.proposal_tools import (
         propose_annotations,
         stage_proposals,
     )
@@ -691,8 +691,8 @@ def test_a_run_finding_nothing_stages_nothing_and_leaves_an_earlier_run_staged(
 
     The empty run records no act, and the earlier run's id still stages its candidate.
     """
-    from tcip_mcp.audit import acts_of
-    from tcip_mcp.tools.proposal_tools import (
+    from traitform_mcp.audit import acts_of
+    from traitform_mcp.tools.proposal_tools import (
         propose_annotations,
         stage_proposals,
     )
@@ -731,8 +731,8 @@ def test_accept_reports_an_unsampleable_image_as_an_error_dict(
 
     With ``raster_content_identity`` raising for the image, the accept returns an error naming it.
     """
-    from tcip_mcp.pipelines import raster_source
-    from tcip_mcp.tools.proposal_tools import (
+    from traitform_mcp.pipelines import raster_source
+    from traitform_mcp.tools.proposal_tools import (
         propose_annotations,
         stage_proposals,
     )
@@ -772,8 +772,8 @@ def test_a_region_proposal_and_its_accept_each_open_the_image_once(
     The proposal, with its region crop, render and recorded identity, opens the image once, and
     the accept, verifying the identity and rendering, opens it once.
     """
-    from tcip_mcp.pipelines import raster_source
-    from tcip_mcp.tools.proposal_tools import (
+    from traitform_mcp.pipelines import raster_source
+    from traitform_mcp.tools.proposal_tools import (
         GridRegion,
         propose_annotations,
         stage_proposals,
@@ -825,12 +825,12 @@ def test_a_staging_is_one_publication_with_one_audit_line(
     """
     import inspect
 
-    from tcip_mcp.buckets import Document, publish
-    from tcip_mcp.tools.proposal_tools import (
+    from tests._audit_fixtures import audit_rows
+    from traitform_mcp.buckets import Document, publish
+    from traitform_mcp.tools.proposal_tools import (
         propose_annotations,
         stage_proposals,
     )
-    from tests._audit_fixtures import audit_rows
 
     assert Document._fields == ("source", "data", "dropped")
     assert "Callable" not in str(inspect.signature(publish))

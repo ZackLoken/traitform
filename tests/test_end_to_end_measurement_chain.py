@@ -13,16 +13,13 @@ from typing import TYPE_CHECKING
 import pytest
 
 if TYPE_CHECKING:
-    from tcip_mcp.assessment import RetainedFile
-    from tcip_mcp.pipelines.data.selection import Sample
-    from tcip_store import Key, Versioned
+    from traitform_mcp.assessment import RetainedFile
+    from traitform_mcp.pipelines.data.selection import Sample
+    from traitform_store import Key, Versioned
 
 torch = pytest.importorskip("torch")
 pytest.importorskip("pycocotools")
 
-from tcip_annotation import json_io  # noqa: E402
-from tcip_annotation.state import Annotation, BBox  # noqa: E402
-from tcip_mcp.pipelines.execution import Stated  # noqa: E402
 from tests._chain_fixtures import (  # noqa: E402
     IMG,
     STEMS,
@@ -35,6 +32,9 @@ from tests._chain_fixtures import (  # noqa: E402
 )
 from tests._producer_fixtures import label_image  # noqa: E402
 from tests._verified_checkpoint_fixtures import SAMPLE_DETECTOR_PASS  # noqa: E402
+from traitform_annotation import json_io  # noqa: E402
+from traitform_annotation.state import Annotation, BBox  # noqa: E402
+from traitform_mcp.pipelines.execution import Stated  # noqa: E402
 
 
 def test_a_drawn_reference_selection_records_each_samples_ground_truth_digest(
@@ -62,7 +62,7 @@ def test_the_draw_and_the_delivery_check_digest_a_ground_truth_the_same_way(
     The digest the draw records for each sample's ground truth is the one the delivery-time
     check recomputes for an untouched reference.
     """
-    from tcip_mcp.pipelines.data.selection import ground_truth_digest
+    from traitform_mcp.pipelines.data.selection import ground_truth_digest
 
     root = tmp_path / "ds"
     synthetic_capture(tmp_path, root)
@@ -84,8 +84,8 @@ def test_the_tiny_detector_trains_and_finds_one_object_per_frame(
 
     Each frame's predicted box lies within one pixel of its object's.
     """
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.pipelines.execution import prepare
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.execution import prepare
 
     root = tmp_path / "ds"
     images_dir = synthetic_capture(tmp_path, root)
@@ -122,9 +122,9 @@ def test_a_reference_document_edited_after_its_read_is_never_measured(
     A document edited after the assessment's read leaves the assessment standing, and the
     record's retained digest for it differs from the edited document's.
     """
-    from tcip_mcp import assessment as assessment_mod
-    from tcip_mcp.pipelines.data.selection import ground_truth_digest
     from tests._chain_fixtures import assess, confirm_count_trait
+    from traitform_mcp import assessment as assessment_mod
+    from traitform_mcp.pipelines.data.selection import ground_truth_digest
 
     root = tmp_path / "ds"
     synthetic_capture(tmp_path, root)
@@ -166,10 +166,10 @@ def test_a_frame_assessments_reference_derives_the_density_that_governs_its_pass
     With a second object added to each calibration frame, the assessment's record carries a
     derived density of two objects per frame, where the checkpoint recorded one.
     """
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.pipelines.data.selection import read_selection
-    from tcip_mcp.pipelines.derivations import OBJECT_DENSITY_DERIVATION
     from tests._chain_fixtures import assess, confirm_count_trait
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.data.selection import read_selection
+    from traitform_mcp.pipelines.derivations import OBJECT_DENSITY_DERIVATION
 
     root = tmp_path / "ds"
     synthetic_capture(tmp_path, root)
@@ -211,10 +211,10 @@ def test_the_assessment_passes_and_the_bucket_published_under_it_names_it(
     training or selection; the bucket published under it carries its producer and execution
     record and names it, and the run listing holds ``exp-chain-publish`` alone.
     """
-    from tcip_mcp.assessment import read_assessment
-    from tcip_mcp.buckets import read_bucket
-    from tcip_mcp.experiments import run_rows
-    from tcip_mcp.model_registry import registered_entries
+    from traitform_mcp.assessment import read_assessment
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.experiments import run_rows
+    from traitform_mcp.model_registry import registered_entries
 
     chain = run_the_chain(tmp_path, experiment_id="exp-chain-publish")
 
@@ -256,12 +256,12 @@ def test_the_chain_delivers_a_csv_whose_validated_column_reads_true(
     is edited and nothing is republished, so the delivery stands; the predictions published again
     under no assessment refuse.
     """
-    from tcip_mcp.delivery import read_delivery_events
-    from tcip_mcp.tools.inference_tools import (
+    from tests import _trait_fixtures as fx, csv_rows
+    from traitform_mcp.delivery import read_delivery_events
+    from traitform_mcp.tools.inference_tools import (
         deliver_per_image_counts,
         run_inference,
     )
-    from tests import _trait_fixtures as fx, csv_rows
 
     chain = run_the_chain(tmp_path, experiment_id="exp-chain-delivers")
 
@@ -319,10 +319,10 @@ def test_editing_the_reference_labels_after_the_assessment_refuses_the_delivery(
     The edit lands on either side of the reference or in the copy the assessment retained of
     it: the delivery refuses naming the document and writes no CSV.
     """
-    import tcip_store
-    from tcip_mcp.assessment import assessment_dir, read_assessment
-    from tcip_mcp.tools.inference_tools import deliver_per_image_counts
+    import traitform_store
     from tests import _trait_fixtures as fx
+    from traitform_mcp.assessment import assessment_dir, read_assessment
+    from traitform_mcp.tools.inference_tools import deliver_per_image_counts
 
     chain = run_the_chain(tmp_path, experiment_id="exp-chain-edited")
     reference = read_assessment(
@@ -342,7 +342,7 @@ def test_editing_the_reference_labels_after_the_assessment_refuses_the_delivery(
             / retained.copy
         )
         copy.write_bytes(
-            tcip_store.encode_record(
+            traitform_store.encode_record(
                 json_io.document_payload(annotations, IMG, IMG)
             )
         )
@@ -374,27 +374,27 @@ def test_publishing_the_same_bucket_twice_refuses_the_second_publish(
     A second publish through the inference door and through ``publish`` itself each refuses,
     and the bucket's record and its documents keep the versions the first publication left.
     """
-    import tcip_store
-    from tcip_mcp.buckets import (
+    import traitform_store
+    from traitform_mcp.buckets import (
         BucketExistsError,
         Document,
         publish,
         read_bucket,
     )
-    from tcip_mcp.dataset_layout import (
+    from traitform_mcp.dataset_layout import (
         PREDICTION_BUCKETS,
         PREDICTION_DOCUMENTS,
     )
-    from tcip_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.tools.inference_tools import run_inference
 
     chain = run_the_chain(tmp_path, experiment_id="exp-chain-republish")
 
     def records() -> dict:
         root = str(chain.root)
         return {
-            key: tcip_store.read_versioned(key).version
+            key: traitform_store.read_versioned(key).version
             for store in (PREDICTION_BUCKETS, PREDICTION_DOCUMENTS)
-            for key in tcip_store.keys(store, root)
+            for key in traitform_store.keys(store, root)
         }
 
     before = records()

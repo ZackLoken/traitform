@@ -75,7 +75,7 @@ _SUBPROCESS_SCRIPT = textwrap.dedent(
 
 
     def main():
-        from tcip_mcp.pipelines.training.hpo import tune_search
+        from traitform_mcp.pipelines.training.hpo import tune_search
 
         pids = []
         descendants = []
@@ -133,7 +133,7 @@ def test_a_detached_console_free_sweep_exits_cleanly_and_leaves_no_ray_daemon_be
 
     env = {
         **os.environ,
-        "TCIP_WORKSPACE": str(tmp_path.parent),
+        "TRAITFORM_WORKSPACE": str(tmp_path.parent),
         "RAY_TMPDIR": str(ray_tmp_path),
         "PYTHONUNBUFFERED": "1",
     }

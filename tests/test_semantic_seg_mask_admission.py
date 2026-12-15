@@ -12,10 +12,10 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pytest
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
-    from tcip_mcp.pipelines.data.selection import Sample
+    from traitform_mcp.pipelines.data.selection import Sample
 
 pytest.importorskip("torch")
 
@@ -104,7 +104,7 @@ def test_the_class_count_and_a_served_sample_read_one_mask_the_same_way(
     Building the dataset reads each mask through ``BaseImageDataset.read_mask``, and serving
     the first sample reads its mask through the same function.
     """
-    from tcip_mcp.pipelines.data.datasets import BaseImageDataset
+    from traitform_mcp.pipelines.data.datasets import BaseImageDataset
 
     images_dir, masks_dir = _dataset(tmp_path)
     Image.fromarray(np.ones((8, 8), dtype=np.uint8), mode="L").save(

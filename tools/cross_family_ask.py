@@ -28,7 +28,7 @@ directory and a write under the user's Documents were denied, a write and a dele
 system temp tree outside the added directory succeeded, and a network lookup failed.
 
 Runs on the standard library alone, except that a ``browser-only`` launch takes its environment
-from ``tcip_web.terminal``, in a Python whose UTF-8 mode is on (the project environment
+from ``traitform_web.terminal``, in a Python whose UTF-8 mode is on (the project environment
 sets ``PYTHONUTF8``), and is invoked as ``python tools/cross_family_ask.py``.
 """
 
@@ -69,48 +69,48 @@ def resolve_harness(name: str, env_var: str, *fallbacks: pathlib.Path) -> str:
 
 CODEX = resolve_harness(
     "codex",
-    "TCIP_CODEX_BIN",
+    "TRAITFORM_CODEX_BIN",
     pathlib.Path.home() / ".codex/packages/standalone/current/bin/codex.exe",
 )
 AGY = resolve_harness(
-    "agy", "TCIP_AGY_BIN", LOCAL_APP_DATA / "agy/bin/agy.exe"
+    "agy", "TRAITFORM_AGY_BIN", LOCAL_APP_DATA / "agy/bin/agy.exe"
 )
-CLAUDE = resolve_harness("claude", "TCIP_CLAUDE_BIN")
+CLAUDE = resolve_harness("claude", "TRAITFORM_CLAUDE_BIN")
 
 # The allow rule measured to let a headless Antigravity command run when no agent mode does.
 AGY_COMMAND_GRANT = json.dumps({"permissions": {"allow": ["command(*)"]}})
 
 
-def load_tcip_mcp_config() -> dict:
-    """Return the ``tcip`` MCP server block, read from the repo's own ``.mcp.json``.
+def load_traitform_mcp_config() -> dict:
+    """Return the ``traitform`` MCP server block, read from the repo's own ``.mcp.json``.
 
     A change to that launch config is what a run actually sees. A missing or unreadable file, or
-    one with no ``mcpServers.tcip`` block, raises ``SystemExit`` when this is called.
+    one with no ``mcpServers.traitform`` block, raises ``SystemExit`` when this is called.
     """
     mcp_path = REPO_ROOT / ".mcp.json"
     try:
         declared = json.loads(mcp_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise SystemExit(
-            f"cannot read the tcip MCP server block from {mcp_path}: {exc}"
+            f"cannot read the Traitform MCP server block from {mcp_path}: {exc}"
         ) from exc
-    server = declared.get("mcpServers", {}).get("tcip")
+    server = declared.get("mcpServers", {}).get("traitform")
     if server is None:
         raise SystemExit(
-            f"{mcp_path} has no mcpServers.tcip block for the tcip condition to use"
+            f"{mcp_path} has no mcpServers.traitform block for the traitform condition to use"
         )
-    return {"mcpServers": {"tcip": server}}
+    return {"mcpServers": {"traitform": server}}
 
 
 CONDITIONS = {
     "as-shipped": {
         "description": "Each harness gets exactly what the repository gives it today.",
-        "mcp": "tcip",
+        "mcp": "traitform",
         "guidance": False,
     },
     "guidance-equalized": {
         "description": "Every harness is told to read CLAUDE.md and the knowledge documents first.",
-        "mcp": "tcip",
+        "mcp": "traitform",
         "guidance": True,
     },
     "no-tools": {
@@ -264,7 +264,7 @@ def model_matches(requested: str, used: str) -> bool:
 
 GUIDANCE_PREFIX = (
     "Before you begin, read CLAUDE.md at the repository root and the knowledge documents "
-    "under packages/tcip-mcp/src/tcip_mcp/knowledge/ that are relevant to this task.\n\n"
+    "under packages/traitform-mcp/src/traitform_mcp/knowledge/ that are relevant to this task.\n\n"
 )
 
 
@@ -366,8 +366,8 @@ def build_claude(
     The prompt goes on stdin and the MCP config is strict. Under a ``browser`` condition the
     config holds :data:`BROWSER_SERVER` alone, whose tools but :data:`BROWSER_DENIED_TOOL` are
     allowed, with no built-in tool, in restricted mode. Otherwise the run is in plan
-    permission mode with ``cwd`` added, and the config holds the ``tcip`` server block under a
-    ``tcip`` condition and no server otherwise. Returns the argv and no final-message file.
+    permission mode with ``cwd`` added, and the config holds the ``traitform`` server block under a
+    ``traitform`` condition and no server otherwise. Returns the argv and no final-message file.
     """
     argv = [CLAUDE, "--print", "--output-format", "json"]
     if condition["mcp"] != "browser":
@@ -377,8 +377,8 @@ def build_claude(
         argv += ["--add-dir", str(cwd)]
     if effort:
         argv += ["--effort", effort]
-    if condition["mcp"] == "tcip":
-        servers = load_tcip_mcp_config()
+    if condition["mcp"] == "traitform":
+        servers = load_traitform_mcp_config()
     elif condition["mcp"] == "browser":
         servers = {"mcpServers": {BROWSER_SERVER_NAME: BROWSER_SERVER}}
     else:
@@ -415,7 +415,7 @@ def build_codex(
 
     The prompt goes on stdin (the trailing ``-``). Each image attaches through its own ``-i``
     flag, placed before the other options. The run is read-only in ``cwd``, with
-    ``--ignore-user-config`` outside a ``tcip`` condition.
+    ``--ignore-user-config`` outside a ``traitform`` condition.
     """
     last = run_dir / "final_message.txt"
     argv = [str(CODEX), "exec"]
@@ -431,7 +431,7 @@ def build_codex(
         "--output-last-message",
         str(last),
     ]
-    if condition["mcp"] != "tcip":
+    if condition["mcp"] != "traitform":
         argv += ["--ignore-user-config"]
     if model:
         argv += ["--model", model]
@@ -821,7 +821,7 @@ def run_one(
     The family, its model and its effort are ``launch``'s (:func:`resolve_launch`). The run's
     directory under ``out_root`` receives the prompt, the argv, stdout, stderr, the extracted
     response and ``meta.json``. The harness runs through :func:`launch_harness`, under a
-    ``browser`` condition in ``tcip_web.terminal.inherited_env``'s environment. Refuses what
+    ``browser`` condition in ``traitform_web.terminal.inherited_env``'s environment. Refuses what
     :func:`refuse_unsupported` refuses before anything is written or launched. Inside a checkout
     the commit is read next, and a failed read raises :class:`CommitReadError` with nothing
     written and no harness started; the record's ``commit_at_start`` and ``commit_at_end`` are
@@ -866,7 +866,7 @@ def run_one(
 
     env: dict[str, str] | None = None
     if condition["mcp"] == "browser":
-        from tcip_web.terminal import inherited_env
+        from traitform_web.terminal import inherited_env
 
         env = inherited_env()
     started = now()
@@ -1099,7 +1099,10 @@ def main() -> int:
         for family in families
     }
 
-    if CONDITIONS[args.condition]["mcp"] == "tcip" and "codex" in families:
+    if (
+        CONDITIONS[args.condition]["mcp"] == "traitform"
+        and "codex" in families
+    ):
         print(
             "note: headless codex reaches no locally spawned MCP server, so its run in this "
             "condition has repository access only. Antigravity covers MCP questions for a "

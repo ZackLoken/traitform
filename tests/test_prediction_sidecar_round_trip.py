@@ -13,7 +13,7 @@ import pytest
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from tcip_mcp.pipelines.execution import MaskCut
+    from traitform_mcp.pipelines.execution import MaskCut
 
 torch = pytest.importorskip("torch")
 
@@ -27,14 +27,14 @@ def _publish(
 
     The dataset is registered in ``tmp_path`` at :data:`~tests._mapping_fixtures.CROP` first.
     """
-    from tcip_mcp.dataset_layout import image_dir
-    from tcip_mcp.pipelines.execution import Stated
-    from tcip_mcp.tools.inference_tools import run_inference
     from tests._chain_fixtures import detected
     from tests._mapping_fixtures import CROP
     from tests._predictor_fixtures import BOX, StubPredictor, install
     from tests._producer_fixtures import register_dataset_at, write_image
     from tests._verified_checkpoint_fixtures import project_checkpoint
+    from traitform_mcp.dataset_layout import image_dir
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_mcp.tools.inference_tools import run_inference
 
     images_dir = image_dir(tmp_path / "dataset", "2026-03-01")
     write_image(images_dir / "capture_a.png", (160, 120), (70, 90, 110))
@@ -64,13 +64,13 @@ def test_the_record_the_publication_writes_is_the_record_the_reader_takes_back(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from tcip_mcp.buckets import read_bucket
-    from tcip_mcp.model_registry import Producer
-    from tcip_mcp.pipelines.execution import EXECUTION_RECORD
     from tests._verified_checkpoint_fixtures import (
         SAMPLE_CROSS_TILE_NMS,
         SAMPLE_OVERLAP,
     )
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.model_registry import Producer
+    from traitform_mcp.pipelines.execution import EXECUTION_RECORD
 
     result = _publish(
         tmp_path,

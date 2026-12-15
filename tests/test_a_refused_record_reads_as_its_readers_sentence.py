@@ -1,6 +1,6 @@
 """A stored record its model refuses answers, at every door, the sentence its reader raises.
 
-Each record is written past its writer through ``tcip_store.replace`` and read through the
+Each record is written past its writer through ``traitform_store.replace`` and read through the
 platform's own door. The reader's error names where the record lives and carries the model's
 issues, never the validation library's documentation link; a door answering text answers that
 sentence, and a door answering the refusal as a record answers the place and the issues the
@@ -13,14 +13,14 @@ from typing import TYPE_CHECKING, Any, cast
 
 import pytest
 
-import tcip_store
+import traitform_store
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from fastapi.testclient import TestClient
 
-    from tcip_web.state import OpenProject
+    from traitform_web.state import OpenProject
 
 LIBRARY_LINK = "errors.pydantic.dev"
 """The host of the validation library's documentation link, whose path names its release."""
@@ -28,7 +28,7 @@ LIBRARY_LINK = "errors.pydantic.dev"
 
 def _states(sentence: str, served: dict) -> bool:
     """Return whether ``sentence`` is the served refused read ``served`` read as text."""
-    from tcip_store import RefusedRead
+    from traitform_store import RefusedRead
 
     return sentence == str(RefusedRead.model_validate(served))
 
@@ -41,13 +41,15 @@ def test_a_confirmation_over_a_refused_trait_record_answers_its_readers_sentence
 
     The sentence is the one ``read_trait`` raises, naming the trait and the refused field.
     """
-    from tcip_mcp import traits
+    from traitform_mcp import traits
 
     record = traits.read_trait("bud_opening", opened_project)
     revision = record.latest
     stored = record.model_dump(mode="json")
     stored["revisions"][0]["entry"]["localization"] = "unicorn_match"
-    tcip_store.replace(traits.trait_key(opened_project, "bud_opening"), stored)
+    traitform_store.replace(
+        traits.trait_key(opened_project, "bud_opening"), stored
+    )
 
     with pytest.raises(ValueError) as refused:
         traits.read_trait("bud_opening", opened_project)
@@ -104,7 +106,7 @@ def test_opening_a_project_whose_gui_snapshot_is_refused_answers_its_readers_iss
     The sentence ``read_gui_snapshot`` raises names the project and that one field, and the
     route's detail holds the issues it states.
     """
-    from tcip_mcp.web_client import (
+    from traitform_mcp.web_client import (
         GUI_STATE_DEFAULTS,
         gui_snapshot_key,
         read_gui_snapshot,
@@ -113,8 +115,8 @@ def test_opening_a_project_whose_gui_snapshot_is_refused_answers_its_readers_iss
 
     write_gui_snapshot(made.root, GUI_STATE_DEFAULTS)
     key = gui_snapshot_key(made.root)
-    tcip_store.replace(
-        key, tcip_store.read(key) | {"active_tab": "not-a-real-tab"}
+    traitform_store.replace(
+        key, traitform_store.read(key) | {"active_tab": "not-a-real-tab"}
     )
 
     with pytest.raises(ValueError) as refused:
@@ -143,8 +145,9 @@ def test_opening_a_project_whose_snapshot_names_no_capture_folder_answers_its_is
     holding a separator. The sentence ``read_gui_snapshot`` raises carries no library link, and
     the route's detail is the ``invalid`` refusal of the issues it states.
     """
-    from tcip_mcp.dataset_layout import image_dir
-    from tcip_mcp.web_client import (
+    from tests._producer_fixtures import write_image
+    from traitform_mcp.dataset_layout import image_dir
+    from traitform_mcp.web_client import (
         GUI_STATE_DEFAULTS,
         DatasetChoice,
         gui_snapshot_key,
@@ -152,7 +155,6 @@ def test_opening_a_project_whose_snapshot_names_no_capture_folder_answers_its_is
         selection_for,
         write_gui_snapshot,
     )
-    from tests._producer_fixtures import write_image
 
     write_image(image_dir(made.root, "2026-02-11") / "img.png", (8, 8))
     choice = DatasetChoice(
@@ -165,9 +167,9 @@ def test_opening_a_project_whose_snapshot_names_no_capture_folder_answers_its_is
         ),
     )
     key = gui_snapshot_key(made.root)
-    stored = cast("dict[str, Any]", tcip_store.read(key))
+    stored = cast("dict[str, Any]", traitform_store.read(key))
     stored["dataset"]["date"] = "2026/02/11"
-    tcip_store.replace(key, stored)
+    traitform_store.replace(key, stored)
 
     with pytest.raises(ValueError) as refused:
         read_gui_snapshot(made.root)
@@ -187,7 +189,7 @@ def test_opening_a_project_whose_gui_snapshot_its_writer_wrote_opens_it(
     client: TestClient, made: OpenProject
 ) -> None:
     """A GUI snapshot written by ``write_gui_snapshot`` reads, so the project opens."""
-    from tcip_mcp.web_client import GUI_STATE_DEFAULTS, write_gui_snapshot
+    from traitform_mcp.web_client import GUI_STATE_DEFAULTS, write_gui_snapshot
 
     write_gui_snapshot(made.root, GUI_STATE_DEFAULTS)
 
@@ -206,7 +208,7 @@ def test_a_refused_memory_record_lists_with_the_issues_its_reader_raises(
     The sentence names the record's id, as the served entry's place does; a report its writer
     wrote beside it still reads.
     """
-    from tcip_mcp.tools.meta_tools import (
+    from traitform_mcp.tools.meta_tools import (
         FrictionReport,
         MemoryKind,
         load_project_memory,
@@ -222,7 +224,7 @@ def test_a_refused_memory_record_lists_with_the_issues_its_reader_raises(
         project, category="missing_tool", detail="damaged", actor=None
     )
     stored = read_memory(FrictionReport, str(project), damaged["id"])
-    tcip_store.replace(
+    traitform_store.replace(
         memory_key(FrictionReport, str(project), damaged["id"]),
         stored.model_dump(mode="json") | {"category": "not_a_category"},
     )
@@ -249,16 +251,16 @@ def test_a_refused_delivery_event_refuses_the_listing_with_its_readers_issues(
     The event a real delivery recorded has its time changed to no instant. The sentence
     ``read_delivery_events`` raises names the event's id and that one field.
     """
-    from tcip_mcp import delivery
     from tests._trait_fixtures import seed_confirmed_count
     from tests.test_delivery_events import _record
+    from traitform_mcp import delivery
 
     event_id = _record(
         opened_project, seed_confirmed_count(opened_project)
     ).event_id
     key = delivery.delivery_event_key(opened_project, event_id)
-    tcip_store.replace(
-        key, tcip_store.read(key) | {"produced_at": "not an instant"}
+    traitform_store.replace(
+        key, traitform_store.read(key) | {"produced_at": "not an instant"}
     )
 
     with pytest.raises(ValueError) as refused:
@@ -286,9 +288,6 @@ def test_a_preflight_over_a_detector_whose_objects_span_no_pixel_names_the_geome
     and carries no library link.
     """
     pytest.importorskip("torch")
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-    from tcip_mcp.tools.training_tools import preflight_config
     from tests._producer_fixtures import (
         label_image,
         painted_frame,
@@ -296,6 +295,9 @@ def test_a_preflight_over_a_detector_whose_objects_span_no_pixel_names_the_geome
         registry_over,
         small_detection_config,
     )
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+    from traitform_mcp.tools.training_tools import preflight_config
 
     registry_over(project, registry_of("bud"))
     images = image_dir(project, UNDATED_BUCKET)
@@ -328,13 +330,13 @@ def _registered_dataset(project: Path) -> dict:
     ``register_dataset``.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-    from tcip_mcp.tools.annotation_tools import write_subject_registry
     from tests._producer_fixtures import (
         register_dataset_at,
         seed_bud_images,
         small_detection_config,
     )
+    from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+    from traitform_mcp.tools.annotation_tools import write_subject_registry
 
     images = seed_bud_images(image_dir(project, UNDATED_BUCKET))
     assert "error" not in write_subject_registry(
@@ -346,11 +348,13 @@ def _registered_dataset(project: Path) -> dict:
 
 def _rewritten(path: Path, change: dict[str, Any]) -> None:
     """Rewrite the stored document at ``path`` with the top-level keys of ``change`` replaced."""
-    stored = tcip_store.read_blob_versioned(path)
-    document = cast("dict[str, Any]", tcip_store.decode_value(stored.value))
-    tcip_store.put_blob(
+    stored = traitform_store.read_blob_versioned(path)
+    document = cast(
+        "dict[str, Any]", traitform_store.decode_value(stored.value)
+    )
+    traitform_store.put_blob(
         path,
-        tcip_store.encode_record(document | change),
+        traitform_store.encode_record(document | change),
         expect=stored.version,
     )
 
@@ -363,8 +367,8 @@ def test_a_preflight_over_a_subject_registry_its_model_refuses_states_the_issues
     The registry ``write_subject_registry`` wrote has its subject's description changed to no
     text; the issue names the registry and that one field.
     """
-    from tcip_mcp.dataset_layout import subjects_path
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.dataset_layout import subjects_path
+    from traitform_mcp.tools.training_tools import preflight_config
 
     config = _registered_dataset(project)
     assert preflight_config(project, config)["issues"] == []
@@ -385,7 +389,7 @@ def test_writing_a_registry_its_model_refuses_answers_its_readers_sentence_as_an
     The subject states no description; the error names the dataset the subjects were stated for
     and that one field, and a registry that states one is written.
     """
-    from tcip_mcp.tools.annotation_tools import write_subject_registry
+    from traitform_mcp.tools.annotation_tools import write_subject_registry
 
     refused = write_subject_registry(
         project, str(project), {"bud": {}}, actor=None
@@ -408,8 +412,8 @@ def test_loading_a_registry_its_model_refuses_answers_500_with_its_readers_sente
     The registry ``write_subject_registry`` wrote has its subject's description changed to no
     text; the detail names the registry's path and that one field.
     """
-    from tcip_mcp.dataset_layout import subjects_path
-    from tcip_mcp.tools.annotation_tools import write_subject_registry
+    from traitform_mcp.dataset_layout import subjects_path
+    from traitform_mcp.tools.annotation_tools import write_subject_registry
 
     assert "error" not in write_subject_registry(
         opened_project,
@@ -442,8 +446,8 @@ def test_a_check_of_a_dataset_identity_its_model_refuses_states_the_issues(
     ``check_dataset_identity`` answers names the document and that one field. Bytes that do not
     decode refuse naming the document too.
     """
-    from tcip_mcp.dataset_layout import dataset_identity_path
-    from tcip_mcp.tools.project_tools import check_dataset_identity
+    from traitform_mcp.dataset_layout import dataset_identity_path
+    from traitform_mcp.tools.project_tools import check_dataset_identity
 
     _registered_dataset(project)
     assert check_dataset_identity(project, str(project)).state == "unchanged"
@@ -457,10 +461,10 @@ def test_a_check_of_a_dataset_identity_its_model_refuses_states_the_issues(
     assert str(path) in checked.reason
     assert "crop:" in checked.reason
 
-    tcip_store.put_blob(
+    traitform_store.put_blob(
         path,
         b"{ not json",
-        expect=tcip_store.read_blob_versioned(path).version,
+        expect=traitform_store.read_blob_versioned(path).version,
     )
     undecodable = check_dataset_identity(project, str(project))
 

@@ -11,9 +11,9 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_mcp.knowledge import harness_files
 from tests import REPO_ROOT, tracked
 from tools import generate_harness_discovery
+from traitform_mcp.knowledge import harness_files
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -24,7 +24,7 @@ RUN = f"run python -m {generate_harness_discovery.__name__}"
 
 def _harness_files() -> list[harness_files.HarnessFiles]:
     """Return every provider row's harness files."""
-    from tcip_web.terminal import PROVIDERS
+    from traitform_web.terminal import PROVIDERS
 
     return [row.files for row in PROVIDERS]
 
@@ -70,7 +70,7 @@ def test_the_claude_settings_deny_the_harness_files_and_grant_the_research_hosts
     They grant exactly the research document's hosts, the file being byte for byte what the
     generator writes.
     """
-    from tcip_web.terminal import CLAUDE_SETTINGS
+    from traitform_web.terminal import CLAUDE_SETTINGS
 
     assert (
         CLAUDE_SETTINGS.read_text(encoding="utf-8")
@@ -89,7 +89,7 @@ def test_research_hosts_are_read_from_the_source_list_alone() -> None:
 def test_the_skills_writer_writes_one_lf_skill_md_per_document_and_nothing_else(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.knowledge import list_documents
+    from traitform_mcp.knowledge import list_documents
 
     documents = list_documents()
     written = harness_files.write_skills(tmp_path)
@@ -188,7 +188,7 @@ def test_write_block_refuses_an_end_marker_above_the_start(
 def test_the_entry_point_writes_the_checked_in_settings_alone_and_the_same_bytes_twice(
     tmp_path: Path,
 ) -> None:
-    from tcip_web.terminal import CLAUDE_SETTINGS
+    from traitform_web.terminal import CLAUDE_SETTINGS
 
     written = generate_harness_discovery.generate(tmp_path)
     first = {path: path.read_bytes() for path in written}

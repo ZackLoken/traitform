@@ -1,6 +1,6 @@
 """A refusal a tool raises reaches the agent as an error answer carrying its class and sentence.
 
-The door cases run the real ``tcip-pipeline`` server in memory through a handshake
+The door cases run the real ``traitform`` server in memory through a handshake
 (``tests._server_calls.results_through_handshake``), each over a project the
 platform's own producers set up and a record of it then damaged through
 ``tests._record_damage_fixtures`` (or, for ``ingest_images``, a source folder whose band-group
@@ -20,8 +20,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import tcip_store as ts
-from tcip_mcp.dataset_layout import image_dir, label_key_of
+import traitform_store as ts
 from tests._audit_fixtures import audit_rows
 from tests._producer_fixtures import label_image, write_image
 from tests._record_damage_fixtures import (
@@ -30,11 +29,12 @@ from tests._record_damage_fixtures import (
     made_undecodable,
 )
 from tests._server_calls import results_through_handshake
+from traitform_mcp.dataset_layout import image_dir, label_key_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from tcip_mcp.workspace import BoundProject
+    from traitform_mcp.workspace import BoundProject
 
 
 def _text(result: object) -> str:
@@ -54,7 +54,7 @@ def _photograph(project: Path) -> Path:
 def test_a_label_document_the_save_cannot_read_answers_its_class_and_sentence(
     project: Path, bound: BoundProject
 ) -> None:
-    from tcip_annotation.json_io import (
+    from traitform_annotation.json_io import (
         UnreadableLabelDocumentError,
         read_label_document,
     )
@@ -80,13 +80,13 @@ def test_a_label_document_the_save_cannot_read_answers_its_class_and_sentence(
 def test_a_gui_snapshot_that_will_not_read_answers_its_class_and_sentence_to_agent_and_console(
     project: Path, bound: BoundProject, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    from tcip_mcp.web_client import (
+    from traitform_mcp.web_client import (
         GUI_STATE_DEFAULTS,
         gui_snapshot_key,
         read_gui_snapshot,
         write_gui_snapshot,
     )
-    from tcip_web.cli import main
+    from traitform_web.cli import main
 
     write_gui_snapshot(project, GUI_STATE_DEFAULTS)
     damage_record(gui_snapshot_key(project), b'{"active_tab": "not-a-tab"}')
@@ -117,19 +117,21 @@ def test_an_audited_door_raising_past_its_handlers_answers_the_sentence_beside_o
     raise reading a damaged registry record before a second registration under its name.
     ``ingest_images`` raises for a source folder whose band-group manifest will not read.
     """
-    from tcip_mcp.pipelines.data.band_groups import read_band_group_manifest
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
-        plant_registry_key,
-    )
-    from tcip_mcp.tools.ingest_tools import IngestManifest, ingest_images
-    from tcip_mcp.tools.phenology_tools import register_plant_registry
-    from tcip_mcp.traits import registered_crops
     from tests._mapping_fixtures import PLANTS, write_plant_csv
     from tests._producer_fixtures import (
         unreadable_manifest,
         without_bands,
         write_grouped_capture,
     )
+    from traitform_mcp.pipelines.data.band_groups import (
+        read_band_group_manifest,
+    )
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        plant_registry_key,
+    )
+    from traitform_mcp.tools.ingest_tools import IngestManifest, ingest_images
+    from traitform_mcp.tools.phenology_tools import register_plant_registry
+    from traitform_mcp.traits import registered_crops
 
     source = write_image(project / "raw" / "IMG_0001.png", (16, 16))
     ingested = ingest_images(project, source=str(source.parent), actor=None)
@@ -217,13 +219,13 @@ def test_a_creation_whose_binding_refuses_answers_its_class_and_sentence(
 ) -> None:
     """A server for no project creates one, and the binding that follows refuses with its sentence.
 
-    With ``TCIP_WORKSPACE`` blank the creation door writes the project, and the binding the server
-    takes of it (``server.binding_for``) refuses naming the variable.
+    With ``TRAITFORM_WORKSPACE`` blank the creation door writes the project, and the binding the
+    server takes of it (``server.binding_for``) refuses naming the variable.
     """
-    from tcip_mcp.workspace import workspace_from_environment
     from tests._web_fixtures import INVARIANCES
+    from traitform_mcp.workspace import workspace_from_environment
 
-    monkeypatch.setenv("TCIP_WORKSPACE", " ")
+    monkeypatch.setenv("TRAITFORM_WORKSPACE", " ")
     with pytest.raises(ValueError) as refused:
         workspace_from_environment()
 
@@ -263,8 +265,8 @@ def _refusal_of_the_one_declared_tool(
     server's registration serves it and nothing else. Returns what the call raised; asserts it
     raised.
     """
-    from tcip_mcp import server
     from tests._server_calls import client_server
+    from traitform_mcp import server
 
     monkeypatch.setattr(server, "_TOOLS", [])
     server.tool()(fn)
@@ -312,11 +314,11 @@ def test_a_key_error_answers_its_quoted_sentence_caused_by_it_and_logged_with_it
     The trait reader is declared as the one tool of a server for the project. The answer's cause
     chain reaches the reader's own exception, and the server's ERROR record carries its traceback.
     """
-    from tcip_mcp.traits import TraitUnknownError, read_trait
+    from traitform_mcp.traits import TraitUnknownError, read_trait
 
     with pytest.raises(TraitUnknownError) as refused:
         read_trait("unicorn", project)
-    caplog.set_level(logging.ERROR, logger="tcip_mcp.server")
+    caplog.set_level(logging.ERROR, logger="traitform_mcp.server")
 
     answer = _refusal_of_the_one_declared_tool(
         read_trait, {"trait": "unicorn"}, monkeypatch, bound=bound
@@ -331,7 +333,7 @@ def test_a_key_error_answers_its_quoted_sentence_caused_by_it_and_logged_with_it
     cause = answer.__cause__.__cause__
     assert isinstance(cause, TraitUnknownError)
     assert cause.args == refused.value.args
-    (logged,) = [r for r in caplog.records if r.name == "tcip_mcp.server"]
+    (logged,) = [r for r in caplog.records if r.name == "traitform_mcp.server"]
     assert logged.levelno == logging.ERROR
     assert logged.exc_info is not None and logged.exc_info[1] is cause
 

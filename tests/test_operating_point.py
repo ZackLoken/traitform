@@ -13,20 +13,14 @@ import pytest
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from tcip_mcp.pipelines.derivations import Region
-    from tcip_mcp.pipelines.execution import Pass
-    from tcip_mcp.pipelines.training.evaluation import EvaluationRecord
+    from traitform_mcp.pipelines.derivations import Region
+    from traitform_mcp.pipelines.execution import Pass
+    from traitform_mcp.pipelines.training.evaluation import EvaluationRecord
 
 torch = pytest.importorskip(
     "torch"
 )  # evaluation.py imports torch at module load
 
-from tcip_mcp.pipelines.training.evaluation import (  # noqa: E402
-    derive_operating_point_curve,
-    gt_class_avg_size,
-    pick_count_unbiased,
-    pick_f1_max,
-)
 from tests._dense_op_fixtures import (  # noqa: E402
     ann as _ann,  # noqa: E402
     dense_records,
@@ -34,6 +28,12 @@ from tests._dense_op_fixtures import (  # noqa: E402
     whole_frame_record,
 )
 from tests._training_values import DISPERSION_QUANTILE  # noqa: E402
+from traitform_mcp.pipelines.training.evaluation import (  # noqa: E402
+    derive_operating_point_curve,
+    gt_class_avg_size,
+    pick_count_unbiased,
+    pick_f1_max,
+)
 
 
 def test_gt_class_avg_size_derived_from_data() -> None:
@@ -155,8 +155,8 @@ def test_the_object_density_is_its_quantile_over_the_object_bearing_regions() ->
     among empty ones derives that region's density, and a reference with no object-bearing region
     refuses naming them.
     """
-    from tcip_mcp.pipelines.derivations import derive_object_density
     from tests._verified_checkpoint_fixtures import objects_over
+    from traitform_mcp.pipelines.derivations import derive_object_density
 
     def counted(n: int, area: float) -> list:
         return [objects_over([[0.0, 0.0, 1.0, 1.0]] * n, area)]
@@ -218,7 +218,7 @@ def _regions(records: list[EvaluationRecord]) -> list[Region]:
 def test_the_merge_threshold_derives_from_the_ground_truths_neighbor_overlap_tail() -> (
     None
 ):
-    from tcip_mcp.pipelines.derivations import derive_cross_tile_nms
+    from traitform_mcp.pipelines.derivations import derive_cross_tile_nms
 
     value = derive_cross_tile_nms(_regions(_overlap_records()))
     # p99 of the GT neighbor-IoU tail + margin
@@ -226,7 +226,7 @@ def test_the_merge_threshold_derives_from_the_ground_truths_neighbor_overlap_tai
 
 
 def test_no_overlapping_ground_truth_derives_no_merge_threshold() -> None:
-    from tcip_mcp.pipelines.derivations import derive_cross_tile_nms
+    from traitform_mcp.pipelines.derivations import derive_cross_tile_nms
 
     assert derive_cross_tile_nms([]) is None
     assert derive_cross_tile_nms(_regions(_records("c"))) is None
@@ -239,12 +239,12 @@ def _tiled_pass(
 
     The pass runs at the sample conf and merges by NMS.
     """
-    from tcip_mcp.pipelines.execution import Reference, Stated, prepare
     from tests._training_values import RATIONALE
     from tests._verified_checkpoint_fixtures import (
         SAMPLE_CONF,
         verified_checkpoint,
     )
+    from traitform_mcp.pipelines.execution import Reference, Stated, prepare
 
     prep = prepare(
         verified_checkpoint(tmp_path),
@@ -263,7 +263,7 @@ def _tiled_pass(
 def test_a_tiled_pass_records_its_derived_merge_threshold_by_the_derivations_name(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.pipelines.derivations import CROSS_TILE_NMS_DERIVATION
+    from traitform_mcp.pipelines.derivations import CROSS_TILE_NMS_DERIVATION
 
     p = _tiled_pass(tmp_path, _overlap_records())
 
@@ -320,7 +320,7 @@ def test_a_stated_merge_threshold_is_never_relabeled_derived(
 def test_an_underivable_merge_threshold_refuses_naming_its_missing_basis(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.pipelines.execution import ExecutionRefusedError
+    from traitform_mcp.pipelines.execution import ExecutionRefusedError
 
     with pytest.raises(
         ExecutionRefusedError,
@@ -330,7 +330,9 @@ def test_an_underivable_merge_threshold_refuses_naming_its_missing_basis(
 
 
 def test_classification_metrics_per_class_and_bias() -> None:
-    from tcip_mcp.pipelines.training.evaluation import classification_metrics
+    from traitform_mcp.pipelines.training.evaluation import (
+        classification_metrics,
+    )
 
     gt = torch.tensor([0, 0, 0, 0, 0, 0, 1, 1, 1, 1])  # 6 closed, 4 open
     pred = torch.tensor(

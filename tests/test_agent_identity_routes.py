@@ -11,16 +11,16 @@ from typing import TYPE_CHECKING, Any
 
 from fastapi.testclient import TestClient
 
-from tcip_mcp.agent_identity import RecordedIdentity
+from traitform_mcp.agent_identity import RecordedIdentity
 
 if TYPE_CHECKING:
-    from tcip_web.state import OpenProject
+    from traitform_web.state import OpenProject
 
 DECLARED_HEADERS = {
-    "X-TCIP-Agent-Client-Name": "reviewing-harness",
-    "X-TCIP-Agent-Client-Version": "1.2.3",
-    "X-TCIP-Agent-Session": "mcp_0123",
-    "X-TCIP-Terminal-Session": "term_abc",
+    "Traitform-Agent-Client-Name": "reviewing-harness",
+    "Traitform-Agent-Client-Version": "1.2.3",
+    "Traitform-Agent-Session": "mcp_0123",
+    "Traitform-Terminal-Session": "term_abc",
 }
 
 
@@ -35,8 +35,8 @@ def _post_and_capture_broadcast(
     The open project's id is ``project_id``. Returns the HTTP response and the identity the
     broadcast carried.
     """
-    from tcip_mcp.web_client import Banner, PanelPost
-    from tcip_web.state import PanelEnvelope, store
+    from traitform_mcp.web_client import Banner, PanelPost
+    from traitform_web.state import PanelEnvelope, store
 
     with client.websocket_connect("ws://127.0.0.1/ws/panel/meta") as ws:
         for _ in store.retained_events("meta"):
@@ -91,6 +91,6 @@ def test_a_partial_declaration_records_only_what_was_sent(
         opened_client,
         opened.id,
         "identity partial",
-        headers={"X-TCIP-Agent-Client-Name": "reviewing-harness"},
+        headers={"Traitform-Agent-Client-Name": "reviewing-harness"},
     )
     assert identity == RecordedIdentity(agent_client_name="reviewing-harness")

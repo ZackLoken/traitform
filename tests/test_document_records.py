@@ -13,20 +13,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pytest
 
-import tcip_store as ts
-from tcip_annotation import json_io
-from tcip_annotation.state import Annotation, BBox
-from tcip_annotation.verdicts import read_verdicts
-from tcip_mcp.dataset_layout import (
-    LABELS_IMPORTED,
-    PREDICTION_DOCUMENTS,
-    Decisions,
-    Gestures,
-    image_dir,
-    parse_capture_dir,
-    prediction_key,
-    verdict_key_of,
-)
+import traitform_store as ts
 from tests._audit_fixtures import audit_rows
 from tests._producer_fixtures import (
     image_label_key,
@@ -37,9 +24,22 @@ from tests._producer_fixtures import (
     write_image,
 )
 from tests._training_values import RATIONALE, VERTEX_SPACING
+from traitform_annotation import json_io
+from traitform_annotation.state import Annotation, BBox
+from traitform_annotation.verdicts import read_verdicts
+from traitform_mcp.dataset_layout import (
+    LABELS_IMPORTED,
+    PREDICTION_DOCUMENTS,
+    Decisions,
+    Gestures,
+    image_dir,
+    parse_capture_dir,
+    prediction_key,
+    verdict_key_of,
+)
 
 if TYPE_CHECKING:
-    from tcip_mcp.pipelines.raster_source import RasterIdentity
+    from traitform_mcp.pipelines.raster_source import RasterIdentity
 
 DATE = "2026-03-02"
 SIZE = 64
@@ -158,8 +158,8 @@ def test_a_coco_import_writes_every_document_or_none(
     An audit line that will not encode raises and leaves no document and no import line; the
     same import with an encodable line writes all three documents and one line.
     """
-    import tcip_mcp.audit as audit
-    from tcip_mcp.pipelines.data.coco_import import import_coco_document
+    import traitform_mcp.audit as audit
+    from traitform_mcp.pipelines.data.coco_import import import_coco_document
 
     root = tmp_path / "ds"
     images = _capture(image_dir(root, DATE))
@@ -203,7 +203,7 @@ def test_an_import_refuses_over_a_present_record_whatever_it_holds(
     Presence is the store's: a label record holding ``null`` is present, and the import writes
     over it no more than over a document.
     """
-    from tcip_mcp.pipelines.data.coco_import import import_coco_document
+    from traitform_mcp.pipelines.data.coco_import import import_coco_document
 
     root = tmp_path / "ds"
     images = _capture(image_dir(root, DATE))
@@ -235,14 +235,14 @@ def test_a_document_its_bucket_names_is_required(tmp_path: Path) -> None:
     and a bucket record holding ``null`` is a published bucket.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.buckets import (
+    from tests._chain_fixtures import predicted, published
+    from traitform_mcp.buckets import (
         BucketExistsError,
         Document,
         detection_rows,
         publish,
     )
-    from tcip_mcp.dataset_layout import bucket_key
-    from tests._chain_fixtures import predicted, published
+    from traitform_mcp.dataset_layout import bucket_key
 
     root = tmp_path / "ds"
     images = _capture(image_dir(root, DATE))
@@ -281,15 +281,17 @@ def test_a_publication_commits_whole_and_a_second_of_one_name_writes_nothing(
     pytest.importorskip("torch")
     from dataclasses import replace
 
-    from tcip_mcp.buckets import (
+    from tests._chain_fixtures import predicted, published
+    from traitform_mcp.buckets import (
         BucketExistsError,
         Document,
         publish,
         read_bucket,
     )
-    from tcip_mcp.pipelines.data.split_construction import raster_identity
-    from tcip_mcp.pipelines.postprocessing.export import encode_predictions
-    from tests._chain_fixtures import predicted, published
+    from traitform_mcp.pipelines.data.split_construction import raster_identity
+    from traitform_mcp.pipelines.postprocessing.export import (
+        encode_predictions,
+    )
 
     root = tmp_path / "ds"
     images = _capture(image_dir(root, DATE))
@@ -358,9 +360,9 @@ def _proposals(
     The bucket is published by ``agent:test`` under no class scope, over ``raster_path`` when one
     is named.
     """
-    from tcip_mcp.buckets import Document, Proposed, publish
-    from tcip_mcp.pipelines.data.selection import ClassScope
-    from tcip_mcp.pipelines.execution import NoPass
+    from traitform_mcp.buckets import Document, Proposed, publish
+    from traitform_mcp.pipelines.data.selection import ClassScope
+    from traitform_mcp.pipelines.execution import NoPass
 
     publish(
         project,
@@ -437,8 +439,8 @@ def test_a_publication_and_a_scoring_over_an_image_under_no_image_tree_refuse_na
     Each answers the no-image-tree sentence for a bucket's source images: ``publish`` raises it
     and ``score_predictions`` answers it as its error.
     """
-    from tcip_mcp.tools.annotation_tools import score_predictions
     from tests._producer_fixtures import unrooted_refusal
+    from traitform_mcp.tools.annotation_tools import score_predictions
 
     loose = write_image(tmp_path / "loose" / "a.png", (SIZE, SIZE))
 
@@ -458,8 +460,8 @@ def test_a_publication_writes_each_document_under_its_own_stems_key(
 ) -> None:
     """Each published document is the one its source image's stem keys, read back as written."""
     pytest.importorskip("torch")
-    from tcip_mcp.buckets import detection_rows
     from tests._chain_fixtures import predicted, published
+    from traitform_mcp.buckets import detection_rows
 
     images = _capture(image_dir(tmp_path / "ds", DATE))
     bucket = published(
@@ -481,8 +483,8 @@ def test_training_reads_each_document_of_the_capture_by_its_key(
     tmp_path: Path,
 ) -> None:
     pytest.importorskip("torch")
-    from tcip_mcp.pipelines.data.label_queries import json_det_targets
     from tests._producer_fixtures import dataset_over
+    from traitform_mcp.pipelines.data.label_queries import json_det_targets
 
     images_dir = image_dir(tmp_path, DATE)
     images = _capture(images_dir)
@@ -516,7 +518,7 @@ def test_training_reads_each_document_of_the_capture_by_its_key(
 def test_the_dump_decodes_to_the_documents_the_platform_reads(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.cli.dump_store import dump_store, spelled
+    from traitform_mcp.cli.dump_store import dump_store, spelled
 
     root = tmp_path / "ds"
     images = _capture(image_dir(root, DATE))

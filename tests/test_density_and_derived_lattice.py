@@ -17,10 +17,6 @@ import pytest
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tcip_annotation.state import Annotation, BBox  # noqa: E402
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir  # noqa: E402
-from tcip_mcp.pipelines.data.datasets import BaseDataset  # noqa: E402
-from tcip_mcp.pipelines.execution import ExecutionRefusedError, Stated  # noqa: E402
 from tests import REPO_ROOT  # noqa: E402
 from tests._training_values import (  # noqa: E402
     RATIONALE,
@@ -31,6 +27,10 @@ from tests._verified_checkpoint_fixtures import (
     SAMPLE_CONF,
     SAMPLE_DETECTOR_PASS,
 )  # noqa: E402
+from traitform_annotation.state import Annotation, BBox  # noqa: E402
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir  # noqa: E402
+from traitform_mcp.pipelines.data.datasets import BaseDataset  # noqa: E402
+from traitform_mcp.pipelines.execution import ExecutionRefusedError, Stated  # noqa: E402
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
@@ -39,16 +39,15 @@ if TYPE_CHECKING:
     from torch import Tensor, device, nn
     from torch.utils.data import DataLoader
 
-    from tcip_mcp.model_registry import VerifiedCheckpoint
-    from tcip_mcp.pipelines.data.selection import ClassScope, Sample
-    from tcip_mcp.pipelines.data.split_construction import ResolvedRun
-    from tcip_mcp.pipelines.derivations import Region
-    from tcip_mcp.pipelines.execution import MaskCut
-    from tcip_mcp.pipelines.model_contract import TCIPModel
-    from tcip_mcp.pipelines.schemas import ScoreWeights
-    from tcip_mcp.pipelines.training.envelope import TrainContext
-    from tcip_mcp.pipelines.training.evaluation import EvaluationRecord
-    from tcip_mcp.traits import TraitEntry
+    from traitform_mcp.model_registry import VerifiedCheckpoint
+    from traitform_mcp.pipelines.data.selection import ClassScope, Sample
+    from traitform_mcp.pipelines.data.split_construction import ResolvedRun
+    from traitform_mcp.pipelines.derivations import Region
+    from traitform_mcp.pipelines.execution import MaskCut
+    from traitform_mcp.pipelines.schemas import ScoreWeights
+    from traitform_mcp.pipelines.training.envelope import TrainContext
+    from traitform_mcp.pipelines.training.evaluation import EvaluationRecord
+    from traitform_mcp.traits import TraitEntry
 
 MOSAIC_WIDTH, MOSAIC_HEIGHT = 5000, 600
 """A mosaic wide enough for a strip split at the lattice its 100 px long objects derive."""
@@ -69,7 +68,7 @@ def build_regions_ds(
 
     The dataset is the platform's own three-band loader, exposing its ``regions``.
     """
-    from tcip_mcp.pipelines.data.datasets import build_dataset
+    from traitform_mcp.pipelines.data.datasets import build_dataset
 
     return build_dataset(
         "detection",
@@ -117,7 +116,7 @@ def compose_tiles(ctx: TrainContext) -> None:
     """
     from torch.utils.data import DataLoader
 
-    from tcip_mcp.pipelines.model_build import STATE_DICT_KEY
+    from traitform_mcp.pipelines.model_build import STATE_DICT_KEY
 
     edge, overlap = COMPOSED_LATTICE
     tiled = ctx.tiled_dataset(
@@ -149,7 +148,7 @@ def _detector_records(
 
     Returns the list the calls append ``(output, record)`` to.
     """
-    import tcip_mcp.pipelines.training.evaluation as evaluation
+    import traitform_mcp.pipelines.training.evaluation as evaluation
 
     calls: list[tuple[dict, EvaluationRecord]] = []
     real = evaluation.records_from_detector
@@ -185,10 +184,10 @@ def test_a_pass_with_no_reference_caps_each_frame_at_the_checkpoints_density_tim
     carries, the cap its own pixels give the density the checkpoint recorded, so the caps stand
     in the ratio of the frames' areas and neither row keeps more than its own.
     """
-    from tcip_mcp.pipelines.derivations import detection_cap
-    from tcip_mcp.pipelines.execution import prepare
     from tests._producer_fixtures import write_image
     from tests._verified_checkpoint_fixtures import verified_checkpoint
+    from traitform_mcp.pipelines.derivations import detection_cap
+    from traitform_mcp.pipelines.execution import prepare
 
     checkpoint = verified_checkpoint(tmp_path)
     frames = {"small": (64, 48), "large": (256, 192)}
@@ -224,12 +223,12 @@ def _without_density(project: Path) -> VerifiedCheckpoint:
     Its bytes are :func:`project_checkpoint`'s with the density its geometry records set to
     none, registered in explicit mode.
     """
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.pipelines.model_build import GEOMETRY_KEY
     from tests._verified_checkpoint_fixtures import (
         project_checkpoint,
         register_checkpoint,
     )
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.model_build import GEOMETRY_KEY
 
     payload = torch.load(
         project_checkpoint(project), map_location="cpu", weights_only=False
@@ -250,9 +249,9 @@ def test_a_checkpoint_recording_no_density_refuses_a_detector_pass_naming_the_pr
     regions: a pass with no reference refuses naming the door that records one, and the
     platform-built detector beside it predicts.
     """
-    from tcip_mcp.pipelines.execution import prepare
     from tests._producer_fixtures import write_image
     from tests._verified_checkpoint_fixtures import verified_checkpoint
+    from traitform_mcp.pipelines.execution import prepare
 
     foreign = _without_density(tmp_path)
     assert foreign.geometry.object_density is None
@@ -315,11 +314,11 @@ def _resolved(
     (``split_construction.resolve_run``), and the count is how many times its resolution called
     ``derivations.derive_tile_geometry``.
     """
-    import tcip_mcp.pipelines.derivations as derivations
-    from tcip_mcp.pipelines.data.split_construction import resolve_run
-    from tcip_mcp.pipelines.model_build import staged_sources
-    from tcip_mcp.pipelines.schemas import train_config
+    import traitform_mcp.pipelines.derivations as derivations
     from tests._chain_fixtures import BUILT_DETECTOR, training_config
+    from traitform_mcp.pipelines.data.split_construction import resolve_run
+    from traitform_mcp.pipelines.model_build import staged_sources
+    from traitform_mcp.pipelines.schemas import train_config
 
     spec = train_config(training_config(project, BUILT_DETECTOR, data))
     calls: list = []
@@ -350,15 +349,15 @@ def test_the_tiler_the_spatial_split_and_the_pass_derive_one_lattice_from_one_gr
     with that mosaic as its reference, all the lattice the mosaic's objects derive, resolved once
     for the run, in some tile of which every object lies whole.
     """
-    from tcip_mcp.pipelines.derivations import derive_tile_geometry
-    from tcip_mcp.pipelines.slicing import slice_lattice
-    from tcip_mcp.pipelines.training.eval_runners import (
-        run_full_frame_evaluation,
-    )
     from tests._predictor_fixtures import StubPredictor, install
     from tests._producer_fixtures import checkpoint_admission, dataset_over
     from tests._training_values import IOU_THRESHOLD
     from tests._verified_checkpoint_fixtures import verified_checkpoint
+    from traitform_mcp.pipelines.derivations import derive_tile_geometry
+    from traitform_mcp.pipelines.slicing import slice_lattice
+    from traitform_mcp.pipelines.training.eval_runners import (
+        run_full_frame_evaluation,
+    )
 
     images_dir = _mosaic(tmp_path / "ds")
     run, derivations = _resolved(
@@ -453,8 +452,8 @@ def test_an_object_as_long_as_the_derived_overlap_lies_whole_in_a_tile_at_a_stat
     For a frame holding one 29 px object, at a stated 100 px edge, the tiler keeps the 100 px
     edge and some tile of its lattice holds the object whole.
     """
-    from tcip_mcp.pipelines.slicing import slice_lattice
     from tests._producer_fixtures import label_image, run_over, write_image
+    from traitform_mcp.pipelines.slicing import slice_lattice
 
     images = image_dir(tmp_path, UNDATED_BUCKET)
     label_image(
@@ -532,13 +531,17 @@ def test_validation_runs_every_frame_under_the_cap_its_density_gives_it(
     Each of two frames whose cap is one keeps at most one detection, though the same detector
     under a cap of two keeps more than one.
     """
-    from tcip_mcp.pipelines.data.selection import ClassScope
-    from tcip_mcp.pipelines.inference.generic_predictor import GenericPredictor
-    from tcip_mcp.pipelines.model_build import model_dims
-    from tcip_mcp.pipelines.operating_point import set_detector_operating_point
-    from tcip_mcp.pipelines.training.generic_trainer import validate
     from tests._producer_fixtures import run_over, seed_bud_images
     from tests._verified_checkpoint_fixtures import verified_checkpoint
+    from traitform_mcp.pipelines.data.selection import ClassScope
+    from traitform_mcp.pipelines.inference.generic_predictor import (
+        GenericPredictor,
+    )
+    from traitform_mcp.pipelines.model_build import model_dims
+    from traitform_mcp.pipelines.operating_point import (
+        set_detector_operating_point,
+    )
+    from traitform_mcp.pipelines.training.generic_trainer import validate
 
     images_dir = seed_bud_images(
         image_dir(tmp_path / "val", UNDATED_BUCKET), n=2, size=128
@@ -583,14 +586,18 @@ def test_validation_keeps_every_box_the_cap_admits_whatever_the_builders_own_flo
     A built detector holding a score threshold above every score it gives reports in each
     frame's row the count of boxes it gives with no floor under the frame's cap.
     """
-    from tcip_mcp.pipelines.data.selection import ClassScope
-    from tcip_mcp.pipelines.derivations import detection_cap
-    from tcip_mcp.pipelines.inference.generic_predictor import GenericPredictor
-    from tcip_mcp.pipelines.model_build import model_dims
-    from tcip_mcp.pipelines.operating_point import set_detector_operating_point
-    from tcip_mcp.pipelines.training.generic_trainer import validate
     from tests._producer_fixtures import run_over, seed_bud_images
     from tests._verified_checkpoint_fixtures import verified_checkpoint
+    from traitform_mcp.pipelines.data.selection import ClassScope
+    from traitform_mcp.pipelines.derivations import detection_cap
+    from traitform_mcp.pipelines.inference.generic_predictor import (
+        GenericPredictor,
+    )
+    from traitform_mcp.pipelines.model_build import model_dims
+    from traitform_mcp.pipelines.operating_point import (
+        set_detector_operating_point,
+    )
+    from traitform_mcp.pipelines.training.generic_trainer import validate
 
     images_dir = seed_bud_images(
         image_dir(tmp_path / "val", UNDATED_BUCKET), n=2, size=128
@@ -680,16 +687,16 @@ def test_the_density_the_trainer_validates_under_is_the_one_its_checkpoint_recor
 
     It is the density the run's own resolution recorded.
     """
-    import tcip_mcp.pipelines.training.generic_trainer as trainer
-    from tcip_mcp.experiments import observe
-    from tcip_mcp.model_registry import load_registered_checkpoint
+    import traitform_mcp.pipelines.training.generic_trainer as trainer
     from tests._verified_checkpoint_fixtures import worker_run
+    from traitform_mcp.experiments import observe
+    from traitform_mcp.model_registry import load_registered_checkpoint
 
     handed: list = []
     real = trainer.validate
 
     def recording(
-        *args: TCIPModel | DataLoader | device | str,
+        *args: nn.Module | DataLoader | device | str,
         **kwargs: Mapping[str, object]
         | float
         | ScoreWeights
@@ -721,16 +728,16 @@ def test_a_bespoke_detection_dataset_exposing_regions_records_its_density_and_va
     its dataset exposes and validates under it; a builder's dataset exposing none refuses naming
     the interface.
     """
-    import tcip_mcp.pipelines.training.generic_trainer as trainer
-    from tcip_mcp.experiments import observe
-    from tcip_mcp.model_registry import load_registered_checkpoint
+    import traitform_mcp.pipelines.training.generic_trainer as trainer
     from tests._verified_checkpoint_fixtures import opened_run, worker_run
+    from traitform_mcp.experiments import observe
+    from traitform_mcp.model_registry import load_registered_checkpoint
 
     validated: list = []
     real = trainer.validate
 
     def recording(
-        *args: TCIPModel | DataLoader | device | str,
+        *args: nn.Module | DataLoader | device | str,
         **kwargs: Mapping[str, object]
         | float
         | ScoreWeights
@@ -785,8 +792,8 @@ def test_a_bespoke_body_tiles_at_the_lattice_it_states_and_validates_over_its_ti
     composes the tiler at the pair it states, the tiler serves that pair, and the run validates
     over those tiles and completes.
     """
-    from tcip_mcp.experiments import observe_run, read_rows
     from tests._verified_checkpoint_fixtures import worker_run
+    from traitform_mcp.experiments import observe_run, read_rows
 
     observation = observe_run(
         worker_run(
@@ -858,11 +865,11 @@ def test_an_enabled_tiling_without_its_lattice_refuses_naming_its_resolver(
     A tiling block reaching the factory with no edge or overlap refuses naming both and the
     resolver that states them, and the same block resolved builds its tiler.
     """
-    from tcip_mcp.pipelines.data.datasets import build_dataset
-    from tcip_mcp.pipelines.data.label_queries import registry_scope
-    from tcip_mcp.pipelines.data.split_construction import resolved_tiling
-    from tcip_mcp.pipelines.schemas import TilingSpec
     from tests._producer_fixtures import samples_over, seed_bud_images
+    from traitform_mcp.pipelines.data.datasets import build_dataset
+    from traitform_mcp.pipelines.data.label_queries import registry_scope
+    from traitform_mcp.pipelines.data.split_construction import resolved_tiling
+    from traitform_mcp.pipelines.schemas import TilingSpec
 
     images_dir = seed_bud_images(
         image_dir(tmp_path, UNDATED_BUCKET), n=2, size=128
@@ -906,10 +913,10 @@ def test_a_stand_in_datasets_density_is_the_one_its_served_objects_give(
 
     The density of its regions is the objects it serves per item over its 8 by 8 frame.
     """
-    from tcip_mcp.pipelines.derivations import derive_object_density
     from tests._producer_fixtures import samples_over, seed_labeled_images
     from tests.test_dataset_source_seam import build_bespoke_ds
     from tests.test_selection_binding import build_recording_dataset
+    from traitform_mcp.pipelines.derivations import derive_object_density
 
     dataset = (
         build_recording_dataset(
@@ -942,14 +949,14 @@ def test_a_bespoke_detector_under_cap_one_keeps_one_through_validation_and_a_pas
     A producer-built bespoke detector over frames holding two objects each keeps one under a cap
     of one, in a pass and in ``generic_trainer.validate`` alike, though ungoverned it finds two.
     """
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.pipelines.data.selection import ClassScope
-    from tcip_mcp.pipelines.execution import prepare
-    from tcip_mcp.pipelines.model_build import model_dims
-    from tcip_mcp.pipelines.training.generic_trainer import validate
     from tests._chain_fixtures import BLOB_BUILDER
     from tests._producer_fixtures import run_over, seed_labeled_images
     from tests._verified_checkpoint_fixtures import registered_checkpoint
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.data.selection import ClassScope
+    from traitform_mcp.pipelines.execution import prepare
+    from traitform_mcp.pipelines.model_build import model_dims
+    from traitform_mcp.pipelines.training.generic_trainer import validate
 
     images_dir = seed_labeled_images(
         image_dir(tmp_path / "pair", UNDATED_BUCKET),
@@ -1018,7 +1025,6 @@ def test_a_restored_record_missing_its_overlap_or_density_refuses_and_a_complete
     A stored detector's tiled execution record missing its overlap or its density refuses
     naming the missing field, and the complete record restores and predicts.
     """
-    from tcip_mcp.pipelines.execution import EXECUTION_RECORD, prepare
     from tests._producer_fixtures import gray_frame
     from tests._verified_checkpoint_fixtures import (
         SAMPLE_OVERLAP,
@@ -1026,6 +1032,7 @@ def test_a_restored_record_missing_its_overlap_or_density_refuses_and_a_complete
         project_checkpoint,
         verified_checkpoint,
     )
+    from traitform_mcp.pipelines.execution import EXECUTION_RECORD, prepare
 
     checkpoint = verified_checkpoint(tmp_path)
     gray_frame(tmp_path)
@@ -1065,14 +1072,7 @@ def test_the_published_cap_reaches_the_row_scoring_its_bucket(
     checkpoint density's cap for that frame, its count within it; a proposal bucket's row
     carries no cap and counts its one proposal.
     """
-    import tcip_mcp.pipelines.training.evaluation as evaluation
-    from tcip_mcp.buckets import read_bucket
-    from tcip_mcp.pipelines.derivations import detection_cap
-    from tcip_mcp.pipelines.image_utils import resolve_image_path
-    from tcip_mcp.pipelines.raster_source import SourceHeader
-    from tcip_mcp.pipelines.training.evaluation import score_bucket
-    from tcip_mcp.tools.inference_tools import run_inference
-    from tcip_mcp.tools.proposal_tools import stage_proposals
+    import traitform_mcp.pipelines.training.evaluation as evaluation
     from tests._mapping_fixtures import CROP
     from tests._producer_fixtures import (
         gray_frame,
@@ -1083,6 +1083,13 @@ def test_the_published_cap_reaches_the_row_scoring_its_bucket(
         project_checkpoint,
         verified_checkpoint,
     )
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.pipelines.derivations import detection_cap
+    from traitform_mcp.pipelines.image_utils import resolve_image_path
+    from traitform_mcp.pipelines.raster_source import SourceHeader
+    from traitform_mcp.pipelines.training.evaluation import score_bucket
+    from traitform_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.tools.proposal_tools import stage_proposals
 
     images = image_dir(tmp_path, UNDATED_BUCKET)
     image = gray_frame(images, 96, "a.png")

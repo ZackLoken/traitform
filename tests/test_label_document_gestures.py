@@ -11,18 +11,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import tcip_store as ts
-from tcip_annotation import json_io
-from tcip_annotation.verdicts import Verdict, encode_verdict, read_verdicts
-from tcip_mcp.dataset_layout import (
-    Decisions,
-    Gestures,
-    image_dir,
-    save_label_document,
-    verdict_key_of,
-)
-from tcip_mcp.pipelines.execution import NoPass
-from tcip_mcp.pipelines.proposal import Proposal
+import traitform_store as ts
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import (
     image_label_key,
@@ -32,11 +21,26 @@ from tests._producer_fixtures import (
     staged_box,
     write_image,
 )
+from traitform_annotation import json_io
+from traitform_annotation.verdicts import (
+    Verdict,
+    encode_verdict,
+    read_verdicts,
+)
+from traitform_mcp.dataset_layout import (
+    Decisions,
+    Gestures,
+    image_dir,
+    save_label_document,
+    verdict_key_of,
+)
+from traitform_mcp.pipelines.execution import NoPass
+from traitform_mcp.pipelines.proposal import Proposal
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
 
-    from tcip_annotation.state import Annotation
+    from traitform_annotation.state import Annotation
 
 DATE = "2026-02-11"
 WIDTH, HEIGHT = 100, 80
@@ -189,8 +193,8 @@ def test_accepting_a_model_proposal_carries_no_attribute_value_into_the_document
     ground truth with its geometry and subject and no attribute value.
     """
     pytest.importorskip("torch")
-    from tcip_mcp import subject_registry as cr
     from tests._chain_fixtures import predicted, published
+    from traitform_mcp import subject_registry as cr
 
     image = write_image(image_dir(tmp_path, DATE) / "a.jpg", (WIDTH, HEIGHT))
     color = cr.Attribute("color", "categorical", ("red", "blue"))
@@ -260,7 +264,7 @@ def test_a_decision_or_a_completion_mark_by_no_person_does_not_read(
     """
     from dataclasses import replace
 
-    from tcip_annotation.verdicts import decode_verdict, encode_verdict
+    from traitform_annotation.verdicts import decode_verdict, encode_verdict
 
     image = write_image(image_dir(tmp_path, DATE) / "a.jpg", (WIDTH, HEIGHT))
     bucket = staged_box(tmp_path, image, BOX)
@@ -569,9 +573,9 @@ def test_the_save_route_hands_the_save_the_gestures_a_direct_call_states(
     A save stating every gesture through the route and the same gestures built for a direct
     call are compared as the records each hands the one save.
     """
-    import tcip_mcp.dataset_layout as dataset_layout
-    from tcip_annotation.flags import FlagRequest, ProposalTarget
+    import traitform_mcp.dataset_layout as dataset_layout
     from tests._web_fixtures import open_new_project
+    from traitform_annotation.flags import FlagRequest, ProposalTarget
 
     root = open_new_project(tmp_path / "proj").root
     image = write_image(image_dir(root, DATE) / "a.jpg", (WIDTH, HEIGHT))
@@ -737,8 +741,8 @@ def test_a_save_from_a_stale_read_conflicts_and_writes_nothing(
 def test_a_bucket_document_that_will_not_read_answers_400_at_the_proposals_route(
     tmp_path: Path, client: TestClient
 ) -> None:
-    from tcip_mcp.buckets import read_bucket
     from tests._web_fixtures import open_new_project
+    from traitform_mcp.buckets import read_bucket
 
     root = open_new_project(tmp_path / "proj").root
     image = write_image(image_dir(root, DATE) / "a.jpg", (WIDTH, HEIGHT))
@@ -771,9 +775,9 @@ def test_a_bucket_whose_assessment_will_not_read_answers_400_naming_it_at_the_pr
 
     Then the route answers 400 naming the assessment's file.
     """
-    from tcip_mcp.assessment import ASSESSMENT_FILE, assessment_dir
     from tests._chain_fixtures import run_the_chain
     from tests._web_fixtures import open_new_project
+    from traitform_mcp.assessment import ASSESSMENT_FILE, assessment_dir
 
     chain = run_the_chain(tmp_path, experiment_id="exp-proposals-unread")
     open_new_project(tmp_path)
@@ -843,7 +847,7 @@ def test_a_verdict_entry_its_model_refuses_answers_400_with_its_readers_sentence
 def test_the_queue_refuses_a_label_document_that_will_not_read_by_name(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.tools.feedback_tools import _prepare_queue_sources
+    from traitform_mcp.tools.feedback_tools import _prepare_queue_sources
 
     images = image_dir(tmp_path, DATE)
     image = write_image(images / "a.jpg", (WIDTH, HEIGHT))
@@ -1019,10 +1023,13 @@ def test_a_negative_is_an_empty_subject_and_a_mark_at_every_reader(
     empty unmarked document as no negative, and the same document marked complete as one; the
     listing answers the registry's subject the document does not name as unannotated.
     """
-    from tcip_mcp.pipelines.data.label_queries import admit, registry_scope
-    from tcip_mcp.tools.feedback_tools import _prepare_queue_sources
     from tests._producer_fixtures import registry_of, registry_over
     from tests._web_fixtures import open_new_project
+    from traitform_mcp.pipelines.data.label_queries import (
+        admit,
+        registry_scope,
+    )
+    from traitform_mcp.tools.feedback_tools import _prepare_queue_sources
 
     root = open_new_project(tmp_path / "proj").root
     registry_over(root, registry_of("bud"))
@@ -1096,13 +1103,13 @@ def test_saved_provenance_is_the_requests_actor_whatever_the_browser_sends(
 
 def _counted(annotations: list, proposals: list, criterion: dict) -> dict:
     """Return the assessment's governing count over one image's annotations and proposals."""
-    from tcip_annotation.json_io import xywh
-    from tcip_mcp.pipelines.training.evaluation import (
+    from tests._dense_op_fixtures import whole_frame_record
+    from traitform_annotation.json_io import xywh
+    from traitform_mcp.pipelines.training.evaluation import (
         dt_record,
         governing_counts,
         gt_record,
     )
-    from tests._dense_op_fixtures import whole_frame_record
 
     def box(a: Annotation) -> list[float]:
         g = a.geometry
@@ -1127,10 +1134,12 @@ def test_the_assessment_count_and_the_editor_pairing_agree_under_a_crowd_region(
     annotations and a bucket published under no assessment, a crowd region among them, agree on
     what pairs.
     """
-    from tcip_mcp.dataset_layout import image_proposals, proposal_pairs
-    from tcip_mcp.pipelines.schemas import COMPARABILITY_IOU
-    from tcip_mcp.pipelines.training.evaluation import comparability_criterion
-    from tcip_mcp.tools.proposal_tools import stage_proposals
+    from traitform_mcp.dataset_layout import image_proposals, proposal_pairs
+    from traitform_mcp.pipelines.schemas import COMPARABILITY_IOU
+    from traitform_mcp.pipelines.training.evaluation import (
+        comparability_criterion,
+    )
+    from traitform_mcp.tools.proposal_tools import stage_proposals
 
     image = write_image(image_dir(tmp_path, DATE) / "a.jpg", (WIDTH, HEIGHT))
     register_dataset_at(tmp_path, tmp_path, crop=CROP)
@@ -1197,11 +1206,13 @@ def test_the_editor_pairs_a_bucket_under_its_assessments_center_match(
     tolerance, but by more than the comparability IoU admits, pairs and counts alike.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.assessment import read_assessment
-    from tcip_mcp.dataset_layout import image_proposals, proposal_pairs
-    from tcip_mcp.pipelines.schemas import COMPARABILITY_IOU
-    from tcip_mcp.pipelines.training.evaluation import comparability_criterion
     from tests._chain_fixtures import IMG, run_the_chain
+    from traitform_mcp.assessment import read_assessment
+    from traitform_mcp.dataset_layout import image_proposals, proposal_pairs
+    from traitform_mcp.pipelines.schemas import COMPARABILITY_IOU
+    from traitform_mcp.pipelines.training.evaluation import (
+        comparability_criterion,
+    )
 
     chain = run_the_chain(tmp_path, experiment_id="exp-editor-pairing")
     bucket = chain.read()
@@ -1284,8 +1295,8 @@ class DottedProposer:
 def test_propose_annotations_refuses_an_unnamed_proposer_and_runs_a_dotted_one(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.pipelines.proposal import register_proposal_engine
-    from tcip_mcp.tools.proposal_tools import propose_annotations
+    from traitform_mcp.pipelines.proposal import register_proposal_engine
+    from traitform_mcp.tools.proposal_tools import propose_annotations
 
     register_proposal_engine("registered_here", DottedProposer())
     image = write_image(image_dir(tmp_path, DATE) / "a.jpg", (WIDTH, HEIGHT))

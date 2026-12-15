@@ -14,8 +14,8 @@ import pytest
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from tcip_mcp.pipelines.data.band_groups import BandGroupRef
-    from tcip_mcp.pipelines.inference.generic_predictor import (
+    from traitform_mcp.pipelines.data.band_groups import BandGroupRef
+    from traitform_mcp.pipelines.inference.generic_predictor import (
         GenericPredictor,
     )
 
@@ -25,7 +25,7 @@ from tests.scorer_models import predictor_for  # noqa: E402
 
 
 def test_diversity_scorer_no_backbone_raises(tmp_path: Path) -> None:
-    from tcip_mcp.pipelines.active_learning.scorer import DiversityScorer
+    from traitform_mcp.pipelines.active_learning.scorer import DiversityScorer
 
     predictor = predictor_for(tmp_path, "build_linear", "classification")
     image = tmp_path / "whatever.png"
@@ -37,8 +37,8 @@ def test_diversity_with_no_labeled_image_refuses_naming_the_finished_images(
     tmp_path: Path,
 ) -> None:
     """A diversity ranking handed no labeled image refuses, naming what makes one and another."""
-    from tcip_mcp.pipelines.active_learning import ScorerSpec
-    from tcip_mcp.pipelines.active_learning.scorer import resolve_scorer
+    from traitform_mcp.pipelines.active_learning import ScorerSpec
+    from traitform_mcp.pipelines.active_learning.scorer import resolve_scorer
 
     img = write_image(tmp_path / "a.png", (16, 16), (100, 100, 100))
     predictor = predictor_for(
@@ -63,11 +63,11 @@ def test_combined_adds_min_max_scaled_terms_a_constant_term_scaling_to_zeros(
     tmp_path: Path,
 ) -> None:
     """The combined ranking's known answer: a spread term scales to [0, 1], a constant one to 0."""
-    from tcip_mcp.pipelines.active_learning.scorer import (
+    from traitform_mcp.pipelines.active_learning.scorer import (
         BaseScorer,
         CombinedScorer,
     )
-    from tcip_mcp.pipelines.image_utils import stem_of
+    from traitform_mcp.pipelines.image_utils import stem_of
 
     images: list[Path | BandGroupRef] = [
         tmp_path / f"{stem}.png" for stem in ("a", "b", "c")
@@ -114,8 +114,8 @@ def test_diversity_ranks_by_scipys_cosine_distance_to_the_nearest_labeled_image(
     import numpy as np
     from scipy.spatial.distance import cdist
 
-    from tcip_mcp.pipelines.active_learning import ScorerSpec
-    from tcip_mcp.pipelines.active_learning.scorer import resolve_scorer
+    from traitform_mcp.pipelines.active_learning import ScorerSpec
+    from traitform_mcp.pipelines.active_learning.scorer import resolve_scorer
 
     predictor = predictor_for(
         tmp_path, "build_pass_through_backbone", "classification"

@@ -17,12 +17,12 @@ import torch  # noqa: E402
 from timm.layers import DropPath, EvoNorm2dB0  # noqa: E402
 from torch import nn  # noqa: E402
 
-from tcip_mcp.pipelines.components.backbones import BackboneWrapper  # noqa: E402
-from tcip_mcp.pipelines.training.generic_trainer import (  # noqa: E402
-    apply_stage_freeze,
-)
 from tests._frozen_stage_fixtures import FREEZE_BACKBONE  # noqa: E402
 from tests.bespoke_models import timm_backbone  # noqa: E402
+from traitform_mcp.pipelines.components.backbones import BackboneWrapper  # noqa: E402
+from traitform_mcp.pipelines.training.generic_trainer import (  # noqa: E402
+    apply_stage_freeze,
+)
 
 SWIN = dict(
     img_size=32,

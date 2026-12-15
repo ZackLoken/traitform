@@ -14,7 +14,6 @@ import torch
 import torch.nn as nn
 from torch.nn import functional
 
-from tcip_mcp.pipelines.eval_output import PREDICTION_KEY, compose
 from tests import REPO_ROOT
 from tests._training_values import (
     adamw_optimizer,
@@ -23,6 +22,7 @@ from tests._training_values import (
     schedule,
     stage,
 )
+from traitform_mcp.pipelines.eval_output import PREDICTION_KEY, compose
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -30,10 +30,13 @@ if TYPE_CHECKING:
     import pytest
     from pydantic import BaseModel
 
-    from tcip_mcp.pipelines.model_build import SourceLayout
-    from tcip_mcp.pipelines.schemas import ModelSourceSchema, TrainGeometry
-    from tcip_mcp.pipelines.training.envelope import TrainContext
-    from tcip_mcp.pipelines.training.generic_trainer import EpochCallback
+    from traitform_mcp.pipelines.model_build import SourceLayout
+    from traitform_mcp.pipelines.schemas import (
+        ModelSourceSchema,
+        TrainGeometry,
+    )
+    from traitform_mcp.pipelines.training.envelope import TrainContext
+    from traitform_mcp.pipelines.training.generic_trainer import EpochCallback
 
 VALUES = PREDICTION_KEY["regression"]
 """The key a regression target and prediction are carried under."""
@@ -77,7 +80,7 @@ class MeanIntensityRegressor(nn.Module):
         ):
             from pathlib import Path
 
-            from tcip_mcp.experiments import request_cancel
+            from traitform_mcp.experiments import request_cancel
 
             path = Path(self.cancel_output_dir)
             path.mkdir(parents=True, exist_ok=True)
@@ -370,11 +373,11 @@ def run_context(
     ``run_registry.observed_run``'s run over that directory and the loaders its recorded
     partition builds, ``epoch_hook`` the context's own.
     """
-    from tcip_mcp.experiments import observe
-    from tcip_mcp.pipelines.training.subprocess_worker import (
+    from tests._verified_checkpoint_fixtures import opened_run
+    from traitform_mcp.experiments import observe
+    from traitform_mcp.pipelines.training.subprocess_worker import (
         prepare_run_context,
     )
-    from tests._verified_checkpoint_fixtures import opened_run
 
     return prepare_run_context(
         observe(opened_run(root, config, experiment_id=experiment_id)),
@@ -409,7 +412,7 @@ def drawn_data(
     ``val`` for ``val``'s, at a val_ratio of ``val``'s share of the frames. Raises ValueError
     unless ``val`` holds more than one frame and fewer than ``train``'s count less one.
     """
-    from tcip_mcp.dataset_layout import UNDATED_BUCKET
+    from traitform_mcp.dataset_layout import UNDATED_BUCKET
 
     n_train, n_val = len(train[0]), len(val[0])
     if not 1 < n_val < n_train - 1:
@@ -486,7 +489,10 @@ def count_validations(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     (``schemas.TrainConfigSchema``) or of a model source alone (``schemas.ModelSourceSchema``)
     appends to it.
     """
-    from tcip_mcp.pipelines.schemas import ModelSourceSchema, TrainConfigSchema
+    from traitform_mcp.pipelines.schemas import (
+        ModelSourceSchema,
+        TrainConfigSchema,
+    )
 
     seen: list[str] = []
     for schema in (TrainConfigSchema, ModelSourceSchema):
@@ -618,7 +624,7 @@ def capture_model(monkeypatch: pytest.MonkeyPatch, sink: list) -> None:
 
     Each model is appended as it is built.
     """
-    from tcip_mcp.pipelines.training import generic_trainer as gt
+    from traitform_mcp.pipelines.training import generic_trainer as gt
 
     real_build = gt.build_from_model_source
 
@@ -766,7 +772,7 @@ def write_regression_dataset(
 
     if len(intensities) != len(values):
         raise ValueError("intensities and values must be the same length")
-    from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+    from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
     images_dir = image_dir(root, UNDATED_BUCKET)
     images_dir.mkdir(parents=True, exist_ok=True)

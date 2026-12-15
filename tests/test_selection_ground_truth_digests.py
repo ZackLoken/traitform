@@ -12,26 +12,26 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import tcip_store
-from tcip_mcp.dataset_layout import image_dir
+import traitform_store
 from tests._producer_fixtures import (
     WrittenDataset,
     image_label_key,
     label_image,
     labeled_frame,
 )
+from traitform_mcp.dataset_layout import image_dir
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from tcip_mcp.pipelines.data.selection import Sample, Selection
+    from traitform_mcp.pipelines.data.selection import Sample, Selection
 
 torch = pytest.importorskip("torch")
 
-from tcip_annotation.state import Annotation, BBox  # noqa: E402
-from tcip_mcp.pipelines.schemas import DataSpec  # noqa: E402
-from tcip_store import encode_record  # noqa: E402
 from tests._training_values import drawn_split  # noqa: E402
+from traitform_annotation.state import Annotation, BBox  # noqa: E402
+from traitform_mcp.pipelines.schemas import DataSpec  # noqa: E402
+from traitform_store import encode_record  # noqa: E402
 
 IMG = 32
 SUBJECT = "leaf"
@@ -65,8 +65,8 @@ def _dataset(
 
 
 def _draw(project: Path, root: Path, out: Path, *, seed: int = 2) -> Selection:
-    from tcip_mcp.pipelines.data.selection import read_selection
-    from tcip_mcp.tools.data_tools import draw_splits
+    from traitform_mcp.pipelines.data.selection import read_selection
+    from traitform_mcp.tools.data_tools import draw_splits
 
     result = draw_splits(
         project,
@@ -103,11 +103,11 @@ def _bind_run(project: Path, out: Path, experiment_id: str) -> Path:
 
 def _manifest_sha256(out: Path) -> str:
     """Return the sha256 of the selection record at ``out`` as the store holds it."""
-    import tcip_store
-    from tcip_mcp.pipelines.data.selection import selection_key
+    import traitform_store
+    from traitform_mcp.pipelines.data.selection import selection_key
 
     return hashlib.sha256(
-        encode_record(tcip_store.read(selection_key(out)))
+        encode_record(traitform_store.read(selection_key(out)))
     ).hexdigest()
 
 
@@ -127,7 +127,9 @@ def test_every_drawn_sample_carries_its_own_documents_version_as_its_digest(
         assert sample.ground_truth in documents
         assert (
             sample.ground_truth_digest
-            == tcip_store.read_versioned(sample.ground_truth).version.token
+            == traitform_store.read_versioned(
+                sample.ground_truth
+            ).version.token
         )
 
 
@@ -139,12 +141,12 @@ def test_a_withdrawn_ground_truth_refuses_its_digest_by_name(
     A label document key and a CSV path that name nothing each raise ``NotFoundError`` naming
     the absent ground truth.
     """
-    from tcip_mcp.dataset_layout import UNDATED_BUCKET, label_key
-    from tcip_mcp.pipelines.data.selection import ground_truth_digest
+    from traitform_mcp.dataset_layout import UNDATED_BUCKET, label_key
+    from traitform_mcp.pipelines.data.selection import ground_truth_digest
 
-    with pytest.raises(tcip_store.NotFoundError, match="absent"):
+    with pytest.raises(traitform_store.NotFoundError, match="absent"):
         ground_truth_digest(label_key(tmp_path, UNDATED_BUCKET, "absent"))
-    with pytest.raises(tcip_store.NotFoundError, match="absent.csv"):
+    with pytest.raises(traitform_store.NotFoundError, match="absent.csv"):
         ground_truth_digest(str(tmp_path / "absent.csv"))
 
 
@@ -157,8 +159,8 @@ def test_the_run_binding_records_the_selection_digest_once_never_on_a_sample(
     document as the store holds it, and the run's resolved partition carries that value in its
     binding block, never on a sample.
     """
-    from tcip_mcp.experiments import run_resolution
-    from tcip_mcp.pipelines.data.selection import (
+    from traitform_mcp.experiments import run_resolution
+    from traitform_mcp.pipelines.data.selection import (
         read_selection,
         selection_digest,
     )
@@ -192,9 +194,9 @@ def test_a_document_emptied_after_its_admission_never_trains_as_empty(
     loader with the annotations the admission read, and its sample's recorded digest differs
     from the emptied document's.
     """
-    from tcip_mcp.pipelines.data import label_queries
-    from tcip_mcp.pipelines.data.selection import ground_truth_digest
-    from tcip_mcp.pipelines.data.split_construction import auto_train_val
+    from traitform_mcp.pipelines.data import label_queries
+    from traitform_mcp.pipelines.data.selection import ground_truth_digest
+    from traitform_mcp.pipelines.data.split_construction import auto_train_val
 
     _root, images_dir, (first, *_rest) = _dataset(tmp_path / "ds")[DATES[0]]
     real_samples = label_queries.Admission.samples
@@ -240,7 +242,7 @@ def test_the_partition_alone_carries_the_per_sample_digests(
     The per-sample digests and groups ride only in the run's resolved partition: neither the
     data section's split nor the partition's selection block gains them.
     """
-    from tcip_mcp.experiments import run_resolution
+    from traitform_mcp.experiments import run_resolution
 
     root = tmp_path / "ds"
     _dataset(root)

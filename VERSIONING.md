@@ -1,16 +1,16 @@
 # Versioning
 
-The four packages under `packages/` (`tcip-store`, `tcip-annotation`, `tcip-mcp`, `tcip-web`) share
-one version number and move together; they are not released independently. `tcip-mcp` depends on
-`tcip-store` and `tcip-annotation`, and `tcip-web` depends on `tcip-mcp`, inside one repository with
-no compatibility matrix between separately versioned parts. Each `pyproject.toml` today reads
-`0.1.0`.
+The four packages under `packages/` (`traitform-store`, `traitform-annotation`, `traitform-mcp`,
+`traitform-web`) share one version number and move together; they are not released independently.
+`traitform-mcp` depends on `traitform-store` and `traitform-annotation`, and `traitform-web` depends
+on `traitform-mcp`, inside one repository with no compatibility matrix between separately versioned
+parts. Each `pyproject.toml` today reads `0.1.0`.
 
 ## 0.x means no stability promise on surfaces
 
 While the shared version stays below `1.0.0`, any release may change any surface: an MCP tool's name
 or arguments, a web route, a persisted record's shape, a script's CLI. STABILITY.md states plainly
-what an adopter can already rely on regardless of the 0.x number (`tcip-annotation`'s declared
+what an adopter can already rely on regardless of the 0.x number (`traitform-annotation`'s declared
 public API); everything not named there is free to move in a 0.x release.
 
 ## From 1.0, semantic versioning

@@ -23,33 +23,24 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from tcip_mcp.buckets import Bucket
-    from tcip_mcp.pipelines.data.band_groups import BandGroupRef
-    from tcip_mcp.pipelines.execution import Execution
-    from tcip_mcp.pipelines.inference.generic_predictor import (
+    from traitform_mcp.buckets import Bucket
+    from traitform_mcp.pipelines.data.band_groups import BandGroupRef
+    from traitform_mcp.pipelines.execution import Execution
+    from traitform_mcp.pipelines.inference.generic_predictor import (
         WindowedRasterReader,
     )
-    from tcip_mcp.pipelines.inference.passes import DetectionPass
-    from tcip_mcp.pipelines.training.evaluation import EvaluationRecord
+    from traitform_mcp.pipelines.inference.passes import DetectionPass
+    from traitform_mcp.pipelines.training.evaluation import EvaluationRecord
 
 torch = pytest.importorskip(
     "torch"
 )  # evaluation.py imports torch at module load
 
-from tcip_annotation.state import Annotation, BBox  # noqa: E402
-from tcip_mcp.pipelines.postprocessing import phenology as phenology_mod  # noqa: E402
-from tcip_mcp.pipelines.training.evaluation import (  # noqa: E402
-    derive_operating_point_curve,
-    detection_metrics,
-    gt_class_avg_size,
-    pick_count_unbiased,
-    pick_f1_max,
-)
 from tests._dense_op_fixtures import (  # noqa: E402
     good_cal_holdout,
     toy_records as _sweep_records,
@@ -62,6 +53,15 @@ from tests._training_values import (  # noqa: E402
     RATIONALE,
 )
 from tests._trait_fixtures import BUD_OPENING  # noqa: E402
+from traitform_annotation.state import Annotation, BBox  # noqa: E402
+from traitform_mcp.pipelines.postprocessing import phenology as phenology_mod  # noqa: E402
+from traitform_mcp.pipelines.training.evaluation import (  # noqa: E402
+    derive_operating_point_curve,
+    detection_metrics,
+    gt_class_avg_size,
+    pick_count_unbiased,
+    pick_f1_max,
+)
 
 # ── 1. conf operating-point sweep + count-unbiased pick + the count criterion ──
 
@@ -152,10 +152,10 @@ def test_golden_count_criterion_over_a_dense_distinct_reference() -> None:
     The p99 object density over the reference's frames, times one frame's pixels, is the
     densest frame's count.
     """
-    from tcip_mcp.pipelines.derivations import derive_object_density
-    from tcip_mcp.pipelines.operating_point import count_criterion
-    from tcip_mcp.pipelines.training.evaluation import gt_objects
     from tests import _trait_fixtures as fx
+    from traitform_mcp.pipelines.derivations import derive_object_density
+    from traitform_mcp.pipelines.operating_point import count_criterion
+    from traitform_mcp.pipelines.training.evaluation import gt_objects
 
     cal, hold = good_cal_holdout()
     entry = fx.with_fields(
@@ -250,9 +250,9 @@ def test_golden_plant_milestones_shape_and_values() -> None:
 def test_golden_per_plant_phenology_series_and_milestones(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp import subject_registry as cr
     from tests._chain_fixtures import predicted, published
     from tests._producer_fixtures import mapping_of, reads_of, registry_of
+    from traitform_mcp import subject_registry as cr
 
     opening = cr.Attribute("opening", "categorical", ("closed", "open"))
     registry = registry_of("bud", opening)
@@ -313,14 +313,14 @@ def test_golden_execution_record_of_an_untiled_pass_runs_at_what_it_states(
     The record of an untiled detector pass carries the conf it states, sourced ``explicit``, and
     the density its checkpoint recorded, sourced ``derived``, and stating no conf refuses.
     """
-    from tcip_mcp.pipelines.execution import (
-        ExecutionRefusedError,
-        Stated,
-        prepare,
-    )
     from tests._verified_checkpoint_fixtures import (
         SAMPLE_CONF,
         verified_checkpoint,
+    )
+    from traitform_mcp.pipelines.execution import (
+        ExecutionRefusedError,
+        Stated,
+        prepare,
     )
 
     checkpoint = verified_checkpoint(tmp_path)
@@ -352,19 +352,19 @@ def test_golden_no_operating_point_default_survives_and_each_door_takes_stated_v
 ) -> None:
     # No module carries an inference operating-point default: each value is stated, derived from
     # a reference the caller holds, or refused, and every door hands its stated values on whole.
-    from tcip_mcp.pipelines import (
+    from traitform_mcp.pipelines import (
         execution as execution_mod,
         operating_point as operating_point_mod,
     )
-    from tcip_mcp.pipelines.data import datasets as datasets_mod
-    from tcip_mcp.pipelines.inference import (
+    from traitform_mcp.pipelines.data import datasets as datasets_mod
+    from traitform_mcp.pipelines.inference import (
         generic_predictor as generic_predictor_mod,
     )
-    from tcip_mcp.pipelines.training import (
+    from traitform_mcp.pipelines.training import (
         eval_runners as runners,
         evaluation as evaluation_mod,
     )
-    from tcip_mcp.tools import training_tools as training_tools_mod
+    from traitform_mcp.tools import training_tools as training_tools_mod
 
     # The operating point carries no shared fallback constant at all: a caller states each value
     # or derives it from a reference it holds.
@@ -440,11 +440,8 @@ def test_golden_evaluate_model_runs_each_regime_at_its_stated_conf_and_refuses_n
     pass, use_tiled_inference=True for the full frame) reports the stated conf in its execution
     record, sourced ``explicit``, and refuses naming ``conf`` when none is stated.
     """
-    import tcip_mcp.pipelines.inference.generic_predictor as predictor_mod
-    import tcip_mcp.pipelines.training.evaluation as evaluation
-    from tcip_mcp.pipelines import execution as execution_mod
-    from tcip_mcp.pipelines.schemas import TilingSpec
-    from tcip_mcp.tools import training_tools as training_tools_mod
+    import traitform_mcp.pipelines.inference.generic_predictor as predictor_mod
+    import traitform_mcp.pipelines.training.evaluation as evaluation
     from tests._chain_fixtures import detection_pass
     from tests._producer_fixtures import label_image, write_image
     from tests._verified_checkpoint_fixtures import (
@@ -452,6 +449,9 @@ def test_golden_evaluate_model_runs_each_regime_at_its_stated_conf_and_refuses_n
         SAMPLE_DETECTOR_PASS,
         registered_checkpoint,
     )
+    from traitform_mcp.pipelines import execution as execution_mod
+    from traitform_mcp.pipelines.schemas import TilingSpec
+    from traitform_mcp.tools import training_tools as training_tools_mod
 
     def _dataset(root: Path) -> Path:
         images_dir = image_dir(root, UNDATED_BUCKET)
@@ -557,7 +557,7 @@ def _iou_records() -> list[EvaluationRecord]:
     detection shifted 2 px from the second (IoU about 0.68) and a 0.6 detection of 8 px on
     neither; the second holds one ground-truth box and no detection.
     """
-    from tcip_mcp.pipelines.training.evaluation import gt_record
+    from traitform_mcp.pipelines.training.evaluation import gt_record
 
     def gt(x: float, y: float, w: float, h: float, cid: int = 1) -> dict:
         return gt_record([float(x), float(y), float(w), float(h)], cid, 0)

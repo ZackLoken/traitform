@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from tcip_annotation import Annotation, BBox, Polygon, point_in_polygon
-from tcip_annotation.matching import (
+from traitform_annotation import Annotation, BBox, Polygon, point_in_polygon
+from traitform_annotation.matching import (
     box_ring,
     iou_matrix,
     pair_detections,

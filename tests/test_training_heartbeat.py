@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 
 def _listed(project: Path) -> dict:
     """Return the project's runs as ``list_experiments`` lists them, by id."""
-    from tcip_mcp.tools.experiment_tools import list_experiments
+    from traitform_mcp.tools.experiment_tools import list_experiments
 
     return {r["experiment_id"]: r for r in list_experiments(project)["runs"]}
 
@@ -27,7 +27,7 @@ def _listed(project: Path) -> dict:
 def test_the_heartbeat_window_decides_running_against_interrupted(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.experiments import HEARTBEAT_STALE_SECONDS, observe
+    from traitform_mcp.experiments import HEARTBEAT_STALE_SECONDS, observe
 
     run_dir = opened_run(
         tmp_path, detection_config(tmp_path / "data", project=tmp_path)
@@ -92,9 +92,9 @@ def test_configured_stale_window_agrees_across_run_list_compare_and_status(
     list_experiments, compare_experiments and monitor_training each read a 300s-old heartbeat
     as interrupted under a 30s ``experiments.HEARTBEAT_STALE_SECONDS``.
     """
-    from tcip_mcp import experiments
-    from tcip_mcp.experiments import compare_experiments as compare_tool
-    from tcip_mcp.tools.training_tools import monitor_training
+    from traitform_mcp import experiments
+    from traitform_mcp.experiments import compare_experiments as compare_tool
+    from traitform_mcp.tools.training_tools import monitor_training
 
     monkeypatch.setattr(experiments, "HEARTBEAT_STALE_SECONDS", 30.0)
     beat(

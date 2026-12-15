@@ -71,7 +71,7 @@ if TYPE_CHECKING:
     from fastapi.testclient import TestClient
     from pydantic import JsonValue
 
-    from tcip_web.routes.annotate import AnnotationPayload
+    from traitform_web.routes.annotate import AnnotationPayload
 
 GENERATED_PATH = FRONTEND_SRC / "test" / "annotateAnswers.json"
 
@@ -184,18 +184,21 @@ def produce() -> dict[str, JsonValue]:
 
     A route refusing what it should admit raises.
     """
-    from tcip_annotation.flags import FlagRequest, PointTarget
-    from tcip_mcp.dataset_layout import Decisions, Gestures, label_key_of
-    from tcip_mcp.tools.proposal_tools import StagedShapes, stage_proposals
-    from tcip_mcp.web_client import CaptureChoice
-    from tcip_web.routes.annotate import (
+    from tests._record_damage_fixtures import damage_record
+    from tests._web_fixtures import named_project
+    from traitform_annotation.flags import FlagRequest, PointTarget
+    from traitform_mcp.dataset_layout import Decisions, Gestures, label_key_of
+    from traitform_mcp.tools.proposal_tools import (
+        StagedShapes,
+        stage_proposals,
+    )
+    from traitform_mcp.web_client import CaptureChoice
+    from traitform_web.routes.annotate import (
         AnnotationPayload,
         LabelDocumentAnswer,
         SavedLabels,
         SavePayload,
     )
-    from tests._record_damage_fixtures import damage_record
-    from tests._web_fixtures import named_project
 
     with scratch_session() as (workspace, client):
         valley = named_project(workspace / "valley", "valley")
@@ -485,8 +488,8 @@ def _registry(client: TestClient, dataset_root: str, date: str) -> JsonValue:
     The subjects, :data:`SUBJECT`, :data:`POINT_SUBJECT` and :data:`SECOND_SUBJECT`, are saved
     through the subjects save route over the version the load route answers.
     """
-    from tcip_mcp.subject_registry import Subject
-    from tcip_web.routes.subjects import SaveSubjectsPayload
+    from traitform_mcp.subject_registry import Subject
+    from traitform_web.routes.subjects import SaveSubjectsPayload
 
     def load() -> JsonValue:
         return answered(
@@ -529,10 +532,10 @@ def _imported(
     """
     import json
 
-    from tcip_mcp.dataset_layout import image_dir
-    from tcip_mcp.identity import actor
-    from tcip_mcp.pipelines.data.coco_import import import_coco_document
     from tests._producer_fixtures import write_image
+    from traitform_mcp.dataset_layout import image_dir
+    from traitform_mcp.identity import actor
+    from traitform_mcp.pipelines.data.coco_import import import_coco_document
 
     named = ((AUTHORED_IMAGE, 1), (TOOL_IMAGE, 0), (POLYGON_IMAGE, 1))
     images = [
@@ -607,8 +610,8 @@ def _flag_scenes(
     :data:`SECOND` resolved the second flag (``flags_mixed``); then the resolved flag's id, which
     the scene holds, by its name.
     """
-    from tcip_annotation.flags import FlagRequest, PointTarget
-    from tcip_web.routes.annotate import LabelDocumentAnswer
+    from traitform_annotation.flags import FlagRequest, PointTarget
+    from traitform_web.routes.annotate import LabelDocumentAnswer
 
     on_box = FlagRequest(
         text=FLAG_TEXT, target=PointTarget(point=FLAG_POINT, subject=SUBJECT)
@@ -642,10 +645,10 @@ def _prompt_scenes(
     finds nothing (``found_none``), and one that will not load, raising :data:`ENGINE_REFUSAL`,
     refuses the propose (``engine_refusal``).
     """
-    from tcip_mcp.pipelines import proposal
-    from tcip_mcp.tools.proposal_tools import Staged
-    from tcip_web.routes.annotate import FindPayload, ProposePayload
     from tests._producer_fixtures import install_stub_proposer
+    from traitform_mcp.pipelines import proposal
+    from traitform_mcp.tools.proposal_tools import Staged
+    from traitform_web.routes.annotate import FindPayload, ProposePayload
 
     def candidates(boxes: tuple[list[float], ...]) -> list[dict]:
         return [

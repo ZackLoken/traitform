@@ -16,7 +16,6 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import pytest
 
-from tcip_mcp.dataset_layout import image_dir
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import (
     GroupedDataset,
@@ -24,12 +23,13 @@ from tests._producer_fixtures import (
     register_dataset_at,
     write_image,
 )
+from traitform_mcp.dataset_layout import image_dir
 
 if TYPE_CHECKING:
     import httpx
     from fastapi.testclient import TestClient
 
-    from tcip_web.state import OpenProject
+    from traitform_web.state import OpenProject
 
 CAPTURE = "2026-04-01"
 """The capture saved as the selection: a band group and a photograph."""
@@ -95,8 +95,8 @@ def scene(
     The dataset holds :data:`CAPTURE` and :data:`SOUND`; another project stands beside this one
     in the workspace.
     """
-    from tcip_mcp.tools.gui_tools import focus_human_attention
     from tests._web_fixtures import named_project, posted_focus
+    from traitform_mcp.tools.gui_tools import focus_human_attention
 
     written = labeled_grouped_capture(opened.root / "ds", CAPTURE)
     register_dataset_at(opened.root, written.root, crop=CROP)
@@ -140,7 +140,7 @@ def test_a_project_whose_saved_capture_is_refused_opens_and_states_it(
     The state route and ``view_gui_state`` each carry no selection, the saved tab, mode and
     subject, and the saved capture with the enumerator's sentence, the same in each.
     """
-    from tcip_mcp.tools.project_tools import view_gui_state
+    from traitform_mcp.tools.project_tools import view_gui_state
 
     reopened = _reopened(client, scene)
 
@@ -165,7 +165,7 @@ def test_the_refused_choice_survives_a_change_that_selects_nothing(
     client: TestClient, scene: Scene
 ) -> None:
     """After the reopen, each tab change persists the refused choice, read afresh each time."""
-    from tcip_mcp.web_client import read_gui_snapshot
+    from traitform_mcp.web_client import read_gui_snapshot
 
     assert _reopened(client, scene).status_code == 200
     reads = []
@@ -274,8 +274,8 @@ def test_a_project_with_no_snapshot_opens_with_the_defaults(
     client: TestClient, opened: OpenProject
 ) -> None:
     """A project the application never saved a state for opens on the defaults, nothing refused."""
-    from tcip_mcp.web_client import GUI_STATE_DEFAULTS
     from tests._web_fixtures import named_project
+    from traitform_mcp.web_client import GUI_STATE_DEFAULTS
 
     fresh = named_project(opened.root.parent / "fresh", "fresh")
 

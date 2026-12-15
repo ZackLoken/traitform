@@ -11,9 +11,6 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_annotation import json_io
-from tcip_annotation.state import Annotation, BBox, Polygon
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from tests._producer_fixtures import (
     image_label_key,
     registry_of,
@@ -21,9 +18,12 @@ from tests._producer_fixtures import (
     store_labels,
     write_image,
 )
+from traitform_annotation import json_io
+from traitform_annotation.state import Annotation, BBox, Polygon
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
-    from tcip_store import Key
+    from traitform_store import Key
 
 SUBJECT = "strig"
 IMG = 100
@@ -36,7 +36,7 @@ def _stored(image: Path, anns: list[Annotation]) -> Key:
     The dataset's registry declares :data:`SUBJECT`, and the document, scores included, goes
     through the one writer of stored label records.
     """
-    from tcip_mcp.dataset_layout import parse_image_path
+    from traitform_mcp.dataset_layout import parse_image_path
 
     registry_over(parse_image_path(image)[0], registry_of(SUBJECT))
     store_labels(
@@ -82,8 +82,10 @@ def test_a_scored_prediction_document_reads_whole(tmp_path: Path) -> None:
 def test_no_reader_stands_in_a_score_for_a_prediction_stating_none(
     tmp_path: Path, reader: str
 ) -> None:
-    from tcip_annotation.matching import pair_proposals
-    from tcip_mcp.pipelines.training.evaluation import records_from_annotation
+    from traitform_annotation.matching import pair_proposals
+    from traitform_mcp.pipelines.training.evaluation import (
+        records_from_annotation,
+    )
 
     gt = _read_back(
         image_dir(tmp_path, UNDATED_BUCKET) / "g.png",

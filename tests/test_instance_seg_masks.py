@@ -12,7 +12,6 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from tests._chain_fixtures import (
     BESPOKE_INSTANCE_SEG,
     BESPOKE_MODELS,
@@ -29,22 +28,22 @@ from tests._producer_fixtures import (
     write_image,
 )
 from tests._training_values import MASK_CUT, RATIONALE, tiling_block
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     from torch import Tensor
 
-    import tcip_store
-    from tcip_mcp.pipelines.inference.passes import DetectionPass, HeadPass
+    import traitform_store
+    from traitform_mcp.pipelines.inference.passes import (
+        DetectionPass,
+        HeadPass,
+    )
 
 torch = pytest.importorskip("torch")
 
 pytest.importorskip("torchvision")
 cv2 = pytest.importorskip("cv2")
 
-from tcip_mcp.pipelines.data.label_queries import registry_scope  # noqa: E402
-from tcip_mcp.pipelines.execution import Stated  # noqa: E402
-from tcip_mcp.pipelines.inference.generic_predictor import GenericPredictor  # noqa: E402
-from tcip_mcp.pipelines.model_contract import check_model_contract  # noqa: E402
 from tests import bespoke_models  # noqa: E402
 from tests._verified_checkpoint_fixtures import (  # noqa: E402
     SAMPLE_CROSS_TILE_NMS,
@@ -52,6 +51,12 @@ from tests._verified_checkpoint_fixtures import (  # noqa: E402
     SAMPLE_INSTANCE_SEG_PASS,
     SAMPLE_OVERLAP,
 )
+from traitform_mcp.pipelines.data.label_queries import registry_scope  # noqa: E402
+from traitform_mcp.pipelines.execution import Stated  # noqa: E402
+from traitform_mcp.pipelines.inference.generic_predictor import (
+    GenericPredictor,  # noqa: E402
+)
+from traitform_mcp.pipelines.model_contract import check_model_contract  # noqa: E402
 
 # What the smokes below synthesize their batch at, the shape a run resolves for itself.
 _SMOKE_DIMS = {"in_chans": 3, "num_classes": 1, "img_size": (64, 64)}
@@ -209,12 +214,12 @@ def _stem_run(tmp_path: Path) -> Path:
     The run is over two frames of its own, each two :data:`TILE` px tiles wide holding one
     :data:`STRADDLING` polygon, stating :data:`TRAINED_LATTICE`.
     """
-    from tcip_annotation.state import Annotation, Polygon
     from tests._producer_fixtures import seed_labeled_images
     from tests._verified_checkpoint_fixtures import (
         finished_run,
         fixture_data_dir,
     )
+    from traitform_annotation.state import Annotation, Polygon
 
     stem = Annotation(subject="stem", geometry=Polygon([STRADDLING]))
     images = seed_labeled_images(
@@ -261,17 +266,17 @@ def test_an_instance_seg_run_trains_over_its_instances_clipped_to_each_tile(
     run's own untiled loader's frame mask over that tile's rect and each tile's box the bounds of
     that mask's pixels within one pixel; its checkpoint records the lattice.
     """
-    from tcip_mcp.experiments import observe_run
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.pipelines.data.datasets import (
+    from tests._verified_checkpoint_fixtures import completed_checkpoint
+    from traitform_mcp.experiments import observe_run
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.data.datasets import (
         TiledDetectionDataset,
         build_dataset,
         stated_sizes,
     )
-    from tcip_mcp.pipelines.training.subprocess_worker import (
+    from traitform_mcp.pipelines.training.subprocess_worker import (
         prepare_run_context,
     )
-    from tests._verified_checkpoint_fixtures import completed_checkpoint
 
     run_dir = _stem_run(tmp_path)
     observation = observe_run(run_dir)
@@ -332,9 +337,12 @@ def test_a_pass_stating_no_masks_returns_boxes_only(
     and returns detections carrying no mask; an untiled pass of the same checkpoint collecting
     masks carries one on every detection, and a pass stating neither refuses naming ``masks``.
     """
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.pipelines.execution import ExecutionRefusedError, prepare
-    from tcip_mcp.pipelines.slicing import slice_lattice
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.execution import (
+        ExecutionRefusedError,
+        prepare,
+    )
+    from traitform_mcp.pipelines.slicing import slice_lattice
 
     checkpoint = load_registered_checkpoint(
         instance_seg_ckpt, project=tmp_path
@@ -413,9 +421,9 @@ def test_run_inference_instance_seg_explicit_tile_true_runs_tiled_with_masks(
     assert all(d.mask is not None for d in result.detections)
 
 
-def _document(published: dict, images_dir: Path) -> tcip_store.Key | None:
+def _document(published: dict, images_dir: Path) -> traitform_store.Key | None:
     """Return the key of ``img.png``'s document in the bucket a ``run_inference`` result names."""
-    from tcip_mcp.buckets import read_bucket
+    from traitform_mcp.buckets import read_bucket
 
     bucket = read_bucket(published["dataset_root"], published["bucket"])
     return bucket.document_key("img")
@@ -431,15 +439,15 @@ def test_a_masked_bucket_delivers_the_same_counts_on_every_read(
     """
     import csv
 
-    from tcip_mcp.pipelines.postprocessing.export import (
+    from tests import _trait_fixtures as fx
+    from tests._chain_fixtures import acknowledged
+    from traitform_mcp.pipelines.postprocessing.export import (
         deliver_per_image_counts_csv,
     )
-    from tcip_mcp.tools.inference_tools import (
+    from traitform_mcp.tools.inference_tools import (
         deliver_per_image_counts,
         run_inference,
     )
-    from tests import _trait_fixtures as fx
-    from tests._chain_fixtures import acknowledged
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     gray_frame(images_dir)
@@ -500,8 +508,8 @@ def test_run_inference_never_stamps_a_mask_threshold_into_annotation_attributes(
 
     Annotation.attributes is the domain trait namespace, so no pass value lands there.
     """
-    from tcip_annotation.json_io import read_predictions
-    from tcip_mcp.tools.inference_tools import run_inference
+    from traitform_annotation.json_io import read_predictions
+    from traitform_mcp.tools.inference_tools import run_inference
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     gray_frame(images_dir)
@@ -529,7 +537,7 @@ def test_run_inference_instance_seg_explicit_tile_true_writes_tiled(
     An explicit tile=True writes a prediction bucket at the stated tile size; a pass stating no
     lattice records the tile size and overlap the checkpoint recorded.
     """
-    from tcip_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.tools.inference_tools import run_inference
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     gray_frame(images_dir)
@@ -572,14 +580,17 @@ def test_run_full_frame_evaluation_tiled_instance_seg_scores_masks(
     mask-IoU criterion over one ground truth, the count the instance_seg loader reads from an
     image holding a box and a polygon.
     """
-    from tcip_annotation.state import Annotation, BBox, Polygon
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.pipelines.data.datasets import build_dataset, resolve_sizes
-    from tcip_mcp.pipelines.training.eval_runners import (
-        run_full_frame_evaluation,
-    )
     from tests._producer_fixtures import label_image
     from tests._training_values import IOU_THRESHOLD
+    from traitform_annotation.state import Annotation, BBox, Polygon
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.data.datasets import (
+        build_dataset,
+        resolve_sizes,
+    )
+    from traitform_mcp.pipelines.training.eval_runners import (
+        run_full_frame_evaluation,
+    )
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     gray_frame(images_dir, name="a.png")
@@ -640,8 +651,10 @@ def test_run_full_frame_evaluation_tiled_instance_seg_scores_masks(
 
 def _encoded(result: DetectionPass) -> tuple[list, int]:
     """Return ``result`` encoded under :data:`LEAF` and read back, and the count it dropped."""
-    from tcip_annotation.json_io import label_document
-    from tcip_mcp.pipelines.postprocessing.export import encode_predictions
+    from traitform_annotation.json_io import label_document
+    from traitform_mcp.pipelines.postprocessing.export import (
+        encode_predictions,
+    )
 
     data, dropped = encode_predictions(result, "model:fixture", scope=LEAF)
     return label_document(data).annotations, dropped
@@ -657,9 +670,9 @@ def _predicted(
     With ``masks`` true the record collects the masks cut at the sample threshold; with it
     false, boxes alone.
     """
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.pipelines.execution import prepare
     from tests._verified_checkpoint_fixtures import registered_checkpoint
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.execution import prepare
 
     checkpoint = load_registered_checkpoint(
         registered_checkpoint(
@@ -689,7 +702,7 @@ def _predicted(
 
 
 def test_export_single_component_mask_writes_polygon(tmp_path: Path) -> None:
-    from tcip_annotation.state import Polygon
+    from traitform_annotation.state import Polygon
 
     result = _predicted(
         tmp_path, 32, [[5, 5, 20, 20]], box=[5, 5, 19, 19], masks=True
@@ -718,7 +731,7 @@ def test_export_multi_component_mask_writes_multi_ring_polygon(
 
     An occlusion-split mask of two regions exports as one Polygon holding a ring per region.
     """
-    from tcip_annotation.state import Polygon
+    from traitform_annotation.state import Polygon
 
     result = _predicted(
         tmp_path,
@@ -734,7 +747,7 @@ def test_export_multi_component_mask_writes_multi_ring_polygon(
 
 
 def test_export_empty_mask_falls_back_to_bbox(tmp_path: Path) -> None:
-    from tcip_annotation.state import BBox
+    from traitform_annotation.state import BBox
 
     # A mask holding nothing binarizes to nothing at any threshold.
     result = _predicted(tmp_path, 16, [], box=[1, 1, 5, 5], masks=True)
@@ -747,8 +760,8 @@ def test_export_drops_a_mask_that_binarizes_to_a_sliver(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Export drops a mask whose geometry is a collinear ring and counts it."""
-    from tcip_annotation.state import Polygon
-    from tcip_mcp.pipelines.postprocessing import export
+    from traitform_annotation.state import Polygon
+    from traitform_mcp.pipelines.postprocessing import export
 
     monkeypatch.setattr(
         export,
@@ -777,8 +790,8 @@ def test_export_drops_a_polygon_whose_vertices_all_round_to_one_point(
     A polygon with real raw extent that collapses to one point at the document's stored
     2-decimal grid is dropped and counted.
     """
-    from tcip_annotation.state import Polygon
-    from tcip_mcp.pipelines.postprocessing import export
+    from traitform_annotation.state import Polygon
+    from traitform_mcp.pipelines.postprocessing import export
 
     monkeypatch.setattr(
         export,
@@ -804,7 +817,7 @@ def test_export_no_masks_key_writes_bbox_as_before(tmp_path: Path) -> None:
 
     Its detections carry no mask, and each exports as one BBox.
     """
-    from tcip_annotation.state import BBox
+    from traitform_annotation.state import BBox
 
     result = _predicted(
         tmp_path, 32, [[1, 1, 5, 5]], box=[1, 1, 5, 5], masks=False

@@ -12,9 +12,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import tcip_mcp.audit as audit_module
-import tcip_store as ts
-from tcip_mcp.dataset_layout import image_dir, image_root
+import traitform_mcp.audit as audit_module
+import traitform_store as ts
 from tests._audit_fixtures import audit_rows
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import (
@@ -23,9 +22,10 @@ from tests._producer_fixtures import (
     write_image,
 )
 from tests.proposal_stub import STUB_ENGINE
+from traitform_mcp.dataset_layout import image_dir, image_root
 
 if TYPE_CHECKING:
-    from tcip_mcp.workspace import BoundProject
+    from traitform_mcp.workspace import BoundProject
 
 CAPTURE_DATE = "2024-05-01"
 
@@ -56,7 +56,7 @@ def _subjects() -> dict:
 def test_registry_write_records_in_the_dataset_named_by_its_root_argument(
     project: Path, dataset_root: WrittenDataset
 ) -> None:
-    from tcip_mcp.tools.annotation_tools import write_subject_registry
+    from traitform_mcp.tools.annotation_tools import write_subject_registry
 
     assert "error" not in write_subject_registry(
         project, str(dataset_root.root), subjects=_subjects(), actor=None
@@ -74,7 +74,7 @@ def test_label_write_records_in_the_dataset_holding_the_image_it_names(
 
     The label path lies inside the dataset, not at its root.
     """
-    from tcip_mcp.tools.annotation_tools import save_annotations
+    from traitform_mcp.tools.annotation_tools import save_annotations
 
     result = save_annotations(
         bound,
@@ -97,7 +97,7 @@ def test_propose_annotations_records_in_the_dataset_named_by_the_image_it_ran_ag
     A proposal run through a dotted ``module:factory`` engine records one line in the dataset the
     image belongs to and none in the project's log.
     """
-    from tcip_mcp.tools.proposal_tools import propose_annotations
+    from traitform_mcp.tools.proposal_tools import propose_annotations
 
     register_dataset_at(project, dataset_root.root, crop=CROP)
     result = propose_annotations(
@@ -120,7 +120,7 @@ def test_propose_annotations_refused_off_a_dataset_leaves_no_audit_line(
 
     Nothing is staged and no line lands in the project's log or beside the image.
     """
-    from tcip_mcp.tools.proposal_tools import propose_annotations
+    from traitform_mcp.tools.proposal_tools import propose_annotations
 
     loose = tmp_path / "loose"
     image = write_image(loose / "IMG_0002.JPG")
@@ -140,7 +140,7 @@ def test_unscoped_mutating_tool_records_in_the_project_log_with_the_entry_shape(
     project: Path, dataset_root: WrittenDataset
 ) -> None:
     """An unscoped mutating tool records in the project's log, its row growing no new field."""
-    from tcip_mcp.tools.meta_tools import report_friction
+    from traitform_mcp.tools.meta_tools import report_friction
 
     report_friction(
         project, "unexpected_behavior", "a project event", actor=None
@@ -167,7 +167,7 @@ def test_a_label_write_of_an_image_under_no_dataset_refuses_and_records_nothing(
     An image under no dataset image tree has no label document to write: the save refuses it as
     no capture, and no log receives a line.
     """
-    from tcip_mcp.tools.annotation_tools import save_annotations
+    from traitform_mcp.tools.annotation_tools import save_annotations
 
     loose = tmp_path / "loose"
     image = write_image(loose / "IMG_0002.JPG")
@@ -187,7 +187,7 @@ def test_a_label_write_of_an_image_under_no_dataset_refuses_and_records_nothing(
 def test_scope_argument_left_unset_leaves_the_call_in_the_project(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.audit import audited
+    from traitform_mcp.audit import audited
 
     @audited(scope_arg="dataset_root")
     def stage_something(
@@ -208,7 +208,7 @@ def test_relative_scope_argument_resolves_against_the_project_not_the_process_cw
     A relative dataset location is read against the project the call acts on; a same-named
     directory under the process cwd stands in for the wrong answer.
     """
-    from tcip_mcp.audit import audited
+    from traitform_mcp.audit import audited
 
     @audited(scope_arg="output_dir")
     def write_curated(project: Path, output_dir: str) -> dict:
@@ -231,7 +231,7 @@ def test_relative_scope_argument_resolves_against_the_project_not_the_process_cw
         anchored
     )
     assert audit_rows(project, "write_curated") == []
-    assert not (decoy / ".tcip").exists()
+    assert not (decoy / ".traitform").exists()
 
 
 def test_a_scope_resolution_that_raises_refuses_rather_than_filing_the_event_in_the_project(
@@ -242,7 +242,7 @@ def test_a_scope_resolution_that_raises_refuses_rather_than_filing_the_event_in_
 
     The call raises ``MutationCommittedWithoutAuditLineError``, caused by the resolver's failure.
     """
-    from tcip_mcp.audit import audited
+    from traitform_mcp.audit import audited
 
     def _raises(value: object) -> Path:
         raise RuntimeError("this location cannot be resolved")
@@ -276,7 +276,7 @@ def test_two_spellings_of_a_root_reach_one_log_and_a_relative_spelling_refuses(
     """
     import os
 
-    from tcip_mcp.audit import audit_entries, record_event_or_raise
+    from traitform_mcp.audit import audit_entries, record_event_or_raise
 
     root = dataset_root.root
     record_event_or_raise(
@@ -299,7 +299,7 @@ def test_two_spellings_of_a_root_reach_one_log_and_a_relative_spelling_refuses(
 
 def test_scope_argument_naming_no_parameter_is_refused_at_decoration() -> None:
     """A ``scope_arg`` naming no parameter is refused at decoration."""
-    from tcip_mcp.audit import audited
+    from traitform_mcp.audit import audited
 
     with pytest.raises(ValueError, match="names no parameter"):
 

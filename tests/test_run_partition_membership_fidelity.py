@@ -16,7 +16,7 @@ import pytest
 from tests._producer_fixtures import big_single_source
 
 if TYPE_CHECKING:
-    from tcip_mcp.pipelines.schemas import Rect, SpatialManifest
+    from traitform_mcp.pipelines.schemas import Rect, SpatialManifest
 
 pytest.importorskip("torchvision")
 
@@ -42,11 +42,11 @@ def _persisted_split(
     The manifest is the one the run under ``project`` resolved and recorded; the helper asserts
     the training side holds the one source ``mosaic``.
     """
-    from tcip_mcp.experiments import run_resolution
     from tests._verified_checkpoint_fixtures import (
         partition_side,
         resolved_run,
     )
+    from traitform_mcp.experiments import run_resolution
 
     resolved_run(project, data_cfg, experiment_id=experiment_id)
     resolved = run_resolution(experiment_id, project=project)
@@ -91,8 +91,8 @@ def test_persisted_calibration_region_is_reserved_away_from_train(
     the train region, and the geometric disjointness check reads a rect drawn from what was
     actually persisted there as clean while still catching one drawn from train.
     """
-    from tcip_mcp.pipelines.operating_point import spatial_disjointness
-    from tcip_mcp.pipelines.raster_source import rects_overlap
+    from traitform_mcp.pipelines.operating_point import spatial_disjointness
+    from traitform_mcp.pipelines.raster_source import rects_overlap
 
     images_dir, _stem = big_single_source(tmp_path / "ds", 4000, 3000)
     data_cfg = _data_cfg(

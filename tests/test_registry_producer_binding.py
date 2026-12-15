@@ -17,9 +17,9 @@ def test_two_runs_each_produce_only_their_own_weights(tmp_path: Path) -> None:
 
     Each checkpoint loads naming the run whose final status names its digest, never the other.
     """
-    from tcip_mcp.experiments import observe
-    from tcip_mcp.model_registry import load_registered_checkpoint
     from tests._verified_checkpoint_fixtures import finished_run
+    from traitform_mcp.experiments import observe
+    from traitform_mcp.model_registry import load_registered_checkpoint
 
     first = observe(
         finished_run(tmp_path, experiment_id="exp-rail11-base")
@@ -49,13 +49,13 @@ def test_a_tag_naming_a_run_never_makes_that_run_a_producer(
     ``experiment:<id>`` tag naming a run of this project that did not complete with it, and it
     loads with no producing run.
     """
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.tools.model_tools import register_model
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         opened_run,
         produced_checkpoint,
     )
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.tools.model_tools import register_model
 
     opened_run(
         tmp_path,
@@ -80,9 +80,9 @@ def test_a_tag_naming_a_run_never_makes_that_run_a_producer(
 def test_a_replacements_registry_event_names_the_superseded_entry(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.model_registry import ModelRegistry
     from tests._audit_fixtures import audit_rows
     from tests._verified_checkpoint_fixtures import produced_checkpoint
+    from traitform_mcp.model_registry import ModelRegistry
 
     reg = ModelRegistry(str(tmp_path))
     ckpt = produced_checkpoint(tmp_path / "a.pt", "first content")
@@ -101,8 +101,8 @@ def test_a_replacements_registry_event_names_the_superseded_entry(
 
 
 def test_caller_tag_still_round_trips_and_filters(tmp_path: Path) -> None:
-    from tcip_mcp.model_registry import ModelRegistry
     from tests._verified_checkpoint_fixtures import produced_checkpoint
+    from traitform_mcp.model_registry import ModelRegistry
 
     reg = ModelRegistry(str(tmp_path))
     ckpt = produced_checkpoint(tmp_path / "m.pt", "weights")
@@ -123,9 +123,9 @@ def test_a_checkpoint_carrying_no_weights_refuses_at_registration_naming_the_fie
     import pytest
 
     torch = pytest.importorskip("torch")
-    from tcip_mcp.model_registry import ModelRegistry
-    from tcip_mcp.pipelines.model_build import CONFIG_KEY, STATE_DICT_KEY
     from tests._verified_checkpoint_fixtures import produced_checkpoint
+    from traitform_mcp.model_registry import ModelRegistry
+    from traitform_mcp.pipelines.model_build import CONFIG_KEY, STATE_DICT_KEY
 
     weightless = tmp_path / "weightless.pt"
     torch.save({CONFIG_KEY: {}}, weightless)
@@ -157,14 +157,14 @@ def test_an_indexed_checkpoint_carrying_no_weights_refuses_at_load_naming_the_fi
     import pytest
 
     torch = pytest.importorskip("torch")
-    import tcip_store as ts
-    from tcip_mcp.model_registry import (
+    import traitform_store as ts
+    from tests._verified_checkpoint_fixtures import produced_checkpoint
+    from traitform_mcp.model_registry import (
         ModelRegistry,
         load_registered_checkpoint,
         registry_index_key,
     )
-    from tcip_mcp.pipelines.model_build import CONFIG_KEY, STATE_DICT_KEY
-    from tests._verified_checkpoint_fixtures import produced_checkpoint
+    from traitform_mcp.pipelines.model_build import CONFIG_KEY, STATE_DICT_KEY
 
     weighted = produced_checkpoint(tmp_path / "w.pt", "weights")
     ModelRegistry(str(tmp_path)).register_model(

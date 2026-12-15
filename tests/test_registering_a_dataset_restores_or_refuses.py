@@ -19,20 +19,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import tcip_store
-from tcip_mcp.dataset_layout import (
-    dataset_identity_path,
-    image_dir,
-    read_dataset_identity,
-)
-from tcip_mcp.registry_paths import stored_path
-from tcip_mcp.tools.project_tools import (
-    DatasetEntry,
-    check_dataset_identity,
-    read_datasets,
-    register_dataset,
-    upsert_dataset,
-)
+import traitform_store
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import (
     box_annotation,
@@ -46,6 +33,19 @@ from tests._producer_fixtures import (
 from tests._web_fixtures import new_project
 from tests.test_a_refused_record_reads_as_its_readers_sentence import (
     _rewritten,
+)
+from traitform_mcp.dataset_layout import (
+    dataset_identity_path,
+    image_dir,
+    read_dataset_identity,
+)
+from traitform_mcp.registry_paths import stored_path
+from traitform_mcp.tools.project_tools import (
+    DatasetEntry,
+    check_dataset_identity,
+    read_datasets,
+    register_dataset,
+    upsert_dataset,
 )
 
 if TYPE_CHECKING:
@@ -116,7 +116,7 @@ def _footprint(project: Path, root: Path) -> dict[str, object]:
     """Return what a registration of ``root`` in ``project`` can write, beside ``left_written``."""
     return {
         **left_written(project, root),
-        "identity": tcip_store.read_blob_versioned(
+        "identity": traitform_store.read_blob_versioned(
             dataset_identity_path(root), default=None
         ).value,
         "registry": read_datasets(project),
@@ -161,7 +161,7 @@ def test_a_copy_made_without_its_identity_takes_the_id_its_buckets_record(
     recorded = read_dataset_identity(root)
     assert recorded is not None
     copy = tmp_path / "ds-copy"
-    tcip_store.release_root(root)
+    traitform_store.release_root(root)
     shutil.copytree(root, copy, ignore=shutil.ignore_patterns("dataset.json"))
 
     restored = _register(tmp_path, copy)
@@ -214,7 +214,7 @@ def _two_registry_entries_at_one_path(
     project: Path,
 ) -> Conflict:
     """Return a root the project's registry holds under two ids, the second written by upsert."""
-    from tcip_mcp.project_record import mint_id
+    from traitform_mcp.project_record import mint_id
 
     root = project / "ds"
     write_image(image_dir(root, "2026-01-01") / "a.png")
@@ -283,8 +283,8 @@ def test_the_check_of_a_refused_identity_at_a_root_cited_by_two_ids_names_them_a
 
 def _damaged_bucket(project: Path) -> tuple[Path, str]:
     """Return a registered root and the name of its one bucket, whose record will not decode."""
-    from tcip_mcp.dataset_layout import bucket_key
     from tests._record_damage_fixtures import UNDECODABLE, damage_record
+    from traitform_mcp.dataset_layout import bucket_key
 
     root = project / "ds"
     (name,) = _published(project, root, "first/2026-01-01")
@@ -301,14 +301,14 @@ def test_a_registration_over_an_unreadable_bucket_raises_its_readers_refusal(
     The identity document is removed, or damaged so its model refuses it; no document is written
     and the registry is unchanged.
     """
-    from tcip_mcp.buckets import NotABucketError
+    from traitform_mcp.buckets import NotABucketError
 
     root, name = _damaged_bucket(tmp_path)
     if damaged:
         _rewritten(dataset_identity_path(root), {"crop": 5})
     else:
         dataset_identity_path(root).unlink()
-    identity = tcip_store.read_blob_versioned(
+    identity = traitform_store.read_blob_versioned(
         dataset_identity_path(root), default=None
     ).value
     registry = read_datasets(tmp_path)
@@ -318,7 +318,7 @@ def test_a_registration_over_an_unreadable_bucket_raises_its_readers_refusal(
 
     assert repr(name) in str(refused.value), refused.value
     assert (
-        tcip_store.read_blob_versioned(
+        traitform_store.read_blob_versioned(
             dataset_identity_path(root), default=None
         ).value
         == identity
@@ -330,7 +330,7 @@ def test_the_check_of_a_refused_identity_over_an_unreadable_bucket_raises_its_re
     tmp_path: Path,
 ) -> None:
     """The check over a damaged document raises the bucket reader's refusal, naming the bucket."""
-    from tcip_mcp.buckets import NotABucketError
+    from traitform_mcp.buckets import NotABucketError
 
     root, name = _damaged_bucket(tmp_path)
     _rewritten(dataset_identity_path(root), {"crop": 5})
@@ -382,16 +382,19 @@ def test_an_assessed_delivery_refused_for_a_missing_identity_delivers_validated_
     """
     pytest.importorskip("torch")
     pytest.importorskip("torchvision")
-    from tcip_mcp.delivery import DeliveryRefusal, read_delivery_events
-    from tcip_mcp.pipelines.delivery_events_schema import ShippedValidated
-    from tcip_mcp.tools.inference_tools import deliver_per_image_counts
-    from tcip_web.routes.results import EXPORT_HEADER, CountExport
     from tests import _trait_fixtures as fx
     from tests._chain_fixtures import run_the_chain
     from tests._mapping_fixtures import COUNT_CROP
     from tests._producer_fixtures import unregistered_refusal
     from tests._web_fixtures import open_new_project
-    from tests.test_tcip_web_results_routes import _export_count, _per_image
+    from tests.test_traitform_web_results_routes import (
+        _export_count,
+        _per_image,
+    )
+    from traitform_mcp.delivery import DeliveryRefusal, read_delivery_events
+    from traitform_mcp.pipelines.delivery_events_schema import ShippedValidated
+    from traitform_mcp.tools.inference_tools import deliver_per_image_counts
+    from traitform_web.routes.results import EXPORT_HEADER, CountExport
 
     chain = run_the_chain(tmp_path, experiment_id="exp-restored")
     open_new_project(tmp_path)

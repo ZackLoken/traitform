@@ -62,14 +62,14 @@ def _damaged_mappings(project: Path, root: Path) -> None:
     registered from the same plant CSV, whose stored record is then rewritten so its model refuses
     it (fault injection, through the store's own writer).
     """
-    import tcip_store
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    import traitform_store
+    from tests._mapping_fixtures import register_plant_registry_for
+    from tests._record_damage_fixtures import damage_record
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         plant_mapping_key,
         plant_registry_key,
     )
-    from tcip_mcp.tools.phenology_tools import build_plant_mapping
-    from tests._mapping_fixtures import register_plant_registry_for
-    from tests._record_damage_fixtures import damage_record
+    from traitform_mcp.tools.phenology_tools import build_plant_mapping
 
     north = register_plant_registry_for(
         project, [project / "valley_plants.csv"], name="north"
@@ -85,18 +85,13 @@ def _damaged_mappings(project: Path, root: Path) -> None:
         assert "error" not in built, built
     damage_record(plant_mapping_key(project, "valley-east"), b"{not json")
     key = plant_registry_key(project, north)
-    record = tcip_store.read(key)
+    record = traitform_store.read(key)
     assert isinstance(record, dict), record
-    tcip_store.replace(key, {**record, "crop": 5})
+    traitform_store.replace(key, {**record, "crop": 5})
 
 
 def produce() -> dict[str, JsonValue]:
     """Lay the scene down in a scratch session; return what the identity routes answered."""
-    from tcip_mcp.dataset_layout import (
-        dataset_identity_path,
-        image_dir,
-        read_dataset_identity,
-    )
     from tests._audit_fixtures import refuse_audit_appends
     from tests._mapping_fixtures import COUNT_CROP, CROP, map_captures
     from tests._producer_fixtures import (
@@ -107,6 +102,11 @@ def produce() -> dict[str, JsonValue]:
     from tests._web_fixtures import named_project
     from tests.test_a_refused_record_reads_as_its_readers_sentence import (
         _rewritten,
+    )
+    from traitform_mcp.dataset_layout import (
+        dataset_identity_path,
+        image_dir,
+        read_dataset_identity,
     )
 
     with scratch_session() as (workspace, client):

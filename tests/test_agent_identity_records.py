@@ -2,7 +2,7 @@
 
 The MCP server learns which harness connected from the initialize handshake and mints a session id
 of its own; the audit lines the process then writes carry both, and the tools' one HTTP push
-sends them as headers. These cases run the real ``tcip-pipeline`` server in
+sends them as headers. These cases run the real ``traitform`` server in
 memory over the SDK's own streams with a client that declares a name and version, call the tools
 through that handshake, and read what landed. A call made with no handshake at all writes its
 records with no identity.
@@ -15,12 +15,12 @@ from pathlib import Path
 
 import pytest
 
-from tcip_mcp import traits
-from tcip_mcp.agent_identity import RECORD_FIELDS as IDENTITY_FIELDS
-from tcip_mcp.workspace import BoundProject, workspace_from_environment
 from tests import _trait_fixtures as fx
 from tests._audit_fixtures import audit_rows
 from tests._server_calls import call_through_handshake
+from traitform_mcp import traits
+from traitform_mcp.agent_identity import RECORD_FIELDS as IDENTITY_FIELDS
+from traitform_mcp.workspace import BoundProject, workspace_from_environment
 
 
 def _report_call(detail: str) -> tuple[str, dict]:
@@ -54,7 +54,7 @@ def test_an_audited_call_through_a_handshake_records_the_declared_harness_and_a_
 def test_the_terminal_session_rides_along_only_when_the_launcher_declared_one(
     project: Path, bound: BoundProject, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("TCIP_TERMINAL_SESSION", "term_abc123")
+    monkeypatch.setenv("TRAITFORM_TERMINAL_SESSION", "term_abc123")
     call_through_handshake([_report_call("under a terminal")], bound=bound)
 
     (row,) = audit_rows(project, "report_friction")
@@ -73,7 +73,7 @@ def test_two_handshakes_in_two_runs_mint_two_sessions(
 
 def test_a_call_with_no_handshake_records_no_identity(project: Path) -> None:
     """A call with no handshake writes an audit line carrying no identity field."""
-    from tcip_mcp.tools.meta_tools import report_friction
+    from traitform_mcp.tools.meta_tools import report_friction
 
     report_friction(project, "unexpected_behavior", "no handshake", actor=None)
 
@@ -136,7 +136,7 @@ def captured_requests(monkeypatch: pytest.MonkeyPatch, project: Path) -> list:
     """
     import httpx
 
-    from tcip_mcp.web_client import record_backend_port
+    from traitform_mcp.web_client import record_backend_port
 
     record_backend_port(workspace_from_environment(), 8765)
     seen: list[httpx.Request] = []
@@ -153,7 +153,7 @@ def captured_requests(monkeypatch: pytest.MonkeyPatch, project: Path) -> list:
         return httpx.Response(200, json={}, request=request)
 
     monkeypatch.setattr(httpx, "post", fake_post)
-    monkeypatch.setenv("TCIP_ALLOW_PANEL_EVENTS", "1")
+    monkeypatch.setenv("TRAITFORM_ALLOW_PANEL_EVENTS", "1")
     return seen
 
 
@@ -179,18 +179,20 @@ def test_the_push_through_a_handshake_sends_the_identity_as_headers(
 
     (req,) = captured_requests
     assert json.loads(req.content)["project_id"] == bound.id
-    assert req.headers.get("X-tcip-agent-client-name") == "reviewing-harness"
-    assert req.headers.get("X-tcip-agent-client-version") == "1.2.3"
-    assert req.headers.get("X-tcip-agent-session").startswith("mcp_")
-    assert req.headers.get("X-tcip-terminal-session") is None
+    assert (
+        req.headers.get("Traitform-Agent-Client-Name") == "reviewing-harness"
+    )
+    assert req.headers.get("Traitform-Agent-Client-Version") == "1.2.3"
+    assert req.headers.get("Traitform-Agent-Session").startswith("mcp_")
+    assert req.headers.get("Traitform-Terminal-Session") is None
 
 
 def test_the_push_with_no_handshake_sends_no_identity_header(
     captured_requests: list,
     bound: BoundProject,
 ) -> None:
-    from tcip_mcp.agent_identity import HEADERS
-    from tcip_mcp.web_client import Banner, post_panel_event
+    from traitform_mcp.agent_identity import HEADERS
+    from traitform_mcp.web_client import Banner, post_panel_event
 
     post_panel_event(bound, "meta", Banner(text="identity probe"))
 

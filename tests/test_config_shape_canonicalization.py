@@ -16,20 +16,6 @@ from pydantic import ValidationError
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-from tcip_mcp.dataset_layout import image_root
-from tcip_mcp.pipelines.schemas import (
-    NESTED_TRAINING_SECTION_REFUSAL,
-    SCHEDULER_TYPES,
-    DefaultTrainerRegime,
-    EarlyStoppingSpec,
-    EvaluationSpec,
-    OptimizerSpec,
-    StageSpec,
-    TilingSpec,
-    TrainConfigSchema,
-    checked_train_config,
-    train_config,
-)
 from tests import REPO_ROOT
 from tests._chain_fixtures import (
     BUILT_DETECTOR,
@@ -49,6 +35,20 @@ from tests._training_values import (
     stage,
     stop_rule,
     tiling_block,
+)
+from traitform_mcp.dataset_layout import image_root
+from traitform_mcp.pipelines.schemas import (
+    NESTED_TRAINING_SECTION_REFUSAL,
+    SCHEDULER_TYPES,
+    DefaultTrainerRegime,
+    EarlyStoppingSpec,
+    EvaluationSpec,
+    OptimizerSpec,
+    StageSpec,
+    TilingSpec,
+    TrainConfigSchema,
+    checked_train_config,
+    train_config,
 )
 
 
@@ -195,7 +195,7 @@ def _door_issues(config: dict) -> list[str]:
 
     The config is one the schema admits, checked with this repository as its project.
     """
-    from tcip_mcp.tools.training_tools import _structural_issues
+    from traitform_mcp.tools.training_tools import _structural_issues
 
     return _structural_issues(train_config(config), REPO_ROOT)[1]
 
@@ -209,7 +209,7 @@ def _refused_naming(config: dict, path: str, project: Path) -> None:
 
     The refusal is asserted where a config is validated and at the launch door.
     """
-    from tcip_mcp.tools.training_tools import launch_training
+    from traitform_mcp.tools.training_tools import launch_training
 
     unstated = _without(config, path)
     issues = _issues_of(unstated)
@@ -339,7 +339,6 @@ def test_a_runs_record_names_every_value_its_training_reads(
     ``run.json``'s config, non-null, and a run context's spec record over the same config
     carries each at the recorded value.
     """
-    from tcip_mcp.experiments import observe_run
     from tests._verified_checkpoint_fixtures import (
         SCOPED_DATA,
         detection_images,
@@ -347,6 +346,7 @@ def test_a_runs_record_names_every_value_its_training_reads(
         opened_run,
     )
     from tests.tiny_trainer_fixtures import run_context
+    from traitform_mcp.experiments import observe_run
 
     config = training_config(
         tmp_path,
@@ -416,7 +416,7 @@ def test_each_schedule_states_its_own_settings_and_no_other(
 ) -> None:
     from typing import get_args
 
-    from tcip_mcp.pipelines.schemas import SchedulerSpec
+    from traitform_mcp.pipelines.schemas import SchedulerSpec
 
     assert set(SCHEDULE_SETTINGS) == set(SCHEDULER_TYPES)
     (schedule_class,) = [
@@ -469,7 +469,7 @@ def test_a_sweep_base_config_may_omit_only_what_its_search_space_names() -> (
     With the sweep's point applied, a base config leaving the swept rate to the sweep validates,
     and one leaving a rate nothing sweeps is refused naming it.
     """
-    from tcip_mcp.tools.training_tools import _apply_hpo_params
+    from traitform_mcp.tools.training_tools import _apply_hpo_params
 
     base = _without(FLAT_CONFIG, "optimizer.head_lr")
     assert (
@@ -762,7 +762,7 @@ def test_a_stated_tiling_block_reaches_the_tiler_as_stated() -> None:
     Every tiler option the block states validates and reaches the tiler's keyword arguments by
     name, its reason none of them, and one left unstated is left to the tiler.
     """
-    from tcip_mcp.pipelines.schemas import train_config
+    from traitform_mcp.pipelines.schemas import train_config
 
     stated = tiling_block(
         tile_size=64,

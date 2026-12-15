@@ -16,20 +16,12 @@ import pytest
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from tcip_annotation.state import Ring
+    from traitform_annotation.state import Ring
 
 torch = pytest.importorskip("torch")
 from PIL import Image  # noqa: E402
 
-import tcip_store as ts  # noqa: E402
-from tcip_annotation import json_io  # noqa: E402
-from tcip_annotation.state import Annotation, BBox, Polygon  # noqa: E402
-from tcip_mcp.dataset_layout import (  # noqa: E402
-    UNDATED_BUCKET,
-    image_dir,
-)
-from tcip_mcp.pipelines.data.selection import ClassScope  # noqa: E402
-from tcip_mcp.subject_registry import Attribute  # noqa: E402
+import traitform_store as ts  # noqa: E402
 from tests._producer_fixtures import (  # noqa: E402
     admit_over,
     box_annotation,
@@ -44,6 +36,14 @@ from tests._producer_fixtures import (  # noqa: E402
     write_jpegs,
 )
 from tests._training_values import tiling_block  # noqa: E402
+from traitform_annotation import json_io  # noqa: E402
+from traitform_annotation.state import Annotation, BBox, Polygon  # noqa: E402
+from traitform_mcp.dataset_layout import (  # noqa: E402
+    UNDATED_BUCKET,
+    image_dir,
+)
+from traitform_mcp.pipelines.data.selection import ClassScope  # noqa: E402
+from traitform_mcp.subject_registry import Attribute  # noqa: E402
 
 BUD = "bud"
 REGISTRY = registry_of(
@@ -87,13 +87,13 @@ def _multi_poly(
 def test_ground_truth_shape_reads_no_place_as_the_images_own_documents() -> (
     None
 ):
-    from tcip_mcp.pipelines.data.label_queries import ground_truth_shape
+    from traitform_mcp.pipelines.data.label_queries import ground_truth_shape
 
     assert ground_truth_shape(None) == "document"
 
 
 def test_ground_truth_shape_reads_masks_and_tables(tmp_path: Path) -> None:
-    from tcip_mcp.pipelines.data.label_queries import ground_truth_shape
+    from traitform_mcp.pipelines.data.label_queries import ground_truth_shape
 
     masks = tmp_path / "masks"
     masks.mkdir()
@@ -113,7 +113,7 @@ def test_ground_truth_shape_refuses_a_directory_holding_no_mask(
     Such a directory names no ground truth a run reads: label documents are records of the
     images' own dataset, never files a run is pointed at.
     """
-    from tcip_mcp.pipelines.data.label_queries import ground_truth_shape
+    from traitform_mcp.pipelines.data.label_queries import ground_truth_shape
 
     d = tmp_path / "detect"
     d.mkdir()
@@ -192,7 +192,7 @@ def test_a_point_document_is_admitted_and_trains_through_the_builder_that_reads_
     """
     import math
 
-    from tcip_annotation.state import Point
+    from traitform_annotation.state import Point
 
     images = image_dir(tmp_path, UNDATED_BUCKET)
     for index, image in enumerate(write_jpegs(images, ["p0", "p1"], SIZE)):
@@ -252,7 +252,10 @@ def test_class_distribution_counts_only_this_loaders_own_samples(
     Two loaders over two halves of one dataset's samples each report the box count of its own
     half, not the dataset's total.
     """
-    from tcip_mcp.pipelines.data.datasets import build_dataset, resolve_sizes
+    from traitform_mcp.pipelines.data.datasets import (
+        build_dataset,
+        resolve_sizes,
+    )
 
     images = image_dir(tmp_path, UNDATED_BUCKET)
     stems = [f"img{i}" for i in range(4)]
@@ -360,7 +363,7 @@ def test_instance_seg_two_single_ring_instances_stay_two_masks(
 
 
 def test_count_label_lines_reads_a_documents_instances(tmp_path: Path) -> None:
-    from tcip_mcp.pipelines.data.splits import count_label_lines
+    from traitform_mcp.pipelines.data.splits import count_label_lines
 
     images = image_dir(tmp_path, UNDATED_BUCKET)
     a, neg = write_jpegs(images, ["a", "neg"], SIZE)
@@ -591,7 +594,7 @@ def test_json_det_targets_marks_an_unassessed_row_and_refuses_an_undeclared_valu
     attribute column carries the unassessed mark, while a value its attribute does not declare
     refuses.
     """
-    from tcip_mcp.pipelines.data.label_queries import json_det_targets
+    from traitform_mcp.pipelines.data.label_queries import json_det_targets
 
     root = tmp_path / "ds"
     images = image_dir(root, UNDATED_BUCKET)

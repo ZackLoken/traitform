@@ -16,19 +16,21 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_mcp import traits
-from tcip_mcp.delivery import DELIVERY_COLUMNS
-from tcip_mcp.pipelines.postprocessing.aggregation import PER_IMAGE_COLUMNS
 from tests import _trait_fixtures as fx, csv_rows
 from tests._mapping_fixtures import POSITION_ERROR_M
+from traitform_mcp import traits
+from traitform_mcp.delivery import DELIVERY_COLUMNS
+from traitform_mcp.pipelines.postprocessing.aggregation import (
+    PER_IMAGE_COLUMNS,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
     from fastapi.testclient import TestClient
 
-    from tcip_mcp.buckets import Bucket
-    from tcip_mcp.workspace import BoundProject
+    from traitform_mcp.buckets import Bucket
+    from traitform_mcp.workspace import BoundProject
 
 pytest.importorskip("torch")
 pytest.importorskip("torchvision")
@@ -120,7 +122,7 @@ def _tool(
 
     ``plants`` names the population, the scene's own by default.
     """
-    from tcip_mcp.tools.orthomosaic_tools import (
+    from traitform_mcp.tools.orthomosaic_tools import (
         deliver_orthomosaic_plant_counts,
     )
 
@@ -147,10 +149,15 @@ def _acknowledged_tool(
     The acknowledgment is recorded for the digest the library door's refusal of the same
     delivery names.
     """
-    from tcip_mcp.delivery import DeliveryRefusedError, record_acknowledgment
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import load_registry
-    from tcip_mcp.tools.orthomosaic_tools import orthomosaic_plant_counts
     from tests._chain_fixtures import digest_of
+    from traitform_mcp.delivery import (
+        DeliveryRefusedError,
+        record_acknowledgment,
+    )
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        load_registry,
+    )
+    from traitform_mcp.tools.orthomosaic_tools import orthomosaic_plant_counts
 
     bucket, registry, population, regime = scene
     with pytest.raises(DeliveryRefusedError) as refused:
@@ -217,7 +224,7 @@ def test_an_orthomosaic_count_leaving_a_count_field_unauthored_is_refused_asking
     With ``count_bias_tolerance_frac`` unauthored it is refused through ``propose_trait``'s server
     door, asking the breeder that field's question, and nothing is appended.
     """
-    from tcip_mcp.traits import trait_names
+    from traitform_mcp.traits import trait_names
 
     refused = _proposed(bound, KIND, count_bias_tolerance_frac=None)
 
@@ -303,7 +310,7 @@ def test_the_orthomosaic_door_writes_each_plants_count_and_no_per_image_cell(
     population plant no detection reaches carries 0, every row the regime's attribution, and the
     delivery event the orthomosaic count's kind.
     """
-    from tcip_mcp.delivery import read_delivery_events
+    from traitform_mcp.delivery import read_delivery_events
 
     delivered = _acknowledged_tool(tmp_path, scene(tmp_path))
 
@@ -327,7 +334,7 @@ def test_the_export_route_writes_the_header_the_tool_writes(
 ) -> None:
     """The count export route's orthomosaic CSV has the tool's header, each under acknowledgment."""
     from tests._web_fixtures import acknowledged_post, open_new_project
-    from tests.test_tcip_web_results_routes import COUNT_ROUTE, _per_plant
+    from tests.test_traitform_web_results_routes import COUNT_ROUTE, _per_plant
 
     scene = _nearest(tmp_path)
     tool = _acknowledged_tool(tmp_path, scene)
@@ -396,7 +403,7 @@ def test_an_acknowledgment_of_one_mosaic_count_refuses_another_and_writes_nothin
     The changed result is a smaller population; its refusal leaves the CSV the first delivery
     wrote and its one event as they were.
     """
-    from tcip_mcp.delivery import read_delivery_events
+    from traitform_mcp.delivery import read_delivery_events
 
     scene = _nearest(tmp_path)
     first = _acknowledged_tool(tmp_path, scene)
@@ -435,14 +442,14 @@ def test_the_two_per_plant_doors_write_their_shared_columns_and_provenance_alike
     predicted both. The orthomosaic header is the per-image header without that door's own
     columns, and the two events name one producer and one revision, each read from its own event.
     """
-    from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-    from tcip_mcp.delivery import read_delivery_events
-    from tcip_mcp.server import binding_for
     from tests import (
         test_deliver_per_plant_csv as per_plant,
         test_delivery_events as delivery_events,
     )
     from tests._server_calls import called_through_the_server
+    from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+    from traitform_mcp.delivery import read_delivery_events
+    from traitform_mcp.server import binding_for
 
     fx.seed_delivery_traits(tmp_path)
     fx.seed_confirmed_aggregate(tmp_path, "stem_count", value_keys=["count"])

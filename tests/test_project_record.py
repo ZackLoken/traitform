@@ -10,10 +10,10 @@ from pathlib import Path
 
 import pytest
 
-import tcip_store as ts
-from tcip_mcp.project_record import CaptureInvariances
+import traitform_store as ts
 from tests._audit_fixtures import audit_rows
 from tests._web_fixtures import INVARIANCES, named_project
+from traitform_mcp.project_record import CaptureInvariances
 
 # ── the record's text fields ────────────────────────────────────────────────────
 
@@ -21,7 +21,7 @@ from tests._web_fixtures import INVARIANCES, named_project
 def test_a_record_refuses_a_non_string_site() -> None:
     from pydantic import ValidationError
 
-    from tcip_mcp.project_record import ProjectRecord
+    from traitform_mcp.project_record import ProjectRecord
 
     with pytest.raises(ValidationError, match="site"):
         ProjectRecord.model_validate(
@@ -37,7 +37,7 @@ def test_a_record_refuses_a_non_string_site() -> None:
 def test_create_record_refuses_a_non_printable_character_naming_the_code_point_and_offset(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.project_record import create_record
+    from traitform_mcp.project_record import create_record
 
     with pytest.raises(ValueError, match=r"U\+0009 at offset 5"):
         create_record(tmp_path, "Valley block", " north\torchard", INVARIANCES)
@@ -46,7 +46,7 @@ def test_create_record_refuses_a_non_printable_character_naming_the_code_point_a
 def test_create_record_refuses_a_site_over_the_length_bound_and_admits_one_at_it(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.project_record import create_record
+    from traitform_mcp.project_record import create_record
 
     with pytest.raises(ValueError, match="at most 200 characters"):
         create_record(tmp_path, "Valley block", "a" * 201, INVARIANCES)
@@ -62,7 +62,7 @@ def test_create_record_refuses_a_site_over_the_length_bound_and_admits_one_at_it
 def test_create_record_mints_an_id_and_writes_an_absent_record(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.project_record import create_record, read_record
+    from traitform_mcp.project_record import create_record, read_record
 
     record = create_record(
         tmp_path, "  Valley block ", "north orchard", INVARIANCES
@@ -80,7 +80,7 @@ def test_create_record_answers_the_existing_record_when_offered_it_again(
     tmp_path: Path,
 ) -> None:
     """Creating a project that records the same name, site and invariances keeps its id."""
-    from tcip_mcp.project_record import create_record
+    from traitform_mcp.project_record import create_record
 
     first = create_record(
         tmp_path, "Valley block", "north orchard", INVARIANCES
@@ -95,7 +95,7 @@ def test_create_record_answers_the_existing_record_when_offered_it_again(
 def test_create_record_refuses_a_different_site_naming_both(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.project_record import (
+    from traitform_mcp.project_record import (
         SiteConflictError,
         create_record,
         read_record,
@@ -115,7 +115,7 @@ def test_create_record_refuses_a_different_site_naming_both(
 def test_create_record_refuses_a_different_display_name_naming_rename(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.project_record import create_record, read_record
+    from traitform_mcp.project_record import create_record, read_record
 
     create_record(tmp_path, "Valley block", "north orchard", INVARIANCES)
 
@@ -129,7 +129,7 @@ def test_create_record_refuses_a_present_record_missing_a_field(
     tmp_path: Path,
 ) -> None:
     """A present record lacking a field refuses naming it, and never quotes what it holds."""
-    from tcip_mcp.project_record import create_record, project_record_key
+    from traitform_mcp.project_record import create_record, project_record_key
 
     record = create_record(
         tmp_path, "Valley block", "north orchard", INVARIANCES
@@ -151,7 +151,7 @@ def test_create_record_refuses_a_present_record_missing_a_field(
 def test_read_record_refuses_a_record_stating_no_invariances(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.project_record import (
+    from traitform_mcp.project_record import (
         create_record,
         project_record_key,
         read_record,
@@ -174,8 +174,8 @@ def test_read_record_refuses_a_record_stating_no_invariances(
 def test_create_record_refuses_an_undecodable_record_with_the_stores_sentence(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.project_record import create_record, project_record_key
     from tests._record_damage_fixtures import UNDECODABLE, damage_record
+    from traitform_mcp.project_record import create_record, project_record_key
 
     create_record(tmp_path, "Valley block", "north orchard", INVARIANCES)
     damage_record(project_record_key(tmp_path), UNDECODABLE)
@@ -187,7 +187,7 @@ def test_create_record_refuses_an_undecodable_record_with_the_stores_sentence(
 def test_create_record_refuses_different_invariances_naming_the_correction_door(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.project_record import create_record, read_record
+    from traitform_mcp.project_record import create_record, read_record
 
     create_record(tmp_path, "Valley block", "north orchard", INVARIANCES)
     offered = CaptureInvariances.model_validate(
@@ -197,7 +197,7 @@ def test_create_record_refuses_different_invariances_naming_the_correction_door(
     with pytest.raises(ValueError) as raised:
         create_record(tmp_path, "Valley block", "north orchard", offered)
 
-    assert "tcip write-project-record invariances" in str(raised.value)
+    assert "traitform write-project-record invariances" in str(raised.value)
     assert "Setup tab" in str(raised.value)
     assert read_record(tmp_path).invariances == INVARIANCES
 
@@ -212,8 +212,8 @@ def _corrections(project: Path) -> list[dict]:
 def test_replace_invariances_writes_the_block_and_records_one_correction_line(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.identity import actor
-    from tcip_mcp.project_record import read_record, replace_invariances
+    from traitform_mcp.identity import actor
+    from traitform_mcp.project_record import read_record, replace_invariances
 
     project = named_project(tmp_path / "valley_block", "Valley block").root
     before, lines = read_record(project), audit_rows(project)
@@ -241,8 +241,8 @@ def test_replace_invariances_writes_the_block_and_records_one_correction_line(
 def test_replace_invariances_refuses_a_block_the_type_refuses_writing_nothing(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.identity import actor
-    from tcip_mcp.project_record import read_record, replace_invariances
+    from traitform_mcp.identity import actor
+    from traitform_mcp.project_record import read_record, replace_invariances
 
     project = named_project(tmp_path / "valley_block", "Valley block").root
     before, lines = read_record(project), audit_rows(project)
@@ -258,8 +258,8 @@ def test_replace_invariances_refuses_a_block_the_type_refuses_writing_nothing(
 def test_replace_site_corrects_the_site_and_records_one_correction_line(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.identity import actor
-    from tcip_mcp.project_record import (
+    from traitform_mcp.identity import actor
+    from traitform_mcp.project_record import (
         RecordCorrection,
         read_record,
         replace_site,
@@ -284,7 +284,7 @@ def test_replace_site_corrects_the_site_and_records_one_correction_line(
 
 
 def test_replace_site_requires_an_actor_by_signature(tmp_path: Path) -> None:
-    from tcip_mcp.project_record import replace_site
+    from traitform_mcp.project_record import replace_site
 
     project = named_project(tmp_path / "valley_block", "Valley block").root
 
@@ -294,8 +294,8 @@ def test_replace_site_requires_an_actor_by_signature(tmp_path: Path) -> None:
 
 
 def test_replace_site_refuses_a_project_with_no_record(tmp_path: Path) -> None:
-    from tcip_mcp.identity import actor
-    from tcip_mcp.project_record import replace_site
+    from traitform_mcp.identity import actor
+    from traitform_mcp.project_record import replace_site
 
     with pytest.raises(ts.ReadRefusedError, match="initialize_project"):
         replace_site(tmp_path, "south orchard", actor=actor("tester"))
@@ -308,8 +308,8 @@ def test_read_record_raises_missing_and_publishes_no_database_for_a_root_with_no
     tmp_path: Path,
 ) -> None:
     """Reading an absent record raises naming ``initialize_project`` and creates no database."""
-    from tcip_mcp.project_record import read_record
-    from tcip_store import database_file
+    from traitform_mcp.project_record import read_record
+    from traitform_store import database_file
 
     with pytest.raises(ts.ReadRefusedError, match="initialize_project"):
         read_record(tmp_path)
@@ -318,7 +318,7 @@ def test_read_record_raises_missing_and_publishes_no_database_for_a_root_with_no
 
 
 def test_record_or_problem_reports_the_record(tmp_path: Path) -> None:
-    from tcip_mcp.project_record import (
+    from traitform_mcp.project_record import (
         ReadRecord,
         create_record,
         record_or_problem,
@@ -332,12 +332,12 @@ def test_record_or_problem_reports_the_record(tmp_path: Path) -> None:
 
 
 def test_record_or_problem_names_the_absent_record(tmp_path: Path) -> None:
-    from tcip_mcp.project_record import record_or_problem
+    from traitform_mcp.project_record import record_or_problem
 
     reading = record_or_problem(tmp_path)
 
     assert reading.kind == "unread"
-    from tcip_store import Unreadable
+    from traitform_store import Unreadable
 
     assert str(tmp_path) in reading.problem.where
     refusal = reading.problem.refusal
@@ -346,12 +346,12 @@ def test_record_or_problem_names_the_absent_record(tmp_path: Path) -> None:
 
 
 def test_record_or_problem_names_an_undecodable_record(tmp_path: Path) -> None:
-    from tcip_mcp.project_record import (
+    from tests._record_damage_fixtures import UNDECODABLE, damage_record
+    from traitform_mcp.project_record import (
         create_record,
         project_record_key,
         record_or_problem,
     )
-    from tests._record_damage_fixtures import UNDECODABLE, damage_record
 
     create_record(tmp_path, "Valley block", "north orchard", INVARIANCES)
     damage_record(project_record_key(tmp_path), UNDECODABLE)
@@ -359,7 +359,7 @@ def test_record_or_problem_names_an_undecodable_record(tmp_path: Path) -> None:
     reading = record_or_problem(tmp_path)
 
     assert reading.kind == "unread"
-    from tcip_store import Unreadable
+    from traitform_store import Unreadable
 
     refusal = reading.problem.refusal
     assert isinstance(refusal, Unreadable)
@@ -373,7 +373,7 @@ def test_record_or_problem_serves_a_record_its_model_refuses_by_the_models_issue
 
     Each issue is the record's place and the model's message, the record lacking its site.
     """
-    from tcip_mcp.project_record import (
+    from traitform_mcp.project_record import (
         create_record,
         project_record_key,
         record_or_problem,
@@ -390,7 +390,7 @@ def test_record_or_problem_serves_a_record_its_model_refuses_by_the_models_issue
     reading = record_or_problem(tmp_path)
 
     assert reading.kind == "unread"
-    from tcip_store import Invalid
+    from traitform_store import Invalid
 
     refusal = reading.problem.refusal
     assert isinstance(refusal, Invalid)
@@ -400,7 +400,7 @@ def test_record_or_problem_serves_a_record_its_model_refuses_by_the_models_issue
 def test_existing_project_resolves_a_project_and_refuses_a_directory_with_no_record(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.project_record import create_record, existing_project
+    from traitform_mcp.project_record import create_record, existing_project
 
     bare = tmp_path / "bare"
     bare.mkdir()

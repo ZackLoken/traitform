@@ -14,13 +14,13 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-from tcip_mcp.pipelines.execution import NoPass
-from tcip_mcp.pipelines.proposal import Proposal
 from tests._producer_fixtures import kept
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.pipelines.execution import NoPass
+from traitform_mcp.pipelines.proposal import Proposal
 
 if TYPE_CHECKING:
-    from tcip_mcp.tools.proposal_tools import ProposedCandidates
+    from traitform_mcp.tools.proposal_tools import ProposedCandidates
 
 #: The frame, deliberately not square so a swapped or unshifted axis cannot look plausible.
 FRAME_W, FRAME_H = 300, 160
@@ -69,9 +69,9 @@ def patched_frame(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
     The dataset is ``tmp_path``, registered in itself at :data:`~tests._mapping_fixtures.CROP`.
     """
-    from tcip_mcp.pipelines import proposal
     from tests._mapping_fixtures import CROP
     from tests._producer_fixtures import painted_frame, register_dataset_at
+    from traitform_mcp.pipelines import proposal
 
     images = image_dir(tmp_path, UNDATED_BUCKET)
     images.mkdir(parents=True)
@@ -93,7 +93,7 @@ def patched_frame(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 def _propose_over_the_region(project: Path, image: Path) -> ProposedCandidates:
-    from tcip_mcp.tools.proposal_tools import (
+    from traitform_mcp.tools.proposal_tools import (
         GridRegion,
         ProposedCandidates,
         propose_annotations,
@@ -118,7 +118,7 @@ def test_accept_refuses_an_image_no_run_staged_proposals_for(
     tmp_path: Path,
 ) -> None:
     """Staging a run no proposal staged for the image is refused, naming the tool to run first."""
-    from tcip_mcp.tools.proposal_tools import (
+    from traitform_mcp.tools.proposal_tools import (
         Assignment,
         StagedAssignments,
         stage_proposals,
@@ -149,10 +149,10 @@ def test_region_scoped_mask_rings_are_staged_at_their_full_frame_location(
     saw. The region rect starts well inside the frame on both axes, and the staged ring's
     bounds equal the patch's full-frame extent.
     """
-    from tcip_annotation import json_io
-    from tcip_mcp.buckets import read_bucket
-    from tcip_mcp.dataset_layout import parse_image_path
-    from tcip_mcp.tools.proposal_tools import stage_proposals
+    from traitform_annotation import json_io
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.dataset_layout import parse_image_path
+    from traitform_mcp.tools.proposal_tools import stage_proposals
 
     proposed = _propose_over_the_region(tmp_path, patched_frame)
     accepted = stage_proposals(
@@ -185,8 +185,8 @@ def test_region_scoped_bbox_and_mask_rings_describe_the_same_place(
     The bbox the tool reports and the rings it caches are two views of one candidate: over a
     region offset from the origin, the rings' bounds equal the reported bbox.
     """
-    import tcip_store as ts
-    from tcip_mcp.tools.proposal_tools import (
+    import traitform_store as ts
+    from traitform_mcp.tools.proposal_tools import (
         ProposalStaging,
         _staging_key_for,
     )

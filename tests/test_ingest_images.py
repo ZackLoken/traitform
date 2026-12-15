@@ -1,6 +1,6 @@
 """Ingestion: the workspace resolver and the ``ingest_images`` tool.
 
-The fixtures are synthetic images written under a scratch ``TCIP_WORKSPACE``.
+The fixtures are synthetic images written under a scratch ``TRAITFORM_WORKSPACE``.
 """
 
 from __future__ import annotations
@@ -12,19 +12,19 @@ from typing import TYPE_CHECKING, NoReturn
 
 import pytest
 
-from tcip_mcp import dataset_layout, workspace
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir, image_root
-from tcip_mcp.tools.ingest_tools import (
+from tests._audit_fixtures import audit_rows
+from traitform_mcp import dataset_layout, workspace
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir, image_root
+from traitform_mcp.tools.ingest_tools import (
     IngestManifest,
     bucket_of,
     ingest_images,
 )
-from tests._audit_fixtures import audit_rows
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from tcip_store import Key, Txn, Version
+    from traitform_store import Key, Txn, Version
 
 
 def _make_image(path: Path, exif_date: str | None = None) -> None:
@@ -77,12 +77,12 @@ def _make_tagged_tiff(path: Path, datetime_tag: str) -> None:
 # ── workspace resolver ──────────────────────────────────────────────────
 
 
-def test_the_workspace_from_the_environment_is_the_one_tcip_workspace_names() -> (
+def test_the_workspace_from_the_environment_is_the_one_traitform_workspace_names() -> (
     None
 ):
     assert (
         workspace.workspace_from_environment()
-        == Path(os.environ["TCIP_WORKSPACE"]).resolve()
+        == Path(os.environ["TRAITFORM_WORKSPACE"]).resolve()
     )
 
 
@@ -186,11 +186,11 @@ def test_ingested_bytes_read_back_through_the_image_path(
 ) -> None:
     """Ingested bytes read back byte-identical through the image path.
 
-    The writer is the real ingest_images tool. The reader is tcip_store's blob read at
+    The writer is the real ingest_images tool. The reader is traitform_store's blob read at
     dataset_layout.image_path(root, date, stem, ext): the bytes it hands back are byte-identical
     to the source file ingest copied from, not merely present.
     """
-    import tcip_store as ts
+    import traitform_store as ts
 
     src = tmp_path / "raw"
     _make_image(src / "a.jpg", exif_date="2026:02:11 10:30:00")
@@ -503,9 +503,9 @@ def test_ingest_survives_a_bad_file_mid_batch(
     _make_image(src / "bad.png")
     _make_image(src / "good2.png")
 
-    import tcip_store
+    import traitform_store
 
-    real_put = tcip_store.put_blob
+    real_put = traitform_store.put_blob
 
     def flaky_put(
         path: Path, data: bytes, **kwargs: Version | None
@@ -514,7 +514,7 @@ def test_ingest_survives_a_bad_file_mid_batch(
             raise OSError("simulated locked file")
         return real_put(path, data, **kwargs)
 
-    monkeypatch.setattr(tcip_store, "put_blob", flaky_put)
+    monkeypatch.setattr(traitform_store, "put_blob", flaky_put)
 
     manifest = _ingested(project, src)
 
@@ -555,8 +555,8 @@ STATED = date(2026, 5, 15)
 
 def _image_records(image: Path, staging_ids: list[str]) -> list:
     """Return the keys of ``image``'s label document, flags and each of its staged runs."""
-    from tcip_annotation.flags import flag_key
-    from tcip_mcp.tools.proposal_tools import proposal_staging_key
+    from traitform_annotation.flags import flag_key
+    from traitform_mcp.tools.proposal_tools import proposal_staging_key
 
     label = dataset_layout.label_key_of(image)
     return [
@@ -577,16 +577,16 @@ def test_a_stated_date_moves_an_undated_image_with_every_record_keyed_by_it(
     The label document, the flags record and the staged proposals of the moved image all
     answer at its new capture, unchanged, and none is left at the old one.
     """
-    import tcip_store as ts
-    from tcip_annotation.flags import FlagRequest
-    from tcip_mcp.tools.ingest_tools import state_capture_date
-    from tcip_mcp.tools.proposal_tools import propose_annotations
+    import traitform_store as ts
     from tests._mapping_fixtures import CROP
     from tests._producer_fixtures import (
         install_stub_proposer,
         register_dataset_at,
         saved_annotations,
     )
+    from traitform_annotation.flags import FlagRequest
+    from traitform_mcp.tools.ingest_tools import state_capture_date
+    from traitform_mcp.tools.proposal_tools import propose_annotations
 
     image = _undated_labeled(project, tmp_path)
     register_dataset_at(project, project, crop=CROP)
@@ -662,9 +662,9 @@ def test_a_stated_date_whose_records_fail_to_commit_changes_nothing(
     A records transaction that raises after the files were copied leaves no copy in the new
     bucket, the image and its label document where they were, and no audit line.
     """
-    import tcip_store as ts
-    from tcip_mcp.tools.ingest_tools import state_capture_date
-    from tcip_store import Txn
+    import traitform_store as ts
+    from traitform_mcp.tools.ingest_tools import state_capture_date
+    from traitform_store import Txn
 
     image = _undated_labeled(project, tmp_path)
 
@@ -696,9 +696,9 @@ def test_a_failed_stated_date_keeps_another_writers_file_in_the_bucket_it_made(
     A file another writer lands in the bucket the call made survives the call's cleanup, and
     so does the bucket; the call's own copy is gone.
     """
-    import tcip_store as ts
-    from tcip_mcp.tools.ingest_tools import state_capture_date
-    from tcip_store import Txn
+    import traitform_store as ts
+    from traitform_mcp.tools.ingest_tools import state_capture_date
+    from traitform_store import Txn
 
     image = _undated_labeled(project, tmp_path)
     bucket_dir = image_dir(project, "2026-05-15")
@@ -731,8 +731,8 @@ def test_a_stated_date_makes_its_bucket_through_the_store_route(
     The bucket directory the move needs is made by the store's parent-making route, whose
     answer names it.
     """
-    import tcip_store as ts
-    from tcip_mcp.tools.ingest_tools import state_capture_date
+    import traitform_store as ts
+    from traitform_mcp.tools.ingest_tools import state_capture_date
 
     image = _undated_labeled(project, tmp_path)
     route = ts.ensure_parent
@@ -762,9 +762,9 @@ def test_a_failed_stated_date_leaves_the_empty_bucket_a_racer_made(
     A bucket directory another writer makes between the store route's walk and its own
     ``mkdir`` is not the call's to remove: it survives the call's failure, empty.
     """
-    import tcip_store as ts
-    from tcip_mcp.tools.ingest_tools import state_capture_date
-    from tcip_store import Txn
+    import traitform_store as ts
+    from traitform_mcp.tools.ingest_tools import state_capture_date
+    from traitform_store import Txn
 
     image = _undated_labeled(project, tmp_path)
     bucket_dir = image_dir(project, "2026-05-15")
@@ -808,9 +808,9 @@ def test_a_failed_stated_date_raises_its_cause_when_its_bucket_fills_before_remo
     keeps the bucket and the file, and the transaction's own error propagates with no removal
     error in front of it.
     """
-    import tcip_store as ts
-    from tcip_mcp.tools.ingest_tools import state_capture_date
-    from tcip_store import Txn
+    import traitform_store as ts
+    from traitform_mcp.tools.ingest_tools import state_capture_date
+    from traitform_store import Txn
 
     image = _undated_labeled(project, tmp_path)
     bucket_dir = image_dir(project, "2026-05-15")
@@ -849,9 +849,9 @@ def test_a_failed_stated_date_raises_a_refused_bucket_removal(
     A permission error removing the bucket the call made propagates, chained to the
     transaction's error.
     """
-    import tcip_store as ts
-    from tcip_mcp.tools.ingest_tools import state_capture_date
-    from tcip_store import Txn
+    import traitform_store as ts
+    from traitform_mcp.tools.ingest_tools import state_capture_date
+    from traitform_store import Txn
 
     image = _undated_labeled(project, tmp_path)
 
@@ -880,8 +880,8 @@ def test_a_stated_date_whose_first_copy_fails_raises_that_cause(
     project: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The first copy failing propagates its own error and leaves no bucket behind."""
-    import tcip_store as ts
-    from tcip_mcp.tools.ingest_tools import state_capture_date
+    import traitform_store as ts
+    from traitform_mcp.tools.ingest_tools import state_capture_date
 
     image = _undated_labeled(project, tmp_path)
 
@@ -906,12 +906,12 @@ def test_a_stated_date_whose_first_copy_fails_raises_that_cause(
 def test_a_stated_date_refuses_an_image_a_published_bucket_names(
     project: Path, tmp_path: Path
 ) -> None:
-    from tcip_mcp.buckets import Document, Proposed, publish
-    from tcip_mcp.pipelines.data.selection import ClassScope
-    from tcip_mcp.pipelines.execution import NoPass
-    from tcip_mcp.tools.ingest_tools import state_capture_date
     from tests._mapping_fixtures import CROP
     from tests._producer_fixtures import register_dataset_at
+    from traitform_mcp.buckets import Document, Proposed, publish
+    from traitform_mcp.pipelines.data.selection import ClassScope
+    from traitform_mcp.pipelines.execution import NoPass
+    from traitform_mcp.tools.ingest_tools import state_capture_date
 
     image = _undated_labeled(project, tmp_path)
     register_dataset_at(project, project, crop=CROP)
@@ -949,11 +949,11 @@ def test_a_stated_date_over_images_under_two_roots_refuses_naming_both(
     One image is ingested into the project and one into a second root; the refusal is the one
     root reading's sentence for the images to move, both roots named, and neither image moves.
     """
-    from tcip_mcp.tools.ingest_tools import state_capture_date
     from tests._producer_fixtures import (
         ingested_unregistered,
         two_roots_refusal,
     )
+    from traitform_mcp.tools.ingest_tools import state_capture_date
 
     here = _undated_labeled(project, tmp_path)
     _make_image(tmp_path / "raw-other" / "b.png")
@@ -985,8 +985,8 @@ def test_a_stated_date_over_an_image_under_no_image_tree_refuses_naming_it(
     """
     import shutil
 
-    from tcip_mcp.tools.ingest_tools import state_capture_date
     from tests._producer_fixtures import unrooted_refusal
+    from traitform_mcp.tools.ingest_tools import state_capture_date
 
     loose = tmp_path / "loose" / "a.png"
     loose.parent.mkdir()
@@ -1060,7 +1060,7 @@ def test_ingest_writes_audit_entry(project: Path, tmp_path: Path) -> None:
 def test_inspect_project_counts_canonical_images(
     project: Path, tmp_path: Path
 ) -> None:
-    from tcip_mcp.tools.project_tools import inspect_project
+    from traitform_mcp.tools.project_tools import inspect_project
 
     src = tmp_path / "raw"
     _make_image(src / "a.jpg", exif_date="2026:02:11 10:30:00")
@@ -1076,13 +1076,13 @@ def test_inspect_project_counts_canonical_images(
 
 def test_ingest_after_import_admits_a_second_date(tmp_path: Path) -> None:
     """A project the import door lands takes a second date's ingest, keeping its project id."""
-    from tcip_mcp.project_record import read_record
-    from tcip_mcp.tools.project_tools import (
+    from tests._web_fixtures import new_project
+    from traitform_mcp.project_record import read_record
+    from traitform_mcp.tools.project_tools import (
         ZipBundle,
         archive_project,
         import_project,
     )
-    from tests._web_fixtures import new_project
 
     dest = tmp_path.parent / "reopened"
     made = new_project(tmp_path)

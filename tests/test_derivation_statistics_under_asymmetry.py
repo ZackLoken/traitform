@@ -8,8 +8,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from tcip_annotation.matching import xywh_corners
-from tcip_mcp.pipelines.derivations import (
+from traitform_annotation.matching import xywh_corners
+from traitform_mcp.pipelines.derivations import (
     char_sizes,
     derive_block_scale_px,
     derive_localization_tolerance_frac,

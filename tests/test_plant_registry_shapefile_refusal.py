@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from tcip_mcp.tools.phenology_tools import register_plant_registry
+from traitform_mcp.tools.phenology_tools import register_plant_registry
 
 UTM_15N_EPSG = 32615
 POINT_NATIVE = (500_000.0, 4_649_776.0)
@@ -103,7 +103,7 @@ def test_register_plant_registry_admits_a_shapefile_converted_first(
 
     The CSV the conversion writes registers with one plant per converted feature.
     """
-    from tcip_mcp.tools.phenology_tools import shp_to_plant_csv
+    from traitform_mcp.tools.phenology_tools import shp_to_plant_csv
 
     shp = _point_shapefile(tmp_path)
     csv_path = tmp_path / "plants.csv"

@@ -9,11 +9,11 @@ import pytest
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from tcip_mcp.workspace import BoundProject
+    from traitform_mcp.workspace import BoundProject
 
 
 def test_iou_matrix_valid_and_degenerate() -> None:
-    from tcip_annotation.matching import iou_matrix
+    from traitform_annotation.matching import iou_matrix
 
     a = [[0, 0, 10, 10]]
     assert iou_matrix(a, a)[0, 0] == pytest.approx(1.0)
@@ -24,8 +24,8 @@ def test_iou_matrix_valid_and_degenerate() -> None:
 def test_push_panel_event_reports_an_undelivered_event_as_not_ok(
     bound: BoundProject,
 ) -> None:
-    from tcip_mcp.tools.gui_tools import push_panel_event
-    from tcip_mcp.web_client import Banner
+    from traitform_mcp.tools.gui_tools import push_panel_event
+    from traitform_mcp.web_client import Banner
 
     res = push_panel_event(bound, "annotate", Banner(text="load the labels"))
     assert res.kind == "not_posted", res
@@ -42,8 +42,10 @@ def test_uncertainty_scorer_averages_over_heads(tmp_path: Path) -> None:
     pytest.importorskip("torch")
     import math
 
-    from tcip_mcp.pipelines.active_learning.scorer import UncertaintyScorer
     from tests._producer_fixtures import write_image
+    from traitform_mcp.pipelines.active_learning.scorer import (
+        UncertaintyScorer,
+    )
 
     img = write_image(tmp_path / "a.png", (16, 16))
 

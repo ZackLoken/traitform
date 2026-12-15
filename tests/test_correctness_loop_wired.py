@@ -12,7 +12,6 @@ from typing import TYPE_CHECKING, NoReturn, Unpack
 
 import pytest
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from tests._chain_fixtures import (
     BESPOKE_CLASSIFIER,
     BESPOKE_MODELS,
@@ -28,15 +27,16 @@ from tests._training_values import (
     stage,
     tiling_block,
 )
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
 from torch import nn  # noqa: E402
 
-from tcip_mcp.pipelines.data.datasets import BaseDataset  # noqa: E402
-from tcip_mcp.pipelines.model_build import resolve_contract_dims  # noqa: E402
-from tcip_mcp.pipelines.schemas import TrainGeometry  # noqa: E402
+from traitform_mcp.pipelines.data.datasets import BaseDataset  # noqa: E402
+from traitform_mcp.pipelines.model_build import resolve_contract_dims  # noqa: E402
+from traitform_mcp.pipelines.schemas import TrainGeometry  # noqa: E402
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Sequence
@@ -44,11 +44,11 @@ if TYPE_CHECKING:
     from PIL import Image
     from torch import Tensor, device
 
-    from tcip_mcp.pipelines.data.selection import ClassScope, Sample
-    from tcip_mcp.pipelines.schemas import TrainConfigSchema
-    from tcip_mcp.pipelines.training.collation import Batch
-    from tcip_mcp.pipelines.training.envelope import TrainContext
-    from tcip_mcp.pipelines.training.evaluation import EvaluationKeywords
+    from traitform_mcp.pipelines.data.selection import ClassScope, Sample
+    from traitform_mcp.pipelines.schemas import TrainConfigSchema
+    from traitform_mcp.pipelines.training.collation import Batch
+    from traitform_mcp.pipelines.training.envelope import TrainContext
+    from traitform_mcp.pipelines.training.evaluation import EvaluationKeywords
 
 
 def _broken_builder(**kwargs: object) -> nn.Module:
@@ -132,12 +132,12 @@ def _bespoke_classification_dataset(
 
 def _admitted_tree(tmp_path: Path) -> Path:
     """Return an images directory whose label documents the platform's producer admits."""
-    from tcip_annotation.state import Annotation, BBox
     from tests._producer_fixtures import (
         labeled_frame,
         registry_of,
         registry_over,
     )
+    from traitform_annotation.state import Annotation, BBox
 
     root = tmp_path / "ds"
     imgs = image_dir(root, UNDATED_BUCKET)
@@ -187,9 +187,9 @@ def _spec(task: str, data: dict) -> TrainConfigSchema:
     The data section is a default ``drawn_split()`` with ``data`` merged over it, and the model
     source is ``unbuilt_source(task)`` normalized by pretrained weights.
     """
-    from tcip_mcp.pipelines.schemas import train_config
     from tests import REPO_ROOT
     from tests._verified_checkpoint_fixtures import unbuilt_source
+    from traitform_mcp.pipelines.schemas import train_config
 
     return train_config(
         training_config(
@@ -237,8 +237,8 @@ def test_model_dims_states_only_what_the_run_holds() -> None:
     holds no count states none; a rank count answers for an ordinal run under its own name, and
     img_size is the only value the contract resolver adds.
     """
-    from tcip_mcp.pipelines.data.selection import ClassScope
-    from tcip_mcp.pipelines.model_build import model_dims
+    from traitform_mcp.pipelines.data.selection import ClassScope
+    from traitform_mcp.pipelines.model_build import model_dims
 
     scope = ClassScope()
     frame = {"tiling": None}
@@ -269,9 +269,9 @@ def test_model_dims_hands_the_admitted_subject_and_every_attribute(
     tmp_path: Path,
 ) -> None:
     """A scoped run's model dimensions carry the admitted subject and every declared attribute."""
-    from tcip_mcp.pipelines.model_build import model_dims
-    from tcip_mcp.subject_registry import Attribute
     from tests._producer_fixtures import registry_of, scope_over
+    from traitform_mcp.pipelines.model_build import model_dims
+    from traitform_mcp.subject_registry import Attribute
 
     attributes = (
         Attribute("color", "categorical", ("red", "blue")),
@@ -295,7 +295,7 @@ def test_preflight_smoke_blocks_broken_builder(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     imgs = _admitted_tree(tmp_path)
     cfg = training_config(
@@ -334,12 +334,12 @@ def test_preflight_smokes_a_tiled_run_at_the_edge_its_resolution_derived(
     The synthetic smoke batch has the run resolution's ``tile_size`` as its edge.
     """
     monkeypatch.chdir(tmp_path)
-    from tcip_mcp.pipelines.data.split_construction import resolve_run
-    from tcip_mcp.pipelines.model_build import staged_sources
-    from tcip_mcp.pipelines.schemas import train_config
-    from tcip_mcp.tools.training_tools import preflight_config
     from tests._chain_fixtures import BUILT_DETECTOR
     from tests._producer_fixtures import seed_bud_images
+    from traitform_mcp.pipelines.data.split_construction import resolve_run
+    from traitform_mcp.pipelines.model_build import staged_sources
+    from traitform_mcp.pipelines.schemas import train_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     imgs = seed_bud_images(
         image_dir(tmp_path / "ds", UNDATED_BUCKET),
@@ -379,10 +379,10 @@ def test_preflight_smokes_an_untiled_run_of_mixed_frames_on_a_real_batch(
     synthesized dims.
     """
     monkeypatch.chdir(tmp_path)
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp.tools.training_tools import preflight_config
     from tests._chain_fixtures import BUILT_DETECTOR, stated_detector_geometry
     from tests._producer_fixtures import label_image, write_image
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.tools.training_tools import preflight_config
 
     imgs = _admitted_tree(tmp_path)
     label_image(
@@ -414,8 +414,8 @@ def test_preflight_smoke_passes_valid_builder(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    from tcip_mcp.tools.training_tools import preflight_config
     from tests._chain_fixtures import BUILT_DETECTOR
+    from traitform_mcp.tools.training_tools import preflight_config
 
     imgs = _admitted_tree(tmp_path)
     cfg = training_config(
@@ -450,8 +450,8 @@ def test_preflight_builds_and_smokes_at_the_count_the_run_resolved(
     Over masks of three classes, the smoke dims carry three classes and three bands.
     """
     monkeypatch.chdir(tmp_path)
-    from tcip_mcp.tools.training_tools import preflight_config
     from tests.test_mask_and_table_membership import _three_class_masks
+    from traitform_mcp.tools.training_tools import preflight_config
 
     images_dir, masks_dir, _masks = _three_class_masks(tmp_path / "ds")
     cfg = training_config(
@@ -515,10 +515,10 @@ def test_the_smokes_admitted_row_carries_the_validation_keys_of_the_runs_first_e
     row carry the same validation keys, the per-class mappings among them.
     """
     monkeypatch.chdir(tmp_path)
-    from tcip_mcp.experiments import METRICS_FILE, epoch_rows, read_rows
-    from tcip_mcp.pipelines.schemas import VAL_METRIC_PREFIX
-    from tcip_mcp.tools.training_tools import preflight_config
     from tests._verified_checkpoint_fixtures import worker_run
+    from traitform_mcp.experiments import METRICS_FILE, epoch_rows, read_rows
+    from traitform_mcp.pipelines.schemas import VAL_METRIC_PREFIX
+    from traitform_mcp.tools.training_tools import preflight_config
 
     cfg = _semantic_seg_config(tmp_path)
     r = preflight_config(tmp_path, cfg, smoke=True)
@@ -545,11 +545,11 @@ def test_the_smokes_validation_receives_the_evaluation_keywords_its_launched_run
     opened run's own ``TrainRun.evaluation_arguments`` for the same config.
     """
     monkeypatch.chdir(tmp_path)
-    from tcip_mcp.experiments import observe
-    from tcip_mcp.pipelines.training import generic_trainer
-    from tcip_mcp.pipelines.training.run_registry import observed_run
-    from tcip_mcp.tools.training_tools import preflight_config
     from tests._verified_checkpoint_fixtures import opened_run
+    from traitform_mcp.experiments import observe
+    from traitform_mcp.pipelines.training import generic_trainer
+    from traitform_mcp.pipelines.training.run_registry import observed_run
+    from traitform_mcp.tools.training_tools import preflight_config
 
     cfg = _semantic_seg_config(tmp_path)
     handed: list[dict] = []
@@ -585,8 +585,8 @@ def test_preflight_blocks_a_run_whose_validation_row_the_metrics_log_refuses(
     class id, preflight's smoke is invalid with an epoch-row issue naming ``val_per_class_iou``.
     """
     monkeypatch.chdir(tmp_path)
-    from tcip_mcp.pipelines.training import evaluation
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.pipelines.training import evaluation
+    from traitform_mcp.tools.training_tools import preflight_config
 
     real = evaluation.semantic_seg_metrics
 
@@ -627,8 +627,8 @@ def test_preflight_smokes_a_single_class_run_within_its_own_count(
     from PIL import Image
 
     monkeypatch.chdir(tmp_path)
-    from tcip_mcp.tools.training_tools import preflight_config
     from tests._producer_fixtures import write_image
+    from traitform_mcp.tools.training_tools import preflight_config
 
     images_dir, masks_dir = (
         image_dir(tmp_path / "ds", UNDATED_BUCKET),
@@ -667,14 +667,14 @@ def test_preflight_smokes_a_single_class_run_within_its_own_count(
     assert synthetic["smoke"]["batch_source"] == "synthetic"
     assert synthetic["smoke"]["ok"] is True, synthetic["smoke"]["issues"]
     # The same model over the run's own batch reaches the same verdict.
-    from tcip_mcp.pipelines.data.split_construction import resolve_run
-    from tcip_mcp.pipelines.model_build import (
+    from traitform_mcp.pipelines.data.split_construction import resolve_run
+    from traitform_mcp.pipelines.model_build import (
         build_from_model_source,
         staged_sources,
     )
-    from tcip_mcp.pipelines.model_contract import check_model_contract
-    from tcip_mcp.pipelines.schemas import train_config
-    from tcip_mcp.tools.training_tools import _one_real_batch
+    from traitform_mcp.pipelines.model_contract import check_model_contract
+    from traitform_mcp.pipelines.schemas import train_config
+    from traitform_mcp.tools.training_tools import _one_real_batch
 
     spec = train_config(cfg)
     layout = staged_sources(spec, tmp_path).layout
@@ -701,7 +701,7 @@ def test_preflight_smokes_bespoke_task_on_a_real_batch(
     The smoke reports a dataset batch and a train loss, and the overfit check passes.
     """
     monkeypatch.chdir(tmp_path)
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     imgs = _admitted_tree(tmp_path)
     cfg = training_config(
@@ -747,10 +747,10 @@ def test_preflight_smoke_batch_matches_what_the_run_will_build(
     batch off that dataset with no reason given.
     """
     monkeypatch.chdir(tmp_path)
-    from tcip_mcp.pipelines.data.split_construction import resolve_run
-    from tcip_mcp.pipelines.model_build import staged_sources
-    from tcip_mcp.pipelines.schemas import train_config
-    from tcip_mcp.tools.training_tools import _one_real_batch
+    from traitform_mcp.pipelines.data.split_construction import resolve_run
+    from traitform_mcp.pipelines.model_build import staged_sources
+    from traitform_mcp.pipelines.schemas import train_config
+    from traitform_mcp.tools.training_tools import _one_real_batch
 
     imgs = _admitted_tree(tmp_path)
     data = {
@@ -786,7 +786,7 @@ def test_preflight_blocks_when_no_batch_can_be_built(
 ) -> None:
     """A dataset that cannot produce an item blocks preflight, naming the builder's own reason."""
     monkeypatch.chdir(tmp_path)
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     imgs = _admitted_tree(tmp_path)
     # Structurally valid, but the dataset cannot produce an item.
@@ -946,7 +946,7 @@ def test_ctx_check_contract_drives_the_model_at_a_dims_override(
 
     Over a run resolving its 32 px frame, an override to 16 px drives every forward at 16 px.
     """
-    from tcip_mcp.pipelines.model_build import recorded_model_dims
+    from traitform_mcp.pipelines.model_build import recorded_model_dims
 
     ctx = _classification_context(tmp_path)
     resolved = resolve_contract_dims(
@@ -987,8 +987,8 @@ def test_ctx_overfit_check_seeds_at_the_runs_own_seed_and_determinism(
 
     It seeds once, at those values, and at no value of its own.
     """
-    from tcip_mcp.pipelines.training import generic_trainer
     from tests.tiny_trainer_fixtures import run_context
+    from traitform_mcp.pipelines.training import generic_trainer
 
     imgs, table = _table_tree(tmp_path)
     ctx = run_context(
@@ -1067,7 +1067,7 @@ def test_a_classification_record_stating_no_class_count_builds_no_model() -> (
 
     ``recorded_model_dims`` refuses the record naming ``num_classes``.
     """
-    from tcip_mcp.pipelines.model_build import recorded_model_dims
+    from traitform_mcp.pipelines.model_build import recorded_model_dims
 
     with pytest.raises(ValueError, match="records no num_classes"):
         recorded_model_dims(
@@ -1076,9 +1076,11 @@ def test_a_classification_record_stating_no_class_count_builds_no_model() -> (
 
 
 def test_ctx_apply_stage_freeze_matches_trainer_guard(tmp_path: Path) -> None:
-    from tcip_mcp.pipelines.training.generic_trainer import apply_stage_freeze
     from tests._verified_checkpoint_fixtures import unbuilt_source
     from tests.tiny_trainer_fixtures import frames_data, run_context
+    from traitform_mcp.pipelines.training.generic_trainer import (
+        apply_stage_freeze,
+    )
 
     model = torch.nn.Sequential(torch.nn.Linear(4, 4), torch.nn.Linear(4, 2))
     ctx = run_context(

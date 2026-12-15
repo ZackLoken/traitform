@@ -2,8 +2,8 @@
 
 In a scratch session (``tools/fixture_session.py``), a project created through
 ``tests._web_fixtures.named_project`` and opened through the picker's route holds the rasters
-:data:`RASTERS` names (``tests.test_tcip_web_image_serving._wide_raster``) and a file that is no
-raster. ``GET /api/images/view`` answers, under :data:`DISPLAY_PIXELS`, the native cells a view
+:data:`RASTERS` names (``tests.test_traitform_web_image_serving._wide_raster``) and a file that is
+no raster. ``GET /api/images/view`` answers, under :data:`DISPLAY_PIXELS`, the native cells a view
 within that cap intersects (``native``), the overview level's cells a whole view of a raster
 whose pyramid is built serves (``level``), and the cells of a view down a one-pixel-wide raster
 (``skinny``). ``GET /api/images`` serves the native raster whole (``image``) and the
@@ -82,11 +82,11 @@ def produce() -> dict[str, JsonValue]:
 
     A route refusing what it should admit, or admitting what it should refuse, raises.
     """
-    from tcip_mcp.pipelines import overviews
-    from tcip_web.routes import images
-    from tcip_web.routes.images import OverviewBuildPayload, OverviewJob
     from tests._web_fixtures import named_project
-    from tests.test_tcip_web_image_serving import _wide_raster
+    from tests.test_traitform_web_image_serving import _wide_raster
+    from traitform_mcp.pipelines import overviews
+    from traitform_web.routes import images
+    from traitform_web.routes.images import OverviewBuildPayload, OverviewJob
 
     builder = overviews.build_overviews
     gate = Gate()

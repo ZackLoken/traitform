@@ -10,15 +10,17 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir, image_root
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir, image_root
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from torch.optim import Optimizer
 
-    from tcip_mcp.pipelines.data.band_groups import BandGroupRef
-    from tcip_mcp.pipelines.inference.generic_predictor import GenericPredictor
+    from traitform_mcp.pipelines.data.band_groups import BandGroupRef
+    from traitform_mcp.pipelines.inference.generic_predictor import (
+        GenericPredictor,
+    )
 
 torch = pytest.importorskip("torch")
 import torch.nn as nn
@@ -47,8 +49,8 @@ class TestDatasets:
 
     def test_build_dataset_detection(self, tmp_path: Path) -> None:
         """A detection dataset over one labeled image holds one sample."""
-        from tcip_annotation.state import Annotation, BBox
         from tests._producer_fixtures import label_image
+        from traitform_annotation.state import Annotation, BBox
 
         imgs = image_dir(tmp_path, UNDATED_BUCKET)
         imgs.mkdir(parents=True)
@@ -86,8 +88,10 @@ def _built(block: dict, model: nn.Module) -> Optimizer:
 
     The block is validated through ``schemas.OptimizerSpec``.
     """
-    from tcip_mcp.pipelines.schemas import OptimizerSpec
-    from tcip_mcp.pipelines.training.optimizer_factory import build_optimizer
+    from traitform_mcp.pipelines.schemas import OptimizerSpec
+    from traitform_mcp.pipelines.training.optimizer_factory import (
+        build_optimizer,
+    )
 
     spec = OptimizerSpec.model_validate(block)
     return build_optimizer(
@@ -108,7 +112,7 @@ class TestOptimizerFactory:
         assert opt.param_groups[0]["momentum"] == sgd_optimizer()["momentum"]
 
     def test_a_builder_refuses_a_setting_it_does_not_read(self) -> None:
-        from tcip_mcp.pipelines.training.optimizer_factory import (
+        from traitform_mcp.pipelines.training.optimizer_factory import (
             _OPTIMIZER_BUILDERS,
         )
 
@@ -120,7 +124,7 @@ class TestOptimizerFactory:
             )
 
     def test_optimizer_builders_available(self) -> None:
-        from tcip_mcp.pipelines.training.optimizer_factory import (
+        from traitform_mcp.pipelines.training.optimizer_factory import (
             _OPTIMIZER_BUILDERS,
         )
 
@@ -150,7 +154,7 @@ class TestOptimizerFactory:
 def test_load_registered_checkpoint_raises_filenotfounderror_on_a_missing_file(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.model_registry import load_registered_checkpoint
 
     with pytest.raises(FileNotFoundError):
         load_registered_checkpoint(
@@ -165,19 +169,25 @@ def test_load_registered_checkpoint_raises_filenotfounderror_on_a_missing_file(
 
 class TestActiveLearningScoringLogic:
     def test_uncertainty_scorer_init(self) -> None:
-        from tcip_mcp.pipelines.active_learning.scorer import UncertaintyScorer
+        from traitform_mcp.pipelines.active_learning.scorer import (
+            UncertaintyScorer,
+        )
 
         scorer = UncertaintyScorer(task="classification")
         assert scorer.task == "classification"
 
     def test_uncertainty_scorer_detection_init(self) -> None:
-        from tcip_mcp.pipelines.active_learning.scorer import UncertaintyScorer
+        from traitform_mcp.pipelines.active_learning.scorer import (
+            UncertaintyScorer,
+        )
 
         scorer = UncertaintyScorer(task="detection")
         assert scorer.task == "detection"
 
     def test_combined_scorer_normalization(self) -> None:
-        from tcip_mcp.pipelines.active_learning.scorer import CombinedScorer
+        from traitform_mcp.pipelines.active_learning.scorer import (
+            CombinedScorer,
+        )
 
         scorer = CombinedScorer(
             task="classification", uncertainty_weight=0.5, diversity_weight=0.5
@@ -191,12 +201,15 @@ class TestActiveLearningScoringLogic:
         import numpy as np
         import tifffile
 
-        from tcip_mcp.pipelines.active_learning.scorer import (
+        from tests._producer_fixtures import write_band_group
+        from traitform_mcp.pipelines.active_learning.scorer import (
             BaseScorer,
             CombinedScorer,
         )
-        from tcip_mcp.pipelines.image_utils import list_logical_images, stem_of
-        from tests._producer_fixtures import write_band_group
+        from traitform_mcp.pipelines.image_utils import (
+            list_logical_images,
+            stem_of,
+        )
 
         images = image_root(tmp_path)
         images.mkdir()
@@ -235,8 +248,10 @@ class TestActiveLearningScoringLogic:
         ]
 
     def test_review_queue(self) -> None:
-        from tcip_mcp.pipelines.active_learning.selector import review_queue
         from tests._chain_fixtures import detected, detection_pass
+        from traitform_mcp.pipelines.active_learning.selector import (
+            review_queue,
+        )
 
         predictions = [
             detection_pass(name, (8, 8), [detected((0, 0, 1, 1), s)], cap=2)

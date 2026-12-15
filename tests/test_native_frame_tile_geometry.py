@@ -16,21 +16,24 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from tests._producer_fixtures import checkpoint_admission
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     import numpy as np
 
-    from tcip_mcp.pipelines.data.band_groups import BandGroupRef
-    from tcip_mcp.pipelines.execution import Execution
-    from tcip_mcp.pipelines.inference.generic_predictor import (
+    from traitform_mcp.pipelines.data.band_groups import BandGroupRef
+    from traitform_mcp.pipelines.execution import Execution
+    from traitform_mcp.pipelines.inference.generic_predictor import (
         WindowedRasterReader,
     )
-    from tcip_mcp.pipelines.inference.passes import DetectionPass, HeadPass
-    from tcip_mcp.pipelines.schemas import AugmentationSpec
+    from traitform_mcp.pipelines.inference.passes import (
+        DetectionPass,
+        HeadPass,
+    )
+    from traitform_mcp.pipelines.schemas import AugmentationSpec
 
 pytest.importorskip("torch")
 
@@ -48,8 +51,10 @@ SCORED = {"iou_threshold": IOU_THRESHOLD, "trait": None}
 pytest.importorskip("torchvision")
 import torch  # noqa: E402
 
-from tcip_mcp.pipelines.inference.generic_predictor import GenericPredictor  # noqa: E402
 from tests.bespoke_models import _KeepsItsOperatingPoint  # noqa: E402
+from traitform_mcp.pipelines.inference.generic_predictor import (
+    GenericPredictor,  # noqa: E402
+)
 
 TILE = 64
 IMAGE = 128
@@ -130,7 +135,7 @@ def _geometry(
     overlap: float | None = None,
     tiled: bool = True,
 ) -> tuple:
-    from tcip_mcp.pipelines.slicing import resolve_tile_geometry
+    from traitform_mcp.pipelines.slicing import resolve_tile_geometry
 
     g = resolve_tile_geometry(
         stub, tiled=tiled, tile_size=tile_size, overlap=overlap
@@ -235,7 +240,7 @@ def test_a_geometry_record_refuses_a_native_size_that_is_no_frame(
     """``TrainGeometry`` refuses a native size that is not two positive pixel counts, by name."""
     from pydantic import ValidationError
 
-    from tcip_mcp.pipelines.schemas import TrainGeometry
+    from traitform_mcp.pipelines.schemas import TrainGeometry
 
     with pytest.raises(ValidationError, match="native_size"):
         TrainGeometry.model_validate(
@@ -248,20 +253,20 @@ def test_a_geometry_record_refuses_a_native_size_that_is_no_frame(
 
 def _admitted(config: dict | str) -> AugmentationSpec:
     """Return ``config``, an ``augmentation`` block, as the schema admits it."""
-    from tcip_mcp.pipelines.schemas import AugmentationSpec
+    from traitform_mcp.pipelines.schemas import AugmentationSpec
 
     return AugmentationSpec.model_validate(config)
 
 
 def _resize(config: dict | str) -> tuple[int, int] | None:
     """Return the recorded resize of the ``augmentation`` block ``config`` as admitted."""
-    from tcip_mcp.pipelines.data.augmentations import recorded_resize
+    from traitform_mcp.pipelines.data.augmentations import recorded_resize
 
     return recorded_resize(_admitted(config))
 
 
 def test_a_config_with_no_resize_records_no_resize() -> None:
-    from tcip_mcp.pipelines.data.augmentations import recorded_resize
+    from traitform_mcp.pipelines.data.augmentations import recorded_resize
 
     assert recorded_resize(None) is None
     assert _resize(augmentation()) is None
@@ -306,7 +311,7 @@ def test_the_recorded_resize_travels_only_with_a_native_frame_tile_edge() -> (
     An untiled pass, an explicit tile edge and a persisted-geometry tile edge each carry no
     resize: those edges mean the tile as it stands.
     """
-    from tcip_mcp.pipelines.slicing import resolve_tile_geometry
+    from traitform_mcp.pipelines.slicing import resolve_tile_geometry
 
     chain = _admitted(augmentation(resize={"size": [640, 640]}))
     native = _GeometryStub(
@@ -336,7 +341,7 @@ def test_the_recorded_resize_travels_only_with_a_native_frame_tile_edge() -> (
 def test_a_checkpoint_carries_its_untiled_training_geometry_to_the_predictor(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.model_registry import load_registered_checkpoint
 
     checkpoint = load_registered_checkpoint(
         _native_frame_checkpoint(
@@ -603,8 +608,8 @@ def _native_frame_gt(images_dir: Path) -> None:
 
     The lattice is gapless at the TILE edge, and the labels are ``_expected_middle_half_boxes()``.
     """
-    from tcip_annotation.state import Annotation, BBox
     from tests._producer_fixtures import label_image
+    from traitform_annotation.state import Annotation, BBox
 
     gray_frame(images_dir, IMAGE, "a.png")
     label_image(
@@ -649,15 +654,15 @@ def test_delivery_grade_evaluation_admits_a_native_frame_basis_and_reproduces_th
     tiled regime produces, while its recorded augmentation chain pins a resize to twice the tile
     edge that the native-frame regime carries.
     """
-    import tcip_mcp.pipelines.inference.generic_predictor as predictor_mod
-    from tcip_mcp.pipelines.execution import Stated, execution_record
-    from tcip_mcp.pipelines.slicing import resolve_tile_geometry
-    from tcip_mcp.pipelines.training.eval_runners import (
-        run_full_frame_evaluation,
-    )
+    import traitform_mcp.pipelines.inference.generic_predictor as predictor_mod
     from tests._verified_checkpoint_fixtures import (
         SAMPLE_DETECTOR_PASS,
         verified_checkpoint,
+    )
+    from traitform_mcp.pipelines.execution import Stated, execution_record
+    from traitform_mcp.pipelines.slicing import resolve_tile_geometry
+    from traitform_mcp.pipelines.training.eval_runners import (
+        run_full_frame_evaluation,
     )
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
@@ -754,14 +759,14 @@ def test_delivery_grade_evaluation_forwards_the_native_frame_resize_into_predict
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Delivery-grade evaluation hands ``predict_sliced`` a native-frame checkpoint's resize."""
-    import tcip_mcp.pipelines.inference.generic_predictor as predictor_mod
-    from tcip_mcp.pipelines.execution import Stated
-    from tcip_mcp.pipelines.training.eval_runners import (
-        run_full_frame_evaluation,
-    )
+    import traitform_mcp.pipelines.inference.generic_predictor as predictor_mod
     from tests._verified_checkpoint_fixtures import (
         SAMPLE_DETECTOR_PASS,
         verified_checkpoint,
+    )
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_mcp.pipelines.training.eval_runners import (
+        run_full_frame_evaluation,
     )
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
@@ -806,7 +811,7 @@ def test_delivery_grade_evaluation_forwards_the_native_frame_resize_into_predict
 
 
 def test_an_explicit_edge_contradicting_persisted_geometry_refuses() -> None:
-    from tcip_mcp.pipelines.slicing import (
+    from traitform_mcp.pipelines.slicing import (
         TileEdgeContradictionError,
         resolve_tile_geometry,
     )
@@ -823,7 +828,7 @@ def test_an_explicit_edge_contradicting_persisted_geometry_refuses() -> None:
 
 
 def test_an_explicit_edge_contradicting_the_native_frame_refuses() -> None:
-    from tcip_mcp.pipelines.slicing import (
+    from traitform_mcp.pipelines.slicing import (
         TileEdgeContradictionError,
         resolve_tile_geometry,
     )
@@ -841,7 +846,7 @@ def test_an_explicit_edge_contradicting_the_native_frame_refuses() -> None:
 
 def test_an_untiled_call_with_a_contradicting_stated_edge_is_inert() -> None:
     """An untiled call keeps a stated edge that contradicts the persisted geometry, as explicit."""
-    from tcip_mcp.pipelines.slicing import resolve_tile_geometry
+    from traitform_mcp.pipelines.slicing import resolve_tile_geometry
 
     stub = _GeometryStub(train_tile_size=128)
 
@@ -851,7 +856,7 @@ def test_an_untiled_call_with_a_contradicting_stated_edge_is_inert() -> None:
 
 
 def test_an_explicit_edge_equal_to_persisted_geometry_clears() -> None:
-    from tcip_mcp.pipelines.slicing import resolve_tile_geometry
+    from traitform_mcp.pipelines.slicing import resolve_tile_geometry
 
     stub = _GeometryStub(train_tile_size=128)
 
@@ -861,7 +866,7 @@ def test_an_explicit_edge_equal_to_persisted_geometry_clears() -> None:
 
 
 def test_an_explicit_edge_equal_to_the_native_frame_clears() -> None:
-    from tcip_mcp.pipelines.slicing import resolve_tile_geometry
+    from traitform_mcp.pipelines.slicing import resolve_tile_geometry
 
     stub = _GeometryStub(train_native_size=[512, 512])
 
@@ -874,7 +879,7 @@ def test_an_explicit_edge_on_a_checkpoint_recording_no_geometry_clears() -> (
     None
 ):
     """A stated edge on a checkpoint recording no geometry stands as explicit on a tiled call."""
-    from tcip_mcp.pipelines.slicing import resolve_tile_geometry
+    from traitform_mcp.pipelines.slicing import resolve_tile_geometry
 
     stub = _GeometryStub()
 
@@ -911,8 +916,8 @@ def test_a_stated_edge_contradicting_the_checkpoints_geometry_refuses_the_pass(
     A caller-typed edge that differs from the checkpoint's own persisted training geometry, or
     from its recorded untiled training frame when it persists none, refuses naming both edges.
     """
-    from tcip_mcp.pipelines.execution import ExecutionRefusedError
     from tests._verified_checkpoint_fixtures import predicted_over
+    from traitform_mcp.pipelines.execution import ExecutionRefusedError
 
     ckpt = make(tmp_path)
 

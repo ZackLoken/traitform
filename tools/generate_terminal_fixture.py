@@ -1,8 +1,8 @@
 """Write the agent terminal's route answers as a fixture file, produced by the platform itself.
 
 In a scratch session (``tools/fixture_session.py``) each session runs the fake agent
-``tests/fake_terminal_app.py`` named through ``tcip_web.terminal.TERMINAL_CMD_ENV``, which never
-turns bracketed paste on, so a request submitted through
+``tests/fake_terminal_app.py`` named through ``traitform_web.terminal.TERMINAL_CMD_ENV``, which
+never turns bracketed paste on, so a request submitted through
 ``POST /api/terminal/sessions/{id}/submit`` is never given to it. With no project open, a session
 of the first provider row is launched through ``POST /api/terminal/sessions``, given a request,
 and asked through ``POST .../hand-off`` for its hand-off, which ends it at once
@@ -87,18 +87,6 @@ def produce() -> dict[str, JsonValue]:
     """
     from pydantic import BaseModel, TypeAdapter
 
-    from tcip_web import terminal as pty_host
-    from tcip_web.routes import terminal as terminal_routes
-    from tcip_web.routes.terminal import (
-        CreateSessionRequest,
-        EndSessionRequest,
-        SessionStartReport,
-        SubmitRequest,
-        TerminalHeldFrame,
-        TerminalLaunchAnswer,
-        TerminalOutputFrame,
-        TerminalServedFrame,
-    )
     from tests._audit_fixtures import refuse_audit_appends
     from tests._terminal_fixtures import (
         ABSENT,
@@ -108,6 +96,18 @@ def produce() -> dict[str, JsonValue]:
         wire_stub_spawn,
     )
     from tests._web_fixtures import named_project
+    from traitform_web import terminal as pty_host
+    from traitform_web.routes import terminal as terminal_routes
+    from traitform_web.routes.terminal import (
+        CreateSessionRequest,
+        EndSessionRequest,
+        SessionStartReport,
+        SubmitRequest,
+        TerminalHeldFrame,
+        TerminalLaunchAnswer,
+        TerminalOutputFrame,
+        TerminalServedFrame,
+    )
 
     served: dict[str, JsonValue] = {}
     launches: list[TerminalLaunchAnswer] = []

@@ -12,8 +12,8 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from tcip_mcp import subject_registry as cr, traits
-from tcip_mcp.traits import TraitEntry, TraitRevision
+from traitform_mcp import subject_registry as cr, traits
+from traitform_mcp.traits import TraitEntry, TraitRevision
 
 
 def entry(name: str, delivers: Sequence[str], **fields: object) -> TraitEntry:
@@ -177,7 +177,7 @@ def confirm(
     project_root: Path, revision: TraitRevision, *, user: str = "grüne"
 ) -> TraitRevision:
     """Confirm ``revision`` by its number and entry hash, as the person ``user``."""
-    from tcip_mcp.identity import actor
+    from traitform_mcp.identity import actor
 
     return traits.confirm_revision(
         project_root,
@@ -212,7 +212,7 @@ def latest(trait: str, project_root: Path) -> TraitEntry:
 
 def count_revision(project_root: Path) -> TraitRevision:
     """Return the count trait's latest confirmed revision."""
-    from tcip_mcp.operationalization import latest_confirmed
+    from traitform_mcp.operationalization import latest_confirmed
 
     return latest_confirmed(COUNT_TRAIT, project_root)
 

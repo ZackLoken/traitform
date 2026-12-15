@@ -19,9 +19,12 @@ from fastapi import WebSocket, WebSocketDisconnect
 from fastapi.testclient import TestClient
 from typing_inspection.introspection import get_literal_values
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-from tcip_mcp.identity import actor
-from tcip_mcp.web_client import (
+from tests import REFUSED_NAMES
+from tests._audit_fixtures import audit_rows, refuse_audit_appends
+from tests._web_fixtures import named_project
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.identity import actor
+from traitform_mcp.web_client import (
     AnnotateFocus,
     AnnotateMode,
     Banner,
@@ -30,9 +33,6 @@ from tcip_mcp.web_client import (
     PanelEvent,
     PanelPost,
 )
-from tests import REFUSED_NAMES
-from tests._audit_fixtures import audit_rows, refuse_audit_appends
-from tests._web_fixtures import named_project
 
 PANELS = tuple(get_literal_values(Panel.__value__))
 """Every GUI panel, as the vocabulary states them."""
@@ -42,9 +42,9 @@ if TYPE_CHECKING:
     from starlette.testclient import httpx
     from starlette.types import Message
 
-    from tcip_mcp.workspace import BoundProject
-    from tcip_web.state import OpenProject
     from tests._producer_fixtures import WrittenDataset
+    from traitform_mcp.workspace import BoundProject
+    from traitform_web.state import OpenProject
 
 
 @pytest.fixture
@@ -98,7 +98,7 @@ class TestPostPanelEventRoute:
         self, opened_client: TestClient, project_id: str
     ) -> None:
         """An event posted to a path naming no panel answers 422 and is retained nowhere."""
-        from tcip_web.state import store
+        from traitform_web.state import store
 
         resp = _post(opened_client, "bogus", Banner(text="x"), project_id)
         assert resp.status_code == 422
@@ -108,7 +108,7 @@ class TestPostPanelEventRoute:
         self, opened_client: TestClient, project_id: str
     ) -> None:
         """An event none of the four panel events is answers 422 and is retained nowhere."""
-        from tcip_web.state import store
+        from traitform_web.state import store
 
         resp = _post(
             opened_client,
@@ -160,8 +160,8 @@ class TestPostPanelEventRoute:
         """
         import anyio.from_thread
 
-        from tcip_web import app as web_app
-        from tcip_web.state import store
+        from traitform_web import app as web_app
+        from traitform_web.state import store
 
         with anyio.from_thread.start_blocking_portal() as portal:
             closed = portal.call(anyio.Event)
@@ -229,7 +229,7 @@ class TestPostPanelEventRoute:
         self, opened_client: TestClient, route: str
     ) -> None:
         """A socket registered while it reads frames is unregistered once its peer disconnects."""
-        from tcip_web import app as web_app
+        from traitform_web import app as web_app
 
         inbound: list[Message] = [
             {"type": "websocket.connect"},
@@ -306,8 +306,8 @@ class TestPostPanelEventRoute:
         One event retained for the first project leaves the store's retained results empty
         after another project opens.
         """
-        from tcip_web.state import store
         from tests._web_fixtures import open_new_project
+        from traitform_web.state import store
 
         _post(opened_client, "results", Banner(text="counted"), project_id)
         assert len(store.retained_events("results")) == 1
@@ -326,8 +326,8 @@ class TestPostPanelEventRoute:
         An event for another project answers 409 naming the open one and is retained nowhere,
         and the same event naming the open project is retained.
         """
-        from tcip_web.state import store
         from tests._web_fixtures import named_project
+        from traitform_web.state import store
 
         other = named_project(tmp_path.parent / "other", "Other")
         counted = Banner(text="counted")
@@ -398,13 +398,13 @@ class TestPostPanelEventRoute:
         A focus the backend refuses carries the channel's reason and the project it has open,
         beside the requested image index.
         """
-        from tcip_mcp import web_client
-        from tcip_mcp.tools.gui_tools import focus_human_attention
-        from tcip_mcp.web_client import (
+        from tests._web_fixtures import bound_to
+        from traitform_mcp import web_client
+        from traitform_mcp.tools.gui_tools import focus_human_attention
+        from traitform_mcp.web_client import (
             PanelEventNotTaken,
             ProjectNotOpenRefusal,
         )
-        from tests._web_fixtures import bound_to
 
         refusal = PanelEventNotTaken(
             url="u",
@@ -436,8 +436,8 @@ class TestPostPanelEventRoute:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """The event ``focus_human_attention`` posts sets the advisory state it names."""
-        from tcip_mcp.tools.gui_tools import focus_human_attention
         from tests._web_fixtures import posted_focus
+        from traitform_mcp.tools.gui_tools import focus_human_attention
 
         resp = posted_focus(
             opened_client,
@@ -595,7 +595,7 @@ def _held_sockets(
 
     On exit the hold lets its frame go, every peer hangs up and every handler is awaited.
     """
-    from tcip_web import app as web_app
+    from traitform_web import app as web_app
 
     portal = client.portal
     assert portal is not None, "the client is not entered"
@@ -1011,7 +1011,7 @@ class TestDismissPanelEventRoute:
         Its dismissal then removes nothing. A labels-written event pushed out the same way is
         still sent, as it is to a socket whatever the ring holds.
         """
-        from tcip_web.state import RETAINED_EVENTS_PER_PANEL
+        from traitform_web.state import RETAINED_EVENTS_PER_PANEL
 
         _posted(
             opened_client,
@@ -1081,9 +1081,9 @@ class TestPushPanelDataTool:
         self, bound: BoundProject, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """With no backend running, ``push_panel_event`` answers the reason it was not taken."""
-        from tcip_mcp.tools.gui_tools import push_panel_event
+        from traitform_mcp.tools.gui_tools import push_panel_event
 
-        monkeypatch.setenv("TCIP_ALLOW_PANEL_EVENTS", "1")
+        monkeypatch.setenv("TRAITFORM_ALLOW_PANEL_EVENTS", "1")
         result = push_panel_event(bound, "training", Banner(text="epoch 1"))
         assert result.kind == "not_posted" and result.reason
 
@@ -1118,9 +1118,12 @@ class TestPortDiscovery:
     def test_the_recorded_port_is_read_whatever_the_environment_requests(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from tcip_mcp.web_client import record_backend_port, resolve_web_port
+        from traitform_mcp.web_client import (
+            record_backend_port,
+            resolve_web_port,
+        )
 
-        monkeypatch.setenv("TCIP_WEB_PORT", "12345")
+        monkeypatch.setenv("TRAITFORM_WEB_PORT", "12345")
         record_backend_port(tmp_path.parent, 34567)
         assert resolve_web_port(tmp_path.parent) == 34567
 
@@ -1128,18 +1131,23 @@ class TestPortDiscovery:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """With no recorded port, an environment port refuses, naming the recording command."""
-        from tcip_mcp.web_client import NoBackendPortError, resolve_web_port
+        from traitform_mcp.web_client import (
+            NoBackendPortError,
+            resolve_web_port,
+        )
 
-        monkeypatch.setenv("TCIP_WEB_PORT", "12345")
-        with pytest.raises(NoBackendPortError, match="python -m tcip_web"):
+        monkeypatch.setenv("TRAITFORM_WEB_PORT", "12345")
+        with pytest.raises(
+            NoBackendPortError, match="python -m traitform_web"
+        ):
             resolve_web_port(tmp_path.parent)
 
     def test_an_unreadable_recorded_port_raises_and_names_it(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """A recorded port that does not read as a port raises naming it, not read as absent."""
-        import tcip_store as ts
-        from tcip_mcp.web_client import (
+        import traitform_store as ts
+        from traitform_mcp.web_client import (
             backend_port_key,
             record_backend_port,
             resolve_web_port,
@@ -1149,7 +1157,7 @@ class TestPortDiscovery:
         record_backend_port(workspace, 8765)
         assert resolve_web_port(workspace) == 8765
         ts.replace(backend_port_key(workspace), "not a port")
-        monkeypatch.delenv("TCIP_WEB_PORT", raising=False)
+        monkeypatch.delenv("TRAITFORM_WEB_PORT", raising=False)
         with pytest.raises(ts.ReadRefusedError) as refused:
             resolve_web_port(workspace)
         assert refused.value.served.where == (
@@ -1161,16 +1169,16 @@ class TestPortDiscovery:
         self,
     ) -> None:
         """The backend's ``record_backend_port`` is ``web_client``'s own."""
-        from tcip_mcp import web_client
-        from tcip_web import __main__ as web_main
+        from traitform_mcp import web_client
+        from traitform_web import __main__ as web_main
 
         assert web_main.record_backend_port is web_client.record_backend_port
 
     def test_the_backend_binds_and_the_tools_reach_one_loopback_host(
         self,
     ) -> None:
-        from tcip_mcp import web_client
-        from tcip_web import __main__ as web_main
+        from traitform_mcp import web_client
+        from traitform_web import __main__ as web_main
 
         assert web_main.LOOPBACK_HOST is web_client.LOOPBACK_HOST
         assert web_client.LOOPBACK_HOST == "127.0.0.1"
@@ -1182,8 +1190,8 @@ class TestSharedWebStateDeclarations:
     def test_the_gui_snapshot_is_one_declaration_that_both_packages_reach(
         self,
     ) -> None:
-        from tcip_mcp import web_client
-        from tcip_web import state as web_state
+        from traitform_mcp import web_client
+        from traitform_web import state as web_state
 
         assert web_state.read_gui_snapshot is web_client.read_gui_snapshot
         assert web_state.write_gui_snapshot is web_client.write_gui_snapshot
@@ -1191,8 +1199,8 @@ class TestSharedWebStateDeclarations:
     def test_the_canvas_documents_are_one_declaration_that_both_packages_reach(
         self,
     ) -> None:
-        from tcip_mcp import web_client
-        from tcip_web.routes import canvas
+        from traitform_mcp import web_client
+        from traitform_web.routes import canvas
 
         assert canvas.canvas_meta_key is web_client.canvas_meta_key
         assert canvas.canvas_geometry_key is web_client.canvas_geometry_key
@@ -1201,8 +1209,8 @@ class TestSharedWebStateDeclarations:
         self,
     ) -> None:
         """The sessions route's ``annotation_stats_key`` is ``web_client``'s own."""
-        from tcip_mcp import web_client
-        from tcip_web.routes import sessions
+        from traitform_mcp import web_client
+        from traitform_web.routes import sessions
 
         assert sessions.annotation_stats_key is web_client.annotation_stats_key
 
@@ -1220,17 +1228,17 @@ class TestTrainingToolOutputSchema:
         pytest.importorskip("torchvision")
         monkeypatch.chdir(tmp_path)
 
-        from tcip_mcp.experiments import (
-            experiment_dir,
-            named_directory,
-            run_dirs,
-        )
-        from tcip_mcp.tools import training_tools
         from tests._producer_fixtures import (
             fake_popen,
             seed_bud_images,
             small_detection_config,
         )
+        from traitform_mcp.experiments import (
+            experiment_dir,
+            named_directory,
+            run_dirs,
+        )
+        from traitform_mcp.tools import training_tools
 
         images_dir = seed_bud_images(
             image_dir(tmp_path, UNDATED_BUCKET),
@@ -1265,12 +1273,12 @@ class TestTrainingToolOutputSchema:
         A status read names the run it describes and that run's own progress; an identifier
         naming no run is refused.
         """
-        from tcip_mcp.tools import training_tools
         from tests._verified_checkpoint_fixtures import (
             detection_config,
             log_epoch,
             opened_run,
         )
+        from traitform_mcp.tools import training_tools
 
         config = detection_config(tmp_path / "data", project=tmp_path)
         early = opened_run(tmp_path, config, experiment_id="event-run-early")
@@ -1302,12 +1310,12 @@ class TestInferenceToolOutputSchema:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """A dry run reports each operating-point dimension as its statement names it."""
-        from tcip_mcp.pipelines.execution import Stated
-        from tcip_mcp.tools.inference_tools import run_inference
         from tests._chain_fixtures import BLOB_BUILDER
         from tests._mapping_fixtures import CROP
         from tests._producer_fixtures import register_dataset_at
         from tests._verified_checkpoint_fixtures import registered_checkpoint
+        from traitform_mcp.pipelines.execution import Stated
+        from traitform_mcp.tools.inference_tools import run_inference
 
         ckpt = registered_checkpoint(tmp_path, model_source=dict(BLOB_BUILDER))
         image_dir(tmp_path, UNDATED_BUCKET).mkdir(parents=True)
@@ -1350,8 +1358,8 @@ class TestInferenceToolOutputSchema:
         holding its own detections, an image with none included, and its record names each.
         """
         pytest.importorskip("torch")
-        from tcip_annotation import json_io
         from tests._chain_fixtures import detected, detection_pass, published
+        from traitform_annotation import json_io
 
         def _boxes(n: int) -> list[tuple[float, float, float, float]]:
             return [
@@ -1390,7 +1398,7 @@ class TestInferenceToolOutputSchema:
 
 class TestHpoToolOutputSchema:
     def test_run_hyperparameter_search_exists(self) -> None:
-        from tcip_mcp.tools import training_tools
+        from traitform_mcp.tools import training_tools
 
         assert hasattr(training_tools, "run_hyperparameter_search")
         assert callable(training_tools.run_hyperparameter_search)
@@ -1406,20 +1414,20 @@ def test_post_panel_event_suppressed_under_pytest(
 
     Pytest itself sets PYTEST_CURRENT_TEST.
     """
-    from tcip_mcp.web_client import post_panel_event
+    from traitform_mcp.web_client import post_panel_event
 
-    monkeypatch.delenv("TCIP_ALLOW_PANEL_EVENTS", raising=False)
+    monkeypatch.delenv("TRAITFORM_ALLOW_PANEL_EVENTS", raising=False)
     res = post_panel_event(bound, "annotate", _focus(mode="box"))
     assert res.kind == "not_posted"
-    assert "TCIP_ALLOW_PANEL_EVENTS" in res.reason
+    assert "TRAITFORM_ALLOW_PANEL_EVENTS" in res.reason
 
 
 def test_post_panel_event_opt_in_bypasses_suppression(
     bound: BoundProject, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from tcip_mcp.web_client import post_panel_event, record_backend_port
+    from traitform_mcp.web_client import post_panel_event, record_backend_port
 
-    monkeypatch.setenv("TCIP_ALLOW_PANEL_EVENTS", "1")
+    monkeypatch.setenv("TRAITFORM_ALLOW_PANEL_EVENTS", "1")
     record_backend_port(bound.workspace, 1)  # nothing listens on port 1
     res = post_panel_event(bound, "annotate", _focus(mode="box"))
     assert res.kind == "not_taken", res
@@ -1433,14 +1441,14 @@ def test_post_panel_event_answers_a_malformed_answer_as_an_error(
     import threading
     from http.server import BaseHTTPRequestHandler, HTTPServer
 
-    from tcip_mcp.web_client import post_panel_event, record_backend_port
+    from traitform_mcp.web_client import post_panel_event, record_backend_port
 
     class _NotHttp(BaseHTTPRequestHandler):
         def do_POST(self) -> None:
             self.rfile.read(int(self.headers["Content-Length"]))
             self.wfile.write(b"NOT AN HTTP STATUS LINE\r\n\r\n")
 
-    monkeypatch.setenv("TCIP_ALLOW_PANEL_EVENTS", "1")
+    monkeypatch.setenv("TRAITFORM_ALLOW_PANEL_EVENTS", "1")
     with HTTPServer(("127.0.0.1", 0), _NotHttp) as server:
         record_backend_port(bound.workspace, server.server_address[1])
         thread = threading.Thread(target=server.handle_request, daemon=True)
@@ -1482,7 +1490,7 @@ def test_post_panel_event_reads_a_detail_as_the_not_open_refusal_only_by_its_kin
     import threading
     from http.server import BaseHTTPRequestHandler, HTTPServer
 
-    from tcip_mcp.web_client import post_panel_event, record_backend_port
+    from traitform_mcp.web_client import post_panel_event, record_backend_port
 
     body = json.dumps({"detail": detail}).encode()
 
@@ -1495,7 +1503,7 @@ def test_post_panel_event_reads_a_detail_as_the_not_open_refusal_only_by_its_kin
             self.end_headers()
             self.wfile.write(body)
 
-    monkeypatch.setenv("TCIP_ALLOW_PANEL_EVENTS", "1")
+    monkeypatch.setenv("TRAITFORM_ALLOW_PANEL_EVENTS", "1")
     with HTTPServer(("127.0.0.1", 0), _Refusing) as server:
         record_backend_port(bound.workspace, server.server_address[1])
         thread = threading.Thread(target=server.handle_request, daemon=True)
@@ -1517,17 +1525,20 @@ def test_post_panel_event_answers_the_delivery_and_the_backends_refusals(
     """
     import asyncio
 
-    from tcip_mcp.web_client import ProjectNotOpenRefusal, post_panel_event
-    from tcip_web.app import app
-    from tcip_web.state import store
     from tests._web_fixtures import bound_to, named_project
     from tools.smoke_terminal_e2e import served
+    from traitform_mcp.web_client import (
+        ProjectNotOpenRefusal,
+        post_panel_event,
+    )
+    from traitform_web.app import app
+    from traitform_web.state import store
 
     bound = bound_to(opened)
     other = bound_to(
         named_project(opened.root.parent / "hill_block", "Hill block")
     )
-    monkeypatch.setenv("TCIP_ALLOW_PANEL_EVENTS", "1")
+    monkeypatch.setenv("TRAITFORM_ALLOW_PANEL_EVENTS", "1")
     note = Banner(text="a note")
     with served(app, bound.workspace):
         res = post_panel_event(bound, "app", note)

@@ -1,4 +1,4 @@
-"""``tcip diagnose-project`` reads the split selections a project's ``splits`` directory holds.
+"""``traitform diagnose-project`` reads the split selections a project's ``splits`` directory holds.
 
 Each selection is drawn through ``draw_splits``; the ones an error finding must name are then
 damaged by the store's own writer or by overwriting their database, so the project's records are
@@ -15,14 +15,8 @@ import pytest
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-import tcip_store as ts
-from tcip_mcp.dataset_layout import image_dir
-from tcip_mcp.pipelines.data.selection import selection_key, selection_place
-from tcip_mcp.tools.training_tools import (
-    UnreadSelectionChoice,
-    list_split_choices,
-)
-from tests._cli_fixtures import run_tcip
+import traitform_store as ts
+from tests._cli_fixtures import run_traitform
 from tests._record_damage_fixtures import unopenable_database
 from tests._verified_checkpoint_fixtures import opened_run
 from tests._web_fixtures import new_project
@@ -31,6 +25,15 @@ from tests.test_selection_binding import (
     DATES,
     _draw,
     _two_subject_two_date_dataset,
+)
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.pipelines.data.selection import (
+    selection_key,
+    selection_place,
+)
+from traitform_mcp.tools.training_tools import (
+    UnreadSelectionChoice,
+    list_split_choices,
 )
 
 FINDING_PREFIX = "selection will not read: "
@@ -75,8 +78,8 @@ def _naming(found: list[list[str]], selection_dir: Path) -> list[str]:
 
 
 def _findings(project: Path) -> list[list[str]]:
-    """Return the findings ``tcip diagnose-project`` prints over ``project``."""
-    res = run_tcip(
+    """Return the findings ``traitform diagnose-project`` prints over ``project``."""
+    res = run_traitform(
         "diagnose-project", ["--project", str(project), "--user", "tester"]
     )
     assert "Traceback" not in res.stderr, res.stderr

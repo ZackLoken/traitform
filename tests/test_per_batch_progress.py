@@ -18,23 +18,12 @@ if TYPE_CHECKING:
     from torch import device, nn
     from torch.utils.data import DataLoader
 
-    from tcip_mcp.pipelines.execution import MaskCut
-    from tcip_mcp.pipelines.schemas import ScoreWeights, TrainerReads
-    from tcip_mcp.traits import TraitEntry, TraitRecord
+    from traitform_mcp.pipelines.execution import MaskCut
+    from traitform_mcp.pipelines.schemas import ScoreWeights, TrainerReads
+    from traitform_mcp.traits import TraitEntry, TraitRecord
 
 torch = pytest.importorskip("torch")
 
-from tcip_mcp.experiments import (  # noqa: E402
-    METRICS_FILE,
-    MetricsRow,
-    best_selection,
-    epoch_rows,
-    observe,
-    partition_rows,
-    read_rows,
-    run_summary,
-)
-from tcip_mcp.pipelines.training.envelope import TrainContext  # noqa: E402
 from tests._training_values import evaluation_block  # noqa: E402
 from tests.tiny_trainer_fixtures import (  # noqa: E402
     TRAIN_INTENSITIES,
@@ -44,6 +33,17 @@ from tests.tiny_trainer_fixtures import (  # noqa: E402
     regressor_config,
     run_context,
 )
+from traitform_mcp.experiments import (  # noqa: E402
+    METRICS_FILE,
+    MetricsRow,
+    best_selection,
+    epoch_rows,
+    observe,
+    partition_rows,
+    read_rows,
+    run_summary,
+)
+from traitform_mcp.pipelines.training.envelope import TrainContext  # noqa: E402
 
 TRAIT_SCOPED = evaluation_block(
     selection_metric="loss", iou_threshold=0.6, trait="bud_opening"
@@ -88,7 +88,7 @@ def test_a_run_admits_what_its_training_reads_once(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Building, training and twice evaluating a run read one admission of its training reads."""
-    from tcip_mcp.pipelines.schemas import TrainConfigSchema
+    from traitform_mcp.pipelines.schemas import TrainConfigSchema
 
     calls: list[int] = []
     real = TrainConfigSchema.trainer_reads
@@ -114,7 +114,7 @@ def test_a_run_resolves_what_its_evaluation_reads_once(
 
     The run states a confirmed trait, and the registry's ``read_trait`` answers one call.
     """
-    import tcip_mcp.traits as traits
+    import traitform_mcp.traits as traits
 
     calls: list[int] = []
     real = traits.read_trait
@@ -141,7 +141,7 @@ def test_a_run_scores_under_the_trait_revision_its_launch_resolved(
     The run is launched against a trait's confirmed revision, then trained after the breeder
     confirms a newer one.
     """
-    import tcip_mcp.pipelines.training.generic_trainer as generic_trainer
+    import traitform_mcp.pipelines.training.generic_trainer as generic_trainer
     from tests import _trait_fixtures as fx
 
     handed: list = []
@@ -183,7 +183,7 @@ def test_a_run_whose_recorded_revision_holds_another_entry_refuses_by_name(
     a record naming a hash that revision does not hold refuses with ``RevisionMovedError`` naming
     the revision's own hash.
     """
-    from tcip_mcp.traits import RevisionMovedError
+    from traitform_mcp.traits import RevisionMovedError
 
     ctx = _context(tmp_path, [], evaluation=TRAIT_SCOPED)
     recorded = ctx.run.trait_revision
@@ -207,8 +207,8 @@ def test_the_trainers_validation_and_a_bodys_evaluation_hand_evaluate_one_keywor
     The run states its own IoU threshold and a confirmed trait, and the trait's entry is among the
     keywords.
     """
-    import tcip_mcp.pipelines.training.evaluation as evaluation
-    import tcip_mcp.pipelines.training.generic_trainer as generic_trainer
+    import traitform_mcp.pipelines.training.evaluation as evaluation
+    import traitform_mcp.pipelines.training.generic_trainer as generic_trainer
 
     handed: dict[str, dict] = {}
     real = evaluation.evaluate

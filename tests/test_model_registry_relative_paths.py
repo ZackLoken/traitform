@@ -12,14 +12,14 @@ from pathlib import Path
 
 import pytest
 
-import tcip_store as ts
-from tcip_mcp.model_registry import (
+import traitform_store as ts
+from traitform_mcp.model_registry import (
     ModelRegistry,
     RegistryIndex,
     read_registry_index,
     registry_index_key,
 )
-from tcip_mcp.registry_paths import is_external_form
+from traitform_mcp.registry_paths import is_external_form
 
 
 def _checkpoint(path: Path, content: str) -> None:
@@ -39,8 +39,8 @@ def test_absent_registry_answers_empty_for_a_fresh_project(
 def test_archive_project_carries_a_registered_checkpoint_outside_models(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.tools.project_tools import ZipBundle, archive_project
     from tests._web_fixtures import new_project
+    from traitform_mcp.tools.project_tools import ZipBundle, archive_project
 
     project = tmp_path / "proj"
     new_project(project)
@@ -104,16 +104,19 @@ def test_dataset_and_checkpoint_spellers_agree_on_the_same_geometry(
     A checkpoint and a dataset both under the project root are recorded relative by their own
     registries, and both on a separate tree are recorded absolute.
     """
-    from tcip_mcp.tools.project_tools import read_datasets, register_dataset
+    from traitform_mcp.tools.project_tools import (
+        read_datasets,
+        register_dataset,
+    )
 
     project = tmp_path / "proj"
     nested_dataset = project / "datasets" / "main"
     nested_dataset.mkdir(parents=True)
-    _checkpoint(project / ".tcip" / "models" / "m.pt", "weights")
+    _checkpoint(project / ".traitform" / "models" / "m.pt", "weights")
 
     reg = ModelRegistry(str(project))
     entry = reg.register_model(
-        "m", str(project / ".tcip" / "models" / "m.pt"), actor=None
+        "m", str(project / ".traitform" / "models" / "m.pt"), actor=None
     ).entry
     assert "error" not in register_dataset(
         project, str(nested_dataset), "chestnut", actor=None
@@ -144,7 +147,7 @@ def test_dataset_and_checkpoint_spellers_agree_on_the_same_geometry(
 
 
 def _register_internal_checkpoint(project: Path) -> tuple[ModelRegistry, str]:
-    ckpt = project / ".tcip" / "models" / "m.pt"
+    ckpt = project / ".traitform" / "models" / "m.pt"
     _checkpoint(ckpt, "weights")
     reg = ModelRegistry(str(project))
     reg.register_model("m", str(ckpt), actor=None)
@@ -165,7 +168,7 @@ def test_model_registry_listing_answers_resolved_absolute(
 def test_rank_registered_models_listing_view_answers_resolved_absolute(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.tools.model_tools import (
+    from traitform_mcp.tools.model_tools import (
         RegisteredModels,
         rank_registered_models,
     )
@@ -182,10 +185,10 @@ def test_rank_registered_models_listing_view_answers_resolved_absolute(
 def test_rank_registered_models_tool_answers_resolved_absolute(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.tools.model_tools import rank_registered_models
+    from traitform_mcp.tools.model_tools import rank_registered_models
 
     project = tmp_path / "proj"
-    ckpt = project / ".tcip" / "models" / "m.pt"
+    ckpt = project / ".traitform" / "models" / "m.pt"
     _checkpoint(ckpt, "weights")
     ModelRegistry(str(project)).register_model(
         "m", str(ckpt), metrics={"val_map50": 0.9}, actor=None
@@ -206,7 +209,7 @@ def test_explicit_register_model_return_is_resolved_absolute(
     tmp_path: Path,
 ) -> None:
     project = tmp_path / "proj"
-    ckpt = project / ".tcip" / "models" / "m.pt"
+    ckpt = project / ".traitform" / "models" / "m.pt"
     _checkpoint(ckpt, "weights")
 
     entry = (
@@ -226,9 +229,9 @@ def test_a_completed_runs_registry_entry_answers_its_checkpoint_resolved_absolut
     A run's final status stores its checkpoint relative to the project; the registry's
     listing of that run answers the path resolved absolute.
     """
-    from tcip_mcp.experiments import experiment_dir
     from tests._verified_checkpoint_fixtures import finished_run
     from tests._web_fixtures import new_project
+    from traitform_mcp.experiments import experiment_dir
 
     project = tmp_path / "proj"
     new_project(project)
@@ -258,7 +261,7 @@ def test_a_completed_runs_registry_entry_answers_its_checkpoint_resolved_absolut
 def test_resolved_registry_path_refuses_a_traversal_in_either_grammar(
     tmp_path: Path, stored: str
 ) -> None:
-    from tcip_mcp.registry_paths import (
+    from traitform_mcp.registry_paths import (
         RegistryPathTraversalError,
         resolved_registry_path,
     )
@@ -270,9 +273,12 @@ def test_resolved_registry_path_refuses_a_traversal_in_either_grammar(
 def test_resolved_registry_path_admits_a_legitimate_relative_value(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.registry_paths import resolved_registry_path, stored_path
+    from traitform_mcp.registry_paths import (
+        resolved_registry_path,
+        stored_path,
+    )
 
-    target = (tmp_path / ".tcip" / "models" / "m.pt").resolve()
+    target = (tmp_path / ".traitform" / "models" / "m.pt").resolve()
     result = resolved_registry_path(tmp_path, stored_path(target, tmp_path))
 
     assert result == target
@@ -282,7 +288,7 @@ def test_resolved_registry_path_admits_a_legitimate_relative_value(
 
 
 def test_resolved_registry_path_refuses_an_empty_value(tmp_path: Path) -> None:
-    from tcip_mcp.registry_paths import (
+    from traitform_mcp.registry_paths import (
         RegistryPathEmptyError,
         resolved_registry_path,
     )
@@ -294,7 +300,10 @@ def test_resolved_registry_path_refuses_an_empty_value(tmp_path: Path) -> None:
 def test_resolved_registry_path_admits_a_non_empty_value(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.registry_paths import resolved_registry_path, stored_path
+    from traitform_mcp.registry_paths import (
+        resolved_registry_path,
+        stored_path,
+    )
 
     target = (tmp_path / "m.pt").resolve()
     assert (
@@ -309,7 +318,7 @@ def test_resolved_registry_path_admits_a_non_empty_value(
 def test_checkpoint_registry_path_for_refuses_a_missing_root(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.registry_paths import (
+    from traitform_mcp.registry_paths import (
         CheckpointRegistryRootUnusableError,
         checkpoint_registry_path_for,
     )
@@ -325,7 +334,7 @@ def test_checkpoint_registry_path_for_refuses_a_missing_root(
 def test_checkpoint_registry_path_for_refuses_a_file_shaped_root(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.registry_paths import (
+    from traitform_mcp.registry_paths import (
         CheckpointRegistryRootUnusableError,
         checkpoint_registry_path_for,
     )
@@ -342,21 +351,24 @@ def test_checkpoint_registry_path_for_refuses_a_file_shaped_root(
 def test_checkpoint_registry_path_for_admits_an_existing_directory_root(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.registry_paths import checkpoint_registry_path_for
+    from traitform_mcp.registry_paths import checkpoint_registry_path_for
 
-    ckpt_dir = tmp_path / ".tcip" / "models"
+    ckpt_dir = tmp_path / ".traitform" / "models"
     ckpt_dir.mkdir(parents=True)
     ckpt = ckpt_dir / "m.pt"
     ckpt.write_bytes(b"weights")
 
-    assert checkpoint_registry_path_for(ckpt, tmp_path) == ".tcip/models/m.pt"
+    assert (
+        checkpoint_registry_path_for(ckpt, tmp_path)
+        == ".traitform/models/m.pt"
+    )
 
 
 def test_list_models_refuses_a_stored_entry_whose_path_climbs_out_of_the_project(
     tmp_path: Path,
 ) -> None:
     """A stored entry whose checkpoint path carries ``..`` refuses the listing that reads it."""
-    from tcip_mcp.registry_paths import RegistryPathTraversalError
+    from traitform_mcp.registry_paths import RegistryPathTraversalError
 
     project = tmp_path / "proj"
     reg, _ckpt = _register_internal_checkpoint(project)
@@ -383,8 +395,8 @@ def test_the_archive_readers_refuse_a_stored_entry_whose_path_climbs_out_of_the_
     tmp_path: Path, reader: str
 ) -> None:
     """A stored entry whose checkpoint path carries ``..`` refuses each archive reader of it."""
-    import tcip_mcp.model_registry as model_registry
-    from tcip_mcp.registry_paths import RegistryPathTraversalError
+    import traitform_mcp.model_registry as model_registry
+    from traitform_mcp.registry_paths import RegistryPathTraversalError
 
     project = tmp_path / "proj"
     _register_internal_checkpoint(project)
@@ -420,7 +432,7 @@ def test_a_symlink_to_a_checkpoint_outside_root_stores_the_resolved_external_loc
     real_dir.mkdir()
     real = real_dir / "m.pt"
     _checkpoint(real, "weights")
-    link_dir = project / ".tcip" / "models"
+    link_dir = project / ".traitform" / "models"
     link_dir.mkdir(parents=True)
     link = link_dir / "m_link.pt"
     try:
@@ -449,7 +461,7 @@ def test_a_symlink_to_a_checkpoint_under_root_stores_the_resolved_internal_locat
     real_dir.mkdir(parents=True)
     real = real_dir / "m.pt"
     _checkpoint(real, "weights")
-    link_dir = project / ".tcip" / "models"
+    link_dir = project / ".traitform" / "models"
     link_dir.mkdir(parents=True)
     link = link_dir / "m_link.pt"
     try:
@@ -469,7 +481,7 @@ def test_a_relative_root_still_answers_an_absolute_response(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """``resolved_registry_path`` over a relative root answers the absolute path under the cwd."""
-    from tcip_mcp.registry_paths import resolved_registry_path
+    from traitform_mcp.registry_paths import resolved_registry_path
 
     monkeypatch.chdir(tmp_path)
     (tmp_path / "subdir").mkdir()

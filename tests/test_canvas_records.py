@@ -8,12 +8,12 @@ from typing import TYPE_CHECKING
 import pytest
 from fastapi.testclient import TestClient
 
-import tcip_store
-from tcip_mcp.dataset_layout import image_root
-from tcip_mcp.web_client import canvas_geometry_key, canvas_meta_key
+import traitform_store
+from traitform_mcp.dataset_layout import image_root
+from traitform_mcp.web_client import canvas_geometry_key, canvas_meta_key
 
 if TYPE_CHECKING:
-    from tcip_web.state import OpenProject
+    from traitform_web.state import OpenProject
 
 SHAPES = [
     {
@@ -64,7 +64,7 @@ def _push(
 def test_the_records_a_full_push_writes_read_back_through_their_models_as_pushed(
     client: TestClient, opened: OpenProject
 ) -> None:
-    from tcip_mcp.web_client import (
+    from traitform_mcp.web_client import (
         CanvasView,
         read_canvas_geometry,
         read_canvas_meta,
@@ -89,10 +89,10 @@ def test_the_records_a_full_push_writes_read_back_through_their_models_as_pushed
     geometry = read_canvas_geometry(root)
 
     assert meta is not None and geometry is not None
-    assert meta.model_dump(mode="json") == tcip_store.read(
+    assert meta.model_dump(mode="json") == traitform_store.read(
         canvas_meta_key(root)
     )
-    assert geometry.model_dump(mode="json") == tcip_store.read(
+    assert geometry.model_dump(mode="json") == traitform_store.read(
         canvas_geometry_key(root)
     )
     restated = set(CanvasView.model_fields) - {"image_path", "user"}
@@ -114,7 +114,7 @@ def test_a_push_omitting_its_counts_is_refused_and_writes_nothing(
     client: TestClient, opened: OpenProject
 ) -> None:
     """A push that leaves out a field the GUI states answers 422 naming it, and stores nothing."""
-    from tcip_mcp.web_client import read_canvas_meta
+    from traitform_mcp.web_client import read_canvas_meta
 
     body = _body(opened.id, image_root(opened.root) / "b.jpg")
     del body["counts"]
@@ -129,7 +129,7 @@ def test_a_push_omitting_its_counts_is_refused_and_writes_nothing(
 def test_a_heartbeat_is_stored_whole_and_leaves_the_geometry_absent(
     client: TestClient, opened: OpenProject
 ) -> None:
-    from tcip_mcp.web_client import read_canvas_geometry, read_canvas_meta
+    from traitform_mcp.web_client import read_canvas_geometry, read_canvas_meta
 
     root = str(opened.root)
     _push(client, opened.id, image_root(opened.root) / "b.jpg")
@@ -144,16 +144,16 @@ def test_a_heartbeat_is_stored_whole_and_leaves_the_geometry_absent(
 def test_a_stored_meta_record_missing_its_arrival_instant_is_refused_naming_it(
     client: TestClient, opened: OpenProject
 ) -> None:
-    from tcip_mcp.web_client import read_canvas_meta
+    from traitform_mcp.web_client import read_canvas_meta
 
     root = str(opened.root)
     _push(client, opened.id, image_root(opened.root) / "a.jpg")
-    raw = tcip_store.read(canvas_meta_key(root))
+    raw = traitform_store.read(canvas_meta_key(root))
     assert isinstance(raw, dict)
     del raw["received_at"]
-    tcip_store.replace(canvas_meta_key(root), raw)
+    traitform_store.replace(canvas_meta_key(root), raw)
 
-    with pytest.raises(tcip_store.ReadRefusedError) as refused:
+    with pytest.raises(traitform_store.ReadRefusedError) as refused:
         read_canvas_meta(root)
 
     assert str(refused.value) == (
@@ -164,16 +164,16 @@ def test_a_stored_meta_record_missing_its_arrival_instant_is_refused_naming_it(
 def test_a_stored_meta_record_missing_its_dirty_flag_is_refused_naming_it(
     client: TestClient, opened: OpenProject
 ) -> None:
-    from tcip_mcp.web_client import read_canvas_meta
+    from traitform_mcp.web_client import read_canvas_meta
 
     root = str(opened.root)
     _push(client, opened.id, image_root(opened.root) / "a.jpg")
-    raw = tcip_store.read(canvas_meta_key(root))
+    raw = traitform_store.read(canvas_meta_key(root))
     assert isinstance(raw, dict)
     del raw["dirty"]
-    tcip_store.replace(canvas_meta_key(root), raw)
+    traitform_store.replace(canvas_meta_key(root), raw)
 
-    with pytest.raises(tcip_store.ReadRefusedError) as refused:
+    with pytest.raises(traitform_store.ReadRefusedError) as refused:
         read_canvas_meta(root)
 
     assert str(refused.value) == (
@@ -184,16 +184,16 @@ def test_a_stored_meta_record_missing_its_dirty_flag_is_refused_naming_it(
 def test_a_stored_geometry_record_missing_its_shapes_is_refused_naming_them(
     client: TestClient, opened: OpenProject
 ) -> None:
-    from tcip_mcp.web_client import read_canvas_geometry
+    from traitform_mcp.web_client import read_canvas_geometry
 
     root = str(opened.root)
     _push(client, opened.id, image_root(opened.root) / "a.jpg", shapes=SHAPES)
-    raw = tcip_store.read(canvas_geometry_key(root))
+    raw = traitform_store.read(canvas_geometry_key(root))
     assert isinstance(raw, dict)
     del raw["shapes"]
-    tcip_store.replace(canvas_geometry_key(root), raw)
+    traitform_store.replace(canvas_geometry_key(root), raw)
 
-    with pytest.raises(tcip_store.ReadRefusedError) as refused:
+    with pytest.raises(traitform_store.ReadRefusedError) as refused:
         read_canvas_geometry(root)
 
     assert str(refused.value) == (
@@ -204,18 +204,18 @@ def test_a_stored_geometry_record_missing_its_shapes_is_refused_naming_them(
 def test_a_stored_geometry_record_whose_shape_states_no_kind_is_refused_naming_it(
     client: TestClient, opened: OpenProject
 ) -> None:
-    from tcip_mcp.web_client import read_canvas_geometry
+    from traitform_mcp.web_client import read_canvas_geometry
 
     root = str(opened.root)
     _push(client, opened.id, image_root(opened.root) / "a.jpg", shapes=SHAPES)
-    raw = tcip_store.read(canvas_geometry_key(root))
+    raw = traitform_store.read(canvas_geometry_key(root))
     assert isinstance(raw, dict) and isinstance(raw["shapes"], list)
     first = raw["shapes"][0]
     assert isinstance(first, dict)
     del first["kind"]
-    tcip_store.replace(canvas_geometry_key(root), raw)
+    traitform_store.replace(canvas_geometry_key(root), raw)
 
-    with pytest.raises(tcip_store.ReadRefusedError) as refused:
+    with pytest.raises(traitform_store.ReadRefusedError) as refused:
         read_canvas_geometry(root)
 
     assert str(refused.value) == (

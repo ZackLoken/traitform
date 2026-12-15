@@ -6,13 +6,13 @@ from pathlib import Path
 
 import pytest
 
-from tcip_mcp.pipelines.execution import Stated
-from tcip_mcp.pipelines.schemas import AugmentationSpec
-from tcip_web.jobstore import Completed
 from tests._chain_fixtures import detected, detection_pass
 from tests._predictor_fixtures import BOX, StubPredictor, install
 from tests._training_values import RATIONALE, augmentation
 from tests._web_fixtures import inference_job
+from traitform_mcp.pipelines.execution import Stated
+from traitform_mcp.pipelines.schemas import AugmentationSpec
+from traitform_web.jobstore import Completed
 
 BUCKET = "out/2026-01-01"
 
@@ -30,9 +30,9 @@ def _one_image(project: Path, *stems: str) -> Path:
     ``project`` is the dataset root, registered in itself at
     :data:`~tests._mapping_fixtures.CROP`. Returns the capture's directory.
     """
-    from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
     from tests._mapping_fixtures import CROP
     from tests._producer_fixtures import dataset_registered, write_image
+    from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
     images_dir = image_dir(project, UNDATED_BUCKET)
     for stem in stems or ("img",):
@@ -47,10 +47,10 @@ def _annotations(
     """Return the records of ``stem``'s published prediction document under ``bucket``."""
     from pydantic import JsonValue, TypeAdapter
 
-    import tcip_store
-    from tcip_mcp.dataset_layout import prediction_key
+    import traitform_store
+    from traitform_mcp.dataset_layout import prediction_key
 
-    document = tcip_store.read(prediction_key(project, bucket, stem))
+    document = traitform_store.read(prediction_key(project, bucket, stem))
     assert isinstance(document, dict)
     return TypeAdapter(list[dict[str, JsonValue]]).validate_python(
         document["annotations"]
@@ -58,9 +58,11 @@ def _annotations(
 
 
 def test_encode_predictions_roundtrip_and_negative(tmp_path: Path) -> None:
-    from tcip_annotation import json_io
-    from tcip_mcp.pipelines.data.label_queries import registry_scope
-    from tcip_mcp.pipelines.postprocessing.export import encode_predictions
+    from traitform_annotation import json_io
+    from traitform_mcp.pipelines.data.label_queries import registry_scope
+    from traitform_mcp.pipelines.postprocessing.export import (
+        encode_predictions,
+    )
 
     scope = registry_scope(tmp_path, "bud")
     encoded, _dropped = encode_predictions(
@@ -95,7 +97,7 @@ def test_web_worker_uses_generic_predictor_and_publishes_its_documents(
     pytest.importorskip("fastapi")
     import hashlib
 
-    from tcip_web.routes.inference import _worker
+    from traitform_web.routes.inference import _worker
 
     images_dir = _one_image(tmp_path)
     ckpt = _checkpoint(tmp_path)
@@ -155,10 +157,10 @@ def test_web_worker_prefers_the_checkpoints_own_recorded_scope(
     the bucket's scope carries the recorded attribute.
     """
     pytest.importorskip("fastapi")
-    from tcip_mcp import subject_registry as cr
-    from tcip_mcp.buckets import read_bucket
-    from tcip_web.routes.inference import _worker
     from tests._producer_fixtures import registry_of
+    from traitform_mcp import subject_registry as cr
+    from traitform_mcp.buckets import read_bucket
+    from traitform_web.routes.inference import _worker
 
     opening = cr.Attribute("opening", "categorical", ("closed", "open"))
     images_dir = _one_image(tmp_path)
@@ -206,8 +208,8 @@ def test_web_worker_runs_tiled_instance_seg_without_forcing_untiled(
     recorded merge threshold's source is ``explicit``.
     """
     pytest.importorskip("fastapi")
-    from tcip_mcp.buckets import read_bucket
-    from tcip_web.routes.inference import _worker
+    from traitform_mcp.buckets import read_bucket
+    from traitform_web.routes.inference import _worker
 
     images_dir = _one_image(tmp_path)
     ckpt = _checkpoint(tmp_path)
@@ -253,7 +255,7 @@ def test_web_worker_runs_a_native_frame_tile_scale_and_forwards_its_recorded_res
     execution carries tile edge 64, sourced ``native_ratio``, and the recorded 128x128 resize.
     """
     pytest.importorskip("fastapi")
-    from tcip_web.routes.inference import _worker
+    from traitform_web.routes.inference import _worker
 
     images_dir = _one_image(tmp_path)
     ckpt = _checkpoint(tmp_path)
@@ -293,7 +295,7 @@ def test_web_worker_runs_a_native_frame_tile_scale_and_forwards_its_recorded_res
 
 
 def _sources(project: Path) -> dict:
-    from tcip_mcp.buckets import read_bucket
+    from traitform_mcp.buckets import read_bucket
 
     return read_bucket(project, BUCKET).execution.sources
 
@@ -306,8 +308,8 @@ def test_web_worker_stamps_the_stated_conf_explicit_and_the_checkpoints_density(
     The job completes with one published annotation, and the recorded sources read
     ``explicit`` for conf and ``derived`` for density.
     """
-    from tcip_web.routes.inference import _worker
     from tests._verified_checkpoint_fixtures import SAMPLE_CONF
+    from traitform_web.routes.inference import _worker
 
     images_dir = _one_image(tmp_path)
     ckpt = _checkpoint(tmp_path)
@@ -341,7 +343,7 @@ def test_web_worker_fails_a_job_stating_no_conf_naming_it(
 
     The job's status reads failed, and its error names conf.
     """
-    from tcip_web.routes.inference import _worker
+    from traitform_web.routes.inference import _worker
 
     images_dir = _one_image(tmp_path)
     ckpt = _checkpoint(tmp_path)
@@ -371,8 +373,8 @@ def test_web_worker_dropped_boxes_agree_with_the_published_document_on_a_degener
     one dropped box, and the published document holds one object.
     """
     pytest.importorskip("fastapi")
-    from tcip_mcp.buckets import read_bucket
-    from tcip_web.routes.inference import _worker
+    from traitform_mcp.buckets import read_bucket
+    from traitform_web.routes.inference import _worker
 
     images_dir = _one_image(tmp_path)
     ckpt = _checkpoint(tmp_path)
@@ -416,8 +418,8 @@ def test_web_worker_fails_the_job_on_a_stem_collision(tmp_path: Path) -> None:
     two logical identities under one case-folded stem fails the job with an error naming the
     logical image.
     """
-    from tcip_web.routes.inference import _worker
     from tests._producer_fixtures import write_image
+    from traitform_web.routes.inference import _worker
 
     images_dir = _one_image(tmp_path, "foo")
     write_image(images_dir / "foo.png", (100, 100), (120, 120, 120))
@@ -451,9 +453,9 @@ def test_a_pass_over_a_stem_collision_answers_the_enumerators_sentence(
 
     The answer is the sentence the capture's enumeration refuses with, nothing published.
     """
-    from tcip_mcp.pipelines.image_utils import list_logical_images
-    from tcip_mcp.tools.inference_tools import run_inference
     from tests._producer_fixtures import refusal_sentence, write_image
+    from traitform_mcp.pipelines.image_utils import list_logical_images
+    from traitform_mcp.tools.inference_tools import run_inference
 
     images_dir = _one_image(tmp_path, "foo")
     write_image(images_dir / "foo.png", (100, 100), (120, 120, 120))

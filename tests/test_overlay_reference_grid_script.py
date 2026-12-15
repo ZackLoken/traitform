@@ -1,4 +1,4 @@
-"""tcip overlay-reference-grid: the overlay tool's command, through the console's one adapter.
+"""traitform overlay-reference-grid: the overlay tool's command, through the console's one adapter.
 
 The tool acts on a project, so a run naming no --project is refused naming it; the render lands
 under the project named.
@@ -9,9 +9,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from tcip_mcp.dataset_layout import image_root
-from tests._cli_fixtures import run_tcip
+from tests._cli_fixtures import run_traitform
 from tests._producer_fixtures import write_image
+from traitform_mcp.dataset_layout import image_root
 
 
 def test_refuses_without_a_project_and_plants_no_store(
@@ -21,7 +21,7 @@ def test_refuses_without_a_project_and_plants_no_store(
     cwd = tmp_path / "operator_cwd"
     cwd.mkdir()
 
-    result = run_tcip(
+    result = run_traitform(
         "overlay-reference-grid",
         ["--image-path", str(img), "--overlap", "0", "--user", "tester"],
         cwd=cwd,
@@ -29,7 +29,7 @@ def test_refuses_without_a_project_and_plants_no_store(
 
     assert result.returncode != 0, result.stdout
     assert "--project" in result.stderr
-    assert not (cwd / ".tcip").exists()
+    assert not (cwd / ".traitform").exists()
 
 
 def test_renders_the_overlay_and_echoes_grid_geometry_under_the_named_project(
@@ -39,7 +39,7 @@ def test_renders_the_overlay_and_echoes_grid_geometry_under_the_named_project(
     cwd = tmp_path.parent / "operator_cwd"
     cwd.mkdir()
 
-    result = run_tcip(
+    result = run_traitform(
         "overlay-reference-grid",
         [
             "--image-path",
@@ -61,8 +61,8 @@ def test_renders_the_overlay_and_echoes_grid_geometry_under_the_named_project(
     assert "error" not in body
     assert (
         Path(body["image_path"]).parent
-        == (project / ".tcip" / "artifacts" / "viz").resolve()
+        == (project / ".traitform" / "artifacts" / "viz").resolve()
     )
     assert body["tile_size"] == 80
     assert body["cols"] == 8 and body["rows"] == 6
-    assert not (cwd / ".tcip").exists()
+    assert not (cwd / ".traitform").exists()

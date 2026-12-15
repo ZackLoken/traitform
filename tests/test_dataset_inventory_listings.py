@@ -10,8 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from tcip_annotation.state import Annotation, BBox
-from tcip_mcp.dataset_layout import (
+from tests._producer_fixtures import label_image, registry_over
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.dataset_layout import (
     capture_subjects,
     image_dir,
     image_root,
@@ -19,9 +20,8 @@ from tcip_mcp.dataset_layout import (
     list_subjects,
     subjects_path,
 )
-from tcip_mcp.subject_registry import Subject, SubjectRegistry
-from tcip_store import ReadRefusedError
-from tests._producer_fixtures import label_image, registry_over
+from traitform_mcp.subject_registry import Subject, SubjectRegistry
+from traitform_store import ReadRefusedError
 
 
 def test_only_published_buckets_are_listed_under_the_date_their_record_states(
@@ -32,10 +32,10 @@ def test_only_published_buckets_are_listed_under_the_date_their_record_states(
     A prediction document no bucket record names is not listed.
     """
     pytest.importorskip("torch")
-    import tcip_store
-    from tcip_mcp.buckets import buckets_by_date
-    from tcip_mcp.dataset_layout import bucket_key
+    import traitform_store
     from tests._chain_fixtures import predicted, published
+    from traitform_mcp.buckets import buckets_by_date
+    from traitform_mcp.dataset_layout import bucket_key
 
     root = tmp_path
     scope = {"subject": "bud"}
@@ -51,7 +51,7 @@ def test_only_published_buckets_are_listed_under_the_date_their_record_states(
             scope=scope,
         )
     # Damage: the 2026-02-11 baseline's bucket record removed, its document left behind.
-    tcip_store.delete(bucket_key(root, "baseline/2026-02-11"))
+    traitform_store.delete(bucket_key(root, "baseline/2026-02-11"))
 
     listed = buckets_by_date(root, ["2026-02-11", "2026-03-02"])
 

@@ -12,8 +12,8 @@ torch = pytest.importorskip("torch")
 
 
 def test_the_ordinal_head_and_the_registered_corn_loss_agree() -> None:
-    from tcip_mcp.pipelines.components.heads import OrdinalHead
-    from tcip_mcp.pipelines.components.losses import build_loss
+    from traitform_mcp.pipelines.components.heads import OrdinalHead
+    from traitform_mcp.pipelines.components.losses import build_loss
 
     torch.manual_seed(0)
     head = OrdinalHead(in_channels=8, num_ranks=4)
@@ -30,7 +30,7 @@ def test_the_ordinal_head_and_the_registered_corn_loss_agree() -> None:
 
 
 def test_the_corn_loss_accumulates_in_the_logits_dtype() -> None:
-    from tcip_mcp.pipelines.components.losses import build_loss
+    from traitform_mcp.pipelines.components.losses import build_loss
 
     logits = torch.randn(4, 2, dtype=torch.float64)
     loss = build_loss("corn", num_ranks=3)(logits, torch.tensor([0, 1, 2, 1]))

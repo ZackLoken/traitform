@@ -15,25 +15,7 @@ if TYPE_CHECKING:
 
 torch = pytest.importorskip("torch")
 
-import tcip_store as ts  # noqa: E402
-from tcip_mcp.dataset_layout import (  # noqa: E402
-    capture_label_keys,
-    image_dir,
-    image_root,
-    label_key,
-    parse_capture_dir,
-    parse_image_path,
-)
-from tcip_mcp.experiments import (  # noqa: E402
-    RUN_FILE,
-    experiment_dir,
-    read_record,
-    run_resolution,
-)
-from tcip_mcp.pipelines.data.selection import read_selection  # noqa: E402
-from tcip_mcp.pipelines.data.split_construction import resolve_run  # noqa: E402
-from tcip_mcp.pipelines.model_build import staged_sources  # noqa: E402
-from tcip_mcp.pipelines.schemas import train_config  # noqa: E402
+import traitform_store as ts  # noqa: E402
 from tests._chain_fixtures import (  # noqa: E402
     BUILT_DETECTOR,
     run_config,
@@ -60,6 +42,24 @@ from tests.test_selection_binding import (
     SUBJECT,
     _two_subject_two_date_dataset,
 )  # noqa: E402
+from traitform_mcp.dataset_layout import (  # noqa: E402
+    capture_label_keys,
+    image_dir,
+    image_root,
+    label_key,
+    parse_capture_dir,
+    parse_image_path,
+)
+from traitform_mcp.experiments import (  # noqa: E402
+    RUN_FILE,
+    experiment_dir,
+    read_record,
+    run_resolution,
+)
+from traitform_mcp.pipelines.data.selection import read_selection  # noqa: E402
+from traitform_mcp.pipelines.data.split_construction import resolve_run  # noqa: E402
+from traitform_mcp.pipelines.model_build import staged_sources  # noqa: E402
+from traitform_mcp.pipelines.schemas import train_config  # noqa: E402
 
 
 def _real_drawn_experiment(
@@ -109,7 +109,7 @@ def _damage_resolved(
     The record is the run's under ``project``, rewritten on disk with ``change`` applied to its
     resolved block.
     """
-    from tcip_store import encode_record
+    from traitform_store import encode_record
 
     path = experiment_dir(experiment_id, project=project) / RUN_FILE
     record = read_record(path)
@@ -126,10 +126,10 @@ def _damage_resolved(
 def test_freeze_selection_round_trips_through_a_real_bind(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.pipelines.data.split_construction import (
+    from traitform_mcp.pipelines.data.split_construction import (
         selection_compatibility,
     )
-    from tcip_mcp.tools.data_tools import freeze_selection
+    from traitform_mcp.tools.data_tools import freeze_selection
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     _real_drawn_experiment(tmp_path, root, "exp-src")
@@ -176,9 +176,9 @@ def test_freeze_selection_names_the_sources_the_run_read_not_the_launch_input(
     With the launch record's stated config edited to name another images directory holding
     identically named files, each frozen sample's source stays in the directory the run read.
     """
-    from tcip_mcp.tools.data_tools import freeze_selection
-    from tcip_store import encode_record
     from tests._producer_fixtures import write_image
+    from traitform_mcp.tools.data_tools import freeze_selection
+    from traitform_store import encode_record
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     data_cfg = _real_drawn_experiment(tmp_path, root, "exp-elsewhere")
@@ -221,13 +221,13 @@ def test_freeze_selection_keeps_two_scopes_same_named_members_apart(
     A launch record whose partition holds one member name under two dates freezes into a
     selection carrying both dates' samples, each side's count and each sample's ground truth.
     """
-    from tcip_mcp.pipelines.data.selection import (
+    from traitform_mcp.pipelines.data.selection import (
         Sample,
         WholeSource,
         ground_truth_digest,
     )
-    from tcip_mcp.pipelines.data.split_construction import Partition
-    from tcip_mcp.tools.data_tools import freeze_selection
+    from traitform_mcp.pipelines.data.split_construction import Partition
+    from traitform_mcp.tools.data_tools import freeze_selection
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     train, val = [], []
@@ -290,8 +290,8 @@ def test_freeze_selection_carries_an_explicit_grouping_map_onto_its_samples(
     selection records ``explicit_map`` grouping, and its samples' groups are drawn from ``g1``
     and ``g2``.
     """
-    from tcip_mcp.pipelines.data.splits import member_identity
-    from tcip_mcp.tools.data_tools import freeze_selection
+    from traitform_mcp.pipelines.data.splits import member_identity
+    from traitform_mcp.tools.data_tools import freeze_selection
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     images_dir = image_dir(root, DATES[0])
@@ -331,9 +331,9 @@ def test_a_frozen_selection_is_refused_as_a_scale_reference_naming_its_empty_sid
     A frozen selection holds neither a calibration nor a holdout side; the reference door's
     answer names both in words, not as a list.
     """
-    from tcip_mcp.tools.calibration_tools import calibrate_physical_scale
-    from tcip_mcp.tools.data_tools import freeze_selection
     from tests import _trait_fixtures as fx
+    from traitform_mcp.tools.calibration_tools import calibrate_physical_scale
+    from traitform_mcp.tools.data_tools import freeze_selection
 
     fx.seed_delivery_traits(tmp_path)
     fx.propose_and_confirm(
@@ -365,7 +365,7 @@ def test_a_frozen_selection_is_refused_as_a_scale_reference_naming_its_empty_sid
 
 
 def test_freeze_selection_refuses_an_id_naming_no_run(tmp_path: Path) -> None:
-    from tcip_mcp.tools.data_tools import freeze_selection
+    from traitform_mcp.tools.data_tools import freeze_selection
 
     result = freeze_selection(tmp_path, "exp-no-run", actor=None)
     assert "error" in result and "no run directory" in result["error"]
@@ -374,7 +374,7 @@ def test_freeze_selection_refuses_an_id_naming_no_run(tmp_path: Path) -> None:
 def _bound_run(
     root: Path, tmp_path: Path, experiment_id: str, **split_extra: int
 ) -> None:
-    from tcip_mcp.tools.data_tools import draw_splits
+    from traitform_mcp.tools.data_tools import draw_splits
 
     selection_dir = tmp_path / f"src-{experiment_id}"
     drawn = draw_splits(
@@ -409,7 +409,7 @@ def test_a_bound_run_freezes_and_a_later_run_rebinds_to_its_membership(
     tmp_path: Path,
     split_extra: dict,
 ) -> None:
-    from tcip_mcp.tools.data_tools import freeze_selection
+    from traitform_mcp.tools.data_tools import freeze_selection
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     _bound_run(root, tmp_path, "exp-bound", **split_extra)
@@ -441,8 +441,8 @@ def test_a_bound_run_freezes_and_a_later_run_rebinds_to_its_membership(
 
 def test_freeze_selection_refuses_a_spatial_split(tmp_path: Path) -> None:
     """freeze_selection refuses a run drawn under a within-image spatial split, naming it."""
-    from tcip_mcp.tools.data_tools import freeze_selection
     from tests._producer_fixtures import big_single_source
+    from traitform_mcp.tools.data_tools import freeze_selection
 
     images_dir, _stem = big_single_source(tmp_path / "ds", 4000, 3000)
     resolved_run(
@@ -469,9 +469,9 @@ def test_freeze_selection_refuses_a_member_whose_ground_truth_moved(
 
     A label edited after the run refuses the freeze, naming that member.
     """
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp.tools.data_tools import freeze_selection
     from tests._producer_fixtures import label_image
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.tools.data_tools import freeze_selection
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     _real_drawn_experiment(tmp_path, root, "exp-moved")
@@ -495,7 +495,7 @@ def test_freeze_selection_reads_a_members_removed_document_as_moved(
     tmp_path: Path,
 ) -> None:
     """freeze_selection reads a member's removed document as moved and refuses, naming it."""
-    from tcip_mcp.tools.data_tools import freeze_selection
+    from traitform_mcp.tools.data_tools import freeze_selection
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     _real_drawn_experiment(tmp_path, root, "exp-renamed")
@@ -516,7 +516,7 @@ def test_freeze_selection_reports_a_document_that_will_not_read_not_a_changed_on
     but is not a label document, refuses the freeze naming that member and the document's own
     refusal; no other member is named.
     """
-    from tcip_mcp.tools.data_tools import freeze_selection
+    from traitform_mcp.tools.data_tools import freeze_selection
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     _real_drawn_experiment(tmp_path, root, "exp-unreadable")
@@ -554,8 +554,8 @@ def test_freeze_selection_names_the_member_whose_database_will_not_open(
     read with a text naming the file alone; the freeze's answer says the member's ground truth
     will not read and names that member's place, the one the first partition sample keys.
     """
-    from tcip_mcp.tools.data_tools import freeze_selection
     from tests._record_damage_fixtures import unopenable_database
+    from traitform_mcp.tools.data_tools import freeze_selection
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     _real_drawn_experiment(tmp_path, root, "exp-no-database")
@@ -575,7 +575,7 @@ def test_freeze_selection_names_the_member_whose_database_will_not_open(
 
 
 def test_freeze_selection_refuses_an_empty_val_side(tmp_path: Path) -> None:
-    from tcip_mcp.tools.data_tools import freeze_selection
+    from traitform_mcp.tools.data_tools import freeze_selection
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     _real_drawn_experiment(tmp_path, root, "exp-no-val", val_ratio=0.0)
@@ -592,7 +592,7 @@ def test_freeze_selection_refuses_a_resolved_scope_missing_its_attributes(
     A resolved record edited past its writer to drop its scope's attributes composes a
     selection the selection writer refuses, and the door answers with that refusal.
     """
-    from tcip_mcp.tools.data_tools import freeze_selection
+    from traitform_mcp.tools.data_tools import freeze_selection
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     _real_drawn_experiment(tmp_path, root, "exp-no-attributes")
@@ -609,9 +609,9 @@ def test_freeze_selection_refuses_a_resolved_scope_missing_its_attributes(
 def test_freeze_selection_refuses_labels_changed_since_the_run(
     tmp_path: Path,
 ) -> None:
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp.tools.data_tools import freeze_selection
     from tests._producer_fixtures import label_image
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.tools.data_tools import freeze_selection
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     _real_drawn_experiment(tmp_path, root, "exp-stale-labels")
@@ -630,7 +630,7 @@ def test_freeze_selection_refuses_labels_changed_since_the_run(
 def test_freeze_selection_refuses_when_a_selection_already_exists_at_the_output(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.tools.data_tools import freeze_selection
+    from traitform_mcp.tools.data_tools import freeze_selection
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     _real_drawn_experiment(tmp_path, root, "exp-first")
@@ -674,7 +674,7 @@ def test_freeze_selection_answers_the_root_reading_of_its_runs_samples(
     """
     import shutil
 
-    from tcip_mcp.tools.data_tools import freeze_selection
+    from traitform_mcp.tools.data_tools import freeze_selection
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     _real_drawn_experiment(tmp_path, root, "exp-moved-source")
@@ -708,7 +708,7 @@ def test_a_frozen_selection_records_the_fingerprint_its_bound_draw_recorded(
     ``freeze_selection`` freezes that run; each selection's own recorded fingerprint is read back
     and the two are compared.
     """
-    from tcip_mcp.tools.data_tools import freeze_selection
+    from traitform_mcp.tools.data_tools import freeze_selection
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     _bound_run(root, tmp_path, "exp-agreeing")

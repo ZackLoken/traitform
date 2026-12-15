@@ -13,26 +13,26 @@ if TYPE_CHECKING:
 
     from ray.tune.search import SearchAlgorithm
 
-    from tcip_mcp.pipelines.data.augmentations import Compose
+    from traitform_mcp.pipelines.data.augmentations import Compose
 
 pytest.importorskip("torch")
 import torch  # noqa: E402
 from PIL import Image  # noqa: E402
 from torch.nn import functional  # noqa: E402
 
-from tcip_mcp.pipelines.components.losses import (  # noqa: E402
-    FocalLoss,
-    build_loss,
-    compute_class_weights,
-)
-from tcip_mcp.pipelines.data.augmentations import (  # noqa: E402
-    RandomRotation,
-    build_augmentation,
-)
 from tests._training_values import (  # noqa: E402
     asha_scheduler,
     augmentation,
     tune_arguments,
+)
+from traitform_mcp.pipelines.components.losses import (  # noqa: E402
+    FocalLoss,
+    build_loss,
+    compute_class_weights,
+)
+from traitform_mcp.pipelines.data.augmentations import (  # noqa: E402
+    RandomRotation,
+    build_augmentation,
 )
 
 # --------------------------------------------------------------------------
@@ -57,8 +57,8 @@ def test_class_weights_are_sized_by_the_one_class_count_derivation(
     Weights over ids 0 and 4 ask the derivation once with that distribution and hold five
     classes, the three unseen ids among them.
     """
-    from tcip_mcp.pipelines import derivations
-    from tcip_mcp.pipelines.components import losses
+    from traitform_mcp.pipelines import derivations
+    from traitform_mcp.pipelines.components import losses
 
     asked: list[dict] = []
 
@@ -135,7 +135,7 @@ def test_a_misspelled_scheme_refuses_over_a_distribution_with_no_present_class()
     None
 ):
     """``compute_class_weights`` and the context's own refuse a misspelled scheme."""
-    from tcip_mcp.pipelines.training.envelope import TrainContext
+    from traitform_mcp.pipelines.training.envelope import TrainContext
 
     for weigh in (compute_class_weights, TrainContext.compute_class_weights):
         with pytest.raises(
@@ -187,7 +187,7 @@ def test_combined_loss_refuses_a_kwarg_no_term_accepts() -> None:
 
 
 def test_classification_head_loss_optional() -> None:
-    from tcip_mcp.pipelines.components.heads import ClassificationHead
+    from traitform_mcp.pipelines.components.heads import ClassificationHead
 
     feats = torch.randn(4, 512)
     targets = {"labels": torch.randint(0, 5, (4,))}
@@ -205,7 +205,7 @@ def test_classification_head_loss_optional() -> None:
 
 
 def test_regression_head_loss_optional() -> None:
-    from tcip_mcp.pipelines.components.heads import RegressionHead
+    from traitform_mcp.pipelines.components.heads import RegressionHead
 
     feats = torch.randn(4, 256)
     targets = {"values": torch.tensor([1.0, 2.5, 0.3, -1.2])}
@@ -223,7 +223,7 @@ def test_regression_head_loss_optional() -> None:
 
 
 def test_semantic_seg_head_weighted_ce() -> None:
-    from tcip_mcp.pipelines.components.heads import SemanticSegHead
+    from traitform_mcp.pipelines.components.heads import SemanticSegHead
 
     h = SemanticSegHead(
         in_channels=64, num_classes=3, class_weights=[1.0, 2.0, 3.0]
@@ -240,7 +240,7 @@ def test_semantic_seg_head_advertises_no_loss_choice() -> None:
     """``SemanticSegHead`` takes no ``loss`` argument and refuses one by name."""
     import pytest as _pytest
 
-    from tcip_mcp.pipelines.components.heads import SemanticSegHead
+    from traitform_mcp.pipelines.components.heads import SemanticSegHead
 
     with _pytest.raises(TypeError, match="'loss'"):
         SemanticSegHead(in_channels=64, num_classes=3, loss="weighted_ce")  # type: ignore[call-arg]  # the refused kwarg is the subject; the raises pins it to loss
@@ -265,7 +265,7 @@ value its transform takes."""
 
 def _built(config: dict | str) -> Compose:
     """Validate ``config`` as an ``augmentation`` block and return the chain it builds."""
-    from tcip_mcp.pipelines.schemas import AugmentationSpec
+    from traitform_mcp.pipelines.schemas import AugmentationSpec
 
     return build_augmentation(AugmentationSpec.model_validate(config))
 
@@ -294,9 +294,9 @@ def test_every_invariance_a_registered_transform_relies_on_is_a_field_of_the_rec
     ``EVERY_TRANSFORM`` yields an issue count equal to ``CaptureInvariances``'s field count,
     the issues name each field, and no issue names the blur or the resize.
     """
-    from tcip_mcp.pipelines.data.augmentations import forbidden_transforms
-    from tcip_mcp.pipelines.schemas import AugmentationSpec
-    from tcip_mcp.project_record import CaptureInvariances
+    from traitform_mcp.pipelines.data.augmentations import forbidden_transforms
+    from traitform_mcp.pipelines.schemas import AugmentationSpec
+    from traitform_mcp.project_record import CaptureInvariances
 
     fields = list(CaptureInvariances.model_fields)
     answers = dict.fromkeys(fields, False) | {"rotation": 0}
@@ -434,7 +434,7 @@ def _mask_bbox(mask: torch.Tensor) -> list[float]:
 
 
 def test_horizontal_flip_flips_instance_masks_with_boxes() -> None:
-    from tcip_mcp.pipelines.data.augmentations import RandomHorizontalFlip
+    from traitform_mcp.pipelines.data.augmentations import RandomHorizontalFlip
 
     img = Image.new("RGB", (64, 64))
     out, t = RandomHorizontalFlip(p=1.0)(img, _instance_target(10, 10, 40, 40))
@@ -447,8 +447,8 @@ def test_horizontal_flip_flips_instance_masks_with_boxes() -> None:
 
 
 def test_vertical_flip_flips_semantic_mask() -> None:
-    from tcip_mcp.pipelines.data.augmentations import RandomVerticalFlip
     from tests._producer_fixtures import painted_array
+    from traitform_mcp.pipelines.data.augmentations import RandomVerticalFlip
 
     img = Image.new("RGB", (64, 64))
     sem = torch.as_tensor(
@@ -460,7 +460,7 @@ def test_vertical_flip_flips_semantic_mask() -> None:
 
 
 def test_resize_scales_masks_with_image_and_boxes() -> None:
-    from tcip_mcp.pipelines.data.augmentations import Resize
+    from traitform_mcp.pipelines.data.augmentations import Resize
 
     img = Image.new("RGB", (64, 64))
     out, t = Resize(size=(128, 128))(img, _instance_target(10, 10, 40, 40))
@@ -480,7 +480,7 @@ def test_resize_scales_masks_with_image_and_boxes() -> None:
 
 
 def test_random_resized_crop_keeps_masks_aligned() -> None:
-    from tcip_mcp.pipelines.data.augmentations import RandomResizedCrop
+    from traitform_mcp.pipelines.data.augmentations import RandomResizedCrop
 
     # Full-scale crop is deterministic: pure 2x upscale
     img = Image.new("RGB", (64, 64))
@@ -498,7 +498,7 @@ def test_random_resized_crop_keeps_masks_aligned() -> None:
 def test_random_resized_crop_random_scale_masks_track_boxes() -> None:
     import random as _random
 
-    from tcip_mcp.pipelines.data.augmentations import RandomResizedCrop
+    from traitform_mcp.pipelines.data.augmentations import RandomResizedCrop
 
     _random.seed(0)
     crop = RandomResizedCrop(size=(64, 64), min_scale=0.5, max_scale=0.5)
@@ -516,7 +516,7 @@ def test_random_resized_crop_random_scale_masks_track_boxes() -> None:
 
 
 def test_random_resized_crop_semantic_mask_follows_image() -> None:
-    from tcip_mcp.pipelines.data.augmentations import RandomResizedCrop
+    from traitform_mcp.pipelines.data.augmentations import RandomResizedCrop
 
     sem = torch.full((64, 64), 5, dtype=torch.long)
     crop = RandomResizedCrop(size=(32, 48), min_scale=0.5, max_scale=1.0)
@@ -555,7 +555,7 @@ def test_to_tune_space_maps_every_param_type() -> None:
     pytest.importorskip("ray")
     from ray import tune
 
-    from tcip_mcp.pipelines.training.hpo import _to_tune_space
+    from traitform_mcp.pipelines.training.hpo import _to_tune_space
 
     space = _to_tune_space(
         {
@@ -572,7 +572,7 @@ def test_to_tune_space_maps_every_param_type() -> None:
 
 def test_grid_mode_enumerates_discrete_axes() -> None:
     pytest.importorskip("ray")
-    from tcip_mcp.pipelines.training.hpo import _to_tune_space
+    from traitform_mcp.pipelines.training.hpo import _to_tune_space
 
     space = _to_tune_space(
         {"bs": {"type": "categorical", "choices": [2, 4, 8]}}, grid=True
@@ -590,7 +590,7 @@ def test_tune_search_normalizes_search_alg_case_before_deciding_grid(
     ``search_alg="Grid"`` reaches it with ``grid=True``.
     """
     pytest.importorskip("ray")
-    import tcip_mcp.pipelines.training.hpo as hpo
+    import traitform_mcp.pipelines.training.hpo as hpo
 
     class _StoppedAfterSpaceError(Exception):
         pass
@@ -668,7 +668,7 @@ def test_build_scheduler_builds_each_scheduler_at_the_settings_its_block_states(
         PopulationBasedTraining,
     )
 
-    from tcip_mcp.pipelines.training.hpo import build_scheduler
+    from traitform_mcp.pipelines.training.hpo import build_scheduler
 
     space = {"lr": tune.loguniform(1e-5, 1e-2)}
     asha = build_scheduler(asha_scheduler(max_t=7), hyperparam_mutations=space)
@@ -734,7 +734,7 @@ def test_scheduler_settings_refuses_a_setting_unstated_or_not_taken_by_name(
     pytest.importorskip("ray")
     import re
 
-    from tcip_mcp.pipelines.training.hpo import scheduler_settings
+    from traitform_mcp.pipelines.training.hpo import scheduler_settings
 
     with pytest.raises(ValueError, match=re.escape(named)):
         scheduler_settings(scheduler)
@@ -761,7 +761,7 @@ def test_the_native_sampler_draws_the_sweep_seed_s_points(
     tmp_path: Path,
 ) -> None:
     pytest.importorskip("ray")
-    from tcip_mcp.pipelines.training.hpo import build_search_alg
+    from traitform_mcp.pipelines.training.hpo import build_search_alg
 
     first = _first_sampled_lr(
         build_search_alg("random", seed=7), tmp_path / "a"
@@ -783,7 +783,7 @@ def test_every_backend_searcher_retains_the_sweep_seed() -> None:
     pytest.importorskip("ray")
     import numpy as np
 
-    from tcip_mcp.pipelines.training.hpo import build_search_alg
+    from traitform_mcp.pipelines.training.hpo import build_search_alg
 
     points = [{"lr": 1e-3}]
     optuna = build_search_alg("optuna", seed=713, points_to_evaluate=points)
@@ -806,7 +806,7 @@ def test_a_searcher_this_platform_cannot_seed_or_run_is_refused_by_name(
     name: str,
 ) -> None:
     pytest.importorskip("ray")
-    from tcip_mcp.pipelines.training.hpo import build_search_alg
+    from traitform_mcp.pipelines.training.hpo import build_search_alg
 
     with pytest.raises(ValueError, match=f"Unknown search_alg '{name}'"):
         build_search_alg(name, seed=0)
@@ -814,7 +814,7 @@ def test_a_searcher_this_platform_cannot_seed_or_run_is_refused_by_name(
 
 def test_a_blank_search_alg_refuses_naming_the_vocabulary() -> None:
     pytest.importorskip("ray")
-    from tcip_mcp.pipelines.training.hpo import build_search_alg
+    from traitform_mcp.pipelines.training.hpo import build_search_alg
 
     with pytest.raises(ValueError, match="Unknown search_alg ''.*random"):
         build_search_alg("", seed=0)
@@ -824,7 +824,7 @@ def test_build_search_alg_native_and_backend() -> None:
     pytest.importorskip("ray")
     from ray.tune.search.basic_variant import BasicVariantGenerator
 
-    from tcip_mcp.pipelines.training.hpo import build_search_alg
+    from traitform_mcp.pipelines.training.hpo import build_search_alg
 
     assert isinstance(
         build_search_alg("random", seed=0), BasicVariantGenerator
@@ -833,7 +833,7 @@ def test_build_search_alg_native_and_backend() -> None:
     # A backend the agent picks that isn't installed raises clearly (never silently swapped).
     # Absence is simulated rather than relying on a package that happens to be missing: every
     # offered backend now installs by default, so nothing real is left to stand in for one.
-    import tcip_mcp.pipelines.training.hpo as hpo_mod
+    import traitform_mcp.pipelines.training.hpo as hpo_mod
 
     with mock.patch.object(hpo_mod, "find_spec", return_value=None):
         with pytest.raises(ValueError, match="not installed"):
@@ -843,7 +843,7 @@ def test_build_search_alg_native_and_backend() -> None:
 def test_available_search_algs_lists_natives_and_installed_backends() -> None:
     """``available_search_algs`` lists the native names and the installed optuna backend."""
     pytest.importorskip("ray")
-    from tcip_mcp.pipelines.training.hpo import (
+    from traitform_mcp.pipelines.training.hpo import (
         _NATIVE_SEARCH,
         available_search_algs,
     )
@@ -875,7 +875,7 @@ def test_tune_search_evaluates_its_baseline_and_optimizes(
         )
         report((config["x"] - 2.0) ** 2)
 
-    from tcip_mcp.pipelines.training.hpo import tune_search
+    from traitform_mcp.pipelines.training.hpo import tune_search
 
     tune_search(
         objective_fn=obj,
@@ -902,8 +902,8 @@ def test_run_hyperparameter_search_exposes_agent_search_choices_not_pinned() -> 
     """
     import inspect
 
-    from tcip_mcp.pipelines.training import hpo
-    from tcip_mcp.tools.training_tools import run_hyperparameter_search
+    from traitform_mcp.pipelines.training import hpo
+    from traitform_mcp.tools.training_tools import run_hyperparameter_search
 
     params = inspect.signature(run_hyperparameter_search).parameters
     assert "search_alg" in params and "scheduler" in params

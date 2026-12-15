@@ -17,7 +17,6 @@ import tifffile
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from tcip_mcp.dataset_layout import image_dir
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import (
     GroupedDataset,
@@ -25,10 +24,11 @@ from tests._producer_fixtures import (
     write_image,
 )
 from tests._training_values import RATIONALE
+from traitform_mcp.dataset_layout import image_dir
 
 if TYPE_CHECKING:
-    from tcip_mcp.pipelines.execution import Execution
-    from tcip_mcp.pipelines.inference.passes import DetectionPass
+    from traitform_mcp.pipelines.execution import Execution
+    from traitform_mcp.pipelines.inference.passes import DetectionPass
 
 
 def _write_group(
@@ -106,8 +106,11 @@ def test_each_selected_image_is_placed_where_the_layout_reads_it_back(
     order, each at the path ``parse_image_path`` reads as the selection's root, its capture and
     the image's stem.
     """
-    from tcip_mcp.dataset_layout import parse_image_path
-    from tcip_mcp.pipelines.image_utils import logical_images_by_name, stem_of
+    from traitform_mcp.dataset_layout import parse_image_path
+    from traitform_mcp.pipelines.image_utils import (
+        logical_images_by_name,
+        stem_of,
+    )
 
     resp = client.post(
         "/api/dataset/select",
@@ -307,7 +310,7 @@ def test_get_bands_endpoint_never_decodes_pixels_for_a_plain_rgb_photo(
     The raster factory is spied on, and the endpoint answers a plain 3-band photo without
     calling it.
     """
-    from tcip_mcp.pipelines import raster_source
+    from traitform_mcp.pipelines import raster_source
 
     called = []
 
@@ -348,15 +351,15 @@ def test_inference_worker_predicts_on_the_correctly_decoded_grouped_capture(
     """
     pytest.importorskip("torch")
 
-    from tcip_mcp.pipelines.data.band_groups import BandGroupRef
-    from tcip_mcp.pipelines.execution import (
+    from tests._verified_checkpoint_fixtures import registered_checkpoint
+    from tests._web_fixtures import inference_job
+    from traitform_mcp.pipelines.data.band_groups import BandGroupRef
+    from traitform_mcp.pipelines.execution import (
         DEFAULT_IMAGE_BATCH_SIZE,
         DEFAULT_TILE_BATCH_SIZE,
         Stated,
     )
-    from tcip_web.routes.inference import _worker
-    from tests._verified_checkpoint_fixtures import registered_checkpoint
-    from tests._web_fixtures import inference_job
+    from traitform_web.routes.inference import _worker
 
     images_dir = image_dir(tmp_path, "2026-01-01")
     images_dir.mkdir(parents=True)
@@ -364,8 +367,8 @@ def test_inference_worker_predicts_on_the_correctly_decoded_grouped_capture(
     register_dataset_at(tmp_path, tmp_path, crop=CROP)
     ckpt = registered_checkpoint(tmp_path)
 
-    from tcip_mcp.buckets import read_bucket
     from tests._predictor_fixtures import StubPredictor, install
+    from traitform_mcp.buckets import read_bucket
 
     seen = []
 

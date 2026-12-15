@@ -9,11 +9,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import tcip_store as ts
-from tcip_annotation.state import Annotation, BBox
-from tcip_mcp.dataset_layout import image_dir, label_key
-from tcip_mcp.tools import doctor_tools as doctor
+import traitform_store as ts
 from tests._producer_fixtures import label_image, write_image
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.dataset_layout import image_dir, label_key
+from traitform_mcp.tools import doctor_tools as doctor
 
 if TYPE_CHECKING:
     from collections.abc import Iterable

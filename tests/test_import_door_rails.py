@@ -11,18 +11,18 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import tcip_store as ts
-from tcip_mcp.dataset_layout import image_dir
-from tcip_mcp.tools.project_tools import (
+import traitform_store as ts
+from tests._chain_fixtures import BUILT_DETECTOR
+from tests._producer_fixtures import one_labeled_capture, register_dataset_at
+from tests._training_values import drawn_split
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.tools.project_tools import (
     ZipBundle,
     archive_project,
     import_project,
 )
-from tcip_mcp.web_client import gui_snapshot_key
-from tcip_store import DATABASE_LOG, lock_file_for
-from tests._chain_fixtures import BUILT_DETECTOR
-from tests._producer_fixtures import one_labeled_capture, register_dataset_at
-from tests._training_values import drawn_split
+from traitform_mcp.web_client import gui_snapshot_key
+from traitform_store import DATABASE_LOG, lock_file_for
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -90,7 +90,7 @@ def test_import_refuses_a_member_named_as_a_database_sidecar(
     tmp_path: Path,
 ) -> None:
     zip_path = _hand_zip(
-        tmp_path / "bundle.zip", {f".tcip/{DATABASE_LOG}": b"not a log"}
+        tmp_path / "bundle.zip", {f".traitform/{DATABASE_LOG}": b"not a log"}
     )
     dest = tmp_path / "dest"
 
@@ -102,7 +102,9 @@ def test_import_refuses_a_member_named_as_a_database_sidecar(
 
 
 def test_import_refuses_a_member_named_store_db_lock(tmp_path: Path) -> None:
-    zip_path = _hand_zip(tmp_path / "bundle.zip", {".tcip/store.db.lock": b""})
+    zip_path = _hand_zip(
+        tmp_path / "bundle.zip", {".traitform/store.db.lock": b""}
+    )
     dest = tmp_path / "dest"
 
     result = import_project(str(zip_path), str(dest))
@@ -135,7 +137,7 @@ def test_extract_zip_refuses_a_sibling_directory_that_shares_stagings_name_as_a_
     A member resolving to ``<staging.name>extra/`` lies outside staging and refuses as an unsafe
     path.
     """
-    from tcip_mcp.tools.project_tools import _extract_zip
+    from traitform_mcp.tools.project_tools import _extract_zip
 
     staging = tmp_path / "abcd1234"
     staging.mkdir()
@@ -186,7 +188,7 @@ def test_a_record_travels_inside_the_database_the_archive_copies(
     result = import_project(str(tmp_path / "bundle.zip"), str(dest))
 
     assert "error" not in result
-    assert (dest / ".tcip" / "store.db").is_file()
+    assert (dest / ".traitform" / "store.db").is_file()
     assert ts.read(gui_snapshot_key(dest)) == record
 
 
@@ -205,7 +207,9 @@ def test_the_database_the_archive_copies_is_already_in_wal(
         root, ZipBundle(output_path=str(zip_path))
     )
     with zipfile.ZipFile(str(zip_path)) as zf:
-        extracted = Path(zf.extract(".tcip/store.db", tmp_path / "member"))
+        extracted = Path(
+            zf.extract(".traitform/store.db", tmp_path / "member")
+        )
 
     assert _journal_mode(extracted) == "wal"
 
@@ -277,7 +281,7 @@ def test_dataset_registry_stores_the_relative_dot_after_import(
     The project registered as its own dataset reads back after the archive/import round trip
     with ``path`` ``"."`` and no unresolved dataset path.
     """
-    from tcip_mcp.tools.project_tools import read_datasets
+    from traitform_mcp.tools.project_tools import read_datasets
 
     root = one_labeled_capture(tmp_path / "source")
     register_dataset_at(root, root, crop="currant")
@@ -299,7 +303,10 @@ def test_dataset_registry_travels_with_nothing_rewritten(
     tmp_path: Path,
 ) -> None:
     """The project's own dataset entry resolves to the import destination after an import."""
-    from tcip_mcp.tools.project_tools import dataset_entry_path, read_datasets
+    from traitform_mcp.tools.project_tools import (
+        dataset_entry_path,
+        read_datasets,
+    )
 
     root = one_labeled_capture(tmp_path / "source")
     register_dataset_at(root, root, crop="currant")
@@ -342,12 +349,12 @@ def _annotated_dataset(root: Path, n: int) -> None:
 
     Each image holds one bright ``bud`` box that its label document names.
     """
-    from tcip_annotation.state import Annotation, BBox
     from tests._producer_fixtures import (
         labeled_frame,
         registry_of,
         registry_over,
     )
+    from traitform_annotation.state import Annotation, BBox
 
     images_dir = image_dir(root, "2026-03-04")
     for i in range(n):
@@ -369,8 +376,8 @@ def test_a_splits_root_nested_under_a_nested_dataset_root_archives_and_round_tri
     A dataset under a project, partitioned in place by draw_splits with selection.json under the
     dataset root, archives, imports, and reads its selection back.
     """
-    from tcip_mcp.pipelines.data.selection import read_selection
-    from tcip_mcp.tools.data_tools import draw_splits
+    from traitform_mcp.pipelines.data.selection import read_selection
+    from traitform_mcp.tools.data_tools import draw_splits
 
     project = tmp_path / "project"
     curated = project / "curated"
@@ -416,18 +423,18 @@ def test_the_full_round_trip_reads_back_at_once_with_no_hand_adoption(
     step between. The sweep's trial body is a stand-in that resolves and opens the trial's run
     directory through the launcher's own producer and writer, and trains nothing.
     """
-    import tcip_mcp.tools.training_tools as tt
-    from tcip_mcp import experiments
-    from tcip_mcp.pipelines.data.selection import read_selection
-    from tcip_mcp.tools.data_tools import draw_splits
-    from tcip_mcp.tools.project_tools import (
+    import traitform_mcp.tools.training_tools as tt
+    from tests._trait_fixtures import COUNT_TRAIT, seed_confirmed_count
+    from tests._web_fixtures import INVARIANCES
+    from traitform_mcp import experiments
+    from traitform_mcp.pipelines.data.selection import read_selection
+    from traitform_mcp.tools.data_tools import draw_splits
+    from traitform_mcp.tools.project_tools import (
         dataset_entry_path,
         initialize_project,
         read_datasets,
     )
-    from tcip_mcp.traits import read_trait
-    from tests._trait_fixtures import COUNT_TRAIT, seed_confirmed_count
-    from tests._web_fixtures import INVARIANCES
+    from traitform_mcp.traits import read_trait
 
     root = tmp_path / "source"
     _annotated_dataset(root, 4)
@@ -470,7 +477,7 @@ def test_the_full_round_trip_reads_back_at_once_with_no_hand_adoption(
 
     monkeypatch.setattr(tt, "_run_hpo_trial", fake_trial)
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.training.hpo.tune_search", fake_search
+        "traitform_mcp.pipelines.training.hpo.tune_search", fake_search
     )
     hpo_result = tt.run_hyperparameter_search(
         root,
@@ -516,7 +523,7 @@ def test_the_full_round_trip_reads_back_at_once_with_no_hand_adoption(
     imported = import_project(str(zip_path), str(dest))
     assert "error" not in imported
 
-    from tcip_mcp.project_record import read_record
+    from traitform_mcp.project_record import read_record
 
     assert read_record(str(dest)).site == "north orchard"
 

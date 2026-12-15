@@ -20,7 +20,7 @@ _WHEN = datetime(2024, 5, 1, 10, 0, 0)
 def test_a_latitude_missing_its_hemisphere_reference_refuses_naming_the_image(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         read_image_stamp,
     )
 
@@ -35,7 +35,7 @@ def test_a_latitude_missing_its_hemisphere_reference_refuses_naming_the_image(
 def test_a_stamp_with_every_reference_reads_its_position(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         read_image_stamp,
     )
 
@@ -52,7 +52,7 @@ def test_a_stamp_with_every_reference_reads_its_position(
 def test_a_latitude_with_no_longitude_is_unattributed_never_measured_at_longitude_zero(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         PlantRecord,
         StatedRadius,
         assign_plants,

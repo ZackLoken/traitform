@@ -6,7 +6,7 @@
 #
 # torch resolves to the +cpu build from the CPU index on Linux and Windows, and on Apple silicon
 # with macOS 14 or later to PyPI's build, built for Apple's GPU; README.md's Setup names CUDA.
-name: tcip-agent
+name: traitform
 channels:
   - conda-forge
 dependencies:
@@ -17,9 +17,9 @@ dependencies:
   - pip
   - pip:
       - --extra-index-url https://download.pytorch.org/whl/cpu
-      - -e ./packages/tcip-store
-      - -e ./packages/tcip-annotation
-      - -e ./packages/tcip-mcp[dev,hpo]
-      - -e ./packages/tcip-web
+      - -e ./packages/traitform-store
+      - -e ./packages/traitform-annotation
+      - -e ./packages/traitform-mcp[dev,hpo]
+      - -e ./packages/traitform-web
 variables:
   PYTHONUTF8: "1"

@@ -1,4 +1,4 @@
-"""Removing a project: ``tcip_mcp.workspace.remove_project`` and ``POST /api/projects/remove``.
+"""Removing a project: ``traitform_mcp.workspace.remove_project`` and ``POST /api/projects/remove``.
 
 One call archives the project, models included, into the workspace's ``.removed/``, moves its
 directory there, and records one ``project_removed`` line in the moved project's own log.
@@ -16,18 +16,18 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_mcp import workspace
-from tcip_mcp.dataset_layout import image_dir
-from tcip_web.jobstore import Completed, Running
 from tests import REFUSED_NAMES
 from tests._audit_fixtures import audit_rows
 from tests._producer_fixtures import write_image
 from tests._web_fixtures import ObservedTurn, named_project
+from traitform_mcp import workspace
+from traitform_mcp.dataset_layout import image_dir
+from traitform_web.jobstore import Completed, Running
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
 
-    from tcip_web.state import OpenProject
+    from traitform_web.state import OpenProject
 
 
 def _project(ws: Path, directory: str, display_name: str) -> OpenProject:
@@ -76,7 +76,7 @@ def test_removal_archives_moves_and_records_one_line(
     ]
     assert not made.root.exists()
     with zipfile.ZipFile(archive) as zf:
-        assert ".tcip/store.db" in zf.namelist()
+        assert ".traitform/store.db" in zf.namelist()
         assert "images/2026-03-04/img.jpg" in zf.namelist()
     (line,) = audit_rows(moved_to)[before:]
     assert line["tool"] == "project_removed"
@@ -113,7 +113,7 @@ def test_an_archive_that_refuses_leaves_the_project_where_it_was_and_still_open(
     The removal answers 409 carrying the archive's refusal; the project stays at its directory and
     open, nothing is moved into the removed directory, and the log is unchanged.
     """
-    from tcip_mcp.tools import project_tools
+    from traitform_mcp.tools import project_tools
 
     ws = tmp_path.parent
     made = _project(ws, "valley_block", "Valley block")
@@ -151,11 +151,11 @@ def test_a_live_run_refuses_the_removal_and_writes_nothing_then_a_finished_one_a
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from tcip_mcp import experiments
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         opened_run,
     )
+    from traitform_mcp import experiments
 
     ws = tmp_path.parent
     made = _project(ws, "valley_block", "Valley block")
@@ -185,11 +185,11 @@ def test_a_run_record_that_will_not_read_refuses_the_removal_naming_it(
 
     The detail names the record, and the project stays where it was.
     """
-    from tcip_mcp.experiments import RUN_FILE
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         opened_run,
     )
+    from traitform_mcp.experiments import RUN_FILE
 
     ws = tmp_path.parent
     made = _project(ws, "valley_block", "Valley block")
@@ -216,8 +216,8 @@ def test_a_run_record_that_will_not_read_refuses_the_removal_naming_it(
 def test_an_unfinished_inference_job_refuses_the_removal(
     client: TestClient, tmp_path: Path
 ) -> None:
-    from tcip_web.routes import inference
     from tests._web_fixtures import inference_job
+    from traitform_web.routes import inference
 
     made = _project(tmp_path.parent, "valley_block", "Valley block")
     job = inference_job(
@@ -309,8 +309,8 @@ def test_removing_the_open_project_closes_it_first(
 def test_the_archive_restores_through_import_project_with_its_identity(
     client: TestClient, tmp_path: Path
 ) -> None:
-    from tcip_mcp.project_record import read_record
-    from tcip_mcp.tools.project_tools import import_project
+    from traitform_mcp.project_record import read_record
+    from traitform_mcp.tools.project_tools import import_project
 
     ws = tmp_path.parent
     made = _project(ws, "valley_block", "Valley block")
@@ -341,7 +341,7 @@ def test_a_listing_waits_for_a_removal_whose_move_is_denied_at_first(
     """
     from concurrent.futures import Future, ThreadPoolExecutor
 
-    from tcip_web.routes import projects
+    from traitform_web.routes import projects
 
     made = _project(tmp_path.parent, "valley_block", "Valley block")
     turn = ObservedTurn(projects._WORKSPACE_TURN)

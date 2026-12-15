@@ -10,9 +10,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from tcip_mcp.dataset_layout import image_root
-from tests._cli_fixtures import run_tcip
+from tests._cli_fixtures import run_traitform
 from tests._producer_fixtures import write_image
+from traitform_mcp.dataset_layout import image_root
 
 
 def _image(tmp_path: Path) -> Path:
@@ -38,7 +38,7 @@ def test_a_render_command_leaves_no_audit_line_anywhere(
     cwd = tmp_path / "operator_cwd"
     cwd.mkdir()
 
-    result = run_tcip(
+    result = run_traitform(
         "overlay-reference-grid",
         [
             *("--image-path", str(image), "--project", str(project)),
@@ -50,8 +50,8 @@ def test_a_render_command_leaves_no_audit_line_anywhere(
     assert result.returncode == 0, result.stderr
     rows = audit_rows(project)
     assert [r["tool"] for r in rows] == ["project_created"], rows
-    assert not (cwd / ".tcip").exists()
-    assert not (image.parent / ".tcip").exists()
+    assert not (cwd / ".traitform").exists()
+    assert not (image.parent / ".traitform").exists()
 
 
 def test_a_command_naming_no_project_refuses_and_writes_nothing(
@@ -61,7 +61,7 @@ def test_a_command_naming_no_project_refuses_and_writes_nothing(
     not_a_project.mkdir()
     image = _image(tmp_path)
 
-    result = run_tcip(
+    result = run_traitform(
         "overlay-reference-grid",
         [
             "--image-path",
@@ -78,4 +78,4 @@ def test_a_command_naming_no_project_refuses_and_writes_nothing(
 
     assert result.returncode != 0, result.stdout
     assert "names no readable project" in result.stderr
-    assert not (not_a_project / ".tcip").exists()
+    assert not (not_a_project / ".traitform").exists()

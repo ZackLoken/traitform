@@ -7,28 +7,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import tcip_store as ts
-from tcip_annotation import json_io
-from tcip_annotation.state import Annotation, BBox
-from tcip_mcp.dataset_layout import (
-    UNDATED_BUCKET,
-    image_dir,
-    image_root,
-    label_key,
-    parse_image_path,
-)
-from tcip_mcp.pipelines.data.label_queries import registry_scope
-from tcip_mcp.pipelines.data.selection import (
-    ClassScope,
-    Sample,
-    Selection,
-    WholeSource,
-    read_selection,
-    selection_key,
-    write_selection,
-)
-from tcip_mcp.tools import doctor_tools as doctor
-from tcip_mcp.tools.data_tools import draw_splits, scan_dataset
+import traitform_store as ts
 from tests._audit_fixtures import audit_rows
 from tests._producer_fixtures import (
     WrittenDataset,
@@ -39,13 +18,34 @@ from tests._producer_fixtures import (
     write_image,
 )
 from tests._training_values import RATIONALE, drawn_split
+from traitform_annotation import json_io
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.dataset_layout import (
+    UNDATED_BUCKET,
+    image_dir,
+    image_root,
+    label_key,
+    parse_image_path,
+)
+from traitform_mcp.pipelines.data.label_queries import registry_scope
+from traitform_mcp.pipelines.data.selection import (
+    ClassScope,
+    Sample,
+    Selection,
+    WholeSource,
+    read_selection,
+    selection_key,
+    write_selection,
+)
+from traitform_mcp.tools import doctor_tools as doctor
+from traitform_mcp.tools.data_tools import draw_splits, scan_dataset
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
 
     from pydantic import JsonValue
 
-    from tcip_mcp.pipelines.data.split_construction import Membership
+    from traitform_mcp.pipelines.data.split_construction import Membership
 
 SHARES = {"val_ratio": 0.15, "calibration_ratio": 0.1, "holdout_ratio": 0.05}
 """The sample shares a draw here states unless it states its own."""
@@ -109,8 +109,8 @@ def test_scan_dataset_counts_only_the_documents_a_published_bucket_names(
     at one.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.dataset_layout import bucket_key
     from tests._chain_fixtures import predicted, published
+    from traitform_mcp.dataset_layout import bucket_key
 
     root = tmp_path / "ds"
     for name, stem in (("modelA/2-11-26", "imgA"), ("modelB/2-11-26", "imgB")):
@@ -851,8 +851,8 @@ def test_draw_splits_floor_ignores_a_groups_only_annotations_of_another_subject(
     Three ``leaf`` groups plus one group holding only a ``bud`` annotation, marked complete for
     ``leaf``, refuse below the floor of four, and no selection is written.
     """
-    from tcip_mcp.subject_registry import Subject, SubjectRegistry
     from tests._producer_fixtures import mark_complete
+    from traitform_mcp.subject_registry import Subject, SubjectRegistry
 
     root = tmp_path / "ds"
     date = "2-11-26"
@@ -991,7 +991,9 @@ def _multi_source_dataset(
 
 
 def _bud_membership(dataset: WrittenDataset) -> Membership:
-    from tcip_mcp.pipelines.data.split_construction import admitted_membership
+    from traitform_mcp.pipelines.data.split_construction import (
+        admitted_membership,
+    )
 
     return admitted_membership(
         [(MULTI_SOURCE_CAPTURE, dataset.images_dir, None)],
@@ -1002,7 +1004,7 @@ def _bud_membership(dataset: WrittenDataset) -> Membership:
 
 def _spied_draws(monkeypatch: pytest.MonkeyPatch) -> list[bool]:
     """Spy on the split algorithm and return each ``weighted`` the draw hands it, in call order."""
-    import tcip_mcp.pipelines.data.splits as splits
+    import traitform_mcp.pipelines.data.splits as splits
 
     calls: list[bool] = []
     real = splits.group_balanced_split
@@ -1032,7 +1034,7 @@ def _spied_draws(monkeypatch: pytest.MonkeyPatch) -> list[bool]:
 def test_check_shares_refuses_shares_that_are_not_a_draw(
     sides: dict[str, float],
 ) -> None:
-    from tcip_mcp.pipelines.data.split_construction import check_shares
+    from traitform_mcp.pipelines.data.split_construction import check_shares
 
     with pytest.raises(ValueError, match=r"share in \[0, 1\)"):
         check_shares(sides)
@@ -1041,7 +1043,7 @@ def test_check_shares_refuses_shares_that_are_not_a_draw(
 def test_check_shares_gives_train_the_remainder_and_draws_no_zero_side() -> (
     None
 ):
-    from tcip_mcp.pipelines.data.split_construction import check_shares
+    from traitform_mcp.pipelines.data.split_construction import check_shares
 
     assert check_shares(
         {"val": 0.25, "calibration": 0.0, "holdout": 0.125}
@@ -1054,7 +1056,7 @@ def test_draw_sides_cuts_the_reference_under_the_balancing_it_was_given(
     monkeypatch: pytest.MonkeyPatch,
     stratify: bool,
 ) -> None:
-    from tcip_mcp.pipelines.data.split_construction import draw_sides
+    from traitform_mcp.pipelines.data.split_construction import draw_sides
 
     membership = _bud_membership(_multi_source_dataset(tmp_path / "ds"))
     draws = _spied_draws(monkeypatch)
@@ -1080,7 +1082,7 @@ def test_draw_sides_cuts_the_reference_under_the_balancing_it_was_given(
 
 
 def test_draw_splits_groups_tiles_together(tmp_path: Path) -> None:
-    from tcip_mcp.pipelines.data.splits import default_group_key
+    from traitform_mcp.pipelines.data.splits import default_group_key
 
     root = _multi_source_dataset(tmp_path / "ds").root
     out = tmp_path / "m"
@@ -1258,7 +1260,7 @@ def _two_subject_dataset(root: Path) -> Path:
 
     No stem carries both, and the registry declares the two subjects. Returns ``root``.
     """
-    from tcip_mcp.subject_registry import Subject, SubjectRegistry
+    from traitform_mcp.subject_registry import Subject, SubjectRegistry
 
     date = "2-11-26"
     images_dir = image_dir(root, date)

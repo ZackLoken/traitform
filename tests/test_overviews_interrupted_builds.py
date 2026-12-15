@@ -12,8 +12,8 @@ import numpy as np
 import pytest
 import tifffile
 
-from tcip_mcp.pipelines import overviews as overviews_module
-from tcip_mcp.pipelines.overviews import (
+from traitform_mcp.pipelines import overviews as overviews_module
+from traitform_mcp.pipelines.overviews import (
     build_overviews,
     overview_dims,
     overview_levels,

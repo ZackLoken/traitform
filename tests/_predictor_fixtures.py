@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
-from tcip_mcp.pipelines.execution import (
+from tests._chain_fixtures import detected, detection_pass
+from traitform_mcp.pipelines.execution import (
     DEFAULT_IMAGE_BATCH_SIZE,
     DEFAULT_TILE_BATCH_SIZE,
 )
-from tcip_mcp.pipelines.image_utils import source_path_of
-from tests._chain_fixtures import detected, detection_pass
+from traitform_mcp.pipelines.image_utils import source_path_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -17,15 +17,18 @@ if TYPE_CHECKING:
 
     import pytest
 
-    from tcip_mcp.model_registry import VerifiedCheckpoint
-    from tcip_mcp.pipelines.execution import Execution
-    from tcip_mcp.pipelines.image_utils import BandGroupRef
-    from tcip_mcp.pipelines.inference.generic_predictor import (
+    from traitform_mcp.model_registry import VerifiedCheckpoint
+    from traitform_mcp.pipelines.execution import Execution
+    from traitform_mcp.pipelines.image_utils import BandGroupRef
+    from traitform_mcp.pipelines.inference.generic_predictor import (
         SliceBatch,
         WindowedRasterReader,
     )
-    from tcip_mcp.pipelines.inference.passes import Detection, DetectionPass
-    from tcip_mcp.pipelines.schemas import AugmentationSpec
+    from traitform_mcp.pipelines.inference.passes import (
+        Detection,
+        DetectionPass,
+    )
+    from traitform_mcp.pipelines.schemas import AugmentationSpec
 
 BOX = (10.0, 10.0, 30.0, 30.0)
 """The one box the stub answers unless told otherwise, xyxy in pixels."""
@@ -118,7 +121,7 @@ def install(
 ) -> StubPredictor:
     """Make ``GenericPredictor`` build ``predictor``; returns it."""
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.inference.generic_predictor.GenericPredictor",
+        "traitform_mcp.pipelines.inference.generic_predictor.GenericPredictor",
         predictor.built,
     )
     return predictor

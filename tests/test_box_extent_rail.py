@@ -11,15 +11,7 @@ from typing import TYPE_CHECKING
 import pytest
 from fastapi.testclient import TestClient
 
-import tcip_store as ts
-from tcip_annotation.json_io import (
-    annotation_object,
-    label_document,
-    read_label_document,
-)
-from tcip_annotation.state import Annotation, BBox, Polygon
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir, label_key
-from tcip_mcp.pipelines.data.label_queries import registry_scope
+import traitform_store as ts
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import (
     image_label_key,
@@ -27,9 +19,17 @@ from tests._producer_fixtures import (
     register_dataset_at,
     write_image,
 )
+from traitform_annotation.json_io import (
+    annotation_object,
+    label_document,
+    read_label_document,
+)
+from traitform_annotation.state import Annotation, BBox, Polygon
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir, label_key
+from traitform_mcp.pipelines.data.label_queries import registry_scope
 
 if TYPE_CHECKING:
-    from tcip_mcp.workspace import BoundProject
+    from traitform_mcp.workspace import BoundProject
 
 # ── the shared constructor ──────────────────────────────────────────────────
 
@@ -42,11 +42,13 @@ def test_the_encoding_keeps_only_what_has_extent_on_the_stored_grid(
     Of three detections, the one whose mask lies past the frame's right edge and the one whose
     box is 0.004 px wide are dropped: the document holds the 0.8-scored one, two counted dropped.
     """
-    from tcip_annotation.mask_contours import mask_to_polygon_rings
-    from tcip_mcp.pipelines.postprocessing.export import encode_predictions
     from tests._chain_fixtures import detected, detection_pass
     from tests._producer_fixtures import painted_array
     from tests._training_values import VERTEX_SPACING
+    from traitform_annotation.mask_contours import mask_to_polygon_rings
+    from traitform_mcp.pipelines.postprocessing.export import (
+        encode_predictions,
+    )
 
     solid = painted_array(40, 40, [((5, 5, 30, 30), 1)])
     blob = [
@@ -78,21 +80,21 @@ def test_the_encoding_keeps_only_what_has_extent_on_the_stored_grid(
 
 
 def test_check_box_extent_refuses_an_inverted_box() -> None:
-    from tcip_annotation.json_io import check_box_extent
+    from traitform_annotation.json_io import check_box_extent
 
     with pytest.raises(ValueError, match="leaf"):
         check_box_extent(BBox(10, 10, 5, 5), where="subject 'leaf'")
 
 
 def test_check_box_extent_refuses_a_zero_extent_box() -> None:
-    from tcip_annotation.json_io import check_box_extent
+    from traitform_annotation.json_io import check_box_extent
 
     with pytest.raises(ValueError):
         check_box_extent(BBox(10, 10, 10, 20), where="subject 'leaf'")
 
 
 def test_check_box_extent_admits_an_ordered_box() -> None:
-    from tcip_annotation.json_io import check_box_extent
+    from traitform_annotation.json_io import check_box_extent
 
     check_box_extent(
         BBox(5, 5, 10, 20), where="subject 'leaf'"
@@ -102,7 +104,7 @@ def test_check_box_extent_admits_an_ordered_box() -> None:
 def test_a_corner_box_is_refused_and_admitted_through_the_save_conversion() -> (
     None
 ):
-    from tcip_annotation.json_io import annotation_from_payload
+    from traitform_annotation.json_io import annotation_from_payload
 
     with pytest.raises(ValueError, match="positive extent"):
         annotation_from_payload({"subject": "leaf", "bbox": [10, 10, 5, 5]})
@@ -198,7 +200,7 @@ def test_the_save_admits_a_real_polygon(tmp_path: Path) -> None:
 def test_save_annotations_refuses_an_inverted_box(
     tmp_path: Path, bound: BoundProject
 ) -> None:
-    from tcip_mcp.tools.annotation_tools import save_annotations
+    from traitform_mcp.tools.annotation_tools import save_annotations
 
     img = image_dir(tmp_path, UNDATED_BUCKET) / "img_001.jpg"
     write_image(img, (200, 150))
@@ -217,7 +219,7 @@ def test_save_annotations_refuses_an_inverted_box(
 def test_save_annotations_admits_an_ordered_box(
     tmp_path: Path, bound: BoundProject
 ) -> None:
-    from tcip_mcp.tools.annotation_tools import save_annotations
+    from traitform_mcp.tools.annotation_tools import save_annotations
 
     img = image_dir(tmp_path, UNDATED_BUCKET) / "img_001.jpg"
     write_image(img, (200, 150))
@@ -467,8 +469,10 @@ LEAF = registry_scope(Path(__file__).parent, "leaf")
 def test_encode_predictions_drops_a_degenerate_box_and_reports_the_count() -> (
     None
 ):
-    from tcip_mcp.pipelines.postprocessing.export import encode_predictions
     from tests._chain_fixtures import detected, detection_pass
+    from traitform_mcp.pipelines.postprocessing.export import (
+        encode_predictions,
+    )
 
     result = detection_pass(
         "preds.jpg",
@@ -491,8 +495,10 @@ def test_encode_predictions_drops_a_box_that_rounds_to_zero_extent() -> None:
 
     A box 0.003 px across is dropped and counted, and the other box, 10 px across, is encoded.
     """
-    from tcip_mcp.pipelines.postprocessing.export import encode_predictions
     from tests._chain_fixtures import detected, detection_pass
+    from traitform_mcp.pipelines.postprocessing.export import (
+        encode_predictions,
+    )
 
     result = detection_pass(
         "preds.jpg",
@@ -513,7 +519,7 @@ def test_encode_predictions_drops_a_box_that_rounds_to_zero_extent() -> None:
 def test_stage_proposals_drops_a_degenerate_box_and_reports_the_count(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.tools.proposal_tools import stage_proposals
+    from traitform_mcp.tools.proposal_tools import stage_proposals
 
     images_dir = image_dir(tmp_path, "2026-01-01")
     image = images_dir / "img_001.jpg"
@@ -557,8 +563,8 @@ def test_stage_proposals_whose_every_box_drops_refuses_naming_the_count(
 
     The refusal names how many boxes dropped; no bucket is published.
     """
-    from tcip_mcp.buckets import buckets_under
-    from tcip_mcp.tools.proposal_tools import stage_proposals
+    from traitform_mcp.buckets import buckets_under
+    from traitform_mcp.tools.proposal_tools import stage_proposals
 
     image = image_dir(tmp_path, "2026-01-01") / "img_001.jpg"
     write_image(image, (200, 150))
@@ -603,7 +609,7 @@ def test_stage_proposals_refuses_a_shape_stating_no_confidence(
     A staged shape is a prediction, so it states the confidence its producer reported; a box
     or a polygon stating none is refused.
     """
-    from tcip_mcp.tools.proposal_tools import stage_proposals
+    from traitform_mcp.tools.proposal_tools import stage_proposals
 
     image = image_dir(tmp_path, "2026-01-01") / "img_001.jpg"
     write_image(image, (200, 150))
@@ -641,7 +647,7 @@ def test_stage_proposals_refuses_a_shape_stating_no_subject_by_its_index(
     A box or a polygon stating no subject is refused with an error starting at its index and
     naming ``subject`` as a required field.
     """
-    from tcip_mcp.tools.proposal_tools import stage_proposals
+    from traitform_mcp.tools.proposal_tools import stage_proposals
 
     image = image_dir(tmp_path, "2026-01-01") / "img_001.jpg"
     write_image(image, (200, 150))

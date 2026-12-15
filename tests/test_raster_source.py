@@ -15,16 +15,23 @@ import numpy as np
 import pytest
 import tifffile
 
-from tcip_mcp.pipelines import raster_source
-from tcip_mcp.pipelines.raster_source import Rect, TiffWholeSource, open_raster
+from traitform_mcp.pipelines import raster_source
+from traitform_mcp.pipelines.raster_source import (
+    Rect,
+    TiffWholeSource,
+    open_raster,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
     from rasterio.io import DatasetReader
 
-    from tcip_mcp.pipelines.data.band_groups import BandGroupRef
-    from tcip_mcp.pipelines.raster_source import RasterIdentity, RasterSource
+    from traitform_mcp.pipelines.data.band_groups import BandGroupRef
+    from traitform_mcp.pipelines.raster_source import (
+        RasterIdentity,
+        RasterSource,
+    )
 
 
 @pytest.fixture(autouse=True)
@@ -122,8 +129,10 @@ def _npz(tmp_path: Path) -> tuple[Path, int]:
 
 
 def _band_group(tmp_path: Path) -> tuple[BandGroupRef, int]:
-    from tcip_mcp.pipelines.data.band_groups import read_band_group_manifest
     from tests._producer_fixtures import write_band_group
+    from traitform_mcp.pipelines.data.band_groups import (
+        read_band_group_manifest,
+    )
 
     d = tmp_path / "grouped"
     d.mkdir()
@@ -278,7 +287,7 @@ def test_a_shape_the_whole_decode_would_transpose_is_not_served_windowed(
     The whole decode serves it as a 20x4x3 frame, matching ``image_dimensions``; opened at four
     channels, GDAL serves it as stored, 3x20x4.
     """
-    from tcip_mcp.pipelines.image_utils import image_dimensions
+    from traitform_mcp.pipelines.image_utils import image_dimensions
 
     path = tmp_path / "three_row.tif"
     arr = _distinctive_array(3, 20, channels=4)
@@ -361,8 +370,8 @@ def test_the_probe_and_the_frame_read_one_band_count_off_a_tiff_header(
     frame served at that count is the one measured, and it is the frame the header's own layout
     states with no hint, for a one-row RGB, a palette, a planar, a striped and a stacked TIFF.
     """
-    from tcip_mcp.pipelines.derivations import probe_channels
-    from tcip_mcp.pipelines.image_utils import image_dimensions
+    from traitform_mcp.pipelines.derivations import probe_channels
+    from traitform_mcp.pipelines.image_utils import image_dimensions
 
     path, bands = _TIFF_LAYOUTS[name](tmp_path)
     probed = probe_channels(path)
@@ -384,7 +393,7 @@ def test_a_tiff_series_that_is_not_a_2d_image_is_refused_by_name(
     A four-axis series has no frame this platform reads; the probe, the frame and the open refuse
     it, and the open refuses before any GDAL handle is acquired.
     """
-    from tcip_mcp.pipelines.derivations import probe_channels
+    from traitform_mcp.pipelines.derivations import probe_channels
 
     path = tmp_path / "volume.tif"
     tifffile.imwrite(str(path), np.zeros((2, 5, 20, 30), dtype=np.uint8))
@@ -496,7 +505,7 @@ def test_a_palette_tiff_the_table_cannot_expand_is_refused_everywhere(
     The image's color table holds fewer entries than its uint8 indices address, and each of the
     three refuses saying it holds no RGB palette.
     """
-    from tcip_mcp.pipelines.derivations import probe_channels
+    from traitform_mcp.pipelines.derivations import probe_channels
 
     path, _ = _palette(tmp_path)
     _cut_colormap_to_six_entries(path)
@@ -515,7 +524,7 @@ def test_a_palette_tiff_the_table_cannot_expand_is_refused_everywhere(
 
 def test_an_unreadable_tiff_fails_naming_the_file(tmp_path: Path) -> None:
     """An unreadable TIFF is refused, named, by the probe, the frame and the open."""
-    from tcip_mcp.pipelines.derivations import probe_channels
+    from traitform_mcp.pipelines.derivations import probe_channels
 
     path = tmp_path / "broken.tif"
     path.write_bytes(b"II*\x00garbage that is not a real tiff")
@@ -534,7 +543,7 @@ def test_a_header_whose_georeference_refuses_holds_no_handle_on_its_file(
 
     While the header holding the refusal is alive, the file can be removed.
     """
-    from tcip_mcp.pipelines.postprocessing.orthomosaic_mapping import (
+    from traitform_mcp.pipelines.postprocessing.orthomosaic_mapping import (
         GeoreferencingError,
     )
 
@@ -888,7 +897,7 @@ def test_the_pool_key_changes_when_a_band_member_is_rewritten(
 def test_a_headers_path_is_read_off_its_source_and_never_set_beside_it(
     tmp_path: Path, name: str
 ) -> None:
-    from tcip_mcp.pipelines.image_utils import source_path_of
+    from traitform_mcp.pipelines.image_utils import source_path_of
 
     source, _ = _BACKENDS[name][0](tmp_path)
     header = raster_source.SourceHeader(source)
@@ -999,7 +1008,7 @@ def test_a_five_band_geotiff_opened_at_three_channels_still_reads_five_bands(
 
     The load returns tifffile's own five-band array.
     """
-    from tcip_mcp.pipelines.image_utils import load_image
+    from traitform_mcp.pipelines.image_utils import load_image
 
     path = tmp_path / "five.tif"
     arr = _distinctive_array(24, 40, channels=5)
@@ -1016,7 +1025,7 @@ def test_image_dimensions_of_a_two_band_group_at_any_channel_count(
 
     A count of 3 need not match the two bands the group actually holds.
     """
-    from tcip_mcp.pipelines.image_utils import image_dimensions
+    from traitform_mcp.pipelines.image_utils import image_dimensions
 
     ref, _num_channels = _band_group(tmp_path)
     assert image_dimensions(ref, 3) == (8, 8)
@@ -1030,8 +1039,10 @@ def test_a_band_group_whose_members_disagree_on_the_frame_refuses(
     A 12x12 member beside an 8x8 one makes the open refuse, saying the members disagree on the
     frame.
     """
-    from tcip_mcp.pipelines.data.band_groups import read_band_group_manifest
     from tests._producer_fixtures import write_band_group
+    from traitform_mcp.pipelines.data.band_groups import (
+        read_band_group_manifest,
+    )
 
     d = tmp_path / "grouped"
     d.mkdir()
@@ -1056,7 +1067,7 @@ def test_a_channel_first_shaped_npy_is_left_alone_at_a_mismatched_count(
 
     A (5, 40, 24) array read at 3 channels comes back untransposed.
     """
-    from tcip_mcp.pipelines.image_utils import load_image
+    from traitform_mcp.pipelines.image_utils import load_image
 
     path = tmp_path / "cfirst.npy"
     arr = np.arange(5 * 40 * 24, dtype=np.uint8).reshape(5, 40, 24)
@@ -1077,7 +1088,7 @@ def test_region_view_reports_the_rects_own_extent_not_the_parents(
     ``_RegionView``'s height/width report the rect it was constructed over, not the full parent
     source's own dims.
     """
-    from tcip_mcp.pipelines.raster_source import _RegionView
+    from traitform_mcp.pipelines.raster_source import _RegionView
 
     arr = _distinctive_array(40, 30)
     path = tmp_path / "region.tif"
@@ -1092,7 +1103,7 @@ def test_region_view_reports_the_rects_own_extent_not_the_parents(
 def test_region_view_read_window_translates_into_the_parents_coordinate_space(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.pipelines.raster_source import _RegionView
+    from traitform_mcp.pipelines.raster_source import _RegionView
 
     arr = _distinctive_array(40, 30)
     path = tmp_path / "region.tif"
@@ -1113,7 +1124,7 @@ def test_region_view_refuses_a_read_past_its_own_declared_bounds(
     A window one row past the view's height, and one column past its width, each refuse, though
     both lie inside the 40 by 30 parent.
     """
-    from tcip_mcp.pipelines.raster_source import _RegionView
+    from traitform_mcp.pipelines.raster_source import _RegionView
 
     arr = _distinctive_array(40, 30)
     path = tmp_path / "region.tif"
@@ -1129,7 +1140,7 @@ def test_region_view_refuses_a_read_past_its_own_declared_bounds(
 def test_region_view_construction_refuses_a_rect_outside_the_parents_own_bounds(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.pipelines.raster_source import _RegionView
+    from traitform_mcp.pipelines.raster_source import _RegionView
 
     arr = _distinctive_array(40, 30)
     path = tmp_path / "region.tif"
@@ -1146,7 +1157,7 @@ def test_region_view_forwards_the_parents_band_interpretations(
 
     The view's interpretations equal its parent's, the fourth band named alpha.
     """
-    from tcip_mcp.pipelines.raster_source import _RegionView
+    from traitform_mcp.pipelines.raster_source import _RegionView
 
     rgba_path = tmp_path / "rgba.tif"
     _write_striped_tiff(
@@ -1174,7 +1185,7 @@ def test_region_view_reports_no_band_interpretations_for_a_parent_that_carries_n
     A .npy-backed parent carries no color-interpretation metadata at all, and the view fabricates
     none.
     """
-    from tcip_mcp.pipelines.raster_source import _RegionView
+    from traitform_mcp.pipelines.raster_source import _RegionView
 
     path = tmp_path / "bands.npy"
     np.save(str(path), _distinctive_array(40, 30, channels=3))
@@ -1199,7 +1210,7 @@ def _identity(
     max_windows: int,
 ) -> RasterIdentity:
     """Return ``raster_content_identity`` of ``path`` opened at ``num_channels``."""
-    from tcip_mcp.pipelines.raster_source import raster_content_identity
+    from traitform_mcp.pipelines.raster_source import raster_content_identity
 
     with open_raster(path, num_channels) as src:
         return raster_content_identity(
@@ -1213,7 +1224,7 @@ def _matches(recorded: RasterIdentity, path: Path) -> bool:
     It asserts the reader opens at the recorded channel count and that a fresh identity it
     answers equals the recorded one.
     """
-    from tcip_mcp.pipelines.raster_source import open_as_recorded
+    from traitform_mcp.pipelines.raster_source import open_as_recorded
 
     src, fresh = open_as_recorded(recorded, path)
     with src:
@@ -1415,7 +1426,7 @@ def test_a_frame_question_opens_no_gdal_dataset(
     The frame of a GDAL-served TIFF, at a stated count or at the route's, comes off its header
     alone.
     """
-    from tcip_mcp.pipelines.image_utils import image_dimensions
+    from traitform_mcp.pipelines.image_utils import image_dimensions
 
     path, num_channels = _gdal_tiff(tmp_path)
     with open_raster(path, num_channels) as src:

@@ -12,13 +12,13 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from tcip_annotation.matching import box_ring, shapely_geometry
-from tcip_annotation.state import BBox
-from tcip_mcp.pipelines.data.datasets import (
+from traitform_annotation.matching import box_ring, shapely_geometry
+from traitform_annotation.state import BBox
+from traitform_mcp.pipelines.data.datasets import (
     clip_rows_to_tile,
     slice_candidates,
 )
-from tcip_mcp.pipelines.slicing import slice_lattice
+from traitform_mcp.pipelines.slicing import slice_lattice
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray

@@ -15,7 +15,6 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir, parse_image_path
 from tests._chain_fixtures import (
     BESPOKE_CLASSIFIER,
     BESPOKE_MODELS,
@@ -25,11 +24,16 @@ from tests._chain_fixtures import (
     training_config,
 )
 from tests._training_values import RATIONALE, drawn_split, evaluation_block
+from traitform_mcp.dataset_layout import (
+    UNDATED_BUCKET,
+    image_dir,
+    parse_image_path,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from tcip_mcp.pipelines.data.band_groups import BandGroupRef
+    from traitform_mcp.pipelines.data.band_groups import BandGroupRef
 
 SUBJECT = "leaf"
 TIMM_WEIGHTS = {"library": "timm", "name": "resnet18.a1_in1k"}
@@ -63,8 +67,8 @@ def _label(
     images_dir: Path, *stems: str, width: int = 16, height: int = 16
 ) -> None:
     """Write one label document, one box of the subject, per stem's image in ``images_dir``."""
-    from tcip_annotation.state import Annotation, BBox
     from tests._producer_fixtures import label_image
+    from traitform_annotation.state import Annotation, BBox
 
     for stem in stems:
         label_image(
@@ -92,7 +96,7 @@ def _derived(
 
     It is called at ``num_channels`` with ``max_images=len(paths)`` and ``seed=0``.
     """
-    from tcip_mcp.pipelines.derivations import band_normalization_stats
+    from traitform_mcp.pipelines.derivations import band_normalization_stats
 
     result = band_normalization_stats(
         paths, num_channels, max_images=len(paths), seed=0
@@ -104,7 +108,7 @@ def _derived(
 
 def test_preflight_refuses_statistics_with_no_source(tmp_path: Path) -> None:
     pytest.importorskip("torch")
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     imgs = image_dir(tmp_path, UNDATED_BUCKET)
     imgs.mkdir(parents=True)
@@ -124,8 +128,8 @@ def test_the_weights_own_statistics_are_admitted_naming_the_weights(
 ) -> None:
     """The weights' producer's record, its source the weights themselves, validates cleanly."""
     pytest.importorskip("torch")
-    from tcip_mcp.pipelines.derivations import pretrained_normalization
-    from tcip_mcp.pipelines.schemas import (
+    from traitform_mcp.pipelines.derivations import pretrained_normalization
+    from traitform_mcp.pipelines.schemas import (
         PretrainedWeights,
         checked_train_config,
     )
@@ -150,12 +154,12 @@ def test_a_model_reading_more_bands_than_its_weights_states_every_band_with_its_
     stated record of five bands with both is admitted and builds.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.pipelines.schemas import (
+    from tests._chain_fixtures import detector_geometry
+    from tests.bespoke_models import build_bespoke_detection
+    from traitform_mcp.pipelines.schemas import (
         PretrainedWeights,
         checked_train_config,
     )
-    from tests._chain_fixtures import detector_geometry
-    from tests.bespoke_models import build_bespoke_detection
 
     weights = PretrainedWeights(**TIMM_WEIGHTS)
     geometry = detector_geometry().handed()
@@ -198,7 +202,7 @@ def test_preflight_refuses_a_window_path_outside_images_dir(
     tmp_path: Path,
 ) -> None:
     pytest.importorskip("torch")
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     imgs = image_dir(tmp_path, UNDATED_BUCKET)
     imgs.mkdir(parents=True)
@@ -224,7 +228,7 @@ def test_preflight_records_not_checked_when_no_membership_resolved(
     window paths against; preflight says so explicitly and names no window outside the run.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     image = tmp_path / "a.png"
     _frame(image)
@@ -249,7 +253,7 @@ def test_preflight_admits_the_exact_derivations_own_record(
 ) -> None:
     """Preflight admits the exact derivation's sampling over an admitted image as contained."""
     pytest.importorskip("torch")
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     imgs = image_dir(tmp_path, UNDATED_BUCKET)
     imgs.mkdir(parents=True)
@@ -275,8 +279,10 @@ def test_preflight_admits_the_sampled_derivations_own_record(
     record shape the exact sibling's is.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.pipelines.derivations import band_normalization_stats_sampled
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.pipelines.derivations import (
+        band_normalization_stats_sampled,
+    )
+    from traitform_mcp.tools.training_tools import preflight_config
 
     imgs = image_dir(tmp_path, UNDATED_BUCKET)
     imgs.mkdir(parents=True)
@@ -313,9 +319,9 @@ def test_preflight_admits_the_exact_derivations_record_over_a_band_group_dataset
     import numpy as np
     import tifffile
 
-    from tcip_mcp.pipelines.image_utils import list_logical_images
-    from tcip_mcp.tools.training_tools import preflight_config
     from tests._producer_fixtures import write_band_group
+    from traitform_mcp.pipelines.image_utils import list_logical_images
+    from traitform_mcp.tools.training_tools import preflight_config
 
     imgs = image_dir(tmp_path, UNDATED_BUCKET)
     imgs.mkdir(parents=True)
@@ -351,17 +357,17 @@ def test_preflight_keeps_every_sample_of_a_two_date_selection(
     sources reports the window contained, names nothing outside and validates the config.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.pipelines.data.selection import read_selection
-    from tcip_mcp.tools.training_tools import preflight_config
     from tests.test_selection_binding import (
         DATES,
         SUBJECT,
         _two_subject_two_date_dataset,
     )
+    from traitform_mcp.pipelines.data.selection import read_selection
+    from traitform_mcp.tools.training_tools import preflight_config
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     out = tmp_path / "m"
-    from tcip_mcp.tools.data_tools import draw_splits
+    from traitform_mcp.tools.data_tools import draw_splits
 
     assert "error" not in draw_splits(
         tmp_path,
@@ -403,7 +409,7 @@ def test_preflight_refuses_a_hand_written_source_naming_the_record_keys(
     The source carries neither 'windows' nor 'pixel_fraction', and the refusal names both keys.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     imgs = image_dir(tmp_path, UNDATED_BUCKET)
     imgs.mkdir(parents=True)
@@ -431,7 +437,7 @@ def test_preflight_refuses_a_sampling_naming_no_window(tmp_path: Path) -> None:
     Such a sampling says no image produced the statistics.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     imgs = image_dir(tmp_path, UNDATED_BUCKET)
     imgs.mkdir(parents=True)
@@ -463,7 +469,7 @@ def test_preflight_reads_the_band_count_over_every_source_the_run_admits(
     import numpy as np
     import tifffile
 
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     imgs = image_dir(tmp_path, UNDATED_BUCKET)
     imgs.mkdir(parents=True)
@@ -490,9 +496,9 @@ def test_a_copied_projects_run_reads_its_statistics_windows_from_the_copy(
     pytest.importorskip("torch")
     import shutil
 
-    import tcip_store as ts
-    from tcip_mcp.experiments import read_run
+    import traitform_store as ts
     from tests._verified_checkpoint_fixtures import opened_run
+    from traitform_mcp.experiments import read_run
 
     project = tmp_path / "project"
     imgs = image_dir(project, UNDATED_BUCKET)
@@ -522,7 +528,7 @@ def test_preflight_refuses_a_model_source_stating_no_statistics(
     The refusal is the field's type, where preflight validates the config.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     imgs = image_dir(tmp_path, UNDATED_BUCKET)
     imgs.mkdir(parents=True)
@@ -544,15 +550,15 @@ def test_a_selection_bound_runs_checkpoint_records_statistics_preflight_admits(
     source, relaunched over that selection, passes preflight with no containment issue.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.experiments import CONFIG_PATHS
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.registry_paths import runtime_paths
-    from tcip_mcp.tools.training_tools import preflight_config
     from tests._chain_fixtures import (
         draw_reference_selection,
         synthetic_capture,
         train_on,
     )
+    from traitform_mcp.experiments import CONFIG_PATHS
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.registry_paths import runtime_paths
+    from traitform_mcp.tools.training_tools import preflight_config
 
     root = tmp_path / "ds"
     synthetic_capture(tmp_path, root)
@@ -584,7 +590,7 @@ def _train_side(project: Path, experiment_id: str) -> set:
     The partition is the one ``experiment_id`` of ``project`` resolved and recorded, read off the
     record by the platform's own reader. It asserts the validation side holds a source.
     """
-    from tcip_mcp.experiments import run_resolution
+    from traitform_mcp.experiments import run_resolution
 
     samples = run_resolution(experiment_id, project=project).partition.samples
     assert any(s.side == "val" for s in samples), experiment_id
@@ -647,9 +653,9 @@ def test_own_statistics_refuses_a_config_whose_frames_carry_none(
     pytest.importorskip("torch")
     from pydantic import ValidationError
 
-    from tcip_annotation.state import Annotation, BBox
     from tests._chain_fixtures import training_config
     from tests._producer_fixtures import label_image, write_image
+    from traitform_annotation.state import Annotation, BBox
 
     with pytest.raises(ValueError, match="images_dir"):
         training_config(

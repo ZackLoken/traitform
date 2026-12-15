@@ -15,8 +15,8 @@ from typing import IO, TYPE_CHECKING
 
 import pytest
 
-from tcip_web import terminal as pty_host
 from tests import REPO_ROOT
+from traitform_web import terminal as pty_host
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

@@ -9,9 +9,19 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import tcip_store
-from tcip_mcp.dataset_layout import image_dir, image_root, list_dates
-from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+import traitform_store
+from tests._image_fixtures import write_geo_image
+from tests._mapping_fixtures import (
+    PLOTS,
+    geolocated_captures,
+    map_captures,
+    mapping_over,
+    write_plots_csv,
+)
+from tests._producer_fixtures import write_image
+from tests._web_fixtures import named_project
+from traitform_mcp.dataset_layout import image_dir, image_root, list_dates
+from traitform_mcp.pipelines.postprocessing.plant_mapping import (
     MappingBuild,
     PlantRecord,
     StatedRadius,
@@ -24,21 +34,11 @@ from tcip_mcp.pipelines.postprocessing.plant_mapping import (
     read_image_stamp,
     read_plant_csvs,
 )
-from tests._image_fixtures import write_geo_image
-from tests._mapping_fixtures import (
-    PLOTS,
-    geolocated_captures,
-    map_captures,
-    mapping_over,
-    write_plots_csv,
-)
-from tests._producer_fixtures import write_image
-from tests._web_fixtures import named_project
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         Assignment,
         ImageStamp,
     )
@@ -235,9 +235,9 @@ def test_load_mapping_refuses_a_record_missing_capture_digests(
     """
     _one_build(tmp_path)
     key = plant_mapping_key(tmp_path, "mapping")
-    record = tcip_store.read(key)
+    record = traitform_store.read(key)
     del record["capture_digests"]
-    tcip_store.replace(key, record)
+    traitform_store.replace(key, record)
 
     with pytest.raises(ValueError, match="capture_digests"):
         load_mapping(tmp_path, "mapping")
@@ -302,7 +302,7 @@ def test_persisting_a_mapping_into_a_directory_that_does_not_exist_yet_still_lan
     """
     build = _one_build(tmp_path)
 
-    assert tcip_store.exists(plant_mapping_key(tmp_path, "mapping"))
+    assert traitform_store.exists(plant_mapping_key(tmp_path, "mapping"))
     assert {a.plant_id for a in build.assignments[DATE]} == set(PLOTS)
 
 
@@ -310,9 +310,9 @@ def test_persisting_a_mapping_waits_on_the_lock_its_record_is_written_under(
     tmp_path: Path,
 ) -> None:
     """Persisting a mapping under another writer's lock raises ``StoreBusyError``, writing none."""
-    from tcip_store import StoreBusyError
     from tests._audit_fixtures import held_by_another_writer
     from tests._busy_store_fixtures import waiting
+    from traitform_store import StoreBusyError
 
     build = replace(_one_build(tmp_path), name="again")
     key = plant_mapping_key(tmp_path, "again")
@@ -320,4 +320,4 @@ def test_persisting_a_mapping_waits_on_the_lock_its_record_is_written_under(
     with waiting(0.2):
         with held_by_another_writer(key), pytest.raises(StoreBusyError):
             persist_mapping(build, tmp_path, actor=None)
-        assert not tcip_store.exists(key)
+        assert not traitform_store.exists(key)

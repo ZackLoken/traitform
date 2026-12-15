@@ -14,11 +14,11 @@ from tests import _trait_fixtures as fx
 from tests._training_values import COUNT_TEST
 
 if TYPE_CHECKING:
-    from tcip_mcp.pipelines.training.evaluation import EvaluationRecord
+    from traitform_mcp.pipelines.training.evaluation import EvaluationRecord
 
 pytest.importorskip("torch")
 
-from tcip_mcp.pipelines.operating_point import count_criterion  # noqa: E402
+from traitform_mcp.pipelines.operating_point import count_criterion  # noqa: E402
 
 N_IMAGES = 4
 OBJECTS_PER_IMAGE = 8
@@ -35,8 +35,11 @@ def _records(
     Each image's 40 px GT boxes, 100 px apart from ``offset``, each get a detection at the same
     box scored 0.9, and ``stray`` is appended unchanged to the first image's detections.
     """
-    from tcip_mcp.pipelines.training.evaluation import dt_record, gt_record
     from tests._dense_op_fixtures import whole_frame_record
+    from traitform_mcp.pipelines.training.evaluation import (
+        dt_record,
+        gt_record,
+    )
 
     recs = []
     for i in range(N_IMAGES):
@@ -68,8 +71,8 @@ def test_every_conf_label_the_registered_pickers_can_record_has_a_registered_imp
     Each registered count objective is driven, and the two labels those runs produced are each
     found in the derivation registry.
     """
-    from tcip_mcp.pipelines.derivations import DERIVATION_IMPLEMENTATIONS
-    from tcip_mcp.pipelines.operating_point import COUNT_OBJECTIVE_PICKERS
+    from traitform_mcp.pipelines.derivations import DERIVATION_IMPLEMENTATIONS
+    from traitform_mcp.pipelines.operating_point import COUNT_OBJECTIVE_PICKERS
 
     labels = set()
     for objective in sorted(COUNT_OBJECTIVE_PICKERS):
@@ -97,7 +100,7 @@ def test_the_lowest_score_across_the_reference_is_surfaced_and_never_fails_it() 
     One holdout detection scores 0.05, the floor the reference was collected at, and the observed
     minimum is 0.05 with no failure; with that detection absent the minimum is 0.9.
     """
-    from tcip_mcp.pipelines.training.evaluation import dt_record
+    from traitform_mcp.pipelines.training.evaluation import dt_record
 
     cal = _records("c", 0.0)
     hold = _records(

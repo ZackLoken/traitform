@@ -14,14 +14,14 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     from torch.utils.data import DataLoader
 
-    from tcip_mcp.pipelines.execution import Pass
-    from tcip_mcp.pipelines.schemas import TilingSpec
-    from tcip_mcp.traits import TraitEntry
+    from traitform_mcp.pipelines.execution import Pass
+    from traitform_mcp.pipelines.schemas import TilingSpec
+    from traitform_mcp.traits import TraitEntry
 
 pytest.importorskip("torchvision")
 
@@ -31,14 +31,14 @@ def _two_subject_dataset(root: Path) -> Path:
 
     Each image holds 2 buds and 5 leaves, each object painted bright on its frame.
     """
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp.subject_registry import Subject, SubjectRegistry
     from tests._producer_fixtures import (
         BRIGHT,
         label_image,
         painted_frame,
         registry_over,
     )
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.subject_registry import Subject, SubjectRegistry
 
     images_dir = image_dir(root, UNDATED_BUCKET)
     images_dir.mkdir(parents=True, exist_ok=True)
@@ -78,14 +78,14 @@ def test_evaluating_a_run_whose_record_will_not_read_answers_an_error_naming_it(
     tmp_path: Path,
 ) -> None:
     """Evaluating by the id of a run whose ``run.json`` will not read answers an error naming it."""
-    from tcip_mcp.experiments import RUN_FILE
-    from tcip_mcp.pipelines.execution import Stated
-    from tcip_mcp.tools.training_tools import evaluate_model
     from tests._training_values import IOU_THRESHOLD
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         opened_run,
     )
+    from traitform_mcp.experiments import RUN_FILE
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_mcp.tools.training_tools import evaluate_model
 
     record = (
         opened_run(
@@ -116,15 +116,15 @@ def test_run_id_evaluation_scopes_ground_truth_to_the_runs_own_subject(
     With the evaluation runner replaced by a fake that captures its dataset, the captured
     dataset carries the recorded leaf scope, three samples, and five boxes in its first target.
     """
-    import tcip_mcp.pipelines.training.eval_runners as runners
-    from tcip_mcp.pipelines.execution import Stated
-    from tcip_mcp.tools.training_tools import evaluate_model
+    import traitform_mcp.pipelines.training.eval_runners as runners
     from tests._producer_fixtures import admit_over
     from tests._training_values import IOU_THRESHOLD
     from tests._verified_checkpoint_fixtures import (
         SAMPLE_DETECTOR_PASS,
         finished_run,
     )
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_mcp.tools.training_tools import evaluate_model
 
     images_dir = _two_subject_dataset(tmp_path / "ds")
     scope = admit_over(images_dir, subject="leaf").scope

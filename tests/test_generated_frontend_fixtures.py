@@ -239,7 +239,7 @@ def test_a_tensorboard_whose_stop_is_unconfirmed_fails_the_production(
 
     Each stop is the manager's own, its answer then reported unconfirmed.
     """
-    from tcip_mcp.pipelines.training import tensorboard_manager as tb
+    from traitform_mcp.pipelines.training import tensorboard_manager as tb
 
     stop = tb.stop_tensorboard
     monkeypatch.setattr(
@@ -260,7 +260,7 @@ def test_an_unconfirmed_stop_after_a_failed_production_is_refused_over_the_failu
     The failure is the first answer's normalization raising; the stop is the manager's own, its
     answer reported unconfirmed; the refusal carries the failure as its context.
     """
-    from tcip_mcp.pipelines.training import tensorboard_manager as tb
+    from traitform_mcp.pipelines.training import tensorboard_manager as tb
 
     class NormalizationFailedError(Exception):
         pass
@@ -320,18 +320,18 @@ def test_a_scratch_session_whose_body_raises_releases_store_and_directory(
     The bound store is left holding no connection, the session's directory is removed, and the
     body's own exception propagates out of the session.
     """
-    import tcip_store
+    import traitform_store
 
-    real_bind = tcip_store.bind
-    bound: list[tcip_store.SqliteBackend] = []
+    real_bind = traitform_store.bind
+    bound: list[traitform_store.SqliteBackend] = []
 
     def recorded(
-        backend: tcip_store.SqliteBackend | None = None,
-    ) -> tcip_store.SqliteBackend:
+        backend: traitform_store.SqliteBackend | None = None,
+    ) -> traitform_store.SqliteBackend:
         bound.append(real_bind(backend))
         return bound[-1]
 
-    monkeypatch.setattr(tcip_store, "bind", recorded)
+    monkeypatch.setattr(traitform_store, "bind", recorded)
 
     class BodyFailedError(Exception):
         pass

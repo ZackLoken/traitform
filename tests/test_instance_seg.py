@@ -42,12 +42,12 @@ def test_mask_rcnn_uses_masks_in_loss_and_predicts_masks() -> None:
 
 
 def test_segm_metrics_score_mask_overlap() -> None:
-    from tcip_mcp.pipelines.training.evaluation import (
+    from tests._producer_fixtures import painted_array
+    from tests._training_values import MASK_CUT
+    from traitform_mcp.pipelines.training.evaluation import (
         detection_metrics,
         records_from_detector,
     )
-    from tests._producer_fixtures import painted_array
-    from tests._training_values import MASK_CUT
 
     mask = torch.as_tensor(painted_array(32, 32, [((8, 8, 24, 24), 1)]))[None]
     target = {

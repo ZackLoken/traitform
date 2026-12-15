@@ -14,12 +14,12 @@ if TYPE_CHECKING:
     from torch import Generator, nn
     from torch.optim import Optimizer
 
-    from tcip_mcp.pipelines.training.run_registry import TrainRun
+    from traitform_mcp.pipelines.training.run_registry import TrainRun
 
 torch = pytest.importorskip("torch")
 import numpy as np  # noqa: E402
 
-from tcip_mcp.pipelines.training.generic_trainer import set_seed  # noqa: E402
+from traitform_mcp.pipelines.training.generic_trainer import set_seed  # noqa: E402
 
 
 def test_set_seed_reproducible() -> None:
@@ -50,11 +50,10 @@ def test_set_seed_sets_cudnn_flags() -> None:
 
 pytest.importorskip("torchvision")
 
-import tcip_mcp.pipelines.components.backbones  # noqa: F401,E402
-import tcip_mcp.pipelines.components.heads  # noqa: F401,E402
-import tcip_mcp.pipelines.components.losses  # noqa: F401,E402
-import tcip_mcp.pipelines.components.necks  # noqa: F401,E402
-from tcip_mcp.pipelines.training.generic_trainer import run_loaders, train  # noqa: E402
+import traitform_mcp.pipelines.components.backbones  # noqa: F401,E402
+import traitform_mcp.pipelines.components.heads  # noqa: F401,E402
+import traitform_mcp.pipelines.components.losses  # noqa: F401,E402
+import traitform_mcp.pipelines.components.necks  # noqa: F401,E402
 from tests._producer_fixtures import dataset_over  # noqa: E402
 from tests._training_values import (  # noqa: E402
     adamw_optimizer,
@@ -63,6 +62,7 @@ from tests._training_values import (  # noqa: E402
     schedule,
     stage,
 )
+from traitform_mcp.pipelines.training.generic_trainer import run_loaders, train  # noqa: E402
 
 
 def _classification_data(tmp_path: Path, n: int = 6) -> tuple[str, str]:
@@ -115,7 +115,7 @@ def _cfg(
 
 def _run_dir(project: Path, name: str) -> Path:
     """Return the directory of the run of ``project`` named ``name``."""
-    from tcip_mcp.experiments import experiment_dir
+    from traitform_mcp.experiments import experiment_dir
 
     return experiment_dir(name, project=project)
 
@@ -127,9 +127,9 @@ def _trained(project: Path, cfg: dict, name: str, **kwargs: str) -> TrainRun:
     the platform builds for it (``generic_trainer.run_loaders``) over the frames and table its
     data section names; ``kwargs`` are ``train``'s.
     """
-    from tcip_mcp.experiments import observe
-    from tcip_mcp.pipelines.training.run_registry import observed_run
     from tests._verified_checkpoint_fixtures import opened_run
+    from traitform_mcp.experiments import observe
+    from traitform_mcp.pipelines.training.run_registry import observed_run
 
     run = observed_run(observe(opened_run(project, cfg, experiment_id=name)))
     ds = dataset_over(
@@ -257,7 +257,7 @@ def test_a_resume_whose_optimizer_restore_raises_fails_the_run(
 
     _trained(tmp_path, cfg, "out")
 
-    import tcip_mcp.pipelines.training.generic_trainer as trainer
+    import traitform_mcp.pipelines.training.generic_trainer as trainer
 
     def _refuse(
         model: nn.Module,
@@ -304,7 +304,7 @@ def test_a_cuda_resume_restores_the_rng_streams(
     The draws taken just after the trainer's restore equal the draws the captured states yield
     when set through the four RNG APIs directly, independent of the restore under test.
     """
-    import tcip_mcp.pipelines.training.generic_trainer as trainer
+    import traitform_mcp.pipelines.training.generic_trainer as trainer
 
     data = _classification_data(tmp_path)
     cfg = _cfg(tmp_path, data, [stage(-1)], 2, device="cuda")
@@ -341,7 +341,7 @@ def test_a_cuda_resume_restores_the_rng_streams(
 
 def test_seeded_loader_kwargs_reproducible_shuffle() -> None:
     """Two ``seeded_loader_kwargs`` generators built from one seed shuffle identically."""
-    from tcip_mcp.pipelines.training.generic_trainer import (
+    from traitform_mcp.pipelines.training.generic_trainer import (
         seeded_loader_kwargs,
     )
 
@@ -356,7 +356,7 @@ def test_loader_worker_init_fn_is_picklable() -> None:
     """The loader's ``worker_init_fn`` survives a pickle round trip."""
     import pickle
 
-    from tcip_mcp.pipelines.training.generic_trainer import (
+    from traitform_mcp.pipelines.training.generic_trainer import (
         seeded_loader_kwargs,
     )
 
@@ -373,8 +373,8 @@ def test_loader_worker_init_configures_gdal_cache_and_seeds(
     torch gave that worker (``torch.initial_seed`` inside it, set here as torch sets it), modulo
     2**32.
     """
-    from tcip_mcp.pipelines import raster_source
-    from tcip_mcp.pipelines.training.generic_trainer import (
+    from traitform_mcp.pipelines import raster_source
+    from traitform_mcp.pipelines.training.generic_trainer import (
         seeded_loader_kwargs,
     )
 

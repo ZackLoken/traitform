@@ -17,14 +17,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import tcip_store
-from tcip_mcp.dataset_layout import (
-    dataset_identity_path,
-    image_dir,
-    read_dataset_identity,
-)
-from tcip_mcp.identity import actor
-from tcip_mcp.tools.project_tools import read_datasets, register_dataset
+import traitform_store
 from tests._audit_fixtures import audit_rows, refuse_audit_appends
 from tests._mapping_fixtures import COUNT_CROP, CROP
 from tests._producer_fixtures import (
@@ -36,6 +29,13 @@ from tests._web_fixtures import new_project
 from tests.test_a_refused_record_reads_as_its_readers_sentence import (
     _rewritten,
 )
+from traitform_mcp.dataset_layout import (
+    dataset_identity_path,
+    image_dir,
+    read_dataset_identity,
+)
+from traitform_mcp.identity import actor
+from traitform_mcp.tools.project_tools import read_datasets, register_dataset
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -44,7 +44,7 @@ if TYPE_CHECKING:
     from fastapi.testclient import TestClient
     from starlette.testclient import httpx
 
-    from tcip_web.state import OpenProject
+    from traitform_web.state import OpenProject
 
 REGISTER = "/api/dataset/register"
 IDENTITY = "/api/dataset/identity"
@@ -92,7 +92,7 @@ def _identity(client: TestClient, root: Path) -> dict:
 def _written(project: Path, root: Path) -> dict[str, object]:
     """Return what a registration of ``root`` in ``project`` writes: its document and registry."""
     return {
-        "identity": tcip_store.read_blob_versioned(
+        "identity": traitform_store.read_blob_versioned(
             dataset_identity_path(root), default=None
         ).value,
         "registry": read_datasets(project),
@@ -299,7 +299,7 @@ def test_a_registration_whose_audit_line_is_lost_answers_409_committed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The identity is written; the answer says the change committed with its line unwritten."""
-    from tcip_web.routes.audit_gap import AuditGapRefusal
+    from traitform_web.routes.audit_gap import AuditGapRefusal
 
     root = _imaged(opened_project / "ds")
     refuse_audit_appends(monkeypatch)
@@ -383,7 +383,7 @@ def test_the_identity_read_answers_an_unregistered_root_with_the_crop_vocabulary
     opened_client: TestClient, opened_project: Path
 ) -> None:
     """A root holding no identity document reads unregistered, beside every crop crops.yml names."""
-    from tcip_mcp.traits import registered_crops
+    from traitform_mcp.traits import registered_crops
 
     root = _imaged(opened_project / "ds")
 
@@ -419,8 +419,8 @@ def _mapped(project: Path) -> tuple[Path, str]:
 
     A second root, mapped under ``east`` against the same plant registry, stands beside it.
     """
-    from tcip_mcp.tools.phenology_tools import build_plant_mapping
     from tests._mapping_fixtures import geolocated_captures, map_captures
+    from traitform_mcp.tools.phenology_tools import build_plant_mapping
 
     root = project / "ds"
     map_captures(project, root, [DATE])
@@ -477,19 +477,19 @@ def test_a_mapping_or_registry_that_will_not_read_is_listed_with_its_refusal(
     ``east``'s record is damaged, so it is listed apart by name; the registry both name is
     rewritten so its model refuses it, so ``valley`` carries that refusal; the read answers.
     """
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from tests._record_damage_fixtures import UNDECODABLE, damage_record
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         load_registry,
         plant_mapping_key,
         plant_registry_key,
     )
-    from tests._record_damage_fixtures import UNDECODABLE, damage_record
 
     root, _dataset_id = _mapped(opened_project)
     damage_record(plant_mapping_key(opened_project, "east"), UNDECODABLE)
     key = plant_registry_key(opened_project, "reg")
-    record = tcip_store.read(key)
+    record = traitform_store.read(key)
     assert isinstance(record, dict), record
-    tcip_store.replace(key, {**record, "crop": 5})
+    traitform_store.replace(key, {**record, "crop": 5})
     with pytest.raises(ValueError) as registry_refusal:
         load_registry(opened_project, "reg")
 
@@ -514,10 +514,10 @@ def test_a_registry_whose_bytes_will_not_decode_stands_as_its_mappings_refusal(
     opened_client: TestClient, opened_project: Path
 ) -> None:
     """The registry's stored bytes are damaged; the read answers, ``valley`` carrying why."""
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from tests._record_damage_fixtures import made_undecodable
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         plant_registry_key,
     )
-    from tests._record_damage_fixtures import made_undecodable
 
     root, _dataset_id = _mapped(opened_project)
     refusal = made_undecodable(plant_registry_key(opened_project, "reg"))

@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 import anyio
 import pytest
 
-from tcip_mcp import agent_identity
+from traitform_mcp import agent_identity
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -34,7 +34,7 @@ def test_no_identity_until_a_handshake_and_every_projection_says_so() -> None:
 def test_a_handshake_mints_a_session_and_carries_the_declaration(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.delenv("TCIP_TERMINAL_SESSION", raising=False)
+    monkeypatch.delenv("TRAITFORM_TERMINAL_SESSION", raising=False)
 
     identity = agent_identity.begin("claude-code", "2.1.238")
 
@@ -44,9 +44,9 @@ def test_a_handshake_mints_a_session_and_carries_the_declaration(
     assert session.startswith("mcp_") and len(session) == len("mcp_") + 16
     assert identity.terminal_session is None
     assert agent_identity.http_headers() == {
-        "X-TCIP-Agent-Client-Name": "claude-code",
-        "X-TCIP-Agent-Client-Version": "2.1.238",
-        "X-TCIP-Agent-Session": session,
+        "Traitform-Agent-Client-Name": "claude-code",
+        "Traitform-Agent-Client-Version": "2.1.238",
+        "Traitform-Agent-Session": session,
     }
 
 
@@ -83,20 +83,21 @@ def test_the_identity_fields_are_declared_once_and_carry_no_harness_export(
 def test_the_terminal_session_is_read_from_the_environment_as_declared(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("TCIP_TERMINAL_SESSION", "term_xyz")
+    monkeypatch.setenv("TRAITFORM_TERMINAL_SESSION", "term_xyz")
 
     identity = agent_identity.begin("codex-mcp-client", "0.147.0")
 
     assert identity.terminal_session == "term_xyz"
     assert (
-        agent_identity.http_headers()["X-TCIP-Terminal-Session"] == "term_xyz"
+        agent_identity.http_headers()["Traitform-Terminal-Session"]
+        == "term_xyz"
     )
 
 
 def test_an_empty_terminal_session_variable_counts_as_none(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("TCIP_TERMINAL_SESSION", "")
+    monkeypatch.setenv("TRAITFORM_TERMINAL_SESSION", "")
 
     assert (
         agent_identity.begin("codex-mcp-client", "0.147.0").terminal_session
@@ -109,7 +110,7 @@ def test_the_first_handshake_of_a_run_holds_for_the_run(
 ) -> None:
     first = agent_identity.begin("claude-code", "2.1.238")
 
-    with caplog.at_level("WARNING", logger="tcip_mcp.agent_identity"):
+    with caplog.at_level("WARNING", logger="traitform_mcp.agent_identity"):
         second = agent_identity.begin("codex-mcp-client", "0.147.0")
 
     assert second is first
@@ -134,7 +135,7 @@ def test_the_fields_a_request_declared_are_read_through_the_same_header_map() ->
     )
     assert (
         agent_identity.identity_from_headers(
-            {"X-TCIP-Agent-Session": ""}
+            {"Traitform-Agent-Session": ""}
         ).agent_session
         is None
     )
@@ -159,10 +160,10 @@ def test_a_caller_cannot_hand_an_audit_line_another_identity(
     ``record_event_or_raise(..., agent_session=...)`` records the handshake's session and client
     name, not the caller's.
     """
-    import tcip_mcp.audit as audit_module
+    import traitform_mcp.audit as audit_module
     from tests._audit_fixtures import audit_rows
 
-    monkeypatch.delenv("TCIP_TERMINAL_SESSION", raising=False)
+    monkeypatch.delenv("TRAITFORM_TERMINAL_SESSION", raising=False)
     identity = agent_identity.begin("claude-code", "2.1.238")
 
     audit_module.record_event_or_raise(
@@ -182,7 +183,7 @@ def test_a_caller_cannot_hand_an_audit_line_another_identity(
 def test_a_declared_name_travels_as_an_ascii_header_and_comes_back_whole(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("TCIP_TERMINAL_SESSION", "term with space")
+    monkeypatch.setenv("TRAITFORM_TERMINAL_SESSION", "term with space")
     identity = agent_identity.begin("harnèss/β", "1.0 (dev)")
 
     headers = agent_identity.http_headers()
@@ -207,7 +208,7 @@ def test_a_caller_cannot_supply_an_identity_key_the_handshake_left_absent(
     With no handshake a forged ``agent_session`` is not recorded, and after a handshake with no
     terminal session in the environment a forged ``terminal_session`` is not recorded either.
     """
-    import tcip_mcp.audit as audit_module
+    import traitform_mcp.audit as audit_module
     from tests._audit_fixtures import audit_rows
 
     audit_module.record_event_or_raise(
@@ -216,7 +217,7 @@ def test_a_caller_cannot_supply_an_identity_key_the_handshake_left_absent(
     (row,) = audit_rows(tmp_path, "no_handshake")
     assert "agent_session" not in row
 
-    monkeypatch.delenv("TCIP_TERMINAL_SESSION", raising=False)
+    monkeypatch.delenv("TRAITFORM_TERMINAL_SESSION", raising=False)
     agent_identity.begin("codex-mcp-client", "0.147.0")
     audit_module.record_event_or_raise(
         "codex_session",

@@ -14,8 +14,8 @@ from tests._chain_fixtures import BESPOKE_CLASSIFIER, FRAME_STATISTICS
 
 torch = pytest.importorskip("torch")
 
-from tcip_mcp.pipelines.eval_output import prediction  # noqa: E402
-from tcip_mcp.pipelines.model_build import CONFIG_KEY, STATE_DICT_KEY  # noqa: E402
+from traitform_mcp.pipelines.eval_output import prediction  # noqa: E402
+from traitform_mcp.pipelines.model_build import CONFIG_KEY, STATE_DICT_KEY  # noqa: E402
 
 torchvision = pytest.importorskip("torchvision")
 
@@ -92,14 +92,14 @@ class TestFullClassificationPipeline:
         assert dataset.num_samples == 12
 
         # --- Step 4: A run the launcher's producer opens, trained 2 epochs by the child ---
-        from tcip_mcp.experiments import (
+        from tests._chain_fixtures import training_config
+        from tests._verified_checkpoint_fixtures import worker_run
+        from traitform_mcp.experiments import (
             METRICS_FILE,
             epoch_rows,
             observe,
             read_rows,
         )
-        from tests._chain_fixtures import training_config
-        from tests._verified_checkpoint_fixtures import worker_run
 
         config = training_config(
             tmp_path,
@@ -139,8 +139,8 @@ class TestFullClassificationPipeline:
         )
 
         # --- Step 5: Load the checkpoint its completion registered, and run inference ---
-        from tcip_mcp.model_registry import load_registered_checkpoint
-        from tcip_mcp.pipelines.execution import Stated, prepare
+        from traitform_mcp.model_registry import load_registered_checkpoint
+        from traitform_mcp.pipelines.execution import Stated, prepare
 
         assert observation.checkpoint is not None
         checkpoint = load_registered_checkpoint(
@@ -164,9 +164,9 @@ class TestFullClassificationPipeline:
 # ---------------------------------------------------------------------------
 
 SAMPLE_PROJECT = Path(
-    os.environ.get("TCIP_SAMPLE_PROJECT", str(REPO_ROOT / "data"))
+    os.environ.get("TRAITFORM_SAMPLE_PROJECT", str(REPO_ROOT / "data"))
 )
-"""A real dataset to run the detection pipeline against: TCIP_SAMPLE_PROJECT names a project
+"""A real dataset to run the detection pipeline against: TRAITFORM_SAMPLE_PROJECT names a project
 root holding subjects.json, images/<date>/ and their label documents; defaults to an in-repo
 <repo>/data sample. The tests below skip when neither is present."""
 
@@ -175,8 +175,8 @@ def _sample_date() -> str | None:
     """Return a capture date under SAMPLE_PROJECT holding images and bud annotations, or None."""
     if not (SAMPLE_PROJECT / "subjects.json").is_file():
         return None
-    from tcip_annotation import json_io
-    from tcip_mcp.dataset_layout import capture_label_keys, list_dates
+    from traitform_annotation import json_io
+    from traitform_mcp.dataset_layout import capture_label_keys, list_dates
 
     for date in list_dates(SAMPLE_PROJECT):
         for key in capture_label_keys(SAMPLE_PROJECT, date):
@@ -190,15 +190,15 @@ def _sample_date() -> str | None:
 
 @pytest.mark.skipif(
     _sample_date() is None,
-    reason="No nested-schema sample project (set TCIP_SAMPLE_PROJECT to a converted dataset)",
+    reason="No nested-schema sample project (set TRAITFORM_SAMPLE_PROJECT to a converted dataset)",
 )
 class TestDetectionPipelineRealData:
     """Tests of the detection pipeline, build to train to infer, over real bud images."""
 
     def test_build_train_infer(self, tmp_path: Path) -> None:
-        from tcip_mcp.dataset_layout import image_dir
         from tests._chain_fixtures import detector_values
         from tests._verified_checkpoint_fixtures import built_detector
+        from traitform_mcp.dataset_layout import image_dir
 
         # --- Step 1: A bespoke detection model_source at the real images' larger input sizes ---
         model_source = built_detector()
@@ -231,9 +231,9 @@ class TestDetectionPipelineRealData:
         )
 
         # --- Step 3: A run the launcher's producer opens over the date, trained 1 epoch ---
-        from tcip_mcp.experiments import observe
         from tests._chain_fixtures import training_config
         from tests._verified_checkpoint_fixtures import worker_run
+        from traitform_mcp.experiments import observe
 
         config = training_config(
             tmp_path,
@@ -262,8 +262,8 @@ class TestDetectionPipelineRealData:
         )
 
         # --- Step 4: Load the checkpoint its completion registered, and run inference ---
-        from tcip_mcp.model_registry import load_registered_checkpoint
-        from tcip_mcp.pipelines.execution import Stated, prepare
+        from traitform_mcp.model_registry import load_registered_checkpoint
+        from traitform_mcp.pipelines.execution import Stated, prepare
 
         assert observation.checkpoint is not None
         checkpoint = load_registered_checkpoint(

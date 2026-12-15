@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 from fastapi.routing import APIRoute
 
-from tcip_web.trust_boundary import STATE_CHANGING_METHODS
+from traitform_web.trust_boundary import STATE_CHANGING_METHODS
 
 if TYPE_CHECKING:
     from types import ModuleType

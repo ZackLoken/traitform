@@ -47,7 +47,9 @@ def test_a_prediction_off_the_stored_grid_is_put_on_it_before_scoring() -> (
     None
 ):
     """``records_from_detector`` quantizes a raw prediction to the stored label grid."""
-    from tcip_mcp.pipelines.training.evaluation import records_from_detector
+    from traitform_mcp.pipelines.training.evaluation import (
+        records_from_detector,
+    )
 
     target, output = _detector_pass([ON_GRID_BOX], [SUB_QUANTUM_BOX])
     record = records_from_detector(
@@ -64,7 +66,9 @@ def test_a_prediction_off_the_stored_grid_is_put_on_it_before_scoring() -> (
 
 def test_ground_truth_already_on_the_stored_grid_is_unchanged() -> None:
     """Ground truth already on the stored grid leaves ``records_from_detector`` unchanged."""
-    from tcip_mcp.pipelines.training.evaluation import records_from_detector
+    from traitform_mcp.pipelines.training.evaluation import (
+        records_from_detector,
+    )
 
     target, output = _detector_pass([ON_GRID_BOX], [])
     record = records_from_detector(
@@ -84,8 +88,10 @@ def test_an_annotation_prediction_off_the_stored_grid_is_put_on_it_before_scorin
     None
 ):
     """``records_from_annotation`` puts both sides of a match on the stored label grid."""
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp.pipelines.training.evaluation import records_from_annotation
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.pipelines.training.evaluation import (
+        records_from_annotation,
+    )
 
     gt = [Annotation(subject="target", geometry=BBox(*ON_GRID_BOX))]
     preds = [
@@ -105,8 +111,8 @@ def test_an_annotation_prediction_off_the_stored_grid_is_put_on_it_before_scorin
 
 def test_the_grid_is_the_one_the_label_writer_owns() -> None:
     """The scorer's box conversion is the label writer's own."""
-    from tcip_annotation import json_io
-    from tcip_mcp.pipelines.training import evaluation
+    from traitform_annotation import json_io
+    from traitform_mcp.pipelines.training import evaluation
 
     assert evaluation.xywh is json_io.xywh
     assert not hasattr(evaluation, "_xyxy_to_xywh")
@@ -116,14 +122,18 @@ def test_scoring_labels_read_back_from_disk_is_unaffected_by_the_shared_grid(
     tmp_path: Path,
 ) -> None:
     """Stored labels scored against predictions reproducing them match exactly."""
-    from tcip_annotation import json_io
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir, label_key
-    from tcip_mcp.pipelines.training.evaluation import (
+    from tests._producer_fixtures import label_image
+    from traitform_annotation import json_io
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.dataset_layout import (
+        UNDATED_BUCKET,
+        image_dir,
+        label_key,
+    )
+    from traitform_mcp.pipelines.training.evaluation import (
         detection_metrics,
         records_from_annotation,
     )
-    from tests._producer_fixtures import label_image
 
     label = label_key(tmp_path, UNDATED_BUCKET, "image_one")
     label_image(

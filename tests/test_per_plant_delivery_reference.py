@@ -16,18 +16,18 @@ import pytest
 
 pytest.importorskip("torch")
 
-from tcip_mcp.traits import (  # noqa: E402
+from tests import _trait_fixtures as fx, csv_rows  # noqa: E402
+from tests._mapping_fixtures import COUNT_CROP  # noqa: E402
+from traitform_mcp.traits import (  # noqa: E402
     PER_PLANT_COUNT_AGGREGATE,
     PER_PLANT_ORDINAL_AGGREGATE,
     PER_PLANT_REGRESSION_AGGREGATE,
 )
-from tests import _trait_fixtures as fx, csv_rows  # noqa: E402
-from tests._mapping_fixtures import COUNT_CROP  # noqa: E402
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from tcip_mcp.buckets import Bucket
+    from traitform_mcp.buckets import Bucket
 
 IMAGES = {"PLANT_A": 5, "PLANT_B": 4, "PLANT_C": 1}
 """The captures taken at each plant's place, and so the per-image values each plant takes."""
@@ -168,15 +168,15 @@ def _delivered(
     carries, so the per-image values reach the plant they were worked for only through the
     delivery's own attribution of that image.
     """
-    from tcip_mcp.buckets import by_recorded_date
-    from tcip_mcp.pipelines.postprocessing.aggregation import (
+    from tests._chain_fixtures import DATE, acknowledged
+    from traitform_mcp.buckets import by_recorded_date
+    from traitform_mcp.pipelines.postprocessing.aggregation import (
         deliver_per_plant_aggregate,
     )
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         plant_mapping_disclosure,
     )
-    from tcip_mcp.tools.delivery_tools import ImageObservation
-    from tests._chain_fixtures import DATE, acknowledged
+    from traitform_mcp.tools.delivery_tools import ImageObservation
 
     _trait, phenotype, kind, key, values, _want = CASES[aggregation]
     stems = _stems_by_plant()

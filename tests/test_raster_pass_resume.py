@@ -17,15 +17,17 @@ import pytest
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from tcip_mcp.pipelines.execution import Stated
-    from tcip_mcp.pipelines.raster_source import RasterSource, SourceHeader
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_mcp.pipelines.raster_source import (
+        RasterSource,
+        SourceHeader,
+    )
 
 torch = pytest.importorskip("torch")
 
 pytest.importorskip("torchvision")
 
-import tcip_store  # noqa: E402
-from tcip_mcp.pipelines.execution import EXECUTION_RECORD, MaskCut  # noqa: E402
+import traitform_store  # noqa: E402
 from tests._mapping_fixtures import COUNT_CROP  # noqa: E402
 from tests._producer_fixtures import register_dataset_at  # noqa: E402
 from tests._training_values import MASK_CUT  # noqa: E402
@@ -35,6 +37,7 @@ from tests.test_orthomosaic_tools import (  # noqa: E402
     _raster,
     _write_geo_raster,
 )
+from traitform_mcp.pipelines.execution import EXECUTION_RECORD, MaskCut  # noqa: E402
 
 
 def _instance_seg_checkpoint(tmp_path: Path) -> str:
@@ -87,9 +90,9 @@ def _run(
     mask_cut: MaskCut | None = None,
     **kwargs: str | int | bool | Stated | None,
 ) -> dict:
-    from tcip_mcp.pipelines.execution import Stated
-    from tcip_mcp.tools.inference_tools import run_inference
     from tests._verified_checkpoint_fixtures import SAMPLE_CROSS_TILE_NMS
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_mcp.tools.inference_tools import run_inference
 
     call_kwargs = {
         "raster_path": str(raster_path),
@@ -113,8 +116,8 @@ def _run(
 
 def _progress(project: Path, raster_path: Path, bucket: str) -> list[str]:
     """Return the segments of every progress record a pass toward ``bucket`` left in ``project``."""
-    from tcip_mcp.dataset_layout import image_capture
-    from tcip_mcp.tools.inference_tools import _progress_keys
+    from traitform_mcp.dataset_layout import image_capture
+    from traitform_mcp.tools.inference_tools import _progress_keys
 
     root, _capture = image_capture(raster_path)
     assert root is not None
@@ -124,23 +127,23 @@ def _progress(project: Path, raster_path: Path, bucket: str) -> list[str]:
 
 
 def _published(raster_path: Path, bucket: str) -> bool:
-    from tcip_mcp.dataset_layout import bucket_key, image_capture
+    from traitform_mcp.dataset_layout import bucket_key, image_capture
 
     root, _capture = image_capture(raster_path)
     assert root is not None
-    return tcip_store.exists(bucket_key(root, bucket))
+    return traitform_store.exists(bucket_key(root, bucket))
 
 
 def _interrupt_after_one_batch(monkeypatch: pytest.MonkeyPatch) -> None:
     """Make the store's replace raise on the second raster-pass batch record it is handed."""
-    real_replace = tcip_store.replace
+    real_replace = traitform_store.replace
     seen = {"batches": 0}
 
     def _flaky_replace(
-        key: tcip_store.Key,
+        key: traitform_store.Key,
         value: JsonValue,
-        **kw: tcip_store.Version | None,
-    ) -> tcip_store.Version:
+        **kw: traitform_store.Version | None,
+    ) -> traitform_store.Version:
         if key.store == "raster_pass_progress" and key.parts[-1].startswith(
             "batch-"
         ):
@@ -149,7 +152,7 @@ def _interrupt_after_one_batch(monkeypatch: pytest.MonkeyPatch) -> None:
                 raise RuntimeError("simulated crash mid-pass")
         return real_replace(key, value, **kw)
 
-    monkeypatch.setattr(tcip_store, "replace", _flaky_replace)
+    monkeypatch.setattr(traitform_store, "replace", _flaky_replace)
 
 
 def _interrupted(
@@ -168,14 +171,14 @@ def _interrupted(
 
 def _document(raster_path: Path, bucket: str) -> dict:
     """Return the stored document of ``raster_path``'s stem in the bucket ``bucket``."""
-    from tcip_mcp.buckets import read_bucket
-    from tcip_mcp.dataset_layout import image_capture
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.dataset_layout import image_capture
 
     root, _capture = image_capture(raster_path)
     assert root is not None
     key = read_bucket(root, bucket).document_key(raster_path.stem)
     assert key is not None
-    return tcip_store.read(key)
+    return traitform_store.read(key)
 
 
 def _as_produced(raster_path: Path, bucket: str) -> list[tuple]:
@@ -186,9 +189,9 @@ def _as_produced(raster_path: Path, bucket: str) -> list[tuple]:
 
 
 def test_resume_refuses_with_images_dir(tmp_path: Path) -> None:
-    from tcip_mcp.dataset_layout import image_root
-    from tcip_mcp.pipelines.execution import Stated
-    from tcip_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.dataset_layout import image_root
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_mcp.tools.inference_tools import run_inference
 
     images_dir = image_root(tmp_path)
     images_dir.mkdir()
@@ -326,7 +329,9 @@ def test_a_resumed_pass_reads_its_rows_back_as_the_detections_a_fresh_pass_recor
     tiles, each the same record a pass result's detection is, and the resumed pass's detections
     equal the fresh pass's.
     """
-    from tcip_mcp.pipelines.inference.generic_predictor import GenericPredictor
+    from traitform_mcp.pipelines.inference.generic_predictor import (
+        GenericPredictor,
+    )
 
     ckpt, raster_path = _setup(tmp_path)
     interrupted = "interrupted/2026-01-01"
@@ -393,7 +398,7 @@ def test_a_published_bucket_whose_progress_clear_failed_refuses_every_later_pass
     a resume refuses with an error saying ``already``, and the bucket's document stays as
     published.
     """
-    import tcip_mcp.tools.inference_tools as itools
+    import traitform_mcp.tools.inference_tools as itools
 
     ckpt, raster_path = _setup(tmp_path)
     bucket = "preds/2026-01-01"
@@ -445,15 +450,15 @@ def test_resume_refuses_when_the_recorded_identity_carries_an_extra_top_level_ke
 
     The refusal names the extra key, ``future_field``.
     """
-    from tcip_mcp.tools.inference_tools import _progress_key
+    from traitform_mcp.tools.inference_tools import _progress_key
 
     ckpt, raster_path = _setup(tmp_path)
     bucket = "preds/2026-01-01"
     _interrupted(tmp_path, monkeypatch, bucket, ckpt, raster_path)
     identity_key = _progress_key(tmp_path, tmp_path / "ds", bucket, "identity")
-    body = dict(tcip_store.read(identity_key))
+    body = dict(traitform_store.read(identity_key))
     body["future_field"] = "a value this reader does not expect"
-    with tcip_store.transaction(identity_key) as txn:
+    with traitform_store.transaction(identity_key) as txn:
         txn.write(identity_key, body)
 
     result = _run(tmp_path, ckpt, raster_path, bucket, resume=True)
@@ -469,7 +474,7 @@ def test_content_identity_failure_after_open_refuses_naming_the_raster(
     A raster that opens cleanly but fails partway through the sampling read refuses as a returned
     ``{"error": ...}`` naming the raster, and no bucket is published.
     """
-    import tcip_mcp.pipelines.raster_source as raster_source_module
+    import traitform_mcp.pipelines.raster_source as raster_source_module
 
     ckpt, raster_path = _setup(tmp_path)
     real_open = raster_source_module.SourceHeader.open
@@ -501,15 +506,15 @@ def test_an_interrupted_pass_under_an_assessment_resumes_under_that_assessment(
     execution record, reproducing the detections an uninterrupted pass makes, and a resume naming
     another assessment refuses.
     """
-    from tcip_mcp.buckets import read_bucket
-    from tcip_mcp.pipelines.execution import Stated
-    from tcip_mcp.tools.inference_tools import run_inference
     from tests import _trait_fixtures as fx
     from tests.test_block_calibration import (
         TILE as BLOCK_TILE,
         _assess,
         _attested,
     )
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_mcp.tools.inference_tools import run_inference
 
     fx.seed_confirmed_count(tmp_path, measured_subject="bud")
     exp = _attested(tmp_path)

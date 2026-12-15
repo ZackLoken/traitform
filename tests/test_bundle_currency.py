@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 import pytest
 from fastapi.testclient import TestClient
 
-import tcip_web.app as web_app
+import traitform_web.app as web_app
 
 if TYPE_CHECKING:
     from pathlib import Path

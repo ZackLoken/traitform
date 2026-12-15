@@ -13,7 +13,6 @@ import numpy as np
 import pytest
 import tifffile
 
-from tcip_mcp.pipelines.image_utils import resolve_image_path
 from tests._producer_fixtures import (  # noqa: E402
     GroupedDataset,
     dataset_over,
@@ -24,12 +23,13 @@ from tests._producer_fixtures import (  # noqa: E402
     write_stray,
 )
 from tests._training_values import IOU_THRESHOLD, drawn_split  # noqa: E402
+from traitform_mcp.pipelines.image_utils import resolve_image_path
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
 
-    from tcip_mcp.workspace import BoundProject
-    from tcip_web.state import OpenProject
+    from traitform_mcp.workspace import BoundProject
+    from traitform_web.state import OpenProject
 
 
 @pytest.fixture
@@ -49,7 +49,7 @@ def test_a_group_is_named_by_its_manifest_wherever_a_name_is_read(
     ``logical_image_name`` answers a grouped capture with its own manifest filename, the file a
     name store holds it by, not one of its sibling band files.
     """
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_mcp.pipelines.image_utils import (
         list_logical_images,
         logical_image_name,
     )
@@ -91,8 +91,8 @@ def test_detection_dataset_trains_on_a_grouped_capture(
 def test_the_channel_probe_derives_2_for_the_grouped_sample(
     grouped_dataset: GroupedDataset,
 ) -> None:
-    from tcip_mcp.pipelines.data.datasets import _band_count
     from tests._producer_fixtures import samples_over
+    from traitform_mcp.pipelines.data.datasets import _band_count
 
     samples = samples_over(
         str(grouped_dataset.images_dir),
@@ -106,11 +106,15 @@ def test_the_channel_probe_raises_on_a_stale_manifest_instead_of_silently_defaul
     tmp_path: Path,
 ) -> None:
     """The channel probe raises ``BandGroupIncompleteError`` on a stale manifest, not a default."""
-    from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_root, label_key
-    from tcip_mcp.pipelines.data.datasets import _band_count
-    from tcip_mcp.pipelines.data.selection import Sample, WholeSource
-    from tcip_mcp.pipelines.image_utils import BandGroupIncompleteError
     from tests._producer_fixtures import write_band_group
+    from traitform_mcp.dataset_layout import (
+        UNDATED_BUCKET,
+        image_root,
+        label_key,
+    )
+    from traitform_mcp.pipelines.data.datasets import _band_count
+    from traitform_mcp.pipelines.data.selection import Sample, WholeSource
+    from traitform_mcp.pipelines.image_utils import BandGroupIncompleteError
 
     images_dir = image_root(tmp_path)
     images_dir.mkdir()
@@ -144,7 +148,7 @@ def test_the_channel_probe_raises_on_a_stale_manifest_instead_of_silently_defaul
 def test_image_path_dimensions_of_a_grouped_capture_path(
     grouped_dataset: GroupedDataset,
 ) -> None:
-    from tcip_mcp.pipelines.image_utils import image_path_dimensions
+    from traitform_mcp.pipelines.image_utils import image_path_dimensions
 
     assert image_path_dimensions(str(grouped_dataset.manifest)) == (16, 16)
 
@@ -152,7 +156,7 @@ def test_image_path_dimensions_of_a_grouped_capture_path(
 def test_focus_annotate_lands_on_the_grouped_capture_by_manifest_name(
     grouped_dataset: GroupedDataset, bound: BoundProject
 ) -> None:
-    from tcip_mcp.tools.gui_tools import focus_human_attention
+    from traitform_mcp.tools.gui_tools import focus_human_attention
 
     res = focus_human_attention(
         bound, str(grouped_dataset.root), "bud", "2026-04-01"
@@ -170,9 +174,9 @@ def test_focus_annotate_lands_on_the_grouped_capture_by_manifest_name(
 def test_display_read_composites_a_group_into_rgb_pixels(
     grouped_dataset: GroupedDataset,
 ) -> None:
-    from tcip_mcp.pipelines.image_utils import resolve_image_path
-    from tcip_mcp.pipelines.raster_source import SourceHeader
-    from tcip_mcp.tools.vision_tools import _display_of
+    from traitform_mcp.pipelines.image_utils import resolve_image_path
+    from traitform_mcp.pipelines.raster_source import SourceHeader
+    from traitform_mcp.tools.vision_tools import _display_of
 
     read = _display_of(
         SourceHeader(resolve_image_path(grouped_dataset.manifest))
@@ -192,8 +196,8 @@ def test_display_read_of_a_plain_photo_is_the_files_own_pixels(
     """
     from PIL import Image
 
-    from tcip_mcp.pipelines.raster_source import SourceHeader
-    from tcip_mcp.tools.vision_tools import _display_of
+    from traitform_mcp.pipelines.raster_source import SourceHeader
+    from traitform_mcp.tools.vision_tools import _display_of
 
     plain = grouped_dataset.plain
     read = _display_of(SourceHeader(plain))
@@ -210,9 +214,9 @@ def test_display_read_of_a_plain_3band_rgb_geotiff_keeps_its_true_colors(
     ``_display_of`` over a 3-band RGB .tif with two ramped channels returns the written array
     unchanged.
     """
-    from tcip_mcp.dataset_layout import image_root
-    from tcip_mcp.pipelines.raster_source import SourceHeader
-    from tcip_mcp.tools.vision_tools import _display_of
+    from traitform_mcp.dataset_layout import image_root
+    from traitform_mcp.pipelines.raster_source import SourceHeader
+    from traitform_mcp.tools.vision_tools import _display_of
 
     d = image_root(tmp_path)
     d.mkdir()
@@ -232,9 +236,9 @@ def test_display_read_still_stretches_a_genuinely_multiband_geotiff(
     tmp_path: Path,
 ) -> None:
     """A six-band GeoTIFF's display read is three uint8 bands spanning 0 to 255."""
-    from tcip_mcp.dataset_layout import image_root
-    from tcip_mcp.pipelines.raster_source import SourceHeader
-    from tcip_mcp.tools.vision_tools import _display_of
+    from traitform_mcp.dataset_layout import image_root
+    from traitform_mcp.pipelines.raster_source import SourceHeader
+    from traitform_mcp.tools.vision_tools import _display_of
 
     d = image_root(tmp_path)
     d.mkdir()
@@ -260,7 +264,7 @@ def test_display_read_still_stretches_a_genuinely_multiband_geotiff(
 def test_visualize_annotations_on_a_grouped_capture(
     tmp_path: Path, grouped_dataset: GroupedDataset
 ) -> None:
-    from tcip_mcp.tools.vision_tools import AnnotationsRender, visualize
+    from traitform_mcp.tools.vision_tools import AnnotationsRender, visualize
 
     result = visualize(
         tmp_path,
@@ -281,7 +285,7 @@ def test_each_render_of_a_band_member_or_a_stray_file_answers_the_resolvers_sent
     A band member's sentence names its manifest; a file whose suffix names no image is answered
     the same way, as naming no logical image.
     """
-    from tcip_mcp.tools.vision_tools import (
+    from traitform_mcp.tools.vision_tools import (
         AnnotationsRender,
         ComparisonRender,
         PredictionsRender,
@@ -325,11 +329,11 @@ def test_each_image_door_answers_a_band_member_with_the_resolvers_sentence_and_s
     the sentence ``resolve_image_path`` raises for one band of the group and for a file whose
     suffix names no image, and each serves the group's manifest.
     """
-    from tcip_annotation.state import Annotation, BBox
     from tests._producer_fixtures import published_document
     from tests._server_calls import decoded_answer, results_through_handshake
     from tests._web_fixtures import bound_to
     from tests.test_canvas_liveview import _payload
+    from traitform_annotation.state import Annotation, BBox
 
     published_document(
         opened.root,
@@ -390,7 +394,7 @@ def test_each_image_door_answers_a_band_member_with_the_resolvers_sentence_and_s
 def test_viz_dataset_sample_folds_a_grouped_capture_into_one_entry(
     tmp_path: Path, grouped_dataset: GroupedDataset
 ) -> None:
-    from tcip_mcp.tools.vision_tools import DatasetRender, visualize
+    from traitform_mcp.tools.vision_tools import DatasetRender, visualize
 
     result = visualize(
         tmp_path,
@@ -413,11 +417,11 @@ def test_a_selection_records_a_grouped_capture_by_its_own_manifest_path(
     The recorded source is the ``.bandgroup`` manifest in the capture's image directory, and it
     resolves to a ``BandGroupRef`` whose band files exist.
     """
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp.pipelines.data.band_groups import BandGroupRef
-    from tcip_mcp.pipelines.data.selection import read_selection
-    from tcip_mcp.pipelines.image_utils import resolve_image_path
-    from tcip_mcp.tools.data_tools import draw_splits
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.pipelines.data.band_groups import BandGroupRef
+    from traitform_mcp.pipelines.data.selection import read_selection
+    from traitform_mcp.pipelines.image_utils import resolve_image_path
+    from traitform_mcp.tools.data_tools import draw_splits
 
     # The fixture's two groups (capture_001, plain_002) need two more to clear a draw's floor.
     for stem in ("plain_003", "plain_004"):
@@ -468,7 +472,7 @@ def test_scan_dataset_counts_a_grouped_capture_once_not_once_per_band_file(
     Its image census is built through ``list_logical_images``: a grouped capture is one logical
     image, its own manifest, never one entry per sibling band file.
     """
-    from tcip_mcp.tools.data_tools import _scan_dataset
+    from traitform_mcp.tools.data_tools import _scan_dataset
 
     scan = _scan_dataset(str(grouped_dataset.root))
     stems = {Path(p).stem for p in scan["images"]}

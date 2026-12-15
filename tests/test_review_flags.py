@@ -12,7 +12,14 @@ from typing import TYPE_CHECKING
 import pytest
 from pydantic import ValidationError
 
-from tcip_annotation.flags import (
+from tests._audit_fixtures import audit_rows
+from tests._producer_fixtures import (
+    image_label_key,
+    label_image,
+    staged_box,
+    write_image,
+)
+from traitform_annotation.flags import (
     FlagRequest,
     PointTarget,
     ProposalTarget,
@@ -21,20 +28,13 @@ from tcip_annotation.flags import (
     flags_record,
     read_flags,
 )
-from tcip_annotation.json_io import read_label_document
-from tcip_mcp.dataset_layout import Gestures, image_dir
-from tests._audit_fixtures import audit_rows
-from tests._producer_fixtures import (
-    image_label_key,
-    label_image,
-    staged_box,
-    write_image,
-)
+from traitform_annotation.json_io import read_label_document
+from traitform_mcp.dataset_layout import Gestures, image_dir
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
 
-    from tcip_annotation.flags import Flag
+    from traitform_annotation.flags import Flag
 
 DATE = "2026-02-11"
 WIDTH, HEIGHT = 100, 80
@@ -44,7 +44,7 @@ ON_BOX = PointTarget(point=INSIDE, subject="bud")
 
 
 def _flags(image: Path) -> list[Flag]:
-    import tcip_store as ts
+    import traitform_store as ts
 
     return read_flags(ts.read, flag_key(image_label_key(image)))
 
@@ -406,8 +406,8 @@ def test_doctor_names_a_flags_record_that_will_not_read_and_passes_one_that_does
     tmp_path: Path,
 ) -> None:
     """A flags record its model refuses is one warning: the flags record's place, once, and why."""
-    import tcip_store as ts
-    from tcip_mcp.tools.doctor_tools import _buckets, check_state
+    import traitform_store as ts
+    from traitform_mcp.tools.doctor_tools import _buckets, check_state
 
     image = write_image(image_dir(tmp_path, DATE) / "a.jpg", (WIDTH, HEIGHT))
     label_image(
@@ -433,7 +433,7 @@ def test_doctor_names_a_flags_record_that_will_not_read_and_passes_one_that_does
 def test_a_save_that_touches_no_flag_writes_no_flags_record(
     tmp_path: Path,
 ) -> None:
-    import tcip_store as ts
+    import traitform_store as ts
 
     image = write_image(image_dir(tmp_path, DATE) / "a.jpg", (WIDTH, HEIGHT))
     label_image(

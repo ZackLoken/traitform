@@ -15,12 +15,10 @@ import pytest
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from tcip_mcp.pipelines.training.run_registry import TrainRun
+    from traitform_mcp.pipelines.training.run_registry import TrainRun
 
 torch = pytest.importorskip("torch")
 
-from tcip_mcp.experiments import experiment_dir
-from tcip_mcp.pipelines.training.generic_trainer import train
 from tests._training_values import drawn_split, stage, stop_rule
 from tests.tiny_trainer_fixtures import (
     ALWAYS_DIVERGED_MODEL,
@@ -30,6 +28,8 @@ from tests.tiny_trainer_fixtures import (
     regressor_config,
     run_context,
 )
+from traitform_mcp.experiments import experiment_dir
+from traitform_mcp.pipelines.training.generic_trainer import train
 
 TRANSIENT_BUILDER = "tiny_trainer_fixtures:build_transiently_diverged_model"
 STEP_COUNTED_BUILDER = (
@@ -242,10 +242,10 @@ def test_launch_training_real_subprocess_reports_the_diverged_stop(
     intensities, launched through a real subprocess ends failed, naming the diverged stop.
     """
     pytest.importorskip("torchvision")
-    from tcip_mcp.tools.training_tools import RunLaunched, launch_training
     from tests._producer_fixtures import no_tensorboard
     from tests._verified_checkpoint_fixtures import run_to_end
     from tests.tiny_trainer_fixtures import write_regression_dataset
+    from traitform_mcp.tools.training_tools import RunLaunched, launch_training
 
     no_tensorboard(monkeypatch)
 

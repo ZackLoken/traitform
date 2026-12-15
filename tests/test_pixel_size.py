@@ -13,15 +13,17 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from tcip_mcp.pipelines.pixel_size import resolve_pixel_size as _resolve_header
-from tcip_mcp.pipelines.raster_source import SourceHeader
 from tests._geotiff_fixtures import (
     UTM_15N_EPSG as _UTM_15N_EPSG,
     write_geotiff as _write_shared_geotiff,
 )
+from traitform_mcp.pipelines.pixel_size import (
+    resolve_pixel_size as _resolve_header,
+)
+from traitform_mcp.pipelines.raster_source import SourceHeader
 
 if TYPE_CHECKING:
-    from tcip_mcp.pipelines.pixel_size import PixelSize
+    from traitform_mcp.pipelines.pixel_size import PixelSize
 
 
 def _write_geotiff(

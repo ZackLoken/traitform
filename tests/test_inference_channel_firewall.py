@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 if TYPE_CHECKING:
-    from tcip_mcp.pipelines.execution import MaskCut, Pass
+    from traitform_mcp.pipelines.execution import MaskCut, Pass
 
 torch = pytest.importorskip("torch")
 np = pytest.importorskip("numpy")
@@ -73,8 +73,8 @@ def test_a_source_with_no_coercion_is_refused_at_the_models_own_band_count(
     A five-band raster under a three-channel checkpoint refuses, naming the truncation it
     declines.
     """
-    from tcip_mcp.dataset_layout import image_root
     from tests._verified_checkpoint_fixtures import SAMPLE_OVERLAP
+    from traitform_mcp.dataset_layout import image_root
 
     images_dir = image_root(tmp_path)
     images_dir.mkdir()
@@ -94,8 +94,8 @@ def test_a_photographic_source_the_model_reads_is_predicted(
     tmp_path: Path,
 ) -> None:
     """An RGB capture under a one-channel checkpoint is predicted."""
-    from tcip_mcp.dataset_layout import image_root
-    from tcip_mcp.pipelines.derivations import band_normalization_stats
+    from traitform_mcp.dataset_layout import image_root
+    from traitform_mcp.pipelines.derivations import band_normalization_stats
 
     images_dir = image_root(tmp_path)
     images_dir.mkdir()

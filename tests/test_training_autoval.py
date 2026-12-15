@@ -15,9 +15,6 @@ import pytest
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tcip_annotation.state import Annotation, BBox  # noqa: E402
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir  # noqa: E402
-from tcip_mcp.pipelines.training.generic_trainer import train  # noqa: E402
 from tests._chain_fixtures import (  # noqa: E402
     BLOB_BUILDER,
     BUILT_DETECTOR,
@@ -31,12 +28,15 @@ from tests._producer_fixtures import (  # noqa: E402
 )
 from tests._training_values import drawn_split, stage, tiling_block  # noqa: E402
 from tests._verified_checkpoint_fixtures import partition_side as recorded_side  # noqa: E402
+from traitform_annotation.state import Annotation, BBox  # noqa: E402
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir  # noqa: E402
+from traitform_mcp.pipelines.training.generic_trainer import train  # noqa: E402
 
 if TYPE_CHECKING:
-    from tcip_mcp.pipelines.data.split_construction import Partition
-    from tcip_mcp.pipelines.raster_source import SourceHeader
-    from tcip_mcp.pipelines.schemas import Rect, SpatialManifest
-    from tcip_mcp.pipelines.training.envelope import TrainContext
+    from traitform_mcp.pipelines.data.split_construction import Partition
+    from traitform_mcp.pipelines.raster_source import SourceHeader
+    from traitform_mcp.pipelines.schemas import Rect, SpatialManifest
+    from traitform_mcp.pipelines.training.envelope import TrainContext
 
 IMG = 64
 
@@ -531,11 +531,11 @@ def _within_image_context(
 
     The run is opened by ``opened_run`` over a 4000x3000 single source.
     """
-    from tcip_mcp.experiments import observe_run
-    from tcip_mcp.pipelines.training.subprocess_worker import (
+    from tests._verified_checkpoint_fixtures import opened_run
+    from traitform_mcp.experiments import observe_run
+    from traitform_mcp.pipelines.training.subprocess_worker import (
         prepare_run_context,
     )
-    from tests._verified_checkpoint_fixtures import opened_run
 
     images_dir, stem = big_single_source(tmp_path / "ds", 4000, 3000)
     data_cfg = {
@@ -565,7 +565,7 @@ def test_a_bodys_loader_on_a_within_image_split_run_holds_only_train_region_tile
     A training body's loader over the run's one sample is that sample's train view: every tile
     it serves lies inside the train region the run recorded.
     """
-    from tcip_mcp.pipelines.raster_source import rect_contains_rect
+    from traitform_mcp.pipelines.raster_source import rect_contains_rect
 
     ctx, partition, _stem = _within_image_context(tmp_path)
     spatial = partition.spatial
@@ -650,7 +650,7 @@ def _probe_spy(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """
     from functools import cached_property
 
-    from tcip_mcp.pipelines import raster_source
+    from traitform_mcp.pipelines import raster_source
 
     probed: list[str] = []
     real_channels = raster_source.SourceHeader.channels.func
@@ -732,7 +732,7 @@ def test_one_preflight_reads_a_sources_header_once_for_its_sizes(
 
     The run is a single tiled source with val, holdout and calibration shares.
     """
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     images_dir, _stem = big_single_source(tmp_path / "ds", 4000, 3000)
     cfg = training_config(
@@ -781,8 +781,8 @@ def test_a_bound_run_records_the_width_it_read_its_sources_at(
     )
 
     assert resolved.num_channels == train_ds.expected_channels == 5
-    from tcip_mcp.pipelines.model_build import recorded_model_dims
-    from tcip_mcp.pipelines.schemas import train_config
+    from traitform_mcp.pipelines.model_build import recorded_model_dims
+    from traitform_mcp.pipelines.schemas import train_config
 
     spec = train_config(
         training_config(tmp_path, BUILT_DETECTOR, resolved.record())
@@ -814,7 +814,7 @@ def test_a_calibration_ratio_adds_a_disjoint_calibration_region(
     def _rects(region: list[Rect]) -> list[tuple[int, ...]]:
         return [tuple(r) for r in region]
 
-    from tcip_mcp.pipelines.raster_source import rects_overlap
+    from traitform_mcp.pipelines.raster_source import rects_overlap
 
     cal_rects = _rects(manifest.calibration_region)
     for other_region in (
@@ -834,14 +834,14 @@ def test_a_spatial_split_raises_on_unresolvable_extent(tmp_path: Path) -> None:
     admitted through ``admit_over`` and its block resolved through ``run_sizes`` and
     ``_with_lattice``; the same block over a document stating its frame draws a train region.
     """
-    from tcip_mcp.pipelines.data.split_construction import (
+    from tests._producer_fixtures import admit_over
+    from traitform_mcp.pipelines.data.split_construction import (
         _with_lattice,
         run_sizes,
         spatial_single_source_split,
         stated_shares,
     )
-    from tcip_mcp.pipelines.schemas import DataSpec
-    from tests._producer_fixtures import admit_over
+    from traitform_mcp.pipelines.schemas import DataSpec
 
     stated = DataSpec.model_validate(
         {
@@ -885,14 +885,14 @@ def test_single_tiled_source_raises_on_an_unreadable_label(
     The document is stored as a list, not an object; the run raises
     UnreadableLabelDocumentError and logs no training without validation.
     """
-    import tcip_store
-    from tcip_annotation.json_io import UnreadableLabelDocumentError
+    import traitform_store
     from tests._producer_fixtures import image_label_key
+    from traitform_annotation.json_io import UnreadableLabelDocumentError
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     _save_png(images_dir / "mosaic.png")
     # Not an object: unreadable, stored past the writer.
-    tcip_store.replace(image_label_key(images_dir / "mosaic.png"), [])
+    traitform_store.replace(image_label_key(images_dir / "mosaic.png"), [])
 
     data_cfg = {
         "images_dir": str(images_dir),

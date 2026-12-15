@@ -36,10 +36,10 @@ def _produced_bucket(tmp_path: Path, raster_path: Path) -> str:
 
     The raster's dataset ``ds`` is registered first, so the bucket records it.
     """
-    from tcip_mcp.tools.inference_tools import run_inference
     from tests._mapping_fixtures import COUNT_CROP
     from tests._producer_fixtures import register_dataset_at
     from tests.test_orthomosaic_tools import RASTER_PASS
+    from traitform_mcp.tools.inference_tools import run_inference
 
     register_dataset_at(tmp_path, tmp_path / "ds", crop=COUNT_CROP)
     result = run_inference(
@@ -55,7 +55,7 @@ def _produced_bucket(tmp_path: Path, raster_path: Path) -> str:
 
 
 def _delivered(tmp_path: Path, bucket: str, raster_path: Path) -> dict:
-    from tcip_mcp.tools.orthomosaic_tools import (
+    from traitform_mcp.tools.orthomosaic_tools import (
         deliver_orthomosaic_plant_counts,
     )
 
@@ -138,7 +138,7 @@ def test_the_raster_it_was_produced_on_passes_the_identity_check_and_meets_the_g
     The producer's own recorded identity admits the unchanged raster; with no assessment behind
     the bucket, the delivery refuses saying no assessment answers, naming no mismatch.
     """
-    from tcip_mcp.buckets import read_bucket
+    from traitform_mcp.buckets import read_bucket
 
     raster_path = _raster(tmp_path)
     _write_geo_raster(raster_path)

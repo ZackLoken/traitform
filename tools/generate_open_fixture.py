@@ -3,7 +3,7 @@
 In a scratch session (``tools/fixture_session.py``), a project created through
 ``tests._web_fixtures.named_project`` is opened through the picker's route; the route's answer
 (``opened``) and the envelope ``/ws/state`` then sends on connect
-(``tcip_web.app.state_snapshot_message``, ``envelope``) are written, with the select route's
+(``traitform_web.app.state_snapshot_message``, ``envelope``) are written, with the select route's
 answers for a capture of photographs (``raw``), a later capture of one photograph named as the
 first of those (``later``), a capture of one band group (``grouped``) and a
 capture whose one label document will not read (``troubled``) of datasets inside the project,
@@ -38,8 +38,8 @@ if TYPE_CHECKING:
     from fastapi.testclient import TestClient
     from pydantic import JsonValue
 
-    from tcip_web.state import OpenProject
     from tools.fixture_session import Stamp
+    from traitform_web.state import OpenProject
 
 GENERATED_PATH = FRONTEND_SRC / "test" / "openFixtures.json"
 
@@ -84,7 +84,6 @@ def captures(project: Path) -> dict[str, tuple[Path, str]]:
     import numpy as np
     import tifffile
 
-    from tcip_mcp.dataset_layout import image_dir, label_key_of
     from tests._chain_fixtures import detected, detection_pass, published
     from tests._producer_fixtures import (
         box_annotation,
@@ -93,6 +92,7 @@ def captures(project: Path) -> dict[str, tuple[Path, str]]:
         write_image,
     )
     from tests._record_damage_fixtures import damage_record
+    from traitform_mcp.dataset_layout import image_dir, label_key_of
 
     raw_root, grouped_root, troubled_root = (
         project / name for name in ("ds", "grouped", "troubled")
@@ -163,10 +163,10 @@ def refused_scene(
     (``refused_envelope``) and after the select of ``sound``, a dataset root and a capture
     (``reselected_envelope``).
     """
-    from tcip_mcp.dataset_layout import image_dir
-    from tcip_mcp.web_client import CaptureChoice
     from tests._producer_fixtures import write_image
     from tests._web_fixtures import named_project
+    from traitform_mcp.dataset_layout import image_dir
+    from traitform_mcp.web_client import CaptureChoice
 
     root = project.root / "refused"
     photograph = write_image(
@@ -201,16 +201,20 @@ def produce() -> dict[str, JsonValue]:
     The selections are the select route's answers for the captures :func:`captures` names, made
     after the envelope; the trees ``GET /api/dataset/tree`` answers for the datasets ``ds``,
     ``troubled`` and ``empty`` (``ds_tree``, ``troubled_tree``, ``empty_tree``); and
-    :func:`~tcip_mcp.web_client.selection_for`'s selection of the photographs' capture under its
-    root spelled with a trailing separator (``separated``), which keeps that spelling while each
+    :func:`~traitform_mcp.web_client.selection_for`'s selection of the photographs' capture under
+    its root spelled with a trailing separator (``separated``), which keeps that spelling while each
     image's place is the one its scan found. All are normalized by :data:`STAMPED`, the epoch
     numbered and the project's minted id read as :data:`PROJECT_ID_STAND_IN`.
     """
     import os
 
-    from tcip_mcp.web_client import CaptureChoice, DatasetChoice, selection_for
-    from tcip_web.routes.dataset import DatasetTree, NavRequest
     from tests._web_fixtures import named_project
+    from traitform_mcp.web_client import (
+        CaptureChoice,
+        DatasetChoice,
+        selection_for,
+    )
+    from traitform_web.routes.dataset import DatasetTree, NavRequest
 
     with scratch_session() as (workspace, client):
         valley = named_project(workspace / "valley", "valley")

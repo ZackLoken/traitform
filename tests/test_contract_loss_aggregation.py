@@ -11,12 +11,12 @@ import pytest
 pytest.importorskip("torch")
 import torch  # noqa: E402
 
-from tcip_mcp.pipelines.eval_output import PREDICTION_KEY, compose  # noqa: E402
-from tcip_mcp.pipelines.model_contract import (
+from tests._training_values import overfit_optimizer  # noqa: E402
+from traitform_mcp.pipelines.eval_output import PREDICTION_KEY, compose  # noqa: E402
+from traitform_mcp.pipelines.model_contract import (
     check_model_contract,
     overfit_check,
 )  # noqa: E402
-from tests._training_values import overfit_optimizer  # noqa: E402
 
 # What the smokes below synthesize their batch at, the shape a run resolves for itself.
 CLS_DIMS = {"in_chans": 3, "num_classes": 2, "img_size": (64, 64)}

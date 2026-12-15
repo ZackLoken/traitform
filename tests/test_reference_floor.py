@@ -15,14 +15,11 @@ from typing import TYPE_CHECKING
 import pytest
 
 if TYPE_CHECKING:
-    from tcip_mcp.pipelines.data.selection import Selection, Side
+    from traitform_mcp.pipelines.data.selection import Selection, Side
 
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tcip_annotation.state import Annotation, BBox  # noqa: E402
-from tcip_mcp.assessment import ASSESSMENTS_DIR, list_assessments  # noqa: E402
-from tcip_mcp.assessment_evidence import INSUFFICIENCY_FAILURES  # noqa: E402
 from tests import _trait_fixtures as fx  # noqa: E402
 from tests._chain_fixtures import (  # noqa: E402
     IMG,
@@ -47,6 +44,9 @@ from tests.test_block_calibration import (  # noqa: E402
     _attest_regions_complete,
     _build_experiment,
 )
+from traitform_annotation.state import Annotation, BBox  # noqa: E402
+from traitform_mcp.assessment import ASSESSMENTS_DIR, list_assessments  # noqa: E402
+from traitform_mcp.assessment_evidence import INSUFFICIENCY_FAILURES  # noqa: E402
 
 SIDES: tuple[Side, Side] = ("calibration", "holdout")
 
@@ -75,9 +75,12 @@ def _selection_of(
     The members are ``drawn``'s, each on the side ``members`` gives it, admitted from
     ``images_dir`` and grouped by the admission's own sample producer under ``drawn``'s policy.
     """
-    from tcip_mcp.pipelines.data.label_queries import admit
-    from tcip_mcp.pipelines.data.selection import Selection, write_selection
-    from tcip_mcp.pipelines.data.splits import recorded_group_key_fn
+    from traitform_mcp.pipelines.data.label_queries import admit
+    from traitform_mcp.pipelines.data.selection import (
+        Selection,
+        write_selection,
+    )
+    from traitform_mcp.pipelines.data.splits import recorded_group_key_fn
 
     admitted = admit(images_dir, scope=drawn.scope)
     samples = admitted.samples(
@@ -107,7 +110,7 @@ def _through_the_selection(project: Path, short: tuple[Side, ...]) -> dict:
     second is made a negative, so that side holds one ground-truth-bearing image of two.
     Returns ``assess_checkpoint``'s answer.
     """
-    from tcip_mcp.pipelines.data.selection import read_selection
+    from traitform_mcp.pipelines.data.selection import read_selection
 
     _root, images_dir, selection_dir, checkpoint = trained_detector(
         project, experiment_id="exp-floor"
@@ -134,8 +137,8 @@ def _through_the_reserved_regions(
     pixels, all in its first band, so that side holds one ground-truth-bearing band of three.
     Returns ``assess_reserved_regions``' answer.
     """
-    from tcip_mcp.tools.calibration_tools import assess_reserved_regions
     from tests._verified_checkpoint_fixtures import SAMPLE_CROSS_TILE_NMS
+    from traitform_mcp.tools.calibration_tools import assess_reserved_regions
 
     fx.seed_confirmed_count(project, measured_subject="bud")
     exp = _build_experiment(project)
@@ -252,7 +255,7 @@ def test_the_draw_states_each_reference_sides_bearing_images_the_door_counts(
     selection refuses the calibration side by the one image the draw states and does not name
     the holdout side, which holds the floor and a negative.
     """
-    from tcip_mcp.tools.data_tools import draw_splits
+    from traitform_mcp.tools.data_tools import draw_splits
 
     root, images_dir, _selection, checkpoint = trained_detector(
         tmp_path, experiment_id="exp-floor-draw"

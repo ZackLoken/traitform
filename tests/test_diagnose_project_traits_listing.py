@@ -17,10 +17,6 @@ import pytest
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tcip_mcp.dataset_layout import image_dir
-from tcip_mcp.project_paths import project_state_dir
-from tcip_mcp.tools.doctor_tools import diagnose_project
-from tcip_store import database_file
 from tests import _trait_fixtures as fx
 from tests._producer_fixtures import write_image
 from tests._record_damage_fixtures import unopenable_database
@@ -31,6 +27,10 @@ from tests.test_diagnose_project_selections import (
     _project_with_selections,
     _without_extent,
 )
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.project_paths import project_state_dir
+from traitform_mcp.tools.doctor_tools import diagnose_project
+from traitform_store import database_file
 
 NOT_COMPLETED = "could not be completed"
 """What the doctor's finding says of a check whose listing the store refused."""

@@ -6,11 +6,11 @@ entry states.
 
 from __future__ import annotations
 
-from tcip_mcp.pipelines.postprocessing.phenology import (
+from tests._trait_fixtures import CROSSING_RULE, entry
+from traitform_mcp.pipelines.postprocessing.phenology import (
     phenology_csv_columns,
     plant_milestones,
 )
-from tests._trait_fixtures import CROSSING_RULE, entry
 
 BUD = entry(
     "bud",

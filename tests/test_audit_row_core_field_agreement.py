@@ -13,9 +13,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-import tcip_mcp.audit as audit_module
-import tcip_store
-from tcip_web.routes.subjects import NoRegistry
+import traitform_mcp.audit as audit_module
+import traitform_store
+from traitform_web.routes.subjects import NoRegistry
 
 
 def test_gui_route_rows_and_platform_rows_agree_on_their_core_fields(
@@ -69,15 +69,15 @@ def test_a_stored_line_whose_timestamp_is_no_instant_is_refused_by_the_reader(
     tmp_path: Path,
 ) -> None:
     line = audit_module.audit_line("scan_dataset", {}, None, "ok").stored()
-    tcip_store.append(
+    traitform_store.append(
         audit_module.audit_log_key(tmp_path),
         {**line, "timestamp": "yesterday"},
     )
 
-    with pytest.raises(tcip_store.ReadRefusedError) as refused:
+    with pytest.raises(traitform_store.ReadRefusedError) as refused:
         audit_module.audit_entries(tmp_path)
 
     assert refused.value.served.where == f"the audit log at {tmp_path}"
     refusal = refused.value.served.refusal
-    assert isinstance(refusal, tcip_store.Invalid)
+    assert isinstance(refusal, traitform_store.Invalid)
     assert [issue.loc for issue in refusal.issues] == [["timestamp"]]

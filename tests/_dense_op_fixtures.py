@@ -9,7 +9,7 @@ from __future__ import annotations
 import inspect
 import math
 
-from tcip_mcp.pipelines.training.evaluation import (
+from traitform_mcp.pipelines.training.evaluation import (
     EvaluationRecord,
     dt_record,
     gt_record,

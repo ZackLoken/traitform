@@ -8,7 +8,7 @@ vocabulary, which ``tools/generate_frontend_types.py`` renders, and ``string`` w
 declared ``str``. It also emits the
 dev-proxy module at :data:`PROXY_GENERATED_PATH`: one dev-proxy prefix per distinct first path
 segment of every registered HTTP or WebSocket route, ``ws`` true wherever a socket is mounted
-under it, excluding the paths ``tcip_web.app.FRONTEND_SERVING_PATHS`` names (the app's own
+under it, excluding the paths ``traitform_web.app.FRONTEND_SERVING_PATHS`` names (the app's own
 frontend and health routes), with the backend's loopback host and default port. The routes are
 FastAPI's effective route contexts, and both modules are formatted by the frontend's installed
 Prettier under its own configuration.
@@ -215,9 +215,9 @@ def collect_proxy_entries(app: FastAPI) -> list[tuple[str, bool]]:
     """Return one dev-proxy prefix per distinct first path segment of a registered route, sorted.
 
     Each is paired with whether a websocket is mounted under it. Excludes the paths
-    ``tcip_web.app.FRONTEND_SERVING_PATHS`` names: the app's own frontend and health routes.
+    ``traitform_web.app.FRONTEND_SERVING_PATHS`` names: the app's own frontend and health routes.
     """
-    from tcip_web.app import FRONTEND_SERVING_PATHS
+    from traitform_web.app import FRONTEND_SERVING_PATHS
 
     ws_by_prefix: dict[str, bool] = {}
     for _name, path, method, _ in collect_routes(app):
@@ -253,11 +253,11 @@ def render_proxy(app: FastAPI) -> str:
     """Return the generated dev-proxy module, formatted.
 
     The module also carries the loopback host the backend binds and answers to
-    (``tcip_mcp.web_client.LOOPBACK_HOST``) and the port it asks for by default
-    (``tcip_web.__main__.DEFAULT_PORT``).
+    (``traitform_mcp.web_client.LOOPBACK_HOST``) and the port it asks for by default
+    (``traitform_web.__main__.DEFAULT_PORT``).
     """
-    from tcip_mcp.web_client import LOOPBACK_HOST
-    from tcip_web.__main__ import DEFAULT_PORT
+    from traitform_mcp.web_client import LOOPBACK_HOST
+    from traitform_web.__main__ import DEFAULT_PORT
 
     body = "".join(
         f"  {{ path: {json.dumps(path)}, ws: {json.dumps(ws)} }},\n"
@@ -288,7 +288,7 @@ def main() -> int:
 
     The names rendered are the :func:`frontend_reads` ``reads``.
     """
-    from tcip_web.app import app
+    from traitform_web.app import app
 
     write_generated(GENERATED_PATH, render(app, frontend_reads()["reads"]))
     return write_generated(PROXY_GENERATED_PATH, render_proxy(app))

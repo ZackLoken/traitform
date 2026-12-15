@@ -10,7 +10,7 @@ doi: 10.0000/example.doi
 url: https://arxiv.org/abs/0000.00000
 pdf: references/pdf/firstauthor2019-shortword.pdf
 supports:
-  - anchor: packages/tcip-mcp/src/tcip_mcp/pipelines/example.py::function_name
+  - anchor: packages/traitform-mcp/src/traitform_mcp/pipelines/example.py::function_name
     decision: >
       One sentence stating the methodological choice this work justifies, in terms of what the
       code does rather than what the paper is about.

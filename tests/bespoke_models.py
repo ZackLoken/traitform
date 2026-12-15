@@ -14,13 +14,13 @@ import torch
 import torch.nn as nn
 from torch.nn import functional
 
-from tcip_mcp.pipelines.model_build import METRICS_KEY, STATE_DICT_KEY
+from traitform_mcp.pipelines.model_build import METRICS_KEY, STATE_DICT_KEY
 
 if TYPE_CHECKING:
     from torchvision.models.detection.anchor_utils import AnchorGenerator
 
-    from tcip_mcp.pipelines.training.envelope import TrainContext
-    from tcip_mcp.subject_registry import Attribute
+    from traitform_mcp.pipelines.training.envelope import TrainContext
+    from traitform_mcp.subject_registry import Attribute
 
 DetectorOutput = dict[str, torch.Tensor] | list[dict[str, torch.Tensor]]
 """A detection model's forward: its losses in train mode, one prediction per image in eval."""
@@ -300,15 +300,15 @@ def save_built_weights_and_a_second_checkpoint(ctx: TrainContext) -> None:
 # a loss dict in train mode, the heads' decoded predictions composed in eval mode.
 # ---------------------------------------------------------------------------
 
-from tcip_mcp.pipelines.components.backbones import BackboneWrapper
-from tcip_mcp.pipelines.components.heads import (
+from traitform_mcp.pipelines.components.backbones import BackboneWrapper
+from traitform_mcp.pipelines.components.heads import (
     ClassificationHead,
     OrdinalHead,
     RegressionHead,
     SemanticSegHead,
 )
-from tcip_mcp.pipelines.components.necks import FPN, GlobalAvgPoolNeck
-from tcip_mcp.pipelines.eval_output import compose
+from traitform_mcp.pipelines.components.necks import FPN, GlobalAvgPoolNeck
+from traitform_mcp.pipelines.eval_output import compose
 
 
 def timm_backbone(
@@ -514,7 +514,7 @@ class BespokeDetection(_FreezesBackbone, _KeepsItsOperatingPoint, nn.Module):
     ) -> None:
         from torchvision.ops import MultiScaleRoIAlign
 
-        from tcip_annotation.state import ATTR_TYPES
+        from traitform_annotation.state import ATTR_TYPES
 
         super().__init__()
         self.library = library
@@ -597,7 +597,7 @@ class BespokeDetection(_FreezesBackbone, _KeepsItsOperatingPoint, nn.Module):
         self, images: list[torch.Tensor], targets: list[dict]
     ) -> dict[str, torch.Tensor]:
         """Return each head's loss over the target rows its attribute assesses, by name."""
-        from tcip_annotation.json_io import UNASSESSED
+        from traitform_annotation.json_io import UNASSESSED
 
         if not self.attributes:
             return {}

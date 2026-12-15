@@ -9,14 +9,14 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from tcip_mcp.dataset_layout import image_dir
-from tcip_mcp.tools.project_tools import (
+from tests._producer_fixtures import one_labeled_capture
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.tools.project_tools import (
     TreeBundle,
     ZipBundle,
     archive_project,
     import_project,
 )
-from tests._producer_fixtures import one_labeled_capture
 
 if TYPE_CHECKING:
     import pytest
@@ -113,12 +113,12 @@ def test_directory_bundle_round_trip_yields_the_same_records_as_the_zip_round_tr
 
     The recovered project includes its band-group manifest and its multi-band-file capture.
     """
-    from tcip_mcp.tools.project_tools import (
+    from tests._web_fixtures import INVARIANCES
+    from traitform_mcp.tools.project_tools import (
         initialize_project,
         inspect_project,
         register_dataset,
     )
-    from tests._web_fixtures import INVARIANCES
 
     src = tmp_path / "src_project"
     initialize_project(
@@ -138,8 +138,8 @@ def test_directory_bundle_round_trip_yields_the_same_records_as_the_zip_round_tr
     assert "error" not in imported, imported
     assert imported["files_extracted"] == exported["files_added"]
 
-    from tcip_annotation.json_io import read_label_document
-    from tcip_mcp.dataset_layout import label_key
+    from traitform_annotation.json_io import read_label_document
+    from traitform_mcp.dataset_layout import label_key
 
     status = inspect_project(dest)
     assert status["reading"]["record"]["display_name"] == "Source project"
@@ -158,7 +158,7 @@ def test_directory_bundle_round_trip_yields_the_same_records_as_the_zip_round_tr
         restored_images / npz_image.name
     ).read_bytes() == npz_image.read_bytes()
 
-    from tcip_mcp.pipelines.image_utils import list_logical_images
+    from traitform_mcp.pipelines.image_utils import list_logical_images
 
     assert (
         sorted(list_logical_images(restored_images))
@@ -166,7 +166,7 @@ def test_directory_bundle_round_trip_yields_the_same_records_as_the_zip_round_tr
         == ["a_1", "cap_001", "cap_002"]
     )
 
-    from tcip_mcp import subject_registry
+    from traitform_mcp import subject_registry
 
     restored = subject_registry.read_registry(dest)
     assert [s.name for s in restored.subjects] == ["bud"]
@@ -182,20 +182,20 @@ def test_directory_bundle_round_trip_yields_the_same_records_as_the_zip_round_tr
 
 
 def _populate_project(src: Path) -> tuple[Path, Path]:
-    """Populate an initialized project without re-creating ``.tcip``.
+    """Populate an initialized project without re-creating ``.traitform``.
 
     It writes a minimal image/label/registry, a multispectral capture's band-group manifest, and
     a sensor's own multi-band file. Returns the manifest path and the multi-band file path.
     """
     from PIL import Image
 
-    from tcip_annotation.state import Annotation, BBox
     from tests._producer_fixtures import (
         label_image,
         registry_of,
         registry_over,
         write_image,
     )
+    from traitform_annotation.state import Annotation, BBox
 
     date = "2026-03-04"
     images = image_dir(src, date)

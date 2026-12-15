@@ -47,9 +47,9 @@ def test_a_metric_the_evaluator_does_not_report_refuses_at_the_smoke_as_at_the_f
     smoke's issue carries.
     """
     monkeypatch.chdir(tmp_path)
-    from tcip_mcp.experiments import observe
-    from tcip_mcp.tools.training_tools import preflight_config
     from tests._verified_checkpoint_fixtures import worker_run
+    from traitform_mcp.experiments import observe
+    from traitform_mcp.tools.training_tools import preflight_config
 
     config = _semantic_seg_config(tmp_path)
     objective = _selecting(config, "objective")
@@ -71,7 +71,7 @@ def test_a_metric_the_evaluator_does_not_report_refuses_at_the_smoke_as_at_the_f
 REPORTING_BODY = """\
 import torch
 
-from tcip_mcp.pipelines.model_build import STATE_DICT_KEY
+from traitform_mcp.pipelines.model_build import STATE_DICT_KEY
 
 
 def train(ctx):
@@ -129,13 +129,13 @@ def test_a_body_reporting_its_own_selection_is_admitted_and_completes(
     warning, and the run completes with its ``selection`` row under ``objective``.
     """
     monkeypatch.chdir(tmp_path)
-    from tcip_mcp import experiments
-    from tcip_mcp.tools.training_tools import (
+    from tests._verified_checkpoint_fixtures import run_to_end
+    from traitform_mcp import experiments
+    from traitform_mcp.tools.training_tools import (
         RunLaunched,
         launch_training,
         preflight_config,
     )
-    from tests._verified_checkpoint_fixtures import run_to_end
 
     config = _with_body(
         tmp_path,
@@ -179,8 +179,8 @@ def test_a_sweeps_answer_carries_its_base_preflights_warnings(
     itself is replaced by one that runs no trial.
     """
     monkeypatch.chdir(tmp_path)
-    from tcip_mcp.tools.training_tools import run_hyperparameter_search
     from tests._training_values import fifo_search, sweep_space
+    from traitform_mcp.tools.training_tools import run_hyperparameter_search
 
     config = _with_body(
         tmp_path,
@@ -189,7 +189,7 @@ def test_a_sweeps_answer_carries_its_base_preflights_warnings(
         REPORTING_BODY,
     )
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.training.hpo.tune_search", lambda **_kw: None
+        "traitform_mcp.pipelines.training.hpo.tune_search", lambda **_kw: None
     )
 
     answer = run_hyperparameter_search(
@@ -220,9 +220,9 @@ def test_a_body_delegating_to_the_default_trainer_is_read_at_its_first_epoch(
     with ``selection_value``'s refusal naming the metric.
     """
     monkeypatch.chdir(tmp_path)
-    from tcip_mcp.experiments import observe
-    from tcip_mcp.tools.training_tools import preflight_config
     from tests._verified_checkpoint_fixtures import worker_run
+    from traitform_mcp.experiments import observe
+    from traitform_mcp.tools.training_tools import preflight_config
 
     delegating = _with_body(
         tmp_path,
@@ -250,7 +250,7 @@ def test_a_detector_selecting_an_unweighted_objective_refuses_at_the_smoke(
     The issue names ``evaluation.score_weights``; the same run stating them passes.
     """
     monkeypatch.chdir(tmp_path)
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     config = training_config(
         tmp_path,
@@ -285,7 +285,7 @@ def test_a_run_with_no_validation_side_selects_on_the_loss_alone_at_the_smoke(
     Selecting ``mIoU`` refuses naming the metric; selecting ``loss`` passes.
     """
     monkeypatch.chdir(tmp_path)
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     config = _semantic_seg_config(tmp_path)
     config["data"]["split"] = drawn_split(val_ratio=0.0, seed=3)
@@ -309,9 +309,9 @@ def test_a_sweep_whose_base_config_selects_an_unreported_metric_opens_nothing(
     The refusal comes before the sweep's directory is created, naming the metric.
     """
     monkeypatch.chdir(tmp_path)
-    from tcip_mcp import experiments
-    from tcip_mcp.tools.training_tools import open_sweep
     from tests._verified_checkpoint_fixtures import SWEEP_ARGUMENTS
+    from traitform_mcp import experiments
+    from traitform_mcp.tools.training_tools import open_sweep
 
     arguments = dict(SWEEP_ARGUMENTS)
     opened = open_sweep(

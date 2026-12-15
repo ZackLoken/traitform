@@ -9,7 +9,7 @@ Prints a banner naming the terminal session id it inherited, echoes each input l
 arrived meanwhile, then turns bracketed paste on and writes ``FAKE_TERMINAL_COMPOSER_READY``.
 Run with ``fail`` as its first argument it exits 3 immediately.
 
-With ``FAKE_TERMINAL_MEMORY_DIR`` set it stands in for Claude Code's row and the tcip server it
+With ``FAKE_TERMINAL_MEMORY_DIR`` set it stands in for Claude Code's row and the Traitform server it
 is handed: once its composer is ready it runs the ``SessionStart`` hook of its ``--settings``
 file for its conversation (the id after ``--resume``, a resume, else a new one, a startup),
 naming as its transcript ``<conversation>.jsonl`` in that directory and keeping the context the
@@ -95,7 +95,7 @@ class _Harness:
                 encoding="utf-8"
             )
         )
-        args = mcp_config["mcpServers"]["tcip"]["args"]
+        args = mcp_config["mcpServers"]["traitform"]["args"]
         self.project = Path(args[args.index("--project") + 1])
         instructions = Path("CLAUDE.md")
         self.instructions = (
@@ -196,10 +196,10 @@ class _Harness:
             file.write(json.dumps(transcript_entry(role, item)) + "\n")
 
     def _report(self, detail: str) -> None:
-        import tcip_store
-        from tcip_mcp.tools.meta_tools import report_friction
+        import traitform_store
+        from traitform_mcp.tools.meta_tools import report_friction
 
-        tcip_store.bind()
+        traitform_store.bind()
         report_friction(
             self.project, "unexpected_behavior", detail, actor=None
         )
@@ -224,7 +224,8 @@ def main() -> None:
     harness = _Harness(Path(memory)) if memory else None
     print("FAKE_TERMINAL_READY", flush=True)
     print(
-        f"[session:{os.environ.get('TCIP_TERMINAL_SESSION', '')}]", flush=True
+        f"[session:{os.environ.get('TRAITFORM_TERMINAL_SESSION', '')}]",
+        flush=True,
     )
     paste_after = os.environ.get("FAKE_TERMINAL_PASTE_AFTER_S")
     if paste_after is not None:

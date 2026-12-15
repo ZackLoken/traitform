@@ -19,7 +19,7 @@ from tests.tiny_trainer_fixtures import write_regression_dataset  # noqa: E402
 
 
 def test_pil_to_tensor_grayscale_and_multiband() -> None:
-    from tcip_mcp.pipelines.image_utils import pil_to_tensor
+    from traitform_mcp.pipelines.image_utils import pil_to_tensor
 
     assert pil_to_tensor(np.zeros((8, 8), dtype=np.uint8)).shape == (
         1,
@@ -35,7 +35,7 @@ def test_pil_to_tensor_grayscale_and_multiband() -> None:
 
 
 def test_load_image_grayscale_pil_and_npy_multiband(tmp_path: Path) -> None:
-    from tcip_mcp.pipelines.image_utils import load_image
+    from traitform_mcp.pipelines.image_utils import load_image
 
     png = write_image(tmp_path / "x.png", (16, 16), (200, 100, 50))
     g = load_image(png, 1)
@@ -65,10 +65,10 @@ def test_build_dataset_grayscale_yields_one_channel(tmp_path: Path) -> None:
 
 def test_grayscale_classification_end_to_end(tmp_path: Path) -> None:
     pytest.importorskip("torchvision")
-    from tcip_mcp.pipelines.training.generic_trainer import train
     from tests._chain_fixtures import training_config
     from tests._training_values import drawn_split, evaluation_block
     from tests.tiny_trainer_fixtures import run_context
+    from traitform_mcp.pipelines.training.generic_trainer import train
 
     images_dir, labels = write_regression_dataset(
         tmp_path / "ds",

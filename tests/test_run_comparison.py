@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 
     import pytest
 
-    from tcip_mcp.model_registry import RegistryEntry
+    from traitform_mcp.model_registry import RegistryEntry
 
 
 def _opened(
@@ -86,7 +86,7 @@ def _bound(
 
 
 def _compared(project: Path, *experiment_ids: str) -> list[dict]:
-    from tcip_mcp.experiments import compare_experiments
+    from traitform_mcp.experiments import compare_experiments
 
     return compare_experiments(
         list(experiment_ids), project=project
@@ -100,9 +100,9 @@ def test_an_id_naming_no_run_is_uncompared_beside_the_runs_own_fingerprints(
 
     Two runs over one dataset carry one fingerprint beside the missing run's uncompared column.
     """
-    from tcip_mcp.experiments import compare_experiments
     from tests._verified_checkpoint_fixtures import opened_run
     from tests.test_dataset_identity_recording import _config, _make_dataset
+    from traitform_mcp.experiments import compare_experiments
 
     shared = _config(tmp_path, _make_dataset(tmp_path / "shared"))
     opened_run(tmp_path, shared, experiment_id="e1")
@@ -202,9 +202,9 @@ def test_status_error_names_a_diverged_run_reason(tmp_path: Path) -> None:
     status's own error, which compare_experiments surfaces as status_error; a run with no final
     status carries none.
     """
-    from tcip_mcp.experiments import observe
     from tests.test_lifecycle_wiring import _stock_run
     from tests.tiny_trainer_fixtures import ALWAYS_DIVERGED_MODEL
+    from traitform_mcp.experiments import observe
 
     run_dir = _stock_run(
         tmp_path, ALWAYS_DIVERGED_MODEL, 3, "exp-diverged-cmp"
@@ -242,7 +242,7 @@ def test_available_metrics_excludes_an_unmarked_experiments_metric(
     tmp_path: Path,
 ) -> None:
     """experiment_ids narrows ``available_metrics`` to the marked experiments' metrics."""
-    from tcip_mcp.tools.model_tools import (
+    from traitform_mcp.tools.model_tools import (
         RegisteredModels,
         rank_registered_models,
     )
@@ -258,7 +258,7 @@ def test_available_metrics_excludes_an_unmarked_experiments_metric(
 def test_rank_registered_models_ranks_only_within_the_marked_set(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.tools.model_tools import rank_registered_models
+    from traitform_mcp.tools.model_tools import rank_registered_models
 
     _register(tmp_path, "exp-low", 0.5)
     _register(tmp_path, "exp-high", 0.9)
@@ -277,7 +277,7 @@ def test_a_ranking_answers_each_marked_run_it_skipped_with_why(
     tmp_path: Path,
 ) -> None:
     """A marked run with no checkpoint and one whose checkpoint lacks the metric are named."""
-    from tcip_mcp.tools.model_tools import rank_registered_models
+    from traitform_mcp.tools.model_tools import rank_registered_models
 
     _register(tmp_path, "exp-ranked", 0.9)
     _register(tmp_path, "exp-loss", 0.2, metric="val_loss")
@@ -305,7 +305,7 @@ def test_rank_registered_models_names_the_marked_set_when_the_filter_empties_a_n
     unregistered experiment refuses with "none of the marked experiments registered a
     checkpoint".
     """
-    from tcip_mcp.tools.model_tools import rank_registered_models
+    from traitform_mcp.tools.model_tools import rank_registered_models
 
     _register(tmp_path, "exp-other", 0.7)
 
@@ -322,8 +322,8 @@ def test_a_ranking_over_a_marked_set_that_registered_nothing_reads_the_registry_
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import tcip_mcp.model_registry as model_registry
-    from tcip_mcp.tools.model_tools import ranked_registered_model
+    import traitform_mcp.model_registry as model_registry
+    from traitform_mcp.tools.model_tools import ranked_registered_model
 
     _register(tmp_path, "exp-other", 0.7)
     reads: list[object] = []
@@ -357,8 +357,8 @@ def test_compare_best_route_422s_with_no_registered_checkpoint(
     A project with no completed run and no foreign registration answers the ranking's own
     refusal as 422, and the asking writes no registry index.
     """
-    import tcip_store
-    from tcip_mcp.model_registry import registry_index_key
+    import traitform_store
+    from traitform_mcp.model_registry import registry_index_key
 
     resp = opened_client.post(
         "/api/training/compare/best",
@@ -369,7 +369,10 @@ def test_compare_best_route_422s_with_no_registered_checkpoint(
     )
     assert resp.status_code == 422
     assert resp.json()["detail"]["message"] == "No models registered"
-    assert tcip_store.read(registry_index_key(tmp_path), default=None) is None
+    assert (
+        traitform_store.read(registry_index_key(tmp_path), default=None)
+        is None
+    )
 
 
 def test_compare_best_route_409s_when_the_index_will_not_decode(
@@ -379,8 +382,8 @@ def test_compare_best_route_409s_when_the_index_will_not_decode(
 
     The detail names the registry as unreadable.
     """
-    import tcip_mcp.model_registry as model_registry
-    from tcip_store import DecodeError
+    import traitform_mcp.model_registry as model_registry
+    from traitform_store import DecodeError
 
     def _boom(project_path: str | Path) -> list[dict]:
         raise DecodeError("simulated unreadable registry index")
@@ -405,7 +408,7 @@ def test_compare_best_route_409s_naming_a_run_record_that_will_not_read(
 
     The run's ``run.json`` is spoiled on disk after it opened.
     """
-    from tcip_mcp.experiments import RUN_FILE
+    from traitform_mcp.experiments import RUN_FILE
 
     spoiled = _opened(tmp_path, "exp-spoiled") / RUN_FILE
     spoiled.write_bytes(b"\xff\xfe not json")
@@ -479,7 +482,7 @@ def test_compare_best_route_answers_the_ranking(
     opened_client: TestClient, tmp_path: Path
 ) -> None:
     """The compare-best route answers the ranking ``ranked_registered_model`` produces, whole."""
-    from tcip_mcp.tools.model_tools import ranked_registered_model
+    from traitform_mcp.tools.model_tools import ranked_registered_model
 
     _register(tmp_path, "exp-a", 0.7)
 

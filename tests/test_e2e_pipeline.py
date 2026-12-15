@@ -12,26 +12,26 @@ from pathlib import Path
 
 import pytest
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-from tcip_mcp.tools import doctor_tools as doctor
-from tcip_mcp.tools.annotation_tools import (
+from tests._producer_fixtures import WrittenDataset
+from tests._web_fixtures import INVARIANCES
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.tools import doctor_tools as doctor
+from traitform_mcp.tools.annotation_tools import (
     read_annotations,
     save_annotations,
     score_predictions,
 )
-from tcip_mcp.tools.data_tools import (
+from traitform_mcp.tools.data_tools import (
     draw_splits,
     scan_dataset,
 )
-from tcip_mcp.tools.project_tools import (
+from traitform_mcp.tools.project_tools import (
     ZipBundle,
     archive_project,
     initialize_project,
     inspect_project,
 )
-from tcip_mcp.workspace import BoundProject, workspace_from_environment
-from tests._producer_fixtures import WrittenDataset
-from tests._web_fixtures import INVARIANCES
+from traitform_mcp.workspace import BoundProject, workspace_from_environment
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -51,7 +51,6 @@ def project_dataset(tmp_path: Path) -> WrittenDataset:
     images.mkdir(parents=True)
 
     pytest.importorskip("torch")
-    from tcip_annotation.state import Annotation, BBox
     from tests._chain_fixtures import detected, detection_pass, published
     from tests._producer_fixtures import (
         label_image,
@@ -59,6 +58,7 @@ def project_dataset(tmp_path: Path) -> WrittenDataset:
         registry_over,
         write_image,
     )
+    from traitform_annotation.state import Annotation, BBox
 
     registry_over(root, registry_of("bud"))
 
@@ -122,8 +122,8 @@ class TestE2EPipeline:
             invariances=INVARIANCES,
             actor=None,
         )
-        assert (project_dir / ".tcip").is_dir()
-        assert (project_dir / ".tcip" / "artifacts").is_dir()
+        assert (project_dir / ".traitform").is_dir()
+        assert (project_dir / ".traitform" / "artifacts").is_dir()
 
         status = inspect_project(project_dir)
         assert status["reading"]["kind"] == "read"
@@ -170,8 +170,8 @@ class TestE2EPipeline:
         assert save_result["count"] == 3  # 3 annotations written
         assert len(save_result["written"]) == 1
 
-        from tcip_annotation import json_io
         from tests._producer_fixtures import image_label_key
+        from traitform_annotation import json_io
 
         doc = json_io.read_label_document(image_label_key(img_path))
         assert len(doc.annotations) == 3  # we wrote 3 boxes
@@ -220,8 +220,8 @@ class TestE2EPipeline:
         assert "f1" in dataset_eval
 
         # ── Step 10: Split dataset ───────────────────────────────────
-        from tcip_mcp.pipelines.data.selection import read_selection
         from tests._training_values import drawn_split
+        from traitform_mcp.pipelines.data.selection import read_selection
 
         split_dir = tmp_path / "splits"
         split_result = draw_splits(
@@ -245,11 +245,11 @@ class TestE2EPipeline:
         assert sum(split_result["splits"].values()) == 5
 
         # Every sample names its own image and label document; nothing was copied.
-        import tcip_store
+        import traitform_store
 
         for sample in drawn.samples:
             assert Path(sample.source).is_file()
-            assert tcip_store.exists(sample.ground_truth)
+            assert traitform_store.exists(sample.ground_truth)
 
         # ── Step 11: Export project as ZIP ───────────────────────────
         zip_path = str(tmp_path / "export.zip")
@@ -275,8 +275,8 @@ class TestE2EPipelineEdgeCases:
         images = image_dir(tmp_path, UNDATED_BUCKET)
 
         # 3 images, only 1 label
-        from tcip_annotation.state import Annotation, BBox
         from tests._producer_fixtures import label_image, write_image
+        from traitform_annotation.state import Annotation, BBox
 
         for i in range(3):
             write_image(images / f"img_{i:03d}.jpg", (64, 64))
@@ -294,8 +294,8 @@ class TestE2EPipelineEdgeCases:
 
     def test_evaluate_no_predictions(self, tmp_path: Path) -> None:
         """score_predictions answers a dict for an image under an unpublished bucket name."""
-        from tcip_annotation.state import Annotation, BBox
         from tests._producer_fixtures import label_image, write_image
+        from traitform_annotation.state import Annotation, BBox
 
         img_path = write_image(
             image_dir(tmp_path, UNDATED_BUCKET) / "test.jpg", (640, 480)
@@ -322,7 +322,7 @@ class TestE2EPipelineEdgeCases:
         self, tmp_path: Path, bound: BoundProject
     ) -> None:
         """save_annotations writes an image's first label document."""
-        import tcip_store
+        import traitform_store
         from tests._producer_fixtures import image_label_key, write_image
 
         img_path = write_image(
@@ -338,4 +338,4 @@ class TestE2EPipelineEdgeCases:
             actor=None,
         )
         assert result["count"] == 1
-        assert tcip_store.exists(image_label_key(img_path))
+        assert traitform_store.exists(image_label_key(img_path))

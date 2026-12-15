@@ -16,8 +16,15 @@ import numpy as np
 import pytest
 from pyproj import Geod
 
-from tcip_mcp.dataset_layout import image_dir
-from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+from tests._mapping_fixtures import (
+    CROP,
+    mapping_over,
+    plant_rows,
+    write_photos,
+    write_plant_csv,
+)
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.pipelines.postprocessing.plant_mapping import (
     DerivedRadius,
     MappingBuild,
     MatchTolerance,
@@ -28,18 +35,13 @@ from tcip_mcp.pipelines.postprocessing.plant_mapping import (
     read_plant_csvs,
     resolve_nn_tolerance_m,
 )
-from tests._mapping_fixtures import (
-    CROP,
-    mapping_over,
-    plant_rows,
-    write_photos,
-    write_plant_csv,
-)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import PlantRecord
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        PlantRecord,
+    )
 
 DATE = "2026-02-11"
 ROW_ORIGIN = (43.19670, -90.058000)
@@ -125,16 +127,16 @@ def test_the_served_build_and_its_disclosure_read_the_recorded_radius(
     :func:`_build`'s photographs and plants are mapped by ``build_plant_mapping`` in a project
     and resolved for a delivery of a bucket over them by ``plant_mapping_disclosure``.
     """
-    from tcip_mcp.buckets import by_recorded_date, read_bucket
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
-        load_mapping,
-        plant_mapping_disclosure,
-    )
-    from tcip_mcp.tools.phenology_tools import build_plant_mapping
     from tests._mapping_fixtures import register_plant_registry_for
     from tests._producer_fixtures import register_dataset_at
     from tests._web_fixtures import named_project
     from tests.test_deliver_per_plant_csv import _bucket
+    from traitform_mcp.buckets import by_recorded_date, read_bucket
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        load_mapping,
+        plant_mapping_disclosure,
+    )
+    from traitform_mcp.tools.phenology_tools import build_plant_mapping
 
     named_project(tmp_path, "Orchard")
     _build(tmp_path, [1.2, 2.5, 0.8, 1.0])

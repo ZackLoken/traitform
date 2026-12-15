@@ -24,9 +24,9 @@ from tests._training_values import RATIONALE, drawn_split
 pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tcip_mcp.pipelines.execution import Stated, prepare  # noqa: E402
-from tcip_mcp.pipelines.model_build import snapshot_model_source  # noqa: E402
 from tests import bespoke_models  # noqa: E402
+from traitform_mcp.pipelines.execution import Stated, prepare  # noqa: E402
+from traitform_mcp.pipelines.model_build import snapshot_model_source  # noqa: E402
 
 
 def _model_source() -> dict:
@@ -45,8 +45,8 @@ def _snapshot(model_source: dict, project: Path) -> tuple[dict, dict]:
     data section a drawn split alone and its source normalized by
     ``_chain_fixtures.weights_normalization``.
     """
-    from tcip_mcp.pipelines.schemas import train_config
     from tests._chain_fixtures import training_config
+    from traitform_mcp.pipelines.schemas import train_config
 
     source = {**model_source, "normalization": weights_normalization()}
     return snapshot_model_source(
@@ -141,9 +141,9 @@ def test_a_declared_file_of_the_builders_stem_that_is_not_python_holds_no_module
     import sys
     import types
 
-    from tcip_mcp.pipelines.model_build import module_plan
-    from tcip_mcp.pipelines.schemas import train_config
     from tests._chain_fixtures import training_config
+    from traitform_mcp.pipelines.model_build import module_plan
+    from traitform_mcp.pipelines.schemas import train_config
 
     (tmp_path / "review.txt").write_text(
         "def build():\n    return 1\n", encoding="utf-8"
@@ -226,9 +226,9 @@ def test_a_project_file_beside_an_external_builder_named_like_the_standard_libra
     A project-local ``code.py`` declared beside a builder from another tree is refused by the
     plan as the standard-library module ``code``.
     """
-    from tcip_mcp.pipelines.model_build import module_plan
-    from tcip_mcp.pipelines.schemas import train_config
     from tests._chain_fixtures import training_config
+    from traitform_mcp.pipelines.model_build import module_plan
+    from traitform_mcp.pipelines.schemas import train_config
 
     (tmp_path / "code.py").write_text("", encoding="utf-8")
     source = {
@@ -260,9 +260,9 @@ def test_a_preflight_over_a_declared_standard_library_name_imports_nothing(
     import code
     import sys
 
-    from tcip_mcp.tools.training_tools import preflight_config
     from tests._chain_fixtures import BUILT_DETECTOR
     from tests._verified_checkpoint_fixtures import detection_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     (tmp_path / "agent_model.py").write_text(
         "from tests.bespoke_models import build_bespoke_detection as build\n",
@@ -299,12 +299,12 @@ def test_a_run_whose_snapshot_refuses_leaves_no_run_directory(
 
     A declared file that cannot be read refuses the run, and no run directory exists after.
     """
-    from tcip_mcp.experiments import experiment_dir
     from tests._chain_fixtures import BUILT_DETECTOR
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         opened_run,
     )
+    from traitform_mcp.experiments import experiment_dir
 
     config = detection_config(
         tmp_path / "data",
@@ -332,12 +332,12 @@ def test_a_declared_file_named_like_the_standard_library_refuses_before_a_run_op
     A declared ``code.py`` beside the builder names the standard library's ``code`` module, so
     the snapshot refuses it and no run directory is left.
     """
-    from tcip_mcp.experiments import experiment_dir
     from tests._chain_fixtures import BUILT_DETECTOR
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         opened_run,
     )
+    from traitform_mcp.experiments import experiment_dir
 
     (tmp_path / "agent_model.py").write_text(
         "from tests.bespoke_models import build_bespoke_detection as build\n",
@@ -394,9 +394,9 @@ def test_snapshot_model_source_keeps_files_sharing_a_name_apart(
 def test_a_pass_rebuilds_a_bespoke_detector_and_predicts(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.model_registry import load_registered_checkpoint
     from tests._producer_fixtures import write_image
     from tests._verified_checkpoint_fixtures import registered_checkpoint
+    from traitform_mcp.model_registry import load_registered_checkpoint
 
     checkpoint = load_registered_checkpoint(
         registered_checkpoint(
@@ -437,12 +437,12 @@ def test_predictor_loads_at_the_two_channels_its_run_recorded(
 
     import numpy as np
 
-    from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-    from tcip_mcp.model_registry import load_registered_checkpoint
     from tests._verified_checkpoint_fixtures import (
         fixture_data_dir,
         registered_checkpoint,
     )
+    from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+    from traitform_mcp.model_registry import load_registered_checkpoint
 
     where = fixture_data_dir(tmp_path, "two-band")
     images = image_dir(where, UNDATED_BUCKET)
@@ -496,8 +496,8 @@ def test_predictor_loads_at_the_two_channels_its_run_recorded(
 def test_a_completed_bespoke_runs_entry_carries_its_metrics_and_digest(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.model_registry import ModelRegistry
     from tests._verified_checkpoint_fixtures import finished_run
+    from traitform_mcp.model_registry import ModelRegistry
 
     finished_run(
         tmp_path,

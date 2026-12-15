@@ -7,12 +7,10 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 torch = pytest.importorskip("torch")
 
-from tcip_mcp.pipelines.data.selection import ClassScope
-from tcip_mcp.pipelines.schemas import train_config
 from tests import REPO_ROOT
 from tests._chain_fixtures import (
     BUILT_DETECTOR,
@@ -21,15 +19,17 @@ from tests._chain_fixtures import (
     weights_statistics,
 )
 from tests._training_values import drawn_split, tune_arguments
+from traitform_mcp.pipelines.data.selection import ClassScope
+from traitform_mcp.pipelines.schemas import train_config
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
     from types import ModuleType
     from typing import NoReturn
 
-    from tcip_mcp.pipelines.schemas import DataSpec
-    from tcip_mcp.pipelines.training.envelope import TrainContext
-    from tcip_mcp.subject_registry import Attribute
+    from traitform_mcp.pipelines.schemas import DataSpec
+    from traitform_mcp.pipelines.training.envelope import TrainContext
+    from traitform_mcp.subject_registry import Attribute
 
 
 def _config(project: Path, data: dict | None = None, **keys: object) -> dict:
@@ -63,13 +63,13 @@ def _document_dataset(
     The registry declares ``attributes`` on ``subject``, and each image's one annotation carries
     each attribute's first value. Returns the images directory.
     """
-    from tcip_annotation.state import Annotation, BBox
     from tests._producer_fixtures import (
         label_image,
         registry_of,
         registry_over,
         write_image,
     )
+    from traitform_annotation.state import Annotation, BBox
 
     images_dir = image_dir(root, UNDATED_BUCKET)
     registry_over(root, registry_of(subject, *attributes))
@@ -122,8 +122,8 @@ def test_the_class_space_recorded_is_the_one_the_run_admitted(
 
     assert resolved.recorded_scope == ClassScope("bud", ())
 
-    from tcip_mcp.subject_registry import Attribute
     from tests._producer_fixtures import registry_of, registry_over
+    from traitform_mcp.subject_registry import Attribute
 
     registry_over(
         root,
@@ -142,7 +142,7 @@ def test_a_run_over_an_attributed_subject_records_its_attributes_in_declared_ord
     A run's class space is its subject and the attribute the registry declares for it, its
     values in declared order.
     """
-    from tcip_mcp.subject_registry import Attribute
+    from traitform_mcp.subject_registry import Attribute
 
     opening = Attribute("opening", "categorical", ("closed", "open"))
     images_dir = _document_dataset(tmp_path / "scoped", "bud", opening)
@@ -199,14 +199,14 @@ def test_the_launch_record_carries_the_resolution_and_the_child_resolves_nothing
     into its launch record; the child's context carries those values with both resolvers
     patched to raise, and the run directory is unchanged.
     """
-    from tcip_mcp.experiments import RUN_FILE, observe_run
-    from tcip_mcp.pipelines.data import split_construction as sc
-    from tcip_mcp.pipelines.training import subprocess_worker as worker
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         opened_run,
         partition_side,
     )
+    from traitform_mcp.experiments import RUN_FILE, observe_run
+    from traitform_mcp.pipelines.data import split_construction as sc
+    from traitform_mcp.pipelines.training import subprocess_worker as worker
 
     run_dir = opened_run(
         tmp_path, detection_config(tmp_path / "data", project=tmp_path)
@@ -251,13 +251,13 @@ def test_launch_training_child_receives_its_own_run_directory(
     pytest.importorskip("torchvision")
     monkeypatch.chdir(tmp_path)
 
-    from tcip_mcp.experiments import experiment_dir, read_run
-    from tcip_mcp.tools import training_tools
     from tests._producer_fixtures import (
         fake_popen,
         seed_bud_images,
         small_detection_config,
     )
+    from traitform_mcp.experiments import experiment_dir, read_run
+    from traitform_mcp.tools import training_tools
 
     captured_argv: list[list[str]] = []
     fake_popen(monkeypatch, captured_argv)
@@ -292,13 +292,13 @@ def test_ctx_should_cancel_and_dispatch_classification_honor_the_cancellation(
     the run directory's own record, and dispatch_train_body classifies the resulting run as
     'canceled', not 'completed'.
     """
-    from tcip_mcp.experiments import request_cancel
-    from tcip_mcp.pipelines.training.envelope import dispatch_train_body
     from tests._verified_checkpoint_fixtures import (
         SCOPED_DATA,
         detection_images,
     )
     from tests.tiny_trainer_fixtures import run_context
+    from traitform_mcp.experiments import request_cancel
+    from traitform_mcp.pipelines.training.envelope import dispatch_train_body
 
     data = {
         **detection_images(tmp_path / "ds", SCOPED_DATA["scope"]),
@@ -337,12 +337,12 @@ def test_run_summary_reads_the_run_directory(tmp_path: Path) -> None:
     It names its config's selection metric and carries no best while no row stamps a
     ``selection``.
     """
-    from tcip_mcp.experiments import observe_run, read_rows, run_summary
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         log_epoch,
         opened_run,
     )
+    from traitform_mcp.experiments import observe_run, read_rows, run_summary
 
     run_dir = opened_run(
         tmp_path, detection_config(tmp_path / "data", project=tmp_path)
@@ -373,13 +373,13 @@ def test_the_live_summary_folds_its_rows_in_its_configs_metric_direction(
     config selects on: the same rows give the highest under a higher-is-better metric and the
     lowest under a lower-is-better one.
     """
-    from tcip_mcp.experiments import observe, read_rows, run_summary
     from tests._training_values import evaluation_block
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         log_epoch,
         opened_run,
     )
+    from traitform_mcp.experiments import observe, read_rows, run_summary
 
     run_dir = opened_run(
         tmp_path,
@@ -409,11 +409,11 @@ def test_run_summary_surfaces_the_wall_clock_failure_the_child_wrote(
 
     A run past its deadline ends failed, and its own final status names the wall clock.
     """
-    from tcip_mcp.experiments import observe, run_summary
     from tests._verified_checkpoint_fixtures import (
         detector_declaring,
         finished_run,
     )
+    from traitform_mcp.experiments import observe, run_summary
 
     run_dir = finished_run(
         tmp_path,
@@ -431,11 +431,11 @@ def test_a_canceled_run_reads_canceled_whatever_its_heartbeat(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A canceled run reads canceled with its heartbeat fresh and with it stale."""
-    from tcip_mcp import experiments
     from tests._verified_checkpoint_fixtures import (
         detector_declaring,
         finished_run,
     )
+    from traitform_mcp import experiments
 
     canceled = finished_run(
         tmp_path,
@@ -455,12 +455,12 @@ def test_a_canceled_run_reads_canceled_whatever_its_heartbeat(
 def test_monitor_training_reads_the_run_directory(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from tcip_mcp.tools.training_tools import monitor_training
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         log_epoch,
         opened_run,
     )
+    from traitform_mcp.tools.training_tools import monitor_training
 
     run_dir = opened_run(
         tmp_path,
@@ -481,12 +481,12 @@ def test_launched_runs_view_lists_a_run_read_from_its_directory(
 
     The row carries the directory's last epoch and last sign of life.
     """
-    from tcip_mcp.tools.experiment_tools import list_experiments
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         log_epoch,
         opened_run,
     )
+    from traitform_mcp.tools.experiment_tools import list_experiments
 
     models = tmp_path / "code" / "my_models.py"
     models.parent.mkdir()
@@ -519,7 +519,7 @@ def test_launched_runs_view_lists_a_run_read_from_its_directory(
 def test_gpu_device_pinning_round_robins(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from tcip_mcp.tools import training_tools
+    from traitform_mcp.tools import training_tools
 
     class _FakeCuda:
         @staticmethod
@@ -544,7 +544,7 @@ def test_gpu_pinning_skipped_when_device_explicit(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A config naming an explicit device sets no CUDA_VISIBLE_DEVICES for the child."""
-    from tcip_mcp.tools import training_tools
+    from traitform_mcp.tools import training_tools
 
     class _FakeCuda:
         @staticmethod
@@ -566,7 +566,7 @@ def test_gpu_pinning_skipped_when_device_explicit(
 def test_gpu_pinning_noop_with_single_gpu(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from tcip_mcp.tools import training_tools
+    from traitform_mcp.tools import training_tools
 
     class _FakeCuda:
         @staticmethod
@@ -599,8 +599,8 @@ def test_max_wall_clock_seconds_terminates_a_hung_child_one_heartbeat_window_lat
     import sys
     import time
 
-    from tcip_mcp import experiments
-    from tcip_mcp.tools.training_tools import _watch_wall_clock
+    from traitform_mcp import experiments
+    from traitform_mcp.tools.training_tools import _watch_wall_clock
 
     monkeypatch.setattr(experiments, "HEARTBEAT_STALE_SECONDS", 0.2)
     proc = subprocess.Popen(
@@ -643,7 +643,7 @@ def test_inspect_compute_resources_degrades_without_psutil(
 
     monkeypatch.setattr(builtins, "__import__", _no_psutil)
 
-    from tcip_mcp.tools.training_tools import inspect_compute_resources
+    from traitform_mcp.tools.training_tools import inspect_compute_resources
 
     result = inspect_compute_resources(tmp_path)
     assert result["cpu"]["percent_used"] is None
@@ -671,7 +671,7 @@ def test_inspect_compute_resources_reports_gpu_free_memory(
 
     monkeypatch.setattr(torch, "cuda", _FakeCuda)
 
-    from tcip_mcp.tools.training_tools import inspect_compute_resources
+    from traitform_mcp.tools.training_tools import inspect_compute_resources
 
     result = inspect_compute_resources(tmp_path)
     assert result["gpus"] == [
@@ -686,8 +686,8 @@ def test_inspect_compute_resources_counts_a_running_run_directory(
 
     The directory alone is enough.
     """
-    from tcip_mcp.tools.training_tools import inspect_compute_resources
     from tests._verified_checkpoint_fixtures import opened_run
+    from traitform_mcp.tools.training_tools import inspect_compute_resources
 
     baseline = inspect_compute_resources(tmp_path)["active_training_runs"]
 
@@ -711,7 +711,7 @@ def test_inspect_compute_resources_counts_a_running_run_directory(
 def test_default_trial_resources_derives_fractional_gpu_share(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from tcip_mcp.pipelines.training import hpo
+    from traitform_mcp.pipelines.training import hpo
 
     class _FakeCuda:
         @staticmethod
@@ -737,7 +737,7 @@ def test_default_trial_resources_derives_fractional_gpu_share(
 def test_default_trial_resources_no_gpu(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from tcip_mcp.pipelines.training import hpo
+    from traitform_mcp.pipelines.training import hpo
 
     class _FakeCuda:
         @staticmethod
@@ -765,7 +765,7 @@ def test_tune_search_accepts_explicit_resources_per_trial(
     afterward.
     """
     pytest.importorskip("ray")
-    from tcip_mcp.pipelines.training.hpo import tune_search
+    from traitform_mcp.pipelines.training.hpo import tune_search
 
     def obj(config: dict, report: Callable[[float], None]) -> None:
         report((config["x"] - 2.0) ** 2)
@@ -793,7 +793,7 @@ def test_tune_search_runs_despite_deprecated_ray_result_dir_variables(
     import os
 
     pytest.importorskip("ray")
-    from tcip_mcp.pipelines.training.hpo import tune_search
+    from traitform_mcp.pipelines.training.hpo import tune_search
 
     machine_scratch = str(tmp_path / "machine_scratch")
     monkeypatch.setenv("TUNE_RESULT_DIR", machine_scratch)

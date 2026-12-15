@@ -18,8 +18,8 @@ pytest.importorskip("torch")
 import torch  # noqa: E402
 from torch import nn  # noqa: E402
 
-from tcip_mcp.pipelines.components.backbones import BackboneWrapper  # noqa: E402
-from tcip_mcp.pipelines.training.generic_trainer import (  # noqa: E402
+from traitform_mcp.pipelines.components.backbones import BackboneWrapper  # noqa: E402
+from traitform_mcp.pipelines.training.generic_trainer import (  # noqa: E402
     apply_stage_freeze,
 )
 

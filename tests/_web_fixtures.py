@@ -14,7 +14,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from tcip_mcp.project_record import CaptureInvariances
+from traitform_mcp.project_record import CaptureInvariances
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -23,9 +23,9 @@ if TYPE_CHECKING:
     from fastapi.testclient import TestClient
     from starlette.testclient import httpx
 
-    from tcip_mcp.workspace import BoundProject
-    from tcip_web.routes.inference import InferenceJob
-    from tcip_web.state import OpenProject
+    from traitform_mcp.workspace import BoundProject
+    from traitform_web.routes.inference import InferenceJob
+    from traitform_web.state import OpenProject
 
 INVARIANCES = CaptureInvariances(
     horizontal_flip=True,
@@ -46,8 +46,8 @@ def inference_job(
     It is ``user:tester``'s, publishing the bucket ``out`` from no checkpoint under an empty
     statement, with ``change`` laid over it.
     """
-    from tcip_mcp.pipelines.execution import Stated
-    from tcip_web.routes.inference import InferenceJob
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_web.routes.inference import InferenceJob
 
     return InferenceJob(
         job_id="job",
@@ -72,8 +72,8 @@ def named_project(
     and ``invariances`` (the sample :data:`INVARIANCES` unless stated), and the call is asserted
     to return no error. Returns an ``OpenProject`` of ``path`` and the id.
     """
-    from tcip_mcp.tools.project_tools import initialize_project
-    from tcip_web.state import OpenProject
+    from traitform_mcp.tools.project_tools import initialize_project
+    from traitform_web.state import OpenProject
 
     result = initialize_project(
         str(path), display_name, "north orchard", invariances, actor=None
@@ -86,28 +86,28 @@ def named_project(
 def backend_session(workspace: Path) -> Iterator[TestClient]:
     """Start the web backend serving ``workspace`` and yield a loopback client of it.
 
-    The backend starts with the store bound, ``TCIP_WORKSPACE`` naming ``workspace`` and
-    ``TCIP_IMAGE_ROOTS`` unset, configured with the workspace and no additive image roots. On
+    The backend starts with the store bound, ``TRAITFORM_WORKSPACE`` naming ``workspace`` and
+    ``TRAITFORM_IMAGE_ROOTS`` unset, configured with the workspace and no additive image roots. On
     exit, by return or by exception, the backend the session started with is bound again whatever
     a test bound or unbound meanwhile, the open project is closed, that backend's connections are
     closed and both environment variables are restored.
     """
     from fastapi.testclient import TestClient
 
-    import tcip_store
-    from tcip_web.app import app
-    from tcip_web.state import store
+    import traitform_store
+    from traitform_web.app import app
+    from traitform_web.state import store
 
-    names = ("TCIP_WORKSPACE", "TCIP_IMAGE_ROOTS")
+    names = ("TRAITFORM_WORKSPACE", "TRAITFORM_IMAGE_ROOTS")
     saved = {name: os.environ.get(name) for name in names}
-    backend = tcip_store.bind()
-    os.environ["TCIP_WORKSPACE"] = str(workspace)
-    os.environ.pop("TCIP_IMAGE_ROOTS", None)
+    backend = traitform_store.bind()
+    os.environ["TRAITFORM_WORKSPACE"] = str(workspace)
+    os.environ.pop("TRAITFORM_IMAGE_ROOTS", None)
     store.configure(workspace, ())
     try:
         yield TestClient(app, base_url="http://127.0.0.1")
     finally:
-        tcip_store.bind(backend)
+        traitform_store.bind(backend)
         try:
             opened = store.opened
             if opened is not None:
@@ -151,9 +151,12 @@ class ObservedTurn:
 def bound_to(project: OpenProject) -> BoundProject:
     """Return a ``BoundProject`` of ``project``'s root and id.
 
-    The binding is under the workspace this process names (``TCIP_WORKSPACE``).
+    The binding is under the workspace this process names (``TRAITFORM_WORKSPACE``).
     """
-    from tcip_mcp.workspace import BoundProject, workspace_from_environment
+    from traitform_mcp.workspace import (
+        BoundProject,
+        workspace_from_environment,
+    )
 
     return BoundProject(project.root, project.id, workspace_from_environment())
 
@@ -170,8 +173,8 @@ def posted_focus(
     ``monkeypatch``, by a capture of its target, panel and event. The tool's answer is asserted
     to carry no error and one ``AnnotateFocus`` to be captured. Returns the route's answer.
     """
-    from tcip_mcp import web_client
-    from tcip_mcp.web_client import (
+    from traitform_mcp import web_client
+    from traitform_mcp.web_client import (
         AnnotateFocus,
         Panel,
         PanelEvent,
@@ -205,7 +208,7 @@ def new_project(path: Path) -> OpenProject:
 
 def open_new_project(path: Path) -> OpenProject:
     """Make ``path`` a project (:func:`new_project`) and open it in the web backend."""
-    from tcip_web.state import store
+    from traitform_web.state import store
 
     project = new_project(path)
     asyncio.run(store.open_project(project))

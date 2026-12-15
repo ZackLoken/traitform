@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 
 
 def _load_distill() -> ModuleType:
-    from tcip_mcp.cli import distill_learnings
+    from traitform_mcp.cli import distill_learnings
 
     return distill_learnings
 
@@ -31,7 +31,7 @@ def _seed_report(
     user_disagreement: bool = False,
 ) -> None:
     """Record one friction report through ``report_friction`` itself."""
-    from tcip_mcp.tools.meta_tools import report_friction
+    from traitform_mcp.tools.meta_tools import report_friction
 
     report_friction(
         project_root,
@@ -45,7 +45,7 @@ def _seed_report(
 def test_distill_worksheet_gathers_reports_retrospectives_and_themes(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.tools.meta_tools import write_retrospective
+    from traitform_mcp.tools.meta_tools import write_retrospective
 
     distill = _load_distill()
     _seed_report(
@@ -97,8 +97,8 @@ def test_the_worksheet_lists_a_report_that_will_not_decode_as_malformed(
     A stored report that is not a JSON object is listed as malformed beside the decoded one,
     and the worksheet still builds.
     """
-    import tcip_store as ts
-    from tcip_mcp.tools.meta_tools import FrictionReport, memory_key
+    import traitform_store as ts
+    from traitform_mcp.tools.meta_tools import FrictionReport, memory_key
 
     distill = _load_distill()
     _seed_report(tmp_path, "needs_human_judgment", "a decoded report")
@@ -120,8 +120,8 @@ def test_the_worksheet_lists_a_retrospective_that_will_not_read_as_malformed_wit
 
     It is listed beside a retrospective written through ``write_retrospective``.
     """
-    import tcip_store as ts
-    from tcip_mcp.tools.meta_tools import (
+    import traitform_store as ts
+    from traitform_mcp.tools.meta_tools import (
         Retrospective,
         memory_key,
         write_retrospective,
@@ -249,14 +249,14 @@ def test_build_workspace_worksheet_ignores_non_project_dirs(
     distill = _load_distill()
     (
         tmp_path.parent / "not_a_project"
-    ).mkdir()  # no .tcip/, must not be treated as a project
+    ).mkdir()  # no .traitform/, must not be treated as a project
     ws = distill.build_workspace_worksheet(tmp_path.parent)
-    assert "No projects with a `.tcip/` directory" in ws
+    assert "No projects with a `.traitform/` directory" in ws
 
 
 def test_workspace_mode_never_writes_anything(tmp_path: Path) -> None:
-    """A workspace worksheet leaves a project's ``.tcip`` files unchanged, bookkeeping aside."""
-    from tcip_store import is_bookkeeping
+    """A workspace worksheet changes no file in a project's ``.traitform``, bookkeeping aside."""
+    from traitform_store import is_bookkeeping
 
     distill = _load_distill()
     proj_a = tmp_path.parent / "proj_a"
@@ -266,7 +266,7 @@ def test_workspace_mode_never_writes_anything(tmp_path: Path) -> None:
     def files() -> dict:
         return {
             p: p.read_bytes()
-            for p in (proj_a / ".tcip").rglob("*")
+            for p in (proj_a / ".traitform").rglob("*")
             if p.is_file() and not is_bookkeeping(p.name)
         }
 

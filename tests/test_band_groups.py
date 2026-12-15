@@ -17,17 +17,19 @@ import numpy as np
 import pytest
 import tifffile
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir, image_root
-from tcip_mcp.pipelines.data.band_groups import _EMBEDDED_METADATA_STRATEGIES
 from tests._producer_fixtures import unreadable_manifest, without_bands
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir, image_root
+from traitform_mcp.pipelines.data.band_groups import (
+    _EMBEDDED_METADATA_STRATEGIES,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from tcip_store import Version
+    from traitform_store import Version
 
 REAL_DJI_DIR = image_dir(
-    r"C:\Users\breeder\tcip-projects\currant_multispectral_valley-farm-2023",
+    r"C:\Users\breeder\traitform-projects\currant_multispectral_valley-farm-2023",
     "2023-05-23",
 )
 requires_real_dji_data = pytest.mark.skipif(
@@ -110,7 +112,7 @@ def dji_copy(tmp_path: Path) -> Path:
 
 @requires_real_dji_data
 def test_detects_all_16_captures_from_real_dji_data(dji_copy: Path) -> None:
-    from tcip_mcp.pipelines.data.band_groups import (
+    from traitform_mcp.pipelines.data.band_groups import (
         detect_and_write_band_groups,
     )
 
@@ -126,7 +128,7 @@ def test_detects_all_16_captures_from_real_dji_data(dji_copy: Path) -> None:
 
 @requires_real_dji_data
 def test_real_data_manifest_records_true_wavelengths(dji_copy: Path) -> None:
-    from tcip_mcp.pipelines.data.band_groups import (
+    from traitform_mcp.pipelines.data.band_groups import (
         detect_and_write_band_groups,
         read_band_group_manifest,
     )
@@ -145,7 +147,7 @@ def test_real_data_manifest_records_true_wavelengths(dji_copy: Path) -> None:
 
 @requires_real_dji_data
 def test_real_data_detection_is_idempotent(dji_copy: Path) -> None:
-    from tcip_mcp.pipelines.data.band_groups import (
+    from traitform_mcp.pipelines.data.band_groups import (
         detect_and_write_band_groups,
     )
 
@@ -170,10 +172,10 @@ def test_real_data_stale_manifest_recovers_by_deleting_it(
     With one sibling's file deleted, deleting the stem's .bandgroup lets the next detection pass
     re-form the surviving bands under that stem.
     """
-    from tcip_mcp.pipelines.data.band_groups import (
+    from traitform_mcp.pipelines.data.band_groups import (
         detect_and_write_band_groups,
     )
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_mcp.pipelines.image_utils import (
         BandGroupIncompleteError,
         resolve_image_path,
     )
@@ -209,7 +211,7 @@ def _expected_tolerances(images_dir: Path) -> dict[str, tuple[float, float]]:
 
     from pyproj import Geod
 
-    from tcip_mcp.pipelines.data.band_groups import _read_xmp_tags
+    from traitform_mcp.pipelines.data.band_groups import _read_xmp_tags
 
     tags = [
         _read_xmp_tags(p) for p in sorted(images_dir.glob("*.[tT][iI][fF]"))
@@ -242,7 +244,9 @@ def _expected_tolerances(images_dir: Path) -> dict[str, tuple[float, float]]:
 
 def _recorded_tolerances(detected: dict) -> list[dict]:
     """Return the recorded identity tolerance of each manifest a detection pass answered."""
-    from tcip_mcp.pipelines.data.band_groups import read_band_group_manifest
+    from traitform_mcp.pipelines.data.band_groups import (
+        read_band_group_manifest,
+    )
 
     return [
         read_band_group_manifest(Path(p)).manifest.identity_tolerance
@@ -269,7 +273,7 @@ def _assert_tolerances_agree(images_dir: Path, detected: dict) -> None:
 def test_real_data_tolerance_agrees_with_the_samples_own_gap(
     dji_copy: Path,
 ) -> None:
-    from tcip_mcp.pipelines.data.band_groups import (
+    from traitform_mcp.pipelines.data.band_groups import (
         detect_and_write_band_groups,
     )
 
@@ -287,7 +291,7 @@ def test_tolerance_agrees_with_a_synthetic_buckets_own_gap(
     Three two-band captures are taken seconds apart along a row, each band's time and fix offset
     slightly from its capture's other band.
     """
-    from tcip_mcp.pipelines.data.band_groups import (
+    from traitform_mcp.pipelines.data.band_groups import (
         detect_and_write_band_groups,
     )
 
@@ -321,7 +325,7 @@ def test_tolerance_agrees_with_a_synthetic_buckets_own_gap(
 def test_a_lone_capture_forms_recording_that_its_identity_had_no_reference(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.pipelines.data.band_groups import (
+    from traitform_mcp.pipelines.data.band_groups import (
         detect_and_write_band_groups,
     )
 
@@ -411,7 +415,7 @@ def test_an_xmp_packet_reads_as_the_xml_it_is(
 
     The packet reads the same followed by the NUL bytes that terminate a TIFF byte tag.
     """
-    from tcip_mcp.pipelines.data.band_groups import _read_xmp_tags
+    from traitform_mcp.pipelines.data.band_groups import _read_xmp_tags
 
     path = _write_packet(
         tmp_path / "packet.tif", XMP_PACKET.encode("utf-8") + terminator
@@ -428,7 +432,7 @@ def test_an_xmp_packet_that_is_not_xml_offers_no_metadata(
     tmp_path: Path,
 ) -> None:
     """A packet naming a prefix it never declares is not XML, and offers no tags."""
-    from tcip_mcp.pipelines.data.band_groups import _read_xmp_tags
+    from traitform_mcp.pipelines.data.band_groups import _read_xmp_tags
 
     packet = XMP_PACKET.replace(" xmlns:drone-dji=", " xmlns:undeclared=")
     path = _write_packet(tmp_path / "packet.tif", packet.encode("utf-8"))
@@ -443,7 +447,7 @@ def test_a_prefix_declared_again_names_only_the_tags_in_its_scope(
 
     A tag outside the inner declaration keeps the prefix in scope where it sits.
     """
-    from tcip_mcp.pipelines.data.band_groups import _read_xmp_tags
+    from traitform_mcp.pipelines.data.band_groups import _read_xmp_tags
 
     packet = (
         '<root xmlns:c="urn:test">\n'
@@ -460,7 +464,7 @@ def test_a_prefix_bound_again_names_only_its_namespace_where_it_is_bound(
     tmp_path: Path,
 ) -> None:
     """A prefix bound to another namespace on an element no longer names its former one there."""
-    from tcip_mcp.pipelines.data.band_groups import _read_xmp_tags
+    from traitform_mcp.pipelines.data.band_groups import _read_xmp_tags
 
     packet = (
         '<root xmlns:d="urn:a" xmlns:c="urn:a">\n'
@@ -486,7 +490,7 @@ def test_duplicate_band_identity_is_refused_not_silently_overwritten(
     The three files carry agreeing identity tags, and the refusal names the duplicated band and
     the group, writing no manifest.
     """
-    from tcip_mcp.pipelines.data.band_groups import (
+    from traitform_mcp.pipelines.data.band_groups import (
         detect_and_write_band_groups,
     )
 
@@ -527,7 +531,7 @@ def test_two_unrelated_captures_sharing_a_group_id_are_refused_not_spliced(
     minutes and several hundred meters apart, draw one refusal naming all four files and no band;
     capture C, taken between them under its own id, forms the only group and manifest.
     """
-    from tcip_mcp.pipelines.data.band_groups import (
+    from traitform_mcp.pipelines.data.band_groups import (
         detect_and_write_band_groups,
     )
 
@@ -630,7 +634,7 @@ def test_a_colliding_group_id_with_no_identity_signal_at_all_is_refused(
     Four files sharing a group id with every identity-check tag absent form no group and write no
     manifest; one refusal names the group id and no band.
     """
-    from tcip_mcp.pipelines.data.band_groups import (
+    from traitform_mcp.pipelines.data.band_groups import (
         detect_and_write_band_groups,
     )
 
@@ -655,7 +659,7 @@ def test_a_genuine_capture_with_identity_tags_still_forms_normally(
     tmp_path: Path,
 ) -> None:
     """4 files sharing a group id and agreeing timestamp/GPS (one capture) form a group."""
-    from tcip_mcp.pipelines.data.band_groups import (
+    from traitform_mcp.pipelines.data.band_groups import (
         detect_and_write_band_groups,
     )
 
@@ -700,7 +704,7 @@ def test_no_metadata_and_no_manifest_leaves_files_independent(
     A file with no embedded correlation metadata and no explicit manifest forms no group; there
     is no filename-pattern fallback.
     """
-    from tcip_mcp.pipelines.data.band_groups import (
+    from traitform_mcp.pipelines.data.band_groups import (
         detect_and_write_band_groups,
     )
 
@@ -715,7 +719,7 @@ def test_no_metadata_and_no_manifest_leaves_files_independent(
 
 
 def test_a_lone_file_with_a_group_id_forms_no_group(tmp_path: Path) -> None:
-    from tcip_mcp.pipelines.data.band_groups import (
+    from traitform_mcp.pipelines.data.band_groups import (
         detect_and_write_band_groups,
     )
 
@@ -738,8 +742,8 @@ def test_a_group_whose_stem_a_standalone_file_holds_is_refused_through_ingest(
     Through ingest_images: a group whose own canonical stem a raw file in the ingest holds is
     refused, naming that file; an unrelated group in that pass, with no such collision, forms.
     """
-    monkeypatch.setenv("TCIP_WORKSPACE", str(tmp_path / "workspace"))
-    from tcip_mcp.tools.ingest_tools import IngestManifest, ingest_images
+    monkeypatch.setenv("TRAITFORM_WORKSPACE", str(tmp_path / "workspace"))
+    from traitform_mcp.tools.ingest_tools import IngestManifest, ingest_images
 
     src = tmp_path / "raw"
     src.mkdir()
@@ -786,10 +790,10 @@ def test_explicit_group_id_equal_to_one_of_its_own_members_stem_forms(
 
     The collision check excludes the members the group claims.
     """
-    from tcip_mcp.pipelines.data.band_groups import (
+    from traitform_mcp.pipelines.data.band_groups import (
         detect_and_write_band_groups,
     )
-    from tcip_mcp.pipelines.image_utils import list_logical_images
+    from traitform_mcp.pipelines.image_utils import list_logical_images
 
     d = image_root(tmp_path)
     d.mkdir()
@@ -810,7 +814,7 @@ def test_explicit_group_id_equal_to_one_of_its_own_members_stem_forms(
 def test_two_explicit_group_ids_folding_to_one_key_form_one_and_refuse_the_other(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.pipelines.data.band_groups import (
+    from traitform_mcp.pipelines.data.band_groups import (
         detect_and_write_band_groups,
     )
 
@@ -842,10 +846,10 @@ def test_a_group_that_claims_a_members_stem_lets_a_later_group_form_under_it(
     A second group in one pass whose stem equals a member the first group claims (``y.tif``)
     forms: that member's raw identity is gone when the first manifest is written.
     """
-    from tcip_mcp.pipelines.data.band_groups import (
+    from traitform_mcp.pipelines.data.band_groups import (
         detect_and_write_band_groups,
     )
-    from tcip_mcp.pipelines.image_utils import list_logical_images
+    from traitform_mcp.pipelines.image_utils import list_logical_images
 
     d = image_root(tmp_path)
     d.mkdir()
@@ -871,7 +875,7 @@ def test_a_group_that_claims_a_members_stem_lets_a_later_group_form_under_it(
 def test_explicit_manifest_groups_a_sensor_with_no_embedded_metadata(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.pipelines.data.band_groups import (
+    from traitform_mcp.pipelines.data.band_groups import (
         detect_and_write_band_groups,
         read_band_group_manifest,
     )
@@ -908,7 +912,7 @@ def test_an_explicit_group_naming_a_file_through_a_directory_refuses(
     tmp_path: Path, named: str
 ) -> None:
     """An explicit group naming a file through a directory part refuses, recording nothing."""
-    from tcip_mcp.pipelines.data.band_groups import (
+    from traitform_mcp.pipelines.data.band_groups import (
         detect_and_write_band_groups,
     )
 
@@ -925,7 +929,7 @@ def test_an_explicit_group_naming_a_file_through_a_directory_refuses(
 
 
 def test_explicit_manifest_drops_a_group_missing_files(tmp_path: Path) -> None:
-    from tcip_mcp.pipelines.data.band_groups import (
+    from traitform_mcp.pipelines.data.band_groups import (
         groups_from_explicit_mapping,
     )
 
@@ -945,8 +949,10 @@ def test_explicit_manifest_drops_a_group_missing_files(tmp_path: Path) -> None:
 
 
 def test_manifest_round_trip(tmp_path: Path) -> None:
-    from tcip_mcp.pipelines.data.band_groups import read_band_group_manifest
     from tests._producer_fixtures import write_band_group
+    from traitform_mcp.pipelines.data.band_groups import (
+        read_band_group_manifest,
+    )
 
     d = image_root(tmp_path)
     d.mkdir()
@@ -1000,12 +1006,14 @@ def test_a_malformed_manifest_refuses_its_read_and_its_directorys_scan(
     The manifest is the writer's, one field then removed or replaced; the scan raises
     ``UnreadableBandGroupError`` naming it, from the reader's refusal.
     """
-    from tcip_mcp.pipelines.data.band_groups import read_band_group_manifest
-    from tcip_mcp.pipelines.image_utils import (
+    from tests._producer_fixtures import write_band_group
+    from traitform_mcp.pipelines.data.band_groups import (
+        read_band_group_manifest,
+    )
+    from traitform_mcp.pipelines.image_utils import (
         UnreadableBandGroupError,
         scan_identities,
     )
-    from tests._producer_fixtures import write_band_group
 
     d = image_root(tmp_path)
     d.mkdir()
@@ -1036,8 +1044,8 @@ def test_a_malformed_manifest_refuses_its_read_and_its_directorys_scan(
 def test_ingest_images_groups_real_dji_bucket(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("TCIP_WORKSPACE", str(tmp_path / "workspace"))
-    from tcip_mcp.tools.ingest_tools import (
+    monkeypatch.setenv("TRAITFORM_WORKSPACE", str(tmp_path / "workspace"))
+    from traitform_mcp.tools.ingest_tools import (
         IngestManifest,
         bucket_of,
         ingest_images,
@@ -1062,8 +1070,8 @@ def test_an_ingest_of_per_band_captures_forms_their_groups(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """An ingest of per-band captures forms their groups with nothing stated about them."""
-    monkeypatch.setenv("TCIP_WORKSPACE", str(tmp_path / "workspace"))
-    from tcip_mcp.tools.ingest_tools import IngestManifest, ingest_images
+    monkeypatch.setenv("TRAITFORM_WORKSPACE", str(tmp_path / "workspace"))
+    from traitform_mcp.tools.ingest_tools import IngestManifest, ingest_images
 
     src = tmp_path / "raw"
     src.mkdir()
@@ -1099,7 +1107,7 @@ def test_a_manifest_recorded_mid_detection_is_kept_rather_than_overwritten(
     A competing manifest is written as the pass's own manifest write begins: the recorded bytes
     stay as written, and the result lists no formed group and no manifest.
     """
-    from tcip_mcp.pipelines.data import band_groups
+    from traitform_mcp.pipelines.data import band_groups
 
     images = image_root(tmp_path)
     images.mkdir()

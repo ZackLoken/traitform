@@ -26,14 +26,14 @@ def test_an_attributed_bucket_delivers_its_object_count_not_its_value_count(
     tmp_path: Path,
 ) -> None:
     pytest.importorskip("torch")
-    from tcip_mcp import subject_registry as cr
-    from tcip_mcp.dataset_layout import image_dir
-    from tcip_mcp.pipelines.postprocessing.export import (
-        deliver_per_image_counts_csv,
-    )
     from tests._chain_fixtures import acknowledged, predicted, published
     from tests._mapping_fixtures import COUNT_CROP
     from tests._producer_fixtures import registry_of
+    from traitform_mcp import subject_registry as cr
+    from traitform_mcp.dataset_layout import image_dir
+    from traitform_mcp.pipelines.postprocessing.export import (
+        deliver_per_image_counts_csv,
+    )
 
     posture = cr.Attribute("posture", "categorical", ("upright", "lodged"))
     registry = registry_of(SUBJECT, posture)

@@ -12,8 +12,8 @@ supplies what the agent cannot otherwise know (the primitives and their interfac
 definitions, the scientific rails, the data in hand) and leaves the method to the agent's own
 reasoning. There are two surfaces: the agent's is the tool, knowledge and code surface it reasons
 through, under the operating contract
-(`packages/tcip-mcp/src/tcip_mcp/knowledge/operating-contract.md`); a user's is the GUI, the only
-surface they work through.
+(`packages/traitform-mcp/src/traitform_mcp/knowledge/operating-contract.md`); a user's is the GUI,
+the only surface they work through.
 
 Scope today: 2D imagery, RGB and N-channel (GeoTIFF, NPZ, grayscale, and multispectral captures
 stored one file per band), in two capture shapes: per-plant photos from a phone, DSLR or ground rig,
@@ -23,7 +23,7 @@ classification, ordinal and regression; the agent's own model is not limited to 
 clouds are not built.
 
 Six crops are in scope: hazelnut, chestnut, currant, elderberry, persimmon and black locust. Their
-traits are the controlled vocabulary in `packages/tcip-mcp/src/tcip_mcp/knowledge/crops/crops.yml`.
+traits are the controlled vocabulary in `packages/traitform-mcp/src/traitform_mcp/knowledge/crops/crops.yml`.
 The first pilot, used as the worked example below, is hazelnut catkin phenology.
 
 ## How a result is trusted
@@ -48,21 +48,21 @@ delivery gate (`gate` in `delivery.py`):
 ```text
 ┌──────────────────────────────┐         ┌──────────────────────────────┐
 │  Agent harness               │  MCP    │  Python MCP server           │
-│  Claude Code, Codex,         │ ──────▶ │  (packages/tcip-mcp)         │
+│  Claude Code, Codex,         │ ──────▶ │  (packages/traitform-mcp)    │
 │  Antigravity, any client     │  stdio  │  tools, pipelines, knowledge │
 └──────────────▲───────────────┘         └──────────────┬───────────────┘
                │ spawned in the GUI's                    │ HTTP
                │ agent terminal                          ▼
-┌──────────────┴───────────────────────────────────────────────────────┐
-│  FastAPI backend + React GUI (packages/tcip-web)                      │
-│  the user's tabs; the agent terminal; the tcip console dispatcher     │
-└───────────────────────────────────────────────────────────────────────┘
+┌──────────────┴──────────────────────────────────────────────────────────┐
+│  FastAPI backend + React GUI (packages/traitform-web)                   │
+│  the user's tabs; the agent terminal; the traitform console dispatcher  │
+└─────────────────────────────────────────────────────────────────────────┘
 ```
 
-Supporting libraries: `packages/tcip-annotation` (label documents, matching) and
-`packages/tcip-store` (the storage seam: records and append-only logs in one SQLite database per
-root, `<root>/.tcip/store.db`; imagery stays files). `tcip-store` depends on nothing here;
-`tcip-annotation` depends only on it.
+Supporting libraries: `packages/traitform-annotation` (label documents, matching) and
+`packages/traitform-store` (the storage seam: records and append-only logs in one SQLite database per
+root, `<root>/.traitform/store.db`; imagery stays files). `traitform-store` depends on nothing here;
+`traitform-annotation` depends only on it.
 
 ## What the agent works with
 
@@ -73,7 +73,7 @@ root, `<root>/.tcip/store.db`; imagery stays files). `tcip-store` depends on not
   delivery, project memory (`report_friction`, `write_retrospective`, `load_project_memory`), and
   steering the GUI (`push_panel_event`, `focus_human_attention`, `capture_live_canvas`,
   `view_gui_state`).
-- Domain knowledge: the documents under `packages/tcip-mcp/src/tcip_mcp/knowledge/`, served
+- Domain knowledge: the documents under `packages/traitform-mcp/src/traitform_mcp/knowledge/`, served
   through `serve_domain_knowledge` and written by every terminal launch into the workspace as the
   skills its harness reads, beside the agent's operating contract in its instruction file.
 - One build path: the agent writes its own `nn.Module` and `train(ctx)` loop over the platform's
@@ -115,17 +115,14 @@ README says the Windows installer's defaults leave `conda` in the Miniforge Prom
 `conda init` is run there ("conda/mamba usable in any terminals"), and that the Unix installer
 prompts to initialize your shell ("Unix-like platforms").
 
-The code's name is `tcip`: the packages `tcip-*`, the `tcip` command, the `TCIP_*` settings, a
-project's `.tcip` folder and the `tcip-agent` conda environment.
-
 ```bash
 # Python: creates the env and installs the four packages (editable).
 conda env create -f environment.yml
-conda activate tcip-agent
+conda activate traitform
 
 # Frontend: install, then build the bundle the backend serves (the built bundle is not tracked).
-npm --prefix packages/tcip-web/frontend ci
-npm --prefix packages/tcip-web/frontend run build
+npm --prefix packages/traitform-web/frontend ci
+npm --prefix packages/traitform-web/frontend run build
 ```
 
 The torch build the environment installs, and the condition it holds under, is the one
@@ -140,46 +137,46 @@ pip install --upgrade torch torchvision --index-url https://download.pytorch.org
 On Apple silicon with macOS 14 or later the environment's torch is PyPI's build, built for Apple's
 GPU, and the CUDA line is not run there.
 
-The build writes the bundle inside the `tcip-web` package, so the environment's editable install
+The build writes the bundle inside the `traitform-web` package, so the environment's editable install
 serves it at once, and records the source it was built from beside it: a backend started from a
 checkout whose bundle was not built from the source beside it logs the command that rebuilds it
 and lists the stale bundle in the notifications area. A wheel or the Docker image carries the bundle
 built before it was made; a `v*` tag's workflow (`.github/workflows/release.yml`) builds the
 bundle, then the wheel, and attaches the wheel to the tag's GitHub release.
 
-An existing editable checkout gains the `tcip` console script only on the next
-`pip install -e packages/tcip-web`.
+An existing editable checkout gains the `traitform` console script only on the next
+`pip install -e packages/traitform-web`.
 
-`docker build -f packages/tcip-web/Dockerfile -t tcip .` from the repository root, then `docker run
---network host -e TCIP_WORKSPACE=<workspace> tcip`, builds and runs the platform as a container,
-serving the GUI on the host's loopback. The image carries the CPU build of torch and no agent
-harness, so the GUI's agent terminal does not run inside it. A published port (`-p`) cannot serve
-the GUI, since its requests would arrive through a bridged address the backend's trust boundary
-refuses.
+`docker build -f packages/traitform-web/Dockerfile -t traitform .` from the repository root, then
+`docker run --network host -e TRAITFORM_WORKSPACE=<workspace> traitform`, builds and runs the
+platform as a container, serving the GUI on the host's loopback. The image carries the CPU build of
+torch and no agent harness, so the GUI's agent terminal does not run inside it. A published port
+(`-p`) cannot serve the GUI, since its requests would arrive through a bridged address the backend's
+trust boundary refuses.
 
 ## Running
 
 ```bash
 # Backend plus the built GUI at http://127.0.0.1:8765; it refuses to start without the workspace.
-export TCIP_WORKSPACE=<workspace>      # PowerShell: $env:TCIP_WORKSPACE = "<workspace>"
-python -m tcip_web
+export TRAITFORM_WORKSPACE=<workspace>      # PowerShell: $env:TRAITFORM_WORKSPACE = "<workspace>"
+python -m traitform_web
 
 # Frontend dev server, proxying /api and /ws to the backend, at http://127.0.0.1:5173
-npm --prefix packages/tcip-web/frontend run dev
+npm --prefix packages/traitform-web/frontend run dev
 
-# The console: `tcip --help` lists every command with what it does.
-tcip scan-dataset --project <project> --user <your name> --folder-path images
-tcip dump-store <project> <out_dir>
+# The console: `traitform --help` lists every command with what it does.
+traitform scan-dataset --project <project> --user <your name> --folder-path images
+traitform dump-store <project> <out_dir>
 ```
 
-`TCIP_WEB_PORT` overrides the backend's port, and a taken port falls back to one the OS assigns.
-Every MCP tool is a `tcip` command of its name with hyphens, called with `--project` and the
+`TRAITFORM_WEB_PORT` overrides the backend's port, and a taken port falls back to one the OS assigns.
+Every MCP tool is a `traitform` command of its name with hyphens, called with `--project` and the
 `--user` it acts for; a few commands are for the operator alone (`archive-project`,
 `import-project`, `write-project-record`, `dump-store`, `distill-learnings`).
 
 An MCP client starts the server itself (see `.mcp.json`). A server acts on the project it was
-started for (`python -m tcip_mcp --project <path>`), or, started for none, on the first project its
-`initialize_project` creates; both need `TCIP_WORKSPACE`.
+started for (`python -m traitform_mcp --project <path>`), or, started for none, on the first project
+its `initialize_project` creates; both need `TRAITFORM_WORKSPACE`.
 
 The tests and gates are `CLAUDE.md`'s Commands block; `python tools/smoke_terminal_e2e.py claude`
 is one live run of a provider row, which spends model turns.

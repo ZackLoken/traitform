@@ -10,8 +10,8 @@ from typing import TYPE_CHECKING, NoReturn
 
 import pytest
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from tests._producer_fixtures import checkpoint_admission, seed_bud_images
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -19,16 +19,15 @@ if TYPE_CHECKING:
 
     from torch.utils.data import DataLoader
 
-    from tcip_mcp.model_registry import VerifiedCheckpoint
-    from tcip_mcp.pipelines.data.label_queries import Admission
-    from tcip_mcp.pipelines.execution import Pass
-    from tcip_mcp.pipelines.inference.passes import Detection
-    from tcip_mcp.traits import TraitEntry
+    from traitform_mcp.model_registry import VerifiedCheckpoint
+    from traitform_mcp.pipelines.data.label_queries import Admission
+    from traitform_mcp.pipelines.execution import Pass
+    from traitform_mcp.pipelines.inference.passes import Detection
+    from traitform_mcp.traits import TraitEntry
 
 torch = pytest.importorskip("torch")
 pytest.importorskip("pycocotools")
 
-from tcip_mcp.pipelines.execution import Stated  # noqa: E402
 from tests._chain_fixtures import detected  # noqa: E402
 from tests._predictor_fixtures import StubPredictor, install  # noqa: E402
 from tests._training_values import (  # noqa: E402
@@ -40,6 +39,7 @@ from tests._verified_checkpoint_fixtures import (
     SAMPLE_CONF,
     SAMPLE_CROSS_TILE_NMS,
 )  # noqa: E402
+from traitform_mcp.pipelines.execution import Stated  # noqa: E402
 
 CONF_AND_MERGE = {
     "conf": SAMPLE_CONF,
@@ -66,8 +66,8 @@ def test_gating_path_runs_at_the_density_the_evaluated_reference_derives(
     The full-frame pass's record carries the density of one bud per 128 px reference frame,
     sourced by the object-density derivation, and not the checkpoint's density.
     """
-    from tcip_mcp.pipelines.derivations import OBJECT_DENSITY_DERIVATION
-    from tcip_mcp.tools.training_tools import evaluate_model
+    from traitform_mcp.pipelines.derivations import OBJECT_DENSITY_DERIVATION
+    from traitform_mcp.tools.training_tools import evaluate_model
 
     images_dir = seed_bud_images(image_dir(tmp_path, UNDATED_BUCKET))
     from tests._verified_checkpoint_fixtures import registered_checkpoint
@@ -123,7 +123,7 @@ def _captured_execution(monkeypatch: pytest.MonkeyPatch) -> dict:
 
     The stand-in records under ``"execution"`` the execution record of the pass it is handed.
     """
-    import tcip_mcp.pipelines.training.eval_runners as runners
+    import traitform_mcp.pipelines.training.eval_runners as runners
 
     captured: dict = {}
 
@@ -143,8 +143,8 @@ def test_diagnostic_path_runs_at_the_checkpoints_own_density(
     The execution handed to the diagnostic runner carries the density the checkpoint recorded,
     sourced ``derived``.
     """
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.tools.training_tools import evaluate_model
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.tools.training_tools import evaluate_model
 
     captured = _captured_execution(monkeypatch)
     images_dir = seed_bud_images(image_dir(tmp_path, UNDATED_BUCKET))
@@ -176,8 +176,8 @@ def test_bare_checkpoint_path_reuses_its_own_stamped_tiling_and_subject(
     A checkpoint path (not a run id) carries its own stamped config["data"]: evaluate_model
     reads its tiling and its class space from it, the one record either comes from.
     """
-    import tcip_mcp.pipelines.training.eval_runners as runners
-    from tcip_mcp.tools.training_tools import evaluate_model
+    import traitform_mcp.pipelines.training.eval_runners as runners
+    from traitform_mcp.tools.training_tools import evaluate_model
 
     captured: dict = {}
 
@@ -222,7 +222,7 @@ def test_bare_checkpoint_path_reuses_its_own_stamped_tiling_and_subject(
         and captured["stated"].overlap is None
     )
 
-    from tcip_mcp.pipelines.execution import prepare
+    from traitform_mcp.pipelines.execution import prepare
 
     record = (
         prepare(captured["checkpoint"], Stated(tile=True, **CONF_AND_MERGE))
@@ -240,8 +240,8 @@ def test_gate_translates_geometry_refusal_to_error_dict(
     A geometry refusal raised by run_full_frame_evaluation comes back from evaluate_model as
     {"error": ...} carrying the refusal's text.
     """
-    import tcip_mcp.pipelines.training.eval_runners as runners
-    from tcip_mcp.tools.training_tools import evaluate_model
+    import traitform_mcp.pipelines.training.eval_runners as runners
+    from traitform_mcp.tools.training_tools import evaluate_model
 
     def _refuse(*a: object, **kw: object) -> NoReturn:
         raise ValueError(
@@ -274,9 +274,9 @@ def test_gate_translates_unreadable_label_to_error_dict(
     A present, unreadable label document raised out of run_full_frame_evaluation becomes this
     tool's {"error": ...} naming the document.
     """
-    import tcip_mcp.pipelines.training.eval_runners as runners
-    from tcip_annotation.json_io import UnreadableLabelDocumentError
-    from tcip_mcp.tools.training_tools import evaluate_model
+    import traitform_mcp.pipelines.training.eval_runners as runners
+    from traitform_annotation.json_io import UnreadableLabelDocumentError
+    from traitform_mcp.tools.training_tools import evaluate_model
 
     def _refuse(*a: object, **kw: object) -> NoReturn:
         raise UnreadableLabelDocumentError(
@@ -309,8 +309,8 @@ def test_both_regimes_refuse_a_stray_labels_dir_by_name(
 
     A labels_dir holding no document for the images is refused naming it on either regime.
     """
-    from tcip_mcp.tools.training_tools import evaluate_model
     from tests._verified_checkpoint_fixtures import registered_checkpoint
+    from traitform_mcp.tools.training_tools import evaluate_model
 
     images_dir = seed_bud_images(image_dir(tmp_path, UNDATED_BUCKET))
     stray = tmp_path / "stray_labels"
@@ -343,10 +343,10 @@ def test_tiled_inference_on_a_checkpoint_whose_task_does_not_tile_refuses_by_nam
     """
     from pathlib import Path
 
-    from tcip_mcp.experiments import observe_run
-    from tcip_mcp.tools.training_tools import evaluate_model
     from tests._chain_fixtures import CLASSIFIER_SOURCE
     from tests._verified_checkpoint_fixtures import registered_checkpoint
+    from traitform_mcp.experiments import observe_run
+    from traitform_mcp.tools.training_tools import evaluate_model
 
     ckpt = registered_checkpoint(
         tmp_path, model_source=dict(CLASSIFIER_SOURCE)
@@ -380,10 +380,10 @@ def test_a_frame_that_hits_its_cap_is_reported_saturated(
 
     One frame whose five detections reach its cap of five reports a saturated fraction of one.
     """
-    from tcip_mcp.pipelines.training.eval_runners import (
+    from tests._verified_checkpoint_fixtures import verified_checkpoint
+    from traitform_mcp.pipelines.training.eval_runners import (
         run_full_frame_evaluation,
     )
-    from tests._verified_checkpoint_fixtures import verified_checkpoint
 
     images_dir = seed_bud_images(
         image_dir(tmp_path, UNDATED_BUCKET),
@@ -428,12 +428,12 @@ def test_the_gate_reads_its_references_at_the_predictors_own_width(
     import numpy as np
     import tifffile
 
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp.pipelines.training.eval_runners import (
-        run_full_frame_evaluation,
-    )
     from tests._producer_fixtures import label_image
     from tests._verified_checkpoint_fixtures import verified_checkpoint
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.pipelines.training.eval_runners import (
+        run_full_frame_evaluation,
+    )
 
     images_dir = seed_bud_images(
         image_dir(tmp_path, UNDATED_BUCKET)
@@ -473,10 +473,10 @@ def test_run_full_frame_evaluation_records_merge_and_execution(
     ``explicit``, the merge threshold the one the predictor merged at, beside the statement's
     reason.
     """
-    from tcip_mcp.pipelines.training.eval_runners import (
+    from tests._verified_checkpoint_fixtures import verified_checkpoint
+    from traitform_mcp.pipelines.training.eval_runners import (
         run_full_frame_evaluation,
     )
-    from tests._verified_checkpoint_fixtures import verified_checkpoint
 
     images_dir = seed_bud_images(
         image_dir(tmp_path, UNDATED_BUCKET),
@@ -515,12 +515,12 @@ def test_the_gate_refuses_documents_whose_geometry_a_detector_cannot_read(
     Ground truth carrying the subject only as points refuses naming the geometries a detection
     loader reads; the same eight images labeled with boxes all score.
     """
-    from tcip_annotation.state import Annotation, Point
-    from tcip_mcp.pipelines.training.eval_runners import (
-        run_full_frame_evaluation,
-    )
     from tests._producer_fixtures import seed_labeled_images
     from tests._verified_checkpoint_fixtures import verified_checkpoint
+    from traitform_annotation.state import Annotation, Point
+    from traitform_mcp.pipelines.training.eval_runners import (
+        run_full_frame_evaluation,
+    )
 
     images_dir = seed_labeled_images(
         image_dir(tmp_path, UNDATED_BUCKET),
@@ -556,11 +556,11 @@ def test_the_gate_refuses_an_images_tree_with_no_ground_truth(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The delivery gate refuses an images tree with no ground truth as holding no samples."""
-    from tcip_mcp.pipelines.training.eval_runners import (
-        run_full_frame_evaluation,
-    )
     from tests._producer_fixtures import write_image
     from tests._verified_checkpoint_fixtures import verified_checkpoint
+    from traitform_mcp.pipelines.training.eval_runners import (
+        run_full_frame_evaluation,
+    )
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     write_image(images_dir / "a.png", (128, 128))

@@ -32,9 +32,9 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
     from starlette.testclient import httpx
 
-    from tcip_web.jobstore import Job, JobRegistry
-    from tcip_web.routes.subjects import RegistryVersion
-    from tcip_web.state import OpenProject
+    from traitform_web.jobstore import Job, JobRegistry
+    from traitform_web.routes.subjects import RegistryVersion
+    from traitform_web.state import OpenProject
 
 
 @contextmanager
@@ -72,7 +72,7 @@ def responded(
     are its query. A response of any other status than ``status`` raises (``AssertionError``)
     carrying its text.
     """
-    from tcip_web.app import app
+    from traitform_web.app import app
 
     url = app.url_path_for(route, **(path or {}))
     if body is None:
@@ -119,7 +119,7 @@ def detail_of(refusal: JsonValue) -> JsonValue:
 
 def socket_url(client: TestClient, route: str, **path: str) -> str:
     """Return the websocket URL of the route named ``route`` on ``client``'s backend."""
-    from tcip_web.app import app
+    from traitform_web.app import app
 
     joined = client.base_url.join(app.url_path_for(route, **path))
     return str(joined.copy_with(scheme="ws"))
@@ -208,7 +208,7 @@ def served_instants() -> frozenset[str]:
 
 LABEL_DOCUMENT_STAMPS = frozenset({"created_at", "accepted_at", "at"})
 """The instants an annotation and a completion mark stamp, strings no served model types as an
-instant because ``tcip_annotation.json_io`` reads the label document by hand."""
+instant because ``traitform_annotation.json_io`` reads the label document by hand."""
 
 
 def _instant(value: JsonValue) -> datetime | None:
@@ -321,7 +321,7 @@ WAIT_S = 60.0
 
 def registry_base(loaded: JsonValue) -> RegistryVersion:
     """Return what a save writes over, as the subjects load answer ``loaded`` found it."""
-    from tcip_web.routes.subjects import SubjectsLoad
+    from traitform_web.routes.subjects import SubjectsLoad
 
     return SubjectsLoad.model_validate(loaded).registry
 

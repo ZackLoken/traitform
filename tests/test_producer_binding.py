@@ -24,8 +24,8 @@ from tests._chain_fixtures import run_the_chain, synthetic_capture  # noqa: E402
 
 
 def _deliver(project: Path, root: Path, bucket: str, out: Path) -> dict:
-    from tcip_mcp.tools.inference_tools import deliver_per_image_counts
     from tests import _trait_fixtures as fx
+    from traitform_mcp.tools.inference_tools import deliver_per_image_counts
 
     return deliver_per_image_counts(
         project, str(root), bucket, str(out), trait=fx.COUNT_TRAIT, actor=None
@@ -36,13 +36,13 @@ def _edit_record(
     root: Path, bucket: str, edit: Callable[[dict], None]
 ) -> None:
     """Read ``bucket``'s published record, apply ``edit`` to it, and replace it in the store."""
-    import tcip_store
-    from tcip_mcp.dataset_layout import bucket_key
+    import traitform_store
+    from traitform_mcp.dataset_layout import bucket_key
 
     key = bucket_key(root, bucket)
-    record = tcip_store.read(key)
+    record = traitform_store.read(key)
     edit(record)
-    tcip_store.replace(key, record)
+    traitform_store.replace(key, record)
 
 
 def test_a_bucket_record_edited_to_another_execution_answers_for_nothing(
@@ -53,7 +53,7 @@ def test_a_bucket_record_edited_to_another_execution_answers_for_nothing(
     The assessment measured one execution record; a bucket stating another, under the same
     assessment id, was not produced by what the assessment measured.
     """
-    from tcip_mcp.pipelines.delivery_events_schema import ShippedValidated
+    from traitform_mcp.pipelines.delivery_events_schema import ShippedValidated
 
     chain = run_the_chain(tmp_path, experiment_id="exp-binding-execution")
     assert _deliver(
@@ -104,8 +104,8 @@ def test_a_capture_outside_the_assessments_reference_answers_for_nothing(
     The checkpoint and execution are the assessed ones, but the capture is not among those the
     reference held out, so the assessment says nothing about it.
     """
-    from tcip_mcp.pipelines.execution import Stated
-    from tcip_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_mcp.tools.inference_tools import run_inference
 
     chain = run_the_chain(tmp_path, experiment_id="exp-binding-coverage")
     other_images = synthetic_capture(tmp_path, chain.root, date="2026-02-25")

@@ -14,11 +14,11 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import tcip_store as ts
-from tcip_mcp.audit import audit_log_key, record_event_or_raise
-from tcip_store import SqliteBackend
+import traitform_store as ts
 from tests._audit_fixtures import audit_rows
 from tests._busy_store_fixtures import waiting
+from traitform_mcp.audit import audit_log_key, record_event_or_raise
+from traitform_store import SqliteBackend
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -27,7 +27,7 @@ if TYPE_CHECKING:
 
 def _generous_lock_timeout_s() -> float:
     """Return four times the store's default lock timeout, in seconds."""
-    from tcip_store import DEFAULT_LOCK_TIMEOUT_S
+    from traitform_store import DEFAULT_LOCK_TIMEOUT_S
 
     return 4 * DEFAULT_LOCK_TIMEOUT_S
 
@@ -82,9 +82,9 @@ def test_concurrent_threads_no_torn_or_lost_lines(
 
 _PROCESS_APPENDER = """\
 import json, sys
-import tcip_store as ts
-from tcip_store import SqliteBackend
-from tcip_mcp.audit import audit_log_key
+import traitform_store as ts
+from traitform_store import SqliteBackend
+from traitform_mcp.audit import audit_log_key
 
 root, tag, timeout_s, n = sys.argv[1], sys.argv[2], float(sys.argv[3]), int(sys.argv[4])
 ts.bind(SqliteBackend(lock_timeout_s=timeout_s))

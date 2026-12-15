@@ -20,16 +20,16 @@ from pydantic import TypeAdapter, ValidationError
 
 pytest.importorskip("fastapi")
 
-import tcip_store  # noqa: E402
-from tcip_annotation.viz import CanvasShape  # noqa: E402
-from tcip_mcp.dataset_layout import image_root  # noqa: E402
-from tcip_mcp.web_client import (  # noqa: E402
+import traitform_store  # noqa: E402
+from tests import REFUSED_NAMES  # noqa: E402
+from traitform_annotation.viz import CanvasShape  # noqa: E402
+from traitform_mcp.dataset_layout import image_root  # noqa: E402
+from traitform_mcp.web_client import (  # noqa: E402
     canvas_geometry_key,
     canvas_meta_key,
     read_canvas_geometry,
     read_canvas_meta,
 )
-from tests import REFUSED_NAMES  # noqa: E402
 
 _SHAPES = TypeAdapter(list[CanvasShape])
 """The pushed shapes as the canvas records validate them."""
@@ -38,9 +38,9 @@ if TYPE_CHECKING:
     import numpy as np
     from fastapi.testclient import TestClient
 
-    from tcip_mcp.web_client import CanvasGeometry, CanvasMeta
-    from tcip_mcp.workspace import BoundProject
-    from tcip_web.state import OpenProject
+    from traitform_mcp.web_client import CanvasGeometry, CanvasMeta
+    from traitform_mcp.workspace import BoundProject
+    from traitform_web.state import OpenProject
 
 
 def _payload(
@@ -75,7 +75,7 @@ def _shapes_doc(root: Path) -> CanvasGeometry | None:
     return read_canvas_geometry(str(root))
 
 
-_OUTSIDE = Path(tempfile.gettempdir()).resolve() / "tcip-canvas-liveview"
+_OUTSIDE = Path(tempfile.gettempdir()).resolve() / "traitform-canvas-liveview"
 A_IMG, B_IMG = str(_OUTSIDE / "a.jpg"), str(_OUTSIDE / "b.jpg")
 """Images outside every project, absolute on every platform; a push stores each as its resolved
 absolute path."""
@@ -267,7 +267,7 @@ def test_heartbeat_updates_meta_without_touching_geometry(
     client.post(
         "/api/canvas/state", json=_payload(opened.id, A_IMG, shapes=SHAPES)
     )
-    before = tcip_store.read_versioned(
+    before = traitform_store.read_versioned(
         canvas_geometry_key(str(opened_project))
     ).version
     hb = _payload(
@@ -281,7 +281,7 @@ def test_heartbeat_updates_meta_without_touching_geometry(
     meta = _meta(opened_project)
     assert meta is not None and meta.viewport is not None
     assert meta.viewport.x == 40  # meta moved
-    after = tcip_store.read_versioned(
+    after = traitform_store.read_versioned(
         canvas_geometry_key(str(opened_project))
     ).version
     assert after == before  # geometry untouched
@@ -295,10 +295,13 @@ def test_a_push_is_held_off_by_a_holder_of_the_records_lock_and_then_lands(
     Under a store that never waits for a lock, a push while another thread holds the key is
     refused busy with nothing written; once the holder lets go the same push lands.
     """
-    from tcip_store import StoreBusyError
-    from tcip_web.routes.canvas import CanvasStatePayload, push_canvas_state
     from tests._audit_fixtures import held_by_another_writer
     from tests._busy_store_fixtures import waiting
+    from traitform_store import StoreBusyError
+    from traitform_web.routes.canvas import (
+        CanvasStatePayload,
+        push_canvas_state,
+    )
 
     key = canvas_meta_key(str(opened_project))
     payload = CanvasStatePayload(**_payload(opened.id, A_IMG))
@@ -373,7 +376,7 @@ def test_render_places_a_shape_at_its_offset_inside_a_cropped_region(
 
     It does not land where it sat in the full frame.
     """
-    from tcip_annotation.viz import render_canvas_state
+    from traitform_annotation.viz import render_canvas_state
 
     img = _make_image(tmp_path)
     shapes = _SHAPES.validate_python(
@@ -403,7 +406,7 @@ def test_render_places_a_shape_at_its_offset_inside_a_cropped_region(
 def test_render_scales_a_shape_with_the_pixels_it_is_drawn_on(
     tmp_path: Path,
 ) -> None:
-    from tcip_annotation.viz import render_canvas_state
+    from traitform_annotation.viz import render_canvas_state
 
     img = _make_image(tmp_path)
     shapes = _SHAPES.validate_python(
@@ -431,7 +434,7 @@ def test_render_scales_a_shape_with_the_pixels_it_is_drawn_on(
 
 
 def test_render_two_pass_fill_does_not_erase_outlines(tmp_path: Path) -> None:
-    from tcip_annotation.viz import render_canvas_state
+    from traitform_annotation.viz import render_canvas_state
 
     img = _make_image(tmp_path)
     shapes = _SHAPES.validate_python(
@@ -474,7 +477,7 @@ def test_render_draws_a_point_shape_and_never_widens_it_to_a_box(
     The core sits on the coordinate and a radial tick lies above it; nothing is drawn 40 px
     away.
     """
-    from tcip_annotation.viz import render_canvas_state
+    from traitform_annotation.viz import render_canvas_state
 
     img = _make_image(tmp_path)
     shapes = _SHAPES.validate_python(
@@ -514,7 +517,7 @@ def test_render_draws_the_focused_shape_with_a_halo_under_its_own_stroke(
     A focused shape reaches the agent's view with a wider white stroke beneath its own color, and
     an unfocused one with nothing around it.
     """
-    from tcip_annotation.viz import render_canvas_state
+    from traitform_annotation.viz import render_canvas_state
 
     img = _make_image(tmp_path)
 
@@ -555,7 +558,7 @@ def test_render_draws_the_casing_under_every_outline_dashed_as_the_outline_is(
     One pixel outside a solid stroke is darker with the casing than without; inside a dotted
     outline's gap the casing leaves the pixel alone, as the outline does.
     """
-    from tcip_annotation.viz import render_canvas_state
+    from traitform_annotation.viz import render_canvas_state
 
     img = _make_image(tmp_path)
     casing = {"color": "#000000", "opacity": 0.6, "width_factor": 3}
@@ -609,8 +612,8 @@ tool-authored point and the first vertex of a polygon in progress."""
 
 def _wide_render(tmp_path: Path, shape: dict, *, dashed: bool) -> Image.Image:
     """Render ``shape`` on a 1400 by 200 px frame, its ``dash`` dropped unless ``dashed``."""
-    from tcip_annotation.viz import render_canvas_state
     from tests._producer_fixtures import write_image
+    from traitform_annotation.viz import render_canvas_state
 
     img = str(write_image(tmp_path / "wide.jpg", (1400, 200), (90, 110, 90)))
     shape = {k: v for k, v in shape.items() if dashed or k != "dash"}
@@ -673,7 +676,7 @@ def test_render_dashes_a_points_ticks_as_it_does_any_outline(
 def test_render_admits_the_one_vertex_polyline_a_drawing_in_progress_pushes(
     tmp_path: Path,
 ) -> None:
-    from tcip_annotation.viz import render_canvas_state
+    from traitform_annotation.viz import render_canvas_state
 
     img = _make_image(tmp_path)
     out = render_canvas_state(
@@ -834,9 +837,9 @@ def _write_state(
     Each image path is spelled against the project through ``stored_path``; the meta carries a
     200 by 100 viewport at the origin.
     """
-    from tcip_mcp.audit import now as clock
-    from tcip_mcp.registry_paths import stored_path
-    from tcip_mcp.web_client import (
+    from traitform_mcp.audit import now as clock
+    from traitform_mcp.registry_paths import stored_path
+    from traitform_mcp.web_client import (
         CanvasClass,
         CanvasGeometry,
         CanvasMeta,
@@ -855,7 +858,7 @@ def _write_state(
             shapes=_SHAPES.validate_python(shapes),
             received_at=now,
         )
-        tcip_store.replace(
+        traitform_store.replace(
             canvas_geometry_key(root), geometry.model_dump(mode="json")
         )
     meta = CanvasMeta(
@@ -871,13 +874,15 @@ def _write_state(
         classes=[CanvasClass(name="bud", color="#FF0000")],
         counts={},
     )
-    tcip_store.replace(canvas_meta_key(root), meta.model_dump(mode="json"))
+    traitform_store.replace(
+        canvas_meta_key(root), meta.model_dump(mode="json")
+    )
 
 
 def test_capture_live_canvas_with_no_state_pushed_names_what_pushes_one(
     project: Path, bound: BoundProject
 ) -> None:
-    from tcip_mcp.tools.vision_tools import capture_live_canvas
+    from traitform_mcp.tools.vision_tools import capture_live_canvas
 
     res = capture_live_canvas(bound, refresh=False)
     assert "error" in res
@@ -890,7 +895,7 @@ def test_capture_live_canvas_renders_pushed_state(
     img = _make_image(project)
     _write_state(project, img)
 
-    from tcip_mcp.tools.vision_tools import capture_live_canvas
+    from traitform_mcp.tools.vision_tools import capture_live_canvas
 
     res = capture_live_canvas(bound, refresh=False)
     assert "error" not in res
@@ -909,7 +914,7 @@ def test_capture_live_canvas_names_the_armed_cut(
     img = _make_image(project)
     _write_state(project, img, cut_armed=True)
 
-    from tcip_mcp.tools.vision_tools import capture_live_canvas
+    from traitform_mcp.tools.vision_tools import capture_live_canvas
 
     res = capture_live_canvas(bound, refresh=False)
     assert res["canvas"]["cut_armed"] is True
@@ -924,18 +929,18 @@ def test_capture_live_canvas_renders_exactly_the_viewport_region(
     """
     img = _make_image(project)
     _write_state(project, img)
-    from tcip_mcp.web_client import Viewport
+    from traitform_mcp.web_client import Viewport
 
     live = read_canvas_meta(str(project))
     assert live is not None
     moved = live.model_copy(
         update={"viewport": Viewport(x=50, y=0, w=100, h=100, scale=1.0)}
     )
-    tcip_store.replace(
+    traitform_store.replace(
         canvas_meta_key(str(project)), moved.model_dump(mode="json")
     )
 
-    from tcip_mcp.tools.vision_tools import capture_live_canvas
+    from traitform_mcp.tools.vision_tools import capture_live_canvas
 
     res = capture_live_canvas(bound, refresh=False)
     assert res["cropped_to_viewport"] is True
@@ -948,7 +953,7 @@ def test_capture_live_canvas_full_frame_downscales_to_max_edge(
     img = _make_image(project)
     _write_state(project, img)
 
-    from tcip_mcp.tools.vision_tools import capture_live_canvas
+    from traitform_mcp.tools.vision_tools import capture_live_canvas
 
     res = capture_live_canvas(
         bound, refresh=False, crop_to_viewport=False, max_edge=100
@@ -973,13 +978,13 @@ def test_capture_live_canvas_reads_a_multiband_raster_without_writing_a_preview(
     )
     _write_state(project, str(src))
 
-    from tcip_mcp.tools.vision_tools import capture_live_canvas
+    from traitform_mcp.tools.vision_tools import capture_live_canvas
 
     res = capture_live_canvas(bound, refresh=False)
     assert "error" not in res
     assert Image.open(res["image_path"]).mode == "RGB"
     assert not (
-        project / ".tcip" / "artifacts" / "viz" / "_band_previews"
+        project / ".traitform" / "artifacts" / "viz" / "_band_previews"
     ).exists()
 
 
@@ -995,7 +1000,7 @@ def test_capture_live_canvas_identity_stale_shapes_do_not_render(
         project, img, shapes_image="C:/img/other.jpg"
     )  # stale identity
 
-    from tcip_mcp.tools.vision_tools import capture_live_canvas
+    from traitform_mcp.tools.vision_tools import capture_live_canvas
 
     res = capture_live_canvas(bound, refresh=False)
     assert "error" not in res

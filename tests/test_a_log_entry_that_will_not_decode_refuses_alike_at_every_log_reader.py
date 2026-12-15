@@ -10,15 +10,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import tcip_store as ts
-from tcip_annotation.verdicts import read_verdicts
-from tcip_mcp.audit import audit_entries, audit_log_key
-from tcip_mcp.dataset_layout import (
-    Decisions,
-    Gestures,
-    image_dir,
-    verdict_key_of,
-)
+import traitform_store as ts
 from tests._producer_fixtures import (
     image_label_key,
     label_image,
@@ -26,6 +18,14 @@ from tests._producer_fixtures import (
     write_image,
 )
 from tests._record_damage_fixtures import damage_last_log_entry
+from traitform_annotation.verdicts import read_verdicts
+from traitform_mcp.audit import audit_entries, audit_log_key
+from traitform_mcp.dataset_layout import (
+    Decisions,
+    Gestures,
+    image_dir,
+    verdict_key_of,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path

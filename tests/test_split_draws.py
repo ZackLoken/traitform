@@ -34,9 +34,9 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from tcip_mcp.experiments import SweepOutcome, TrialRun
-    from tcip_mcp.pipelines.data.selection import Selection
-    from tcip_mcp.workspace import BoundProject
+    from traitform_mcp.experiments import SweepOutcome, TrialRun
+    from traitform_mcp.pipelines.data.selection import Selection
+    from traitform_mcp.workspace import BoundProject
 
 THREE_CHOICE_SPACE = {
     **sweep_space(),
@@ -65,7 +65,7 @@ def _search(monkeypatch: pytest.MonkeyPatch) -> dict:
         captured.update(kw)
 
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.training.hpo.tune_search", fake_search
+        "traitform_mcp.pipelines.training.hpo.tune_search", fake_search
     )
     return captured
 
@@ -78,7 +78,7 @@ def test_real_hpo_base_config_is_admitted_by_preflight(
     preflight_config, the sweep door's own admissibility check, reports the fixture valid with
     no issues.
     """
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     result = preflight_config(tmp_path, real_hpo_base_config)
     assert result["issues"] == []
@@ -120,7 +120,7 @@ def test_run_hyperparameter_search_takes_each_count_as_a_whole_number_of_at_leas
 
     searched: list[dict] = []
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.training.hpo.tune_search",
+        "traitform_mcp.pipelines.training.hpo.tune_search",
         lambda **kw: searched.append(kw),
     )
     answer = called_through_the_server(
@@ -142,11 +142,11 @@ def test_run_hyperparameter_search_refuses_split_draws_above_one_with_no_trial_b
     A launch at two draws that states no trial_budget refuses naming ``trial_budget=2`` and the
     two trials it would launch, and the search is not reached.
     """
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     ran = []
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
+        "traitform_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
     )
 
     result = tt.run_hyperparameter_search(
@@ -177,12 +177,12 @@ def test_run_hyperparameter_search_refuses_split_draws_when_a_bound_selection_wo
     The refusal names the shortfall, the search is not reached, and no sweep directory is
     minted.
     """
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
     from tests.test_selection_binding import one_foreground_group_selection
 
     ran = []
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
+        "traitform_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
     )
 
     _root, selection_dir = one_foreground_group_selection(tmp_path)
@@ -215,11 +215,11 @@ def test_run_hyperparameter_search_refuses_split_draws_over_a_zero_validation_sh
     real_hpo_base_config: dict,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     ran = []
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
+        "traitform_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
     )
 
     cfg = _unheld(tmp_path, BUILT_DETECTOR, real_hpo_base_config["data"])
@@ -258,11 +258,11 @@ def test_run_hyperparameter_search_refuses_split_draws_with_a_non_native_search_
     real_hpo_base_config: dict,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     ran = []
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
+        "traitform_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
     )
 
     result = tt.run_hyperparameter_search(
@@ -286,11 +286,11 @@ def test_run_hyperparameter_search_refuses_split_draws_with_a_pruning_scheduler(
     real_hpo_base_config: dict,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     ran = []
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
+        "traitform_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
     )
 
     result = tt.run_hyperparameter_search(
@@ -314,11 +314,11 @@ def test_run_hyperparameter_search_refuses_split_draw_seeds_of_the_wrong_length(
     real_hpo_base_config: dict,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     ran = []
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
+        "traitform_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
     )
 
     result = tt.run_hyperparameter_search(
@@ -342,11 +342,11 @@ def test_run_hyperparameter_search_refuses_split_draws_when_param_space_already_
     real_hpo_base_config: dict,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     ran = []
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
+        "traitform_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
     )
 
     result = tt.run_hyperparameter_search(
@@ -371,11 +371,11 @@ def test_run_hyperparameter_search_refuses_split_draws_when_the_baseline_names_t
     real_hpo_base_config: dict,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     ran = []
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
+        "traitform_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
     )
 
     result = tt.run_hyperparameter_search(
@@ -399,11 +399,11 @@ def test_run_hyperparameter_search_refuses_split_draws_when_param_space_sweeps_a
     real_hpo_base_config: dict,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     ran = []
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
+        "traitform_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
     )
 
     result = tt.run_hyperparameter_search(
@@ -435,7 +435,7 @@ def test_tune_search_refuses_split_draws_without_the_axis_in_param_space(
     tune_search called directly with split_draws=2 and a space holding no data.split.seed axis
     raises naming the axis.
     """
-    from tcip_mcp.pipelines.training.hpo import tune_search
+    from traitform_mcp.pipelines.training.hpo import tune_search
 
     with pytest.raises(ValueError, match="data.split.seed"):
         tune_search(
@@ -505,11 +505,11 @@ def test_run_hyperparameter_search_refuses_a_caller_split_seed_axis_at_one_draw(
     and the grid sampler and as a categorical or a float axis; tune_search is not reached, and
     the error dict carries the remedy.
     """
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     ran = []
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
+        "traitform_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
     )
 
     result = tt.run_hyperparameter_search(
@@ -538,7 +538,7 @@ def test_caller_split_seed_refusal_tolerates_an_infinite_split_draws_value() -> 
     A seed axis at a split_draws of float("inf"), the value a JSON Infinity literal decodes
     to, answers no refusal.
     """
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     assert (
         tt.caller_split_seed_refusal(
@@ -559,11 +559,11 @@ def test_run_hyperparameter_search_refuses_repeated_split_draw_seeds(
     split_draw_seeds naming the same seed twice is not a spread over distinct partitions; the
     search is not reached.
     """
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     ran = []
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
+        "traitform_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
     )
 
     result = tt.run_hyperparameter_search(
@@ -588,7 +588,7 @@ def test_run_hyperparameter_search_admits_distinct_split_draw_seeds_beside_the_r
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A sweep at split_draws=2 stating distinct seeds [7, 8] and trial_budget 2 is admitted."""
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     _search(monkeypatch)
 
@@ -618,7 +618,7 @@ def test_run_hyperparameter_search_admits_the_paired_path_with_a_param_space_bes
     split_draws=2 with distinct split_draw_seeds admits a param_space naming no data.* axis,
     the seed axis added beside it.
     """
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     captured = _search(monkeypatch)
 
@@ -649,7 +649,7 @@ def test_run_hyperparameter_search_admits_a_space_naming_no_seed_axis_at_one_dra
     A space naming no data.split.seed axis is admitted at split_draws=1 (unset),
     tune_search is reached, and the space passes through unaltered.
     """
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     captured = _search(monkeypatch)
 
@@ -678,11 +678,11 @@ def test_run_hyperparameter_search_reports_the_seed_axis_refusal_over_a_prefligh
     A seed axis over a base config with an unimportable builder answers the seed-axis refusal,
     the error carries no preflight finding, and the search is not reached.
     """
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     ran = []
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
+        "traitform_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
     )
 
     cfg = dict(real_hpo_base_config)
@@ -721,11 +721,11 @@ def test_the_seed_axis_refusal_answers_before_a_later_points_schema_error(
     A space carrying a caller-supplied seed axis and a batch size of 0 answers the seed-axis
     refusal, and the search is not reached.
     """
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     ran = []
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
+        "traitform_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
     )
 
     result = tt.run_hyperparameter_search(
@@ -770,12 +770,12 @@ def test_run_hyperparameter_search_admits_split_draws_bound_to_a_selection(
     its ``selection_dir`` and seed 42, and the recorded base_config's split holds exactly
     ``selection_dir`` and ``seed``, with seed 42.
     """
-    import tcip_mcp.tools.training_tools as tt
-    from tcip_mcp.tools.data_tools import draw_splits
+    import traitform_mcp.tools.training_tools as tt
     from tests.test_selection_binding import (
         SUBJECT,
         _two_subject_two_date_dataset,
     )
+    from traitform_mcp.tools.data_tools import draw_splits
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     selection_dir = tmp_path / "m"
@@ -830,14 +830,14 @@ def test_a_bound_sweep_reads_and_redraws_its_selection_once_on_opening(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Opening a bound sweep reads its selection once and redraws it once."""
-    import tcip_mcp.pipelines.data.selection as selection_mod
-    import tcip_mcp.pipelines.data.split_construction as split_mod
-    import tcip_mcp.tools.training_tools as tt
-    from tcip_mcp.tools.data_tools import draw_splits
+    import traitform_mcp.pipelines.data.selection as selection_mod
+    import traitform_mcp.pipelines.data.split_construction as split_mod
+    import traitform_mcp.tools.training_tools as tt
     from tests.test_selection_binding import (
         SUBJECT,
         _two_subject_two_date_dataset,
     )
+    from traitform_mcp.tools.data_tools import draw_splits
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     selection_dir = tmp_path / "m"
@@ -905,8 +905,8 @@ def test_run_hyperparameter_search_admits_split_draws_and_derives_seeds_from_the
     The default draw seeds are the base config's own data.split.seed plus the draw index, and
     the space handed to the search carries the paired grid axis.
     """
-    import tcip_mcp.tools.training_tools as tt
-    from tcip_mcp.experiments import SweepInput
+    import traitform_mcp.tools.training_tools as tt
+    from traitform_mcp.experiments import SweepInput
 
     captured = _search(monkeypatch)
 
@@ -942,7 +942,7 @@ def test_run_hyperparameter_search_admits_split_draws_with_explicit_seeds(
     real_hpo_base_config: dict,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     captured = _search(monkeypatch)
 
@@ -976,7 +976,7 @@ def test_run_hyperparameter_search_admits_split_draws_with_a_native_search_alg(
     Over the sample space at one trial and two draws, grid at a trial budget of 6 and random at
     2 are each admitted, and the search receives the stated algorithm.
     """
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     captured = _search(monkeypatch)
 
@@ -1003,7 +1003,7 @@ def test_run_hyperparameter_search_admits_split_draws_for_instance_seg(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A split-draws sweep over an instance_seg config on polygon ground truth is admitted."""
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
     from tests._chain_fixtures import training_config
     from tests._verified_checkpoint_fixtures import detection_images
 
@@ -1048,7 +1048,7 @@ def test_run_hyperparameter_search_admits_split_draws_with_a_baseline_not_naming
 
     A baseline over the ordinary space is admitted and handed to the search as stated.
     """
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     captured = _search(monkeypatch)
 
@@ -1079,7 +1079,7 @@ def test_run_hyperparameter_search_admits_a_bare_seed_axis_beside_split_draws(
     The bare 'seed' axis (the run seed) is a different key from data.split.seed and stays
     admitted beside the draws.
     """
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     captured = _search(monkeypatch)
 
@@ -1115,11 +1115,11 @@ def test_run_hyperparameter_search_refuses_a_budget_that_admits_fewer_than_every
     space at n_trials=4, split_draws=3, random is 12 (4 per draw), which trial_budget=10 does
     not fit whole, admitting 2 draws.
     """
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     ran = []
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
+        "traitform_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
     )
 
     result = tt.run_hyperparameter_search(
@@ -1151,11 +1151,11 @@ def test_run_hyperparameter_search_refuses_a_budget_at_the_quotient_boundary(
     draw); trial_budget=6 refuses naming 18, the budget and one admitted draw, with no mention
     of exceeding, and the search is not reached.
     """
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     ran = []
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
+        "traitform_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
     )
 
     result = tt.run_hyperparameter_search(
@@ -1189,11 +1189,11 @@ def test_run_hyperparameter_search_refuses_a_budget_a_single_draw_already_exceed
     draw); trial_budget=5 refuses naming 12, the budget, six trials per draw and that it exceeds
     at one draw, and the search is not reached.
     """
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     ran = []
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
+        "traitform_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
     )
 
     result = tt.run_hyperparameter_search(
@@ -1228,7 +1228,7 @@ def test_run_hyperparameter_search_admits_a_budget_the_count_fits_and_records_it
     n_trials=2, split_draws=3, random over the sample space counts 6, which trial_budget=6
     admits exactly; the manifest records trial_budget verbatim.
     """
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     _search(monkeypatch)
 
@@ -1260,11 +1260,11 @@ def test_run_hyperparameter_search_refuses_a_one_draw_launch_a_stated_budget_exc
     At one draw a stated trial_budget is checked: n_trials=5 over the sample space (random
     search) counts 5, which trial_budget=3 does not admit.
     """
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     ran = []
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
+        "traitform_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
     )
 
     result = tt.run_hyperparameter_search(
@@ -1290,7 +1290,7 @@ def test_run_hyperparameter_search_admits_a_one_draw_launch_with_no_stated_budge
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A one-draw launch with no stated budget is admitted and records a null budget."""
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     _search(monkeypatch)
 
@@ -1316,7 +1316,7 @@ def test_run_hyperparameter_search_relaunch_with_no_budget_replays_as_recorded(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A relaunch (``relaunched_from`` given) at two draws stating no trial_budget is admitted."""
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     source = opened_sweep(tmp_path, real_hpo_base_config).name
 
@@ -1346,13 +1346,13 @@ def test_run_hyperparameter_search_relaunch_with_a_budget_is_still_checked(
 
     The count (2, one draw's worth times two draws under random) exceeds trial_budget=1.
     """
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     source = opened_sweep(tmp_path, real_hpo_base_config).name
 
     ran = []
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
+        "traitform_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
     )
 
     result = tt.run_hyperparameter_search(
@@ -1385,11 +1385,11 @@ def test_run_hyperparameter_search_refuses_a_categorical_with_no_choices_before_
     A param_space naming a categorical axis with no choices key is refused as not a search
     space, whether or not a trial budget is read.
     """
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     ran = []
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
+        "traitform_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
     )
 
     result = tt.run_hyperparameter_search(
@@ -1419,11 +1419,11 @@ def test_run_hyperparameter_search_refuses_an_inverted_int_bound_before_minting(
 
     Grid and random search alike refuse it as not a search space whose low exceeds high.
     """
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     ran = []
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
+        "traitform_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
     )
 
     result = tt.run_hyperparameter_search(
@@ -1448,7 +1448,7 @@ def test_a_sampled_int_axis_over_a_large_range_is_drawn_from_its_bounds() -> (
     None
 ):
     """A sampled int axis over a million-wide range draws a value within its bounds."""
-    from tcip_mcp.pipelines.training.hpo import _to_tune_space
+    from traitform_mcp.pipelines.training.hpo import _to_tune_space
 
     drawn = _to_tune_space({"x": {"type": "int", "low": 0, "high": 10**6}})[
         "x"
@@ -1466,7 +1466,7 @@ def test_a_sampled_int_axis_reaches_each_end_of_the_int64_values(
     An axis holding a single end of the int64 values draws that end, and an axis one past it
     refuses naming the axis.
     """
-    from tcip_mcp.pipelines.training.hpo import _to_tune_space
+    from traitform_mcp.pipelines.training.hpo import _to_tune_space
 
     assert (
         _to_tune_space({"x": {"type": "int", "low": end, "high": end}})[
@@ -1489,11 +1489,11 @@ def test_run_hyperparameter_search_refuses_a_sampled_int_axis_the_sampler_cannot
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """An int axis past the int64 range refuses by name, and the search is not reached."""
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     ran: list = []
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
+        "traitform_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
     )
 
     result = tt.run_hyperparameter_search(
@@ -1527,11 +1527,11 @@ def test_run_hyperparameter_search_refuses_a_grid_axis_past_its_bound_by_name(
     A gridded int axis of a million values refuses naming the axis, its bounds and its span,
     whether or not a trial budget is read.
     """
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     ran: list = []
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
+        "traitform_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
     )
 
     result = tt.run_hyperparameter_search(
@@ -1564,11 +1564,11 @@ def test_run_hyperparameter_search_counts_an_empty_param_space_at_one_draw_as_it
 
     n_trials=2 under grid counts 2, which trial_budget=1 does not admit.
     """
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     ran = []
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
+        "traitform_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
     )
 
     result = tt.run_hyperparameter_search(
@@ -1598,11 +1598,11 @@ def test_run_hyperparameter_search_an_empty_param_space_above_one_draw_counts_th
     At n_trials=1, split_draws=2, grid, the count is 2 (one per draw), so trial_budget=1 refuses
     it and trial_budget=2 admits it.
     """
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     ran = []
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
+        "traitform_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
     )
 
     result = tt.run_hyperparameter_search(
@@ -1656,16 +1656,16 @@ def _trial_rows(
     ``failed`` with nothing logged when ``value`` is ``None``; the rows the sweep's own reader
     (``experiments.read_sweep``) lists for them are returned in that order.
     """
-    from tcip_mcp.audit import now
-    from tcip_mcp.experiments import (
+    from tests._verified_checkpoint_fixtures import log_epoch
+    from traitform_mcp.audit import now
+    from traitform_mcp.experiments import (
         observe_sweep,
         project_of_run,
         read_sweep,
         run_rows,
         write_final_status,
     )
-    from tcip_mcp.tools.training_tools import open_trial
-    from tests._verified_checkpoint_fixtures import log_epoch
+    from traitform_mcp.tools.training_tools import open_trial
 
     names = []
     for i, (lr, seed, value) in enumerate(trials):
@@ -1718,7 +1718,7 @@ def _outcome(
     trials: list[tuple[float, int | None, float | None]],
 ) -> SweepOutcome:
     """Return what ``trials`` (:func:`_trial_rows`) of a :func:`_two_draw_sweep` amount to."""
-    from tcip_mcp.experiments import observe_sweep, sweep_outcome
+    from traitform_mcp.experiments import observe_sweep, sweep_outcome
 
     sweep = _two_draw_sweep(project, real_hpo_base_config)
     observed = observe_sweep(sweep)
@@ -1834,8 +1834,8 @@ def test_group_split_draws_with_no_planned_seeds_groups_a_sweep_without_the_axis
     Trials with no data.split.seed axis group with planned_seeds=[] into one complete block per
     distinct point, and a point whose trial failed is not eligible.
     """
-    from tcip_mcp.experiments import group_split_draws
     from tests._verified_checkpoint_fixtures import opened_sweep
+    from traitform_mcp.experiments import group_split_draws
 
     trials = _trial_rows(
         opened_sweep(tmp_path, real_hpo_base_config),
@@ -1863,7 +1863,7 @@ def test_group_split_draws_ineligible_when_a_repeated_point_never_completes_ever
     A point with two complete trials under seed 42 and a failed one under its other planned
     seed 43 counts three trials, two complete, with seed 42 alone complete, and is not eligible.
     """
-    from tcip_mcp.experiments import group_split_draws
+    from traitform_mcp.experiments import group_split_draws
 
     trials = _trial_rows(
         _two_draw_sweep(tmp_path, real_hpo_base_config),
@@ -1896,7 +1896,7 @@ def test_tune_search_split_draws_end_to_end_pairs_every_point_with_every_seed(
     """
     pytest.importorskip("ray")
 
-    from tcip_mcp.pipelines.training.hpo import tune_search
+    from traitform_mcp.pipelines.training.hpo import tune_search
 
     marks = tmp_path / "marks"
     marks.mkdir()
@@ -1976,7 +1976,7 @@ def test_run_hyperparameter_search_refuses_split_draws_over_a_single_source_spat
     """
     pytest.importorskip("torch")
     pytest.importorskip("torchvision")
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
     from tests._producer_fixtures import big_single_source
 
     images_dir, _stem = big_single_source(
@@ -1987,7 +1987,7 @@ def test_run_hyperparameter_search_refuses_split_draws_over_a_single_source_spat
 
     ran = []
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
+        "traitform_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
     )
 
     result = tt.run_hyperparameter_search(
@@ -2013,7 +2013,7 @@ def test_run_hyperparameter_search_admits_a_single_source_spatial_config_at_one_
     """A single-source tiled config is admitted at one draw."""
     pytest.importorskip("torch")
     pytest.importorskip("torchvision")
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
     from tests._producer_fixtures import big_single_source
 
     images_dir, _stem = big_single_source(tmp_path / "ds", 4000, 3000)
@@ -2047,7 +2047,7 @@ def test_run_hyperparameter_search_admits_split_draws_over_a_two_source_tiled_co
     """
     pytest.importorskip("torch")
     pytest.importorskip("torchvision")
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
     from tests.test_training_autoval import _detection_dataset
 
     images_dir, _stems = _detection_dataset(tmp_path / "ds")
@@ -2081,7 +2081,7 @@ def test_split_draws_over_one_bespoke_source_refuse_the_validation_they_cannot_d
     """
     pytest.importorskip("torch")
     pytest.importorskip("torchvision")
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
     from tests._producer_fixtures import big_single_source
     from tests.test_dataset_source_seam import BESPOKE_DS, BESPOKE_DS_FILE
 
@@ -2134,11 +2134,11 @@ def test_run_hyperparameter_search_reads_an_earlier_legs_reason_before_this_one(
     A tiled config with a zero ``data.split.val_ratio`` answers the zero-ratio reason, the error
     carries no spatial-split reason, and the search is not reached.
     """
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     ran = []
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
+        "traitform_mcp.pipelines.training.hpo.tune_search", _never_search(ran)
     )
 
     # A config no run resolves: its statistics are the weights' it names.

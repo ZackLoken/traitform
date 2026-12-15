@@ -21,10 +21,10 @@ from typing import TYPE_CHECKING
 
 from markdown_it import MarkdownIt
 
-from tcip_mcp.knowledge import harness_files
 from tests import REPO_ROOT, tracked
 from tests._scratch_repo_fixtures import git, scratch_repo, write
 from tools import generate_harness_discovery
+from traitform_mcp.knowledge import harness_files
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -187,9 +187,9 @@ def test_the_path_check_passes_what_names_no_repository_path(
 ) -> None:
     text = "\n".join(
         [
-            "`python tools/run.py <id>` `src/*.py` `<root>/.tcip/store.db`",
-            "`.tcip/artifacts/viz/` `.agents/skills/` `.claude/skills/`",
-            "`tcip_mcp.knowledge.harness_files` `~/.claude/x.md` `/api/projects`",
+            "`python tools/run.py <id>` `src/*.py` `<root>/.traitform/store.db`",
+            "`.traitform/artifacts/viz/` `.agents/skills/` `.claude/skills/`",
+            "`traitform_mcp.knowledge.harness_files` `~/.claude/x.md` `/api/projects`",
             "`missing.md` `gone`",
             "",
             "```text",

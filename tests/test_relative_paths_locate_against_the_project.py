@@ -20,7 +20,6 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import register_dataset_at
 from tests._training_values import (
@@ -39,11 +38,12 @@ from tests.test_coco_import import (
     _dataset,
     _document,
 )
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from tcip_mcp.pipelines.execution import Stated
+    from traitform_mcp.pipelines.execution import Stated
 
 CAPTURE = image_dir("", DATE).as_posix()
 """The project-relative spelling of the ingested images' capture."""
@@ -58,7 +58,10 @@ def _relative(path: str | Path, project: Path) -> str:
 
 def _register_dataset(project: Path) -> Path:
     """Register ``project`` as its own dataset spelled ``"."``; return where its entry resolves."""
-    from tcip_mcp.tools.project_tools import dataset_entry_path, read_datasets
+    from traitform_mcp.tools.project_tools import (
+        dataset_entry_path,
+        read_datasets,
+    )
 
     register_dataset_at(project, Path("."), crop="currant")
     (entry,) = read_datasets(project)
@@ -66,7 +69,7 @@ def _register_dataset(project: Path) -> Path:
 
 
 def _write_subject_registry(project: Path) -> Path:
-    from tcip_mcp.tools.annotation_tools import write_subject_registry
+    from traitform_mcp.tools.annotation_tools import write_subject_registry
 
     result = write_subject_registry(
         project,
@@ -82,9 +85,9 @@ def _write_subject_registry(project: Path) -> Path:
 
 
 def _register_plant_registry(project: Path) -> Path:
-    from tcip_mcp.pipelines.postprocessing import plant_mapping
-    from tcip_mcp.tools.phenology_tools import register_plant_registry
     from tests._mapping_fixtures import write_plots_csv
+    from traitform_mcp.pipelines.postprocessing import plant_mapping
+    from traitform_mcp.tools.phenology_tools import register_plant_registry
 
     write_plots_csv(project / "plants.csv")
     result = register_plant_registry(
@@ -104,7 +107,7 @@ def _register_plant_registry(project: Path) -> Path:
 
 def _labeled(project: Path) -> None:
     """Label ``project``'s images through the COCO door, stating absolute paths."""
-    from tcip_mcp.tools.ingest_tools import import_coco
+    from traitform_mcp.tools.ingest_tools import import_coco
 
     annotations = [
         {"id": i, "image_id": i, "category_id": 7, "bbox": BOX, "iscrowd": 0}
@@ -124,8 +127,8 @@ def _labeled(project: Path) -> None:
 
 
 def _draw_splits(project: Path) -> Path:
-    from tcip_mcp.tools.data_tools import draw_splits
     from tests._audit_fixtures import audit_rows
+    from traitform_mcp.tools.data_tools import draw_splits
 
     _labeled(project)
     result = draw_splits(
@@ -143,7 +146,7 @@ def _draw_splits(project: Path) -> Path:
 
 
 def _import_coco(project: Path) -> Path:
-    from tcip_mcp.tools.ingest_tools import import_coco
+    from traitform_mcp.tools.ingest_tools import import_coco
 
     _document(project / "external.json")
     result = import_coco(
@@ -164,8 +167,8 @@ def _ingest_images(project: Path) -> Path:
 
     from PIL import Image
 
-    from tcip_mcp.tools.ingest_tools import IngestManifest, ingest_images
     from tests._image_fixtures import capture_exif
+    from traitform_mcp.tools.ingest_tools import IngestManifest, ingest_images
 
     raw = project / "more_raw"
     raw.mkdir()
@@ -179,11 +182,14 @@ def _ingest_images(project: Path) -> Path:
 
 
 def _save_annotations(project: Path) -> Path:
-    import tcip_store as ts
-    from tcip_mcp.dataset_layout import label_key
-    from tcip_mcp.project_record import read_record
-    from tcip_mcp.tools.annotation_tools import save_annotations
-    from tcip_mcp.workspace import BoundProject, workspace_from_environment
+    import traitform_store as ts
+    from traitform_mcp.dataset_layout import label_key
+    from traitform_mcp.project_record import read_record
+    from traitform_mcp.tools.annotation_tools import save_annotations
+    from traitform_mcp.workspace import (
+        BoundProject,
+        workspace_from_environment,
+    )
 
     bound = BoundProject(
         project, read_record(project).id, workspace_from_environment()
@@ -202,10 +208,10 @@ def _stage_proposals(project: Path) -> dict:
     The bucket's name carries the staging's own fresh id, so the answer holds the documents the
     record names in its place.
     """
-    from tcip_mcp.buckets import read_bucket
-    from tcip_mcp.dataset_layout import parse_image_path
-    from tcip_mcp.registry_paths import located
-    from tcip_mcp.tools.proposal_tools import stage_proposals
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.dataset_layout import parse_image_path
+    from traitform_mcp.registry_paths import located
+    from traitform_mcp.tools.proposal_tools import stage_proposals
 
     box = {
         "subject": SUBJECT,
@@ -229,7 +235,7 @@ def _stage_proposals(project: Path) -> dict:
 
 
 def _visualize(project: Path) -> Path:
-    from tcip_mcp.tools.vision_tools import AnnotationsRender, visualize
+    from traitform_mcp.tools.vision_tools import AnnotationsRender, visualize
 
     _labeled(project)
     result = visualize(
@@ -240,7 +246,7 @@ def _visualize(project: Path) -> Path:
 
 
 def _overlay_reference_grid(project: Path) -> Path:
-    from tcip_mcp.tools.vision_tools import overlay_reference_grid
+    from traitform_mcp.tools.vision_tools import overlay_reference_grid
 
     result = overlay_reference_grid(project, IMAGE, overlap=0.0)
     assert "error" not in result, result
@@ -248,7 +254,7 @@ def _overlay_reference_grid(project: Path) -> Path:
 
 
 def _read_audit_log(project: Path) -> Path:
-    from tcip_mcp.tools.meta_tools import read_audit_log
+    from traitform_mcp.tools.meta_tools import read_audit_log
 
     result = read_audit_log(project, scope=".")
     assert "error" not in result and result["entries"], result
@@ -256,9 +262,12 @@ def _read_audit_log(project: Path) -> Path:
 
 
 def _focus_human_attention(project: Path) -> Path:
-    from tcip_mcp.project_record import read_record
-    from tcip_mcp.tools.gui_tools import focus_human_attention
-    from tcip_mcp.workspace import BoundProject, workspace_from_environment
+    from traitform_mcp.project_record import read_record
+    from traitform_mcp.tools.gui_tools import focus_human_attention
+    from traitform_mcp.workspace import (
+        BoundProject,
+        workspace_from_environment,
+    )
 
     bound = BoundProject(
         project, read_record(project).id, workspace_from_environment()
@@ -271,7 +280,7 @@ def _focus_human_attention(project: Path) -> Path:
 
 
 def _render_failure_cases(project: Path) -> list[str]:
-    from tcip_mcp.tools.vision_tools import render_failure_cases
+    from traitform_mcp.tools.vision_tools import render_failure_cases
 
     _published(project)
     result = render_failure_cases(project, ".", "preds", 10, **TRIAGE_WEIGHTS)
@@ -280,15 +289,15 @@ def _render_failure_cases(project: Path) -> list[str]:
 
 
 def _propose_trait_registry(project: Path) -> list[str]:
-    from tcip_mcp.traits import resolve_statement_registry
+    from traitform_mcp.traits import resolve_statement_registry
 
     return [s.name for s in resolve_statement_registry(project, ".").subjects]
 
 
 def _register_model(project: Path) -> str:
-    from tcip_mcp.model_registry import read_registry_index
-    from tcip_mcp.tools.model_tools import register_model
     from tests._verified_checkpoint_fixtures import registered_checkpoint
+    from traitform_mcp.model_registry import read_registry_index
+    from traitform_mcp.tools.model_tools import register_model
 
     elsewhere = project.parent / f"{project.name}-elsewhere"
     spelling = _relative(registered_checkpoint(elsewhere), project)
@@ -318,8 +327,8 @@ def _registered(project: Path) -> str:
 
 def _stated() -> Stated:
     """Return the stated execution values of an untiled pass at the sample confidence."""
-    from tcip_mcp.pipelines.execution import Stated
     from tests._verified_checkpoint_fixtures import SAMPLE_CONF
+    from traitform_mcp.pipelines.execution import Stated
 
     return Stated(tile=False, conf=SAMPLE_CONF, rationale=RATIONALE)
 
@@ -329,7 +338,7 @@ def _published(project: Path) -> None:
 
     The paths it states are absolute.
     """
-    from tcip_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.tools.inference_tools import run_inference
 
     _labeled(project)
     register_dataset_at(project, project, crop=CROP)
@@ -345,7 +354,7 @@ def _published(project: Path) -> None:
 
 
 def _run_inference(project: Path) -> Path:
-    from tcip_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.tools.inference_tools import run_inference
 
     register_dataset_at(project, project, crop=CROP)
     result = run_inference(
@@ -362,7 +371,7 @@ def _run_inference(project: Path) -> Path:
 
 
 def _evaluate_model(project: Path) -> dict:
-    from tcip_mcp.tools.training_tools import evaluate_model
+    from traitform_mcp.tools.training_tools import evaluate_model
 
     _labeled(project)
     result = evaluate_model(
@@ -380,11 +389,11 @@ def _evaluate_model(project: Path) -> dict:
 
 def _prioritize_review_queue(project: Path) -> list[str]:
     """Rank the capture's images against the first, marked finished for :data:`SUBJECT`."""
-    from tcip_mcp.tools.feedback_tools import (
+    from tests._producer_fixtures import mark_complete
+    from traitform_mcp.tools.feedback_tools import (
         ReviewQueue,
         prioritize_review_queue,
     )
-    from tests._producer_fixtures import mark_complete
 
     mark_complete(project / IMAGE, SUBJECT, project=project)
     result = prioritize_review_queue(
@@ -401,7 +410,7 @@ def _prioritize_review_queue(project: Path) -> list[str]:
 
 
 def _triage_predictions(project: Path) -> int:
-    from tcip_mcp.tools.feedback_tools import triage_predictions
+    from traitform_mcp.tools.feedback_tools import triage_predictions
 
     result = triage_predictions(
         project, _registered(project), CAPTURE, 0.3, 0.8, RATIONALE
@@ -411,13 +420,13 @@ def _triage_predictions(project: Path) -> int:
 
 
 def _calibrate_physical_scale(project: Path) -> Path:
-    from tcip_mcp.assessment import read_assessment
     from tests import _trait_fixtures as fx
     from tests.test_physical_scale_assessment import (
         _author_tolerance,
         _calibrate,
         _reference,
     )
+    from traitform_mcp.assessment import read_assessment
 
     fx.seed_delivery_traits(project)
     _author_tolerance(project)
@@ -438,7 +447,7 @@ def _calibrate_physical_scale(project: Path) -> Path:
 
 
 def _scan_dataset(project: Path) -> dict:
-    from tcip_mcp.tools.data_tools import scan_dataset
+    from traitform_mcp.tools.data_tools import scan_dataset
 
     result = scan_dataset(project, ".")
     assert "error" not in result and result["image_count"], result
@@ -446,7 +455,7 @@ def _scan_dataset(project: Path) -> dict:
 
 
 def _score_predictions(project: Path) -> dict:
-    from tcip_mcp.tools.annotation_tools import score_predictions
+    from traitform_mcp.tools.annotation_tools import score_predictions
 
     _published(project)
     result = score_predictions(project, CAPTURE, "preds", IOU_THRESHOLD, 0.0)
@@ -457,7 +466,7 @@ def _score_predictions(project: Path) -> dict:
 
 
 def _check_dataset_identity(project: Path) -> str:
-    from tcip_mcp.tools.project_tools import check_dataset_identity
+    from traitform_mcp.tools.project_tools import check_dataset_identity
 
     _labeled(project)
     _register_dataset(project)
@@ -467,8 +476,8 @@ def _check_dataset_identity(project: Path) -> str:
 
 
 def _shp_to_plant_csv(project: Path) -> Path:
-    from tcip_mcp.tools.phenology_tools import shp_to_plant_csv
     from tests.test_shp_to_plant_csv_script import _point_shapefile
+    from traitform_mcp.tools.phenology_tools import shp_to_plant_csv
 
     _point_shapefile(project)
     result = shp_to_plant_csv(project, "points.shp", "plants.csv", actor=None)
@@ -531,10 +540,10 @@ def test_a_checkpoint_door_locates_its_checkpoint_once(
     Of every location any step answers for the door's relative spelling, one is the
     checkpoint's.
     """
-    import tcip_mcp.model_registry as model_registry
-    import tcip_mcp.registry_paths as registry_paths
-    import tcip_mcp.tools.feedback_tools as feedback_tools
-    import tcip_mcp.tools.training_tools as training_tools
+    import traitform_mcp.model_registry as model_registry
+    import traitform_mcp.registry_paths as registry_paths
+    import traitform_mcp.tools.feedback_tools as feedback_tools
+    import traitform_mcp.tools.training_tools as training_tools
 
     project = _dataset(tmp_path).root
     checkpoint = (project / _registered(project)).resolve()
@@ -565,9 +574,9 @@ def test_a_scoped_door_locates_its_callers_spelling_once(
     The spelling ``ds`` is located once, and the audit row, filed in the dataset's own log,
     keeps ``ds`` and the crop as its arguments and nothing else.
     """
-    import tcip_mcp.audit as audit
-    import tcip_mcp.registry_paths as registry_paths
-    import tcip_mcp.tools.project_tools as project_tools
+    import traitform_mcp.audit as audit
+    import traitform_mcp.registry_paths as registry_paths
+    import traitform_mcp.tools.project_tools as project_tools
     from tests._audit_fixtures import audit_rows
     from tests._web_fixtures import new_project
     from tests.test_check_dataset_identity_script import _real_dataset
@@ -601,9 +610,9 @@ def test_a_sweep_records_and_trains_on_the_location_it_admitted(
     one, not the same-named directory under the working directory.
     """
     pytest.importorskip("torchvision")
-    from tcip_mcp.experiments import observe_run, observe_sweep
-    from tcip_mcp.tools.training_tools import open_trial
     from tests._verified_checkpoint_fixtures import opened_sweep
+    from traitform_mcp.experiments import observe_run, observe_sweep
+    from traitform_mcp.tools.training_tools import open_trial
 
     project = tmp_path / "project"
     project.mkdir()
@@ -631,15 +640,15 @@ def test_a_sweep_records_the_base_the_caller_stated_never_its_first_corner(
     0.2, and the config of a trial whose point names another parameter records 0.2.
     """
     pytest.importorskip("torchvision")
-    from tcip_mcp.experiments import observe_run, observe_sweep
-    from tcip_mcp.pipelines.schemas import DrawnSplit
-    from tcip_mcp.tools.training_tools import open_trial
     from tests._training_values import sweep_space
     from tests._verified_checkpoint_fixtures import opened_sweep
     from tests.test_launch_artifact_anchoring_and_lineage import (
         _canonical_dataset,
         _detection_config,
     )
+    from traitform_mcp.experiments import observe_run, observe_sweep
+    from traitform_mcp.pipelines.schemas import DrawnSplit
+    from traitform_mcp.tools.training_tools import open_trial
 
     project = tmp_path / "project"
     config = _detection_config(
@@ -675,13 +684,13 @@ def test_a_runs_source_files_are_stored_against_its_project_like_its_data(
     back resolves it under the project.
     """
     pytest.importorskip("torchvision")
-    from tcip_mcp.experiments import RUN_FILE, read_record, read_run
-    from tcip_mcp.pipelines.schemas import train_config
     from tests._chain_fixtures import BUILT_DETECTOR
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         opened_run,
     )
+    from traitform_mcp.experiments import RUN_FILE, read_record, read_run
+    from traitform_mcp.pipelines.schemas import train_config
 
     project = tmp_path / "project"
     project.mkdir()
@@ -719,9 +728,7 @@ def test_a_copied_projects_run_and_sweep_trial_read_the_copys_source_files(
     pytest.importorskip("torchvision")
     import shutil
 
-    import tcip_store as ts
-    from tcip_mcp.experiments import observe_run, observe_sweep
-    from tcip_mcp.tools.training_tools import open_trial
+    import traitform_store as ts
     from tests._chain_fixtures import BESPOKE_MODELS, stated_detector_geometry
     from tests._training_values import sweep_space
     from tests._verified_checkpoint_fixtures import opened_run, opened_sweep
@@ -730,6 +737,8 @@ def test_a_copied_projects_run_and_sweep_trial_read_the_copys_source_files(
         _canonical_dataset,
         _detection_config,
     )
+    from traitform_mcp.experiments import observe_run, observe_sweep
+    from traitform_mcp.tools.training_tools import open_trial
 
     project = tmp_path / "project"
     images_dir = _canonical_dataset(project / "ds")
@@ -814,14 +823,14 @@ def test_a_copied_sweeps_whole_mapping_choices_open_a_trial_naming_the_copy(
     pytest.importorskip("torchvision")
     import shutil
 
-    import tcip_store as ts
-    from tcip_mcp.experiments import observe_run, observe_sweep
-    from tcip_mcp.tools.training_tools import open_trial
+    import traitform_store as ts
     from tests._verified_checkpoint_fixtures import opened_sweep
     from tests.test_launch_artifact_anchoring_and_lineage import (
         _canonical_dataset,
         _detection_config,
     )
+    from traitform_mcp.experiments import observe_run, observe_sweep
+    from traitform_mcp.tools.training_tools import open_trial
 
     project = tmp_path / "project"
     config = _detection_config(project, _canonical_dataset(project / "ds"))
@@ -910,8 +919,8 @@ def _built_from(checkpoint: Path, project: Path) -> Path:
     The model is built from the checkpoint's model source
     (``model_build.build_from_model_source``) before the builder is imported and its file read.
     """
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.pipelines.model_build import (
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.model_build import (
         build_from_model_source,
         import_source_builder,
         recorded_model_dims,
@@ -938,7 +947,7 @@ def test_a_checkpoint_builds_from_its_runs_snapshot_in_its_own_project(
     builder to the copy its run snapshotted and builds.
     """
     pytest.importorskip("torchvision")
-    from tcip_mcp.pipelines.model_build import SNAPSHOT_DIR
+    from traitform_mcp.pipelines.model_build import SNAPSHOT_DIR
 
     project = tmp_path / "project"
     _module, checkpoint = _authored_checkpoint(project, monkeypatch)
@@ -963,8 +972,8 @@ def test_a_copied_project_builds_from_the_copys_snapshot_with_the_original_gone(
     import shutil
     import sys
 
-    import tcip_store as ts
-    from tcip_mcp.pipelines.model_build import SNAPSHOT_DIR
+    import traitform_store as ts
+    from traitform_mcp.pipelines.model_build import SNAPSHOT_DIR
 
     project, copy = tmp_path / "project", tmp_path / "copy"
     module, checkpoint = _authored_checkpoint(project, monkeypatch)
@@ -992,7 +1001,7 @@ def test_a_run_carried_whole_builds_from_its_snapshot_never_a_same_named_file(
     builds from a file under the carried project other than that one.
     """
     pytest.importorskip("torchvision")
-    from tcip_mcp.tools.project_tools import (
+    from traitform_mcp.tools.project_tools import (
         ZipBundle,
         import_project,
         write_archive,
@@ -1032,11 +1041,11 @@ def test_a_checkpoint_moved_without_its_run_refuses_before_importing(
     pytest.importorskip("torchvision")
     import shutil
 
-    import tcip_mcp.pipelines.model_build as model_build
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.pipelines.execution import Stated, prepare
+    import traitform_mcp.pipelines.model_build as model_build
     from tests._verified_checkpoint_fixtures import register_checkpoint
     from tests._web_fixtures import new_project
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.execution import Stated, prepare
 
     project, elsewhere = tmp_path / "project", tmp_path / "elsewhere"
     _module, checkpoint = _authored_checkpoint(project, monkeypatch)
@@ -1070,10 +1079,10 @@ def test_a_run_missing_its_metrics_log_answers_its_own_error_at_the_checkpoint_d
     not an absent checkpoint: evaluation and triage answer the broken record's own error.
     """
     pytest.importorskip("torchvision")
-    from tcip_mcp.experiments import METRICS_FILE
-    from tcip_mcp.tools.feedback_tools import triage_predictions
-    from tcip_mcp.tools.training_tools import evaluate_model
     from tests._verified_checkpoint_fixtures import registered_checkpoint
+    from traitform_mcp.experiments import METRICS_FILE
+    from traitform_mcp.tools.feedback_tools import triage_predictions
+    from traitform_mcp.tools.training_tools import evaluate_model
 
     project = _dataset(tmp_path).root
     checkpoint = Path(
@@ -1115,8 +1124,8 @@ def test_evaluation_takes_a_run_id_and_a_relative_checkpoint_path(
     relative path both evaluate.
     """
     pytest.importorskip("torchvision")
-    from tcip_mcp.tools.training_tools import evaluate_model
     from tests._verified_checkpoint_fixtures import registered_checkpoint
+    from traitform_mcp.tools.training_tools import evaluate_model
 
     project = _dataset(tmp_path).root
     _labeled(project)
@@ -1158,11 +1167,11 @@ def test_a_resumed_run_records_the_project_rooted_checkpoint(
     record and the launch's audit line both carry that location.
     """
     pytest.importorskip("torchvision")
-    from tcip_mcp.experiments import read_run
-    from tcip_mcp.tools.training_tools import RunLaunched, launch_training
     from tests._audit_fixtures import audit_rows
     from tests._producer_fixtures import fake_popen
     from tests._verified_checkpoint_fixtures import registered_checkpoint
+    from traitform_mcp.experiments import read_run
+    from traitform_mcp.tools.training_tools import RunLaunched, launch_training
 
     project = tmp_path / "project"
     project.mkdir()
@@ -1194,8 +1203,8 @@ def test_a_config_with_a_relative_path_and_no_project_is_refused_by_name() -> (
     Validation returns no spec and an issue naming ``data.images_dir`` as needing an absolute
     path.
     """
-    from tcip_mcp.pipelines.schemas import checked_train_config
     from tests._chain_fixtures import weights_statistics
+    from traitform_mcp.pipelines.schemas import checked_train_config
 
     spec, issues = checked_train_config(
         {
@@ -1222,7 +1231,7 @@ def test_the_preflight_command_reads_a_relative_config_under_its_project(
     """
     import json
 
-    from tests._cli_fixtures import run_tcip
+    from tests._cli_fixtures import run_traitform
     from tests.test_preflight_config_script import _fixture_config
 
     _fixture_config(project)
@@ -1230,7 +1239,7 @@ def test_the_preflight_command_reads_a_relative_config_under_its_project(
     cwd.mkdir()
     (cwd / "config.json").write_text("{}", encoding="utf-8")
 
-    result = run_tcip(
+    result = run_traitform(
         "preflight-config",
         [
             *("--config", "@config.json", "--project", str(project)),
@@ -1253,7 +1262,7 @@ def test_the_identity_command_reads_a_relative_dataset_root_under_its_project(
     """
     import json
 
-    from tests._cli_fixtures import run_tcip
+    from tests._cli_fixtures import run_traitform
     from tests._web_fixtures import new_project
     from tests.test_check_dataset_identity_script import _real_dataset
 
@@ -1263,7 +1272,7 @@ def test_the_identity_command_reads_a_relative_dataset_root_under_its_project(
     cwd = tmp_path / "cwd"
     cwd.mkdir()
 
-    completed = run_tcip(
+    completed = run_traitform(
         "check-dataset-identity",
         [
             *("--dataset-root", "ds", "--project", str(project)),
@@ -1282,14 +1291,14 @@ def test_the_score_command_reads_a_relative_path_under_its_project(
     """The score command reads a relative ``--path`` under ``--project`` from outside it."""
     import json
 
-    from tests._cli_fixtures import run_tcip
+    from tests._cli_fixtures import run_traitform
     from tests.test_score_predictions_script import SCORED_AT, _fixture
 
     image, bucket = _fixture(project)
     cwd = tmp_path.parent / "operator_cwd"
     cwd.mkdir()
 
-    result = run_tcip(
+    result = run_traitform(
         "score-predictions",
         [
             "--path",
@@ -1311,18 +1320,18 @@ def test_the_score_command_reads_a_relative_path_under_its_project(
 def test_the_doctor_reads_the_project_named_by_a_relative_root(
     tmp_path: Path,
 ) -> None:
-    """``tcip diagnose-project --project .`` run inside a project answers what the tool answers.
+    """``traitform diagnose-project --project .`` run in a project answers what the tool answers.
 
     The command's printed findings are those ``diagnose_project`` returns over the project.
     """
     import json
 
-    from tcip_mcp.tools.doctor_tools import diagnose_project
-    from tests._cli_fixtures import run_tcip
+    from tests._cli_fixtures import run_traitform
+    from traitform_mcp.tools.doctor_tools import diagnose_project
 
     project = _dataset(tmp_path).root
 
-    result = run_tcip(
+    result = run_traitform(
         "diagnose-project",
         ["--project", ".", "--user", "tester"],
         cwd=project,
@@ -1371,16 +1380,6 @@ def test_a_per_plant_delivery_reads_and_writes_under_the_project(
     leaving each working directory empty.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.buckets import by_recorded_date, read_bucket
-    from tcip_mcp.delivery import DeliveryRefusedError, record_acknowledgment
-    from tcip_mcp.pipelines.postprocessing.aggregation import (
-        deliver_per_plant_aggregate,
-    )
-    from tcip_mcp.pipelines.postprocessing.phenology import population
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
-        plant_mapping_disclosure,
-    )
-    from tcip_mcp.tools.delivery_tools import deliver_per_plant_csv
     from tests import _trait_fixtures as fx, csv_rows
     from tests._chain_fixtures import digest_of
     from tests.test_deliver_per_plant_csv import (
@@ -1390,6 +1389,19 @@ def test_a_per_plant_delivery_reads_and_writes_under_the_project(
         _mapped,
         _results,
     )
+    from traitform_mcp.buckets import by_recorded_date, read_bucket
+    from traitform_mcp.delivery import (
+        DeliveryRefusedError,
+        record_acknowledgment,
+    )
+    from traitform_mcp.pipelines.postprocessing.aggregation import (
+        deliver_per_plant_aggregate,
+    )
+    from traitform_mcp.pipelines.postprocessing.phenology import population
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        plant_mapping_disclosure,
+    )
+    from traitform_mcp.tools.delivery_tools import deliver_per_plant_csv
 
     found = []
     for name in ("first", "second"):
@@ -1469,8 +1481,10 @@ def test_a_phenology_measurement_reads_the_buckets_under_the_project_rooted_data
     unassessed buckets it read there, and leaves its working directory empty.
     """
     pytest.importorskip("torchvision")
-    from tcip_mcp.tools.phenology_tools import deliver_phenology_milestones
     from tests._chain_fixtures import PLANTS, attributed_series
+    from traitform_mcp.tools.phenology_tools import (
+        deliver_phenology_milestones,
+    )
 
     for name in ("first", "second"):
         project = tmp_path / name

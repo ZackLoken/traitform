@@ -14,8 +14,8 @@ from typing import Any
 
 import pytest
 
-import tcip_store as ts
-from tcip_mcp.audit import ACTOR_KEY, AuditLine, audit_entries
+import traitform_store as ts
+from traitform_mcp.audit import ACTOR_KEY, AuditLine, audit_entries
 
 AUDIT_ENTRY_KEYS = frozenset(AuditLine.model_fields) - {ACTOR_KEY}
 """Every declared key an audit line may carry besides ``actor``."""
@@ -26,9 +26,9 @@ def audit_rows(
 ) -> list[Mapping[str, Any]]:
     """Return the entries of ``scope``'s audit log, or ``tool``'s entries when one is named.
 
-    The entries are :func:`tcip_mcp.audit.audit_entries`'s past the cursor ``after``, in the order
-    they landed, each as the JSON it was stored as; a page holding an entry that will not decode
-    raises the reader's ``tcip_store.ReadRefusedError``.
+    The entries are :func:`traitform_mcp.audit.audit_entries`'s past the cursor ``after``, in the
+    order they landed, each as the JSON it was stored as; a page holding an entry that will not
+    decode raises the reader's ``traitform_store.ReadRefusedError``.
     """
     entries, _cursor = audit_entries(scope, after=after)
     return [
@@ -48,7 +48,7 @@ def refuse_audit_appends(
 
     Each later append raises ``error``, by default a ``RuntimeError`` naming an unwritable log.
     """
-    import tcip_mcp.audit as audit_module
+    import traitform_mcp.audit as audit_module
 
     real_append = audit_module.append
     failure = (

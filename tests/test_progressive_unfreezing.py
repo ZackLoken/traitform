@@ -21,31 +21,31 @@ from tests._chain_fixtures import CLASSIFIER_SOURCE
 if TYPE_CHECKING:
     from torch import Tensor
 
-    from tcip_mcp.pipelines.training.run_registry import TrainRun
+    from traitform_mcp.pipelines.training.run_registry import TrainRun
 
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 from torch import nn  # noqa: E402
 
-from tcip_mcp.pipelines.model_build import STATE_DICT_KEY  # noqa: E402
-from tcip_mcp.pipelines.training.generic_trainer import (
-    _warmup_starts,  # noqa: E402
-    train,  # noqa: E402
-)
-from tcip_mcp.pipelines.training.optimizer_factory import (  # noqa: E402
-    GROUPS_KEY,
-    OPTIMIZER_STATE_KEY,
-    capture_training_state,
-    captured_sources,
-    compute_lr_scale,
-    restore_training_state,
-)
 from tests._training_values import (  # noqa: E402
     RATIONALE,
     adamw_optimizer,
     drawn_split,
     evaluation_block,
     stage,
+)
+from traitform_mcp.pipelines.model_build import STATE_DICT_KEY  # noqa: E402
+from traitform_mcp.pipelines.training.generic_trainer import (
+    _warmup_starts,  # noqa: E402
+    train,  # noqa: E402
+)
+from traitform_mcp.pipelines.training.optimizer_factory import (  # noqa: E402
+    GROUPS_KEY,
+    OPTIMIZER_STATE_KEY,
+    capture_training_state,
+    captured_sources,
+    compute_lr_scale,
+    restore_training_state,
 )
 
 IMG = 64
@@ -201,8 +201,10 @@ def test_a_tensor_valued_bespoke_group_setting_survives_a_resume() -> None:
     whole on a resume restore into an optimizer ``build_optimizer`` builds afresh, a multi-element
     tensor included.
     """
-    from tcip_mcp.pipelines.schemas import OptimizerSpec
-    from tcip_mcp.pipelines.training.optimizer_factory import build_optimizer
+    from traitform_mcp.pipelines.schemas import OptimizerSpec
+    from traitform_mcp.pipelines.training.optimizer_factory import (
+        build_optimizer,
+    )
 
     spec = OptimizerSpec.model_validate(adamw_optimizer())
     model = _CustomGroupRegressor()
@@ -241,11 +243,13 @@ def test_an_optimizer_trains_a_built_detectors_backbone_at_backbone_lr_and_the_r
     model exposing neither groups nor a backbone refuses differing rates by name and builds one
     group at equal ones.
     """
-    from tcip_mcp import subject_registry
-    from tcip_mcp.pipelines.schemas import OptimizerSpec
-    from tcip_mcp.pipelines.training.optimizer_factory import build_optimizer
     from tests._chain_fixtures import detector_values
     from tests.bespoke_models import build_bespoke_detection
+    from traitform_mcp import subject_registry
+    from traitform_mcp.pipelines.schemas import OptimizerSpec
+    from traitform_mcp.pipelines.training.optimizer_factory import (
+        build_optimizer,
+    )
 
     spec = OptimizerSpec.model_validate(
         adamw_optimizer(backbone_lr=1e-4, head_lr=1e-3)
@@ -294,8 +298,10 @@ def test_a_stage_freeze_a_model_cannot_apply_refuses_by_name() -> None:
     backbone declaring no ``num_stages``, refuse; a built classifier's backbone freezes whole
     under a negative one while its head stays trainable.
     """
-    from tcip_mcp.pipelines.training.generic_trainer import apply_stage_freeze
     from tests.bespoke_models import build_bespoke_classifier
+    from traitform_mcp.pipelines.training.generic_trainer import (
+        apply_stage_freeze,
+    )
 
     with pytest.raises(ValueError, match="freeze_backbone"):
         apply_stage_freeze(nn.Linear(2, 1), 1)
@@ -431,7 +437,7 @@ def test_freeze_to_is_per_stage_for_a_wrapped_bespoke_backbone() -> None:
     """
     import torch.nn as nn
 
-    from tcip_mcp.pipelines.components.backbones import BackboneWrapper
+    from traitform_mcp.pipelines.components.backbones import BackboneWrapper
 
     class Staged(nn.Module):
         """A backbone whose sole named child is a ModuleList of stages."""

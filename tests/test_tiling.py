@@ -12,12 +12,12 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pytest
 
-from tcip_annotation.matching import geometry_rings, shapely_geometry
-from tcip_annotation.state import BBox, Polygon
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-from tcip_mcp.pipelines.data.datasets import clip_rows_to_tile
 from tests._producer_fixtures import dataset_over  # noqa: E402
 from tests._training_values import tiling_block
+from traitform_annotation.matching import geometry_rings, shapely_geometry
+from traitform_annotation.state import BBox, Polygon
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.pipelines.data.datasets import clip_rows_to_tile
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -190,8 +190,8 @@ def test_detection_and_instance_seg_tiles_of_one_frame_agree(
     torch = pytest.importorskip("torch")
     from shapely.geometry import Point as ShapelyPoint
 
-    from tcip_annotation.state import Annotation
     from tests._producer_fixtures import gray_frame, label_image
+    from traitform_annotation.state import Annotation
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     gray_frame(images_dir, 200, "a.png")
@@ -275,8 +275,8 @@ def test_detection_and_instance_seg_tiles_of_one_frame_agree(
 
 def test_tiled_dataset_keeps_empty_tiles(tmp_path: Path) -> None:
     pytest.importorskip("torch")
-    from tcip_annotation.state import Annotation, BBox
     from tests._producer_fixtures import gray_frame, label_image
+    from traitform_annotation.state import Annotation, BBox
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     gray_frame(images_dir, 256, "a.jpg")
@@ -308,7 +308,7 @@ def test_tiled_dataset_collate_roundtrip(tmp_path: Path) -> None:
     pytest.importorskip("torchvision")
     from torch.utils.data import DataLoader
 
-    from tcip_mcp.pipelines.training.collation import task_collate
+    from traitform_mcp.pipelines.training.collation import task_collate
 
     images_dir = _det_dataset(tmp_path)
     ds = dataset_over(
@@ -332,8 +332,8 @@ def test_tiled_dataset_collate_roundtrip(tmp_path: Path) -> None:
 
 def test_build_dataset_no_tiling_unchanged(tmp_path: Path) -> None:
     pytest.importorskip("torch")
-    from tcip_mcp.pipelines.data.datasets import DetectionDataset
     from tests.tiny_trainer_fixtures import write_regression_dataset
+    from traitform_mcp.pipelines.data.datasets import DetectionDataset
 
     images_dir = _det_dataset(tmp_path, n=3, size=64)
     ds = dataset_over("detection", str(images_dir), subject="bud")
@@ -365,7 +365,7 @@ def test_build_dataset_no_tiling_unchanged(tmp_path: Path) -> None:
 def test_keep_regions_none_indexes_every_slice(tmp_path: Path) -> None:
     """No keep_regions and keep_regions=None build the same index, every slice of the lattice."""
     pytest.importorskip("torch")
-    from tcip_mcp.pipelines.data.datasets import TiledDetectionDataset
+    from traitform_mcp.pipelines.data.datasets import TiledDetectionDataset
 
     images_dir = _det_dataset(tmp_path, n=1, size=256)
     base = dataset_over("detection", str(images_dir), subject="bud")
@@ -380,7 +380,7 @@ def test_keep_regions_none_indexes_every_slice(tmp_path: Path) -> None:
         skip_empty=False,
         keep_regions=None,
     )
-    from tcip_mcp.pipelines.slicing import slice_lattice
+    from traitform_mcp.pipelines.slicing import slice_lattice
 
     assert plain.tile_entries == explicit_none.tile_entries
     assert [box for _s, box in plain.tile_entries] == slice_lattice(
@@ -400,7 +400,7 @@ def test_keep_regions_none_indexes_every_slice(tmp_path: Path) -> None:
 
 def test_keep_regions_restricts_to_fully_inside_tiles(tmp_path: Path) -> None:
     pytest.importorskip("torch")
-    from tcip_mcp.pipelines.data.datasets import TiledDetectionDataset
+    from traitform_mcp.pipelines.data.datasets import TiledDetectionDataset
 
     images_dir = _det_dataset(tmp_path, n=1, size=256)
     base = dataset_over("detection", str(images_dir), subject="bud")
@@ -439,7 +439,7 @@ def test_keep_regions_two_views_share_one_base_and_partition_disjointly(
     each hold tiles and hold no tile common to both.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.pipelines.data.datasets import TiledDetectionDataset
+    from traitform_mcp.pipelines.data.datasets import TiledDetectionDataset
 
     images_dir = _det_dataset(tmp_path, n=1, size=256)
     base = dataset_over("detection", str(images_dir), subject="bud")

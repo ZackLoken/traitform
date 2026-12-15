@@ -12,7 +12,6 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from tests._chain_fixtures import (  # noqa: E402
     BESPOKE_CLASSIFIER,
     BESPOKE_SEMANTIC_SEG,
@@ -25,13 +24,14 @@ from tests._training_values import (  # noqa: E402
     evaluation_block,
     tiling_block,
 )
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
     from torch.utils.data import Dataset
 
-    from tcip_mcp.pipelines.derivations import Region
-    from tcip_mcp.pipelines.schemas import (
+    from traitform_mcp.pipelines.derivations import Region
+    from traitform_mcp.pipelines.schemas import (
         StatedDetectorGeometry,
         TrainGeometry,
     )
@@ -57,8 +57,8 @@ class _OpaqueStub:
 
 def _stated() -> StatedDetectorGeometry:
     """Return a detector geometry a model source states with its reason."""
-    from tcip_mcp.pipelines.schemas import StatedDetectorGeometry
     from tests._chain_fixtures import stated_detector_geometry
+    from traitform_mcp.pipelines.schemas import StatedDetectorGeometry
 
     return StatedDetectorGeometry.model_validate(stated_detector_geometry())
 
@@ -74,8 +74,8 @@ def _geometry(
     The run's data block is ``data_cfg`` and its model source states the detector geometry
     ``stated``; the geometry is read through ``generic_trainer.effective_data_geometry``.
     """
-    from tcip_mcp.pipelines.schemas import DataSpec
-    from tcip_mcp.pipelines.training.generic_trainer import (
+    from traitform_mcp.pipelines.schemas import DataSpec
+    from traitform_mcp.pipelines.training.generic_trainer import (
         effective_data_geometry,
     )
 
@@ -94,7 +94,9 @@ def test_stamp_tiled_run_records_its_tiles_density_and_no_native_frame() -> (
 
     The detector geometry is the one derived at its tile edge.
     """
-    from tcip_mcp.pipelines.derivations import DETECTOR_GEOMETRY_DERIVATION
+    from traitform_mcp.pipelines.derivations import (
+        DETECTOR_GEOMETRY_DERIVATION,
+    )
 
     tiling = tiling_block(tile_size=96, overlap=0.25)
     stamped = _geometry({"tiling": tiling}, _TiledStub())
@@ -130,8 +132,8 @@ def _detection_dataset(
     tmp_path: Path, sizes: list[tuple[int, int]]
 ) -> Dataset:
     """Return a real DetectionDataset over tiny images, one per (width, height) in ``sizes``."""
-    from tcip_annotation.state import Annotation, BBox
     from tests._producer_fixtures import label_image, registry_of, write_image
+    from traitform_annotation.state import Annotation, BBox
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     registry_over(tmp_path, registry_of("bud"))
@@ -223,7 +225,7 @@ def test_uniform_frames_derive_the_detector_geometry_at_their_own_frame(
     The geometry is the one ``derivations.derive_detector_geometry`` gives over the same
     regions.
     """
-    from tcip_mcp.pipelines.derivations import derive_detector_geometry
+    from traitform_mcp.pipelines.derivations import derive_detector_geometry
 
     dataset = _detection_dataset(tmp_path, [(64, 48), (64, 48)])
     stamped = _geometry({"tiling": None}, dataset)
@@ -247,10 +249,10 @@ def test_a_config_stating_a_resolved_geometry_key_refuses_at_the_door_naming_it(
     the same config without it opens a run whose resolution records the 64 by 48 frame its
     untiled frames share, the geometry the observed run reads back.
     """
-    from tcip_mcp.experiments import observe_run
-    from tcip_mcp.pipelines.training.run_registry import observed_run
-    from tcip_mcp.tools.training_tools import preflight_config
     from tests._verified_checkpoint_fixtures import opened_run
+    from traitform_mcp.experiments import observe_run
+    from traitform_mcp.pipelines.training.run_registry import observed_run
+    from traitform_mcp.tools.training_tools import preflight_config
 
     config = _base_config(None, tmp_path)
     (key,) = stated
@@ -313,7 +315,7 @@ def _base_config(
 
 def _resolved_data(run_dir: Path) -> dict[str, JsonValue]:
     """Return the data section ``run_dir``'s launch record says its run resolved."""
-    from tcip_mcp.experiments import RUN_FILE, read_run_record
+    from traitform_mcp.experiments import RUN_FILE, read_run_record
 
     record = read_run_record(run_dir / RUN_FILE)
     assert isinstance(record, dict)
@@ -339,9 +341,9 @@ def test_a_tiling_stated_on_a_task_that_trains_whole_frames_refuses_at_the_door(
     A classification or semantic segmentation run stating a ``data.tiling`` is refused when its
     config is validated, naming the task and ``data.tiling``.
     """
-    from tcip_mcp.pipelines.schemas import train_config
     from tests import REPO_ROOT
     from tests._chain_fixtures import BESPOKE_MODELS, weights_statistics
+    from traitform_mcp.pipelines.schemas import train_config
 
     config = training_config(
         REPO_ROOT,
@@ -374,11 +376,11 @@ def test_the_tiling_question_and_the_detector_question_each_read_their_own_set(
     detector nowhere a head's kind is asked: its validation states no confidence and its batches
     collate as tensors.
     """
-    from tcip_mcp.pipelines import model_contract
-    from tcip_mcp.pipelines.schemas import train_config
-    from tcip_mcp.pipelines.training.collation import task_collate
     from tests import REPO_ROOT
     from tests._chain_fixtures import BESPOKE_MODELS, weights_statistics
+    from traitform_mcp.pipelines import model_contract
+    from traitform_mcp.pipelines.schemas import train_config
+    from traitform_mcp.pipelines.training.collation import task_collate
 
     monkeypatch.setattr(
         model_contract,
@@ -415,9 +417,9 @@ def test_an_untiled_runs_resolved_record_carries_no_tiling(
     record it resolved, read raw and validated again through ``observed_run``, carries
     ``tiling: None``.
     """
-    from tcip_mcp.experiments import observe_run
-    from tcip_mcp.pipelines.training.run_registry import observed_run
     from tests._verified_checkpoint_fixtures import opened_run
+    from traitform_mcp.experiments import observe_run
+    from traitform_mcp.pipelines.training.run_registry import observed_run
 
     config = _base_config(None, tmp_path, task="classification")
     run_dir = opened_run(tmp_path, config)
@@ -444,8 +446,8 @@ def _trial(tmp_path: Path, base_config: dict) -> Path:
 
     The trial is opened by the sweep's own trial producer.
     """
-    from tcip_mcp.tools.training_tools import open_trial
     from tests._verified_checkpoint_fixtures import opened_sweep
+    from traitform_mcp.tools.training_tools import open_trial
 
     return open_trial(
         opened_sweep(tmp_path, base_config), "0", {"optimizer.head_lr": 3e-4}
@@ -461,9 +463,9 @@ def test_a_sweep_over_a_tiling_its_task_never_reads_opens_nothing(
     sweep directory; the same base config stating none opens a trial whose resolved record
     carries no tiling.
     """
-    from tcip_mcp import experiments
-    from tcip_mcp.tools.training_tools import open_sweep
     from tests._verified_checkpoint_fixtures import SWEEP_ARGUMENTS
+    from traitform_mcp import experiments
+    from traitform_mcp.tools.training_tools import open_sweep
 
     arguments = dict(SWEEP_ARGUMENTS)
     space = arguments.pop("param_space")

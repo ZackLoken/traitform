@@ -2,7 +2,7 @@ What it does: what a user or the agent can do or see after this change, the test
 shows it, and any new dependency.
 
 Screen: when a frontend file changed, each control, message and refusal the change touches, read
-against "What a user meets at the screen" in `packages/tcip-web/CLAUDE.md`, and what a user sees
+against "What a user meets at the screen" in `packages/traitform-web/CLAUDE.md`, and what a user sees
 afterward.
 
 Design: when the change touches a stored record, a refusal, an operating-point stamp or a delivery

@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from mcp.server import MCPServer
     from pydantic import JsonValue
 
-    from tcip_mcp.workspace import BoundProject
+    from traitform_mcp.workspace import BoundProject
 
 DECLARED = mcp_types.Implementation(name="reviewing-harness", version="1.2.3")
 """The client a handshake declares unless the caller declares another."""
@@ -22,7 +22,7 @@ DECLARED = mcp_types.Implementation(name="reviewing-harness", version="1.2.3")
 
 def client_server(bound: BoundProject | None) -> MCPServer:
     """Return the server an MCP client calls: its session bound to ``bound``, for no person."""
-    from tcip_mcp.server import Session, build_server
+    from traitform_mcp.server import Session, build_server
 
     session = Session()
     session.bind(bound, None)
@@ -35,7 +35,7 @@ def listed_tools() -> dict[str, mcp_types.Tool]:
     Each value is the tool as the server lists it, its description and input schema included.
     The listing is the same whichever project the server is bound to.
     """
-    from tcip_web.cli import tool_listing
+    from traitform_web.cli import tool_listing
 
     return {tool.name: tool for tool in tool_listing()}
 

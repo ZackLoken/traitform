@@ -26,20 +26,9 @@ if TYPE_CHECKING:
     from torch.optim import SGD, Optimizer
     from torch.optim.lr_scheduler import LRScheduler
 
-    from tcip_mcp.pipelines.schemas import OptimizerSpec, SchedulerSpec
-    from tcip_mcp.pipelines.training.run_registry import TrainRun
+    from traitform_mcp.pipelines.schemas import OptimizerSpec, SchedulerSpec
+    from traitform_mcp.pipelines.training.run_registry import TrainRun
 
-from tcip_mcp.experiments import experiment_dir  # noqa: E402
-from tcip_mcp.pipelines.model_build import (  # noqa: E402
-    METRICS_KEY,
-    STATE_DICT_KEY,
-)
-from tcip_mcp.pipelines.schemas import (  # noqa: E402
-    SCHEDULER_TYPES,
-    selection_of,
-)
-from tcip_mcp.pipelines.training import generic_trainer as gt  # noqa: E402
-from tcip_mcp.pipelines.training.generic_trainer import train  # noqa: E402
 from tests._training_values import (  # noqa: E402
     adamw_optimizer,
     evaluation_block,
@@ -60,6 +49,17 @@ from tests.tiny_trainer_fixtures import (  # noqa: E402
     regressor_config,
     run_context,
 )
+from traitform_mcp.experiments import experiment_dir  # noqa: E402
+from traitform_mcp.pipelines.model_build import (  # noqa: E402
+    METRICS_KEY,
+    STATE_DICT_KEY,
+)
+from traitform_mcp.pipelines.schemas import (  # noqa: E402
+    SCHEDULER_TYPES,
+    selection_of,
+)
+from traitform_mcp.pipelines.training import generic_trainer as gt  # noqa: E402
+from traitform_mcp.pipelines.training.generic_trainer import train  # noqa: E402
 
 
 def _opposed(root: Path) -> dict:
@@ -158,7 +158,7 @@ def test_a_stage_starts_from_the_weights_and_optimizer_state_of_the_prior_stage_
     them; and every held epoch state carries the optimizer's tensor-valued group setting beside
     them, each as it was taken.
     """
-    from tcip_mcp.pipelines.training.optimizer_factory import GROUPS_KEY
+    from traitform_mcp.pipelines.training.optimizer_factory import GROUPS_KEY
 
     models: list = []
     capture_model(monkeypatch, models)
@@ -268,7 +268,7 @@ def test_a_resume_puts_back_the_buffer_and_the_tensor_setting_its_capture_holds(
     in place since the pair was built. The capture stays as it was taken after the restored
     pair moves on.
     """
-    from tcip_mcp.pipelines.training.optimizer_factory import (
+    from traitform_mcp.pipelines.training.optimizer_factory import (
         GROUPS_KEY,
         build_optimizer,
         capture_training_state,
@@ -693,7 +693,7 @@ def test_a_cancel_seen_as_a_stage_starts_saves_its_best_epoch_with_that_epoch_ro
     whose best is its first epoch and not its last, is seen at that stage's first poll:
     ``model_final`` holds the best epoch's weights and carries the best epoch's row.
     """
-    from tcip_mcp.experiments import request_cancel
+    from traitform_mcp.experiments import request_cancel
 
     name = "canceled-at-a-stage-start"
     run_dir = experiment_dir(name, project=tmp_path)
@@ -735,7 +735,7 @@ def test_a_resumed_run_canceled_at_its_first_poll_saves_the_checkpoint_row(
     A run resumed from a periodic checkpoint and canceled before its first epoch ends canceled
     with no epoch row, and its ``model_final`` carries the checkpoint's metrics row.
     """
-    from tcip_mcp.experiments import request_cancel
+    from traitform_mcp.experiments import request_cancel
 
     config = _config(
         tmp_path, [stage(0)], horizon=3, checkpoint_every_n_epochs=1
@@ -827,7 +827,7 @@ def test_the_trainer_runs_the_config_its_schema_admits(
     A config the schema admits trains as the schema reads it: what validation coerced or
     left as the run's own is what the trainer acts on, here under a four-epoch horizon.
     """
-    from tcip_mcp.pipelines.schemas import checked_train_config
+    from traitform_mcp.pipelines.schemas import checked_train_config
 
     config = {**_config(tmp_path, [stage(0)], horizon=4), **stated}
     assert checked_train_config(config)[1] == []
@@ -854,12 +854,12 @@ def test_a_worker_run_validates_its_config_once(
     context's seed, device and model, reads its settings off one validation of its config and
     never validates its model source again.
     """
-    from tcip_mcp.experiments import observe
-    from tcip_mcp.pipelines.training.subprocess_worker import (
-        prepare_run_context,
-    )
     from tests._verified_checkpoint_fixtures import opened_run
     from tests.tiny_trainer_fixtures import count_validations
+    from traitform_mcp.experiments import observe
+    from traitform_mcp.pipelines.training.subprocess_worker import (
+        prepare_run_context,
+    )
 
     run_dir = opened_run(tmp_path, _config(tmp_path, [stage(0)]))
 
@@ -873,7 +873,7 @@ def test_a_worker_run_validates_its_config_once(
 def test_a_stage_stating_an_epoch_count_is_refused_and_one_stating_none_is_admitted(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.pipelines.schemas import checked_train_config
+    from traitform_mcp.pipelines.schemas import checked_train_config
 
     refused = _config(tmp_path, [stage(0, epochs=3)])
     assert any(
@@ -918,8 +918,8 @@ def test_a_onecycle_schedule_trains_at_the_stated_sgd_momentum() -> None:
     """
     from torch import nn
 
-    from tcip_mcp.pipelines.schemas import train_config
     from tests._training_values import sgd_optimizer
+    from traitform_mcp.pipelines.schemas import train_config
 
     spec = train_config(
         _unrun(optimizer=sgd_optimizer(), scheduler=schedule("onecycle"))
@@ -1016,8 +1016,8 @@ def test_a_built_scheduler_is_the_torch_class_built_at_the_block_it_states(
 
     from torch import nn
 
-    from tcip_mcp.pipelines.schemas import train_config
     from tests._training_values import sgd_optimizer
+    from traitform_mcp.pipelines.schemas import train_config
 
     block = schedule(kind, **{**OFF_TORCH_DEFAULT[kind], **stated})
     spec = train_config(

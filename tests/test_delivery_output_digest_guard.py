@@ -5,9 +5,9 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
-from tcip_mcp import delivery
 from tests._trait_fixtures import seed_confirmed_count
 from tests.test_delivery_events import _record
+from traitform_mcp import delivery
 
 
 def test_a_delivered_files_own_bytes_are_the_recorded_digest(

@@ -11,16 +11,16 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_mcp.dataset_layout import image_dir
-from tcip_web.jobstore import Failed, Pending
-from tcip_web.routes.annotate import QueueRanked
 from tests._producer_fixtures import write_image
+from traitform_mcp.dataset_layout import image_dir
+from traitform_web.jobstore import Failed, Pending
+from traitform_web.routes.annotate import QueueRanked
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
 
-    from tcip_mcp.pipelines.active_learning import ScorerSpec
-    from tcip_mcp.tools.feedback_tools import ReviewQueue
+    from traitform_mcp.pipelines.active_learning import ScorerSpec
+    from traitform_mcp.tools.feedback_tools import ReviewQueue
 
 QUEUE = {
     "scorer": {"name": "uncertainty"},
@@ -53,7 +53,7 @@ def stub_scorer(monkeypatch: pytest.MonkeyPatch) -> None:
     """Have every scorer block build a scorer ranking the candidates in reverse name order."""
     from types import SimpleNamespace
 
-    import tcip_mcp.pipelines.active_learning.scorer as al_scorer
+    import traitform_mcp.pipelines.active_learning.scorer as al_scorer
 
     monkeypatch.setattr(
         al_scorer,
@@ -71,8 +71,8 @@ def ended(client: TestClient, job_id: str) -> dict:
 
     Ended is the record read back through its model holding a final state.
     """
-    from tcip_mcp.experiments import FINAL_STATES
-    from tcip_web.routes.annotate import PriorityQueueJob, _pq_registry
+    from traitform_mcp.experiments import FINAL_STATES
+    from traitform_web.routes.annotate import PriorityQueueJob, _pq_registry
 
     job = _pq_registry.get(job_id)
     assert job is not None and job.thread is not None, job_id
@@ -86,7 +86,7 @@ def ended(client: TestClient, job_id: str) -> dict:
 @pytest.fixture(autouse=True)
 def _no_queue_jobs() -> None:
     """Clear the queue jobs the backend's annotate routes hold."""
-    import tcip_web.routes.annotate as annotate_mod
+    import traitform_web.routes.annotate as annotate_mod
 
     annotate_mod._pq_registry.jobs.clear()
 
@@ -95,7 +95,7 @@ def test_launch_404s_on_missing_checkpoint(
     opened_client: TestClient, opened_project: Path
 ) -> None:
     """A launch naming no checkpoint file answers 404 with the registry's read's sentence."""
-    from tcip_mcp.model_registry import (
+    from traitform_mcp.model_registry import (
         CheckpointNotFoundError,
         registered_bytes,
     )
@@ -119,13 +119,13 @@ def test_launch_over_a_checkpoint_the_registry_does_not_name_answers_400_and_sta
     The answer is the sentence the registry's load refuses the checkpoint with, naming its path,
     its digest and ``register_model``; no job is registered and nothing is written.
     """
-    from tcip_mcp.model_registry import (
+    from tests._producer_fixtures import left_written
+    from tests._verified_checkpoint_fixtures import produced_checkpoint
+    from traitform_mcp.model_registry import (
         UnregisteredCheckpointError,
         load_registered_checkpoint,
     )
-    from tcip_web.routes.annotate import _pq_registry
-    from tests._producer_fixtures import left_written
-    from tests._verified_checkpoint_fixtures import produced_checkpoint
+    from traitform_web.routes.annotate import _pq_registry
 
     ckpt = produced_checkpoint(opened_project / "m.pt", "queue launch")
     select(opened_client, opened_project, "bud")
@@ -171,10 +171,10 @@ def test_launch_refuses_a_scorer_block_its_factory_s_types_refuse_registering_no
     Each refusal names its parameter at the scorer block's place, and no job is registered. The
     factory is the queue fixture's typed sample (a boolean, a list of floats, an optional float).
     """
-    import tcip_mcp.pipelines.active_learning.scorer as al_scorer
-    from tcip_web.routes.annotate import _pq_registry
+    import traitform_mcp.pipelines.active_learning.scorer as al_scorer
     from tests._verified_checkpoint_fixtures import registered_checkpoint
     from tools.generate_queue_fixture import TYPED, typed_scorer
+    from traitform_web.routes.annotate import _pq_registry
 
     monkeypatch.setitem(al_scorer.SCORER_REGISTRY, TYPED, typed_scorer)
     ckpt = registered_checkpoint(opened_project)
@@ -226,7 +226,7 @@ def test_the_scorer_route_answers_the_catalog(
     opened_client: TestClient,
 ) -> None:
     """``GET /api/annotate/scorers`` answers ``scorer_catalog``'s catalog."""
-    from tcip_mcp.pipelines.active_learning import scorer_catalog
+    from traitform_mcp.pipelines.active_learning import scorer_catalog
 
     resp = opened_client.get("/api/annotate/scorers")
     assert resp.status_code == 200, resp.text
@@ -246,11 +246,11 @@ def test_job_completes_and_carries_the_tool_s_own_queue_and_the_capture_it_ranke
     """
     import pydantic_core
 
-    import tcip_mcp.registry_paths as registry_paths
-    import tcip_mcp.tools.feedback_tools as feedback_tools_mod
-    import tcip_web.paths as web_paths
-    from tcip_mcp.pipelines.active_learning import ScorerSpec
+    import traitform_mcp.registry_paths as registry_paths
+    import traitform_mcp.tools.feedback_tools as feedback_tools_mod
+    import traitform_web.paths as web_paths
     from tests._verified_checkpoint_fixtures import registered_checkpoint
+    from traitform_mcp.pipelines.active_learning import ScorerSpec
 
     ckpt = registered_checkpoint(opened_project)
     selection = select(opened_client, opened_project, "bud")
@@ -347,9 +347,9 @@ def test_job_fails_on_the_ranking_s_own_refusal(
     A diversity ranking over a selection naming no subject has no labeled image to measure
     against, and the job fails with the scorer's refusal as the ranking wrote it.
     """
-    from tcip_mcp.pipelines.active_learning import ScorerSpec
-    from tcip_mcp.tools.feedback_tools import prioritize_review_queue
     from tests._verified_checkpoint_fixtures import registered_checkpoint
+    from traitform_mcp.pipelines.active_learning import ScorerSpec
+    from traitform_mcp.tools.feedback_tools import prioritize_review_queue
 
     ckpt = registered_checkpoint(opened_project)
     select(opened_client, opened_project, None)

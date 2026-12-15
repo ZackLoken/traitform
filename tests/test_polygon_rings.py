@@ -7,7 +7,7 @@ ring.
 
 from __future__ import annotations
 
-from tcip_annotation.state import BBox, Polygon, bbox_of
+from traitform_annotation.state import BBox, Polygon, bbox_of
 
 # Two disjoint lobes of ONE instance. Each lobe alone yields a strictly smaller box than the pair.
 LOBE_A = [(10.0, 30.0), (30.0, 30.0), (30.0, 50.0), (10.0, 50.0)]

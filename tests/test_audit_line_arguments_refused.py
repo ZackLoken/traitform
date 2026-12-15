@@ -14,29 +14,29 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import pytest
 
-import tcip_store as ts
-from tcip_mcp.audit import (
+import traitform_store as ts
+from tests._record_damage_fixtures import damage_last_log_entry
+from traitform_mcp.audit import (
     append_or_raise,
     audit_entries,
     audit_line,
     audit_log_key,
 )
-from tests._record_damage_fixtures import damage_last_log_entry
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from tcip_web.state import OpenProject
+    from traitform_web.state import OpenProject
 
 
 def _launch_declarations(made: OpenProject) -> object:
-    from tcip_mcp.experiments import launch_declarations
+    from traitform_mcp.experiments import launch_declarations
 
     return launch_declarations(made.root)
 
 
 def _inspect_project(made: OpenProject) -> object:
-    from tcip_mcp.tools.project_tools import inspect_project
+    from traitform_mcp.tools.project_tools import inspect_project
 
     return inspect_project(made.root)
 
@@ -48,14 +48,16 @@ def _map_valley(made: OpenProject) -> None:
 
 
 def _load_valley(made: OpenProject) -> object:
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import load_mapping
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        load_mapping,
+    )
 
     return load_mapping(made.root, "valley")
 
 
 def _recorded_session(made: OpenProject) -> object:
-    from tcip_web import terminal as pty_host
-    from tcip_web.routes.terminal import recorded_session
+    from traitform_web import terminal as pty_host
+    from traitform_web.routes.terminal import recorded_session
 
     return recorded_session(pty_host.PROVIDERS[0].id, made)
 
@@ -86,7 +88,7 @@ def test_a_line_whose_arguments_its_reader_refuses_is_refused_at_the_audit_logs_
 ) -> None:
     """A line of ``reader.tool`` with no arguments refuses its reader as invalid at the log.
 
-    The refusal's place equals the place :func:`~tcip_mcp.audit.audit_entries` raises for the
+    The refusal's place equals the place :func:`~traitform_mcp.audit.audit_entries` raises for the
     same log once its last entry no longer decodes.
     """
     reader.prepare(made)
@@ -111,16 +113,16 @@ def test_a_run_cancel_over_a_launch_line_naming_no_run_is_recorded_at_the_audit_
 
     The run's detail reads the log's launch lines, so that line refuses the read after the cancel
     was written; the answer carries the refusal as invalid at the place
-    :func:`~tcip_mcp.audit.audit_entries` raises for the log, the cancel stands and its own line
-    lands ``ok``.
+    :func:`~traitform_mcp.audit.audit_entries` raises for the log, the cancel stands and its own
+    line lands ``ok``.
     """
-    from tcip_mcp.experiments import CANCEL_FILE
     from tests._audit_fixtures import audit_rows
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         opened_run,
     )
     from tests.test_hpo_cancel import cancel_unread
+    from traitform_mcp.experiments import CANCEL_FILE
 
     run = opened_run(
         project, detection_config(project / "ds", project=project)

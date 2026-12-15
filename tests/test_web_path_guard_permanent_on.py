@@ -17,11 +17,7 @@ from typing import TYPE_CHECKING
 import pytest
 from fastapi.testclient import TestClient
 
-import tcip_store
-from tcip_mcp.dataset_layout import image_dir, image_root
-from tcip_mcp.tools.project_tools import DatasetEntry, upsert_dataset
-from tcip_web.paths import assert_path_allowed
-from tcip_web.state import store
+import traitform_store
 from tests._audit_fixtures import audit_rows
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import register_dataset_at, write_image
@@ -30,6 +26,10 @@ from tests._web_fixtures import new_project, open_new_project
 from tests.test_results_mapping_summary_and_audit_anchoring import (
     _capture_fixture,
 )
+from traitform_mcp.dataset_layout import image_dir, image_root
+from traitform_mcp.tools.project_tools import DatasetEntry, upsert_dataset
+from traitform_web.paths import assert_path_allowed
+from traitform_web.state import store
 
 if TYPE_CHECKING:
     from tests._chain_fixtures import Series
@@ -48,7 +48,7 @@ def test_the_workspace_is_admitted_and_a_sibling_outside_it_is_refused_with_no_e
     tmp_path: Path,
     outside: Path,
 ) -> None:
-    from tcip_web.paths import allowed_roots
+    from traitform_web.paths import allowed_roots
 
     inside = image_root(tmp_path) / "a.jpg"
     inside.parent.mkdir(parents=True)
@@ -105,7 +105,7 @@ def test_a_dataset_registered_as_the_projects_own_tree_contributes_no_relative_r
     With the project's own tree registered as a dataset, every allowed root is absolute and the
     project is among them.
     """
-    from tcip_web.paths import allowed_roots
+    from traitform_web.paths import allowed_roots
 
     project = new_project(tmp_path).root
     register_dataset_at(project, project, crop="currant")
@@ -139,7 +139,7 @@ def test_image_roots_stay_additive_on_top_of_the_derived_set(
     outside: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from tcip_web.state import store
+    from traitform_web.state import store
 
     extra = outside / "archive"
     extra.mkdir()
@@ -157,7 +157,7 @@ def test_a_root_listed_under_two_spellings_is_admitted_once(
     tmp_path: Path,
 ) -> None:
     """A workspace project also named as an image root through a ``..`` segment is one root."""
-    from tcip_web.paths import allowed_roots
+    from traitform_web.paths import allowed_roots
 
     project = new_project(tmp_path).root
     image_root(project).mkdir(exist_ok=True)
@@ -240,7 +240,7 @@ def test_the_proposals_route_confines_the_image_whose_bucket_it_reads(
     tmp_path: Path,
     outside: Path,
 ) -> None:
-    from tcip_mcp.tools.proposal_tools import stage_proposals
+    from traitform_mcp.tools.proposal_tools import stage_proposals
 
     inside = open_new_project(tmp_path / "proj").root
     image = write_image(image_dir(inside, "2026-02-11") / "a.jpg", (8, 8))
@@ -271,7 +271,7 @@ def test_the_proposals_route_confines_the_image_whose_bucket_it_reads(
         ).status_code
         == 403
     )
-    assert not (outside / ".tcip").exists()
+    assert not (outside / ".traitform").exists()
 
     resp = client.get(
         "/api/annotate/proposals",
@@ -365,7 +365,7 @@ def test_a_delivery_from_a_dataset_registered_to_the_open_project_is_admitted(
 
     body = _series(tmp_path).body()
     copied = outside / "ds"
-    tcip_store.release_root(body["dataset_root"])
+    traitform_store.release_root(body["dataset_root"])
     shutil.copytree(body["dataset_root"], copied)
     relocated = {**body, "dataset_root": str(copied)}
     refused = client.post("/api/results/phenology_measurement", json=relocated)
@@ -423,7 +423,7 @@ def test_a_mapping_build_writes_and_audits_under_the_open_project_only(
     arguments = built[-1]["arguments"]
     assert isinstance(arguments, dict)
     assert arguments["name"] == payload["name"]
-    from tcip_mcp.pipelines.postprocessing import plant_mapping
+    from traitform_mcp.pipelines.postprocessing import plant_mapping
 
     build = plant_mapping.load_mapping(tmp_path, payload["name"])
     assert build is not None

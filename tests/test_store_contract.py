@@ -1,8 +1,8 @@
 """The storage seam's contract, through the ``store`` fixture.
 
 Isolation cases run across real OS processes, and also against a weakened backend
-(``TCIP_STORE_CONTRACT_IGNORES_EXPECT=1``, or ``TCIP_STORE_CONTRACT_COMMITS_EACH_WRITE=1`` for
-the crash case) where they fail.
+(``TRAITFORM_STORE_CONTRACT_IGNORES_EXPECT=1``, or ``TRAITFORM_STORE_CONTRACT_COMMITS_EACH_WRITE=1``
+for the crash case) where they fail.
 """
 
 from __future__ import annotations
@@ -24,20 +24,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import tcip_store as ts
-from tcip_annotation import verdicts
-from tcip_mcp import delivery, traits
-from tcip_store.file_backend import (
-    _DATABASE_SIDECARS,
-    DATABASE_FILENAME,
-    DEFAULT_LOCK_TIMEOUT_S,
-    database_file,
-    path_lock,
-)
-from tcip_store.sqlite_backend import (
-    SqliteBackend,
-    open_verified,
-)
+import traitform_store as ts
 from tests._busy_store_fixtures import (
     GAVE_UP_WITHIN_S,
     SHORT_WAIT_S,
@@ -61,6 +48,19 @@ from tests._store_worker import (
     blob_path,
     make_backend,
     wait_for,
+)
+from traitform_annotation import verdicts
+from traitform_mcp import delivery, traits
+from traitform_store.file_backend import (
+    _DATABASE_SIDECARS,
+    DATABASE_FILENAME,
+    DEFAULT_LOCK_TIMEOUT_S,
+    database_file,
+    path_lock,
+)
+from traitform_store.sqlite_backend import (
+    SqliteBackend,
+    open_verified,
 )
 
 if TYPE_CHECKING:
@@ -232,7 +232,7 @@ def test_release_root_waits_for_an_operation_in_flight_on_that_root(
 
 def _journal_mode(db: Path) -> str:
     """Return the journal mode a database reports, read without changing it."""
-    from tcip_store.sqlite_backend import database_uri
+    from traitform_store.sqlite_backend import database_uri
 
     conn = sqlite3.connect(database_uri(db, "ro"), uri=True)
     try:
@@ -260,7 +260,7 @@ def test_a_creation_that_fails_before_wal_installs_no_database(
     at the root; once WAL is taken again, the next write publishes a database in WAL and leaves
     nothing of the file it was built under, its WAL sidecars included.
     """
-    from tcip_store import sqlite_backend
+    from traitform_store import sqlite_backend
 
     def refused(conn: sqlite3.Connection) -> str:
         raise RuntimeError("WAL refused")
@@ -345,7 +345,7 @@ def test_closing_a_backend_leaves_its_log_and_a_new_backend_reads_every_record(
 
     A backend bound afterwards reads every record written before the close.
     """
-    from tcip_store.file_backend import DATABASE_LOG
+    from traitform_store.file_backend import DATABASE_LOG
 
     written = _written(store.root)
     log = database_file(str(store.root)).with_name(DATABASE_LOG)
@@ -430,8 +430,8 @@ def test_the_store_s_backup_leaves_its_source_s_log_as_it_was(
     store: Harness,
 ) -> None:
     """``copy_database`` copies a closed store whole and leaves the source's log byte for byte."""
-    from tcip_store.file_backend import DATABASE_LOG
-    from tcip_store.sqlite_backend import copy_database
+    from traitform_store.file_backend import DATABASE_LOG
+    from traitform_store.sqlite_backend import copy_database
 
     written = _written(store.root)
     store.backend.close()
@@ -460,7 +460,7 @@ def test_no_database_is_published_beside_the_files_a_store_left_without_one(
 
     Nothing is built and the log's bytes are as they were.
     """
-    from tcip_store.file_backend import DATABASE_LOG
+    from traitform_store.file_backend import DATABASE_LOG
 
     key = next(iter(_written(store.root)))
     ts.release_root(store.root)
@@ -761,7 +761,7 @@ def test_a_connection_whose_close_could_checkpoint_is_refused_as_unavailable(
     The setting raising refuses with the driver's error as the cause; reading back off refuses
     too. Each refusal names the database.
     """
-    from tcip_store.sqlite_backend import connect_published
+    from traitform_store.sqlite_backend import connect_published
 
     ts.replace(store.key(LWW, "published"), {"n": 1})
     ts.release_root(store.root)
@@ -788,7 +788,7 @@ def test_a_store_read_meets_an_unheld_no_checkpoint_setting_as_backend_unavailab
     The caller receives ``BackendUnavailableError`` naming the database, never the refused
     database a driver error inside the read would map to.
     """
-    from tcip_store import sqlite_backend
+    from traitform_store import sqlite_backend
 
     key = store.key(LWW, "published")
     ts.replace(key, {"n": 1})
@@ -1527,7 +1527,7 @@ def test_two_spellings_of_one_root_address_one_database(
     assert slots[0][2] == ts.canonical_path(str(store.root))
     assert slots[0][2] == ts.canonical_path(str(detour / ".."))
     assert list(store.root.rglob(DATABASE_FILENAME)) == [
-        store.root / ".tcip" / DATABASE_FILENAME
+        store.root / ".traitform" / DATABASE_FILENAME
     ]
 
 
@@ -1550,7 +1550,7 @@ def test_traits_shares_the_state_database_rather_than_gaining_its_own(
 
     databases = sorted(store.root.rglob(DATABASE_FILENAME))
     assert databases == [
-        store.root / ".tcip" / "state" / ".tcip" / DATABASE_FILENAME
+        store.root / ".traitform" / "state" / ".traitform" / DATABASE_FILENAME
     ]
 
 
@@ -2249,10 +2249,10 @@ def test_diagnosing_a_rollback_journal_database_changes_and_locks_nothing(
     takes no transition lock, leaves the file's bytes and its journal mode as they were, and
     leaves no ``-wal`` or ``-shm`` beside it.
     """
-    from tcip_mcp.server import binding_for
-    from tcip_store import sqlite_backend
     from tests._producer_fixtures import label_image, write_image
     from tests.test_doctor import _answered, _layout_project, _messages
+    from traitform_mcp.server import binding_for
+    from traitform_store import sqlite_backend
 
     date = "2026-03-04"
     root, images = _layout_project(tmp_path, date)

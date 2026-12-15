@@ -101,8 +101,8 @@ def route_models() -> list[Declared]:
     """
     from fastapi.routing import APIRoute
 
-    from tcip_web.app import app
     from tools.generate_frontend_routes import api_route_contexts
+    from traitform_web.app import app
 
     models: list[Declared] = []
     for context in api_route_contexts(app):
@@ -125,27 +125,40 @@ def unrouted_models() -> list[Declared]:
     the record an export's answer reports in its header, and each ``Literal`` vocabulary the
     browser names, a ``type`` statement rendered under its own name.
     """
-    from tcip_annotation.json_io import SubjectState
-    from tcip_annotation.verdicts import VerdictAction
-    from tcip_mcp.delivery import DeliveryRefusal
-    from tcip_mcp.operationalization import OperationalizationRefusal
-    from tcip_mcp.pipelines.band_stats import CompositeStretch, StretchMode
-    from tcip_mcp.pipelines.postprocessing.phenology import Projection
-    from tcip_mcp.web_client import Panel, PanelEvent, ProjectNotOpenRefusal
-    from tcip_web.routes.annotate import VersionConflictRefusal
-    from tcip_web.routes.audit_gap import AuditGapRefusal
-    from tcip_web.routes.inference import BucketExistsRefusal, InferenceFrame
-    from tcip_web.routes.results import (
+    from traitform_annotation.json_io import SubjectState
+    from traitform_annotation.verdicts import VerdictAction
+    from traitform_mcp.delivery import DeliveryRefusal
+    from traitform_mcp.operationalization import OperationalizationRefusal
+    from traitform_mcp.pipelines.band_stats import (
+        CompositeStretch,
+        StretchMode,
+    )
+    from traitform_mcp.pipelines.postprocessing.phenology import Projection
+    from traitform_mcp.web_client import (
+        Panel,
+        PanelEvent,
+        ProjectNotOpenRefusal,
+    )
+    from traitform_web.routes.annotate import VersionConflictRefusal
+    from traitform_web.routes.audit_gap import AuditGapRefusal
+    from traitform_web.routes.inference import (
+        BucketExistsRefusal,
+        InferenceFrame,
+    )
+    from traitform_web.routes.results import (
         CountExport,
         RevisionMovedRefusal,
         SavedExport,
     )
-    from tcip_web.routes.terminal import TerminalFrame, TerminalServedFrame
-    from tcip_web.routes.training import (
+    from traitform_web.routes.terminal import (
+        TerminalFrame,
+        TerminalServedFrame,
+    )
+    from traitform_web.routes.training import (
         NoLogsRefusal,
         TrainingFrame,
     )
-    from tcip_web.state import PanelEnvelope
+    from traitform_web.state import PanelEnvelope
 
     return [
         VersionConflictRefusal,
@@ -195,18 +208,20 @@ TRANSPORT_MODELS = (
 
 def scalar_constants() -> dict[str, int | str]:
     """Return the backend number and string constants this module emits, by each one's name."""
-    from tcip_annotation.json_io import PERSON_NAME_RULE
-    from tcip_mcp.dataset_layout import UNDATED_BUCKET
-    from tcip_mcp.pipelines.training.tensorboard_manager import RELOAD_SELECTOR
-    from tcip_store import NOT_FINITE_SUFFIX
-    from tcip_web.routes.images import (
+    from traitform_annotation.json_io import PERSON_NAME_RULE
+    from traitform_mcp.dataset_layout import UNDATED_BUCKET
+    from traitform_mcp.pipelines.training.tensorboard_manager import (
+        RELOAD_SELECTOR,
+    )
+    from traitform_store import NOT_FINITE_SUFFIX
+    from traitform_web.routes.images import (
         IMAGE_ERROR_HEADER,
         OVERVIEWS_REQUIRED,
         RENDER_CACHE_VERSION,
         SERVED_SIZE_HEADER,
     )
-    from tcip_web.routes.results import EXPORT_HEADER
-    from tcip_web.routes.terminal import ENDED_CLOSE_CODE
+    from traitform_web.routes.results import EXPORT_HEADER
+    from traitform_web.routes.terminal import ENDED_CLOSE_CODE
 
     return {
         **discriminator_markers(),
@@ -246,11 +261,15 @@ def tuple_constants() -> dict[str, tuple[str, ...]]:
     """Return the backend tuple vocabularies this module emits, by each constant's name."""
     from typing import get_args
 
-    from tcip_annotation.json_io import FINISHED_STATES
-    from tcip_annotation.state import ATTR_TYPES
-    from tcip_mcp.experiments import FINAL_STATES, TERMINAL_STATES, MetricsRow
-    from tcip_mcp.pipelines.band_stats import CompositeStretch
-    from tcip_mcp.web_client import TAB_NAMES
+    from traitform_annotation.json_io import FINISHED_STATES
+    from traitform_annotation.state import ATTR_TYPES
+    from traitform_mcp.experiments import (
+        FINAL_STATES,
+        TERMINAL_STATES,
+        MetricsRow,
+    )
+    from traitform_mcp.pipelines.band_stats import CompositeStretch
+    from traitform_mcp.web_client import TAB_NAMES
 
     return {
         "TAB_NAMES": TAB_NAMES,
@@ -265,7 +284,7 @@ def tuple_constants() -> dict[str, tuple[str, ...]]:
 
 def record_constants() -> dict[str, dict[str, str]]:
     """Return the backend name-to-text records this module emits, by each constant's name."""
-    from tcip_mcp.pipelines.execution import CROSS_TILE_MERGES
+    from traitform_mcp.pipelines.execution import CROSS_TILE_MERGES
 
     return {
         "CROSS_TILE_MERGE_DESCRIPTIONS": {
@@ -282,9 +301,9 @@ def default_constants() -> dict[str, tuple[str, object]]:
     """
     from pydantic import TypeAdapter
 
-    from tcip_mcp.dataset_layout import Gestures
-    from tcip_mcp.pipelines.execution import Stated
-    from tcip_mcp.web_client import GUI_STATE_DEFAULTS
+    from traitform_mcp.dataset_layout import Gestures
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_mcp.web_client import GUI_STATE_DEFAULTS
 
     return {
         "GUI_STATE_DEFAULTS": (
@@ -418,7 +437,7 @@ def _schemas() -> tuple[list[str], dict[str, dict]]:
     (``StateSnapshotMessage``) as each serializes (:class:`SentSchema`), with every model and
     named union they nest.
     """
-    from tcip_web.state import StateSnapshotMessage
+    from traitform_web.state import StateSnapshotMessage
 
     declared = declared_models()
     rendered: list[Declared] = [*declared, StateSnapshotMessage]

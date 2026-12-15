@@ -11,7 +11,6 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_mcp.pipelines.execution import Stated
 from tests._audit_fixtures import audit_rows
 from tests._training_values import (
     DISPERSION_QUANTILE,
@@ -19,16 +18,17 @@ from tests._training_values import (
     RATIONALE,
     VERTEX_SPACING,
 )
+from traitform_mcp.pipelines.execution import Stated
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from tcip_mcp.model_registry import Listed
-    from tcip_mcp.workspace import BoundProject
+    from traitform_mcp.model_registry import Listed
+    from traitform_mcp.workspace import BoundProject
 
 
 def _register_model(tmp_path: Path) -> Listed:
-    from tcip_mcp.tools.model_tools import register_model
+    from traitform_mcp.tools.model_tools import register_model
 
     return register_model(
         tmp_path,
@@ -39,7 +39,7 @@ def _register_model(tmp_path: Path) -> Listed:
 
 
 def _deliver_per_image_counts(tmp_path: Path) -> dict:
-    from tcip_mcp.tools.inference_tools import deliver_per_image_counts
+    from traitform_mcp.tools.inference_tools import deliver_per_image_counts
 
     return deliver_per_image_counts(
         tmp_path,
@@ -52,7 +52,7 @@ def _deliver_per_image_counts(tmp_path: Path) -> dict:
 
 
 def _import_coco(tmp_path: Path) -> dict:
-    from tcip_mcp.tools.ingest_tools import import_coco
+    from traitform_mcp.tools.ingest_tools import import_coco
 
     document = tmp_path / "external.json"
     document.write_text(
@@ -70,7 +70,7 @@ def _import_coco(tmp_path: Path) -> dict:
 
 
 def _build_plant_mapping(tmp_path: Path) -> dict:
-    from tcip_mcp.tools.phenology_tools import build_plant_mapping
+    from traitform_mcp.tools.phenology_tools import build_plant_mapping
 
     return build_plant_mapping(
         tmp_path,
@@ -82,7 +82,7 @@ def _build_plant_mapping(tmp_path: Path) -> dict:
 
 
 def _deliver_per_plant_csv(tmp_path: Path) -> dict:
-    from tcip_mcp.tools.delivery_tools import deliver_per_plant_csv
+    from traitform_mcp.tools.delivery_tools import deliver_per_plant_csv
 
     return deliver_per_plant_csv(
         tmp_path,
@@ -100,7 +100,7 @@ def _deliver_per_plant_csv(tmp_path: Path) -> dict:
 
 
 def _deliver_orthomosaic_plant_counts(tmp_path: Path) -> dict:
-    from tcip_mcp.tools.orthomosaic_tools import (
+    from traitform_mcp.tools.orthomosaic_tools import (
         deliver_orthomosaic_plant_counts,
     )
 
@@ -117,7 +117,9 @@ def _deliver_orthomosaic_plant_counts(tmp_path: Path) -> dict:
 
 
 def _deliver_phenology_milestones(tmp_path: Path) -> dict:
-    from tcip_mcp.tools.phenology_tools import deliver_phenology_milestones
+    from traitform_mcp.tools.phenology_tools import (
+        deliver_phenology_milestones,
+    )
 
     return deliver_phenology_milestones(
         tmp_path,
@@ -132,7 +134,7 @@ def _deliver_phenology_milestones(tmp_path: Path) -> dict:
 
 
 def _assess_over_no_recorded_selection(tmp_path: Path) -> dict:
-    from tcip_mcp.tools.calibration_tools import assess_checkpoint
+    from traitform_mcp.tools.calibration_tools import assess_checkpoint
 
     return assess_checkpoint(
         tmp_path,
@@ -151,7 +153,7 @@ def _assess_over_no_recorded_selection(tmp_path: Path) -> dict:
 def _assess_the_reserved_regions_of_an_unregistered_checkpoint(
     tmp_path: Path,
 ) -> dict:
-    from tcip_mcp.tools.calibration_tools import assess_reserved_regions
+    from traitform_mcp.tools.calibration_tools import assess_reserved_regions
 
     return assess_reserved_regions(
         tmp_path,
@@ -169,7 +171,7 @@ def _assess_the_reserved_regions_of_an_unregistered_checkpoint(
 
 
 def _calibrate_scale_for_no_such_trait(tmp_path: Path) -> dict:
-    from tcip_mcp.tools.calibration_tools import calibrate_physical_scale
+    from traitform_mcp.tools.calibration_tools import calibrate_physical_scale
 
     return calibrate_physical_scale(
         tmp_path,
@@ -213,8 +215,8 @@ def test_a_door_refused_before_it_acts_leaves_no_row(
 def test_a_save_on_a_missing_image_leaves_no_row(
     bound: BoundProject,
 ) -> None:
-    from tcip_mcp.dataset_layout import image_root
-    from tcip_mcp.tools.annotation_tools import save_annotations
+    from traitform_mcp.dataset_layout import image_root
+    from traitform_mcp.tools.annotation_tools import save_annotations
 
     before = audit_rows(bound.root)
     result = save_annotations(

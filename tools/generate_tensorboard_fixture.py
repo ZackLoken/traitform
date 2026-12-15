@@ -20,7 +20,6 @@ from contextlib import AbstractContextManager, nullcontext
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tcip_mcp.web_client import free_port
 from tests import FRONTEND_SRC
 from tests._tensorboard_parent import DyingChild
 from tools.fixture_session import (
@@ -30,6 +29,7 @@ from tools.fixture_session import (
     scratch_session,
     write_fixture,
 )
+from traitform_mcp.web_client import free_port
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -44,7 +44,7 @@ apart."""
 
 
 def _portless(requested: int) -> int:
-    """Return what :func:`~tcip_mcp.web_client.free_port` answers when every bind is refused."""
+    """Return what :func:`~traitform_mcp.web_client.free_port` answers when each bind is refused."""
     with mock.patch.object(
         socket.socket, "bind", side_effect=OSError("bind refused")
     ):
@@ -52,7 +52,9 @@ def _portless(requested: int) -> int:
 
 
 FAULTS: dict[str, AbstractContextManager[object]] = {
-    "train-portless": mock.patch("tcip_mcp.web_client.free_port", _portless),
+    "train-portless": mock.patch(
+        "traitform_mcp.web_client.free_port", _portless
+    ),
     "train-dying": mock.patch.object(subprocess, "Popen", DyingChild),
 }
 """The ids of the runs whose launches fail, each with its fault: every port the launch tries
@@ -73,18 +75,18 @@ def produce() -> dict[str, JsonValue]:
     """
     from torch.utils.tensorboard import SummaryWriter
 
-    from tcip_mcp.experiments import board_of
-    from tcip_mcp.pipelines.training.tensorboard_manager import (
-        TensorboardFailure,
-        TensorboardServing,
-        stop_tensorboard,
-    )
-    from tcip_web.routes._body_common import EmptyBodyPayload
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         opened_run,
     )
     from tests._web_fixtures import named_project
+    from traitform_mcp.experiments import board_of
+    from traitform_mcp.pipelines.training.tensorboard_manager import (
+        TensorboardFailure,
+        TensorboardServing,
+        stop_tensorboard,
+    )
+    from traitform_web.routes._body_common import EmptyBodyPayload
 
     with scratch_session() as (workspace, client):
         root = workspace / "boards"

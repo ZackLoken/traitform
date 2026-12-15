@@ -109,7 +109,7 @@ def main() -> None:
     directory, mode = Path(sys.argv[1]), sys.argv[2]
     flags = set(sys.argv[3:])
 
-    from tcip_mcp.pipelines.training import tensorboard_manager as tb
+    from traitform_mcp.pipelines.training import tensorboard_manager as tb
 
     tb._tensorboard_argv = _sleep_argv
     if "--no-tie" in flags:

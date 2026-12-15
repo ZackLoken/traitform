@@ -11,17 +11,19 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_mcp.pipelines.measurement.mask_geometry import unit_from_value_key
-from tcip_mcp.pipelines.postprocessing.aggregation import _resolve_units
-from tcip_mcp.traits import (
+from tests import _trait_fixtures as fx, csv_rows
+from traitform_mcp.pipelines.measurement.mask_geometry import (
+    unit_from_value_key,
+)
+from traitform_mcp.pipelines.postprocessing.aggregation import _resolve_units
+from traitform_mcp.traits import (
     PER_PLANT_COUNT_AGGREGATE,
     PER_PLANT_REGRESSION_AGGREGATE,
     crops_units,
 )
-from tests import _trait_fixtures as fx, csv_rows
 
 if TYPE_CHECKING:
-    from tcip_mcp.delivery import PerPlantDelivered
+    from traitform_mcp.delivery import PerPlantDelivered
 
 
 @pytest.fixture(autouse=True)
@@ -105,7 +107,7 @@ def test_a_trait_declaring_no_unit_is_absent_rather_than_given_one(
     trait_name: str,
 ) -> None:
     """A crops.yml trait declaring no unit is absent from the unit mapping."""
-    from tcip_mcp import traits
+    from traitform_mcp import traits
 
     assert trait_name in {t["name"] for t in traits._crops_traits()}, (
         trait_name

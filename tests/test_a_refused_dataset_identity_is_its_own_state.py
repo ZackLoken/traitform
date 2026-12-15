@@ -13,17 +13,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import tcip_store
-from tcip_mcp.dataset_layout import (
-    UNDATED_BUCKET,
-    dataset_identity_path,
-    image_dir,
-)
-from tcip_mcp.tools.project_tools import (
-    check_dataset_identity,
-    read_datasets,
-    register_dataset,
-)
+import traitform_store
 from tests._web_fixtures import new_project
 from tests.test_a_refused_record_reads_as_its_readers_sentence import (
     _rewritten,
@@ -31,6 +21,16 @@ from tests.test_a_refused_record_reads_as_its_readers_sentence import (
 from tests.test_check_dataset_identity_script import (
     _real_dataset,
     _registered,
+)
+from traitform_mcp.dataset_layout import (
+    UNDATED_BUCKET,
+    dataset_identity_path,
+    image_dir,
+)
+from traitform_mcp.tools.project_tools import (
+    check_dataset_identity,
+    read_datasets,
+    register_dataset,
 )
 
 if TYPE_CHECKING:
@@ -85,10 +85,10 @@ def test_a_registered_path_holding_a_refused_identity_reads_refused_not_gone(
     moved = tmp_path / "moved"
     moved.mkdir()
     _real_dataset(moved)
-    tcip_store.put_blob(
+    traitform_store.put_blob(
         dataset_identity_path(moved),
-        tcip_store.read_blob_versioned(dataset_identity_path(root)).value,
-        expect=tcip_store.read_blob_versioned(
+        traitform_store.read_blob_versioned(dataset_identity_path(root)).value,
+        expect=traitform_store.read_blob_versioned(
             dataset_identity_path(moved), default=None
         ).version,
     )
@@ -153,16 +153,16 @@ def test_the_check_answers_an_os_error_at_the_roots_identity_read(
     """An ``OSError`` reading the root's identity is answered, as the per-path read answers it."""
     project, root, _ = _registered(tmp_path)
     path = dataset_identity_path(root)
-    read = tcip_store.read_blob_versioned
+    read = traitform_store.read_blob_versioned
 
     def unreadable(
         target: Path, **kwargs: bytes | None
-    ) -> tcip_store.Versioned:
+    ) -> traitform_store.Versioned:
         if target == path:
             raise OSError("device not ready")
         return read(target, **kwargs)
 
-    monkeypatch.setattr(tcip_store, "read_blob_versioned", unreadable)
+    monkeypatch.setattr(traitform_store, "read_blob_versioned", unreadable)
 
     checked = check_dataset_identity(project, str(root))
 
@@ -180,14 +180,14 @@ def test_a_launch_over_a_refused_dataset_identity_answers_the_error_naming_its_p
     """
     pytest.importorskip("torch")
     pytest.importorskip("torchvision")
-    from tcip_mcp.experiments import run_dirs
-    from tcip_mcp.tools import training_tools
     from tests._producer_fixtures import (
         fake_popen,
         register_dataset_at,
         seed_bud_images,
         small_detection_config,
     )
+    from traitform_mcp.experiments import run_dirs
+    from traitform_mcp.tools import training_tools
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     seed_bud_images(images_dir, n=2, size=64, box=(1, 1, 9, 9))

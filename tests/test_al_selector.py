@@ -8,17 +8,17 @@ head's values and no confidence-bearing output at all.
 
 from pydantic import JsonValue
 
-from tcip_mcp.pipelines.active_learning.selector import (
+from traitform_mcp.pipelines.active_learning.selector import (
     review_queue,
     unscoreable,
 )
-from tcip_mcp.pipelines.eval_output import (
+from traitform_mcp.pipelines.eval_output import (
     CONFIDENCES,
     PREDICTION_KEY,
     PROBABILITIES,
     compose,
 )
-from tcip_mcp.pipelines.inference.passes import (
+from traitform_mcp.pipelines.inference.passes import (
     Detection,
     DetectionPass,
     HeadPass,

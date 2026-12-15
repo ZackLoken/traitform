@@ -7,7 +7,7 @@ The documents checked are crop and domain knowledge documents.
 crops.yml trait nor an allow-listed platform token; a single-word fabrication is not detectable
 this way. `off_crop_tokens` flags every crops.yml trait name, any shape, a per-crop skill
 backticks that crops.yml does not assign to that crop. Both read the vocabulary through
-`tcip_mcp.traits`, which raises when crops.yml will not read.
+`traitform_mcp.traits`, which raises when crops.yml will not read.
 
 CLI: `python tools/verify_skill_traits.py <skill.md> [crop_key]`, exit 0 clean, 1 unknown,
 2 unusable arguments or an unreadable vocabulary.
@@ -22,8 +22,8 @@ from pathlib import Path
 
 import yaml
 
-from tcip_mcp import traits as registry
-from tcip_mcp.knowledge import CROPS
+from traitform_mcp import traits as registry
+from traitform_mcp.knowledge import CROPS
 
 
 def load_vocab() -> tuple[set[str], dict[str, set[str]]]:

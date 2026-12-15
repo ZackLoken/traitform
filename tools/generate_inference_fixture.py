@@ -83,15 +83,15 @@ def produce() -> dict[str, JsonValue]:
 
     A route refusing what it should admit, or admitting what it should refuse, raises.
     """
-    from tcip_mcp.dataset_layout import image_dir
-    from tcip_mcp.pipelines.execution import Stated
-    from tcip_mcp.tools import inference_tools
-    from tcip_web.routes import inference
-    from tcip_web.routes._body_common import PersonPayload
     from tests._mapping_fixtures import CROP
     from tests._producer_fixtures import register_dataset_at, write_image
     from tests._verified_checkpoint_fixtures import project_checkpoint
     from tests._web_fixtures import named_project
+    from traitform_mcp.dataset_layout import image_dir
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_mcp.tools import inference_tools
+    from traitform_web.routes import inference
+    from traitform_web.routes._body_common import PersonPayload
 
     engine = inference_tools.infer
     failing_gate, held_gate = Gate(), Gate()

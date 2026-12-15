@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from tcip_mcp.model_registry import (
+from traitform_mcp.model_registry import (
     ModelRegistry,
     Producer,
     load_registered_checkpoint,
@@ -40,7 +40,7 @@ def _registry_findings(root: Path) -> list[tuple[str, str]]:
 
     The check reads the buckets through the diagnosis's own read of them.
     """
-    from tcip_mcp.tools import doctor_tools as doctor
+    from traitform_mcp.tools import doctor_tools as doctor
 
     findings: list[tuple[str, str]] = []
     doctor.check_registry(
@@ -144,8 +144,8 @@ def test_doctor_reports_an_index_that_will_not_decode_rather_than_reading_it_as_
     tmp_path: Path,
 ) -> None:
     """A registry index that will not decode is one error finding naming the decode failure."""
-    from tcip_mcp.model_registry import registry_index_key
     from tests._record_damage_fixtures import damage_record
+    from traitform_mcp.model_registry import registry_index_key
 
     root = tmp_path / "proj"
     root.mkdir()

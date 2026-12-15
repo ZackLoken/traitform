@@ -10,11 +10,11 @@ from pathlib import Path
 
 import pytest
 
-from tcip_mcp import delivery
-from tcip_mcp.audit import AuditEntryNotWrittenError
 from tests._audit_fixtures import audit_rows, refuse_audit_appends
 from tests._trait_fixtures import seed_confirmed_count
 from tests.test_delivery_events import _bucket, _record
+from traitform_mcp import delivery
+from traitform_mcp.audit import AuditEntryNotWrittenError
 
 
 class _AppendRefusedError(RuntimeError):
@@ -55,7 +55,7 @@ def test_the_audit_line_names_the_records_event_id_and_nothing_else(
     An ordinary delivery writes one record, naming its door, and one audit line, a
     ``delivery_event`` operation whose arguments hold the record's ``event_id`` alone.
     """
-    from tcip_mcp import agent_identity
+    from traitform_mcp import agent_identity
 
     revision = seed_confirmed_count(tmp_path / "trait_project")
     bucket = _bucket(tmp_path)
@@ -82,7 +82,7 @@ def test_the_audit_line_names_the_records_event_id_and_nothing_else(
 
 def test_the_record_carries_its_audit_lines_instant(tmp_path: Path) -> None:
     """A delivery's record and its audit line state one instant, the line's."""
-    from tcip_mcp.audit import AuditLine
+    from traitform_mcp.audit import AuditLine
 
     revision = seed_confirmed_count(tmp_path / "trait_project")
     bucket = _bucket(tmp_path)

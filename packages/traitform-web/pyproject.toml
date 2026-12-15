@@ -1,0 +1,33 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "traitform-web"
+version = "0.1.0"
+description = "FastAPI web server for Traitform ML pipeline: REST API + WebSocket for training progress"
+license = "Apache-2.0"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "traitform-mcp",
+    "traitform-store",
+    "traitform-annotation",
+    # A run's board path is forwarded to the TensorBoard serving it: httpx sends, werkzeug names
+    # the hop-by-hop headers left behind.
+    "httpx",
+    "werkzeug",
+    # ConPTY backend for the embedded agent terminal (POSIX uses the stdlib pty).
+    "pywinpty>=3.1.2; sys_platform == 'win32'",
+    # The Windows terminal backend waits for its terminated process through psutil.
+    "psutil>=5.9",
+]
+
+[project.scripts]
+traitform = "traitform_web.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/traitform_web"]
+# The frontend build's output, which the repository's .gitignore ignores.
+artifacts = ["src/traitform_web/static/"]
