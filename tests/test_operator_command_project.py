@@ -10,9 +10,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from traitform_mcp.dataset_layout import image_root
 from tests._cli_fixtures import run_traitform
 from tests._producer_fixtures import write_image
+from traitform_mcp.dataset_layout import image_root
 
 
 def _image(tmp_path: Path) -> Path:

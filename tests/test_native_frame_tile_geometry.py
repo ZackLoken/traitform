@@ -16,8 +16,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from tests._producer_fixtures import checkpoint_admission
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -29,7 +29,10 @@ if TYPE_CHECKING:
     from traitform_mcp.pipelines.inference.generic_predictor import (
         WindowedRasterReader,
     )
-    from traitform_mcp.pipelines.inference.passes import DetectionPass, HeadPass
+    from traitform_mcp.pipelines.inference.passes import (
+        DetectionPass,
+        HeadPass,
+    )
     from traitform_mcp.pipelines.schemas import AugmentationSpec
 
 pytest.importorskip("torch")
@@ -48,8 +51,10 @@ SCORED = {"iou_threshold": IOU_THRESHOLD, "trait": None}
 pytest.importorskip("torchvision")
 import torch  # noqa: E402
 
-from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor  # noqa: E402
 from tests.bespoke_models import _KeepsItsOperatingPoint  # noqa: E402
+from traitform_mcp.pipelines.inference.generic_predictor import (
+    GenericPredictor,  # noqa: E402
+)
 
 TILE = 64
 IMAGE = 128
@@ -603,8 +608,8 @@ def _native_frame_gt(images_dir: Path) -> None:
 
     The lattice is gapless at the TILE edge, and the labels are ``_expected_middle_half_boxes()``.
     """
-    from traitform_annotation.state import Annotation, BBox
     from tests._producer_fixtures import label_image
+    from traitform_annotation.state import Annotation, BBox
 
     gray_frame(images_dir, IMAGE, "a.png")
     label_image(
@@ -650,14 +655,14 @@ def test_delivery_grade_evaluation_admits_a_native_frame_basis_and_reproduces_th
     edge that the native-frame regime carries.
     """
     import traitform_mcp.pipelines.inference.generic_predictor as predictor_mod
+    from tests._verified_checkpoint_fixtures import (
+        SAMPLE_DETECTOR_PASS,
+        verified_checkpoint,
+    )
     from traitform_mcp.pipelines.execution import Stated, execution_record
     from traitform_mcp.pipelines.slicing import resolve_tile_geometry
     from traitform_mcp.pipelines.training.eval_runners import (
         run_full_frame_evaluation,
-    )
-    from tests._verified_checkpoint_fixtures import (
-        SAMPLE_DETECTOR_PASS,
-        verified_checkpoint,
     )
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
@@ -755,13 +760,13 @@ def test_delivery_grade_evaluation_forwards_the_native_frame_resize_into_predict
 ) -> None:
     """Delivery-grade evaluation hands ``predict_sliced`` a native-frame checkpoint's resize."""
     import traitform_mcp.pipelines.inference.generic_predictor as predictor_mod
-    from traitform_mcp.pipelines.execution import Stated
-    from traitform_mcp.pipelines.training.eval_runners import (
-        run_full_frame_evaluation,
-    )
     from tests._verified_checkpoint_fixtures import (
         SAMPLE_DETECTOR_PASS,
         verified_checkpoint,
+    )
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_mcp.pipelines.training.eval_runners import (
+        run_full_frame_evaluation,
     )
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
@@ -911,8 +916,8 @@ def test_a_stated_edge_contradicting_the_checkpoints_geometry_refuses_the_pass(
     A caller-typed edge that differs from the checkpoint's own persisted training geometry, or
     from its recorded untiled training frame when it persists none, refuses naming both edges.
     """
-    from traitform_mcp.pipelines.execution import ExecutionRefusedError
     from tests._verified_checkpoint_fixtures import predicted_over
+    from traitform_mcp.pipelines.execution import ExecutionRefusedError
 
     ckpt = make(tmp_path)
 

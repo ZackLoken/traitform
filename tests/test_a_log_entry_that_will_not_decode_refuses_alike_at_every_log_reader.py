@@ -11,6 +11,13 @@ from typing import TYPE_CHECKING
 import pytest
 
 import traitform_store as ts
+from tests._producer_fixtures import (
+    image_label_key,
+    label_image,
+    staged_box,
+    write_image,
+)
+from tests._record_damage_fixtures import damage_last_log_entry
 from traitform_annotation.verdicts import read_verdicts
 from traitform_mcp.audit import audit_entries, audit_log_key
 from traitform_mcp.dataset_layout import (
@@ -19,13 +26,6 @@ from traitform_mcp.dataset_layout import (
     image_dir,
     verdict_key_of,
 )
-from tests._producer_fixtures import (
-    image_label_key,
-    label_image,
-    staged_box,
-    write_image,
-)
-from tests._record_damage_fixtures import damage_last_log_entry
 
 if TYPE_CHECKING:
     from pathlib import Path

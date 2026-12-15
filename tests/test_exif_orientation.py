@@ -47,8 +47,8 @@ def _make_orient6_dataset(
     The image lands in the undated capture of ``tmp_path``, its on-disk pixels the
     upright image rotated 90°; the return is that directory and the marker's upright box.
     """
-    from traitform_annotation.state import Annotation, BBox
     from tests._producer_fixtures import label_image, painted_frame
+    from traitform_annotation.state import Annotation, BBox
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     images_dir.mkdir(parents=True)
@@ -106,7 +106,10 @@ def test_orientation6_fixture_is_real(tmp_path: Path) -> None:
 
 def test_load_image_frame_matches_image_dimensions(tmp_path: Path) -> None:
     """``load_image`` serves the upright frame ``image_dimensions`` reports."""
-    from traitform_mcp.pipelines.image_utils import image_dimensions, load_image
+    from traitform_mcp.pipelines.image_utils import (
+        image_dimensions,
+        load_image,
+    )
 
     images_dir, _ = _make_orient6_dataset(tmp_path)
     p = str(images_dir / "m.jpg")

@@ -1031,7 +1031,10 @@ def bucket_reads(
     """
     from pathlib import Path
 
-    from traitform_annotation.json_io import read_label_document, read_predictions
+    from traitform_annotation.json_io import (
+        read_label_document,
+        read_predictions,
+    )
     from traitform_mcp.dataset_layout import label_key_of
     from traitform_mcp.pipelines.image_utils import source_path_of
 

@@ -224,7 +224,9 @@ export function RunComparison({ marked }: { marked: MarkedRun[] }) {
 
   if (compareError) {
     return (
-      <div className="text-[13px] traitform-problem">Could not load the comparison: {compareError}</div>
+      <div className="text-[13px] traitform-problem">
+        Could not load the comparison: {compareError}
+      </div>
     );
   }
   if (!result) {
@@ -439,7 +441,9 @@ export function RunComparison({ marked }: { marked: MarkedRun[] }) {
                 type="button"
                 aria-pressed={rankDirection === "higher"}
                 className={`px-2 py-1 text-[13px] transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-traitform-accent/70 ${
-                  rankDirection === "higher" ? "bg-traitform-accent text-white" : "hover:bg-traitform-hover"
+                  rankDirection === "higher"
+                    ? "bg-traitform-accent text-white"
+                    : "hover:bg-traitform-hover"
                 }`}
                 onClick={() => onChooseDirection("higher")}
               >
@@ -449,7 +453,9 @@ export function RunComparison({ marked }: { marked: MarkedRun[] }) {
                 type="button"
                 aria-pressed={rankDirection === "lower"}
                 className={`px-2 py-1 text-[13px] border-l border-traitform-border transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-traitform-accent/70 ${
-                  rankDirection === "lower" ? "bg-traitform-accent text-white" : "hover:bg-traitform-hover"
+                  rankDirection === "lower"
+                    ? "bg-traitform-accent text-white"
+                    : "hover:bg-traitform-hover"
                 }`}
                 onClick={() => onChooseDirection("lower")}
               >

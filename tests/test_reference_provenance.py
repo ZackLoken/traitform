@@ -14,9 +14,9 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from tests import REFUSED_NAMES
 from traitform_annotation import json_io
 from traitform_annotation.state import Annotation, BBox
-from tests import REFUSED_NAMES
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -36,7 +36,6 @@ def _documents(
     by the one writer of stored label records over an ``IMG`` px image of that stem, the
     dataset's registry declaring ``bud``.
     """
-    from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
     from tests._producer_fixtures import (
         image_label_key,
         registry_of,
@@ -44,6 +43,7 @@ def _documents(
         store_labels,
         write_image,
     )
+    from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
     registry_over(root, registry_of("bud"))
     held = []

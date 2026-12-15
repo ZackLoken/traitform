@@ -501,7 +501,10 @@ def recorded_model_dims(spec: TrainConfigSchema) -> ModelDims:
     That is its ``scope`` and its sizes. Refuses by name a run of a built-in loader's task that
     records no count its ground truth derives (``num_ranks`` for an ordinal run).
     """
-    from traitform_mcp.pipelines.data.datasets import builtin_loader, stated_sizes
+    from traitform_mcp.pipelines.data.datasets import (
+        builtin_loader,
+        stated_sizes,
+    )
 
     data, task = spec.data, spec.model_source.task
     dims = model_dims(data.recorded_scope, stated_sizes(data))

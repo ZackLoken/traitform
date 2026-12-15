@@ -63,8 +63,8 @@ def test_a_route_waiting_on_the_workspace_lock_leaves_the_event_loop_free(
     lock; it answers within five seconds of the route reaching the lock, and the route itself
     answers 200 once the lock is released.
     """
-    from traitform_web.routes import projects
     from tests._web_fixtures import ObservedTurn, named_project
+    from traitform_web.routes import projects
 
     project = named_project(tmp_path.parent / "valley_block", DISPLAY_NAME)
     answers: dict[str, int] = {}

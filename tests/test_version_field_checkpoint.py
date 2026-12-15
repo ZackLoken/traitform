@@ -13,8 +13,8 @@ import pytest
 pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from traitform_mcp.pipelines.model_build import STATE_DICT_KEY  # noqa: E402
 from tests._verified_checkpoint_fixtures import registered_checkpoint  # noqa: E402
+from traitform_mcp.pipelines.model_build import STATE_DICT_KEY  # noqa: E402
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -18,12 +18,6 @@ if TYPE_CHECKING:
 
 torch = pytest.importorskip("torch")
 import traitform_store  # noqa: E402
-from traitform_mcp.dataset_layout import (  # noqa: E402
-    bucket_key,
-    image_dir,
-    image_root,
-)
-from traitform_mcp.pipelines.execution import Stated  # noqa: E402
 from tests._audit_fixtures import audit_rows  # noqa: E402
 from tests._mapping_fixtures import CROP  # noqa: E402
 from tests._predictor_fixtures import StubPredictor, install  # noqa: E402
@@ -42,6 +36,12 @@ from tests._verified_checkpoint_fixtures import (  # noqa: E402
     project_checkpoint,
 )
 from tests.test_typed_store_records import NO_ID  # noqa: E402
+from traitform_mcp.dataset_layout import (  # noqa: E402
+    bucket_key,
+    image_dir,
+    image_root,
+)
+from traitform_mcp.pipelines.execution import Stated  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
@@ -146,7 +146,9 @@ def test_a_second_run_into_a_published_bucket_refuses_and_leaves_it(
             bucket_key(root, BUCKET),
             *traitform_store.keys(PREDICTION_DOCUMENTS, str(root), (BUCKET,)),
         ]
-        return {key: traitform_store.read_versioned(key).version for key in keys}
+        return {
+            key: traitform_store.read_versioned(key).version for key in keys
+        }
 
     before = published()
 

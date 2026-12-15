@@ -95,7 +95,10 @@ def import_coco_document(
     an image id that is not an integer or is listed twice, two records naming one file name and
     an annotation naming an unlisted image.
     """
-    from traitform_annotation.format_io import is_coco_id, parse_coco_annotations
+    from traitform_annotation.format_io import (
+        is_coco_id,
+        parse_coco_annotations,
+    )
     from traitform_annotation.json_io import document_payload
     from traitform_mcp import dataset_layout
     from traitform_mcp.registry_paths import located

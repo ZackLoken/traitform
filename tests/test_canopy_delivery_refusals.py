@@ -15,7 +15,6 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from traitform_mcp.dataset_layout import label_key_of
 from tests import _trait_fixtures as fx
 from tests._mapping_fixtures import POSITION_ERROR_M
 from tests._record_damage_fixtures import (
@@ -30,6 +29,7 @@ from tests.test_orthomosaic_tools import (
     _plants_csv_at,
     _write_canopy_document,
 )
+from traitform_mcp.dataset_layout import label_key_of
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
@@ -49,8 +49,8 @@ def _scene(project: Path) -> tuple[Path, dict, BoundProject]:
     registry of one plant, ``plot0``, inside the boundary :data:`CANOPY_BOXES` holds. No canopy
     document is written.
     """
-    from traitform_mcp.server import binding_for
     from tests._web_fixtures import named_project
+    from traitform_mcp.server import binding_for
 
     named_project(project, "Orchard")
     fx.seed_delivery_traits(project)
@@ -145,9 +145,11 @@ def test_an_intact_canopy_document_delivers_through_the_server(
     tmp_path: Path,
 ) -> None:
     """A control: the scene with its canopy boundaries intact delivers under an acknowledgment."""
-    from traitform_mcp.pipelines.postprocessing.plant_mapping import load_registry
-    from traitform_mcp.tools.orthomosaic_tools import orthomosaic_plant_counts
     from tests._chain_fixtures import acknowledged
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        load_registry,
+    )
+    from traitform_mcp.tools.orthomosaic_tools import orthomosaic_plant_counts
 
     raster_path, arguments, bound = _scene(tmp_path)
     _write_canopy_document(raster_path, CANOPY_BOXES)
@@ -183,12 +185,12 @@ def test_the_count_route_refuses_an_undecodable_canopy_document_with_the_stores_
     client: TestClient, tmp_path: Path
 ) -> None:
     """The count route refuses it before the gate: no acknowledgment is sent, none recorded."""
-    from traitform_mcp.delivery import DeliveryRefusal
     from tests.test_traitform_web_results_routes import (
         _export_count,
         _orthomosaic,
         _per_plant,
     )
+    from traitform_mcp.delivery import DeliveryRefusal
 
     bucket, registry = _orthomosaic(tmp_path)
     raster = bucket.raster(tmp_path)

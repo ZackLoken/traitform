@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from tests._producer_fixtures import label_image, registry_over
 from traitform_annotation.state import Annotation, BBox
 from traitform_mcp.dataset_layout import (
     capture_subjects,
@@ -21,7 +22,6 @@ from traitform_mcp.dataset_layout import (
 )
 from traitform_mcp.subject_registry import Subject, SubjectRegistry
 from traitform_store import ReadRefusedError
-from tests._producer_fixtures import label_image, registry_over
 
 
 def test_only_published_buckets_are_listed_under_the_date_their_record_states(
@@ -33,9 +33,9 @@ def test_only_published_buckets_are_listed_under_the_date_their_record_states(
     """
     pytest.importorskip("torch")
     import traitform_store
+    from tests._chain_fixtures import predicted, published
     from traitform_mcp.buckets import buckets_by_date
     from traitform_mcp.dataset_layout import bucket_key
-    from tests._chain_fixtures import predicted, published
 
     root = tmp_path
     scope = {"subject": "bud"}

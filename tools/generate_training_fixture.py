@@ -206,33 +206,6 @@ def produce() -> dict[str, JsonValue]:
     """
     import pytest
 
-    from traitform_mcp import agent_identity
-    from traitform_mcp.audit import now
-    from traitform_mcp.experiments import (
-        HEARTBEAT_STALE_SECONDS,
-        TrainingListing,
-        last_alive,
-        observe_run,
-        write_final_status,
-    )
-    from traitform_mcp.pipelines.data.selection import selection_key
-    from traitform_mcp.pipelines.training.envelope import TrainContext
-    from traitform_mcp.pipelines.training.run_registry import observed_run
-    from traitform_mcp.subject_registry import Subject, SubjectRegistry
-    from traitform_mcp.tools.training_tools import (
-        RunLaunched,
-        SplitChoices,
-        SweepLaunched,
-        launch_training,
-        open_trial,
-    )
-    from traitform_web.routes._body_common import EmptyBodyPayload, PersonPayload
-    from traitform_web.routes.training import (
-        CompareBestPayload,
-        ExperimentComparePayload,
-        NoLogsRefusal,
-        RelaunchPayload,
-    )
     from tests._chain_fixtures import (
         BESPOKE_MODELS,
         BUILT_DETECTOR,
@@ -260,6 +233,36 @@ def produce() -> dict[str, JsonValue]:
         TINY_TRAINER_FILE,
         regressor_config,
         write_regression_dataset,
+    )
+    from traitform_mcp import agent_identity
+    from traitform_mcp.audit import now
+    from traitform_mcp.experiments import (
+        HEARTBEAT_STALE_SECONDS,
+        TrainingListing,
+        last_alive,
+        observe_run,
+        write_final_status,
+    )
+    from traitform_mcp.pipelines.data.selection import selection_key
+    from traitform_mcp.pipelines.training.envelope import TrainContext
+    from traitform_mcp.pipelines.training.run_registry import observed_run
+    from traitform_mcp.subject_registry import Subject, SubjectRegistry
+    from traitform_mcp.tools.training_tools import (
+        RunLaunched,
+        SplitChoices,
+        SweepLaunched,
+        launch_training,
+        open_trial,
+    )
+    from traitform_web.routes._body_common import (
+        EmptyBodyPayload,
+        PersonPayload,
+    )
+    from traitform_web.routes.training import (
+        CompareBestPayload,
+        ExperimentComparePayload,
+        NoLogsRefusal,
+        RelaunchPayload,
     )
 
     with scratch_session() as (workspace, client):

@@ -331,7 +331,10 @@ def _open_run(project: Path) -> Path:
 
     It holds an empty reference folder.
     """
-    from traitform_mcp.experiments import create_run_directory, mint_experiment_id
+    from traitform_mcp.experiments import (
+        create_run_directory,
+        mint_experiment_id,
+    )
 
     run_dir = create_run_directory(
         assessment_dir(project, mint_experiment_id("assessment"))
@@ -735,7 +738,9 @@ def assess(
     admitted = _admit_reference(cal + hold, prep.scope)
     cal, hold = admitted[: len(cal)], admitted[len(cal) :]
     if delivery_kind in DETECTOR_KINDS:
-        from traitform_mcp.pipelines.data.label_queries import foreground_counts
+        from traitform_mcp.pipelines.data.label_queries import (
+            foreground_counts,
+        )
 
         _refuse_short_reference(
             {
@@ -909,7 +914,9 @@ def _detection(
     unchanged.
     """
     from traitform_mcp.pipelines.data.datasets import DocumentDataset
-    from traitform_mcp.pipelines.data.split_construction import predictor_dataset
+    from traitform_mcp.pipelines.data.split_construction import (
+        predictor_dataset,
+    )
     from traitform_mcp.pipelines.execution import Reference
 
     cal_ds, hold_ds = (
@@ -1060,7 +1067,9 @@ def _scalar(
         REGRESSION_CRITERIA,
         scalar_criterion,
     )
-    from traitform_mcp.pipelines.training.evaluation import quadratic_weighted_kappa
+    from traitform_mcp.pipelines.training.evaluation import (
+        quadratic_weighted_kappa,
+    )
 
     ordinal = p.checkpoint.task == "ordinal"
     key = prediction_key(p.checkpoint.task)
@@ -1152,7 +1161,10 @@ def assess_reserved_regions(
     from traitform_mcp.dataset_layout import registered_source_root
     from traitform_mcp.experiments import run_resolution
     from traitform_mcp.pipelines import block_calibration as blocks
-    from traitform_mcp.pipelines.data.datasets import PER_BOX_KEYS, object_region
+    from traitform_mcp.pipelines.data.datasets import (
+        PER_BOX_KEYS,
+        object_region,
+    )
     from traitform_mcp.pipelines.data.label_queries import json_det_targets
     from traitform_mcp.pipelines.data.selection import source_digests
     from traitform_mcp.pipelines.derivations import derive_block_scale_px

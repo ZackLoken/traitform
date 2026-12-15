@@ -16,13 +16,13 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from traitform_mcp import workspace
-from traitform_mcp.dataset_layout import image_dir
-from traitform_web.jobstore import Completed, Running
 from tests import REFUSED_NAMES
 from tests._audit_fixtures import audit_rows
 from tests._producer_fixtures import write_image
 from tests._web_fixtures import ObservedTurn, named_project
+from traitform_mcp import workspace
+from traitform_mcp.dataset_layout import image_dir
+from traitform_web.jobstore import Completed, Running
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
@@ -151,11 +151,11 @@ def test_a_live_run_refuses_the_removal_and_writes_nothing_then_a_finished_one_a
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from traitform_mcp import experiments
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         opened_run,
     )
+    from traitform_mcp import experiments
 
     ws = tmp_path.parent
     made = _project(ws, "valley_block", "Valley block")
@@ -185,11 +185,11 @@ def test_a_run_record_that_will_not_read_refuses_the_removal_naming_it(
 
     The detail names the record, and the project stays where it was.
     """
-    from traitform_mcp.experiments import RUN_FILE
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         opened_run,
     )
+    from traitform_mcp.experiments import RUN_FILE
 
     ws = tmp_path.parent
     made = _project(ws, "valley_block", "Valley block")
@@ -216,8 +216,8 @@ def test_a_run_record_that_will_not_read_refuses_the_removal_naming_it(
 def test_an_unfinished_inference_job_refuses_the_removal(
     client: TestClient, tmp_path: Path
 ) -> None:
-    from traitform_web.routes import inference
     from tests._web_fixtures import inference_job
+    from traitform_web.routes import inference
 
     made = _project(tmp_path.parent, "valley_block", "Valley block")
     job = inference_job(

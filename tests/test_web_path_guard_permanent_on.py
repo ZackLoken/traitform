@@ -18,10 +18,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 import traitform_store
-from traitform_mcp.dataset_layout import image_dir, image_root
-from traitform_mcp.tools.project_tools import DatasetEntry, upsert_dataset
-from traitform_web.paths import assert_path_allowed
-from traitform_web.state import store
 from tests._audit_fixtures import audit_rows
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import register_dataset_at, write_image
@@ -30,6 +26,10 @@ from tests._web_fixtures import new_project, open_new_project
 from tests.test_results_mapping_summary_and_audit_anchoring import (
     _capture_fixture,
 )
+from traitform_mcp.dataset_layout import image_dir, image_root
+from traitform_mcp.tools.project_tools import DatasetEntry, upsert_dataset
+from traitform_web.paths import assert_path_allowed
+from traitform_web.state import store
 
 if TYPE_CHECKING:
     from tests._chain_fixtures import Series

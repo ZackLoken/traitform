@@ -18,7 +18,6 @@ from pathlib import Path
 
 import pytest
 
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from tests._audit_fixtures import audit_rows
 from tests._chain_fixtures import (
     FRAME_STATISTICS,
@@ -26,6 +25,7 @@ from tests._chain_fixtures import (
     TRAIN_BESPOKE,
     training_config,
 )
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
@@ -35,8 +35,6 @@ import traitform_mcp.pipelines.components.backbones  # noqa: F401,E402
 import traitform_mcp.pipelines.components.heads  # noqa: F401,E402
 import traitform_mcp.pipelines.components.losses  # noqa: F401,E402
 import traitform_mcp.pipelines.components.necks  # noqa: F401,E402
-from traitform_annotation.state import Annotation, BBox  # noqa: E402
-from traitform_mcp.pipelines.model_build import CONFIG_KEY  # noqa: E402
 from tests import bespoke_models  # noqa: E402 (the agent-authored bespoke model + train loop)
 from tests._image_fixtures import write_noise_image  # noqa: E402
 from tests._producer_fixtures import dataset_over, label_image  # noqa: E402
@@ -47,6 +45,8 @@ from tests._training_values import (  # noqa: E402
     overfit_optimizer,
     schedule,
 )
+from traitform_annotation.state import Annotation, BBox  # noqa: E402
+from traitform_mcp.pipelines.model_build import CONFIG_KEY  # noqa: E402
 
 IMG = 64
 
@@ -66,7 +66,9 @@ def test_bespoke_detector_end_to_end(tmp_path: Path) -> None:
         ModelRegistry,
         load_registered_checkpoint,
     )
-    from traitform_mcp.pipelines.derivations import DETECTOR_GEOMETRY_DERIVATION
+    from traitform_mcp.pipelines.derivations import (
+        DETECTOR_GEOMETRY_DERIVATION,
+    )
     from traitform_mcp.pipelines.execution import Stated, prepare
     from traitform_mcp.pipelines.model_contract import overfit_check
 

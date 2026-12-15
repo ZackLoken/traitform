@@ -1099,7 +1099,10 @@ def main() -> int:
         for family in families
     }
 
-    if CONDITIONS[args.condition]["mcp"] == "traitform" and "codex" in families:
+    if (
+        CONDITIONS[args.condition]["mcp"] == "traitform"
+        and "codex" in families
+    ):
         print(
             "note: headless codex reaches no locally spawned MCP server, so its run in this "
             "condition has repository access only. Antigravity covers MCP questions for a "

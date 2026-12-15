@@ -18,12 +18,12 @@ torch = pytest.importorskip(
     "torch"
 )  # evaluation.py imports torch at module load
 
+from tests._producer_fixtures import dataset_over  # noqa: E402
+from tests._training_values import IOU_THRESHOLD  # noqa: E402
 from traitform_mcp.pipelines.training.evaluation import (  # noqa: E402
     evaluate,
     semantic_seg_metrics,
 )
-from tests._producer_fixtures import dataset_over  # noqa: E402
-from tests._training_values import IOU_THRESHOLD  # noqa: E402
 
 # --------------------------------------------------------------------------
 # semantic_seg_metrics: exact values on tiny synthetic maps
@@ -131,9 +131,9 @@ def _evaluated(tmp_path: Path) -> dict:
     from PIL import Image
     from torch.utils.data import DataLoader
 
-    from traitform_mcp.pipelines.training.collation import task_collate
     from tests import bespoke_models
     from tests._producer_fixtures import painted_frame
+    from traitform_mcp.pipelines.training.collation import task_collate
 
     side = 64
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)

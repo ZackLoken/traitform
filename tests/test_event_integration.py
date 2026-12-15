@@ -19,6 +19,9 @@ from fastapi import WebSocket, WebSocketDisconnect
 from fastapi.testclient import TestClient
 from typing_inspection.introspection import get_literal_values
 
+from tests import REFUSED_NAMES
+from tests._audit_fixtures import audit_rows, refuse_audit_appends
+from tests._web_fixtures import named_project
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from traitform_mcp.identity import actor
 from traitform_mcp.web_client import (
@@ -30,9 +33,6 @@ from traitform_mcp.web_client import (
     PanelEvent,
     PanelPost,
 )
-from tests import REFUSED_NAMES
-from tests._audit_fixtures import audit_rows, refuse_audit_appends
-from tests._web_fixtures import named_project
 
 PANELS = tuple(get_literal_values(Panel.__value__))
 """Every GUI panel, as the vocabulary states them."""
@@ -42,9 +42,9 @@ if TYPE_CHECKING:
     from starlette.testclient import httpx
     from starlette.types import Message
 
+    from tests._producer_fixtures import WrittenDataset
     from traitform_mcp.workspace import BoundProject
     from traitform_web.state import OpenProject
-    from tests._producer_fixtures import WrittenDataset
 
 
 @pytest.fixture
@@ -306,8 +306,8 @@ class TestPostPanelEventRoute:
         One event retained for the first project leaves the store's retained results empty
         after another project opens.
         """
-        from traitform_web.state import store
         from tests._web_fixtures import open_new_project
+        from traitform_web.state import store
 
         _post(opened_client, "results", Banner(text="counted"), project_id)
         assert len(store.retained_events("results")) == 1
@@ -326,8 +326,8 @@ class TestPostPanelEventRoute:
         An event for another project answers 409 naming the open one and is retained nowhere,
         and the same event naming the open project is retained.
         """
-        from traitform_web.state import store
         from tests._web_fixtures import named_project
+        from traitform_web.state import store
 
         other = named_project(tmp_path.parent / "other", "Other")
         counted = Banner(text="counted")
@@ -398,13 +398,13 @@ class TestPostPanelEventRoute:
         A focus the backend refuses carries the channel's reason and the project it has open,
         beside the requested image index.
         """
+        from tests._web_fixtures import bound_to
         from traitform_mcp import web_client
         from traitform_mcp.tools.gui_tools import focus_human_attention
         from traitform_mcp.web_client import (
             PanelEventNotTaken,
             ProjectNotOpenRefusal,
         )
-        from tests._web_fixtures import bound_to
 
         refusal = PanelEventNotTaken(
             url="u",
@@ -436,8 +436,8 @@ class TestPostPanelEventRoute:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """The event ``focus_human_attention`` posts sets the advisory state it names."""
-        from traitform_mcp.tools.gui_tools import focus_human_attention
         from tests._web_fixtures import posted_focus
+        from traitform_mcp.tools.gui_tools import focus_human_attention
 
         resp = posted_focus(
             opened_client,
@@ -1118,7 +1118,10 @@ class TestPortDiscovery:
     def test_the_recorded_port_is_read_whatever_the_environment_requests(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from traitform_mcp.web_client import record_backend_port, resolve_web_port
+        from traitform_mcp.web_client import (
+            record_backend_port,
+            resolve_web_port,
+        )
 
         monkeypatch.setenv("TRAITFORM_WEB_PORT", "12345")
         record_backend_port(tmp_path.parent, 34567)
@@ -1128,10 +1131,15 @@ class TestPortDiscovery:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """With no recorded port, an environment port refuses, naming the recording command."""
-        from traitform_mcp.web_client import NoBackendPortError, resolve_web_port
+        from traitform_mcp.web_client import (
+            NoBackendPortError,
+            resolve_web_port,
+        )
 
         monkeypatch.setenv("TRAITFORM_WEB_PORT", "12345")
-        with pytest.raises(NoBackendPortError, match="python -m traitform_web"):
+        with pytest.raises(
+            NoBackendPortError, match="python -m traitform_web"
+        ):
             resolve_web_port(tmp_path.parent)
 
     def test_an_unreadable_recorded_port_raises_and_names_it(
@@ -1220,17 +1228,17 @@ class TestTrainingToolOutputSchema:
         pytest.importorskip("torchvision")
         monkeypatch.chdir(tmp_path)
 
+        from tests._producer_fixtures import (
+            fake_popen,
+            seed_bud_images,
+            small_detection_config,
+        )
         from traitform_mcp.experiments import (
             experiment_dir,
             named_directory,
             run_dirs,
         )
         from traitform_mcp.tools import training_tools
-        from tests._producer_fixtures import (
-            fake_popen,
-            seed_bud_images,
-            small_detection_config,
-        )
 
         images_dir = seed_bud_images(
             image_dir(tmp_path, UNDATED_BUCKET),
@@ -1265,12 +1273,12 @@ class TestTrainingToolOutputSchema:
         A status read names the run it describes and that run's own progress; an identifier
         naming no run is refused.
         """
-        from traitform_mcp.tools import training_tools
         from tests._verified_checkpoint_fixtures import (
             detection_config,
             log_epoch,
             opened_run,
         )
+        from traitform_mcp.tools import training_tools
 
         config = detection_config(tmp_path / "data", project=tmp_path)
         early = opened_run(tmp_path, config, experiment_id="event-run-early")
@@ -1302,12 +1310,12 @@ class TestInferenceToolOutputSchema:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """A dry run reports each operating-point dimension as its statement names it."""
-        from traitform_mcp.pipelines.execution import Stated
-        from traitform_mcp.tools.inference_tools import run_inference
         from tests._chain_fixtures import BLOB_BUILDER
         from tests._mapping_fixtures import CROP
         from tests._producer_fixtures import register_dataset_at
         from tests._verified_checkpoint_fixtures import registered_checkpoint
+        from traitform_mcp.pipelines.execution import Stated
+        from traitform_mcp.tools.inference_tools import run_inference
 
         ckpt = registered_checkpoint(tmp_path, model_source=dict(BLOB_BUILDER))
         image_dir(tmp_path, UNDATED_BUCKET).mkdir(parents=True)
@@ -1350,8 +1358,8 @@ class TestInferenceToolOutputSchema:
         holding its own detections, an image with none included, and its record names each.
         """
         pytest.importorskip("torch")
-        from traitform_annotation import json_io
         from tests._chain_fixtures import detected, detection_pass, published
+        from traitform_annotation import json_io
 
         def _boxes(n: int) -> list[tuple[float, float, float, float]]:
             return [
@@ -1517,11 +1525,14 @@ def test_post_panel_event_answers_the_delivery_and_the_backends_refusals(
     """
     import asyncio
 
-    from traitform_mcp.web_client import ProjectNotOpenRefusal, post_panel_event
-    from traitform_web.app import app
-    from traitform_web.state import store
     from tests._web_fixtures import bound_to, named_project
     from tools.smoke_terminal_e2e import served
+    from traitform_mcp.web_client import (
+        ProjectNotOpenRefusal,
+        post_panel_event,
+    )
+    from traitform_web.app import app
+    from traitform_web.state import store
 
     bound = bound_to(opened)
     other = bound_to(

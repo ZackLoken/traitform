@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from tests import _trait_fixtures as fx, csv_rows
 from traitform_mcp.pipelines.postprocessing.aggregation import (
     _per_plant,
     deliver_per_plant_aggregate,
@@ -22,7 +23,6 @@ from traitform_mcp.traits import (
     PER_PLANT_COUNT_AGGREGATE,
     PER_PLANT_REGRESSION_AGGREGATE,
 )
-from tests import _trait_fixtures as fx, csv_rows
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -96,9 +96,11 @@ def _assignments(project: Path) -> dict[str, list[Assignment]]:
     The mapping is built through the platform's own producers (``map_captures``, one capture of
     each of its two plots on each date).
     """
-    from traitform_mcp.pipelines.postprocessing.plant_mapping import load_mapping
     from tests._mapping_fixtures import map_captures
     from tests._web_fixtures import named_project
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        load_mapping,
+    )
 
     named_project(project, "Orchard")
     map_captures(project, project / "ds", DATES)
@@ -407,7 +409,9 @@ def test_units_never_fall_back_with_an_empty_value_key() -> None:
     crops.yml's declared unit is not inherited when nothing names the quantity it would
     describe.
     """
-    from traitform_mcp.pipelines.postprocessing.aggregation import _resolve_units
+    from traitform_mcp.pipelines.postprocessing.aggregation import (
+        _resolve_units,
+    )
     from traitform_mcp.traits import crops_units
 
     assert crops_units()["bark_thickness"] == "mm"
@@ -486,7 +490,9 @@ def test_resolve_units_squares_area_but_cross_checks_the_linear_declared_unit() 
     'mm'; for a trait crops.yml declares in mm, when one exists, the declared 'mm' is returned
     beside the squared label.
     """
-    from traitform_mcp.pipelines.postprocessing.aggregation import _resolve_units
+    from traitform_mcp.pipelines.postprocessing.aggregation import (
+        _resolve_units,
+    )
 
     # no crops.yml entry -> no cross-check
     assert _resolve_units("__no_such_trait__", "area_mm2", False) == (
@@ -525,7 +531,9 @@ def test_resolve_units_recognizes_a_bespoke_non_mask_geometry_value_key() -> (
     A bespoke value key named '{name}_{unit}' in a crops.yml unit (``nut_diameter_mm``, a
     caliper-style diameter) resolves to that unit.
     """
-    from traitform_mcp.pipelines.postprocessing.aggregation import _resolve_units
+    from traitform_mcp.pipelines.postprocessing.aggregation import (
+        _resolve_units,
+    )
 
     assert _resolve_units("__no_such_trait__", "nut_diameter_mm", False) == (
         "mm",
@@ -536,7 +544,9 @@ def test_resolve_units_recognizes_a_bespoke_non_mask_geometry_value_key() -> (
 
 def test_resolve_units_propagates_the_area_squared_mismatch_refusal() -> None:
     """``_resolve_units`` raises the unsquared-area refusal ``unit_from_value_key`` raises."""
-    from traitform_mcp.pipelines.postprocessing.aggregation import _resolve_units
+    from traitform_mcp.pipelines.postprocessing.aggregation import (
+        _resolve_units,
+    )
 
     with pytest.raises(ValueError):
         _resolve_units("__no_such_trait__", "area_mm", False)

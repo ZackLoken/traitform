@@ -18,12 +18,16 @@ import tifffile
 from fastapi.testclient import TestClient
 from PIL import Image
 
+from tests._producer_fixtures import write_image
 from traitform_mcp.dataset_layout import image_dir, image_root
 from traitform_mcp.experiments import FINAL_STATES
 from traitform_web.jobstore import Completed, Failed, Running
 from traitform_web.routes import images as images_route
-from traitform_web.routes.images import OverviewStats, PlainRaster, SampledStats
-from tests._producer_fixtures import write_image
+from traitform_web.routes.images import (
+    OverviewStats,
+    PlainRaster,
+    SampledStats,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
@@ -495,7 +499,10 @@ def test_the_view_routes_cells_and_the_image_routes_cap_are_one_derivation(
     cell the view route names serves natively at its own size. The caps are a square, a
     non-square area, and one a single-row raster reaches.
     """
-    from traitform_mcp.pipelines.overviews import build_overviews, overview_levels
+    from traitform_mcp.pipelines.overviews import (
+        build_overviews,
+        overview_levels,
+    )
 
     path = tmp_path / "raster.tif"
     tifffile.imwrite(str(path), np.full(raster_shape, 90, dtype=np.uint8))
@@ -992,7 +999,10 @@ def test_a_stacked_tiff_the_reader_decodes_whole_is_offered_no_overview_tiles(
     For a three-page stack, the view route answers with one display read of the view, and that
     read serves.
     """
-    from traitform_mcp.pipelines.overviews import build_overviews, overview_dims
+    from traitform_mcp.pipelines.overviews import (
+        build_overviews,
+        overview_dims,
+    )
 
     path = tmp_path / "stack.tif"
     tifffile.imwrite(
@@ -2078,7 +2088,10 @@ def test_the_overview_job_makes_that_same_request_servable(
     job = _await_job(client, started.json()["job_id"])
     assert job["state"] == Completed().model_dump(), job
 
-    from traitform_mcp.pipelines.overviews import overview_sidecar, sidecar_valid
+    from traitform_mcp.pipelines.overviews import (
+        overview_sidecar,
+        sidecar_valid,
+    )
 
     assert job["bytes_written"] == overview_sidecar(path).stat().st_size
     assert sidecar_valid(path)

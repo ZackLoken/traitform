@@ -91,7 +91,9 @@ def read_verdicts(key: Key) -> list[Verdict]:
     their positions), raises ``traitform_store.ReadRefusedError``.
     """
     shard = f"the verdict shard {'/'.join(key.parts)}"
-    with traitform_store.unreadable(shard, *traitform_store.STORE_READ_REFUSALS):
+    with traitform_store.unreadable(
+        shard, *traitform_store.STORE_READ_REFUSALS
+    ):
         page = traitform_store.read_log(key)
     traitform_store.refuse_corrupt_entries(page, shard)
     return [

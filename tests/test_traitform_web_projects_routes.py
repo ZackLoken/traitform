@@ -10,7 +10,6 @@ from typing import TYPE_CHECKING
 import pytest
 from fastapi.testclient import TestClient
 
-from traitform_mcp.dataset_layout import image_dir
 from tests import REFUSED_NAMES
 from tests._busy_store_fixtures import (
     GAVE_UP_WITHIN_S,
@@ -21,6 +20,7 @@ from tests._busy_store_fixtures import (
     waiting,
 )
 from tests._web_fixtures import INVARIANCES
+from traitform_mcp.dataset_layout import image_dir
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -59,8 +59,8 @@ def _make_project(
     for d in dates:
         write_image(image_dir(proj, d) / "img.png", (8, 8))
     if subjects:
-        from traitform_mcp.subject_registry import Subject, SubjectRegistry
         from tests._producer_fixtures import registry_over
+        from traitform_mcp.subject_registry import Subject, SubjectRegistry
 
         registry_over(
             proj,
@@ -111,9 +111,9 @@ def test_projects_report_per_date_subject_model_availability(
     # bud labeled on 02-11 (+ a bucket published over it); bush labeled on 03-02;
     # 03-24 has images but nothing labeled. One name-based label document per image.
     pytest.importorskip("torch")
-    from traitform_annotation.state import Annotation, BBox
     from tests._chain_fixtures import detected, detection_pass, published
     from tests._producer_fixtures import label_image
+    from traitform_annotation.state import Annotation, BBox
 
     proj = _make_project(
         workspace_dir,
@@ -169,9 +169,9 @@ def test_projects_report_a_label_problem_and_still_list(
 
     The project still lists, its other dates are unaffected, and the document is named.
     """
-    from traitform_annotation.state import Annotation, BBox
     from tests._producer_fixtures import image_label_key, label_image
     from tests._record_damage_fixtures import UNDECODABLE, damage_record
+    from traitform_annotation.state import Annotation, BBox
 
     proj = _make_project(
         workspace_dir,
@@ -212,8 +212,8 @@ def _ingest_one_image(project: Path, scratch: Path, date: str) -> None:
 
     from PIL import Image
 
-    from traitform_mcp.tools.ingest_tools import IngestManifest, ingest_images
     from tests._image_fixtures import capture_exif
+    from traitform_mcp.tools.ingest_tools import IngestManifest, ingest_images
 
     source = scratch / "raw"
     source.mkdir()
@@ -540,11 +540,11 @@ def test_list_reports_the_record_across_four_project_states(
     published under it by the listing.
     """
     import traitform_store
+    from tests._record_damage_fixtures import UNDECODABLE, damage_record
+    from tests._web_fixtures import INVARIANCES
     from traitform_mcp.project_record import project_record_key
     from traitform_store import database_file
     from traitform_web.routes.projects import ReadProject, UnreadProject
-    from tests._record_damage_fixtures import UNDECODABLE, damage_record
-    from tests._web_fixtures import INVARIANCES
 
     recorded = _make_project(workspace_dir, "currant_bud_recorded").root
 
@@ -629,9 +629,9 @@ def _correction(project_id: str, user: str = "tester") -> dict:
 def test_correcting_the_invariances_answers_the_typed_correction_and_the_record_rereads_it(
     client: TestClient, workspace_dir: Path
 ) -> None:
+    from tests._audit_fixtures import audit_rows
     from traitform_mcp.identity import actor
     from traitform_mcp.project_record import read_record
-    from tests._audit_fixtures import audit_rows
 
     made = _make_project(workspace_dir, "valley_block")
     body = _correction(made.id)
@@ -673,8 +673,8 @@ def test_an_invariances_correction_for_an_id_no_project_holds_is_404(
 def test_a_refused_invariances_correction_writes_nothing(
     client: TestClient, workspace_dir: Path, change: dict, status: int
 ) -> None:
-    from traitform_mcp.project_record import read_record
     from tests._audit_fixtures import audit_rows
+    from traitform_mcp.project_record import read_record
 
     made = _make_project(workspace_dir, "valley_block")
     before, lines = read_record(made.root), audit_rows(made.root)

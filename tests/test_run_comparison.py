@@ -100,9 +100,9 @@ def test_an_id_naming_no_run_is_uncompared_beside_the_runs_own_fingerprints(
 
     Two runs over one dataset carry one fingerprint beside the missing run's uncompared column.
     """
-    from traitform_mcp.experiments import compare_experiments
     from tests._verified_checkpoint_fixtures import opened_run
     from tests.test_dataset_identity_recording import _config, _make_dataset
+    from traitform_mcp.experiments import compare_experiments
 
     shared = _config(tmp_path, _make_dataset(tmp_path / "shared"))
     opened_run(tmp_path, shared, experiment_id="e1")
@@ -202,9 +202,9 @@ def test_status_error_names_a_diverged_run_reason(tmp_path: Path) -> None:
     status's own error, which compare_experiments surfaces as status_error; a run with no final
     status carries none.
     """
-    from traitform_mcp.experiments import observe
     from tests.test_lifecycle_wiring import _stock_run
     from tests.tiny_trainer_fixtures import ALWAYS_DIVERGED_MODEL
+    from traitform_mcp.experiments import observe
 
     run_dir = _stock_run(
         tmp_path, ALWAYS_DIVERGED_MODEL, 3, "exp-diverged-cmp"
@@ -369,7 +369,10 @@ def test_compare_best_route_422s_with_no_registered_checkpoint(
     )
     assert resp.status_code == 422
     assert resp.json()["detail"]["message"] == "No models registered"
-    assert traitform_store.read(registry_index_key(tmp_path), default=None) is None
+    assert (
+        traitform_store.read(registry_index_key(tmp_path), default=None)
+        is None
+    )
 
 
 def test_compare_best_route_409s_when_the_index_will_not_decode(

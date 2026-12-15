@@ -142,7 +142,9 @@ def run_full_frame_evaluation(
 
     from traitform_mcp.pipelines.data.datasets import DocumentDataset
     from traitform_mcp.pipelines.data.label_queries import require_admitted
-    from traitform_mcp.pipelines.data.split_construction import predictor_dataset
+    from traitform_mcp.pipelines.data.split_construction import (
+        predictor_dataset,
+    )
 
     require_admitted(admitted)
     # The task's own loader: its targets are the objects the task's geometry selects, and the

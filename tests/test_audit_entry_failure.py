@@ -11,8 +11,8 @@ import pytest
 from pydantic import ValidationError
 
 import traitform_mcp.audit as audit_module
-from traitform_mcp.audit import audited
 from tests._audit_fixtures import audit_rows, refuse_audit_appends
+from traitform_mcp.audit import audited
 
 
 class _AppendRefusedError(RuntimeError):

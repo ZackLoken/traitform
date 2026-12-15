@@ -8,10 +8,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from traitform_annotation.state import Annotation, BBox
-from traitform_mcp.dataset_layout import image_dir, parse_image_path
 from tests._producer_fixtures import image_label_key, label_image, write_image
 from tests._training_values import RATIONALE, drawn_split
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.dataset_layout import image_dir, parse_image_path
 
 _DRAW = drawn_split(
     seed=1,

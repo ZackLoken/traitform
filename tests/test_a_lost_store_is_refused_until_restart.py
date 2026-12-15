@@ -16,6 +16,12 @@ from typing import TYPE_CHECKING
 import pytest
 
 import traitform_store as ts
+from tests._record_damage_fixtures import (
+    assert_lost,
+    overwrite_database,
+    overwrite_database_header,
+    remove_database,
+)
 from traitform_store.file_backend import (
     _DATABASE_SIDECARS,
     DATABASE_FILENAME,
@@ -23,12 +29,6 @@ from traitform_store.file_backend import (
     database_file,
 )
 from traitform_store.sqlite_backend import SqliteBackend
-from tests._record_damage_fixtures import (
-    assert_lost,
-    overwrite_database,
-    overwrite_database_header,
-    remove_database,
-)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator

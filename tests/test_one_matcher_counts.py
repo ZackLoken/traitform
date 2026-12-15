@@ -19,8 +19,8 @@ pytest.importorskip("torch")
 
 
 def _records() -> list[EvaluationRecord]:
-    from traitform_mcp.pipelines.training.evaluation import gt_record
     from tests._dense_op_fixtures import whole_frame_record
+    from traitform_mcp.pipelines.training.evaluation import gt_record
 
     dt = [
         {"category_id": 1, "bbox": [10.0, 10.0, 20.0, 20.0], "score": 0.5},

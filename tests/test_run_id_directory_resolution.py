@@ -52,7 +52,10 @@ def test_a_custom_named_run_is_canceled_by_its_own_id(tmp_path: Path) -> None:
 
 def test_an_id_naming_no_run_resolves_to_nothing(tmp_path: Path) -> None:
     from traitform_mcp.experiments import named_directory, run_dirs
-    from traitform_mcp.tools.training_tools import cancel_training, monitor_training
+    from traitform_mcp.tools.training_tools import (
+        cancel_training,
+        monitor_training,
+    )
 
     opened_run(
         tmp_path,

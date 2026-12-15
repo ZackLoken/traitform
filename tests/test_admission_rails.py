@@ -22,14 +22,6 @@ torch = pytest.importorskip("torch")
 from PIL import Image  # noqa: E402
 
 import traitform_store as ts  # noqa: E402
-from traitform_annotation import json_io  # noqa: E402
-from traitform_annotation.state import Annotation, BBox, Polygon  # noqa: E402
-from traitform_mcp.dataset_layout import (  # noqa: E402
-    UNDATED_BUCKET,
-    image_dir,
-)
-from traitform_mcp.pipelines.data.selection import ClassScope  # noqa: E402
-from traitform_mcp.subject_registry import Attribute  # noqa: E402
 from tests._producer_fixtures import (  # noqa: E402
     admit_over,
     box_annotation,
@@ -44,6 +36,14 @@ from tests._producer_fixtures import (  # noqa: E402
     write_jpegs,
 )
 from tests._training_values import tiling_block  # noqa: E402
+from traitform_annotation import json_io  # noqa: E402
+from traitform_annotation.state import Annotation, BBox, Polygon  # noqa: E402
+from traitform_mcp.dataset_layout import (  # noqa: E402
+    UNDATED_BUCKET,
+    image_dir,
+)
+from traitform_mcp.pipelines.data.selection import ClassScope  # noqa: E402
+from traitform_mcp.subject_registry import Attribute  # noqa: E402
 
 BUD = "bud"
 REGISTRY = registry_of(
@@ -252,7 +252,10 @@ def test_class_distribution_counts_only_this_loaders_own_samples(
     Two loaders over two halves of one dataset's samples each report the box count of its own
     half, not the dataset's total.
     """
-    from traitform_mcp.pipelines.data.datasets import build_dataset, resolve_sizes
+    from traitform_mcp.pipelines.data.datasets import (
+        build_dataset,
+        resolve_sizes,
+    )
 
     images = image_dir(tmp_path, UNDATED_BUCKET)
     stems = [f"img{i}" for i in range(4)]

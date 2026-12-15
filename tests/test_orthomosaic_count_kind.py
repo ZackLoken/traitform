@@ -16,11 +16,13 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from traitform_mcp import traits
-from traitform_mcp.delivery import DELIVERY_COLUMNS
-from traitform_mcp.pipelines.postprocessing.aggregation import PER_IMAGE_COLUMNS
 from tests import _trait_fixtures as fx, csv_rows
 from tests._mapping_fixtures import POSITION_ERROR_M
+from traitform_mcp import traits
+from traitform_mcp.delivery import DELIVERY_COLUMNS
+from traitform_mcp.pipelines.postprocessing.aggregation import (
+    PER_IMAGE_COLUMNS,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -147,10 +149,15 @@ def _acknowledged_tool(
     The acknowledgment is recorded for the digest the library door's refusal of the same
     delivery names.
     """
-    from traitform_mcp.delivery import DeliveryRefusedError, record_acknowledgment
-    from traitform_mcp.pipelines.postprocessing.plant_mapping import load_registry
-    from traitform_mcp.tools.orthomosaic_tools import orthomosaic_plant_counts
     from tests._chain_fixtures import digest_of
+    from traitform_mcp.delivery import (
+        DeliveryRefusedError,
+        record_acknowledgment,
+    )
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        load_registry,
+    )
+    from traitform_mcp.tools.orthomosaic_tools import orthomosaic_plant_counts
 
     bucket, registry, population, regime = scene
     with pytest.raises(DeliveryRefusedError) as refused:
@@ -435,14 +442,14 @@ def test_the_two_per_plant_doors_write_their_shared_columns_and_provenance_alike
     predicted both. The orthomosaic header is the per-image header without that door's own
     columns, and the two events name one producer and one revision, each read from its own event.
     """
-    from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-    from traitform_mcp.delivery import read_delivery_events
-    from traitform_mcp.server import binding_for
     from tests import (
         test_deliver_per_plant_csv as per_plant,
         test_delivery_events as delivery_events,
     )
     from tests._server_calls import called_through_the_server
+    from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+    from traitform_mcp.delivery import read_delivery_events
+    from traitform_mcp.server import binding_for
 
     fx.seed_delivery_traits(tmp_path)
     fx.seed_confirmed_aggregate(tmp_path, "stem_count", value_keys=["count"])

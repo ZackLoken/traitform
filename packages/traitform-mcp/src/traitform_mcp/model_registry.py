@@ -145,7 +145,9 @@ def checkpoint_files(root: Path) -> frozenset[Path]:
     """
     from traitform_mcp.experiments import run_dirs
 
-    found = {p for p in (root / ".traitform" / "models").glob("*") if p.is_file()}
+    found = {
+        p for p in (root / ".traitform" / "models").glob("*") if p.is_file()
+    }
     found |= {
         path
         for path in (

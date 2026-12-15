@@ -14,10 +14,10 @@ import numpy as np
 import pytest
 from PIL import Image
 
+from tests._producer_fixtures import kept
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from traitform_mcp.pipelines.execution import NoPass
 from traitform_mcp.pipelines.proposal import Proposal
-from tests._producer_fixtures import kept
 
 if TYPE_CHECKING:
     from traitform_mcp.tools.proposal_tools import ProposedCandidates
@@ -69,9 +69,9 @@ def patched_frame(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
     The dataset is ``tmp_path``, registered in itself at :data:`~tests._mapping_fixtures.CROP`.
     """
-    from traitform_mcp.pipelines import proposal
     from tests._mapping_fixtures import CROP
     from tests._producer_fixtures import painted_frame, register_dataset_at
+    from traitform_mcp.pipelines import proposal
 
     images = image_dir(tmp_path, UNDATED_BUCKET)
     images.mkdir(parents=True)

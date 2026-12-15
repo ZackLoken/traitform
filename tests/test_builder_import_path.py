@@ -388,8 +388,8 @@ def _resaved(
     """
     import torch
 
-    from traitform_mcp.pipelines.model_build import CONFIG_KEY
     from tests._verified_checkpoint_fixtures import register_checkpoint
+    from traitform_mcp.pipelines.model_build import CONFIG_KEY
 
     payload = torch.load(checkpoint, weights_only=False)
     payload[CONFIG_KEY]["model_source"]["source_files"] = source_files
@@ -410,12 +410,14 @@ def test_a_checkpoints_layout_is_its_runs_record_whatever_its_files_are_named(
     that file states.
     """
     pytest.importorskip("torch")
-    from traitform_mcp.experiments import observe
-    from traitform_mcp.model_registry import load_registered_checkpoint
-    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
-    from traitform_mcp.pipelines.training.run_registry import observed_run
     from tests._chain_fixtures import BESPOKE_MODELS
     from tests._verified_checkpoint_fixtures import finished_run
+    from traitform_mcp.experiments import observe
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.inference.generic_predictor import (
+        GenericPredictor,
+    )
+    from traitform_mcp.pipelines.training.run_registry import observed_run
 
     monkeypatch.setattr(sys, "path", list(sys.path))
     project, files = _packaged_builder(tmp_path, "agentpkg_owned")
@@ -465,12 +467,14 @@ def test_a_checkpoint_moved_alone_beside_a_run_of_its_paths_but_not_its_sources_
     builders' bytes differing. A's checkpoint builds in A; its bytes copied alone into B and
     registered there refuse at the predictor with an error naming ``launch_training``.
     """
-    from traitform_mcp.model_registry import load_registered_checkpoint
-    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
     from tests._chain_fixtures import BESPOKE_MODELS
     from tests._verified_checkpoint_fixtures import (
         register_checkpoint,
         registered_checkpoint,
+    )
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.inference.generic_predictor import (
+        GenericPredictor,
     )
 
     monkeypatch.setattr(sys, "path", list(sys.path))
@@ -522,16 +526,18 @@ def test_a_checkpoint_registered_by_name_builds_beside_its_run_and_where_the_run
     run that saved it, and again in a fresh project after ``archive_project`` then
     ``import_project`` carries that project there whole.
     """
+    from tests._verified_checkpoint_fixtures import foreign_checkpoint
+    from tests._web_fixtures import INVARIANCES
     from traitform_mcp.model_registry import load_registered_checkpoint
-    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
+    from traitform_mcp.pipelines.inference.generic_predictor import (
+        GenericPredictor,
+    )
     from traitform_mcp.tools.project_tools import (
         ZipBundle,
         archive_project,
         import_project,
         initialize_project,
     )
-    from tests._verified_checkpoint_fixtures import foreign_checkpoint
-    from tests._web_fixtures import INVARIANCES
 
     source, carried = tmp_path / "source", tmp_path / "carried"
     assert "error" not in initialize_project(
@@ -566,11 +572,13 @@ def test_a_checkpoint_whose_source_files_lie_under_no_run_refuses_to_build(
     """
     import shutil
 
+    from tests._verified_checkpoint_fixtures import finished_run
     from traitform_mcp.experiments import observe
     from traitform_mcp.model_registry import load_registered_checkpoint
-    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
+    from traitform_mcp.pipelines.inference.generic_predictor import (
+        GenericPredictor,
+    )
     from traitform_mcp.pipelines.model_build import SNAPSHOT_DIR
-    from tests._verified_checkpoint_fixtures import finished_run
 
     observation = observe(finished_run(tmp_path))
     assert observation.checkpoint is not None, observation.final
@@ -605,10 +613,12 @@ def test_a_checkpoint_declaring_no_source_file_has_no_run_and_refuses(
     A produced checkpoint saved again declaring no source file (a mutated declaration) has no
     owning run, so its predictor refuses naming how a checkpoint comes to have one.
     """
+    from tests._verified_checkpoint_fixtures import finished_run
     from traitform_mcp.experiments import observe
     from traitform_mcp.model_registry import load_registered_checkpoint
-    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
-    from tests._verified_checkpoint_fixtures import finished_run
+    from traitform_mcp.pipelines.inference.generic_predictor import (
+        GenericPredictor,
+    )
 
     observation = observe(finished_run(tmp_path))
     assert observation.checkpoint is not None, observation.final
@@ -779,13 +789,13 @@ def test_the_admissions_import_reads_the_files_its_run_holds(
     """
     import dataclasses
 
+    from tests._chain_fixtures import BUILT_DETECTOR
+    from tests._verified_checkpoint_fixtures import detection_config
     from traitform_mcp import experiments
     from traitform_mcp.audit import now
     from traitform_mcp.pipelines.data.split_construction import resolve_run
     from traitform_mcp.pipelines.training.run_registry import observed_run
     from traitform_mcp.tools.training_tools import _admitted, open_run
-    from tests._chain_fixtures import BUILT_DETECTOR
-    from tests._verified_checkpoint_fixtures import detection_config
 
     project = tmp_path / "project"
     pkg = project / "agentpkg_agree"
@@ -938,10 +948,10 @@ def test_a_packaged_builder_outside_the_path_launches_and_trains_in_the_worker(
     and completes.
     """
     pytest.importorskip("torch")
-    from traitform_mcp.tools.training_tools import RunLaunched, launch_training
     from tests._producer_fixtures import no_tensorboard
     from tests._verified_checkpoint_fixtures import run_to_end
     from tests.tiny_trainer_fixtures import write_regression_dataset
+    from traitform_mcp.tools.training_tools import RunLaunched, launch_training
 
     project, files = _packaged_builder(tmp_path, "agentpkg_launch")
     monkeypatch.setattr(

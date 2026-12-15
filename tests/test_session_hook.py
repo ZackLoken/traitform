@@ -18,6 +18,13 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from tests._producer_fixtures import (
+    label_image,
+    registry_of,
+    registry_over,
+    write_image,
+)
+from tools.smoke_terminal_e2e import served
 from traitform_mcp.agent_identity import TERMINAL_SESSION_ENV
 from traitform_mcp.dataset_layout import image_dir
 from traitform_mcp.tools.doctor_tools import diagnose_project
@@ -28,13 +35,6 @@ from traitform_web.app import app
 from traitform_web.cli import session_hook
 from traitform_web.cli.session_hook import session_start_url
 from traitform_web.routes import terminal as terminal_routes
-from tests._producer_fixtures import (
-    label_image,
-    registry_of,
-    registry_over,
-    write_image,
-)
-from tools.smoke_terminal_e2e import served
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -447,11 +447,11 @@ def test_the_orientation_lists_the_first_findings_the_tool_answers(
     record and an unconfirmed one, the findings the part lists are the tool's own through a
     client's handshake, errors first, in the tool's order.
     """
-    from traitform_mcp import traits
     from tests import _trait_fixtures as fx
     from tests._record_damage_fixtures import UNDECODABLE, damage_record
     from tests._server_calls import call_through_handshake
     from tests._web_fixtures import bound_to
+    from traitform_mcp import traits
 
     root = opened.root
     registry_over(root, registry_of("bud"))

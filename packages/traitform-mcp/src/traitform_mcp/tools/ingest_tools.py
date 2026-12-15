@@ -721,7 +721,9 @@ def export_labels(
                 dataset_layout.ImageLabels.model_validate(
                     {
                         "document": traitform_store.read(key),
-                        "flags": traitform_store.read(flag_key(key), default=None),
+                        "flags": traitform_store.read(
+                            flag_key(key), default=None
+                        ),
                     }
                 )
             )

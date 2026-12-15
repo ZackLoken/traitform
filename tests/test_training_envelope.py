@@ -14,16 +14,6 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
-from traitform_mcp.experiments import observe_run  # noqa: E402
-from traitform_mcp.pipelines.model_build import (
-    CONFIG_KEY,
-    METRICS_KEY,
-    STATE_DICT_KEY,
-)  # noqa: E402
-from traitform_mcp.pipelines.training.envelope import (
-    TrainContext,
-    run_training_envelope,
-)  # noqa: E402
 from tests._audit_fixtures import audit_rows, refuse_audit_appends  # noqa: E402
 from tests._producer_fixtures import dataset_over  # noqa: E402
 from tests._training_values import (  # noqa: E402
@@ -38,6 +28,16 @@ from tests._verified_checkpoint_fixtures import (  # noqa: E402
     detection_config,
     detector_declaring,
 )
+from traitform_mcp.experiments import observe_run  # noqa: E402
+from traitform_mcp.pipelines.model_build import (
+    CONFIG_KEY,
+    METRICS_KEY,
+    STATE_DICT_KEY,
+)  # noqa: E402
+from traitform_mcp.pipelines.training.envelope import (
+    TrainContext,
+    run_training_envelope,
+)  # noqa: E402
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -63,8 +63,8 @@ def _context(
     Its run is the record ``observed_run`` reads back from that directory, and its train_loader
     is None unless ``kwargs`` give one.
     """
-    from traitform_mcp.pipelines.training.run_registry import observed_run
     from tests._verified_checkpoint_fixtures import opened_run
+    from traitform_mcp.pipelines.training.run_registry import observed_run
 
     run_dir = opened_run(
         tmp_path, config, resume_from=kwargs.get("resume_from")
@@ -306,10 +306,13 @@ def test_a_resumed_run_records_its_resume_checkpoint_and_completes(
 ) -> None:
     """The run resumed from a checkpoint names it in its launch record and completes."""
     pytest.importorskip("torchvision")
-    from traitform_mcp.experiments import RUN_FILE, read_record
-    from traitform_mcp.pipelines.training.generic_trainer import run_loaders, train
-    from traitform_mcp.registry_paths import stored_path
     from tests.tiny_trainer_fixtures import write_regression_dataset
+    from traitform_mcp.experiments import RUN_FILE, read_record
+    from traitform_mcp.pipelines.training.generic_trainer import (
+        run_loaders,
+        train,
+    )
+    from traitform_mcp.registry_paths import stored_path
 
     images_dir, csv_path = write_regression_dataset(
         tmp_path,

@@ -16,8 +16,6 @@ if TYPE_CHECKING:
 
 torch = pytest.importorskip("torch")
 
-from traitform_mcp.pipelines.model_build import METRICS_KEY
-from traitform_mcp.pipelines.training.generic_trainer import train
 from tests._training_values import evaluation_block
 from tests.tiny_trainer_fixtures import (
     TRAIN_INTENSITIES,
@@ -29,6 +27,8 @@ from tests.tiny_trainer_fixtures import (
     run_context,
     separable_classifier_data,
 )
+from traitform_mcp.pipelines.model_build import METRICS_KEY
+from traitform_mcp.pipelines.training.generic_trainer import train
 
 
 def _config(
@@ -74,7 +74,11 @@ def test_epoch_record_reports_the_value_the_best_checkpoint_was_chosen_by(
     The chosen epoch's recorded ``selection``, the copy embedded in ``model_best.pt``, the
     ``metrics.jsonl`` line and the callback payload all carry ``run.best_metric``.
     """
-    from traitform_mcp.experiments import METRICS_FILE, partition_rows, read_rows
+    from traitform_mcp.experiments import (
+        METRICS_FILE,
+        partition_rows,
+        read_rows,
+    )
 
     callbacks: list[dict] = []
     # The production wiring: the trainer hands each row to the envelope's sink, which logs it

@@ -144,8 +144,8 @@ def test_doctor_reports_an_index_that_will_not_decode_rather_than_reading_it_as_
     tmp_path: Path,
 ) -> None:
     """A registry index that will not decode is one error finding naming the decode failure."""
-    from traitform_mcp.model_registry import registry_index_key
     from tests._record_damage_fixtures import damage_record
+    from traitform_mcp.model_registry import registry_index_key
 
     root = tmp_path / "proj"
     root.mkdir()

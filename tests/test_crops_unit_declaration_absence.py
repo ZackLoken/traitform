@@ -11,14 +11,16 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from traitform_mcp.pipelines.measurement.mask_geometry import unit_from_value_key
+from tests import _trait_fixtures as fx, csv_rows
+from traitform_mcp.pipelines.measurement.mask_geometry import (
+    unit_from_value_key,
+)
 from traitform_mcp.pipelines.postprocessing.aggregation import _resolve_units
 from traitform_mcp.traits import (
     PER_PLANT_COUNT_AGGREGATE,
     PER_PLANT_REGRESSION_AGGREGATE,
     crops_units,
 )
-from tests import _trait_fixtures as fx, csv_rows
 
 if TYPE_CHECKING:
     from traitform_mcp.delivery import PerPlantDelivered

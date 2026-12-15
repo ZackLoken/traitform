@@ -481,10 +481,10 @@ def test_a_sampler_block_its_sampler_refuses_is_refused_at_preflight_by_name(
     sampler stated with a value it does not take, the sampler name ``random``, and the loader's
     own worker count stated in a block.
     """
-    from traitform_mcp.pipelines.schemas import train_config
     from tests import REPO_ROOT
     from tests._chain_fixtures import weights_normalization
     from tests.tiny_trainer_fixtures import classifier_config
+    from traitform_mcp.pipelines.schemas import train_config
 
     config = classifier_config(
         1,
@@ -585,9 +585,9 @@ def test_the_oversampler_over_an_instance_segmentation_loader_draws_at_its_distr
     An instance-segmentation loader over two frames states a class distribution of two in class
     0, and the oversampler at ``min_count`` 5 over it reads 2 + 2 * 3 indices.
     """
-    from traitform_mcp.pipelines.data.samplers import build_sampler
     from tests._producer_fixtures import dataset_over
     from tests._verified_checkpoint_fixtures import detection_images
+    from traitform_mcp.pipelines.data.samplers import build_sampler
 
     images = detection_images(tmp_path, {"subject": "bud"}, polygons=True)
     ds = dataset_over("instance_seg", images["images_dir"], subject="bud")

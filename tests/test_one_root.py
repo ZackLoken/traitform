@@ -19,10 +19,10 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from traitform_web.state import store
 from tests._audit_fixtures import audit_rows
 from tests._server_calls import results_through_handshake
 from tests._web_fixtures import bound_to, named_project
+from traitform_web.state import store
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
@@ -63,8 +63,8 @@ def test_a_tool_input_spelled_like_the_bound_project_stays_the_callers(
     ``write_retrospective``'s ``project_id`` names the retrospective's line of work, is offered to
     the client, and a call through the server writes a record carrying the caller's name.
     """
-    from traitform_mcp.tools.meta_tools import Retrospective, memory_entries
     from tests._server_calls import listed_tools
+    from traitform_mcp.tools.meta_tools import Retrospective, memory_entries
 
     offered = listed_tools()["write_retrospective"].input_schema
     assert "project_id" in offered["properties"]
@@ -129,9 +129,9 @@ def _creation(path: Path, display_name: str) -> tuple[str, dict]:
 def test_a_server_for_no_project_acts_on_the_project_it_creates(
     tmp_path: Path,
 ) -> None:
-    from traitform_mcp import dataset_layout
     from tests._producer_fixtures import write_image
     from tests._server_calls import decoded_answer
+    from traitform_mcp import dataset_layout
 
     source = tmp_path / "raw"
     write_image(source / "IMG_0001.jpg", (8, 8))

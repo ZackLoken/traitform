@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 
+from tests._producer_fixtures import registry_of, registry_over, scope_over
 from traitform_mcp.subject_registry import (
     Attribute,
     RegistryError,
@@ -21,7 +22,6 @@ from traitform_mcp.subject_registry import (
     registry_to_dict,
 )
 from traitform_mcp.traits import PositiveState
-from tests._producer_fixtures import registry_of, registry_over, scope_over
 
 
 def _case_variant_subjects() -> SubjectRegistry:

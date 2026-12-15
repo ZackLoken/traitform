@@ -15,9 +15,9 @@ torch = pytest.importorskip(
     "torch"
 )  # evaluation.py imports torch at module load
 
-from traitform_mcp.pipelines.derivations import DERIVATION_IMPLEMENTATIONS  # noqa: E402
 from tests._dense_op_fixtures import gt_only  # noqa: E402
 from tests._trait_fixtures import IOU_JITTER_PX, IOU_MARGIN, confirm_bare  # noqa: E402
+from traitform_mcp.pipelines.derivations import DERIVATION_IMPLEMENTATIONS  # noqa: E402
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -63,7 +63,9 @@ def test_the_registered_callable_for_an_iou_threshold_stamp_reproduces_the_stamp
         iou_jitter_px=IOU_JITTER_PX,
         iou_margin=IOU_MARGIN,
     ).entry
-    from traitform_mcp.pipelines.training.evaluation import resolve_match_criterion
+    from traitform_mcp.pipelines.training.evaluation import (
+        resolve_match_criterion,
+    )
 
     boxes = [(0, 0, 60, 60), (500, 0, 60, 60)]
     result = resolve_match_criterion(trait, gt_only(boxes), class_id=0)

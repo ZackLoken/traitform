@@ -16,7 +16,6 @@ from typing import TYPE_CHECKING
 import pytest
 
 import traitform_store as ts
-from traitform_store import database_file
 from tests._record_damage_fixtures import (
     assert_lost,
     made_undecodable,
@@ -36,6 +35,7 @@ from tests.test_web_inference_launch_root import (
     _registered_root,
     run_record_refused,
 )
+from traitform_store import database_file
 
 if TYPE_CHECKING:
     from collections.abc import Callable

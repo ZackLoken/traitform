@@ -31,8 +31,8 @@ derivation."""
 
 
 def _checkpoint(tmp_path: Path) -> VerifiedCheckpoint:
-    from traitform_mcp.model_registry import load_registered_checkpoint
     from tests._verified_checkpoint_fixtures import project_checkpoint
+    from traitform_mcp.model_registry import load_registered_checkpoint
 
     return load_registered_checkpoint(
         project_checkpoint(tmp_path), project=tmp_path
@@ -49,8 +49,8 @@ def _pass(
     The statement is the sample rationale with ``stated`` merged over it, and the prepared pass
     is made runnable with ``reference``.
     """
-    from traitform_mcp.pipelines.execution import Stated, prepare
     from tests._training_values import RATIONALE
+    from traitform_mcp.pipelines.execution import Stated, prepare
 
     return prepare(
         _checkpoint(tmp_path),
@@ -61,11 +61,11 @@ def _pass(
 
 def test_stated_values_are_recorded_as_explicit(tmp_path: Path) -> None:
     """The execution record keeps each stated value and marks its source explicit."""
-    from traitform_mcp.pipelines.execution import EXECUTION_RECORD
     from tests._verified_checkpoint_fixtures import (
         SAMPLE_DETECTOR_PASS,
         SAMPLE_OVERLAP,
     )
+    from traitform_mcp.pipelines.execution import EXECUTION_RECORD
 
     p = _pass(
         tmp_path,
@@ -91,16 +91,16 @@ def test_a_reference_derives_the_unstated_merge_threshold_and_the_density_and_ke
     density its counted regions derive in place of the checkpoint's; a stated merge threshold
     stays as stated beside that reference.
     """
-    from traitform_mcp.pipelines.derivations import (
-        CROSS_TILE_NMS_DERIVATION,
-        OBJECT_DENSITY_DERIVATION,
-    )
-    from traitform_mcp.pipelines.execution import Reference
     from tests._verified_checkpoint_fixtures import (
         SAMPLE_CONF,
         SAMPLE_OVERLAP,
         objects_over,
     )
+    from traitform_mcp.pipelines.derivations import (
+        CROSS_TILE_NMS_DERIVATION,
+        OBJECT_DENSITY_DERIVATION,
+    )
+    from traitform_mcp.pipelines.execution import Reference
 
     frame = 100.0 * 100.0
     reference = Reference(regions=[objects_over(OVERLAPPING_GT, frame)] * 2)
@@ -155,11 +155,11 @@ def test_a_detector_pass_refuses_an_unstated_conf_by_name(
 
 def _in_model_point(p: Pass, tmp_path: Path) -> dict:
     """Return the operating point the pass's model holds after predicting one 64 px frame."""
+    from tests._producer_fixtures import write_image
     from traitform_mcp.pipelines.operating_point import (
         DETECTIONS_PER_IMG,
         SCORE_THRESH,
     )
-    from tests._producer_fixtures import write_image
 
     p.predict([str(write_image(tmp_path / "frame.png", (64, 64)))])
     return {
@@ -176,11 +176,11 @@ def test_the_record_a_prediction_is_handed_governs_the_model_it_runs(
     The pass's own record sets the model's conf and the cap its density gives a 64 px frame,
     and a record handed to one prediction sets them for that prediction.
     """
+    from tests._verified_checkpoint_fixtures import SAMPLE_CONF
     from traitform_mcp.pipelines.operating_point import (
         DETECTIONS_PER_IMG,
         SCORE_THRESH,
     )
-    from tests._verified_checkpoint_fixtures import SAMPLE_CONF
 
     p = _pass(tmp_path, tile=False, conf=SAMPLE_CONF)
 
@@ -241,9 +241,9 @@ def test_a_statement_carries_its_reason_and_nothing_stated_carries_none() -> (
     """
     from pydantic import ValidationError
 
-    from traitform_mcp.pipelines.execution import Stated
     from tests._training_values import RATIONALE
     from tests._verified_checkpoint_fixtures import SAMPLE_CONF
+    from traitform_mcp.pipelines.execution import Stated
 
     with pytest.raises(ValidationError, match="'conf'.* with rationale None"):
         Stated(conf=SAMPLE_CONF)
@@ -267,8 +267,8 @@ def test_a_stated_threshold_outside_the_unit_interval_is_refused_by_the_type(
     """
     from pydantic import ValidationError
 
-    from traitform_mcp.pipelines.execution import Stated
     from tests._training_values import RATIONALE
+    from traitform_mcp.pipelines.execution import Stated
 
     with pytest.raises(ValidationError, match=name):
         Stated.model_validate({name: value, "rationale": RATIONALE})
@@ -282,9 +282,6 @@ def test_the_dry_run_reports_the_stated_values_and_refuses_an_unstated_conf(
     Over images and over a raster alike, the dry-run report carries the stated conf and the
     checkpoint's density; a dry run stating no conf refuses, and no bucket is published.
     """
-    from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-    from traitform_mcp.pipelines.execution import Stated
-    from traitform_mcp.tools.inference_tools import run_inference
     from tests._mapping_fixtures import CROP
     from tests._producer_fixtures import register_dataset_at, write_image
     from tests._training_values import RATIONALE
@@ -294,6 +291,9 @@ def test_the_dry_run_reports_the_stated_values_and_refuses_an_unstated_conf(
         SAMPLE_OVERLAP,
         project_checkpoint,
     )
+    from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_mcp.tools.inference_tools import run_inference
 
     checkpoint = project_checkpoint(tmp_path)
     density = _checkpoint(tmp_path).geometry.object_density

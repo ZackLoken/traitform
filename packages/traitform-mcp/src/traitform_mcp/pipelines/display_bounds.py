@@ -15,7 +15,11 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     import numpy as np
 
-    from traitform_mcp.pipelines.raster_source import RasterSource, ReadSpec, Rect
+    from traitform_mcp.pipelines.raster_source import (
+        RasterSource,
+        ReadSpec,
+        Rect,
+    )
 
 VIZ_ARTIFACT_MAX_EDGE = 1024
 
@@ -89,7 +93,10 @@ def plan_read(
     holds the output on both axes, so the plan names the level its pixels come off. A ``rect``
     that is empty or leaves the raster refuses as its reader would (``ValueError``).
     """
-    from traitform_mcp.pipelines.raster_source import check_region, level_window
+    from traitform_mcp.pipelines.raster_source import (
+        check_region,
+        level_window,
+    )
 
     check_region(rect, raster_h, raster_w)
     windows = [

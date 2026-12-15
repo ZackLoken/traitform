@@ -13,11 +13,11 @@ import shutil
 from pathlib import Path
 
 import traitform_store as ts
-from traitform_mcp.dataset_layout import image_dir
-from traitform_mcp.tools.project_tools import register_dataset
 from tests._cli_fixtures import run_traitform
 from tests._producer_fixtures import label_image, write_image
 from tests._web_fixtures import new_project
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.tools.project_tools import register_dataset
 
 
 def _real_dataset(root: Path) -> None:

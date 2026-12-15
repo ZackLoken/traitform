@@ -14,11 +14,11 @@ from pathlib import Path
 import pytest
 from fastapi import APIRouter, FastAPI
 
+from tests import FRONTEND, VITE_CONFIG, printed_json
+from tests._route_walk import route_generator as _generator
 from traitform_mcp.web_client import LOOPBACK_HOST, Panel
 from traitform_web.__main__ import DEFAULT_PORT
 from traitform_web.app import app
-from tests import FRONTEND, VITE_CONFIG, printed_json
-from tests._route_walk import route_generator as _generator
 
 GENERATED = _generator().GENERATED_PATH
 PROXY_GENERATED = _generator().PROXY_GENERATED_PATH

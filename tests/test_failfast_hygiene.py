@@ -42,8 +42,10 @@ def test_uncertainty_scorer_averages_over_heads(tmp_path: Path) -> None:
     pytest.importorskip("torch")
     import math
 
-    from traitform_mcp.pipelines.active_learning.scorer import UncertaintyScorer
     from tests._producer_fixtures import write_image
+    from traitform_mcp.pipelines.active_learning.scorer import (
+        UncertaintyScorer,
+    )
 
     img = write_image(tmp_path / "a.png", (16, 16))
 

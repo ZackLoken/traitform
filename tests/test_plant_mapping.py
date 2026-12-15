@@ -10,6 +10,16 @@ from typing import TYPE_CHECKING
 import pytest
 
 import traitform_store
+from tests._image_fixtures import write_geo_image
+from tests._mapping_fixtures import (
+    PLOTS,
+    geolocated_captures,
+    map_captures,
+    mapping_over,
+    write_plots_csv,
+)
+from tests._producer_fixtures import write_image
+from tests._web_fixtures import named_project
 from traitform_mcp.dataset_layout import image_dir, image_root, list_dates
 from traitform_mcp.pipelines.postprocessing.plant_mapping import (
     MappingBuild,
@@ -24,16 +34,6 @@ from traitform_mcp.pipelines.postprocessing.plant_mapping import (
     read_image_stamp,
     read_plant_csvs,
 )
-from tests._image_fixtures import write_geo_image
-from tests._mapping_fixtures import (
-    PLOTS,
-    geolocated_captures,
-    map_captures,
-    mapping_over,
-    write_plots_csv,
-)
-from tests._producer_fixtures import write_image
-from tests._web_fixtures import named_project
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -310,9 +310,9 @@ def test_persisting_a_mapping_waits_on_the_lock_its_record_is_written_under(
     tmp_path: Path,
 ) -> None:
     """Persisting a mapping under another writer's lock raises ``StoreBusyError``, writing none."""
-    from traitform_store import StoreBusyError
     from tests._audit_fixtures import held_by_another_writer
     from tests._busy_store_fixtures import waiting
+    from traitform_store import StoreBusyError
 
     build = replace(_one_build(tmp_path), name="again")
     key = plant_mapping_key(tmp_path, "again")

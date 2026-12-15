@@ -71,7 +71,10 @@ beforeEach(() => {
 
 /** Hold the listed projects `projects` as the recent ones, newest first. */
 function recent(...projects: ReadProject[]) {
-  localStorage.setItem("traitform.recentProjects", JSON.stringify(projects.map((p) => p.record.id)));
+  localStorage.setItem(
+    "traitform.recentProjects",
+    JSON.stringify(projects.map((p) => p.record.id)),
+  );
 }
 
 describe("recent-projects menu", () => {

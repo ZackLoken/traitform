@@ -13,16 +13,16 @@ from typing import TYPE_CHECKING
 import pytest
 
 import traitform_store
+from tests._record_damage_fixtures import (
+    made_undecodable,
+    unopenable_database,
+)
 from traitform_mcp.tools.meta_tools import (
     FrictionReport,
     MemoryKind,
     load_project_memory,
     memory_key,
     report_friction,
-)
-from tests._record_damage_fixtures import (
-    made_undecodable,
-    unopenable_database,
 )
 
 if TYPE_CHECKING:
@@ -74,7 +74,9 @@ def test_a_record_its_model_refuses_raises_the_typed_refusal_at_the_callers_plac
     )
 
     with pytest.raises(traitform_store.ReadRefusedError) as refused:
-        traitform_store.read_record(traitform_store.read, key, FrictionReport, PLACE)
+        traitform_store.read_record(
+            traitform_store.read, key, FrictionReport, PLACE
+        )
 
     served = refused.value.served
     assert served.where == PLACE
@@ -90,7 +92,9 @@ def test_an_undecodable_record_raises_the_stores_sentence_naming_its_key(
     sentence = made_undecodable(key)
 
     with pytest.raises(traitform_store.ReadRefusedError) as refused:
-        traitform_store.read_record(traitform_store.read, key, FrictionReport, PLACE)
+        traitform_store.read_record(
+            traitform_store.read, key, FrictionReport, PLACE
+        )
 
     assert refused.value.served == traitform_store.RefusedRead(
         where=PLACE,
@@ -106,7 +110,9 @@ def test_an_absent_record_raises_naming_its_key_unless_its_caller_answers_absenc
     key = memory_key(FrictionReport, str(project), "never-written")
 
     with pytest.raises(traitform_store.ReadRefusedError) as refused:
-        traitform_store.read_record(traitform_store.read, key, FrictionReport, PLACE)
+        traitform_store.read_record(
+            traitform_store.read, key, FrictionReport, PLACE
+        )
     answered = traitform_store.read_record(
         traitform_store.read, key, FrictionReport, PLACE, default=None
     )
@@ -127,13 +133,13 @@ def test_an_undecodable_memory_record_and_flags_record_answer_one_refusal_at_the
     store's decode sentence for its key, and the editor's label load answers 400 with the flags
     reader's sentence carrying the store's decode sentence for the flags record's key.
     """
-    from traitform_annotation.flags import FlagRequest, PointTarget, flag_key
-    from traitform_mcp.dataset_layout import Gestures, image_dir
     from tests._producer_fixtures import (
         image_label_key,
         label_image,
         write_image,
     )
+    from traitform_annotation.flags import FlagRequest, PointTarget, flag_key
+    from traitform_mcp.dataset_layout import Gestures, image_dir
 
     report = _reported(opened_project)
     image = write_image(image_dir(opened_project, "2026-02-11") / "a.jpg")
@@ -176,8 +182,8 @@ def test_a_label_document_in_a_database_that_will_not_open_answers_the_editors_4
     The label document and its flags record live in that one database; the load answers the
     store's sentence rather than escaping.
     """
-    from traitform_mcp.dataset_layout import image_dir
     from tests._producer_fixtures import label_image, write_image
+    from traitform_mcp.dataset_layout import image_dir
 
     dataset = tmp_path / "ds"
     image = write_image(image_dir(dataset, "2026-02-11") / "a.jpg")

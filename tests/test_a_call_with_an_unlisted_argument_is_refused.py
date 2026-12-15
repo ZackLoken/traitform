@@ -14,10 +14,6 @@ from typing import TYPE_CHECKING
 import pytest
 from mcp.types import TextContent
 
-from traitform_mcp import dataset_layout, traits
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-from traitform_mcp.server import _CONTEXT
-from traitform_mcp.workspace import BoundProject
 from tests import _trait_fixtures as fx
 from tests._audit_fixtures import audit_rows
 from tests._producer_fixtures import write_image
@@ -27,6 +23,10 @@ from tests._server_calls import (
     listed_tools,
     results_through_handshake,
 )
+from traitform_mcp import dataset_layout, traits
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.server import _CONTEXT
+from traitform_mcp.workspace import BoundProject
 
 if TYPE_CHECKING:
     from pydantic import JsonValue

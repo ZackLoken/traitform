@@ -13,7 +13,11 @@ import numpy as np
 import pytest
 import tifffile
 
-from traitform_mcp.pipelines.raster_source import Rect, _RegionView, open_raster
+from traitform_mcp.pipelines.raster_source import (
+    Rect,
+    _RegionView,
+    open_raster,
+)
 
 # A raster taller than it is wide, and a block whose x0 and y0 differ: the geometry any read that
 # confuses the two axes lands off.

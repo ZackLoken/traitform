@@ -38,8 +38,8 @@ if TYPE_CHECKING:
     from fastapi.testclient import TestClient
     from pydantic import JsonValue
 
-    from traitform_web.state import OpenProject
     from tools.fixture_session import Stamp
+    from traitform_web.state import OpenProject
 
 GENERATED_PATH = FRONTEND_SRC / "test" / "openFixtures.json"
 
@@ -84,7 +84,6 @@ def captures(project: Path) -> dict[str, tuple[Path, str]]:
     import numpy as np
     import tifffile
 
-    from traitform_mcp.dataset_layout import image_dir, label_key_of
     from tests._chain_fixtures import detected, detection_pass, published
     from tests._producer_fixtures import (
         box_annotation,
@@ -93,6 +92,7 @@ def captures(project: Path) -> dict[str, tuple[Path, str]]:
         write_image,
     )
     from tests._record_damage_fixtures import damage_record
+    from traitform_mcp.dataset_layout import image_dir, label_key_of
 
     raw_root, grouped_root, troubled_root = (
         project / name for name in ("ds", "grouped", "troubled")
@@ -163,10 +163,10 @@ def refused_scene(
     (``refused_envelope``) and after the select of ``sound``, a dataset root and a capture
     (``reselected_envelope``).
     """
-    from traitform_mcp.dataset_layout import image_dir
-    from traitform_mcp.web_client import CaptureChoice
     from tests._producer_fixtures import write_image
     from tests._web_fixtures import named_project
+    from traitform_mcp.dataset_layout import image_dir
+    from traitform_mcp.web_client import CaptureChoice
 
     root = project.root / "refused"
     photograph = write_image(
@@ -208,9 +208,13 @@ def produce() -> dict[str, JsonValue]:
     """
     import os
 
-    from traitform_mcp.web_client import CaptureChoice, DatasetChoice, selection_for
-    from traitform_web.routes.dataset import DatasetTree, NavRequest
     from tests._web_fixtures import named_project
+    from traitform_mcp.web_client import (
+        CaptureChoice,
+        DatasetChoice,
+        selection_for,
+    )
+    from traitform_web.routes.dataset import DatasetTree, NavRequest
 
     with scratch_session() as (workspace, client):
         valley = named_project(workspace / "valley", "valley")

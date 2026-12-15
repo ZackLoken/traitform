@@ -13,7 +13,9 @@ from traitform_mcp.registry_paths import located
 from traitform_mcp.server import tool
 
 if TYPE_CHECKING:
-    from traitform_mcp.pipelines.postprocessing.plant_mapping import PlantRecord
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        PlantRecord,
+    )
 
 
 @tool()
@@ -55,7 +57,9 @@ def freeze_selection(
     from traitform_annotation.json_io import UnreadableLabelDocumentError
     from traitform_mcp.dataset_layout import source_root
     from traitform_mcp.experiments import run_resolution
-    from traitform_mcp.pipelines.data.dataset_fingerprint import dataset_fingerprint
+    from traitform_mcp.pipelines.data.dataset_fingerprint import (
+        dataset_fingerprint,
+    )
     from traitform_mcp.pipelines.data.label_queries import (
         GroundTruthChangedError,
         acquired,
@@ -365,8 +369,14 @@ def draw_splits_at(
     import traitform_store
     from traitform_annotation.json_io import UnreadableLabelDocumentError
     from traitform_mcp.assessment_evidence import REFERENCE_FLOOR
-    from traitform_mcp.dataset_layout import LABEL_DOCUMENTS, image_dir, list_dates
-    from traitform_mcp.pipelines.data.dataset_fingerprint import dataset_fingerprint
+    from traitform_mcp.dataset_layout import (
+        LABEL_DOCUMENTS,
+        image_dir,
+        list_dates,
+    )
+    from traitform_mcp.pipelines.data.dataset_fingerprint import (
+        dataset_fingerprint,
+    )
     from traitform_mcp.pipelines.data.label_queries import ground_truth_bearing
     from traitform_mcp.pipelines.data.selection import (
         REFERENCE_SIDES,
@@ -556,7 +566,9 @@ def plant_aware_group_splits(
     from traitform_mcp.dataset_layout import parse_image_path
     from traitform_mcp.pipelines.data.splits import member_identity
     from traitform_mcp.pipelines.image_utils import LogicalImageError
-    from traitform_mcp.pipelines.postprocessing.plant_mapping import read_plant_csvs
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        read_plant_csvs,
+    )
 
     root = located(folder_path, project)
     try:

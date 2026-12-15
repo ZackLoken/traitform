@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from tests._producer_fixtures import registry_of, registry_over, scope_over
 from traitform_mcp.subject_registry import (
     Attribute,
     RegistryError,
@@ -23,7 +24,6 @@ from traitform_mcp.subject_registry import (
     registry_to_dict,
 )
 from traitform_store import ReadRefusedError
-from tests._producer_fixtures import registry_of, registry_over, scope_over
 
 if TYPE_CHECKING:
     from pathlib import Path

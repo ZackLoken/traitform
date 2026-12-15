@@ -21,10 +21,10 @@ from typing import TYPE_CHECKING
 
 from markdown_it import MarkdownIt
 
-from traitform_mcp.knowledge import harness_files
 from tests import REPO_ROOT, tracked
 from tests._scratch_repo_fixtures import git, scratch_repo, write
 from tools import generate_harness_discovery
+from traitform_mcp.knowledge import harness_files
 
 if TYPE_CHECKING:
     from pathlib import Path

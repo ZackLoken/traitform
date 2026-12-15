@@ -679,7 +679,10 @@ export function ResultsTab() {
                         {tree.captures.map(({ name: d }) => {
                           const opts = bucketsForDate(tree, d);
                           return (
-                            <tr key={d} className="border-t border-traitform-border first:border-t-0">
+                            <tr
+                              key={d}
+                              className="border-t border-traitform-border first:border-t-0"
+                            >
                               <td className="py-1 pl-2 pr-2 font-mono tabular-nums">{d}</td>
                               <td className="py-1 pr-2">
                                 <select
@@ -762,7 +765,9 @@ export function ResultsTab() {
                   </div>
                 )}
                 {answer?.validation.kind === SHOWN_UNVALIDATED && (
-                  <div className="traitform-problem">Not validated: {answer.validation.message}</div>
+                  <div className="traitform-problem">
+                    Not validated: {answer.validation.message}
+                  </div>
                 )}
                 {answer && <MappingDisclosureLines disclosure={answer.plant_mapping} />}
                 <button
@@ -923,7 +928,10 @@ export function ResultsTab() {
                           <td className="pr-3 tabular-nums">{r.n_dates}</td>
                           <td className="pr-3">
                             {neverObserved ? (
-                              <span className="text-traitform-muted" title="No detections on any date">
+                              <span
+                                className="text-traitform-muted"
+                                title="No detections on any date"
+                              >
                                 no observations
                               </span>
                             ) : rowValid && answer?.validation.kind === SHOWN_UNVALIDATED ? (

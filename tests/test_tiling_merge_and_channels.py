@@ -6,9 +6,9 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from tests._producer_fixtures import dataset_over, label_image, painted_array  # noqa: E402
 from tests._training_values import tiling_block
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -161,9 +161,9 @@ def test_the_authored_frame_raises_on_a_corrupt_label_rather_than_reading_as_no_
     """
     import pytest
 
-    from traitform_annotation.json_io import UnreadableLabelDocumentError
     from tests._producer_fixtures import image_label_key
     from tests._record_damage_fixtures import UNDECODABLE, damage_record
+    from traitform_annotation.json_io import UnreadableLabelDocumentError
 
     images_dir = _multiband_detection_fixture(tmp_path)
     damage_record(image_label_key(images_dir / "a.tif"), UNDECODABLE)

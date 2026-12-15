@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 import traitform_store as ts
+from tests._producer_fixtures import label_image, register_dataset_at
 from traitform_annotation.state import Annotation, BBox
 from traitform_mcp.dataset_layout import (
     UNDATED_BUCKET,
@@ -16,7 +17,6 @@ from traitform_mcp.dataset_layout import (
     label_key,
     parse_image_path,
 )
-from tests._producer_fixtures import label_image, register_dataset_at
 
 
 def test_parse_image_path_date_nested() -> None:
@@ -199,9 +199,12 @@ def test_buckets_under_lists_every_published_bucket_and_nothing_else(
     its document in the image tree and in no capture, records its root's dataset and no date.
     """
     pytest.importorskip("torch")
-    from traitform_mcp.buckets import buckets_under
-    from traitform_mcp.dataset_layout import bucket_key, require_dataset_identity
     from tests._chain_fixtures import predicted, published
+    from traitform_mcp.buckets import buckets_under
+    from traitform_mcp.dataset_layout import (
+        bucket_key,
+        require_dataset_identity,
+    )
 
     root = tmp_path
     for name in ("modelA/2026-03-02", "modelB", "modelC/2026-03-02"):

@@ -14,7 +14,6 @@ from typing import TYPE_CHECKING, Any, cast
 
 import pytest
 
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from tests._chain_fixtures import (
     BESPOKE_MODELS,
     BUILT_DETECTOR,
@@ -29,6 +28,7 @@ from tests._training_values import (
     drawn_split,
     sweep_space,
 )
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -41,7 +41,10 @@ if TYPE_CHECKING:
     from traitform_mcp.pipelines.data.split_construction import Partition
     from traitform_mcp.pipelines.derivations import Region
     from traitform_mcp.pipelines.execution import Execution, Pass
-    from traitform_mcp.pipelines.inference.passes import DetectionPass, HeadPass
+    from traitform_mcp.pipelines.inference.passes import (
+        DetectionPass,
+        HeadPass,
+    )
     from traitform_mcp.pipelines.schemas import ModelDims
     from traitform_mcp.subject_registry import SubjectRegistry
 
@@ -90,8 +93,8 @@ def detection_images(
     ``polygons``, carrying ``values`` as its attributes. ``registry``, when given, first
     replaces ``where``'s subject registry. Returns ``{"images_dir": ...}``.
     """
-    from traitform_annotation.state import Annotation, BBox, Polygon
     from tests._producer_fixtures import registry_over, seed_labeled_images
+    from traitform_annotation.state import Annotation, BBox, Polygon
 
     if registry is not None:
         registry_over(where, registry)
@@ -302,7 +305,9 @@ def finished_run(
     """
     from traitform_mcp import experiments
     from traitform_mcp.pipelines.model_contract import DETECTOR_TASKS
-    from traitform_mcp.pipelines.training.subprocess_worker import run_directory
+    from traitform_mcp.pipelines.training.subprocess_worker import (
+        run_directory,
+    )
 
     run_id = experiment_id or experiments.mint_experiment_id()
     model_source = model_source or dict(BUILT_DETECTOR)
@@ -391,7 +396,9 @@ def worker_run(
     :func:`opened_run` opens it and ``subprocess_worker.run_directory`` runs it: its loaders
     built from its record, its body run, its final status written. Returns the run directory.
     """
-    from traitform_mcp.pipelines.training.subprocess_worker import run_directory
+    from traitform_mcp.pipelines.training.subprocess_worker import (
+        run_directory,
+    )
 
     run_dir = opened_run(root, config, experiment_id=experiment_id)
     run_directory(run_dir)
@@ -484,7 +491,9 @@ def scored_tensors(
     from traitform_mcp.experiments import observe_run
     from traitform_mcp.model_registry import load_registered_checkpoint
     from traitform_mcp.pipelines.data.label_queries import admit
-    from traitform_mcp.pipelines.data.split_construction import predictor_dataset
+    from traitform_mcp.pipelines.data.split_construction import (
+        predictor_dataset,
+    )
     from traitform_mcp.pipelines.eval_output import PREDICTION_KEY, prediction
     from traitform_mcp.pipelines.execution import Stated, prepare
     from traitform_mcp.pipelines.training.collation import task_collate
@@ -587,8 +596,10 @@ def secondary_checkpoint(project_root: Path, **config: object) -> str:
     (``TrainContext.save_checkpoint``) under :data:`~tests.bespoke_models.SECOND_CHECKPOINT_TAG`,
     beside the deliverable its completion registered.
     """
-    from traitform_mcp.pipelines.training.generic_trainer import checkpoint_path
     from tests.bespoke_models import SECOND_CHECKPOINT_TAG
+    from traitform_mcp.pipelines.training.generic_trainer import (
+        checkpoint_path,
+    )
 
     run_dir = finished_run(
         project_root, training_source=SAVE_A_SECOND_CHECKPOINT, **config

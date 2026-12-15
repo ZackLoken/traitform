@@ -40,7 +40,9 @@ from traitform_mcp.pipelines.delivery_events_schema import (
     Shipped,
 )
 from traitform_mcp.pipelines.postprocessing import phenology, plant_mapping
-from traitform_mcp.pipelines.postprocessing.segment_attribution import PositionError
+from traitform_mcp.pipelines.postprocessing.segment_attribution import (
+    PositionError,
+)
 from traitform_mcp.pipelines.schemas import TraitRevisionRef
 from traitform_mcp.tools.model_tools import RegisteredModels
 from traitform_mcp.traits import TraitRevision
@@ -65,7 +67,10 @@ def _evidence_roots(root: Path) -> list[Path]:
 
     A registry that will not decode answers 400.
     """
-    from traitform_mcp.tools.project_tools import dataset_entry_path, read_datasets
+    from traitform_mcp.tools.project_tools import (
+        dataset_entry_path,
+        read_datasets,
+    )
     from traitform_store import DecodeError
 
     try:

@@ -492,7 +492,9 @@ export function CanvasStage(props: CanvasStageProps) {
               It is larger than the server serves in one read, so a reduced-resolution copy is being
               built. This runs once per image; it opens normally afterwards.
             </p>
-            <p className="mt-2 font-mono text-traitform-muted">{writtenLabel(overview.bytesWritten)}</p>
+            <p className="mt-2 font-mono text-traitform-muted">
+              {writtenLabel(overview.bytesWritten)}
+            </p>
           </div>
         </div>
       )}

@@ -38,8 +38,12 @@ export class ErrorBoundary extends Component<Props, State> {
       return (
         <div className="flex-1 flex items-center justify-center bg-traitform-canvas p-6">
           <div className="max-w-lg rounded-lg border border-traitform-fp/40 bg-traitform-panel px-5 py-4">
-            <p className="text-sm font-semibold traitform-problem">Something went wrong in this view</p>
-            <p className="mt-1 text-xs text-traitform-muted break-words">{this.state.error.message}</p>
+            <p className="text-sm font-semibold traitform-problem">
+              Something went wrong in this view
+            </p>
+            <p className="mt-1 text-xs text-traitform-muted break-words">
+              {this.state.error.message}
+            </p>
             <button
               className="traitform-btn mt-3 text-[13px]"
               onClick={() => this.setState({ error: null })}

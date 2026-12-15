@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from tests._producer_fixtures import register_dataset_at, write_image
+from tests._training_values import RATIONALE
 from traitform_mcp.dataset_layout import image_dir
 from traitform_mcp.pipelines.execution import Stated
 from traitform_web.jobstore import (
@@ -17,8 +19,6 @@ from traitform_web.jobstore import (
     ProjectJob,
     Running,
 )
-from tests._producer_fixtures import register_dataset_at, write_image
-from tests._training_values import RATIONALE
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -174,12 +174,12 @@ def test_inference_cancel_endpoint_and_worker(
     monkeypatch.chdir(tmp_path)
     from fastapi import HTTPException
 
-    from traitform_web.routes._body_common import PersonPayload
-    from traitform_web.routes.inference import _registry, _worker, cancel_job
     from tests._audit_fixtures import audit_rows
     from tests._mapping_fixtures import CROP
     from tests._verified_checkpoint_fixtures import project_checkpoint
     from tests._web_fixtures import inference_job
+    from traitform_web.routes._body_common import PersonPayload
+    from traitform_web.routes.inference import _registry, _worker, cancel_job
 
     images_dir = image_dir(tmp_path, "2026-01-01")
     write_image(images_dir / "img.jpg", (16, 16))
@@ -222,6 +222,7 @@ def test_inference_cancel_reaches_a_job_launched_for_a_previously_open_project(
     """
     from fastapi import HTTPException
 
+    from tests._web_fixtures import inference_job, open_new_project
     from traitform_web.routes._body_common import PersonPayload
     from traitform_web.routes.inference import (
         _get,
@@ -229,7 +230,6 @@ def test_inference_cancel_reaches_a_job_launched_for_a_previously_open_project(
         cancel_job,
         list_jobs,
     )
-    from tests._web_fixtures import inference_job, open_new_project
 
     job = inference_job(
         image_dir(tmp_path / "ds", "2026-01-01"),
@@ -269,7 +269,6 @@ def test_priority_queue_by_id_reaches_a_job_launched_for_a_previously_open_proje
     """
     from fastapi import HTTPException
 
-    from traitform_web.routes.annotate import _pq_registry, get_priority_queue_job
     from tests._verified_checkpoint_fixtures import registered_checkpoint
     from tests._web_fixtures import open_new_project
     from tests.test_review_priority_queue import (
@@ -277,6 +276,10 @@ def test_priority_queue_by_id_reaches_a_job_launched_for_a_previously_open_proje
         ended,
         select,
         stub_scorer,
+    )
+    from traitform_web.routes.annotate import (
+        _pq_registry,
+        get_priority_queue_job,
     )
 
     ckpt = registered_checkpoint(opened_project)

@@ -18,7 +18,9 @@ from traitform_mcp.pipelines.postprocessing.plant_mapping import (
     PlantRegistryReference,
     UnattributedSegmentSource,
 )
-from traitform_mcp.pipelines.postprocessing.segment_attribution import PositionError
+from traitform_mcp.pipelines.postprocessing.segment_attribution import (
+    PositionError,
+)
 from traitform_mcp.pipelines.raster_source import RasterIdentity
 from traitform_mcp.pipelines.schemas import TraitRevisionRef
 

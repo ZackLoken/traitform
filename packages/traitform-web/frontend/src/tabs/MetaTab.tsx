@@ -32,7 +32,9 @@ const MARKDOWN_COMPONENTS: Components = {
   li: ({ children }) => <li className="my-0.5">{children}</li>,
   strong: ({ children }) => <strong className="font-semibold text-traitform-fg">{children}</strong>,
   em: ({ children }) => <em className="italic text-traitform-muted">{children}</em>,
-  code: ({ children }) => <code className="font-mono text-[12px] text-traitform-fg">{children}</code>,
+  code: ({ children }) => (
+    <code className="font-mono text-[12px] text-traitform-fg">{children}</code>
+  ),
   pre: ({ children }) => (
     <pre className="text-[12px] leading-4 overflow-auto my-1 whitespace-pre-wrap">{children}</pre>
   ),
@@ -43,7 +45,12 @@ const MARKDOWN_COMPONENTS: Components = {
   ),
   hr: () => <hr className="my-2 border-traitform-border" />,
   a: ({ href, children }) => (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="text-traitform-accent underline">
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-traitform-accent underline"
+    >
       {children}
     </a>
   ),
@@ -150,7 +157,9 @@ export function MetaTab() {
                   className="border-t border-traitform-border pt-2 first:border-t-0 first:pt-0"
                 >
                   <div className="flex items-center gap-2 text-traitform-muted">
-                    <span className="traitform-badge bg-traitform-border/60 text-traitform-fg">{category}</span>
+                    <span className="traitform-badge bg-traitform-border/60 text-traitform-fg">
+                      {category}
+                    </span>
                     <span className="font-mono">{stated}</span>
                   </div>
                   <div className="mt-1 whitespace-pre-wrap">{text}</div>

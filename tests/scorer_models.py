@@ -238,9 +238,11 @@ def predictor_over(
     The run is ``finished_run``'s under ``tmp_path``, over ``data`` when given (a semantic
     segmentation run names its masks there) and its own frames otherwise.
     """
-    from traitform_mcp.model_registry import load_registered_checkpoint
-    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
     from tests._verified_checkpoint_fixtures import registered_checkpoint
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.inference.generic_predictor import (
+        GenericPredictor,
+    )
 
     path = registered_checkpoint(
         tmp_path, model_source=model_source, data=data

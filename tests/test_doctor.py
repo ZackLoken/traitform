@@ -7,15 +7,6 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from traitform_annotation import json_io
-from traitform_annotation.state import Annotation, BBox
-from traitform_annotation.verdicts import encode_verdict
-from traitform_mcp import traits
-from traitform_mcp.dataset_layout import image_dir
-from traitform_mcp.model_registry import ModelRegistry
-from traitform_mcp.server import binding_for
-from traitform_mcp.subject_registry import Subject, SubjectRegistry
-from traitform_mcp.tools import doctor_tools as doctor
 from tests import _trait_fixtures as fx
 from tests._audit_fixtures import audit_rows
 from tests._producer_fixtures import (
@@ -27,6 +18,15 @@ from tests._producer_fixtures import (
     write_image,
 )
 from tests._web_fixtures import new_project
+from traitform_annotation import json_io
+from traitform_annotation.state import Annotation, BBox
+from traitform_annotation.verdicts import encode_verdict
+from traitform_mcp import traits
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.model_registry import ModelRegistry
+from traitform_mcp.server import binding_for
+from traitform_mcp.subject_registry import Subject, SubjectRegistry
+from traitform_mcp.tools import doctor_tools as doctor
 
 if TYPE_CHECKING:
     from traitform_annotation.json_io import LabelDocument
@@ -563,12 +563,12 @@ def _published_bucket(
     holds one ``bud`` box per image, its documents encoded as the proposal door encodes them.
     Returns the images.
     """
+    from tests._mapping_fixtures import CROP
+    from tests._producer_fixtures import dataset_registered
     from traitform_mcp.buckets import Document, publish
     from traitform_mcp.dataset_layout import source_root
     from traitform_mcp.pipelines.data.selection import ClassScope
     from traitform_mcp.pipelines.execution import NoPass
-    from tests._mapping_fixtures import CROP
-    from tests._producer_fixtures import dataset_registered
 
     images = [write_image(images_dir / f"{s}.JPG", (32, 32)) for s in stems]
     box = Annotation(
@@ -748,17 +748,19 @@ def test_a_registry_that_will_not_read_hides_no_bucket_that_will_not(
     A readable bucket published from a registered checkpoint sits beside the damaged one, and no
     registry entry is read, so none of its digests is reported unnamed by the registry.
     """
+    from tests._record_damage_fixtures import UNDECODABLE, damage_record
     from traitform_mcp.model_registry import (
         load_registered_checkpoint,
         registry_index_key,
     )
-    from tests._record_damage_fixtures import UNDECODABLE, damage_record
 
     root, images = _layout_project(tmp_path, "2026-03-04")
     damaged = _reviewed_bucket(root, images, ("IMG_P",))
     _replace_documents(root, damaged, "not a mapping")
     checkpoint = _register_checkpoint(
-        root, "orchard_detector_v2", root / ".traitform" / "models" / "orchard.pt"
+        root,
+        "orchard_detector_v2",
+        root / ".traitform" / "models" / "orchard.pt",
     )
     _published_bucket(
         root,
@@ -783,8 +785,8 @@ def test_doctor_errors_on_a_project_whose_record_does_not_decode(
     tmp_path: Path,
 ) -> None:
     """A project record that stops decoding after the server started is an error finding."""
-    from traitform_mcp.project_record import project_record_key
     from tests._record_damage_fixtures import UNDECODABLE, damage_record
+    from traitform_mcp.project_record import project_record_key
 
     root, _images = _layout_project(tmp_path, "2026-03-04")
     bound = binding_for(root)

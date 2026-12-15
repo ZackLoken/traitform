@@ -21,8 +21,13 @@ if TYPE_CHECKING:
     from traitform_mcp.model_registry import VerifiedCheckpoint
     from traitform_mcp.pipelines.data.selection import ClassScope
     from traitform_mcp.pipelines.derivations import Region
-    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
-    from traitform_mcp.pipelines.inference.passes import DetectionPass, HeadPass
+    from traitform_mcp.pipelines.inference.generic_predictor import (
+        GenericPredictor,
+    )
+    from traitform_mcp.pipelines.inference.passes import (
+        DetectionPass,
+        HeadPass,
+    )
     from traitform_mcp.pipelines.slicing import TileGeometry
 
 logger = logging.getLogger(__name__)
@@ -340,7 +345,9 @@ def prepare(
     import sahi
 
     from traitform_mcp.pipelines.image_utils import list_logical_images
-    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
+    from traitform_mcp.pipelines.inference.generic_predictor import (
+        GenericPredictor,
+    )
     from traitform_mcp.pipelines.slicing import (
         TileEdgeContradictionError,
         resolve_tile_geometry,

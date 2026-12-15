@@ -1178,7 +1178,9 @@ def load_registry(project: Path | str, name: str) -> PlantRegistry:
     refuses (:class:`PlantRegistryNotFoundError`) naming it; a record that does not validate as
     :class:`PlantRegistry` raises ``traitform_store.ReadRefusedError`` naming it and each field.
     """
-    record = traitform_store.read(plant_registry_key(project, name), default=None)
+    record = traitform_store.read(
+        plant_registry_key(project, name), default=None
+    )
     if record is None:
         raise PlantRegistryNotFoundError(
             f"plant registry not found: {name!r} under {project}; register it with "
@@ -1639,7 +1641,10 @@ def build_mapping(
     :func:`ungeoreferenced_capture_message` (naming any capture PIL could not open before the
     position clause) when every capture that was read carries no position this door reads.
     """
-    from traitform_mcp.dataset_layout import image_root, require_listed_captures
+    from traitform_mcp.dataset_layout import (
+        image_root,
+        require_listed_captures,
+    )
     from traitform_mcp.pipelines.image_utils import (
         list_logical_images,
         scan_captures,
@@ -1733,7 +1738,8 @@ def plant_mapping_names(project: Path | str) -> list[str]:
     """
     root = str(project_state_dir(project))
     names = (
-        key.parts[-1] for key in traitform_store.keys(PLANT_MAPPING_STORE, root)
+        key.parts[-1]
+        for key in traitform_store.keys(PLANT_MAPPING_STORE, root)
     )
     return sorted(name for name in names if NAME_SEGMENT.fullmatch(name))
 
@@ -2066,7 +2072,9 @@ def resolved_mapping_key_for_citation(
     the archive name a superseding rebuild moved it to (:func:`archived_mapping_name`) when that
     key holds a stored record, or ``None`` when neither does.
     """
-    current = traitform_store.read(plant_mapping_key(project, name), default=None)
+    current = traitform_store.read(
+        plant_mapping_key(project, name), default=None
+    )
     if current is not None and record_digest(current) == record_sha256:
         return name
     archived_name = archived_mapping_name(name, record_sha256)

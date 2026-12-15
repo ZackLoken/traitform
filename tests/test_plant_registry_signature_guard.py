@@ -6,7 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from traitform_mcp.tools.orthomosaic_tools import deliver_orthomosaic_plant_counts
+from traitform_mcp.tools.orthomosaic_tools import (
+    deliver_orthomosaic_plant_counts,
+)
 from traitform_mcp.tools.phenology_tools import build_plant_mapping
 
 

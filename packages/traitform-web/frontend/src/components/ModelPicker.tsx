@@ -72,7 +72,8 @@ export function ModelPicker({
           ))}
         </select>
       ) : (
-        !error && projectRoot && <p className="text-traitform-muted mb-3">No model is registered.</p>
+        !error &&
+        projectRoot && <p className="text-traitform-muted mb-3">No model is registered.</p>
       )}
     </>
   );

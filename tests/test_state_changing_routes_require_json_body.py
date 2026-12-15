@@ -12,9 +12,9 @@ from typing import TYPE_CHECKING
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
+from tests._route_walk import state_changing_routes
 from traitform_web.app import app
 from traitform_web.routes.training import forward_to_board
-from tests._route_walk import state_changing_routes
 
 if TYPE_CHECKING:
     from pathlib import Path

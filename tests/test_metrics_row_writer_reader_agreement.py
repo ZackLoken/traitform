@@ -101,13 +101,13 @@ def test_stream_drains_a_row_that_lands_between_the_read_and_the_terminal_check(
     browser ahead of the status frame that ends the stream: the run ends between the stream's
     read and its next observation.
     """
+    from tests._chain_fixtures import SAVE_BUILT_WEIGHTS
     from traitform_mcp import experiments
     from traitform_mcp.pipelines.training.envelope import (
         TrainContext,
         run_training_envelope,
     )
     from traitform_mcp.pipelines.training.run_registry import observed_run
-    from tests._chain_fixtures import SAVE_BUILT_WEIGHTS
 
     run_id = "exp-023-walnut-shell-det"
     run_dir = opened_run(

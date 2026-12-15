@@ -975,7 +975,10 @@ def _overview_worker(job: OverviewJob) -> None:
     that stops the build is a failure. A raster GDAL cannot open at all answers that there is no
     pyramid.
     """
-    from traitform_mcp.pipelines.overviews import build_overviews, overview_dims
+    from traitform_mcp.pipelines.overviews import (
+        build_overviews,
+        overview_dims,
+    )
 
     def record(written: int) -> None:
         job.bytes_written = written

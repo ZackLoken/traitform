@@ -25,19 +25,6 @@ from typing import TYPE_CHECKING
 import pytest
 
 import traitform_store as ts
-from traitform_annotation import verdicts
-from traitform_mcp import delivery, traits
-from traitform_store.file_backend import (
-    _DATABASE_SIDECARS,
-    DATABASE_FILENAME,
-    DEFAULT_LOCK_TIMEOUT_S,
-    database_file,
-    path_lock,
-)
-from traitform_store.sqlite_backend import (
-    SqliteBackend,
-    open_verified,
-)
 from tests._busy_store_fixtures import (
     GAVE_UP_WITHIN_S,
     SHORT_WAIT_S,
@@ -61,6 +48,19 @@ from tests._store_worker import (
     blob_path,
     make_backend,
     wait_for,
+)
+from traitform_annotation import verdicts
+from traitform_mcp import delivery, traits
+from traitform_store.file_backend import (
+    _DATABASE_SIDECARS,
+    DATABASE_FILENAME,
+    DEFAULT_LOCK_TIMEOUT_S,
+    database_file,
+    path_lock,
+)
+from traitform_store.sqlite_backend import (
+    SqliteBackend,
+    open_verified,
 )
 
 if TYPE_CHECKING:
@@ -2249,10 +2249,10 @@ def test_diagnosing_a_rollback_journal_database_changes_and_locks_nothing(
     takes no transition lock, leaves the file's bytes and its journal mode as they were, and
     leaves no ``-wal`` or ``-shm`` beside it.
     """
-    from traitform_mcp.server import binding_for
-    from traitform_store import sqlite_backend
     from tests._producer_fixtures import label_image, write_image
     from tests.test_doctor import _answered, _layout_project, _messages
+    from traitform_mcp.server import binding_for
+    from traitform_store import sqlite_backend
 
     date = "2026-03-04"
     root, images = _layout_project(tmp_path, date)

@@ -11,7 +11,10 @@ if TYPE_CHECKING:
     from traitform_annotation.state import BBox, Polygon
     from traitform_mcp.delivery import PerImageCountsDelivered
     from traitform_mcp.pipelines.data.selection import ClassScope
-    from traitform_mcp.pipelines.inference.passes import DetectionPass, HeadPass
+    from traitform_mcp.pipelines.inference.passes import (
+        DetectionPass,
+        HeadPass,
+    )
 
 logger = logging.getLogger(__name__)
 

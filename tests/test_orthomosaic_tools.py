@@ -14,7 +14,6 @@ import numpy as np
 import pytest
 import tifffile
 
-from traitform_mcp.pipelines.execution import Stated
 from tests import _trait_fixtures as fx
 from tests._mapping_fixtures import (
     COUNT_CROP,
@@ -25,6 +24,7 @@ from tests._mapping_fixtures import (
 )
 from tests._producer_fixtures import register_dataset_at
 from tests._verified_checkpoint_fixtures import SAMPLE_CROSS_TILE_NMS
+from traitform_mcp.pipelines.execution import Stated
 
 if TYPE_CHECKING:
     from traitform_mcp.buckets import Bucket
@@ -239,11 +239,13 @@ def _deliver(
     The answer is what was delivered as its tool answers it; a refusal answers
     ``{"error": ...}``.
     """
+    from tests._chain_fixtures import acknowledged
     from traitform_mcp.delivery import DeliveryRefusedError
     from traitform_mcp.operationalization import OperationalizationRefusedError
-    from traitform_mcp.pipelines.postprocessing.plant_mapping import load_registry
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        load_registry,
+    )
     from traitform_mcp.tools.orthomosaic_tools import orthomosaic_plant_counts
-    from tests._chain_fixtures import acknowledged
 
     try:
         return acknowledged(
@@ -433,12 +435,12 @@ def test_a_raster_pass_over_a_band_member_answers_the_resolvers_sentence(
     A raster in the same capture whose bytes no reader decodes still answers that its content
     identity could not be computed; neither publishes.
     """
-    from traitform_mcp.pipelines.image_utils import resolve_image_path
-    from traitform_mcp.tools.inference_tools import run_inference
     from tests._producer_fixtures import (
         refusal_sentence,
         write_grouped_capture,
     )
+    from traitform_mcp.pipelines.image_utils import resolve_image_path
+    from traitform_mcp.tools.inference_tools import run_inference
 
     raster_path = _raster(tmp_path)
     _write_geo_raster(raster_path)
@@ -889,8 +891,8 @@ def _write_canopy_document(
 
     Each rectangle is a ``subject`` polygon created by ``user:breeder``.
     """
-    from traitform_annotation.state import Annotation, Polygon
     from tests._producer_fixtures import label_image
+    from traitform_annotation.state import Annotation, Polygon
 
     anns = [
         Annotation(

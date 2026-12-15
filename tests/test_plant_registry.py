@@ -11,17 +11,17 @@ from pathlib import Path
 import pytest
 
 import traitform_store as ts
-from traitform_mcp.pipelines.postprocessing import plant_mapping
-from traitform_mcp.tools.phenology_tools import (
-    build_plant_mapping,
-    register_plant_registry,
-)
 from tests._mapping_fixtures import PLANTS, write_plant_csv
 from tests.test_plant_mapping_binding import (
     POPULATION,
     _dataset,
     _init,
     _write_scene,
+)
+from traitform_mcp.pipelines.postprocessing import plant_mapping
+from traitform_mcp.tools.phenology_tools import (
+    build_plant_mapping,
+    register_plant_registry,
 )
 
 _NO_PLANT_SENTENCE = (
@@ -517,7 +517,9 @@ def test_the_happy_path_through_the_platforms_own_producers_refuses_at_the_class
     With the scene's buckets unassessed, the delivery's error says no assessment answers and does
     not name the registry.
     """
-    from traitform_mcp.tools.phenology_tools import deliver_phenology_milestones
+    from traitform_mcp.tools.phenology_tools import (
+        deliver_phenology_milestones,
+    )
 
     registry_name, preds_by_date = _deliver_scene(tmp_path, monkeypatch)
     out_csv = tmp_path / "out.csv"
@@ -546,7 +548,9 @@ def test_a_deleted_registry_refuses_at_delivery_naming_the_registry_and_the_mapp
 
     The refusal names the registry and the mapping, and no CSV is written.
     """
-    from traitform_mcp.tools.phenology_tools import deliver_phenology_milestones
+    from traitform_mcp.tools.phenology_tools import (
+        deliver_phenology_milestones,
+    )
 
     registry_name, preds_by_date = _deliver_scene(tmp_path, monkeypatch)
     key = plant_mapping.plant_registry_key(tmp_path, registry_name)
@@ -579,7 +583,9 @@ def test_a_registry_digest_mismatch_refuses_at_delivery(
     Such a registry (a hand-edited or store-corrupted record) refuses naming itself, and no CSV is
     written.
     """
-    from traitform_mcp.tools.phenology_tools import deliver_phenology_milestones
+    from traitform_mcp.tools.phenology_tools import (
+        deliver_phenology_milestones,
+    )
 
     registry_name, preds_by_date = _deliver_scene(tmp_path, monkeypatch)
     key = plant_mapping.plant_registry_key(tmp_path, registry_name)

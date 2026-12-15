@@ -224,7 +224,8 @@ def main() -> None:
     harness = _Harness(Path(memory)) if memory else None
     print("FAKE_TERMINAL_READY", flush=True)
     print(
-        f"[session:{os.environ.get('TRAITFORM_TERMINAL_SESSION', '')}]", flush=True
+        f"[session:{os.environ.get('TRAITFORM_TERMINAL_SESSION', '')}]",
+        flush=True,
     )
     paste_after = os.environ.get("FAKE_TERMINAL_PASTE_AFTER_S")
     if paste_after is not None:

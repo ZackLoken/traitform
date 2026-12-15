@@ -212,7 +212,9 @@ def test_the_trait_authored_agreement_floor_is_the_floor_applied() -> None:
 
 
 def _qwk(num_ranks: int) -> Callable[[Tensor, Tensor], float | None]:
-    from traitform_mcp.pipelines.training.evaluation import quadratic_weighted_kappa
+    from traitform_mcp.pipelines.training.evaluation import (
+        quadratic_weighted_kappa,
+    )
 
     return lambda pred, gt: quadratic_weighted_kappa(pred, gt, num_ranks)
 

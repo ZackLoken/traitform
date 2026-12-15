@@ -65,10 +65,10 @@ def test_build_dataset_grayscale_yields_one_channel(tmp_path: Path) -> None:
 
 def test_grayscale_classification_end_to_end(tmp_path: Path) -> None:
     pytest.importorskip("torchvision")
-    from traitform_mcp.pipelines.training.generic_trainer import train
     from tests._chain_fixtures import training_config
     from tests._training_values import drawn_split, evaluation_block
     from tests.tiny_trainer_fixtures import run_context
+    from traitform_mcp.pipelines.training.generic_trainer import train
 
     images_dir, labels = write_regression_dataset(
         tmp_path / "ds",

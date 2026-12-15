@@ -17,20 +17,6 @@ from typing import TYPE_CHECKING
 import pytest
 
 import traitform_store as ts
-from traitform_mcp.dataset_layout import image_dir
-from traitform_mcp.pipelines.postprocessing import plant_mapping
-from traitform_mcp.pipelines.postprocessing.plant_mapping import (
-    Assignment,
-    MappingBuild,
-    PlantRegistry,
-    PlantRegistryReference,
-    RegistryCsv,
-    StatedRadius,
-)
-from traitform_mcp.tools.phenology_tools import (
-    build_plant_mapping,
-    deliver_phenology_milestones,
-)
 from tests._image_fixtures import write_geo_image as _write_geo_image
 from tests._mapping_fixtures import (
     PHOTO_POSITION_ERROR_M,
@@ -48,6 +34,20 @@ from tests.test_plant_mapping_binding import (
     _write_scene,
 )
 from tests.test_second_trait_acceptance import _seed_currant_bloom_trait
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.pipelines.postprocessing import plant_mapping
+from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+    Assignment,
+    MappingBuild,
+    PlantRegistry,
+    PlantRegistryReference,
+    RegistryCsv,
+    StatedRadius,
+)
+from traitform_mcp.tools.phenology_tools import (
+    build_plant_mapping,
+    deliver_phenology_milestones,
+)
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient

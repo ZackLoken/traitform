@@ -18,12 +18,12 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
+from tests._producer_fixtures import dataset_over  # noqa: E402
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from traitform_mcp.pipelines import raster_source
 from traitform_mcp.pipelines.data import datasets as datasets_module
 from traitform_mcp.pipelines.data.datasets import TiledDetectionDataset
 from traitform_mcp.pipelines.image_utils import load_image, pil_to_tensor
-from tests._producer_fixtures import dataset_over  # noqa: E402
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
@@ -31,7 +31,11 @@ if TYPE_CHECKING:
 
     from rasterio.io import DatasetReader
 
-    from traitform_mcp.pipelines.raster_source import GdalSource, ReadSpec, Rect
+    from traitform_mcp.pipelines.raster_source import (
+        GdalSource,
+        ReadSpec,
+        Rect,
+    )
 
     class _ReadRegionKeywords(TypedDict, total=False):
         """The keywords ``GdalSource.read_region`` takes beside its rect."""
@@ -63,8 +67,8 @@ def _distinctive(
 
 
 def _write_labels(image: Path, size_wh: tuple[int, int]) -> None:
-    from traitform_annotation.state import Annotation, BBox
     from tests._producer_fixtures import label_image
+    from traitform_annotation.state import Annotation, BBox
 
     w, h = size_wh
     box = BBox(0.3 * w, 0.3 * h, 0.5 * w, 0.5 * h)

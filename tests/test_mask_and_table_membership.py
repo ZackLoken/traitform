@@ -26,14 +26,6 @@ pytest.importorskip("torch")
 
 from PIL import Image  # noqa: E402
 
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir  # noqa: E402
-from traitform_mcp.pipelines.data.selection import ClassScope, read_selection  # noqa: E402
-from traitform_mcp.pipelines.data.split_construction import (  # noqa: E402
-    Partition,
-    auto_train_val,
-)
-from traitform_mcp.pipelines.schemas import DataSpec  # noqa: E402
-from traitform_mcp.tools.data_tools import draw_splits  # noqa: E402
 from tests._chain_fixtures import training_config  # noqa: E402
 from tests._producer_fixtures import (  # noqa: E402
     painted_frame,
@@ -42,6 +34,14 @@ from tests._producer_fixtures import (  # noqa: E402
 )
 from tests._training_values import IOU_THRESHOLD, drawn_split  # noqa: E402
 from tests._verified_checkpoint_fixtures import partition_side, unbuilt_source  # noqa: E402
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir  # noqa: E402
+from traitform_mcp.pipelines.data.selection import ClassScope, read_selection  # noqa: E402
+from traitform_mcp.pipelines.data.split_construction import (  # noqa: E402
+    Partition,
+    auto_train_val,
+)
+from traitform_mcp.pipelines.schemas import DataSpec  # noqa: E402
+from traitform_mcp.tools.data_tools import draw_splits  # noqa: E402
 
 
 def _train_val(
@@ -69,11 +69,11 @@ def _resolved(
     says it resolved, and the train and val datasets the child's own context producer builds its
     loaders from out of that record.
     """
+    from tests._verified_checkpoint_fixtures import opened_run
     from traitform_mcp.experiments import observe, run_resolution
     from traitform_mcp.pipelines.training.subprocess_worker import (
         prepare_run_context,
     )
-    from tests._verified_checkpoint_fixtures import opened_run
 
     run_dir = opened_run(
         project,
@@ -230,8 +230,8 @@ def _document_dataset(
     directory, ``None`` for the ground-truth place, the images by stem and an empty mapping,
     since it writes no mask.
     """
-    from traitform_annotation.state import Annotation, BBox
     from tests._producer_fixtures import label_image
+    from traitform_annotation.state import Annotation, BBox
 
     images_dir = image_dir(root, UNDATED_BUCKET)
     images = _stem_images(images_dir)
@@ -337,7 +337,10 @@ def test_a_directory_named_like_a_mask_is_admitted_by_neither_read_of_it(
     A directory named ``a.1.png`` among the masks is not admitted, and the samples that are
     admitted pass re-admission.
     """
-    from traitform_mcp.pipelines.data.label_queries import admit, readmitted_samples
+    from traitform_mcp.pipelines.data.label_queries import (
+        admit,
+        readmitted_samples,
+    )
 
     images_dir, masks_dir = (
         image_dir(tmp_path, UNDATED_BUCKET),
@@ -781,9 +784,9 @@ def test_a_runs_metrics_are_reported_over_the_class_space_it_trains_in(
     import torch
     from torch.utils.data import DataLoader
 
+    from tests import bespoke_models
     from traitform_mcp.pipelines.training.collation import task_collate
     from traitform_mcp.pipelines.training.evaluation import evaluate
-    from tests import bespoke_models
 
     images_dir, masks_dir, masks = _three_class_masks(tmp_path / "ds")
     data = DataSpec.model_validate(
@@ -842,9 +845,9 @@ def test_the_place_and_the_record_read_one_ground_truth_shape(
     A table, a directory of masks, and no place at all for label documents each read as the
     shape of a sample's recorded ground truth there.
     """
+    from tests._producer_fixtures import image_label_key
     from traitform_mcp.pipelines.data.label_queries import ground_truth_shape
     from traitform_mcp.pipelines.data.selection import shape_of
-    from tests._producer_fixtures import image_label_key
 
     root = tmp_path / "ds"
     _images_dir, masks_dir, images, masks = _mask_dataset(root)
@@ -952,13 +955,13 @@ def test_a_document_run_and_a_mask_run_record_the_same_images_the_same_way(
     ``<stem>.png`` mask each, at one seed. The two partitions carry the same keys, sides, groups
     and sources, and each records the ground truth and source its loaders served.
     """
-    from traitform_annotation.state import Annotation, BBox
     from tests._producer_fixtures import (
         image_label_key,
         label_image,
         registry_of,
         registry_over,
     )
+    from traitform_annotation.state import Annotation, BBox
 
     root = tmp_path / "ds"
     images_dir, masks_dir, images, _masks = _mask_dataset(root)

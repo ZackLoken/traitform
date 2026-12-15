@@ -110,13 +110,13 @@ def _reference_frames(project: Path, images_dir: Path) -> None:
     its labels over nothing the ones after; a frame with no label is marked complete for the
     subject, as a person confirms a frame holds none.
     """
-    from traitform_annotation.state import Annotation, BBox
     from tests._producer_fixtures import (
         BRIGHT,
         label_image,
         mark_complete,
         painted_frame,
     )
+    from traitform_annotation.state import Annotation, BBox
 
     for i, (stem, (both, unlabeled, unpainted)) in enumerate(
         {**CALIBRATION, **HOLDOUT}.items()
@@ -148,11 +148,11 @@ def _trained(project: Path) -> tuple[str, Path]:
     Returns the checkpoint's path and the selection's. No reference frame is in the draw the
     detector was trained on.
     """
+    from tests._verified_checkpoint_fixtures import worker_run
+    from tests.test_assessment_guards import _resided
     from traitform_mcp.experiments import observe
     from traitform_mcp.pipelines.data.selection import read_selection
     from traitform_mcp.tools.data_tools import draw_splits
-    from tests._verified_checkpoint_fixtures import worker_run
-    from tests.test_assessment_guards import _resided
 
     root = project / "ds"
     images_dir = synthetic_capture(project, root)
@@ -191,8 +191,8 @@ def _trained(project: Path) -> tuple[str, Path]:
 def test_a_count_assessment_records_the_figures_and_verdict_worked_by_hand(
     tmp_path: Path,
 ) -> None:
-    from traitform_mcp.tools.calibration_tools import assess_checkpoint
     from tests import _trait_fixtures as fx
+    from traitform_mcp.tools.calibration_tools import assess_checkpoint
 
     checkpoint, reference = _trained(tmp_path)
 

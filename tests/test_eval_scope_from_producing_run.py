@@ -31,14 +31,14 @@ def _two_subject_dataset(root: Path) -> Path:
 
     Each image holds 2 buds and 5 leaves, each object painted bright on its frame.
     """
-    from traitform_annotation.state import Annotation, BBox
-    from traitform_mcp.subject_registry import Subject, SubjectRegistry
     from tests._producer_fixtures import (
         BRIGHT,
         label_image,
         painted_frame,
         registry_over,
     )
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.subject_registry import Subject, SubjectRegistry
 
     images_dir = image_dir(root, UNDATED_BUCKET)
     images_dir.mkdir(parents=True, exist_ok=True)
@@ -78,14 +78,14 @@ def test_evaluating_a_run_whose_record_will_not_read_answers_an_error_naming_it(
     tmp_path: Path,
 ) -> None:
     """Evaluating by the id of a run whose ``run.json`` will not read answers an error naming it."""
-    from traitform_mcp.experiments import RUN_FILE
-    from traitform_mcp.pipelines.execution import Stated
-    from traitform_mcp.tools.training_tools import evaluate_model
     from tests._training_values import IOU_THRESHOLD
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         opened_run,
     )
+    from traitform_mcp.experiments import RUN_FILE
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_mcp.tools.training_tools import evaluate_model
 
     record = (
         opened_run(
@@ -117,14 +117,14 @@ def test_run_id_evaluation_scopes_ground_truth_to_the_runs_own_subject(
     dataset carries the recorded leaf scope, three samples, and five boxes in its first target.
     """
     import traitform_mcp.pipelines.training.eval_runners as runners
-    from traitform_mcp.pipelines.execution import Stated
-    from traitform_mcp.tools.training_tools import evaluate_model
     from tests._producer_fixtures import admit_over
     from tests._training_values import IOU_THRESHOLD
     from tests._verified_checkpoint_fixtures import (
         SAMPLE_DETECTOR_PASS,
         finished_run,
     )
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_mcp.tools.training_tools import evaluate_model
 
     images_dir = _two_subject_dataset(tmp_path / "ds")
     scope = admit_over(images_dir, subject="leaf").scope

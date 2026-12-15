@@ -11,11 +11,6 @@ from typing import TYPE_CHECKING
 
 import torch
 
-from traitform_mcp.pipelines.model_build import (
-    STATE_DICT_KEY,
-    build_from_model_source,
-)
-from traitform_mcp.pipelines.training.generic_trainer import set_seed, train
 from tests._chain_fixtures import CLASSIFIER_SOURCE, training_config
 from tests._training_values import (
     adamw_optimizer,
@@ -23,6 +18,11 @@ from tests._training_values import (
     evaluation_block,
 )
 from tests.tiny_trainer_fixtures import run_context, write_regression_dataset
+from traitform_mcp.pipelines.model_build import (
+    STATE_DICT_KEY,
+    build_from_model_source,
+)
+from traitform_mcp.pipelines.training.generic_trainer import set_seed, train
 
 if TYPE_CHECKING:
     from pathlib import Path

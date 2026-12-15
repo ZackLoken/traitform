@@ -16,10 +16,10 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-from traitform_mcp.pipelines.image_utils import load_image, pil_to_tensor
 from tests._producer_fixtures import dataset_over  # noqa: E402
 from tests._training_values import augmentation, drawn_split, tiling_block
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.pipelines.image_utils import load_image, pil_to_tensor
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -296,8 +296,8 @@ def _detection_project(
     """
     import tifffile
 
-    from traitform_annotation.state import Annotation, BBox
     from tests._producer_fixtures import label_image
+    from traitform_annotation.state import Annotation, BBox
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     images_dir.mkdir(parents=True)
@@ -493,8 +493,8 @@ def test_a_bodys_tiler_refuses_the_chain_over_uint16_frames(
     pixels, and tiles the run's uint8 training dataset.
     """
     pytest.importorskip("torch")
-    from traitform_mcp.pipelines import raster_source
     from tests.tiny_trainer_fixtures import run_context
+    from traitform_mcp.pipelines import raster_source
 
     raster_source.close_source_pool()
     try:
@@ -533,8 +533,8 @@ def test_a_dataset_built_around_the_door_refuses_the_chain_at_its_first_read(
     read, naming the frame and its 3-band uint16 pixels.
     """
     pytest.importorskip("torch")
-    from traitform_mcp.pipelines.data.datasets import DetectionDataset
     from tests._producer_fixtures import admit_over
+    from traitform_mcp.pipelines.data.datasets import DetectionDataset
 
     admitted = admit_over(
         _detection_project(tmp_path, _grid(40, 32, 3, dtype=np.uint16)),

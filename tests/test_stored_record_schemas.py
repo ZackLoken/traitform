@@ -15,8 +15,8 @@ from typing import TYPE_CHECKING
 import pytest
 from pydantic import TypeAdapter
 
-from traitform_mcp.experiments import RunRecord
 from tests import write_generated
+from traitform_mcp.experiments import RunRecord
 
 if TYPE_CHECKING:
     from pathlib import Path

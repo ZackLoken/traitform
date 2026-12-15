@@ -231,7 +231,9 @@ def register_dataset(
         dataset_identity_path,
         decode_dataset_identity_document,
     )
-    from traitform_mcp.pipelines.data.dataset_fingerprint import dataset_fingerprint
+    from traitform_mcp.pipelines.data.dataset_fingerprint import (
+        dataset_fingerprint,
+    )
     from traitform_mcp.project_record import mint_id
     from traitform_mcp.registry_paths import stored_path
     from traitform_mcp.traits import require_registered_crop
@@ -359,7 +361,9 @@ def check_dataset_identity(
 
     """
     from traitform_mcp.dataset_layout import require_dataset_identity
-    from traitform_mcp.pipelines.data.dataset_fingerprint import dataset_fingerprint
+    from traitform_mcp.pipelines.data.dataset_fingerprint import (
+        dataset_fingerprint,
+    )
 
     root = located(dataset_root, project)
     current = dataset_fingerprint(root)

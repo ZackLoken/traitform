@@ -301,7 +301,9 @@ class TrainContext:
 
         A config stating no block refuses (:meth:`_unstated`).
         """
-        from traitform_mcp.pipelines.data.augmentations import build_augmentation
+        from traitform_mcp.pipelines.data.augmentations import (
+            build_augmentation,
+        )
 
         if (augmentation := self.spec.augmentation) is None:
             raise self._unstated("augmentation")
@@ -559,13 +561,17 @@ def dispatch_train_body(ctx: TrainContext) -> None:
 
     try:
         if ctx.range_test is not None:
-            from traitform_mcp.pipelines.training.lr_range import run_range_test
+            from traitform_mcp.pipelines.training.lr_range import (
+                run_range_test,
+            )
 
             run_range_test(ctx, ctx.range_test)
         elif run.reads.regime is not None:
             ctx.default_train()
         else:
-            from traitform_mcp.pipelines.model_build import import_source_builder
+            from traitform_mcp.pipelines.model_build import (
+                import_source_builder,
+            )
 
             agent_train = import_source_builder(
                 cast(str, run.spec.training_source), run.layout
@@ -596,7 +602,10 @@ def run_training_envelope(ctx: TrainContext) -> None:
     be written fails the run before the body is dispatched, naming the unwritten line and that
     the training did not start.
     """
-    from traitform_mcp.audit import AuditEntryNotWrittenError, record_event_or_raise
+    from traitform_mcp.audit import (
+        AuditEntryNotWrittenError,
+        record_event_or_raise,
+    )
 
     run = ctx.run
     audit_args = {"experiment_id": run.id, "task": ctx.task}

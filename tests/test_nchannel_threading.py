@@ -10,7 +10,6 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from tests._chain_fixtures import (
     CLASSIFIER_SOURCE,
     detector_geometry,
@@ -19,6 +18,7 @@ from tests._chain_fixtures import (
 )
 from tests._producer_fixtures import dataset_over  # noqa: E402
 from tests._training_values import RATIONALE, drawn_split  # noqa: E402
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -28,7 +28,10 @@ if TYPE_CHECKING:
     from torch import nn
     from torch.utils.data import Dataset
 
-    from traitform_mcp.pipelines.schemas import ImageStatsSampling, Normalization
+    from traitform_mcp.pipelines.schemas import (
+        ImageStatsSampling,
+        Normalization,
+    )
 
 torch = pytest.importorskip("torch")
 
@@ -83,17 +86,17 @@ def _detection_model_at(in_chans: int, bands: int) -> nn.Module:
     statistics of :func:`~tests._chain_fixtures.noise_frames` at ``bands``, validated in a run
     config over no data and built through ``build_from_model_source`` at :func:`detector_geometry`.
     """
-    from traitform_mcp.pipelines.model_build import (
-        build_from_model_source,
-        staged_sources,
-    )
-    from traitform_mcp.pipelines.schemas import TrainGeometry, train_config
     from tests import REPO_ROOT
     from tests._chain_fixtures import (
         BUILT_DETECTOR,
         frame_statistics,
         noise_frames,
     )
+    from traitform_mcp.pipelines.model_build import (
+        build_from_model_source,
+        staged_sources,
+    )
+    from traitform_mcp.pipelines.schemas import TrainGeometry, train_config
 
     spec = train_config(
         training_config(
@@ -307,7 +310,9 @@ def test_sampled_band_normalization_stats_over_full_coverage_match_the_exact_sib
 def test_sampled_band_normalization_stats_records_the_windows_it_read(
     tmp_path: Path,
 ) -> None:
-    from traitform_mcp.pipelines.derivations import band_normalization_stats_sampled
+    from traitform_mcp.pipelines.derivations import (
+        band_normalization_stats_sampled,
+    )
 
     path = tmp_path / "mosaic.tif"
     arr = _strip_tiff_raster(path)
@@ -339,7 +344,9 @@ def test_sampled_band_normalization_stats_records_the_windows_it_read(
 def test_sampled_band_normalization_stats_admit_underivable(
     tmp_path: Path,
 ) -> None:
-    from traitform_mcp.pipelines.derivations import band_normalization_stats_sampled
+    from traitform_mcp.pipelines.derivations import (
+        band_normalization_stats_sampled,
+    )
 
     assert (
         band_normalization_stats_sampled(
@@ -355,8 +362,8 @@ def test_sampled_band_normalization_stats_admit_underivable(
 
 
 def test_build_dataset_sets_expected_channels(tmp_path: Path) -> None:
-    from traitform_annotation.state import Annotation, BBox
     from tests._producer_fixtures import label_image, write_image
+    from traitform_annotation.state import Annotation, BBox
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     label_image(
@@ -404,9 +411,9 @@ def _classification_run(
     Return the data block it resolved, in the form its record holds it, after its loaders are
     built, with its training dataset and one source.
     """
+    from tests._producer_fixtures import staged_layout
     from traitform_mcp.pipelines.data.split_construction import auto_train_val
     from traitform_mcp.pipelines.schemas import DataSpec
-    from tests._producer_fixtures import staged_layout
 
     data_cfg, image = _classification_data(tmp_path, num_channels=num_channels)
     train_ds, _val_ds, _partition, resolved = auto_train_val(
@@ -427,13 +434,13 @@ def test_a_checkpoint_reads_images_at_the_width_its_run_recorded(
     A model is built at the width its run resolved: the builder, the contract dims and the
     predictor all take the run's own one channel over three-band sources.
     """
+    from tests._verified_checkpoint_fixtures import registered_checkpoint
     from traitform_mcp.model_registry import load_registered_checkpoint
     from traitform_mcp.pipelines.execution import Stated, prepare
     from traitform_mcp.pipelines.model_build import (
         recorded_model_dims,
         resolve_contract_dims,
     )
-    from tests._verified_checkpoint_fixtures import registered_checkpoint
 
     data_cfg, image = _classification_data(tmp_path, num_channels=1)
     checkpoint = load_registered_checkpoint(
@@ -493,8 +500,8 @@ def test_a_source_whose_band_count_cannot_be_read_refuses_rather_than_defaulting
     """
     import pytest
 
-    from traitform_annotation.state import Annotation, BBox
     from tests._producer_fixtures import label_image, write_image
+    from traitform_annotation.state import Annotation, BBox
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     image = write_image(images_dir / "a.png", (16, 16))

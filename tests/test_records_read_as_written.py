@@ -22,8 +22,8 @@ def test_a_registered_entry_ranks_through_best_model(tmp_path: Path) -> None:
     import pytest
 
     pytest.importorskip("torch")
-    from traitform_mcp.model_registry import ModelRegistry, best_model
     from tests._verified_checkpoint_fixtures import produced_checkpoint
+    from traitform_mcp.model_registry import ModelRegistry, best_model
 
     ckpt = produced_checkpoint(tmp_path / "m.pt", "weights")
     registry = ModelRegistry(str(tmp_path))
@@ -45,8 +45,8 @@ def test_a_checkpoint_stating_no_task_refuses_naming_where_to_state_it(
 ) -> None:
     import pytest
 
-    from traitform_mcp.model_registry import load_registered_checkpoint
     from tests._verified_checkpoint_fixtures import registered_checkpoint
+    from traitform_mcp.model_registry import load_registered_checkpoint
 
     stated = registered_checkpoint(tmp_path)
     assert (
@@ -76,8 +76,8 @@ def test_a_checkpoint_stating_no_task_refuses_naming_where_to_state_it(
 def test_a_proposed_trait_reads_back_as_the_entry_it_proposed(
     tmp_path: Path,
 ) -> None:
-    from traitform_mcp import traits
     from tests import _trait_fixtures as fx
+    from traitform_mcp import traits
 
     proposed = fx.entry("leaf", ("leaf_length",))
     fx.propose(tmp_path, proposed)
@@ -91,8 +91,8 @@ def test_a_trait_record_lacking_an_entry_field_fails_at_the_schema(
     import pytest
 
     import traitform_store as ts
-    from traitform_mcp import traits
     from tests import _trait_fixtures as fx
+    from traitform_mcp import traits
 
     fx.propose(tmp_path, fx.entry("fruit", ("leaf_length",)))
     key = traits.trait_key(tmp_path, "fruit")
@@ -117,9 +117,9 @@ def test_a_sweep_final_status_lacking_its_state_fails_at_the_read(
     import pytest
 
     import traitform_mcp.tools.training_tools as tt
+    from tests._training_values import fifo_search, sweep_space
     from traitform_mcp.experiments import FINAL_STATUS_FILE, read_record
     from traitform_store import ReadRefusedError, encode_record
-    from tests._training_values import fifo_search, sweep_space
 
     def fake_search(**kw: object) -> None:
         return None
@@ -159,11 +159,11 @@ def test_a_completion_mark_lacking_its_time_fails_at_the_read(
     import pytest
 
     import traitform_store
+    from tests._producer_fixtures import image_label_key, mark_complete
     from traitform_annotation.json_io import (
         UnreadableLabelDocumentError,
         read_label_document,
     )
-    from tests._producer_fixtures import image_label_key, mark_complete
 
     image = image_dir(tmp_path, UNDATED_BUCKET) / "IMG_1.png"
     image.parent.mkdir(parents=True)

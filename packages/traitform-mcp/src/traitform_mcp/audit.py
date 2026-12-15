@@ -258,7 +258,10 @@ def dataset_scope_of(value: Path) -> Path | None:
     it is :func:`dataset_layout.dataset_root_of` the capture directory or image tree ``value`` is,
     or, for a file, the one it lies in. Anything else yields ``None``.
     """
-    from traitform_mcp.dataset_layout import carries_root_state, dataset_root_of
+    from traitform_mcp.dataset_layout import (
+        carries_root_state,
+        dataset_root_of,
+    )
 
     if value.is_dir() and carries_root_state(value):
         return value

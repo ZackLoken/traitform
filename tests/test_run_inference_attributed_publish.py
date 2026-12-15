@@ -19,13 +19,13 @@ if TYPE_CHECKING:
 
 torch = pytest.importorskip("torch")
 
-from traitform_mcp import subject_registry as cr  # noqa: E402
-from traitform_mcp.dataset_layout import image_dir  # noqa: E402
-from traitform_mcp.pipelines.execution import Stated  # noqa: E402
 from tests._chain_fixtures import detected  # noqa: E402
 from tests._predictor_fixtures import BOX, StubPredictor, install  # noqa: E402
 from tests._producer_fixtures import registry_of, write_image  # noqa: E402
 from tests._verified_checkpoint_fixtures import SAMPLE_DETECTOR_PASS  # noqa: E402
+from traitform_mcp import subject_registry as cr  # noqa: E402
+from traitform_mcp.dataset_layout import image_dir  # noqa: E402
+from traitform_mcp.pipelines.execution import Stated  # noqa: E402
 
 SUBJECT = "bud"
 COLOR = cr.Attribute("color", "categorical", ("red", "blue"))
@@ -65,11 +65,11 @@ def _published(
     :data:`~tests._mapping_fixtures.CROP` first when it carries no identity. Return the bucket
     and the annotations read from its ``img`` document.
     """
+    from tests._mapping_fixtures import CROP
+    from tests._producer_fixtures import dataset_registered
     from traitform_annotation.json_io import read_predictions
     from traitform_mcp.buckets import read_bucket
     from traitform_mcp.tools.inference_tools import run_inference
-    from tests._mapping_fixtures import CROP
-    from tests._producer_fixtures import dataset_registered
 
     dataset_registered(tmp_path, tmp_path, crop=CROP)
     result = run_inference(

@@ -19,11 +19,6 @@ from typing import TYPE_CHECKING
 import pytest
 
 import traitform_store as ts
-from traitform_mcp.dataset_layout import image_dir, image_root
-from traitform_mcp.pipelines.postprocessing import plant_mapping
-from traitform_mcp.tools.phenology_tools import build_plant_mapping
-from traitform_mcp.tools.project_tools import register_dataset
-from traitform_web.routes.audit_gap import AuditGapRefusal
 from tests import csv_rows
 from tests._audit_fixtures import audit_rows, held_by_another_writer
 from tests._image_fixtures import write_geo_image
@@ -43,6 +38,11 @@ from tests.test_second_trait_acceptance import (
     FLOWERS,
     _seed_currant_bloom_trait,
 )
+from traitform_mcp.dataset_layout import image_dir, image_root
+from traitform_mcp.pipelines.postprocessing import plant_mapping
+from traitform_mcp.tools.phenology_tools import build_plant_mapping
+from traitform_mcp.tools.project_tools import register_dataset
+from traitform_web.routes.audit_gap import AuditGapRefusal
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
@@ -127,11 +127,11 @@ def _deliver(
     The delivery ships ``projection`` under ``by``'s acknowledgment and answers what was
     delivered as the tool answers it; a refusal answers ``{"error": ...}``.
     """
+    from tests._chain_fixtures import acknowledged
     from traitform_mcp.pipelines.postprocessing import phenology
     from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         MappingDeliveryError,
     )
-    from tests._chain_fixtures import acknowledged
 
     try:
         measurement = phenology.measure_phenology(
@@ -1045,8 +1045,8 @@ def test_a_receipt_that_cannot_be_written_fails_persist_mapping_and_the_record_s
     The receipt cannot be written under a held audit lock, and ``load_mapping`` refuses the record
     ``persist_mapping`` wrote.
     """
-    from traitform_mcp.audit import AuditEntryNotWrittenError, audit_log_key
     from tests._busy_store_fixtures import waiting
+    from traitform_mcp.audit import AuditEntryNotWrittenError, audit_log_key
 
     with waiting(0.2):
         _init(tmp_path)
@@ -1073,9 +1073,9 @@ def test_the_web_build_route_answers_409_when_the_receipt_cannot_be_written(
     client: TestClient,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    from tests._busy_store_fixtures import waiting
     from traitform_mcp.audit import audit_log_key
     from traitform_web.state import store
-    from tests._busy_store_fixtures import waiting
 
     project = _init(tmp_path)
     dataset_root = _dataset(tmp_path)
@@ -1376,7 +1376,9 @@ def test_deliver_phenology_milestones_refuses_a_removed_plant_csv_naming_it(
     The refusal comes before any gate, so no output is written and no delivery event recorded.
     """
     from traitform_mcp.delivery import read_delivery_events
-    from traitform_mcp.tools.phenology_tools import deliver_phenology_milestones
+    from traitform_mcp.tools.phenology_tools import (
+        deliver_phenology_milestones,
+    )
 
     _init(tmp_path)
     dataset_root = _dataset(tmp_path)
@@ -1594,7 +1596,9 @@ def test_a_delivery_over_a_changed_registry_refuses_naming_each_changed_csv_as_t
     exactly the rewritten and removed CSVs and carries the sentence ``build_plant_mapping``
     answers over the same changed registry, and no output is written.
     """
-    from traitform_mcp.tools.phenology_tools import deliver_phenology_milestones
+    from traitform_mcp.tools.phenology_tools import (
+        deliver_phenology_milestones,
+    )
 
     _init(tmp_path)
     dataset_root = _dataset(tmp_path)

@@ -16,24 +16,6 @@ if TYPE_CHECKING:
 torch = pytest.importorskip("torch")
 
 import traitform_store as ts  # noqa: E402
-from traitform_mcp.dataset_layout import (  # noqa: E402
-    capture_label_keys,
-    image_dir,
-    image_root,
-    label_key,
-    parse_capture_dir,
-    parse_image_path,
-)
-from traitform_mcp.experiments import (  # noqa: E402
-    RUN_FILE,
-    experiment_dir,
-    read_record,
-    run_resolution,
-)
-from traitform_mcp.pipelines.data.selection import read_selection  # noqa: E402
-from traitform_mcp.pipelines.data.split_construction import resolve_run  # noqa: E402
-from traitform_mcp.pipelines.model_build import staged_sources  # noqa: E402
-from traitform_mcp.pipelines.schemas import train_config  # noqa: E402
 from tests._chain_fixtures import (  # noqa: E402
     BUILT_DETECTOR,
     run_config,
@@ -60,6 +42,24 @@ from tests.test_selection_binding import (
     SUBJECT,
     _two_subject_two_date_dataset,
 )  # noqa: E402
+from traitform_mcp.dataset_layout import (  # noqa: E402
+    capture_label_keys,
+    image_dir,
+    image_root,
+    label_key,
+    parse_capture_dir,
+    parse_image_path,
+)
+from traitform_mcp.experiments import (  # noqa: E402
+    RUN_FILE,
+    experiment_dir,
+    read_record,
+    run_resolution,
+)
+from traitform_mcp.pipelines.data.selection import read_selection  # noqa: E402
+from traitform_mcp.pipelines.data.split_construction import resolve_run  # noqa: E402
+from traitform_mcp.pipelines.model_build import staged_sources  # noqa: E402
+from traitform_mcp.pipelines.schemas import train_config  # noqa: E402
 
 
 def _real_drawn_experiment(
@@ -176,9 +176,9 @@ def test_freeze_selection_names_the_sources_the_run_read_not_the_launch_input(
     With the launch record's stated config edited to name another images directory holding
     identically named files, each frozen sample's source stays in the directory the run read.
     """
+    from tests._producer_fixtures import write_image
     from traitform_mcp.tools.data_tools import freeze_selection
     from traitform_store import encode_record
-    from tests._producer_fixtures import write_image
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     data_cfg = _real_drawn_experiment(tmp_path, root, "exp-elsewhere")
@@ -331,9 +331,9 @@ def test_a_frozen_selection_is_refused_as_a_scale_reference_naming_its_empty_sid
     A frozen selection holds neither a calibration nor a holdout side; the reference door's
     answer names both in words, not as a list.
     """
+    from tests import _trait_fixtures as fx
     from traitform_mcp.tools.calibration_tools import calibrate_physical_scale
     from traitform_mcp.tools.data_tools import freeze_selection
-    from tests import _trait_fixtures as fx
 
     fx.seed_delivery_traits(tmp_path)
     fx.propose_and_confirm(
@@ -441,8 +441,8 @@ def test_a_bound_run_freezes_and_a_later_run_rebinds_to_its_membership(
 
 def test_freeze_selection_refuses_a_spatial_split(tmp_path: Path) -> None:
     """freeze_selection refuses a run drawn under a within-image spatial split, naming it."""
-    from traitform_mcp.tools.data_tools import freeze_selection
     from tests._producer_fixtures import big_single_source
+    from traitform_mcp.tools.data_tools import freeze_selection
 
     images_dir, _stem = big_single_source(tmp_path / "ds", 4000, 3000)
     resolved_run(
@@ -469,9 +469,9 @@ def test_freeze_selection_refuses_a_member_whose_ground_truth_moved(
 
     A label edited after the run refuses the freeze, naming that member.
     """
+    from tests._producer_fixtures import label_image
     from traitform_annotation.state import Annotation, BBox
     from traitform_mcp.tools.data_tools import freeze_selection
-    from tests._producer_fixtures import label_image
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     _real_drawn_experiment(tmp_path, root, "exp-moved")
@@ -554,8 +554,8 @@ def test_freeze_selection_names_the_member_whose_database_will_not_open(
     read with a text naming the file alone; the freeze's answer says the member's ground truth
     will not read and names that member's place, the one the first partition sample keys.
     """
-    from traitform_mcp.tools.data_tools import freeze_selection
     from tests._record_damage_fixtures import unopenable_database
+    from traitform_mcp.tools.data_tools import freeze_selection
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     _real_drawn_experiment(tmp_path, root, "exp-no-database")
@@ -609,9 +609,9 @@ def test_freeze_selection_refuses_a_resolved_scope_missing_its_attributes(
 def test_freeze_selection_refuses_labels_changed_since_the_run(
     tmp_path: Path,
 ) -> None:
+    from tests._producer_fixtures import label_image
     from traitform_annotation.state import Annotation, BBox
     from traitform_mcp.tools.data_tools import freeze_selection
-    from tests._producer_fixtures import label_image
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     _real_drawn_experiment(tmp_path, root, "exp-stale-labels")

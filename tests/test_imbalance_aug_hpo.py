@@ -20,6 +20,11 @@ import torch  # noqa: E402
 from PIL import Image  # noqa: E402
 from torch.nn import functional  # noqa: E402
 
+from tests._training_values import (  # noqa: E402
+    asha_scheduler,
+    augmentation,
+    tune_arguments,
+)
 from traitform_mcp.pipelines.components.losses import (  # noqa: E402
     FocalLoss,
     build_loss,
@@ -28,11 +33,6 @@ from traitform_mcp.pipelines.components.losses import (  # noqa: E402
 from traitform_mcp.pipelines.data.augmentations import (  # noqa: E402
     RandomRotation,
     build_augmentation,
-)
-from tests._training_values import (  # noqa: E402
-    asha_scheduler,
-    augmentation,
-    tune_arguments,
 )
 
 # --------------------------------------------------------------------------
@@ -447,8 +447,8 @@ def test_horizontal_flip_flips_instance_masks_with_boxes() -> None:
 
 
 def test_vertical_flip_flips_semantic_mask() -> None:
-    from traitform_mcp.pipelines.data.augmentations import RandomVerticalFlip
     from tests._producer_fixtures import painted_array
+    from traitform_mcp.pipelines.data.augmentations import RandomVerticalFlip
 
     img = Image.new("RGB", (64, 64))
     sem = torch.as_tensor(

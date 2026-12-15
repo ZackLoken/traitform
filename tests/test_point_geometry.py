@@ -18,6 +18,16 @@ import pytest
 from fastapi.testclient import TestClient
 
 import traitform_store
+from tests._producer_fixtures import (
+    image_label_key,
+    label_image,
+    published_document,
+    registry_of,
+    saved_annotations,
+    scope_over,
+    write_image,
+)
+from tests._training_values import TRIAGE_WEIGHTS
 from traitform_annotation import json_io
 from traitform_annotation.matching import pair_proposals
 from traitform_annotation.state import (
@@ -33,16 +43,6 @@ from traitform_mcp.dataset_layout import (
     image_dir,
     label_key,
 )
-from tests._producer_fixtures import (
-    image_label_key,
-    label_image,
-    published_document,
-    registry_of,
-    saved_annotations,
-    scope_over,
-    write_image,
-)
-from tests._training_values import TRIAGE_WEIGHTS
 
 if TYPE_CHECKING:
     from traitform_mcp.workspace import BoundProject
@@ -220,7 +220,9 @@ def test_the_pairing_still_pairs_the_boxes_around_a_point() -> None:
 
 
 def test_records_from_annotation_omits_a_point_and_its_category() -> None:
-    from traitform_mcp.pipelines.training.evaluation import records_from_annotation
+    from traitform_mcp.pipelines.training.evaluation import (
+        records_from_annotation,
+    )
 
     rec = records_from_annotation(
         [
@@ -314,7 +316,11 @@ def test_phenology_detection_counts_exclude_a_point(tmp_path: Path) -> None:
 
 
 def test_box_renderer_skips_a_point_and_discloses_the_skip() -> None:
-    from traitform_mcp.tools.vision_tools import _boxable, _n_points, _point_note
+    from traitform_mcp.tools.vision_tools import (
+        _boxable,
+        _n_points,
+        _point_note,
+    )
 
     anns = [
         Annotation(subject="bud", geometry=Point(1.0, 1.0)),

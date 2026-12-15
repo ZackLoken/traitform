@@ -45,7 +45,11 @@ from traitform_mcp.pipelines.delivery_events_schema import (
     ValidatedBucket,
 )
 from traitform_mcp.project_paths import project_state_dir
-from traitform_mcp.registry_paths import PathFields, recorded_paths, runtime_paths
+from traitform_mcp.registry_paths import (
+    PathFields,
+    recorded_paths,
+    runtime_paths,
+)
 from traitform_store import Key, encode_record
 
 _DISCLOSURE: TypeAdapter[PlantMapping | None] = TypeAdapter(
@@ -830,7 +834,8 @@ def read_delivery_events(project: str | Path) -> list[DeliveryEventRecord]:
     """
     scope = str(project_state_dir(project))
     with traitform_store.unreadable(
-        f"the delivery events under {scope}", *traitform_store.STORE_READ_REFUSALS
+        f"the delivery events under {scope}",
+        *traitform_store.STORE_READ_REFUSALS,
     ):
         keys = traitform_store.keys(DELIVERY_EVENTS_STORE, scope)
     return sorted(

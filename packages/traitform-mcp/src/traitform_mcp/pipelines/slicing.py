@@ -25,7 +25,9 @@ from traitform_mcp.pipelines.inference.passes import Detection
 
 if TYPE_CHECKING:
     from traitform_mcp.pipelines.execution import Execution
-    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
+    from traitform_mcp.pipelines.inference.generic_predictor import (
+        GenericPredictor,
+    )
 
 logger = logging.getLogger(__name__)
 

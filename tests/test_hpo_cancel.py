@@ -246,8 +246,8 @@ def test_a_sweep_cancel_is_recorded_at_the_trial_record_that_will_not_read(
     The sweep's detail reads every run of the project, so the second of two trials' undecodable
     record refuses the read after the cancel was written, and the answer's place is that record.
     """
-    from traitform_mcp.experiments import CANCEL_FILE, RUN_FILE
     from tests._audit_fixtures import audit_rows
+    from traitform_mcp.experiments import CANCEL_FILE, RUN_FILE
 
     sweep, second = _two_trials(project, real_hpo_base_config)
     (second / RUN_FILE).write_bytes(b"\xff\xfe not json")
@@ -271,8 +271,8 @@ def test_a_sweep_cancel_places_a_trial_metrics_row_that_will_not_read_at_its_lin
 
     The second trial logs one epoch through the envelope's sink, then a line that does not decode.
     """
-    from traitform_mcp.experiments import METRICS_FILE
     from tests._verified_checkpoint_fixtures import log_epoch
+    from traitform_mcp.experiments import METRICS_FILE
 
     sweep, second = _two_trials(project, real_hpo_base_config)
     log_epoch(second, 1, {"loss": 0.5})
@@ -324,10 +324,10 @@ def test_a_sweep_cancel_is_recorded_at_the_audit_log_holding_an_entry_that_will_
     ``ok`` past the damaged entry, which a read from the log's start still refuses over.
     """
     import traitform_store as ts
-    from traitform_mcp.audit import audit_entries, audit_log_key
-    from traitform_mcp.experiments import CANCEL_FILE
     from tests._audit_fixtures import audit_rows
     from tests._record_damage_fixtures import damage_last_log_entry
+    from traitform_mcp.audit import audit_entries, audit_log_key
+    from traitform_mcp.experiments import CANCEL_FILE
 
     sweep = opened_sweep(project, real_hpo_base_config)
     past = damage_last_log_entry(audit_log_key(project))

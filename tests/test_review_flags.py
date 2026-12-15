@@ -12,6 +12,13 @@ from typing import TYPE_CHECKING
 import pytest
 from pydantic import ValidationError
 
+from tests._audit_fixtures import audit_rows
+from tests._producer_fixtures import (
+    image_label_key,
+    label_image,
+    staged_box,
+    write_image,
+)
 from traitform_annotation.flags import (
     FlagRequest,
     PointTarget,
@@ -23,13 +30,6 @@ from traitform_annotation.flags import (
 )
 from traitform_annotation.json_io import read_label_document
 from traitform_mcp.dataset_layout import Gestures, image_dir
-from tests._audit_fixtures import audit_rows
-from tests._producer_fixtures import (
-    image_label_key,
-    label_image,
-    staged_box,
-    write_image,
-)
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient

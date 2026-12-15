@@ -12,10 +12,6 @@ from typing import TYPE_CHECKING
 import pytest
 from pydantic import ValidationError
 
-from traitform_mcp import audit, subject_registry as cr, traits
-from traitform_mcp.operationalization import latest_confirmed
-from traitform_mcp.pipelines.postprocessing import phenology
-from traitform_mcp.traits import TraitEntry, TraitUnknownError, trait_names
 from tests._trait_fixtures import (
     BUD_OPENING,
     entry,
@@ -23,6 +19,10 @@ from tests._trait_fixtures import (
     propose,
     propose_and_confirm,
 )
+from traitform_mcp import audit, subject_registry as cr, traits
+from traitform_mcp.operationalization import latest_confirmed
+from traitform_mcp.pipelines.postprocessing import phenology
+from traitform_mcp.traits import TraitEntry, TraitUnknownError, trait_names
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -328,7 +328,9 @@ def test_a_trait_record_lands_in_the_project_state_database(
     project_root = tmp_path / "fresh"
     propose(project_root, entry("leaf", ("leaf_length",)))
 
-    assert (project_root / ".traitform" / "state" / ".traitform" / "store.db").is_file()
+    assert (
+        project_root / ".traitform" / "state" / ".traitform" / "store.db"
+    ).is_file()
     assert traits.trait_names(project_root) == ["leaf"]
 
 
@@ -452,9 +454,9 @@ def _bucket(
     published from a checkpoint whose scope declares them (``_chain_fixtures.published``).
     """
     pytest.importorskip("torch")
-    from traitform_mcp.dataset_layout import image_dir
     from tests._chain_fixtures import detected, detection_pass, published
     from tests._producer_fixtures import registry_of
+    from traitform_mcp.dataset_layout import image_dir
 
     return published(
         project,
@@ -560,8 +562,8 @@ def test_a_series_classifying_the_states_attribute_delivers(
     The delivered milestones are read under the crossing rule the shipped revision states, and
     the rows pin that revision by number and digest and carry no crossing_rule column.
     """
-    from traitform_mcp.delivery import read_delivery_events
     from tests import csv_rows
+    from traitform_mcp.delivery import read_delivery_events
 
     res = _deliver_series(tmp_path, attributed=True)
 

@@ -10,9 +10,6 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from traitform_annotation.matching import REVIEW_CONF_FLOOR
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir, image_root
-from traitform_mcp.pipelines.raster_source import SourceHeader
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import (
     WrittenDataset,
@@ -22,6 +19,9 @@ from tests._producer_fixtures import (
 )
 from tests._record_damage_fixtures import UNDECODABLE
 from tests._training_values import IOU_THRESHOLD, TRIAGE_WEIGHTS
+from traitform_annotation.matching import REVIEW_CONF_FLOOR
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir, image_root
+from traitform_mcp.pipelines.raster_source import SourceHeader
 
 if TYPE_CHECKING:
     from typing import Required, TypedDict, Unpack
@@ -51,8 +51,8 @@ def viz_dataset(tmp_path: Path) -> WrittenDataset:
     Each of ``img_001`` to ``img_004`` holds one ``bud`` box and one ``nut`` box; the dataset is
     registered in itself at :data:`~tests._mapping_fixtures.CROP`.
     """
-    from traitform_annotation.state import Annotation, BBox
     from tests._producer_fixtures import label_image
+    from traitform_annotation.state import Annotation, BBox
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     images = [
@@ -198,7 +198,10 @@ class TestRenderDetections:
         A box stating no ``class_id`` and a candidate stating no ``score`` raise a KeyError
         naming the key, and the candidate with its score renders.
         """
-        from traitform_annotation.viz import render_candidates, render_detections
+        from traitform_annotation.viz import (
+            render_candidates,
+            render_detections,
+        )
 
         frame = Image.new("RGB", (40, 40))
         with pytest.raises(KeyError, match="class_id"):
@@ -582,10 +585,10 @@ def test_scoring_and_the_comparison_render_state_one_count_for_one_image(
     crowd strip, which it overlaps by little of its own area, is ignored by all three.
     """
     pytest.importorskip("torch")
-    from traitform_annotation.state import Annotation, BBox
-    from traitform_mcp.tools.annotation_tools import score_predictions
     from tests._chain_fixtures import detected, detection_pass, published
     from tests._producer_fixtures import label_image
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.tools.annotation_tools import score_predictions
 
     image = write_image(
         image_dir(tmp_path, UNDATED_BUCKET) / "img_001.jpg",
@@ -705,8 +708,8 @@ class TestVisualizeComparison:
     def test_an_image_the_bucket_did_not_predict_draws_its_ground_truth_all_missed(
         self, viz_bucket: WrittenDataset
     ) -> None:
-        from traitform_annotation.state import Annotation, BBox
         from tests._producer_fixtures import label_image
+        from traitform_annotation.state import Annotation, BBox
 
         img = write_image(
             viz_bucket.images_dir / "img_005.jpg",
@@ -792,7 +795,9 @@ class TestDisplayRead:
         A source twice the bound wide is served with its long edge at the bound, and the native
         size and the read's rect are reported as the source's own.
         """
-        from traitform_mcp.pipelines.display_bounds import VIZ_ARTIFACT_MAX_EDGE
+        from traitform_mcp.pipelines.display_bounds import (
+            VIZ_ARTIFACT_MAX_EDGE,
+        )
         from traitform_mcp.tools.vision_tools import _display_of
 
         path = write_image(
@@ -969,8 +974,8 @@ class TestVisualizeDatasetSample:
         self, viz_dataset: WrittenDataset
     ) -> None:
         """A dataset render over a corrupt label returns an error naming the image."""
-        from traitform_annotation.state import Annotation, BBox
         from tests._producer_fixtures import label_image
+        from traitform_annotation.state import Annotation, BBox
 
         bad = write_image(
             viz_dataset.images_dir / "img_bad.jpg",
@@ -1310,7 +1315,9 @@ class TestVisualizeGridOverlayTool:
 
         The answer carries the width, height, derived tile size, overlap, columns and rows.
         """
-        from traitform_mcp.pipelines.reference_grid import derive_pointing_tile_size
+        from traitform_mcp.pipelines.reference_grid import (
+            derive_pointing_tile_size,
+        )
         from traitform_mcp.tools.vision_tools import overlay_reference_grid
 
         result = overlay_reference_grid(
@@ -1632,8 +1639,8 @@ def _propose(
 
     A stub engine hands them back verbatim, driven by an actual ``propose_annotations`` call.
     """
-    from traitform_mcp.tools.proposal_tools import propose_annotations
     from tests._producer_fixtures import install_stub_proposer
+    from traitform_mcp.tools.proposal_tools import propose_annotations
 
     install_stub_proposer(monkeypatch, candidates)
     result = propose_annotations(
@@ -1778,7 +1785,10 @@ class TestFullPipelineIntegration:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """Candidate and grid renders are written, and three assignments stage with a QA render."""
-        from traitform_annotation.viz import render_candidates, render_grid_overlay
+        from traitform_annotation.viz import (
+            render_candidates,
+            render_grid_overlay,
+        )
         from traitform_mcp.tools.proposal_tools import stage_proposals
 
         img_path = str(sample_dataset.images[0])

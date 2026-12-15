@@ -11,10 +11,10 @@ from pathlib import Path
 
 import pytest
 
-from traitform_mcp.tools.training_tools import RunLaunched
 from tests._chain_fixtures import BESPOKE_DETECTION
 from tests._producer_fixtures import fake_popen
 from tests._training_values import drawn_split, evaluation_block
+from traitform_mcp.tools.training_tools import RunLaunched
 
 
 def _canonical_dataset(root: Path, date: str = "2-11-26") -> Path:
@@ -22,13 +22,13 @@ def _canonical_dataset(root: Path, date: str = "2-11-26") -> Path:
 
     Each frame holds its labeled object bright on a dim ground.
     """
-    from traitform_annotation.state import Annotation, BBox
-    from traitform_mcp.dataset_layout import image_dir
     from tests._producer_fixtures import (
         labeled_frame,
         registry_of,
         registry_over,
     )
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.dataset_layout import image_dir
 
     images_dir = image_dir(root, date)
     images_dir.mkdir(parents=True)

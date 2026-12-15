@@ -21,7 +21,11 @@ from traitform_mcp.pipelines.overviews import (
     overview_sidecar,
     sidecar_valid,
 )
-from traitform_mcp.pipelines.raster_source import Rect, TiffWholeSource, open_raster
+from traitform_mcp.pipelines.raster_source import (
+    Rect,
+    TiffWholeSource,
+    open_raster,
+)
 
 if TYPE_CHECKING:
     from rasterio.io import DatasetReader, DatasetWriter

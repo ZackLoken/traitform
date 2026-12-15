@@ -44,8 +44,8 @@ def test_the_producer_of_a_completed_runs_checkpoint_is_that_run(
     not a caller-asserted tag or a stamp in the payload.
     """
     pytest.importorskip("torch")
-    from traitform_mcp.model_registry import load_registered_checkpoint
     from tests._verified_checkpoint_fixtures import registered_checkpoint
+    from traitform_mcp.model_registry import load_registered_checkpoint
 
     ckpt = registered_checkpoint(tmp_path, experiment_id="expR")
 
@@ -64,8 +64,8 @@ def test_the_producer_of_a_foreign_checkpoint_names_no_run(
     names, registered in explicit mode, loads with a foreign origin.
     """
     pytest.importorskip("torch")
-    from traitform_mcp.model_registry import load_registered_checkpoint
     from tests._verified_checkpoint_fixtures import foreign_checkpoint
+    from traitform_mcp.model_registry import load_registered_checkpoint
 
     producer = load_registered_checkpoint(
         foreign_checkpoint(tmp_path), project=tmp_path
@@ -84,11 +84,11 @@ def test_a_payloads_own_experiment_id_names_no_producer(
     run, its digest still named.
     """
     pytest.importorskip("torch")
-    from traitform_mcp.model_registry import load_registered_checkpoint
     from tests._verified_checkpoint_fixtures import (
         register_checkpoint,
         secondary_checkpoint,
     )
+    from traitform_mcp.model_registry import load_registered_checkpoint
 
     ckpt = secondary_checkpoint(
         tmp_path, fixture_state={"experiment_id": "expStamped"}
@@ -108,11 +108,11 @@ def test_draw_splits_selection_embeds_digests_and_seed(
     data_dir: WrittenDataset, tmp_path: Path
 ) -> None:
     # A draw's floor is four foreground groups; the fixture's three (img_001..003) need one more.
+    from tests._producer_fixtures import label_image, write_image
+    from tests._training_values import drawn_split
     from traitform_annotation.state import Annotation, BBox
     from traitform_mcp.pipelines.data.selection import read_selection
     from traitform_mcp.tools.data_tools import draw_splits
-    from tests._producer_fixtures import label_image, write_image
-    from tests._training_values import drawn_split
 
     label_image(
         write_image(
@@ -157,14 +157,14 @@ def test_a_delivery_event_names_its_producer_and_write_time_and_its_rows_repeat_
     carries the delivery columns and no producer column.
     """
     pytest.importorskip("torch")
+    from tests import _trait_fixtures as fx, csv_rows
+    from tests._chain_fixtures import acknowledged, predicted, published
+    from tests._mapping_fixtures import COUNT_CROP
     from traitform_mcp.buckets import read_bucket
     from traitform_mcp.delivery import DELIVERY_COLUMNS, read_delivery_events
     from traitform_mcp.pipelines.postprocessing.export import (
         deliver_per_image_counts_csv,
     )
-    from tests import _trait_fixtures as fx, csv_rows
-    from tests._chain_fixtures import acknowledged, predicted, published
-    from tests._mapping_fixtures import COUNT_CROP
 
     fx.seed_delivery_traits(tmp_path)
     fx.seed_confirmed_count(tmp_path)
@@ -207,11 +207,11 @@ def test_a_delivery_event_names_its_producer_and_write_time_and_its_rows_repeat_
 def test_the_phenology_schema_carries_the_delivery_columns_and_no_producer_column() -> (
     None
 ):
+    from tests._trait_fixtures import BUD_OPENING
     from traitform_mcp.delivery import DELIVERY_COLUMNS
     from traitform_mcp.pipelines.postprocessing.phenology import (
         phenology_csv_columns,
     )
-    from tests._trait_fixtures import BUD_OPENING
 
     columns = phenology_csv_columns(BUD_OPENING)
     assert tuple(columns[-len(DELIVERY_COLUMNS) :]) == DELIVERY_COLUMNS

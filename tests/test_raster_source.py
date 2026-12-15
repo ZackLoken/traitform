@@ -16,7 +16,11 @@ import pytest
 import tifffile
 
 from traitform_mcp.pipelines import raster_source
-from traitform_mcp.pipelines.raster_source import Rect, TiffWholeSource, open_raster
+from traitform_mcp.pipelines.raster_source import (
+    Rect,
+    TiffWholeSource,
+    open_raster,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -24,7 +28,10 @@ if TYPE_CHECKING:
     from rasterio.io import DatasetReader
 
     from traitform_mcp.pipelines.data.band_groups import BandGroupRef
-    from traitform_mcp.pipelines.raster_source import RasterIdentity, RasterSource
+    from traitform_mcp.pipelines.raster_source import (
+        RasterIdentity,
+        RasterSource,
+    )
 
 
 @pytest.fixture(autouse=True)
@@ -122,8 +129,10 @@ def _npz(tmp_path: Path) -> tuple[Path, int]:
 
 
 def _band_group(tmp_path: Path) -> tuple[BandGroupRef, int]:
-    from traitform_mcp.pipelines.data.band_groups import read_band_group_manifest
     from tests._producer_fixtures import write_band_group
+    from traitform_mcp.pipelines.data.band_groups import (
+        read_band_group_manifest,
+    )
 
     d = tmp_path / "grouped"
     d.mkdir()
@@ -1030,8 +1039,10 @@ def test_a_band_group_whose_members_disagree_on_the_frame_refuses(
     A 12x12 member beside an 8x8 one makes the open refuse, saying the members disagree on the
     frame.
     """
-    from traitform_mcp.pipelines.data.band_groups import read_band_group_manifest
     from tests._producer_fixtures import write_band_group
+    from traitform_mcp.pipelines.data.band_groups import (
+        read_band_group_manifest,
+    )
 
     d = tmp_path / "grouped"
     d.mkdir()

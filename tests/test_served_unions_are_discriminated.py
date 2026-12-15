@@ -198,12 +198,12 @@ def endpoint_annotations() -> dict[str, object]:
 
     from fastapi.routing import APIRoute
 
+    from tools.generate_frontend_routes import api_route_contexts
+    from tools.generate_frontend_types import unrouted_models
     from traitform_mcp.server import _TOOLS
     from traitform_web.app import app
     from traitform_web.cli import tool_listing
     from traitform_web.state import StateSnapshotMessage
-    from tools.generate_frontend_routes import api_route_contexts
-    from tools.generate_frontend_types import unrouted_models
 
     listed = {tool.name for tool in tool_listing()}
     tools = {fn.__name__: fn for fn, _description, _creates in _TOOLS}

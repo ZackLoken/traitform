@@ -11,15 +11,15 @@ from pathlib import Path
 import pytest
 
 import traitform_store as ts
-from traitform_annotation.state import Annotation, BBox
-from traitform_mcp.dataset_layout import LABEL_DOCUMENTS, image_dir
-from traitform_mcp.tools.data_tools import scan_dataset
 from tests._producer_fixtures import (
     WrittenDataset,
     label_image,
     published_document,
     write_jpegs,
 )
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.dataset_layout import LABEL_DOCUMENTS, image_dir
+from traitform_mcp.tools.data_tools import scan_dataset
 
 DATE = "2-11-26"
 SUBJECT = "bud"
@@ -78,8 +78,8 @@ def test_a_buckets_record_is_not_counted_as_a_prediction(
     predictions.
     """
     pytest.importorskip("torch")
-    from traitform_mcp.dataset_layout import bucket_key
     from tests._chain_fixtures import detected, detection_pass, published
+    from traitform_mcp.dataset_layout import bucket_key
 
     root, _images_dir, images = _lopsided_dataset(tmp_path / "ds")
     published(

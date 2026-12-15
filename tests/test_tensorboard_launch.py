@@ -309,7 +309,9 @@ def test_the_installed_tensorboard_declares_the_reload_selector() -> None:
     from importlib.resources import files
     from itertools import takewhile
 
-    from traitform_mcp.pipelines.training.tensorboard_manager import RELOAD_SELECTOR
+    from traitform_mcp.pipelines.training.tensorboard_manager import (
+        RELOAD_SELECTOR,
+    )
 
     component, element = RELOAD_SELECTOR.split(" ")
     tag, class_name = element.split(".")

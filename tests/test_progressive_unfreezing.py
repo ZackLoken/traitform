@@ -27,6 +27,13 @@ torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 from torch import nn  # noqa: E402
 
+from tests._training_values import (  # noqa: E402
+    RATIONALE,
+    adamw_optimizer,
+    drawn_split,
+    evaluation_block,
+    stage,
+)
 from traitform_mcp.pipelines.model_build import STATE_DICT_KEY  # noqa: E402
 from traitform_mcp.pipelines.training.generic_trainer import (
     _warmup_starts,  # noqa: E402
@@ -39,13 +46,6 @@ from traitform_mcp.pipelines.training.optimizer_factory import (  # noqa: E402
     captured_sources,
     compute_lr_scale,
     restore_training_state,
-)
-from tests._training_values import (  # noqa: E402
-    RATIONALE,
-    adamw_optimizer,
-    drawn_split,
-    evaluation_block,
-    stage,
 )
 
 IMG = 64
@@ -202,7 +202,9 @@ def test_a_tensor_valued_bespoke_group_setting_survives_a_resume() -> None:
     tensor included.
     """
     from traitform_mcp.pipelines.schemas import OptimizerSpec
-    from traitform_mcp.pipelines.training.optimizer_factory import build_optimizer
+    from traitform_mcp.pipelines.training.optimizer_factory import (
+        build_optimizer,
+    )
 
     spec = OptimizerSpec.model_validate(adamw_optimizer())
     model = _CustomGroupRegressor()
@@ -241,11 +243,13 @@ def test_an_optimizer_trains_a_built_detectors_backbone_at_backbone_lr_and_the_r
     model exposing neither groups nor a backbone refuses differing rates by name and builds one
     group at equal ones.
     """
-    from traitform_mcp import subject_registry
-    from traitform_mcp.pipelines.schemas import OptimizerSpec
-    from traitform_mcp.pipelines.training.optimizer_factory import build_optimizer
     from tests._chain_fixtures import detector_values
     from tests.bespoke_models import build_bespoke_detection
+    from traitform_mcp import subject_registry
+    from traitform_mcp.pipelines.schemas import OptimizerSpec
+    from traitform_mcp.pipelines.training.optimizer_factory import (
+        build_optimizer,
+    )
 
     spec = OptimizerSpec.model_validate(
         adamw_optimizer(backbone_lr=1e-4, head_lr=1e-3)
@@ -294,8 +298,10 @@ def test_a_stage_freeze_a_model_cannot_apply_refuses_by_name() -> None:
     backbone declaring no ``num_stages``, refuse; a built classifier's backbone freezes whole
     under a negative one while its head stays trainable.
     """
-    from traitform_mcp.pipelines.training.generic_trainer import apply_stage_freeze
     from tests.bespoke_models import build_bespoke_classifier
+    from traitform_mcp.pipelines.training.generic_trainer import (
+        apply_stage_freeze,
+    )
 
     with pytest.raises(ValueError, match="freeze_backbone"):
         apply_stage_freeze(nn.Linear(2, 1), 1)

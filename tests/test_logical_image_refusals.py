@@ -20,10 +20,6 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import pytest
 
-from traitform_mcp.pipelines.image_utils import (
-    list_logical_images,
-    resolve_image_path,
-)
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import (
     GroupedDataset,
@@ -34,6 +30,10 @@ from tests._producer_fixtures import (
     without_bands,
     write_image,
     write_stray,
+)
+from traitform_mcp.pipelines.image_utils import (
+    list_logical_images,
+    resolve_image_path,
 )
 
 if TYPE_CHECKING:
@@ -168,9 +168,9 @@ def test_rendering_failure_cases_answers_an_image_that_no_longer_resolves(
     A bucket published for the photograph renders; once a second photograph of its stem sits
     beside it, the render answers the resolver's sentence for it.
     """
+    from tests._producer_fixtures import published_document
     from traitform_annotation.state import Annotation, BBox
     from traitform_mcp.tools.vision_tools import render_failure_cases
-    from tests._producer_fixtures import published_document
 
     published_document(
         tmp_path,
@@ -198,10 +198,10 @@ def test_evaluating_over_an_incomplete_band_group_answers_its_refusal(
 ) -> None:
     """``evaluate_model`` answers a labeled group missing a band as its error, naming it."""
     pytest.importorskip("torch")
-    from traitform_mcp.pipelines.execution import Stated
-    from traitform_mcp.tools.training_tools import evaluate_model
     from tests._training_values import IOU_THRESHOLD
     from tests._verified_checkpoint_fixtures import registered_checkpoint
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_mcp.tools.training_tools import evaluate_model
 
     checkpoint = registered_checkpoint(tmp_path)
     written.bands["Red"].unlink()
@@ -225,10 +225,10 @@ def test_evaluating_over_an_ambiguous_stem_answers_the_enumerators_refusal(
 ) -> None:
     """``evaluate_model`` answers a capture holding two images of one stem as its error."""
     pytest.importorskip("torch")
-    from traitform_mcp.pipelines.execution import Stated
-    from traitform_mcp.tools.training_tools import evaluate_model
     from tests._training_values import IOU_THRESHOLD
     from tests._verified_checkpoint_fixtures import registered_checkpoint
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_mcp.tools.training_tools import evaluate_model
 
     checkpoint = registered_checkpoint(tmp_path)
     _ambiguous(written)
@@ -272,13 +272,13 @@ def test_building_a_plant_mapping_answers_an_ambiguous_capture(
     It answers the enumerator's sentence as its error; with the second image gone it builds the
     mapping.
     """
-    from traitform_mcp.dataset_layout import image_dir
-    from traitform_mcp.tools.phenology_tools import build_plant_mapping
     from tests._mapping_fixtures import (
         geolocated_captures,
         register_plant_registry_for,
         write_plots_csv,
     )
+    from traitform_mcp.dataset_layout import image_dir
+    from traitform_mcp.tools.phenology_tools import build_plant_mapping
 
     dataset_root = tmp_path / "ds"
     dataset_root.mkdir()
@@ -311,12 +311,12 @@ def test_the_web_mapping_build_answers_an_ambiguous_capture_400(
     client: TestClient, opened: OpenProject
 ) -> None:
     """The web mapping build answers a mapped capture holding two images of one stem 400."""
-    from traitform_mcp.dataset_layout import image_dir
     from tests._mapping_fixtures import (
         geolocated_captures,
         register_plant_registry_for,
         write_plots_csv,
     )
+    from traitform_mcp.dataset_layout import image_dir
 
     dataset_root = opened.root / "ds"
     dataset_root.mkdir()
@@ -410,7 +410,9 @@ def _assert_names_the_unread_manifest(answer: str, manifest: Path) -> None:
 
     The why is the sentence ``read_band_group_manifest`` raises over ``manifest``.
     """
-    from traitform_mcp.pipelines.data.band_groups import read_band_group_manifest
+    from traitform_mcp.pipelines.data.band_groups import (
+        read_band_group_manifest,
+    )
 
     with pytest.raises((OSError, ValueError)) as cause:
         read_band_group_manifest(manifest)
@@ -521,8 +523,8 @@ class _Census(NamedTuple):
 
 def _census(made: OpenProject) -> _Census:
     """Write :class:`_Census` with ``made`` the damaged project and its manifest made unreadable."""
-    from traitform_mcp.dataset_layout import image_dir
     from tests._web_fixtures import named_project
+    from traitform_mcp.dataset_layout import image_dir
 
     written = labeled_grouped_capture(made.root, CAPTURE)
     write_image(image_dir(made.root, LATER) / "later.jpg", (SIZE, SIZE))

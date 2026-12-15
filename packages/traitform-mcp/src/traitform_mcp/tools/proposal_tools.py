@@ -28,7 +28,10 @@ from traitform_annotation.json_io import stored_box_extent_ok
 from traitform_annotation.state import Rings
 from traitform_annotation.viz import render_candidates, render_detections
 from traitform_mcp.audit import now, record_event_or_raise
-from traitform_mcp.dataset_layout import parse_image_path, require_dataset_identity
+from traitform_mcp.dataset_layout import (
+    parse_image_path,
+    require_dataset_identity,
+)
 from traitform_mcp.pipelines.execution import (
     ExecutionRefusedError,
     NoPass,

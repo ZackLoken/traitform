@@ -13,6 +13,12 @@ pytest.importorskip(
     "torch"
 )  # operating_point imports evaluation, which imports torch
 
+from tests import _trait_fixtures as fx  # noqa: E402
+from tests._dense_op_fixtures import whole_frame_record  # noqa: E402
+from tests._training_values import (  # noqa: E402
+    COUNT_TEST,
+    DISPERSION_QUANTILE,
+)
 from traitform_mcp.assessment_evidence import (  # noqa: E402
     CountEvidence,
     FailureName,
@@ -25,12 +31,6 @@ from traitform_mcp.pipelines.training.evaluation import (  # noqa: E402
     gt_class_avg_size,
     pick_count_unbiased,
     scaled_to,
-)
-from tests import _trait_fixtures as fx  # noqa: E402
-from tests._dense_op_fixtures import whole_frame_record  # noqa: E402
-from tests._training_values import (  # noqa: E402
-    COUNT_TEST,
-    DISPERSION_QUANTILE,
 )
 
 FRAME = 1024  # a frame holding every box the fixtures below lay out

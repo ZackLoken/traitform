@@ -683,7 +683,10 @@ def band_normalization_stats_sampled(
     import numpy as np
 
     from traitform_mcp.pipelines import raster_source
-    from traitform_mcp.pipelines.image_utils import pil_to_tensor, source_path_of
+    from traitform_mcp.pipelines.image_utils import (
+        pil_to_tensor,
+        source_path_of,
+    )
 
     moments = _BandMoments(num_channels)
     read: list[tuple[str, raster_source.Rect]] = []

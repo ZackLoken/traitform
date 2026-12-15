@@ -14,6 +14,14 @@ from typing import TYPE_CHECKING
 import pytest
 
 import traitform_store
+from tests._web_fixtures import new_project
+from tests.test_a_refused_record_reads_as_its_readers_sentence import (
+    _rewritten,
+)
+from tests.test_check_dataset_identity_script import (
+    _real_dataset,
+    _registered,
+)
 from traitform_mcp.dataset_layout import (
     UNDATED_BUCKET,
     dataset_identity_path,
@@ -23,14 +31,6 @@ from traitform_mcp.tools.project_tools import (
     check_dataset_identity,
     read_datasets,
     register_dataset,
-)
-from tests._web_fixtures import new_project
-from tests.test_a_refused_record_reads_as_its_readers_sentence import (
-    _rewritten,
-)
-from tests.test_check_dataset_identity_script import (
-    _real_dataset,
-    _registered,
 )
 
 if TYPE_CHECKING:
@@ -180,14 +180,14 @@ def test_a_launch_over_a_refused_dataset_identity_answers_the_error_naming_its_p
     """
     pytest.importorskip("torch")
     pytest.importorskip("torchvision")
-    from traitform_mcp.experiments import run_dirs
-    from traitform_mcp.tools import training_tools
     from tests._producer_fixtures import (
         fake_popen,
         register_dataset_at,
         seed_bud_images,
         small_detection_config,
     )
+    from traitform_mcp.experiments import run_dirs
+    from traitform_mcp.tools import training_tools
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     seed_bud_images(images_dir, n=2, size=64, box=(1, 1, 9, 9))

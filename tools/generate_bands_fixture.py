@@ -103,9 +103,9 @@ def produce() -> dict[str, JsonValue]:
 
     A route refusing what it should admit raises.
     """
-    from traitform_mcp.dataset_layout import image_dir
     from tests._producer_fixtures import write_band_group, write_image
     from tests._web_fixtures import named_project
+    from traitform_mcp.dataset_layout import image_dir
 
     with scratch_session() as (workspace, client):
         root = workspace / "bands"

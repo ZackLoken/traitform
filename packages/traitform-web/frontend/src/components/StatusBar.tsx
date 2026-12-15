@@ -66,7 +66,9 @@ export function StatusBar() {
       {activeTab === "annotate" && pointCount > 0 && (
         <span className="tabular-nums">{countLabel(pointCount, "point", "points")}</span>
       )}
-      {activeTab === "annotate" && dirty && <span className="text-traitform-warn">Unsaved changes</span>}
+      {activeTab === "annotate" && dirty && (
+        <span className="text-traitform-warn">Unsaved changes</span>
+      )}
       <div className="flex-1" />
       {/* Project breadcrumb, lower-right: project (recent) · date (switch) · Switch Project (all). */}
       <ProjectBreadcrumb />

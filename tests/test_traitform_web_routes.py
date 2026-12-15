@@ -13,16 +13,6 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 import traitform_store
-from traitform_annotation.json_io import document_payload, read_label_document
-from traitform_annotation.state import Annotation, BBox, Polygon
-from traitform_mcp.dataset_layout import image_dir, image_root, parse_image_path
-from traitform_mcp.pipelines.execution import NoPass
-from traitform_mcp.pipelines.proposal import Proposal
-from traitform_mcp.subject_registry import Subject, SubjectRegistry
-from traitform_web.jobstore import Completed
-from traitform_web.paths import safe_join
-from traitform_web.routes.annotate import VersionConflictRefusal
-from traitform_web.routes.inference import BucketExistsRefusal
 from tests import REFUSED_NAMES
 from tests._audit_fixtures import audit_rows
 from tests._mapping_fixtures import CROP
@@ -44,6 +34,20 @@ from tests._record_damage_fixtures import (
 )
 from tests._verified_checkpoint_fixtures import SAMPLE_DETECTOR_PASS
 from tools.fixture_session import ended
+from traitform_annotation.json_io import document_payload, read_label_document
+from traitform_annotation.state import Annotation, BBox, Polygon
+from traitform_mcp.dataset_layout import (
+    image_dir,
+    image_root,
+    parse_image_path,
+)
+from traitform_mcp.pipelines.execution import NoPass
+from traitform_mcp.pipelines.proposal import Proposal
+from traitform_mcp.subject_registry import Subject, SubjectRegistry
+from traitform_web.jobstore import Completed
+from traitform_web.paths import safe_join
+from traitform_web.routes.annotate import VersionConflictRefusal
+from traitform_web.routes.inference import BucketExistsRefusal
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -1111,8 +1115,8 @@ def test_annotate_save_audits_into_the_log_of_the_dataset_it_wrote(
     apiece in the dataset's log, with the same arguments but for the version, and none in the
     project's log.
     """
-    from traitform_mcp.tools.annotation_tools import save_annotations
     from tests._web_fixtures import bound_to
+    from traitform_mcp.tools.annotation_tools import save_annotations
 
     img_path = image_dir(dataset_root, "2-11-26") / "IMG_0000.JPG"
     before = len(audit_rows(dataset_root))
@@ -1737,11 +1741,11 @@ def _launch_setup(
     ``register_model``, a registered dataset root holding one capture, that capture and the
     inference routes' module.
     """
-    from traitform_web.routes import inference as inference_routes
     from tests._verified_checkpoint_fixtures import (
         produced_checkpoint,
         register_checkpoint,
     )
+    from traitform_web.routes import inference as inference_routes
 
     monkeypatch.setattr(inference_routes, "_worker", lambda job: None)
 
@@ -1792,10 +1796,10 @@ def test_a_launch_into_a_bucket_that_exists_fails_its_job_and_writes_nothing(
     version, and the dataset's log gains no line.
     """
     import traitform_store
+    from tests._verified_checkpoint_fixtures import registered_checkpoint
     from traitform_mcp.dataset_layout import bucket_key
     from traitform_mcp.pipelines.execution import Stated
     from traitform_web.routes import inference
-    from tests._verified_checkpoint_fixtures import registered_checkpoint
 
     real_worker = inference._worker
     _ckpt, dataset_root, date, inference_routes = _launch_setup(
@@ -2462,7 +2466,9 @@ def test_the_mcp_read_and_the_web_load_project_an_annotation_alike(
     for ``authorship`` and the document ``index``, which read ``person`` then ``unattributed``
     and 0 then 1.
     """
-    from traitform_mcp.tools.annotation_tools import read_annotations as mcp_read
+    from traitform_mcp.tools.annotation_tools import (
+        read_annotations as mcp_read,
+    )
 
     img_path = image_dir(dataset_root, "2-11-26") / "IMG_0000.JPG"
     store_labels(

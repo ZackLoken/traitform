@@ -13,13 +13,13 @@ from typing import TYPE_CHECKING
 import pytest
 
 import traitform_store
-from traitform_mcp.dataset_layout import image_dir
 from tests._producer_fixtures import (
     WrittenDataset,
     image_label_key,
     label_image,
     labeled_frame,
 )
+from traitform_mcp.dataset_layout import image_dir
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -28,10 +28,10 @@ if TYPE_CHECKING:
 
 torch = pytest.importorskip("torch")
 
+from tests._training_values import drawn_split  # noqa: E402
 from traitform_annotation.state import Annotation, BBox  # noqa: E402
 from traitform_mcp.pipelines.schemas import DataSpec  # noqa: E402
 from traitform_store import encode_record  # noqa: E402
-from tests._training_values import drawn_split  # noqa: E402
 
 IMG = 32
 SUBJECT = "leaf"
@@ -127,7 +127,9 @@ def test_every_drawn_sample_carries_its_own_documents_version_as_its_digest(
         assert sample.ground_truth in documents
         assert (
             sample.ground_truth_digest
-            == traitform_store.read_versioned(sample.ground_truth).version.token
+            == traitform_store.read_versioned(
+                sample.ground_truth
+            ).version.token
         )
 
 

@@ -42,11 +42,11 @@ def _persisted_split(
     The manifest is the one the run under ``project`` resolved and recorded; the helper asserts
     the training side holds the one source ``mosaic``.
     """
-    from traitform_mcp.experiments import run_resolution
     from tests._verified_checkpoint_fixtures import (
         partition_side,
         resolved_run,
     )
+    from traitform_mcp.experiments import run_resolution
 
     resolved_run(project, data_cfg, experiment_id=experiment_id)
     resolved = run_resolution(experiment_id, project=project)

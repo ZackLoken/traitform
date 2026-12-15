@@ -14,9 +14,9 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from traitform_mcp.dataset_layout import image_dir
 from tests import _trait_fixtures as fx, csv_rows
 from tests._mapping_fixtures import COUNT_CROP, write_plots_csv
+from traitform_mcp.dataset_layout import image_dir
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -46,10 +46,10 @@ def _scene(
     ``captures`` holds each date's images by stem, each taken at its ``(lat, lon)``, five minutes
     apart in the order given. Returns ``(dataset root, plant csv)``.
     """
-    from traitform_mcp.tools.project_tools import initialize_project
     from tests._mapping_fixtures import PHOTO_POSITION_ERROR_M, write_photos
     from tests._producer_fixtures import register_dataset_at
     from tests._web_fixtures import INVARIANCES
+    from traitform_mcp.tools.project_tools import initialize_project
 
     assert "error" not in initialize_project(
         str(tmp_path),
@@ -298,9 +298,9 @@ def test_a_delivered_date_the_mapping_does_not_cover_refuses(
 def test_predictions_under_another_dataset_than_the_mappings_refuse(
     tmp_path: Path,
 ) -> None:
-    from traitform_mcp.traits import registered_crops
     from tests._image_fixtures import write_geo_image
     from tests._producer_fixtures import register_dataset_at
+    from traitform_mcp.traits import registered_crops
 
     _dataset_root, date = _mapped(tmp_path)
     other = tmp_path / "ds2"
@@ -424,6 +424,7 @@ def test_a_mapping_assigning_a_plant_its_registry_does_not_name_refuses_naming_i
     The mapping is built, through ``build_mapping`` and ``persist_mapping``, over the plants of a
     CSV naming ``P1`` and ``P2`` while its registry's one CSV names ``P2`` alone.
     """
+    from tests._mapping_fixtures import register_plant_registry_for
     from traitform_mcp.dataset_layout import require_dataset_identity
     from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         PlantRegistryReference,
@@ -432,7 +433,6 @@ def test_a_mapping_assigning_a_plant_its_registry_does_not_name_refuses_naming_i
         persist_mapping,
         read_plant_csvs,
     )
-    from tests._mapping_fixtures import register_plant_registry_for
 
     dataset_root, plant_csv = _scene(tmp_path, TWO_PLANTS, {DATE: TWO_PLANTS})
     registry = load_registry(
@@ -751,8 +751,8 @@ def _arguments_over(
 
 def _called(project: Path, arguments: dict) -> JsonValue:
     """Call the door through the server bound to ``project``; return its answer."""
-    from traitform_mcp.server import binding_for
     from tests._server_calls import called_through_the_server
+    from traitform_mcp.server import binding_for
 
     return called_through_the_server(
         "deliver_per_plant_csv", arguments, bound=binding_for(project)
@@ -782,7 +782,9 @@ def test_each_row_is_the_aggregate_of_the_images_the_mapping_assigned_its_plant(
     ``n_images``, ``plant_id_source`` and ``plant_id_distance_m_max`` are those of the
     assignments the mapping persisted for them, read back from the written CSV.
     """
-    from traitform_mcp.pipelines.postprocessing.plant_mapping import load_mapping
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        load_mapping,
+    )
 
     dataset_root, _ = _mapped(tmp_path, TWO_PLANTS, CAPTURES)
     arguments = _arguments_over(
@@ -992,7 +994,9 @@ def test_the_next_step_of_a_result_on_a_date_not_delivered_leads_to_a_delivery(
     date; in both it delivers both dates' buckets, with every read image's result.
     """
     from traitform_mcp.delivery import read_delivery_events
-    from traitform_mcp.pipelines.postprocessing.plant_mapping import load_mapping
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        load_mapping,
+    )
     from traitform_mcp.tools.phenology_tools import build_plant_mapping
 
     dataset_root, _ = _mapped(tmp_path, TWO_PLANTS, CAPTURES, covered)
@@ -1768,8 +1772,10 @@ def test_a_build_asked_for_a_date_the_dataset_lists_no_capture_of_refuses_naming
     stored under the name and the project's audit log gains no line. A dot-prefixed folder, which
     exists but is no capture the lister lists, is refused the same way.
     """
-    from traitform_mcp.pipelines.postprocessing.plant_mapping import load_mapping
     from tests._audit_fixtures import audit_rows
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        load_mapping,
+    )
 
     dataset_root, registry = _registered(tmp_path, TWO_PLANTS, CAPTURES)
     image_dir(dataset_root, HIDDEN).mkdir(parents=True)
@@ -1799,7 +1805,9 @@ def test_a_build_asked_for_a_date_holding_no_image_refuses_naming_it_alone(
     The sentence names the date with no image and not the stated date that holds one, ends with
     the step, and no mapping is stored.
     """
-    from traitform_mcp.pipelines.postprocessing.plant_mapping import load_mapping
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        load_mapping,
+    )
 
     dataset_root, registry = _registered(tmp_path, TWO_PLANTS, CAPTURES)
     image_dir(dataset_root, EMPTY).mkdir(parents=True)
@@ -1834,8 +1842,8 @@ def _built_through_the_server(
     project: Path, dataset_root: Path, registry: str
 ) -> JsonValue:
     """Call ``build_plant_mapping`` through the server for ``valley``, no dates stated."""
-    from traitform_mcp.server import binding_for
     from tests._server_calls import called_through_the_server
+    from traitform_mcp.server import binding_for
 
     return called_through_the_server(
         "build_plant_mapping",
@@ -1899,8 +1907,8 @@ def test_the_build_and_the_label_import_refuse_an_unlisted_date_in_one_sentence(
 
     Both answer the same sentence over the same root and date.
     """
-    from traitform_mcp.tools.ingest_tools import import_coco
     from tests.test_coco_import import RATIONALE, VERTEX_SPACING, _document
+    from traitform_mcp.tools.ingest_tools import import_coco
 
     dataset_root, registry = _registered(tmp_path, TWO_PLANTS, CAPTURES)
 
@@ -1956,8 +1964,8 @@ def test_a_result_on_a_date_emptied_by_a_stated_date_meets_the_not_covered_step(
     rebuild with no dates stated names the emptied date as left out, and the per-plant door given
     a result on it refuses that result as on a date the mapping does not cover, with that step.
     """
-    from traitform_mcp.server import binding_for
     from tests._server_calls import called_through_the_server
+    from traitform_mcp.server import binding_for
 
     emptied, stated = "2026-03-10", "2026-03-12"
     dataset_root, registry = _registered(
@@ -2004,15 +2012,17 @@ def test_the_next_step_of_a_result_on_a_date_with_no_capture_leads_to_a_delivery
     once the date's capture is ingested, the same rebuild succeeds and the date's bucket published,
     the delivery with every read image's result succeeds.
     """
+    from tests._image_fixtures import write_geo_image
+    from tests._mapping_fixtures import PHOTO_POSITION_ERROR_M
     from traitform_mcp.delivery import read_delivery_events
-    from traitform_mcp.pipelines.postprocessing.plant_mapping import load_mapping
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        load_mapping,
+    )
     from traitform_mcp.tools.ingest_tools import (
         IngestManifest,
         bucket_of,
         ingest_images,
     )
-    from tests._image_fixtures import write_geo_image
-    from tests._mapping_fixtures import PHOTO_POSITION_ERROR_M
 
     dataset_root, _ = _mapped(tmp_path, TWO_PLANTS, CAPTURES)
     buckets = _both(tmp_path, dataset_root)

@@ -61,9 +61,9 @@ def test_a_cancel_written_is_answered_and_logged_when_the_run_will_not_read(
     The answer's refused read is placed at the record that did not read, and the log holds the
     cancel's one line, stamped ok.
     """
-    from traitform_mcp.experiments import CANCEL_FILE, RUN_FILE
     from tests._audit_fixtures import audit_rows
     from tests.test_hpo_cancel import cancel_unread
+    from traitform_mcp.experiments import CANCEL_FILE, RUN_FILE
 
     run_dir = _opened(tmp_path, "cancel-run-unread")
     (run_dir / RUN_FILE).write_bytes(b"\xff\xfe not json")
@@ -83,9 +83,9 @@ def test_a_cancel_is_recorded_at_the_run_record_whose_path_field_will_not_resolv
 
     The record's ``resume_from`` is rewritten on disk empty, or carrying a ``..`` segment.
     """
-    from traitform_mcp.experiments import RUN_FILE
     from tests.test_diagnose_project_run_records import DAMAGES
     from tests.test_hpo_cancel import cancel_unread
+    from traitform_mcp.experiments import RUN_FILE
 
     run_dir = _opened(tmp_path, "cancel-run-path")
     DAMAGES[damage](run_dir)
@@ -117,13 +117,13 @@ def test_a_repeated_cancel_answers_as_the_first_until_its_record_will_not_read(
 
 def test_cancel_before_training_yields_canceled(tmp_path: Path) -> None:
     pytest.importorskip("torchvision")
-    from traitform_mcp.experiments import request_cancel
-    from traitform_mcp.pipelines.training.generic_trainer import train
     from tests._chain_fixtures import training_config
     from tests.tiny_trainer_fixtures import (
         run_context,
         write_regression_dataset,
     )
+    from traitform_mcp.experiments import request_cancel
+    from traitform_mcp.pipelines.training.generic_trainer import train
 
     images_dir, labels = write_regression_dataset(
         tmp_path / "ds",

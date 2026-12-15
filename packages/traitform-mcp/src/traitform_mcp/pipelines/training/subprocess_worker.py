@@ -42,7 +42,9 @@ def prepare_run_context(
     own.
     """
     from traitform_mcp.experiments import RangeTest
-    from traitform_mcp.pipelines.data.split_construction import recorded_datasets
+    from traitform_mcp.pipelines.data.split_construction import (
+        recorded_datasets,
+    )
     from traitform_mcp.pipelines.training.envelope import TrainContext
     from traitform_mcp.pipelines.training.generic_trainer import (
         run_loaders,
@@ -95,7 +97,11 @@ def run_directory(
     envelope. A failure before the envelope opens closes the run ``failed`` naming it
     (``envelope.close_run``) and propagates.
     """
-    from traitform_mcp.experiments import keep_heartbeat, observe_run, require_open
+    from traitform_mcp.experiments import (
+        keep_heartbeat,
+        observe_run,
+        require_open,
+    )
     from traitform_mcp.pipelines.training.envelope import (
         close_run,
         run_training_envelope,

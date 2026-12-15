@@ -150,8 +150,8 @@ def test_a_metrics_sources_are_the_entries_stamped_with_a_number_under_it(
     Beside a completed run's checkpoint carrying a number under a key, a caller's entry carrying
     a string under the same key contributes no source.
     """
-    from traitform_mcp.tools.model_tools import registered_listing
     from tests._verified_checkpoint_fixtures import finished_run
+    from traitform_mcp.tools.model_tools import registered_listing
 
     finished_run(tmp_path, experiment_id="exp-a", metrics={"val_map50": 0.5})
     _registered(tmp_path, ("labeled", {"val_map50": "held-out"}))
@@ -366,14 +366,18 @@ def test_a_completed_runs_metrics_come_from_its_best_checkpoint_not_its_last_epo
     epoch's own, sourced ``trainer``; the registry lists it under the run's id.
     """
     torch = pytest.importorskip("torch")
-    from traitform_mcp.experiments import METRICS_FILE, partition_rows, read_rows
-    from traitform_mcp.model_registry import ModelRegistry
     from tests._training_values import drawn_split
     from tests._verified_checkpoint_fixtures import worker_run
     from tests.tiny_trainer_fixtures import (
         regressor_config,
         write_regression_dataset,
     )
+    from traitform_mcp.experiments import (
+        METRICS_FILE,
+        partition_rows,
+        read_rows,
+    )
+    from traitform_mcp.model_registry import ModelRegistry
 
     images_dir, csv_path = write_regression_dataset(
         tmp_path, intensities=[0.1, 0.3, 0.5, 0.7], values=[0.2, 0.6, 1.0, 1.4]
@@ -413,8 +417,6 @@ def test_a_semantic_seg_runs_checkpoint_lists_with_its_per_class_metrics(
     ``val_per_class_iou`` keyed by each class.
     """
     pytest.importorskip("torch")
-    from traitform_mcp.experiments import observe
-    from traitform_mcp.tools.model_tools import registered_listing
     from tests._chain_fixtures import (
         BESPOKE_MODELS,
         BESPOKE_SEMANTIC_SEG,
@@ -424,6 +426,8 @@ def test_a_semantic_seg_runs_checkpoint_lists_with_its_per_class_metrics(
     from tests._training_values import drawn_split, evaluation_block
     from tests._verified_checkpoint_fixtures import worker_run
     from tests.test_mask_and_table_membership import _three_class_masks
+    from traitform_mcp.experiments import observe
+    from traitform_mcp.tools.model_tools import registered_listing
 
     images_dir, masks_dir, _masks = _three_class_masks(tmp_path / "ds")
     run_dir = worker_run(
@@ -503,10 +507,12 @@ def test_a_bespoke_checkpoint_whose_metrics_the_registry_cannot_read_is_refused_
     run naming what refused, no checkpoint is written, and the listing answers.
     """
     pytest.importorskip("torch")
-    from traitform_mcp.experiments import observe
-    from traitform_mcp.pipelines.training.generic_trainer import checkpoint_path
-    from traitform_mcp.tools.model_tools import registered_listing
     from tests._verified_checkpoint_fixtures import finished_run
+    from traitform_mcp.experiments import observe
+    from traitform_mcp.pipelines.training.generic_trainer import (
+        checkpoint_path,
+    )
+    from traitform_mcp.tools.model_tools import registered_listing
 
     run_dir = finished_run(tmp_path, training_source=body, **stated)
 
@@ -522,8 +528,8 @@ def test_a_bespoke_checkpoint_whose_metrics_json_holds_writes_and_lists(
 ) -> None:
     """A bespoke loop's checkpoint carrying JSON metrics writes, and lists with those metrics."""
     pytest.importorskip("torch")
-    from traitform_mcp.tools.model_tools import registered_listing
     from tests._verified_checkpoint_fixtures import finished_run
+    from traitform_mcp.tools.model_tools import registered_listing
 
     finished_run(
         tmp_path,

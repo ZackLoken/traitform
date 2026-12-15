@@ -35,7 +35,10 @@ export function Stepper({
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
       <span className="traitform-label">{label}</span>
       {name !== null && (
-        <span className="max-w-[150px] truncate font-mono text-[13px] text-traitform-fg" title={name}>
+        <span
+          className="max-w-[150px] truncate font-mono text-[13px] text-traitform-fg"
+          title={name}
+        >
           {name}
         </span>
       )}

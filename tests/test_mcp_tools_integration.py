@@ -12,14 +12,14 @@ from typing import TYPE_CHECKING
 import pytest
 from PIL import Image
 
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from tests._producer_fixtures import write_image
 from tests._training_values import augmentation
 from tests.conftest import DATA_DIR_BUCKET
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
-    from traitform_mcp.pipelines.data.augmentations import Compose
     from tests._producer_fixtures import WrittenDataset
+    from traitform_mcp.pipelines.data.augmentations import Compose
 
 
 def _empty_bucket(project: Path, *images: Path) -> str:
@@ -53,9 +53,9 @@ class TestReadAnnotations:
         self, tmp_path: Path
     ) -> None:
         """The tool response represents a two-contour polygon as ``rings``, both of them."""
+        from tests._producer_fixtures import label_image
         from traitform_annotation.state import Annotation, Polygon
         from traitform_mcp.tools.annotation_tools import read_annotations
-        from tests._producer_fixtures import label_image
 
         image = write_image(
             image_dir(tmp_path, UNDATED_BUCKET) / "a.jpg", (100, 100)
@@ -161,8 +161,8 @@ class TestEvaluateFolderEnumeration:
         import numpy as np
         import tifffile
 
-        from traitform_mcp.tools.annotation_tools import score_predictions
         from tests._producer_fixtures import write_band_group
+        from traitform_mcp.tools.annotation_tools import score_predictions
 
         images_dir = image_dir(tmp_path, "2024-01-01")
         images_dir.mkdir(parents=True)
@@ -344,8 +344,8 @@ class TestReadAnnotationsUnknownFormat:
         surfaces that as an error dict naming the problem, not an uncaught error.
         """
         import traitform_store
-        from traitform_mcp.tools.annotation_tools import read_annotations
         from tests._producer_fixtures import image_label_key
+        from traitform_mcp.tools.annotation_tools import read_annotations
 
         image = write_image(
             image_dir(tmp_path, UNDATED_BUCKET) / "a.jpg", (32, 32)

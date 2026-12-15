@@ -10,11 +10,11 @@ from pathlib import Path
 
 import pytest
 
-from traitform_mcp import delivery
-from traitform_mcp.audit import AuditEntryNotWrittenError
 from tests._audit_fixtures import audit_rows, refuse_audit_appends
 from tests._trait_fixtures import seed_confirmed_count
 from tests.test_delivery_events import _bucket, _record
+from traitform_mcp import delivery
+from traitform_mcp.audit import AuditEntryNotWrittenError
 
 
 class _AppendRefusedError(RuntimeError):

@@ -10,11 +10,18 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel
 
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir, parse_image_path
+from tests._training_values import COMBINED_SCORER, RATIONALE, drawn_split
+from traitform_mcp.dataset_layout import (
+    UNDATED_BUCKET,
+    image_dir,
+    parse_image_path,
+)
 from traitform_mcp.pipelines.data.selection import REFERENCE_SIDES
 from traitform_mcp.pipelines.eval_output import PREDICTION_KEY, compose
-from traitform_mcp.tools.feedback_tools import ReviewQueue, prioritize_review_queue
-from tests._training_values import COMBINED_SCORER, RATIONALE, drawn_split
+from traitform_mcp.tools.feedback_tools import (
+    ReviewQueue,
+    prioritize_review_queue,
+)
 
 if TYPE_CHECKING:
     import pytest
@@ -25,7 +32,10 @@ if TYPE_CHECKING:
     from traitform_mcp.pipelines.inference.generic_predictor import (
         GenericPredictor,
     )
-    from traitform_mcp.pipelines.inference.passes import DetectionPass, HeadPass
+    from traitform_mcp.pipelines.inference.passes import (
+        DetectionPass,
+        HeadPass,
+    )
 
 DATE = "2026-03-04"
 QUEUE = {"scorer": COMBINED_SCORER, "budget": 50, "rationale": RATIONALE}
@@ -38,14 +48,18 @@ REGRESSED = compose([{PREDICTION_KEY["regression"]: [0.42]}])
 
 def dotted_uncertainty(task: str) -> object:
     """Build an uncertainty scorer for ``task``, as an agent's dotted factory would."""
-    from traitform_mcp.pipelines.active_learning.scorer import UncertaintyScorer
+    from traitform_mcp.pipelines.active_learning.scorer import (
+        UncertaintyScorer,
+    )
 
     return UncertaintyScorer(task)
 
 
 def renamed_task(kind: str) -> object:
     """Build an uncertainty scorer for ``kind``, a dotted factory naming its task otherwise."""
-    from traitform_mcp.pipelines.active_learning.scorer import UncertaintyScorer
+    from traitform_mcp.pipelines.active_learning.scorer import (
+        UncertaintyScorer,
+    )
 
     return UncertaintyScorer(kind)
 
@@ -62,7 +76,9 @@ RECEIVED: list[object] = []
 
 def nested_scorer(task: str, options: SampleOptions) -> object:
     """Build an uncertainty scorer for ``task``, recording the ``options`` it is handed."""
-    from traitform_mcp.pipelines.active_learning.scorer import UncertaintyScorer
+    from traitform_mcp.pipelines.active_learning.scorer import (
+        UncertaintyScorer,
+    )
 
     RECEIVED.append(options)
     return UncertaintyScorer(task)
@@ -164,9 +180,9 @@ def test_triage_predictions_skips_only_the_images_marked_finished(
     from types import SimpleNamespace
 
     import traitform_mcp.pipelines.inference.generic_predictor as predmod
-    from traitform_mcp.tools.feedback_tools import triage_predictions
     from tests._chain_fixtures import detected, detection_pass
     from tests._verified_checkpoint_fixtures import registered_checkpoint
+    from traitform_mcp.tools.feedback_tools import triage_predictions
 
     images = _dataset(tmp_path, marked=("imgA",))
     ckpt = registered_checkpoint(tmp_path)
@@ -215,8 +231,8 @@ def test_triage_predictions_surfaces_unscoreable(
     from types import SimpleNamespace
 
     import traitform_mcp.pipelines.inference.generic_predictor as predmod
-    from traitform_mcp.tools.feedback_tools import triage_predictions
     from tests._verified_checkpoint_fixtures import registered_checkpoint
+    from traitform_mcp.tools.feedback_tools import triage_predictions
 
     ckpt = registered_checkpoint(tmp_path)
     images = image_dir(tmp_path, UNDATED_BUCKET)
@@ -263,8 +279,8 @@ def _stubbed_triage_predictions(
     from types import SimpleNamespace
 
     import traitform_mcp.pipelines.inference.generic_predictor as predmod
-    from traitform_mcp.tools.feedback_tools import triage_predictions
     from tests._verified_checkpoint_fixtures import registered_checkpoint
+    from traitform_mcp.tools.feedback_tools import triage_predictions
 
     ckpt = registered_checkpoint(tmp_path)
     images = image_dir(tmp_path, UNDATED_BUCKET)
@@ -357,8 +373,8 @@ def test_triage_predictions_routes_the_band_and_the_unscoreable_and_accepts_noth
     A confident prediction leaves the queue without being accepted: the answer names no accepted
     image, while the mid-confidence and unscoreable predictions are routed to review.
     """
-    from traitform_mcp.pipelines.inference.passes import HeadPass
     from tests._chain_fixtures import detected, detection_pass
+    from traitform_mcp.pipelines.inference.passes import HeadPass
 
     predictions = [
         *(
@@ -601,13 +617,13 @@ def _bound_checkpoint(
     The run belongs to ``project`` and its body is ``SAVE_BUILT_WEIGHTS``. Return
     ``(run directory, checkpoint path)``.
     """
-    from traitform_mcp.experiments import observe
     from tests._chain_fixtures import (
         BUILT_DETECTOR,
         SAVE_BUILT_WEIGHTS,
         run_config,
     )
     from tests._verified_checkpoint_fixtures import worker_run
+    from traitform_mcp.experiments import observe
 
     run_dir = worker_run(
         project,
@@ -706,14 +722,14 @@ def test_the_review_queue_marks_the_runs_frozen_calibration_side_after_the_selec
     train, the queue still marks the reference samples the drawn selection held under its date.
     """
     import traitform_store as ts
-    from traitform_mcp.pipelines.data.selection import (
-        selection_key,
-        stored_selection_document,
-    )
     from tests.test_selection_ground_truth_digests import (
         DATES,
         _dataset,
         _draw,
+    )
+    from traitform_mcp.pipelines.data.selection import (
+        selection_key,
+        stored_selection_document,
     )
 
     root = tmp_path / "data"
@@ -865,8 +881,8 @@ def _labeled_flat_capture(images_dir: Path, stems: tuple[str, ...]) -> Path:
 
     Returns ``images_dir``.
     """
-    from traitform_annotation.state import Annotation, BBox
     from tests._producer_fixtures import labeled_frame
+    from traitform_annotation.state import Annotation, BBox
 
     for stem in stems:
         labeled_frame(

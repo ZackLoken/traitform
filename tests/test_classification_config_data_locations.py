@@ -35,13 +35,13 @@ def test_a_classification_config_launches_with_images_and_csv_only(
     """
     import os
 
-    from traitform_mcp.tools.training_tools import RunLaunched, launch_training
     from tests._producer_fixtures import no_tensorboard
     from tests.tiny_trainer_fixtures import (
         MEAN_INTENSITY_CLASSIFIER,
         TINY_TRAINER_FILE,
         write_regression_dataset,
     )
+    from traitform_mcp.tools.training_tools import RunLaunched, launch_training
 
     no_tensorboard(monkeypatch)
     images_dir, csv_path = write_regression_dataset(
@@ -76,13 +76,13 @@ def test_a_classification_config_launches_with_images_and_csv_only(
 def test_a_classification_config_naming_a_missing_csv_is_refused_by_name(
     tmp_path: Path,
 ) -> None:
-    from traitform_mcp.dataset_layout import image_root
-    from traitform_mcp.tools.training_tools import preflight_config
     from tests._chain_fixtures import weights_normalization
     from tests.tiny_trainer_fixtures import (
         MEAN_INTENSITY_CLASSIFIER,
         TINY_TRAINER_FILE,
     )
+    from traitform_mcp.dataset_layout import image_root
+    from traitform_mcp.tools.training_tools import preflight_config
 
     images_dir = image_root(tmp_path)
     images_dir.mkdir()
@@ -110,8 +110,8 @@ def test_a_classification_config_naming_a_missing_csv_is_refused_by_name(
 
 
 def test_a_detection_config_names_its_images_alone(tmp_path: Path) -> None:
-    from traitform_mcp.tools.training_tools import preflight_config
     from tests._verified_checkpoint_fixtures import detection_images
+    from traitform_mcp.tools.training_tools import preflight_config
 
     scope = {"subject": "bud"}
     cfg = training_config(

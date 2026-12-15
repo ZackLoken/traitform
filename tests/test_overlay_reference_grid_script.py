@@ -9,9 +9,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from traitform_mcp.dataset_layout import image_root
 from tests._cli_fixtures import run_traitform
 from tests._producer_fixtures import write_image
+from traitform_mcp.dataset_layout import image_root
 
 
 def test_refuses_without_a_project_and_plants_no_store(

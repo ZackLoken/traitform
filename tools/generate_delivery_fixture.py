@@ -185,30 +185,6 @@ def deliveries(workspace: Path, client: TestClient) -> dict[str, JsonValue]:
 
     The scenes are made in projects created under ``workspace`` and served through ``client``.
     """
-    from traitform_mcp.dataset_layout import image_dir, require_dataset_identity
-    from traitform_mcp.delivery import DeliveryRefusal, delivery_event_key
-    from traitform_mcp.identity import actor
-    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
-        StatedRadius,
-        archived_mapping_name,
-    )
-    from traitform_mcp.tools.inference_tools import deliver_per_image_counts
-    from traitform_mcp.tools.phenology_tools import build_plant_mapping
-    from traitform_web.routes.annotate import ServedProposals
-    from traitform_web.routes.results import (
-        EXPORT_HEADER,
-        AcknowledgmentPayload,
-        BuildMappingPayload,
-        DeliveryEvents,
-        ExportCountCsvPayload,
-        ExportCsvPayload,
-        LoadMappingPayload,
-        MappingNames,
-        OrthomosaicPlantCountsDelivery,
-        PerImageCountDelivery,
-        PhenologyAnswer,
-        PhenologyPayload,
-    )
     from tests import (
         _trait_fixtures as fx,
         test_delivery_scale_on_event as scaled,
@@ -238,6 +214,33 @@ def deliveries(workspace: Path, client: TestClient) -> dict[str, JsonValue]:
     from tests.test_second_trait_acceptance import (
         FLOWERS,
         _seed_currant_bloom_trait,
+    )
+    from traitform_mcp.dataset_layout import (
+        image_dir,
+        require_dataset_identity,
+    )
+    from traitform_mcp.delivery import DeliveryRefusal, delivery_event_key
+    from traitform_mcp.identity import actor
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        StatedRadius,
+        archived_mapping_name,
+    )
+    from traitform_mcp.tools.inference_tools import deliver_per_image_counts
+    from traitform_mcp.tools.phenology_tools import build_plant_mapping
+    from traitform_web.routes.annotate import ServedProposals
+    from traitform_web.routes.results import (
+        EXPORT_HEADER,
+        AcknowledgmentPayload,
+        BuildMappingPayload,
+        DeliveryEvents,
+        ExportCountCsvPayload,
+        ExportCsvPayload,
+        LoadMappingPayload,
+        MappingNames,
+        OrthomosaicPlantCountsDelivery,
+        PerImageCountDelivery,
+        PhenologyAnswer,
+        PhenologyPayload,
     )
 
     def served(project: OpenProject, name: str) -> JsonValue:

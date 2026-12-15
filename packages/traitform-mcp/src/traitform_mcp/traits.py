@@ -784,7 +784,10 @@ def resolve_statement_registry(
     """
     from traitform_mcp.registry_paths import located
     from traitform_mcp.subject_registry import read_registry
-    from traitform_mcp.tools.project_tools import dataset_entry_path, read_datasets
+    from traitform_mcp.tools.project_tools import (
+        dataset_entry_path,
+        read_datasets,
+    )
 
     if dataset_root:
         try:

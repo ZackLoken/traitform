@@ -15,15 +15,15 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from traitform_annotation.state import Annotation, BBox
-from traitform_mcp.cli import hyphenated
-from traitform_mcp.dataset_layout import image_dir
 from tests._producer_fixtures import (
     label_image,
     register_dataset_at,
     write_image,
 )
 from tests._training_values import RATIONALE, TRIAGE_WEIGHTS
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.cli import hyphenated
+from traitform_mcp.dataset_layout import image_dir
 
 if TYPE_CHECKING:
     import mcp.types as mcp_types
@@ -84,6 +84,19 @@ def console_cases(
     """
     pytest.importorskip("torch")
     import traitform_mcp.pipelines.inference.generic_predictor as predmod
+    from tests._chain_fixtures import detected, detection_pass, published
+    from tests._mapping_fixtures import write_plots_csv
+    from tests._verified_checkpoint_fixtures import registered_checkpoint
+    from tests.test_plant_aware_group_splits_script import (
+        P1_TIEPOINT,
+        P2_TIEPOINT,
+        P3_TIEPOINT,
+        P4_TIEPOINT,
+        _center_latlon,
+        _four_plant_dataset,
+    )
+    from tests.test_preflight_config_script import _fixture_config
+    from tests.test_shp_to_plant_csv_script import _point_shapefile
     from traitform_mcp.experiments import compare_experiments, run_observations
     from traitform_mcp.pipelines.training.hpo import (
         available_schedulers,
@@ -109,19 +122,6 @@ def console_cases(
         render_failure_cases,
         visualize,
     )
-    from tests._chain_fixtures import detected, detection_pass, published
-    from tests._mapping_fixtures import write_plots_csv
-    from tests._verified_checkpoint_fixtures import registered_checkpoint
-    from tests.test_plant_aware_group_splits_script import (
-        P1_TIEPOINT,
-        P2_TIEPOINT,
-        P3_TIEPOINT,
-        P4_TIEPOINT,
-        _center_latlon,
-        _four_plant_dataset,
-    )
-    from tests.test_preflight_config_script import _fixture_config
-    from tests.test_shp_to_plant_csv_script import _point_shapefile
 
     image = write_image(project / IMAGE)
     label_image(
@@ -341,8 +341,8 @@ def test_every_console_tool_answers_through_the_server_as_its_command_prints(
     """
     from mcp.types import TextContent
 
-    from traitform_web.cli import main
     from tests._server_calls import results_through_handshake
+    from traitform_web.cli import main
 
     cases = console_cases(project, monkeypatch)
     answers = results_through_handshake(

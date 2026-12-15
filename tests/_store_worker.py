@@ -75,7 +75,10 @@ class PausingCommitBackend(SqliteBackend):
 
     def _put(self, conn: sqlite3.Connection, key: ts.Key, data: bytes) -> None:
         super()._put(conn, key, data)
-        if os.environ.get("TRAITFORM_STORE_CONTRACT_COMMITS_EACH_WRITE") == "1":
+        if (
+            os.environ.get("TRAITFORM_STORE_CONTRACT_COMMITS_EACH_WRITE")
+            == "1"
+        ):
             conn.execute("commit")
             conn.execute("begin immediate")
         if not self._paused:

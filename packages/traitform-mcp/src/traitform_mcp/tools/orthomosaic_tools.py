@@ -11,7 +11,9 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
-from traitform_mcp.pipelines.postprocessing.segment_attribution import PositionError
+from traitform_mcp.pipelines.postprocessing.segment_attribution import (
+    PositionError,
+)
 from traitform_mcp.server import tool
 
 if TYPE_CHECKING:
@@ -415,7 +417,9 @@ def deliver_orthomosaic_plant_counts(
     bound in meters. An unvalidated bucket ships only under ``acknowledgment_id``, a breeder's
     recorded acknowledgment of exactly this result, which this door executes and never records.
     """
-    from traitform_mcp.pipelines.postprocessing.plant_mapping import load_registry
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        load_registry,
+    )
     from traitform_mcp.registry_paths import located
 
     try:

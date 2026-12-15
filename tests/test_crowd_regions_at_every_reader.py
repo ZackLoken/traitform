@@ -20,12 +20,6 @@ torch = pytest.importorskip("torch")
 
 from PIL import Image  # noqa: E402
 
-from traitform_annotation import json_io  # noqa: E402
-from traitform_annotation.state import Annotation, BBox, Polygon  # noqa: E402
-from traitform_mcp.dataset_layout import (  # noqa: E402
-    UNDATED_BUCKET,
-    image_dir,
-)
 from tests._producer_fixtures import (  # noqa: E402
     label_image,
     labeled_frame,
@@ -38,6 +32,12 @@ from tests._training_values import (  # noqa: E402
     overfit_optimizer,
 )
 from tests.bespoke_models import BrightRegionDetector  # noqa: E402
+from traitform_annotation import json_io  # noqa: E402
+from traitform_annotation.state import Annotation, BBox, Polygon  # noqa: E402
+from traitform_mcp.dataset_layout import (  # noqa: E402
+    UNDATED_BUCKET,
+    image_dir,
+)
 
 if TYPE_CHECKING:
     from torch import Tensor
@@ -263,9 +263,9 @@ def test_the_trainer_and_the_validation_loss_hand_the_heads_objects_only(
 
     Both hand-offs to a model's training forward withhold every crowd row the loader keeps.
     """
-    from traitform_mcp.pipelines.training.generic_trainer import train
     from tests._chain_fixtures import FRAME_STATISTICS, training_config
     from tests.tiny_trainer_fixtures import capture_model, run_context
+    from traitform_mcp.pipelines.training.generic_trainer import train
 
     built: list = []
     capture_model(monkeypatch, built)
@@ -343,7 +343,9 @@ def _records(tmp_path: Path, crowd: bool, n_crowd: int = 120) -> list[dict]:
     When ``crowd``, each image also holds ``n_crowd`` copies of one 59 px crowd region; every
     image is written and read back through the label document.
     """
-    from traitform_mcp.pipelines.training.evaluation import records_from_annotation
+    from traitform_mcp.pipelines.training.evaluation import (
+        records_from_annotation,
+    )
 
     records = []
     for i, offset in enumerate((0.0, 30.0)):
@@ -381,8 +383,8 @@ def test_the_object_density_counts_objects_not_crowd_regions(
     A frame with three crowd regions beside its one object serves one box over the frame's area,
     as the frame without them does, and the two derive equal densities.
     """
-    from traitform_mcp.pipelines.derivations import derive_object_density
     from tests._producer_fixtures import dataset_over, seed_labeled_images
+    from traitform_mcp.pipelines.derivations import derive_object_density
 
     regions = {}
     for crowd in (True, False):
@@ -415,11 +417,11 @@ def test_the_object_density_counts_objects_not_crowd_regions(
 def test_the_object_size_and_spacing_ignore_crowd_regions(
     tmp_path: Path,
 ) -> None:
+    from tests import _trait_fixtures as fx
     from traitform_mcp.pipelines.training.evaluation import (
         gt_class_avg_size,
         resolve_match_criterion,
     )
-    from tests import _trait_fixtures as fx
 
     trait = fx.propose_and_confirm(tmp_path, fx.COUNT_SPEC).entry
     with_crowd, without = (
@@ -524,7 +526,9 @@ def _center_records(tmp_path: Path) -> list[dict]:
     Nine images hold a crowd region alone with a 0.9 detection inside its box, and one image
     holds one object and no detection, each written and read back through the label document.
     """
-    from traitform_mcp.pipelines.training.evaluation import records_from_annotation
+    from traitform_mcp.pipelines.training.evaluation import (
+        records_from_annotation,
+    )
 
     name_id = {SUBJECT: 1}
     records = []
@@ -558,7 +562,9 @@ def _center_records(tmp_path: Path) -> list[dict]:
 def test_an_ignored_detection_is_no_present_image_observation(
     tmp_path: Path,
 ) -> None:
-    from traitform_mcp.pipelines.training.evaluation import _count_stats_at_conf
+    from traitform_mcp.pipelines.training.evaluation import (
+        _count_stats_at_conf,
+    )
 
     stats = _count_stats_at_conf(
         _center_records(tmp_path),
@@ -662,6 +668,7 @@ def test_the_derived_spacing_and_cross_tile_nms_ignore_crowd_regions(
     Three crowd regions stacked beside each image's objects move neither the localization
     spacing nor the cross-tile merge threshold.
     """
+    from tests import _trait_fixtures as fx
     from traitform_mcp.pipelines.derivations import (
         LOCALIZATION_TOLERANCE_DERIVATION,
         derive_cross_tile_nms,
@@ -671,7 +678,6 @@ def test_the_derived_spacing_and_cross_tile_nms_ignore_crowd_regions(
         localization_frac,
         records_from_annotation,
     )
-    from tests import _trait_fixtures as fx
 
     def records(crowd: bool) -> list[dict]:
         out = []

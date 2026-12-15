@@ -61,7 +61,6 @@ def _uncounted() -> dict[str, JsonValue]:
     workspace is listed (``picker_uncounted``), normalized by :data:`INSTANTS`, each minted
     project id read as its name.
     """
-    from traitform_mcp.dataset_layout import image_dir
     from tests._producer_fixtures import (
         unreadable_manifest,
         without_bands,
@@ -69,6 +68,7 @@ def _uncounted() -> dict[str, JsonValue]:
         write_image,
     )
     from tests._web_fixtures import named_project
+    from traitform_mcp.dataset_layout import image_dir
 
     date = CAPTURES[0]
     with scratch_session() as (workspace, client):
@@ -107,11 +107,6 @@ def _picker() -> dict[str, JsonValue]:
     are normalized by :data:`INSTANTS`, each minted project id and the removal's archive read as
     its name.
     """
-    from traitform_mcp.dataset_layout import image_dir
-    from traitform_mcp.project_record import project_record_key
-    from traitform_mcp.subject_registry import Subject, SubjectRegistry
-    from traitform_mcp.workspace import ProjectRemoval
-    from traitform_web.routes.projects import RemovalRequest, RenameRequest
     from tests._chain_fixtures import detected, detection_pass, published
     from tests._producer_fixtures import (
         box_annotation,
@@ -121,6 +116,11 @@ def _picker() -> dict[str, JsonValue]:
     )
     from tests._record_damage_fixtures import damage_record
     from tests._web_fixtures import named_project
+    from traitform_mcp.dataset_layout import image_dir
+    from traitform_mcp.project_record import project_record_key
+    from traitform_mcp.subject_registry import Subject, SubjectRegistry
+    from traitform_mcp.workspace import ProjectRemoval
+    from traitform_web.routes.projects import RemovalRequest, RenameRequest
 
     both_labeled, one_labeled, newest = CAPTURES
     with scratch_session() as (workspace, client):
@@ -230,11 +230,11 @@ def _corrections() -> dict[str, JsonValue]:
     the second project is opened (``corrected_open``). The answers are normalized by
     :data:`INSTANTS`, each minted project id read as its name.
     """
+    from tests._web_fixtures import INVARIANCES, named_project
     from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
     from traitform_mcp.project_record import CaptureInvariances
     from traitform_web.routes.canvas import CanvasStatePayload
     from traitform_web.routes.projects import InvariancesRequest
-    from tests._web_fixtures import INVARIANCES, named_project
 
     def invariances_with(answers: dict) -> CaptureInvariances:
         return CaptureInvariances.model_validate(

@@ -20,19 +20,6 @@ from typing import TYPE_CHECKING
 import pytest
 
 import traitform_store
-from traitform_mcp.dataset_layout import (
-    dataset_identity_path,
-    image_dir,
-    read_dataset_identity,
-)
-from traitform_mcp.registry_paths import stored_path
-from traitform_mcp.tools.project_tools import (
-    DatasetEntry,
-    check_dataset_identity,
-    read_datasets,
-    register_dataset,
-    upsert_dataset,
-)
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import (
     box_annotation,
@@ -46,6 +33,19 @@ from tests._producer_fixtures import (
 from tests._web_fixtures import new_project
 from tests.test_a_refused_record_reads_as_its_readers_sentence import (
     _rewritten,
+)
+from traitform_mcp.dataset_layout import (
+    dataset_identity_path,
+    image_dir,
+    read_dataset_identity,
+)
+from traitform_mcp.registry_paths import stored_path
+from traitform_mcp.tools.project_tools import (
+    DatasetEntry,
+    check_dataset_identity,
+    read_datasets,
+    register_dataset,
+    upsert_dataset,
 )
 
 if TYPE_CHECKING:
@@ -283,8 +283,8 @@ def test_the_check_of_a_refused_identity_at_a_root_cited_by_two_ids_names_them_a
 
 def _damaged_bucket(project: Path) -> tuple[Path, str]:
     """Return a registered root and the name of its one bucket, whose record will not decode."""
-    from traitform_mcp.dataset_layout import bucket_key
     from tests._record_damage_fixtures import UNDECODABLE, damage_record
+    from traitform_mcp.dataset_layout import bucket_key
 
     root = project / "ds"
     (name,) = _published(project, root, "first/2026-01-01")
@@ -382,16 +382,19 @@ def test_an_assessed_delivery_refused_for_a_missing_identity_delivers_validated_
     """
     pytest.importorskip("torch")
     pytest.importorskip("torchvision")
-    from traitform_mcp.delivery import DeliveryRefusal, read_delivery_events
-    from traitform_mcp.pipelines.delivery_events_schema import ShippedValidated
-    from traitform_mcp.tools.inference_tools import deliver_per_image_counts
-    from traitform_web.routes.results import EXPORT_HEADER, CountExport
     from tests import _trait_fixtures as fx
     from tests._chain_fixtures import run_the_chain
     from tests._mapping_fixtures import COUNT_CROP
     from tests._producer_fixtures import unregistered_refusal
     from tests._web_fixtures import open_new_project
-    from tests.test_traitform_web_results_routes import _export_count, _per_image
+    from tests.test_traitform_web_results_routes import (
+        _export_count,
+        _per_image,
+    )
+    from traitform_mcp.delivery import DeliveryRefusal, read_delivery_events
+    from traitform_mcp.pipelines.delivery_events_schema import ShippedValidated
+    from traitform_mcp.tools.inference_tools import deliver_per_image_counts
+    from traitform_web.routes.results import EXPORT_HEADER, CountExport
 
     chain = run_the_chain(tmp_path, experiment_id="exp-restored")
     open_new_project(tmp_path)

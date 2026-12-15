@@ -20,7 +20,11 @@ from traitform_annotation.json_io import (
     read_predictions,
 )
 from traitform_annotation.matching import REVIEW_CONF_FLOOR
-from traitform_annotation.state import box_derivable, polygonal, prediction_score
+from traitform_annotation.state import (
+    box_derivable,
+    polygonal,
+    prediction_score,
+)
 from traitform_annotation.viz import (
     render_canvas_state,
     render_comparison,

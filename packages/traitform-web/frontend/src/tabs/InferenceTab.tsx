@@ -574,7 +574,9 @@ export function InferenceTab() {
                   <tr className="border-t border-traitform-border">
                     <td className="py-1.5 pr-3 font-mono">{j.job_id}</td>
                     <td className="pr-3">
-                      <span className={`traitform-badge ${statusBadgeClass(j)}`}>{shownStatus(j)}</span>
+                      <span className={`traitform-badge ${statusBadgeClass(j)}`}>
+                        {shownStatus(j)}
+                      </span>
                     </td>
                     <td className="pr-3 tabular-nums">
                       {j.total > 0 ? `${j.done} / ${j.total}` : j.done}

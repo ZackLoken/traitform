@@ -261,7 +261,10 @@ export function LaunchPicker({ list, onSelect }: LaunchPickerProps) {
                           {readRefusalText(current.reason)}
                         </div>
                       ) : refusal?.key === row.key ? (
-                        <ul role="status" className="mt-1 text-[13px] traitform-problem list-disc pl-4">
+                        <ul
+                          role="status"
+                          className="mt-1 text-[13px] traitform-problem list-disc pl-4"
+                        >
                           {refusal.issues.map((issue) => (
                             <li key={issue}>{issue}</li>
                           ))}

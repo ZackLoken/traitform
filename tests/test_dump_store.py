@@ -11,14 +11,14 @@ from urllib.parse import unquote
 import pytest
 
 import traitform_store as ts
+from tests._cli_fixtures import run_traitform
+from tests._web_fixtures import new_project
 from traitform_mcp.cli.dump_store import dump_store
 from traitform_mcp.tools.meta_tools import (
     MemoryKind,
     report_friction,
     write_retrospective,
 )
-from tests._cli_fixtures import run_traitform
-from tests._web_fixtures import new_project
 
 
 def _project_with_records(tmp_path: Path) -> Path:
@@ -169,8 +169,8 @@ def test_the_dump_refuses_a_log_holding_an_entry_that_will_not_decode_at_its_key
 
     The refusal's message names the damaged entry's position in the log.
     """
-    from traitform_mcp.audit import audit_log_key
     from tests._record_damage_fixtures import damage_last_log_entry
+    from traitform_mcp.audit import audit_log_key
 
     project = _project_with_records(tmp_path)
     key = audit_log_key(project)

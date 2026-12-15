@@ -9,10 +9,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from traitform_annotation.state import Annotation, BBox
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from tests._cli_fixtures import run_traitform
 from tests._producer_fixtures import label_image, write_image
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 
 def _fixture(root: Path) -> Path:

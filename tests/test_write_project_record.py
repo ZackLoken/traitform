@@ -9,9 +9,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from traitform_mcp.identity import actor
 from tests._audit_fixtures import audit_rows
 from tests._cli_fixtures import run_traitform
+from traitform_mcp.identity import actor
 
 CORRECTED_ANSWERS = [
     "--horizontal-flip",
@@ -98,7 +98,9 @@ def test_a_directory_holding_no_project_record_is_refused(
         ["site", str(bare), "north orchard"],
         ["invariances", str(bare), *CORRECTED_ANSWERS],
     ):
-        result = run_traitform("write-project-record", [*args, "--user", "tester"])
+        result = run_traitform(
+            "write-project-record", [*args, "--user", "tester"]
+        )
         assert result.returncode == 2
         assert "refused" in result.stdout
 

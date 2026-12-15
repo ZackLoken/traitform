@@ -138,8 +138,8 @@ def write_canonical_dataset_raster(
     itself under ``crop`` (:func:`~tests._producer_fixtures.register_dataset_at`). Returns the
     raster's path.
     """
-    from traitform_mcp.dataset_layout import image_dir
     from tests._producer_fixtures import register_dataset_at
+    from traitform_mcp.dataset_layout import image_dir
 
     raster_path = image_dir(dataset_root, date) / f"{stem}.tif"
     raster_path.parent.mkdir(parents=True, exist_ok=True)

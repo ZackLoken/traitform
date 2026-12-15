@@ -187,8 +187,8 @@ def test_stop_ends_a_child_that_ignores_sigterm_before_the_call_returns(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """A stand-in that ignores SIGTERM is ended before ``stop_tensorboard`` returns."""
-    from traitform_mcp.pipelines.training import tensorboard_manager as tb
     from tests._tensorboard_parent import listening_argv
+    from traitform_mcp.pipelines.training import tensorboard_manager as tb
 
     monkeypatch.setattr(
         tb,
@@ -267,7 +267,9 @@ def test_guardian_usage_error_for_a_missing_term_grace() -> None:
 
     Run through its real subprocess entry point, it exits 1 with the usage message on stderr.
     """
-    from traitform_mcp.pipelines.training import tensorboard_guardian as guardian
+    from traitform_mcp.pipelines.training import (
+        tensorboard_guardian as guardian,
+    )
 
     result = _run_guardian(
         "--parent", str(os.getpid()), "--", sys.executable, "-c", "pass"
@@ -278,7 +280,9 @@ def test_guardian_usage_error_for_a_missing_term_grace() -> None:
 
 def test_guardian_usage_error_for_a_non_integer_parent() -> None:
     """A --parent that does not parse as an integer exits 1 with the usage message."""
-    from traitform_mcp.pipelines.training import tensorboard_guardian as guardian
+    from traitform_mcp.pipelines.training import (
+        tensorboard_guardian as guardian,
+    )
 
     result = _run_guardian(
         "--parent",
@@ -296,7 +300,9 @@ def test_guardian_usage_error_for_a_non_integer_parent() -> None:
 
 def test_guardian_usage_error_for_a_non_numeric_term_grace() -> None:
     """A --term-grace that does not parse as a float exits 1 with the usage message."""
-    from traitform_mcp.pipelines.training import tensorboard_guardian as guardian
+    from traitform_mcp.pipelines.training import (
+        tensorboard_guardian as guardian,
+    )
 
     result = _run_guardian(
         "--parent",
@@ -314,7 +320,9 @@ def test_guardian_usage_error_for_a_non_numeric_term_grace() -> None:
 
 def test_guardian_usage_error_for_a_negative_term_grace() -> None:
     """A negative --term-grace is a usage error, since the guardian has no wait to use it for."""
-    from traitform_mcp.pipelines.training import tensorboard_guardian as guardian
+    from traitform_mcp.pipelines.training import (
+        tensorboard_guardian as guardian,
+    )
 
     result = _run_guardian(
         "--parent",
@@ -338,7 +346,9 @@ def test_guardian_usage_error_for_a_non_finite_term_grace(
 
     Nan and inf both parse as floats; each exits 1 with the usage message.
     """
-    from traitform_mcp.pipelines.training import tensorboard_guardian as guardian
+    from traitform_mcp.pipelines.training import (
+        tensorboard_guardian as guardian,
+    )
 
     result = _run_guardian(
         "--parent",
@@ -362,7 +372,9 @@ def test_guardian_usage_error_for_a_non_positive_parent(
 
     Such a value parses as an integer; it exits 1 with the usage message.
     """
-    from traitform_mcp.pipelines.training import tensorboard_guardian as guardian
+    from traitform_mcp.pipelines.training import (
+        tensorboard_guardian as guardian,
+    )
 
     result = _run_guardian(
         "--parent",

@@ -69,7 +69,9 @@ class ScorerSpec(BaseModel):
 
     @model_validator(mode="after")
     def _admitted(self) -> Self:
-        from traitform_mcp.pipelines.active_learning.scorer import SCORER_REGISTRY
+        from traitform_mcp.pipelines.active_learning.scorer import (
+            SCORER_REGISTRY,
+        )
 
         factory = SCORER_REGISTRY.get(self.name)
         if factory is not None and self.model_extra is not None:

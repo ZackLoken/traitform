@@ -10,8 +10,8 @@ import json
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
-from traitform_mcp.dataset_layout import image_root
 from tests._cli_fixtures import run_traitform
+from traitform_mcp.dataset_layout import image_root
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -48,9 +48,9 @@ def test_triages_with_the_checkpoint_registered_in_the_named_project(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     import traitform_mcp.pipelines.inference.generic_predictor as predmod
-    from traitform_web.cli import main
     from tests._chain_fixtures import detected, detection_pass
     from tests._verified_checkpoint_fixtures import registered_checkpoint
+    from traitform_web.cli import main
 
     ckpt = registered_checkpoint(project)
     images = image_root(project)

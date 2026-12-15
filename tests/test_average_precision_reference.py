@@ -23,6 +23,7 @@ pytest.importorskip("pycocotools")
 from pycocotools.coco import COCO  # noqa: E402
 from pycocotools.cocoeval import COCOeval  # noqa: E402
 
+from tests._dense_op_fixtures import whole_frame_record  # noqa: E402
 from traitform_mcp.pipelines.schemas import (  # noqa: E402
     AP_IOU_THRESHOLDS,
     COMPARABILITY_IOU,
@@ -32,7 +33,6 @@ from traitform_mcp.pipelines.training.evaluation import (  # noqa: E402
     dt_record,
     gt_record,
 )
-from tests._dense_op_fixtures import whole_frame_record  # noqa: E402
 
 FRAME = 100
 

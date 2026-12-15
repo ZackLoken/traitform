@@ -30,7 +30,10 @@ if TYPE_CHECKING:
     from torch import nn
 
     from traitform_mcp.pipelines.model_build import SourceLayout
-    from traitform_mcp.pipelines.schemas import ModelSourceSchema, TrainGeometry
+    from traitform_mcp.pipelines.schemas import (
+        ModelSourceSchema,
+        TrainGeometry,
+    )
 
 GEOMETRY = DetectorGeometry.handed_names()
 

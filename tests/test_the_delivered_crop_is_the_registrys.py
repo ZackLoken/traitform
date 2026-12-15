@@ -54,11 +54,13 @@ def test_a_build_over_a_dataset_and_a_registry_of_different_crops_refuses_at_bot
     The dataset is registered at :data:`CROP` and the plants under a second registry at
     :data:`COUNT_CROP`; no mapping is stored.
     """
-    from traitform_mcp.pipelines.postprocessing.plant_mapping import load_mapping
-    from traitform_mcp.tools.phenology_tools import build_plant_mapping
     from tests.test_results_mapping_summary_and_audit_anchoring import (
         _capture_fixture,
     )
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        load_mapping,
+    )
+    from traitform_mcp.tools.phenology_tools import build_plant_mapping
 
     payload = _capture_fixture(tmp_path)
     other = register_plant_registry_for(
@@ -130,7 +132,9 @@ def _phenology_refusals(
 
     The routes are ``/phenology_measurement`` and ``/export_csv``; each must answer 400.
     """
-    from traitform_mcp.tools.phenology_tools import deliver_phenology_milestones
+    from traitform_mcp.tools.phenology_tools import (
+        deliver_phenology_milestones,
+    )
 
     tool = deliver_phenology_milestones(
         project,
@@ -221,12 +225,12 @@ def _orthomosaic_refusals(
 
     The route answers 400 with its delivery refusal's message.
     """
-    from traitform_mcp.tools.orthomosaic_tools import (
-        deliver_orthomosaic_plant_counts,
-    )
     from tests._web_fixtures import open_new_project
     from tests.test_orthomosaic_tools import _GRID
     from tests.test_traitform_web_results_routes import COUNT_ROUTE
+    from traitform_mcp.tools.orthomosaic_tools import (
+        deliver_orthomosaic_plant_counts,
+    )
 
     tool = deliver_orthomosaic_plant_counts(
         project,
@@ -286,8 +290,8 @@ def test_an_orthomosaic_count_over_a_bucket_recording_another_dataset_than_its_r
     The bucket's stored record is rewritten through the store to record another dataset, as fault
     injection.
     """
-    from traitform_mcp.dataset_layout import require_dataset_identity
     from tests._producer_fixtures import bucket_of_another_dataset
+    from traitform_mcp.dataset_layout import require_dataset_identity
 
     bucket = _orthomosaic_scene(tmp_path)
     injected = bucket_of_another_dataset(bucket.root, bucket.name)
@@ -366,11 +370,11 @@ def test_a_phenology_delivery_of_a_revision_with_a_phenotype_off_the_registrys_c
     """
     import asyncio
 
-    from traitform_mcp.tools.phenology_tools import build_plant_mapping
-    from traitform_web.state import store
     from tests._mapping_fixtures import PLANTS
     from tests.test_plant_mapping_binding import _dataset, _init, _write_scene
     from tests.test_second_trait_acceptance import BLOOM_STATE
+    from traitform_mcp.tools.phenology_tools import build_plant_mapping
+    from traitform_web.state import store
 
     project = _init(tmp_path)
     dataset_root = _dataset(tmp_path)
@@ -451,9 +455,6 @@ def test_a_per_plant_delivery_derives_its_crop_and_writes_no_pipeline_version(
     The bucket is published under a per-plant count assessment and mapped by ``valley`` at
     :data:`COUNT_CROP`, read back from the written CSV, whose header has no ``pipeline_version``.
     """
-    from traitform_mcp.pipelines.postprocessing.plant_mapping import load_registry
-    from traitform_mcp.tools.delivery_tools import deliver_per_plant_csv
-    from traitform_mcp.traits import PER_PLANT_COUNT_AGGREGATE
     from tests._chain_fixtures import mapped_results
     from tests.test_aggregation_multi_plant_delivery import (
         _PLANTS,
@@ -461,6 +462,11 @@ def test_a_per_plant_delivery_derives_its_crop_and_writes_no_pipeline_version(
         _assessed,
         _resolved,
     )
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        load_registry,
+    )
+    from traitform_mcp.tools.delivery_tools import deliver_per_plant_csv
+    from traitform_mcp.traits import PER_PLANT_COUNT_AGGREGATE
 
     fx.seed_delivery_traits(tmp_path)
     bucket = _assessed(tmp_path, PER_PLANT_COUNT_AGGREGATE, "exp-crop-cell")
@@ -495,10 +501,12 @@ def test_an_orthomosaic_delivery_derives_its_crop_and_writes_no_pipeline_version
     Each ships under an acknowledgment of the digest its own refusal named, the route's through
     a breeder's acknowledgment from the page, read back from the CSV each wrote.
     """
-    from traitform_mcp.pipelines.postprocessing.plant_mapping import load_registry
     from tests._web_fixtures import acknowledged_post, open_new_project
     from tests.test_orthomosaic_tools import _GRID, _deliver
     from tests.test_traitform_web_results_routes import COUNT_ROUTE, _per_plant
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        load_registry,
+    )
 
     bucket = _orthomosaic_scene(tmp_path)
     registry = _grid_registry(tmp_path)

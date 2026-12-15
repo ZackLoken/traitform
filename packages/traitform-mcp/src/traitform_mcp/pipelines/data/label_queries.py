@@ -15,7 +15,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
 from traitform_annotation.json_io import UnreadableLabelDocumentError, place_of
-from traitform_annotation.state import Annotation, GeometryReader, box_derivable
+from traitform_annotation.state import (
+    Annotation,
+    GeometryReader,
+    box_derivable,
+)
 from traitform_mcp.pipelines.image_utils import list_logical_images
 from traitform_store import Key
 
@@ -343,7 +347,9 @@ def _admission(
     Each is admitted by its :func:`_tally`, with its source resolved (a grouped capture missing a
     band refuses) and the version its tally read.
     """
-    from traitform_mcp.pipelines.image_utils import refuse_incomplete_band_group
+    from traitform_mcp.pipelines.image_utils import (
+        refuse_incomplete_band_group,
+    )
 
     records: list[Admitted] = []
     tallies: dict[str, int] = {}

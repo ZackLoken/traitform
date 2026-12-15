@@ -12,13 +12,13 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from traitform_mcp.dataset_layout import image_dir
-from traitform_web.routes.subjects import NoRegistry, StoredVersion
 from tests._producer_fixtures import (
     box_annotation,
     image_label_key,
     label_image,
 )
+from traitform_mcp.dataset_layout import image_dir
+from traitform_web.routes.subjects import NoRegistry, StoredVersion
 
 DATE = "2026-03-02"
 
@@ -95,8 +95,8 @@ def test_registry_derivation_reports_a_document_it_cannot_read(
     A record whose subject name is empty makes its own document unreadable: the draft
     registry derives from the readable documents and names the unreadable one by stem.
     """
-    from traitform_store import encode_record
     from tests._record_damage_fixtures import damage_record
+    from traitform_store import encode_record
 
     images = image_dir(tmp_path, DATE)
     label_image(

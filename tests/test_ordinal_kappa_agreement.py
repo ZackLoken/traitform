@@ -49,30 +49,6 @@ def test_the_delivery_kappa_equals_the_evaluate_kappa_for_a_head_emitting_fracti
     """
     from torch.utils.data import DataLoader
 
-    from traitform_mcp.assessment import read_assessment
-    from traitform_mcp.experiments import observe
-    from traitform_mcp.model_registry import load_registered_checkpoint
-    from traitform_mcp.pipelines.data.selection import read_selection
-    from traitform_mcp.pipelines.data.split_construction import predictor_dataset
-    from traitform_mcp.pipelines.eval_output import (
-        CONFIDENCES,
-        PREDICTION_KEY,
-        PROBABILITIES,
-        head_values,
-        prediction,
-    )
-    from traitform_mcp.pipelines.execution import Stated, prepare
-    from traitform_mcp.pipelines.postprocessing.export import encode_head_output
-    from traitform_mcp.pipelines.training.collation import task_collate
-    from traitform_mcp.pipelines.training.eval_runners import run_test_evaluation
-    from traitform_mcp.pipelines.training.evaluation import (
-        quadratic_weighted_kappa,
-        rounded,
-    )
-    from traitform_mcp.tools.calibration_tools import assess_checkpoint
-    from traitform_mcp.tools.data_tools import draw_splits
-    from traitform_mcp.tools.feedback_tools import triage_predictions
-    from traitform_mcp.traits import PER_PLANT_ORDINAL_AGGREGATE
     from tests import _trait_fixtures as fx
     from tests._producer_fixtures import register_dataset_at
     from tests._verified_checkpoint_fixtures import (
@@ -81,6 +57,36 @@ def test_the_delivery_kappa_equals_the_evaluate_kappa_for_a_head_emitting_fracti
         worker_run,
     )
     from tests.tiny_trainer_fixtures import write_regression_dataset
+    from traitform_mcp.assessment import read_assessment
+    from traitform_mcp.experiments import observe
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.data.selection import read_selection
+    from traitform_mcp.pipelines.data.split_construction import (
+        predictor_dataset,
+    )
+    from traitform_mcp.pipelines.eval_output import (
+        CONFIDENCES,
+        PREDICTION_KEY,
+        PROBABILITIES,
+        head_values,
+        prediction,
+    )
+    from traitform_mcp.pipelines.execution import Stated, prepare
+    from traitform_mcp.pipelines.postprocessing.export import (
+        encode_head_output,
+    )
+    from traitform_mcp.pipelines.training.collation import task_collate
+    from traitform_mcp.pipelines.training.eval_runners import (
+        run_test_evaluation,
+    )
+    from traitform_mcp.pipelines.training.evaluation import (
+        quadratic_weighted_kappa,
+        rounded,
+    )
+    from traitform_mcp.tools.calibration_tools import assess_checkpoint
+    from traitform_mcp.tools.data_tools import draw_splits
+    from traitform_mcp.tools.feedback_tools import triage_predictions
+    from traitform_mcp.traits import PER_PLANT_ORDINAL_AGGREGATE
 
     fx.seed_delivery_traits(tmp_path)
     revision = fx.seed_confirmed_aggregate(

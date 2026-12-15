@@ -41,7 +41,10 @@ from traitform_store import (
 
 if TYPE_CHECKING:
     from traitform_mcp.pipelines.execution import Pass
-    from traitform_mcp.pipelines.inference.passes import DetectionPass, HeadPass
+    from traitform_mcp.pipelines.inference.passes import (
+        DetectionPass,
+        HeadPass,
+    )
     from traitform_mcp.pipelines.raster_source import RasterSource
 
 logger = logging.getLogger(__name__)
@@ -156,7 +159,10 @@ def infer(
     from traitform_mcp.buckets import pass_documents, publish
     from traitform_mcp.dataset_layout import bucket_key
     from traitform_mcp.model_registry import unpickled_checkpoint
-    from traitform_mcp.pipelines.execution import ExecutionRefusedError, prepare
+    from traitform_mcp.pipelines.execution import (
+        ExecutionRefusedError,
+        prepare,
+    )
 
     if not bucket:
         return {
@@ -280,7 +286,9 @@ def infer(
                 "dry_run": True,
                 "dataset_root": str(root),
                 "bucket": bucket,
-                "bucket_exists": traitform_store.exists(bucket_key(root, bucket)),
+                "bucket_exists": traitform_store.exists(
+                    bucket_key(root, bucket)
+                ),
                 "execution": EXECUTION_RECORD.dump_python(
                     p.execution, mode="json"
                 ),

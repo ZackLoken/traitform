@@ -21,6 +21,7 @@ from pydantic import TypeAdapter, ValidationError
 pytest.importorskip("fastapi")
 
 import traitform_store  # noqa: E402
+from tests import REFUSED_NAMES  # noqa: E402
 from traitform_annotation.viz import CanvasShape  # noqa: E402
 from traitform_mcp.dataset_layout import image_root  # noqa: E402
 from traitform_mcp.web_client import (  # noqa: E402
@@ -29,7 +30,6 @@ from traitform_mcp.web_client import (  # noqa: E402
     read_canvas_geometry,
     read_canvas_meta,
 )
-from tests import REFUSED_NAMES  # noqa: E402
 
 _SHAPES = TypeAdapter(list[CanvasShape])
 """The pushed shapes as the canvas records validate them."""
@@ -295,10 +295,13 @@ def test_a_push_is_held_off_by_a_holder_of_the_records_lock_and_then_lands(
     Under a store that never waits for a lock, a push while another thread holds the key is
     refused busy with nothing written; once the holder lets go the same push lands.
     """
-    from traitform_store import StoreBusyError
-    from traitform_web.routes.canvas import CanvasStatePayload, push_canvas_state
     from tests._audit_fixtures import held_by_another_writer
     from tests._busy_store_fixtures import waiting
+    from traitform_store import StoreBusyError
+    from traitform_web.routes.canvas import (
+        CanvasStatePayload,
+        push_canvas_state,
+    )
 
     key = canvas_meta_key(str(opened_project))
     payload = CanvasStatePayload(**_payload(opened.id, A_IMG))
@@ -609,8 +612,8 @@ tool-authored point and the first vertex of a polygon in progress."""
 
 def _wide_render(tmp_path: Path, shape: dict, *, dashed: bool) -> Image.Image:
     """Render ``shape`` on a 1400 by 200 px frame, its ``dash`` dropped unless ``dashed``."""
-    from traitform_annotation.viz import render_canvas_state
     from tests._producer_fixtures import write_image
+    from traitform_annotation.viz import render_canvas_state
 
     img = str(write_image(tmp_path / "wide.jpg", (1400, 200), (90, 110, 90)))
     shape = {k: v for k, v in shape.items() if dashed or k != "dash"}
@@ -871,7 +874,9 @@ def _write_state(
         classes=[CanvasClass(name="bud", color="#FF0000")],
         counts={},
     )
-    traitform_store.replace(canvas_meta_key(root), meta.model_dump(mode="json"))
+    traitform_store.replace(
+        canvas_meta_key(root), meta.model_dump(mode="json")
+    )
 
 
 def test_capture_live_canvas_with_no_state_pushed_names_what_pushes_one(

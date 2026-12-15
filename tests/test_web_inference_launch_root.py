@@ -19,15 +19,6 @@ from typing import TYPE_CHECKING
 import pytest
 
 import traitform_store
-from traitform_mcp.dataset_layout import (
-    UNDATED_BUCKET,
-    bucket_key,
-    dataset_identity_path,
-    image_dir,
-    parse_capture_dir,
-    require_dataset_identity,
-)
-from traitform_web.jobstore import Completed
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import (
     gray_frame,
@@ -51,6 +42,15 @@ from tests.test_a_refused_record_reads_as_its_readers_sentence import (
     _rewritten,
 )
 from tools.fixture_session import ended
+from traitform_mcp.dataset_layout import (
+    UNDATED_BUCKET,
+    bucket_key,
+    dataset_identity_path,
+    image_dir,
+    parse_capture_dir,
+    require_dataset_identity,
+)
+from traitform_web.jobstore import Completed
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
@@ -160,12 +160,12 @@ def run_record_refused(project: Path) -> str:
     injection, since the producer writes only a record that decodes. Returns the sentence listing
     the project's registry (``registered_entries``) refuses with.
     """
-    from traitform_mcp.experiments import RUN_FILE
-    from traitform_mcp.model_registry import registered_entries
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         opened_run,
     )
+    from traitform_mcp.experiments import RUN_FILE
+    from traitform_mcp.model_registry import registered_entries
 
     record = (
         opened_run(project, detection_config(project / "ds", project=project))
@@ -466,8 +466,8 @@ def test_a_launch_over_a_registered_root_runs_its_pass_to_a_published_bucket(
     The checkpoint is a trained detector's, registered in the project by its completion, and no
     model is stood in for: the pass publishes the capture's bucket.
     """
-    from traitform_web.routes.inference import _registry
     from tests._chain_fixtures import DATE as TRAINED_DATE, trained_detector
+    from traitform_web.routes.inference import _registry
 
     root, _images, _selection, trained = trained_detector(
         tmp_path, experiment_id="exp-launch-root"

@@ -80,7 +80,9 @@ def test_run_hyperparameter_search_threads_the_sweeps_directory_and_records_its_
     )
 
     assert captured["sweep_dir"].name.startswith("hpo_")
-    assert captured["sweep_dir"].parent == tmp_path / ".traitform" / "experiments"
+    assert (
+        captured["sweep_dir"].parent == tmp_path / ".traitform" / "experiments"
+    )
     assert captured["mode"] == "min"  # the composite objective is lower=better
     assert captured["metric"] == "objective"
     sweep = tt.monitor_training(tmp_path, captured["sweep_dir"].name)["sweep"]

@@ -14,8 +14,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from traitform_mcp.dataset_layout import require_dataset_identity
 from tests._producer_fixtures import bucket_of_another_dataset
+from traitform_mcp.dataset_layout import require_dataset_identity
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
@@ -114,13 +114,13 @@ def test_an_acknowledged_per_plant_delivery_of_a_bucket_recording_another_datase
     the mapping and refuses there, naming the bucket and both ids, and writes no CSV and no
     delivery event.
     """
+    from tests import _trait_fixtures as fx
+    from tests._chain_fixtures import deliver_acknowledged, unassessed_bucket
     from traitform_mcp.buckets import read_bucket
     from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         MappingDeliveryError,
     )
     from traitform_mcp.traits import PER_PLANT_COUNT_AGGREGATE
-    from tests import _trait_fixtures as fx
-    from tests._chain_fixtures import deliver_acknowledged, unassessed_bucket
 
     fx.seed_delivery_traits(tmp_path)
     fx.seed_confirmed_aggregate(

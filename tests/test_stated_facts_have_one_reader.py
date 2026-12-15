@@ -11,9 +11,6 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from traitform_annotation import json_io
-from traitform_annotation.state import Annotation, BBox, Polygon
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from tests._producer_fixtures import (
     image_label_key,
     registry_of,
@@ -21,6 +18,9 @@ from tests._producer_fixtures import (
     store_labels,
     write_image,
 )
+from traitform_annotation import json_io
+from traitform_annotation.state import Annotation, BBox, Polygon
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     from traitform_store import Key
@@ -83,7 +83,9 @@ def test_no_reader_stands_in_a_score_for_a_prediction_stating_none(
     tmp_path: Path, reader: str
 ) -> None:
     from traitform_annotation.matching import pair_proposals
-    from traitform_mcp.pipelines.training.evaluation import records_from_annotation
+    from traitform_mcp.pipelines.training.evaluation import (
+        records_from_annotation,
+    )
 
     gt = _read_back(
         image_dir(tmp_path, UNDATED_BUCKET) / "g.png",

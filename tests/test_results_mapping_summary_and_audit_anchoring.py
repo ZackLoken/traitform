@@ -17,9 +17,9 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from traitform_mcp.dataset_layout import image_dir
 from tests._audit_fixtures import AUDIT_ENTRY_KEYS, audit_rows
 from tests._mapping_fixtures import write_plant_csv
+from traitform_mcp.dataset_layout import image_dir
 
 PLANTS = [
     {"plot": "PLOT1", "accession": "AccA", "lat": 43.20000, "lon": -90.00000},
@@ -140,7 +140,9 @@ def test_build_reports_image_count_mapped_count_and_mean_distance_as_three_answe
     The fixture's first date makes them three different numbers (four images, two plants
     resolved, three GPS distances recorded), and the summary reports each as its own.
     """
-    from traitform_mcp.pipelines.postprocessing.plant_mapping import load_mapping
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        load_mapping,
+    )
 
     payload = _capture_fixture(tmp_path)
     body = client.post("/api/results/plant_mapping/build", json=payload).json()
@@ -306,8 +308,8 @@ def test_the_route_and_the_tool_answer_the_dates_a_build_left_out_alike(
     Each answers ``dates_without_images``, the listed dates holding no image, empty when none
     is; beyond the mapping's name the two answers are the same.
     """
-    from traitform_mcp.server import binding_for
     from tests._server_calls import called_through_the_server
+    from traitform_mcp.server import binding_for
 
     payload = _capture_fixture(tmp_path)
     for date in left_out:
@@ -431,8 +433,8 @@ def test_every_phenology_door_refuses_a_mapping_name_that_names_no_mapping(
     it does not cover, and a name no build made refuses as absent.
     """
     pytest.importorskip("torch")
-    from traitform_mcp.tools.phenology_tools import build_plant_mapping
     from tests._chain_fixtures import attributed_series
+    from traitform_mcp.tools.phenology_tools import build_plant_mapping
 
     series = attributed_series(tmp_path, fractions=(0.0, 1.0))
     body = series.body()

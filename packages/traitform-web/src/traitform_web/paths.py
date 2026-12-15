@@ -63,7 +63,10 @@ def allowed_roots() -> tuple[list[Path], list[str]]:
     second list by one sentence stating the project and the reader's refusal. An
     operating-system error resolving an entry raises.
     """
-    from traitform_mcp.tools.project_tools import dataset_entry_path, read_datasets
+    from traitform_mcp.tools.project_tools import (
+        dataset_entry_path,
+        read_datasets,
+    )
     from traitform_mcp.workspace import project_dirs
     from traitform_store import StoreError
     from traitform_web.state import store

@@ -10,9 +10,9 @@ from pathlib import Path
 
 import pytest
 
+from tests._trait_fixtures import entry, latest, propose, with_fields
 from traitform_mcp import traits
 from traitform_mcp.traits import TraitUnknownError, read_trait, trait_names
-from tests._trait_fixtures import entry, latest, propose, with_fields
 
 
 def _two_traits_with_different_semantics(root: Path) -> None:

@@ -15,10 +15,10 @@ from typing import TYPE_CHECKING
 import pytest
 
 import traitform_store as ts
-from traitform_mcp.audit import audit_log_key, record_event_or_raise
-from traitform_store import SqliteBackend
 from tests._audit_fixtures import audit_rows
 from tests._busy_store_fixtures import waiting
+from traitform_mcp.audit import audit_log_key, record_event_or_raise
+from traitform_store import SqliteBackend
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

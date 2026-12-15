@@ -412,7 +412,9 @@ def deliver_per_plant_aggregate(
     and ``acknowledgment_id``, as :func:`deliver_plant_values` delivers them; returns what was
     delivered.
     """
-    from traitform_mcp.pipelines.postprocessing.plant_mapping import quoted_plants
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        quoted_plants,
+    )
 
     meaning = plant_value_meaning(
         project,

@@ -19,7 +19,10 @@ from scipy.spatial.distance import cdist
 from torch.distributions import Categorical
 from torch.nn import functional
 
-from traitform_mcp.pipelines.eval_output import PROBABILITIES, class_probabilities
+from traitform_mcp.pipelines.eval_output import (
+    PROBABILITIES,
+    class_probabilities,
+)
 from traitform_mcp.pipelines.model_contract import DETECTOR_TASKS
 
 if TYPE_CHECKING:
@@ -27,7 +30,9 @@ if TYPE_CHECKING:
 
     from traitform_mcp.pipelines.active_learning import ScorerSpec
     from traitform_mcp.pipelines.data.band_groups import BandGroupRef
-    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
+    from traitform_mcp.pipelines.inference.generic_predictor import (
+        GenericPredictor,
+    )
 
 
 class BaseScorer(ABC):

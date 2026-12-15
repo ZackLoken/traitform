@@ -61,7 +61,9 @@ def test_a_models_own_groups_without_one_named_head_with_rates_are_refused(
     reaches an optimizer.
     """
     from traitform_mcp.pipelines.schemas import OptimizerSpec
-    from traitform_mcp.pipelines.training.optimizer_factory import build_optimizer
+    from traitform_mcp.pipelines.training.optimizer_factory import (
+        build_optimizer,
+    )
 
     spec = OptimizerSpec.model_validate(adamw_optimizer())
     with pytest.raises(ValueError, match="'head'"):
@@ -109,7 +111,6 @@ def test_the_epoch_rows_rate_is_the_head_groups_for_a_model_with_a_backbone(
     The model's offset trains in its backbone at 1e-4 and its weight at 1e-2; the one epoch row
     the default trainer writes reports 1e-2.
     """
-    from traitform_mcp.pipelines.training.generic_trainer import train
     from tests.tiny_trainer_fixtures import (
         BACKBONE_REGRESSOR,
         TRAIN_INTENSITIES,
@@ -117,6 +118,7 @@ def test_the_epoch_rows_rate_is_the_head_groups_for_a_model_with_a_backbone(
         regressor_config,
         run_context,
     )
+    from traitform_mcp.pipelines.training.generic_trainer import train
 
     config = regressor_config(
         1,

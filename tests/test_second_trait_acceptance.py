@@ -16,9 +16,9 @@ from typing import TYPE_CHECKING
 
 from fastapi.testclient import TestClient
 
+from tests._producer_fixtures import registry_of
 from traitform_mcp import subject_registry as cr
 from traitform_mcp.delivery import DeliveryRefusal
-from tests._producer_fixtures import registry_of
 
 if TYPE_CHECKING:
     from starlette.testclient import httpx
@@ -65,8 +65,6 @@ def _currant_bloom_body(tmp_path: Path) -> dict:
     """
     import asyncio
 
-    from traitform_mcp.tools.phenology_tools import build_plant_mapping
-    from traitform_web.state import store
     from tests._mapping_fixtures import PLANTS, register_plant_registry_for
     from tests.test_plant_mapping_binding import (
         DATES,
@@ -74,6 +72,8 @@ def _currant_bloom_body(tmp_path: Path) -> dict:
         _init,
         _write_scene,
     )
+    from traitform_mcp.tools.phenology_tools import build_plant_mapping
+    from traitform_web.state import store
 
     project = _init(tmp_path)
     dataset_root = _dataset(tmp_path)

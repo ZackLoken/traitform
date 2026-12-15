@@ -14,6 +14,8 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from tests import _trait_fixtures as fx
+from tests._chain_fixtures import deliver_milestones
 from traitform_mcp import traits
 from traitform_mcp.operationalization import (
     OperationalizationRefusal,
@@ -28,8 +30,6 @@ from traitform_mcp.traits import (
     STATE_CROSSING_DATES,
     TraitUnknownError,
 )
-from tests import _trait_fixtures as fx
-from tests._chain_fixtures import deliver_milestones
 
 
 @pytest.fixture
@@ -154,8 +154,8 @@ def test_a_bucket_not_counting_the_measured_subject_refuses(
 def test_a_registry_no_longer_declaring_the_positive_state_refuses_with_its_problem(
     project: Path,
 ) -> None:
-    from traitform_mcp import subject_registry as cr
     from tests._producer_fixtures import registry_of
+    from traitform_mcp import subject_registry as cr
 
     _confirmed_crossing(project)
     registry = registry_of(
@@ -459,9 +459,9 @@ def test_a_majority_at_the_fifty_percent_crossing_ships_that_crossing_as_its_col
     Read back from the CSV the web export wrote.
     """
     pytest.importorskip("torch")
-    from traitform_web.routes.results import EXPORT_HEADER, SavedExport
     from tests._chain_fixtures import attributed_series
     from tests._web_fixtures import acknowledged_post
+    from traitform_web.routes.results import EXPORT_HEADER, SavedExport
 
     body = attributed_series(tmp_path, assessed=False).body()
     shipped = traits.read_trait("bud_opening", tmp_path).latest.entry
@@ -578,10 +578,10 @@ def test_the_count_tool_hands_back_no_counts_when_it_refuses(
     A count delivery whose trait states no operationalization refuses, naming that.
     """
     pytest.importorskip("torch")
-    from traitform_mcp.dataset_layout import image_root
-    from traitform_mcp.tools.inference_tools import deliver_per_image_counts
     from tests._chain_fixtures import predicted, published
     from tests._mapping_fixtures import COUNT_CROP
+    from traitform_mcp.dataset_layout import image_root
+    from traitform_mcp.tools.inference_tools import deliver_per_image_counts
 
     bucket = published(
         tmp_path,

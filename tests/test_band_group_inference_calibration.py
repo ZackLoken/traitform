@@ -77,8 +77,8 @@ def _grouped_dataset(root: Path) -> Path:
 
     Returns their images directory.
     """
-    from traitform_annotation.state import Annotation, BBox
     from tests._producer_fixtures import label_image
+    from traitform_annotation.state import Annotation, BBox
 
     images_dir = image_dir(root, UNDATED_BUCKET)
     images_dir.mkdir(parents=True)
@@ -104,14 +104,16 @@ def test_the_assessments_records_over_grouped_samples_decode_each_capture(
     The raster layer is handed each capture as a ``BandGroupRef``, and the 2-channel predictor
     writes a record per capture.
     """
+    from tests._producer_fixtures import samples_over
     from traitform_mcp.assessment import _records
     from traitform_mcp.model_registry import load_registered_checkpoint
     from traitform_mcp.pipelines import raster_source
     from traitform_mcp.pipelines.data.band_groups import BandGroupRef
     from traitform_mcp.pipelines.data.selection import source_digests
-    from traitform_mcp.pipelines.data.split_construction import predictor_dataset
+    from traitform_mcp.pipelines.data.split_construction import (
+        predictor_dataset,
+    )
     from traitform_mcp.pipelines.execution import Stated, prepare
-    from tests._producer_fixtures import samples_over
 
     images_dir = _grouped_dataset(tmp_path)
     checkpoint = load_registered_checkpoint(

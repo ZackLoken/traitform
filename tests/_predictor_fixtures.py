@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
+from tests._chain_fixtures import detected, detection_pass
 from traitform_mcp.pipelines.execution import (
     DEFAULT_IMAGE_BATCH_SIZE,
     DEFAULT_TILE_BATCH_SIZE,
 )
 from traitform_mcp.pipelines.image_utils import source_path_of
-from tests._chain_fixtures import detected, detection_pass
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -24,7 +24,10 @@ if TYPE_CHECKING:
         SliceBatch,
         WindowedRasterReader,
     )
-    from traitform_mcp.pipelines.inference.passes import Detection, DetectionPass
+    from traitform_mcp.pipelines.inference.passes import (
+        Detection,
+        DetectionPass,
+    )
     from traitform_mcp.pipelines.schemas import AugmentationSpec
 
 BOX = (10.0, 10.0, 30.0, 30.0)

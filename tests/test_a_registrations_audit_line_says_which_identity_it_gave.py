@@ -18,12 +18,6 @@ from typing import TYPE_CHECKING, Any
 import pytest
 
 import traitform_store
-from traitform_mcp.dataset_layout import (
-    dataset_identity_path,
-    image_dir,
-    read_dataset_identity,
-)
-from traitform_mcp.tools.project_tools import register_dataset
 from tests._audit_fixtures import audit_rows
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import register_dataset_at, write_image
@@ -32,6 +26,12 @@ from tests.test_a_refused_record_reads_as_its_readers_sentence import (
     _rewritten,
 )
 from tests.test_registering_a_dataset_restores_or_refuses import _published
+from traitform_mcp.dataset_layout import (
+    dataset_identity_path,
+    image_dir,
+    read_dataset_identity,
+)
+from traitform_mcp.tools.project_tools import register_dataset
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping

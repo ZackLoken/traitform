@@ -12,6 +12,13 @@ import pytest
 from fastapi.testclient import TestClient
 
 import traitform_store as ts
+from tests._mapping_fixtures import CROP
+from tests._producer_fixtures import (
+    image_label_key,
+    label_image,
+    register_dataset_at,
+    write_image,
+)
 from traitform_annotation.json_io import (
     annotation_object,
     label_document,
@@ -20,13 +27,6 @@ from traitform_annotation.json_io import (
 from traitform_annotation.state import Annotation, BBox, Polygon
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir, label_key
 from traitform_mcp.pipelines.data.label_queries import registry_scope
-from tests._mapping_fixtures import CROP
-from tests._producer_fixtures import (
-    image_label_key,
-    label_image,
-    register_dataset_at,
-    write_image,
-)
 
 if TYPE_CHECKING:
     from traitform_mcp.workspace import BoundProject
@@ -42,11 +42,13 @@ def test_the_encoding_keeps_only_what_has_extent_on_the_stored_grid(
     Of three detections, the one whose mask lies past the frame's right edge and the one whose
     box is 0.004 px wide are dropped: the document holds the 0.8-scored one, two counted dropped.
     """
-    from traitform_annotation.mask_contours import mask_to_polygon_rings
-    from traitform_mcp.pipelines.postprocessing.export import encode_predictions
     from tests._chain_fixtures import detected, detection_pass
     from tests._producer_fixtures import painted_array
     from tests._training_values import VERTEX_SPACING
+    from traitform_annotation.mask_contours import mask_to_polygon_rings
+    from traitform_mcp.pipelines.postprocessing.export import (
+        encode_predictions,
+    )
 
     solid = painted_array(40, 40, [((5, 5, 30, 30), 1)])
     blob = [
@@ -467,8 +469,10 @@ LEAF = registry_scope(Path(__file__).parent, "leaf")
 def test_encode_predictions_drops_a_degenerate_box_and_reports_the_count() -> (
     None
 ):
-    from traitform_mcp.pipelines.postprocessing.export import encode_predictions
     from tests._chain_fixtures import detected, detection_pass
+    from traitform_mcp.pipelines.postprocessing.export import (
+        encode_predictions,
+    )
 
     result = detection_pass(
         "preds.jpg",
@@ -491,8 +495,10 @@ def test_encode_predictions_drops_a_box_that_rounds_to_zero_extent() -> None:
 
     A box 0.003 px across is dropped and counted, and the other box, 10 px across, is encoded.
     """
-    from traitform_mcp.pipelines.postprocessing.export import encode_predictions
     from tests._chain_fixtures import detected, detection_pass
+    from traitform_mcp.pipelines.postprocessing.export import (
+        encode_predictions,
+    )
 
     result = detection_pass(
         "preds.jpg",

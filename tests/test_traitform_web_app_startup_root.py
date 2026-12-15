@@ -71,8 +71,8 @@ def test_main_publishes_the_port_and_configures_the_backend_on_one_workspace(
     workspace, and an image under the image root is read while one under neither root is
     refused.
     """
-    from traitform_mcp.web_client import NoBackendPortError, resolve_web_port
     from tests._producer_fixtures import write_image
+    from traitform_mcp.web_client import NoBackendPortError, resolve_web_port
 
     elsewhere = tmp_path_factory.mktemp("elsewhere").resolve()
     extra = tmp_path_factory.mktemp("extra").resolve()
@@ -95,7 +95,9 @@ def test_main_publishes_the_port_and_configures_the_backend_on_one_workspace(
     try:
         deadline = time.monotonic() + 120
         while True:
-            assert served.poll() is None, "python -m traitform_web exited early"
+            assert served.poll() is None, (
+                "python -m traitform_web exited early"
+            )
             assert time.monotonic() < deadline, "the backend never came up"
             try:
                 port = resolve_web_port(elsewhere)

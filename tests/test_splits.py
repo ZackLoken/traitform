@@ -549,9 +549,9 @@ def test_label_document_extent_reads_the_frame_off_the_document_it_is_handed(
     The extent is the frame the stored document records; a document stating none refuses
     naming where it was read.
     """
+    from tests._producer_fixtures import image_label_key, label_image
     from traitform_annotation import json_io
     from traitform_annotation.state import Annotation, BBox
-    from tests._producer_fixtures import image_label_key, label_image
 
     image = image_dir(tmp_path, UNDATED_BUCKET) / "mosaic1.png"
     label_image(
@@ -580,16 +580,16 @@ def test_count_label_lines_counts_every_instance_of_the_subject_assessed_or_not(
     Every record of the scope's subject is foreground, whether or not it carries a value for
     each attribute the registry declares; another subject's record is not.
     """
-    from traitform_annotation import json_io
-    from traitform_annotation.state import Annotation, BBox
-    from traitform_mcp import subject_registry as cr
-    from traitform_mcp.pipelines.data.splits import count_label_lines
     from tests._producer_fixtures import (
         image_label_key,
         label_image,
         registry_of,
         scope_over,
     )
+    from traitform_annotation import json_io
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp import subject_registry as cr
+    from traitform_mcp.pipelines.data.splits import count_label_lines
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     scope = scope_over(

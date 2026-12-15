@@ -24,12 +24,12 @@ def _stock_run(
     intensity), opened by the launcher's own writer and run in-process through the envelope's
     stock trainer over its own loaders.
     """
-    from traitform_mcp.pipelines.training.envelope import run_training_envelope
     from tests.tiny_trainer_fixtures import (
         drawn_data,
         regressor_config,
         run_context,
     )
+    from traitform_mcp.pipelines.training.envelope import run_training_envelope
 
     data = drawn_data(
         root / f"{experiment_id}-data",
@@ -73,8 +73,8 @@ def test_a_stock_trainer_run_registers_with_trainer_source_and_the_best_epochs_m
     """
     import torch
 
-    from traitform_mcp.experiments import observe
     from tests.tiny_trainer_fixtures import MEAN_INTENSITY_REGRESSOR
+    from traitform_mcp.experiments import observe
 
     run_dir = _stock_run(
         tmp_path,
@@ -107,8 +107,8 @@ def test_a_diverged_stock_run_ends_failed_and_registers_nothing(
     Two full passes with no finite training loss end the run failed with the reason on its
     final status; the verdict leaves no checkpoint on disk and nothing reaches the registry.
     """
-    from traitform_mcp.experiments import observe
     from tests.tiny_trainer_fixtures import ALWAYS_DIVERGED_MODEL
+    from traitform_mcp.experiments import observe
 
     run_dir = _stock_run(tmp_path, ALWAYS_DIVERGED_MODEL, 3, "exp-diverged")
 
@@ -133,8 +133,8 @@ def test_a_completed_run_with_a_diverged_val_metric_registers_it_as_null(
     """
     import torch
 
-    from traitform_mcp.experiments import observe
     from tests.tiny_trainer_fixtures import NAN_EVAL_REGRESSOR
+    from traitform_mcp.experiments import observe
 
     run_dir = _stock_run(tmp_path, NAN_EVAL_REGRESSOR, 3, "exp-nan-val")
 

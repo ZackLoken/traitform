@@ -9,10 +9,6 @@ from typing import TYPE_CHECKING, NoReturn
 import pytest
 from fastapi.testclient import TestClient
 
-from traitform_annotation.state import Annotation
-from traitform_mcp.dataset_layout import image_dir
-from traitform_web.routes.audit_gap import AuditGapRefusal
-from traitform_web.routes.subjects import NoRegistry, StoredVersion
 from tests._audit_fixtures import (
     AUDIT_ENTRY_KEYS,
     audit_rows,
@@ -23,6 +19,10 @@ from tests._producer_fixtures import (
     image_label_key,
     label_image,
 )
+from traitform_annotation.state import Annotation
+from traitform_mcp.dataset_layout import image_dir
+from traitform_web.routes.audit_gap import AuditGapRefusal
+from traitform_web.routes.subjects import NoRegistry, StoredVersion
 
 if TYPE_CHECKING:
     from traitform_store import Key, Versioned

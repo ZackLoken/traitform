@@ -7,8 +7,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from tests._producer_fixtures import write_image
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -21,8 +21,8 @@ if TYPE_CHECKING:
 
 def _records(img: Path) -> list[Annotation]:
     """Return the records of ``img``'s label document as stored."""
-    from traitform_annotation.json_io import read_label_document
     from tests._producer_fixtures import image_label_key
+    from traitform_annotation.json_io import read_label_document
 
     return read_label_document(image_label_key(img)).annotations
 

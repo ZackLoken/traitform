@@ -87,6 +87,15 @@ def produce() -> dict[str, JsonValue]:
     """
     from pydantic import BaseModel, TypeAdapter
 
+    from tests._audit_fixtures import refuse_audit_appends
+    from tests._terminal_fixtures import (
+        ABSENT,
+        FAKE,
+        StubPty,
+        fake_executable,
+        wire_stub_spawn,
+    )
+    from tests._web_fixtures import named_project
     from traitform_web import terminal as pty_host
     from traitform_web.routes import terminal as terminal_routes
     from traitform_web.routes.terminal import (
@@ -99,15 +108,6 @@ def produce() -> dict[str, JsonValue]:
         TerminalOutputFrame,
         TerminalServedFrame,
     )
-    from tests._audit_fixtures import refuse_audit_appends
-    from tests._terminal_fixtures import (
-        ABSENT,
-        FAKE,
-        StubPty,
-        fake_executable,
-        wire_stub_spawn,
-    )
-    from tests._web_fixtures import named_project
 
     served: dict[str, JsonValue] = {}
     launches: list[TerminalLaunchAnswer] = []

@@ -14,6 +14,16 @@ import numpy as np
 import pytest
 
 import traitform_store as ts
+from tests._audit_fixtures import audit_rows
+from tests._producer_fixtures import (
+    image_label_key,
+    label_image,
+    registry_of,
+    registry_over,
+    staged_box,
+    write_image,
+)
+from tests._training_values import RATIONALE, VERTEX_SPACING
 from traitform_annotation import json_io
 from traitform_annotation.state import Annotation, BBox
 from traitform_annotation.verdicts import read_verdicts
@@ -27,16 +37,6 @@ from traitform_mcp.dataset_layout import (
     prediction_key,
     verdict_key_of,
 )
-from tests._audit_fixtures import audit_rows
-from tests._producer_fixtures import (
-    image_label_key,
-    label_image,
-    registry_of,
-    registry_over,
-    staged_box,
-    write_image,
-)
-from tests._training_values import RATIONALE, VERTEX_SPACING
 
 if TYPE_CHECKING:
     from traitform_mcp.pipelines.raster_source import RasterIdentity
@@ -235,6 +235,7 @@ def test_a_document_its_bucket_names_is_required(tmp_path: Path) -> None:
     and a bucket record holding ``null`` is a published bucket.
     """
     pytest.importorskip("torch")
+    from tests._chain_fixtures import predicted, published
     from traitform_mcp.buckets import (
         BucketExistsError,
         Document,
@@ -242,7 +243,6 @@ def test_a_document_its_bucket_names_is_required(tmp_path: Path) -> None:
         publish,
     )
     from traitform_mcp.dataset_layout import bucket_key
-    from tests._chain_fixtures import predicted, published
 
     root = tmp_path / "ds"
     images = _capture(image_dir(root, DATE))
@@ -281,6 +281,7 @@ def test_a_publication_commits_whole_and_a_second_of_one_name_writes_nothing(
     pytest.importorskip("torch")
     from dataclasses import replace
 
+    from tests._chain_fixtures import predicted, published
     from traitform_mcp.buckets import (
         BucketExistsError,
         Document,
@@ -288,8 +289,9 @@ def test_a_publication_commits_whole_and_a_second_of_one_name_writes_nothing(
         read_bucket,
     )
     from traitform_mcp.pipelines.data.split_construction import raster_identity
-    from traitform_mcp.pipelines.postprocessing.export import encode_predictions
-    from tests._chain_fixtures import predicted, published
+    from traitform_mcp.pipelines.postprocessing.export import (
+        encode_predictions,
+    )
 
     root = tmp_path / "ds"
     images = _capture(image_dir(root, DATE))
@@ -437,8 +439,8 @@ def test_a_publication_and_a_scoring_over_an_image_under_no_image_tree_refuse_na
     Each answers the no-image-tree sentence for a bucket's source images: ``publish`` raises it
     and ``score_predictions`` answers it as its error.
     """
-    from traitform_mcp.tools.annotation_tools import score_predictions
     from tests._producer_fixtures import unrooted_refusal
+    from traitform_mcp.tools.annotation_tools import score_predictions
 
     loose = write_image(tmp_path / "loose" / "a.png", (SIZE, SIZE))
 
@@ -458,8 +460,8 @@ def test_a_publication_writes_each_document_under_its_own_stems_key(
 ) -> None:
     """Each published document is the one its source image's stem keys, read back as written."""
     pytest.importorskip("torch")
-    from traitform_mcp.buckets import detection_rows
     from tests._chain_fixtures import predicted, published
+    from traitform_mcp.buckets import detection_rows
 
     images = _capture(image_dir(tmp_path / "ds", DATE))
     bucket = published(
@@ -481,8 +483,8 @@ def test_training_reads_each_document_of_the_capture_by_its_key(
     tmp_path: Path,
 ) -> None:
     pytest.importorskip("torch")
-    from traitform_mcp.pipelines.data.label_queries import json_det_targets
     from tests._producer_fixtures import dataset_over
+    from traitform_mcp.pipelines.data.label_queries import json_det_targets
 
     images_dir = image_dir(tmp_path, DATE)
     images = _capture(images_dir)

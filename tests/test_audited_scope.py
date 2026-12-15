@@ -14,7 +14,6 @@ import pytest
 
 import traitform_mcp.audit as audit_module
 import traitform_store as ts
-from traitform_mcp.dataset_layout import image_dir, image_root
 from tests._audit_fixtures import audit_rows
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import (
@@ -23,6 +22,7 @@ from tests._producer_fixtures import (
     write_image,
 )
 from tests.proposal_stub import STUB_ENGINE
+from traitform_mcp.dataset_layout import image_dir, image_root
 
 if TYPE_CHECKING:
     from traitform_mcp.workspace import BoundProject

@@ -372,7 +372,10 @@ export function ProjectPicker() {
                           open
                         </span>
                       )}
-                      <span className="text-[13px] text-traitform-muted truncate" title={record.site}>
+                      <span
+                        className="text-[13px] text-traitform-muted truncate"
+                        title={record.site}
+                      >
                         {record.site}
                       </span>
                       {tree.label_problem && (
@@ -535,7 +538,9 @@ export function ProjectPicker() {
         {!projects && !loadError && <div className="text-traitform-muted">Loading projects…</div>}
 
         {projects && (
-          <p className="text-traitform-muted">The agent creates projects. Ask it in the terminal.</p>
+          <p className="text-traitform-muted">
+            The agent creates projects. Ask it in the terminal.
+          </p>
         )}
       </div>
 

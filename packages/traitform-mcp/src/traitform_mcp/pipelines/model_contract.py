@@ -595,7 +595,9 @@ def overfit_check(
         set_seed,
         trained_parameters,
     )
-    from traitform_mcp.pipelines.training.optimizer_factory import build_optimizer
+    from traitform_mcp.pipelines.training.optimizer_factory import (
+        build_optimizer,
+    )
 
     dims = keywords.get("dims")
     sample_batch = keywords.get("sample_batch")

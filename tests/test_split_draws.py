@@ -771,11 +771,11 @@ def test_run_hyperparameter_search_admits_split_draws_bound_to_a_selection(
     ``selection_dir`` and ``seed``, with seed 42.
     """
     import traitform_mcp.tools.training_tools as tt
-    from traitform_mcp.tools.data_tools import draw_splits
     from tests.test_selection_binding import (
         SUBJECT,
         _two_subject_two_date_dataset,
     )
+    from traitform_mcp.tools.data_tools import draw_splits
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     selection_dir = tmp_path / "m"
@@ -833,11 +833,11 @@ def test_a_bound_sweep_reads_and_redraws_its_selection_once_on_opening(
     import traitform_mcp.pipelines.data.selection as selection_mod
     import traitform_mcp.pipelines.data.split_construction as split_mod
     import traitform_mcp.tools.training_tools as tt
-    from traitform_mcp.tools.data_tools import draw_splits
     from tests.test_selection_binding import (
         SUBJECT,
         _two_subject_two_date_dataset,
     )
+    from traitform_mcp.tools.data_tools import draw_splits
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     selection_dir = tmp_path / "m"
@@ -1656,6 +1656,7 @@ def _trial_rows(
     ``failed`` with nothing logged when ``value`` is ``None``; the rows the sweep's own reader
     (``experiments.read_sweep``) lists for them are returned in that order.
     """
+    from tests._verified_checkpoint_fixtures import log_epoch
     from traitform_mcp.audit import now
     from traitform_mcp.experiments import (
         observe_sweep,
@@ -1665,7 +1666,6 @@ def _trial_rows(
         write_final_status,
     )
     from traitform_mcp.tools.training_tools import open_trial
-    from tests._verified_checkpoint_fixtures import log_epoch
 
     names = []
     for i, (lr, seed, value) in enumerate(trials):
@@ -1834,8 +1834,8 @@ def test_group_split_draws_with_no_planned_seeds_groups_a_sweep_without_the_axis
     Trials with no data.split.seed axis group with planned_seeds=[] into one complete block per
     distinct point, and a point whose trial failed is not eligible.
     """
-    from traitform_mcp.experiments import group_split_draws
     from tests._verified_checkpoint_fixtures import opened_sweep
+    from traitform_mcp.experiments import group_split_draws
 
     trials = _trial_rows(
         opened_sweep(tmp_path, real_hpo_base_config),

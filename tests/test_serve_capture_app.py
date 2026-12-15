@@ -15,11 +15,6 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from traitform_mcp.web_client import (
-    free_port,
-    record_backend_port,
-    resolve_web_port,
-)
 from tests._scratch_server_fixtures import (
     ON_WINDOWS,
     answered_workspace,
@@ -32,6 +27,11 @@ from tests._scratch_server_fixtures import (
 )
 from tests._web_fixtures import new_project
 from tools import serve_capture_app
+from traitform_mcp.web_client import (
+    free_port,
+    record_backend_port,
+    resolve_web_port,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -73,8 +73,8 @@ def test_a_source_with_no_coercion_is_refused_at_the_models_own_band_count(
     A five-band raster under a three-channel checkpoint refuses, naming the truncation it
     declines.
     """
-    from traitform_mcp.dataset_layout import image_root
     from tests._verified_checkpoint_fixtures import SAMPLE_OVERLAP
+    from traitform_mcp.dataset_layout import image_root
 
     images_dir = image_root(tmp_path)
     images_dir.mkdir()

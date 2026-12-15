@@ -300,7 +300,9 @@ export function AnnotateToolbar({
               onClick={() => setMode(tool)}
               title={MODE_TITLES[tool]}
               className={`flex h-7 items-center gap-1.5 rounded-[4px] px-2.5 font-semibold transition-colors ${
-                mode === tool ? "bg-traitform-accent text-white" : "text-traitform-muted hover:text-traitform-fg"
+                mode === tool
+                  ? "bg-traitform-accent text-white"
+                  : "text-traitform-muted hover:text-traitform-fg"
               }`}
             >
               {MODE_ICONS[tool]}
@@ -359,7 +361,10 @@ export function AnnotateToolbar({
                 />
                 <div className="absolute left-0 top-full z-20 mt-1 max-h-[75vh] w-72 overflow-auto rounded-md border border-traitform-border bg-traitform-panel py-1 shadow-lg">
                   {subjectNames.map((name) => (
-                    <div key={name} className="flex items-center gap-2 px-2 hover:bg-traitform-hover">
+                    <div
+                      key={name}
+                      className="flex items-center gap-2 px-2 hover:bg-traitform-hover"
+                    >
                       <span
                         className="h-3.5 w-3.5 shrink-0 rounded-xs border border-traitform-border"
                         style={{ background: subjectColor(name) }}

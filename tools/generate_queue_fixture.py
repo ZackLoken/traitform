@@ -52,7 +52,9 @@ from tools.generate_open_fixture import (
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
+    from traitform_mcp.pipelines.inference.generic_predictor import (
+        GenericPredictor,
+    )
 
 GENERATED_PATH = FRONTEND_SRC / "test" / "queueAnswers.json"
 
@@ -93,7 +95,9 @@ def typed_scorer(
 
     It takes a boolean, a list of floats and an optional float, none of which it reads.
     """
-    from traitform_mcp.pipelines.active_learning.scorer import UncertaintyScorer
+    from traitform_mcp.pipelines.active_learning.scorer import (
+        UncertaintyScorer,
+    )
 
     return UncertaintyScorer(task)
 
@@ -128,13 +132,6 @@ def produce() -> dict[str, JsonValue]:
 
     A route refusing what it should admit, or admitting what it should refuse, raises.
     """
-    from traitform_mcp.dataset_layout import image_dir
-    from traitform_mcp.pipelines.active_learning import (
-        ScorerSpec,
-        scorer as al_scorer,
-    )
-    from traitform_mcp.web_client import CaptureChoice
-    from traitform_web.routes import annotate
     from tests._producer_fixtures import (
         box_annotation,
         label_image,
@@ -142,6 +139,13 @@ def produce() -> dict[str, JsonValue]:
     )
     from tests._verified_checkpoint_fixtures import project_checkpoint
     from tests._web_fixtures import named_project
+    from traitform_mcp.dataset_layout import image_dir
+    from traitform_mcp.pipelines.active_learning import (
+        ScorerSpec,
+        scorer as al_scorer,
+    )
+    from traitform_mcp.web_client import CaptureChoice
+    from traitform_web.routes import annotate
 
     resolve = al_scorer.resolve_scorer
     gate = Gate()

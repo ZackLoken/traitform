@@ -16,13 +16,13 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from traitform_annotation.json_io import PERSON_IDENTITY_PREFIX, is_person
-from traitform_mcp.identity import NoActorError, actor
-from traitform_web.routes.subjects import NoRegistry
 from tests import ADMITTED_NAMES, REFUSED_NAMES
 from tests._audit_fixtures import audit_rows
 from tests._route_walk import route_generator
 from tests._web_fixtures import INVARIANCES
+from traitform_annotation.json_io import PERSON_IDENTITY_PREFIX, is_person
+from traitform_mcp.identity import NoActorError, actor
+from traitform_web.routes.subjects import NoRegistry
 
 NO_PROJECT = "0" * 12
 """A project id the workspace holds no project under."""

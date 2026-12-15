@@ -16,14 +16,6 @@ from typing import TYPE_CHECKING, NamedTuple
 import pytest
 
 import traitform_store
-from traitform_mcp.dataset_layout import image_dir
-from traitform_mcp.tools.project_tools import (
-    dataset_entry_path,
-    dataset_registry_key,
-    read_datasets,
-)
-from traitform_mcp.workspace import project_dirs
-from traitform_web.state import store
 from tests._busy_store_fixtures import locked_by_another_holder
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import register_dataset_at, write_image
@@ -33,6 +25,14 @@ from tests._record_damage_fixtures import (
     unopenable_database,
 )
 from tests._web_fixtures import new_project, open_new_project
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.tools.project_tools import (
+    dataset_entry_path,
+    dataset_registry_key,
+    read_datasets,
+)
+from traitform_mcp.workspace import project_dirs
+from traitform_web.state import store
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -112,7 +112,9 @@ def _undecodable(project: Path) -> Iterator[str]:
 @contextmanager
 def _refused_by_its_model(project: Path) -> Iterator[str]:
     """Replace ``project``'s registry with a value that is no list; yield the reader's refusal."""
-    traitform_store.replace(dataset_registry_key(project), {"datasets": "none"})
+    traitform_store.replace(
+        dataset_registry_key(project), {"datasets": "none"}
+    )
     yield _refusal(project)
 
 

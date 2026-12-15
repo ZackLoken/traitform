@@ -184,9 +184,14 @@ def produce() -> dict[str, JsonValue]:
 
     A route refusing what it should admit raises.
     """
+    from tests._record_damage_fixtures import damage_record
+    from tests._web_fixtures import named_project
     from traitform_annotation.flags import FlagRequest, PointTarget
     from traitform_mcp.dataset_layout import Decisions, Gestures, label_key_of
-    from traitform_mcp.tools.proposal_tools import StagedShapes, stage_proposals
+    from traitform_mcp.tools.proposal_tools import (
+        StagedShapes,
+        stage_proposals,
+    )
     from traitform_mcp.web_client import CaptureChoice
     from traitform_web.routes.annotate import (
         AnnotationPayload,
@@ -194,8 +199,6 @@ def produce() -> dict[str, JsonValue]:
         SavedLabels,
         SavePayload,
     )
-    from tests._record_damage_fixtures import damage_record
-    from tests._web_fixtures import named_project
 
     with scratch_session() as (workspace, client):
         valley = named_project(workspace / "valley", "valley")
@@ -529,10 +532,10 @@ def _imported(
     """
     import json
 
+    from tests._producer_fixtures import write_image
     from traitform_mcp.dataset_layout import image_dir
     from traitform_mcp.identity import actor
     from traitform_mcp.pipelines.data.coco_import import import_coco_document
-    from tests._producer_fixtures import write_image
 
     named = ((AUTHORED_IMAGE, 1), (TOOL_IMAGE, 0), (POLYGON_IMAGE, 1))
     images = [
@@ -642,10 +645,10 @@ def _prompt_scenes(
     finds nothing (``found_none``), and one that will not load, raising :data:`ENGINE_REFUSAL`,
     refuses the propose (``engine_refusal``).
     """
+    from tests._producer_fixtures import install_stub_proposer
     from traitform_mcp.pipelines import proposal
     from traitform_mcp.tools.proposal_tools import Staged
     from traitform_web.routes.annotate import FindPayload, ProposePayload
-    from tests._producer_fixtures import install_stub_proposer
 
     def candidates(boxes: tuple[list[float], ...]) -> list[dict]:
         return [

@@ -11,9 +11,9 @@ from pathlib import Path
 import pytest
 
 import traitform_store as ts
-from traitform_mcp.project_record import CaptureInvariances
 from tests._audit_fixtures import audit_rows
 from tests._web_fixtures import INVARIANCES, named_project
+from traitform_mcp.project_record import CaptureInvariances
 
 # ── the record's text fields ────────────────────────────────────────────────────
 
@@ -174,8 +174,8 @@ def test_read_record_refuses_a_record_stating_no_invariances(
 def test_create_record_refuses_an_undecodable_record_with_the_stores_sentence(
     tmp_path: Path,
 ) -> None:
-    from traitform_mcp.project_record import create_record, project_record_key
     from tests._record_damage_fixtures import UNDECODABLE, damage_record
+    from traitform_mcp.project_record import create_record, project_record_key
 
     create_record(tmp_path, "Valley block", "north orchard", INVARIANCES)
     damage_record(project_record_key(tmp_path), UNDECODABLE)
@@ -346,12 +346,12 @@ def test_record_or_problem_names_the_absent_record(tmp_path: Path) -> None:
 
 
 def test_record_or_problem_names_an_undecodable_record(tmp_path: Path) -> None:
+    from tests._record_damage_fixtures import UNDECODABLE, damage_record
     from traitform_mcp.project_record import (
         create_record,
         project_record_key,
         record_or_problem,
     )
-    from tests._record_damage_fixtures import UNDECODABLE, damage_record
 
     create_record(tmp_path, "Valley block", "north orchard", INVARIANCES)
     damage_record(project_record_key(tmp_path), UNDECODABLE)

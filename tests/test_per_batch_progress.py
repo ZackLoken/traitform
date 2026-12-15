@@ -24,6 +24,15 @@ if TYPE_CHECKING:
 
 torch = pytest.importorskip("torch")
 
+from tests._training_values import evaluation_block  # noqa: E402
+from tests.tiny_trainer_fixtures import (  # noqa: E402
+    TRAIN_INTENSITIES,
+    VAL_INTENSITIES,
+    frames_data,
+    opposed_regression_data,
+    regressor_config,
+    run_context,
+)
 from traitform_mcp.experiments import (  # noqa: E402
     METRICS_FILE,
     MetricsRow,
@@ -35,15 +44,6 @@ from traitform_mcp.experiments import (  # noqa: E402
     run_summary,
 )
 from traitform_mcp.pipelines.training.envelope import TrainContext  # noqa: E402
-from tests._training_values import evaluation_block  # noqa: E402
-from tests.tiny_trainer_fixtures import (  # noqa: E402
-    TRAIN_INTENSITIES,
-    VAL_INTENSITIES,
-    frames_data,
-    opposed_regression_data,
-    regressor_config,
-    run_context,
-)
 
 TRAIT_SCOPED = evaluation_block(
     selection_metric="loss", iou_threshold=0.6, trait="bud_opening"

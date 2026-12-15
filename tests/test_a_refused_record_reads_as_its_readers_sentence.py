@@ -47,7 +47,9 @@ def test_a_confirmation_over_a_refused_trait_record_answers_its_readers_sentence
     revision = record.latest
     stored = record.model_dump(mode="json")
     stored["revisions"][0]["entry"]["localization"] = "unicorn_match"
-    traitform_store.replace(traits.trait_key(opened_project, "bud_opening"), stored)
+    traitform_store.replace(
+        traits.trait_key(opened_project, "bud_opening"), stored
+    )
 
     with pytest.raises(ValueError) as refused:
         traits.read_trait("bud_opening", opened_project)
@@ -143,6 +145,7 @@ def test_opening_a_project_whose_snapshot_names_no_capture_folder_answers_its_is
     holding a separator. The sentence ``read_gui_snapshot`` raises carries no library link, and
     the route's detail is the ``invalid`` refusal of the issues it states.
     """
+    from tests._producer_fixtures import write_image
     from traitform_mcp.dataset_layout import image_dir
     from traitform_mcp.web_client import (
         GUI_STATE_DEFAULTS,
@@ -152,7 +155,6 @@ def test_opening_a_project_whose_snapshot_names_no_capture_folder_answers_its_is
         selection_for,
         write_gui_snapshot,
     )
-    from tests._producer_fixtures import write_image
 
     write_image(image_dir(made.root, "2026-02-11") / "img.png", (8, 8))
     choice = DatasetChoice(
@@ -249,9 +251,9 @@ def test_a_refused_delivery_event_refuses_the_listing_with_its_readers_issues(
     The event a real delivery recorded has its time changed to no instant. The sentence
     ``read_delivery_events`` raises names the event's id and that one field.
     """
-    from traitform_mcp import delivery
     from tests._trait_fixtures import seed_confirmed_count
     from tests.test_delivery_events import _record
+    from traitform_mcp import delivery
 
     event_id = _record(
         opened_project, seed_confirmed_count(opened_project)
@@ -286,9 +288,6 @@ def test_a_preflight_over_a_detector_whose_objects_span_no_pixel_names_the_geome
     and carries no library link.
     """
     pytest.importorskip("torch")
-    from traitform_annotation.state import Annotation, BBox
-    from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-    from traitform_mcp.tools.training_tools import preflight_config
     from tests._producer_fixtures import (
         label_image,
         painted_frame,
@@ -296,6 +295,9 @@ def test_a_preflight_over_a_detector_whose_objects_span_no_pixel_names_the_geome
         registry_over,
         small_detection_config,
     )
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+    from traitform_mcp.tools.training_tools import preflight_config
 
     registry_over(project, registry_of("bud"))
     images = image_dir(project, UNDATED_BUCKET)
@@ -328,13 +330,13 @@ def _registered_dataset(project: Path) -> dict:
     ``register_dataset``.
     """
     pytest.importorskip("torch")
-    from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-    from traitform_mcp.tools.annotation_tools import write_subject_registry
     from tests._producer_fixtures import (
         register_dataset_at,
         seed_bud_images,
         small_detection_config,
     )
+    from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+    from traitform_mcp.tools.annotation_tools import write_subject_registry
 
     images = seed_bud_images(image_dir(project, UNDATED_BUCKET))
     assert "error" not in write_subject_registry(
@@ -347,7 +349,9 @@ def _registered_dataset(project: Path) -> dict:
 def _rewritten(path: Path, change: dict[str, Any]) -> None:
     """Rewrite the stored document at ``path`` with the top-level keys of ``change`` replaced."""
     stored = traitform_store.read_blob_versioned(path)
-    document = cast("dict[str, Any]", traitform_store.decode_value(stored.value))
+    document = cast(
+        "dict[str, Any]", traitform_store.decode_value(stored.value)
+    )
     traitform_store.put_blob(
         path,
         traitform_store.encode_record(document | change),

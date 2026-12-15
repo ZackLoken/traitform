@@ -10,9 +10,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import traitform_store as ts
-from traitform_mcp.delivery import read_delivery_events
-from traitform_mcp.pipelines.postprocessing import plant_mapping
-from traitform_mcp.tools.phenology_tools import build_plant_mapping
 from tests._audit_fixtures import audit_rows
 from tests._mapping_fixtures import PLANTS, register_plant_registry_for
 from tests.test_plant_mapping_binding import (
@@ -23,6 +20,9 @@ from tests.test_plant_mapping_binding import (
     _write_scene,
 )
 from tests.test_second_trait_acceptance import _seed_currant_bloom_trait
+from traitform_mcp.delivery import read_delivery_events
+from traitform_mcp.pipelines.postprocessing import plant_mapping
+from traitform_mcp.tools.phenology_tools import build_plant_mapping
 
 if TYPE_CHECKING:
     import pytest

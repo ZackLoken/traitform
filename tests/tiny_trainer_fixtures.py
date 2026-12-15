@@ -14,7 +14,6 @@ import torch
 import torch.nn as nn
 from torch.nn import functional
 
-from traitform_mcp.pipelines.eval_output import PREDICTION_KEY, compose
 from tests import REPO_ROOT
 from tests._training_values import (
     adamw_optimizer,
@@ -23,6 +22,7 @@ from tests._training_values import (
     schedule,
     stage,
 )
+from traitform_mcp.pipelines.eval_output import PREDICTION_KEY, compose
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -31,7 +31,10 @@ if TYPE_CHECKING:
     from pydantic import BaseModel
 
     from traitform_mcp.pipelines.model_build import SourceLayout
-    from traitform_mcp.pipelines.schemas import ModelSourceSchema, TrainGeometry
+    from traitform_mcp.pipelines.schemas import (
+        ModelSourceSchema,
+        TrainGeometry,
+    )
     from traitform_mcp.pipelines.training.envelope import TrainContext
     from traitform_mcp.pipelines.training.generic_trainer import EpochCallback
 
@@ -370,11 +373,11 @@ def run_context(
     ``run_registry.observed_run``'s run over that directory and the loaders its recorded
     partition builds, ``epoch_hook`` the context's own.
     """
+    from tests._verified_checkpoint_fixtures import opened_run
     from traitform_mcp.experiments import observe
     from traitform_mcp.pipelines.training.subprocess_worker import (
         prepare_run_context,
     )
-    from tests._verified_checkpoint_fixtures import opened_run
 
     return prepare_run_context(
         observe(opened_run(root, config, experiment_id=experiment_id)),
@@ -486,7 +489,10 @@ def count_validations(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     (``schemas.TrainConfigSchema``) or of a model source alone (``schemas.ModelSourceSchema``)
     appends to it.
     """
-    from traitform_mcp.pipelines.schemas import ModelSourceSchema, TrainConfigSchema
+    from traitform_mcp.pipelines.schemas import (
+        ModelSourceSchema,
+        TrainConfigSchema,
+    )
 
     seen: list[str] = []
     for schema in (TrainConfigSchema, ModelSourceSchema):

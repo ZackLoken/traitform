@@ -759,8 +759,8 @@ def test_the_writer_refuses_a_present_document_and_keeps_it(
 def test_a_present_empty_document_and_a_missing_one_both_read_empty(
     tmp_path: Path,
 ) -> None:
-    from traitform_annotation.json_io import read_document_versioned
     from tests._producer_fixtures import store_labels
+    from traitform_annotation.json_io import read_document_versioned
 
     store_labels(
         _labeled_image(tmp_path, "present_empty"),
@@ -1143,7 +1143,10 @@ def test_absence_reads_as_no_document_and_a_stored_null_refuses(
     With no record stored, ``read_document_versioned`` answers no document at the absent
     version and ``read_label_document`` refuses; a stored ``null`` refuses as no label document.
     """
-    from traitform_annotation.json_io import NO_DOCUMENT, read_document_versioned
+    from traitform_annotation.json_io import (
+        NO_DOCUMENT,
+        read_document_versioned,
+    )
 
     key = _key(tmp_path)
     assert read_document_versioned(key) == (
@@ -1213,9 +1216,9 @@ def test_whole_image_rating_never_becomes_a_target(tmp_path: Path) -> None:
     A geometry-less annotation under a scope declaring an attribute takes no box row and no
     attribute row.
     """
+    from tests._producer_fixtures import registry_of, scope_over
     from traitform_mcp import subject_registry as cr
     from traitform_mcp.pipelines.data.label_queries import json_det_targets
-    from tests._producer_fixtures import registry_of, scope_over
 
     rating = _decoded(
         document_payload(

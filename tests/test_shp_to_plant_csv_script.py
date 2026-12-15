@@ -14,12 +14,12 @@ from pathlib import Path
 
 import pytest
 
+from tests import csv_rows
 from traitform_mcp.pipelines.postprocessing.plant_mapping import ShapefileField
 from traitform_mcp.tools.phenology_tools import (
     _validate_round_trip,
     shp_to_plant_csv,
 )
-from tests import csv_rows
 
 
 def _convert(shp: Path, csv_path: Path, project: Path) -> int:

@@ -38,7 +38,11 @@ from traitform_mcp.pipelines.training.evaluation import (
     resolve_match_criterion,
     scaled_to,
 )
-from traitform_mcp.traits import CountObjective, RegressionCriterion, TraitEntry
+from traitform_mcp.traits import (
+    CountObjective,
+    RegressionCriterion,
+    TraitEntry,
+)
 
 COUNT_OBJECTIVE_PICKERS: dict[
     CountObjective, tuple[Callable[[dict], float], str]

@@ -43,8 +43,8 @@ def _pairs() -> list:
     Each object is the detection's own soft mask cut at :data:`KNOWN_CUT`, that object's rings
     drawn by the platform's contour extractor.
     """
-    from traitform_annotation.mask_contours import mask_to_polygon_rings
     from tests._training_values import VERTEX_SPACING
+    from traitform_annotation.mask_contours import mask_to_polygon_rings
 
     pairs = []
     for radius, (x, y) in ((40, (10, 20)), (30, (200, 15)), (45, (90, 160))):
@@ -307,6 +307,11 @@ def test_an_untiled_instance_segmentation_assessment_records_the_mask_threshold_
     both over its calibration side and records each, by its derivation's label, on the
     execution record a published pass restores.
     """
+    from tests import _trait_fixtures as fx
+    from tests._producer_fixtures import samples_over
+    from tests._training_values import COUNT_TEST, collection_pass
+    from tests._verified_checkpoint_fixtures import fixture_data_dir
+    from tests.test_sliced_inference import BLOBS, _checkpoint
     from traitform_mcp import assessment
     from traitform_mcp.dataset_layout import image_root
     from traitform_mcp.pipelines.data.selection import source_digests
@@ -315,11 +320,6 @@ def test_an_untiled_instance_segmentation_assessment_records_the_mask_threshold_
         VERTEX_SPACING_DERIVATION,
     )
     from traitform_mcp.pipelines.execution import prepare
-    from tests import _trait_fixtures as fx
-    from tests._producer_fixtures import samples_over
-    from tests._training_values import COUNT_TEST, collection_pass
-    from tests._verified_checkpoint_fixtures import fixture_data_dir
-    from tests.test_sliced_inference import BLOBS, _checkpoint
 
     _path, checkpoint = _checkpoint(tmp_path, with_masks=True)
     images = image_root(fixture_data_dir(tmp_path, "blobs"))
@@ -361,9 +361,12 @@ def test_a_mask_collecting_pass_stating_no_block_and_no_reference_names_the_bloc
     no reference to derive one over is refused naming each of the block's fields; that pass
     stating the block prepares a runnable pass recording each field as explicit.
     """
-    from traitform_mcp.pipelines.execution import ExecutionRefusedError, prepare
     from tests._training_values import MASK_CUT, collection_pass
     from tests.test_sliced_inference import _checkpoint
+    from traitform_mcp.pipelines.execution import (
+        ExecutionRefusedError,
+        prepare,
+    )
 
     _path, checkpoint = _checkpoint(tmp_path, with_masks=True)
 
@@ -395,8 +398,8 @@ def test_a_stated_mask_cut_missing_either_value_is_refused_naming_it(
     """
     from pydantic import ValidationError
 
-    from traitform_mcp.pipelines.execution import Stated
     from tests._training_values import MASK_CUT, RATIONALE
+    from traitform_mcp.pipelines.execution import Stated
 
     whole = {
         "mask_binarize": MASK_CUT.mask_binarize,

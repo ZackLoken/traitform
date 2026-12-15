@@ -230,8 +230,8 @@ def map_plants(
     :func:`register_plant_registry_for`'s name at ``crop``; ``dataset_root`` is registered in
     ``project`` at ``crop`` too and mapped by ``build_plant_mapping``.
     """
-    from traitform_mcp.tools.phenology_tools import build_plant_mapping
     from tests._producer_fixtures import register_dataset_at
+    from traitform_mcp.tools.phenology_tools import build_plant_mapping
 
     register_dataset_at(project, dataset_root, crop=crop)
     plant_csv = write_plots_csv(
@@ -263,8 +263,8 @@ def map_captures(
     :func:`write_plots_csv` (``register_plant_registry`` then ``build_plant_mapping``), the
     dataset and the registry both registered at ``crop``. Returns each date's captures.
     """
-    from traitform_mcp.tools.phenology_tools import build_plant_mapping
     from tests._producer_fixtures import register_dataset_at
+    from traitform_mcp.tools.phenology_tools import build_plant_mapping
 
     dataset_root.mkdir(parents=True, exist_ok=True)
     register_dataset_at(project, dataset_root, crop=crop)

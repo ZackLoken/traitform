@@ -29,12 +29,6 @@ from fastapi import WebSocket, WebSocketDisconnect
 from fastapi.testclient import TestClient
 from pydantic import TypeAdapter
 
-from traitform_mcp.knowledge import harness_files, list_documents, read_document
-from traitform_web import terminal as pty_host
-from traitform_web.app import app
-from traitform_web.routes import terminal as terminal_routes
-from traitform_web.routes.audit_gap import AuditGapRefusal
-from traitform_web.state import OpenProject
 from tests import REPO_ROOT
 from tests._audit_fixtures import audit_rows, refuse_audit_appends
 from tests._terminal_fixtures import (
@@ -45,6 +39,16 @@ from tests._terminal_fixtures import (
     wire_stub_spawn,
 )
 from tests._web_fixtures import named_project
+from traitform_mcp.knowledge import (
+    harness_files,
+    list_documents,
+    read_document,
+)
+from traitform_web import terminal as pty_host
+from traitform_web.app import app
+from traitform_web.routes import terminal as terminal_routes
+from traitform_web.routes.audit_gap import AuditGapRefusal
+from traitform_web.state import OpenProject
 
 if TYPE_CHECKING:
     from starlette.testclient import WebSocketTestSession, httpx
@@ -854,9 +858,15 @@ def test_the_session_hook_runs_the_console_command_under_the_mcp_servers_interpr
         "traitform_web.cli",
         "session-hook",
     ]
-    assert traitform_web.cli.COMMANDS["session-hook"] == "traitform_web.cli.session_hook"
+    assert (
+        traitform_web.cli.COMMANDS["session-hook"]
+        == "traitform_web.cli.session_hook"
+    )
     pyproject = (
-        Path(__file__).parents[1] / "packages" / "traitform-web" / "pyproject.toml"
+        Path(__file__).parents[1]
+        / "packages"
+        / "traitform-web"
+        / "pyproject.toml"
     )
     scripts = tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"][
         "scripts"
@@ -3075,11 +3085,11 @@ def test_a_session_launched_for_no_project_stays_one_after_its_agent_creates_one
     """
     import anyio
 
+    from tests._web_fixtures import INVARIANCES
     from traitform_mcp import agent_identity
     from traitform_mcp.server import Session, build_server
     from traitform_mcp.tools.project_tools import initialize_project
     from traitform_web.state import store
-    from tests._web_fixtures import INVARIANCES
 
     sid = client.post("/api/terminal/sessions", json=LAUNCH).json()[
         "session_id"
@@ -3151,8 +3161,8 @@ def test_the_orientation_of_a_project_whose_record_will_not_read_states_why(
     The overview states the reading's problem as its record: the project record's place beside an
     unreadable kind and the store's sentence that the record does not decode.
     """
-    from traitform_mcp.project_record import project_record_key
     from tests._record_damage_fixtures import UNDECODABLE, damage_record
+    from traitform_mcp.project_record import project_record_key
 
     damage_record(project_record_key(str(opened.root)), UNDECODABLE)
 
@@ -3948,8 +3958,8 @@ def _hand_off_that_will_not_decode(
     :data:`~traitform_web.routes.terminal.NO_END_LINE` before the log reader's refusal of the page past
     the cursor the hand-off was asked at.
     """
-    from traitform_mcp.audit import audit_entries, audit_log_key
     from tests._record_damage_fixtures import damage_last_log_entry
+    from traitform_mcp.audit import audit_entries, audit_log_key
 
     _, asked = audit_entries(project)
     _retrospective_declared_by(project, terminal_session, monkeypatch)

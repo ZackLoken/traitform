@@ -14,6 +14,12 @@ from typing import TYPE_CHECKING
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
+from tests._geotiff_fixtures import (
+    geotransform_of_file,
+    write_canonical_dataset_raster,
+)
+from tests._mapping_fixtures import POSITION_ERROR_M
+from tests._producer_fixtures import image_label_key
 from traitform_annotation.json_io import (
     LabelDocument,
     document_payload,
@@ -33,12 +39,6 @@ from traitform_mcp.pipelines.postprocessing.segment_attribution import (
     load_canopy_segments,
     tie_segments_to_plants,
 )
-from tests._geotiff_fixtures import (
-    geotransform_of_file,
-    write_canonical_dataset_raster,
-)
-from tests._mapping_fixtures import POSITION_ERROR_M
-from tests._producer_fixtures import image_label_key
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient

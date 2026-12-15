@@ -165,7 +165,9 @@ class TestDerivations:
         """
         import math
 
-        from traitform_mcp.pipelines.reference_grid import POINTING_LEGIBLE_EDGE
+        from traitform_mcp.pipelines.reference_grid import (
+            POINTING_LEGIBLE_EDGE,
+        )
 
         expected = math.ceil(VIZ_ARTIFACT_MAX_EDGE / POINTING_LEGIBLE_EDGE)
         for dims in [(141130, 239921), (4000, 3000), (3000, 2000)]:

@@ -615,13 +615,19 @@ class TiledDetectionDataset(BaseImageDataset):
         Refuses as the class states; a source whose decoded frame differs from the one its label
         document records refuses (``ValueError``).
         """
-        from traitform_annotation.matching import geometry_rings, shapely_geometry
+        from traitform_annotation.matching import (
+            geometry_rings,
+            shapely_geometry,
+        )
         from traitform_mcp.pipelines.derivations import (
             char_sizes,
             derive_sliver_frac,
         )
         from traitform_mcp.pipelines.raster_source import rect_contains_rect
-        from traitform_mcp.pipelines.slicing import is_full_slice, slice_lattice
+        from traitform_mcp.pipelines.slicing import (
+            is_full_slice,
+            slice_lattice,
+        )
 
         self._samples = base._samples
         self.expected_channels = base.expected_channels
@@ -657,7 +663,9 @@ class TiledDetectionDataset(BaseImageDataset):
                 "windowed": windowed,
             }
             # The frame the boxes were drawn in, which a multi-band raster can decode differently.
-            from traitform_mcp.pipelines.data.splits import label_document_extent
+            from traitform_mcp.pipelines.data.splits import (
+                label_document_extent,
+            )
 
             document = base.document(stem)
             authored = label_document_extent(

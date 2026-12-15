@@ -164,7 +164,9 @@ def read_flags(read: Callable[..., JsonValue], key: Key) -> list[Flag]:
     (``traitform_store.ReadRefusedError``) as :func:`flags_of` does, and any other store error escapes.
     """
     image = "/".join(key.parts)
-    raw = traitform_store.read_raw(read, key, _flags_place(image), default=None)
+    raw = traitform_store.read_raw(
+        read, key, _flags_place(image), default=None
+    )
     return flags_of(raw, image)
 
 

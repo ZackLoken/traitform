@@ -18,14 +18,16 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from traitform_mcp.pipelines.execution import Stated
-    from traitform_mcp.pipelines.raster_source import RasterSource, SourceHeader
+    from traitform_mcp.pipelines.raster_source import (
+        RasterSource,
+        SourceHeader,
+    )
 
 torch = pytest.importorskip("torch")
 
 pytest.importorskip("torchvision")
 
 import traitform_store  # noqa: E402
-from traitform_mcp.pipelines.execution import EXECUTION_RECORD, MaskCut  # noqa: E402
 from tests._mapping_fixtures import COUNT_CROP  # noqa: E402
 from tests._producer_fixtures import register_dataset_at  # noqa: E402
 from tests._training_values import MASK_CUT  # noqa: E402
@@ -35,6 +37,7 @@ from tests.test_orthomosaic_tools import (  # noqa: E402
     _raster,
     _write_geo_raster,
 )
+from traitform_mcp.pipelines.execution import EXECUTION_RECORD, MaskCut  # noqa: E402
 
 
 def _instance_seg_checkpoint(tmp_path: Path) -> str:
@@ -87,9 +90,9 @@ def _run(
     mask_cut: MaskCut | None = None,
     **kwargs: str | int | bool | Stated | None,
 ) -> dict:
+    from tests._verified_checkpoint_fixtures import SAMPLE_CROSS_TILE_NMS
     from traitform_mcp.pipelines.execution import Stated
     from traitform_mcp.tools.inference_tools import run_inference
-    from tests._verified_checkpoint_fixtures import SAMPLE_CROSS_TILE_NMS
 
     call_kwargs = {
         "raster_path": str(raster_path),
@@ -326,7 +329,9 @@ def test_a_resumed_pass_reads_its_rows_back_as_the_detections_a_fresh_pass_recor
     tiles, each the same record a pass result's detection is, and the resumed pass's detections
     equal the fresh pass's.
     """
-    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
+    from traitform_mcp.pipelines.inference.generic_predictor import (
+        GenericPredictor,
+    )
 
     ckpt, raster_path = _setup(tmp_path)
     interrupted = "interrupted/2026-01-01"
@@ -501,15 +506,15 @@ def test_an_interrupted_pass_under_an_assessment_resumes_under_that_assessment(
     execution record, reproducing the detections an uninterrupted pass makes, and a resume naming
     another assessment refuses.
     """
-    from traitform_mcp.buckets import read_bucket
-    from traitform_mcp.pipelines.execution import Stated
-    from traitform_mcp.tools.inference_tools import run_inference
     from tests import _trait_fixtures as fx
     from tests.test_block_calibration import (
         TILE as BLOCK_TILE,
         _assess,
         _attested,
     )
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_mcp.tools.inference_tools import run_inference
 
     fx.seed_confirmed_count(tmp_path, measured_subject="bud")
     exp = _attested(tmp_path)

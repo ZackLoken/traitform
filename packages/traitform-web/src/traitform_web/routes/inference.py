@@ -258,7 +258,10 @@ def cancel_job(job_id: str, payload: PersonPayload) -> InferenceJob:
     ``inference_canceled`` line in the job's project. Refuses (404) an unknown job, and answers
     409 when the line cannot follow the request.
     """
-    from traitform_mcp.audit import AuditEntryNotWrittenError, record_event_or_raise
+    from traitform_mcp.audit import (
+        AuditEntryNotWrittenError,
+        record_event_or_raise,
+    )
     from traitform_web.routes.audit_gap import audit_gap_409
 
     person = actor(payload.user)

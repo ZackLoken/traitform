@@ -11,14 +11,14 @@ from typing import TYPE_CHECKING
 import pytest
 
 import traitform_store as ts
-from traitform_annotation import json_io
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from tests._producer_fixtures import (
     box_annotation,
     image_label_key,
     label_image,
     write_image,
 )
+from traitform_annotation import json_io
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -74,9 +74,11 @@ def test_mcp_save_annotations_refuses_by_index_through_the_decoders_checks(
 
 
 def test_encode_predictions_stamps_model_provenance(tmp_path: Path) -> None:
-    from traitform_mcp.pipelines.data.label_queries import registry_scope
-    from traitform_mcp.pipelines.postprocessing.export import encode_predictions
     from tests._chain_fixtures import detected, detection_pass
+    from traitform_mcp.pipelines.data.label_queries import registry_scope
+    from traitform_mcp.pipelines.postprocessing.export import (
+        encode_predictions,
+    )
 
     data, _dropped = encode_predictions(
         detection_pass(
@@ -97,9 +99,9 @@ def test_draw_splits_counts_json_objects_not_lines(tmp_path: Path) -> None:
     Over documents of three, one, zero and zero boxes, the split's foreground annotations sum
     to 4.
     """
-    from traitform_mcp.tools.data_tools import draw_splits
     from tests._producer_fixtures import mark_complete
     from tests._training_values import RATIONALE
+    from traitform_mcp.tools.data_tools import draw_splits
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     images = [write_image(images_dir / f"img_{i}.JPG") for i in range(4)]

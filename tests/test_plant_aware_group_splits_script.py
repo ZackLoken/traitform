@@ -17,10 +17,10 @@ import pytest
 import tifffile
 
 import traitform_store as ts
-from traitform_mcp.cli import hyphenated
-from traitform_mcp.tools.data_tools import derive_plant_group_key_map
 from tests._mapping_fixtures import write_plant_csv, write_plots_csv
 from tests._training_values import RATIONALE, drawn_split
+from traitform_mcp.cli import hyphenated
+from traitform_mcp.tools.data_tools import derive_plant_group_key_map
 
 UTM_15N_EPSG = 32615
 PIXEL_SCALE = 1.0
@@ -129,7 +129,9 @@ def four_plant_csv(tmp_path: Path) -> Path:
 
 
 def _plants(csv_path: Path) -> list:
-    from traitform_mcp.pipelines.postprocessing.plant_mapping import read_plant_csvs
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        read_plant_csvs,
+    )
 
     return read_plant_csvs([csv_path])
 
@@ -294,9 +296,9 @@ def _draw(
 def _write_dataset_stem(
     dataset_root: Path, date: str, stem: str, tiepoint: tuple[float, float]
 ) -> None:
+    from tests._producer_fixtures import label_image
     from traitform_annotation.state import Annotation, BBox
     from traitform_mcp.dataset_layout import image_dir
-    from tests._producer_fixtures import label_image
 
     images_dir = image_dir(dataset_root, date)
     images_dir.mkdir(parents=True, exist_ok=True)
@@ -578,10 +580,10 @@ def test_the_tool_answers_a_capture_holding_two_images_of_one_stem(
 
     The error is the sentence the capture's enumeration refuses with.
     """
+    from tests._producer_fixtures import refusal_sentence, write_image
     from traitform_mcp.dataset_layout import image_dir
     from traitform_mcp.pipelines.image_utils import list_logical_images
     from traitform_mcp.tools.data_tools import plant_aware_group_splits
-    from tests._producer_fixtures import refusal_sentence, write_image
 
     dataset_root = _four_plant_dataset(tmp_path)
 

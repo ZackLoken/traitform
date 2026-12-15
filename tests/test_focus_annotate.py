@@ -10,10 +10,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from tests._producer_fixtures import label_image, stub_images
 from traitform_annotation.state import Annotation, BBox, Point, Polygon
 from traitform_mcp.dataset_layout import image_dir, label_key
 from traitform_mcp.tools.gui_tools import focus_human_attention
-from tests._producer_fixtures import label_image, stub_images
 
 if TYPE_CHECKING:
     from traitform_mcp.workspace import BoundProject
@@ -235,8 +235,8 @@ def test_focus_annotate_refuses_a_mode_the_gui_has_no_tool_for_naming_its_modes(
     bound: BoundProject,
 ) -> None:
     """A mode outside the canvas's modes is refused by the tool's own schema, naming each."""
-    from traitform_mcp.web_client import ANNOTATE_MODES
     from tests._server_calls import called_through_the_server
+    from traitform_mcp.web_client import ANNOTATE_MODES
 
     root = tmp_path / "proj"
     date = "2026-03-02"

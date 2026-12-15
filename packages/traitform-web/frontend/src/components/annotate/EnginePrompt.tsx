@@ -27,7 +27,9 @@ export function EnginePrompt({
       aria-label="Prompt"
       aria-busy={proposing}
       className={`inline-flex flex-wrap items-center gap-1.5 rounded border p-0.5 ${
-        armed ? "border-traitform-accent bg-traitform-accent/15" : "border-traitform-border bg-traitform-bg"
+        armed
+          ? "border-traitform-accent bg-traitform-accent/15"
+          : "border-traitform-border bg-traitform-bg"
       }`}
     >
       <button

@@ -11,7 +11,6 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from traitform_mcp.pipelines.execution import Stated
 from tests._audit_fixtures import audit_rows
 from tests._training_values import (
     DISPERSION_QUANTILE,
@@ -19,6 +18,7 @@ from tests._training_values import (
     RATIONALE,
     VERTEX_SPACING,
 )
+from traitform_mcp.pipelines.execution import Stated
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -117,7 +117,9 @@ def _deliver_orthomosaic_plant_counts(tmp_path: Path) -> dict:
 
 
 def _deliver_phenology_milestones(tmp_path: Path) -> dict:
-    from traitform_mcp.tools.phenology_tools import deliver_phenology_milestones
+    from traitform_mcp.tools.phenology_tools import (
+        deliver_phenology_milestones,
+    )
 
     return deliver_phenology_milestones(
         tmp_path,

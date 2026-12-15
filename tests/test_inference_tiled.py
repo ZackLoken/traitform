@@ -15,7 +15,10 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from traitform_mcp.pipelines.execution import Execution, Pass
-    from traitform_mcp.pipelines.inference.passes import DetectionPass, HeadPass
+    from traitform_mcp.pipelines.inference.passes import (
+        DetectionPass,
+        HeadPass,
+    )
 
 from tests._chain_fixtures import BUILT_DETECTOR
 from tests._producer_fixtures import gray_frame
@@ -210,12 +213,12 @@ def test_the_pass_decodes_through_the_checkpoints_own_recorded_attributes(
     A checkpoint whose config records its scope's attributes prepares a pass scoped to them,
     and each detection carries one id per attribute.
     """
-    from traitform_mcp import subject_registry as cr
     from tests._producer_fixtures import registry_of
     from tests._verified_checkpoint_fixtures import (
         predicted_over,
         registered_checkpoint,
     )
+    from traitform_mcp import subject_registry as cr
 
     attributes = (
         cr.Attribute("color", "categorical", ("red", "blue")),

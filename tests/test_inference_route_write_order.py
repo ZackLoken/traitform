@@ -21,14 +21,14 @@ if TYPE_CHECKING:
     from traitform_mcp.pipelines.inference.passes import DetectionPass
     from traitform_web.routes.inference import InferenceJob
 
-from traitform_mcp.audit import audit_entries
-from traitform_mcp.pipelines.execution import Stated
-from traitform_web.jobstore import Canceled, Completed, Failed
 from tests._audit_fixtures import audit_rows
 from tests._predictor_fixtures import StubPredictor, install
 from tests._training_values import RATIONALE
 from tests._verified_checkpoint_fixtures import SAMPLE_DETECTOR_PASS
 from tests._web_fixtures import inference_job
+from traitform_mcp.audit import audit_entries
+from traitform_mcp.pipelines.execution import Stated
+from traitform_web.jobstore import Canceled, Completed, Failed
 
 DATE = "2025-06-01"
 
@@ -39,9 +39,9 @@ def _two_images(project: Path, root: Path) -> Path:
     ``root`` is registered in ``project`` at :data:`~tests._mapping_fixtures.CROP`. Returns the
     capture's directory.
     """
-    from traitform_mcp.dataset_layout import image_dir
     from tests._mapping_fixtures import CROP
     from tests._producer_fixtures import gray_frame, register_dataset_at
+    from traitform_mcp.dataset_layout import image_dir
 
     images_dir = image_dir(root, DATE)
     for stem in ("a", "b"):
@@ -66,8 +66,8 @@ def _launch_through_the_route(
 
     The run is launched by ``client``, and its worker thread is joined for up to 60 s.
     """
-    from traitform_web.routes.inference import _registry
     from tools.fixture_session import ended
+    from traitform_web.routes.inference import _registry
 
     resp = client.post(
         "/api/inference/launch",
@@ -91,7 +91,9 @@ def _documents(root: Path, bucket: str) -> list[str]:
 
     return [
         k.parts[-1]
-        for k in traitform_store.keys(PREDICTION_DOCUMENTS, str(root), (bucket,))
+        for k in traitform_store.keys(
+            PREDICTION_DOCUMENTS, str(root), (bucket,)
+        )
     ]
 
 
@@ -123,9 +125,9 @@ def test_the_gui_worker_and_the_mcp_door_publish_the_same_bucket_record(
     bucket records agree on everything but the name and the instant each was published under.
     """
     pytest.importorskip("fastapi")
+    from tests._verified_checkpoint_fixtures import registered_checkpoint
     from traitform_mcp.tools.inference_tools import run_inference
     from traitform_web.routes.inference import _worker
-    from tests._verified_checkpoint_fixtures import registered_checkpoint
 
     images_dir = _two_images(tmp_path, tmp_path)
     ckpt = registered_checkpoint(tmp_path)
@@ -165,9 +167,9 @@ def test_a_pass_failing_after_its_first_document_publishes_nothing_on_either_doo
     """
     pytest.importorskip("fastapi")
     import traitform_mcp.pipelines.postprocessing.export as export
+    from tests._verified_checkpoint_fixtures import registered_checkpoint
     from traitform_mcp.pipelines.execution import Stated
     from traitform_mcp.tools.inference_tools import run_inference
-    from tests._verified_checkpoint_fixtures import registered_checkpoint
 
     dataset = tmp_path / "orchard"
     images_dir = _two_images(tmp_path, dataset)
@@ -219,9 +221,9 @@ def test_a_pass_the_mcp_door_refuses_the_gui_refuses_alike_with_nothing_publishe
     document, no record and no audit row.
     """
     pytest.importorskip("fastapi")
+    from tests._verified_checkpoint_fixtures import registered_checkpoint
     from traitform_mcp.pipelines.execution import Stated
     from traitform_mcp.tools.inference_tools import run_inference
-    from tests._verified_checkpoint_fixtures import registered_checkpoint
 
     dataset = tmp_path / "orchard"
     images_dir = _two_images(tmp_path, dataset)
@@ -255,12 +257,12 @@ def test_a_canceled_gui_pass_publishes_what_it_predicted(
     is published, the record names that image alone, and the job ends canceled.
     """
     pytest.importorskip("fastapi")
+    from tests._verified_checkpoint_fixtures import registered_checkpoint
     from traitform_mcp.pipelines.execution import (
         DEFAULT_IMAGE_BATCH_SIZE,
         DEFAULT_TILE_BATCH_SIZE,
     )
     from traitform_web.routes.inference import _worker
-    from tests._verified_checkpoint_fixtures import registered_checkpoint
 
     dataset = tmp_path / "orchard"
     images_dir = _two_images(tmp_path, dataset)
@@ -313,10 +315,10 @@ def test_a_full_gui_pass_publishes_every_document_and_the_record(
     """
     pytest.importorskip("fastapi")
     import traitform_mcp.pipelines.postprocessing.export as export
+    from tests._verified_checkpoint_fixtures import registered_checkpoint
     from traitform_annotation import json_io
     from traitform_mcp.buckets import read_bucket
     from traitform_web.routes.inference import _worker
-    from tests._verified_checkpoint_fixtures import registered_checkpoint
 
     images_dir = _two_images(tmp_path, tmp_path)
     ckpt = registered_checkpoint(tmp_path)
@@ -373,12 +375,12 @@ def test_a_gui_run_and_an_mcp_run_leave_the_same_publication_lines(
     import hashlib
 
     pytest.importorskip("fastapi")
+    from tests._verified_checkpoint_fixtures import registered_checkpoint
     from traitform_mcp.buckets import read_bucket
     from traitform_mcp.model_registry import Producer
     from traitform_mcp.pipelines.execution import Stated
     from traitform_mcp.tools.inference_tools import run_inference
     from traitform_web.routes.inference import _worker
-    from tests._verified_checkpoint_fixtures import registered_checkpoint
 
     dataset = tmp_path / "orchard"
     images_dir = _two_images(tmp_path, dataset)

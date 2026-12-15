@@ -53,14 +53,14 @@ def produce() -> dict[str, JsonValue]:
 
     A route refusing what it should admit raises.
     """
+    from tests._record_damage_fixtures import damage_record
+    from tests._web_fixtures import named_project
     from traitform_mcp.tools.meta_tools import (
         Retrospective,
         memory_key,
         report_friction,
         write_retrospective,
     )
-    from tests._record_damage_fixtures import damage_record
-    from tests._web_fixtures import named_project
 
     with scratch_session() as (workspace, client):
         root = workspace / "meta"

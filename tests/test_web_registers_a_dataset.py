@@ -18,13 +18,6 @@ from typing import TYPE_CHECKING
 import pytest
 
 import traitform_store
-from traitform_mcp.dataset_layout import (
-    dataset_identity_path,
-    image_dir,
-    read_dataset_identity,
-)
-from traitform_mcp.identity import actor
-from traitform_mcp.tools.project_tools import read_datasets, register_dataset
 from tests._audit_fixtures import audit_rows, refuse_audit_appends
 from tests._mapping_fixtures import COUNT_CROP, CROP
 from tests._producer_fixtures import (
@@ -36,6 +29,13 @@ from tests._web_fixtures import new_project
 from tests.test_a_refused_record_reads_as_its_readers_sentence import (
     _rewritten,
 )
+from traitform_mcp.dataset_layout import (
+    dataset_identity_path,
+    image_dir,
+    read_dataset_identity,
+)
+from traitform_mcp.identity import actor
+from traitform_mcp.tools.project_tools import read_datasets, register_dataset
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -419,8 +419,8 @@ def _mapped(project: Path) -> tuple[Path, str]:
 
     A second root, mapped under ``east`` against the same plant registry, stands beside it.
     """
-    from traitform_mcp.tools.phenology_tools import build_plant_mapping
     from tests._mapping_fixtures import geolocated_captures, map_captures
+    from traitform_mcp.tools.phenology_tools import build_plant_mapping
 
     root = project / "ds"
     map_captures(project, root, [DATE])
@@ -477,12 +477,12 @@ def test_a_mapping_or_registry_that_will_not_read_is_listed_with_its_refusal(
     ``east``'s record is damaged, so it is listed apart by name; the registry both name is
     rewritten so its model refuses it, so ``valley`` carries that refusal; the read answers.
     """
+    from tests._record_damage_fixtures import UNDECODABLE, damage_record
     from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         load_registry,
         plant_mapping_key,
         plant_registry_key,
     )
-    from tests._record_damage_fixtures import UNDECODABLE, damage_record
 
     root, _dataset_id = _mapped(opened_project)
     damage_record(plant_mapping_key(opened_project, "east"), UNDECODABLE)
@@ -514,10 +514,10 @@ def test_a_registry_whose_bytes_will_not_decode_stands_as_its_mappings_refusal(
     opened_client: TestClient, opened_project: Path
 ) -> None:
     """The registry's stored bytes are damaged; the read answers, ``valley`` carrying why."""
+    from tests._record_damage_fixtures import made_undecodable
     from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         plant_registry_key,
     )
-    from tests._record_damage_fixtures import made_undecodable
 
     root, _dataset_id = _mapped(opened_project)
     refusal = made_undecodable(plant_registry_key(opened_project, "reg"))

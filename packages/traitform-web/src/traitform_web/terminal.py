@@ -84,7 +84,8 @@ ANTIGRAVITY_HOOKS = AGENTS.skills.parent / "hooks.json"
 ANTIGRAVITY_HOOK_ENTRY = "traitform-session-start"
 """The entry of :data:`ANTIGRAVITY_HOOKS` an Antigravity launch's session hook is set under."""
 ANTIGRAVITY = HarnessFiles(
-    ANTIGRAVITY_HOOKS.parent / "rules" / "traitform-orientation.md", AGENTS.skills
+    ANTIGRAVITY_HOOKS.parent / "rules" / "traitform-orientation.md",
+    AGENTS.skills,
 )
 """The always-on rule an Antigravity launch writes and the skills directory it reads."""
 
@@ -443,7 +444,15 @@ def prepare_antigravity(
     }
     server = mcp_server(project)
     add = run_to_completion(
-        [executable, "mcp", "add", "traitform", "--", server.command, *server.args]
+        [
+            executable,
+            "mcp",
+            "add",
+            "traitform",
+            "--",
+            server.command,
+            *server.args,
+        ]
     )
     allowed = allow_traitform_tools(ANTIGRAVITY_SETTINGS)
     _write_json(hooks, body)
@@ -619,7 +628,10 @@ def write_mcp_config(project: OpenProject | None) -> Path:
         "traitform.mcp.json",
         {
             "mcpServers": {
-                "traitform": {"command": server.command, "args": list(server.args)}
+                "traitform": {
+                    "command": server.command,
+                    "args": list(server.args),
+                }
             }
         },
     )

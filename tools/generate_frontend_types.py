@@ -101,8 +101,8 @@ def route_models() -> list[Declared]:
     """
     from fastapi.routing import APIRoute
 
-    from traitform_web.app import app
     from tools.generate_frontend_routes import api_route_contexts
+    from traitform_web.app import app
 
     models: list[Declared] = []
     for context in api_route_contexts(app):
@@ -129,18 +129,31 @@ def unrouted_models() -> list[Declared]:
     from traitform_annotation.verdicts import VerdictAction
     from traitform_mcp.delivery import DeliveryRefusal
     from traitform_mcp.operationalization import OperationalizationRefusal
-    from traitform_mcp.pipelines.band_stats import CompositeStretch, StretchMode
+    from traitform_mcp.pipelines.band_stats import (
+        CompositeStretch,
+        StretchMode,
+    )
     from traitform_mcp.pipelines.postprocessing.phenology import Projection
-    from traitform_mcp.web_client import Panel, PanelEvent, ProjectNotOpenRefusal
+    from traitform_mcp.web_client import (
+        Panel,
+        PanelEvent,
+        ProjectNotOpenRefusal,
+    )
     from traitform_web.routes.annotate import VersionConflictRefusal
     from traitform_web.routes.audit_gap import AuditGapRefusal
-    from traitform_web.routes.inference import BucketExistsRefusal, InferenceFrame
+    from traitform_web.routes.inference import (
+        BucketExistsRefusal,
+        InferenceFrame,
+    )
     from traitform_web.routes.results import (
         CountExport,
         RevisionMovedRefusal,
         SavedExport,
     )
-    from traitform_web.routes.terminal import TerminalFrame, TerminalServedFrame
+    from traitform_web.routes.terminal import (
+        TerminalFrame,
+        TerminalServedFrame,
+    )
     from traitform_web.routes.training import (
         NoLogsRefusal,
         TrainingFrame,
@@ -197,7 +210,9 @@ def scalar_constants() -> dict[str, int | str]:
     """Return the backend number and string constants this module emits, by each one's name."""
     from traitform_annotation.json_io import PERSON_NAME_RULE
     from traitform_mcp.dataset_layout import UNDATED_BUCKET
-    from traitform_mcp.pipelines.training.tensorboard_manager import RELOAD_SELECTOR
+    from traitform_mcp.pipelines.training.tensorboard_manager import (
+        RELOAD_SELECTOR,
+    )
     from traitform_store import NOT_FINITE_SUFFIX
     from traitform_web.routes.images import (
         IMAGE_ERROR_HEADER,
@@ -248,7 +263,11 @@ def tuple_constants() -> dict[str, tuple[str, ...]]:
 
     from traitform_annotation.json_io import FINISHED_STATES
     from traitform_annotation.state import ATTR_TYPES
-    from traitform_mcp.experiments import FINAL_STATES, TERMINAL_STATES, MetricsRow
+    from traitform_mcp.experiments import (
+        FINAL_STATES,
+        TERMINAL_STATES,
+        MetricsRow,
+    )
     from traitform_mcp.pipelines.band_stats import CompositeStretch
     from traitform_mcp.web_client import TAB_NAMES
 

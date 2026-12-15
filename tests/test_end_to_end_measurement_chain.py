@@ -20,9 +20,6 @@ if TYPE_CHECKING:
 torch = pytest.importorskip("torch")
 pytest.importorskip("pycocotools")
 
-from traitform_annotation import json_io  # noqa: E402
-from traitform_annotation.state import Annotation, BBox  # noqa: E402
-from traitform_mcp.pipelines.execution import Stated  # noqa: E402
 from tests._chain_fixtures import (  # noqa: E402
     IMG,
     STEMS,
@@ -35,6 +32,9 @@ from tests._chain_fixtures import (  # noqa: E402
 )
 from tests._producer_fixtures import label_image  # noqa: E402
 from tests._verified_checkpoint_fixtures import SAMPLE_DETECTOR_PASS  # noqa: E402
+from traitform_annotation import json_io  # noqa: E402
+from traitform_annotation.state import Annotation, BBox  # noqa: E402
+from traitform_mcp.pipelines.execution import Stated  # noqa: E402
 
 
 def test_a_drawn_reference_selection_records_each_samples_ground_truth_digest(
@@ -122,9 +122,9 @@ def test_a_reference_document_edited_after_its_read_is_never_measured(
     A document edited after the assessment's read leaves the assessment standing, and the
     record's retained digest for it differs from the edited document's.
     """
+    from tests._chain_fixtures import assess, confirm_count_trait
     from traitform_mcp import assessment as assessment_mod
     from traitform_mcp.pipelines.data.selection import ground_truth_digest
-    from tests._chain_fixtures import assess, confirm_count_trait
 
     root = tmp_path / "ds"
     synthetic_capture(tmp_path, root)
@@ -166,10 +166,10 @@ def test_a_frame_assessments_reference_derives_the_density_that_governs_its_pass
     With a second object added to each calibration frame, the assessment's record carries a
     derived density of two objects per frame, where the checkpoint recorded one.
     """
+    from tests._chain_fixtures import assess, confirm_count_trait
     from traitform_mcp.model_registry import load_registered_checkpoint
     from traitform_mcp.pipelines.data.selection import read_selection
     from traitform_mcp.pipelines.derivations import OBJECT_DENSITY_DERIVATION
-    from tests._chain_fixtures import assess, confirm_count_trait
 
     root = tmp_path / "ds"
     synthetic_capture(tmp_path, root)
@@ -256,12 +256,12 @@ def test_the_chain_delivers_a_csv_whose_validated_column_reads_true(
     is edited and nothing is republished, so the delivery stands; the predictions published again
     under no assessment refuse.
     """
+    from tests import _trait_fixtures as fx, csv_rows
     from traitform_mcp.delivery import read_delivery_events
     from traitform_mcp.tools.inference_tools import (
         deliver_per_image_counts,
         run_inference,
     )
-    from tests import _trait_fixtures as fx, csv_rows
 
     chain = run_the_chain(tmp_path, experiment_id="exp-chain-delivers")
 
@@ -320,9 +320,9 @@ def test_editing_the_reference_labels_after_the_assessment_refuses_the_delivery(
     it: the delivery refuses naming the document and writes no CSV.
     """
     import traitform_store
+    from tests import _trait_fixtures as fx
     from traitform_mcp.assessment import assessment_dir, read_assessment
     from traitform_mcp.tools.inference_tools import deliver_per_image_counts
-    from tests import _trait_fixtures as fx
 
     chain = run_the_chain(tmp_path, experiment_id="exp-chain-edited")
     reference = read_assessment(

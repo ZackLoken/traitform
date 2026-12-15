@@ -15,15 +15,6 @@ from typing import TYPE_CHECKING, NoReturn
 from PIL import Image
 
 import traitform_store as ts
-from traitform_annotation import json_io
-from traitform_annotation.state import Annotation, BBox
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-from traitform_mcp.pipelines.data import (
-    dataset_fingerprint as fingerprint_mod,
-    selection,
-)
-from traitform_mcp.pipelines.data.dataset_fingerprint import dataset_fingerprint
-from traitform_mcp.subject_registry import Attribute
 from tests._producer_fixtures import (
     label_image,
     registry_of,
@@ -32,6 +23,17 @@ from tests._producer_fixtures import (
     write_band_group,
     write_image,
 )
+from traitform_annotation import json_io
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.pipelines.data import (
+    dataset_fingerprint as fingerprint_mod,
+    selection,
+)
+from traitform_mcp.pipelines.data.dataset_fingerprint import (
+    dataset_fingerprint,
+)
+from traitform_mcp.subject_registry import Attribute
 
 if TYPE_CHECKING:
     import pytest
@@ -178,7 +180,9 @@ def test_an_admitted_sample_enters_at_its_admitted_version_under_the_root_as_spe
     is digested again.
     """
     from traitform_mcp.pipelines.data.selection import ClassScope
-    from traitform_mcp.pipelines.data.split_construction import admitted_membership
+    from traitform_mcp.pipelines.data.split_construction import (
+        admitted_membership,
+    )
 
     (tmp_path / "elsewhere").mkdir()
     root = tmp_path / "elsewhere" / ".." / "ds"

@@ -23,7 +23,6 @@ def test_launch_training_defaults_into_the_projects_experiment_store(
     pytest.importorskip("torchvision")
     monkeypatch.chdir(tmp_path)
 
-    from traitform_mcp.tools import training_tools
     from tests._chain_fixtures import BLOB_BUILDER
     from tests._producer_fixtures import (
         no_tensorboard,
@@ -31,6 +30,7 @@ def test_launch_training_defaults_into_the_projects_experiment_store(
         small_detection_config,
     )
     from tests._verified_checkpoint_fixtures import run_to_end
+    from traitform_mcp.tools import training_tools
 
     images_dir = seed_bud_images(image_dir(tmp_path, UNDATED_BUCKET), n=2)
     no_tensorboard(monkeypatch)
@@ -42,7 +42,9 @@ def test_launch_training_defaults_into_the_projects_experiment_store(
     )
     assert isinstance(res, training_tools.RunLaunched), res
     run_dir = Path(res.output_dir)
-    assert run_dir == tmp_path / ".traitform" / "experiments" / res.experiment_id
+    assert (
+        run_dir == tmp_path / ".traitform" / "experiments" / res.experiment_id
+    )
 
     # The subprocess writes into this test's tmp root until it ends.
     assert run_to_end(tmp_path, res.experiment_id)["state"] == "completed"

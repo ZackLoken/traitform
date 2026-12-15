@@ -32,7 +32,10 @@ if TYPE_CHECKING:
     from traitform_mcp.dataset_layout import DatasetRecord
     from traitform_mcp.model_registry import VerifiedCheckpoint
     from traitform_mcp.pipelines.execution import Pass
-    from traitform_mcp.pipelines.inference.passes import DetectionPass, HeadPass
+    from traitform_mcp.pipelines.inference.passes import (
+        DetectionPass,
+        HeadPass,
+    )
 
 _PATHS = (("raster_path",),)
 
@@ -155,7 +158,9 @@ def read_bucket(dataset_root: str | Path, name: str) -> Bucket:
 
     dataset_root = Path(dataset_root)
     try:
-        record = traitform_store.read(bucket_key(dataset_root, name), default=None)
+        record = traitform_store.read(
+            bucket_key(dataset_root, name), default=None
+        )
     except traitform_store.DecodeError as exc:
         raise NotABucketError(str(exc)) from exc
     if not isinstance(record, dict):
@@ -264,7 +269,10 @@ def pass_documents(
     predicted it (:func:`~traitform_mcp.pipelines.postprocessing.export.encode_predictions`); a head's
     is its own output (:func:`~traitform_mcp.pipelines.postprocessing.export.encode_head_output`).
     """
-    from traitform_mcp.pipelines.inference.passes import DetectionPass, HeadPass
+    from traitform_mcp.pipelines.inference.passes import (
+        DetectionPass,
+        HeadPass,
+    )
     from traitform_mcp.pipelines.postprocessing.export import (
         encode_head_output,
         encode_predictions,

@@ -8,6 +8,16 @@ from typing import TYPE_CHECKING
 import pytest
 
 import traitform_store as ts
+from tests._audit_fixtures import audit_rows
+from tests._producer_fixtures import (
+    WrittenDataset,
+    attribute_scoped_dataset,
+    image_label_key,
+    label_image,
+    registry_over,
+    write_image,
+)
+from tests._training_values import RATIONALE, drawn_split
 from traitform_annotation import json_io
 from traitform_annotation.state import Annotation, BBox
 from traitform_mcp.dataset_layout import (
@@ -29,16 +39,6 @@ from traitform_mcp.pipelines.data.selection import (
 )
 from traitform_mcp.tools import doctor_tools as doctor
 from traitform_mcp.tools.data_tools import draw_splits, scan_dataset
-from tests._audit_fixtures import audit_rows
-from tests._producer_fixtures import (
-    WrittenDataset,
-    attribute_scoped_dataset,
-    image_label_key,
-    label_image,
-    registry_over,
-    write_image,
-)
-from tests._training_values import RATIONALE, drawn_split
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
@@ -109,8 +109,8 @@ def test_scan_dataset_counts_only_the_documents_a_published_bucket_names(
     at one.
     """
     pytest.importorskip("torch")
-    from traitform_mcp.dataset_layout import bucket_key
     from tests._chain_fixtures import predicted, published
+    from traitform_mcp.dataset_layout import bucket_key
 
     root = tmp_path / "ds"
     for name, stem in (("modelA/2-11-26", "imgA"), ("modelB/2-11-26", "imgB")):
@@ -851,8 +851,8 @@ def test_draw_splits_floor_ignores_a_groups_only_annotations_of_another_subject(
     Three ``leaf`` groups plus one group holding only a ``bud`` annotation, marked complete for
     ``leaf``, refuse below the floor of four, and no selection is written.
     """
-    from traitform_mcp.subject_registry import Subject, SubjectRegistry
     from tests._producer_fixtures import mark_complete
+    from traitform_mcp.subject_registry import Subject, SubjectRegistry
 
     root = tmp_path / "ds"
     date = "2-11-26"
@@ -991,7 +991,9 @@ def _multi_source_dataset(
 
 
 def _bud_membership(dataset: WrittenDataset) -> Membership:
-    from traitform_mcp.pipelines.data.split_construction import admitted_membership
+    from traitform_mcp.pipelines.data.split_construction import (
+        admitted_membership,
+    )
 
     return admitted_membership(
         [(MULTI_SOURCE_CAPTURE, dataset.images_dir, None)],

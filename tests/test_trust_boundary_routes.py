@@ -112,7 +112,9 @@ def test_a_refused_arrival_is_named_once_to_the_operator(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     lan = TestClient(app, base_url="http://10.9.8.7:8765")
-    with caplog.at_level(logging.WARNING, logger="traitform_web.trust_boundary"):
+    with caplog.at_level(
+        logging.WARNING, logger="traitform_web.trust_boundary"
+    ):
         lan.get("/health")
         lan.get("/health")
     named = [r for r in caplog.records if TERMINAL_WORDS in r.getMessage()]

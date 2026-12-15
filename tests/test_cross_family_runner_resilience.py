@@ -14,11 +14,11 @@ from typing import TYPE_CHECKING, NoReturn
 
 import pytest
 
-from traitform_web import terminal
 from tests._scratch_repo_fixtures import commit_all, git, scratch_repo, write
 from tests._scratch_server_fixtures import recording_launch
 from tests._web_fixtures import backend_session
 from tools import cross_family_ask
+from traitform_web import terminal
 
 if TYPE_CHECKING:
     from collections.abc import Callable

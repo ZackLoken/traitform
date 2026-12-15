@@ -153,7 +153,10 @@ def bound_to(project: OpenProject) -> BoundProject:
 
     The binding is under the workspace this process names (``TRAITFORM_WORKSPACE``).
     """
-    from traitform_mcp.workspace import BoundProject, workspace_from_environment
+    from traitform_mcp.workspace import (
+        BoundProject,
+        workspace_from_environment,
+    )
 
     return BoundProject(project.root, project.id, workspace_from_environment())
 

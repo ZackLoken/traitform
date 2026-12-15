@@ -97,7 +97,8 @@ def test_every_configured_root_is_honored_not_only_the_first(
 
     root_a = tmp_path / "imagery_a"
     monkeypatch.setenv(
-        "TRAITFORM_IMAGE_ROOTS", os.pathsep.join([str(root_a), "  ", str(second)])
+        "TRAITFORM_IMAGE_ROOTS",
+        os.pathsep.join([str(root_a), "  ", str(second)]),
     )
     roots = image_roots_from_environment()
     assert roots == (root_a, second)

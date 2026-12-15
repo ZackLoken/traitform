@@ -109,7 +109,11 @@ export function AnnotateLegend({ reviewing }: { reviewing: boolean }) {
             ) : (
               <li key={row.text} className="flex items-center gap-2.5">
                 <Swatch row={row} />
-                <span className={row.color === "currentColor" ? "text-traitform-muted" : "text-traitform-fg"}>
+                <span
+                  className={
+                    row.color === "currentColor" ? "text-traitform-muted" : "text-traitform-fg"
+                  }
+                >
                   {row.text}
                 </span>
               </li>

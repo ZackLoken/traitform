@@ -52,8 +52,6 @@ def _scene(project: Path) -> tuple[Path, list[str]]:
     holds each image's open flowers, a document for every image. :data:`OFF_DISK`'s file is then
     removed, so the mapping and its bucket still name it and the disk no longer holds it.
     """
-    from traitform_mcp.dataset_layout import image_dir
-    from traitform_mcp.tools.phenology_tools import build_plant_mapping
     from tests._chain_fixtures import detected, detection_pass, published
     from tests._mapping_fixtures import (
         register_plant_registry_for,
@@ -62,6 +60,8 @@ def _scene(project: Path) -> tuple[Path, list[str]]:
     )
     from tests.test_plant_mapping_binding import _dataset, _init
     from tests.test_second_trait_acceptance import BLOOM_STATE, FLOWERS
+    from traitform_mcp.dataset_layout import image_dir
+    from traitform_mcp.tools.phenology_tools import build_plant_mapping
 
     _init(project)
     dataset_root = _dataset(project)
@@ -143,9 +143,9 @@ def _per_plant_csv(
     The records leave :data:`OFF_DISK` out, since the door refuses a record of an image it did not
     read.
     """
-    from traitform_mcp.server import binding_for
     from tests._server_calls import called_through_the_server
     from tests.test_delivery_events import _acknowledged_per_plant_csv
+    from traitform_mcp.server import binding_for
 
     out = project / "per_plant.csv"
     tool, arguments = _acknowledged_per_plant_csv(
@@ -179,8 +179,8 @@ def _phenology_csv(
     projection: Projection,
 ) -> Path:
     """Measure the bloom trait over the same buckets and deliver ``projection``; return the CSV."""
-    from traitform_mcp.pipelines.postprocessing import phenology
     from tests._chain_fixtures import acknowledged
+    from traitform_mcp.pipelines.postprocessing import phenology
 
     out = project / f"{projection}.csv"
     measurement = phenology.measure_phenology(

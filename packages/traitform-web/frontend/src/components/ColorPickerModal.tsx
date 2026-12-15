@@ -74,7 +74,10 @@ export function ColorPickerModal({ title, initialColor, onSubmit, onCancel, onRe
     >
       <div className="flex items-center gap-2 mb-3">
         <span className="text-[13px] text-traitform-muted">Selected:</span>
-        <div className="w-7 h-7 rounded border border-traitform-border" style={{ background: color }} />
+        <div
+          className="w-7 h-7 rounded border border-traitform-border"
+          style={{ background: color }}
+        />
         <input
           ref={hexRef}
           aria-label="hex color"
@@ -145,7 +148,9 @@ function Section({
             title={`${name}  ${hex}`}
             onClick={() => onPick(hex)}
             className={`h-8 rounded border-2 transition-transform hover:scale-105 ${
-              selected.toUpperCase() === hex.toUpperCase() ? "border-white" : "border-traitform-border"
+              selected.toUpperCase() === hex.toUpperCase()
+                ? "border-white"
+                : "border-traitform-border"
             }`}
             style={{ background: hex }}
           />

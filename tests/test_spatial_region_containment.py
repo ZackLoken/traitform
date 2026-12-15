@@ -18,10 +18,10 @@ if TYPE_CHECKING:
 
     from traitform_mcp.pipelines.schemas import Rect
 
-from traitform_mcp.pipelines.operating_point import spatial_disjointness  # noqa: E402
-from traitform_mcp.pipelines.schemas import SpatialManifest  # noqa: E402
 from tests._producer_fixtures import big_single_source  # noqa: E402
 from tests._training_values import drawn_split, tiling_block  # noqa: E402
+from traitform_mcp.pipelines.operating_point import spatial_disjointness  # noqa: E402
+from traitform_mcp.pipelines.schemas import SpatialManifest  # noqa: E402
 
 MOSAIC_W, MOSAIC_H = 4000, 3000
 GAPPED = SpatialManifest.model_construct(
@@ -70,8 +70,8 @@ def test_persisted_four_way_geometry_admits_its_calibration_region_and_refuses_t
     reserves its own calibration region; a rect inside it reads clean, and a rect outside every
     persisted region (here beyond the mosaic's own extent) reads as a leak.
     """
-    from traitform_mcp.experiments import run_resolution
     from tests._verified_checkpoint_fixtures import resolved_run
+    from traitform_mcp.experiments import run_resolution
 
     images_dir, _stem = big_single_source(tmp_path / "ds", MOSAIC_W, MOSAIC_H)
     data_cfg = {
@@ -116,8 +116,8 @@ def test_a_spatial_runs_resolved_record_carries_no_drawn_seed(
     The run's resolved partition carries no drawn seed and its spatial manifest no ``seed`` key,
     though the config states ``data.split.seed``.
     """
-    from traitform_mcp.experiments import run_resolution
     from tests._verified_checkpoint_fixtures import resolved_run
+    from traitform_mcp.experiments import run_resolution
 
     images_dir, _stem = big_single_source(tmp_path / "ds", MOSAIC_W, MOSAIC_H)
     data_cfg = {

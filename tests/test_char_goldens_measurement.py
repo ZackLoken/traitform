@@ -41,15 +41,6 @@ torch = pytest.importorskip(
     "torch"
 )  # evaluation.py imports torch at module load
 
-from traitform_annotation.state import Annotation, BBox  # noqa: E402
-from traitform_mcp.pipelines.postprocessing import phenology as phenology_mod  # noqa: E402
-from traitform_mcp.pipelines.training.evaluation import (  # noqa: E402
-    derive_operating_point_curve,
-    detection_metrics,
-    gt_class_avg_size,
-    pick_count_unbiased,
-    pick_f1_max,
-)
 from tests._dense_op_fixtures import (  # noqa: E402
     good_cal_holdout,
     toy_records as _sweep_records,
@@ -62,6 +53,15 @@ from tests._training_values import (  # noqa: E402
     RATIONALE,
 )
 from tests._trait_fixtures import BUD_OPENING  # noqa: E402
+from traitform_annotation.state import Annotation, BBox  # noqa: E402
+from traitform_mcp.pipelines.postprocessing import phenology as phenology_mod  # noqa: E402
+from traitform_mcp.pipelines.training.evaluation import (  # noqa: E402
+    derive_operating_point_curve,
+    detection_metrics,
+    gt_class_avg_size,
+    pick_count_unbiased,
+    pick_f1_max,
+)
 
 # ── 1. conf operating-point sweep + count-unbiased pick + the count criterion ──
 
@@ -152,10 +152,10 @@ def test_golden_count_criterion_over_a_dense_distinct_reference() -> None:
     The p99 object density over the reference's frames, times one frame's pixels, is the
     densest frame's count.
     """
+    from tests import _trait_fixtures as fx
     from traitform_mcp.pipelines.derivations import derive_object_density
     from traitform_mcp.pipelines.operating_point import count_criterion
     from traitform_mcp.pipelines.training.evaluation import gt_objects
-    from tests import _trait_fixtures as fx
 
     cal, hold = good_cal_holdout()
     entry = fx.with_fields(
@@ -250,9 +250,9 @@ def test_golden_plant_milestones_shape_and_values() -> None:
 def test_golden_per_plant_phenology_series_and_milestones(
     tmp_path: Path,
 ) -> None:
-    from traitform_mcp import subject_registry as cr
     from tests._chain_fixtures import predicted, published
     from tests._producer_fixtures import mapping_of, reads_of, registry_of
+    from traitform_mcp import subject_registry as cr
 
     opening = cr.Attribute("opening", "categorical", ("closed", "open"))
     registry = registry_of("bud", opening)
@@ -313,14 +313,14 @@ def test_golden_execution_record_of_an_untiled_pass_runs_at_what_it_states(
     The record of an untiled detector pass carries the conf it states, sourced ``explicit``, and
     the density its checkpoint recorded, sourced ``derived``, and stating no conf refuses.
     """
+    from tests._verified_checkpoint_fixtures import (
+        SAMPLE_CONF,
+        verified_checkpoint,
+    )
     from traitform_mcp.pipelines.execution import (
         ExecutionRefusedError,
         Stated,
         prepare,
-    )
-    from tests._verified_checkpoint_fixtures import (
-        SAMPLE_CONF,
-        verified_checkpoint,
     )
 
     checkpoint = verified_checkpoint(tmp_path)
@@ -442,9 +442,6 @@ def test_golden_evaluate_model_runs_each_regime_at_its_stated_conf_and_refuses_n
     """
     import traitform_mcp.pipelines.inference.generic_predictor as predictor_mod
     import traitform_mcp.pipelines.training.evaluation as evaluation
-    from traitform_mcp.pipelines import execution as execution_mod
-    from traitform_mcp.pipelines.schemas import TilingSpec
-    from traitform_mcp.tools import training_tools as training_tools_mod
     from tests._chain_fixtures import detection_pass
     from tests._producer_fixtures import label_image, write_image
     from tests._verified_checkpoint_fixtures import (
@@ -452,6 +449,9 @@ def test_golden_evaluate_model_runs_each_regime_at_its_stated_conf_and_refuses_n
         SAMPLE_DETECTOR_PASS,
         registered_checkpoint,
     )
+    from traitform_mcp.pipelines import execution as execution_mod
+    from traitform_mcp.pipelines.schemas import TilingSpec
+    from traitform_mcp.tools import training_tools as training_tools_mod
 
     def _dataset(root: Path) -> Path:
         images_dir = image_dir(root, UNDATED_BUCKET)

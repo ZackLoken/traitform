@@ -15,13 +15,13 @@ from typing import TYPE_CHECKING, NamedTuple
 import pytest
 
 import traitform_store as ts
+from tests._record_damage_fixtures import damage_last_log_entry
 from traitform_mcp.audit import (
     append_or_raise,
     audit_entries,
     audit_line,
     audit_log_key,
 )
-from tests._record_damage_fixtures import damage_last_log_entry
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -48,7 +48,9 @@ def _map_valley(made: OpenProject) -> None:
 
 
 def _load_valley(made: OpenProject) -> object:
-    from traitform_mcp.pipelines.postprocessing.plant_mapping import load_mapping
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        load_mapping,
+    )
 
     return load_mapping(made.root, "valley")
 
@@ -114,13 +116,13 @@ def test_a_run_cancel_over_a_launch_line_naming_no_run_is_recorded_at_the_audit_
     :func:`~traitform_mcp.audit.audit_entries` raises for the log, the cancel stands and its own line
     lands ``ok``.
     """
-    from traitform_mcp.experiments import CANCEL_FILE
     from tests._audit_fixtures import audit_rows
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         opened_run,
     )
     from tests.test_hpo_cancel import cancel_unread
+    from traitform_mcp.experiments import CANCEL_FILE
 
     run = opened_run(
         project, detection_config(project / "ds", project=project)

@@ -32,12 +32,12 @@ def _context(
     **kwargs: Callable[[int, dict], None] | _RecordingWriter,
 ) -> tuple[TrainContext, Path]:
     """Return a context built with ``kwargs`` and the run directory the launcher's writer opened."""
-    from traitform_mcp.experiments import observe
-    from traitform_mcp.pipelines.training.run_registry import observed_run
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         opened_run,
     )
+    from traitform_mcp.experiments import observe
+    from traitform_mcp.pipelines.training.run_registry import observed_run
 
     run_dir = opened_run(
         tmp_path, detection_config(tmp_path / "data", project=tmp_path)

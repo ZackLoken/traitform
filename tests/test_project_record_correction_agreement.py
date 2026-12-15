@@ -10,11 +10,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from traitform_mcp.cli import hyphenated
-from traitform_mcp.project_record import CaptureInvariances
 from tests._audit_fixtures import audit_rows
 from tests._cli_fixtures import run_traitform
 from tests._web_fixtures import INVARIANCES, named_project
+from traitform_mcp.cli import hyphenated
+from traitform_mcp.project_record import CaptureInvariances
 
 if TYPE_CHECKING:
     from pathlib import Path

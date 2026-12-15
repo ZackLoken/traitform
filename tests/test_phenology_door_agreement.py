@@ -23,10 +23,12 @@ def test_the_web_and_mcp_deliveries_agree_on_the_majority_column_and_the_revisio
     tmp_path: Path,
     client: TestClient,
 ) -> None:
+    from tests._chain_fixtures import attributed_series
     from traitform_mcp.delivery import read_delivery_events
     from traitform_mcp.operationalization import latest_confirmed
-    from traitform_mcp.tools.phenology_tools import deliver_phenology_milestones
-    from tests._chain_fixtures import attributed_series
+    from traitform_mcp.tools.phenology_tools import (
+        deliver_phenology_milestones,
+    )
 
     series = attributed_series(tmp_path)
     body = series.body()

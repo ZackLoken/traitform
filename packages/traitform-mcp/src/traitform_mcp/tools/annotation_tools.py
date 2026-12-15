@@ -211,7 +211,10 @@ def _evaluate_image(
     """
     from traitform_mcp.pipelines.image_utils import resolve_image_path
     from traitform_mcp.pipelines.raster_source import SourceHeader
-    from traitform_mcp.pipelines.training.evaluation import rounded, score_bucket
+    from traitform_mcp.pipelines.training.evaluation import (
+        rounded,
+        score_bucket,
+    )
 
     (one,), metrics = score_bucket(
         [SourceHeader(resolve_image_path(image))],
@@ -266,7 +269,10 @@ def _evaluate_folder(
         source_path_of,
     )
     from traitform_mcp.pipelines.raster_source import SourceHeader
-    from traitform_mcp.pipelines.training.evaluation import rounded, score_bucket
+    from traitform_mcp.pipelines.training.evaluation import (
+        rounded,
+        score_bucket,
+    )
 
     images = sorted(
         list_logical_images(images_dir).values(), key=source_path_of

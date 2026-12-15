@@ -14,16 +14,16 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from traitform_annotation.state import RING_MIN_POINTS
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-from traitform_mcp.pipelines.execution import NoPass
-from traitform_mcp.pipelines.proposal import Proposal
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import (
     dataset_registered,
     install_stub_proposer,
     write_image,
 )
+from traitform_annotation.state import RING_MIN_POINTS
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.pipelines.execution import NoPass
+from traitform_mcp.pipelines.proposal import Proposal
 
 
 @pytest.fixture(autouse=True)
@@ -175,7 +175,10 @@ def test_region_scoped_proposal_lands_at_the_full_frame_coordinates(
     from pydantic import ValidationError
 
     from traitform_mcp.pipelines.proposal import register_proposal_engine
-    from traitform_mcp.tools.proposal_tools import GridRegion, propose_annotations
+    from traitform_mcp.tools.proposal_tools import (
+        GridRegion,
+        propose_annotations,
+    )
 
     register_proposal_engine("patch", PatchProposer())
 
@@ -215,7 +218,10 @@ def test_region_scoped_proposal_cleans_up_temp_crop_on_engine_failure(
 ) -> None:
     """The temp region crop is deleted when the engine raises."""
     from traitform_mcp.pipelines import proposal
-    from traitform_mcp.tools.proposal_tools import GridRegion, propose_annotations
+    from traitform_mcp.tools.proposal_tools import (
+        GridRegion,
+        propose_annotations,
+    )
 
     class BoomProposer:
         def propose(self, image_path: str, **params: object) -> Proposal:
@@ -352,12 +358,12 @@ class TestRegionFrameIsTheResolvedImageSources:
         """
         import tifffile
 
+        from tests._producer_fixtures import write_band_group
         from traitform_mcp.pipelines import proposal
         from traitform_mcp.tools.proposal_tools import (
             GridRegion,
             propose_annotations,
         )
-        from tests._producer_fixtures import write_band_group
 
         images_dir = image_dir(tmp_path, UNDATED_BUCKET)
         images_dir.mkdir(parents=True)

@@ -89,7 +89,8 @@ def test_the_terminal_session_is_read_from_the_environment_as_declared(
 
     assert identity.terminal_session == "term_xyz"
     assert (
-        agent_identity.http_headers()["Traitform-Terminal-Session"] == "term_xyz"
+        agent_identity.http_headers()["Traitform-Terminal-Session"]
+        == "term_xyz"
     )
 
 

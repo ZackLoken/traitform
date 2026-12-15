@@ -12,9 +12,9 @@ import os
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
-from traitform_web import terminal as pty_host
 from tests.fake_terminal_app import transcript_entry
 from tools import smoke_terminal_e2e
+from traitform_web import terminal as pty_host
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -31,7 +31,8 @@ def test_runs_under_the_given_workspace_and_opens_nothing(
 
     monkeypatch.delenv(pty_host.TERMINAL_CMD_ENV, raising=False)
     row = dataclasses.replace(
-        pty_host.PROVIDERS[0], executable="traitform-smoke-test-nonexistent-cli"
+        pty_host.PROVIDERS[0],
+        executable="traitform-smoke-test-nonexistent-cli",
     )
     monkeypatch.setattr(pty_host, "PROVIDERS", (row,))
 

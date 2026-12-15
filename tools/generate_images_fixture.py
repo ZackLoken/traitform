@@ -82,11 +82,11 @@ def produce() -> dict[str, JsonValue]:
 
     A route refusing what it should admit, or admitting what it should refuse, raises.
     """
+    from tests._web_fixtures import named_project
+    from tests.test_traitform_web_image_serving import _wide_raster
     from traitform_mcp.pipelines import overviews
     from traitform_web.routes import images
     from traitform_web.routes.images import OverviewBuildPayload, OverviewJob
-    from tests._web_fixtures import named_project
-    from tests.test_traitform_web_image_serving import _wide_raster
 
     builder = overviews.build_overviews
     gate = Gate()

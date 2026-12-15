@@ -24,8 +24,8 @@ from tests._chain_fixtures import run_the_chain, synthetic_capture  # noqa: E402
 
 
 def _deliver(project: Path, root: Path, bucket: str, out: Path) -> dict:
-    from traitform_mcp.tools.inference_tools import deliver_per_image_counts
     from tests import _trait_fixtures as fx
+    from traitform_mcp.tools.inference_tools import deliver_per_image_counts
 
     return deliver_per_image_counts(
         project, str(root), bucket, str(out), trait=fx.COUNT_TRAIT, actor=None

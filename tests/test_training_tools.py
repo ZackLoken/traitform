@@ -14,7 +14,6 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from tests._chain_fixtures import (
     BESPOKE_CLASSIFIER,
     BESPOKE_DETECTION,
@@ -37,6 +36,7 @@ from tests._training_values import (
     tiling_block,
 )
 from tests._web_fixtures import INVARIANCES, new_project
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -44,6 +44,7 @@ if TYPE_CHECKING:
 
     from torch.utils.data import DataLoader
 
+    from tests.bespoke_models import BespokeDetection
     from traitform_mcp.experiments import SweepOutcome
     from traitform_mcp.pipelines.data.label_queries import Admission
     from traitform_mcp.pipelines.data.selection import ClassScope
@@ -54,7 +55,6 @@ if TYPE_CHECKING:
     from traitform_mcp.pipelines.model_build import SourceLayout, StagedSources
     from traitform_mcp.pipelines.schemas import DataSpec, TrainConfigSchema
     from traitform_mcp.pipelines.training.run_registry import TrainRun
-    from tests.bespoke_models import BespokeDetection
 
     class _DetectionBuilderKeywords(TypedDict, total=False):
         """The keywords ``build_bespoke_detection`` takes."""
@@ -94,8 +94,8 @@ def _bud_image(image: Path, *, labeled: bool = True) -> None:
 
     Unless ``labeled`` is false, it also writes the label document holding that ``bud`` box.
     """
-    from traitform_annotation.state import Annotation, BBox
     from tests._producer_fixtures import BRIGHT, label_image, painted_frame
+    from traitform_annotation.state import Annotation, BBox
 
     image.parent.mkdir(parents=True, exist_ok=True)
     painted_frame(20, 20, (0, 0, 0), [((2, 2, 10, 10), BRIGHT)]).save(image)
@@ -182,13 +182,13 @@ def test_a_smoke_preflight_validates_its_config_once(
     A smoke preflight that admits a config records one validation, of ``TrainConfigSchema``.
     """
     pytest.importorskip("torch")
-    from traitform_mcp.tools.training_tools import preflight_config
     from tests.tiny_trainer_fixtures import (
         TWO_RATE_REGRESSOR,
         count_validations,
         regressor_config,
         write_regression_dataset,
     )
+    from traitform_mcp.tools.training_tools import preflight_config
 
     intensities = [0.10, 0.25, 0.40, 0.55, 0.70, 0.85]
     images_dir, csv_path = write_regression_dataset(
@@ -423,12 +423,12 @@ def test_preflight_config_blocks_rather_than_swallows_an_unreadable_label(
     Its issues carry the refusal the admission raises naming the document.
     """
     pytest.importorskip("torch")
+    from tests._producer_fixtures import staged_layout
+    from tests._record_damage_fixtures import UNDECODABLE
     from traitform_annotation import json_io
     from traitform_mcp.pipelines.data.split_construction import auto_train_val
     from traitform_mcp.pipelines.schemas import DataSpec
     from traitform_mcp.tools.training_tools import preflight_config
-    from tests._producer_fixtures import staged_layout
-    from tests._record_damage_fixtures import UNDECODABLE
 
     imgs = image_dir(tmp_path, UNDATED_BUCKET)
     _bud_image(imgs / "ann.jpg")
@@ -649,8 +649,8 @@ def test_preflight_calibration_ratio_wrong_task_flags_issue(
 
     The issue names calibration_ratio and the reserved strips it needs.
     """
-    from traitform_mcp.tools.training_tools import preflight_config
     from tests.tiny_trainer_fixtures import write_regression_dataset
+    from traitform_mcp.tools.training_tools import preflight_config
 
     images_dir, csv_path = write_regression_dataset(
         tmp_path, [0.1, 0.3, 0.5, 0.7], [0, 1, 0, 1], height=32, width=32
@@ -745,8 +745,8 @@ def test_preflight_reserved_regions_report_an_unreadable_label_by_name(
     An issue names the document and its decode failure.
     """
     pytest.importorskip("torch")
-    from traitform_mcp.tools.training_tools import preflight_config
     from tests._record_damage_fixtures import UNDECODABLE
+    from traitform_mcp.tools.training_tools import preflight_config
 
     images_dir, _stem = big_single_source(tmp_path / "ds", 4000, 3000)
     _damaged(images_dir / "mosaic.png", UNDECODABLE)
@@ -816,9 +816,11 @@ def _built_groups(config: dict) -> list[tuple[float, float]]:
     head rates.
     """
     pytest.importorskip("torch")
-    from traitform_mcp.pipelines.schemas import train_config
-    from traitform_mcp.pipelines.training.optimizer_factory import build_optimizer
     from tests.tiny_trainer_fixtures import build_two_rate_regressor
+    from traitform_mcp.pipelines.schemas import train_config
+    from traitform_mcp.pipelines.training.optimizer_factory import (
+        build_optimizer,
+    )
 
     regime = train_config(config).trainer_reads().regime
     assert regime is not None
@@ -1031,9 +1033,9 @@ def test_a_trials_combined_point_is_admitted_as_the_launch_door_admits_it(
     A trial whose combined point is a default-trainer config with no ``stages`` ends failed
     naming why, with nothing resolved; a combination the door admits opens its trial resolved.
     """
+    from tests._verified_checkpoint_fixtures import opened_sweep
     from traitform_mcp.experiments import observe, read_run
     from traitform_mcp.tools.training_tools import open_trial
-    from tests._verified_checkpoint_fixtures import opened_sweep
 
     base = training_config(tmp_path, BUILT_DETECTOR, _labeled(tmp_path))
     sweep = opened_sweep(
@@ -1128,8 +1130,8 @@ def _the_sweep(project: Path) -> Path:
 
 def _sweep_of(project: Path, base: dict) -> Path:
     """Return the one sweep of ``project``, opened over ``base`` by the sweep door when none is."""
-    from traitform_mcp import experiments
     from tests._verified_checkpoint_fixtures import opened_sweep
+    from traitform_mcp import experiments
 
     return (
         _the_sweep(project)
@@ -1676,10 +1678,10 @@ def test_get_worst_predictions_reads_canonical_confidence(
     box geometry.
     """
     pytest.importorskip("torch")
-    from traitform_annotation.state import Annotation, BBox
-    from traitform_mcp.tools.vision_tools import get_worst_predictions
     from tests._chain_fixtures import detected, detection_pass, published
     from tests._producer_fixtures import label_image, write_image
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.tools.vision_tools import get_worst_predictions
 
     images = image_dir(tmp_path, UNDATED_BUCKET)
     scored = {
@@ -1832,9 +1834,9 @@ def test_a_sweep_opens_over_a_base_omitting_what_its_space_sweeps_and_refuses_an
     and a corner whose applied config the schema refuses is named by its path and its point's
     label with nothing opened, whether it is the first corner or a later one.
     """
+    from tests._verified_checkpoint_fixtures import SWEEP_ARGUMENTS
     from traitform_mcp import experiments
     from traitform_mcp.tools import training_tools
-    from tests._verified_checkpoint_fixtures import SWEEP_ARGUMENTS
 
     monkeypatch.chdir(tmp_path)
     base = training_config(tmp_path, BUILT_DETECTOR, _labeled(tmp_path))
@@ -2131,9 +2133,9 @@ def test_a_sweep_refuses_the_point_its_augmentation_axis_samples_against_the_rec
     zero relies on no invariance and a nonzero one on color, so a record stating color false
     refuses the nonzero corner by its label with nothing opened, and one stating it true opens.
     """
+    from tests._verified_checkpoint_fixtures import SWEEP_ARGUMENTS
     from traitform_mcp import experiments
     from traitform_mcp.tools import training_tools
-    from tests._verified_checkpoint_fixtures import SWEEP_ARGUMENTS
 
     monkeypatch.chdir(tmp_path)
     base = training_config(
@@ -2339,7 +2341,9 @@ def test_dataset_identity_tolerates_a_genuinely_unregistered_dataset(
     tmp_path: Path,
 ) -> None:
     """A dataset with no identity document reads as no dataset id, not a refusal."""
-    from traitform_mcp.pipelines.data.split_construction import dataset_identity
+    from traitform_mcp.pipelines.data.split_construction import (
+        dataset_identity,
+    )
     from traitform_mcp.pipelines.schemas import DataSpec
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
@@ -2364,15 +2368,15 @@ def test_cancel_end_to_end_through_the_real_trainer_ends_canceled_with_records_a
     pytest.importorskip("torch")
     import math
 
+    from tests.tiny_trainer_fixtures import (
+        regressor_config,
+        write_regression_dataset,
+    )
     from traitform_mcp.experiments import (
         TrialPoint,
         observe,
         read_run,
         request_cancel,
-    )
-    from tests.tiny_trainer_fixtures import (
-        regressor_config,
-        write_regression_dataset,
     )
 
     images_dir, csv_path = write_regression_dataset(

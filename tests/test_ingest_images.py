@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, NoReturn
 
 import pytest
 
+from tests._audit_fixtures import audit_rows
 from traitform_mcp import dataset_layout, workspace
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir, image_root
 from traitform_mcp.tools.ingest_tools import (
@@ -19,7 +20,6 @@ from traitform_mcp.tools.ingest_tools import (
     bucket_of,
     ingest_images,
 )
-from tests._audit_fixtures import audit_rows
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -578,15 +578,15 @@ def test_a_stated_date_moves_an_undated_image_with_every_record_keyed_by_it(
     answer at its new capture, unchanged, and none is left at the old one.
     """
     import traitform_store as ts
-    from traitform_annotation.flags import FlagRequest
-    from traitform_mcp.tools.ingest_tools import state_capture_date
-    from traitform_mcp.tools.proposal_tools import propose_annotations
     from tests._mapping_fixtures import CROP
     from tests._producer_fixtures import (
         install_stub_proposer,
         register_dataset_at,
         saved_annotations,
     )
+    from traitform_annotation.flags import FlagRequest
+    from traitform_mcp.tools.ingest_tools import state_capture_date
+    from traitform_mcp.tools.proposal_tools import propose_annotations
 
     image = _undated_labeled(project, tmp_path)
     register_dataset_at(project, project, crop=CROP)
@@ -906,12 +906,12 @@ def test_a_stated_date_whose_first_copy_fails_raises_that_cause(
 def test_a_stated_date_refuses_an_image_a_published_bucket_names(
     project: Path, tmp_path: Path
 ) -> None:
+    from tests._mapping_fixtures import CROP
+    from tests._producer_fixtures import register_dataset_at
     from traitform_mcp.buckets import Document, Proposed, publish
     from traitform_mcp.pipelines.data.selection import ClassScope
     from traitform_mcp.pipelines.execution import NoPass
     from traitform_mcp.tools.ingest_tools import state_capture_date
-    from tests._mapping_fixtures import CROP
-    from tests._producer_fixtures import register_dataset_at
 
     image = _undated_labeled(project, tmp_path)
     register_dataset_at(project, project, crop=CROP)
@@ -949,11 +949,11 @@ def test_a_stated_date_over_images_under_two_roots_refuses_naming_both(
     One image is ingested into the project and one into a second root; the refusal is the one
     root reading's sentence for the images to move, both roots named, and neither image moves.
     """
-    from traitform_mcp.tools.ingest_tools import state_capture_date
     from tests._producer_fixtures import (
         ingested_unregistered,
         two_roots_refusal,
     )
+    from traitform_mcp.tools.ingest_tools import state_capture_date
 
     here = _undated_labeled(project, tmp_path)
     _make_image(tmp_path / "raw-other" / "b.png")
@@ -985,8 +985,8 @@ def test_a_stated_date_over_an_image_under_no_image_tree_refuses_naming_it(
     """
     import shutil
 
-    from traitform_mcp.tools.ingest_tools import state_capture_date
     from tests._producer_fixtures import unrooted_refusal
+    from traitform_mcp.tools.ingest_tools import state_capture_date
 
     loose = tmp_path / "loose" / "a.png"
     loose.parent.mkdir()
@@ -1076,13 +1076,13 @@ def test_inspect_project_counts_canonical_images(
 
 def test_ingest_after_import_admits_a_second_date(tmp_path: Path) -> None:
     """A project the import door lands takes a second date's ingest, keeping its project id."""
+    from tests._web_fixtures import new_project
     from traitform_mcp.project_record import read_record
     from traitform_mcp.tools.project_tools import (
         ZipBundle,
         archive_project,
         import_project,
     )
-    from tests._web_fixtures import new_project
 
     dest = tmp_path.parent / "reopened"
     made = new_project(tmp_path)

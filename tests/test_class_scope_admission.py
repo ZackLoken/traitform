@@ -13,13 +13,13 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from tests._producer_fixtures import attribute_scoped_dataset
+from tests._training_values import drawn_split
+from tests.test_selection_binding import DATES, SUBJECT
 from traitform_mcp.dataset_layout import image_dir
 from traitform_mcp.pipelines.data.selection import ClassScope, read_selection
 from traitform_mcp.subject_registry import Attribute
 from traitform_mcp.tools.data_tools import draw_splits
-from tests._producer_fixtures import attribute_scoped_dataset
-from tests._training_values import drawn_split
-from tests.test_selection_binding import DATES, SUBJECT
 
 if TYPE_CHECKING:
     from traitform_mcp.pipelines.data.split_construction import Membership

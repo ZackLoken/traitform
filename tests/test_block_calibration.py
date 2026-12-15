@@ -36,13 +36,6 @@ if TYPE_CHECKING:
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from traitform_annotation import json_io  # noqa: E402
-from traitform_annotation.state import Annotation, BBox  # noqa: E402
-from traitform_mcp.dataset_layout import (  # noqa: E402
-    UNDATED_BUCKET,
-    image_dir,
-    image_root,
-)
 from tests import _trait_fixtures as fx  # noqa: E402
 from tests._chain_fixtures import (  # noqa: E402
     BUILT_DETECTOR,
@@ -64,6 +57,13 @@ from tests._training_values import (  # noqa: E402
     collection_pass,
     drawn_split,
     tiling_block,
+)
+from traitform_annotation import json_io  # noqa: E402
+from traitform_annotation.state import Annotation, BBox  # noqa: E402
+from traitform_mcp.dataset_layout import (  # noqa: E402
+    UNDATED_BUCKET,
+    image_dir,
+    image_root,
 )
 
 TILE = 32
@@ -118,8 +118,8 @@ def _completed_over(project: Path, data_cfg: dict, experiment_id: str) -> dict:
     The run's body saves the model as built. Returns its checkpoint path and the spatial
     manifest its resolved record carries.
     """
-    from traitform_mcp.experiments import observe_run
     from tests._verified_checkpoint_fixtures import worker_run
+    from traitform_mcp.experiments import observe_run
 
     run_dir = worker_run(
         project,
@@ -250,9 +250,9 @@ def _assess(
     calibration bands), at the sample count test settings, answered through
     ``calibration_tools._answer``.
     """
+    from tests._verified_checkpoint_fixtures import SAMPLE_CROSS_TILE_NMS
     from traitform_mcp.assessment import assess_reserved_regions
     from traitform_mcp.tools.calibration_tools import _answer
-    from tests._verified_checkpoint_fixtures import SAMPLE_CROSS_TILE_NMS
 
     return _answer(
         assess_reserved_regions(
@@ -400,11 +400,11 @@ def test_a_runs_mosaic_under_no_image_tree_refuses_naming_it(
     """
     import shutil
 
-    from traitform_mcp.experiments import RUN_FILE, experiment_dir, read_record
-    from traitform_store import encode_record
     from tests._producer_fixtures import unrooted_refusal
     from tests._server_calls import called_through_the_server
     from tests._verified_checkpoint_fixtures import SAMPLE_CROSS_TILE_NMS
+    from traitform_mcp.experiments import RUN_FILE, experiment_dir, read_record
+    from traitform_store import encode_record
 
     exp = _build_experiment(tmp_path)
     loose = tmp_path / "loose" / exp["raster_path"].name
@@ -477,7 +477,9 @@ def test_every_band_runs_under_the_execution_record_the_assessment_records(
     Across the six recorded passes, overlap, postprocessor and merge threshold equal the stated
     and recorded ones, density equals the recorded density, and conf equals the recorded floor.
     """
-    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
+    from traitform_mcp.pipelines.inference.generic_predictor import (
+        GenericPredictor,
+    )
 
     exp = _attested(tmp_path)
     real = GenericPredictor.predict_sliced
@@ -914,7 +916,10 @@ def test_the_assessment_records_the_band_counts_and_test_settings_it_ran_under(
     """
     import inspect
 
-    from traitform_mcp.assessment import assess_reserved_regions, read_assessment
+    from traitform_mcp.assessment import (
+        assess_reserved_regions,
+        read_assessment,
+    )
     from traitform_mcp.tools import calibration_tools
 
     exp = _attested(tmp_path)
@@ -959,13 +964,13 @@ def test_a_raster_pass_stamps_its_stated_conf_and_refuses_an_omitted_one(
     A raster pass without an assessment records the conf it states with an explicit source, and
     one stating none refuses naming ``conf``.
     """
-    from traitform_mcp.buckets import read_bucket
-    from traitform_mcp.pipelines.execution import Stated
-    from traitform_mcp.tools.inference_tools import run_inference
     from tests._verified_checkpoint_fixtures import (
         SAMPLE_CONF,
         SAMPLE_DETECTOR_PASS,
     )
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_mcp.tools.inference_tools import run_inference
 
     exp = _build_experiment(
         tmp_path, calibration_ratio=0.0, experiment_id="exp_conf"
@@ -1219,7 +1224,9 @@ def test_a_band_record_carries_its_frames_count_beside_the_bands_own_detections(
     import traitform_mcp.assessment as assessment
     import traitform_mcp.pipelines.derivations as derivations_module
     from traitform_mcp.pipelines import block_calibration as blocks
-    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
+    from traitform_mcp.pipelines.inference.generic_predictor import (
+        GenericPredictor,
+    )
     from traitform_mcp.pipelines.operating_point import cap_saturated_frac
 
     exp = _attested(tmp_path)
@@ -1299,7 +1306,9 @@ def test_density_outlier_bands_are_flagged_against_their_own_siblings() -> (
     Among counts 10, 11, 1, 60 and 0, the bands at 1 and 60 are named and the band at 0 is not;
     counts 10, 11 and 9 flag none.
     """
-    from traitform_mcp.pipelines.block_calibration import density_uniformity_flags
+    from traitform_mcp.pipelines.block_calibration import (
+        density_uniformity_flags,
+    )
 
     skewed = {"cal_0": 10, "cal_1": 11, "cal_2": 1, "cal_3": 60, "cal_4": 0}
     assert density_uniformity_flags(skewed) == ["cal_2", "cal_3"]
@@ -1325,9 +1334,9 @@ def _build_attribute_scoped_experiment(
     registry reordered after the run resolved and recorded its own attributes, and both reserved
     regions are attested complete. Returns what the experiment left.
     """
+    from tests._producer_fixtures import registry_of, registry_over
     from traitform_mcp.experiments import run_resolution
     from traitform_mcp.subject_registry import Attribute
-    from tests._producer_fixtures import registry_of, registry_over
 
     root = tmp_path / "ds_attribute"
     images_dir = image_dir(root, UNDATED_BUCKET)

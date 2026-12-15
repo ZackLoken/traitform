@@ -32,7 +32,10 @@ from traitform_mcp.pipelines.data.split_construction import (
     selection_compatibility,
 )
 from traitform_mcp.pipelines.execution import Stated
-from traitform_mcp.pipelines.model_contract import LaunchContract, OverfitReport
+from traitform_mcp.pipelines.model_contract import (
+    LaunchContract,
+    OverfitReport,
+)
 from traitform_mcp.pipelines.schemas import (
     BoundSplit,
     DrawnSplit,
@@ -501,7 +504,9 @@ def open_run(
     own or an HPO trial at its sampled point. Refuses an existing directory
     (``experiments.RunDirectoryExistsError``).
     """
-    from traitform_mcp.pipelines.data.split_construction import dataset_identity
+    from traitform_mcp.pipelines.data.split_construction import (
+        dataset_identity,
+    )
     from traitform_mcp.pipelines.model_build import capture_env
 
     dataset_id, fingerprint = dataset_identity(
@@ -1428,7 +1433,9 @@ def _run_hpo_trial(
     its body runs through ``subprocess_worker.run_directory``. A sweep canceled before the trial
     started opens nothing.
     """
-    from traitform_mcp.pipelines.training.subprocess_worker import run_directory
+    from traitform_mcp.pipelines.training.subprocess_worker import (
+        run_directory,
+    )
 
     if experiments.cancel_requested(sweep):
         return
@@ -2319,7 +2326,9 @@ def evaluate_model(
         OperationalizationRefusedError,
         latest_confirmed,
     )
-    from traitform_mcp.pipelines.data.split_construction import predictor_dataset
+    from traitform_mcp.pipelines.data.split_construction import (
+        predictor_dataset,
+    )
     from traitform_mcp.pipelines.execution import prepare
     from traitform_mcp.pipelines.training.collation import task_collate
     from traitform_mcp.pipelines.training.eval_runners import (
@@ -2374,7 +2383,10 @@ def evaluate_model(
             "use_tiled_inference."
         }
     from traitform_annotation.json_io import UnreadableLabelDocumentError
-    from traitform_mcp.pipelines.data.label_queries import admit, require_admitted
+    from traitform_mcp.pipelines.data.label_queries import (
+        admit,
+        require_admitted,
+    )
     from traitform_mcp.pipelines.image_utils import LogicalImageError
 
     try:

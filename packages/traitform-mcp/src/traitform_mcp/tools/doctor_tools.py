@@ -288,7 +288,10 @@ def check_state(
     """
     import traitform_store
     from traitform_annotation.flags import REVIEW_FLAGS_STORE, read_flags
-    from traitform_annotation.verdicts import REVIEW_VERDICTS_STORE, read_verdicts
+    from traitform_annotation.verdicts import (
+        REVIEW_VERDICTS_STORE,
+        read_verdicts,
+    )
     from traitform_store import ReadRefusedError
 
     flagged = _listed(

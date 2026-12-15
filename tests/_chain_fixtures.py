@@ -12,10 +12,6 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from traitform_annotation.state import Annotation, BBox
-from traitform_mcp.assessment import read_assessment
-from traitform_mcp.dataset_layout import image_dir
-from traitform_mcp.pipelines.execution import Stated
 from tests._mapping_fixtures import COUNT_CROP, CROP
 from tests._training_values import (
     DISPERSION_QUANTILE,
@@ -30,6 +26,10 @@ from tests._training_values import (
     stage,
     stop_rule,
 )
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.assessment import read_assessment
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.pipelines.execution import Stated
 
 if TYPE_CHECKING:
     from PIL import Image
@@ -40,7 +40,10 @@ if TYPE_CHECKING:
     from traitform_mcp.pipelines.data.selection import Selection
     from traitform_mcp.pipelines.data.split_construction import Partition
     from traitform_mcp.pipelines.execution import Pass
-    from traitform_mcp.pipelines.inference.passes import Detection, DetectionPass
+    from traitform_mcp.pipelines.inference.passes import (
+        Detection,
+        DetectionPass,
+    )
     from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         MappingResolution,
     )
@@ -123,7 +126,10 @@ def detector_geometry(
     """
     import numpy as np
 
-    from traitform_mcp.pipelines.derivations import Region, derive_detector_geometry
+    from traitform_mcp.pipelines.derivations import (
+        Region,
+        derive_detector_geometry,
+    )
 
     edge = min(frame)
     boxes = np.array(
@@ -299,7 +305,6 @@ def synthetic_capture(
     """
     from datetime import datetime
 
-    from traitform_mcp.tools.ingest_tools import IngestManifest, ingest_images
     from tests._image_fixtures import capture_exif, geo_exif
     from tests._mapping_fixtures import PHOTO_POSITION_ERROR_M
     from tests._producer_fixtures import (
@@ -308,6 +313,7 @@ def synthetic_capture(
         label_image,
         painted_frame,
     )
+    from traitform_mcp.tools.ingest_tools import IngestManifest, ingest_images
 
     raw = root.parent / f"raw-{date}"
     raw.mkdir(parents=True, exist_ok=True)
@@ -448,13 +454,13 @@ def built_model(
     block records (``model_build.recorded_model_dims``) and, for a detector, at the geometry
     ``detector`` (a ``schemas.DetectorGeometry``).
     """
+    from tests import REPO_ROOT
     from traitform_mcp.pipelines.model_build import (
         build_from_model_source,
         recorded_model_dims,
         staged_sources,
     )
     from traitform_mcp.pipelines.schemas import TrainGeometry, train_config
-    from tests import REPO_ROOT
 
     spec = train_config(config)
     return build_from_model_source(
@@ -474,8 +480,8 @@ def train_on(
 
     The entry's completion registers the checkpoint. Returns the checkpoint's path.
     """
-    from traitform_mcp.experiments import observe
     from tests._verified_checkpoint_fixtures import worker_run
+    from traitform_mcp.experiments import observe
 
     observation = observe(
         worker_run(
@@ -495,8 +501,8 @@ def confirm_count_trait(project_root: Path, **fields: object) -> TraitRevision:
     The trait states its per-image count of :data:`SUBJECT`, with ``fields`` over the fixture
     floors.
     """
-    from traitform_mcp import traits
     from tests import _trait_fixtures as fx
+    from traitform_mcp import traits
 
     revision = fx.propose(
         project_root,
@@ -525,8 +531,8 @@ def assess(
     The assessment runs under the sample collection pass with the ``stated`` execution values
     over it, at the sample count test settings.
     """
-    from traitform_mcp.tools.calibration_tools import assess_checkpoint
     from tests import _trait_fixtures as fx
+    from traitform_mcp.tools.calibration_tools import assess_checkpoint
 
     return assess_checkpoint(
         project,
@@ -581,9 +587,9 @@ def unassessed_bucket(
     (:func:`~tests._mapping_fixtures.map_plants`, the dataset and its plants at ``crop``) is built
     after the bucket is published.
     """
+    from tests._mapping_fixtures import map_plants
     from traitform_mcp.buckets import read_bucket
     from traitform_mcp.tools.inference_tools import run_inference
-    from tests._mapping_fixtures import map_plants
 
     root = project / "ds"
     images_dir = synthetic_capture(
@@ -626,7 +632,10 @@ def acknowledged[T](
     """
     import pytest
 
-    from traitform_mcp.delivery import DeliveryRefusedError, record_acknowledgment
+    from traitform_mcp.delivery import (
+        DeliveryRefusedError,
+        record_acknowledgment,
+    )
 
     with pytest.raises(DeliveryRefusedError) as refused:
         deliver(None)
@@ -664,7 +673,9 @@ def mapped_results(
     Each plant's read images (``plant_mapping.read_images``) take its ``values`` in order; a
     plant with another number of read images than values fails.
     """
-    from traitform_mcp.pipelines.postprocessing.plant_mapping import read_images
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        read_images,
+    )
     from traitform_mcp.tools.delivery_tools import ImageObservation
 
     read = read_images(mapping, list(values))
@@ -821,12 +832,12 @@ def detector_pass(
 
     The checkpoint states ``scope``, its frames' dataset declaring ``registry``.
     """
-    from traitform_mcp.model_registry import load_registered_checkpoint
-    from traitform_mcp.pipelines.execution import prepare
     from tests._verified_checkpoint_fixtures import (
         SAMPLE_CONF,
         project_checkpoint,
     )
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.execution import prepare
 
     checkpoint = load_registered_checkpoint(
         project_checkpoint(
@@ -858,11 +869,11 @@ def published(
     when one is named. The root is registered in ``project`` at ``crop`` first when it carries no
     identity (:func:`~tests._producer_fixtures.dataset_registered`).
     """
+    from tests._producer_fixtures import dataset_registered
     from traitform_mcp.buckets import pass_documents, publish
     from traitform_mcp.dataset_layout import source_root
     from traitform_mcp.pipelines.data.split_construction import raster_identity
     from traitform_mcp.pipelines.image_utils import resolve_image_path
-    from tests._producer_fixtures import dataset_registered
 
     identity = (
         raster_identity(resolve_image_path(raster_path))
@@ -954,8 +965,8 @@ def confirm_crossing_trait(
     ``count_error_tolerance`` at 1.0 and ``classifier_agreement_floor`` at 0.6, with ``fields``
     over them.
     """
-    from traitform_mcp import traits
     from tests import _trait_fixtures as fx
+    from traitform_mcp import traits
 
     floors = {
         "count_bias_tolerance_frac": 0.1,
@@ -1011,7 +1022,9 @@ def deliver_milestones(project: Path, body: dict, out_csv: Path) -> dict:
 
     ``body`` is a :meth:`Series.body`; the delivery writes ``out_csv``.
     """
-    from traitform_mcp.tools.phenology_tools import deliver_phenology_milestones
+    from traitform_mcp.tools.phenology_tools import (
+        deliver_phenology_milestones,
+    )
 
     return deliver_phenology_milestones(
         project,
@@ -1055,12 +1068,6 @@ def attributed_series(
     """
     from datetime import datetime, timedelta
 
-    from traitform_mcp import subject_registry as cr
-    from traitform_mcp.tools.calibration_tools import assess_checkpoint
-    from traitform_mcp.tools.data_tools import draw_splits
-    from traitform_mcp.tools.inference_tools import run_inference
-    from traitform_mcp.tools.ingest_tools import IngestManifest, ingest_images
-    from traitform_mcp.tools.phenology_tools import build_plant_mapping
     from tests._image_fixtures import write_geo_image
     from tests._mapping_fixtures import (
         register_plant_registry_for,
@@ -1074,6 +1081,12 @@ def attributed_series(
     )
     from tests._verified_checkpoint_fixtures import worker_run
     from tests._web_fixtures import open_new_project
+    from traitform_mcp import subject_registry as cr
+    from traitform_mcp.tools.calibration_tools import assess_checkpoint
+    from traitform_mcp.tools.data_tools import draw_splits
+    from traitform_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.tools.ingest_tools import IngestManifest, ingest_images
+    from traitform_mcp.tools.phenology_tools import build_plant_mapping
 
     root = project / "ds"
     attributes = attributes or (

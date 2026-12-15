@@ -47,11 +47,6 @@ def _built(model_source: dict) -> nn.Module:
     """
     import tempfile
 
-    from traitform_mcp.pipelines.model_build import (
-        build_from_model_source,
-        staged_sources,
-    )
-    from traitform_mcp.pipelines.schemas import TrainGeometry, train_config
     from tests import REPO_ROOT
     from tests._chain_fixtures import (
         detector_geometry,
@@ -59,6 +54,11 @@ def _built(model_source: dict) -> nn.Module:
         training_config,
     )
     from tests._image_fixtures import write_noise_image
+    from traitform_mcp.pipelines.model_build import (
+        build_from_model_source,
+        staged_sources,
+    )
+    from traitform_mcp.pipelines.schemas import TrainGeometry, train_config
 
     with tempfile.TemporaryDirectory() as frames:
         frame = Path(frames) / "frame.png"
@@ -94,7 +94,9 @@ def test_a_built_detector_holds_both_knobs_on_itself_and_its_eval_forward_honors
     one highest-scoring detection of the two a cap of two keeps, and at a floor above that score
     it keeps none.
     """
-    from traitform_mcp.pipelines.operating_point import set_detector_operating_point
+    from traitform_mcp.pipelines.operating_point import (
+        set_detector_operating_point,
+    )
 
     model = _built(BUILT_DETECTOR).eval()
     frame = [torch.rand(3, IMG, IMG)]
@@ -138,7 +140,9 @@ def test_a_built_detector_holds_both_knobs_on_itself_and_its_eval_forward_honors
 def test_set_detector_operating_point_refuses_a_knob_the_model_does_not_expose(
     model: SimpleNamespace, missing: str
 ) -> None:
-    from traitform_mcp.pipelines.operating_point import set_detector_operating_point
+    from traitform_mcp.pipelines.operating_point import (
+        set_detector_operating_point,
+    )
 
     with pytest.raises(ValueError, match=f"exposes no {missing} "):
         set_detector_operating_point(
@@ -408,9 +412,6 @@ def _assessed(tmp_path: Path, builder: str) -> dict:
     The images are each their own size, each labeled at its central box spanning half its edge,
     in the dataset ``ds`` registered at :data:`~tests._mapping_fixtures.COUNT_CROP`.
     """
-    from traitform_annotation.state import Annotation, BBox
-    from traitform_mcp.dataset_layout import image_dir
-    from traitform_mcp.tools.data_tools import draw_splits
     from tests._chain_fixtures import assess, confirm_count_trait
     from tests._mapping_fixtures import COUNT_CROP
     from tests._producer_fixtures import (
@@ -418,6 +419,9 @@ def _assessed(tmp_path: Path, builder: str) -> dict:
         register_dataset_at,
         write_image,
     )
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.dataset_layout import image_dir
+    from traitform_mcp.tools.data_tools import draw_splits
 
     root = tmp_path / "ds"
     images_dir = image_dir(root, "2-11-26")

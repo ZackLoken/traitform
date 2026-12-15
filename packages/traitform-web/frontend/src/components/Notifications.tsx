@@ -138,7 +138,9 @@ export function NotificationItem(props: Placement) {
     return (
       <div data-testid="entry-in-place" className="flex items-start gap-2 text-[13px]">
         {target && (
-          <span className="shrink-0 font-medium leading-6 tabular-nums text-traitform-fg">{target}</span>
+          <span className="shrink-0 font-medium leading-6 tabular-nums text-traitform-fg">
+            {target}
+          </span>
         )}
         <p id={textId} className={`min-w-0 flex-1 break-words leading-6 ${tone}`}>
           {text}

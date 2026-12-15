@@ -42,8 +42,8 @@ from pathlib import Path
 from websockets.sync.client import connect
 
 import traitform_store
-from traitform_mcp.web_client import LOOPBACK_HOST, backend_url
 from tools import cross_family_ask, serve_capture_app
+from traitform_mcp.web_client import LOOPBACK_HOST, backend_url
 
 CONDITION = "browser-only"
 """The runner's condition the reader runs under."""

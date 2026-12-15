@@ -15,6 +15,20 @@ from typing import TYPE_CHECKING
 import pytest
 
 import traitform_store
+from tests import _trait_fixtures as fx
+from tests._chain_fixtures import (
+    SUBJECT,
+    deliver_acknowledged,
+    digest_of,
+    mapped_results,
+    unassessed_bucket,
+)
+from tests._mapping_fixtures import COUNT_CROP
+from tests.test_physical_scale_assessment import (
+    SUBJECT as REFERENCE_SUBJECT,
+    _calibrate,
+    _reference,
+)
 from traitform_mcp.assessment import (
     ASSESSMENT_FILE,
     assessment_dir,
@@ -35,20 +49,6 @@ from traitform_mcp.pipelines.postprocessing.plant_mapping import (
     read_images,
 )
 from traitform_mcp.traits import PER_PLANT_COUNT_AGGREGATE
-from tests import _trait_fixtures as fx
-from tests._chain_fixtures import (
-    SUBJECT,
-    deliver_acknowledged,
-    digest_of,
-    mapped_results,
-    unassessed_bucket,
-)
-from tests._mapping_fixtures import COUNT_CROP
-from tests.test_physical_scale_assessment import (
-    SUBJECT as REFERENCE_SUBJECT,
-    _calibrate,
-    _reference,
-)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -84,10 +84,6 @@ def _validated_bucket(project: Path) -> Bucket:
     The area trait is confirmed first, measuring the chain's subject, and the captures are mapped
     to :data:`PLANTS` by the mapping ``valley``.
     """
-    from traitform_mcp.buckets import read_bucket
-    from traitform_mcp.pipelines.execution import Stated
-    from traitform_mcp.tools.calibration_tools import assess_checkpoint
-    from traitform_mcp.tools.inference_tools import run_inference
     from tests._chain_fixtures import (
         DATE,
         draw_reference_selection,
@@ -102,6 +98,10 @@ def _validated_bucket(project: Path) -> Bucket:
         RATIONALE,
         collection_pass,
     )
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_mcp.tools.calibration_tools import assess_checkpoint
+    from traitform_mcp.tools.inference_tools import run_inference
 
     _confirm_area(project, SUBJECT)
     root = project / "ds"
@@ -332,10 +332,10 @@ def _answered_scene(project: Path) -> tuple[str, Bucket]:
     The reference is the dataset ``ds`` of bars the scale is measured on, the bucket a publication
     of the first of its frames under no assessment, mapped to the plant ``p1``.
     """
-    from traitform_mcp.dataset_layout import image_dir
     from tests._chain_fixtures import predicted, published
     from tests._mapping_fixtures import map_plants
     from tests.test_physical_scale_assessment import DATE
+    from traitform_mcp.dataset_layout import image_dir
 
     _confirm_area(project, REFERENCE_SUBJECT)
     selection, csv_path = _reference(project)

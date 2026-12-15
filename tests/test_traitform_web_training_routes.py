@@ -9,11 +9,11 @@ from typing import TYPE_CHECKING, cast
 import pytest
 from fastapi.testclient import TestClient
 
+from tests._audit_fixtures import audit_rows
+from tests._training_values import fifo_search, sweep_space
 from traitform_mcp.audit import now
 from traitform_mcp.experiments import NoAgentLaunch, UncomparedRun
 from traitform_web.routes.training import TrainingErrorFrame
-from tests._audit_fixtures import audit_rows
-from tests._training_values import fifo_search, sweep_space
 
 if TYPE_CHECKING:
     from collections.abc import (
@@ -184,8 +184,8 @@ def test_metrics_stream_sends_a_loss_and_the_selection_logged_after_it_as_one_ep
     """A loss row followed by a selection row at one epoch streams as one frame carrying both."""
     import asyncio
 
-    from traitform_web.routes.training import _stream_metrics
     from tests._verified_checkpoint_fixtures import finished_run
+    from traitform_web.routes.training import _stream_metrics
 
     finished_run(
         tmp_path,
@@ -218,10 +218,10 @@ def test_a_finite_value_logged_after_a_non_finite_one_at_one_epoch_streams_alone
     """
     import asyncio
 
+    from tests._verified_checkpoint_fixtures import log_epoch
     from traitform_mcp.experiments import write_final_status
     from traitform_store import NOT_FINITE_SUFFIX
     from traitform_web.routes.training import _stream_metrics
-    from tests._verified_checkpoint_fixtures import log_epoch
 
     run_dir = _opened("exp-recovered", tmp_path)
     log_epoch(run_dir, 2, {"loss": float("nan")})
@@ -387,9 +387,9 @@ def test_the_comparison_and_the_listing_state_one_direction_per_metric(
     A completed run's checkpoint carries a declared higher-better, a declared lower-better and an
     undeclared metric; the compare route and the registry listing answer one direction for each.
     """
+    from tests._verified_checkpoint_fixtures import finished_run
     from traitform_mcp.experiments import Comparison
     from traitform_mcp.tools.model_tools import registered_listing
-    from tests._verified_checkpoint_fixtures import finished_run
 
     run = finished_run(
         opened_project,
@@ -450,11 +450,11 @@ def test_a_cancel_whose_run_will_not_read_afterward_answers_200_as_recorded(
     tmp_path: Path, opened_client: TestClient
 ) -> None:
     """The cancel route answers the recorded cancel, not a raise, and logs it as one ok line."""
-    from traitform_mcp.experiments import RUN_FILE
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         opened_run,
     )
+    from traitform_mcp.experiments import RUN_FILE
 
     run_dir = opened_run(
         tmp_path,
@@ -992,11 +992,11 @@ def test_a_route_launch_shows_its_declaration_from_its_launch_event(
     monkeypatch.chdir(tmp_path)
     fake_popen(monkeypatch, [])
 
-    from traitform_mcp.experiments import experiment_dir, read_run
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         opened_run,
     )
+    from traitform_mcp.experiments import experiment_dir, read_run
 
     opened_run(
         tmp_path,
@@ -1052,9 +1052,9 @@ def test_relaunch_route_forks_a_run_s_config_and_names_the_parent(
     Relaunching starts a new run directory through the real launcher and a real child, its
     launch record replaying the picked run's config and naming it as parent.
     """
-    from traitform_mcp.tools.training_tools import RunLaunched, launch_training
     from tests._producer_fixtures import no_tensorboard
     from tests._verified_checkpoint_fixtures import run_to_end
+    from traitform_mcp.tools.training_tools import RunLaunched, launch_training
 
     no_tensorboard(monkeypatch)
 
@@ -1094,9 +1094,9 @@ def test_list_runs_route_names_the_run_s_selection_metric(
     import math
 
     monkeypatch.chdir(tmp_path)
-    from traitform_mcp.tools.training_tools import RunLaunched, launch_training
     from tests._producer_fixtures import no_tensorboard
     from tests._verified_checkpoint_fixtures import run_to_end
+    from traitform_mcp.tools.training_tools import RunLaunched, launch_training
 
     no_tensorboard(monkeypatch)
 
@@ -1135,8 +1135,8 @@ def test_a_sweep_trial_is_listed_read_canceled_and_streamed_by_its_id(
     A trial is a run directory under its sweep: the run routes reach it by its own id, and the
     listing groups it under its sweep.
     """
-    from traitform_mcp.tools.training_tools import open_trial
     from tests._verified_checkpoint_fixtures import opened_sweep
+    from traitform_mcp.tools.training_tools import open_trial
 
     _opened("run-a", opened_project)
     opened = opened_sweep(opened_project, real_hpo_base_config)
@@ -1254,12 +1254,12 @@ def test_the_relaunch_route_answers_the_launch_s_own_typed_answer(
     hands its answer on as it is.
     """
     import traitform_mcp.tools.training_tools as tt
-    from traitform_web.routes.training import RelaunchPayload, relaunch_route
     from tests._producer_fixtures import fake_popen
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         opened_run,
     )
+    from traitform_web.routes.training import RelaunchPayload, relaunch_route
 
     fake_popen(monkeypatch, [])
     opened_run(
@@ -1299,9 +1299,13 @@ def test_a_recorded_sweep_relaunches_through_the_run_launch_door(
     request ends in ``--run-dir`` and the new sweep's directory. A relaunch also naming a
     selection directory is refused 422.
     """
-    from traitform_mcp.experiments import named_directory, observe_sweep, sweep_dirs
     from tests._producer_fixtures import fake_popen
     from tests._verified_checkpoint_fixtures import opened_sweep
+    from traitform_mcp.experiments import (
+        named_directory,
+        observe_sweep,
+        sweep_dirs,
+    )
 
     started: list[list[str]] = []
     fake_popen(monkeypatch, started)

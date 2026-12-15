@@ -19,16 +19,6 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from traitform_mcp.buckets import read_bucket
-from traitform_mcp.dataset_layout import (
-    dataset_identity_path,
-    require_dataset_identity,
-)
-from traitform_mcp.delivery import (
-    DeliveryRefusal,
-    Unacknowledgeable,
-    read_delivery_events,
-)
 from tests import _trait_fixtures as fx
 from tests._audit_fixtures import audit_rows
 from tests._mapping_fixtures import COUNT_CROP
@@ -39,6 +29,16 @@ from tests._producer_fixtures import (
     unregistered_refusal,
 )
 from tests._web_fixtures import BROWSER
+from traitform_mcp.buckets import read_bucket
+from traitform_mcp.dataset_layout import (
+    dataset_identity_path,
+    require_dataset_identity,
+)
+from traitform_mcp.delivery import (
+    DeliveryRefusal,
+    Unacknowledgeable,
+    read_delivery_events,
+)
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
@@ -169,10 +169,10 @@ def test_the_gate_over_each_bucket_of_another_dataset_than_its_root_refuses_with
     tmp_path: Path,
 ) -> None:
     """The gate refuses the bucket recording another dataset beside a true one, in either order."""
-    from traitform_mcp.buckets import require_delivered_dataset
-    from traitform_mcp.dataset_layout import image_dir
     from tests._chain_fixtures import predicted, published
     from tests.test_deliver_per_image_counts_bucket_regime import SCOPE
+    from traitform_mcp.buckets import require_delivered_dataset
+    from traitform_mcp.dataset_layout import image_dir
 
     root, name = _published(tmp_path)
     true = read_bucket(root, name)
@@ -206,11 +206,11 @@ def test_buckets_published_under_two_roots_refuse_naming_both_with_no_selection_
     The sentence names both roots in their canonical spelling and carries no ``draw_splits`` step,
     which only a selection's refusal of its own samples adds.
     """
-    from traitform_mcp.buckets import require_delivered_dataset
-    from traitform_mcp.dataset_layout import image_dir
     from tests._chain_fixtures import predicted, published
     from tests._producer_fixtures import two_roots_refusal
     from tests.test_deliver_per_image_counts_bucket_regime import SCOPE
+    from traitform_mcp.buckets import require_delivered_dataset
+    from traitform_mcp.dataset_layout import image_dir
 
     root, name = _published(tmp_path)
     here = read_bucket(root, name)
@@ -242,7 +242,9 @@ def test_buckets_published_under_two_roots_refuse_naming_both_with_no_selection_
 
 def _route_bucket(project: Path) -> Bucket:
     """Publish the route fixture's bucket under the project's own root."""
-    from tests.test_traitform_web_results_routes import _unassessed_count_bucket
+    from tests.test_traitform_web_results_routes import (
+        _unassessed_count_bucket,
+    )
 
     return _unassessed_count_bucket(project)
 
@@ -254,7 +256,10 @@ def _refused_by_the_route(
 
     ``extra`` is merged into the body; a request carrying any is posted as a browser.
     """
-    from tests.test_traitform_web_results_routes import _export_count, _per_image
+    from tests.test_traitform_web_results_routes import (
+        _export_count,
+        _per_image,
+    )
 
     answered = _export_count(
         client,
@@ -340,9 +345,6 @@ def test_the_per_image_the_orthomosaic_and_the_per_plant_doors_answer_one_tie(
     The count trait's confirmed meaning is seeded for the door about to be called, since each
     door's meaning is the latest revision's.
     """
-    from traitform_mcp.tools.orthomosaic_tools import (
-        deliver_orthomosaic_plant_counts,
-    )
     from tests.test_deliver_per_plant_csv import (
         _bucket,
         _deliver as deliver_per_plant,
@@ -353,6 +355,9 @@ def test_the_per_image_the_orthomosaic_and_the_per_plant_doors_answer_one_tie(
     from tests.test_the_delivered_crop_is_the_registrys import (
         _grid_registry,
         _orthomosaic_scene,
+    )
+    from traitform_mcp.tools.orthomosaic_tools import (
+        deliver_orthomosaic_plant_counts,
     )
 
     fx.seed_delivery_traits(tmp_path)

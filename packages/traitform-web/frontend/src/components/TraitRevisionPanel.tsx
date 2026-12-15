@@ -144,7 +144,9 @@ function TraitRow({
           {record.revisions.map((r) => (
             <li key={r.number}>
               <button
-                className={r.number === shown.number ? "traitform-btn-primary h-7" : "traitform-btn h-7"}
+                className={
+                  r.number === shown.number ? "traitform-btn-primary h-7" : "traitform-btn h-7"
+                }
                 aria-pressed={r.number === shown.number}
                 onClick={() => setShownNumber(r.number)}
               >
@@ -178,7 +180,11 @@ function TraitRow({
           </button>
         )}
         {shown.state.kind === "confirmed" && (
-          <button className="traitform-btn" onClick={() => onDecide(shown, false)} disabled={pending}>
+          <button
+            className="traitform-btn"
+            onClick={() => onDecide(shown, false)}
+            disabled={pending}
+          >
             {pending ? "Withdrawing…" : "Withdraw"}
           </button>
         )}

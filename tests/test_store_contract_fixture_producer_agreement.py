@@ -125,10 +125,10 @@ def test_a_selection_record_carries_each_sample_s_own_source_label_group_and_sid
     ``date`` key.
     """
     import traitform_store as ts
-    from traitform_mcp.pipelines.data import selection
-    from traitform_mcp.tools.data_tools import draw_splits
     from tests._training_values import drawn_split
     from tests.test_training_autoval import _detection_dataset
+    from traitform_mcp.pipelines.data import selection
+    from traitform_mcp.tools.data_tools import draw_splits
 
     _detection_dataset(tmp_path / "ds")
     drawn = draw_splits(
@@ -171,10 +171,10 @@ def test_the_delivery_events_golden_carries_every_key_a_delivery_records(
     import pytest
 
     pytest.importorskip("torch")
-    from traitform_mcp.tools.phenology_tools import build_plant_mapping
     from tests import test_plant_mapping_binding as binding
     from tests._mapping_fixtures import register_plant_registry_for
     from tests.test_second_trait_acceptance import _seed_currant_bloom_trait
+    from traitform_mcp.tools.phenology_tools import build_plant_mapping
 
     binding._init(tmp_path)
     dataset_root = binding._dataset(tmp_path)
@@ -218,8 +218,8 @@ def test_the_traits_golden_carries_every_field_the_proposing_and_confirming_prod
     the golden's keys, at the record, the revision, the entry and the operationalization.
     """
     import traitform_store as ts
-    from traitform_mcp import traits
     from tests import _trait_fixtures as fx
+    from traitform_mcp import traits
 
     fx.seed_confirmed_count(tmp_path)
     fresh = ts.read(traits.trait_key(tmp_path, fx.COUNT_TRAIT))

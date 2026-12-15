@@ -41,7 +41,9 @@ class TestBackboneOrdering:
         return Staged()
 
     def test_self_named_stages_are_renamed_finest_first(self) -> None:
-        from traitform_mcp.pipelines.components.backbones import BackboneWrapper
+        from traitform_mcp.pipelines.components.backbones import (
+            BackboneWrapper,
+        )
 
         out = BackboneWrapper(self._staged(), [64, 64, 64])(
             torch.zeros(1, 3, 64, 64)
@@ -52,7 +54,9 @@ class TestBackboneOrdering:
         assert out["s2"].shape[-1] == 8
 
     def test_pyramid_order_survives_into_the_neck(self) -> None:
-        from traitform_mcp.pipelines.components.backbones import BackboneWrapper
+        from traitform_mcp.pipelines.components.backbones import (
+            BackboneWrapper,
+        )
         from traitform_mcp.pipelines.components.necks import FPN
 
         feats = BackboneWrapper(self._staged(), [64, 64, 64])(
@@ -66,7 +70,9 @@ class TestBackboneOrdering:
         ]  # finest -> coarsest
 
     def test_feature_keys_names_the_stages(self) -> None:
-        from traitform_mcp.pipelines.components.backbones import BackboneWrapper
+        from traitform_mcp.pipelines.components.backbones import (
+            BackboneWrapper,
+        )
 
         w = BackboneWrapper(
             self._staged(), [64, 64, 64], feature_keys=["p3", "p4", "p5"]
@@ -74,7 +80,9 @@ class TestBackboneOrdering:
         assert list(w(torch.zeros(1, 3, 64, 64)).keys()) == ["p3", "p4", "p5"]
 
     def test_feature_keys_length_mismatch_raises(self) -> None:
-        from traitform_mcp.pipelines.components.backbones import BackboneWrapper
+        from traitform_mcp.pipelines.components.backbones import (
+            BackboneWrapper,
+        )
 
         w = BackboneWrapper(
             self._staged(), [64, 64, 64], feature_keys=["only_one"]

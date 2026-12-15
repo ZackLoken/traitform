@@ -30,7 +30,9 @@ if TYPE_CHECKING:
     )
     from traitform_mcp.pipelines.data.selection import ClassScope, Selection
     from traitform_mcp.pipelines.image_utils import BandGroupRef
-    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
+    from traitform_mcp.pipelines.inference.generic_predictor import (
+        GenericPredictor,
+    )
     from traitform_mcp.pipelines.model_build import SourceLayout
     from traitform_mcp.pipelines.raster_source import RasterIdentity
     from traitform_mcp.pipelines.schemas import (
@@ -394,8 +396,13 @@ def dataset_identity(
     if not images_dir:
         return None, None
 
-    from traitform_mcp.dataset_layout import dataset_root_of, read_dataset_identity
-    from traitform_mcp.pipelines.data.dataset_fingerprint import dataset_fingerprint
+    from traitform_mcp.dataset_layout import (
+        dataset_root_of,
+        read_dataset_identity,
+    )
+    from traitform_mcp.pipelines.data.dataset_fingerprint import (
+        dataset_fingerprint,
+    )
 
     root = dataset_root_of(images_dir)
     if root is None:
@@ -412,7 +419,10 @@ def raster_identity(image: Path | BandGroupRef) -> RasterIdentity:
     The identity is :func:`~traitform_mcp.pipelines.raster_source.raster_content_identity`'s. A
     source that will not probe raises.
     """
-    from traitform_mcp.pipelines.raster_source import SourceHeader, content_identity
+    from traitform_mcp.pipelines.raster_source import (
+        SourceHeader,
+        content_identity,
+    )
 
     header = SourceHeader(image)
     with header.open(header.channels) as src:
@@ -551,7 +561,10 @@ def _block_loader(
 
     The loader is built under the resolved block ``data``'s class space, sizes and tiling.
     """
-    from traitform_mcp.pipelines.data.datasets import build_dataset, stated_sizes
+    from traitform_mcp.pipelines.data.datasets import (
+        build_dataset,
+        stated_sizes,
+    )
 
     return build_dataset(
         task,
@@ -641,7 +654,10 @@ def predictor_dataset(
     and the tiling block :func:`resolved_tiling` resolves ``tiling`` to over them, an absent
     block untiled. The sizing and the resolution refuse as they do.
     """
-    from traitform_mcp.pipelines.data.datasets import build_dataset, resolve_sizes
+    from traitform_mcp.pipelines.data.datasets import (
+        build_dataset,
+        resolve_sizes,
+    )
 
     sizes = resolve_sizes(task, {"num_channels": predictor.in_chans}, samples)
     return build_dataset(
@@ -957,7 +973,9 @@ def auto_train_val(
     # while binding to it, raises rather than degrading.
     if isinstance(split, BoundSplit):
         selection_dir = split.selection_dir
-        from traitform_mcp.pipelines.data.label_queries import readmitted_samples
+        from traitform_mcp.pipelines.data.label_queries import (
+            readmitted_samples,
+        )
         from traitform_mcp.pipelines.data.selection import (
             REFERENCE_SIDES,
             read_selection,

@@ -16,13 +16,13 @@ import pytest
 
 pytest.importorskip("torch")
 
+from tests import _trait_fixtures as fx, csv_rows  # noqa: E402
+from tests._mapping_fixtures import COUNT_CROP  # noqa: E402
 from traitform_mcp.traits import (  # noqa: E402
     PER_PLANT_COUNT_AGGREGATE,
     PER_PLANT_ORDINAL_AGGREGATE,
     PER_PLANT_REGRESSION_AGGREGATE,
 )
-from tests import _trait_fixtures as fx, csv_rows  # noqa: E402
-from tests._mapping_fixtures import COUNT_CROP  # noqa: E402
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -168,6 +168,7 @@ def _delivered(
     carries, so the per-image values reach the plant they were worked for only through the
     delivery's own attribution of that image.
     """
+    from tests._chain_fixtures import DATE, acknowledged
     from traitform_mcp.buckets import by_recorded_date
     from traitform_mcp.pipelines.postprocessing.aggregation import (
         deliver_per_plant_aggregate,
@@ -176,7 +177,6 @@ def _delivered(
         plant_mapping_disclosure,
     )
     from traitform_mcp.tools.delivery_tools import ImageObservation
-    from tests._chain_fixtures import DATE, acknowledged
 
     _trait, phenotype, kind, key, values, _want = CASES[aggregation]
     stems = _stems_by_plant()

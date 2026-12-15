@@ -15,6 +15,9 @@ from typing import TYPE_CHECKING
 import pytest
 
 import traitform_store as ts
+from tests._audit_fixtures import audit_rows
+from tests._training_values import RATIONALE, VERTEX_SPACING
+from tests._web_fixtures import bound_to
 from traitform_annotation import json_io
 from traitform_mcp.dataset_layout import (
     capture_label_keys,
@@ -22,9 +25,6 @@ from traitform_mcp.dataset_layout import (
     image_root,
     label_key,
 )
-from tests._audit_fixtures import audit_rows
-from tests._training_values import RATIONALE, VERTEX_SPACING
-from tests._web_fixtures import bound_to
 
 if TYPE_CHECKING:
     from contextlib import AbstractContextManager
@@ -55,10 +55,10 @@ def _dataset(tmp_path: Path, stems: tuple[str, ...] = STEMS) -> OpenProject:
 
     from PIL import Image
 
-    from traitform_mcp.tools.annotation_tools import write_subject_registry
-    from traitform_mcp.tools.ingest_tools import IngestManifest, ingest_images
     from tests._image_fixtures import capture_exif
     from tests._web_fixtures import named_project
+    from traitform_mcp.tools.annotation_tools import write_subject_registry
+    from traitform_mcp.tools.ingest_tools import IngestManifest, ingest_images
 
     raw = tmp_path / "raw"
     raw.mkdir()
@@ -163,9 +163,9 @@ def _import(document: Path, root: Path) -> dict:
 
 def _loader(task: str, root: Path) -> Dataset:
     """Return the loader the ordinary producer builds over the dataset's imported documents."""
+    from tests._training_values import drawn_split
     from traitform_mcp.pipelines.data.split_construction import auto_train_val
     from traitform_mcp.pipelines.schemas import DataSpec
-    from tests._training_values import drawn_split
 
     data = DataSpec.model_validate(
         {
@@ -223,9 +223,9 @@ def test_images_sitting_flat_under_images_are_no_capture_to_import_into(
     Images placed by hand in the flat ``images/`` root are no capture: the import refuses
     naming the capture it was given, and no label document is written.
     """
+    from tests._producer_fixtures import write_image
     from traitform_mcp.dataset_layout import UNDATED_BUCKET
     from traitform_mcp.tools.annotation_tools import write_subject_registry
-    from tests._producer_fixtures import write_image
 
     root = tmp_path / "flat_bur_count"
     for index, stem in enumerate(STEMS):
@@ -800,8 +800,6 @@ def test_a_pass_whose_document_fails_to_encode_publishes_nothing(
     pytest.importorskip("torch")
     import traitform_mcp.pipelines.postprocessing.export as export
     import traitform_mcp.tools.inference_tools as itools
-    from traitform_mcp.dataset_layout import PREDICTION_DOCUMENTS, bucket_key
-    from traitform_mcp.pipelines.execution import Stated
     from tests._chain_fixtures import detected
     from tests._mapping_fixtures import CROP
     from tests._predictor_fixtures import StubPredictor, install
@@ -810,6 +808,8 @@ def test_a_pass_whose_document_fails_to_encode_publishes_nothing(
         SAMPLE_CONF,
         registered_checkpoint,
     )
+    from traitform_mcp.dataset_layout import PREDICTION_DOCUMENTS, bucket_key
+    from traitform_mcp.pipelines.execution import Stated
 
     root = _dataset(tmp_path).root
     register_dataset_at(root, root, crop=CROP)
@@ -1041,11 +1041,11 @@ def test_a_capture_that_resolves_no_logical_image_refuses_the_import_with_its_se
 
     Each is answered with the sentence the image's own resolution refuses with.
     """
+    from tests._producer_fixtures import refusal_sentence, write_image
     from traitform_mcp.pipelines.image_utils import (
         list_logical_images,
         resolve_image_path,
     )
-    from tests._producer_fixtures import refusal_sentence, write_image
 
     root = _grouped(tmp_path)
     images_dir = image_dir(root, DATE)
@@ -1191,8 +1191,8 @@ def test_a_run_length_mask_imports_as_the_rings_its_mask_yields(
     import numpy as np
     from pycocotools import mask as mask_utils
 
-    from traitform_annotation.mask_contours import mask_to_polygon_rings
     from tests._producer_fixtures import painted_array
+    from traitform_annotation.mask_contours import mask_to_polygon_rings
 
     mask = painted_array(
         IMG, IMG, [((12, 10, 40, 30), 1), ((44, 40, 60, 52), 1)]

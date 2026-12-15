@@ -14,9 +14,9 @@ from tests._training_values import COUNT_TEST
 
 pytest.importorskip("torch")
 
+from tests._dense_op_fixtures import whole_frame_record  # noqa: E402
 from traitform_mcp.assessment_evidence import CountEvidence, FailureName  # noqa: E402
 from traitform_mcp.pipelines.operating_point import count_criterion  # noqa: E402
-from tests._dense_op_fixtures import whole_frame_record  # noqa: E402
 
 ENTRY = fx.with_fields(
     fx.BUD_OPENING, count_bias_tolerance_frac=0.01, count_error_tolerance=100.0

@@ -9,6 +9,8 @@ import numpy as np
 import pytest
 from PIL import Image
 
+from tests import _trait_fixtures as fx
+from tests._producer_fixtures import write_image
 from traitform_mcp.pipelines.derivations import (
     derive_block_scale_px,
     derive_cross_tile_nms,
@@ -19,8 +21,6 @@ from traitform_mcp.pipelines.derivations import (
     num_classes_from_distribution,
     probe_channels,
 )
-from tests import _trait_fixtures as fx
-from tests._producer_fixtures import write_image
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -183,7 +183,9 @@ def test_nearest_neighbor_center_distances_agree_with_the_all_pairs_matrix() -> 
     their one spacing each, and one box answers nothing.
     """
     from traitform_annotation.matching import box_centers
-    from traitform_mcp.pipelines.derivations import _neighbor_min_center_distances
+    from traitform_mcp.pipelines.derivations import (
+        _neighbor_min_center_distances,
+    )
 
     rng = np.random.default_rng(0)
     corner = rng.uniform(0.0, 1000.0, size=(20, 2))
@@ -409,7 +411,9 @@ def test_derive_block_scale_px_no_data_refuses_named() -> None:
 def test_derive_block_scale_px_insufficient_plant_registry_refuses_named() -> (
     None
 ):
-    from traitform_mcp.pipelines.postprocessing.plant_mapping import PlantRecord
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        PlantRecord,
+    )
 
     one_plant = [PlantRecord("p0", "a0", 0, 0, 0, 45.0, -93.0)]
     boxes = [(x, 0, 20, 20) for x in range(0, 1000, 200)]
@@ -425,8 +429,10 @@ def test_derive_block_scale_px_insufficient_plant_registry_refuses_named() -> (
 def test_derive_block_scale_px_plant_pitch_via_projected_geotransform(
     tmp_path: Path,
 ) -> None:
-    from traitform_mcp.pipelines.postprocessing.plant_mapping import PlantRecord
     from tests._geotiff_fixtures import write_geotiff
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        PlantRecord,
+    )
 
     # Two plants about 100m apart (99.80m on the WGS84 geodesic), on a
     # real UTM 15N GeoTIFF at the fixture's default 0.5 m/px.
@@ -457,9 +463,11 @@ def test_derive_block_scale_px_reads_the_rasters_header_once(
 
     The pixel size the plant pitch converts through comes off one header read.
     """
-    from traitform_mcp.pipelines import raster_source
-    from traitform_mcp.pipelines.postprocessing.plant_mapping import PlantRecord
     from tests._geotiff_fixtures import write_geotiff
+    from traitform_mcp.pipelines import raster_source
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        PlantRecord,
+    )
 
     plants = [
         PlantRecord("p0", "a0", 0, 0, 0, 45.0, -93.0),
@@ -495,8 +503,10 @@ def test_derive_block_scale_px_converts_a_foot_unit_raster_through_its_crs(
     """
     from pyproj import Geod
 
-    from traitform_mcp.pipelines.postprocessing.plant_mapping import PlantRecord
     from tests._geotiff_fixtures import write_geotiff
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        PlantRecord,
+    )
 
     plants = [
         PlantRecord("p0", "a0", 0, 0, 0, 45.0, -93.0),
@@ -533,7 +543,9 @@ def test_derive_block_scale_px_photographic_raster_path_refuses_named(
 
     A ``raster_path`` that is a photographic plot image is refused naming its path.
     """
-    from traitform_mcp.pipelines.postprocessing.plant_mapping import PlantRecord
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        PlantRecord,
+    )
 
     plants = [
         PlantRecord("p0", "a0", 0, 0, 0, 45.0, -93.0),
@@ -558,8 +570,10 @@ def test_derive_block_scale_px_anisotropic_raster_falls_back_to_gt_spacing(
 
     A raster whose axes carry differing pixel scales gives the GT-object-spacing scale, 200 px.
     """
-    from traitform_mcp.pipelines.postprocessing.plant_mapping import PlantRecord
     from tests._geotiff_fixtures import write_geotiff
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        PlantRecord,
+    )
 
     plants = [
         PlantRecord("p0", "a0", 0, 0, 0, 45.0, -93.0),
@@ -581,9 +595,11 @@ def test_derive_block_scale_px_anisotropic_raster_falls_back_to_gt_spacing(
 def test_derive_block_scale_px_unprojected_raster_falls_back_to_gt_spacing(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from traitform_mcp.pipelines.postprocessing import orthomosaic_mapping
-    from traitform_mcp.pipelines.postprocessing.plant_mapping import PlantRecord
     from tests._geotiff_fixtures import write_geotiff
+    from traitform_mcp.pipelines.postprocessing import orthomosaic_mapping
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        PlantRecord,
+    )
 
     plants = [
         PlantRecord("p0", "a0", 0, 0, 0, 45.0, -93.0),
@@ -616,7 +632,9 @@ def test_derive_block_scale_px_truncated_raster_refuses_named(
     A raster_path with a raster suffix that cannot be opened is refused as not opening as a
     raster.
     """
-    from traitform_mcp.pipelines.postprocessing.plant_mapping import PlantRecord
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        PlantRecord,
+    )
 
     plants = [
         PlantRecord("p0", "a0", 0, 0, 0, 45.0, -93.0),
@@ -642,7 +660,9 @@ def test_derive_block_scale_px_npy_raster_refuses_named_for_no_georeference(
     An .npy array container is a raster by suffix but carries no georeferencing tags, and the
     refusal says it carries none.
     """
-    from traitform_mcp.pipelines.postprocessing.plant_mapping import PlantRecord
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        PlantRecord,
+    )
 
     plants = [
         PlantRecord("p0", "a0", 0, 0, 0, 45.0, -93.0),

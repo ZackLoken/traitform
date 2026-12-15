@@ -622,7 +622,9 @@ def ground_truth_digest(ground_truth: Key | str) -> str:
     """
     if isinstance(ground_truth, Key):
         return traitform_store.read_versioned(ground_truth).version.token
-    return traitform_store.read_blob_versioned(Path(ground_truth)).version.token
+    return traitform_store.read_blob_versioned(
+        Path(ground_truth)
+    ).version.token
 
 
 def moved_ground_truth(recorded: Mapping[Key | str, str]) -> list[Key | str]:

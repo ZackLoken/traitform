@@ -57,10 +57,10 @@ def test_the_tree_and_the_project_summary_agree_on_dates_over_a_hidden_directory
 
     Beside a dated directory under ``images/``, a hidden one adds no date to either.
     """
-    from traitform_mcp.workspace import listed_project
-    from traitform_web.routes.projects import ReadProject, _summarize
     from tests._producer_fixtures import registry_of, registry_over
     from tests._web_fixtures import named_project
+    from traitform_mcp.workspace import listed_project
+    from traitform_web.routes.projects import ReadProject, _summarize
 
     root = tmp_path / "Valley_Farm"
     named_project(root, "Valley Farm")
@@ -141,10 +141,10 @@ def test_the_tree_and_the_project_summary_list_only_published_buckets_alike(
     date equal the tree's.
     """
     pytest.importorskip("torch")
-    from traitform_mcp.workspace import listed_project
-    from traitform_web.routes.projects import ReadProject, _summarize
     from tests._chain_fixtures import DATE, unassessed_bucket
     from tests._web_fixtures import named_project
+    from traitform_mcp.workspace import listed_project
+    from traitform_web.routes.projects import ReadProject, _summarize
 
     root = tmp_path / "ds"
     named_project(root, "ds")

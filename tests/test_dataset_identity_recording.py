@@ -12,8 +12,6 @@ from typing import TYPE_CHECKING, NoReturn
 import pytest
 
 import traitform_store as ts
-from traitform_mcp.dataset_layout import image_dir
-from traitform_mcp.experiments import compare_experiments
 from tests._chain_fixtures import (
     BUILT_DETECTOR,
     FRAME_STATISTICS,
@@ -22,6 +20,8 @@ from tests._chain_fixtures import (
 from tests._training_values import drawn_split
 from tests._verified_checkpoint_fixtures import opened_run
 from tests.test_typed_store_records import STATES_NO_ID, _stating
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.experiments import compare_experiments
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -38,12 +38,12 @@ def _make_dataset(root: Path, *, shade: int = 0) -> Path:
 
     Image ``i`` is a ``labeled_frame`` on the ground ``(shade, 10 * i, 0)``.
     """
-    from traitform_annotation.state import Annotation, BBox
     from tests._producer_fixtures import (
         labeled_frame,
         registry_of,
         registry_over,
     )
+    from traitform_annotation.state import Annotation, BBox
 
     images_dir = image_dir(root, "2-11-26")
     images_dir.mkdir(parents=True, exist_ok=True)
@@ -144,7 +144,9 @@ def test_compare_experiments_mixed_none_fingerprint_is_unknown_not_same(
 
 
 def test_dataset_identity_helper_registered_vs_bespoke(tmp_path: Path) -> None:
-    from traitform_mcp.pipelines.data.split_construction import dataset_identity
+    from traitform_mcp.pipelines.data.split_construction import (
+        dataset_identity,
+    )
     from traitform_mcp.pipelines.schemas import DataSpec
     from traitform_mcp.tools.project_tools import register_dataset
 
@@ -173,9 +175,11 @@ def test_dataset_identity_raises_a_fingerprint_read_failure(
     A fingerprint read raising ``OSError`` mid-scan raises that error out of the call.
     """
     import traitform_mcp.pipelines.data.dataset_fingerprint as dataset_fingerprint_mod
-    from traitform_mcp.pipelines.data.split_construction import dataset_identity
-    from traitform_mcp.pipelines.schemas import DataSpec
     from tests._producer_fixtures import register_dataset_at
+    from traitform_mcp.pipelines.data.split_construction import (
+        dataset_identity,
+    )
+    from traitform_mcp.pipelines.schemas import DataSpec
 
     _make_dataset(tmp_path)
     register_dataset_at(tmp_path, tmp_path, crop="currant")
@@ -206,10 +210,10 @@ def test_a_trial_over_a_data_axis_records_the_dataset_its_own_input_names(
     fingerprint.
     """
     pytest.importorskip("torch")
+    from tests._verified_checkpoint_fixtures import opened_sweep
     from traitform_mcp.experiments import read_run
     from traitform_mcp.tools.project_tools import register_dataset
     from traitform_mcp.tools.training_tools import open_trial
-    from tests._verified_checkpoint_fixtures import opened_sweep
 
     base_images = _make_dataset(tmp_path / "base")
     register_dataset(
@@ -241,10 +245,10 @@ def test_a_launch_records_the_identity_of_the_dataset_it_trains_on(
     The run's launch record carries the registered dataset's id and fingerprint.
     """
     pytest.importorskip("torch")
+    from tests._producer_fixtures import fake_popen
     from traitform_mcp.experiments import read_run
     from traitform_mcp.tools.project_tools import register_dataset
     from traitform_mcp.tools.training_tools import RunLaunched, launch_training
-    from tests._producer_fixtures import fake_popen
 
     fake_popen(monkeypatch, [])
 
@@ -368,11 +372,11 @@ def test_a_run_record_stating_no_dataset_id_reads_only_as_null(
     """
     import json
 
-    from traitform_mcp.experiments import RUN_FILE, read_run
-    from traitform_mcp.tools.project_tools import register_dataset
     from tests.test_a_refused_record_reads_as_its_readers_sentence import (
         _rewritten,
     )
+    from traitform_mcp.experiments import RUN_FILE, read_run
+    from traitform_mcp.tools.project_tools import register_dataset
 
     images_dir = _make_dataset(tmp_path)
     register_dataset(tmp_path, str(tmp_path), crop="currant", actor=None)

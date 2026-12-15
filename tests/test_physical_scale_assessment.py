@@ -19,12 +19,12 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from traitform_annotation.state import Annotation, BBox, Polygon
-from traitform_mcp.assessment import read_assessment
-from traitform_mcp.dataset_layout import image_dir
 from tests import _trait_fixtures as fx, csv_rows
 from tests._producer_fixtures import label_image
 from tests._training_values import drawn_split
+from traitform_annotation.state import Annotation, BBox, Polygon
+from traitform_mcp.assessment import read_assessment
+from traitform_mcp.dataset_layout import image_dir
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -83,8 +83,6 @@ def _reference(
     """
     from PIL import Image
 
-    from traitform_mcp.tools.data_tools import draw_splits
-    from traitform_mcp.traits import registered_crops
     from tests._image_fixtures import geo_exif
     from tests._mapping_fixtures import (
         PHOTO_POSITION_ERROR_M,
@@ -95,6 +93,8 @@ def _reference(
         registry_of,
         registry_over,
     )
+    from traitform_mcp.tools.data_tools import draw_splits
+    from traitform_mcp.traits import registered_crops
 
     root = project / f"ds{name}"
     place = plant_positions(["p1"])["p1"]
@@ -198,18 +198,6 @@ def test_the_whole_chain_delivers_a_dimensional_area_resting_on_the_scale(
     capture its reference does not cover, the scale's finding is among the refusal's sentences.
     """
     pytest.importorskip("torch")
-    from traitform_mcp.buckets import Bucket, by_recorded_date, read_bucket
-    from traitform_mcp.delivery import (
-        DeliveryRefusedError,
-        PerPlantDelivered,
-        read_delivery_events,
-    )
-    from traitform_mcp.pipelines.postprocessing.aggregation import (
-        deliver_per_plant_aggregate,
-    )
-    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
-        plant_mapping_disclosure,
-    )
     from tests._chain_fixtures import (
         acknowledged,
         mapped_results,
@@ -222,6 +210,18 @@ def test_the_whole_chain_delivers_a_dimensional_area_resting_on_the_scale(
         PHOTO_POSITION_ERROR_M,
         map_plants,
         plant_positions,
+    )
+    from traitform_mcp.buckets import Bucket, by_recorded_date, read_bucket
+    from traitform_mcp.delivery import (
+        DeliveryRefusedError,
+        PerPlantDelivered,
+        read_delivery_events,
+    )
+    from traitform_mcp.pipelines.postprocessing.aggregation import (
+        deliver_per_plant_aggregate,
+    )
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+        plant_mapping_disclosure,
     )
 
     _author_tolerance(tmp_path)
@@ -505,7 +505,10 @@ def test_the_reference_csv_is_read_by_column_name(tmp_path: Path) -> None:
 def test_a_malformed_reference_csv_refuses_naming_its_line(
     tmp_path: Path, rows: list[tuple[str, ...]], match: str
 ) -> None:
-    from traitform_mcp.assessment import AssessmentRefusedError, _read_reference_csv
+    from traitform_mcp.assessment import (
+        AssessmentRefusedError,
+        _read_reference_csv,
+    )
 
     path = tmp_path / "reference.csv"
     _write_csv(path, rows)
@@ -561,13 +564,13 @@ def test_a_scale_over_a_root_never_registered_refuses_naming_it_and_writes_nothi
     refuses the root with, naming it and ``register_dataset``, and no assessment is recorded or
     logged. Registered, the root admits the same call.
     """
-    from traitform_mcp.traits import registered_crops
     from tests._producer_fixtures import (
         left_written,
         register_dataset_at,
         unregistered_refusal,
     )
     from tests._server_calls import called_through_the_server
+    from traitform_mcp.traits import registered_crops
 
     _author_tolerance(tmp_path)
     selection, csv_path = _reference(tmp_path, registered=False)

@@ -106,8 +106,8 @@ GOLDEN_DATASET = {
 
 
 def test_evaluate_single_image_golden(data_dir: WrittenDataset) -> None:
-    from traitform_mcp.tools.annotation_tools import score_predictions
     from tests.conftest import DATA_DIR_BUCKET
+    from traitform_mcp.tools.annotation_tools import score_predictions
 
     img = data_dir.images[0]
     result = score_predictions(
@@ -132,8 +132,8 @@ def test_evaluate_single_image_golden(data_dir: WrittenDataset) -> None:
 
 
 def test_evaluate_folder_golden(data_dir: WrittenDataset) -> None:
-    from traitform_mcp.tools.annotation_tools import score_predictions
     from tests.conftest import DATA_DIR_BUCKET
+    from traitform_mcp.tools.annotation_tools import score_predictions
 
     images_dir = str(data_dir.images_dir)
     result = score_predictions(

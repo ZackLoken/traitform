@@ -71,7 +71,9 @@ from traitform_mcp.pipelines.schemas import (
     declared_direction,
     selection_of,
 )
-from traitform_mcp.pipelines.training.tensorboard_manager import TensorboardState
+from traitform_mcp.pipelines.training.tensorboard_manager import (
+    TensorboardState,
+)
 from traitform_mcp.registry_paths import (
     PathFields,
     recorded_paths,

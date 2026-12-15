@@ -11,9 +11,6 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from traitform_annotation.state import Annotation, BBox
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-from traitform_mcp.tools.annotation_tools import score_predictions
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import (
     image_label_key,
@@ -22,6 +19,9 @@ from tests._producer_fixtures import (
     write_image,
 )
 from tests._training_values import TRIAGE_WEIGHTS
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.tools.annotation_tools import score_predictions
 
 if TYPE_CHECKING:
     from traitform_mcp.buckets import Bucket
@@ -110,8 +110,8 @@ def test_score_predictions_over_attributed_documents_scores_the_object_class(
     A prediction carrying attribute values carries the object class in subject, and the score
     over it is one true positive with no error.
     """
-    from traitform_mcp import subject_registry as cr
     from tests._producer_fixtures import registry_of
+    from traitform_mcp import subject_registry as cr
 
     img = write_image(image_dir(tmp_path, UNDATED_BUCKET) / "IMG_0000.jpg")
     label_image(img, ONE_BUD, 100, 80)

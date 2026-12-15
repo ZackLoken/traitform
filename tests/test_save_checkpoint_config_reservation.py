@@ -57,11 +57,11 @@ def test_a_checkpoint_written_past_the_stamp_refuses_naming_the_key_it_lacks(
     A produced checkpoint's payload saved back without one key the stamp writes refuses where
     the checkpoint is read, naming that key and the stamp.
     """
-    from traitform_mcp.model_registry import load_registered_checkpoint
     from tests._verified_checkpoint_fixtures import (
         register_checkpoint,
         registered_checkpoint,
     )
+    from traitform_mcp.model_registry import load_registered_checkpoint
 
     payload = torch.load(
         registered_checkpoint(tmp_path), map_location="cpu", weights_only=False
@@ -123,15 +123,15 @@ def test_the_default_trainer_and_a_bespoke_loop_stamp_one_checkpoint_config(
     it, and no field of the run's data locations (``experiments.DATA_PATHS``), one
     ``SNAPSHOT_KEY``, the run's own snapshot digest, and one ``GEOMETRY_KEY``.
     """
-    from traitform_mcp.experiments import DATA_PATHS, observe_run
-    from traitform_mcp.pipelines.training.generic_trainer import train
-    from traitform_mcp.registry_paths import _each_path, stored_path
     from tests.test_dataset_source_seam import BESPOKE_DS, BESPOKE_DS_FILE
     from tests.tiny_trainer_fixtures import (
         opposed_regression_data,
         regressor_config,
         run_context,
     )
+    from traitform_mcp.experiments import DATA_PATHS, observe_run
+    from traitform_mcp.pipelines.training.generic_trainer import train
+    from traitform_mcp.registry_paths import _each_path, stored_path
 
     config = regressor_config(
         seed=3,
@@ -206,11 +206,11 @@ def test_a_bound_runs_checkpoint_carries_its_split_whole_and_reads_it_back_bound
     project, and the checkpoint's spec reads it back as a ``BoundSplit`` naming that directory
     absolutely.
     """
+    from tests.test_feedback_tools import _bound_checkpoint
+    from tests.test_selection_ground_truth_digests import _dataset, _draw
     from traitform_mcp.model_registry import load_registered_checkpoint
     from traitform_mcp.pipelines.schemas import BoundSplit
     from traitform_mcp.registry_paths import stored_path
-    from tests.test_feedback_tools import _bound_checkpoint
-    from tests.test_selection_ground_truth_digests import _dataset, _draw
 
     manifest_dir = tmp_path / "manifest"
     root = tmp_path / "data"

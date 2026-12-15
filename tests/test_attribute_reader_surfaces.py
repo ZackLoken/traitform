@@ -12,18 +12,18 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from traitform_annotation import json_io
-from traitform_annotation.state import Annotation, BBox
-from traitform_mcp import subject_registry as cr
-from traitform_mcp.dataset_layout import image_dir
-from traitform_mcp.pipelines.postprocessing import phenology
-from traitform_mcp.traits import PositiveState
 from tests._producer_fixtures import (
     published_document,
     registry_of,
     scope_over,
 )
 from tests._training_values import VERTEX_SPACING
+from traitform_annotation import json_io
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp import subject_registry as cr
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.pipelines.postprocessing import phenology
+from traitform_mcp.traits import PositiveState
 
 if TYPE_CHECKING:
     from traitform_store import Key
@@ -137,10 +137,10 @@ def test_an_undecodable_bucket_record_refuses_by_name_rather_than_reading_as_unc
     Such a bucket has no scope to read its documents under.
     """
     pytest.importorskip("torch")
-    from traitform_mcp.buckets import NotABucketError, read_bucket
-    from traitform_mcp.dataset_layout import bucket_key
     from tests._chain_fixtures import predicted, published
     from tests._record_damage_fixtures import UNDECODABLE, damage_record
+    from traitform_mcp.buckets import NotABucketError, read_bucket
+    from traitform_mcp.dataset_layout import bucket_key
 
     image = image_dir(tmp_path / "ds", "2026-05-02") / "s1.png"
     image.parent.mkdir(parents=True)

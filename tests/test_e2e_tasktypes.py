@@ -23,7 +23,6 @@ if TYPE_CHECKING:
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from traitform_annotation.state import Annotation, BBox, Polygon  # noqa: E402
 from tests._chain_fixtures import (  # noqa: E402
     BESPOKE_INSTANCE_SEG,
     BESPOKE_ORDINAL,
@@ -38,6 +37,7 @@ from tests._verified_checkpoint_fixtures import (  # noqa: E402
     trained_run,
 )
 from tests.tiny_trainer_fixtures import write_regression_dataset  # noqa: E402
+from traitform_annotation.state import Annotation, BBox, Polygon  # noqa: E402
 
 IMG = 64
 

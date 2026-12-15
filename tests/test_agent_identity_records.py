@@ -15,12 +15,12 @@ from pathlib import Path
 
 import pytest
 
-from traitform_mcp import traits
-from traitform_mcp.agent_identity import RECORD_FIELDS as IDENTITY_FIELDS
-from traitform_mcp.workspace import BoundProject, workspace_from_environment
 from tests import _trait_fixtures as fx
 from tests._audit_fixtures import audit_rows
 from tests._server_calls import call_through_handshake
+from traitform_mcp import traits
+from traitform_mcp.agent_identity import RECORD_FIELDS as IDENTITY_FIELDS
+from traitform_mcp.workspace import BoundProject, workspace_from_environment
 
 
 def _report_call(detail: str) -> tuple[str, dict]:
@@ -179,7 +179,9 @@ def test_the_push_through_a_handshake_sends_the_identity_as_headers(
 
     (req,) = captured_requests
     assert json.loads(req.content)["project_id"] == bound.id
-    assert req.headers.get("Traitform-Agent-Client-Name") == "reviewing-harness"
+    assert (
+        req.headers.get("Traitform-Agent-Client-Name") == "reviewing-harness"
+    )
     assert req.headers.get("Traitform-Agent-Client-Version") == "1.2.3"
     assert req.headers.get("Traitform-Agent-Session").startswith("mcp_")
     assert req.headers.get("Traitform-Terminal-Session") is None

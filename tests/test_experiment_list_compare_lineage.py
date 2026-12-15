@@ -48,6 +48,7 @@ def _opened(
 
 
 def test_experiment_list_compare_lineage(tmp_path: Path) -> None:
+    from tests._verified_checkpoint_fixtures import log_epoch
     from traitform_mcp.experiments import (
         RUN_FILE,
         compare_experiments,
@@ -55,7 +56,6 @@ def test_experiment_list_compare_lineage(tmp_path: Path) -> None:
         read_run_record,
         run_rows,
     )
-    from tests._verified_checkpoint_fixtures import log_epoch
 
     e1 = _opened(
         tmp_path, "e1", "my_models:tv_resnet50_det", relaunched_from="e0"
@@ -91,12 +91,12 @@ def test_experiment_list_compare_lineage(tmp_path: Path) -> None:
 def test_a_completed_runs_lineage_names_the_checkpoint_its_final_status_names(
     tmp_path: Path,
 ) -> None:
+    from tests._verified_checkpoint_fixtures import finished_run
     from traitform_mcp.experiments import (
         RunCheckpoint,
         get_experiment_lineage,
         observe,
     )
-    from tests._verified_checkpoint_fixtures import finished_run
 
     checkpoint = observe(
         finished_run(tmp_path, experiment_id="exp-done")
@@ -115,8 +115,8 @@ def test_get_experiment_tool_pages_epoch_rows_bounded_by_n_epochs(
     The MCP tool accepts metrics_limit/metrics_offset under view='full', paging the epoch
     rows ``n_epochs`` counts.
     """
-    from traitform_mcp.tools.experiment_tools import get_experiment
     from tests._verified_checkpoint_fixtures import log_epoch
+    from traitform_mcp.tools.experiment_tools import get_experiment
 
     run_dir = _opened(tmp_path, "exp-paged")
     for epoch in range(5):
@@ -163,6 +163,7 @@ def test_compare_experiments_reports_the_last_row_and_rows_logged_after_the_end(
     Of two rows appended to a completed run, the one stamped now is counted after the end and
     the one stamped in 2000 is not, and the last row appended is the one reported.
     """
+    from tests._verified_checkpoint_fixtures import finished_run
     from traitform_mcp.audit import now
     from traitform_mcp.experiments import (
         METRICS_FILE,
@@ -170,7 +171,6 @@ def test_compare_experiments_reports_the_last_row_and_rows_logged_after_the_end(
         append_row,
         compare_experiments,
     )
-    from tests._verified_checkpoint_fixtures import finished_run
 
     run_dir = finished_run(tmp_path, experiment_id="exp-ended")
     append_row(
@@ -228,6 +228,7 @@ def test_compare_experiments_rows_after_end_compares_instants_across_offsets(
     """
     from datetime import UTC, timedelta, timezone
 
+    from tests._verified_checkpoint_fixtures import finished_run
     from traitform_mcp.experiments import (
         METRICS_FILE,
         MetricsRow,
@@ -235,7 +236,6 @@ def test_compare_experiments_rows_after_end_compares_instants_across_offsets(
         compare_experiments,
         observe,
     )
-    from tests._verified_checkpoint_fixtures import finished_run
 
     run_dir = finished_run(tmp_path, experiment_id="exp-instants")
     final = observe(run_dir).final

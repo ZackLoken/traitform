@@ -12,8 +12,11 @@ import math
 import numpy as np
 import pytest
 
-from traitform_mcp.pipelines.measurement import instance_geometries, mask_geometry
 from tests._training_values import MASK_BINARIZE
+from traitform_mcp.pipelines.measurement import (
+    instance_geometries,
+    mask_geometry,
+)
 
 # ── rectangle: every pixel quantity is exact ─────────────────────────────
 

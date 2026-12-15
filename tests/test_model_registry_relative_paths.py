@@ -39,8 +39,8 @@ def test_absent_registry_answers_empty_for_a_fresh_project(
 def test_archive_project_carries_a_registered_checkpoint_outside_models(
     tmp_path: Path,
 ) -> None:
-    from traitform_mcp.tools.project_tools import ZipBundle, archive_project
     from tests._web_fixtures import new_project
+    from traitform_mcp.tools.project_tools import ZipBundle, archive_project
 
     project = tmp_path / "proj"
     new_project(project)
@@ -104,7 +104,10 @@ def test_dataset_and_checkpoint_spellers_agree_on_the_same_geometry(
     A checkpoint and a dataset both under the project root are recorded relative by their own
     registries, and both on a separate tree are recorded absolute.
     """
-    from traitform_mcp.tools.project_tools import read_datasets, register_dataset
+    from traitform_mcp.tools.project_tools import (
+        read_datasets,
+        register_dataset,
+    )
 
     project = tmp_path / "proj"
     nested_dataset = project / "datasets" / "main"
@@ -226,9 +229,9 @@ def test_a_completed_runs_registry_entry_answers_its_checkpoint_resolved_absolut
     A run's final status stores its checkpoint relative to the project; the registry's
     listing of that run answers the path resolved absolute.
     """
-    from traitform_mcp.experiments import experiment_dir
     from tests._verified_checkpoint_fixtures import finished_run
     from tests._web_fixtures import new_project
+    from traitform_mcp.experiments import experiment_dir
 
     project = tmp_path / "proj"
     new_project(project)
@@ -270,7 +273,10 @@ def test_resolved_registry_path_refuses_a_traversal_in_either_grammar(
 def test_resolved_registry_path_admits_a_legitimate_relative_value(
     tmp_path: Path,
 ) -> None:
-    from traitform_mcp.registry_paths import resolved_registry_path, stored_path
+    from traitform_mcp.registry_paths import (
+        resolved_registry_path,
+        stored_path,
+    )
 
     target = (tmp_path / ".traitform" / "models" / "m.pt").resolve()
     result = resolved_registry_path(tmp_path, stored_path(target, tmp_path))
@@ -294,7 +300,10 @@ def test_resolved_registry_path_refuses_an_empty_value(tmp_path: Path) -> None:
 def test_resolved_registry_path_admits_a_non_empty_value(
     tmp_path: Path,
 ) -> None:
-    from traitform_mcp.registry_paths import resolved_registry_path, stored_path
+    from traitform_mcp.registry_paths import (
+        resolved_registry_path,
+        stored_path,
+    )
 
     target = (tmp_path / "m.pt").resolve()
     assert (
@@ -349,7 +358,10 @@ def test_checkpoint_registry_path_for_admits_an_existing_directory_root(
     ckpt = ckpt_dir / "m.pt"
     ckpt.write_bytes(b"weights")
 
-    assert checkpoint_registry_path_for(ckpt, tmp_path) == ".traitform/models/m.pt"
+    assert (
+        checkpoint_registry_path_for(ckpt, tmp_path)
+        == ".traitform/models/m.pt"
+    )
 
 
 def test_list_models_refuses_a_stored_entry_whose_path_climbs_out_of_the_project(

@@ -30,11 +30,11 @@ def test_a_successful_monitor_result_audits_nothing_and_carries_no_refusal_key(
     ``monitor_training`` leaves the log's line count as it found it, and neither its answer nor
     its row carries an ``error`` key.
     """
-    from traitform_mcp.tools.training_tools import monitor_training
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         opened_run,
     )
+    from traitform_mcp.tools.training_tools import monitor_training
 
     opened_run(
         tmp_path,
@@ -53,6 +53,10 @@ def test_a_successful_monitor_result_audits_nothing_and_carries_no_refusal_key(
 
 
 def test_read_only_doors_leave_no_line(tmp_path: Path) -> None:
+    from tests._verified_checkpoint_fixtures import (
+        detection_config,
+        opened_run,
+    )
     from traitform_mcp.tools.experiment_tools import (
         get_experiment,
         list_experiments,
@@ -63,10 +67,6 @@ def test_read_only_doors_leave_no_line(tmp_path: Path) -> None:
     from traitform_mcp.tools.training_tools import (
         inspect_compute_resources,
         monitor_training,
-    )
-    from tests._verified_checkpoint_fixtures import (
-        detection_config,
-        opened_run,
     )
 
     opened_run(
@@ -91,8 +91,8 @@ def test_read_only_doors_leave_no_line(tmp_path: Path) -> None:
 
 def _answered(argv: list[str], capsys: pytest.CaptureFixture[str]) -> None:
     """Run one console command and assert it printed an answer, never a refusal."""
-    from traitform_web.cli import main
     from tests.test_console_tools_through_the_server import read
+    from traitform_web.cli import main
 
     assert main(argv) == 0, argv
     answer = read(capsys.readouterr().out)
@@ -111,8 +111,8 @@ def test_the_console_tools_that_read_or_render_leave_no_line(
     comparison, a preflight, a triage and a plant-grouped draw stated without an output, each run
     as its command, print an answer that is no refusal and add no line.
     """
-    from traitform_mcp.cli import hyphenated
     from tests.test_console_tools_through_the_server import console_cases
+    from traitform_mcp.cli import hyphenated
 
     cases = [
         case
@@ -140,10 +140,10 @@ def test_the_shapefile_conversion_and_a_written_plant_draw_each_leave_one_line(
     through ``draw_splits``' own event, never a line beside it. The same two calls through an
     MCP client's handshake leave the same two lines, by no person.
     """
-    from traitform_mcp.agent_identity import RECORD_FIELDS
-    from traitform_mcp.identity import actor
     from tests._server_calls import results_through_handshake
     from tests.test_console_tools_through_the_server import BY, console_cases
+    from traitform_mcp.agent_identity import RECORD_FIELDS
+    from traitform_mcp.identity import actor
 
     cases = {
         case.tool.__name__: case
@@ -217,15 +217,15 @@ def test_ranking_a_review_queue_leaves_no_line(
     A successful ranking through a registered run answers a queue and leaves the project's log
     as it found it.
     """
-    from traitform_mcp.tools.feedback_tools import (
-        ReviewQueue,
-        prioritize_review_queue,
-    )
     from tests.test_feedback_tools import _bound_checkpoint, _stub_scorer
     from tests.test_selection_ground_truth_digests import (
         DATES,
         _dataset,
         _draw,
+    )
+    from traitform_mcp.tools.feedback_tools import (
+        ReviewQueue,
+        prioritize_review_queue,
     )
 
     root = tmp_path / "data"

@@ -88,13 +88,17 @@ def path_segment(name: str) -> str:
 
     Refuses otherwise (``traitform_store.ReadRefusedError`` naming ``name``).
     """
-    return traitform_store.validated(_SEGMENT, name, f"the path segment {name!r}")
+    return traitform_store.validated(
+        _SEGMENT, name, f"the path segment {name!r}"
+    )
 
 
 def project_dirs(workspace: Path) -> list[Path]:
     """Return every child directory of the workspace carrying a ``.traitform`` directory, by name."""
     return sorted(
-        p for p in workspace.iterdir() if p.is_dir() and (p / ".traitform").is_dir()
+        p
+        for p in workspace.iterdir()
+        if p.is_dir() and (p / ".traitform").is_dir()
     )
 
 

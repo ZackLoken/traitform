@@ -458,7 +458,9 @@ def proposal_pairs(
     from traitform_annotation.matching import pair_proposals
     from traitform_mcp.assessment import read_assessment
     from traitform_mcp.pipelines.schemas import COMPARABILITY_IOU
-    from traitform_mcp.pipelines.training.evaluation import comparability_criterion
+    from traitform_mcp.pipelines.training.evaluation import (
+        comparability_criterion,
+    )
 
     criterion = None
     if bucket.assessment_id is not None:
@@ -583,7 +585,9 @@ def save_label_document(
         read = txn.read_versioned(key, default=None)
         stored = document_at(key, read)
         if expect is not None and expect != read.version:
-            raise traitform_store.VersionConflictError(key, expect, read.version)
+            raise traitform_store.VersionConflictError(
+                key, expect, read.version
+            )
         annotations = stamped(
             contents, stored.annotations, author=author, now=stamp
         )

@@ -19,6 +19,9 @@ from typing import TYPE_CHECKING
 import pytest
 
 import traitform_store as ts
+from tests._audit_fixtures import audit_rows
+from tests._producer_fixtures import label_image, staged_box
+from tests.test_typed_store_records import STATES_NO_ID, _stating
 from traitform_annotation.flags import (
     REVIEW_FLAGS_STORE,
     FlagRequest,
@@ -42,9 +45,6 @@ from traitform_mcp.tools.ingest_tools import (
     export_labels,
     import_labels,
 )
-from tests._audit_fixtures import audit_rows
-from tests._producer_fixtures import label_image, staged_box
-from tests.test_typed_store_records import STATES_NO_ID, _stating
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -96,11 +96,11 @@ def _project(path: Path, photographs: Path, registry: dict = REGISTRY) -> Path:
     ``ingest_images``, the registry written by ``write_subject_registry`` and the dataset
     registered by ``register_dataset``. Returns the project root.
     """
+    from tests._producer_fixtures import register_dataset_at
+    from tests._web_fixtures import named_project
     from traitform_mcp.tools.annotation_tools import write_subject_registry
     from traitform_mcp.tools.ingest_tools import IngestManifest, ingest_images
     from traitform_mcp.traits import registered_crops
-    from tests._producer_fixtures import register_dataset_at
-    from tests._web_fixtures import named_project
 
     root = named_project(path, path.name).root
     ingested = ingest_images(root, source=str(photographs), actor=None)
@@ -489,11 +489,11 @@ def test_a_band_group_missing_a_band_refuses_the_import_with_its_sentence(
 
     The import answers the sentence the group's own resolution refuses with.
     """
-    from traitform_mcp.pipelines.image_utils import resolve_image_path
     from tests._producer_fixtures import (
         refusal_sentence,
         write_grouped_capture,
     )
+    from traitform_mcp.pipelines.image_utils import resolve_image_path
 
     root = _project(tmp_path / "first", _photographs(tmp_path / "raw"))
     manifest, bands = write_grouped_capture(
@@ -520,8 +520,8 @@ def test_a_capture_holding_two_images_of_one_stem_refuses_the_export_and_the_imp
 
     Each answers the sentence the capture's enumeration refuses with.
     """
-    from traitform_mcp.pipelines.image_utils import list_logical_images
     from tests._producer_fixtures import refusal_sentence, write_image
+    from traitform_mcp.pipelines.image_utils import list_logical_images
 
     first, container = exported
     write_image(image_dir(first, FIRST) / "boxes.jpg", (SIZE, SIZE))
@@ -550,9 +550,9 @@ def test_the_coco_door_decides_no_image_fact_of_its_own(
     """
     import json
 
+    from tests._training_values import RATIONALE, VERTEX_SPACING
     from traitform_mcp import dataset_layout
     from traitform_mcp.tools.ingest_tools import import_coco
-    from tests._training_values import RATIONALE, VERTEX_SPACING
 
     root = _project(tmp_path / "project", _photographs(tmp_path / "raw"))
     label_image(
@@ -625,8 +625,8 @@ def test_the_coco_door_and_the_label_import_leave_one_audit_shape(
     """
     import json
 
-    from traitform_mcp.tools.ingest_tools import import_coco
     from tests._training_values import RATIONALE, VERTEX_SPACING
+    from traitform_mcp.tools.ingest_tools import import_coco
 
     _first, container = exported
     second = _project(tmp_path / "second", tmp_path / "raw")

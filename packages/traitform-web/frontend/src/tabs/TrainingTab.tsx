@@ -215,7 +215,9 @@ function RunItem({
             </span>
             {run.best && <span className="tabular-nums">{bestLine(run)}</span>}
           </div>
-          {run.status_error && <div className="text-[12px] traitform-problem">{run.status_error}</div>}
+          {run.status_error && (
+            <div className="text-[12px] traitform-problem">{run.status_error}</div>
+          )}
         </button>
         <div
           role="group"
@@ -572,7 +574,9 @@ export function TrainingTab() {
           <button
             type="button"
             aria-expanded={pickerOpen}
-            className={pickerOpen ? "traitform-btn text-[13px]" : "traitform-btn-primary text-[13px]"}
+            className={
+              pickerOpen ? "traitform-btn text-[13px]" : "traitform-btn-primary text-[13px]"
+            }
             onClick={() => setPickerOpen((open) => !open)}
           >
             Start a run

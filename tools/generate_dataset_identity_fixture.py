@@ -63,13 +63,13 @@ def _damaged_mappings(project: Path, root: Path) -> None:
     it (fault injection, through the store's own writer).
     """
     import traitform_store
+    from tests._mapping_fixtures import register_plant_registry_for
+    from tests._record_damage_fixtures import damage_record
     from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         plant_mapping_key,
         plant_registry_key,
     )
     from traitform_mcp.tools.phenology_tools import build_plant_mapping
-    from tests._mapping_fixtures import register_plant_registry_for
-    from tests._record_damage_fixtures import damage_record
 
     north = register_plant_registry_for(
         project, [project / "valley_plants.csv"], name="north"
@@ -92,11 +92,6 @@ def _damaged_mappings(project: Path, root: Path) -> None:
 
 def produce() -> dict[str, JsonValue]:
     """Lay the scene down in a scratch session; return what the identity routes answered."""
-    from traitform_mcp.dataset_layout import (
-        dataset_identity_path,
-        image_dir,
-        read_dataset_identity,
-    )
     from tests._audit_fixtures import refuse_audit_appends
     from tests._mapping_fixtures import COUNT_CROP, CROP, map_captures
     from tests._producer_fixtures import (
@@ -107,6 +102,11 @@ def produce() -> dict[str, JsonValue]:
     from tests._web_fixtures import named_project
     from tests.test_a_refused_record_reads_as_its_readers_sentence import (
         _rewritten,
+    )
+    from traitform_mcp.dataset_layout import (
+        dataset_identity_path,
+        image_dir,
+        read_dataset_identity,
     )
 
     with scratch_session() as (workspace, client):

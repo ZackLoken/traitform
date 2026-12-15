@@ -49,7 +49,9 @@ export function ValueButtons({
               title={value === null ? `No ${attribute} value` : value}
               onClick={() => onChoose(value)}
               className={`flex h-6 items-center gap-1.5 rounded-[4px] px-2 font-semibold ${
-                pressed ? "bg-traitform-accent text-white" : "text-traitform-muted hover:text-traitform-fg"
+                pressed
+                  ? "bg-traitform-accent text-white"
+                  : "text-traitform-muted hover:text-traitform-fg"
               }`}
             >
               <span

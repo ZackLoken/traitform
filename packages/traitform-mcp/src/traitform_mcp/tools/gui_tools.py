@@ -98,7 +98,10 @@ def focus_human_attention(
     from traitform_annotation.json_io import annotations_hold_subject
     from traitform_mcp.buckets import read_bucket
     from traitform_mcp.dataset_layout import image_dir, label_key
-    from traitform_mcp.pipelines.image_utils import logical_images_by_name, stem_of
+    from traitform_mcp.pipelines.image_utils import (
+        logical_images_by_name,
+        stem_of,
+    )
     from traitform_mcp.registry_paths import located
     from traitform_mcp.web_client import AnnotateFocus, post_panel_event
 

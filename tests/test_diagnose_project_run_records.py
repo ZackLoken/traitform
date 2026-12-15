@@ -15,9 +15,6 @@ import pytest
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from traitform_mcp import experiments
-from traitform_mcp.experiments import METRICS_FILE, RUN_FILE
-from traitform_store import ReadRefusedError, encode_record
 from tests._verified_checkpoint_fixtures import (
     detection_config,
     finished_run,
@@ -25,6 +22,9 @@ from tests._verified_checkpoint_fixtures import (
 )
 from tests._web_fixtures import new_project
 from tests.test_diagnose_project_selections import _findings
+from traitform_mcp import experiments
+from traitform_mcp.experiments import METRICS_FILE, RUN_FILE
+from traitform_store import ReadRefusedError, encode_record
 
 REGISTRY_INDEX_FINDING = "model registry index will not"
 """What the doctor's finding says when the registry's foreign index will not read."""

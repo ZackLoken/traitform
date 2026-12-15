@@ -16,13 +16,16 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from traitform_mcp.dataset_layout import image_dir
-from traitform_mcp.delivery import DeliveryRefusedError, record_acknowledgment
 from tests import _trait_fixtures as fx, csv_rows
 from tests._chain_fixtures import detected, detection_pass, digest_of
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.delivery import DeliveryRefusedError, record_acknowledgment
 
 if TYPE_CHECKING:
-    from traitform_mcp.delivery import PerImageCountsDelivered, PerPlantDelivered
+    from traitform_mcp.delivery import (
+        PerImageCountsDelivered,
+        PerPlantDelivered,
+    )
     from traitform_mcp.pipelines.inference.passes import DetectionPass
 
 SCOPE = {"subject": fx.COUNT_SUBJECT}
@@ -115,8 +118,8 @@ def test_an_unassessed_bucket_refuses_with_no_acknowledgment_and_writes_nothing(
 def test_an_acknowledged_delivery_ships_stamped_unvalidated_with_the_act_on_its_record(
     tmp_path: Path,
 ) -> None:
-    from traitform_mcp.delivery import read_delivery_events
     from tests._chain_fixtures import acknowledged, predicted
+    from traitform_mcp.delivery import read_delivery_events
 
     bucket = _bucket(
         tmp_path, [predicted(_image(tmp_path, "a"), [fx.COUNT_SUBJECT])]
@@ -184,11 +187,11 @@ def test_an_acknowledgment_binds_the_rows_and_refuses_once_a_document_changes(
     result, writes no CSV, and the log holds the one acknowledgment line.
     """
     import traitform_store
-    from traitform_annotation import json_io
-    from traitform_mcp.buckets import read_bucket
     from tests._audit_fixtures import audit_rows
     from tests._chain_fixtures import predicted
     from tests._record_damage_fixtures import damage_record
+    from traitform_annotation import json_io
+    from traitform_mcp.buckets import read_bucket
 
     bucket = _bucket(
         tmp_path, [predicted(_image(tmp_path, "a"), [fx.COUNT_SUBJECT] * 6)]
@@ -237,8 +240,8 @@ def test_an_mcp_door_executes_a_recorded_acknowledgment_and_never_originates_one
     """
     import inspect
 
-    from traitform_mcp.tools.inference_tools import deliver_per_image_counts
     from tests._chain_fixtures import predicted
+    from traitform_mcp.tools.inference_tools import deliver_per_image_counts
 
     assert not {"acknowledged_by", "reason", "acknowledgment"} & set(
         inspect.signature(deliver_per_image_counts).parameters
@@ -284,8 +287,8 @@ def test_an_mcp_door_executes_a_recorded_acknowledgment_and_never_originates_one
 def test_a_validated_delivery_carries_no_acknowledgment(
     tmp_path: Path,
 ) -> None:
-    from traitform_mcp.delivery import read_delivery_events
     from tests._chain_fixtures import run_the_chain
+    from traitform_mcp.delivery import read_delivery_events
 
     chain = run_the_chain(tmp_path, experiment_id="exp-ack")
     assert chain.root == tmp_path / "ds"
@@ -304,9 +307,9 @@ def test_a_delivery_whose_assessment_will_not_read_refuses_acknowledgeably_then_
     The refusal is acknowledgeable; under an acknowledgment of its result the delivery ships
     acknowledged, the bucket's unvalidated finding on its event naming the file.
     """
+    from tests._chain_fixtures import run_the_chain
     from traitform_mcp.assessment import ASSESSMENT_FILE, assessment_dir
     from traitform_mcp.delivery import read_delivery_events
-    from tests._chain_fixtures import run_the_chain
 
     chain = run_the_chain(tmp_path, experiment_id="exp-unread-assessment")
     record = (
@@ -337,8 +340,8 @@ def test_the_delivery_skill_documents_the_per_image_csv_the_door_writes(
     tmp_path: Path,
 ) -> None:
     """The delivery skill's Per-Image CSV Schema table is the schema the door actually writes."""
-    from traitform_mcp.knowledge import document_path
     from tests._chain_fixtures import predicted
+    from traitform_mcp.knowledge import document_path
 
     bucket = _bucket(
         tmp_path, [predicted(_image(tmp_path, "a"), [fx.COUNT_SUBJECT])]
@@ -421,7 +424,9 @@ def test_a_non_finite_score_refuses_the_publication_so_no_average_ever_reads_it(
             ],
         )
 
-    assert not traitform_store.exists(bucket_key(tmp_path / "ds", "m/2026-01-01"))
+    assert not traitform_store.exists(
+        bucket_key(tmp_path / "ds", "m/2026-01-01")
+    )
 
 
 def test_a_delivery_over_no_bucket_refuses_and_carries_no_result_to_acknowledge(
@@ -452,9 +457,6 @@ def test_a_per_plant_count_over_a_bucket_counting_another_subject_refuses(
     A bucket of another subject refuses and writes no CSV, and one of the measured subject
     ships unvalidated.
     """
-    from traitform_mcp.buckets import read_bucket
-    from traitform_mcp.operationalization import OperationalizationRefusedError
-    from traitform_mcp.traits import PER_PLANT_COUNT_AGGREGATE
     from tests._chain_fixtures import (
         deliver_acknowledged,
         predicted,
@@ -467,6 +469,9 @@ def test_a_per_plant_count_over_a_bucket_counting_another_subject_refuses(
         map_plants,
         plant_positions,
     )
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.operationalization import OperationalizationRefusedError
+    from traitform_mcp.traits import PER_PLANT_COUNT_AGGREGATE
 
     fx.seed_confirmed_aggregate(tmp_path, "stem_count", value_keys=["count"])
     write_geo_image(

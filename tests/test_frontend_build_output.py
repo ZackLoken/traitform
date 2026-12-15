@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from traitform_web.app import ASSETS_DIR, STATIC_DIR
 from tests import FRONTEND, REPO_ROOT, VITE_CONFIG, printed_json
+from traitform_web.app import ASSETS_DIR, STATIC_DIR
 
 
 @pytest.fixture(scope="module")
@@ -40,7 +40,8 @@ def test_the_build_writes_the_bundles_build_record(vite_config: dict) -> None:
 
 
 @pytest.mark.parametrize(
-    "ignore_file", [".gitignore", "packages/traitform-web/Dockerfile.dockerignore"]
+    "ignore_file",
+    [".gitignore", "packages/traitform-web/Dockerfile.dockerignore"],
 )
 def test_the_ignore_file_names_the_build_output(ignore_file: str) -> None:
     """The ignore file holds ``STATIC_DIR``, relative to the repository, as one directory entry."""

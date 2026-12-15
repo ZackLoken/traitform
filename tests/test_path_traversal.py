@@ -60,9 +60,9 @@ def test_annotate_labels_route_blocks_outside_allowed_root(
     pytest.importorskip("fastapi")
     from fastapi import HTTPException
 
+    from tests._producer_fixtures import write_image
     from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
     from traitform_web.routes.annotate import load_labels
-    from tests._producer_fixtures import write_image
 
     img = write_image(image_dir(tmp_path, UNDATED_BUCKET) / "ok.jpg", (8, 8))
     outside = write_image(
@@ -87,8 +87,8 @@ def test_images_route_blocks_outside_allowed_root(
     pytest.importorskip("fastapi")
     from fastapi import HTTPException
 
-    from traitform_web.routes.images import get_bands
     from tests._producer_fixtures import write_image
+    from traitform_web.routes.images import get_bands
 
     img = write_image(tmp_path / "ok.jpg", (8, 8))
     outside = write_image(

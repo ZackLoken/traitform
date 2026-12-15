@@ -16,7 +16,12 @@ export const LEVELS: Record<
   { word: string; tone: string; mark: string; live: Politeness }
 > = {
   error: { word: "Error", tone: "traitform-problem", mark: "bg-traitform-fp", live: "assertive" },
-  warning: { word: "Warning", tone: "text-traitform-warn", mark: "bg-traitform-warn", live: "polite" },
+  warning: {
+    word: "Warning",
+    tone: "text-traitform-warn",
+    mark: "bg-traitform-warn",
+    live: "polite",
+  },
   info: { word: "Information", tone: "text-traitform-fg", mark: "bg-traitform-fn", live: "polite" },
 };
 

@@ -10,7 +10,10 @@ from __future__ import annotations
 import math
 
 from traitform_annotation.grid import Cell, column_label
-from traitform_mcp.pipelines.display_bounds import VIZ_ARTIFACT_MAX_EDGE, within_cap
+from traitform_mcp.pipelines.display_bounds import (
+    VIZ_ARTIFACT_MAX_EDGE,
+    within_cap,
+)
 
 POINTING_LEGIBLE_EDGE = 46
 """Smallest rendered cell edge, in artifact pixels, at which the overlay's cell labels read

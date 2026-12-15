@@ -9,6 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from tests._producer_fixtures import one_labeled_capture
 from traitform_mcp.dataset_layout import image_dir
 from traitform_mcp.tools.project_tools import (
     TreeBundle,
@@ -16,7 +17,6 @@ from traitform_mcp.tools.project_tools import (
     archive_project,
     import_project,
 )
-from tests._producer_fixtures import one_labeled_capture
 
 if TYPE_CHECKING:
     import pytest
@@ -113,12 +113,12 @@ def test_directory_bundle_round_trip_yields_the_same_records_as_the_zip_round_tr
 
     The recovered project includes its band-group manifest and its multi-band-file capture.
     """
+    from tests._web_fixtures import INVARIANCES
     from traitform_mcp.tools.project_tools import (
         initialize_project,
         inspect_project,
         register_dataset,
     )
-    from tests._web_fixtures import INVARIANCES
 
     src = tmp_path / "src_project"
     initialize_project(
@@ -189,13 +189,13 @@ def _populate_project(src: Path) -> tuple[Path, Path]:
     """
     from PIL import Image
 
-    from traitform_annotation.state import Annotation, BBox
     from tests._producer_fixtures import (
         label_image,
         registry_of,
         registry_over,
         write_image,
     )
+    from traitform_annotation.state import Annotation, BBox
 
     date = "2026-03-04"
     images = image_dir(src, date)

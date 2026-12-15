@@ -21,8 +21,6 @@ if TYPE_CHECKING:
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from traitform_mcp.pipelines.execution import Stated  # noqa: E402
-from traitform_mcp.pipelines.model_build import METRICS_KEY, STATE_DICT_KEY  # noqa: E402
 from tests._training_values import (  # noqa: E402
     COMBINED_SCORER,
     DISPERSION_QUANTILE,
@@ -35,6 +33,8 @@ from tests._verified_checkpoint_fixtures import (  # noqa: E402
     registered_checkpoint,
     secondary_checkpoint,
 )
+from traitform_mcp.pipelines.execution import Stated  # noqa: E402
+from traitform_mcp.pipelines.model_build import METRICS_KEY, STATE_DICT_KEY  # noqa: E402
 
 
 def _images(tmp_path: Path) -> Path:
@@ -43,9 +43,9 @@ def _images(tmp_path: Path) -> Path:
     ``tmp_path`` is registered in itself at :data:`~tests._mapping_fixtures.CROP` when it carries
     no identity. The return is the capture directory.
     """
-    from traitform_mcp.dataset_layout import image_dir
     from tests._mapping_fixtures import CROP
     from tests._producer_fixtures import dataset_registered, write_image
+    from traitform_mcp.dataset_layout import image_dir
 
     images_dir = image_dir(tmp_path, "2026-01-01")
     write_image(images_dir / "img0.png", (100, 100), (100, 100, 100))
@@ -72,8 +72,8 @@ def _infer(tmp_path: Path, ckpt: str, bucket: str = "preds") -> dict:
 
     The call names ``bucket`` as its bucket and ``tmp_path`` as its project.
     """
-    from traitform_mcp.tools.inference_tools import run_inference
     from tests._verified_checkpoint_fixtures import SAMPLE_CONF
+    from traitform_mcp.tools.inference_tools import run_inference
 
     images_dir = _images(tmp_path)
     return run_inference(
@@ -114,8 +114,8 @@ def test_evaluate_model_refuses_an_unregistered_checkpoint_by_bare_path(
     ckpt = secondary_checkpoint(tmp_path)
     images_dir = _images(tmp_path)
 
-    from traitform_mcp.tools.training_tools import evaluate_model
     from tests._training_values import IOU_THRESHOLD
+    from traitform_mcp.tools.training_tools import evaluate_model
 
     r = evaluate_model(
         tmp_path,
@@ -134,9 +134,9 @@ def test_assess_checkpoint_refuses_an_unregistered_checkpoint(
 
     The refusal names ``register_model``, and no assessment directory is opened.
     """
-    from traitform_mcp.tools.calibration_tools import assess_checkpoint
     from tests import _trait_fixtures as fx
     from tests.test_physical_scale_assessment import _reference
+    from traitform_mcp.tools.calibration_tools import assess_checkpoint
 
     fx.seed_confirmed_count(tmp_path)
     selection_dir, _csv_path = _reference(tmp_path)
@@ -162,10 +162,10 @@ def test_web_inference_worker_refuses_an_unregistered_checkpoint(
     tmp_path: Path,
 ) -> None:
     pytest.importorskip("fastapi")
-    from traitform_mcp.pipelines.execution import Stated
-    from traitform_web.routes.inference import _worker
     from tests._verified_checkpoint_fixtures import SAMPLE_DETECTOR_PASS
     from tests._web_fixtures import inference_job
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_web.routes.inference import _worker
 
     ckpt = secondary_checkpoint(tmp_path)
     images_dir = _images(tmp_path)
@@ -628,13 +628,13 @@ def test_ctx_save_checkpoint_admits_a_state_naming_no_reserved_key(
     tmp_path: Path,
 ) -> None:
     """``ctx.save_checkpoint`` writes an ordinary bespoke state naming no reserved key."""
-    from traitform_mcp.experiments import observe
-    from traitform_mcp.pipelines.training.envelope import TrainContext
-    from traitform_mcp.pipelines.training.run_registry import observed_run
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         opened_run,
     )
+    from traitform_mcp.experiments import observe
+    from traitform_mcp.pipelines.training.envelope import TrainContext
+    from traitform_mcp.pipelines.training.run_registry import observed_run
 
     run = observed_run(
         observe(

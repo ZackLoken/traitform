@@ -12,13 +12,13 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
-from traitform_mcp.experiments import TENSORBOARD_DIR
-from traitform_mcp.pipelines.training.generic_trainer import train
 from tests.tiny_trainer_fixtures import (
     classifier_config,
     run_context,
     separable_classifier_data,
 )
+from traitform_mcp.experiments import TENSORBOARD_DIR
+from traitform_mcp.pipelines.training.generic_trainer import train
 
 
 def _scalar_steps(log_dir: Path, tag: str) -> list[int]:
@@ -53,14 +53,14 @@ def test_classification_training_writes_train_and_val_scalars_every_epoch(
 def test_hpo_trial_body_writes_train_and_val_loss_every_epoch(
     tmp_path: Path,
 ) -> None:
-    from traitform_annotation.state import Annotation, BBox
-    from traitform_mcp.dataset_layout import image_dir
-    from traitform_mcp.experiments import board_of, run_dirs
-    from traitform_mcp.tools.training_tools import _run_hpo_trial
     from tests._chain_fixtures import BUILT_DETECTOR, training_config
     from tests._producer_fixtures import seed_labeled_images
     from tests._training_values import drawn_split, schedule, stage
     from tests._verified_checkpoint_fixtures import opened_sweep
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.dataset_layout import image_dir
+    from traitform_mcp.experiments import board_of, run_dirs
+    from traitform_mcp.tools.training_tools import _run_hpo_trial
 
     images_dir = seed_labeled_images(
         image_dir(tmp_path / "ds", "train"),

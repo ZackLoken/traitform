@@ -87,7 +87,9 @@ def test_view_gui_state_refuses_a_snapshot_that_does_not_decode(
     from traitform_mcp.tools.project_tools import view_gui_state
     from traitform_mcp.web_client import gui_snapshot_key
 
-    traitform_store.replace(gui_snapshot_key(project), {"active_tab": "annotate"})
+    traitform_store.replace(
+        gui_snapshot_key(project), {"active_tab": "annotate"}
+    )
 
     with pytest.raises(traitform_store.ReadRefusedError):
         view_gui_state(project)

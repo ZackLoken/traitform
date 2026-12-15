@@ -15,10 +15,10 @@ from typing import TYPE_CHECKING
 import pytest
 from pathspec import GitIgnoreSpec
 
+from tests import REPO_ROOT
 from traitform_mcp.knowledge import read_document
 from traitform_mcp.knowledge.harness_files import CONTRACT
 from traitform_web import terminal as pty_host
-from tests import REPO_ROOT
 
 if TYPE_CHECKING:
     from traitform_web.state import OpenProject

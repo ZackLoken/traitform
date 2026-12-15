@@ -90,9 +90,9 @@ def test_each_scopes_derived_pass_agrees_with_the_bias_equivalence_over_its_curv
     The equivalence runs at the trait's own tolerance fraction, the scope's typical count and
     the assessment's stated ``equivalence_z``, for the pooled holdout and every class.
     """
+    from tests import _trait_fixtures as fx
     from traitform_mcp.assessment import read_assessment
     from traitform_mcp.operationalization import latest_confirmed
-    from tests import _trait_fixtures as fx
 
     count = read_assessment(*unmet).criterion.count
     assert count is not None
@@ -137,6 +137,14 @@ def test_a_regression_assessment_records_its_scalar_evidence_alone_and_pairs_by_
     """
     import json
 
+    from tests import _trait_fixtures as fx
+    from tests._mapping_fixtures import CROP
+    from tests._producer_fixtures import register_dataset_at
+    from tests._verified_checkpoint_fixtures import worker_run
+    from tests.tiny_trainer_fixtures import (
+        regressor_config,
+        write_regression_dataset,
+    )
     from traitform_annotation.state import Annotation, BBox
     from traitform_mcp.assessment import (
         ASSESSMENT_FILE,
@@ -151,14 +159,6 @@ def test_a_regression_assessment_records_its_scalar_evidence_alone_and_pairs_by_
     from traitform_mcp.tools.data_tools import draw_splits
     from traitform_mcp.tools.inference_tools import run_inference
     from traitform_mcp.traits import PER_PLANT_REGRESSION_AGGREGATE
-    from tests import _trait_fixtures as fx
-    from tests._mapping_fixtures import CROP
-    from tests._producer_fixtures import register_dataset_at
-    from tests._verified_checkpoint_fixtures import worker_run
-    from tests.tiny_trainer_fixtures import (
-        regressor_config,
-        write_regression_dataset,
-    )
 
     fx.seed_delivery_traits(tmp_path)
     revision = fx.seed_confirmed_aggregate(
@@ -264,10 +264,10 @@ def test_a_state_crossing_assessment_refuses_below_the_floor_and_records_both_cr
     side; over a holdout at least at the floor it records the count and the classifier
     criterion.
     """
+    from tests._chain_fixtures import SUBJECT, attributed_series
     from traitform_mcp.assessment import read_assessment
     from traitform_mcp.tools.calibration_tools import assess_checkpoint
     from traitform_mcp.tools.data_tools import draw_splits
-    from tests._chain_fixtures import SUBJECT, attributed_series
 
     series = attributed_series(
         tmp_path,

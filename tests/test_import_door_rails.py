@@ -12,6 +12,9 @@ from typing import TYPE_CHECKING
 import pytest
 
 import traitform_store as ts
+from tests._chain_fixtures import BUILT_DETECTOR
+from tests._producer_fixtures import one_labeled_capture, register_dataset_at
+from tests._training_values import drawn_split
 from traitform_mcp.dataset_layout import image_dir
 from traitform_mcp.tools.project_tools import (
     ZipBundle,
@@ -20,9 +23,6 @@ from traitform_mcp.tools.project_tools import (
 )
 from traitform_mcp.web_client import gui_snapshot_key
 from traitform_store import DATABASE_LOG, lock_file_for
-from tests._chain_fixtures import BUILT_DETECTOR
-from tests._producer_fixtures import one_labeled_capture, register_dataset_at
-from tests._training_values import drawn_split
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -102,7 +102,9 @@ def test_import_refuses_a_member_named_as_a_database_sidecar(
 
 
 def test_import_refuses_a_member_named_store_db_lock(tmp_path: Path) -> None:
-    zip_path = _hand_zip(tmp_path / "bundle.zip", {".traitform/store.db.lock": b""})
+    zip_path = _hand_zip(
+        tmp_path / "bundle.zip", {".traitform/store.db.lock": b""}
+    )
     dest = tmp_path / "dest"
 
     result = import_project(str(zip_path), str(dest))
@@ -205,7 +207,9 @@ def test_the_database_the_archive_copies_is_already_in_wal(
         root, ZipBundle(output_path=str(zip_path))
     )
     with zipfile.ZipFile(str(zip_path)) as zf:
-        extracted = Path(zf.extract(".traitform/store.db", tmp_path / "member"))
+        extracted = Path(
+            zf.extract(".traitform/store.db", tmp_path / "member")
+        )
 
     assert _journal_mode(extracted) == "wal"
 
@@ -299,7 +303,10 @@ def test_dataset_registry_travels_with_nothing_rewritten(
     tmp_path: Path,
 ) -> None:
     """The project's own dataset entry resolves to the import destination after an import."""
-    from traitform_mcp.tools.project_tools import dataset_entry_path, read_datasets
+    from traitform_mcp.tools.project_tools import (
+        dataset_entry_path,
+        read_datasets,
+    )
 
     root = one_labeled_capture(tmp_path / "source")
     register_dataset_at(root, root, crop="currant")
@@ -342,12 +349,12 @@ def _annotated_dataset(root: Path, n: int) -> None:
 
     Each image holds one bright ``bud`` box that its label document names.
     """
-    from traitform_annotation.state import Annotation, BBox
     from tests._producer_fixtures import (
         labeled_frame,
         registry_of,
         registry_over,
     )
+    from traitform_annotation.state import Annotation, BBox
 
     images_dir = image_dir(root, "2026-03-04")
     for i in range(n):
@@ -417,6 +424,8 @@ def test_the_full_round_trip_reads_back_at_once_with_no_hand_adoption(
     directory through the launcher's own producer and writer, and trains nothing.
     """
     import traitform_mcp.tools.training_tools as tt
+    from tests._trait_fixtures import COUNT_TRAIT, seed_confirmed_count
+    from tests._web_fixtures import INVARIANCES
     from traitform_mcp import experiments
     from traitform_mcp.pipelines.data.selection import read_selection
     from traitform_mcp.tools.data_tools import draw_splits
@@ -426,8 +435,6 @@ def test_the_full_round_trip_reads_back_at_once_with_no_hand_adoption(
         read_datasets,
     )
     from traitform_mcp.traits import read_trait
-    from tests._trait_fixtures import COUNT_TRAIT, seed_confirmed_count
-    from tests._web_fixtures import INVARIANCES
 
     root = tmp_path / "source"
     _annotated_dataset(root, 4)

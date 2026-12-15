@@ -15,6 +15,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 import traitform_store
+from tests import _trait_fixtures as fx
+from tests._audit_fixtures import audit_rows, refuse_audit_appends
+from tests._mapping_fixtures import CROP
+from tests._producer_fixtures import register_dataset_at
+from tests._web_fixtures import BROWSER, acknowledged_post, open_new_project
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir, image_root
 from traitform_mcp.delivery import DeliveryRefusal
 from traitform_mcp.operationalization import OperationalizationRefusal
@@ -30,17 +35,12 @@ from traitform_web.routes.results import (
     CountExport,
     SavedExport,
 )
-from tests import _trait_fixtures as fx
-from tests._audit_fixtures import audit_rows, refuse_audit_appends
-from tests._mapping_fixtures import CROP
-from tests._producer_fixtures import register_dataset_at
-from tests._web_fixtures import BROWSER, acknowledged_post, open_new_project
 
 if TYPE_CHECKING:
     from starlette.testclient import httpx
 
-    from traitform_mcp.buckets import Bucket
     from tests._chain_fixtures import Series
+    from traitform_mcp.buckets import Bucket
 
 
 def _rows(text: str) -> list[dict]:
@@ -90,8 +90,8 @@ def test_list_traits_names_a_record_that_will_not_decode_by_the_stores_sentence(
     The trait's record its proposal and confirmation wrote is damaged past its writer with bytes
     that are not JSON; it is listed under ``unreadable`` with an ``unreadable`` reason.
     """
-    from traitform_mcp import traits
     from tests._record_damage_fixtures import UNDECODABLE, damage_record
+    from traitform_mcp import traits
 
     damage_record(traits.trait_key(opened_project, "bud_opening"), UNDECODABLE)
 
@@ -227,7 +227,9 @@ def test_no_door_takes_a_switch_computing_milestones_over_incomplete_dates(
     The route answers 422 naming the key, the tool raises TypeError naming it, and the tool's
     output CSV is not written.
     """
-    from traitform_mcp.tools.phenology_tools import deliver_phenology_milestones
+    from traitform_mcp.tools.phenology_tools import (
+        deliver_phenology_milestones,
+    )
 
     switched = _series(tmp_path, fractions=(0.0, 1.0)).body(
         require_all_dates_complete=False
@@ -713,8 +715,8 @@ def test_an_assessed_count_bucket_delivers_validated_and_discards_an_acknowledgm
     project is refused before any bucket is read.
     """
     pytest.importorskip("torch")
-    from traitform_mcp.buckets import read_bucket
     from tests._chain_fixtures import run_the_chain
+    from traitform_mcp.buckets import read_bucket
 
     chain = run_the_chain(tmp_path, experiment_id="exp-web-count")
     open_new_project(tmp_path)
@@ -1111,8 +1113,8 @@ def test_registered_models_answers_a_resolved_absolute_checkpoint_path(
     over this route.
     """
     pytest.importorskip("torch")
-    from traitform_mcp.model_registry import ModelRegistry
     from tests._verified_checkpoint_fixtures import produced_checkpoint
+    from traitform_mcp.model_registry import ModelRegistry
 
     ckpt_dir = opened_project / ".traitform" / "models"
     ckpt_dir.mkdir(parents=True, exist_ok=True)
@@ -1155,9 +1157,9 @@ def test_loading_a_plant_mapping_whose_record_will_not_decode_answers_the_reader
     The detail is the text ``load_mapping`` raises as ``ReadRefusedError``, the mapping's place
     before the store's decode sentence.
     """
-    from traitform_mcp.pipelines.postprocessing import plant_mapping
     from tests._mapping_fixtures import map_captures
     from tests._record_damage_fixtures import UNDECODABLE, damage_record
+    from traitform_mcp.pipelines.postprocessing import plant_mapping
 
     map_captures(
         opened_project, opened_project / "ds", ["2026-02-11"], name="valley"
@@ -1189,10 +1191,10 @@ def test_loading_a_mapping_whose_receipt_log_is_in_a_database_that_will_not_open
     from the mapping record's; the detail is the text ``load_mapping`` raises as
     ``ReadRefusedError`` naming the store's sentence.
     """
-    from traitform_mcp.audit import audit_log_key
-    from traitform_mcp.pipelines.postprocessing import plant_mapping
     from tests._mapping_fixtures import map_captures
     from tests._record_damage_fixtures import unopenable_database
+    from traitform_mcp.audit import audit_log_key
+    from traitform_mcp.pipelines.postprocessing import plant_mapping
 
     map_captures(
         opened_project, opened_project / "ds", ["2026-02-11"], name="valley"
@@ -1260,11 +1262,11 @@ def test_inference_launch_missing_checkpoint(
 
     The answer is the sentence the registry's read refuses the missing file with.
     """
+    from tests._producer_fixtures import write_image
     from traitform_mcp.model_registry import (
         CheckpointNotFoundError,
         registered_bytes,
     )
-    from tests._producer_fixtures import write_image
 
     write_image(image_dir(opened_project, "2026-02-11") / "a.jpg")
     register_dataset_at(opened_project, opened_project, crop=CROP)
@@ -1299,11 +1301,11 @@ def test_a_launched_inference_job_is_canceled_by_its_id_naming_the_person(
 
     from PIL import Image
 
+    from tests._image_fixtures import capture_exif
+    from tests._verified_checkpoint_fixtures import produced_checkpoint
     from traitform_mcp.model_registry import ModelRegistry
     from traitform_mcp.tools.ingest_tools import IngestManifest, ingest_images
     from traitform_web.routes import inference as inference_routes
-    from tests._image_fixtures import capture_exif
-    from tests._verified_checkpoint_fixtures import produced_checkpoint
 
     source = opened_project / "raw"
     source.mkdir()
@@ -1373,9 +1375,9 @@ def test_inference_list_row_and_stream_frame_are_one_projection(
     opened_project: Path,
 ) -> None:
     """The inference list row and the stream's final frame carry one record of the job."""
+    from tests._web_fixtures import inference_job
     from traitform_web.jobstore import Completed
     from traitform_web.routes import inference as inference_routes
-    from tests._web_fixtures import inference_job
 
     job = inference_job(
         image_dir(opened_project / "ds", "2026-01-01"),
@@ -1416,8 +1418,8 @@ def test_inference_stream_to_a_missing_job_sends_a_typed_terminal_frame(
 
 def test_inference_by_id_job_route_is_retired(client: TestClient) -> None:
     """A GET of one inference job by id answers 404, even for a registered job."""
-    from traitform_web.routes import inference as inference_routes
     from tests._web_fixtures import inference_job
+    from traitform_web.routes import inference as inference_routes
 
     job = inference_job(
         image_dir("ds", "2026-01-01"), "", job_id="inf-retired-test"

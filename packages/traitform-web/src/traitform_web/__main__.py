@@ -11,7 +11,11 @@ import os
 
 import uvicorn
 
-from traitform_mcp.web_client import LOOPBACK_HOST, free_port, record_backend_port
+from traitform_mcp.web_client import (
+    LOOPBACK_HOST,
+    free_port,
+    record_backend_port,
+)
 from traitform_store import bind
 
 DEFAULT_PORT = 8765

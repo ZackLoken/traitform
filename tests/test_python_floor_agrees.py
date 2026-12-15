@@ -7,7 +7,12 @@ import tomllib
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-PACKAGES = ("traitform-store", "traitform-annotation", "traitform-mcp", "traitform-web")
+PACKAGES = (
+    "traitform-store",
+    "traitform-annotation",
+    "traitform-mcp",
+    "traitform-web",
+)
 
 
 def floor_of(package: str) -> str:

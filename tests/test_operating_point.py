@@ -21,12 +21,6 @@ torch = pytest.importorskip(
     "torch"
 )  # evaluation.py imports torch at module load
 
-from traitform_mcp.pipelines.training.evaluation import (  # noqa: E402
-    derive_operating_point_curve,
-    gt_class_avg_size,
-    pick_count_unbiased,
-    pick_f1_max,
-)
 from tests._dense_op_fixtures import (  # noqa: E402
     ann as _ann,  # noqa: E402
     dense_records,
@@ -34,6 +28,12 @@ from tests._dense_op_fixtures import (  # noqa: E402
     whole_frame_record,
 )
 from tests._training_values import DISPERSION_QUANTILE  # noqa: E402
+from traitform_mcp.pipelines.training.evaluation import (  # noqa: E402
+    derive_operating_point_curve,
+    gt_class_avg_size,
+    pick_count_unbiased,
+    pick_f1_max,
+)
 
 
 def test_gt_class_avg_size_derived_from_data() -> None:
@@ -155,8 +155,8 @@ def test_the_object_density_is_its_quantile_over_the_object_bearing_regions() ->
     among empty ones derives that region's density, and a reference with no object-bearing region
     refuses naming them.
     """
-    from traitform_mcp.pipelines.derivations import derive_object_density
     from tests._verified_checkpoint_fixtures import objects_over
+    from traitform_mcp.pipelines.derivations import derive_object_density
 
     def counted(n: int, area: float) -> list:
         return [objects_over([[0.0, 0.0, 1.0, 1.0]] * n, area)]
@@ -239,12 +239,12 @@ def _tiled_pass(
 
     The pass runs at the sample conf and merges by NMS.
     """
-    from traitform_mcp.pipelines.execution import Reference, Stated, prepare
     from tests._training_values import RATIONALE
     from tests._verified_checkpoint_fixtures import (
         SAMPLE_CONF,
         verified_checkpoint,
     )
+    from traitform_mcp.pipelines.execution import Reference, Stated, prepare
 
     prep = prepare(
         verified_checkpoint(tmp_path),
@@ -330,7 +330,9 @@ def test_an_underivable_merge_threshold_refuses_naming_its_missing_basis(
 
 
 def test_classification_metrics_per_class_and_bias() -> None:
-    from traitform_mcp.pipelines.training.evaluation import classification_metrics
+    from traitform_mcp.pipelines.training.evaluation import (
+        classification_metrics,
+    )
 
     gt = torch.tensor([0, 0, 0, 0, 0, 0, 1, 1, 1, 1])  # 6 closed, 4 open
     pred = torch.tensor(

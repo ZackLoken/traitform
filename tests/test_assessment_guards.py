@@ -23,16 +23,15 @@ if TYPE_CHECKING:
     from traitform_mcp.pipelines.data.band_groups import BandGroupRef
     from traitform_mcp.pipelines.data.selection import Selection
     from traitform_mcp.pipelines.execution import Execution, MaskCut, Pass
-    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
+    from traitform_mcp.pipelines.inference.generic_predictor import (
+        GenericPredictor,
+    )
     from traitform_mcp.traits import TraitEntry
     from traitform_mcp.workspace import BoundProject
 
 torch = pytest.importorskip("torch")
 pytest.importorskip("pycocotools")
 
-from traitform_annotation import json_io  # noqa: E402
-from traitform_annotation.state import Annotation, Polygon  # noqa: E402
-from traitform_mcp.pipelines.execution import Stated  # noqa: E402
 from tests import _trait_fixtures as fx  # noqa: E402
 from tests._chain_fixtures import (  # noqa: E402
     DATE,
@@ -60,6 +59,9 @@ from tests._training_values import (  # noqa: E402
     collection_pass,
 )
 from tests._verified_checkpoint_fixtures import SAMPLE_DETECTOR_PASS  # noqa: E402
+from traitform_annotation import json_io  # noqa: E402
+from traitform_annotation.state import Annotation, Polygon  # noqa: E402
+from traitform_mcp.pipelines.execution import Stated  # noqa: E402
 
 
 def _trained(
@@ -310,15 +312,6 @@ def test_a_selection_spanning_two_dataset_roots_refuses_naming_both(
     reading's sentence for its samples, both roots in their canonical spelling, followed by the
     draw_splits step, and the drawn selection stays as it was written.
     """
-    from traitform_mcp.pipelines.data.label_queries import admit
-    from traitform_mcp.pipelines.data.selection import (
-        REFERENCE_SIDES,
-        Selection,
-        read_selection,
-        selection_place,
-        write_selection,
-    )
-    from traitform_mcp.pipelines.data.splits import recorded_group_key_fn
     from tests._producer_fixtures import (
         label_image,
         registry_of,
@@ -331,6 +324,15 @@ def test_a_selection_spanning_two_dataset_roots_refuses_naming_both(
         _rect,
         _reference,
     )
+    from traitform_mcp.pipelines.data.label_queries import admit
+    from traitform_mcp.pipelines.data.selection import (
+        REFERENCE_SIDES,
+        Selection,
+        read_selection,
+        selection_place,
+        write_selection,
+    )
+    from traitform_mcp.pipelines.data.splits import recorded_group_key_fn
 
     fx.seed_delivery_traits(tmp_path)
     selection_dir, _csv_path = _reference(tmp_path)
@@ -386,12 +388,12 @@ def test_a_selection_with_a_sample_under_no_image_tree_refuses_at_its_write(
     """
     from dataclasses import replace
 
+    from tests.test_physical_scale_assessment import _reference
     from traitform_mcp.pipelines.data.selection import (
         read_selection,
         selection_place,
         write_selection,
     )
-    from tests.test_physical_scale_assessment import _reference
 
     selection_dir, _csv_path = _reference(tmp_path)
     drawn = read_selection(selection_dir, project=tmp_path)
@@ -425,12 +427,12 @@ def test_a_selection_of_a_capture_and_its_roots_image_tree_writes_and_reads_back
     """
     from dataclasses import replace
 
+    from tests.test_physical_scale_assessment import _reference
     from traitform_mcp.dataset_layout import image_root
     from traitform_mcp.pipelines.data.selection import (
         read_selection,
         write_selection,
     )
-    from tests.test_physical_scale_assessment import _reference
 
     selection_dir, _csv_path = _reference(tmp_path)
     drawn = read_selection(selection_dir, project=tmp_path)
@@ -462,12 +464,12 @@ def test_a_selection_over_a_directory_named_images_writes_and_reads_back_with_on
     and with ``<grove>/images`` registered it is that root's image tree. Either way the selection
     writes through ``write_selection`` and reads back as written.
     """
+    from tests.test_physical_scale_assessment import _reference
+    from tests.test_web_inference_launch_root import _capture_named_images
     from traitform_mcp.pipelines.data.selection import (
         read_selection,
         write_selection,
     )
-    from tests.test_physical_scale_assessment import _reference
-    from tests.test_web_inference_launch_root import _capture_named_images
 
     selection_dir, _csv_path = _reference(tmp_path)
     relocated, _copies = _copied_elsewhere(
@@ -565,8 +567,8 @@ def test_an_assessment_reads_its_selection_before_its_checkpoint(
     The checkpoint path names no file, and the trait is confirmed or has no revision. Called
     through the server, the answer is the selection's refusal, naming its directory.
     """
-    from traitform_mcp.pipelines.data.selection import selection_place
     from tests._server_calls import called_through_the_server
+    from traitform_mcp.pipelines.data.selection import selection_place
 
     selection_dir = tmp_path / "selection"
 
@@ -717,10 +719,6 @@ def test_a_selection_whose_samples_lie_under_no_one_root_refuses_at_its_readers(
     ``issues`` and not ``valid``, and ``diagnose_project`` answers it as an error finding over the
     project's ``splits``.
     """
-    from traitform_mcp.pipelines.data.selection import (
-        read_selection,
-        selection_place,
-    )
     from tests._chain_fixtures import training_config
     from tests._server_calls import called_through_the_server
     from tests._verified_checkpoint_fixtures import unbuilt_source
@@ -735,6 +733,10 @@ def test_a_selection_whose_samples_lie_under_no_one_root_refuses_at_its_readers(
         _two_subject_two_date_dataset,
     )
     from tests.test_web_inference_launch_root import _capture_named_images
+    from traitform_mcp.pipelines.data.selection import (
+        read_selection,
+        selection_place,
+    )
 
     if door == "bound_launch":
         drawn = tmp_path / "drawn"
@@ -812,9 +814,9 @@ def test_an_assessments_reference_records_the_id_its_root_is_registered_under(
     The assessment is ``assess_checkpoint``'s, called through the server over a trained detector's
     reference selection.
     """
-    from traitform_mcp.dataset_layout import read_dataset_identity
     from tests._chain_fixtures import trained_detector
     from tests._server_calls import called_through_the_server
+    from traitform_mcp.dataset_layout import read_dataset_identity
 
     root, _images, selection_dir, checkpoint = trained_detector(
         tmp_path, experiment_id="exp-reference-id"
@@ -971,7 +973,11 @@ def test_an_unauthored_tolerance_refuses_the_revision_with_the_breeders_question
     With ``count_bias_tolerance_frac`` unset, the proposal raises ``UnauthoredFieldError`` naming
     the field and its question, and the trait is not recorded.
     """
-    from traitform_mcp.traits import QUESTIONS, UnauthoredFieldError, trait_names
+    from traitform_mcp.traits import (
+        QUESTIONS,
+        UnauthoredFieldError,
+        trait_names,
+    )
 
     with pytest.raises(UnauthoredFieldError) as refused:
         confirm_count_trait(tmp_path, count_bias_tolerance_frac=None)
@@ -990,7 +996,11 @@ def test_an_iou_match_operationalization_is_proposed_only_with_its_jitter_and_ma
     rests on: a proposal selecting ``iou_match`` without them is refused asking the breeder, and
     one stating them is recorded.
     """
-    from traitform_mcp.traits import QUESTIONS, UnauthoredFieldError, trait_names
+    from traitform_mcp.traits import (
+        QUESTIONS,
+        UnauthoredFieldError,
+        trait_names,
+    )
 
     with pytest.raises(UnauthoredFieldError) as refused:
         confirm_count_trait(tmp_path, localization="iou_match")
@@ -1194,11 +1204,11 @@ def _refused_after(
     Returns the sentence the changed source's resolution refuses with and the gate's refusal,
     which must say the reference changed since.
     """
+    from tests._producer_fixtures import refusal_sentence
     from traitform_mcp.assessment import read_assessment
     from traitform_mcp.delivery import DeliveryRefusedError, Result, gate
     from traitform_mcp.operationalization import latest_confirmed
     from traitform_mcp.pipelines.image_utils import resolve_image_path
-    from tests._producer_fixtures import refusal_sentence
 
     chain = run_the_chain(project, experiment_id=experiment_id)
     assessment = read_assessment(project, chain.assessment["assessment_id"])
@@ -1261,9 +1271,9 @@ def test_an_assessment_over_a_reference_holding_two_images_of_one_stem_answers_i
 
     The answer is the sentence one reference image's resolution refuses with.
     """
-    from traitform_mcp.pipelines.image_utils import resolve_image_path
     from tests._chain_fixtures import trained_detector
     from tests._producer_fixtures import refusal_sentence, write_image
+    from traitform_mcp.pipelines.image_utils import resolve_image_path
 
     _root, images_dir, selection_dir, checkpoint = trained_detector(
         tmp_path, experiment_id="exp-ambiguous-reference"
@@ -1310,6 +1320,7 @@ def test_a_scalar_prediction_carrying_no_output_refuses_the_assessment_by_name(
 ) -> None:
     from types import SimpleNamespace
 
+    from tests._producer_fixtures import write_image
     from traitform_mcp.assessment import AssessmentRefusedError, _scalar
     from traitform_mcp.pipelines.data.selection import (
         ClassScope,
@@ -1318,7 +1329,6 @@ def test_a_scalar_prediction_carrying_no_output_refuses_the_assessment_by_name(
     )
     from traitform_mcp.pipelines.execution import Pass, execution_record
     from traitform_mcp.pipelines.inference.passes import HeadPass
-    from tests._producer_fixtures import write_image
 
     class Silent:
         def predict_batch(
@@ -1423,10 +1433,6 @@ def test_an_instance_segmentation_assessment_reads_its_reference_through_polygon
     loader: a reference holding the subject as polygons is fitted, and one holding it only as
     boxes refuses by name.
     """
-    from traitform_mcp import assessment
-    from traitform_mcp.model_registry import load_registered_checkpoint
-    from traitform_mcp.pipelines.data.selection import source_digests
-    from traitform_mcp.pipelines.execution import prepare
     from tests._chain_fixtures import (
         BESPOKE_INSTANCE_SEG,
         BESPOKE_MODELS,
@@ -1437,6 +1443,10 @@ def test_an_instance_segmentation_assessment_reads_its_reference_through_polygon
         detection_images,
         registered_checkpoint,
     )
+    from traitform_mcp import assessment
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.data.selection import source_digests
+    from traitform_mcp.pipelines.execution import prepare
 
     checkpoint = load_registered_checkpoint(
         registered_checkpoint(
@@ -1526,7 +1536,9 @@ def test_a_detector_assessment_collects_at_the_conf_it_states_and_records_it_as_
     conf is the floor its evidence records, and a statement carrying no conf refuses naming the
     field.
     """
-    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
+    from traitform_mcp.pipelines.inference.generic_predictor import (
+        GenericPredictor,
+    )
     from traitform_mcp.tools.calibration_tools import assess_checkpoint
 
     _images, _drawn, selection_dir, checkpoint = _trained(
@@ -1614,7 +1626,10 @@ def test_a_restored_record_runs_as_recorded_and_a_changed_overlap_or_merge_refus
     tmp_path: Path,
 ) -> None:
     from traitform_mcp.model_registry import load_registered_checkpoint
-    from traitform_mcp.pipelines.execution import ExecutionRefusedError, prepare
+    from traitform_mcp.pipelines.execution import (
+        ExecutionRefusedError,
+        prepare,
+    )
 
     _images, _drawn, _sel, checkpoint_path = _trained(tmp_path, "exp-restore")
     checkpoint = load_registered_checkpoint(checkpoint_path, project=tmp_path)

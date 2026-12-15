@@ -11,10 +11,10 @@ from pathlib import Path
 
 import pytest
 
-from traitform_annotation.state import Annotation, BBox
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from tests._cli_fixtures import run_traitform
 from tests._producer_fixtures import write_image
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 SCORED_AT = ["--iou-threshold", "0.5", "--conf-threshold", "0.25"]
 """A sample IoU and confidence each scoring here states."""

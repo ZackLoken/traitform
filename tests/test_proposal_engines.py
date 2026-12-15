@@ -22,9 +22,9 @@ import pytest
 from pydantic import ValidationError
 from sahi.models.base import DetectionModel
 
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from tests import test_propose_annotations_region as region
 from tests._producer_fixtures import kept
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
@@ -614,9 +614,9 @@ def test_an_engines_parameter_refusal_reaches_the_door_as_its_error(
     tmp_path: Path,
 ) -> None:
     """``propose_annotations`` answers an engine's parameter refusal as an error naming it."""
-    from traitform_mcp.tools.proposal_tools import propose_annotations
     from tests._mapping_fixtures import CROP
     from tests._producer_fixtures import register_dataset_at, write_image
+    from traitform_mcp.tools.proposal_tools import propose_annotations
 
     image = write_image(image_dir(tmp_path, UNDATED_BUCKET) / "a.png")
     register_dataset_at(tmp_path, tmp_path, crop=CROP)
@@ -734,14 +734,14 @@ def test_a_ringless_candidate_renders_and_stages_as_its_box(
     """A ringless candidate renders as its box outline and stages as a box read back as one."""
     from PIL import Image
 
+    from tests._mapping_fixtures import CROP
+    from tests._producer_fixtures import register_dataset_at, write_image
     from traitform_annotation.viz import COLOR_PALETTE
     from traitform_mcp.tools.annotation_tools import read_annotations
     from traitform_mcp.tools.proposal_tools import (
         propose_annotations,
         stage_proposals,
     )
-    from tests._mapping_fixtures import CROP
-    from tests._producer_fixtures import register_dataset_at, write_image
 
     image = write_image(
         image_dir(tmp_path, UNDATED_BUCKET) / "boxed.png",
@@ -776,6 +776,8 @@ def test_a_proposals_execution_record_reaches_its_staging_and_its_bucket(
 ) -> None:
     """The record a proposal answers is staged with it and published with its bucket."""
     import traitform_store as ts
+    from tests._mapping_fixtures import CROP
+    from tests._producer_fixtures import register_dataset_at, write_image
     from traitform_mcp.buckets import read_bucket
     from traitform_mcp.pipelines import proposal
     from traitform_mcp.pipelines.execution import proposal_execution
@@ -786,8 +788,6 @@ def test_a_proposals_execution_record_reaches_its_staging_and_its_bucket(
         propose_annotations,
         stage_proposals,
     )
-    from tests._mapping_fixtures import CROP
-    from tests._producer_fixtures import register_dataset_at, write_image
 
     execution = proposal_execution(
         tile_size=800,
@@ -1172,12 +1172,12 @@ def test_the_detector_slices_a_large_frame_and_merges_its_seams(
     """
     from transformers import GroundingDinoProcessor
 
+    from tests._producer_fixtures import painted_frame
     from traitform_annotation.matching import iou_matrix
     from traitform_mcp.pipelines.derivations import (
         TILE_EDGE_DERIVATION,
         TILE_OVERLAP_DERIVATION,
     )
-    from tests._producer_fixtures import painted_frame
 
     path = tmp_path / "seams.png"
     painted_frame(

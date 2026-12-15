@@ -9,6 +9,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple, overload
 
+from tests._mapping_fixtures import CROP
+from tests._training_values import drawn_split
 from traitform_mcp.dataset_layout import (
     UNDATED_BUCKET,
     Gestures,
@@ -16,8 +18,6 @@ from traitform_mcp.dataset_layout import (
     image_root,
     label_key_of as image_label_key,
 )
-from tests._mapping_fixtures import CROP
-from tests._training_values import drawn_split
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Sequence
@@ -197,11 +197,11 @@ def left_written(project: Path, root: Path) -> dict[str, list]:
     ``root``, and the raster-pass progress records and assessment directories under ``project``.
     """
     import traitform_store as ts
+    from tests._audit_fixtures import audit_rows
     from traitform_mcp.assessment import ASSESSMENTS_DIR
     from traitform_mcp.buckets import buckets_under
     from traitform_mcp.tools.inference_tools import RASTER_PASS_PROGRESS_STORE
     from traitform_mcp.tools.proposal_tools import PROPOSAL_STAGING_STORE
-    from tests._audit_fixtures import audit_rows
 
     assessments = Path(project, ASSESSMENTS_DIR)
     return {
@@ -871,7 +871,10 @@ def staged_box(project: Path, image: Path, box: list[float]) -> str:
     """
     from traitform_mcp.dataset_layout import parse_image_path
     from traitform_mcp.pipelines.image_utils import image_path_dimensions
-    from traitform_mcp.tools.proposal_tools import StagedShapes, stage_proposals
+    from traitform_mcp.tools.proposal_tools import (
+        StagedShapes,
+        stage_proposals,
+    )
 
     dataset_registered(project, parse_image_path(image)[0], crop=CROP)
     width, height = image_path_dimensions(image)
@@ -903,8 +906,8 @@ def install_stub_proposer(
 
     The engine is installed by patching ``proposal.resolve_proposer``.
     """
-    from traitform_mcp.pipelines import proposal
     from tests.proposal_stub import StubProposer
+    from traitform_mcp.pipelines import proposal
 
     monkeypatch.setattr(
         proposal, "resolve_proposer", lambda engine: StubProposer(candidates)
@@ -1048,13 +1051,13 @@ def staged_layout(project: str | Path, data: dict | DataSpec) -> SourceLayout:
     ``_chain_fixtures.BUILT_DETECTOR`` normalized by its weights' statistics
     (``_chain_fixtures.weights_statistics``).
     """
-    from traitform_mcp.pipelines.model_build import staged_sources
-    from traitform_mcp.pipelines.schemas import train_config
     from tests._chain_fixtures import (
         BUILT_DETECTOR,
         training_config,
         weights_statistics,
     )
+    from traitform_mcp.pipelines.model_build import staged_sources
+    from traitform_mcp.pipelines.schemas import train_config
 
     block = data if isinstance(data, dict) else data.record()
     return staged_sources(

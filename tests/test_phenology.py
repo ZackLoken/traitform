@@ -21,11 +21,6 @@ from typing import TYPE_CHECKING
 import pytest
 from pydantic import ValidationError
 
-from traitform_annotation import json_io
-from traitform_annotation.state import Annotation, BBox
-from traitform_mcp import subject_registry as cr
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, capture_date
-from traitform_mcp.pipelines.postprocessing import phenology
 from tests._producer_fixtures import (
     mapping_of,
     reads_of,
@@ -33,6 +28,11 @@ from tests._producer_fixtures import (
     scope_over,
 )
 from tests._trait_fixtures import BUD_OPENING, entry
+from traitform_annotation import json_io
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp import subject_registry as cr
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, capture_date
+from traitform_mcp.pipelines.postprocessing import phenology
 
 if TYPE_CHECKING:
     from traitform_mcp.buckets import Bucket
@@ -51,8 +51,8 @@ def _document(project: Path, annotations: list[Annotation]) -> Key:
     The publication is :func:`~tests._producer_fixtures.published_document`'s; returns the
     document's key.
     """
-    from traitform_mcp.dataset_layout import image_dir
     from tests._producer_fixtures import published_document
+    from traitform_mcp.dataset_layout import image_dir
 
     key = published_document(
         project,
@@ -80,8 +80,8 @@ def _bucket(
     no stem named it holds one image named ``unmapped``.
     """
     pytest.importorskip("torch")
-    from traitform_mcp.dataset_layout import image_dir
     from tests._chain_fixtures import predicted, published
+    from traitform_mcp.dataset_layout import image_dir
 
     attributes = (OPENING,) if attributed else ()
     images = image_dir(project / "ds", date)

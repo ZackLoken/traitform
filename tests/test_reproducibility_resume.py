@@ -54,7 +54,6 @@ import traitform_mcp.pipelines.components.backbones  # noqa: F401,E402
 import traitform_mcp.pipelines.components.heads  # noqa: F401,E402
 import traitform_mcp.pipelines.components.losses  # noqa: F401,E402
 import traitform_mcp.pipelines.components.necks  # noqa: F401,E402
-from traitform_mcp.pipelines.training.generic_trainer import run_loaders, train  # noqa: E402
 from tests._producer_fixtures import dataset_over  # noqa: E402
 from tests._training_values import (  # noqa: E402
     adamw_optimizer,
@@ -63,6 +62,7 @@ from tests._training_values import (  # noqa: E402
     schedule,
     stage,
 )
+from traitform_mcp.pipelines.training.generic_trainer import run_loaders, train  # noqa: E402
 
 
 def _classification_data(tmp_path: Path, n: int = 6) -> tuple[str, str]:
@@ -127,9 +127,9 @@ def _trained(project: Path, cfg: dict, name: str, **kwargs: str) -> TrainRun:
     the platform builds for it (``generic_trainer.run_loaders``) over the frames and table its
     data section names; ``kwargs`` are ``train``'s.
     """
+    from tests._verified_checkpoint_fixtures import opened_run
     from traitform_mcp.experiments import observe
     from traitform_mcp.pipelines.training.run_registry import observed_run
-    from tests._verified_checkpoint_fixtures import opened_run
 
     run = observed_run(observe(opened_run(project, cfg, experiment_id=name)))
     ds = dataset_over(
