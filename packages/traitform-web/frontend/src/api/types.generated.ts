@@ -193,11 +193,11 @@ export const RENDER_CACHE_VERSION = 7;
 
 export const TERMINAL_ENDED_CLOSE_CODE = 4000;
 
-export const IMAGE_ERROR_HEADER = "X-TCIP-Image-Error";
+export const IMAGE_ERROR_HEADER = "Traitform-Image-Error";
 
-export const SERVED_SIZE_HEADER = "X-TCIP-Served-Size";
+export const SERVED_SIZE_HEADER = "Traitform-Served-Size";
 
-export const EXPORT_HEADER = "X-TCIP-Export";
+export const EXPORT_HEADER = "Traitform-Export";
 
 export const OVERVIEWS_REQUIRED = "overviews_required";
 
