@@ -152,7 +152,7 @@ DEFAULT_TIMEOUT_S = 1800
 
 PARITY: dict[str, dict[str, str | None]] = {
     "claude": {"model": "opus", "effort": "high"},
-    "codex": {"model": "gpt-6.2-astra", "effort": "medium"},
+    "codex": {"model": "gpt-6.3-astra", "effort": "high"},
     "antigravity": {"model": "gemini-4-neon-xhigh", "effort": None},
 }
 """The default model and reasoning effort per family, used where the command line names none.
