@@ -119,11 +119,10 @@ def test_a_codex_run_naming_no_model_or_effort_passes_and_records_the_parity_one
     run_dir = tmp_path / "out" / "qid" / "no-tools" / "codex"
     argv = (run_dir / "argv.txt").read_text(encoding="utf-8").splitlines()
     assert "--ignore-user-config" in argv
-    default = cross_family_ask.PARITY["codex"]
-    assert argv[argv.index("--model") + 1] == default["model"]
-    assert f'model_reasoning_effort="{default["effort"]}"' in argv
+    assert argv[argv.index("--model") + 1] == "gpt-6.3-astra"
+    assert 'model_reasoning_effort="high"' in argv
     assert meta["model_source"] == "parity table"
-    assert meta["effort_requested"] == default["effort"]
+    assert meta["effort_requested"] == "high"
 
 
 def test_an_effort_claude_takes_and_a_codex_effort_pass_through() -> None:
