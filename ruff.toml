@@ -54,7 +54,7 @@ combine-as-imports = true
 # E402: `pytest.importorskip` precedes imports in dependency-gated test files. D100 to D107: a
 # test module, class or function needs no docstring; one it carries takes the D rules' shape.
 "tests/**" = ["E402", "D100", "D101", "D102", "D103", "D104", "D105", "D107"]
-# TID251: traitform-store's modules, and its backend tests: contract, worker, damage, lost store.
+# TID251: traitform-store's own modules and backend tests: contract, worker, damage, lost store.
 "packages/traitform-store/src/**" = ["TID251"]
 "tests/_record_damage_fixtures.py" = ["TID251"]
 "tests/_store_worker.py" = ["TID251"]

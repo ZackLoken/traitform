@@ -295,7 +295,7 @@ jobs:
             }
           done
 
-  # packages/traitform-web/Dockerfile is built and answers here, so a broken image reaches CI first.
+  # The documented container path is built and answers here, so CI meets a broken image first.
   docker:
     runs-on: ubuntu-latest
     steps:

@@ -73,7 +73,7 @@ def test_inference_launch_confines_checkpoint_to_image_roots(
 def test_inference_launch_unconfined_for_a_checkpoint_inside_the_workspace(
     client: TestClient, opened_project: Path, tmp_path: Path
 ) -> None:
-    # No additive TRAITFORM_IMAGE_ROOTS: a missing checkpoint in the workspace answers 404, not 403.
+    # With no TRAITFORM_IMAGE_ROOTS the guard admits a workspace path, so a missing one answers 404.
     register_dataset_at(tmp_path, tmp_path, crop=CROP)
     resp = client.post(
         "/api/inference/launch",
