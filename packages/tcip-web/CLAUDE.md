@@ -80,7 +80,13 @@ These bind every screen and every sentence the backend answers a user with.
   not shown.
 - Where several controls with the same visible label are on the screen at once, each one's
   accessible name says what it acts on and begins with that label.
-- A user can do everything in the application without the agent, and the agent can do everything
-  a user can, except where the operating contract requires a person.
+- A user can do everything in the application without the agent.
+- The agent makes each computer-vision decision, and the screen shows it as a parameter: its
+  value, its reason, the data it came from, and who set it and when. A user may change any of
+  them at the screen and is asked to set none.
+- Labeling, review, confirming or correcting the model, confirming a trait's definition,
+  resolving a disagreement between two people, marking selections and receiving results are a
+  user's. The agent proposes and a user accepts. The agent never gives a trait's definition and
+  never says whose label is right.
 - The application states its own state on the screen. The agent speaks when it is asked
   something, and is never asked to greet anyone or introduce itself.
