@@ -42,7 +42,7 @@ export function StatusBar() {
   }, [activeTab, sessionTracking.imageEnterTimeMs]);
 
   return (
-    <div className="h-statusbar flex items-center gap-4 px-3 border-t border-tcip-border bg-tcip-panel text-[12px] text-tcip-muted shrink-0">
+    <div className="h-statusbar flex items-center gap-4 px-3 border-t border-traitform-border bg-traitform-panel text-[12px] text-traitform-muted shrink-0">
       {activeTab === "annotate" && (
         <span className="tabular-nums">Zoom: {(view.scale * 100).toFixed(0)}%</span>
       )}
@@ -57,7 +57,7 @@ export function StatusBar() {
       {activeTab === "annotate" && (polyCount > 0 || boxCount > 0) && (
         <span className="tabular-nums">
           {polyCount > 0 && countLabel(polyCount, "polygon", "polygons")}
-          {polyCount > 0 && boxCount > 0 && <span className="mx-1.5 text-tcip-border">|</span>}
+          {polyCount > 0 && boxCount > 0 && <span className="mx-1.5 text-traitform-border">|</span>}
           {boxCount > 0 && countLabel(boxCount, "box", "boxes")}
         </span>
       )}
@@ -66,7 +66,7 @@ export function StatusBar() {
       {activeTab === "annotate" && pointCount > 0 && (
         <span className="tabular-nums">{countLabel(pointCount, "point", "points")}</span>
       )}
-      {activeTab === "annotate" && dirty && <span className="text-tcip-warn">Unsaved changes</span>}
+      {activeTab === "annotate" && dirty && <span className="text-traitform-warn">Unsaved changes</span>}
       <div className="flex-1" />
       {/* Project breadcrumb, lower-right: project (recent) · date (switch) · Switch Project (all). */}
       <ProjectBreadcrumb />

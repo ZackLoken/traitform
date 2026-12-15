@@ -21,7 +21,7 @@ from pydantic import (
     TypeAdapter,
 )
 
-from tcip_store.refusal import ReadRefusedError, validated
+from traitform_store.refusal import ReadRefusedError, validated
 
 
 def encode_record(value: JsonValue) -> bytes:
@@ -149,7 +149,7 @@ def check_json_value(value: object, *, path: str = "value") -> None:
     A JSON value is pydantic's ``JsonValue``: a ``dict`` keyed by strings, a list, a string,
     number, boolean or None, every number finite (:data:`_FINITE_JSON_RULE`). A non-finite number,
     a ``bytes`` key or a type JSON has no form for refuses (``ValueError``) under ``path``, naming
-    each position and what is wrong there (:func:`~tcip_store.refusal.validated`), and naming
+    each position and what is wrong there (:func:`~traitform_store.refusal.validated`), and naming
     :func:`stored_number` as how a non-finite number is stored.
     """
     try:

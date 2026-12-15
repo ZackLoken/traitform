@@ -53,8 +53,8 @@ def produce() -> dict[str, JsonValue]:
     The contributions go to a scratch session's sessions route; a route refusing what it should
     admit, or admitting what it should refuse, raises.
     """
-    from tcip_web.routes.audit_gap import AuditGapRefusal
-    from tcip_web.routes.sessions import (
+    from traitform_web.routes.audit_gap import AuditGapRefusal
+    from traitform_web.routes.sessions import (
         ImageEventPayload,
         Landed,
         SessionRef,

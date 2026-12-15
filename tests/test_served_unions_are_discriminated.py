@@ -192,16 +192,16 @@ def endpoint_annotations() -> dict[str, object]:
 
     That is each HTTP route's response model and each body it takes, each model and named union
     :func:`~tools.generate_frontend_types.unrouted_models` lists, and each MCP tool's return
-    annotation, the tools being every one the registry lists (``tcip_web.cli.tool_listing``).
+    annotation, the tools being every one the registry lists (``traitform_web.cli.tool_listing``).
     """
     from typing import get_type_hints
 
     from fastapi.routing import APIRoute
 
-    from tcip_mcp.server import _TOOLS
-    from tcip_web.app import app
-    from tcip_web.cli import tool_listing
-    from tcip_web.state import StateSnapshotMessage
+    from traitform_mcp.server import _TOOLS
+    from traitform_web.app import app
+    from traitform_web.cli import tool_listing
+    from traitform_web.state import StateSnapshotMessage
     from tools.generate_frontend_routes import api_route_contexts
     from tools.generate_frontend_types import unrouted_models
 

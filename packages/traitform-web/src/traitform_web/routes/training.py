@@ -20,7 +20,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from starlette.types import Receive, Scope, Send
 
-from tcip_mcp.experiments import (
+from traitform_mcp.experiments import (
     CancelAnswer,
     Comparison,
     MetricsRow,
@@ -29,16 +29,16 @@ from tcip_mcp.experiments import (
     TrainingListing,
     training_listing,
 )
-from tcip_mcp.identity import actor
-from tcip_mcp.pipelines.schemas import Direction
-from tcip_mcp.pipelines.training.tensorboard_manager import (
+from traitform_mcp.identity import actor
+from traitform_mcp.pipelines.schemas import Direction
+from traitform_mcp.pipelines.training.tensorboard_manager import (
     BOARD_PATH,
     TensorboardLaunch,
 )
-from tcip_mcp.tools.model_tools import Ranking
-from tcip_mcp.tools.training_tools import Launched, SplitChoices
-from tcip_web.routes._body_common import EmptyBodyPayload, PersonPayload
-from tcip_web.state import NoProjectOpenError, store
+from traitform_mcp.tools.model_tools import Ranking
+from traitform_mcp.tools.training_tools import Launched, SplitChoices
+from traitform_web.routes._body_common import EmptyBodyPayload, PersonPayload
+from traitform_web.state import NoProjectOpenError, store
 
 logger = logging.getLogger(__name__)
 
@@ -63,7 +63,7 @@ def list_split_choices_route(experiment_id: str) -> SplitChoices:
     and every selection directory this project's own bound runs or the dataset's own splits
     directory hold, each compatibility-checked. An unknown run answers 404.
     """
-    from tcip_mcp.tools.training_tools import list_split_choices
+    from traitform_mcp.tools.training_tools import list_split_choices
 
     try:
         return list_split_choices(store.held().root, experiment_id)
@@ -95,14 +95,14 @@ def relaunch_route(payload: RelaunchPayload) -> Launched:
     a ``selection_dir`` 422, a refusal 422, and a launch whose audit line could not be written
     409.
     """
-    from tcip_mcp.audit import AuditEntryNotWrittenError
-    from tcip_mcp.experiments import SWEEP_FILE, observe_run
-    from tcip_mcp.tools.training_tools import (
+    from traitform_mcp.audit import AuditEntryNotWrittenError
+    from traitform_mcp.experiments import SWEEP_FILE, observe_run
+    from traitform_mcp.tools.training_tools import (
         data_with_selection,
         launch_sweep,
         launch_training,
     )
-    from tcip_web.routes.audit_gap import audit_gap_409
+    from traitform_web.routes.audit_gap import audit_gap_409
 
     person = actor(payload.user)
     project = store.held().root
@@ -147,7 +147,7 @@ def get_run(experiment_id: str) -> TrainingDetail:
 
     404 for an id naming none (:func:`_named`).
     """
-    from tcip_mcp.tools.training_tools import training_detail
+    from traitform_mcp.tools.training_tools import training_detail
 
     return training_detail(store.held().root, _named(experiment_id))
 
@@ -157,7 +157,7 @@ def _named(experiment_id: str) -> Path:
 
     404 when it names none (``experiments.named_directory``).
     """
-    from tcip_mcp.experiments import experiment_dirs, named_directory
+    from traitform_mcp.experiments import experiment_dirs, named_directory
 
     directory = named_directory(
         experiment_id, experiment_dirs(store.held().root)
@@ -193,8 +193,8 @@ def launch_run_tensorboard(
     status's error when one is written; a board with events whose run or sweep ended in error
     refuses with that error alone.
     """
-    from tcip_mcp.experiments import board_of, observe
-    from tcip_mcp.pipelines.training.tensorboard_manager import (
+    from traitform_mcp.experiments import board_of, observe
+    from traitform_mcp.pipelines.training.tensorboard_manager import (
         launch_tensorboard,
     )
 
@@ -227,8 +227,8 @@ async def forward_to_board(
     closes its client. An id naming nothing in the open project, or a board no TensorBoard of
     this process serves, answers 404.
     """
-    from tcip_mcp.pipelines.training.tensorboard_manager import running
-    from tcip_mcp.web_client import LOOPBACK_HOST
+    from traitform_mcp.pipelines.training.tensorboard_manager import running
+    from traitform_mcp.web_client import LOOPBACK_HOST
 
     serving = running(await asyncio.to_thread(_named, experiment_id))
     if serving.kind == "not_serving":
@@ -318,7 +318,7 @@ def cancel_run_route(
     run, trial or sweep as it reads after the request, or the cancel recorded with the read that
     refused; its refusal answers 404.
     """
-    from tcip_mcp.tools.training_tools import cancel_training
+    from traitform_mcp.tools.training_tools import cancel_training
 
     result = cancel_training(
         store.held().root, experiment_id, actor=actor(payload.user)
@@ -337,7 +337,7 @@ class ExperimentComparePayload(BaseModel):
 @router.post("/compare")
 def compare_runs_route(payload: ExperimentComparePayload) -> Comparison:
     """Compare the open project's runs ``experiment_ids`` names (``compare_experiments``)."""
-    from tcip_mcp.experiments import compare_experiments
+    from traitform_mcp.experiments import compare_experiments
 
     return compare_experiments(
         payload.experiment_ids, project=store.held().root
@@ -357,15 +357,15 @@ class CompareBestPayload(BaseModel):
 def compare_best_route(payload: CompareBestPayload) -> Ranking:
     """Rank the marked comparison's own registered checkpoints by one metric.
 
-    The ranking is :func:`~tcip_mcp.tools.model_tools.ranked_registered_model`'s.
+    The ranking is :func:`~traitform_mcp.tools.model_tools.ranked_registered_model`'s.
 
     A registry index that will not decode, or a run record of the project that will not read,
-    answers 409 naming why (:func:`~tcip_web.routes._admission.registry_unreadable`); the
+    answers 409 naming why (:func:`~traitform_web.routes._admission.registry_unreadable`); the
     ranking's own error dicts map to 422 (``_refused``).
     """
-    from tcip_mcp.tools.model_tools import ranked_registered_model
-    from tcip_store import DecodeError, ReadRefusedError
-    from tcip_web.routes._admission import registry_unreadable
+    from traitform_mcp.tools.model_tools import ranked_registered_model
+    from traitform_store import DecodeError, ReadRefusedError
+    from traitform_web.routes._admission import registry_unreadable
 
     try:
         result = ranked_registered_model(
@@ -439,7 +439,7 @@ async def _stream_metrics(
     An id naming no run directory under ``project`` gets one :class:`TrainingErrorFrame` naming
     it, and the stream ends. Every read runs off the event loop.
     """
-    from tcip_mcp.experiments import (
+    from traitform_mcp.experiments import (
         TERMINAL_STATES,
         epoch_rows,
         find_observation,

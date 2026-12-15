@@ -10,8 +10,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import tcip_store as ts
-from tcip_store import database_file
+import traitform_store as ts
+from traitform_store import database_file
 from tests._record_damage_fixtures import assert_lost, remove_databases_under
 from tests._server_calls import called_through_the_server
 from tests._web_fixtures import bound_to, named_project, new_project
@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 
     from fastapi.testclient import TestClient
 
-    from tcip_web.state import OpenProject
+    from traitform_web.state import OpenProject
 
 USER = "breeder"
 
@@ -108,7 +108,7 @@ def test_the_agent_is_told_the_sentence_by_inspect_project(
 
     from pydantic import TypeAdapter
 
-    from tcip_mcp.project_record import RecordReading, UnreadRecord
+    from traitform_mcp.project_record import RecordReading, UnreadRecord
 
     assert isinstance(answer, dict), answer
     reading = TypeAdapter(RecordReading).validate_python(answer["reading"])

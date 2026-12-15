@@ -10,22 +10,22 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir, parse_image_path
-from tcip_mcp.pipelines.data.selection import REFERENCE_SIDES
-from tcip_mcp.pipelines.eval_output import PREDICTION_KEY, compose
-from tcip_mcp.tools.feedback_tools import ReviewQueue, prioritize_review_queue
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir, parse_image_path
+from traitform_mcp.pipelines.data.selection import REFERENCE_SIDES
+from traitform_mcp.pipelines.eval_output import PREDICTION_KEY, compose
+from traitform_mcp.tools.feedback_tools import ReviewQueue, prioritize_review_queue
 from tests._training_values import COMBINED_SCORER, RATIONALE, drawn_split
 
 if TYPE_CHECKING:
     import pytest
 
-    from tcip_mcp.pipelines.data.selection import Selection
-    from tcip_mcp.pipelines.execution import Execution
-    from tcip_mcp.pipelines.image_utils import BandGroupRef
-    from tcip_mcp.pipelines.inference.generic_predictor import (
+    from traitform_mcp.pipelines.data.selection import Selection
+    from traitform_mcp.pipelines.execution import Execution
+    from traitform_mcp.pipelines.image_utils import BandGroupRef
+    from traitform_mcp.pipelines.inference.generic_predictor import (
         GenericPredictor,
     )
-    from tcip_mcp.pipelines.inference.passes import DetectionPass, HeadPass
+    from traitform_mcp.pipelines.inference.passes import DetectionPass, HeadPass
 
 DATE = "2026-03-04"
 QUEUE = {"scorer": COMBINED_SCORER, "budget": 50, "rationale": RATIONALE}
@@ -38,14 +38,14 @@ REGRESSED = compose([{PREDICTION_KEY["regression"]: [0.42]}])
 
 def dotted_uncertainty(task: str) -> object:
     """Build an uncertainty scorer for ``task``, as an agent's dotted factory would."""
-    from tcip_mcp.pipelines.active_learning.scorer import UncertaintyScorer
+    from traitform_mcp.pipelines.active_learning.scorer import UncertaintyScorer
 
     return UncertaintyScorer(task)
 
 
 def renamed_task(kind: str) -> object:
     """Build an uncertainty scorer for ``kind``, a dotted factory naming its task otherwise."""
-    from tcip_mcp.pipelines.active_learning.scorer import UncertaintyScorer
+    from traitform_mcp.pipelines.active_learning.scorer import UncertaintyScorer
 
     return UncertaintyScorer(kind)
 
@@ -62,7 +62,7 @@ RECEIVED: list[object] = []
 
 def nested_scorer(task: str, options: SampleOptions) -> object:
     """Build an uncertainty scorer for ``task``, recording the ``options`` it is handed."""
-    from tcip_mcp.pipelines.active_learning.scorer import UncertaintyScorer
+    from traitform_mcp.pipelines.active_learning.scorer import UncertaintyScorer
 
     RECEIVED.append(options)
     return UncertaintyScorer(task)
@@ -125,7 +125,7 @@ def test_the_review_queue_hands_the_scorer_the_images_marked_finished_as_labeled
     """The scorer ranks the unfinished images against the ones marked finished for the subject."""
     from types import SimpleNamespace
 
-    import tcip_mcp.pipelines.active_learning.scorer as al_scorer
+    import traitform_mcp.pipelines.active_learning.scorer as al_scorer
     from tests._verified_checkpoint_fixtures import registered_checkpoint
 
     images = _dataset(tmp_path, marked=("imgA",))
@@ -163,8 +163,8 @@ def test_triage_predictions_skips_only_the_images_marked_finished(
     """
     from types import SimpleNamespace
 
-    import tcip_mcp.pipelines.inference.generic_predictor as predmod
-    from tcip_mcp.tools.feedback_tools import triage_predictions
+    import traitform_mcp.pipelines.inference.generic_predictor as predmod
+    from traitform_mcp.tools.feedback_tools import triage_predictions
     from tests._chain_fixtures import detected, detection_pass
     from tests._verified_checkpoint_fixtures import registered_checkpoint
 
@@ -214,8 +214,8 @@ def test_triage_predictions_surfaces_unscoreable(
     """
     from types import SimpleNamespace
 
-    import tcip_mcp.pipelines.inference.generic_predictor as predmod
-    from tcip_mcp.tools.feedback_tools import triage_predictions
+    import traitform_mcp.pipelines.inference.generic_predictor as predmod
+    from traitform_mcp.tools.feedback_tools import triage_predictions
     from tests._verified_checkpoint_fixtures import registered_checkpoint
 
     ckpt = registered_checkpoint(tmp_path)
@@ -223,7 +223,7 @@ def test_triage_predictions_surfaces_unscoreable(
     images.mkdir(parents=True)
     (images / "a.jpg").write_bytes(b"x")
 
-    from tcip_mcp.pipelines.inference.passes import HeadPass
+    from traitform_mcp.pipelines.inference.passes import HeadPass
 
     predictions = [
         HeadPass(
@@ -262,8 +262,8 @@ def _stubbed_triage_predictions(
     """
     from types import SimpleNamespace
 
-    import tcip_mcp.pipelines.inference.generic_predictor as predmod
-    from tcip_mcp.tools.feedback_tools import triage_predictions
+    import traitform_mcp.pipelines.inference.generic_predictor as predmod
+    from traitform_mcp.tools.feedback_tools import triage_predictions
     from tests._verified_checkpoint_fixtures import registered_checkpoint
 
     ckpt = registered_checkpoint(tmp_path)
@@ -296,7 +296,7 @@ def _triage_over_one_image(
     """
     from types import SimpleNamespace
 
-    import tcip_mcp.pipelines.inference.generic_predictor as predmod
+    import traitform_mcp.pipelines.inference.generic_predictor as predmod
     from tests._chain_fixtures import detected, detection_pass
     from tests._verified_checkpoint_fixtures import registered_checkpoint
 
@@ -332,8 +332,8 @@ def test_triage_predicts_a_detector_at_its_low_bound(
     The detector predicts at ``low`` itself, each frame capped at the density its checkpoint
     recorded, and the answer carries the band.
     """
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.tools.feedback_tools import triage_predictions
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.tools.feedback_tools import triage_predictions
 
     ckpt, images, ran_at = _triage_over_one_image(tmp_path, monkeypatch)
 
@@ -357,7 +357,7 @@ def test_triage_predictions_routes_the_band_and_the_unscoreable_and_accepts_noth
     A confident prediction leaves the queue without being accepted: the answer names no accepted
     image, while the mid-confidence and unscoreable predictions are routed to review.
     """
-    from tcip_mcp.pipelines.inference.passes import HeadPass
+    from traitform_mcp.pipelines.inference.passes import HeadPass
     from tests._chain_fixtures import detected, detection_pass
 
     predictions = [
@@ -387,8 +387,8 @@ def test_unresolvable_scorer_raises_valueerror_not_an_import_error() -> None:
     """An unknown scorer name and a dotted one that fails to import each raise ``ValueError``."""
     import pytest
 
-    from tcip_mcp.pipelines.active_learning import ScorerSpec
-    from tcip_mcp.pipelines.active_learning.scorer import resolve_scorer
+    from traitform_mcp.pipelines.active_learning import ScorerSpec
+    from traitform_mcp.pipelines.active_learning.scorer import resolve_scorer
 
     with pytest.raises(ValueError):
         resolve_scorer(ScorerSpec(name="no_such_scorer"), "detection")
@@ -411,8 +411,8 @@ def test_a_scorer_block_states_every_value_its_factory_requires_and_nothing_else
     import pytest
     from pydantic import ValidationError
 
-    from tcip_mcp.pipelines.active_learning import ScorerSpec
-    from tcip_mcp.pipelines.active_learning.scorer import (
+    from traitform_mcp.pipelines.active_learning import ScorerSpec
+    from traitform_mcp.pipelines.active_learning.scorer import (
         CombinedScorer,
         resolve_scorer,
     )
@@ -463,8 +463,8 @@ def test_the_scorer_catalog_lists_each_factory_s_own_parameters(
     """
     import inspect
 
-    import tcip_mcp.pipelines.active_learning.scorer as al_scorer
-    from tcip_mcp.pipelines.active_learning import scorer_catalog
+    import traitform_mcp.pipelines.active_learning.scorer as al_scorer
+    from traitform_mcp.pipelines.active_learning import scorer_catalog
 
     # Its annotations name module-level types alone, as a postponed one is read in its module.
     def weighted(task: str, alpha: float, beta: float = 1.0) -> object:
@@ -506,8 +506,8 @@ def test_a_registered_factory_is_handed_its_validated_values_and_the_block_keeps
     The block serializes as stated, and a change to the object the factory received is the
     change its dump shows: no second copy of the value exists to diverge.
     """
-    import tcip_mcp.pipelines.active_learning.scorer as al_scorer
-    from tcip_mcp.pipelines.active_learning import ScorerSpec
+    import traitform_mcp.pipelines.active_learning.scorer as al_scorer
+    from traitform_mcp.pipelines.active_learning import ScorerSpec
 
     monkeypatch.setattr(
         al_scorer, "SCORER_REGISTRY", dict(al_scorer.SCORER_REGISTRY)
@@ -530,8 +530,8 @@ def test_registering_a_scorer_factory_that_takes_no_task_is_refused_naming_it(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A factory naming its task otherwise is refused at registration and never catalogued."""
-    import tcip_mcp.pipelines.active_learning.scorer as al_scorer
-    from tcip_mcp.pipelines.active_learning import scorer_catalog
+    import traitform_mcp.pipelines.active_learning.scorer as al_scorer
+    from traitform_mcp.pipelines.active_learning import scorer_catalog
 
     monkeypatch.setattr(
         al_scorer, "SCORER_REGISTRY", dict(al_scorer.SCORER_REGISTRY)
@@ -566,8 +566,8 @@ def test_a_scorer_factory_is_handed_the_task_under_one_name_and_a_block_cannot_s
     """
     import pytest
 
-    import tcip_mcp.pipelines.active_learning.scorer as al_scorer
-    from tcip_mcp.pipelines.active_learning import ScorerSpec
+    import traitform_mcp.pipelines.active_learning.scorer as al_scorer
+    from traitform_mcp.pipelines.active_learning import ScorerSpec
 
     with pytest.raises(TypeError, match=al_scorer.TASK_PARAMETER):
         al_scorer.resolve_scorer(
@@ -582,7 +582,7 @@ def test_a_scorer_factory_is_handed_the_task_under_one_name_and_a_block_cannot_s
 def test_unresolvable_proposal_engine_raises_valueerror() -> None:
     import pytest
 
-    from tcip_mcp.pipelines.proposal import resolve_proposer
+    from traitform_mcp.pipelines.proposal import resolve_proposer
 
     with pytest.raises(ValueError):
         resolve_proposer("no_such_engine")
@@ -601,7 +601,7 @@ def _bound_checkpoint(
     The run belongs to ``project`` and its body is ``SAVE_BUILT_WEIGHTS``. Return
     ``(run directory, checkpoint path)``.
     """
-    from tcip_mcp.experiments import observe
+    from traitform_mcp.experiments import observe
     from tests._chain_fixtures import (
         BUILT_DETECTOR,
         SAVE_BUILT_WEIGHTS,
@@ -626,7 +626,7 @@ def _bound_checkpoint(
 
 def _stub_scorer(monkeypatch: pytest.MonkeyPatch) -> None:
     """Stub the scorer to score each candidate 1.0, in the order handed."""
-    import tcip_mcp.pipelines.active_learning.scorer as al_scorer
+    import traitform_mcp.pipelines.active_learning.scorer as al_scorer
 
     class _Scorer:
         def score(
@@ -705,8 +705,8 @@ def test_the_review_queue_marks_the_runs_frozen_calibration_side_after_the_selec
     With the selection rewritten after the run, its calibration and holdout samples moved to
     train, the queue still marks the reference samples the drawn selection held under its date.
     """
-    import tcip_store as ts
-    from tcip_mcp.pipelines.data.selection import (
+    import traitform_store as ts
+    from traitform_mcp.pipelines.data.selection import (
         selection_key,
         stored_selection_document,
     )
@@ -819,8 +819,8 @@ def test_the_queue_operation_reads_the_locations_its_arrival_established(
     The queue the web route launches over the checkpoint and images directory its own arrival
     located ranks them as given: nothing beneath the arrival locates either again.
     """
-    import tcip_mcp.model_registry as model_registry
-    import tcip_mcp.tools.feedback_tools as feedback_tools
+    import traitform_mcp.model_registry as model_registry
+    import traitform_mcp.tools.feedback_tools as feedback_tools
     from tests._verified_checkpoint_fixtures import registered_checkpoint
 
     ckpt = Path(registered_checkpoint(tmp_path))
@@ -865,7 +865,7 @@ def _labeled_flat_capture(images_dir: Path, stems: tuple[str, ...]) -> Path:
 
     Returns ``images_dir``.
     """
-    from tcip_annotation.state import Annotation, BBox
+    from traitform_annotation.state import Annotation, BBox
     from tests._producer_fixtures import labeled_frame
 
     for stem in stems:
@@ -900,8 +900,8 @@ def _mixed_dated_and_flat_dataset(
 def _draw_flat(
     project: Path, root: Path, out: Path, *, seed: int = 2
 ) -> Selection:
-    from tcip_mcp.pipelines.data.selection import read_selection
-    from tcip_mcp.tools.data_tools import draw_splits
+    from traitform_mcp.pipelines.data.selection import read_selection
+    from traitform_mcp.tools.data_tools import draw_splits
 
     result = draw_splits(
         project,
@@ -1016,8 +1016,8 @@ def test_the_review_queue_takes_its_scorer_budget_and_reason_with_no_default() -
     """
     import inspect
 
-    from tcip_mcp.tools.feedback_tools import ranked_review_queue
-    from tcip_web.routes.annotate import LaunchPriorityQueuePayload
+    from traitform_mcp.tools.feedback_tools import ranked_review_queue
+    from traitform_web.routes.annotate import LaunchPriorityQueuePayload
 
     for door in (prioritize_review_queue, ranked_review_queue):
         params = inspect.signature(door).parameters
@@ -1043,8 +1043,8 @@ def test_triage_predictions_signature_carries_the_triage_only_parameters() -> (
     """
     import inspect
 
-    from tcip_mcp.pipelines.active_learning.selector import review_queue
-    from tcip_mcp.tools.feedback_tools import triage_predictions
+    from traitform_mcp.pipelines.active_learning.selector import review_queue
+    from traitform_mcp.tools.feedback_tools import triage_predictions
 
     params = inspect.signature(triage_predictions).parameters
     for door in (triage_predictions, review_queue):
@@ -1058,7 +1058,7 @@ def test_triage_predictions_signature_carries_the_triage_only_parameters() -> (
 
 
 def test_feedback_tools_register_in_manifest() -> None:
-    from tcip_web.cli import tool_listing
+    from traitform_web.cli import tool_listing
 
     names = {t.name for t in tool_listing()}
     assert "materialize_review_dataset" not in names

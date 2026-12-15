@@ -35,18 +35,18 @@ def _rle_mask(segmentation: dict) -> NDArray[np.uint8]:
 def _read_coco(document: Path) -> tuple[dict, str]:
     """Return the external COCO file's parsed object and the digest of the one read of its bytes.
 
-    The digest is :func:`tcip_store.read_blob_versioned`'s version. A file that is absent, not
+    The digest is :func:`traitform_store.read_blob_versioned`'s version. A file that is absent, not
     UTF-8 (a leading byte-order mark accepted), not JSON or not an object refuses
     (``ValueError``) naming it.
     """
     import json
 
-    import tcip_store
+    import traitform_store
 
     try:
-        stored = tcip_store.read_blob_versioned(document)
+        stored = traitform_store.read_blob_versioned(document)
         coco = json.loads(stored.value.decode("utf-8-sig"))
-    except (tcip_store.NotFoundError, OSError, ValueError) as exc:
+    except (traitform_store.NotFoundError, OSError, ValueError) as exc:
         raise ValueError(
             f"{document} does not read as a JSON document: {exc}"
         ) from exc
@@ -71,20 +71,20 @@ def import_coco_document(
     """Write one per-image label document for every annotated image ``document`` lists.
 
     The documents are keyed under the capture ``date`` of ``dataset_root`` (both
-    :func:`~tcip_mcp.registry_paths.located` against ``project``) and written by
-    :func:`~tcip_mcp.dataset_layout.write_label_records` as ``actor``'s, its audit line recording
+    :func:`~traitform_mcp.registry_paths.located` against ``project``) and written by
+    :func:`~traitform_mcp.dataset_layout.write_label_records` as ``actor``'s, its audit line recording
     the document's path, the digest of the one read of its bytes, the ``vertex_spacing`` a
     run-length mask's rings are simplified at and the ``rationale`` for it. The answer is that
     line's arguments.
 
-    ``date`` names the capture ``images/<date>/``; one :func:`~tcip_mcp.dataset_layout.list_dates`
+    ``date`` names the capture ``images/<date>/``; one :func:`~traitform_mcp.dataset_layout.list_dates`
     does not list refuses. Each declared category must be a
     subject the dataset's registry declares, and names the subject its records carry. Every
     listed image is claimed by the document's ``file_name`` at the width and height the document
     states for it, an annotated one with its document encoded at that frame and one the document
-    gives no annotation at the frame alone (:class:`~tcip_mcp.dataset_layout.ImageFrame`), which
+    gives no annotation at the frame alone (:class:`~traitform_mcp.dataset_layout.ImageFrame`), which
     writes nothing. The writer's one admission of them all
-    (:func:`~tcip_mcp.dataset_layout.admitted`) resolves each to the capture's image or names it
+    (:func:`~traitform_mcp.dataset_layout.admitted`) resolves each to the capture's image or names it
     absent and admits it against the frame the image decodes to. Records keep the
     provenance and the crowd flag the document carried and gain none; a run-length mask becomes
     the rings its mask yields.
@@ -95,11 +95,11 @@ def import_coco_document(
     an image id that is not an integer or is listed twice, two records naming one file name and
     an annotation naming an unlisted image.
     """
-    from tcip_annotation.format_io import is_coco_id, parse_coco_annotations
-    from tcip_annotation.json_io import document_payload
-    from tcip_mcp import dataset_layout
-    from tcip_mcp.registry_paths import located
-    from tcip_mcp.subject_registry import registry_for_dataset_root
+    from traitform_annotation.format_io import is_coco_id, parse_coco_annotations
+    from traitform_annotation.json_io import document_payload
+    from traitform_mcp import dataset_layout
+    from traitform_mcp.registry_paths import located
+    from traitform_mcp.subject_registry import registry_for_dataset_root
 
     document, root = located(document, project), located(dataset_root, project)
     source = str(document)

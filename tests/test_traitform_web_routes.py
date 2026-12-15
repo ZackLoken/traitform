@@ -1,4 +1,4 @@
-"""Integration tests for tcip-web HTTP routes (name-based per-image label schema)."""
+"""Integration tests for traitform-web HTTP routes (name-based per-image label schema)."""
 
 from __future__ import annotations
 
@@ -12,17 +12,17 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-import tcip_store
-from tcip_annotation.json_io import document_payload, read_label_document
-from tcip_annotation.state import Annotation, BBox, Polygon
-from tcip_mcp.dataset_layout import image_dir, image_root, parse_image_path
-from tcip_mcp.pipelines.execution import NoPass
-from tcip_mcp.pipelines.proposal import Proposal
-from tcip_mcp.subject_registry import Subject, SubjectRegistry
-from tcip_web.jobstore import Completed
-from tcip_web.paths import safe_join
-from tcip_web.routes.annotate import VersionConflictRefusal
-from tcip_web.routes.inference import BucketExistsRefusal
+import traitform_store
+from traitform_annotation.json_io import document_payload, read_label_document
+from traitform_annotation.state import Annotation, BBox, Polygon
+from traitform_mcp.dataset_layout import image_dir, image_root, parse_image_path
+from traitform_mcp.pipelines.execution import NoPass
+from traitform_mcp.pipelines.proposal import Proposal
+from traitform_mcp.subject_registry import Subject, SubjectRegistry
+from traitform_web.jobstore import Completed
+from traitform_web.paths import safe_join
+from traitform_web.routes.annotate import VersionConflictRefusal
+from traitform_web.routes.inference import BucketExistsRefusal
 from tests import REFUSED_NAMES
 from tests._audit_fixtures import audit_rows
 from tests._mapping_fixtures import CROP
@@ -52,9 +52,9 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
     from starlette.testclient import httpx
 
-    from tcip_mcp.buckets import Bucket
-    from tcip_web.routes.inference import InferenceJob
-    from tcip_web.state import OpenProject
+    from traitform_mcp.buckets import Bucket
+    from traitform_web.routes.inference import InferenceJob
+    from traitform_web.state import OpenProject
 
 # ── per-image JSON label fixtures (canonical on-disk format) ─────────────────
 
@@ -421,7 +421,7 @@ def test_an_undated_captures_subjects_are_listed_by_every_door_alike(
     Each lists ``bud``; the selection of ``bud`` reports annotations present and lists the
     capture's image.
     """
-    from tcip_mcp.dataset_layout import UNDATED_BUCKET, capture_subjects
+    from traitform_mcp.dataset_layout import UNDATED_BUCKET, capture_subjects
 
     root = tmp_path / "undated_ds"
     image = write_image(image_dir(root, UNDATED_BUCKET) / "IMG_F.JPG")
@@ -655,7 +655,7 @@ def test_an_image_under_an_additive_image_root_loads_and_saves(
     With the image's root configured as an additional image root, a save of one ``bud`` box
     answers 200, and both the load and the stored document hold it.
     """
-    from tcip_web.state import store
+    from traitform_web.state import store
 
     extra = tmp_path_factory.mktemp("additive") / "archive"
     image = write_image(image_dir(extra, "2026-03-04") / "IMG_X.JPG")
@@ -755,7 +755,7 @@ def test_annotate_load_authorship_agrees_with_is_unadjudicated_agent_authorship(
     For each of four writer-produced shapes, the load answers ``tool`` exactly where
     is_unadjudicated_agent_authorship answers true.
     """
-    from tcip_annotation.json_io import is_unadjudicated_agent_authorship
+    from traitform_annotation.json_io import is_unadjudicated_agent_authorship
 
     img_path = image_dir(dataset_root, "2-11-26") / "IMG_0000.JPG"
     anns = [
@@ -862,7 +862,7 @@ def test_annotate_save_empty_preserves_negative(
         },
     )
     assert resp.status_code == 200
-    assert tcip_store.exists(image_label_key(img_path))
+    assert traitform_store.exists(image_label_key(img_path))
     assert _stored(img_path) == []
 
 
@@ -883,7 +883,7 @@ def test_annotate_save_of_an_image_outside_allowed_root_403(
         },
     )
     assert resp.status_code == 403
-    assert not tcip_store.exists(image_label_key(outside))
+    assert not traitform_store.exists(image_label_key(outside))
 
 
 def _save_box(
@@ -1111,7 +1111,7 @@ def test_annotate_save_audits_into_the_log_of_the_dataset_it_wrote(
     apiece in the dataset's log, with the same arguments but for the version, and none in the
     project's log.
     """
-    from tcip_mcp.tools.annotation_tools import save_annotations
+    from traitform_mcp.tools.annotation_tools import save_annotations
     from tests._web_fixtures import bound_to
 
     img_path = image_dir(dataset_root, "2-11-26") / "IMG_0000.JPG"
@@ -1206,8 +1206,8 @@ def engines(monkeypatch: pytest.MonkeyPatch) -> dict[str, _PromptedEngine]:
     The registry is a copy of the shipped one for the test's duration, so the shipped engines are
     back once it ends; the stubs are keyed by the name each stands in for.
     """
-    from tcip_mcp.pipelines import proposal
-    from tcip_mcp.pipelines.proposal_engines import (
+    from traitform_mcp.pipelines import proposal
+    from traitform_mcp.pipelines.proposal_engines import (
         PromptableSegmenter,
         TextPromptedDetector,
     )
@@ -1254,8 +1254,8 @@ def test_placed_points_and_drawn_boxes_prompt_the_segmenter_together_and_stage_e
     The segmenter is asked for its one best mask per point and per box; the answered bucket holds
     a box and a polygon of the subject, and the proposals route serves them by index.
     """
-    from tcip_mcp.buckets import read_bucket
-    from tcip_mcp.pipelines.proposal_engines import (
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.pipelines.proposal_engines import (
         PromptableSegmenter,
         SegmenterParams,
         TextPromptedDetector,
@@ -1382,7 +1382,7 @@ def test_a_prompt_records_the_person_who_sent_it_on_both_audit_lines(
     engines: dict[str, _PromptedEngine],
 ) -> None:
     """The proposal's and the publication's audit lines both name the person the prompt names."""
-    from tcip_mcp.audit import ACTOR_KEY
+    from traitform_mcp.audit import ACTOR_KEY
 
     resp = _propose(
         opened_client, _image_of(dataset_root), {"points": [[20, 20]]}
@@ -1416,14 +1416,14 @@ def test_find_answers_the_detectors_boxes_under_its_libraries_defaults_and_publi
     The boxes are prompts for the person to send on, so no bucket is published by a find; the run
     leaves its staging record.
     """
-    from tcip_mcp.buckets import buckets_under
-    from tcip_mcp.pipelines.proposal_engines import (
+    from traitform_mcp.buckets import buckets_under
+    from traitform_mcp.pipelines.proposal_engines import (
         DetectorParams,
         PromptableSegmenter,
         TextPromptedDetector,
         detector_defaults,
     )
-    from tcip_mcp.tools.proposal_tools import PROPOSAL_STAGING_STORE
+    from traitform_mcp.tools.proposal_tools import PROPOSAL_STAGING_STORE
 
     resp = _find(opened_client, _image_of(dataset_root), "open bud")
 
@@ -1437,7 +1437,7 @@ def test_find_answers_the_detectors_boxes_under_its_libraries_defaults_and_publi
     )
     assert engines[PromptableSegmenter.name].prompts == []
     assert buckets_under(dataset_root) == []
-    assert tcip_store.keys(PROPOSAL_STAGING_STORE, str(dataset_root))
+    assert traitform_store.keys(PROPOSAL_STAGING_STORE, str(dataset_root))
 
 
 @pytest.mark.parametrize("door", ["propose", "find"])
@@ -1528,27 +1528,27 @@ def test_a_second_prompt_on_one_image_stages_a_second_bucket_beside_the_first(
     engines: dict[str, _PromptedEngine],
 ) -> None:
     """A second prompt on an image stages a bucket of its own; the first's document is unchanged."""
-    from tcip_mcp.buckets import read_bucket
+    from traitform_mcp.buckets import read_bucket
 
     image = _image_of(dataset_root)
     first = _propose(opened_client, image, {"points": [[20, 20]]}).json()
     key = read_bucket(dataset_root, first["bucket"]).document_key(image.stem)
     assert key is not None
-    written = tcip_store.read_versioned(key).version
+    written = traitform_store.read_versioned(key).version
 
     second = _propose(opened_client, image, {"boxes": [[10, 10, 50, 40]]})
 
     assert second.status_code == 200, second.text
     assert second.json()["bucket"] != first["bucket"]
     assert read_bucket(dataset_root, second.json()["bucket"]).documents
-    assert tcip_store.read_versioned(key).version == written
+    assert traitform_store.read_versioned(key).version == written
 
 
 class _PromptPlacedEngine:
     """An engine answering one ringless 10 px box whose left edge is the prompt's x."""
 
     def propose(self, image_path: str, **params: JsonValue) -> Proposal:
-        from tcip_mcp.pipelines.proposal_engines import SegmenterParams
+        from traitform_mcp.pipelines.proposal_engines import SegmenterParams
 
         stated = SegmenterParams.model_validate(params)
         x = (stated.points or [(b[0], b[1]) for b in stated.boxes])[0][0]
@@ -1577,11 +1577,11 @@ def test_a_prompt_overtaken_by_another_stages_its_own_run(
     A second prompt on the same image runs whole between the first prompt's two doors; each
     answered bucket holds the box at its own prompt's x.
     """
-    from tcip_mcp.buckets import read_bucket
-    from tcip_mcp.pipelines.proposal import register_proposal_engine
-    from tcip_mcp.pipelines.proposal_engines import PromptableSegmenter
-    from tcip_mcp.tools import proposal_tools
-    from tcip_web.routes import annotate
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.pipelines.proposal import register_proposal_engine
+    from traitform_mcp.pipelines.proposal_engines import PromptableSegmenter
+    from traitform_mcp.tools import proposal_tools
+    from traitform_web.routes import annotate
 
     register_proposal_engine(PromptableSegmenter.name, _PromptPlacedEngine())
     image = _image_of(dataset_root)
@@ -1636,9 +1636,9 @@ def test_an_engine_proposing_nothing_answers_no_bucket(
     dataset_root: Path,
     engines: dict[str, _PromptedEngine],
 ) -> None:
-    from tcip_mcp.buckets import buckets_under
-    from tcip_mcp.pipelines.proposal import register_proposal_engine
-    from tcip_mcp.pipelines.proposal_engines import PromptableSegmenter
+    from traitform_mcp.buckets import buckets_under
+    from traitform_mcp.pipelines.proposal import register_proposal_engine
+    from traitform_mcp.pipelines.proposal_engines import PromptableSegmenter
 
     class Empty:
         def propose(self, image_path: str, **params: JsonValue) -> Proposal:
@@ -1659,8 +1659,8 @@ def test_a_doors_error_answers_400_carrying_its_text(
     dataset_root: Path,
     engines: dict[str, _PromptedEngine],
 ) -> None:
-    from tcip_mcp.pipelines.proposal import register_proposal_engine
-    from tcip_mcp.pipelines.proposal_engines import PromptableSegmenter
+    from traitform_mcp.pipelines.proposal import register_proposal_engine
+    from traitform_mcp.pipelines.proposal_engines import PromptableSegmenter
 
     class Unloadable:
         def propose(self, image_path: str, **params: JsonValue) -> Proposal:
@@ -1682,15 +1682,15 @@ def test_a_staging_record_that_will_not_read_answers_400_as_the_tool_does(
     dataset_root: Path,
     engines: dict[str, _PromptedEngine],
     monkeypatch: pytest.MonkeyPatch,
-    damage: Callable[[tcip_store.Key], str],
+    damage: Callable[[traitform_store.Key], str],
 ) -> None:
     """The record the proposal door wrote is damaged before the staging door reads it.
 
     The route answers 400 carrying the place and the refusal, and the tool answers the same
     sentence for that record and run.
     """
-    from tcip_mcp.tools import proposal_tools
-    from tcip_web.routes import annotate
+    from traitform_mcp.tools import proposal_tools
+    from traitform_web.routes import annotate
 
     image = _image_of(dataset_root)
     real_stage = proposal_tools.stage_assignments
@@ -1737,7 +1737,7 @@ def _launch_setup(
     ``register_model``, a registered dataset root holding one capture, that capture and the
     inference routes' module.
     """
-    from tcip_web.routes import inference as inference_routes
+    from traitform_web.routes import inference as inference_routes
     from tests._verified_checkpoint_fixtures import (
         produced_checkpoint,
         register_checkpoint,
@@ -1761,10 +1761,10 @@ def _held_worker(
 ) -> threading.Event:
     """Replace the inference worker with one that holds its job running; return the release.
 
-    The job holds :class:`~tcip_web.jobstore.Running` until the returned event is set or five
-    seconds pass, then :class:`~tcip_web.jobstore.Completed`.
+    The job holds :class:`~traitform_web.jobstore.Running` until the returned event is set or five
+    seconds pass, then :class:`~traitform_web.jobstore.Completed`.
     """
-    from tcip_web.jobstore import Running
+    from traitform_web.jobstore import Running
 
     event = threading.Event()
 
@@ -1791,10 +1791,10 @@ def test_a_launch_into_a_bucket_that_exists_fails_its_job_and_writes_nothing(
     The job ends failed saying a bucket is published once, the bucket's record keeps its
     version, and the dataset's log gains no line.
     """
-    import tcip_store
-    from tcip_mcp.dataset_layout import bucket_key
-    from tcip_mcp.pipelines.execution import Stated
-    from tcip_web.routes import inference
+    import traitform_store
+    from traitform_mcp.dataset_layout import bucket_key
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_web.routes import inference
     from tests._verified_checkpoint_fixtures import registered_checkpoint
 
     real_worker = inference._worker
@@ -1817,7 +1817,7 @@ def test_a_launch_into_a_bucket_that_exists_fails_its_job_and_writes_nothing(
         [1],
         scope={"subject": "bud"},
     )
-    before = tcip_store.read_versioned(
+    before = traitform_store.read_versioned(
         bucket_key(dataset_root, launch.bucket)
     ).version
     logged = len(audit_rows(Path(dataset_root)))
@@ -1832,7 +1832,7 @@ def test_a_launch_into_a_bucket_that_exists_fails_its_job_and_writes_nothing(
     assert failed.status == "failed", failed
     assert "a bucket is published once" in failed.error
     assert (
-        tcip_store.read_versioned(
+        traitform_store.read_versioned(
             bucket_key(dataset_root, launch.bucket)
         ).version
         == before
@@ -1845,8 +1845,8 @@ def test_inference_launch_leaves_the_bucket_for_its_publication_to_create(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import tcip_store
-    from tcip_mcp.dataset_layout import bucket_key
+    import traitform_store
+    from traitform_mcp.dataset_layout import bucket_key
 
     ckpt, dataset_root, date, _inference_routes = _launch_setup(
         tmp_path, monkeypatch
@@ -1866,7 +1866,7 @@ def test_inference_launch_leaves_the_bucket_for_its_publication_to_create(
 
     assert resp.status_code == 200, resp.text
     assert resp.json()["bucket"] == f"{NAME}/{date}"
-    assert not tcip_store.exists(
+    assert not traitform_store.exists(
         bucket_key(dataset_root, resp.json()["bucket"])
     )
 
@@ -2180,7 +2180,7 @@ def test_state_snapshot_available(opened_client: TestClient) -> None:
 
 
 def test_state_tab_push_mutates_the_store(opened_client: TestClient) -> None:
-    from tcip_mcp.web_client import TAB_NAMES
+    from traitform_mcp.web_client import TAB_NAMES
 
     assert "results" in TAB_NAMES
     resp = opened_client.post("/api/state/tab", json={"active_tab": "results"})
@@ -2281,7 +2281,7 @@ def test_annotate_save_naming_no_one_writes_nothing(
             },
         )
         assert resp.status_code == 400, (name, resp.text)
-    assert not tcip_store.exists(image_label_key(img_path))
+    assert not traitform_store.exists(image_label_key(img_path))
 
 
 # ── Provenance round-trip fidelity (load → edit → save keeps the original creator) ──
@@ -2448,7 +2448,7 @@ def test_annotate_save_reads_the_crowd_flag_through_the_decoders_check(
     assert resp.status_code == status, resp.text
     if status == 400:
         assert "iscrowd" in resp.json()["detail"]
-        assert not tcip_store.exists(image_label_key(img_path))
+        assert not traitform_store.exists(image_label_key(img_path))
     else:
         assert [a.iscrowd for a in _stored(img_path)] == [crowd]
 
@@ -2462,7 +2462,7 @@ def test_the_mcp_read_and_the_web_load_project_an_annotation_alike(
     for ``authorship`` and the document ``index``, which read ``person`` then ``unattributed``
     and 0 then 1.
     """
-    from tcip_mcp.tools.annotation_tools import read_annotations as mcp_read
+    from traitform_mcp.tools.annotation_tools import read_annotations as mcp_read
 
     img_path = image_dir(dataset_root, "2-11-26") / "IMG_0000.JPG"
     store_labels(

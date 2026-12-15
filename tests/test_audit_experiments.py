@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import tcip_store as ts
+import traitform_store as ts
 from tests._audit_fixtures import audit_rows, refuse_audit_appends
 from tests._chain_fixtures import BUILT_DETECTOR
 from tests._verified_checkpoint_fixtures import (
@@ -17,13 +17,13 @@ from tests._verified_checkpoint_fixtures import (
 )
 
 if TYPE_CHECKING:
-    from tcip_mcp.model_registry import RegistryEntry
+    from traitform_mcp.model_registry import RegistryEntry
 
 # ── Audit logging ──
 
 
 def test_audited_logs_success(tmp_path: Path) -> None:
-    from tcip_mcp.audit import audited
+    from traitform_mcp.audit import audited
 
     @audited
     def my_tool(project: Path, x: int = 0) -> dict:
@@ -40,7 +40,7 @@ def test_audited_logs_success(tmp_path: Path) -> None:
 
 
 def test_audited_logs_exception(tmp_path: Path) -> None:
-    from tcip_mcp.audit import audited
+    from traitform_mcp.audit import audited
 
     @audited
     def failing_tool(project: Path) -> dict:
@@ -55,7 +55,7 @@ def test_audited_logs_exception(tmp_path: Path) -> None:
 
 
 def test_redaction() -> None:
-    from tcip_mcp.audit import _redact
+    from traitform_mcp.audit import _redact
 
     args = {"name": "test", "api_key": "secret123", "token": "tok123"}
     redacted = _redact(args)
@@ -68,7 +68,7 @@ def test_redaction() -> None:
 
 
 def test_audited_binds_positional_args_to_names(tmp_path: Path) -> None:
-    from tcip_mcp.audit import audited
+    from traitform_mcp.audit import audited
 
     @audited
     def my_tool(project: Path, x: int, y: str = "default") -> dict:
@@ -84,7 +84,7 @@ def test_audited_binds_positional_args_to_names(tmp_path: Path) -> None:
 def test_audited_positional_binding_fills_unstated_defaults(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.audit import audited
+    from traitform_mcp.audit import audited
 
     @audited
     def my_tool(project: Path, x: int, y: str = "default") -> dict:
@@ -103,7 +103,7 @@ def test_audited_call_that_does_not_bind_raises_before_the_body_runs(
     A call with the wrong arity raises ``TypeError``; the body does not run and the project's log
     holds no line.
     """
-    from tcip_mcp.audit import audited
+    from traitform_mcp.audit import audited
 
     ran: list[int] = []
 
@@ -123,7 +123,7 @@ def test_audited_call_that_does_not_bind_raises_before_the_body_runs(
 
 
 def test_get_experiment_reads_the_run_directory(tmp_path: Path) -> None:
-    import tcip_mcp.experiments as exp
+    import traitform_mcp.experiments as exp
 
     run_dir = opened_run(
         tmp_path,
@@ -143,13 +143,13 @@ def test_get_experiment_reads_the_run_directory(tmp_path: Path) -> None:
 
 
 def test_get_experiment_not_found(tmp_path: Path) -> None:
-    import tcip_mcp.experiments as exp
+    import traitform_mcp.experiments as exp
 
     assert "error" in exp.get_experiment("nonexistent", project=tmp_path)
 
 
 def test_list_experiments(tmp_path: Path) -> None:
-    import tcip_mcp.experiments as exp
+    import traitform_mcp.experiments as exp
 
     opened_run(
         tmp_path,
@@ -168,7 +168,7 @@ def test_list_experiments(tmp_path: Path) -> None:
 
 
 def test_compare_experiments(tmp_path: Path) -> None:
-    import tcip_mcp.experiments as exp
+    import traitform_mcp.experiments as exp
 
     x = opened_run(
         tmp_path,
@@ -193,7 +193,7 @@ def test_compare_experiments(tmp_path: Path) -> None:
 
 
 def test_get_experiment_lineage(tmp_path: Path) -> None:
-    import tcip_mcp.experiments as exp
+    import traitform_mcp.experiments as exp
 
     config = detection_config(tmp_path / "ds", project=tmp_path)
     opened_run(
@@ -215,7 +215,7 @@ def test_get_experiment_lineage(tmp_path: Path) -> None:
 
 def _entry(project: Path, sha256: str) -> RegistryEntry:
     """Return the one foreign entry ``project``'s registry holds for ``sha256``."""
-    from tcip_mcp.model_registry import registered_entries
+    from traitform_mcp.model_registry import registered_entries
 
     [entry] = [e for e in registered_entries(project) if e.sha256 == sha256]
     return entry
@@ -235,7 +235,7 @@ def test_a_first_registration_and_a_replacement_each_leave_one_row(
     The same bytes registered again under another name replace their one entry, the row naming
     the name it superseded; other bytes under the first name are an entry of their own.
     """
-    from tcip_mcp.model_registry import ModelRegistry
+    from traitform_mcp.model_registry import ModelRegistry
 
     reg = ModelRegistry(str(tmp_path))
     first_sha = reg.register_model(
@@ -271,7 +271,7 @@ def test_the_register_model_door_leaves_only_the_registrys_own_rows(
     Through the door: one row per registry write that changed content, the registry's, and none
     for the door on top of it or for an idempotent re-registration.
     """
-    from tcip_mcp.tools.model_tools import register_model
+    from traitform_mcp.tools.model_tools import register_model
 
     first = _ckpt(tmp_path, "a.pt", b"first")
     for path in (
@@ -306,7 +306,7 @@ def test_the_register_model_door_leaves_only_the_registrys_own_rows(
 def test_reregistering_an_identical_entry_changes_nothing_and_leaves_no_row(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.model_registry import ModelRegistry, registry_index_key
+    from traitform_mcp.model_registry import ModelRegistry, registry_index_key
 
     reg = ModelRegistry(str(tmp_path))
     ckpt = _ckpt(tmp_path, "a.pt", b"same bytes")
@@ -327,7 +327,7 @@ def test_the_same_weights_under_new_tags_change_the_entry_and_leave_one_row(
     The checkpoint re-registered with identical weights and new tags gets the new tags on its
     entry and a second ``model_registered`` row.
     """
-    from tcip_mcp.model_registry import ModelRegistry
+    from traitform_mcp.model_registry import ModelRegistry
 
     reg = ModelRegistry(str(tmp_path))
     ckpt = _ckpt(tmp_path, "a.pt", b"same bytes")
@@ -349,8 +349,8 @@ def test_replace_raises_and_stays_committed_when_its_audit_line_fails(
     The caller is told through ``AuditEntryNotWrittenError`` naming ``model_registered``, and
     the registry keeps the replace.
     """
-    import tcip_mcp.audit as audit_mod
-    from tcip_mcp.model_registry import ModelRegistry
+    import traitform_mcp.audit as audit_mod
+    from traitform_mcp.model_registry import ModelRegistry
 
     reg = ModelRegistry(str(tmp_path))
     sha = reg.register_model(

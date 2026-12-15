@@ -73,12 +73,12 @@ export function ColorPickerModal({ title, initialColor, onSubmit, onCancel, onRe
       }}
     >
       <div className="flex items-center gap-2 mb-3">
-        <span className="text-[13px] text-tcip-muted">Selected:</span>
-        <div className="w-7 h-7 rounded border border-tcip-border" style={{ background: color }} />
+        <span className="text-[13px] text-traitform-muted">Selected:</span>
+        <div className="w-7 h-7 rounded border border-traitform-border" style={{ background: color }} />
         <input
           ref={hexRef}
           aria-label="hex color"
-          className="tcip-input w-24 font-mono"
+          className="traitform-input w-24 font-mono"
           value={hexDraft}
           onChange={(e) => setHexDraft(e.target.value)}
           onBlur={commitHex}
@@ -90,7 +90,7 @@ export function ColorPickerModal({ title, initialColor, onSubmit, onCancel, onRe
           }}
         />
         <button
-          className="tcip-btn text-[13px]"
+          className="traitform-btn text-[13px]"
           onClick={() => {
             const el = document.createElement("input");
             el.type = "color";
@@ -108,15 +108,15 @@ export function ColorPickerModal({ title, initialColor, onSubmit, onCancel, onRe
       <Section title="Basic Colors" palette={BASIC_PALETTE} onPick={pick} selected={color} />
 
       <div className="flex gap-2 mt-4">
-        <button className="tcip-btn-primary flex-1" onClick={() => onSubmit(color)}>
+        <button className="traitform-btn-primary flex-1" onClick={() => onSubmit(color)}>
           OK
         </button>
         {onReset && (
-          <button className="tcip-btn flex-1" onClick={onReset}>
+          <button className="traitform-btn flex-1" onClick={onReset}>
             Reset
           </button>
         )}
-        <button className="tcip-btn flex-1" onClick={onCancel}>
+        <button className="traitform-btn flex-1" onClick={onCancel}>
           Cancel
         </button>
       </div>
@@ -137,7 +137,7 @@ function Section({
 }) {
   return (
     <div className="mb-3">
-      <div className="tcip-heading mb-1">{title}</div>
+      <div className="traitform-heading mb-1">{title}</div>
       <div className="grid grid-cols-5 gap-2">
         {palette.map(([name, hex]) => (
           <button
@@ -145,7 +145,7 @@ function Section({
             title={`${name}  ${hex}`}
             onClick={() => onPick(hex)}
             className={`h-8 rounded border-2 transition-transform hover:scale-105 ${
-              selected.toUpperCase() === hex.toUpperCase() ? "border-white" : "border-tcip-border"
+              selected.toUpperCase() === hex.toUpperCase() ? "border-white" : "border-traitform-border"
             }`}
             style={{ background: hex }}
           />

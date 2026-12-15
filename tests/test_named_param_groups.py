@@ -60,8 +60,8 @@ def test_a_models_own_groups_without_one_named_head_with_rates_are_refused(
     Each refusal names the head group, so a group torch would train at its own default rate never
     reaches an optimizer.
     """
-    from tcip_mcp.pipelines.schemas import OptimizerSpec
-    from tcip_mcp.pipelines.training.optimizer_factory import build_optimizer
+    from traitform_mcp.pipelines.schemas import OptimizerSpec
+    from traitform_mcp.pipelines.training.optimizer_factory import build_optimizer
 
     spec = OptimizerSpec.model_validate(adamw_optimizer())
     with pytest.raises(ValueError, match="'head'"):
@@ -78,8 +78,8 @@ def test_a_models_own_named_groups_train_at_their_own_rates() -> None:
 
     The head group trains at ``head_lr`` and the others at the rates the model placed.
     """
-    from tcip_mcp.pipelines.schemas import OptimizerSpec
-    from tcip_mcp.pipelines.training.optimizer_factory import (
+    from traitform_mcp.pipelines.schemas import OptimizerSpec
+    from traitform_mcp.pipelines.training.optimizer_factory import (
         build_optimizer,
         head_group,
     )
@@ -109,7 +109,7 @@ def test_the_epoch_rows_rate_is_the_head_groups_for_a_model_with_a_backbone(
     The model's offset trains in its backbone at 1e-4 and its weight at 1e-2; the one epoch row
     the default trainer writes reports 1e-2.
     """
-    from tcip_mcp.pipelines.training.generic_trainer import train
+    from traitform_mcp.pipelines.training.generic_trainer import train
     from tests.tiny_trainer_fixtures import (
         BACKBONE_REGRESSOR,
         TRAIN_INTENSITIES,

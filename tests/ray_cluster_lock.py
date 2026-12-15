@@ -35,6 +35,6 @@ def pytest_runtest_protocol(
     from filelock import FileLock
 
     with FileLock(
-        Path(tempfile.gettempdir()) / f"tcip-ray-cluster-{run_id}.lock"
+        Path(tempfile.gettempdir()) / f"traitform-ray-cluster-{run_id}.lock"
     ):
         return (yield)

@@ -1,4 +1,4 @@
-"""Tests for tcip_web.state.StateStore.
+"""Tests for traitform_web.state.StateStore.
 
 The tests cover versioning, persistence to the open project, reopening, the retained panel
 events and the one project admission.
@@ -12,9 +12,9 @@ from typing import TYPE_CHECKING, NoReturn
 
 import pytest
 
-import tcip_store
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-from tcip_mcp.web_client import (
+import traitform_store
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.web_client import (
     GUI_STATE_DEFAULTS,
     Banner,
     DatasetChoice,
@@ -22,7 +22,7 @@ from tcip_mcp.web_client import (
     read_gui_snapshot,
     selection_for,
 )
-from tcip_web.state import (
+from traitform_web.state import (
     Held,
     NoProjectOpenError,
     OpenProject,
@@ -36,7 +36,7 @@ if TYPE_CHECKING:
 
     from fastapi.testclient import TestClient
 
-    from tcip_store import Key, Txn
+    from traitform_store import Key, Txn
 
 
 def test_version_increments_on_mutate() -> None:
@@ -67,7 +67,7 @@ def test_a_change_persists_to_the_project_open_when_it_is_made(
 
     snapshot = read_gui_snapshot(proj_b.root)
     assert snapshot is not None and snapshot.active_tab == "results"
-    assert not tcip_store.exists(gui_snapshot_key(proj_a.root))
+    assert not traitform_store.exists(gui_snapshot_key(proj_a.root))
 
 
 def test_a_mutation_made_for_a_project_no_longer_open_is_refused_and_not_held(
@@ -93,8 +93,8 @@ def test_a_mutation_made_for_a_project_no_longer_open_is_refused_and_not_held(
         )
     assert refused.value.open_project_id == proj_b.id
     assert store.state.active_tab == "annotate"
-    assert not tcip_store.exists(gui_snapshot_key(proj_a.root))
-    assert not tcip_store.exists(gui_snapshot_key(proj_b.root))
+    assert not traitform_store.exists(gui_snapshot_key(proj_a.root))
+    assert not traitform_store.exists(gui_snapshot_key(proj_b.root))
 
 
 def test_a_mutation_made_for_no_project_persists_nowhere(
@@ -110,36 +110,36 @@ def test_a_mutation_made_for_no_project_persists_nowhere(
     asyncio.run(
         store.mutate(lambda _held: {"active_tab": "results"}, project=None)
     )
-    assert not tcip_store.exists(gui_snapshot_key(project.root))
+    assert not traitform_store.exists(gui_snapshot_key(project.root))
 
     asyncio.run(store.open_project(project))
     asyncio.run(
         store.mutate(lambda _held: {"active_tab": "training"}, project=None)
     )
     assert store.state.active_tab == "training"
-    assert not tcip_store.exists(gui_snapshot_key(project.root))
+    assert not traitform_store.exists(gui_snapshot_key(project.root))
 
     asyncio.run(store.close_project(project.id))
     assert store.opened is None
     asyncio.run(
         store.mutate(lambda _held: {"active_tab": "results"}, project=None)
     )
-    assert not tcip_store.exists(gui_snapshot_key(project.root))
+    assert not traitform_store.exists(gui_snapshot_key(project.root))
 
 
 def test_a_state_that_cannot_be_persisted_raises_and_is_not_held(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import tcip_mcp.web_client as web_client
+    import traitform_mcp.web_client as web_client
 
     store = StateStore()
     asyncio.run(store.open_project(named_project(tmp_path / "A", "A")))
 
     def _refuse(*args: object, **kwargs: object) -> NoReturn:
-        raise tcip_store.StoreError("the store refused the write")
+        raise traitform_store.StoreError("the store refused the write")
 
-    monkeypatch.setattr(web_client.tcip_store, "replace", _refuse)
-    with pytest.raises(tcip_store.StoreError):
+    monkeypatch.setattr(web_client.traitform_store, "replace", _refuse)
+    with pytest.raises(traitform_store.StoreError):
         asyncio.run(
             store.mutate(
                 lambda _held: {"active_tab": "results"}, project=store.held()
@@ -215,7 +215,7 @@ def test_a_held_selection_survives_a_mutation_of_another_field(
 
     assert store.state.dataset == selection
     assert [image.name for image in selection.images] == ["a.jpg"]
-    persisted = tcip_store.read(gui_snapshot_key(project.root))
+    persisted = traitform_store.read(gui_snapshot_key(project.root))
     assert isinstance(persisted, dict)
     assert set(persisted["dataset"]) == set(DatasetChoice.model_fields)
 
@@ -231,9 +231,9 @@ def test_every_served_image_name_is_the_one_a_capture_scan_derives(
     import numpy as np
     import tifffile
 
-    from tcip_mcp.pipelines.image_utils import logical_images_by_name
-    from tcip_mcp.web_client import LabelsWritten
-    from tcip_web.routes.annotate import load_labels
+    from traitform_mcp.pipelines.image_utils import logical_images_by_name
+    from traitform_mcp.web_client import LabelsWritten
+    from traitform_web.routes.annotate import load_labels
     from tests._producer_fixtures import write_band_group, write_image
 
     images = image_dir(tmp_path / "ds", "2026-01-01")
@@ -281,13 +281,13 @@ def test_opening_a_project_whose_snapshot_does_not_decode_refuses_and_leaves_the
     proj_a = named_project(tmp_path / "A", "A")
     proj_b = named_project(tmp_path / "B", "B")
     asyncio.run(store.open_project(proj_a))
-    tcip_store.replace(
+    traitform_store.replace(
         gui_snapshot_key(proj_b.root),
         {"active_tab": "not-a-real-tab"},
-        expect=tcip_store.Version.ABSENT,
+        expect=traitform_store.Version.ABSENT,
     )
 
-    with pytest.raises(tcip_store.ReadRefusedError, match="active_tab"):
+    with pytest.raises(traitform_store.ReadRefusedError, match="active_tab"):
         asyncio.run(store.open_project(proj_b))
     assert store.opened == proj_a
 
@@ -308,21 +308,21 @@ def test_a_persisted_snapshot_stating_a_nested_field_partly_is_reported_not_defa
             lambda _held: {"active_tab": "results"}, project=store.held()
         )
     )
-    written = tcip_store.read(gui_snapshot_key(project.root))
+    written = traitform_store.read(gui_snapshot_key(project.root))
     assert isinstance(written, dict)
 
     reopened = StateStore()
     asyncio.run(reopened.open_project(project))
     assert reopened.state.active_tab == "results"
 
-    tcip_store.replace(gui_snapshot_key(project.root), {**written, "view": {}})
+    traitform_store.replace(gui_snapshot_key(project.root), {**written, "view": {}})
     with pytest.raises(ValueError, match="view"):
         asyncio.run(StateStore().open_project(project))
 
 
 def test_mutate_refuses_a_partial_nested_object_and_holds_nothing() -> None:
     store = StateStore()
-    with pytest.raises(tcip_store.ReadRefusedError, match="view"):
+    with pytest.raises(traitform_store.ReadRefusedError, match="view"):
         asyncio.run(
             store.mutate(lambda _held: {"view": {"scale": 2.0}}, project=None)
         )
@@ -333,14 +333,14 @@ def test_mutate_refuses_a_partial_nested_object_and_holds_nothing() -> None:
 def test_mutate_refuses_a_view_at_no_positive_zoom_and_holds_nothing() -> None:
     store = StateStore()
     view = {"scale": 0.0, "offset_x": 0.0, "offset_y": 0.0}
-    with pytest.raises(tcip_store.ReadRefusedError, match="scale"):
+    with pytest.raises(traitform_store.ReadRefusedError, match="scale"):
         asyncio.run(store.mutate(lambda _held: {"view": view}, project=None))
     assert store.version == 0
 
 
 def test_mutate_refuses_an_unknown_tab_and_holds_nothing() -> None:
     store = StateStore()
-    with pytest.raises(tcip_store.ReadRefusedError):
+    with pytest.raises(traitform_store.ReadRefusedError):
         asyncio.run(
             store.mutate(
                 lambda _held: {"active_tab": "nonexistent"}, project=None
@@ -369,7 +369,7 @@ def test_mutate_refuses_a_built_model_with_a_wrongly_typed_field_and_holds_nothi
         )
     ).model_copy(update={"current_image_index": "banana"})
     store = StateStore()
-    with pytest.raises(tcip_store.ReadRefusedError):
+    with pytest.raises(traitform_store.ReadRefusedError):
         asyncio.run(
             store.mutate(
                 lambda _held: {"dataset": bad_selection}, project=None
@@ -385,7 +385,7 @@ def test_mutate_refuses_an_unknown_top_level_key_and_holds_nothing() -> None:
     The key is ``activ_tab`` for ``active_tab``, and the store holds nothing.
     """
     store = StateStore()
-    with pytest.raises(tcip_store.ReadRefusedError):
+    with pytest.raises(traitform_store.ReadRefusedError):
         asyncio.run(
             store.mutate(lambda _held: {"activ_tab": "results"}, project=None)
         )
@@ -396,8 +396,8 @@ def test_mutate_refuses_an_unknown_top_level_key_and_holds_nothing() -> None:
 def test_retained_events_are_the_open_projects_and_go_when_another_opens(
     opened_client: TestClient, opened: OpenProject, tmp_path: Path
 ) -> None:
-    from tcip_mcp.web_client import PanelPost
-    from tcip_web.state import store
+    from traitform_mcp.web_client import PanelPost
+    from traitform_web.state import store
 
     posted = opened_client.post(
         "/api/events/meta",
@@ -484,7 +484,7 @@ def test_a_switch_publishes_nothing_until_its_departure_commits(
         store.mutate(lambda _held: {"active_tab": "results"}, project=proj_a)
     )
     held_a = (store.opened, store.state)
-    real = tcip_store.transaction
+    real = traitform_store.transaction
     seen: list = []
     failing = [True]
 
@@ -494,10 +494,10 @@ def test_a_switch_publishes_nothing_until_its_departure_commits(
             yield txn
             seen.append((store.opened, store.state))
             if failing[0]:
-                raise tcip_store.StoreError("the commit failed")
+                raise traitform_store.StoreError("the commit failed")
 
-    monkeypatch.setattr(tcip_store, "transaction", observed)
-    with pytest.raises(tcip_store.StoreError):
+    monkeypatch.setattr(traitform_store, "transaction", observed)
+    with pytest.raises(traitform_store.StoreError):
         asyncio.run(store.open_project(proj_b))
     assert seen == [held_a]
     assert (store.opened, store.state) == held_a

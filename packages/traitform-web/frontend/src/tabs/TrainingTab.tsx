@@ -111,12 +111,12 @@ function runLaunchRow(
     content: (
       <>
         <span className="block font-mono text-[13px]">{run.experiment_id}</span>
-        <span className="block text-[12px] text-tcip-muted">
+        <span className="block text-[12px] text-traitform-muted">
           {run.builder} · {run.task}
           {run.kind === TRIAL ? ` · trial of ${run.sweep_id}` : ""}
           {run.kind === RANGE_TEST ? " · learning-rate range test" : ""}
         </span>
-        <span className="block text-[12px] text-tcip-muted">
+        <span className="block text-[12px] text-traitform-muted">
           {new Date(run.created).toLocaleString()} · {run.state}
           {run.relaunched_from ? ` · from ${run.relaunched_from}` : ""}
         </span>
@@ -139,7 +139,7 @@ function sweepLaunchRow(sweep: SweepGroup, onStart: () => Promise<void>): Launch
     content: (
       <>
         <span className="block font-mono text-[13px]">{sweep.sweep_id}</span>
-        <span className="block text-[12px] text-tcip-muted">
+        <span className="block text-[12px] text-traitform-muted">
           sweep of {sweep.input.n_trials} trials · {String(sweep.input.search_alg)} · {sweep.state}
         </span>
       </>
@@ -188,8 +188,8 @@ function RunItem({
     <div
       className={`p-2 rounded border transition-colors ${
         selected && !marked
-          ? "border-tcip-accent bg-tcip-accent/10"
-          : "border-tcip-border hover:border-tcip-border-hover hover:bg-tcip-hover"
+          ? "border-traitform-accent bg-traitform-accent/10"
+          : "border-traitform-border hover:border-traitform-border-hover hover:bg-traitform-hover"
       }`}
     >
       <div className="flex items-start gap-1">
@@ -203,7 +203,7 @@ function RunItem({
           onClick={onSelect}
         >
           <div className="font-mono text-[13px]">{id}</div>
-          <div className="text-[12px] text-tcip-muted flex justify-between">
+          <div className="text-[12px] text-traitform-muted flex justify-between">
             <span>
               {stateLine(run.state, run.heartbeat)}
               <span title={launcherDescription(run.launch)}>
@@ -215,20 +215,20 @@ function RunItem({
             </span>
             {run.best && <span className="tabular-nums">{bestLine(run)}</span>}
           </div>
-          {run.status_error && <div className="text-[12px] tcip-problem">{run.status_error}</div>}
+          {run.status_error && <div className="text-[12px] traitform-problem">{run.status_error}</div>}
         </button>
         <div
           role="group"
           aria-label="Run actions"
-          className="inline-flex shrink-0 rounded border border-tcip-border overflow-hidden"
+          className="inline-flex shrink-0 rounded border border-traitform-border overflow-hidden"
         >
           <button
             type="button"
             id={compareToggleId(id)}
             aria-pressed={marked}
             aria-label={`Compare ${id}`}
-            className={`px-2 py-1 text-[12px] transition-colors disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-tcip-accent/70 ${
-              marked ? "bg-tcip-accent text-white" : "hover:bg-tcip-hover"
+            className={`px-2 py-1 text-[12px] transition-colors disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-traitform-accent/70 ${
+              marked ? "bg-traitform-accent text-white" : "hover:bg-traitform-hover"
             }`}
             onClick={onToggleMarked}
           >
@@ -270,7 +270,7 @@ function CancelButton({
       aria-label={`Cancel ${id}`}
       aria-describedby={failed ? cancelFailureId(id) : undefined}
       disabled={canceling}
-      className="px-2 py-1 text-[12px] border-l border-tcip-border first:border-l-0 hover:bg-tcip-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-tcip-accent/70"
+      className="px-2 py-1 text-[12px] border-l border-traitform-border first:border-l-0 hover:bg-traitform-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-traitform-accent/70"
       onClick={onCancel}
     >
       {canceling ? "Canceling…" : "Cancel"}
@@ -572,7 +572,7 @@ export function TrainingTab() {
           <button
             type="button"
             aria-expanded={pickerOpen}
-            className={pickerOpen ? "tcip-btn text-[13px]" : "tcip-btn-primary text-[13px]"}
+            className={pickerOpen ? "traitform-btn text-[13px]" : "traitform-btn-primary text-[13px]"}
             onClick={() => setPickerOpen((open) => !open)}
           >
             Start a run
@@ -581,18 +581,18 @@ export function TrainingTab() {
         detailHeader={
           comparing ? (
             <>
-              <span className="tcip-heading">Comparing</span>
-              <span className="text-[13px] text-tcip-muted">
+              <span className="traitform-heading">Comparing</span>
+              <span className="text-[13px] text-traitform-muted">
                 {marked.length} of {MAX_MARKED_RUNS} runs
               </span>
             </>
           ) : selectedRun ? (
             <>
-              <h2 className="tcip-heading">{selectedSweep ? "Sweep" : "Metrics"}</h2>
-              <span className="font-mono text-[13px] text-tcip-fg">{selectedRun}</span>
+              <h2 className="traitform-heading">{selectedSweep ? "Sweep" : "Metrics"}</h2>
+              <span className="font-mono text-[13px] text-traitform-fg">{selectedRun}</span>
             </>
           ) : (
-            <span className="tcip-heading">Metrics</span>
+            <span className="traitform-heading">Metrics</span>
           )
         }
         detail={
@@ -605,11 +605,11 @@ export function TrainingTab() {
                   <div className="overflow-auto max-h-64 shrink-0">
                     <table className="w-full text-[13px]">
                       <caption className="sr-only">{`${selectedRun} metrics by epoch`}</caption>
-                      <thead className="sticky top-0 bg-tcip-panel">
-                        <tr className="border-b border-tcip-border">
-                          <th className="tcip-th">epoch</th>
+                      <thead className="sticky top-0 bg-traitform-panel">
+                        <tr className="border-b border-traitform-border">
+                          <th className="traitform-th">epoch</th>
                           {metricKeys.map((key) => (
-                            <th key={key} className="tcip-th">
+                            <th key={key} className="traitform-th">
                               {key.replaceAll("_", " ")}
                             </th>
                           ))}
@@ -617,7 +617,7 @@ export function TrainingTab() {
                       </thead>
                       <tbody>
                         {metrics.map((row, i) => (
-                          <tr key={i} className="border-t border-tcip-border first:border-t-0">
+                          <tr key={i} className="border-t border-traitform-border first:border-t-0">
                             <td className="py-1 pr-3 tabular-nums">{row.epoch}</td>
                             {metricKeys.map((key) => (
                               <td key={key} className="pr-3 tabular-nums">
@@ -629,7 +629,7 @@ export function TrainingTab() {
                           </tr>
                         ))}
                         {batch && (
-                          <tr className="border-t border-tcip-border text-tcip-muted">
+                          <tr className="border-t border-traitform-border text-traitform-muted">
                             <td className="py-1 pr-3 tabular-nums">{batch.epoch}</td>
                             <td
                               colSpan={Math.max(1, metricKeys.length)}
@@ -646,12 +646,12 @@ export function TrainingTab() {
                     </table>
                   </div>
                 ) : (
-                  <div role="status" className="text-tcip-muted text-[13px]">
+                  <div role="status" className="text-traitform-muted text-[13px]">
                     {selectedTerminal ? "This run recorded no metrics." : "Waiting for metrics…"}
                   </div>
                 ))}
               {!selectedRun && (
-                <div role="status" className="text-tcip-muted text-[13px]">
+                <div role="status" className="text-traitform-muted text-[13px]">
                   No run selected.
                 </div>
               )}
@@ -671,7 +671,7 @@ export function TrainingTab() {
         }
       >
         {pickerOpen && (
-          <div className="mb-3 pb-3 border-b border-tcip-border">
+          <div className="mb-3 pb-3 border-b border-traitform-border">
             <LaunchPicker
               list={{
                 title: "Runs and sweeps in this project",
@@ -711,7 +711,7 @@ export function TrainingTab() {
               <div
                 role="group"
                 aria-label={`Sweep ${sweep.sweep_id}`}
-                className="p-2 rounded border border-tcip-border"
+                className="p-2 rounded border border-traitform-border"
               >
                 <div className="flex items-start gap-1">
                   <button
@@ -722,11 +722,11 @@ export function TrainingTab() {
                     onClick={() => setSelectedRun(sweep.sweep_id)}
                   >
                     <div className="font-mono text-[13px]">{sweep.sweep_id}</div>
-                    <div className="text-[12px] text-tcip-muted">
+                    <div className="text-[12px] text-traitform-muted">
                       sweep · {stateLine(sweep.state, sweep.heartbeat)} · {sweepOutcomeLine(sweep)}
                     </div>
                   </button>
-                  <div className="inline-flex shrink-0 rounded border border-tcip-border overflow-hidden empty:hidden">
+                  <div className="inline-flex shrink-0 rounded border border-traitform-border overflow-hidden empty:hidden">
                     <CancelButton
                       id={sweep.sweep_id}
                       state={sweep.state}
@@ -741,7 +741,7 @@ export function TrainingTab() {
                   cancelKey={trainingKey("cancel", projectId, sweep.sweep_id)}
                 />
                 {sweep.status_error && (
-                  <div className="text-[12px] tcip-problem">{sweep.status_error}</div>
+                  <div className="text-[12px] traitform-problem">{sweep.status_error}</div>
                 )}
                 <ul className="mt-1 pl-3 space-y-1">{sweep.trials.map(runItem)}</ul>
               </div>

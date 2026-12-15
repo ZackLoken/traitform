@@ -7,8 +7,8 @@ from __future__ import annotations
 
 from typing import cast
 
-from tcip_mcp.pipelines.eval_output import CONFIDENCES, head_values
-from tcip_mcp.pipelines.inference.passes import DetectionPass, HeadPass
+from traitform_mcp.pipelines.eval_output import CONFIDENCES, head_values
+from traitform_mcp.pipelines.inference.passes import DetectionPass, HeadPass
 
 
 def _confidence_values(pred: DetectionPass | HeadPass) -> list[float]:

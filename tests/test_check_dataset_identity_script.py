@@ -1,4 +1,4 @@
-"""Tests for the outcomes of ``tcip check-dataset-identity``.
+"""Tests for the outcomes of ``traitform check-dataset-identity``.
 
 The command prints the verdict ``check_dataset_identity`` answers, its state one of unchanged,
 unregistered, refused, changed and never recorded, and exits 0 for each, the verdict being the
@@ -12,10 +12,10 @@ import json
 import shutil
 from pathlib import Path
 
-import tcip_store as ts
-from tcip_mcp.dataset_layout import image_dir
-from tcip_mcp.tools.project_tools import register_dataset
-from tests._cli_fixtures import run_tcip
+import traitform_store as ts
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.tools.project_tools import register_dataset
+from tests._cli_fixtures import run_traitform
 from tests._producer_fixtures import label_image, write_image
 from tests._web_fixtures import new_project
 
@@ -43,7 +43,7 @@ def _registered(
 
 def _check(root: Path, project: Path) -> dict:
     """Run the command over ``root`` for ``project``; return the verdict it printed, exiting 0."""
-    completed = run_tcip(
+    completed = run_traitform(
         "check-dataset-identity",
         [
             *("--dataset-root", str(root)),

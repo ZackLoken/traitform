@@ -9,8 +9,8 @@ from dataclasses import asdict
 
 import pytest
 
-from tcip_mcp.pipelines.data.selection import ClassScope
-from tcip_mcp.subject_registry import Attribute
+from traitform_mcp.pipelines.data.selection import ClassScope
+from traitform_mcp.subject_registry import Attribute
 
 
 def _scope(scope: dict) -> ClassScope:

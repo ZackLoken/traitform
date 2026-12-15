@@ -17,17 +17,17 @@ from typing import TYPE_CHECKING, Any, NamedTuple, TypedDict, Unpack, cast
 
 from pydantic import BaseModel, ConfigDict
 
-from tcip_mcp.pipelines.eval_output import PREDICTION_KEY, prediction
-from tcip_mcp.pipelines.model_build import ContractDims
-from tcip_store import finite_or_none
+from traitform_mcp.pipelines.eval_output import PREDICTION_KEY, prediction
+from traitform_mcp.pipelines.model_build import ContractDims
+from traitform_store import finite_or_none
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     import torch
 
-    from tcip_mcp.pipelines.schemas import OptimizerSpec
-    from tcip_mcp.pipelines.training.collation import Batch
+    from traitform_mcp.pipelines.schemas import OptimizerSpec
+    from traitform_mcp.pipelines.training.collation import Batch
 
 DETECTOR_TASKS = frozenset({"detection", "instance_seg"})
 """The tasks whose model answers scored boxes and labels per image: the heads a detection cap,
@@ -169,8 +169,8 @@ def synth_batch(task: str, dims: ContractDims, device: torch.device) -> Batch:
     """
     import torch
 
-    from tcip_mcp.pipelines.data.datasets import target_tensors
-    from tcip_mcp.pipelines.training.collation import task_collate
+    from traitform_mcp.pipelines.data.datasets import target_tensors
+    from traitform_mcp.pipelines.training.collation import task_collate
 
     collate = task_collate(task)
     in_chans, (width, height) = dims["in_chans"], dims["img_size"]
@@ -306,7 +306,7 @@ def _driving_batch(
 
     That is :func:`drawn_batch`'s, its per-image targets through ``instance_targets``.
     """
-    from tcip_mcp.pipelines.data.datasets import instance_targets
+    from traitform_mcp.pipelines.data.datasets import instance_targets
 
     batch = drawn_batch(task, dims, sample_batch, device)
     match batch:
@@ -358,7 +358,7 @@ def _detection_eval(
     """
     import torch
 
-    from tcip_mcp.pipelines.operating_point import (
+    from traitform_mcp.pipelines.operating_point import (
         DETECTIONS_PER_IMG,
         SCORE_THRESH,
         governed_forward,
@@ -448,7 +448,7 @@ def check_model_contract(
     Returns the :class:`ContractReport`; a failed train or eval pass is recorded in it, not
     raised. The ``keywords`` are :class:`ContractKeywords`.
 
-    ``dims`` is :func:`~tcip_mcp.pipelines.model_build.resolve_contract_dims`' output, the
+    ``dims`` is :func:`~traitform_mcp.pipelines.model_build.resolve_contract_dims`' output, the
     dimensions a batch is synthesized at when no ``sample_batch`` is given.
 
     ``sample_batch`` is a supplied ``(images, targets)`` pair; one from the run's own dataset is
@@ -462,7 +462,7 @@ def check_model_contract(
     """
     import torch
 
-    from tcip_mcp.pipelines.training.generic_trainer import batch_loss
+    from traitform_mcp.pipelines.training.generic_trainer import batch_loss
 
     dims = keywords.get("dims")
     sample_batch = keywords.get("sample_batch")
@@ -590,12 +590,12 @@ def overfit_check(
     """
     import torch
 
-    from tcip_mcp.pipelines.training.generic_trainer import (
+    from traitform_mcp.pipelines.training.generic_trainer import (
         batch_loss,
         set_seed,
         trained_parameters,
     )
-    from tcip_mcp.pipelines.training.optimizer_factory import build_optimizer
+    from traitform_mcp.pipelines.training.optimizer_factory import build_optimizer
 
     dims = keywords.get("dims")
     sample_batch = keywords.get("sample_batch")

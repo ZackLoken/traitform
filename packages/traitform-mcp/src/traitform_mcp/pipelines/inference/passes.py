@@ -14,7 +14,7 @@ class Detection(BaseModel):
     ``mask``, its flat ``[x0, y0, x1, y1, ...]`` polygons or ``None``. A pass's detection carries
     ``None`` under an execution cutting no mask and an empty list for a cut mask that binarized
     to nothing; a raster pass's progress row
-    (:class:`~tcip_mcp.pipelines.inference.generic_predictor.SliceBatch`) carries ``None`` for
+    (:class:`~traitform_mcp.pipelines.inference.generic_predictor.SliceBatch`) carries ``None`` for
     both.
     """
 
@@ -33,7 +33,7 @@ class DetectionPass(BaseModel):
     ``detections`` are the frame's, kept to its ``cap``; each carries a mask where the pass's
     execution cuts masks. ``soft_masks`` is each detection's uncut mask as the model kept it
     (the part of the frame its nonzero pixels span and that part's ``(x, y)`` origin), for an
-    :attr:`~tcip_mcp.pipelines.execution.Execution.uncut` pass alone.
+    :attr:`~traitform_mcp.pipelines.execution.Execution.uncut` pass alone.
     """
 
     model_config = ConfigDict(

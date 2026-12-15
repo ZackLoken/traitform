@@ -56,8 +56,8 @@ function MenuButton({
         aria-expanded={open}
         className={`flex h-[30px] items-center gap-2 rounded border px-2.5 font-semibold transition-colors ${
           open || pressed
-            ? "border-tcip-border bg-tcip-hover text-tcip-fg"
-            : "border-tcip-border bg-tcip-bg text-tcip-muted hover:border-tcip-border-hover hover:text-tcip-fg"
+            ? "border-traitform-border bg-traitform-hover text-traitform-fg"
+            : "border-traitform-border bg-traitform-bg text-traitform-muted hover:border-traitform-border-hover hover:text-traitform-fg"
         }`}
       >
         {label}
@@ -67,7 +67,7 @@ function MenuButton({
           <div role="presentation" className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
           <div
             role="menu"
-            className="absolute left-0 top-full z-20 mt-1 min-w-44 rounded-md border border-tcip-border bg-tcip-panel py-1 shadow-lg"
+            className="absolute left-0 top-full z-20 mt-1 min-w-44 rounded-md border border-traitform-border bg-traitform-panel py-1 shadow-lg"
           >
             {children(() => setOpen(false))}
           </div>
@@ -99,11 +99,11 @@ function MenuItem({
       onClick={onClick}
       disabled={disabled}
       title={title}
-      className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-tcip-fg hover:bg-tcip-hover disabled:opacity-40 disabled:hover:bg-transparent"
+      className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-traitform-fg hover:bg-traitform-hover disabled:opacity-40 disabled:hover:bg-transparent"
     >
       {pressed !== undefined && (
         <span
-          className={`h-2 w-2 rounded-full ${pressed ? "bg-tcip-accent" : "bg-tcip-border"}`}
+          className={`h-2 w-2 rounded-full ${pressed ? "bg-traitform-accent" : "bg-traitform-border"}`}
           aria-hidden
         />
       )}
@@ -152,7 +152,7 @@ const RANK_QUEUE = "rank_queue";
 
 /** A thin vertical rule between the toolbar's groups. */
 function Divider() {
-  return <div className="h-5 w-px shrink-0 bg-tcip-border" aria-hidden />;
+  return <div className="h-5 w-px shrink-0 bg-traitform-border" aria-hidden />;
 }
 
 export function AnnotateToolbar({
@@ -286,10 +286,10 @@ export function AnnotateToolbar({
   }
 
   return (
-    <div className="shrink-0 border-b border-tcip-border bg-tcip-panel">
+    <div className="shrink-0 border-b border-traitform-border bg-traitform-panel">
       <div className="min-h-topbar flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-1">
         <div
-          className="inline-flex flex-wrap gap-0.5 rounded border border-tcip-border bg-tcip-bg p-0.5"
+          className="inline-flex flex-wrap gap-0.5 rounded border border-traitform-border bg-traitform-bg p-0.5"
           role="group"
           aria-label="Tool"
         >
@@ -300,7 +300,7 @@ export function AnnotateToolbar({
               onClick={() => setMode(tool)}
               title={MODE_TITLES[tool]}
               className={`flex h-7 items-center gap-1.5 rounded-[4px] px-2.5 font-semibold transition-colors ${
-                mode === tool ? "bg-tcip-accent text-white" : "text-tcip-muted hover:text-tcip-fg"
+                mode === tool ? "bg-traitform-accent text-white" : "text-traitform-muted hover:text-traitform-fg"
               }`}
             >
               {MODE_ICONS[tool]}
@@ -321,7 +321,7 @@ export function AnnotateToolbar({
               type="button"
               onClick={() => setSubjectMenuOpen((o) => !o)}
               aria-expanded={subjectMenuOpen}
-              className="flex h-[30px] max-w-full items-center gap-2 rounded border border-tcip-border bg-tcip-bg px-2.5 text-tcip-fg hover:border-tcip-border-hover"
+              className="flex h-[30px] max-w-full items-center gap-2 rounded border border-traitform-border bg-traitform-bg px-2.5 text-traitform-fg hover:border-traitform-border-hover"
             >
               <span
                 className="h-2.5 w-2.5 shrink-0 rounded-xs"
@@ -331,7 +331,7 @@ export function AnnotateToolbar({
               <span className="truncate font-semibold" title={activeSubject ?? undefined}>
                 {activeSubject ?? "select subject"}
               </span>
-              <span className="shrink-0 font-mono text-tcip-muted">({activeCount})</span>
+              <span className="shrink-0 font-mono text-traitform-muted">({activeCount})</span>
               <svg
                 viewBox="0 0 10 10"
                 width="9"
@@ -346,7 +346,7 @@ export function AnnotateToolbar({
                   strokeWidth="1.3"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className="text-tcip-muted"
+                  className="text-traitform-muted"
                 />
               </svg>
             </button>
@@ -357,11 +357,11 @@ export function AnnotateToolbar({
                   className="fixed inset-0 z-10"
                   onClick={() => setSubjectMenuOpen(false)}
                 />
-                <div className="absolute left-0 top-full z-20 mt-1 max-h-[75vh] w-72 overflow-auto rounded-md border border-tcip-border bg-tcip-panel py-1 shadow-lg">
+                <div className="absolute left-0 top-full z-20 mt-1 max-h-[75vh] w-72 overflow-auto rounded-md border border-traitform-border bg-traitform-panel py-1 shadow-lg">
                   {subjectNames.map((name) => (
-                    <div key={name} className="flex items-center gap-2 px-2 hover:bg-tcip-hover">
+                    <div key={name} className="flex items-center gap-2 px-2 hover:bg-traitform-hover">
                       <span
-                        className="h-3.5 w-3.5 shrink-0 rounded-xs border border-tcip-border"
+                        className="h-3.5 w-3.5 shrink-0 rounded-xs border border-traitform-border"
                         style={{ background: subjectColor(name) }}
                         aria-hidden
                       />
@@ -371,25 +371,25 @@ export function AnnotateToolbar({
                           setActiveSubject(name);
                           setSubjectMenuOpen(false);
                         }}
-                        className="flex flex-1 items-center py-1 text-left text-tcip-fg"
+                        className="flex flex-1 items-center py-1 text-left text-traitform-fg"
                       >
                         <span className={name === activeSubject ? "font-semibold" : ""}>
                           {name}
                         </span>
-                        <span className="ml-auto font-mono text-tcip-muted">
+                        <span className="ml-auto font-mono text-traitform-muted">
                           {subjectCounts.get(name) ?? 0}
                         </span>
                       </button>
                     </div>
                   ))}
-                  <div className="mt-1 border-t border-tcip-border pt-1">
+                  <div className="mt-1 border-t border-traitform-border pt-1">
                     <button
                       type="button"
                       onClick={() => {
                         setSubjectMenuOpen(false);
                         void addNewSubject();
                       }}
-                      className="w-full px-2 py-1 text-left text-tcip-accent hover:bg-tcip-hover"
+                      className="w-full px-2 py-1 text-left text-traitform-accent hover:bg-traitform-hover"
                     >
                       New subject
                     </button>
@@ -445,7 +445,7 @@ export function AnnotateToolbar({
                     : "Cut: in polygon mode only"
                 }
               />
-              <div className="my-1 border-t border-tcip-border" />
+              <div className="my-1 border-t border-traitform-border" />
               <MenuItem
                 label="Undo"
                 onClick={() => {
@@ -501,7 +501,7 @@ export function AnnotateToolbar({
         </MenuButton>
 
         <button
-          className={dirty ? "tcip-btn-primary h-[30px]" : "tcip-btn h-[30px]"}
+          className={dirty ? "traitform-btn-primary h-[30px]" : "traitform-btn h-[30px]"}
           onClick={saving ? onCancelSave : onSave}
           disabled={saveDisabled && !saving}
           title={saving ? "Click to cancel this save" : "Save (Ctrl+S)"}
@@ -537,7 +537,7 @@ export function AnnotateToolbar({
             <div className="relative">
               <select
                 aria-label="Images"
-                className="tcip-select h-[30px]"
+                className="traitform-select h-[30px]"
                 value={nav.filter}
                 onChange={(e) =>
                   e.target.value === RANK_QUEUE
@@ -562,7 +562,7 @@ export function AnnotateToolbar({
                     className="fixed inset-0 z-10"
                     onClick={() => setLaunching(false)}
                   />
-                  <div className="absolute right-0 top-full z-20 mt-1 rounded-md border border-tcip-border bg-tcip-panel shadow-lg">
+                  <div className="absolute right-0 top-full z-20 mt-1 rounded-md border border-traitform-border bg-traitform-panel shadow-lg">
                     <ReviewQueueLaunch onLaunched={() => setLaunching(false)} />
                   </div>
                 </>
@@ -589,7 +589,7 @@ export function AnnotateToolbar({
 
           <button
             type="button"
-            className="tcip-btn h-[30px]"
+            className="traitform-btn h-[30px]"
             onClick={() => setHelpOpen(true)}
             title="Shortcuts and canvas gestures (?)"
           >

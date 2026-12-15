@@ -5,7 +5,7 @@ initialize handshake (``client_info``: a name and a version, such as ``claude-co
 ``codex-mcp-client 0.147.0``). This module keeps that declaration for the life of one server run,
 beside a session id the server mints itself, and projects the pair onto its audit-line fields and
 its HTTP push headers. The in-app terminal's own session id, when the web backend passed it down
-through ``TCIP_TERMINAL_SESSION``, rides along as a correlation.
+through ``TRAITFORM_TERMINAL_SESSION``, rides along as a correlation.
 
 Every value here is a declaration by software, recorded as declared; nothing verifies it or refuses
 on it. A process that never completed a handshake has no identity, and its records carry none.
@@ -32,7 +32,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-TERMINAL_SESSION_ENV = "TCIP_TERMINAL_SESSION"
+TERMINAL_SESSION_ENV = "TRAITFORM_TERMINAL_SESSION"
 """The in-app terminal's session id, set by the web backend on the agent process it spawns and
 inherited by the MCP server that agent launches. A correlation, not a credential: any launcher can
 set it, so a record carrying it says only what the launcher declared."""
@@ -68,7 +68,7 @@ RECORD_FIELDS = tuple(RecordedIdentity.model_fields)
 """The fields a record gains, in declaration order."""
 
 HEADERS = {
-    field: "X-TCIP-" + "-".join(w.capitalize() for w in field.split("_"))
+    field: "Traitform-" + "-".join(w.capitalize() for w in field.split("_"))
     for field in RECORD_FIELDS
 }
 """The header each field travels under on an HTTP push."""

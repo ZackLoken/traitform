@@ -156,11 +156,11 @@ describe("a switch this page starts", () => {
 
 describe("startOpen", () => {
   it("warns, naming the project, when the recent projects list was not updated behind an open", async () => {
-    localStorage.setItem("tcip.recent_projects", "{}");
+    localStorage.setItem("traitform.recentProjects", "{}");
     try {
       await openWithDefaults(RIDGE);
     } finally {
-      localStorage.removeItem("tcip.recent_projects");
+      localStorage.removeItem("traitform.recentProjects");
     }
 
     expect(useStore.getState().openProject).toEqual(openedAs(RIDGE).project);

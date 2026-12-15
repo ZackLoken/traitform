@@ -6,7 +6,7 @@ Run from the repo root as ``python tools/list_tools.py``.
 
 from __future__ import annotations
 
-from tcip_web.cli import tool_listing
+from traitform_web.cli import tool_listing
 
 
 def main() -> None:

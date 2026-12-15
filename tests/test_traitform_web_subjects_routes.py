@@ -9,10 +9,10 @@ from typing import TYPE_CHECKING, NoReturn
 import pytest
 from fastapi.testclient import TestClient
 
-from tcip_annotation.state import Annotation
-from tcip_mcp.dataset_layout import image_dir
-from tcip_web.routes.audit_gap import AuditGapRefusal
-from tcip_web.routes.subjects import NoRegistry, StoredVersion
+from traitform_annotation.state import Annotation
+from traitform_mcp.dataset_layout import image_dir
+from traitform_web.routes.audit_gap import AuditGapRefusal
+from traitform_web.routes.subjects import NoRegistry, StoredVersion
 from tests._audit_fixtures import (
     AUDIT_ENTRY_KEYS,
     audit_rows,
@@ -25,7 +25,7 @@ from tests._producer_fixtures import (
 )
 
 if TYPE_CHECKING:
-    from tcip_store import Key, Versioned
+    from traitform_store import Key, Versioned
 
 DATE = "2026-03-02"
 
@@ -268,8 +268,8 @@ def test_save_with_a_null_version_refuses_over_a_registry_written_meanwhile(
 
     Over a registry the agent wrote, a save stating version None answers 409 and adds nothing.
     """
-    from tcip_mcp.subject_registry import read_registry
-    from tcip_mcp.tools.annotation_tools import write_subject_registry
+    from traitform_mcp.subject_registry import read_registry
+    from traitform_mcp.tools.annotation_tools import write_subject_registry
 
     result = write_subject_registry(
         tmp_path,
@@ -579,7 +579,7 @@ def test_load_subjects_confines_the_dataset_root_before_scanning_it(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The subjects load refuses a dataset root outside the allowed roots, reading no document."""
-    import tcip_annotation.json_io as json_io
+    import traitform_annotation.json_io as json_io
 
     outside = tmp_path_factory.mktemp("outside")
     _label(outside, "SECRET", [box_annotation(1, 1, 2, 2, subject="leaked")])
@@ -601,7 +601,7 @@ def test_load_subjects_confines_the_dataset_root_before_scanning_it(
 def test_a_dataset_root_inside_the_workspace_clears_the_confinement_guard(
     client: TestClient, tmp_path: Path
 ) -> None:
-    """With no additive TCIP_IMAGE_ROOTS set, a dataset root under the workspace is admitted."""
+    """With no additive TRAITFORM_IMAGE_ROOTS set, a dataset root under the workspace is admitted."""
     resp = client.post(
         "/api/subjects/save",
         json={
@@ -623,7 +623,7 @@ def test_a_registry_save_leaves_one_library_line_through_either_door(
     dataset's log, with the same arguments but for the subjects path and version, the route's
     line naming its actor; the project's log gains none.
     """
-    from tcip_mcp.tools.annotation_tools import write_subject_registry
+    from traitform_mcp.tools.annotation_tools import write_subject_registry
 
     subjects = {"bud": {"description": "a bud"}}
     through_route, through_tool = (
@@ -680,8 +680,8 @@ def test_a_registry_save_answers_and_audits_the_location_it_wrote(
     The save is keyed by the dataset root it names: the answer, the audit line and the stored
     registry all name the one location the write landed at.
     """
-    from tcip_mcp.dataset_layout import subjects_path
-    from tcip_mcp.subject_registry import read_registry
+    from traitform_mcp.dataset_layout import subjects_path
+    from traitform_mcp.subject_registry import read_registry
 
     dataset_root = opened_project / "named_dataset"
     dataset_root.mkdir()
@@ -717,8 +717,8 @@ def test_a_registry_load_answers_content_and_version_from_one_read(
     new version: the load's version is the one its content was read at, so posting it back
     refuses as stale.
     """
-    import tcip_store
-    from tcip_mcp.tools.annotation_tools import write_subject_registry
+    import traitform_store
+    from traitform_mcp.tools.annotation_tools import write_subject_registry
 
     assert "error" not in write_subject_registry(
         tmp_path,
@@ -726,7 +726,7 @@ def test_a_registry_load_answers_content_and_version_from_one_read(
         {"bud": {"description": "one bud"}},
         actor=None,
     )
-    real = tcip_store.read_blob_versioned
+    real = traitform_store.read_blob_versioned
     interleaved: list[dict] = []
 
     def read_then_save(
@@ -746,12 +746,12 @@ def test_a_registry_load_answers_content_and_version_from_one_read(
             )
         return answer
 
-    monkeypatch.setattr(tcip_store, "read_blob_versioned", read_then_save)
+    monkeypatch.setattr(traitform_store, "read_blob_versioned", read_then_save)
     load = client.get(
         "/api/subjects/load",
         params={"dataset_root": str(tmp_path), "date": DATE},
     ).json()
-    monkeypatch.setattr(tcip_store, "read_blob_versioned", real)
+    monkeypatch.setattr(traitform_store, "read_blob_versioned", real)
 
     assert "error" not in interleaved[0]
     assert set(load["registry"]["subjects"]) == {"bud"}

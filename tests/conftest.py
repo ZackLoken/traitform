@@ -17,8 +17,8 @@ if TYPE_CHECKING:
 
     from fastapi.testclient import TestClient
 
-    from tcip_mcp.workspace import BoundProject
-    from tcip_web.state import OpenProject
+    from traitform_mcp.workspace import BoundProject
+    from traitform_web.state import OpenProject
     from tests._producer_fixtures import WrittenDataset
 
 from tests.hung_test_watchdog import pytest_timeout_set_timer
@@ -55,7 +55,7 @@ def _import_ray_before_any_popen_substitute() -> None:
 def _stop_leaked_tensorboards() -> Iterator[None]:
     """Stop every TensorBoard process the session started, when the manager module is loaded."""
     yield
-    tb = sys.modules.get("tcip_mcp.pipelines.training.tensorboard_manager")
+    tb = sys.modules.get("traitform_mcp.pipelines.training.tensorboard_manager")
     if tb is None:
         return
     tb._stop_all_tracked()
@@ -64,14 +64,14 @@ def _stop_leaked_tensorboards() -> Iterator[None]:
 def pytest_collection_modifyitems(
     config: pytest.Config, items: list[pytest.Item]
 ) -> None:
-    """Refuse a collection of fewer items than ``TCIP_MIN_TESTS`` names, when it is set.
+    """Refuse a collection of fewer items than ``TRAITFORM_MIN_TESTS`` names, when it is set.
 
     The refusal is a ``pytest.UsageError`` naming the count collected and the floor.
     """
-    floor = os.environ.get("TCIP_MIN_TESTS")
+    floor = os.environ.get("TRAITFORM_MIN_TESTS")
     if floor and len(items) < int(floor):
         raise pytest.UsageError(
-            f"Collected only {len(items)} tests (< TCIP_MIN_TESTS={floor}). A core "
+            f"Collected only {len(items)} tests (< TRAITFORM_MIN_TESTS={floor}). A core "
             "dependency is likely missing: module-level importorskip silently skipped files."
         )
 
@@ -195,10 +195,10 @@ def opened_client(opened_project: Path, client: TestClient) -> TestClient:
 def fake_terminal(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     """Launch the fake agent; afterwards end every session and forget the survivors of it.
 
-    The fake is ``tests/fake_terminal_app.py`` through ``TCIP_TERMINAL_CMD``.
+    The fake is ``tests/fake_terminal_app.py`` through ``TRAITFORM_TERMINAL_CMD``.
     """
-    from tcip_web.routes import terminal as terminal_routes
-    from tcip_web.terminal import TERMINAL_CMD_ENV
+    from traitform_web.routes import terminal as terminal_routes
+    from traitform_web.terminal import TERMINAL_CMD_ENV
     from tests._terminal_fixtures import FAKE
 
     monkeypatch.setenv(TERMINAL_CMD_ENV, f"{sys.executable} -u {FAKE}")
@@ -213,7 +213,7 @@ def tb_launches(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[Path]]:
 
     The launch itself is the manager's own; every child it tracks is stopped at teardown.
     """
-    from tcip_mcp.pipelines.training import tensorboard_manager as tb
+    from traitform_mcp.pipelines.training import tensorboard_manager as tb
     from tests._tensorboard_parent import listening_argv
 
     calls: list[Path] = []
@@ -334,8 +334,8 @@ def data_dir(tmp_path: Path) -> WrittenDataset:
     ``live/2-11-26`` publishes boxes (288, 216, 352, 264) at 0.9 and (496, 372, 528, 396) at 0.7
     on each.
     """
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp.dataset_layout import image_dir
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.dataset_layout import image_dir
     from tests._producer_fixtures import (
         WrittenDataset,
         label_image,

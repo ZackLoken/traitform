@@ -1,4 +1,4 @@
-"""``tcip plant-aware-group-splits``: plant/plot-identity group keys for ``draw_splits``.
+"""``traitform plant-aware-group-splits``: plant/plot-identity group keys for ``draw_splits``.
 
 Over per-stem georeferenced GeoTIFFs at known real-world offsets from two plants, the derived
 ``{stem: group_key}`` map: same physical plant -> same group key regardless of
@@ -16,9 +16,9 @@ import numpy as np
 import pytest
 import tifffile
 
-import tcip_store as ts
-from tcip_mcp.cli import hyphenated
-from tcip_mcp.tools.data_tools import derive_plant_group_key_map
+import traitform_store as ts
+from traitform_mcp.cli import hyphenated
+from traitform_mcp.tools.data_tools import derive_plant_group_key_map
 from tests._mapping_fixtures import write_plant_csv, write_plots_csv
 from tests._training_values import RATIONALE, drawn_split
 
@@ -129,7 +129,7 @@ def four_plant_csv(tmp_path: Path) -> Path:
 
 
 def _plants(csv_path: Path) -> list:
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import read_plant_csvs
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import read_plant_csvs
 
     return read_plant_csvs([csv_path])
 
@@ -278,7 +278,7 @@ def _draw(
 
     The draw reads the one CSV ``plant_csv`` for :data:`SUBJECT`, beside ``stated``.
     """
-    from tcip_web.cli import main
+    from traitform_web.cli import main
 
     return main(
         [
@@ -294,8 +294,8 @@ def _draw(
 def _write_dataset_stem(
     dataset_root: Path, date: str, stem: str, tiepoint: tuple[float, float]
 ) -> None:
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp.dataset_layout import image_dir
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.dataset_layout import image_dir
     from tests._producer_fixtures import label_image
 
     images_dir = image_dir(dataset_root, date)
@@ -313,10 +313,10 @@ def test_draw_splits_keeps_every_plants_stems_on_one_split_side(
     tmp_path: Path,
     four_plant_csv: Path,
 ) -> None:
-    from tcip_mcp.dataset_layout import parse_image_path
-    from tcip_mcp.pipelines.data.selection import read_selection
-    from tcip_mcp.pipelines.data.splits import member_identity
-    from tcip_mcp.tools.data_tools import _scan_dataset, draw_splits
+    from traitform_mcp.dataset_layout import parse_image_path
+    from traitform_mcp.pipelines.data.selection import read_selection
+    from traitform_mcp.pipelines.data.splits import member_identity
+    from traitform_mcp.tools.data_tools import _scan_dataset, draw_splits
 
     dataset_root = tmp_path / "dataset"
     # Four plants, two capture dates each: eight stems total, four groups of two, exactly the
@@ -388,7 +388,7 @@ def _four_plant_dataset(tmp_path: Path) -> Path:
 def test_main_cli_end_to_end(
     tmp_path: Path, project: Path, four_plant_csv: Path
 ) -> None:
-    from tcip_mcp.pipelines.data.selection import selection_key
+    from traitform_mcp.pipelines.data.selection import selection_key
 
     dataset_root = _four_plant_dataset(tmp_path)
 
@@ -415,8 +415,8 @@ def test_the_command_locates_its_dataset_root_once(
 
     Over the whole command, ``registry_paths.located`` answers the dataset root once.
     """
-    import tcip_mcp.registry_paths as registry_paths
-    import tcip_mcp.tools.data_tools as data_tools
+    import traitform_mcp.registry_paths as registry_paths
+    import traitform_mcp.tools.data_tools as data_tools
 
     dataset_root = _four_plant_dataset(tmp_path)
     real = registry_paths.located
@@ -446,10 +446,10 @@ def test_the_cli_and_the_tool_draw_one_selection_at_the_stated_shares(
     The two place every member on the same side, all four sides drawn, and each records the
     shares, the stratification and the reason it was stated.
     """
-    from tcip_mcp.dataset_layout import parse_image_path
-    from tcip_mcp.pipelines.data.selection import read_selection
-    from tcip_mcp.pipelines.data.splits import member_identity
-    from tcip_mcp.tools.data_tools import _scan_dataset, draw_splits
+    from traitform_mcp.dataset_layout import parse_image_path
+    from traitform_mcp.pipelines.data.selection import read_selection
+    from traitform_mcp.pipelines.data.splits import member_identity
+    from traitform_mcp.tools.data_tools import _scan_dataset, draw_splits
 
     dataset_root = _four_plant_dataset(tmp_path)
     cli_out, tool_out = tmp_path / "cli_out", tmp_path / "tool_out"
@@ -578,9 +578,9 @@ def test_the_tool_answers_a_capture_holding_two_images_of_one_stem(
 
     The error is the sentence the capture's enumeration refuses with.
     """
-    from tcip_mcp.dataset_layout import image_dir
-    from tcip_mcp.pipelines.image_utils import list_logical_images
-    from tcip_mcp.tools.data_tools import plant_aware_group_splits
+    from traitform_mcp.dataset_layout import image_dir
+    from traitform_mcp.pipelines.image_utils import list_logical_images
+    from traitform_mcp.tools.data_tools import plant_aware_group_splits
     from tests._producer_fixtures import refusal_sentence, write_image
 
     dataset_root = _four_plant_dataset(tmp_path)

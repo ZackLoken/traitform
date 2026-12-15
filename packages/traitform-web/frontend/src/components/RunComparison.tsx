@@ -224,22 +224,22 @@ export function RunComparison({ marked }: { marked: MarkedRun[] }) {
 
   if (compareError) {
     return (
-      <div className="text-[13px] tcip-problem">Could not load the comparison: {compareError}</div>
+      <div className="text-[13px] traitform-problem">Could not load the comparison: {compareError}</div>
     );
   }
   if (!result) {
-    return <div className="text-[13px] text-tcip-muted">Loading comparison...</div>;
+    return <div className="text-[13px] text-traitform-muted">Loading comparison...</div>;
   }
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="overflow-x-auto tcip-panel">
+      <div className="overflow-x-auto traitform-panel">
         <table className="w-full text-[13px]">
           <thead>
-            <tr className="border-b border-tcip-border">
-              <th className="tcip-th" />
+            <tr className="border-b border-traitform-border">
+              <th className="traitform-th" />
               {columns.map((c) => (
-                <th key={c.experimentId} className="tcip-th font-mono">
+                <th key={c.experimentId} className="traitform-th font-mono">
                   {c.experimentId}
                 </th>
               ))}
@@ -247,62 +247,62 @@ export function RunComparison({ marked }: { marked: MarkedRun[] }) {
           </thead>
           <tbody>
             {columns.some((c) => c.entry.kind === "uncompared") && (
-              <tr className="border-b border-tcip-border">
-                <th className="tcip-th">Read error</th>
+              <tr className="border-b border-traitform-border">
+                <th className="traitform-th">Read error</th>
                 {columns.map(({ experimentId, entry }) => (
-                  <td key={experimentId} className="px-2 py-1 tcip-problem">
+                  <td key={experimentId} className="px-2 py-1 traitform-problem">
                     {entry.kind === "uncompared" && entry.error}
                   </td>
                 ))}
               </tr>
             )}
-            <tr className="border-b border-tcip-border">
-              <th className="tcip-th">Builder</th>
+            <tr className="border-b border-traitform-border">
+              <th className="traitform-th">Builder</th>
               {columns.map((c) => (
                 <td key={c.experimentId} className="px-2 py-1">
                   {cell(c, (exp) => exp.run.builder)}
                 </td>
               ))}
             </tr>
-            <tr className="border-b border-tcip-border">
-              <th className="tcip-th">Task / subject</th>
+            <tr className="border-b border-traitform-border">
+              <th className="traitform-th">Task / subject</th>
               {columns.map((c) => (
                 <td key={c.experimentId} className="px-2 py-1">
                   {cell(c, (exp) => `${exp.run.task} / ${exp.subject ?? UNRECORDED}`)}
                 </td>
               ))}
             </tr>
-            <tr className="border-b border-tcip-border">
-              <th className="tcip-th">State</th>
+            <tr className="border-b border-traitform-border">
+              <th className="traitform-th">State</th>
               {columns.map((c) => (
                 <td key={c.experimentId} className="px-2 py-1">
                   {cell(c, (exp) => (
                     <>
                       {exp.run.state}
                       {exp.run.status_error !== null && (
-                        <span className="block tcip-problem">{exp.run.status_error}</span>
+                        <span className="block traitform-problem">{exp.run.status_error}</span>
                       )}
                     </>
                   ))}
                 </td>
               ))}
             </tr>
-            <tr className="border-b border-tcip-border">
-              <th className="tcip-th">Epochs logged</th>
+            <tr className="border-b border-traitform-border">
+              <th className="traitform-th">Epochs logged</th>
               {columns.map((c) => (
                 <td key={c.experimentId} className="px-2 py-1 tabular-nums">
                   {cell(c, (exp) => exp.n_epochs)}
                 </td>
               ))}
             </tr>
-            <tr className="border-b border-tcip-border">
-              <th className="tcip-th">Images</th>
+            <tr className="border-b border-traitform-border">
+              <th className="traitform-th">Images</th>
               <td colSpan={columns.length} className="px-2 py-1">
                 {fingerprintNote(result)}
               </td>
             </tr>
-            <tr className="border-b border-tcip-border">
-              <th className="tcip-th">Partition</th>
+            <tr className="border-b border-traitform-border">
+              <th className="traitform-th">Partition</th>
               {columns.map((c) => (
                 <td key={c.experimentId} className="px-2 py-1">
                   {cell(c, (exp) => splitLine(exp.split))}
@@ -313,14 +313,14 @@ export function RunComparison({ marked }: { marked: MarkedRun[] }) {
         </table>
       </div>
 
-      <div className="overflow-x-auto tcip-panel">
-        <div className="tcip-heading px-2 pt-2">Last logged metrics</div>
+      <div className="overflow-x-auto traitform-panel">
+        <div className="traitform-heading px-2 pt-2">Last logged metrics</div>
         <table className="w-full text-[13px]">
           <thead>
-            <tr className="border-b border-tcip-border">
-              <th className="tcip-th" />
+            <tr className="border-b border-traitform-border">
+              <th className="traitform-th" />
               {columns.map((c) => (
-                <th key={c.experimentId} className="tcip-th font-mono">
+                <th key={c.experimentId} className="traitform-th font-mono">
                   {c.experimentId}
                 </th>
               ))}
@@ -329,14 +329,14 @@ export function RunComparison({ marked }: { marked: MarkedRun[] }) {
           <tbody>
             {metricRows.length === 0 ? (
               <tr>
-                <td colSpan={columns.length + 1} className="px-2 py-1 text-tcip-muted">
+                <td colSpan={columns.length + 1} className="px-2 py-1 text-traitform-muted">
                   No run has logged a metric yet.
                 </td>
               </tr>
             ) : (
               metricRows.map((key) => (
-                <tr key={key} className="border-b border-tcip-border">
-                  <th className="tcip-th">{key}</th>
+                <tr key={key} className="border-b border-traitform-border">
+                  <th className="traitform-th">{key}</th>
                   {columns.map((c) => (
                     <td key={c.experimentId} className="px-2 py-1 tabular-nums">
                       {cell(c, (exp) => loggedMetricCell(exp.last_logged_metrics, key))}
@@ -349,14 +349,14 @@ export function RunComparison({ marked }: { marked: MarkedRun[] }) {
         </table>
       </div>
 
-      <div className="overflow-x-auto tcip-panel">
-        <div className="tcip-heading px-2 pt-2">Registered checkpoints</div>
+      <div className="overflow-x-auto traitform-panel">
+        <div className="traitform-heading px-2 pt-2">Registered checkpoints</div>
         <table className="w-full text-[13px]">
           <thead>
-            <tr className="border-b border-tcip-border">
-              <th className="tcip-th" />
+            <tr className="border-b border-traitform-border">
+              <th className="traitform-th" />
               {columns.map((c) => (
-                <th key={c.experimentId} className="tcip-th font-mono">
+                <th key={c.experimentId} className="traitform-th font-mono">
                   {c.experimentId}
                 </th>
               ))}
@@ -364,17 +364,17 @@ export function RunComparison({ marked }: { marked: MarkedRun[] }) {
           </thead>
           <tbody>
             <tr>
-              <th className="tcip-th">Entries</th>
+              <th className="traitform-th">Entries</th>
               {columns.map((c, i) => (
                 <td key={c.experimentId} className="px-2 py-1 align-top">
                   {c.entry.kind === "absent" ? (
-                    <span className="text-tcip-muted">{NOT_IN_ANSWER}</span>
+                    <span className="text-traitform-muted">{NOT_IN_ANSWER}</span>
                   ) : registries[i].length > 0 ? (
                     <ul className="space-y-1">
                       {registries[i].map(({ entry, facts }) => (
                         <li key={entry.name}>
                           <span className="block font-mono">{entry.name}</span>
-                          <span className="block text-tcip-muted">
+                          <span className="block text-traitform-muted">
                             {facts.metrics_source ?? UNRECORDED}
                             {` (${new Date(entry.registered_at).toLocaleString()})`}
                           </span>
@@ -382,7 +382,7 @@ export function RunComparison({ marked }: { marked: MarkedRun[] }) {
                       ))}
                     </ul>
                   ) : (
-                    <span className="text-tcip-muted">{NO_REGISTERED_CHECKPOINT}</span>
+                    <span className="text-traitform-muted">{NO_REGISTERED_CHECKPOINT}</span>
                   )}
                 </td>
               ))}
@@ -391,18 +391,18 @@ export function RunComparison({ marked }: { marked: MarkedRun[] }) {
         </table>
       </div>
 
-      <div className="tcip-panel p-2">
-        <div className="tcip-heading mb-2">Rank</div>
+      <div className="traitform-panel p-2">
+        <div className="traitform-heading mb-2">Rank</div>
         <div className="flex flex-wrap items-center gap-2">
           {noMarkedCheckpoint ? (
-            <span id={RANK_REASON_ID} className="text-[13px] text-tcip-muted">
+            <span id={RANK_REASON_ID} className="text-[13px] text-traitform-muted">
               {NO_MARKED_CHECKPOINT}
             </span>
           ) : (
             <>
               <select
                 aria-label="Rank by metric"
-                className="tcip-select text-[13px]"
+                className="traitform-select text-[13px]"
                 value={rankMetric}
                 onChange={(e) => onRankMetricChange(e.target.value)}
               >
@@ -433,13 +433,13 @@ export function RunComparison({ marked }: { marked: MarkedRun[] }) {
             <div
               role="group"
               aria-label="Ranking direction"
-              className="inline-flex rounded border border-tcip-border overflow-hidden"
+              className="inline-flex rounded border border-traitform-border overflow-hidden"
             >
               <button
                 type="button"
                 aria-pressed={rankDirection === "higher"}
-                className={`px-2 py-1 text-[13px] transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-tcip-accent/70 ${
-                  rankDirection === "higher" ? "bg-tcip-accent text-white" : "hover:bg-tcip-hover"
+                className={`px-2 py-1 text-[13px] transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-traitform-accent/70 ${
+                  rankDirection === "higher" ? "bg-traitform-accent text-white" : "hover:bg-traitform-hover"
                 }`}
                 onClick={() => onChooseDirection("higher")}
               >
@@ -448,8 +448,8 @@ export function RunComparison({ marked }: { marked: MarkedRun[] }) {
               <button
                 type="button"
                 aria-pressed={rankDirection === "lower"}
-                className={`px-2 py-1 text-[13px] border-l border-tcip-border transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-tcip-accent/70 ${
-                  rankDirection === "lower" ? "bg-tcip-accent text-white" : "hover:bg-tcip-hover"
+                className={`px-2 py-1 text-[13px] border-l border-traitform-border transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-traitform-accent/70 ${
+                  rankDirection === "lower" ? "bg-traitform-accent text-white" : "hover:bg-traitform-hover"
                 }`}
                 onClick={() => onChooseDirection("lower")}
               >
@@ -469,7 +469,7 @@ export function RunComparison({ marked }: { marked: MarkedRun[] }) {
           )}
           <button
             type="button"
-            className="tcip-btn text-[13px]"
+            className="traitform-btn text-[13px]"
             disabled={rankDisabledReason !== null}
             aria-describedby={rankDisabledReason !== null ? RANK_REASON_ID : undefined}
             onClick={() => void onRank()}
@@ -478,18 +478,18 @@ export function RunComparison({ marked }: { marked: MarkedRun[] }) {
           </button>
         </div>
         {rankError && (
-          <div role="status" className="mt-2 text-[13px] tcip-problem">
+          <div role="status" className="mt-2 text-[13px] traitform-problem">
             {rankError}
           </div>
         )}
         {rankResult && (
           <div role="status" className="mt-2 text-[13px]">
             <span className="font-mono">{rankResult.entry.name}</span>
-            <span className="text-tcip-muted">
+            <span className="text-traitform-muted">
               {" "}
               / {rankResult.metric}: {cellText(rankResult.facts.metrics[rankResult.metric])}
             </span>
-            <span className="block text-tcip-muted">
+            <span className="block text-traitform-muted">
               {[
                 rankResult.facts.metrics_source ?? UNRECORDED,
                 `${rankResult.direction_source} direction`,
@@ -501,7 +501,7 @@ export function RunComparison({ marked }: { marked: MarkedRun[] }) {
       </div>
 
       {readRuns(result.experiments).some((e) => e.rows_after_end) && (
-        <div className="tcip-panel p-2 text-[13px] text-tcip-muted">
+        <div className="traitform-panel p-2 text-[13px] text-traitform-muted">
           {readRuns(result.experiments).map((e) =>
             e.rows_after_end ? (
               <div key={e.run.experiment_id}>

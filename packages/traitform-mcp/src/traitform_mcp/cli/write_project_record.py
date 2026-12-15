@@ -1,7 +1,7 @@
 """Correct one field of a project's record, the deliberate overwrite for an answer typed wrong once.
 
-    tcip write-project-record site <project> <site> --user <name>
-    tcip write-project-record invariances <project> --[no-]horizontal-flip ... --rotation <degrees>
+    traitform write-project-record site <project> <site> --user <name>
+    traitform write-project-record invariances <project> --[no-]horizontal-flip ... --rotation <degrees>
         --user <name>
 
 Each correction replaces one field, keeping the record's id and every other field, records one
@@ -15,9 +15,9 @@ from __future__ import annotations
 import argparse
 import sys
 
-from tcip_mcp.cli import bound_project, hyphenated
-from tcip_mcp.identity import actor
-from tcip_mcp.project_record import (
+from traitform_mcp.cli import bound_project, hyphenated
+from traitform_mcp.identity import actor
+from traitform_mcp.project_record import (
     CaptureInvariances,
     replace_invariances,
     replace_site,

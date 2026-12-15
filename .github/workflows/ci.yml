@@ -32,7 +32,7 @@ jobs:
           miniforge-version: latest
           conda-remove-defaults: "true"
           environment-file: environment.yml
-          activate-environment: tcip-agent
+          activate-environment: traitform
           auto-activate-base: false
 
       - name: Report what resolved
@@ -82,10 +82,10 @@ jobs:
 
       - name: Install packages
         run: |
-          pip install -e packages/tcip-store
-          pip install -e packages/tcip-annotation
-          pip install -e "packages/tcip-mcp[dev,hpo]"
-          pip install -e packages/tcip-web
+          pip install -e packages/traitform-store
+          pip install -e packages/traitform-annotation
+          pip install -e "packages/traitform-mcp[dev,hpo]"
+          pip install -e packages/traitform-web
 
       - name: Type check (mypy; see mypy.ini)
         # bare mypy: the roots come from mypy.ini's files list, the single source.
@@ -119,20 +119,20 @@ jobs:
           # The toolcache's setuptools and the PyTorch index's filelock are releases pip-audit
           # flags; the audit covers the installed set, so the set carries the fixed releases.
           pip install --upgrade setuptools filelock
-          pip install -e packages/tcip-store
-          pip install -e packages/tcip-annotation
-          pip install -e "packages/tcip-mcp[dev,hpo]"
-          pip install -e packages/tcip-web
+          pip install -e packages/traitform-store
+          pip install -e packages/traitform-annotation
+          pip install -e "packages/traitform-mcp[dev,hpo]"
+          pip install -e packages/traitform-web
           python -c "import cv2; print('cv2', cv2.__version__, cv2.__file__)"
           python -c "import sahi; print('sahi', sahi.__version__)"
 
       # The suite runs the frontend's scripts and tools from its installed packages.
       - uses: actions/setup-node@v4
         with:
-          node-version-file: packages/tcip-web/frontend/package.json
+          node-version-file: packages/traitform-web/frontend/package.json
 
       - name: Install frontend dependencies
-        working-directory: packages/tcip-web/frontend
+        working-directory: packages/traitform-web/frontend
         run: npm ci --no-fund --no-audit
 
       - name: Lint (ruff)
@@ -142,13 +142,13 @@ jobs:
         run: ruff format --check .
 
       - name: Run tests
-        # TCIP_MIN_TESTS guards against the "missing dep silently skips ~15 files,
+        # TRAITFORM_MIN_TESTS guards against the "missing dep silently skips ~15 files,
         # CI still green" mode; see tests/conftest.py and tests/test_core_deps.py.
         # -n auto: pytest-xdist parallelism (parallel-safe; scales to the runner's cores).
         # OMP_NUM_THREADS=1 pairs with the torch single-thread fixture so workers don't
         # oversubscribe. --timeout=300 caps thermal-throttle outliers without slowing the gate.
         env:
-          TCIP_MIN_TESTS: "400"
+          TRAITFORM_MIN_TESTS: "400"
           OMP_NUM_THREADS: "1"
         run: pytest -n auto --timeout=300 -q
 
@@ -175,7 +175,7 @@ jobs:
           miniforge-version: latest
           conda-remove-defaults: "true"
           environment-file: environment.yml
-          activate-environment: tcip-agent
+          activate-environment: traitform
           auto-activate-base: false
 
       - name: The detached Ray exit path leaves no daemon behind
@@ -212,7 +212,7 @@ jobs:
           miniforge-version: latest
           conda-remove-defaults: "true"
           environment-file: environment.yml
-          activate-environment: tcip-agent
+          activate-environment: traitform
           auto-activate-base: false
 
       - name: The removal's move of a project whose database was open
@@ -245,7 +245,7 @@ jobs:
           miniforge-version: latest
           conda-remove-defaults: "true"
           environment-file: environment.yml
-          activate-environment: tcip-agent
+          activate-environment: traitform
           auto-activate-base: false
 
       - name: A walk over an app with no built page is refused
@@ -259,7 +259,7 @@ jobs:
           }
 
       - name: Install and build the frontend
-        working-directory: packages/tcip-web/frontend
+        working-directory: packages/traitform-web/frontend
         run: |
           npm ci --no-fund --no-audit
           npm run build
@@ -295,7 +295,7 @@ jobs:
             }
           done
 
-  # The documented container path (packages/tcip-web/Dockerfile) is built and answers here, so a
+  # The documented container path (packages/traitform-web/Dockerfile) is built and answers here, so a
   # broken image reaches CI before an adopter.
   docker:
     runs-on: ubuntu-latest
@@ -303,15 +303,15 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Build image
-        run: docker build -f packages/tcip-web/Dockerfile -t tcip-web:ci .
+        run: docker build -f packages/traitform-web/Dockerfile -t traitform-web:ci .
 
       - name: Import smoke (the system libs the slim base doesn't ship)
-        run: docker run --rm tcip-web:ci python -c "import cv2, rasterio, sahi, torch, tcip_web"
+        run: docker run --rm traitform-web:ci python -c "import cv2, rasterio, sahi, torch, traitform_web"
 
       - name: Run and poll for the GUI
         run: |
-          docker run --network host -d --name tcip-web-ci \
-            -e TCIP_WORKSPACE=/tmp/tcip-workspace tcip-web:ci
+          docker run --network host -d --name traitform-web-ci \
+            -e TRAITFORM_WORKSPACE=/tmp/traitform-workspace traitform-web:ci
           for _ in $(seq 1 60); do
             code=$(curl -s -o response.txt -w "%{http_code}" http://127.0.0.1:8765/ || true)
             [ "$code" = "200" ] && break
@@ -319,7 +319,7 @@ jobs:
           done
           echo "status: $code"
           head -c 200 response.txt
-          docker stop tcip-web-ci
+          docker stop traitform-web-ci
           [ "$code" = "200" ]
 
   typescript:
@@ -329,30 +329,30 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version-file: packages/tcip-web/frontend/package.json
+          node-version-file: packages/traitform-web/frontend/package.json
 
       - name: Install frontend dependencies
-        working-directory: packages/tcip-web/frontend
+        working-directory: packages/traitform-web/frontend
         run: npm ci --no-fund --no-audit
 
       - name: Format check
-        working-directory: packages/tcip-web/frontend
+        working-directory: packages/traitform-web/frontend
         run: npm run format:check
 
       - name: Lint
-        working-directory: packages/tcip-web/frontend
+        working-directory: packages/traitform-web/frontend
         run: npm run lint
 
       - name: Type check
-        working-directory: packages/tcip-web/frontend
+        working-directory: packages/traitform-web/frontend
         run: npm run typecheck
 
       - name: Test
-        working-directory: packages/tcip-web/frontend
+        working-directory: packages/traitform-web/frontend
         run: npm test
 
       - name: Build
-        working-directory: packages/tcip-web/frontend
+        working-directory: packages/traitform-web/frontend
         run: npm run build
 
       # The shipped bundle's dependencies and the dev tooling that builds and tests it; last, and
@@ -360,7 +360,7 @@ jobs:
       # advisory is excepted only by an entry of the exceptions file, with a note and an expiry.
       - name: Dependency audit (npm audit over the full set)
         if: ${{ !cancelled() }}
-        working-directory: packages/tcip-web/frontend
+        working-directory: packages/traitform-web/frontend
         run: npx --yes better-npm-audit@4.2.1 audit --level high --require-notes --require-expiry
 
   # The files no other job reads: the workflow, the Dockerfile, every YAML file, the documents
@@ -386,7 +386,7 @@ jobs:
       - name: Dockerfile (hadolint)
         uses: hadolint/hadolint-action@v3.1.0
         with:
-          dockerfile: packages/tcip-web/Dockerfile
+          dockerfile: packages/traitform-web/Dockerfile
 
       - name: YAML (yamllint)
         run: |

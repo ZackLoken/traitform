@@ -7,11 +7,11 @@ from typing import TYPE_CHECKING
 import pytest
 from fastapi.testclient import TestClient
 
-import tcip_store
-from tcip_mcp.web_client import annotation_stats_key
+import traitform_store
+from traitform_mcp.web_client import annotation_stats_key
 
 if TYPE_CHECKING:
-    from tcip_web.state import OpenProject
+    from traitform_web.state import OpenProject
 
 
 def _contribute(
@@ -36,7 +36,7 @@ def _contribute(
 def test_the_record_the_session_routes_write_reads_back_through_its_model_unchanged(
     client: TestClient, opened: OpenProject
 ) -> None:
-    from tcip_web.routes.sessions import ImageEntry, stored_stats
+    from traitform_web.routes.sessions import ImageEntry, stored_stats
 
     alice = _contribute(client, opened.id, "alice", "c-alice")
     bob = _contribute(client, opened.id, "bob", "c-bob")
@@ -47,8 +47,8 @@ def test_the_record_the_session_routes_write_reads_back_through_its_model_unchan
     assert ended.status_code == 200, ended.text
 
     key = annotation_stats_key(str(opened.root))
-    raw = tcip_store.read(key)
-    stats = stored_stats(tcip_store.read, key)
+    raw = traitform_store.read(key)
+    stats = stored_stats(traitform_store.read, key)
 
     stored = stats.model_dump(mode="json")
     assert stored == raw
@@ -68,24 +68,24 @@ def test_a_stored_session_missing_its_person_is_refused_naming_the_field(
 ) -> None:
     _contribute(client, opened.id, "alice", "c-alice")
     key = annotation_stats_key(str(opened.root))
-    raw = tcip_store.read(key)
+    raw = traitform_store.read(key)
     assert isinstance(raw, dict)
     sessions = raw["sessions"]
     assert isinstance(sessions, list)
     (session,) = sessions
     assert isinstance(session, dict)
     user = session.pop("user")
-    tcip_store.replace(key, raw)
+    traitform_store.replace(key, raw)
     try:
-        with pytest.raises(tcip_store.ReadRefusedError) as refused:
+        with pytest.raises(traitform_store.ReadRefusedError) as refused:
             client.get("/api/sessions/load")
     finally:
         # The backend's teardown ends the open session, which reads the record whole.
         session["user"] = user
-        tcip_store.replace(key, raw)
+        traitform_store.replace(key, raw)
 
     refusal = refused.value.served.refusal
-    assert isinstance(refusal, tcip_store.Invalid)
+    assert isinstance(refusal, traitform_store.Invalid)
     assert [issue.loc for issue in refusal.issues] == [["sessions", 0, "user"]]
     assert str(opened.root) in str(refused.value)
     assert "errors.pydantic.dev" not in str(refused.value)

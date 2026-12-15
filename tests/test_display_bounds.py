@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import pytest
 
-from tcip_mcp.pipelines.display_bounds import fit_within, plan_read
-from tcip_mcp.pipelines.raster_source import Rect, _check_target_size
+from traitform_mcp.pipelines.display_bounds import fit_within, plan_read
+from traitform_mcp.pipelines.raster_source import Rect, _check_target_size
 
 
 @pytest.mark.parametrize(
@@ -104,7 +104,7 @@ def test_a_crop_is_planned_on_the_window_the_reader_opens(
     For a one-pixel-wide crop and an offset crop alike, that window holds the planned size, and
     a plan marked ``fits`` keeps the window within the pixel cap.
     """
-    from tcip_mcp.pipelines.raster_source import level_window
+    from traitform_mcp.pipelines.raster_source import level_window
 
     plan = plan_read(rect, 2048, 2048, LEVELS, max_pixels)
     assert (plan.level, plan.width, plan.height, plan.fits) == owed

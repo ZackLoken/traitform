@@ -33,14 +33,14 @@ export function Stepper({
   const Noun = noun.charAt(0).toUpperCase() + noun.slice(1);
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-      <span className="tcip-label">{label}</span>
+      <span className="traitform-label">{label}</span>
       {name !== null && (
-        <span className="max-w-[150px] truncate font-mono text-[13px] text-tcip-fg" title={name}>
+        <span className="max-w-[150px] truncate font-mono text-[13px] text-traitform-fg" title={name}>
           {name}
         </span>
       )}
       <button
-        className="tcip-btn text-[13px]"
+        className="traitform-btn text-[13px]"
         onClick={() => onStep(-1)}
         disabled={!canPrev}
         aria-label={`Previous ${noun}`}
@@ -51,7 +51,7 @@ export function Stepper({
         ref={inputRef}
         aria-label={`${Noun} position`}
         title={`${Noun} position: type a number and press Enter to jump`}
-        className="tcip-input w-10 text-center font-mono text-[13px]"
+        className="traitform-input w-10 text-center font-mono text-[13px]"
         value={draft ?? (position > 0 ? String(position) : "")}
         onChange={(e) => setDraft(e.target.value.replace(/[^0-9]/g, ""))}
         onFocus={() => setDraft(String(position || 1))}
@@ -68,9 +68,9 @@ export function Stepper({
           }
         }}
       />
-      <span className="font-mono text-[13px] tabular-nums text-tcip-muted">/ {total}</span>
+      <span className="font-mono text-[13px] tabular-nums text-traitform-muted">/ {total}</span>
       <button
-        className="tcip-btn text-[13px]"
+        className="traitform-btn text-[13px]"
         onClick={() => onStep(1)}
         disabled={!canNext}
         aria-label={`Next ${noun}`}

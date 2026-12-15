@@ -14,10 +14,10 @@ from pathlib import Path
 
 import pytest
 
-from tcip_annotation.state import Annotation, BBox
-from tcip_mcp import subject_registry as cr
-from tcip_mcp.dataset_layout import image_dir
-from tcip_mcp.pipelines.postprocessing import phenology
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp import subject_registry as cr
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.pipelines.postprocessing import phenology
 from tests import csv_rows
 from tests._producer_fixtures import (
     mapping_of,
@@ -195,7 +195,7 @@ def test_positive_detections_are_the_named_value_not_a_fixed_position(
     An attribute whose positive value sits at id 2 with no record at id 1 counts two positive
     detections of three, none unclassified.
     """
-    from tcip_mcp.dataset_layout import image_dir
+    from traitform_mcp.dataset_layout import image_dir
     from tests._producer_fixtures import published_document
 
     bucket = published_document(
@@ -278,7 +278,7 @@ def test_delivered_csv_marks_a_milestone_the_first_capture_only_bounds(
     bound, and the later dip below the target does not move the delivered date.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.tools.phenology_tools import deliver_phenology_milestones
+    from traitform_mcp.tools.phenology_tools import deliver_phenology_milestones
     from tests._chain_fixtures import attributed_series
 
     body = attributed_series(tmp_path, fractions=(0.5, 0.25, 1.0)).body()

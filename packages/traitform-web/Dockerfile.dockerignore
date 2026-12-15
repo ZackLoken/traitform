@@ -2,9 +2,9 @@
 # build stage COPYs.
 .git/
 .claude/
-.tcip/
+.traitform/
 tests/
-tcip-projects/
+traitform-projects/
 data/
 references/pdf/
 
@@ -22,8 +22,8 @@ htmlcov/
 .coverage
 
 node_modules/
-packages/tcip-web/frontend/node_modules/
-packages/tcip-web/src/tcip_web/static/
+packages/traitform-web/frontend/node_modules/
+packages/traitform-web/src/traitform_web/static/
 
 *.pt
 *.pth

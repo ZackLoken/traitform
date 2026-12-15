@@ -1,1 +1,1 @@
-"""TCIP MCP Server: domain tools for the phenotyping platform."""
+"""Traitform MCP Server: domain tools for the phenotyping platform."""

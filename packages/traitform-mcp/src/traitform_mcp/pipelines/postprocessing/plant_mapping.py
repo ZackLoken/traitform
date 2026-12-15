@@ -47,21 +47,21 @@ from pydantic import (
 )
 from pyproj import Geod
 
-import tcip_store
-from tcip_annotation.text import Crop, DatasetId
-from tcip_mcp.audit import now
-from tcip_mcp.project_paths import project_state_dir
-from tcip_store import Key, encode_record
+import traitform_store
+from traitform_annotation.text import Crop, DatasetId
+from traitform_mcp.audit import now
+from traitform_mcp.project_paths import project_state_dir
+from traitform_store import Key, encode_record
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from pydantic import JsonValue
 
-    from tcip_mcp.buckets import Bucket
-    from tcip_mcp.dataset_layout import DatasetRecord
-    from tcip_mcp.pipelines.data.band_groups import BandGroupRef
-    from tcip_mcp.pipelines.postprocessing.orthomosaic_mapping import (
+    from traitform_mcp.buckets import Bucket
+    from traitform_mcp.dataset_layout import DatasetRecord
+    from traitform_mcp.pipelines.data.band_groups import BandGroupRef
+    from traitform_mcp.pipelines.postprocessing.orthomosaic_mapping import (
         DetectionAssignment,
     )
 
@@ -77,7 +77,7 @@ class ImageStamp:
     """Per-capture metadata: a photograph's EXIF, or a band group's or array raster's facts.
 
     ``kind`` is the capture's
-    :attr:`~tcip_mcp.pipelines.raster_source.SourceHeader.kind` (``"photo"``, ``"group"``, or an
+    :attr:`~traitform_mcp.pipelines.raster_source.SourceHeader.kind` (``"photo"``, ``"group"``, or an
     array container's ``"tif"``/``"npy"``/``"npz"``), ``name`` its file name, ``readable`` whether
     a photograph's EXIF read (``None`` for the other kinds), and ``manifest_sha256``/``members`` a
     band group's own.
@@ -357,7 +357,7 @@ class MappingBuild:
     """One build's provenance plus its per-date assignments: the whole persisted record, in memory.
 
     ``dataset_id`` is the dataset identity record's minted id; ``dataset_root`` is spelled
-    against the owning project by :func:`~tcip_mcp.registry_paths.stored_path`.
+    against the owning project by :func:`~traitform_mcp.registry_paths.stored_path`.
     ``capture_digests`` is the identity of the captures each date was built from
     (:func:`capture_digests`, one entry per stem), and ``match_radius`` the radius each date's
     positioned captures were matched within (:func:`date_match_radius`): every date the build
@@ -415,9 +415,9 @@ class MappingBuild:
         """Return the build the stored record ``raw`` under ``name`` holds, with its digest.
 
         The digest is :func:`record_digest`'s. A document that does not decode as this record
-        raises ``tcip_store.ReadRefusedError`` naming the project and the name.
+        raises ``traitform_store.ReadRefusedError`` naming the project and the name.
         """
-        from tcip_store import validated
+        from traitform_store import validated
 
         build = validated(
             _MAPPING_RECORD,
@@ -684,7 +684,7 @@ def read_image_stamp(path: Path, date_folder: str) -> ImageStamp:
     malformed form, and a GPS coordinate whose hemisphere reference is missing, raise
     ``ValueError`` naming the image.
     """
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_mcp.pipelines.image_utils import (
         exif_capture_time,
         parse_capture_time,
     )
@@ -753,8 +753,8 @@ def _read_date_stamps(
     band group's the manifest's own digest and member names, an array raster's bare identity (no
     EXIF to read for either).
     """
-    from tcip_mcp.pipelines.data.band_groups import BandGroupRef
-    from tcip_mcp.pipelines.raster_source import SourceHeader
+    from traitform_mcp.pipelines.data.band_groups import BandGroupRef
+    from traitform_mcp.pipelines.raster_source import SourceHeader
 
     stamps: list[ImageStamp] = []
     for stem in sorted(logical):
@@ -1124,7 +1124,7 @@ def _named(name: str, *patterns: re.Pattern[str]) -> tuple[str]:
 def plant_registry_key(project: Path | str, name: str) -> Key:
     """Return the key of one project's named plant registry.
 
-    The registry is identity state for a plant-locations CSV set, under ``.tcip/state`` like
+    The registry is identity state for a plant-locations CSV set, under ``.traitform/state`` like
     :func:`plant_mapping_key`. A name outside ``NAME_SEGMENT`` raises ``ValueError``.
     """
     return Key(
@@ -1176,15 +1176,15 @@ def load_registry(project: Path | str, name: str) -> PlantRegistry:
 
     A name nothing is stored under (never registered, or deleted since a mapping recorded it)
     refuses (:class:`PlantRegistryNotFoundError`) naming it; a record that does not validate as
-    :class:`PlantRegistry` raises ``tcip_store.ReadRefusedError`` naming it and each field.
+    :class:`PlantRegistry` raises ``traitform_store.ReadRefusedError`` naming it and each field.
     """
-    record = tcip_store.read(plant_registry_key(project, name), default=None)
+    record = traitform_store.read(plant_registry_key(project, name), default=None)
     if record is None:
         raise PlantRegistryNotFoundError(
             f"plant registry not found: {name!r} under {project}; register it with "
             "register_plant_registry before naming it."
         )
-    return tcip_store.validated(
+    return traitform_store.validated(
         _PLANT_REGISTRY, record, _plant_registry_place(project, name)
     )
 
@@ -1200,9 +1200,9 @@ def registry_csv_entries(
     """Return the CSV entries a loaded registry record carries, each path resolved.
 
     The record is ``project``'s; each ``path`` is resolved through
-    :func:`~tcip_mcp.registry_paths.resolved_registry_path`.
+    :func:`~traitform_mcp.registry_paths.resolved_registry_path`.
     """
-    from tcip_mcp.registry_paths import resolved_registry_path
+    from traitform_mcp.registry_paths import resolved_registry_path
 
     return [
         RegistryCsv(
@@ -1315,7 +1315,7 @@ def parse_plant_registry_csvs(
     """Parse the absolute ``csv_paths`` into registry entries, their digest and plant count.
 
     Returns the registry's own entries, each ``path`` spelled against ``project`` by
-    :func:`~tcip_mcp.registry_paths.stored_path`, the content digest over every parsed row and the
+    :func:`~traitform_mcp.registry_paths.stored_path`, the content digest over every parsed row and the
     total plant count, committing nothing.
 
     Refuses every file in a sentence of its own, all in file order in one error: a file that
@@ -1324,7 +1324,7 @@ def parse_plant_registry_csvs(
     :func:`assignment_is_attributed`, giving how many of the plants it parsed have no id and the
     column an id is read from. The one error is ``ValueError``.
     """
-    from tcip_mcp.registry_paths import stored_path
+    from traitform_mcp.registry_paths import stored_path
 
     column = PLANT_CSV_COLUMN_FOR_FIELD
     needed = ", ".join(column[f] for f in ("plant_id", "lon", "lat"))
@@ -1378,12 +1378,12 @@ def register_plant_registry_record(
     (:class:`PlantRegistry`) holds those entries plus ``crop``, ``site``, ``registered_at`` and
     the parsed content's digest, validated before it is written (``pydantic.ValidationError``); a
     crop crops.yml names for no trait raises ``ValueError``. The read-then-write is one
-    transaction (:func:`tcip_store.transaction`, this store's own ``concurrency="cas"``): a
+    transaction (:func:`traitform_store.transaction`, this store's own ``concurrency="cas"``): a
     second registration under a taken name returns the existing record unchanged when the crop
     and the digest match, and otherwise raises :class:`PlantRegistryNameConflictError` naming the
     two crops, or else the two digests.
     """
-    from tcip_mcp.traits import require_registered_crop
+    from traitform_mcp.traits import require_registered_crop
 
     csvs_meta, digest, n_plants = parse_plant_registry_csvs(csv_paths, project)
     record = _PLANT_REGISTRY.validate_python(
@@ -1399,10 +1399,10 @@ def register_plant_registry_record(
     )
     require_registered_crop(record["crop"])
     key = plant_registry_key(project, name)
-    with tcip_store.transaction(key) as txn:
+    with traitform_store.transaction(key) as txn:
         stored = txn.read(key, default=None)
         if stored is not None:
-            existing = tcip_store.validated(
+            existing = traitform_store.validated(
                 _PLANT_REGISTRY, stored, _plant_registry_place(project, name)
             )
             if existing["crop"] != record["crop"]:
@@ -1625,22 +1625,22 @@ def build_mapping(
     per date; :class:`NoMatchRadiusError` propagates.
 
     The captures are ``dataset_root``'s, those of ``dates`` when it is given
-    (:func:`~tcip_mcp.pipelines.image_utils.scan_captures`), each enumerated through
+    (:func:`~traitform_mcp.pipelines.image_utils.scan_captures`), each enumerated through
     ``image_utils.list_logical_images``, so a band raster or a band group
     ingested under a mapped date is a capture the identity sees; its
-    :class:`~tcip_mcp.pipelines.image_utils.AmbiguousImageStemError` propagates. A date whose
+    :class:`~traitform_mcp.pipelines.image_utils.AmbiguousImageStemError` propagates. A date whose
     enumeration is empty holds no image: with no ``dates`` stated it is left out of the build and
     returned beside it.
 
     Raises ``ValueError`` for a stated date the dataset lists no capture of
-    (:func:`~tcip_mcp.dataset_layout.require_listed_captures`). Raises
+    (:func:`~traitform_mcp.dataset_layout.require_listed_captures`). Raises
     :class:`UngeoreferencedCaptureError` naming the dataset's image tree: for each stated date that
     holds no image, naming those dates and the step; when no scanned date holds an image; and with
     :func:`ungeoreferenced_capture_message` (naming any capture PIL could not open before the
     position clause) when every capture that was read carries no position this door reads.
     """
-    from tcip_mcp.dataset_layout import image_root, require_listed_captures
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_mcp.dataset_layout import image_root, require_listed_captures
+    from traitform_mcp.pipelines.image_utils import (
         list_logical_images,
         scan_captures,
     )
@@ -1687,7 +1687,7 @@ def build_mapping(
             )
         )
 
-    from tcip_mcp.registry_paths import stored_path
+    from traitform_mcp.registry_paths import stored_path
 
     build = MappingBuild(
         name=name,
@@ -1708,7 +1708,7 @@ PLANT_MAPPING_STORE = "plant_mapping"
 
 
 def plant_mapping_key(project: Path | str, name: str) -> Key:
-    """Return the key of one project's named plant-mapping build, under its ``.tcip/state``.
+    """Return the key of one project's named plant-mapping build, under its ``.traitform/state``.
 
     The key is addressed by the project that owns it: a dataset can be read by more than one
     project, and each project's mapping is its own. A name outside ``NAME_SEGMENT`` and the
@@ -1733,7 +1733,7 @@ def plant_mapping_names(project: Path | str) -> list[str]:
     """
     root = str(project_state_dir(project))
     names = (
-        key.parts[-1] for key in tcip_store.keys(PLANT_MAPPING_STORE, root)
+        key.parts[-1] for key in traitform_store.keys(PLANT_MAPPING_STORE, root)
     )
     return sorted(name for name in names if NAME_SEGMENT.fullmatch(name))
 
@@ -1774,7 +1774,7 @@ def _citing_delivery_event_ids(
 
     These are the events under this project whose own ``plant_mapping`` disclosure names it.
     """
-    from tcip_mcp.delivery import read_delivery_events
+    from traitform_mcp.delivery import read_delivery_events
 
     return sorted(
         event.event_id
@@ -1809,10 +1809,10 @@ def persist_mapping(
     names both digests. An uncited rebuild replaces the record. The current record is identified
     by its raw :func:`record_digest`, whatever its shape.
     """
-    from tcip_mcp.audit import record_event_or_raise
+    from traitform_mcp.audit import record_event_or_raise
 
     name = build.name
-    existing_raw = tcip_store.read(
+    existing_raw = traitform_store.read(
         plant_mapping_key(project, name), default=None
     )
     archived_digest: str | None = None
@@ -1827,7 +1827,7 @@ def persist_mapping(
                 event_ids=citing,
             )
         if citing:
-            tcip_store.replace(
+            traitform_store.replace(
                 plant_mapping_key(
                     project, archived_mapping_name(name, existing_digest)
                 ),
@@ -1837,7 +1837,7 @@ def persist_mapping(
             build.supersedes = archived_digest
 
     record = build.to_record()
-    tcip_store.replace(plant_mapping_key(project, name), record)
+    traitform_store.replace(plant_mapping_key(project, name), record)
     record_sha256 = record_digest(record)
     record_event_or_raise(
         "plant_mapping_built",
@@ -1871,12 +1871,12 @@ def build_plant_mapping(
     is returned with the dates it left out for holding no image.
 
     Raises ``ValueError`` for a name the key refuses, for a root with no dataset identity
-    record (:func:`~tcip_mcp.dataset_layout.require_dataset_identity`, naming
+    record (:func:`~traitform_mcp.dataset_layout.require_dataset_identity`, naming
     ``register_dataset``) and for a dataset and a registry of different crops
     (:func:`require_agreeing_crops`); :class:`PlantRegistryNotFoundError`;
     :class:`RegisteredBytesError`; and every refusal of the two steps.
     """
-    from tcip_mcp.dataset_layout import require_dataset_identity
+    from traitform_mcp.dataset_layout import require_dataset_identity
 
     plant_mapping_key(project, name)
     identity = require_dataset_identity(dataset_root)
@@ -1917,13 +1917,13 @@ class _MappingBuilt(BaseModel):
 
 
 def _scan_receipts(project: Path | str, *, after: str | None) -> None:
-    from tcip_mcp.audit import acts_of, audit_log_place
+    from traitform_mcp.audit import acts_of, audit_log_place
 
-    root_key = tcip_store.canonical_path(project)
+    root_key = traitform_store.canonical_path(project)
     entries, cursor = acts_of(project, ("plant_mapping_built",), after=after)
     seen = _receipt_seen.setdefault(root_key, {})
     for entry in entries:
-        built = tcip_store.validated(
+        built = traitform_store.validated(
             _MappingBuilt, entry.arguments, audit_log_place(project)
         )
         seen.setdefault(built.name, set()).add(built.record_sha256)
@@ -1938,7 +1938,7 @@ def _require_receipt(
     The receipt is a ``plant_mapping_built`` event in the project's own audit log; any matching
     receipt admits, the latest or not.
     """
-    root_key = tcip_store.canonical_path(project)
+    root_key = traitform_store.canonical_path(project)
     if root_key not in _receipt_cursor:
         _scan_receipts(project, after=None)
     if record_sha256 not in _receipt_seen.get(root_key, {}).get(name, set()):
@@ -1963,8 +1963,8 @@ def load_mapping(project: Path | str, name: str) -> MappingBuild | None:
     identities included, and so is a record stored under a name other than its own or the
     archive name (:func:`archived_mapping_name`) a superseding rebuild moved it to.
     """
-    raw = tcip_store.read_raw(
-        tcip_store.read,
+    raw = traitform_store.read_raw(
+        traitform_store.read,
         plant_mapping_key(project, name),
         _mapping_place(project, name),
         default=None,
@@ -2046,7 +2046,7 @@ def mappings_over_dataset(
         read: RegistryCrop | RegistryRefused
         try:
             read = RegistryCrop(crop=load_registry(project, registry)["crop"])
-        except (ValueError, tcip_store.DecodeError) as exc:
+        except (ValueError, traitform_store.DecodeError) as exc:
             read = RegistryRefused(refusal=str(exc))
         placed.append(
             DatasetMapping(name=name, plant_registry=registry, registry=read)
@@ -2066,11 +2066,11 @@ def resolved_mapping_key_for_citation(
     the archive name a superseding rebuild moved it to (:func:`archived_mapping_name`) when that
     key holds a stored record, or ``None`` when neither does.
     """
-    current = tcip_store.read(plant_mapping_key(project, name), default=None)
+    current = traitform_store.read(plant_mapping_key(project, name), default=None)
     if current is not None and record_digest(current) == record_sha256:
         return name
     archived_name = archived_mapping_name(name, record_sha256)
-    if tcip_store.exists(plant_mapping_key(project, archived_name)):
+    if traitform_store.exists(plant_mapping_key(project, archived_name)):
         return archived_name
     return None
 
@@ -2106,7 +2106,7 @@ def verify_mapping_inputs(
     disclosed in ``captures_unverified`` as the bare date string, the same as a named date whose
     image folder is absent. The named dates' folders are enumerated once, in one walk
     (``image_utils.scan_captures`` over ``list_logical_images``, refusing by name on
-    :class:`~tcip_mcp.pipelines.image_utils.LogicalImageError`); an enumerated stem the
+    :class:`~traitform_mcp.pipelines.image_utils.LogicalImageError`); an enumerated stem the
     mapping's own assignment rows for that date do not name refuses, naming the date, the file(s)
     and the rebuild remedy. A recorded stem no longer enumerated is disclosed as
     ``"<date>/<name>"``, using the recorded row's own file name; so is a recorded,
@@ -2136,7 +2136,7 @@ def verify_mapping_inputs(
     the :class:`MappingVerification`, entries in ``build.dates`` order and, within a date, sorted
     by name.
     """
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_mcp.pipelines.image_utils import (
         LogicalImageError,
         list_logical_images,
         logical_image_name,
@@ -2333,7 +2333,7 @@ def resolve_delivery_mapping(
 
     A delivered bucket's recorded date the mapping does not cover is refused (``buckets`` keyed
     by those dates); each bucket is required to record the dataset the delivered buckets' one root
-    is (:func:`~tcip_mcp.buckets.require_delivered_dataset`), and the root is required to carry
+    is (:func:`~traitform_mcp.buckets.require_delivered_dataset`), and the root is required to carry
     the mapping's own minted dataset id; then the mapping's recorded inputs are
     verified against that resolved root for exactly the captures the buckets read, and the root's
     dataset identity is required to be of its verified registry's crop
@@ -2347,7 +2347,7 @@ def resolve_delivery_mapping(
     :class:`MappingDeliveryError`, naming the remedy, for every case a delivery must not proceed
     from, a mapping that will not read included.
     """
-    from tcip_mcp.buckets import require_delivered_dataset
+    from traitform_mcp.buckets import require_delivered_dataset
 
     try:
         mapping_build = load_mapping(project, name)

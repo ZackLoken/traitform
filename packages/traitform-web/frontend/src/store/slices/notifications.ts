@@ -15,9 +15,9 @@ export const LEVELS: Record<
   MessageLevel,
   { word: string; tone: string; mark: string; live: Politeness }
 > = {
-  error: { word: "Error", tone: "tcip-problem", mark: "bg-tcip-fp", live: "assertive" },
-  warning: { word: "Warning", tone: "text-tcip-warn", mark: "bg-tcip-warn", live: "polite" },
-  info: { word: "Information", tone: "text-tcip-fg", mark: "bg-tcip-fn", live: "polite" },
+  error: { word: "Error", tone: "traitform-problem", mark: "bg-traitform-fp", live: "assertive" },
+  warning: { word: "Warning", tone: "text-traitform-warn", mark: "bg-traitform-warn", live: "polite" },
+  info: { word: "Information", tone: "text-traitform-fg", mark: "bg-traitform-fn", live: "polite" },
 };
 
 /** A state of the application that holds over time: the state socket's lost connection, a

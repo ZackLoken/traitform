@@ -1,11 +1,11 @@
 """The workspace's projects: list, open, remove, rename and correct one's capture invariances.
 
 Lists the projects under the backend's workspace by each one's own record
-(:mod:`tcip_mcp.project_record`). Opening a project makes it the backend's open
+(:mod:`traitform_mcp.project_record`). Opening a project makes it the backend's open
 project; removal, rename and the
-invariances' correction are :func:`tcip_mcp.workspace.remove_project`,
-:func:`tcip_mcp.project_record.rename_project` and
-:func:`tcip_mcp.project_record.replace_invariances`.
+invariances' correction are :func:`traitform_mcp.workspace.remove_project`,
+:func:`traitform_mcp.project_record.rename_project` and
+:func:`traitform_mcp.project_record.replace_invariances`.
 """
 
 from __future__ import annotations
@@ -18,15 +18,15 @@ import anyio
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, TypeAdapter
 
-from tcip_mcp import workspace
-from tcip_mcp.audit import AuditEntryNotWrittenError
-from tcip_mcp.identity import actor
-from tcip_mcp.pipelines.image_utils import (
+from traitform_mcp import workspace
+from traitform_mcp.audit import AuditEntryNotWrittenError
+from traitform_mcp.identity import actor
+from traitform_mcp.pipelines.image_utils import (
     ImagesUncounted,
     image_count,
     logical_image_counts,
 )
-from tcip_mcp.project_record import (
+from traitform_mcp.project_record import (
     CaptureInvariances,
     ProjectRecord,
     ReadRecord,
@@ -35,9 +35,9 @@ from tcip_mcp.project_record import (
     rename_project,
     replace_invariances,
 )
-from tcip_web.routes.audit_gap import audit_gap_409
-from tcip_web.routes.dataset import TreeContents, contents_of
-from tcip_web.state import OpenProject, SnapshotProject, store
+from traitform_web.routes.audit_gap import audit_gap_409
+from traitform_web.routes.dataset import TreeContents, contents_of
+from traitform_web.state import OpenProject, SnapshotProject, store
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
 
@@ -61,7 +61,7 @@ class ReadProject(ReadRecord, ProjectFacts):
 
     ``tree`` is the project root's contents, so the pickers never offer a date with nothing
     there; ``image_count`` is its logical images
-    (:func:`~tcip_mcp.pipelines.image_utils.image_count`).
+    (:func:`~traitform_mcp.pipelines.image_utils.image_count`).
     """
 
     tree: TreeContents
@@ -139,7 +139,7 @@ def workspace_project(project_id: str) -> tuple[Path, ProjectRecord]:
     """Return the directory and record of the workspace project with ``project_id``.
 
     The project is the one whose record holds that id
-    (:func:`tcip_mcp.workspace.project_by_id`); 404 naming why when none does and every record
+    (:func:`traitform_mcp.workspace.project_by_id`); 404 naming why when none does and every record
     read, or when two do, and 409 naming each unreadable record when none that read does and
     some record would not read.
     """
@@ -173,11 +173,11 @@ async def open_project(req: OpenRequest) -> OpenAnswer:
     400 for a request naming no one, 404 or 409 as :func:`workspace_project` answers when the
     workspace holds no single project with it, 409 when its persisted GUI state, or the stats
     record of the project it replaces, will not read, its detail the
-    :class:`~tcip_store.RefusedRead` naming the record and why, and 409 carrying the answer when
+    :class:`~traitform_store.RefusedRead` naming the record and why, and 409 carrying the answer when
     the open committed and a departed session's audit line could not be written
-    (:class:`~tcip_web.routes.audit_gap.AuditGapRefusal`).
+    (:class:`~traitform_web.routes.audit_gap.AuditGapRefusal`).
     """
-    from tcip_store import ReadRefusedError
+    from traitform_store import ReadRefusedError
 
     actor(req.user)
     root, record = await anyio.to_thread.run_sync(workspace_project, req.id)
@@ -197,7 +197,7 @@ def _job_conflict(target: Path) -> str | None:
 
     The jobs looked through are those of this process's two in-memory job registries.
     """
-    from tcip_web.routes import annotate, inference
+    from traitform_web.routes import annotate, inference
 
     unended = [
         *inference._registry.list(str(target), unended=True),

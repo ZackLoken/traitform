@@ -1,5 +1,5 @@
-"""Entry point: ``python -m tcip_mcp``."""
+"""Entry point: ``python -m traitform_mcp``."""
 
-from tcip_mcp.server import main
+from traitform_mcp.server import main
 
 main()

@@ -11,9 +11,9 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_annotation.state import Annotation, BBox
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-from tcip_mcp.tools.annotation_tools import score_predictions
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.tools.annotation_tools import score_predictions
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import (
     image_label_key,
@@ -24,8 +24,8 @@ from tests._producer_fixtures import (
 from tests._training_values import TRIAGE_WEIGHTS
 
 if TYPE_CHECKING:
-    from tcip_mcp.buckets import Bucket
-    from tcip_mcp.subject_registry import SubjectRegistry
+    from traitform_mcp.buckets import Bucket
+    from traitform_mcp.subject_registry import SubjectRegistry
 
 pytest.importorskip("torch")
 
@@ -110,7 +110,7 @@ def test_score_predictions_over_attributed_documents_scores_the_object_class(
     A prediction carrying attribute values carries the object class in subject, and the score
     over it is one true positive with no error.
     """
-    from tcip_mcp import subject_registry as cr
+    from traitform_mcp import subject_registry as cr
     from tests._producer_fixtures import registry_of
 
     img = write_image(image_dir(tmp_path, UNDATED_BUCKET) / "IMG_0000.jpg")
@@ -138,8 +138,8 @@ def test_a_predicted_image_with_no_label_document_is_refused_as_a_reference(
     An image the bucket predicted and nobody labeled has no reference: scoring and the count
     triage refuse naming its document as having no record.
     """
-    from tcip_annotation.json_io import UnreadableLabelDocumentError
-    from tcip_mcp.tools.vision_tools import get_worst_predictions
+    from traitform_annotation.json_io import UnreadableLabelDocumentError
+    from traitform_mcp.tools.vision_tools import get_worst_predictions
 
     img = write_image(image_dir(tmp_path, UNDATED_BUCKET) / "IMG_0000.jpg")
     bucket = _published(tmp_path, "baseline", img)
@@ -161,7 +161,7 @@ def test_an_image_the_bucket_names_no_document_for_is_unknown_never_a_miss(
     A labeled image the bucket's record did not predict is no false negative and no triage
     score: scoring and triage leave it out and name it, while the image it did predict scores.
     """
-    from tcip_mcp.tools.vision_tools import get_worst_predictions
+    from traitform_mcp.tools.vision_tools import get_worst_predictions
 
     images = image_dir(tmp_path / "ds", UNDATED_BUCKET)
     predicted, unpredicted = (

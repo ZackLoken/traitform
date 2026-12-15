@@ -18,9 +18,9 @@ from tests._training_values import sampler
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from tcip_mcp.pipelines.data.samplers import TileLocalitySampler
-    from tcip_mcp.pipelines.schemas import SamplerSpec
-    from tcip_mcp.pipelines.training.envelope import TrainContext
+    from traitform_mcp.pipelines.data.samplers import TileLocalitySampler
+    from traitform_mcp.pipelines.schemas import SamplerSpec
+    from traitform_mcp.pipelines.training.envelope import TrainContext
 
 torch = pytest.importorskip("torch")
 
@@ -50,7 +50,7 @@ class _StubTiledDataset:
 def _patch_gdal_cache(
     monkeypatch: pytest.MonkeyPatch, cache_bytes: int
 ) -> None:
-    from tcip_mcp.pipelines import raster_source
+    from traitform_mcp.pipelines import raster_source
 
     monkeypatch.setattr(raster_source, "gdal_cache_bytes", lambda: cache_bytes)
 
@@ -150,7 +150,7 @@ def test_tile_locality_orders_are_banded_and_differ_across_epochs(
     Within an epoch every (source, band) group stays contiguous; across consecutive epochs the
     order changes.
     """
-    from tcip_mcp.pipelines.data.samplers import TileLocalitySampler
+    from traitform_mcp.pipelines.data.samplers import TileLocalitySampler
 
     _patch_gdal_cache(
         monkeypatch, 62_000_000
@@ -170,7 +170,7 @@ def test_tile_locality_orders_are_banded_and_differ_across_epochs(
 def test_tile_locality_order_reproducible_under_global_seed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from tcip_mcp.pipelines.data.samplers import TileLocalitySampler
+    from traitform_mcp.pipelines.data.samplers import TileLocalitySampler
 
     _patch_gdal_cache(monkeypatch, 62_000_000)
     sampler = TileLocalitySampler(_two_source_dataset(), num_workers=1)
@@ -190,7 +190,7 @@ def test_tile_locality_band_height_derived_from_cache_and_row_cost(
     A cache too small for one tile row bands one row, a larger cache bands two, and a source of
     double width at that cache halves the band to one row.
     """
-    from tcip_mcp.pipelines.data.samplers import TileLocalitySampler
+    from traitform_mcp.pipelines.data.samplers import TileLocalitySampler
 
     ds = _two_source_dataset()
 
@@ -217,7 +217,7 @@ def test_tile_locality_band_height_uses_per_worker_cache_share(
 
     At one cache size the band is four tile rows with no workers and two rows with two.
     """
-    from tcip_mcp.pipelines.data.samplers import TileLocalitySampler
+    from traitform_mcp.pipelines.data.samplers import TileLocalitySampler
 
     _patch_gdal_cache(monkeypatch, 124_000_000)
     ds = _two_source_dataset()
@@ -232,7 +232,7 @@ def test_tile_locality_single_tile_row_sources_band_to_one(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """One tile row per source leaves no row pitch to derive from; each source is one band."""
-    from tcip_mcp.pipelines.data.samplers import TileLocalitySampler
+    from traitform_mcp.pipelines.data.samplers import TileLocalitySampler
 
     _patch_gdal_cache(monkeypatch, 62_000_000)
     ds = _StubTiledDataset(
@@ -255,7 +255,7 @@ def test_tile_locality_multi_worker_order_is_laned_per_dispatched_worker(
     the workers gives every worker a read stream whose (source, band) groups stay contiguous and
     are its own; consecutive epochs differ.
     """
-    from tcip_mcp.pipelines.data.samplers import TileLocalitySampler
+    from traitform_mcp.pipelines.data.samplers import TileLocalitySampler
 
     _patch_gdal_cache(
         monkeypatch, 124_000_000
@@ -299,7 +299,7 @@ def test_tile_locality_lanes_land_on_their_worker_through_a_real_loader(
     """
     from torch.utils.data import DataLoader
 
-    from tcip_mcp.pipelines.data.samplers import TileLocalitySampler
+    from traitform_mcp.pipelines.data.samplers import TileLocalitySampler
 
     _patch_gdal_cache(monkeypatch, 124_000_000)
     ds = _two_source_dataset()
@@ -327,7 +327,7 @@ def test_tile_locality_lanes_land_on_their_worker_through_a_real_loader(
 
 
 def test_tile_locality_refuses_dataset_without_tile_contract() -> None:
-    from tcip_mcp.pipelines.data.samplers import TileLocalitySampler
+    from traitform_mcp.pipelines.data.samplers import TileLocalitySampler
 
     with pytest.raises(ValueError, match="tile_entries"):
         TileLocalitySampler(object(), num_workers=0)
@@ -336,7 +336,7 @@ def test_tile_locality_refuses_dataset_without_tile_contract() -> None:
 def test_tile_locality_refuses_when_no_source_is_windowed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from tcip_mcp.pipelines.data.samplers import TileLocalitySampler
+    from traitform_mcp.pipelines.data.samplers import TileLocalitySampler
 
     _patch_gdal_cache(monkeypatch, 62_000_000)
     ds = _StubTiledDataset(
@@ -350,7 +350,7 @@ def test_tile_locality_refuses_unknown_worker_regime(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A tile-locality sampler built without the loader's num_workers refuses naming it."""
-    from tcip_mcp.pipelines.data.samplers import build_sampler
+    from traitform_mcp.pipelines.data.samplers import build_sampler
 
     _patch_gdal_cache(monkeypatch, 62_000_000)
     with pytest.raises(ValueError, match="num_workers"):
@@ -360,7 +360,7 @@ def test_tile_locality_refuses_unknown_worker_regime(
 def test_tile_locality_refuses_multi_worker_without_batch_size(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from tcip_mcp.pipelines.data.samplers import build_sampler
+    from traitform_mcp.pipelines.data.samplers import build_sampler
 
     _patch_gdal_cache(monkeypatch, 62_000_000)
     with pytest.raises(ValueError, match="batch_size"):
@@ -372,7 +372,7 @@ def test_tile_locality_refuses_multi_worker_without_batch_size(
 def test_tile_locality_refuses_windowed_source_without_dtype_size(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from tcip_mcp.pipelines.data.samplers import TileLocalitySampler
+    from traitform_mcp.pipelines.data.samplers import TileLocalitySampler
 
     _patch_gdal_cache(monkeypatch, 62_000_000)
     ds = _StubTiledDataset(
@@ -387,7 +387,7 @@ def test_tile_locality_refuses_windowed_source_without_dtype_size(
 
 def _admitted(name: str, **values: object) -> SamplerSpec:
     """Return the sampler block naming ``name`` at ``values`` as the schema admits it."""
-    from tcip_mcp.pipelines.schemas import SamplerSpec
+    from traitform_mcp.pipelines.schemas import SamplerSpec
 
     return SamplerSpec.model_validate(sampler(name, **values))
 
@@ -419,7 +419,7 @@ def _table_run(
 def test_build_sampler_builds_tile_locality_through_the_factory(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from tcip_mcp.pipelines.data.samplers import (
+    from traitform_mcp.pipelines.data.samplers import (
         TileLocalitySampler,
         build_sampler,
     )
@@ -442,7 +442,7 @@ def test_build_sampler_imbalance_samplers_build_with_or_without_the_loader_conte
     The class-balanced, oversampling and weighted blocks each build a sampler drawing at least
     one epoch of indices, with the context absent and with it present.
     """
-    from tcip_mcp.pipelines.data import samplers
+    from traitform_mcp.pipelines.data import samplers
 
     ds = _table_run(
         tmp_path, [0, 1, 0, 1], sampler("class_balanced"), "classification"
@@ -481,7 +481,7 @@ def test_a_sampler_block_its_sampler_refuses_is_refused_at_preflight_by_name(
     sampler stated with a value it does not take, the sampler name ``random``, and the loader's
     own worker count stated in a block.
     """
-    from tcip_mcp.pipelines.schemas import train_config
+    from traitform_mcp.pipelines.schemas import train_config
     from tests import REPO_ROOT
     from tests._chain_fixtures import weights_normalization
     from tests.tiny_trainer_fixtures import classifier_config
@@ -526,8 +526,8 @@ def test_each_imbalance_sampler_weighs_the_classes_its_loaders_distribution_coun
     ``min_count`` 5 reads 4 + 3 * 2 + 1 * 5 indices, and the class-balanced and weighted
     samplers weigh each frame by its own class's unnormalized class weight.
     """
-    from tcip_mcp.pipelines.components.losses import compute_class_weights
-    from tcip_mcp.pipelines.data.samplers import build_sampler
+    from traitform_mcp.pipelines.components.losses import compute_class_weights
+    from traitform_mcp.pipelines.data.samplers import build_sampler
 
     ctx = _table_run(
         tmp_path, [0, 0, 0, 1], sampler("oversample", min_count=5), task
@@ -585,7 +585,7 @@ def test_the_oversampler_over_an_instance_segmentation_loader_draws_at_its_distr
     An instance-segmentation loader over two frames states a class distribution of two in class
     0, and the oversampler at ``min_count`` 5 over it reads 2 + 2 * 3 indices.
     """
-    from tcip_mcp.pipelines.data.samplers import build_sampler
+    from traitform_mcp.pipelines.data.samplers import build_sampler
     from tests._producer_fixtures import dataset_over
     from tests._verified_checkpoint_fixtures import detection_images
 
@@ -600,7 +600,7 @@ def test_the_oversampler_over_an_instance_segmentation_loader_draws_at_its_distr
 def test_the_oversampler_reshuffles_per_epoch_under_the_global_seed(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.pipelines.data.samplers import OverSampler
+    from traitform_mcp.pipelines.data.samplers import OverSampler
 
     ds = _table_run(
         tmp_path,

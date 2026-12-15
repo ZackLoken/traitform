@@ -14,9 +14,9 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import tcip_store as ts
-from tcip_annotation import json_io
-from tcip_mcp.dataset_layout import (
+import traitform_store as ts
+from traitform_annotation import json_io
+from traitform_mcp.dataset_layout import (
     capture_label_keys,
     image_dir,
     image_root,
@@ -32,10 +32,10 @@ if TYPE_CHECKING:
     import numpy as np
     from torch.utils.data import Dataset
 
-    from tcip_mcp.pipelines.data.selection import ClassScope
-    from tcip_mcp.pipelines.inference.passes import DetectionPass
-    from tcip_store import Key, Txn
-    from tcip_web.state import OpenProject
+    from traitform_mcp.pipelines.data.selection import ClassScope
+    from traitform_mcp.pipelines.inference.passes import DetectionPass
+    from traitform_store import Key, Txn
+    from traitform_web.state import OpenProject
 
 DATE = "2025-09-14"
 IMG = 64
@@ -55,8 +55,8 @@ def _dataset(tmp_path: Path, stems: tuple[str, ...] = STEMS) -> OpenProject:
 
     from PIL import Image
 
-    from tcip_mcp.tools.annotation_tools import write_subject_registry
-    from tcip_mcp.tools.ingest_tools import IngestManifest, ingest_images
+    from traitform_mcp.tools.annotation_tools import write_subject_registry
+    from traitform_mcp.tools.ingest_tools import IngestManifest, ingest_images
     from tests._image_fixtures import capture_exif
     from tests._web_fixtures import named_project
 
@@ -148,7 +148,7 @@ def _written(root: Path) -> list[str]:
 
 
 def _import(document: Path, root: Path) -> dict:
-    from tcip_mcp.tools.ingest_tools import import_coco
+    from traitform_mcp.tools.ingest_tools import import_coco
 
     return import_coco(
         root,
@@ -163,8 +163,8 @@ def _import(document: Path, root: Path) -> dict:
 
 def _loader(task: str, root: Path) -> Dataset:
     """Return the loader the ordinary producer builds over the dataset's imported documents."""
-    from tcip_mcp.pipelines.data.split_construction import auto_train_val
-    from tcip_mcp.pipelines.schemas import DataSpec
+    from traitform_mcp.pipelines.data.split_construction import auto_train_val
+    from traitform_mcp.pipelines.schemas import DataSpec
     from tests._training_values import drawn_split
 
     data = DataSpec.model_validate(
@@ -223,8 +223,8 @@ def test_images_sitting_flat_under_images_are_no_capture_to_import_into(
     Images placed by hand in the flat ``images/`` root are no capture: the import refuses
     naming the capture it was given, and no label document is written.
     """
-    from tcip_mcp.dataset_layout import UNDATED_BUCKET
-    from tcip_mcp.tools.annotation_tools import write_subject_registry
+    from traitform_mcp.dataset_layout import UNDATED_BUCKET
+    from traitform_mcp.tools.annotation_tools import write_subject_registry
     from tests._producer_fixtures import write_image
 
     root = tmp_path / "flat_bur_count"
@@ -501,7 +501,7 @@ def test_an_existing_per_image_document_refuses_the_whole_import(
 
     The person's label document keeps its version, and the import writes no document of its own.
     """
-    from tcip_mcp.tools.annotation_tools import save_annotations
+    from traitform_mcp.tools.annotation_tools import save_annotations
 
     made = _dataset(tmp_path)
     root = made.root
@@ -533,7 +533,7 @@ def test_an_unannotated_images_faults_still_refuse_the_import(
     The unannotated third image's wrong frame refuses by name, and the document a person saved
     on it is kept.
     """
-    from tcip_mcp.tools.annotation_tools import save_annotations
+    from traitform_mcp.tools.annotation_tools import save_annotations
 
     made = _dataset(tmp_path)
     root = made.root
@@ -596,7 +596,7 @@ def test_an_unannotated_images_existing_document_is_kept_and_admits_the_import(
     The import writes its two annotated images, and the person's document on the third keeps
     its version.
     """
-    from tcip_mcp.tools.annotation_tools import save_annotations
+    from traitform_mcp.tools.annotation_tools import save_annotations
 
     made = _dataset(tmp_path)
     root = made.root
@@ -763,7 +763,7 @@ def test_an_import_whose_second_document_conflicts_leaves_no_document_written(
     between the validation pass and the writes refuses the whole import, the label is kept, the
     first document is not written, and no event is left.
     """
-    from tcip_mcp.pipelines.data.coco_import import import_coco_document
+    from traitform_mcp.pipelines.data.coco_import import import_coco_document
 
     root = _dataset(tmp_path).root
     document = _document(tmp_path / "external.json")
@@ -798,10 +798,10 @@ def test_a_pass_whose_document_fails_to_encode_publishes_nothing(
     commits whole or not at all.
     """
     pytest.importorskip("torch")
-    import tcip_mcp.pipelines.postprocessing.export as export
-    import tcip_mcp.tools.inference_tools as itools
-    from tcip_mcp.dataset_layout import PREDICTION_DOCUMENTS, bucket_key
-    from tcip_mcp.pipelines.execution import Stated
+    import traitform_mcp.pipelines.postprocessing.export as export
+    import traitform_mcp.tools.inference_tools as itools
+    from traitform_mcp.dataset_layout import PREDICTION_DOCUMENTS, bucket_key
+    from traitform_mcp.pipelines.execution import Stated
     from tests._chain_fixtures import detected
     from tests._mapping_fixtures import CROP
     from tests._predictor_fixtures import StubPredictor, install
@@ -858,7 +858,7 @@ def test_an_import_that_committed_no_document_leaves_no_event(
     A valid document whose images carry no annotation, and one whose first document is already
     held, each leave no import line.
     """
-    from tcip_mcp.pipelines.data.coco_import import import_coco_document
+    from traitform_mcp.pipelines.data.coco_import import import_coco_document
 
     root = _dataset(tmp_path).root
     assert (
@@ -912,7 +912,7 @@ def test_a_date_that_names_no_capture_refuses(
     A date names the capture the images sit in; a name that is no bucket of the dataset has
     nothing to import into.
     """
-    from tcip_mcp.tools.ingest_tools import import_coco
+    from traitform_mcp.tools.ingest_tools import import_coco
 
     root = _dataset(tmp_path).root
     result = import_coco(
@@ -1041,7 +1041,7 @@ def test_a_capture_that_resolves_no_logical_image_refuses_the_import_with_its_se
 
     Each is answered with the sentence the image's own resolution refuses with.
     """
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_mcp.pipelines.image_utils import (
         list_logical_images,
         resolve_image_path,
     )
@@ -1106,11 +1106,11 @@ def test_a_crowd_region_imports_and_reaches_training_and_evaluation_as_one(
     ``instance_targets`` returns the target with the crowd row removed.
     """
     torch = pytest.importorskip("torch")
-    from tcip_mcp.pipelines.data.datasets import (
+    from traitform_mcp.pipelines.data.datasets import (
         TiledDetectionDataset,
         instance_targets,
     )
-    from tcip_mcp.pipelines.training.evaluation import (
+    from traitform_mcp.pipelines.training.evaluation import (
         records_from_annotation,
         records_from_detector,
     )
@@ -1191,7 +1191,7 @@ def test_a_run_length_mask_imports_as_the_rings_its_mask_yields(
     import numpy as np
     from pycocotools import mask as mask_utils
 
-    from tcip_annotation.mask_contours import mask_to_polygon_rings
+    from traitform_annotation.mask_contours import mask_to_polygon_rings
     from tests._producer_fixtures import painted_array
 
     mask = painted_array(
@@ -1291,7 +1291,7 @@ def test_every_fault_the_document_carries_is_reported_together(
 def test_a_missing_image_is_reported_whatever_document_its_stem_holds(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.tools.annotation_tools import save_annotations
+    from traitform_mcp.tools.annotation_tools import save_annotations
 
     made = _dataset(tmp_path)
     root = made.root

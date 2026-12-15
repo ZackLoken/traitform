@@ -41,8 +41,8 @@ export const NotificationsButton = forwardRef<
       title={name}
       className={`relative flex items-center gap-1.5 px-2.5 h-7 mr-1 rounded text-[13px] font-medium transition-colors ${
         open
-          ? "bg-tcip-accent text-white"
-          : "bg-transparent text-tcip-muted hover:text-tcip-fg hover:bg-tcip-hover"
+          ? "bg-traitform-accent text-white"
+          : "bg-transparent text-traitform-muted hover:text-traitform-fg hover:bg-traitform-hover"
       }`}
     >
       {holdingLevel && (
@@ -52,11 +52,11 @@ export const NotificationsButton = forwardRef<
           className={`h-2 w-2 rounded-full ${LEVELS[holdingLevel].mark}`}
         />
       )}
-      <Bell aria-hidden="true" className="tcip-icon" />
+      <Bell aria-hidden="true" className="traitform-icon" />
       {fresh > 0 && (
         <span
           aria-hidden="true"
-          className="min-w-4 h-4 px-1 rounded-full bg-tcip-fg text-tcip-bg text-[11px] leading-4 text-center tabular-nums"
+          className="min-w-4 h-4 px-1 rounded-full bg-traitform-fg text-traitform-bg text-[11px] leading-4 text-center tabular-nums"
         >
           {fresh}
         </span>
@@ -110,7 +110,7 @@ export function NotificationItem(props: Placement) {
   const offer = ({ label, actsOn, run }: EntryAction) => (
     <button
       type="button"
-      className="tcip-btn h-6 shrink-0 px-2 text-[12px]"
+      className="traitform-btn h-6 shrink-0 px-2 text-[12px]"
       aria-label={actsOn && `${label} ${actsOn}`}
       aria-describedby={textId}
       onClick={run}
@@ -122,7 +122,7 @@ export function NotificationItem(props: Placement) {
   const dismissControl = (
     <button
       type="button"
-      className="h-6 w-6 shrink-0 rounded text-tcip-muted hover:bg-tcip-hover hover:text-tcip-fg"
+      className="h-6 w-6 shrink-0 rounded text-traitform-muted hover:bg-traitform-hover hover:text-traitform-fg"
       onClick={() => {
         dismiss(entry.id);
         if (props.placement === "area") document.getElementById(NOTIFICATIONS_HEADING_ID)?.focus();
@@ -138,14 +138,14 @@ export function NotificationItem(props: Placement) {
     return (
       <div data-testid="entry-in-place" className="flex items-start gap-2 text-[13px]">
         {target && (
-          <span className="shrink-0 font-medium leading-6 tabular-nums text-tcip-fg">{target}</span>
+          <span className="shrink-0 font-medium leading-6 tabular-nums text-traitform-fg">{target}</span>
         )}
         <p id={textId} className={`min-w-0 flex-1 break-words leading-6 ${tone}`}>
           {text}
           {count && (
             <>
               {" "}
-              <span className="text-tcip-muted">({count})</span>
+              <span className="text-traitform-muted">({count})</span>
             </>
           )}
         </p>
@@ -163,7 +163,7 @@ export function NotificationItem(props: Placement) {
         <p id={textId} className={`break-words text-[13px] leading-snug ${tone}`}>
           {text}
         </p>
-        <p className="mt-1 text-[11px] text-tcip-muted tabular-nums">
+        <p className="mt-1 text-[11px] text-traitform-muted tabular-nums">
           {meta}, <time dateTime={at.toISOString()}>{time}</time>
           {count && `, ${count}`}
           {entry.condition && (holding[entry.condition] === entry.id ? ", ongoing" : ", ended")}
@@ -184,12 +184,12 @@ export function NotificationsPane() {
   return (
     <section
       aria-labelledby={NOTIFICATIONS_HEADING_ID}
-      className="flex min-h-full flex-col bg-tcip-panel text-tcip-fg"
+      className="flex min-h-full flex-col bg-traitform-panel text-traitform-fg"
     >
       <h2
         id={NOTIFICATIONS_HEADING_ID}
         tabIndex={-1}
-        className="px-3 pt-3 pb-2 text-[13px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-tcip-focus"
+        className="px-3 pt-3 pb-2 text-[13px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-traitform-focus"
       >
         Notifications
       </h2>
@@ -200,7 +200,7 @@ export function NotificationsPane() {
           ))}
         </ul>
       ) : (
-        <p className="px-3 text-[13px] text-tcip-muted">
+        <p className="px-3 text-[13px] text-traitform-muted">
           Nothing to report. What the app needs you to know stays listed here until you dismiss it.
         </p>
       )}

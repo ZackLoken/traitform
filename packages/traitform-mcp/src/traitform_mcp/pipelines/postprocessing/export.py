@@ -8,10 +8,10 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from tcip_annotation.state import BBox, Polygon
-    from tcip_mcp.delivery import PerImageCountsDelivered
-    from tcip_mcp.pipelines.data.selection import ClassScope
-    from tcip_mcp.pipelines.inference.passes import DetectionPass, HeadPass
+    from traitform_annotation.state import BBox, Polygon
+    from traitform_mcp.delivery import PerImageCountsDelivered
+    from traitform_mcp.pipelines.data.selection import ClassScope
+    from traitform_mcp.pipelines.inference.passes import DetectionPass, HeadPass
 
 logger = logging.getLogger(__name__)
 
@@ -28,10 +28,10 @@ def stored_geometries(result: DetectionPass) -> dict[int, BBox | Polygon]:
 
     A detection's geometry is its mask's rings when it carries one
     (:func:`_mask_geometry_for_export`), else its box, kept only when that geometry has extent on
-    the stored grid (:func:`~tcip_annotation.json_io.geometry_extent_ok`).
+    the stored grid (:func:`~traitform_annotation.json_io.geometry_extent_ok`).
     """
-    from tcip_annotation.json_io import geometry_extent_ok
-    from tcip_annotation.state import BBox
+    from traitform_annotation.json_io import geometry_extent_ok
+    from traitform_annotation.state import BBox
 
     size = (result.width, result.height)
     kept: dict[int, BBox | Polygon] = {}
@@ -56,23 +56,23 @@ def encode_predictions(
 ) -> tuple[dict, int]:
     """Encode a detector pass as its name-based per-image prediction document.
 
-    Returns the document (:func:`~tcip_annotation.json_io.document_payload`), carrying the frame's
+    Returns the document (:func:`~traitform_annotation.json_io.document_payload`), carrying the frame's
     ``cap``, and the number of detections dropped.
 
     A ``scope`` naming no subject or attributes refuses (``ValueError``)
-    (:meth:`~tcip_mcp.pipelines.data.selection.ClassScope.document_attributes`), and so does a
+    (:meth:`~traitform_mcp.pipelines.data.selection.ClassScope.document_attributes`), and so does a
     detection whose attribute ids are not one per attribute the scope declares. Every
     prediction's ``subject`` is ``scope``'s, and its ``attributes`` each attribute's value its ids
-    name (:func:`~tcip_annotation.json_io.attribute_values`), none for a scope declaring none. An
+    name (:func:`~traitform_annotation.json_io.attribute_values`), none for a scope declaring none. An
     image with no detection encodes ``{"annotations": []}``. ``created_by`` stamps every
     prediction.
 
     Each mask becomes one ``Polygon`` ring per polygon; a mask that binarized to nothing stores the
     detection's ``BBox`` (logged). A detection whose stored geometry has no extent is dropped.
     """
-    from tcip_annotation import json_io
-    from tcip_annotation.state import Annotation
-    from tcip_mcp.audit import now
+    from traitform_annotation import json_io
+    from traitform_annotation.state import Annotation
+    from traitform_mcp.audit import now
 
     read = scope.document_attributes("this bucket's scope")
     attributes = read.attributes
@@ -133,7 +133,7 @@ def _mask_geometry_for_export(
     Each of ``mask``'s polygons is one ring with every point clipped to ``image_size``
     (``(width, height)``).
     """
-    from tcip_annotation.state import BBox, Polygon
+    from traitform_annotation.state import BBox, Polygon
 
     max_x, max_y = image_size if image_size else (None, None)
     rings = [
@@ -169,27 +169,27 @@ def deliver_per_image_counts_csv(
     The bucket is ``name`` published under ``dataset_root``; the delivery is by ``actor``, under
     ``trait``'s latest confirmed revision stating a ``per_image_count`` operationalization. The
     population is the bucket's own documents, as its record names them, and a raster bucket
-    refuses. It clears :func:`~tcip_mcp.delivery.gate`, the recorded acknowledgment
+    refuses. It clears :func:`~traitform_mcp.delivery.gate`, the recorded acknowledgment
     ``acknowledgment_id`` shipping it unvalidated when the gate does not validate it. Each row is
     one document in stem order: ``image`` (its source file name), ``detection_count``,
     ``avg_confidence`` and the delivery's own cells, written with the delivery's one event under
-    ``door`` (:func:`~tcip_mcp.delivery.deliver_csv`); returns what was delivered. A bucket not
-    recording the dataset its root is refuses (:func:`~tcip_mcp.buckets.require_delivered_dataset`).
+    ``door`` (:func:`~traitform_mcp.delivery.deliver_csv`); returns what was delivered. A bucket not
+    recording the dataset its root is refuses (:func:`~traitform_mcp.buckets.require_delivered_dataset`).
     """
-    from tcip_mcp.buckets import (
+    from traitform_mcp.buckets import (
         detection_rows,
         read_bucket,
         require_delivered_dataset,
     )
-    from tcip_mcp.delivery import (
+    from traitform_mcp.delivery import (
         DELIVERY_COLUMNS,
         PerImageCountsDelivered,
         Result,
         deliver_csv,
         gate,
     )
-    from tcip_mcp.operationalization import confirmed_revision
-    from tcip_mcp.traits import PER_IMAGE_COUNT
+    from traitform_mcp.operationalization import confirmed_revision
+    from traitform_mcp.traits import PER_IMAGE_COUNT
 
     revision = confirmed_revision(
         PER_IMAGE_COUNT, project=project, trait=trait

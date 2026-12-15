@@ -411,7 +411,7 @@ export function CanvasStage(props: CanvasStageProps) {
     <div
       ref={wrapper}
       data-testid="canvas-host"
-      className="relative flex-1 bg-tcip-canvas overflow-hidden"
+      className="relative flex-1 bg-traitform-canvas overflow-hidden"
       style={spaceHeld ? { cursor: "grab" } : undefined}
     >
       <Stage
@@ -486,19 +486,19 @@ export function CanvasStage(props: CanvasStageProps) {
           className="absolute inset-0 flex items-center justify-center pointer-events-none p-4"
           data-testid="overview-building"
         >
-          <div className="max-w-sm rounded-md border border-tcip-border bg-tcip-panel/95 px-4 py-3 text-center text-[13px] text-tcip-fg">
+          <div className="max-w-sm rounded-md border border-traitform-border bg-traitform-panel/95 px-4 py-3 text-center text-[13px] text-traitform-fg">
             <p className="font-semibold">Preparing this image for display</p>
-            <p className="mt-1 text-tcip-muted">
+            <p className="mt-1 text-traitform-muted">
               It is larger than the server serves in one read, so a reduced-resolution copy is being
               built. This runs once per image; it opens normally afterwards.
             </p>
-            <p className="mt-2 font-mono text-tcip-muted">{writtenLabel(overview.bytesWritten)}</p>
+            <p className="mt-2 font-mono text-traitform-muted">{writtenLabel(overview.bytesWritten)}</p>
           </div>
         </div>
       )}
       {imgError && !overview.building && (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none p-4">
-          <div className="max-w-sm rounded-md border border-tcip-fp/50 bg-tcip-panel/95 px-4 py-3 text-center text-[13px] tcip-problem">
+          <div className="max-w-sm rounded-md border border-traitform-fp/50 bg-traitform-panel/95 px-4 py-3 text-center text-[13px] traitform-problem">
             {overview.error ? (
               <>Could not prepare this image for display: {overview.error}</>
             ) : (

@@ -320,7 +320,7 @@ sampler there.
 | `derive_lr_range` | Run a learning-rate range test of one stage of a config as its own run, answering the head-rate range its reading derives |
 | `render_failure_cases` | Surface + render images ranked by count-mismatch (not IoU-matched, see evaluation skill) |
 
-A run launched on its own is a run directory, `.tcip/experiments/<experiment_id>/`, beside the
+A run launched on its own is a run directory, `.traitform/experiments/<experiment_id>/`, beside the
 project's sweeps; a sweep's trial is one beneath its sweep (see HPO). Runs and sweeps share that one
 directory, so a new one takes a name neither holds. A run directory is written as the run goes and never rewritten:
 `run.json`, written by the launcher before the run starts (the config as
@@ -407,7 +407,7 @@ run_hyperparameter_search(
   in the sweep's input so a relaunch replays it; it is distinct from `data.split.seed`. The
   `17` above is an arbitrary example value.
 - `search_alg`: `random`/`grid` (native), plus `optuna`, `bayesopt`, `hyperopt`, all
-  installed with `tcip-mcp`'s `hpo` extra. `grid` enumerates every discrete axis, and an `int`
+  installed with `traitform-mcp`'s `hpo` extra. `grid` enumerates every discrete axis, and an `int`
   axis wider than `hpo.GRID_AXIS_LIMIT` values refuses by name; every other search samples an `int` axis from
   its bounds. An uninstalled or unoffered pick errors clearly (never silently swapped),
   and so does `split_draws` above one with a backend pick.
@@ -421,7 +421,7 @@ run_hyperparameter_search(
   halving scheduler; every scheduler's `time_attr` is stated like its other settings.
 - `baseline_params` seeds the search with a point you state; `max_concurrent` bounds
   parallel trials (default 1, safe for single-GPU training).
-- A sweep is its own directory, `.tcip/experiments/<sweep_id>/` beside the runs: its `sweep.json` (its input and the
+- A sweep is its own directory, `.traitform/experiments/<sweep_id>/` beside the runs: its `sweep.json` (its input and the
   trait revision it resolved once), a heartbeat, its final status once it ends, and one run
   directory per trial, `<sweep_id>_<ray trial id>`, a run like any other whose record is
   `launched_as` a trial at the sampled point (`params`), with the sweep's trait revision as its own.

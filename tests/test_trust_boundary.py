@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from tcip_web.trust_boundary import (
+from traitform_web.trust_boundary import (
     canonical_host,
     host_allowed,
     is_loopback_host,
@@ -53,7 +53,7 @@ def test_the_authority_parser_canonicalises_every_spelling() -> None:
 def test_an_arrival_is_local_or_not() -> None:
     assert local_arrival(_scope(("127.0.0.1", 8765), None))
     assert local_arrival(_scope(("::ffff:127.0.0.1", 8765), None))
-    assert local_arrival(_scope(("/tmp/tcip.sock", None), None))
+    assert local_arrival(_scope(("/tmp/traitform.sock", None), None))
     assert not local_arrival(_scope(("192.168.1.23", 8765), None))
     assert not local_arrival(_scope(("localhost", 80), None))
     for unclassifiable in (("testserver", 80), ("", None), None):

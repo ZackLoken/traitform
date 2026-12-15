@@ -1,4 +1,4 @@
-"""Region-scoped `propose_annotations`: crop-and-offset, entirely on the tcip-mcp side.
+"""Region-scoped `propose_annotations`: crop-and-offset, entirely on the traitform-mcp side.
 
 `propose_annotations` takes an optional `GridRegion` (cells, tile size, overlap): when given, the
 tool crops the source image to the named cells' bounding rect, runs the engine on that crop, and
@@ -14,10 +14,10 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from tcip_annotation.state import RING_MIN_POINTS
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-from tcip_mcp.pipelines.execution import NoPass
-from tcip_mcp.pipelines.proposal import Proposal
+from traitform_annotation.state import RING_MIN_POINTS
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.pipelines.execution import NoPass
+from traitform_mcp.pipelines.proposal import Proposal
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import (
     dataset_registered,
@@ -113,7 +113,7 @@ def test_fixture_rotation_is_actually_reversed_by_exif_orientation(
     Opening the raw file and applying ``auto_orient_image`` gives the upright frame's shape, its
     dark background and its red patch.
     """
-    from tcip_annotation.utils import auto_orient_image
+    from traitform_annotation.utils import auto_orient_image
 
     with Image.open(exif_rotated_source) as im:
         corrected = np.asarray(auto_orient_image(im).convert("RGB"))
@@ -136,9 +136,9 @@ def test_region_crop_carries_no_exif_orientation_tag(
     The source opens at the upright frame's size, and the crop written from it has no orientation
     tag.
     """
-    from tcip_mcp.pipelines.raster_source import open_raster
-    from tcip_mcp.pipelines.reference_grid import reference_cells
-    from tcip_mcp.tools.proposal_tools import (
+    from traitform_mcp.pipelines.raster_source import open_raster
+    from traitform_mcp.pipelines.reference_grid import reference_cells
+    from traitform_mcp.tools.proposal_tools import (
         _region_rect_from_cells,
         _write_region_crop,
     )
@@ -174,8 +174,8 @@ def test_region_scoped_proposal_lands_at_the_full_frame_coordinates(
     """
     from pydantic import ValidationError
 
-    from tcip_mcp.pipelines.proposal import register_proposal_engine
-    from tcip_mcp.tools.proposal_tools import GridRegion, propose_annotations
+    from traitform_mcp.pipelines.proposal import register_proposal_engine
+    from traitform_mcp.tools.proposal_tools import GridRegion, propose_annotations
 
     register_proposal_engine("patch", PatchProposer())
 
@@ -198,7 +198,7 @@ def test_region_scoped_proposal_lands_at_the_full_frame_coordinates(
 
     # No leftover temp crop file: cleanup runs even on the success path.
     tmp_dir = Path(tempfile_gettempdir())
-    leftover = list(tmp_dir.glob("tcip_propose_crop_*"))
+    leftover = list(tmp_dir.glob("traitform-propose-crop-*"))
     assert leftover == [], f"temp region crop(s) not cleaned up: {leftover}"
 
 
@@ -214,8 +214,8 @@ def test_region_scoped_proposal_cleans_up_temp_crop_on_engine_failure(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The temp region crop is deleted when the engine raises."""
-    from tcip_mcp.pipelines import proposal
-    from tcip_mcp.tools.proposal_tools import GridRegion, propose_annotations
+    from traitform_mcp.pipelines import proposal
+    from traitform_mcp.tools.proposal_tools import GridRegion, propose_annotations
 
     class BoomProposer:
         def propose(self, image_path: str, **params: object) -> Proposal:
@@ -225,7 +225,7 @@ def test_region_scoped_proposal_cleans_up_temp_crop_on_engine_failure(
         proposal, "resolve_proposer", lambda engine: BoomProposer()
     )
 
-    before = set(Path(tempfile_gettempdir()).glob("tcip_propose_crop_*"))
+    before = set(Path(tempfile_gettempdir()).glob("traitform-propose-crop-*"))
     with pytest.raises(RuntimeError, match="engine exploded"):
         propose_annotations(
             tmp_path,
@@ -236,7 +236,7 @@ def test_region_scoped_proposal_cleans_up_temp_crop_on_engine_failure(
             ),
             actor=None,
         )
-    after = set(Path(tempfile_gettempdir()).glob("tcip_propose_crop_*"))
+    after = set(Path(tempfile_gettempdir()).glob("traitform-propose-crop-*"))
     assert after - before == set(), (
         "temp region crop leaked after the engine raised"
     )
@@ -244,7 +244,7 @@ def test_region_scoped_proposal_cleans_up_temp_crop_on_engine_failure(
 
 def _region_cells() -> list:
     """Return the fixture frame's cells at ``TILE_SIZE``: columns A-D, rows 1-2."""
-    from tcip_mcp.pipelines.reference_grid import reference_cells
+    from traitform_mcp.pipelines.reference_grid import reference_cells
 
     return reference_cells(UPRIGHT_W, UPRIGHT_H, TILE_SIZE, 0.0, clamp=True)
 
@@ -253,13 +253,13 @@ class TestRegionCellNamesResolveThroughTheOneLookup:
     """Tests that a region's cell names resolve to the named cells' rect, or refuse."""
 
     def test_named_cells_bound_their_combined_rect(self) -> None:
-        from tcip_mcp.tools.proposal_tools import _region_rect_from_cells
+        from traitform_mcp.tools.proposal_tools import _region_rect_from_cells
 
         rect = _region_rect_from_cells(_region_cells(), ["B1", "C1"])
         assert (rect.x0, rect.y0, rect.x1, rect.y1) == (60, 0, 180, 60)
 
     def test_names_are_case_insensitive_and_whitespace_stripped(self) -> None:
-        from tcip_mcp.tools.proposal_tools import _region_rect_from_cells
+        from traitform_mcp.tools.proposal_tools import _region_rect_from_cells
 
         cells = _region_cells()
         assert _region_rect_from_cells(
@@ -267,13 +267,13 @@ class TestRegionCellNamesResolveThroughTheOneLookup:
         ) == _region_rect_from_cells(cells, ["B1", "C1"])
 
     def test_a_reference_that_is_not_a_cell_name_is_refused(self) -> None:
-        from tcip_mcp.tools.proposal_tools import _region_rect_from_cells
+        from traitform_mcp.tools.proposal_tools import _region_rect_from_cells
 
         with pytest.raises(ValueError, match="Invalid cell reference"):
             _region_rect_from_cells(_region_cells(), ["3B"])
 
     def test_a_name_outside_the_grid_names_the_valid_range(self) -> None:
-        from tcip_mcp.tools.proposal_tools import _region_rect_from_cells
+        from traitform_mcp.tools.proposal_tools import _region_rect_from_cells
 
         with pytest.raises(ValueError, match="Use A1 through D2"):
             _region_rect_from_cells(_region_cells(), ["Z9"])
@@ -313,8 +313,8 @@ class TestRegionFrameIsTheResolvedImageSources:
         A ``.bandgroup`` manifest names a capture whose pixels live in sibling files; the patch is
         found at its full-frame place in that stacked frame.
         """
-        from tcip_mcp.pipelines import proposal
-        from tcip_mcp.tools.proposal_tools import (
+        from traitform_mcp.pipelines import proposal
+        from traitform_mcp.tools.proposal_tools import (
             GridRegion,
             propose_annotations,
         )
@@ -352,8 +352,8 @@ class TestRegionFrameIsTheResolvedImageSources:
         """
         import tifffile
 
-        from tcip_mcp.pipelines import proposal
-        from tcip_mcp.tools.proposal_tools import (
+        from traitform_mcp.pipelines import proposal
+        from traitform_mcp.tools.proposal_tools import (
             GridRegion,
             propose_annotations,
         )
@@ -405,8 +405,8 @@ class TestRegionFrameIsTheResolvedImageSources:
         """
         import tifffile
 
-        from tcip_mcp.pipelines import proposal
-        from tcip_mcp.tools.proposal_tools import (
+        from traitform_mcp.pipelines import proposal
+        from traitform_mcp.tools.proposal_tools import (
             GridRegion,
             propose_annotations,
         )
@@ -464,7 +464,7 @@ class TestWholeFrameDefaultIsUnaffected:
         tmp_path: Path,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        from tcip_mcp.tools import proposal_tools
+        from traitform_mcp.tools import proposal_tools
 
         called = []
 
@@ -510,8 +510,8 @@ class TestWholeFrameDefaultIsUnaffected:
         tmp_path: Path,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        import tcip_store as ts
-        from tcip_mcp.tools import proposal_tools
+        import traitform_store as ts
+        from traitform_mcp.tools import proposal_tools
 
         install_stub_proposer(monkeypatch, [UNIT_CANDIDATE])
 
@@ -546,8 +546,8 @@ class TestWholeFrameDefaultIsUnaffected:
         An engine's rings are held to the polygon rule where they arrive: a ring too short to be a
         shape refuses the proposal, naming the minimum point count, and nothing is staged.
         """
-        import tcip_store as ts
-        from tcip_mcp.tools import proposal_tools
+        import traitform_store as ts
+        from traitform_mcp.tools import proposal_tools
 
         install_stub_proposer(
             monkeypatch, [{**UNIT_CANDIDATE, "rings": [[(1, 1), (2, 2)]]}]
@@ -575,8 +575,8 @@ class TestWholeFrameDefaultIsUnaffected:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """A working engine's ordinary candidate is staged."""
-        import tcip_store as ts
-        from tcip_mcp.tools import proposal_tools
+        import traitform_store as ts
+        from traitform_mcp.tools import proposal_tools
 
         install_stub_proposer(monkeypatch, [UNIT_CANDIDATE])
 
@@ -606,8 +606,8 @@ class TestWholeFrameDefaultIsUnaffected:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """A candidate stating no confidence is refused by name where it arrives, and not staged."""
-        import tcip_store as ts
-        from tcip_mcp.tools import proposal_tools
+        import traitform_store as ts
+        from traitform_mcp.tools import proposal_tools
 
         install_stub_proposer(
             monkeypatch,

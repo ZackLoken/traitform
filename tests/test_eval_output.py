@@ -22,7 +22,7 @@ metrics = pytest.importorskip("sklearn.metrics")
 
 import torch  # noqa: E402
 
-from tcip_mcp.pipelines.eval_output import (  # noqa: E402
+from traitform_mcp.pipelines.eval_output import (  # noqa: E402
     CONFIDENCES,
     PREDICTION_KEY,
     PROBABILITIES,
@@ -31,7 +31,7 @@ from tcip_mcp.pipelines.eval_output import (  # noqa: E402
     prediction,
     prediction_key,
 )
-from tcip_mcp.pipelines.model_contract import check_model_contract  # noqa: E402
+from traitform_mcp.pipelines.model_contract import check_model_contract  # noqa: E402
 from tests._chain_fixtures import (  # noqa: E402
     BESPOKE_CLASSIFIER,
     BESPOKE_MODELS,
@@ -139,7 +139,7 @@ def test_a_prediction_that_is_not_a_tensor_is_refused_naming_what_it_holds() -> 
 
 def _preflight(project: Path, builder: str) -> dict:
     """Return ``preflight_config``'s smoked answer for a classifier of ``builder`` on table data."""
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
     from tests._chain_fixtures import training_config
     from tests._verified_checkpoint_fixtures import table_images
 
@@ -189,10 +189,10 @@ def test_evaluate_refuses_an_uncomposed_model_naming_the_key(
     """``evaluate`` raises for a model answering bare decode keys, naming the key it reads."""
     import re
 
-    from tcip_mcp.pipelines.model_build import ContractDims
-    from tcip_mcp.pipelines.model_contract import synth_batch
-    from tcip_mcp.pipelines.schemas import ModelDims
-    from tcip_mcp.pipelines.training.evaluation import evaluate
+    from traitform_mcp.pipelines.model_build import ContractDims
+    from traitform_mcp.pipelines.model_contract import synth_batch
+    from traitform_mcp.pipelines.schemas import ModelDims
+    from traitform_mcp.pipelines.training.evaluation import evaluate
     from tests.bespoke_models import uncomposed
 
     device = torch.device("cpu")
@@ -242,7 +242,7 @@ def test_head_zero_is_read_by_its_index_whatever_the_outputs_order() -> None:
 
 def _scored(predictor: object, task: str, tmp_path: Path) -> float:
     """Return the uncertainty scorer's score for one 16 by 16 frame through ``predictor``."""
-    from tcip_mcp.pipelines.active_learning.scorer import UncertaintyScorer
+    from traitform_mcp.pipelines.active_learning.scorer import UncertaintyScorer
     from tests._producer_fixtures import write_image
 
     frame = write_image(tmp_path / "frame.png", (16, 16))
@@ -370,8 +370,8 @@ def _evaluated(
     Beside it, the checkpoint's own predictions and targets over the same data
     (``scored_tensors``).
     """
-    from tcip_mcp.pipelines.execution import Stated
-    from tcip_mcp.tools.training_tools import evaluate_model
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_mcp.tools.training_tools import evaluate_model
     from tests._verified_checkpoint_fixtures import (
         bespoke_source,
         scored_tensors,
@@ -399,7 +399,7 @@ def _evaluated(
 
 def _stored(value: float) -> float:
     """Return a scikit-learn figure as the platform stores it, at six places."""
-    from tcip_mcp.pipelines.training.evaluation import rounded
+    from traitform_mcp.pipelines.training.evaluation import rounded
 
     return rounded(float(value))
 
@@ -477,9 +477,9 @@ def test_triage_scores_a_composed_classifiers_passes_by_their_own_confidences(
     Its review queue holds the frames whose confidence the model itself answers in the band, a
     band from zero up to the middle frame's confidence, so it holds some frames and not all.
     """
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.pipelines.execution import Stated, prepare
-    from tcip_mcp.tools.feedback_tools import triage_predictions
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.execution import Stated, prepare
+    from traitform_mcp.tools.feedback_tools import triage_predictions
     from tests._verified_checkpoint_fixtures import (
         bespoke_source,
         registered_checkpoint,
@@ -525,7 +525,7 @@ def test_the_toolkit_inventory_states_the_convention_and_each_declared_key() -> 
     None
 ):
     """The served ``toolkit-inventory`` names ``compose`` and each declared task's key."""
-    from tcip_mcp.tools.knowledge_tools import serve_domain_knowledge
+    from traitform_mcp.tools.knowledge_tools import serve_domain_knowledge
 
     content = serve_domain_knowledge("toolkit-inventory")["content"]
 

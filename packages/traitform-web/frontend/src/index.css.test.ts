@@ -47,11 +47,11 @@ describe("index.css component layer", () => {
 
     const compiler = await compile(rawCss, { base: SOURCE_DIRECTORY, onDependency: () => {} });
     const built = compiler.build([
-      "tcip-btn",
-      "tcip-btn-primary",
-      "tcip-btn-danger",
-      "tcip-input",
-      "tcip-select",
+      "traitform-btn",
+      "traitform-btn-primary",
+      "traitform-btn-danger",
+      "traitform-input",
+      "traitform-select",
       "isolate",
     ]);
     root = postcss.parse(optimize(built).code);
@@ -61,15 +61,15 @@ describe("index.css component layer", () => {
     expect(declsFor(root, ".isolate").get("isolation")).toBe("isolate");
   });
 
-  // .tcip-btn-primary/.tcip-btn-danger inherit via `@apply tcip-btn`, and
-  // .tcip-select via `@apply tcip-input`: assert all so the chain can't break.
-  it.each([".tcip-btn", ".tcip-btn-primary", ".tcip-btn-danger", ".tcip-input", ".tcip-select"])(
+  // .traitform-btn-primary/.traitform-btn-danger inherit via `@apply traitform-btn`, and
+  // .traitform-select via `@apply traitform-input`: assert all so the chain can't break.
+  it.each([".traitform-btn", ".traitform-btn-primary", ".traitform-btn-danger", ".traitform-input", ".traitform-select"])(
     "%s has a visible focus-visible ring",
     (base) => {
       const decls = declsFor(root, `${base}:focus-visible`);
       // ring-2 → box-shadow composed from the Tailwind ring variables
       expect(decls.get("box-shadow")).toContain("--tw-ring-offset-shadow");
-      // ring-tcip-accent/70 → SI green at 70% opacity (b3 is 179/255), and the same
+      // ring-traitform-accent/70 → SI green at 70% opacity (b3 is 179/255), and the same
       // token mixed at 70% where the browser supports color-mix
       expect(decls.get("--tw-ring-color")).toBe("#507754b3");
       const mixed = declsFor(
@@ -78,28 +78,28 @@ describe("index.css component layer", () => {
         "@supports (color: color-mix(in lab, red, red))",
       );
       expect(mixed.get("--tw-ring-color")).toBe(
-        "color-mix(in oklab, var(--color-tcip-accent) 70%, transparent)",
+        "color-mix(in oklab, var(--color-traitform-accent) 70%, transparent)",
       );
-      expect(themeValue(root, "var(--color-tcip-accent)")).toBe("#507754");
-      // ring-offset-1 + ring-offset-tcip-bg → 1px gap in the page background
+      expect(themeValue(root, "var(--color-traitform-accent)")).toBe("#507754");
+      // ring-offset-1 + ring-offset-traitform-bg → 1px gap in the page background
       expect(decls.get("--tw-ring-offset-width")).toBe("1px");
       expect(themeValue(root, decls.get("--tw-ring-offset-color"))).toBe("#1e1e1e");
     },
   );
 
   it("buttons suppress the UA outline only under focus-visible", () => {
-    const decls = declsFor(root, ".tcip-btn:focus-visible");
+    const decls = declsFor(root, ".traitform-btn:focus-visible");
     expect(decls.get("outline-style")).toBe("none");
     // Forced-colors mode keeps a transparent outline the system can paint.
-    const forced = declsFor(root, ".tcip-btn:focus-visible", "@media (forced-colors: active)");
+    const forced = declsFor(root, ".traitform-btn:focus-visible", "@media (forced-colors: active)");
     expect(forced.get("outline")).toBe("2px solid #0000");
     // No plain :focus outline suppression on buttons: mouse clicks keep
     // default behavior and only keyboard focus swaps to the ring.
-    expect(declsFor(root, ".tcip-btn:focus").size).toBe(0);
+    expect(declsFor(root, ".traitform-btn:focus").size).toBe(0);
   });
 
   it("inputs keep the accent border swap on focus", () => {
-    const decls = declsFor(root, ".tcip-input:focus");
+    const decls = declsFor(root, ".traitform-input:focus");
     expect(themeValue(root, decls.get("border-color"))).toBe("#507754");
   });
 });

@@ -15,7 +15,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 pytest.importorskip("torch")
 import torch  # noqa: E402
@@ -47,7 +47,7 @@ def _make_orient6_dataset(
     The image lands in the undated capture of ``tmp_path``, its on-disk pixels the
     upright image rotated 90°; the return is that directory and the marker's upright box.
     """
-    from tcip_annotation.state import Annotation, BBox
+    from traitform_annotation.state import Annotation, BBox
     from tests._producer_fixtures import label_image, painted_frame
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
@@ -106,7 +106,7 @@ def test_orientation6_fixture_is_real(tmp_path: Path) -> None:
 
 def test_load_image_frame_matches_image_dimensions(tmp_path: Path) -> None:
     """``load_image`` serves the upright frame ``image_dimensions`` reports."""
-    from tcip_mcp.pipelines.image_utils import image_dimensions, load_image
+    from traitform_mcp.pipelines.image_utils import image_dimensions, load_image
 
     images_dir, _ = _make_orient6_dataset(tmp_path)
     p = str(images_dir / "m.jpg")
@@ -120,8 +120,8 @@ def test_the_header_frame_and_the_decoded_frame_agree_at_every_orientation(
     orientation: int,
 ) -> None:
     """A photograph's header size and its decoded frame agree at every EXIF orientation."""
-    from tcip_annotation.utils import oriented_size
-    from tcip_mcp.pipelines.raster_source import PhotographicSource
+    from traitform_annotation.utils import oriented_size
+    from traitform_mcp.pipelines.raster_source import PhotographicSource
 
     path = tmp_path / f"o{orientation}.jpg"
     image = Image.new("RGB", (UP_H, UP_W))
@@ -168,7 +168,7 @@ def test_detection_dataset_box_lands_on_object(tmp_path: Path) -> None:
 
 
 def test_tiled_detection_dataset_box_lands_on_object(tmp_path: Path) -> None:
-    from tcip_mcp.pipelines.data.datasets import TiledDetectionDataset
+    from traitform_mcp.pipelines.data.datasets import TiledDetectionDataset
 
     images_dir, _ = _make_orient6_dataset(tmp_path)
     base = dataset_over("detection", str(images_dir), subject="bud")
@@ -210,8 +210,8 @@ def test_tiled_detection_dataset_box_lands_on_object(tmp_path: Path) -> None:
 
 
 def test_train_and_eval_read_paths_share_one_frame(tmp_path: Path) -> None:
-    from tcip_mcp.pipelines.image_utils import load_image
-    from tcip_mcp.pipelines.raster_source import SourceHeader
+    from traitform_mcp.pipelines.image_utils import load_image
+    from traitform_mcp.pipelines.raster_source import SourceHeader
 
     images_dir, _ = _make_orient6_dataset(tmp_path)
     p = str(images_dir / "m.jpg")

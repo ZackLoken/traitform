@@ -167,7 +167,7 @@ def _attach_physical(result: dict, scale: float, unit: str) -> None:
 # recognized units are derived from crops.yml's own declared vocabulary, the trait authority, plus
 # each one's mechanically-derived squared form, never an invented category list.
 def _known_units() -> set[str]:
-    from tcip_mcp.traits import crops_units
+    from traitform_mcp.traits import crops_units
 
     return set(crops_units().values())
 

@@ -18,8 +18,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import tcip_store
-from tcip_mcp.dataset_layout import (
+import traitform_store
+from traitform_mcp.dataset_layout import (
     UNDATED_BUCKET,
     bucket_key,
     dataset_identity_path,
@@ -27,7 +27,7 @@ from tcip_mcp.dataset_layout import (
     parse_capture_dir,
     require_dataset_identity,
 )
-from tcip_web.jobstore import Completed
+from traitform_web.jobstore import Completed
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import (
     gray_frame,
@@ -56,7 +56,7 @@ if TYPE_CHECKING:
     from fastapi.testclient import TestClient
     from starlette.testclient import httpx
 
-    from tcip_web.state import OpenProject
+    from traitform_web.state import OpenProject
 
 DATE = "2026-02-11"
 """The capture every registered root here holds."""
@@ -68,7 +68,7 @@ STATED = {"tile": False, **SAMPLE_DETECTOR_PASS}
 @pytest.fixture
 def deferred_worker(monkeypatch: pytest.MonkeyPatch) -> None:
     """Replace the inference worker with one that does nothing, so a launch's job stays as made."""
-    from tcip_web.routes import inference
+    from traitform_web.routes import inference
 
     monkeypatch.setattr(inference, "_worker", lambda job: None)
 
@@ -160,8 +160,8 @@ def run_record_refused(project: Path) -> str:
     injection, since the producer writes only a record that decodes. Returns the sentence listing
     the project's registry (``registered_entries``) refuses with.
     """
-    from tcip_mcp.experiments import RUN_FILE
-    from tcip_mcp.model_registry import registered_entries
+    from traitform_mcp.experiments import RUN_FILE
+    from traitform_mcp.model_registry import registered_entries
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         opened_run,
@@ -171,12 +171,12 @@ def run_record_refused(project: Path) -> str:
         opened_run(project, detection_config(project / "ds", project=project))
         / RUN_FILE
     )
-    tcip_store.put_blob(
+    traitform_store.put_blob(
         record,
         b"{ not json",
-        expect=tcip_store.read_blob_versioned(record).version,
+        expect=traitform_store.read_blob_versioned(record).version,
     )
-    with pytest.raises(tcip_store.ReadRefusedError) as refused:
+    with pytest.raises(traitform_store.ReadRefusedError) as refused:
         registered_entries(project)
     return str(refused.value)
 
@@ -282,7 +282,7 @@ def test_the_tool_answers_a_checkpoint_in_a_directory_the_process_may_not_search
     Skipped where the platform lets this process inspect the checkpoint anyway (a POSIX
     superuser, or a platform that gives a directory no search permission to remove).
     """
-    from tcip_mcp.model_registry import registered_bytes
+    from traitform_mcp.model_registry import registered_bytes
 
     root = _registered_root(tmp_path)
     checkpoint = produced_checkpoint(
@@ -290,7 +290,7 @@ def test_the_tool_answers_a_checkpoint_in_a_directory_the_process_may_not_search
     )
     register_checkpoint(tmp_path, str(checkpoint), name="inspection")
     with unsearchable(checkpoint):
-        with pytest.raises(tcip_store.ReadRefusedError) as refused:
+        with pytest.raises(traitform_store.ReadRefusedError) as refused:
             registered_bytes(checkpoint, project=tmp_path)
         through_the_tool = called_through_the_server(
             "run_inference",
@@ -370,7 +370,7 @@ def test_a_launch_over_a_checkpoint_the_registry_does_not_name_refuses_and_start
     The answer is the sentence the registry's load refuses the checkpoint with, naming its path,
     its digest and ``register_model``; no job is listed and nothing is written.
     """
-    from tcip_mcp.model_registry import (
+    from traitform_mcp.model_registry import (
         UnregisteredCheckpointError,
         load_registered_checkpoint,
     )
@@ -466,7 +466,7 @@ def test_a_launch_over_a_registered_root_runs_its_pass_to_a_published_bucket(
     The checkpoint is a trained detector's, registered in the project by its completion, and no
     model is stood in for: the pass publishes the capture's bucket.
     """
-    from tcip_web.routes.inference import _registry
+    from traitform_web.routes.inference import _registry
     from tests._chain_fixtures import DATE as TRAINED_DATE, trained_detector
 
     root, _images, _selection, trained = trained_detector(
@@ -478,4 +478,4 @@ def test_a_launch_over_a_registered_root_runs_its_pass_to_a_published_bucket(
     assert launched.status_code == 200, launched.text
     job = ended(_registry, launched.json()["job_id"])
     assert job.state == Completed(), job.state
-    assert tcip_store.exists(bucket_key(root, job.bucket))
+    assert traitform_store.exists(bucket_key(root, job.bucket))

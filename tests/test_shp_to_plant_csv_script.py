@@ -14,8 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from tcip_mcp.pipelines.postprocessing.plant_mapping import ShapefileField
-from tcip_mcp.tools.phenology_tools import (
+from traitform_mcp.pipelines.postprocessing.plant_mapping import ShapefileField
+from traitform_mcp.tools.phenology_tools import (
     _validate_round_trip,
     shp_to_plant_csv,
 )
@@ -24,7 +24,7 @@ from tests import csv_rows
 
 def _convert(shp: Path, csv_path: Path, project: Path) -> int:
     """Run the conversion command from ``shp`` to ``csv_path`` for ``project``; return its exit."""
-    from tcip_web.cli import main
+    from traitform_web.cli import main
 
     return main(
         [
@@ -410,7 +410,7 @@ def test_read_plant_shapefile_point_rows_match_reference_and_attrs_verbatim(
 
     It carries its DBF attributes through as the values' own strings.
     """
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         read_plant_shapefile,
     )
 
@@ -434,7 +434,7 @@ def test_read_plant_shapefile_polygon_rows_match_reference_and_attrs_verbatim(
 
     It is reported under its own geometry kind.
     """
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         read_plant_shapefile,
     )
 
@@ -453,7 +453,7 @@ def test_read_plant_shapefile_non_numeric_plot_number_carried_verbatim(
     tmp_path: Path,
 ) -> None:
     """A plot number held as a string field survives the reader verbatim."""
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         read_plant_shapefile,
     )
 
@@ -465,7 +465,7 @@ def test_read_plant_shapefile_refuses_a_crs_it_cannot_resolve(
     tmp_path: Path,
 ) -> None:
     """A shapefile with no .prj is refused for naming no resolvable coordinate reference system."""
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         ShapefileCrsUnknownError,
         read_plant_shapefile,
     )
@@ -575,7 +575,7 @@ def _point_shapefile_with_null_feature(tmp_path: Path) -> Path:
 
 def test_null_geometry_feature_is_skipped_and_counted(tmp_path: Path) -> None:
     """A feature with no geometry is skipped and counted, with no raise."""
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         read_plant_shapefile,
     )
 
@@ -597,7 +597,7 @@ def test_the_conversion_reports_skipped_null_geometry(tmp_path: Path) -> None:
 
 def test_plant_csv_columns_matches_written_header(tmp_path: Path) -> None:
     """The written header equals ``PLANT_CSV_COLUMNS``, the values of its field mapping."""
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         PLANT_CSV_COLUMN_FOR_FIELD,
         PLANT_CSV_COLUMNS,
     )
@@ -617,7 +617,7 @@ def test_every_written_column_survives_read_plant_csv_bytes(
     tmp_path: Path,
 ) -> None:
     """A written CSV reads back through ``read_plant_csv_bytes`` with id, accession and point."""
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         read_plant_csv_bytes,
     )
 

@@ -12,7 +12,7 @@ import torch.nn as nn
 from pydantic import TypeAdapter
 from torch.nn import functional
 
-from tcip_mcp.pipelines.derivations import num_classes_from_distribution
+from traitform_mcp.pipelines.derivations import num_classes_from_distribution
 
 
 class BaseLoss(nn.Module):
@@ -319,7 +319,7 @@ def compute_class_weights(
     ``normalize``, weights are rescaled so the mean over present classes is 1.0.
 
     ``num_classes`` unstated is the count the distribution itself implies
-    (:func:`~tcip_mcp.pipelines.derivations.num_classes_from_distribution`); a distribution that
+    (:func:`~traitform_mcp.pipelines.derivations.num_classes_from_distribution`); a distribution that
     counted nothing implies no classes and weights none.
     """
     _CLASS_WEIGHT_SCHEME.validate_python(scheme)
@@ -383,7 +383,7 @@ def build_loss(
     (``ValueError``) naming the registered ones, as does a ``weight_scheme`` outside
     :data:`ClassWeightScheme`, with or without a ``class_distribution``.
     """
-    from tcip_mcp.pipelines.model_build import (
+    from traitform_mcp.pipelines.model_build import (
         keyword_parameters,
         resolve_named,
     )

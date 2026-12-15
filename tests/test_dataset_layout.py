@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-import tcip_store as ts
-from tcip_annotation.state import Annotation, BBox
-from tcip_mcp.dataset_layout import (
+import traitform_store as ts
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.dataset_layout import (
     UNDATED_BUCKET,
     capture_subjects,
     image_dir,
@@ -44,8 +44,8 @@ def test_a_flat_image_beside_an_undated_one_of_its_stem_is_no_second_image(
     With ``images/same.png`` beside ``images/undated/same.png``, the census counts one image, the
     bucketed one's label key is its capture and stem, and the flat one is refused a label key.
     """
-    from tcip_mcp.dataset_layout import label_key_of
-    from tcip_mcp.tools.data_tools import scan_dataset
+    from traitform_mcp.dataset_layout import label_key_of
+    from traitform_mcp.tools.data_tools import scan_dataset
 
     image_dir(tmp_path, UNDATED_BUCKET).mkdir(parents=True)
     for place in (image_root(tmp_path), image_dir(tmp_path, UNDATED_BUCKET)):
@@ -117,7 +117,7 @@ def test_capture_subjects_names_an_unreadable_label_and_lists_the_rest(
 
 
 def test_subjects_path_is_the_single_dataset_registry() -> None:
-    from tcip_mcp.dataset_layout import subjects_path
+    from traitform_mcp.dataset_layout import subjects_path
 
     # One nested registry at the dataset root: no per-subject classes/<x>.json anymore.
     assert subjects_path("/ds") == Path("/ds/subjects.json")
@@ -135,15 +135,15 @@ def test_every_reader_of_a_dataset_root_answers_the_root_the_layout_wrote(
     image tree answers that root and no capture; a directory neither root claims refuses naming
     both, and a path under no image tree answers none.
     """
-    from tcip_mcp.audit import dataset_scope_of
-    from tcip_mcp.dataset_layout import (
+    from traitform_mcp.audit import dataset_scope_of
+    from traitform_mcp.dataset_layout import (
         dataset_root_of,
         image_capture,
         image_path,
         parse_capture_dir,
         source_root,
     )
-    from tcip_mcp.traits import registered_crops
+    from traitform_mcp.traits import registered_crops
 
     crop = sorted(registered_crops())[0]
     for root, capture in (
@@ -199,8 +199,8 @@ def test_buckets_under_lists_every_published_bucket_and_nothing_else(
     its document in the image tree and in no capture, records its root's dataset and no date.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.buckets import buckets_under
-    from tcip_mcp.dataset_layout import bucket_key, require_dataset_identity
+    from traitform_mcp.buckets import buckets_under
+    from traitform_mcp.dataset_layout import bucket_key, require_dataset_identity
     from tests._chain_fixtures import predicted, published
 
     root = tmp_path

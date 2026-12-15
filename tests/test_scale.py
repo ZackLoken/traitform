@@ -16,7 +16,7 @@ def test_predict_batch_detection_uses_one_forward_per_batch(
     pytest.importorskip("torch")
     import torch
 
-    from tcip_mcp.pipelines.inference.generic_predictor import GenericPredictor
+    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
     from tests._producer_fixtures import write_image
 
     paths = [
@@ -56,7 +56,7 @@ def test_predict_batch_detection_uses_one_forward_per_batch(
 
     from types import SimpleNamespace
 
-    from tcip_mcp.pipelines.execution import (
+    from traitform_mcp.pipelines.execution import (
         Reference,
         Stated,
         execution_record,
@@ -83,7 +83,7 @@ def test_predict_batch_detection_uses_one_forward_per_batch(
 
 
 def test_get_experiment_metrics_pagination(tmp_path: Path) -> None:
-    from tcip_mcp.experiments import get_experiment
+    from traitform_mcp.experiments import get_experiment
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         log_epoch,
@@ -118,7 +118,7 @@ def test_get_experiment_reads_the_rows_of_one_epoch_as_one(
     A bespoke loop logging train and val as separate rows under one epoch reads as one epoch
     whose row carries both.
     """
-    from tcip_mcp.experiments import get_experiment
+    from traitform_mcp.experiments import get_experiment
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         log_epoch,

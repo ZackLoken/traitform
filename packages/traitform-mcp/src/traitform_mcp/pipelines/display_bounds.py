@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     import numpy as np
 
-    from tcip_mcp.pipelines.raster_source import RasterSource, ReadSpec, Rect
+    from traitform_mcp.pipelines.raster_source import RasterSource, ReadSpec, Rect
 
 VIZ_ARTIFACT_MAX_EDGE = 1024
 
@@ -40,7 +40,7 @@ def fit_within(
     the largest admissible one. Either axis may limit; a one-pixel axis holds the other to
     ``max_pixels`` on its own.
     """
-    from tcip_mcp.pipelines.raster_source import scaled_size
+    from traitform_mcp.pipelines.raster_source import scaled_size
 
     scale = min(
         max_scale,
@@ -89,7 +89,7 @@ def plan_read(
     holds the output on both axes, so the plan names the level its pixels come off. A ``rect``
     that is empty or leaves the raster refuses as its reader would (``ValueError``).
     """
-    from tcip_mcp.pipelines.raster_source import check_region, level_window
+    from traitform_mcp.pipelines.raster_source import check_region, level_window
 
     check_region(rect, raster_h, raster_w)
     windows = [
@@ -126,10 +126,10 @@ def planned_read(
     """Read ``rect`` of ``raster`` at the output size and off the level ``plan`` names.
 
     The read is ``raster.read_region``, native when the output is the rect's own size; a
-    :class:`~tcip_mcp.pipelines.raster_source.GdalSource`, the one reader serving overview
+    :class:`~traitform_mcp.pipelines.raster_source.GdalSource`, the one reader serving overview
     levels, reads off the plan's level.
     """
-    from tcip_mcp.pipelines.raster_source import GdalSource
+    from traitform_mcp.pipelines.raster_source import GdalSource
 
     if (plan.width, plan.height) == (rect.width, rect.height):
         return raster.read_region(rect)

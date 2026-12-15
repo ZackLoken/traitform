@@ -5,7 +5,7 @@ name the conversation ``session_id``, how the session started ``source`` and the
 record ``transcript_path``, and Antigravity's, whose hook fires for a new conversation only, name
 them ``conversationId`` and ``transcriptPath``. The report goes to the
 session start route the argument names or, with none, to that of the terminal session
-``TCIP_TERMINAL_SESSION`` names on the backend serving the workspace ``TCIP_WORKSPACE`` names. The
+``TRAITFORM_TERMINAL_SESSION`` names on the backend serving the workspace ``TRAITFORM_WORKSPACE`` names. The
 orientation the route answers is printed in the shape that harness reads from a hook's stdout,
 and nothing is printed when it answers none. An answer that is not 2xx is printed in that shape
 too.
@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, Field, TypeAdapter
 
-from tcip_web.terminal import SessionStartSource
+from traitform_web.terminal import SessionStartSource
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -68,11 +68,11 @@ _START: TypeAdapter[ClaudeOrCodexStart | AntigravityStart] = TypeAdapter(
 def session_start_url(workspace: Path, session: str) -> str:
     """Return the URL of terminal session ``session``'s start route on ``workspace``'s backend.
 
-    Raises what :func:`~tcip_mcp.web_client.backend_url` raises for a workspace whose backend
+    Raises what :func:`~traitform_mcp.web_client.backend_url` raises for a workspace whose backend
     recorded no port.
     """
-    from tcip_mcp.web_client import backend_url
-    from tcip_web.routes.terminal import router
+    from traitform_mcp.web_client import backend_url
+    from traitform_web.routes.terminal import router
 
     return backend_url(
         workspace, router.url_path_for("session_start", session_id=session)
@@ -85,7 +85,7 @@ def main(argv: list[str] | None = None, *, prog: str | None = None) -> int:
     Returns 0 once the backend answered. An answer that is not 2xx is printed in the same shape,
     as one sentence stating that the backend answered the start with that status and its body.
     Raises what ``httpx.post`` raises for an unreachable backend, ``ValidationError`` for an
-    input neither harness shape reads, and ``KeyError`` naming ``TCIP_TERMINAL_SESSION`` when no
+    input neither harness shape reads, and ``KeyError`` naming ``TRAITFORM_TERMINAL_SESSION`` when no
     URL is given and it is unset.
     """
     parser = argparse.ArgumentParser(
@@ -95,7 +95,7 @@ def main(argv: list[str] | None = None, *, prog: str | None = None) -> int:
         "url",
         nargs="?",
         help="the session start route to report to; omitted, the route of the "
-        "session TCIP_TERMINAL_SESSION names on the backend serving TCIP_WORKSPACE",
+        "session TRAITFORM_TERMINAL_SESSION names on the backend serving TRAITFORM_WORKSPACE",
     )
     url = parser.parse_args(argv).url
     start = _START.validate_json(sys.stdin.read())
@@ -103,13 +103,13 @@ def main(argv: list[str] | None = None, *, prog: str | None = None) -> int:
     import httpx
     from pydantic import TypeAdapter
 
-    from tcip_web.routes.terminal import SessionStartReport
-    from tcip_web.terminal import SessionOrientation
+    from traitform_web.routes.terminal import SessionStartReport
+    from traitform_web.terminal import SessionOrientation
 
     if url is None:
-        from tcip_mcp.agent_identity import TERMINAL_SESSION_ENV
-        from tcip_mcp.workspace import workspace_from_environment
-        from tcip_store import bind
+        from traitform_mcp.agent_identity import TERMINAL_SESSION_ENV
+        from traitform_mcp.workspace import workspace_from_environment
+        from traitform_store import bind
 
         bind()
         url = session_start_url(
@@ -123,7 +123,7 @@ def main(argv: list[str] | None = None, *, prog: str | None = None) -> int:
     answer = httpx.post(url, json=report.model_dump(), timeout=None)
     if not answer.is_success:
         failure = (
-            f"The TCIP backend answered this session's start with "
+            f"The Traitform backend answered this session's start with "
             f"HTTP {answer.status_code}: {answer.text}"
         )
         print(json.dumps(start.output(failure)))

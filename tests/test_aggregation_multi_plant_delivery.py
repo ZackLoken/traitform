@@ -12,10 +12,10 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_mcp.assessment import read_assessment
-from tcip_mcp.pipelines.execution import Stated
-from tcip_mcp.pipelines.postprocessing.aggregation import _per_plant
-from tcip_mcp.traits import PER_IMAGE_COUNT, PER_PLANT_COUNT_AGGREGATE
+from traitform_mcp.assessment import read_assessment
+from traitform_mcp.pipelines.execution import Stated
+from traitform_mcp.pipelines.postprocessing.aggregation import _per_plant
+from traitform_mcp.traits import PER_IMAGE_COUNT, PER_PLANT_COUNT_AGGREGATE
 from tests import _trait_fixtures as fx, csv_rows
 from tests._training_values import (
     DISPERSION_QUANTILE,
@@ -27,8 +27,8 @@ from tests._training_values import (
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from tcip_mcp.buckets import Bucket
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.buckets import Bucket
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         Assignment,
         MappingResolution,
     )
@@ -162,7 +162,7 @@ def test_delivery_csv_carries_each_plants_own_value_and_image_count(
     images: the plants imaged more than once find their place claimed after the first image.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import load_mapping
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import load_mapping
     from tests._chain_fixtures import DATE, deliver_acknowledged
 
     out_path = tmp_path / "per_plant.csv"
@@ -243,9 +243,9 @@ def _assessed(project: Path, kind: str, experiment_id: str) -> Bucket:
     operationalizations, and the captures are mapped to :data:`_PLANTS` by the mapping
     ``valley`` once the bucket is published.
     """
-    from tcip_mcp.buckets import read_bucket
-    from tcip_mcp.tools.calibration_tools import assess_checkpoint
-    from tcip_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.tools.calibration_tools import assess_checkpoint
+    from traitform_mcp.tools.inference_tools import run_inference
     from tests._chain_fixtures import (
         DATE,
         SUBJECT,
@@ -309,8 +309,8 @@ def _assessed(project: Path, kind: str, experiment_id: str) -> Bucket:
 
 def _resolved(project: Path, bucket: Bucket) -> MappingResolution:
     """Return the resolved mapping of delivering :data:`_PLANTS` over ``bucket``."""
-    from tcip_mcp.buckets import by_recorded_date
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.buckets import by_recorded_date
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         plant_mapping_disclosure,
     )
 
@@ -328,7 +328,7 @@ def test_a_per_plant_count_assessment_validates_a_per_plant_count_delivery(
     tmp_path: Path,
 ) -> None:
     pytest.importorskip("torch")
-    from tcip_mcp.pipelines.postprocessing.aggregation import (
+    from traitform_mcp.pipelines.postprocessing.aggregation import (
         deliver_per_plant_aggregate,
     )
     from tests._chain_fixtures import mapped_results
@@ -361,8 +361,8 @@ def test_a_per_image_count_assessment_never_answers_for_a_per_plant_delivery(
     the gate refuses, and no file is written.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.delivery import DeliveryRefusedError
-    from tcip_mcp.pipelines.postprocessing.aggregation import (
+    from traitform_mcp.delivery import DeliveryRefusedError
+    from traitform_mcp.pipelines.postprocessing.aggregation import (
         deliver_per_plant_aggregate,
     )
     from tests._chain_fixtures import mapped_results

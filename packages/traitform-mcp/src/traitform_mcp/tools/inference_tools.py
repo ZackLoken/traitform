@@ -14,23 +14,23 @@ from typing import TYPE_CHECKING, cast
 
 from pydantic import BaseModel, ConfigDict
 
-import tcip_store
-from tcip_mcp.model_registry import (
+import traitform_store
+from traitform_mcp.model_registry import (
     Producer,
     RegistryEntry,
     registered_bytes,
 )
-from tcip_mcp.pipelines.execution import (
+from traitform_mcp.pipelines.execution import (
     DEFAULT_TILE_BATCH_SIZE,
     EXECUTION_RECORD,
     Execution,
     Stated,
 )
-from tcip_mcp.pipelines.image_utils import LogicalImageError
-from tcip_mcp.pipelines.raster_source import RasterIdentity
-from tcip_mcp.registry_paths import located
-from tcip_mcp.server import tool
-from tcip_store import (
+from traitform_mcp.pipelines.image_utils import LogicalImageError
+from traitform_mcp.pipelines.raster_source import RasterIdentity
+from traitform_mcp.registry_paths import located
+from traitform_mcp.server import tool
+from traitform_store import (
     Key,
     ReadRefusedError,
     Version,
@@ -40,9 +40,9 @@ from tcip_store import (
 )
 
 if TYPE_CHECKING:
-    from tcip_mcp.pipelines.execution import Pass
-    from tcip_mcp.pipelines.inference.passes import DetectionPass, HeadPass
-    from tcip_mcp.pipelines.raster_source import RasterSource
+    from traitform_mcp.pipelines.execution import Pass
+    from traitform_mcp.pipelines.inference.passes import DetectionPass, HeadPass
+    from traitform_mcp.pipelines.raster_source import RasterSource
 
 logger = logging.getLogger(__name__)
 
@@ -79,14 +79,14 @@ def registered_pass_root(
 ) -> Path:
     """Return the registered dataset root a pass over ``images_dir`` or ``raster_path`` reads.
 
-    The root of a raster is :func:`~tcip_mcp.dataset_layout.registered_source_root`'s for it and
-    the root of a capture directory is :func:`~tcip_mcp.dataset_layout.parse_capture_dir`'s;
+    The root of a raster is :func:`~traitform_mcp.dataset_layout.registered_source_root`'s for it and
+    the root of a capture directory is :func:`~traitform_mcp.dataset_layout.parse_capture_dir`'s;
     exactly one of the two is stated. A raster under no dataset image tree, a directory that is
     no capture or is readable two ways, a root never registered and an identity document that
     does not decode each raise ``ValueError`` naming the cause
-    (:func:`~tcip_mcp.dataset_layout.require_dataset_identity` for the last two).
+    (:func:`~traitform_mcp.dataset_layout.require_dataset_identity` for the last two).
     """
-    from tcip_mcp.dataset_layout import (
+    from traitform_mcp.dataset_layout import (
         parse_capture_dir,
         registered_source_root,
         require_dataset_identity,
@@ -113,7 +113,7 @@ def admitted_pass(
 
     The root is :func:`registered_pass_root`'s for ``images_dir`` or ``raster_path``, and the
     checkpoint's bytes and the entry registering them are
-    :func:`~tcip_mcp.model_registry.registered_bytes`'s; nothing is unpickled. Returns
+    :func:`~traitform_mcp.model_registry.registered_bytes`'s; nothing is unpickled. Returns
     ``(root, bytes, entry)``. Raises the root's refusal before anything of the checkpoint is
     read, then each refusal and error ``registered_bytes`` raises.
     """
@@ -146,17 +146,17 @@ def infer(
     result or the error dict naming a refusal. The pass is admitted by :func:`admitted_pass`, its
     root and then its checkpoint, a dry run and a resume included; each refusal the admission
     raises is answered as its sentence, and any other error it raises propagates. The bucket is
-    published under the root :func:`~tcip_mcp.buckets.publish` reads off its sources.
+    published under the root :func:`~traitform_mcp.buckets.publish` reads off its sources.
     ``progress`` is called with ``(done, total)`` images once the pass is prepared and after each
     image, and ``canceled`` asked before each image: once it answers true the pass stops at that
     image boundary and publishes the documents predicted, or publishes nothing when it predicted
     none.
     """
-    from tcip_mcp.assessment import read_assessment
-    from tcip_mcp.buckets import pass_documents, publish
-    from tcip_mcp.dataset_layout import bucket_key
-    from tcip_mcp.model_registry import unpickled_checkpoint
-    from tcip_mcp.pipelines.execution import ExecutionRefusedError, prepare
+    from traitform_mcp.assessment import read_assessment
+    from traitform_mcp.buckets import pass_documents, publish
+    from traitform_mcp.dataset_layout import bucket_key
+    from traitform_mcp.model_registry import unpickled_checkpoint
+    from traitform_mcp.pipelines.execution import ExecutionRefusedError, prepare
 
     if not bucket:
         return {
@@ -189,7 +189,7 @@ def infer(
     try:
         recorded = (
             read_record(
-                tcip_store.read,
+                traitform_store.read,
                 _progress_key(project, root, bucket, "identity"),
                 RasterPassIdentity,
                 _progress_place(root, bucket, "identity"),
@@ -236,8 +236,8 @@ def infer(
     with ExitStack() as held:
         raster: tuple[RasterSource, RasterPassIdentity] | None = None
         if raster_path is not None:
-            from tcip_mcp.pipelines.image_utils import resolve_image_path
-            from tcip_mcp.pipelines.raster_source import (
+            from traitform_mcp.pipelines.image_utils import resolve_image_path
+            from traitform_mcp.pipelines.raster_source import (
                 content_identity,
                 open_raster,
             )
@@ -280,7 +280,7 @@ def infer(
                 "dry_run": True,
                 "dataset_root": str(root),
                 "bucket": bucket,
-                "bucket_exists": tcip_store.exists(bucket_key(root, bucket)),
+                "bucket_exists": traitform_store.exists(bucket_key(root, bucket)),
                 "execution": EXECUTION_RECORD.dump_python(
                     p.execution, mode="json"
                 ),
@@ -336,7 +336,7 @@ def infer(
         return {"error": str(exc)}
     if raster_path is not None:
         _clear_raster_pass_progress(project, root, bucket)
-    from tcip_mcp.buckets import detection_rows
+    from traitform_mcp.buckets import detection_rows
 
     rows = detection_rows(published) if p.execution.conf is not None else None
     return {
@@ -485,7 +485,7 @@ def _progress_keys(project: Path, root: Path, bucket: str) -> list[Key]:
 
     The pass is a raster pass over the dataset ``root``.
     """
-    return tcip_store.keys(
+    return traitform_store.keys(
         RASTER_PASS_PROGRESS_STORE,
         str(project),
         (canonical_path(root), bucket),
@@ -507,15 +507,15 @@ def _raster_pass(
 
     The pass's ``identity`` is recorded first on a fresh pass, each flushed tile batch recorded as
     it lands, the batches already recorded fed back in on a resumed one as one
-    :class:`~tcip_mcp.pipelines.inference.generic_predictor.SliceBatch`.
+    :class:`~traitform_mcp.pipelines.inference.generic_predictor.SliceBatch`.
     """
-    from tcip_mcp.pipelines.inference.generic_predictor import SliceBatch
+    from traitform_mcp.pipelines.inference.generic_predictor import SliceBatch
 
     prior: SliceBatch | None = None
     if resumed:
         batches = [
             read_record(
-                tcip_store.read,
+                traitform_store.read,
                 key,
                 SliceBatch,
                 _progress_place(root, bucket, key.parts[-1]),
@@ -531,14 +531,14 @@ def _raster_pass(
             predictions=[d for b in batches for d in b.predictions],
         )
     else:
-        tcip_store.replace(
+        traitform_store.replace(
             _progress_key(project, root, bucket, "identity"),
             identity.model_dump(mode="json"),
             expect=Version.ABSENT,
         )
 
     def record(start: int, _end: int, batch: SliceBatch) -> None:
-        tcip_store.replace(
+        traitform_store.replace(
             _progress_key(project, root, bucket, f"batch-{start:06d}"),
             batch.model_dump(mode="json"),
             expect=Version.ABSENT,
@@ -564,7 +564,7 @@ def _clear_raster_pass_progress(
     keys = _progress_keys(project, root, bucket)
     if not keys:
         return
-    with tcip_store.transaction(*keys) as txn:
+    with traitform_store.transaction(*keys) as txn:
         for key in keys:
             txn.delete(key)
 
@@ -599,12 +599,12 @@ def deliver_per_image_counts(
         acknowledgment_id: A breeder's recorded acknowledgment of this unvalidated result.
 
     """
-    from tcip_mcp.delivery import DeliveryRefusedError
-    from tcip_mcp.operationalization import OperationalizationRefusedError
-    from tcip_mcp.pipelines.postprocessing.export import (
+    from traitform_mcp.delivery import DeliveryRefusedError
+    from traitform_mcp.operationalization import OperationalizationRefusedError
+    from traitform_mcp.pipelines.postprocessing.export import (
         deliver_per_image_counts_csv,
     )
-    from tcip_mcp.traits import TraitUnknownError
+    from traitform_mcp.traits import TraitUnknownError
 
     try:
         return deliver_per_image_counts_csv(

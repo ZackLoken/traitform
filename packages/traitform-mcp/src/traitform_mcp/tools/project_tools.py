@@ -16,19 +16,19 @@ from pydantic import (
     TypeAdapter,
 )
 
-import tcip_store
-from tcip_annotation.text import DatasetId
-from tcip_mcp.audit import audited
-from tcip_mcp.dataset_layout import DatasetRecord
-from tcip_mcp.project_record import CaptureInvariances
-from tcip_mcp.registry_paths import located
-from tcip_mcp.server import tool
-from tcip_store import Key, VersionConflictError, encode_record
+import traitform_store
+from traitform_annotation.text import DatasetId
+from traitform_mcp.audit import audited
+from traitform_mcp.dataset_layout import DatasetRecord
+from traitform_mcp.project_record import CaptureInvariances
+from traitform_mcp.registry_paths import located
+from traitform_mcp.server import tool
+from traitform_store import Key, VersionConflictError, encode_record
 
 
 def _project_dir(project_path: str) -> Path:
-    """Return the .tcip directory for a project, creating it if needed."""
-    p = Path(project_path) / ".tcip"
+    """Return the .traitform directory for a project, creating it if needed."""
+    p = Path(project_path) / ".traitform"
     p.mkdir(parents=True, exist_ok=True)
     return p
 
@@ -64,11 +64,11 @@ def read_datasets(project: str | Path) -> list[DatasetEntry]:
     """Read the project's dataset registry, or [] when absent.
 
     A registry present but undecodable raises, and one that is not a list of
-    :class:`DatasetEntry` raises ``tcip_store.ReadRefusedError`` naming the registry.
+    :class:`DatasetEntry` raises ``traitform_store.ReadRefusedError`` naming the registry.
     """
-    return tcip_store.validated(
+    return traitform_store.validated(
         _DATASET_REGISTRY,
-        tcip_store.read(dataset_registry_key(project), default=[]),
+        traitform_store.read(dataset_registry_key(project), default=[]),
         _dataset_registry_place(project),
     )
 
@@ -81,9 +81,9 @@ def _dataset_registry_place(project: str | Path) -> str:
 def dataset_entry_path(project: str | Path, entry: DatasetEntry) -> Path:
     """Return the absolute path a dataset registry ``entry`` names.
 
-    The path is resolved through :func:`~tcip_mcp.registry_paths.resolved_registry_path`.
+    The path is resolved through :func:`~traitform_mcp.registry_paths.resolved_registry_path`.
     """
-    from tcip_mcp.registry_paths import resolved_registry_path
+    from traitform_mcp.registry_paths import resolved_registry_path
 
     return resolved_registry_path(project, entry.path)
 
@@ -93,7 +93,7 @@ def entry_is_at(
 ) -> bool:
     """Return whether the registry ``entry``'s path resolves to the dataset ``root``.
 
-    ``root`` is :func:`~tcip_mcp.registry_paths.located` against ``project``.
+    ``root`` is :func:`~traitform_mcp.registry_paths.located` against ``project``.
     """
     return dataset_entry_path(project, entry).resolve() == located(
         root, project
@@ -107,10 +107,10 @@ def dataset_ids_citing(
 
     The citations are every entry of ``project``'s registry whose path is ``root``
     (:func:`entry_is_at`) and every bucket published under ``root``
-    (:func:`~tcip_mcp.buckets.buckets_under`), each named as a refusal names it. A registry or a
+    (:func:`~traitform_mcp.buckets.buckets_under`), each named as a refusal names it. A registry or a
     bucket record that does not read raises its reader's refusal.
     """
-    from tcip_mcp.buckets import buckets_under
+    from traitform_mcp.buckets import buckets_under
 
     cited: dict[DatasetId, list[str]] = {}
     for entry in read_datasets(project):
@@ -166,8 +166,8 @@ def upsert_dataset(project: str | Path, entry: DatasetEntry) -> None:
     each write a list assembled from the state before the other's entry landed.
     """
     key = dataset_registry_key(project)
-    with tcip_store.transaction(key) as txn:
-        stored = tcip_store.validated(
+    with traitform_store.transaction(key) as txn:
+        stored = traitform_store.validated(
             _DATASET_REGISTRY,
             txn.read(key, default=[]),
             _dataset_registry_place(project),
@@ -204,8 +204,8 @@ def register_dataset(
     The registration is ``actor``'s.
 
     The identity is ``{crop, id, fingerprint}``, and the path the registry holds is
-    :func:`~tcip_mcp.registry_paths.stored_path`'s. ``id`` is kept across re-runs and moves,
-    ``fingerprint`` is :func:`~tcip_mcp.pipelines.data.dataset_fingerprint.dataset_fingerprint`
+    :func:`~traitform_mcp.registry_paths.stored_path`'s. ``id`` is kept across re-runs and moves,
+    ``fingerprint`` is :func:`~traitform_mcp.pipelines.data.dataset_fingerprint.dataset_fingerprint`
     now, and the identity write is compare-and-set against the version this call read, a conflict
     keeping the id that committed.
 
@@ -227,14 +227,14 @@ def register_dataset(
             fact, never inferred from a path or slug.
 
     """
-    from tcip_mcp.dataset_layout import (
+    from traitform_mcp.dataset_layout import (
         dataset_identity_path,
         decode_dataset_identity_document,
     )
-    from tcip_mcp.pipelines.data.dataset_fingerprint import dataset_fingerprint
-    from tcip_mcp.project_record import mint_id
-    from tcip_mcp.registry_paths import stored_path
-    from tcip_mcp.traits import require_registered_crop
+    from traitform_mcp.pipelines.data.dataset_fingerprint import dataset_fingerprint
+    from traitform_mcp.project_record import mint_id
+    from traitform_mcp.registry_paths import stored_path
+    from traitform_mcp.traits import require_registered_crop
 
     root = Path(dataset_root)
     if not root.is_dir():
@@ -245,7 +245,7 @@ def register_dataset(
     # A conflict means another registration committed, so the loop only repeats while the
     # identity is actually changing under it and ends when this write is the one that lands.
     while True:
-        stored = tcip_store.read_blob_versioned(ident_path, default=None)
+        stored = traitform_store.read_blob_versioned(ident_path, default=None)
         repaired = refused = None
         minted = False
         try:
@@ -282,7 +282,7 @@ def register_dataset(
         except ValueError as exc:
             return {"error": str(exc)}
         try:
-            tcip_store.put_blob(
+            traitform_store.put_blob(
                 ident_path,
                 encode_record(identity.model_dump(mode="json")),
                 expect=stored.version,
@@ -354,12 +354,12 @@ def check_dataset_identity(
     the project's dataset registry holds for the same id and compares it record to record.
 
     Args:
-        dataset_root: The dataset root (:func:`~tcip_mcp.registry_paths.located` against the
+        dataset_root: The dataset root (:func:`~traitform_mcp.registry_paths.located` against the
             project).
 
     """
-    from tcip_mcp.dataset_layout import require_dataset_identity
-    from tcip_mcp.pipelines.data.dataset_fingerprint import dataset_fingerprint
+    from traitform_mcp.dataset_layout import require_dataset_identity
+    from traitform_mcp.pipelines.data.dataset_fingerprint import dataset_fingerprint
 
     root = located(dataset_root, project)
     current = dataset_fingerprint(root)
@@ -369,7 +369,7 @@ def check_dataset_identity(
         )
     try:
         identity = require_dataset_identity(root)
-    except tcip_store.ReadRefusedError as exc:
+    except traitform_store.ReadRefusedError as exc:
         return DatasetIdentityCheck(
             dataset_root=str(root),
             state="refused",
@@ -396,7 +396,7 @@ def check_dataset_identity(
                 RegisteredPath(
                     path=str(entry_path),
                     state="refused"
-                    if isinstance(exc, tcip_store.ReadRefusedError)
+                    if isinstance(exc, traitform_store.ReadRefusedError)
                     else "gone",
                     unreadable=str(exc),
                 )
@@ -435,9 +435,9 @@ def initialize_project(
     *,
     actor: str | None,
 ) -> dict:
-    """Create a TCIP project: its ``.tcip/`` directories, its record and one creation log line.
+    """Create a Traitform project: its ``.traitform/`` directories, its record and one creation log line.
 
-    The project gets ``.tcip/`` with its artifacts and models directories, and its record holding
+    The project gets ``.traitform/`` with its artifacts and models directories, and its record holding
     a freshly minted id, ``display_name``, ``site`` and ``invariances``, then one
     ``project_created`` line by ``actor`` in its own log. Answers ``project_path`` and the
     ``record`` as :func:`inspect_project` carries it.
@@ -457,9 +457,9 @@ def initialize_project(
             none, 180 for any), as the breeder answers it.
 
     """
-    from tcip_mcp.audit import record_event_or_raise
-    from tcip_mcp.project_record import create_record
-    from tcip_store import StoreError
+    from traitform_mcp.audit import record_event_or_raise
+    from traitform_mcp.project_record import create_record
+    from traitform_store import StoreError
 
     try:
         project = located(Path(project_path).expanduser(), None)
@@ -468,9 +468,9 @@ def initialize_project(
         ).model_dump(mode="json")
     except (ValueError, StoreError) as exc:
         return {"error": str(exc)}
-    tcip = _project_dir(str(project))
-    (tcip / "artifacts").mkdir(exist_ok=True)
-    (tcip / "models").mkdir(exist_ok=True)
+    traitform = _project_dir(str(project))
+    (traitform / "artifacts").mkdir(exist_ok=True)
+    (traitform / "models").mkdir(exist_ok=True)
     record_event_or_raise(
         "project_created", record, actor=actor, scope=project
     )
@@ -488,7 +488,7 @@ def view_gui_state(project: Path) -> dict:
     ``note`` stands in for all of it when the GUI has persisted nothing for this project; a
     snapshot that will not read raises.
     """
-    from tcip_mcp.web_client import read_gui_snapshot
+    from traitform_mcp.web_client import read_gui_snapshot
 
     state = read_gui_snapshot(project)
     if state is None:
@@ -516,17 +516,17 @@ class MappingsUnlisted(BaseModel):
 def inspect_project(project: Path) -> dict:
     """Get an overview of the project.
 
-    Carries the project's ``reading``, ``tcip_mcp.project_record.record_or_problem``'s: the
+    Carries the project's ``reading``, ``traitform_mcp.project_record.record_or_problem``'s: the
     record on ``kind`` ``read``, or on ``unread`` the ``problem`` naming why it will not read (a
     damaged record, or one in a database that will not open or answer). While the project holds
     an image root, ``dates`` is every capture's name and ``image_count`` their logical images
-    (:func:`~tcip_mcp.pipelines.image_utils.image_count`): the total, or the ``problem`` of each
+    (:func:`~traitform_mcp.pipelines.image_utils.image_count`): the total, or the ``problem`` of each
     capture left uncounted. ``plant_mappings`` is on
     ``kind`` ``listed`` every mapping name persisted under the project (:class:`MappingsListed`),
     or on ``unlisted`` why the store refuses to read the root (:class:`MappingsUnlisted`).
     ``recent_activity`` is :func:`_recent_activity`'s.
     """
-    from tcip_mcp.project_record import record_or_problem
+    from traitform_mcp.project_record import record_or_problem
 
     status: dict = {
         "project_path": str(project),
@@ -534,8 +534,8 @@ def inspect_project(project: Path) -> dict:
     }
 
     # The logical images under <root>/images/<date>/ and the capture dates they sit under.
-    from tcip_mcp import dataset_layout
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_mcp import dataset_layout
+    from traitform_mcp.pipelines.image_utils import (
         image_count,
         logical_image_counts,
     )
@@ -548,10 +548,10 @@ def inspect_project(project: Path) -> dict:
         )
         status["dates"] = list(counts)
 
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         plant_mapping_names,
     )
-    from tcip_store import StoreError
+    from traitform_store import StoreError
 
     mappings: MappingsListed | MappingsUnlisted
     try:
@@ -600,10 +600,10 @@ def _recent_activity(project: Path) -> dict:
     retrospective and since the last distillation pass, the retrospectives since that pass, the
     last retrospective's ``project_id`` and time, the last pass's time, and the time of the last
     report or retrospective. A log that will not read answers ``status_unavailable`` carrying
-    :func:`~tcip_mcp.audit.audit_entries`' refusal: the positions of entries that will not decode,
+    :func:`~traitform_mcp.audit.audit_entries`' refusal: the positions of entries that will not decode,
     or the store's sentence for a database that will not open or answer.
     """
-    from tcip_mcp.audit import acts_of, audit_log_place
+    from traitform_mcp.audit import acts_of, audit_log_place
 
     try:
         lines, _cursor = acts_of(project, _ACTIVITY_TOOLS)
@@ -622,7 +622,7 @@ def _recent_activity(project: Path) -> dict:
         else:
             activity.reports_since_last_retrospective = 0
             activity.retrospectives_since_last_distillation += 1
-            activity.last_retrospective = tcip_store.validated(
+            activity.last_retrospective = traitform_store.validated(
                 LastRetrospective,
                 line.arguments | {"modified_at": line.timestamp},
                 audit_log_place(project),
@@ -667,15 +667,15 @@ def write_archive(
     """Export ``project`` as a portable bundle written where ``destination`` names.
 
     ``project`` is an established project root
-    (:func:`~tcip_mcp.project_record.existing_project`) and ``destination`` is resolved by
-    :func:`~tcip_mcp.registry_paths.located` against it: a ZIP file for a :class:`ZipBundle`, the
+    (:func:`~traitform_mcp.project_record.existing_project`) and ``destination`` is resolved by
+    :func:`~traitform_mcp.registry_paths.located` against it: a ZIP file for a :class:`ZipBundle`, the
     identical bundle as a tree for a :class:`TreeBundle`.
 
     The bundle is every file under the project but the store's own bookkeeping
-    (:func:`tcip_store.is_bookkeeping`), each under its path relative to the
+    (:func:`traitform_store.is_bookkeeping`), each under its path relative to the
     project, each store database as the consistent copy
-    :func:`tcip_store.copy_database` takes, and without the checkpoints
-    :func:`~tcip_mcp.model_registry.checkpoint_files` names unless ``include_models``;
+    :func:`traitform_store.copy_database` takes, and without the checkpoints
+    :func:`~traitform_mcp.model_registry.checkpoint_files` names unless ``include_models``;
     ``checkpoints_excluded`` counts those left out. A write that fails removes the destination.
 
     Refuses a destination inside the project (a bundle cannot contain the tree it was drawn from)
@@ -712,8 +712,8 @@ def write_archive(
     from collections.abc import Callable
     from contextlib import ExitStack
 
-    from tcip_mcp.model_registry import checkpoint_files
-    from tcip_store import (
+    from traitform_mcp.model_registry import checkpoint_files
+    from traitform_store import (
         copy_database,
         database_file,
         database_roots,
@@ -828,7 +828,7 @@ def _sweep_free_locked_leftovers(imports_root: Path) -> None:
     """
     from filelock import Timeout as _LockTimeout
 
-    from tcip_store import lock_file_for, path_lock
+    from traitform_store import lock_file_for, path_lock
 
     if not imports_root.is_dir():
         return
@@ -849,9 +849,9 @@ def _move_staging_onto_destination(
     """Rename the staged tree onto ``dest``, re-checking emptiness immediately before the rename.
 
     Both the empty-destination removal and the rename itself run under
-    ``tcip_store.retry_while_denied``'s budget.
+    ``traitform_store.retry_while_denied``'s budget.
     """
-    from tcip_store import retry_while_denied
+    from traitform_store import retry_while_denied
 
     def _prepare_and_rename() -> None:
         if dest.exists():
@@ -879,7 +879,7 @@ def import_project(bundle_path: str, destination: str) -> dict:
     (:func:`_stage_bundle`), so the two are read back exactly alike below this point.
 
     The door extracts into a private staging directory, refusing a member that would escape it or
-    that is the store's own bookkeeping (:func:`tcip_store.is_bookkeeping`), then
+    that is the store's own bookkeeping (:func:`traitform_store.is_bookkeeping`), then
     renames the staged tree onto ``destination``.
 
     ``destination`` must not already exist, or must be an empty directory: this door merges nothing
@@ -892,18 +892,18 @@ def import_project(bundle_path: str, destination: str) -> dict:
     The response carries ``files_extracted``, ``dataset_paths_unresolved`` (the registered datasets
     whose absolute path stayed verbatim because they are outside the imported tree), and the
     registry's ``checkpoint_paths_unresolved`` and ``external_checkpoints``
-    (:func:`~tcip_mcp.model_registry.registry_checkpoint_disclosures`).
+    (:func:`~traitform_mcp.model_registry.registry_checkpoint_disclosures`).
 
     Args:
-        bundle_path: Path to the ``.tcip.zip`` archive, or the directory tree written by
+        bundle_path: Path to the ``.traitform.zip`` archive, or the directory tree written by
             ``archive_project``'s ``output_dir`` mode.
         destination: Directory to extract into.
 
     """
     from filelock import Timeout as _LockTimeout
 
-    from tcip_mcp.audit import record_event_or_raise
-    from tcip_store import (
+    from traitform_mcp.audit import record_event_or_raise
+    from traitform_store import (
         DEFAULT_LOCK_TIMEOUT_S,
         lock_file_for,
         path_lock,
@@ -966,8 +966,8 @@ def _run_import_into_staging(bp: Path, staging: Path, dest: Path) -> dict:
 
     Returns the import's response dict, an ``{"error": ...}`` on any refusal.
     """
-    from tcip_mcp.model_registry import registry_checkpoint_disclosures
-    from tcip_store import DEFAULT_LOCK_TIMEOUT_S, is_bookkeeping
+    from traitform_mcp.model_registry import registry_checkpoint_disclosures
+    from traitform_store import DEFAULT_LOCK_TIMEOUT_S, is_bookkeeping
 
     try:
         files_extracted = _stage_bundle(bp, staging)
@@ -1005,7 +1005,7 @@ def _run_import_into_staging(bp: Path, staging: Path, dest: Path) -> dict:
 
 def _external_dataset_paths(project: Path) -> list[str]:
     """Return the project's own registered dataset paths that stay absolute (external), sorted."""
-    from tcip_mcp.registry_paths import is_external_form
+    from traitform_mcp.registry_paths import is_external_form
 
     return sorted(
         e.path for e in read_datasets(project) if is_external_form(e.path)

@@ -10,10 +10,10 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from tcip_store import Key
+from traitform_store import Key
 
 if TYPE_CHECKING:
-    from tcip_mcp.pipelines.data.selection import Sample
+    from traitform_mcp.pipelines.data.selection import Sample
 
 
 def _labels_term(
@@ -23,13 +23,13 @@ def _labels_term(
 
     The identity is composed from each label document's capture, stem and version: the one
     ``versions`` holds for it, else its
-    :func:`~tcip_mcp.pipelines.data.selection.ground_truth_digest`.
+    :func:`~traitform_mcp.pipelines.data.selection.ground_truth_digest`.
     """
-    import tcip_store
-    from tcip_mcp.dataset_layout import LABEL_DOCUMENTS
-    from tcip_mcp.pipelines.data.selection import ground_truth_digest
+    import traitform_store
+    from traitform_mcp.dataset_layout import LABEL_DOCUMENTS
+    from traitform_mcp.pipelines.data.selection import ground_truth_digest
 
-    keys = tcip_store.keys(LABEL_DOCUMENTS, str(dataset_root))
+    keys = traitform_store.keys(LABEL_DOCUMENTS, str(dataset_root))
     h = hashlib.sha256()
     for key in keys:
         version = (
@@ -43,13 +43,13 @@ def _images_term(images_root: Path) -> str | None:
     """Return the whole-dataset image identity, or ``None`` when there are no images.
 
     The identity is composed from each image file's byte digest
-    (:func:`~tcip_store.read_blob_versioned`), read from the bytes on every call; a
+    (:func:`~traitform_store.read_blob_versioned`), read from the bytes on every call; a
     ``.bandgroup`` manifest digests as its own bytes.
     """
     if not images_root.is_dir():
         return None
-    from tcip_mcp.pipelines.image_utils import IMAGE_EXTS
-    from tcip_store import read_blob_versioned
+    from traitform_mcp.pipelines.image_utils import IMAGE_EXTS
+    from traitform_store import read_blob_versioned
 
     files = sorted(
         p
@@ -73,8 +73,8 @@ def _registry_term(dataset_root: Path) -> str | None:
     The serialization is ``registry_to_dict``'s, in declared order; ``None`` when the dataset has
     no registry, and a registry ``read_registry`` refuses raises.
     """
-    from tcip_annotation.json_io import canonical_digest
-    from tcip_mcp.subject_registry import read_registry, registry_to_dict
+    from traitform_annotation.json_io import canonical_digest
+    from traitform_mcp.subject_registry import read_registry, registry_to_dict
 
     try:
         registry = read_registry(dataset_root)
@@ -93,8 +93,8 @@ def dataset_fingerprint(
     label document among the ``admitted`` samples enters at the version its admission read
     rather than being read again.
     """
-    from tcip_annotation.json_io import canonical_digest
-    from tcip_mcp.dataset_layout import image_root
+    from traitform_annotation.json_io import canonical_digest
+    from traitform_mcp.dataset_layout import image_root
 
     root = Path(dataset_root)
     versions = {

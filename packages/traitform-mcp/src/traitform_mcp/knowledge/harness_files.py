@@ -10,16 +10,16 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple
 
-from tcip_mcp.knowledge import list_documents, read_document
+from traitform_mcp.knowledge import list_documents, read_document
 
 if TYPE_CHECKING:
-    from tcip_mcp.knowledge import DocumentInfo
+    from traitform_mcp.knowledge import DocumentInfo
 
 CONTRACT = "operating-contract"
 """The knowledge document holding the agent's operating contract."""
 
-BLOCK_START = "<!-- tcip:operating-contract:start -->"
-BLOCK_END = "<!-- tcip:operating-contract:end -->"
+BLOCK_START = "<!-- traitform:operating-contract:start -->"
+BLOCK_END = "<!-- traitform:operating-contract:end -->"
 
 BLOCK_MAX_BYTES = 16 * 1024
 """Half the 32 KiB Codex reads across every ``AGENTS.md`` it concatenates, the block owning one."""
@@ -54,7 +54,7 @@ def render_skill(document: DocumentInfo) -> str:
     """
     import yaml
 
-    from tcip_mcp.tools.knowledge_tools import serve_domain_knowledge
+    from traitform_mcp.tools.knowledge_tools import serve_domain_knowledge
 
     front = yaml.safe_dump(
         {"name": document.name, "description": document.description},
@@ -66,7 +66,7 @@ def render_skill(document: DocumentInfo) -> str:
     call = f"{serve_domain_knowledge.__name__}(name='{document.name}')"
     return (
         f"---\n{front}---\n\n"
-        f"Read it whole through the tcip tool `{call}` before acting in its "
+        f"Read it whole through the traitform tool `{call}` before acting in its "
         "domain.\n"
     )
 

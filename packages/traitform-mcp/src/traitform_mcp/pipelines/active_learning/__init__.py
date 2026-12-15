@@ -22,7 +22,7 @@ def values_model(factory: Callable[..., object]) -> type[BaseModel]:
     """Return the model of the values ``factory`` takes beside the task, built once per factory.
 
     Its fields are the factory's signature's parameters
-    (:func:`~tcip_mcp.pipelines.model_build.signature_keywords`, annotations resolved) less the
+    (:func:`~traitform_mcp.pipelines.model_build.signature_keywords`, annotations resolved) less the
     one the task is handed under (``scorer.TASK_PARAMETER``): each typed by its annotation
     (``Any`` where it has none) and defaulted where it has a default, extra values forbidden and
     every value validated strictly as the JSON type its annotation states. A factory naming no
@@ -30,8 +30,8 @@ def values_model(factory: Callable[..., object]) -> type[BaseModel]:
     """
     import inspect
 
-    from tcip_mcp.pipelines.active_learning.scorer import TASK_PARAMETER
-    from tcip_mcp.pipelines.model_build import signature_keywords
+    from traitform_mcp.pipelines.active_learning.scorer import TASK_PARAMETER
+    from traitform_mcp.pipelines.model_build import signature_keywords
 
     parameters = signature_keywords(factory, resolved=True)[0]
     if TASK_PARAMETER not in {p.name for p in parameters}:
@@ -69,7 +69,7 @@ class ScorerSpec(BaseModel):
 
     @model_validator(mode="after")
     def _admitted(self) -> Self:
-        from tcip_mcp.pipelines.active_learning.scorer import SCORER_REGISTRY
+        from traitform_mcp.pipelines.active_learning.scorer import SCORER_REGISTRY
 
         factory = SCORER_REGISTRY.get(self.name)
         if factory is not None and self.model_extra is not None:
@@ -103,7 +103,7 @@ class ScorerCatalog(BaseModel):
 
 def scorer_catalog() -> ScorerCatalog:
     """List each registered scorer with the JSON Schema of the values a block naming it states."""
-    from tcip_mcp.pipelines.active_learning.scorer import SCORER_REGISTRY
+    from traitform_mcp.pipelines.active_learning.scorer import SCORER_REGISTRY
 
     return ScorerCatalog(
         scorers=[

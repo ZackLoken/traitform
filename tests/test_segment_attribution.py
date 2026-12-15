@@ -14,19 +14,19 @@ from typing import TYPE_CHECKING
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
-from tcip_annotation.json_io import (
+from traitform_annotation.json_io import (
     LabelDocument,
     document_payload,
     label_document,
     read_label_document,
 )
-from tcip_annotation.state import Annotation, BBox, Point, Polygon
-from tcip_mcp.pipelines.data.split_construction import raster_identity
-from tcip_mcp.pipelines.postprocessing.orthomosaic_mapping import (
+from traitform_annotation.state import Annotation, BBox, Point, Polygon
+from traitform_mcp.pipelines.data.split_construction import raster_identity
+from traitform_mcp.pipelines.postprocessing.orthomosaic_mapping import (
     OrthomosaicGeoreference,
 )
-from tcip_mcp.pipelines.postprocessing.plant_mapping import PlantRecord
-from tcip_mcp.pipelines.postprocessing.segment_attribution import (
+from traitform_mcp.pipelines.postprocessing.plant_mapping import PlantRecord
+from traitform_mcp.pipelines.postprocessing.segment_attribution import (
     CanopySegmentError,
     PositionError,
     assign_detections_to_segments,
@@ -43,13 +43,13 @@ from tests._producer_fixtures import image_label_key
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
 
-    from tcip_mcp.pipelines.postprocessing.orthomosaic_mapping import (
+    from traitform_mcp.pipelines.postprocessing.orthomosaic_mapping import (
         GeoTransform,
     )
-    from tcip_mcp.pipelines.postprocessing.segment_attribution import (
+    from traitform_mcp.pipelines.postprocessing.segment_attribution import (
         SegmentTie,
     )
-    from tcip_mcp.pipelines.raster_source import RasterIdentity
+    from traitform_mcp.pipelines.raster_source import RasterIdentity
 
 WIDTH = HEIGHT = 64
 
@@ -328,7 +328,7 @@ def test_load_canopy_segments_refuses_a_polygon_with_no_created_by(
 def test_load_canopy_segments_admits_a_polygon_with_no_created_by_a_person_signed_off(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.dataset_layout import signed_off
+    from traitform_mcp.dataset_layout import signed_off
 
     _, raster_path, _georef, identity = _setup(tmp_path)
     unattributed = Annotation(subject="canopy", geometry=_square(5, 5, 20, 20))
@@ -382,7 +382,7 @@ def test_load_canopy_segments_admits_a_proposed_polygon_accepted_through_the_sav
 
     The save door is the platform's own producer of a person's ``accepted_by``.
     """
-    from tcip_mcp.tools.proposal_tools import stage_proposals
+    from traitform_mcp.tools.proposal_tools import stage_proposals
 
     _dataset_root, raster_path, _georef, identity = _setup(tmp_path)
     ring = [[5.0, 5.0], [20.0, 5.0], [20.0, 20.0], [5.0, 20.0]]
@@ -548,7 +548,7 @@ def _one_segment_tie(
 
     The tie is made under the georeference ``transform`` states, on a 100-pixel frame.
     """
-    from tcip_mcp.pipelines.postprocessing.segment_attribution import (
+    from traitform_mcp.pipelines.postprocessing.segment_attribution import (
         CanopySegment,
     )
 
@@ -569,7 +569,7 @@ def test_the_clearance_is_measured_in_meters_on_a_raster_in_feet() -> None:
     EPSG:2263 states its coordinates in US survey feet: a plant two feet (0.61 m) inside its
     segment's boundary is within a 1 m position error, not two units clear of it.
     """
-    from tcip_mcp.pipelines.postprocessing.orthomosaic_mapping import (
+    from traitform_mcp.pipelines.postprocessing.orthomosaic_mapping import (
         GeoTransform,
     )
 
@@ -608,7 +608,7 @@ def test_the_clearance_is_the_nearest_boundary_in_meters_on_anisotropic_pixels()
     Pixels 10 m wide and 1 m tall: a plant 2 pixels (20 m) from the segment's left edge and 5
     pixels (5 m) from its top edge clears the boundary by 5 m, so a 10 m bound leaves it untied.
     """
-    from tcip_mcp.pipelines.postprocessing.orthomosaic_mapping import (
+    from traitform_mcp.pipelines.postprocessing.orthomosaic_mapping import (
         GeoTransform,
     )
 

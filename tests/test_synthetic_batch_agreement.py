@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -21,13 +21,13 @@ pytest.importorskip("torch")
 pytest.importorskip("PIL")
 import torch  # noqa: E402
 
-from tcip_mcp.pipelines.components.heads import OrdinalHead  # noqa: E402
-from tcip_mcp.pipelines.eval_output import PREDICTION_KEY, compose  # noqa: E402
-from tcip_mcp.pipelines.model_contract import (
+from traitform_mcp.pipelines.components.heads import OrdinalHead  # noqa: E402
+from traitform_mcp.pipelines.eval_output import PREDICTION_KEY, compose  # noqa: E402
+from traitform_mcp.pipelines.model_contract import (
     check_model_contract,
     overfit_check,
 )  # noqa: E402
-from tcip_mcp.pipelines.training.collation import task_collate  # noqa: E402
+from traitform_mcp.pipelines.training.collation import task_collate  # noqa: E402
 from tests._producer_fixtures import dataset_over, registry_over  # noqa: E402
 from tests._training_values import overfit_optimizer  # noqa: E402
 
@@ -92,7 +92,7 @@ def _real_detection_item(tmp_path: Path) -> tuple[torch.Tensor, dict]:
     It writes a 96 by 48 image labeled with one ``bud`` box ``(4, 6, 40, 19)`` under a registry
     declaring ``bud``, and returns the first item of the detection dataset over it.
     """
-    from tcip_annotation.state import Annotation, BBox
+    from traitform_annotation.state import Annotation, BBox
     from tests._producer_fixtures import label_image, registry_of, write_image
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)

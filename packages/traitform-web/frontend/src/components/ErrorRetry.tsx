@@ -19,11 +19,11 @@ export function ErrorRetry({
   className: string;
 }) {
   return (
-    <div className={`tcip-problem ${className}`}>
+    <div className={`traitform-problem ${className}`}>
       {message}{" "}
       <button
         type="button"
-        className="tcip-btn ml-1"
+        className="traitform-btn ml-1"
         aria-label={`${RETRY} ${actsOn}`}
         onClick={onRetry}
       >

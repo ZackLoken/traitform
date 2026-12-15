@@ -79,12 +79,12 @@ export function ReviewQueueLaunch({ onLaunched }: { onLaunched: () => void }) {
   return (
     <div className="flex w-72 flex-col p-3" role="group" aria-label="Review queue">
       <ModelPicker id="queue-model" value={model} onChange={setModel} />
-      <label className="tcip-label mb-1" htmlFor="queue-scorer">
+      <label className="traitform-label mb-1" htmlFor="queue-scorer">
         Scorer
       </label>
       <select
         id="queue-scorer"
-        className="tcip-select w-full mb-3"
+        className="traitform-select w-full mb-3"
         value={scorerName}
         onChange={(e) => {
           setScorerName(e.target.value);
@@ -100,47 +100,47 @@ export function ReviewQueueLaunch({ onLaunched }: { onLaunched: () => void }) {
       </select>
       {parameters.map((name) => (
         <div key={name}>
-          <label className="tcip-label mb-1" htmlFor={`queue-${name}`}>
+          <label className="traitform-label mb-1" htmlFor={`queue-${name}`}>
             {required.includes(name) ? name : `${name}, optional`}
           </label>
           <input
             id={`queue-${name}`}
-            className="tcip-input w-full mb-3 font-mono"
+            className="traitform-input w-full mb-3 font-mono"
             value={values[name] ?? ""}
             onChange={(e) => setValues((prev) => ({ ...prev, [name]: e.target.value }))}
           />
         </div>
       ))}
-      <label className="tcip-label mb-1" htmlFor="queue-budget">
+      <label className="traitform-label mb-1" htmlFor="queue-budget">
         Budget
       </label>
       <input
         id="queue-budget"
-        className="tcip-input w-full mb-3 font-mono"
+        className="traitform-input w-full mb-3 font-mono"
         type="number"
         min={1}
         step={1}
         value={budget}
         onChange={(e) => setBudget(e.target.value)}
       />
-      <label className="tcip-label mb-1" htmlFor="queue-rationale">
+      <label className="traitform-label mb-1" htmlFor="queue-rationale">
         Reason
       </label>
       <input
         id="queue-rationale"
-        className="tcip-input w-full mb-3"
+        className="traitform-input w-full mb-3"
         value={rationale}
         onChange={(e) => setRationale(e.target.value)}
       />
       <button
-        className="tcip-btn-primary w-full"
+        className="traitform-btn-primary w-full"
         onClick={() => void launch()}
         disabled={!ready || launching}
       >
         Rank
       </button>
       {refusal !== null && (
-        <p className="tcip-problem mt-3" role="alert">
+        <p className="traitform-problem mt-3" role="alert">
           {refusal}
         </p>
       )}

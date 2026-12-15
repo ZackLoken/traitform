@@ -17,11 +17,11 @@ from fastapi import APIRouter, HTTPException
 from pydantic import AwareDatetime, BaseModel, Field, JsonValue
 from pydantic_core import to_jsonable_python
 
-import tcip_store
-from tcip_mcp import audit
-from tcip_mcp.audit import now
-from tcip_mcp.identity import actor
-from tcip_mcp.web_client import annotation_stats_key
+import traitform_store
+from traitform_mcp import audit
+from traitform_mcp.audit import now
+from traitform_mcp.identity import actor
+from traitform_mcp.web_client import annotation_stats_key
 
 router = APIRouter(prefix="/api/sessions", tags=["sessions"])
 
@@ -74,15 +74,15 @@ class AnnotationStats(BaseModel):
 
 
 def stored_stats(
-    read: Callable[..., JsonValue], key: tcip_store.Key
+    read: Callable[..., JsonValue], key: traitform_store.Key
 ) -> AnnotationStats:
     """Return the stats record ``key`` names, read by ``read`` (a store or a transaction read).
 
     An absent record holds no session. A record that will not decode, one in a database that will
     not open or answer, and a document that is not the record's whole shape raise
-    ``tcip_store.ReadRefusedError`` naming the project.
+    ``traitform_store.ReadRefusedError`` naming the project.
     """
-    stats = tcip_store.read_record(
+    stats = traitform_store.read_record(
         read,
         key,
         AnnotationStats,
@@ -201,18 +201,18 @@ async def image_event(payload: ImageEventPayload) -> SessionWrite:
     A contribution naming a session (``started``) lands in it, in the workspace project its
     ``project_id`` names whatever project is open, while that session is the person's and
     unended, checked inside the record's transaction. One naming none lands in the open project
-    (:meth:`~tcip_web.state.StateStore.admitted`), in the latest session when it is the
+    (:meth:`~traitform_web.state.StateStore.admitted`), in the latest session when it is the
     person's and unended, else in a new one. A contribution whose ``contribution_id`` the record
     already holds is a repeat: it lands nowhere, leaves no line, and answers :class:`Repeated`
     with the session it first landed in, ended or not. A contribution with no time, no
     annotations and no confirmed negative answers :class:`NothingRecorded`. Answers, when a
-    session is named, the 404 or 409 of :func:`~tcip_web.routes.projects.workspace_project` for
+    session is named, the 404 or 409 of :func:`~traitform_web.routes.projects.workspace_project` for
     a ``project_id`` no single workspace project holds; 409 for a named session that is not
     the person's unended session, for a ``project_id`` that is not the open project's when no
     session is named, and when the line cannot follow the write.
     """
-    from tcip_web.routes.projects import workspace_project
-    from tcip_web.state import store
+    from traitform_web.routes.projects import workspace_project
+    from traitform_web.state import store
 
     person = actor(payload.user)
     entry = ImageEntry(
@@ -257,7 +257,7 @@ def _land(
     already holds is not appended: the answer is :class:`Repeated` with that session.
     """
     key = annotation_stats_key(str(root))
-    with tcip_store.transaction(key) as txn:
+    with traitform_store.transaction(key) as txn:
         stats = stored_stats(txn.read, key)
         sessions = stats.sessions
         for held in sessions:
@@ -315,7 +315,7 @@ def close_session(payload: SessionRef) -> SessionEnd:
     Answers 409 for a ``project_id`` that is not the open project's, for a ``started`` no
     session of that project carries, and when the line cannot follow the write.
     """
-    from tcip_web.state import store
+    from traitform_web.state import store
 
     project = store.admit(payload.project_id)
     try:
@@ -338,7 +338,7 @@ def end_sessions(
     ``started`` no session of the project carries.
     """
     key = annotation_stats_key(str(root))
-    with tcip_store.transaction(key) as txn:
+    with traitform_store.transaction(key) as txn:
         stats = stored_stats(txn.read, key)
         named = [s for s in stats.sessions if started in (None, s.started)]
         if started is not None and not named:
@@ -378,7 +378,7 @@ def _answering(
     A line that cannot be appended is raised as the 409 carrying ``written``, the answer the
     write earned.
     """
-    from tcip_web.routes.audit_gap import audit_gap_409
+    from traitform_web.routes.audit_gap import audit_gap_409
 
     try:
         record()
@@ -395,10 +395,10 @@ class SessionsListing(BaseModel):
 @router.get("/load")
 def load_sessions() -> SessionsListing:
     """Return every recorded session of the open project (:class:`SessionsListing`)."""
-    from tcip_web.state import store
+    from traitform_web.state import store
 
     stats = stored_stats(
-        tcip_store.read, annotation_stats_key(str(store.held().root))
+        traitform_store.read, annotation_stats_key(str(store.held().root))
     )
     return SessionsListing(sessions=[_summary(s) for s in stats.sessions])
 

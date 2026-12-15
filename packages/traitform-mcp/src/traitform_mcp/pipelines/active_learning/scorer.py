@@ -19,15 +19,15 @@ from scipy.spatial.distance import cdist
 from torch.distributions import Categorical
 from torch.nn import functional
 
-from tcip_mcp.pipelines.eval_output import PROBABILITIES, class_probabilities
-from tcip_mcp.pipelines.model_contract import DETECTOR_TASKS
+from traitform_mcp.pipelines.eval_output import PROBABILITIES, class_probabilities
+from traitform_mcp.pipelines.model_contract import DETECTOR_TASKS
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from tcip_mcp.pipelines.active_learning import ScorerSpec
-    from tcip_mcp.pipelines.data.band_groups import BandGroupRef
-    from tcip_mcp.pipelines.inference.generic_predictor import GenericPredictor
+    from traitform_mcp.pipelines.active_learning import ScorerSpec
+    from traitform_mcp.pipelines.data.band_groups import BandGroupRef
+    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
 
 
 class BaseScorer(ABC):
@@ -205,7 +205,7 @@ class CombinedScorer(BaseScorer):
         """
         from sklearn.preprocessing import minmax_scale
 
-        from tcip_mcp.pipelines.image_utils import source_path_of
+        from traitform_mcp.pipelines.image_utils import source_path_of
 
         def _normalize(
             scored: list[tuple[Path | BandGroupRef, float]],
@@ -242,10 +242,10 @@ def register_scorer(name: str, factory: Callable[..., BaseScorer]) -> None:
 
     The factory takes the task under :data:`TASK_PARAMETER` and the block's values as keywords;
     a scorer block naming ``name`` resolves to it. Its values model is read first
-    (:func:`~tcip_mcp.pipelines.active_learning.values_model`), whose refusal of a factory naming
+    (:func:`~traitform_mcp.pipelines.active_learning.values_model`), whose refusal of a factory naming
     no :data:`TASK_PARAMETER` propagates.
     """
-    from tcip_mcp.pipelines.active_learning import values_model
+    from traitform_mcp.pipelines.active_learning import values_model
 
     values_model(factory)
     SCORER_REGISTRY[name] = factory
@@ -255,14 +255,14 @@ def resolve_scorer(block: ScorerSpec, task: str) -> BaseScorer:
     """Build the scorer ``block`` names for ``task`` from the block's own values.
 
     The factory is the one registered under ``block.name``, or the dotted ``module:factory`` it
-    names (:func:`~tcip_mcp.pipelines.model_build.resolve_named`, whose refusals propagate), and
+    names (:func:`~traitform_mcp.pipelines.model_build.resolve_named`, whose refusals propagate), and
     is called with the block's values (``ScorerSpec.model_extra``) and ``task`` under
     :data:`TASK_PARAMETER`, all as keywords. The call refuses (``TypeError``) a value the factory
     requires that the block leaves unstated, one the block states that the factory does not take,
     a factory taking no :data:`TASK_PARAMETER`, and a block stating one, naming each; a factory
     that builds anything but a :class:`BaseScorer` refuses (``TypeError``) naming ``block.name``.
     """
-    from tcip_mcp.pipelines.model_build import resolve_named
+    from traitform_mcp.pipelines.model_build import resolve_named
 
     target = resolve_named(
         block.name, SCORER_REGISTRY, kind="scorer", register="register_scorer"

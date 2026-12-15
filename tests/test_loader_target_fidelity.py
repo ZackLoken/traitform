@@ -16,8 +16,8 @@ if TYPE_CHECKING:
 
 torch = pytest.importorskip("torch")
 
-from tcip_annotation.state import Annotation, BBox  # noqa: E402
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir  # noqa: E402
+from traitform_annotation.state import Annotation, BBox  # noqa: E402
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir  # noqa: E402
 from tests._producer_fixtures import (  # noqa: E402
     dataset_over,
     label_image,
@@ -92,7 +92,7 @@ def test_a_seam_fragment_is_not_indexed_as_a_whole_object(
     sliver cutoff is derived from the dataset or supplied, and the tile holding the rest of
     each box keeps it.
     """
-    from tcip_mcp.pipelines.data.datasets import TiledDetectionDataset
+    from traitform_mcp.pipelines.data.datasets import TiledDetectionDataset
 
     size = (320, 256)
     images = image_dir(tmp_path, UNDATED_BUCKET)

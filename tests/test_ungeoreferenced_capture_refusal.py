@@ -16,10 +16,10 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import tcip_store as ts
-from tcip_mcp.dataset_layout import image_dir
-from tcip_mcp.pipelines.postprocessing import plant_mapping
-from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+import traitform_store as ts
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.pipelines.postprocessing import plant_mapping
+from traitform_mcp.pipelines.postprocessing.plant_mapping import (
     Assignment,
     MappingBuild,
     PlantRegistry,
@@ -27,7 +27,7 @@ from tcip_mcp.pipelines.postprocessing.plant_mapping import (
     RegistryCsv,
     StatedRadius,
 )
-from tcip_mcp.tools.phenology_tools import (
+from traitform_mcp.tools.phenology_tools import (
     build_plant_mapping,
     deliver_phenology_milestones,
 )
@@ -52,7 +52,7 @@ from tests.test_second_trait_acceptance import _seed_currant_bloom_trait
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
 
-    from tcip_web.state import OpenProject
+    from traitform_web.state import OpenProject
 
 DATE = "2026-02-11"
 PLANT_IDS = [p["plot"] for p in PLANTS]
@@ -134,7 +134,7 @@ def test_build_route_refuses_when_every_capture_carries_no_position(
     client: TestClient,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from tcip_web.state import store
+    from traitform_web.state import store
 
     project = _init(tmp_path)
     dataset_root = _dataset(tmp_path)
@@ -167,7 +167,7 @@ def test_build_route_refuses_a_selected_date_with_no_captures_never_persisting_a
 
     The route answers 400 saying no capture of that date under the selected root holds an image.
     """
-    from tcip_web.state import store
+    from traitform_web.state import store
 
     project = _init(tmp_path)
     dataset_root = _dataset(tmp_path)
@@ -202,7 +202,7 @@ def test_build_route_refuses_a_date_the_dataset_lists_no_capture_of_naming_it(
     The route answers 400 carrying the sentence that names the date and the captures the dataset
     lists, and persists no mapping.
     """
-    from tcip_web.state import store
+    from traitform_web.state import store
 
     project = _init(tmp_path)
     dataset_root = _dataset(tmp_path)
@@ -242,8 +242,8 @@ def _persist_synthetic_mapping(
     The mapping holds the supplied plant CSVs and per-date assignments, under a registry
     written beside it.
     """
-    from tcip_mcp.dataset_layout import require_dataset_identity
-    from tcip_mcp.registry_paths import stored_path
+    from traitform_mcp.dataset_layout import require_dataset_identity
+    from traitform_mcp.registry_paths import stored_path
 
     dataset_id = require_dataset_identity(dataset_root).id
     registry_name, registry_digest = f"{name}-registry", "0" * 64
@@ -310,7 +310,7 @@ def _assert_all_doors_refuse(
     mapping_name: str,
     expected_fragment: str,
 ) -> None:
-    from tcip_web.state import store
+    from traitform_web.state import store
 
     out_csv = project.root / "out.csv"
     res = deliver_phenology_milestones(
@@ -445,11 +445,11 @@ def test_delivery_refuses_naming_the_match_distance_when_every_position_is_too_f
 def test_a_blank_plant_name_is_unattributed_by_the_one_predicate(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.pipelines.postprocessing import phenology
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.pipelines.postprocessing import phenology
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         assignment_is_attributed,
     )
-    from tcip_mcp.traits import PositiveState
+    from traitform_mcp.traits import PositiveState
 
     # A blank plant name is a plant CSV's own empty column, matched by sequence.
     ((blank, named),) = mapping_of(
@@ -523,7 +523,7 @@ def test_a_partly_positioned_scene_builds_and_delivers_with_the_count_disclosed(
     and in total, the load route answers that total, and the delivery event discloses one
     unattributed image scoped to the delivered date.
     """
-    from tcip_web.state import store
+    from traitform_web.state import store
 
     project = _init(tmp_path)
     dataset_root = _dataset(tmp_path)

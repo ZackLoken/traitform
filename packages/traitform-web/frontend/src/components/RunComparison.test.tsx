@@ -330,7 +330,7 @@ describe("RunComparison ranking direction control", () => {
     const group = await screen.findByRole("group", { name: "Ranking direction" });
     const higher = within(group).getByRole("button", { name: "higher is better" });
     expect(higher).toHaveAttribute("aria-pressed", "false");
-    expect(higher.className).toContain("focus-visible:ring-tcip-accent/70");
+    expect(higher.className).toContain("focus-visible:ring-traitform-accent/70");
     fireEvent.click(higher);
     expect(higher).toHaveAttribute("aria-pressed", "true");
   });

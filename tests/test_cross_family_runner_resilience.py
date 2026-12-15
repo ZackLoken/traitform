@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, NoReturn
 
 import pytest
 
-from tcip_web import terminal
+from traitform_web import terminal
 from tests._scratch_repo_fixtures import commit_all, git, scratch_repo, write
 from tests._scratch_server_fixtures import recording_launch
 from tests._web_fixtures import backend_session
@@ -915,28 +915,28 @@ def test_a_run_with_no_usable_answer_says_so_in_words_at_the_end_of_its_output(
     assert "RUN FAILED" in captured.err
 
 
-# ── the tcip MCP block is read from .mcp.json, not restated ─────────────────
+# ── the traitform MCP block is read from .mcp.json, not restated ─────────────────
 
 
-def test_load_tcip_mcp_config_refuses_when_mcp_json_is_missing(
+def test_load_traitform_mcp_config_refuses_when_mcp_json_is_missing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(cross_family_ask, "REPO_ROOT", tmp_path)
     with pytest.raises(
-        SystemExit, match="cannot read the tcip MCP server block"
+        SystemExit, match="cannot read the traitform MCP server block"
     ):
-        cross_family_ask.load_tcip_mcp_config()
+        cross_family_ask.load_traitform_mcp_config()
 
 
-def test_load_tcip_mcp_config_refuses_when_the_tcip_block_is_missing(
+def test_load_traitform_mcp_config_refuses_when_the_traitform_block_is_missing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     (tmp_path / ".mcp.json").write_text(
         json.dumps({"mcpServers": {"claude-context": {}}}), encoding="utf-8"
     )
     monkeypatch.setattr(cross_family_ask, "REPO_ROOT", tmp_path)
-    with pytest.raises(SystemExit, match="no mcpServers.tcip block"):
-        cross_family_ask.load_tcip_mcp_config()
+    with pytest.raises(SystemExit, match="no mcpServers.traitform block"):
+        cross_family_ask.load_traitform_mcp_config()
 
 
 def test_a_run_whose_families_all_answered_says_so_rather_than_staying_silent(
@@ -1739,7 +1739,7 @@ def test_each_earlier_condition_builds_the_claude_launch_it_built(
     if condition == "no-tools":
         assert written == {"mcpServers": {}}
     else:
-        assert written == cross_family_ask.load_tcip_mcp_config()
+        assert written == cross_family_ask.load_traitform_mcp_config()
 
 
 def test_the_browser_only_launch_carries_one_browser_server_and_no_repository(

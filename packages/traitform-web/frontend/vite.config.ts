@@ -6,7 +6,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { bundleRecord } from "./scripts/bundleSource.mjs";
 import { BACKEND_PORT, DEV_PROXY, LOOPBACK_HOST } from "./src/api/devProxy.generated";
 
-const BACKEND = process.env.TCIP_WEB_BACKEND ?? `http://${LOOPBACK_HOST}:${BACKEND_PORT}`;
+const BACKEND = process.env.TRAITFORM_WEB_BACKEND ?? `http://${LOOPBACK_HOST}:${BACKEND_PORT}`;
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), bundleRecord()],
@@ -18,7 +18,7 @@ export default defineConfig({
     ),
   },
   build: {
-    outDir: "../src/tcip_web/static",
+    outDir: "../src/traitform_web/static",
     emptyOutDir: true,
   },
 });

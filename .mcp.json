@@ -1,15 +1,15 @@
 {
   "mcpServers": {
-    "tcip": {
+    "traitform": {
       "command": "conda",
       "args": [
         "run",
         "-n",
-        "tcip-agent",
+        "traitform",
         "--no-capture-output",
         "python",
         "-m",
-        "tcip_mcp"
+        "traitform_mcp"
       ]
     }
   }

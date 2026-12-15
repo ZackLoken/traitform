@@ -25,11 +25,11 @@ if TYPE_CHECKING:
     from torch import Tensor, device as torch_device, nn
     from torch.utils.data import DataLoader
 
-    from tcip_annotation.json_io import LabelDocument
-    from tcip_annotation.state import Annotation
-    from tcip_mcp.pipelines.schemas import TrainConfigSchema
-    from tcip_mcp.pipelines.training.envelope import TrainContext
-    from tcip_mcp.pipelines.training.evaluation import EvaluationKeywords
+    from traitform_annotation.json_io import LabelDocument
+    from traitform_annotation.state import Annotation
+    from traitform_mcp.pipelines.schemas import TrainConfigSchema
+    from traitform_mcp.pipelines.training.envelope import TrainContext
+    from traitform_mcp.pipelines.training.evaluation import EvaluationKeywords
 
 torch = pytest.importorskip(
     "torch"
@@ -37,16 +37,16 @@ torch = pytest.importorskip(
 
 from torch.nn import Module  # noqa: E402
 
-from tcip_annotation.matching import match_pairs  # noqa: E402
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir  # noqa: E402
-from tcip_mcp.pipelines.data.label_queries import registry_scope  # noqa: E402
-from tcip_mcp.pipelines.data.selection import ClassScope  # noqa: E402
-from tcip_mcp.pipelines.execution import Stated  # noqa: E402
-from tcip_mcp.pipelines.schemas import COMPARABILITY_IOU, ScoreWeights  # noqa: E402
-from tcip_mcp.pipelines.training.eval_runners import (  # noqa: E402
+from traitform_annotation.matching import match_pairs  # noqa: E402
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir  # noqa: E402
+from traitform_mcp.pipelines.data.label_queries import registry_scope  # noqa: E402
+from traitform_mcp.pipelines.data.selection import ClassScope  # noqa: E402
+from traitform_mcp.pipelines.execution import Stated  # noqa: E402
+from traitform_mcp.pipelines.schemas import COMPARABILITY_IOU, ScoreWeights  # noqa: E402
+from traitform_mcp.pipelines.training.eval_runners import (  # noqa: E402
     run_test_evaluation,
 )
-from tcip_mcp.pipelines.training.evaluation import (  # noqa: E402
+from traitform_mcp.pipelines.training.evaluation import (  # noqa: E402
     EvaluationRecord,
     classification_metrics,
     comparability_criterion,
@@ -65,7 +65,7 @@ from tcip_mcp.pipelines.training.evaluation import (  # noqa: E402
     regression_metrics,
     resolve_match_criterion,
 )
-from tcip_mcp.pipelines.training.generic_trainer import (  # noqa: E402
+from traitform_mcp.pipelines.training.generic_trainer import (  # noqa: E402
     resolve_selection_metric,
     selection_value,
 )
@@ -168,8 +168,8 @@ def _masked(gt_ring: list, dt_ring: list) -> EvaluationRecord:
     The frame is 100 x 100, holding one object of region ``gt_ring`` and one detection at 0.9
     of region ``dt_ring``.
     """
-    from tcip_annotation.state import Annotation, Polygon
-    from tcip_mcp.pipelines.training.evaluation import records_from_annotation
+    from traitform_annotation.state import Annotation, Polygon
+    from traitform_mcp.pipelines.training.evaluation import records_from_annotation
 
     return records_from_annotation(
         [Annotation(subject="bud", geometry=Polygon([gt_ring]))],
@@ -435,8 +435,8 @@ def test_evaluate_over_frames_holding_no_object_reports_none_and_an_objective_of
     The loss is positive, so the objective is None because its F1 and mAP50 are, not because
     of the loss. Every count-based score and both average precisions are None.
     """
-    from tcip_mcp.pipelines.schemas import ModelDims
-    from tcip_mcp.pipelines.training.evaluation import evaluate
+    from traitform_mcp.pipelines.schemas import ModelDims
+    from traitform_mcp.pipelines.training.evaluation import evaluate
 
     images = [torch.rand(3, 64, 64) for _ in range(2)]
     targets = [
@@ -555,7 +555,7 @@ def test_dt_score_refuses_a_record_without_a_score_or_with_none_by_name() -> (
     ``derive_operating_point_curve`` over a detection with no score refuses with the same
     "no 'score' field" message.
     """
-    from tcip_mcp.pipelines.training.evaluation import (
+    from traitform_mcp.pipelines.training.evaluation import (
         _dt_score,
         derive_operating_point_curve,
     )
@@ -591,7 +591,7 @@ def test_resolve_match_criterion_refuses_an_unauthored_localization_asking_the_b
 
     The refusal names the ``localization`` field, with ground-truth boxes in hand.
     """
-    from tcip_mcp.traits import UnauthoredFieldError
+    from traitform_mcp.traits import UnauthoredFieldError
 
     small_boxes = [(0, 0, 20, 20), (100, 0, 20, 20)]
     with pytest.raises(UnauthoredFieldError, match="localization"):
@@ -648,7 +648,7 @@ def test_resolve_match_criterion_iou_match_derives_a_real_threshold_not_pinned_0
 
     The derivation is ``derive_iou_match_threshold``, and the record names it.
     """
-    from tcip_mcp.pipelines.derivations import IOU_MATCH_DERIVATION
+    from traitform_mcp.pipelines.derivations import IOU_MATCH_DERIVATION
 
     trait = fx.entry(
         "leaf",
@@ -673,7 +673,7 @@ def test_resolve_match_criterion_iou_match_refuses_an_unauthored_jitter_or_margi
     The jitter and margin the IoU derivation models are the trait's to author; nothing stands
     in for an unauthored one.
     """
-    from tcip_mcp.traits import UnauthoredFieldError
+    from traitform_mcp.traits import UnauthoredFieldError
 
     trait = fx.entry("leaf", ("leaf_length",), localization="iou_match")
     with pytest.raises(UnauthoredFieldError, match="iou_jitter_px"):
@@ -1016,7 +1016,7 @@ def test_an_evaluation_block_selecting_on_a_metric_with_no_declared_direction_is
     """
     from pydantic import ValidationError
 
-    from tcip_mcp.pipelines.schemas import EvaluationSpec
+    from traitform_mcp.pipelines.schemas import EvaluationSpec
 
     with pytest.raises(ValidationError, match="selection_metric"):
         EvaluationSpec(
@@ -1033,7 +1033,7 @@ def test_score_weights_missing_a_term_or_stating_another_refuse_at_admission() -
     A config whose ``score_weights`` omits a term refuses at admission naming each missing
     one, and one stating a fourth key refuses naming it; the three terms admit as the block.
     """
-    from tcip_mcp.pipelines.schemas import train_config
+    from traitform_mcp.pipelines.schemas import train_config
     from tests import REPO_ROOT
     from tests._chain_fixtures import training_config, weights_statistics
 
@@ -1063,7 +1063,7 @@ def test_score_weights_missing_a_term_or_stating_another_refuse_at_admission() -
 def _detection_batch(
     num_images: int = 2, img_size: int = 64
 ) -> tuple[list[Tensor], list[dict]]:
-    from tcip_mcp.pipelines.training.collation import task_collate
+    from traitform_mcp.pipelines.training.collation import task_collate
 
     items = []
     boxes = [[10.0, 10.0, 40.0, 40.0], [5.0, 5.0, 25.0, 30.0]]
@@ -1090,13 +1090,13 @@ def test_direction_by_metric_matches_evaluate_and_governing_counts(
     is declared.
     """
     pytest.importorskip("torchvision")
-    from tcip_mcp.pipelines.model_contract import _SYNTHESIZABLE_TASKS
-    from tcip_mcp.pipelines.schemas import DIRECTION_BY_METRIC
-    from tcip_mcp.pipelines.training.evaluation import (
+    from traitform_mcp.pipelines.model_contract import _SYNTHESIZABLE_TASKS
+    from traitform_mcp.pipelines.schemas import DIRECTION_BY_METRIC
+    from traitform_mcp.pipelines.training.evaluation import (
         evaluate,
         governing_counts,
     )
-    from tcip_store import NOT_FINITE_SUFFIX
+    from traitform_store import NOT_FINITE_SUFFIX
     from tests import bespoke_models
     from tests._chain_fixtures import band_statistics, detector_values
     from tests._producer_fixtures import painted_array
@@ -1167,13 +1167,13 @@ def test_direction_by_metric_matches_evaluate_and_governing_counts(
         trait = (
             fx.latest("bud_opening", tmp_path) if task == "detection" else None
         )
-        from tcip_mcp.pipelines.schemas import ModelDims
+        from traitform_mcp.pipelines.schemas import ModelDims
 
         dims = {
             "ordinal": ModelDims(in_chans=3, num_ranks=3),
             "regression": ModelDims(in_chans=3),
         }.get(task, ModelDims(in_chans=3, num_classes=2))
-        from tcip_mcp.pipelines.model_contract import DETECTOR_TASKS
+        from traitform_mcp.pipelines.model_contract import DETECTOR_TASKS
 
         detector = task in DETECTOR_TASKS
         result = evaluate(
@@ -1245,10 +1245,10 @@ def test_both_eval_regimes_share_common_keys_and_keep_their_own_apart(
     common identity keys, and ``run_test_evaluation``'s result carries none of the full-frame
     regime's fields.
     """
-    import tcip_mcp.pipelines.training.evaluation as evaluation
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.pipelines.training.eval_runners import (
+    import traitform_mcp.pipelines.training.evaluation as evaluation
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.training.eval_runners import (
         run_full_frame_evaluation,
     )
     from tests._producer_fixtures import label_image
@@ -1273,7 +1273,7 @@ def test_both_eval_regimes_share_common_keys_and_keep_their_own_apart(
         "cap_saturated_frac",
     }
 
-    from tcip_mcp.pipelines.execution import prepare
+    from traitform_mcp.pipelines.execution import prepare
 
     ckpt_path = registered_checkpoint(tmp_path)
     monkeypatch.setattr(
@@ -1352,14 +1352,14 @@ def test_a_full_frame_evaluation_merges_at_the_threshold_its_ground_truth_derive
     An unstated merge threshold is the one the evaluated reference's ground truth derives;
     where that ground truth derives none, the evaluation refuses naming ``cross_tile_nms``.
     """
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.pipelines.derivations import (
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.derivations import (
         CROSS_TILE_NMS_DERIVATION,
         derive_cross_tile_nms,
     )
-    from tcip_mcp.pipelines.execution import ExecutionRefusedError
-    from tcip_mcp.pipelines.training.eval_runners import (
+    from traitform_mcp.pipelines.execution import ExecutionRefusedError
+    from traitform_mcp.pipelines.training.eval_runners import (
         run_full_frame_evaluation,
     )
     from tests._predictor_fixtures import StubPredictor, install
@@ -1422,9 +1422,9 @@ def test_an_evaluation_metric_sharing_an_identity_key_refuses_naming_it(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A regime's field sharing a key with the evaluation's identity refuses naming the key."""
-    import tcip_mcp.pipelines.training.evaluation as evaluation
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.pipelines.execution import prepare
+    import traitform_mcp.pipelines.training.evaluation as evaluation
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.execution import prepare
     from tests._verified_checkpoint_fixtures import (
         SAMPLE_DETECTOR_PASS,
         registered_checkpoint,
@@ -1453,9 +1453,9 @@ def test_a_tile_level_evaluation_scores_on_the_device_its_pass_model_sits_on(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The evaluation is handed the pass's own predictor device."""
-    import tcip_mcp.pipelines.training.evaluation as evaluation
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.pipelines.execution import prepare
+    import traitform_mcp.pipelines.training.evaluation as evaluation
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.execution import prepare
     from tests._verified_checkpoint_fixtures import (
         SAMPLE_DETECTOR_PASS,
         registered_checkpoint,
@@ -1493,9 +1493,9 @@ def test_an_evaluation_identity_stated_without_its_regime_refuses_naming_it(
     """An evaluation identity stated without ``eval_regime`` refuses at construction naming it."""
     from pydantic import ValidationError
 
-    import tcip_mcp.pipelines.training.eval_runners as eval_runners
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.pipelines.execution import prepare
+    import traitform_mcp.pipelines.training.eval_runners as eval_runners
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.execution import prepare
     from tests._verified_checkpoint_fixtures import (
         SAMPLE_DETECTOR_PASS,
         registered_checkpoint,
@@ -1525,7 +1525,7 @@ def test_an_evaluation_identity_stated_without_its_regime_refuses_naming_it(
 
 torchvision = pytest.importorskip("torchvision")
 
-from tcip_mcp.pipelines.training.generic_trainer import train  # noqa: E402
+from traitform_mcp.pipelines.training.generic_trainer import train  # noqa: E402
 from tests._training_values import adamw_optimizer  # noqa: E402
 
 IMG = 64
@@ -1539,7 +1539,7 @@ def _four_bud_images(tmp_path: Path) -> Path:
 
     The images land in ``tmp_path``'s undated capture; return their directory.
     """
-    from tcip_annotation.state import Annotation, BBox
+    from traitform_annotation.state import Annotation, BBox
     from tests._producer_fixtures import label_image
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
@@ -1561,8 +1561,8 @@ def _stored(
 
     The document is that of a ``size``-pixel image ``a`` under ``tmp_path``.
     """
-    from tcip_annotation import json_io
-    from tcip_mcp.dataset_layout import image_dir, label_key
+    from traitform_annotation import json_io
+    from traitform_mcp.dataset_layout import image_dir, label_key
     from tests._producer_fixtures import label_image
 
     key = label_key(tmp_path, UNDATED_BUCKET, "a")
@@ -1699,7 +1699,7 @@ def test_validate_classification_metrics(tmp_path: Path) -> None:
 def test_score_predictions_folder_counts_every_image_through_the_matcher(
     data_dir: WrittenDataset,
 ) -> None:
-    from tcip_mcp.tools.annotation_tools import score_predictions
+    from traitform_mcp.tools.annotation_tools import score_predictions
     from tests.conftest import DATA_DIR_BUCKET
 
     r = score_predictions(
@@ -1756,7 +1756,7 @@ def test_a_detection_in_a_crowd_region_is_neither_true_nor_false_and_the_region_
 def test_the_center_match_count_treats_a_crowd_region_as_the_iou_count_does() -> (
     None
 ):
-    from tcip_mcp.pipelines.training.evaluation import governing_counts
+    from traitform_mcp.pipelines.training.evaluation import governing_counts
 
     counts = governing_counts(
         _crowd_records(),
@@ -1776,10 +1776,10 @@ def test_a_targets_records_are_one_shape_on_the_stored_grid_whatever_the_target_
     """
     import numpy as np
 
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp.pipelines.data.datasets import target_tensors
-    from tcip_mcp.pipelines.data.label_queries import json_det_targets
-    from tcip_mcp.pipelines.training.evaluation import gt_records
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.pipelines.data.datasets import target_tensors
+    from traitform_mcp.pipelines.data.label_queries import json_det_targets
+    from traitform_mcp.pipelines.training.evaluation import gt_records
 
     document = _stored(
         tmp_path,
@@ -1824,7 +1824,7 @@ def test_a_targets_records_are_one_shape_on_the_stored_grid_whatever_the_target_
 def test_a_detector_output_stating_no_boxes_refuses_rather_than_reading_as_no_detections() -> (
     None
 ):
-    from tcip_mcp.pipelines.training.evaluation import records_from_detector
+    from traitform_mcp.pipelines.training.evaluation import records_from_detector
 
     target = {
         "boxes": torch.zeros((0, 4)),
@@ -1866,9 +1866,9 @@ def test_a_ground_truth_record_is_one_shape_from_a_target_and_from_its_annotatio
     The loader's target route and the annotation route build a document's ground truth as
     the same records, its box, crowd flag and region stated alike.
     """
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp.pipelines.data.label_queries import json_det_targets
-    from tcip_mcp.pipelines.training.evaluation import (
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.pipelines.data.label_queries import json_det_targets
+    from traitform_mcp.pipelines.training.evaluation import (
         gt_records,
         records_from_annotation,
     )
@@ -1912,10 +1912,10 @@ def test_a_detectors_record_reads_both_sides_on_the_stored_grid(
     """
     torch = pytest.importorskip("torch")
 
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp.pipelines.data.datasets import target_tensors
-    from tcip_mcp.pipelines.data.label_queries import json_det_targets
-    from tcip_mcp.pipelines.training.evaluation import records_from_detector
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.pipelines.data.datasets import target_tensors
+    from traitform_mcp.pipelines.data.label_queries import json_det_targets
+    from traitform_mcp.pipelines.training.evaluation import records_from_detector
 
     document = _stored(
         tmp_path,
@@ -1945,7 +1945,7 @@ def _reference_records(
     tmp_path: Path, reference: list, detections: list
 ) -> list[EvaluationRecord]:
     """Return one image's records, its reference read back through the label document."""
-    from tcip_mcp.pipelines.training.evaluation import records_from_annotation
+    from traitform_mcp.pipelines.training.evaluation import records_from_annotation
 
     return [
         records_from_annotation(
@@ -1969,8 +1969,8 @@ def test_a_detection_outside_a_reference_with_no_object_is_a_false_positive(
     Over a reference holding a crowd region alone or nothing, a detection outside the crowd
     region is one false positive by the IoU convention and by the center match alike.
     """
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp.pipelines.training.evaluation import governing_counts
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.pipelines.training.evaluation import governing_counts
 
     reference = (
         [
@@ -2008,7 +2008,7 @@ def test_a_detection_outside_a_reference_with_no_object_is_a_false_positive(
 def test_a_reference_with_objects_and_no_detection_scores_every_object_a_miss(
     tmp_path: Path,
 ) -> None:
-    from tcip_annotation.state import Annotation, BBox
+    from traitform_annotation.state import Annotation, BBox
 
     records = _reference_records(
         tmp_path,
@@ -2040,9 +2040,9 @@ def test_a_reference_with_objects_and_no_detection_scores_every_object_a_miss(
 def test_a_crowd_region_is_no_object_in_a_ground_truth_count(
     tmp_path: Path,
 ) -> None:
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp.pipelines.data.splits import count_label_lines
-    from tcip_mcp.pipelines.training.evaluation import gt_class_typical_count
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.pipelines.data.splits import count_label_lines
+    from traitform_mcp.pipelines.training.evaluation import gt_class_typical_count
 
     assert gt_class_typical_count(_crowd_records()) == 1.0
     document = _stored(

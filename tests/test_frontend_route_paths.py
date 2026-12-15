@@ -14,9 +14,9 @@ from pathlib import Path
 import pytest
 from fastapi import APIRouter, FastAPI
 
-from tcip_mcp.web_client import LOOPBACK_HOST, Panel
-from tcip_web.__main__ import DEFAULT_PORT
-from tcip_web.app import app
+from traitform_mcp.web_client import LOOPBACK_HOST, Panel
+from traitform_web.__main__ import DEFAULT_PORT
+from traitform_web.app import app
 from tests import FRONTEND, VITE_CONFIG, printed_json
 from tests._route_walk import route_generator as _generator
 
@@ -35,11 +35,11 @@ def dev_server_proxy() -> dict:
     """Return the dev server's proxy rules, as Vite resolves them from the real ``vite.config.ts``.
 
     They are the ``proxy`` :data:`~tests.VITE_CONFIG` prints over the frontend directory, resolved
-    with no ``TCIP_WEB_BACKEND`` override in its environment, so they forward to the default
+    with no ``TRAITFORM_WEB_BACKEND`` override in its environment, so they forward to the default
     backend.
     """
     with pytest.MonkeyPatch.context() as patch:
-        patch.delenv("TCIP_WEB_BACKEND", raising=False)
+        patch.delenv("TRAITFORM_WEB_BACKEND", raising=False)
         return printed_json(VITE_CONFIG, FRONTEND)["proxy"]
 
 
@@ -107,7 +107,7 @@ def test_the_frontend_serving_paths_are_never_proxy_entries() -> None:
     Over an app serving ``/``, ``/health`` and one ``/api`` route, the proxy entries are
     exactly ``{"/api"}``, and none is a frontend-serving path.
     """
-    from tcip_web.app import FRONTEND_SERVING_PATHS
+    from traitform_web.app import FRONTEND_SERVING_PATHS
 
     fresh = FastAPI()
 

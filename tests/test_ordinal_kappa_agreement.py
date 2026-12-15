@@ -49,30 +49,30 @@ def test_the_delivery_kappa_equals_the_evaluate_kappa_for_a_head_emitting_fracti
     """
     from torch.utils.data import DataLoader
 
-    from tcip_mcp.assessment import read_assessment
-    from tcip_mcp.experiments import observe
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.pipelines.data.selection import read_selection
-    from tcip_mcp.pipelines.data.split_construction import predictor_dataset
-    from tcip_mcp.pipelines.eval_output import (
+    from traitform_mcp.assessment import read_assessment
+    from traitform_mcp.experiments import observe
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.data.selection import read_selection
+    from traitform_mcp.pipelines.data.split_construction import predictor_dataset
+    from traitform_mcp.pipelines.eval_output import (
         CONFIDENCES,
         PREDICTION_KEY,
         PROBABILITIES,
         head_values,
         prediction,
     )
-    from tcip_mcp.pipelines.execution import Stated, prepare
-    from tcip_mcp.pipelines.postprocessing.export import encode_head_output
-    from tcip_mcp.pipelines.training.collation import task_collate
-    from tcip_mcp.pipelines.training.eval_runners import run_test_evaluation
-    from tcip_mcp.pipelines.training.evaluation import (
+    from traitform_mcp.pipelines.execution import Stated, prepare
+    from traitform_mcp.pipelines.postprocessing.export import encode_head_output
+    from traitform_mcp.pipelines.training.collation import task_collate
+    from traitform_mcp.pipelines.training.eval_runners import run_test_evaluation
+    from traitform_mcp.pipelines.training.evaluation import (
         quadratic_weighted_kappa,
         rounded,
     )
-    from tcip_mcp.tools.calibration_tools import assess_checkpoint
-    from tcip_mcp.tools.data_tools import draw_splits
-    from tcip_mcp.tools.feedback_tools import triage_predictions
-    from tcip_mcp.traits import PER_PLANT_ORDINAL_AGGREGATE
+    from traitform_mcp.tools.calibration_tools import assess_checkpoint
+    from traitform_mcp.tools.data_tools import draw_splits
+    from traitform_mcp.tools.feedback_tools import triage_predictions
+    from traitform_mcp.traits import PER_PLANT_ORDINAL_AGGREGATE
     from tests import _trait_fixtures as fx
     from tests._producer_fixtures import register_dataset_at
     from tests._verified_checkpoint_fixtures import (

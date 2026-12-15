@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from fastapi.testclient import TestClient
     from starlette.testclient import WebSocketTestSession
 
-    from tcip_mcp.experiments import RunObservation, RunRecord
+    from traitform_mcp.experiments import RunObservation, RunRecord
 
 
 def _drain(ws: WebSocketTestSession) -> list[dict]:
@@ -71,7 +71,7 @@ def test_training_stream_serves_a_relaunched_run_by_its_own_minted_id(
     client: TestClient,
 ) -> None:
     """The training stream serves a relaunched run by its own minted id."""
-    from tcip_mcp.experiments import mint_experiment_id
+    from traitform_mcp.experiments import mint_experiment_id
 
     parent = finished_run(tmp_path)
     relaunched_id = mint_experiment_id()
@@ -101,12 +101,12 @@ def test_stream_drains_a_row_that_lands_between_the_read_and_the_terminal_check(
     browser ahead of the status frame that ends the stream: the run ends between the stream's
     read and its next observation.
     """
-    from tcip_mcp import experiments
-    from tcip_mcp.pipelines.training.envelope import (
+    from traitform_mcp import experiments
+    from traitform_mcp.pipelines.training.envelope import (
         TrainContext,
         run_training_envelope,
     )
-    from tcip_mcp.pipelines.training.run_registry import observed_run
+    from traitform_mcp.pipelines.training.run_registry import observed_run
     from tests._chain_fixtures import SAVE_BUILT_WEIGHTS
 
     run_id = "exp-023-walnut-shell-det"
@@ -159,8 +159,8 @@ def test_the_log_reader_refuses_the_non_finite_row_its_writer_refuses(
     """
     import pytest
 
-    from tcip_mcp.experiments import metrics_row, read_rows
-    from tcip_store import ReadRefusedError
+    from traitform_mcp.experiments import metrics_row, read_rows
+    from traitform_store import ReadRefusedError
 
     with pytest.raises(ValueError, match=r"val_per_class_iou\.dict\.0"):
         metrics_row({"val_per_class_iou": {"0": float("nan")}}, 1, None)
@@ -191,8 +191,8 @@ def test_a_row_read_past_an_offset_is_refused_at_its_line_counted_from_the_logs_
     """
     import pytest
 
-    from tcip_mcp.experiments import METRICS_FILE, read_rows
-    from tcip_store import ReadRefusedError
+    from traitform_mcp.experiments import METRICS_FILE, read_rows
+    from traitform_store import ReadRefusedError
 
     run_dir = opened_run(
         tmp_path,
@@ -222,7 +222,7 @@ def test_training_stream_serves_no_metric_frames_for_a_run_no_directory_holds(
 
     Its one frame is the error frame naming the id.
     """
-    from tcip_web.routes.training import TrainingErrorFrame
+    from traitform_web.routes.training import TrainingErrorFrame
 
     with client.websocket_connect(
         "ws://127.0.0.1/api/training/runs/never-launched/stream",

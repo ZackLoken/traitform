@@ -12,8 +12,8 @@ from typing import TYPE_CHECKING
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
-from tcip_web.app import app
-from tcip_web.routes.training import forward_to_board
+from traitform_web.app import app
+from traitform_web.routes.training import forward_to_board
 from tests._route_walk import state_changing_routes
 
 if TYPE_CHECKING:
@@ -75,7 +75,7 @@ def test_the_exemption_admits_the_named_route_alone() -> None:
 
     from fastapi import FastAPI, Form
 
-    from tcip_mcp.pipelines.training.tensorboard_manager import BOARD_PATH
+    from traitform_mcp.pipelines.training.tensorboard_manager import BOARD_PATH
 
     probe = FastAPI()
 

@@ -17,8 +17,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import tcip_store
-from tcip_annotation.json_io import (
+import traitform_store
+from traitform_annotation.json_io import (
     UNASSESSED,
     UndeclaredValueError,
     UnreadableLabelDocumentError,
@@ -30,14 +30,14 @@ from tcip_annotation.json_io import (
     read_label_document,
     require_reference_ground_truth,
 )
-from tcip_annotation.state import (
+from traitform_annotation.state import (
     RING_MIN_POINTS,
     Annotation,
     BBox,
     Polygon,
     bbox_of,
 )
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir, label_key
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir, label_key
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -52,18 +52,18 @@ LEFT_LOBE = [(10.0, 10.0), (30.0, 10.0), (30.0, 50.0), (10.0, 50.0)]
 RIGHT_LOBE = [(70.0, 12.0), (90.0, 12.0), (90.0, 48.0), (70.0, 48.0)]
 
 
-def _key(tmp_path: Path, stem: str = "a") -> tcip_store.Key:
+def _key(tmp_path: Path, stem: str = "a") -> traitform_store.Key:
     """Return the label document key of the undated image ``stem`` under ``tmp_path``."""
     return label_key(tmp_path, UNDATED_BUCKET, stem)
 
 
-def _read(key: tcip_store.Key) -> list[Annotation]:
+def _read(key: traitform_store.Key) -> list[Annotation]:
     return read_label_document(key).annotations
 
 
-def _document(key: tcip_store.Key) -> dict[str, JsonValue]:
+def _document(key: traitform_store.Key) -> dict[str, JsonValue]:
     """Return the label document stored under ``key``, as stored."""
-    document = tcip_store.read(key)
+    document = traitform_store.read(key)
     assert isinstance(document, dict)
     return document
 
@@ -144,7 +144,7 @@ def test_the_crowd_flag_round_trips_through_the_encoder_and_the_decoder() -> (
 def test_the_payload_route_keeps_the_crowd_flag_and_shares_the_decoders_checks() -> (
     None
 ):
-    from tcip_annotation.json_io import annotation_from_payload
+    from traitform_annotation.json_io import annotation_from_payload
 
     kept = annotation_from_payload(
         {
@@ -221,7 +221,7 @@ def test_provenance_is_the_stored_records_or_the_actors_never_the_payloads() -> 
     stored annotation keeps that record's provenance, and the new one takes the actor and the
     save's time, with no acceptance.
     """
-    from tcip_annotation.json_io import annotation_from_payload, stamped
+    from traitform_annotation.json_io import annotation_from_payload, stamped
 
     stored = Annotation(
         subject="bur",
@@ -286,7 +286,7 @@ def test_a_payload_polygon_that_is_no_shape_refuses_rather_than_reading_as_absen
     geometry: dict[str, list],
 ) -> None:
     """A payload polygon that is empty, too short or malformed refuses."""
-    from tcip_annotation.json_io import annotation_from_payload
+    from traitform_annotation.json_io import annotation_from_payload
 
     with pytest.raises(ValueError, match="polygon|segmentation|vertex"):
         annotation_from_payload({"subject": "bur", **geometry})
@@ -295,7 +295,7 @@ def test_a_payload_polygon_that_is_no_shape_refuses_rather_than_reading_as_absen
 def test_a_payload_polygon_translates_to_the_record_the_decoder_reads() -> (
     None
 ):
-    from tcip_annotation.json_io import annotation_from_payload
+    from traitform_annotation.json_io import annotation_from_payload
 
     pairs = annotation_from_payload(
         {"subject": "bur", "points": [[0, 0], [10, 0], [10, 10]]}
@@ -723,7 +723,7 @@ def test_the_writer_writes_an_empty_document_as_given(tmp_path: Path) -> None:
     store_labels(image, document_payload([], 640, 480))
 
     key = _key(tmp_path)
-    assert tcip_store.exists(
+    assert traitform_store.exists(
         key
     )  # present, and still unannotated until a person confirms it
     assert _records(_document(key)) == []
@@ -745,21 +745,21 @@ def test_the_writer_refuses_a_present_document_and_keeps_it(
             480,
         ),
     )
-    before = tcip_store.read_versioned(_key(tmp_path)).version
+    before = traitform_store.read_versioned(_key(tmp_path)).version
 
     with pytest.raises(
         ValueError, match=r"already holds label records for \['undated/a'\]"
     ):
         store_labels(image, document_payload([], 640, 480))
 
-    assert tcip_store.read_versioned(_key(tmp_path)).version == before
+    assert traitform_store.read_versioned(_key(tmp_path)).version == before
     assert [a.subject for a in _read(_key(tmp_path))] == ["bud"]
 
 
 def test_a_present_empty_document_and_a_missing_one_both_read_empty(
     tmp_path: Path,
 ) -> None:
-    from tcip_annotation.json_io import read_document_versioned
+    from traitform_annotation.json_io import read_document_versioned
     from tests._producer_fixtures import store_labels
 
     store_labels(
@@ -772,18 +772,18 @@ def test_a_present_empty_document_and_a_missing_one_both_read_empty(
     # Both read as empty and only one exists; neither records a person's confirmation.
     assert _read(present) == []
     assert read_document_versioned(missing)[0].annotations == []
-    assert tcip_store.exists(present)
-    assert not tcip_store.exists(missing)
+    assert traitform_store.exists(present)
+    assert not traitform_store.exists(missing)
 
 
 def test_an_absent_document_reads_empty_at_the_absent_version(
     tmp_path: Path,
 ) -> None:
-    from tcip_annotation.json_io import read_document_versioned
+    from traitform_annotation.json_io import read_document_versioned
 
     doc, version = read_document_versioned(_key(tmp_path, "never_written"))
     assert doc.annotations == [] and doc.marks == {}
-    assert version == tcip_store.Version.ABSENT
+    assert version == traitform_store.Version.ABSENT
 
 
 # -- robustness: a missing document reads empty; a present, unreadable one raises --------------
@@ -811,7 +811,7 @@ def test_a_record_that_is_not_an_object_raises(
 ) -> None:
     key = _key(tmp_path)
     # Damage: a record no writer stores, put behind the label key through the store.
-    tcip_store.replace(key, payload)
+    traitform_store.replace(key, payload)
 
     with pytest.raises(UnreadableLabelDocumentError):
         _read(key)
@@ -1143,18 +1143,18 @@ def test_absence_reads_as_no_document_and_a_stored_null_refuses(
     With no record stored, ``read_document_versioned`` answers no document at the absent
     version and ``read_label_document`` refuses; a stored ``null`` refuses as no label document.
     """
-    from tcip_annotation.json_io import NO_DOCUMENT, read_document_versioned
+    from traitform_annotation.json_io import NO_DOCUMENT, read_document_versioned
 
     key = _key(tmp_path)
     assert read_document_versioned(key) == (
         NO_DOCUMENT,
-        tcip_store.Version.ABSENT,
+        traitform_store.Version.ABSENT,
     )
     with pytest.raises(UnreadableLabelDocumentError, match="has no record"):
         read_label_document(key)
 
     # Damage: a stored null, which no writer stores, put behind the label key through the store.
-    tcip_store.replace(key, None)
+    traitform_store.replace(key, None)
 
     with pytest.raises(
         UnreadableLabelDocumentError,
@@ -1173,7 +1173,7 @@ def test_attribute_ids_distinguish_unassessed_from_undeclared() -> None:
     that column; a value the attribute does not declare refuses naming both; a record of another
     subject is no row at all; the encoder reads an id row back into values.
     """
-    from tcip_mcp.subject_registry import Attribute
+    from traitform_mcp.subject_registry import Attribute
 
     attributes = (
         Attribute("opening", "categorical", ("open", "closed")),
@@ -1213,8 +1213,8 @@ def test_whole_image_rating_never_becomes_a_target(tmp_path: Path) -> None:
     A geometry-less annotation under a scope declaring an attribute takes no box row and no
     attribute row.
     """
-    from tcip_mcp import subject_registry as cr
-    from tcip_mcp.pipelines.data.label_queries import json_det_targets
+    from traitform_mcp import subject_registry as cr
+    from traitform_mcp.pipelines.data.label_queries import json_det_targets
     from tests._producer_fixtures import registry_of, scope_over
 
     rating = _decoded(
@@ -1281,7 +1281,7 @@ def test_geometry_extent_ok_agrees_with_the_writer_on_a_collapsing_polygon() -> 
     None
 ):
     """``geometry_extent_ok`` refuses a polygon collapsing on the stored grid, admits a real one."""
-    from tcip_annotation.json_io import geometry_extent_ok
+    from traitform_annotation.json_io import geometry_extent_ok
 
     collapsing = Polygon([[(0.996, 0.996), (1.004, 0.996), (1.004, 1.004)]])
     assert geometry_extent_ok(collapsing) is False

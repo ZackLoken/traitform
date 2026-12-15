@@ -8,8 +8,8 @@ from typing import Any, Literal, cast
 
 from pydantic import BaseModel
 
-from tcip_mcp.subject_registry import SubjectRegistry, positive_state_problem
-from tcip_mcp.traits import (
+from traitform_mcp.subject_registry import SubjectRegistry, positive_state_problem
+from traitform_mcp.traits import (
     PHENOTYPE_NAMING_KINDS,
     STATE_CROSSING_DATES,
     VALUE_KEY_KINDS,

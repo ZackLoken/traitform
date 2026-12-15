@@ -275,10 +275,10 @@ class OrthomosaicGeoreference:
     def meters_per_native_unit(self) -> float:
         """Return the meters one unit of this raster's native CRS spans.
 
-        The span is :func:`~tcip_mcp.pipelines.pixel_size.meters_per_crs_unit`'s; refuses
+        The span is :func:`~traitform_mcp.pipelines.pixel_size.meters_per_crs_unit`'s; refuses
         (``ValueError``) naming why when its CRS states no such span.
         """
-        from tcip_mcp.pipelines.pixel_size import meters_per_crs_unit
+        from traitform_mcp.pipelines.pixel_size import meters_per_crs_unit
 
         factor, reason = meters_per_crs_unit(self.transform.epsg)
         if factor is None:
@@ -288,7 +288,7 @@ class OrthomosaicGeoreference:
         return factor
 
 
-from tcip_mcp.pipelines.postprocessing.plant_mapping import (  # noqa: E402
+from traitform_mcp.pipelines.postprocessing.plant_mapping import (  # noqa: E402
     GpsSource,
     PlantRecord,
     nearest_plant,
@@ -323,10 +323,10 @@ class DetectionAssignment:
 def detection_location(box: Sequence[float]) -> tuple[float, float]:
     """Return a detection's own location: the center of its corner box.
 
-    The center is :func:`~tcip_annotation.matching.box_centers`'s, in the pixel space the box is
+    The center is :func:`~traitform_annotation.matching.box_centers`'s, in the pixel space the box is
     stated in.
     """
-    from tcip_annotation.matching import box_centers
+    from traitform_annotation.matching import box_centers
 
     cx, cy = box_centers([box])[0].tolist()
     return cx, cy
@@ -368,7 +368,7 @@ def assign_detections_to_plants(
     Each box's :func:`detection_location` is resolved to (lat, lon) via
     ``georeference.pixel_to_wgs84``, then matched to the nearest plant in ``plants`` within
     ``nn_tolerance_m``, the resolved tolerance
-    (:func:`~tcip_mcp.pipelines.postprocessing.plant_mapping.resolve_nn_tolerance_m`); a
+    (:func:`~traitform_mcp.pipelines.postprocessing.plant_mapping.resolve_nn_tolerance_m`); a
     detection farther than it from every plant is unmapped.
     """
     out: list[DetectionAssignment] = []

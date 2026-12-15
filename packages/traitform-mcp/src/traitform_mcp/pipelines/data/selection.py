@@ -22,16 +22,16 @@ from pydantic import (
     TypeAdapter,
 )
 
-import tcip_store
-from tcip_annotation.text import Text
-from tcip_mcp.registry_paths import (
+import traitform_store
+from traitform_annotation.text import Text
+from traitform_mcp.registry_paths import (
     PathFields,
     recorded_paths,
     runtime_paths,
     within,
 )
-from tcip_mcp.subject_registry import Attribute, named
-from tcip_store import (
+from traitform_mcp.subject_registry import Attribute, named
+from traitform_store import (
     Key,
     ReadRefusedError,
     RefusedRead,
@@ -42,7 +42,7 @@ from tcip_store import (
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from tcip_mcp.traits import PositiveState
+    from traitform_mcp.traits import PositiveState
 
 Side = Literal["train", "val", "calibration", "holdout"]
 
@@ -125,7 +125,7 @@ class Sample:
     which side it landed on.
 
     ``member`` is the name a membership record names this sample by, as its admission resolved it
-    (:class:`~tcip_mcp.pipelines.data.label_queries.Admitted`). ``source`` is the image path, or
+    (:class:`~traitform_mcp.pipelines.data.label_queries.Admitted`). ``source`` is the image path, or
     the ``.bandgroup`` manifest path standing in for a grouped capture, or the raster path when
     the sample is a region of it. ``ground_truth`` is what answers for this sample: a per-image
     label document's key, or the path of a mask raster or a table. ``row_key`` names this
@@ -137,10 +137,10 @@ class Sample:
     :func:`ground_truth_digest` when it was read, and ``read`` what that one read answered: the
     decoded label document, or the table row's value; ``None`` for a mask and for a sample no
     admission of this act has read; ``stored`` is what the store answered for that read
-    (``tcip_store.Versioned``).
+    (``traitform_store.Versioned``).
     ``image`` is the logical image this act resolved ``source`` to (a
-    :class:`~tcip_mcp.pipelines.image_utils.BandGroupRef` for a grouped capture,
-    :func:`~tcip_mcp.pipelines.data.label_queries.resolved`). None of the three is ever recorded
+    :class:`~traitform_mcp.pipelines.image_utils.BandGroupRef` for a grouped capture,
+    :func:`~traitform_mcp.pipelines.data.label_queries.resolved`). None of the three is ever recorded
     or compared.
     """
 
@@ -187,7 +187,7 @@ class ClassScope:
 
     ``subject`` is the object class a document admission read completion and targets for, and
     ``attributes`` every attribute the registry declares for it, each an
-    :class:`~tcip_mcp.subject_registry.Attribute` whose value ids are positions in its declared
+    :class:`~traitform_mcp.subject_registry.Attribute` whose value ids are positions in its declared
     order: ``None`` until the registry is read, empty for a subject that declares none. A mask
     raster and a table row carry their own classes: the scope over them has every field
     ``None``. An empty subject is ``None``.
@@ -343,8 +343,8 @@ def source_digests(samples: Iterable[Sample]) -> dict[str, str]:
     """
     import hashlib
 
-    from tcip_mcp.pipelines.data.label_queries import resolved
-    from tcip_mcp.pipelines.image_utils import BandGroupRef
+    from traitform_mcp.pipelines.data.label_queries import resolved
+    from traitform_mcp.pipelines.image_utils import BandGroupRef
 
     by_source: dict[str, bytes] = {}
     out: dict[str, str] = {}
@@ -462,7 +462,7 @@ def ground_truth_record(ground_truth: Key | str) -> StoredLabelKey | str:
 
 def ground_truth_of(stored: StoredLabelKey | str) -> Key | str:
     """Read back a ground truth :func:`ground_truth_record` stored."""
-    from tcip_mcp.dataset_layout import label_key
+    from traitform_mcp.dataset_layout import label_key
 
     if isinstance(stored, str):
         return stored
@@ -499,18 +499,18 @@ def selection_place(selection_dir: str | Path) -> str:
 def as_selection(document: JsonValue, *, where: str) -> Selection:
     """Read a held document back as a :class:`Selection`, refusing anything a draw never writes.
 
-    Every refusal is ``tcip_store.ReadRefusedError`` naming the document at ``where``: the
+    Every refusal is ``traitform_store.ReadRefusedError`` naming the document at ``where``: the
     record's own issues (each field that does not decode, an empty ``samples`` list and a side
-    outside :data:`SIDES` among them), what :func:`~tcip_mcp.dataset_layout.source_root` refuses of
+    outside :data:`SIDES` among them), what :func:`~traitform_mcp.dataset_layout.source_root` refuses of
     its samples' sources, a partition whose sides cross (:func:`refuse_crossing_sides`), or a
     scope its samples' shape cannot be read under (:meth:`ClassScope.admitted_for`). A
-    :class:`~tcip_mcp.dataset_layout.NoOneRootError` alone is followed by the ``draw_splits`` step.
+    :class:`~traitform_mcp.dataset_layout.NoOneRootError` alone is followed by the ``draw_splits`` step.
     """
-    from tcip_mcp.dataset_layout import NoOneRootError, source_root
+    from traitform_mcp.dataset_layout import NoOneRootError, source_root
 
     place = selection_place(where)
-    selection = tcip_store.validated(_SELECTION, document, place)
-    with tcip_store.unreadable(place, ValueError):
+    selection = traitform_store.validated(_SELECTION, document, place)
+    with traitform_store.unreadable(place, ValueError):
         try:
             source_root(
                 (s.source for s in selection.samples), what="its samples"
@@ -554,7 +554,7 @@ def write_selection(
     )
     out_dir = Path(selection_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    tcip_store.replace(
+    traitform_store.replace(
         selection_key(out_dir), stored_selection_document(selection, project)
     )
     return selection
@@ -565,7 +565,7 @@ def read_selection(
 ) -> Selection:
     """Read the selection of ``project`` recorded under ``selection_dir``.
 
-    Refuses with ``tcip_store.ReadRefusedError`` naming ``selection_dir`` when nothing is
+    Refuses with ``traitform_store.ReadRefusedError`` naming ``selection_dir`` when nothing is
     recorded there, when the record will not decode, or when it fails any of
     :func:`as_selection`'s checks.
     """
@@ -604,25 +604,25 @@ def _read_selection_document(
     selection_dir: str | Path, project: str | Path
 ) -> JsonValue:
     place = selection_place(selection_dir)
-    document = tcip_store.read_raw(
-        tcip_store.read, selection_key(selection_dir), place, default=None
+    document = traitform_store.read_raw(
+        traitform_store.read, selection_key(selection_dir), place, default=None
     )
     if document is None:
         return None
-    with tcip_store.unreadable(place, ValueError):
+    with traitform_store.unreadable(place, ValueError):
         return runtime_paths(document, SELECTION_PATHS, project)
 
 
 def ground_truth_digest(ground_truth: Key | str) -> str:
     """Return the sha256 of one ground truth's stored bytes, the store's version token.
 
-    The token is a label document record's (:func:`tcip_store.read_versioned`) or a file's
-    (:func:`tcip_store.read_blob_versioned`). One that is absent raises
-    ``tcip_store.NotFoundError`` naming it.
+    The token is a label document record's (:func:`traitform_store.read_versioned`) or a file's
+    (:func:`traitform_store.read_blob_versioned`). One that is absent raises
+    ``traitform_store.NotFoundError`` naming it.
     """
     if isinstance(ground_truth, Key):
-        return tcip_store.read_versioned(ground_truth).version.token
-    return tcip_store.read_blob_versioned(Path(ground_truth)).version.token
+        return traitform_store.read_versioned(ground_truth).version.token
+    return traitform_store.read_blob_versioned(Path(ground_truth)).version.token
 
 
 def moved_ground_truth(recorded: Mapping[Key | str, str]) -> list[Key | str]:
@@ -635,7 +635,7 @@ def moved_ground_truth(recorded: Mapping[Key | str, str]) -> list[Key | str]:
     def moved(ground_truth: Key | str, digest: str) -> bool:
         try:
             return ground_truth_digest(ground_truth) != digest
-        except tcip_store.NotFoundError:
+        except traitform_store.NotFoundError:
             return True
 
     return [gt for gt, digest in recorded.items() if moved(gt, digest)]

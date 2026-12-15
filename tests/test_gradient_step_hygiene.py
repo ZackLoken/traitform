@@ -15,20 +15,20 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
     from pathlib import Path
 
-    from tcip_mcp.pipelines.model_build import SourceLayout
-    from tcip_mcp.pipelines.schemas import (
+    from traitform_mcp.pipelines.model_build import SourceLayout
+    from traitform_mcp.pipelines.schemas import (
         ModelSourceSchema,
         OptimizerSpec,
         TrainGeometry,
     )
-    from tcip_mcp.pipelines.training.run_registry import TrainRun
-    from tcip_mcp.subject_registry import Attribute
+    from traitform_mcp.pipelines.training.run_registry import TrainRun
+    from traitform_mcp.subject_registry import Attribute
 
 pytest.importorskip("torch")
 import torch  # noqa: E402
 
-from tcip_mcp.pipelines.training import generic_trainer as gt
-from tcip_mcp.pipelines.training.generic_trainer import train
+from traitform_mcp.pipelines.training import generic_trainer as gt
+from traitform_mcp.pipelines.training.generic_trainer import train
 from tests._training_values import adamw_optimizer
 from tests.tiny_trainer_fixtures import (
     build_data_scaled_gradient_model,

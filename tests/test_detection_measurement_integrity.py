@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, NoReturn
 
 import pytest
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from tests._producer_fixtures import checkpoint_admission
 
 if TYPE_CHECKING:
@@ -21,26 +21,26 @@ if TYPE_CHECKING:
     from torch import Tensor, nn
     from torch.utils.data import DataLoader, Dataset
 
-    from tcip_annotation.state import Annotation
-    from tcip_mcp.model_registry import VerifiedCheckpoint
-    from tcip_mcp.pipelines.data.selection import ClassScope, Sample
-    from tcip_mcp.pipelines.execution import Pass
-    from tcip_mcp.pipelines.inference.passes import DetectionPass, HeadPass
-    from tcip_mcp.pipelines.model_build import SourceLayout
-    from tcip_mcp.pipelines.schemas import (
+    from traitform_annotation.state import Annotation
+    from traitform_mcp.model_registry import VerifiedCheckpoint
+    from traitform_mcp.pipelines.data.selection import ClassScope, Sample
+    from traitform_mcp.pipelines.execution import Pass
+    from traitform_mcp.pipelines.inference.passes import DetectionPass, HeadPass
+    from traitform_mcp.pipelines.model_build import SourceLayout
+    from traitform_mcp.pipelines.schemas import (
         ModelSourceSchema,
         TilingSpec,
         TrainGeometry,
     )
-    from tcip_mcp.pipelines.training.evaluation import EvaluationRecord
-    from tcip_mcp.traits import TraitEntry
+    from traitform_mcp.pipelines.training.evaluation import EvaluationRecord
+    from traitform_mcp.traits import TraitEntry
 
 torch = pytest.importorskip("torch")
 
-from tcip_mcp.pipelines.execution import Stated  # noqa: E402
-from tcip_mcp.pipelines.model_build import CONFIG_KEY  # noqa: E402
-from tcip_mcp.pipelines.schemas import ScoreWeights  # noqa: E402
-from tcip_mcp.pipelines.training.evaluation import evaluate  # noqa: E402
+from traitform_mcp.pipelines.execution import Stated  # noqa: E402
+from traitform_mcp.pipelines.model_build import CONFIG_KEY  # noqa: E402
+from traitform_mcp.pipelines.schemas import ScoreWeights  # noqa: E402
+from traitform_mcp.pipelines.training.evaluation import evaluate  # noqa: E402
 from tests._chain_fixtures import detected  # noqa: E402
 from tests._mapping_fixtures import COUNT_CROP  # noqa: E402
 from tests._predictor_fixtures import StubPredictor, install  # noqa: E402
@@ -185,7 +185,7 @@ def test_all_negative_only_loader_is_not_skipped() -> None:
 
 def _capture_run_test_evaluation(monkeypatch: pytest.MonkeyPatch) -> dict:
     """Patch run_test_evaluation to record the built dataset and tiling, returning a stub result."""
-    import tcip_mcp.pipelines.training.eval_runners as runners
+    import traitform_mcp.pipelines.training.eval_runners as runners
 
     captured: dict = {}
 
@@ -205,8 +205,8 @@ def _capture_run_test_evaluation(monkeypatch: pytest.MonkeyPatch) -> dict:
 def test_run_id_reuses_training_tiling(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from tcip_mcp.pipelines.data.datasets import TiledDetectionDataset
-    from tcip_mcp.tools.training_tools import evaluate_model
+    from traitform_mcp.pipelines.data.datasets import TiledDetectionDataset
+    from traitform_mcp.tools.training_tools import evaluate_model
     from tests._verified_checkpoint_fixtures import finished_run
 
     images_dir = seed_bud_images(image_dir(tmp_path, UNDATED_BUCKET))
@@ -230,7 +230,7 @@ def test_run_id_reuses_training_tiling(
     assert (
         captured["ds"].num_samples > 3
     )  # more tiles than the 3 source images
-    from tcip_mcp.experiments import run_resolution
+    from traitform_mcp.experiments import run_resolution
 
     assert (
         captured["tiling"]
@@ -247,7 +247,7 @@ def test_evaluating_a_run_leaves_its_directory_byte_identical(
     The run's files before and after are the same names holding the same bytes, the project's
     audit log gains no row, and the result carries no error.
     """
-    from tcip_mcp.tools.training_tools import evaluate_model
+    from traitform_mcp.tools.training_tools import evaluate_model
     from tests._audit_fixtures import audit_rows
     from tests._verified_checkpoint_fixtures import finished_run
 
@@ -279,11 +279,11 @@ def test_evaluating_a_run_leaves_its_directory_byte_identical(
 def test_explicit_checkpoint_stays_untiled(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from tcip_mcp.pipelines.data.datasets import (
+    from traitform_mcp.pipelines.data.datasets import (
         DetectionDataset,
         TiledDetectionDataset,
     )
-    from tcip_mcp.tools.training_tools import evaluate_model
+    from traitform_mcp.tools.training_tools import evaluate_model
     from tests._verified_checkpoint_fixtures import registered_checkpoint
 
     images_dir = seed_bud_images(image_dir(tmp_path, UNDATED_BUCKET))
@@ -310,7 +310,7 @@ def test_evaluate_model_reads_its_loader_at_the_checkpoints_own_width(
     Over three-band sources, a checkpoint recording one band builds a one-band loader, and a
     checkpoint recording no band count is refused as having none.
     """
-    from tcip_mcp.tools.training_tools import evaluate_model
+    from traitform_mcp.tools.training_tools import evaluate_model
     from tests._chain_fixtures import BUILT_DETECTOR
     from tests._verified_checkpoint_fixtures import registered_checkpoint
 
@@ -334,7 +334,7 @@ def test_evaluate_model_reads_its_loader_at_the_checkpoints_own_width(
     )
     assert captured["ds"].expected_channels == 1
 
-    from tcip_mcp.tools.model_tools import register_model
+    from traitform_mcp.tools.model_tools import register_model
 
     # A checkpoint whose own data section records no band count, written past the producer.
     payload = torch.load(ckpt, map_location="cpu", weights_only=False)
@@ -372,14 +372,14 @@ def _detections_as_ground_truth(
     removed, and only boxes wider and taller than 1 px are written. Returns the written boxes'
     scores.
     """
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp.pipelines.image_utils import load_image, pil_to_tensor
-    from tcip_mcp.pipelines.model_build import (
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.pipelines.image_utils import load_image, pil_to_tensor
+    from traitform_mcp.pipelines.model_build import (
         STATE_DICT_KEY,
         build_from_model_source,
         recorded_model_dims,
     )
-    from tcip_mcp.pipelines.operating_point import set_detector_operating_point
+    from traitform_mcp.pipelines.operating_point import set_detector_operating_point
 
     model = build_from_model_source(
         checkpoint.spec.model_source,
@@ -434,13 +434,13 @@ def test_the_scored_model_is_the_one_the_door_already_built(
 
     from pydantic import TypeAdapter
 
-    import tcip_mcp.pipelines.inference.generic_predictor as generic_predictor
-    import tcip_mcp.pipelines.model_build as model_build
-    import tcip_mcp.pipelines.training.eval_runners as runners
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.pipelines.execution import Execution
-    from tcip_mcp.pipelines.model_build import STATE_DICT_KEY
-    from tcip_mcp.tools.training_tools import evaluate_model
+    import traitform_mcp.pipelines.inference.generic_predictor as generic_predictor
+    import traitform_mcp.pipelines.model_build as model_build
+    import traitform_mcp.pipelines.training.eval_runners as runners
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.execution import Execution
+    from traitform_mcp.pipelines.model_build import STATE_DICT_KEY
+    from traitform_mcp.tools.training_tools import evaluate_model
     from tests._verified_checkpoint_fixtures import registered_checkpoint
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
@@ -559,11 +559,11 @@ def test_the_three_evaluation_loaders_over_one_truth_and_one_predictor_agree(
     are compared with each other. The predictor reads one band of three-band sources, and every
     door's builds carry one band.
     """
-    import tcip_mcp.pipelines.data.datasets as datasets
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp.pipelines.schemas import run_tiling
-    from tcip_mcp.tools.data_tools import draw_splits
-    from tcip_mcp.tools.training_tools import evaluate_model
+    import traitform_mcp.pipelines.data.datasets as datasets
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.pipelines.schemas import run_tiling
+    from traitform_mcp.tools.data_tools import draw_splits
+    from traitform_mcp.tools.training_tools import evaluate_model
     from tests._chain_fixtures import (
         BUILT_DETECTOR,
         assess,
@@ -677,9 +677,9 @@ def test_the_three_evaluation_loaders_over_one_truth_and_one_predictor_agree(
 def test_explicit_tiling_override_on_checkpoint(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from tcip_mcp.pipelines.data.datasets import TiledDetectionDataset
-    from tcip_mcp.pipelines.schemas import TilingSpec
-    from tcip_mcp.tools.training_tools import evaluate_model
+    from traitform_mcp.pipelines.data.datasets import TiledDetectionDataset
+    from traitform_mcp.pipelines.schemas import TilingSpec
+    from traitform_mcp.tools.training_tools import evaluate_model
     from tests._verified_checkpoint_fixtures import registered_checkpoint
 
     images_dir = seed_bud_images(image_dir(tmp_path, UNDATED_BUCKET))
@@ -730,7 +730,7 @@ def _full_frame(
     The frame is labeled with ``annotations``, and the pass is stated at the sample detector
     values, ``stated`` overriding any of them.
     """
-    from tcip_mcp.pipelines.training.eval_runners import (
+    from traitform_mcp.pipelines.training.eval_runners import (
         run_full_frame_evaluation,
     )
     from tests._verified_checkpoint_fixtures import SAMPLE_DETECTOR_PASS
@@ -752,7 +752,7 @@ def _full_frame(
 def test_full_frame_counts_straddling_object_once(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from tcip_annotation.state import Annotation, BBox
+    from traitform_annotation.state import Annotation, BBox
 
     # An object straddling the x=64 tile seam; this stub carries no persisted geometry, so the
     # caller states it.
@@ -778,7 +778,7 @@ def test_full_frame_scores_a_detection_in_a_crowd_region_as_neither(
     With one object and one crowd region labeled and a detection on each, the gate counts one
     true positive, no false positive and no miss.
     """
-    from tcip_annotation.state import Annotation, BBox
+    from traitform_annotation.state import Annotation, BBox
 
     r = _full_frame(
         tmp_path,
@@ -805,8 +805,8 @@ def test_full_frame_reads_each_ground_truth_box_on_the_stored_grid(
     A box labeled and detected at (10.1, 10.1, 40.3, 30.3) enters the scored record, as ground
     truth and as detection, as the xywh box [10.1, 10.1, 30.2, 20.2].
     """
-    import tcip_mcp.pipelines.training.evaluation as evaluation
-    from tcip_annotation.state import Annotation, BBox
+    import traitform_mcp.pipelines.training.evaluation as evaluation
+    from traitform_annotation.state import Annotation, BBox
 
     scored: list = []
     real_record = evaluation.result_record
@@ -903,7 +903,7 @@ def test_a_tiled_pass_with_no_basis_for_its_edge_refuses_naming_it(
     A checkpoint with no persisted training tile geometry has no basis to tile at: a tiled pass
     with no stated edge refuses, naming ``tile_size``.
     """
-    from tcip_mcp.pipelines.execution import ExecutionRefusedError
+    from traitform_mcp.pipelines.execution import ExecutionRefusedError
 
     with pytest.raises(ExecutionRefusedError, match="tile_size"):
         _pass_over(tmp_path, monkeypatch, _geometry_stub(), tile=True)
@@ -929,7 +929,7 @@ def test_a_stated_edge_agreeing_with_the_checkpoint_is_recorded_as_stated(
 def test_a_stated_edge_contradicting_the_checkpoint_refuses_naming_both(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from tcip_mcp.pipelines.execution import ExecutionRefusedError
+    from traitform_mcp.pipelines.execution import ExecutionRefusedError
 
     with pytest.raises(ExecutionRefusedError) as exc_info:
         _pass_over(
@@ -954,12 +954,12 @@ def test_the_evaluation_derives_an_unrecorded_tile_geometry_from_its_ground_trut
     100 px edge and its overlap, each under its derivation; a stated 64 px edge is recorded
     ``explicit`` beside the overlap derived for it.
     """
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp.pipelines.derivations import (
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.pipelines.derivations import (
         TILE_EDGE_DERIVATION,
         TILE_OVERLAP_DERIVATION,
     )
-    from tcip_mcp.pipelines.slicing import overlap_ratio
+    from traitform_mcp.pipelines.slicing import overlap_ratio
 
     one_object = [Annotation(subject="bud", geometry=BBox(10, 10, 30, 30))]
     derived = _full_frame(tmp_path, monkeypatch, _sliced_stub([]), one_object)[
@@ -996,7 +996,7 @@ def test_the_evaluation_derives_tile_geometry_from_the_checkpoint(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The evaluation's pass takes the checkpoint's persisted 224 px tile and 0.1 overlap."""
-    from tcip_annotation.state import Annotation, BBox
+    from traitform_annotation.state import Annotation, BBox
 
     stub = _sliced_stub([], train_tile_size=224, train_overlap=0.1)
 
@@ -1031,10 +1031,10 @@ def test_launch_training_persists_effective_tile_geometry(
     monkeypatch.chdir(tmp_path)
     import os
 
-    import tcip_mcp.pipelines.training.generic_trainer as gt
-    from tcip_mcp.experiments import run_resolution
-    from tcip_mcp.pipelines.slicing import overlap_ratio
-    from tcip_mcp.tools import training_tools
+    import traitform_mcp.pipelines.training.generic_trainer as gt
+    from traitform_mcp.experiments import run_resolution
+    from traitform_mcp.pipelines.slicing import overlap_ratio
+    from traitform_mcp.tools import training_tools
     from tests._chain_fixtures import BLOB_BUILDER
     from tests._producer_fixtures import (
         no_tensorboard,

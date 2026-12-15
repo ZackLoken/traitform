@@ -12,7 +12,7 @@ import threading
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from tcip_web import terminal as pty_host
+from traitform_web import terminal as pty_host
 
 if TYPE_CHECKING:
     import pytest

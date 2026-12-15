@@ -1901,8 +1901,8 @@ export function AnnotateTab() {
           predictionsAvailable={!!bucket}
           focused={null}
         />
-        <div className="flex-1 flex items-center justify-center bg-tcip-canvas px-4">
-          <p className="text-tcip-muted">No image. Choose a date with images.</p>
+        <div className="flex-1 flex items-center justify-center bg-traitform-canvas px-4">
+          <p className="text-traitform-muted">No image. Choose a date with images.</p>
         </div>
       </div>
     );
@@ -2071,7 +2071,7 @@ export function AnnotateTab() {
           </CanvasStage>
 
           {/* Below the toolbar's menus, which drop over the canvas. */}
-          <div className="absolute top-12 left-3 right-3 z-10 flex flex-col gap-1 rounded-md border border-tcip-border bg-tcip-panel/95 px-3 py-1.5 empty:hidden">
+          <div className="absolute top-12 left-3 right-3 z-10 flex flex-col gap-1 rounded-md border border-traitform-border bg-traitform-panel/95 px-3 py-1.5 empty:hidden">
             <NotificationItem
               placement="in place"
               entryKey={refusedRegistryKey("new subject", dataset?.dataset_root ?? "")}
@@ -2095,7 +2095,7 @@ export function AnnotateTab() {
             onClick={fit}
             disabled={!viewIsRegion}
             title="Fit the whole image"
-            className="absolute top-3 left-3 z-20 rounded-full border border-tcip-border bg-tcip-panel/90 px-2.5 py-1 text-tcip-muted backdrop-blur-sm hover:border-tcip-border-hover hover:text-tcip-fg disabled:opacity-40 disabled:hover:border-tcip-border disabled:hover:text-tcip-muted"
+            className="absolute top-3 left-3 z-20 rounded-full border border-traitform-border bg-traitform-panel/90 px-2.5 py-1 text-traitform-muted backdrop-blur-sm hover:border-traitform-border-hover hover:text-traitform-fg disabled:opacity-40 disabled:hover:border-traitform-border disabled:hover:text-traitform-muted"
           >
             Fit
           </button>

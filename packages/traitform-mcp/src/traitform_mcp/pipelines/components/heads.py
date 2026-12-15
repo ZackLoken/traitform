@@ -8,7 +8,7 @@ import torch
 import torch.nn as nn
 from torch.nn import functional
 
-from tcip_mcp.pipelines.eval_output import (
+from traitform_mcp.pipelines.eval_output import (
     CONFIDENCES,
     PREDICTION_KEY,
     PROBABILITIES,
@@ -78,7 +78,7 @@ class ClassificationHead(BaseHead):
         # class-weight buffer follows the model to device. None uses cross_entropy.
         self._loss = None
         if loss is not None:
-            from tcip_mcp.pipelines.components.losses import build_loss
+            from traitform_mcp.pipelines.components.losses import build_loss
 
             weight = (
                 torch.tensor(class_weights, dtype=torch.float32)
@@ -135,7 +135,7 @@ class OrdinalHead(BaseHead):
     """Ordinal classification via CORN (conditional ordinal regression).
 
     K-1 binary classifiers, classifier k predicting P(Y > k | Y > k-1), trained by
-    :func:`~tcip_mcp.pipelines.components.losses.corn_loss`.
+    :func:`~traitform_mcp.pipelines.components.losses.corn_loss`.
     """
 
     task_type = "ordinal"
@@ -167,7 +167,7 @@ class OrdinalHead(BaseHead):
         targets: dict[str, torch.Tensor],
     ) -> dict[str, torch.Tensor]:
         """Return ``{"ordinal_loss"}``, the CORN loss of the logits against the target ranks."""
-        from tcip_mcp.pipelines.components.losses import corn_loss
+        from traitform_mcp.pipelines.components.losses import corn_loss
 
         return {
             "ordinal_loss": corn_loss(
@@ -236,7 +236,7 @@ class RegressionHead(BaseHead):
         # None uses smooth_l1.
         self._loss = None
         if loss is not None:
-            from tcip_mcp.pipelines.components.losses import build_loss
+            from traitform_mcp.pipelines.components.losses import build_loss
 
             self._loss = build_loss(loss)
 
@@ -344,7 +344,7 @@ class SemanticSegHead(BaseHead):
                 mode="bilinear",
                 align_corners=False,
             )
-        from tcip_mcp.pipelines.components.losses import dice_loss
+        from traitform_mcp.pipelines.components.losses import dice_loss
 
         ce = functional.cross_entropy(
             logits, mask.long(), weight=self.ce_weight

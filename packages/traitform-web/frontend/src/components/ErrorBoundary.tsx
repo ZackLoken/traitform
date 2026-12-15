@@ -36,12 +36,12 @@ export class ErrorBoundary extends Component<Props, State> {
   render(): ReactNode {
     if (this.state.error) {
       return (
-        <div className="flex-1 flex items-center justify-center bg-tcip-canvas p-6">
-          <div className="max-w-lg rounded-lg border border-tcip-fp/40 bg-tcip-panel px-5 py-4">
-            <p className="text-sm font-semibold tcip-problem">Something went wrong in this view</p>
-            <p className="mt-1 text-xs text-tcip-muted break-words">{this.state.error.message}</p>
+        <div className="flex-1 flex items-center justify-center bg-traitform-canvas p-6">
+          <div className="max-w-lg rounded-lg border border-traitform-fp/40 bg-traitform-panel px-5 py-4">
+            <p className="text-sm font-semibold traitform-problem">Something went wrong in this view</p>
+            <p className="mt-1 text-xs text-traitform-muted break-words">{this.state.error.message}</p>
             <button
-              className="tcip-btn mt-3 text-[13px]"
+              className="traitform-btn mt-3 text-[13px]"
               onClick={() => this.setState({ error: null })}
             >
               Try again

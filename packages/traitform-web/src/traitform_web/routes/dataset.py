@@ -1,7 +1,7 @@
 """Dataset routes: what a dataset root holds, its identity, the selection and the image position.
 
-A dataset root holds its dates and subjects, through :mod:`tcip_mcp.dataset_layout`, and its
-published buckets, through :mod:`tcip_mcp.buckets`; its identity is read there and registered
+A dataset root holds its dates and subjects, through :mod:`traitform_mcp.dataset_layout`, and its
+published buckets, through :mod:`traitform_mcp.buckets`; its identity is read there and registered
 through ``register_dataset``; the selection is ``GuiState.dataset``, and the position is the
 current image's within it.
 """
@@ -15,9 +15,9 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from tcip_annotation.text import Crop
-from tcip_mcp.buckets import buckets_by_date
-from tcip_mcp.dataset_layout import (
+from traitform_annotation.text import Crop
+from traitform_mcp.buckets import buckets_by_date
+from traitform_mcp.dataset_layout import (
     DatasetRecord,
     capture_date,
     capture_subjects,
@@ -25,20 +25,20 @@ from tcip_mcp.dataset_layout import (
     list_subjects,
     read_dataset_identity,
 )
-from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+from traitform_mcp.pipelines.postprocessing.plant_mapping import (
     DatasetMappings,
     mappings_over_dataset,
 )
-from tcip_mcp.traits import registered_crops
-from tcip_mcp.web_client import (
+from traitform_mcp.traits import registered_crops
+from traitform_mcp.web_client import (
     CaptureChoice,
     DatasetChoice,
     DatasetSelection,
     GuiState,
     selection_for,
 )
-from tcip_web.paths import allowed_path
-from tcip_web.state import selected, store
+from traitform_web.paths import allowed_path
+from traitform_web.state import selected, store
 
 router = APIRouter(prefix="/api/dataset", tags=["dataset"])
 
@@ -51,7 +51,7 @@ _selected_this_session = False
 class Capture(BaseModel):
     """One capture of a dataset root: its name and the calendar date it is.
 
-    ``date`` is :func:`~tcip_mcp.dataset_layout.capture_date`'s, ``None`` for a capture no date
+    ``date`` is :func:`~traitform_mcp.dataset_layout.capture_date`'s, ``None`` for a capture no date
     names (the undated bucket among them).
     """
 
@@ -62,7 +62,7 @@ class Capture(BaseModel):
 class TreeContents(BaseModel):
     """A dataset root's captures, subjects, subjects per capture and buckets per capture.
 
-    ``captures`` are :func:`~tcip_mcp.dataset_layout.list_dates`', in its order.
+    ``captures`` are :func:`~traitform_mcp.dataset_layout.list_dates`', in its order.
     """
 
     captures: list[Capture]
@@ -95,7 +95,7 @@ def _subjects_by_date(
 ) -> tuple[dict[str, list[str]], str | None]:
     """Return each date's labeled subjects and the first label problem encountered.
 
-    The subjects are :func:`~tcip_mcp.dataset_layout.capture_subjects` per date; the problem is
+    The subjects are :func:`~traitform_mcp.dataset_layout.capture_subjects` per date; the problem is
     the first label problem encountered (:func:`_label_problem`), in date order.
     """
     by_date: dict[str, list[str]] = {}
@@ -157,7 +157,7 @@ class RefusedIdentity(BaseModel):
 class RootIdentity(BaseModel):
     """What a dataset root's identity document reads as, beside every crop it may be registered at.
 
-    ``crops`` is :func:`~tcip_mcp.traits.registered_crops`, sorted.
+    ``crops`` is :func:`~traitform_mcp.traits.registered_crops`, sorted.
     """
 
     dataset_root: str
@@ -170,10 +170,10 @@ class RootIdentity(BaseModel):
 
 @router.get("/identity")
 def get_dataset_identity(dataset_root: str) -> RootIdentity:
-    """Return what :func:`~tcip_mcp.dataset_layout.read_dataset_identity` reads at a root.
+    """Return what :func:`~traitform_mcp.dataset_layout.read_dataset_identity` reads at a root.
 
     A registered root carries the open project's mappings built over it
-    (:func:`~tcip_mcp.pipelines.postprocessing.plant_mapping.mappings_over_dataset`); no project
+    (:func:`~traitform_mcp.pipelines.postprocessing.plant_mapping.mappings_over_dataset`); no project
     open answers 409.
     """
     root = allowed_path(dataset_root)
@@ -228,17 +228,17 @@ class RegisteredDataset(DatasetRecord):
 def register_dataset_route(payload: RegisterPayload) -> RegisteredDataset:
     """Register the dataset at ``dataset_root`` in the open project at ``crop``.
 
-    The registration is :func:`~tcip_mcp.tools.project_tools.register_dataset`'s, by the person
-    :func:`~tcip_mcp.identity.actor` makes of ``user``. A root whose identity reads at a crop
+    The registration is :func:`~traitform_mcp.tools.project_tools.register_dataset`'s, by the person
+    :func:`~traitform_mcp.identity.actor` makes of ``user``. A root whose identity reads at a crop
     other than ``crop`` refuses (409) naming it, writing nothing, unless ``confirmed_crop`` is
     that crop. The function's error, or a ``ValueError`` it raises, answers 400 with its
     sentence; a change committed whose audit line could not be written 409; no project open 409;
     a root outside the allowed roots 403; a blank crop 422.
     """
-    from tcip_mcp.audit import MutationCommittedWithoutAuditLineError
-    from tcip_mcp.identity import actor
-    from tcip_mcp.tools.project_tools import register_dataset
-    from tcip_web.routes.audit_gap import audit_gap_409
+    from traitform_mcp.audit import MutationCommittedWithoutAuditLineError
+    from traitform_mcp.identity import actor
+    from traitform_mcp.tools.project_tools import register_dataset
+    from traitform_web.routes.audit_gap import audit_gap_409
 
     person = actor(payload.user)
     root = allowed_path(payload.dataset_root)
@@ -295,8 +295,8 @@ async def select_dataset(req: CaptureChoice) -> SelectAnswer:
     Whether the (subject, date) has labels and the bucket a document for these images is
     advisory, never a refusal: a brand-new annotation on an unlabeled date starts empty.
     """
-    from tcip_mcp.buckets import read_bucket
-    from tcip_mcp.pipelines.image_utils import LogicalImageError
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.pipelines.image_utils import LogicalImageError
 
     project, held = store.held_state()
     root = allowed_path(req.dataset_root)
@@ -358,10 +358,10 @@ class NavRequest(BaseModel):
 async def set_current_image(req: NavRequest) -> None:
     """Persist the current image position into ``GuiState.dataset``.
 
-    The open project is read once (:meth:`~tcip_web.state.StateStore.held`) and the index
-    replaced in the selection :meth:`~tcip_web.state.StateStore.mutate` holds once it admits
+    The open project is read once (:meth:`~traitform_web.state.StateStore.held`) and the index
+    replaced in the selection :meth:`~traitform_web.state.StateStore.mutate` holds once it admits
     that project under the lock, so the project's refusal answers first; then no capture
-    selected (:func:`~tcip_web.state.selected`) or an index outside its images answers 400.
+    selected (:func:`~traitform_web.state.selected`) or an index outside its images answers 400.
     """
     index = req.current_image_index
 

@@ -15,13 +15,13 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-from tcip_store import is_bookkeeping
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_store import is_bookkeeping
 from tests import _trait_fixtures as fx, csv_rows
 from tests._mapping_fixtures import COUNT_CROP
 
 if TYPE_CHECKING:
-    from tcip_mcp.subject_registry import SubjectRegistry
+    from traitform_mcp.subject_registry import SubjectRegistry
 
 pytest.importorskip("torch")
 
@@ -42,7 +42,7 @@ def _recorded_meaning(tmp_path: Path) -> None:
 
 
 def _deliver(project: Path, root: Path, bucket: str, **overrides: str) -> dict:
-    from tcip_mcp.tools.inference_tools import deliver_per_image_counts
+    from traitform_mcp.tools.inference_tools import deliver_per_image_counts
 
     return deliver_per_image_counts(
         project,
@@ -136,7 +136,7 @@ def test_an_unknown_trait_answers_an_error_dict(tmp_path: Path) -> None:
 def test_an_assessed_bucket_delivers_validated_counts_naming_the_producer(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.delivery import read_delivery_events
+    from traitform_mcp.delivery import read_delivery_events
     from tests._chain_fixtures import run_the_chain
 
     chain = run_the_chain(tmp_path, experiment_id="exp-counts")
@@ -177,9 +177,9 @@ class _BlockTorch:
         return None
 
 sys.meta_path.insert(0, _BlockTorch())
-import tcip_store
-tcip_store.bind()
-import tcip_mcp.tools.inference_tools as itools
+import traitform_store
+traitform_store.bind()
+import traitform_mcp.tools.inference_tools as itools
 from pathlib import Path
 r = itools.deliver_per_image_counts(Path({str(tmp_path)!r}), {str(chain.root)!r},
                                     {chain.bucket!r}, {str(out_csv)!r}, trait={fx.COUNT_TRAIT!r},

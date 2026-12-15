@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from tcip_mcp.tools.orthomosaic_tools import deliver_orthomosaic_plant_counts
-from tcip_mcp.tools.phenology_tools import build_plant_mapping
+from traitform_mcp.tools.orthomosaic_tools import deliver_orthomosaic_plant_counts
+from traitform_mcp.tools.phenology_tools import build_plant_mapping
 
 
 def test_build_plant_mapping_refuses_plant_csv_paths_argument(

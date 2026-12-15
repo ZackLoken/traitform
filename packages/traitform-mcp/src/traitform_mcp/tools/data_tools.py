@@ -7,13 +7,13 @@ from typing import TYPE_CHECKING
 
 from pydantic import TypeAdapter
 
-from tcip_mcp.audit import audited
-from tcip_mcp.pipelines.schemas import DrawnSplit
-from tcip_mcp.registry_paths import located
-from tcip_mcp.server import tool
+from traitform_mcp.audit import audited
+from traitform_mcp.pipelines.schemas import DrawnSplit
+from traitform_mcp.registry_paths import located
+from traitform_mcp.server import tool
 
 if TYPE_CHECKING:
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import PlantRecord
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import PlantRecord
 
 
 @tool()
@@ -36,9 +36,9 @@ def freeze_selection(
     stems); the run's val side is empty; a member's ground truth has moved since the run (it now
     digests differently from the digest the record holds, or is absent); a member's ground truth
     will not read (the store's refusal); its train and val samples lie under no one dataset root
-    (:func:`~tcip_mcp.dataset_layout.source_root`'s refusal); a selection already exists at the
+    (:func:`~traitform_mcp.dataset_layout.source_root`'s refusal); a selection already exists at the
     output directory; the output directory's store will not read; or the selection its resolved
-    ``scope`` composes is one :func:`~tcip_mcp.pipelines.data.selection.write_selection`
+    ``scope`` composes is one :func:`~traitform_mcp.pipelines.data.selection.write_selection`
     refuses. The two ground-truth refusals name the one member the read stopped at, never every
     member affected. The selection's fingerprint is that root's.
 
@@ -52,21 +52,21 @@ def freeze_selection(
             train and val samples lie under.
 
     """
-    from tcip_annotation.json_io import UnreadableLabelDocumentError
-    from tcip_mcp.dataset_layout import source_root
-    from tcip_mcp.experiments import run_resolution
-    from tcip_mcp.pipelines.data.dataset_fingerprint import dataset_fingerprint
-    from tcip_mcp.pipelines.data.label_queries import (
+    from traitform_annotation.json_io import UnreadableLabelDocumentError
+    from traitform_mcp.dataset_layout import source_root
+    from traitform_mcp.experiments import run_resolution
+    from traitform_mcp.pipelines.data.dataset_fingerprint import dataset_fingerprint
+    from traitform_mcp.pipelines.data.label_queries import (
         GroundTruthChangedError,
         acquired,
     )
-    from tcip_mcp.pipelines.data.selection import (
+    from traitform_mcp.pipelines.data.selection import (
         Selection,
         read_selection,
         read_selection_checked,
         write_selection,
     )
-    from tcip_mcp.pipelines.data.split_construction import stated_shares
+    from traitform_mcp.pipelines.data.split_construction import stated_shares
 
     try:
         resolved = run_resolution(experiment_id, project=project)
@@ -166,16 +166,16 @@ def _scan_dataset(root: str) -> dict:
     """Take a dataset's census of images and label documents.
 
     The census holds ``images``, every logical image of every capture
-    (:func:`~tcip_mcp.pipelines.image_utils.scan_captures`, each listed through
-    :func:`~tcip_mcp.pipelines.image_utils.list_logical_images`, a grouped capture once as its
+    (:func:`~traitform_mcp.pipelines.image_utils.scan_captures`, each listed through
+    :func:`~traitform_mcp.pipelines.image_utils.list_logical_images`, a grouped capture once as its
     manifest) mapped to the key of its own label document
-    (:func:`~tcip_mcp.dataset_layout.label_key_of`); and ``labels``, the key of every label
+    (:func:`~traitform_mcp.dataset_layout.label_key_of`); and ``labels``, the key of every label
     document under the root. Reads no document. A stem collision within one capture raises
-    :class:`~tcip_mcp.pipelines.image_utils.AmbiguousImageStemError`.
+    :class:`~traitform_mcp.pipelines.image_utils.AmbiguousImageStemError`.
     """
-    import tcip_store
-    from tcip_mcp.dataset_layout import LABEL_DOCUMENTS, label_key_of
-    from tcip_mcp.pipelines.image_utils import (
+    import traitform_store
+    from traitform_mcp.dataset_layout import LABEL_DOCUMENTS, label_key_of
+    from traitform_mcp.pipelines.image_utils import (
         list_logical_images,
         scan_captures,
         source_path_of,
@@ -188,7 +188,7 @@ def _scan_dataset(root: str) -> dict:
     ]
     return {
         "images": {image: label_key_of(image) for image in images},
-        "labels": tcip_store.keys(LABEL_DOCUMENTS, str(Path(root))),
+        "labels": traitform_store.keys(LABEL_DOCUMENTS, str(Path(root))),
     }
 
 
@@ -198,15 +198,15 @@ def scan_dataset(project: Path, folder_path: str) -> dict:
 
     The image and label counts come from :func:`_scan_dataset`, beside how many images their own
     label document pairs with; the prediction count is the documents the published buckets'
-    records name (:func:`~tcip_mcp.buckets.buckets_under`).
+    records name (:func:`~traitform_mcp.buckets.buckets_under`).
 
     Args:
         folder_path: Path to the dataset root directory
-            (:func:`~tcip_mcp.registry_paths.located` against the project).
+            (:func:`~traitform_mcp.registry_paths.located` against the project).
 
     """
-    from tcip_mcp.buckets import buckets_under
-    from tcip_mcp.pipelines.image_utils import LogicalImageError
+    from traitform_mcp.buckets import buckets_under
+    from traitform_mcp.pipelines.image_utils import LogicalImageError
 
     root = located(folder_path, project)
     if not root.is_dir():
@@ -257,9 +257,9 @@ def draw_splits(
     of one source image are kept in the same split, and, when ``stratify_foreground`` is set,
     splits are balanced by annotation count. Groups whole source images.
 
-    The draw is :func:`~tcip_mcp.pipelines.data.split_construction.admitted_membership` over
+    The draw is :func:`~traitform_mcp.pipelines.data.split_construction.admitted_membership` over
     whichever ground truth the place it is pointed at holds, then
-    :func:`~tcip_mcp.pipelines.data.split_construction.draw_sides`.
+    :func:`~traitform_mcp.pipelines.data.split_construction.draw_sides`.
 
     Without ``ground_truth``, the ground truth is the dataset's label documents: for each capture
     the dataset holds label documents for, every image carrying an annotation of ``subject`` or a
@@ -276,7 +276,7 @@ def draw_splits(
     Balancing by foreground count applies to label documents only.
 
     ``train`` takes the remainder of the other sides' shares
-    (:func:`~tcip_mcp.pipelines.data.split_construction.check_shares`), each stated. The
+    (:func:`~traitform_mcp.pipelines.data.split_construction.check_shares`), each stated. The
     ``calibration`` and ``holdout`` sides are the reference an assessment fits an operating point
     on and checks it against, drawn as one share and cut between the two at the same seed; a side
     whose ratio is zero is not drawn, and shares leaving ``train`` nothing refuse. The draw's
@@ -313,7 +313,7 @@ def draw_splits(
             image; the images are the dataset's own ``images/`` tree either way.
 
     """
-    from tcip_store import ReadRefusedError, validated
+    from traitform_store import ReadRefusedError, validated
 
     try:
         draw = validated(
@@ -362,26 +362,26 @@ def draw_splits_at(
     if not Path(folder_path).is_dir():
         return {"error": f"Directory not found: {folder_path}"}
 
-    import tcip_store
-    from tcip_annotation.json_io import UnreadableLabelDocumentError
-    from tcip_mcp.assessment_evidence import REFERENCE_FLOOR
-    from tcip_mcp.dataset_layout import LABEL_DOCUMENTS, image_dir, list_dates
-    from tcip_mcp.pipelines.data.dataset_fingerprint import dataset_fingerprint
-    from tcip_mcp.pipelines.data.label_queries import ground_truth_bearing
-    from tcip_mcp.pipelines.data.selection import (
+    import traitform_store
+    from traitform_annotation.json_io import UnreadableLabelDocumentError
+    from traitform_mcp.assessment_evidence import REFERENCE_FLOOR
+    from traitform_mcp.dataset_layout import LABEL_DOCUMENTS, image_dir, list_dates
+    from traitform_mcp.pipelines.data.dataset_fingerprint import dataset_fingerprint
+    from traitform_mcp.pipelines.data.label_queries import ground_truth_bearing
+    from traitform_mcp.pipelines.data.selection import (
         REFERENCE_SIDES,
         SIDES,
         ClassScope,
         Selection,
         write_selection,
     )
-    from tcip_mcp.pipelines.data.split_construction import (
+    from traitform_mcp.pipelines.data.split_construction import (
         admitted_membership,
         draw_sides,
         stated_shares,
     )
-    from tcip_mcp.pipelines.data.splits import foreground_group_count
-    from tcip_mcp.pipelines.image_utils import LogicalImageError
+    from traitform_mcp.pipelines.data.splits import foreground_group_count
+    from traitform_mcp.pipelines.image_utils import LogicalImageError
 
     # Each place holding ground truth: (its name, images directory, ground truth).
     places: list[tuple[str, Path, str | None]]
@@ -399,7 +399,7 @@ def draw_splits_at(
         captures = sorted(
             {
                 key.parts[0]
-                for key in tcip_store.keys(LABEL_DOCUMENTS, folder_path)
+                for key in traitform_store.keys(LABEL_DOCUMENTS, folder_path)
             }
         )
         places = [(c, image_dir(folder_path, c), None) for c in captures]
@@ -473,7 +473,7 @@ def draw_splits_at(
     }
     if not output_path:
         return response
-    from tcip_mcp.audit import record_event_or_raise
+    from traitform_mcp.audit import record_event_or_raise
 
     try:
         write_selection(
@@ -553,10 +553,10 @@ def plant_aware_group_splits(
             the draw's statistics only.
 
     """
-    from tcip_mcp.dataset_layout import parse_image_path
-    from tcip_mcp.pipelines.data.splits import member_identity
-    from tcip_mcp.pipelines.image_utils import LogicalImageError
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import read_plant_csvs
+    from traitform_mcp.dataset_layout import parse_image_path
+    from traitform_mcp.pipelines.data.splits import member_identity
+    from traitform_mcp.pipelines.image_utils import LogicalImageError
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import read_plant_csvs
 
     root = located(folder_path, project)
     try:
@@ -613,15 +613,15 @@ def derive_plant_group_key_map(
     whose matched plant record has no ``plant_id``, naming the first twenty with their causes and
     counting the rest. Raises ``ValueError`` when ``plants`` is empty.
     """
-    from tcip_mcp.pipelines.postprocessing.orthomosaic_mapping import (
+    from traitform_mcp.pipelines.postprocessing.orthomosaic_mapping import (
         OrthomosaicGeoreference,
     )
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         assignment_is_attributed,
         nearest_plant,
         resolve_nn_tolerance_m,
     )
-    from tcip_mcp.pipelines.raster_source import SourceHeader
+    from traitform_mcp.pipelines.raster_source import SourceHeader
 
     if not plants:
         raise ValueError(

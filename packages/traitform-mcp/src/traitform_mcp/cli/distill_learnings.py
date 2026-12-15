@@ -2,8 +2,8 @@
 
 One project's, or every workspace project's, printed with their recurring themes.
 
-    tcip distill-learnings --project <project>
-    tcip distill-learnings --workspace
+    traitform distill-learnings --project <project>
+    traitform distill-learnings --workspace
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
-from tcip_mcp.tools.meta_tools import (
+from traitform_mcp.tools.meta_tools import (
     FrictionReport,
     MemoryEntry,
     Retrospective,
@@ -84,7 +84,7 @@ def build_workspace_worksheet(workspace: Path) -> str:
 
     Writes nothing.
     """
-    from tcip_mcp.workspace import project_dirs
+    from traitform_mcp.workspace import project_dirs
 
     lines: list[str] = [
         f"# Cross-project learning-review worksheet: {workspace}",
@@ -93,7 +93,7 @@ def build_workspace_worksheet(workspace: Path) -> str:
     projects = project_dirs(workspace)
     if not projects:
         lines.append(
-            "\nNo projects with a `.tcip/` directory found under this workspace."
+            "\nNo projects with a `.traitform/` directory found under this workspace."
         )
         return "\n".join(lines) + "\n"
 
@@ -226,7 +226,7 @@ def build_worksheet(project: Path) -> str:
 
     lines.append(
         "\n---\nNow (per the self-improvement skill) draft the concrete artifacts, a new/updated "
-        "`packages/tcip-mcp/src/tcip_mcp/knowledge/<name>.md`, a proposed diff of the "
+        "`packages/traitform-mcp/src/traitform_mcp/knowledge/<name>.md`, a proposed diff of the "
         "operating-contract document, or a tool proposal, for the owner to approve. This "
         "script gathers; the judgment is yours. Nothing here is applied."
     )
@@ -236,7 +236,7 @@ def build_worksheet(project: Path) -> str:
 def main(argv: list[str] | None = None, *, prog: str | None = None) -> int:
     """Print the worksheet for ``--project`` or, with ``--workspace``, across every project.
 
-    ``--workspace`` reads the workspace ``TCIP_WORKSPACE`` names. Returns 0.
+    ``--workspace`` reads the workspace ``TRAITFORM_WORKSPACE`` names. Returns 0.
     """
     ap = argparse.ArgumentParser(
         description="Gather learning-review material into one worksheet.",
@@ -251,20 +251,20 @@ def main(argv: list[str] | None = None, *, prog: str | None = None) -> int:
     scope.add_argument(
         "--workspace",
         action="store_true",
-        help="cross-project mode: gather across every project under the TCIP "
-        "workspace TCIP_WORKSPACE names",
+        help="cross-project mode: gather across every project under the Traitform "
+        "workspace TRAITFORM_WORKSPACE names",
     )
     args = ap.parse_args(argv)
 
     if args.workspace:
-        from tcip_mcp.workspace import workspace_from_environment
-        from tcip_store import bind
+        from traitform_mcp.workspace import workspace_from_environment
+        from traitform_store import bind
 
         bind()
         print(build_workspace_worksheet(workspace_from_environment()))
         return 0
 
-    from tcip_mcp.cli import bound_project
+    from traitform_mcp.cli import bound_project
 
     print(build_worksheet(bound_project(args.project)))
     return 0

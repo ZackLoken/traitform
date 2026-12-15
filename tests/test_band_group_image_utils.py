@@ -17,14 +17,14 @@ import numpy as np
 import pytest
 import tifffile
 
-from tcip_mcp.dataset_layout import image_dir, image_root
+from traitform_mcp.dataset_layout import image_dir, image_root
 from tests._producer_fixtures import GroupedDataset
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
 REAL_DJI_DIR = image_dir(
-    r"C:\Users\breeder\tcip-projects\currant_multispectral_valley-farm-2023",
+    r"C:\Users\breeder\traitform-projects\currant_multispectral_valley-farm-2023",
     "2023-05-23",
 )
 requires_real_dji_data = pytest.mark.skipif(
@@ -65,7 +65,7 @@ def loose_raster(grouped_dir: GroupedDataset) -> Path:
 def test_list_logical_images_folds_a_group_and_keeps_the_rest(
     grouped_dir: GroupedDataset, loose_raster: Path
 ) -> None:
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_mcp.pipelines.image_utils import (
         BandGroupRef,
         list_logical_images,
     )
@@ -82,7 +82,7 @@ def test_list_logical_images_folds_a_group_and_keeps_the_rest(
 def test_resolve_image_path_answers_what_the_listing_names(
     grouped_dir: GroupedDataset,
 ) -> None:
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_mcp.pipelines.image_utils import (
         list_logical_images,
         resolve_image_paths,
         source_path_of,
@@ -102,7 +102,7 @@ def test_resolve_image_path_refuses_a_band_member_naming_its_manifest(
     A band of a grouped capture is no logical image of its own: its path refuses naming the
     manifest that claims it, and the manifest's path admits the grouped capture.
     """
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_mcp.pipelines.image_utils import (
         BandGroupRef,
         ImageNotNamedError,
         resolve_image_path,
@@ -116,7 +116,7 @@ def test_resolve_image_path_refuses_a_band_member_naming_its_manifest(
 def test_resolve_image_path_unknown_path_raises_image_not_named(
     grouped_dir: GroupedDataset,
 ) -> None:
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_mcp.pipelines.image_utils import (
         ImageNotNamedError,
         resolve_image_path,
     )
@@ -128,7 +128,7 @@ def test_resolve_image_path_unknown_path_raises_image_not_named(
 def test_resolve_image_path_stale_group_raises_band_group_incomplete(
     grouped_dir: GroupedDataset,
 ) -> None:
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_mcp.pipelines.image_utils import (
         BandGroupIncompleteError,
         resolve_image_path,
     )
@@ -142,7 +142,7 @@ def test_list_logical_images_refuses_a_directory_whose_manifest_will_not_read(
     grouped_dir: GroupedDataset,
 ) -> None:
     """The enumerator refuses the whole directory, naming the manifest, and lists none of it."""
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_mcp.pipelines.image_utils import (
         UnreadableBandGroupError,
         list_logical_images,
     )
@@ -158,7 +158,7 @@ def test_list_logical_images_refuses_a_directory_whose_manifest_will_not_read(
 def test_list_logical_images_on_missing_dir_returns_empty(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.pipelines.image_utils import list_logical_images
+    from traitform_mcp.pipelines.image_utils import list_logical_images
 
     assert list_logical_images(tmp_path / "nope") == {}
 
@@ -171,7 +171,7 @@ def test_list_logical_images_refuses_a_stem_collision_between_a_group_and_a_stan
     A raw standalone file whose own stem collides with a manifest's canonical stem is refused
     loudly, not dropped silently behind the manifest entry.
     """
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_mcp.pipelines.image_utils import (
         AmbiguousImageStemError,
         list_logical_images,
     )
@@ -200,7 +200,7 @@ def test_list_logical_images_refuses_a_stem_collision_between_a_group_and_a_stan
 def test_bucket_logical_identities_over_the_grouped_fixture(
     grouped_dir: GroupedDataset, loose_raster: Path
 ) -> None:
-    from tcip_mcp.pipelines.image_utils import bucket_logical_identities
+    from traitform_mcp.pipelines.image_utils import bucket_logical_identities
 
     identities = bucket_logical_identities(grouped_dir.images_dir)
     assert identities == {
@@ -213,7 +213,7 @@ def test_bucket_logical_identities_over_the_grouped_fixture(
 def test_bucket_logical_identities_on_missing_dir_returns_empty(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.pipelines.image_utils import bucket_logical_identities
+    from traitform_mcp.pipelines.image_utils import bucket_logical_identities
 
     assert bucket_logical_identities(tmp_path / "nope") == {}
 
@@ -221,7 +221,7 @@ def test_bucket_logical_identities_on_missing_dir_returns_empty(
 def test_list_logical_images_refuses_two_raw_files_sharing_one_stem(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_mcp.pipelines.image_utils import (
         AmbiguousImageStemError,
         list_logical_images,
     )
@@ -240,7 +240,7 @@ def test_list_logical_images_refuses_two_raw_files_sharing_one_stem(
 def test_list_logical_images_refuses_a_case_variant_stem_pair(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_mcp.pipelines.image_utils import (
         AmbiguousImageStemError,
         list_logical_images,
     )
@@ -260,7 +260,7 @@ def test_resolving_a_raw_file_beside_a_same_stem_manifest_that_will_not_read_ref
     grouped_dir: GroupedDataset,
 ) -> None:
     """The resolver refuses ``cap.jpg`` beside ``cap.bandgroup`` once the manifest will not read."""
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_mcp.pipelines.image_utils import (
         UnreadableBandGroupError,
         resolve_image_path,
     )
@@ -285,14 +285,14 @@ def test_list_logical_images_does_not_raise_when_stems_are_all_distinct(
 
     A directory holding a band group, a plain image and a loose raster lists the three stems.
     """
-    from tcip_mcp.pipelines.image_utils import list_logical_images
+    from traitform_mcp.pipelines.image_utils import list_logical_images
 
     logical = list_logical_images(grouped_dir.images_dir)
     assert set(logical) == {"cap", "plain", "loose"}
 
 
 def test_image_exts_recognizes_npy_npz_and_bandgroup() -> None:
-    from tcip_mcp.pipelines.image_utils import IMAGE_EXTS
+    from traitform_mcp.pipelines.image_utils import IMAGE_EXTS
 
     for ext in (".npy", ".npz", ".bandgroup", ".jpg", ".png", ".tif", ".tiff"):
         assert ext in IMAGE_EXTS
@@ -301,7 +301,7 @@ def test_image_exts_recognizes_npy_npz_and_bandgroup() -> None:
 def test_stem_of_a_plain_path_and_a_band_group(
     grouped_dir: GroupedDataset,
 ) -> None:
-    from tcip_mcp.pipelines.image_utils import resolve_image_path, stem_of
+    from traitform_mcp.pipelines.image_utils import resolve_image_path, stem_of
 
     assert stem_of(str(grouped_dir.plain)) == "plain"
     assert stem_of(grouped_dir.plain) == "plain"
@@ -312,7 +312,7 @@ def test_logical_image_name_is_the_file_an_image_is_recorded_under(
     grouped_dir: GroupedDataset,
 ) -> None:
     """``logical_image_name`` is a plain image's own file name and a band group's manifest's."""
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_mcp.pipelines.image_utils import (
         logical_image_name,
         resolve_image_path,
     )
@@ -333,7 +333,7 @@ def test_probe_channels_of_a_plain_tif_does_not_decode_pixels(
     """
     import tifffile as _tifffile
 
-    from tcip_mcp.pipelines.derivations import probe_channels
+    from traitform_mcp.pipelines.derivations import probe_channels
 
     def no_decode(*a: object, **kw: object) -> NoReturn:
         raise AssertionError("a TIFF was decoded to answer its band count")
@@ -349,7 +349,7 @@ def test_probe_channels_of_a_plain_tif_does_not_decode_pixels(
 def test_the_frame_of_a_band_group_at_its_own_count(
     grouped_dir: GroupedDataset,
 ) -> None:
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_mcp.pipelines.image_utils import (
         image_dimensions,
         resolve_image_path,
     )
@@ -361,7 +361,7 @@ def test_the_frame_of_a_band_group_at_its_own_count(
 def test_load_image_stacks_siblings_in_declared_order(
     grouped_dir: GroupedDataset,
 ) -> None:
-    from tcip_mcp.pipelines.image_utils import load_image, resolve_image_path
+    from traitform_mcp.pipelines.image_utils import load_image, resolve_image_path
 
     ref = resolve_image_path(grouped_dir.manifest)
     arr = load_image(ref, 2)
@@ -374,7 +374,7 @@ def test_load_image_stacks_siblings_in_declared_order(
 def test_load_image_of_a_band_group_is_an_array(
     grouped_dir: GroupedDataset,
 ) -> None:
-    from tcip_mcp.pipelines.image_utils import load_image, resolve_image_path
+    from traitform_mcp.pipelines.image_utils import load_image, resolve_image_path
 
     ref = resolve_image_path(grouped_dir.manifest)
     arr = load_image(ref, 2)
@@ -390,9 +390,9 @@ def test_a_band_groups_header_and_reader_state_one_band_per_member(
     A group of single-band members is as many bands as it has members, and the reader its header
     opens serves exactly those bands, each member's own values.
     """
-    from tcip_mcp.pipelines.derivations import probe_channels
-    from tcip_mcp.pipelines.image_utils import resolve_image_path
-    from tcip_mcp.pipelines.raster_source import Rect, SourceHeader
+    from traitform_mcp.pipelines.derivations import probe_channels
+    from traitform_mcp.pipelines.image_utils import resolve_image_path
+    from traitform_mcp.pipelines.raster_source import Rect, SourceHeader
 
     ref = resolve_image_path(grouped_dir.manifest)
     header = SourceHeader(ref)
@@ -411,8 +411,8 @@ def test_a_band_group_of_channel_first_single_band_arrays_is_admitted_as_it_is_r
     A member stored as a ``(1, H, W)`` array is one band read the way it is opened, at one band:
     the header admits it and states the frame and count the reader serves.
     """
-    from tcip_mcp.pipelines.image_utils import resolve_image_path
-    from tcip_mcp.pipelines.raster_source import Rect, SourceHeader
+    from traitform_mcp.pipelines.image_utils import resolve_image_path
+    from traitform_mcp.pipelines.raster_source import Rect, SourceHeader
     from tests._producer_fixtures import write_band_group
 
     d = image_root(tmp_path)
@@ -444,8 +444,8 @@ def test_a_band_group_naming_a_four_dimensional_array_is_refused_at_its_header(
     An array of four dimensions is no image of one band: the header refuses it when asked for its
     band count and when opened, naming the member file and its shape.
     """
-    from tcip_mcp.pipelines.image_utils import resolve_image_path
-    from tcip_mcp.pipelines.raster_source import SourceHeader
+    from traitform_mcp.pipelines.image_utils import resolve_image_path
+    from traitform_mcp.pipelines.raster_source import SourceHeader
     from tests._producer_fixtures import write_band_group
 
     d = image_root(tmp_path)
@@ -476,8 +476,8 @@ def test_a_band_group_naming_a_multi_band_member_is_refused_at_its_header(
     """A band group naming a three-band member is refused by name at its header."""
     from PIL import Image
 
-    from tcip_mcp.pipelines.image_utils import resolve_image_path
-    from tcip_mcp.pipelines.raster_source import SourceHeader
+    from traitform_mcp.pipelines.image_utils import resolve_image_path
+    from traitform_mcp.pipelines.raster_source import SourceHeader
     from tests._producer_fixtures import write_band_group, write_image
 
     d = image_root(tmp_path)
@@ -506,11 +506,11 @@ def test_a_band_group_naming_a_multi_band_member_is_refused_at_its_header(
 
 @requires_real_dji_data
 def test_real_dji_capture_decodes_as_a_4_band_stack(tmp_path: Path) -> None:
-    from tcip_mcp.pipelines.data.band_groups import (
+    from traitform_mcp.pipelines.data.band_groups import (
         detect_and_write_band_groups,
     )
-    from tcip_mcp.pipelines.derivations import probe_channels
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_mcp.pipelines.derivations import probe_channels
+    from traitform_mcp.pipelines.image_utils import (
         image_dimensions,
         load_image,
         resolve_image_path,

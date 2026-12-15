@@ -7,21 +7,21 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from tests._producer_fixtures import write_image
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from tcip_annotation.state import Annotation
-    from tcip_mcp.workspace import BoundProject
+    from traitform_annotation.state import Annotation
+    from traitform_mcp.workspace import BoundProject
 
 # ── MCP save_annotations: the tool is the producer ───────────────────────────
 
 
 def _records(img: Path) -> list[Annotation]:
     """Return the records of ``img``'s label document as stored."""
-    from tcip_annotation.json_io import read_label_document
+    from traitform_annotation.json_io import read_label_document
     from tests._producer_fixtures import image_label_key
 
     return read_label_document(image_label_key(img)).annotations
@@ -36,7 +36,7 @@ def test_save_annotations_takes_no_producer_and_names_itself(
     """
     import inspect
 
-    from tcip_mcp.tools.annotation_tools import save_annotations
+    from traitform_mcp.tools.annotation_tools import save_annotations
 
     assert "created_by" not in inspect.signature(save_annotations).parameters
     img = write_image(image_dir(tmp_path, UNDATED_BUCKET) / "IMG_0001.JPG")
@@ -55,7 +55,7 @@ def test_save_annotations_never_reads_provenance_off_a_shape(
     tmp_path: Path, bound: BoundProject
 ) -> None:
     """A shape's own ``created_by`` is not an author: both new shapes carry the door's."""
-    from tcip_mcp.tools.annotation_tools import save_annotations
+    from traitform_mcp.tools.annotation_tools import save_annotations
 
     img = write_image(image_dir(tmp_path, UNDATED_BUCKET) / "IMG_0001.JPG")
     save_annotations(
@@ -86,8 +86,8 @@ def test_the_read_path_carries_authorship_out_of_the_record() -> None:
     ``ClientAnnotation`` is what ``read_annotations`` returns per annotation, dumped; it carries
     the record's created_by, accepted_by, created_at and accepted_at.
     """
-    from tcip_annotation.json_io import ClientAnnotation
-    from tcip_annotation.state import Annotation, BBox
+    from traitform_annotation.json_io import ClientAnnotation
+    from traitform_annotation.state import Annotation, BBox
 
     d = ClientAnnotation.of(
         Annotation(
@@ -108,8 +108,8 @@ def test_the_read_path_carries_authorship_out_of_the_record() -> None:
 
 def test_the_read_path_states_no_provenance_a_record_does_not_carry() -> None:
     """An unattributed label reads back with no ``created_by`` or ``accepted_by``."""
-    from tcip_annotation.json_io import ClientAnnotation
-    from tcip_annotation.state import Annotation, BBox
+    from traitform_annotation.json_io import ClientAnnotation
+    from traitform_annotation.state import Annotation, BBox
 
     d = ClientAnnotation.of(
         Annotation(subject="bud", geometry=BBox(1, 2, 3, 4))

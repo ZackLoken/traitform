@@ -9,10 +9,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import tcip_store as ts
-from tcip_mcp.delivery import read_delivery_events
-from tcip_mcp.pipelines.postprocessing import plant_mapping
-from tcip_mcp.tools.phenology_tools import build_plant_mapping
+import traitform_store as ts
+from traitform_mcp.delivery import read_delivery_events
+from traitform_mcp.pipelines.postprocessing import plant_mapping
+from traitform_mcp.tools.phenology_tools import build_plant_mapping
 from tests._audit_fixtures import audit_rows
 from tests._mapping_fixtures import PLANTS, register_plant_registry_for
 from tests.test_plant_mapping_binding import (
@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     import pytest
     from fastapi.testclient import TestClient
 
-    from tcip_web.state import OpenProject
+    from traitform_web.state import OpenProject
 
 
 def _deliver(
@@ -244,7 +244,7 @@ def test_the_delivery_events_route_resolves_a_superseded_citation_to_the_archive
     """
     import asyncio
 
-    from tcip_web.state import store
+    from traitform_web.state import store
 
     project, dataset_root, _ = _cited_mapping(tmp_path)
     before = plant_mapping.load_mapping(tmp_path, "valley")
@@ -294,8 +294,8 @@ def test_a_rebuild_over_a_refused_delivery_event_answers_the_event_readers_sente
 
     import pytest
 
-    from tcip_mcp import delivery
-    from tcip_web.state import store
+    from traitform_mcp import delivery
+    from traitform_web.state import store
 
     project, dataset_root, _ = _cited_mapping(tmp_path)
     before = plant_mapping.load_mapping(tmp_path, "valley")

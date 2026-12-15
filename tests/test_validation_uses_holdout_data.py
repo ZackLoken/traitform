@@ -12,9 +12,9 @@ from typing import TYPE_CHECKING
 import pytest
 
 torch = pytest.importorskip("torch")
-from tcip_mcp.pipelines.model_build import METRICS_KEY
-from tcip_mcp.pipelines.training.evaluation import evaluate
-from tcip_mcp.pipelines.training.generic_trainer import train
+from traitform_mcp.pipelines.model_build import METRICS_KEY
+from traitform_mcp.pipelines.training.evaluation import evaluate
+from traitform_mcp.pipelines.training.generic_trainer import train
 from tests._training_values import IOU_THRESHOLD
 from tests.tiny_trainer_fixtures import (
     TRAIN_INTENSITIES,
@@ -28,7 +28,7 @@ from tests.tiny_trainer_fixtures import (
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from tcip_mcp.pipelines.training.envelope import TrainContext
+    from traitform_mcp.pipelines.training.envelope import TrainContext
 
 
 def _context(
@@ -62,8 +62,8 @@ def test_the_run_a_test_trains_is_the_one_its_directory_records(
     opened, its loaders hold the recorded partition's sides, and the validation side holds the
     validation frames the fixture wrote and no other.
     """
-    from tcip_mcp.experiments import observe_run
-    from tcip_mcp.pipelines.training.run_registry import observed_run
+    from traitform_mcp.experiments import observe_run
+    from traitform_mcp.pipelines.training.run_registry import observed_run
     from tests._verified_checkpoint_fixtures import partition_side
 
     ctx = _context(tmp_path, 1)
@@ -97,7 +97,7 @@ def test_recorded_val_metrics_match_an_evaluation_of_the_holdout_loader(
     models: list = []
     capture_model(monkeypatch, models)
 
-    from tcip_mcp.experiments import METRICS_FILE, partition_rows, read_rows
+    from traitform_mcp.experiments import METRICS_FILE, partition_rows, read_rows
 
     ctx = _context(tmp_path, 1)
     # The production wiring: the trainer hands each row to the envelope's sink, which logs it

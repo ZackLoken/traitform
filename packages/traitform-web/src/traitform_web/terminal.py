@@ -1,7 +1,7 @@
 """Embedded agent terminal: an agent harness from :data:`PROVIDERS` spawned in a pseudo-terminal.
 
 The pseudo-terminal is ConPTY via ``pywinpty`` on Windows and the stdlib ``pty`` on POSIX; its
-raw bytes are streamed out and keystrokes streamed in. ``TCIP_TERMINAL_CMD`` overrides the spawn
+raw bytes are streamed out and keystrokes streamed in. ``TRAITFORM_TERMINAL_CMD`` overrides the spawn
 command. Every row's launch registers one session hook (:func:`session_hook_argv`), through which
 its harness reports its conversation and its agent is given its :func:`orientation`.
 """
@@ -31,9 +31,9 @@ from typing import TYPE_CHECKING, Annotated, Any, Literal, NamedTuple
 import psutil
 from pydantic import BaseModel, Field, TypeAdapter
 
-from tcip_mcp.agent_identity import TERMINAL_SESSION_ENV
-from tcip_mcp.knowledge import read_document
-from tcip_mcp.knowledge.harness_files import (
+from traitform_mcp.agent_identity import TERMINAL_SESSION_ENV
+from traitform_mcp.knowledge import read_document
+from traitform_mcp.knowledge.harness_files import (
     AGENTS,
     CLAUDE_CODE,
     CONTRACT,
@@ -42,15 +42,15 @@ from tcip_mcp.knowledge.harness_files import (
     write_skills,
     write_text,
 )
-from tcip_store import validated
-from tcip_web.state import OpenProject, store
+from traitform_store import validated
+from traitform_web.state import OpenProject, store
 
 if TYPE_CHECKING:
-    from tcip_mcp.tools.meta_tools import MemoryKind
+    from traitform_mcp.tools.meta_tools import MemoryKind
 
 logger = logging.getLogger(__name__)
 
-TERMINAL_CMD_ENV = "TCIP_TERMINAL_CMD"
+TERMINAL_CMD_ENV = "TRAITFORM_TERMINAL_CMD"
 
 DEFAULT_ROWS = 30
 DEFAULT_COLS = 100
@@ -81,10 +81,10 @@ to as ``mcp(<server>/<tool>)`` entries."""
 
 ANTIGRAVITY_HOOKS = AGENTS.skills.parent / "hooks.json"
 """The workspace's Antigravity hooks file, relative to the workspace, beside its skills."""
-ANTIGRAVITY_HOOK_ENTRY = "tcip-session-start"
+ANTIGRAVITY_HOOK_ENTRY = "traitform-session-start"
 """The entry of :data:`ANTIGRAVITY_HOOKS` an Antigravity launch's session hook is set under."""
 ANTIGRAVITY = HarnessFiles(
-    ANTIGRAVITY_HOOKS.parent / "rules" / "tcip-orientation.md", AGENTS.skills
+    ANTIGRAVITY_HOOKS.parent / "rules" / "traitform-orientation.md", AGENTS.skills
 )
 """The always-on rule an Antigravity launch writes and the skills directory it reads."""
 
@@ -192,18 +192,18 @@ def backend_interpreter() -> str:
 
 
 def mcp_server(project: OpenProject | None) -> McpServer:
-    """Return :func:`backend_interpreter` running ``tcip_mcp`` for ``project`` or for none."""
+    """Return :func:`backend_interpreter` running ``traitform_mcp`` for ``project`` or for none."""
     args = ("--project", project.root.as_posix()) if project else ()
-    return McpServer(backend_interpreter(), ("-m", "tcip_mcp", *args))
+    return McpServer(backend_interpreter(), ("-m", "traitform_mcp", *args))
 
 
 def session_hook_argv() -> list[str]:
     """Return the session hook every row registers, naming nothing of any one launch.
 
-    It is the ``tcip`` console's ``session-hook`` command under :func:`backend_interpreter`, the
+    It is the ``traitform`` console's ``session-hook`` command under :func:`backend_interpreter`, the
     interpreter :func:`mcp_server` runs.
     """
-    return [backend_interpreter(), "-m", "tcip_web.cli", "session-hook"]
+    return [backend_interpreter(), "-m", "traitform_web.cli", "session-hook"]
 
 
 SHELL_WORD_REFUSES = frozenset("|&;()<>'\"$`\\!*?[]{}~#@,‘’‚‛“”„")
@@ -280,7 +280,7 @@ def codex_overrides(
 ) -> list[str]:
     """Render a launch's Codex configuration for ``project`` as ``-c key=value`` TOML overrides.
 
-    They are :func:`mcp_server` for ``project`` as Codex's ``tcip`` server, forwarding the
+    They are :func:`mcp_server` for ``project`` as Codex's ``traitform`` server, forwarding the
     variables ``env_names`` names to it, approving its tools without asking and required, and
     :func:`session_hook_argv` as :func:`shell_line` in :func:`session_start_hooks`, its whole
     ``additionalContext`` passed to the model. Raises what :func:`shell_line` raises.
@@ -293,13 +293,13 @@ def codex_overrides(
         "additionalContextLimit": 0,
     }
     settings: dict[str, TomlValue] = {
-        "mcp_servers.tcip.command": server.command,
-        "mcp_servers.tcip.args": list(server.args),
-        "mcp_servers.tcip.env_vars": sorted(env_names),
-        "mcp_servers.tcip.default_tools_approval_mode": "approve",
+        "mcp_servers.traitform.command": server.command,
+        "mcp_servers.traitform.args": list(server.args),
+        "mcp_servers.traitform.env_vars": sorted(env_names),
+        "mcp_servers.traitform.default_tools_approval_mode": "approve",
         # Codex's configuration reference: "When true, fail startup/resume if this enabled MCP
         # server cannot initialize".
-        "mcp_servers.tcip.required": True,
+        "mcp_servers.traitform.required": True,
         "hooks": session_start_hooks(hook),
     }
     return [
@@ -339,7 +339,7 @@ _JSON_OBJECT: TypeAdapter[dict[str, Any]] = TypeAdapter(dict[str, Any])
 def _json_object(path: Path) -> dict[str, Any]:
     """Return the JSON object the file at ``path`` holds, an empty one when there is no file.
 
-    Raises ``tcip_store.ReadRefusedError`` naming ``path`` when it does not hold a JSON object
+    Raises ``traitform_store.ReadRefusedError`` naming ``path`` when it does not hold a JSON object
     (:data:`_JSON_OBJECT` refusing it), and the filesystem's ``OSError`` when it does not read.
     """
     if not path.is_file():
@@ -354,26 +354,26 @@ def _write_json(path: Path, body: dict) -> None:
     write_text(path, json.dumps(body, indent=2) + "\n")
 
 
-def allow_tcip_tools(settings: Path) -> str:
+def allow_traitform_tools(settings: Path) -> str:
     """Allow every registered tool in the Antigravity settings ``settings``.
 
-    It adds an ``mcp(tcip/<tool>)`` entry for every registered tool missing from the file's
+    It adds an ``mcp(traitform/<tool>)`` entry for every registered tool missing from the file's
     ``permissions.allow`` list, keeping everything else in the file, and returns one line saying
     how many were added; raises what :func:`_json_object` raises.
     """
-    from tcip_web.cli import tool_listing
+    from traitform_web.cli import tool_listing
 
     body = _json_object(settings)
     allow = body.setdefault("permissions", {}).setdefault("allow", [])
     missing = [
         entry
-        for entry in (f"mcp(tcip/{t.name})" for t in tool_listing())
+        for entry in (f"mcp(traitform/{t.name})" for t in tool_listing())
         if entry not in allow
     ]
     if missing:
         allow += sorted(missing)
         _write_json(settings, body)
-    return f"allowed {len(missing)} tcip entries in {settings}"
+    return f"allowed {len(missing)} traitform entries in {settings}"
 
 
 def _skills_written(skills: Path) -> str:
@@ -390,7 +390,7 @@ def prepare_harness_files(
 ) -> list[str]:
     """Write the operating contract and the knowledge skills into the workspace as ``files`` says.
 
-    The contract is :func:`~tcip_mcp.knowledge.harness_files.write_block`'s block of the
+    The contract is :func:`~traitform_mcp.knowledge.harness_files.write_block`'s block of the
     instruction file, replacing an earlier launch's and keeping the file's other text, and the
     skills replace an earlier launch's of the same names. Returns one line per step, raising
     what ``write_block`` and the filesystem raise; the executable, the project and the session
@@ -411,8 +411,8 @@ def prepare_antigravity(
 ) -> list[str]:
     """Prepare an Antigravity launch of ``executable`` for ``project`` and ``session``.
 
-    It registers :func:`mcp_server` as ``tcip`` through ``agy mcp add``, runs
-    :func:`allow_tcip_tools` on agy's settings file, sets the :data:`ANTIGRAVITY_HOOK_ENTRY`
+    It registers :func:`mcp_server` as ``traitform`` through ``agy mcp add``, runs
+    :func:`allow_traitform_tools` on agy's settings file, sets the :data:`ANTIGRAVITY_HOOK_ENTRY`
     entry of the workspace's :data:`ANTIGRAVITY_HOOKS` to :func:`session_hook_argv` naming
     ``session``'s start route, as :func:`shell_line`, writes the knowledge skills under the
     workspace's ``files.skills`` and writes the always-on rule ``files.instructions``, the
@@ -423,7 +423,7 @@ def prepare_antigravity(
     spelled, a backend that recorded no port or a hooks file :func:`_json_object` refuses, and
     the filesystem's ``OSError`` for a file that will not read or write.
     """
-    from tcip_web.cli.session_hook import session_start_url
+    from traitform_web.cli.session_hook import session_start_url
 
     try:
         hook = shell_line(
@@ -443,15 +443,15 @@ def prepare_antigravity(
     }
     server = mcp_server(project)
     add = run_to_completion(
-        [executable, "mcp", "add", "tcip", "--", server.command, *server.args]
+        [executable, "mcp", "add", "traitform", "--", server.command, *server.args]
     )
-    allowed = allow_tcip_tools(ANTIGRAVITY_SETTINGS)
+    allowed = allow_traitform_tools(ANTIGRAVITY_SETTINGS)
     _write_json(hooks, body)
     skills = _skills_written(files.skills)
     rule = write_text(
         store.workspace / files.instructions,
         f"---\ntrigger: always_on\n---\n{read_document(CONTRACT)}\n"
-        "This session's orientation is read from the tcip tools "
+        "This session's orientation is read from the traitform tools "
         f"{', '.join(tool.__name__ for tool in orientation_tools())}; when this "
         "conversation's earlier turns have been summarized, read it again through them.\n",
     )
@@ -517,7 +517,7 @@ PROVIDERS: tuple[Provider, ...] = (
         composer_ready="\x1b[0 q",
         confinement=(
             "agy's --sandbox turns on its terminal restrictions, whose extent agy "
-            "defines; every tcip tool is allowed in agy's own settings file."
+            "defines; every traitform tool is allowed in agy's own settings file."
         ),
         files=ANTIGRAVITY,
         prepare=prepare_antigravity,
@@ -539,7 +539,7 @@ PROVIDERS: tuple[Provider, ...] = (
         composer_ready="\x1b]0;",
         confinement=(
             "Codex's read-only sandbox holds the shell commands the model runs, which "
-            "write nothing and never ask to leave it; the tcip server is not one of "
+            "write nothing and never ask to leave it; the traitform server is not one of "
             "them, so its tools run, without a prompt, and write the project's records."
         ),
         files=AGENTS,
@@ -549,7 +549,7 @@ PROVIDERS: tuple[Provider, ...] = (
 
 
 def _override_argv() -> list[str] | None:
-    """Return ``TCIP_TERMINAL_CMD`` split into an argv, or ``None`` when unset or blank."""
+    """Return ``TRAITFORM_TERMINAL_CMD`` split into an argv, or ``None`` when unset or blank."""
     override = os.environ.get(TERMINAL_CMD_ENV, "").strip()
     if not override:
         return None
@@ -559,7 +559,7 @@ def _override_argv() -> list[str] | None:
 
 
 class Command(NamedTuple):
-    """A provider row's launch command, and whether it is the ``TCIP_TERMINAL_CMD`` override."""
+    """A provider row's launch command, and whether it is the ``TRAITFORM_TERMINAL_CMD`` override."""
 
     argv: list[str | Resume]
     override: bool
@@ -569,7 +569,7 @@ class Command(NamedTuple):
 def launch_command(provider: Provider) -> Command | Unlaunchable:
     """Return the command ``provider`` launches with here, or why it cannot launch here.
 
-    The command is ``TCIP_TERMINAL_CMD``'s argv when one is set, the override; else the row's
+    The command is ``TRAITFORM_TERMINAL_CMD``'s argv when one is set, the override; else the row's
     executable resolved on ``PATH`` followed by its arguments with their placeholders
     unrendered. A row cannot launch, the reason in words for a person, with no PTY backend, or
     with no override and the executable not on ``PATH``.
@@ -607,7 +607,7 @@ def provider_status(provider: Provider) -> ProviderStatus:
 
 def _write_launch_file(name: str, body: dict) -> Path:
     """Write ``body`` as JSON to ``name`` in a new temporary directory and return its path."""
-    dest = Path(tempfile.mkdtemp(prefix="tcip_launch_")) / name
+    dest = Path(tempfile.mkdtemp(prefix="traitform-launch-")) / name
     _write_json(dest, body)
     return dest
 
@@ -616,10 +616,10 @@ def write_mcp_config(project: OpenProject | None) -> Path:
     """Write :func:`mcp_server` for ``project`` as a JSON MCP configuration; return its path."""
     server = mcp_server(project)
     return _write_launch_file(
-        "tcip.mcp.json",
+        "traitform.mcp.json",
         {
             "mcpServers": {
-                "tcip": {"command": server.command, "args": list(server.args)}
+                "traitform": {"command": server.command, "args": list(server.args)}
             }
         },
     )
@@ -774,10 +774,10 @@ def orientation_tools() -> tuple[Callable[..., Any], ...]:
     They are the project's overview, its findings, its memory and the domain knowledge, in that
     order.
     """
-    from tcip_mcp.tools.doctor_tools import diagnose_project
-    from tcip_mcp.tools.knowledge_tools import serve_domain_knowledge
-    from tcip_mcp.tools.meta_tools import load_project_memory
-    from tcip_mcp.tools.project_tools import inspect_project
+    from traitform_mcp.tools.doctor_tools import diagnose_project
+    from traitform_mcp.tools.knowledge_tools import serve_domain_knowledge
+    from traitform_mcp.tools.meta_tools import load_project_memory
+    from traitform_mcp.tools.project_tools import inspect_project
 
     return (
         inspect_project,
@@ -815,9 +815,9 @@ def orientation(
     followed by the parts read from :func:`orientation_tools` that the start calls for, fit by
     :func:`_fitted`. Raises ``ValueError`` for a contract carrying no :data:`POSTURE` heading.
     """
-    from tcip_mcp.knowledge import list_documents
-    from tcip_mcp.tools.meta_tools import MemoryKind
-    from tcip_mcp.tools.project_tools import initialize_project
+    from traitform_mcp.knowledge import list_documents
+    from traitform_mcp.tools.meta_tools import MemoryKind
+    from traitform_mcp.tools.project_tools import initialize_project
 
     if source == "resume":
         return NothingTold()
@@ -881,7 +881,7 @@ def _memory_part(
 
     Its text holds them as the memory tool ``tool`` pages them, ``total_available`` among them.
     """
-    from tcip_mcp.tools.meta_tools import memory_entries, memory_page
+    from traitform_mcp.tools.meta_tools import memory_entries, memory_page
 
     entries = memory_entries(kind.record, str(project))
     call = f"{tool.__name__}(kind='{kind.value}')"
@@ -976,9 +976,9 @@ def _prewarm_blocking() -> None:
     try:
         import importlib
 
-        importlib.import_module("tcip_mcp.server")
+        importlib.import_module("traitform_mcp.server")
     except Exception:
-        logger.debug("prewarm: tcip_mcp import failed", exc_info=True)
+        logger.debug("prewarm: traitform_mcp import failed", exc_info=True)
 
 
 def prewarm() -> None:

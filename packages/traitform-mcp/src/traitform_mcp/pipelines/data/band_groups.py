@@ -31,8 +31,8 @@ from xml.etree.ElementTree import ParseError, iterparse
 import numpy as np
 from pydantic import BaseModel, Field, JsonValue
 
-import tcip_store
-from tcip_store import Version, VersionConflictError, encode_record
+import traitform_store
+from traitform_store import Version, VersionConflictError, encode_record
 
 MANIFEST_EXT = ".bandgroup"
 
@@ -89,7 +89,7 @@ def _seconds_apart(a: np.ndarray, b: np.ndarray) -> np.ndarray:
 
 def _meters_apart(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     """Return the WGS84 geodesic, in meters, between paired rows of ``(lat, lon)`` degrees."""
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import WGS84
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import WGS84
 
     return np.asarray(WGS84.inv(a[:, 1], a[:, 0], b[:, 1], b[:, 0])[2])
 
@@ -491,12 +491,12 @@ def groups_from_explicit_mapping(
 def read_band_group_manifest(manifest_path: Path) -> BandGroupRef:
     """Return the :class:`BandGroupRef` of the ``.bandgroup`` file at ``manifest_path``.
 
-    Raises ``tcip_store.ReadRefusedError`` naming the file when its bytes are not a
+    Raises ``traitform_store.ReadRefusedError`` naming the file when its bytes are not a
     :class:`BandGroupManifest`.
     """
     return BandGroupRef(
         manifest_path,
-        tcip_store.validated(
+        traitform_store.validated(
             BandGroupManifest, manifest_path.read_bytes(), str(manifest_path)
         ),
     )
@@ -511,7 +511,7 @@ def write_band_group_manifest(
     only while none is recorded, and raises ``VersionConflictError`` rather than overwriting one a
     concurrent detection pass just wrote.
     """
-    tcip_store.put_blob(
+    traitform_store.put_blob(
         group.manifest_path,
         encode_record(group.manifest.model_dump(mode="json")),
         expect=expect,
@@ -543,7 +543,7 @@ def detect_and_write_band_groups(
 
     Returns ``{"formed": [...], "refused": [...], "manifests": [...]}``.
     """
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_mcp.pipelines.image_utils import (
         scan_identities,
         source_path_of,
         stem_collision_key,

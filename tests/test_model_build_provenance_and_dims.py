@@ -15,19 +15,19 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     from torch import Tensor, device as torch_device, nn
 
-    from tcip_mcp.pipelines.schemas import PretrainedWeights
+    from traitform_mcp.pipelines.schemas import PretrainedWeights
 
 torch = pytest.importorskip("torch")
 
 from torch import nn
 
-from tcip_mcp import subject_registry  # noqa: E402
-from tcip_mcp.pipelines.model_build import (  # noqa: E402
+from traitform_mcp import subject_registry  # noqa: E402
+from traitform_mcp.pipelines.model_build import (  # noqa: E402
     CONFIG_KEY,
     GEOMETRY_KEY,
     SNAPSHOT_KEY,
@@ -36,13 +36,13 @@ from tcip_mcp.pipelines.model_build import (  # noqa: E402
     resolve_contract_dims,
     snapshot_model_source,
 )
-from tcip_mcp.pipelines.schemas import (  # noqa: E402
+from traitform_mcp.pipelines.schemas import (  # noqa: E402
     HANDED_TO_BUILDER,
     TrainGeometry,
     checked_train_config,
     train_config,
 )
-from tcip_mcp.pipelines.training.envelope import TrainContext
+from traitform_mcp.pipelines.training.envelope import TrainContext
 from tests import REPO_ROOT
 from tests._chain_fixtures import (
     FRAME_STATISTICS,
@@ -160,7 +160,7 @@ def test_contract_dims_take_the_admitted_attributes_without_the_loader_backgroun
     admitted under, with no background class added, after its registry has gained a third
     condition value.
     """
-    from tcip_annotation.state import Annotation, BBox
+    from traitform_annotation.state import Annotation, BBox
     from tests._producer_fixtures import (
         admit_over,
         label_image,
@@ -447,8 +447,8 @@ def test_the_names_a_build_hands_are_the_names_a_restatement_refuses() -> None:
     A build stating weights, their statistics and a detector geometry hands its builder a
     subset of :data:`HANDED_TO_BUILDER`, lacking ``num_ranks`` and ``attributes`` alone.
     """
-    from tcip_mcp.pipelines.derivations import pretrained_normalization
-    from tcip_mcp.pipelines.schemas import PretrainedWeights
+    from traitform_mcp.pipelines.derivations import pretrained_normalization
+    from traitform_mcp.pipelines.schemas import PretrainedWeights
     from tests._chain_fixtures import detector_geometry
 
     weights = {"library": "timm", "name": "resnet18.a1_in1k"}
@@ -534,7 +534,7 @@ def test_a_run_builds_at_the_width_and_heads_its_admitted_data_records(
     """
     from PIL import Image
 
-    from tcip_annotation.state import Annotation, BBox
+    from traitform_annotation.state import Annotation, BBox
     from tests._producer_fixtures import label_image, run_over
 
     dataset_root = tmp_path / "hazel_2026"
@@ -592,14 +592,14 @@ def test_a_saved_checkpoint_rebuilds_the_architecture_its_config_builds(
     records rebuilds, from the run's snapshot, a model whose parameter shapes match the one the
     run's context built and saved.
     """
-    from tcip_mcp.experiments import CONFIG_PATHS, observe
-    from tcip_mcp.pipelines.model_build import (
+    from traitform_mcp.experiments import CONFIG_PATHS, observe
+    from traitform_mcp.pipelines.model_build import (
         SNAPSHOT_DIR,
         build_from_model_source,
         owning_run_layout,
     )
-    from tcip_mcp.pipelines.training.run_registry import observed_run
-    from tcip_mcp.registry_paths import runtime_paths
+    from traitform_mcp.pipelines.training.run_registry import observed_run
+    from traitform_mcp.registry_paths import runtime_paths
     from tests._verified_checkpoint_fixtures import (
         fixture_data_dir,
         opened_run,
@@ -662,14 +662,14 @@ def test_the_owning_layout_is_the_run_whose_snapshot_its_checkpoint_names(
     run's snapshot directory, so that run's layout is the one answered, whichever run is read
     first.
     """
-    from tcip_mcp.experiments import CONFIG_PATHS, observe, read_run
-    from tcip_mcp.pipelines.model_build import (
+    from traitform_mcp.experiments import CONFIG_PATHS, observe, read_run
+    from traitform_mcp.pipelines.model_build import (
         SNAPSHOT_DIR,
         owning_run_layout,
         run_layout,
     )
-    from tcip_mcp.pipelines.training.run_registry import observed_run
-    from tcip_mcp.registry_paths import runtime_paths
+    from traitform_mcp.pipelines.training.run_registry import observed_run
+    from traitform_mcp.registry_paths import runtime_paths
     from tests._verified_checkpoint_fixtures import (
         fixture_data_dir,
         opened_run,
@@ -719,7 +719,7 @@ def test_child_pythonpath_carries_sys_path_and_the_existing_env_value(
     """
     import os
 
-    from tcip_mcp.pipelines.model_build import child_pythonpath
+    from traitform_mcp.pipelines.model_build import child_pythonpath
 
     extra_dir = str(tmp_path / "bespoke_src")
     monkeypatch.syspath_prepend(extra_dir)
@@ -773,7 +773,7 @@ def test_an_unstated_device_places_on_the_accelerator_torch_sees_else_the_cpu(
     visible: bool,
     placed: str,
 ) -> None:
-    from tcip_mcp.pipelines.model_build import placement
+    from traitform_mcp.pipelines.model_build import placement
 
     _accelerator_torch_reports(monkeypatch, built, visible=visible)
 
@@ -783,7 +783,7 @@ def test_an_unstated_device_places_on_the_accelerator_torch_sees_else_the_cpu(
 def test_a_stated_device_is_placed_as_stated_while_torch_reports_an_accelerator(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from tcip_mcp.pipelines.model_build import placement
+    from traitform_mcp.pipelines.model_build import placement
 
     _accelerator_torch_reports(monkeypatch, "cuda", visible=True)
 
@@ -793,7 +793,7 @@ def test_a_stated_device_is_placed_as_stated_while_torch_reports_an_accelerator(
 def test_a_model_leaving_the_engine_releases_the_cache_of_the_accelerator_torch_sees(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from tcip_mcp.pipelines.proposal_engines import _placed
+    from traitform_mcp.pipelines.proposal_engines import _placed
     from tests._chain_fixtures import detector_values
     from tests.bespoke_models import build_bespoke_detection
 
@@ -812,7 +812,7 @@ def test_a_model_leaving_the_engine_releases_the_cache_of_the_accelerator_torch_
 
 
 def test_a_stated_empty_device_is_refused_by_torch() -> None:
-    from tcip_mcp.pipelines.model_build import placement
+    from traitform_mcp.pipelines.model_build import placement
 
     with pytest.raises(RuntimeError, match="must not be empty"):
         placement("")

@@ -1,7 +1,7 @@
 """The web backend's start.
 
-``python -m tcip_web``'s ``main`` publishes the port under the workspace and configures the
-backend with it, refusing an unset ``TCIP_WORKSPACE``; a started backend holds no project open;
+``python -m traitform_web``'s ``main`` publishes the port under the workspace and configures the
+backend with it, refusing an unset ``TRAITFORM_WORKSPACE``; a started backend holds no project open;
 in the suite the backend runs on a scratch workspace of each test's own.
 """
 
@@ -21,13 +21,13 @@ from urllib.parse import urlencode
 import pytest
 from fastapi.testclient import TestClient
 
-from tcip_web.app import app
-from tcip_web.state import store
+from traitform_web.app import app
+from traitform_web.state import store
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from tcip_web.state import OpenProject
+    from traitform_web.state import OpenProject
 
 
 def test_every_test_starts_the_backend_on_its_own_scratch_workspace(
@@ -40,13 +40,13 @@ def test_every_test_starts_the_backend_on_its_own_scratch_workspace(
 def test_the_backend_refuses_to_start_with_no_workspace(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import tcip_web.__main__ as entry
+    import traitform_web.__main__ as entry
 
     served: list = []
     monkeypatch.setattr(entry.uvicorn, "run", lambda *a, **k: served.append(a))
-    monkeypatch.delenv("TCIP_WORKSPACE")
+    monkeypatch.delenv("TRAITFORM_WORKSPACE")
 
-    with pytest.raises(ValueError, match="TCIP_WORKSPACE"):
+    with pytest.raises(ValueError, match="TRAITFORM_WORKSPACE"):
         entry.main()
     assert served == []
 
@@ -65,13 +65,13 @@ def test_main_publishes_the_port_and_configures_the_backend_on_one_workspace(
 ) -> None:
     """``main`` publishes the port and configures the backend on one workspace.
 
-    ``python -m tcip_web``, run as an operator runs it, records under its workspace the port it
+    ``python -m traitform_web``, run as an operator runs it, records under its workspace the port it
     serves on, and serves the backend configured with that workspace and its image roots: a
     tool process resolving the port under the same workspace reaches it, the listing names the
     workspace, and an image under the image root is read while one under neither root is
     refused.
     """
-    from tcip_mcp.web_client import NoBackendPortError, resolve_web_port
+    from traitform_mcp.web_client import NoBackendPortError, resolve_web_port
     from tests._producer_fixtures import write_image
 
     elsewhere = tmp_path_factory.mktemp("elsewhere").resolve()
@@ -81,12 +81,12 @@ def test_main_publishes_the_port_and_configures_the_backend_on_one_workspace(
         write_image(root / "IMG_0001.png", (8, 8))
     env = {
         **os.environ,
-        "TCIP_WORKSPACE": str(elsewhere),
-        "TCIP_IMAGE_ROOTS": str(extra),
-        "TCIP_WEB_PORT": "0",
+        "TRAITFORM_WORKSPACE": str(elsewhere),
+        "TRAITFORM_IMAGE_ROOTS": str(extra),
+        "TRAITFORM_WEB_PORT": "0",
     }
     served = subprocess.Popen(
-        [sys.executable, "-m", "tcip_web"],
+        [sys.executable, "-m", "traitform_web"],
         env=env,
         cwd=str(elsewhere),
         stdout=subprocess.DEVNULL,
@@ -95,7 +95,7 @@ def test_main_publishes_the_port_and_configures_the_backend_on_one_workspace(
     try:
         deadline = time.monotonic() + 120
         while True:
-            assert served.poll() is None, "python -m tcip_web exited early"
+            assert served.poll() is None, "python -m traitform_web exited early"
             assert time.monotonic() < deadline, "the backend never came up"
             try:
                 port = resolve_web_port(elsewhere)

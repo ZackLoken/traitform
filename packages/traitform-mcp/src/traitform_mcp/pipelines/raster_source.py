@@ -25,7 +25,7 @@ from typing import TYPE_CHECKING, Any, Protocol, Self
 
 import numpy as np
 
-from tcip_mcp.pipelines.data.band_groups import (
+from traitform_mcp.pipelines.data.band_groups import (
     MANIFEST_EXT,
     BandGroupRef,
     read_band_group_manifest,
@@ -35,7 +35,7 @@ if TYPE_CHECKING:
     from PIL.Image import Image as PILImage
     from rasterio.io import DatasetReader
 
-    from tcip_mcp.pipelines.postprocessing.orthomosaic_mapping import (
+    from traitform_mcp.pipelines.postprocessing.orthomosaic_mapping import (
         GeoreferencingError,
         GeoTransform,
     )
@@ -511,7 +511,7 @@ class _TiffHeader:
     It holds the series' shape, its axes string, its stored sample dtype, the color table of a
     one-band uint8 palette image as a ``(256, 3)`` uint8 lookup (``None`` for any other image),
     and the outcome of reading its georeferencing tags
-    (:func:`~tcip_mcp.pipelines.postprocessing.orthomosaic_mapping.geotransform_of`): the
+    (:func:`~traitform_mcp.pipelines.postprocessing.orthomosaic_mapping.geotransform_of`): the
     geotransform, or the exception naming why the tags state none.
     """
 
@@ -546,7 +546,7 @@ def tiff_header(path: Path) -> _TiffHeader:
     """
     import tifffile
 
-    from tcip_mcp.pipelines.postprocessing.orthomosaic_mapping import (
+    from traitform_mcp.pipelines.postprocessing.orthomosaic_mapping import (
         GeoreferencingError,
         geotransform_of,
     )
@@ -725,7 +725,7 @@ class _ArraySource(_ClosableSource):
 
 def _photo_facts(image: PILImage) -> tuple[int, tuple[int, int]]:
     """Return the opened photograph ``image``'s band count and EXIF-upright ``(width, height)``."""
-    from tcip_annotation.utils import oriented_size
+    from traitform_annotation.utils import oriented_size
 
     return len(image.getbands()), oriented_size(image)
 
@@ -745,7 +745,7 @@ class PhotographicSource(_ClosableSource):
 
         ``opened`` is the photograph as ``PIL.Image.open`` answered it, its pixels not yet decoded.
         """
-        from tcip_annotation.utils import auto_orient_image
+        from traitform_annotation.utils import auto_orient_image
 
         self.image = auto_orient_image(opened).convert(
             _PIL_MODES[num_channels]
@@ -1019,9 +1019,9 @@ class GdalSource(_ClosableSource):
 
         The levels are listed finest first, each read off the level's own dataset: internal
         overviews, or an external sidecar
-        :func:`~tcip_mcp.pipelines.overviews.sidecar_valid` confirms; none otherwise.
+        :func:`~traitform_mcp.pipelines.overviews.sidecar_valid` confirms; none otherwise.
         """
-        from tcip_mcp.pipelines.overviews import (
+        from traitform_mcp.pipelines.overviews import (
             overview_sidecar,
             sidecar_valid,
         )
@@ -1100,7 +1100,7 @@ class SourceHeader:
 
         A band group's manifest, any other source's own file.
         """
-        from tcip_mcp.pipelines.image_utils import source_path_of
+        from traitform_mcp.pipelines.image_utils import source_path_of
 
         return Path(source_path_of(self.source))
 
@@ -1518,7 +1518,7 @@ def raster_content_identity(
         ) from exc
     import dataclasses
 
-    from tcip_mcp.pipelines.postprocessing.orthomosaic_mapping import (
+    from traitform_mcp.pipelines.postprocessing.orthomosaic_mapping import (
         GeoTransform,
     )
 

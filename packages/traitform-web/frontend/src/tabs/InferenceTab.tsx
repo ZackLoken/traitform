@@ -128,10 +128,10 @@ function LaunchOutcome({
 }
 
 function statusBadgeClass(job: InferenceJob): string {
-  if (unended(job.state)) return "bg-tcip-fn/20 text-tcip-fn";
+  if (unended(job.state)) return "bg-traitform-fn/20 text-traitform-fn";
   return job.state.status === "completed"
-    ? "bg-tcip-tp/20 text-tcip-tp"
-    : "bg-tcip-fp/20 tcip-problem";
+    ? "bg-traitform-tp/20 text-traitform-tp"
+    : "bg-traitform-fp/20 traitform-problem";
 }
 
 /** The assessments among `assessments` that judged `model`'s checkpoint. */
@@ -387,10 +387,10 @@ export function InferenceTab() {
   return (
     <div className="flex-1 grid grid-cols-[440px_1fr] overflow-hidden">
       <TabHeading tab="inference" />
-      <div className="border-r border-tcip-border p-4 overflow-auto">
+      <div className="border-r border-traitform-border p-4 overflow-auto">
         <ModelPicker id="inference-model-select" value={model} onChange={setModel} />
 
-        <div className="tcip-label mb-1">Dates</div>
+        <div className="traitform-label mb-1">Dates</div>
         {datesError && (
           <ErrorRetry
             message={datesError}
@@ -400,11 +400,11 @@ export function InferenceTab() {
           />
         )}
         {!datasetRoot ? (
-          <p className="text-tcip-muted mb-3">No project is open.</p>
+          <p className="text-traitform-muted mb-3">No project is open.</p>
         ) : dates.length === 0 ? (
-          !datesError && <p className="text-tcip-muted mb-3">No dates with images.</p>
+          !datesError && <p className="text-traitform-muted mb-3">No dates with images.</p>
         ) : (
-          <div className="mb-3 max-h-48 overflow-auto border border-tcip-border rounded p-2 flex flex-col gap-1">
+          <div className="mb-3 max-h-48 overflow-auto border border-traitform-border rounded p-2 flex flex-col gap-1">
             {dates.map((d) => (
               <label key={d} className="flex items-center gap-2">
                 <input
@@ -418,17 +418,17 @@ export function InferenceTab() {
           </div>
         )}
 
-        <label className="tcip-label mb-1" htmlFor="inference-bucket-root">
+        <label className="traitform-label mb-1" htmlFor="inference-bucket-root">
           Predictions
         </label>
         <input
           id="inference-bucket-root"
-          className="tcip-input w-full mb-3 font-mono"
+          className="traitform-input w-full mb-3 font-mono"
           value={bucketName}
           onChange={(e) => setBucketName(e.target.value)}
         />
 
-        <label className="tcip-label mb-1" htmlFor="inference-assessment">
+        <label className="traitform-label mb-1" htmlFor="inference-assessment">
           Assessment
         </label>
         {assessmentsError && (
@@ -441,7 +441,7 @@ export function InferenceTab() {
         )}
         <select
           id="inference-assessment"
-          className="tcip-select w-full mb-3"
+          className="traitform-select w-full mb-3"
           value={assessmentId ?? ""}
           onChange={(e) => setAssessmentId(e.target.value || null)}
         >
@@ -458,12 +458,12 @@ export function InferenceTab() {
           <>
             {STATED_INPUTS.map(({ field, label }) => (
               <div key={field}>
-                <label className="tcip-label mb-1" htmlFor={`inference-${field}`}>
+                <label className="traitform-label mb-1" htmlFor={`inference-${field}`}>
                   {label}
                 </label>
                 <input
                   id={`inference-${field}`}
-                  className="tcip-input w-full mb-3 font-mono"
+                  className="traitform-input w-full mb-3 font-mono"
                   type="number"
                   step="any"
                   value={statedInputs[field]}
@@ -474,12 +474,12 @@ export function InferenceTab() {
               </div>
             ))}
 
-            <label className="tcip-label mb-1" htmlFor="inference-merge">
+            <label className="traitform-label mb-1" htmlFor="inference-merge">
               Merge
             </label>
             <select
               id="inference-merge"
-              className="tcip-select w-full mb-3"
+              className="traitform-select w-full mb-3"
               value={merge ?? ""}
               onChange={(e) => setMerge(e.target.value || null)}
             >
@@ -491,12 +491,12 @@ export function InferenceTab() {
               ))}
             </select>
 
-            <label className="tcip-label mb-1" htmlFor="inference-masks">
+            <label className="traitform-label mb-1" htmlFor="inference-masks">
               Masks
             </label>
             <select
               id="inference-masks"
-              className="tcip-select w-full mb-3"
+              className="traitform-select w-full mb-3"
               value={masks === null ? "" : String(masks)}
               onChange={(e) => setMasks(e.target.value === "" ? null : e.target.value === "true")}
             >
@@ -505,17 +505,17 @@ export function InferenceTab() {
               <option value="false">Boxes only</option>
             </select>
 
-            <label className="tcip-label mb-1" htmlFor="inference-rationale">
+            <label className="traitform-label mb-1" htmlFor="inference-rationale">
               Reason
             </label>
             <input
               id="inference-rationale"
-              className="tcip-input w-full mb-3"
+              className="traitform-input w-full mb-3"
               value={rationale}
               onChange={(e) => setRationale(e.target.value)}
             />
             {halfCut && (
-              <p className="tcip-problem mb-3" role="status">
+              <p className="traitform-problem mb-3" role="status">
                 State both the mask threshold and the ring spacing, or neither.
               </p>
             )}
@@ -524,7 +524,7 @@ export function InferenceTab() {
 
         <button
           ref={launchButtonRef}
-          className="tcip-btn-primary w-full"
+          className="traitform-btn-primary w-full"
           onClick={() => void onLaunch()}
           disabled={launching || !model || !bucketName || selectedDates.length === 0 || halfCut}
         >
@@ -547,7 +547,7 @@ export function InferenceTab() {
       </div>
 
       <div className="p-4 overflow-auto">
-        <div className="tcip-heading mb-3">Jobs</div>
+        <div className="traitform-heading mb-3">Jobs</div>
         {jobsError && (
           <ErrorRetry
             message={jobsError}
@@ -557,31 +557,31 @@ export function InferenceTab() {
           />
         )}
         {listedJobs.length === 0 ? (
-          !jobsError && <div className="text-tcip-muted">No jobs.</div>
+          !jobsError && <div className="text-traitform-muted">No jobs.</div>
         ) : (
           <table className="w-full">
             <thead>
-              <tr className="border-b border-tcip-border">
-                <th className="tcip-th">Job</th>
-                <th className="tcip-th">State</th>
-                <th className="tcip-th">Progress</th>
-                <th className="tcip-th"></th>
+              <tr className="border-b border-traitform-border">
+                <th className="traitform-th">Job</th>
+                <th className="traitform-th">State</th>
+                <th className="traitform-th">Progress</th>
+                <th className="traitform-th"></th>
               </tr>
             </thead>
             <tbody>
               {listedJobs.map((j) => (
                 <Fragment key={j.job_id}>
-                  <tr className="border-t border-tcip-border">
+                  <tr className="border-t border-traitform-border">
                     <td className="py-1.5 pr-3 font-mono">{j.job_id}</td>
                     <td className="pr-3">
-                      <span className={`tcip-badge ${statusBadgeClass(j)}`}>{shownStatus(j)}</span>
+                      <span className={`traitform-badge ${statusBadgeClass(j)}`}>{shownStatus(j)}</span>
                     </td>
                     <td className="pr-3 tabular-nums">
                       {j.total > 0 ? `${j.done} / ${j.total}` : j.done}
                       {j.total > 0 && (
-                        <div className="h-1 mt-1 bg-tcip-border rounded overflow-hidden">
+                        <div className="h-1 mt-1 bg-traitform-border rounded overflow-hidden">
                           <div
-                            className="h-full bg-tcip-accent"
+                            className="h-full bg-traitform-accent"
                             style={{ width: `${(j.done / j.total) * 100}%` }}
                           />
                         </div>
@@ -592,14 +592,14 @@ export function InferenceTab() {
                         <button
                           id={watchControlId(j.job_id)}
                           aria-label={`${ROW_WATCH} ${j.job_id}`}
-                          className="tcip-btn"
+                          className="traitform-btn"
                           onClick={() => watch(j)}
                         >
                           {ROW_WATCH}
                         </button>
                         {unended(j.state) && !cancelRequested.has(j.job_id) && (
                           <button
-                            className="tcip-btn"
+                            className="traitform-btn"
                             aria-label={`${ROW_CANCEL} ${j.job_id}`}
                             onClick={() => void onCancel(j.job_id)}
                           >
@@ -620,13 +620,13 @@ export function InferenceTab() {
           </table>
         )}
         {activeJob && (
-          <div className="mt-4 tcip-panel p-4">
+          <div className="mt-4 traitform-panel p-4">
             <div className="mb-1 flex items-center gap-2">
-              <span className="tcip-heading">Active</span>
+              <span className="traitform-heading">Active</span>
               <span className="font-mono">{activeJob.job_id}</span>
             </div>
             {activeJob.bucket && (
-              <div className="text-tcip-muted">
+              <div className="text-traitform-muted">
                 Prediction set <span className="font-mono">{activeJob.bucket}</span>
               </div>
             )}
@@ -636,10 +636,10 @@ export function InferenceTab() {
               </div>
             )}
             {activeJob.state.status === "failed" && (
-              <div className="tcip-problem mt-1">{activeJob.state.error}</div>
+              <div className="traitform-problem mt-1">{activeJob.state.error}</div>
             )}
             {gone[activeJob.job_id] && (
-              <div className="tcip-problem mt-1">{gone[activeJob.job_id]}</div>
+              <div className="traitform-problem mt-1">{gone[activeJob.job_id]}</div>
             )}
           </div>
         )}

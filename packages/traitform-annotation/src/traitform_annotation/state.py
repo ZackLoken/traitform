@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Annotated, Literal, TypeGuard, get_args
 from pydantic import AfterValidator, ConfigDict, Field
 from pydantic.dataclasses import dataclass as pydantic_dataclass
 
-from tcip_annotation.text import Text
+from traitform_annotation.text import Text
 
 if TYPE_CHECKING:
     import numpy as np

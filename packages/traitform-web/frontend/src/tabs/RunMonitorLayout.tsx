@@ -6,7 +6,7 @@
 import type { ReactNode } from "react";
 
 export function RunMonitorEmpty({ children }: { children: ReactNode }) {
-  return <div className="text-[13px] text-tcip-muted">{children}</div>;
+  return <div className="text-[13px] text-traitform-muted">{children}</div>;
 }
 
 export function RunMonitorLayout({
@@ -26,9 +26,9 @@ export function RunMonitorLayout({
 }) {
   return (
     <div className="flex-1 grid grid-cols-[400px_1fr] overflow-hidden">
-      <div className="border-r border-tcip-border flex flex-col overflow-hidden">
+      <div className="border-r border-traitform-border flex flex-col overflow-hidden">
         <div className="px-4 pt-4 pb-2 flex items-center gap-2">
-          <h2 className="tcip-heading">{title}</h2>
+          <h2 className="traitform-heading">{title}</h2>
           <span className="flex-1" />
           {headerRight}
         </div>
@@ -36,7 +36,7 @@ export function RunMonitorLayout({
       </div>
 
       <div className="flex flex-col overflow-hidden">
-        <div className="p-4 border-b border-tcip-border flex items-center gap-2">
+        <div className="p-4 border-b border-traitform-border flex items-center gap-2">
           {detailHeader}
         </div>
         <div className="flex-1 p-4 overflow-auto">{detail}</div>

@@ -4,11 +4,11 @@
  * instrument rather than two ad-hoc palettes. Keep in sync with the @theme block in index.css.
  */
 export const CHART = {
-  grid: "#33352C", // tcip-border
-  axis: "#8C9082", // tcip-muted
-  tooltipBg: "#20211B", // tcip-panel
-  tooltipBorder: "#33352C", // tcip-border
-  legendText: "#E7E5DC", // tcip-fg
+  grid: "#33352C", // traitform-border
+  axis: "#8C9082", // traitform-muted
+  tooltipBg: "#20211B", // traitform-panel
+  tooltipBorder: "#33352C", // traitform-border
+  legendText: "#E7E5DC", // traitform-fg
 } as const;
 
 /** On-brand, visually distinct series palette: SI green + persimmon + the season scale +

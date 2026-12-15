@@ -10,7 +10,7 @@ import { createReconnectingSocket, type ReconnectingSocket } from "@/lib/reconne
 import { useStore } from "@/store";
 
 export const CONNECTION_LOST =
-  "Lost the connection to TCIP. Retrying; the page shows no new changes until it reconnects.";
+  "Lost the connection to Traitform. Retrying; the page shows no new changes until it reconnects.";
 
 /** The state socket, and the producer of the lost connection: it holds from an error or a close
  *  of the socket, through every retry, until a connect opens or the socket is closed. A connect

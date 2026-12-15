@@ -10,10 +10,10 @@ from pathlib import Path
 
 import pytest
 
-import tcip_store as ts
-from tcip_annotation.state import Annotation, BBox
-from tcip_mcp.dataset_layout import LABEL_DOCUMENTS, image_dir
-from tcip_mcp.tools.data_tools import scan_dataset
+import traitform_store as ts
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.dataset_layout import LABEL_DOCUMENTS, image_dir
+from traitform_mcp.tools.data_tools import scan_dataset
 from tests._producer_fixtures import (
     WrittenDataset,
     label_image,
@@ -78,7 +78,7 @@ def test_a_buckets_record_is_not_counted_as_a_prediction(
     predictions.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.dataset_layout import bucket_key
+    from traitform_mcp.dataset_layout import bucket_key
     from tests._chain_fixtures import detected, detection_pass, published
 
     root, _images_dir, images = _lopsided_dataset(tmp_path / "ds")
@@ -125,7 +125,7 @@ def test_scan_writes_nothing_into_the_dataset(tmp_path: Path) -> None:
         files = {
             str(p.relative_to(root)): p.stat().st_size
             for p in sorted(root.rglob("*"))
-            if p.is_file() and ".tcip" not in p.parts
+            if p.is_file() and ".traitform" not in p.parts
         }
         records = {
             key.parts: ts.read_versioned(key).version

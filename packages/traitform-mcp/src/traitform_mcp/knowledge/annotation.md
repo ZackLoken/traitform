@@ -7,11 +7,11 @@ description: "Annotation and review workflows for Traitform's native per-image l
 
 ## Canonical format: per-image label document with provenance
 
-Both GT and predictions are one per-image, COCO-shaped document (`tcip_annotation.json_io`), a
+Both GT and predictions are one per-image, COCO-shaped document (`traitform_annotation.json_io`), a
 record in the database of the dataset root the image belongs to, keyed by the image's capture and
 stem (a prediction by its bucket's name and stem), carrying `created_by` / `created_at` /
 `accepted_by` / `accepted_at` provenance per object. Every tool addresses a document through its
-image; a person reads the documents as files through `tcip dump-store`. `stage_proposals`
+image; a person reads the documents as files through `traitform dump-store`. `stage_proposals`
 publishes this schema as a bucket of its own per image, its record naming the engine or agent that
 proposed it (its `assignments` regime reads back the record of the one `propose_annotations` run
 its `staging_id` names, not a label document). It is the one label document shape the platform
@@ -123,14 +123,14 @@ bearing (denormalizing, cropping, drawing); read the frame and the pixels throug
 | `export_labels` | Write a dataset's label documents and flags, as stored, into a new labels zip |
 | `import_labels` | Write a labels zip `export_labels` wrote into a dataset holding the same images |
 | `propose_annotations` | Run a named proposal engine over an image, whole-frame or over named grid cells |
-| `push_panel_event` | Push one of the four panel events (`banner`, a note a GUI page open at the push lists in its notifications until a person dismisses it there, and a page opened later lists only while the backend still holds it, at the latest until the open project changes or the backend restarts; `labels_written`; `annotate_focus`; `canvas_state_request`) to a GUI panel over the tcip-web backend for this server's project; delivered only while the GUI has that project open |
+| `push_panel_event` | Push one of the four panel events (`banner`, a note a GUI page open at the push lists in its notifications until a person dismisses it there, and a page opened later lists only while the backend still holds it, at the latest until the open project changes or the backend restarts; `labels_written`; `annotate_focus`; `canvas_state_request`) to a GUI panel over the traitform-web backend for this server's project; delivered only while the GUI has that project open |
 | `prioritize_review_queue` | Rank images by an active-learning scorer `scorer_catalog` lists for the next review batch, skipping those marked finished for a subject |
 | `scorer_catalog` | List each scorer a review queue may name, with the values its block states |
 | `triage_predictions` | Sort a registered checkpoint's own predictions into a needs-review queue by a stated confidence band and its rationale, beside the images whose predictions carry no confidence at all; writes nothing |
 
 ## Engine-assisted auto-labeling (the engine is a capability, not a fixed method)
 
-Auto-labeling runs through a method-neutral proposal seam (`tcip_mcp.pipelines.proposal`): the
+Auto-labeling runs through a method-neutral proposal seam (`traitform_mcp.pipelines.proposal`): the
 agent names an `engine` and the platform runs it. Two engines ship registered, each prompted
 through `engine_params`:
 
@@ -231,7 +231,7 @@ Grid cell system:
 - A cell name is meaningless without its grid, so a `propose_annotations` region carries the
   `tile_size` and `overlap` the overlay echoed beside its cells, and the cells are recomputed
   through the shared reference-grid geometry
-- `tcip_annotation.grid.grid_to_rect()` looks a cell name up in a supplied cell list and returns
+- `traitform_annotation.grid.grid_to_rect()` looks a cell name up in a supplied cell list and returns
   its native-pixel rect
 
 | Tool | Role | Phase |
@@ -260,7 +260,7 @@ Grid cell system:
    person's `accepted_by` and `accepted_at` on it, rather than adding a second; rejecting it
    records the rejection and leaves the annotation as it was. Every gesture saves through the one
    label save; an accept or reject also appends one entry, `{proposal, action, by, at}` with
-   `action` one of `tcip_annotation.verdicts.VerdictAction` (accepted, rejected), to the image's
+   `action` one of `traitform_annotation.verdicts.VerdictAction` (accepted, rejected), to the image's
    verdict shard under that bucket. An annotation no person has made or signed
    off (authorship `tool`, a producer that is no person, or `unattributed`, no producer
    recorded) awaits review whether or not a bucket is shown; the
@@ -279,7 +279,7 @@ complete.
 
 A person can flag an annotation, a proposal or the image as a whole with a comment asking for a
 second look, and anyone can resolve a flag with a reply. Flags save through the one label save
-into the image's own flags record (`tcip_annotation.flags`), are kept once resolved, and a flag on
+into the image's own flags record (`traitform_annotation.flags`), are kept once resolved, and a flag on
 an annotation the save removes is resolved as removed. A flag is a note between people: it never
 changes a label, a verdict or a completion mark.
 

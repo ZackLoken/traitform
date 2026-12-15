@@ -1,4 +1,4 @@
-# tcip-web
+# traitform-web
 
 Browser-based GUI for Traitform: a FastAPI backend + React frontend that both human operators and
 the agent drive through the same state store.
@@ -6,8 +6,8 @@ the agent drive through the same state store.
 ## Layout
 
 ```text
-packages/tcip-web/
-  src/tcip_web/
+packages/traitform-web/
+  src/traitform_web/
     app.py              # FastAPI app
     state.py            # the open project, its GuiState (written to the project's GUI snapshot record on change)
     paths.py            # safe_join + the always-on path guard (derived allow-set, identity containment)
@@ -37,8 +37,8 @@ The repository README's Setup and Running sections install the frontend, build t
 backend serves from `/` (`app.STATIC_DIR`), and start the backend and Vite's dev server, which
 proxies the API routes to the backend. On startup, the backend:
 
-- Resolves the workspace `TCIP_WORKSPACE` names, once, and refuses to start when it is unset.
-- Binds the loopback address at `TCIP_WEB_PORT`, or at its default port.
+- Resolves the workspace `TRAITFORM_WORKSPACE` names, once, and refuses to start when it is unset.
+- Binds the loopback address at `TRAITFORM_WEB_PORT`, or at its default port.
 - Records the port it bound in the workspace root's store so MCP tools can discover it, the one
   location every process on the machine resolves the same way regardless of which project each has
   open.
@@ -55,7 +55,7 @@ proxies the API routes to the backend. On startup, the backend:
 MCP tools HTTP POST to `POST /api/events/{panel}` on the backend, which broadcasts those events to
 any browser subscribed to `/ws/panel/{panel}`.
 
-Port discovery inside MCP tools is `tcip_mcp.web_client.backend_url`'s.
+Port discovery inside MCP tools is `traitform_mcp.web_client.backend_url`'s.
 
 ## Keyboard map
 

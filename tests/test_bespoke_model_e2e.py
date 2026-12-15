@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from tests._audit_fixtures import audit_rows
 from tests._chain_fixtures import (
     FRAME_STATISTICS,
@@ -31,12 +31,12 @@ torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
 # Component registration side-effects (backbones/necks/heads used by build_dataset + eval).
-import tcip_mcp.pipelines.components.backbones  # noqa: F401,E402
-import tcip_mcp.pipelines.components.heads  # noqa: F401,E402
-import tcip_mcp.pipelines.components.losses  # noqa: F401,E402
-import tcip_mcp.pipelines.components.necks  # noqa: F401,E402
-from tcip_annotation.state import Annotation, BBox  # noqa: E402
-from tcip_mcp.pipelines.model_build import CONFIG_KEY  # noqa: E402
+import traitform_mcp.pipelines.components.backbones  # noqa: F401,E402
+import traitform_mcp.pipelines.components.heads  # noqa: F401,E402
+import traitform_mcp.pipelines.components.losses  # noqa: F401,E402
+import traitform_mcp.pipelines.components.necks  # noqa: F401,E402
+from traitform_annotation.state import Annotation, BBox  # noqa: E402
+from traitform_mcp.pipelines.model_build import CONFIG_KEY  # noqa: E402
 from tests import bespoke_models  # noqa: E402 (the agent-authored bespoke model + train loop)
 from tests._image_fixtures import write_noise_image  # noqa: E402
 from tests._producer_fixtures import dataset_over, label_image  # noqa: E402
@@ -56,19 +56,19 @@ _save_png = partial(write_noise_image, size=IMG, span=1.0)
 def test_bespoke_detector_end_to_end(tmp_path: Path) -> None:
     from dataclasses import asdict
 
-    from tcip_mcp.experiments import (
+    from traitform_mcp.experiments import (
         METRICS_FILE,
         observe,
         read_rows,
         read_run,
     )
-    from tcip_mcp.model_registry import (
+    from traitform_mcp.model_registry import (
         ModelRegistry,
         load_registered_checkpoint,
     )
-    from tcip_mcp.pipelines.derivations import DETECTOR_GEOMETRY_DERIVATION
-    from tcip_mcp.pipelines.execution import Stated, prepare
-    from tcip_mcp.pipelines.model_contract import overfit_check
+    from traitform_mcp.pipelines.derivations import DETECTOR_GEOMETRY_DERIVATION
+    from traitform_mcp.pipelines.execution import Stated, prepare
+    from traitform_mcp.pipelines.model_contract import overfit_check
 
     # 1. Synthetic detection data: open (tall) boxes so GT-derived anchors are tall too.
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)

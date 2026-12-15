@@ -12,14 +12,14 @@ from typing import TYPE_CHECKING
 import pytest
 
 if TYPE_CHECKING:
-    from tcip_annotation.matching import Matching
-    from tcip_mcp.pipelines.training.evaluation import EvaluationRecord
+    from traitform_annotation.matching import Matching
+    from traitform_mcp.pipelines.training.evaluation import EvaluationRecord
 
 pytest.importorskip("torch")
 
 
 def _records() -> list[EvaluationRecord]:
-    from tcip_mcp.pipelines.training.evaluation import gt_record
+    from traitform_mcp.pipelines.training.evaluation import gt_record
     from tests._dense_op_fixtures import whole_frame_record
 
     dt = [
@@ -44,7 +44,7 @@ def _records() -> list[EvaluationRecord]:
 def test_an_evaluations_counts_are_the_matchers_inclusive_at_the_threshold() -> (
     None
 ):
-    from tcip_mcp.pipelines.training.evaluation import (
+    from traitform_mcp.pipelines.training.evaluation import (
         detection_metrics,
         governing_counts,
         iou_criterion,
@@ -73,9 +73,9 @@ def test_an_evaluations_counts_are_the_matchers_inclusive_at_the_threshold() -> 
 def test_the_scorers_matchings_and_the_evaluations_counts_agree_over_one_reference() -> (
     None
 ):
-    from tcip_annotation.matching import pair_proposals
-    from tcip_annotation.state import Annotation, BBox, Polygon
-    from tcip_mcp.pipelines.training.evaluation import (
+    from traitform_annotation.matching import pair_proposals
+    from traitform_annotation.state import Annotation, BBox, Polygon
+    from traitform_mcp.pipelines.training.evaluation import (
         detection_metrics,
         records_from_annotation,
     )
@@ -112,9 +112,9 @@ def test_the_scorers_matchings_and_the_evaluations_counts_agree_over_one_referen
 def test_masks_that_share_a_box_but_not_a_region_do_not_match_on_either_route() -> (
     None
 ):
-    from tcip_annotation.matching import pair_proposals
-    from tcip_annotation.state import Annotation, Polygon
-    from tcip_mcp.pipelines.training.evaluation import (
+    from traitform_annotation.matching import pair_proposals
+    from traitform_annotation.state import Annotation, Polygon
+    from traitform_mcp.pipelines.training.evaluation import (
         detection_metrics,
         records_from_annotation,
     )
@@ -151,10 +151,10 @@ def test_one_scoring_matches_each_class_once_per_distinct_criterion(
     """
     from collections import Counter
 
-    import tcip_annotation.matching as matching
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp.pipelines.schemas import AP_IOU_THRESHOLDS
-    from tcip_mcp.pipelines.training.evaluation import (
+    import traitform_annotation.matching as matching
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.pipelines.schemas import AP_IOU_THRESHOLDS
+    from traitform_mcp.pipelines.training.evaluation import (
         detection_metrics,
         records_from_annotation,
     )
@@ -200,9 +200,9 @@ def test_one_scoring_matches_each_class_once_per_distinct_criterion(
 def test_another_subjects_detection_on_an_object_is_a_miss_and_false_find_on_both_routes() -> (
     None
 ):
-    from tcip_annotation.matching import pair_proposals
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp.pipelines.training.evaluation import (
+    from traitform_annotation.matching import pair_proposals
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.pipelines.training.evaluation import (
         detection_metrics,
         records_from_annotation,
     )

@@ -81,13 +81,13 @@ no component registry: nothing forces a model to a fixed shape or the default tr
 The building blocks are plain importable symbols, e.g.:
 
 ```python
-from tcip_mcp.pipelines.components.backbones import BackboneWrapper
-from tcip_mcp.pipelines.components.necks import FPN, PAN
-from tcip_mcp.pipelines.components.heads import (
+from traitform_mcp.pipelines.components.backbones import BackboneWrapper
+from traitform_mcp.pipelines.components.necks import FPN, PAN
+from traitform_mcp.pipelines.components.heads import (
     ClassificationHead,
     SemanticSegHead,
 )
-from tcip_mcp.pipelines.components.losses import (
+from traitform_mcp.pipelines.components.losses import (
     build_loss,
     compute_class_weights,
 )
@@ -272,8 +272,8 @@ run_inference(
 )
 
 # Plant identity is never guessed from a filename: build_plant_mapping assigns each image its plant.
-from tcip_mcp.buckets import by_recorded_date, read_bucket
-from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+from traitform_mcp.buckets import by_recorded_date, read_bucket
+from traitform_mcp.pipelines.postprocessing.plant_mapping import (
     plant_mapping_disclosure,
     read_images,
 )

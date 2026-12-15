@@ -3,7 +3,7 @@
 A project whose directory moves still resolves the runs, data locations and buckets its records
 name.
 
-``tcip_mcp.project_record.rename_project`` and ``POST /api/projects/rename``; projects are made
+``traitform_mcp.project_record.rename_project`` and ``POST /api/projects/rename``; projects are made
 through the platform's own creation door under the workspace ``tmp_path.parent``.
 """
 
@@ -13,9 +13,9 @@ import os
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import tcip_store as ts
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir, image_root
-from tcip_mcp.identity import actor
+import traitform_store as ts
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir, image_root
+from traitform_mcp.identity import actor
 from tests import REFUSED_NAMES
 from tests._audit_fixtures import audit_rows
 from tests._mapping_fixtures import CROP
@@ -41,7 +41,7 @@ def _held(root: Path, *, but: set[str]) -> dict[tuple, object]:
 
     Each is read through the seam and keyed by root relative to ``root``, store and parts.
     """
-    from tcip_store import database_roots
+    from traitform_store import database_roots
 
     return {
         (base.relative_to(root).as_posix(), store, key.parts): (
@@ -59,9 +59,9 @@ def test_a_rename_changes_the_display_name_and_leaves_the_directory_and_records_
     client: TestClient,
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.experiments import run_rows
-    from tcip_mcp.project_record import read_record
-    from tcip_mcp.tools.project_tools import read_datasets
+    from traitform_mcp.experiments import run_rows
+    from traitform_mcp.project_record import read_record
+    from traitform_mcp.tools.project_tools import read_datasets
     from tests._verified_checkpoint_fixtures import finished_run
 
     ws = tmp_path.parent
@@ -70,8 +70,8 @@ def test_a_rename_changes_the_display_name_and_leaves_the_directory_and_records_
     finished_run(project, experiment_id="exp-before")
     (project / "ds").mkdir()
     register_dataset_at(project, project / "ds", crop="currant")
-    from tcip_mcp.audit import AUDIT_LOG_STORE
-    from tcip_mcp.project_record import PROJECT_RECORD_STORE
+    from traitform_mcp.audit import AUDIT_LOG_STORE
+    from traitform_mcp.project_record import PROJECT_RECORD_STORE
 
     renamed = {AUDIT_LOG_STORE, PROJECT_RECORD_STORE}
     files, runs, datasets = (
@@ -95,7 +95,7 @@ def test_a_rename_changes_the_display_name_and_leaves_the_directory_and_records_
     assert answer["record"] == read_record(project).model_dump(mode="json")
     assert answer["previous"]["display_name"] == "Valley block"
     assert read_record(project).display_name == "Valley block, north half"
-    assert sorted(p.name for p in ws.iterdir() if (p / ".tcip").is_dir()) == [
+    assert sorted(p.name for p in ws.iterdir() if (p / ".traitform").is_dir()) == [
         "valley_block"
     ]
     assert _files(project) == files
@@ -121,7 +121,7 @@ def test_a_rename_changes_the_display_name_and_leaves_the_directory_and_records_
 def test_a_display_name_the_record_refuses_answers_400_and_changes_nothing(
     client: TestClient, tmp_path: Path
 ) -> None:
-    from tcip_mcp.project_record import read_record
+    from traitform_mcp.project_record import read_record
 
     made = named_project(tmp_path.parent / "valley_block", "Valley block")
 
@@ -140,7 +140,7 @@ def test_a_display_name_the_record_refuses_answers_400_and_changes_nothing(
 def test_a_rename_naming_no_one_changes_nothing(
     client: TestClient, tmp_path: Path
 ) -> None:
-    from tcip_mcp.project_record import read_record
+    from traitform_mcp.project_record import read_record
 
     made = named_project(tmp_path.parent / "valley_block", "Valley block")
 
@@ -179,8 +179,8 @@ def test_a_project_moved_after_training_resolves_every_path_its_records_name(
     """
     import json
 
-    from tcip_mcp.buckets import read_bucket
-    from tcip_mcp.experiments import (
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.experiments import (
         RUN_FILE,
         SWEEP_FILE,
         SweepInput,
@@ -194,12 +194,12 @@ def test_a_project_moved_after_training_resolves_every_path_its_records_name(
         sweep_dirs,
         write_record,
     )
-    from tcip_mcp.model_registry import ModelRegistry
-    from tcip_mcp.pipelines.execution import Stated
-    from tcip_mcp.pipelines.training.subprocess_worker import (
+    from traitform_mcp.model_registry import ModelRegistry
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_mcp.pipelines.training.subprocess_worker import (
         prepare_run_context,
     )
-    from tcip_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.tools.inference_tools import run_inference
     from tests._verified_checkpoint_fixtures import (
         SAMPLE_DETECTOR_PASS,
         detection_config,
@@ -266,7 +266,7 @@ def test_a_project_moved_after_training_resolves_every_path_its_records_name(
     os.rename(project, moved)
 
     left_behind = json.dumps(str(project.resolve() / "x"))[1:-2]
-    for run_file in (moved / ".tcip" / "experiments").glob(f"*/{RUN_FILE}"):
+    for run_file in (moved / ".traitform" / "experiments").glob(f"*/{RUN_FILE}"):
         assert left_behind not in run_file.read_text(encoding="utf-8"), (
             run_file
         )

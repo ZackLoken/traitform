@@ -1,4 +1,4 @@
-"""HTTP client pushing state to the tcip-web backend, and the web package's shared declarations.
+"""HTTP client pushing state to the traitform-web backend, and the web package's shared declarations.
 
 A push is an ``httpx.post`` to a ``backend_url``, the panel event's through ``post_panel_event``;
 the declarations are the stores, the port the backend records, the GUI state shape and the tab
@@ -24,15 +24,15 @@ from pydantic import (
     model_validator,
 )
 
-import tcip_store
-from tcip_annotation.flags import ProposalTarget
-from tcip_annotation.viz import CanvasShape
-from tcip_mcp.dataset_layout import image_dir
-from tcip_mcp.pipelines.image_utils import logical_image_name
-from tcip_store import Key
+import traitform_store
+from traitform_annotation.flags import ProposalTarget
+from traitform_annotation.viz import CanvasShape
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.pipelines.image_utils import logical_image_name
+from traitform_store import Key
 
 if TYPE_CHECKING:
-    from tcip_mcp.workspace import BoundProject
+    from traitform_mcp.workspace import BoundProject
 
 logger = logging.getLogger(__name__)
 
@@ -65,7 +65,7 @@ def backend_port_key(workspace: Path) -> Key:
 
 def record_backend_port(workspace: Path, port: int) -> None:
     """Record ``port`` as the one the backend serving ``workspace`` listens on."""
-    tcip_store.replace(backend_port_key(workspace), str(port))
+    traitform_store.replace(backend_port_key(workspace), str(port))
 
 
 GUI_SNAPSHOT_STORE = "gui_snapshot"
@@ -180,13 +180,13 @@ class CanvasGeometry(BaseModel):
 def read_canvas_meta(project: str) -> CanvasMeta | None:
     """Return ``project``'s canvas meta record, or ``None`` when no push has landed.
 
-    A record that does not validate as its shape raises ``tcip_store.ReadRefusedError`` naming it.
+    A record that does not validate as its shape raises ``traitform_store.ReadRefusedError`` naming it.
     """
-    raw = tcip_store.read(canvas_meta_key(project), default=None)
+    raw = traitform_store.read(canvas_meta_key(project), default=None)
     return (
         None
         if raw is None
-        else tcip_store.validated(
+        else traitform_store.validated(
             CanvasMeta, raw, f"the canvas meta record of {project}"
         )
     )
@@ -195,13 +195,13 @@ def read_canvas_meta(project: str) -> CanvasMeta | None:
 def read_canvas_geometry(project: str) -> CanvasGeometry | None:
     """Return ``project``'s canvas geometry record, or ``None`` when no full push has landed.
 
-    A record that does not validate as its shape raises ``tcip_store.ReadRefusedError`` naming it.
+    A record that does not validate as its shape raises ``traitform_store.ReadRefusedError`` naming it.
     """
-    raw = tcip_store.read(canvas_geometry_key(project), default=None)
+    raw = traitform_store.read(canvas_geometry_key(project), default=None)
     return (
         None
         if raw is None
-        else tcip_store.validated(
+        else traitform_store.validated(
             CanvasGeometry, raw, f"the canvas geometry record of {project}"
         )
     )
@@ -259,7 +259,7 @@ class CaptureImage(BaseModel):
     @computed_field  # type: ignore[prop-decorator]
     @property
     def name(self) -> str:
-        """The image's name (:func:`~tcip_mcp.pipelines.image_utils.logical_image_name`)."""
+        """The image's name (:func:`~traitform_mcp.pipelines.image_utils.logical_image_name`)."""
         return logical_image_name(self.path)
 
 
@@ -348,7 +348,7 @@ unit zoom, no subject active and no capture chosen."""
 class _PersistedGuiState(_GuiFields):
     """The GUI snapshot's whole shape: :class:`GuiState` with its dataset held as the choice.
 
-    The choice's ``dataset_root`` is spelled by :func:`tcip_mcp.registry_paths.stored_path`
+    The choice's ``dataset_root`` is spelled by :func:`traitform_mcp.registry_paths.stored_path`
     against the project.
     """
 
@@ -359,12 +359,12 @@ def selection_for(choice: DatasetChoice) -> DatasetSelection:
     """Return the selection ``choice`` names, its images the capture's in name order.
 
     Each image is placed at the path its scan found it at
-    (:func:`~tcip_mcp.pipelines.image_utils.source_path_of`); the index is clamped to them. Raises
+    (:func:`~traitform_mcp.pipelines.image_utils.source_path_of`); the index is clamped to them. Raises
     ``LogicalImageError`` for a capture the enumerator refuses (two images of one stem, a
     band-group manifest that will not read), and
     ``ValueError`` for a ``date`` that is no capture name.
     """
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_mcp.pipelines.image_utils import (
         logical_images_by_name,
         source_path_of,
     )
@@ -384,7 +384,7 @@ def write_gui_snapshot(project: Path, state: GuiState) -> None:
 
     The choice is :meth:`GuiState.choice`, the refused one while no selection is held.
     """
-    from tcip_mcp.registry_paths import stored_path
+    from traitform_mcp.registry_paths import stored_path
 
     choice = state.choice()
     document = _PersistedGuiState(
@@ -395,7 +395,7 @@ def write_gui_snapshot(project: Path, state: GuiState) -> None:
             update={"dataset_root": stored_path(choice.dataset_root, project)}
         ),
     )
-    tcip_store.replace(
+    traitform_store.replace(
         gui_snapshot_key(project), document.model_dump(mode="json")
     )
 
@@ -408,16 +408,16 @@ def read_gui_snapshot(project: Path) -> GuiState | None:
     the state's ``refused_choice``, that choice with the error's sentence, and no selection. A
     snapshot that does not decode as its shape, that will not decode or sits in a database that
     will not open or answer, or whose choice's root is empty or traverses raises
-    ``tcip_store.ReadRefusedError`` naming the project: the shape's issues, or the sentence of
+    ``traitform_store.ReadRefusedError`` naming the project: the shape's issues, or the sentence of
     the error that stopped it. A choice whose capture is no path segment raises the segment's own
-    ``tcip_store.ReadRefusedError``, naming the segment.
+    ``traitform_store.ReadRefusedError``, naming the segment.
     """
-    from tcip_mcp.pipelines.image_utils import LogicalImageError
-    from tcip_mcp.registry_paths import resolved_registry_path
+    from traitform_mcp.pipelines.image_utils import LogicalImageError
+    from traitform_mcp.registry_paths import resolved_registry_path
 
     place = f"the GUI snapshot of {project}"
-    persisted = tcip_store.read_record(
-        tcip_store.read,
+    persisted = traitform_store.read_record(
+        traitform_store.read,
         gui_snapshot_key(project),
         _PersistedGuiState,
         place,
@@ -428,7 +428,7 @@ def read_gui_snapshot(project: Path) -> GuiState | None:
     stored = persisted.dataset
     dataset = refused = None
     if stored is not None:
-        with tcip_store.unreadable(place, ValueError):
+        with traitform_store.unreadable(place, ValueError):
             choice = stored.model_copy(
                 update={
                     "dataset_root": str(
@@ -460,7 +460,7 @@ class LabelsWritten(BaseModel):
     @computed_field  # type: ignore[prop-decorator]
     @property
     def name(self) -> str:
-        """The image's name (:func:`~tcip_mcp.pipelines.image_utils.logical_image_name`)."""
+        """The image's name (:func:`~traitform_mcp.pipelines.image_utils.logical_image_name`)."""
         return logical_image_name(self.image_path)
 
 
@@ -554,16 +554,16 @@ def resolve_web_port(workspace: Path) -> int:
     """Return the port the backend serving ``workspace`` recorded under it.
 
     Refuses (:class:`NoBackendPortError`) when none is recorded, and
-    (``tcip_store.ReadRefusedError`` naming it) a recorded port that does not validate as an
+    (``traitform_store.ReadRefusedError`` naming it) a recorded port that does not validate as an
     integer.
     """
-    recorded = tcip_store.read(backend_port_key(workspace), default=None)
+    recorded = traitform_store.read(backend_port_key(workspace), default=None)
     if recorded is None:
         raise NoBackendPortError(
             f"no backend has recorded a port under {workspace}; "
-            "`python -m tcip_web` serving it records one"
+            "`python -m traitform_web` serving it records one"
         )
-    return tcip_store.validated(
+    return traitform_store.validated(
         TypeAdapter(int),
         recorded,
         f"the backend port recorded under {workspace}",
@@ -571,7 +571,7 @@ def resolve_web_port(workspace: Path) -> int:
 
 
 def backend_url(workspace: Path, path: str) -> str:
-    """Build a full URL to the tcip-web backend serving ``workspace`` for the given path."""
+    """Build a full URL to the traitform-web backend serving ``workspace`` for the given path."""
     port = resolve_web_port(workspace)
     if not path.startswith("/"):
         path = "/" + path
@@ -594,16 +594,16 @@ def post_panel_event(
     import httpx
 
     # Hermetic under pytest, so a test never steers a live GUI to its fixture paths; a test
-    # exercising real delivery opts back in with TCIP_ALLOW_PANEL_EVENTS=1.
+    # exercising real delivery opts back in with TRAITFORM_ALLOW_PANEL_EVENTS=1.
     if os.environ.get("PYTEST_CURRENT_TEST") and not os.environ.get(
-        "TCIP_ALLOW_PANEL_EVENTS"
+        "TRAITFORM_ALLOW_PANEL_EVENTS"
     ):
         return PanelEventNotPosted(
-            reason="panel events are not posted under pytest; TCIP_ALLOW_PANEL_EVENTS=1 "
+            reason="panel events are not posted under pytest; TRAITFORM_ALLOW_PANEL_EVENTS=1 "
             "posts them",
         )
 
-    from tcip_mcp import agent_identity
+    from traitform_mcp import agent_identity
 
     try:
         url = backend_url(bound.workspace, f"/api/events/{panel}")

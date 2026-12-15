@@ -49,9 +49,9 @@ how the subjects are posed, which captures repeat) before asking. Every question
 measurement protocol, the reference data and plant identity comes after that, on the canvas, one
 at a time, and only where neither the images nor their answers settle it.
 
-Projects live under the workspace `TCIP_WORKSPACE` names (every process refuses to start without
+Projects live under the workspace `TRAITFORM_WORKSPACE` names (every process refuses to start without
 it), one folder per project. `initialize_project(project_path, display_name, site, invariances)`
-creates one: its `.tcip/` scaffold and its record (`tcip_mcp.project_record`), which holds a
+creates one: its `.traitform/` scaffold and its record (`traitform_mcp.project_record`), which holds a
 freshly minted `id`, the `display_name` the picker shows, the `site`, and the capture
 `invariances`. The id is the project's identity; the
 folder's name and the display name are neither of them identity, so a display name is the
@@ -61,7 +61,7 @@ block`.
 The site (field/orchard) is the breeder's own words too, recorded once on the record and shown
 in the picker. Ask the human for both rather than guessing them from a path or filename; a project
 that already records a different site, display name or invariances refuses the call rather than
-silently overwriting it. A site or an invariance answer typed wrong once is corrected by `tcip
+silently overwriting it. A site or an invariance answer typed wrong once is corrected by `traitform
 write-project-record` (its `site` or `invariances` form, naming the person with `--user`), and the
 invariances also from the Setup tab, which shows the six answers the record carries; each
 correction leaves one `project_record_corrected` line in the project's log.
@@ -225,11 +225,11 @@ frames, so it lags a beat; treat it as "roughly where they are," not a frame-exa
 It reads this project's own snapshot: while the GUI has another project open, that snapshot is
 where the human last was in this project, not what they are looking at now.
 
-Everything a project holds lives under its own `.tcip/` beside its data: the experiment store,
+Everything a project holds lives under its own `.traitform/` beside its data: the experiment store,
 the model registry and its audit log (a dataset's own audit log stays beside that dataset).
-`tcip archive-project <project> --output-path <path>` bundles the project into a ZIP at the
+`traitform archive-project <project> --output-path <path>` bundles the project into a ZIP at the
 destination you name, or `--output-dir <dir>` writes the identical bundle as a directory tree;
-`tcip import-project <bundle_path> <destination>` restores either container into a destination
+`traitform import-project <bundle_path> <destination>` restores either container into a destination
 dir, keeping the project's id, round-tripping back to an `inspect_project`-visible project. A
 training run started for a project keeps writing to that project whatever the GUI opens
 meanwhile.

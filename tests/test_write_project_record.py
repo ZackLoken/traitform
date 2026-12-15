@@ -1,4 +1,4 @@
-"""Tests for tcip write-project-record, run by subprocess against a project on disk.
+"""Tests for traitform write-project-record, run by subprocess against a project on disk.
 
 The command corrects a mistyped site or capture invariances, keeping every other field of the
 record, and names the person making the correction; the project is the suite's ``project``
@@ -9,9 +9,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from tcip_mcp.identity import actor
+from traitform_mcp.identity import actor
 from tests._audit_fixtures import audit_rows
-from tests._cli_fixtures import run_tcip
+from tests._cli_fixtures import run_traitform
 
 CORRECTED_ANSWERS = [
     "--horizontal-flip",
@@ -29,11 +29,11 @@ them."""
 def test_the_site_form_replaces_the_site_and_keeps_every_other_field(
     project: Path,
 ) -> None:
-    from tcip_mcp.project_record import read_record
+    from traitform_mcp.project_record import read_record
 
     before = read_record(project)
 
-    result = run_tcip(
+    result = run_traitform(
         "write-project-record",
         ["site", str(project), "south orchard", "--user", "tester"],
     )
@@ -48,11 +48,11 @@ def test_the_site_form_replaces_the_site_and_keeps_every_other_field(
 
 
 def test_the_invariances_form_writes_the_answers(project: Path) -> None:
-    from tcip_mcp.project_record import read_record
+    from traitform_mcp.project_record import read_record
 
     before = read_record(project)
 
-    result = run_tcip(
+    result = run_traitform(
         "write-project-record",
         ["invariances", str(project), *CORRECTED_ANSWERS, "--user", "tester"],
     )
@@ -73,7 +73,7 @@ def test_the_invariances_form_writes_the_answers(project: Path) -> None:
 def test_a_correction_naming_no_one_is_refused_by_the_parser(
     project: Path,
 ) -> None:
-    from tcip_mcp.project_record import read_record
+    from traitform_mcp.project_record import read_record
 
     before = read_record(project)
 
@@ -81,7 +81,7 @@ def test_a_correction_naming_no_one_is_refused_by_the_parser(
         ["site", str(project), "south orchard"],
         ["invariances", str(project), *CORRECTED_ANSWERS],
     ):
-        result = run_tcip("write-project-record", args)
+        result = run_traitform("write-project-record", args)
         assert result.returncode == 2, result.stdout + result.stderr
         assert "--user" in result.stderr
     assert read_record(project) == before
@@ -98,20 +98,20 @@ def test_a_directory_holding_no_project_record_is_refused(
         ["site", str(bare), "north orchard"],
         ["invariances", str(bare), *CORRECTED_ANSWERS],
     ):
-        result = run_tcip("write-project-record", [*args, "--user", "tester"])
+        result = run_traitform("write-project-record", [*args, "--user", "tester"])
         assert result.returncode == 2
         assert "refused" in result.stdout
 
 
 def test_a_record_that_does_not_read_is_refused(project: Path) -> None:
-    import tcip_store
-    from tcip_mcp.project_record import project_record_key
+    import traitform_store
+    from traitform_mcp.project_record import project_record_key
 
     key = project_record_key(str(project))
-    current = tcip_store.read_versioned(key).version
-    tcip_store.replace(key, {"not_site": "x"}, expect=current)
+    current = traitform_store.read_versioned(key).version
+    traitform_store.replace(key, {"not_site": "x"}, expect=current)
 
-    result = run_tcip(
+    result = run_traitform(
         "write-project-record",
         ["site", str(project), "south orchard", "--user", "tester"],
     )
@@ -119,4 +119,4 @@ def test_a_record_that_does_not_read_is_refused(project: Path) -> None:
     assert result.returncode == 2
     assert "names no readable project: " in result.stdout
     assert "not_site: Extra inputs are not permitted" in result.stdout
-    assert tcip_store.read(key) == {"not_site": "x"}
+    assert traitform_store.read(key) == {"not_site": "x"}

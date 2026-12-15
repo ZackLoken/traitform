@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 from PIL import Image
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     import pytest
@@ -22,7 +22,7 @@ def test_a_registered_entry_ranks_through_best_model(tmp_path: Path) -> None:
     import pytest
 
     pytest.importorskip("torch")
-    from tcip_mcp.model_registry import ModelRegistry, best_model
+    from traitform_mcp.model_registry import ModelRegistry, best_model
     from tests._verified_checkpoint_fixtures import produced_checkpoint
 
     ckpt = produced_checkpoint(tmp_path / "m.pt", "weights")
@@ -45,7 +45,7 @@ def test_a_checkpoint_stating_no_task_refuses_naming_where_to_state_it(
 ) -> None:
     import pytest
 
-    from tcip_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.model_registry import load_registered_checkpoint
     from tests._verified_checkpoint_fixtures import registered_checkpoint
 
     stated = registered_checkpoint(tmp_path)
@@ -56,8 +56,8 @@ def test_a_checkpoint_stating_no_task_refuses_naming_where_to_state_it(
 
     # Written past the producer, which builds no model for a config naming no task.
     torch = pytest.importorskip("torch")
-    from tcip_mcp.pipelines.model_build import CONFIG_KEY
-    from tcip_mcp.tools.model_tools import register_model
+    from traitform_mcp.pipelines.model_build import CONFIG_KEY
+    from traitform_mcp.tools.model_tools import register_model
 
     unstated = tmp_path / "unstated.pt"
     payload = torch.load(stated, weights_only=True)
@@ -76,7 +76,7 @@ def test_a_checkpoint_stating_no_task_refuses_naming_where_to_state_it(
 def test_a_proposed_trait_reads_back_as_the_entry_it_proposed(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp import traits
+    from traitform_mcp import traits
     from tests import _trait_fixtures as fx
 
     proposed = fx.entry("leaf", ("leaf_length",))
@@ -90,8 +90,8 @@ def test_a_trait_record_lacking_an_entry_field_fails_at_the_schema(
 ) -> None:
     import pytest
 
-    import tcip_store as ts
-    from tcip_mcp import traits
+    import traitform_store as ts
+    from traitform_mcp import traits
     from tests import _trait_fixtures as fx
 
     fx.propose(tmp_path, fx.entry("fruit", ("leaf_length",)))
@@ -116,16 +116,16 @@ def test_a_sweep_final_status_lacking_its_state_fails_at_the_read(
     """
     import pytest
 
-    import tcip_mcp.tools.training_tools as tt
-    from tcip_mcp.experiments import FINAL_STATUS_FILE, read_record
-    from tcip_store import ReadRefusedError, encode_record
+    import traitform_mcp.tools.training_tools as tt
+    from traitform_mcp.experiments import FINAL_STATUS_FILE, read_record
+    from traitform_store import ReadRefusedError, encode_record
     from tests._training_values import fifo_search, sweep_space
 
     def fake_search(**kw: object) -> None:
         return None
 
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.training.hpo.tune_search", fake_search
+        "traitform_mcp.pipelines.training.hpo.tune_search", fake_search
     )
     result = tt.run_hyperparameter_search(
         tmp_path,
@@ -158,8 +158,8 @@ def test_a_completion_mark_lacking_its_time_fails_at_the_read(
 ) -> None:
     import pytest
 
-    import tcip_store
-    from tcip_annotation.json_io import (
+    import traitform_store
+    from traitform_annotation.json_io import (
         UnreadableLabelDocumentError,
         read_label_document,
     )
@@ -172,12 +172,12 @@ def test_a_completion_mark_lacking_its_time_fails_at_the_read(
     label = image_label_key(image)
     assert read_label_document(label).state("bud") == "negative"
 
-    stored = tcip_store.read(label)
+    stored = traitform_store.read(label)
     assert isinstance(stored, dict) and isinstance(stored["complete"], dict)
     marks = stored["complete"]["bud"]
     assert isinstance(marks, list) and isinstance(marks[0], dict)
     del marks[0]["at"]
-    tcip_store.replace(label, stored)
+    traitform_store.replace(label, stored)
 
     with pytest.raises(
         UnreadableLabelDocumentError, match=r"KeyError\('at'\)"

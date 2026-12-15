@@ -20,25 +20,25 @@ if TYPE_CHECKING:
 
     from fastapi.testclient import TestClient
 
-    from tcip_mcp.assessment import RetainedFile
-    from tcip_mcp.pipelines.data.band_groups import BandGroupRef
-    from tcip_mcp.pipelines.data.selection import Sample, Side
-    from tcip_mcp.pipelines.execution import Execution, MaskCut, Pass
-    from tcip_mcp.pipelines.inference.generic_predictor import (
+    from traitform_mcp.assessment import RetainedFile
+    from traitform_mcp.pipelines.data.band_groups import BandGroupRef
+    from traitform_mcp.pipelines.data.selection import Sample, Side
+    from traitform_mcp.pipelines.execution import Execution, MaskCut, Pass
+    from traitform_mcp.pipelines.inference.generic_predictor import (
         GenericPredictor,
         WindowedRasterReader,
     )
-    from tcip_mcp.pipelines.inference.passes import DetectionPass
-    from tcip_mcp.pipelines.raster_source import RasterSource
-    from tcip_mcp.pipelines.training.evaluation import EvaluationRecord
-    from tcip_mcp.workspace import BoundProject
+    from traitform_mcp.pipelines.inference.passes import DetectionPass
+    from traitform_mcp.pipelines.raster_source import RasterSource
+    from traitform_mcp.pipelines.training.evaluation import EvaluationRecord
+    from traitform_mcp.workspace import BoundProject
 
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tcip_annotation import json_io  # noqa: E402
-from tcip_annotation.state import Annotation, BBox  # noqa: E402
-from tcip_mcp.dataset_layout import (  # noqa: E402
+from traitform_annotation import json_io  # noqa: E402
+from traitform_annotation.state import Annotation, BBox  # noqa: E402
+from traitform_mcp.dataset_layout import (  # noqa: E402
     UNDATED_BUCKET,
     image_dir,
     image_root,
@@ -118,7 +118,7 @@ def _completed_over(project: Path, data_cfg: dict, experiment_id: str) -> dict:
     The run's body saves the model as built. Returns its checkpoint path and the spatial
     manifest its resolved record carries.
     """
-    from tcip_mcp.experiments import observe_run
+    from traitform_mcp.experiments import observe_run
     from tests._verified_checkpoint_fixtures import worker_run
 
     run_dir = worker_run(
@@ -250,8 +250,8 @@ def _assess(
     calibration bands), at the sample count test settings, answered through
     ``calibration_tools._answer``.
     """
-    from tcip_mcp.assessment import assess_reserved_regions
-    from tcip_mcp.tools.calibration_tools import _answer
+    from traitform_mcp.assessment import assess_reserved_regions
+    from traitform_mcp.tools.calibration_tools import _answer
     from tests._verified_checkpoint_fixtures import SAMPLE_CROSS_TILE_NMS
 
     return _answer(
@@ -294,7 +294,7 @@ def _band_total(record: dict) -> int:
 def test_an_assessment_refuses_while_the_reserved_regions_are_unattested(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.assessment import AssessmentRefusedError
+    from traitform_mcp.assessment import AssessmentRefusedError
 
     exp = _build_experiment(tmp_path)
 
@@ -310,7 +310,7 @@ def test_a_mark_over_one_region_leaves_the_other_unattested(
     With the calibration region alone marked, the assessment refuses naming only the holdout
     region as not marked complete.
     """
-    from tcip_mcp.assessment import AssessmentRefusedError
+    from traitform_mcp.assessment import AssessmentRefusedError
 
     exp = _build_experiment(tmp_path)
     _attest_regions_complete(
@@ -332,7 +332,7 @@ def test_completeness_is_checked_before_feasibility(tmp_path: Path) -> None:
     At this band count the regions are both unmarked and infeasible; the refusal names them as
     not marked complete and carries no feasibility message.
     """
-    from tcip_mcp.assessment import AssessmentRefusedError
+    from traitform_mcp.assessment import AssessmentRefusedError
 
     exp = _build_experiment(tmp_path)
 
@@ -400,8 +400,8 @@ def test_a_runs_mosaic_under_no_image_tree_refuses_naming_it(
     """
     import shutil
 
-    from tcip_mcp.experiments import RUN_FILE, experiment_dir, read_record
-    from tcip_store import encode_record
+    from traitform_mcp.experiments import RUN_FILE, experiment_dir, read_record
+    from traitform_store import encode_record
     from tests._producer_fixtures import unrooted_refusal
     from tests._server_calls import called_through_the_server
     from tests._verified_checkpoint_fixtures import SAMPLE_CROSS_TILE_NMS
@@ -477,7 +477,7 @@ def test_every_band_runs_under_the_execution_record_the_assessment_records(
     Across the six recorded passes, overlap, postprocessor and merge threshold equal the stated
     and recorded ones, density equals the recorded density, and conf equals the recorded floor.
     """
-    from tcip_mcp.pipelines.inference.generic_predictor import GenericPredictor
+    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
 
     exp = _attested(tmp_path)
     real = GenericPredictor.predict_sliced
@@ -531,9 +531,9 @@ def test_the_document_retained_is_the_document_measured(
     The label document is emptied when the assessment reaches its retention step; the bands still
     count ground truth, and the retained copy still holds annotations.
     """
-    import tcip_store
-    from tcip_mcp import assessment
-    from tcip_mcp.assessment import assessment_dir, read_assessment
+    import traitform_store
+    from traitform_mcp import assessment
+    from traitform_mcp.assessment import assessment_dir, read_assessment
 
     exp = _attested(tmp_path)
     real_retained = assessment._retained
@@ -552,7 +552,7 @@ def test_the_document_retained_is_the_document_measured(
     ).reference.ground_truth
     copy = assessment_dir(exp["project"], record["assessment_id"]) / kept.copy
     retained = json_io.label_document(
-        tcip_store.decode_value(copy.read_bytes())
+        traitform_store.decode_value(copy.read_bytes())
     )
     assert _band_total(record) > 0
     assert len(retained.annotations) > 0
@@ -565,8 +565,8 @@ def test_an_attested_mosaic_is_assessed_and_recorded(tmp_path: Path) -> None:
     each of the calibration and holdout sides, ground truth counted on both, no disjointness
     finding, the mosaic's raster width and the producing run.
     """
-    from tcip_mcp.assessment import read_assessment
-    from tcip_mcp.model_registry import registered_entries
+    from traitform_mcp.assessment import read_assessment
+    from traitform_mcp.model_registry import registered_entries
 
     exp = _attested(tmp_path)
 
@@ -615,7 +615,7 @@ def test_the_reserved_regions_are_assessed_for_a_count_on_the_mosaic(
     The count trait's revision states the orthomosaic count of the mosaic's subject beside its
     per-image count.
     """
-    from tcip_mcp.assessment import read_assessment
+    from traitform_mcp.assessment import read_assessment
 
     kind = "per_plant_orthomosaic_count"
     fx.propose_and_confirm(
@@ -640,7 +640,7 @@ def test_the_reserved_regions_are_assessed_for_a_count_on_the_mosaic(
 def test_a_run_with_no_reserved_region_refuses_naming_the_remedy(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.assessment import AssessmentRefusedError
+    from traitform_mcp.assessment import AssessmentRefusedError
 
     exp = _build_experiment(
         tmp_path, calibration_ratio=0.0, experiment_id="exp_no_reserve"
@@ -661,9 +661,9 @@ def test_a_recorded_mosaic_size_other_than_the_file_refuses_by_name(
     The run's recorded mosaic dimensions are checked against the raster as read at assessment: a
     recorded width larger or smaller than the file's refuses.
     """
-    from tcip_mcp.assessment import AssessmentRefusedError
-    from tcip_mcp.experiments import RUN_FILE, experiment_dir, read_record
-    from tcip_store import encode_record
+    from traitform_mcp.assessment import AssessmentRefusedError
+    from traitform_mcp.experiments import RUN_FILE, experiment_dir, read_record
+    from traitform_store import encode_record
 
     exp = _attested(tmp_path)
     run_dir = experiment_dir(exp["experiment_id"], project=tmp_path)
@@ -767,7 +767,7 @@ def test_a_saturated_band_cap_surfaces_as_cap_saturated_provenance(
     The derived density is forced low enough that the applied cap is reached, and the
     calibration side records a saturated fraction above zero.
     """
-    import tcip_mcp.pipelines.derivations as derivations_module
+    import traitform_mcp.pipelines.derivations as derivations_module
 
     exp = _attested(tmp_path)
     monkeypatch.setattr(
@@ -788,7 +788,7 @@ def test_the_recorded_density_is_derived_from_the_calibration_bands_alone(
     Ground truth is made dense inside the test region alone, so a derivation pooled over both
     sides differs from the calibration-only one, and the recorded density equals the latter.
     """
-    from tcip_mcp.pipelines.derivations import derive_object_density
+    from traitform_mcp.pipelines.derivations import derive_object_density
 
     exp = _build_experiment(tmp_path)
     manifest = exp["spatial_manifest"]
@@ -808,7 +808,7 @@ def test_the_recorded_density_is_derived_from_the_calibration_bands_alone(
 
     record = _assess(exp)
 
-    from tcip_mcp.assessment import read_assessment
+    from traitform_mcp.assessment import read_assessment
 
     counts = record["criterion"]["reserved_region"]["band_gt_counts"]
     extents = {
@@ -848,7 +848,7 @@ def test_the_recorded_density_caps_the_whole_mosaic_at_its_own_pixels(
     The mosaic holds more objects than its densest calibration band, and the detection cap of the
     recorded density over the mosaic's own pixels is at least that object count.
     """
-    from tcip_mcp.pipelines.derivations import detection_cap
+    from traitform_mcp.pipelines.derivations import detection_cap
 
     exp = _attested(tmp_path)
     record = _assess(exp)
@@ -873,7 +873,7 @@ def test_an_unstated_merge_threshold_derives_from_the_calibration_bands(
 
     Each object in the ground truth has an overlapping neighbor.
     """
-    from tcip_mcp.pipelines.derivations import CROSS_TILE_NMS_DERIVATION
+    from traitform_mcp.pipelines.derivations import CROSS_TILE_NMS_DERIVATION
 
     exp = _build_experiment(tmp_path)
     manifest = exp["spatial_manifest"]
@@ -914,8 +914,8 @@ def test_the_assessment_records_the_band_counts_and_test_settings_it_ran_under(
     """
     import inspect
 
-    from tcip_mcp.assessment import assess_reserved_regions, read_assessment
-    from tcip_mcp.tools import calibration_tools
+    from traitform_mcp.assessment import assess_reserved_regions, read_assessment
+    from traitform_mcp.tools import calibration_tools
 
     exp = _attested(tmp_path)
     answered = _assess(exp, k_cal=2, k_test=3)
@@ -959,9 +959,9 @@ def test_a_raster_pass_stamps_its_stated_conf_and_refuses_an_omitted_one(
     A raster pass without an assessment records the conf it states with an explicit source, and
     one stating none refuses naming ``conf``.
     """
-    from tcip_mcp.buckets import read_bucket
-    from tcip_mcp.pipelines.execution import Stated
-    from tcip_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_mcp.tools.inference_tools import run_inference
     from tests._verified_checkpoint_fixtures import (
         SAMPLE_CONF,
         SAMPLE_DETECTOR_PASS,
@@ -1009,7 +1009,7 @@ def test_band_ground_truth_keeps_what_is_centered_in_the_band_at_full_extent() -
     """
     import numpy as np
 
-    from tcip_mcp.pipelines.block_calibration import select_gt_for_band
+    from traitform_mcp.pipelines.block_calibration import select_gt_for_band
 
     band = (100, 100, 200, 200)
     boxes = np.array(
@@ -1070,12 +1070,12 @@ def test_band_records_carry_each_ground_truth_rows_crowd_flag(
 
     import numpy as np
 
-    from tcip_mcp.assessment import _band_records
-    from tcip_mcp.pipelines.data.label_queries import (
+    from traitform_mcp.assessment import _band_records
+    from traitform_mcp.pipelines.data.label_queries import (
         json_det_targets,
         registry_scope,
     )
-    from tcip_mcp.pipelines.data.selection import Sample, SourceRegion
+    from traitform_mcp.pipelines.data.selection import Sample, SourceRegion
 
     class _OneDetection:
         def predict_sliced(
@@ -1155,9 +1155,9 @@ def test_a_band_record_states_the_frame_its_forward_ran_on_and_the_band_it_score
     frame's width, height and the cap the pass's density gives it, a count within it, the band
     inside it as the scored region, and only detections and ground truth centered in it.
     """
-    import tcip_mcp.assessment as assessment
-    from tcip_mcp.pipelines.derivations import detection_cap
-    from tcip_mcp.pipelines.slicing import slice_lattice
+    import traitform_mcp.assessment as assessment
+    from traitform_mcp.pipelines.derivations import detection_cap
+    from traitform_mcp.pipelines.slicing import slice_lattice
 
     seen: list = []
     real = assessment._band_records
@@ -1216,11 +1216,11 @@ def test_a_band_record_carries_its_frames_count_beside_the_bands_own_detections(
     """
     import numpy as np
 
-    import tcip_mcp.assessment as assessment
-    import tcip_mcp.pipelines.derivations as derivations_module
-    from tcip_mcp.pipelines import block_calibration as blocks
-    from tcip_mcp.pipelines.inference.generic_predictor import GenericPredictor
-    from tcip_mcp.pipelines.operating_point import cap_saturated_frac
+    import traitform_mcp.assessment as assessment
+    import traitform_mcp.pipelines.derivations as derivations_module
+    from traitform_mcp.pipelines import block_calibration as blocks
+    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
+    from traitform_mcp.pipelines.operating_point import cap_saturated_frac
 
     exp = _attested(tmp_path)
     # One detection per 100 square pixels: a cap the untrained detector fills over a halo frame.
@@ -1276,7 +1276,7 @@ def test_band_rects_are_reported_in_full_mosaic_coordinates() -> None:
     Over a region whose origin is (500, 60), the three bands lie inside the region and do not
     overlap along x.
     """
-    from tcip_mcp.pipelines.block_calibration import band_rects
+    from traitform_mcp.pipelines.block_calibration import band_rects
 
     region = (500, 60, 1300, 260)
     rx0, ry0, rx1, ry1 = region
@@ -1299,7 +1299,7 @@ def test_density_outlier_bands_are_flagged_against_their_own_siblings() -> (
     Among counts 10, 11, 1, 60 and 0, the bands at 1 and 60 are named and the band at 0 is not;
     counts 10, 11 and 9 flag none.
     """
-    from tcip_mcp.pipelines.block_calibration import density_uniformity_flags
+    from traitform_mcp.pipelines.block_calibration import density_uniformity_flags
 
     skewed = {"cal_0": 10, "cal_1": 11, "cal_2": 1, "cal_3": 60, "cal_4": 0}
     assert density_uniformity_flags(skewed) == ["cal_2", "cal_3"]
@@ -1325,8 +1325,8 @@ def _build_attribute_scoped_experiment(
     registry reordered after the run resolved and recorded its own attributes, and both reserved
     regions are attested complete. Returns what the experiment left.
     """
-    from tcip_mcp.experiments import run_resolution
-    from tcip_mcp.subject_registry import Attribute
+    from traitform_mcp.experiments import run_resolution
+    from traitform_mcp.subject_registry import Attribute
     from tests._producer_fixtures import registry_of, registry_over
 
     root = tmp_path / "ds_attribute"
@@ -1398,7 +1398,7 @@ def test_ground_truth_decodes_through_the_checkpoints_own_recorded_attributes(
     The run records its attribute values in one order and the live registry is reordered after
     it; the assessment's bands still count objects.
     """
-    from tcip_mcp.subject_registry import read_registry
+    from traitform_mcp.subject_registry import read_registry
 
     exp = _build_attribute_scoped_experiment(
         tmp_path,

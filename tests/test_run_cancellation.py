@@ -39,9 +39,9 @@ def test_cancel_training_reaches_the_runs_own_poll(tmp_path: Path) -> None:
 
     The cancel is the one record the run's own poll reads.
     """
-    from tcip_mcp.experiments import observe
-    from tcip_mcp.pipelines.training.run_registry import observed_run
-    from tcip_mcp.tools.training_tools import cancel_training
+    from traitform_mcp.experiments import observe
+    from traitform_mcp.pipelines.training.run_registry import observed_run
+    from traitform_mcp.tools.training_tools import cancel_training
 
     run = observed_run(observe(_opened(tmp_path, "cancel-run-1")))
     assert not run.should_cancel()
@@ -61,7 +61,7 @@ def test_a_cancel_written_is_answered_and_logged_when_the_run_will_not_read(
     The answer's refused read is placed at the record that did not read, and the log holds the
     cancel's one line, stamped ok.
     """
-    from tcip_mcp.experiments import CANCEL_FILE, RUN_FILE
+    from traitform_mcp.experiments import CANCEL_FILE, RUN_FILE
     from tests._audit_fixtures import audit_rows
     from tests.test_hpo_cancel import cancel_unread
 
@@ -83,7 +83,7 @@ def test_a_cancel_is_recorded_at_the_run_record_whose_path_field_will_not_resolv
 
     The record's ``resume_from`` is rewritten on disk empty, or carrying a ``..`` segment.
     """
-    from tcip_mcp.experiments import RUN_FILE
+    from traitform_mcp.experiments import RUN_FILE
     from tests.test_diagnose_project_run_records import DAMAGES
     from tests.test_hpo_cancel import cancel_unread
 
@@ -100,8 +100,8 @@ def test_a_repeated_cancel_answers_as_the_first_until_its_record_will_not_read(
 
     The refusal is an error naming the cancel record.
     """
-    from tcip_mcp.experiments import CANCEL_FILE
-    from tcip_mcp.tools.training_tools import cancel_training
+    from traitform_mcp.experiments import CANCEL_FILE
+    from traitform_mcp.tools.training_tools import cancel_training
 
     run_dir = _opened(tmp_path, "cancel-run-twice")
     first = cancel_training(tmp_path, run_dir.name, actor=None)
@@ -117,8 +117,8 @@ def test_a_repeated_cancel_answers_as_the_first_until_its_record_will_not_read(
 
 def test_cancel_before_training_yields_canceled(tmp_path: Path) -> None:
     pytest.importorskip("torchvision")
-    from tcip_mcp.experiments import request_cancel
-    from tcip_mcp.pipelines.training.generic_trainer import train
+    from traitform_mcp.experiments import request_cancel
+    from traitform_mcp.pipelines.training.generic_trainer import train
     from tests._chain_fixtures import training_config
     from tests.tiny_trainer_fixtures import (
         run_context,

@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_mcp.dataset_layout import image_dir
+from traitform_mcp.dataset_layout import image_dir
 from tests import csv_rows
 
 if TYPE_CHECKING:
@@ -27,7 +27,7 @@ def test_the_csv_row_count_equals_the_population(tmp_path: Path) -> None:
     exactly those two rows, in that order. The unmapped plant misses images on all four of its
     dates, so it is incomplete and its milestone date is empty.
     """
-    from tcip_mcp.tools.phenology_tools import deliver_phenology_milestones
+    from traitform_mcp.tools.phenology_tools import deliver_phenology_milestones
     from tests._chain_fixtures import attributed_series
 
     body = attributed_series(tmp_path).body()
@@ -64,7 +64,7 @@ def test_the_delivered_plant_ids_are_the_registrys_plant_ids(
     The column is read by the registry, assigned by the mapping and delivered by the phenology
     door: every registry plant is delivered under its own identity with an image on every date.
     """
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import load_mapping
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import load_mapping
     from tests._chain_fixtures import (
         PLANTS,
         attributed_series,
@@ -91,7 +91,7 @@ def test_the_delivered_plant_ids_are_the_registrys_plant_ids(
 def test_an_empty_population_refuses_naming_the_argument(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.tools.phenology_tools import deliver_phenology_milestones
+    from traitform_mcp.tools.phenology_tools import deliver_phenology_milestones
     from tests._chain_fixtures import attributed_series
 
     body = attributed_series(
@@ -132,9 +132,9 @@ def test_differing_checkpoints_across_dates_refuse(tmp_path: Path) -> None:
     Two dates published by two checkpoints are two producers: the tool refuses and writes nothing,
     while the same dates from one producer deliver.
     """
-    from tcip_mcp.experiments import observe
-    from tcip_mcp.tools.inference_tools import run_inference
-    from tcip_mcp.tools.phenology_tools import deliver_phenology_milestones
+    from traitform_mcp.experiments import observe
+    from traitform_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.tools.phenology_tools import deliver_phenology_milestones
     from tests._chain_fixtures import (
         BLOB_BUILDER,
         attributed_series,

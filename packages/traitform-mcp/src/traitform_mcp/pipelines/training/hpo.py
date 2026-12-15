@@ -32,7 +32,7 @@ if TYPE_CHECKING:
     from ray.tune.schedulers import TrialScheduler
     from ray.tune.search import SearchAlgorithm, Searcher
 
-    from tcip_mcp.pipelines.schemas import SplitSpec
+    from traitform_mcp.pipelines.schemas import SplitSpec
 
 logger = logging.getLogger(__name__)
 
@@ -235,7 +235,7 @@ def build_search_alg(
     not passed. Raises ``ValueError`` naming the choice for a searcher not offered here, for an
     offered backend that is not installed, and for ``constant_grid_search`` asked of a backend.
     """
-    from tcip_mcp.pipelines.model_build import resolve_named
+    from traitform_mcp.pipelines.model_build import resolve_named
 
     key = search_alg_key(name)
     backend = resolve_named(
@@ -280,7 +280,7 @@ def scheduler_settings(scheduler: dict) -> tuple[type, dict]:
     """
     from ray.tune import schedulers
 
-    from tcip_mcp.pipelines.model_build import (
+    from traitform_mcp.pipelines.model_build import (
         keyword_parameters,
         resolve_named,
     )
@@ -312,7 +312,7 @@ def build_scheduler(
     ``hyperparam_mutations`` (``pbt``) mutating over the given search space. ``metric``/``mode``
     are not passed.
     """
-    from tcip_mcp.pipelines.model_build import keyword_parameters
+    from traitform_mcp.pipelines.model_build import keyword_parameters
 
     cls, settings = scheduler_settings(scheduler)
     if "hyperparam_mutations" in keyword_parameters(cls)[0]:
@@ -429,7 +429,7 @@ def _ray_session(ray: ModuleType, num_cpus: int) -> Generator[None]:
     global _ray_started, _ray_runtime_pythonpath, _active_searches
     global _external_cluster_warned
 
-    from tcip_mcp.pipelines.model_build import child_pythonpath
+    from traitform_mcp.pipelines.model_build import child_pythonpath
 
     with _ray_lifecycle:
         if not ray.is_initialized():
@@ -491,7 +491,7 @@ def _build_sweep_stopper(sweep_root: Path) -> tuple[Any, Any]:
     """
     from ray.tune import Callback, Stopper
 
-    from tcip_mcp.experiments import cancel_requested
+    from traitform_mcp.experiments import cancel_requested
 
     class _LiveTrialsCallback(Callback):
         """The trial ids Ray currently holds live: started and not yet completed or errored."""
@@ -520,8 +520,8 @@ def _build_sweep_stopper(sweep_root: Path) -> tuple[Any, Any]:
         def stop_all(self) -> bool:
             if not cancel_requested(sweep_root):
                 return False
-            from tcip_mcp.audit import now
-            from tcip_mcp.experiments import (
+            from traitform_mcp.audit import now
+            from traitform_mcp.experiments import (
                 HEARTBEAT_STALE_SECONDS,
                 cancel_requested_at,
             )
@@ -548,7 +548,7 @@ def resolved_draw_seeds(
         return None
     if stated is not None:
         return list(stated)
-    from tcip_mcp.pipelines.data.split_construction import split_seed
+    from traitform_mcp.pipelines.data.split_construction import split_seed
 
     base_seed = split_seed(split)
     return [base_seed + i for i in range(split_draws)]
@@ -730,7 +730,7 @@ def tune_search(**keywords: Unpack[TuneSearchKeywords]) -> None:
 
     def trainable(config: dict) -> None:
         # A trial body runs in a Ray worker process, which is its own storage entry point.
-        from tcip_store import bind
+        from traitform_store import bind
 
         bind()
         keywords["objective_fn"](

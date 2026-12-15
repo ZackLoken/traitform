@@ -17,7 +17,7 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from tcip_mcp.dataset_layout import image_dir
+from traitform_mcp.dataset_layout import image_dir
 from tests._audit_fixtures import AUDIT_ENTRY_KEYS, audit_rows
 from tests._mapping_fixtures import write_plant_csv
 
@@ -140,7 +140,7 @@ def test_build_reports_image_count_mapped_count_and_mean_distance_as_three_answe
     The fixture's first date makes them three different numbers (four images, two plants
     resolved, three GPS distances recorded), and the summary reports each as its own.
     """
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import load_mapping
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import load_mapping
 
     payload = _capture_fixture(tmp_path)
     body = client.post("/api/results/plant_mapping/build", json=payload).json()
@@ -188,7 +188,7 @@ def test_build_without_a_stated_radius_derives_each_dates_from_its_photographs(
     A payload naming no ``match_radius`` records each date's radius as derived from the
     positioning errors its photographs report (``h_pos_err``).
     """
-    from tcip_mcp.pipelines.postprocessing import plant_mapping
+    from traitform_mcp.pipelines.postprocessing import plant_mapping
 
     payload = _capture_fixture(tmp_path)
     resp = client.post("/api/results/plant_mapping/build", json=payload)
@@ -204,7 +204,7 @@ def test_build_response_carries_the_persisted_record_own_match_radius(
     tmp_path: Path,
 ) -> None:
     """The build response's ``match_radius`` equals the persisted record's own."""
-    from tcip_mcp.pipelines.postprocessing import plant_mapping
+    from traitform_mcp.pipelines.postprocessing import plant_mapping
 
     payload = _capture_fixture(tmp_path)
     resp = client.post("/api/results/plant_mapping/build", json=payload)
@@ -230,9 +230,9 @@ def test_the_route_and_the_tool_build_one_mapping_with_one_audit_line_each(
     """
     import json
 
-    import tcip_store
-    from tcip_mcp.pipelines.postprocessing import plant_mapping
-    from tcip_mcp.tools.phenology_tools import build_plant_mapping
+    import traitform_store
+    from traitform_mcp.pipelines.postprocessing import plant_mapping
+    from traitform_mcp.tools.phenology_tools import build_plant_mapping
 
     payload = _capture_fixture(tmp_path)
     before = len(audit_rows(tmp_path))
@@ -255,10 +255,10 @@ def test_the_route_and_the_tool_build_one_mapping_with_one_audit_line_each(
         }
 
     assert own(resp.json()) == own(tool_answer)
-    route_record = tcip_store.read(
+    route_record = traitform_store.read(
         plant_mapping.plant_mapping_key(tmp_path, payload["name"])
     )
-    tool_record = tcip_store.read(
+    tool_record = traitform_store.read(
         plant_mapping.plant_mapping_key(tmp_path, "ridge")
     )
     assert own(route_record) == own(tool_record)
@@ -288,7 +288,7 @@ def test_the_route_and_the_tool_build_one_mapping_with_one_audit_line_each(
     assert "tester" not in json.dumps(
         {k: v for k, v in lines[0].items() if k != "actor"}
     )
-    assert not (tmp_path / ".tcip" / ".tcip").exists()
+    assert not (tmp_path / ".traitform" / ".traitform").exists()
 
 
 LEFT_OUT = "2026-03-04"
@@ -306,7 +306,7 @@ def test_the_route_and_the_tool_answer_the_dates_a_build_left_out_alike(
     Each answers ``dates_without_images``, the listed dates holding no image, empty when none
     is; beyond the mapping's name the two answers are the same.
     """
-    from tcip_mcp.server import binding_for
+    from traitform_mcp.server import binding_for
     from tests._server_calls import called_through_the_server
 
     payload = _capture_fixture(tmp_path)
@@ -341,15 +341,15 @@ def test_a_date_a_build_left_out_is_in_no_stored_record_and_no_loaded_view(
     The record read through the store holds no ``dates_without_images`` and no entry for the date,
     and the load route's view carries neither.
     """
-    import tcip_store
-    from tcip_mcp.pipelines.postprocessing import plant_mapping
+    import traitform_store
+    from traitform_mcp.pipelines.postprocessing import plant_mapping
 
     payload = _capture_fixture(tmp_path)
     image_dir(tmp_path, LEFT_OUT).mkdir()
     built = client.post("/api/results/plant_mapping/build", json=payload)
     assert built.status_code == 200, built.text
 
-    record = tcip_store.read(
+    record = traitform_store.read(
         plant_mapping.plant_mapping_key(tmp_path, payload["name"])
     )
     loaded = client.post(
@@ -377,8 +377,8 @@ def test_a_mapping_or_registry_name_outside_the_segment_rule_refuses_at_its_key(
     registration each refuse it by name with no mapping written; a legal name and an archived
     one key.
     """
-    from tcip_mcp.pipelines.postprocessing import plant_mapping
-    from tcip_mcp.tools.phenology_tools import (
+    from traitform_mcp.pipelines.postprocessing import plant_mapping
+    from traitform_mcp.tools.phenology_tools import (
         build_plant_mapping,
         register_plant_registry,
     )
@@ -431,7 +431,7 @@ def test_every_phenology_door_refuses_a_mapping_name_that_names_no_mapping(
     it does not cover, and a name no build made refuses as absent.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.tools.phenology_tools import build_plant_mapping
+    from traitform_mcp.tools.phenology_tools import build_plant_mapping
     from tests._chain_fixtures import attributed_series
 
     series = attributed_series(tmp_path, fractions=(0.0, 1.0))

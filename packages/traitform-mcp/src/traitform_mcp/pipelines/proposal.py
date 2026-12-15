@@ -3,7 +3,7 @@
 An auto-labeling engine turns an image into candidate shapes. Two ship registered: ``sam``, a
 promptable segmenter whose prompts are ``points`` and ``boxes``, and ``grounding_dino``, a
 text-prompted detector whose prompt is a ``phrase``
-(:mod:`~tcip_mcp.pipelines.proposal_engines`). Register another (``register_proposal_engine``) or
+(:mod:`~traitform_mcp.pipelines.proposal_engines`). Register another (``register_proposal_engine``) or
 bring it by dotted ``module:factory`` path.
 
 An engine implements :class:`Proposer`: ``propose`` answers a :class:`Proposal`, its candidates
@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, NamedTuple, Protocol, runtime_checkable
 
-from tcip_mcp.pipelines.proposal_engines import (
+from traitform_mcp.pipelines.proposal_engines import (
     PromptableSegmenter,
     TextPromptedDetector,
 )
@@ -29,14 +29,14 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from tcip_mcp.pipelines.execution import ProposalExecution
+    from traitform_mcp.pipelines.execution import ProposalExecution
 
 
 class Proposal(NamedTuple):
     """What one ``propose`` call answers.
 
     ``candidates`` are its candidate shapes in the neutral schema, and ``execution`` what
-    produced them (:data:`~tcip_mcp.pipelines.execution.ProposalExecution`).
+    produced them (:data:`~traitform_mcp.pipelines.execution.ProposalExecution`).
     """
 
     candidates: list[dict]
@@ -67,11 +67,11 @@ def register_proposal_engine(name: str, engine: Proposer) -> None:
 def resolve_proposer(engine: str) -> Proposer:
     """Return the engine registered under ``engine``, else the one a dotted factory builds.
 
-    The engine is resolved by :func:`~tcip_mcp.pipelines.model_build.resolve_named`, whose
+    The engine is resolved by :func:`~traitform_mcp.pipelines.model_build.resolve_named`, whose
     refusals propagate, and a dotted ``module:factory`` target is called with no argument; one
     that builds anything without ``propose`` refuses (``TypeError``) naming ``engine``.
     """
-    from tcip_mcp.pipelines.model_build import resolve_named
+    from traitform_mcp.pipelines.model_build import resolve_named
 
     built = resolve_named(
         engine,

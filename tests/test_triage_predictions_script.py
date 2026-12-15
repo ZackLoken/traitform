@@ -1,4 +1,4 @@
-"""tcip triage-predictions: the tool's command, through the console's one adapter.
+"""traitform triage-predictions: the tool's command, through the console's one adapter.
 
 A run naming no --project is refused naming it and plants no store; a run naming one triages
 with a checkpoint registered in that project.
@@ -10,8 +10,8 @@ import json
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
-from tcip_mcp.dataset_layout import image_root
-from tests._cli_fixtures import run_tcip
+from traitform_mcp.dataset_layout import image_root
+from tests._cli_fixtures import run_traitform
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -27,7 +27,7 @@ def test_refuses_a_run_naming_no_project_and_plants_no_store(
     cwd = tmp_path / "operator_cwd"
     cwd.mkdir()
 
-    result = run_tcip(
+    result = run_traitform(
         "triage-predictions",
         [
             *("--checkpoint-path", str(tmp_path / "x.pt")),
@@ -39,7 +39,7 @@ def test_refuses_a_run_naming_no_project_and_plants_no_store(
 
     assert result.returncode == 2, result.stdout
     assert "no project" in result.stderr and "--project" in result.stderr
-    assert not (cwd / ".tcip").exists()
+    assert not (cwd / ".traitform").exists()
 
 
 def test_triages_with_the_checkpoint_registered_in_the_named_project(
@@ -47,8 +47,8 @@ def test_triages_with_the_checkpoint_registered_in_the_named_project(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    import tcip_mcp.pipelines.inference.generic_predictor as predmod
-    from tcip_web.cli import main
+    import traitform_mcp.pipelines.inference.generic_predictor as predmod
+    from traitform_web.cli import main
     from tests._chain_fixtures import detected, detection_pass
     from tests._verified_checkpoint_fixtures import registered_checkpoint
 
@@ -102,7 +102,7 @@ def test_the_band_and_the_ranking_settings_are_required_on_every_command(
     The settings are triage's band and its reason, the failure-case ranking's top-k and
     weights, and the reference grid's overlap; the server's argument validation names each.
     """
-    from tcip_web.cli import main
+    from traitform_web.cli import main
 
     named = ["--project", str(project), "--user", "tester"]
     for command, args, required in (

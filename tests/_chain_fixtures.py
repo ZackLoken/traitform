@@ -12,10 +12,10 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from tcip_annotation.state import Annotation, BBox
-from tcip_mcp.assessment import read_assessment
-from tcip_mcp.dataset_layout import image_dir
-from tcip_mcp.pipelines.execution import Stated
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.assessment import read_assessment
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.pipelines.execution import Stated
 from tests._mapping_fixtures import COUNT_CROP, CROP
 from tests._training_values import (
     DISPERSION_QUANTILE,
@@ -35,20 +35,20 @@ if TYPE_CHECKING:
     from PIL import Image
     from torch import nn
 
-    from tcip_mcp.buckets import Bucket
-    from tcip_mcp.delivery import PerPlantDelivered
-    from tcip_mcp.pipelines.data.selection import Selection
-    from tcip_mcp.pipelines.data.split_construction import Partition
-    from tcip_mcp.pipelines.execution import Pass
-    from tcip_mcp.pipelines.inference.passes import Detection, DetectionPass
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.buckets import Bucket
+    from traitform_mcp.delivery import PerPlantDelivered
+    from traitform_mcp.pipelines.data.selection import Selection
+    from traitform_mcp.pipelines.data.split_construction import Partition
+    from traitform_mcp.pipelines.execution import Pass
+    from traitform_mcp.pipelines.inference.passes import Detection, DetectionPass
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         MappingResolution,
     )
-    from tcip_mcp.pipelines.schemas import DetectorGeometry
-    from tcip_mcp.subject_registry import SubjectRegistry
-    from tcip_mcp.tools.delivery_tools import ImageObservation
-    from tcip_mcp.traits import TraitRevision
-    from tcip_web.state import OpenProject
+    from traitform_mcp.pipelines.schemas import DetectorGeometry
+    from traitform_mcp.subject_registry import SubjectRegistry
+    from traitform_mcp.tools.delivery_tools import ImageObservation
+    from traitform_mcp.traits import TraitRevision
+    from traitform_web.state import OpenProject
 
 
 def chain_pass() -> Stated:
@@ -123,7 +123,7 @@ def detector_geometry(
     """
     import numpy as np
 
-    from tcip_mcp.pipelines.derivations import Region, derive_detector_geometry
+    from traitform_mcp.pipelines.derivations import Region, derive_detector_geometry
 
     edge = min(frame)
     boxes = np.array(
@@ -152,7 +152,7 @@ def band_statistics(bands: int = 3) -> dict:
 
     They are the band statistics as their record hands them to a builder.
     """
-    from tcip_mcp.pipelines.schemas import Normalization
+    from traitform_mcp.pipelines.schemas import Normalization
 
     return Normalization.model_validate(
         frame_statistics(noise_frames(bands), bands)
@@ -173,7 +173,7 @@ def frame_statistics(images: list, bands: int) -> dict:
     ``derivations.band_normalization_stats`` takes them at ``bands`` over all of ``images``, at
     seed 0.
     """
-    from tcip_mcp.pipelines.derivations import band_normalization_stats
+    from traitform_mcp.pipelines.derivations import band_normalization_stats
 
     stats = band_normalization_stats(
         images, bands, max_images=len(images), seed=0
@@ -188,8 +188,8 @@ def weights_normalization() -> dict:
     The record is the pretrained weights' own (``derivations.pretrained_normalization``),
     sourced by those weights.
     """
-    from tcip_mcp.pipelines.derivations import pretrained_normalization
-    from tcip_mcp.pipelines.schemas import PretrainedWeights
+    from traitform_mcp.pipelines.derivations import pretrained_normalization
+    from traitform_mcp.pipelines.schemas import PretrainedWeights
 
     weights = PretrainedWeights(library="timm", name="resnet18.a1_in1k")
     return pretrained_normalization(weights).model_dump()
@@ -246,7 +246,7 @@ def noise_frames(bands: int = 3) -> list:
     import tifffile
 
     if bands not in _NOISE:
-        _NOISE[bands] = tempfile.TemporaryDirectory(prefix="tcip-noise-")
+        _NOISE[bands] = tempfile.TemporaryDirectory(prefix="traitform-noise-")
         rng = np.random.default_rng(bands)
         for index in range(2):
             tifffile.imwrite(
@@ -299,7 +299,7 @@ def synthetic_capture(
     """
     from datetime import datetime
 
-    from tcip_mcp.tools.ingest_tools import IngestManifest, ingest_images
+    from traitform_mcp.tools.ingest_tools import IngestManifest, ingest_images
     from tests._image_fixtures import capture_exif, geo_exif
     from tests._mapping_fixtures import PHOTO_POSITION_ERROR_M
     from tests._producer_fixtures import (
@@ -359,8 +359,8 @@ def draw_reference_selection(
 
     Returns the selection as recorded.
     """
-    from tcip_mcp.pipelines.data.selection import read_selection
-    from tcip_mcp.tools.data_tools import draw_splits
+    from traitform_mcp.pipelines.data.selection import read_selection
+    from traitform_mcp.tools.data_tools import draw_splits
 
     result = draw_splits(
         project,
@@ -448,12 +448,12 @@ def built_model(
     block records (``model_build.recorded_model_dims``) and, for a detector, at the geometry
     ``detector`` (a ``schemas.DetectorGeometry``).
     """
-    from tcip_mcp.pipelines.model_build import (
+    from traitform_mcp.pipelines.model_build import (
         build_from_model_source,
         recorded_model_dims,
         staged_sources,
     )
-    from tcip_mcp.pipelines.schemas import TrainGeometry, train_config
+    from traitform_mcp.pipelines.schemas import TrainGeometry, train_config
     from tests import REPO_ROOT
 
     spec = train_config(config)
@@ -474,7 +474,7 @@ def train_on(
 
     The entry's completion registers the checkpoint. Returns the checkpoint's path.
     """
-    from tcip_mcp.experiments import observe
+    from traitform_mcp.experiments import observe
     from tests._verified_checkpoint_fixtures import worker_run
 
     observation = observe(
@@ -495,7 +495,7 @@ def confirm_count_trait(project_root: Path, **fields: object) -> TraitRevision:
     The trait states its per-image count of :data:`SUBJECT`, with ``fields`` over the fixture
     floors.
     """
-    from tcip_mcp import traits
+    from traitform_mcp import traits
     from tests import _trait_fixtures as fx
 
     revision = fx.propose(
@@ -525,7 +525,7 @@ def assess(
     The assessment runs under the sample collection pass with the ``stated`` execution values
     over it, at the sample count test settings.
     """
-    from tcip_mcp.tools.calibration_tools import assess_checkpoint
+    from traitform_mcp.tools.calibration_tools import assess_checkpoint
     from tests import _trait_fixtures as fx
 
     return assess_checkpoint(
@@ -560,7 +560,7 @@ class Chain:
 
     def read(self) -> Bucket:
         """Return the chain's published bucket, as its record states it."""
-        from tcip_mcp.buckets import read_bucket
+        from traitform_mcp.buckets import read_bucket
 
         return read_bucket(self.root, self.bucket)
 
@@ -581,8 +581,8 @@ def unassessed_bucket(
     (:func:`~tests._mapping_fixtures.map_plants`, the dataset and its plants at ``crop``) is built
     after the bucket is published.
     """
-    from tcip_mcp.buckets import read_bucket
-    from tcip_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.tools.inference_tools import run_inference
     from tests._mapping_fixtures import map_plants
 
     root = project / "ds"
@@ -620,13 +620,13 @@ def acknowledged[T](
     """Run ``deliver`` refused, then again under a recorded acknowledgment by ``by``.
 
     ``deliver`` is a delivery taking a recorded acknowledgment's id. It is refused first, the
-    refused result acknowledged (:func:`~tcip_mcp.delivery.record_acknowledgment`), then
+    refused result acknowledged (:func:`~traitform_mcp.delivery.record_acknowledgment`), then
     delivered under that acknowledgment; returns what the second call returns. A refusal no
     acknowledgment can answer propagates.
     """
     import pytest
 
-    from tcip_mcp.delivery import DeliveryRefusedError, record_acknowledgment
+    from traitform_mcp.delivery import DeliveryRefusedError, record_acknowledgment
 
     with pytest.raises(DeliveryRefusedError) as refused:
         deliver(None)
@@ -647,7 +647,7 @@ def digest_of(refused: Exception) -> str:
 
     A refusal no acknowledgment can ship fails.
     """
-    from tcip_mcp.delivery import DeliveryRefusedError
+    from traitform_mcp.delivery import DeliveryRefusedError
 
     assert isinstance(refused, DeliveryRefusedError), refused
     shipping = refused.shipping
@@ -664,8 +664,8 @@ def mapped_results(
     Each plant's read images (``plant_mapping.read_images``) take its ``values`` in order; a
     plant with another number of read images than values fails.
     """
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import read_images
-    from tcip_mcp.tools.delivery_tools import ImageObservation
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import read_images
+    from traitform_mcp.tools.delivery_tools import ImageObservation
 
     read = read_images(mapping, list(values))
     return [
@@ -696,14 +696,14 @@ def deliver_acknowledged(
     (:func:`acknowledged`). Its mapping is ``plant_mapping_disclosure``'s resolution of the
     project's persisted mapping ``valley``, which ``buckets`` a caller names must already have.
     """
-    from tcip_mcp.buckets import by_recorded_date
-    from tcip_mcp.pipelines.postprocessing.aggregation import (
+    from traitform_mcp.buckets import by_recorded_date
+    from traitform_mcp.pipelines.postprocessing.aggregation import (
         deliver_per_plant_aggregate,
     )
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         plant_mapping_disclosure,
     )
-    from tcip_mcp.traits import phenotype_crops
+    from traitform_mcp.traits import phenotype_crops
 
     plants = list(values)
     delivered = (
@@ -754,7 +754,7 @@ def detected(
 
     It carries ``mask``'s flat polygons and the ``attributes`` value ids.
     """
-    from tcip_mcp.pipelines.inference.passes import Detection
+    from traitform_mcp.pipelines.inference.passes import Detection
 
     x0, y0, x1, y1 = box
     return Detection(
@@ -774,7 +774,7 @@ def detection_pass(
     cap: int,
 ) -> DetectionPass:
     """Return a detector pass over ``image``'s ``(width, height)`` ``frame`` kept to ``cap``."""
-    from tcip_mcp.pipelines.inference.passes import DetectionPass
+    from traitform_mcp.pipelines.inference.passes import DetectionPass
 
     width, height = frame
     return DetectionPass(
@@ -821,8 +821,8 @@ def detector_pass(
 
     The checkpoint states ``scope``, its frames' dataset declaring ``registry``.
     """
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.pipelines.execution import prepare
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.execution import prepare
     from tests._verified_checkpoint_fixtures import (
         SAMPLE_CONF,
         project_checkpoint,
@@ -853,15 +853,15 @@ def published(
 ) -> Bucket:
     """Publish ``results`` as the bucket named ``name`` and return the bucket.
 
-    :func:`~tcip_mcp.buckets.publish` writes it under their images' dataset root, under
+    :func:`~traitform_mcp.buckets.publish` writes it under their images' dataset root, under
     :func:`detector_pass`'s pass for ``scope`` and ``registry``, over the raster ``raster_path``
     when one is named. The root is registered in ``project`` at ``crop`` first when it carries no
     identity (:func:`~tests._producer_fixtures.dataset_registered`).
     """
-    from tcip_mcp.buckets import pass_documents, publish
-    from tcip_mcp.dataset_layout import source_root
-    from tcip_mcp.pipelines.data.split_construction import raster_identity
-    from tcip_mcp.pipelines.image_utils import resolve_image_path
+    from traitform_mcp.buckets import pass_documents, publish
+    from traitform_mcp.dataset_layout import source_root
+    from traitform_mcp.pipelines.data.split_construction import raster_identity
+    from traitform_mcp.pipelines.image_utils import resolve_image_path
     from tests._producer_fixtures import dataset_registered
 
     identity = (
@@ -954,7 +954,7 @@ def confirm_crossing_trait(
     ``count_error_tolerance`` at 1.0 and ``classifier_agreement_floor`` at 0.6, with ``fields``
     over them.
     """
-    from tcip_mcp import traits
+    from traitform_mcp import traits
     from tests import _trait_fixtures as fx
 
     floors = {
@@ -1011,7 +1011,7 @@ def deliver_milestones(project: Path, body: dict, out_csv: Path) -> dict:
 
     ``body`` is a :meth:`Series.body`; the delivery writes ``out_csv``.
     """
-    from tcip_mcp.tools.phenology_tools import deliver_phenology_milestones
+    from traitform_mcp.tools.phenology_tools import deliver_phenology_milestones
 
     return deliver_phenology_milestones(
         project,
@@ -1055,12 +1055,12 @@ def attributed_series(
     """
     from datetime import datetime, timedelta
 
-    from tcip_mcp import subject_registry as cr
-    from tcip_mcp.tools.calibration_tools import assess_checkpoint
-    from tcip_mcp.tools.data_tools import draw_splits
-    from tcip_mcp.tools.inference_tools import run_inference
-    from tcip_mcp.tools.ingest_tools import IngestManifest, ingest_images
-    from tcip_mcp.tools.phenology_tools import build_plant_mapping
+    from traitform_mcp import subject_registry as cr
+    from traitform_mcp.tools.calibration_tools import assess_checkpoint
+    from traitform_mcp.tools.data_tools import draw_splits
+    from traitform_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.tools.ingest_tools import IngestManifest, ingest_images
+    from traitform_mcp.tools.phenology_tools import build_plant_mapping
     from tests._image_fixtures import write_geo_image
     from tests._mapping_fixtures import (
         register_plant_registry_for,
@@ -1160,7 +1160,7 @@ def attributed_series(
     config = run_config(
         project, selection_dir, model_source or BLOB_BUILDER, seed=2
     )
-    from tcip_mcp.experiments import observe
+    from traitform_mcp.experiments import observe
 
     checkpoint = observe(
         worker_run(project, config, experiment_id=experiment_id)
@@ -1258,7 +1258,7 @@ def run_the_chain(
     project: Path, *, experiment_id: str, bucket_name: str = "chain"
 ) -> Chain:
     """Ingest, train, confirm, assess and publish under ``project``; the assessment must pass."""
-    from tcip_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.tools.inference_tools import run_inference
 
     root, images_dir, selection_dir, checkpoint_path = trained_detector(
         project, experiment_id=experiment_id

@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_mcp.audit import MutationCommittedWithoutAuditLineError, audited
+from traitform_mcp.audit import MutationCommittedWithoutAuditLineError, audited
 from tests._audit_fixtures import audit_rows
 
 if TYPE_CHECKING:

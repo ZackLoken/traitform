@@ -1,5 +1,5 @@
 /**
- * Typed REST client for the tcip-web backend.
+ * Typed REST client for the traitform-web backend.
  * All routes hit /api/* and return typed payloads.
  */
 

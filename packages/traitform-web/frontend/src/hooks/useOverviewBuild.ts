@@ -37,7 +37,7 @@ export function writtenLabel(bytes: number): string {
  * Turn a refused image load into the build that makes it servable.
  *
  * `imageError` is the condition the shared image loader read from a failed load's
- * X-TCIP-Image-Error (null while loading or served); the overviews condition starts a build of
+ * Traitform-Image-Error (null while loading or served); the overviews condition starts a build of
  * `imagePath`'s reduced-resolution pyramid, at most one per `imageUrl`. The state answers the
  * build while it runs, its error once it fails or its progress holds for `STALL_MS`, and a bumped
  * `reloadToken` once it completes.

@@ -31,12 +31,12 @@ from pydantic import (
 )
 from sahi.models.base import DetectionModel
 
-from tcip_annotation import Polygon, bbox_of
-from tcip_annotation.mask_contours import mask_to_polygon_rings
-from tcip_annotation.text import Text
-from tcip_mcp.pipelines.execution import NoPass, cross_tile_merge_of
-from tcip_mcp.pipelines.model_build import placement
-from tcip_store import validated
+from traitform_annotation import Polygon, bbox_of
+from traitform_annotation.mask_contours import mask_to_polygon_rings
+from traitform_annotation.text import Text
+from traitform_mcp.pipelines.execution import NoPass, cross_tile_merge_of
+from traitform_mcp.pipelines.model_build import placement
+from traitform_store import validated
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
@@ -51,7 +51,7 @@ if TYPE_CHECKING:
         SamProcessor,
     )
 
-    from tcip_mcp.pipelines.proposal import Proposal
+    from traitform_mcp.pipelines.proposal import Proposal
 
 _MODEL_CALLS = threading.Lock()
 """Serializes every checkpoint load and model call of the two engines across threads."""
@@ -87,7 +87,7 @@ def _merge_name(name: str) -> str:
     """Return ``name``, a cross-tile merge ``CROSS_TILE_MERGES`` holds.
 
     Refuses (``ValueError``) any other name, naming the ones it holds
-    (:func:`~tcip_mcp.pipelines.execution.cross_tile_merge_of`).
+    (:func:`~traitform_mcp.pipelines.execution.cross_tile_merge_of`).
     """
     cross_tile_merge_of(name)
     return name
@@ -160,13 +160,13 @@ def detector_defaults() -> DetectorDefaults:
 def upright_pixels(image_path: str) -> np.ndarray:
     """Return the image at ``image_path`` as ``[H, W, C]`` pixels, EXIF-upright in RGB.
 
-    The read is :func:`~tcip_mcp.pipelines.image_utils.load_image` at three channels; the
+    The read is :func:`~traitform_mcp.pipelines.image_utils.load_image` at three channels; the
     array is the caller's own copy, writable.
     """
     import numpy as np
 
-    from tcip_mcp.pipelines.image_utils import load_image
-    from tcip_mcp.pipelines.raster_source import hwc_array
+    from traitform_mcp.pipelines.image_utils import load_image
+    from traitform_mcp.pipelines.raster_source import hwc_array
 
     return np.array(hwc_array(load_image(image_path, 3)))
 
@@ -181,7 +181,7 @@ def mask_candidate(
     """Return the candidate one boolean ``mask`` proposes, or ``None`` when it yields no ring.
 
     Its ``rings`` keep every contour vertex of every connected region
-    (:func:`~tcip_annotation.mask_contours.mask_to_polygon_rings` at spacing zero), its ``bbox``
+    (:func:`~traitform_annotation.mask_contours.mask_to_polygon_rings` at spacing zero), its ``bbox``
     is their enclosing box and its ``area`` the mask's foreground pixel count.
     """
     import numpy as np
@@ -248,7 +248,7 @@ def box_candidate(
     engine_meta: dict[str, JsonValue],
 ) -> dict:
     """Return the candidate one ``(x1, y1, x2, y2)`` box proposes: no rings, the box's area."""
-    from tcip_annotation.matching import box_areas
+    from traitform_annotation.matching import box_areas
 
     return {
         "candidate_id": candidate_id,
@@ -314,10 +314,10 @@ class PromptableSegmenter:
     def propose(self, image_path: str, **params: JsonValue) -> Proposal:
         """Return a candidate per mask the model answers for each prompt, best first per prompt.
 
-        The proposal is :class:`~tcip_mcp.pipelines.execution.NoPass`'s: a prompt window is no
+        The proposal is :class:`~traitform_mcp.pipelines.execution.NoPass`'s: a prompt window is no
         tiled pass.
 
-        ``params`` is :class:`SegmenterParams`, refused (``tcip_store.ReadRefusedError``) as
+        ``params`` is :class:`SegmenterParams`, refused (``traitform_store.ReadRefusedError``) as
         that model refuses it. Each prompt runs on its :func:`prompt_window` at the processor's
         own ``longest_edge``, prompts sharing a window sharing one image embedding. Each candidate
         is :func:`mask_candidate`'s moved into the frame (:func:`shifted_candidate`), its
@@ -331,7 +331,7 @@ class PromptableSegmenter:
         import numpy as np
         import torch
 
-        from tcip_mcp.pipelines.proposal import Proposal
+        from traitform_mcp.pipelines.proposal import Proposal
 
         pixels = upright_pixels(image_path)
         prompts = [(x, y, x, y) for x, y in stated.points] + stated.boxes
@@ -510,7 +510,7 @@ class TextPromptedDetector:
     def propose(self, image_path: str, **params: JsonValue) -> Proposal:
         """Return a box candidate per detection over the frame, through the platform's tiled pass.
 
-        ``params`` is :class:`DetectorParams`, refused (``tcip_store.ReadRefusedError``) as that
+        ``params`` is :class:`DetectorParams`, refused (``traitform_store.ReadRefusedError``) as that
         model refuses it. The frame runs through :class:`PhraseDetectionModel` by
         :func:`detected_proposal`, the processor's own ``shortest_edge`` the model's input edge,
         whose refusals propagate.
@@ -556,12 +556,12 @@ def detected_proposal(
     ``score`` the detection's confidence and its ``engine_meta`` its ``label``, the prediction's
     category name.
     """
-    from tcip_mcp.pipelines import slicing
-    from tcip_mcp.pipelines.execution import (
+    from traitform_mcp.pipelines import slicing
+    from traitform_mcp.pipelines.execution import (
         DEFAULT_TILE_BATCH_SIZE,
         proposal_execution,
     )
-    from tcip_mcp.pipelines.proposal import Proposal
+    from traitform_mcp.pipelines.proposal import Proposal
 
     height, width = pixels.shape[:2]
 
@@ -623,17 +623,17 @@ def whole_frame_geometry(
     (``TILE_EDGE_DERIVATION``) under ``model_edge``, the model's own input edge, is floored at it,
     recorded ``derived``, and an unstated overlap is derived at the edge taken
     (``TILE_OVERLAP_DERIVATION``). Refuses as the derivation refuses, naming ``tile_size`` and
-    ``overlap`` to state (:class:`~tcip_mcp.pipelines.execution.ExecutionRefusedError`).
+    ``overlap`` to state (:class:`~traitform_mcp.pipelines.execution.ExecutionRefusedError`).
     """
     import numpy as np
 
-    from tcip_mcp.pipelines.derivations import (
+    from traitform_mcp.pipelines.derivations import (
         TILE_EDGE_DERIVATION,
         TILE_OVERLAP_DERIVATION,
         Region,
         derive_tile_geometry,
     )
-    from tcip_mcp.pipelines.execution import ExecutionRefusedError
+    from traitform_mcp.pipelines.execution import ExecutionRefusedError
 
     height, width = frame
     region = Region(

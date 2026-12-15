@@ -223,7 +223,7 @@ describe("TerminalRail", () => {
   it("a transient status failure is retryable, not latched", async () => {
     vi.mocked(terminalApi.status).mockRejectedValueOnce(new Error("backend down"));
     render(<TerminalRail />);
-    expect(await screen.findByText(/Couldn't reach the TCIP backend/)).toBeInTheDocument();
+    expect(await screen.findByText(/Couldn't reach the Traitform backend/)).toBeInTheDocument();
     // Backend comes back; Retry re-probes and the terminal mounts.
     vi.mocked(terminalApi.status).mockResolvedValue(STATUS);
     fireEvent.click(screen.getByText("Retry"));
@@ -422,11 +422,11 @@ describe("TerminalRail", () => {
     expect(rail.style.width).toBe("480px");
     fireEvent.keyDown(handle, { key: "ArrowLeft" });
     expect(rail.style.width).toBe("488px");
-    expect(localStorage.getItem("tcip.terminal_width")).toBe("488");
+    expect(localStorage.getItem("traitform.terminalWidth")).toBe("488");
     fireEvent.keyDown(handle, { key: "ArrowRight" });
     fireEvent.keyDown(handle, { key: "ArrowRight" });
     expect(rail.style.width).toBe("472px");
-    expect(localStorage.getItem("tcip.terminal_width")).toBe("472");
+    expect(localStorage.getItem("traitform.terminalWidth")).toBe("472");
   });
 
   it("a drag's release persists the width displayed then, a key resize during it included", async () => {
@@ -440,22 +440,22 @@ describe("TerminalRail", () => {
     fireEvent.mouseMove(window, { clientX: window.innerWidth - 560 });
     fireEvent.mouseMove(window, { clientX: window.innerWidth - 600 });
     expect(rail.style.width).toBe("600px");
-    expect(localStorage.getItem("tcip.terminal_width")).toBeNull();
+    expect(localStorage.getItem("traitform.terminalWidth")).toBeNull();
     fireEvent.mouseUp(window);
-    expect(localStorage.getItem("tcip.terminal_width")).toBe("600");
+    expect(localStorage.getItem("traitform.terminalWidth")).toBe("600");
     fireEvent.keyDown(handle, { key: "ArrowLeft" });
     expect(rail.style.width).toBe("608px");
-    expect(localStorage.getItem("tcip.terminal_width")).toBe("608");
+    expect(localStorage.getItem("traitform.terminalWidth")).toBe("608");
 
     fireEvent.mouseDown(handle);
     fireEvent.mouseMove(window, { clientX: window.innerWidth - 640 });
-    expect(localStorage.getItem("tcip.terminal_width")).toBe("608");
+    expect(localStorage.getItem("traitform.terminalWidth")).toBe("608");
     fireEvent.keyDown(handle, { key: "ArrowLeft" });
     expect(rail.style.width).toBe("648px");
-    expect(localStorage.getItem("tcip.terminal_width")).toBe("648");
+    expect(localStorage.getItem("traitform.terminalWidth")).toBe("648");
     fireEvent.mouseUp(window);
     expect(rail.style.width).toBe("648px");
-    expect(localStorage.getItem("tcip.terminal_width")).toBe("648");
+    expect(localStorage.getItem("traitform.terminalWidth")).toBe("648");
   });
 
   it("a release delivered as soon as the dragged width is committed persists that width", async () => {
@@ -482,7 +482,7 @@ describe("TerminalRail", () => {
     window.dispatchEvent(move);
     await released;
     expect(rail.style.width).toBe("600px");
-    expect(localStorage.getItem("tcip.terminal_width")).toBe("600");
+    expect(localStorage.getItem("traitform.terminalWidth")).toBe("600");
   });
 
   describe("when the window's width changes", () => {
@@ -518,12 +518,12 @@ describe("TerminalRail", () => {
     it("narrowing it bounds the width the rail holds again, and not the stored one", async () => {
       const { handle, rail } = await renderedAt(1280);
       expect(widenUntilBound(handle, rail)).toBe("896px");
-      expect(localStorage.getItem("tcip.terminal_width")).toBe("896");
+      expect(localStorage.getItem("traitform.terminalWidth")).toBe("896");
 
       resizeWindowTo(900);
       expect(rail.style.width).toBe("630px");
       expect(handle.getAttribute("aria-valuenow")).toBe("630");
-      expect(localStorage.getItem("tcip.terminal_width")).toBe("896");
+      expect(localStorage.getItem("traitform.terminalWidth")).toBe("896");
 
       fireEvent.keyDown(handle, { key: "ArrowRight" });
       expect(rail.style.width).toBe("622px");
@@ -542,7 +542,7 @@ describe("TerminalRail", () => {
       act(() => useStore.getState().setTerminalOpen(true));
 
       expect(screen.getByLabelText("Agent terminal").style.width).toBe("630px");
-      expect(localStorage.getItem("tcip.terminal_width")).toBe("896");
+      expect(localStorage.getItem("traitform.terminalWidth")).toBe("896");
     });
 
     it("widening it again leaves the rail at the width it was bounded to", async () => {
@@ -553,7 +553,7 @@ describe("TerminalRail", () => {
 
       resizeWindowTo(1280);
       expect(rail.style.width).toBe("630px");
-      expect(localStorage.getItem("tcip.terminal_width")).toBe("896");
+      expect(localStorage.getItem("traitform.terminalWidth")).toBe("896");
     });
   });
 
@@ -573,7 +573,7 @@ describe("TerminalRail", () => {
     await waitFor(() => expect(termInstances[0].open).toHaveBeenCalled());
     fireEvent.keyDown(screen.getByLabelText("Resize agent terminal"), { key: "ArrowLeft" });
     expect(screen.getByLabelText("Agent terminal").style.width).toBe("480px");
-    expect(localStorage.getItem("tcip.terminal_width")).toBeNull();
+    expect(localStorage.getItem("traitform.terminalWidth")).toBeNull();
   });
 
   describe("the harness picker", () => {
@@ -624,7 +624,7 @@ describe("TerminalRail", () => {
       });
       expect(terminalApi.end).not.toHaveBeenCalled();
       expect(screen.queryByText("Start")).not.toBeInTheDocument();
-      expect(localStorage.getItem("tcip.terminal_provider")).toBe(SECOND.id);
+      expect(localStorage.getItem("traitform.terminalProvider")).toBe(SECOND.id);
     });
 
     it("End during a hand-off ends the agent at once and starts the chosen row", async () => {
@@ -696,7 +696,7 @@ describe("TerminalRail", () => {
       fireEvent.change(picker, { target: { value: SECOND.id } });
       await act(async () => {});
       expect(useStore.getState().terminalProvider).toBeNull();
-      expect(localStorage.getItem("tcip.terminal_provider")).toBeNull();
+      expect(localStorage.getItem("traitform.terminalProvider")).toBeNull();
       expect(terminalApi.end).toHaveBeenCalledTimes(1);
       expect(terminalApi.createSession).toHaveBeenCalledTimes(1);
 

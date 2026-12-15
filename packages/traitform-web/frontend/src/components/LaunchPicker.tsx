@@ -30,7 +30,7 @@ function choiceLabel(s: SelectionChoice | UnreadSelectionChoice): ReactNode {
     <>
       <span className="block font-mono">{s.selection_dir}</span>
       {s.kind === "read" && (
-        <span className="block text-tcip-muted">
+        <span className="block text-traitform-muted">
           seed {s.seed} · {s.group_by} · train {s.train} · val {s.val} · calibration {s.calibration}
         </span>
       )}
@@ -127,7 +127,7 @@ export function LaunchPicker({ list, onSelect }: LaunchPickerProps) {
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <div className="tcip-heading mb-1">{list.title}</div>
+        <div className="traitform-heading mb-1">{list.title}</div>
         {list.error ? (
           <ErrorRetry
             message={list.error}
@@ -136,7 +136,7 @@ export function LaunchPicker({ list, onSelect }: LaunchPickerProps) {
             className="text-[13px]"
           />
         ) : list.rows.length === 0 ? (
-          <div className="text-[13px] text-tcip-muted">{list.emptyMessage}</div>
+          <div className="text-[13px] text-traitform-muted">{list.emptyMessage}</div>
         ) : (
           <ul className="space-y-1">
             {list.rows.map((row) => {
@@ -152,8 +152,8 @@ export function LaunchPicker({ list, onSelect }: LaunchPickerProps) {
                     aria-expanded={selected}
                     className={`w-full p-2 rounded border text-left transition-colors ${
                       selected
-                        ? "border-tcip-accent bg-tcip-accent/10"
-                        : "border-tcip-border hover:border-tcip-border-hover hover:bg-tcip-hover"
+                        ? "border-traitform-accent bg-traitform-accent/10"
+                        : "border-traitform-border hover:border-traitform-border-hover hover:bg-traitform-hover"
                     }`}
                     onClick={() => select(row.key)}
                   >
@@ -161,22 +161,22 @@ export function LaunchPicker({ list, onSelect }: LaunchPickerProps) {
                   </button>
                   {selected && (
                     <div className="mt-1 pl-2">
-                      <div className="text-[12px] text-tcip-muted mb-1">
+                      <div className="text-[12px] text-traitform-muted mb-1">
                         {selectedDataDir && row.branchLineForData
                           ? row.branchLineForData
                           : row.branchLine}
                       </div>
                       {row.dataLoading && (
-                        <div className="mb-2 text-[12px] text-tcip-muted">
+                        <div className="mb-2 text-[12px] text-traitform-muted">
                           Loading data choices…
                         </div>
                       )}
                       {row.dataError && (
-                        <div className="mb-2 text-[12px] tcip-problem">{row.dataError}</div>
+                        <div className="mb-2 text-[12px] traitform-problem">{row.dataError}</div>
                       )}
                       {row.data && (
                         <div className="mb-2">
-                          <div className="tcip-heading mb-1">Data</div>
+                          <div className="traitform-heading mb-1">Data</div>
                           <ul className="space-y-1">
                             <li>
                               <label className="flex items-start gap-1 text-[12px]">
@@ -191,7 +191,7 @@ export function LaunchPicker({ list, onSelect }: LaunchPickerProps) {
                                   As recorded: {row.data.as_recorded.line}
                                   {row.data.as_recorded.check.kind === BLOCKED &&
                                     selectedDataDir !== null && (
-                                      <span className="block tcip-problem">
+                                      <span className="block traitform-problem">
                                         {readRefusalText(row.data.as_recorded.check.reason)}
                                       </span>
                                     )}
@@ -199,7 +199,7 @@ export function LaunchPicker({ list, onSelect }: LaunchPickerProps) {
                               </label>
                             </li>
                             {row.data.selections.length === 0 ? (
-                              <li className="text-[12px] text-tcip-muted pl-4">
+                              <li className="text-[12px] text-traitform-muted pl-4">
                                 {NO_OTHER_PARTITION}
                               </li>
                             ) : (
@@ -219,14 +219,14 @@ export function LaunchPicker({ list, onSelect }: LaunchPickerProps) {
                                         <span>
                                           {choiceLabel(choice)}
                                           {choice.replaced_split_keys.length > 0 && (
-                                            <span className="block text-tcip-muted">
+                                            <span className="block text-traitform-muted">
                                               replaces the recorded{" "}
                                               {choice.replaced_split_keys.join(", ")}
                                             </span>
                                           )}
                                           {check.kind !== ADMITTED &&
                                             choice.selection_dir !== selectedDataDir && (
-                                              <span className="block tcip-problem">
+                                              <span className="block traitform-problem">
                                                 {readRefusalText(check.reason)}
                                               </span>
                                             )}
@@ -242,7 +242,7 @@ export function LaunchPicker({ list, onSelect }: LaunchPickerProps) {
                       )}
                       <button
                         type="button"
-                        className="tcip-btn-primary text-[13px]"
+                        className="traitform-btn-primary text-[13px]"
                         disabled={
                           starting ||
                           dataStillLoading ||
@@ -253,15 +253,15 @@ export function LaunchPicker({ list, onSelect }: LaunchPickerProps) {
                         Start
                       </button>
                       {dataStillLoading ? (
-                        <div className="mt-1 text-[12px] text-tcip-muted" role="status">
+                        <div className="mt-1 text-[12px] text-traitform-muted" role="status">
                           checking the data choice
                         </div>
                       ) : current !== undefined && current.kind !== ADMITTED ? (
-                        <div className="mt-1 text-[12px] tcip-problem" role="status">
+                        <div className="mt-1 text-[12px] traitform-problem" role="status">
                           {readRefusalText(current.reason)}
                         </div>
                       ) : refusal?.key === row.key ? (
-                        <ul role="status" className="mt-1 text-[13px] tcip-problem list-disc pl-4">
+                        <ul role="status" className="mt-1 text-[13px] traitform-problem list-disc pl-4">
                           {refusal.issues.map((issue) => (
                             <li key={issue}>{issue}</li>
                           ))}

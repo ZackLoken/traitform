@@ -20,8 +20,8 @@ from mcp.server.mcpserver.exceptions import ResourceError, ToolError
 from mcp.shared.exceptions import MCPError
 from mcp.types import CallToolResult, InputRequiredResult
 
-from tcip_mcp import agent_identity
-from tcip_mcp.workspace import BoundProject, workspace_from_environment
+from traitform_mcp import agent_identity
+from traitform_mcp.workspace import BoundProject, workspace_from_environment
 
 logger = logging.getLogger(__name__)
 
@@ -63,7 +63,7 @@ class Session:
     def bind(self, binding: BoundProject | None, actor: str | None) -> None:
         """Make ``binding`` the project and ``actor`` the person of every call from now on.
 
-        ``actor`` is :func:`~tcip_mcp.identity.actor`'s spelling, ``None`` for calls no person
+        ``actor`` is :func:`~traitform_mcp.identity.actor`'s spelling, ``None`` for calls no person
         makes, an MCP client's.
         """
         self.binding, self.actor = binding, actor
@@ -72,11 +72,11 @@ class Session:
 def binding_for(project: str | Path) -> BoundProject:
     """Return the binding of the project at ``project``.
 
-    That is its directory, the id its record holds and the workspace ``TCIP_WORKSPACE`` names.
-    Raises (``ValueError``) what :func:`~tcip_mcp.project_record.existing_project` and
-    :func:`~tcip_mcp.workspace.workspace_from_environment` raise.
+    That is its directory, the id its record holds and the workspace ``TRAITFORM_WORKSPACE`` names.
+    Raises (``ValueError``) what :func:`~traitform_mcp.project_record.existing_project` and
+    :func:`~traitform_mcp.workspace.workspace_from_environment` raise.
     """
-    from tcip_mcp.project_record import existing_project
+    from traitform_mcp.project_record import existing_project
 
     root, record = existing_project(project)
     return BoundProject(root, record.id, workspace_from_environment())
@@ -84,30 +84,30 @@ def binding_for(project: str | Path) -> BoundProject:
 
 # Import tool modules to declare their handlers. A tool module that needs torch imports it inside
 # its own functions, so every tool registers whether or not torch is installed.
-import tcip_mcp.tools.annotation_tools  # noqa: F401, E402
-import tcip_mcp.tools.calibration_tools  # noqa: F401, E402
-import tcip_mcp.tools.data_tools  # noqa: F401, E402
-import tcip_mcp.tools.delivery_tools  # noqa: F401, E402
-import tcip_mcp.tools.doctor_tools  # noqa: F401, E402
-import tcip_mcp.tools.experiment_tools  # noqa: F401, E402
-import tcip_mcp.tools.feedback_tools  # noqa: F401, E402
-import tcip_mcp.tools.gui_tools  # noqa: F401, E402
-import tcip_mcp.tools.inference_tools  # noqa: F401, E402
-import tcip_mcp.tools.ingest_tools  # noqa: F401, E402
-import tcip_mcp.tools.knowledge_tools  # noqa: F401, E402
-import tcip_mcp.tools.meta_tools  # noqa: F401, E402
-import tcip_mcp.tools.model_tools  # noqa: F401, E402
-import tcip_mcp.tools.orthomosaic_tools  # noqa: F401, E402
-import tcip_mcp.tools.phenology_tools  # noqa: F401, E402
-import tcip_mcp.tools.project_tools  # noqa: F401, E402
-import tcip_mcp.tools.proposal_tools  # noqa: F401, E402
-import tcip_mcp.tools.training_tools  # noqa: F401, E402
-import tcip_mcp.tools.trait_tools  # noqa: F401, E402
-import tcip_mcp.tools.vision_tools  # noqa: F401, E402
+import traitform_mcp.tools.annotation_tools  # noqa: F401, E402
+import traitform_mcp.tools.calibration_tools  # noqa: F401, E402
+import traitform_mcp.tools.data_tools  # noqa: F401, E402
+import traitform_mcp.tools.delivery_tools  # noqa: F401, E402
+import traitform_mcp.tools.doctor_tools  # noqa: F401, E402
+import traitform_mcp.tools.experiment_tools  # noqa: F401, E402
+import traitform_mcp.tools.feedback_tools  # noqa: F401, E402
+import traitform_mcp.tools.gui_tools  # noqa: F401, E402
+import traitform_mcp.tools.inference_tools  # noqa: F401, E402
+import traitform_mcp.tools.ingest_tools  # noqa: F401, E402
+import traitform_mcp.tools.knowledge_tools  # noqa: F401, E402
+import traitform_mcp.tools.meta_tools  # noqa: F401, E402
+import traitform_mcp.tools.model_tools  # noqa: F401, E402
+import traitform_mcp.tools.orthomosaic_tools  # noqa: F401, E402
+import traitform_mcp.tools.phenology_tools  # noqa: F401, E402
+import traitform_mcp.tools.project_tools  # noqa: F401, E402
+import traitform_mcp.tools.proposal_tools  # noqa: F401, E402
+import traitform_mcp.tools.training_tools  # noqa: F401, E402
+import traitform_mcp.tools.trait_tools  # noqa: F401, E402
+import traitform_mcp.tools.vision_tools  # noqa: F401, E402
 
 _CONTEXT = ("project", "bound", "actor")
 """The parameters the server supplies and no client states: ``project``, the bound project's
-directory; ``bound``, the :class:`~tcip_mcp.workspace.BoundProject` whole; ``actor``, the
+directory; ``bound``, the :class:`~traitform_mcp.workspace.BoundProject` whole; ``actor``, the
 person the server's calls are made by, ``None`` for an MCP client's."""
 
 
@@ -239,7 +239,7 @@ def build_server(session: Session) -> MCPServer:
     that one. A call carrying an argument its tool does not list is refused before the tool runs.
     """
     server = _ListedArgumentsServer(
-        "tcip-pipeline", lifespan=agent_identity.session_lifespan
+        "traitform", lifespan=agent_identity.session_lifespan
     )
     # Records which harness connected, from the handshake, before any tool call is served.
     server.middleware.append(agent_identity.record_connecting_client)
@@ -258,8 +258,8 @@ def server_for(session: Session) -> MCPServer:
 
     The process's GDAL cache is sized here, once, at the entry point.
     """
-    from tcip_mcp.pipelines.raster_source import configure_gdal_cache
-    from tcip_store import bind
+    from traitform_mcp.pipelines.raster_source import configure_gdal_cache
+    from traitform_store import bind
 
     bind()
     configure_gdal_cache()
@@ -269,9 +269,9 @@ def server_for(session: Session) -> MCPServer:
 def project_binding(project: str | None) -> BoundProject | None:
     """Return the binding of the project an entry point's ``--project`` names, ``None`` for none.
 
-    The binding is :func:`binding_for`'s, with the workspace ``TCIP_WORKSPACE`` names. Exits
+    The binding is :func:`binding_for`'s, with the workspace ``TRAITFORM_WORKSPACE`` names. Exits
     naming the path when ``project`` names a directory holding no project record; refuses what
-    :func:`~tcip_mcp.workspace.workspace_from_environment` refuses.
+    :func:`~traitform_mcp.workspace.workspace_from_environment` refuses.
     """
     if project is None:
         return None
@@ -283,7 +283,7 @@ def project_binding(project: str | None) -> BoundProject | None:
 
 def main(argv: list[str] | None = None) -> None:
     """Start the server :func:`server_for` returns on stdio, bound to ``--project``, no person."""
-    parser = argparse.ArgumentParser(prog="python -m tcip_mcp")
+    parser = argparse.ArgumentParser(prog="python -m traitform_mcp")
     parser.add_argument(
         "--project",
         default=None,

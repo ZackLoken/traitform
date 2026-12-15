@@ -68,7 +68,7 @@ function registryCaptureOf(dataset: DatasetSelection | null): string | null {
 
 function TabFallback() {
   return (
-    <div className="flex-1 flex items-center justify-center bg-tcip-canvas text-xs text-tcip-muted">
+    <div className="flex-1 flex items-center justify-center bg-traitform-canvas text-xs text-traitform-muted">
       Loading…
     </div>
   );

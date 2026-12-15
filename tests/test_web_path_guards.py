@@ -7,14 +7,14 @@ from pathlib import Path
 
 import pytest
 
-from tcip_mcp.dataset_layout import image_root
-from tcip_web.paths import (
+from traitform_mcp.dataset_layout import image_root
+from traitform_web.paths import (
     assert_path_allowed,
     image_roots_from_environment,
     safe_join,
 )
-from tcip_web.state import store
-from tcip_web.trust_boundary import origin_allowed
+from traitform_web.state import store
+from traitform_web.trust_boundary import origin_allowed
 
 # -- Origin trust boundary ------------------------------------------------
 
@@ -78,7 +78,7 @@ def test_every_configured_root_is_honored_not_only_the_first(
     tmp_path_factory: pytest.TempPathFactory,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A multi-entry ``TCIP_IMAGE_ROOTS`` admits work under each entry it names.
+    """A multi-entry ``TRAITFORM_IMAGE_ROOTS`` admits work under each entry it names.
 
     The two roots differ in depth and in the file they hold; each one's file is admitted, and
     a path under neither is refused.
@@ -97,7 +97,7 @@ def test_every_configured_root_is_honored_not_only_the_first(
 
     root_a = tmp_path / "imagery_a"
     monkeypatch.setenv(
-        "TCIP_IMAGE_ROOTS", os.pathsep.join([str(root_a), "  ", str(second)])
+        "TRAITFORM_IMAGE_ROOTS", os.pathsep.join([str(root_a), "  ", str(second)])
     )
     roots = image_roots_from_environment()
     assert roots == (root_a, second)
@@ -111,20 +111,20 @@ def test_every_configured_root_is_honored_not_only_the_first(
 def test_a_relative_image_root_refuses_at_start_and_an_absolute_one_is_read(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A relative ``TCIP_IMAGE_ROOTS`` entry is refused at start, and an absolute one is read.
+    """A relative ``TRAITFORM_IMAGE_ROOTS`` entry is refused at start, and an absolute one is read.
 
     Reading a list holding the relative entry ``archive`` raises naming it; the same list with
     that entry stated absolutely reads as its two directories.
     """
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv(
-        "TCIP_IMAGE_ROOTS", os.pathsep.join([str(tmp_path), "archive"])
+        "TRAITFORM_IMAGE_ROOTS", os.pathsep.join([str(tmp_path), "archive"])
     )
     with pytest.raises(ValueError, match=r"relative entries \['archive'\]"):
         image_roots_from_environment()
 
     monkeypatch.setenv(
-        "TCIP_IMAGE_ROOTS",
+        "TRAITFORM_IMAGE_ROOTS",
         os.pathsep.join([str(tmp_path), str(tmp_path / "archive")]),
     )
     assert image_roots_from_environment() == (tmp_path, tmp_path / "archive")
@@ -136,9 +136,9 @@ def test_derived_default_canonicalises_the_path_it_admits(
     """A path under the derived allow-set (here, the workspace) resolves to an absolute path.
 
     A dot segment is collapsed in the returned path, and a relative path is refused asking for
-    an absolute one. The additive ``TCIP_IMAGE_ROOTS`` list stays empty throughout.
+    an absolute one. The additive ``TRAITFORM_IMAGE_ROOTS`` list stays empty throughout.
     """
-    monkeypatch.delenv("TCIP_IMAGE_ROOTS", raising=False)
+    monkeypatch.delenv("TRAITFORM_IMAGE_ROOTS", raising=False)
     assert image_roots_from_environment() == ()
 
     images = image_root(tmp_path / "project")
@@ -154,7 +154,7 @@ def test_derived_default_canonicalises_the_path_it_admits(
     with pytest.raises(ValueError, match="absolute path"):
         assert_path_allowed(relative)
 
-    monkeypatch.setenv("TCIP_IMAGE_ROOTS", "   ")
+    monkeypatch.setenv("TRAITFORM_IMAGE_ROOTS", "   ")
     assert image_roots_from_environment() == ()
     assert assert_path_allowed(str(dotted)) == target.resolve()
 

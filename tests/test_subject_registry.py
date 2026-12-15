@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_mcp.subject_registry import (
+from traitform_mcp.subject_registry import (
     Attribute,
     RegistryError,
     Subject,
@@ -22,13 +22,13 @@ from tcip_mcp.subject_registry import (
     registry_from_dict,
     registry_to_dict,
 )
-from tcip_store import ReadRefusedError
+from traitform_store import ReadRefusedError
 from tests._producer_fixtures import registry_of, registry_over, scope_over
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from tcip_store import Version
+    from traitform_store import Version
 
 OPENING_CATEGORICAL = Attribute(
     name="opening", type="categorical", values=("closed", "open")
@@ -93,8 +93,8 @@ def test_a_value_id_is_its_declared_position_never_a_sorted_one(
 ) -> None:
     # Values declared reverse-alphabetically: a sorted/set-based id would flip these and silently
     # remap every prediction. Declared order must win, every attribute of the subject carried.
-    from tcip_annotation.json_io import UNASSESSED, attribute_ids
-    from tcip_annotation.state import Annotation
+    from traitform_annotation.json_io import UNASSESSED, attribute_ids
+    from traitform_annotation.state import Annotation
 
     reg = registry_of(
         "bud",
@@ -257,7 +257,7 @@ def test_a_copied_registry_declares_the_same_document_in_the_same_order(
     A registry copied beside another dataset's data holds its source's bytes and reads back its
     subjects in the source's order.
     """
-    from tcip_mcp.subject_registry import copy_registry
+    from traitform_mcp.subject_registry import copy_registry
 
     source, destination = tmp_path / "source", tmp_path / "destination"
     source.mkdir()
@@ -293,7 +293,7 @@ def test_copy_registry_refuses_when_the_destination_already_holds_one(
     A copy over a destination holding its own registry raises ``RegistryError``, and the
     destination's registry still declares ``bush`` and does not declare ``bud``.
     """
-    from tcip_mcp.subject_registry import copy_registry
+    from traitform_mcp.subject_registry import copy_registry
 
     source, destination = tmp_path / "source", tmp_path / "destination"
     source.mkdir()
@@ -341,8 +341,8 @@ def test_a_registry_declaring_no_subject_refuses_by_its_type() -> None:
 def test_replace_registry_first_write_succeeds_and_reports_the_save(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.subject_registry import replace_registry
-    from tcip_store import Version
+    from traitform_mcp.subject_registry import replace_registry
+    from traitform_store import Version
 
     # admits valid work: a first write over an absent registry, asserted with Version.ABSENT.
     result = replace_registry(
@@ -357,8 +357,8 @@ def test_replace_registry_first_write_succeeds_and_reports_the_save(
 
 
 def test_replace_registry_admits_growing_the_registry(tmp_path: Path) -> None:
-    from tcip_mcp.subject_registry import replace_registry
-    from tcip_store import Version
+    from traitform_mcp.subject_registry import replace_registry
+    from traitform_store import Version
 
     # admits valid work: adding a subject/attribute/value never drops a declared name.
     replace_registry(
@@ -387,8 +387,8 @@ def test_replace_registry_admits_growing_the_registry(tmp_path: Path) -> None:
 def test_replace_registry_refuses_dropping_a_declared_name_without_allow_removals(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.subject_registry import replace_registry
-    from tcip_store import Version
+    from traitform_mcp.subject_registry import replace_registry
+    from traitform_store import Version
 
     replace_registry(tmp_path, _leaf_bush(), expect=Version.ABSENT, actor=None)
     shrunk = registry_of("bush")  # drops leaf
@@ -402,8 +402,8 @@ def test_replace_registry_refuses_dropping_a_declared_name_without_allow_removal
 
 
 def test_replace_registry_allows_removals_when_stated(tmp_path: Path) -> None:
-    from tcip_mcp.subject_registry import replace_registry
-    from tcip_store import Version
+    from traitform_mcp.subject_registry import replace_registry
+    from traitform_store import Version
 
     replace_registry(tmp_path, _leaf_bush(), expect=Version.ABSENT, actor=None)
     shrunk = registry_of("bush")
@@ -420,8 +420,8 @@ def test_replace_registry_allows_removals_when_stated(tmp_path: Path) -> None:
 def test_replace_registry_refuses_a_stale_expect_version(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.subject_registry import replace_registry
-    from tcip_store import Version, VersionConflictError
+    from traitform_mcp.subject_registry import replace_registry
+    from traitform_store import Version, VersionConflictError
 
     replace_registry(
         tmp_path, registry_of("bush"), expect=Version.ABSENT, actor=None
@@ -456,7 +456,7 @@ def test_replace_registry_refuses_a_stale_expect_version(
 def test_replace_registry_refuses_undecodable_bytes_without_allow_removals(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.subject_registry import replace_registry
+    from traitform_mcp.subject_registry import replace_registry
 
     path = tmp_path / "subjects.json"
     path.write_bytes(
@@ -472,7 +472,7 @@ def test_replace_registry_refuses_undecodable_bytes_without_allow_removals(
 def test_replace_registry_repairs_undecodable_bytes_when_allow_removals(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.subject_registry import replace_registry
+    from traitform_mcp.subject_registry import replace_registry
 
     path = tmp_path / "subjects.json"
     path.write_bytes(b'{"leaf": {"description": "one leaf"')
@@ -489,8 +489,8 @@ def test_replace_registry_repairs_undecodable_bytes_when_allow_removals(
 def test_replace_registry_refuses_a_same_values_type_flip_without_allow_type_changes(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.subject_registry import replace_registry
-    from tcip_store import Version
+    from traitform_mcp.subject_registry import replace_registry
+    from traitform_store import Version
 
     categorical = registry_of("bud", OPENING_CATEGORICAL)
     replace_registry(tmp_path, categorical, expect=Version.ABSENT, actor=None)
@@ -506,8 +506,8 @@ def test_replace_registry_refuses_a_same_values_type_flip_without_allow_type_cha
 def test_replace_registry_refuses_the_reverse_type_flip_too(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.subject_registry import replace_registry
-    from tcip_store import Version
+    from traitform_mcp.subject_registry import replace_registry
+    from traitform_store import Version
 
     ordinal = registry_of("bud", OPENING_ORDINAL)
     replace_registry(tmp_path, ordinal, expect=Version.ABSENT, actor=None)
@@ -523,8 +523,8 @@ def test_replace_registry_refuses_the_reverse_type_flip_too(
 def test_replace_registry_allow_removals_alone_does_not_admit_a_type_flip(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.subject_registry import replace_registry
-    from tcip_store import Version
+    from traitform_mcp.subject_registry import replace_registry
+    from traitform_store import Version
 
     categorical = registry_of("bud", OPENING_CATEGORICAL)
     replace_registry(tmp_path, categorical, expect=Version.ABSENT, actor=None)
@@ -544,8 +544,8 @@ def test_replace_registry_admits_a_type_flip_with_allow_type_changes(
     tmp_path: Path,
 ) -> None:
     """``replace_registry`` with ``allow_type_changes`` lands a categorical-to-ordinal flip."""
-    from tcip_mcp.subject_registry import replace_registry
-    from tcip_store import Version
+    from traitform_mcp.subject_registry import replace_registry
+    from traitform_store import Version
 
     categorical = registry_of("bud", OPENING_CATEGORICAL)
     replace_registry(tmp_path, categorical, expect=Version.ABSENT, actor=None)
@@ -569,8 +569,8 @@ def test_replace_registry_admits_a_values_only_growth_and_a_same_type_resave(
 
     The type-flip refusal does not fire over a growth or a re-save that restates the same type.
     """
-    from tcip_mcp.subject_registry import replace_registry
-    from tcip_store import Version
+    from traitform_mcp.subject_registry import replace_registry
+    from traitform_store import Version
 
     two_values = registry_of("bud", OPENING_CATEGORICAL)
     replace_registry(tmp_path, two_values, expect=Version.ABSENT, actor=None)
@@ -591,7 +591,7 @@ def test_replace_registry_admits_a_values_only_growth_and_a_same_type_resave(
 def test_write_subject_registry_refuses_a_type_flip_without_the_flag(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.tools.annotation_tools import write_subject_registry
+    from traitform_mcp.tools.annotation_tools import write_subject_registry
 
     write_subject_registry(
         tmp_path,
@@ -636,7 +636,7 @@ def test_write_subject_registry_refuses_a_type_flip_without_the_flag(
 def test_write_subject_registry_allow_removals_alone_still_refuses_a_type_flip(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.tools.annotation_tools import write_subject_registry
+    from traitform_mcp.tools.annotation_tools import write_subject_registry
 
     write_subject_registry(
         tmp_path,
@@ -678,7 +678,7 @@ def test_write_subject_registry_allow_removals_alone_still_refuses_a_type_flip(
 def test_write_subject_registry_admits_a_type_flip_with_allow_type_changes(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.tools.annotation_tools import write_subject_registry
+    from traitform_mcp.tools.annotation_tools import write_subject_registry
 
     write_subject_registry(
         tmp_path,
@@ -724,7 +724,7 @@ def test_write_subject_registry_admits_a_type_flip_with_allow_type_changes(
 def test_write_subject_registry_refuses_dropping_a_declared_subject_without_allow_removals(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.tools.annotation_tools import write_subject_registry
+    from traitform_mcp.tools.annotation_tools import write_subject_registry
 
     write_subject_registry(
         tmp_path,
@@ -749,7 +749,7 @@ def test_write_subject_registry_refuses_dropping_a_declared_subject_without_allo
 def test_write_subject_registry_admits_a_removal_stated_as_deliberate(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.tools.annotation_tools import write_subject_registry
+    from traitform_mcp.tools.annotation_tools import write_subject_registry
 
     write_subject_registry(
         tmp_path,
@@ -775,7 +775,7 @@ def test_write_subject_registry_admits_a_removal_stated_as_deliberate(
 def test_write_subject_registry_refuses_undecodable_existing_bytes_without_allow_removals(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.tools.annotation_tools import write_subject_registry
+    from traitform_mcp.tools.annotation_tools import write_subject_registry
 
     path = tmp_path / "subjects.json"
     path.write_bytes(

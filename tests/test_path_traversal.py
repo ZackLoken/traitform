@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 def test_assert_path_allowed_admits_the_workspace_and_refuses_a_sibling(
     tmp_path: Path, tmp_path_factory: pytest.TempPathFactory
 ) -> None:
-    from tcip_web.paths import assert_path_allowed
+    from traitform_web.paths import assert_path_allowed
 
     target = tmp_path / "data" / "img.jpg"
     target.parent.mkdir(parents=True)
@@ -43,7 +43,7 @@ def test_a_run_id_carrying_a_path_names_no_run_on_the_training_stream(
     """
     from pydantic import TypeAdapter
 
-    from tcip_web.routes.training import TrainingErrorFrame, TrainingFrame
+    from traitform_web.routes.training import TrainingErrorFrame, TrainingFrame
 
     with client.websocket_connect(
         "ws://127.0.0.1/api/training/runs/a\\b/stream"
@@ -60,8 +60,8 @@ def test_annotate_labels_route_blocks_outside_allowed_root(
     pytest.importorskip("fastapi")
     from fastapi import HTTPException
 
-    from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-    from tcip_web.routes.annotate import load_labels
+    from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+    from traitform_web.routes.annotate import load_labels
     from tests._producer_fixtures import write_image
 
     img = write_image(image_dir(tmp_path, UNDATED_BUCKET) / "ok.jpg", (8, 8))
@@ -87,7 +87,7 @@ def test_images_route_blocks_outside_allowed_root(
     pytest.importorskip("fastapi")
     from fastapi import HTTPException
 
-    from tcip_web.routes.images import get_bands
+    from traitform_web.routes.images import get_bands
     from tests._producer_fixtures import write_image
 
     img = write_image(tmp_path / "ok.jpg", (8, 8))

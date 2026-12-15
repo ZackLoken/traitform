@@ -25,13 +25,13 @@ import torch
 from pydantic import BaseModel
 from torch.utils.data import DataLoader
 
-from tcip_mcp.experiments import BATCH_LOSS_KEY
-from tcip_mcp.pipelines.components.backbones import BackboneWrapper
-from tcip_mcp.pipelines.data.datasets import (
+from traitform_mcp.experiments import BATCH_LOSS_KEY
+from traitform_mcp.pipelines.components.backbones import BackboneWrapper
+from traitform_mcp.pipelines.data.datasets import (
     indexed_sample_keys,
     instance_targets,
 )
-from tcip_mcp.pipelines.model_build import (
+from traitform_mcp.pipelines.model_build import (
     CONFIG_KEY,
     GEOMETRY_KEY,
     METRICS_KEY,
@@ -40,8 +40,8 @@ from tcip_mcp.pipelines.model_build import (
     build_from_model_source,
     placement,
 )
-from tcip_mcp.pipelines.model_contract import DETECTOR_TASKS
-from tcip_mcp.pipelines.schemas import (
+from traitform_mcp.pipelines.model_contract import DETECTOR_TASKS
+from traitform_mcp.pipelines.schemas import (
     CENTER_MATCH_COMPARABILITY_KEYS,
     VAL_METRIC_PREFIX,
     CosineSchedule,
@@ -62,12 +62,12 @@ from tcip_mcp.pipelines.schemas import (
     run_frame,
     selection_of,
 )
-from tcip_mcp.pipelines.training.evaluation import (
+from traitform_mcp.pipelines.training.evaluation import (
     VAL_LOSS_KEY,
     EvaluationKeywords,
     evaluate,
 )
-from tcip_mcp.pipelines.training.optimizer_factory import (
+from traitform_mcp.pipelines.training.optimizer_factory import (
     GROUPS_KEY,
     TRAINING_STATE_KEYS,
     build_optimizer,
@@ -77,18 +77,18 @@ from tcip_mcp.pipelines.training.optimizer_factory import (
     head_group,
     restore_training_state,
 )
-from tcip_mcp.pipelines.training.run_registry import TrainRun
-from tcip_store import scalar_number, stored_numbers
+from traitform_mcp.pipelines.training.run_registry import TrainRun
+from traitform_store import scalar_number, stored_numbers
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
 
     from pydantic import JsonValue
 
-    from tcip_mcp.pipelines.data.augmentations import Transforms
-    from tcip_mcp.pipelines.data.datasets import BaseDataset
-    from tcip_mcp.pipelines.training.collation import Batch
-    from tcip_mcp.traits import TraitEntry
+    from traitform_mcp.pipelines.data.augmentations import Transforms
+    from traitform_mcp.pipelines.data.datasets import BaseDataset
+    from traitform_mcp.pipelines.training.collation import Batch
+    from traitform_mcp.traits import TraitEntry
 
 logger = logging.getLogger(__name__)
 
@@ -222,7 +222,7 @@ def loader_worker_init(
     whole budget for ``None``), and seeds numpy and random from the seed torch gave the worker
     (``torch.initial_seed``, the loader generator's base seed plus ``worker_id``).
     """
-    from tcip_mcp.pipelines.raster_source import configure_gdal_cache
+    from traitform_mcp.pipelines.raster_source import configure_gdal_cache
 
     share = 1.0 / num_workers if num_workers else 1.0
     configure_gdal_cache(share=share)
@@ -255,7 +255,7 @@ def run_transforms(spec: TrainConfigSchema) -> Transforms | None:
     augmentation = spec.augmentation
     if augmentation is None:
         return None
-    from tcip_mcp.pipelines.data.augmentations import build_augmentation
+    from traitform_mcp.pipelines.data.augmentations import build_augmentation
 
     return build_augmentation(augmentation)
 
@@ -269,8 +269,8 @@ def run_loaders(
     (``TrainRun.reads``) and its config's ``num_workers``, seeded from its ``seed``; the train
     loader draws through its config's ``sampler`` when one is stated.
     """
-    from tcip_mcp.pipelines.data.samplers import build_sampler
-    from tcip_mcp.pipelines.training.collation import task_collate
+    from traitform_mcp.pipelines.data.samplers import build_sampler
+    from traitform_mcp.pipelines.training.collation import task_collate
 
     spec = run.spec
     task = spec.model_source.task
@@ -317,7 +317,7 @@ def effective_data_geometry(
     train_ds: BaseDataset,
     stated: StatedDetectorGeometry | None,
 ) -> TrainGeometry:
-    """Return the :class:`~tcip_mcp.pipelines.schemas.TrainGeometry` of a ``task`` run.
+    """Return the :class:`~traitform_mcp.pipelines.schemas.TrainGeometry` of a ``task`` run.
 
     The run's resolved data block is ``data``, and the geometry is read off what ``train_ds``
     serves.
@@ -335,7 +335,7 @@ def effective_data_geometry(
     ``stated`` (``model_source.detector_geometry``). A statement beside a resolved frame refuses
     (``ValueError``) naming the derivation, and a run with neither refuses naming both.
     """
-    from tcip_mcp.pipelines.derivations import (
+    from traitform_mcp.pipelines.derivations import (
         derive_detector_geometry,
         derive_object_density,
     )
@@ -388,7 +388,7 @@ def _uniform_native_size(train_ds: BaseDataset) -> tuple[int, int] | None:
     resolve = getattr(train_ds, "image_of", None)
     if not stems or resolve is None:
         return None
-    from tcip_mcp.pipelines.image_utils import image_dimensions
+    from traitform_mcp.pipelines.image_utils import image_dimensions
 
     channels = train_ds.expected_channels
     size: tuple[int, int] | None = None
@@ -409,9 +409,9 @@ def checkpoint_path(run_dir: Path | str, name: str) -> Path:
 
     The path is ``<run_dir>/<name>.pt``, ``name`` being ``model_best``, ``model_final``, an epoch
     checkpoint or a bespoke loop's own tag. A name that is no
-    :data:`~tcip_mcp.workspace.PathSegment` refuses.
+    :data:`~traitform_mcp.workspace.PathSegment` refuses.
     """
-    from tcip_mcp.workspace import path_segment
+    from traitform_mcp.workspace import path_segment
 
     return Path(run_dir) / f"{path_segment(name)}.pt"
 
@@ -423,8 +423,8 @@ def write_checkpoint(payload: dict, path: Path) -> Path:
     ``model_registry.checkpoint_metrics`` refuses of the payload; a name already written refuses
     with ``FileExistsError``.
     """
-    from tcip_mcp.experiments import publish_once
-    from tcip_mcp.model_registry import checkpoint_metrics
+    from traitform_mcp.experiments import publish_once
+    from traitform_mcp.model_registry import checkpoint_metrics
 
     checkpoint_metrics(payload)
     publish_once(path, lambda handle: torch.save(payload, handle))
@@ -442,9 +442,9 @@ def checkpoint_stamp(run: TrainRun) -> dict[str, JsonValue]:
     the source snapshot its run took (``SourceLayout.snapshot``); under ``GEOMETRY_KEY`` its
     ``TrainRun.geometry``.
     """
-    from tcip_mcp.experiments import CONFIG_PATHS, DATA_PATHS
-    from tcip_mcp.model_registry import CheckpointStamp
-    from tcip_mcp.registry_paths import recorded_paths
+    from traitform_mcp.experiments import CONFIG_PATHS, DATA_PATHS
+    from traitform_mcp.model_registry import CheckpointStamp
+    from traitform_mcp.registry_paths import recorded_paths
 
     paths: dict = {}
     for field in DATA_PATHS:
@@ -668,7 +668,7 @@ def resolve_trait_revision(
     ``selection_metric`` is admitted over that revision's entry
     (:func:`resolve_selection_metric`, whose refusals propagate).
     """
-    from tcip_mcp.operationalization import latest_confirmed
+    from traitform_mcp.operationalization import latest_confirmed
 
     name = spec.evaluation.trait
     if not name:

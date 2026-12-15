@@ -9,8 +9,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import tcip_store as ts
-from tcip_mcp.cli.dump_store import dump_store
+import traitform_store as ts
+from traitform_mcp.cli.dump_store import dump_store
 
 if TYPE_CHECKING:
     import pytest
@@ -112,8 +112,8 @@ def test_the_subject_registry_lands_as_the_ordered_json_document_labels_are_deco
     Written through ``replace_registry``, the subject and attribute sequences keep their
     declared order.
     """
-    from tcip_mcp import subject_registry
-    from tcip_mcp.dataset_layout import subjects_path
+    from traitform_mcp import subject_registry
+    from traitform_mcp.dataset_layout import subjects_path
 
     path = subjects_path(tmp_path)
     subject_registry.replace_registry(
@@ -137,10 +137,10 @@ def test_the_dataset_identity_document_lands_as_the_json_every_citing_record_rea
     It is written through ``register_dataset``, its minted id and computed fingerprint held
     still.
     """
-    from tcip_mcp import project_record
-    from tcip_mcp.dataset_layout import dataset_identity_path
-    from tcip_mcp.pipelines.data import dataset_fingerprint
-    from tcip_mcp.tools.project_tools import register_dataset
+    from traitform_mcp import project_record
+    from traitform_mcp.dataset_layout import dataset_identity_path
+    from traitform_mcp.pipelines.data import dataset_fingerprint
+    from traitform_mcp.tools.project_tools import register_dataset
 
     monkeypatch.setattr(project_record, "mint_id", lambda: "a1b2c3d4e5f6")
     monkeypatch.setattr(
@@ -165,8 +165,8 @@ def test_a_band_group_manifest_lands_as_the_json_the_image_enumerators_parse(
 
     The manifest is written through ``write_band_group_manifest``.
     """
-    from tcip_mcp.dataset_layout import image_root
-    from tcip_mcp.pipelines.data.band_groups import (
+    from traitform_mcp.dataset_layout import image_root
+    from traitform_mcp.pipelines.data.band_groups import (
         BandGroupManifest,
         BandGroupRef,
         band_group_manifest_path,
@@ -200,7 +200,7 @@ def test_a_friction_report_dumps_as_the_json_document_every_reader_of_the_corpus
 
     It is written through ``report_friction``, its clock held still.
     """
-    from tcip_mcp.tools import meta_tools
+    from traitform_mcp.tools import meta_tools
 
     monkeypatch.setattr(meta_tools, "now", lambda: NOW)
 
@@ -223,7 +223,7 @@ def test_a_retrospective_dumps_as_the_json_document_every_reader_of_the_corpus_p
 
     It is written through ``write_retrospective``, its clock held still.
     """
-    from tcip_mcp.tools import meta_tools
+    from traitform_mcp.tools import meta_tools
 
     monkeypatch.setattr(meta_tools, "now", lambda: NOW)
 

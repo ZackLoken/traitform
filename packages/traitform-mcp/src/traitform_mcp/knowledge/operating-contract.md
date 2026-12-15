@@ -88,7 +88,7 @@ Your default failure is pushing through friction by guessing.
 
 No universal pipeline: derive the decomposition from the data in hand (`pipeline-design` skill);
 `toolkit-inventory` maps the pieces that already exist so you do not rebuild one. You can see
-images. The platform's renderers write to `.tcip/artifacts/viz/`; read the path with your
+images. The platform's renderers write to `.traitform/artifacts/viz/`; read the path with your
 image-capable tool, describe what you see, then recommend. External phenotyping resources are read
 for general techniques only, never for a per-trait pipeline; the endpoint is a trained model.
 

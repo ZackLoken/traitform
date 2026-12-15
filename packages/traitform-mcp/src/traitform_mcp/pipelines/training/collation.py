@@ -46,7 +46,7 @@ def _stack_collate(batch: list[Example]) -> Batch:
 
 def task_collate(task: str) -> Collate:
     """Return the collate function for ``task``: unstacked for a detector task, else stacked."""
-    from tcip_mcp.pipelines.model_contract import DETECTOR_TASKS
+    from traitform_mcp.pipelines.model_contract import DETECTOR_TASKS
 
     if task in DETECTOR_TASKS:
         return _detection_collate

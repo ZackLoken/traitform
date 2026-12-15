@@ -55,7 +55,7 @@
         "unplaced": [
           {
             "name": "valley-east",
-            "refusal": "plant mapping 'valley-east' under /scratch/workspace/valley: plant_mapping['valley-east'] under /scratch/workspace/valley/.tcip/state exists but does not decode: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)"
+            "refusal": "plant mapping 'valley-east' under /scratch/workspace/valley: plant_mapping['valley-east'] under /scratch/workspace/valley/.traitform/state exists but does not decode: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)"
           }
         ]
       }

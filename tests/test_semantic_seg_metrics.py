@@ -12,13 +12,13 @@ from pathlib import Path
 
 import pytest
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 torch = pytest.importorskip(
     "torch"
 )  # evaluation.py imports torch at module load
 
-from tcip_mcp.pipelines.training.evaluation import (  # noqa: E402
+from traitform_mcp.pipelines.training.evaluation import (  # noqa: E402
     evaluate,
     semantic_seg_metrics,
 )
@@ -131,7 +131,7 @@ def _evaluated(tmp_path: Path) -> dict:
     from PIL import Image
     from torch.utils.data import DataLoader
 
-    from tcip_mcp.pipelines.training.collation import task_collate
+    from traitform_mcp.pipelines.training.collation import task_collate
     from tests import bespoke_models
     from tests._producer_fixtures import painted_frame
 
@@ -204,8 +204,8 @@ def test_evaluated_per_class_mappings_are_admitted_by_the_log_and_the_registry(
     Each passes ``check_json_value``, the metrics log's admission, and validates as a registered
     checkpoint's ``CheckpointFacts.metrics``.
     """
-    from tcip_mcp.model_registry import CheckpointFacts
-    from tcip_store import check_json_value
+    from traitform_mcp.model_registry import CheckpointFacts
+    from traitform_store import check_json_value
 
     result = _evaluated(tmp_path)
     per_class = {

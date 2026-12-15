@@ -83,7 +83,7 @@ def _past_the_sample_budget(path: Path) -> Path:
     """
     from math import isqrt
 
-    from tcip_web.routes import images as images_route
+    from traitform_web.routes import images as images_route
 
     edge = images_route._STATS_WINDOW_SIZE * (
         isqrt(images_route._STATS_MAX_WINDOWS) + 1
@@ -103,7 +103,7 @@ def produce() -> dict[str, JsonValue]:
 
     A route refusing what it should admit raises.
     """
-    from tcip_mcp.dataset_layout import image_dir
+    from traitform_mcp.dataset_layout import image_dir
     from tests._producer_fixtures import write_band_group, write_image
     from tests._web_fixtures import named_project
 

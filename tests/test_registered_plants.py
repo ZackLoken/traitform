@@ -11,10 +11,10 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import pytest
 
-import tcip_store
-from tcip_mcp.pipelines.postprocessing import plant_mapping
-from tcip_mcp.tools.orthomosaic_tools import deliver_orthomosaic_plant_counts
-from tcip_mcp.tools.phenology_tools import build_plant_mapping
+import traitform_store
+from traitform_mcp.pipelines.postprocessing import plant_mapping
+from traitform_mcp.tools.orthomosaic_tools import deliver_orthomosaic_plant_counts
+from traitform_mcp.tools.phenology_tools import build_plant_mapping
 from tests._mapping_fixtures import (
     COUNT_CROP,
     geolocated_captures,
@@ -32,7 +32,7 @@ from tests.test_orthomosaic_tools import (
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
 
-    from tcip_mcp.buckets import Bucket
+    from traitform_mcp.buckets import Bucket
 
 pytestmark = pytest.mark.usefixtures("confirmed_orthomosaic_count")
 
@@ -143,7 +143,7 @@ def test_a_build_over_a_changed_registry_refuses_naming_each_changed_csv(
     refused = _build(scene)
 
     _names_exactly(refused["error"], scene, changed)
-    assert not tcip_store.exists(
+    assert not traitform_store.exists(
         plant_mapping.plant_mapping_key(scene.project, "valley")
     )
 

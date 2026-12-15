@@ -28,23 +28,23 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, NonNegativeInt
 
-from tcip_mcp.experiments import FINAL_STATES
-from tcip_mcp.pipelines.band_stats import (
+from traitform_mcp.experiments import FINAL_STATES
+from traitform_mcp.pipelines.band_stats import (
     DEFAULT_STRETCH,
     CompositeStretch,
     StretchMode,
 )
-from tcip_mcp.pipelines.display_bounds import (
+from traitform_mcp.pipelines.display_bounds import (
     plan_read,
     planned_read,
     within_cap,
 )
-from tcip_web import jobstore
-from tcip_web.paths import allowed_file, resolved_image
+from traitform_web import jobstore
+from traitform_web.paths import allowed_file, resolved_image
 
 if TYPE_CHECKING:
-    from tcip_mcp.pipelines.band_stats import BandRange
-    from tcip_mcp.pipelines.raster_source import (
+    from traitform_mcp.pipelines.band_stats import BandRange
+    from traitform_mcp.pipelines.raster_source import (
         GdalSource,
         RasterSource,
         SourceHeader,
@@ -132,10 +132,10 @@ def display_cap(
     return display_pixels
 
 
-IMAGE_ERROR_HEADER = "X-TCIP-Image-Error"
+IMAGE_ERROR_HEADER = "Traitform-Image-Error"
 """The response header a refusal here names its condition through."""
 
-SERVED_SIZE_HEADER = "X-TCIP-Served-Size"
+SERVED_SIZE_HEADER = "Traitform-Served-Size"
 """The response header a display serve reports the ``WxH`` size it served through."""
 
 OVERVIEWS_REQUIRED = "overviews_required"
@@ -238,7 +238,7 @@ _stats_cache: OrderedDict[tuple, _RasterStats] = OrderedDict()
 is read at."""
 _count_cache: OrderedDict[tuple, tuple[int, bool]] = OrderedDict()
 """Each source's own band count and whether it displays plain (:func:`_described`), under its
-version on disk (:func:`~tcip_mcp.pipelines.raster_source.source_version`)."""
+version on disk (:func:`~traitform_mcp.pipelines.raster_source.source_version`)."""
 _stats_lock = threading.Lock()
 
 
@@ -247,7 +247,7 @@ def _render_cache_dir() -> Path:
 
     It caches any served image, whichever project or root it lies under.
     """
-    base = Path(tempfile.gettempdir()) / "tcip-img-cache"
+    base = Path(tempfile.gettempdir()) / "traitform-img-cache"
     base.mkdir(parents=True, exist_ok=True)
     return base
 
@@ -330,17 +330,17 @@ def get_view_reads(
     cells its window on the level intersects, each a read of one tile of that level at the
     level's resolution. A raster with no
     level to read off is served by one display read of the view itself, named ``view``. Cells
-    are sized by :func:`~tcip_mcp.pipelines.reference_grid.derive_serving_tile_size` under the
+    are sized by :func:`~traitform_mcp.pipelines.reference_grid.derive_serving_tile_size` under the
     same cap and the edge limit of the encoding each is served in. Refuses a view with no pixels
     inside the raster.
     """
-    from tcip_mcp.pipelines.raster_source import (
+    from traitform_mcp.pipelines.raster_source import (
         Rect,
         SourceHeader,
         level_window,
         rects_overlap,
     )
-    from tcip_mcp.pipelines.reference_grid import (
+    from traitform_mcp.pipelines.reference_grid import (
         derive_serving_tile_size,
         reference_cells,
     )
@@ -426,7 +426,7 @@ def _band_index(token: str, declared_names: list[str] | None) -> int:
     """Return the band ``token`` names: a declared band name's position, else a 0-based index.
 
     Whether the raster has that band is the composite's to refuse
-    (:func:`~tcip_mcp.pipelines.band_stats.composite_display_rgb`).
+    (:func:`~traitform_mcp.pipelines.band_stats.composite_display_rgb`).
     """
     if declared_names and token in declared_names:
         return declared_names.index(token)
@@ -463,9 +463,9 @@ def _overview_stats(
     They come from one reduced read of ``raster``'s whole frame, planned within
     ``overviews.PYRAMID_FLOOR_EDGE`` on each edge over the overview levels ``dims``.
     """
-    from tcip_mcp.pipelines.band_stats import band_ranges, clip_bounds
-    from tcip_mcp.pipelines.overviews import PYRAMID_FLOOR_EDGE
-    from tcip_mcp.pipelines.raster_source import Rect
+    from traitform_mcp.pipelines.band_stats import band_ranges, clip_bounds
+    from traitform_mcp.pipelines.overviews import PYRAMID_FLOOR_EDGE
+    from traitform_mcp.pipelines.raster_source import Rect
 
     whole = Rect(0, 0, raster.width, raster.height)
     plan = plan_read(
@@ -485,12 +485,12 @@ def _source_identity(header: SourceHeader) -> tuple:
     """Return ``(version, sidecar)``, what identifies ``header``'s raster on disk.
 
     Both are read off the filesystem without opening the raster: its version
-    (:func:`~tcip_mcp.pipelines.raster_source.source_version`) and, for a TIFF, its overview
-    sidecar's (:func:`~tcip_mcp.pipelines.raster_source.file_version`; ``None`` when it has
+    (:func:`~traitform_mcp.pipelines.raster_source.source_version`) and, for a TIFF, its overview
+    sidecar's (:func:`~traitform_mcp.pipelines.raster_source.file_version`; ``None`` when it has
     none).
     """
-    from tcip_mcp.pipelines import raster_source
-    from tcip_mcp.pipelines.overviews import overview_sidecar
+    from traitform_mcp.pipelines import raster_source
+    from traitform_mcp.pipelines.overviews import overview_sidecar
 
     sidecar = None
     if header.kind == "tif":
@@ -527,11 +527,11 @@ def _memo[V](
 def _described(header: SourceHeader, version: tuple) -> tuple[int, bool]:
     """Return the source's own band count and whether it displays plain, held under ``version``.
 
-    The count is :attr:`~tcip_mcp.pipelines.raster_source.SourceHeader.channels`, the verdict
-    :func:`~tcip_mcp.pipelines.raster_source.displays_plain`; ``version`` is the source's version
+    The count is :attr:`~traitform_mcp.pipelines.raster_source.SourceHeader.channels`, the verdict
+    :func:`~traitform_mcp.pipelines.raster_source.displays_plain`; ``version`` is the source's version
     on disk (:func:`_source_identity`).
     """
-    from tcip_mcp.pipelines.raster_source import displays_plain
+    from traitform_mcp.pipelines.raster_source import displays_plain
 
     return _memo(
         _count_cache,
@@ -549,8 +549,8 @@ def _stats_of(raster: RasterSource) -> _RasterStats:
     it with no overview levels is refused; every other backend keeps reading native windows.
     """
     sample_budget = _STATS_MAX_WINDOWS * _STATS_WINDOW_SIZE**2
-    from tcip_mcp.pipelines import raster_source
-    from tcip_mcp.pipelines.band_stats import sampled_band_ranges
+    from traitform_mcp.pipelines import raster_source
+    from traitform_mcp.pipelines.band_stats import sampled_band_ranges
 
     dtype = str(raster.dtype)
     channels = int(raster.num_channels)
@@ -656,7 +656,7 @@ def serve_image(
     raster render alike. The size served is reported in :data:`SERVED_SIZE_HEADER`.
 
     A display read of a GDAL raster whose window is larger than the cap, with no overview levels,
-    is refused naming ``POST /api/images/overviews`` (``X-TCIP-Image-Error: overviews_required``)
+    is refused naming ``POST /api/images/overviews`` (``Traitform-Image-Error: overviews_required``)
     when a pyramid can be built for it (``overviews.overview_levels``); a raster within the
     pyramid floor, which can have none, is read natively and resampled.
 
@@ -666,9 +666,9 @@ def serve_image(
     import numpy as np
     from PIL import Image
 
-    from tcip_mcp.pipelines import raster_source
-    from tcip_mcp.pipelines.band_stats import composite_display_rgb
-    from tcip_mcp.pipelines.overviews import overview_levels
+    from traitform_mcp.pipelines import raster_source
+    from traitform_mcp.pipelines.band_stats import composite_display_rgb
+    from traitform_mcp.pipelines.overviews import overview_levels
 
     src, source = resolved_image(path)
 
@@ -895,7 +895,7 @@ def get_bands(path: str = Query(...)) -> ImageBands:
     A band carries ``interpretation`` (``red``, ``alpha``, and the rest) where the backend reads it
     from the file, ``None`` where nothing knows.
     """
-    from tcip_mcp.pipelines import raster_source
+    from traitform_mcp.pipelines import raster_source
 
     source = resolved_image(path)[1]
     header = raster_source.SourceHeader(source)
@@ -975,7 +975,7 @@ def _overview_worker(job: OverviewJob) -> None:
     that stops the build is a failure. A raster GDAL cannot open at all answers that there is no
     pyramid.
     """
-    from tcip_mcp.pipelines.overviews import build_overviews, overview_dims
+    from traitform_mcp.pipelines.overviews import build_overviews, overview_dims
 
     def record(written: int) -> None:
         job.bytes_written = written

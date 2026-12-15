@@ -49,14 +49,14 @@ def _stub_search(
             raise raises
 
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.training.hpo.tune_search", fake_search
+        "traitform_mcp.pipelines.training.hpo.tune_search", fake_search
     )
     return calls
 
 
 def test_a_cancel_naming_no_run_or_sweep_refuses(project: Path) -> None:
-    from tcip_mcp.experiments import experiment_dir
-    from tcip_mcp.tools.training_tools import cancel_training
+    from traitform_mcp.experiments import experiment_dir
+    from traitform_mcp.tools.training_tools import cancel_training
 
     result = cancel_training(project, "hpo_totally_unknown", actor=None)
     assert "error" in result
@@ -72,8 +72,8 @@ def test_a_cancel_written_before_the_run_ends_the_sweep_canceled_before_its_firs
 
     The final status carries the cancel-at-start reason, and the search stub records no call.
     """
-    from tcip_mcp import experiments
-    from tcip_mcp.tools.training_tools import (
+    from traitform_mcp import experiments
+    from traitform_mcp.tools.training_tools import (
         _CANCEL_BEFORE_START_REASON,
         monitor_training,
         run_sweep,
@@ -109,8 +109,8 @@ def test_a_cancel_landing_mid_search_ends_the_sweep_canceled(
     raises: RuntimeError | None,
 ) -> None:
     """A cancel landing mid-search ends the sweep canceled whether the search returns or raises."""
-    from tcip_mcp import experiments
-    from tcip_mcp.tools.training_tools import (
+    from traitform_mcp import experiments
+    from traitform_mcp.tools.training_tools import (
         _CANCEL_DURING_RUN_REASON,
         monitor_training,
         run_hyperparameter_search,
@@ -149,8 +149,8 @@ def test_a_cancel_after_the_sweep_ended_refuses_and_leaves_its_final_status_as_w
     A cancel arriving after the sweep ended refuses by name and writes nothing: its final
     status is the one it ended with.
     """
-    from tcip_mcp.experiments import cancel_requested, experiment_dir
-    from tcip_mcp.tools.training_tools import (
+    from traitform_mcp.experiments import cancel_requested, experiment_dir
+    from traitform_mcp.tools.training_tools import (
         cancel_training,
         monitor_training,
         run_hyperparameter_search,
@@ -178,7 +178,7 @@ def test_a_second_cancel_keeps_the_time_of_the_first(
     project: Path, real_hpo_base_config: dict
 ) -> None:
     """A repeated cancel request answers the first request's time."""
-    from tcip_mcp.experiments import request_cancel
+    from traitform_mcp.experiments import request_cancel
 
     opened = opened_sweep(project, real_hpo_base_config)
     first = request_cancel(opened)
@@ -197,8 +197,8 @@ def test_a_sweep_cancel_reaches_only_a_sweep_of_the_project_it_is_handed(
     The cancel lands on the sweep under the project it is handed; handed another project, which
     holds no such sweep, it refuses.
     """
-    from tcip_mcp.experiments import cancel_requested, experiment_dir
-    from tcip_mcp.tools.training_tools import cancel_training
+    from traitform_mcp.experiments import cancel_requested, experiment_dir
+    from traitform_mcp.tools.training_tools import cancel_training
 
     sweep_id = opened_sweep(project, real_hpo_base_config).name
     elsewhere = tmp_path_factory.mktemp("elsewhere")
@@ -216,7 +216,7 @@ def cancel_unread(project: Path, directory: Path) -> dict:
 
     The answer is asserted to be ``cancel_recorded`` for that directory.
     """
-    from tcip_mcp.tools.training_tools import cancel_training
+    from traitform_mcp.tools.training_tools import cancel_training
 
     answer = cancel_training(project, directory.name, actor=None)
 
@@ -231,7 +231,7 @@ def cancel_unread(project: Path, directory: Path) -> dict:
 
 def _two_trials(project: Path, base_config: dict) -> tuple[Path, Path]:
     """Open a sweep with two trials through the sweep's own producers; return it and the second."""
-    from tcip_mcp.tools.training_tools import open_trial
+    from traitform_mcp.tools.training_tools import open_trial
 
     sweep = opened_sweep(project, base_config)
     open_trial(sweep, "t0", {"optimizer.head_lr": 0.001})
@@ -246,7 +246,7 @@ def test_a_sweep_cancel_is_recorded_at_the_trial_record_that_will_not_read(
     The sweep's detail reads every run of the project, so the second of two trials' undecodable
     record refuses the read after the cancel was written, and the answer's place is that record.
     """
-    from tcip_mcp.experiments import CANCEL_FILE, RUN_FILE
+    from traitform_mcp.experiments import CANCEL_FILE, RUN_FILE
     from tests._audit_fixtures import audit_rows
 
     sweep, second = _two_trials(project, real_hpo_base_config)
@@ -271,7 +271,7 @@ def test_a_sweep_cancel_places_a_trial_metrics_row_that_will_not_read_at_its_lin
 
     The second trial logs one epoch through the envelope's sink, then a line that does not decode.
     """
-    from tcip_mcp.experiments import METRICS_FILE
+    from traitform_mcp.experiments import METRICS_FILE
     from tests._verified_checkpoint_fixtures import log_epoch
 
     sweep, second = _two_trials(project, real_hpo_base_config)
@@ -291,8 +291,8 @@ def test_a_sweep_cancel_is_recorded_at_another_runs_final_status_that_will_not_r
 
     The answer's place is that final status.
     """
-    from tcip_mcp.audit import now
-    from tcip_mcp.experiments import FINAL_STATUS_FILE, write_final_status
+    from traitform_mcp.audit import now
+    from traitform_mcp.experiments import FINAL_STATUS_FILE, write_final_status
 
     sweep, ended = _two_trials(project, real_hpo_base_config)
     write_final_status(ended, "failed", "stopped by hand", ended=now())
@@ -306,7 +306,7 @@ def test_a_sweep_cancel_is_recorded_at_another_runs_final_status_that_will_not_r
 def test_a_sweep_cancel_is_recorded_at_its_own_sweep_record_that_will_not_read(
     project: Path, real_hpo_base_config: dict
 ) -> None:
-    from tcip_mcp.experiments import SWEEP_FILE
+    from traitform_mcp.experiments import SWEEP_FILE
 
     sweep = opened_sweep(project, real_hpo_base_config)
     (sweep / SWEEP_FILE).write_bytes(b"\xff\xfe not json")
@@ -323,9 +323,9 @@ def test_a_sweep_cancel_is_recorded_at_the_audit_log_holding_an_entry_that_will_
     the cancel was written; the answer's place is the log, and the cancel's own line lands as
     ``ok`` past the damaged entry, which a read from the log's start still refuses over.
     """
-    import tcip_store as ts
-    from tcip_mcp.audit import audit_entries, audit_log_key
-    from tcip_mcp.experiments import CANCEL_FILE
+    import traitform_store as ts
+    from traitform_mcp.audit import audit_entries, audit_log_key
+    from traitform_mcp.experiments import CANCEL_FILE
     from tests._audit_fixtures import audit_rows
     from tests._record_damage_fixtures import damage_last_log_entry
 
@@ -359,7 +359,7 @@ def test_a_sweep_cancel_is_recorded_at_a_trial_file_whose_read_is_denied(
 
     The second trial's file that ``experiments`` names ``file`` loses its read permission.
     """
-    from tcip_mcp import experiments
+    from traitform_mcp import experiments
 
     sweep, second = _two_trials(project, real_hpo_base_config)
     record = second / getattr(experiments, file)
@@ -380,8 +380,8 @@ def test_run_hpo_trial_reports_nothing_and_opens_no_run_when_the_sweep_is_cancel
     project: Path,
     real_hpo_base_config: dict,
 ) -> None:
-    from tcip_mcp.experiments import request_cancel, run_dirs
-    from tcip_mcp.tools.training_tools import _run_hpo_trial
+    from traitform_mcp.experiments import request_cancel, run_dirs
+    from traitform_mcp.tools.training_tools import _run_hpo_trial
 
     opened = opened_sweep(project, real_hpo_base_config)
     request_cancel(opened)
@@ -403,8 +403,8 @@ class _FakeTrial:
 def test_sweep_stopper_stop_all_true_once_ray_no_longer_holds_any_trial_live(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.experiments import request_cancel
-    from tcip_mcp.pipelines.training.hpo import _build_sweep_stopper
+    from traitform_mcp.experiments import request_cancel
+    from traitform_mcp.pipelines.training.hpo import _build_sweep_stopper
 
     stopper, callback = _build_sweep_stopper(tmp_path)
     assert stopper.stop_all() is False  # no cancel requested yet
@@ -429,8 +429,8 @@ def test_sweep_stopper_stop_all_true_at_once_for_a_trial_ray_killed_outright(
     With a cancel requested and the stale window not elapsed, ``stop_all`` reads false while
     the trial is live and true right after Ray's ``on_trial_error`` report.
     """
-    from tcip_mcp.experiments import request_cancel
-    from tcip_mcp.pipelines.training.hpo import _build_sweep_stopper
+    from traitform_mcp.experiments import request_cancel
+    from traitform_mcp.pipelines.training.hpo import _build_sweep_stopper
 
     request_cancel(tmp_path)
     stopper, callback = _build_sweep_stopper(tmp_path)
@@ -445,8 +445,8 @@ def test_sweep_stopper_stop_all_true_at_once_for_a_trial_ray_killed_outright(
 def test_sweep_stopper_stop_all_true_after_the_stale_window_elapses_regardless_of_a_live_trial(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from tcip_mcp import experiments
-    from tcip_mcp.pipelines.training.hpo import _build_sweep_stopper
+    from traitform_mcp import experiments
+    from traitform_mcp.pipelines.training.hpo import _build_sweep_stopper
 
     stopper, callback = _build_sweep_stopper(tmp_path)
     callback.on_trial_start(
@@ -474,8 +474,8 @@ def test_run_hyperparameter_search_refuses_a_relaunched_from_naming_no_sweep_und
     A name resolving to no sweep refuses naming it with no sweep directory made, and a launch
     naming none is admitted.
     """
-    from tcip_mcp.experiments import sweep_dirs
-    from tcip_mcp.tools.training_tools import run_hyperparameter_search
+    from traitform_mcp.experiments import sweep_dirs
+    from traitform_mcp.tools.training_tools import run_hyperparameter_search
 
     _stub_search(monkeypatch)
     result = run_hyperparameter_search(

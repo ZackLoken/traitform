@@ -9,7 +9,7 @@ import statistics
 from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Any, cast
 
-from tcip_mcp.assessment_evidence import (
+from traitform_mcp.assessment_evidence import (
     REFERENCE_FLOOR,
     ClassifierEvidence,
     CountEvidence,
@@ -17,14 +17,14 @@ from tcip_mcp.assessment_evidence import (
     ScalarEvidence,
     bias_equivalence,
 )
-from tcip_store import finite_or_none
+from traitform_store import finite_or_none
 
 if TYPE_CHECKING:
     import torch
 
-    from tcip_mcp.pipelines.schemas import SpatialManifest
+    from traitform_mcp.pipelines.schemas import SpatialManifest
 
-from tcip_mcp.pipelines.training.evaluation import (
+from traitform_mcp.pipelines.training.evaluation import (
     EvaluationRecord,
     classes_with_evidence,
     concordance_correlation_coefficient,
@@ -38,7 +38,7 @@ from tcip_mcp.pipelines.training.evaluation import (
     resolve_match_criterion,
     scaled_to,
 )
-from tcip_mcp.traits import CountObjective, RegressionCriterion, TraitEntry
+from traitform_mcp.traits import CountObjective, RegressionCriterion, TraitEntry
 
 COUNT_OBJECTIVE_PICKERS: dict[
     CountObjective, tuple[Callable[[dict], float], str]
@@ -140,9 +140,9 @@ def count_criterion(
     Returns ``(conf, evidence, failures)``. The records are per-image evaluation records (``gt``
     objects and every ``dt`` detection with its score) collected at ``staged_conf_floor``,
     matched under the trait's localization resolved once over the calibration records
-    (:func:`~tcip_mcp.pipelines.training.evaluation.resolve_match_criterion`, the evidence's
+    (:func:`~traitform_mcp.pipelines.training.evaluation.resolve_match_criterion`, the evidence's
     ``localization``) and applied to each side
-    (:func:`~tcip_mcp.pipelines.training.evaluation.scaled_to`). The holdout passes when its
+    (:func:`~traitform_mcp.pipelines.training.evaluation.scaled_to`). The holdout passes when its
     present-scoped mean count bias, pooled and per class, is equivalent to zero at
     ``count_bias_tolerance_frac`` of that scope's typical count, the bias plus ``equivalence_z``
     one-sided standard errors (:meth:`CountEvidence.scope_equivalence`); when every class the
@@ -155,7 +155,7 @@ def count_criterion(
     those fields; the evidence records ``equivalence_z``, the tolerance fraction, each scope's
     typical count, and each curve its quantile and the
     criterion it matched under. Every matching is kept in ``held`` where one is given
-    (:func:`~tcip_mcp.pipelines.training.evaluation.matched`).
+    (:func:`~traitform_mcp.pipelines.training.evaluation.matched`).
     A conf at or below the floor fails as ``conf_censored``.
     """
     picker, conf_label = COUNT_OBJECTIVE_PICKERS[entry.count_objective]
@@ -276,7 +276,7 @@ def classifier_criterion(
     its present-scoped per-image positive-count bias is equivalent to zero at
     ``count_bias_tolerance_frac`` of the typical positive count, at ``equivalence_z`` one-sided
     standard errors. Both sides must carry positive evidence and the holdout at least
-    :data:`~tcip_mcp.assessment_evidence.REFERENCE_FLOOR` items over at least that many images.
+    :data:`~traitform_mcp.assessment_evidence.REFERENCE_FLOOR` items over at least that many images.
     """
     by_image: dict[str, list[dict]] = {}
     for it in hold_items:
@@ -376,7 +376,7 @@ def spatial_disjointness(
     regions. Each rect must lie inside one of its ``val_region``/``holdout_region``/
     ``calibration_region`` rects and overlap none of its ``train_region`` rects.
     """
-    from tcip_mcp.pipelines.raster_source import (
+    from traitform_mcp.pipelines.raster_source import (
         rect_contains_rect,
         rects_overlap,
     )

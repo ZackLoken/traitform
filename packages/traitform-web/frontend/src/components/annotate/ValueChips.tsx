@@ -11,12 +11,12 @@ export function ValueChips({
   return (
     <span className="flex flex-wrap gap-1">
       {values.map((v) => (
-        <span key={v} className="tcip-badge border border-tcip-border text-tcip-fg">
+        <span key={v} className="traitform-badge border border-traitform-border text-traitform-fg">
           {v}
           {onRemove && (
             <button
               type="button"
-              className="ml-1 text-tcip-muted hover:text-tcip-fg"
+              className="ml-1 text-traitform-muted hover:text-traitform-fg"
               aria-label={`Remove ${v}`}
               onClick={() => onRemove(v)}
             >
@@ -50,7 +50,7 @@ export function AddValue({ attr, onAdd }: { attr: string; onAdd: (value: string)
         type="button"
         title={`Declare a new ${attr} value`}
         aria-label={`Add ${/^[aeiou]/i.test(attr) ? "an" : "a"} ${attr} value`}
-        className="shrink-0 text-tcip-muted hover:text-tcip-fg"
+        className="shrink-0 text-traitform-muted hover:text-traitform-fg"
         onClick={() => {
           setOpen((o) => !o);
           setDraft("");
@@ -62,7 +62,7 @@ export function AddValue({ attr, onAdd }: { attr: string; onAdd: (value: string)
         <span className="mt-1 flex w-full items-center gap-1.5">
           <input
             ref={inputRef}
-            className="tcip-input flex-1 text-[13px]"
+            className="traitform-input flex-1 text-[13px]"
             placeholder="Value"
             aria-label={`new ${attr} value`}
             value={draft}
@@ -74,7 +74,7 @@ export function AddValue({ attr, onAdd }: { attr: string; onAdd: (value: string)
           />
           <button
             type="button"
-            className="tcip-btn text-[13px]"
+            className="traitform-btn text-[13px]"
             disabled={!draft.trim()}
             onClick={commit}
           >

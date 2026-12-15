@@ -9,7 +9,7 @@ import numpy as np
 import tifffile
 
 if TYPE_CHECKING:
-    from tcip_mcp.pipelines.postprocessing.orthomosaic_mapping import (
+    from traitform_mcp.pipelines.postprocessing.orthomosaic_mapping import (
         GeoTransform,
     )
 
@@ -112,10 +112,10 @@ def geotransform_of_file(path: Path) -> GeoTransform:
     The header is read through ``raster_source.SourceHeader``; raises the reason that read
     refused.
     """
-    from tcip_mcp.pipelines.postprocessing.orthomosaic_mapping import (
+    from traitform_mcp.pipelines.postprocessing.orthomosaic_mapping import (
         OrthomosaicGeoreference,
     )
-    from tcip_mcp.pipelines.raster_source import SourceHeader
+    from traitform_mcp.pipelines.raster_source import SourceHeader
 
     return OrthomosaicGeoreference.of(
         SourceHeader(path).georeference
@@ -138,7 +138,7 @@ def write_canonical_dataset_raster(
     itself under ``crop`` (:func:`~tests._producer_fixtures.register_dataset_at`). Returns the
     raster's path.
     """
-    from tcip_mcp.dataset_layout import image_dir
+    from traitform_mcp.dataset_layout import image_dir
     from tests._producer_fixtures import register_dataset_at
 
     raster_path = image_dir(dataset_root, date) / f"{stem}.tif"

@@ -13,8 +13,8 @@ from typing import Any, cast
 import torch
 from torch import nn
 
-from tcip_mcp.pipelines.model_build import STATE_DICT_KEY
-from tcip_mcp.pipelines.schemas import OptimizerSpec
+from traitform_mcp.pipelines.model_build import STATE_DICT_KEY
+from traitform_mcp.pipelines.schemas import OptimizerSpec
 
 HEAD_GROUP = "head"
 """The name of the param group ``head_lr`` places, the rate a run's epoch rows report."""
@@ -78,7 +78,7 @@ def build_optimizer(
     and, for ``sgd``, its momentum; each registered builder takes the settings it reads and no
     other. :func:`param_groups`'s refusals propagate.
     """
-    from tcip_mcp.pipelines.model_build import resolve_named
+    from traitform_mcp.pipelines.model_build import resolve_named
 
     factory = resolve_named(spec.name, _OPTIMIZER_BUILDERS, kind="optimizer")
     settings = {} if spec.momentum is None else {"momentum": spec.momentum}

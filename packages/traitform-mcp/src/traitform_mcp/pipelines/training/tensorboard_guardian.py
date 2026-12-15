@@ -2,7 +2,7 @@
 
 It serves the platforms with no job-object equivalent (Linux, macOS).
 
-Run as ``python -m tcip_mcp.pipelines.training.tensorboard_guardian --parent <pid> --term-grace
+Run as ``python -m traitform_mcp.pipelines.training.tensorboard_guardian --parent <pid> --term-grace
 <seconds> -- <argv...>``; both options are required. Starts ``<argv...>`` as its own child and,
 while the launching process (recognized only as long as ``os.getppid()`` still returns it) and the
 child are both alive, waits, checking the child every tenth of a second and the parent's liveness

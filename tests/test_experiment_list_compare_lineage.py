@@ -48,7 +48,7 @@ def _opened(
 
 
 def test_experiment_list_compare_lineage(tmp_path: Path) -> None:
-    from tcip_mcp.experiments import (
+    from traitform_mcp.experiments import (
         RUN_FILE,
         compare_experiments,
         get_experiment_lineage,
@@ -91,7 +91,7 @@ def test_experiment_list_compare_lineage(tmp_path: Path) -> None:
 def test_a_completed_runs_lineage_names_the_checkpoint_its_final_status_names(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.experiments import (
+    from traitform_mcp.experiments import (
         RunCheckpoint,
         get_experiment_lineage,
         observe,
@@ -115,7 +115,7 @@ def test_get_experiment_tool_pages_epoch_rows_bounded_by_n_epochs(
     The MCP tool accepts metrics_limit/metrics_offset under view='full', paging the epoch
     rows ``n_epochs`` counts.
     """
-    from tcip_mcp.tools.experiment_tools import get_experiment
+    from traitform_mcp.tools.experiment_tools import get_experiment
     from tests._verified_checkpoint_fixtures import log_epoch
 
     run_dir = _opened(tmp_path, "exp-paged")
@@ -140,7 +140,7 @@ def test_get_experiment_tool_lineage_view_admits_defaults_refuses_pagination(
     The ordinary view='lineage' call (no pagination args) still succeeds; a non-default
     pagination arg under that view is refused as meaningless.
     """
-    from tcip_mcp.tools.experiment_tools import get_experiment
+    from traitform_mcp.tools.experiment_tools import get_experiment
 
     _opened(tmp_path, "exp-lineage")
 
@@ -163,8 +163,8 @@ def test_compare_experiments_reports_the_last_row_and_rows_logged_after_the_end(
     Of two rows appended to a completed run, the one stamped now is counted after the end and
     the one stamped in 2000 is not, and the last row appended is the one reported.
     """
-    from tcip_mcp.audit import now
-    from tcip_mcp.experiments import (
+    from traitform_mcp.audit import now
+    from traitform_mcp.experiments import (
         METRICS_FILE,
         MetricsRow,
         append_row,
@@ -202,8 +202,8 @@ def test_compare_experiments_stale_heartbeat_compares_interrupted(
 
     While its heartbeat is fresh it reads running with no rows-after-end count.
     """
-    from tcip_mcp import experiments
-    from tcip_mcp.experiments import compare_experiments
+    from traitform_mcp import experiments
+    from traitform_mcp.experiments import compare_experiments
 
     _opened(tmp_path, "exp-live")
 
@@ -228,7 +228,7 @@ def test_compare_experiments_rows_after_end_compares_instants_across_offsets(
     """
     from datetime import UTC, timedelta, timezone
 
-    from tcip_mcp.experiments import (
+    from traitform_mcp.experiments import (
         METRICS_FILE,
         MetricsRow,
         append_row,

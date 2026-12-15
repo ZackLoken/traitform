@@ -52,7 +52,7 @@ from tools.generate_open_fixture import (
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from tcip_mcp.pipelines.inference.generic_predictor import GenericPredictor
+    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
 
 GENERATED_PATH = FRONTEND_SRC / "test" / "queueAnswers.json"
 
@@ -93,7 +93,7 @@ def typed_scorer(
 
     It takes a boolean, a list of floats and an optional float, none of which it reads.
     """
-    from tcip_mcp.pipelines.active_learning.scorer import UncertaintyScorer
+    from traitform_mcp.pipelines.active_learning.scorer import UncertaintyScorer
 
     return UncertaintyScorer(task)
 
@@ -104,8 +104,8 @@ def stated_scorer(task: str) -> object:
     It reads neither ``task`` nor the model, so the ranking it answers is the same wherever it
     runs.
     """
-    from tcip_mcp.pipelines.active_learning.scorer import BaseScorer
-    from tcip_mcp.pipelines.image_utils import logical_image_name
+    from traitform_mcp.pipelines.active_learning.scorer import BaseScorer
+    from traitform_mcp.pipelines.image_utils import logical_image_name
 
     class Stated(BaseScorer):
         def score(
@@ -128,13 +128,13 @@ def produce() -> dict[str, JsonValue]:
 
     A route refusing what it should admit, or admitting what it should refuse, raises.
     """
-    from tcip_mcp.dataset_layout import image_dir
-    from tcip_mcp.pipelines.active_learning import (
+    from traitform_mcp.dataset_layout import image_dir
+    from traitform_mcp.pipelines.active_learning import (
         ScorerSpec,
         scorer as al_scorer,
     )
-    from tcip_mcp.web_client import CaptureChoice
-    from tcip_web.routes import annotate
+    from traitform_mcp.web_client import CaptureChoice
+    from traitform_web.routes import annotate
     from tests._producer_fixtures import (
         box_annotation,
         label_image,

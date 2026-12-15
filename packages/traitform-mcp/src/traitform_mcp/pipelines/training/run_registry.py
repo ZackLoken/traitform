@@ -9,15 +9,15 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from tcip_mcp.experiments import RunObservation, RunRecord
-    from tcip_mcp.pipelines.model_build import SourceLayout
-    from tcip_mcp.pipelines.schemas import (
+    from traitform_mcp.experiments import RunObservation, RunRecord
+    from traitform_mcp.pipelines.model_build import SourceLayout
+    from traitform_mcp.pipelines.schemas import (
         TrainConfigSchema,
         TrainerReads,
         TrainGeometry,
         TraitRevisionRef,
     )
-    from tcip_mcp.pipelines.training.evaluation import EvaluationKeywords
+    from traitform_mcp.pipelines.training.evaluation import EvaluationKeywords
 
 
 @dataclass
@@ -87,7 +87,7 @@ class TrainRun:
         directory is requested (``experiments.cancel_requested``), or once
         :attr:`wall_clock_exceeded`.
         """
-        from tcip_mcp.experiments import cancel_requested
+        from traitform_mcp.experiments import cancel_requested
 
         if self.wall_clock_exceeded:
             return True
@@ -119,8 +119,8 @@ def evaluation_keywords(
     carries the recorded hash refuses with ``traits.RevisionMovedError``), and ``geometry``'s
     ``object_density``.
     """
-    from tcip_mcp.pipelines.model_build import recorded_model_dims
-    from tcip_mcp.traits import read_trait
+    from traitform_mcp.pipelines.model_build import recorded_model_dims
+    from traitform_mcp.traits import read_trait
 
     return {
         "dims": recorded_model_dims(spec),
@@ -151,8 +151,8 @@ def observed_run(
     states it (``model_build.run_layout``), under the trait revision and at the geometry that
     resolution carries.
     """
-    from tcip_mcp.experiments import project_of_run
-    from tcip_mcp.pipelines.model_build import run_layout, snapshot_bound
+    from traitform_mcp.experiments import project_of_run
+    from traitform_mcp.pipelines.model_build import run_layout, snapshot_bound
 
     record, directory = observation.record, observation.directory
     resolved = record.resolution

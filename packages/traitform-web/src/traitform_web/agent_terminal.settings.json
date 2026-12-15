@@ -1,7 +1,7 @@
 {
   "permissions": {
     "deny": [
-      "Edit(.tcip/**)",
+      "Edit(.traitform/**)",
       "Edit(CLAUDE.md)",
       "Edit(.claude/**)",
       "Edit(.agents/**)",
@@ -15,7 +15,7 @@
       "Bash(git clean:*)"
     ],
     "allow": [
-      "mcp__tcip__*",
+      "mcp__traitform__*",
       "Bash(ls:*)",
       "Bash(cat:*)",
       "Bash(pwd)",

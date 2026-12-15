@@ -30,7 +30,7 @@ from tests.tiny_trainer_fixtures import (  # noqa: E402
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from tcip_mcp.workspace import BoundProject
+    from traitform_mcp.workspace import BoundProject
 
 RAMP = {"ramp_low": 1e-3, "ramp_high": 10.0, "batches": 100}
 """A sample ramp: a thousandth to ten over a hundred steps."""
@@ -137,7 +137,7 @@ def _refusal(answer: JsonValue, project: Path) -> str:
 
     The run it names ended ``failed``, its final status naming the error.
     """
-    from tcip_mcp import experiments
+    from traitform_mcp import experiments
 
     assert isinstance(answer, dict) and "experiment_id" in answer, answer
     observation = experiments.observe_run(
@@ -195,9 +195,9 @@ def test_the_steepest_descent_agrees_with_torch_lr_finders_suggestion(
     steepest-gradient suggestion (``plot``, nothing trimmed) land within one step of the ramp's
     grid of the rate the platform's reading records.
     """
-    from tcip_mcp import experiments
-    from tcip_mcp.pipelines.training.optimizer_factory import build_optimizer
-    from tcip_mcp.pipelines.training.subprocess_worker import (
+    from traitform_mcp import experiments
+    from traitform_mcp.pipelines.training.optimizer_factory import build_optimizer
+    from traitform_mcp.pipelines.training.subprocess_worker import (
         prepare_run_context,
     )
 
@@ -269,8 +269,8 @@ def test_a_range_test_of_the_chain_detector_is_its_own_listed_run(
     result, ``list_experiments`` lists it as a range test, and ``get_experiment`` returns its rows
     and its result.
     """
-    from tcip_mcp import experiments
-    from tcip_mcp.tools.experiment_tools import (
+    from traitform_mcp import experiments
+    from traitform_mcp.tools.experiment_tools import (
         get_experiment,
         list_experiments,
     )
@@ -292,7 +292,7 @@ def test_a_range_test_of_the_chain_detector_is_its_own_listed_run(
         )
     )
 
-    from tcip_mcp.pipelines.training.lr_range import range_result
+    from traitform_mcp.pipelines.training.lr_range import range_result
 
     run_dir = experiments.experiment_dir(
         answer["experiment_id"], project=project
@@ -332,7 +332,7 @@ def test_a_launch_at_the_ranges_high_end_is_refused_naming_the_rate_range_and_ru
     The range is half-open, so a constant rate at ``high`` itself is refused; the refusal names
     the stated rate, both ends of the range and the run that derived it.
     """
-    from tcip_mcp.tools.training_tools import launch_training
+    from traitform_mcp.tools.training_tools import launch_training
 
     config, answer = _ranged(bound, project)
     refused = launch_training(
@@ -356,7 +356,7 @@ def test_a_preflight_below_the_ranges_low_end_is_refused_naming_the_rate_range_a
 
     The refusal names the stated rate, both ends of the range and the run that derived it.
     """
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     config, answer = _ranged(bound, project)
     below = answer["low"] / 2
@@ -380,8 +380,8 @@ def test_a_preflight_admits_a_readable_range_test_and_refuses_one_whose_reading_
 
     Then its issue names the reading's file.
     """
-    from tcip_mcp.experiments import LR_RANGE_FILE, experiment_dir
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.experiments import LR_RANGE_FILE, experiment_dir
+    from traitform_mcp.tools.training_tools import preflight_config
 
     config, answer = _ranged(bound, project)
     inside = _naming(config, answer, answer["low"])
@@ -407,7 +407,7 @@ def test_a_preflight_whose_stage_freezes_otherwise_than_the_probe_is_refused(
     The range governs the freeze state it was probed at alone; the refusal names the stage, the
     probed state and the run.
     """
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     config, answer = _ranged(bound, project)
     report = preflight_config(
@@ -428,7 +428,7 @@ def test_a_sweep_point_at_a_ratio_unlike_the_ramped_one_is_refused(
     The point holds ``backbone_lr`` at the head rate it samples, a ratio of one against the
     tenth the range test ramped under; the refusal names the ratio and the run.
     """
-    from tcip_mcp.tools.training_tools import run_hyperparameter_search
+    from traitform_mcp.tools.training_tools import run_hyperparameter_search
 
     config, answer = _ranged(bound, project)
     refused = run_hyperparameter_search(
@@ -461,8 +461,8 @@ def test_a_sweeps_own_head_rate_axis_beside_a_range_test_is_refused(
     The range test's range is the axis, so a second one is refused naming both before anything
     is opened.
     """
-    from tcip_mcp import experiments
-    from tcip_mcp.tools.training_tools import run_hyperparameter_search
+    from traitform_mcp import experiments
+    from traitform_mcp.tools.training_tools import run_hyperparameter_search
 
     config, answer = _ranged(bound, project)
     refused = run_hyperparameter_search(
@@ -492,7 +492,7 @@ def test_a_launch_inside_the_range_trains_to_completion(
     bound: BoundProject, project: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A launch naming a range test at a rate inside its range and the ramped ratio completes."""
-    from tcip_mcp.tools.training_tools import RunLaunched, launch_training
+    from traitform_mcp.tools.training_tools import RunLaunched, launch_training
     from tests._producer_fixtures import no_tensorboard
     from tests._verified_checkpoint_fixtures import run_to_end
 
@@ -515,8 +515,8 @@ def test_a_sweep_naming_a_range_test_samples_its_range_at_its_ratio_and_relaunch
     in ``[low, high)`` with its backbone rate at the ratio the test ramped under, and
     ``launch_sweep`` relaunches it from its record to completion.
     """
-    from tcip_mcp import experiments
-    from tcip_mcp.tools.training_tools import (
+    from traitform_mcp import experiments
+    from traitform_mcp.tools.training_tools import (
         SweepLaunched,
         launch_sweep,
         monitor_training,
@@ -613,7 +613,7 @@ def test_a_config_naming_its_own_training_loop_is_refused(
     bound: BoundProject, project: Path
 ) -> None:
     """A range test of a config naming a ``training_source`` is refused naming it, nothing run."""
-    from tcip_mcp import experiments
+    from traitform_mcp import experiments
     from tests._chain_fixtures import BESPOKE_MODELS, SAVE_BUILT_WEIGHTS
 
     config = _bowl_config(project, training_source=SAVE_BUILT_WEIGHTS)

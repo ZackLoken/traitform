@@ -12,7 +12,7 @@ import math
 import numpy as np
 import pytest
 
-from tcip_mcp.pipelines.measurement import instance_geometries, mask_geometry
+from traitform_mcp.pipelines.measurement import instance_geometries, mask_geometry
 from tests._training_values import MASK_BINARIZE
 
 # ── rectangle: every pixel quantity is exact ─────────────────────────────
@@ -85,7 +85,7 @@ def test_no_gsd_parameter_survives_anywhere_in_the_module() -> None:
     import inspect
 
     mg = importlib.import_module(
-        "tcip_mcp.pipelines.measurement.mask_geometry"
+        "traitform_mcp.pipelines.measurement.mask_geometry"
     )
     for name, fn in vars(mg).items():
         if not inspect.isfunction(fn) or fn.__module__ != mg.__name__:
@@ -104,7 +104,7 @@ def test_no_length_or_width_key_survives_under_any_alias() -> None:
     mm or cm off ``length_mm``, ``width_cm`` and the two axis-extent keys, and no unit off a px
     key.
     """
-    from tcip_mcp.pipelines.measurement.mask_geometry import (
+    from traitform_mcp.pipelines.measurement.mask_geometry import (
         unit_from_value_key,
     )
 

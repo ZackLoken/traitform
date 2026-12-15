@@ -10,7 +10,7 @@ lower-case letters, digits, ``_`` and ``-`` as its UTF-8 bytes, a lone surrogate
 
 The files are a view for an operator: the platform reads none of them back.
 
-    tcip dump-store <project_path> <out_dir>
+    traitform dump-store <project_path> <out_dir>
 """
 
 from __future__ import annotations
@@ -20,9 +20,9 @@ import string
 import sys
 from pathlib import Path
 
-import tcip_store
-from tcip_mcp.cli import bound_project
-from tcip_store import encode_log_line, encode_record
+import traitform_store
+from traitform_mcp.cli import bound_project
+from traitform_store import encode_log_line, encode_record
 
 _PLAIN = frozenset(string.ascii_lowercase + string.digits + "_-")
 _DEVICE_NAMES = frozenset(
@@ -54,15 +54,15 @@ def spelled(name: str) -> str:
 def dump_store(project: Path, out_dir: Path) -> list[Path]:
     """Write every record and log of every store database under ``project`` into ``out_dir``.
 
-    ``project`` is an established project root (:func:`~tcip_mcp.project_record.existing_project`)
-    and ``out_dir`` is resolved by :func:`~tcip_mcp.registry_paths.located` against it. A record is
-    written through :func:`tcip_store.encode_record` and a log one
-    :func:`tcip_store.encode_log_line` per line; returns the files written. Refuses
-    (``ValueError``) an ``out_dir`` inside the project, and (``tcip_store.ReadRefusedError``) a log
+    ``project`` is an established project root (:func:`~traitform_mcp.project_record.existing_project`)
+    and ``out_dir`` is resolved by :func:`~traitform_mcp.registry_paths.located` against it. A record is
+    written through :func:`traitform_store.encode_record` and a log one
+    :func:`traitform_store.encode_log_line` per line; returns the files written. Refuses
+    (``ValueError``) an ``out_dir`` inside the project, and (``traitform_store.ReadRefusedError``) a log
     holding entries that will not decode, naming its key.
     """
-    from tcip_mcp.registry_paths import located
-    from tcip_store import database_roots
+    from traitform_mcp.registry_paths import located
+    from traitform_store import database_roots
 
     out_dir = located(out_dir, project)
     if out_dir.is_relative_to(project):
@@ -72,22 +72,22 @@ def dump_store(project: Path, out_dir: Path) -> list[Path]:
     written: list[Path] = []
     for root in database_roots(project):
         base = out_dir / spelled(root.relative_to(project).as_posix())
-        for store in tcip_store.stores(str(root)):
-            for key in tcip_store.keys(store, str(root)):
+        for store in traitform_store.stores(str(root)):
+            for key in traitform_store.keys(store, str(root)):
                 *dirs, last = (
                     spelled(name) for name in (key.store, *key.parts)
                 )
                 stem = base.joinpath(*dirs, last)
                 files = []
-                if tcip_store.exists(key):
+                if traitform_store.exists(key):
                     files.append(
                         (
                             stem.with_name(f"{last}.json"),
-                            encode_record(tcip_store.read(key)),
+                            encode_record(traitform_store.read(key)),
                         )
                     )
-                page = tcip_store.read_log(key)
-                tcip_store.refuse_corrupt_entries(page, f"the log {key}")
+                page = traitform_store.read_log(key)
+                traitform_store.refuse_corrupt_entries(page, f"the log {key}")
                 if page.records:
                     files.append(
                         (

@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 import pytest
 from fastapi.testclient import TestClient
 
-from tcip_mcp.dataset_layout import image_dir
+from traitform_mcp.dataset_layout import image_dir
 from tests import REFUSED_NAMES
 from tests._busy_store_fixtures import (
     GAVE_UP_WITHIN_S,
@@ -25,14 +25,14 @@ from tests._web_fixtures import INVARIANCES
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from tcip_store import RefusedRead
-    from tcip_web.state import OpenProject
+    from traitform_store import RefusedRead
+    from traitform_web.state import OpenProject
 
 
 @pytest.fixture
 def workspace_dir(tmp_path: Path) -> Path:
     """Configure and return a fresh workspace the backend is started with."""
-    from tcip_web.state import store
+    from traitform_web.state import store
 
     ws = (tmp_path / "ws").resolve()
     ws.mkdir()
@@ -59,7 +59,7 @@ def _make_project(
     for d in dates:
         write_image(image_dir(proj, d) / "img.png", (8, 8))
     if subjects:
-        from tcip_mcp.subject_registry import Subject, SubjectRegistry
+        from traitform_mcp.subject_registry import Subject, SubjectRegistry
         from tests._producer_fixtures import registry_over
 
         registry_over(
@@ -111,7 +111,7 @@ def test_projects_report_per_date_subject_model_availability(
     # bud labeled on 02-11 (+ a bucket published over it); bush labeled on 03-02;
     # 03-24 has images but nothing labeled. One name-based label document per image.
     pytest.importorskip("torch")
-    from tcip_annotation.state import Annotation, BBox
+    from traitform_annotation.state import Annotation, BBox
     from tests._chain_fixtures import detected, detection_pass, published
     from tests._producer_fixtures import label_image
 
@@ -169,7 +169,7 @@ def test_projects_report_a_label_problem_and_still_list(
 
     The project still lists, its other dates are unaffected, and the document is named.
     """
-    from tcip_annotation.state import Annotation, BBox
+    from traitform_annotation.state import Annotation, BBox
     from tests._producer_fixtures import image_label_key, label_image
     from tests._record_damage_fixtures import UNDECODABLE, damage_record
 
@@ -194,11 +194,11 @@ def test_projects_report_a_label_problem_and_still_list(
     assert "img" in hz["label_problem"]
 
 
-def test_list_ignores_dirs_without_tcip(
+def test_list_ignores_dirs_without_traitform(
     client: TestClient, workspace_dir: Path
 ) -> None:
     _make_project(workspace_dir, "real_project_site", dates=["2026-02-11"])
-    (workspace_dir / "not_a_project").mkdir()  # no .tcip/
+    (workspace_dir / "not_a_project").mkdir()  # no .traitform/
 
     assert set(_listed(client)) == {"real_project_site"}
 
@@ -212,7 +212,7 @@ def _ingest_one_image(project: Path, scratch: Path, date: str) -> None:
 
     from PIL import Image
 
-    from tcip_mcp.tools.ingest_tools import IngestManifest, ingest_images
+    from traitform_mcp.tools.ingest_tools import IngestManifest, ingest_images
     from tests._image_fixtures import capture_exif
 
     source = scratch / "raw"
@@ -256,11 +256,11 @@ def test_list_over_a_held_store_lists_it_unread_and_the_other_project_read(
     The answer is 200, the free project listed read with its record and tree, and the held one
     unread with its directory and the store's busy sentence, after one lock wait.
     """
-    import tcip_store
+    import traitform_store
 
     held = _make_project(workspace_dir, "held_project").root
     free = _make_project(workspace_dir, "free_project", dates=["2026-02-11"])
-    tcip_store.release_root(held)
+    traitform_store.release_root(held)
 
     with waiting(SHORT_WAIT_S), held_by_another_connection(held):
         started = time.monotonic()
@@ -287,12 +287,12 @@ def test_list_over_a_held_store_holding_an_image_lists_it_unread_then_read_once_
     store read a tree would make; once the hold is released the listing reads it with its
     capture and its image.
     """
-    import tcip_store
+    import traitform_store
 
     held = _make_project(workspace_dir, "held_project").root
     _ingest_one_image(held, tmp_path, "2026-02-11")
     _make_project(workspace_dir, "free_project")
-    tcip_store.release_root(held)
+    traitform_store.release_root(held)
 
     with waiting(SHORT_WAIT_S):
         with held_by_another_connection(held):
@@ -318,7 +318,7 @@ def test_list_over_a_held_store_of_the_open_project_names_it_open_and_lists_it_u
     client: TestClient, workspace_dir: Path
 ) -> None:
     """The open project, held past a short wait, lists unread; the listing's open_id names it."""
-    import tcip_store
+    import traitform_store
 
     made = _make_project(workspace_dir, "held_project")
     _make_project(workspace_dir, "free_project")
@@ -326,7 +326,7 @@ def test_list_over_a_held_store_of_the_open_project_names_it_open_and_lists_it_u
         "/api/projects/open", json={"id": made.id, "user": "grower"}
     )
     assert opened.status_code == 200, opened.text
-    tcip_store.release_root(made.root)
+    traitform_store.release_root(made.root)
 
     with waiting(SHORT_WAIT_S), held_by_another_connection(made.root):
         started = time.monotonic()
@@ -422,14 +422,14 @@ def test_opening_a_project_whose_gui_state_its_model_refuses_answers_the_models_
     The detail names the snapshot and the project it belongs to beside the model's issues, each
     by its place and message, and carries no library documentation link; nothing is opened.
     """
-    import tcip_store
-    from tcip_mcp.web_client import gui_snapshot_key
+    import traitform_store
+    from traitform_mcp.web_client import gui_snapshot_key
 
     made = _make_project(workspace_dir, "hill_block")
-    tcip_store.replace(
+    traitform_store.replace(
         gui_snapshot_key(made.root),
         {"active_tab": "not-a-real-tab"},
-        expect=tcip_store.Version.ABSENT,
+        expect=traitform_store.Version.ABSENT,
     )
 
     resp = client.post(
@@ -534,30 +534,30 @@ def test_list_reports_the_record_across_four_project_states(
 ) -> None:
     """The listing reports each project's record or why it is absent.
 
-    A project with a record, one with ``.tcip`` and nothing else, one whose record is
+    A project with a record, one with ``.traitform`` and nothing else, one whose record is
     undecodable, and one whose record decodes to something else: all four list, each with its
     record or the problem naming why it is absent. The recordless one gets no database
     published under it by the listing.
     """
-    import tcip_store
-    from tcip_mcp.project_record import project_record_key
-    from tcip_store import database_file
-    from tcip_web.routes.projects import ReadProject, UnreadProject
+    import traitform_store
+    from traitform_mcp.project_record import project_record_key
+    from traitform_store import database_file
+    from traitform_web.routes.projects import ReadProject, UnreadProject
     from tests._record_damage_fixtures import UNDECODABLE, damage_record
     from tests._web_fixtures import INVARIANCES
 
     recorded = _make_project(workspace_dir, "currant_bud_recorded").root
 
     recordless = workspace_dir / "currant_bud_recordless"
-    (recordless / ".tcip").mkdir(parents=True)
+    (recordless / ".traitform").mkdir(parents=True)
 
     undecodable = _make_project(workspace_dir, "currant_bud_undecodable").root
     damage_record(project_record_key(str(undecodable)), UNDECODABLE)
 
     invalid = _make_project(workspace_dir, "currant_bud_invalid").root
     key = project_record_key(str(invalid))
-    current = tcip_store.read_versioned(key).version
-    tcip_store.replace(key, {"not_site": "x"}, expect=current)
+    current = traitform_store.read_versioned(key).version
+    traitform_store.replace(key, {"not_site": "x"}, expect=current)
 
     by_path = {
         p["root"]: p for p in client.get("/api/projects").json()["projects"]
@@ -590,8 +590,8 @@ def test_the_listing_reads_a_stated_rotation_angle_back_as_degrees(
     client: TestClient, workspace_dir: Path
 ) -> None:
     """A project created stating its rotation invariance as 5 degrees lists it as 5.0."""
-    from tcip_mcp.project_record import CaptureInvariances
-    from tcip_mcp.tools.project_tools import initialize_project
+    from traitform_mcp.project_record import CaptureInvariances
+    from traitform_mcp.tools.project_tools import initialize_project
 
     project = workspace_dir / "currant_bud_rotation"
     answers = INVARIANCES.model_dump() | {"rotation": 5}
@@ -615,8 +615,8 @@ def _correction(project_id: str, user: str = "tester") -> dict:
 
     The correction states no vertical flip, and rotation up to 5 degrees.
     """
-    from tcip_mcp.project_record import CaptureInvariances
-    from tcip_web.routes.projects import InvariancesRequest
+    from traitform_mcp.project_record import CaptureInvariances
+    from traitform_web.routes.projects import InvariancesRequest
 
     corrected = CaptureInvariances.model_validate(
         INVARIANCES.model_dump() | {"vertical_flip": False, "rotation": 5.0}
@@ -629,8 +629,8 @@ def _correction(project_id: str, user: str = "tester") -> dict:
 def test_correcting_the_invariances_answers_the_typed_correction_and_the_record_rereads_it(
     client: TestClient, workspace_dir: Path
 ) -> None:
-    from tcip_mcp.identity import actor
-    from tcip_mcp.project_record import read_record
+    from traitform_mcp.identity import actor
+    from traitform_mcp.project_record import read_record
     from tests._audit_fixtures import audit_rows
 
     made = _make_project(workspace_dir, "valley_block")
@@ -673,7 +673,7 @@ def test_an_invariances_correction_for_an_id_no_project_holds_is_404(
 def test_a_refused_invariances_correction_writes_nothing(
     client: TestClient, workspace_dir: Path, change: dict, status: int
 ) -> None:
-    from tcip_mcp.project_record import read_record
+    from traitform_mcp.project_record import read_record
     from tests._audit_fixtures import audit_rows
 
     made = _make_project(workspace_dir, "valley_block")

@@ -14,8 +14,8 @@ import pytest
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from tcip_mcp.pipelines.execution import Execution, Pass
-    from tcip_mcp.pipelines.inference.passes import DetectionPass, HeadPass
+    from traitform_mcp.pipelines.execution import Execution, Pass
+    from traitform_mcp.pipelines.inference.passes import DetectionPass, HeadPass
 
 from tests._chain_fixtures import BUILT_DETECTOR
 from tests._producer_fixtures import gray_frame
@@ -41,8 +41,8 @@ def _tiled_pass(tmp_path: Path, ckpt: str) -> Pass:
 
     The pass states overlap 0.2, cross-tile NMS at 0.3 and conf 0.
     """
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.pipelines.execution import Stated, prepare
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.execution import Stated, prepare
 
     return prepare(
         load_registered_checkpoint(ckpt, project=tmp_path),
@@ -75,7 +75,7 @@ def _sliced(
 
 
 def test_predict_sliced_shape_and_bounds(tmp_path: Path) -> None:
-    from tcip_mcp.pipelines.slicing import slice_lattice
+    from traitform_mcp.pipelines.slicing import slice_lattice
 
     p = _tiled_pass(tmp_path, _detection_checkpoint(tmp_path))
 
@@ -210,7 +210,7 @@ def test_the_pass_decodes_through_the_checkpoints_own_recorded_attributes(
     A checkpoint whose config records its scope's attributes prepares a pass scoped to them,
     and each detection carries one id per attribute.
     """
-    from tcip_mcp import subject_registry as cr
+    from traitform_mcp import subject_registry as cr
     from tests._producer_fixtures import registry_of
     from tests._verified_checkpoint_fixtures import (
         predicted_over,

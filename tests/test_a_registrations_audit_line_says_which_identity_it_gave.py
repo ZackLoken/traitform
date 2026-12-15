@@ -17,13 +17,13 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-import tcip_store
-from tcip_mcp.dataset_layout import (
+import traitform_store
+from traitform_mcp.dataset_layout import (
     dataset_identity_path,
     image_dir,
     read_dataset_identity,
 )
-from tcip_mcp.tools.project_tools import register_dataset
+from traitform_mcp.tools.project_tools import register_dataset
 from tests._audit_fixtures import audit_rows
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import register_dataset_at, write_image
@@ -68,7 +68,7 @@ def _copied_without_its_identity(tmp_path: Path) -> tuple[Path, Path]:
     """Return the project ``tmp_path`` and a copy of a published root without ``dataset.json``."""
     root = tmp_path / "ds"
     _published(tmp_path, root, "first/2026-01-01")
-    tcip_store.release_root(root)
+    traitform_store.release_root(root)
     copy = tmp_path / "ds-copy"
     shutil.copytree(root, copy, ignore=shutil.ignore_patterns("dataset.json"))
     return tmp_path, copy
@@ -151,13 +151,13 @@ def test_a_registration_whose_write_loses_to_a_competing_one_records_the_winners
     the id that committed. The competing registration's line, minted, lands first.
     """
     root = _imaged(tmp_path)
-    real_put = tcip_store.put_blob
+    real_put = traitform_store.put_blob
     raced: list[Path] = []
     competing: list[dict[str, Any]] = []
 
     def put_after_a_competitor(
-        path: Path, data: bytes, **kwargs: tcip_store.Version | None
-    ) -> tcip_store.Version:
+        path: Path, data: bytes, **kwargs: traitform_store.Version | None
+    ) -> traitform_store.Version:
         if path.name == dataset_identity_path(root).name and not raced:
             raced.append(path)
             competing.append(
@@ -165,7 +165,7 @@ def test_a_registration_whose_write_loses_to_a_competing_one_records_the_winners
             )
         return real_put(path, data, **kwargs)
 
-    monkeypatch.setattr(tcip_store, "put_blob", put_after_a_competitor)
+    monkeypatch.setattr(traitform_store, "put_blob", put_after_a_competitor)
 
     answer = register_dataset(tmp_path, str(root), CROP, actor=None)
 

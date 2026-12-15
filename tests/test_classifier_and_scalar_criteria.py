@@ -94,7 +94,7 @@ def test_a_single_image_holdout_cannot_pass_on_its_zero_dispersion() -> None:
     One holdout image has no images to vary its bias across, and the criterion reports
     ``insufficient_holdout_images``.
     """
-    from tcip_mcp.pipelines.operating_point import classifier_criterion
+    from traitform_mcp.pipelines.operating_point import classifier_criterion
 
     cal = _flipped_items(20, set())
     hold = [
@@ -119,7 +119,7 @@ def test_the_positive_count_bias_is_scoped_to_images_carrying_a_positive() -> (
     Over ten images carrying positives and forty carrying none, the bias is taken over the ten:
     two extra calls per image, refused as over tolerance.
     """
-    from tcip_mcp.pipelines.operating_point import classifier_criterion
+    from traitform_mcp.pipelines.operating_point import classifier_criterion
 
     hold = []
     for i in range(10):
@@ -164,7 +164,7 @@ def test_the_same_miscall_fails_a_sparse_class_and_passes_a_dense_one() -> (
     The tolerance is a fraction of the typical positive count: one extra positive call on one
     holdout image of twenty refuses at one positive per image and passes at a hundred and fifty.
     """
-    from tcip_mcp.pipelines.operating_point import classifier_criterion
+    from traitform_mcp.pipelines.operating_point import classifier_criterion
 
     entry = fx.with_fields(ENTRY, count_bias_tolerance_frac=0.1)
     sparse, sparse_failures = classifier_criterion(
@@ -196,7 +196,7 @@ def test_the_same_miscall_fails_a_sparse_class_and_passes_a_dense_one() -> (
 
 def test_the_trait_authored_agreement_floor_is_the_floor_applied() -> None:
     """A kappa between 0.75 and 0.85 clears the entry's floor and fails a trait-authored 0.9."""
-    from tcip_mcp.pipelines.operating_point import classifier_criterion
+    from traitform_mcp.pipelines.operating_point import classifier_criterion
 
     cal, hold = _flipped_items(20, set()), _flipped_items(100, set(range(10)))
 
@@ -212,7 +212,7 @@ def test_the_trait_authored_agreement_floor_is_the_floor_applied() -> None:
 
 
 def _qwk(num_ranks: int) -> Callable[[Tensor, Tensor], float | None]:
-    from tcip_mcp.pipelines.training.evaluation import quadratic_weighted_kappa
+    from traitform_mcp.pipelines.training.evaluation import quadratic_weighted_kappa
 
     return lambda pred, gt: quadratic_weighted_kappa(pred, gt, num_ranks)
 
@@ -227,7 +227,7 @@ def _items(true: Sequence[float], predicted: Sequence[float]) -> list[dict]:
 def test_an_agreeing_ordinal_holdout_passes_and_a_cyclic_miscall_fails_below_the_floor() -> (
     None
 ):
-    from tcip_mcp.pipelines.operating_point import scalar_criterion
+    from traitform_mcp.pipelines.operating_point import scalar_criterion
 
     ranks = [0, 1, 2, 1, 0, 2, 1, 0, 2, 1] * 2
     evidence, failures = scalar_criterion(
@@ -251,7 +251,7 @@ def test_an_agreeing_ordinal_holdout_passes_and_a_cyclic_miscall_fails_below_the
 
 
 def test_an_empty_holdout_refuses_as_too_thin_and_undefined() -> None:
-    from tcip_mcp.pipelines.operating_point import scalar_criterion
+    from traitform_mcp.pipelines.operating_point import scalar_criterion
 
     _evidence, failures = scalar_criterion(
         [], score=_qwk(3), floor=0.6, criterion="quadratic_weighted_kappa"
@@ -267,7 +267,7 @@ def test_a_non_finite_score_is_recorded_as_none_and_named_by_its_failure() -> (
     The evidence carries the score once, as ``None``, beside ``criterion_not_finite``; no
     second field restates the non-finite value.
     """
-    from tcip_mcp.pipelines.operating_point import scalar_criterion
+    from traitform_mcp.pipelines.operating_point import scalar_criterion
 
     ranks = [0, 1, 2, 1] * 3
     evidence, failures = scalar_criterion(
@@ -291,7 +291,7 @@ def test_a_non_finite_score_is_recorded_as_none_and_named_by_its_failure() -> (
 def test_each_regression_statistic_is_the_one_recorded_and_a_skill_free_prediction_fails(
     criterion: str,
 ) -> None:
-    from tcip_mcp.pipelines.operating_point import (
+    from traitform_mcp.pipelines.operating_point import (
         REGRESSION_CRITERIA,
         scalar_criterion,
     )

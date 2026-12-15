@@ -1,4 +1,4 @@
-"""tcip preflight-config: the preflight tool's command, through the console's one adapter.
+"""traitform preflight-config: the preflight tool's command, through the console's one adapter.
 
 The configuration is a file's contents (``--config @<path>``), and structural validation always
 runs, for the project --project names.
@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from tests._cli_fixtures import run_tcip
+from tests._cli_fixtures import run_traitform
 
 
 def _fixture_config(root: Path) -> Path:
@@ -42,7 +42,7 @@ def test_refuses_a_run_naming_no_project(tmp_path: Path) -> None:
     cwd = tmp_path / "operator_cwd"
     cwd.mkdir()
 
-    result = run_tcip(
+    result = run_traitform(
         "preflight-config",
         ["--config", f"@{config_path}", "--user", "tester"],
         cwd=cwd,
@@ -50,7 +50,7 @@ def test_refuses_a_run_naming_no_project(tmp_path: Path) -> None:
 
     assert result.returncode != 0, result.stdout
     assert "--project" in result.stderr
-    assert not (cwd / ".tcip").exists()
+    assert not (cwd / ".traitform").exists()
 
 
 def test_validates_a_fixture_config_for_the_named_project(
@@ -60,7 +60,7 @@ def test_validates_a_fixture_config_for_the_named_project(
     cwd = tmp_path.parent / "operator_cwd"
     cwd.mkdir()
 
-    result = run_tcip(
+    result = run_traitform(
         "preflight-config",
         [
             *("--config", f"@{config_path}", "--project", str(project)),

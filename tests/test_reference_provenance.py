@@ -1,7 +1,7 @@
 """A reference has to be a measurement, not the model's own output.
 
 The reference's label documents are refused whole
-(:func:`~tcip_annotation.json_io.require_reference_ground_truth`) when a record carries a
+(:func:`~traitform_annotation.json_io.require_reference_ground_truth`) when a record carries a
 prediction score, when an agent authored it and no reviewer accepted it, or when it carries a
 rule-based admission nobody signed off. Ordinary ground truth, ground truth a person authored, a
 prediction a reviewer accepted and a signed rule-based admission all remain a reference.
@@ -14,8 +14,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_annotation import json_io
-from tcip_annotation.state import Annotation, BBox
+from traitform_annotation import json_io
+from traitform_annotation.state import Annotation, BBox
 from tests import REFUSED_NAMES
 
 if TYPE_CHECKING:
@@ -36,7 +36,7 @@ def _documents(
     by the one writer of stored label records over an ``IMG`` px image of that stem, the
     dataset's registry declaring ``bud``.
     """
-    from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+    from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
     from tests._producer_fixtures import (
         image_label_key,
         registry_of,
@@ -180,7 +180,7 @@ def test_the_assessment_refuses_a_reference_of_the_models_own_predictions(
 ) -> None:
     """The assessment refuses a reference holding a prediction-scored record."""
     pytest.importorskip("torch")
-    import tcip_store
+    import traitform_store
     from tests._chain_fixtures import (
         assess,
         confirm_count_trait,
@@ -203,7 +203,7 @@ def test_the_assessment_refuses_a_reference_of_the_models_own_predictions(
     # Damage: the model's own record over the drawn reference, as an edit in place would leave it.
     damage_record(
         held.ground_truth,
-        tcip_store.encode_record(
+        traitform_store.encode_record(
             json_io.document_payload([_prediction()], 64, 64)
         ),
     )

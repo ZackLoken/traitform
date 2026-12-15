@@ -23,12 +23,12 @@ from pydantic import (
     StringConstraints,
 )
 
-from tcip_annotation.utils import auto_orient_image
+from traitform_annotation.utils import auto_orient_image
 
 if TYPE_CHECKING:
     import numpy as np
 
-    from tcip_annotation.grid import Cell
+    from traitform_annotation.grid import Cell
 
 type Pixels = Image.Image | np.ndarray
 """Display pixels: a PIL image or a ``uint8 [H, W, 3]`` array."""
@@ -301,7 +301,7 @@ def render_comparison(
 
     # Draw match lines (center-to-center), resolved from the gt/pred lists already in hand.
     if matches:
-        from tcip_annotation.matching import box_centers
+        from traitform_annotation.matching import box_centers
 
         for gt_idx, pred_idx in matches:
             ends = box_centers(
@@ -425,7 +425,7 @@ def render_candidates(
     font_label = _try_font(16)
     font_small = _try_font(10)
 
-    from tcip_annotation.matching import box_centers
+    from traitform_annotation.matching import box_centers
 
     for cand in candidates:
         cid = cand["candidate_id"]
@@ -484,7 +484,7 @@ def render_grid_overlay(
 ) -> str:
     """Render display pixels with the caller's labeled reference-grid cells overlaid.
 
-    ``cells`` is the caller's own cell list, each a :class:`~tcip_annotation.grid.Cell`: its
+    ``cells`` is the caller's own cell list, each a :class:`~traitform_annotation.grid.Cell`: its
     ``name`` plus the half-open native-pixel rect ``x0, y0, x1, y1``.
     Rects scale by the rendered/native ratio, so the lines land on the true cell boundaries, which
     under a clamped grid are non-uniform at the edges.
@@ -502,7 +502,7 @@ def render_grid_overlay(
         Output path to the rendered image.
 
     """
-    from tcip_annotation.grid import cell_fields
+    from traitform_annotation.grid import cell_fields
 
     if not cells:
         raise ValueError("cells is empty: there is no grid to render")

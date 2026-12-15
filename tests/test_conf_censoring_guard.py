@@ -15,8 +15,8 @@ torch = pytest.importorskip(
     "torch"
 )  # evaluation.py imports torch at module load
 
-from tcip_mcp.assessment_evidence import CountEvidence, FailureName  # noqa: E402
-from tcip_mcp.pipelines.operating_point import _min_dt_score, count_criterion  # noqa: E402
+from traitform_mcp.assessment_evidence import CountEvidence, FailureName  # noqa: E402
+from traitform_mcp.pipelines.operating_point import _min_dt_score, count_criterion  # noqa: E402
 from tests import _trait_fixtures as fx  # noqa: E402
 from tests._dense_op_fixtures import (  # noqa: E402
     dense_records,

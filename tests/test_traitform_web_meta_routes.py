@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-import tcip_store as ts
-from tcip_mcp.tools.meta_tools import (
+import traitform_store as ts
+from traitform_mcp.tools.meta_tools import (
     MemoryKind,
     Retrospective,
     load_project_memory,

@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from tests import REPO_ROOT
 from tests._chain_fixtures import (
     BESPOKE_MODELS,
@@ -25,7 +25,7 @@ torch = pytest.importorskip("torch")
 
 from torch.utils.data import Dataset  # noqa: E402
 
-from tcip_mcp.pipelines.data.datasets import BaseDataset
+from traitform_mcp.pipelines.data.datasets import BaseDataset
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -33,10 +33,10 @@ if TYPE_CHECKING:
     from PIL import Image
     from torch import Tensor
 
-    from tcip_mcp.pipelines.data.datasets import BespokeSource
-    from tcip_mcp.pipelines.data.selection import ClassScope, Sample
-    from tcip_mcp.pipelines.schemas import DatasetSourceSchema
-    from tcip_mcp.pipelines.training.envelope import TrainContext
+    from traitform_mcp.pipelines.data.datasets import BespokeSource
+    from traitform_mcp.pipelines.data.selection import ClassScope, Sample
+    from traitform_mcp.pipelines.schemas import DatasetSourceSchema
+    from traitform_mcp.pipelines.training.envelope import TrainContext
 
 
 class _CountingDataset(BaseDataset):
@@ -123,7 +123,7 @@ def build_loader_ds(
     **_ignored: object,
 ) -> BaseDataset:
     """Build the platform's detection loader over the context, as a builder is invited to."""
-    from tcip_mcp.pipelines.data.datasets import DetectionDataset
+    from traitform_mcp.pipelines.data.datasets import DetectionDataset
 
     return DetectionDataset(
         samples=samples, scope=scope, transforms=transforms
@@ -150,8 +150,8 @@ class _PointDataset(BaseDataset):
         | None = None,
         **_ignored: object,
     ) -> None:
-        from tcip_annotation import json_io
-        from tcip_annotation.state import Point
+        from traitform_annotation import json_io
+        from traitform_annotation.state import Point
 
         self.samples = list(samples or [])
         self.transforms = transforms
@@ -171,7 +171,7 @@ class _PointDataset(BaseDataset):
         return len(self.samples)
 
     def __getitem__(self, idx: int) -> tuple[Tensor, dict]:
-        from tcip_mcp.pipelines.image_utils import load_image, pil_to_tensor
+        from traitform_mcp.pipelines.image_utils import load_image, pil_to_tensor
 
         image = pil_to_tensor(load_image(self.samples[idx].image, 3))
         return image, {
@@ -199,7 +199,7 @@ DATASET_SOURCE = {
 
 def _source(stated: dict) -> DatasetSourceSchema:
     """Return ``stated`` validated as a run's ``data.dataset_source``."""
-    from tcip_mcp.pipelines.schemas import DatasetSourceSchema
+    from traitform_mcp.pipelines.schemas import DatasetSourceSchema
 
     return DatasetSourceSchema.model_validate(stated)
 
@@ -222,7 +222,7 @@ def _admitted_samples(root: Path) -> list[Sample]:
 
     Each frame holds its object bright on a dim ground.
     """
-    from tcip_annotation.state import Annotation, BBox
+    from traitform_annotation.state import Annotation, BBox
     from tests._producer_fixtures import (
         labeled_frame,
         registry_of,
@@ -248,7 +248,7 @@ def _scope() -> ClassScope:
 
     It is a registry's, declaring no attribute on its subject.
     """
-    from tcip_mcp.pipelines.data.label_queries import registry_scope
+    from traitform_mcp.pipelines.data.label_queries import registry_scope
 
     return registry_scope(Path(__file__).parent, "leaf")
 
@@ -362,7 +362,7 @@ def test_a_builder_returning_a_built_in_loader_trains(tmp_path: Path) -> None:
     opened by the launcher's own producer, is run by the worker's own entry, which draws the
     loader's first item at the run's band count.
     """
-    from tcip_mcp.experiments import observe
+    from traitform_mcp.experiments import observe
     from tests._chain_fixtures import stated_detector_geometry
     from tests._verified_checkpoint_fixtures import worker_run
 
@@ -393,7 +393,7 @@ def test_a_bodys_door_takes_the_samples_and_the_augmentation_and_nothing_else(
     Each keyword tried, a builder, a class space, a tiling and sizes among them, is refused by
     name, and a call with the samples and the augmentation builds the run's own dataset.
     """
-    from tcip_mcp.pipelines.schemas import TilingSpec
+    from traitform_mcp.pipelines.schemas import TilingSpec
 
     ctx, samples = _bespoke_ctx(tmp_path)
     for unowned in (
@@ -437,7 +437,7 @@ def test_builder_kwargs_may_not_restate_what_the_producer_named() -> None:
     The context's fields are ``task``, ``samples``, ``scope`` and ``transforms``, and a
     ``builder_kwargs`` entry for any of them is refused naming it.
     """
-    from tcip_mcp.pipelines.schemas import DatasetContext
+    from traitform_mcp.pipelines.schemas import DatasetContext
 
     assert DatasetContext._fields == ("task", "samples", "scope", "transforms")
     for reserved in DatasetContext._fields:
@@ -451,7 +451,7 @@ def test_builder_kwargs_may_not_restate_what_the_producer_named() -> None:
 
 
 def test_known_task_registry_stays_the_default(tmp_path: Path) -> None:
-    from tcip_mcp.pipelines.data.datasets import build_dataset
+    from traitform_mcp.pipelines.data.datasets import build_dataset
 
     # No dataset_source -> the closed-registry refusal stays the honest signal for a bad name.
     with pytest.raises(ValueError, match="Unknown task"):
@@ -472,7 +472,7 @@ def test_builder_kwargs_configure_the_builder(tmp_path: Path) -> None:
     """
     import inspect
 
-    from tcip_mcp.pipelines.data.datasets import build_from_dataset_source
+    from traitform_mcp.pipelines.data.datasets import build_from_dataset_source
 
     required = {
         name
@@ -520,7 +520,7 @@ def test_preflight_requires_the_data_a_bespoke_run_is_still_admitted_from(
     a labeled place passes, and a builder no declared file holds is refused naming
     ``source_files``.
     """
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
     from tests._chain_fixtures import training_config
 
     data: dict = {
@@ -576,8 +576,8 @@ def test_snapshot_copies_the_dataset_builders_module_as_that_module(
     The module, declared under its ``source_files``, is copied at its path under its import
     root; a dataset builder none of them holds refuses the snapshot by name.
     """
-    from tcip_mcp.pipelines.model_build import snapshot_model_source
-    from tcip_mcp.pipelines.schemas import train_config
+    from traitform_mcp.pipelines.model_build import snapshot_model_source
+    from traitform_mcp.pipelines.schemas import train_config
     from tests._chain_fixtures import training_config, weights_statistics
 
     model_source = weights_statistics(

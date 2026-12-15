@@ -27,7 +27,7 @@ export function EnginePrompt({
       aria-label="Prompt"
       aria-busy={proposing}
       className={`inline-flex flex-wrap items-center gap-1.5 rounded border p-0.5 ${
-        armed ? "border-tcip-accent bg-tcip-accent/15" : "border-tcip-border bg-tcip-bg"
+        armed ? "border-traitform-accent bg-traitform-accent/15" : "border-traitform-border bg-traitform-bg"
       }`}
     >
       <button
@@ -36,7 +36,7 @@ export function EnginePrompt({
         onClick={() => setPrompt(!armed)}
         title="Click objects or draw boxes around them, then propose"
         className={`flex h-7 items-center gap-1.5 rounded-[4px] px-2.5 font-semibold transition-colors ${
-          armed ? "bg-tcip-accent text-white" : "text-tcip-muted hover:text-tcip-fg"
+          armed ? "bg-traitform-accent text-white" : "text-traitform-muted hover:text-traitform-fg"
         }`}
       >
         <svg viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true">
@@ -67,17 +67,17 @@ export function EnginePrompt({
               type="text"
               aria-label="Phrase"
               placeholder="Find by phrase"
-              className="tcip-input h-7 w-44"
+              className="traitform-input h-7 w-44"
               value={phrase}
               onChange={(e) => setPhrase(e.target.value)}
             />
-            <button type="submit" className="tcip-btn h-7" disabled={!canFind}>
+            <button type="submit" className="traitform-btn h-7" disabled={!canFind}>
               Find
             </button>
           </form>
           <button
             type="button"
-            className="tcip-btn-primary h-7"
+            className="traitform-btn-primary h-7"
             disabled={proposing || held === 0}
             onClick={onPropose}
           >

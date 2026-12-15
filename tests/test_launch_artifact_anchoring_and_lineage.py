@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from tcip_mcp.tools.training_tools import RunLaunched
+from traitform_mcp.tools.training_tools import RunLaunched
 from tests._chain_fixtures import BESPOKE_DETECTION
 from tests._producer_fixtures import fake_popen
 from tests._training_values import drawn_split, evaluation_block
@@ -22,8 +22,8 @@ def _canonical_dataset(root: Path, date: str = "2-11-26") -> Path:
 
     Each frame holds its labeled object bright on a dim ground.
     """
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp.dataset_layout import image_dir
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.dataset_layout import image_dir
     from tests._producer_fixtures import (
         labeled_frame,
         registry_of,
@@ -84,7 +84,7 @@ def _detection_config(
 
 def _launch_record(res: RunLaunched) -> dict:
     """Return the launch record of the run ``res`` names."""
-    from tcip_mcp.experiments import RUN_FILE, read_record
+    from traitform_mcp.experiments import RUN_FILE, read_record
 
     return read_record(Path(res.output_dir) / RUN_FILE)
 
@@ -98,7 +98,7 @@ def test_the_run_directory_lies_under_its_project_not_the_process_cwd(
     project's experiments directory, and the launching process's cwd stays empty.
     """
     pytest.importorskip("torchvision")
-    from tcip_mcp.experiments import RUN_FILE, experiments_dir
+    from traitform_mcp.experiments import RUN_FILE, experiments_dir
 
     started: list[list[str]] = []
     fake_popen(monkeypatch, started)
@@ -130,7 +130,7 @@ def test_launched_run_records_the_datasets_identity_in_its_run_record(
     A registered dataset's minted id and its recomputed fingerprint both land in the run record.
     """
     pytest.importorskip("torchvision")
-    from tcip_mcp.tools.project_tools import register_dataset
+    from traitform_mcp.tools.project_tools import register_dataset
 
     fake_popen(monkeypatch, [])
 
@@ -210,7 +210,7 @@ def test_launch_with_overfit_check_records_the_report(
     record's model contract.
     """
     pytest.importorskip("torchvision")
-    from tcip_mcp.tools import training_tools
+    from traitform_mcp.tools import training_tools
 
     fake_popen(monkeypatch, [])
 
@@ -243,8 +243,8 @@ def test_launch_with_overfit_check_over_a_diverging_model_records_each_non_finit
     null.
     """
     pytest.importorskip("torchvision")
-    from tcip_mcp.experiments import read_run
-    from tcip_mcp.tools import training_tools
+    from traitform_mcp.experiments import read_run
+    from traitform_mcp.tools import training_tools
 
     fake_popen(monkeypatch, [])
     project = tmp_path / "project"
@@ -304,7 +304,7 @@ def test_the_run_record_the_worker_reads_carries_the_seed_and_the_training_keys(
 
 def training_tools_launch(project: Path, config: dict) -> RunLaunched:
     """Launch a run of ``project`` and return its answer, asserting the config was accepted."""
-    from tcip_mcp.tools import training_tools
+    from traitform_mcp.tools import training_tools
 
     res = training_tools.launch_training(project, config, actor=None)
     assert isinstance(res, RunLaunched), res

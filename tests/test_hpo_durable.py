@@ -56,7 +56,7 @@ def _stub_search(
             during(**kw)
 
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.training.hpo.tune_search", fake_search
+        "traitform_mcp.pipelines.training.hpo.tune_search", fake_search
     )
     return captured
 
@@ -66,7 +66,7 @@ def test_run_hyperparameter_search_threads_the_sweeps_directory_and_records_its_
     real_hpo_base_config: dict,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     captured = _stub_search(monkeypatch)
     tt.run_hyperparameter_search(
@@ -80,7 +80,7 @@ def test_run_hyperparameter_search_threads_the_sweeps_directory_and_records_its_
     )
 
     assert captured["sweep_dir"].name.startswith("hpo_")
-    assert captured["sweep_dir"].parent == tmp_path / ".tcip" / "experiments"
+    assert captured["sweep_dir"].parent == tmp_path / ".traitform" / "experiments"
     assert captured["mode"] == "min"  # the composite objective is lower=better
     assert captured["metric"] == "objective"
     sweep = tt.monitor_training(tmp_path, captured["sweep_dir"].name)["sweep"]
@@ -98,7 +98,7 @@ def test_run_hyperparameter_search_resolves_direction_from_the_top_level_evaluat
     A ``selection_metric`` of f1 in that block makes the sweep's mode ``max``; a nested
     ``training`` placement is refused at the door by name.
     """
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     cfg = dict(real_hpo_base_config)
     cfg["evaluation"] = evaluation_block(
@@ -141,7 +141,7 @@ def test_a_sweep_is_on_disk_while_it_runs_and_its_trials_are_its_own_run_directo
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A sweep is on disk while it runs, its trials run directories under its own."""
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     observed: dict = {}
 
@@ -201,7 +201,7 @@ def test_a_sweep_whose_search_raises_ends_failed_naming_the_error(
     real_hpo_base_config: dict,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     captured: dict = {}
 
@@ -217,7 +217,7 @@ def test_a_sweep_whose_search_raises_ends_failed_naming_the_error(
         raise RuntimeError("no ray here")
 
     monkeypatch.setattr(
-        "tcip_mcp.pipelines.training.hpo.tune_search", exploding_search
+        "traitform_mcp.pipelines.training.hpo.tune_search", exploding_search
     )
 
     with pytest.raises(RuntimeError):
@@ -240,7 +240,7 @@ def test_run_hyperparameter_search_refuses_before_minting_when_the_base_config_f
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """An unimportable builder refuses at the door and makes no sweep directory."""
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     captured = _stub_search(monkeypatch)
     result = tt.run_hyperparameter_search(
@@ -277,7 +277,7 @@ def test_run_hyperparameter_search_checks_a_swept_placeholder_axis_at_its_resolv
     A base config whose builder is a placeholder, under a param_space sweeping the builder over
     an importable choice, is admitted.
     """
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     _stub_search(monkeypatch)
     result = tt.run_hyperparameter_search(
@@ -320,7 +320,7 @@ def test_run_hyperparameter_search_refuses_a_swept_axis_any_of_whose_choices_fai
     choices: list[str],
 ) -> None:
     """A swept builder axis with a failing choice, first or later, refuses naming it."""
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     captured = _stub_search(monkeypatch)
     result = tt.run_hyperparameter_search(
@@ -355,7 +355,7 @@ def test_run_hyperparameter_search_admits_a_swept_axis_whose_every_choice_resolv
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A swept builder axis whose two choices both import is admitted."""
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     _stub_search(monkeypatch)
     result = tt.run_hyperparameter_search(
@@ -392,7 +392,7 @@ def test_run_hyperparameter_search_passes_agent_search_and_scheduler_choices(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """search_alg + scheduler are the agent's choice and reach tune_search verbatim."""
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     captured = _stub_search(monkeypatch)
     tt.run_hyperparameter_search(
@@ -427,7 +427,7 @@ def test_run_hyperparameter_search_refuses_an_unstated_search_setting_by_name(
     The trial count, the search algorithm and the scheduler block have no default: a call
     leaving one unstated refuses naming it, and no search runs.
     """
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     captured = _stub_search(monkeypatch)
     stated = {"n_trials": 1, **fifo_search()}
@@ -472,7 +472,7 @@ def test_run_hyperparameter_search_refuses_a_scheduler_setting_unstated_or_not_t
     A scheduler block leaving a setting of its Ray class unstated, or stating one the class does
     not take, refuses at the door naming it, calls no search and makes no experiments directory.
     """
-    import tcip_mcp.tools.training_tools as tt
+    import traitform_mcp.tools.training_tools as tt
 
     captured = _stub_search(monkeypatch)
     result = tt.run_hyperparameter_search(
@@ -507,8 +507,8 @@ def test_a_sweeps_recorded_scheduler_is_the_one_ray_tunes_under(
     from ray import tune
     from ray.tune.schedulers import AsyncHyperBandScheduler
 
-    import tcip_mcp.tools.training_tools as tt
-    from tcip_mcp.pipelines.training import hpo
+    import traitform_mcp.tools.training_tools as tt
+    from traitform_mcp.pipelines.training import hpo
 
     tuned: dict = {}
 

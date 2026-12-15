@@ -1,6 +1,6 @@
 """The embedded agent terminal over the platform's real PTY backend.
 
-The fake agent ``tests/fake_terminal_app.py`` drives it, through ``TCIP_TERMINAL_CMD`` or
+The fake agent ``tests/fake_terminal_app.py`` drives it, through ``TRAITFORM_TERMINAL_CMD`` or
 standing as a provider row's executable.
 """
 
@@ -29,12 +29,12 @@ from fastapi import WebSocket, WebSocketDisconnect
 from fastapi.testclient import TestClient
 from pydantic import TypeAdapter
 
-from tcip_mcp.knowledge import harness_files, list_documents, read_document
-from tcip_web import terminal as pty_host
-from tcip_web.app import app
-from tcip_web.routes import terminal as terminal_routes
-from tcip_web.routes.audit_gap import AuditGapRefusal
-from tcip_web.state import OpenProject
+from traitform_mcp.knowledge import harness_files, list_documents, read_document
+from traitform_web import terminal as pty_host
+from traitform_web.app import app
+from traitform_web.routes import terminal as terminal_routes
+from traitform_web.routes.audit_gap import AuditGapRefusal
+from traitform_web.state import OpenProject
 from tests import REPO_ROOT
 from tests._audit_fixtures import audit_rows, refuse_audit_appends
 from tests._terminal_fixtures import (
@@ -61,12 +61,12 @@ INTERPRETER = pty_host.backend_interpreter()
 NO_RESUME_ARGUMENT = pty_host.NotResumed(
     why="the arguments rendered here hold no resume argument"
 )
-"""What a rendering of arguments with no :class:`~tcip_web.terminal.Resume` among them takes."""
+"""What a rendering of arguments with no :class:`~traitform_web.terminal.Resume` among them takes."""
 
 
 def _tool_names() -> list[str]:
     """Return the sorted name of every tool a server for no project lists."""
-    from tcip_web.cli import tool_listing
+    from traitform_web.cli import tool_listing
 
     return sorted(t.name for t in tool_listing())
 
@@ -166,7 +166,7 @@ def _registered_hook(argv: list[str]) -> dict | None:
 
 def _agy_hooks() -> dict:
     """Return the Antigravity hooks file of the backend's workspace."""
-    from tcip_web.state import store
+    from traitform_web.state import store
 
     hooks = store.workspace / pty_host.ANTIGRAVITY_HOOKS
     return json.loads(hooks.read_text(encoding="utf-8"))
@@ -174,8 +174,8 @@ def _agy_hooks() -> dict:
 
 def _port_recorded() -> None:
     """Record a port for the backend serving this test's workspace, as a served backend does."""
-    from tcip_mcp.web_client import record_backend_port
-    from tcip_web.state import store
+    from traitform_mcp.web_client import record_backend_port
+    from traitform_web.state import store
 
     record_backend_port(store.workspace, 8765)
 
@@ -258,15 +258,15 @@ def test_rendering_replaces_each_placeholder_and_leaves_every_other_argument(
     assert literal == "--literal"
     server = json.loads(Path(config).read_text(encoding="utf-8"))[
         "mcpServers"
-    ]["tcip"]
+    ]["traitform"]
     assert server["args"] == list(pty_host.mcp_server(opened).args)
 
 
 def test_the_orientation_for_no_project_says_the_session_was_launched_with_none() -> (
     None
 ):
-    from tcip_mcp.tools.knowledge_tools import serve_domain_knowledge
-    from tcip_mcp.tools.project_tools import initialize_project
+    from traitform_mcp.tools.knowledge_tools import serve_domain_knowledge
+    from traitform_mcp.tools.project_tools import initialize_project
 
     told = _told(pty_host.orientation(None, "startup"))
     assert "launched with no project open" in told
@@ -278,14 +278,14 @@ def test_prewarm_runs_without_raising() -> None:
     pty_host.prewarm()
     pty_host._prewarm_blocking()
 
-    assert "tcip_mcp.server" in sys.modules
+    assert "traitform_mcp.server" in sys.modules
 
 
 def test_the_agent_runs_in_the_workspace(
     client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A launched agent's working directory is the backend's workspace, not the repository."""
-    from tcip_web.state import store
+    from traitform_web.state import store
 
     cwd_file = tmp_path / "cwd.txt"
     monkeypatch.setenv("FAKE_TERMINAL_CWD_FILE", str(cwd_file))
@@ -382,13 +382,13 @@ def test_each_rows_rendered_argv_spawns_in_a_real_pty_and_streams(
     Claude's in exec form in its handed settings, whose permission lists are the shipped ones and
     name no console command, Codex's as a shell line in its overrides, and Antigravity's as a
     shell line naming the session's start route in the workspace's hooks file, beside allowing
-    only the tcip tools. Each row's preparation writes the operating contract, the knowledge
+    only the traitform tools. Each row's preparation writes the operating contract, the knowledge
     document's text, and every document's skill into the workspace where its harness reads them.
     With the backend's ``PYTHONPATH`` and ``PWD`` naming the repository, no argument names it, the
     child inherits no ``PYTHONPATH`` and its ``PWD`` is the workspace.
     """
-    from tcip_web.cli.session_hook import session_start_url
-    from tcip_web.state import store
+    from traitform_web.cli.session_hook import session_start_url
+    from traitform_web.state import store
 
     _port_recorded()
     monkeypatch.setattr(
@@ -455,8 +455,8 @@ def test_each_rows_rendered_argv_spawns_in_a_real_pty_and_streams(
             word in entry
             for key in ("deny", "allow")
             for entry in handed["permissions"][key]
-            if not entry.startswith("mcp__tcip__")
-            for word in ("tcip ", "tcip_")
+            if not entry.startswith("mcp__traitform__")
+            for word in ("traitform ", "traitform_")
         )
     assert not any(
         REPO_ROOT.as_posix() in Path(arg).as_posix() for arg in launched
@@ -505,13 +505,13 @@ def test_each_rows_rendered_argv_spawns_in_a_real_pty_and_streams(
                     launched[0],
                     "mcp",
                     "add",
-                    "tcip",
+                    "traitform",
                     "--",
                     server.command,
                     *server.args,
                 ]
             ),
-            f"allowed {len(_tool_names())} tcip entries in {settings}",
+            f"allowed {len(_tool_names())} traitform entries in {settings}",
             f"registered the session hook in {hooks}",
             skills,
             "wrote the operating contract and the orientation rule "
@@ -520,7 +520,7 @@ def test_each_rows_rendered_argv_spawns_in_a_real_pty_and_streams(
         allowed = json.loads(settings.read_text(encoding="utf-8"))[
             "permissions"
         ]["allow"]
-        assert allowed == [f"mcp(tcip/{name})" for name in _tool_names()]
+        assert allowed == [f"mcp(traitform/{name})" for name in _tool_names()]
     assert created["launched"]["prepared"] == expected_prepared
     assert created["launched"]["confinement"] == row.confinement
     (started,) = audit_rows(opened_project, "agent_terminal_started")
@@ -544,7 +544,7 @@ def test_a_launch_preparation_that_fails_refuses_the_launch_naming_it(
         project: OpenProject | None,
         session: str,
     ) -> list[str]:
-        return [pty_host.run_to_completion([executable, "fail", "tcip"])]
+        return [pty_host.run_to_completion([executable, "fail", "traitform"])]
 
     row = dataclasses.replace(
         pty_host.PROVIDERS[0],
@@ -559,7 +559,7 @@ def test_a_launch_preparation_that_fails_refuses_the_launch_naming_it(
     )
 
     assert resp.status_code == 503
-    assert "fail tcip exited 3" in resp.json()["detail"]
+    assert "fail traitform exited 3" in resp.json()["detail"]
     assert "FAKE_PREPARATION_FAILED" in resp.json()["detail"]
     assert terminal_routes._SESSIONS == {}
     assert audit_rows(opened_project, "agent_terminal_started") == []
@@ -577,7 +577,7 @@ def test_a_workspace_instruction_file_with_one_marker_refuses_the_launch_naming_
     The launch answers 503 with the block writer's sentence, registers no session and records
     no start line.
     """
-    from tcip_web.state import store
+    from traitform_web.state import store
 
     files = {
         "claude": harness_files.CLAUDE_CODE,
@@ -612,7 +612,7 @@ def test_a_workspace_instruction_file_that_will_not_write_refuses_the_launch_nam
     write; the launch answers 503 with the filesystem's sentence, registers no session and
     records no start line.
     """
-    from tcip_web.state import store
+    from traitform_web.state import store
 
     files = {
         "claude": harness_files.CLAUDE_CODE,
@@ -657,13 +657,13 @@ def test_a_spawn_that_fails_refuses_the_launch_with_the_failures_own_sentence(
     assert audit_rows(opened_project, "agent_terminal_started") == []
 
 
-def test_allowing_the_tcip_tools_keeps_the_rest_of_the_settings_and_is_idempotent(
+def test_allowing_the_traitform_tools_keeps_the_rest_of_the_settings_and_is_idempotent(
     tmp_path: Path,
 ) -> None:
     settings = tmp_path / "settings.json"
     kept = [
         "command(git log)",
-        'command(regex:^python -m tcip_web\\.cli dump-store "/p"$)',
+        'command(regex:^python -m traitform_web\\.cli dump-store "/p"$)',
         "unsandboxed(git log)",
     ]
     settings.write_text(
@@ -676,23 +676,23 @@ def test_allowing_the_tcip_tools_keeps_the_rest_of_the_settings_and_is_idempoten
         encoding="utf-8",
     )
 
-    first = pty_host.allow_tcip_tools(settings)
-    second = pty_host.allow_tcip_tools(settings)
+    first = pty_host.allow_traitform_tools(settings)
+    second = pty_host.allow_traitform_tools(settings)
 
     names = _tool_names()
-    assert first == f"allowed {len(names)} tcip entries in {settings}"
-    assert second == f"allowed 0 tcip entries in {settings}"
+    assert first == f"allowed {len(names)} traitform entries in {settings}"
+    assert second == f"allowed 0 traitform entries in {settings}"
     body = json.loads(settings.read_text(encoding="utf-8"))
     assert body["model"] == "kept"
     assert body["permissions"]["deny"] == ["x"]
     assert body["permissions"]["allow"] == [
         *kept,
-        *(f"mcp(tcip/{name})" for name in names),
+        *(f"mcp(traitform/{name})" for name in names),
     ]
 
     settings.write_text("[]", encoding="utf-8")
     with pytest.raises(ValueError, match="as a JSON object: "):
-        pty_host.allow_tcip_tools(settings)
+        pty_host.allow_traitform_tools(settings)
 
 
 def test_agys_hook_registration_keeps_the_hooks_files_other_entries(
@@ -702,11 +702,11 @@ def test_agys_hook_registration_keeps_the_hooks_files_other_entries(
 ) -> None:
     """Registering agy's session hook keeps every other hook of the workspace's hooks file.
 
-    The tcip hook states no timeout, so agy's own default governs it, a launch after it replaces
+    The traitform hook states no timeout, so agy's own default governs it, a launch after it replaces
     it rather than adding a second, and a file that does not hold a JSON object fails the
     preparation by name.
     """
-    from tcip_web.state import store
+    from traitform_web.state import store
 
     monkeypatch.setattr(
         pty_host, "ANTIGRAVITY_SETTINGS", tmp_path / "agy-settings.json"
@@ -732,9 +732,9 @@ def test_agys_hook_registration_keeps_the_hooks_files_other_entries(
 
     written = _agy_hooks()
     assert written.get("my-linter-hook") == linter
-    (tcip,) = written[pty_host.ANTIGRAVITY_HOOK_ENTRY]["SessionStart"]
-    assert set(tcip) == {"type", "command"}
-    assert tcip["command"].endswith("/term_second/session-start")
+    (traitform,) = written[pty_host.ANTIGRAVITY_HOOK_ENTRY]["SessionStart"]
+    assert set(traitform) == {"type", "command"}
+    assert traitform["command"].endswith("/term_second/session-start")
     assert set(written) == {"my-linter-hook", pty_host.ANTIGRAVITY_HOOK_ENTRY}
 
     hooks.write_text("[]", encoding="utf-8")
@@ -798,7 +798,7 @@ def test_agys_preparation_writes_one_always_on_rule_naming_the_orientations_tool
     """
     import yaml
 
-    from tcip_web.state import store
+    from traitform_web.state import store
 
     monkeypatch.setattr(
         pty_host, "ANTIGRAVITY_SETTINGS", tmp_path / "agy-settings.json"
@@ -839,29 +839,29 @@ def test_the_session_hook_runs_the_console_command_under_the_mcp_servers_interpr
 ) -> None:
     """The session hook names the console command under the MCP server's interpreter.
 
-    Its argv is the launch's MCP server command, ``-m tcip_web.cli`` and the dispatcher's own
-    ``session-hook`` command, and running ``tcip_web.cli`` as a module reaches the ``main`` the
-    ``tcip`` console script names.
+    Its argv is the launch's MCP server command, ``-m traitform_web.cli`` and the dispatcher's own
+    ``session-hook`` command, and running ``traitform_web.cli`` as a module reaches the ``main`` the
+    ``traitform`` console script names.
     """
     import runpy
     import tomllib
 
-    import tcip_web.cli
+    import traitform_web.cli
 
     assert pty_host.session_hook_argv() == [
         pty_host.mcp_server(opened).command,
         "-m",
-        "tcip_web.cli",
+        "traitform_web.cli",
         "session-hook",
     ]
-    assert tcip_web.cli.COMMANDS["session-hook"] == "tcip_web.cli.session_hook"
+    assert traitform_web.cli.COMMANDS["session-hook"] == "traitform_web.cli.session_hook"
     pyproject = (
-        Path(__file__).parents[1] / "packages" / "tcip-web" / "pyproject.toml"
+        Path(__file__).parents[1] / "packages" / "traitform-web" / "pyproject.toml"
     )
     scripts = tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"][
         "scripts"
     ]
-    assert scripts["tcip"] == "tcip_web.cli:main"
+    assert scripts["traitform"] == "traitform_web.cli:main"
 
     reached: list[bool] = []
 
@@ -869,9 +869,9 @@ def test_the_session_hook_runs_the_console_command_under_the_mcp_servers_interpr
         reached.append(True)
         return 0
 
-    monkeypatch.setattr(tcip_web.cli, "main", main)
+    monkeypatch.setattr(traitform_web.cli, "main", main)
     with pytest.raises(SystemExit) as exited:
-        runpy.run_module("tcip_web.cli", run_name="__main__")
+        runpy.run_module("traitform_web.cli", run_name="__main__")
     assert reached == [True] and exited.value.code == 0
 
 
@@ -922,8 +922,8 @@ def test_claudes_codexs_and_agys_hooks_run_one_session_hook_argv(
     writes; an interpreter no shell line spells leaves Claude's handler unchanged, refuses
     Codex's overrides and fails agy's preparation naming it, writing nothing.
     """
-    from tcip_web.cli.session_hook import session_start_url
-    from tcip_web.state import store
+    from traitform_web.cli.session_hook import session_start_url
+    from traitform_web.state import store
 
     monkeypatch.setattr(pty_host, "backend_interpreter", lambda: interpreter)
     monkeypatch.setattr(
@@ -1043,11 +1043,11 @@ def test_the_written_mcp_configuration_is_the_one_server_the_launch_states(
     server = pty_host.mcp_server(opened)
     assert server.args == (
         "-m",
-        "tcip_mcp",
+        "traitform_mcp",
         "--project",
         opened.root.as_posix(),
     )
-    assert pty_host.mcp_server(None).args == ("-m", "tcip_mcp")
+    assert pty_host.mcp_server(None).args == ("-m", "traitform_mcp")
 
     (config,) = pty_host.render_argv(
         [pty_host.MCP_CONFIG_ARG],
@@ -1058,7 +1058,7 @@ def test_the_written_mcp_configuration_is_the_one_server_the_launch_states(
 
     written = json.loads(Path(config).read_text(encoding="utf-8"))[
         "mcpServers"
-    ]["tcip"]
+    ]["traitform"]
     assert (written["command"], written["args"]) == (
         server.command,
         list(server.args),
@@ -1066,7 +1066,7 @@ def test_the_written_mcp_configuration_is_the_one_server_the_launch_states(
 
 
 def _codex_overrides(argv: list[str]) -> tuple[dict, dict]:
-    """Return the ``tcip`` server and the hooks the ``-c`` overrides in ``argv`` state.
+    """Return the ``traitform`` server and the hooks the ``-c`` overrides in ``argv`` state.
 
     Each override, the argument after a ``-c``, is read by TOML.
     """
@@ -1077,7 +1077,7 @@ def _codex_overrides(argv: list[str]) -> tuple[dict, dict]:
     for flag, override in pairwise(argv):
         if flag == "-c":
             parsed = tomllib.loads(override)
-            server.update(parsed.get("mcp_servers", {}).get("tcip", {}))
+            server.update(parsed.get("mcp_servers", {}).get("traitform", {}))
             hooks.update(parsed.get("hooks", {}))
     return server, hooks
 
@@ -1426,7 +1426,7 @@ _STARTUPS = {
             "\x1b[?1003;1006h",
             "\x1b[2;3H\x1b[38;5;75;49m>_ ",
             "\x1b[?2026l",
-            "\x1b]0;tcip-agent\x07",
+            "\x1b]0;traitform\x07",
             "\x1b]10;?\x1b\\\x1b]11;?\x1b\\",
         ],
     ),
@@ -1880,7 +1880,7 @@ def test_ws_rejects_cross_site_origin(client: TestClient) -> None:
 
 
 def test_terminate_reports_a_survivor_and_restores_the_pty() -> None:
-    from tcip_web.routes.terminal import TerminalSession
+    from traitform_web.routes.terminal import TerminalSession
 
     session = TerminalSession("term_survivor")
     session._pty = StubPty(survives=True)
@@ -1890,7 +1890,7 @@ def test_terminate_reports_a_survivor_and_restores_the_pty() -> None:
 
 
 def test_terminate_reports_a_clean_stop() -> None:
-    from tcip_web.routes.terminal import TerminalSession
+    from traitform_web.routes.terminal import TerminalSession
 
     session = TerminalSession("term_clean")
     session._pty = StubPty(survives=False)
@@ -1902,7 +1902,7 @@ def test_terminate_reports_a_clean_stop() -> None:
 def test_shutdown_all_logs_a_survivor(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    from tcip_web.routes import terminal as terminal_routes
+    from traitform_web.routes import terminal as terminal_routes
 
     session = terminal_routes.TerminalSession("term_shutdown_survivor")
     session._pty = StubPty(survives=True)
@@ -2931,13 +2931,13 @@ def test_the_spawned_environment_carries_no_claude_session_or_cache_override(
     for name in withheld:
         monkeypatch.setenv(name, "1")
     monkeypatch.setenv("ENABLE_PROMPT_CACHING_1H", "1")
-    monkeypatch.setenv("TCIP_KEPT_FOR_THE_TEST", "yes")
+    monkeypatch.setenv("TRAITFORM_KEPT_FOR_THE_TEST", "yes")
 
     env = pty_host.spawn_env("t1")
 
     assert not set(withheld) & set(env)
     assert env["ENABLE_PROMPT_CACHING_1H"] == "1"
-    assert env["TCIP_KEPT_FOR_THE_TEST"] == "yes"
+    assert env["TRAITFORM_KEPT_FOR_THE_TEST"] == "yes"
     assert env[pty_host.TERMINAL_SESSION_ENV] == "t1"
 
 
@@ -3075,10 +3075,10 @@ def test_a_session_launched_for_no_project_stays_one_after_its_agent_creates_one
     """
     import anyio
 
-    from tcip_mcp import agent_identity
-    from tcip_mcp.server import Session, build_server
-    from tcip_mcp.tools.project_tools import initialize_project
-    from tcip_web.state import store
+    from traitform_mcp import agent_identity
+    from traitform_mcp.server import Session, build_server
+    from traitform_mcp.tools.project_tools import initialize_project
+    from traitform_web.state import store
     from tests._web_fixtures import INVARIANCES
 
     sid = client.post("/api/terminal/sessions", json=LAUNCH).json()[
@@ -3151,7 +3151,7 @@ def test_the_orientation_of_a_project_whose_record_will_not_read_states_why(
     The overview states the reading's problem as its record: the project record's place beside an
     unreadable kind and the store's sentence that the record does not decode.
     """
-    from tcip_mcp.project_record import project_record_key
+    from traitform_mcp.project_record import project_record_key
     from tests._record_damage_fixtures import UNDECODABLE, damage_record
 
     damage_record(project_record_key(str(opened.root)), UNDECODABLE)
@@ -3423,12 +3423,12 @@ _RESUMED_IN_A_FRESH_PROCESS = """
 import sys
 from pathlib import Path
 
-import tcip_store
-from tcip_web import terminal as pty_host
-from tcip_web.routes import terminal as routes
-from tcip_web.state import OpenProject
+import traitform_store
+from traitform_web import terminal as pty_host
+from traitform_web.routes import terminal as routes
+from traitform_web.state import OpenProject
 
-tcip_store.bind()
+traitform_store.bind()
 (row,) = [row for row in pty_host.PROVIDERS if row.id == sys.argv[1]]
 project = OpenProject(Path(sys.argv[2]), sys.argv[3])
 print(routes.launch_resumes(row, project, False).resumed.model_dump_json())
@@ -3550,7 +3550,7 @@ def test_an_override_launch_never_resumes_the_rows_resumable_conversation(
     fake_rows: dict[str, pty_host.Provider],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A launch through ``TCIP_TERMINAL_CMD`` starts a new conversation, whatever the row left.
+    """A launch through ``TRAITFORM_TERMINAL_CMD`` starts a new conversation, whatever the row left.
 
     The row's last session reported its conversation and its process exited, ended by no one,
     so the row's own launch would resume it; the override's launch of the row does not.
@@ -3772,11 +3772,11 @@ def _retrospective_declared_by(
 ) -> None:
     """Write a retrospective as the MCP server an agent of ``terminal_session`` launched does.
 
-    The server's identity is begun under that session's ``TCIP_TERMINAL_SESSION`` and ended
+    The server's identity is begun under that session's ``TRAITFORM_TERMINAL_SESSION`` and ended
     after the one ``write_retrospective`` call.
     """
-    from tcip_mcp import agent_identity
-    from tcip_mcp.tools.meta_tools import write_retrospective
+    from traitform_mcp import agent_identity
+    from traitform_mcp.tools.meta_tools import write_retrospective
 
     monkeypatch.setenv(agent_identity.TERMINAL_SESSION_ENV, terminal_session)
     agent_identity.begin("a-harness", "1.0")
@@ -3945,10 +3945,10 @@ def _hand_off_that_will_not_decode(
 
     The hand-off is :func:`_retrospective_declared_by`'s line, which then will not decode. Returns
     the log's cursor past it, and what an end reading the hand-off puts on the session's stream:
-    :data:`~tcip_web.routes.terminal.NO_END_LINE` before the log reader's refusal of the page past
+    :data:`~traitform_web.routes.terminal.NO_END_LINE` before the log reader's refusal of the page past
     the cursor the hand-off was asked at.
     """
-    from tcip_mcp.audit import audit_entries, audit_log_key
+    from traitform_mcp.audit import audit_entries, audit_log_key
     from tests._record_damage_fixtures import damage_last_log_entry
 
     _, asked = audit_entries(project)

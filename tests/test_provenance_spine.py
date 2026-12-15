@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_mcp.dataset_layout import image_dir
+from traitform_mcp.dataset_layout import image_dir
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -22,11 +22,11 @@ if TYPE_CHECKING:
 
 
 def test_capture_env_records_code_and_libraries() -> None:
-    from tcip_mcp.pipelines.model_build import capture_env
+    from traitform_mcp.pipelines.model_build import capture_env
 
     env = capture_env()
     # git commit + numpy + CUDA are present as keys (values best-effort/null), never fatal.
-    assert "tcip_git_commit" in env
+    assert "traitform_git_commit" in env
     assert "numpy" in env
     assert "cuda" in env
     assert env["python"]
@@ -44,7 +44,7 @@ def test_the_producer_of_a_completed_runs_checkpoint_is_that_run(
     not a caller-asserted tag or a stamp in the payload.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.model_registry import load_registered_checkpoint
     from tests._verified_checkpoint_fixtures import registered_checkpoint
 
     ckpt = registered_checkpoint(tmp_path, experiment_id="expR")
@@ -64,7 +64,7 @@ def test_the_producer_of_a_foreign_checkpoint_names_no_run(
     names, registered in explicit mode, loads with a foreign origin.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.model_registry import load_registered_checkpoint
     from tests._verified_checkpoint_fixtures import foreign_checkpoint
 
     producer = load_registered_checkpoint(
@@ -84,7 +84,7 @@ def test_a_payloads_own_experiment_id_names_no_producer(
     run, its digest still named.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.model_registry import load_registered_checkpoint
     from tests._verified_checkpoint_fixtures import (
         register_checkpoint,
         secondary_checkpoint,
@@ -108,9 +108,9 @@ def test_draw_splits_selection_embeds_digests_and_seed(
     data_dir: WrittenDataset, tmp_path: Path
 ) -> None:
     # A draw's floor is four foreground groups; the fixture's three (img_001..003) need one more.
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp.pipelines.data.selection import read_selection
-    from tcip_mcp.tools.data_tools import draw_splits
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.pipelines.data.selection import read_selection
+    from traitform_mcp.tools.data_tools import draw_splits
     from tests._producer_fixtures import label_image, write_image
     from tests._training_values import drawn_split
 
@@ -157,9 +157,9 @@ def test_a_delivery_event_names_its_producer_and_write_time_and_its_rows_repeat_
     carries the delivery columns and no producer column.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.buckets import read_bucket
-    from tcip_mcp.delivery import DELIVERY_COLUMNS, read_delivery_events
-    from tcip_mcp.pipelines.postprocessing.export import (
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.delivery import DELIVERY_COLUMNS, read_delivery_events
+    from traitform_mcp.pipelines.postprocessing.export import (
         deliver_per_image_counts_csv,
     )
     from tests import _trait_fixtures as fx, csv_rows
@@ -207,8 +207,8 @@ def test_a_delivery_event_names_its_producer_and_write_time_and_its_rows_repeat_
 def test_the_phenology_schema_carries_the_delivery_columns_and_no_producer_column() -> (
     None
 ):
-    from tcip_mcp.delivery import DELIVERY_COLUMNS
-    from tcip_mcp.pipelines.postprocessing.phenology import (
+    from traitform_mcp.delivery import DELIVERY_COLUMNS
+    from traitform_mcp.pipelines.postprocessing.phenology import (
         phenology_csv_columns,
     )
     from tests._trait_fixtures import BUD_OPENING

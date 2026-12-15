@@ -15,18 +15,18 @@ from typing import TYPE_CHECKING, Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, StrictInt
 
-import tcip_store
-from tcip_annotation.flags import FlagRequest, ProposalTarget
-from tcip_annotation.text import Crop, DatasetId
-from tcip_annotation.verdicts import VerdictAction
-from tcip_mcp.workspace import PathSegment
-from tcip_store import Key
+import traitform_store
+from traitform_annotation.flags import FlagRequest, ProposalTarget
+from traitform_annotation.text import Crop, DatasetId
+from traitform_annotation.verdicts import VerdictAction
+from traitform_mcp.workspace import PathSegment
+from traitform_store import Key
 
 if TYPE_CHECKING:
-    from tcip_annotation.json_io import LabelDocument
-    from tcip_annotation.state import Annotation
-    from tcip_mcp.buckets import Bucket
-    from tcip_mcp.subject_registry import SubjectRegistry
+    from traitform_annotation.json_io import LabelDocument
+    from traitform_annotation.state import Annotation
+    from traitform_mcp.buckets import Bucket
+    from traitform_mcp.subject_registry import SubjectRegistry
 
 #: Geometry kinds a task authors, kept as a selector, not a label-path segment.
 TASKS = ("detect", "segment")
@@ -75,11 +75,11 @@ def bucket_key(dataset_root: str | Path, bucket: str) -> Key:
 def is_bucket_name(name: str) -> bool:
     """Return whether ``name`` is legal as a capture bucket directory name under ``images/``.
 
-    It is legal as a :data:`~tcip_mcp.workspace.PathSegment` that does not start with a dot, so a
+    It is legal as a :data:`~traitform_mcp.workspace.PathSegment` that does not start with a dot, so a
     hidden directory (an editor's swap file, platform cruft) is never mistaken for one.
     """
-    from tcip_mcp.workspace import path_segment
-    from tcip_store import ReadRefusedError
+    from traitform_mcp.workspace import path_segment
+    from traitform_store import ReadRefusedError
 
     try:
         path_segment(name)
@@ -100,11 +100,11 @@ def image_tree_root(images_root: str | Path) -> Path | None:
 def carries_root_state(directory: str | Path) -> bool:
     """Return whether ``directory`` carries dataset or project state of its own.
 
-    That is its own ``.tcip/`` store, a subject registry (:func:`subjects_path`) or an identity
+    That is its own ``.traitform/`` store, a subject registry (:func:`subjects_path`) or an identity
     record (:func:`dataset_identity_path`).
     """
     path = Path(directory)
-    return (path / ".tcip").is_dir() or any(
+    return (path / ".traitform").is_dir() or any(
         f(path).is_file() for f in (subjects_path, dataset_identity_path)
     )
 
@@ -188,9 +188,9 @@ def dataset_root_of(directory: str | Path) -> Path | None:
 def image_dir(dataset_root: str | Path, capture: str) -> Path:
     """Return ``<dataset_root>/images/<capture>/``, where a capture's image bytes live.
 
-    Refuses a capture that is no :data:`~tcip_mcp.workspace.PathSegment`.
+    Refuses a capture that is no :data:`~traitform_mcp.workspace.PathSegment`.
     """
-    from tcip_mcp.workspace import path_segment
+    from traitform_mcp.workspace import path_segment
 
     return image_root(dataset_root) / path_segment(capture)
 
@@ -276,9 +276,9 @@ def decode_dataset_identity_document(
     """Decode a dataset identity document's bytes as its :class:`DatasetRecord`.
 
     Bytes that do not decode, or decode to no :class:`DatasetRecord`, raise
-    ``tcip_store.ReadRefusedError`` naming the document.
+    ``traitform_store.ReadRefusedError`` naming the document.
     """
-    return tcip_store.validated(
+    return traitform_store.validated(
         DatasetRecord,
         data,
         f"the dataset identity at {dataset_identity_path(dataset_root)}",
@@ -291,7 +291,7 @@ def read_dataset_identity(dataset_root: str | Path) -> DatasetRecord | None:
     The record is decoded through :func:`decode_dataset_identity_document`; ``None`` is a dataset
     never registered. A record that does not decode raises ``ValueError``.
     """
-    stored = tcip_store.read_blob_versioned(
+    stored = traitform_store.read_blob_versioned(
         dataset_identity_path(dataset_root), default=None
     )
     if stored.value is None:
@@ -325,7 +325,7 @@ def one_root(roots: Iterable[Path], what: str) -> Path:
 
     None, or more than one, refuses (:class:`NoOneRootError`) naming ``what`` and the roots.
     """
-    found = {tcip_store.canonical_path(root): root for root in roots}
+    found = {traitform_store.canonical_path(root): root for root in roots}
     if len(found) != 1:
         raise NoOneRootError(
             f"{what} lie under {sorted(found) or 'no'} dataset root(s), and they "
@@ -390,7 +390,7 @@ class Gestures:
     the save writes (``confirm``); each subject of ``complete`` marked complete over ``rect``
     (pixel ``[x, y, w, h]``, the whole image when ``None``) or, mapped to ``False``, its marks
     withdrawn; whether proposals were hidden while the person annotated; each flag it raises
-    (:class:`~tcip_annotation.flags.FlagRequest`); and each open flag it resolves, by id, with
+    (:class:`~traitform_annotation.flags.FlagRequest`); and each open flag it resolves, by id, with
     the reply given.
     """
 
@@ -420,8 +420,8 @@ def image_proposals(bucket: str, key: Key) -> tuple[Bucket, list]:
     The bucket is the one under the root of the label document ``key``; the proposals are in
     document order, empty for an image the bucket holds no document of.
     """
-    from tcip_annotation.json_io import read_predictions
-    from tcip_mcp.buckets import read_bucket
+    from traitform_annotation.json_io import read_predictions
+    from traitform_mcp.buckets import read_bucket
 
     found = read_bucket(key.root, bucket)
     document = found.document_key(key.parts[-1])
@@ -435,7 +435,7 @@ def verdict_key_of(key: Key, bucket: str) -> Key:
 
     ``key`` is the image's label document key.
     """
-    from tcip_annotation.verdicts import verdict_key
+    from traitform_annotation.verdicts import verdict_key
 
     return verdict_key(key.root, bucket, key.parts[-1])
 
@@ -449,16 +449,16 @@ def proposal_pairs(
     """Return which annotation each of ``bucket``'s proposals pairs with, by index.
 
     The mapping is proposal index to annotation index, by
-    :func:`~tcip_annotation.matching.pair_proposals` under the localization criterion the
+    :func:`~traitform_annotation.matching.pair_proposals` under the localization criterion the
     assessment ``bucket`` was published under measured its count by; a bucket published under
     none, or under one that measured no count, pairs under the platform's comparability
     convention (``schemas.COMPARABILITY_IOU``). Refuses (``ValueError``) a bucket's assessment
     with no ``project`` to read it from.
     """
-    from tcip_annotation.matching import pair_proposals
-    from tcip_mcp.assessment import read_assessment
-    from tcip_mcp.pipelines.schemas import COMPARABILITY_IOU
-    from tcip_mcp.pipelines.training.evaluation import comparability_criterion
+    from traitform_annotation.matching import pair_proposals
+    from traitform_mcp.assessment import read_assessment
+    from traitform_mcp.pipelines.schemas import COMPARABILITY_IOU
+    from traitform_mcp.pipelines.training.evaluation import comparability_criterion
 
     criterion = None
     if bucket.assessment_id is not None:
@@ -495,9 +495,9 @@ def save_label_document(
     height: int,
     author: str,
     actor: str | None,
-    expect: tcip_store.Version | None = None,
+    expect: traitform_store.Version | None = None,
     gestures: Gestures = Gestures(),
-) -> tuple[tcip_store.Version, LabelDocument, dict[int, int]]:
+) -> tuple[traitform_store.Version, LabelDocument, dict[int, int]]:
     """Write a label document, the verdicts its gestures decide and one audit line, in one commit.
 
     The document is the one ``key`` names (:func:`label_key_of` an image); the verdicts are the
@@ -507,7 +507,7 @@ def save_label_document(
     proposal, the index in that document of the annotation it resolved to.
 
     The document holds every annotation parsed from ``payloads``, provenance stamped
-    (:func:`~tcip_annotation.json_io.stamped`): a record unchanged since it was stored keeps its
+    (:func:`~traitform_annotation.json_io.stamped`): a record unchanged since it was stored keeps its
     own, any other is ``author``'s at the save's time. Each annotation ``gestures`` confirms
     (:attr:`Gestures.confirm`) is signed off by ``author`` at the save's time
     (:func:`signed_off`). Each accepted proposal of ``gestures`` pairing no annotation
@@ -519,7 +519,7 @@ def save_label_document(
     the image's verdict shard under that bucket. The image's flags record gains each flag
     ``gestures`` raises, by ``author``, and marks each it resolves; an open flag on an annotation
     the save removes is resolved as removed by ``author``
-    (:func:`~tcip_annotation.flags.resolved_by_removal`), so a save whose ``author`` names no
+    (:func:`~traitform_annotation.flags.resolved_by_removal`), so a save whose ``author`` names no
     person (a tool's) cannot remove a flagged annotation.
 
     Raises with nothing written: ``ValueError`` for a payload that does not parse, a confirmed
@@ -530,14 +530,14 @@ def save_label_document(
     that does not decode; ``VersionConflictError`` when ``expect`` is not the version the commit
     reads.
     """
-    from tcip_annotation.flags import (
+    from traitform_annotation.flags import (
         flag_key,
         flags_record,
         raised,
         read_flags,
         resolved_by_removal,
     )
-    from tcip_annotation.json_io import (
+    from traitform_annotation.json_io import (
         CompletionMark,
         annotation_from_payload,
         document_at,
@@ -546,8 +546,8 @@ def save_label_document(
         stamped,
         subject_digest,
     )
-    from tcip_annotation.verdicts import Verdict, record_verdicts
-    from tcip_mcp.audit import audit_line, audit_log_key, now
+    from traitform_annotation.verdicts import Verdict, record_verdicts
+    from traitform_mcp.audit import audit_line, audit_log_key, now
 
     audit = audit_log_key(key.root)
     capture, stem = key.parts
@@ -577,13 +577,13 @@ def save_label_document(
                     f"one at index {target.index} to flag"
                 )
     flags_key = flag_key(key)
-    with tcip_store.transaction(
+    with traitform_store.transaction(
         key, audit, flags_key, *([] if decided is None else [verdict])
     ) as txn:
         read = txn.read_versioned(key, default=None)
         stored = document_at(key, read)
         if expect is not None and expect != read.version:
-            raise tcip_store.VersionConflictError(key, expect, read.version)
+            raise traitform_store.VersionConflictError(key, expect, read.version)
         annotations = stamped(
             contents, stored.annotations, author=author, now=stamp
         )
@@ -740,26 +740,26 @@ def admitted(
     its stem whatever the name's extension; two file names naming one image are refused. A
     claim's stated frame (:class:`ImageFrame`), or its document's, must be the frame its image
     decodes to (``SourceHeader.display_frame``); a document must read
-    (:func:`~tcip_annotation.json_io.label_document`) and its flags record must read
-    (:func:`~tcip_annotation.flags.flags_of`). Every subject a document's annotations and live
+    (:func:`~traitform_annotation.json_io.label_document`) and its flags record must read
+    (:func:`~traitform_annotation.flags.flags_of`). Every subject a document's annotations and live
     completion marks name must be declared by the dataset's registry as ``registry`` declares it,
     each such fault naming the subject once with the images that name it. Each fault names what
     to do instead; an image named no image is given no key.
     """
-    from tcip_annotation.flags import flags_of
-    from tcip_annotation.json_io import (
+    from traitform_annotation.flags import flags_of
+    from traitform_annotation.json_io import (
         UnreadableLabelDocumentError,
         label_document,
     )
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_mcp.pipelines.image_utils import (
         BandGroupRef,
         list_logical_images,
         refuse_incomplete_band_group,
         stem_of,
     )
-    from tcip_mcp.pipelines.raster_source import SourceHeader
-    from tcip_mcp.subject_registry import registry_for_dataset_root
-    from tcip_store import ReadRefusedError
+    from traitform_mcp.pipelines.raster_source import SourceHeader
+    from traitform_mcp.subject_registry import registry_for_dataset_root
+    from traitform_store import ReadRefusedError
 
     keys: dict[Key, ImageClaim] = {}
     claimed: dict[Key, str] = {}
@@ -853,8 +853,8 @@ def write_label_records(
     the bytes the labels were read from; a write of no image commits nothing and leaves no line.
     Returns the line's arguments.
     """
-    from tcip_annotation.flags import flag_key
-    from tcip_mcp.audit import audit_line, audit_log_key
+    from traitform_annotation.flags import flag_key
+    from traitform_mcp.audit import audit_line, audit_log_key
 
     keys, found = admitted(dataset_root, labels, registry)
     found = [*faults, *found]
@@ -870,13 +870,13 @@ def write_label_records(
         written.setdefault(capture, []).append(stem)
     arguments = {"source": source, **facts, "written": written}
     audit = audit_log_key(dataset_root)
-    with tcip_store.transaction(audit, *writes) as txn:
+    with traitform_store.transaction(audit, *writes) as txn:
         present = sorted(
             {
                 "/".join(key.parts)
                 for key in writes
                 if txn.read_versioned(key, default=None).version
-                != tcip_store.Version.ABSENT
+                != traitform_store.Version.ABSENT
             }
         )
         if present:
@@ -912,7 +912,7 @@ def list_subjects(dataset_root: str | Path) -> list[str]:
     ``[]`` when there is no registry. A registry that is present but unreadable raises rather than
     reading as no subjects.
     """
-    from tcip_mcp import subject_registry
+    from traitform_mcp import subject_registry
 
     if not subjects_path(dataset_root).is_file():
         return []
@@ -923,7 +923,7 @@ def list_subjects(dataset_root: str | Path) -> list[str]:
 
 def capture_label_keys(dataset_root: str | Path, capture: str) -> list[Key]:
     """Return the label-document keys of ``capture`` under ``dataset_root``, in stem order."""
-    return tcip_store.keys(LABEL_DOCUMENTS, str(dataset_root), (capture,))
+    return traitform_store.keys(LABEL_DOCUMENTS, str(dataset_root), (capture,))
 
 
 def capture_subjects(
@@ -933,7 +933,7 @@ def capture_subjects(
 
     Beside them, the stem of every one of those documents that will not read.
     """
-    from tcip_annotation.json_io import (
+    from traitform_annotation.json_io import (
         UnreadableLabelDocumentError,
         read_label_document,
     )

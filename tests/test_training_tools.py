@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from tests._chain_fixtures import (
     BESPOKE_CLASSIFIER,
     BESPOKE_DETECTION,
@@ -44,16 +44,16 @@ if TYPE_CHECKING:
 
     from torch.utils.data import DataLoader
 
-    from tcip_mcp.experiments import SweepOutcome
-    from tcip_mcp.pipelines.data.label_queries import Admission
-    from tcip_mcp.pipelines.data.selection import ClassScope
-    from tcip_mcp.pipelines.data.split_construction import (
+    from traitform_mcp.experiments import SweepOutcome
+    from traitform_mcp.pipelines.data.label_queries import Admission
+    from traitform_mcp.pipelines.data.selection import ClassScope
+    from traitform_mcp.pipelines.data.split_construction import (
         Partition,
         ResolvedRun,
     )
-    from tcip_mcp.pipelines.model_build import SourceLayout, StagedSources
-    from tcip_mcp.pipelines.schemas import DataSpec, TrainConfigSchema
-    from tcip_mcp.pipelines.training.run_registry import TrainRun
+    from traitform_mcp.pipelines.model_build import SourceLayout, StagedSources
+    from traitform_mcp.pipelines.schemas import DataSpec, TrainConfigSchema
+    from traitform_mcp.pipelines.training.run_registry import TrainRun
     from tests.bespoke_models import BespokeDetection
 
     class _DetectionBuilderKeywords(TypedDict, total=False):
@@ -94,7 +94,7 @@ def _bud_image(image: Path, *, labeled: bool = True) -> None:
 
     Unless ``labeled`` is false, it also writes the label document holding that ``bud`` box.
     """
-    from tcip_annotation.state import Annotation, BBox
+    from traitform_annotation.state import Annotation, BBox
     from tests._producer_fixtures import BRIGHT, label_image, painted_frame
 
     image.parent.mkdir(parents=True, exist_ok=True)
@@ -125,7 +125,7 @@ def test_preflight_config_accepts_trainer_canonical_stages(
     tmp_path: Path,
 ) -> None:
     pytest.importorskip("torch")
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     cfg = training_config(
         tmp_path,
@@ -157,7 +157,7 @@ def test_preflight_config_refuses_a_nested_training_section_by_name(
     tmp_path: Path,
 ) -> None:
     """A preflight refuses a nested ``training`` section by name and admits its keys flat."""
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     flat = training_config(tmp_path, BUILT_DETECTOR, _labeled(tmp_path))
     placed = ("model_source", "data")
@@ -182,7 +182,7 @@ def test_a_smoke_preflight_validates_its_config_once(
     A smoke preflight that admits a config records one validation, of ``TrainConfigSchema``.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
     from tests.tiny_trainer_fixtures import (
         TWO_RATE_REGRESSOR,
         count_validations,
@@ -217,7 +217,7 @@ def test_a_smoke_preflight_validates_its_config_once(
 def test_preflight_config_types_a_non_dict_data_section_instead_of_raising(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     r = preflight_config(tmp_path, {"data": "x"})
     assert r["valid"] is False
@@ -277,8 +277,8 @@ def test_preflight_config_overfit_restores_rng_state(
     import numpy as np
     import torch
 
-    from tcip_mcp.pipelines import model_contract
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.pipelines import model_contract
+    from traitform_mcp.tools.training_tools import preflight_config
 
     # RNG-stream identity holds after any positive step count; four steps exercise the same
     # reseed-run-restore path as the default twenty for a fraction of the wall time.
@@ -319,7 +319,7 @@ def test_preflight_config_overfit_on_all_frozen_model_reports_without_raising(
     trains no parameter in its issue, the one spelling of the failed check.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     cfg = _detection_smoke_cfg(
         f"{Path(__file__).stem}:_frozen_detection_builder", tmp_path
@@ -337,7 +337,7 @@ def test_preflight_config_refuses_a_per_stage_lr_by_name(
     tmp_path: Path,
 ) -> None:
     pytest.importorskip("torch")
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     cfg = training_config(
         tmp_path,
@@ -362,7 +362,7 @@ def test_preflight_config_warns_when_most_candidates_wont_train(
     3/4 will not train, counting them by reason.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     imgs = image_dir(tmp_path, UNDATED_BUCKET)
     # 1 annotated, 3 unannotated (no label document at all) -> 75% of candidates won't train.
@@ -393,7 +393,7 @@ def test_preflight_config_no_coverage_warning_when_everything_trains(
     tmp_path: Path,
 ) -> None:
     pytest.importorskip("torch")
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     imgs = image_dir(tmp_path, UNDATED_BUCKET)
     _bud_image(imgs / "ann.jpg")
@@ -423,10 +423,10 @@ def test_preflight_config_blocks_rather_than_swallows_an_unreadable_label(
     Its issues carry the refusal the admission raises naming the document.
     """
     pytest.importorskip("torch")
-    from tcip_annotation import json_io
-    from tcip_mcp.pipelines.data.split_construction import auto_train_val
-    from tcip_mcp.pipelines.schemas import DataSpec
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_annotation import json_io
+    from traitform_mcp.pipelines.data.split_construction import auto_train_val
+    from traitform_mcp.pipelines.schemas import DataSpec
+    from traitform_mcp.tools.training_tools import preflight_config
     from tests._producer_fixtures import staged_layout
     from tests._record_damage_fixtures import UNDECODABLE
 
@@ -464,8 +464,8 @@ def test_preflight_admits_the_run_once(tmp_path: Path) -> None:
     A valid preflight of a single tiled source with reserved shares calls the admission once.
     """
     pytest.importorskip("torch")
-    import tcip_mcp.pipelines.data.label_queries as label_queries
-    from tcip_mcp.tools.training_tools import preflight_config
+    import traitform_mcp.pipelines.data.label_queries as label_queries
+    from traitform_mcp.tools.training_tools import preflight_config
 
     images_dir, _stem = big_single_source(tmp_path / "ds", 4000, 3000)
     cfg = training_config(
@@ -524,8 +524,8 @@ def test_preflight_config_blocks_a_document_only_the_admission_reader_refuses(
     invalid, and its issues carry the admission's refusal.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.tools.training_tools import preflight_config
-    from tcip_store import encode_record
+    from traitform_mcp.tools.training_tools import preflight_config
+    from traitform_store import encode_record
 
     imgs = image_dir(tmp_path, UNDATED_BUCKET)
     _bud_image(imgs / "ann.jpg")
@@ -550,7 +550,7 @@ def test_preflight_config_training_source_shape_and_importability(
     tmp_path: Path,
 ) -> None:
     pytest.importorskip("torch")
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     base_cfg = training_config(tmp_path, BUILT_DETECTOR, _labeled(tmp_path))
 
@@ -587,7 +587,7 @@ def test_preflight_config_rejects_incoherent_selection_metric(
     tmp_path: Path,
 ) -> None:
     pytest.importorskip("torch")
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     base_cfg = training_config(tmp_path, BUILT_DETECTOR, _labeled(tmp_path))
 
@@ -620,7 +620,7 @@ def test_preflight_config_names_a_non_mapping_evaluation_block_as_an_issue(
 ) -> None:
     """A non-mapping ``evaluation`` block is a named preflight issue."""
     pytest.importorskip("torch")
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     imgs = image_dir(tmp_path, UNDATED_BUCKET)
     imgs.mkdir(parents=True)
@@ -649,7 +649,7 @@ def test_preflight_calibration_ratio_wrong_task_flags_issue(
 
     The issue names calibration_ratio and the reserved strips it needs.
     """
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
     from tests.tiny_trainer_fixtures import write_regression_dataset
 
     images_dir, csv_path = write_regression_dataset(
@@ -680,7 +680,7 @@ def test_preflight_calibration_ratio_multi_member_flags_issue(
 
     The issue names calibration_ratio and the reserved strips it needs.
     """
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     for stem in ("a", "b"):
@@ -709,7 +709,7 @@ def test_preflight_reserved_regions_infeasible_layout_refuses_under_smoke(
     tmp_path: Path,
 ) -> None:
     pytest.importorskip("torch")
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     images_dir, _stem = big_single_source(tmp_path / "ds", 4000, 3000)
     cfg = training_config(
@@ -745,7 +745,7 @@ def test_preflight_reserved_regions_report_an_unreadable_label_by_name(
     An issue names the document and its decode failure.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
     from tests._record_damage_fixtures import UNDECODABLE
 
     images_dir, _stem = big_single_source(tmp_path / "ds", 4000, 3000)
@@ -779,7 +779,7 @@ def test_preflight_reserved_regions_admit_a_feasible_layout(
     The preflight runs under smoke=True.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     images_dir, _stem = big_single_source(tmp_path / "ds", 4000, 3000)
     cfg = training_config(
@@ -816,8 +816,8 @@ def _built_groups(config: dict) -> list[tuple[float, float]]:
     head rates.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.pipelines.schemas import train_config
-    from tcip_mcp.pipelines.training.optimizer_factory import build_optimizer
+    from traitform_mcp.pipelines.schemas import train_config
+    from traitform_mcp.pipelines.training.optimizer_factory import build_optimizer
     from tests.tiny_trainer_fixtures import build_two_rate_regressor
 
     regime = train_config(config).trainer_reads().regime
@@ -853,8 +853,8 @@ def test_the_launch_door_refuses_what_a_trainer_reads_unstated_and_the_schema_ad
     config; a config naming its own loop and no ``stages`` is admitted by the door. A
     classifier's trainer reads no confidence threshold.
     """
-    from tcip_mcp.pipelines.schemas import train_config
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.pipelines.schemas import train_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     loop = (
         {} if training_source is None else {"training_source": training_source}
@@ -888,7 +888,7 @@ def test_the_launch_door_refuses_what_a_trainer_reads_unstated_and_the_schema_ad
 
 def _applied(base: dict, params: dict) -> dict:
     """Apply ``params`` to ``base`` through ``training_tools._apply_hpo_params``."""
-    from tcip_mcp.tools.training_tools import _apply_hpo_params
+    from traitform_mcp.tools.training_tools import _apply_hpo_params
 
     return _apply_hpo_params(base, params)
 
@@ -992,7 +992,7 @@ def test_preflight_points_covers_every_categorical_choice_and_both_numeric_bound
     Every categorical choice and both numeric bounds (low and high) are held by some point, no
     point is listed twice, and a choice repeated in the space yields one point.
     """
-    from tcip_mcp.tools.training_tools import _preflight_points
+    from traitform_mcp.tools.training_tools import _preflight_points
 
     space = {
         "model_source.builder": {
@@ -1031,8 +1031,8 @@ def test_a_trials_combined_point_is_admitted_as_the_launch_door_admits_it(
     A trial whose combined point is a default-trainer config with no ``stages`` ends failed
     naming why, with nothing resolved; a combination the door admits opens its trial resolved.
     """
-    from tcip_mcp.experiments import observe, read_run
-    from tcip_mcp.tools.training_tools import open_trial
+    from traitform_mcp.experiments import observe, read_run
+    from traitform_mcp.tools.training_tools import open_trial
     from tests._verified_checkpoint_fixtures import opened_sweep
 
     base = training_config(tmp_path, BUILT_DETECTOR, _labeled(tmp_path))
@@ -1120,7 +1120,7 @@ def _classifier_base(project: Path, **overrides: object) -> dict:
 
 def _the_sweep(project: Path) -> Path:
     """Return the one sweep directory of ``project``."""
-    from tcip_mcp import experiments
+    from traitform_mcp import experiments
 
     (sweep,) = experiments.sweep_dirs(project)
     return sweep
@@ -1128,7 +1128,7 @@ def _the_sweep(project: Path) -> Path:
 
 def _sweep_of(project: Path, base: dict) -> Path:
     """Return the one sweep of ``project``, opened over ``base`` by the sweep door when none is."""
-    from tcip_mcp import experiments
+    from traitform_mcp import experiments
     from tests._verified_checkpoint_fixtures import opened_sweep
 
     return (
@@ -1150,7 +1150,7 @@ def _trial(
     The trial runs under :func:`_sweep_of` ``project`` over ``base``. Returns the trial's run
     directory.
     """
-    from tcip_mcp.tools.training_tools import _run_hpo_trial
+    from traitform_mcp.tools.training_tools import _run_hpo_trial
 
     sweep = _sweep_of(project, base)
     _run_hpo_trial(point, report, sweep, name)
@@ -1169,8 +1169,8 @@ def _complete(run: TrainRun) -> TrainRun:
     """
     import torch
 
-    from tcip_mcp.pipelines.model_build import STATE_DICT_KEY
-    from tcip_mcp.pipelines.training.envelope import TrainContext
+    from traitform_mcp.pipelines.model_build import STATE_DICT_KEY
+    from traitform_mcp.pipelines.training.envelope import TrainContext
 
     TrainContext(run=run, train_loader=None).save_checkpoint(
         {STATE_DICT_KEY: {"weight": torch.zeros(1)}}, "model_final"
@@ -1181,7 +1181,7 @@ def _complete(run: TrainRun) -> TrainRun:
 
 def _sweep_outcome(project: Path) -> SweepOutcome:
     """Return the outcome of :func:`_trial`'s sweep as the project's listing reads it."""
-    from tcip_mcp.experiments import training_listing
+    from traitform_mcp.experiments import training_listing
 
     (sweep,) = training_listing(project).sweeps
     return sweep.outcome
@@ -1212,9 +1212,9 @@ def _patch_hpo_trial_machinery(
     ``captured`` when one is given; ``recorded_datasets`` answers the same stand-in, the data
     geometry is empty, and no sampler is built.
     """
-    from tcip_mcp.pipelines.data import samplers, split_construction as sc
-    from tcip_mcp.pipelines.schemas import TrainGeometry
-    from tcip_mcp.pipelines.training import generic_trainer as gt
+    from traitform_mcp.pipelines.data import samplers, split_construction as sc
+    from traitform_mcp.pipelines.schemas import TrainGeometry
+    from traitform_mcp.pipelines.training import generic_trainer as gt
 
     _sweep_of(project, base)
     ds = _FakeDataset()
@@ -1261,7 +1261,7 @@ def _spaces_searched(monkeypatch: pytest.MonkeyPatch) -> list:
 
     The stub returns nothing; the return is the list it records into.
     """
-    from tcip_mcp.pipelines.training import hpo
+    from traitform_mcp.pipelines.training import hpo
 
     seen: list = []
 
@@ -1365,7 +1365,7 @@ def test_run_hpo_trial_that_fails_has_no_result(
     It reports nothing, and the sweep has no best value.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.experiments import observe
+    from traitform_mcp.experiments import observe
 
     def fake_train(
         run: TrainRun,
@@ -1535,7 +1535,7 @@ def test_run_hpo_trial_dotted_seed_axis_reaches_the_trials_own_records(
     resolved, at the nested field auto_train_val reads it from, beside the sampled point itself.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.experiments import TrialPoint, read_run
+    from traitform_mcp.experiments import TrialPoint, read_run
 
     base = _detection_base(tmp_path)
     _patch_hpo_trial_machinery(monkeypatch, _completed_train, base, tmp_path)
@@ -1560,7 +1560,7 @@ def test_run_hpo_trial_producer_fed_data_split_seed_over_the_single_source_spati
     """
     pytest.importorskip("torch")
     pytest.importorskip("torchvision")
-    from tcip_mcp.experiments import read_run
+    from traitform_mcp.experiments import read_run
 
     images_dir, _stem = big_single_source(tmp_path / "ds", 4000, 3000)
     base = training_config(
@@ -1576,8 +1576,8 @@ def test_run_hpo_trial_producer_fed_data_split_seed_over_the_single_source_spati
         },
     )
 
-    from tcip_mcp.pipelines.data import samplers
-    from tcip_mcp.pipelines.training import generic_trainer as gt
+    from traitform_mcp.pipelines.data import samplers
+    from traitform_mcp.pipelines.training import generic_trainer as gt
 
     monkeypatch.setattr(gt, "train", _completed_train)
     monkeypatch.setattr(samplers, "build_sampler", lambda *a, **k: None)
@@ -1597,7 +1597,7 @@ def test_a_trials_launch_record_carries_the_seed_it_trained_under(
 ) -> None:
     """A trial's launch record and its body's received spec both carry the base config's seed."""
     pytest.importorskip("torch")
-    from tcip_mcp.experiments import read_run
+    from traitform_mcp.experiments import read_run
 
     captured: dict = {}
 
@@ -1676,8 +1676,8 @@ def test_get_worst_predictions_reads_canonical_confidence(
     box geometry.
     """
     pytest.importorskip("torch")
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp.tools.vision_tools import get_worst_predictions
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.tools.vision_tools import get_worst_predictions
     from tests._chain_fixtures import detected, detection_pass, published
     from tests._producer_fixtures import label_image, write_image
 
@@ -1723,7 +1723,7 @@ def test_an_ordinary_launch_config_reaches_preflight_admitted_with_no_issue(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """An ordinary launch config reaches preflight admitted, with no issue."""
-    from tcip_mcp.tools import training_tools
+    from traitform_mcp.tools import training_tools
 
     monkeypatch.chdir(tmp_path)
     seen = []
@@ -1764,7 +1764,7 @@ def test_a_space_not_in_the_search_space_shape_is_refused_before_any_trial(
     A list where an axis spec belongs is refused with an error saying param_space is not a
     search space.
     """
-    from tcip_mcp.tools import training_tools
+    from traitform_mcp.tools import training_tools
 
     monkeypatch.chdir(tmp_path)
     seen = _spaces_searched(monkeypatch)
@@ -1791,7 +1791,7 @@ def test_an_ordinary_sweep_payload_still_runs_its_search(
     The sweep passes the sweep door's structural preflight (an importable builder, a real data
     section).
     """
-    from tcip_mcp.tools import training_tools
+    from traitform_mcp.tools import training_tools
 
     monkeypatch.chdir(tmp_path)
     seen = _spaces_searched(monkeypatch)
@@ -1832,8 +1832,8 @@ def test_a_sweep_opens_over_a_base_omitting_what_its_space_sweeps_and_refuses_an
     and a corner whose applied config the schema refuses is named by its path and its point's
     label with nothing opened, whether it is the first corner or a later one.
     """
-    from tcip_mcp import experiments
-    from tcip_mcp.tools import training_tools
+    from traitform_mcp import experiments
+    from traitform_mcp.tools import training_tools
     from tests._verified_checkpoint_fixtures import SWEEP_ARGUMENTS
 
     monkeypatch.chdir(tmp_path)
@@ -1884,8 +1884,8 @@ def _project_answering(project: Path, **answers: bool | float) -> None:
     Its capture invariances are the sample answer (``_web_fixtures.INVARIANCES``) with
     ``answers`` over it, validated by the record's model.
     """
-    from tcip_mcp.project_record import CaptureInvariances
-    from tcip_mcp.tools.project_tools import initialize_project
+    from traitform_mcp.project_record import CaptureInvariances
+    from traitform_mcp.tools.project_tools import initialize_project
 
     stated = INVARIANCES.model_dump() | answers
     result = initialize_project(
@@ -1906,7 +1906,7 @@ def _door_issues(
     The issues are ``preflight_config``'s report, or the issues ``launch_training`` hands its
     preflight, which is stubbed to answer invalid.
     """
-    from tcip_mcp.tools import training_tools
+    from traitform_mcp.tools import training_tools
 
     if door == "preflight_config":
         return training_tools.preflight_config(project, config)["issues"]
@@ -2025,7 +2025,7 @@ def test_the_launch_doors_judge_each_augmentation_by_the_invariance_the_project_
     resize rely on none, and a color jitter whose saturation is zero relies on intensity alone.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.project_record import read_record
+    from traitform_mcp.project_record import read_record
 
     _project_answering(tmp_path, **answers)
     stated = read_record(tmp_path).invariances
@@ -2102,7 +2102,7 @@ def test_preflight_refuses_an_augmentation_value_outside_its_range_naming_the_fi
     sample invariances record.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     _project_answering(tmp_path)
     config = training_config(
@@ -2131,8 +2131,8 @@ def test_a_sweep_refuses_the_point_its_augmentation_axis_samples_against_the_rec
     zero relies on no invariance and a nonzero one on color, so a record stating color false
     refuses the nonzero corner by its label with nothing opened, and one stating it true opens.
     """
-    from tcip_mcp import experiments
-    from tcip_mcp.tools import training_tools
+    from traitform_mcp import experiments
+    from traitform_mcp.tools import training_tools
     from tests._verified_checkpoint_fixtures import SWEEP_ARGUMENTS
 
     monkeypatch.chdir(tmp_path)
@@ -2188,7 +2188,7 @@ def test_preflight_names_a_missing_task_where_the_config_is_validated(
 
     The config stating its task is admitted.
     """
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     data = _labeled(tmp_path)
     config = training_config(
@@ -2221,7 +2221,7 @@ def test_run_hyperparameter_search_admits_an_lr_sweep_beside_a_base_config_selec
 
     The sweep's search is called with the stated space.
     """
-    from tcip_mcp.tools import training_tools
+    from traitform_mcp.tools import training_tools
 
     monkeypatch.chdir(tmp_path)
     seen = _spaces_searched(monkeypatch)
@@ -2253,7 +2253,7 @@ def test_hpo_admits_a_categorical_evaluation_axis_naming_the_same_metric_at_ever
 
     The sweep's search is called with that space.
     """
-    from tcip_mcp.tools import training_tools
+    from traitform_mcp.tools import training_tools
 
     monkeypatch.chdir(tmp_path)
     seen = _spaces_searched(monkeypatch)
@@ -2311,8 +2311,8 @@ def test_a_sweep_whose_space_samples_another_selection_metric_is_refused_naming_
     A space axis sampling another metric, whether the whole evaluation block or the metric
     itself, refuses naming the base config's metric, and no sweep directory is opened.
     """
-    from tcip_mcp.experiments import sweep_dirs
-    from tcip_mcp.tools import training_tools
+    from traitform_mcp.experiments import sweep_dirs
+    from traitform_mcp.tools import training_tools
 
     base_config = {
         **real_hpo_base_config,
@@ -2339,8 +2339,8 @@ def test_dataset_identity_tolerates_a_genuinely_unregistered_dataset(
     tmp_path: Path,
 ) -> None:
     """A dataset with no identity document reads as no dataset id, not a refusal."""
-    from tcip_mcp.pipelines.data.split_construction import dataset_identity
-    from tcip_mcp.pipelines.schemas import DataSpec
+    from traitform_mcp.pipelines.data.split_construction import dataset_identity
+    from traitform_mcp.pipelines.schemas import DataSpec
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     images_dir.mkdir(parents=True)
@@ -2364,7 +2364,7 @@ def test_cancel_end_to_end_through_the_real_trainer_ends_canceled_with_records_a
     pytest.importorskip("torch")
     import math
 
-    from tcip_mcp.experiments import (
+    from traitform_mcp.experiments import (
         TrialPoint,
         observe,
         read_run,

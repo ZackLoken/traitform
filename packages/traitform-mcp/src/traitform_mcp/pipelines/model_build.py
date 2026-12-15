@@ -41,8 +41,8 @@ from typing import (
     overload,
 )
 
-from tcip_annotation.state import Attribute
-from tcip_store import canonical_path
+from traitform_annotation.state import Attribute
+from traitform_store import canonical_path
 
 if TYPE_CHECKING:
     import inspect
@@ -50,8 +50,8 @@ if TYPE_CHECKING:
 
     import torch
 
-    from tcip_mcp.pipelines.data.selection import ClassScope
-    from tcip_mcp.pipelines.schemas import (
+    from traitform_mcp.pipelines.data.selection import ClassScope
+    from traitform_mcp.pipelines.schemas import (
         ModelDims,
         ModelSourceSchema,
         TrainConfigSchema,
@@ -299,7 +299,7 @@ def staged_sources(spec: TrainConfigSchema, project: Path) -> StagedSources:
     import tempfile
 
     record, copies = snapshot_model_source(spec, project)
-    held = tempfile.TemporaryDirectory(prefix="tcip-source-")
+    held = tempfile.TemporaryDirectory(prefix="traitform-source-")
     lay_out(Path(held.name), copies)
     return StagedSources(
         record,
@@ -346,7 +346,7 @@ def owning_run_layout(
     or a snapshot and files no run of ``project`` took, naming how a checkpoint comes to have a
     run.
     """
-    from tcip_mcp.experiments import read_run, run_dirs
+    from traitform_mcp.experiments import read_run, run_dirs
 
     declared = {
         Path(file)
@@ -371,7 +371,7 @@ def owning_run_layout(
 
 _LAYOUT_ROOTS: set[str] = set()
 """Every layout root this process's imports put on ``sys.path``, in its one spelling
-(``tcip_store.canonical_path``)."""
+(``traitform_store.canonical_path``)."""
 
 
 def import_source_builder(
@@ -384,7 +384,7 @@ def import_source_builder(
     layout places and every submodule under one is evicted from ``sys.modules``; then the
     layout's root becomes the first ``sys.path`` entry, every entry naming another layout root
     leaves it, and the builder's module is imported by name once. Paths compare in their one
-    spelling (``tcip_store.canonical_path``). A module the import reaches is the layout's file,
+    spelling (``traitform_store.canonical_path``). A module the import reaches is the layout's file,
     or one found past every layout root; an object already built from another layout keeps the
     modules it bound.
     """
@@ -454,18 +454,18 @@ def model_dims(scope: ClassScope, sizes: Mapping[str, int]) -> ModelDims:
     """Return the dimensions a run's model is built at (``schemas.ModelDims``).
 
     ``in_chans`` is the band count the run's sources are read at, ``sizes["num_channels"]``
-    (:func:`~tcip_mcp.pipelines.data.datasets.resolve_sizes`). For a run over label documents
+    (:func:`~traitform_mcp.pipelines.data.datasets.resolve_sizes`). For a run over label documents
     (``scope`` naming a subject), ``num_classes`` is 1 and ``attributes``, present when the scope
-    declares any, is its tuple of :class:`~tcip_annotation.state.Attribute` records; a
+    declares any, is its tuple of :class:`~traitform_annotation.state.Attribute` records; a
     ``sizes`` stating a count beside it refuses by name.
     Otherwise the ``num_classes`` or ``num_ranks`` ``sizes`` carries, and none for a run whose
     ground truth carries no count.
     Refuses by name a ``sizes`` recording no band count, and a document scope the admission did
     not read attributes for
-    (:meth:`~tcip_mcp.pipelines.data.selection.ClassScope.document_attributes`).
+    (:meth:`~traitform_mcp.pipelines.data.selection.ClassScope.document_attributes`).
     """
-    from tcip_mcp.pipelines.data.datasets import GROUND_TRUTH_COUNTS
-    from tcip_mcp.pipelines.schemas import ModelDims
+    from traitform_mcp.pipelines.data.datasets import GROUND_TRUTH_COUNTS
+    from traitform_mcp.pipelines.schemas import ModelDims
 
     if sizes.get("num_channels") is None:
         raise ValueError(
@@ -501,7 +501,7 @@ def recorded_model_dims(spec: TrainConfigSchema) -> ModelDims:
     That is its ``scope`` and its sizes. Refuses by name a run of a built-in loader's task that
     records no count its ground truth derives (``num_ranks`` for an ordinal run).
     """
-    from tcip_mcp.pipelines.data.datasets import builtin_loader, stated_sizes
+    from traitform_mcp.pipelines.data.datasets import builtin_loader, stated_sizes
 
     data, task = spec.data, spec.model_source.task
     dims = model_dims(data.recorded_scope, stated_sizes(data))
@@ -587,7 +587,7 @@ def resolve_contract_dims(
     of the frame it trains on (``schemas.run_frame``). A run that resolved none carries no
     ``img_size``.
     """
-    from tcip_mcp.pipelines.schemas import run_frame
+    from traitform_mcp.pipelines.schemas import run_frame
 
     resolved = ContractDims(in_chans=dims["in_chans"])
     frame = run_frame(
@@ -608,8 +608,8 @@ def resolve_contract_dims(
 _GIT_COMMIT: str | None = ""
 
 
-def _tcip_git_commit() -> str | None:
-    """Return the cached short git commit of the tcip-mcp checkout, ``None`` if unavailable."""
+def _traitform_git_commit() -> str | None:
+    """Return the cached short git commit of the traitform-mcp checkout, ``None`` if unavailable."""
     global _GIT_COMMIT
     if _GIT_COMMIT != "":
         return _GIT_COMMIT
@@ -640,7 +640,7 @@ class Environment(TypedDict):
     """
 
     python: str
-    tcip_git_commit: str | None
+    traitform_git_commit: str | None
     torch: str | None
     torchvision: str | None
     timm: str | None
@@ -669,7 +669,7 @@ def capture_env() -> Environment:
         cuda = None
     return Environment(
         python=sys.version.split()[0],
-        tcip_git_commit=_tcip_git_commit(),
+        traitform_git_commit=_traitform_git_commit(),
         torch=_version("torch"),
         torchvision=_version("torchvision"),
         timm=_version("timm"),
@@ -802,7 +802,7 @@ def snapshot_model_source(
     """
     import hashlib
 
-    from tcip_mcp.registry_paths import stored_path
+    from traitform_mcp.registry_paths import stored_path
 
     entries: dict[str, SnapshotCopy] = {}
     copies: dict[str, bytes] = {}
@@ -826,8 +826,8 @@ def snapshot_bound(
     (``source``, :func:`snapshot_model_source`'s record of that run, which names each copy by the
     declared file's stored path).
     """
-    from tcip_mcp.experiments import project_of_run
-    from tcip_mcp.registry_paths import stored_path
+    from traitform_mcp.experiments import project_of_run
+    from traitform_mcp.registry_paths import stored_path
 
     def bound(files: list[str] | None) -> list[str]:
         return [

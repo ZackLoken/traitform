@@ -18,7 +18,7 @@ as an example subject::
         },
     }
 
-Read/written through :mod:`tcip_mcp.subject_registry`. The registry travels with the image set: a
+Read/written through :mod:`traitform_mcp.subject_registry`. The registry travels with the image set: a
 name-based label is undecodable without it.
 """
 
@@ -29,8 +29,8 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from tcip_mcp.subject_registry import RegistrySave, RegistrySubjects
-from tcip_web.paths import allowed_path
+from traitform_mcp.subject_registry import RegistrySave, RegistrySubjects
+from traitform_web.paths import allowed_path
 
 router = APIRouter(prefix="/api/subjects", tags=["subjects"])
 
@@ -64,7 +64,7 @@ class SubjectsLoad(BaseModel):
     """A dataset's stored subject registry beside the subjects one capture's documents hold.
 
     ``registry`` is what is stored; ``discovered`` and ``unreadable`` are
-    :func:`~tcip_mcp.dataset_layout.capture_subjects` of the capture, read whether or not a
+    :func:`~traitform_mcp.dataset_layout.capture_subjects` of the capture, read whether or not a
     registry is stored.
     """
 
@@ -78,9 +78,9 @@ class SubjectsLoad(BaseModel):
 @router.get("/load")
 def load_subjects(dataset_root: str, date: str) -> SubjectsLoad:
     """Load the subject registry of the dataset at ``dataset_root`` (:class:`SubjectsLoad`)."""
-    from tcip_mcp.dataset_layout import capture_subjects
-    from tcip_mcp.subject_registry import read_versioned_registry
-    from tcip_store import ReadRefusedError
+    from traitform_mcp.dataset_layout import capture_subjects
+    from traitform_mcp.subject_registry import read_versioned_registry
+    from traitform_store import ReadRefusedError
 
     root = allowed_path(dataset_root)
     discovered, unreadable = capture_subjects(root, date)
@@ -126,15 +126,15 @@ def save_subjects(payload: SaveSubjectsPayload) -> RegistrySave:
     ``allow_removals``. Refuses (409) a stale
     ``version``. A write whose audit line could not follow answers 409.
     """
-    from tcip_mcp.audit import AuditEntryNotWrittenError
-    from tcip_mcp.identity import actor
-    from tcip_mcp.subject_registry import (
+    from traitform_mcp.audit import AuditEntryNotWrittenError
+    from traitform_mcp.identity import actor
+    from traitform_mcp.subject_registry import (
         RegistryError,
         SubjectRegistry,
         replace_registry,
     )
-    from tcip_store import Version
-    from tcip_web.routes.audit_gap import audit_gap_409
+    from traitform_store import Version
+    from traitform_web.routes.audit_gap import audit_gap_409
 
     person = actor(payload.user)
     registry = SubjectRegistry(subjects=payload.subjects)

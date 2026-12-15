@@ -43,7 +43,7 @@ def _pairs() -> list:
     Each object is the detection's own soft mask cut at :data:`KNOWN_CUT`, that object's rings
     drawn by the platform's contour extractor.
     """
-    from tcip_annotation.mask_contours import mask_to_polygon_rings
+    from traitform_annotation.mask_contours import mask_to_polygon_rings
     from tests._training_values import VERTEX_SPACING
 
     pairs = []
@@ -65,7 +65,7 @@ def _shapely_mean_iou(pairs: list, cut: float) -> float:
     """Return the mean IoU of each pair's object and its mask cut at ``cut``, by shapely's areas."""
     from shapely.geometry import Polygon
 
-    from tcip_annotation.mask_contours import mask_to_polygon_rings
+    from traitform_annotation.mask_contours import mask_to_polygon_rings
 
     ious = []
     for soft, (x, y), rings in pairs:
@@ -89,7 +89,7 @@ def test_the_derived_mask_threshold_is_the_cut_the_objects_were_drawn_at() -> (
     probability, its mean rings IoU is shapely's own over the same rings, and a far cut scores
     lower, as shapely scores it.
     """
-    from tcip_mcp.pipelines.derivations import (
+    from traitform_mcp.pipelines.derivations import (
         derive_mask_binarize,
         mask_rings_iou,
     )
@@ -125,7 +125,7 @@ def test_a_matched_mask_holding_no_positive_value_offers_no_cut_and_still_counts
     rings IoU at it counts that pair's zero overlap; a reference of one empty-mask pair, or of
     no pair, refuses naming ``mask_binarize``.
     """
-    from tcip_mcp.pipelines.derivations import (
+    from traitform_mcp.pipelines.derivations import (
         derive_mask_binarize,
         mask_rings_iou,
     )
@@ -198,11 +198,11 @@ def test_the_derived_vertex_spacing_leaves_each_prediction_its_objects_vertex_co
     each contour's perimeter over its object's count, numpy's own over those contours, and it
     lies at or above the drawn spacing and within 15 percent of it.
     """
-    from tcip_annotation.mask_contours import (
+    from traitform_annotation.mask_contours import (
         mask_contours,
         mask_to_polygon_rings,
     )
-    from tcip_mcp.pipelines.derivations import derive_vertex_spacing
+    from traitform_mcp.pipelines.derivations import derive_vertex_spacing
 
     pairs = [
         _drawn_pair((10 + 300 * i, 20), axes, 0.1 * i, spacing)
@@ -236,7 +236,7 @@ def test_the_derived_vertex_spacing_leaves_each_prediction_its_objects_vertex_co
 
 def test_a_ring_at_vertex_spacing_zero_keeps_every_contour_vertex() -> None:
     """At spacing zero ``mask_to_polygon_rings`` returns each contour's own vertices."""
-    from tcip_annotation.mask_contours import (
+    from traitform_annotation.mask_contours import (
         mask_contours,
         mask_to_polygon_rings,
     )
@@ -259,8 +259,8 @@ def test_a_ring_already_under_its_count_at_any_admitted_spacing_is_kept() -> (
     ``MaskCut`` admits the spacing 1e-310, and ``mask_to_polygon_rings`` returns the 3x3
     square's contour at it unchanged from the contour at spacing zero.
     """
-    from tcip_annotation.mask_contours import mask_to_polygon_rings
-    from tcip_mcp.pipelines.execution import MaskCut
+    from traitform_annotation.mask_contours import mask_to_polygon_rings
+    from traitform_mcp.pipelines.execution import MaskCut
 
     cut = MaskCut(mask_binarize=KNOWN_CUT, vertex_spacing=1e-310)
     square = np.zeros((7, 7), dtype=np.uint8)
@@ -280,7 +280,7 @@ def test_a_pair_with_no_contour_or_no_ring_contributes_nothing_to_the_spacing() 
     the derived spacing as it was, and a reference where no pair contributes refuses naming
     ``vertex_spacing``.
     """
-    from tcip_mcp.pipelines.derivations import derive_vertex_spacing
+    from traitform_mcp.pipelines.derivations import derive_vertex_spacing
 
     pairs = [
         _drawn_pair((10 + 300 * i, 20), axes, 0.1 * i, 30)
@@ -307,14 +307,14 @@ def test_an_untiled_instance_segmentation_assessment_records_the_mask_threshold_
     both over its calibration side and records each, by its derivation's label, on the
     execution record a published pass restores.
     """
-    from tcip_mcp import assessment
-    from tcip_mcp.dataset_layout import image_root
-    from tcip_mcp.pipelines.data.selection import source_digests
-    from tcip_mcp.pipelines.derivations import (
+    from traitform_mcp import assessment
+    from traitform_mcp.dataset_layout import image_root
+    from traitform_mcp.pipelines.data.selection import source_digests
+    from traitform_mcp.pipelines.derivations import (
         MASK_BINARIZE_DERIVATION,
         VERTEX_SPACING_DERIVATION,
     )
-    from tcip_mcp.pipelines.execution import prepare
+    from traitform_mcp.pipelines.execution import prepare
     from tests import _trait_fixtures as fx
     from tests._producer_fixtures import samples_over
     from tests._training_values import COUNT_TEST, collection_pass
@@ -361,7 +361,7 @@ def test_a_mask_collecting_pass_stating_no_block_and_no_reference_names_the_bloc
     no reference to derive one over is refused naming each of the block's fields; that pass
     stating the block prepares a runnable pass recording each field as explicit.
     """
-    from tcip_mcp.pipelines.execution import ExecutionRefusedError, prepare
+    from traitform_mcp.pipelines.execution import ExecutionRefusedError, prepare
     from tests._training_values import MASK_CUT, collection_pass
     from tests.test_sliced_inference import _checkpoint
 
@@ -395,7 +395,7 @@ def test_a_stated_mask_cut_missing_either_value_is_refused_naming_it(
     """
     from pydantic import ValidationError
 
-    from tcip_mcp.pipelines.execution import Stated
+    from traitform_mcp.pipelines.execution import Stated
     from tests._training_values import MASK_CUT, RATIONALE
 
     whole = {

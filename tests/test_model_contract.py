@@ -17,20 +17,20 @@ if TYPE_CHECKING:
     from torch import Tensor
     from torch.nn import Module
 
-    from tcip_mcp.pipelines.model_build import SourceLayout
-    from tcip_mcp.pipelines.schemas import ModelSourceSchema
+    from traitform_mcp.pipelines.model_build import SourceLayout
+    from traitform_mcp.pipelines.schemas import ModelSourceSchema
 
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tcip_mcp.pipelines.eval_output import PREDICTION_KEY, compose  # noqa: E402
-from tcip_mcp.pipelines.model_build import build_from_model_source  # noqa: E402
-from tcip_mcp.pipelines.model_contract import (  # noqa: E402
+from traitform_mcp.pipelines.eval_output import PREDICTION_KEY, compose  # noqa: E402
+from traitform_mcp.pipelines.model_build import build_from_model_source  # noqa: E402
+from traitform_mcp.pipelines.model_contract import (  # noqa: E402
     check_model_contract,
     overfit_check,
     synth_batch,
 )
-from tcip_mcp.pipelines.schemas import (  # noqa: E402
+from traitform_mcp.pipelines.schemas import (  # noqa: E402
     TrainGeometry,
     checked_train_config,
 )
@@ -94,8 +94,8 @@ def _source(builder: str) -> tuple[ModelSourceSchema, SourceLayout]:
     The model source declares this module, validated in a run config over no data; the layout
     is ``model_build.staged_sources``'s.
     """
-    from tcip_mcp.pipelines.model_build import staged_sources
-    from tcip_mcp.pipelines.schemas import train_config
+    from traitform_mcp.pipelines.model_build import staged_sources
+    from traitform_mcp.pipelines.schemas import train_config
     from tests import REPO_ROOT
     from tests._chain_fixtures import training_config, weights_normalization
 

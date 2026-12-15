@@ -13,7 +13,7 @@ import numpy as np
 import torch
 from pydantic import BaseModel, ConfigDict
 
-from tcip_mcp.pipelines.inference.passes import (
+from traitform_mcp.pipelines.inference.passes import (
     Detection,
     DetectionPass,
     HeadPass,
@@ -24,15 +24,15 @@ if TYPE_CHECKING:
 
     from sahi.prediction import ObjectPrediction
 
-    from tcip_mcp.model_registry import VerifiedCheckpoint
-    from tcip_mcp.pipelines.execution import Execution
-    from tcip_mcp.pipelines.slicing import TcipDetectionModel
+    from traitform_mcp.model_registry import VerifiedCheckpoint
+    from traitform_mcp.pipelines.execution import Execution
+    from traitform_mcp.pipelines.slicing import TraitformDetectionModel
 
-from tcip_mcp.pipelines.execution import (
+from traitform_mcp.pipelines.execution import (
     DEFAULT_IMAGE_BATCH_SIZE,
     DEFAULT_TILE_BATCH_SIZE,
 )
-from tcip_mcp.pipelines.image_utils import (
+from traitform_mcp.pipelines.image_utils import (
     BandGroupRef,
     frame_size,
     load_image,
@@ -40,21 +40,21 @@ from tcip_mcp.pipelines.image_utils import (
     pixel_array,
     source_path_of,
 )
-from tcip_mcp.pipelines.model_build import (
+from traitform_mcp.pipelines.model_build import (
     STATE_DICT_KEY,
     build_from_model_source,
     placement,
     recorded_model_dims,
 )
-from tcip_mcp.pipelines.model_contract import DETECTOR_TASKS, TILING_TASKS
+from traitform_mcp.pipelines.model_contract import DETECTOR_TASKS, TILING_TASKS
 
 
 class SliceBatch(BaseModel):
     """Lattice slices a sliced pass predicted, with their shifted predictions.
 
-    ``slices`` are ``(x0, y0, x1, y1)`` (:func:`~tcip_mcp.pipelines.slicing.slice_lattice`) and
+    ``slices`` are ``(x0, y0, x1, y1)`` (:func:`~traitform_mcp.pipelines.slicing.slice_lattice`) and
     ``predictions`` their full-frame detections
-    (:func:`~tcip_mcp.pipelines.slicing.prediction_rows`): one tile batch's, or every recorded
+    (:func:`~traitform_mcp.pipelines.slicing.prediction_rows`): one tile batch's, or every recorded
     batch's together as an interrupted pass's prior.
     """
 
@@ -89,7 +89,7 @@ class GenericPredictor:
     ``train_tile_size``/``train_overlap`` (a tiled run's tile lattice, off its config),
     ``train_native_size`` (its recorded geometry's ``native_size``), and ``train_augmentation``
     (the augmentation config that run declared). ``dims`` are the dimensions the model was built
-    at (:func:`~tcip_mcp.pipelines.model_build.recorded_model_dims`).
+    at (:func:`~traitform_mcp.pipelines.model_build.recorded_model_dims`).
     """
 
     def __init__(
@@ -97,9 +97,9 @@ class GenericPredictor:
     ) -> None:
         """Build ``checkpoint``'s model with its weights, in eval mode on ``device``'s placement.
 
-        The placement is :func:`~tcip_mcp.pipelines.model_build.placement`'s.
+        The placement is :func:`~traitform_mcp.pipelines.model_build.placement`'s.
         """
-        from tcip_mcp.pipelines.schemas import run_tiling
+        from traitform_mcp.pipelines.schemas import run_tiling
 
         self.device = placement(device)
         self.checkpoint_path = checkpoint.path
@@ -197,15 +197,15 @@ class GenericPredictor:
 
         Each source is decoded whole as one slice the size of its frame at shift zero and run
         under its own frame's cap, each pass built by :meth:`_detection_pass` under the cap
-        its forward ran at; under an :attr:`~tcip_mcp.pipelines.execution.Execution.uncut` record
+        its forward ran at; under an :attr:`~traitform_mcp.pipelines.execution.Execution.uncut` record
         each carries ``soft_masks``, each detection's uncut mask as the model kept it
-        (``slicing.TcipDetectionModel.soft_masks``).
+        (``slicing.TraitformDetectionModel.soft_masks``).
         """
-        from tcip_mcp.pipelines.derivations import detection_cap
-        from tcip_mcp.pipelines.slicing import TcipDetectionModel
+        from traitform_mcp.pipelines.derivations import detection_cap
+        from traitform_mcp.pipelines.slicing import TraitformDetectionModel
 
         density = cast(float, execution.density)
-        model = TcipDetectionModel(
+        model = TraitformDetectionModel(
             self,
             execution=execution,
             cap_of=lambda a: detection_cap(density, a.shape[0] * a.shape[1]),
@@ -246,7 +246,7 @@ class GenericPredictor:
         width: int,
         height: int,
         *,
-        model: TcipDetectionModel,
+        model: TraitformDetectionModel,
         cap: int,
         soft_masks: list[tuple[np.ndarray, tuple[int, int]]] | None,
     ) -> DetectionPass:
@@ -254,10 +254,10 @@ class GenericPredictor:
 
         The predictions are as the forward or the merge that capped them at ``cap`` left them, of
         the ``width`` x ``height`` frame, each its
-        :func:`~tcip_mcp.pipelines.slicing.prediction_rows` detection; where ``model``'s record
+        :func:`~traitform_mcp.pipelines.slicing.prediction_rows` detection; where ``model``'s record
         cuts masks, a detection whose mask binarized to nothing carries an empty one.
         """
-        from tcip_mcp.pipelines.slicing import prediction_rows
+        from traitform_mcp.pipelines.slicing import prediction_rows
 
         detections = prediction_rows(predictions, self.attribute_sizes)
         if model.execution.mask_cut is not None:
@@ -286,11 +286,11 @@ class GenericPredictor:
     ) -> DetectionPass | HeadPass:
         """Run sliced detection over one source under a tiled ``execution`` record.
 
-        The source is cut on SAHI's lattice (:func:`~tcip_mcp.pipelines.slicing.slice_lattice`) at
+        The source is cut on SAHI's lattice (:func:`~traitform_mcp.pipelines.slicing.slice_lattice`) at
         its tile edge and overlap over the whole frame, each slice cut by array indexing and
-        predicted through :class:`~tcip_mcp.pipelines.slicing.TcipDetectionModel`
+        predicted through :class:`~traitform_mcp.pipelines.slicing.TraitformDetectionModel`
         ``tile_batch_size`` at a time with its shift and the frame's shape, then the record's one
-        SAHI merge (:func:`~tcip_mcp.pipelines.slicing.cross_tile_merge`) over every slice's
+        SAHI merge (:func:`~traitform_mcp.pipelines.slicing.cross_tile_merge`) over every slice's
         shifted detections and the cap the record gives the whole frame, highest score first, each
         slice running under that same cap.
 
@@ -310,7 +310,7 @@ class GenericPredictor:
         last slice index and its :class:`SliceBatch`. Both refuse on a decoded source. Returns the
         detector pass (:meth:`_detection_pass`).
         """
-        from tcip_mcp.pipelines.slicing import (
+        from traitform_mcp.pipelines.slicing import (
             cross_tile_merge,
             prediction_rows,
             predictions_from_rows,
@@ -364,15 +364,15 @@ class GenericPredictor:
 
         tile_size = cast(int, execution.tile_size)
         merge = cross_tile_merge(execution)
-        from tcip_mcp.pipelines.derivations import detection_cap
-        from tcip_mcp.pipelines.slicing import TcipDetectionModel
+        from traitform_mcp.pipelines.derivations import detection_cap
+        from traitform_mcp.pipelines.slicing import TraitformDetectionModel
 
         # Every tile runs under the frame's cap: a tile denser than the density keeps its objects
         # until the merged frame is capped.
         frame_cap = detection_cap(
             cast(float, execution.density), width * height
         )
-        model = TcipDetectionModel(
+        model = TraitformDetectionModel(
             self,
             execution=execution,
             cap_of=lambda _tile: frame_cap,

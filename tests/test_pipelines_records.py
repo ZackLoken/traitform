@@ -13,8 +13,8 @@ from pathlib import Path, PurePosixPath
 
 import pytest
 
-import tcip_store as ts
-from tcip_mcp.pipelines.postprocessing import plant_mapping
+import traitform_store as ts
+from traitform_mcp.pipelines.postprocessing import plant_mapping
 from tests._mapping_fixtures import (
     register_plant_registry_for,
     write_plots_csv,
@@ -79,8 +79,8 @@ def test_a_staged_source_snapshot_lays_out_each_copy_its_record_names(
     tmp_path: Path,
 ) -> None:
     """``run_layout`` places every copy the snapshot record names, at its recorded digest."""
-    from tcip_mcp.pipelines.model_build import SNAPSHOT_DIR, staged_sources
-    from tcip_mcp.pipelines.schemas import train_config
+    from traitform_mcp.pipelines.model_build import SNAPSHOT_DIR, staged_sources
+    from traitform_mcp.pipelines.schemas import train_config
     from tests._chain_fixtures import (
         BESPOKE_MODELS,
         GT_ANCHOR_DETECTOR,
@@ -116,7 +116,7 @@ def test_a_document_scope_carries_the_subject_and_attributes_its_record_states()
     None
 ):
     """A recorded document scope reads back as the subject and attributes the record states."""
-    from tcip_mcp.pipelines.data.selection import ClassScope
+    from traitform_mcp.pipelines.data.selection import ClassScope
 
     scope = ClassScope.of(
         {
@@ -142,7 +142,7 @@ def test_a_document_scope_recording_no_attributes_is_refused_naming_them() -> (
     None
 ):
     """A scope naming a subject and recording no attributes is refused naming ``attributes``."""
-    from tcip_mcp.pipelines.data.selection import ClassScope
+    from traitform_mcp.pipelines.data.selection import ClassScope
 
     with pytest.raises(ValueError, match="records no attributes"):
         ClassScope(subject="bud").document_attributes("the test's scope")
@@ -157,15 +157,15 @@ class _NotAScorer:
 
 def make_uncertainty_scorer(task: str) -> object:
     """Build an uncertainty scorer for ``task``, as an agent's dotted factory would."""
-    from tcip_mcp.pipelines.active_learning.scorer import UncertaintyScorer
+    from traitform_mcp.pipelines.active_learning.scorer import UncertaintyScorer
 
     return UncertaintyScorer(task)
 
 
 def make_proposer() -> object:
     """Build a proposer whose every proposal is empty, as an agent's dotted factory would."""
-    from tcip_mcp.pipelines.execution import NoPass
-    from tcip_mcp.pipelines.proposal import Proposal
+    from traitform_mcp.pipelines.execution import NoPass
+    from traitform_mcp.pipelines.proposal import Proposal
 
     class _Empty:
         def propose(self, image_path: str, **params: object) -> Proposal:
@@ -181,8 +181,8 @@ def make_nothing() -> object:
 
 def test_a_dotted_scorer_factory_building_a_scorer_is_admitted() -> None:
     """A dotted factory that builds a ``BaseScorer`` resolves to that scorer."""
-    from tcip_mcp.pipelines.active_learning import ScorerSpec
-    from tcip_mcp.pipelines.active_learning.scorer import (
+    from traitform_mcp.pipelines.active_learning import ScorerSpec
+    from traitform_mcp.pipelines.active_learning.scorer import (
         UncertaintyScorer,
         resolve_scorer,
     )
@@ -198,8 +198,8 @@ def test_a_dotted_scorer_factory_building_anything_else_is_refused_naming_it() -
     None
 ):
     """A dotted factory that builds no ``BaseScorer`` is refused naming the block's ``name``."""
-    from tcip_mcp.pipelines.active_learning import ScorerSpec
-    from tcip_mcp.pipelines.active_learning.scorer import resolve_scorer
+    from traitform_mcp.pipelines.active_learning import ScorerSpec
+    from traitform_mcp.pipelines.active_learning.scorer import resolve_scorer
 
     name = f"{__name__}:_NotAScorer"
     with pytest.raises(TypeError, match="_NotAScorer"):
@@ -208,8 +208,8 @@ def test_a_dotted_scorer_factory_building_anything_else_is_refused_naming_it() -
 
 def test_a_dotted_proposal_factory_building_a_proposer_is_admitted() -> None:
     """A dotted factory that builds a ``Proposer`` resolves to what it built."""
-    from tcip_mcp.pipelines.execution import NoPass
-    from tcip_mcp.pipelines.proposal import (
+    from traitform_mcp.pipelines.execution import NoPass
+    from traitform_mcp.pipelines.proposal import (
         Proposal,
         Proposer,
         resolve_proposer,
@@ -225,7 +225,7 @@ def test_a_dotted_proposal_factory_building_anything_else_is_refused_naming_it()
     None
 ):
     """A dotted factory that builds no ``Proposer`` is refused naming the engine."""
-    from tcip_mcp.pipelines.proposal import resolve_proposer
+    from traitform_mcp.pipelines.proposal import resolve_proposer
 
     with pytest.raises(TypeError, match="make_nothing"):
         resolve_proposer(f"{__name__}:make_nothing")

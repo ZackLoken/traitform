@@ -21,18 +21,18 @@ from typing import TYPE_CHECKING, Annotated, Any, Literal, NamedTuple
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, TypeAdapter
 
-import tcip_store
-from tcip_annotation.text import DatasetId
-from tcip_mcp.model_registry import Producer
-from tcip_mcp.pipelines.data.selection import ClassScope
-from tcip_mcp.pipelines.execution import ProposalExecution
-from tcip_mcp.pipelines.raster_source import RasterIdentity
+import traitform_store
+from traitform_annotation.text import DatasetId
+from traitform_mcp.model_registry import Producer
+from traitform_mcp.pipelines.data.selection import ClassScope
+from traitform_mcp.pipelines.execution import ProposalExecution
+from traitform_mcp.pipelines.raster_source import RasterIdentity
 
 if TYPE_CHECKING:
-    from tcip_mcp.dataset_layout import DatasetRecord
-    from tcip_mcp.model_registry import VerifiedCheckpoint
-    from tcip_mcp.pipelines.execution import Pass
-    from tcip_mcp.pipelines.inference.passes import DetectionPass, HeadPass
+    from traitform_mcp.dataset_layout import DatasetRecord
+    from traitform_mcp.model_registry import VerifiedCheckpoint
+    from traitform_mcp.pipelines.execution import Pass
+    from traitform_mcp.pipelines.inference.passes import DetectionPass, HeadPass
 
 _PATHS = (("raster_path",),)
 
@@ -78,10 +78,10 @@ class Bucket:
 
     ``root`` is the dataset root its source images belong to and ``name`` the name it was
     published under. ``producer`` is a checkpoint's sha256 and origin
-    (:attr:`~tcip_mcp.model_registry.VerifiedCheckpoint.producer`), or the engine or agent that
+    (:attr:`~traitform_mcp.model_registry.VerifiedCheckpoint.producer`), or the engine or agent that
     proposed the documents (:class:`Proposed`), which no class scope decodes (``scope`` empty).
     ``execution`` is the record of the pass that produced the documents, or, for a proposal, no
-    pass (:data:`~tcip_mcp.pipelines.execution.ProposalExecution`). ``documents`` maps each
+    pass (:data:`~traitform_mcp.pipelines.execution.ProposalExecution`). ``documents`` maps each
     document's stem to the source file name it was predicted from, ``raster_path`` is the
     raster as stored against the project (:meth:`raster`), and ``published_at`` the instant its
     publication committed.
@@ -103,16 +103,16 @@ class Bucket:
     __pydantic_config__ = ConfigDict(ser_json_inf_nan="constants")
 
     @cached_property
-    def stem_keys(self) -> dict[str, tcip_store.Key]:
+    def stem_keys(self) -> dict[str, traitform_store.Key]:
         """The key of each document the record names, by its source image's stem, in stem order."""
-        from tcip_mcp.dataset_layout import prediction_key
+        from traitform_mcp.dataset_layout import prediction_key
 
         return {
             stem: prediction_key(self.root, self.name, stem)
             for stem in sorted(self.documents)
         }
 
-    def document_key(self, stem: str) -> tcip_store.Key | None:
+    def document_key(self, stem: str) -> traitform_store.Key | None:
         """Return the key of the document this bucket holds for the source image of stem ``stem``.
 
         The key is as :attr:`stem_keys` names it, or ``None`` when the record names none for that
@@ -121,7 +121,7 @@ class Bucket:
         return self.stem_keys.get(stem)
 
     @property
-    def document_keys(self) -> list[tcip_store.Key]:
+    def document_keys(self) -> list[traitform_store.Key]:
         """Every document the record names, in stem order (:attr:`stem_keys`)."""
         return list(self.stem_keys.values())
 
@@ -130,7 +130,7 @@ class Bucket:
 
         Returns ``None`` for a bucket of per-image predictions.
         """
-        from tcip_mcp.registry_paths import resolved_registry_path
+        from traitform_mcp.registry_paths import resolved_registry_path
 
         if self.raster_path is None:
             return None
@@ -148,15 +148,15 @@ def read_bucket(dataset_root: str | Path, name: str) -> Bucket:
 
     ``dataset_root`` is taken as given, not located, and carried as the bucket's root. No record
     object, or one that does not decode, refuses (:class:`NotABucketError`) naming it; a record
-    that does not validate as the bucket's raises ``tcip_store.ReadRefusedError`` naming it and
+    that does not validate as the bucket's raises ``traitform_store.ReadRefusedError`` naming it and
     each field.
     """
-    from tcip_mcp.dataset_layout import bucket_key
+    from traitform_mcp.dataset_layout import bucket_key
 
     dataset_root = Path(dataset_root)
     try:
-        record = tcip_store.read(bucket_key(dataset_root, name), default=None)
-    except tcip_store.DecodeError as exc:
+        record = traitform_store.read(bucket_key(dataset_root, name), default=None)
+    except traitform_store.DecodeError as exc:
         raise NotABucketError(str(exc)) from exc
     if not isinstance(record, dict):
         raise NotABucketError(
@@ -164,7 +164,7 @@ def read_bucket(dataset_root: str | Path, name: str) -> Bucket:
             "produced its documents or how. Publish predictions through run_inference, or stage "
             "proposals through stage_proposals."
         )
-    return tcip_store.validated(
+    return traitform_store.validated(
         _BUCKET,
         {**record, "root": dataset_root, "name": name},
         f"bucket {name!r} under {dataset_root}",
@@ -173,11 +173,11 @@ def read_bucket(dataset_root: str | Path, name: str) -> Bucket:
 
 def bucket_names(dataset_root: str | Path) -> list[str]:
     """Return the name of every bucket published under ``dataset_root``, in name order."""
-    from tcip_mcp.dataset_layout import PREDICTION_BUCKETS
+    from traitform_mcp.dataset_layout import PREDICTION_BUCKETS
 
     return [
         key.parts[0]
-        for key in tcip_store.keys(PREDICTION_BUCKETS, str(dataset_root))
+        for key in traitform_store.keys(PREDICTION_BUCKETS, str(dataset_root))
     ]
 
 
@@ -217,12 +217,12 @@ def require_delivered_dataset(
 
     Returns the one root the buckets are published under and that root's identity record.
     Buckets under more than one root or none refuse
-    (:class:`~tcip_mcp.dataset_layout.NoOneRootError`); a root carrying no identity
-    (:func:`~tcip_mcp.dataset_layout.require_dataset_identity`, naming ``register_dataset``) and
+    (:class:`~traitform_mcp.dataset_layout.NoOneRootError`); a root carrying no identity
+    (:func:`~traitform_mcp.dataset_layout.require_dataset_identity`, naming ``register_dataset``) and
     a bucket recording another dataset than its root's identity names refuse (``ValueError``); the
     last names the bucket, its root, the id it records and the id of its root.
     """
-    from tcip_mcp.dataset_layout import one_root, require_dataset_identity
+    from traitform_mcp.dataset_layout import one_root, require_dataset_identity
 
     delivered = list(buckets)
     root = one_root((b.root for b in delivered), "a delivery's buckets")
@@ -257,15 +257,15 @@ def pass_documents(
 ) -> Iterator[Document]:
     """Yield each of a pass's ``results`` encoded as the document it publishes.
 
-    Each result is read as a :class:`~tcip_mcp.pipelines.inference.passes.DetectionPass` or a
-    :class:`~tcip_mcp.pipelines.inference.passes.HeadPass`, refusing (``ValidationError``) one
+    Each result is read as a :class:`~traitform_mcp.pipelines.inference.passes.DetectionPass` or a
+    :class:`~traitform_mcp.pipelines.inference.passes.HeadPass`, refusing (``ValidationError``) one
     that is neither. A detector's is encoded as its prediction document under the pass's scope,
     carrying the cap its frame was predicted under and stamped with the checkpoint that
-    predicted it (:func:`~tcip_mcp.pipelines.postprocessing.export.encode_predictions`); a head's
-    is its own output (:func:`~tcip_mcp.pipelines.postprocessing.export.encode_head_output`).
+    predicted it (:func:`~traitform_mcp.pipelines.postprocessing.export.encode_predictions`); a head's
+    is its own output (:func:`~traitform_mcp.pipelines.postprocessing.export.encode_head_output`).
     """
-    from tcip_mcp.pipelines.inference.passes import DetectionPass, HeadPass
-    from tcip_mcp.pipelines.postprocessing.export import (
+    from traitform_mcp.pipelines.inference.passes import DetectionPass, HeadPass
+    from traitform_mcp.pipelines.postprocessing.export import (
         encode_head_output,
         encode_predictions,
     )
@@ -299,26 +299,26 @@ def publish(
     """Publish ``documents`` as the bucket ``name`` under their sources' dataset root, by ``actor``.
 
     The root and its identity are the ones
-    :func:`~tcip_mcp.dataset_layout.registered_source_root` answers for every document's source
+    :func:`~traitform_mcp.dataset_layout.registered_source_root` answers for every document's source
     and the raster, as a bucket's source images. One commit covers the bucket's record, every
     document and the publication's audit line, ``prediction_bucket_published``, naming the root,
     the bucket and its ``dropped_boxes``. Returns the bucket as read back.
 
     The record states ``producer``, ``scope``, ``execution``, the raster and the assessment as
     given, the root's dataset id, and the capture of the raster, else the one capture every
-    document's source image is of (:func:`~tcip_mcp.dataset_layout.image_capture`). Refuses
+    document's source image is of (:func:`~traitform_mcp.dataset_layout.image_capture`). Refuses
     with nothing written (``ValueError``): no document, what
-    :func:`~tcip_mcp.dataset_layout.registered_source_root` refuses of the sources, two
+    :func:`~traitform_mcp.dataset_layout.registered_source_root` refuses of the sources, two
     documents of one stem, documents of two captures, and a bucket of that name already
     published under the root (:class:`BucketExistsError`).
     """
-    from tcip_mcp.audit import audit_line, audit_log_key
-    from tcip_mcp.dataset_layout import (
+    from traitform_mcp.audit import audit_line, audit_log_key
+    from traitform_mcp.dataset_layout import (
         bucket_key,
         image_capture,
         registered_source_root,
     )
-    from tcip_mcp.registry_paths import recorded_paths
+    from traitform_mcp.registry_paths import recorded_paths
 
     documents = list(documents)
     if not documents:
@@ -376,10 +376,10 @@ def publish(
     )
     keys = bucket.stem_keys
     held, audit = bucket_key(root, name), audit_log_key(root)
-    with tcip_store.transaction(held, audit, *keys.values()) as txn:
+    with traitform_store.transaction(held, audit, *keys.values()) as txn:
         if (
             txn.read_versioned(held, default=None).version
-            != tcip_store.Version.ABSENT
+            != traitform_store.Version.ABSENT
         ):
             raise BucketExistsError(
                 f"bucket {name!r} is already published under {root}: a bucket is published "
@@ -411,11 +411,11 @@ def detection_rows(bucket: Bucket) -> list[dict[str, Any]]:
     Each row holds the source filename its record names, and the count of real detections it
     holds (a ``Point`` and a crowd region excluded) with their scores.
     """
-    from tcip_annotation.json_io import (
+    from traitform_annotation.json_io import (
         detection_annotations,
         read_label_document,
     )
-    from tcip_annotation.state import prediction_score
+    from traitform_annotation.state import prediction_score
 
     rows = []
     for stem, key in bucket.stem_keys.items():

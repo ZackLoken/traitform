@@ -10,7 +10,7 @@ import pytest
 
 pytest.importorskip("torch")
 
-from tcip_mcp.pipelines.derivations import derive_object_density  # noqa: E402
+from traitform_mcp.pipelines.derivations import derive_object_density  # noqa: E402
 
 FRAME = 512.0 * 512.0
 """A sample frame area in pixels, counted over and capped at alike."""

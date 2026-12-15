@@ -4,7 +4,7 @@ The MCP server acts on the project it was started for, or the first one it creat
 for none; the web backend acts on the project it has open; neither ever reads the other's choice
 or leaves one behind in the environment.
 
-The MCP cases run the real ``tcip-pipeline`` server in memory through a handshake
+The MCP cases run the real ``traitform`` server in memory through a handshake
 (``tests._server_calls.results_through_handshake``); the backend cases go through
 the app's own open route. Projects are made through the platform's own creation door under the
 workspace ``tmp_path.parent``.
@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_web.state import store
+from traitform_web.state import store
 from tests._audit_fixtures import audit_rows
 from tests._server_calls import results_through_handshake
 from tests._web_fixtures import bound_to, named_project
@@ -27,7 +27,7 @@ from tests._web_fixtures import bound_to, named_project
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
 
-    from tcip_mcp.workspace import BoundProject
+    from traitform_mcp.workspace import BoundProject
 
 
 _FRICTION = (
@@ -63,7 +63,7 @@ def test_a_tool_input_spelled_like_the_bound_project_stays_the_callers(
     ``write_retrospective``'s ``project_id`` names the retrospective's line of work, is offered to
     the client, and a call through the server writes a record carrying the caller's name.
     """
-    from tcip_mcp.tools.meta_tools import Retrospective, memory_entries
+    from traitform_mcp.tools.meta_tools import Retrospective, memory_entries
     from tests._server_calls import listed_tools
 
     offered = listed_tools()["write_retrospective"].input_schema
@@ -94,8 +94,8 @@ def test_a_server_for_no_project_refuses_project_tools_naming_project_and_serves
     None
 ):
     """The refusal answers the server's own no-project sentence, carrying no class name."""
-    from tcip_mcp.server import NoProjectError, Session, _bound
-    from tcip_mcp.tools.meta_tools import report_friction
+    from traitform_mcp.server import NoProjectError, Session, _bound
+    from traitform_mcp.tools.meta_tools import report_friction
 
     with pytest.raises(NoProjectError) as no_project:
         _bound(report_friction, Session())(**_FRICTION[1])
@@ -129,7 +129,7 @@ def _creation(path: Path, display_name: str) -> tuple[str, dict]:
 def test_a_server_for_no_project_acts_on_the_project_it_creates(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp import dataset_layout
+    from traitform_mcp import dataset_layout
     from tests._producer_fixtures import write_image
     from tests._server_calls import decoded_answer
 
@@ -182,7 +182,7 @@ def test_a_server_for_a_project_stays_on_it_after_creating_another(
 def test_the_server_refuses_to_start_for_a_directory_holding_no_project(
     tmp_path: Path,
 ) -> None:
-    import tcip_mcp.server as server_module
+    import traitform_mcp.server as server_module
 
     bare = tmp_path.parent / "bare"
     bare.mkdir()
@@ -196,13 +196,13 @@ def test_a_server_started_for_no_project_needs_no_workspace_and_serves_knowledge
 ) -> None:
     from mcp.server import MCPServer
 
-    import tcip_mcp.server as server_module
+    import traitform_mcp.server as server_module
 
     served: list[MCPServer] = []
     monkeypatch.setattr(
         MCPServer, "run", lambda self, **kwargs: served.append(self)
     )
-    monkeypatch.delenv("TCIP_WORKSPACE")
+    monkeypatch.delenv("TRAITFORM_WORKSPACE")
 
     server_module.main([])
 
@@ -216,16 +216,16 @@ def test_a_server_started_for_a_project_refuses_with_no_workspace_by_name(
 ) -> None:
     from mcp.server import MCPServer
 
-    import tcip_mcp.server as server_module
+    import traitform_mcp.server as server_module
 
     project = named_project(tmp_path.parent / "valley_block", "Valley block")
     served: list[MCPServer] = []
     monkeypatch.setattr(
         MCPServer, "run", lambda self, **kwargs: served.append(self)
     )
-    monkeypatch.delenv("TCIP_WORKSPACE")
+    monkeypatch.delenv("TRAITFORM_WORKSPACE")
 
-    with pytest.raises(SystemExit, match="TCIP_WORKSPACE"):
+    with pytest.raises(SystemExit, match="TRAITFORM_WORKSPACE"):
         server_module.main(["--project", str(project.root)])
     assert served == []
 

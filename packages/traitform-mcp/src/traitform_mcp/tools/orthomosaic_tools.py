@@ -11,24 +11,24 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
-from tcip_mcp.pipelines.postprocessing.segment_attribution import PositionError
-from tcip_mcp.server import tool
+from traitform_mcp.pipelines.postprocessing.segment_attribution import PositionError
+from traitform_mcp.server import tool
 
 if TYPE_CHECKING:
-    from tcip_annotation.state import BBox, Polygon
-    from tcip_mcp.delivery import OrthomosaicDelivered
-    from tcip_mcp.pipelines.delivery_events_schema import (
+    from traitform_annotation.state import BBox, Polygon
+    from traitform_mcp.delivery import OrthomosaicDelivered
+    from traitform_mcp.pipelines.delivery_events_schema import (
         CanopySegmentDisclosure,
         PlantMapping,
     )
-    from tcip_mcp.pipelines.postprocessing.orthomosaic_mapping import (
+    from traitform_mcp.pipelines.postprocessing.orthomosaic_mapping import (
         OrthomosaicGeoreference,
     )
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         PlantRegistry,
         PlantRegistryReference,
     )
-    from tcip_mcp.pipelines.raster_source import RasterIdentity
+    from traitform_mcp.pipelines.raster_source import RasterIdentity
 
 logger = logging.getLogger(__name__)
 
@@ -58,16 +58,16 @@ def orthomosaic_plant_counts(
     plants ``plants`` names, delivered as a ``per_plant_orthomosaic_count`` CSV at
     ``output_csv_path`` (both established locations) under ``project`` by ``actor`` through the
     door ``door`` names, over the registered plant registry ``registry_record``
-    (:func:`~tcip_mcp.pipelines.postprocessing.plant_mapping.load_registry`), whose ``crop`` every
+    (:func:`~traitform_mcp.pipelines.postprocessing.plant_mapping.load_registry`), whose ``crop`` every
     row carries.
 
     The bucket must record the dataset its root is
-    (:func:`~tcip_mcp.buckets.require_delivered_dataset`), and that dataset must be of the
+    (:func:`~traitform_mcp.buckets.require_delivered_dataset`), and that dataset must be of the
     registry's crop
-    (:func:`~tcip_mcp.pipelines.postprocessing.plant_mapping.require_agreeing_crops`).
+    (:func:`~traitform_mcp.pipelines.postprocessing.plant_mapping.require_agreeing_crops`).
     The raster is the one the bucket's record names; it must still be the raster its recorded
     content identity and georeferencing describe
-    (:func:`~tcip_mcp.pipelines.raster_source.georeferenced_raster_identity_mismatch`). Each
+    (:func:`~traitform_mcp.pipelines.raster_source.georeferenced_raster_identity_mismatch`). Each
     detection's box centroid resolves to a real-world coordinate through the raster's own
     georeferencing and, absent ``canopy_subject``, is matched to the nearest registered plant inside
     the raster's frame within the tolerance (derived from the plant grid unless stated); with
@@ -75,38 +75,38 @@ def orthomosaic_plant_counts(
     raster's own label document, each boundary tied to the one registry plant its position lies in
     with at least ``position_error_m`` of clearance, the project's stated error bound in meters
     for its registry positions, which the segment regime requires and the nearest-neighbor regime
-    refuses (:mod:`~tcip_mcp.pipelines.postprocessing.segment_attribution`). A population plant
+    refuses (:mod:`~traitform_mcp.pipelines.postprocessing.segment_attribution`). A population plant
     matched by no detection gets an explicit ``0``. A population plant this attribution cannot
     count (outside the frame; in the segment regime, inside no segment, within the position
     error of its segment's boundary, or in one whose detection is ambiguous) refuses, naming it
     and why. The registry's files must still hash to the bytes it registered.
 
     Each plant's count is its value as it is, no per-plant statistic applied, under the meaning
-    :func:`~tcip_mcp.pipelines.postprocessing.aggregation.plant_value_meaning` resolves, and is
-    delivered through :func:`~tcip_mcp.pipelines.postprocessing.aggregation.deliver_plant_values`
+    :func:`~traitform_mcp.pipelines.postprocessing.aggregation.plant_value_meaning` resolves, and is
+    delivered through :func:`~traitform_mcp.pipelines.postprocessing.aggregation.deliver_plant_values`
     with no per-image cell, under the bucket's gate, the recorded acknowledgment
     ``acknowledgment_id`` shipping it unvalidated. The delivery event carries a
     ``PlantRegistryDisclosure`` or, under ``canopy_subject``, a ``CanopySegmentDisclosure``.
     Refuses (``ValueError``) everything named above and whatever the delivery refuses.
     """
-    from tcip_annotation.json_io import (
+    from traitform_annotation.json_io import (
         detection_annotations,
         read_label_document,
     )
-    from tcip_annotation.state import bbox_of
-    from tcip_mcp.buckets import read_bucket, require_delivered_dataset
-    from tcip_mcp.delivery import OrthomosaicDelivered
-    from tcip_mcp.pipelines.delivery_events_schema import (
+    from traitform_annotation.state import bbox_of
+    from traitform_mcp.buckets import read_bucket, require_delivered_dataset
+    from traitform_mcp.delivery import OrthomosaicDelivered
+    from traitform_mcp.pipelines.delivery_events_schema import (
         PlantRegistryDisclosure,
     )
-    from tcip_mcp.pipelines.postprocessing.orthomosaic_mapping import (
+    from traitform_mcp.pipelines.postprocessing.orthomosaic_mapping import (
         DetectionAssignment,
         OrthomosaicGeoreference,
         assign_detections_to_plants,
         plants_in_frame,
     )
-    from tcip_mcp.pipelines.postprocessing.phenology import population
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.pipelines.postprocessing.phenology import population
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         PlantRegistryReference,
         assignment_is_attributed,
         registered_plants,
@@ -114,7 +114,7 @@ def orthomosaic_plant_counts(
         require_named_plants,
         resolve_nn_tolerance_m,
     )
-    from tcip_mcp.pipelines.raster_source import (
+    from traitform_mcp.pipelines.raster_source import (
         georeferenced_raster_identity_mismatch,
         open_as_recorded,
     )
@@ -229,11 +229,11 @@ def orthomosaic_plant_counts(
         raise ValueError(
             f"these population plants cannot be counted from this raster: {refused}."
         )
-    from tcip_mcp.pipelines.postprocessing.aggregation import (
+    from traitform_mcp.pipelines.postprocessing.aggregation import (
         deliver_plant_values,
         plant_value_meaning,
     )
-    from tcip_mcp.traits import PER_PLANT_ORTHOMOSAIC_COUNT
+    from traitform_mcp.traits import PER_PLANT_ORTHOMOSAIC_COUNT
 
     meaning = plant_value_meaning(
         project,
@@ -276,30 +276,30 @@ def _segment_counts(
     standing only with ``position_error_m`` of clearance. Returns the counts, the
     ``CanopySegmentDisclosure`` and each registry plant that regime leaves uncounted, with why.
     The canopy document is the raster's own label document
-    (:func:`~tcip_mcp.dataset_layout.label_key_of`). Refuses (``ValueError``) a raster with no
+    (:func:`~traitform_mcp.dataset_layout.label_key_of`). Refuses (``ValueError``) a raster with no
     canopy document, advising its authoring, and a canopy document that could not be read, naming
     the reader's refusal and giving no authoring advice.
     """
-    from tcip_annotation.json_io import (
+    from traitform_annotation.json_io import (
         UnreadableLabelDocumentError,
         read_document_versioned,
     )
-    from tcip_mcp.dataset_layout import label_key_of
-    from tcip_mcp.pipelines.delivery_events_schema import (
+    from traitform_mcp.dataset_layout import label_key_of
+    from traitform_mcp.pipelines.delivery_events_schema import (
         CanopySegmentDisclosure,
         CanopySegmentsDocument,
         SegmentTieDisclosure,
     )
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         UNATTRIBUTED_SEGMENT_SOURCES,
     )
-    from tcip_mcp.pipelines.postprocessing.segment_attribution import (
+    from traitform_mcp.pipelines.postprocessing.segment_attribution import (
         SegmentAssignment,
         assign_detections_to_segments,
         load_canopy_segments,
         tie_segments_to_plants,
     )
-    from tcip_store import Version
+    from traitform_store import Version
 
     stem = Path(raster_path).stem
     key = label_key_of(raster_path)
@@ -415,8 +415,8 @@ def deliver_orthomosaic_plant_counts(
     bound in meters. An unvalidated bucket ships only under ``acknowledgment_id``, a breeder's
     recorded acknowledgment of exactly this result, which this door executes and never records.
     """
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import load_registry
-    from tcip_mcp.registry_paths import located
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import load_registry
+    from traitform_mcp.registry_paths import located
 
     try:
         return orthomosaic_plant_counts(

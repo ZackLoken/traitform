@@ -13,15 +13,15 @@ import numpy as np
 import pytest
 import tifffile
 
-from tcip_mcp.pipelines import raster_source
-from tcip_mcp.pipelines.overviews import (
+from traitform_mcp.pipelines import raster_source
+from traitform_mcp.pipelines.overviews import (
     build_overviews,
     overview_dims,
     overview_levels,
     overview_sidecar,
     sidecar_valid,
 )
-from tcip_mcp.pipelines.raster_source import Rect, TiffWholeSource, open_raster
+from traitform_mcp.pipelines.raster_source import Rect, TiffWholeSource, open_raster
 
 if TYPE_CHECKING:
     from rasterio.io import DatasetReader, DatasetWriter
@@ -183,7 +183,7 @@ def test_a_build_acquires_the_raster_once_across_parent_and_child(
     """
     import rasterio
 
-    from tcip_mcp.pipelines import overviews
+    from traitform_mcp.pipelines import overviews
 
     path, _arr = _wide_raster(tmp_path)
     headers: list = []

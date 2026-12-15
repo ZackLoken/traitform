@@ -260,7 +260,7 @@ describe("SetupTab trait revisions", () => {
 
 /** The panel whose heading reads `heading`. */
 function panelHeaded(heading: string): HTMLElement {
-  return screen.getByText(heading).closest(".tcip-panel") as HTMLElement;
+  return screen.getByText(heading).closest(".traitform-panel") as HTMLElement;
 }
 
 const mappingPanel = () => panelHeaded("Plant mapping");

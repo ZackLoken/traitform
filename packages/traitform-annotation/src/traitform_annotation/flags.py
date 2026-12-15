@@ -20,11 +20,11 @@ from pydantic import (
 )
 from pydantic.dataclasses import dataclass as pydantic_dataclass
 
-import tcip_store
-from tcip_annotation.json_io import Person
-from tcip_annotation.state import Annotation, BBox, Point, Polygon
-from tcip_annotation.text import Text
-from tcip_store import Key, validated
+import traitform_store
+from traitform_annotation.json_io import Person
+from traitform_annotation.state import Annotation, BBox, Point, Polygon
+from traitform_annotation.text import Text
+from traitform_store import Key, validated
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -143,7 +143,7 @@ def flags_of(record: JsonValue, image: str) -> list[Flag]:
     """Return the flags a flags record holds, oldest first; an absent record holds none.
 
     ``image`` names the image the record is of. One that does not validate as a
-    :class:`FlagsRecord` refuses (``tcip_store.ReadRefusedError``) naming the record by
+    :class:`FlagsRecord` refuses (``traitform_store.ReadRefusedError``) naming the record by
     ``image`` and each field.
     """
     if record is None:
@@ -161,10 +161,10 @@ def read_flags(read: Callable[..., JsonValue], key: Key) -> list[Flag]:
 
     ``read`` is a store or a transaction read. The record is named by the image's key parts; one
     that will not decode or sits in a database that will not open or answer refuses
-    (``tcip_store.ReadRefusedError``) as :func:`flags_of` does, and any other store error escapes.
+    (``traitform_store.ReadRefusedError``) as :func:`flags_of` does, and any other store error escapes.
     """
     image = "/".join(key.parts)
-    raw = tcip_store.read_raw(read, key, _flags_place(image), default=None)
+    raw = traitform_store.read_raw(read, key, _flags_place(image), default=None)
     return flags_of(raw, image)
 
 
@@ -187,7 +187,7 @@ def covers(
     if isinstance(geometry, Polygon):
         from shapely.geometry import Point as ShapelyPoint
 
-        from tcip_annotation.matching import shapely_geometry
+        from traitform_annotation.matching import shapely_geometry
 
         return bool(
             shapely_geometry(geometry.rings).intersects(ShapelyPoint(x, y))

@@ -3,17 +3,17 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "tcip-web"
+name = "traitform-web"
 version = "0.1.0"
-description = "FastAPI web server for TCIP ML pipeline: REST API + WebSocket for training progress"
+description = "FastAPI web server for Traitform ML pipeline: REST API + WebSocket for training progress"
 license = "Apache-2.0"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115.0",
     "uvicorn[standard]>=0.30.0",
-    "tcip-mcp",
-    "tcip-store",
-    "tcip-annotation",
+    "traitform-mcp",
+    "traitform-store",
+    "traitform-annotation",
     # A run's board path is forwarded to the TensorBoard serving it: httpx sends, werkzeug names
     # the hop-by-hop headers left behind.
     "httpx",
@@ -25,9 +25,9 @@ dependencies = [
 ]
 
 [project.scripts]
-tcip = "tcip_web.cli:main"
+traitform = "traitform_web.cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/tcip_web"]
+packages = ["src/traitform_web"]
 # The frontend build's output, which the repository's .gitignore ignores.
-artifacts = ["src/tcip_web/static/"]
+artifacts = ["src/traitform_web/static/"]

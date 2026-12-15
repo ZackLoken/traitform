@@ -13,8 +13,8 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 if TYPE_CHECKING:
-    from tcip_annotation.json_io import LabelDocument
-    from tcip_mcp.pipelines.schemas import SpatialManifest
+    from traitform_annotation.json_io import LabelDocument
+    from traitform_mcp.pipelines.schemas import SpatialManifest
 
 logger = logging.getLogger(__name__)
 
@@ -51,7 +51,7 @@ def band_rects(
     local ``(0, 0)``), then translates every returned rect back by the region's own origin
     (``+ x0, + y0``).
     """
-    from tcip_mcp.pipelines.data.splits import spatial_strip_split
+    from traitform_mcp.pipelines.data.splits import spatial_strip_split
 
     x0, y0, x1, y1 = region_rect
     width, height = x1 - x0, y1 - y0
@@ -77,7 +77,7 @@ def centered_in(
     boxes: np.ndarray, rect: tuple[int, int, int, int]
 ) -> np.ndarray:
     """Return which of the xyxy ``boxes`` have their center inside the half-open ``rect``."""
-    from tcip_annotation.matching import box_centers
+    from traitform_annotation.matching import box_centers
 
     x0, y0, x1, y1 = rect
     cx, cy = box_centers(boxes).T
@@ -94,7 +94,7 @@ def select_gt_for_band(
     full extent (never clipped), translated to the band's own local (inner-rect-relative) pixel
     space.
     """
-    from tcip_mcp.pipelines.data.datasets import PER_BOX_KEYS
+    from traitform_mcp.pipelines.data.datasets import PER_BOX_KEYS
 
     keep = centered_in(gt["boxes"], band_rect)
     band = {k: gt[k][keep] for k in PER_BOX_KEYS if k in gt}
@@ -113,11 +113,11 @@ def check_completeness(
     """Refuse unless ``document``'s completion marks for ``subject`` cover every rect in ``rects``.
 
     The marks are the live ones the label document holds; each rect is half-open. The
-    :class:`~tcip_mcp.assessment.AssessmentRefusedError` names the regions, the subject and
+    :class:`~traitform_mcp.assessment.AssessmentRefusedError` names the regions, the subject and
     ``where``.
     """
-    from tcip_annotation.json_io import covers
-    from tcip_mcp.assessment import AssessmentRefusedError
+    from traitform_annotation.json_io import covers
+    from traitform_mcp.assessment import AssessmentRefusedError
 
     marks = document.marks.get(subject, [])
     uncovered = sorted(

@@ -8,7 +8,7 @@
 
 import type { Capture } from "@/api/types.generated";
 
-// Dormant → bud → canopy → late-summer → fruit (mirrors the tcip-season-* tokens).
+// Dormant → bud → canopy → late-summer → fruit (mirrors the traitform-season-* tokens).
 const SEASON = ["#5B6B6A", "#7FA96A", "#507754", "#C9A24B", "#E6976B"];
 const MONTH_ABBR = [
   "Jan",
@@ -101,7 +101,7 @@ export function SeasonRail({ captures, active, className, showLabels }: SeasonRa
                 data-testid="season-tick"
                 title={label(t)}
                 className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full ${
-                  isActive ? "h-3 w-3 ring-2 ring-tcip-fg/70" : "h-2 w-2"
+                  isActive ? "h-3 w-3 ring-2 ring-traitform-fg/70" : "h-2 w-2"
                 }`}
                 style={{
                   left: `${posOf(t)}%`,
@@ -116,7 +116,7 @@ export function SeasonRail({ captures, active, className, showLabels }: SeasonRa
               <span
                 key={`lbl-${t.name}`}
                 className={`absolute -translate-x-1/2 text-[9px] leading-none tabular-nums whitespace-nowrap ${
-                  t.name === active ? "font-medium text-tcip-fg" : "text-tcip-muted"
+                  t.name === active ? "font-medium text-traitform-fg" : "text-traitform-muted"
                 }`}
                 style={{ left: `${posOf(t)}%`, top: i % 2 === 0 ? "15px" : "26px" }}
               >
@@ -126,8 +126,8 @@ export function SeasonRail({ captures, active, className, showLabels }: SeasonRa
         </div>
       )}
       {undated > 0 && (
-        <span className="text-[12px] text-tcip-muted whitespace-nowrap">
-          <span className="inline-block h-2 w-2 rounded-full bg-tcip-muted/60 align-middle mr-1" />
+        <span className="text-[12px] text-traitform-muted whitespace-nowrap">
+          <span className="inline-block h-2 w-2 rounded-full bg-traitform-muted/60 align-middle mr-1" />
           {undated} undated
         </span>
       )}

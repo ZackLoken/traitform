@@ -19,7 +19,7 @@ from typing import Annotated, Any, Literal, overload
 
 from pydantic import BaseModel, Field, JsonValue, TypeAdapter, ValidationError
 
-from tcip_store.errors import (
+from traitform_store.errors import (
     DatabaseRefusedError,
     DecodeError,
     NotFoundError,
@@ -27,7 +27,7 @@ from tcip_store.errors import (
     StoreError,
     StoreLostError,
 )
-from tcip_store.model import REQUIRED, Key, LogPage, ReadDefault
+from traitform_store.model import REQUIRED, Key, LogPage, ReadDefault
 
 
 class Issue(BaseModel):
@@ -217,8 +217,8 @@ def read_raw[T](
 ) -> T:
     """Return what ``read(key, default=default)`` answers, read under :func:`unreadable`.
 
-    ``read`` is a store read or a transaction's (``tcip_store.read``, ``Txn.read``,
-    ``tcip_store.read_versioned``). Any of :data:`STORE_READ_REFUSALS` raises
+    ``read`` is a store read or a transaction's (``traitform_store.read``, ``Txn.read``,
+    ``traitform_store.read_versioned``). Any of :data:`STORE_READ_REFUSALS` raises
     :class:`ReadRefusedError` carrying its sentence behind ``where``; every other error
     escapes as itself.
     """

@@ -337,7 +337,7 @@ beforeEach(() => {
   // One jsdom instance per file, not per test: a recolor left by an earlier test must not leak
   // into a later one's derived-color assertions.
   try {
-    localStorage.removeItem("tcip.annotate.subjectColors");
+    localStorage.removeItem("traitform.annotate.subjectColors");
   } catch {
     /* not available in this environment, nothing to clear */
   }

@@ -5,14 +5,14 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from tcip_mcp.server import tool
-from tcip_store import StoreError
+from traitform_mcp.server import tool
+from traitform_store import StoreError
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from tcip_mcp.buckets import Bucket
-    from tcip_store import Key
+    from traitform_mcp.buckets import Bucket
+    from traitform_store import Key
 
 
 def _named(key: Key) -> str:
@@ -43,12 +43,12 @@ def _census(root: Path, findings: list) -> dict | None:
     an ``images/`` stem collision, and ``None`` with an error finding when the store refuses the
     census's listing of the label documents (:func:`_listed`).
     """
-    from tcip_annotation.json_io import (
+    from traitform_annotation.json_io import (
         UnreadableLabelDocumentError,
         read_label_document,
     )
-    from tcip_mcp.pipelines.image_utils import LogicalImageError
-    from tcip_mcp.tools.data_tools import _scan_dataset
+    from traitform_mcp.pipelines.image_utils import LogicalImageError
+    from traitform_mcp.tools.data_tools import _scan_dataset
 
     try:
         scan = _listed(
@@ -69,14 +69,14 @@ def _census(root: Path, findings: list) -> dict | None:
 
 
 def _buckets(root: Path, findings: list) -> dict[str, Bucket] | None:
-    """Read every bucket published under ``root`` once (:func:`~tcip_mcp.buckets.bucket_names`).
+    """Read every bucket published under ``root`` once (:func:`~traitform_mcp.buckets.bucket_names`).
 
-    Returns each name whose record reads mapped to its :class:`~tcip_mcp.buckets.Bucket`; each
-    whose record's read raises ``ValueError`` (:func:`~tcip_mcp.buckets.read_bucket`) is left out,
+    Returns each name whose record reads mapped to its :class:`~traitform_mcp.buckets.Bucket`; each
+    whose record's read raises ``ValueError`` (:func:`~traitform_mcp.buckets.read_bucket`) is left out,
     with an error finding naming it. ``None`` with an error finding when the store refuses the
     listing of the names (:func:`_listed`), so no check treats a bucket as absent.
     """
-    from tcip_mcp.buckets import bucket_names, read_bucket
+    from traitform_mcp.buckets import bucket_names, read_bucket
 
     names = _listed(
         "the prediction buckets check", findings, lambda: bucket_names(root)
@@ -106,8 +106,8 @@ def check_data_quality(root: Path, findings: list, *, census: dict) -> None:
     label no live mark finishes for any subject, and one line counting the images with no label
     record. Reads the dataset census ``census`` (:func:`_census`).
     """
-    from tcip_annotation.json_io import LabelDocument
-    from tcip_mcp.pipelines.data.label_queries import admits
+    from traitform_annotation.json_io import LabelDocument
+    from traitform_mcp.pipelines.data.label_queries import admits
 
     imaged = set(census["images"].values())
     for key in census["labels"]:
@@ -164,19 +164,19 @@ def check_registry(
     A checkpoint resolving under the project root never triggers the temp-tree marker scan, even
     when the root itself sits under one; only a checkpoint the root does not contain is scanned.
 
-    Each run whose read raises one of :data:`~tcip_mcp.experiments.RUN_REFUSALS` is an error
+    Each run whose read raises one of :data:`~traitform_mcp.experiments.RUN_REFUSALS` is an error
     finding naming the run, and the checks go on over the runs that read; an index read raising
     ``StoreError`` or ``ReadRefusedError`` is one finding and ends the checks. Any other
     exception propagates.
     """
-    from tcip_mcp.experiments import observe_runs
-    from tcip_mcp.model_registry import entries_over
-    from tcip_mcp.registry_paths import (
+    from traitform_mcp.experiments import observe_runs
+    from traitform_mcp.model_registry import entries_over
+    from traitform_mcp.registry_paths import (
         RegistryPathEmptyError,
         RegistryPathTraversalError,
         resolved_registry_path,
     )
-    from tcip_store import ReadRefusedError
+    from traitform_store import ReadRefusedError
 
     observed, refused = observe_runs(root)
     for directory, refusal in refused:
@@ -252,7 +252,7 @@ def check_provenance(root: Path, findings: list, *, census: dict) -> None:
     Warns of every annotation carrying ``accepted_by`` without ``created_by``, and, when any
     annotation carries no ``created_by``, adds one info finding counting them.
     """
-    from tcip_annotation.json_io import LabelDocument
+    from traitform_annotation.json_io import LabelDocument
 
     unstamped = 0
     for key, doc in census["label_reads"].items():
@@ -279,32 +279,32 @@ def check_state(
     """Warn of every unreadable flags record or verdict shard and every shard naming no document.
 
     Warns of every verdict shard that will not read through
-    :func:`~tcip_annotation.verdicts.read_verdicts`, every one whose bucket the published buckets
+    :func:`~traitform_annotation.verdicts.read_verdicts`, every one whose bucket the published buckets
     ``buckets`` (:func:`_buckets`) hold no readable record of, every one naming an image its
     bucket's record names no document for, and every flags record that will not read
-    (:func:`~tcip_annotation.flags.read_flags`). A listing of flags or of verdict shards the store
+    (:func:`~traitform_annotation.flags.read_flags`). A listing of flags or of verdict shards the store
     refuses is one error finding and that part is not checked (:func:`_listed`); ``None``,
     buckets the store would not list, compares no shard to a bucket.
     """
-    import tcip_store
-    from tcip_annotation.flags import REVIEW_FLAGS_STORE, read_flags
-    from tcip_annotation.verdicts import REVIEW_VERDICTS_STORE, read_verdicts
-    from tcip_store import ReadRefusedError
+    import traitform_store
+    from traitform_annotation.flags import REVIEW_FLAGS_STORE, read_flags
+    from traitform_annotation.verdicts import REVIEW_VERDICTS_STORE, read_verdicts
+    from traitform_store import ReadRefusedError
 
     flagged = _listed(
         "the review flags check",
         findings,
-        lambda: tcip_store.keys(REVIEW_FLAGS_STORE, str(root)),
+        lambda: traitform_store.keys(REVIEW_FLAGS_STORE, str(root)),
     )
     for key in flagged or []:
         try:
-            read_flags(tcip_store.read, key)
+            read_flags(traitform_store.read, key)
         except ReadRefusedError as exc:
             findings.append(("warn", str(exc)))
     judged = _listed(
         "the review verdicts check",
         findings,
-        lambda: tcip_store.keys(REVIEW_VERDICTS_STORE, str(root)),
+        lambda: traitform_store.keys(REVIEW_VERDICTS_STORE, str(root)),
     )
     for key in judged or []:
         name, stem = key.parts
@@ -341,8 +341,8 @@ def check_traits(root: Path, findings: list) -> None:
     trait whose latest revision the breeder has not confirmed. A listing of the traits the store
     refuses is one error finding and no trait is checked (:func:`_listed`).
     """
-    from tcip_mcp.traits import read_trait, trait_names
-    from tcip_store import ReadRefusedError
+    from traitform_mcp.traits import read_trait, trait_names
+    from traitform_store import ReadRefusedError
 
     names = _listed("the traits check", findings, lambda: trait_names(root))
     for name in names or []:
@@ -366,11 +366,11 @@ def check_selections(root: Path, findings: list) -> None:
     """Append an error for every split selection under ``root`` that will not read.
 
     The selections are those recorded in ``<root>/splits`` and one level under it
-    (:func:`~tcip_mcp.tools.training_tools.selection_directories`); a directory recording none
+    (:func:`~traitform_mcp.tools.training_tools.selection_directories`); a directory recording none
     adds nothing. A selection drawn to any other place is not reached.
     """
-    from tcip_mcp.pipelines.data.selection import read_selection_checked
-    from tcip_mcp.tools.training_tools import selection_directories
+    from traitform_mcp.pipelines.data.selection import read_selection_checked
+    from traitform_mcp.tools.training_tools import selection_directories
 
     for directory in selection_directories(root):
         _, refusal = read_selection_checked(directory, project=root)
@@ -380,7 +380,7 @@ def check_selections(root: Path, findings: list) -> None:
 
 def check_project_record(root: Path, findings: list) -> None:
     """Append an error when the project record is absent, damaged, or on an unreadable root."""
-    from tcip_mcp.project_record import record_or_problem
+    from traitform_mcp.project_record import record_or_problem
 
     reading = record_or_problem(root)
     if reading.kind == "unread":

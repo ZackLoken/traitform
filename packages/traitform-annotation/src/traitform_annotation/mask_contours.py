@@ -8,13 +8,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from tcip_annotation.state import RING_MIN_POINTS, is_ring
+from traitform_annotation.state import RING_MIN_POINTS, is_ring
 
 if TYPE_CHECKING:
     import numpy as np
     from scipy._lib._util import _RichResult
 
-    from tcip_annotation.state import Rings
+    from traitform_annotation.state import Rings
 
 
 def mask_contours(mask: np.ndarray, *, threshold: float | None) -> list[Any]:
@@ -45,7 +45,7 @@ def _simplified(contour: np.ndarray, vertex_spacing: float) -> np.ndarray:
 
     The count is what its own perimeter (``cv2.arcLength``, closed) implies at ``vertex_spacing``
     pixels per vertex, the nearest integer (a half rounding up) and at least
-    :data:`~tcip_annotation.state.RING_MIN_POINTS`; the result has at most that count. The
+    :data:`~traitform_annotation.state.RING_MIN_POINTS`; the result has at most that count. The
     tolerance is the least fraction of the perimeter leaving at most that count, the upper end of
     the bracket ``scipy.optimize.elementwise.find_root`` narrows over ``[0, 1]`` to adjacent
     floats. A contour already at or under its count is returned at ``approxPolyDP`` tolerance
@@ -94,7 +94,7 @@ def mask_to_polygon_rings(
     Components are :func:`mask_contours` at ``threshold``, in pixel coords, largest first: each
     simplified to at most the vertex count its own perimeter implies at ``vertex_spacing`` pixels
     of perimeter per vertex (:func:`_simplified`; zero keeps every contour vertex), and a ring
-    left that is no ring (:func:`~tcip_annotation.state.is_ring`) dropped. Returns ``[]`` when
+    left that is no ring (:func:`~traitform_annotation.state.is_ring`) dropped. Returns ``[]`` when
     nothing is foreground.
     """
     rings: Rings = []

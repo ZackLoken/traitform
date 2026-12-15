@@ -1,1 +1,1 @@
-"""Shared low-level utilities for tcip-mcp."""
+"""Shared low-level utilities for traitform-mcp."""

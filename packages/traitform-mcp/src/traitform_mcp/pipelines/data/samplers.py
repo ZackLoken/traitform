@@ -20,12 +20,12 @@ from torch.utils.data import (
     WeightedRandomSampler as _TorchWeightedRandom,
 )
 
-from tcip_mcp.pipelines.data.datasets import BaseDataset
+from traitform_mcp.pipelines.data.datasets import BaseDataset
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-    from tcip_mcp.pipelines.schemas import SamplerSpec
+    from traitform_mcp.pipelines.schemas import SamplerSpec
 
 logger = logging.getLogger(__name__)
 
@@ -53,11 +53,11 @@ def _class_weights(sampler: Sampler, dataset: BaseDataset) -> torch.Tensor:
     """Return each example's draw weight.
 
     The weight is its class's balanced weight
-    (:func:`~tcip_mcp.pipelines.components.losses.compute_class_weights`) over the dataset's
+    (:func:`~traitform_mcp.pipelines.components.losses.compute_class_weights`) over the dataset's
     distribution (:func:`_classes`, whose refusal propagates), 1.0 for an example with no class
     or one outside it.
     """
-    from tcip_mcp.pipelines.components.losses import compute_class_weights
+    from traitform_mcp.pipelines.components.losses import compute_class_weights
 
     dist, classes = _classes(sampler, dataset)
     class_weight = compute_class_weights(dist, normalize=False).tolist()
@@ -230,7 +230,7 @@ class TileLocalitySampler(Sampler):
                 )
             row_costs[stem] = int(width) * int(channels) * int(itemsize)
 
-        from tcip_mcp.pipelines import raster_source
+        from traitform_mcp.pipelines import raster_source
 
         cache_bytes = raster_source.gdal_cache_bytes()
         cache_share = cache_bytes // self._lane_count
@@ -345,7 +345,7 @@ def sampler_settings(block: SamplerSpec) -> tuple[type, dict]:
     """
     import inspect
 
-    from tcip_mcp.pipelines.model_build import resolve_named
+    from traitform_mcp.pipelines.model_build import resolve_named
 
     cls = resolve_named(block.name, _SAMPLER_MAP, kind="sampler")
     settings = dict(block.model_extra or {})
@@ -375,7 +375,7 @@ def build_sampler(
     sampler whose constructor takes them. A sampler whose constructor takes neither is built
     without them.
     """
-    from tcip_mcp.pipelines.model_build import keyword_parameters
+    from traitform_mcp.pipelines.model_build import keyword_parameters
 
     cls, kwargs = sampler_settings(block)
     params, _open = keyword_parameters(cls)

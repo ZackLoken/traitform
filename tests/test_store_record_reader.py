@@ -2,7 +2,7 @@
 
 Each record is written by the platform's own producer, then damaged through the store's own
 write (a wrong shape) or through ``made_undecodable`` (bytes that will not decode), and read back
-through ``tcip_store.read_record`` and through the doors of readers built on it: the memory
+through ``traitform_store.read_record`` and through the doors of readers built on it: the memory
 reader and the trait reader call ``read_record``, the flags reader its raw half, ``read_raw``.
 """
 
@@ -12,8 +12,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import tcip_store
-from tcip_mcp.tools.meta_tools import (
+import traitform_store
+from traitform_mcp.tools.meta_tools import (
     FrictionReport,
     MemoryKind,
     load_project_memory,
@@ -33,7 +33,7 @@ if TYPE_CHECKING:
 PLACE = "the report this test reads"
 
 
-def _reported(project: Path) -> tcip_store.Key:
+def _reported(project: Path) -> traitform_store.Key:
     """Return the key of a friction report ``report_friction`` wrote under ``project``."""
     made = report_friction(
         project, category="missing_tool", detail="read back", actor=None
@@ -47,15 +47,15 @@ def test_a_produced_record_reads_back_as_its_model_by_a_store_or_a_transaction_r
     """A record its producer wrote reads back as its model, read by the store or a transaction."""
     key = _reported(project)
 
-    by_store = tcip_store.read_record(
-        tcip_store.read, key, FrictionReport, PLACE
+    by_store = traitform_store.read_record(
+        traitform_store.read, key, FrictionReport, PLACE
     )
-    with tcip_store.transaction(key) as txn:
-        by_transaction = tcip_store.read_record(
+    with traitform_store.transaction(key) as txn:
+        by_transaction = traitform_store.read_record(
             txn.read, key, FrictionReport, PLACE
         )
 
-    assert by_store == FrictionReport.model_validate(tcip_store.read(key))
+    assert by_store == FrictionReport.model_validate(traitform_store.read(key))
     assert by_transaction == by_store
     assert by_store.detail == "read back"
 
@@ -65,16 +65,16 @@ def test_a_record_its_model_refuses_raises_the_typed_refusal_at_the_callers_plac
 ) -> None:
     """A record overwritten with a wrong shape refuses at the place its caller named."""
     key = _reported(project)
-    tcip_store.replace(
+    traitform_store.replace(
         key,
-        tcip_store.read_record(
-            tcip_store.read, key, FrictionReport, PLACE
+        traitform_store.read_record(
+            traitform_store.read, key, FrictionReport, PLACE
         ).model_dump(mode="json")
         | {"category": "not_a_category"},
     )
 
-    with pytest.raises(tcip_store.ReadRefusedError) as refused:
-        tcip_store.read_record(tcip_store.read, key, FrictionReport, PLACE)
+    with pytest.raises(traitform_store.ReadRefusedError) as refused:
+        traitform_store.read_record(traitform_store.read, key, FrictionReport, PLACE)
 
     served = refused.value.served
     assert served.where == PLACE
@@ -89,12 +89,12 @@ def test_an_undecodable_record_raises_the_stores_sentence_naming_its_key(
     key = _reported(project)
     sentence = made_undecodable(key)
 
-    with pytest.raises(tcip_store.ReadRefusedError) as refused:
-        tcip_store.read_record(tcip_store.read, key, FrictionReport, PLACE)
+    with pytest.raises(traitform_store.ReadRefusedError) as refused:
+        traitform_store.read_record(traitform_store.read, key, FrictionReport, PLACE)
 
-    assert refused.value.served == tcip_store.RefusedRead(
+    assert refused.value.served == traitform_store.RefusedRead(
         where=PLACE,
-        refusal=tcip_store.Unreadable(message=sentence),
+        refusal=traitform_store.Unreadable(message=sentence),
     )
     assert key.parts[0] in str(refused.value)
 
@@ -105,10 +105,10 @@ def test_an_absent_record_raises_naming_its_key_unless_its_caller_answers_absenc
     """An absent record refuses naming its key; one read with a default of None answers None."""
     key = memory_key(FrictionReport, str(project), "never-written")
 
-    with pytest.raises(tcip_store.ReadRefusedError) as refused:
-        tcip_store.read_record(tcip_store.read, key, FrictionReport, PLACE)
-    answered = tcip_store.read_record(
-        tcip_store.read, key, FrictionReport, PLACE, default=None
+    with pytest.raises(traitform_store.ReadRefusedError) as refused:
+        traitform_store.read_record(traitform_store.read, key, FrictionReport, PLACE)
+    answered = traitform_store.read_record(
+        traitform_store.read, key, FrictionReport, PLACE, default=None
     )
 
     served = refused.value.served
@@ -127,8 +127,8 @@ def test_an_undecodable_memory_record_and_flags_record_answer_one_refusal_at_the
     store's decode sentence for its key, and the editor's label load answers 400 with the flags
     reader's sentence carrying the store's decode sentence for the flags record's key.
     """
-    from tcip_annotation.flags import FlagRequest, PointTarget, flag_key
-    from tcip_mcp.dataset_layout import Gestures, image_dir
+    from traitform_annotation.flags import FlagRequest, PointTarget, flag_key
+    from traitform_mcp.dataset_layout import Gestures, image_dir
     from tests._producer_fixtures import (
         image_label_key,
         label_image,
@@ -176,7 +176,7 @@ def test_a_label_document_in_a_database_that_will_not_open_answers_the_editors_4
     The label document and its flags record live in that one database; the load answers the
     store's sentence rather than escaping.
     """
-    from tcip_mcp.dataset_layout import image_dir
+    from traitform_mcp.dataset_layout import image_dir
     from tests._producer_fixtures import label_image, write_image
 
     dataset = tmp_path / "ds"
@@ -208,13 +208,13 @@ def test_a_confirmation_over_an_undecodable_trait_record_answers_the_readers_sen
     ``confirm_revision`` reads the record inside its transaction; the detail is the sentence
     ``read_trait`` raises outside one, the trait's place before the store's decode sentence.
     """
-    from tcip_mcp import traits
+    from traitform_mcp import traits
 
     revision = traits.read_trait("bud_opening", opened_project).latest
     key = traits.trait_key(opened_project, "bud_opening")
     sentence = made_undecodable(key)
 
-    with pytest.raises(tcip_store.ReadRefusedError) as refused:
+    with pytest.raises(traitform_store.ReadRefusedError) as refused:
         traits.read_trait("bud_opening", opened_project)
     resp = client.post(
         "/api/results/traits/confirm",
@@ -227,7 +227,7 @@ def test_a_confirmation_over_an_undecodable_trait_record_answers_the_readers_sen
         },
     )
 
-    assert refused.value.served.refusal == tcip_store.Unreadable(
+    assert refused.value.served.refusal == traitform_store.Unreadable(
         message=sentence
     )
     assert "'bud_opening'" in refused.value.served.where

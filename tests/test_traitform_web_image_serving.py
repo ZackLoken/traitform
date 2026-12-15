@@ -18,11 +18,11 @@ import tifffile
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from tcip_mcp.dataset_layout import image_dir, image_root
-from tcip_mcp.experiments import FINAL_STATES
-from tcip_web.jobstore import Completed, Failed, Running
-from tcip_web.routes import images as images_route
-from tcip_web.routes.images import OverviewStats, PlainRaster, SampledStats
+from traitform_mcp.dataset_layout import image_dir, image_root
+from traitform_mcp.experiments import FINAL_STATES
+from traitform_web.jobstore import Completed, Failed, Running
+from traitform_web.routes import images as images_route
+from traitform_web.routes.images import OverviewStats, PlainRaster, SampledStats
 from tests._producer_fixtures import write_image
 
 if TYPE_CHECKING:
@@ -31,13 +31,13 @@ if TYPE_CHECKING:
     from rasterio.io import DatasetReader
     from starlette.testclient import httpx
 
-    from tcip_mcp.pipelines.raster_source import (
+    from traitform_mcp.pipelines.raster_source import (
         BandGroupRef,
         RasterSource,
         SourceHeader,
         _TiffHeader,
     )
-    from tcip_web.routes.images import _RasterStats
+    from traitform_web.routes.images import _RasterStats
 
 
 @pytest.fixture(autouse=True)
@@ -185,7 +185,7 @@ def _composite(
 
     ``bounds`` is per band ``(low, high)``, or ``None``.
     """
-    from tcip_mcp.pipelines.band_stats import composite_display_rgb
+    from traitform_mcp.pipelines.band_stats import composite_display_rgb
 
     return composite_display_rgb(arr, (0, 1, 2), stretch, bounds)
 
@@ -306,11 +306,11 @@ def test_a_view_of_an_ingested_raster_reads_its_cells_or_one_display_read(
     A view within the display's cap is served by the native cells it intersects, a larger one
     by one display read of itself; a path naming no image refuses by name.
     """
-    from tcip_mcp.pipelines.reference_grid import (
+    from traitform_mcp.pipelines.reference_grid import (
         derive_serving_tile_size,
         reference_cells,
     )
-    from tcip_mcp.tools.ingest_tools import IngestManifest, ingest_images
+    from traitform_mcp.tools.ingest_tools import IngestManifest, ingest_images
 
     source = tmp_path / "source"
     source.mkdir()
@@ -495,7 +495,7 @@ def test_the_view_routes_cells_and_the_image_routes_cap_are_one_derivation(
     cell the view route names serves natively at its own size. The caps are a square, a
     non-square area, and one a single-row raster reaches.
     """
-    from tcip_mcp.pipelines.overviews import build_overviews, overview_levels
+    from traitform_mcp.pipelines.overviews import build_overviews, overview_levels
 
     path = tmp_path / "raster.tif"
     tifffile.imwrite(str(path), np.full(raster_shape, 90, dtype=np.uint8))
@@ -557,7 +557,7 @@ def test_the_view_and_labels_routes_measure_the_frame_the_image_routes_reader_op
     read opens it at: the canvas frame the labels route answers is the view route's advertised
     extent, and every read the view route advertises lies inside the reader's frame and serves.
     """
-    from tcip_mcp.pipelines.raster_source import SourceHeader
+    from traitform_mcp.pipelines.raster_source import SourceHeader
 
     images = image_dir(tmp_path / "rgb_ds", "2026-01-01")
     images.mkdir(parents=True)
@@ -615,7 +615,7 @@ def test_a_display_read_comes_off_the_overview_level_it_planned(
     view still carries the original content the pyramid holds, and a 10,000-pixel display is
     served at 100x100, still from the pyramid.
     """
-    from tcip_mcp.pipelines.overviews import build_overviews
+    from traitform_mcp.pipelines.overviews import build_overviews
 
     path = tmp_path / "pyramid.tif"
     tifffile.imwrite(
@@ -658,7 +658,7 @@ def test_a_planned_display_read_is_one_the_raster_reader_admits(
 
     The rasters have aspect ratios a quarter or a fitted scale does not divide evenly.
     """
-    from tcip_mcp.pipelines.overviews import build_overviews
+    from traitform_mcp.pipelines.overviews import build_overviews
 
     path = tmp_path / "odd.tif"
     tifffile.imwrite(
@@ -682,7 +682,7 @@ def test_a_one_pixel_wide_raster_reads_off_its_pyramid(
     With its native pixels zeroed after the build, a 1 by 100,000 raster at a 20,000-pixel
     display is served at 1x12500 carrying the pyramid's 200.
     """
-    from tcip_mcp.pipelines.overviews import build_overviews
+    from traitform_mcp.pipelines.overviews import build_overviews
 
     path = tmp_path / "tall.tif"
     tifffile.imwrite(str(path), np.full((100_000, 1), 200, dtype=np.uint8))
@@ -703,7 +703,7 @@ def test_a_palette_raster_reads_its_colors_off_its_pyramid(
     The pyramid holds sampled indices: with the native indices zeroed after the build, the
     served view's color is one of the two colors the raster's indices name.
     """
-    from tcip_mcp.pipelines.overviews import build_overviews
+    from traitform_mcp.pipelines.overviews import build_overviews
 
     colormap = np.zeros((3, 256), dtype=np.uint16)
     colormap[:, 5] = (200 * 256, 50 * 256, 100 * 256)
@@ -786,7 +786,7 @@ def _poisoned_pyramid(path: Path) -> None:
     The raster is uint8 in strips of 64 rows; ``build_overviews`` builds the pyramid, and the
     raster is then rewritten as zeros.
     """
-    from tcip_mcp.pipelines.overviews import build_overviews
+    from traitform_mcp.pipelines.overviews import build_overviews
 
     tifffile.imwrite(
         str(path), np.full((4096, 4096), 200, dtype=np.uint8), rowsperstrip=64
@@ -802,7 +802,7 @@ def _paint_levels(path: Path, values: tuple[int, ...]) -> None:
 
     The levels take ``values`` finest first.
     """
-    from tcip_mcp.pipelines.overviews import overview_sidecar
+    from traitform_mcp.pipelines.overviews import overview_sidecar
 
     sidecar = overview_sidecar(path)
     with tifffile.TiffFile(str(sidecar)) as tif:
@@ -936,7 +936,7 @@ def test_every_advertised_tile_of_a_skinny_raster_is_one_its_encoding_admits(
     hand-built tile of the whole level, within the area cap but past the edge limit, is refused
     naming the limit.
     """
-    from tcip_mcp.pipelines.overviews import build_overviews
+    from traitform_mcp.pipelines.overviews import build_overviews
 
     path = tmp_path / "skinny.tif"
     tifffile.imwrite(str(path), np.full(shape, 120, dtype=np.uint8))
@@ -992,7 +992,7 @@ def test_a_stacked_tiff_the_reader_decodes_whole_is_offered_no_overview_tiles(
     For a three-page stack, the view route answers with one display read of the view, and that
     read serves.
     """
-    from tcip_mcp.pipelines.overviews import build_overviews, overview_dims
+    from traitform_mcp.pipelines.overviews import build_overviews, overview_dims
 
     path = tmp_path / "stack.tif"
     tifffile.imwrite(
@@ -1088,7 +1088,7 @@ def test_the_etag_changes_when_an_overview_sidecar_appears(
     client: TestClient, tmp_path: Path
 ) -> None:
     """The etag changes when an overview build lands between two requests."""
-    from tcip_mcp.pipelines.overviews import build_overviews
+    from traitform_mcp.pipelines.overviews import build_overviews
 
     path = tmp_path / "wide.tif"
     _wide_raster(path)
@@ -1123,8 +1123,8 @@ def test_a_uint8_raster_serves_its_own_pixels_with_no_stretch(
     )
     served = _served(resp)
     assert np.allclose(served.mean(axis=(0, 1)), (100, 120, 140), atol=3)
-    assert "x-tcip-stats-source" not in resp.headers
-    assert "x-tcip-display-bounds" not in resp.headers
+    assert "Traitform-Stats-Source" not in resp.headers
+    assert "Traitform-Display-Bounds" not in resp.headers
 
 
 def test_a_uint16_raster_serves_on_its_dtypes_full_scale(
@@ -1309,7 +1309,7 @@ def test_the_served_composite_is_the_shared_display_primitives_own_pixels(
 
     ``composite_display_rgb`` itself equals the hand-worked ``minmax`` pixels of a known raster.
     """
-    from tcip_mcp.pipelines.band_stats import composite_display_rgb
+    from traitform_mcp.pipelines.band_stats import composite_display_rgb
 
     path = tmp_path / "capture.tif"
     arr, owed = _pinned_stretch_raster(path)
@@ -1441,7 +1441,7 @@ def _cached_stats(path: Path) -> _RasterStats:
 
     Fails an assertion when the route cached no stats under that key.
     """
-    from tcip_mcp.pipelines.raster_source import SourceHeader
+    from traitform_mcp.pipelines.raster_source import SourceHeader
 
     header = SourceHeader(path)
     stats = images_route._stats_cache.get(
@@ -1542,7 +1542,7 @@ def test_get_bands_never_loads_a_tiff_through_load_image(
 
     ``load_image`` is the whole-image load.
     """
-    from tcip_mcp.pipelines import image_utils
+    from traitform_mcp.pipelines import image_utils
 
     calls: list = []
     real = image_utils.load_image
@@ -1569,7 +1569,7 @@ def test_cold_band_stats_open_the_raster_once(
 
     The bands route answers four bands, every pixel sampled, with one open of the raster.
     """
-    from tcip_mcp.pipelines import raster_source
+    from traitform_mcp.pipelines import raster_source
 
     opened: list = []
     real = raster_source.SourceHeader.open
@@ -1598,7 +1598,7 @@ def test_a_described_raster_is_described_again_without_an_open(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Asking for one raster's bands twice opens it once in total."""
-    from tcip_mcp.pipelines import raster_source
+    from traitform_mcp.pipelines import raster_source
 
     opened: list = []
     real = raster_source.SourceHeader.open
@@ -1743,7 +1743,7 @@ def test_a_cold_region_stretch_samples_through_the_reader_that_served_the_region
 
     The region is served, and its raster's statistics are cached once.
     """
-    from tcip_mcp.pipelines import raster_source
+    from traitform_mcp.pipelines import raster_source
 
     opened: list = []
     real = raster_source.SourceHeader.open
@@ -1779,8 +1779,8 @@ def test_the_view_route_reads_one_header_and_opens_the_raster_once(
     Planning a view off a pyramid takes one header read and one GDAL open of the raster
     itself; a view within the cap takes one header read and no open.
     """
-    from tcip_mcp.pipelines import raster_source
-    from tcip_mcp.pipelines.overviews import build_overviews
+    from traitform_mcp.pipelines import raster_source
+    from traitform_mcp.pipelines.overviews import build_overviews
 
     path = tmp_path / "wide.tif"
     _wide_raster(path)
@@ -1849,7 +1849,7 @@ def test_get_bands_reads_an_oversized_rasters_stats_off_its_overviews(
     positive though the native pixels are zeroed, and the response states the overview size,
     1024 by 13 for the 5000x64 frame, in place of a pixel fraction and seed.
     """
-    from tcip_mcp.pipelines.overviews import build_overviews
+    from traitform_mcp.pipelines.overviews import build_overviews
 
     monkeypatch.setattr(images_route, "_STATS_MAX_WINDOWS", 1)
     path = tmp_path / "wide_ms.tif"
@@ -1924,7 +1924,7 @@ def test_a_region_of_an_oversized_raster_stretches_by_its_overview_bounds(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from tcip_mcp.pipelines.overviews import build_overviews
+    from traitform_mcp.pipelines.overviews import build_overviews
 
     monkeypatch.setattr(images_route, "_STATS_MAX_WINDOWS", 1)
     path = tmp_path / "wide_ms.tif"
@@ -1983,7 +1983,7 @@ def test_get_bands_keeps_the_three_band_early_return(
     An ordinary RGB frame displays as its own pixels and has no per-band symbology to show, so the
     response carries no band entries and no sampling facts.
     """
-    from tcip_mcp.pipelines.band_stats import DEFAULT_STRETCH
+    from traitform_mcp.pipelines.band_stats import DEFAULT_STRETCH
 
     path = write_image(tmp_path / "plain.jpg", (40, 32), (5, 5, 5))
     body = client.get("/api/images/bands", params={"path": str(path)}).json()
@@ -2078,7 +2078,7 @@ def test_the_overview_job_makes_that_same_request_servable(
     job = _await_job(client, started.json()["job_id"])
     assert job["state"] == Completed().model_dump(), job
 
-    from tcip_mcp.pipelines.overviews import overview_sidecar, sidecar_valid
+    from traitform_mcp.pipelines.overviews import overview_sidecar, sidecar_valid
 
     assert job["bytes_written"] == overview_sidecar(path).stat().st_size
     assert sidecar_valid(path)
@@ -2326,8 +2326,8 @@ def test_the_image_route_and_the_vision_tools_display_a_raster_alike(
     by both; a four-band 8-bit one whose fourth band is alpha is shown as its own pixels by both,
     and the bands route describes each as the two display it.
     """
-    from tcip_mcp.pipelines.raster_source import SourceHeader
-    from tcip_mcp.tools.vision_tools import _display_of
+    from traitform_mcp.pipelines.raster_source import SourceHeader
+    from traitform_mcp.tools.vision_tools import _display_of
 
     path = tmp_path / f"{dtype}_{channels}_{photometric}.tif"
     top = np.iinfo(dtype).max

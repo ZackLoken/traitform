@@ -10,8 +10,8 @@ import inspect
 
 import pytest
 
-from tcip_mcp.pipelines.display_bounds import VIZ_ARTIFACT_MAX_EDGE
-from tcip_mcp.pipelines.reference_grid import (
+from traitform_mcp.pipelines.display_bounds import VIZ_ARTIFACT_MAX_EDGE
+from traitform_mcp.pipelines.reference_grid import (
     derive_pointing_tile_size,
     derive_serving_tile_size,
     grid_geometry,
@@ -88,7 +88,7 @@ class TestReferenceCells:
         assert max(c.x1 for c in cells) == max(c.y1 for c in cells) == 200
 
     def test_names_are_column_letter_plus_row(self) -> None:
-        from tcip_annotation.grid import column_index, column_label
+        from traitform_annotation.grid import column_index, column_label
 
         cells = reference_cells(2800, 200, 100, 0.0, clamp=True)
         assert cells[0].name == "A1"
@@ -165,7 +165,7 @@ class TestDerivations:
         """
         import math
 
-        from tcip_mcp.pipelines.reference_grid import POINTING_LEGIBLE_EDGE
+        from traitform_mcp.pipelines.reference_grid import POINTING_LEGIBLE_EDGE
 
         expected = math.ceil(VIZ_ARTIFACT_MAX_EDGE / POINTING_LEGIBLE_EDGE)
         for dims in [(141130, 239921), (4000, 3000), (3000, 2000)]:

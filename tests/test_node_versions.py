@@ -64,7 +64,7 @@ def test_conda_and_the_docker_image_install_only_node_versions_the_frontend_admi
     assert pinned, f"{conda!r} is not one pinned release, nodejs==<version>"
     (tag,) = re.findall(
         r"^FROM node:(\S+)",
-        (REPO_ROOT / "packages" / "tcip-web" / "Dockerfile").read_text(
+        (REPO_ROOT / "packages" / "traitform-web" / "Dockerfile").read_text(
             encoding="utf-8"
         ),
         re.MULTILINE,

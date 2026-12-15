@@ -16,10 +16,10 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_annotation import Annotation, BBox, Polygon
-from tcip_annotation.json_io import read_label_document
-from tcip_annotation.matching import pair_proposals
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_annotation import Annotation, BBox, Polygon
+from traitform_annotation.json_io import read_label_document
+from traitform_annotation.matching import pair_proposals
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from tests._producer_fixtures import (
     WrittenDataset,
     image_label_key,
@@ -28,7 +28,7 @@ from tests._producer_fixtures import (
 )
 
 if TYPE_CHECKING:
-    from tcip_store import Key
+    from traitform_store import Key
 
 
 def _saved(

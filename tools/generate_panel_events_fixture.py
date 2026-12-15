@@ -76,9 +76,9 @@ def produce() -> dict[str, JsonValue]:
     """
     import pytest
 
-    from tcip_mcp import agent_identity
-    from tcip_mcp.dataset_layout import image_dir
-    from tcip_mcp.web_client import (
+    from traitform_mcp import agent_identity
+    from traitform_mcp.dataset_layout import image_dir
+    from traitform_mcp.web_client import (
         AnnotateFocus,
         Banner,
         CanvasStateRequest,
@@ -87,7 +87,7 @@ def produce() -> dict[str, JsonValue]:
         PanelEvent,
         PanelPost,
     )
-    from tcip_web.app import PanelDismissal
+    from traitform_web.app import PanelDismissal
     from tests._audit_fixtures import refuse_audit_appends
     from tests._web_fixtures import named_project
 

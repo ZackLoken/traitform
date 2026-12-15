@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import importlib
 
-from tcip_mcp.pipelines.derivations import DERIVATION_IMPLEMENTATIONS
+from traitform_mcp.pipelines.derivations import DERIVATION_IMPLEMENTATIONS
 
 
 def test_registered_implementations_exist_and_are_callable() -> None:

@@ -14,7 +14,7 @@ import numpy as np
 import pytest
 import tifffile
 
-from tcip_mcp.pipelines.execution import Stated
+from traitform_mcp.pipelines.execution import Stated
 from tests import _trait_fixtures as fx
 from tests._mapping_fixtures import (
     COUNT_CROP,
@@ -27,9 +27,9 @@ from tests._producer_fixtures import register_dataset_at
 from tests._verified_checkpoint_fixtures import SAMPLE_CROSS_TILE_NMS
 
 if TYPE_CHECKING:
-    from tcip_mcp.buckets import Bucket
-    from tcip_mcp.subject_registry import SubjectRegistry
-    from tcip_mcp.traits import TraitRevision
+    from traitform_mcp.buckets import Bucket
+    from traitform_mcp.subject_registry import SubjectRegistry
+    from traitform_mcp.traits import TraitRevision
 
 torch = pytest.importorskip("torch")
 
@@ -126,10 +126,10 @@ def _bespoke_detection_checkpoint(tmp_path: Path, *, in_chans: int = 3) -> str:
 def _pixel_to_wgs84(
     raster_path: Path, px: float, py: float
 ) -> tuple[float, float]:
-    from tcip_mcp.pipelines.postprocessing.orthomosaic_mapping import (
+    from traitform_mcp.pipelines.postprocessing.orthomosaic_mapping import (
         OrthomosaicGeoreference,
     )
-    from tcip_mcp.pipelines.raster_source import SourceHeader
+    from traitform_mcp.pipelines.raster_source import SourceHeader
 
     return OrthomosaicGeoreference.of(
         SourceHeader(raster_path).georeference
@@ -187,7 +187,7 @@ _GRID = ["plot0", "plot1", "plot2", "plot3"]
 
 def _raster(project: Path) -> Path:
     """Return the raster path in the undated capture of ``project``'s dataset ``ds``."""
-    from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+    from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
     return image_dir(project / "ds", UNDATED_BUCKET) / "mosaic.tif"
 
@@ -239,10 +239,10 @@ def _deliver(
     The answer is what was delivered as its tool answers it; a refusal answers
     ``{"error": ...}``.
     """
-    from tcip_mcp.delivery import DeliveryRefusedError
-    from tcip_mcp.operationalization import OperationalizationRefusedError
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import load_registry
-    from tcip_mcp.tools.orthomosaic_tools import orthomosaic_plant_counts
+    from traitform_mcp.delivery import DeliveryRefusedError
+    from traitform_mcp.operationalization import OperationalizationRefusedError
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import load_registry
+    from traitform_mcp.tools.orthomosaic_tools import orthomosaic_plant_counts
     from tests._chain_fixtures import acknowledged
 
     try:
@@ -290,8 +290,8 @@ def test_run_inference_over_a_raster_publishes_one_document_and_the_raster_it_ra
     An explicit tile_size runs the pass; the bucket holds one document for the whole raster and a
     record naming the raster, its content identity and the execution record.
     """
-    from tcip_mcp.buckets import read_bucket
-    from tcip_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.tools.inference_tools import run_inference
 
     raster_path = _raster(tmp_path)
     _write_geo_raster(raster_path)
@@ -325,18 +325,18 @@ def test_run_inference_over_a_raster_publishes_one_document_and_the_raster_it_ra
 
 
 def _published(project: Path, bucket: str) -> bool:
-    import tcip_store
-    from tcip_mcp.dataset_layout import bucket_key
+    import traitform_store
+    from traitform_mcp.dataset_layout import bucket_key
 
-    return tcip_store.exists(bucket_key(project / "ds", bucket))
+    return traitform_store.exists(bucket_key(project / "ds", bucket))
 
 
 def test_a_second_raster_export_into_a_published_bucket_refuses_and_leaves_it_whole(
     tmp_path: Path,
 ) -> None:
-    import tcip_store
-    from tcip_mcp.dataset_layout import prediction_key
-    from tcip_mcp.tools.inference_tools import run_inference
+    import traitform_store
+    from traitform_mcp.dataset_layout import prediction_key
+    from traitform_mcp.tools.inference_tools import run_inference
 
     raster_path = _raster(tmp_path)
     _write_geo_raster(raster_path)
@@ -352,7 +352,7 @@ def test_a_second_raster_export_into_a_published_bucket_refuses_and_leaves_it_wh
     )
     assert "error" not in first, first
     document = prediction_key(tmp_path / "ds", "preds/2026-01-01", "mosaic")
-    version = tcip_store.read_versioned(document).version
+    version = traitform_store.read_versioned(document).version
 
     second = run_inference(
         tmp_path,
@@ -364,13 +364,13 @@ def test_a_second_raster_export_into_a_published_bucket_refuses_and_leaves_it_wh
     )
 
     assert "already" in second["error"]
-    assert tcip_store.read_versioned(document).version == version
+    assert traitform_store.read_versioned(document).version == version
 
 
 def test_a_missing_checkpoint_or_raster_refuses_cleanly_with_nothing_written(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.tools.inference_tools import run_inference
 
     raster_path = _raster(tmp_path)
     _write_geo_raster(raster_path)
@@ -406,7 +406,7 @@ def test_a_raster_pass_with_no_basis_for_its_tile_edge_refuses_before_writing(
     With no persisted training geometry and no explicit tile_size, the pass refuses naming the
     missing tile_size.
     """
-    from tcip_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.tools.inference_tools import run_inference
 
     raster_path = _raster(tmp_path)
     _write_geo_raster(raster_path)
@@ -433,8 +433,8 @@ def test_a_raster_pass_over_a_band_member_answers_the_resolvers_sentence(
     A raster in the same capture whose bytes no reader decodes still answers that its content
     identity could not be computed; neither publishes.
     """
-    from tcip_mcp.pipelines.image_utils import resolve_image_path
-    from tcip_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.pipelines.image_utils import resolve_image_path
+    from traitform_mcp.tools.inference_tools import run_inference
     from tests._producer_fixtures import (
         refusal_sentence,
         write_grouped_capture,
@@ -476,7 +476,7 @@ def test_a_raster_pass_over_a_band_member_answers_the_resolvers_sentence(
 def test_an_unassessed_raster_bucket_refuses_at_the_door_that_takes_no_acknowledgment(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.tools.orthomosaic_tools import (
+    from traitform_mcp.tools.orthomosaic_tools import (
         deliver_orthomosaic_plant_counts,
     )
 
@@ -510,7 +510,7 @@ def test_detections_are_counted_to_their_nearest_plant_at_detection_granularity(
     Two detections near plot0, one near plot2, none near plot1 or plot3: every population plant
     gets a row, an explicit zero included.
     """
-    from tcip_mcp.delivery import read_delivery_events
+    from traitform_mcp.delivery import read_delivery_events
 
     raster_path = _raster(tmp_path)
     _write_geo_raster(raster_path)
@@ -590,7 +590,7 @@ def test_a_delivery_reads_the_confirmed_revision_once_per_act(
 
     The two calls span the attempt refused for its acknowledgment and the acknowledged one.
     """
-    from tcip_mcp import operationalization
+    from traitform_mcp import operationalization
 
     raster_path = _raster(tmp_path)
     _write_geo_raster(raster_path)
@@ -702,9 +702,9 @@ def test_the_delivery_event_discloses_the_registry_raster_and_tolerance_it_match
     raster identity, the tolerance and its source, and this delivery's unattributed count; a
     stated tolerance is recorded as stated.
     """
-    from tcip_mcp.buckets import read_bucket
-    from tcip_mcp.delivery import read_delivery_events
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.delivery import read_delivery_events
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         MatchTolerance,
         grid_pitch_m,
         read_plant_csvs,
@@ -889,7 +889,7 @@ def _write_canopy_document(
 
     Each rectangle is a ``subject`` polygon created by ``user:breeder``.
     """
-    from tcip_annotation.state import Annotation, Polygon
+    from traitform_annotation.state import Annotation, Polygon
     from tests._producer_fixtures import label_image
 
     anns = [
@@ -907,7 +907,7 @@ def _write_canopy_document(
 def test_canopy_segments_attribute_by_containment_and_name_every_gap(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.delivery import read_delivery_events
+    from traitform_mcp.delivery import read_delivery_events
 
     _root, raster_path, bucket = _canopy_setup(
         tmp_path,
@@ -1001,7 +1001,7 @@ def test_a_plant_within_the_position_error_is_disclosed_as_such_and_its_segment_
     segment untied: the delivery names it within the position error, counts its segment as one
     holding a plant, and names why the detection inside that segment went unattributed.
     """
-    from tcip_mcp.delivery import read_delivery_events
+    from traitform_mcp.delivery import read_delivery_events
 
     _root, raster_path, bucket = _canopy_setup(
         tmp_path,

@@ -49,7 +49,7 @@ export function ModelPicker({
 
   return (
     <>
-      <label className="tcip-label mb-1" htmlFor={id}>
+      <label className="traitform-label mb-1" htmlFor={id}>
         Model
       </label>
       {error && (
@@ -58,7 +58,7 @@ export function ModelPicker({
       {models.length > 0 ? (
         <select
           id={id}
-          className="tcip-select w-full mb-3"
+          className="traitform-select w-full mb-3"
           value={value?.entry.checkpoint_path ?? ""}
           onChange={(e) =>
             onChange(models.find((m) => m.entry.checkpoint_path === e.target.value) ?? null)
@@ -72,7 +72,7 @@ export function ModelPicker({
           ))}
         </select>
       ) : (
-        !error && projectRoot && <p className="text-tcip-muted mb-3">No model is registered.</p>
+        !error && projectRoot && <p className="text-traitform-muted mb-3">No model is registered.</p>
       )}
     </>
   );

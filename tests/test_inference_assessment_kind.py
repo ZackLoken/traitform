@@ -16,7 +16,7 @@ def test_a_pass_publishes_under_the_checkpoint_assessment_it_names(
     tmp_path: Path,
 ) -> None:
     """A pass naming a passed checkpoint assessment publishes its bucket under that assessment."""
-    from tcip_mcp.buckets import read_bucket
+    from traitform_mcp.buckets import read_bucket
     from tests._chain_fixtures import run_the_chain
 
     chain = run_the_chain(tmp_path, experiment_id="exp-assessed-pass")
@@ -31,9 +31,9 @@ def test_a_pass_naming_a_physical_scale_assessment_is_refused_by_name(
     tmp_path: Path,
 ) -> None:
     """A pass naming a physical-scale assessment is refused, naming the checkpoint's to use."""
-    from tcip_mcp.dataset_layout import image_dir
-    from tcip_mcp.pipelines.execution import Stated
-    from tcip_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.dataset_layout import image_dir
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_mcp.tools.inference_tools import run_inference
     from tests import _trait_fixtures as fx
     from tests._verified_checkpoint_fixtures import registered_checkpoint
     from tests.test_physical_scale_assessment import (

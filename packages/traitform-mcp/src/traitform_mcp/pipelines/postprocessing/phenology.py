@@ -27,17 +27,17 @@ from typing import TYPE_CHECKING, Any, Literal, cast
 
 from pydantic import BaseModel, computed_field
 
-from tcip_store import Key
+from traitform_store import Key
 
 if TYPE_CHECKING:
-    from tcip_mcp.buckets import Bucket
-    from tcip_mcp.delivery import PhenologyDelivered, Result
-    from tcip_mcp.pipelines.data.selection import ClassScope
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.buckets import Bucket
+    from traitform_mcp.delivery import PhenologyDelivered, Result
+    from traitform_mcp.pipelines.data.selection import ClassScope
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         Assignment,
         PlantMappingDisclosure,
     )
-    from tcip_mcp.traits import (
+    from traitform_mcp.traits import (
         CrossingRule,
         PositiveState,
         TraitEntry,
@@ -219,9 +219,9 @@ def phenology_csv_columns(spec: TraitEntry) -> list[str]:
     """Return the delivered per-plant phenology CSV schema for one trait's ``TraitEntry``.
 
     The columns are the plant, its coverage, each milestone date and its evidentiary bound, then
-    :data:`~tcip_mcp.delivery.DELIVERY_COLUMNS`.
+    :data:`~traitform_mcp.delivery.DELIVERY_COLUMNS`.
     """
-    from tcip_mcp.delivery import DELIVERY_COLUMNS
+    from traitform_mcp.delivery import DELIVERY_COLUMNS
 
     columns = _milestone_csv_columns(spec)
     return [
@@ -237,9 +237,9 @@ def curve_csv_columns() -> list[str]:
     """Return the delivered per-(plant, date) curve CSV schema.
 
     The columns are a :class:`CurveRow`'s, the counts the fraction is built from, then
-    :data:`~tcip_mcp.delivery.DELIVERY_COLUMNS`.
+    :data:`~traitform_mcp.delivery.DELIVERY_COLUMNS`.
     """
-    from tcip_mcp.delivery import DELIVERY_COLUMNS
+    from traitform_mcp.delivery import DELIVERY_COLUMNS
 
     return [
         *CurveRow.model_fields,
@@ -252,10 +252,10 @@ def _real_points(series: list[tuple[str, float]]) -> list[tuple[date, float]]:
     """Return the series' dated points, in its order; a capture no date names is dropped.
 
     ``series`` runs in the order the dataset lists its captures
-    (:func:`~tcip_mcp.dataset_layout.capture_order`), and each capture's date is
-    :func:`~tcip_mcp.dataset_layout.capture_date`'s.
+    (:func:`~traitform_mcp.dataset_layout.capture_order`), and each capture's date is
+    :func:`~traitform_mcp.dataset_layout.capture_date`'s.
     """
-    from tcip_mcp.dataset_layout import capture_date
+    from traitform_mcp.dataset_layout import capture_date
 
     return [
         (day, r) for d, r in series if (day := capture_date(d)) is not None
@@ -348,14 +348,14 @@ def count_by_class(
     """Return ``(n_total, n_positive, n_unclassified)`` for one image's prediction ``document``.
 
     ``scope`` is the bucket's own recorded scope. When it declares no attribute of ``state``
-    listing its value (:meth:`~tcip_mcp.pipelines.data.selection.ClassScope.state_ids`), every
+    listing its value (:meth:`~traitform_mcp.pipelines.data.selection.ClassScope.state_ids`), every
     detection is unclassified, a whole-bucket decision. Otherwise every record is decoded under
-    the scope's attributes (:func:`~tcip_annotation.json_io.attribute_ids`): a value its attribute
+    the scope's attributes (:func:`~traitform_annotation.json_io.attribute_ids`): a value its attribute
     does not declare, a record of another subject and a record carrying no value under the state's
-    attribute refuse by name (:class:`~tcip_annotation.json_io.UndeclaredValueError`). A record
+    attribute refuse by name (:class:`~traitform_annotation.json_io.UndeclaredValueError`). A record
     whose id there is the state's counts positive.
     """
-    from tcip_annotation import json_io
+    from traitform_annotation import json_io
 
     annotations = json_io.detection_annotations(
         json_io.read_label_document(document).annotations
@@ -389,11 +389,11 @@ class EmptyPopulationError(ValueError):
 
 def measurement_refusals() -> tuple[type[Exception], ...]:
     """Return the exceptions a phenology measurement is refused with, each naming why."""
-    from tcip_annotation.json_io import (
+    from traitform_annotation.json_io import (
         UndeclaredValueError,
         UnreadableLabelDocumentError,
     )
-    from tcip_store import StoreError
+    from traitform_store import StoreError
 
     return (
         UnreadableLabelDocumentError,
@@ -430,7 +430,7 @@ def per_plant_series(
     plants in ``plants`` (:func:`population`'s list).
 
     ``mapping`` is ``{date: [assignment, ...]}``, a mapping build's own per-date
-    :class:`~tcip_mcp.pipelines.postprocessing.plant_mapping.Assignment` rows; ``buckets`` is
+    :class:`~traitform_mcp.pipelines.postprocessing.plant_mapping.Assignment` rows; ``buckets`` is
     each delivered date's published bucket, by its recorded date. ``read_stems`` is the images
     the delivery read, each mapping date's stems (``MappingVerification.read_stems``); it has a
     key for every date of ``mapping``. ``plants`` is the delivery's population: every plant in it
@@ -445,8 +445,8 @@ def per_plant_series(
     stem not in ``read_stems`` for its date is an assigned image the delivery did not read: a
     missing observation, counted in ``n_images`` and ``n_missing`` and never in the totals.
     """
-    from tcip_mcp.dataset_layout import capture_order
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.dataset_layout import capture_order
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         assignment_is_attributed,
     )
 
@@ -592,7 +592,7 @@ class PhenologyMeasurement:
 
         The rows are under their columns, with the population and mapping disclosure.
         """
-        from tcip_mcp.delivery import Result
+        from traitform_mcp.delivery import Result
 
         entry = self.revision.entry
         curves = projection == "curves"
@@ -618,7 +618,7 @@ def measure_phenology(
     """Measure ``trait``'s phenology over the named ``buckets`` for exactly ``plants``.
 
     The buckets are published under the established location ``dataset_root``, each at the
-    capture date its record states (:func:`~tcip_mcp.buckets.by_recorded_date`); the plants are
+    capture date its record states (:func:`~traitform_mcp.buckets.by_recorded_date`); the plants are
     read through the plant mapping ``mapping_name``.
 
     Reads the trait's latest confirmed revision stating a ``state_crossing_dates``
@@ -627,14 +627,14 @@ def measure_phenology(
     each refuses as it does; the images the mapping's verification read
     (``MappingVerification.read_stems``) are the ones counted, an assigned image it did not read
     being a missing image. A revision delivering a phenotype crops.yml does not name for the
-    mapping's registry's crop refuses (:func:`~tcip_mcp.traits.require_delivered_for_crop`), and
+    mapping's registry's crop refuses (:func:`~traitform_mcp.traits.require_delivered_for_crop`), and
     so does :func:`per_plant_phenology` (:func:`measurement_refusals`).
     """
-    from tcip_mcp.buckets import by_recorded_date, read_bucket
-    from tcip_mcp.operationalization import confirmed_revision
-    from tcip_mcp.pipelines.postprocessing import plant_mapping
-    from tcip_mcp.subject_registry import registry_for_dataset_root
-    from tcip_mcp.traits import (
+    from traitform_mcp.buckets import by_recorded_date, read_bucket
+    from traitform_mcp.operationalization import confirmed_revision
+    from traitform_mcp.pipelines.postprocessing import plant_mapping
+    from traitform_mcp.subject_registry import registry_for_dataset_root
+    from traitform_mcp.traits import (
         STATE_CROSSING_DATES,
         require_delivered_for_crop,
     )
@@ -686,15 +686,15 @@ def deliver_phenology(
     The rows are its milestone rows, or its per-(plant, date) curve rows for ``curves``; the
     delivery is by ``actor``.
 
-    The buckets clear :func:`~tcip_mcp.delivery.gate` for a ``state_crossing_dates`` delivery,
+    The buckets clear :func:`~traitform_mcp.delivery.gate` for a ``state_crossing_dates`` delivery,
     the recorded acknowledgment ``acknowledgment_id`` shipping them unvalidated when it does not
     validate them.
     Writes exactly :func:`phenology_csv_columns` (or :func:`curve_csv_columns`) with the
     delivery's one event under ``door``, its population and plant-mapping disclosure
-    (:func:`~tcip_mcp.delivery.deliver_csv`); returns what was delivered.
+    (:func:`~traitform_mcp.delivery.deliver_csv`); returns what was delivered.
     """
-    from tcip_mcp.delivery import PhenologyDelivered, deliver_csv, gate
-    from tcip_mcp.traits import STATE_CROSSING_DATES
+    from traitform_mcp.delivery import PhenologyDelivered, deliver_csv, gate
+    from traitform_mcp.traits import STATE_CROSSING_DATES
 
     result = measurement.result(projection)
     clearance = gate(

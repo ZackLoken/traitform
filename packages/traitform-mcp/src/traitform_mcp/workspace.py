@@ -21,21 +21,21 @@ from pydantic import (
     computed_field,
 )
 
-import tcip_store
-from tcip_mcp.project_record import (
+import traitform_store
+from traitform_mcp.project_record import (
     ReadRecord,
     UnreadRecord,
     record_or_problem,
 )
 
 if TYPE_CHECKING:
-    from tcip_mcp.project_record import ProjectRecord
+    from traitform_mcp.project_record import ProjectRecord
 
 logger = logging.getLogger(__name__)
 
 REMOVED_DIRNAME = ".removed"
 """The workspace's holding directory for removed projects and their archives. It carries no
-``.tcip`` of its own, so it is never listed as a project."""
+``.traitform`` of its own, so it is never listed as a project."""
 
 RENAME_BUDGET_S = 5.0
 """How long :func:`remove_project` retries a move a transient handle (a scanner, an indexer)
@@ -43,21 +43,21 @@ denies; a process still holding the project's database open is not transient."""
 
 
 def workspace_from_environment() -> Path:
-    """Return the workspace root ``TCIP_WORKSPACE`` names, created and resolved.
+    """Return the workspace root ``TRAITFORM_WORKSPACE`` names, created and resolved.
 
     ``~`` is expanded and the path logged. Refuses (``ValueError``) a variable that is unset or
     blank.
     """
-    raw = os.environ.get("TCIP_WORKSPACE", "").strip()
+    raw = os.environ.get("TRAITFORM_WORKSPACE", "").strip()
     if not raw:
         raise ValueError(
-            "TCIP_WORKSPACE is unset: set it to the folder whose child directories "
+            "TRAITFORM_WORKSPACE is unset: set it to the folder whose child directories "
             "are the projects this process serves"
         )
     root = Path(raw).expanduser()
     root.mkdir(parents=True, exist_ok=True)
     root = root.resolve()
-    logger.info("TCIP workspace: %s", root)
+    logger.info("Traitform workspace: %s", root)
     return root
 
 
@@ -65,7 +65,7 @@ class BoundProject(NamedTuple):
     """The project a process was started for.
 
     It holds the project's directory, the id its record held at start
-    (:func:`~tcip_mcp.project_record.existing_project`), and the workspace naming the backend
+    (:func:`~traitform_mcp.project_record.existing_project`), and the workspace naming the backend
     that serves it.
     """
 
@@ -86,15 +86,15 @@ _SEGMENT = TypeAdapter(PathSegment)
 def path_segment(name: str) -> str:
     """Return ``name`` once it is a :data:`PathSegment`.
 
-    Refuses otherwise (``tcip_store.ReadRefusedError`` naming ``name``).
+    Refuses otherwise (``traitform_store.ReadRefusedError`` naming ``name``).
     """
-    return tcip_store.validated(_SEGMENT, name, f"the path segment {name!r}")
+    return traitform_store.validated(_SEGMENT, name, f"the path segment {name!r}")
 
 
 def project_dirs(workspace: Path) -> list[Path]:
-    """Return every child directory of the workspace carrying a ``.tcip`` directory, by name."""
+    """Return every child directory of the workspace carrying a ``.traitform`` directory, by name."""
     return sorted(
-        p for p in workspace.iterdir() if p.is_dir() and (p / ".tcip").is_dir()
+        p for p in workspace.iterdir() if p.is_dir() and (p / ".traitform").is_dir()
     )
 
 
@@ -121,7 +121,7 @@ _LISTED: TypeAdapter[ListedProject] = TypeAdapter(ListedProject)
 def listed_project(project: Path) -> ListedProject:
     """Return the workspace project ``project`` with its record or why not.
 
-    The record is read by :func:`tcip_mcp.project_record.record_or_problem`.
+    The record is read by :func:`traitform_mcp.project_record.record_or_problem`.
     """
     return _LISTED.validate_python(
         {**dict(record_or_problem(project)), "root": project}
@@ -200,10 +200,10 @@ def remove_project(
     :data:`RENAME_BUDGET_S` removes the archive just written and raises the ``OSError``, leaving the
     project where it was.
     """
-    from tcip_mcp.audit import record_event_or_raise
-    from tcip_mcp.experiments import live_run_conflict
-    from tcip_mcp.tools.project_tools import ZipBundle, write_archive
-    from tcip_store import retry_while_denied
+    from traitform_mcp.audit import record_event_or_raise
+    from traitform_mcp.experiments import live_run_conflict
+    from traitform_mcp.tools.project_tools import ZipBundle, write_archive
+    from traitform_store import retry_while_denied
 
     conflict = live_run_conflict(project)
     if conflict is not None:
@@ -219,7 +219,7 @@ def remove_project(
     if "error" in result:
         raise ValueError(result["error"])
     release()
-    tcip_store.release_root(project)
+    traitform_store.release_root(project)
     try:
         retry_while_denied(
             lambda: os.rename(project, moved_to), RENAME_BUDGET_S

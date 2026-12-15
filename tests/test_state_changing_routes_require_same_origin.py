@@ -6,10 +6,10 @@ from typing import TYPE_CHECKING
 
 from fastapi.testclient import TestClient
 
-from tcip_mcp.audit import now
-from tcip_web.app import ActiveTabPayload, app
-from tcip_web.routes.sessions import SessionRef
-from tcip_web.trust_boundary import EXPOSURE_REFUSAL, STATE_CHANGING_METHODS
+from traitform_mcp.audit import now
+from traitform_web.app import ActiveTabPayload, app
+from traitform_web.routes.sessions import SessionRef
+from traitform_web.trust_boundary import EXPOSURE_REFUSAL, STATE_CHANGING_METHODS
 from tests._route_walk import state_changing_routes
 
 if TYPE_CHECKING:

@@ -13,12 +13,12 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_mcp.pipelines.postprocessing.aggregation import (
+from traitform_mcp.pipelines.postprocessing.aggregation import (
     _per_plant,
     deliver_per_plant_aggregate,
 )
-from tcip_mcp.pipelines.postprocessing.plant_mapping import load_registry
-from tcip_mcp.traits import (
+from traitform_mcp.pipelines.postprocessing.plant_mapping import load_registry
+from traitform_mcp.traits import (
     PER_PLANT_COUNT_AGGREGATE,
     PER_PLANT_REGRESSION_AGGREGATE,
 )
@@ -27,8 +27,8 @@ from tests import _trait_fixtures as fx, csv_rows
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from tcip_mcp.delivery import PerPlantDelivered
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import Assignment
+    from traitform_mcp.delivery import PerPlantDelivered
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import Assignment
 
 
 @pytest.fixture(autouse=True)
@@ -96,7 +96,7 @@ def _assignments(project: Path) -> dict[str, list[Assignment]]:
     The mapping is built through the platform's own producers (``map_captures``, one capture of
     each of its two plots on each date).
     """
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import load_mapping
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import load_mapping
     from tests._mapping_fixtures import map_captures
     from tests._web_fixtures import named_project
 
@@ -223,7 +223,7 @@ def test_a_per_plant_delivery_names_its_value_key_with_no_default(
     """
     import inspect
 
-    from tcip_mcp.tools.delivery_tools import deliver_per_plant_csv
+    from traitform_mcp.tools.delivery_tools import deliver_per_plant_csv
 
     signature = inspect.signature(
         deliver_per_plant_aggregate
@@ -279,7 +279,7 @@ def test_a_delivery_aggregates_under_the_statistic_its_trait_confirms(
     The per-plant number is the confirmed revision's ``plant_aggregation`` over the plant's
     per-image values: records whose mean and median differ deliver the one the entry states.
     """
-    from tcip_mcp import traits
+    from traitform_mcp import traits
 
     trait = fx.DELIVERY_TRAIT_BY_PHENOTYPE["stem_count"]
     fx.propose_and_confirm(
@@ -350,7 +350,7 @@ def test_a_delivery_refuses_a_unit_mismatched_against_crops_yml(
     tmp_path: Path,
 ) -> None:
     """A delivery whose value key's unit differs from the unit crops.yml declares is refused."""
-    from tcip_mcp.traits import crops_units
+    from traitform_mcp.traits import crops_units
 
     units = crops_units()
     # Find any real crops.yml trait declared in a unit other than mm, to construct a genuine
@@ -382,7 +382,7 @@ def test_a_delivery_never_labels_a_pixel_value_with_crops_yml_units(
     A ``principal_axis_extent_px`` value of 124.0 for a trait crops.yml declares in mm delivers
     with a blank units column and the value 124.0.
     """
-    from tcip_mcp.traits import crops_units
+    from traitform_mcp.traits import crops_units
 
     assert crops_units()["bark_thickness"] == "mm"
     # A scalar head's delivery, since a count delivery refuses a unit-declared trait whose
@@ -407,8 +407,8 @@ def test_units_never_fall_back_with_an_empty_value_key() -> None:
     crops.yml's declared unit is not inherited when nothing names the quantity it would
     describe.
     """
-    from tcip_mcp.pipelines.postprocessing.aggregation import _resolve_units
-    from tcip_mcp.traits import crops_units
+    from traitform_mcp.pipelines.postprocessing.aggregation import _resolve_units
+    from traitform_mcp.traits import crops_units
 
     assert crops_units()["bark_thickness"] == "mm"
     assert _resolve_units("bark_thickness", "", False) == ("", None, "mm")
@@ -425,7 +425,7 @@ def test_unit_from_value_key_never_fabricates_from_an_unrelated_key(
     ``plant_id``, ``detections_total``, ``open_fraction`` and ``pct_open`` each resolve to no
     unit.
     """
-    from tcip_mcp.pipelines.measurement.mask_geometry import (
+    from traitform_mcp.pipelines.measurement.mask_geometry import (
         unit_from_value_key,
     )
 
@@ -441,7 +441,7 @@ def test_unit_from_value_key_is_vocabulary_driven_not_a_field_name_whitelist() -
     ``leaf_area_mm2`` resolve to their units as mask_geometry's ``area_mm2`` and
     ``perimeter_mm`` do, and a ``_px`` key resolves to none.
     """
-    from tcip_mcp.pipelines.measurement.mask_geometry import (
+    from traitform_mcp.pipelines.measurement.mask_geometry import (
         unit_from_value_key,
     )
 
@@ -465,7 +465,7 @@ def test_unit_from_value_key_refuses_an_area_key_missing_its_squared_suffix() ->
 
     ``area_mm`` and ``leaf_area_cm`` each raise ``ValueError``.
     """
-    from tcip_mcp.pipelines.measurement.mask_geometry import (
+    from traitform_mcp.pipelines.measurement.mask_geometry import (
         unit_from_value_key,
     )
 
@@ -486,7 +486,7 @@ def test_resolve_units_squares_area_but_cross_checks_the_linear_declared_unit() 
     'mm'; for a trait crops.yml declares in mm, when one exists, the declared 'mm' is returned
     beside the squared label.
     """
-    from tcip_mcp.pipelines.postprocessing.aggregation import _resolve_units
+    from traitform_mcp.pipelines.postprocessing.aggregation import _resolve_units
 
     # no crops.yml entry -> no cross-check
     assert _resolve_units("__no_such_trait__", "area_mm2", False) == (
@@ -505,7 +505,7 @@ def test_resolve_units_squares_area_but_cross_checks_the_linear_declared_unit() 
 
     # A real mm-declared trait: the cross-check compares crops.yml's linear "mm" against area_mm2's
     # own linear basis ("mm", not "mm2") and passes; the returned label is still squared.
-    from tcip_mcp.traits import crops_units
+    from traitform_mcp.traits import crops_units
 
     units = crops_units()
     mm_trait = next((name for name, u in units.items() if u == "mm"), None)
@@ -525,7 +525,7 @@ def test_resolve_units_recognizes_a_bespoke_non_mask_geometry_value_key() -> (
     A bespoke value key named '{name}_{unit}' in a crops.yml unit (``nut_diameter_mm``, a
     caliper-style diameter) resolves to that unit.
     """
-    from tcip_mcp.pipelines.postprocessing.aggregation import _resolve_units
+    from traitform_mcp.pipelines.postprocessing.aggregation import _resolve_units
 
     assert _resolve_units("__no_such_trait__", "nut_diameter_mm", False) == (
         "mm",
@@ -536,7 +536,7 @@ def test_resolve_units_recognizes_a_bespoke_non_mask_geometry_value_key() -> (
 
 def test_resolve_units_propagates_the_area_squared_mismatch_refusal() -> None:
     """``_resolve_units`` raises the unsquared-area refusal ``unit_from_value_key`` raises."""
-    from tcip_mcp.pipelines.postprocessing.aggregation import _resolve_units
+    from traitform_mcp.pipelines.postprocessing.aggregation import _resolve_units
 
     with pytest.raises(ValueError):
         _resolve_units("__no_such_trait__", "area_mm", False)
@@ -547,7 +547,7 @@ def test_delivery_skill_documents_the_real_csv_schema(tmp_path: Path) -> None:
 
     The table's columns equal the header of a CSV the per-plant delivery writes.
     """
-    from tcip_mcp.knowledge import document_path
+    from traitform_mcp.knowledge import document_path
 
     out_path = tmp_path / "schema.csv"
     _deliver(

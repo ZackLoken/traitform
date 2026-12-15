@@ -7,7 +7,7 @@ disagree, the document wins on a domain fact and this file wins on how the code 
 ## The operating contract
 
 The platform's agent works under one operating contract,
-`packages/tcip-mcp/src/tcip_mcp/knowledge/operating-contract.md`, a knowledge document that every
+`packages/traitform-mcp/src/traitform_mcp/knowledge/operating-contract.md`, a knowledge document that every
 terminal launch renders into the workspace in the form its harness reads. Its sections "The
 foundation" and "Invariants that protect the science" bind the platform's code too: read them
 before changing code under `packages/`. This file restates none of it.
@@ -19,7 +19,7 @@ be changed or replaced. That one exists is no reason to keep it.
 
 - The README holds the roadmap, and no other file does.
 - Each package under `packages/` has a `CLAUDE.md` with what binds only that package.
-- Domain knowledge is the documents under `packages/tcip-mcp/src/tcip_mcp/knowledge/`. A terminal
+- Domain knowledge is the documents under `packages/traitform-mcp/src/traitform_mcp/knowledge/`. A terminal
   launch writes each one into the workspace as a skill naming `serve_domain_knowledge`, and the
   contract into the harness's instruction file, so a change to either is made in its document.
   Every way a document reaches a harness serves it whole.
@@ -68,15 +68,15 @@ or schema that provides one may be replaced, as long as the guarantee holds.
   lifts; copying the value onto each item would rebuild the limit one level down.
 - A fact that cannot be derived again and has nowhere to live yet is an open issue, never a
   spelling left in place.
-- Every process binds the store once, at its entry point, with `tcip_store.bind()`.
-- Code outside `packages/tcip-store` imports `tcip_store`'s public names, the ones its
+- Every process binds the store once, at its entry point, with `traitform_store.bind()`.
+- Code outside `packages/traitform-store` imports `traitform_store`'s public names, the ones its
   `__init__.py` lists in `__all__`, never a submodule.
-- Only a module under `packages/tcip-mcp/src/tcip_mcp/pipelines/` imports torch or torchvision at
+- Only a module under `packages/traitform-mcp/src/traitform_mcp/pipelines/` imports torch or torchvision at
   its top. Every other module under `packages/` imports them, and imports any module of that
   folder that does, inside the function that uses it, so the MCP server starts whether or not
   torch is installed.
-- The web backend acts on the project it has open, except where `packages/tcip-web/CLAUDE.md`
-  says otherwise, and the MCP server on the project `packages/tcip-mcp/src/tcip_mcp/server.py`
+- The web backend acts on the project it has open, except where `packages/traitform-web/CLAUDE.md`
+  says otherwise, and the MCP server on the project `packages/traitform-mcp/src/traitform_mcp/server.py`
   binds. Every other entry point obtains its project once and passes it to what it calls.
 - Code follows SOLID where a departure would cost a caller or a maintainer something today. An
   abstraction for a case that cannot occur is no fix, and "one fact has one spelling" is the
@@ -107,20 +107,20 @@ or schema that provides one may be replaced, as long as the guarantee holds.
 ## Commands
 
 ```bash
-conda activate tcip-agent
+conda activate traitform
 pytest <the change's test files> --tb=short --timeout=300 -q   # CI runs the whole suite
 ruff check packages tests tools
 ruff format --check packages tests tools
 mypy                               # roots from mypy.ini, run from the repo root
 python tools/list_tools.py         # the MCP tool list; no document states its count
 npx --yes markdownlint-cli2@0.23.3   # the markdown gate, run from the repo root
-npm --prefix packages/tcip-web/frontend run format:check   # the frontend gate, whole and in order
-npm --prefix packages/tcip-web/frontend run lint
-npm --prefix packages/tcip-web/frontend run typecheck
-npm --prefix packages/tcip-web/frontend test
-npm --prefix packages/tcip-web/frontend run build
-python -m tcip_web                 # backend plus built UI at http://127.0.0.1:8765
-tcip dump-store <project> <out_dir>   # a project's records and logs written out as files
+npm --prefix packages/traitform-web/frontend run format:check   # the frontend gate, whole and in order
+npm --prefix packages/traitform-web/frontend run lint
+npm --prefix packages/traitform-web/frontend run typecheck
+npm --prefix packages/traitform-web/frontend test
+npm --prefix packages/traitform-web/frontend run build
+python -m traitform_web                 # backend plus built UI at http://127.0.0.1:8765
+traitform dump-store <project> <out_dir>   # a project's records and logs written out as files
 ```
 
 - The repository's `.mcp.json` starts the MCP server for no project, so its project tools refuse
@@ -131,12 +131,12 @@ tcip dump-store <project> <out_dir>   # a project's records and logs written out
 
 - "User" names a person using the platform, and "breeder" the expert whose definition a trait's
   measurement rests on. A sentence about both says "breeder".
-- A standing capability the agent uses is an MCP tool, which runs in the tcip server; each
-  harness row's `confinement` in `packages/tcip-web/src/tcip_web/terminal.py` states what that
+- A standing capability the agent uses is an MCP tool, which runs in the traitform server; each
+  harness row's `confinement` in `packages/traitform-web/src/traitform_web/terminal.py` states what that
   harness's own enforcement restricts and leaves open. When an operator runs it too, its console
   command calls the same function. A capability only an operator uses is a console command alone.
 - A trait is asserted only after it is read in
-  `packages/tcip-mcp/src/tcip_mcp/knowledge/crops/crops.yml`.
+  `packages/traitform-mcp/src/traitform_mcp/knowledge/crops/crops.yml`.
 - Shipped prose (comments, docstrings, log and UI strings, test names, file names, scripts, the
   README, the knowledge documents, the `CLAUDE.md` files) is written for its next reader. It
   carries no tracking label, no date of a decision and no account of the change that wrote it.

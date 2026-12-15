@@ -1,7 +1,7 @@
 """The evidence an assessment records and the names of the failures it reads from it.
 
 Each criterion's evidence is its own record, built where the criterion is measured
-(:mod:`tcip_mcp.pipelines.operating_point`, :mod:`tcip_mcp.assessment`); an assessment's
+(:mod:`traitform_mcp.pipelines.operating_point`, :mod:`traitform_mcp.assessment`); an assessment's
 ``criterion`` is one :class:`AssessmentEvidence` holding the members its producer measured, and
 its ``failures`` are names of :data:`FailureName`.
 """
@@ -13,7 +13,7 @@ from typing import Any, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, model_validator
 
-from tcip_mcp.pipelines.data.selection import Side
+from traitform_mcp.pipelines.data.selection import Side
 
 type FailureName = Literal[
     "conf_censored",

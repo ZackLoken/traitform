@@ -1,4 +1,4 @@
-"""Operator command sub-package: one module per operator-only ``tcip`` subcommand, and one adapter.
+"""Operator command sub-package: one module per operator-only ``traitform`` subcommand, and one adapter.
 
 Each operator module exposes ``main(argv)``, which returns the exit code; :func:`run_tool` runs
 any registered MCP tool as the command of its own name.
@@ -22,8 +22,8 @@ def bound_project(value: str) -> Path:
 
     Exits naming the path when it holds no readable project record.
     """
-    from tcip_mcp.project_record import existing_project
-    from tcip_store import bind
+    from traitform_mcp.project_record import existing_project
+    from traitform_store import bind
 
     bind()
     try:
@@ -47,11 +47,11 @@ def run_tool(
     """Call the registered tool whose command is ``command`` once and print its answer.
 
     The answer is printed as an MCP client reads it. One server answers the invocation
-    (:func:`~tcip_mcp.server.server_for`): its listing names the tool and its schema, and when no
+    (:func:`~traitform_mcp.server.server_for`): its listing names the tool and its schema, and when no
     tool is ``command`` the answer is ``unknown`` given that listing. The whole of ``argv`` is
     parsed once, ``--help`` printing before ``--user`` is required, and the server's session is
     then bound to ``--project`` and to ``--user``, the person the call is made by
-    (:func:`~tcip_mcp.identity.actor`), whom it gives every tool taking ``actor``. Each argument
+    (:func:`~traitform_mcp.identity.actor`), whom it gives every tool taking ``actor``. Each argument
     of the tool's advertised input schema is
     stated ``--<argument> VALUE``, the argument :func:`hyphenated`: its JSON value, or the text
     itself where the schema admits a string; an argument stated more than once takes the list of
@@ -67,9 +67,9 @@ def run_tool(
     from mcp.server.mcpserver.exceptions import ToolError
     from mcp.types import CallToolResult, TextContent
 
-    from tcip_mcp.identity import NoActorError, actor
-    from tcip_mcp.registry_paths import located
-    from tcip_mcp.server import Session, project_binding, server_for
+    from traitform_mcp.identity import NoActorError, actor
+    from traitform_mcp.registry_paths import located
+    from traitform_mcp.server import Session, project_binding, server_for
 
     session = Session()
     server = server_for(session)

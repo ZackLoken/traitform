@@ -20,14 +20,14 @@ from itertools import takewhile
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from tcip_store.errors import (
+from traitform_store.errors import (
     BackendUnavailableError,
     BadKeyError,
     NotFoundError,
     StoreBusyError,
     VersionConflictError,
 )
-from tcip_store.model import (
+from traitform_store.model import (
     REQUIRED,
     Key,
     Version,
@@ -37,13 +37,13 @@ from tcip_store.model import (
 )
 
 if TYPE_CHECKING:
-    from tcip_store.model import _Required
+    from traitform_store.model import _Required
 
 _TEMP_SUFFIX = ".tmp"
 _LOCK_SUFFIX = ".lock"
 
 DATABASE_FILENAME = "store.db"
-"""The database file a root's records and logs live in, under the root's ``.tcip`` directory."""
+"""The database file a root's records and logs live in, under the root's ``.traitform`` directory."""
 
 DATABASE_LOG = f"{DATABASE_FILENAME}-wal"
 """The write-ahead log SQLite keeps beside a root's database, holding commits not yet in it."""
@@ -144,7 +144,7 @@ def path_lock(
 
 def database_file(root: str) -> Path:
     """Return where a root's database sits, whether or not one exists."""
-    return require_absolute_root(root) / ".tcip" / DATABASE_FILENAME
+    return require_absolute_root(root) / ".traitform" / DATABASE_FILENAME
 
 
 def database_roots(tree: Path) -> list[Path]:
@@ -162,7 +162,7 @@ def transition_lock(
 ) -> Generator[None]:
     """Hold the lock a root's database is created under.
 
-    Creating the root's ``.tcip`` directory is its first act.
+    Creating the root's ``.traitform`` directory is its first act.
     """
     db_path = database_file(root)
     ensure_parent(db_path)

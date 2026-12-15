@@ -19,12 +19,12 @@ if TYPE_CHECKING:
 
 torch = pytest.importorskip("torch")
 
-from tcip_mcp.pipelines.model_build import (
+from traitform_mcp.pipelines.model_build import (
     CONFIG_KEY,
     METRICS_KEY,
     STATE_DICT_KEY,
 )  # noqa: E402
-from tcip_mcp.pipelines.training.envelope import TrainContext  # noqa: E402
+from traitform_mcp.pipelines.training.envelope import TrainContext  # noqa: E402
 
 
 def _context(
@@ -32,8 +32,8 @@ def _context(
     **kwargs: Callable[[int, dict], None] | _RecordingWriter,
 ) -> tuple[TrainContext, Path]:
     """Return a context built with ``kwargs`` and the run directory the launcher's writer opened."""
-    from tcip_mcp.experiments import observe
-    from tcip_mcp.pipelines.training.run_registry import observed_run
+    from traitform_mcp.experiments import observe
+    from traitform_mcp.pipelines.training.run_registry import observed_run
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         opened_run,
@@ -49,7 +49,7 @@ def _context(
 
 def _rows(run_dir: Path) -> list[dict]:
     """Return the run's metrics rows as logged, without the instant each was written."""
-    from tcip_mcp.experiments import METRICS_FILE, read_rows
+    from traitform_mcp.experiments import METRICS_FILE, read_rows
 
     return [
         row.model_dump(exclude={"timestamp"})
@@ -92,7 +92,7 @@ def test_the_sink_is_the_one_stamp_of_a_rows_epoch_and_instant(
     Metrics carrying the epoch or the instant refuse naming the key and write nothing; the
     same metrics without it record the epoch the sink was handed.
     """
-    from tcip_mcp.experiments import MetricsRow
+    from traitform_mcp.experiments import MetricsRow
 
     ctx, run_dir = _context(tmp_path)
 
@@ -227,7 +227,7 @@ def test_a_checkpoint_tag_cannot_walk_out_of_the_run_directory(
     tmp_path: Path,
 ) -> None:
     """A checkpoint tag spelled as a path refuses and writes nothing outside the run."""
-    from tcip_store import ReadRefusedError
+    from traitform_store import ReadRefusedError
 
     ctx, run_dir = _context(tmp_path)
 
@@ -275,7 +275,7 @@ def test_an_artifact_name_cannot_walk_out_of_the_run_directory(
     tmp_path: Path,
 ) -> None:
     """An artifact name is a name inside the run, so one spelled as a path copies nothing."""
-    from tcip_store import ReadRefusedError
+    from traitform_store import ReadRefusedError
 
     ctx, run_dir = _context(tmp_path)
     source = tmp_path / "stderr.txt"
@@ -292,7 +292,7 @@ def test_cancellation_is_seen_through_the_runs_cancellation_record(
     tmp_path: Path,
 ) -> None:
     """A cancel requested on the run directory turns ``ctx.should_cancel()`` true."""
-    from tcip_mcp.experiments import request_cancel
+    from traitform_mcp.experiments import request_cancel
 
     ctx, run_dir = _context(tmp_path)
 

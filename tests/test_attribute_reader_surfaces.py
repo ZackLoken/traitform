@@ -12,12 +12,12 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_annotation import json_io
-from tcip_annotation.state import Annotation, BBox
-from tcip_mcp import subject_registry as cr
-from tcip_mcp.dataset_layout import image_dir
-from tcip_mcp.pipelines.postprocessing import phenology
-from tcip_mcp.traits import PositiveState
+from traitform_annotation import json_io
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp import subject_registry as cr
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.pipelines.postprocessing import phenology
+from traitform_mcp.traits import PositiveState
 from tests._producer_fixtures import (
     published_document,
     registry_of,
@@ -26,7 +26,7 @@ from tests._producer_fixtures import (
 from tests._training_values import VERTEX_SPACING
 
 if TYPE_CHECKING:
-    from tcip_store import Key
+    from traitform_store import Key
 
 SUBJECT = "object"
 COLOR = cr.Attribute("color", "categorical", ("red", "blue"))
@@ -137,8 +137,8 @@ def test_an_undecodable_bucket_record_refuses_by_name_rather_than_reading_as_unc
     Such a bucket has no scope to read its documents under.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.buckets import NotABucketError, read_bucket
-    from tcip_mcp.dataset_layout import bucket_key
+    from traitform_mcp.buckets import NotABucketError, read_bucket
+    from traitform_mcp.dataset_layout import bucket_key
     from tests._chain_fixtures import predicted, published
     from tests._record_damage_fixtures import UNDECODABLE, damage_record
 
@@ -160,7 +160,7 @@ def test_an_undecodable_bucket_record_refuses_by_name_rather_than_reading_as_unc
 
 
 def test_the_coco_reader_keeps_a_records_attribute_values() -> None:
-    from tcip_annotation.format_io import parse_coco_annotations
+    from traitform_annotation.format_io import parse_coco_annotations
 
     coco = {
         "images": [
@@ -191,7 +191,7 @@ def test_the_coco_reader_keeps_a_records_attribute_values() -> None:
 def test_legend_name_shows_the_subject_and_every_attribute_value_in_declared_order(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.tools.vision_tools import _legend_name
+    from traitform_mcp.tools.vision_tools import _legend_name
 
     pred = Annotation(
         subject=SUBJECT,
@@ -214,7 +214,7 @@ def test_legend_name_shows_the_subject_and_every_attribute_value_in_declared_ord
 def test_legend_name_falls_back_to_the_subject_under_no_scope_or_no_attributes(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.tools.vision_tools import _legend_name
+    from traitform_mcp.tools.vision_tools import _legend_name
 
     pred = Annotation(subject=SUBJECT, geometry=BBox(1, 1, 5, 5), score=0.9)
 

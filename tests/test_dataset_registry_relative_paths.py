@@ -9,14 +9,14 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from tcip_annotation.state import Annotation, BBox
-from tcip_mcp.dataset_layout import image_dir
-from tcip_mcp.tools.project_tools import (
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.tools.project_tools import (
     DatasetEntry,
     read_datasets,
     register_dataset,
 )
-from tests._cli_fixtures import run_tcip
+from tests._cli_fixtures import run_traitform
 from tests._producer_fixtures import (
     label_image,
     register_dataset_at,
@@ -59,7 +59,7 @@ def test_register_dataset_stores_a_relative_path_for_the_projects_own_tree(
 def test_dataset_entry_path_resolves_a_relative_entry_against_the_project_root(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.tools.project_tools import dataset_entry_path
+    from traitform_mcp.tools.project_tools import dataset_entry_path
 
     src = tmp_path / "proj"
     _make_dataset(src)
@@ -73,7 +73,7 @@ def test_dataset_entry_path_resolves_a_relative_entry_against_the_project_root(
 def test_dataset_entry_path_leaves_an_external_absolute_entry_unchanged(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.tools.project_tools import dataset_entry_path
+    from traitform_mcp.tools.project_tools import dataset_entry_path
 
     project = tmp_path / "proj"
     project.mkdir()
@@ -97,7 +97,7 @@ def test_register_dataset_stores_a_nested_relative_path_with_posix_separators(
     relative form than "."; it is posix-separated, and the accessor resolves it back to the
     nested directory.
     """
-    from tcip_mcp.tools.project_tools import dataset_entry_path
+    from traitform_mcp.tools.project_tools import dataset_entry_path
 
     project = tmp_path / "proj"
     nested = project / "datasets" / "main"
@@ -123,7 +123,7 @@ def test_stored_path_returns_the_resolved_absolute_path_when_not_contained(
 
     A spelling through '..' is stored resolved, with no '..' left in it.
     """
-    from tcip_mcp.registry_paths import stored_path
+    from traitform_mcp.registry_paths import stored_path
 
     project = tmp_path / "proj"
     project.mkdir()
@@ -147,7 +147,7 @@ def test_stored_path_recognizes_containment_through_a_symlinked_project_root(
     """
     import pytest
 
-    from tcip_mcp.registry_paths import stored_path
+    from traitform_mcp.registry_paths import stored_path
 
     real_project = tmp_path / "real_proj"
     dataset = real_project / "datasets" / "main"
@@ -173,7 +173,7 @@ def test_check_dataset_identity_stays_quiet_for_a_self_registered_project(
     _make_dataset(src)
     register_dataset_at(src, src, crop="currant")
 
-    result = run_tcip(
+    result = run_traitform(
         "check-dataset-identity",
         [
             "--dataset-root",
@@ -196,7 +196,7 @@ def test_check_dataset_identity_still_fires_for_a_genuinely_moved_dataset(
 ) -> None:
     import shutil
 
-    import tcip_store
+    import traitform_store
     from tests._web_fixtures import new_project
 
     orig = new_project(tmp_path / "orig").root
@@ -204,10 +204,10 @@ def test_check_dataset_identity_still_fires_for_a_genuinely_moved_dataset(
     register_dataset_at(orig, orig, crop="currant")
 
     moved = tmp_path / "moved"
-    tcip_store.release_root(orig)
+    traitform_store.release_root(orig)
     shutil.copytree(orig, moved)
 
-    result = run_tcip(
+    result = run_traitform(
         "check-dataset-identity",
         [
             *("--dataset-root", str(moved)),
@@ -232,7 +232,7 @@ def test_resolve_statement_registry_names_the_resolved_root_not_the_stored_dot(
     A project registering two datasets under its subdirectories refuses, and the refusal names
     both resolved roots and no ``'.'``.
     """
-    from tcip_mcp.traits import resolve_statement_registry
+    from traitform_mcp.traits import resolve_statement_registry
 
     project = tmp_path / "proj"
     first = project / "datasets" / "first"
@@ -266,7 +266,7 @@ def test_evidence_roots_resolves_a_relatively_registered_dataset(
 
     A dataset registered under a subdirectory of the project is among the roots.
     """
-    from tcip_web.routes.results import _evidence_roots
+    from traitform_web.routes.results import _evidence_roots
 
     project = tmp_path / "proj"
     dataset = project / "datasets" / "main"

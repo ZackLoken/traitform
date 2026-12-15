@@ -10,9 +10,9 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from tcip_annotation.matching import REVIEW_CONF_FLOOR
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir, image_root
-from tcip_mcp.pipelines.raster_source import SourceHeader
+from traitform_annotation.matching import REVIEW_CONF_FLOOR
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir, image_root
+from traitform_mcp.pipelines.raster_source import SourceHeader
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import (
     WrittenDataset,
@@ -26,7 +26,7 @@ from tests._training_values import IOU_THRESHOLD, TRIAGE_WEIGHTS
 if TYPE_CHECKING:
     from typing import Required, TypedDict, Unpack
 
-    from tcip_store import Key
+    from traitform_store import Key
 
     class _RenderGridKeywords(TypedDict, total=False):
         """The keywords ``render_grid`` takes beside its image paths."""
@@ -51,7 +51,7 @@ def viz_dataset(tmp_path: Path) -> WrittenDataset:
     Each of ``img_001`` to ``img_004`` holds one ``bud`` box and one ``nut`` box; the dataset is
     registered in itself at :data:`~tests._mapping_fixtures.CROP`.
     """
-    from tcip_annotation.state import Annotation, BBox
+    from traitform_annotation.state import Annotation, BBox
     from tests._producer_fixtures import label_image
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
@@ -118,7 +118,7 @@ def _damage(key: Key, stored: bytes = UNDECODABLE) -> None:
 
 def _damage_record(project: Path) -> None:
     """Rewrite the published bucket's record as bytes that do not decode."""
-    from tcip_mcp.dataset_layout import bucket_key
+    from traitform_mcp.dataset_layout import bucket_key
 
     _damage(bucket_key(project, PUBLISHED))
 
@@ -130,7 +130,7 @@ def _label_key(image: Path) -> Key:
 
 
 def _prediction_key(project: Path, image: Path) -> Key:
-    from tcip_mcp.dataset_layout import prediction_key
+    from traitform_mcp.dataset_layout import prediction_key
 
     return prediction_key(project, PUBLISHED, image.stem)
 
@@ -140,7 +140,7 @@ def _prediction_key(project: Path, image: Path) -> Key:
 
 class TestRenderDetections:
     def test_basic_render(self, viz_dataset: WrittenDataset) -> None:
-        from tcip_annotation.viz import render_detections
+        from traitform_annotation.viz import render_detections
 
         pixels, native = _display(str(viz_dataset.images[0]))
         boxes = [
@@ -156,7 +156,7 @@ class TestRenderDetections:
         assert rendered.size[0] > 0
 
     def test_with_class_names(self, viz_dataset: WrittenDataset) -> None:
-        from tcip_annotation.viz import render_detections
+        from traitform_annotation.viz import render_detections
 
         pixels, native = _display(str(viz_dataset.images[0]))
         boxes = [{"x1": 100, "y1": 100, "x2": 200, "y2": 200, "class_id": 0}]
@@ -171,7 +171,7 @@ class TestRenderDetections:
         assert Path(result).is_file()
 
     def test_with_score(self, viz_dataset: WrittenDataset) -> None:
-        from tcip_annotation.viz import render_detections
+        from traitform_annotation.viz import render_detections
 
         pixels, native = _display(str(viz_dataset.images[0]))
         boxes = [
@@ -198,7 +198,7 @@ class TestRenderDetections:
         A box stating no ``class_id`` and a candidate stating no ``score`` raise a KeyError
         naming the key, and the candidate with its score renders.
         """
-        from tcip_annotation.viz import render_candidates, render_detections
+        from traitform_annotation.viz import render_candidates, render_detections
 
         frame = Image.new("RGB", (40, 40))
         with pytest.raises(KeyError, match="class_id"):
@@ -234,7 +234,7 @@ class TestRenderDetections:
         self, viz_dataset: WrittenDataset
     ) -> None:
         """A PIL frame renders byte-identically to its own pixels and is left untouched."""
-        from tcip_annotation.viz import render_detections
+        from traitform_annotation.viz import render_detections
 
         pixels, native = _display(str(viz_dataset.images[0]))
         boxes = [{"x1": 100, "y1": 100, "x2": 200, "y2": 200, "class_id": 0}]
@@ -256,7 +256,7 @@ class TestRenderDetections:
     def test_pixels_that_are_not_uint8_rgb_are_refused(
         self, viz_dataset: WrittenDataset
     ) -> None:
-        from tcip_annotation.viz import render_detections
+        from traitform_annotation.viz import render_detections
 
         with pytest.raises(ValueError, match="uint8"):
             render_detections(
@@ -274,7 +274,7 @@ class TestRenderDetections:
         A box edge at native x 100 of a 400x200 frame draws at x 50 on 200x100 pixels, and
         nothing draws at x 100.
         """
-        from tcip_annotation.viz import render_detections
+        from traitform_annotation.viz import render_detections
 
         native = (400, 200)
         served = Image.new("RGB", (200, 100), (80, 80, 80))
@@ -295,7 +295,7 @@ class TestRenderDetections:
 
 class TestRenderSegmentations:
     def test_basic_render(self, viz_dataset: WrittenDataset) -> None:
-        from tcip_annotation.viz import render_segmentations
+        from traitform_annotation.viz import render_segmentations
 
         pixels, native = _display(str(viz_dataset.images[0]))
         polys = [
@@ -314,7 +314,7 @@ class TestRenderSegmentations:
         self, viz_dataset: WrittenDataset
     ) -> None:
         """An instance's second ring is drawn: its render differs from its first ring's alone."""
-        from tcip_annotation.viz import render_segmentations
+        from traitform_annotation.viz import render_segmentations
 
         pixels, native = _display(str(viz_dataset.images[0]))
         polys = [
@@ -344,7 +344,7 @@ class TestRenderSegmentations:
         self, viz_dataset: WrittenDataset
     ) -> None:
         """An entry naming no ``rings`` refuses by name; one whose ring list is empty renders."""
-        from tcip_annotation.viz import render_segmentations
+        from traitform_annotation.viz import render_segmentations
 
         pixels, native = _display(str(viz_dataset.images[0]))
         out = str(viz_dataset.root / "seg_empty.png")
@@ -364,7 +364,7 @@ class TestRenderSegmentations:
 
 class TestRenderComparison:
     def test_basic_comparison(self, viz_dataset: WrittenDataset) -> None:
-        from tcip_annotation.viz import render_comparison
+        from traitform_annotation.viz import render_comparison
 
         pixels, native = _display(str(viz_dataset.images[0]))
         gt = [{"x1": 100, "y1": 100, "x2": 200, "y2": 200, "class_id": 0}]
@@ -393,7 +393,7 @@ class TestRenderComparison:
         is resolved from ``gt_boxes``/``pred_boxes`` by those indices, not from a box pair embedded
         in the match itself.
         """
-        from tcip_annotation.viz import render_comparison
+        from traitform_annotation.viz import render_comparison
 
         pixels, native = _display(str(viz_dataset.images[0]))
         gt = [{"x1": 100, "y1": 100, "x2": 200, "y2": 200, "class_id": 0}]
@@ -436,7 +436,7 @@ class TestRenderComparison:
 
 class TestRenderGrid:
     def test_grid(self, viz_dataset: WrittenDataset) -> None:
-        from tcip_annotation.viz import render_grid
+        from traitform_annotation.viz import render_grid
 
         paths = [str(image) for image in viz_dataset.images]
         out = str(viz_dataset.root / "test_grid.png")
@@ -448,7 +448,7 @@ class TestRenderGrid:
         assert grid.size[0] == 4 * 256  # 4 cols * 256 cell_size
 
     def test_empty_grid(self, viz_dataset: WrittenDataset) -> None:
-        from tcip_annotation.viz import render_grid
+        from traitform_annotation.viz import render_grid
 
         out = str(viz_dataset.root / "test_empty.png")
         result = render_grid([], output_path=out)
@@ -462,7 +462,7 @@ def _render(project: Path, **stated: object) -> dict:
     """Return ``visualize``'s answer for the render ``stated``, admitted as its type admits one."""
     from pydantic import TypeAdapter
 
-    from tcip_mcp.tools.vision_tools import VizRender, visualize
+    from traitform_mcp.tools.vision_tools import VizRender, visualize
 
     return visualize(project, TypeAdapter(VizRender).validate_python(stated))
 
@@ -582,8 +582,8 @@ def test_scoring_and_the_comparison_render_state_one_count_for_one_image(
     crowd strip, which it overlaps by little of its own area, is ignored by all three.
     """
     pytest.importorskip("torch")
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp.tools.annotation_tools import score_predictions
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.tools.annotation_tools import score_predictions
     from tests._chain_fixtures import detected, detection_pass, published
     from tests._producer_fixtures import label_image
 
@@ -679,7 +679,7 @@ class TestVisualizeComparison:
         """
         from pydantic import ValidationError
 
-        from tcip_mcp.tools.annotation_tools import score_predictions
+        from traitform_mcp.tools.annotation_tools import score_predictions
 
         img = str(viz_bucket.images[0])
         with pytest.raises(ValidationError, match="iou_threshold"):
@@ -705,7 +705,7 @@ class TestVisualizeComparison:
     def test_an_image_the_bucket_did_not_predict_draws_its_ground_truth_all_missed(
         self, viz_bucket: WrittenDataset
     ) -> None:
-        from tcip_annotation.state import Annotation, BBox
+        from traitform_annotation.state import Annotation, BBox
         from tests._producer_fixtures import label_image
 
         img = write_image(
@@ -792,8 +792,8 @@ class TestDisplayRead:
         A source twice the bound wide is served with its long edge at the bound, and the native
         size and the read's rect are reported as the source's own.
         """
-        from tcip_mcp.pipelines.display_bounds import VIZ_ARTIFACT_MAX_EDGE
-        from tcip_mcp.tools.vision_tools import _display_of
+        from traitform_mcp.pipelines.display_bounds import VIZ_ARTIFACT_MAX_EDGE
+        from traitform_mcp.tools.vision_tools import _display_of
 
         path = write_image(
             image_dir(tmp_path, UNDATED_BUCKET) / "big.jpg",
@@ -814,7 +814,7 @@ class TestDisplayRead:
     def test_a_source_within_the_bound_is_read_at_native_resolution(
         self, viz_dataset: WrittenDataset
     ) -> None:
-        from tcip_mcp.tools.vision_tools import _display_of
+        from traitform_mcp.tools.vision_tools import _display_of
 
         read = _display_of(SourceHeader(viz_dataset.images[0]))
         assert read.pixels.shape[:2] == (480, 640)
@@ -843,8 +843,8 @@ class TestDisplayRead:
         import numpy as np
         import tifffile
 
-        from tcip_annotation.viz import CanvasPoint, render_canvas_state
-        from tcip_mcp.tools.vision_tools import _display_of
+        from traitform_annotation.viz import CanvasPoint, render_canvas_state
+        from traitform_mcp.tools.vision_tools import _display_of
 
         path = tmp_path / "skinny.tif"
         tifffile.imwrite(str(path), np.full(shape, 100, dtype=np.uint8))
@@ -883,7 +883,7 @@ class TestDisplayRead:
         """
         import tifffile
 
-        from tcip_mcp.tools.vision_tools import _display_of
+        from traitform_mcp.tools.vision_tools import _display_of
 
         images = image_dir(tmp_path, UNDATED_BUCKET)
         images.mkdir(parents=True)
@@ -900,7 +900,7 @@ class TestDisplayRead:
     def test_a_region_read_reports_the_rect_it_served(
         self, viz_dataset: WrittenDataset
     ) -> None:
-        from tcip_mcp.tools.vision_tools import _display_of
+        from traitform_mcp.tools.vision_tools import _display_of
 
         read = _display_of(
             SourceHeader(viz_dataset.images[0]),
@@ -921,7 +921,7 @@ class TestDisplayRead:
 
         A 400x400 region at (500, 400) on the 640x480 frame reads the 140x80 part inside it.
         """
-        from tcip_mcp.tools.vision_tools import _display_of
+        from traitform_mcp.tools.vision_tools import _display_of
 
         read = _display_of(
             SourceHeader(viz_dataset.images[0]),
@@ -969,7 +969,7 @@ class TestVisualizeDatasetSample:
         self, viz_dataset: WrittenDataset
     ) -> None:
         """A dataset render over a corrupt label returns an error naming the image."""
-        from tcip_annotation.state import Annotation, BBox
+        from traitform_annotation.state import Annotation, BBox
         from tests._producer_fixtures import label_image
 
         bad = write_image(
@@ -1003,7 +1003,7 @@ class TestVisualizeDatasetSample:
         """
         import tifffile
 
-        from tcip_mcp.tools import vision_tools
+        from traitform_mcp.tools import vision_tools
 
         images = image_dir(tmp_path, UNDATED_BUCKET)
         images.mkdir(parents=True)
@@ -1026,7 +1026,7 @@ class TestVisualizeDatasetSample:
         result = _render(tmp_path, source="dataset", path=str(tmp_path), n=1)
 
         assert "error" not in result
-        viz_dir = (tmp_path / ".tcip" / "artifacts" / "viz").resolve()
+        viz_dir = (tmp_path / ".traitform" / "artifacts" / "viz").resolve()
         assert tiled and tiled[0]
         for cell in tiled[0]:
             assert (
@@ -1037,7 +1037,7 @@ class TestVisualizeDatasetSample:
 
 class TestVisualizeWorstPredictions:
     def test_basic(self, viz_bucket: WrittenDataset) -> None:
-        from tcip_mcp.tools.vision_tools import render_failure_cases
+        from traitform_mcp.tools.vision_tools import render_failure_cases
 
         result = render_failure_cases(
             viz_bucket.root,
@@ -1055,7 +1055,7 @@ class TestVisualizeWorstPredictions:
     ) -> None:
         import inspect
 
-        from tcip_mcp.tools.vision_tools import (
+        from traitform_mcp.tools.vision_tools import (
             get_worst_predictions,
             render_failure_cases,
         )
@@ -1074,7 +1074,7 @@ class TestVisualizeWorstPredictions:
 
 class TestRenderCandidates:
     def test_basic_render(self, viz_dataset: WrittenDataset) -> None:
-        from tcip_annotation.viz import render_candidates
+        from traitform_annotation.viz import render_candidates
 
         pixels, native = _display(str(viz_dataset.images[0]))
         candidates = [
@@ -1102,7 +1102,7 @@ class TestRenderCandidates:
         assert Path(out).is_file()
 
     def test_empty_candidates(self, viz_dataset: WrittenDataset) -> None:
-        from tcip_annotation.viz import render_candidates
+        from traitform_annotation.viz import render_candidates
 
         pixels, native = _display(str(viz_dataset.images[0]))
         out = render_candidates(
@@ -1116,14 +1116,14 @@ class TestRenderCandidates:
 
 def _uniform_cells(width: int, height: int, tile: int) -> list:
     """Return the clamped reference cells for a ``width`` by ``height`` frame at ``tile``."""
-    from tcip_mcp.pipelines.reference_grid import reference_cells
+    from traitform_mcp.pipelines.reference_grid import reference_cells
 
     return reference_cells(width, height, tile, 0.0, clamp=True)
 
 
 class TestRenderGridOverlay:
     def test_basic(self, viz_dataset: WrittenDataset) -> None:
-        from tcip_annotation.viz import render_grid_overlay
+        from traitform_annotation.viz import render_grid_overlay
 
         pixels, native = _display(str(viz_dataset.images[0]))
         out = render_grid_overlay(
@@ -1137,7 +1137,7 @@ class TestRenderGridOverlay:
     def test_grid_wider_than_alphabet(
         self, viz_dataset: WrittenDataset
     ) -> None:
-        from tcip_annotation.viz import render_grid_overlay
+        from traitform_annotation.viz import render_grid_overlay
 
         pixels, _native = _display(str(viz_dataset.images[0]))
         out = render_grid_overlay(
@@ -1149,7 +1149,7 @@ class TestRenderGridOverlay:
         assert Path(out).is_file()
 
     def test_empty_cells_refused(self, viz_dataset: WrittenDataset) -> None:
-        from tcip_annotation.viz import render_grid_overlay
+        from traitform_annotation.viz import render_grid_overlay
 
         pixels, native = _display(str(viz_dataset.images[0]))
         with pytest.raises(ValueError, match="empty"):
@@ -1169,7 +1169,7 @@ class TestRenderGridOverlay:
         interior boundaries sit at 64, no line sits at x=50 or y=40, and the outer boundaries
         render on the frame's edge pixels.
         """
-        from tcip_annotation.viz import render_grid_overlay
+        from traitform_annotation.viz import render_grid_overlay
 
         pixels = np.zeros((80, 100, 3), dtype=np.uint8)
         out = render_grid_overlay(
@@ -1206,7 +1206,7 @@ class TestRenderGridOverlay:
 
 class TestGridToRect:
     def test_a_name_resolves_to_its_cells_rect(self) -> None:
-        from tcip_annotation.grid import grid_to_rect
+        from traitform_annotation.grid import grid_to_rect
 
         assert grid_to_rect("A1", _uniform_cells(640, 480, 80)) == (
             0.0,
@@ -1222,13 +1222,13 @@ class TestGridToRect:
         )
 
     def test_case_insensitive(self) -> None:
-        from tcip_annotation.grid import grid_to_rect
+        from traitform_annotation.grid import grid_to_rect
 
         cells = _uniform_cells(640, 480, 80)
         assert grid_to_rect(" b3 ", cells) == grid_to_rect("B3", cells)
 
     def test_a_clamped_edge_cell_is_its_own_clipped_rect(self) -> None:
-        from tcip_annotation.grid import grid_to_rect
+        from traitform_annotation.grid import grid_to_rect
 
         assert grid_to_rect("B2", _uniform_cells(100, 80, 64)) == (
             64.0,
@@ -1238,19 +1238,19 @@ class TestGridToRect:
         )
 
     def test_unknown_column_names_the_valid_range(self) -> None:
-        from tcip_annotation.grid import grid_to_rect
+        from traitform_annotation.grid import grid_to_rect
 
         with pytest.raises(ValueError, match="Use A1 through H6"):
             grid_to_rect("Z1", _uniform_cells(640, 480, 80))
 
     def test_unknown_row_names_the_valid_range(self) -> None:
-        from tcip_annotation.grid import grid_to_rect
+        from traitform_annotation.grid import grid_to_rect
 
         with pytest.raises(ValueError, match="Use A1 through H6"):
             grid_to_rect("A9", _uniform_cells(640, 480, 80))
 
     def test_malformed_reference_is_invalid(self) -> None:
-        from tcip_annotation.grid import grid_to_rect
+        from traitform_annotation.grid import grid_to_rect
 
         with pytest.raises(ValueError, match="Invalid cell reference"):
             grid_to_rect("3B", _uniform_cells(640, 480, 80))
@@ -1260,7 +1260,7 @@ class TestColumnLabels:
     """Spreadsheet-style column labels shared by the grid geometry and cell lookup."""
 
     def test_round_trip_boundaries(self) -> None:
-        from tcip_annotation.grid import column_index, column_label
+        from traitform_annotation.grid import column_index, column_label
 
         expected = {
             0: "A",
@@ -1277,7 +1277,7 @@ class TestColumnLabels:
             assert column_index(label) == idx
 
     def test_multi_letter_cell_parses(self) -> None:
-        from tcip_annotation.grid import grid_to_rect
+        from traitform_annotation.grid import grid_to_rect
 
         assert grid_to_rect("AA1", _uniform_cells(2700, 480, 100))[:2] == (
             2600.0,
@@ -1286,7 +1286,7 @@ class TestColumnLabels:
 
     def test_high_columns_do_not_alias(self) -> None:
         # chr() past 'Z' labeled column 32 'a', which case folding silently parsed as column 0
-        from tcip_annotation.grid import column_label, grid_to_rect
+        from traitform_annotation.grid import column_label, grid_to_rect
 
         cols = 40
         labels = [column_label(c) for c in range(cols)]
@@ -1296,7 +1296,7 @@ class TestColumnLabels:
             assert grid_to_rect(f"{label}1", cells)[0] == c * 100
 
     def test_out_of_range_hint_uses_column_labels(self) -> None:
-        from tcip_annotation.grid import grid_to_rect
+        from traitform_annotation.grid import grid_to_rect
 
         with pytest.raises(ValueError, match="Use A1 through AD6"):
             grid_to_rect("BA1", _uniform_cells(3000, 600, 100))
@@ -1310,8 +1310,8 @@ class TestVisualizeGridOverlayTool:
 
         The answer carries the width, height, derived tile size, overlap, columns and rows.
         """
-        from tcip_mcp.pipelines.reference_grid import derive_pointing_tile_size
-        from tcip_mcp.tools.vision_tools import overlay_reference_grid
+        from traitform_mcp.pipelines.reference_grid import derive_pointing_tile_size
+        from traitform_mcp.tools.vision_tools import overlay_reference_grid
 
         result = overlay_reference_grid(
             viz_dataset.root,
@@ -1329,7 +1329,7 @@ class TestVisualizeGridOverlayTool:
     def test_explicit_tile_size_echoes_back(
         self, viz_dataset: WrittenDataset
     ) -> None:
-        from tcip_mcp.tools.vision_tools import overlay_reference_grid
+        from traitform_mcp.tools.vision_tools import overlay_reference_grid
 
         result = overlay_reference_grid(
             viz_dataset.root,
@@ -1343,7 +1343,7 @@ class TestVisualizeGridOverlayTool:
         assert result["rows"] == 6
 
     def test_missing_image(self, tmp_path: Path) -> None:
-        from tcip_mcp.tools.vision_tools import overlay_reference_grid
+        from traitform_mcp.tools.vision_tools import overlay_reference_grid
 
         result = overlay_reference_grid(
             tmp_path, image_path="/nonexistent.jpg", overlap=0.0
@@ -1353,7 +1353,7 @@ class TestVisualizeGridOverlayTool:
     def test_invalid_tile_size_is_an_error(
         self, viz_dataset: WrittenDataset
     ) -> None:
-        from tcip_mcp.tools.vision_tools import overlay_reference_grid
+        from traitform_mcp.tools.vision_tools import overlay_reference_grid
 
         result = overlay_reference_grid(
             viz_dataset.root,
@@ -1367,7 +1367,7 @@ class TestVisualizeGridOverlayTool:
     def test_wide_grid_summary_labels(
         self, viz_dataset: WrittenDataset
     ) -> None:
-        from tcip_mcp.tools.vision_tools import overlay_reference_grid
+        from traitform_mcp.tools.vision_tools import overlay_reference_grid
 
         result = overlay_reference_grid(
             viz_dataset.root,
@@ -1384,7 +1384,7 @@ class TestProposeAnnotationsTool:
     """Tests of the propose_annotations tool over a mocked engine."""
 
     def test_missing_image(self, tmp_path: Path) -> None:
-        from tcip_mcp.tools.proposal_tools import propose_annotations
+        from traitform_mcp.tools.proposal_tools import propose_annotations
 
         result = propose_annotations(
             tmp_path, image_path="/nonexistent.jpg", engine="stub", actor=None
@@ -1392,7 +1392,7 @@ class TestProposeAnnotationsTool:
         assert "error" in result
 
     def test_unknown_engine(self, viz_dataset: WrittenDataset) -> None:
-        from tcip_mcp.tools.proposal_tools import propose_annotations
+        from traitform_mcp.tools.proposal_tools import propose_annotations
 
         result = propose_annotations(
             viz_dataset.root,
@@ -1406,7 +1406,7 @@ class TestProposeAnnotationsTool:
 
 class TestAcceptProposalsTool:
     def test_no_prior_proposals(self, viz_dataset: WrittenDataset) -> None:
-        from tcip_mcp.tools.proposal_tools import (
+        from traitform_mcp.tools.proposal_tools import (
             Assignment,
             StagedAssignments,
             stage_proposals,
@@ -1428,7 +1428,7 @@ class TestAcceptProposalsTool:
     def test_with_cached_proposals(
         self, viz_dataset: WrittenDataset, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from tcip_mcp.tools.proposal_tools import stage_proposals
+        from traitform_mcp.tools.proposal_tools import stage_proposals
 
         # The candidates propose_annotations stages, in the neutral engine schema.
         candidates = [
@@ -1551,13 +1551,13 @@ def _staged(
     """
     from pydantic import JsonValue, TypeAdapter
 
-    import tcip_store
-    from tcip_annotation.json_io import read_label_document
-    from tcip_mcp.buckets import read_bucket
+    import traitform_store
+    from traitform_annotation.json_io import read_label_document
+    from traitform_mcp.buckets import read_bucket
 
     key = read_bucket(project, staged.bucket).document_key(image.stem)
     assert key is not None, staged
-    document = tcip_store.read(key)
+    document = traitform_store.read(key)
     assert isinstance(document, dict)
     return read_label_document(key).annotations, TypeAdapter(
         list[dict[str, JsonValue]]
@@ -1632,7 +1632,7 @@ def _propose(
 
     A stub engine hands them back verbatim, driven by an actual ``propose_annotations`` call.
     """
-    from tcip_mcp.tools.proposal_tools import propose_annotations
+    from traitform_mcp.tools.proposal_tools import propose_annotations
     from tests._producer_fixtures import install_stub_proposer
 
     install_stub_proposer(monkeypatch, candidates)
@@ -1656,8 +1656,8 @@ class TestFullPipelineIntegration:
         The two staged objects carry the assigned subjects, boxes inside the 640x480 frame,
         ``created_by`` ``stub`` and a float score.
         """
-        from tcip_annotation import bbox_of
-        from tcip_mcp.tools.proposal_tools import stage_proposals
+        from traitform_annotation import bbox_of
+        from traitform_mcp.tools.proposal_tools import stage_proposals
 
         img_path = str(sample_dataset.images[0])
         proposed = _propose(
@@ -1690,7 +1690,7 @@ class TestFullPipelineIntegration:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """Engine proposals are staged as prediction polygons: pixel vertices, subject, score."""
-        from tcip_mcp.tools.proposal_tools import stage_proposals
+        from traitform_mcp.tools.proposal_tools import stage_proposals
 
         img_path = str(sample_dataset.images[0])
         proposed = _propose(
@@ -1723,8 +1723,8 @@ class TestFullPipelineIntegration:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """Box and mask views of the staged predictions cover the same objects (one document)."""
-        from tcip_annotation import bbox_of
-        from tcip_mcp.tools.proposal_tools import stage_proposals
+        from traitform_annotation import bbox_of
+        from traitform_mcp.tools.proposal_tools import stage_proposals
 
         img_path = str(sample_dataset.images[0])
         proposed = _propose(
@@ -1756,7 +1756,7 @@ class TestFullPipelineIntegration:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """Staging one assignment out of three candidates stages one proposal."""
-        from tcip_mcp.tools.proposal_tools import stage_proposals
+        from traitform_mcp.tools.proposal_tools import stage_proposals
 
         img_path = str(sample_dataset.images[0])
         proposed = _propose(
@@ -1778,8 +1778,8 @@ class TestFullPipelineIntegration:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """Candidate and grid renders are written, and three assignments stage with a QA render."""
-        from tcip_annotation.viz import render_candidates, render_grid_overlay
-        from tcip_mcp.tools.proposal_tools import stage_proposals
+        from traitform_annotation.viz import render_candidates, render_grid_overlay
+        from traitform_mcp.tools.proposal_tools import stage_proposals
 
         img_path = str(sample_dataset.images[0])
         pixels, native = _display(img_path)
@@ -1829,8 +1829,8 @@ class TestEnginePredictionStaging:
         sample_dataset: WrittenDataset,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        from tcip_annotation import bbox_of
-        from tcip_mcp.tools.proposal_tools import stage_proposals
+        from traitform_annotation import bbox_of
+        from traitform_mcp.tools.proposal_tools import stage_proposals
 
         img_path = str(sample_dataset.images[0])
         proposed = _propose(
@@ -1858,7 +1858,7 @@ class TestEnginePredictionStaging:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """Staged engine output carries ``created_by="stub"`` and a float ``score``."""
-        from tcip_mcp.tools.proposal_tools import stage_proposals
+        from traitform_mcp.tools.proposal_tools import stage_proposals
 
         img_path = str(sample_dataset.images[0])
         proposed = _propose(

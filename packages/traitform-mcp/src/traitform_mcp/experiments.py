@@ -1,4 +1,4 @@
-"""A run as a directory: ``<project>/.tcip/experiments/<experiment_id>/``.
+"""A run as a directory: ``<project>/.traitform/experiments/<experiment_id>/``.
 
 Each file in it has one writer:
 
@@ -53,15 +53,15 @@ from pydantic import (
     model_validator,
 )
 
-from tcip_annotation.text import DatasetId
-from tcip_mcp.agent_identity import AgentIdentity
-from tcip_mcp.audit import now
-from tcip_mcp.model_registry import Listed, metric_keys
-from tcip_mcp.pipelines.data.selection import SAMPLE_PATHS
-from tcip_mcp.pipelines.data.split_construction import Partition
-from tcip_mcp.pipelines.model_build import Environment, SourceSnapshot
-from tcip_mcp.pipelines.model_contract import LaunchContract
-from tcip_mcp.pipelines.schemas import (
+from traitform_annotation.text import DatasetId
+from traitform_mcp.agent_identity import AgentIdentity
+from traitform_mcp.audit import now
+from traitform_mcp.model_registry import Listed, metric_keys
+from traitform_mcp.pipelines.data.selection import SAMPLE_PATHS
+from traitform_mcp.pipelines.data.split_construction import Partition
+from traitform_mcp.pipelines.model_build import Environment, SourceSnapshot
+from traitform_mcp.pipelines.model_contract import LaunchContract
+from traitform_mcp.pipelines.schemas import (
     DataSpec,
     Direction,
     EvaluationSpec,
@@ -71,15 +71,15 @@ from tcip_mcp.pipelines.schemas import (
     declared_direction,
     selection_of,
 )
-from tcip_mcp.pipelines.training.tensorboard_manager import TensorboardState
-from tcip_mcp.registry_paths import (
+from traitform_mcp.pipelines.training.tensorboard_manager import TensorboardState
+from traitform_mcp.registry_paths import (
     PathFields,
     recorded_paths,
     runtime_paths,
     within,
 )
-from tcip_mcp.workspace import path_segment
-from tcip_store import (
+from traitform_mcp.workspace import path_segment
+from traitform_store import (
     NOT_FINITE_SUFFIX,
     FiniteJsonValue,
     ReadRefusedError,
@@ -98,11 +98,11 @@ from tcip_store import (
 )
 
 if TYPE_CHECKING:
-    from tcip_mcp.pipelines.schemas import TrainConfigSchema
+    from traitform_mcp.pipelines.schemas import TrainConfigSchema
 
 logger = logging.getLogger(__name__)
 
-EXPERIMENTS_DIR = Path(".tcip/experiments")
+EXPERIMENTS_DIR = Path(".traitform/experiments")
 
 RUN_FILE = "run.json"
 METRICS_FILE = "metrics.jsonl"
@@ -199,10 +199,10 @@ TERMINAL_STATES = frozenset({*FINAL_STATES, "interrupted"})
 with no final status reads as once its heartbeat is stale."""
 
 HEARTBEAT_STALE_SECONDS = float(
-    os.environ.get("TCIP_HEARTBEAT_STALE_SECONDS", "600")
+    os.environ.get("TRAITFORM_HEARTBEAT_STALE_SECONDS", "600")
 )
 """How long a directory with no final status reads ``running`` after its last sign of life,
-from ``$TCIP_HEARTBEAT_STALE_SECONDS``."""
+from ``$TRAITFORM_HEARTBEAT_STALE_SECONDS``."""
 
 
 def experiments_dir(project: Path | str) -> Path:
@@ -213,19 +213,19 @@ def experiments_dir(project: Path | str) -> Path:
 def project_of_run(run_dir: Path) -> Path:
     """Return the project a run, sweep or trial directory lies under.
 
-    The project is the parent of the ``.tcip`` directory on its path. Refuses (``ValueError``) a
-    directory under no ``.tcip``.
+    The project is the parent of the ``.traitform`` directory on its path. Refuses (``ValueError``) a
+    directory under no ``.traitform``.
     """
     for parent in Path(run_dir).parents:
-        if parent.name == ".tcip":
+        if parent.name == ".traitform":
             return parent.parent
-    raise ValueError(f"{run_dir} lies under no project's .tcip directory")
+    raise ValueError(f"{run_dir} lies under no project's .traitform directory")
 
 
 def experiment_dir(experiment_id: str, *, project: Path | str) -> Path:
     """Return the directory of the run or sweep ``experiment_id`` names.
 
-    Refuses an id that is no :data:`~tcip_mcp.workspace.PathSegment`.
+    Refuses an id that is no :data:`~traitform_mcp.workspace.PathSegment`.
     """
     return experiments_dir(project) / path_segment(experiment_id)
 
@@ -393,7 +393,7 @@ class RunRecord(BaseModel):
     @cached_property
     def spec(self) -> TrainConfigSchema:
         """The launch ``config`` validated once; ``schemas.train_config`` refuses an invalid one."""
-        from tcip_mcp.pipelines.schemas import train_config
+        from traitform_mcp.pipelines.schemas import train_config
 
         return train_config(self.config)
 
@@ -466,7 +466,7 @@ def open_run_directory(
     (``model_build.lay_out``) and its empty metrics log; ``record`` is then written as its
     ``run.json`` once.
     """
-    from tcip_mcp.pipelines.model_build import lay_out
+    from traitform_mcp.pipelines.model_build import lay_out
 
     create_run_directory(run_dir)
     lay_out(run_dir, copies)
@@ -493,7 +493,7 @@ def read_run_record(path: Path) -> JsonValue:
     """Return the run or sweep record at ``path`` (:func:`read_record`).
 
     Each path :data:`RECORD_PATHS` names for its file is resolved against the directory's
-    project; one stored empty or carrying a ``..`` segment raises ``tcip_store.ReadRefusedError``
+    project; one stored empty or carrying a ``..`` segment raises ``traitform_store.ReadRefusedError``
     at ``path``.
     """
     record, project = read_record(path), project_of_run(path)
@@ -611,7 +611,7 @@ def append_row(path: Path, row: MetricsRow) -> None:
 
 SHARING_RETRY_BUDGET_S = 0.35
 """Provisional, chosen rather than measured: how long a record read keeps retrying a sharing
-violation (``tcip_store.retry_while_denied``) before raising it."""
+violation (``traitform_store.retry_while_denied``) before raising it."""
 
 
 def read_record(path: Path) -> JsonValue:
@@ -619,7 +619,7 @@ def read_record(path: Path) -> JsonValue:
 
     A Windows sharing violation is retried while :data:`SHARING_RETRY_BUDGET_S` is unspent, no
     read starting after the deadline. A read denied past it or for any other reason, and bytes
-    that do not decode, raise ``tcip_store.ReadRefusedError`` (``Unreadable``) at ``path``; a
+    that do not decode, raise ``traitform_store.ReadRefusedError`` (``Unreadable``) at ``path``; a
     missing file raises ``FileNotFoundError``.
     """
     with unreadable(str(path), PermissionError, ValueError):
@@ -637,8 +637,8 @@ def read_rows(path: Path, *, after: int = 0) -> tuple[list[MetricsRow], int]:
 
     Beside them is the offset past the last complete one. A line still being appended is left for
     the next read. A log that does not exist raises ``FileNotFoundError``, and one whose read is
-    denied ``tcip_store.ReadRefusedError`` at ``path``. A complete line that does not decode, or
-    whose :class:`MetricsRow` refuses it, raises ``tcip_store.ReadRefusedError`` (``Unreadable``
+    denied ``traitform_store.ReadRefusedError`` at ``path``. A complete line that does not decode, or
+    whose :class:`MetricsRow` refuses it, raises ``traitform_store.ReadRefusedError`` (``Unreadable``
     or ``Invalid``) at ``<path>:<n>``, ``n`` the line's 1-based number in newline bytes from the
     log's first byte, whatever ``after`` is.
     """
@@ -743,7 +743,7 @@ def read_cancel_request(directory: Path) -> CancelRequest:
     """Return the cancellation request of the run or sweep at ``directory``.
 
     None written raises ``FileNotFoundError``, and a record that does not validate
-    ``tcip_store.ReadRefusedError`` naming its file.
+    ``traitform_store.ReadRefusedError`` naming its file.
     """
     path = directory / CANCEL_FILE
     return validated(CancelRequest, read_record(path), str(path))
@@ -837,7 +837,7 @@ def _observed[R: RunRecord | SweepRecord](
 def read_run(run_dir: Path) -> RunRecord:
     """Return the :class:`RunRecord` the run at ``run_dir`` holds, its paths read as resolved.
 
-    A record its model refuses raises ``tcip_store.ReadRefusedError`` naming its file.
+    A record its model refuses raises ``traitform_store.ReadRefusedError`` naming its file.
     """
     path = run_dir / RUN_FILE
     return validated(RunRecord, read_run_record(path), str(path))
@@ -1247,7 +1247,7 @@ def group_split_draws(
     """
     import statistics
 
-    from tcip_mcp.pipelines.training.hpo import SPLIT_DRAW_SEED_KEY
+    from traitform_mcp.pipelines.training.hpo import SPLIT_DRAW_SEED_KEY
 
     planned = set(planned_seeds)
     groups: dict[str, dict] = {}
@@ -1361,7 +1361,7 @@ def sweep_outcome(trials: list[TrialRun], given: SweepInput) -> SweepOutcome:
     (``hpo.space_axes``) whose ``low`` or ``high`` the best params sit at, the end beside it: a
     best the search could not look past.
     """
-    from tcip_mcp.pipelines.training.hpo import space_axes
+    from traitform_mcp.pipelines.training.hpo import space_axes
 
     choose = max if sweep_selection(given)[1] == "higher" else min
     best: tuple[dict[str, Any] | None, float | None] | None
@@ -1533,7 +1533,7 @@ def launch_declarations(
     The lines are ``project``'s audit log's ``launch_training`` and ``derive_lr_range`` lines,
     keyed by the experiment id each names: the agent client the line carries, or none declared.
     """
-    from tcip_mcp.audit import acts_of, audit_log_place
+    from traitform_mcp.audit import acts_of, audit_log_place
 
     log = audit_log_place(project)
     return {
@@ -1575,7 +1575,7 @@ def get_experiment(
     )
     lr_range = None
     if isinstance(observation.record.launched_as, RangeTest):
-        from tcip_mcp.pipelines.training.lr_range import (
+        from traitform_mcp.pipelines.training.lr_range import (
             NoRangeError,
             range_answer,
             range_result,
@@ -1725,7 +1725,7 @@ def compare_experiments(
     listed (``model_registry.listed_entry``), and its split :func:`_split_summary`'s. An id naming
     no run, or one whose metrics log :func:`read_rows` refuses, is an :class:`UncomparedRun`.
     """
-    from tcip_mcp.model_registry import listed_entry, run_entry
+    from traitform_mcp.model_registry import listed_entry, run_entry
 
     launches = launch_declarations(project)
     comparisons: list[ComparedRun | UncomparedRun] = []

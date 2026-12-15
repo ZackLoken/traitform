@@ -1,6 +1,6 @@
 """The count criterion is conditioned on class, not pooled across classes.
 
-The criterion cases drive :func:`~tcip_mcp.pipelines.operating_point.count_criterion` over
+The criterion cases drive :func:`~traitform_mcp.pipelines.operating_point.count_criterion` over
 per-image records; the curve cases call ``derive_operating_point_curve`` and the tolerance cases
 ``effective_count_bias_tolerance`` directly.
 """
@@ -13,13 +13,13 @@ pytest.importorskip(
     "torch"
 )  # operating_point imports evaluation, which imports torch
 
-from tcip_mcp.assessment_evidence import (  # noqa: E402
+from traitform_mcp.assessment_evidence import (  # noqa: E402
     CountEvidence,
     FailureName,
     effective_count_bias_tolerance,
 )
-from tcip_mcp.pipelines.operating_point import count_criterion  # noqa: E402
-from tcip_mcp.pipelines.training.evaluation import (  # noqa: E402
+from traitform_mcp.pipelines.operating_point import count_criterion  # noqa: E402
+from traitform_mcp.pipelines.training.evaluation import (  # noqa: E402
     EvaluationRecord,
     derive_operating_point_curve,
     gt_class_avg_size,

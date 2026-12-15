@@ -13,7 +13,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, NoReturn
 
-from tcip_mcp.pipelines.raster_source import SourceHeader
+from traitform_mcp.pipelines.raster_source import SourceHeader
 
 if TYPE_CHECKING:
     from rasterio.io import DatasetWriter
@@ -34,7 +34,7 @@ import sys
 import rasterio
 from rasterio.enums import Resampling
 
-from tcip_mcp.pipelines.overviews import plan_overview_build
+from traitform_mcp.pipelines.overviews import plan_overview_build
 
 path = sys.argv[1]
 with rasterio.Env(TIFF_USE_OVR=True):
@@ -55,7 +55,7 @@ def overview_sidecar(path: str | Path) -> Path:
 def overview_dims(path: str | Path) -> list[tuple[int, int]]:
     """Return the levels of ``path``'s physical pyramid.
 
-    They are :meth:`~tcip_mcp.pipelines.raster_source.SourceHeader.gdal`'s ``level_dims``. Raises
+    They are :meth:`~traitform_mcp.pipelines.raster_source.SourceHeader.gdal`'s ``level_dims``. Raises
     what its header read and GDAL's open raise.
     """
     with SourceHeader(path).gdal() as source:

@@ -19,22 +19,22 @@ import torch
 from PIL import Image
 from torch.utils.data import Dataset
 
-from tcip_annotation.json_io import LabelDocument
-from tcip_annotation.state import (
+from traitform_annotation.json_io import LabelDocument
+from traitform_annotation.state import (
     GeometryReader,
     Polygon,
     box_derivable,
     object_rows,
     polygonal,
 )
-from tcip_mcp.pipelines import raster_source
-from tcip_mcp.pipelines.data.band_groups import BandGroupRef
-from tcip_mcp.pipelines.data.label_queries import (
+from traitform_mcp.pipelines import raster_source
+from traitform_mcp.pipelines.data.band_groups import BandGroupRef
+from traitform_mcp.pipelines.data.label_queries import (
     acquired,
     json_det_targets,
     resolved,
 )
-from tcip_mcp.pipelines.data.selection import (
+from traitform_mcp.pipelines.data.selection import (
     DOCUMENT,
     MASK,
     SHAPE_DESCRIPTIONS,
@@ -43,19 +43,19 @@ from tcip_mcp.pipelines.data.selection import (
     Sample,
     refuse_unreadable_samples,
 )
-from tcip_mcp.pipelines.derivations import (
+from traitform_mcp.pipelines.derivations import (
     Region,
     num_classes_from_distribution,
 )
-from tcip_mcp.pipelines.eval_output import PREDICTION_KEY
-from tcip_mcp.pipelines.image_utils import (
+from traitform_mcp.pipelines.eval_output import PREDICTION_KEY
+from traitform_mcp.pipelines.image_utils import (
     frame_size,
     load_image,
     pil_to_tensor,
     pixel_array,
     to_pil_if_faithful,
 )
-from tcip_mcp.pipelines.schemas import (
+from traitform_mcp.pipelines.schemas import (
     DatasetContext,
     DatasetSourceSchema,
     DataSpec,
@@ -64,8 +64,8 @@ from tcip_mcp.pipelines.schemas import (
 )
 
 if TYPE_CHECKING:
-    from tcip_mcp.pipelines.data.augmentations import Transforms
-    from tcip_mcp.pipelines.model_build import SourceLayout
+    from traitform_mcp.pipelines.data.augmentations import Transforms
+    from traitform_mcp.pipelines.model_build import SourceLayout
 
 
 class BaseDataset(Dataset, ABC):
@@ -112,7 +112,7 @@ class BaseImageDataset(BaseDataset):
     dates and keeps two dates' same-named images apart.
 
     ``ground_truth_shape`` is the one shape this loader reads
-    (:data:`~tcip_mcp.pipelines.data.selection.GROUND_TRUTH_SHAPES`); any other is refused in
+    (:data:`~traitform_mcp.pipelines.data.selection.GROUND_TRUTH_SHAPES`); any other is refused in
     :meth:`refuse_other_shapes`. ``ground_truth_count`` names the count that ground
     truth derives for a loader whose ground truth carries its own classes (:func:`resolve_sizes`).
     ``reads_geometry`` declares which geometries answer for this loader's measurement, for the
@@ -162,7 +162,7 @@ class BaseImageDataset(BaseDataset):
         """Return one mask sample's raster as the integer class ids it carries.
 
         The raster is decoded from the bytes its one read answered (``stored``,
-        :func:`~tcip_mcp.pipelines.data.label_queries.acquired`).
+        :func:`~traitform_mcp.pipelines.data.label_queries.acquired`).
         """
         import io
 
@@ -174,12 +174,12 @@ class BaseImageDataset(BaseDataset):
 
         Each sample is keyed by its own location, distinct across capture dates, with its member
         name beside the key. Refuses, before indexing any of it, a sample no loader here can
-        read (:func:`~tcip_mcp.pipelines.data.selection.refuse_unreadable_samples`) and, where this
+        read (:func:`~traitform_mcp.pipelines.data.selection.refuse_unreadable_samples`) and, where this
         loader declares which geometries it reads, one whose document carries the subject only in
         geometries it does not (:meth:`_refuse_unreadable_geometry`). Each sample's ground truth and
         logical image are the ones it carries
-        (:func:`~tcip_mcp.pipelines.data.label_queries.acquired`,
-        :func:`~tcip_mcp.pipelines.data.label_queries.resolved`), never read again by this loader.
+        (:func:`~traitform_mcp.pipelines.data.label_queries.acquired`,
+        :func:`~traitform_mcp.pipelines.data.label_queries.resolved`), never read again by this loader.
         """
         refuse_unreadable_samples(samples)
         samples = resolved(acquired(samples))
@@ -235,7 +235,7 @@ class BaseImageDataset(BaseDataset):
         """Run ``stem``'s decoded ``img`` through the transforms, or make it a tensor when none.
 
         A frame decoded as an array, which no faithful PIL mode takes
-        (:func:`~tcip_mcp.pipelines.raster_source.faithful_pil_mode`), refuses the transforms
+        (:func:`~traitform_mcp.pipelines.raster_source.faithful_pil_mode`), refuses the transforms
         (:func:`unchained`) naming the stem, its dtype and its band count.
         """
         if self.transforms is None:
@@ -397,7 +397,7 @@ class DocumentDataset(BaseImageDataset):
 
         The objects are :func:`object_region`'s.
         """
-        from tcip_mcp.pipelines.data.splits import label_document_extent
+        from traitform_mcp.pipelines.data.splits import label_document_extent
 
         document = self.document(stem)
         width, height = label_document_extent(
@@ -495,7 +495,7 @@ def clip_rows_to_tile(
     """Clip the ``rows`` of a frame once to the half-open pixel ``tile`` ``(x0, y0, x1, y1)``.
 
     Each row's region (``shapes``, its Shapely geometry,
-    :func:`~tcip_annotation.matching.shapely_geometry`) is intersected with the tile.
+    :func:`~traitform_annotation.matching.shapely_geometry`) is intersected with the tile.
 
     A row whose clipped region has no area leaves the tile. A row whose full-image xyxy box
     (``boxes``) crosses the tile edge also leaves it when its clipped region is a seam sliver: the
@@ -505,7 +505,7 @@ def clip_rows_to_tile(
     """
     import shapely
 
-    from tcip_annotation.matching import box_sizes
+    from traitform_annotation.matching import box_sizes
 
     x0, y0, x1, y1 = tile
     rows = np.asarray(rows, dtype=np.int64)
@@ -567,14 +567,14 @@ class TiledDetectionDataset(BaseImageDataset):
     """A :class:`DocumentDataset` expanded into native-resolution slices of SAHI's lattice.
 
     The base is a detection or an instance-segmentation dataset; each source image is expanded
-    into slices of :func:`~tcip_mcp.pipelines.slicing.slice_lattice`, each row's region clipped
+    into slices of :func:`~traitform_mcp.pipelines.slicing.slice_lattice`, each row's region clipped
     once to the slice (:func:`clip_rows_to_tile`): a row whose clipped region has no area or is a
     seam sliver leaves the slice, and one that stays carries the bounds of its clipped region as
     its box and that region, tile-local, as its geometry. Each slice emits the base task's
     target (``DocumentDataset.tensors``), an instance mask the clipped region rasterized.
 
     Slice membership is computed at ``__init__``. Each source's frame comes from its
-    :class:`~tcip_mcp.pipelines.raster_source.SourceHeader` (a TIFF's or a photograph's header,
+    :class:`~traitform_mcp.pipelines.raster_source.SourceHeader` (a TIFF's or a photograph's header,
     a numpy container's array, which for a ``.npz`` is its pixels loaded), and the same header
     opens the source through the process source pool (``raster_source.pooled_source``) where its
     backend reads windows without a decode; layout refusals surface here, and a refusal of the
@@ -615,13 +615,13 @@ class TiledDetectionDataset(BaseImageDataset):
         Refuses as the class states; a source whose decoded frame differs from the one its label
         document records refuses (``ValueError``).
         """
-        from tcip_annotation.matching import geometry_rings, shapely_geometry
-        from tcip_mcp.pipelines.derivations import (
+        from traitform_annotation.matching import geometry_rings, shapely_geometry
+        from traitform_mcp.pipelines.derivations import (
             char_sizes,
             derive_sliver_frac,
         )
-        from tcip_mcp.pipelines.raster_source import rect_contains_rect
-        from tcip_mcp.pipelines.slicing import is_full_slice, slice_lattice
+        from traitform_mcp.pipelines.raster_source import rect_contains_rect
+        from traitform_mcp.pipelines.slicing import is_full_slice, slice_lattice
 
         self._samples = base._samples
         self.expected_channels = base.expected_channels
@@ -657,7 +657,7 @@ class TiledDetectionDataset(BaseImageDataset):
                 "windowed": windowed,
             }
             # The frame the boxes were drawn in, which a multi-band raster can decode differently.
-            from tcip_mcp.pipelines.data.splits import label_document_extent
+            from traitform_mcp.pipelines.data.splits import label_document_extent
 
             document = base.document(stem)
             authored = label_document_extent(
@@ -939,7 +939,7 @@ class SemanticSegDataset(BaseImageDataset):
 def table_values(samples: Sequence[Sample]) -> list[str]:
     """Return each sample's own table-row value, as its one read answered it.
 
-    The read is :func:`~tcip_mcp.pipelines.data.label_queries.acquired`'s.
+    The read is :func:`~traitform_mcp.pipelines.data.label_queries.acquired`'s.
     """
     return [s.read for s in acquired(samples)]
 
@@ -1058,8 +1058,8 @@ def build_from_dataset_source(
     The builder is imported from its run's layout (``bespoke``, :data:`BespokeSource`;
     ``model_build.import_source_builder``). It is called with a context of ``samples`` (the
     sample list for the side being built, each carrying its logical image,
-    :func:`~tcip_mcp.pipelines.data.label_queries.resolved`), ``scope`` (the
-    :class:`~tcip_mcp.pipelines.data.selection.ClassScope` those samples were admitted under,
+    :func:`~traitform_mcp.pipelines.data.label_queries.resolved`), ``scope`` (the
+    :class:`~traitform_mcp.pipelines.data.selection.ClassScope` those samples were admitted under,
     every field ``None`` where the ground truth carries its own classes), ``task`` and
     ``transforms``.
 
@@ -1069,7 +1069,7 @@ def build_from_dataset_source(
     (``ValueError``) naming the builder; the dataset it returns reads ``num_channels``, the
     run's band count (:func:`stamped`).
     """
-    from tcip_mcp.pipelines.model_build import import_source_builder
+    from traitform_mcp.pipelines.model_build import import_source_builder
 
     dataset_source, layout = bespoke
     fn = import_source_builder(dataset_source.builder, layout)
@@ -1085,7 +1085,7 @@ def build_from_dataset_source(
             f"dataset_source builder {dataset_source.builder!r} returned a "
             f"{type(built).__name__}, and the platform reads a dataset's "
             "num_samples and sample_classes, which a "
-            "tcip_mcp.pipelines.data.datasets.BaseDataset states. Return a BaseDataset: one of "
+            "traitform_mcp.pipelines.data.datasets.BaseDataset states. Return a BaseDataset: one of "
             "the built-in loaders, or a subclass of it. The platform sets its expected_channels "
             "from the run's band count."
         )
@@ -1104,7 +1104,7 @@ def _band_count(samples: Sequence[Sample]) -> int:
     Every source is probed, off a header where its container carries one and by decoding where it
     does not; sources that disagree, or a source that will not probe, refuse by name.
     """
-    from tcip_mcp.pipelines.derivations import probe_channels
+    from traitform_mcp.pipelines.derivations import probe_channels
 
     counts: dict[int, str] = {}
     for source in (s.image for s in resolved(samples)):
@@ -1223,7 +1223,7 @@ def build_dataset(
     ``samples`` is the producer's own sample list: each sample reads its own source and the
     ground truth that answers for it, its own label document, its own mask raster or the row its
     ``row_key`` names. ``scope`` is the class space those samples were admitted under
-    (:class:`~tcip_mcp.pipelines.data.selection.ClassScope`), handed to a loader over label
+    (:class:`~traitform_mcp.pipelines.data.selection.ClassScope`), handed to a loader over label
     documents.
 
     ``sizes`` is what the caller resolved for this run (:func:`resolve_sizes`); a loader reads its
@@ -1299,7 +1299,7 @@ def _builtin_loader(
     transforms: Transforms | None,
 ) -> BaseDataset:
     """Construct ``task``'s built-in loader over ``samples``, under ``scope`` where it reads one."""
-    from tcip_mcp.pipelines.model_build import resolve_named
+    from traitform_mcp.pipelines.model_build import resolve_named
 
     cls = resolve_named(task, _DATASET_MAP, kind="task")
     declared = {"scope": scope} if cls.ground_truth_shape == DOCUMENT else {}
@@ -1315,7 +1315,7 @@ def refuse_unchained(
     """Refuse ``transforms`` over ``samples`` when a sample's source is served as an array.
 
     A source served at ``num_channels`` as an array rather than a PIL image
-    (:meth:`~tcip_mcp.pipelines.raster_source.SourceHeader.pil_mode_at`) refuses
+    (:meth:`~traitform_mcp.pipelines.raster_source.SourceHeader.pil_mode_at`) refuses
     (``ValueError``), naming its location, its dtype, its band count and the transforms
     (:func:`unchained`); ``None`` transforms refuse nothing and read no source.
     """

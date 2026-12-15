@@ -1,18 +1,18 @@
 {
   "include": [
-    "packages/tcip-store/src",
-    "packages/tcip-annotation/src",
-    "packages/tcip-mcp/src",
-    "packages/tcip-web/src",
+    "packages/traitform-store/src",
+    "packages/traitform-annotation/src",
+    "packages/traitform-mcp/src",
+    "packages/traitform-web/src",
     "tools",
     "tests"
   ],
-  "exclude": ["**/node_modules", "**/__pycache__", "packages/tcip-web/static"],
+  "exclude": ["**/node_modules", "**/__pycache__", "packages/traitform-web/static"],
   "extraPaths": [
-    "packages/tcip-store/src",
-    "packages/tcip-annotation/src",
-    "packages/tcip-mcp/src",
-    "packages/tcip-web/src"
+    "packages/traitform-store/src",
+    "packages/traitform-annotation/src",
+    "packages/traitform-mcp/src",
+    "packages/traitform-web/src"
   ],
   "pythonVersion": "3.13",
   "pythonPlatform": "All",

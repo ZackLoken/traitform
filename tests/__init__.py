@@ -72,7 +72,7 @@ def child_basetemp(tmp_path: Path) -> Path:
     return tmp_path / "child-basetemp"
 
 
-FRONTEND = REPO_ROOT / "packages" / "tcip-web" / "frontend"
+FRONTEND = REPO_ROOT / "packages" / "traitform-web" / "frontend"
 """The browser's package: its manifest, its configuration and its sources."""
 INSTALL = FRONTEND / "node_modules"
 """The browser's installed packages, the folder `npm ci` in :data:`FRONTEND` writes."""

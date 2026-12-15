@@ -20,11 +20,11 @@ from pydantic import (
     JsonValue,
 )
 
-import tcip_store
-from tcip_mcp.audit import audited, now
-from tcip_mcp.pipelines.training.hpo import Count
-from tcip_mcp.server import tool
-from tcip_store import (
+import traitform_store
+from traitform_mcp.audit import audited, now
+from traitform_mcp.pipelines.training.hpo import Count
+from traitform_mcp.server import tool
+from traitform_store import (
     Key,
     ReadRefusedError,
     RefusedRead,
@@ -105,12 +105,12 @@ def read_memory[M: MemoryRecord](
 ) -> M:
     """Read one record of ``record``'s corpus.
 
-    Raises ``tcip_store.ReadRefusedError`` naming the id: for one that is not a ``record``, its
+    Raises ``traitform_store.ReadRefusedError`` naming the id: for one that is not a ``record``, its
     issues; for nothing recorded under that id or a record that will not decode, that error's
     sentence.
     """
-    return tcip_store.read_record(
-        tcip_store.read,
+    return traitform_store.read_record(
+        traitform_store.read,
         memory_key(record, project_path, record_id),
         record,
         f"the {_store(record)} record {record_id}",
@@ -120,7 +120,7 @@ def read_memory[M: MemoryRecord](
 def _write_memory(project: Path, record: MemoryRecord) -> str:
     """Write ``record`` as a new record of its corpus under a fresh UUID and return that id."""
     record_id = uuid.uuid4().hex
-    tcip_store.replace(
+    traitform_store.replace(
         memory_key(type(record), str(project), record_id),
         record.model_dump(mode="json"),
         expect=Version.ABSENT,
@@ -167,7 +167,7 @@ def memory_entries[M: MemoryRecord](
     """
     stated: list[tuple[datetime, MemoryEntry[M]]] = []
     unread: list[MemoryEntry[M]] = []
-    for key in tcip_store.keys(_store(record), str(project_path)):
+    for key in traitform_store.keys(_store(record), str(project_path)):
         name = key.parts[0]
         try:
             read = read_memory(record, project_path, name)
@@ -306,13 +306,13 @@ def read_audit_log(
 ) -> dict:
     """Read one audit log: which door touched a dataset or project, when, with what status.
 
-    ``scope`` resolves through ``tcip_mcp.audit.dataset_scope_of``: a dataset's image tree, a
+    ``scope`` resolves through ``traitform_mcp.audit.dataset_scope_of``: a dataset's image tree, a
     capture directory or a file in either resolves to its dataset root, and a bare directory
-    counts as a root only when it carries its own ``.tcip`` directory or a ``subjects.json``,
+    counts as a root only when it carries its own ``.traitform`` directory or a ``subjects.json``,
     which a project root does too. ``scope=None`` reads the
     project's own log. A ``scope`` that resolves to none of these refuses by name. The whole log
     is read
-    through ``tcip_mcp.audit.audit_entries``, filtered in memory on each entry's own ``tool`` name,
+    through ``traitform_mcp.audit.audit_entries``, filtered in memory on each entry's own ``tool`` name,
     ``status``, and ``timestamp``, then returned newest first by each entry's own stated timestamp.
     ``skipped`` states how many entries this call is not returning, whether filtered out or
     truncated by ``limit``.
@@ -334,8 +334,8 @@ def read_audit_log(
         limit: Maximum entries to return (default 200), newest first.
 
     """
-    from tcip_mcp.audit import AuditLine, audit_entries, dataset_scope_of
-    from tcip_mcp.registry_paths import located
+    from traitform_mcp.audit import AuditLine, audit_entries, dataset_scope_of
+    from traitform_mcp.registry_paths import located
 
     root = (
         project if scope is None else dataset_scope_of(located(scope, project))
@@ -346,7 +346,7 @@ def read_audit_log(
                 f"scope '{scope}' names no dataset root, project root, or path under "
                 "either: omit scope for the project's own log, or pass a dataset root, a "
                 "project root, or a path under one; a project root must carry its own "
-                ".tcip directory or subjects.json for this to resolve it"
+                ".traitform directory or subjects.json for this to resolve it"
             ),
         }
 

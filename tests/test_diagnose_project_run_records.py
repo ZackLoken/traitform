@@ -1,4 +1,4 @@
-"""``tcip diagnose-project`` reports each run record that will not read as its own finding.
+"""``traitform diagnose-project`` reports each run record that will not read as its own finding.
 
 A run is opened or run to completion by the platform's own writers; the damaged ones are then
 rewritten on disk (no writer replaces a published ``run.json``), so the doctor meets records the
@@ -15,9 +15,9 @@ import pytest
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tcip_mcp import experiments
-from tcip_mcp.experiments import METRICS_FILE, RUN_FILE
-from tcip_store import ReadRefusedError, encode_record
+from traitform_mcp import experiments
+from traitform_mcp.experiments import METRICS_FILE, RUN_FILE
+from traitform_store import ReadRefusedError, encode_record
 from tests._verified_checkpoint_fixtures import (
     detection_config,
     finished_run,

@@ -1,7 +1,7 @@
 """FastAPI application: the GUI state, the panel-event hub, the built frontend and health probe.
 
 The GUI state is served as a snapshot and over its WebSocket; every domain route is mounted from
-``tcip_web.routes``.
+``traitform_web.routes``.
 """
 
 from __future__ import annotations
@@ -30,14 +30,14 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.websockets import WebSocketState
 from pydantic import BaseModel, ConfigDict
 
-from tcip_mcp.audit import (
+from traitform_mcp.audit import (
     AuditEntryNotWrittenError,
     now,
     record_event_or_raise,
 )
-from tcip_mcp.buckets import NotABucketError
-from tcip_mcp.identity import NoActorError, actor
-from tcip_mcp.web_client import (
+from traitform_mcp.buckets import NotABucketError
+from traitform_mcp.identity import NoActorError, actor
+from traitform_mcp.web_client import (
     ActiveTab,
     Banner,
     GuiState,
@@ -45,15 +45,15 @@ from tcip_mcp.web_client import (
     PanelPost,
     ProjectNotOpenRefusal,
 )
-from tcip_store import (
+from traitform_store import (
     StoreBusyError,
     StoreLostError,
     VersionConflictError,
     bind,
 )
-from tcip_web.routes import register_all as _register_routes
-from tcip_web.routes.audit_gap import audit_gap_409
-from tcip_web.state import (
+from traitform_web.routes import register_all as _register_routes
+from traitform_web.routes.audit_gap import audit_gap_409
+from traitform_web.state import (
     NoProjectOpenError,
     NoSelectionError,
     PanelEnvelope,
@@ -63,7 +63,7 @@ from tcip_web.state import (
     StateSnapshotMessage,
     store as _gui_store,
 )
-from tcip_web.trust_boundary import TrustBoundaryMiddleware
+from traitform_web.trust_boundary import TrustBoundaryMiddleware
 
 logger = logging.getLogger(__name__)
 
@@ -76,14 +76,14 @@ async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
     held for the state snapshots until the app stops.
     """
     # GDAL's block cache is sized once per process, at its entry point.
-    from tcip_mcp.pipelines.raster_source import configure_gdal_cache
+    from traitform_mcp.pipelines.raster_source import configure_gdal_cache
 
     configure_gdal_cache()
     _app.state.stale_bundle = await asyncio.to_thread(stale_bundle)
     if _app.state.stale_bundle is not None:
         logger.warning(_app.state.stale_bundle)
     try:
-        from tcip_web import terminal
+        from traitform_web import terminal
 
         terminal.prewarm()
     except Exception:  # pragma: no cover - prewarm is best-effort
@@ -91,7 +91,7 @@ async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
     yield
     # Off the loop: terminate can block for seconds, breaking in-flight WebSocket close handshakes.
     try:
-        from tcip_web.routes import terminal as terminal_routes
+        from traitform_web.routes import terminal as terminal_routes
 
         await asyncio.to_thread(terminal_routes.shutdown_all)
     except Exception:  # pragma: no cover - shutdown cleanup is best-effort
@@ -103,7 +103,7 @@ async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
 bind()
 
 
-app = FastAPI(title="TCIP Pipeline", version="0.1.0", lifespan=_lifespan)
+app = FastAPI(title="Traitform Pipeline", version="0.1.0", lifespan=_lifespan)
 app.state.stale_bundle = None
 
 app.add_middleware(TrustBoundaryMiddleware)
@@ -271,7 +271,7 @@ if ASSETS_DIR.exists():
     app.mount(f"/{ASSETS_DIR.name}", StaticFiles(directory=str(ASSETS_DIR)))
 
 FRONTEND_DIR = Path(__file__).parents[2] / "frontend"
-"""The frontend's package in a checkout; no directory beside an installed ``tcip_web``."""
+"""The frontend's package in a checkout; no directory beside an installed ``traitform_web``."""
 
 
 def bundle_record(root: Path) -> dict[str, str]:
@@ -353,7 +353,7 @@ def index() -> Response:
 async def post_panel_event(
     panel: Panel, posted: PanelPost, request: Request
 ) -> None:
-    """Accept a pushed panel event (:class:`~tcip_mcp.web_client.PanelPost`) and broadcast it.
+    """Accept a pushed panel event (:class:`~traitform_mcp.web_client.PanelPost`) and broadcast it.
 
     A path naming no panel, or an event that is none of the four panel events, answers 422. An
     event naming any project but the open one answers 409 (``StateStore.admit``), naming the
@@ -364,7 +364,7 @@ async def post_panel_event(
     headers (``agent_identity.HEADERS``, each field ``None`` when not sent). Declared, not
     verified: any sender can set the headers.
     """
-    from tcip_mcp import agent_identity
+    from traitform_mcp import agent_identity
 
     project = _gui_store.admit(posted.project_id)
     focus = posted.event
@@ -419,7 +419,7 @@ async def dismiss_panel_event(
     ``user`` naming no one and for an id ``panel`` retains an event under that is no banner; 409
     as ``StateStore.admit`` answers for a project that is not the open one, removing nothing; and
     409 stating the removal committed, with its answer, when the line cannot be written
-    (:class:`~tcip_web.routes.audit_gap.AuditGapRefusal`).
+    (:class:`~traitform_web.routes.audit_gap.AuditGapRefusal`).
     """
     person = actor(dismissal.user)
     project = _gui_store.admit(dismissal.project_id)

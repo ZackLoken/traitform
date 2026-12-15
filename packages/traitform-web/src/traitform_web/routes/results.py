@@ -14,7 +14,7 @@ like:
 
 The positive-state fraction is the share of a plant's detections of the trait's object that are in
 its positive/measured state, from a validated classifier. The milestone math lives in
-``tcip_mcp.pipelines.postprocessing.phenology``.
+``traitform_mcp.pipelines.postprocessing.phenology``.
 """
 
 from __future__ import annotations
@@ -28,32 +28,32 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field, computed_field
 
-from tcip_mcp.assessment import Assessment
-from tcip_mcp.delivery import (
+from traitform_mcp.assessment import Assessment
+from traitform_mcp.delivery import (
     PhenologyCleared,
     PhenologyRefusal,
     PhenologyValidation,
     ProjectionDigests,
 )
-from tcip_mcp.pipelines.delivery_events_schema import (
+from traitform_mcp.pipelines.delivery_events_schema import (
     DeliveryEventRecord,
     Shipped,
 )
-from tcip_mcp.pipelines.postprocessing import phenology, plant_mapping
-from tcip_mcp.pipelines.postprocessing.segment_attribution import PositionError
-from tcip_mcp.pipelines.schemas import TraitRevisionRef
-from tcip_mcp.tools.model_tools import RegisteredModels
-from tcip_mcp.traits import TraitRevision
-from tcip_store import RefusedRead
-from tcip_web.paths import resolved_path, within
-from tcip_web.state import store
+from traitform_mcp.pipelines.postprocessing import phenology, plant_mapping
+from traitform_mcp.pipelines.postprocessing.segment_attribution import PositionError
+from traitform_mcp.pipelines.schemas import TraitRevisionRef
+from traitform_mcp.tools.model_tools import RegisteredModels
+from traitform_mcp.traits import TraitRevision
+from traitform_store import RefusedRead
+from traitform_web.paths import resolved_path, within
+from traitform_web.state import store
 
 if TYPE_CHECKING:
-    from tcip_mcp.delivery import Delivered
-    from tcip_mcp.pipelines.postprocessing.phenology import (
+    from traitform_mcp.delivery import Delivered
+    from traitform_mcp.pipelines.postprocessing.phenology import (
         PhenologyMeasurement,
     )
-    from tcip_mcp.traits import TraitRecord
+    from traitform_mcp.traits import TraitRecord
 
 logger = logging.getLogger(__name__)
 
@@ -65,8 +65,8 @@ def _evidence_roots(root: Path) -> list[Path]:
 
     A registry that will not decode answers 400.
     """
-    from tcip_mcp.tools.project_tools import dataset_entry_path, read_datasets
-    from tcip_store import DecodeError
+    from traitform_mcp.tools.project_tools import dataset_entry_path, read_datasets
+    from traitform_store import DecodeError
 
     try:
         entries = read_datasets(root)
@@ -120,17 +120,17 @@ def build_plant_mapping(
 ) -> plant_mapping.ServedBuild:
     """Build and persist the open project's plant mapping, answering it as served.
 
-    The build is :func:`~tcip_mcp.pipelines.postprocessing.plant_mapping.build_plant_mapping`'s,
+    The build is :func:`~traitform_mcp.pipelines.postprocessing.plant_mapping.build_plant_mapping`'s,
     from a ``dataset_root`` confined to the project, by the person ``user`` names, answered as
     ``BuiltMapping.served`` states it.
 
     A refusal answers 400, an unknown registry 404, a rebuild a delivery event still cites 409
     unless ``supersede``, and a receipt that could not be written 409.
     """
-    from tcip_mcp.audit import AuditEntryNotWrittenError
-    from tcip_mcp.identity import actor
-    from tcip_mcp.pipelines.image_utils import LogicalImageError
-    from tcip_web.routes.audit_gap import audit_gap_409
+    from traitform_mcp.audit import AuditEntryNotWrittenError
+    from traitform_mcp.identity import actor
+    from traitform_mcp.pipelines.image_utils import LogicalImageError
+    from traitform_web.routes.audit_gap import audit_gap_409
 
     person = actor(payload.user)
     root = store.held().root
@@ -228,12 +228,12 @@ class PhenologyPayload(PhenologyInputs):
 def _measure(root: Path, payload: PhenologyInputs) -> PhenologyMeasurement:
     """Measure phenology over the buckets this route confines to the project ``root``.
 
-    The measurement is :func:`~tcip_mcp.pipelines.postprocessing.phenology.measure_phenology`'s;
+    The measurement is :func:`~traitform_mcp.pipelines.postprocessing.phenology.measure_phenology`'s;
     each of its refusals answers 400.
     """
-    from tcip_mcp.operationalization import OperationalizationRefusedError
-    from tcip_mcp.subject_registry import RegistryError
-    from tcip_mcp.traits import TraitUnknownError
+    from traitform_mcp.operationalization import OperationalizationRefusedError
+    from traitform_mcp.subject_registry import RegistryError
+    from traitform_mcp.traits import TraitUnknownError
 
     dataset_root = _belonging(root, payload.dataset_root, _is_root)
     try:
@@ -261,7 +261,7 @@ class PhenologyAnswer(BaseModel):
     ``curves`` is the per-(plant, date) projection. ``validation`` is the delivery gate's
     clearance, or its refusal with the projections' digests when no assessment answers for every
     delivered bucket. ``positive_class_assessed`` is the measurement's
-    (:attr:`~tcip_mcp.pipelines.postprocessing.phenology.PhenologyMeasurement.positive_class_assessed`),
+    (:attr:`~traitform_mcp.pipelines.postprocessing.phenology.PhenologyMeasurement.positive_class_assessed`),
     and ``plant_mapping`` the delivery's mapping disclosure.
     """
 
@@ -280,11 +280,11 @@ def phenology_measurement(payload: PhenologyPayload) -> PhenologyAnswer:
     The projections are the per-(plant, date) curve and the per-plant milestone crossings. The
     gate is the one delivery gate: its refusal
     answers 400 with the refusal's detail unless ``show_unvalidated``, in which case both are
-    returned with the refusal and the digests (:class:`~tcip_mcp.delivery.PhenologyRefusal`).
+    returned with the refusal and the digests (:class:`~traitform_mcp.delivery.PhenologyRefusal`).
     """
-    from tcip_mcp.delivery import DeliveryRefusedError, gate
-    from tcip_mcp.operationalization import OperationalizationRefusedError
-    from tcip_mcp.traits import STATE_CROSSING_DATES
+    from traitform_mcp.delivery import DeliveryRefusedError, gate
+    from traitform_mcp.operationalization import OperationalizationRefusedError
+    from traitform_mcp.traits import STATE_CROSSING_DATES
 
     root = store.held().root
     measurement = _measure(root, payload)
@@ -327,7 +327,7 @@ def phenology_measurement(payload: PhenologyPayload) -> PhenologyAnswer:
 
 # ── CSV export ───────────────────────────────────────────────────────────
 
-EXPORT_HEADER = "X-TCIP-Export"
+EXPORT_HEADER = "Traitform-Export"
 """The header an export's CSV answer reports what it delivered in: its record's ASCII JSON
 (:func:`exported`)."""
 
@@ -388,18 +388,18 @@ def _recorded_acknowledgment(
 ) -> str | None:
     """Record the acknowledgment ``payload`` carries and return its id; ``None`` when none.
 
-    The acknowledgment is recorded through :func:`~tcip_mcp.delivery.record_acknowledgment` in
+    The acknowledgment is recorded through :func:`~traitform_mcp.delivery.record_acknowledgment` in
     the project ``root`` by ``person``. A request with no browser ``Origin``, or one declaring an
-    agent identity (:data:`~tcip_mcp.agent_identity.HEADERS`), refuses (403), and a blank reason
+    agent identity (:data:`~traitform_mcp.agent_identity.HEADERS`), refuses (403), and a blank reason
     refuses (400), before anything runs; an act recorded whose audit line could not follow
     answers 409.
     """
     if payload.acknowledgment is None:
         return None
-    from tcip_mcp import agent_identity
-    from tcip_mcp.audit import AuditEntryNotWrittenError
-    from tcip_mcp.delivery import record_acknowledgment
-    from tcip_web.routes.audit_gap import audit_gap_409
+    from traitform_mcp import agent_identity
+    from traitform_mcp.audit import AuditEntryNotWrittenError
+    from traitform_mcp.delivery import record_acknowledgment
+    from traitform_web.routes.audit_gap import audit_gap_409
 
     if request.headers.get("origin") is None or any(
         request.headers.get(h) for h in agent_identity.HEADERS.values()
@@ -443,18 +443,18 @@ class ExportCsvPayload(PhenologyInputs):
 def export_csv(payload: ExportCsvPayload, request: Request) -> Response:
     """Deliver a phenology measurement this route computes itself as a CSV.
 
-    The delivery is :func:`~tcip_mcp.pipelines.postprocessing.phenology.deliver_phenology`'s,
+    The delivery is :func:`~traitform_mcp.pipelines.postprocessing.phenology.deliver_phenology`'s,
     written to the project's ``results_export/`` under
-    :func:`~tcip_mcp.pipelines.postprocessing.phenology.export_filename` and returned as the
+    :func:`~traitform_mcp.pipelines.postprocessing.phenology.export_filename` and returned as the
     response body, its :class:`SavedExport` reported.
 
     The acknowledgment is recorded by :func:`_recorded_acknowledgment`; a delivery refusal
     answers 400 with its detail, and a delivery event its receipt could not follow answers 409.
     """
-    from tcip_mcp.audit import AuditEntryNotWrittenError
-    from tcip_mcp.delivery import DeliveryRefusedError
-    from tcip_mcp.identity import actor
-    from tcip_web.routes.audit_gap import audit_gap_409
+    from traitform_mcp.audit import AuditEntryNotWrittenError
+    from traitform_mcp.delivery import DeliveryRefusedError
+    from traitform_mcp.identity import actor
+    from traitform_web.routes.audit_gap import audit_gap_409
 
     person = actor(payload.user)
     root = store.held().root
@@ -550,24 +550,24 @@ def export_count_csv(
     written to the project's ``results_export/`` and returned as the response body.
 
     ``per_image_count`` is
-    :func:`~tcip_mcp.pipelines.postprocessing.export.deliver_per_image_counts_csv`;
+    :func:`~traitform_mcp.pipelines.postprocessing.export.deliver_per_image_counts_csv`;
     ``orthomosaic_plant_counts`` is
-    :func:`~tcip_mcp.tools.orthomosaic_tools.orthomosaic_plant_counts`.
+    :func:`~traitform_mcp.tools.orthomosaic_tools.orthomosaic_plant_counts`.
     A delivery refusal answers 400 with its detail
-    (:class:`~tcip_mcp.operationalization.OperationalizationRefusal` or
-    :class:`~tcip_mcp.delivery.DeliveryRefusal`); a delivery event its receipt could not follow
+    (:class:`~traitform_mcp.operationalization.OperationalizationRefusal` or
+    :class:`~traitform_mcp.delivery.DeliveryRefusal`); a delivery event its receipt could not follow
     answers 409. The answer reports a :class:`CountExport` (:func:`exported`).
     """
-    from tcip_mcp.audit import AuditEntryNotWrittenError
-    from tcip_mcp.delivery import (
+    from traitform_mcp.audit import AuditEntryNotWrittenError
+    from traitform_mcp.delivery import (
         DeliveryRefusal,
         DeliveryRefusedError,
         Unacknowledgeable,
     )
-    from tcip_mcp.identity import actor
-    from tcip_mcp.operationalization import OperationalizationRefusedError
-    from tcip_mcp.traits import TraitUnknownError
-    from tcip_web.routes.audit_gap import audit_gap_409
+    from traitform_mcp.identity import actor
+    from traitform_mcp.operationalization import OperationalizationRefusedError
+    from traitform_mcp.traits import TraitUnknownError
+    from traitform_web.routes.audit_gap import audit_gap_409
 
     person = actor(payload.user)
     root = store.held().root
@@ -580,7 +580,7 @@ def export_count_csv(
     result: Delivered
     try:
         if delivery.kind == "per_image_count":
-            from tcip_mcp.pipelines.postprocessing.export import (
+            from traitform_mcp.pipelines.postprocessing.export import (
                 deliver_per_image_counts_csv,
             )
 
@@ -601,7 +601,7 @@ def export_count_csv(
                 )
             except plant_mapping.PlantRegistryNotFoundError as exc:
                 raise HTTPException(404, str(exc)) from exc
-            from tcip_mcp.tools.orthomosaic_tools import (
+            from traitform_mcp.tools.orthomosaic_tools import (
                 orthomosaic_plant_counts,
             )
 
@@ -665,16 +665,16 @@ class DeliveryEvents(BaseModel):
 def list_delivery_events() -> DeliveryEvents:
     """List every delivery event the open project holds.
 
-    The events are :func:`~tcip_mcp.delivery.read_delivery_events`'s: what shipped, under which
+    The events are :func:`~traitform_mcp.delivery.read_delivery_events`'s: what shipped, under which
     trait revision and kind, over which buckets and with what each bucket's gate finding was,
     each a :class:`ServedDeliveryEvent`. A record that will not decode refuses the whole listing
-    (400), its detail the :class:`~tcip_store.RefusedRead` naming the record and why.
+    (400), its detail the :class:`~traitform_store.RefusedRead` naming the record and why.
     """
-    from tcip_mcp.delivery import read_delivery_events
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.delivery import read_delivery_events
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         resolved_mapping_key_for_citation,
     )
-    from tcip_store import ReadRefusedError
+    from traitform_store import ReadRefusedError
 
     root = store.held().root
     try:
@@ -741,8 +741,8 @@ class TraitsListing(BaseModel):
 @router.get("/traits")
 def list_traits() -> TraitsListing:
     """List every trait the open project holds (:class:`TraitsListing`)."""
-    from tcip_mcp.traits import crops_definitions, read_trait, trait_names
-    from tcip_store import ReadRefusedError
+    from traitform_mcp.traits import crops_definitions, read_trait, trait_names
+    from traitform_store import ReadRefusedError
 
     root = store.held().root
     records: list[ServedTrait] = []
@@ -814,9 +814,9 @@ def confirm_trait_revision(
     and with 400 for every other refusal, its detail the refusal's sentence. Records the name
     the request supplied, refusing a blank one; it is not authentication.
     """
-    from tcip_mcp.audit import AuditEntryNotWrittenError
-    from tcip_mcp.identity import actor
-    from tcip_mcp.traits import (
+    from traitform_mcp.audit import AuditEntryNotWrittenError
+    from traitform_mcp.identity import actor
+    from traitform_mcp.traits import (
         RevisionMovedError,
         TraitUnknownError,
         confirm_revision,
@@ -881,9 +881,9 @@ class Assessments(BaseModel):
 def assessments() -> Assessments:
     """List every assessment recorded under the open project.
 
-    The listing is :func:`~tcip_mcp.assessment.list_assessments`'s.
+    The listing is :func:`~traitform_mcp.assessment.list_assessments`'s.
     """
-    from tcip_mcp.assessment import list_assessments
+    from traitform_mcp.assessment import list_assessments
 
     return Assessments(
         assessments=[
@@ -897,8 +897,8 @@ def assessments() -> Assessments:
 def registered_models(tag: str | None = None) -> RegisteredModels:
     """List the open project's registered models under ``tag``.
 
-    The listing is :func:`~tcip_mcp.tools.model_tools.registered_listing`'s.
+    The listing is :func:`~traitform_mcp.tools.model_tools.registered_listing`'s.
     """
-    from tcip_mcp.tools.model_tools import registered_listing
+    from traitform_mcp.tools.model_tools import registered_listing
 
     return registered_listing(store.held().root, tag=tag)

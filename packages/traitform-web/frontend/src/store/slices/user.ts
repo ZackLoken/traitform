@@ -22,14 +22,14 @@ export const selectAnnotatorNamed = (s: AppState): boolean => isAnnotatorName(s.
 export const createUserSlice: StateCreator<AppState, [], [], UserSlice> = (set) => ({
   user: (() => {
     try {
-      return localStorage.getItem("tcip.user") ?? "";
+      return localStorage.getItem("traitform.user") ?? "";
     } catch {
       return "";
     }
   })(),
   setUser: (user) => {
     try {
-      localStorage.setItem("tcip.user", user);
+      localStorage.setItem("traitform.user", user);
     } catch {
       /* preference just won't persist */
     }

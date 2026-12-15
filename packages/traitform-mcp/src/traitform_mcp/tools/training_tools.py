@@ -14,9 +14,9 @@ from typing import TYPE_CHECKING, Annotated, Any, Literal, NamedTuple, cast
 
 from pydantic import BaseModel, Field, JsonValue
 
-from tcip_mcp import experiments
-from tcip_mcp.audit import append_or_raise, audit_line, audited, now
-from tcip_mcp.experiments import (
+from traitform_mcp import experiments
+from traitform_mcp.audit import append_or_raise, audit_line, audited, now
+from traitform_mcp.experiments import (
     SWEEP_FILE,
     CancelAnswer,
     CancelRecorded,
@@ -25,34 +25,34 @@ from tcip_mcp.experiments import (
     SweepGroup,
     TrainingDetail,
 )
-from tcip_mcp.pipelines.data.split_construction import (
+from traitform_mcp.pipelines.data.split_construction import (
     ResolvedRun,
     data_dir_issues,
     resolve_run,
     selection_compatibility,
 )
-from tcip_mcp.pipelines.execution import Stated
-from tcip_mcp.pipelines.model_contract import LaunchContract, OverfitReport
-from tcip_mcp.pipelines.schemas import (
+from traitform_mcp.pipelines.execution import Stated
+from traitform_mcp.pipelines.model_contract import LaunchContract, OverfitReport
+from traitform_mcp.pipelines.schemas import (
     BoundSplit,
     DrawnSplit,
     ImageStatsSampling,
     TilingSpec,
     checked_train_config,
 )
-from tcip_mcp.pipelines.training.hpo import (
+from traitform_mcp.pipelines.training.hpo import (
     Count,
     available_schedulers,
     available_search_algs,
 )
-from tcip_mcp.pipelines.training.tensorboard_manager import (
+from traitform_mcp.pipelines.training.tensorboard_manager import (
     TensorboardLaunch,
     TensorboardNotServing,
     TensorboardState,
 )
-from tcip_mcp.registry_paths import located
-from tcip_mcp.server import tool
-from tcip_store import (
+from traitform_mcp.registry_paths import located
+from traitform_mcp.server import tool
+from traitform_store import (
     Invalid,
     Issue,
     ReadRefusedError,
@@ -69,11 +69,11 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from datetime import datetime
 
-    from tcip_mcp.pipelines.data.datasets import BaseDataset
-    from tcip_mcp.pipelines.model_build import StagedSources
-    from tcip_mcp.pipelines.schemas import DataSpec, TrainConfigSchema
-    from tcip_mcp.pipelines.training.collation import Batch
-    from tcip_mcp.pipelines.training.hpo import Report
+    from traitform_mcp.pipelines.data.datasets import BaseDataset
+    from traitform_mcp.pipelines.model_build import StagedSources
+    from traitform_mcp.pipelines.schemas import DataSpec, TrainConfigSchema
+    from traitform_mcp.pipelines.training.collation import Batch
+    from traitform_mcp.pipelines.training.hpo import Report
 
 logger = logging.getLogger(__name__)
 
@@ -93,7 +93,7 @@ def data_with_selection(
     ``selection_dir`` is located against ``project``. ``split`` is replaced wholesale by one
     naming only ``selection_dir``, and the stated ``scope`` and ``labels_dir`` dropped.
     """
-    from tcip_mcp.pipelines import schemas
+    from traitform_mcp.pipelines import schemas
 
     kept = data.record(
         exclude={"scope": True, "labels_dir": True, "split": True}
@@ -169,12 +169,12 @@ def _admitted(
     ``None`` when it did not validate, its staged sources, ``None`` when none were taken, and
     every issue.
     """
-    from tcip_mcp.pipelines.data.augmentations import forbidden_transforms
-    from tcip_mcp.pipelines.training.lr_range import (
+    from traitform_mcp.pipelines.data.augmentations import forbidden_transforms
+    from traitform_mcp.pipelines.training.lr_range import (
         range_issues,
         ranged_point,
     )
-    from tcip_mcp.project_record import read_record
+    from traitform_mcp.project_record import read_record
 
     try:
         spec, issues = checked_train_config(
@@ -212,12 +212,12 @@ def _preflight(
     The configuration is admitted once by :func:`_admitted`: ``spec``, ``None`` when the schema
     refused, its staged ``sources``, every import below reading their layout, and its ``issues``.
     It is checked before launching a run of ``project`` and resolved once
-    (:func:`~tcip_mcp.pipelines.data.split_construction.resolve_run`) when no issue stands;
+    (:func:`~traitform_mcp.pipelines.data.split_construction.resolve_run`) when no issue stands;
     ``smoke`` then builds the model and runs its contract, its validation row and its selection
     metric's read, and ``overfit`` adds the voluntary diagnostic. Returns the report and the
     resolution, ``None`` when an issue stood first.
     """
-    from tcip_mcp.pipelines.data.label_queries import admits
+    from traitform_mcp.pipelines.data.label_queries import admits
 
     issues = list(issues)
     warnings: list[str] = []
@@ -283,24 +283,24 @@ def _preflight(
             "a config with no issue resolved"
         )
         try:
-            from tcip_mcp.pipelines.model_build import (
+            from traitform_mcp.pipelines.model_build import (
                 build_from_model_source,
                 placement,
                 recorded_model_dims,
                 resolve_contract_dims,
             )
-            from tcip_mcp.pipelines.model_contract import (
+            from traitform_mcp.pipelines.model_contract import (
                 check_model_contract,
                 contract_batch,
                 overfit_check,
             )
-            from tcip_mcp.pipelines.training.generic_trainer import (
+            from traitform_mcp.pipelines.training.generic_trainer import (
                 capture_rng_state,
                 restore_rng_state,
                 selection_value,
                 validate,
             )
-            from tcip_mcp.pipelines.training.run_registry import (
+            from traitform_mcp.pipelines.training.run_registry import (
                 evaluation_keywords,
             )
 
@@ -446,7 +446,7 @@ def _structural_issues(
     import from their layout, and a ``data`` block that names no locations
     (``split_construction.data_dir_issues``).
     """
-    from tcip_mcp.pipelines.model_build import (
+    from traitform_mcp.pipelines.model_build import (
         import_source_builder,
         source_seams,
         staged_sources,
@@ -501,8 +501,8 @@ def open_run(
     own or an HPO trial at its sampled point. Refuses an existing directory
     (``experiments.RunDirectoryExistsError``).
     """
-    from tcip_mcp.pipelines.data.split_construction import dataset_identity
-    from tcip_mcp.pipelines.model_build import capture_env
+    from traitform_mcp.pipelines.data.split_construction import dataset_identity
+    from traitform_mcp.pipelines.model_build import capture_env
 
     dataset_id, fingerprint = dataset_identity(
         spec.data, resolved.partition.samples if resolved else ()
@@ -576,7 +576,7 @@ def launch_training(
 
     The run's training body (dataset build, model forward/backward, checkpointing) executes in a
     separate OS process, writing into the run's own directory
-    (``<project>/.tcip/experiments/<experiment_id>/``). Use monitor_training to monitor progress
+    (``<project>/.traitform/experiments/<experiment_id>/``). Use monitor_training to monitor progress
     and cancel_training to stop a run. The platform itself stops a run when it is dead (its
     ``early_stopping.nonfinite_passes`` consecutive full training passes with no finite batch
     loss) or when its stages end it: its
@@ -636,7 +636,7 @@ def launch_training(
     if max_wall_clock_seconds is not None:
         _watch_wall_clock(started.proc, max_wall_clock_seconds)
 
-    from tcip_mcp.pipelines.training.tensorboard_manager import (
+    from traitform_mcp.pipelines.training.tensorboard_manager import (
         launch_tensorboard,
     )
 
@@ -805,7 +805,7 @@ def derive_lr_range(
     """
     from pydantic import ValidationError
 
-    from tcip_mcp.pipelines.training.lr_range import (
+    from traitform_mcp.pipelines.training.lr_range import (
         NoRangeError,
         range_answer,
         range_result,
@@ -863,7 +863,7 @@ def derive_lr_range(
 
 def _worker_env() -> dict[str, str]:
     """Return this process's environment with its import search path set as ``PYTHONPATH``."""
-    from tcip_mcp.pipelines.model_build import child_pythonpath
+    from traitform_mcp.pipelines.model_build import child_pythonpath
 
     return {**os.environ, "PYTHONPATH": child_pythonpath()}
 
@@ -898,7 +898,7 @@ def _start_worker(directory: Path, env: dict[str, str]) -> subprocess.Popen:
         [
             sys.executable,
             "-m",
-            "tcip_mcp.pipelines.training.subprocess_worker",
+            "traitform_mcp.pipelines.training.subprocess_worker",
             "--run-dir",
             str(directory),
         ],
@@ -930,7 +930,7 @@ def training_detail(project: Path, directory: Path) -> TrainingDetail:
     Its ``tensorboard`` is whether this process runs a TensorBoard over the directory's board
     (``tensorboard_manager.running``).
     """
-    from tcip_mcp.pipelines.training.tensorboard_manager import running
+    from traitform_mcp.pipelines.training.tensorboard_manager import running
 
     serving = running(directory)
     if (directory / SWEEP_FILE).is_file():
@@ -1083,9 +1083,9 @@ def list_split_choices(project: Path, experiment_id: str) -> SplitChoices:
     hold, each compatibility-checked the way a launch would check it.
 
     Every check is :func:`selection_compatibility` over a selection this reader read itself: the
-    run's own through :func:`~tcip_mcp.pipelines.data.selection.read_selection`, whose refused
+    run's own through :func:`~traitform_mcp.pipelines.data.selection.read_selection`, whose refused
     read alone is the "As recorded" reason, with no candidate listed, and each candidate through
-    :func:`~tcip_mcp.pipelines.data.selection.read_selection_checked`. A candidate
+    :func:`~traitform_mcp.pipelines.data.selection.read_selection_checked`. A candidate
     selection is checked against the data block :func:`data_with_selection` builds
     (``data.split`` replaced wholesale); "As recorded" is checked against the stated config
     unchanged, and an unbound one also for the directory-presence issues
@@ -1096,15 +1096,15 @@ def list_split_choices(project: Path, experiment_id: str) -> SplitChoices:
     ``dataset_root_of(data.images_dir)`` resolves, that root's ``splits`` directory (offered only
     when something is recorded there directly) and every directory one level under it holding a
     selection. The own-binding exclusion and the candidate dedupe compare each directory by
-    ``tcip_store.canonical_path``.
+    ``traitform_store.canonical_path``.
 
     The counts are the selection's whole sides, and ``replaced_split_keys`` the same set for every
     candidate. A bound config anchors the search for sibling selections at its own selection's
     first sample source; an unbound one at ``data.images_dir``. With neither readable,
     ``selections`` is empty. Refuses (``LookupError``) an unknown ``experiment_id``.
     """
-    from tcip_mcp.dataset_layout import dataset_root_of
-    from tcip_mcp.pipelines.data.selection import (
+    from traitform_mcp.dataset_layout import dataset_root_of
+    from traitform_mcp.pipelines.data.selection import (
         read_selection,
         read_selection_checked,
     )
@@ -1428,7 +1428,7 @@ def _run_hpo_trial(
     its body runs through ``subprocess_worker.run_directory``. A sweep canceled before the trial
     started opens nothing.
     """
-    from tcip_mcp.pipelines.training.subprocess_worker import run_directory
+    from traitform_mcp.pipelines.training.subprocess_worker import run_directory
 
     if experiments.cancel_requested(sweep):
         return
@@ -1478,7 +1478,7 @@ def run_hyperparameter_search(
     trains under the base config's regime and reports the ``selection`` rows its metrics log
     records.
 
-    Everything one sweep writes lands in its own directory, ``.tcip/experiments/<sweep_id>/``
+    Everything one sweep writes lands in its own directory, ``.traitform/experiments/<sweep_id>/``
     beside the project's runs, whose names it shares (:func:`open_sweep`, :func:`run_sweep`):
     its ``sweep.json`` written once before the first
     trial starts, carrying every argument this call resolved (``base_config``, the resolved
@@ -1501,7 +1501,7 @@ def run_hyperparameter_search(
         (:func:`_spatial_draws_issue`); and, on a launch above one draw or any call naming a
         ``trial_budget``, the bound refusals (:func:`_trial_budget_refusal`). ``split_draws``,
         ``n_trials`` and a stated ``trial_budget`` are each a
-        :data:`~tcip_mcp.pipelines.training.hpo.Count`, refused by the type at the MCP boundary
+        :data:`~traitform_mcp.pipelines.training.hpo.Count`, refused by the type at the MCP boundary
         otherwise. A
         cancel (``cancel_training``) requested before or during the run ends the sweep
         ``{"state": "canceled", ...}``, its final status recording the same.
@@ -1537,7 +1537,7 @@ def run_hyperparameter_search(
         search_seed: The search algorithm's own seed, recorded in the sweep's input; required, and
             distinct from the split seed a trial's data draw uses.
         trial_budget: The most trials this sweep may launch, counted the way Ray will launch them
-            (see :func:`~tcip_mcp.pipelines.training.hpo.planned_trial_count`). Required above one
+            (see :func:`~traitform_mcp.pipelines.training.hpo.planned_trial_count`). Required above one
             draw on a launch that is not a relaunch; checked whenever stated, including at one
             draw. Recorded in the sweep's input beside ``split_draws``, ``None`` when the caller
             stated none.
@@ -1561,7 +1561,7 @@ def run_hyperparameter_search(
             omit for the derived default (see ``split_draws``).
 
     """
-    from tcip_mcp.pipelines.training.lr_range import (
+    from traitform_mcp.pipelines.training.lr_range import (
         HEAD_LR_AXIS,
         named_range_run,
         range_result,
@@ -1609,7 +1609,7 @@ def run_hyperparameter_search(
     group = run_sweep(opened.directory)
     serving: TensorboardState = TensorboardNotServing()
     if auto_tensorboard and group.state == "completed":
-        from tcip_mcp.pipelines.training.tensorboard_manager import (
+        from traitform_mcp.pipelines.training.tensorboard_manager import (
             launch_tensorboard,
         )
 
@@ -1663,7 +1663,7 @@ def open_sweep(
     (``AuditEntryNotWrittenError`` when it cannot be appended). Returns the :class:`OpenedSweep`,
     or the refusal ``{"error", "issues"}`` with nothing created.
     """
-    from tcip_mcp.pipelines.training.hpo import (
+    from traitform_mcp.pipelines.training.hpo import (
         resolved_draw_seeds,
         scheduler_settings,
         space_axes,
@@ -1687,7 +1687,7 @@ def open_sweep(
     except ValueError as exc:
         return {"error": str(exc), "issues": []}
 
-    from tcip_mcp.pipelines.training.lr_range import (
+    from traitform_mcp.pipelines.training.lr_range import (
         HEAD_LR_AXIS,
         named_range_run,
     )
@@ -1873,7 +1873,7 @@ def run_sweep(directory: Path) -> SweepGroup:
     """
     import uuid
 
-    from tcip_mcp.pipelines.training.hpo import (
+    from traitform_mcp.pipelines.training.hpo import (
         split_draw_search_space,
         tune_search,
     )
@@ -1985,7 +1985,7 @@ def _trial_budget_refusal(
 
     A bound is read when ``trial_budget`` is stated, or on a launch (``relaunched_from`` unset)
     above one draw: Ray's own variant count over ``search_param_space``
-    (:func:`~tcip_mcp.pipelines.training.hpo.planned_trial_count`) meets its two bound clauses:
+    (:func:`~traitform_mcp.pipelines.training.hpo.planned_trial_count`) meets its two bound clauses:
     such a launch naming no ``trial_budget`` refuses naming the budget Ray's own count would
     admit; a stated ``trial_budget`` the count exceeds refuses naming the count, the budget, and
     whether even one draw exceeds it (``count // split_draws`` is one draw's own count).
@@ -1996,7 +1996,7 @@ def _trial_budget_refusal(
     ):
         return None
 
-    from tcip_mcp.pipelines.training.hpo import planned_trial_count
+    from traitform_mcp.pipelines.training.hpo import planned_trial_count
 
     count = planned_trial_count(
         search_param_space, n_trials, search_alg, split_draws, baseline_params
@@ -2050,7 +2050,7 @@ def _split_draws_refusal(
     """
     if split_draws <= 1:
         return None
-    from tcip_mcp.pipelines.training.hpo import (
+    from traitform_mcp.pipelines.training.hpo import (
         _NATIVE_SEARCH,
         FIFO_SCHEDULER,
         SPLIT_DRAW_SEED_KEY,
@@ -2180,7 +2180,7 @@ def caller_split_seed_refusal(
     ``param_space`` naming ``data.split.seed`` as its own axis while ``split_draws`` draws at most
     one partition is refused whatever the sampler.
     """
-    from tcip_mcp.pipelines.training.hpo import SPLIT_DRAW_SEED_KEY
+    from traitform_mcp.pipelines.training.hpo import SPLIT_DRAW_SEED_KEY
 
     if split_draws > 1 or SPLIT_DRAW_SEED_KEY not in param_space:
         return None
@@ -2199,7 +2199,7 @@ def _preflight_points(
     from the rates it admits, so that end is no point. Combinations of several axes away from the
     corner, and a range's interior, are not among them.
     """
-    from tcip_mcp.pipelines.training.hpo import (
+    from traitform_mcp.pipelines.training.hpo import (
         GRID_SEARCH,
         search_alg_key,
         space_axes,
@@ -2234,7 +2234,7 @@ def _one_real_batch(
     reason it failed when it yields none or cannot be built.
     """
     try:
-        from tcip_mcp.pipelines.training.collation import task_collate
+        from traitform_mcp.pipelines.training.collation import task_collate
 
         items = [train_ds[i] for i in range(min(n, len(train_ds)))]
         if not items:
@@ -2315,18 +2315,18 @@ def evaluate_model(
     """
     from torch.utils.data import DataLoader
 
-    from tcip_mcp.operationalization import (
+    from traitform_mcp.operationalization import (
         OperationalizationRefusedError,
         latest_confirmed,
     )
-    from tcip_mcp.pipelines.data.split_construction import predictor_dataset
-    from tcip_mcp.pipelines.execution import prepare
-    from tcip_mcp.pipelines.training.collation import task_collate
-    from tcip_mcp.pipelines.training.eval_runners import (
+    from traitform_mcp.pipelines.data.split_construction import predictor_dataset
+    from traitform_mcp.pipelines.execution import prepare
+    from traitform_mcp.pipelines.training.collation import task_collate
+    from traitform_mcp.pipelines.training.eval_runners import (
         run_full_frame_evaluation,
         run_test_evaluation,
     )
-    from tcip_mcp.traits import TraitUnknownError
+    from traitform_mcp.traits import TraitUnknownError
 
     try:
         trait_entry = latest_confirmed(trait, project).entry if trait else None
@@ -2336,7 +2336,7 @@ def evaluate_model(
     images_dir = str(located(images_dir, project))
     labels_dir = labels_dir and str(located(labels_dir, project))
 
-    from tcip_mcp.model_registry import (
+    from traitform_mcp.model_registry import (
         CheckpointNotFoundError,
         UnregisteredCheckpointError,
         load_registered_checkpoint,
@@ -2365,7 +2365,7 @@ def evaluate_model(
         ValueError,
     ) as exc:
         return {"error": str(exc)}
-    from tcip_mcp.pipelines.model_contract import TILING_TASKS
+    from traitform_mcp.pipelines.model_contract import TILING_TASKS
 
     if use_tiled_inference and task not in TILING_TASKS:
         return {
@@ -2373,9 +2373,9 @@ def evaluate_model(
             f"only a {sorted(TILING_TASKS)} checkpoint predicts over tiles; drop "
             "use_tiled_inference."
         }
-    from tcip_annotation.json_io import UnreadableLabelDocumentError
-    from tcip_mcp.pipelines.data.label_queries import admit, require_admitted
-    from tcip_mcp.pipelines.image_utils import LogicalImageError
+    from traitform_annotation.json_io import UnreadableLabelDocumentError
+    from traitform_mcp.pipelines.data.label_queries import admit, require_admitted
+    from traitform_mcp.pipelines.image_utils import LogicalImageError
 
     try:
         admitted = admit(images_dir, labels_dir, scope=scope)

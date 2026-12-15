@@ -14,14 +14,14 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from tcip_mcp import traits
-from tcip_mcp.operationalization import (
+from traitform_mcp import traits
+from traitform_mcp.operationalization import (
     OperationalizationRefusal,
     OperationalizationRefusedError,
     bind,
     confirmed_revision,
 )
-from tcip_mcp.traits import (
+from traitform_mcp.traits import (
     PER_IMAGE_COUNT,
     PER_PLANT_COUNT_AGGREGATE,
     PER_PLANT_ORDINAL_AGGREGATE,
@@ -154,7 +154,7 @@ def test_a_bucket_not_counting_the_measured_subject_refuses(
 def test_a_registry_no_longer_declaring_the_positive_state_refuses_with_its_problem(
     project: Path,
 ) -> None:
-    from tcip_mcp import subject_registry as cr
+    from traitform_mcp import subject_registry as cr
     from tests._producer_fixtures import registry_of
 
     _confirmed_crossing(project)
@@ -395,11 +395,11 @@ def test_the_tool_and_the_web_export_write_the_same_rows(
 
     The web door's saved file is included in the comparison.
     """
-    from tcip_mcp.operationalization import latest_confirmed
-    from tcip_mcp.pipelines.postprocessing.phenology import (
+    from traitform_mcp.operationalization import latest_confirmed
+    from traitform_mcp.pipelines.postprocessing.phenology import (
         phenology_csv_columns,
     )
-    from tcip_web.routes.results import EXPORT_HEADER, SavedExport
+    from traitform_web.routes.results import EXPORT_HEADER, SavedExport
 
     body = _series(tmp_path)
     out_csv = tmp_path / "delivered.csv"
@@ -459,7 +459,7 @@ def test_a_majority_at_the_fifty_percent_crossing_ships_that_crossing_as_its_col
     Read back from the CSV the web export wrote.
     """
     pytest.importorskip("torch")
-    from tcip_web.routes.results import EXPORT_HEADER, SavedExport
+    from traitform_web.routes.results import EXPORT_HEADER, SavedExport
     from tests._chain_fixtures import attributed_series
     from tests._web_fixtures import acknowledged_post
 
@@ -578,8 +578,8 @@ def test_the_count_tool_hands_back_no_counts_when_it_refuses(
     A count delivery whose trait states no operationalization refuses, naming that.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.dataset_layout import image_root
-    from tcip_mcp.tools.inference_tools import deliver_per_image_counts
+    from traitform_mcp.dataset_layout import image_root
+    from traitform_mcp.tools.inference_tools import deliver_per_image_counts
     from tests._chain_fixtures import predicted, published
     from tests._mapping_fixtures import COUNT_CROP
 
@@ -690,7 +690,7 @@ def test_a_revision_states_each_aggregate_kind_it_delivers(
 def test_deliver_per_image_counts_refuses_with_no_trait_argument(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.tools.inference_tools import deliver_per_image_counts
+    from traitform_mcp.tools.inference_tools import deliver_per_image_counts
 
     with pytest.raises(TypeError, match="'trait'"):
         deliver_per_image_counts(

@@ -6,9 +6,9 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_mcp.dataset_layout import image_dir
-from tcip_mcp.pipelines.execution import Stated
-from tcip_web.jobstore import (
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.pipelines.execution import Stated
+from traitform_web.jobstore import (
     Canceled,
     Completed,
     Failed,
@@ -45,7 +45,7 @@ def _job(
 
 
 def test_evict_terminal_caps_and_keeps_running() -> None:
-    from tcip_web.jobstore import evict_terminal
+    from traitform_web.jobstore import evict_terminal
 
     jobs = {f"done{i}": _job(Completed()) for i in range(5)}
     jobs["live"] = _job(Running())
@@ -64,7 +64,7 @@ def test_evict_terminal_drops_the_oldest_terminal_jobs_whichever_root_they_belon
     Six terminal jobs across two roots trimmed to three keep the second root's one job and two
     of the first root's.
     """
-    from tcip_web.jobstore import evict_terminal
+    from traitform_web.jobstore import evict_terminal
 
     jobs = {f"a{i}": _job(Completed(), "root-a") for i in range(5)}
     jobs["b_done"] = _job(Completed(), "root-b")
@@ -80,7 +80,7 @@ def test_evict_terminal_bounds_the_whole_dict_across_roots() -> None:
     The whole dict stays at max_jobs or fewer as a second root registers its jobs, and the
     first root, which receives no more launches, is trimmed away.
     """
-    from tcip_web.jobstore import evict_terminal
+    from traitform_web.jobstore import evict_terminal
 
     jobs: dict[str, ProjectJob] = {}
     for i in range(7):
@@ -100,7 +100,7 @@ def test_a_jobs_final_states_are_the_final_states_a_run_names() -> None:
 
     from pydantic import BaseModel
 
-    from tcip_mcp.experiments import FINAL_STATES
+    from traitform_mcp.experiments import FINAL_STATES
 
     def literal(variant: type[BaseModel]) -> str:
         (status,) = get_args(variant.model_fields["status"].annotation)
@@ -122,7 +122,7 @@ def test_job_registry_answers_snapshots_and_hands_the_live_job_to_its_worker() -
     matching it answers it with nothing created, a find matching none launches the job it makes,
     and a signal runs over the live job and answers its snapshot after.
     """
-    from tcip_web.jobstore import JobRegistry
+    from traitform_web.jobstore import JobRegistry
 
     registry: JobRegistry[ProjectJob] = JobRegistry()
     worked: list[ProjectJob] = []
@@ -174,8 +174,8 @@ def test_inference_cancel_endpoint_and_worker(
     monkeypatch.chdir(tmp_path)
     from fastapi import HTTPException
 
-    from tcip_web.routes._body_common import PersonPayload
-    from tcip_web.routes.inference import _registry, _worker, cancel_job
+    from traitform_web.routes._body_common import PersonPayload
+    from traitform_web.routes.inference import _registry, _worker, cancel_job
     from tests._audit_fixtures import audit_rows
     from tests._mapping_fixtures import CROP
     from tests._verified_checkpoint_fixtures import project_checkpoint
@@ -222,8 +222,8 @@ def test_inference_cancel_reaches_a_job_launched_for_a_previously_open_project(
     """
     from fastapi import HTTPException
 
-    from tcip_web.routes._body_common import PersonPayload
-    from tcip_web.routes.inference import (
+    from traitform_web.routes._body_common import PersonPayload
+    from traitform_web.routes.inference import (
         _get,
         _registry,
         cancel_job,
@@ -269,7 +269,7 @@ def test_priority_queue_by_id_reaches_a_job_launched_for_a_previously_open_proje
     """
     from fastapi import HTTPException
 
-    from tcip_web.routes.annotate import _pq_registry, get_priority_queue_job
+    from traitform_web.routes.annotate import _pq_registry, get_priority_queue_job
     from tests._verified_checkpoint_fixtures import registered_checkpoint
     from tests._web_fixtures import open_new_project
     from tests.test_review_priority_queue import (

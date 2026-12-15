@@ -16,20 +16,20 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from tcip_mcp.audit import audited
-from tcip_mcp.pipelines.postprocessing import phenology
-from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+from traitform_mcp.audit import audited
+from traitform_mcp.pipelines.postprocessing import phenology
+from traitform_mcp.pipelines.postprocessing.plant_mapping import (
     PlantRegistry,
     ShapefileField,
     StatedRadius,
 )
-from tcip_mcp.registry_paths import located
-from tcip_mcp.server import tool
+from traitform_mcp.registry_paths import located
+from traitform_mcp.server import tool
 
 
 def _validate_round_trip(csv_path: Path, n_written: int) -> int:
     """Read ``csv_path`` back through ``read_plant_csvs`` and fail loudly, naming the cause."""
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         PLANT_CSV_COLUMNS,
         read_plant_csvs,
     )
@@ -68,7 +68,7 @@ def shp_to_plant_csv(
     back through ``read_plant_csvs`` before answering.
 
     Args:
-        shp_path: The point or polygon shapefile (:func:`~tcip_mcp.registry_paths.located`
+        shp_path: The point or polygon shapefile (:func:`~traitform_mcp.registry_paths.located`
             against the project).
         csv_path: Where the CSV is written (located against the project).
         field_map: Each pass-through record field (``plant_mapping.ShapefileField``) to the
@@ -84,7 +84,7 @@ def shp_to_plant_csv(
     """
     import csv
 
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         PLANT_CSV_COLUMNS,
         read_plant_shapefile,
     )
@@ -159,7 +159,7 @@ def register_plant_registry(
     a project record.
 
     """
-    from tcip_mcp.pipelines.postprocessing import plant_mapping
+    from traitform_mcp.pipelines.postprocessing import plant_mapping
 
     paths = [located(p, project) for p in csv_paths]
     missing = [str(p) for p in paths if not p.is_file()]
@@ -235,11 +235,11 @@ def build_plant_mapping(
             that digest. An uncited rebuild replaces, ignoring this.
 
     Refuses (a plain ``{"error": ...}``) with each refusal of
-    :func:`~tcip_mcp.pipelines.postprocessing.plant_mapping.build_plant_mapping`; a rebuild a
+    :func:`~traitform_mcp.pipelines.postprocessing.plant_mapping.build_plant_mapping`; a rebuild a
     delivery event still cites, with ``supersede`` left ``False``, also names those events as
     ``citing_events``. A receipt that cannot be written fails the call naming the receipt: the
     record it would have named is left on disk but
-    :func:`~tcip_mcp.pipelines.postprocessing.plant_mapping.load_mapping` refuses to read it until
+    :func:`~traitform_mcp.pipelines.postprocessing.plant_mapping.load_mapping` refuses to read it until
     a rebuild replaces it.
 
     Returns the build as ``BuiltMapping.served`` states it, ``dates_without_images`` naming each
@@ -247,9 +247,9 @@ def build_plant_mapping(
     the persisted record).
 
     """
-    from tcip_mcp.audit import AuditEntryNotWrittenError
-    from tcip_mcp.pipelines.image_utils import LogicalImageError
-    from tcip_mcp.pipelines.postprocessing import plant_mapping
+    from traitform_mcp.audit import AuditEntryNotWrittenError
+    from traitform_mcp.pipelines.image_utils import LogicalImageError
+    from traitform_mcp.pipelines.postprocessing import plant_mapping
 
     try:
         return (
@@ -318,13 +318,13 @@ def deliver_phenology_milestones(
         acknowledgment_id: A breeder's recorded acknowledgment of this unvalidated result.
 
     """
-    from tcip_mcp.delivery import DeliveryRefusedError
-    from tcip_mcp.operationalization import OperationalizationRefusedError
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.delivery import DeliveryRefusedError
+    from traitform_mcp.operationalization import OperationalizationRefusedError
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         MappingDeliveryError,
     )
-    from tcip_mcp.subject_registry import RegistryError
-    from tcip_mcp.traits import TraitUnknownError
+    from traitform_mcp.subject_registry import RegistryError
+    from traitform_mcp.traits import TraitUnknownError
 
     try:
         measurement = phenology.measure_phenology(

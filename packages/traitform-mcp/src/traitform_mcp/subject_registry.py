@@ -39,14 +39,14 @@ from pydantic import (
 )
 from pydantic.dataclasses import dataclass as pydantic_dataclass
 
-from tcip_annotation.state import Attribute
+from traitform_annotation.state import Attribute
 
 if TYPE_CHECKING:
     from pydantic.json_schema import JsonSchemaValue
     from pydantic_core import CoreSchema
 
-    from tcip_mcp.traits import PositiveState
-    from tcip_store import Version
+    from traitform_mcp.traits import PositiveState
+    from traitform_store import Version
 
 
 class _Named(Protocol):
@@ -157,12 +157,12 @@ class RegistryError(ValueError):
 def registry_from_dict(data: object, *, where: str) -> SubjectRegistry:
     """Parse the nested registry mapping into a :class:`SubjectRegistry`, in declared order.
 
-    ``where`` names where ``data`` came from. Refuses (``tcip_store.ReadRefusedError``) what
+    ``where`` names where ``data`` came from. Refuses (``traitform_store.ReadRefusedError``) what
     does not validate as the registry, behind ``where``, naming each field.
     """
-    import tcip_store
+    import traitform_store
 
-    return tcip_store.validated(_REGISTRY, {"subjects": data}, where)
+    return traitform_store.validated(_REGISTRY, {"subjects": data}, where)
 
 
 def registry_to_dict(registry: SubjectRegistry) -> dict:
@@ -177,13 +177,13 @@ def _stored_registry(data: bytes, *, path: str | Path) -> SubjectRegistry:
     """Return the registry the stored ``data`` at ``path`` spell.
 
     Bytes that do not decode as JSON and a document that is no valid registry raise
-    ``tcip_store.ReadRefusedError`` (:func:`registry_from_dict`).
+    ``traitform_store.ReadRefusedError`` (:func:`registry_from_dict`).
     """
-    import tcip_store
+    import traitform_store
 
     where = f"the subject registry at {path}"
-    with tcip_store.unreadable(where, ValueError):
-        document = tcip_store.decode_value(data)
+    with traitform_store.unreadable(where, ValueError):
+        document = traitform_store.decode_value(data)
     return registry_from_dict(document, where=where)
 
 
@@ -195,15 +195,15 @@ def read_versioned_registry(
     Both come from one read; the registry is a :class:`SubjectRegistry`.
 
     No registry raises ``FileNotFoundError``; a registry whose bytes are present but will not
-    decode, or decode to no valid registry, raises ``tcip_store.ReadRefusedError``.
+    decode, or decode to no valid registry, raises ``traitform_store.ReadRefusedError``.
     """
-    import tcip_store
-    from tcip_mcp.dataset_layout import subjects_path
+    import traitform_store
+    from traitform_mcp.dataset_layout import subjects_path
 
     path = subjects_path(dataset_root)
     try:
-        versioned = tcip_store.read_blob_versioned(path)
-    except tcip_store.NotFoundError as exc:
+        versioned = traitform_store.read_blob_versioned(path)
+    except traitform_store.NotFoundError as exc:
         raise FileNotFoundError(f"no subject registry at {path}") from exc
     return _stored_registry(versioned.value, path=path), versioned.version
 
@@ -269,7 +269,7 @@ def replace_registry(
     set.
 
     ``expect`` is compare-and-set against the blob's actual version at write time
-    (``tcip_store.VersionConflictError`` on a mismatch, nothing written): a version read before,
+    (``traitform_store.VersionConflictError`` on a mismatch, nothing written): a version read before,
     or ``Version.ABSENT`` asserting no registry exists yet; ``None`` checks against the version
     this call read.
 
@@ -277,12 +277,12 @@ def replace_registry(
     (``AuditEntryNotWrittenError`` when it cannot be appended, carrying that line's arguments).
     Returns the committed save, the new token its ``version``.
     """
-    import tcip_store
-    from tcip_mcp.audit import record_event_or_raise
-    from tcip_mcp.dataset_layout import subjects_path
+    import traitform_store
+    from traitform_mcp.audit import record_event_or_raise
+    from traitform_mcp.dataset_layout import subjects_path
 
     path = subjects_path(dataset_root)
-    versioned = tcip_store.read_blob_versioned(path, default=None)
+    versioned = traitform_store.read_blob_versioned(path, default=None)
     outgoing: SubjectRegistry | None = None
     if versioned.value is not None:
         try:
@@ -318,9 +318,9 @@ def replace_registry(
                         "type's meaning (a rank, or an unordered label)"
                     )
 
-    new_version = tcip_store.put_blob(
+    new_version = traitform_store.put_blob(
         path,
-        tcip_store.encode_record(registry_to_dict(registry)),
+        traitform_store.encode_record(registry_to_dict(registry)),
         expect=versioned.version if expect is None else expect,
     )
 
@@ -344,16 +344,16 @@ def copy_registry(source: str | Path, destination: str | Path) -> None:
     The stored document is copied byte-for-byte, written create-only (``expect=Version.ABSENT``),
     refusing (:class:`RegistryError`) when the destination already holds a registry.
     """
-    import tcip_store
-    from tcip_mcp.dataset_layout import subjects_path
+    import traitform_store
+    from traitform_mcp.dataset_layout import subjects_path
 
     try:
-        tcip_store.put_blob(
+        traitform_store.put_blob(
             subjects_path(destination),
-            tcip_store.read_blob_versioned(subjects_path(source)).value,
-            expect=tcip_store.Version.ABSENT,
+            traitform_store.read_blob_versioned(subjects_path(source)).value,
+            expect=traitform_store.Version.ABSENT,
         )
-    except tcip_store.VersionConflictError as exc:
+    except traitform_store.VersionConflictError as exc:
         raise RegistryError(
             f"a subject registry already exists at {destination}; copy_registry places a first "
             "copy only and never replaces one"

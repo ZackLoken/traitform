@@ -12,8 +12,8 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
-from tcip_mcp.experiments import TENSORBOARD_DIR
-from tcip_mcp.pipelines.training.generic_trainer import train
+from traitform_mcp.experiments import TENSORBOARD_DIR
+from traitform_mcp.pipelines.training.generic_trainer import train
 from tests.tiny_trainer_fixtures import (
     classifier_config,
     run_context,
@@ -53,10 +53,10 @@ def test_classification_training_writes_train_and_val_scalars_every_epoch(
 def test_hpo_trial_body_writes_train_and_val_loss_every_epoch(
     tmp_path: Path,
 ) -> None:
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp.dataset_layout import image_dir
-    from tcip_mcp.experiments import board_of, run_dirs
-    from tcip_mcp.tools.training_tools import _run_hpo_trial
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.dataset_layout import image_dir
+    from traitform_mcp.experiments import board_of, run_dirs
+    from traitform_mcp.tools.training_tools import _run_hpo_trial
     from tests._chain_fixtures import BUILT_DETECTOR, training_config
     from tests._producer_fixtures import seed_labeled_images
     from tests._training_values import drawn_split, schedule, stage
@@ -107,7 +107,7 @@ def test_the_epoch_console_line_carries_validation_metrics_beyond_loss(
         ),
     )
     with caplog.at_level(
-        logging.INFO, logger="tcip_mcp.pipelines.training.generic_trainer"
+        logging.INFO, logger="traitform_mcp.pipelines.training.generic_trainer"
     ):
         run = train(ctx.run, ctx.train_loader, val_loader=ctx.val_loader)
     assert run.status == "completed", run.status_error

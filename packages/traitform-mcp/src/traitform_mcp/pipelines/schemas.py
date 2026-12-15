@@ -34,28 +34,28 @@ from pydantic import (
     model_validator,
 )
 
-from tcip_mcp.pipelines.data.selection import ClassScope, Sample
-from tcip_mcp.pipelines.derivations import DetectorGeometryDerivation
-from tcip_mcp.pipelines.execution import MaskCut
-from tcip_mcp.pipelines.raster_source import RasterIdentity
-from tcip_store import ReadRefusedError, validated
+from traitform_mcp.pipelines.data.selection import ClassScope, Sample
+from traitform_mcp.pipelines.derivations import DetectorGeometryDerivation
+from traitform_mcp.pipelines.execution import MaskCut
+from traitform_mcp.pipelines.raster_source import RasterIdentity
+from traitform_store import ReadRefusedError, validated
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from tcip_mcp.pipelines.data.augmentations import Transforms
-    from tcip_mcp.subject_registry import Attribute
+    from traitform_mcp.pipelines.data.augmentations import Transforms
+    from traitform_mcp.subject_registry import Attribute
 
 
 def _located(path: str, info: ValidationInfo) -> str:
-    from tcip_mcp.registry_paths import located
+    from traitform_mcp.registry_paths import located
 
     return str(located(path, (info.context or {}).get("project")))
 
 
 ResolvedPath = Annotated[str, AfterValidator(_located)]
 """A path a config states, located once where the config enters
-(:func:`~tcip_mcp.registry_paths.located` against the ``project`` its validation context
+(:func:`~traitform_mcp.registry_paths.located` against the ``project`` its validation context
 holds), and that location is read and recorded."""
 
 
@@ -723,7 +723,7 @@ def run_tiling(task: str, tiling: TilingSpec | None) -> TilingSpec | None:
     ``model_contract.TILING_TASKS`` trains whole frames, so a ``tiling`` stated for one refuses
     (``ValueError``) naming the task and ``data.tiling``.
     """
-    from tcip_mcp.pipelines.model_contract import TILING_TASKS
+    from traitform_mcp.pipelines.model_contract import TILING_TASKS
 
     if tiling is None:
         return None
@@ -930,8 +930,8 @@ class TrainConfigSchema(_Recorded):
         ``mask_cut`` stated for a run cutting no mask, and a ``sampler`` block its sampler refuses
         (``samplers.sampler_settings``).
         """
-        from tcip_mcp.pipelines.data.samplers import sampler_settings
-        from tcip_mcp.pipelines.model_contract import DETECTOR_TASKS
+        from traitform_mcp.pipelines.data.samplers import sampler_settings
+        from traitform_mcp.pipelines.model_contract import DETECTOR_TASKS
 
         unstated = []
         if self.sampler is not None:

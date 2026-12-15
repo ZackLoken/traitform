@@ -96,8 +96,8 @@ def produce() -> dict[str, JsonValue]:
     The projects are created and opened in the session, the listing served at each stage beside
     the moved-revision refusal, and the result normalized.
     """
-    from tcip_mcp import traits
-    from tcip_web.routes.results import ConfirmRevisionPayload
+    from traitform_mcp import traits
+    from traitform_web.routes.results import ConfirmRevisionPayload
     from tests._audit_fixtures import refuse_audit_appends
     from tests._record_damage_fixtures import damage_record
     from tests._web_fixtures import named_project

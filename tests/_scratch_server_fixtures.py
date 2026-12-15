@@ -18,7 +18,7 @@ from pathlib import Path
 import psutil
 import pytest
 
-from tcip_mcp.web_client import LOOPBACK_HOST
+from traitform_mcp.web_client import LOOPBACK_HOST
 from tools import serve_capture_app
 
 ON_WINDOWS = pytest.mark.skipif(
@@ -56,11 +56,11 @@ def stopped(root: str, cwd: Path | None = None) -> None:
 
 
 def served_processes(root: Path) -> list[psutil.Process]:
-    """Return the running web backends (``-m tcip_web``) whose working directory is ``root``."""
+    """Return the running web backends (``-m traitform_web``) whose working directory is ``root``."""
     found = []
     for process in psutil.process_iter():
         try:
-            if "tcip_web" in process.cmdline() and os.path.samefile(
+            if "traitform_web" in process.cmdline() and os.path.samefile(
                 process.cwd(), root
             ):
                 found.append(process)

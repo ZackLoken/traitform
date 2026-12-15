@@ -18,7 +18,7 @@ from typing import NoReturn
 
 import pytest
 
-from tcip_web.app import STATIC_DIR, stale_bundle
+from traitform_web.app import STATIC_DIR, stale_bundle
 from tests._scratch_server_fixtures import (
     ON_WINDOWS,
     end_served_processes,

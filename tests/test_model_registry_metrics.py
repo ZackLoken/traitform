@@ -15,7 +15,7 @@ import pytest
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from tcip_mcp.model_registry import Listed, ModelRegistry
+    from traitform_mcp.model_registry import Listed, ModelRegistry
 
 
 def _checkpoint(tmp_path: Path, name: str) -> str:
@@ -33,7 +33,7 @@ def _registered(
 
     Each entry is over a checkpoint file of its own.
     """
-    from tcip_mcp.model_registry import ModelRegistry
+    from traitform_mcp.model_registry import ModelRegistry
 
     reg = ModelRegistry(str(tmp_path))
     for name, metrics in entries:
@@ -61,7 +61,7 @@ def test_a_listing_and_a_ranking_answer_each_entry_with_its_checkpoints_facts(
     The listing's model is the registry's own listed entry and facts; the ranked answer carries
     that listed entry and its facts.
     """
-    from tcip_mcp.tools.model_tools import (
+    from traitform_mcp.tools.model_tools import (
         ranked_registered_model,
         registered_listing,
     )
@@ -89,7 +89,7 @@ def test_a_listing_and_a_ranking_answer_each_entry_with_its_checkpoints_facts(
 def test_rank_registered_models_lists_rather_than_ranking_on_an_empty_metric(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.tools.model_tools import (
+    from traitform_mcp.tools.model_tools import (
         RegisteredModels,
         rank_registered_models,
     )
@@ -150,7 +150,7 @@ def test_a_metrics_sources_are_the_entries_stamped_with_a_number_under_it(
     Beside a completed run's checkpoint carrying a number under a key, a caller's entry carrying
     a string under the same key contributes no source.
     """
-    from tcip_mcp.tools.model_tools import registered_listing
+    from traitform_mcp.tools.model_tools import registered_listing
     from tests._verified_checkpoint_fixtures import finished_run
 
     finished_run(tmp_path, experiment_id="exp-a", metrics={"val_map50": 0.5})
@@ -167,7 +167,7 @@ def test_rank_registered_models_excludes_unverified_entries_by_default(
     tmp_path: Path,
 ) -> None:
     """Ranking excludes unverified entries by default and ranks them with ``include_unverified``."""
-    from tcip_mcp.tools.model_tools import rank_registered_models
+    from traitform_mcp.tools.model_tools import rank_registered_models
 
     _registered(tmp_path, ("asserted", {"val_map50": 0.99}))
 
@@ -194,7 +194,7 @@ def test_an_entry_left_out_for_two_reasons_answers_both(
     answered unverified and unstamped in one record; the refusal reads those records, so an
     unverified entry whose value under the metric is not a number refuses as no carrier.
     """
-    from tcip_mcp.tools.model_tools import rank_registered_models
+    from traitform_mcp.tools.model_tools import rank_registered_models
 
     _registered(
         tmp_path,
@@ -220,7 +220,7 @@ def test_rank_registered_models_refusals_name_no_argument_a_breeder_would_not_pa
     tmp_path: Path,
 ) -> None:
     """The undeclared-direction and all-unverified ranking refusals name no tool parameter."""
-    from tcip_mcp.tools.model_tools import rank_registered_models
+    from traitform_mcp.tools.model_tools import rank_registered_models
 
     _registered(tmp_path, ("asserted", {"val_map50": 0.99}))
 
@@ -254,7 +254,7 @@ def test_register_model_refuses_a_nonexistent_checkpoint(
     tmp_path: Path,
 ) -> None:
     """``register_model`` refuses a nonexistent checkpoint and stores no entry."""
-    from tcip_mcp.model_registry import ModelRegistry
+    from traitform_mcp.model_registry import ModelRegistry
 
     reg = ModelRegistry(str(tmp_path))
     with pytest.raises(FileNotFoundError):
@@ -272,7 +272,7 @@ def test_register_model_refuses_bytes_the_verified_reader_refuses(
     Bytes that are no checkpoint refuse with nothing stored, and a readable checkpoint
     registers.
     """
-    from tcip_mcp.model_registry import (
+    from traitform_mcp.model_registry import (
         ModelRegistry,
         UnregisteredCheckpointError,
     )
@@ -293,8 +293,8 @@ def test_a_foreign_registrations_source_is_read_off_whether_it_carries_metrics(
     tmp_path: Path,
 ) -> None:
     """A foreign registration's source reads ``caller`` with metrics and ``None`` without."""
-    from tcip_mcp.model_registry import ModelRegistry
-    from tcip_mcp.tools.model_tools import register_model
+    from traitform_mcp.model_registry import ModelRegistry
+    from traitform_mcp.tools.model_tools import register_model
 
     register_model(
         name="a",
@@ -316,7 +316,7 @@ def test_a_foreign_registrations_source_is_read_off_whether_it_carries_metrics(
 
 
 def test_best_model_lower_is_better_for_loss(tmp_path: Path) -> None:
-    from tcip_mcp.model_registry import best_model
+    from traitform_mcp.model_registry import best_model
 
     models = _registered(
         tmp_path, ("hi", {"val_loss": 0.9}), ("lo", {"val_loss": 0.2})
@@ -344,7 +344,7 @@ def test_best_model_excludes_an_entry_with_no_metrics_from_ranking(
     Beside an entry carrying ``val_loss``, an entry registered with no metrics raises nothing
     and is passed over, and the entry carrying the metric is ranked best.
     """
-    from tcip_mcp.model_registry import best_model
+    from traitform_mcp.model_registry import best_model
 
     models = _registered(
         tmp_path, ("empty", None), ("real", {"val_loss": 0.5})
@@ -366,8 +366,8 @@ def test_a_completed_runs_metrics_come_from_its_best_checkpoint_not_its_last_epo
     epoch's own, sourced ``trainer``; the registry lists it under the run's id.
     """
     torch = pytest.importorskip("torch")
-    from tcip_mcp.experiments import METRICS_FILE, partition_rows, read_rows
-    from tcip_mcp.model_registry import ModelRegistry
+    from traitform_mcp.experiments import METRICS_FILE, partition_rows, read_rows
+    from traitform_mcp.model_registry import ModelRegistry
     from tests._training_values import drawn_split
     from tests._verified_checkpoint_fixtures import worker_run
     from tests.tiny_trainer_fixtures import (
@@ -413,8 +413,8 @@ def test_a_semantic_seg_runs_checkpoint_lists_with_its_per_class_metrics(
     ``val_per_class_iou`` keyed by each class.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.experiments import observe
-    from tcip_mcp.tools.model_tools import registered_listing
+    from traitform_mcp.experiments import observe
+    from traitform_mcp.tools.model_tools import registered_listing
     from tests._chain_fixtures import (
         BESPOKE_MODELS,
         BESPOKE_SEMANTIC_SEG,
@@ -503,9 +503,9 @@ def test_a_bespoke_checkpoint_whose_metrics_the_registry_cannot_read_is_refused_
     run naming what refused, no checkpoint is written, and the listing answers.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.experiments import observe
-    from tcip_mcp.pipelines.training.generic_trainer import checkpoint_path
-    from tcip_mcp.tools.model_tools import registered_listing
+    from traitform_mcp.experiments import observe
+    from traitform_mcp.pipelines.training.generic_trainer import checkpoint_path
+    from traitform_mcp.tools.model_tools import registered_listing
     from tests._verified_checkpoint_fixtures import finished_run
 
     run_dir = finished_run(tmp_path, training_source=body, **stated)
@@ -522,7 +522,7 @@ def test_a_bespoke_checkpoint_whose_metrics_json_holds_writes_and_lists(
 ) -> None:
     """A bespoke loop's checkpoint carrying JSON metrics writes, and lists with those metrics."""
     pytest.importorskip("torch")
-    from tcip_mcp.tools.model_tools import registered_listing
+    from traitform_mcp.tools.model_tools import registered_listing
     from tests._verified_checkpoint_fixtures import finished_run
 
     finished_run(
@@ -551,8 +551,8 @@ def test_a_checkpoints_metrics_are_absent_or_a_mapping_never_read_as_empty(
     """
     from pydantic import ValidationError
 
-    from tcip_mcp.model_registry import checkpoint_metrics
-    from tcip_mcp.pipelines.model_build import METRICS_KEY
+    from traitform_mcp.model_registry import checkpoint_metrics
+    from traitform_mcp.pipelines.model_build import METRICS_KEY
 
     assert checkpoint_metrics({}) == {}
     with pytest.raises(ValidationError):
@@ -569,8 +569,8 @@ def test_an_entrys_metrics_changed_after_admission_are_refused_where_they_are_re
     """
     from pydantic import ValidationError
 
-    from tcip_mcp.model_registry import entry_facts, read_registry_index
-    from tcip_mcp.registry_paths import resolved_registry_path
+    from traitform_mcp.model_registry import entry_facts, read_registry_index
+    from traitform_mcp.registry_paths import resolved_registry_path
 
     _registered(tmp_path, ("a", {"val_loss": 0.5}))
     (stored,) = read_registry_index(tmp_path)
@@ -598,7 +598,7 @@ def test_a_registry_payload_that_json_cannot_hold_is_refused_at_register_model(
     """
     from pydantic import ValidationError
 
-    from tcip_mcp.model_registry import ModelRegistry
+    from traitform_mcp.model_registry import ModelRegistry
 
     reg = ModelRegistry(str(tmp_path))
     ckpt = _checkpoint(tmp_path, "m")
@@ -616,7 +616,7 @@ def test_an_ordinary_registry_payload_is_still_registered(
     tmp_path: Path,
 ) -> None:
     """An ordinary metrics payload registers, lists and ranks."""
-    from tcip_mcp.model_registry import ModelRegistry, best_model
+    from traitform_mcp.model_registry import ModelRegistry, best_model
 
     reg = ModelRegistry(str(tmp_path))
     listed = reg.register_model(

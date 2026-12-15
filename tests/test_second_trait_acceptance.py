@@ -16,8 +16,8 @@ from typing import TYPE_CHECKING
 
 from fastapi.testclient import TestClient
 
-from tcip_mcp import subject_registry as cr
-from tcip_mcp.delivery import DeliveryRefusal
+from traitform_mcp import subject_registry as cr
+from traitform_mcp.delivery import DeliveryRefusal
 from tests._producer_fixtures import registry_of
 
 if TYPE_CHECKING:
@@ -65,8 +65,8 @@ def _currant_bloom_body(tmp_path: Path) -> dict:
     """
     import asyncio
 
-    from tcip_mcp.tools.phenology_tools import build_plant_mapping
-    from tcip_web.state import store
+    from traitform_mcp.tools.phenology_tools import build_plant_mapping
+    from traitform_web.state import store
     from tests._mapping_fixtures import PLANTS, register_plant_registry_for
     from tests.test_plant_mapping_binding import (
         DATES,
@@ -118,7 +118,7 @@ def _export(
 def test_currant_bloom_is_registered_and_distinct_from_bud_opening(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.traits import read_trait, trait_names
+    from traitform_mcp.traits import read_trait, trait_names
 
     _seed_currant_bloom_trait(tmp_path)
     assert "currant_bloom" in trait_names(tmp_path)

@@ -17,10 +17,10 @@ from typing import TYPE_CHECKING
 import pytest
 from fastapi.testclient import TestClient
 
-import tcip_store
-from tcip_annotation import json_io
-from tcip_annotation.matching import pair_proposals
-from tcip_annotation.state import (
+import traitform_store
+from traitform_annotation import json_io
+from traitform_annotation.matching import pair_proposals
+from traitform_annotation.state import (
     Annotation,
     Attribute,
     BBox,
@@ -28,7 +28,7 @@ from tcip_annotation.state import (
     Polygon,
     bbox_of,
 )
-from tcip_mcp.dataset_layout import (
+from traitform_mcp.dataset_layout import (
     UNDATED_BUCKET,
     image_dir,
     label_key,
@@ -45,7 +45,7 @@ from tests._producer_fixtures import (
 from tests._training_values import TRIAGE_WEIGHTS
 
 if TYPE_CHECKING:
-    from tcip_mcp.workspace import BoundProject
+    from traitform_mcp.workspace import BoundProject
 
 BOX = BBox(10.0, 10.0, 30.0, 30.0)
 RING = [(50.0, 50.0), (70.0, 50.0), (70.0, 70.0)]
@@ -75,7 +75,7 @@ def test_point_round_trips_through_the_per_image_document(
         80,
     )
 
-    stored = tcip_store.read(key)
+    stored = traitform_store.read(key)
     assert isinstance(stored, dict) and isinstance(stored["annotations"], list)
     (rec,) = stored["annotations"]
     assert isinstance(rec, dict)
@@ -120,7 +120,7 @@ def test_attribute_ids_still_give_a_box_its_row() -> None:
 
 
 def test_json_det_targets_yields_no_box_for_a_point(tmp_path: Path) -> None:
-    from tcip_mcp.pipelines.data.label_queries import json_det_targets
+    from traitform_mcp.pipelines.data.label_queries import json_det_targets
 
     annotations = [
         Annotation(subject="bud", geometry=Point(20.0, 20.0)),
@@ -220,7 +220,7 @@ def test_the_pairing_still_pairs_the_boxes_around_a_point() -> None:
 
 
 def test_records_from_annotation_omits_a_point_and_its_category() -> None:
-    from tcip_mcp.pipelines.training.evaluation import records_from_annotation
+    from traitform_mcp.pipelines.training.evaluation import records_from_annotation
 
     rec = records_from_annotation(
         [
@@ -244,8 +244,8 @@ def test_records_from_annotation_omits_a_point_and_its_category() -> None:
 def test_worst_predictions_does_not_count_a_point_as_a_detection(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.buckets import read_bucket
-    from tcip_mcp.tools.vision_tools import get_worst_predictions
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.tools.vision_tools import get_worst_predictions
 
     image = write_image(image_dir(tmp_path, UNDATED_BUCKET) / "IMG_0001.jpg")
     label_image(image, [Annotation(subject="bud", geometry=BOX)], 100, 80)
@@ -271,8 +271,8 @@ def test_worst_predictions_does_not_count_a_point_as_a_detection(
 
 
 def test_phenology_detection_counts_exclude_a_point(tmp_path: Path) -> None:
-    from tcip_mcp.pipelines.postprocessing.phenology import count_by_class
-    from tcip_mcp.traits import PositiveState
+    from traitform_mcp.pipelines.postprocessing.phenology import count_by_class
+    from traitform_mcp.traits import PositiveState
 
     path = published_document(
         tmp_path,
@@ -314,7 +314,7 @@ def test_phenology_detection_counts_exclude_a_point(tmp_path: Path) -> None:
 
 
 def test_box_renderer_skips_a_point_and_discloses_the_skip() -> None:
-    from tcip_mcp.tools.vision_tools import _boxable, _n_points, _point_note
+    from traitform_mcp.tools.vision_tools import _boxable, _n_points, _point_note
 
     anns = [
         Annotation(subject="bud", geometry=Point(1.0, 1.0)),
@@ -330,7 +330,7 @@ def test_box_renderer_skips_a_point_and_discloses_the_skip() -> None:
 def test_visualize_annotations_renders_the_box_and_reports_the_point(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.tools.vision_tools import _viz_annotations
+    from traitform_mcp.tools.vision_tools import _viz_annotations
 
     img = write_image(
         image_dir(tmp_path / "ds", UNDATED_BUCKET) / "IMG_0001.JPG"
@@ -356,7 +356,7 @@ def test_visualize_annotations_renders_the_box_and_reports_the_point(
 
 
 def test_the_client_projection_emits_the_point_key() -> None:
-    from tcip_annotation.json_io import ClientAnnotation
+    from traitform_annotation.json_io import ClientAnnotation
 
     d = ClientAnnotation.of(
         Annotation(subject="bud", geometry=Point(12.0, 34.0))
@@ -365,7 +365,7 @@ def test_the_client_projection_emits_the_point_key() -> None:
 
 
 def test_mcp_read_annotations_tool_returns_a_point(tmp_path: Path) -> None:
-    from tcip_mcp.tools.annotation_tools import (
+    from traitform_mcp.tools.annotation_tools import (
         read_annotations as read_annotations_tool,
     )
 
@@ -382,7 +382,7 @@ def test_mcp_read_annotations_tool_returns_a_point(tmp_path: Path) -> None:
 
 def test_subject_task_names_a_point_only_frame(tmp_path: Path) -> None:
     """A point-only frame is annotated (a non-None task) but is neither 'detect' nor 'segment'."""
-    from tcip_mcp.tools.gui_tools import _subject_task
+    from traitform_mcp.tools.gui_tools import _subject_task
 
     assert (
         _subject_task(
@@ -409,7 +409,7 @@ def test_subject_task_names_a_point_only_frame(tmp_path: Path) -> None:
 def test_save_annotations_tool_writes_an_incoming_point(
     tmp_path: Path, bound: BoundProject
 ) -> None:
-    from tcip_mcp.tools.annotation_tools import save_annotations
+    from traitform_mcp.tools.annotation_tools import save_annotations
 
     img = write_image(image_dir(tmp_path, UNDATED_BUCKET) / "IMG_0001.JPG")
     res = save_annotations(
@@ -432,7 +432,7 @@ def test_save_annotations_tool_keeps_points_and_point_distinct(
     ``points`` is a polygon contour and ``point`` is one location: the two save as a polygon and a
     point.
     """
-    from tcip_mcp.tools.annotation_tools import save_annotations
+    from traitform_mcp.tools.annotation_tools import save_annotations
 
     img = write_image(image_dir(tmp_path, UNDATED_BUCKET) / "IMG_0001.JPG")
     save_annotations(

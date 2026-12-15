@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from tcip_annotation.state import Annotation, BBox
-from tcip_mcp.dataset_layout import image_dir, parse_image_path
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.dataset_layout import image_dir, parse_image_path
 from tests._producer_fixtures import image_label_key, label_image, write_image
 from tests._training_values import RATIONALE, drawn_split
 
@@ -85,7 +85,7 @@ def _multi_source_dataset(root: Path) -> Path:
 
 
 def test_draw_splits_stats_golden(tmp_path: Path) -> None:
-    from tcip_mcp.tools.data_tools import draw_splits
+    from traitform_mcp.tools.data_tools import draw_splits
 
     root = _multi_source_dataset(tmp_path / "ds")
     out = tmp_path / "m"
@@ -112,11 +112,11 @@ def test_draw_splits_selection_document_golden(tmp_path: Path) -> None:
     """The selection is the draw's one record, in the database under its directory.
 
     Every sample's source lies in the dataset's capture directory and its ground truth is that
-    image's label key, and the selection directory holds ``.tcip/store.db`` alone.
+    image's label key, and the selection directory holds ``.traitform/store.db`` alone.
     """
-    from tcip_mcp.pipelines.data.selection import read_selection
-    from tcip_mcp.tools.data_tools import draw_splits
-    from tcip_store import is_bookkeeping
+    from traitform_mcp.pipelines.data.selection import read_selection
+    from traitform_mcp.tools.data_tools import draw_splits
+    from traitform_store import is_bookkeeping
 
     root = _multi_source_dataset(tmp_path / "ds")
     out = tmp_path / "s"
@@ -138,7 +138,7 @@ def test_draw_splits_selection_document_golden(tmp_path: Path) -> None:
         for p in out.rglob("*")
         if p.is_file() and not is_bookkeeping(p.name)
     )
-    assert written == [".tcip/store.db"]
+    assert written == [".traitform/store.db"]
 
     drawn = read_selection(out, project=tmp_path)
     assert drawn.counts() == GOLDEN_DRAW_SPLITS["splits"]

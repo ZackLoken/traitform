@@ -1,6 +1,6 @@
-"""TCIP's storage seam: a root's records and logs in one database, and files written by path."""
+"""Traitform's storage seam: a root's records and logs in one database, and files written by path."""
 
-from tcip_store.errors import (
+from traitform_store.errors import (
     BackendUnavailableError,
     BadKeyError,
     DatabaseRefusedError,
@@ -13,7 +13,7 @@ from tcip_store.errors import (
     TransactionMisuseError,
     VersionConflictError,
 )
-from tcip_store.file_backend import (
+from traitform_store.file_backend import (
     DATABASE_LOG,
     DEFAULT_LOCK_TIMEOUT_S,
     SHARING_VIOLATION,
@@ -29,7 +29,7 @@ from tcip_store.file_backend import (
     read_blob_versioned,
     retry_while_denied,
 )
-from tcip_store.model import (
+from traitform_store.model import (
     REQUIRED,
     Key,
     LogPage,
@@ -38,7 +38,7 @@ from tcip_store.model import (
     Versioned,
     canonical_path,
 )
-from tcip_store.refusal import (
+from traitform_store.refusal import (
     STORE_READ_REFUSALS,
     Invalid,
     Issue,
@@ -52,8 +52,8 @@ from tcip_store.refusal import (
     unreadable,
     validated,
 )
-from tcip_store.sqlite_backend import SqliteBackend, Txn, copy_database
-from tcip_store.store import (
+from traitform_store.sqlite_backend import SqliteBackend, Txn, copy_database
+from traitform_store.store import (
     append,
     bind,
     clear_log,
@@ -69,7 +69,7 @@ from tcip_store.store import (
     transaction,
     unbind,
 )
-from tcip_store.values import (
+from traitform_store.values import (
     FINITE_JSON_OBJECT,
     NOT_FINITE_SUFFIX,
     FiniteJsonObject,

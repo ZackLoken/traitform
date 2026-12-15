@@ -15,13 +15,13 @@ from typing import TYPE_CHECKING
 import pytest
 from pathspec import GitIgnoreSpec
 
-from tcip_mcp.knowledge import read_document
-from tcip_mcp.knowledge.harness_files import CONTRACT
-from tcip_web import terminal as pty_host
+from traitform_mcp.knowledge import read_document
+from traitform_mcp.knowledge.harness_files import CONTRACT
+from traitform_web import terminal as pty_host
 from tests import REPO_ROOT
 
 if TYPE_CHECKING:
-    from tcip_web.state import OpenProject
+    from traitform_web.state import OpenProject
 
 _PATH_TOOLS = re.compile(r"^(Edit|Read)\((.+)\)$")
 """A permission rule naming a path: Claude Code's ``Edit`` and ``Read`` rules."""
@@ -92,9 +92,9 @@ def test_the_deny_list_protects_what_a_launch_writes_and_every_projects_store(
     and the open project's database, which the tools alone write. A script in the project's own
     directory stays editable.
     """
-    from tcip_mcp.web_client import record_backend_port
-    from tcip_store import database_file
-    from tcip_web.state import store
+    from traitform_mcp.web_client import record_backend_port
+    from traitform_store import database_file
+    from traitform_web.state import store
 
     monkeypatch.setattr(
         pty_host,

@@ -13,8 +13,8 @@ import numpy as np
 import pytest
 import tifffile
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-from tcip_mcp.pipelines.postprocessing.orthomosaic_mapping import (
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.pipelines.postprocessing.orthomosaic_mapping import (
     GeoreferencingError,
     GeoTransform,
     OrthomosaicGeoreference,
@@ -23,7 +23,7 @@ from tcip_mcp.pipelines.postprocessing.orthomosaic_mapping import (
     pixel_to_native,
     plants_in_frame,
 )
-from tcip_mcp.pipelines.raster_source import open_raster
+from traitform_mcp.pipelines.raster_source import open_raster
 from tests._chain_fixtures import (
     BESPOKE_INSTANCE_SEG,
     BESPOKE_MODELS,
@@ -43,12 +43,12 @@ from tests._geotiff_fixtures import (
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from tcip_mcp.pipelines.execution import Execution, Pass
-    from tcip_mcp.pipelines.inference.generic_predictor import (
+    from traitform_mcp.pipelines.execution import Execution, Pass
+    from traitform_mcp.pipelines.inference.generic_predictor import (
         GenericPredictor,
         WindowedRasterReader,
     )
-    from tcip_mcp.pipelines.inference.passes import DetectionPass, HeadPass
+    from traitform_mcp.pipelines.inference.passes import DetectionPass, HeadPass
 
 # ── Pixel -> native affine (including the y-axis flip) ────────────────────
 
@@ -262,7 +262,7 @@ def test_native_to_pixel_zero_pixel_scale_y_refuses_naming_the_scale(
 def test_plants_in_frame_partitions_by_the_rasters_own_recorded_dimensions(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import PlantRecord
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import PlantRecord
 
     path = tmp_path / "mosaic.tif"
     _write_geotiff(path, width=64, height=64, shape=(64, 64, 3))
@@ -305,7 +305,7 @@ def test_plants_in_frame_edge_pixel_at_width_or_height_is_outside(
 
     The frame is half-open: a valid pixel index runs only 0..width-1 / 0..height-1, on both axes.
     """
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import PlantRecord
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import PlantRecord
 
     path = tmp_path / "mosaic.tif"
     _write_geotiff(path, width=64, height=64, shape=(64, 64, 3))
@@ -363,8 +363,8 @@ def _pass(tmp_path: Path, ckpt: str, **stated: bool) -> Pass:
     segmentation checkpoint's masks cut at the sample threshold, with ``stated`` merged over
     those.
     """
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.pipelines.execution import Stated, prepare
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.execution import Stated, prepare
     from tests._training_values import MASK_CUT
 
     checkpoint = load_registered_checkpoint(ckpt, project=tmp_path)
@@ -433,7 +433,7 @@ def _bespoke_detection_checkpoint(
     It normalizes by the band statistics derived from ``raster_path`` itself
     (``derivations.band_normalization_stats``).
     """
-    from tcip_mcp.pipelines.derivations import band_normalization_stats
+    from traitform_mcp.pipelines.derivations import band_normalization_stats
 
     stats = band_normalization_stats(
         [str(raster_path)], in_chans, max_images=1, seed=0
@@ -456,7 +456,7 @@ def _raster_checkpoint(
     ``height=48, width=64`` and ``channels``, ``data``'s keys laid over its data section; the
     checkpoint is registered by completing.
     """
-    from tcip_annotation.state import Annotation, BBox, Polygon
+    from traitform_annotation.state import Annotation, BBox, Polygon
     from tests._producer_fixtures import label_image
     from tests._verified_checkpoint_fixtures import (
         fixture_data_dir,
@@ -503,7 +503,7 @@ def test_predict_sliced_windowed_source_matches_full_array_predict_sliced(
     """
     pytest.importorskip("torch")
     pytest.importorskip("torchvision")
-    from tcip_mcp.pipelines.slicing import slice_lattice
+    from traitform_mcp.pipelines.slicing import slice_lattice
 
     path = tmp_path / "mosaic.tif"
     arr = _windowed_multiband_tiff(path)
@@ -639,10 +639,10 @@ def test_predict_sliced_windowed_source_mask_polygon_exports_where_it_sits(
     """
     pytest.importorskip("torch")
     pytest.importorskip("torchvision")
-    from tcip_annotation import json_io
-    from tcip_annotation.state import Polygon
-    from tcip_mcp.pipelines.data.label_queries import registry_scope
-    from tcip_mcp.pipelines.postprocessing.export import encode_predictions
+    from traitform_annotation import json_io
+    from traitform_annotation.state import Polygon
+    from traitform_mcp.pipelines.data.label_queries import registry_scope
+    from traitform_mcp.pipelines.postprocessing.export import encode_predictions
 
     path = tmp_path / "mosaic.tif"
     _windowed_multiband_tiff(path, channels=3)
@@ -678,7 +678,7 @@ def test_predict_sliced_windowed_source_channel_mismatch_refuses() -> None:
     The reader fails any read, so the refusal comes before a tile is read.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.pipelines.inference.generic_predictor import GenericPredictor
+    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
 
     class _FakeReader:
         height, width, num_channels = 64, 64, 5
@@ -709,7 +709,7 @@ def test_windowed_predict_sliced_reaches_real_slicing_for_instance_seg_with_and_
     from dataclasses import replace
 
     torch = pytest.importorskip("torch")
-    from tcip_mcp.pipelines.inference.generic_predictor import GenericPredictor
+    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
     from tests._training_values import MASK_CUT
 
     class _FakeReader:
@@ -741,7 +741,7 @@ def test_predict_sliced_windowed_source_refuses_non_detection_task() -> None:
     The fake reader fails any read, so the refusal comes before a tile is read.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.pipelines.inference.generic_predictor import GenericPredictor
+    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
 
     class _FakeReader:
         height, width, num_channels = 64, 64, 3
@@ -797,10 +797,10 @@ _PLANT_PIXELS = [(10.0, 10.0), (10.0, 50.0), (50.0, 10.0), (50.0, 50.0)]
 def test_assign_detections_to_plants_maps_near_and_leaves_far_unmapped(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.pipelines.postprocessing.orthomosaic_mapping import (
+    from traitform_mcp.pipelines.postprocessing.orthomosaic_mapping import (
         assign_detections_to_plants,
     )
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         read_plant_csvs,
         resolve_nn_tolerance_m,
     )
@@ -846,10 +846,10 @@ def test_assign_detections_to_plants_matches_within_the_tolerance_it_is_given(
 ) -> None:
     from pyproj import Geod
 
-    from tcip_mcp.pipelines.postprocessing.orthomosaic_mapping import (
+    from traitform_mcp.pipelines.postprocessing.orthomosaic_mapping import (
         assign_detections_to_plants,
     )
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         read_plant_csvs,
     )
 
@@ -882,10 +882,10 @@ def test_assign_detections_to_plants_matches_within_the_tolerance_it_is_given(
 def test_assign_detections_to_plants_no_boxes_returns_empty(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.pipelines.postprocessing.orthomosaic_mapping import (
+    from traitform_mcp.pipelines.postprocessing.orthomosaic_mapping import (
         assign_detections_to_plants,
     )
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import read_plant_csvs
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import read_plant_csvs
 
     path = tmp_path / "mosaic.tif"
     _write_geotiff(path)

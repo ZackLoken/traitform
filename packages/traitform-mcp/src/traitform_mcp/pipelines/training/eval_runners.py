@@ -4,17 +4,17 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Literal
 
-from tcip_mcp.model_registry import Producer
-from tcip_mcp.pipelines.execution import Execution
+from traitform_mcp.model_registry import Producer
+from traitform_mcp.pipelines.execution import Execution
 
 if TYPE_CHECKING:
     from torch.utils.data import DataLoader
 
-    from tcip_mcp.model_registry import VerifiedCheckpoint
-    from tcip_mcp.pipelines.data.label_queries import Admission
-    from tcip_mcp.pipelines.execution import Pass, Stated
-    from tcip_mcp.pipelines.schemas import TilingSpec
-    from tcip_mcp.traits import TraitEntry
+    from traitform_mcp.model_registry import VerifiedCheckpoint
+    from traitform_mcp.pipelines.data.label_queries import Admission
+    from traitform_mcp.pipelines.execution import Pass, Stated
+    from traitform_mcp.pipelines.schemas import TilingSpec
+    from traitform_mcp.traits import TraitEntry
 
 
 class EvaluationIdentity(Producer):
@@ -67,8 +67,8 @@ def run_test_evaluation(
     ``tiling`` describes the loader's regime for provenance only: a tile-level run scores
     per-tile predictions against per-tile ground truth, a diagnostic, not the delivery regime.
     """
-    from tcip_mcp.pipelines.schemas import run_tiling
-    from tcip_mcp.pipelines.training.evaluation import evaluate
+    from traitform_mcp.pipelines.schemas import run_tiling
+    from traitform_mcp.pipelines.training.evaluation import evaluate
 
     checkpoint, execution, predictor = (
         pass_.checkpoint,
@@ -116,19 +116,19 @@ def run_full_frame_evaluation(
     The checkpoint runs its tiled pass over ``stated`` (its conf the stated one), its density,
     any tile geometry the checkpoint does not record and its merge threshold unless stated
     derived from the evaluated ground truth
-    (:func:`~tcip_mcp.pipelines.execution.execution_record`, whose refusals propagate), matched
+    (:func:`~traitform_mcp.pipelines.execution.execution_record`, whose refusals propagate), matched
     to the full-frame ground truth of the detection loader a run over ``admitted`` builds, under
     ``trait``'s criterion when given. Returns
-    :func:`~tcip_mcp.pipelines.training.evaluation.detection_metrics` without its matchings, by
+    :func:`~traitform_mcp.pipelines.training.evaluation.detection_metrics` without its matchings, by
     mask for a pass collecting masks and by box otherwise, beside the reference's object and
     detection counts, the scored image count, the admission's tallies and the pass's
     ``execution`` record. An empty admission, and a document carrying the subject only in
     geometry a detector cannot read, refuse by name.
     """
-    from tcip_mcp.pipelines.execution import Reference, prepare
-    from tcip_mcp.pipelines.inference.passes import DetectionPass
-    from tcip_mcp.pipelines.operating_point import cap_saturated_frac
-    from tcip_mcp.pipelines.training.evaluation import (
+    from traitform_mcp.pipelines.execution import Reference, prepare
+    from traitform_mcp.pipelines.inference.passes import DetectionPass
+    from traitform_mcp.pipelines.operating_point import cap_saturated_frac
+    from traitform_mcp.pipelines.training.evaluation import (
         detection_metrics,
         gt_objects,
         gt_records,
@@ -140,9 +140,9 @@ def run_full_frame_evaluation(
     )
     predictor = prep.predictor
 
-    from tcip_mcp.pipelines.data.datasets import DocumentDataset
-    from tcip_mcp.pipelines.data.label_queries import require_admitted
-    from tcip_mcp.pipelines.data.split_construction import predictor_dataset
+    from traitform_mcp.pipelines.data.datasets import DocumentDataset
+    from traitform_mcp.pipelines.data.label_queries import require_admitted
+    from traitform_mcp.pipelines.data.split_construction import predictor_dataset
 
     require_admitted(admitted)
     # The task's own loader: its targets are the objects the task's geometry selects, and the

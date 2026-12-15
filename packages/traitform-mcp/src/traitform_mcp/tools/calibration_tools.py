@@ -11,11 +11,11 @@ from typing import TYPE_CHECKING, Annotated, Any
 
 from pydantic import Field
 
-from tcip_mcp.pipelines.execution import Stated
-from tcip_mcp.server import tool
+from traitform_mcp.pipelines.execution import Stated
+from traitform_mcp.server import tool
 
 if TYPE_CHECKING:
-    from tcip_mcp.assessment import Assessment
+    from traitform_mcp.assessment import Assessment
 
 Quantile = Annotated[float, Field(ge=0, le=1)]
 """A share of held-out images in [0, 1]: 0 takes the smallest per-image error, 1 the largest."""
@@ -27,10 +27,10 @@ def _refusals() -> tuple[type[Exception], ...]:
     They are ``LogicalImageError``, ``ValueError``, ``UnreadableLabelDocumentError``,
     ``UnregisteredCheckpointError``, ``TraitUnknownError`` and ``FileNotFoundError``.
     """
-    from tcip_annotation.json_io import UnreadableLabelDocumentError
-    from tcip_mcp.model_registry import UnregisteredCheckpointError
-    from tcip_mcp.pipelines.image_utils import LogicalImageError
-    from tcip_mcp.traits import TraitUnknownError
+    from traitform_annotation.json_io import UnreadableLabelDocumentError
+    from traitform_mcp.model_registry import UnregisteredCheckpointError
+    from traitform_mcp.pipelines.image_utils import LogicalImageError
+    from traitform_mcp.traits import TraitUnknownError
 
     return (
         LogicalImageError,
@@ -44,7 +44,7 @@ def _refusals() -> tuple[type[Exception], ...]:
 
 def _answer(assessment: Assessment) -> dict[str, Any]:
     """Return an assessment as its record, its reference's sample list replaced by its count."""
-    from tcip_mcp.assessment import ASSESSMENT_RECORD
+    from traitform_mcp.assessment import ASSESSMENT_RECORD
 
     answer = ASSESSMENT_RECORD.dump_python(assessment, mode="json")
     samples = answer["reference"].pop("samples")
@@ -104,7 +104,7 @@ def assess_checkpoint(
         device: A torch device name; omitted, placed as ``model_build.placement`` places it.
 
     """
-    from tcip_mcp.assessment import assess
+    from traitform_mcp.assessment import assess
 
     try:
         return _answer(
@@ -165,7 +165,7 @@ def assess_reserved_regions(
         device: A torch device name; omitted, placed as ``model_build.placement`` places it.
 
     """
-    from tcip_mcp.assessment import assess_reserved_regions as assess
+    from traitform_mcp.assessment import assess_reserved_regions as assess
 
     try:
         return _answer(
@@ -216,7 +216,7 @@ def calibrate_physical_scale(
         reference_subject: The subject the reference object is annotated as.
 
     """
-    from tcip_mcp.assessment import assess_physical_scale
+    from traitform_mcp.assessment import assess_physical_scale
 
     try:
         return _answer(

@@ -119,11 +119,11 @@
       }
     ]
   },
-  "image": { "status": 200, "headers": { "X-TCIP-Served-Size": "774x464" } },
-  "image_skinny": { "status": 200, "headers": { "X-TCIP-Served-Size": "1x65500" } },
+  "image": { "status": 200, "headers": { "Traitform-Served-Size": "774x464" } },
+  "image_skinny": { "status": 200, "headers": { "Traitform-Served-Size": "1x65500" } },
   "image_overviews_required": {
     "status": 400,
-    "headers": { "X-TCIP-Image-Error": "overviews_required" }
+    "headers": { "Traitform-Image-Error": "overviews_required" }
   },
   "image_missing": { "status": 404, "headers": {} },
   "build": {

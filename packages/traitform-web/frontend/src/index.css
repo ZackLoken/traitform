@@ -1,33 +1,33 @@
 @import "tailwindcss";
 
 /* "Field station" identity: warm bark, soil and field-notebook neutrals around SI green and persimmon.
-   tcip-bg and tcip-accent are held fixed: the focus-ring test in index.css.test.ts pins them. */
+   traitform-bg and traitform-accent are held fixed: the focus-ring test in index.css.test.ts pins them. */
 @theme {
-  --color-tcip-bg: #1e1e1e; /* held fixed (focus-ring offset test) */
-  --color-tcip-canvas: #26271f; /* warm-neutral canvas host, annotation colors read true */
-  --color-tcip-fg: #e7e5dc; /* field-notebook paper (warm off-white) */
-  --color-tcip-muted: #a4a89a; /* sage gray, 6.8:1 on the panel tone; labels only */
-  --color-tcip-problem: #d9a3a0; /* an error line's tone, 7.2:1 on the panel; the detection
+  --color-traitform-bg: #1e1e1e; /* held fixed (focus-ring offset test) */
+  --color-traitform-canvas: #26271f; /* warm-neutral canvas host, annotation colors read true */
+  --color-traitform-fg: #e7e5dc; /* field-notebook paper (warm off-white) */
+  --color-traitform-muted: #a4a89a; /* sage gray, 6.8:1 on the panel tone; labels only */
+  --color-traitform-problem: #d9a3a0; /* an error line's tone, 7.2:1 on the panel; the detection
                                     red stays on the canvas and the legend */
-  --color-tcip-border: #33352c; /* bark border */
-  --color-tcip-panel: #20211b; /* bark panel surface */
-  --color-tcip-hover: #282922; /* warm raised hover surface (secondary controls) */
-  --color-tcip-border-hover: #454a3b;
-  --color-tcip-accent: #507754; /* SI_GREEN, held fixed (focus-ring color test) */
-  --color-tcip-accent-hover: #46694a; /* darker on hover: white 12px text stays AA (6.2:1) */
-  --color-tcip-warn: #e6976b; /* SI_PERSIMMON, the warm / autumn signal */
+  --color-traitform-border: #33352c; /* bark border */
+  --color-traitform-panel: #20211b; /* bark panel surface */
+  --color-traitform-hover: #282922; /* warm raised hover surface (secondary controls) */
+  --color-traitform-border-hover: #454a3b;
+  --color-traitform-accent: #507754; /* SI_GREEN, held fixed (focus-ring color test) */
+  --color-traitform-accent-hover: #46694a; /* darker on hover: white 12px text stays AA (6.2:1) */
+  --color-traitform-warn: #e6976b; /* SI_PERSIMMON, the warm / autumn signal */
   /* Phenology season scale (dormant, bud, canopy, late-summer, fruit) used by SeasonRail. */
-  --color-tcip-season-0: #5b6b6a;
-  --color-tcip-season-1: #7fa96a;
-  --color-tcip-season-2: #507754;
-  --color-tcip-season-3: #c9a24b;
-  --color-tcip-season-4: #e6976b;
+  --color-traitform-season-0: #5b6b6a;
+  --color-traitform-season-1: #7fa96a;
+  --color-traitform-season-2: #507754;
+  --color-traitform-season-3: #c9a24b;
+  --color-traitform-season-4: #e6976b;
   /* Detection tags: kept vivid and distinct (CV correctness). */
-  --color-tcip-tp: #4caf50;
-  --color-tcip-fp: #ef5350;
-  --color-tcip-fn: #ffd54a; /* gold, the "missed" (false-negative) signal, matches the review legend */
-  --color-tcip-pred: #00bfff;
-  --color-tcip-focus: #ffd700;
+  --color-traitform-tp: #4caf50;
+  --color-traitform-fp: #ef5350;
+  --color-traitform-fn: #ffd54a; /* gold, the "missed" (false-negative) signal, matches the review legend */
+  --color-traitform-pred: #00bfff;
+  --color-traitform-focus: #ffd700;
 
   --font-sans: Archivo, "Segoe UI", "Helvetica Neue", Helvetica, Arial, "DejaVu Sans", sans-serif;
   --font-mono: Consolas, Menlo, monospace;
@@ -110,14 +110,14 @@ body,
   height: 10px;
 }
 ::-webkit-scrollbar-track {
-  background: #1e1e1e; /* tcip-bg: track sits flush with the page background */
+  background: #1e1e1e; /* traitform-bg: track sits flush with the page background */
 }
 ::-webkit-scrollbar-thumb {
-  background: #33352c; /* tcip-border */
+  background: #33352c; /* traitform-border */
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #454a3b; /* tcip-border-hover */
+  background: #454a3b; /* traitform-border-hover */
 }
 
 /* FlexLayout's dark theme read through the app's tokens, so docked panes, floats and pop-outs
@@ -125,27 +125,27 @@ body,
 :root {
   --flexlayout-font-family: var(--font-sans);
   --flexlayout-font-size: 13px;
-  --flexlayout-color-background: var(--color-tcip-bg);
-  --flexlayout-color-base: var(--color-tcip-bg);
-  --flexlayout-color-text: var(--color-tcip-fg);
-  --flexlayout-color-icon: var(--color-tcip-muted);
-  --flexlayout-color-focus: var(--color-tcip-focus);
-  --flexlayout-color-splitter: var(--color-tcip-border);
-  --flexlayout-color-splitter-hover: var(--color-tcip-border-hover);
-  --flexlayout-color-tab-content: var(--color-tcip-panel);
-  --flexlayout-color-tabset-background: var(--color-tcip-panel);
-  --flexlayout-color-tab-selected: var(--color-tcip-fg);
-  --flexlayout-color-tab-unselected: var(--color-tcip-muted);
-  --flexlayout-color-border-background: var(--color-tcip-panel);
-  --flexlayout-color-border-tab-content: var(--color-tcip-panel);
-  --flexlayout-color-border-tab-selected: var(--color-tcip-fg);
-  --flexlayout-color-border-tab-selected-background: var(--color-tcip-hover);
-  --flexlayout-color-border-tab-unselected: var(--color-tcip-muted);
-  --flexlayout-color-border-divider-line: var(--color-tcip-border);
-  --flexlayout-color-float-window-header-background: var(--color-tcip-panel);
-  --flexlayout-color-popup-border: var(--color-tcip-border);
-  --flexlayout-color-popup-selected-background: var(--color-tcip-hover);
-  --flexlayout-color-popup-unselected-background: var(--color-tcip-panel);
+  --flexlayout-color-background: var(--color-traitform-bg);
+  --flexlayout-color-base: var(--color-traitform-bg);
+  --flexlayout-color-text: var(--color-traitform-fg);
+  --flexlayout-color-icon: var(--color-traitform-muted);
+  --flexlayout-color-focus: var(--color-traitform-focus);
+  --flexlayout-color-splitter: var(--color-traitform-border);
+  --flexlayout-color-splitter-hover: var(--color-traitform-border-hover);
+  --flexlayout-color-tab-content: var(--color-traitform-panel);
+  --flexlayout-color-tabset-background: var(--color-traitform-panel);
+  --flexlayout-color-tab-selected: var(--color-traitform-fg);
+  --flexlayout-color-tab-unselected: var(--color-traitform-muted);
+  --flexlayout-color-border-background: var(--color-traitform-panel);
+  --flexlayout-color-border-tab-content: var(--color-traitform-panel);
+  --flexlayout-color-border-tab-selected: var(--color-traitform-fg);
+  --flexlayout-color-border-tab-selected-background: var(--color-traitform-hover);
+  --flexlayout-color-border-tab-unselected: var(--color-traitform-muted);
+  --flexlayout-color-border-divider-line: var(--color-traitform-border);
+  --flexlayout-color-float-window-header-background: var(--color-traitform-panel);
+  --flexlayout-color-popup-border: var(--color-traitform-border);
+  --flexlayout-color-popup-selected-background: var(--color-traitform-hover);
+  --flexlayout-color-popup-unselected-background: var(--color-traitform-panel);
 }
 
 /* FlexLayout's measuring element holds placeholder text a screen reader would otherwise read. */
@@ -165,69 +165,69 @@ body,
 }
 
 /* An icon beside text is one line of that text tall, whatever the text's size. */
-@utility tcip-icon {
+@utility traitform-icon {
   width: 1lh;
   height: 1lh;
   flex-shrink: 0;
 }
 
-/* Secondary buttons hover to a neutral raised surface; only tcip-btn-primary
+/* Secondary buttons hover to a neutral raised surface; only traitform-btn-primary
    hovers SI green, so action hierarchy survives the hover state. */
-@utility tcip-btn {
-  @apply inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded border border-tcip-border bg-tcip-panel text-tcip-fg text-[13px]
-         hover:bg-tcip-hover hover:border-tcip-border-hover transition-colors disabled:opacity-40 disabled:hover:bg-tcip-panel
-         disabled:hover:border-tcip-border disabled:cursor-not-allowed
-         focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-tcip-accent/70 focus-visible:ring-offset-1 focus-visible:ring-offset-tcip-bg;
+@utility traitform-btn {
+  @apply inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded border border-traitform-border bg-traitform-panel text-traitform-fg text-[13px]
+         hover:bg-traitform-hover hover:border-traitform-border-hover transition-colors disabled:opacity-40 disabled:hover:bg-traitform-panel
+         disabled:hover:border-traitform-border disabled:cursor-not-allowed
+         focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-traitform-accent/70 focus-visible:ring-offset-1 focus-visible:ring-offset-traitform-bg;
 }
 
-@utility tcip-btn-primary {
-  @apply tcip-btn bg-tcip-accent border-tcip-accent text-white
-         hover:bg-tcip-accent-hover hover:border-tcip-accent-hover;
+@utility traitform-btn-primary {
+  @apply traitform-btn bg-traitform-accent border-traitform-accent text-white
+         hover:bg-traitform-accent-hover hover:border-traitform-accent-hover;
 }
 
-@utility tcip-btn-danger {
+@utility traitform-btn-danger {
   /* Hover signal rides the border only: a lighter fill under 12px warn text fails AA. */
-  @apply tcip-btn bg-tcip-warn/20 border-tcip-warn/40 text-tcip-warn
-         hover:bg-tcip-warn/20 hover:border-tcip-warn;
+  @apply traitform-btn bg-traitform-warn/20 border-traitform-warn/40 text-traitform-warn
+         hover:bg-traitform-warn/20 hover:border-traitform-warn;
 }
 
-@utility tcip-input {
-  @apply h-8 px-2 rounded bg-tcip-panel border border-tcip-border text-tcip-fg text-[13px]
-         placeholder:text-tcip-muted
-         focus:outline-hidden focus:border-tcip-accent
-         focus-visible:ring-2 focus-visible:ring-tcip-accent/70 focus-visible:ring-offset-1 focus-visible:ring-offset-tcip-bg;
+@utility traitform-input {
+  @apply h-8 px-2 rounded bg-traitform-panel border border-traitform-border text-traitform-fg text-[13px]
+         placeholder:text-traitform-muted
+         focus:outline-hidden focus:border-traitform-accent
+         focus-visible:ring-2 focus-visible:ring-traitform-accent/70 focus-visible:ring-offset-1 focus-visible:ring-offset-traitform-bg;
 }
 
-@utility tcip-select {
-  @apply tcip-input pr-7 appearance-none cursor-pointer bg-no-repeat;
+@utility traitform-select {
+  @apply traitform-input pr-7 appearance-none cursor-pointer bg-no-repeat;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6' fill='none'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238A8A8A' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-position: right 0.5rem center;
 }
 
-@utility tcip-panel {
-  @apply bg-tcip-panel border border-tcip-border rounded;
+@utility traitform-panel {
+  @apply bg-traitform-panel border border-traitform-border rounded;
 }
 
-@utility tcip-badge {
+@utility traitform-badge {
   @apply inline-flex items-center gap-1 px-2 py-0.5 rounded text-[12px] font-medium;
 }
 
 /* Section heading: sentence case in the foreground tone, one size on every panel. */
-@utility tcip-heading {
-  @apply text-[15px] font-semibold text-tcip-fg;
+@utility traitform-heading {
+  @apply text-[15px] font-semibold text-traitform-fg;
 }
 
 /* Form-field label. */
-@utility tcip-label {
-  @apply block text-[12px] font-medium text-tcip-muted;
+@utility traitform-label {
+  @apply block text-[12px] font-medium text-traitform-muted;
 }
 
 /* An error or refusal line: one quiet tone, no box. */
-@utility tcip-problem {
-  @apply text-tcip-problem;
+@utility traitform-problem {
+  @apply text-traitform-problem;
 }
 
 /* Table column header. */
-@utility tcip-th {
-  @apply py-1.5 pr-3 text-left text-[12px] font-medium text-tcip-muted;
+@utility traitform-th {
+  @apply py-1.5 pr-3 text-left text-[12px] font-medium text-traitform-muted;
 }

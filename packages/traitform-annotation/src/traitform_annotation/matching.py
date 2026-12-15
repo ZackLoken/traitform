@@ -1,6 +1,6 @@
 """The one matcher of detections to ground truth, and geometry helpers.
 
-The helpers work over :class:`~tcip_annotation.state.Annotation` geometries: box and polygon IoU
+The helpers work over :class:`~traitform_annotation.state.Annotation` geometries: box and polygon IoU
 as matrices and polygon containment.
 """
 
@@ -19,7 +19,7 @@ from shapely.geometry import (
 )
 from shapely.validation import make_valid
 
-from tcip_annotation.state import (
+from traitform_annotation.state import (
     Annotation,
     BBox,
     Polygon,
@@ -35,7 +35,7 @@ if TYPE_CHECKING:
     from numpy.typing import ArrayLike, NDArray
     from shapely.geometry.base import BaseGeometry
 
-    from tcip_annotation.state import Ring, Rings
+    from traitform_annotation.state import Ring, Rings
 
 REVIEW_CONF_FLOOR = 0.25
 """The confidence below which a prediction is neither matched nor drawn when a visualization
@@ -241,7 +241,7 @@ class Matching:
 def objects_of(records: list[dict], *, crowd: bool = False) -> list[int]:
     """Return the indices of the ground-truth records (``{"iscrowd", ...}``) that are one object.
 
-    That is every one but a crowd region (:func:`~tcip_annotation.state.object_rows`); with
+    That is every one but a crowd region (:func:`~traitform_annotation.state.object_rows`); with
     ``crowd``, the crowd regions instead.
     """
     return [
@@ -296,7 +296,7 @@ def match_record(a: Annotation) -> dict:
     The record holds its box as ``[x, y, w, h]`` on the stored grid, its crowd flag, and its rings
     (a box's own rectangle, for a box).
     """
-    from tcip_annotation.json_io import xywh
+    from traitform_annotation.json_io import xywh
 
     b = bbox_of(a.geometry)  # type: ignore[arg-type]
     return {
@@ -405,7 +405,7 @@ def pair_proposals(
     """Match ``annotations`` to the detection ``proposals`` by subject.
 
     The proposals matched are those that are detections
-    (:func:`~tcip_annotation.state.is_detection`) scoring at least ``conf_threshold`` (every one
+    (:func:`~traitform_annotation.state.is_detection`) scoring at least ``conf_threshold`` (every one
     for ``None``), matched through :func:`class_matchings`, indices into the two lists given.
     """
     gt = [i for i, a in enumerate(annotations) if box_derivable(a.geometry)]

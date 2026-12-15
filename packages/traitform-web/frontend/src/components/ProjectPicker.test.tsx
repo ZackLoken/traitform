@@ -518,7 +518,7 @@ describe("ProjectPicker", () => {
 
     await screen.findByText(RIDGE.record.display_name);
     expect(screen.getAllByText("open")).toHaveLength(1);
-    expect(screen.getByText("open").closest(".tcip-panel")).toHaveTextContent(
+    expect(screen.getByText("open").closest(".traitform-panel")).toHaveTextContent(
       VALLEY.record.display_name,
     );
   });
@@ -613,7 +613,7 @@ describe("ProjectPicker", () => {
   it("warns, naming the project, when the recent projects list was not updated behind a removal", async () => {
     vi.mocked(api.projects.list).mockResolvedValue(LISTING);
     vi.mocked(api.projects.remove).mockResolvedValue(PROJECT_FIXTURES.removed);
-    localStorage.setItem("tcip.recent_projects", "{}");
+    localStorage.setItem("traitform.recentProjects", "{}");
     render(<ProjectPicker />);
 
     fireEvent.click(await screen.findByText(VALLEY.record.display_name));
@@ -624,7 +624,7 @@ describe("ProjectPicker", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
 
     await waitFor(() => expect(useStore.getState().notifications).toHaveLength(2));
-    localStorage.removeItem("tcip.recent_projects");
+    localStorage.removeItem("traitform.recentProjects");
     expect(useStore.getState().notifications[0]).toMatchObject({
       kind: "notice",
       level: "warning",

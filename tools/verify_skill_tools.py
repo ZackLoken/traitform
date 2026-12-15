@@ -48,7 +48,7 @@ def prose_surfaces() -> list[Path]:
     A tool module's own docstrings and runtime return strings (`vision_tools.py`, `viz.py`) are
     not among these surfaces: a retired tool name surviving there is invisible to this checker.
     """
-    from tcip_mcp.knowledge import document_paths
+    from traitform_mcp.knowledge import document_paths
 
     surfaces = list(document_paths())
     surfaces += sorted((REPO_ROOT / "packages").glob("*/CLAUDE.md"))
@@ -84,23 +84,23 @@ def extract_tool_name(cell: str, commands: set[str]) -> str | None:
     ``None`` when that token is not a snake_case identifier (a call signature or a keyword note
     still yields the name; a path fragment like `tools/` yields nothing to check).
 
-    A `` `tcip <command>` `` console invocation is never a claimed MCP tool name, so it is
+    A `` `traitform <command>` `` console invocation is never a claimed MCP tool name, so it is
     validated against ``commands``, every command the console dispatcher runs
-    (``tcip_web.cli.command_names``), instead of the tool registry: a real command yields
+    (``traitform_web.cli.command_names``), instead of the tool registry: a real command yields
     ``None`` (nothing left to check), and one the dispatcher does not run is returned in full
-    (``"tcip <command>"``).
+    (``"traitform <command>"``).
     """
     m = _BACKTICK_SPAN.search(cell)
     if not m:
         return None
     token = m.group(1)
-    if token.startswith("tcip "):
+    if token.startswith("traitform "):
         command = (
-            token[len("tcip ") :].split(None, 1)[0]
-            if token[len("tcip ") :].strip()
+            token[len("traitform ") :].split(None, 1)[0]
+            if token[len("traitform ") :].strip()
             else ""
         )
-        return None if command in commands else f"tcip {command}"
+        return None if command in commands else f"traitform {command}"
     for sep in ("(", " "):
         idx = token.find(sep)
         if idx != -1:
@@ -116,7 +116,7 @@ def fabricated_tool_names(
     ``listing`` is a server's tool listing; a console command is checked against the commands
     the dispatcher runs over it.
     """
-    from tcip_web.cli import command_names
+    from traitform_web.cli import command_names
 
     registered = {t.name for t in listing}
     commands = set(command_names(listing))
@@ -152,7 +152,7 @@ def main() -> int:
 
     Both checks read the one listing this invocation takes.
     """
-    from tcip_web.cli import tool_listing
+    from traitform_web.cli import tool_listing
 
     listing = tool_listing()
     fabricated = fabricated_tool_names(listing)

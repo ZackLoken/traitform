@@ -52,7 +52,7 @@ export function TopBar({ notifications }: { notifications: ReactNode }) {
   }
 
   return (
-    <div className="h-topbar grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] gap-2 items-center px-3 border-b border-tcip-border bg-tcip-panel shrink-0">
+    <div className="h-topbar grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] gap-2 items-center px-3 border-b border-traitform-border bg-traitform-panel shrink-0">
       <img
         src="/assets/WHITE_SI_logo_SIDESTACKED.png"
         alt="Savanna Institute"
@@ -83,8 +83,8 @@ export function TopBar({ notifications }: { notifications: ReactNode }) {
               onKeyDown={(e) => onTabKeyDown(e, index)}
               className={`px-3 h-7 rounded text-[13px] font-medium transition-colors ${
                 activeTab === id
-                  ? "bg-tcip-accent text-white"
-                  : "bg-transparent text-tcip-muted hover:text-tcip-fg hover:bg-tcip-hover"
+                  ? "bg-traitform-accent text-white"
+                  : "bg-transparent text-traitform-muted hover:text-traitform-fg hover:bg-traitform-hover"
               }`}
             >
               {TAB_LABELS[id]}
@@ -111,16 +111,16 @@ export function TopBar({ notifications }: { notifications: ReactNode }) {
             }
             className={`flex items-center gap-1.5 px-2.5 h-7 rounded text-[13px] font-medium transition-colors ${
               terminalOpen
-                ? "bg-tcip-accent text-white"
-                : "bg-transparent text-tcip-muted hover:text-tcip-fg hover:bg-tcip-hover"
+                ? "bg-traitform-accent text-white"
+                : "bg-transparent text-traitform-muted hover:text-traitform-fg hover:bg-traitform-hover"
             }`}
           >
-            <Terminal aria-hidden="true" className="tcip-icon" />
+            <Terminal aria-hidden="true" className="traitform-icon" />
             {handingOff && (
               <span
                 aria-hidden="true"
                 data-testid="handoff-mark"
-                className="h-1.5 w-1.5 rounded-full bg-tcip-warn animate-pulse"
+                className="h-1.5 w-1.5 rounded-full bg-traitform-warn animate-pulse"
               />
             )}
           </button>

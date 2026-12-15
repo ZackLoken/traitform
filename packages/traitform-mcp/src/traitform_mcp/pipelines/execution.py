@@ -18,12 +18,12 @@ from pydantic.dataclasses import dataclass as pydantic_dataclass
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from tcip_mcp.model_registry import VerifiedCheckpoint
-    from tcip_mcp.pipelines.data.selection import ClassScope
-    from tcip_mcp.pipelines.derivations import Region
-    from tcip_mcp.pipelines.inference.generic_predictor import GenericPredictor
-    from tcip_mcp.pipelines.inference.passes import DetectionPass, HeadPass
-    from tcip_mcp.pipelines.slicing import TileGeometry
+    from traitform_mcp.model_registry import VerifiedCheckpoint
+    from traitform_mcp.pipelines.data.selection import ClassScope
+    from traitform_mcp.pipelines.derivations import Region
+    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
+    from traitform_mcp.pipelines.inference.passes import DetectionPass, HeadPass
+    from traitform_mcp.pipelines.slicing import TileGeometry
 
 logger = logging.getLogger(__name__)
 
@@ -78,7 +78,7 @@ def cross_tile_merge_of(name: str) -> CrossTileMerge:
     The merges are :data:`CROSS_TILE_MERGES`; a name it does not hold refuses (``ValueError``)
     naming the ones it does.
     """
-    from tcip_mcp.pipelines.model_build import resolve_named
+    from traitform_mcp.pipelines.model_build import resolve_named
 
     return resolve_named(name, CROSS_TILE_MERGES, kind="cross-tile merge")
 
@@ -116,7 +116,7 @@ class Execution:
     The tiled fields are ``None`` for an untiled pass. A record stating a tile edge without an
     overlap, a conf without a density, or either reverse, refuses (``ValueError``) at
     construction. ``sources`` names, per field whose value can come from more than one place,
-    where it came from, in :class:`~tcip_mcp.pipelines.slicing.TileGeometry`'s words
+    where it came from, in :class:`~traitform_mcp.pipelines.slicing.TileGeometry`'s words
     (``explicit`` for a value the caller stated, ``derived`` for the checkpoint's own recorded
     one, ``native_ratio``), or the derivation or fit that produced it, by name; ``postprocess`` is
     only ever stated. ``rationale`` is why the caller stated what it did, ``None`` when it stated
@@ -334,14 +334,14 @@ def prepare(
     record, and a value ``stated`` states differently refuses (:class:`ExecutionRefusedError`)
     naming each. Otherwise the pass is tiled as stated, else as the checkpoint trained; its tile
     edge and overlap are the stated ones, else the checkpoint's own recorded geometry
-    (:func:`~tcip_mcp.pipelines.slicing.resolve_tile_geometry`), else left unresolved, a stated
+    (:func:`~traitform_mcp.pipelines.slicing.resolve_tile_geometry`), else left unresolved, a stated
     edge the checkpoint's geometry contradicts refusing.
     """
     import sahi
 
-    from tcip_mcp.pipelines.image_utils import list_logical_images
-    from tcip_mcp.pipelines.inference.generic_predictor import GenericPredictor
-    from tcip_mcp.pipelines.slicing import (
+    from traitform_mcp.pipelines.image_utils import list_logical_images
+    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
+    from traitform_mcp.pipelines.slicing import (
         TileEdgeContradictionError,
         resolve_tile_geometry,
     )
@@ -416,14 +416,14 @@ def execution_record(
     """
     import sahi
 
-    from tcip_mcp.pipelines.derivations import (
+    from traitform_mcp.pipelines.derivations import (
         OBJECT_DENSITY_DERIVATION,
         TILE_EDGE_DERIVATION,
         TILE_OVERLAP_DERIVATION,
         derive_object_density,
         derive_tile_geometry,
     )
-    from tcip_mcp.pipelines.model_contract import DETECTOR_TASKS
+    from traitform_mcp.pipelines.model_contract import DETECTOR_TASKS
 
     values: dict[str, Any] = {}
     sources: dict[str, str] = {}
@@ -598,7 +598,7 @@ def cross_tile_threshold(
     an unstated threshold for a merge comparing by anything else, for no ``regions``, and for
     regions no two of whose objects in one region overlap, ``basis`` naming what they are.
     """
-    from tcip_mcp.pipelines.derivations import (
+    from traitform_mcp.pipelines.derivations import (
         CROSS_TILE_NMS_DERIVATION,
         derive_cross_tile_nms,
     )

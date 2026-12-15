@@ -17,7 +17,7 @@ that is what the module returns. Extract features first, then wrap.
 Constructing the backbone, ``out_indices`` included, is the caller's choice::
 
     import timm
-    from tcip_mcp.pipelines.components.backbones import BackboneWrapper
+    from traitform_mcp.pipelines.components.backbones import BackboneWrapper
 
     m = timm.create_model(
         pretrained_weights.name,  # e.g. "resnet50.a1_in1k"

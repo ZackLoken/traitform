@@ -65,12 +65,12 @@ export function ModalDialog({
             if (opener instanceof HTMLElement) opener.focus();
           }}
           onInteractOutside={closeOnOutsideClick ? undefined : (e) => e.preventDefault()}
-          className={`tcip-panel rounded-lg p-5 max-w-[90vw] max-h-[85vh] overflow-auto fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 ${className}`}
+          className={`traitform-panel rounded-lg p-5 max-w-[90vw] max-h-[85vh] overflow-auto fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 ${className}`}
         >
           <div className="flex items-center justify-between mb-3">
-            <Dialog.Title className="tcip-heading">{title}</Dialog.Title>
+            <Dialog.Title className="traitform-heading">{title}</Dialog.Title>
             {headerClose && (
-              <Dialog.Close className="tcip-btn text-[13px]">{headerClose}</Dialog.Close>
+              <Dialog.Close className="traitform-btn text-[13px]">{headerClose}</Dialog.Close>
             )}
           </div>
           {children}

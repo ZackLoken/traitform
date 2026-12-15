@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_mcp.web_client import (
+from traitform_mcp.web_client import (
     free_port,
     record_backend_port,
     resolve_web_port,
@@ -67,15 +67,15 @@ def test_the_workspace_and_port_point_under_the_given_root(
 ) -> None:
     """The built environment sets the workspace under the root, the requested port, unbuffered.
 
-    ``TCIP_WORKSPACE`` is ``<root>/workspace``, ``TCIP_WEB_PORT`` is ``"8799"`` and
+    ``TRAITFORM_WORKSPACE`` is ``<root>/workspace``, ``TRAITFORM_WEB_PORT`` is ``"8799"`` and
     ``PYTHONUNBUFFERED`` is ``"1"``.
     """
-    monkeypatch.delenv("TCIP_WORKSPACE", raising=False)
+    monkeypatch.delenv("TRAITFORM_WORKSPACE", raising=False)
     root = tmp_path / "harness"
     env = serve_capture_app.build_environ(root, 8799)
 
-    assert env["TCIP_WORKSPACE"] == str(root / "workspace")
-    assert env["TCIP_WEB_PORT"] == "8799"
+    assert env["TRAITFORM_WORKSPACE"] == str(root / "workspace")
+    assert env["TRAITFORM_WEB_PORT"] == "8799"
     assert env["PYTHONUNBUFFERED"] == "1"
 
 
@@ -83,7 +83,7 @@ def test_pythonpath_carries_the_repository_root(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The built ``PYTHONPATH`` leads with the repository root and keeps its existing entries."""
-    monkeypatch.delenv("TCIP_WORKSPACE", raising=False)
+    monkeypatch.delenv("TRAITFORM_WORKSPACE", raising=False)
     monkeypatch.setenv("PYTHONPATH", str(tmp_path / "existing"))
     root = tmp_path / "harness"
 
@@ -109,22 +109,22 @@ def test_a_root_under_the_callers_own_active_workspace_is_refused(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     active_workspace = tmp_path / "S" / "real-project"
-    monkeypatch.setenv("TCIP_WORKSPACE", str(active_workspace))
+    monkeypatch.setenv("TRAITFORM_WORKSPACE", str(active_workspace))
     root = active_workspace / "harness"
 
-    with pytest.raises(SystemExit, match="own TCIP_WORKSPACE"):
+    with pytest.raises(SystemExit, match="own TRAITFORM_WORKSPACE"):
         serve_capture_app.build_environ(root, 8799)
 
 
 def test_a_root_outside_both_is_admitted(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("TCIP_WORKSPACE", str(tmp_path / "elsewhere"))
+    monkeypatch.setenv("TRAITFORM_WORKSPACE", str(tmp_path / "elsewhere"))
     root = tmp_path / "harness"
 
     env = serve_capture_app.build_environ(root, 8799)
 
-    assert env["TCIP_WORKSPACE"] == str(root / "workspace")
+    assert env["TRAITFORM_WORKSPACE"] == str(root / "workspace")
 
 
 def test_a_root_containing_the_callers_own_active_workspace_is_refused(
@@ -132,49 +132,49 @@ def test_a_root_containing_the_callers_own_active_workspace_is_refused(
 ) -> None:
     """A root containing the process's own active workspace is refused.
 
-    A root holding the process's own TCIP_WORKSPACE as a subdirectory is refused naming that
+    A root holding the process's own TRAITFORM_WORKSPACE as a subdirectory is refused naming that
     workspace variable.
     """
     root = tmp_path / "harness"
     active_workspace = root / "nested" / "real-project"
-    monkeypatch.setenv("TCIP_WORKSPACE", str(active_workspace))
+    monkeypatch.setenv("TRAITFORM_WORKSPACE", str(active_workspace))
 
-    with pytest.raises(SystemExit, match="own TCIP_WORKSPACE"):
+    with pytest.raises(SystemExit, match="own TRAITFORM_WORKSPACE"):
         serve_capture_app.build_environ(root, 8799)
 
 
-def test_a_root_that_already_carries_its_own_tcip_state_is_refused(
+def test_a_root_that_already_carries_its_own_traitform_state_is_refused(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.delenv("TCIP_WORKSPACE", raising=False)
+    monkeypatch.delenv("TRAITFORM_WORKSPACE", raising=False)
     root = tmp_path / "harness"
-    (root / ".tcip").mkdir(parents=True)
+    (root / ".traitform").mkdir(parents=True)
 
     with pytest.raises(SystemExit, match="already looks like a workspace"):
         serve_capture_app.build_environ(root, 8799)
 
 
-def test_a_root_whose_child_already_carries_tcip_state_is_refused(
+def test_a_root_whose_child_already_carries_traitform_state_is_refused(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.delenv("TCIP_WORKSPACE", raising=False)
+    monkeypatch.delenv("TRAITFORM_WORKSPACE", raising=False)
     root = tmp_path / "harness"
-    (root / "existing_project" / ".tcip").mkdir(parents=True)
+    (root / "existing_project" / ".traitform").mkdir(parents=True)
 
     with pytest.raises(SystemExit, match="already looks like a workspace"):
         serve_capture_app.build_environ(root, 8799)
 
 
-def test_a_fresh_root_with_no_tcip_workspace_bound_is_admitted(
+def test_a_fresh_root_with_no_traitform_workspace_bound_is_admitted(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A fresh root with no workspace bound and no ``.tcip`` under it is admitted."""
-    monkeypatch.delenv("TCIP_WORKSPACE", raising=False)
+    """A fresh root with no workspace bound and no ``.traitform`` under it is admitted."""
+    monkeypatch.delenv("TRAITFORM_WORKSPACE", raising=False)
     root = tmp_path / "harness"
 
     env = serve_capture_app.build_environ(root, 8799)
 
-    assert env["TCIP_WORKSPACE"] == str(root / "workspace")
+    assert env["TRAITFORM_WORKSPACE"] == str(root / "workspace")
 
 
 def test_stop_refuses_outright_on_a_non_windows_host(
@@ -204,19 +204,19 @@ def test_stop_is_not_refused_for_platform_on_windows(
 def test_the_callers_image_roots_do_not_reach_the_scratch_server(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """``TCIP_IMAGE_ROOTS`` in the caller's environment is absent from the server's."""
-    monkeypatch.delenv("TCIP_WORKSPACE", raising=False)
-    monkeypatch.setenv("TCIP_IMAGE_ROOTS", str(tmp_path))
+    """``TRAITFORM_IMAGE_ROOTS`` in the caller's environment is absent from the server's."""
+    monkeypatch.delenv("TRAITFORM_WORKSPACE", raising=False)
+    monkeypatch.setenv("TRAITFORM_IMAGE_ROOTS", str(tmp_path))
 
     env = serve_capture_app.build_environ(tmp_path / "harness", 8799)
 
-    assert "TCIP_IMAGE_ROOTS" not in env
+    assert "TRAITFORM_IMAGE_ROOTS" not in env
 
 
 def test_a_workspace_linked_outside_the_root_is_refused(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.delenv("TCIP_WORKSPACE", raising=False)
+    monkeypatch.delenv("TRAITFORM_WORKSPACE", raising=False)
     root = tmp_path / "harness"
     root.mkdir()
     (tmp_path / "elsewhere").mkdir()
@@ -249,15 +249,15 @@ def test_a_root_whose_workspace_holds_the_backends_own_port_record_is_admitted(
 
     The record is written through the backend's own writer, ``record_backend_port``.
     """
-    monkeypatch.delenv("TCIP_WORKSPACE", raising=False)
+    monkeypatch.delenv("TRAITFORM_WORKSPACE", raising=False)
     root = tmp_path / "harness"
     (root / "workspace").mkdir(parents=True)
     record_backend_port(root / "workspace", 8799)
-    assert (root / "workspace" / ".tcip").is_dir()
+    assert (root / "workspace" / ".traitform").is_dir()
 
     env = serve_capture_app.build_environ(root, 8799)
 
-    assert env["TCIP_WORKSPACE"] == str(root / "workspace")
+    assert env["TRAITFORM_WORKSPACE"] == str(root / "workspace")
 
 
 def test_start_refuses_a_host_it_cannot_stop_on_before_starting_anything(
@@ -428,7 +428,7 @@ def test_a_second_start_and_stop_over_a_used_root_succeed(
     harness: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """With no workspace bound to the caller, a used root holding a project starts again."""
-    monkeypatch.delenv("TCIP_WORKSPACE", raising=False)
+    monkeypatch.delenv("TRAITFORM_WORKSPACE", raising=False)
     (harness / "workspace" / "orchard").mkdir(parents=True)
     new_project(harness / "workspace" / "orchard")
     for _ in range(2):

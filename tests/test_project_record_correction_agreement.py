@@ -1,6 +1,6 @@
 """The console door and the web door record one correction of a project's invariances alike.
 
-``tcip write-project-record invariances`` and ``POST /api/projects/invariances`` each correct a
+``traitform write-project-record invariances`` and ``POST /api/projects/invariances`` each correct a
 project made through ``initialize_project`` with the same block by the same person; the blocks
 they persist and the audit lines they leave are compared with each other, the two differences
 being each line's time and the minted record id it carries.
@@ -10,10 +10,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from tcip_mcp.cli import hyphenated
-from tcip_mcp.project_record import CaptureInvariances
+from traitform_mcp.cli import hyphenated
+from traitform_mcp.project_record import CaptureInvariances
 from tests._audit_fixtures import audit_rows
-from tests._cli_fixtures import run_tcip
+from tests._cli_fixtures import run_traitform
 from tests._web_fixtures import INVARIANCES, named_project
 
 if TYPE_CHECKING:
@@ -56,8 +56,8 @@ def test_the_console_and_web_doors_record_one_correction_alike(
     ``project_record_corrected`` line that matches the other's after its time is dropped and its
     record id, checked to be its own project's, is set aside.
     """
-    from tcip_mcp.project_record import read_record
-    from tcip_web.routes.projects import InvariancesRequest
+    from traitform_mcp.project_record import read_record
+    from traitform_web.routes.projects import InvariancesRequest
 
     console = named_project(tmp_path.parent / "console_block", "Console block")
     web = named_project(tmp_path.parent / "web_block", "Web block")
@@ -66,7 +66,7 @@ def test_the_console_and_web_doors_record_one_correction_alike(
     )
 
     form = ["invariances", str(console.root), *_flags(corrected)]
-    ran = run_tcip("write-project-record", [*form, "--user", "tester"])
+    ran = run_traitform("write-project-record", [*form, "--user", "tester"])
     resp = client.post(
         "/api/projects/invariances",
         json=InvariancesRequest(

@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
     from fastapi.testclient import TestClient
 
-    from tcip_web.state import OpenProject
+    from traitform_web.state import OpenProject
 
 DISPLAY_NAME = "Valley block"
 
@@ -63,7 +63,7 @@ def test_a_route_waiting_on_the_workspace_lock_leaves_the_event_loop_free(
     lock; it answers within five seconds of the route reaching the lock, and the route itself
     answers 200 once the lock is released.
     """
-    from tcip_web.routes import projects
+    from traitform_web.routes import projects
     from tests._web_fixtures import ObservedTurn, named_project
 
     project = named_project(tmp_path.parent / "valley_block", DISPLAY_NAME)

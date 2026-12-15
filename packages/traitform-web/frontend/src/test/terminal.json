@@ -17,7 +17,7 @@
       "prepared": [],
       "resumed": {
         "kind": "not_resumed",
-        "why": "The TCIP_TERMINAL_CMD override resumes no conversation, so this launch starts a new conversation."
+        "why": "The TRAITFORM_TERMINAL_CMD override resumes no conversation, so this launch starts a new conversation."
       }
     },
     "resume_fault": false
@@ -33,7 +33,7 @@
       "prepared": [],
       "resumed": {
         "kind": "not_resumed",
-        "why": "The TCIP_TERMINAL_CMD override resumes no conversation, so this launch starts a new conversation."
+        "why": "The TRAITFORM_TERMINAL_CMD override resumes no conversation, so this launch starts a new conversation."
       }
     },
     "resume_fault": false

@@ -21,13 +21,13 @@ def answered_admission() -> Iterator[None]:
     """Answer each failure of a checkpoint's admission inside the block with its sentence.
 
     No regular file at the checkpoint's location
-    (:class:`~tcip_mcp.model_registry.CheckpointNotFoundError`) answers 404, a refusal
+    (:class:`~traitform_mcp.model_registry.CheckpointNotFoundError`) answers 404, a refusal
     (``ValueError``) 400, any other store error 409 (:func:`registry_unreadable`), and an
     operating-system error 409 as "could not read:" followed by the error's own text. A busy store,
     a lost store and a version conflict propagate to the app's own handlers.
     """
-    from tcip_mcp.model_registry import CheckpointNotFoundError
-    from tcip_store import (
+    from traitform_mcp.model_registry import CheckpointNotFoundError
+    from traitform_store import (
         StoreBusyError,
         StoreError,
         StoreLostError,

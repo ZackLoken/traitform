@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from tcip_mcp import traits
-from tcip_mcp.server import tool
+from traitform_mcp import traits
+from traitform_mcp.server import tool
 
 
 @tool()

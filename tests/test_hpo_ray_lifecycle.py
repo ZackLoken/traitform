@@ -67,7 +67,7 @@ def _install_fake_ray(
     """
     import psutil
 
-    from tcip_mcp.pipelines.training.hpo import _SCHEDULERS
+    from traitform_mcp.pipelines.training.hpo import _SCHEDULERS
     from tests._training_values import tune_arguments
 
     def fake_psutil_process(pid: int) -> NoReturn:
@@ -178,13 +178,13 @@ def _install_fake_ray(
 
 
 def _run_one_search(project: Path) -> None:
-    from tcip_mcp.pipelines.training.hpo import tune_search
+    from traitform_mcp.pipelines.training.hpo import tune_search
     from tests._training_values import sweep_space, tune_arguments
 
     tune_search(
         objective_fn=lambda config, report: None,
         param_space=sweep_space(),
-        sweep_dir=project / ".tcip" / "experiments" / "sweep",
+        sweep_dir=project / ".traitform" / "experiments" / "sweep",
         **tune_arguments(resources_per_trial={"cpu": 1.0, "gpu": 0.0}),
     )
 
@@ -194,7 +194,7 @@ def _isolated_lifecycle_state(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Reset the cluster lifecycle state to idle and unowned."""
-    import tcip_mcp.pipelines.training.hpo as hpo
+    import traitform_mcp.pipelines.training.hpo as hpo
 
     monkeypatch.setattr(hpo, "_active_searches", 0)
     monkeypatch.setattr(hpo, "_ray_started", False)
@@ -256,8 +256,8 @@ def test_ray_init_propagates_this_process_s_import_search_path_to_trial_workers(
     Each ``sys.path`` entry that is not a layout root appears in that environment's
     ``PYTHONPATH``, and no layout root does.
     """
-    from tcip_mcp.pipelines.model_build import _LAYOUT_ROOTS
-    from tcip_store import canonical_path
+    from traitform_mcp.pipelines.model_build import _LAYOUT_ROOTS
+    from traitform_store import canonical_path
 
     entered = [threading.Event()]
     release = [threading.Event()]
@@ -300,7 +300,7 @@ def test_a_concurrent_sweep_warns_when_the_running_cluster_s_import_path_has_gon
     monkeypatch.syspath_prepend(str(tmp_path / "bespoke_source"))
 
     with caplog.at_level(
-        logging.WARNING, logger="tcip_mcp.pipelines.training.hpo"
+        logging.WARNING, logger="traitform_mcp.pipelines.training.hpo"
     ):
         second = threading.Thread(target=_run_one_search, args=(tmp_path,))
         second.start()
@@ -338,7 +338,7 @@ def test_a_concurrent_sweep_does_not_warn_when_the_import_path_is_unchanged(
     assert entered[0].wait(timeout=30)
 
     with caplog.at_level(
-        logging.WARNING, logger="tcip_mcp.pipelines.training.hpo"
+        logging.WARNING, logger="traitform_mcp.pipelines.training.hpo"
     ):
         second = threading.Thread(target=_run_one_search, args=(tmp_path,))
         second.start()
@@ -380,7 +380,7 @@ def test_a_console_free_exit_kills_ray_daemons_before_shutdown_signals_them(
     nothing, each daemon records one kill and no terminate call, and ``ray.shutdown()`` still
     runs.
     """
-    import tcip_mcp.pipelines.training.hpo as hpo
+    import traitform_mcp.pipelines.training.hpo as hpo
 
     entered = [threading.Event()]
     release = [threading.Event()]
@@ -417,7 +417,7 @@ def test_a_process_with_a_console_lets_ray_shutdown_signal_its_daemons_directly(
     Asserts nothing is killed ahead of ``ray.shutdown()``, which signals each daemon through the
     terminate path, and that ``ray.shutdown()`` still ran.
     """
-    import tcip_mcp.pipelines.training.hpo as hpo
+    import traitform_mcp.pipelines.training.hpo as hpo
 
     entered = [threading.Event()]
     release = [threading.Event()]
@@ -447,7 +447,7 @@ def test_a_cluster_this_process_starts_is_sized_to_the_sweep_s_own_request(
     Three concurrent half-CPU trials ask Ray for two whole CPUs, and the sample one-CPU,
     one-at-a-time sweep asks for one.
     """
-    from tcip_mcp.pipelines.training.hpo import tune_search
+    from traitform_mcp.pipelines.training.hpo import tune_search
     from tests._training_values import sweep_space, tune_arguments
 
     entered = [threading.Event(), threading.Event()]
@@ -459,7 +459,7 @@ def test_a_cluster_this_process_starts_is_sized_to_the_sweep_s_own_request(
     tune_search(
         objective_fn=lambda config, report: None,
         param_space=sweep_space(),
-        sweep_dir=tmp_path / ".tcip" / "experiments" / "sweep",
+        sweep_dir=tmp_path / ".traitform" / "experiments" / "sweep",
         **tune_arguments(
             max_concurrent=3, resources_per_trial={"cpu": 0.5, "gpu": 0.0}
         ),

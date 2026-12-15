@@ -10,16 +10,16 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel
 
-from tcip_mcp.pipelines.active_learning import ScorerSpec, scorer_catalog
-from tcip_mcp.registry_paths import located
-from tcip_mcp.server import tool
+from traitform_mcp.pipelines.active_learning import ScorerSpec, scorer_catalog
+from traitform_mcp.registry_paths import located
+from traitform_mcp.server import tool
 
 tool()(scorer_catalog)
 
 if TYPE_CHECKING:
-    from tcip_mcp.model_registry import VerifiedCheckpoint
-    from tcip_mcp.pipelines.data.band_groups import BandGroupRef
-    from tcip_mcp.pipelines.execution import Preparation, Stated
+    from traitform_mcp.model_registry import VerifiedCheckpoint
+    from traitform_mcp.pipelines.data.band_groups import BandGroupRef
+    from traitform_mcp.pipelines.execution import Preparation, Stated
 
 
 class QueueEntry(BaseModel):
@@ -60,7 +60,7 @@ def _load_or_refuse(
     that load raises: no file at the location, a checkpoint ``project``'s registry names no entry
     for, a project record that will not read, or a checkpoint the operating system refuses.
     """
-    from tcip_mcp.model_registry import (
+    from traitform_mcp.model_registry import (
         CheckpointNotFoundError,
         load_registered_checkpoint,
     )
@@ -79,15 +79,15 @@ def _reference_stems(
     The stems are the reference-side members (``selection.REFERENCE_SIDES``) the producing run of
     ``checkpoint`` in ``project`` froze in its partition (``experiments.run_resolution``) whose own
     image sits in ``images_dir``, the two directories compared through
-    ``tcip_store.canonical_path``, or ``None`` for a foreign checkpoint (its entry's ``origin``)
+    ``traitform_store.canonical_path``, or ``None`` for a foreign checkpoint (its entry's ``origin``)
     and for a run that bound no selection.
     """
     if checkpoint.entry.origin == "foreign":
         return None
-    from tcip_mcp.experiments import run_resolution
-    from tcip_mcp.pipelines.data.selection import REFERENCE_SIDES
-    from tcip_mcp.pipelines.image_utils import stem_of
-    from tcip_store import canonical_path
+    from traitform_mcp.experiments import run_resolution
+    from traitform_mcp.pipelines.data.selection import REFERENCE_SIDES
+    from traitform_mcp.pipelines.image_utils import stem_of
+    from traitform_store import canonical_path
 
     partition = run_resolution(
         checkpoint.entry.name, project=project
@@ -113,7 +113,7 @@ def _prepare_queue_sources(
 
     The steps, in order: images directory, logical image enumeration, then, with a ``subject``
     named, separating each image whose label document marks it finished
-    (:meth:`~tcip_annotation.json_io.LabelDocument.finished`) from the candidates.
+    (:meth:`~traitform_annotation.json_io.LabelDocument.finished`) from the candidates.
 
     Returns ``(candidates, finished)``, ``finished`` empty with no ``subject`` named, or the
     ready ``{"error": ...}`` dict of a step that refused. With a ``subject`` named, an image
@@ -123,7 +123,7 @@ def _prepare_queue_sources(
     images_path = Path(images_dir)
     if not images_path.is_dir():
         return {"error": f"Images dir not found: {images_dir}"}
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_mcp.pipelines.image_utils import (
         list_logical_images,
         source_path_of,
     )
@@ -137,11 +137,11 @@ def _prepare_queue_sources(
     if subject is None:
         return sources, []
 
-    from tcip_annotation.json_io import (
+    from traitform_annotation.json_io import (
         UnreadableLabelDocumentError,
         read_document_versioned,
     )
-    from tcip_mcp.dataset_layout import label_key_of
+    from traitform_mcp.dataset_layout import label_key_of
 
     try:
         finished = [
@@ -161,11 +161,11 @@ def _untiled(
 ) -> Preparation | dict[str, str]:
     """Ready ``checkpoint`` untiled under ``stated``.
 
-    Returns the preparation (:func:`~tcip_mcp.pipelines.execution.prepare`), or the
+    Returns the preparation (:func:`~traitform_mcp.pipelines.execution.prepare`), or the
     ``{"error": ...}`` refusal when torch is not installed.
     """
     try:
-        from tcip_mcp.pipelines.execution import prepare
+        from traitform_mcp.pipelines.execution import prepare
 
         return prepare(checkpoint, stated.model_copy(update={"tile": False}))
     except (ImportError, OSError) as e:
@@ -232,7 +232,7 @@ def ranked_review_queue(
     """Rank the unfinished images under ``images_dir`` by the scorer ``scorer`` builds.
 
     The images under the established location ``images_dir`` are ranked by the scorer
-    (:func:`~tcip_mcp.pipelines.active_learning.scorer.resolve_scorer`) under the
+    (:func:`~traitform_mcp.pipelines.active_learning.scorer.resolve_scorer`) under the
     registered checkpoint at the established location ``checkpoint_path``, answered as the
     :class:`ReviewQueue`, or the refusal ``{"error": ...}``, a scorer's own refusal among them;
     ``subject``'s finished images are skipped and handed to the scorer as the labeled images.
@@ -260,12 +260,12 @@ def ranked_review_queue(
             queue=[],
         )
 
-    from tcip_mcp.pipelines.execution import Stated
+    from traitform_mcp.pipelines.execution import Stated
 
     prep = _untiled(checkpoint, Stated())
     if isinstance(prep, dict):
         return prep
-    from tcip_mcp.pipelines.active_learning.scorer import resolve_scorer
+    from traitform_mcp.pipelines.active_learning.scorer import resolve_scorer
 
     try:
         # A scorer answers the candidates it was handed, whatever their type.
@@ -275,7 +275,7 @@ def ranked_review_queue(
     except (ValueError, TypeError) as e:
         return {"error": str(e)}
 
-    from tcip_mcp.pipelines.image_utils import logical_image_name, stem_of
+    from traitform_mcp.pipelines.image_utils import logical_image_name, stem_of
 
     reference_stems = _reference_stems(checkpoint, images_dir, project)
     return ReviewQueue(
@@ -339,7 +339,7 @@ def triage_predictions(
     sources, finished = queued
     reviewed_skipped = len(finished)
 
-    from tcip_mcp.pipelines.active_learning.selector import (
+    from traitform_mcp.pipelines.active_learning.selector import (
         review_queue,
         unscoreable,
     )
@@ -354,8 +354,8 @@ def triage_predictions(
             "review_images": [],
             "unscoreable_images": [],
         }
-    from tcip_mcp.pipelines.execution import ExecutionRefusedError, Stated
-    from tcip_mcp.pipelines.model_contract import DETECTOR_TASKS
+    from traitform_mcp.pipelines.execution import ExecutionRefusedError, Stated
+    from traitform_mcp.pipelines.model_contract import DETECTOR_TASKS
 
     prep = _untiled(
         checkpoint,

@@ -5,7 +5,7 @@ the image, staged there by an engine the person prompts from the canvas or by th
 
 Reads the canonical per-image label document (every subject's annotations by name and their
 completion marks) by the key of the image the request names; its one save is
-:func:`~tcip_mcp.dataset_layout.save_label_document`.
+:func:`~traitform_mcp.dataset_layout.save_label_document`.
 """
 
 from __future__ import annotations
@@ -20,8 +20,8 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, computed_field
 from pydantic.dataclasses import dataclass as pydantic_dataclass
 
-from tcip_annotation.flags import Flag, PointTarget, covers
-from tcip_annotation.json_io import (
+from traitform_annotation.flags import Flag, PointTarget, covers
+from traitform_annotation.json_io import (
     Authorship,
     ClientAnnotation,
     LabelDocument,
@@ -30,30 +30,30 @@ from tcip_annotation.json_io import (
     authorship_of,
     read_document_versioned,
 )
-from tcip_annotation.verdicts import VerdictAction
-from tcip_mcp.dataset_layout import Gestures, list_subjects
-from tcip_mcp.delivery import OperatingPoint
-from tcip_mcp.pipelines.active_learning import (
+from traitform_annotation.verdicts import VerdictAction
+from traitform_mcp.dataset_layout import Gestures, list_subjects
+from traitform_mcp.delivery import OperatingPoint
+from traitform_mcp.pipelines.active_learning import (
     ScorerCatalog,
     ScorerSpec,
     scorer_catalog,
 )
-from tcip_mcp.pipelines.image_utils import logical_image_name
-from tcip_mcp.tools.feedback_tools import ReviewQueue
-from tcip_mcp.tools.proposal_tools import (
+from traitform_mcp.pipelines.image_utils import logical_image_name
+from traitform_mcp.tools.feedback_tools import ReviewQueue
+from traitform_mcp.tools.proposal_tools import (
     Assignment,
     Staged,
     StagedAssignments,
     propose_annotations,
     stage_assignments,
 )
-from tcip_store import Key, Version, VersionConflictError
-from tcip_web import jobstore
-from tcip_web.paths import allowed_file, allowed_image, allowed_path
-from tcip_web.state import selected, store
+from traitform_store import Key, Version, VersionConflictError
+from traitform_web import jobstore
+from traitform_web.paths import allowed_file, allowed_image, allowed_path
+from traitform_web.state import selected, store
 
 if TYPE_CHECKING:
-    from tcip_annotation.state import Annotation
+    from traitform_annotation.state import Annotation
 
 router = APIRouter(prefix="/api/annotate", tags=["annotate"])
 logger = logging.getLogger(__name__)
@@ -82,7 +82,7 @@ class SavePayload(BaseModel):
     """One save by the person ``user`` names: the image's annotations and the gestures beside them.
 
     The gestures are what the save decides beyond the annotations
-    (:class:`~tcip_mcp.dataset_layout.Gestures`).
+    (:class:`~traitform_mcp.dataset_layout.Gestures`).
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -108,7 +108,7 @@ class ServedAnnotation(ClientAnnotation):
     @computed_field  # type: ignore[prop-decorator]
     @property
     def authorship(self) -> Authorship:
-        """Who stands behind it (:func:`~tcip_annotation.json_io.authorship_of`)."""
+        """Who stands behind it (:func:`~traitform_annotation.json_io.authorship_of`)."""
         return authorship_of(self.created_by, self.accepted_by)
 
 
@@ -116,7 +116,7 @@ class ServedProposal(ServedAnnotation):
     """A bucket's proposal for an image, with what it pairs with and the last decision on it.
 
     ``paired`` is the index of the annotation of the image's label document it pairs with
-    (:func:`~tcip_mcp.dataset_layout.proposal_pairs`), and ``decision`` the last its verdict
+    (:func:`~traitform_mcp.dataset_layout.proposal_pairs`), and ``decision`` the last its verdict
     shard records, each ``None`` when there is none.
     """
 
@@ -129,7 +129,7 @@ class ServedFlag(Flag):
     """A flag of an image as the annotate routes serve it, with the annotations it is on.
 
     ``covered_by`` is the index of every annotation of the served document, in document order,
-    that :func:`~tcip_annotation.flags.covers` the flag's point; empty for a flag on the image
+    that :func:`~traitform_annotation.flags.covers` the flag's point; empty for a flag on the image
     as a whole or on a proposal, or one whose point no annotation covers.
     """
 
@@ -155,7 +155,7 @@ class LabelDocumentAnswer(BaseModel):
 
     It holds the image's frame, the document's annotations, the completion of each subject the
     dataset's registry declares or the document names
-    (:meth:`~tcip_annotation.json_io.LabelDocument.state`), the image's flags oldest first, each
+    (:meth:`~traitform_annotation.json_io.LabelDocument.state`), the image's flags oldest first, each
     with the annotations it is on, and the token a save echoes back, the empty token for an image
     with no document yet.
     """
@@ -171,7 +171,7 @@ class LabelDocumentAnswer(BaseModel):
     @computed_field  # type: ignore[prop-decorator]
     @property
     def name(self) -> str:
-        """The image's name (:func:`~tcip_mcp.pipelines.image_utils.logical_image_name`)."""
+        """The image's name (:func:`~traitform_mcp.pipelines.image_utils.logical_image_name`)."""
         return logical_image_name(self.image_path)
 
     @classmethod
@@ -186,15 +186,15 @@ class LabelDocumentAnswer(BaseModel):
     ) -> LabelDocumentAnswer:
         """Return the document ``key`` names at ``version``.
 
-        The image's flags are read through :func:`~tcip_annotation.flags.read_flags` and the
-        registry's subjects through :func:`~tcip_mcp.dataset_layout.list_subjects`; either
+        The image's flags are read through :func:`~traitform_annotation.flags.read_flags` and the
+        registry's subjects through :func:`~traitform_mcp.dataset_layout.list_subjects`; either
         record that will not read answers 400.
         """
-        import tcip_store
-        from tcip_annotation.flags import flag_key, read_flags
+        import traitform_store
+        from traitform_annotation.flags import flag_key, read_flags
 
         try:
-            flags = read_flags(tcip_store.read, flag_key(key))
+            flags = read_flags(traitform_store.read, flag_key(key))
             declared = list_subjects(key.root)
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
@@ -247,11 +247,11 @@ class ServedProposals(BaseModel):
 def _admitted(image_path: str) -> tuple[Key, int, int]:
     """Admit the image at ``image_path`` once and return its label key and dimensions.
 
-    The admission is :func:`~tcip_web.paths.allowed_image`'s and the key is its label
-    document's (:func:`~tcip_mcp.dataset_layout.label_key_of`). An image under no dataset image
+    The admission is :func:`~traitform_web.paths.allowed_image`'s and the key is its label
+    document's (:func:`~traitform_mcp.dataset_layout.label_key_of`). An image under no dataset image
     tree answers 400.
     """
-    from tcip_mcp.dataset_layout import label_key_of
+    from traitform_mcp.dataset_layout import label_key_of
 
     path, w, h = allowed_image(image_path)
     try:
@@ -280,13 +280,13 @@ def load_labels(image_path: str) -> LabelDocumentAnswer:
 def save_labels(payload: SavePayload) -> SavedLabels:
     """Save an image's label document and answer the saved document with its version.
 
-    The save goes through :func:`~tcip_mcp.dataset_layout.save_label_document`, by the person
-    :func:`~tcip_mcp.identity.actor` makes of ``user``, under the request's gestures, its audit
+    The save goes through :func:`~traitform_mcp.dataset_layout.save_label_document`, by the person
+    :func:`~traitform_mcp.identity.actor` makes of ``user``, under the request's gestures, its audit
     line in the open project's scope. The answer is :class:`SavedLabels`. A stale ``base_mtime``,
     or no project open, answers 409 and a refusal 400, nothing written.
     """
-    from tcip_mcp.dataset_layout import save_label_document
-    from tcip_mcp.identity import actor
+    from traitform_mcp.dataset_layout import save_label_document
+    from traitform_mcp.identity import actor
 
     person = actor(payload.user)
     key, w, h = _admitted(payload.image_path)
@@ -329,17 +329,17 @@ def load_proposals(image_path: str, bucket: str) -> ServedProposals:
     The bucket is the one so named under the image's dataset root. Each proposal is a
     :class:`ServedProposal`; beside them the bucket's operating point, the ``conf`` a review may
     accept at on its assessment's authority or the reason none is
-    (:func:`~tcip_mcp.delivery.admitted_conf`), both read against the open project. A bucket that
+    (:func:`~traitform_mcp.delivery.admitted_conf`), both read against the open project. A bucket that
     names no document for the image answers no proposals; one that will not read answers 400; no
     project open answers 409.
     """
-    from tcip_annotation.verdicts import read_verdicts
-    from tcip_mcp.dataset_layout import (
+    from traitform_annotation.verdicts import read_verdicts
+    from traitform_mcp.dataset_layout import (
         image_proposals,
         proposal_pairs,
         verdict_key_of,
     )
-    from tcip_mcp.delivery import admitted_conf
+    from traitform_mcp.delivery import admitted_conf
 
     root = store.held().root
     key, _w, _h = _admitted(image_path)
@@ -375,10 +375,10 @@ def image_stagings(image_path: str) -> ImageStagings:
     """List the staged proposal buckets holding a document for ``image_path``, in publication order.
 
     A staged bucket is one a proposal engine or the agent published
-    (:class:`~tcip_mcp.buckets.Proposed`); a model's prediction bucket is never listed. The
+    (:class:`~traitform_mcp.buckets.Proposed`); a model's prediction bucket is never listed. The
     buckets are read under the image's dataset root; no project open answers 409.
     """
-    from tcip_mcp.buckets import buckets_under
+    from traitform_mcp.buckets import buckets_under
 
     store.held()
     key, _w, _h = _admitted(image_path)
@@ -402,11 +402,11 @@ class ImageStates(BaseModel):
 def image_states(subject: str) -> ImageStates:
     """Read what every image of the selected capture's label document says about ``subject``.
 
-    The state is :meth:`~tcip_annotation.json_io.LabelDocument.state`'s, keyed by the image's
+    The state is :meth:`~traitform_annotation.json_io.LabelDocument.state`'s, keyed by the image's
     name in the selection's list. No project open answers 409; no capture selected
-    (:func:`~tcip_web.state.selected`) answers 400; a document that will not read answers 400.
+    (:func:`~traitform_web.state.selected`) answers 400; a document that will not read answers 400.
     """
-    from tcip_mcp.dataset_layout import label_key_of
+    from traitform_mcp.dataset_layout import label_key_of
 
     states: dict[str, SubjectState] = {}
     for image in selected(store.held_state()[1]).images:
@@ -484,17 +484,17 @@ type ProposeAnswer = Annotated[
 def propose(payload: ProposePayload) -> ProposeAnswer:
     """Run the segmenter on the image's prompts and stage every candidate it answers.
 
-    The image is admitted by :func:`~tcip_web.paths.allowed_file`. The points and boxes prompt
+    The image is admitted by :func:`~traitform_web.paths.allowed_file`. The points and boxes prompt
     the segmenter for one best mask each through
-    :func:`~tcip_mcp.tools.proposal_tools.propose_annotations`, and every candidate of that run,
+    :func:`~traitform_mcp.tools.proposal_tools.propose_annotations`, and every candidate of that run,
     named by the ``staging_id`` it answers, is staged under ``subject`` through
-    :func:`~tcip_mcp.tools.proposal_tools.stage_assignments`, both on the open project and both by
-    the person :func:`~tcip_mcp.identity.actor` makes of ``user``; the answer is that staging, or
+    :func:`~traitform_mcp.tools.proposal_tools.stage_assignments`, both on the open project and both by
+    the person :func:`~traitform_mcp.identity.actor` makes of ``user``; the answer is that staging, or
     that the engine proposed nothing. Either door's error answers 400 carrying its text;
     no project open answers 409.
     """
-    from tcip_mcp.identity import actor
-    from tcip_mcp.pipelines.proposal_engines import PromptableSegmenter
+    from traitform_mcp.identity import actor
+    from traitform_mcp.pipelines.proposal_engines import PromptableSegmenter
 
     person = actor(payload.user)
     project = store.held().root
@@ -536,18 +536,18 @@ def propose(payload: ProposePayload) -> ProposeAnswer:
 def find(payload: FindPayload) -> FindAnswer:
     """Run the detector on the image for the phrase and answer the boxes it found.
 
-    The image is admitted by :func:`~tcip_web.paths.allowed_file`. The phrase prompts the
+    The image is admitted by :func:`~traitform_web.paths.allowed_file`. The phrase prompts the
     detector under its libraries' own thresholds and merge
-    (:func:`~tcip_mcp.pipelines.proposal_engines.detector_defaults`) through
-    :func:`~tcip_mcp.tools.proposal_tools.propose_annotations`, on the open project and by the
-    person :func:`~tcip_mcp.identity.actor` makes of ``user``. A run that found boxes leaves the
+    (:func:`~traitform_mcp.pipelines.proposal_engines.detector_defaults`) through
+    :func:`~traitform_mcp.tools.proposal_tools.propose_annotations`, on the open project and by the
+    person :func:`~traitform_mcp.identity.actor` makes of ``user``. A run that found boxes leaves the
     proposal's staging record and its audit line; no subject is assigned and no bucket is
     published, the boxes being prompts for the person to send on. The door's error answers 400
     carrying its text, an image under a dataset root never registered included; no project open
     answers 409.
     """
-    from tcip_mcp.identity import actor
-    from tcip_mcp.pipelines.proposal_engines import (
+    from traitform_mcp.identity import actor
+    from traitform_mcp.pipelines.proposal_engines import (
         DetectorParams,
         TextPromptedDetector,
         detector_defaults,
@@ -617,7 +617,7 @@ def _pq_worker(
 ) -> None:
     try:
         job.state = jobstore.Running()
-        from tcip_mcp.tools.feedback_tools import ranked_review_queue
+        from traitform_mcp.tools.feedback_tools import ranked_review_queue
 
         result = ranked_review_queue(
             Path(job.project),
@@ -643,17 +643,17 @@ def launch_priority_queue(
 ) -> PriorityQueueJob:
     """Launch the open project's review queue on a background thread and answer its record.
 
-    The queue is :func:`~tcip_mcp.tools.feedback_tools.ranked_review_queue`'s over the selected
-    capture's image directory (:func:`~tcip_mcp.dataset_layout.image_dir`) and its subject
-    (:func:`~tcip_web.state.selected`, no capture selected answering 400); the record is the
+    The queue is :func:`~traitform_mcp.tools.feedback_tools.ranked_review_queue`'s over the selected
+    capture's image directory (:func:`~traitform_mcp.dataset_layout.image_dir`) and its subject
+    (:func:`~traitform_web.state.selected`, no capture selected answering 400); the record is the
     job's as it stands before the thread starts. A checkpoint outside the allowed roots is
     refused; the checkpoint is then admitted by the open project's registry
-    (:func:`~tcip_mcp.model_registry.registered_bytes`), each failure answered as
-    :func:`~tcip_web.routes._admission.answered_admission` answers it, starting no job.
+    (:func:`~traitform_mcp.model_registry.registered_bytes`), each failure answered as
+    :func:`~traitform_web.routes._admission.answered_admission` answers it, starting no job.
     """
-    from tcip_mcp.dataset_layout import image_dir
-    from tcip_mcp.model_registry import registered_bytes
-    from tcip_web.routes._admission import answered_admission
+    from traitform_mcp.dataset_layout import image_dir
+    from traitform_mcp.model_registry import registered_bytes
+    from traitform_web.routes._admission import answered_admission
 
     project, held = store.held_state()
     selection = selected(held)

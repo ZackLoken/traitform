@@ -73,7 +73,7 @@ def test_inference_launch_confines_checkpoint_to_image_roots(
 def test_inference_launch_unconfined_for_a_checkpoint_inside_the_workspace(
     client: TestClient, opened_project: Path, tmp_path: Path
 ) -> None:
-    # With no additive TCIP_IMAGE_ROOTS, a checkpoint under the workspace still clears the guard:
+    # With no additive TRAITFORM_IMAGE_ROOTS, a checkpoint under the workspace still clears the guard:
     # a missing checkpoint reaches its own 404, never a 403 from the path check.
     register_dataset_at(tmp_path, tmp_path, crop=CROP)
     resp = client.post(
@@ -155,8 +155,8 @@ def test_ws_panel_rejects_cross_site_origin(client: TestClient) -> None:
 def test_the_boundary_answers_to_the_one_loopback_host_the_servers_bind() -> (
     None
 ):
-    from tcip_mcp.web_client import LOOPBACK_HOST
-    from tcip_web.trust_boundary import is_loopback_host
+    from traitform_mcp.web_client import LOOPBACK_HOST
+    from traitform_web.trust_boundary import is_loopback_host
 
     assert is_loopback_host(LOOPBACK_HOST)
     assert is_loopback_host(f"[::ffff:{LOOPBACK_HOST}]")
@@ -165,7 +165,7 @@ def test_the_boundary_answers_to_the_one_loopback_host_the_servers_bind() -> (
 
 
 def test_free_port_finds_free_when_taken() -> None:
-    from tcip_mcp.web_client import LOOPBACK_HOST, free_port
+    from traitform_mcp.web_client import LOOPBACK_HOST, free_port
 
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         s.bind((LOOPBACK_HOST, 0))
@@ -207,7 +207,7 @@ def test_ws_training_stream_of_the_open_project_opens_and_names_an_unknown_run(
 ) -> None:
     # The rail must admit valid work: with a project open the socket opens and reaches its normal
     # "unknown run" error message.
-    from tcip_web.routes.training import TrainingErrorFrame
+    from traitform_web.routes.training import TrainingErrorFrame
 
     with client.websocket_connect(
         "ws://127.0.0.1/api/training/runs/does-not-exist/stream",

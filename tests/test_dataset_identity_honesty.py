@@ -7,10 +7,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import tcip_store as ts
-from tcip_annotation.state import Annotation, BBox
-from tcip_mcp.dataset_layout import capture_label_keys, image_dir
-from tcip_mcp.pipelines.data.dataset_fingerprint import dataset_fingerprint
+import traitform_store as ts
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.dataset_layout import capture_label_keys, image_dir
+from traitform_mcp.pipelines.data.dataset_fingerprint import dataset_fingerprint
 from tests._producer_fixtures import label_image, write_image
 
 _DATE = "2026-02-11"

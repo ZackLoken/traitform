@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 import pytest
 from pydantic import TypeAdapter
 
-from tcip_mcp.experiments import RunRecord
+from traitform_mcp.experiments import RunRecord
 from tests import write_generated
 
 if TYPE_CHECKING:

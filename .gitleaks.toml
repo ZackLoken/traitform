@@ -1,6 +1,6 @@
 # The secret scan (gitleaks, in CI and pre-commit) over the repository and its history.
 
-title = "tcip-agent"
+title = "traitform"
 
 [extend]
 useDefault = true

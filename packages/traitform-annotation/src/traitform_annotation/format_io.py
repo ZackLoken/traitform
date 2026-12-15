@@ -5,7 +5,7 @@ Such a document carries an ``"images"`` / ``"annotations"`` / ``"categories"`` k
 Its records carry the per-image document's own field spellings (``bbox`` as ``[x, y, w, h]``,
 ``segmentation`` rings, ``iscrowd``, ``attributes``, ``score``, provenance); this reader names each
 record's subject from the document's own ``categories``, turns a run-length mask into rings through
-:func:`~tcip_annotation.mask_contours.mask_to_polygon_rings`, and hands each record to the
+:func:`~traitform_annotation.mask_contours.mask_to_polygon_rings`, and hands each record to the
 per-record decoder.
 """
 
@@ -14,13 +14,13 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from tcip_annotation.json_io import (
+from traitform_annotation.json_io import (
     ANNOTATIONS_KEY,
     annotation_object,
     annotation_of_record,
 )
-from tcip_annotation.mask_contours import mask_to_polygon_rings
-from tcip_annotation.state import Annotation
+from traitform_annotation.mask_contours import mask_to_polygon_rings
+from traitform_annotation.state import Annotation
 
 
 def is_coco_id(value: object) -> bool:
@@ -98,12 +98,12 @@ def parse_coco_annotations(
     other fault is returned rather than raised, each naming its declaration or record index: a
     malformed or repeated category declaration (:func:`coco_categories`), a record whose
     ``image_id`` is not an integer, and a record the decoding refuses (a ``category_id`` no valid
-    declaration names, then anything :func:`~tcip_annotation.json_io.annotation_of_record`
+    declaration names, then anything :func:`~traitform_annotation.json_io.annotation_of_record`
     refuses). A record's identity and its decoding are checked independently, so one record can
     report both, and only a record whose ``image_id`` is valid is associated with an image. A
     run-length ``segmentation`` (a dict with ``counts`` and ``size``) is decoded to a mask by
     ``decode_rle`` and converted to rings by
-    :func:`~tcip_annotation.mask_contours.mask_to_polygon_rings` at ``vertex_spacing`` pixels of
+    :func:`~traitform_annotation.mask_contours.mask_to_polygon_rings` at ``vertex_spacing`` pixels of
     perimeter per vertex; a mask that yields no ring is refused by the decoder like any other
     segmentation with no ring.
     """

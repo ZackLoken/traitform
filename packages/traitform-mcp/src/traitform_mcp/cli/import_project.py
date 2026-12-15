@@ -1,15 +1,15 @@
-"""Import an annotation project from a bundle ``tcip archive-project`` wrote.
+"""Import an annotation project from a bundle ``traitform archive-project`` wrote.
 
 The bundle is a ZIP archive, or a directory tree written by its ``--output-dir`` mode. The
-operator/agent entry point for restoring a project ``tcip archive-project`` bundled: extracts the
+operator/agent entry point for restoring a project ``traitform archive-project`` bundled: extracts the
 bundle onto ``destination``, refusing a member that is the store's own bookkeeping or that
-escapes the destination. Wraps ``tcip_mcp.tools.project_tools.import_project`` with no MCP tool
+escapes the destination. Wraps ``traitform_mcp.tools.project_tools.import_project`` with no MCP tool
 registration.
 
-    tcip import-project <bundle_path> <destination>
+    traitform import-project <bundle_path> <destination>
 
 ``bundle_path`` names either container. This run's audit line is recorded under
-``<destination>/.tcip``, the project being restored.
+``<destination>/.traitform``, the project being restored.
 """
 
 from __future__ import annotations
@@ -39,8 +39,8 @@ def main(argv: list[str] | None = None, *, prog: str | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    from tcip_mcp.tools.project_tools import import_project
-    from tcip_store import bind
+    from traitform_mcp.tools.project_tools import import_project
+    from traitform_store import bind
 
     bind()
 

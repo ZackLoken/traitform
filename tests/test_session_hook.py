@@ -18,16 +18,16 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_mcp.agent_identity import TERMINAL_SESSION_ENV
-from tcip_mcp.dataset_layout import image_dir
-from tcip_mcp.tools.doctor_tools import diagnose_project
-from tcip_mcp.tools.knowledge_tools import serve_domain_knowledge
-from tcip_mcp.tools.meta_tools import report_friction, write_retrospective
-from tcip_web import terminal as pty_host
-from tcip_web.app import app
-from tcip_web.cli import session_hook
-from tcip_web.cli.session_hook import session_start_url
-from tcip_web.routes import terminal as terminal_routes
+from traitform_mcp.agent_identity import TERMINAL_SESSION_ENV
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.tools.doctor_tools import diagnose_project
+from traitform_mcp.tools.knowledge_tools import serve_domain_knowledge
+from traitform_mcp.tools.meta_tools import report_friction, write_retrospective
+from traitform_web import terminal as pty_host
+from traitform_web.app import app
+from traitform_web.cli import session_hook
+from traitform_web.cli.session_hook import session_start_url
+from traitform_web.routes import terminal as terminal_routes
 from tests._producer_fixtures import (
     label_image,
     registry_of,
@@ -41,7 +41,7 @@ if TYPE_CHECKING:
 
     from fastapi.testclient import TestClient
 
-    from tcip_web.state import OpenProject
+    from traitform_web.state import OpenProject
 
 pytestmark = pytest.mark.usefixtures("fake_terminal")
 
@@ -134,7 +134,7 @@ def remembered(opened: OpenProject) -> OpenProject:
 @pytest.fixture
 def started(client: TestClient) -> Iterator[terminal_routes.TerminalSession]:
     """Launch a session through the backend and serve the backend while the test runs."""
-    from tcip_web.state import store
+    from traitform_web.state import store
 
     sid = client.post("/api/terminal/sessions", json=LAUNCH).json()[
         "session_id"
@@ -186,7 +186,7 @@ def test_each_harnesss_new_session_reports_and_is_told_the_whole_orientation(
     retrospective and where the knowledge documents are served, in its harness's own output
     shape. Antigravity's hook reaches the backend through the route its argument names alone.
     """
-    from tcip_web.state import store
+    from traitform_web.state import store
 
     event, told = _FULL_STARTS[harness]
     if harness == "antigravity":
@@ -313,7 +313,7 @@ def test_a_session_the_backend_does_not_hold_is_told_the_agent_as_the_backend_an
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """Every answer that is not 2xx is printed alike: an unknown session's 404 too."""
-    from tcip_web.state import store
+    from traitform_web.state import store
 
     unknown = session_start_url(store.workspace, "no-such-session")
 
@@ -342,7 +342,7 @@ def test_the_orientation_holds_the_newest_entries_that_fit_and_how_many_there_ar
     """
     from datetime import UTC, datetime, timedelta
 
-    from tcip_mcp.tools import meta_tools
+    from traitform_mcp.tools import meta_tools
 
     base = datetime(2026, 3, 1, tzinfo=UTC)
     minutes = {n: (n * 17) % 40 for n in range(40)}
@@ -447,7 +447,7 @@ def test_the_orientation_lists_the_first_findings_the_tool_answers(
     record and an unconfirmed one, the findings the part lists are the tool's own through a
     client's handshake, errors first, in the tool's order.
     """
-    from tcip_mcp import traits
+    from traitform_mcp import traits
     from tests import _trait_fixtures as fx
     from tests._record_damage_fixtures import UNDECODABLE, damage_record
     from tests._server_calls import call_through_handshake
@@ -527,7 +527,7 @@ def test_each_rows_own_hook_spelling_runs_reports_and_prints_its_orientation(
     environment naming the session; agy's line runs through a shell in an environment naming
     none. Each reports its conversation and prints its orientation in its harness's shape.
     """
-    from tcip_web.state import store
+    from traitform_web.state import store
 
     monkeypatch.setattr(
         pty_host, "ANTIGRAVITY_SETTINGS", tmp_path / "agy-settings.json"

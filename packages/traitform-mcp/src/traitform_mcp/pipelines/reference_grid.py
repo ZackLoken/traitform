@@ -2,15 +2,15 @@
 
 Cells are recomputed from the serializable geometry dict (:func:`grid_geometry`) by
 :func:`reference_cells`, each named spreadsheet-style, a bijective base-26 column letter plus a
-1-based row number ("B3", ``tcip_annotation.grid``'s ``column_label``).
+1-based row number ("B3", ``traitform_annotation.grid``'s ``column_label``).
 """
 
 from __future__ import annotations
 
 import math
 
-from tcip_annotation.grid import Cell, column_label
-from tcip_mcp.pipelines.display_bounds import VIZ_ARTIFACT_MAX_EDGE, within_cap
+from traitform_annotation.grid import Cell, column_label
+from traitform_mcp.pipelines.display_bounds import VIZ_ARTIFACT_MAX_EDGE, within_cap
 
 POINTING_LEGIBLE_EDGE = 46
 """Smallest rendered cell edge, in artifact pixels, at which the overlay's cell labels read

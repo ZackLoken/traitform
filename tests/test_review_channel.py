@@ -12,19 +12,19 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import tcip_store
-from tcip_annotation import json_io
-from tcip_annotation.state import RING_MIN_POINTS, BBox, Polygon
-from tcip_mcp.buckets import Proposed, buckets_under, read_bucket
-from tcip_mcp.dataset_layout import (
+import traitform_store
+from traitform_annotation import json_io
+from traitform_annotation.state import RING_MIN_POINTS, BBox, Polygon
+from traitform_mcp.buckets import Proposed, buckets_under, read_bucket
+from traitform_mcp.dataset_layout import (
     LABEL_DOCUMENTS,
     image_dir,
     prediction_key,
 )
-from tcip_mcp.pipelines.execution import NoPass
-from tcip_mcp.pipelines.proposal import Proposal
-from tcip_mcp.tools.gui_tools import focus_human_attention
-from tcip_mcp.tools.proposal_tools import stage_proposals
+from traitform_mcp.pipelines.execution import NoPass
+from traitform_mcp.pipelines.proposal import Proposal
+from traitform_mcp.tools.gui_tools import focus_human_attention
+from traitform_mcp.tools.proposal_tools import stage_proposals
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import (
     dataset_registered,
@@ -34,8 +34,8 @@ from tests._producer_fixtures import (
 )
 
 if TYPE_CHECKING:
-    from tcip_mcp.tools.proposal_tools import StagedAssignments, StagedShapes
-    from tcip_mcp.workspace import BoundProject
+    from traitform_mcp.tools.proposal_tools import StagedAssignments, StagedShapes
+    from traitform_mcp.workspace import BoundProject
 
 SIZE = (640, 480)
 """The frame size a staged proposal's normalized coordinates are denormalized against."""
@@ -44,7 +44,7 @@ SIZE = (640, 480)
 @pytest.fixture(autouse=True)
 def _stub_gui(monkeypatch: pytest.MonkeyPatch) -> None:
     # No GUI backend in tests: make delivery a deterministic soft miss (else a 2s socket timeout).
-    import tcip_mcp.web_client as web_client
+    import traitform_mcp.web_client as web_client
 
     monkeypatch.setattr(
         web_client,
@@ -57,7 +57,7 @@ def _stub_gui(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def _staged(
     root: Path, staged: StagedShapes, producer: str, date: str, stem: str
-) -> tcip_store.Key:
+) -> traitform_store.Key:
     """Return the key of ``stem``'s document in the bucket the staging answer ``staged`` names.
 
     The bucket's record is asserted to name ``producer`` as what proposed it and ``date`` as its
@@ -100,7 +100,7 @@ def _publish(root: Path, date: str, preds: dict[Path, list[float]]) -> str:
 
 def _no_ground_truth(root: Path) -> bool:
     """Return whether no label document was written under ``root``."""
-    return tcip_store.keys(LABEL_DOCUMENTS, str(root)) == []
+    return traitform_store.keys(LABEL_DOCUMENTS, str(root)) == []
 
 
 def _damage(root: Path, bucket: str, stem: str) -> None:
@@ -486,7 +486,7 @@ def test_stage_proposals_writes_polygon_prediction(tmp_path: Path) -> None:
     assert p0.created_at
     # It must not touch GT; the polygon is stored as its rings alone, its box derived by readers.
     assert _no_ground_truth(root)
-    data = tcip_store.read(out)
+    data = traitform_store.read(out)
     assert isinstance(data, dict) and isinstance(data["annotations"], list)
     (stored,) = data["annotations"]
     assert isinstance(stored, dict)
@@ -625,8 +625,8 @@ def _staged_assignments_image(
 
     The candidate is staged by ``propose_annotations``, whose ``staging_id`` the assignments name.
     """
-    from tcip_mcp.pipelines.proposal import register_proposal_engine
-    from tcip_mcp.tools.proposal_tools import propose_annotations
+    from traitform_mcp.pipelines.proposal import register_proposal_engine
+    from traitform_mcp.tools.proposal_tools import propose_annotations
 
     register_proposal_engine("fake_single_box", _FakeSingleBoxEngine())
     root = dataset_registered(tmp_path, tmp_path / "proj", crop=CROP)
@@ -852,9 +852,9 @@ def test_a_two_ring_proposal_round_trips_through_propose_and_accept(
     The proposer seam's return is staged as one candidate, accepted with a class, and read back
     with its two rings of three and four vertices.
     """
-    from tcip_mcp.pipelines.proposal import register_proposal_engine
-    from tcip_mcp.tools.annotation_tools import read_annotations
-    from tcip_mcp.tools.proposal_tools import (
+    from traitform_mcp.pipelines.proposal import register_proposal_engine
+    from traitform_mcp.tools.annotation_tools import read_annotations
+    from traitform_mcp.tools.proposal_tools import (
         propose_annotations,
         stage_proposals,
     )
@@ -1071,7 +1071,7 @@ def test_a_second_stage_of_the_same_stem_publishes_a_second_bucket(
         tmp_path, image_path, actor=None, model_name="claude", boxes=_BOX
     )
     document = _staged(root, first, "claude", date, "IMG_0001")
-    written = tcip_store.read_versioned(document).version
+    written = traitform_store.read_versioned(document).version
 
     second = stage_proposals(
         tmp_path,
@@ -1087,7 +1087,7 @@ def test_a_second_stage_of_the_same_stem_publishes_a_second_bucket(
         _staged(root, second, "claude", date, "IMG_0001")
     ).annotations
     assert restaged.score == pytest.approx(0.3)
-    assert tcip_store.read_versioned(document).version == written
+    assert traitform_store.read_versioned(document).version == written
 
 
 def test_stage_proposals_admits_two_stems_staged_in_turn(

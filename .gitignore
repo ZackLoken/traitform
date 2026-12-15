@@ -1,8 +1,8 @@
 # ── Project data & workspace ─────────────────────────────────────────────
-# Projects live in the TCIP workspace (default ~/tcip-projects/) OUTSIDE the repo, so
+# Projects live in the Traitform workspace (default ~/traitform-projects/) OUTSIDE the repo, so
 # they're never tracked. Defensively ignore a workspace or stray data dir if one ever
 # lands in the repo tree.
-/tcip-projects/
+/traitform-projects/
 /data/
 
 # ── Python ────────────────────────────────────────────────────────────────
@@ -22,15 +22,15 @@ env/
 venv/
 
 # ── Project runtime state ────────────────────────────────────────────────
-.tcip/
+.traitform/
 
 # ── Node ─────────────────────────────────────────────────────────────────
 node_modules/
 # package-lock.json IS committed (reproducible installs + `npm ci` in CI).
 *.tsbuildinfo
-packages/tcip-web/src/tcip_web/static/
+packages/traitform-web/src/traitform_web/static/
 
-# ── Claude Code config (dev tooling for working on TCIP; not something the shipped ──
+# ── Claude Code config (dev tooling for working on Traitform; not something the shipped ──
 # ── platform uses at runtime) ────────────────────────────────────────────────
 .claude/*
 
@@ -46,7 +46,7 @@ packages/tcip-web/src/tcip_web/static/
 *.cover
 htmlcov/
 .coverage
-packages/tcip-web/frontend/coverage/
+packages/traitform-web/frontend/coverage/
 # vitest writes its results under the directory `npm --prefix` runs from, the repo root.
 .vite/
 

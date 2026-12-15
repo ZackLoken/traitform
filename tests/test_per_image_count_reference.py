@@ -13,7 +13,7 @@ import pytest
 
 pytest.importorskip("torch")
 
-from tcip_mcp.dataset_layout import image_dir  # noqa: E402
+from traitform_mcp.dataset_layout import image_dir  # noqa: E402
 from tests import _trait_fixtures as fx, csv_rows  # noqa: E402
 
 if TYPE_CHECKING:
@@ -44,7 +44,7 @@ image's middle, largest or first score."""
 def test_each_image_delivers_the_count_and_mean_confidence_worked_by_hand(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.pipelines.postprocessing.export import (
+    from traitform_mcp.pipelines.postprocessing.export import (
         deliver_per_image_counts_csv,
     )
     from tests._chain_fixtures import (

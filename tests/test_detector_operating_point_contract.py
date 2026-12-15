@@ -47,11 +47,11 @@ def _built(model_source: dict) -> nn.Module:
     """
     import tempfile
 
-    from tcip_mcp.pipelines.model_build import (
+    from traitform_mcp.pipelines.model_build import (
         build_from_model_source,
         staged_sources,
     )
-    from tcip_mcp.pipelines.schemas import TrainGeometry, train_config
+    from traitform_mcp.pipelines.schemas import TrainGeometry, train_config
     from tests import REPO_ROOT
     from tests._chain_fixtures import (
         detector_geometry,
@@ -94,7 +94,7 @@ def test_a_built_detector_holds_both_knobs_on_itself_and_its_eval_forward_honors
     one highest-scoring detection of the two a cap of two keeps, and at a floor above that score
     it keeps none.
     """
-    from tcip_mcp.pipelines.operating_point import set_detector_operating_point
+    from traitform_mcp.pipelines.operating_point import set_detector_operating_point
 
     model = _built(BUILT_DETECTOR).eval()
     frame = [torch.rand(3, IMG, IMG)]
@@ -138,7 +138,7 @@ def test_a_built_detector_holds_both_knobs_on_itself_and_its_eval_forward_honors
 def test_set_detector_operating_point_refuses_a_knob_the_model_does_not_expose(
     model: SimpleNamespace, missing: str
 ) -> None:
-    from tcip_mcp.pipelines.operating_point import set_detector_operating_point
+    from traitform_mcp.pipelines.operating_point import set_detector_operating_point
 
     with pytest.raises(ValueError, match=f"exposes no {missing} "):
         set_detector_operating_point(
@@ -155,7 +155,7 @@ def _contract(model: nn.Module, **dims: object) -> dict:
 
     ``dims`` replaces any of its keys.
     """
-    from tcip_mcp.pipelines.model_contract import check_model_contract
+    from traitform_mcp.pipelines.model_contract import check_model_contract
 
     return dict(
         check_model_contract(
@@ -364,7 +364,7 @@ def test_the_contract_holds_the_attributes_output_to_int64_one_row_per_box_one_c
     third column, or one row fewer than the boxes kept are refused naming the dtype and shape the
     output answered.
     """
-    from tcip_mcp import subject_registry
+    from traitform_mcp import subject_registry
 
     attributes = (
         subject_registry.Attribute("color", "categorical", ("red", "blue")),
@@ -408,9 +408,9 @@ def _assessed(tmp_path: Path, builder: str) -> dict:
     The images are each their own size, each labeled at its central box spanning half its edge,
     in the dataset ``ds`` registered at :data:`~tests._mapping_fixtures.COUNT_CROP`.
     """
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp.dataset_layout import image_dir
-    from tcip_mcp.tools.data_tools import draw_splits
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.dataset_layout import image_dir
+    from traitform_mcp.tools.data_tools import draw_splits
     from tests._chain_fixtures import assess, confirm_count_trait
     from tests._mapping_fixtures import COUNT_CROP
     from tests._producer_fixtures import (

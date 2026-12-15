@@ -23,7 +23,7 @@ from tests._chain_fixtures import (
 from tests._training_values import drawn_split, evaluation_block
 
 if TYPE_CHECKING:
-    from tcip_mcp.pipelines.model_build import SourceLayout
+    from traitform_mcp.pipelines.model_build import SourceLayout
 
 TOP_LEVEL_BUILDER = """
 def build_probe(**kwargs):
@@ -86,8 +86,8 @@ def _layout(builder: str, files: list[str], project: Path) -> SourceLayout:
 
     The run is ``project``'s, over no data, staged by ``model_build.staged_sources``.
     """
-    from tcip_mcp.pipelines.model_build import staged_sources
-    from tcip_mcp.pipelines.schemas import train_config
+    from traitform_mcp.pipelines.model_build import staged_sources
+    from traitform_mcp.pipelines.schemas import train_config
 
     return staged_sources(
         train_config(
@@ -128,7 +128,7 @@ def test_a_builder_outside_the_interpreters_path_imports_from_its_layout_no_chil
     spells it as placed, with forward slashes or, on Windows, with its case swapped, and the
     module does not import there.
     """
-    from tcip_mcp.pipelines.model_build import (
+    from traitform_mcp.pipelines.model_build import (
         child_pythonpath,
         import_source_builder,
     )
@@ -162,7 +162,7 @@ def test_a_builder_outside_the_interpreters_path_imports_from_its_layout_no_chil
 
 def test_a_builder_imports_in_a_fresh_interpreter(tmp_path: Path) -> None:
     """A fresh interpreter imports and builds the builder from the layout laid out here."""
-    import tcip_mcp
+    import traitform_mcp
 
     layout = _layout(
         PROBE_BUILDER,
@@ -172,7 +172,7 @@ def test_a_builder_imports_in_a_fresh_interpreter(tmp_path: Path) -> None:
     script = (
         "import sys\n"
         "from pathlib import Path, PurePosixPath\n"
-        "from tcip_mcp.pipelines.model_build import SourceLayout, import_source_builder\n"
+        "from traitform_mcp.pipelines.model_build import SourceLayout, import_source_builder\n"
         "layout = SourceLayout(Path(sys.argv[1]), tuple(map(PurePosixPath, sys.argv[3:])),\n"
         "                      sys.argv[2])\n"
         f"print(import_source_builder({PROBE_BUILDER!r}, layout)(width=7))\n"
@@ -192,7 +192,7 @@ def test_a_builder_imports_in_a_fresh_interpreter(tmp_path: Path) -> None:
         cwd=tmp_path,
         env={
             **os.environ,
-            "PYTHONPATH": str(Path(tcip_mcp.__file__).parents[1]),
+            "PYTHONPATH": str(Path(traitform_mcp.__file__).parents[1]),
         },
     )
 
@@ -212,7 +212,7 @@ def test_a_builder_imports_each_declared_module_from_its_own_tree_however_deep(
     """
     import uuid
 
-    from tcip_mcp.pipelines.model_build import import_source_builder
+    from traitform_mcp.pipelines.model_build import import_source_builder
 
     monkeypatch.setattr(sys, "path", list(sys.path))
     tag = uuid.uuid4().hex[:8]
@@ -255,7 +255,7 @@ def test_a_declared_file_edited_between_two_loads_imports_as_edited(
     """A declared builder rewritten between two loads in one process builds as rewritten."""
     import uuid
 
-    from tcip_mcp.pipelines.model_build import import_source_builder
+    from traitform_mcp.pipelines.model_build import import_source_builder
 
     monkeypatch.setattr(sys, "path", list(sys.path))
     module = f"edited_{uuid.uuid4().hex[:8]}"
@@ -284,7 +284,7 @@ def test_the_last_plan_imported_leads_the_path_and_no_other_plan_stays_on_it(
     """
     import uuid
 
-    from tcip_mcp.pipelines.model_build import import_source_builder
+    from traitform_mcp.pipelines.model_build import import_source_builder
 
     monkeypatch.setattr(sys, "path", list(sys.path))
     module = f"rooted_{uuid.uuid4().hex[:8]}"
@@ -318,7 +318,7 @@ def test_an_import_takes_off_the_path_only_the_layout_roots_imports_put_there(
     """
     import uuid
 
-    from tcip_mcp.pipelines.model_build import (
+    from traitform_mcp.pipelines.model_build import (
         SNAPSHOT_DIR,
         import_source_builder,
     )
@@ -355,7 +355,7 @@ def test_a_plan_imports_the_declared_helper_never_one_beside_the_builder(
     """
     import uuid
 
-    from tcip_mcp.pipelines.model_build import import_source_builder
+    from traitform_mcp.pipelines.model_build import import_source_builder
 
     monkeypatch.setattr(sys, "path", list(sys.path))
     tag = uuid.uuid4().hex[:8]
@@ -388,7 +388,7 @@ def _resaved(
     """
     import torch
 
-    from tcip_mcp.pipelines.model_build import CONFIG_KEY
+    from traitform_mcp.pipelines.model_build import CONFIG_KEY
     from tests._verified_checkpoint_fixtures import register_checkpoint
 
     payload = torch.load(checkpoint, weights_only=False)
@@ -410,10 +410,10 @@ def test_a_checkpoints_layout_is_its_runs_record_whatever_its_files_are_named(
     that file states.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.experiments import observe
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.pipelines.inference.generic_predictor import GenericPredictor
-    from tcip_mcp.pipelines.training.run_registry import observed_run
+    from traitform_mcp.experiments import observe
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
+    from traitform_mcp.pipelines.training.run_registry import observed_run
     from tests._chain_fixtures import BESPOKE_MODELS
     from tests._verified_checkpoint_fixtures import finished_run
 
@@ -465,8 +465,8 @@ def test_a_checkpoint_moved_alone_beside_a_run_of_its_paths_but_not_its_sources_
     builders' bytes differing. A's checkpoint builds in A; its bytes copied alone into B and
     registered there refuse at the predictor with an error naming ``launch_training``.
     """
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.pipelines.inference.generic_predictor import GenericPredictor
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
     from tests._chain_fixtures import BESPOKE_MODELS
     from tests._verified_checkpoint_fixtures import (
         register_checkpoint,
@@ -522,9 +522,9 @@ def test_a_checkpoint_registered_by_name_builds_beside_its_run_and_where_the_run
     run that saved it, and again in a fresh project after ``archive_project`` then
     ``import_project`` carries that project there whole.
     """
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.pipelines.inference.generic_predictor import GenericPredictor
-    from tcip_mcp.tools.project_tools import (
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
+    from traitform_mcp.tools.project_tools import (
         ZipBundle,
         archive_project,
         import_project,
@@ -566,10 +566,10 @@ def test_a_checkpoint_whose_source_files_lie_under_no_run_refuses_to_build(
     """
     import shutil
 
-    from tcip_mcp.experiments import observe
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.pipelines.inference.generic_predictor import GenericPredictor
-    from tcip_mcp.pipelines.model_build import SNAPSHOT_DIR
+    from traitform_mcp.experiments import observe
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
+    from traitform_mcp.pipelines.model_build import SNAPSHOT_DIR
     from tests._verified_checkpoint_fixtures import finished_run
 
     observation = observe(finished_run(tmp_path))
@@ -605,9 +605,9 @@ def test_a_checkpoint_declaring_no_source_file_has_no_run_and_refuses(
     A produced checkpoint saved again declaring no source file (a mutated declaration) has no
     owning run, so its predictor refuses naming how a checkpoint comes to have one.
     """
-    from tcip_mcp.experiments import observe
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.pipelines.inference.generic_predictor import GenericPredictor
+    from traitform_mcp.experiments import observe
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
     from tests._verified_checkpoint_fixtures import finished_run
 
     observation = observe(finished_run(tmp_path))
@@ -673,9 +673,9 @@ def test_a_module_an_earlier_layout_loaded_is_not_reachable_from_a_later_one(
     helper when it is imported. B refuses, at the import and at a real preflight of its config,
     though A loaded the helper.
     """
-    from tcip_mcp.dataset_layout import image_root
-    from tcip_mcp.pipelines.model_build import import_source_builder
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.dataset_layout import image_root
+    from traitform_mcp.pipelines.model_build import import_source_builder
+    from traitform_mcp.tools.training_tools import preflight_config
 
     monkeypatch.setattr(sys, "path", list(sys.path))
     builder, helper, trees, layouts = _trees_with_helper(
@@ -719,7 +719,7 @@ def test_layouts_declaring_one_helper_each_import_their_own_in_turn(
     Layouts A and B each declare their own helper under one name; importing A, B, then A builds
     each layout's own helper every time.
     """
-    from tcip_mcp.pipelines.model_build import import_source_builder
+    from traitform_mcp.pipelines.model_build import import_source_builder
 
     monkeypatch.setattr(sys, "path", list(sys.path))
     builder, _helper, _trees, layouts = _trees_with_helper(
@@ -742,7 +742,7 @@ def test_a_project_directory_named_like_a_snapshot_imports_only_what_it_declares
     """
     import uuid
 
-    from tcip_mcp.pipelines.model_build import (
+    from traitform_mcp.pipelines.model_build import (
         SNAPSHOT_DIR,
         import_source_builder,
     )
@@ -779,11 +779,11 @@ def test_the_admissions_import_reads_the_files_its_run_holds(
     """
     import dataclasses
 
-    from tcip_mcp import experiments
-    from tcip_mcp.audit import now
-    from tcip_mcp.pipelines.data.split_construction import resolve_run
-    from tcip_mcp.pipelines.training.run_registry import observed_run
-    from tcip_mcp.tools.training_tools import _admitted, open_run
+    from traitform_mcp import experiments
+    from traitform_mcp.audit import now
+    from traitform_mcp.pipelines.data.split_construction import resolve_run
+    from traitform_mcp.pipelines.training.run_registry import observed_run
+    from traitform_mcp.tools.training_tools import _admitted, open_run
     from tests._chain_fixtures import BUILT_DETECTOR
     from tests._verified_checkpoint_fixtures import detection_config
 
@@ -842,7 +842,7 @@ def test_a_model_built_from_one_layout_still_answers_after_another_layout_import
     """
     import uuid
 
-    from tcip_mcp.pipelines.model_build import import_source_builder
+    from traitform_mcp.pipelines.model_build import import_source_builder
 
     monkeypatch.setattr(sys, "path", list(sys.path))
     module = f"answering_{uuid.uuid4().hex[:8]}"
@@ -914,7 +914,7 @@ def test_a_packaged_builder_imports_from_its_project_root(
     ``pkg``, and the file's own directory is not on ``sys.path``.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.pipelines.model_build import import_source_builder
+    from traitform_mcp.pipelines.model_build import import_source_builder
 
     project, files = _packaged_builder(tmp_path, "agentpkg_import")
     monkeypatch.setattr(sys, "path", list(sys.path))
@@ -938,7 +938,7 @@ def test_a_packaged_builder_outside_the_path_launches_and_trains_in_the_worker(
     and completes.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.tools.training_tools import RunLaunched, launch_training
+    from traitform_mcp.tools.training_tools import RunLaunched, launch_training
     from tests._producer_fixtures import no_tensorboard
     from tests._verified_checkpoint_fixtures import run_to_end
     from tests.tiny_trainer_fixtures import write_regression_dataset
@@ -986,8 +986,8 @@ def test_preflight_imports_a_builder_through_its_source_files(
     A config naming its builder's file passes preflight's importability check without the
     directory put on the path by hand.
     """
-    from tcip_mcp.dataset_layout import image_root
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.dataset_layout import image_root
+    from traitform_mcp.tools.training_tools import preflight_config
 
     src = _builder_dir(tmp_path)
     monkeypatch.setattr(sys, "path", [p for p in sys.path if p != str(src)])

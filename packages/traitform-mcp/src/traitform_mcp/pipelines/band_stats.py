@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     import numpy as np
     from numpy.typing import NDArray
 
-    from tcip_mcp.pipelines.raster_source import RasterSource
+    from traitform_mcp.pipelines.raster_source import RasterSource
 
 # The bounds a ``percent_clip`` render stretches between, as percentiles of the band's own values:
 # the display clip the band-composite route offers a viewer.
@@ -63,7 +63,7 @@ class SampledBandRanges:
 
 def band_ranges(pixels: np.ndarray) -> list[BandRange]:
     """Return exact per-band min/max of an ``[H, W, C]`` array (or one 2-D band), in dtype units."""
-    from tcip_mcp.pipelines.raster_source import hwc_array
+    from traitform_mcp.pipelines.raster_source import hwc_array
 
     arr = hwc_array(pixels)
     return [
@@ -195,7 +195,7 @@ def composite_display_rgb(
     """
     import numpy as np
 
-    from tcip_mcp.pipelines.raster_source import hwc_array
+    from traitform_mcp.pipelines.raster_source import hwc_array
 
     arr = hwc_array(pixels)
     for i in band_indices:
@@ -280,7 +280,7 @@ def sampled_band_ranges(
     """
     import numpy as np
 
-    from tcip_mcp.pipelines import raster_source
+    from traitform_mcp.pipelines import raster_source
 
     windows = raster_source.sample_windows(
         src.width,

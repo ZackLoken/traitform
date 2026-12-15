@@ -15,14 +15,14 @@ from typing import get_args
 
 import pytest
 
-import tcip_store as ts
-from tcip_mcp.dataset_layout import image_dir
-from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+import traitform_store as ts
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.pipelines.postprocessing.plant_mapping import (
     GpsSource,
     StatedRadius,
     plant_mapping_key,
 )
-from tcip_mcp.tools.phenology_tools import build_plant_mapping
+from traitform_mcp.tools.phenology_tools import build_plant_mapping
 from tests import csv_rows
 from tests._audit_fixtures import audit_rows
 from tests._chain_fixtures import deliver_milestones
@@ -39,7 +39,7 @@ def _served_tool_description() -> str:
 
 def _served_plant_mapping_section() -> str:
     """Return the "Plant mapping" section of the ``phenology`` content as served."""
-    from tcip_mcp.tools.knowledge_tools import serve_domain_knowledge
+    from traitform_mcp.tools.knowledge_tools import serve_domain_knowledge
 
     content = serve_domain_knowledge(name="phenology")["content"]
     _, _, tail = content.partition("\n## Plant mapping")
@@ -150,7 +150,7 @@ def test_build_plant_mapping_missing_dataset_root(tmp_path: Path) -> None:
 
 
 def test_build_plant_mapping_missing_registry(tmp_path: Path) -> None:
-    from tcip_mcp.traits import registered_crops
+    from traitform_mcp.traits import registered_crops
     from tests._producer_fixtures import register_dataset_at
     from tests._web_fixtures import named_project
 
@@ -176,9 +176,9 @@ def test_an_assessed_series_delivers_validated_milestones_under_its_revision(
     tmp_path: Path,
 ) -> None:
     pytest.importorskip("torch")
-    from tcip_mcp.delivery import read_delivery_events
-    from tcip_mcp.operationalization import latest_confirmed
-    from tcip_mcp.pipelines.postprocessing.phenology import (
+    from traitform_mcp.delivery import read_delivery_events
+    from traitform_mcp.operationalization import latest_confirmed
+    from traitform_mcp.pipelines.postprocessing.phenology import (
         phenology_csv_columns,
     )
     from tests._chain_fixtures import attributed_series
@@ -213,7 +213,7 @@ def test_the_delivery_line_lands_in_the_log_of_the_dataset_its_buckets_sit_in(
 ) -> None:
     """The delivery's one audit line, in the log that travels with the data, names the event."""
     pytest.importorskip("torch")
-    from tcip_mcp.delivery import read_delivery_events
+    from traitform_mcp.delivery import read_delivery_events
     from tests._chain_fixtures import attributed_series
 
     series = attributed_series(tmp_path, fractions=(0.0, 1.0))
@@ -250,7 +250,7 @@ def test_an_unreadable_prediction_document_is_reported_by_name(
 ) -> None:
     """A present, unreadable prediction document is returned as an error naming its stem."""
     pytest.importorskip("torch")
-    from tcip_mcp.dataset_layout import prediction_key
+    from traitform_mcp.dataset_layout import prediction_key
     from tests._chain_fixtures import attributed_series
     from tests._record_damage_fixtures import UNDECODABLE, damage_record
 
@@ -306,8 +306,8 @@ def test_each_bucket_stands_for_the_date_its_record_states_and_two_on_one_date_r
     and two buckets recording one date refuse naming that shared date, writing no CSV.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.pipelines.execution import Stated
-    from tcip_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_mcp.tools.inference_tools import run_inference
     from tests._chain_fixtures import attributed_series
 
     series = attributed_series(tmp_path, fractions=(0.0, 1.0))

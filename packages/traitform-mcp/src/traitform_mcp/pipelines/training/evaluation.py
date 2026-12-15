@@ -1,6 +1,6 @@
 """Task-aware evaluation metrics and the composite selection objective.
 
-* detection / instance_seg counts and average precision from :mod:`tcip_annotation.matching`'s
+* detection / instance_seg counts and average precision from :mod:`traitform_annotation.matching`'s
 matcher, by box or, for instance segmentation, by mask;
 * scalar metrics for classification / ordinal / regression, scikit-learn's under the platform's
 conventions except the concordance correlation coefficient, which scikit-learn lacks;
@@ -19,28 +19,28 @@ import numpy as np
 import torch
 from pydantic import BaseModel, ConfigDict
 
-from tcip_annotation.json_io import xywh
-from tcip_mcp.pipelines.inference.passes import Detection
-from tcip_mcp.pipelines.schemas import (
+from traitform_annotation.json_io import xywh
+from traitform_mcp.pipelines.inference.passes import Detection
+from traitform_mcp.pipelines.schemas import (
     AP_IOU_THRESHOLDS,
     COMPARABILITY_IOU,
     VAL_METRIC_PREFIX,
 )
-from tcip_store import stored_number, stored_numbers
+from traitform_store import stored_number, stored_numbers
 
 if TYPE_CHECKING:
     from contextlib import AbstractContextManager
 
     from pydantic import JsonValue
 
-    from tcip_annotation.state import Annotation
-    from tcip_mcp.buckets import Bucket
-    from tcip_mcp.pipelines.derivations import XywhBoxes
-    from tcip_mcp.pipelines.execution import MaskCut
-    from tcip_mcp.pipelines.inference.passes import DetectionPass
-    from tcip_mcp.pipelines.raster_source import SourceHeader
-    from tcip_mcp.pipelines.schemas import ModelDims, ScoreWeights
-    from tcip_mcp.traits import TraitEntry
+    from traitform_annotation.state import Annotation
+    from traitform_mcp.buckets import Bucket
+    from traitform_mcp.pipelines.derivations import XywhBoxes
+    from traitform_mcp.pipelines.execution import MaskCut
+    from traitform_mcp.pipelines.inference.passes import DetectionPass
+    from traitform_mcp.pipelines.raster_source import SourceHeader
+    from traitform_mcp.pipelines.schemas import ModelDims, ScoreWeights
+    from traitform_mcp.traits import TraitEntry
 
 logger = logging.getLogger(__name__)
 
@@ -138,10 +138,10 @@ def matched(
 ) -> list[dict[int, Any]]:
     """Return each per-image record's class-by-class matching under ``criterion`` at ``conf``.
 
-    Each matching is :func:`~tcip_annotation.matching.class_matchings`' (indices into the
+    Each matching is :func:`~traitform_annotation.matching.class_matchings`' (indices into the
     record's ``gt`` and ``dt``), taken from ``held`` where the same inputs were already matched.
     """
-    from tcip_annotation.matching import class_matchings
+    from traitform_annotation.matching import class_matchings
 
     return [
         class_matchings(
@@ -216,10 +216,10 @@ def gt_objects(
 ) -> list[dict]:
     """Return a per-image record's ground-truth objects of ``class_id``, every class for ``None``.
 
-    They are every ``gt`` entry but a crowd region (:func:`~tcip_annotation.matching.objects_of`);
+    They are every ``gt`` entry but a crowd region (:func:`~traitform_annotation.matching.objects_of`);
     with ``crowd``, the crowd regions instead.
     """
-    from tcip_annotation.matching import objects_of
+    from traitform_annotation.matching import objects_of
 
     gt = rec.gt
     return [
@@ -239,10 +239,10 @@ def gt_class_avg_size(
 ) -> float:
     """Return the average characteristic size of the ground truth's objects of ``class_id``.
 
-    The size is :func:`~tcip_annotation.matching.box_sizes`'; every class counts for ``None``,
+    The size is :func:`~traitform_annotation.matching.box_sizes`'; every class counts for ``None``,
     and the answer is ``0.0`` for no object.
     """
-    from tcip_annotation.matching import box_sizes, xywh_corners
+    from traitform_annotation.matching import box_sizes, xywh_corners
 
     boxes = [
         a["bbox"]
@@ -279,7 +279,7 @@ def localization_frac(
     list of xywh boxes per image), else, when no two same-class objects sit close enough to
     derive it, the trait revision's stated ``localization_tolerance_frac``.
     """
-    from tcip_mcp.pipelines import derivations
+    from traitform_mcp.pipelines import derivations
 
     frac = derivations.derive_localization_tolerance_frac(boxes_per_image)
     if frac is not None:
@@ -316,7 +316,7 @@ def resolve_match_criterion(
     trait}``, resolved once over the reference ``per_image``.
 
     The trait's stated ``localization`` governs, an unauthored one refusing
-    (:class:`~tcip_mcp.traits.UnauthoredFieldError`): a center match's tolerance is a
+    (:class:`~traitform_mcp.traits.UnauthoredFieldError`): a center match's tolerance is a
     fraction of the average object size (:func:`localization_frac`), scaled to ``per_image``
     (:func:`scaled_to`); an IoU match's threshold is the one the ground
     truth's own box sizes derive under the trait's authored ``iou_jitter_px`` and ``iou_margin``
@@ -324,11 +324,11 @@ def resolve_match_criterion(
     whose boxes the jitter displaces past overlap, refuses. An IoU match is over masks when
     ``by_mask`` (:func:`iou_criterion`).
     """
-    from tcip_mcp.pipelines.derivations import (
+    from traitform_mcp.pipelines.derivations import (
         IOU_MATCH_DERIVATION,
         derive_iou_match_threshold,
     )
-    from tcip_mcp.traits import LOCALIZATION_FIELDS, authored
+    from traitform_mcp.traits import LOCALIZATION_FIELDS, authored
 
     authored(trait, ("localization",))
     boxes_per_image = [
@@ -456,7 +456,7 @@ def attribute_pairs(
     at least ``conf``, distance first, under ``criterion`` scaled to ``per_image``
     (:func:`matched`). A reference object unassessed for that attribute contributes no pair.
     """
-    from tcip_annotation.json_io import UNASSESSED
+    from traitform_annotation.json_io import UNASSESSED
 
     pairs = []
     for rec, by_class in zip(
@@ -697,9 +697,9 @@ def _mask_rings(
 
     The mask is binary or, with ``soft``, a soft mask cut at ``cut.mask_binarize``; its rings are
     simplified at ``cut.vertex_spacing``
-    (:func:`~tcip_annotation.mask_contours.mask_to_polygon_rings`).
+    (:func:`~traitform_annotation.mask_contours.mask_to_polygon_rings`).
     """
-    from tcip_annotation.mask_contours import mask_to_polygon_rings
+    from traitform_annotation.mask_contours import mask_to_polygon_rings
 
     m = (
         mask.detach().cpu().numpy()
@@ -764,7 +764,7 @@ class EvaluationRecord(BaseModel):
     """One image's ground truth and detections, as the matcher reads them, beside its frame.
 
     ``gt`` and ``dt`` are the matcher's records (:func:`gt_record`, :func:`detection_records`,
-    :func:`~tcip_annotation.matching.match_record`) of a ``width`` x ``height`` frame whose
+    :func:`~traitform_annotation.matching.match_record`) of a ``width`` x ``height`` frame whose
     forward kept ``frame_count`` detections under ``cap`` (``None`` where no forward capped it).
     ``image_id`` names the image, where one does; ``region`` is the part of the frame,
     ``(x0, y0, x1, y1)``, its detections and ground truth were kept to, ``None`` for the whole
@@ -789,7 +789,7 @@ def detection_records(
 ) -> list[dict]:
     """Return each of ``detections`` as the matcher's detection record.
 
-    The record is its box on the stored grid (:func:`~tcip_annotation.json_io.xywh`), label and
+    The record is its box on the stored grid (:func:`~traitform_annotation.json_io.xywh`), label and
     score (:func:`dt_record`) with its ``attributes`` ids, its mask's polygons as point-pair
     ``rings`` where it carries a mask, and its uncut ``soft_mask`` from ``soft_masks`` where they
     are given. ``soft_masks`` of another length than ``detections`` refuse (``ValueError``).
@@ -824,10 +824,10 @@ def result_record(
     Its frame is the pass's own and its ``frame_count`` the number the pass kept over that whole
     frame; its detections (:func:`detection_records`) are the pass's, or, given a ``region``
     ``(x0, y0, x1, y1)`` of the frame, those centered in it
-    (:func:`~tcip_mcp.pipelines.block_calibration.centered_in`); a region dropping a detection
+    (:func:`~traitform_mcp.pipelines.block_calibration.centered_in`); a region dropping a detection
     of a pass carrying soft masks refuses (``ValueError``). ``image_id`` names the image.
     """
-    from tcip_mcp.pipelines.block_calibration import centered_in
+    from traitform_mcp.pipelines.block_calibration import centered_in
 
     detections = result.detections
     if region is not None:
@@ -854,13 +854,13 @@ def gt_records(target: Mapping[str, Any]) -> list[dict]:
     """Return a target's rows as evaluation ground-truth records on the stored grid.
 
     The rows are corner ``boxes`` beside ``labels``, the crowd flag, the ``attributes`` row and
-    each row's ``geometry`` as its ``rings`` (:func:`~tcip_annotation.matching.geometry_rings`)
-    where the target carries them, put on the grid by :func:`~tcip_annotation.json_io.xywh`,
+    each row's ``geometry`` as its ``rings`` (:func:`~traitform_annotation.matching.geometry_rings`)
+    where the target carries them, put on the grid by :func:`~traitform_annotation.json_io.xywh`,
     from a tensor, array or list target alike, its crowd flags read through
-    :func:`~tcip_mcp.pipelines.data.datasets.crowd_of`.
+    :func:`~traitform_mcp.pipelines.data.datasets.crowd_of`.
     """
-    from tcip_annotation.matching import geometry_rings
-    from tcip_mcp.pipelines.data.datasets import crowd_of
+    from traitform_annotation.matching import geometry_rings
+    from traitform_mcp.pipelines.data.datasets import crowd_of
 
     if not len(target["boxes"]):
         return []
@@ -897,7 +897,7 @@ def records_from_detector(
     """Return a torchvision target and a detector's output as one per-image record.
 
     The output was run on a ``width`` x ``height`` frame under ``cap``, every detection it holds
-    its :class:`~tcip_mcp.pipelines.inference.passes.Detection` (:func:`detection_records`), its
+    its :class:`~traitform_mcp.pipelines.inference.passes.Detection` (:func:`detection_records`), its
     ``frame_count`` their number. With a ``mask_cut`` (instance segmentation; ``None`` for a pass
     cutting no mask) every ground-truth and detection record also carries its mask's ``rings`` as
     the cut draws them (:func:`_mask_rings`), for a mask match.
@@ -945,7 +945,7 @@ def subject_category_ids(annotations: Iterable[Annotation]) -> dict[str, int]:
     Background is 0, like detector labels, and ids follow first-seen order; a geometry-less label
     and a ``Point`` mint none.
     """
-    from tcip_annotation.state import box_derivable
+    from traitform_annotation.state import box_derivable
 
     names: list[str] = []
     for a in annotations:
@@ -968,15 +968,15 @@ def records_from_annotation(
     A prediction carries a ``score``; the lists are of a ``width`` x ``height`` frame whose
     predictions were kept to ``cap`` (``None`` where no forward capped them). The record's
     ``frame_count`` is the detections predicted, every record carrying its ``rings``
-    (:func:`~tcip_annotation.matching.match_record`) beside its box and the ``index`` of the
+    (:func:`~traitform_annotation.matching.match_record`) beside its box and the ``index`` of the
     annotation it was built from in its list. ``name_id`` maps each
     subject to the one category id it has in every image scored together
     (:func:`subject_category_ids`), this image's own map when ``None``. A geometry-less
-    annotation and a :class:`~tcip_annotation.state.Point` contribute no record: neither has a
+    annotation and a :class:`~traitform_annotation.state.Point` contribute no record: neither has a
     region to score.
     """
-    from tcip_annotation.matching import match_record
-    from tcip_annotation.state import (
+    from traitform_annotation.matching import match_record
+    from traitform_annotation.state import (
         box_derivable,
         is_detection,
         prediction_score,
@@ -1022,18 +1022,18 @@ def bucket_reads(
 ) -> list[tuple[Any, list, Any]]:
     """Read once what a scoring of ``bucket``'s documents for the logical ``images`` needs.
 
-    The images are :func:`~tcip_mcp.pipelines.image_utils.resolve_image_paths`' answers; the
+    The images are :func:`~traitform_mcp.pipelines.image_utils.resolve_image_paths`' answers; the
     read returns each image's ``(source, ground truth, predictions)``, its label document's
     annotations and, where the bucket's record names a document for it, that prediction document
-    (:func:`~tcip_annotation.json_io.read_predictions`, ``None`` where it names none), each read
+    (:func:`~traitform_annotation.json_io.read_predictions`, ``None`` where it names none), each read
     once. An image with no label document refuses
-    (:class:`~tcip_annotation.json_io.UnreadableLabelDocumentError`).
+    (:class:`~traitform_annotation.json_io.UnreadableLabelDocumentError`).
     """
     from pathlib import Path
 
-    from tcip_annotation.json_io import read_label_document, read_predictions
-    from tcip_mcp.dataset_layout import label_key_of
-    from tcip_mcp.pipelines.image_utils import source_path_of
+    from traitform_annotation.json_io import read_label_document, read_predictions
+    from traitform_mcp.dataset_layout import label_key_of
+    from traitform_mcp.pipelines.image_utils import source_path_of
 
     out = []
     for source in images:
@@ -1052,7 +1052,7 @@ def bucket_reads(
 class ScoredImage(NamedTuple):
     """One image of a bucket's scoring.
 
-    It carries the image's :class:`~tcip_mcp.pipelines.raster_source.SourceHeader` (the logical
+    It carries the image's :class:`~traitform_mcp.pipelines.raster_source.SourceHeader` (the logical
     image as its ``source``, its frame read off it, and a render opening the image through it),
     its ground truth, the bucket's predictions for it (``None`` where the bucket names no
     document for it), and its governing matching,
@@ -1084,8 +1084,8 @@ def score_bucket(
     otherwise), and each image as a :class:`ScoredImage` carrying the matching that scoring made
     of it.
     """
-    from tcip_annotation.matching import Matching, merged
-    from tcip_annotation.state import polygonal
+    from traitform_annotation.matching import Matching, merged
+    from traitform_annotation.state import polygonal
 
     read = [
         (
@@ -1531,7 +1531,7 @@ def evaluate(
     ``evaluation.mask_cut`` or the pass's execution record; ``None`` where no mask is cut, an
     instance segmentation pass collecting none included, which then scores by box.
 
-    ``dims`` is what the model was built at (:func:`~tcip_mcp.pipelines.model_build.model_dims`);
+    ``dims`` is what the model was built at (:func:`~traitform_mcp.pipelines.model_build.model_dims`);
     a class or rank count is read from it, never off the half being scored. A detector's metrics
     are :func:`detection_metrics` (by mask where masks are cut) beside, when the run states
     ``score_weights``, the composite ``objective`` they weight
@@ -1546,10 +1546,10 @@ def evaluate(
     (``eval_output.prediction``, whose ``ValueError`` propagates) against the target under the
     task's key; any other task reports its loss alone.
     """
-    from tcip_mcp.pipelines.derivations import detection_cap
-    from tcip_mcp.pipelines.eval_output import PREDICTION_KEY, prediction
-    from tcip_mcp.pipelines.model_contract import DETECTOR_TASKS
-    from tcip_mcp.pipelines.operating_point import governed_forward
+    from traitform_mcp.pipelines.derivations import detection_cap
+    from traitform_mcp.pipelines.eval_output import PREDICTION_KEY, prediction
+    from traitform_mcp.pipelines.model_contract import DETECTOR_TASKS
+    from traitform_mcp.pipelines.operating_point import governed_forward
 
     is_detection = task in DETECTOR_TASKS
     dims, mask_cut = keywords["dims"], keywords["mask_cut"]
@@ -1579,7 +1579,7 @@ def evaluate(
             # background/objectness loss, so val_loss penalizes false positives on empty frames and
             # matches the train loop's distribution. BN stays eval via the train()+BN.eval() trick.
             # The heads get the train loop's own targets; scoring below reads every row.
-            from tcip_mcp.pipelines.data.datasets import instance_targets
+            from traitform_mcp.pipelines.data.datasets import instance_targets
 
             head_targets = instance_targets(targets)
             model.train()

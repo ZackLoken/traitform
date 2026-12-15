@@ -12,13 +12,13 @@ from typing import TYPE_CHECKING
 import pytest
 from PIL import Image
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from tests._producer_fixtures import write_image
 from tests._training_values import augmentation
 from tests.conftest import DATA_DIR_BUCKET
 
 if TYPE_CHECKING:
-    from tcip_mcp.pipelines.data.augmentations import Compose
+    from traitform_mcp.pipelines.data.augmentations import Compose
     from tests._producer_fixtures import WrittenDataset
 
 
@@ -44,7 +44,7 @@ def _empty_bucket(project: Path, *images: Path) -> str:
 
 class TestReadAnnotations:
     def test_load_missing_image(self, tmp_path: Path) -> None:
-        from tcip_mcp.tools.annotation_tools import read_annotations
+        from traitform_mcp.tools.annotation_tools import read_annotations
 
         result = read_annotations(tmp_path, "/nonexistent/image.jpg")
         assert "error" in result
@@ -53,8 +53,8 @@ class TestReadAnnotations:
         self, tmp_path: Path
     ) -> None:
         """The tool response represents a two-contour polygon as ``rings``, both of them."""
-        from tcip_annotation.state import Annotation, Polygon
-        from tcip_mcp.tools.annotation_tools import read_annotations
+        from traitform_annotation.state import Annotation, Polygon
+        from traitform_mcp.tools.annotation_tools import read_annotations
         from tests._producer_fixtures import label_image
 
         image = write_image(
@@ -93,7 +93,7 @@ class TestEvaluatePredictions:
     """Tests of score_predictions over files on disk."""
 
     def test_evaluate_single_image(self, data_dir: WrittenDataset) -> None:
-        from tcip_mcp.tools.annotation_tools import score_predictions
+        from traitform_mcp.tools.annotation_tools import score_predictions
 
         result = score_predictions(
             data_dir.root,
@@ -110,7 +110,7 @@ class TestEvaluatePredictions:
         assert 0.0 <= result["recall"] <= 1.0
 
     def test_evaluate_folder(self, data_dir: WrittenDataset) -> None:
-        from tcip_mcp.tools.annotation_tools import score_predictions
+        from traitform_mcp.tools.annotation_tools import score_predictions
 
         result = score_predictions(
             data_dir.root,
@@ -131,7 +131,7 @@ class TestEvaluatePredictionsDetail:
     """Tests of score_predictions(detail=True)'s per-detection breakdown over files on disk."""
 
     def test_detail_breakdown(self, data_dir: WrittenDataset) -> None:
-        from tcip_mcp.tools.annotation_tools import score_predictions
+        from traitform_mcp.tools.annotation_tools import score_predictions
 
         result = score_predictions(
             data_dir.root,
@@ -161,7 +161,7 @@ class TestEvaluateFolderEnumeration:
         import numpy as np
         import tifffile
 
-        from tcip_mcp.tools.annotation_tools import score_predictions
+        from traitform_mcp.tools.annotation_tools import score_predictions
         from tests._producer_fixtures import write_band_group
 
         images_dir = image_dir(tmp_path, "2024-01-01")
@@ -193,7 +193,7 @@ class TestEvaluateFolderEnumeration:
     def test_an_npz_capture_scores(self, tmp_path: Path) -> None:
         import numpy as np
 
-        from tcip_mcp.tools.annotation_tools import score_predictions
+        from traitform_mcp.tools.annotation_tools import score_predictions
 
         images_dir = image_dir(tmp_path, "2024-01-01")
         images_dir.mkdir(parents=True)
@@ -223,7 +223,7 @@ class TestEvaluateFolderEnumeration:
         """
         import numpy as np
 
-        from tcip_mcp.tools.annotation_tools import score_predictions
+        from traitform_mcp.tools.annotation_tools import score_predictions
 
         images_dir = image_dir(tmp_path, "2024-01-01")
         images_dir.mkdir(parents=True)
@@ -248,7 +248,7 @@ class TestEvaluateFolderEnumeration:
     def test_a_folder_nested_inside_the_images_directory_is_not_scored(
         self, tmp_path: Path
     ) -> None:
-        from tcip_mcp.tools.annotation_tools import score_predictions
+        from traitform_mcp.tools.annotation_tools import score_predictions
 
         images_dir = image_dir(tmp_path, "2024-01-01")
         write_image(images_dir / "nested" / "inner.jpg", (8, 8))
@@ -271,8 +271,8 @@ class TestEvaluateFolderEnumeration:
 
 def _chain(**transforms: object) -> Compose:
     """Validate an ``augmentation`` block of ``transforms`` and return the chain it builds."""
-    from tcip_mcp.pipelines.data.augmentations import build_augmentation
-    from tcip_mcp.pipelines.schemas import AugmentationSpec
+    from traitform_mcp.pipelines.data.augmentations import build_augmentation
+    from traitform_mcp.pipelines.schemas import AugmentationSpec
 
     return build_augmentation(
         AugmentationSpec.model_validate(augmentation(**transforms))
@@ -343,15 +343,15 @@ class TestReadAnnotationsUnknownFormat:
         The per-image reader refuses a record of a shape it does not read; read_annotations
         surfaces that as an error dict naming the problem, not an uncaught error.
         """
-        import tcip_store
-        from tcip_mcp.tools.annotation_tools import read_annotations
+        import traitform_store
+        from traitform_mcp.tools.annotation_tools import read_annotations
         from tests._producer_fixtures import image_label_key
 
         image = write_image(
             image_dir(tmp_path, UNDATED_BUCKET) / "a.jpg", (32, 32)
         )
         # A record of a schema this platform does not read, stored past the writer.
-        tcip_store.replace(
+        traitform_store.replace(
             image_label_key(image),
             {"regions": []},
         )

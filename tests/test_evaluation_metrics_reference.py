@@ -18,7 +18,7 @@ import pytest
 torch = pytest.importorskip("torch")
 metrics = pytest.importorskip("sklearn.metrics")
 
-from tcip_mcp.pipelines.training.evaluation import (  # noqa: E402
+from traitform_mcp.pipelines.training.evaluation import (  # noqa: E402
     classification_metrics,
     nan_as_none,
     ordinal_metrics,
@@ -45,7 +45,7 @@ if TYPE_CHECKING:
 
     from torch import Tensor
 
-    from tcip_mcp.pipelines.schemas import ModelDims
+    from traitform_mcp.pipelines.schemas import ModelDims
 
 FRAMES = 24
 GRADES = (0, 2, 3)

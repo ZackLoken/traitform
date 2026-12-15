@@ -59,8 +59,8 @@ from typing import TYPE_CHECKING, Annotated, Literal, Self, cast
 
 from pydantic import AfterValidator, BaseModel
 
-import tcip_store
-from tcip_annotation.state import (
+import traitform_store
+from traitform_annotation.state import (
     Annotation,
     BBox,
     Point,
@@ -70,11 +70,11 @@ from tcip_annotation.state import (
     polygonal,
     prediction_score,
 )
-from tcip_store import Key, Version, scalar_number
+from traitform_store import Key, Version, scalar_number
 
 if TYPE_CHECKING:
-    from tcip_annotation.state import Attribute, Rings
-    from tcip_store import ReadDefault
+    from traitform_annotation.state import Attribute, Rings
+    from traitform_store import ReadDefault
 
 ANNOTATIONS_KEY = "annotations"  # the one top-level list key
 _PROV_KEYS = ("created_by", "created_at", "accepted_by", "accepted_at")
@@ -291,7 +291,7 @@ def annotation_of_record(o: object) -> Annotation:
     raises ``ValueError`` naming the key, never reads as absent, whichever geometry wins
     precedence: a ``bbox`` that is not four numbers or has no positive extent
     (:func:`check_box_extent`), a ``segmentation`` that is not rings
-    :func:`~tcip_annotation.state.is_ring` admits (:func:`_polygon_of`), a ``point`` that is not
+    :func:`~traitform_annotation.state.is_ring` admits (:func:`_polygon_of`), a ``point`` that is not
     two numbers, a ``score`` that is not a number, attributes that are not value names
     (:func:`attributes_of`), a crowd flag that is not one (:func:`iscrowd_of`). So does a record
     that is not an object (:func:`annotation_object`) or whose ``subject`` is not a non-empty
@@ -604,7 +604,7 @@ def place_of(key: Key) -> str:
     return f"{key.store}{list(key.parts)} under {key.root}"
 
 
-def document_at(key: Key, stored: tcip_store.Versioned) -> LabelDocument:
+def document_at(key: Key, stored: traitform_store.Versioned) -> LabelDocument:
     """Return ``stored``, what the store answered for ``key``, as a :class:`LabelDocument`.
 
     :data:`NO_DOCUMENT` at ``Version.ABSENT``, else its value decoded, a value
@@ -619,17 +619,17 @@ def document_at(key: Key, stored: tcip_store.Versioned) -> LabelDocument:
 
 
 def read_stored(
-    key: Key, *, default: ReadDefault = tcip_store.REQUIRED
-) -> tcip_store.Versioned:
-    """Return the store's read of ``key`` (:func:`tcip_store.read_versioned`, ``default`` passed).
+    key: Key, *, default: ReadDefault = traitform_store.REQUIRED
+) -> traitform_store.Versioned:
+    """Return the store's read of ``key`` (:func:`traitform_store.read_versioned`, ``default`` passed).
 
-    Any of :data:`tcip_store.STORE_READ_REFUSALS` (a record that does not decode, an absent one
+    Any of :data:`traitform_store.STORE_READ_REFUSALS` (a record that does not decode, an absent one
     read with no default, a database that will not open or answer or stays locked past the wait)
     raises :class:`UnreadableLabelDocumentError` with the store's own message.
     """
     try:
-        return tcip_store.read_versioned(key, default=default)
-    except tcip_store.STORE_READ_REFUSALS as exc:
+        return traitform_store.read_versioned(key, default=default)
+    except traitform_store.STORE_READ_REFUSALS as exc:
         raise UnreadableLabelDocumentError(str(exc)) from exc
 
 
@@ -664,7 +664,7 @@ def read_predictions(key: Key) -> LabelDocument:
 
     The ``cap`` is the one it was kept to. A record stating no score raises
     :class:`UnreadableLabelDocumentError` naming it
-    (:func:`~tcip_annotation.state.prediction_score`).
+    (:func:`~traitform_annotation.state.prediction_score`).
     """
     document = read_label_document(key)
     for i, a in enumerate(document.annotations):
@@ -680,7 +680,7 @@ def detection_annotations(
 ) -> list[Annotation]:
     """Return ``annotations`` narrowed to the detections a count counts.
 
-    The narrowing is :func:`~tcip_annotation.state.is_detection`: a crowd region and a ``Point``
+    The narrowing is :func:`~traitform_annotation.state.is_detection`: a crowd region and a ``Point``
     excluded.
     """
     return [a for a in annotations if is_detection(a)]
@@ -743,7 +743,7 @@ Person = Annotated[str, AfterValidator(_person)]
 def is_unadjudicated_prediction(a: Annotation) -> bool:
     """Return whether ``a`` is a model's own output that no human has taken responsibility for.
 
-    That is a set ``score`` (see :class:`~tcip_annotation.state.Annotation`).
+    That is a set ``score`` (see :class:`~traitform_annotation.state.Annotation`).
     """
     return a.score is not None
 

@@ -15,8 +15,8 @@ from typing import TYPE_CHECKING
 import pytest
 from pydantic import ValidationError
 
-import tcip_store as ts
-from tcip_mcp.dataset_layout import image_dir
+import traitform_store as ts
+from traitform_mcp.dataset_layout import image_dir
 from tests._mapping_fixtures import CROP
 
 if TYPE_CHECKING:
@@ -24,17 +24,17 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from tcip_mcp.buckets import Bucket
-    from tcip_mcp.experiments import SweepRecord
-    from tcip_mcp.model_registry import VerifiedCheckpoint
-    from tcip_mcp.pipelines.execution import Pass
+    from traitform_mcp.buckets import Bucket
+    from traitform_mcp.experiments import SweepRecord
+    from traitform_mcp.model_registry import VerifiedCheckpoint
+    from traitform_mcp.pipelines.execution import Pass
 
 DATE = "2026-02-11"
 
 
 def _sweep_record() -> SweepRecord:
-    """Return a one-trial :class:`~tcip_mcp.experiments.SweepRecord` over an empty space."""
-    from tcip_mcp.experiments import SweepInput, SweepRecord
+    """Return a one-trial :class:`~traitform_mcp.experiments.SweepRecord` over an empty space."""
+    from traitform_mcp.experiments import SweepInput, SweepRecord
 
     return SweepRecord(
         created="2026-02-11T00:00:00+00:00",
@@ -58,7 +58,7 @@ def _sweep_record() -> SweepRecord:
 
 def _sweep_dir(project: Path, name: str) -> Path:
     """Open a sweep directory under ``project`` holding :func:`_sweep_record`'s record."""
-    from tcip_mcp.experiments import SWEEP_FILE, experiment_dir, write_record
+    from traitform_mcp.experiments import SWEEP_FILE, experiment_dir, write_record
 
     run_dir = experiment_dir(name, project=project)
     run_dir.mkdir(parents=True)
@@ -70,7 +70,7 @@ def test_a_sweep_record_reads_back_as_written_and_one_missing_a_field_refuses(
     tmp_path: Path,
 ) -> None:
     """A sweep record written once reads back equal; one stored without its input refuses."""
-    from tcip_mcp.experiments import SWEEP_FILE, observe_sweep
+    from traitform_mcp.experiments import SWEEP_FILE, observe_sweep
 
     sweep_dir = _sweep_dir(tmp_path, "hpo_a")
 
@@ -88,7 +88,7 @@ def test_a_run_record_reads_back_as_its_launch_wrote_it_and_one_missing_a_field_
 ) -> None:
     """A launched run's record reads back whole; one stored without its dataset refuses."""
     pytest.importorskip("torch")
-    from tcip_mcp.experiments import RUN_FILE, read_run
+    from traitform_mcp.experiments import RUN_FILE, read_run
     from tests._verified_checkpoint_fixtures import finished_run
 
     run_dir = finished_run(tmp_path)
@@ -109,7 +109,7 @@ def test_a_run_record_whose_partition_sample_states_no_member_refuses_at_the_rea
 ) -> None:
     """A launched run reads back; one whose partition's first sample lacks ``member`` refuses."""
     pytest.importorskip("torch")
-    from tcip_mcp.experiments import RUN_FILE, observe_run
+    from traitform_mcp.experiments import RUN_FILE, observe_run
     from tests._verified_checkpoint_fixtures import finished_run
 
     run_dir = finished_run(tmp_path)
@@ -128,7 +128,7 @@ def test_a_run_record_whose_partition_sample_states_no_member_refuses_at_the_rea
 
 def test_an_execution_record_stating_no_sources_refuses_naming_them() -> None:
     """A pass's execution record reads back whole; one stored without ``sources`` refuses."""
-    from tcip_mcp.pipelines.execution import EXECUTION_RECORD, Execution
+    from traitform_mcp.pipelines.execution import EXECUTION_RECORD, Execution
 
     execution = Execution(
         kind="pass",
@@ -173,7 +173,7 @@ def test_a_tuple_refuses_at_both_encoders_naming_its_type(
 
 def _run_checkpoint(project: Path, **kwargs: object) -> Path:
     """Return the checkpoint a run of ``project`` selected by completing, with ``kwargs``."""
-    from tcip_mcp.experiments import observe
+    from traitform_mcp.experiments import observe
     from tests._verified_checkpoint_fixtures import finished_run
 
     checkpoint = observe(finished_run(project, **kwargs)).checkpoint
@@ -196,7 +196,7 @@ def test_a_registered_checkpoint_reads_back_as_the_entry_it_was_registered_as(
 ) -> None:
     """A registered foreign checkpoint reads back with its name, digest, metrics and tags."""
     pytest.importorskip("torch")
-    from tcip_mcp.model_registry import (
+    from traitform_mcp.model_registry import (
         ModelRegistry,
         admitted_digest,
         read_registry_index,
@@ -238,7 +238,7 @@ def test_a_registry_index_missing_a_field_refuses_naming_it(
 ) -> None:
     """An index entry stored without its ``sha256`` refuses where the index is read."""
     pytest.importorskip("torch")
-    from tcip_mcp.model_registry import (
+    from traitform_mcp.model_registry import (
         ModelRegistry,
         read_registry_index,
         registry_index_key,
@@ -264,9 +264,9 @@ def _published(project: Path) -> tuple[Bucket, Pass, VerifiedCheckpoint, Path]:
     Returns the bucket read back, the pass it was published under, the checkpoint and the
     image's path.
     """
-    from tcip_mcp.buckets import pass_documents, publish
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.pipelines.execution import Stated, prepare
+    from traitform_mcp.buckets import pass_documents, publish
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.execution import Stated, prepare
     from tests._chain_fixtures import RATIONALE, predicted
     from tests._producer_fixtures import register_dataset_at, write_image
     from tests._verified_checkpoint_fixtures import SAMPLE_CONF
@@ -320,15 +320,15 @@ def test_a_proposal_bucket_reads_back_naming_what_proposed_it(
     tmp_path: Path,
 ) -> None:
     """A bucket published as proposals reads back with its proposer and no pass."""
-    from tcip_mcp.buckets import (
+    from traitform_mcp.buckets import (
         Document,
         Proposed,
         publish,
         read_bucket,
     )
-    from tcip_mcp.dataset_layout import source_root
-    from tcip_mcp.pipelines.data.selection import ClassScope
-    from tcip_mcp.pipelines.execution import NoPass
+    from traitform_mcp.dataset_layout import source_root
+    from traitform_mcp.pipelines.data.selection import ClassScope
+    from traitform_mcp.pipelines.execution import NoPass
     from tests._producer_fixtures import register_dataset_at, write_image
 
     image = write_image(image_dir(tmp_path / "ds", DATE) / "a.png", (64, 64))
@@ -360,8 +360,8 @@ def test_a_bucket_record_missing_a_field_refuses_naming_it(
 ) -> None:
     """A bucket record stored without its ``execution`` refuses where the bucket is read."""
     pytest.importorskip("torch")
-    from tcip_mcp.buckets import read_bucket
-    from tcip_mcp.dataset_layout import bucket_key
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.dataset_layout import bucket_key
 
     bucket, _p, _checkpoint, _image = _published(tmp_path)
     key = bucket_key(bucket.root, bucket.name)
@@ -380,8 +380,8 @@ def test_a_bucket_record_missing_a_field_refuses_naming_it(
 
 def test_a_final_status_reads_back_as_it_was_written(tmp_path: Path) -> None:
     """A run's final status reads back with its state, error and checkpoint."""
-    from tcip_mcp.audit import now
-    from tcip_mcp.experiments import RunCheckpoint, observe, write_final_status
+    from traitform_mcp.audit import now
+    from traitform_mcp.experiments import RunCheckpoint, observe, write_final_status
 
     run_dir = _sweep_dir(tmp_path, "run_a")
     path = str(run_dir / "model_final.pt")
@@ -410,8 +410,8 @@ def test_a_final_status_missing_a_field_refuses_naming_it(
     tmp_path: Path,
 ) -> None:
     """A final status stored without its ``ended`` refuses where the run is observed."""
-    from tcip_mcp.audit import now
-    from tcip_mcp.experiments import (
+    from traitform_mcp.audit import now
+    from traitform_mcp.experiments import (
         FINAL_STATUS_FILE,
         observe,
         write_final_status,
@@ -432,7 +432,7 @@ def test_a_cancellation_reads_back_as_its_first_request(
     tmp_path: Path,
 ) -> None:
     """A second cancellation request answers the first one's time, read through its record."""
-    from tcip_mcp.experiments import (
+    from traitform_mcp.experiments import (
         CANCEL_FILE,
         cancel_requested_at,
         request_cancel,
@@ -455,7 +455,7 @@ def test_an_acknowledgment_reads_back_as_recorded_and_one_missing_a_field_refuse
     tmp_path: Path,
 ) -> None:
     """An acknowledgment reads back as recorded; one stored without its reason refuses."""
-    from tcip_mcp.delivery import (
+    from traitform_mcp.delivery import (
         _acknowledgment_key,
         read_acknowledgment,
         record_acknowledgment,
@@ -487,14 +487,14 @@ def test_a_raised_flag_reads_back_as_raised_and_one_missing_a_field_refuses(
     tmp_path: Path,
 ) -> None:
     """A flag raised through the save reads back as raised; one stored without ``by`` refuses."""
-    from tcip_annotation.flags import (
+    from traitform_annotation.flags import (
         FlagRequest,
         PointTarget,
         flag_key,
         flags_record,
         read_flags,
     )
-    from tcip_mcp.dataset_layout import Gestures, save_label_document
+    from traitform_mcp.dataset_layout import Gestures, save_label_document
     from tests._producer_fixtures import image_label_key, write_image
 
     target = PointTarget(point=(50.0, 40.0), subject="bud")
@@ -534,7 +534,7 @@ def test_a_subject_registry_reads_back_as_written_and_one_missing_a_field_refuse
     tmp_path: Path,
 ) -> None:
     """A saved registry reads back whole; a subject lacking a description refuses."""
-    from tcip_mcp import subject_registry as sr
+    from traitform_mcp import subject_registry as sr
     from tests._producer_fixtures import registry_over
 
     registry = sr.SubjectRegistry(
@@ -572,12 +572,12 @@ def test_a_scale_assessment_reads_back_as_produced_and_covers_no_bucket_of_anoth
     without failures refuses, and so does one carrying a ``passed`` beside its failures or a
     reference carrying ``captures`` beside its samples.
     """
-    from tcip_mcp.assessment import (
+    from traitform_mcp.assessment import (
         ASSESSMENT_FILE,
         assessment_dir,
         read_assessment,
     )
-    from tcip_mcp.dataset_layout import require_dataset_identity
+    from traitform_mcp.dataset_layout import require_dataset_identity
     from tests import _trait_fixtures as fx
     from tests._producer_fixtures import dataset_registered, published_document
     from tests.test_physical_scale_assessment import (
@@ -680,7 +680,7 @@ def test_an_assessment_reference_stating_no_dataset_refuses_at_its_read(
     then rewritten through the store, a fault injected past its producer; the refusal names the
     file and the field.
     """
-    from tcip_mcp.assessment import (
+    from traitform_mcp.assessment import (
         ASSESSMENT_FILE,
         assessment_dir,
         read_assessment,
@@ -721,7 +721,7 @@ def test_a_dataset_identity_stating_no_id_refuses_at_its_read(
     The document ``register_dataset`` wrote is rewritten through the store, a fault injected past
     its producer; the refusal names the document and the field.
     """
-    from tcip_mcp.dataset_layout import (
+    from traitform_mcp.dataset_layout import (
         dataset_identity_path,
         read_dataset_identity,
     )
@@ -766,7 +766,7 @@ def _rewritten_by_key(
 
 def _registry_stating(project: Path, stated: object) -> None:
     """Rewrite the id of the one entry of ``project``'s dataset registry by key."""
-    from tcip_mcp.tools.project_tools import dataset_registry_key
+    from traitform_mcp.tools.project_tools import dataset_registry_key
 
     def entries(record: JsonValue) -> JsonValue:
         assert isinstance(record, list)
@@ -786,7 +786,7 @@ def test_a_mapping_build_stating_no_dataset_refuses_at_its_read(
     and the field, not the receipt check the rewrite would also fail; the delivery gate answers
     that sentence.
     """
-    from tcip_mcp.pipelines.postprocessing import plant_mapping
+    from traitform_mcp.pipelines.postprocessing import plant_mapping
     from tests._mapping_fixtures import map_captures
     from tests._web_fixtures import named_project
 
@@ -819,7 +819,7 @@ def test_a_delivery_events_mapping_disclosure_stating_no_dataset_refuses_at_its_
     its record then rewritten through the store by key, a fault injected past its producer; the
     refusal names the event and the field.
     """
-    from tcip_mcp import delivery
+    from traitform_mcp import delivery
     from tests.test_delivery_events import _measured
 
     _measured(tmp_path)
@@ -854,7 +854,7 @@ def test_a_dataset_registry_entry_stating_no_dataset_refuses_at_its_read(
     injected past its producer; ``check_dataset_identity`` reaches the registry past a readable
     identity and refuses with the registry's sentence.
     """
-    from tcip_mcp.tools.project_tools import (
+    from traitform_mcp.tools.project_tools import (
         check_dataset_identity,
         read_datasets,
     )
@@ -876,7 +876,7 @@ def test_a_padded_dataset_id_reads_back_stripped(tmp_path: Path) -> None:
     The entry is rewritten through the store by key, a fault injected past its producer; the
     stripped id is the one the check matches to the identity, so its registered path is found.
     """
-    from tcip_mcp.tools.project_tools import (
+    from traitform_mcp.tools.project_tools import (
         check_dataset_identity,
         read_datasets,
     )
@@ -898,8 +898,8 @@ def test_register_dataset_refuses_over_a_registry_entry_stating_no_id(
     The document and the entry are damaged through the store after ``register_dataset`` wrote
     them; the registration raises the registry's refusal and leaves both as they were.
     """
-    from tcip_mcp.dataset_layout import dataset_identity_path
-    from tcip_mcp.tools.project_tools import (
+    from traitform_mcp.dataset_layout import dataset_identity_path
+    from traitform_mcp.tools.project_tools import (
         dataset_registry_key,
         register_dataset,
     )

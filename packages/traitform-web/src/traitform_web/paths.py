@@ -10,11 +10,11 @@ from collections.abc import Callable
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING
 
-from tcip_mcp.registry_paths import located, nearest_containing_ancestor
-from tcip_store import canonical_path
+from traitform_mcp.registry_paths import located, nearest_containing_ancestor
+from traitform_store import canonical_path
 
 if TYPE_CHECKING:
-    from tcip_mcp.pipelines.data.band_groups import BandGroupRef
+    from traitform_mcp.pipelines.data.band_groups import BandGroupRef
 
 __all__ = [
     "UnreadRegistryError",
@@ -30,17 +30,17 @@ __all__ = [
 
 
 def image_roots_from_environment() -> tuple[Path, ...]:
-    """Return the additive ``TCIP_IMAGE_ROOTS`` entries (os.pathsep list); empty when unset.
+    """Return the additive ``TRAITFORM_IMAGE_ROOTS`` entries (os.pathsep list); empty when unset.
 
     A relative entry refuses (``ValueError``) naming it, since it names no directory until a
     working directory is chosen.
     """
-    raw = os.environ.get("TCIP_IMAGE_ROOTS", "").strip()
+    raw = os.environ.get("TRAITFORM_IMAGE_ROOTS", "").strip()
     roots = tuple(Path(r) for r in raw.split(os.pathsep) if r.strip())
     relative = [str(root) for root in roots if not root.is_absolute()]
     if relative:
         raise ValueError(
-            f"TCIP_IMAGE_ROOTS names relative entries {relative}: state each image root as an "
+            f"TRAITFORM_IMAGE_ROOTS names relative entries {relative}: state each image root as an "
             "absolute path"
         )
     return roots
@@ -63,10 +63,10 @@ def allowed_roots() -> tuple[list[Path], list[str]]:
     second list by one sentence stating the project and the reader's refusal. An
     operating-system error resolving an entry raises.
     """
-    from tcip_mcp.tools.project_tools import dataset_entry_path, read_datasets
-    from tcip_mcp.workspace import project_dirs
-    from tcip_store import StoreError
-    from tcip_web.state import store
+    from traitform_mcp.tools.project_tools import dataset_entry_path, read_datasets
+    from traitform_mcp.workspace import project_dirs
+    from traitform_store import StoreError
+    from traitform_web.state import store
 
     roots: list[Path] = [store.workspace]
     unread: list[str] = []
@@ -136,9 +136,9 @@ def _excluded_by_name(resolved: Path) -> bool:
 def _in_open_project(path: str | Path) -> Path:
     """Locate ``path`` against the open project, or against none when no project is open.
 
-    The location is :func:`~tcip_mcp.registry_paths.located`'s.
+    The location is :func:`~traitform_mcp.registry_paths.located`'s.
     """
-    from tcip_web.state import NoProjectOpenError, store
+    from traitform_web.state import NoProjectOpenError, store
 
     try:
         root = store.held().root
@@ -181,7 +181,7 @@ def assert_path_allowed(path: str | Path) -> Path:
     raise ValueError(
         f"path {resolved} is outside the allowed roots "
         f"({', '.join(str(r) for r in roots)}); register the dataset to a workspace project "
-        "or start the backend with its root in TCIP_IMAGE_ROOTS"
+        "or start the backend with its root in TRAITFORM_IMAGE_ROOTS"
     )
 
 
@@ -203,11 +203,11 @@ def allowed_path(path: str | Path) -> Path:
 
     The path is admitted by :func:`assert_path_allowed`; its refusal is answered as 403 naming it,
     and a path refused beside an unread registry (:class:`UnreadRegistryError`) as the 409 of a
-    registry that could not be read (:func:`~tcip_web.routes._admission.registry_unreadable`).
+    registry that could not be read (:func:`~traitform_web.routes._admission.registry_unreadable`).
     """
     from fastapi import HTTPException
 
-    from tcip_web.routes._admission import registry_unreadable
+    from traitform_web.routes._admission import registry_unreadable
 
     try:
         return assert_path_allowed(path)
@@ -241,7 +241,7 @@ def _resolving[T](read: Callable[[Path], T], path: str) -> tuple[Path, T]:
     """
     from fastapi import HTTPException
 
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_mcp.pipelines.image_utils import (
         AmbiguousImageStemError,
         BandGroupIncompleteError,
         ImageNotNamedError,
@@ -262,10 +262,10 @@ def _resolving[T](read: Callable[[Path], T], path: str) -> tuple[Path, T]:
 def resolved_image(path: str) -> tuple[Path, Path | BandGroupRef]:
     """Return the client-supplied image ``path`` and the logical image it names.
 
-    Resolved through :func:`~tcip_mcp.pipelines.image_utils.resolve_image_path` and
+    Resolved through :func:`~traitform_mcp.pipelines.image_utils.resolve_image_path` and
     :func:`_resolving`.
     """
-    from tcip_mcp.pipelines.image_utils import resolve_image_path
+    from traitform_mcp.pipelines.image_utils import resolve_image_path
 
     return _resolving(resolve_image_path, path)
 
@@ -273,10 +273,10 @@ def resolved_image(path: str) -> tuple[Path, Path | BandGroupRef]:
 def allowed_image(path: str) -> tuple[Path, int, int]:
     """Return the client-supplied image ``path`` and the dimensions of the logical image it names.
 
-    Read through :func:`~tcip_mcp.pipelines.image_utils.image_path_dimensions` and
+    Read through :func:`~traitform_mcp.pipelines.image_utils.image_path_dimensions` and
     :func:`_resolving`.
     """
-    from tcip_mcp.pipelines.image_utils import image_path_dimensions
+    from traitform_mcp.pipelines.image_utils import image_path_dimensions
 
     p, (width, height) = _resolving(image_path_dimensions, path)
     return p, width, height

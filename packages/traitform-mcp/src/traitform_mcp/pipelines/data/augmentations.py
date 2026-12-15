@@ -26,13 +26,13 @@ from pydantic import (
     model_validator,
 )
 
-from tcip_mcp.pipelines.image_utils import pil_to_tensor
-from tcip_mcp.project_record import CaptureInvariances, RotationDegrees
+from traitform_mcp.pipelines.image_utils import pil_to_tensor
+from traitform_mcp.project_record import CaptureInvariances, RotationDegrees
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from tcip_mcp.pipelines.schemas import AugmentationSpec
+    from traitform_mcp.pipelines.schemas import AugmentationSpec
 
     Transforms = Callable[[Image.Image, dict], tuple[torch.Tensor, dict]]
     """An augmentation chain: an image and its target in, the image as a tensor and the target
@@ -108,9 +108,9 @@ def _resize_masks(masks: torch.Tensor, size: tuple[int, int]) -> torch.Tensor:
 def _keep_rows(target: dict, valid: torch.Tensor) -> None:
     """Keep the rows ``valid`` marks in every per-box tensor of ``target``.
 
-    The per-box keys are :data:`~tcip_mcp.pipelines.data.datasets.PER_BOX_KEYS`.
+    The per-box keys are :data:`~traitform_mcp.pipelines.data.datasets.PER_BOX_KEYS`.
     """
-    from tcip_mcp.pipelines.data.datasets import PER_BOX_KEYS
+    from traitform_mcp.pipelines.data.datasets import PER_BOX_KEYS
 
     for key in PER_BOX_KEYS:
         value = target.get(key)
@@ -459,10 +459,10 @@ def _stated_transforms(
 
     Each is the transform its stated values validate to. Refuses (``ValueError``) an unknown
     transform, and, naming the entry, one whose values its transform's type refuses
-    (``tcip_store.ReadRefusedError``).
+    (``traitform_store.ReadRefusedError``).
     """
-    from tcip_mcp.pipelines.model_build import resolve_named
-    from tcip_store import validated
+    from traitform_mcp.pipelines.model_build import resolve_named
+    from traitform_store import validated
 
     stated = []
     for name, params in (config.model_extra or {}).items():

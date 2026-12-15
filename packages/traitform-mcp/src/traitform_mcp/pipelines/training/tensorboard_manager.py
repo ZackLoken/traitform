@@ -25,7 +25,7 @@ from typing import IO, Annotated, Literal, cast
 
 from pydantic import BaseModel, Field
 
-from tcip_store import canonical_path
+from traitform_store import canonical_path
 
 if sys.platform == "win32":
     import ctypes
@@ -250,7 +250,7 @@ def _register_atexit_once() -> None:
 
 def _tensorboard_argv(logdir: str, port: int, prefix: str) -> list[str]:
     """Return the TensorBoard child's command line over ``logdir`` at ``port`` under ``prefix``."""
-    from tcip_mcp.web_client import LOOPBACK_HOST
+    from traitform_mcp.web_client import LOOPBACK_HOST
 
     # tensorboard has no __main__.py; tensorboard.main runs under its own __main__ guard.
     return [
@@ -273,7 +273,7 @@ def _guardian_argv(argv: list[str]) -> list[str]:
     return [
         sys.executable,
         "-m",
-        "tcip_mcp.pipelines.training.tensorboard_guardian",
+        "traitform_mcp.pipelines.training.tensorboard_guardian",
         "--parent",
         str(os.getpid()),
         "--term-grace",
@@ -304,7 +304,7 @@ def _release_output(entry: _Launched) -> None:
 
 def _accepts(port: int) -> bool:
     """Return whether a connection to ``port`` on the loopback host is accepted."""
-    from tcip_mcp.web_client import LOOPBACK_HOST
+    from traitform_mcp.web_client import LOOPBACK_HOST
 
     try:
         socket.create_connection(
@@ -319,7 +319,7 @@ def launch_tensorboard(directory: Path) -> TensorboardLaunch:
     """Launch, or reuse, the TensorBoard over the board of the run, trial or sweep ``directory``.
 
     The board is ``experiments.board_of``'s, and the process is tracked by its one spelling
-    (``tcip_store.canonical_path``), which the child is handed; the child serves under
+    (``traitform_store.canonical_path``), which the child is handed; the child serves under
     :data:`BOARD_PATH` filled with the directory's name. The call returns once the child accepts
     a connection at its port, or once it has exited.
 
@@ -331,7 +331,7 @@ def launch_tensorboard(directory: Path) -> TensorboardLaunch:
     ``_STOP_WAIT_SECONDS`` named by pid in its ``error``); a platform tie call returning falsy
     for failure is logged and the child still serves.
     """
-    from tcip_mcp.web_client import free_port
+    from traitform_mcp.web_client import free_port
 
     key = logdir = _board_key(directory)
 
@@ -398,9 +398,9 @@ def launch_tensorboard(directory: Path) -> TensorboardLaunch:
 def _board_key(directory: Path) -> str:
     """Return the one spelling of the run, trial or sweep ``directory``'s board, its tracking key.
 
-    The board is ``experiments.board_of``'s, spelled by ``tcip_store.canonical_path``.
+    The board is ``experiments.board_of``'s, spelled by ``traitform_store.canonical_path``.
     """
-    from tcip_mcp.experiments import board_of
+    from traitform_mcp.experiments import board_of
 
     return canonical_path(board_of(directory))
 

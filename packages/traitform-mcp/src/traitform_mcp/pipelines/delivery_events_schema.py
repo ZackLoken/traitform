@@ -10,17 +10,17 @@ from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from tcip_annotation.text import Text
-from tcip_mcp.model_registry import Producer
-from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+from traitform_annotation.text import Text
+from traitform_mcp.model_registry import Producer
+from traitform_mcp.pipelines.postprocessing.plant_mapping import (
     MatchTolerance,
     PlantMappingDisclosure,
     PlantRegistryReference,
     UnattributedSegmentSource,
 )
-from tcip_mcp.pipelines.postprocessing.segment_attribution import PositionError
-from tcip_mcp.pipelines.raster_source import RasterIdentity
-from tcip_mcp.pipelines.schemas import TraitRevisionRef
+from traitform_mcp.pipelines.postprocessing.segment_attribution import PositionError
+from traitform_mcp.pipelines.raster_source import RasterIdentity
+from traitform_mcp.pipelines.schemas import TraitRevisionRef
 
 
 class PlantRegistryDisclosure(BaseModel):
@@ -63,7 +63,7 @@ class SegmentTieDisclosure(BaseModel):
     """One resolved segment-to-plant tie: the attribution claim itself, and its derived margin.
 
     The margin
-    (:class:`~tcip_mcp.pipelines.postprocessing.segment_attribution.TiedSegment.clearance_m``) is
+    (:class:`~traitform_mcp.pipelines.postprocessing.segment_attribution.TiedSegment.clearance_m``) is
     what a displaced registry position would have to exceed to leave this segment.
     """
 
@@ -82,7 +82,7 @@ class CanopySegmentDisclosure(BaseModel):
     were held to, and the registry plants attribution excluded, by name and by reason: outside the
     raster's frame, inside no segment, within the position error of its segment's boundary, or
     inside a segment whose own detection was ambiguous
-    (:data:`~tcip_mcp.pipelines.postprocessing.segment_attribution.SegmentAssignment`'s
+    (:data:`~traitform_mcp.pipelines.postprocessing.segment_attribution.SegmentAssignment`'s
     ``"overlapping_segments"`` source). Every key is required.
     """
 
@@ -226,7 +226,7 @@ class DeliveryEventRecord(TraitRevisionRef):
     """The stored per-delivery record.
 
     It holds the trait revision it shipped under (its
-    :class:`~tcip_mcp.pipelines.schemas.TraitRevisionRef` fields), what shipped and of which kind,
+    :class:`~traitform_mcp.pipelines.schemas.TraitRevisionRef` fields), what shipped and of which kind,
     from which producer, what the gate found per bucket and for the physical-scale assessment the
     delivery named (:data:`ScaleRead`, ``None`` when it named none), and how it shipped
     (:data:`Shipped`).

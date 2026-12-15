@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-from tcip_mcp.pipelines.data.splits import (
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.pipelines.data.splits import (
     GROUP_KEY_FNS,
     default_group_key,
     group_balanced_split,
@@ -18,12 +18,12 @@ from tcip_mcp.pipelines.data.splits import (
     spatial_strip_split,
     stem_of_spatial_identity,
 )
-from tcip_mcp.pipelines.slicing import slice_lattice
+from traitform_mcp.pipelines.slicing import slice_lattice
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from tcip_mcp.pipelines.data.splits import SpatialStripSplit
+    from traitform_mcp.pipelines.data.splits import SpatialStripSplit
 
 SIDES = ("train", "val", "holdout")
 """The train, val and holdout sides of a three-way split."""
@@ -141,7 +141,7 @@ def test_group_split_calibration_side_gets_its_stated_minimum() -> None:
 def test_refuse_insufficient_foreground_groups_admits_a_sufficient_tree() -> (
     None
 ):
-    from tcip_mcp.pipelines.data.splits import (
+    from traitform_mcp.pipelines.data.splits import (
         refuse_insufficient_foreground_groups,
     )
 
@@ -153,7 +153,7 @@ def test_refuse_insufficient_foreground_groups_admits_a_sufficient_tree() -> (
 def test_refuse_insufficient_foreground_groups_names_the_sides_and_the_shortfall() -> (
     None
 ):
-    from tcip_mcp.pipelines.data.splits import (
+    from traitform_mcp.pipelines.data.splits import (
         refuse_insufficient_foreground_groups,
     )
 
@@ -180,7 +180,7 @@ def test_refuse_insufficient_foreground_groups_carries_the_callers_own_remedy() 
     The message carries the stated remedy, annotating or confirming more foreground groups, and
     never suggests dropping a side.
     """
-    from tcip_mcp.pipelines.data.splits import (
+    from traitform_mcp.pipelines.data.splits import (
         refuse_insufficient_foreground_groups,
     )
 
@@ -241,7 +241,7 @@ def _kept_tiles(
     The tiles are the lattice of ``split``'s own frame, tile size and overlap
     (``slice_lattice``); a tile is listed under every side one of whose rects contains it.
     """
-    from tcip_mcp.pipelines.raster_source import rect_contains_rect
+    from traitform_mcp.pipelines.raster_source import rect_contains_rect
 
     lattice = slice_lattice(
         split.height, split.width, split.tile_size, split.overlap
@@ -302,7 +302,7 @@ def test_center_out_order_ties_resolve_in_declared_order() -> None:
 
     Swapping the input order of two equal-share slots swaps which cardinal side each lands on.
     """
-    from tcip_mcp.pipelines.data.splits import _center_out_order
+    from traitform_mcp.pipelines.data.splits import _center_out_order
 
     forward = _center_out_order([("val", 0.2), ("test", 0.2), ("train", 0.6)])
     reversed_input = _center_out_order(
@@ -330,7 +330,7 @@ def test_center_out_order_matches_the_index_tied_sort(
     The reference sorts each slot by descending share and then by its position in ``slots``,
     and puts the even-ranked slots right of center and the odd-ranked ones left, nearest first.
     """
-    from tcip_mcp.pipelines.data.splits import _center_out_order
+    from traitform_mcp.pipelines.data.splits import _center_out_order
 
     ranked = [
         slot
@@ -428,7 +428,7 @@ def test_a_returned_spatial_strip_splits_lattice_holds_only_full_slices(
     width: int, height: int
 ) -> None:
     """Every slice of a returned split's lattice spans the whole tile on both axes."""
-    from tcip_mcp.pipelines.slicing import is_full_slice
+    from traitform_mcp.pipelines.slicing import is_full_slice
 
     split = spatial_strip_split(
         width, height, 320, 0.2, fractions=(0.7, 0.3, 0.0), split_names=SIDES
@@ -549,8 +549,8 @@ def test_label_document_extent_reads_the_frame_off_the_document_it_is_handed(
     The extent is the frame the stored document records; a document stating none refuses
     naming where it was read.
     """
-    from tcip_annotation import json_io
-    from tcip_annotation.state import Annotation, BBox
+    from traitform_annotation import json_io
+    from traitform_annotation.state import Annotation, BBox
     from tests._producer_fixtures import image_label_key, label_image
 
     image = image_dir(tmp_path, UNDATED_BUCKET) / "mosaic1.png"
@@ -580,10 +580,10 @@ def test_count_label_lines_counts_every_instance_of_the_subject_assessed_or_not(
     Every record of the scope's subject is foreground, whether or not it carries a value for
     each attribute the registry declares; another subject's record is not.
     """
-    from tcip_annotation import json_io
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp import subject_registry as cr
-    from tcip_mcp.pipelines.data.splits import count_label_lines
+    from traitform_annotation import json_io
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp import subject_registry as cr
+    from traitform_mcp.pipelines.data.splits import count_label_lines
     from tests._producer_fixtures import (
         image_label_key,
         label_image,

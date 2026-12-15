@@ -19,21 +19,21 @@ if TYPE_CHECKING:
 
     from torch.utils.data import Dataset
 
-    from tcip_mcp.experiments import ResolvedInput
-    from tcip_mcp.pipelines.data.selection import Selection
+    from traitform_mcp.experiments import ResolvedInput
+    from traitform_mcp.pipelines.data.selection import Selection
 
 pytest.importorskip("torch")
 
 from PIL import Image  # noqa: E402
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir  # noqa: E402
-from tcip_mcp.pipelines.data.selection import ClassScope, read_selection  # noqa: E402
-from tcip_mcp.pipelines.data.split_construction import (  # noqa: E402
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir  # noqa: E402
+from traitform_mcp.pipelines.data.selection import ClassScope, read_selection  # noqa: E402
+from traitform_mcp.pipelines.data.split_construction import (  # noqa: E402
     Partition,
     auto_train_val,
 )
-from tcip_mcp.pipelines.schemas import DataSpec  # noqa: E402
-from tcip_mcp.tools.data_tools import draw_splits  # noqa: E402
+from traitform_mcp.pipelines.schemas import DataSpec  # noqa: E402
+from traitform_mcp.tools.data_tools import draw_splits  # noqa: E402
 from tests._chain_fixtures import training_config  # noqa: E402
 from tests._producer_fixtures import (  # noqa: E402
     painted_frame,
@@ -69,8 +69,8 @@ def _resolved(
     says it resolved, and the train and val datasets the child's own context producer builds its
     loaders from out of that record.
     """
-    from tcip_mcp.experiments import observe, run_resolution
-    from tcip_mcp.pipelines.training.subprocess_worker import (
+    from traitform_mcp.experiments import observe, run_resolution
+    from traitform_mcp.pipelines.training.subprocess_worker import (
         prepare_run_context,
     )
     from tests._verified_checkpoint_fixtures import opened_run
@@ -230,7 +230,7 @@ def _document_dataset(
     directory, ``None`` for the ground-truth place, the images by stem and an empty mapping,
     since it writes no mask.
     """
-    from tcip_annotation.state import Annotation, BBox
+    from traitform_annotation.state import Annotation, BBox
     from tests._producer_fixtures import label_image
 
     images_dir = image_dir(root, UNDATED_BUCKET)
@@ -252,11 +252,11 @@ def _drop_ground_truth_of_a(
 
     ``image`` is member ``a``'s image and ``masks`` the dataset's masks by stem.
     """
-    import tcip_store
+    import traitform_store
     from tests._producer_fixtures import image_label_key
 
     if ground_truth is None:
-        tcip_store.delete(image_label_key(image))
+        traitform_store.delete(image_label_key(image))
     elif ground_truth.suffix == ".csv":
         rows = [
             r for r in csv.reader(ground_truth.open(newline="")) if r[0] != "a"
@@ -294,7 +294,7 @@ def test_a_recorded_sample_is_tallied_as_a_fresh_admission_tallies_it(
     With one member's ground truth or image gone, the refusal of the recorded samples names the
     refused tallies a fresh admission over the same members answers.
     """
-    from tcip_mcp.pipelines.data.label_queries import (
+    from traitform_mcp.pipelines.data.label_queries import (
         admit,
         admits,
         readmitted_samples,
@@ -337,7 +337,7 @@ def test_a_directory_named_like_a_mask_is_admitted_by_neither_read_of_it(
     A directory named ``a.1.png`` among the masks is not admitted, and the samples that are
     admitted pass re-admission.
     """
-    from tcip_mcp.pipelines.data.label_queries import admit, readmitted_samples
+    from traitform_mcp.pipelines.data.label_queries import admit, readmitted_samples
 
     images_dir, masks_dir = (
         image_dir(tmp_path, UNDATED_BUCKET),
@@ -558,7 +558,7 @@ def _frozen(
     project: Path, experiment_id: str, task: str, data_cfg: dict
 ) -> dict:
     """Resolve a run under ``project`` through the child's own producer and freeze it."""
-    from tcip_mcp.tools.data_tools import freeze_selection
+    from traitform_mcp.tools.data_tools import freeze_selection
 
     _resolved(project, experiment_id, task, data_cfg)
     return freeze_selection(project, experiment_id, actor=None)
@@ -656,7 +656,7 @@ def test_a_mask_edited_after_the_run_refuses_the_freeze_by_name(
         "labels_dir": str(masks_dir),
         "split": drawn_split(val_ratio=0.25, seed=7, grouping="tile_prefix"),
     }
-    from tcip_mcp.tools.data_tools import freeze_selection
+    from traitform_mcp.tools.data_tools import freeze_selection
 
     _resolved(tmp_path, "exp-mask-moved", "semantic_seg", data_cfg)
 
@@ -781,8 +781,8 @@ def test_a_runs_metrics_are_reported_over_the_class_space_it_trains_in(
     import torch
     from torch.utils.data import DataLoader
 
-    from tcip_mcp.pipelines.training.collation import task_collate
-    from tcip_mcp.pipelines.training.evaluation import evaluate
+    from traitform_mcp.pipelines.training.collation import task_collate
+    from traitform_mcp.pipelines.training.evaluation import evaluate
     from tests import bespoke_models
 
     images_dir, masks_dir, masks = _three_class_masks(tmp_path / "ds")
@@ -842,8 +842,8 @@ def test_the_place_and_the_record_read_one_ground_truth_shape(
     A table, a directory of masks, and no place at all for label documents each read as the
     shape of a sample's recorded ground truth there.
     """
-    from tcip_mcp.pipelines.data.label_queries import ground_truth_shape
-    from tcip_mcp.pipelines.data.selection import shape_of
+    from traitform_mcp.pipelines.data.label_queries import ground_truth_shape
+    from traitform_mcp.pipelines.data.selection import shape_of
     from tests._producer_fixtures import image_label_key
 
     root = tmp_path / "ds"
@@ -952,7 +952,7 @@ def test_a_document_run_and_a_mask_run_record_the_same_images_the_same_way(
     ``<stem>.png`` mask each, at one seed. The two partitions carry the same keys, sides, groups
     and sources, and each records the ground truth and source its loaders served.
     """
-    from tcip_annotation.state import Annotation, BBox
+    from traitform_annotation.state import Annotation, BBox
     from tests._producer_fixtures import (
         image_label_key,
         label_image,

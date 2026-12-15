@@ -108,7 +108,7 @@ export function outlineColor(subject: string, match: MatchType | null): string {
 }
 
 /** The outline of an annotation holding no value of the attribute its color says. Its source is
- *  the `--color-tcip-muted` token in index.css, copied since no script reads the tokens. */
+ *  the `--color-traitform-muted` token in index.css, copied since no script reads the tokens. */
 export const UNSET_VALUE_COLOR = "#a4a89a";
 
 // Provisional, by eye on the legend: the yellow, lime and magenta read as Proposed, Matched, Labeled.

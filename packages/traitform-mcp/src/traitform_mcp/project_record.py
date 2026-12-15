@@ -12,9 +12,9 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-import tcip_store
-from tcip_annotation.text import Text
-from tcip_store import (
+import traitform_store
+from traitform_annotation.text import Text
+from traitform_store import (
     Key,
     ReadRefusedError,
     RefusedRead,
@@ -117,15 +117,15 @@ class ProjectRecord(BaseModel):
 def read_record(project_path: str | Path) -> ProjectRecord:
     """Return the project's record.
 
-    Raises ``tcip_store.ReadRefusedError`` naming the record: for a document that decodes but is
+    Raises ``traitform_store.ReadRefusedError`` naming the record: for a document that decodes but is
     not one, its issues; for a project with no record yet, a document that does not decode or a
     database that will not open or answer, that error's sentence. A root the store refuses
     raises its own error. Never creates a store.
     """
     return _checked(
         project_path,
-        tcip_store.read_raw(
-            tcip_store.read,
+        traitform_store.read_raw(
+            traitform_store.read,
             project_record_key(project_path),
             _record_place(project_path),
             default=None,
@@ -156,7 +156,7 @@ def _record_place(project_path: str | Path) -> str:
 def _checked(project_path: str | Path, raw: object) -> ProjectRecord:
     """Return ``raw``, a record read from ``project_path``, validated as a :class:`ProjectRecord`.
 
-    Raises ``tcip_store.ReadRefusedError`` naming the record: for an absent record, the sentence
+    Raises ``traitform_store.ReadRefusedError`` naming the record: for an absent record, the sentence
     naming ``initialize_project``; otherwise what the record lacks.
     """
     where = _record_place(project_path)
@@ -190,7 +190,7 @@ def create_record(
         invariances=invariances,
     )
     try:
-        tcip_store.replace(
+        traitform_store.replace(
             project_record_key(project_path),
             record.model_dump(),
             expect=Version.ABSENT,
@@ -201,7 +201,7 @@ def create_record(
     if existing.site != record.site:
         raise SiteConflictError(
             f"{project_path} already records site {existing.site!r}; the offered site "
-            f"{record.site!r} does not match, so nothing was written. Run tcip "
+            f"{record.site!r} does not match, so nothing was written. Run traitform "
             "write-project-record site to correct it deliberately."
         )
     if existing.display_name != record.display_name:
@@ -213,7 +213,7 @@ def create_record(
         raise ValueError(
             f"{project_path} already records the capture invariances "
             f"{existing.invariances!r}; the offered {record.invariances!r} do not "
-            "match, so nothing was written. Run tcip write-project-record invariances, or "
+            "match, so nothing was written. Run traitform write-project-record invariances, or "
             "correct them in the Setup tab, to correct them deliberately."
         )
     return existing
@@ -239,12 +239,12 @@ def _update(
     Refuses what :func:`read_record` and the model refuse, with nothing written and no line; a
     line that cannot be appended after the write raises ``AuditEntryNotWrittenError``.
     """
-    from tcip_mcp.audit import record_event_or_raise
+    from traitform_mcp.audit import record_event_or_raise
 
     key = project_record_key(project_path)
     while True:
-        stored = tcip_store.read_raw(
-            tcip_store.read_versioned,
+        stored = traitform_store.read_raw(
+            traitform_store.read_versioned,
             key,
             _record_place(project_path),
             default=None,
@@ -257,7 +257,7 @@ def _update(
         )
         written = updated.model_dump()
         try:
-            tcip_store.replace(key, written, expect=stored.version)
+            traitform_store.replace(key, written, expect=stored.version)
         except VersionConflictError:
             continue
         break

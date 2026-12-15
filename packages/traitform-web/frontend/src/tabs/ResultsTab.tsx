@@ -73,9 +73,9 @@ function MappingDisclosureLines({ disclosure }: { disclosure: PlantMappingDisclo
   return (
     <>
       {disclosure.dates_delivered.length > 0 && (
-        <div className="text-tcip-muted">{deliveredDatesLine(disclosure)}</div>
+        <div className="text-traitform-muted">{deliveredDatesLine(disclosure)}</div>
       )}
-      {unverified !== null && <div className="text-tcip-muted">{unverified}</div>}
+      {unverified !== null && <div className="text-traitform-muted">{unverified}</div>}
     </>
   );
 }
@@ -436,21 +436,21 @@ export function ResultsTab() {
   return (
     <div className="flex-1 overflow-auto p-4 flex flex-col gap-4">
       <TabHeading tab="results" />
-      {traitError && <div className="tcip-problem">{traitError}</div>}
+      {traitError && <div className="traitform-problem">{traitError}</div>}
       {traitsListing && traitsListing.unreadable.length > 0 && (
-        <div className="tcip-problem">
+        <div className="traitform-problem">
           These traits&apos; records will not read:{" "}
           {traitsListing.unreadable.map((u) => u.trait).join(", ")}.
         </div>
       )}
       {availableTraits.length > 1 && (
-        <div className="tcip-panel p-3 flex items-center gap-2">
-          <label className="tcip-label" htmlFor="results-trait">
+        <div className="traitform-panel p-3 flex items-center gap-2">
+          <label className="traitform-label" htmlFor="results-trait">
             Trait
           </label>
           <select
             id="results-trait"
-            className="tcip-input w-auto"
+            className="traitform-input w-auto"
             value={trait}
             onChange={(e) => setTrait(e.target.value)}
           >
@@ -466,7 +466,7 @@ export function ResultsTab() {
         </div>
       )}
       {trait && selectedRecord && !confirmedEntry && (
-        <div className="tcip-problem">No revision of {trait} is confirmed.</div>
+        <div className="traitform-problem">No revision of {trait} is confirmed.</div>
       )}
 
       <DeliveryEventsPanel
@@ -474,16 +474,16 @@ export function ResultsTab() {
         loadError={deliveryEventsError}
       />
 
-      <div className="tcip-panel p-4">
-        <h2 className="tcip-heading mb-3">Export</h2>
+      <div className="traitform-panel p-4">
+        <h2 className="traitform-heading mb-3">Export</h2>
         <div className="grid grid-cols-[1fr_1fr] gap-3">
           <div className="flex flex-col gap-2">
-            <label className="tcip-label" htmlFor="count-kind">
+            <label className="traitform-label" htmlFor="count-kind">
               Kind
             </label>
             <select
               id="count-kind"
-              className="tcip-select"
+              className="traitform-select"
               value={countKind}
               onChange={(e) => {
                 setCountKind(e.target.value as typeof countKind);
@@ -495,12 +495,12 @@ export function ResultsTab() {
               <option value="orthomosaic_plant_counts">Per-plant count</option>
             </select>
 
-            <label className="tcip-label" htmlFor="count-bucket">
+            <label className="traitform-label" htmlFor="count-bucket">
               Predictions
             </label>
             <select
               id="count-bucket"
-              className="tcip-select"
+              className="traitform-select"
               value={countBucket}
               onChange={(e) => setCountBucket(e.target.value)}
             >
@@ -516,12 +516,12 @@ export function ResultsTab() {
 
             {countKind === "per_image_count" ? (
               <>
-                <label className="tcip-label" htmlFor="count-trait">
+                <label className="traitform-label" htmlFor="count-trait">
                   Trait
                 </label>
                 <select
                   id="count-trait"
-                  className="tcip-select"
+                  className="traitform-select"
                   value={countTrait}
                   onChange={(e) => setCountTrait(e.target.value)}
                 >
@@ -535,50 +535,50 @@ export function ResultsTab() {
               </>
             ) : (
               <>
-                <label className="tcip-label" htmlFor="count-plants">
+                <label className="traitform-label" htmlFor="count-plants">
                   Plants
                 </label>
                 <textarea
                   id="count-plants"
-                  className="tcip-input font-mono h-20"
+                  className="traitform-input font-mono h-20"
                   value={plantsText}
                   onChange={(e) => setPlantsText(e.target.value)}
                 />
-                <label className="tcip-label" htmlFor="count-plant-registry">
+                <label className="traitform-label" htmlFor="count-plant-registry">
                   Plant registry
                 </label>
                 <input
                   id="count-plant-registry"
-                  className="tcip-input"
+                  className="traitform-input"
                   value={countPlantRegistry}
                   onChange={(e) => setCountPlantRegistry(e.target.value)}
                 />
-                <label className="tcip-label" htmlFor="count-delivered-phenotype">
+                <label className="traitform-label" htmlFor="count-delivered-phenotype">
                   Phenotype
                 </label>
                 <input
                   id="count-delivered-phenotype"
-                  className="tcip-input"
+                  className="traitform-input"
                   value={countDeliveredPhenotype}
                   onChange={(e) => setCountDeliveredPhenotype(e.target.value)}
                 />
-                <label className="tcip-label" htmlFor="count-canopy-subject">
+                <label className="traitform-label" htmlFor="count-canopy-subject">
                   Canopy subject
                 </label>
                 <input
                   id="count-canopy-subject"
-                  className="tcip-input"
+                  className="traitform-input"
                   value={countCanopySubject}
                   onChange={(e) => setCountCanopySubject(e.target.value)}
                 />
                 {countCanopySubject && (
                   <>
-                    <label className="tcip-label" htmlFor="count-position-error">
+                    <label className="traitform-label" htmlFor="count-position-error">
                       Position error (m)
                     </label>
                     <input
                       id="count-position-error"
-                      className="tcip-input"
+                      className="traitform-input"
                       type="number"
                       min={0}
                       step="any"
@@ -590,12 +590,12 @@ export function ResultsTab() {
               </>
             )}
 
-            <label className="tcip-label" htmlFor="count-filename">
+            <label className="traitform-label" htmlFor="count-filename">
               File name
             </label>
             <input
               id="count-filename"
-              className="tcip-input"
+              className="traitform-input"
               value={countFilename}
               onChange={(e) => setCountFilename(e.target.value)}
             />
@@ -607,16 +607,16 @@ export function ResultsTab() {
               entryKey={countExportKey}
               afterDismiss={() => countExportButton.current?.focus()}
             />
-            {countError && <div className="tcip-problem">{countError}</div>}
+            {countError && <div className="traitform-problem">{countError}</div>}
             {countOperationalizationRefusal && (
-              <div className="tcip-problem">{countOperationalizationRefusal.message}</div>
+              <div className="traitform-problem">{countOperationalizationRefusal.message}</div>
             )}
             {countGateRefusal && (
-              <div className="tcip-problem flex flex-col gap-2">
+              <div className="traitform-problem flex flex-col gap-2">
                 <div>{countGateRefusal.message}</div>
                 {countGateRefusal.shipping.kind === ACKNOWLEDGEABLE && (
                   <input
-                    className="tcip-input"
+                    className="traitform-input"
                     placeholder="Reason for delivering unvalidated"
                     value={countAckReason}
                     onChange={(e) => setCountAckReason(e.target.value)}
@@ -625,7 +625,7 @@ export function ResultsTab() {
               </div>
             )}
             {countExported && (
-              <div className="text-tcip-muted">
+              <div className="text-traitform-muted">
                 Saved to {countExported.saved_path}.
                 {countExported.shipped.kind === ACKNOWLEDGED
                   ? ` Not validated. Acknowledged by ${countExported.shipped.acknowledgment.acknowledged_by}.`
@@ -634,7 +634,7 @@ export function ResultsTab() {
             )}
             <button
               ref={countExportButton}
-              className="tcip-btn-primary"
+              className="traitform-btn-primary"
               onClick={() => void exportCountCsv()}
               disabled={
                 countExporting ||
@@ -654,11 +654,11 @@ export function ResultsTab() {
 
       {hasMilestones && (
         <>
-          <div className="tcip-panel p-4">
-            <h2 className="tcip-heading mb-3">Phenology</h2>
+          <div className="traitform-panel p-4">
+            <h2 className="traitform-heading mb-3">Phenology</h2>
             <div className="grid grid-cols-[1fr_180px] gap-3">
               <div className="flex flex-col gap-1">
-                <div className="tcip-label">Predictions by date</div>
+                <div className="traitform-label">Predictions by date</div>
                 {datesError && (
                   <ErrorRetry
                     message={datesError}
@@ -668,22 +668,22 @@ export function ResultsTab() {
                   />
                 )}
                 {!datesError && tree?.label_problem && (
-                  <div className="tcip-problem mb-1">{tree.label_problem}</div>
+                  <div className="traitform-problem mb-1">{tree.label_problem}</div>
                 )}
                 {!tree || tree.captures.length === 0 ? (
-                  !datesError && <div className="text-tcip-muted">No dates with images.</div>
+                  !datesError && <div className="text-traitform-muted">No dates with images.</div>
                 ) : (
-                  <div className="max-h-40 overflow-auto rounded border border-tcip-border">
+                  <div className="max-h-40 overflow-auto rounded border border-traitform-border">
                     <table className="w-full text-[13px]">
                       <tbody>
                         {tree.captures.map(({ name: d }) => {
                           const opts = bucketsForDate(tree, d);
                           return (
-                            <tr key={d} className="border-t border-tcip-border first:border-t-0">
+                            <tr key={d} className="border-t border-traitform-border first:border-t-0">
                               <td className="py-1 pl-2 pr-2 font-mono tabular-nums">{d}</td>
                               <td className="py-1 pr-2">
                                 <select
-                                  className="tcip-select text-[13px] w-full"
+                                  className="traitform-select text-[13px] w-full"
                                   value={dateBucket[d] ?? ""}
                                   onChange={(e) =>
                                     setDateBucket((prev) => ({ ...prev, [d]: e.target.value }))
@@ -714,15 +714,15 @@ export function ResultsTab() {
                 )}
               </div>
               <div className="flex flex-col gap-2">
-                <label className="tcip-label" htmlFor="phenology-mapping">
+                <label className="traitform-label" htmlFor="phenology-mapping">
                   Plant mapping
                 </label>
                 {mappingsError ? (
-                  <div className="tcip-problem">{mappingsError}</div>
+                  <div className="traitform-problem">{mappingsError}</div>
                 ) : (
                   <select
                     id="phenology-mapping"
-                    className="tcip-select"
+                    className="traitform-select"
                     value={mappingName}
                     onChange={(e) => setMappingName(e.target.value)}
                   >
@@ -734,26 +734,26 @@ export function ResultsTab() {
                     ))}
                   </select>
                 )}
-                <label className="tcip-label" htmlFor="phenology-plants">
+                <label className="traitform-label" htmlFor="phenology-plants">
                   Plants
                 </label>
                 <textarea
                   id="phenology-plants"
-                  className="tcip-input font-mono h-20"
+                  className="traitform-input font-mono h-20"
                   value={plantsText}
                   onChange={(e) => setPlantsText(e.target.value)}
                 />
                 {positiveClassUnassessed && (
-                  <div className="tcip-problem">
+                  <div className="traitform-problem">
                     These predictions carry no positive state, so the curves are not a measurement
                     and export is off.
                   </div>
                 )}
                 {unvalidatedRefusal && (
-                  <div className="tcip-problem flex flex-col gap-2">
+                  <div className="traitform-problem flex flex-col gap-2">
                     <div>{unvalidatedRefusal.message}</div>
                     <button
-                      className="tcip-btn self-start"
+                      className="traitform-btn self-start"
                       onClick={() => void compute(true)}
                       disabled={loading}
                     >
@@ -762,12 +762,12 @@ export function ResultsTab() {
                   </div>
                 )}
                 {answer?.validation.kind === SHOWN_UNVALIDATED && (
-                  <div className="tcip-problem">Not validated: {answer.validation.message}</div>
+                  <div className="traitform-problem">Not validated: {answer.validation.message}</div>
                 )}
                 {answer && <MappingDisclosureLines disclosure={answer.plant_mapping} />}
                 <button
                   ref={computeButton}
-                  className="tcip-btn-primary"
+                  className="traitform-btn-primary"
                   onClick={() => void compute()}
                   disabled={loading}
                 >
@@ -777,7 +777,7 @@ export function ResultsTab() {
                   <div className="flex gap-1">
                     {answer?.validation.kind === SHOWN_UNVALIDATED ? (
                       <button
-                        className="tcip-btn flex-1"
+                        className="traitform-btn flex-1"
                         onClick={() => setShowAckExport(true)}
                         disabled={exportBlocked}
                       >
@@ -786,14 +786,14 @@ export function ResultsTab() {
                     ) : (
                       <>
                         <button
-                          className="tcip-btn flex-1"
+                          className="traitform-btn flex-1"
                           onClick={downloadCurvesCsv}
                           disabled={curves.length === 0 || exportBlocked}
                         >
                           Curves CSV
                         </button>
                         <button
-                          className="tcip-btn flex-1"
+                          className="traitform-btn flex-1"
                           onClick={downloadOnsetCsv}
                           disabled={onset.length === 0 || exportBlocked}
                         >
@@ -805,21 +805,21 @@ export function ResultsTab() {
                 ) : (
                   <div className="flex flex-col gap-1">
                     <input
-                      className="tcip-input"
+                      className="traitform-input"
                       placeholder="Reason for delivering unvalidated"
                       value={ackReason}
                       onChange={(e) => setAckReason(e.target.value)}
                     />
                     <div className="flex gap-1">
                       <button
-                        className="tcip-btn flex-1"
+                        className="traitform-btn flex-1"
                         onClick={downloadCurvesCsv}
                         disabled={curves.length === 0 || !ackReason.trim()}
                       >
                         Curves CSV
                       </button>
                       <button
-                        className="tcip-btn flex-1"
+                        className="traitform-btn flex-1"
                         onClick={downloadOnsetCsv}
                         disabled={onset.length === 0 || !ackReason.trim()}
                       >
@@ -835,16 +835,16 @@ export function ResultsTab() {
                 />
               </div>
             </div>
-            {error && <div className="mt-2 tcip-problem">{error}</div>}
+            {error && <div className="mt-2 traitform-problem">{error}</div>}
             {operationalizationRefusal && (
-              <div className="mt-2 tcip-problem">{operationalizationRefusal.message}</div>
+              <div className="mt-2 traitform-problem">{operationalizationRefusal.message}</div>
             )}
           </div>
 
-          <div className="tcip-panel p-4 h-80">
-            <h2 className="tcip-heading mb-3">Positive fraction by date</h2>
+          <div className="traitform-panel p-4 h-80">
+            <h2 className="traitform-heading mb-3">Positive fraction by date</h2>
             {plantKeys.length > 30 && (
-              <div className="text-tcip-muted mb-1">30 of {plantKeys.length} plants shown</div>
+              <div className="text-traitform-muted mb-1">30 of {plantKeys.length} plants shown</div>
             )}
             {chartData.length > 0 ? (
               <ResponsiveContainer width="100%" height="90%">
@@ -876,17 +876,17 @@ export function ResultsTab() {
                 </LineChart>
               </ResponsiveContainer>
             ) : (
-              <div className="flex items-center justify-center h-full text-tcip-muted">
+              <div className="flex items-center justify-center h-full text-traitform-muted">
                 No data.
               </div>
             )}
           </div>
 
-          <div className="tcip-panel p-4">
-            <h2 className="tcip-heading mb-3">
+          <div className="traitform-panel p-4">
+            <h2 className="traitform-heading mb-3">
               Milestones
               {answer && (
-                <span className="text-tcip-muted font-normal">
+                <span className="text-traitform-muted font-normal">
                   {` ${onset.length} ${onset.length === 1 ? "row" : "rows"}`}
                 </span>
               )}
@@ -894,14 +894,14 @@ export function ResultsTab() {
             {onset.length > 0 ? (
               <div className="overflow-auto max-h-96">
                 <table className="w-full text-[13px]">
-                  <thead className="sticky top-0 bg-tcip-panel">
-                    <tr className="border-b border-tcip-border">
-                      <th className="tcip-th">Plant ID</th>
-                      <th className="tcip-th">Accession</th>
-                      <th className="tcip-th">N points</th>
-                      <th className="tcip-th">Validity</th>
+                  <thead className="sticky top-0 bg-traitform-panel">
+                    <tr className="border-b border-traitform-border">
+                      <th className="traitform-th">Plant ID</th>
+                      <th className="traitform-th">Accession</th>
+                      <th className="traitform-th">N points</th>
+                      <th className="traitform-th">Validity</th>
                       {Object.keys(onset[0].milestones).map((key) => (
-                        <th key={key} className="tcip-th">
+                        <th key={key} className="traitform-th">
                           {key}
                         </th>
                       ))}
@@ -916,25 +916,25 @@ export function ResultsTab() {
                       return (
                         <tr
                           key={r.plant_id}
-                          className="border-t border-tcip-border first:border-t-0"
+                          className="border-t border-traitform-border first:border-t-0"
                         >
                           <td className="py-1.5 pr-3 font-mono">{r.plant_id}</td>
                           <td className="pr-3">{r.accession ?? UNSET_GLYPH}</td>
                           <td className="pr-3 tabular-nums">{r.n_dates}</td>
                           <td className="pr-3">
                             {neverObserved ? (
-                              <span className="text-tcip-muted" title="No detections on any date">
+                              <span className="text-traitform-muted" title="No detections on any date">
                                 no observations
                               </span>
                             ) : rowValid && answer?.validation.kind === SHOWN_UNVALIDATED ? (
-                              <span className="tcip-problem" title={answer.validation.message}>
+                              <span className="traitform-problem" title={answer.validation.message}>
                                 unvalidated
                               </span>
                             ) : rowValid ? (
-                              <span className="text-tcip-muted">valid</span>
+                              <span className="text-traitform-muted">valid</span>
                             ) : (
                               <span
-                                className="tcip-problem"
+                                className="traitform-problem"
                                 title={`${r.n_dates_unclassified} unclassified date(s), ${r.n_dates_missing_images} missing-image date(s)`}
                               >
                                 incomplete
@@ -948,19 +948,19 @@ export function ResultsTab() {
                               bound === "left_censored"
                                 ? {
                                     symbol: "≤",
-                                    className: "tcip-problem",
+                                    className: "traitform-problem",
                                     title: "Before first observation",
                                   }
                                 : bound === "right_censored"
                                   ? {
                                       symbol: ">",
-                                      className: "tcip-problem",
+                                      className: "traitform-problem",
                                       title: "After last observation",
                                     }
                                   : bound === "interpolated"
                                     ? {
                                         symbol: "~",
-                                        className: "text-tcip-muted",
+                                        className: "text-traitform-muted",
                                         title: "Interpolated",
                                       }
                                     : null;
@@ -982,7 +982,7 @@ export function ResultsTab() {
                 </table>
               </div>
             ) : (
-              <div className="text-tcip-muted">No rows.</div>
+              <div className="text-traitform-muted">No rows.</div>
             )}
           </div>
         </>

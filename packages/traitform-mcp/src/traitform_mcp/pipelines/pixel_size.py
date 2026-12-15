@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from tcip_mcp.pipelines.raster_source import SourceHeader
+    from traitform_mcp.pipelines.raster_source import SourceHeader
 
 
 @dataclass(frozen=True)
@@ -73,7 +73,7 @@ def resolve_pixel_size(header: SourceHeader) -> tuple[PixelSize | None, str]:
     1. The source is a raster at all (its header's ``kind`` an array container's); a
       photographic capture or a band group is never read here.
     2. Its header's georeference read
-      (:attr:`~tcip_mcp.pipelines.raster_source.SourceHeader.georeference`) found a geotransform,
+      (:attr:`~traitform_mcp.pipelines.raster_source.SourceHeader.georeference`) found a geotransform,
       its outcome mapped to a short clause never carrying the server's absolute path: a source
       with no TIFF tags -> "it is not a TIFF", a header that cannot be read -> "it could not be
       read", :class:`RotatedRasterError` -> "it is rotated or sheared", any other refusal ->
@@ -82,7 +82,7 @@ def resolve_pixel_size(header: SourceHeader) -> tuple[PixelSize | None, str]:
     4. ``pixel_scale_x`` and ``pixel_scale_y`` are both positive.
     5. ``pixel_scale_x`` and ``pixel_scale_y`` agree within :data:`_ANISOTROPY_REL_TOL`.
     """
-    from tcip_mcp.pipelines.postprocessing.orthomosaic_mapping import (
+    from traitform_mcp.pipelines.postprocessing.orthomosaic_mapping import (
         GeoTransform,
         RotatedRasterError,
     )

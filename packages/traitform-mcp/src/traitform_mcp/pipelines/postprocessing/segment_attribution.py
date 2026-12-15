@@ -16,36 +16,36 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, cast
 from pydantic import AllowInfNan, NonNegativeFloat
 from shapely.geometry import Point as ShapelyPoint
 
-from tcip_annotation.json_io import (
+from traitform_annotation.json_io import (
     PERSON_IDENTITY_PREFIX,
     LabelDocument,
     authorship_of,
     is_unadjudicated_prediction,
 )
-from tcip_annotation.matching import (
+from traitform_annotation.matching import (
     box_ring,
     point_in_polygon,
     shapely_geometry,
 )
-from tcip_annotation.state import (
+from traitform_annotation.state import (
     BBox,
     Polygon,
     box_derivable,
     polygonal,
 )
-from tcip_mcp.pipelines.postprocessing.orthomosaic_mapping import (
+from traitform_mcp.pipelines.postprocessing.orthomosaic_mapping import (
     OrthomosaicGeoreference,
     detection_location,
     plants_in_frame,
 )
-from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+from traitform_mcp.pipelines.postprocessing.plant_mapping import (
     PlantRecord,
     SegmentSource,
     require_named_plants,
 )
 
 if TYPE_CHECKING:
-    from tcip_mcp.pipelines.raster_source import RasterIdentity
+    from traitform_mcp.pipelines.raster_source import RasterIdentity
 
 PositionError = Annotated[NonNegativeFloat, AllowInfNan(False)]
 """The error bound in meters a project states for its registry positions: finite, nonnegative."""
@@ -65,7 +65,7 @@ class CanopySegment:
 
     ``segment_index`` is the boundary's position among the document's own annotations of the stated
     subject (stable within one load); ``polygon`` is the boundary itself, a box admitted as its
-    rectangle through :func:`tcip_annotation.matching.box_ring`.
+    rectangle through :func:`traitform_annotation.matching.box_ring`.
     """
 
     segment_index: int
@@ -76,7 +76,7 @@ def _polygon_of(geometry: BBox | Polygon) -> Polygon:
     """Return ``geometry`` as a :class:`Polygon`.
 
     That is itself, or a box's own rectangle built through
-    :func:`tcip_annotation.matching.box_ring`.
+    :func:`traitform_annotation.matching.box_ring`.
     """
     if polygonal(geometry):
         return geometry
@@ -98,10 +98,10 @@ def load_canopy_segments(
     Keeps the annotations whose ``subject`` is the stated one. Refuses by name: when the
     document's ``width``/``height`` differ from ``raster_identity``'s; when no annotation of
     ``subject`` exists; when an annotation of ``subject`` carries no geometry at all (an
-    image-level label) or is a :class:`~tcip_annotation.state.Point`, naming the record; and when
+    image-level label) or is a :class:`~traitform_annotation.state.Point`, naming the record; and when
     any annotation of ``subject`` is not positively a person's: a scored record (the model's own
     unreviewed output), or a record whose authorship
-    (:func:`~tcip_annotation.json_io.authorship_of`) is neither a person's nor a tool's accepted by
+    (:func:`~traitform_annotation.json_io.authorship_of`) is neither a person's nor a tool's accepted by
     a person, each refused naming the record. A person's own hand trace, and a proposal or an
     unattributed record a reviewer has accepted, all admit.
     """
@@ -211,7 +211,7 @@ class SegmentTie:
     """Plant ids of every in-frame plant that lies inside no canopy segment, sorted."""
     plants_outside_raster: list[str]
     """Plant ids, sorted, of every registry plant whose own projected position lies outside the
-    raster's frame (:func:`~tcip_mcp.pipelines.postprocessing.orthomosaic_mapping.plants_in_frame`),
+    raster's frame (:func:`~traitform_mcp.pipelines.postprocessing.orthomosaic_mapping.plants_in_frame`),
     never tested for containment at all."""
 
     @property
@@ -268,10 +268,10 @@ def tie_segments_to_plants(
 
     Refuses by name: a raster whose CRS states no meters per unit; a registry with a duplicate
     ``plant_id``
-    (:func:`~tcip_mcp.pipelines.postprocessing.plant_mapping.require_named_plants`); a plant
+    (:func:`~traitform_mcp.pipelines.postprocessing.plant_mapping.require_named_plants`); a plant
     inside more than one segment; a segment containing more than one plant; no in-frame plant in
     the registry at all. Plants are partitioned first through
-    :func:`~tcip_mcp.pipelines.postprocessing.orthomosaic_mapping.plants_in_frame`, so a plant
+    :func:`~traitform_mcp.pipelines.postprocessing.orthomosaic_mapping.plants_in_frame`, so a plant
     outside the raster is never tested for containment and is disclosed by name on the returned
     :class:`SegmentTie`.
     """
@@ -371,7 +371,7 @@ class SegmentAssignment:
     """The canopy segment a single detection resolves to, by containment of its box centroid.
 
     ``detection_index``/``pixel_x``/``pixel_y`` mirror
-    :class:`~tcip_mcp.pipelines.postprocessing.orthomosaic_mapping.DetectionAssignment`'s own
+    :class:`~traitform_mcp.pipelines.postprocessing.orthomosaic_mapping.DetectionAssignment`'s own
     fields. ``segment_index`` is ``None`` when the centroid lies inside no segment
     (``source="outside_segments"``) or inside more than one (``source="overlapping_segments"``,
     attributed to neither); ``overlapping_segment_indices`` carries every segment index the

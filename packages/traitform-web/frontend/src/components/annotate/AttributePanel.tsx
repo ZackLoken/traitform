@@ -32,10 +32,10 @@ export function ValueButtons({
   const choices = [null, ...values];
   return (
     <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={attribute}>
-      <span className="truncate text-tcip-muted" title={attribute}>
+      <span className="truncate text-traitform-muted" title={attribute}>
         {attribute}
       </span>
-      <div className="inline-flex flex-wrap gap-0.5 rounded border border-tcip-border bg-tcip-bg p-0.5">
+      <div className="inline-flex flex-wrap gap-0.5 rounded border border-traitform-border bg-traitform-bg p-0.5">
         {choices.map((value, i) => {
           const word = value ?? "unset";
           const digit = digits && i < 10 ? i : null;
@@ -49,7 +49,7 @@ export function ValueButtons({
               title={value === null ? `No ${attribute} value` : value}
               onClick={() => onChoose(value)}
               className={`flex h-6 items-center gap-1.5 rounded-[4px] px-2 font-semibold ${
-                pressed ? "bg-tcip-accent text-white" : "text-tcip-muted hover:text-tcip-fg"
+                pressed ? "bg-traitform-accent text-white" : "text-traitform-muted hover:text-traitform-fg"
               }`}
             >
               <span
@@ -173,7 +173,7 @@ export function AttributePanel() {
     <div
       ref={panelRef}
       tabIndex={-1}
-      className="mt-1 border-t border-tcip-border px-2 pt-3 pb-1 text-[13px] outline-none"
+      className="mt-1 border-t border-traitform-border px-2 pt-3 pb-1 text-[13px] outline-none"
       data-testid="subject-attributes"
     >
       <div className="mb-3 empty:hidden">
@@ -186,11 +186,11 @@ export function AttributePanel() {
       {activeSubject && (
         <div className="mb-5">
           <div className="mb-2 flex items-center justify-between">
-            <span className="tcip-label">{`${activeSubject} attributes`}</span>
+            <span className="traitform-label">{`${activeSubject} attributes`}</span>
             {activeSubject in registry && (
               <button
                 type="button"
-                className="text-tcip-accent hover:underline"
+                className="text-traitform-accent hover:underline"
                 onClick={() => setAddingAttribute((o) => !o)}
               >
                 Add attribute
@@ -208,7 +208,7 @@ export function AttributePanel() {
                   <ValueChips values={def.values} />
                   <AddValue attr={name} onAdd={(value) => addValue(activeSubject, name, value)} />
                 </div>
-                <p className="text-tcip-muted">
+                <p className="text-traitform-muted">
                   {`${name}: ${unassessed} of ${activeSubjectShapes.length} ${activeSubject} shapes unset`}
                 </p>
               </div>
@@ -217,7 +217,7 @@ export function AttributePanel() {
           {addingAttribute && (
             <div className="mt-2 space-y-2">
               <input
-                className="tcip-input w-full"
+                className="traitform-input w-full"
                 placeholder="Attribute"
                 aria-label="attribute name"
                 value={attrName}
@@ -226,9 +226,9 @@ export function AttributePanel() {
                   setAttrNameError(null);
                 }}
               />
-              {attrNameError && <p className="tcip-problem">{attrNameError}</p>}
+              {attrNameError && <p className="traitform-problem">{attrNameError}</p>}
               <select
-                className="tcip-select w-full"
+                className="traitform-select w-full"
                 aria-label="attribute type"
                 value={attrType}
                 onChange={(e) => setAttrType(e.target.value as AttrType)}
@@ -246,7 +246,7 @@ export function AttributePanel() {
                 />
               )}
               <input
-                className="tcip-input w-full"
+                className="traitform-input w-full"
                 placeholder={attrType === "ordinal" ? "Value, lowest first" : "Value"}
                 aria-label="attribute value"
                 value={valueDraft}
@@ -258,13 +258,13 @@ export function AttributePanel() {
               <div className="flex gap-2">
                 <button
                   type="button"
-                  className="tcip-btn-primary flex-1"
+                  className="traitform-btn-primary flex-1"
                   disabled={!attrName.trim() || draftValues.length === 0}
                   onClick={submitAttrDraft}
                 >
                   Add
                 </button>
-                <button type="button" className="tcip-btn flex-1" onClick={resetAttrDraft}>
+                <button type="button" className="traitform-btn flex-1" onClick={resetAttrDraft}>
                   Cancel
                 </button>
               </div>
@@ -274,14 +274,14 @@ export function AttributePanel() {
       )}
 
       <div>
-        <div className="mb-2 tcip-label">Image ratings</div>
+        <div className="mb-2 traitform-label">Image ratings</div>
         {imageAnnotations.map((a, i) => (
-          <div key={i} className="mb-2 rounded border border-tcip-border p-2">
+          <div key={i} className="mb-2 rounded border border-traitform-border p-2">
             <div className="mb-1 flex items-center gap-1">
               <span className="font-semibold">{a.subject}</span>
               <button
                 type="button"
-                className="ml-auto text-tcip-muted hover:text-tcip-fg"
+                className="ml-auto text-traitform-muted hover:text-traitform-fg"
                 title="Remove this rating"
                 aria-label="Remove this rating"
                 onClick={() => remove("imageAnnotations", i)}
@@ -308,7 +308,7 @@ export function AttributePanel() {
         ))}
         <button
           type="button"
-          className="tcip-btn w-full"
+          className="traitform-btn w-full"
           disabled={!activeSubject}
           onClick={() =>
             activeSubject && add("imageAnnotations", { subject: activeSubject, attributes: {} })

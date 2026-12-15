@@ -19,11 +19,11 @@ from typing import TYPE_CHECKING
 import pytest
 from fastapi.testclient import TestClient
 
-import tcip_store as ts
-from tcip_mcp import traits
-from tcip_mcp.dataset_layout import image_dir
-from tcip_mcp.delivery import read_delivery_events
-from tcip_mcp.operationalization import OperationalizationRefusedError
+import traitform_store as ts
+from traitform_mcp import traits
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.delivery import read_delivery_events
+from traitform_mcp.operationalization import OperationalizationRefusedError
 from tests import REFUSED_NAMES, _trait_fixtures as fx
 from tests._audit_fixtures import audit_rows
 from tests._mapping_fixtures import COUNT_CROP
@@ -32,8 +32,8 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
     from starlette.testclient import httpx
 
-    from tcip_mcp.buckets import Bucket
-    from tcip_store import Key
+    from traitform_mcp.buckets import Bucket
+    from traitform_store import Key
 
 TRAITS_ROUTE = "/api/results/traits"
 CONFIRM_ROUTE = "/api/results/traits/confirm"
@@ -61,13 +61,13 @@ def _bucket(root: Path) -> Bucket:
     ``_chain_fixtures.published`` with the dataset registered at :data:`COUNT_CROP`.
     """
     pytest.importorskip("torch")
-    import tcip_store
-    from tcip_mcp.buckets import read_bucket
-    from tcip_mcp.dataset_layout import bucket_key, image_dir
+    import traitform_store
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.dataset_layout import bucket_key, image_dir
     from tests._chain_fixtures import predicted, published
 
     dataset, name = root / "ds", "counts/2026-02-11"
-    if not tcip_store.exists(bucket_key(dataset, name)):
+    if not traitform_store.exists(bucket_key(dataset, name)):
         published(
             root,
             name,
@@ -85,7 +85,7 @@ def _bucket(root: Path) -> Bucket:
 
 def _deliver_counts(root: Path, name: str) -> dict:
     """Deliver per-image counts of the count trait at ``root``; return the delivery's event."""
-    from tcip_mcp.pipelines.postprocessing.export import (
+    from traitform_mcp.pipelines.postprocessing.export import (
         deliver_per_image_counts_csv,
     )
     from tests._chain_fixtures import acknowledged
@@ -296,7 +296,7 @@ def test_a_withdrawn_later_revision_leaves_the_earlier_confirmed_one_answering(
 def test_the_proposal_writes_one_audit_line_naming_the_agent(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp import agent_identity
+    from traitform_mcp import agent_identity
 
     agent_identity.begin("claude-code", "2.1.238")
     try:
@@ -323,7 +323,7 @@ def test_the_proposing_tool_takes_the_complete_entry_and_refuses_one_missing_a_f
 ) -> None:
     from pydantic import ValidationError
 
-    from tcip_mcp.tools.trait_tools import propose_trait
+    from traitform_mcp.tools.trait_tools import propose_trait
 
     written = propose_trait(
         str(tmp_path),
@@ -512,7 +512,7 @@ def test_the_vocabulary_is_read_whole_or_the_read_raises(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from tcip_mcp import knowledge
+    from traitform_mcp import knowledge
 
     monkeypatch.setattr(
         knowledge,
@@ -623,7 +623,7 @@ def test_the_confirmation_writes_its_own_audit_line_after_its_record(
     The library confirmation records itself, and the revision reads confirmed when its audit
     line is appended.
     """
-    import tcip_mcp.audit as audit_module
+    import traitform_mcp.audit as audit_module
 
     revision = fx.propose(tmp_path, _count_entry())
     real_append = audit_module.append
@@ -699,7 +699,7 @@ def test_both_trait_routes_refuse_while_no_project_is_open(
 def test_the_doctor_warns_on_an_unconfirmed_latest_revision_and_errors_on_an_unreadable_one(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.tools.doctor_tools import check_traits
+    from traitform_mcp.tools.doctor_tools import check_traits
 
     fx.propose_and_confirm(tmp_path, _count_entry())
     clean: list = []

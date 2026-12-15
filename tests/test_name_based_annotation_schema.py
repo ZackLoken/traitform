@@ -13,11 +13,11 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import tcip_store
-from tcip_annotation import json_io
-from tcip_annotation.state import Annotation, BBox, Polygon
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-from tcip_mcp.subject_registry import Subject, SubjectRegistry
+import traitform_store
+from traitform_annotation import json_io
+from traitform_annotation.state import Annotation, BBox, Polygon
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.subject_registry import Subject, SubjectRegistry
 from tests._producer_fixtures import (  # noqa: E402
     admit_over,
     dataset_over,
@@ -32,7 +32,7 @@ from tests._producer_fixtures import (  # noqa: E402
 )
 
 if TYPE_CHECKING:
-    from tcip_mcp.workspace import BoundProject
+    from traitform_mcp.workspace import BoundProject
 
 
 SIZE = (640, 480)
@@ -91,7 +91,7 @@ def test_geometryless_annotation_roundtrips_and_marks_image_annotated(
 def test_the_admitted_scope_carries_the_registrys_attributes(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.subject_registry import Attribute
+    from traitform_mcp.subject_registry import Attribute
 
     registry = registry_of(
         "bud",
@@ -170,8 +170,8 @@ def test_loader_filters_by_subject_and_geometry(tmp_path: Path) -> None:
 
 # (f) the encoder decodes a prediction's attribute ids through the scope the loader read under.
 def test_decode_inverts_the_recorded_scope(tmp_path: Path) -> None:
-    from tcip_mcp.pipelines.postprocessing.export import encode_predictions
-    from tcip_mcp.subject_registry import Attribute
+    from traitform_mcp.pipelines.postprocessing.export import encode_predictions
+    from traitform_mcp.subject_registry import Attribute
     from tests._chain_fixtures import detected, detection_pass
 
     scope = scope_over(
@@ -200,7 +200,7 @@ def test_decode_inverts_the_recorded_scope(tmp_path: Path) -> None:
 def test_save_annotations_refuses_missing_subject(
     tmp_path: Path, bound: BoundProject
 ) -> None:
-    from tcip_mcp.tools.annotation_tools import save_annotations
+    from traitform_mcp.tools.annotation_tools import save_annotations
 
     (image,) = write_jpegs(
         image_dir(tmp_path, UNDATED_BUCKET), ["img_001"], SIZE
@@ -210,7 +210,7 @@ def test_save_annotations_refuses_missing_subject(
         bound, str(image), annotations=[{"bbox": [10, 10, 40, 40]}], actor=None
     )
     assert "error" in res and "subject" in res["error"]
-    assert not tcip_store.exists(image_label_key(image))
+    assert not traitform_store.exists(image_label_key(image))
 
     # A real subject still writes (the rail admits valid work).
     ok = save_annotations(
@@ -219,7 +219,7 @@ def test_save_annotations_refuses_missing_subject(
         annotations=[{"subject": "bud", "bbox": [10, 10, 40, 40]}],
         actor=None,
     )
-    assert ok.get("count") == 1 and tcip_store.exists(image_label_key(image))
+    assert ok.get("count") == 1 and traitform_store.exists(image_label_key(image))
 
 
 def test_save_annotations_prefers_points_over_bbox(
@@ -230,7 +230,7 @@ def test_save_annotations_prefers_points_over_bbox(
     The stored record carries a ``segmentation``, and the annotation reads back as the polygon
     the points state.
     """
-    from tcip_mcp.tools.annotation_tools import save_annotations
+    from traitform_mcp.tools.annotation_tools import save_annotations
 
     (image,) = write_jpegs(
         image_dir(tmp_path, UNDATED_BUCKET), ["img_001"], SIZE
@@ -258,7 +258,7 @@ def test_save_annotations_prefers_points_over_bbox(
     assert ann.geometry.rings == [
         [(10.0, 20.0), (110.0, 20.0), (110.0, 220.0)]
     ]
-    stored = tcip_store.read(image_label_key(image))
+    stored = traitform_store.read(image_label_key(image))
     assert isinstance(stored, dict) and isinstance(stored["annotations"], list)
     obj = stored["annotations"][0]
     assert isinstance(obj, dict)
@@ -279,7 +279,7 @@ def test_save_annotations_refuses_a_polygon_that_is_no_shape(
     tmp_path: Path, bound: BoundProject, geometry: dict[str, list]
 ) -> None:
     """``save_annotations`` refuses an empty or one-vertex polygon by name and writes nothing."""
-    from tcip_mcp.tools.annotation_tools import save_annotations
+    from traitform_mcp.tools.annotation_tools import save_annotations
 
     (image,) = write_jpegs(
         image_dir(tmp_path, UNDATED_BUCKET), ["img_001"], SIZE
@@ -293,7 +293,7 @@ def test_save_annotations_refuses_a_polygon_that_is_no_shape(
     )
 
     assert "polygon" in res.get("error", "")
-    assert not tcip_store.exists(image_label_key(image))
+    assert not traitform_store.exists(image_label_key(image))
 
 
 def test_save_annotations_accepts_rings(
@@ -304,7 +304,7 @@ def test_save_annotations_accepts_rings(
     An occlusion-split instance in either ring-vertex shape (``{x, y}`` mappings or ``[x, y]``
     pairs) saves with its geometry through the write door.
     """
-    from tcip_mcp.tools.annotation_tools import save_annotations
+    from traitform_mcp.tools.annotation_tools import save_annotations
 
     (image,) = write_jpegs(
         image_dir(tmp_path, UNDATED_BUCKET), ["img_001"], SIZE
@@ -423,8 +423,8 @@ def test_geometryless_only_image_is_refused_by_the_loader_that_reads_no_target_f
 # (i) eval accumulates every per-image record into one score, so a subject must carry the same
 # category id across images: records_from_annotation must honor a passed global name_id.
 def test_records_from_annotation_honors_a_global_name_id() -> None:
-    from tcip_annotation.state import Annotation as Ann, BBox as B
-    from tcip_mcp.pipelines.training.evaluation import records_from_annotation
+    from traitform_annotation.state import Annotation as Ann, BBox as B
+    from traitform_mcp.pipelines.training.evaluation import records_from_annotation
 
     name_id = {"bush": 1, "bud": 2}  # one global map
     # An image whose only subject is bud: a per-image-local map would give bud id 1; the global

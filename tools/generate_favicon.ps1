@@ -16,7 +16,7 @@
 #>
 param(
     [string]$Source = "$HOME\Downloads\FullColorLogo_circleonly.png",
-    [string]$OutDir = (Join-Path $PSScriptRoot "..\packages\tcip-web\frontend\public\assets"),
+    [string]$OutDir = (Join-Path $PSScriptRoot "..\packages\traitform-web\frontend\public\assets"),
     [int]$CropTop = 77,
     [int]$CropBottom = 99,
     [int]$CropLeft = 142,

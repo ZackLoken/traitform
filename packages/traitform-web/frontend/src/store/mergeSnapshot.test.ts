@@ -210,7 +210,7 @@ describe("mergeSnapshot ownership model", () => {
   it("adopts the persisted state on boot, with the tab from the project's own record", () => {
     // Boot adopts backend mode/position; the tab is the client's per-project record, since the
     // backend's active_tab only moves on agent focus events.
-    localStorage.removeItem(`tcip.lasttab.${PROJECT.id}`);
+    localStorage.removeItem(`traitform.lastTab.${PROJECT.id}`);
     useStore.setState({
       gui: snapshot({ active_subject: null, dataset: null }),
       openProject: null,
@@ -246,7 +246,7 @@ describe("mergeSnapshot ownership model", () => {
       stateEnvelope({ state: snapshot({ active_tab: "results" }), version: 1, project: PROJECT }),
     );
     expect(s().gui.active_tab).toBe("training");
-    localStorage.removeItem(`tcip.lasttab.${PROJECT.id}`);
+    localStorage.removeItem(`traitform.lastTab.${PROJECT.id}`);
   });
 });
 

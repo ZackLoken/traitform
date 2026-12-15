@@ -33,7 +33,7 @@ from pydantic import (
     ValidationError,
 )
 
-from tcip_mcp.audit import (
+from traitform_mcp.audit import (
     AuditEntryNotWrittenError,
     AuditLine,
     acts_among,
@@ -43,11 +43,11 @@ from tcip_mcp.audit import (
     now,
     record_event_or_raise,
 )
-from tcip_mcp.identity import actor
-from tcip_store import validated
-from tcip_web import terminal as pty_host
-from tcip_web.routes.audit_gap import audit_gap_409
-from tcip_web.state import OpenProject, store
+from traitform_mcp.identity import actor
+from traitform_store import validated
+from traitform_web import terminal as pty_host
+from traitform_web.routes.audit_gap import audit_gap_409
+from traitform_web.state import OpenProject, store
 
 logger = logging.getLogger(__name__)
 
@@ -106,7 +106,7 @@ class LaunchedProgram(BaseModel):
 
     It carries the provider row's id, the rendered argv, the version its executable (the first
     element) declares, what the row states its harness's own enforcement restricts and leaves
-    open (``None`` for a ``TCIP_TERMINAL_CMD`` override, which runs no row's arguments), the
+    open (``None`` for a ``TRAITFORM_TERMINAL_CMD`` override, which runs no row's arguments), the
     steps the row's preparation took before the launch, empty when it has none, and the
     conversation it resumed and the session that was in it, or why it resumed none.
     """
@@ -219,7 +219,7 @@ class SessionStartReported(SessionStartReport):
 
 
 HAND_OFF_REQUEST = (
-    "[TCIP hand-off] The breeder is switching this terminal to another agent harness. Write "
+    "[Traitform hand-off] The breeder is switching this terminal to another agent harness. Write "
     "your hand-off now with write_retrospective, as the self-improvement skill's hand-off "
     "describes; this session ends once it is recorded."
 )
@@ -607,7 +607,7 @@ class TerminalSession:
         server stamped with this session's id is in the session's log past the cursor the
         hand-off was asked at.
         """
-        from tcip_mcp.tools.meta_tools import write_retrospective
+        from traitform_mcp.tools.meta_tools import write_retrospective
 
         hand_off = self._hand_off
         if hand_off is None or self._project is None:
@@ -806,7 +806,7 @@ type TerminalServedFrame = Annotated[
 class CreateSessionRequest(BaseModel):
     """A launch: the provider row to run, the terminal dimensions and the person launching it.
 
-    The row is named by its id in :data:`~tcip_web.terminal.PROVIDERS`.
+    The row is named by its id in :data:`~traitform_web.terminal.PROVIDERS`.
     """
 
     provider: str
@@ -911,12 +911,12 @@ def launch_resumes(
 ) -> ResumeDecision:
     """Return the conversation a launch of ``provider`` for ``project`` resumes, or why none.
 
-    An ``override`` launch, a row with no :class:`~tcip_web.terminal.Resume` and a launch for no
+    An ``override`` launch, a row with no :class:`~traitform_web.terminal.Resume` and a launch for no
     project resume none. Otherwise the row's newest session in the project's log
     (:func:`recorded_session`) is resumed when this process does not hold it, its end, if one
     was written, was by no person or closed a switch of harness, its conversation was reported,
     and the newest line it left is within the row's ``cache_lifetime`` of :func:`now`. Every
-    other case is :class:`~tcip_web.terminal.NotResumed`, its sentence the reason this function
+    other case is :class:`~traitform_web.terminal.NotResumed`, its sentence the reason this function
     found, a fault when this process holds the session or its conversation was never reported.
     Raises ``ValueError`` for a log or a line that will not read.
     """
@@ -1082,7 +1082,7 @@ def session_start(
     """Record ``req`` as one ``agent_terminal_reported`` line by no one; answer the orientation.
 
     The line lands in the log of the project the session was launched for, and a session for no
-    project records nothing. The orientation is :func:`~tcip_web.terminal.orientation` for that
+    project records nothing. The orientation is :func:`~traitform_web.terminal.orientation` for that
     project and ``req.source``. 404 for a session the backend does not hold; the audit-gap 409,
     nothing committed, when the line fails to append.
     """

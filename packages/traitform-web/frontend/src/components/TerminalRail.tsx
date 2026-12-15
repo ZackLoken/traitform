@@ -43,7 +43,7 @@ import type { TerminalPhase } from "@/store/slices/terminalOpen";
 
 const MIN_WIDTH = 320;
 const DEFAULT_WIDTH = 480;
-const WIDTH_KEY = "tcip.terminal_width";
+const WIDTH_KEY = "traitform.terminalWidth";
 
 /** What the rail was answered about the providers: nothing yet, the sentence saying the backend
  * could not be asked, or the backend's status. */
@@ -112,13 +112,13 @@ function columnWidth(host: HTMLElement | null, cols: number): number | null {
 /**
  * Field-station terminal theme. A terminal UI draws with the 16 ANSI slots, so mapping
  * them to the app palette re-skins the real TUI: green → SI-green (the app accent), yellow
- * → late-summer gold, red → FP red, dim gray → sage. Background stays tcip-bg so the rail
+ * → late-summer gold, red → FP red, dim gray → sage. Background stays traitform-bg so the rail
  * sits flush with the app chrome; the cursor is #E6976B, the accent the SeasonRail ends on.
  * The greens are lifted from the #507754 accent toward legibility so the TUI keeps contrast.
  */
 const FIELD_STATION_THEME = {
-  background: "#20211B", // tcip-panel: the warm bark surface used across the app chrome
-  foreground: "#E7E5DC", // tcip-fg
+  background: "#20211B", // traitform-panel: the warm bark surface used across the app chrome
+  foreground: "#E7E5DC", // traitform-fg
   cursor: "#E6976B",
   cursorAccent: "#20211B",
   selectionBackground: "#50775455",
@@ -296,7 +296,7 @@ export function TerminalRail() {
         // Backend unreachable is not a missing harness; say so, and keep Retry viable.
         setAsked({
           kind: "unreachable",
-          why: "Couldn't reach the TCIP backend. Is it running? Retry once it's up.",
+          why: "Couldn't reach the Traitform backend. Is it running? Retry once it's up.",
         }),
       );
   }, [open, asked]);
@@ -551,8 +551,8 @@ export function TerminalRail() {
   /** Why the rail runs no agent, in words for the person, and Retry, which asks the backend again. */
   const refused = (why: string) => (
     <div className="p-4 flex flex-col gap-3">
-      <p className="text-[13px] text-tcip-muted">{why}</p>
-      <button className="tcip-btn self-start" onClick={() => setAsked({ kind: "unasked" })}>
+      <p className="text-[13px] text-traitform-muted">{why}</p>
+      <button className="traitform-btn self-start" onClick={() => setAsked({ kind: "unasked" })}>
         Retry
       </button>
     </div>
@@ -563,14 +563,14 @@ export function TerminalRail() {
   return (
     <aside
       style={{ width }}
-      className="relative shrink-0 flex flex-col border-l border-tcip-border bg-tcip-panel"
+      className="relative shrink-0 flex flex-col border-l border-traitform-border bg-traitform-panel"
       aria-label="Agent terminal"
     >
       {/* Drag the left edge or press the arrow keys on it to resize; width persists. */}
       <div
         onMouseDown={startResize}
         role="presentation"
-        className="absolute left-0 top-0 bottom-0 -ml-1 w-1.5 z-10 cursor-col-resize hover:bg-tcip-accent/40"
+        className="absolute left-0 top-0 bottom-0 -ml-1 w-1.5 z-10 cursor-col-resize hover:bg-traitform-accent/40"
       >
         {/* A focusable separator is ARIA's window splitter; jsx-a11y reads the role as static. */}
         {/* eslint-disable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex */}
@@ -583,13 +583,13 @@ export function TerminalRail() {
           aria-valuemin={MIN_WIDTH}
           title="Drag, or press the arrow keys, to resize by one terminal column"
           onKeyDown={resizeByKey}
-          className="h-full w-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-tcip-accent/70"
+          className="h-full w-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-traitform-accent/70"
         />
         {/* eslint-enable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex */}
       </div>
-      <div className="h-9 shrink-0 flex items-center justify-between px-3 border-b border-tcip-border bg-tcip-panel">
+      <div className="h-9 shrink-0 flex items-center justify-between px-3 border-b border-traitform-border bg-traitform-panel">
         <div className="flex items-center gap-2">
-          <span className="text-[12px] font-medium text-tcip-muted">{AGENT_NAME}</span>
+          <span className="text-[12px] font-medium text-traitform-muted">{AGENT_NAME}</span>
           {asked.kind === "answered" && (
             <select
               aria-label="Agent harness"
@@ -597,7 +597,7 @@ export function TerminalRail() {
               disabled={phase === "ending" || phase === "handing-off"}
               value={row?.id ?? ""}
               onChange={(e) => void choose(e.target.value)}
-              className="h-6 max-w-[11rem] rounded border border-tcip-border bg-tcip-panel px-1 text-[13px] text-tcip-fg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-tcip-accent/70 disabled:opacity-40"
+              className="h-6 max-w-[11rem] rounded border border-traitform-border bg-traitform-panel px-1 text-[13px] text-traitform-fg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-traitform-accent/70 disabled:opacity-40"
             >
               {asked.status.providers.map((r) => (
                 <option
@@ -614,7 +614,7 @@ export function TerminalRail() {
           {row?.kind === "launchable" && running(phase) && (
             <span
               className={`inline-block h-1.5 w-1.5 rounded-full ${
-                conn === "open" ? "bg-tcip-accent" : "bg-tcip-warn animate-pulse"
+                conn === "open" ? "bg-traitform-accent" : "bg-traitform-warn animate-pulse"
               }`}
               title={
                 conn === "open"
@@ -632,7 +632,7 @@ export function TerminalRail() {
             onClick={() => setOpen(false)}
             aria-label="Minimize agent terminal"
             title="Minimize (the agent keeps running); reopen from the agent button in the top bar"
-            className="grid h-6 w-6 place-items-center rounded text-tcip-muted transition-colors hover:bg-tcip-hover hover:text-tcip-fg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-tcip-accent/70"
+            className="grid h-6 w-6 place-items-center rounded text-traitform-muted transition-colors hover:bg-traitform-hover hover:text-traitform-fg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-traitform-accent/70"
           >
             <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
               <path d="M4 11h8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
@@ -640,19 +640,19 @@ export function TerminalRail() {
           </button>
           {confirmingExit ? (
             <>
-              <span className="text-[12px] text-tcip-muted">End the agent?</span>
+              <span className="text-[12px] text-traitform-muted">End the agent?</span>
               <button
                 onClick={() => {
                   setConfirmingExit(false);
                   void endAgent();
                 }}
-                className="tcip-btn-danger h-6 px-2 text-[12px]"
+                className="traitform-btn-danger h-6 px-2 text-[12px]"
               >
                 End
               </button>
               <button
                 onClick={() => setConfirmingExit(false)}
-                className="tcip-btn h-6 px-2 text-[12px]"
+                className="traitform-btn h-6 px-2 text-[12px]"
               >
                 Cancel
               </button>
@@ -667,7 +667,7 @@ export function TerminalRail() {
                     ? "End the agent now, without waiting for its hand-off; the chosen harness then starts"
                     : "End the agent"
                 }
-                className="grid h-6 w-6 place-items-center rounded text-tcip-muted transition-colors hover:bg-tcip-hover hover:text-tcip-fg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-tcip-accent/70"
+                className="grid h-6 w-6 place-items-center rounded text-traitform-muted transition-colors hover:bg-traitform-hover hover:text-traitform-fg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-traitform-accent/70"
               >
                 <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
                   <path
@@ -683,7 +683,7 @@ export function TerminalRail() {
         </div>
       </div>
       {running(phase) && resumeFault && (
-        <div className="shrink-0 border-b border-tcip-border px-3 py-1">
+        <div className="shrink-0 border-b border-traitform-border px-3 py-1">
           <NotificationItem
             placement="in place"
             entryKey={RESUME_FAULT_KEY}
@@ -692,7 +692,7 @@ export function TerminalRail() {
         </div>
       )}
       {running(phase) && held > 0 && (
-        <p className="shrink-0 border-b border-tcip-border px-3 py-1 text-[12px] text-tcip-warn">
+        <p className="shrink-0 border-b border-traitform-border px-3 py-1 text-[12px] text-traitform-warn">
           {heldSaid(held)}
         </p>
       )}
@@ -706,17 +706,17 @@ export function TerminalRail() {
           <div className="flex-1 min-h-0 relative">
             <div ref={hostRef} data-testid="terminal-host" className="absolute inset-0 p-2" />
             {phase === "ended" && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-tcip-panel/90 p-4">
-                <p className="text-[13px] text-tcip-muted">
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-traitform-panel/90 p-4">
+                <p className="text-[13px] text-traitform-muted">
                   The agent ended. Start launches an agent on the chosen harness.
                 </p>
-                <button className="tcip-btn-primary" onClick={start}>
+                <button className="traitform-btn-primary" onClick={start}>
                   Start
                 </button>
               </div>
             )}
             {error && (
-              <div className="absolute bottom-2 left-2 right-2 text-[13px] tcip-problem bg-tcip-panel/90 border border-tcip-border rounded p-2">
+              <div className="absolute bottom-2 left-2 right-2 text-[13px] traitform-problem bg-traitform-panel/90 border border-traitform-border rounded p-2">
                 {error}
               </div>
             )}

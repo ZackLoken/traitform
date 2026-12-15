@@ -81,11 +81,11 @@ export function ReviewStrip({
 }) {
   const K = ANNOTATE_KEYS;
   return (
-    <div className="flex min-h-9 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-tcip-border bg-tcip-panel px-3 py-px text-[13px]">
+    <div className="flex min-h-9 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-traitform-border bg-traitform-panel px-3 py-px text-[13px]">
       {reviewing && (
         <>
           <label
-            className="flex items-center gap-1.5 text-tcip-muted"
+            className="flex items-center gap-1.5 text-traitform-muted"
             title={
               operatingPoint?.kind === "conf_admitted"
                 ? `Validated operating point ${operatingPoint.conf.toFixed(2)}`
@@ -96,7 +96,7 @@ export function ReviewStrip({
             <input
               type="number"
               aria-label="Confidence floor"
-              className="tcip-input h-7 w-16"
+              className="traitform-input h-7 w-16"
               min={0}
               max={1}
               step={0.01}
@@ -111,13 +111,13 @@ export function ReviewStrip({
           </label>
 
           <label
-            className="flex items-center gap-1.5 text-tcip-muted"
+            className="flex items-center gap-1.5 text-traitform-muted"
             title={filters.match === "all" ? undefined : MATCH_HINTS[filters.match]}
           >
             Show
             <select
               aria-label="Show"
-              className="tcip-select h-7"
+              className="traitform-select h-7"
               value={filters.match}
               onChange={(e) =>
                 onFilters({ ...filters, match: e.target.value as MatchType | "all" })
@@ -142,7 +142,7 @@ export function ReviewStrip({
         >
           <button
             type="button"
-            className="tcip-btn h-7 text-[13px]"
+            className="traitform-btn h-7 text-[13px]"
             disabled={!canAccept}
             onClick={onAccept}
             title={`${K.accept.desc} (${K.accept.label})`}
@@ -152,7 +152,7 @@ export function ReviewStrip({
           {reviewing && acceptAllCount > 0 && (
             <button
               type="button"
-              className="tcip-btn h-7 text-[13px]"
+              className="traitform-btn h-7 text-[13px]"
               onClick={onAcceptAll}
               title="Accept every proposal shown on this image"
             >
@@ -161,7 +161,7 @@ export function ReviewStrip({
           )}
           <button
             type="button"
-            className="tcip-btn h-7 text-[13px]"
+            className="traitform-btn h-7 text-[13px]"
             disabled={focused?.kind !== "proposal"}
             onClick={onEdit}
             title={`${K.edit.desc} (${K.edit.label})`}
@@ -170,7 +170,7 @@ export function ReviewStrip({
           </button>
           <button
             type="button"
-            className="tcip-btn h-7 text-[13px]"
+            className="traitform-btn h-7 text-[13px]"
             disabled={!canReject}
             onClick={onReject}
             title={`${K.reject.desc} (${K.reject.label})`}
@@ -179,7 +179,7 @@ export function ReviewStrip({
           </button>
           <button
             type="button"
-            className="tcip-btn h-7 text-[13px]"
+            className="traitform-btn h-7 text-[13px]"
             aria-expanded={flagsOpen && flagRefusal === null}
             disabled={flagRefusal !== null}
             onClick={() => onFlagsOpen(!flagsOpen)}
@@ -209,11 +209,11 @@ export function ReviewStrip({
           onStep={onStep}
           onJump={onJump}
         />
-        <label className="flex items-center gap-1.5 text-tcip-muted">
+        <label className="flex items-center gap-1.5 text-traitform-muted">
           Step
           <select
             aria-label="Step through"
-            className="tcip-select h-7 text-[13px]"
+            className="traitform-select h-7 text-[13px]"
             value={scope}
             onChange={(e) => onScope(e.target.value as StepScope)}
           >

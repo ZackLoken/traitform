@@ -10,7 +10,7 @@ export interface DatasetUiState {
   index: number;
 }
 
-const UI_PREFIX = "tcip.dsui.";
+const UI_PREFIX = "traitform.datasetUiState.";
 
 /** Stable key for a dataset selection: project + dataset root + date + subject + bucket, so
  *  distinct views don't share. */
@@ -45,7 +45,7 @@ export function loadDatasetUi(key: string): DatasetUiState | null {
 
 // Last-used tab per project: localStorage, cross-session on purpose (unlike the blobs above);
 // no record means a first-ever open, which lands on Annotate.
-const TAB_PREFIX = "tcip.lasttab.";
+const TAB_PREFIX = "traitform.lastTab.";
 
 export function recordLastTab(projectId: string, tab: TabName): void {
   localStorage.setItem(TAB_PREFIX + projectId, tab);

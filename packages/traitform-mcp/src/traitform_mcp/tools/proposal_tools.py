@@ -21,34 +21,34 @@ from pydantic import (
     TypeAdapter,
 )
 
-import tcip_store as ts
-from tcip_annotation import Annotation, BBox, Polygon, bbox_of
-from tcip_annotation.grid import grid_to_rect
-from tcip_annotation.json_io import stored_box_extent_ok
-from tcip_annotation.state import Rings
-from tcip_annotation.viz import render_candidates, render_detections
-from tcip_mcp.audit import now, record_event_or_raise
-from tcip_mcp.dataset_layout import parse_image_path, require_dataset_identity
-from tcip_mcp.pipelines.execution import (
+import traitform_store as ts
+from traitform_annotation import Annotation, BBox, Polygon, bbox_of
+from traitform_annotation.grid import grid_to_rect
+from traitform_annotation.json_io import stored_box_extent_ok
+from traitform_annotation.state import Rings
+from traitform_annotation.viz import render_candidates, render_detections
+from traitform_mcp.audit import now, record_event_or_raise
+from traitform_mcp.dataset_layout import parse_image_path, require_dataset_identity
+from traitform_mcp.pipelines.execution import (
     ExecutionRefusedError,
     NoPass,
     ProposalExecution,
 )
-from tcip_mcp.pipelines.image_utils import (
+from traitform_mcp.pipelines.image_utils import (
     LogicalImageError,
     resolve_image_path,
 )
-from tcip_mcp.pipelines.raster_source import RasterIdentity, SourceHeader
-from tcip_mcp.project_paths import viz_output_path
-from tcip_mcp.registry_paths import located
-from tcip_mcp.server import tool
-from tcip_mcp.workspace import PathSegment
-from tcip_store import ReadRefusedError, read_record, validated
+from traitform_mcp.pipelines.raster_source import RasterIdentity, SourceHeader
+from traitform_mcp.project_paths import viz_output_path
+from traitform_mcp.registry_paths import located
+from traitform_mcp.server import tool
+from traitform_mcp.workspace import PathSegment
+from traitform_store import ReadRefusedError, read_record, validated
 
 if TYPE_CHECKING:
     import numpy as np
 
-    from tcip_mcp.pipelines.raster_source import Rect
+    from traitform_mcp.pipelines.raster_source import Rect
 
 
 PROPOSAL_STAGING_STORE = "proposal_staging"
@@ -65,7 +65,7 @@ class _StatedSubject(BaseModel):
 class ProposalCandidate(BaseModel):
     """One engine candidate in the neutral schema, coordinates in the source image's frame.
 
-    ``rings`` is a :class:`~tcip_annotation.Polygon`'s, refused as that polygon refuses it, or
+    ``rings`` is a :class:`~traitform_annotation.Polygon`'s, refused as that polygon refuses it, or
     ``None`` for a candidate whose geometry is its ``bbox``. The engine's other keys (its
     ``engine_meta`` signals) are kept as given, each a JSON value.
     """
@@ -181,7 +181,7 @@ def proposal_staging_key(
 def _staging_key_for(image_path: str, staging_id: str) -> ts.Key:
     """Return the :func:`proposal_staging_key` of run ``staging_id`` on the image at ``image_path``.
 
-    Raises ``ValueError``, :func:`~tcip_mcp.dataset_layout.parse_image_path`'s own, for an image of
+    Raises ``ValueError``, :func:`~traitform_mcp.dataset_layout.parse_image_path`'s own, for an image of
     no capture.
     """
     return proposal_staging_key(*parse_image_path(image_path), staging_id)
@@ -193,7 +193,7 @@ def _region_rect_from_cells(cells: list, names: list[str]) -> Rect:
     Each name resolves through ``grid.grid_to_rect``, so a malformed or out-of-grid name is
     refused here, and the matched cells union to their combined bounding box.
     """
-    from tcip_mcp.pipelines.raster_source import Rect
+    from traitform_mcp.pipelines.raster_source import Rect
 
     matched = [grid_to_rect(name, cells) for name in names]
     return Rect(
@@ -215,7 +215,7 @@ def _write_region_crop(pixels: np.ndarray) -> Path:
 
     from PIL import Image
 
-    fd, tmp = tempfile.mkstemp(suffix=".png", prefix="tcip_propose_crop_")
+    fd, tmp = tempfile.mkstemp(suffix=".png", prefix="traitform-propose-crop-")
     os.close(fd)
     Image.fromarray(pixels, mode="RGB").save(tmp)
     return Path(tmp)
@@ -227,9 +227,9 @@ def _offset_candidates(
     """Translate candidates from a region crop's own pixels into the source image's full frame.
 
     Each candidate is moved by the crop's own origin
-    (:func:`~tcip_mcp.pipelines.proposal_engines.shifted_candidate`).
+    (:func:`~traitform_mcp.pipelines.proposal_engines.shifted_candidate`).
     """
-    from tcip_mcp.pipelines.proposal_engines import shifted_candidate
+    from traitform_mcp.pipelines.proposal_engines import shifted_candidate
 
     return [
         ProposalCandidate.model_validate(
@@ -277,13 +277,13 @@ def propose_annotations(
     ``stage_proposals``' ``assignments`` names.
 
     The run's candidates are staged as a record of their own, keyed by the image's dataset,
-    capture date, stem and the run's fresh id (:func:`~tcip_mcp.experiments.mint_experiment_id`),
+    capture date, stem and the run's fresh id (:func:`~traitform_mcp.experiments.mint_experiment_id`),
     which the response answers as ``staging_id``, alongside the content identity of the pixels the
     engine ran on; an earlier run's record stays as it was, and a run proposing nothing stages
     nothing. A path outside any dataset's ``images/`` tree, having no staging address, refuses
     before the engine runs, as do an image of a dataset root never registered, naming
     ``register_dataset``, and a path naming no logical image (a band of a grouped capture,
-    which names its manifest; :func:`~tcip_mcp.pipelines.image_utils.resolve_image_path`).
+    which names its manifest; :func:`~traitform_mcp.pipelines.image_utils.resolve_image_path`).
     Writing the staged record leaves one audit line in the dataset's log naming its
     ``staging_id``, by ``actor`` (the person who prompted the run, or ``None`` for a call no person
     makes); a call that writes none leaves none.
@@ -314,7 +314,7 @@ def propose_annotations(
     image. Omitting ``region`` runs the whole frame.
 
     Args:
-        image_path: The image file (:func:`~tcip_mcp.registry_paths.located` against the
+        image_path: The image file (:func:`~traitform_mcp.registry_paths.located` against the
             project).
         engine: Proposal engine: a registered name or a dotted 'module:factory' the agent brings.
         engine_params: The engine's own parameters, forwarded to its ``propose``, which
@@ -323,8 +323,8 @@ def propose_annotations(
             cells, not the whole frame.
 
     """
-    from tcip_mcp.experiments import mint_experiment_id
-    from tcip_mcp.pipelines.proposal import resolve_proposer
+    from traitform_mcp.experiments import mint_experiment_id
+    from traitform_mcp.pipelines.proposal import resolve_proposer
 
     image_path = str(located(image_path, project))
     img = Path(image_path)
@@ -360,7 +360,7 @@ def propose_annotations(
         crop_tmp: Path | None = None
         origin: tuple[float, float] | None = None
         if region is not None:
-            from tcip_mcp.pipelines.reference_grid import reference_cells
+            from traitform_mcp.pipelines.reference_grid import reference_cells
 
             try:
                 cells = reference_cells(
@@ -417,11 +417,11 @@ def propose_annotations(
         if not candidates:
             return None
 
-        from tcip_mcp.pipelines.raster_source import (
+        from traitform_mcp.pipelines.raster_source import (
             content_identity,
             displays_plain,
         )
-        from tcip_mcp.tools.vision_tools import _read_for_display
+        from traitform_mcp.tools.vision_tools import _read_for_display
 
         read = _read_for_display(raster, plain=displays_plain(header))
         out = render_candidates(
@@ -484,7 +484,7 @@ def _placed_image(
 
     The key is the one ``staging_id`` names for it (:func:`proposal_staging_key`); a missing file,
     a path no staging key names and an image of a dataset root never registered
-    (:func:`~tcip_mcp.dataset_layout.require_dataset_identity`) answer the refusal naming why.
+    (:func:`~traitform_mcp.dataset_layout.require_dataset_identity`) answer the refusal naming why.
     """
     image_path = str(located(image_path, project))
     img = Path(image_path)
@@ -550,11 +550,11 @@ def _stage_assignments_regime(
             "Run propose_annotations and pass the staging_id it answers."
         }
 
-    from tcip_mcp.pipelines.raster_source import (
+    from traitform_mcp.pipelines.raster_source import (
         displays_plain,
         open_as_recorded,
     )
-    from tcip_mcp.tools.vision_tools import (
+    from traitform_mcp.tools.vision_tools import (
         _box_dict,
         _name_map,
         _read_for_display,
@@ -673,13 +673,13 @@ def _stage_document(
     Returns the bucket's name, ``<producer>/<capture>/<stem>/<id>`` under the image's dataset
     root, all three read off the staging key ``address`` (:func:`proposal_staging_key`), so the
     name says which staging it publishes and never lands on an earlier one
-    (:func:`~tcip_mcp.buckets.publish`); its record names ``producer`` as what proposed them and
+    (:func:`~traitform_mcp.buckets.publish`); its record names ``producer`` as what proposed them and
     carries ``execution``, what produced them, and its publication's audit line ``actor`` as who
     staged them.
     """
-    from tcip_annotation import json_io
-    from tcip_mcp.buckets import Document, Proposed, publish
-    from tcip_mcp.pipelines.data.selection import ClassScope
+    from traitform_annotation import json_io
+    from traitform_mcp.buckets import Document, Proposed, publish
+    from traitform_mcp.pipelines.data.selection import ClassScope
 
     data = json_io.document_payload(annotations, img_w, img_h)
     name = "/".join([producer, *address.parts])
@@ -711,7 +711,7 @@ def _stage_explicit_regime(
 
     The proposal is ``model_name``'s for the image, staged by ``actor`` (:func:`_stage_document`).
     """
-    from tcip_annotation.json_io import ring_vertex
+    from traitform_annotation.json_io import ring_vertex
 
     def _unnormalized(vals: Iterable[float]) -> bool:
         return any(v < -0.01 or v > 1.5 for v in vals)
@@ -929,12 +929,12 @@ def stage_proposals(
     publishes the image's proposal as a new bucket named ``<producer>/<date>/<stem>/<id>`` under
     that root, returned as ``bucket`` (:class:`Staged` for ``assignments``, :class:`StagedShapes`
     for explicit shapes): ``id`` is the run's ``staging_id`` for ``assignments`` and
-    a fresh one (:func:`~tcip_mcp.experiments.mint_experiment_id`) for explicit shapes. Its record
+    a fresh one (:func:`~traitform_mcp.experiments.mint_experiment_id`) for explicit shapes. Its record
     names the engine or ``model_name`` as what proposed it, carries the execution record of the
     tiled pass the proposal ran through, or no pass where none ran (a prompt window, explicit
-    shapes; :data:`~tcip_mcp.pipelines.execution.ProposalExecution`), and names no checkpoint or
+    shapes; :data:`~traitform_mcp.pipelines.execution.ProposalExecution`), and names no checkpoint or
     class scope. A bucket is published once: a second stage
-    of the same run refuses (:class:`~tcip_mcp.buckets.BucketExistsError`), and a new run or new
+    of the same run refuses (:class:`~traitform_mcp.buckets.BucketExistsError`), and a new run or new
     explicit shapes publish a bucket of their own, so nothing overwrites reviewed predictions or
     orphans their verdicts. The publication's audit line names ``actor``, the person who staged
     it, or ``None`` for a call no person makes. An image under a dataset root never registered
@@ -979,7 +979,7 @@ def stage_proposals(
             "error": "model_name is required with boxes/polygons: the real producer, "
             "stamped as created_by."
         }
-    from tcip_mcp.experiments import mint_experiment_id
+    from traitform_mcp.experiments import mint_experiment_id
 
     placed = _placed_image(project, image_path, mint_experiment_id("staging"))
     if isinstance(placed, dict):

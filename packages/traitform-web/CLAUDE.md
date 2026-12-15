@@ -1,4 +1,4 @@
-# packages/tcip-web
+# packages/traitform-web
 
 What binds only the frontend's files is in `frontend/CLAUDE.md`.
 
@@ -21,8 +21,8 @@ What binds only the frontend's files is in `frontend/CLAUDE.md`.
 
 ## The backend's start
 
-- An unset or blank `TCIP_WORKSPACE` refuses the backend's start
-  (`tcip_mcp.workspace.workspace_from_environment`).
+- An unset or blank `TRAITFORM_WORKSPACE` refuses the backend's start
+  (`traitform_mcp.workspace.workspace_from_environment`).
 - A test or a script configures the store itself (`StateStore.configure`) with a scratch
   workspace.
 
@@ -33,7 +33,7 @@ What binds only the frontend's files is in `frontend/CLAUDE.md`.
   runs `tests/fake_terminal_app.py` in a harness's place, so only the smoke shows what a real
   harness does.
 - A row's `composer_ready` is the output sequence its harness was recorded writing once its
-  composer was live (`_STARTUPS` in `tests/test_tcip_web_terminal_routes.py`). No harness
+  composer was live (`_STARTUPS` in `tests/test_traitform_web_terminal_routes.py`). No harness
   promises it. No signal free of a timer tells a launch whose sequence never arrives from one
   still starting, and a sequence a harness update moves earlier makes the first paste early.
 - Every launch of Claude's row, fresh or resumed, is handed the `CLAUDE_CODE_NO_FLICKER=1` that
@@ -55,7 +55,7 @@ it was read when the row was added, and the live smoke is what checks it.
 - `session_hook_argv` names nothing of any one launch. Codex records its hook trust against the
   hook line's text, so the text stays the same across launches.
 - Codex documents neither that a `-c` override registers a hook nor that a hook inherits its
-  environment (`TCIP_TERMINAL_SESSION`, `TCIP_WORKSPACE`). The row relies on both.
+  environment (`TRAITFORM_TERMINAL_SESSION`, `TRAITFORM_WORKSPACE`). The row relies on both.
 - Antigravity takes its MCP server, its tool approvals and its hooks only through its own
   configuration, which `prepare_antigravity` writes. Its hook line also names the session's start
   route, since Antigravity documents neither a hook's environment nor its working directory.

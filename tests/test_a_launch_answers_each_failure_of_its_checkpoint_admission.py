@@ -15,8 +15,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import tcip_store as ts
-from tcip_store import database_file
+import traitform_store as ts
+from traitform_store import database_file
 from tests._record_damage_fixtures import (
     assert_lost,
     made_undecodable,
@@ -56,7 +56,7 @@ def _door(
     The inference launch runs over the capture :data:`DATE` of a registered root, and the queue
     launch over the capture the select route selects.
     """
-    from tcip_web.routes.annotate import _pq_registry
+    from traitform_web.routes.annotate import _pq_registry
 
     if door == "inference":
         root = _registered_root(project)
@@ -86,7 +86,7 @@ def test_a_checkpoint_path_that_is_a_directory_answers_404_with_the_registry_s_s
     opened_client: TestClient, tmp_path: Path, door: str
 ) -> None:
     """A directory named as the checkpoint answers 404 with ``registered_bytes``'s sentence."""
-    from tcip_mcp.model_registry import (
+    from traitform_mcp.model_registry import (
         CheckpointNotFoundError,
         registered_bytes,
     )
@@ -113,7 +113,7 @@ def test_a_checkpoint_path_beneath_a_regular_file_answers_404_with_the_registry_
 
     The regular file is a checkpoint a run completed, so nothing can be at a path beneath it.
     """
-    from tcip_mcp.model_registry import (
+    from traitform_mcp.model_registry import (
         CheckpointNotFoundError,
         registered_bytes,
     )
@@ -159,7 +159,7 @@ def test_a_registry_index_that_will_not_decode_answers_409_as_an_unreadable_regi
     The index is written by a legitimate registration, then given bytes that are no JSON in its
     root's database: fault injection, since the registry writes only an index that decodes.
     """
-    from tcip_mcp.model_registry import registry_index_key
+    from traitform_mcp.model_registry import registry_index_key
 
     launch, jobs = _door(door, opened_client, tmp_path)
     checkpoint = _registered(tmp_path)
@@ -212,8 +212,8 @@ def test_a_checkpoint_the_process_may_not_read_answers_400_naming_the_checkpoint
     checkpoint and its path. Skipped where the platform lets this process read the file anyway (a
     POSIX superuser).
     """
-    from tcip_mcp.model_registry import registered_bytes
-    from tcip_store import ReadRefusedError
+    from traitform_mcp.model_registry import registered_bytes
+    from traitform_store import ReadRefusedError
 
     launch, jobs = _door(door, opened_client, tmp_path)
     checkpoint = _registered(tmp_path)

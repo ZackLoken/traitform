@@ -71,14 +71,14 @@ export function CollapsibleSection({
           onClick={toggle}
           aria-expanded={isOpen}
           aria-controls={contentId}
-          className="flex flex-1 items-center gap-2 text-left text-tcip-muted hover:text-tcip-fg"
+          className="flex flex-1 items-center gap-2 text-left text-traitform-muted hover:text-traitform-fg"
         >
           <DisclosureChevron open={isOpen} />
-          <span className="tcip-heading">{title}</span>
+          <span className="traitform-heading">{title}</span>
         </button>
-        {right && <div className="text-[13px] text-tcip-muted">{right}</div>}
+        {right && <div className="text-[13px] text-traitform-muted">{right}</div>}
       </div>
-      {caption && <p className="mt-1 text-[13px] text-tcip-muted">{caption}</p>}
+      {caption && <p className="mt-1 text-[13px] text-traitform-muted">{caption}</p>}
       {isOpen && (
         <div id={contentId} className="mt-3">
           {children}

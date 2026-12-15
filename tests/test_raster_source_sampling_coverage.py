@@ -13,14 +13,14 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pytest
 
-from tcip_mcp.pipelines.raster_source import (
+from traitform_mcp.pipelines.raster_source import (
     open_raster,
     raster_content_identity,
     sample_windows,
 )
 
 if TYPE_CHECKING:
-    from tcip_mcp.pipelines.raster_source import RasterIdentity
+    from traitform_mcp.pipelines.raster_source import RasterIdentity
 
 
 def _identity(

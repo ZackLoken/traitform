@@ -1,7 +1,7 @@
 """The web backend's own state: its workspace, open project, GUI state and retained events.
 
 The workspace is the one it serves; the open project's live
-:class:`~tcip_mcp.web_client.GuiState` is persisted to the project's GUI snapshot record on
+:class:`~traitform_mcp.web_client.GuiState` is persisted to the project's GUI snapshot record on
 every change made for it; the panel events are retained.
 """
 
@@ -16,9 +16,9 @@ from typing import Any, Literal, NamedTuple, TypeVar
 
 from pydantic import BaseModel
 
-import tcip_store
-from tcip_mcp.agent_identity import RecordedIdentity
-from tcip_mcp.web_client import (
+import traitform_store
+from traitform_mcp.agent_identity import RecordedIdentity
+from traitform_mcp.web_client import (
     GUI_STATE_DEFAULTS,
     Banner,
     DatasetSelection,
@@ -79,7 +79,7 @@ class PanelEnvelope(BaseModel):
     """A panel event as retained and sent: its panel, the event, its id, its project and its sender.
 
     ``project_id`` is the project the event was posted for. ``identity`` is the agent identity
-    its sender declared (:func:`tcip_mcp.agent_identity.identity_from_headers`), each field
+    its sender declared (:func:`traitform_mcp.agent_identity.identity_from_headers`), each field
     ``None`` where nothing declared it. ``sent_at_connect`` says whether this delivery is a
     retained event sent to a socket as it connects, ``False`` for the delivery made when the
     event was posted.
@@ -174,7 +174,7 @@ class StateStore:
         if self._workspace is None:
             raise RuntimeError(
                 "the backend was started without a workspace; start it through "
-                "python -m tcip_web"
+                "python -m traitform_web"
             )
         return self._workspace
 
@@ -219,7 +219,7 @@ class StateStore:
         """Make ``project`` the open project (:meth:`_switch`), holding its persisted state.
 
         A fresh state is held when it has none. Raises what
-        :func:`tcip_mcp.web_client.read_gui_snapshot` raises, and ``tcip_store.ReadRefusedError``
+        :func:`traitform_mcp.web_client.read_gui_snapshot` raises, and ``traitform_store.ReadRefusedError``
         for a departing project whose stats record will not read, leaving the open project
         unchanged.
         """
@@ -247,13 +247,13 @@ class StateStore:
 
         When ``closing`` is given and does not name the open project, nothing. Otherwise, when
         ``following`` replaces another project, end every unended session of the departed one
-        (:func:`tcip_web.routes.sessions.end_sessions`), then, once that commit has returned,
+        (:func:`traitform_web.routes.sessions.end_sessions`), then, once that commit has returned,
         publish ``following`` with ``state`` as one value, its retained events cleared, and
         notify subscribers; a departure that raises publishes nothing. The departure's
-        ``session_ended`` lines (:func:`tcip_web.routes.sessions.record_ended`) follow the
+        ``session_ended`` lines (:func:`traitform_web.routes.sessions.record_ended`) follow the
         publication, and a line that cannot be written raises then.
         """
-        from tcip_web.routes.sessions import end_sessions, record_ended
+        from traitform_web.routes.sessions import end_sessions, record_ended
 
         async with self._lock:
             if closing is not None:
@@ -363,7 +363,7 @@ class StateStore:
         top-level field names; its exception propagates with nothing held, and a nested field is
         set by a fully built model instance or a complete dict for it. The merged result is
         validated through :class:`GuiState`: a mutation that does not validate, or states a
-        nested field partly, raises ``tcip_store.ReadRefusedError`` naming the field. A state
+        nested field partly, raises ``traitform_store.ReadRefusedError`` naming the field. A state
         that cannot be persisted raises the store's own error, and nothing is held.
         """
         async with self._lock:
@@ -378,7 +378,7 @@ class StateStore:
                 **self._now.state.model_dump(mode="json", round_trip=True),
                 **dumped,
             }
-            new_state = tcip_store.validated(
+            new_state = traitform_store.validated(
                 GuiState, merged, "the GUI state this change makes"
             )
             if opened is not None:

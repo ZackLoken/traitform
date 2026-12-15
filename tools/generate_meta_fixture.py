@@ -53,7 +53,7 @@ def produce() -> dict[str, JsonValue]:
 
     A route refusing what it should admit raises.
     """
-    from tcip_mcp.tools.meta_tools import (
+    from traitform_mcp.tools.meta_tools import (
         Retrospective,
         memory_key,
         report_friction,

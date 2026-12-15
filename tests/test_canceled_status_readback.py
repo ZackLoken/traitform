@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 if TYPE_CHECKING:
-    from tcip_mcp.pipelines.training.envelope import TrainContext
+    from traitform_mcp.pipelines.training.envelope import TrainContext
 
 
 def test_a_canceled_inference_job_reads_as_canceled(
@@ -21,10 +21,10 @@ def test_a_canceled_inference_job_reads_as_canceled(
 ) -> None:
     pytest.importorskip("fastapi")
     monkeypatch.chdir(tmp_path)
-    from tcip_mcp.dataset_layout import image_dir
-    from tcip_mcp.pipelines.execution import Stated
-    from tcip_web.jobstore import Canceled
-    from tcip_web.routes import inference
+    from traitform_mcp.dataset_layout import image_dir
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_web.jobstore import Canceled
+    from traitform_web.routes import inference
     from tests._mapping_fixtures import CROP
     from tests._producer_fixtures import register_dataset_at, write_image
     from tests._training_values import RATIONALE
@@ -61,7 +61,7 @@ def test_a_canceled_inference_job_reads_as_canceled(
 
 def _train_stops_on_cancel(ctx: TrainContext) -> None:
     """Request the run's cancellation and train nothing."""
-    from tcip_mcp.experiments import request_cancel
+    from traitform_mcp.experiments import request_cancel
 
     request_cancel(ctx.run_dir)
 
@@ -70,7 +70,7 @@ def test_a_canceled_training_run_derives_as_canceled_from_its_directory(
     tmp_path: Path,
 ) -> None:
     pytest.importorskip("torch")
-    from tcip_mcp.experiments import observe
+    from traitform_mcp.experiments import observe
     from tests._verified_checkpoint_fixtures import (
         detector_declaring,
         finished_run,

@@ -13,9 +13,9 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from tcip_mcp.audit import now
-from tcip_mcp.web_client import CanvasMeta, Panel, read_canvas_meta
-from tcip_mcp.workspace import BoundProject
+from traitform_mcp.audit import now
+from traitform_mcp.web_client import CanvasMeta, Panel, read_canvas_meta
+from traitform_mcp.workspace import BoundProject
 from tests._producer_fixtures import write_image
 
 #: Neutral gray, so a drawn color's dominance is the same size in either channel.
@@ -76,10 +76,10 @@ def _push_state(
     """
     from pydantic import TypeAdapter
 
-    import tcip_store
-    from tcip_annotation.viz import CanvasShape
-    from tcip_mcp.registry_paths import stored_path
-    from tcip_mcp.web_client import (
+    import traitform_store
+    from traitform_annotation.viz import CanvasShape
+    from traitform_mcp.registry_paths import stored_path
+    from traitform_mcp.web_client import (
         CanvasClass,
         CanvasGeometry,
         Viewport,
@@ -89,7 +89,7 @@ def _push_state(
 
     root = str(tmp_path)
     image_path = stored_path(image, tmp_path)
-    tcip_store.replace(
+    traitform_store.replace(
         canvas_geometry_key(root),
         CanvasGeometry(
             image_path=image_path,
@@ -100,7 +100,7 @@ def _push_state(
             ),
         ).model_dump(mode="json"),
     )
-    tcip_store.replace(
+    traitform_store.replace(
         canvas_meta_key(root),
         CanvasMeta(
             received_at=received_at,
@@ -134,7 +134,7 @@ def test_canvas_shapes_are_drawn_at_the_resolution_the_pixels_were_served_at(
     Shape coordinates arrive in the raster's native grid; on the half-size render the point and
     the box are drawn at their served-scale positions, not at their native ones.
     """
-    from tcip_mcp.tools.vision_tools import capture_live_canvas
+    from traitform_mcp.tools.vision_tools import capture_live_canvas
 
     image = _canvas_image(tmp_path)
     _push_state(tmp_path, image, received_at=_ago(0))
@@ -167,8 +167,8 @@ def test_a_capture_no_gui_answered_reports_the_state_as_last_known(
     The ping is delivered, the capture reports itself unrefreshed with its state's age, and its
     summary calls the canvas last known.
     """
-    from tcip_mcp import web_client
-    from tcip_mcp.tools.vision_tools import capture_live_canvas
+    from traitform_mcp import web_client
+    from traitform_mcp.tools.vision_tools import capture_live_canvas
 
     image = _canvas_image(tmp_path)
     _push_state(tmp_path, image, received_at=_ago(600))
@@ -208,8 +208,8 @@ def test_a_capture_the_gui_answered_reports_the_state_as_live(
     The capture reads refreshed, its summary does not call the canvas last known, and it counts
     the pushed shapes.
     """
-    from tcip_mcp import web_client
-    from tcip_mcp.tools.vision_tools import capture_live_canvas
+    from traitform_mcp import web_client
+    from traitform_mcp.tools.vision_tools import capture_live_canvas
 
     image = _canvas_image(tmp_path)
     _push_state(tmp_path, image, received_at=_ago(600))
@@ -240,18 +240,18 @@ def test_a_canvas_record_without_its_arrival_instant_is_refused_by_name(
 
     The capture raises naming the missing ``received_at``.
     """
-    import tcip_store
-    from tcip_mcp.tools.vision_tools import capture_live_canvas
-    from tcip_mcp.web_client import canvas_meta_key
+    import traitform_store
+    from traitform_mcp.tools.vision_tools import capture_live_canvas
+    from traitform_mcp.web_client import canvas_meta_key
 
     image = _canvas_image(tmp_path)
     _push_state(tmp_path, image, received_at=_ago(0))
-    meta = tcip_store.read(canvas_meta_key(str(tmp_path)))
+    meta = traitform_store.read(canvas_meta_key(str(tmp_path)))
     assert isinstance(meta, dict)
     del meta["received_at"]
-    tcip_store.replace(canvas_meta_key(str(tmp_path)), meta)
+    traitform_store.replace(canvas_meta_key(str(tmp_path)), meta)
 
-    with pytest.raises(tcip_store.ReadRefusedError) as refused:
+    with pytest.raises(traitform_store.ReadRefusedError) as refused:
         capture_live_canvas(bound, refresh=False)
 
     assert str(refused.value) == (

@@ -1,6 +1,6 @@
-"""tcip score-predictions: the scoring door's command-line entry point.
+"""traitform score-predictions: the scoring door's command-line entry point.
 
-A score names its project, and scores a single image without writing a ``.tcip`` directory under
+A score names its project, and scores a single image without writing a ``.traitform`` directory under
 the working directory.
 """
 
@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from tcip_annotation.state import Annotation, BBox
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-from tests._cli_fixtures import run_tcip
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from tests._cli_fixtures import run_traitform
 from tests._producer_fixtures import write_image
 
 SCORED_AT = ["--iou-threshold", "0.5", "--conf-threshold", "0.25"]
@@ -48,7 +48,7 @@ def test_refuses_a_run_naming_no_project(tmp_path: Path) -> None:
     cwd = tmp_path / "operator_cwd"
     cwd.mkdir()
 
-    result = run_tcip(
+    result = run_traitform(
         "score-predictions",
         [
             *("--path", "a.jpg", "--bucket", "baseline", *SCORED_AT),
@@ -59,7 +59,7 @@ def test_refuses_a_run_naming_no_project(tmp_path: Path) -> None:
 
     assert result.returncode != 0, result.stdout
     assert "--project" in result.stderr
-    assert not (cwd / ".tcip").exists()
+    assert not (cwd / ".traitform").exists()
 
 
 def test_scores_a_single_image_of_the_named_project(
@@ -69,7 +69,7 @@ def test_scores_a_single_image_of_the_named_project(
     cwd = tmp_path.parent / "operator_cwd"
     cwd.mkdir()
 
-    result = run_tcip(
+    result = run_traitform(
         "score-predictions",
         [
             "--path",
@@ -89,4 +89,4 @@ def test_scores_a_single_image_of_the_named_project(
     assert "error" not in body
     assert body["matches"] == [[0, 0]]
     assert body["tp"] == 1
-    assert not (cwd / ".tcip").exists()
+    assert not (cwd / ".traitform").exists()

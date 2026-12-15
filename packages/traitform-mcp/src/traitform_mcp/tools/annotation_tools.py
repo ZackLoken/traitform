@@ -5,27 +5,27 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import tcip_store
-from tcip_annotation import Annotation
-from tcip_annotation.json_io import (
+import traitform_store
+from traitform_annotation import Annotation
+from traitform_annotation.json_io import (
     ClientAnnotation,
     UnreadableLabelDocumentError,
     read_document_versioned,
     read_predictions,
 )
-from tcip_annotation.matching import Matching
-from tcip_mcp.buckets import Bucket, read_bucket
-from tcip_mcp.dataset_layout import label_key_of, source_root
-from tcip_mcp.pipelines.image_utils import (
+from traitform_annotation.matching import Matching
+from traitform_mcp.buckets import Bucket, read_bucket
+from traitform_mcp.dataset_layout import label_key_of, source_root
+from traitform_mcp.pipelines.image_utils import (
     LogicalImageError,
     image_path_dimensions,
 )
-from tcip_mcp.registry_paths import located
-from tcip_mcp.server import tool
-from tcip_mcp.workspace import BoundProject
+from traitform_mcp.registry_paths import located
+from traitform_mcp.server import tool
+from traitform_mcp.workspace import BoundProject
 
 if TYPE_CHECKING:
-    from tcip_mcp.traits import TraitEntry
+    from traitform_mcp.traits import TraitEntry
 
 
 def _summary(annotations: list[Annotation]) -> dict:
@@ -48,10 +48,10 @@ def read_annotations(
     The bucket is one published under the image's dataset root. Both are the name-based
     per-image schema, one document per image, all subjects. A present document this schema cannot
     read returns an ``error``, and so does a file that names no logical image or whose header
-    will not read (:func:`~tcip_mcp.pipelines.image_utils.image_path_dimensions`).
+    will not read (:func:`~traitform_mcp.pipelines.image_utils.image_path_dimensions`).
 
     Args:
-        image_path: The image file (:func:`~tcip_mcp.registry_paths.located` against the
+        image_path: The image file (:func:`~traitform_mcp.registry_paths.located` against the
             project).
         bucket: The name of the published bucket whose document for this image to read, if any.
 
@@ -69,7 +69,7 @@ def read_annotations(
     try:
         key = label_key_of(image_path)
         labels, version = read_document_versioned(key)
-        if version != tcip_store.Version.ABSENT:
+        if version != traitform_store.Version.ABSENT:
             result["labels"] = _summary(labels.annotations)
         document = (
             read_bucket(key.root, bucket).document_key(img.stem)
@@ -96,11 +96,11 @@ def save_annotations(
     """Write an image's annotations as its single per-image label document, all subjects in one.
 
     The document is keyed by the image's dataset root, capture and stem
-    (:func:`~tcip_mcp.dataset_layout.label_key`) and written through
-    :func:`~tcip_mcp.dataset_layout.save_label_document` as the author ``save_annotations``, its
+    (:func:`~traitform_mcp.dataset_layout.label_key`) and written through
+    :func:`~traitform_mcp.dataset_layout.save_label_document` as the author ``save_annotations``, its
     audit line by ``actor``:
     each annotation takes the provenance of one stored record of the same content not yet
-    claimed by another (:func:`~tcip_annotation.json_io.stamped`), and every other one is this
+    claimed by another (:func:`~traitform_annotation.json_io.stamped`), and every other one is this
     tool's own. Each annotation is a dict carrying a ``subject`` (required, refused when
     absent), an optional geometry (``bbox`` = [x1,y1,x2,y2], ``points`` = [[x,y],...] for a
     single-ring polygon contour, ``rings`` = [[[x,y],...], ...] for a multi-ring polygon, whose
@@ -109,7 +109,7 @@ def save_annotations(
     ``attributes`` (attribute name -> value name).
 
     Args:
-        image_path: The image file (:func:`~tcip_mcp.registry_paths.located` against the
+        image_path: The image file (:func:`~traitform_mcp.registry_paths.located` against the
             project).
         annotations: List of ``{subject, bbox?/points?/rings?/point?, attributes?}`` dicts (pixel
             coords); an empty list writes an empty document.
@@ -122,8 +122,8 @@ def save_annotations(
     ``UnreadableLabelDocumentError`` through this door.
 
     """
-    from tcip_mcp.dataset_layout import save_label_document
-    from tcip_mcp.web_client import LabelsWritten, post_panel_event
+    from traitform_mcp.dataset_layout import save_label_document
+    from traitform_mcp.web_client import LabelsWritten, post_panel_event
 
     image_path = str(located(image_path, bound.root))
     img = Path(image_path)
@@ -163,7 +163,7 @@ def _totals(metrics: dict) -> dict:
 
     The precision, recall and F1 are rounded to four places, ``None`` where undefined.
     """
-    from tcip_mcp.pipelines.training.evaluation import rounded
+    from traitform_mcp.pipelines.training.evaluation import rounded
 
     return {
         **{k: metrics[k] for k in ("tp", "fp", "fn")},
@@ -176,7 +176,7 @@ def _detection_breakdown(
 ) -> list[dict]:
     """Build the per-detection records of the matching ``m``.
 
-    Each is projected through :class:`~tcip_annotation.json_io.ClientAnnotation`, tagged ``tp``
+    Each is projected through :class:`~traitform_annotation.json_io.ClientAnnotation`, tagged ``tp``
     for a pair, ``fp`` for an unpaired detection and ``fn`` for a missed object, with its indices.
     """
     tagged = (
@@ -203,15 +203,15 @@ def _evaluate_image(
 ) -> dict:
     """Score ``bucket``'s predictions for one image against its ground truth.
 
-    Scored by :func:`~tcip_mcp.pipelines.training.evaluation.score_bucket`, with ``matches``, the
+    Scored by :func:`~traitform_mcp.pipelines.training.evaluation.score_bucket`, with ``matches``, the
     ``[gt_idx, pred_idx]`` pairs the matcher draws per subject over the predictions at or above
     ``conf_threshold`` under the scoring's criterion, ordered by prediction index, the same
     matching its TP/FP/FN count. An image the bucket's record names no document for refuses
     (``ValueError``): it was not predicted, so there is nothing to score.
     """
-    from tcip_mcp.pipelines.image_utils import resolve_image_path
-    from tcip_mcp.pipelines.raster_source import SourceHeader
-    from tcip_mcp.pipelines.training.evaluation import rounded, score_bucket
+    from traitform_mcp.pipelines.image_utils import resolve_image_path
+    from traitform_mcp.pipelines.raster_source import SourceHeader
+    from traitform_mcp.pipelines.training.evaluation import rounded, score_bucket
 
     (one,), metrics = score_bucket(
         [SourceHeader(resolve_image_path(image))],
@@ -254,19 +254,19 @@ def _evaluate_folder(
     """Aggregate detection metrics across one images directory against ``bucket``'s documents.
 
     Every logical image of the directory is scored
-    (:func:`~tcip_mcp.pipelines.training.evaluation.score_bucket`), the images the bucket names no
+    (:func:`~traitform_mcp.pipelines.training.evaluation.score_bucket`), the images the bucket names no
     document for listed under ``not_predicted`` and left out of every count.
 
     A ``.bandgroup``-grouped capture scores as one logical image, and a nested folder is not
     descended. A directory holding two raw images under one case-folded stem is refused by
     ``list_logical_images``.
     """
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_mcp.pipelines.image_utils import (
         list_logical_images,
         source_path_of,
     )
-    from tcip_mcp.pipelines.raster_source import SourceHeader
-    from tcip_mcp.pipelines.training.evaluation import rounded, score_bucket
+    from traitform_mcp.pipelines.raster_source import SourceHeader
+    from traitform_mcp.pipelines.training.evaluation import rounded, score_bucket
 
     images = sorted(
         list_logical_images(images_dir).values(), key=source_path_of
@@ -318,14 +318,14 @@ def score_predictions(
     Dispatches on the input: a single image file returns per-box ``matches`` (plus an optional
     per-detection ``detections`` breakdown with ``img_w`` / ``img_h`` when ``detail=True``); an
     images directory returns aggregate metrics plus ``per_image`` TP/FP/FN. Both regimes are
-    :func:`~tcip_mcp.pipelines.training.evaluation.score_bucket`'s.
+    :func:`~traitform_mcp.pipelines.training.evaluation.score_bucket`'s.
 
     A prediction carries its object class in ``subject``, so this scores the localization of the
     object class, never an attribute head's call.
 
     Args:
         path: An image file (single-image match) or an images directory (aggregate)
-            (:func:`~tcip_mcp.registry_paths.located` against the project).
+            (:func:`~traitform_mcp.registry_paths.located` against the project).
         bucket: The name of the bucket, published under ``path``'s dataset root, whose documents
             are scored.
         iou_threshold: IoU threshold for a positive match (the comparability convention is
@@ -336,13 +336,13 @@ def score_predictions(
             ``rings`` or ``point``, ``subject``, ``attributes``, ``iscrowd``, ``score`` and its
             provenance, ``None`` where it holds none) beside its ``tag`` and indices.
         trait: A trait's name; when set, the localization criterion of its latest confirmed
-            revision (:func:`~tcip_mcp.operationalization.latest_confirmed`, whose refusals
+            revision (:func:`~traitform_mcp.operationalization.latest_confirmed`, whose refusals
             answer as the error) governs the reported TP/FP/FN count; map50 stays a labeled
             comparability metric. Absent -> the IoU convention governs.
 
     """
-    from tcip_mcp.operationalization import latest_confirmed
-    from tcip_mcp.traits import TraitUnknownError
+    from traitform_mcp.operationalization import latest_confirmed
+    from traitform_mcp.traits import TraitUnknownError
 
     p = located(path, project)
     if not p.exists():
@@ -397,9 +397,9 @@ def write_subject_registry(
             back) as deliberate.
 
     """
-    from tcip_mcp import subject_registry
-    from tcip_mcp.audit import AuditEntryNotWrittenError
-    from tcip_store import ReadRefusedError, VersionConflictError
+    from traitform_mcp import subject_registry
+    from traitform_mcp.audit import AuditEntryNotWrittenError
+    from traitform_store import ReadRefusedError, VersionConflictError
 
     try:
         registry = subject_registry.registry_from_dict(

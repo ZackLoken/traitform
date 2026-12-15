@@ -23,7 +23,7 @@ repos:
     rev: v2.15.1
     hooks:
       - id: hadolint
-        files: ^packages/tcip-web/Dockerfile$
+        files: ^packages/traitform-web/Dockerfile$
   - repo: https://github.com/DavidAnson/markdownlint-cli2
     rev: v0.23.3
     hooks:
@@ -40,21 +40,21 @@ repos:
     hooks:
       - id: frontend-format
         name: frontend format (prettier)
-        entry: npm --prefix packages/tcip-web/frontend run format:check
+        entry: npm --prefix packages/traitform-web/frontend run format:check
         language: system
-        files: ^packages/tcip-web/frontend/
+        files: ^packages/traitform-web/frontend/
         pass_filenames: false
       - id: frontend-lint
         name: frontend lint (eslint)
-        entry: npm --prefix packages/tcip-web/frontend run lint
+        entry: npm --prefix packages/traitform-web/frontend run lint
         language: system
-        files: ^packages/tcip-web/frontend/
+        files: ^packages/traitform-web/frontend/
         pass_filenames: false
       - id: frontend-typecheck
         name: frontend typecheck (tsc)
-        entry: npm --prefix packages/tcip-web/frontend run typecheck
+        entry: npm --prefix packages/traitform-web/frontend run typecheck
         language: system
-        files: ^packages/tcip-web/frontend/
+        files: ^packages/traitform-web/frontend/
         pass_filenames: false
       - id: powershell-analyzer
         name: PSScriptAnalyzer

@@ -11,13 +11,13 @@ from pathlib import Path
 
 import pytest
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir, image_root
-from tcip_mcp.pipelines.data.band_groups import read_band_group_manifest
-from tcip_mcp.pipelines.image_utils import (
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir, image_root
+from traitform_mcp.pipelines.data.band_groups import read_band_group_manifest
+from traitform_mcp.pipelines.image_utils import (
     UnreadableBandGroupError,
     scan_identities,
 )
-from tcip_mcp.tools.ingest_tools import IngestManifest, ingest_images
+from traitform_mcp.tools.ingest_tools import IngestManifest, ingest_images
 from tests._audit_fixtures import audit_rows
 from tests._producer_fixtures import (
     unreadable_manifest,

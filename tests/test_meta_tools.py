@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-import tcip_store as ts
-from tcip_mcp.tools import meta_tools
-from tcip_mcp.tools.meta_tools import (
+import traitform_store as ts
+from traitform_mcp.tools import meta_tools
+from traitform_mcp.tools.meta_tools import (
     FrictionReport,
     MemoryKind,
     Retrospective,
@@ -22,8 +22,8 @@ from tcip_mcp.tools.meta_tools import (
     report_friction,
     write_retrospective,
 )
-from tcip_mcp.tools.project_tools import _recent_activity
-from tcip_mcp.workspace import BoundProject
+from traitform_mcp.tools.project_tools import _recent_activity
+from traitform_mcp.workspace import BoundProject
 
 
 def _clock(monkeypatch: pytest.MonkeyPatch, count: int) -> None:

@@ -95,7 +95,7 @@ def prediction(out: Mapping[str, object], task: str) -> torch.Tensor:
         raise ValueError(
             f"a {task} model's evaluation output holds {found} under {key!r}, where its "
             f"prediction is read (keys found: {sorted(out)}): its evaluation branch returns "
-            "tcip_mcp.pipelines.eval_output.compose over its heads' decode outputs, the head "
+            "traitform_mcp.pipelines.eval_output.compose over its heads' decode outputs, the head "
             "the task is scored on first, its prediction a tensor."
         )
     return value

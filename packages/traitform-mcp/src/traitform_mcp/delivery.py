@@ -21,16 +21,16 @@ from typing import TYPE_CHECKING, Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
-import tcip_store
-from tcip_mcp.assessment import (
+import traitform_store
+from traitform_mcp.assessment import (
     Assessment,
     CheckpointAssessment,
     assessment_dir,
     read_assessment,
 )
-from tcip_mcp.audit import append_or_raise, audit_line
-from tcip_mcp.model_registry import Producer
-from tcip_mcp.pipelines.delivery_events_schema import (
+from traitform_mcp.audit import append_or_raise, audit_line
+from traitform_mcp.model_registry import Producer
+from traitform_mcp.pipelines.delivery_events_schema import (
     Acknowledgment,
     AnsweredScale,
     BucketFinding,
@@ -44,17 +44,17 @@ from tcip_mcp.pipelines.delivery_events_schema import (
     UnvalidatedBucket,
     ValidatedBucket,
 )
-from tcip_mcp.project_paths import project_state_dir
-from tcip_mcp.registry_paths import PathFields, recorded_paths, runtime_paths
-from tcip_store import Key, encode_record
+from traitform_mcp.project_paths import project_state_dir
+from traitform_mcp.registry_paths import PathFields, recorded_paths, runtime_paths
+from traitform_store import Key, encode_record
 
 _DISCLOSURE: TypeAdapter[PlantMapping | None] = TypeAdapter(
     PlantMapping | None
 )
 
 if TYPE_CHECKING:
-    from tcip_mcp.buckets import Bucket
-    from tcip_mcp.traits import TraitRevision
+    from traitform_mcp.buckets import Bucket
+    from traitform_mcp.traits import TraitRevision
 
 
 class Acknowledgeable(BaseModel):
@@ -396,8 +396,8 @@ def _assessments(
     revision for ``None``; an id naming none is the sentence saying so, and ``None`` among
     ``ids`` is skipped.
     """
-    from tcip_mcp.operationalization import latest_confirmed
-    from tcip_mcp.traits import TraitUnknownError
+    from traitform_mcp.operationalization import latest_confirmed
+    from traitform_mcp.traits import TraitUnknownError
 
     out: dict[str, _Read] = {}
     for aid in dict.fromkeys(ids):
@@ -494,17 +494,17 @@ def gate(
     classifies no positive state, a scale assessment named for a value in no unit, and a detector
     delivery in a unit naming none; refuses (``ValueError``) buckets under more than one dataset
     root, a root carrying no identity and a bucket recording another dataset than its root's
-    (:func:`~tcip_mcp.buckets.require_delivered_dataset`), and
-    (:class:`~tcip_mcp.operationalization.OperationalizationRefusedError`) a detector delivery
+    (:func:`~traitform_mcp.buckets.require_delivered_dataset`), and
+    (:class:`~traitform_mcp.operationalization.OperationalizationRefusedError`) a detector delivery
     whose buckets do not count the operationalization's measured subject. A delivery with any
     unvalidated finding ships only under ``acknowledgment_id``, a recorded acknowledgment
     (:func:`read_acknowledgment`) of exactly ``result``, the rows and disclosure about to be
     written (:func:`result_digest`); otherwise it refuses with one sentence per finding, carrying
     the result's digest.
     """
-    from tcip_mcp.buckets import require_delivered_dataset
-    from tcip_mcp.operationalization import bind
-    from tcip_mcp.traits import DETECTOR_KINDS, STATE_CROSSING_DATES
+    from traitform_mcp.buckets import require_delivered_dataset
+    from traitform_mcp.operationalization import bind
+    from traitform_mcp.traits import DETECTOR_KINDS, STATE_CROSSING_DATES
 
     if not buckets:
         raise DeliveryRefusedError(
@@ -659,10 +659,10 @@ def record_acknowledgment(
         result_sha256=result_sha256,
         recorded_at=line.timestamp,
     )
-    tcip_store.replace(
+    traitform_store.replace(
         _acknowledgment_key(project, acknowledgment_id),
         acknowledgment.model_dump(mode="json"),
-        expect=tcip_store.Version.ABSENT,
+        expect=traitform_store.Version.ABSENT,
     )
     append_or_raise(line, scope=project)
     return acknowledgment
@@ -674,9 +674,9 @@ def read_acknowledgment(
     """Return the acknowledgment ``acknowledgment_id`` names.
 
     An id under which none is recorded refuses (:class:`DeliveryRefusedError`), and a record that
-    does not validate raises ``tcip_store.ReadRefusedError`` naming the acknowledgment.
+    does not validate raises ``traitform_store.ReadRefusedError`` naming the acknowledgment.
     """
-    raw = tcip_store.read(
+    raw = traitform_store.read(
         _acknowledgment_key(project, acknowledgment_id), default=None
     )
     if raw is None:
@@ -684,7 +684,7 @@ def read_acknowledgment(
             f"no acknowledgment {acknowledgment_id!r} is recorded: a breeder "
             "acknowledges shipping an unvalidated result in the Results tab."
         )
-    return tcip_store.validated(
+    return traitform_store.validated(
         Acknowledgment, raw, f"acknowledgment {acknowledgment_id}"
     )
 
@@ -807,7 +807,7 @@ def deliver_csv(
     )
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(data)
-    tcip_store.replace(
+    traitform_store.replace(
         delivery_event_key(project, event_id),
         recorded_paths(
             event.model_dump(mode="json"), DELIVERY_EVENT_PATHS, project
@@ -825,14 +825,14 @@ def read_delivery_events(project: str | Path) -> list[DeliveryEventRecord]:
     Its paths are resolved against the project; the events stand in the order produced. An event
     its shape refuses, or one that will not decode or sits in a database that will not open or
     answer or that another holder keeps locked past the wait, raises
-    ``tcip_store.ReadRefusedError`` naming the event's id: the shape's issues, or the store's
+    ``traitform_store.ReadRefusedError`` naming the event's id: the shape's issues, or the store's
     sentence.
     """
     scope = str(project_state_dir(project))
-    with tcip_store.unreadable(
-        f"the delivery events under {scope}", *tcip_store.STORE_READ_REFUSALS
+    with traitform_store.unreadable(
+        f"the delivery events under {scope}", *traitform_store.STORE_READ_REFUSALS
     ):
-        keys = tcip_store.keys(DELIVERY_EVENTS_STORE, scope)
+        keys = traitform_store.keys(DELIVERY_EVENTS_STORE, scope)
     return sorted(
         (_delivery_event(key, project) for key in keys),
         key=lambda event: event.produced_at,
@@ -842,10 +842,10 @@ def read_delivery_events(project: str | Path) -> list[DeliveryEventRecord]:
 def _delivery_event(key: Key, project: str | Path) -> DeliveryEventRecord:
     """Return the delivery event ``key`` names, its paths resolved against ``project``."""
     where = f"delivery event {key.parts[0]}"
-    return tcip_store.validated(
+    return traitform_store.validated(
         DeliveryEventRecord,
         runtime_paths(
-            tcip_store.read_raw(tcip_store.read, key, where),
+            traitform_store.read_raw(traitform_store.read, key, where),
             DELIVERY_EVENT_PATHS,
             project,
         ),

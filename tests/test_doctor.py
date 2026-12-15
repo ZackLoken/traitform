@@ -7,15 +7,15 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_annotation import json_io
-from tcip_annotation.state import Annotation, BBox
-from tcip_annotation.verdicts import encode_verdict
-from tcip_mcp import traits
-from tcip_mcp.dataset_layout import image_dir
-from tcip_mcp.model_registry import ModelRegistry
-from tcip_mcp.server import binding_for
-from tcip_mcp.subject_registry import Subject, SubjectRegistry
-from tcip_mcp.tools import doctor_tools as doctor
+from traitform_annotation import json_io
+from traitform_annotation.state import Annotation, BBox
+from traitform_annotation.verdicts import encode_verdict
+from traitform_mcp import traits
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.model_registry import ModelRegistry
+from traitform_mcp.server import binding_for
+from traitform_mcp.subject_registry import Subject, SubjectRegistry
+from traitform_mcp.tools import doctor_tools as doctor
 from tests import _trait_fixtures as fx
 from tests._audit_fixtures import audit_rows
 from tests._producer_fixtures import (
@@ -29,11 +29,11 @@ from tests._producer_fixtures import (
 from tests._web_fixtures import new_project
 
 if TYPE_CHECKING:
-    from tcip_annotation.json_io import LabelDocument
-    from tcip_mcp.buckets import Proposed
-    from tcip_mcp.model_registry import Producer
-    from tcip_mcp.workspace import BoundProject
-    from tcip_store import Key, ReadDefault, Versioned
+    from traitform_annotation.json_io import LabelDocument
+    from traitform_mcp.buckets import Proposed
+    from traitform_mcp.model_registry import Producer
+    from traitform_mcp.workspace import BoundProject
+    from traitform_store import Key, ReadDefault, Versioned
 
 
 def _answered(bound: BoundProject) -> list[tuple[str, str]]:
@@ -80,7 +80,7 @@ def _project(tmp_path: Path) -> Path:
     images = image_dir(root, "2026-02-11")
     images.mkdir(parents=True)
     new_project(root)
-    (root / ".tcip" / "state").mkdir(parents=True, exist_ok=True)
+    (root / ".traitform" / "state").mkdir(parents=True, exist_ok=True)
     registry_over(root, registry_of("bud"))
     a, b, c = (
         write_image(images / f"{name}.JPG", (32, 32))
@@ -175,7 +175,7 @@ def test_doctor_flags_a_trait_record_that_will_not_read(
     For a trait record the schema refuses, the doctor names the record and the place of its
     refused localization in an error finding.
     """
-    import tcip_store as ts
+    import traitform_store as ts
 
     root = _project(tmp_path)
     record = _record_localizing(tmp_path, "unicorn", "unicorn_match")
@@ -227,7 +227,7 @@ def _layout_project(
     images = image_dir(root, date)
     images.mkdir(parents=True)
     new_project(root)
-    (root / ".tcip" / "state").mkdir(parents=True, exist_ok=True)
+    (root / ".traitform" / "state").mkdir(parents=True, exist_ok=True)
     registry_over(
         root,
         SubjectRegistry(
@@ -285,7 +285,7 @@ def test_a_mark_for_any_subject_finishes_an_empty_label_on_a_dateless_dataset(
     tmp_path: Path,
 ) -> None:
     """An undated capture's empty label marked complete for a subject is a confirmed negative."""
-    from tcip_mcp.dataset_layout import UNDATED_BUCKET
+    from traitform_mcp.dataset_layout import UNDATED_BUCKET
 
     root = tmp_path / "dateless"
     images = image_dir(root, UNDATED_BUCKET)
@@ -349,7 +349,7 @@ def test_a_missing_checkpoint_and_a_test_checkpoint_are_distinct_registry_findin
     """
     root, _images = _layout_project(tmp_path, "2026-03-04")
     # Inside the project, so never pollution; outside it under pytest's own temp tree, pollution.
-    ghost = root / ".tcip" / "models" / "orchard.pt"
+    ghost = root / ".traitform" / "models" / "orchard.pt"
     scratch = tmp_path / "scratch" / "run" / "last.pt"
     _register_absent_checkpoint(root, "orchard_detector_v2", ghost)
     _register_absent_checkpoint(root, "scratch_detector", scratch)
@@ -378,7 +378,7 @@ def test_a_checkpoint_under_a_temp_rooted_project_is_not_pollution(
     root, _images = _layout_project(tmp_path, "2026-03-04")
     from tests._verified_checkpoint_fixtures import produced_checkpoint
 
-    ckpt_dir = root / ".tcip" / "models"
+    ckpt_dir = root / ".traitform" / "models"
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     produced_checkpoint(ckpt_dir / "m.pt", "weights")
     ModelRegistry(str(root)).register_model(
@@ -419,7 +419,7 @@ def test_one_stem_in_two_captures_is_two_images_each_paired_with_its_own_label(
     With two captures each holding ``same.png``, only one labeled, one image has no label record
     and no label lacks its image, at the census and at the doctor alike.
     """
-    from tcip_mcp.tools.data_tools import scan_dataset
+    from traitform_mcp.tools.data_tools import scan_dataset
 
     root, first = _layout_project(tmp_path, "2026-03-04")
     labeled, _unlabeled = (
@@ -455,7 +455,7 @@ def test_only_the_unreadable_trait_record_is_reported(tmp_path: Path) -> None:
     A record the schema refuses is reported as an error by name and reason; a confirmed trait
     beside it stays silent.
     """
-    import tcip_store as ts
+    import traitform_store as ts
 
     root, _images = _layout_project(tmp_path, "2026-03-04")
     fx.propose_and_confirm(root, fx.entry("leaf", ("leaf_length",)))
@@ -531,7 +531,7 @@ def test_doctor_reports_a_trait_record_holding_no_revision_without_aborting(
     A trait proposed and confirmed through ``propose_trait`` beside it still reads and stays
     silent.
     """
-    import tcip_store as ts
+    import traitform_store as ts
 
     root, _images = _layout_project(tmp_path, "2026-03-04")
     fx.propose_and_confirm(root, fx.entry("leaf", ("leaf_length",)))
@@ -563,10 +563,10 @@ def _published_bucket(
     holds one ``bud`` box per image, its documents encoded as the proposal door encodes them.
     Returns the images.
     """
-    from tcip_mcp.buckets import Document, publish
-    from tcip_mcp.dataset_layout import source_root
-    from tcip_mcp.pipelines.data.selection import ClassScope
-    from tcip_mcp.pipelines.execution import NoPass
+    from traitform_mcp.buckets import Document, publish
+    from traitform_mcp.dataset_layout import source_root
+    from traitform_mcp.pipelines.data.selection import ClassScope
+    from traitform_mcp.pipelines.execution import NoPass
     from tests._mapping_fixtures import CROP
     from tests._producer_fixtures import dataset_registered
 
@@ -603,8 +603,8 @@ def _reviewed_bucket(
     A save of each image rejecting its box writes the image's verdict shard. Returns the bucket's
     name.
     """
-    from tcip_mcp.buckets import Proposed
-    from tcip_mcp.dataset_layout import (
+    from traitform_mcp.buckets import Proposed
+    from traitform_mcp.dataset_layout import (
         Decisions,
         Gestures,
         save_label_document,
@@ -634,8 +634,8 @@ def _replace_documents(
     root: Path, name: str, documents: dict[str, str] | str
 ) -> None:
     """Replace the ``documents`` of the stored record of bucket ``name`` under ``root``."""
-    import tcip_store as ts
-    from tcip_mcp.dataset_layout import bucket_key
+    import traitform_store as ts
+    from traitform_mcp.dataset_layout import bucket_key
 
     record = ts.read(bucket_key(root, name))
     assert isinstance(record, dict)
@@ -646,8 +646,8 @@ def test_a_diagnosis_reads_a_bucket_reviewed_on_two_images_once(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A diagnosis reads the record of a bucket with two verdict shards once, at the store."""
-    from tcip_mcp.dataset_layout import PREDICTION_BUCKETS
-    from tcip_store import SqliteBackend
+    from traitform_mcp.dataset_layout import PREDICTION_BUCKETS
+    from traitform_store import SqliteBackend
 
     root, images = _layout_project(tmp_path, "2026-03-04")
     name = _reviewed_bucket(root, images, ("IMG_A", "IMG_B"))
@@ -696,9 +696,9 @@ def test_a_verdict_shard_an_entry_of_which_its_model_refuses_is_one_warning_with
     the model admits; the diagnosis is answered, and its warning names the shard and the entry's
     position, with no library link. The reviewed images' shards stay silent.
     """
-    import tcip_store as ts
-    from tcip_annotation.verdicts import read_verdicts
-    from tcip_mcp.dataset_layout import verdict_key_of
+    import traitform_store as ts
+    from traitform_annotation.verdicts import read_verdicts
+    from traitform_mcp.dataset_layout import verdict_key_of
 
     root, images = _layout_project(tmp_path, "2026-03-04")
     name = _reviewed_bucket(root, images, ("IMG_A", "IMG_B"))
@@ -748,7 +748,7 @@ def test_a_registry_that_will_not_read_hides_no_bucket_that_will_not(
     A readable bucket published from a registered checkpoint sits beside the damaged one, and no
     registry entry is read, so none of its digests is reported unnamed by the registry.
     """
-    from tcip_mcp.model_registry import (
+    from traitform_mcp.model_registry import (
         load_registered_checkpoint,
         registry_index_key,
     )
@@ -758,7 +758,7 @@ def test_a_registry_that_will_not_read_hides_no_bucket_that_will_not(
     damaged = _reviewed_bucket(root, images, ("IMG_P",))
     _replace_documents(root, damaged, "not a mapping")
     checkpoint = _register_checkpoint(
-        root, "orchard_detector_v2", root / ".tcip" / "models" / "orchard.pt"
+        root, "orchard_detector_v2", root / ".traitform" / "models" / "orchard.pt"
     )
     _published_bucket(
         root,
@@ -783,7 +783,7 @@ def test_doctor_errors_on_a_project_whose_record_does_not_decode(
     tmp_path: Path,
 ) -> None:
     """A project record that stops decoding after the server started is an error finding."""
-    from tcip_mcp.project_record import project_record_key
+    from traitform_mcp.project_record import project_record_key
     from tests._record_damage_fixtures import UNDECODABLE, damage_record
 
     root, _images = _layout_project(tmp_path, "2026-03-04")

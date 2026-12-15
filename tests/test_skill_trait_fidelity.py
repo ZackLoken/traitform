@@ -12,7 +12,7 @@ from tools import verify_skill_traits
 
 
 def _document_text(name: str) -> str:
-    from tcip_mcp.knowledge import document_path
+    from traitform_mcp.knowledge import document_path
 
     skill = document_path(name)
     assert skill.exists(), f"missing document: {skill}"
@@ -94,7 +94,7 @@ def test_the_guardrail_checks_the_vocabulary_the_registry_itself_loads(
     With the registry's trait list replaced, the guardrail's names and crop assignments are the
     replacement's, and a token outside it reads as unknown.
     """
-    from tcip_mcp import traits
+    from traitform_mcp import traits
 
     monkeypatch.setattr(
         traits,

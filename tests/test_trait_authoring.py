@@ -12,10 +12,10 @@ from typing import TYPE_CHECKING
 import pytest
 from pydantic import ValidationError
 
-from tcip_mcp import audit, subject_registry as cr, traits
-from tcip_mcp.operationalization import latest_confirmed
-from tcip_mcp.pipelines.postprocessing import phenology
-from tcip_mcp.traits import TraitEntry, TraitUnknownError, trait_names
+from traitform_mcp import audit, subject_registry as cr, traits
+from traitform_mcp.operationalization import latest_confirmed
+from traitform_mcp.pipelines.postprocessing import phenology
+from traitform_mcp.traits import TraitEntry, TraitUnknownError, trait_names
 from tests._trait_fixtures import (
     BUD_OPENING,
     entry,
@@ -27,7 +27,7 @@ from tests._trait_fixtures import (
 if TYPE_CHECKING:
     from datetime import datetime
 
-    from tcip_mcp.buckets import Bucket
+    from traitform_mcp.buckets import Bucket
 
 pytestmark = pytest.mark.usefixtures("seed_bud_trait_spec")
 
@@ -99,7 +99,7 @@ def test_every_picker_names_an_admitted_count_objective_and_unset_stays_empty() 
 
     An unset count objective stays empty.
     """
-    from tcip_mcp.pipelines.operating_point import COUNT_OBJECTIVE_PICKERS
+    from traitform_mcp.pipelines.operating_point import COUNT_OBJECTIVE_PICKERS
 
     assert entry("undecided", ("leaf_length",)).count_objective == ""
     for objective in COUNT_OBJECTIVE_PICKERS:
@@ -175,21 +175,21 @@ def test_an_entry_naming_what_no_table_implements_refuses_naming_the_field(
     [
         (
             "CountObjective",
-            "tcip_mcp.pipelines.operating_point:COUNT_OBJECTIVE_PICKERS",
+            "traitform_mcp.pipelines.operating_point:COUNT_OBJECTIVE_PICKERS",
         ),
         (
             "CrossingRule",
-            "tcip_mcp.pipelines.postprocessing.phenology:CROSSING_RULES",
+            "traitform_mcp.pipelines.postprocessing.phenology:CROSSING_RULES",
         ),
         (
             "RegressionCriterion",
-            "tcip_mcp.pipelines.operating_point:REGRESSION_CRITERIA",
+            "traitform_mcp.pipelines.operating_point:REGRESSION_CRITERIA",
         ),
         (
             "PlantAggregation",
-            "tcip_mcp.pipelines.postprocessing.aggregation:PLANT_AGGREGATIONS",
+            "traitform_mcp.pipelines.postprocessing.aggregation:PLANT_AGGREGATIONS",
         ),
-        ("Localization", "tcip_mcp.traits:LOCALIZATION_FIELDS"),
+        ("Localization", "traitform_mcp.traits:LOCALIZATION_FIELDS"),
     ],
 )
 def test_every_authorable_name_has_an_implementation_and_no_other(
@@ -240,7 +240,7 @@ def test_a_measurement_reader_refuses_a_trait_with_no_confirmed_revision_by_name
     A measurement reads the latest confirmed revision: an entry proposed but not confirmed
     refuses by name, and a later unconfirmed proposal leaves what the confirmed one says.
     """
-    from tcip_mcp.operationalization import OperationalizationRefusedError
+    from traitform_mcp.operationalization import OperationalizationRefusedError
 
     propose(
         tmp_path,
@@ -328,7 +328,7 @@ def test_a_trait_record_lands_in_the_project_state_database(
     project_root = tmp_path / "fresh"
     propose(project_root, entry("leaf", ("leaf_length",)))
 
-    assert (project_root / ".tcip" / "state" / ".tcip" / "store.db").is_file()
+    assert (project_root / ".traitform" / "state" / ".traitform" / "store.db").is_file()
     assert traits.trait_names(project_root) == ["leaf"]
 
 
@@ -452,7 +452,7 @@ def _bucket(
     published from a checkpoint whose scope declares them (``_chain_fixtures.published``).
     """
     pytest.importorskip("torch")
-    from tcip_mcp.dataset_layout import image_dir
+    from traitform_mcp.dataset_layout import image_dir
     from tests._chain_fixtures import detected, detection_pass, published
     from tests._producer_fixtures import registry_of
 
@@ -560,7 +560,7 @@ def test_a_series_classifying_the_states_attribute_delivers(
     The delivered milestones are read under the crossing rule the shipped revision states, and
     the rows pin that revision by number and digest and carry no crossing_rule column.
     """
-    from tcip_mcp.delivery import read_delivery_events
+    from traitform_mcp.delivery import read_delivery_events
     from tests import csv_rows
 
     res = _deliver_series(tmp_path, attributed=True)

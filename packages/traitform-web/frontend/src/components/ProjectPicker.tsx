@@ -90,16 +90,16 @@ function RemovalDialog({
     <ConfirmDialog heading={`Remove ${name}`} onClose={onClose} busy={submitting}>
       <div className="flex flex-col gap-3 text-[13px]">
         {submitError && (
-          <p className="tcip-problem" aria-live="polite">
+          <p className="traitform-problem" aria-live="polite">
             {submitError}
           </p>
         )}
-        <p className="text-tcip-muted">{name} is archived, not deleted.</p>
+        <p className="text-traitform-muted">{name} is archived, not deleted.</p>
         <label className="flex flex-col gap-1" htmlFor={nameFieldId}>
-          <span className="tcip-label">Type the project name to confirm</span>
+          <span className="traitform-label">Type the project name to confirm</span>
           <input
             id={nameFieldId}
-            className="tcip-input"
+            className="traitform-input"
             value={confirmText}
             onChange={(e) => setConfirmText(e.target.value)}
             autoComplete="off"
@@ -108,13 +108,13 @@ function RemovalDialog({
         </label>
         <div className="flex gap-2">
           <button
-            className="tcip-btn-primary flex-1"
+            className="traitform-btn-primary flex-1"
             disabled={confirmText !== name || submitting}
             onClick={() => void confirmRemoval()}
           >
             {submitting ? "Removing…" : "Remove"}
           </button>
-          <button className="tcip-btn flex-1" onClick={onClose}>
+          <button className="traitform-btn flex-1" onClick={onClose}>
             Cancel
           </button>
         </div>
@@ -157,15 +157,15 @@ function RenameDialog({
     <ConfirmDialog heading={`Rename ${name}`} onClose={onClose} busy={submitting}>
       <div className="flex flex-col gap-3 text-[13px]">
         {submitError && (
-          <p className="tcip-problem" aria-live="polite">
+          <p className="traitform-problem" aria-live="polite">
             {submitError}
           </p>
         )}
         <label className="flex flex-col gap-1" htmlFor={newNameFieldId}>
-          <span className="tcip-label">New name</span>
+          <span className="traitform-label">New name</span>
           <input
             id={newNameFieldId}
-            className="tcip-input"
+            className="traitform-input"
             value={newName}
             onChange={(e) => {
               setNewName(e.target.value);
@@ -177,13 +177,13 @@ function RenameDialog({
         </label>
         <div className="flex gap-2">
           <button
-            className="tcip-btn-primary flex-1"
+            className="traitform-btn-primary flex-1"
             disabled={!canConfirm}
             onClick={() => void confirmRename()}
           >
             {submitting ? "Renaming…" : "Rename"}
           </button>
-          <button className="tcip-btn flex-1" onClick={onClose}>
+          <button className="traitform-btn flex-1" onClick={onClose}>
             Cancel
           </button>
         </div>
@@ -287,17 +287,17 @@ export function ProjectPicker() {
   }, []);
 
   return (
-    <div className="h-full w-full overflow-auto bg-linear-to-b from-tcip-bg to-[#181a12] p-6 flex justify-center">
+    <div className="h-full w-full overflow-auto bg-linear-to-b from-traitform-bg to-[#181a12] p-6 flex justify-center">
       <div className="w-full max-w-3xl flex flex-col gap-5">
-        <h1 className="text-xl font-semibold text-tcip-fg">Open a project</h1>
+        <h1 className="text-xl font-semibold text-traitform-fg">Open a project</h1>
 
         <div className="flex flex-col gap-1">
           <label className="flex flex-col gap-1">
-            <span className="tcip-label">Your name</span>
+            <span className="traitform-label">Your name</span>
             <input
               ref={annotatorFieldRef}
               type="text"
-              className="tcip-input max-w-xs"
+              className="traitform-input max-w-xs"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
@@ -310,20 +310,20 @@ export function ProjectPicker() {
             />
           </label>
           {!annotatorNamed && (
-            <span id={annotatorHintId} className="text-tcip-muted">
+            <span id={annotatorHintId} className="text-traitform-muted">
               Enter your name.
             </span>
           )}
         </div>
 
         {loadError && (
-          <div className="tcip-panel p-4 text-[13px] tcip-problem">
+          <div className="traitform-panel p-4 text-[13px] traitform-problem">
             Could not load projects. {loadError}
           </div>
         )}
 
         {projects && projects.length === 0 && (
-          <div className="tcip-panel p-6 text-tcip-muted">No projects.</div>
+          <div className="traitform-panel p-6 text-traitform-muted">No projects.</div>
         )}
 
         {projects && projects.length > 0 && (
@@ -331,11 +331,11 @@ export function ProjectPicker() {
             {projects.map((p, index) => {
               if (p.kind === UNREAD) {
                 return (
-                  <div key={p.root} className="tcip-panel p-4 flex flex-col gap-1 text-[13px]">
-                    <span className="font-mono text-tcip-fg truncate" title={p.root}>
+                  <div key={p.root} className="traitform-panel p-4 flex flex-col gap-1 text-[13px]">
+                    <span className="font-mono text-traitform-fg truncate" title={p.root}>
                       {p.root}
                     </span>
-                    <span className="tcip-problem">{readRefusalText(p.problem)}</span>
+                    <span className="traitform-problem">{readRefusalText(p.problem)}</span>
                   </div>
                 );
               }
@@ -347,8 +347,8 @@ export function ProjectPicker() {
               return (
                 <div
                   key={record.id}
-                  className={`tcip-panel p-4 flex flex-col gap-2 transition-colors ${
-                    isSelected ? "border-tcip-accent" : "hover:border-tcip-border-hover"
+                  className={`traitform-panel p-4 flex flex-col gap-2 transition-colors ${
+                    isSelected ? "border-traitform-accent" : "hover:border-traitform-border-hover"
                   }`}
                 >
                   <button
@@ -356,28 +356,28 @@ export function ProjectPicker() {
                     aria-pressed={isSelected}
                     aria-labelledby={`project-name-${index}`}
                     aria-describedby={`project-desc-${index}`}
-                    className="flex flex-col gap-2 w-full text-left cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-tcip-accent/70 focus-visible:ring-offset-1 focus-visible:ring-offset-tcip-bg"
+                    className="flex flex-col gap-2 w-full text-left cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-traitform-accent/70 focus-visible:ring-offset-1 focus-visible:ring-offset-traitform-bg"
                     onClick={() => selectCard(p)}
                   >
                     <span
                       id={`project-name-${index}`}
-                      className="font-medium text-tcip-fg truncate"
+                      className="font-medium text-traitform-fg truncate"
                       title={record.display_name}
                     >
                       {record.display_name}
                     </span>
                     <div id={`project-desc-${index}`} className="contents">
                       {isOpen && (
-                        <span className="tcip-badge bg-tcip-accent/20 text-tcip-accent self-start">
+                        <span className="traitform-badge bg-traitform-accent/20 text-traitform-accent self-start">
                           open
                         </span>
                       )}
-                      <span className="text-[13px] text-tcip-muted truncate" title={record.site}>
+                      <span className="text-[13px] text-traitform-muted truncate" title={record.site}>
                         {record.site}
                       </span>
                       {tree.label_problem && (
                         <span
-                          className="text-[13px] tcip-problem truncate"
+                          className="text-[13px] traitform-problem truncate"
                           title={tree.label_problem}
                         >
                           {tree.label_problem}
@@ -385,7 +385,7 @@ export function ProjectPicker() {
                       )}
                       {typeof p.image_count !== "number" && (
                         <span
-                          className="text-[13px] tcip-problem truncate"
+                          className="text-[13px] traitform-problem truncate"
                           title={p.image_count.problem}
                         >
                           {p.image_count.problem}
@@ -398,7 +398,7 @@ export function ProjectPicker() {
                         active={isSelected ? date : null}
                         className="my-0.5"
                       />
-                      <div className="text-[13px] text-tcip-muted flex flex-wrap gap-x-3 gap-y-0.5">
+                      <div className="text-[13px] text-traitform-muted flex flex-wrap gap-x-3 gap-y-0.5">
                         {typeof p.image_count === "number" && <span>{p.image_count} image(s)</span>}
                         <span>
                           {tree.captures.length} date
@@ -409,19 +409,19 @@ export function ProjectPicker() {
                         </span>
                         <span>{Object.values(tree.buckets_by_date).flat().length} bucket(s)</span>
                       </div>
-                      <span className="text-[12px] text-tcip-muted">
+                      <span className="text-[12px] text-traitform-muted">
                         Updated {relativeTime(p.modified)}
                       </span>
                     </div>
                   </button>
 
                   {isSelected && (
-                    <div className="flex flex-col gap-2 pt-2 mt-1 border-t border-tcip-border">
+                    <div className="flex flex-col gap-2 pt-2 mt-1 border-t border-traitform-border">
                       <div className="grid grid-cols-3 gap-2">
                         <label className="flex flex-col gap-1">
-                          <span className="tcip-label">Date</span>
+                          <span className="traitform-label">Date</span>
                           <select
-                            className="tcip-select"
+                            className="traitform-select"
                             value={date ?? ""}
                             onChange={(e) => chooseDate(p, e.target.value || null)}
                           >
@@ -434,9 +434,9 @@ export function ProjectPicker() {
                           </select>
                         </label>
                         <label className="flex flex-col gap-1">
-                          <span className="tcip-label">Subject</span>
+                          <span className="traitform-label">Subject</span>
                           <select
-                            className="tcip-select"
+                            className="traitform-select"
                             value={subject ?? ""}
                             onChange={(e) => patchOpenChoice({ subject: e.target.value || null })}
                           >
@@ -456,9 +456,9 @@ export function ProjectPicker() {
                           </select>
                         </label>
                         <label className="flex flex-col gap-1">
-                          <span className="tcip-label">Predictions</span>
+                          <span className="traitform-label">Predictions</span>
                           <select
-                            className="tcip-select"
+                            className="traitform-select"
                             value={bucket ?? ""}
                             onChange={(e) => patchOpenChoice({ bucket: e.target.value || null })}
                           >
@@ -488,7 +488,7 @@ export function ProjectPicker() {
                       {nothingToOpen && (
                         <span
                           id={`nothing-to-open-${index}`}
-                          className="text-[13px] text-tcip-muted"
+                          className="text-[13px] text-traitform-muted"
                         >
                           This project is open and has no images yet. Ask the agent in the terminal
                           to add images.
@@ -497,7 +497,7 @@ export function ProjectPicker() {
                       <div className="flex items-center gap-2 flex-wrap">
                         <button
                           id={`open-${index}`}
-                          className="tcip-btn-primary flex-1"
+                          className="traitform-btn-primary flex-1"
                           disabled={opening || !draftNamed || nothingToOpen}
                           aria-describedby={nothingToOpen ? `nothing-to-open-${index}` : undefined}
                           onClick={() => {
@@ -510,14 +510,14 @@ export function ProjectPicker() {
                         <fieldset disabled={!annotatorNamed} className="contents">
                           <button
                             type="button"
-                            className="tcip-btn"
+                            className="traitform-btn"
                             onClick={() => setRenameTarget(p)}
                           >
                             Rename…
                           </button>
                           <button
                             type="button"
-                            className="tcip-btn"
+                            className="traitform-btn"
                             onClick={() => setRemovalTarget(p)}
                           >
                             Remove…
@@ -532,10 +532,10 @@ export function ProjectPicker() {
           </div>
         )}
 
-        {!projects && !loadError && <div className="text-tcip-muted">Loading projects…</div>}
+        {!projects && !loadError && <div className="text-traitform-muted">Loading projects…</div>}
 
         {projects && (
-          <p className="text-tcip-muted">The agent creates projects. Ask it in the terminal.</p>
+          <p className="text-traitform-muted">The agent creates projects. Ask it in the terminal.</p>
         )}
       </div>
 

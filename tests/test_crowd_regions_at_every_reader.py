@@ -20,9 +20,9 @@ torch = pytest.importorskip("torch")
 
 from PIL import Image  # noqa: E402
 
-from tcip_annotation import json_io  # noqa: E402
-from tcip_annotation.state import Annotation, BBox, Polygon  # noqa: E402
-from tcip_mcp.dataset_layout import (  # noqa: E402
+from traitform_annotation import json_io  # noqa: E402
+from traitform_annotation.state import Annotation, BBox, Polygon  # noqa: E402
+from traitform_mcp.dataset_layout import (  # noqa: E402
     UNDATED_BUCKET,
     image_dir,
 )
@@ -123,9 +123,9 @@ def test_crowd_of_refuses_a_target_stating_no_flag_and_reads_the_producers_own()
     A target the platform's own producer built answers ``[False, True]``, and one stating no
     ``iscrowd`` is refused naming it.
     """
-    from tcip_mcp.pipelines.data.datasets import crowd_of
-    from tcip_mcp.pipelines.data.label_queries import json_det_targets
-    from tcip_mcp.pipelines.data.selection import ClassScope
+    from traitform_mcp.pipelines.data.datasets import crowd_of
+    from traitform_mcp.pipelines.data.label_queries import json_det_targets
+    from traitform_mcp.pipelines.data.selection import ClassScope
 
     target = json_det_targets(
         [
@@ -229,8 +229,8 @@ def test_a_samplers_class_for_a_frame_is_its_first_object_never_a_crowd_region(
 def test_a_crop_keeps_each_rows_crowd_flag_with_its_box(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.pipelines.data.augmentations import RandomResizedCrop
-    from tcip_mcp.pipelines.data.datasets import target_tensors
+    from traitform_mcp.pipelines.data.augmentations import RandomResizedCrop
+    from traitform_mcp.pipelines.data.datasets import target_tensors
 
     loader = _detection_loader(tmp_path)
     crop = RandomResizedCrop(size=(50, 50), min_scale=0.5, max_scale=0.5)
@@ -263,7 +263,7 @@ def test_the_trainer_and_the_validation_loss_hand_the_heads_objects_only(
 
     Both hand-offs to a model's training forward withhold every crowd row the loader keeps.
     """
-    from tcip_mcp.pipelines.training.generic_trainer import train
+    from traitform_mcp.pipelines.training.generic_trainer import train
     from tests._chain_fixtures import FRAME_STATISTICS, training_config
     from tests.tiny_trainer_fixtures import capture_model, run_context
 
@@ -302,8 +302,8 @@ def test_the_trainer_and_the_validation_loss_hand_the_heads_objects_only(
 def test_the_overfit_probe_drives_the_model_with_objects_only(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.pipelines.model_contract import overfit_check
-    from tcip_mcp.pipelines.training.collation import task_collate
+    from traitform_mcp.pipelines.model_contract import overfit_check
+    from traitform_mcp.pipelines.training.collation import task_collate
 
     loader_ds = _detection_loader(tmp_path)
     batch = task_collate("detection")([loader_ds[0], loader_ds[1]])
@@ -343,7 +343,7 @@ def _records(tmp_path: Path, crowd: bool, n_crowd: int = 120) -> list[dict]:
     When ``crowd``, each image also holds ``n_crowd`` copies of one 59 px crowd region; every
     image is written and read back through the label document.
     """
-    from tcip_mcp.pipelines.training.evaluation import records_from_annotation
+    from traitform_mcp.pipelines.training.evaluation import records_from_annotation
 
     records = []
     for i, offset in enumerate((0.0, 30.0)):
@@ -381,7 +381,7 @@ def test_the_object_density_counts_objects_not_crowd_regions(
     A frame with three crowd regions beside its one object serves one box over the frame's area,
     as the frame without them does, and the two derive equal densities.
     """
-    from tcip_mcp.pipelines.derivations import derive_object_density
+    from traitform_mcp.pipelines.derivations import derive_object_density
     from tests._producer_fixtures import dataset_over, seed_labeled_images
 
     regions = {}
@@ -415,7 +415,7 @@ def test_the_object_density_counts_objects_not_crowd_regions(
 def test_the_object_size_and_spacing_ignore_crowd_regions(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.pipelines.training.evaluation import (
+    from traitform_mcp.pipelines.training.evaluation import (
         gt_class_avg_size,
         resolve_match_criterion,
     )
@@ -437,7 +437,7 @@ def test_the_object_size_and_spacing_ignore_crowd_regions(
 def test_a_crowd_prediction_is_no_detection_at_the_scoring_side(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.pipelines.training.evaluation import (
+    from traitform_mcp.pipelines.training.evaluation import (
         detection_metrics,
         records_from_annotation,
     )
@@ -463,7 +463,7 @@ def test_one_selector_answers_both_halves_of_the_crowd_split(
     tmp_path: Path,
 ) -> None:
     """The matcher's crowd regions are the selector's crowd half, the objects its other half."""
-    from tcip_annotation.state import instances
+    from traitform_annotation.state import instances
 
     gt = _read_back(
         [
@@ -484,7 +484,7 @@ def test_the_editors_pairing_never_pairs_with_or_as_a_crowd_region(
     confirm; a proposal inside one pairs with nothing; the one pair's indices address the
     caller's own lists.
     """
-    from tcip_annotation.matching import pair_proposals
+    from traitform_annotation.matching import pair_proposals
 
     inside = BBox(60.0, 60.0, 80.0, 80.0)
     gt = _read_back(
@@ -524,7 +524,7 @@ def _center_records(tmp_path: Path) -> list[dict]:
     Nine images hold a crowd region alone with a 0.9 detection inside its box, and one image
     holds one object and no detection, each written and read back through the label document.
     """
-    from tcip_mcp.pipelines.training.evaluation import records_from_annotation
+    from traitform_mcp.pipelines.training.evaluation import records_from_annotation
 
     name_id = {SUBJECT: 1}
     records = []
@@ -558,7 +558,7 @@ def _center_records(tmp_path: Path) -> list[dict]:
 def test_an_ignored_detection_is_no_present_image_observation(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.pipelines.training.evaluation import _count_stats_at_conf
+    from traitform_mcp.pipelines.training.evaluation import _count_stats_at_conf
 
     stats = _count_stats_at_conf(
         _center_records(tmp_path),
@@ -575,7 +575,7 @@ def test_an_ignored_detection_is_no_present_image_observation(
 def test_the_governing_center_count_is_the_count_statistics_own(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.pipelines.training.evaluation import (
+    from traitform_mcp.pipelines.training.evaluation import (
         _count_stats_at_conf,
         governing_counts,
     )
@@ -617,7 +617,7 @@ def test_the_worst_predictions_triage_counts_objects_not_crowd_regions(
     A crowd region beside the one matching detection is no surplus, and a reference holding
     crowd regions alone is no missed image.
     """
-    from tcip_mcp.tools.vision_tools import get_worst_predictions
+    from traitform_mcp.tools.vision_tools import get_worst_predictions
 
     images = image_dir(tmp_path, UNDATED_BUCKET)
     a, b = (
@@ -662,11 +662,11 @@ def test_the_derived_spacing_and_cross_tile_nms_ignore_crowd_regions(
     Three crowd regions stacked beside each image's objects move neither the localization
     spacing nor the cross-tile merge threshold.
     """
-    from tcip_mcp.pipelines.derivations import (
+    from traitform_mcp.pipelines.derivations import (
         LOCALIZATION_TOLERANCE_DERIVATION,
         derive_cross_tile_nms,
     )
-    from tcip_mcp.pipelines.training.evaluation import (
+    from traitform_mcp.pipelines.training.evaluation import (
         gt_objects,
         localization_frac,
         records_from_annotation,

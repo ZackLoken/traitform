@@ -14,14 +14,14 @@ import pytest
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tcip_mcp.pipelines.derivations import (  # noqa: E402
+from traitform_mcp.pipelines.derivations import (  # noqa: E402
     DERIVATION_IMPLEMENTATIONS,
     Region,
     char_sizes,
     derive_detector_geometry,
     gt_aspect_ratios,
 )
-from tcip_mcp.pipelines.schemas import DetectorGeometry  # noqa: E402
+from traitform_mcp.pipelines.schemas import DetectorGeometry  # noqa: E402
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -29,8 +29,8 @@ if TYPE_CHECKING:
 
     from torch import nn
 
-    from tcip_mcp.pipelines.model_build import SourceLayout
-    from tcip_mcp.pipelines.schemas import ModelSourceSchema, TrainGeometry
+    from traitform_mcp.pipelines.model_build import SourceLayout
+    from traitform_mcp.pipelines.schemas import ModelSourceSchema, TrainGeometry
 
 GEOMETRY = DetectorGeometry.handed_names()
 
@@ -78,7 +78,7 @@ def test_the_geometry_agrees_with_numpy_and_the_aspect_ratio_derivation() -> (
     assert char_sizes([regions[0].boxes]) == pytest.approx(sizes.tolist())
     assert list(values["aspect_ratios"]) == gt_aspect_ratios(SIZES_WH)
     assert DERIVATION_IMPLEMENTATIONS[str(geometry.source)] == (
-        "tcip_mcp.pipelines.derivations.derive_detector_geometry"
+        "traitform_mcp.pipelines.derivations.derive_detector_geometry"
     )
 
 
@@ -106,7 +106,7 @@ def test_a_detector_built_at_the_derived_geometry_sees_a_small_tile_at_its_nativ
 
 def test_regions_holding_no_object_leave_a_geometry_its_type_refuses() -> None:
     """Regions holding no object derive no anchor base, which the geometry's type refuses."""
-    from tcip_store import ReadRefusedError
+    from traitform_store import ReadRefusedError
 
     empty = [Region(np.zeros((0, 4), np.float32), np.zeros(0, np.int64), 64.0)]
     with pytest.raises(ReadRefusedError, match="anchor_base_size"):
@@ -152,7 +152,7 @@ def test_preflight_refuses_a_builder_kwarg_restating_the_recorded_geometry(
 
     ``builder_kwargs`` naming any of the four geometry keys fails preflight naming it.
     """
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     r = preflight_config(
         tmp_path, _preflight_config(tmp_path, builder_kwargs={restated: 64})
@@ -173,8 +173,8 @@ def test_the_launch_builds_the_detector_at_the_geometry_its_resolution_recorded(
     builder carries the 64 by 48 frame and bounds of 48 and 64, and the model built holds those
     bounds and anchors doubling from the geometry's anchor base.
     """
-    from tcip_mcp.pipelines import model_build
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.pipelines import model_build
+    from traitform_mcp.tools.training_tools import preflight_config
 
     built: list = []
     real = model_build.build_from_model_source

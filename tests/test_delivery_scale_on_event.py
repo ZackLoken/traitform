@@ -14,27 +14,27 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import tcip_store
-from tcip_mcp.assessment import (
+import traitform_store
+from traitform_mcp.assessment import (
     ASSESSMENT_FILE,
     assessment_dir,
     read_assessment,
 )
-from tcip_mcp.buckets import by_recorded_date
-from tcip_mcp.delivery import (
+from traitform_mcp.buckets import by_recorded_date
+from traitform_mcp.delivery import (
     DeliveryRefusedError,
     delivery_event_key,
     read_delivery_events,
     record_acknowledgment,
 )
-from tcip_mcp.pipelines.postprocessing.aggregation import (
+from traitform_mcp.pipelines.postprocessing.aggregation import (
     deliver_per_plant_aggregate,
 )
-from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+from traitform_mcp.pipelines.postprocessing.plant_mapping import (
     plant_mapping_disclosure,
     read_images,
 )
-from tcip_mcp.traits import PER_PLANT_COUNT_AGGREGATE
+from traitform_mcp.traits import PER_PLANT_COUNT_AGGREGATE
 from tests import _trait_fixtures as fx
 from tests._chain_fixtures import (
     SUBJECT,
@@ -53,13 +53,13 @@ from tests.test_physical_scale_assessment import (
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from tcip_mcp.buckets import Bucket
-    from tcip_mcp.delivery import PerPlantDelivered
-    from tcip_mcp.pipelines.delivery_events_schema import (
+    from traitform_mcp.buckets import Bucket
+    from traitform_mcp.delivery import PerPlantDelivered
+    from traitform_mcp.pipelines.delivery_events_schema import (
         DeliveryEventRecord,
         UnansweredScale,
     )
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         MappingResolution,
     )
 
@@ -84,10 +84,10 @@ def _validated_bucket(project: Path) -> Bucket:
     The area trait is confirmed first, measuring the chain's subject, and the captures are mapped
     to :data:`PLANTS` by the mapping ``valley``.
     """
-    from tcip_mcp.buckets import read_bucket
-    from tcip_mcp.pipelines.execution import Stated
-    from tcip_mcp.tools.calibration_tools import assess_checkpoint
-    from tcip_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_mcp.tools.calibration_tools import assess_checkpoint
+    from traitform_mcp.tools.inference_tools import run_inference
     from tests._chain_fixtures import (
         DATE,
         draw_reference_selection,
@@ -217,7 +217,7 @@ def _delivered_acknowledged(
 
     The acknowledged delivery goes through ``deliver_per_plant_csv``, the door an agent calls.
     """
-    from tcip_mcp.tools.delivery_tools import deliver_per_plant_csv
+    from traitform_mcp.tools.delivery_tools import deliver_per_plant_csv
 
     refusal = _refused(project, bucket, scale=scale)
     resolved = plant_mapping_disclosure(
@@ -332,7 +332,7 @@ def _answered_scene(project: Path) -> tuple[str, Bucket]:
     The reference is the dataset ``ds`` of bars the scale is measured on, the bucket a publication
     of the first of its frames under no assessment, mapped to the plant ``p1``.
     """
-    from tcip_mcp.dataset_layout import image_dir
+    from traitform_mcp.dataset_layout import image_dir
     from tests._chain_fixtures import predicted, published
     from tests._mapping_fixtures import map_plants
     from tests.test_physical_scale_assessment import DATE
@@ -365,7 +365,7 @@ def test_an_acknowledgment_stops_binding_once_the_answering_scale_assessment_cha
     still answers but is recorded at another instant makes the earlier acknowledgment refuse as
     given for another result.
     """
-    from tcip_mcp.experiments import read_record, write_once
+    from traitform_mcp.experiments import read_record, write_once
 
     scale, bucket = _answered_scene(tmp_path)
     acknowledgment = _acknowledged(
@@ -459,10 +459,10 @@ def test_a_stored_event_missing_a_scale_field_or_carrying_the_replaced_key_refus
     scale = _scale(tmp_path, extents_mm=UNPASSING_EXTENTS)
     _, event = _delivered_acknowledged(tmp_path, bucket, scale=scale)
     key = delivery_event_key(tmp_path, event.event_id)
-    stored = tcip_store.read(key)
+    stored = traitform_store.read(key)
     assert isinstance(stored, dict)
     damage(stored)
-    tcip_store.replace(key, stored)
+    traitform_store.replace(key, stored)
 
-    with pytest.raises(tcip_store.ReadRefusedError, match=event.event_id):
+    with pytest.raises(traitform_store.ReadRefusedError, match=event.event_id):
         read_delivery_events(tmp_path)

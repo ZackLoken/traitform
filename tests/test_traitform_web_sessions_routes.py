@@ -11,9 +11,9 @@ from fastapi.testclient import TestClient
 from pydantic import TypeAdapter
 from pydantic_core import to_jsonable_python
 
-import tcip_store
-from tcip_mcp.web_client import annotation_stats_key
-from tcip_web.routes.sessions import (
+import traitform_store
+from traitform_mcp.web_client import annotation_stats_key
+from traitform_web.routes.sessions import (
     Landed,
     NothingEnded,
     NothingRecorded,
@@ -33,10 +33,10 @@ if TYPE_CHECKING:
     import pytest
     from starlette.testclient import httpx
 
-    from tcip_mcp.web_client import GuiState
-    from tcip_store import Key, Txn
-    from tcip_web.routes.sessions import Session
-    from tcip_web.state import OpenProject
+    from traitform_mcp.web_client import GuiState
+    from traitform_store import Key, Txn
+    from traitform_web.routes.sessions import Session
+    from traitform_web.state import OpenProject
 
 
 def _event(
@@ -106,10 +106,10 @@ def _load(client: TestClient) -> dict:
 
 def _sessions(root: Path) -> list[Session]:
     """Return the sessions ``root``'s annotation-stats record holds, latest first."""
-    from tcip_web.routes.sessions import stored_stats
+    from traitform_web.routes.sessions import stored_stats
 
     return stored_stats(
-        tcip_store.read, annotation_stats_key(str(root))
+        traitform_store.read, annotation_stats_key(str(root))
     ).sessions
 
 
@@ -139,7 +139,7 @@ def test_throughput_is_derived_from_the_stored_entries(
     }
 
     key = annotation_stats_key(str(opened.root))
-    document = tcip_store.read(key)
+    document = traitform_store.read(key)
     assert isinstance(document, dict)
     raw_sessions = document["sessions"]
     assert isinstance(raw_sessions, list)
@@ -176,7 +176,7 @@ def test_a_contribution_naming_no_one_opens_no_session(
         )
         assert resp.status_code == 400, (name, resp.text)
     assert (
-        tcip_store.read(annotation_stats_key(str(opened.root)), default=None)
+        traitform_store.read(annotation_stats_key(str(opened.root)), default=None)
         is None
     )
 
@@ -329,7 +329,7 @@ def _open_hill_over_damaged_stats(
     )
     _open_session(client, valley.id)
     key = annotation_stats_key(str(valley.root))
-    stored = tcip_store.read(key)
+    stored = traitform_store.read(key)
     assert isinstance(stored, dict)
     damage(key, stored)
     try:
@@ -338,7 +338,7 @@ def _open_hill_over_damaged_stats(
         )
         open_id = client.get("/api/projects").json()["open_id"]
     finally:
-        tcip_store.replace(key, stored)
+        traitform_store.replace(key, stored)
 
     assert (
         client.post(
@@ -353,7 +353,7 @@ def _without_first_sessions_person(key: Key, stored: dict) -> None:
     """Replace the record at ``key`` with ``stored`` less its first session's person."""
     sessions = stored["sessions"]
     assert isinstance(sessions, list) and isinstance(sessions[0], dict)
-    tcip_store.replace(
+    traitform_store.replace(
         key,
         {
             **stored,
@@ -420,9 +420,9 @@ def test_an_open_whose_departing_lines_cannot_be_written_answers_the_audit_gap_w
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The open committed, so its 409 carries the open's own answer and the new project is open."""
-    from tcip_web.routes.audit_gap import AuditGapRefusal
-    from tcip_web.routes.projects import OpenAnswer
-    from tcip_web.state import SnapshotProject, store
+    from traitform_web.routes.audit_gap import AuditGapRefusal
+    from traitform_web.routes.projects import OpenAnswer
+    from traitform_web.state import SnapshotProject, store
     from tests._audit_fixtures import refuse_audit_appends
     from tests._web_fixtures import named_project
 
@@ -459,7 +459,7 @@ def test_an_open_while_the_departing_stats_record_is_held_answers_409_and_opens_
     client: TestClient,
 ) -> None:
     """A busy departure is the store's own sentence at 409, with the open project unchanged."""
-    from tcip_web.state import store
+    from traitform_web.state import store
     from tests._audit_fixtures import held_by_another_writer
     from tests._busy_store_fixtures import waiting
     from tests._web_fixtures import named_project
@@ -498,7 +498,7 @@ def test_closing_the_open_project_ends_every_unended_session_of_it(
 ) -> None:
     import asyncio
 
-    from tcip_web.state import store
+    from traitform_web.state import store
 
     started = _two_open_sessions(client, opened.id)
 
@@ -520,16 +520,16 @@ def test_requests_during_a_departure_never_act_on_the_next_project_with_the_depa
     import contextlib
     import threading
 
-    from tcip_mcp.web_client import gui_snapshot_key
-    from tcip_web.app import app
-    from tcip_web.state import store
+    from traitform_mcp.web_client import gui_snapshot_key
+    from traitform_web.app import app
+    from traitform_web.state import store
     from tests._web_fixtures import named_project
 
     ws = tmp_path.parent
     valley = named_project(ws / "valley_block", "Valley block")
     hill = named_project(ws / "hill_block", "Hill block")
     valley_key = annotation_stats_key(str(valley.root))
-    real = tcip_store.transaction
+    real = traitform_store.transaction
     inside, release, read = (
         threading.Event(),
         threading.Event(),
@@ -563,7 +563,7 @@ def test_requests_during_a_departure_never_act_on_the_next_project_with_the_depa
             ).status_code
             == 200
         )
-        monkeypatch.setattr(tcip_store, "transaction", paused)
+        monkeypatch.setattr(traitform_store, "transaction", paused)
         monkeypatch.setattr(store, "held_state", reading)
         answers: dict[str, int] = {}
 
@@ -607,8 +607,8 @@ def test_requests_during_a_departure_never_act_on_the_next_project_with_the_depa
             thread.join(10)
 
     assert answers == {"open": 200, "nav": 409, "event": 409}
-    assert not tcip_store.exists(gui_snapshot_key(hill.root))
-    assert tcip_store.read(valley_key, default=None) is None
+    assert not traitform_store.exists(gui_snapshot_key(hill.root))
+    assert traitform_store.read(valley_key, default=None) is None
 
 
 def test_a_contribution_naming_an_unended_session_lands_whatever_project_is_open(
@@ -623,7 +623,7 @@ def test_a_contribution_naming_an_unended_session_lands_whatever_project_is_open
     """
     import asyncio
 
-    from tcip_web import state
+    from traitform_web import state
     from tests._web_fixtures import named_project
 
     ws = tmp_path.parent
@@ -700,7 +700,7 @@ def test_a_contribution_committed_without_its_line_answers_the_session_it_opened
     When the contribution's line cannot be appended, the 409 carries the answer the write
     earned, the session's start stamp included, and that stamp ends the session.
     """
-    from tcip_mcp import audit
+    from traitform_mcp import audit
 
     def refuse(*args: object, **kwargs: object) -> NoReturn:
         raise audit.AuditEntryNotWrittenError(
@@ -734,7 +734,7 @@ def test_two_sessions_of_one_project_never_share_a_start_stamp(
     """
     from datetime import timedelta
 
-    from tcip_web.routes import sessions
+    from traitform_web.routes import sessions
 
     frozen = datetime(2026, 10, 7, 14, tzinfo=UTC)
     monkeypatch.setattr(sessions, "now", lambda: frozen)
@@ -948,7 +948,7 @@ def test_a_contribution_naming_another_project_is_refused_and_records_nothing(
     assert resp.status_code == 409
     assert resp.json()["detail"]["open_project_id"] == opened.id
     assert (
-        tcip_store.read(annotation_stats_key(str(opened.root)), default=None)
+        traitform_store.read(annotation_stats_key(str(opened.root)), default=None)
         is None
     )
 

@@ -78,8 +78,8 @@ if TYPE_CHECKING:
     from fastapi.testclient import TestClient
     from pydantic import BaseModel, JsonValue
 
-    from tcip_mcp.pipelines.inference.passes import DetectionPass
-    from tcip_web.state import OpenProject
+    from traitform_mcp.pipelines.inference.passes import DetectionPass
+    from traitform_web.state import OpenProject
 
 GENERATED_PATH = FRONTEND_SRC / "test" / "deliveryEvents.json"
 
@@ -185,17 +185,17 @@ def deliveries(workspace: Path, client: TestClient) -> dict[str, JsonValue]:
 
     The scenes are made in projects created under ``workspace`` and served through ``client``.
     """
-    from tcip_mcp.dataset_layout import image_dir, require_dataset_identity
-    from tcip_mcp.delivery import DeliveryRefusal, delivery_event_key
-    from tcip_mcp.identity import actor
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.dataset_layout import image_dir, require_dataset_identity
+    from traitform_mcp.delivery import DeliveryRefusal, delivery_event_key
+    from traitform_mcp.identity import actor
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         StatedRadius,
         archived_mapping_name,
     )
-    from tcip_mcp.tools.inference_tools import deliver_per_image_counts
-    from tcip_mcp.tools.phenology_tools import build_plant_mapping
-    from tcip_web.routes.annotate import ServedProposals
-    from tcip_web.routes.results import (
+    from traitform_mcp.tools.inference_tools import deliver_per_image_counts
+    from traitform_mcp.tools.phenology_tools import build_plant_mapping
+    from traitform_web.routes.annotate import ServedProposals
+    from traitform_web.routes.results import (
         EXPORT_HEADER,
         AcknowledgmentPayload,
         BuildMappingPayload,

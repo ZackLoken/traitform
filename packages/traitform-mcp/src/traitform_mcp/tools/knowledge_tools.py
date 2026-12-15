@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from tcip_mcp.knowledge import list_documents, read_document
-from tcip_mcp.server import tool
+from traitform_mcp.knowledge import list_documents, read_document
+from traitform_mcp.server import tool
 
 
 def _description() -> str:

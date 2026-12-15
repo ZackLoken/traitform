@@ -10,10 +10,10 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import tcip_store as ts
-from tcip_annotation.verdicts import read_verdicts
-from tcip_mcp.audit import audit_entries, audit_log_key
-from tcip_mcp.dataset_layout import (
+import traitform_store as ts
+from traitform_annotation.verdicts import read_verdicts
+from traitform_mcp.audit import audit_entries, audit_log_key
+from traitform_mcp.dataset_layout import (
     Decisions,
     Gestures,
     image_dir,

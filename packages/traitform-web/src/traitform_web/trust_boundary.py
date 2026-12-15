@@ -106,9 +106,9 @@ def parse_authority(value: str, default_port: int | None) -> Authority:
 def is_loopback_host(host: str) -> bool:
     """Return whether ``host``, canonically spelled, is the one loopback host the servers bind.
 
-    That host is :data:`~tcip_mcp.web_client.LOOPBACK_HOST`; a malformed host is not it.
+    That host is :data:`~traitform_mcp.web_client.LOOPBACK_HOST`; a malformed host is not it.
     """
-    from tcip_mcp.web_client import LOOPBACK_HOST
+    from traitform_mcp.web_client import LOOPBACK_HOST
 
     try:
         return canonical_host(host) == LOOPBACK_HOST

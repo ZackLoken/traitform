@@ -9,7 +9,7 @@ runs ``tools.generate_tensorboard_fixture.RUNS`` names over it, each opened by t
 producer and writer (``tests._verified_checkpoint_fixtures.opened_run``), one sweep opened by the
 sweep door's own producer (``opened_sweep``) holding a trial that logs an epoch and completes and
 one still running (``training_tools.open_trial``), a run whose builder no import resolves
-(``tests.test_tcip_web_training_routes._opened``), the runs :data:`FINISHED_RUNS` names, which the
+(``tests.test_traitform_web_training_routes._opened``), the runs :data:`FINISHED_RUNS` names, which the
 child's own entry completes taking no optimizer step (``finished_run``), registering each
 checkpoint, a run that completes having logged nothing (:data:`EMPTY_RUN`), a canceled run over
 images under no dataset root (:data:`LOOSE_RUN`), and a run
@@ -206,28 +206,28 @@ def produce() -> dict[str, JsonValue]:
     """
     import pytest
 
-    from tcip_mcp import agent_identity
-    from tcip_mcp.audit import now
-    from tcip_mcp.experiments import (
+    from traitform_mcp import agent_identity
+    from traitform_mcp.audit import now
+    from traitform_mcp.experiments import (
         HEARTBEAT_STALE_SECONDS,
         TrainingListing,
         last_alive,
         observe_run,
         write_final_status,
     )
-    from tcip_mcp.pipelines.data.selection import selection_key
-    from tcip_mcp.pipelines.training.envelope import TrainContext
-    from tcip_mcp.pipelines.training.run_registry import observed_run
-    from tcip_mcp.subject_registry import Subject, SubjectRegistry
-    from tcip_mcp.tools.training_tools import (
+    from traitform_mcp.pipelines.data.selection import selection_key
+    from traitform_mcp.pipelines.training.envelope import TrainContext
+    from traitform_mcp.pipelines.training.run_registry import observed_run
+    from traitform_mcp.subject_registry import Subject, SubjectRegistry
+    from traitform_mcp.tools.training_tools import (
         RunLaunched,
         SplitChoices,
         SweepLaunched,
         launch_training,
         open_trial,
     )
-    from tcip_web.routes._body_common import EmptyBodyPayload, PersonPayload
-    from tcip_web.routes.training import (
+    from traitform_web.routes._body_common import EmptyBodyPayload, PersonPayload
+    from traitform_web.routes.training import (
         CompareBestPayload,
         ExperimentComparePayload,
         NoLogsRefusal,
@@ -254,7 +254,7 @@ def produce() -> dict[str, JsonValue]:
     )
     from tests._web_fixtures import named_project
     from tests.test_selection_binding import _draw
-    from tests.test_tcip_web_training_routes import _opened
+    from tests.test_traitform_web_training_routes import _opened
     from tests.tiny_trainer_fixtures import (
         MEAN_INTENSITY_CLASSIFIER,
         TINY_TRAINER_FILE,

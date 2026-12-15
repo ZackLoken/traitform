@@ -54,12 +54,12 @@ export function BandPicker({
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <span className="tcip-label">{single ? "Band" : "Bands"}</span>
+      <span className="traitform-label">{single ? "Band" : "Bands"}</span>
       {channels.map((channel) => (
         <select
           key={channel}
           aria-label={single ? "Band" : `${channel.toUpperCase()} band`}
-          className="tcip-select text-[13px]"
+          className="traitform-select text-[13px]"
           value={selection[channel]}
           onChange={(e) => {
             const value = e.target.value;
@@ -79,7 +79,7 @@ export function BandPicker({
       ))}
       <select
         aria-label="Stretch"
-        className="tcip-select text-[13px]"
+        className="traitform-select text-[13px]"
         value={selection.stretch}
         onChange={(e) =>
           onChange({ ...selection, stretch: COMPOSITE_STRETCHES[e.target.selectedIndex] })
@@ -93,7 +93,7 @@ export function BandPicker({
       </select>
       {read.kind === SAMPLED && read.pixel_fraction < 1 && (
         <span
-          className="text-[12px] text-tcip-muted"
+          className="text-[12px] text-traitform-muted"
           title="These band ranges were read from a seeded sample of this raster's pixels, not from every pixel, so a more extreme value in a window the sample missed is not in them."
         >
           {`stats from a ${samplePercent(read.pixel_fraction)}% pixel sample`}
@@ -101,7 +101,7 @@ export function BandPicker({
       )}
       {read.kind === OVERVIEW && (
         <span
-          className="text-[12px] text-tcip-muted"
+          className="text-[12px] text-traitform-muted"
           title="These band ranges were read from a reduced-resolution overview of this raster, not from its native pixels; averaged overview values sit inside the native range, so the true extremes can lie outside these numbers."
         >
           {`stats from a ${read.overview_size[0]}x${read.overview_size[1]} overview`}

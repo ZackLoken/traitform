@@ -12,13 +12,13 @@ from pathlib import Path
 
 import pytest
 
-from tcip_mcp import subject_registry as cr
-from tcip_mcp.operationalization import (
+from traitform_mcp import subject_registry as cr
+from traitform_mcp.operationalization import (
     OperationalizationRefusedError,
     confirmed_revision,
 )
-from tcip_mcp.tools.trait_tools import propose_trait
-from tcip_mcp.traits import (
+from traitform_mcp.tools.trait_tools import propose_trait
+from traitform_mcp.traits import (
     PER_IMAGE_COUNT,
     STATE_CROSSING_DATES,
     PositiveState,
@@ -239,7 +239,7 @@ def test_a_crossing_delivery_reads_the_registry_of_its_buckets_dataset_root(
     delivery's positive-class check reads.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.tools.phenology_tools import deliver_phenology_milestones
+    from traitform_mcp.tools.phenology_tools import deliver_phenology_milestones
     from tests._chain_fixtures import (
         ATTRIBUTE,
         PLANTS,

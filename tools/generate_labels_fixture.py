@@ -72,9 +72,9 @@ def produce() -> dict[str, JsonValue]:
 
     A route refusing what it should admit raises.
     """
-    from tcip_annotation.flags import FlagRequest, PointTarget
-    from tcip_mcp.dataset_layout import Gestures, image_dir, label_key_of
-    from tcip_web.routes.annotate import (
+    from traitform_annotation.flags import FlagRequest, PointTarget
+    from traitform_mcp.dataset_layout import Gestures, image_dir, label_key_of
+    from traitform_web.routes.annotate import (
         AnnotationPayload,
         SavedLabels,
         SavePayload,
@@ -180,9 +180,9 @@ def _registry_saves(
     (``registry_audit_gap``) and the last load (``registry_loaded``); a route refusing what it
     should admit, or admitting what it should refuse, raises.
     """
-    from tcip_annotation.state import Attribute
-    from tcip_mcp.subject_registry import Subject
-    from tcip_web.routes.subjects import RegistryVersion, SaveSubjectsPayload
+    from traitform_annotation.state import Attribute
+    from traitform_mcp.subject_registry import Subject
+    from traitform_web.routes.subjects import RegistryVersion, SaveSubjectsPayload
     from tests._audit_fixtures import refuse_audit_appends
 
     def load() -> JsonValue:

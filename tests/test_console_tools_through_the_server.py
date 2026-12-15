@@ -1,4 +1,4 @@
-"""Each tool called through the real server's handshake and through its ``tcip`` command.
+"""Each tool called through the real server's handshake and through its ``traitform`` command.
 
 For one input the two answers are compared, and a value outside a typed parameter's vocabulary is
 checked to be refused by the schema the server advertises, before the body runs.
@@ -15,9 +15,9 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_annotation.state import Annotation, BBox
-from tcip_mcp.cli import hyphenated
-from tcip_mcp.dataset_layout import image_dir
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.cli import hyphenated
+from traitform_mcp.dataset_layout import image_dir
 from tests._producer_fixtures import (
     label_image,
     register_dataset_at,
@@ -28,7 +28,7 @@ from tests._training_values import RATIONALE, TRIAGE_WEIGHTS
 if TYPE_CHECKING:
     import mcp.types as mcp_types
 
-    from tcip_mcp.workspace import BoundProject
+    from traitform_mcp.workspace import BoundProject
 
 DATE = "2024-01-01"
 IMAGE = (image_dir("ds", DATE) / "a.png").as_posix()
@@ -83,28 +83,28 @@ def console_cases(
     georeferenced plants and a point shapefile sit at the project's root.
     """
     pytest.importorskip("torch")
-    import tcip_mcp.pipelines.inference.generic_predictor as predmod
-    from tcip_mcp.experiments import compare_experiments, run_observations
-    from tcip_mcp.pipelines.training.hpo import (
+    import traitform_mcp.pipelines.inference.generic_predictor as predmod
+    from traitform_mcp.experiments import compare_experiments, run_observations
+    from traitform_mcp.pipelines.training.hpo import (
         available_schedulers,
         available_search_algs,
     )
-    from tcip_mcp.tools.annotation_tools import (
+    from traitform_mcp.tools.annotation_tools import (
         read_annotations,
         score_predictions,
     )
-    from tcip_mcp.tools.data_tools import (
+    from traitform_mcp.tools.data_tools import (
         plant_aware_group_splits,
         scan_dataset,
     )
-    from tcip_mcp.tools.feedback_tools import triage_predictions
-    from tcip_mcp.tools.phenology_tools import shp_to_plant_csv
-    from tcip_mcp.tools.project_tools import check_dataset_identity
-    from tcip_mcp.tools.training_tools import (
+    from traitform_mcp.tools.feedback_tools import triage_predictions
+    from traitform_mcp.tools.phenology_tools import shp_to_plant_csv
+    from traitform_mcp.tools.project_tools import check_dataset_identity
+    from traitform_mcp.tools.training_tools import (
         inspect_compute_resources,
         preflight_config,
     )
-    from tcip_mcp.tools.vision_tools import (
+    from traitform_mcp.tools.vision_tools import (
         overlay_reference_grid,
         render_failure_cases,
         visualize,
@@ -335,13 +335,13 @@ def test_every_console_tool_answers_through_the_server_as_its_command_prints(
 ) -> None:
     """Each tool answers through the real handshake what its command prints for one input.
 
-    The command is the tool's own name :func:`~tcip_mcp.cli.hyphenated`, run through the
+    The command is the tool's own name :func:`~traitform_mcp.cli.hyphenated`, run through the
     console's dispatcher in this process, and prints the text the client reads; every answer is a
     success, never a refusal.
     """
     from mcp.types import TextContent
 
-    from tcip_web.cli import main
+    from traitform_web.cli import main
     from tests._server_calls import results_through_handshake
 
     cases = console_cases(project, monkeypatch)
@@ -365,14 +365,14 @@ def test_every_console_tool_answers_through_the_server_as_its_command_prints(
 def test_the_usage_names_what_each_command_does(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """``tcip --help`` lists each command beside the first line of what it states it does.
+    """``traitform --help`` lists each command beside the first line of what it states it does.
 
     A tool's line is the first of the description it is registered with, an operator command's
     the first of its module's docstring.
     """
     import importlib
 
-    from tcip_web.cli import COMMANDS, main, tool_listing
+    from traitform_web.cli import COMMANDS, main, tool_listing
 
     assert main(["--help"]) == 0
     listing = capsys.readouterr().out.partition("commands:\n")[2]
@@ -396,7 +396,7 @@ def test_a_tool_command_prints_its_help_without_a_person_and_runs_only_with_one(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """A tool's ``--help`` needs no ``--user``; the same command executed without one is refused."""
-    from tcip_web.cli import main
+    from traitform_web.cli import main
 
     with pytest.raises(SystemExit) as helped:
         main(["available-schedulers", "--help"])
@@ -417,8 +417,8 @@ def test_one_server_answers_a_tool_invocation(
     The recognized command's server routes, lists and calls; the unknown command's usage is
     rendered from the listing its one server gave, its session never bound.
     """
-    import tcip_mcp.server as server
-    from tcip_web.cli import main
+    import traitform_mcp.server as server
+    from traitform_web.cli import main
 
     built: list[server.Session] = []
     build = server.build_server
@@ -444,7 +444,7 @@ def test_a_tool_command_reads_its_project_and_person_once(
     """The invocation's ``--project`` and ``--user`` are each read by one parse of the command."""
     import argparse
 
-    from tcip_web.cli import main
+    from traitform_web.cli import main
 
     read: list[str] = []
     store = argparse._StoreAction.__call__
@@ -626,7 +626,7 @@ def _printed(
     argv: list[str], project: Path, capsys: pytest.CaptureFixture[str]
 ) -> tuple[int, object, str]:
     """Run one command against ``project`` by ``BY``; return its exit code, answer and stderr."""
-    from tcip_web.cli import main
+    from traitform_web.cli import main
 
     code = main([*argv, "--project", str(project), *BY])
     said = capsys.readouterr()

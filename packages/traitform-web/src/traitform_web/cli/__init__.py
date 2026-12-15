@@ -1,11 +1,11 @@
-"""``tcip``: the operator console command, dispatching to one subcommand per command.
+"""``traitform``: the operator console command, dispatching to one subcommand per command.
 
 An operator-only command is its own module (:data:`COMMANDS`), exposing ``main(argv)`` and
 returning the exit code; every registered MCP tool is the command of its own name
-(:func:`tcip_mcp.cli.hyphenated`), run by :func:`tcip_mcp.cli.run_tool`, which builds the one
+(:func:`traitform_mcp.cli.hyphenated`), run by :func:`traitform_mcp.cli.run_tool`, which builds the one
 server the invocation lists and calls. The dispatcher only routes.
 
-Run as ``python -m tcip_web.cli <command> [args...]`` or, once installed, as ``tcip <command>
+Run as ``python -m traitform_web.cli <command> [args...]`` or, once installed, as ``traitform <command>
 [args...]``.
 """
 
@@ -15,18 +15,18 @@ import importlib
 import sys
 from typing import TYPE_CHECKING
 
-from tcip_mcp.cli import hyphenated
+from traitform_mcp.cli import hyphenated
 
 if TYPE_CHECKING:
     from mcp.types import Tool
 
 _OPERATOR_MODULES = (
-    "tcip_mcp.cli.dump_store",
-    "tcip_mcp.cli.archive_project",
-    "tcip_mcp.cli.import_project",
-    "tcip_mcp.cli.write_project_record",
-    "tcip_mcp.cli.distill_learnings",
-    "tcip_web.cli.session_hook",
+    "traitform_mcp.cli.dump_store",
+    "traitform_mcp.cli.archive_project",
+    "traitform_mcp.cli.import_project",
+    "traitform_mcp.cli.write_project_record",
+    "traitform_mcp.cli.distill_learnings",
+    "traitform_web.cli.session_hook",
 )
 
 COMMANDS: dict[str, str] = {
@@ -41,7 +41,7 @@ def tool_listing() -> list[Tool]:
     """Return the tools a server for no project and no person lists."""
     import anyio
 
-    from tcip_mcp.server import Session, build_server
+    from traitform_mcp.server import Session, build_server
 
     return anyio.run(build_server(Session()).list_tools)
 
@@ -79,7 +79,7 @@ def _usage(listing: list[Tool]) -> str:
         f"  {name:<{width}}  {(doc or '').strip().partition(chr(10))[0]}"
         for name, doc in said.items()
     )
-    return f"usage: tcip <command> [args...]\n\ncommands:\n{lines}\n"
+    return f"usage: traitform <command> [args...]\n\ncommands:\n{lines}\n"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -94,15 +94,15 @@ def main(argv: list[str] | None = None) -> int:
         print(_usage(tool_listing()))
         return 0 if args and args[0] in ("-h", "--help") else 2
     command, rest = args[0], args[1:]
-    prog = f"tcip {command}"
+    prog = f"traitform {command}"
     if command in COMMANDS:
         return importlib.import_module(COMMANDS[command]).main(rest, prog=prog)
-    from tcip_mcp.cli import run_tool
+    from traitform_mcp.cli import run_tool
 
     def unknown(listing: list[Tool]) -> int:
         """Print that no command is ``command``, beside the usage ``listing`` gives; return 2."""
         print(
-            f"tcip: unknown command {command!r}\n\n{_usage(listing)}",
+            f"traitform: unknown command {command!r}\n\n{_usage(listing)}",
             file=sys.stderr,
         )
         return 2

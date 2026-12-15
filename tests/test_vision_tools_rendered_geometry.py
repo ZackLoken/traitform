@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from tests._image_fixtures import red_over_green
 from tests._producer_fixtures import WrittenDataset
 from tests._training_values import TRIAGE_WEIGHTS
@@ -46,7 +46,7 @@ def split_instance_dataset(tmp_path: Path) -> WrittenDataset:
 
     The rings are ``GT_RING_LEFT`` and ``GT_RING_RIGHT``.
     """
-    from tcip_annotation.state import Annotation, Polygon
+    from traitform_annotation.state import Annotation, Polygon
     from tests._producer_fixtures import label_image, write_image
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
@@ -77,7 +77,7 @@ def test_every_region_of_a_split_annotation_is_drawn_on_the_mask_render(
     An occlusion-split object is one instance in two regions: the render counts one instance
     and paints inside each region, not outside them.
     """
-    from tcip_mcp.tools.vision_tools import AnnotationsRender, visualize
+    from traitform_mcp.tools.vision_tools import AnnotationsRender, visualize
 
     result = visualize(
         split_instance_dataset.root,
@@ -104,7 +104,7 @@ def test_every_region_of_a_split_prediction_is_drawn_on_the_mask_render(
 
     The render counts one instance and paints inside each region, not outside them.
     """
-    from tcip_mcp.tools.vision_tools import PredictionsRender, visualize
+    from traitform_mcp.tools.vision_tools import PredictionsRender, visualize
     from tests._chain_fixtures import detected, detection_pass, published
 
     root, _images_dir, (image,) = split_instance_dataset
@@ -170,7 +170,7 @@ def mislocalized_prediction_dataset(tmp_path: Path) -> Path:
 
     The prediction is the bucket ``live``'s, scored 0.4; the return is the dataset root.
     """
-    from tcip_annotation.state import Annotation, BBox
+    from traitform_annotation.state import Annotation, BBox
     from tests._producer_fixtures import label_image, write_image
 
     images = image_dir(tmp_path, UNDATED_BUCKET)
@@ -202,7 +202,7 @@ def test_a_failure_case_draws_ground_truth_from_the_label_document(
     The green layer centers on the ground-truth box and the prediction layer on the prediction,
     more than 100 px apart.
     """
-    from tcip_mcp.tools.vision_tools import render_failure_cases
+    from traitform_mcp.tools.vision_tools import render_failure_cases
 
     root = mislocalized_prediction_dataset
     result = render_failure_cases(

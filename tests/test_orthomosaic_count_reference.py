@@ -88,7 +88,7 @@ def _scene(project: Path) -> tuple:
     import rasterio
     from rasterio.warp import transform
 
-    from tcip_annotation.state import Annotation, Polygon
+    from traitform_annotation.state import Annotation, Polygon
     from tests._producer_fixtures import label_image
 
     _root, raster_path, bucket = ortho._canopy_setup(

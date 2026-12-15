@@ -16,11 +16,11 @@ if TYPE_CHECKING:
 
 torch = pytest.importorskip("torch")
 
-from tcip_mcp.pipelines.derivations import (  # noqa: E402
+from traitform_mcp.pipelines.derivations import (  # noqa: E402
     band_normalization_stats,
     pretrained_normalization,
 )
-from tcip_mcp.pipelines.schemas import PretrainedWeights  # noqa: E402
+from traitform_mcp.pipelines.schemas import PretrainedWeights  # noqa: E402
 
 TIMM_TAG = "vit_tiny_patch16_224.augreg_in21k"
 """timm weights published under statistics other than ImageNet's (a mean and std of 0.5)."""
@@ -185,7 +185,7 @@ def test_every_model_source_records_its_normalization_and_the_weights_it_names(
     """
     from pydantic import ValidationError
 
-    from tcip_mcp.pipelines.schemas import ModelSourceSchema
+    from traitform_mcp.pipelines.schemas import ModelSourceSchema
     from tests._chain_fixtures import frame_statistics, noise_frames
 
     stated = {"builder": "m:f", "task": "detection"}

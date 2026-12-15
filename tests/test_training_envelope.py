@@ -14,13 +14,13 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
-from tcip_mcp.experiments import observe_run  # noqa: E402
-from tcip_mcp.pipelines.model_build import (
+from traitform_mcp.experiments import observe_run  # noqa: E402
+from traitform_mcp.pipelines.model_build import (
     CONFIG_KEY,
     METRICS_KEY,
     STATE_DICT_KEY,
 )  # noqa: E402
-from tcip_mcp.pipelines.training.envelope import (
+from traitform_mcp.pipelines.training.envelope import (
     TrainContext,
     run_training_envelope,
 )  # noqa: E402
@@ -45,7 +45,7 @@ if TYPE_CHECKING:
 
     from torch.utils.data import DataLoader
 
-    from tcip_mcp.pipelines.training.run_registry import TrainRun
+    from traitform_mcp.pipelines.training.run_registry import TrainRun
 
     class _ContextKeywords(TypedDict, total=False):
         """The ``TrainContext`` fields a test states beside its run."""
@@ -63,7 +63,7 @@ def _context(
     Its run is the record ``observed_run`` reads back from that directory, and its train_loader
     is None unless ``kwargs`` give one.
     """
-    from tcip_mcp.pipelines.training.run_registry import observed_run
+    from traitform_mcp.pipelines.training.run_registry import observed_run
     from tests._verified_checkpoint_fixtures import opened_run
 
     run_dir = opened_run(
@@ -98,8 +98,8 @@ def _agent_train(ctx: TrainContext) -> None:
 def test_envelope_dispatches_to_custom_train_and_guarantees_provenance(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.experiments import METRICS_FILE, read_rows
-    from tcip_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.experiments import METRICS_FILE, read_rows
+    from traitform_mcp.model_registry import load_registered_checkpoint
 
     config = _bespoke(tmp_path, "_agent_train")
     ctx, run_dir = _context(tmp_path, config)
@@ -107,8 +107,8 @@ def test_envelope_dispatches_to_custom_train_and_guarantees_provenance(
 
     assert ctx.run.status == "completed"
     assert [row.epoch for row in read_rows(run_dir / METRICS_FILE)[0]] == [1]
-    from tcip_mcp.experiments import CONFIG_PATHS
-    from tcip_mcp.registry_paths import runtime_paths
+    from traitform_mcp.experiments import CONFIG_PATHS
+    from traitform_mcp.registry_paths import runtime_paths
 
     best = torch.load(run_dir / "model_best.pt", weights_only=False)
     stored = best[CONFIG_KEY]["model_source"]
@@ -306,9 +306,9 @@ def test_a_resumed_run_records_its_resume_checkpoint_and_completes(
 ) -> None:
     """The run resumed from a checkpoint names it in its launch record and completes."""
     pytest.importorskip("torchvision")
-    from tcip_mcp.experiments import RUN_FILE, read_record
-    from tcip_mcp.pipelines.training.generic_trainer import run_loaders, train
-    from tcip_mcp.registry_paths import stored_path
+    from traitform_mcp.experiments import RUN_FILE, read_record
+    from traitform_mcp.pipelines.training.generic_trainer import run_loaders, train
+    from traitform_mcp.registry_paths import stored_path
     from tests.tiny_trainer_fixtures import write_regression_dataset
 
     images_dir, csv_path = write_regression_dataset(
@@ -368,7 +368,7 @@ def test_report_objective_records_a_selection_row_that_reaches_the_epoch_hook(
     A bespoke body's reported value is one metrics row stamping it the ``selection`` under
     the config's selection metric, at the last epoch logged, and fires the epoch hook.
     """
-    from tcip_mcp.experiments import METRICS_FILE, read_rows
+    from traitform_mcp.experiments import METRICS_FILE, read_rows
 
     seen: list = []
     ctx, run_dir = _context(
@@ -396,7 +396,7 @@ def test_ctx_evaluate_counts_at_the_runs_validated_conf_and_takes_none_of_its_ow
 
     The stubbed ``evaluate`` receives the conf the run's validated evaluation block states.
     """
-    import tcip_mcp.pipelines.training.evaluation as evaluation
+    import traitform_mcp.pipelines.training.evaluation as evaluation
     from tests._training_values import VALIDATION_CONF
 
     handed: dict = {}
@@ -438,7 +438,7 @@ def test_ctx_evaluate_with_no_loader_on_a_run_without_validation_refuses_naming_
 def test_envelope_default_path_runs_default_train_and_audits(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import tcip_mcp.pipelines.training.generic_trainer as gt
+    import traitform_mcp.pipelines.training.generic_trainer as gt
 
     captured: dict[str, object] = {}
 

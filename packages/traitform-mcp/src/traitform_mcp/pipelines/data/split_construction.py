@@ -16,24 +16,24 @@ from typing import TYPE_CHECKING, Any, Literal, NamedTuple, Protocol, cast
 
 from pydantic import BaseModel, ConfigDict
 
-from tcip_mcp.pipelines.data.selection import Sample, selection_place
-from tcip_mcp.pipelines.schemas import SpatialManifest
+from traitform_mcp.pipelines.data.selection import Sample, selection_place
+from traitform_mcp.pipelines.schemas import SpatialManifest
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence
 
-    from tcip_mcp.experiments import ResolvedInput
-    from tcip_mcp.pipelines.data.augmentations import Transforms
-    from tcip_mcp.pipelines.data.datasets import (
+    from traitform_mcp.experiments import ResolvedInput
+    from traitform_mcp.pipelines.data.augmentations import Transforms
+    from traitform_mcp.pipelines.data.datasets import (
         BaseDataset,
         TiledDetectionDataset,
     )
-    from tcip_mcp.pipelines.data.selection import ClassScope, Selection
-    from tcip_mcp.pipelines.image_utils import BandGroupRef
-    from tcip_mcp.pipelines.inference.generic_predictor import GenericPredictor
-    from tcip_mcp.pipelines.model_build import SourceLayout
-    from tcip_mcp.pipelines.raster_source import RasterIdentity
-    from tcip_mcp.pipelines.schemas import (
+    from traitform_mcp.pipelines.data.selection import ClassScope, Selection
+    from traitform_mcp.pipelines.image_utils import BandGroupRef
+    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
+    from traitform_mcp.pipelines.model_build import SourceLayout
+    from traitform_mcp.pipelines.raster_source import RasterIdentity
+    from traitform_mcp.pipelines.schemas import (
         BoundSplit,
         DataSpec,
         DrawnSplit,
@@ -48,7 +48,7 @@ logger = logging.getLogger(__name__)
 
 SPATIAL_SIDE_ORDER = ("train", "val", "holdout", "calibration")
 """The order a within-image split lays its sides out in, which breaks a tie between equal shares
-(:func:`~tcip_mcp.pipelines.data.splits.spatial_strip_split`)."""
+(:func:`~traitform_mcp.pipelines.data.splits.spatial_strip_split`)."""
 
 
 class Loader(Protocol):
@@ -66,11 +66,11 @@ def data_dir_issues(data: DataSpec) -> list[str]:
 
     The objections are ``data.images_dir`` missing or naming a path that does not exist, and a
     stated ``data.labels_dir`` that is not a mask directory or a table
-    (:func:`~tcip_mcp.pipelines.data.label_queries.ground_truth_shape`). Empty for a config bound
+    (:func:`~traitform_mcp.pipelines.data.label_queries.ground_truth_shape`). Empty for a config bound
     to a selection.
     """
-    from tcip_mcp.pipelines.data.label_queries import ground_truth_shape
-    from tcip_mcp.pipelines.schemas import BoundSplit
+    from traitform_mcp.pipelines.data.label_queries import ground_truth_shape
+    from traitform_mcp.pipelines.schemas import BoundSplit
 
     if isinstance(data.split, BoundSplit):
         return []
@@ -146,21 +146,21 @@ def admitted_membership(
     """Admit each place ``(name, images_dir, ground_truth)`` and group every admitted member.
 
     ``ground_truth`` is ``None`` for the images' own label documents. Each place is admitted by
-    :func:`~tcip_mcp.pipelines.data.label_queries.admit` under ``scope``, read from the images'
+    :func:`~traitform_mcp.pipelines.data.label_queries.admit` under ``scope``, read from the images'
     registry when it carries no attributes yet
-    (:func:`~tcip_mcp.pipelines.data.label_queries.registry_scope`), and the members are grouped
-    by :func:`~tcip_mcp.pipelines.data.splits.resolve_group_key_fn` over the identities.
+    (:func:`~traitform_mcp.pipelines.data.label_queries.registry_scope`), and the members are grouped
+    by :func:`~traitform_mcp.pipelines.data.splits.resolve_group_key_fn` over the identities.
 
     Raises ``ValueError`` when nothing is admitted (the admission's own reason, naming every
     place searched and the tallies) and for a ``grouping`` that does not cover the members;
     the admissions' own refusals propagate.
     """
-    from tcip_mcp.pipelines.data.label_queries import (
+    from traitform_mcp.pipelines.data.label_queries import (
         admit,
         registry_scope,
         require_admitted,
     )
-    from tcip_mcp.pipelines.data.splits import (
+    from traitform_mcp.pipelines.data.splits import (
         member_identity,
         recorded_group_by,
         resolve_group_key_fn,
@@ -222,7 +222,7 @@ def run_membership(data: DataSpec, split: DrawnSplit) -> Membership:
     ``labels_dir`` a mask or table run names), admitted under the ``scope`` it states (the empty
     one when it states none) and grouped by its drawn ``split``'s grouping.
     """
-    from tcip_mcp.pipelines.data.selection import ClassScope
+    from traitform_mcp.pipelines.data.selection import ClassScope
 
     images_dir = cast(str, data.images_dir)
     return admitted_membership(
@@ -241,7 +241,7 @@ def check_shares(sides: Mapping[str, float]) -> dict[str, float]:
     """
     import math
 
-    from tcip_mcp.pipelines.data.selection import SIDES
+    from traitform_mcp.pipelines.data.selection import SIDES
 
     drawn = {side: float(share) for side, share in sides.items() if share != 0}
     remainder = 1.0 - math.fsum(drawn.values())
@@ -264,7 +264,7 @@ def stated_shares(split: DrawnSplit) -> dict[str, float]:
 
     They are :func:`check_shares`' answer, ``train`` the remainder and a side at zero not drawn.
     """
-    from tcip_mcp.pipelines.data.selection import SIDES
+    from traitform_mcp.pipelines.data.selection import SIDES
 
     return check_shares(
         {side: getattr(split, f"{side}_ratio") for side in SIDES[1:]}
@@ -282,9 +282,9 @@ def draw_sides(
     """Draw ``samples``, keyed by member identity, onto every side ``ratios`` names.
 
     ``ratios`` is :func:`check_shares`' answer, ``train`` the remainder. Each group (a sample's
-    own ``group``) is kept whole (:func:`~tcip_mcp.pipelines.data.splits.group_balanced_split`)
+    own ``group``) is kept whole (:func:`~traitform_mcp.pipelines.data.splits.group_balanced_split`)
     and, with ``stratify``, balanced by each member's foreground count
-    (:func:`~tcip_mcp.pipelines.data.label_queries.foreground_counts` under ``scope``) at both
+    (:func:`~traitform_mcp.pipelines.data.label_queries.foreground_counts` under ``scope``) at both
     stages: the reference share (``calibration`` plus ``holdout``) is drawn as one side, then cut
     between the two at the same seed.
 
@@ -294,9 +294,9 @@ def draw_sides(
     """
     import dataclasses
 
-    from tcip_mcp.pipelines.data.label_queries import foreground_counts
-    from tcip_mcp.pipelines.data.selection import REFERENCE_SIDES, SIDES
-    from tcip_mcp.pipelines.data.splits import (
+    from traitform_mcp.pipelines.data.label_queries import foreground_counts
+    from traitform_mcp.pipelines.data.selection import REFERENCE_SIDES, SIDES
+    from traitform_mcp.pipelines.data.splits import (
         foreground_group_count,
         group_balanced_split,
         refuse_insufficient_foreground_groups,
@@ -394,8 +394,8 @@ def dataset_identity(
     if not images_dir:
         return None, None
 
-    from tcip_mcp.dataset_layout import dataset_root_of, read_dataset_identity
-    from tcip_mcp.pipelines.data.dataset_fingerprint import dataset_fingerprint
+    from traitform_mcp.dataset_layout import dataset_root_of, read_dataset_identity
+    from traitform_mcp.pipelines.data.dataset_fingerprint import dataset_fingerprint
 
     root = dataset_root_of(images_dir)
     if root is None:
@@ -409,10 +409,10 @@ def dataset_identity(
 def raster_identity(image: Path | BandGroupRef) -> RasterIdentity:
     """Return the logical ``image``'s content identity over its own probed band count.
 
-    The identity is :func:`~tcip_mcp.pipelines.raster_source.raster_content_identity`'s. A
+    The identity is :func:`~traitform_mcp.pipelines.raster_source.raster_content_identity`'s. A
     source that will not probe raises.
     """
-    from tcip_mcp.pipelines.raster_source import SourceHeader, content_identity
+    from traitform_mcp.pipelines.raster_source import SourceHeader, content_identity
 
     header = SourceHeader(image)
     with header.open(header.channels) as src:
@@ -429,8 +429,8 @@ def spatial_single_source_split(
 
     The shares are :func:`stated_shares`' (``train``, ``val`` and each reserved side stated
     above zero), drawn by disjoint pixel strips
-    (:func:`~tcip_mcp.pipelines.data.splits.spatial_strip_split`) and returned as the
-    :class:`~tcip_mcp.pipelines.schemas.SpatialManifest` a run's partition records; the reserved
+    (:func:`~traitform_mcp.pipelines.data.splits.spatial_strip_split`) and returned as the
+    :class:`~traitform_mcp.pipelines.schemas.SpatialManifest` a run's partition records; the reserved
     regions record only their geometry and kept-tile count. It is drawn at the lattice and
     buffer of the resolved block ``data``'s tiling (:func:`_with_lattice`).
 
@@ -439,14 +439,14 @@ def spatial_single_source_split(
 
     Raises ``ValueError`` naming which reason fired when the strip layout is infeasible or a side
     keeps no tile after filtering. The label document's frame is read through
-    :func:`~tcip_mcp.pipelines.data.splits.label_document_extent`, whose refusals propagate.
+    :func:`~traitform_mcp.pipelines.data.splits.label_document_extent`, whose refusals propagate.
     """
-    from tcip_mcp.pipelines.data.label_queries import acquired, resolved
-    from tcip_mcp.pipelines.data.splits import (
+    from traitform_mcp.pipelines.data.label_queries import acquired, resolved
+    from traitform_mcp.pipelines.data.splits import (
         label_document_extent,
         spatial_strip_split,
     )
-    from tcip_mcp.pipelines.schemas import SpatialManifest
+    from traitform_mcp.pipelines.schemas import SpatialManifest
 
     stem = sample.member
     remedy = (
@@ -551,7 +551,7 @@ def _block_loader(
 
     The loader is built under the resolved block ``data``'s class space, sizes and tiling.
     """
-    from tcip_mcp.pipelines.data.datasets import build_dataset, stated_sizes
+    from traitform_mcp.pipelines.data.datasets import build_dataset, stated_sizes
 
     return build_dataset(
         task,
@@ -576,7 +576,7 @@ def _region_view(
     The loader is built at ``transforms`` under the resolved block ``data``'s class space, sizes
     and tiling, ``region``'s rects its keep regions.
     """
-    from tcip_mcp.pipelines.data.datasets import (
+    from traitform_mcp.pipelines.data.datasets import (
         build_tiled_dataset,
         stated_sizes,
     )
@@ -606,9 +606,9 @@ def resolved_tiling(
     ``tiling`` with its edge and overlap, the stated ones or the ones ``samples``' objects
     derive (``derivations.derive_tile_geometry``, whose refusals propagate).
     """
-    from tcip_mcp.pipelines.data.datasets import build_dataset
-    from tcip_mcp.pipelines.derivations import derive_tile_geometry
-    from tcip_mcp.pipelines.schemas import run_tiling
+    from traitform_mcp.pipelines.data.datasets import build_dataset
+    from traitform_mcp.pipelines.derivations import derive_tile_geometry
+    from traitform_mcp.pipelines.schemas import run_tiling
 
     tiler = run_tiling(task, tiling)
     if tiler is None:
@@ -641,7 +641,7 @@ def predictor_dataset(
     and the tiling block :func:`resolved_tiling` resolves ``tiling`` to over them, an absent
     block untiled. The sizing and the resolution refuse as they do.
     """
-    from tcip_mcp.pipelines.data.datasets import build_dataset, resolve_sizes
+    from traitform_mcp.pipelines.data.datasets import build_dataset, resolve_sizes
 
     sizes = resolve_sizes(task, {"num_channels": predictor.in_chans}, samples)
     return build_dataset(
@@ -661,7 +661,7 @@ def _with_lattice(
     ``data`` comes back unchanged, its tiling ``None``, for a run whose loaders a bespoke builder
     makes, the platform stating nothing of a dataset it does not build.
     """
-    from tcip_mcp.pipelines.data.datasets import stated_sizes
+    from traitform_mcp.pipelines.data.datasets import stated_sizes
 
     if data.dataset_source is not None:
         return data
@@ -687,9 +687,9 @@ def redrawn_selection(
     val share the selection already delivered, stratified as the selection records its own draw
     was), the reference sides untouched. The draw's refusals raise, naming ``selection_dir``.
     Each redrawn sample keeps the read it carries
-    (:func:`~tcip_mcp.pipelines.data.label_queries.acquired`).
+    (:func:`~traitform_mcp.pipelines.data.label_queries.acquired`).
     """
-    from tcip_mcp.pipelines.data.label_queries import acquired
+    from traitform_mcp.pipelines.data.label_queries import acquired
 
     pool = {s.location: s for s in acquired(selection.trainable())}
     val_share = len(selection.on("val")) / len(pool) if pool else 0.0
@@ -707,7 +707,7 @@ def redrawn_selection(
             f"{exc} Drop data.split.seed to bind the selection's recorded partition "
             "instead."
         ) from exc
-    from tcip_mcp.pipelines.data.selection import refuse_crossing_sides
+    from traitform_mcp.pipelines.data.selection import refuse_crossing_sides
 
     redrawn = tuple(drawn.get(s.location, s) for s in selection.samples)
     refuse_crossing_sides(redrawn)
@@ -752,10 +752,10 @@ def run_sizes(
     """Return ``data`` with what a run resolved over ``samples`` recorded on it.
 
     That is the class space ``scope`` it was admitted under, and its sizes
-    (:func:`~tcip_mcp.pipelines.data.datasets.resolve_sizes` over the ones ``data`` states), each
+    (:func:`~traitform_mcp.pipelines.data.datasets.resolve_sizes` over the ones ``data`` states), each
     by its own name.
     """
-    from tcip_mcp.pipelines.data.datasets import (
+    from traitform_mcp.pipelines.data.datasets import (
         SIZE_NAMES,
         resolve_sizes,
         stated_sizes,
@@ -845,7 +845,7 @@ def _drawn_split(
             group_by=membership.group_by,
         )
     if len(samples) < 2:
-        from tcip_mcp.pipelines.schemas import run_tiling
+        from traitform_mcp.pipelines.schemas import run_tiling
 
         if run_tiling(task, data.tiling) is None or "val" not in shares:
             raise ValueError(
@@ -872,7 +872,7 @@ def _drawn_split(
             spatial=manifest,
         )
 
-    from tcip_mcp.pipelines.data.selection import REFERENCE_SIDES
+    from traitform_mcp.pipelines.data.selection import REFERENCE_SIDES
 
     reserved = sorted(
         f"{side}_ratio" for side in set(REFERENCE_SIDES) & set(shares)
@@ -949,7 +949,7 @@ def auto_train_val(
             "config names, so there is nothing here to admit."
         )
 
-    from tcip_mcp.pipelines.schemas import BoundSplit
+    from traitform_mcp.pipelines.schemas import BoundSplit
 
     split = data.split
 
@@ -957,8 +957,8 @@ def auto_train_val(
     # while binding to it, raises rather than degrading.
     if isinstance(split, BoundSplit):
         selection_dir = split.selection_dir
-        from tcip_mcp.pipelines.data.label_queries import readmitted_samples
-        from tcip_mcp.pipelines.data.selection import (
+        from traitform_mcp.pipelines.data.label_queries import readmitted_samples
+        from traitform_mcp.pipelines.data.selection import (
             REFERENCE_SIDES,
             read_selection,
             selection_digest,
@@ -1061,7 +1061,7 @@ class ResolvedRun(NamedTuple):
     @property
     def record(self) -> ResolvedInput:
         """This resolution's record: its ``data``, ``geometry``, ``partition`` and revision."""
-        from tcip_mcp.experiments import ResolvedInput
+        from traitform_mcp.experiments import ResolvedInput
 
         return ResolvedInput(
             data=self.data,
@@ -1083,12 +1083,12 @@ def resolve_run(
 
     ``layout`` lays out the run's declared files (``model_build.SourceLayout``). The resolution
     covers its data block through :func:`auto_train_val`, the geometry its train dataset serves
-    (:func:`~tcip_mcp.pipelines.training.generic_trainer.effective_data_geometry`), and its
-    trait revision (:func:`~tcip_mcp.pipelines.training.generic_trainer.resolve_trait_revision`),
+    (:func:`~traitform_mcp.pipelines.training.generic_trainer.effective_data_geometry`), and its
+    trait revision (:func:`~traitform_mcp.pipelines.training.generic_trainer.resolve_trait_revision`),
     or ``trait_revision`` as given. ``tallies_out`` is
     :func:`auto_train_val`'s. Every refusal of the resolution raises.
     """
-    from tcip_mcp.pipelines.training.generic_trainer import (
+    from traitform_mcp.pipelines.training.generic_trainer import (
         effective_data_geometry,
         resolve_trait_revision,
         run_transforms,
@@ -1130,9 +1130,9 @@ def run_loader(
     sample's tiles kept to ``side``'s recorded region; a sample list that is not that one sample,
     by member, refuses (``ValueError``) naming it. Either builder runs only once ``transforms`` is
     admitted over the samples at the block's band count
-    (:func:`~tcip_mcp.pipelines.data.datasets.refuse_unchained`).
+    (:func:`~traitform_mcp.pipelines.data.datasets.refuse_unchained`).
     """
-    from tcip_mcp.pipelines.data.datasets import (
+    from traitform_mcp.pipelines.data.datasets import (
         build_from_dataset_source,
         refuse_unchained,
         stated_sizes,
@@ -1194,9 +1194,9 @@ def recorded_datasets(
     for a within-image split ``spatial`` (:attr:`Partition.spatial`) its one sample's train and
     val sides.
     ``val_ds`` is ``None`` for a run whose partition holds no val side. The samples' ground truth
-    is read once for both loaders (:func:`~tcip_mcp.pipelines.data.label_queries.acquired`).
+    is read once for both loaders (:func:`~traitform_mcp.pipelines.data.label_queries.acquired`).
     """
-    from tcip_mcp.pipelines.data.label_queries import acquired
+    from traitform_mcp.pipelines.data.label_queries import acquired
 
     samples = acquired(samples)
     build = run_loader(task, data, layout, spatial)

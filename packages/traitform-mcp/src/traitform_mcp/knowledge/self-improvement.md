@@ -5,7 +5,7 @@ description: "How the agent turns friction and findings into a durable record th
 
 # Self-improvement: learning that stays with the project
 
-Learning lands with the project it came from, in that project's `.tcip/` store. Where something
+Learning lands with the project it came from, in that project's `.traitform/` store. Where something
 is genuinely general, the owner is the transport: they read these records and decide what becomes
 a platform change.
 
@@ -75,7 +75,7 @@ for.
 
 ## Distill: closing the loop toward a platform change
 
-`tcip distill-learnings` gathers one project's (or, with `--workspace`, every project's)
+`traitform distill-learnings` gathers one project's (or, with `--workspace`, every project's)
 reports and retrospectives into a worksheet of recurring themes; it only reads, nothing is
 written, applied, or promoted. After reviewing a worksheet, call `record_distillation_pass()`:
 the one audited write in this loop, kept out of the script. It acts on the project this server was

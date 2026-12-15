@@ -1,7 +1,7 @@
 """The project-scoped ``delivery_events`` record ``deliver_csv`` writes for a delivery.
 
 The record carries the gate's own finding for each delivered bucket and the producer; a record
-:class:`~tcip_mcp.pipelines.delivery_events_schema.DeliveryEventRecord` refuses is not written,
+:class:`~traitform_mcp.pipelines.delivery_events_schema.DeliveryEventRecord` refuses is not written,
 and a look on screen records none.
 """
 
@@ -12,11 +12,11 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import tcip_store as ts
-from tcip_mcp import delivery
-from tcip_mcp.dataset_layout import image_dir
-from tcip_mcp.delivery import read_delivery_events
-from tcip_mcp.traits import PER_IMAGE_COUNT, STATE_CROSSING_DATES, read_trait
+import traitform_store as ts
+from traitform_mcp import delivery
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.delivery import read_delivery_events
+from traitform_mcp.traits import PER_IMAGE_COUNT, STATE_CROSSING_DATES, read_trait
 from tests._audit_fixtures import audit_rows
 from tests._chain_fixtures import deliver_milestones
 from tests._mapping_fixtures import POSITION_ERROR_M
@@ -28,10 +28,10 @@ if TYPE_CHECKING:
     from fastapi.testclient import TestClient
     from pydantic import JsonValue
 
-    from tcip_mcp.buckets import Bucket
-    from tcip_mcp.delivery import Delivered
-    from tcip_mcp.traits import TraitRevision
-    from tcip_store import Key, Version
+    from traitform_mcp.buckets import Bucket
+    from traitform_mcp.delivery import Delivered
+    from traitform_mcp.traits import TraitRevision
+    from traitform_store import Key, Version
 
 
 def _bucket(project: Path) -> Bucket:
@@ -115,7 +115,7 @@ def _written(project: Path) -> Delivered:
 
 def _counted(project: Path) -> Delivered:
     """Deliver per-image counts of :func:`_bucket`, under a breeder's acknowledgment."""
-    from tcip_mcp.pipelines.postprocessing.export import (
+    from traitform_mcp.pipelines.postprocessing.export import (
         deliver_per_image_counts_csv,
     )
     from tests._chain_fixtures import acknowledged
@@ -140,7 +140,7 @@ def _counted(project: Path) -> Delivered:
 
 def _aggregated(project: Path) -> Delivered:
     """Deliver one plant's per-image counts as a per-plant aggregate, under an acknowledgment."""
-    from tcip_mcp.traits import PER_PLANT_COUNT_AGGREGATE
+    from traitform_mcp.traits import PER_PLANT_COUNT_AGGREGATE
     from tests import _trait_fixtures as fx
     from tests._chain_fixtures import deliver_acknowledged
 
@@ -164,8 +164,8 @@ def _measured(project: Path) -> Delivered:
     The scene is ``test_plant_mapping_binding``'s: a registered dataset, its published buckets
     and a mapping built over them, measured for the second trait.
     """
-    from tcip_mcp.pipelines.postprocessing import phenology
-    from tcip_mcp.tools.phenology_tools import build_plant_mapping
+    from traitform_mcp.pipelines.postprocessing import phenology
+    from traitform_mcp.tools.phenology_tools import build_plant_mapping
     from tests import test_plant_mapping_binding as binding
     from tests._chain_fixtures import acknowledged
     from tests._mapping_fixtures import register_plant_registry_for
@@ -210,8 +210,8 @@ def _counted_per_plant(project: Path) -> Delivered:
 
     The scene is ``test_orthomosaic_tools``'s plant grid over one detection.
     """
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import load_registry
-    from tcip_mcp.tools.orthomosaic_tools import orthomosaic_plant_counts
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import load_registry
+    from traitform_mcp.tools.orthomosaic_tools import orthomosaic_plant_counts
     from tests import _trait_fixtures as fx, test_orthomosaic_tools as ortho
     from tests._chain_fixtures import acknowledged
 
@@ -276,7 +276,7 @@ def test_a_delivery_answers_the_fields_of_the_event_it_wrote(
 
 def _acknowledged_for(project: Path, refused: Callable[[], object]) -> str:
     """Return the id of a breeder's acknowledgment of the delivery ``refused()`` refuses."""
-    from tcip_mcp.delivery import DeliveryRefusedError, record_acknowledgment
+    from traitform_mcp.delivery import DeliveryRefusedError, record_acknowledgment
     from tests._chain_fixtures import digest_of
 
     with pytest.raises(DeliveryRefusedError) as refusal:
@@ -291,7 +291,7 @@ def _acknowledged_for(project: Path, refused: Callable[[], object]) -> str:
 
 def _per_image_counts_call(project: Path) -> tuple[str, dict]:
     """Return ``deliver_per_image_counts``'s call over :func:`_bucket`, acknowledged."""
-    from tcip_mcp.pipelines.postprocessing.export import (
+    from traitform_mcp.pipelines.postprocessing.export import (
         deliver_per_image_counts_csv,
     )
     from tests._web_fixtures import named_project
@@ -355,11 +355,11 @@ def _acknowledged_per_plant_csv(
     project: Path, arguments: dict
 ) -> tuple[str, dict]:
     """Return ``deliver_per_plant_csv``'s call over ``arguments``, acknowledged for exactly them."""
-    from tcip_mcp.buckets import by_recorded_date, read_bucket
-    from tcip_mcp.pipelines.postprocessing.aggregation import (
+    from traitform_mcp.buckets import by_recorded_date, read_bucket
+    from traitform_mcp.pipelines.postprocessing.aggregation import (
         deliver_per_plant_aggregate,
     )
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         plant_mapping_disclosure,
     )
     from tests.test_deliver_per_plant_csv import door_results
@@ -400,8 +400,8 @@ def _orthomosaic_call(project: Path) -> tuple[str, dict]:
 
     The scene is ``test_orthomosaic_tools``'s plant grid over one detection.
     """
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import load_registry
-    from tcip_mcp.tools.orthomosaic_tools import orthomosaic_plant_counts
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import load_registry
+    from traitform_mcp.tools.orthomosaic_tools import orthomosaic_plant_counts
     from tests import _trait_fixtures as fx, test_orthomosaic_tools as ortho
     from tests._web_fixtures import named_project
 
@@ -447,8 +447,8 @@ def _milestones_call(project: Path) -> tuple[str, dict]:
 
     The scene is ``test_plant_mapping_binding``'s, measured for the second trait.
     """
-    from tcip_mcp.pipelines.postprocessing import phenology
-    from tcip_mcp.tools.phenology_tools import build_plant_mapping
+    from traitform_mcp.pipelines.postprocessing import phenology
+    from traitform_mcp.tools.phenology_tools import build_plant_mapping
     from tests import test_plant_mapping_binding as binding
     from tests._mapping_fixtures import register_plant_registry_for
 
@@ -514,7 +514,7 @@ def test_a_delivery_tool_answers_the_fields_of_the_event_it_wrote(
     recorded acknowledgment; every field ``Delivered`` declares equals the event's field of the
     same name that the reader serves for that id, neither side normalized.
     """
-    from tcip_mcp.server import binding_for
+    from traitform_mcp.server import binding_for
     from tests._server_calls import called_through_the_server
 
     pytest.importorskip("torch")
@@ -550,7 +550,7 @@ def test_a_mapped_delivery_through_either_door_discloses_no_plant_csv_list(
     mapping whose every registered CSV and capture is intact; the served event's disclosure lists
     no unverified capture and holds no list of plant CSVs.
     """
-    from tcip_mcp.server import binding_for
+    from traitform_mcp.server import binding_for
     from tests._server_calls import called_through_the_server
 
     pytest.importorskip("torch")
@@ -574,7 +574,7 @@ def test_a_per_image_counts_answer_leaves_its_bucket_to_the_event(
     The door is called through the server; its answer carries the event's id and the counts, and
     the served event's first bucket is the one the call named.
     """
-    from tcip_mcp.server import binding_for
+    from traitform_mcp.server import binding_for
     from tests._server_calls import called_through_the_server
 
     pytest.importorskip("torch")
@@ -606,8 +606,8 @@ def test_a_general_door_delivery_states_the_mappings_attribution_once(
     names no attribution; every row's ``plant_attribution`` equals the event's disclosure field
     and the mapper's own constant.
     """
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import MappingBuild
-    from tcip_mcp.server import binding_for
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import MappingBuild
+    from traitform_mcp.server import binding_for
     from tests import csv_rows
     from tests._server_calls import called_through_the_server
 
@@ -787,7 +787,7 @@ def _delivered_disclosure(project: Path, deliver: Callable[[], dict]) -> dict:
     The delivery records under ``project``, its delivered ``stem_count`` confirmed there first as
     an orthomosaic count.
     """
-    from tcip_mcp.delivery import read_delivery_events
+    from traitform_mcp.delivery import read_delivery_events
     from tests import _trait_fixtures as fx
 
     fx.seed_delivery_traits(project)
@@ -808,12 +808,12 @@ def test_plant_mapping_union_resolves_each_shape_and_refuses_a_hybrid(
     """
     from pydantic import TypeAdapter, ValidationError
 
-    from tcip_mcp.buckets import read_bucket
-    from tcip_mcp.pipelines.delivery_events_schema import PlantMapping
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.pipelines.delivery_events_schema import PlantMapping
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         plant_mapping_disclosure,
     )
-    from tcip_mcp.tools.phenology_tools import build_plant_mapping
+    from traitform_mcp.tools.phenology_tools import build_plant_mapping
     from tests import (
         test_orthomosaic_tools as ortho,
         test_plant_mapping_binding as binding,

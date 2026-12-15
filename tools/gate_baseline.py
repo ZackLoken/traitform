@@ -198,11 +198,11 @@ def build_plan(workflow: pathlib.Path = CI_WORKFLOW) -> list[Stage]:
     return stages
 
 
-DEV_EXTRA_PROJECT = REPO_ROOT / "packages" / "tcip-mcp" / "pyproject.toml"
+DEV_EXTRA_PROJECT = REPO_ROOT / "packages" / "traitform-mcp" / "pyproject.toml"
 
 
 def mypy_pin() -> str | None:
-    """Return the mypy version pinned in tcip-mcp's ``dev`` extra, which CI installs."""
+    """Return the mypy version pinned in traitform-mcp's ``dev`` extra, which CI installs."""
     import tomllib
 
     from packaging.requirements import Requirement

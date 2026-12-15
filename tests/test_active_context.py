@@ -13,14 +13,14 @@ from typing import TYPE_CHECKING
 import pytest
 
 if TYPE_CHECKING:
-    from tcip_web.state import OpenProject
+    from traitform_web.state import OpenProject
 
 
 def _persist_a_selection(project: OpenProject) -> None:
     """Open ``project``, select a date's second image and persist, by the backend's own producer."""
-    from tcip_mcp.dataset_layout import image_dir
-    from tcip_mcp.web_client import DatasetChoice, selection_for
-    from tcip_web.state import StateStore
+    from traitform_mcp.dataset_layout import image_dir
+    from traitform_mcp.web_client import DatasetChoice, selection_for
+    from traitform_web.state import StateStore
 
     images = image_dir(project.root, "2026-02-11")
     images.mkdir(parents=True)
@@ -49,8 +49,8 @@ def _persist_a_selection(project: OpenProject) -> None:
 def test_view_gui_state_reads_what_the_backend_persisted_and_reopens(
     made: OpenProject,
 ) -> None:
-    from tcip_mcp.tools.project_tools import view_gui_state
-    from tcip_web.state import StateStore
+    from traitform_mcp.tools.project_tools import view_gui_state
+    from traitform_web.state import StateStore
 
     _persist_a_selection(made)
     ctx = view_gui_state(made.root)
@@ -75,7 +75,7 @@ def test_view_gui_state_reads_what_the_backend_persisted_and_reopens(
 
 
 def test_view_gui_state_with_no_snapshot_carries_a_note(project: Path) -> None:
-    from tcip_mcp.tools.project_tools import view_gui_state
+    from traitform_mcp.tools.project_tools import view_gui_state
 
     assert set(view_gui_state(project)) == {"note"}
 
@@ -83,20 +83,20 @@ def test_view_gui_state_with_no_snapshot_carries_a_note(project: Path) -> None:
 def test_view_gui_state_refuses_a_snapshot_that_does_not_decode(
     project: Path,
 ) -> None:
-    import tcip_store
-    from tcip_mcp.tools.project_tools import view_gui_state
-    from tcip_mcp.web_client import gui_snapshot_key
+    import traitform_store
+    from traitform_mcp.tools.project_tools import view_gui_state
+    from traitform_mcp.web_client import gui_snapshot_key
 
-    tcip_store.replace(gui_snapshot_key(project), {"active_tab": "annotate"})
+    traitform_store.replace(gui_snapshot_key(project), {"active_tab": "annotate"})
 
-    with pytest.raises(tcip_store.ReadRefusedError):
+    with pytest.raises(traitform_store.ReadRefusedError):
         view_gui_state(project)
 
 
 def test_inspect_project_reports_the_project_it_is_given(
     project: Path,
 ) -> None:
-    from tcip_mcp.tools.project_tools import inspect_project
+    from traitform_mcp.tools.project_tools import inspect_project
 
     st = inspect_project(project)
     assert st["project_path"] == str(project)

@@ -21,11 +21,11 @@ from typing import TYPE_CHECKING
 import pytest
 from pydantic import ValidationError
 
-from tcip_annotation import json_io
-from tcip_annotation.state import Annotation, BBox
-from tcip_mcp import subject_registry as cr
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, capture_date
-from tcip_mcp.pipelines.postprocessing import phenology
+from traitform_annotation import json_io
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp import subject_registry as cr
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, capture_date
+from traitform_mcp.pipelines.postprocessing import phenology
 from tests._producer_fixtures import (
     mapping_of,
     reads_of,
@@ -35,9 +35,9 @@ from tests._producer_fixtures import (
 from tests._trait_fixtures import BUD_OPENING, entry
 
 if TYPE_CHECKING:
-    from tcip_mcp.buckets import Bucket
-    from tcip_mcp.traits import TraitEntry
-    from tcip_store import Key
+    from traitform_mcp.buckets import Bucket
+    from traitform_mcp.traits import TraitEntry
+    from traitform_store import Key
 
 OPENING = cr.Attribute("opening", "categorical", ("closed", "open"))
 """The attribute :data:`BUD_OPENING`'s positive state names."""
@@ -51,7 +51,7 @@ def _document(project: Path, annotations: list[Annotation]) -> Key:
     The publication is :func:`~tests._producer_fixtures.published_document`'s; returns the
     document's key.
     """
-    from tcip_mcp.dataset_layout import image_dir
+    from traitform_mcp.dataset_layout import image_dir
     from tests._producer_fixtures import published_document
 
     key = published_document(
@@ -80,7 +80,7 @@ def _bucket(
     no stem named it holds one image named ``unmapped``.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.dataset_layout import image_dir
+    from traitform_mcp.dataset_layout import image_dir
     from tests._chain_fixtures import predicted, published
 
     attributes = (OPENING,) if attributed else ()
@@ -129,7 +129,7 @@ def test_crossing_date_does_not_crash_on_malformed_date() -> None:
 
 
 def test_real_points_drops_undated_and_keeps_the_listing_order() -> None:
-    from tcip_mcp.dataset_layout import capture_order
+    from traitform_mcp.dataset_layout import capture_order
 
     captures = capture_order(["2024-05-15", UNDATED_BUCKET, "2024-05-01"])
     pts = phenology._real_points([(c, 0.5) for c in captures])

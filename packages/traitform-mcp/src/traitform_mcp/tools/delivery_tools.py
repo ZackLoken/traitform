@@ -6,12 +6,12 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
 
-from tcip_annotation.text import Text
-from tcip_mcp.pipelines.postprocessing.aggregation import (
+from traitform_annotation.text import Text
+from traitform_mcp.pipelines.postprocessing.aggregation import (
     deliver_per_plant_aggregate,
 )
-from tcip_mcp.server import tool
-from tcip_mcp.traits import PlantAggregateKind
+from traitform_mcp.server import tool
+from traitform_mcp.traits import PlantAggregateKind
 
 
 class ImageObservation(BaseModel):
@@ -54,7 +54,7 @@ def deliver_per_plant_csv(
     aggregation, every check a delivered number has to pass (the meaning, the population, the
     units, the gate over the buckets and, for a dimensional value, the physical-scale
     assessment) and the delivered schema are
-    :func:`~tcip_mcp.pipelines.postprocessing.aggregation.deliver_per_plant_aggregate`'s. An
+    :func:`~traitform_mcp.pipelines.postprocessing.aggregation.deliver_per_plant_aggregate`'s. An
     unvalidated delivery ships only under ``acknowledgment_id``, a breeder's recorded
     acknowledgment of exactly this result, which this door executes and never records.
 
@@ -87,11 +87,11 @@ def deliver_per_plant_csv(
         acknowledgment_id: A breeder's recorded acknowledgment of this unvalidated result.
 
     """
-    from tcip_mcp.buckets import by_recorded_date, read_bucket
-    from tcip_mcp.pipelines.postprocessing import plant_mapping as mapping
-    from tcip_mcp.pipelines.postprocessing.phenology import population
-    from tcip_mcp.registry_paths import located
-    from tcip_mcp.traits import TraitUnknownError
+    from traitform_mcp.buckets import by_recorded_date, read_bucket
+    from traitform_mcp.pipelines.postprocessing import plant_mapping as mapping
+    from traitform_mcp.pipelines.postprocessing.phenology import population
+    from traitform_mcp.registry_paths import located
+    from traitform_mcp.traits import TraitUnknownError
 
     try:
         root = located(dataset_root, project)

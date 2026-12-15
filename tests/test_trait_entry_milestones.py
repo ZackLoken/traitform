@@ -14,8 +14,8 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-import tcip_store
-from tcip_mcp import traits
+import traitform_store
+from traitform_mcp import traits
 from tests import _trait_fixtures as fx
 from tests._server_calls import called_through_the_server
 
@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from tcip_mcp.workspace import BoundProject
+    from traitform_mcp.workspace import BoundProject
 
 ARGUMENT_REFUSAL = "validation error for propose_traitArguments\nentry"
 """How the server's argument validation opens a refusal of the ``entry`` parameter."""
@@ -313,9 +313,9 @@ def test_a_stored_entry_the_type_refuses_is_refused_on_read_naming_the_record(
     entry = stored["revisions"][0]["entry"]
     entry["majority_fraction"] = 0.3
     entry["majority_label"] = "majority"
-    tcip_store.replace(traits.trait_key(project, "leaf"), stored)
+    traitform_store.replace(traits.trait_key(project, "leaf"), stored)
 
-    with pytest.raises(tcip_store.ReadRefusedError) as refused:
+    with pytest.raises(traitform_store.ReadRefusedError) as refused:
         traits.read_trait("leaf", project)
 
     assert "the record of trait 'leaf'" in str(refused.value)

@@ -1,15 +1,15 @@
-# packages/tcip-mcp
+# packages/traitform-mcp
 
 ## Tools
 
-- Every MCP tool is declared by `server.tool` in its area's module under `src/tcip_mcp/tools/`, a
+- Every MCP tool is declared by `server.tool` in its area's module under `src/traitform_mcp/tools/`, a
   function another module defines included (`tool()(fn)`).
 - The server supplies `project`, `bound` and `actor` at each call (`server._CONTEXT`). A tool that
   acts on the server's project takes it through `project` or `bound`, and a tool that records who
   acted takes `actor`.
 - A call naming any argument outside the tool's listed schema, one of those three included, is
   refused before the tool runs (`tests/test_a_call_with_an_unlisted_argument_is_refused.py`).
-- Importing `tcip_mcp.server` and building its server load no torch or torchvision
+- Importing `traitform_mcp.server` and building its server load no torch or torchvision
   (`tests/test_tool_manifest.py`), and the import loads no transformers
   (`tests/test_proposal_engines.py`), so every tool registers whether or not torch is installed.
 
@@ -29,7 +29,7 @@
   committed change goes through `record_event_or_raise`, or through `append_or_raise` for a line
   built before the change.
 - The audit log records changes of state and nothing else: a read-only tool and a render under
-  `.tcip/artifacts/viz/` leave no line (`tests/test_audit_records_mutations_only.py`).
+  `.traitform/artifacts/viz/` leave no line (`tests/test_audit_records_mutations_only.py`).
 
 ## Label records
 

@@ -21,23 +21,23 @@ from pydantic import (
     model_validator,
 )
 
-import tcip_store as ts
-from tcip_annotation.text import Text
-from tcip_mcp.audit import append_or_raise, audit_line
-from tcip_mcp.pipelines.postprocessing.phenology import (
+import traitform_store as ts
+from traitform_annotation.text import Text
+from traitform_mcp.audit import append_or_raise, audit_line
+from traitform_mcp.pipelines.postprocessing.phenology import (
     is_milestone_key,
     is_whole_percent,
     milestone_key,
 )
-from tcip_mcp.pipelines.schemas import TraitRevisionRef
-from tcip_store import Key
+from traitform_mcp.pipelines.schemas import TraitRevisionRef
+from traitform_store import Key
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from pydantic import JsonValue
 
-    from tcip_mcp.subject_registry import SubjectRegistry
+    from traitform_mcp.subject_registry import SubjectRegistry
 
 CountObjective = Literal["", "count_unbiased", "detection_f1", "presence"]
 """What a delivered count must be reliable for, each the name of one conf picker
@@ -185,7 +185,7 @@ def _crops_traits() -> list[dict]:
     """Read crops.yml's trait records whole; a file that is missing or will not parse raises."""
     import yaml
 
-    from tcip_mcp.knowledge import CROPS, read_document
+    from traitform_mcp.knowledge import CROPS, read_document
 
     return yaml.safe_load(read_document(CROPS.name))["traits"]
 
@@ -392,7 +392,7 @@ class TraitEntry(BaseModel):
         """Refuse (``ValueError``) milestone values that disagree, naming them, in this order.
 
         A fraction or majority that is not a whole percent; two fractions giving one
-        :func:`~tcip_mcp.pipelines.postprocessing.phenology.milestone_key`; a majority that is
+        :func:`~traitform_mcp.pipelines.postprocessing.phenology.milestone_key`; a majority that is
         not one of the stated fractions; a majority label empty while a majority is stated, or
         stated while none is; a label or prefix that is not a token free of whitespace; a label
         shaped like a milestone key. The empty label beside a stated majority is the one
@@ -717,14 +717,14 @@ TRAITS_STORE = "traits"
 
 def trait_key(project: str | Path, trait: str) -> Key:
     """Return the key of one trait's record in a project's state."""
-    from tcip_mcp.project_paths import project_state_dir
+    from traitform_mcp.project_paths import project_state_dir
 
     return Key(TRAITS_STORE, str(project_state_dir(project)), (trait,))
 
 
 def trait_names(project: str | Path) -> list[str]:
     """Return every trait with a record in the project, sorted."""
-    from tcip_mcp.project_paths import project_state_dir
+    from traitform_mcp.project_paths import project_state_dir
 
     return sorted(
         k.parts[0]
@@ -735,7 +735,7 @@ def trait_names(project: str | Path) -> list[str]:
 def _stored(
     read: Callable[..., JsonValue], trait: str, project: str | Path
 ) -> TraitRecord | None:
-    """Return ``trait``'s record read by ``read`` (``tcip_store.read_record``), or ``None``."""
+    """Return ``trait``'s record read by ``read`` (``traitform_store.read_record``), or ``None``."""
     return ts.read_record(
         read,
         trait_key(project, trait),
@@ -775,16 +775,16 @@ def resolve_statement_registry(
 ) -> SubjectRegistry:
     """Return the registry a ``state_crossing_dates`` positive state is checked against.
 
-    ``dataset_root`` given: that dataset's own registry (:func:`~tcip_mcp.registry_paths.located`
+    ``dataset_root`` given: that dataset's own registry (:func:`~traitform_mcp.registry_paths.located`
     against ``project``), refusing (``ValueError``) when it carries none. Empty: the project
     root's own registry, served when ``project`` is unambiguously the one dataset the project
     uses (its own ``subjects.json`` exists, and the project's dataset registry names at most one
     dataset). Otherwise refuses (``ValueError``), naming the registered datasets and the
     ``dataset_root`` parameter.
     """
-    from tcip_mcp.registry_paths import located
-    from tcip_mcp.subject_registry import read_registry
-    from tcip_mcp.tools.project_tools import dataset_entry_path, read_datasets
+    from traitform_mcp.registry_paths import located
+    from traitform_mcp.subject_registry import read_registry
+    from traitform_mcp.tools.project_tools import dataset_entry_path, read_datasets
 
     if dataset_root:
         try:
@@ -833,7 +833,7 @@ def propose_trait(
     list. A rationale that says nothing refuses. Returns the revision as written; an audit line
     that cannot be written raises ``AuditEntryNotWrittenError`` with the revision already appended.
     """
-    from tcip_mcp.subject_registry import positive_state_problem
+    from traitform_mcp.subject_registry import positive_state_problem
 
     check_proposed_entry(entry)
     crossing = entry.operationalizations.get(STATE_CROSSING_DATES)
@@ -896,7 +896,7 @@ def confirm_revision(
     """Record the breeder's confirmation of a trait revision, or its withdrawal, by ``actor``.
 
     ``confirmed`` confirms revision ``number`` of ``trait``; not ``confirmed`` withdraws a
-    confirmation they gave. ``actor`` is in :func:`~tcip_mcp.identity.actor`'s spelling. Neither
+    confirmation they gave. ``actor`` is in :func:`~traitform_mcp.identity.actor`'s spelling. Neither
     edits the entry.
 
     ``entry_sha256`` is the hash of the entry being confirmed; one that is not the revision's

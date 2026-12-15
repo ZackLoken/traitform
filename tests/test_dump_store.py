@@ -1,4 +1,4 @@
-"""``tcip dump-store``: every record and log of a project's store databases written out as files.
+"""``traitform dump-store``: every record and log of a project's store databases written out as files.
 
 Each file decodes to the value the database holds.
 """
@@ -10,14 +10,14 @@ from urllib.parse import unquote
 
 import pytest
 
-import tcip_store as ts
-from tcip_mcp.cli.dump_store import dump_store
-from tcip_mcp.tools.meta_tools import (
+import traitform_store as ts
+from traitform_mcp.cli.dump_store import dump_store
+from traitform_mcp.tools.meta_tools import (
     MemoryKind,
     report_friction,
     write_retrospective,
 )
-from tests._cli_fixtures import run_tcip
+from tests._cli_fixtures import run_traitform
 from tests._web_fixtures import new_project
 
 
@@ -169,7 +169,7 @@ def test_the_dump_refuses_a_log_holding_an_entry_that_will_not_decode_at_its_key
 
     The refusal's message names the damaged entry's position in the log.
     """
-    from tcip_mcp.audit import audit_log_key
+    from traitform_mcp.audit import audit_log_key
     from tests._record_damage_fixtures import damage_last_log_entry
 
     project = _project_with_records(tmp_path)
@@ -190,7 +190,7 @@ def test_the_command_writes_the_dump_and_answers_how_many_files(
     out = tmp_path.parent / "dump"
     ts.release_root(project)
 
-    done = run_tcip("dump-store", [str(project), str(out)])
+    done = run_traitform("dump-store", [str(project), str(out)])
 
     assert done.returncode == 0, done.stderr
     assert "file(s) written" in done.stdout

@@ -57,7 +57,7 @@ const [{ trait: TRAIT }] = TRAIT_LISTINGS.results.traits;
 
 /** The Phenology panel, which holds the CSV export's buttons. */
 const phenologyPanel = () =>
-  screen.getByRole("heading", { name: "Phenology" }).closest(".tcip-panel") as HTMLElement;
+  screen.getByRole("heading", { name: "Phenology" }).closest(".traitform-panel") as HTMLElement;
 
 beforeEach(() => {
   useStore.setState(initialStoreState, true);
@@ -736,7 +736,7 @@ describe("ResultsTab count export", () => {
     await waitFor(() => expect(resultsApi.traits).toHaveBeenCalled());
     await waitFor(() => expect(api.dataset.tree).toHaveBeenCalled());
     const heading = await screen.findByRole("heading", { name: "Export" });
-    const panel = heading.closest(".tcip-panel");
+    const panel = heading.closest(".traitform-panel");
     expect(panel).toBeInstanceOf(HTMLElement);
     // The Trait and Prediction bucket selects only fill in once their own async loads resolve.
     await within(panel as HTMLElement).findByText(TRAIT);

@@ -19,16 +19,16 @@ from typing import TYPE_CHECKING
 import pytest
 
 if TYPE_CHECKING:
-    from tcip_annotation.state import Annotation
+    from traitform_annotation.state import Annotation
 
 pytest.importorskip("torch")
 
 pytest.importorskip("torchvision")
 import torch  # noqa: E402
 
-from tcip_annotation.json_io import UNASSESSED  # noqa: E402
-from tcip_mcp import subject_registry as cr  # noqa: E402
-from tcip_mcp.pipelines.execution import Stated  # noqa: E402
+from traitform_annotation.json_io import UNASSESSED  # noqa: E402
+from traitform_mcp import subject_registry as cr  # noqa: E402
+from traitform_mcp.pipelines.execution import Stated  # noqa: E402
 from tests._chain_fixtures import (  # noqa: E402
     ATTRIBUTE,
     BUILT_DETECTOR,
@@ -61,8 +61,8 @@ def _documents(root: Path, bucket: str) -> dict[str, list[Annotation]]:
 
     Each document's annotations are as written.
     """
-    from tcip_annotation.json_io import read_predictions
-    from tcip_mcp.buckets import read_bucket
+    from traitform_annotation.json_io import read_predictions
+    from traitform_mcp.buckets import read_bucket
 
     return {
         stem: read_predictions(key).annotations
@@ -96,12 +96,12 @@ def test_two_attributes_train_two_heads_publish_both_values_and_deliver(
     carries a value of each, the crossing trait on the ordinal attribute is
     assessed over the selection and its milestones deliver.
     """
-    from tcip_mcp.pipelines.data.selection import read_selection
-    from tcip_mcp.pipelines.postprocessing.phenology import (
+    from traitform_mcp.pipelines.data.selection import read_selection
+    from traitform_mcp.pipelines.postprocessing.phenology import (
         deliver_phenology,
         measure_phenology,
     )
-    from tcip_mcp.tools.calibration_tools import assess_checkpoint
+    from traitform_mcp.tools.calibration_tools import assess_checkpoint
     from tests._chain_fixtures import acknowledged
 
     series = attributed_series(
@@ -180,10 +180,10 @@ def test_a_selection_and_the_bucket_a_run_over_it_publishes_carry_one_scope_reco
     Each bucket the run's checkpoint publishes states the drawn selection's scope, in its read
     record and in its stored one.
     """
-    import tcip_store
-    from tcip_mcp.buckets import read_bucket
-    from tcip_mcp.dataset_layout import bucket_key
-    from tcip_mcp.pipelines.data.selection import read_selection
+    import traitform_store
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.dataset_layout import bucket_key
+    from traitform_mcp.pipelines.data.selection import read_selection
 
     series = attributed_series(
         tmp_path,
@@ -196,7 +196,7 @@ def test_a_selection_and_the_bucket_a_run_over_it_publishes_carry_one_scope_reco
     for bucket in series.buckets.values():
         published = read_bucket(series.root, bucket).scope
         assert published == drawn
-        stored = tcip_store.read(bucket_key(series.root, bucket))
+        stored = traitform_store.read(bucket_key(series.root, bucket))
         assert isinstance(stored, dict)
         assert stored["scope"] == json.loads(json.dumps(asdict(drawn)))
 
@@ -212,8 +212,8 @@ def test_a_scope_with_no_attribute_writes_no_attribute_row(
     A detector over a subject its registry declares no attribute for writes no attribute in its
     records or its documents.
     """
-    from tcip_mcp.dataset_layout import image_dir
-    from tcip_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.dataset_layout import image_dir
+    from traitform_mcp.tools.inference_tools import run_inference
     from tests._mapping_fixtures import CROP
     from tests._producer_fixtures import register_dataset_at, write_image
     from tests._verified_checkpoint_fixtures import (
@@ -256,9 +256,9 @@ def test_a_document_scope_whose_attributes_were_never_read_sizes_no_model(
     model's head sizes are unknown: the dims refuse, naming the absent attributes. That subject
     read through the admission sizes one.
     """
-    from tcip_mcp.pipelines.data.label_queries import registry_scope
-    from tcip_mcp.pipelines.model_build import recorded_model_dims
-    from tcip_mcp.pipelines.schemas import train_config
+    from traitform_mcp.pipelines.data.label_queries import registry_scope
+    from traitform_mcp.pipelines.model_build import recorded_model_dims
+    from traitform_mcp.pipelines.schemas import train_config
     from tests._chain_fixtures import training_config, weights_statistics
 
     unread = training_config(
@@ -349,11 +349,11 @@ def test_a_built_detector_carries_one_head_per_attribute_in_declared_order(
     columns rank 2 then a color id; at a floor between the kept scores the boxes above it alone
     stay, every per-box key (masks too, for instance segmentation) kept by the same selection.
     """
-    from tcip_mcp.pipelines.components.heads import (
+    from traitform_mcp.pipelines.components.heads import (
         ClassificationHead,
         OrdinalHead,
     )
-    from tcip_mcp.pipelines.operating_point import set_detector_operating_point
+    from traitform_mcp.pipelines.operating_point import set_detector_operating_point
     from tests import bespoke_models
     from tests._chain_fixtures import detector_values
     from tests._producer_fixtures import painted_array
@@ -426,7 +426,7 @@ def test_the_tiler_carries_exactly_the_per_box_keys_the_loader_names(
 
     While named, each tile carries one ``attributes`` row per box, holding the objects' values.
     """
-    from tcip_mcp.pipelines.data import datasets
+    from traitform_mcp.pipelines.data import datasets
     from tests._producer_fixtures import dataset_over
 
     images_dir = _frames(tmp_path / "ds", {"color": "red", "grade": "mid"})
@@ -472,8 +472,8 @@ def test_two_tiles_calling_one_object_differently_merge_into_the_higher_scoring_
     call's value.
     """
     pytest.importorskip("sahi")
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.pipelines.execution import prepare
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.execution import prepare
     from tests._chain_fixtures import BESPOKE_MODELS
     from tests._producer_fixtures import painted_frame
     from tests._verified_checkpoint_fixtures import registered_checkpoint
@@ -564,10 +564,10 @@ def _agreement(tmp_path: Path, *ungraded: str) -> dict:
     ``ungraded`` (``img0``, ``img1``), whose object assesses ``color`` alone. The detector calls
     one box per frame that matches the object.
     """
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp.pipelines.data.selection import ClassScope
-    from tcip_mcp.pipelines.model_build import model_dims
-    from tcip_mcp.pipelines.training.evaluation import evaluate
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.pipelines.data.selection import ClassScope
+    from traitform_mcp.pipelines.model_build import model_dims
+    from traitform_mcp.pipelines.training.evaluation import evaluate
     from tests._producer_fixtures import label_image, run_over
 
     images_dir = _frames(tmp_path / "ds", {"color": "blue", "grade": "high"})

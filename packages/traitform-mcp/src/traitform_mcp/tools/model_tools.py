@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
-from tcip_mcp.model_registry import (
+from traitform_mcp.model_registry import (
     Listed,
     MetricsSource,
     ModelRegistry,
@@ -16,8 +16,8 @@ from tcip_mcp.model_registry import (
     metric_keys,
     stamped,
 )
-from tcip_mcp.pipelines.schemas import Direction, StatedDirection
-from tcip_mcp.server import tool
+from traitform_mcp.pipelines.schemas import Direction, StatedDirection
+from traitform_mcp.server import tool
 
 
 class AvailableMetric(BaseModel):
@@ -48,7 +48,7 @@ class Ranking(Listed):
     ``metric`` is the key it was ranked by, ``direction`` the direction used and
     ``direction_source`` whether it was stated or declared; ``unregistered`` is each marked
     experiment id that registered no checkpoint, and ``skipped`` each entry
-    :func:`~tcip_mcp.model_registry.best_model` left out.
+    :func:`~traitform_mcp.model_registry.best_model` left out.
     """
 
     kind: Literal["ranking"] = "ranking"
@@ -97,7 +97,7 @@ def _labeled_available_metrics(models: list[Listed]) -> list[AvailableMetric]:
     it just needs a stated direction to be ranked. ``sources`` names the distinct
     ``metrics_source`` values among entries :func:`stamped` with the key. Never refuses.
     """
-    from tcip_mcp.pipelines.schemas import (
+    from traitform_mcp.pipelines.schemas import (
         CENTER_MATCH_COMPARABILITY_KEYS,
         VAL_METRIC_PREFIX,
         declared_direction,
@@ -235,8 +235,8 @@ def ranked_registered_model(
     ``metric``, nothing registered, nothing registered by the marked experiments, an undeclared
     direction, every entry stamped with ``metric`` unverified, none stamped with it.
     """
-    from tcip_mcp.pipelines.schemas import declared_direction
-    from tcip_store import NOT_FINITE_SUFFIX
+    from traitform_mcp.pipelines.schemas import declared_direction
+    from traitform_store import NOT_FINITE_SUFFIX
 
     if not metric:
         return {

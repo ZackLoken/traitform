@@ -16,8 +16,8 @@ from itertools import pairwise
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from tcip_annotation.json_io import LabelDocument
-    from tcip_mcp.pipelines.data.selection import ClassScope
+    from traitform_annotation.json_io import LabelDocument
+    from traitform_mcp.pipelines.data.selection import ClassScope
 
 # A tiled stem looks like ``<source>_<x>_<y>`` (two trailing integer fields).
 # Strip that suffix so all tiles of one source share a group key. A stem with a
@@ -46,8 +46,8 @@ def count_label_lines(document: LabelDocument, scope: ClassScope) -> int:
 
     Instances of any subject count when the scope names none.
     """
-    from tcip_annotation import json_io
-    from tcip_annotation.state import instances
+    from traitform_annotation import json_io
+    from traitform_annotation.state import instances
 
     # A crowd region is never one object, so it is never counted as one.
     return sum(
@@ -206,7 +206,7 @@ def foreground_group_count(
     """Return how many distinct groups among ``members`` carry foreground.
 
     ``counts`` maps each member to its own foreground count
-    (:func:`~tcip_mcp.pipelines.data.label_queries.foreground_counts`), naming every member.
+    (:func:`~traitform_mcp.pipelines.data.label_queries.foreground_counts`), naming every member.
     """
     return len({group_of(member) for member in members if counts[member] > 0})
 
@@ -257,7 +257,7 @@ def resolve_group_key_fn(
     some of ``stems``, raises.
     """
     if isinstance(grouping, str):
-        from tcip_mcp.pipelines.model_build import resolve_named
+        from traitform_mcp.pipelines.model_build import resolve_named
 
         return resolve_named(grouping, GROUP_KEY_FNS, kind="grouping policy")
     missing = sorted(s for s in stems if s not in grouping)
@@ -460,7 +460,7 @@ def spatial_strip_split(
 ) -> SpatialStripSplit:
     """Split one image's own tile lattice into disjoint pixel-space strips, one side per name.
 
-    The tile lattice is :func:`~tcip_mcp.pipelines.slicing.slice_lattice`'s at this
+    The tile lattice is :func:`~traitform_mcp.pipelines.slicing.slice_lattice`'s at this
     ``tile_size``/``overlap``. The split runs along whichever axis (width or height) offers more
     distinct tile positions, one strip per side in :class:`SpatialStripSplit`'s order.
 
@@ -474,7 +474,7 @@ def spatial_strip_split(
     ``tile_size``, or when the derived strip layout leaves any requested, non-zero-fraction side
     with zero kept tiles.
     """
-    from tcip_mcp.pipelines.slicing import slice_lattice
+    from traitform_mcp.pipelines.slicing import slice_lattice
 
     if len(fractions) != len(split_names):
         raise ValueError(

@@ -6,8 +6,8 @@ import { useEffect, useState } from "react";
  *  page reload. */
 export type SubjectColorOverrides = Record<string, string>;
 
-const SUBJECT_COLORS_KEY = "tcip.annotate.subjectColors";
-const SUBJECT_COLORS_EVENT = "tcip:subject-colors";
+const SUBJECT_COLORS_KEY = "traitform.annotate.subjectColors";
+const SUBJECT_COLORS_EVENT = "traitform.subjectColors";
 
 export function loadSubjectColorOverrides(): SubjectColorOverrides {
   try {

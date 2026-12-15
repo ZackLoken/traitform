@@ -8,10 +8,10 @@ from typing import TYPE_CHECKING, Any, Literal
 
 import pytest
 
-import tcip_store
-from tcip_mcp.dataset_layout import image_dir
-from tcip_mcp.registry_paths import stored_path
-from tcip_mcp.tools.project_tools import (
+import traitform_store
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.registry_paths import stored_path
+from traitform_mcp.tools.project_tools import (
     DatasetEntry,
     MappingsListed,
     RecentActivity,
@@ -25,7 +25,7 @@ from tcip_mcp.tools.project_tools import (
     register_dataset,
     upsert_dataset,
 )
-from tcip_store import DATABASE_LOG
+from traitform_store import DATABASE_LOG
 from tests._busy_store_fixtures import (
     GAVE_UP_WITHIN_S,
     SHORT_WAIT_S,
@@ -44,12 +44,12 @@ from tests._web_fixtures import INVARIANCES
 if TYPE_CHECKING:
     from pydantic import JsonValue, TypeAdapter
 
-    from tcip_mcp.workspace import BoundProject
+    from traitform_mcp.workspace import BoundProject
 
 
 def _make_dataset(root: Path) -> None:
     """Write a minimal nested-schema dataset (image + label + registry) under ``root``."""
-    from tcip_annotation.state import Annotation, BBox
+    from traitform_annotation.state import Annotation, BBox
     from tests._producer_fixtures import (
         label_image,
         registry_of,
@@ -146,7 +146,7 @@ def test_register_dataset_reconciles_a_move_by_id(tmp_path: Path) -> None:
     reg = register_dataset(tmp_path, str(src), crop="currant", actor=None)
 
     moved = tmp_path / "moved"
-    tcip_store.release_root(src)
+    traitform_store.release_root(src)
     shutil.copytree(src, moved)  # same content, new path
     register_dataset(tmp_path, str(moved), crop="currant", actor=None)
 
@@ -162,9 +162,9 @@ def test_register_dataset_reconciles_a_move_by_id(tmp_path: Path) -> None:
 
 def test_initialize_project(tmp_path: Path) -> None:
     result = _initialized(tmp_path)
-    assert (tmp_path / ".tcip").is_dir()
-    assert (tmp_path / ".tcip" / "artifacts").is_dir()
-    assert (tmp_path / ".tcip" / "models").is_dir()
+    assert (tmp_path / ".traitform").is_dir()
+    assert (tmp_path / ".traitform" / "artifacts").is_dir()
+    assert (tmp_path / ".traitform" / "models").is_dir()
     assert result["display_name"] == "Test project" and result["id"]
 
 
@@ -189,10 +189,10 @@ def test_inspect_project_counts_neither_models_nor_renders(
     render path is the viz directory's first.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.experiments import experiment_dir
-    from tcip_mcp.model_registry import ModelRegistry
-    from tcip_mcp.pipelines.training.generic_trainer import checkpoint_path
-    from tcip_mcp.project_paths import viz_output_path
+    from traitform_mcp.experiments import experiment_dir
+    from traitform_mcp.model_registry import ModelRegistry
+    from traitform_mcp.pipelines.training.generic_trainer import checkpoint_path
+    from traitform_mcp.project_paths import viz_output_path
     from tests._verified_checkpoint_fixtures import produced_checkpoint
 
     _initialized(tmp_path)
@@ -214,7 +214,7 @@ def test_inspect_project_counts_neither_models_nor_renders(
 
 
 def test_inspect_project_folds_in_recent_activity(tmp_path: Path) -> None:
-    from tcip_mcp.tools.meta_tools import report_friction
+    from traitform_mcp.tools.meta_tools import report_friction
 
     _initialized(tmp_path)
     status = inspect_project(tmp_path)
@@ -231,7 +231,7 @@ def test_inspect_project_folds_in_recent_activity(tmp_path: Path) -> None:
 def test_inspect_project_folds_in_last_retrospective_by_id_not_path(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.tools.meta_tools import write_retrospective
+    from traitform_mcp.tools.meta_tools import write_retrospective
 
     _initialized(tmp_path)
     write_retrospective(
@@ -253,15 +253,15 @@ def test_inspect_project_surfaces_an_undecodable_audit_log_honestly(
     tmp_path: Path,
 ) -> None:
     """A log holding an entry that will not decode answers the log reader's refusal as text."""
-    from tcip_mcp.audit import audit_entries, audit_log_key
-    from tcip_mcp.tools.meta_tools import report_friction
+    from traitform_mcp.audit import audit_entries, audit_log_key
+    from traitform_mcp.tools.meta_tools import report_friction
     from tests._record_damage_fixtures import damage_last_log_entry
 
     _initialized(tmp_path)
     report_friction(tmp_path, category="missing_tool", detail="a", actor=None)
     damage_last_log_entry(audit_log_key(tmp_path))
 
-    with pytest.raises(tcip_store.ReadRefusedError) as refused:
+    with pytest.raises(traitform_store.ReadRefusedError) as refused:
         audit_entries(tmp_path)
     status = inspect_project(tmp_path)
     assert status["recent_activity"]["status_unavailable"] == str(
@@ -274,7 +274,7 @@ def test_inspect_project_surfaces_an_undecodable_audit_log_honestly(
 def test_inspect_project_surfaces_an_audit_log_in_a_database_that_will_not_open(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.tools.meta_tools import report_friction
+    from traitform_mcp.tools.meta_tools import report_friction
 
     _initialized(tmp_path)
     report_friction(tmp_path, category="missing_tool", detail="a", actor=None)
@@ -302,7 +302,7 @@ def test_inspect_project_over_a_held_store_says_it_was_busy_and_how_long_it_wait
     The store is held past a short wait, and each answer the server sends carries the sentence's
     wait inside the band the store contract test holds a short wait to.
     """
-    tcip_store.release_root(tmp_path)
+    traitform_store.release_root(tmp_path)
 
     with waiting(SHORT_WAIT_S), held_by_another_connection(tmp_path):
         answer = called_through_the_server("inspect_project", {}, bound=bound)
@@ -323,7 +323,7 @@ def test_inspect_project_against_a_nonexistent_workspace_creates_nothing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     ws = tmp_path / "no_such_workspace"
-    monkeypatch.setenv("TCIP_WORKSPACE", str(ws))
+    monkeypatch.setenv("TRAITFORM_WORKSPACE", str(ws))
     proj = tmp_path / "proj"
     proj.mkdir()
 
@@ -342,10 +342,10 @@ def test_export_import_roundtrip(tmp_path: Path) -> None:
     images.mkdir(parents=True)
     record = _initialized(src)
 
-    from tcip_annotation import json_io
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp import subject_registry
-    from tcip_mcp.dataset_layout import label_key
+    from traitform_annotation import json_io
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp import subject_registry
+    from traitform_mcp.dataset_layout import label_key
     from tests._producer_fixtures import (
         label_image,
         registry_of,
@@ -404,7 +404,7 @@ def test_export_import_roundtrip(tmp_path: Path) -> None:
         label_key(dest, date, "img_000")
     ).annotations
     assert restored_label.subject == "bud"
-    from tcip_mcp.pipelines.image_utils import list_logical_images
+    from traitform_mcp.pipelines.image_utils import list_logical_images
 
     restored_images = image_dir(dest, date)
     restored_manifest = restored_images / manifest.name
@@ -462,13 +462,13 @@ def test_archive_project_includes_bespoke_model_source(tmp_path: Path) -> None:
     _initialized(src)
 
     model_src = (
-        src / ".tcip" / "experiments" / "exp_001" / "model_src" / "abcd1234"
+        src / ".traitform" / "experiments" / "exp_001" / "model_src" / "abcd1234"
     )
     model_src.mkdir(parents=True)
     (model_src / "my_model.py").write_text(
         "def build(): ...\n", encoding="utf-8"
     )
-    manifest_dir = src / ".tcip" / "experiments" / "exp_001" / "model_src"
+    manifest_dir = src / ".traitform" / "experiments" / "exp_001" / "model_src"
     (manifest_dir / "manifest.json").write_text("{}", encoding="utf-8")
 
     zip_path = tmp_path / "export.zip"
@@ -491,10 +491,10 @@ def test_archive_project_includes_bespoke_model_source(tmp_path: Path) -> None:
 def test_archive_project_reports_checkpoints_excluded_by_default(
     tmp_path: Path,
 ) -> None:
-    """A checkpoint under .tcip/models is dropped by include_models=False, and counted."""
+    """A checkpoint under .traitform/models is dropped by include_models=False, and counted."""
     src = tmp_path / "src_project"
     _initialized(src)
-    (src / ".tcip" / "models" / "m.pt").write_bytes(b"weights")
+    (src / ".traitform" / "models" / "m.pt").write_bytes(b"weights")
 
     result = archive_project(
         src, ZipBundle(output_path=str(tmp_path / "export.zip"))
@@ -511,13 +511,13 @@ def test_archive_project_reports_checkpoints_excluded_by_default(
     assert result_included["checkpoints_excluded"] == 0
 
 
-def test_archive_project_includes_a_registered_run_checkpoint_outside_tcip_models(
+def test_archive_project_includes_a_registered_run_checkpoint_outside_traitform_models(
     tmp_path: Path,
 ) -> None:
-    """``include_models=True`` bundles a registered run checkpoint outside ``.tcip/models/``.
+    """``include_models=True`` bundles a registered run checkpoint outside ``.traitform/models/``.
 
     A completed run's checkpoint sits in its own run directory,
-    ``.tcip/experiments/<experiment_id>/model_final.pt``, not under ``.tcip/models/``, and the
+    ``.traitform/experiments/<experiment_id>/model_final.pt``, not under ``.traitform/models/``, and the
     archive carries it.
     """
     from tests._verified_checkpoint_fixtures import finished_run
@@ -538,7 +538,7 @@ def test_archive_project_includes_a_registered_run_checkpoint_outside_tcip_model
     with zipfile.ZipFile(str(tmp_path / "export.zip")) as zf:
         names = zf.namelist()
     assert any(n.endswith("model_final.pt") for n in names), (
-        f"a registered run checkpoint outside .tcip/models/ is missing from the archive: {names}"
+        f"a registered run checkpoint outside .traitform/models/ is missing from the archive: {names}"
     )
 
 
@@ -550,8 +550,8 @@ def test_import_project_admits_a_bundle_holding_a_registered_run_checkpoint(
     archive_project(include_models=True) bundles the checkpoint from its run directory, and after
     import the restored run's final status still names it and the restored registry lists it.
     """
-    from tcip_mcp.experiments import experiment_dir, observe
-    from tcip_mcp.model_registry import ModelRegistry
+    from traitform_mcp.experiments import experiment_dir, observe
+    from traitform_mcp.model_registry import ModelRegistry
     from tests._verified_checkpoint_fixtures import finished_run
 
     src = tmp_path / "src_project"
@@ -578,10 +578,10 @@ def test_import_project_admits_a_bundle_holding_a_registered_run_checkpoint(
 
 def _internal_foreign_checkpoint(src: Path) -> Path:
     """Register a foreign checkpoint from inside the project's own tree; return its path."""
-    from tcip_mcp.model_registry import ModelRegistry
+    from traitform_mcp.model_registry import ModelRegistry
     from tests._verified_checkpoint_fixtures import produced_checkpoint
 
-    weights = src / ".tcip" / "models" / "internal.pt"
+    weights = src / ".traitform" / "models" / "internal.pt"
     weights.parent.mkdir(parents=True, exist_ok=True)
     produced_checkpoint(weights, "weights registered from inside the project")
     ModelRegistry(str(src)).register_model(
@@ -598,7 +598,7 @@ def test_import_project_admits_a_registered_checkpoint_with_no_disclosure(
     The import reports no unresolved dataset or checkpoint and no external checkpoint; the stored
     entry stays relative, and the resolved path is absolute and names an existing file.
     """
-    from tcip_mcp.model_registry import ModelRegistry, read_registry_index
+    from traitform_mcp.model_registry import ModelRegistry, read_registry_index
 
     src = tmp_path / "src_project"
     _initialized(src)
@@ -642,7 +642,7 @@ def test_import_project_keeps_a_relative_entry_relative_when_the_archive_carries
     and not as an external checkpoint; the registry holds no path into the import's staging
     directory, which the door deletes.
     """
-    from tcip_mcp.model_registry import read_registry_index
+    from traitform_mcp.model_registry import read_registry_index
 
     src = tmp_path / "src_project"
     _initialized(src)
@@ -675,12 +675,12 @@ def test_import_project_discloses_a_designed_external_checkpoint_separately_from
     A registry entry outside the project tree appears in ``external_checkpoints`` as existing,
     and ``checkpoint_paths_unresolved`` is empty.
     """
-    from tcip_mcp.model_registry import ModelRegistry
+    from traitform_mcp.model_registry import ModelRegistry
     from tests._verified_checkpoint_fixtures import produced_checkpoint
 
     src = tmp_path / "src_project"
     _initialized(src)
-    internal_dir = src / ".tcip" / "models"
+    internal_dir = src / ".traitform" / "models"
     internal_dir.mkdir(parents=True, exist_ok=True)
     internal_ckpt = produced_checkpoint(
         internal_dir / "internal.pt", "internal weights"
@@ -711,20 +711,20 @@ def test_import_project_discloses_a_designed_external_checkpoint_separately_from
     ]
 
 
-def test_archive_project_bundles_a_registered_tcip_models_checkpoint_once(
+def test_archive_project_bundles_a_registered_traitform_models_checkpoint_once(
     tmp_path: Path,
 ) -> None:
-    """A registered checkpoint under ``.tcip/models/`` lands in the archive bundle once.
+    """A registered checkpoint under ``.traitform/models/`` lands in the archive bundle once.
 
-    The checkpoint is both a file under ``.tcip/models/`` and a registry entry, and the archive
+    The checkpoint is both a file under ``.traitform/models/`` and a registry entry, and the archive
     bundles it as one file.
     """
-    from tcip_mcp.model_registry import ModelRegistry, checkpoint_files
+    from traitform_mcp.model_registry import ModelRegistry, checkpoint_files
     from tests._verified_checkpoint_fixtures import produced_checkpoint
 
     src = tmp_path / "src_project"
     _initialized(src)
-    ckpt = produced_checkpoint(src / ".tcip" / "models" / "m.pt", "weights")
+    ckpt = produced_checkpoint(src / ".traitform" / "models" / "m.pt", "weights")
     ModelRegistry(str(src)).register_model("m", str(ckpt), actor=None)
 
     assert Path(ckpt).resolve() in checkpoint_files(src)
@@ -749,12 +749,12 @@ def test_a_checkpoint_registered_from_anywhere_in_the_project_travels_only_with_
 ) -> None:
     """A checkpoint registered from a project directory of its own travels only with models.
 
-    For a checkpoint registered from a directory that is neither ``.tcip/models`` nor a run's,
+    For a checkpoint registered from a directory that is neither ``.traitform/models`` nor a run's,
     ``include_models=False`` leaves it out and counts it, and ``include_models=True`` carries it.
     """
     import zipfile
 
-    from tcip_mcp.model_registry import ModelRegistry
+    from traitform_mcp.model_registry import ModelRegistry
     from tests._verified_checkpoint_fixtures import produced_checkpoint
 
     src = tmp_path / "src_project"
@@ -788,7 +788,7 @@ def test_archive_project_admits_a_symlink_spelled_project(
     tmp_path: Path,
 ) -> None:
     """A project reached through a symlink and ``existing_project`` archives its files."""
-    from tcip_mcp.project_record import existing_project
+    from traitform_mcp.project_record import existing_project
     from tests._web_fixtures import new_project
 
     real = tmp_path / "real_project"
@@ -812,7 +812,7 @@ def test_archive_project_admits_a_symlink_spelled_project(
 class _ParkingRegistry:
     """The dataset registry's adapter, its writes each first waiting once at ``barrier``.
 
-    ``tcip_store.validated`` reads it through :meth:`model_validate`, the real adapter's read.
+    ``traitform_store.validated`` reads it through :meth:`model_validate`, the real adapter's read.
     """
 
     def __init__(
@@ -846,7 +846,7 @@ def test_concurrent_registrations_both_survive_in_the_registry(
     Both writers park at a barrier between reading and writing the registry, both succeed, and
     the registry lists both dataset ids.
     """
-    from tcip_mcp.tools import project_tools
+    from traitform_mcp.tools import project_tools
 
     project = tmp_path / "proj"
     project.mkdir()
@@ -886,10 +886,10 @@ def test_an_undecodable_dataset_registry_refuses_and_an_absent_one_reads_empty(
     tmp_path: Path,
 ) -> None:
     """An undecodable dataset registry raises ``DecodeError``, and an absent one reads empty."""
-    from tcip_mcp.tools.project_tools import dataset_registry_key
+    from traitform_mcp.tools.project_tools import dataset_registry_key
 
     project = tmp_path / "proj"
-    (project / ".tcip").mkdir(parents=True)
+    (project / ".traitform").mkdir(parents=True)
 
     assert (
         read_datasets(project) == []
@@ -899,7 +899,7 @@ def test_an_undecodable_dataset_registry_refuses_and_an_absent_one_reads_empty(
     damage_record(
         dataset_registry_key(project), b'[{"id": "aaa"'
     )  # truncated mid-list
-    with pytest.raises(tcip_store.DecodeError):
+    with pytest.raises(traitform_store.DecodeError):
         read_datasets(project)
 
 
@@ -971,15 +971,15 @@ def test_initializing_twice_leaves_what_the_first_run_created(
     directory between the two keeps its content.
     """
     first = _initialized(tmp_path)
-    (tmp_path / ".tcip" / "artifacts" / "kept.txt").write_text(
+    (tmp_path / ".traitform" / "artifacts" / "kept.txt").write_text(
         "kept", encoding="utf-8"
     )
 
     again = _initialized(tmp_path)
 
     assert again["id"] == first["id"]
-    assert (tmp_path / ".tcip" / "models").is_dir()
-    assert (tmp_path / ".tcip" / "artifacts" / "kept.txt").read_text(
+    assert (tmp_path / ".traitform" / "models").is_dir()
+    assert (tmp_path / ".traitform" / "artifacts" / "kept.txt").read_text(
         encoding="utf-8"
     ) == "kept"
 
@@ -990,7 +990,7 @@ def test_initializing_twice_leaves_what_the_first_run_created(
 def test_initialize_project_records_the_id_display_name_site_and_invariances(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.project_record import read_record
+    from traitform_mcp.project_record import read_record
 
     result = _initialized(tmp_path)
 
@@ -1011,7 +1011,7 @@ def test_initialize_project_refuses_unstated_invariances_and_one_unstated_invari
     stated block is read back by ``inspect_project`` and ``read_record``, a rotation stated as 5
     read back as the float 5.0.
     """
-    from tcip_mcp.project_record import read_record
+    from traitform_mcp.project_record import read_record
 
     stated = {
         "project_path": str(tmp_path / "stated"),
@@ -1096,7 +1096,7 @@ def test_initialize_project_refuses_a_rotation_angle_outside_its_range_by_type(
 def test_initialize_project_refuses_different_invariances_than_the_ones_already_recorded(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.project_record import CaptureInvariances, read_record
+    from traitform_mcp.project_record import CaptureInvariances, read_record
 
     _initialized(tmp_path)
     answers = INVARIANCES.model_dump() | {"rotation": 5}
@@ -1116,7 +1116,7 @@ def test_initialize_project_refuses_different_invariances_than_the_ones_already_
 def test_initialize_project_refuses_a_different_site_than_the_one_already_recorded(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.project_record import read_record
+    from traitform_mcp.project_record import read_record
 
     _initialized(tmp_path)
 
@@ -1133,7 +1133,7 @@ def test_initialize_project_refuses_a_different_site_than_the_one_already_record
 def test_initialize_project_refuses_a_different_display_name_than_the_one_already_recorded(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.project_record import read_record
+    from traitform_mcp.project_record import read_record
 
     _initialized(tmp_path)
 
@@ -1202,11 +1202,11 @@ def test_initialize_project_refuses_a_present_but_invalid_record(
     tmp_path: Path,
 ) -> None:
     """``initialize_project`` over a present but invalid record returns the reader's refusal."""
-    from tcip_mcp.project_record import project_record_key
+    from traitform_mcp.project_record import project_record_key
 
     key = project_record_key(tmp_path)
-    tcip_store.replace(
-        key, {"not_site": "whatever"}, expect=tcip_store.Version.ABSENT
+    traitform_store.replace(
+        key, {"not_site": "whatever"}, expect=traitform_store.Version.ABSENT
     )
 
     result = initialize_project(
@@ -1221,7 +1221,7 @@ def test_initialize_project_refuses_an_undecodable_record(
     tmp_path: Path,
 ) -> None:
     """``initialize_project`` over an undecodable record returns the decode failure as its error."""
-    from tcip_mcp.project_record import project_record_key
+    from traitform_mcp.project_record import project_record_key
 
     record = _initialized(tmp_path)
     damage_record(project_record_key(tmp_path), UNDECODABLE)
@@ -1238,18 +1238,18 @@ def test_initialize_project_refuses_an_undecodable_record(
     assert "does not decode" in result["error"]
 
 
-def test_initialize_project_records_on_a_directory_that_gained_tcip_with_no_creating_door(
+def test_initialize_project_records_on_a_directory_that_gained_traitform_with_no_creating_door(
     tmp_path: Path,
 ) -> None:
-    """``initialize_project`` records on a directory that gained ``.tcip`` with no creating door.
+    """``initialize_project`` records on a directory that gained ``.traitform`` with no creating door.
 
     That state is the one a store write with no door leaves (``report_friction`` on a bare
     directory); ``initialize_project`` on it afterward records the project with its site.
     """
-    from tcip_mcp.tools.meta_tools import report_friction
+    from traitform_mcp.tools.meta_tools import report_friction
 
     report_friction(tmp_path, category="missing_tool", detail="a", actor=None)
-    assert (tmp_path / ".tcip").is_dir()
+    assert (tmp_path / ".traitform").is_dir()
 
     result = _initialized(tmp_path)
 
@@ -1264,9 +1264,9 @@ def test_inspect_project_reports_the_record_across_project_states(
     A path with no record carries the absent-record problem text; a project with a record carries
     it and no problem.
     """
-    from tcip_mcp.tools.meta_tools import report_friction
+    from traitform_mcp.tools.meta_tools import report_friction
 
-    bare = tmp_path / "no_tcip"
+    bare = tmp_path / "no_traitform"
     bare.mkdir()
     status = inspect_project(bare)
     assert status["reading"]["kind"] == "unread"
@@ -1290,12 +1290,12 @@ def test_inspect_project_reports_the_record_across_project_states(
 
 
 def test_inspect_project_reports_an_invalid_record(tmp_path: Path) -> None:
-    from tcip_mcp.project_record import project_record_key
+    from traitform_mcp.project_record import project_record_key
 
     _initialized(tmp_path)
     key = project_record_key(tmp_path)
-    current = tcip_store.read_versioned(key).version
-    tcip_store.replace(key, {"not_site": "x"}, expect=current)
+    current = traitform_store.read_versioned(key).version
+    traitform_store.replace(key, {"not_site": "x"}, expect=current)
 
     status = inspect_project(tmp_path)
 
@@ -1321,13 +1321,13 @@ def test_archive_and_import_carry_the_project_record(tmp_path: Path) -> None:
     import zipfile
 
     with zipfile.ZipFile(str(zip_path)) as zf:
-        assert ".tcip/store.db" in zf.namelist()
+        assert ".traitform/store.db" in zf.namelist()
 
     dest = tmp_path / "restored"
     imported = import_project(str(zip_path), str(dest))
     assert "error" not in imported
 
-    from tcip_mcp.project_record import read_record
+    from traitform_mcp.project_record import read_record
 
     restored = read_record(dest)
     assert (restored.id, restored.site) == (
@@ -1345,8 +1345,8 @@ def test_an_archive_of_an_open_database_carries_every_record_and_entry_it_holds(
     archive runs; the imported project's dump holds every record the source's did, byte for
     byte, and every log entry, the import's own line after them.
     """
-    from tcip_mcp.cli.dump_store import dump_store
-    from tcip_mcp.tools.meta_tools import report_friction, write_retrospective
+    from traitform_mcp.cli.dump_store import dump_store
+    from traitform_mcp.tools.meta_tools import report_friction, write_retrospective
 
     src = tmp_path / "src_project"
     _initialized(src)
@@ -1364,7 +1364,7 @@ def test_an_archive_of_an_open_database_carries_every_record_and_entry_it_holds(
     )
     before_dir = tmp_path / "before"
     before = dump_store(src, before_dir)
-    assert (src / ".tcip" / DATABASE_LOG).stat().st_size > 0
+    assert (src / ".traitform" / DATABASE_LOG).stat().st_size > 0
 
     assert "error" not in archive_project(
         src, ZipBundle(output_path=str(tmp_path / "export.zip"))

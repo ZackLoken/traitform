@@ -1,6 +1,6 @@
 """Start or stop the served web app under a scratch environment.
 
-``start`` launches ``python -m tcip_web`` with ``TCIP_WORKSPACE`` pointed at the ``workspace``
+``start`` launches ``python -m traitform_web`` with ``TRAITFORM_WORKSPACE`` pointed at the ``workspace``
 directory of a caller-named harness root, on the port named or one the operating system assigns.
 It is ready when the port the backend recorded under that workspace answers for that same
 directory while the process it started still runs; it then records pid and port in
@@ -8,7 +8,7 @@ directory while the process it started still runs; it then records pid and port 
 that process tree before it refuses. ``stop`` kills the recorded process tree and removes the
 record, and keeps the record and refuses when the kill fails.
 
-The server is kept to the scratch tree only so far: the caller's ``TCIP_IMAGE_ROOTS`` is not
+The server is kept to the scratch tree only so far: the caller's ``TRAITFORM_IMAGE_ROOTS`` is not
 passed on, and a workspace or project directory resolving outside the root is refused. A dataset
 registered by an absolute path outside the root is still a root the served app admits, so data
 goes into a scratch project by copy.
@@ -30,14 +30,14 @@ import time
 import urllib.request
 from pathlib import Path
 
-import tcip_store
-from tcip_mcp.web_client import (
+import traitform_store
+from traitform_mcp.web_client import (
     NoBackendPortError,
     backend_port_key,
     backend_url,
     resolve_web_port,
 )
-from tcip_mcp.workspace import project_dirs
+from traitform_mcp.workspace import project_dirs
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -70,19 +70,19 @@ def refuse_unstoppable_host() -> None:
 def _existing_workspace_conflict(root: Path) -> str | None:
     """Return why ``root`` is unsafe to seed a fresh harness workspace under, or ``None``.
 
-    It is unsafe when ``root`` itself already carries a ``.tcip`` directory (it is already a
+    It is unsafe when ``root`` itself already carries a ``.traitform`` directory (it is already a
     project root), or an immediate child of it other than its own :data:`WORKSPACE_DIRNAME` does
     (a project already lives directly under ``root``). Either means real state already sits where
     a scratch workspace would be built.
     """
-    if (root / ".tcip").is_dir():
-        return f"{root} already carries its own .tcip state"
+    if (root / ".traitform").is_dir():
+        return f"{root} already carries its own .traitform state"
     if root.is_dir():
         for child in sorted(root.iterdir()):
             if child.name == WORKSPACE_DIRNAME:
                 continue
-            if child.is_dir() and (child / ".tcip").is_dir():
-                return f"{child} already carries its own .tcip state"
+            if child.is_dir() and (child / ".traitform").is_dir():
+                return f"{child} already carries its own .traitform state"
     return None
 
 
@@ -90,8 +90,8 @@ def _refuse_unsafe_root(root: Path) -> None:
     """Refuse (``SystemExit``) a harness root that would point a scratch server at real state.
 
     A harness root is never inside this repository. When this process is itself bound to a
-    ``TCIP_WORKSPACE``, the root must alias it in neither direction (under it, or containing it);
-    when no ``TCIP_WORKSPACE`` is bound, the root must not already look like a workspace, by
+    ``TRAITFORM_WORKSPACE``, the root must alias it in neither direction (under it, or containing it);
+    when no ``TRAITFORM_WORKSPACE`` is bound, the root must not already look like a workspace, by
     :func:`_existing_workspace_conflict`.
     """
     resolved = root.resolve()
@@ -99,14 +99,14 @@ def _refuse_unsafe_root(root: Path) -> None:
         raise SystemExit(
             f"{root} is under the repository ({REPO_ROOT}); name a root outside it"
         )
-    current_workspace = os.environ.get("TCIP_WORKSPACE")
+    current_workspace = os.environ.get("TRAITFORM_WORKSPACE")
     if current_workspace:
         workspace_path = Path(current_workspace).resolve()
         if resolved.is_relative_to(
             workspace_path
         ) or workspace_path.is_relative_to(resolved):
             raise SystemExit(
-                f"{root} and this process's own TCIP_WORKSPACE ({current_workspace}) alias one "
+                f"{root} and this process's own TRAITFORM_WORKSPACE ({current_workspace}) alias one "
                 "another (one contains the other, or they are the same directory); a harness "
                 "root must never alias the caller's active workspace in either direction"
             )
@@ -140,19 +140,19 @@ def served_workspace(root: Path) -> Path:
 
 
 def build_environ(root: Path, port: int | None) -> dict[str, str]:
-    """Return the environment the web app, ``python -m tcip_web``, is launched under.
+    """Return the environment the web app, ``python -m traitform_web``, is launched under.
 
     It names :func:`served_workspace`, the port to bind (``0``, one the operating system
     assigns, for ``None``), unbuffered output, and the repository root prefixed onto
-    ``PYTHONPATH``, and drops ``TCIP_IMAGE_ROOTS``. Refuses an unsafe root and a workspace or
+    ``PYTHONPATH``, and drops ``TRAITFORM_IMAGE_ROOTS``. Refuses an unsafe root and a workspace or
     project linked outside it before building anything.
     """
     _refuse_unsafe_root(root)
     _refuse_links_outside(root.resolve())
     env = dict(os.environ)
-    env.pop("TCIP_IMAGE_ROOTS", None)
-    env["TCIP_WORKSPACE"] = str(served_workspace(root))
-    env["TCIP_WEB_PORT"] = str(0 if port is None else port)
+    env.pop("TRAITFORM_IMAGE_ROOTS", None)
+    env["TRAITFORM_WORKSPACE"] = str(served_workspace(root))
+    env["TRAITFORM_WEB_PORT"] = str(0 if port is None else port)
     env["PYTHONUNBUFFERED"] = "1"
     existing = env.get("PYTHONPATH", "")
     env["PYTHONPATH"] = str(REPO_ROOT) + (
@@ -251,11 +251,11 @@ def start(
     workspace = served_workspace(root)
     workspace.mkdir(parents=True, exist_ok=True)
     port_key = backend_port_key(workspace)
-    if tcip_store.exists(port_key):
-        tcip_store.delete(port_key)
+    if traitform_store.exists(port_key):
+        traitform_store.delete(port_key)
     with open(root / SERVER_LOG_FILENAME, "a", encoding="utf-8") as log:
         proc = subprocess.Popen(
-            [sys.executable, "-m", "tcip_web"],
+            [sys.executable, "-m", "traitform_web"],
             env=env,
             stdout=log,
             stderr=subprocess.STDOUT,
@@ -285,7 +285,7 @@ def record_when_ready(
         _end(proc)
         raise
     finally:
-        tcip_store.release_root(workspace)
+        traitform_store.release_root(workspace)
     return info
 
 
@@ -316,7 +316,7 @@ def main() -> int:
     sub = parser.add_subparsers(dest="action", required=True)
 
     p_start = sub.add_parser(
-        "start", help="launch python -m tcip_web under the harness root"
+        "start", help="launch python -m traitform_web under the harness root"
     )
     p_start.add_argument("root", type=Path)
     p_start.add_argument(
@@ -334,7 +334,7 @@ def main() -> int:
     args = parser.parse_args()
     _refuse_unsafe_root(args.root)
     if args.action == "start":
-        tcip_store.bind()
+        traitform_store.bind()
         print(json.dumps(start(args.root, args.port)))
     else:
         stop(args.root)

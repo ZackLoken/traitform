@@ -40,7 +40,7 @@ class LivingChild(subprocess.Popen):
 def test_launch_reports_the_failure_when_the_process_exits_immediately(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from tcip_mcp.pipelines.training import tensorboard_manager as tb
+    from traitform_mcp.pipelines.training import tensorboard_manager as tb
 
     monkeypatch.setattr(tb.subprocess, "Popen", DyingChild)
 
@@ -57,8 +57,8 @@ def test_a_launch_that_takes_no_port_answers_its_failure(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """A launch that cannot take a port answers a failure naming why and tracks nothing."""
-    from tcip_mcp import web_client
-    from tcip_mcp.pipelines.training import tensorboard_manager as tb
+    from traitform_mcp import web_client
+    from traitform_mcp.pipelines.training import tensorboard_manager as tb
 
     def no_port(requested: int) -> int:
         raise OSError("no port could be bound")
@@ -110,7 +110,7 @@ def test_launch_folds_an_unconfirmed_kill_into_the_error_after_a_raising_tie_ass
 
     The error names the assignment failure, the unconfirmed kill and the pid.
     """
-    from tcip_mcp.pipelines.training import tensorboard_manager as tb
+    from traitform_mcp.pipelines.training import tensorboard_manager as tb
 
     spawned: list[subprocess.Popen] = []
     monkeypatch.setattr(
@@ -150,7 +150,7 @@ def test_stop_logs_a_kill_that_never_confirms(
 
     A warning names the run and the pid.
     """
-    from tcip_mcp.pipelines.training import tensorboard_manager as tb
+    from traitform_mcp.pipelines.training import tensorboard_manager as tb
 
     spawned: list[subprocess.Popen] = []
     monkeypatch.setattr(
@@ -190,7 +190,7 @@ def test_exit_sweep_logs_a_kill_that_never_confirms(
 
     Its ``Exit sweep`` warning names the run and its pid.
     """
-    from tcip_mcp.pipelines.training import tensorboard_manager as tb
+    from traitform_mcp.pipelines.training import tensorboard_manager as tb
 
     spawned: list[subprocess.Popen] = []
     monkeypatch.setattr(
@@ -222,7 +222,7 @@ def test_launch_serves_the_board_path_for_a_process_that_stays_up(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """A living child serves under its run's board path, which its URL names, until stopped."""
-    from tcip_mcp.pipelines.training import tensorboard_manager as tb
+    from traitform_mcp.pipelines.training import tensorboard_manager as tb
 
     monkeypatch.setattr(tb.subprocess, "Popen", LivingChild)
 
@@ -242,8 +242,8 @@ def test_launch_answers_its_url_only_once_the_board_accepts_a_connection(
     """A board that takes two seconds to listen is reachable at the URL the launch answers."""
     import socket
 
-    from tcip_mcp.pipelines.training import tensorboard_manager as tb
-    from tcip_mcp.web_client import LOOPBACK_HOST
+    from traitform_mcp.pipelines.training import tensorboard_manager as tb
+    from traitform_mcp.web_client import LOOPBACK_HOST
 
     monkeypatch.setattr(
         tb,
@@ -270,9 +270,9 @@ def test_a_board_is_tracked_under_the_one_spelling_the_store_keys_its_directory_
     exactly when ``canonical_path`` equates the two spellings; when it does not, the board is
     neither found nor stopped there.
     """
-    from tcip_mcp.experiments import board_of
-    from tcip_mcp.pipelines.training import tensorboard_manager as tb
-    from tcip_store import canonical_path
+    from traitform_mcp.experiments import board_of
+    from traitform_mcp.pipelines.training import tensorboard_manager as tb
+    from traitform_store import canonical_path
 
     monkeypatch.setattr(
         tb,
@@ -309,7 +309,7 @@ def test_the_installed_tensorboard_declares_the_reload_selector() -> None:
     from importlib.resources import files
     from itertools import takewhile
 
-    from tcip_mcp.pipelines.training.tensorboard_manager import RELOAD_SELECTOR
+    from traitform_mcp.pipelines.training.tensorboard_manager import RELOAD_SELECTOR
 
     component, element = RELOAD_SELECTOR.split(" ")
     tag, class_name = element.split(".")
@@ -347,6 +347,6 @@ def test_the_installed_tensorboard_declares_the_reload_selector() -> None:
 
 def test_the_guardians_grace_leaves_a_second_under_the_stop_wait() -> None:
     """The guardian's term grace sits more than a second under the stop wait."""
-    from tcip_mcp.pipelines.training import tensorboard_manager as tb
+    from traitform_mcp.pipelines.training import tensorboard_manager as tb
 
     assert tb._GUARDIAN_TERM_GRACE_SECONDS + 1.0 < tb._STOP_WAIT_SECONDS

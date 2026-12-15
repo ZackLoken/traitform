@@ -20,16 +20,16 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
     from starlette.testclient import httpx
 
-    from tcip_mcp.experiments import RunRecord
-    from tcip_mcp.pipelines.data.selection import Selection
-    from tcip_mcp.pipelines.schemas import DataSpec
+    from traitform_mcp.experiments import RunRecord
+    from traitform_mcp.pipelines.data.selection import Selection
+    from traitform_mcp.pipelines.schemas import DataSpec
 
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-import tcip_store as ts
-from tcip_mcp.dataset_layout import image_dir
-from tcip_mcp.tools.training_tools import Admitted, UnreadSelectionChoice
+import traitform_store as ts
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.tools.training_tools import Admitted, UnreadSelectionChoice
 from tests._chain_fixtures import (
     BUILT_DETECTOR,
     FRAME_STATISTICS,
@@ -100,7 +100,7 @@ def _bound_config(
 
 def _data(config: dict) -> DataSpec:
     """Return ``config``'s data block as a run validates it."""
-    from tcip_mcp.pipelines.schemas import train_config
+    from traitform_mcp.pipelines.schemas import train_config
 
     return train_config(config).data
 
@@ -110,7 +110,7 @@ def _chosen(config: dict, selection_dir: str, project: Path) -> dict:
 
     The block is built by ``training_tools.data_with_selection``.
     """
-    from tcip_mcp.tools.training_tools import data_with_selection
+    from traitform_mcp.tools.training_tools import data_with_selection
 
     return {
         **config,
@@ -130,7 +130,7 @@ def _selection_with_an_empty_val_side(
 
     Every other recorded field stays what the draw wrote.
     """
-    from tcip_mcp.pipelines.data.selection import Selection, write_selection
+    from traitform_mcp.pipelines.data.selection import Selection, write_selection
 
     drawn = _draw(project, root, out)
     return write_selection(
@@ -149,7 +149,7 @@ def _selection_with_an_empty_val_side(
 
 
 def test_selection_compatibility_flags_an_empty_side(tmp_path: Path) -> None:
-    from tcip_mcp.pipelines.data.split_construction import (
+    from traitform_mcp.pipelines.data.split_construction import (
         selection_compatibility,
     )
 
@@ -174,8 +174,8 @@ def test_preflight_config_flags_a_selection_that_leaves_an_empty_side(
     tmp_path: Path,
 ) -> None:
     """``preflight_config`` flags a bound selection that leaves an empty side."""
-    from tcip_mcp.pipelines.data.selection import selection_place
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.pipelines.data.selection import selection_place
+    from traitform_mcp.tools.training_tools import preflight_config
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     out = tmp_path / "m"
@@ -203,7 +203,7 @@ def test_selection_compatibility_admits_a_draw_splits_selection_with_no_empty_si
 
     The selection is the one ``draw_splits`` wrote, unmodified.
     """
-    from tcip_mcp.pipelines.data.split_construction import (
+    from traitform_mcp.pipelines.data.split_construction import (
         selection_compatibility,
     )
 
@@ -224,7 +224,7 @@ def test_preflight_refuses_a_draw_key_beside_a_selection_even_when_it_is_unreada
     one by name without reading the selection, so an unreadable selection_dir does not suppress
     it.
     """
-    from tcip_mcp.tools.training_tools import preflight_config
+    from traitform_mcp.tools.training_tools import preflight_config
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     config = _bespoke_config(
@@ -249,7 +249,7 @@ def test_preflight_refuses_a_draw_key_beside_a_selection_even_when_it_is_unreada
 def test_read_selection_checked_tells_absence_apart_from_a_broken_record(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.pipelines.data.selection import (
+    from traitform_mcp.pipelines.data.selection import (
         read_selection_checked,
         selection_key,
     )
@@ -265,8 +265,8 @@ def test_read_selection_checked_tells_absence_apart_from_a_broken_record(
     broken, broken_error = read_selection_checked(broken_dir, project=tmp_path)
     assert broken is None
     assert broken_error is not None
-    from tcip_mcp.pipelines.data.selection import selection_place
-    from tcip_store import Invalid
+    from traitform_mcp.pipelines.data.selection import selection_place
+    from traitform_store import Invalid
 
     assert broken_error.where == selection_place(broken_dir)
     refusal = broken_error.refusal
@@ -284,12 +284,12 @@ def test_every_refusal_of_the_selection_reader_names_the_selection_place(
     will not resolve. Each
     ``read_selection`` refusal's ``where`` is :func:`selection_place`'s sentence for its directory.
     """
-    from tcip_mcp.pipelines.data.selection import (
+    from traitform_mcp.pipelines.data.selection import (
         read_selection,
         selection_key,
         selection_place,
     )
-    from tcip_store import Invalid, ReadRefusedError
+    from traitform_store import Invalid, ReadRefusedError
 
     drawn = tmp_path / "drawn"
     _draw(tmp_path, _two_subject_two_date_dataset(tmp_path / "ds"), drawn)
@@ -342,7 +342,7 @@ def _bound_to_a_selection_damaged_after_binding(tmp_path: Path) -> dict:
 
     The record is replaced by one the selection's model refuses.
     """
-    from tcip_mcp.pipelines.data.selection import selection_key
+    from traitform_mcp.pipelines.data.selection import selection_key
 
     config = _bound_to_a_draw(tmp_path)
     ts.replace(
@@ -354,7 +354,7 @@ def _bound_to_a_selection_damaged_after_binding(tmp_path: Path) -> dict:
 
 def _bound_to_a_selection_deleted_after_binding(tmp_path: Path) -> dict:
     """Return :func:`_bound_to_a_draw`'s config, its selection's record then deleted."""
-    from tcip_mcp.pipelines.data.selection import selection_key
+    from traitform_mcp.pipelines.data.selection import selection_key
 
     config = _bound_to_a_draw(tmp_path)
     ts.delete(selection_key(config["data"]["split"]["selection_dir"]))
@@ -382,7 +382,7 @@ def test_the_split_route_serves_a_refused_bound_selection_as_the_readers_record(
     refuses, the absence's sentence for one no longer recorded. The place names the bound
     selection's directory.
     """
-    from tcip_mcp.pipelines.data.selection import (
+    from traitform_mcp.pipelines.data.selection import (
         read_selection,
         selection_place,
     )
@@ -429,8 +429,8 @@ def test_the_preflight_states_an_unreadable_bound_selection_as_the_split_picker_
     ``read_selection`` raises, and the preflight's issue for it is that row's reason read as
     text; neither carries a library documentation link.
     """
-    from tcip_mcp.pipelines.data.selection import read_selection
-    from tcip_mcp.tools.training_tools import (
+    from traitform_mcp.pipelines.data.selection import read_selection
+    from traitform_mcp.tools.training_tools import (
         Blocked,
         list_split_choices,
         preflight_config,
@@ -462,9 +462,9 @@ def test_a_trial_over_an_unreadable_bound_selection_records_the_models_issues(
     The final status records the selection model's issues as text, carrying no library
     documentation link.
     """
-    from tcip_mcp import experiments
-    from tcip_mcp.pipelines.data.selection import selection_key
-    from tcip_mcp.tools.training_tools import open_trial
+    from traitform_mcp import experiments
+    from traitform_mcp.pipelines.data.selection import selection_key
+    from traitform_mcp.tools.training_tools import open_trial
     from tests._verified_checkpoint_fixtures import opened_sweep
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
@@ -494,8 +494,8 @@ def test_list_split_choices_offers_a_table_selection_for_a_table_configuration(
     configured by its images directory and that table.
     """
     monkeypatch.chdir(tmp_path)
-    from tcip_mcp.tools.data_tools import draw_splits
-    from tcip_mcp.tools.training_tools import list_split_choices
+    from traitform_mcp.tools.data_tools import draw_splits
+    from traitform_mcp.tools.training_tools import list_split_choices
     from tests.test_mask_and_table_membership import _table_dataset
 
     root = tmp_path / "ds"
@@ -594,8 +594,8 @@ def test_list_split_choices_offers_every_recorded_partition_with_the_bindings_ow
     monkeypatch.chdir(tmp_path)
     fake_popen(monkeypatch, [])
 
-    from tcip_mcp.pipelines.data.selection import selection_key
-    from tcip_mcp.tools.training_tools import (
+    from traitform_mcp.pipelines.data.selection import selection_key
+    from traitform_mcp.tools.training_tools import (
         RunLaunched,
         launch_training,
         list_split_choices,
@@ -660,8 +660,8 @@ def test_list_split_choices_offers_a_frozen_manifest(tmp_path: Path) -> None:
     The selection is the one freeze_selection wrote one level under the dataset's own splits
     directory.
     """
-    from tcip_mcp.tools.data_tools import freeze_selection
-    from tcip_mcp.tools.training_tools import list_split_choices
+    from traitform_mcp.tools.data_tools import freeze_selection
+    from traitform_mcp.tools.training_tools import list_split_choices
     from tests.test_freeze_selection import _real_drawn_experiment
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
@@ -687,8 +687,8 @@ def test_list_split_choices_offers_two_frozen_manifests_under_one_splits_directo
     Two runs each freeze to their own default directory (no output_path given), landing under
     the dataset's one splits/ directory; list_split_choices offers both.
     """
-    from tcip_mcp.tools.data_tools import freeze_selection
-    from tcip_mcp.tools.training_tools import list_split_choices
+    from traitform_mcp.tools.data_tools import freeze_selection
+    from traitform_mcp.tools.training_tools import list_split_choices
     from tests.test_freeze_selection import _real_drawn_experiment
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
@@ -723,7 +723,7 @@ def test_list_split_choices_as_recorded_reports_moved_directories_like_preflight
     The row's reason names ``data.images_dir`` as not found, at the run's relaunch as recorded.
     """
     monkeypatch.chdir(tmp_path)
-    from tcip_mcp.tools.training_tools import Blocked, list_split_choices
+    from traitform_mcp.tools.training_tools import Blocked, list_split_choices
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     cfg = _bespoke_config(tmp_path, image_dir(root, DATES[0]))
@@ -749,7 +749,7 @@ def test_an_offered_selection_its_check_refuses_names_the_data_section_bound_to_
     ``val`` samples; its check's place is the picked run's data section bound to it.
     """
     monkeypatch.chdir(tmp_path)
-    from tcip_mcp.tools.training_tools import (
+    from traitform_mcp.tools.training_tools import (
         Blocked,
         SelectionChoice,
         list_split_choices,
@@ -788,8 +788,8 @@ def test_the_as_recorded_row_of_a_trial_that_resolved_nothing_states_its_launch_
     ends failed with no partition. Its row, at the trial's relaunch as recorded, states the
     error the trial recorded and the missing ``data.images_dir``.
     """
-    from tcip_mcp import experiments
-    from tcip_mcp.tools.training_tools import (
+    from traitform_mcp import experiments
+    from traitform_mcp.tools.training_tools import (
         Blocked,
         list_split_choices,
         open_trial,
@@ -828,7 +828,7 @@ def test_list_split_choices_reports_the_recorded_split_keys_a_partition_replaces
     the stated keys other than ``selection_dir`` that drop.
     """
     monkeypatch.chdir(tmp_path)
-    from tcip_mcp.tools.training_tools import list_split_choices
+    from traitform_mcp.tools.training_tools import list_split_choices
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     dataset_default = root / "splits"
@@ -865,7 +865,7 @@ def test_list_split_choices_reports_the_redraw_seed_among_the_keys_a_partition_r
     ``selection_dir``: offering a different partition drops it, and the listing names it.
     """
     monkeypatch.chdir(tmp_path)
-    from tcip_mcp.tools.training_tools import list_split_choices
+    from traitform_mcp.tools.training_tools import list_split_choices
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     dataset_default = root / "splits"
@@ -900,7 +900,7 @@ def test_list_split_choices_never_names_a_null_valued_split_key_as_replaced(
     partition could drop, and ``replaced_split_keys`` is empty.
     """
     monkeypatch.chdir(tmp_path)
-    from tcip_mcp.tools.training_tools import list_split_choices
+    from traitform_mcp.tools.training_tools import list_split_choices
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     dataset_default = root / "splits"
@@ -927,8 +927,8 @@ def test_list_split_choices_reads_the_picked_runs_own_launch_record_only_once(
 ) -> None:
     """The split listing reads each run's launch record once, the picked run's own included."""
     monkeypatch.chdir(tmp_path)
-    import tcip_mcp.experiments as experiments_module
-    from tcip_mcp.tools.training_tools import list_split_choices
+    import traitform_mcp.experiments as experiments_module
+    from traitform_mcp.tools.training_tools import list_split_choices
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     picked_cfg = _bespoke_config(tmp_path, image_dir(root, DATES[0]))
@@ -966,7 +966,7 @@ def test_list_split_choices_does_not_offer_the_own_selection_under_a_different_s
     neither spelling offered.
     """
     monkeypatch.chdir(tmp_path)
-    from tcip_mcp.tools.training_tools import list_split_choices
+    from traitform_mcp.tools.training_tools import list_split_choices
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     elsewhere = tmp_path / "elsewhere"
@@ -999,7 +999,7 @@ def test_list_split_choices_offers_a_symlinked_manifest_directory_once(
     one offer resolves to that directory.
     """
     monkeypatch.chdir(tmp_path)
-    from tcip_mcp.tools.training_tools import list_split_choices
+    from traitform_mcp.tools.training_tools import list_split_choices
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     splits_dir = root / "splits"
@@ -1039,7 +1039,7 @@ def test_list_split_choices_offers_a_case_respelled_duplicate_manifest_once(
             "case folding only matters on a case-insensitive filesystem"
         )
     monkeypatch.chdir(tmp_path)
-    from tcip_mcp.tools.training_tools import list_split_choices
+    from traitform_mcp.tools.training_tools import list_split_choices
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     shared_dir = tmp_path / "shared_manifest"
@@ -1079,7 +1079,7 @@ def test_relaunch_route_refuses_a_selection_dir_the_launch_cannot_bind(
     under, and one whose record is broken, both answer the launch's own refusal.
     """
     monkeypatch.chdir(tmp_path)
-    from tcip_mcp.pipelines.data.selection import selection_key
+    from traitform_mcp.pipelines.data.selection import selection_key
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     cfg = _bespoke_config(tmp_path, image_dir(root, DATES[0]))
@@ -1126,7 +1126,7 @@ def test_relaunch_route_launches_the_stated_data_unchanged_when_no_partition_is_
     """
     monkeypatch.chdir(tmp_path)
     fake_popen(monkeypatch, [])
-    from tcip_mcp.pipelines.schemas import train_config
+    from traitform_mcp.pipelines.schemas import train_config
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     drawn = _bespoke_config(tmp_path, image_dir(root, DATES[0]))
@@ -1157,7 +1157,7 @@ def test_relaunch_route_launches_the_stated_data_unchanged_when_no_partition_is_
 
 def _relaunched_config(project: Path, response: httpx.Response) -> RunRecord:
     """Return the launch record of the new run of ``project`` a relaunch response names."""
-    from tcip_mcp.experiments import experiment_dir, observe_run
+    from traitform_mcp.experiments import experiment_dir, observe_run
 
     return observe_run(
         experiment_dir(response.json()["experiment_id"], project=project)
@@ -1178,7 +1178,7 @@ def test_relaunch_route_launches_a_new_run_with_the_chosen_partition(
     """
     monkeypatch.chdir(tmp_path)
     fake_popen(monkeypatch, [])
-    from tcip_mcp.experiments import RUN_FILE, experiment_dir, read_record
+    from traitform_mcp.experiments import RUN_FILE, experiment_dir, read_record
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     chosen = root / "splits"
@@ -1224,7 +1224,7 @@ def test_relaunch_route_admits_a_symlinked_spelling_of_an_offered_split_director
     """
     monkeypatch.chdir(tmp_path)
     fake_popen(monkeypatch, [])
-    from tcip_mcp.tools.training_tools import list_split_choices
+    from traitform_mcp.tools.training_tools import list_split_choices
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     splits_dir = root / "splits"
@@ -1284,7 +1284,7 @@ def test_a_chosen_selection_binds_and_the_runs_own_resolved_record_names_it(
     launcher's own producer, and the run's launch record names the chosen selection as the
     partition it bound to.
     """
-    from tcip_mcp.experiments import observe_run
+    from traitform_mcp.experiments import observe_run
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     chosen = tmp_path / "chosen"

@@ -61,7 +61,7 @@ def _uncounted() -> dict[str, JsonValue]:
     workspace is listed (``picker_uncounted``), normalized by :data:`INSTANTS`, each minted
     project id read as its name.
     """
-    from tcip_mcp.dataset_layout import image_dir
+    from traitform_mcp.dataset_layout import image_dir
     from tests._producer_fixtures import (
         unreadable_manifest,
         without_bands,
@@ -107,11 +107,11 @@ def _picker() -> dict[str, JsonValue]:
     are normalized by :data:`INSTANTS`, each minted project id and the removal's archive read as
     its name.
     """
-    from tcip_mcp.dataset_layout import image_dir
-    from tcip_mcp.project_record import project_record_key
-    from tcip_mcp.subject_registry import Subject, SubjectRegistry
-    from tcip_mcp.workspace import ProjectRemoval
-    from tcip_web.routes.projects import RemovalRequest, RenameRequest
+    from traitform_mcp.dataset_layout import image_dir
+    from traitform_mcp.project_record import project_record_key
+    from traitform_mcp.subject_registry import Subject, SubjectRegistry
+    from traitform_mcp.workspace import ProjectRemoval
+    from traitform_web.routes.projects import RemovalRequest, RenameRequest
     from tests._chain_fixtures import detected, detection_pass, published
     from tests._producer_fixtures import (
         box_annotation,
@@ -168,7 +168,7 @@ def _picker() -> dict[str, JsonValue]:
         for date in (both_labeled, one_labeled):
             write_image(image_dir(ridge.root, date) / "a.jpg")
         empty = named_project(workspace / "empty", "Empty block")
-        (workspace / "stray" / ".tcip").mkdir(parents=True)
+        (workspace / "stray" / ".traitform").mkdir(parents=True)
         retired = named_project(workspace / "retired", "Retired block")
         removed = answered(
             client,
@@ -230,10 +230,10 @@ def _corrections() -> dict[str, JsonValue]:
     the second project is opened (``corrected_open``). The answers are normalized by
     :data:`INSTANTS`, each minted project id read as its name.
     """
-    from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-    from tcip_mcp.project_record import CaptureInvariances
-    from tcip_web.routes.canvas import CanvasStatePayload
-    from tcip_web.routes.projects import InvariancesRequest
+    from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+    from traitform_mcp.project_record import CaptureInvariances
+    from traitform_web.routes.canvas import CanvasStatePayload
+    from traitform_web.routes.projects import InvariancesRequest
     from tests._web_fixtures import INVARIANCES, named_project
 
     def invariances_with(answers: dict) -> CaptureInvariances:

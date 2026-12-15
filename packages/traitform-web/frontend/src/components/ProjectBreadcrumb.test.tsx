@@ -58,7 +58,7 @@ function openOn(p: ReadProject, captured = true) {
 
 afterEach(cleanup);
 beforeEach(() => {
-  localStorage.removeItem("tcip.recent_projects");
+  localStorage.removeItem("traitform.recentProjects");
   useStore.getState().setUser("grower");
   useStore.getState().patchOpenStatus({ opening: null });
   useStore.setState({ notifications: [] });
@@ -71,7 +71,7 @@ beforeEach(() => {
 
 /** Hold the listed projects `projects` as the recent ones, newest first. */
 function recent(...projects: ReadProject[]) {
-  localStorage.setItem("tcip.recent_projects", JSON.stringify(projects.map((p) => p.record.id)));
+  localStorage.setItem("traitform.recentProjects", JSON.stringify(projects.map((p) => p.record.id)));
 }
 
 describe("recent-projects menu", () => {

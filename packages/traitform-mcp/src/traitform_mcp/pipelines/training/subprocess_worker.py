@@ -1,6 +1,6 @@
 """The process entry point of one run's body or one sweep.
 
-Invoked as ``python -m tcip_mcp.pipelines.training.subprocess_worker --run-dir <dir>``, everything
+Invoked as ``python -m traitform_mcp.pipelines.training.subprocess_worker --run-dir <dir>``, everything
 else it reads being in the directory's ``run.json``, or its ``sweep.json`` for a sweep.
 """
 
@@ -13,10 +13,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from tcip_mcp.experiments import RunObservation, RunRecord
-    from tcip_mcp.pipelines.training.envelope import TrainContext
-    from tcip_mcp.pipelines.training.generic_trainer import EpochCallback
-    from tcip_mcp.pipelines.training.run_registry import TrainRun
+    from traitform_mcp.experiments import RunObservation, RunRecord
+    from traitform_mcp.pipelines.training.envelope import TrainContext
+    from traitform_mcp.pipelines.training.generic_trainer import EpochCallback
+    from traitform_mcp.pipelines.training.run_registry import TrainRun
 
 logger = logging.getLogger(__name__)
 
@@ -37,18 +37,18 @@ def prepare_run_context(
 
     Nothing is resolved again. The context carries its config with the resolved data section,
     its objective, its within-image split if its partition records one, its datasets and
-    loaders (:func:`~tcip_mcp.pipelines.data.split_construction.recorded_datasets`), and the
+    loaders (:func:`~traitform_mcp.pipelines.data.split_construction.recorded_datasets`), and the
     range test it was launched as, if it was. ``origin`` and ``epoch_hook`` are the context's
     own.
     """
-    from tcip_mcp.experiments import RangeTest
-    from tcip_mcp.pipelines.data.split_construction import recorded_datasets
-    from tcip_mcp.pipelines.training.envelope import TrainContext
-    from tcip_mcp.pipelines.training.generic_trainer import (
+    from traitform_mcp.experiments import RangeTest
+    from traitform_mcp.pipelines.data.split_construction import recorded_datasets
+    from traitform_mcp.pipelines.training.envelope import TrainContext
+    from traitform_mcp.pipelines.training.generic_trainer import (
         run_loaders,
         run_transforms,
     )
-    from tcip_mcp.pipelines.training.run_registry import observed_run
+    from traitform_mcp.pipelines.training.run_registry import observed_run
 
     run_record = observation.record
     run_obj = observed_run(observation, origin=origin)
@@ -95,8 +95,8 @@ def run_directory(
     envelope. A failure before the envelope opens closes the run ``failed`` naming it
     (``envelope.close_run``) and propagates.
     """
-    from tcip_mcp.experiments import keep_heartbeat, observe_run, require_open
-    from tcip_mcp.pipelines.training.envelope import (
+    from traitform_mcp.experiments import keep_heartbeat, observe_run, require_open
+    from traitform_mcp.pipelines.training.envelope import (
         close_run,
         run_training_envelope,
     )
@@ -113,7 +113,7 @@ def run_directory(
             logger.exception(
                 "Pre-training setup failed for run %s: %s", run_dir.name, exc
             )
-            from tcip_mcp.experiments import project_of_run
+            from traitform_mcp.experiments import project_of_run
 
             close_run(
                 run_dir,
@@ -137,18 +137,18 @@ def main() -> None:
     A directory holding a sweep file runs as a sweep, any other as one run
     (:func:`run_directory`), after the process configures its GDAL cache and binds the store.
     """
-    from tcip_mcp.pipelines.raster_source import configure_gdal_cache
+    from traitform_mcp.pipelines.raster_source import configure_gdal_cache
 
     # Its own process entry point: the platform's GDAL cache budget, and its own backend binding.
     configure_gdal_cache()
-    from tcip_store import bind
+    from traitform_store import bind
 
     bind()
-    from tcip_mcp.experiments import SWEEP_FILE
+    from traitform_mcp.experiments import SWEEP_FILE
 
     directory = Path(_parse_args().run_dir)
     if (directory / SWEEP_FILE).is_file():
-        from tcip_mcp.tools.training_tools import run_sweep
+        from traitform_mcp.tools.training_tools import run_sweep
 
         run_sweep(directory)
     else:

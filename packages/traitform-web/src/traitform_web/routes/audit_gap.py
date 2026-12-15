@@ -11,7 +11,7 @@ from typing import Any, Literal
 from fastapi import HTTPException
 from pydantic import BaseModel
 
-from tcip_mcp.audit import (
+from traitform_mcp.audit import (
     AuditEntryNotWrittenError,
     MutationCommittedWithoutAuditLineError,
 )

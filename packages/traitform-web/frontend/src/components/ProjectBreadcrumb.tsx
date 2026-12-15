@@ -113,38 +113,38 @@ export function ProjectBreadcrumb() {
       <span title="Your name" className="font-mono">
         {user}
       </span>
-      <span className="mx-1.5 text-tcip-border">|</span>
+      <span className="mx-1.5 text-traitform-border">|</span>
       <button
         onClick={() => setMenu((m) => (m === "project" ? null : "project"))}
         disabled={busy}
         title="Recent projects"
-        className="max-w-[16rem] truncate font-mono hover:text-tcip-fg transition-colors"
+        className="max-w-[16rem] truncate font-mono hover:text-traitform-fg transition-colors"
       >
         {listingError ?? current?.record.display_name ?? "Loading…"}
       </button>
-      <span className="mx-1.5 text-tcip-border">|</span>
+      <span className="mx-1.5 text-traitform-border">|</span>
       {dataset ? (
         <button
           onClick={() => setMenu((m) => (m === "date" ? null : "date"))}
           disabled={busy}
           title="Switch date"
-          className="font-mono hover:text-tcip-fg transition-colors"
+          className="font-mono hover:text-traitform-fg transition-colors"
         >
           {dataset.date}
         </button>
       ) : refused ? (
-        <span title={refused.sentence} className="font-mono tcip-problem">
+        <span title={refused.sentence} className="font-mono traitform-problem">
           {refused.choice.date} cannot be listed
         </span>
       ) : (
-        <span className="font-mono text-tcip-muted">No dated images</span>
+        <span className="font-mono text-traitform-muted">No dated images</span>
       )}
-      <span className="mx-1.5 text-tcip-border">|</span>
+      <span className="mx-1.5 text-traitform-border">|</span>
       <button
         onClick={switchProject}
         disabled={busy}
         title="All projects"
-        className="text-tcip-season-1 hover:text-tcip-fg transition-colors"
+        className="text-traitform-season-1 hover:text-traitform-fg transition-colors"
       >
         Switch project
       </button>
@@ -165,7 +165,7 @@ export function ProjectBreadcrumb() {
               />
             ))
           )}
-          <div className="mt-1 border-t border-tcip-border pt-1">
+          <div className="mt-1 border-t border-traitform-border pt-1">
             <MenuButton onClick={switchProject} label="All projects…" />
           </div>
         </Dropdown>
@@ -193,8 +193,8 @@ export function ProjectBreadcrumb() {
 
 function Dropdown({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="absolute bottom-full right-0 z-30 mb-2 max-h-80 w-64 overflow-auto rounded-md border border-tcip-border bg-tcip-panel p-1.5 shadow-lg">
-      <div className="px-1.5 py-1 tcip-label">{title}</div>
+    <div className="absolute bottom-full right-0 z-30 mb-2 max-h-80 w-64 overflow-auto rounded-md border border-traitform-border bg-traitform-panel p-1.5 shadow-lg">
+      <div className="px-1.5 py-1 traitform-label">{title}</div>
       {children}
     </div>
   );
@@ -214,19 +214,19 @@ function MenuButton({
   return (
     <button
       onClick={onClick}
-      className={`block w-full rounded px-1.5 py-1 text-left hover:bg-tcip-bg hover:text-tcip-fg ${
-        active ? "text-tcip-fg" : "text-tcip-muted"
+      className={`block w-full rounded px-1.5 py-1 text-left hover:bg-traitform-bg hover:text-traitform-fg ${
+        active ? "text-traitform-fg" : "text-traitform-muted"
       }`}
     >
       <span className="block truncate font-mono">
         {active ? "● " : ""}
         {label}
       </span>
-      {sub && <span className="block truncate text-[12px] text-tcip-muted">{sub}</span>}
+      {sub && <span className="block truncate text-[12px] text-traitform-muted">{sub}</span>}
     </button>
   );
 }
 
 function EmptyRow({ text }: { text: string }) {
-  return <div className="px-1.5 py-1 text-tcip-muted">{text}</div>;
+  return <div className="px-1.5 py-1 text-traitform-muted">{text}</div>;
 }

@@ -11,11 +11,11 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from tcip_mcp.dataset_layout import image_dir, list_dates
+from traitform_mcp.dataset_layout import image_dir, list_dates
 
 
 def test_is_bucket_name_admits_a_date_an_undated_token_and_a_literal() -> None:
-    from tcip_mcp.dataset_layout import UNDATED_BUCKET, is_bucket_name
+    from traitform_mcp.dataset_layout import UNDATED_BUCKET, is_bucket_name
 
     assert is_bucket_name("2026-03-02")
     assert is_bucket_name(UNDATED_BUCKET)
@@ -23,7 +23,7 @@ def test_is_bucket_name_admits_a_date_an_undated_token_and_a_literal() -> None:
 
 
 def test_is_bucket_name_refuses_a_dot_prefixed_or_unsafe_name() -> None:
-    from tcip_mcp.dataset_layout import is_bucket_name
+    from traitform_mcp.dataset_layout import is_bucket_name
 
     assert not is_bucket_name(".hidden")
     assert not is_bucket_name(".DS_Store")
@@ -41,7 +41,7 @@ def test_list_dates_excludes_a_hidden_directory(tmp_path: Path) -> None:
 def test_list_dates_admits_a_literal_and_the_undated_bucket(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.dataset_layout import UNDATED_BUCKET
+    from traitform_mcp.dataset_layout import UNDATED_BUCKET
 
     for name in ("2026-03-02", UNDATED_BUCKET, "plot_14"):
         image_dir(tmp_path, name).mkdir(parents=True)
@@ -57,8 +57,8 @@ def test_the_tree_and_the_project_summary_agree_on_dates_over_a_hidden_directory
 
     Beside a dated directory under ``images/``, a hidden one adds no date to either.
     """
-    from tcip_mcp.workspace import listed_project
-    from tcip_web.routes.projects import ReadProject, _summarize
+    from traitform_mcp.workspace import listed_project
+    from traitform_web.routes.projects import ReadProject, _summarize
     from tests._producer_fixtures import registry_of, registry_over
     from tests._web_fixtures import named_project
 
@@ -85,7 +85,7 @@ def test_the_tree_states_each_captures_date_and_none_where_no_date_names_it(
     client: TestClient, tmp_path: Path
 ) -> None:
     """A capture named by its ISO date is that date; the undated bucket and a no-date name none."""
-    from tcip_mcp.dataset_layout import UNDATED_BUCKET
+    from traitform_mcp.dataset_layout import UNDATED_BUCKET
 
     root = tmp_path / "Valley_Farm"
     for capture in ("2026-03-02", "20260302", "2026-13-01", UNDATED_BUCKET):
@@ -141,8 +141,8 @@ def test_the_tree_and_the_project_summary_list_only_published_buckets_alike(
     date equal the tree's.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.workspace import listed_project
-    from tcip_web.routes.projects import ReadProject, _summarize
+    from traitform_mcp.workspace import listed_project
+    from traitform_web.routes.projects import ReadProject, _summarize
     from tests._chain_fixtures import DATE, unassessed_bucket
     from tests._web_fixtures import named_project
 

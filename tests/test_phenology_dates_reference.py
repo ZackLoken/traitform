@@ -14,7 +14,7 @@ import pytest
 
 pytest.importorskip("torch")
 
-from tcip_mcp.dataset_layout import image_dir  # noqa: E402
+from traitform_mcp.dataset_layout import image_dir  # noqa: E402
 from tests import csv_rows  # noqa: E402
 from tests._mapping_fixtures import (  # noqa: E402
     CROP,
@@ -68,8 +68,8 @@ of 8 days is 2.4, 2 days after."""
 
 def _scene(project: Path) -> tuple[Path, list[str]]:
     """Photograph, map and publish :data:`BUDS_SEEN`; return the dataset and the buckets."""
-    from tcip_mcp.subject_registry import Attribute
-    from tcip_mcp.tools.phenology_tools import build_plant_mapping
+    from traitform_mcp.subject_registry import Attribute
+    from traitform_mcp.tools.phenology_tools import build_plant_mapping
     from tests._chain_fixtures import (
         ATTRIBUTE,
         SUBJECT,
@@ -153,7 +153,7 @@ def _scene(project: Path) -> tuple[Path, list[str]]:
 def test_each_plants_delivered_dates_are_those_worked_by_hand(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.pipelines.postprocessing.phenology import (
+    from traitform_mcp.pipelines.postprocessing.phenology import (
         deliver_phenology,
         measure_phenology,
     )

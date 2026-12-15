@@ -124,9 +124,9 @@ def test_a_selection_record_carries_each_sample_s_own_source_label_group_and_sid
     stored sample holds at least those keys, and the record holds no ``members``, ``splits`` or
     ``date`` key.
     """
-    import tcip_store as ts
-    from tcip_mcp.pipelines.data import selection
-    from tcip_mcp.tools.data_tools import draw_splits
+    import traitform_store as ts
+    from traitform_mcp.pipelines.data import selection
+    from traitform_mcp.tools.data_tools import draw_splits
     from tests._training_values import drawn_split
     from tests.test_training_autoval import _detection_dataset
 
@@ -171,7 +171,7 @@ def test_the_delivery_events_golden_carries_every_key_a_delivery_records(
     import pytest
 
     pytest.importorskip("torch")
-    from tcip_mcp.tools.phenology_tools import build_plant_mapping
+    from traitform_mcp.tools.phenology_tools import build_plant_mapping
     from tests import test_plant_mapping_binding as binding
     from tests._mapping_fixtures import register_plant_registry_for
     from tests.test_second_trait_acceptance import _seed_currant_bloom_trait
@@ -217,8 +217,8 @@ def test_the_traits_golden_carries_every_field_the_proposing_and_confirming_prod
     The record ``propose_trait`` and ``confirm_revision`` leave on the store carries exactly
     the golden's keys, at the record, the revision, the entry and the operationalization.
     """
-    import tcip_store as ts
-    from tcip_mcp import traits
+    import traitform_store as ts
+    from traitform_mcp import traits
     from tests import _trait_fixtures as fx
 
     fx.seed_confirmed_count(tmp_path)

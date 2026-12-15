@@ -1,6 +1,6 @@
 """Inference routes: async runs + live progress WebSocket.
 
-Each job runs ``run_inference``'s operation (:func:`~tcip_mcp.tools.inference_tools.infer`) on a
+Each job runs ``run_inference``'s operation (:func:`~traitform_mcp.tools.inference_tools.infer`) on a
 background thread, reporting each image and stopping at an image boundary once canceled. A launch
 naming the bucket a live job is still writing under the same dataset root refuses, naming that
 job; the publication itself refuses a bucket that already exists.
@@ -18,13 +18,13 @@ from typing import Annotated, ClassVar, Literal
 from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field, PrivateAttr
 
-from tcip_mcp.experiments import FINAL_STATES
-from tcip_mcp.identity import actor
-from tcip_mcp.pipelines.execution import Stated
-from tcip_web import jobstore
-from tcip_web.paths import allowed_path
-from tcip_web.routes._body_common import PersonPayload
-from tcip_web.state import store
+from traitform_mcp.experiments import FINAL_STATES
+from traitform_mcp.identity import actor
+from traitform_mcp.pipelines.execution import Stated
+from traitform_web import jobstore
+from traitform_web.paths import allowed_path
+from traitform_web.routes._body_common import PersonPayload
+from traitform_web.state import store
 
 logger = logging.getLogger(__name__)
 
@@ -113,8 +113,8 @@ def _worker(job: InferenceJob) -> None:
     try:
         job.state = jobstore.Running()
 
-        from tcip_mcp.pipelines.execution import DEFAULT_TILE_BATCH_SIZE
-        from tcip_mcp.tools.inference_tools import infer
+        from traitform_mcp.pipelines.execution import DEFAULT_TILE_BATCH_SIZE
+        from traitform_mcp.tools.inference_tools import infer
 
         def progress(done: int, total: int) -> None:
             job.done, job.total = done, total
@@ -183,8 +183,8 @@ def launch_inference(payload: LaunchInferencePayload) -> InferenceJob:
     The person ``user`` names launches it and publishes its bucket (``payload.bucket``). The
     record is the job's as it stands before the thread starts. A capture that is no directory
     refuses (404). The pass is then admitted as ``run_inference`` admits it
-    (:func:`~tcip_mcp.tools.inference_tools.admitted_pass`, its dataset root and then its
-    checkpoint), each failure answered as :func:`~tcip_web.routes._admission.answered_admission`
+    (:func:`~traitform_mcp.tools.inference_tools.admitted_pass`, its dataset root and then its
+    checkpoint), each failure answered as :func:`~traitform_web.routes._admission.answered_admission`
     answers it, starting no job. A bucket a live job under the same dataset root is still writing
     refuses (409, :class:`BucketExistsRefusal`).
     """
@@ -194,10 +194,10 @@ def launch_inference(payload: LaunchInferencePayload) -> InferenceJob:
     checkpoint_path = allowed_path(payload.checkpoint_path)
     dataset_root = allowed_path(payload.dataset_root)
 
-    from tcip_mcp.dataset_layout import image_dir
-    from tcip_mcp.tools.inference_tools import admitted_pass
-    from tcip_store import canonical_path
-    from tcip_web.routes._admission import answered_admission
+    from traitform_mcp.dataset_layout import image_dir
+    from traitform_mcp.tools.inference_tools import admitted_pass
+    from traitform_store import canonical_path
+    from traitform_web.routes._admission import answered_admission
 
     try:
         images_dir = image_dir(dataset_root, payload.date)
@@ -258,8 +258,8 @@ def cancel_job(job_id: str, payload: PersonPayload) -> InferenceJob:
     ``inference_canceled`` line in the job's project. Refuses (404) an unknown job, and answers
     409 when the line cannot follow the request.
     """
-    from tcip_mcp.audit import AuditEntryNotWrittenError, record_event_or_raise
-    from tcip_web.routes.audit_gap import audit_gap_409
+    from traitform_mcp.audit import AuditEntryNotWrittenError, record_event_or_raise
+    from traitform_web.routes.audit_gap import audit_gap_409
 
     person = actor(payload.user)
     j = _registry.signal(job_id, lambda live: live.cancel_event.set())

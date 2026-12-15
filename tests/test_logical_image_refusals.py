@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import pytest
 
-from tcip_mcp.pipelines.image_utils import (
+from traitform_mcp.pipelines.image_utils import (
     list_logical_images,
     resolve_image_path,
 )
@@ -42,7 +42,7 @@ if TYPE_CHECKING:
     import httpx
     from fastapi.testclient import TestClient
 
-    from tcip_web.state import OpenProject
+    from traitform_web.state import OpenProject
 
 CAPTURE = "2026-04-01"
 SIZE = 16
@@ -80,7 +80,7 @@ def test_every_refusal_of_the_resolver_and_the_enumerator_is_a_logical_image_err
     A band member and a file no image suffix names name no logical image, an ambiguous stem is
     refused by the resolver and the enumerator alike, and a group missing a band is incomplete.
     """
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_mcp.pipelines.image_utils import (
         AmbiguousImageStemError,
         BandGroupIncompleteError,
         ImageNotNamedError,
@@ -135,7 +135,7 @@ def test_stating_a_capture_date_answers_a_path_naming_no_logical_image(
     A band member, a file no image suffix names and a path naming no file each answer the
     sentence, nothing moved; the photograph itself moves.
     """
-    from tcip_mcp.tools.ingest_tools import state_capture_date
+    from traitform_mcp.tools.ingest_tools import state_capture_date
 
     def stated(image: Path) -> dict:
         return state_capture_date(
@@ -168,8 +168,8 @@ def test_rendering_failure_cases_answers_an_image_that_no_longer_resolves(
     A bucket published for the photograph renders; once a second photograph of its stem sits
     beside it, the render answers the resolver's sentence for it.
     """
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp.tools.vision_tools import render_failure_cases
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.tools.vision_tools import render_failure_cases
     from tests._producer_fixtures import published_document
 
     published_document(
@@ -198,8 +198,8 @@ def test_evaluating_over_an_incomplete_band_group_answers_its_refusal(
 ) -> None:
     """``evaluate_model`` answers a labeled group missing a band as its error, naming it."""
     pytest.importorskip("torch")
-    from tcip_mcp.pipelines.execution import Stated
-    from tcip_mcp.tools.training_tools import evaluate_model
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_mcp.tools.training_tools import evaluate_model
     from tests._training_values import IOU_THRESHOLD
     from tests._verified_checkpoint_fixtures import registered_checkpoint
 
@@ -225,8 +225,8 @@ def test_evaluating_over_an_ambiguous_stem_answers_the_enumerators_refusal(
 ) -> None:
     """``evaluate_model`` answers a capture holding two images of one stem as its error."""
     pytest.importorskip("torch")
-    from tcip_mcp.pipelines.execution import Stated
-    from tcip_mcp.tools.training_tools import evaluate_model
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_mcp.tools.training_tools import evaluate_model
     from tests._training_values import IOU_THRESHOLD
     from tests._verified_checkpoint_fixtures import registered_checkpoint
 
@@ -251,7 +251,7 @@ def test_a_dataset_sample_render_skips_an_incomplete_band_group(
     written: GroupedDataset, tmp_path: Path
 ) -> None:
     """A dataset sample render leaves out a group missing a band and renders the photograph."""
-    from tcip_mcp.tools.vision_tools import DatasetRender, visualize
+    from traitform_mcp.tools.vision_tools import DatasetRender, visualize
 
     written.bands["Red"].unlink()
 
@@ -272,8 +272,8 @@ def test_building_a_plant_mapping_answers_an_ambiguous_capture(
     It answers the enumerator's sentence as its error; with the second image gone it builds the
     mapping.
     """
-    from tcip_mcp.dataset_layout import image_dir
-    from tcip_mcp.tools.phenology_tools import build_plant_mapping
+    from traitform_mcp.dataset_layout import image_dir
+    from traitform_mcp.tools.phenology_tools import build_plant_mapping
     from tests._mapping_fixtures import (
         geolocated_captures,
         register_plant_registry_for,
@@ -311,7 +311,7 @@ def test_the_web_mapping_build_answers_an_ambiguous_capture_400(
     client: TestClient, opened: OpenProject
 ) -> None:
     """The web mapping build answers a mapped capture holding two images of one stem 400."""
-    from tcip_mcp.dataset_layout import image_dir
+    from traitform_mcp.dataset_layout import image_dir
     from tests._mapping_fixtures import (
         geolocated_captures,
         register_plant_registry_for,
@@ -352,7 +352,7 @@ def test_selecting_an_ambiguous_capture_answers_400_and_a_snapshot_over_it_state
     select route answers the enumerator's sentence 400, and the persisted GUI snapshot that
     selected it reads with no selection and that capture refused with that sentence.
     """
-    from tcip_mcp.web_client import read_gui_snapshot
+    from traitform_mcp.web_client import read_gui_snapshot
 
     written = _written(opened.root / "ds", opened.root)
 
@@ -410,7 +410,7 @@ def _assert_names_the_unread_manifest(answer: str, manifest: Path) -> None:
 
     The why is the sentence ``read_band_group_manifest`` raises over ``manifest``.
     """
-    from tcip_mcp.pipelines.data.band_groups import read_band_group_manifest
+    from traitform_mcp.pipelines.data.band_groups import read_band_group_manifest
 
     with pytest.raises((OSError, ValueError)) as cause:
         read_band_group_manifest(manifest)
@@ -421,7 +421,7 @@ def _assert_names_the_unread_manifest(answer: str, manifest: Path) -> None:
 
 def _scanned(project: Path, written: GroupedDataset) -> dict:
     """Return ``scan_dataset``'s census of ``written``'s dataset root."""
-    from tcip_mcp.tools.data_tools import scan_dataset
+    from traitform_mcp.tools.data_tools import scan_dataset
 
     return scan_dataset(project, str(written.root))
 
@@ -462,7 +462,7 @@ def test_stating_a_capture_date_refuses_every_image_of_a_capture_whose_manifest_
     written: GroupedDataset, tmp_path: Path
 ) -> None:
     """``state_capture_date`` refuses a former band and the photograph beside it, moving neither."""
-    from tcip_mcp.tools.ingest_tools import state_capture_date
+    from traitform_mcp.tools.ingest_tools import state_capture_date
 
     unreadable_manifest(written.manifest, without_bands)
 
@@ -521,7 +521,7 @@ class _Census(NamedTuple):
 
 def _census(made: OpenProject) -> _Census:
     """Write :class:`_Census` with ``made`` the damaged project and its manifest made unreadable."""
-    from tcip_mcp.dataset_layout import image_dir
+    from traitform_mcp.dataset_layout import image_dir
     from tests._web_fixtures import named_project
 
     written = labeled_grouped_capture(made.root, CAPTURE)
@@ -565,7 +565,7 @@ def test_the_overview_states_an_uncounted_capture_and_keeps_its_date(
     made: OpenProject,
 ) -> None:
     """``inspect_project`` serves the refusal as its image count and lists every capture's date."""
-    from tcip_mcp.tools.project_tools import inspect_project
+    from traitform_mcp.tools.project_tools import inspect_project
 
     census = _census(made)
 
@@ -585,7 +585,7 @@ def test_the_project_listing_and_the_overview_serve_one_image_count(
     client: TestClient, made: OpenProject
 ) -> None:
     """The listing's ``image_count`` of each project is the one ``inspect_project`` serves."""
-    from tcip_mcp.tools.project_tools import inspect_project
+    from traitform_mcp.tools.project_tools import inspect_project
 
     census = _census(made)
 
@@ -607,7 +607,7 @@ def test_reopening_a_project_whose_saved_selection_lies_in_an_unread_capture_sta
     project closed; its open answers 200, the project is open, and the held state carries no
     selection and the capture refused with the manifest's sentence.
     """
-    from tcip_web.state import store
+    from traitform_web.state import store
 
     written = _written(opened.root / "ds", opened.root)
     selected = client.post(

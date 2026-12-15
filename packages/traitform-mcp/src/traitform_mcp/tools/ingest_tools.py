@@ -1,9 +1,9 @@
-"""Image ingestion: turn a raw folder of photos into a structured TCIP project.
+"""Image ingestion: turn a raw folder of photos into a structured Traitform project.
 
 ``ingest_images`` copies (or moves) raw images into the canonical layout
 (``images/<YYYY-MM-DD>/<stem><ext>``) under the project, bucketing by the capture date each file
 states. It does not annotate, split, choose a task, or write ``subjects.json`` (see
-``packages/tcip-mcp/src/tcip_mcp/knowledge/project-setup.md``).
+``packages/traitform-mcp/src/traitform_mcp/knowledge/project-setup.md``).
 """
 
 from __future__ import annotations
@@ -21,24 +21,24 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-import tcip_store
-from tcip_mcp import dataset_layout
-from tcip_mcp.audit import audited
-from tcip_mcp.pipelines.data.band_groups import (
+import traitform_store
+from traitform_mcp import dataset_layout
+from traitform_mcp.audit import audited
+from traitform_mcp.pipelines.data.band_groups import (
     MANIFEST_EXT,
     detect_and_write_band_groups,
 )
-from tcip_mcp.pipelines.image_utils import (
+from traitform_mcp.pipelines.image_utils import (
     IMAGE_EXTS,
     LogicalImageError,
     bucket_logical_identities,
     read_manifest_or_refuse,
     stem_collision_key,
 )
-from tcip_mcp.registry_paths import located
-from tcip_mcp.server import tool
-from tcip_mcp.subject_registry import SubjectRegistry
-from tcip_store import Unreadable
+from traitform_mcp.registry_paths import located
+from traitform_mcp.server import tool
+from traitform_mcp.subject_registry import SubjectRegistry
+from traitform_store import Unreadable
 
 logger = logging.getLogger(__name__)
 
@@ -52,10 +52,10 @@ _TIFF_DATE = "TIFFTAG_DATETIME"
 def _iso_date(raw: object) -> str | None:
     """Return a capture-date value as ISO ``YYYY-MM-DD``, or ``None`` if no spelling fits.
 
-    The value may be in any spelling :func:`~tcip_mcp.pipelines.image_utils.parse_capture_time`
+    The value may be in any spelling :func:`~traitform_mcp.pipelines.image_utils.parse_capture_time`
     reads.
     """
-    from tcip_mcp.pipelines.image_utils import parse_capture_time
+    from traitform_mcp.pipelines.image_utils import parse_capture_time
 
     parsed = parse_capture_time(raw)
     return parsed.strftime("%Y-%m-%d") if parsed is not None else None
@@ -120,12 +120,12 @@ class IngestManifest(BaseModel):
 def _photographic_capture_date(path: Path) -> CaptureDate:
     """Read EXIF ``DateTimeOriginal`` from a photographic container.
 
-    The tag is read through :func:`~tcip_mcp.pipelines.image_utils.exif_capture_time`.
+    The tag is read through :func:`~traitform_mcp.pipelines.image_utils.exif_capture_time`.
     ``Image.open`` decodes the header only and never the pixels.
     """
     from PIL import Image
 
-    from tcip_mcp.pipelines.image_utils import exif_capture_time
+    from traitform_mcp.pipelines.image_utils import exif_capture_time
 
     try:
         with Image.open(path) as im:
@@ -195,10 +195,10 @@ def _capture_iso_date(path: Path, date_item: str | None) -> CaptureDate:
     :class:`Unstated` is the undated fact: a photo with no EXIF date, a raster stating none, or an
     array file or band group, which has nowhere to put one and is not read. :class:`Unreadable` is
     the different fact that the container itself could not be read this far. The container family
-    is the file's :attr:`~tcip_mcp.pipelines.raster_source.SourceHeader.kind`: EXIF in a
+    is the file's :attr:`~traitform_mcp.pipelines.raster_source.SourceHeader.kind`: EXIF in a
     photograph, raster metadata in a TIFF, nothing in any other.
     """
-    from tcip_mcp.pipelines.raster_source import SourceHeader
+    from traitform_mcp.pipelines.raster_source import SourceHeader
 
     kind = SourceHeader(path).kind
     if kind == "photo":
@@ -302,7 +302,7 @@ def ingest_images(
     source, an existing raw file, or an existing band-group manifest already holds in that bucket;
     re-ingesting the exact same destination file is skipped instead, recorded in
     ``skipped_collisions``. Raises
-    :class:`~tcip_mcp.pipelines.image_utils.UnreadableBandGroupError`, before anything is copied
+    :class:`~traitform_mcp.pipelines.image_utils.UnreadableBandGroupError`, before anything is copied
     or moved, when a band-group manifest among the sources will not read. Does not annotate,
     split, choose a task, or write ``subjects.json``.
 
@@ -389,7 +389,7 @@ def ingest_images(
         # A bad file (locked, vanished, unreadable) must not abort the batch; the blob becomes
         # the image only once whole, so a crash mid-copy can't leave a torn image.
         try:
-            tcip_store.put_blob(dest, src_path.read_bytes())
+            traitform_store.put_blob(dest, src_path.read_bytes())
         except OSError as exc:
             errors.append({"source": str(src_path), "error": str(exc)})
             continue
@@ -450,10 +450,10 @@ def state_capture_date(
 
     Each of ``images`` names a logical image under one dataset's ``images/`` tree, a plain image's
     file or a grouped capture's ``.bandgroup`` manifest
-    (:func:`~tcip_mcp.pipelines.image_utils.resolve_image_paths`), and moves whole into
+    (:func:`~traitform_mcp.pipelines.image_utils.resolve_image_paths`), and moves whole into
     ``images/<date>/`` in three phases: its files copied there (a grouped capture's band files
     beside its manifest), the call making the bucket directory through the store's own route
-    (:func:`tcip_store.ensure_parent`) when it is absent; then every record keyed by its capture
+    (:func:`traitform_store.ensure_parent`) when it is absent; then every record keyed by its capture
     and stem (its label document, its flags and every proposal run staged for it) re-keyed
     unchanged to the new capture in one transaction with the act's audit line, in the dataset
     root's log, naming
@@ -474,19 +474,19 @@ def state_capture_date(
 
     Returns ``{date, moved}``, ``moved`` holding ``{source, dest}`` per file moved.
     """
-    from tcip_annotation.flags import flag_key
-    from tcip_mcp.audit import audit_line, audit_log_key
-    from tcip_mcp.buckets import buckets_under
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_annotation.flags import flag_key
+    from traitform_mcp.audit import audit_line, audit_log_key
+    from traitform_mcp.buckets import buckets_under
+    from traitform_mcp.pipelines.image_utils import (
         BandGroupRef,
         resolve_image_paths,
         stem_of,
     )
-    from tcip_mcp.tools.proposal_tools import (
+    from traitform_mcp.tools.proposal_tools import (
         PROPOSAL_STAGING_STORE,
         proposal_staging_key,
     )
-    from tcip_store import lock_file_for
+    from traitform_store import lock_file_for
 
     record_keys = (
         dataset_layout.label_key,
@@ -500,7 +500,7 @@ def state_capture_date(
     except (LogicalImageError, ValueError) as exc:
         return {"error": str(exc)}
     files: list[Path] = []
-    rekeyed: list[tuple[tcip_store.Key, tcip_store.Key]] = []
+    rekeyed: list[tuple[traitform_store.Key, traitform_store.Key]] = []
     bound = {
         (b.date, stem): b.name
         for b in buckets_under(root)
@@ -526,7 +526,7 @@ def state_capture_date(
             for key_of in record_keys
         ] + [
             (run, proposal_staging_key(root, bucket, stem, run.parts[-1]))
-            for run in tcip_store.keys(
+            for run in traitform_store.keys(
                 PROPOSAL_STAGING_STORE, str(root), (capture, stem)
             )
         ]
@@ -540,7 +540,7 @@ def state_capture_date(
     bucket_dir = dataset_layout.image_dir(root, bucket)
     dests = [bucket_dir / f.name for f in files]
     taken = [str(d) for d in dests if d.exists()] + [
-        str(new.parts) for _old, new in rekeyed if tcip_store.exists(new)
+        str(new.parts) for _old, new in rekeyed if traitform_store.exists(new)
     ]
     collision = _collision_refusal(root, [(f, bucket) for f in files])
     if collision or taken:
@@ -552,15 +552,15 @@ def state_capture_date(
     if not files:
         return {"date": bucket, "moved": []}
     audit = audit_log_key(root)
-    minted = bucket_dir in tcip_store.ensure_parent(dests[0])
+    minted = bucket_dir in traitform_store.ensure_parent(dests[0])
     copied: list[Path] = []
     try:
         for path, dest in zip(files, dests):
-            tcip_store.put_blob(
-                dest, path.read_bytes(), expect=tcip_store.Version.ABSENT
+            traitform_store.put_blob(
+                dest, path.read_bytes(), expect=traitform_store.Version.ABSENT
             )
             copied.append(dest)
-        with tcip_store.transaction(
+        with traitform_store.transaction(
             audit, *(k for pair in rekeyed for k in pair)
         ) as txn:
             for old, new in rekeyed:
@@ -579,7 +579,7 @@ def state_capture_date(
             )
     except BaseException:
         for dest in copied:
-            tcip_store.delete_blob(dest)
+            traitform_store.delete_blob(dest)
             lock_file_for(dest).unlink(missing_ok=True)
         if minted:
             try:
@@ -589,7 +589,7 @@ def state_capture_date(
                     raise
         raise
     for path in files:
-        tcip_store.delete_blob(path)
+        traitform_store.delete_blob(path)
     return {
         "date": bucket,
         "moved": [
@@ -639,7 +639,7 @@ def import_coco(
     ``written`` the capture's stems of every label document written, by capture.
 
     """
-    from tcip_mcp.pipelines.data.coco_import import import_coco_document
+    from traitform_mcp.pipelines.data.coco_import import import_coco_document
 
     try:
         return import_coco_document(
@@ -698,9 +698,9 @@ def export_labels(
     Returns ``{destination, images}``, ``images`` the count of label documents written.
 
     """
-    from tcip_annotation.flags import flag_key
-    from tcip_mcp.subject_registry import read_registry
-    from tcip_mcp.tools.data_tools import _scan_dataset
+    from traitform_annotation.flags import flag_key
+    from traitform_mcp.subject_registry import read_registry
+    from traitform_mcp.tools.data_tools import _scan_dataset
 
     root, dest = located(dataset_root, project), located(destination, project)
     images: dataset_layout.CaptureLabels = {}
@@ -720,8 +720,8 @@ def export_labels(
             images.setdefault(capture, {})[named[key]] = (
                 dataset_layout.ImageLabels.model_validate(
                     {
-                        "document": tcip_store.read(key),
-                        "flags": tcip_store.read(flag_key(key), default=None),
+                        "document": traitform_store.read(key),
+                        "flags": traitform_store.read(flag_key(key), default=None),
                     }
                 )
             )
@@ -775,7 +775,7 @@ def import_labels(
     """
     root, path = located(dataset_root, project), located(container, project)
     try:
-        stored = tcip_store.read_blob_versioned(path)
+        stored = traitform_store.read_blob_versioned(path)
         with zipfile.ZipFile(io.BytesIO(stored.value)) as held:
             exported = LabelExport.model_validate_json(
                 held.read(LABELS_MEMBER)
@@ -795,6 +795,6 @@ def import_labels(
         ValueError,
         KeyError,
         zipfile.BadZipFile,
-        tcip_store.NotFoundError,
+        traitform_store.NotFoundError,
     ) as exc:
         return {"error": str(exc)}

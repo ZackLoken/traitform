@@ -7,7 +7,7 @@ import importlib
 
 import pytest
 
-# Declared (non-optional) tcip-mcp dependencies; see packages/tcip-mcp/pyproject.toml.
+# Declared (non-optional) traitform-mcp dependencies; see packages/traitform-mcp/pyproject.toml.
 CORE_DEPS = [
     "mcp",
     "torch",

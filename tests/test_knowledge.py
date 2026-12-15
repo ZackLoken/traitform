@@ -1,6 +1,6 @@
-"""The tcip_mcp.knowledge reader and the serve_domain_knowledge tool built on it.
+"""The traitform_mcp.knowledge reader and the serve_domain_knowledge tool built on it.
 
-These tests hold the reader's contract over `packages/tcip-mcp/src/tcip_mcp/knowledge/` (each
+These tests hold the reader's contract over `packages/traitform-mcp/src/traitform_mcp/knowledge/` (each
 document accounted for, malformed or duplicate frontmatter refused) and the tool's surface (the
 index, a named document, the unknown-name error, and a description composed from that corpus at
 import time).
@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from tcip_mcp.knowledge import (
+from traitform_mcp.knowledge import (
     CROPS,
     KNOWLEDGE_DIR,
     document_path,
@@ -30,7 +30,7 @@ def _repository_paths(text: str) -> list[str]:
     """Return every name in ``text`` pointing into the repository instead of at a served document.
 
     That is the README, a skill file, and a backticked path resolving under the repository root
-    but not under the ``tcip_mcp`` package the documents ship in.
+    but not under the ``traitform_mcp`` package the documents ship in.
     """
     package = KNOWLEDGE_DIR.parent
     return [
@@ -97,7 +97,7 @@ def test_document_path_raises_for_an_unknown_name() -> None:
 def test_malformed_frontmatter_raises_value_error_naming_the_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from tcip_mcp import knowledge
+    from traitform_mcp import knowledge
 
     monkeypatch.setattr(knowledge, "KNOWLEDGE_DIR", tmp_path)
     bad = tmp_path / "broken.md"
@@ -110,7 +110,7 @@ def test_malformed_frontmatter_raises_value_error_naming_the_file(
 def test_duplicate_document_name_raises_value_error(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from tcip_mcp import knowledge
+    from traitform_mcp import knowledge
 
     monkeypatch.setattr(knowledge, "KNOWLEDGE_DIR", tmp_path)
     for stem in ("a", "b"):
@@ -126,7 +126,7 @@ def test_duplicate_document_name_raises_value_error(
 def test_non_utf8_document_raises_value_error_naming_the_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from tcip_mcp import knowledge
+    from traitform_mcp import knowledge
 
     monkeypatch.setattr(knowledge, "KNOWLEDGE_DIR", tmp_path)
     bad = tmp_path / "latin1.md"
@@ -143,7 +143,7 @@ def test_non_utf8_document_raises_value_error_naming_the_file(
 def test_a_utf8_bom_does_not_defeat_the_frontmatter_check(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from tcip_mcp import knowledge
+    from traitform_mcp import knowledge
 
     monkeypatch.setattr(knowledge, "KNOWLEDGE_DIR", tmp_path)
     doc = tmp_path / "bommed.md"
@@ -160,7 +160,7 @@ def test_a_utf8_bom_does_not_defeat_the_frontmatter_check(
 def test_a_name_carrying_a_slash_raises_value_error(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from tcip_mcp import knowledge
+    from traitform_mcp import knowledge
 
     monkeypatch.setattr(knowledge, "KNOWLEDGE_DIR", tmp_path)
     bad = tmp_path / "slashed.md"
@@ -179,7 +179,7 @@ def test_a_name_carrying_a_slash_raises_value_error(
 def test_a_description_carrying_a_newline_raises_value_error(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from tcip_mcp import knowledge
+    from traitform_mcp import knowledge
 
     monkeypatch.setattr(knowledge, "KNOWLEDGE_DIR", tmp_path)
     bad = tmp_path / "multiline.md"
@@ -198,7 +198,7 @@ def test_the_vocabulary_is_a_file_under_knowledge_dir() -> None:
 
 
 def test_the_vocabulary_still_loads_through_the_relocated_path() -> None:
-    from tcip_mcp import traits
+    from traitform_mcp import traits
 
     records = traits._crops_traits()
     assert records, (
@@ -206,10 +206,10 @@ def test_the_vocabulary_still_loads_through_the_relocated_path() -> None:
     )
 
 
-def test_import_tcip_mcp_server_succeeds_and_registers_serve_domain_knowledge() -> (
+def test_import_traitform_mcp_server_succeeds_and_registers_serve_domain_knowledge() -> (
     None
 ):
-    from tcip_web.cli import tool_listing
+    from traitform_web.cli import tool_listing
 
     assert "serve_domain_knowledge" in {t.name for t in tool_listing()}
 
@@ -229,7 +229,7 @@ def test_the_registered_tool_description_names_every_document() -> None:
 
 
 def test_serve_domain_knowledge_with_no_name_returns_the_index() -> None:
-    from tcip_mcp.tools.knowledge_tools import serve_domain_knowledge
+    from traitform_mcp.tools.knowledge_tools import serve_domain_knowledge
 
     result = serve_domain_knowledge()
     assert result["documents"] == [
@@ -241,7 +241,7 @@ def test_serve_domain_knowledge_with_no_name_returns_the_index() -> None:
 def test_serve_domain_knowledge_with_a_name_returns_that_documents_body() -> (
     None
 ):
-    from tcip_mcp.tools.knowledge_tools import serve_domain_knowledge
+    from traitform_mcp.tools.knowledge_tools import serve_domain_knowledge
 
     result = serve_domain_knowledge("delivery")
     assert result["name"] == "delivery"
@@ -250,7 +250,7 @@ def test_serve_domain_knowledge_with_a_name_returns_that_documents_body() -> (
 
 def test_the_trait_vocabulary_is_served_whole_by_its_name() -> None:
     """``serve_domain_knowledge(name='crops')`` returns ``crops.yml`` byte for byte."""
-    from tcip_mcp.tools.knowledge_tools import serve_domain_knowledge
+    from traitform_mcp.tools.knowledge_tools import serve_domain_knowledge
 
     result = serve_domain_knowledge("crops")
 
@@ -261,7 +261,7 @@ def test_every_document_naming_the_vocabulary_names_the_call_serving_it() -> (
     None
 ):
     """A document that names ``crops.yml`` tells the agent the call that serves it."""
-    from tcip_mcp.tools.knowledge_tools import serve_domain_knowledge
+    from traitform_mcp.tools.knowledge_tools import serve_domain_knowledge
 
     call = f"`{serve_domain_knowledge.__name__}(name='crops')`"
     naming = [
@@ -315,7 +315,7 @@ def test_every_name_a_served_documents_python_imports_resolves() -> None:
     Each ``python`` code block of every document ``serve_domain_knowledge`` serves is parsed, and
     each of its ``import`` and ``from ... import`` statements imports.
     """
-    from tcip_mcp.tools.knowledge_tools import serve_domain_knowledge
+    from traitform_mcp.tools.knowledge_tools import serve_domain_knowledge
 
     unresolved = {}
     for entry in serve_domain_knowledge()["documents"]:
@@ -333,7 +333,7 @@ def test_every_name_a_served_documents_python_imports_resolves() -> None:
 def test_serve_domain_knowledge_with_an_unknown_name_names_the_available_names() -> (
     None
 ):
-    from tcip_mcp.tools.knowledge_tools import serve_domain_knowledge
+    from traitform_mcp.tools.knowledge_tools import serve_domain_knowledge
 
     result = serve_domain_knowledge("not-a-real-document")
     assert "error" in result

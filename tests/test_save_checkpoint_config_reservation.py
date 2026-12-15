@@ -15,14 +15,14 @@ if TYPE_CHECKING:
 
 torch = pytest.importorskip("torch")
 
-from tcip_mcp.pipelines.model_build import (  # noqa: E402
+from traitform_mcp.pipelines.model_build import (  # noqa: E402
     CONFIG_KEY,
     GEOMETRY_KEY,
     METRICS_KEY,
     SNAPSHOT_KEY,
     STATE_DICT_KEY,
 )
-from tcip_mcp.pipelines.training.envelope import TrainContext  # noqa: E402
+from traitform_mcp.pipelines.training.envelope import TrainContext  # noqa: E402
 
 
 def _ctx(tmp_path: Path) -> tuple[TrainContext, dict]:
@@ -57,7 +57,7 @@ def test_a_checkpoint_written_past_the_stamp_refuses_naming_the_key_it_lacks(
     A produced checkpoint's payload saved back without one key the stamp writes refuses where
     the checkpoint is read, naming that key and the stamp.
     """
-    from tcip_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.model_registry import load_registered_checkpoint
     from tests._verified_checkpoint_fixtures import (
         register_checkpoint,
         registered_checkpoint,
@@ -87,8 +87,8 @@ def test_save_checkpoint_writes_the_launch_config_never_the_loops_own(
     paths read back against the project: each field of that config, and its data section but
     its data locations (``experiments.DATA_PATHS``).
     """
-    from tcip_mcp.experiments import CONFIG_PATHS, DATA_PATHS
-    from tcip_mcp.registry_paths import runtime_paths
+    from traitform_mcp.experiments import CONFIG_PATHS, DATA_PATHS
+    from traitform_mcp.registry_paths import runtime_paths
 
     ctx, launched = _ctx(tmp_path)
 
@@ -123,9 +123,9 @@ def test_the_default_trainer_and_a_bespoke_loop_stamp_one_checkpoint_config(
     it, and no field of the run's data locations (``experiments.DATA_PATHS``), one
     ``SNAPSHOT_KEY``, the run's own snapshot digest, and one ``GEOMETRY_KEY``.
     """
-    from tcip_mcp.experiments import DATA_PATHS, observe_run
-    from tcip_mcp.pipelines.training.generic_trainer import train
-    from tcip_mcp.registry_paths import _each_path, stored_path
+    from traitform_mcp.experiments import DATA_PATHS, observe_run
+    from traitform_mcp.pipelines.training.generic_trainer import train
+    from traitform_mcp.registry_paths import _each_path, stored_path
     from tests.test_dataset_source_seam import BESPOKE_DS, BESPOKE_DS_FILE
     from tests.tiny_trainer_fixtures import (
         opposed_regression_data,
@@ -206,9 +206,9 @@ def test_a_bound_runs_checkpoint_carries_its_split_whole_and_reads_it_back_bound
     project, and the checkpoint's spec reads it back as a ``BoundSplit`` naming that directory
     absolutely.
     """
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.pipelines.schemas import BoundSplit
-    from tcip_mcp.registry_paths import stored_path
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.schemas import BoundSplit
+    from traitform_mcp.registry_paths import stored_path
     from tests.test_feedback_tools import _bound_checkpoint
     from tests.test_selection_ground_truth_digests import _dataset, _draw
 

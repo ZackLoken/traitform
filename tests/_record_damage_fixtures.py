@@ -13,13 +13,13 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import tcip_store as ts
-from tcip_store.file_backend import (
+import traitform_store as ts
+from traitform_store.file_backend import (
     _DATABASE_SIDECARS,
     database_file,
     database_roots,
 )
-from tcip_store.sqlite_backend import encode_parts
+from traitform_store.sqlite_backend import encode_parts
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -43,7 +43,7 @@ def unopenable_database(root: str | Path) -> Iterator[Path]:
     the block meets the identity check rather than a held connection. The database's log and
     shared-memory index are removed where the bytes go in, so the block stands for a database that
     will not read with nothing left to recover it from, never a database replaced under a log that
-    stayed. ``root``'s ``.tcip`` directory is made when it holds no database yet. After the block
+    stayed. ``root``'s ``.traitform`` directory is made when it holds no database yet. After the block
     no database is there, and the next write builds one.
     """
     ts.release_root(root)
@@ -101,7 +101,7 @@ def remove_database(root: str | Path, *, keep: tuple[str, ...] = ()) -> Path:
 def remove_databases_under(tree: Path) -> list[Path]:
     """Remove every store database at or under ``tree``, with each file beside it.
 
-    The roots are those :func:`~tcip_store.file_backend.database_roots` finds. Releases nothing.
+    The roots are those :func:`~traitform_store.file_backend.database_roots` finds. Releases nothing.
     Returns the database paths removed.
     """
     return [remove_database(root) for root in database_roots(tree)]
@@ -109,7 +109,7 @@ def remove_databases_under(tree: Path) -> list[Path]:
 
 LOST_ADVICE = (
     "reconnect its drive if it was removed, "
-    "then restart the TCIP program that reported this."
+    "then restart the Traitform program that reported this."
 )
 """The words every refusal of a lost store ends with."""
 

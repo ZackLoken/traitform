@@ -2,13 +2,13 @@
 
 With --output-dir the identical bundle is written as a directory tree instead of a ZIP. The
 bundle packages the project's tree, its store databases copied consistently. Wraps
-``tcip_mcp.tools.project_tools.archive_project`` with no MCP tool registration.
+``traitform_mcp.tools.project_tools.archive_project`` with no MCP tool registration.
 
-    tcip archive-project <project_path> --output-path PATH [--include-models]
-    tcip archive-project <project_path> --output-dir DIR [--include-models]
+    traitform archive-project <project_path> --output-path PATH [--include-models]
+    traitform archive-project <project_path> --output-dir DIR [--include-models]
 
 Exactly one of --output-path/--output-dir is required. This run's audit line is recorded under
-``<project_path>/.tcip``, the project being archived.
+``<project_path>/.traitform``, the project being archived.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ import argparse
 import json
 import sys
 
-from tcip_mcp.cli import bound_project
+from traitform_mcp.cli import bound_project
 
 
 def main(argv: list[str] | None = None, *, prog: str | None = None) -> int:
@@ -25,7 +25,7 @@ def main(argv: list[str] | None = None, *, prog: str | None = None) -> int:
 
     Returns 0, or 1 after printing the error when the archive refuses.
     """
-    from tcip_mcp.tools.project_tools import (
+    from traitform_mcp.tools.project_tools import (
         TreeBundle,
         ZipBundle,
         archive_project,

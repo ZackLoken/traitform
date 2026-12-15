@@ -18,8 +18,8 @@ from typing_inspection.introspection import get_literal_values
 if TYPE_CHECKING:
     from numpy.typing import NDArray
 
-from tcip_mcp.pipelines import raster_source
-from tcip_mcp.pipelines.band_stats import (
+from traitform_mcp.pipelines import raster_source
+from traitform_mcp.pipelines.band_stats import (
     DISPLAY_CLIP_PERCENTILES,
     BandRange,
     SampledBandRanges,
@@ -303,8 +303,8 @@ def test_the_multiband_render_input_is_the_preview_expression_band_for_band(
     ``_display_of`` over a six-band raster returns the first three bands through
     :func:`_preview_renderer_stretch`.
     """
-    from tcip_mcp.pipelines.raster_source import SourceHeader
-    from tcip_mcp.tools.vision_tools import _display_of
+    from traitform_mcp.pipelines.raster_source import SourceHeader
+    from traitform_mcp.tools.vision_tools import _display_of
 
     path = tmp_path / "capture.tif"
     arr = _multiband_strip_tiff(path, channels=6)
@@ -563,7 +563,7 @@ def test_the_clip_reservoir_holds_at_most_the_size_it_was_given(
     Over a full-coverage pass of a raster 160 wide by 200 high, each of its three bands' cut
     points are read off 500 values.
     """
-    from tcip_mcp.pipelines import band_stats
+    from traitform_mcp.pipelines import band_stats
 
     path = tmp_path / "mosaic.tif"
     arr = _multiband_strip_tiff(

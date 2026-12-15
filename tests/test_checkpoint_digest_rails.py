@@ -16,13 +16,13 @@ import pytest
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from tcip_mcp.model_registry import Listed
+    from traitform_mcp.model_registry import Listed
 
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tcip_mcp.pipelines.execution import Stated  # noqa: E402
-from tcip_mcp.pipelines.model_build import METRICS_KEY, STATE_DICT_KEY  # noqa: E402
+from traitform_mcp.pipelines.execution import Stated  # noqa: E402
+from traitform_mcp.pipelines.model_build import METRICS_KEY, STATE_DICT_KEY  # noqa: E402
 from tests._training_values import (  # noqa: E402
     COMBINED_SCORER,
     DISPERSION_QUANTILE,
@@ -43,7 +43,7 @@ def _images(tmp_path: Path) -> Path:
     ``tmp_path`` is registered in itself at :data:`~tests._mapping_fixtures.CROP` when it carries
     no identity. The return is the capture directory.
     """
-    from tcip_mcp.dataset_layout import image_dir
+    from traitform_mcp.dataset_layout import image_dir
     from tests._mapping_fixtures import CROP
     from tests._producer_fixtures import dataset_registered, write_image
 
@@ -60,7 +60,7 @@ def _register(
     name: str = "rail-model",
     tags: list[str] | None = None,
 ) -> Listed:
-    from tcip_mcp.tools.model_tools import register_model
+    from traitform_mcp.tools.model_tools import register_model
 
     return register_model(
         tmp_path, name=name, checkpoint_path=ckpt_path, tags=tags, actor=None
@@ -72,7 +72,7 @@ def _infer(tmp_path: Path, ckpt: str, bucket: str = "preds") -> dict:
 
     The call names ``bucket`` as its bucket and ``tmp_path`` as its project.
     """
-    from tcip_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.tools.inference_tools import run_inference
     from tests._verified_checkpoint_fixtures import SAMPLE_CONF
 
     images_dir = _images(tmp_path)
@@ -88,10 +88,10 @@ def _infer(tmp_path: Path, ckpt: str, bucket: str = "preds") -> dict:
 
 
 def _published(tmp_path: Path, bucket: str) -> bool:
-    import tcip_store
-    from tcip_mcp.dataset_layout import bucket_key
+    import traitform_store
+    from traitform_mcp.dataset_layout import bucket_key
 
-    return tcip_store.exists(bucket_key(tmp_path, bucket))
+    return traitform_store.exists(bucket_key(tmp_path, bucket))
 
 
 # Rail 1: an unregistered checkpoint the platform's own producer wrote is refused by name, at
@@ -114,7 +114,7 @@ def test_evaluate_model_refuses_an_unregistered_checkpoint_by_bare_path(
     ckpt = secondary_checkpoint(tmp_path)
     images_dir = _images(tmp_path)
 
-    from tcip_mcp.tools.training_tools import evaluate_model
+    from traitform_mcp.tools.training_tools import evaluate_model
     from tests._training_values import IOU_THRESHOLD
 
     r = evaluate_model(
@@ -134,7 +134,7 @@ def test_assess_checkpoint_refuses_an_unregistered_checkpoint(
 
     The refusal names ``register_model``, and no assessment directory is opened.
     """
-    from tcip_mcp.tools.calibration_tools import assess_checkpoint
+    from traitform_mcp.tools.calibration_tools import assess_checkpoint
     from tests import _trait_fixtures as fx
     from tests.test_physical_scale_assessment import _reference
 
@@ -155,15 +155,15 @@ def test_assess_checkpoint_refuses_an_unregistered_checkpoint(
     )
 
     assert "register_model" in r["error"]
-    assert not (tmp_path / ".tcip" / "assessments").exists()
+    assert not (tmp_path / ".traitform" / "assessments").exists()
 
 
 def test_web_inference_worker_refuses_an_unregistered_checkpoint(
     tmp_path: Path,
 ) -> None:
     pytest.importorskip("fastapi")
-    from tcip_mcp.pipelines.execution import Stated
-    from tcip_web.routes.inference import _worker
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_web.routes.inference import _worker
     from tests._verified_checkpoint_fixtures import SAMPLE_DETECTOR_PASS
     from tests._web_fixtures import inference_job
 
@@ -190,7 +190,7 @@ def test_triage_predictions_refuses_an_unregistered_checkpoint(
     ckpt = secondary_checkpoint(tmp_path)
     images_dir = _images(tmp_path)
 
-    from tcip_mcp.tools.feedback_tools import triage_predictions
+    from traitform_mcp.tools.feedback_tools import triage_predictions
 
     r = triage_predictions(
         tmp_path, ckpt, str(images_dir), 0.3, 0.8, RATIONALE
@@ -214,7 +214,7 @@ def test_triage_predictions_refuses_by_the_project_it_acts_on(
     _register(registered_root, ckpt)
     images_dir = _images(tmp_path)
 
-    from tcip_mcp.tools.feedback_tools import triage_predictions
+    from traitform_mcp.tools.feedback_tools import triage_predictions
 
     r = triage_predictions(
         other_root, ckpt, str(images_dir), 0.3, 0.8, RATIONALE
@@ -234,7 +234,7 @@ def test_triage_predictions_admits_a_checkpoint_registered_under_the_project_it_
     _register(registered_root, ckpt)
     images_dir = _images(tmp_path)
 
-    from tcip_mcp.tools.feedback_tools import triage_predictions
+    from traitform_mcp.tools.feedback_tools import triage_predictions
 
     r = triage_predictions(
         registered_root, ckpt, str(images_dir), 0.3, 0.8, RATIONALE
@@ -251,7 +251,7 @@ def test_review_priority_route_worker_fails_the_job_on_an_unregistered_checkpoin
     nothing.
     """
     pytest.importorskip("fastapi")
-    from tcip_web.routes.annotate import (
+    from traitform_web.routes.annotate import (
         LaunchPriorityQueuePayload,
         PriorityQueueJob,
         _pq_worker,
@@ -289,8 +289,8 @@ def test_review_priority_route_worker_completes_the_job_with_a_registered_checkp
     pytest.importorskip("fastapi")
     from types import SimpleNamespace
 
-    import tcip_mcp.pipelines.active_learning.scorer as al_scorer
-    from tcip_web.routes.annotate import (
+    import traitform_mcp.pipelines.active_learning.scorer as al_scorer
+    from traitform_web.routes.annotate import (
         LaunchPriorityQueuePayload,
         PriorityQueueJob,
         _pq_worker,
@@ -374,8 +374,8 @@ def _identical_runs_data(tmp_path: Path) -> dict:
 def test_a_foreign_registration_after_its_run_completed_leaves_the_run_its_one_owner(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.model_registry import registered_entries
-    from tcip_mcp.tools.model_tools import register_model
+    from traitform_mcp.model_registry import registered_entries
+    from traitform_mcp.tools.model_tools import register_model
 
     ckpt = registered_checkpoint(tmp_path, experiment_id="expA")
     copy = tmp_path / "copy.pt"
@@ -400,12 +400,12 @@ def test_a_foreign_registration_before_its_run_completed_leaves_the_run_its_one_
     first; when this project's run completes with identical bytes, the registry holds one entry,
     the run's, and a load of the foreign copy names the run.
     """
-    from tcip_mcp.experiments import observe
-    from tcip_mcp.model_registry import (
+    from traitform_mcp.experiments import observe
+    from traitform_mcp.model_registry import (
         load_registered_checkpoint,
         registered_entries,
     )
-    from tcip_mcp.tools.model_tools import register_model
+    from traitform_mcp.tools.model_tools import register_model
 
     data = _identical_runs_data(tmp_path)
     elsewhere = observe(
@@ -444,11 +444,11 @@ def test_two_foreign_registrations_of_one_sha256_resolve_to_one_entry(
     The same foreign bytes registered twice, from two paths under two names, leave one entry for
     those bytes, the later registration's, and a load of either copy resolves to that one entry.
     """
-    from tcip_mcp.model_registry import (
+    from traitform_mcp.model_registry import (
         load_registered_checkpoint,
         registered_entries,
     )
-    from tcip_mcp.tools.model_tools import register_model
+    from traitform_mcp.tools.model_tools import register_model
 
     ckpt = foreign_checkpoint(tmp_path, name="first-name")
     copy = tmp_path / "copy.pt"
@@ -510,7 +510,7 @@ def test_run_inference_refuses_without_unpickling_a_side_effect_payload(
 def test_run_inference_admits_a_registered_checkpoint_and_records_its_digest(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.buckets import read_bucket
+    from traitform_mcp.buckets import read_bucket
 
     ckpt = registered_checkpoint(tmp_path)
 
@@ -592,7 +592,7 @@ def test_registration_digest_and_load_digest_agree(tmp_path: Path) -> None:
     ckpt = secondary_checkpoint(tmp_path)
     reg = _register(tmp_path, ckpt)
 
-    from tcip_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.model_registry import load_registered_checkpoint
 
     checkpoint = load_registered_checkpoint(ckpt, project=tmp_path)
     assert checkpoint.sha256 == reg.entry.sha256
@@ -606,8 +606,8 @@ def test_a_completed_runs_final_status_and_the_load_agree_on_its_digest(
     The registry entry's metrics are the ones the checkpoint's own payload carries, sourced
     ``training_source``.
     """
-    from tcip_mcp.experiments import observe
-    from tcip_mcp.model_registry import (
+    from traitform_mcp.experiments import observe
+    from traitform_mcp.model_registry import (
         ModelRegistry,
         load_registered_checkpoint,
     )
@@ -628,9 +628,9 @@ def test_ctx_save_checkpoint_admits_a_state_naming_no_reserved_key(
     tmp_path: Path,
 ) -> None:
     """``ctx.save_checkpoint`` writes an ordinary bespoke state naming no reserved key."""
-    from tcip_mcp.experiments import observe
-    from tcip_mcp.pipelines.training.envelope import TrainContext
-    from tcip_mcp.pipelines.training.run_registry import observed_run
+    from traitform_mcp.experiments import observe
+    from traitform_mcp.pipelines.training.envelope import TrainContext
+    from traitform_mcp.pipelines.training.run_registry import observed_run
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         opened_run,
@@ -656,9 +656,9 @@ def test_ctx_save_checkpoint_admits_a_state_naming_no_reserved_key(
 def test_doctor_lists_a_bucket_naming_an_unregistered_digest_and_stays_silent_on_a_registered_one(
     tmp_path: Path,
 ) -> None:
-    import tcip_store
-    from tcip_mcp.dataset_layout import bucket_key
-    from tcip_mcp.tools import doctor_tools as doctor_module
+    import traitform_store
+    from traitform_mcp.dataset_layout import bucket_key
+    from traitform_mcp.tools import doctor_tools as doctor_module
 
     ckpt = secondary_checkpoint(tmp_path)
     reg = _register(tmp_path, ckpt, name="good-model")
@@ -675,11 +675,11 @@ def test_doctor_lists_a_bucket_naming_an_unregistered_digest_and_stays_silent_on
         ("undated-model", "b" * 64),
     ):
         key = bucket_key(tmp_path, bucket)
-        record = tcip_store.read(key)
+        record = traitform_store.read(key)
         assert isinstance(record, dict)
         producer = record["producer"]
         assert isinstance(producer, dict)
-        tcip_store.replace(
+        traitform_store.replace(
             key,
             {
                 **record,

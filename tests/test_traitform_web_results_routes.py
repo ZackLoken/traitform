@@ -14,18 +14,18 @@ from typing import TYPE_CHECKING, Any, get_args
 import pytest
 from fastapi.testclient import TestClient
 
-import tcip_store
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir, image_root
-from tcip_mcp.delivery import DeliveryRefusal
-from tcip_mcp.operationalization import OperationalizationRefusal
-from tcip_mcp.pipelines.delivery_events_schema import (
+import traitform_store
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir, image_root
+from traitform_mcp.delivery import DeliveryRefusal
+from traitform_mcp.operationalization import OperationalizationRefusal
+from traitform_mcp.pipelines.delivery_events_schema import (
     ShippedAcknowledged,
     ShippedValidated,
 )
-from tcip_mcp.pipelines.execution import Stated
-from tcip_mcp.pipelines.postprocessing import phenology
-from tcip_web.routes.audit_gap import AuditGapRefusal
-from tcip_web.routes.results import (
+from traitform_mcp.pipelines.execution import Stated
+from traitform_mcp.pipelines.postprocessing import phenology
+from traitform_web.routes.audit_gap import AuditGapRefusal
+from traitform_web.routes.results import (
     EXPORT_HEADER,
     CountExport,
     SavedExport,
@@ -39,7 +39,7 @@ from tests._web_fixtures import BROWSER, acknowledged_post, open_new_project
 if TYPE_CHECKING:
     from starlette.testclient import httpx
 
-    from tcip_mcp.buckets import Bucket
+    from traitform_mcp.buckets import Bucket
     from tests._chain_fixtures import Series
 
 
@@ -56,16 +56,16 @@ def test_list_traits_names_an_unreadable_record_alongside_the_valid_one(
     The refused record is listed under ``unreadable`` by name, its reason naming the trait beside
     the model's issues, each by its place in the record and its message.
     """
-    from tcip_mcp import traits
+    from traitform_mcp import traits
 
     valid = traits.read_trait("bud_opening", opened_project).model_dump(
         mode="json"
     )
     valid["revisions"][0]["entry"]["localization"] = "unicorn_match"
-    tcip_store.replace(
+    traitform_store.replace(
         traits.trait_key(opened_project, "unicorn"),
         valid,
-        expect=tcip_store.Version.ABSENT,
+        expect=traitform_store.Version.ABSENT,
     )
 
     body = client.get("/api/results/traits").json()
@@ -90,7 +90,7 @@ def test_list_traits_names_a_record_that_will_not_decode_by_the_stores_sentence(
     The trait's record its proposal and confirmation wrote is damaged past its writer with bytes
     that are not JSON; it is listed under ``unreadable`` with an ``unreadable`` reason.
     """
-    from tcip_mcp import traits
+    from traitform_mcp import traits
     from tests._record_damage_fixtures import UNDECODABLE, damage_record
 
     damage_record(traits.trait_key(opened_project, "bud_opening"), UNDECODABLE)
@@ -227,7 +227,7 @@ def test_no_door_takes_a_switch_computing_milestones_over_incomplete_dates(
     The route answers 422 naming the key, the tool raises TypeError naming it, and the tool's
     output CSV is not written.
     """
-    from tcip_mcp.tools.phenology_tools import deliver_phenology_milestones
+    from traitform_mcp.tools.phenology_tools import deliver_phenology_milestones
 
     switched = _series(tmp_path, fractions=(0.0, 1.0)).body(
         require_all_dates_complete=False
@@ -347,7 +347,7 @@ def test_an_acknowledgment_is_recorded_only_from_the_browser_and_with_a_reason(
     reason of spaces 400; none records a delivery event, and the acknowledgment from the
     browser ships.
     """
-    from tcip_mcp import agent_identity
+    from traitform_mcp import agent_identity
 
     body = _series(tmp_path, fractions=(0.0, 1.0), assessed=False).body()
 
@@ -396,9 +396,9 @@ def test_an_export_saves_the_delivery_under_the_project_and_logs_it_with_its_dat
     attachment by it; each row names the one delivery event and reads validated, and the event's
     line lands in the log of the dataset its buckets sit in.
     """
-    from tcip_mcp.delivery import read_delivery_events
-    from tcip_mcp.operationalization import latest_confirmed
-    from tcip_mcp.pipelines.postprocessing import phenology
+    from traitform_mcp.delivery import read_delivery_events
+    from traitform_mcp.operationalization import latest_confirmed
+    from traitform_mcp.pipelines.postprocessing import phenology
 
     series = _series(tmp_path, fractions=(0.0, 1.0))
     body = series.body()
@@ -432,7 +432,7 @@ def test_an_export_saves_the_delivery_under_the_project_and_logs_it_with_its_dat
 def test_the_curves_export_writes_the_curve_schema(
     client: TestClient, tmp_path: Path
 ) -> None:
-    from tcip_mcp.pipelines.postprocessing import phenology
+    from traitform_mcp.pipelines.postprocessing import phenology
 
     body = _series(tmp_path, fractions=(0.0, 1.0)).body()
 
@@ -467,7 +467,7 @@ def test_export_csv_answers_409_when_the_delivery_event_audit_line_cannot_be_app
 
     The CSV is already on disk by the time the delivery's audit line is appended.
     """
-    from tcip_mcp.pipelines.postprocessing import phenology
+    from traitform_mcp.pipelines.postprocessing import phenology
 
     body = _series(tmp_path, fractions=(0.0, 1.0)).body()
     refuse_audit_appends(monkeypatch)
@@ -713,7 +713,7 @@ def test_an_assessed_count_bucket_delivers_validated_and_discards_an_acknowledgm
     project is refused before any bucket is read.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.buckets import read_bucket
+    from traitform_mcp.buckets import read_bucket
     from tests._chain_fixtures import run_the_chain
 
     chain = run_the_chain(tmp_path, experiment_id="exp-web-count")
@@ -1087,7 +1087,7 @@ def test_assessments_lists_each_recorded_assessment_with_the_checkpoint_it_judge
         if (m["entry"]["origin"], m["entry"]["name"])
         == ("run", "exp-web-assessed")
     ]
-    from tcip_mcp.assessment import ASSESSMENT_RECORD, read_assessment
+    from traitform_mcp.assessment import ASSESSMENT_RECORD, read_assessment
 
     recorded = read_assessment(tmp_path, chain.assessment["assessment_id"])
     assert row == {
@@ -1111,10 +1111,10 @@ def test_registered_models_answers_a_resolved_absolute_checkpoint_path(
     over this route.
     """
     pytest.importorskip("torch")
-    from tcip_mcp.model_registry import ModelRegistry
+    from traitform_mcp.model_registry import ModelRegistry
     from tests._verified_checkpoint_fixtures import produced_checkpoint
 
-    ckpt_dir = opened_project / ".tcip" / "models"
+    ckpt_dir = opened_project / ".traitform" / "models"
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     ckpt = produced_checkpoint(ckpt_dir / "m.pt", "route fixture weights")
     ModelRegistry(str(opened_project)).register_model(
@@ -1155,7 +1155,7 @@ def test_loading_a_plant_mapping_whose_record_will_not_decode_answers_the_reader
     The detail is the text ``load_mapping`` raises as ``ReadRefusedError``, the mapping's place
     before the store's decode sentence.
     """
-    from tcip_mcp.pipelines.postprocessing import plant_mapping
+    from traitform_mcp.pipelines.postprocessing import plant_mapping
     from tests._mapping_fixtures import map_captures
     from tests._record_damage_fixtures import UNDECODABLE, damage_record
 
@@ -1174,7 +1174,7 @@ def test_loading_a_plant_mapping_whose_record_will_not_decode_answers_the_reader
     assert resp.json()["detail"].startswith(
         f"plant mapping 'valley' under {opened_project}: "
     )
-    with pytest.raises(tcip_store.ReadRefusedError) as refused:
+    with pytest.raises(traitform_store.ReadRefusedError) as refused:
         plant_mapping.load_mapping(opened_project, "valley")
     assert resp.json()["detail"] == str(refused.value)
 
@@ -1189,8 +1189,8 @@ def test_loading_a_mapping_whose_receipt_log_is_in_a_database_that_will_not_open
     from the mapping record's; the detail is the text ``load_mapping`` raises as
     ``ReadRefusedError`` naming the store's sentence.
     """
-    from tcip_mcp.audit import audit_log_key
-    from tcip_mcp.pipelines.postprocessing import plant_mapping
+    from traitform_mcp.audit import audit_log_key
+    from traitform_mcp.pipelines.postprocessing import plant_mapping
     from tests._mapping_fixtures import map_captures
     from tests._record_damage_fixtures import unopenable_database
 
@@ -1210,7 +1210,7 @@ def test_loading_a_mapping_whose_receipt_log_is_in_a_database_that_will_not_open
             "could not complete this store's identity check"
             in resp.json()["detail"]
         )
-        with pytest.raises(tcip_store.ReadRefusedError) as refused:
+        with pytest.raises(traitform_store.ReadRefusedError) as refused:
             plant_mapping.load_mapping(opened_project, "valley")
 
     assert resp.json()["detail"] == str(refused.value)
@@ -1230,14 +1230,14 @@ def test_loading_a_plant_mapping_while_the_store_is_unbound_raises_the_programmi
     map_captures(
         opened_project, opened_project / "ds", ["2026-02-11"], name="valley"
     )
-    tcip_store.unbind()
+    traitform_store.unbind()
     try:
-        with pytest.raises(tcip_store.StoreNotBoundError):
+        with pytest.raises(traitform_store.StoreNotBoundError):
             client.post(
                 "/api/results/plant_mapping/load", json={"name": "valley"}
             )
     finally:
-        tcip_store.bind()  # the fixture's exit binds its own backend again
+        traitform_store.bind()  # the fixture's exit binds its own backend again
 
     assert (
         client.post(
@@ -1260,7 +1260,7 @@ def test_inference_launch_missing_checkpoint(
 
     The answer is the sentence the registry's read refuses the missing file with.
     """
-    from tcip_mcp.model_registry import (
+    from traitform_mcp.model_registry import (
         CheckpointNotFoundError,
         registered_bytes,
     )
@@ -1299,9 +1299,9 @@ def test_a_launched_inference_job_is_canceled_by_its_id_naming_the_person(
 
     from PIL import Image
 
-    from tcip_mcp.model_registry import ModelRegistry
-    from tcip_mcp.tools.ingest_tools import IngestManifest, ingest_images
-    from tcip_web.routes import inference as inference_routes
+    from traitform_mcp.model_registry import ModelRegistry
+    from traitform_mcp.tools.ingest_tools import IngestManifest, ingest_images
+    from traitform_web.routes import inference as inference_routes
     from tests._image_fixtures import capture_exif
     from tests._verified_checkpoint_fixtures import produced_checkpoint
 
@@ -1373,8 +1373,8 @@ def test_inference_list_row_and_stream_frame_are_one_projection(
     opened_project: Path,
 ) -> None:
     """The inference list row and the stream's final frame carry one record of the job."""
-    from tcip_web.jobstore import Completed
-    from tcip_web.routes import inference as inference_routes
+    from traitform_web.jobstore import Completed
+    from traitform_web.routes import inference as inference_routes
     from tests._web_fixtures import inference_job
 
     job = inference_job(
@@ -1405,7 +1405,7 @@ def test_inference_stream_to_a_missing_job_sends_a_typed_terminal_frame(
     client: TestClient,
 ) -> None:
     """A stream to a missing job sends its own missing frame naming the job as not found."""
-    from tcip_web.routes.inference import MissingJobFrame
+    from traitform_web.routes.inference import MissingJobFrame
 
     with client.websocket_connect(
         "ws://127.0.0.1/api/inference/jobs/does-not-exist/stream"
@@ -1416,7 +1416,7 @@ def test_inference_stream_to_a_missing_job_sends_a_typed_terminal_frame(
 
 def test_inference_by_id_job_route_is_retired(client: TestClient) -> None:
     """A GET of one inference job by id answers 404, even for a registered job."""
-    from tcip_web.routes import inference as inference_routes
+    from traitform_web.routes import inference as inference_routes
     from tests._web_fixtures import inference_job
 
     job = inference_job(

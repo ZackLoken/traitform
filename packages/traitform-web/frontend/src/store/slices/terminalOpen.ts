@@ -2,7 +2,7 @@ import type { StateCreator } from "zustand";
 
 import type { AppState } from "@/store/appState";
 
-const PROVIDER_KEY = "tcip.terminal_provider";
+const PROVIDER_KEY = "traitform.terminalProvider";
 
 /** Where the rail's agent is in its life: live (the socket runs, and launches an agent when it
  *  holds no session), handing-off (a switch of harness waits for the agent's hand-off, the socket

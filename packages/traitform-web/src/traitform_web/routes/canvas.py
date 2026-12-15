@@ -17,19 +17,19 @@ from __future__ import annotations
 from fastapi import APIRouter
 from pydantic import ConfigDict
 
-import tcip_store as ts
-from tcip_annotation.viz import CanvasShape
-from tcip_mcp.audit import now
-from tcip_mcp.identity import actor
-from tcip_mcp.registry_paths import stored_path
-from tcip_mcp.web_client import (
+import traitform_store as ts
+from traitform_annotation.viz import CanvasShape
+from traitform_mcp.audit import now
+from traitform_mcp.identity import actor
+from traitform_mcp.registry_paths import stored_path
+from traitform_mcp.web_client import (
     CanvasGeometry,
     CanvasMeta,
     CanvasView,
     canvas_geometry_key,
     canvas_meta_key,
 )
-from tcip_web.state import store
+from traitform_web.state import store
 
 router = APIRouter(prefix="/api/canvas", tags=["canvas"])
 

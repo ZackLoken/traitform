@@ -16,9 +16,9 @@ def test_archive_then_import_lands_a_registry_naming_the_restored_files(
     A foreign entry stays relative and the restored run's own entry names the checkpoint under
     the destination.
     """
-    from tcip_mcp.model_registry import ModelRegistry, read_registry_index
-    from tcip_mcp.tools.model_tools import register_model
-    from tcip_mcp.tools.project_tools import (
+    from traitform_mcp.model_registry import ModelRegistry, read_registry_index
+    from traitform_mcp.tools.model_tools import register_model
+    from traitform_mcp.tools.project_tools import (
         ZipBundle,
         archive_project,
         import_project,
@@ -33,7 +33,7 @@ def test_archive_then_import_lands_a_registry_naming_the_restored_files(
     named_project(src, "Source project")
     finished_run(src, experiment_id="exp1")
     foreign = produced_checkpoint(
-        src / ".tcip" / "models" / "foreign.pt",
+        src / ".traitform" / "models" / "foreign.pt",
         "a foreign checkpoint's own weights",
     )
     register_model(

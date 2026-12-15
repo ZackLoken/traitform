@@ -14,10 +14,10 @@ from typing import TYPE_CHECKING
 import pytest
 from mcp.types import TextContent
 
-from tcip_mcp import dataset_layout, traits
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-from tcip_mcp.server import _CONTEXT
-from tcip_mcp.workspace import BoundProject
+from traitform_mcp import dataset_layout, traits
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.server import _CONTEXT
+from traitform_mcp.workspace import BoundProject
 from tests import _trait_fixtures as fx
 from tests._audit_fixtures import audit_rows
 from tests._producer_fixtures import write_image

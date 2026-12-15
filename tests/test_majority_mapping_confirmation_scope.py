@@ -6,7 +6,7 @@ entry states.
 
 from __future__ import annotations
 
-from tcip_mcp.pipelines.postprocessing.phenology import (
+from traitform_mcp.pipelines.postprocessing.phenology import (
     phenology_csv_columns,
     plant_milestones,
 )

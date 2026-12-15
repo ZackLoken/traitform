@@ -1,4 +1,4 @@
-"""Every refusal the storage seam raises, a refused read's apart (:mod:`tcip_store.refusal`)."""
+"""Every refusal the storage seam raises, a refused read's apart (:mod:`traitform_store.refusal`)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from tcip_store.model import Key, Version
+    from traitform_store.model import Key, Version
 
 
 class StoreError(Exception):
@@ -51,7 +51,7 @@ class StoreLostError(StoreError):
         """Take the failed store's database path and what was seen there."""
         super().__init__(
             f"{database} failed after this program opened it ({seen}); reconnect its drive "
-            "if it was removed, then restart the TCIP program that reported this."
+            "if it was removed, then restart the Traitform program that reported this."
         )
         self.database = database
         self.seen = seen

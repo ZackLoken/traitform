@@ -45,12 +45,12 @@ _EDIT = "Edit("
 def protected_paths() -> list[str]:
     """Return the workspace paths whose edits Claude's row denies, relative to the workspace.
 
-    They are the state directory `tcip_store`'s `database_file` names under a project, then, for
+    They are the state directory `traitform_store`'s `database_file` names under a project, then, for
     each provider row's `files`, its instruction file unless it sits in a directory another
     path names, and the directory its skills sit in, each directory with everything under it.
     """
-    from tcip_store import database_file
-    from tcip_web.terminal import PROVIDERS
+    from traitform_store import database_file
+    from traitform_web.terminal import PROVIDERS
 
     state = database_file(str(REPO_ROOT)).parent.relative_to(REPO_ROOT)
     directories = {row.files.skills.parent for row in PROVIDERS}
@@ -88,8 +88,8 @@ def expected_claude_settings() -> str:
 
     The denials are `protected_paths()`; the grants are the research document's hosts.
     """
-    from tcip_mcp.knowledge import document_path
-    from tcip_web.terminal import CLAUDE_SETTINGS
+    from traitform_mcp.knowledge import document_path
+    from traitform_web.terminal import CLAUDE_SETTINGS
 
     hosts = research_hosts(
         document_path(RESEARCH_DOCUMENT).read_text(encoding="utf-8")
@@ -104,8 +104,8 @@ def generate(root: Path = REPO_ROOT) -> list[Path]:
 
     Returns the paths written.
     """
-    from tcip_mcp.knowledge.harness_files import write_text
-    from tcip_web.terminal import CLAUDE_SETTINGS
+    from traitform_mcp.knowledge.harness_files import write_text
+    from traitform_web.terminal import CLAUDE_SETTINGS
 
     return [
         write_text(

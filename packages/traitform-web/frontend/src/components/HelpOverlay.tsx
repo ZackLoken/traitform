@@ -47,13 +47,13 @@ const MOUSE: Shortcut[] = [
 function Section({ title, items }: { title: string; items: Shortcut[] }) {
   return (
     <div>
-      <div className="tcip-heading mb-1">{title}</div>
+      <div className="traitform-heading mb-1">{title}</div>
       <table className="w-full text-[13px]">
         <tbody>
           {items.map((s) => (
             <tr key={`${s.key} ${s.desc}`}>
-              <td className="font-mono text-tcip-warn pr-3 py-0.5 w-36">{s.key}</td>
-              <td className="text-tcip-fg py-0.5">{s.desc}</td>
+              <td className="font-mono text-traitform-warn pr-3 py-0.5 w-36">{s.key}</td>
+              <td className="text-traitform-fg py-0.5">{s.desc}</td>
             </tr>
           ))}
         </tbody>

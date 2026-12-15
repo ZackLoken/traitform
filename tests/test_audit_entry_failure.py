@@ -10,8 +10,8 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-import tcip_mcp.audit as audit_module
-from tcip_mcp.audit import audited
+import traitform_mcp.audit as audit_module
+from traitform_mcp.audit import audited
 from tests._audit_fixtures import audit_rows, refuse_audit_appends
 
 

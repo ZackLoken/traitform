@@ -7,12 +7,12 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from tcip_mcp.dataset_layout import image_dir
+from traitform_mcp.dataset_layout import image_dir
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         MappingBuild,
         StatedRadius,
     )
@@ -49,7 +49,7 @@ def write_plant_csv(
     ``PLANT_CSV_COLUMN_FOR_FIELD`` names for ``plant_id``, ``accession_name``, ``lon`` and
     ``lat``, then each ``extra`` column it carries under that name. Returns ``path``.
     """
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         PLANT_CSV_COLUMN_FOR_FIELD,
     )
 
@@ -91,7 +91,7 @@ def register_plant_registry_for(
     The registration goes through ``register_plant_registry`` at ``crop`` and ``site``,
     asserting it returned no error.
     """
-    from tcip_mcp.tools.phenology_tools import register_plant_registry
+    from traitform_mcp.tools.phenology_tools import register_plant_registry
 
     res = register_plant_registry(
         project,
@@ -188,7 +188,7 @@ def mapping_over(
     names, over ``dates`` within ``match_radius`` as ``build_mapping`` takes them; the dates it
     left out are not returned.
     """
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         PlantRegistryReference,
         build_mapping,
         read_plant_csvs,
@@ -230,7 +230,7 @@ def map_plants(
     :func:`register_plant_registry_for`'s name at ``crop``; ``dataset_root`` is registered in
     ``project`` at ``crop`` too and mapped by ``build_plant_mapping``.
     """
-    from tcip_mcp.tools.phenology_tools import build_plant_mapping
+    from traitform_mcp.tools.phenology_tools import build_plant_mapping
     from tests._producer_fixtures import register_dataset_at
 
     register_dataset_at(project, dataset_root, crop=crop)
@@ -263,7 +263,7 @@ def map_captures(
     :func:`write_plots_csv` (``register_plant_registry`` then ``build_plant_mapping``), the
     dataset and the registry both registered at ``crop``. Returns each date's captures.
     """
-    from tcip_mcp.tools.phenology_tools import build_plant_mapping
+    from traitform_mcp.tools.phenology_tools import build_plant_mapping
     from tests._producer_fixtures import register_dataset_at
 
     dataset_root.mkdir(parents=True, exist_ok=True)

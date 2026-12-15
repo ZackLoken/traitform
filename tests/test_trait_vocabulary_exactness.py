@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from tcip_mcp import traits
-from tcip_mcp.traits import TraitUnknownError, read_trait, trait_names
+from traitform_mcp import traits
+from traitform_mcp.traits import TraitUnknownError, read_trait, trait_names
 from tests._trait_fixtures import entry, latest, propose, with_fields
 
 

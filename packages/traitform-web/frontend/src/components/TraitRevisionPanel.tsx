@@ -72,7 +72,7 @@ function RevisionEntry({
         <dl className="mt-3 grid grid-cols-[180px_1fr] gap-x-4 gap-y-1">
           {rows.map(([field, value]) => (
             <Fragment key={field}>
-              <dt className="text-tcip-muted">{words(field)}</dt>
+              <dt className="text-traitform-muted">{words(field)}</dt>
               <dd>{valueText(value)}</dd>
             </Fragment>
           ))}
@@ -84,21 +84,21 @@ function RevisionEntry({
           className="mt-3 grid grid-cols-[180px_1fr] gap-x-4 gap-y-1"
           data-testid={`operationalization-${kind}`}
         >
-          <dt className="text-tcip-muted">{words(kind)}</dt>
+          <dt className="text-traitform-muted">{words(kind)}</dt>
           <dd>{op.statement}</dd>
-          <dt className="text-tcip-muted">Decided by</dt>
+          <dt className="text-traitform-muted">Decided by</dt>
           <dd>{op.mechanism}</dd>
-          <dt className="text-tcip-muted">Subject</dt>
+          <dt className="text-traitform-muted">Subject</dt>
           <dd>{op.measured_subject}</dd>
           {op.delivered_phenotypes.map((p) => (
             <Fragment key={p}>
-              <dt className="text-tcip-muted">Delivers</dt>
+              <dt className="text-traitform-muted">Delivers</dt>
               <dd>{definitions[p] ? `${p}: ${definitions[p]}` : p}</dd>
             </Fragment>
           ))}
           {op.delivered_value_keys.length > 0 && (
             <>
-              <dt className="text-tcip-muted">Value keys</dt>
+              <dt className="text-traitform-muted">Value keys</dt>
               <dd>{op.delivered_value_keys.join(", ")}</dd>
             </>
           )}
@@ -133,7 +133,7 @@ function TraitRow({
     <li className="py-4 first:pt-0 last:pb-0" data-testid={`trait-${record.trait}`}>
       <div className="flex items-baseline gap-3">
         <span className="font-medium">{record.trait}</span>
-        <span className="text-[12px] text-tcip-muted">
+        <span className="text-[12px] text-traitform-muted">
           {record.latest_confirmed === null
             ? "Not confirmed"
             : `Confirmed, revision ${record.latest_confirmed.number}`}
@@ -144,7 +144,7 @@ function TraitRow({
           {record.revisions.map((r) => (
             <li key={r.number}>
               <button
-                className={r.number === shown.number ? "tcip-btn-primary h-7" : "tcip-btn h-7"}
+                className={r.number === shown.number ? "traitform-btn-primary h-7" : "traitform-btn h-7"}
                 aria-pressed={r.number === shown.number}
                 onClick={() => setShownNumber(r.number)}
               >
@@ -154,23 +154,23 @@ function TraitRow({
           ))}
         </ol>
       )}
-      <div className="mt-2 text-tcip-muted">
+      <div className="mt-2 text-traitform-muted">
         {`Revision ${shown.number}, proposed ${dayOf(shown.proposed_at)}. `}
-        <span className={shown.state.kind === "confirmed" ? undefined : "tcip-problem"}>
+        <span className={shown.state.kind === "confirmed" ? undefined : "traitform-problem"}>
           {revisionStateText(shown)}
         </span>
       </div>
       <p className="mt-2 max-w-[70ch]">{shown.rationale}</p>
       {shown.relayed_note && (
-        <p className="mt-1 max-w-[70ch] text-tcip-muted">{`From you: ${shown.relayed_note}`}</p>
+        <p className="mt-1 max-w-[70ch] text-traitform-muted">{`From you: ${shown.relayed_note}`}</p>
       )}
       <RevisionEntry revision={shown} definitions={definitions} />
-      {auditWarning && <div className="mt-2 text-tcip-warn">{auditWarning}</div>}
-      {note && <div className="mt-2 tcip-problem">{note}</div>}
+      {auditWarning && <div className="mt-2 text-traitform-warn">{auditWarning}</div>}
+      {note && <div className="mt-2 traitform-problem">{note}</div>}
       <div className="mt-3 flex items-center gap-2">
         {shown.state.kind === "proposed" && (
           <button
-            className="tcip-btn-primary"
+            className="traitform-btn-primary"
             onClick={() => onDecide(shown, true)}
             disabled={pending}
           >
@@ -178,12 +178,12 @@ function TraitRow({
           </button>
         )}
         {shown.state.kind === "confirmed" && (
-          <button className="tcip-btn" onClick={() => onDecide(shown, false)} disabled={pending}>
+          <button className="traitform-btn" onClick={() => onDecide(shown, false)} disabled={pending}>
             {pending ? "Withdrawing…" : "Withdraw"}
           </button>
         )}
         <button
-          className="tcip-btn"
+          className="traitform-btn"
           aria-expanded={correcting}
           onClick={() => setCorrecting((open) => !open)}
         >
@@ -193,14 +193,14 @@ function TraitRow({
       {correcting && (
         <div className="mt-2 flex max-w-[70ch] flex-col gap-2">
           <textarea
-            className="tcip-input h-24 w-full resize-none py-2 leading-5"
+            className="traitform-input h-24 w-full resize-none py-2 leading-5"
             value={request}
             onChange={(e) => setRequest(e.target.value)}
             spellCheck={true}
             aria-label={`Correction for ${record.trait}`}
           />
           <button
-            className="tcip-btn self-start"
+            className="traitform-btn self-start"
             onClick={() => useStore.getState().sendToAgentTerminal(request)}
             disabled={!request.trim()}
           >
@@ -277,11 +277,11 @@ export function TraitRevisionPanel() {
   }
 
   return (
-    <div className="tcip-panel p-5">
-      <div className="tcip-heading mb-3">Traits</div>
-      {loadError && <div className="mb-3 tcip-problem">{loadError}</div>}
+    <div className="traitform-panel p-5">
+      <div className="traitform-heading mb-3">Traits</div>
+      {loadError && <div className="mb-3 traitform-problem">{loadError}</div>}
       {listing && listing.unreadable.length > 0 && (
-        <div className="mb-3 tcip-problem">
+        <div className="mb-3 traitform-problem">
           <div>These trait records will not read:</div>
           <ul className="mt-1 list-disc pl-4">
             {listing.unreadable.map((u) => (
@@ -291,9 +291,9 @@ export function TraitRevisionPanel() {
         </div>
       )}
       {listing && listing.traits.length === 0 ? (
-        <div className="text-tcip-muted">No trait proposed.</div>
+        <div className="text-traitform-muted">No trait proposed.</div>
       ) : (
-        <ul className="flex flex-col divide-y divide-tcip-border">
+        <ul className="flex flex-col divide-y divide-traitform-border">
           {(listing?.traits ?? []).map((record) => (
             <TraitRow
               key={`${record.trait}:${record.revisions.length}`}

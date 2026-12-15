@@ -7,8 +7,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from tcip_store.errors import StoreNotBoundError, TransactionMisuseError
-from tcip_store.model import (
+from traitform_store.errors import StoreNotBoundError, TransactionMisuseError
+from traitform_store.model import (
     REQUIRED,
     Key,
     LogPage,
@@ -18,12 +18,12 @@ from tcip_store.model import (
     held_transaction,
     refuse_inside_transaction,
 )
-from tcip_store.sqlite_backend import SqliteBackend, Txn
+from traitform_store.sqlite_backend import SqliteBackend, Txn
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from tcip_store.model import ReadDefault
+    from traitform_store.model import ReadDefault
 
 _bound: SqliteBackend | None = None
 
@@ -55,7 +55,7 @@ def _backend() -> SqliteBackend:
     if _bound is None:
         raise StoreNotBoundError(
             "no storage backend is bound: the process entry point (the MCP server, the web "
-            "backend, a training subprocess, or a test fixture) must call tcip_store.bind() "
+            "backend, a training subprocess, or a test fixture) must call traitform_store.bind() "
             "before any store operation"
         )
     return _bound
@@ -124,7 +124,7 @@ def transaction(*keys: Key, timeout_s: float | None = None) -> Generator[Txn]:
     The body reads, writes, deletes and appends through the yielded :class:`Txn`; a clean exit
     commits every change at once and an exception commits none. Refuses with
     ``TransactionMisuseError``: no key, a second transaction of either kind on the same thread
-    (:func:`~tcip_store.model.held_transaction`), or keys under two roots. Raises ``StoreBusyError``
+    (:func:`~traitform_store.model.held_transaction`), or keys under two roots. Raises ``StoreBusyError``
     naming the first key when the write lock is not acquired in time.
     """
     if not keys:

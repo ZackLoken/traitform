@@ -22,7 +22,7 @@ import pytest
 from pydantic import ValidationError
 from sahi.models.base import DetectionModel
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from tests import test_propose_annotations_region as region
 from tests._producer_fixtures import kept
 
@@ -32,7 +32,7 @@ if TYPE_CHECKING:
 
     from sahi.prediction import ObjectPrediction
 
-    from tcip_mcp.pipelines.proposal import Proposal
+    from traitform_mcp.pipelines.proposal import Proposal
 
 exif_rotated_source = region.exif_rotated_source
 
@@ -42,7 +42,7 @@ DETECTOR_CHECKPOINT = "IDEA-Research/grounding-dino-base"
 
 @pytest.mark.parametrize("name", ["sam", "grounding_dino"])
 def test_each_shipped_engine_resolves_by_name_to_a_proposer(name: str) -> None:
-    from tcip_mcp.pipelines.proposal import Proposer, resolve_proposer
+    from traitform_mcp.pipelines.proposal import Proposer, resolve_proposer
 
     assert isinstance(resolve_proposer(name), Proposer)
 
@@ -53,8 +53,8 @@ def test_importing_the_seam_and_the_server_loads_neither_torch_nor_transformers(
     """A fresh interpreter importing the seam and the server holds no torch or transformers."""
     script = (
         "import sys\n"
-        "import tcip_mcp.pipelines.proposal\n"
-        "import tcip_mcp.server\n"
+        "import traitform_mcp.pipelines.proposal\n"
+        "import traitform_mcp.server\n"
         "print(sorted({'torch', 'transformers'} & set(sys.modules)))\n"
     )
 
@@ -71,7 +71,7 @@ def test_importing_the_seam_and_the_server_loads_neither_torch_nor_transformers(
 
 
 def test_the_segmenters_parameters_admit_a_stated_prompt() -> None:
-    from tcip_mcp.pipelines.proposal_engines import SegmenterParams
+    from traitform_mcp.pipelines.proposal_engines import SegmenterParams
 
     stated = SegmenterParams.model_validate(
         {"points": [[4, 5]], "multimask_output": False}
@@ -84,7 +84,7 @@ def test_the_segmenters_parameters_admit_a_stated_prompt() -> None:
 def test_the_segmenters_parameters_refuse_no_prompt_naming_points_and_boxes() -> (
     None
 ):
-    from tcip_mcp.pipelines.proposal_engines import SegmenterParams
+    from traitform_mcp.pipelines.proposal_engines import SegmenterParams
 
     with pytest.raises(ValidationError, match="points, boxes"):
         SegmenterParams.model_validate({"multimask_output": True})
@@ -93,14 +93,14 @@ def test_the_segmenters_parameters_refuse_no_prompt_naming_points_and_boxes() ->
 def test_the_segmenters_parameters_refuse_an_unstated_multimask_output() -> (
     None
 ):
-    from tcip_mcp.pipelines.proposal_engines import SegmenterParams
+    from traitform_mcp.pipelines.proposal_engines import SegmenterParams
 
     with pytest.raises(ValidationError, match="multimask_output"):
         SegmenterParams.model_validate({"boxes": [[1, 2, 3, 4]]})
 
 
 def test_the_segmenters_parameters_refuse_a_key_they_do_not_declare() -> None:
-    from tcip_mcp.pipelines.proposal_engines import SegmenterParams
+    from traitform_mcp.pipelines.proposal_engines import SegmenterParams
 
     with pytest.raises(ValidationError, match="stride"):
         SegmenterParams.model_validate(
@@ -119,7 +119,7 @@ DETECTOR_PARAMS: dict[str, object] = {
 
 
 def test_the_detectors_parameters_admit_a_call_stating_each() -> None:
-    from tcip_mcp.pipelines.proposal_engines import DetectorParams
+    from traitform_mcp.pipelines.proposal_engines import DetectorParams
 
     stated = DetectorParams.model_validate(DETECTOR_PARAMS)
 
@@ -129,7 +129,7 @@ def test_the_detectors_parameters_admit_a_call_stating_each() -> None:
 
 
 def test_the_detectors_parameters_refuse_a_blank_phrase() -> None:
-    from tcip_mcp.pipelines.proposal_engines import DetectorParams
+    from traitform_mcp.pipelines.proposal_engines import DetectorParams
 
     with pytest.raises(ValidationError, match="phrase"):
         DetectorParams.model_validate({**DETECTOR_PARAMS, "phrase": "  "})
@@ -141,7 +141,7 @@ def test_the_detectors_parameters_refuse_a_blank_phrase() -> None:
 def test_the_detectors_parameters_refuse_each_unstated_field(
     field: str,
 ) -> None:
-    from tcip_mcp.pipelines.proposal_engines import DetectorParams
+    from traitform_mcp.pipelines.proposal_engines import DetectorParams
 
     with pytest.raises(ValidationError, match=field):
         DetectorParams.model_validate(
@@ -152,8 +152,8 @@ def test_the_detectors_parameters_refuse_each_unstated_field(
 def test_the_detectors_parameters_refuse_an_unknown_merge_naming_the_merges() -> (
     None
 ):
-    from tcip_mcp.pipelines.execution import CROSS_TILE_MERGES
-    from tcip_mcp.pipelines.proposal_engines import DetectorParams
+    from traitform_mcp.pipelines.execution import CROSS_TILE_MERGES
+    from traitform_mcp.pipelines.proposal_engines import DetectorParams
 
     with pytest.raises(ValidationError) as refused:
         DetectorParams.model_validate(
@@ -164,7 +164,7 @@ def test_the_detectors_parameters_refuse_an_unknown_merge_naming_the_merges() ->
 
 
 def test_the_detectors_parameters_refuse_a_key_they_do_not_declare() -> None:
-    from tcip_mcp.pipelines.proposal_engines import DetectorParams
+    from traitform_mcp.pipelines.proposal_engines import DetectorParams
 
     with pytest.raises(ValidationError, match="stride"):
         DetectorParams.model_validate({**DETECTOR_PARAMS, "stride": 2})
@@ -183,8 +183,8 @@ def test_the_detectors_defaults_are_its_libraries_own_and_complete_a_phrase() ->
     from sahi.predict import get_sliced_prediction
     from transformers import GroundingDinoProcessor
 
-    from tcip_mcp.pipelines.execution import CROSS_TILE_MERGES
-    from tcip_mcp.pipelines.proposal_engines import (
+    from traitform_mcp.pipelines.execution import CROSS_TILE_MERGES
+    from traitform_mcp.pipelines.proposal_engines import (
         DetectorParams,
         detector_defaults,
     )
@@ -215,7 +215,7 @@ EDGE = 1024
 def test_a_prompt_near_a_corner_takes_an_edge_window_clamped_to_the_frame() -> (
     None
 ):
-    from tcip_mcp.pipelines.proposal_engines import prompt_window
+    from traitform_mcp.pipelines.proposal_engines import prompt_window
 
     assert prompt_window((30, 2950, 30, 2950), (3000, 4000), EDGE) == (
         0,
@@ -226,7 +226,7 @@ def test_a_prompt_near_a_corner_takes_an_edge_window_clamped_to_the_frame() -> (
 
 
 def test_a_central_prompt_takes_an_edge_window_centered_on_it() -> None:
-    from tcip_mcp.pipelines.proposal_engines import prompt_window
+    from traitform_mcp.pipelines.proposal_engines import prompt_window
 
     assert prompt_window((2000, 1500, 2000, 1500), (3000, 4000), EDGE) == (
         2000 - EDGE // 2,
@@ -237,7 +237,7 @@ def test_a_central_prompt_takes_an_edge_window_centered_on_it() -> None:
 
 
 def test_a_box_larger_than_the_edge_takes_its_own_extent() -> None:
-    from tcip_mcp.pipelines.proposal_engines import prompt_window
+    from traitform_mcp.pipelines.proposal_engines import prompt_window
 
     assert prompt_window((100, 1400, 1700, 1600), (3000, 4000), EDGE) == (
         100,
@@ -248,7 +248,7 @@ def test_a_box_larger_than_the_edge_takes_its_own_extent() -> None:
 
 
 def test_a_frame_under_the_edge_is_its_own_window() -> None:
-    from tcip_mcp.pipelines.proposal_engines import prompt_window
+    from traitform_mcp.pipelines.proposal_engines import prompt_window
 
     assert prompt_window((10, 20, 10, 20), (300, 400), EDGE) == (
         0,
@@ -259,7 +259,7 @@ def test_a_frame_under_the_edge_is_its_own_window() -> None:
 
 
 def test_a_candidate_from_a_window_moves_by_its_origin() -> None:
-    from tcip_mcp.pipelines.proposal_engines import (
+    from traitform_mcp.pipelines.proposal_engines import (
         mask_candidate,
         shifted_candidate,
     )
@@ -283,8 +283,8 @@ def test_two_slices_calls_of_one_box_merge_into_one_at_the_stated_threshold() ->
 ):
     from sahi.prediction import ObjectPrediction
 
-    from tcip_mcp.pipelines.execution import proposal_execution
-    from tcip_mcp.pipelines.slicing import cross_tile_merge
+    from traitform_mcp.pipelines.execution import proposal_execution
+    from traitform_mcp.pipelines.slicing import cross_tile_merge
 
     calls = [
         ObjectPrediction(
@@ -385,7 +385,7 @@ def _squares_frame(squares: Sequence[tuple[int, int, int, int]]) -> np.ndarray:
 
 def test_the_shared_pass_moves_each_slices_detections_into_the_frame() -> None:
     """Two slices' detections come back in frame pixels, by the pass inference runs."""
-    from tcip_mcp.pipelines.slicing import sliced_predictions
+    from traitform_mcp.pipelines.slicing import sliced_predictions
 
     pixels = _squares_frame(SQUARES[:1])
     slices = [(0, (0, 0, 800, 800)), (1, (640, 0, 1440, 800))]
@@ -419,12 +419,12 @@ def test_a_whole_frame_pass_derives_the_lattice_from_its_objects() -> None:
     The sides are 100 and 240, whose p99 rounds up to 239, so the edge is 1195, past the 800 px
     model edge.
     """
-    from tcip_mcp.pipelines.derivations import (
+    from traitform_mcp.pipelines.derivations import (
         TILE_EDGE_DERIVATION,
         TILE_OVERLAP_DERIVATION,
     )
-    from tcip_mcp.pipelines.proposal_engines import whole_frame_geometry
-    from tcip_mcp.pipelines.slicing import overlap_ratio
+    from traitform_mcp.pipelines.proposal_engines import whole_frame_geometry
+    from traitform_mcp.pipelines.slicing import overlap_ratio
 
     geometry = whole_frame_geometry(
         _whole([0.0, 0.0, 100.0, 40.0], [10.0, 10.0, 60.0, 250.0]),
@@ -446,9 +446,9 @@ def test_a_whole_frame_pass_derives_the_lattice_from_its_objects() -> None:
 
 def test_a_derived_edge_under_the_models_edge_is_floored_at_it() -> None:
     """Thirty pixel objects derive a 150 px edge; the lattice takes the 800 px model edge."""
-    from tcip_mcp.pipelines.derivations import TILE_OVERLAP_DERIVATION
-    from tcip_mcp.pipelines.proposal_engines import whole_frame_geometry
-    from tcip_mcp.pipelines.slicing import overlap_ratio
+    from traitform_mcp.pipelines.derivations import TILE_OVERLAP_DERIVATION
+    from traitform_mcp.pipelines.proposal_engines import whole_frame_geometry
+    from traitform_mcp.pipelines.slicing import overlap_ratio
 
     geometry = whole_frame_geometry(
         _whole([0.0, 0.0, 30.0, 30.0], [100.0, 100.0, 130.0, 130.0]),
@@ -471,9 +471,9 @@ def test_a_tiled_proposal_records_its_lattice_and_merges_its_seams() -> None:
     Its record states the floored edge, the derived overlap and the stated threshold, each by its
     source; the square cut by a seam merges, so each square is proposed once.
     """
-    from tcip_mcp.pipelines.derivations import TILE_OVERLAP_DERIVATION
-    from tcip_mcp.pipelines.proposal_engines import detected_proposal
-    from tcip_mcp.pipelines.slicing import overlap_ratio
+    from traitform_mcp.pipelines.derivations import TILE_OVERLAP_DERIVATION
+    from traitform_mcp.pipelines.proposal_engines import detected_proposal
+    from traitform_mcp.pipelines.slicing import overlap_ratio
 
     proposal = detected_proposal(
         ChannelSquares(),
@@ -506,9 +506,9 @@ def test_a_lattice_reaching_the_frame_runs_whole_recording_its_lattice(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A 400 px object derives a 2000 px edge past the frame, so the frame runs whole, recorded."""
-    from tcip_mcp.pipelines import slicing
-    from tcip_mcp.pipelines.derivations import TILE_EDGE_DERIVATION
-    from tcip_mcp.pipelines.proposal_engines import detected_proposal
+    from traitform_mcp.pipelines import slicing
+    from traitform_mcp.pipelines.derivations import TILE_EDGE_DERIVATION
+    from traitform_mcp.pipelines.proposal_engines import detected_proposal
 
     lattices: list[tuple[int, int, int, float]] = []
     real = slicing.slice_lattice
@@ -546,8 +546,8 @@ def test_a_large_frame_the_whole_frame_pass_finds_nothing_on_refuses() -> None:
     A frame within the model edge proposes nothing, with no record, and the large frame with the
     lattice stated runs, its record naming both ``explicit``.
     """
-    from tcip_mcp.pipelines.execution import ExecutionRefusedError, NoPass
-    from tcip_mcp.pipelines.proposal_engines import detected_proposal
+    from traitform_mcp.pipelines.execution import ExecutionRefusedError, NoPass
+    from traitform_mcp.pipelines.proposal_engines import detected_proposal
 
     blank = _squares_frame([])
     with pytest.raises(ExecutionRefusedError, match="tile_size and overlap"):
@@ -593,7 +593,7 @@ def test_a_large_frame_the_whole_frame_pass_finds_nothing_on_refuses() -> None:
 def test_a_frame_within_the_models_edge_runs_whole_recording_its_floored_lattice() -> (
     None
 ):
-    from tcip_mcp.pipelines.proposal_engines import detected_proposal
+    from traitform_mcp.pipelines.proposal_engines import detected_proposal
 
     proposal = detected_proposal(
         ChannelSquares(),
@@ -614,7 +614,7 @@ def test_an_engines_parameter_refusal_reaches_the_door_as_its_error(
     tmp_path: Path,
 ) -> None:
     """``propose_annotations`` answers an engine's parameter refusal as an error naming it."""
-    from tcip_mcp.tools.proposal_tools import propose_annotations
+    from traitform_mcp.tools.proposal_tools import propose_annotations
     from tests._mapping_fixtures import CROP
     from tests._producer_fixtures import register_dataset_at, write_image
 
@@ -634,7 +634,7 @@ def test_an_engines_parameter_refusal_reaches_the_door_as_its_error(
 
 def test_a_mask_of_two_blobs_is_one_candidate_of_two_rings() -> None:
     """A mask of two disjoint blobs is one candidate: two rings, its pixel count, their box."""
-    from tcip_mcp.pipelines.proposal_engines import mask_candidate
+    from traitform_mcp.pipelines.proposal_engines import mask_candidate
 
     mask = np.zeros((40, 60), dtype=bool)
     mask[5:15, 4:12] = True
@@ -652,7 +652,7 @@ def test_a_mask_of_two_blobs_is_one_candidate_of_two_rings() -> None:
 
 
 def test_an_empty_mask_is_no_candidate() -> None:
-    from tcip_mcp.pipelines.proposal_engines import mask_candidate
+    from traitform_mcp.pipelines.proposal_engines import mask_candidate
 
     assert (
         mask_candidate(
@@ -666,7 +666,7 @@ def test_an_empty_mask_is_no_candidate() -> None:
 
 
 def test_a_box_is_a_candidate_with_no_rings_and_the_boxs_area() -> None:
-    from tcip_mcp.pipelines.proposal_engines import box_candidate
+    from traitform_mcp.pipelines.proposal_engines import box_candidate
 
     candidate = box_candidate(
         [2.0, 3.0, 12.0, 8.0],
@@ -683,7 +683,7 @@ def test_a_box_is_a_candidate_with_no_rings_and_the_boxs_area() -> None:
 def test_an_engine_reads_an_exif_rotated_image_upright(
     exif_rotated_source: Path,
 ) -> None:
-    from tcip_mcp.pipelines.proposal_engines import upright_pixels
+    from traitform_mcp.pipelines.proposal_engines import upright_pixels
 
     assert upright_pixels(str(exif_rotated_source)).shape == (
         region.UPRIGHT_H,
@@ -701,9 +701,9 @@ class BoxProposer:
     """A proposer answering one ringless candidate at :data:`BOX`."""
 
     def propose(self, image_path: str, **params: object) -> Proposal:
-        from tcip_mcp.pipelines.execution import NoPass
-        from tcip_mcp.pipelines.proposal import Proposal
-        from tcip_mcp.pipelines.proposal_engines import box_candidate
+        from traitform_mcp.pipelines.execution import NoPass
+        from traitform_mcp.pipelines.proposal import Proposal
+        from traitform_mcp.pipelines.proposal_engines import box_candidate
 
         return Proposal(
             [
@@ -721,7 +721,7 @@ class BoxProposer:
 @pytest.fixture
 def boxed_engine() -> Iterator[str]:
     """Register :class:`BoxProposer` under a test name for the test, and return the name."""
-    from tcip_mcp.pipelines import proposal
+    from traitform_mcp.pipelines import proposal
 
     proposal.register_proposal_engine("boxed", BoxProposer())
     yield "boxed"
@@ -734,9 +734,9 @@ def test_a_ringless_candidate_renders_and_stages_as_its_box(
     """A ringless candidate renders as its box outline and stages as a box read back as one."""
     from PIL import Image
 
-    from tcip_annotation.viz import COLOR_PALETTE
-    from tcip_mcp.tools.annotation_tools import read_annotations
-    from tcip_mcp.tools.proposal_tools import (
+    from traitform_annotation.viz import COLOR_PALETTE
+    from traitform_mcp.tools.annotation_tools import read_annotations
+    from traitform_mcp.tools.proposal_tools import (
         propose_annotations,
         stage_proposals,
     )
@@ -775,12 +775,12 @@ def test_a_proposals_execution_record_reaches_its_staging_and_its_bucket(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The record a proposal answers is staged with it and published with its bucket."""
-    import tcip_store as ts
-    from tcip_mcp.buckets import read_bucket
-    from tcip_mcp.pipelines import proposal
-    from tcip_mcp.pipelines.execution import proposal_execution
-    from tcip_mcp.pipelines.proposal_engines import box_candidate
-    from tcip_mcp.tools.proposal_tools import (
+    import traitform_store as ts
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.pipelines import proposal
+    from traitform_mcp.pipelines.execution import proposal_execution
+    from traitform_mcp.pipelines.proposal_engines import box_candidate
+    from traitform_mcp.tools.proposal_tools import (
         ProposalStaging,
         _staging_key_for,
         propose_annotations,
@@ -842,11 +842,11 @@ import sys
 
 from huggingface_hub import is_offline_mode
 
-from tcip_mcp.pipelines import proposal_engines, slicing
+from traitform_mcp.pipelines import proposal_engines, slicing
 from pydantic import TypeAdapter
 
-from tcip_mcp.pipelines.execution import ProposalExecution
-from tcip_mcp.pipelines.proposal import resolve_proposer
+from traitform_mcp.pipelines.execution import ProposalExecution
+from traitform_mcp.pipelines.proposal import resolve_proposer
 
 engine, image, params = sys.argv[1], sys.argv[2], json.loads(sys.argv[3])
 answer = {"offline": is_offline_mode(), "lattice": []}
@@ -1094,7 +1094,7 @@ def test_a_tile_the_phrase_detector_answers_empty_predicts_nothing() -> None:
     """A tile the processor answers with no box and a lone empty label predicts nothing."""
     import torch
 
-    from tcip_mcp.pipelines.proposal_engines import PhraseDetectionModel
+    from traitform_mcp.pipelines.proposal_engines import PhraseDetectionModel
 
     detector = object.__new__(PhraseDetectionModel)
     detector._original_predictions = [
@@ -1172,8 +1172,8 @@ def test_the_detector_slices_a_large_frame_and_merges_its_seams(
     """
     from transformers import GroundingDinoProcessor
 
-    from tcip_annotation.matching import iou_matrix
-    from tcip_mcp.pipelines.derivations import (
+    from traitform_annotation.matching import iou_matrix
+    from traitform_mcp.pipelines.derivations import (
         TILE_EDGE_DERIVATION,
         TILE_OVERLAP_DERIVATION,
     )

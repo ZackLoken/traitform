@@ -1,7 +1,7 @@
 """An assessment: a run measuring how well one checkpoint reproduces a held-out reference.
 
 The checkpoint runs under one execution record, at one delivered kind of one trait revision. An
-assessment is a directory under the project's ``.tcip/assessments/``, opened once, holding
+assessment is a directory under the project's ``.traitform/assessments/``, opened once, holding
 ``assessment.json`` and, under ``reference/``, a copy of every reference ground truth it measured
 from, label document, mask, table and physical-extent table alike. It records the reference, the
 source digest of every reference sample, the disjointness and criterion evidence and the trait
@@ -28,8 +28,8 @@ from pydantic import (
     TypeAdapter,
 )
 
-from tcip_annotation.text import DatasetId
-from tcip_mcp.assessment_evidence import (
+from traitform_annotation.text import DatasetId
+from traitform_mcp.assessment_evidence import (
     INSUFFICIENCY_FAILURES,
     REFERENCE_FLOOR,
     AssessmentEvidence,
@@ -41,8 +41,8 @@ from tcip_mcp.assessment_evidence import (
     ScalarEvidence,
     ScaleEvidence,
 )
-from tcip_mcp.model_registry import Producer
-from tcip_mcp.pipelines.data.selection import (
+from traitform_mcp.model_registry import Producer
+from traitform_mcp.pipelines.data.selection import (
     GROUND_TRUTH_PATHS,
     SAMPLE_PATHS,
     GroundTruth,
@@ -51,40 +51,40 @@ from tcip_mcp.pipelines.data.selection import (
     SourceRegion,
     ground_truth_record,
 )
-from tcip_mcp.pipelines.execution import (
+from traitform_mcp.pipelines.execution import (
     DEFAULT_TILE_BATCH_SIZE,
     Execution,
     MaskCut,
     Stated,
 )
-from tcip_mcp.pipelines.raster_source import RasterIdentity
-from tcip_mcp.pipelines.schemas import TraitRevisionRef
-from tcip_mcp.registry_paths import (
+from traitform_mcp.pipelines.raster_source import RasterIdentity
+from traitform_mcp.pipelines.schemas import TraitRevisionRef
+from traitform_mcp.registry_paths import (
     PathFields,
     located,
     recorded_paths,
     runtime_paths,
     within,
 )
-from tcip_mcp.traits import (
+from traitform_mcp.traits import (
     COUNT_KINDS,
     DETECTOR_KINDS,
     PER_PLANT_ORDINAL_AGGREGATE,
     STATE_CROSSING_DATES,
 )
-from tcip_store import Key, ReadRefusedError, validated
+from traitform_store import Key, ReadRefusedError, validated
 
 if TYPE_CHECKING:
-    from tcip_mcp.buckets import Bucket
-    from tcip_mcp.pipelines.data.datasets import DocumentDataset
-    from tcip_mcp.pipelines.data.selection import ClassScope, Selection
-    from tcip_mcp.pipelines.execution import Pass, Preparation
-    from tcip_mcp.pipelines.raster_source import RasterSource
-    from tcip_mcp.pipelines.schemas import TilingSpec
-    from tcip_mcp.pipelines.training.evaluation import EvaluationRecord
-    from tcip_mcp.traits import TraitEntry, TraitRevision
+    from traitform_mcp.buckets import Bucket
+    from traitform_mcp.pipelines.data.datasets import DocumentDataset
+    from traitform_mcp.pipelines.data.selection import ClassScope, Selection
+    from traitform_mcp.pipelines.execution import Pass, Preparation
+    from traitform_mcp.pipelines.raster_source import RasterSource
+    from traitform_mcp.pipelines.schemas import TilingSpec
+    from traitform_mcp.pipelines.training.evaluation import EvaluationRecord
+    from traitform_mcp.traits import TraitEntry, TraitRevision
 
-ASSESSMENTS_DIR = Path(".tcip/assessments")
+ASSESSMENTS_DIR = Path(".traitform/assessments")
 ASSESSMENT_FILE = "assessment.json"
 REFERENCE_DIR = "reference"
 
@@ -110,7 +110,7 @@ class RetainedFile:
     """One reference ground truth, its digest when retained, and its copy.
 
     It holds the label document's key or the file's path it was read at, its
-    :func:`~tcip_mcp.pipelines.data.selection.ground_truth_digest` when retained, and its copy
+    :func:`~traitform_mcp.pipelines.data.selection.ground_truth_digest` when retained, and its copy
     under the assessment's ``reference/``.
     """
 
@@ -140,15 +140,15 @@ class _Reference:
         First each retained ground truth whose original, or whose copy under ``run_dir``, no
         longer digests to the digest recorded for it, by its stored spelling, then each reference
         source whose pixels no longer digest to the source digest recorded for its sample
-        (:func:`~tcip_mcp.pipelines.data.selection.source_digests`); or a source that no longer
+        (:func:`~traitform_mcp.pipelines.data.selection.source_digests`); or a source that no longer
         resolves to one logical image, by the resolver's sentence naming it; or a source file
         gone after it resolved, by its path.
         """
-        from tcip_mcp.pipelines.data.selection import (
+        from traitform_mcp.pipelines.data.selection import (
             moved_ground_truth,
             source_digests,
         )
-        from tcip_mcp.pipelines.image_utils import LogicalImageError
+        from traitform_mcp.pipelines.image_utils import LogicalImageError
 
         moved = [
             str(ground_truth_record(f.ground_truth))
@@ -189,9 +189,9 @@ class SelectionReference(_Reference):
         """Return whether this reference spans ``bucket``'s capture of per-image predictions.
 
         That is a bucket over no raster whose ``dataset_id`` is the one recorded and whose date
-        is one of its samples' sources' (:func:`~tcip_mcp.dataset_layout.image_capture`).
+        is one of its samples' sources' (:func:`~traitform_mcp.dataset_layout.image_capture`).
         """
-        from tcip_mcp.dataset_layout import image_capture
+        from traitform_mcp.dataset_layout import image_capture
 
         dates = {image_capture(s.sample.source)[1] for s in self.samples}
         return (
@@ -250,7 +250,7 @@ class CheckpointAssessment(_Assessment):
     """An assessment of one checkpoint's numbers at one delivered kind.
 
     ``producer`` is the checkpoint's
-    (:attr:`~tcip_mcp.model_registry.VerifiedCheckpoint.producer`), ``execution`` the record of
+    (:attr:`~traitform_mcp.model_registry.VerifiedCheckpoint.producer`), ``execution`` the record of
     the pass it ran under, and ``rationale`` why the assessment states the test settings it does.
     """
 
@@ -281,7 +281,7 @@ ASSESSMENT_RECORD: TypeAdapter[Assessment] = TypeAdapter(Assessment)
 
 def assessment_dir(project: Path | str, assessment_id: str) -> Path:
     """Return one assessment's directory, refusing an id that is no ``PathSegment``."""
-    from tcip_mcp.workspace import path_segment
+    from traitform_mcp.workspace import path_segment
 
     return Path(project) / ASSESSMENTS_DIR / path_segment(assessment_id)
 
@@ -290,10 +290,10 @@ def read_assessment(project: Path | str, assessment_id: str) -> Assessment:
     """Return assessment ``assessment_id`` of ``project``, its paths resolved against the project.
 
     An id naming no finished assessment refuses (``ValueError``) naming it, and a record that
-    does not validate as an :class:`Assessment` raises ``tcip_store.ReadRefusedError`` naming
+    does not validate as an :class:`Assessment` raises ``traitform_store.ReadRefusedError`` naming
     its file and each field.
     """
-    from tcip_mcp.experiments import read_record
+    from traitform_mcp.experiments import read_record
 
     path = assessment_dir(project, assessment_id) / ASSESSMENT_FILE
     if not path.is_file():
@@ -331,7 +331,7 @@ def _open_run(project: Path) -> Path:
 
     It holds an empty reference folder.
     """
-    from tcip_mcp.experiments import create_run_directory, mint_experiment_id
+    from traitform_mcp.experiments import create_run_directory, mint_experiment_id
 
     run_dir = create_run_directory(
         assessment_dir(project, mint_experiment_id("assessment"))
@@ -354,8 +354,8 @@ def _finish(
     Then its one audit line, ``assessment_recorded`` by ``actor``, is written; returns it as read
     back.
     """
-    from tcip_mcp.audit import append_or_raise, audit_line
-    from tcip_mcp.experiments import write_once
+    from traitform_mcp.audit import append_or_raise, audit_line
+    from traitform_mcp.experiments import write_once
 
     line = audit_line(
         "assessment_recorded",
@@ -389,13 +389,13 @@ def _reference_reads(
     (``stored``), and each file of ``extra``, read once here; an ``extra`` file that is not there
     refuses (:class:`AssessmentRefusedError`) with the store's own ``NotFoundError`` message.
     """
-    import tcip_store
+    import traitform_store
 
     reads: dict[Key | str, Any] = {s.ground_truth: s.stored for s in samples}
     for path in extra:
         try:
-            reads[path] = tcip_store.read_blob_versioned(Path(path))
-        except tcip_store.NotFoundError as exc:
+            reads[path] = traitform_store.read_blob_versioned(Path(path))
+        except traitform_store.NotFoundError as exc:
             raise AssessmentRefusedError(
                 f"the reference cannot be read, so it cannot be assessed: "
                 f"{exc}"
@@ -409,17 +409,17 @@ def _retained(
     """Copy each of ``reads`` once into the run's reference folder; return them and the samples.
 
     ``reads`` are :func:`_reference_reads`'s, copied before anything is measured, a label document
-    as its stored record (:func:`tcip_store.encode_record`). The returned ``samples`` measure what
+    as its stored record (:func:`traitform_store.encode_record`). The returned ``samples`` measure what
     was retained: a mask's or a table's copy, and a document's record at the retained version
     (its ``ground_truth_digest``).
     """
-    import tcip_store
-    from tcip_mcp.experiments import publish_once
+    import traitform_store
+    from traitform_mcp.experiments import publish_once
 
     files: dict[Key | str, RetainedFile] = {}
     for i, (gt, stored) in enumerate(reads.items()):
         data = (
-            tcip_store.encode_record(stored.value)
+            traitform_store.encode_record(stored.value)
             if isinstance(gt, Key)
             else stored.value
         )
@@ -482,14 +482,14 @@ def _reference_sides(
     """Return the selection at ``selection_dir``, its calibration and holdout sides and dataset id.
 
     The id is the identity id of the one dataset root every sample of the selection lies under
-    (:func:`~tcip_mcp.dataset_layout.registered_source_root`). A selection that will not read
-    refuses as :func:`~tcip_mcp.pipelines.data.selection.read_selection` does, its samples under
+    (:func:`~traitform_mcp.dataset_layout.registered_source_root`). A selection that will not read
+    refuses as :func:`~traitform_mcp.pipelines.data.selection.read_selection` does, its samples under
     no dataset image tree or under two roots among it; a selection holding either side empty
     refuses (:class:`AssessmentRefusedError`); and a root never registered refuses
     (``ValueError``) naming ``register_dataset``.
     """
-    from tcip_mcp.dataset_layout import registered_source_root
-    from tcip_mcp.pipelines.data.selection import (
+    from traitform_mcp.dataset_layout import registered_source_root
+    from traitform_mcp.pipelines.data.selection import (
         REFERENCE_SIDES,
         read_selection,
         selection_place,
@@ -518,11 +518,11 @@ def _refuse_short_reference(counts: dict[str, Iterable[int]]) -> None:
     """Refuse a count reference whose side holds fewer bearing samples than the floor.
 
     ``counts`` is each reference side's per-sample foreground counts, a sample bearing ground
-    truth by :func:`~tcip_mcp.pipelines.data.label_queries.ground_truth_bearing`. One
+    truth by :func:`~traitform_mcp.pipelines.data.label_queries.ground_truth_bearing`. One
     :class:`AssessmentRefusedError` names every side below :data:`REFERENCE_FLOOR`, the bearing
     samples it holds and the floor.
     """
-    from tcip_mcp.pipelines.data.label_queries import ground_truth_bearing
+    from traitform_mcp.pipelines.data.label_queries import ground_truth_bearing
 
     held = {side: ground_truth_bearing(c) for side, c in counts.items()}
     short = [
@@ -557,15 +557,15 @@ def _prepared(
     detector's at the stated conf the count fit collects at. A checkpoint whose head does not
     produce what the kind measures refuses (:class:`AssessmentRefusedError`).
     """
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.operationalization import confirmed_revision
-    from tcip_mcp.pipelines.execution import prepare
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.operationalization import confirmed_revision
+    from traitform_mcp.pipelines.execution import prepare
 
     revision = confirmed_revision(delivery_kind, project=project, trait=trait)
     checkpoint = load_registered_checkpoint(
         located(checkpoint_path, project), project=project
     )
-    from tcip_mcp.pipelines.model_contract import DETECTOR_TASKS
+    from traitform_mcp.pipelines.model_contract import DETECTOR_TASKS
 
     expected = (
         tuple(sorted(DETECTOR_TASKS))
@@ -587,13 +587,13 @@ def _prepared(
 def _admit_reference(samples: list[Sample], scope: ClassScope) -> list[Sample]:
     """Return ``samples`` as the platform's own admission re-admits them under ``scope``.
 
-    The admission is :func:`~tcip_mcp.pipelines.data.label_queries.readmitted_samples`, each
+    The admission is :func:`~traitform_mcp.pipelines.data.label_queries.readmitted_samples`, each
     sample carrying its read; refuses a reference that admission would not admit, and one whose
     label documents only the model stands behind
-    (:func:`~tcip_annotation.json_io.require_reference_ground_truth`).
+    (:func:`~traitform_annotation.json_io.require_reference_ground_truth`).
     """
-    from tcip_annotation.json_io import require_reference_ground_truth
-    from tcip_mcp.pipelines.data.label_queries import readmitted_samples
+    from traitform_annotation.json_io import require_reference_ground_truth
+    from traitform_mcp.pipelines.data.label_queries import readmitted_samples
 
     admitted = readmitted_samples(samples, scope)
     require_reference_ground_truth(
@@ -635,7 +635,7 @@ def _held_out(
     It is when its sides are disjoint (:func:`_disjointness`) and neither shares a group key or a
     source digest with the ``train`` or ``val`` side of ``run``, the producing run's samples.
     """
-    from tcip_mcp.pipelines.data.selection import source_digests
+    from traitform_mcp.pipelines.data.selection import source_digests
 
     evidence, failures = _disjointness(digest_of, cal, hold)
     groups = {s.group for s in cal + hold}
@@ -686,14 +686,14 @@ def assess(
 
     The sides are the calibration and holdout sides of the selection at ``selection_dir``; the
     assessment is for a ``delivery_kind`` delivery of ``trait``'s latest confirmed revision, and
-    is returned. Each path is :func:`~tcip_mcp.registry_paths.located` against ``project``.
+    is returned. Each path is :func:`~traitform_mcp.registry_paths.located` against ``project``.
 
     ``stated`` is what the caller states of the execution record, a detector's the conf its
     predictions are collected at; the rest is the checkpoint's own geometry, a derivation over
     the calibration side's ground truth (the object density, any tile geometry the checkpoint
     does not record, the merge threshold), or the operating point the trait's count objective
     fits there (the conf). A count delivery's held-out check runs at the stated ``equivalence_z``
-    and ``dispersion_quantile`` (:func:`~tcip_mcp.pipelines.operating_point.count_criterion`); the
+    and ``dispersion_quantile`` (:func:`~traitform_mcp.pipelines.operating_point.count_criterion`); the
     record carries ``rationale``, why the assessment states them.
 
     Refuses before the revision is read or the checkpoint loads what :func:`_reference_sides`
@@ -706,7 +706,7 @@ def assess(
     for a detector's kind, a reference side holding fewer ground-truth-bearing images than
     :data:`REFERENCE_FLOOR` (:func:`_refuse_short_reference`), before any run directory opens.
     """
-    from tcip_mcp.pipelines.data.selection import source_digests
+    from traitform_mcp.pipelines.data.selection import source_digests
 
     selection_dir = str(located(selection_dir, project))
     _selection, cal, hold, dataset_id = _reference_sides(
@@ -735,7 +735,7 @@ def assess(
     admitted = _admit_reference(cal + hold, prep.scope)
     cal, hold = admitted[: len(cal)], admitted[len(cal) :]
     if delivery_kind in DETECTOR_KINDS:
-        from tcip_mcp.pipelines.data.label_queries import foreground_counts
+        from traitform_mcp.pipelines.data.label_queries import foreground_counts
 
         _refuse_short_reference(
             {
@@ -752,7 +752,7 @@ def assess(
         disjointness, failures = _disjointness(digest_of, cal, hold)
         failures.append("training_membership_unknown")
     else:
-        from tcip_mcp.experiments import run_resolution
+        from traitform_mcp.experiments import run_resolution
 
         disjointness, failures = _held_out(
             digest_of,
@@ -821,12 +821,12 @@ def _count_fit(
     It reads the calibration and holdout records ``collect`` predicts under the pass's record, at
     the conf its statement carries, and writes into the pass's record the conf the count
     objective fits there, that stated conf its floor
-    (:func:`~tcip_mcp.pipelines.operating_point.count_criterion`); an
-    :attr:`~tcip_mcp.pipelines.execution.Execution.uncut` record then takes the mask cut its
+    (:func:`~traitform_mcp.pipelines.operating_point.count_criterion`); an
+    :attr:`~traitform_mcp.pipelines.execution.Execution.uncut` record then takes the mask cut its
     calibration side derives over the matching that fit made (:func:`_mask_fit`). Returns
     ``(evidence, failures, calibration records, holdout records)``.
     """
-    from tcip_mcp.pipelines.operating_point import count_criterion
+    from traitform_mcp.pipelines.operating_point import count_criterion
 
     cal_records, hold_records = collect(p.execution)
     held: dict = {}
@@ -857,11 +857,11 @@ def _records(
 ) -> list[EvaluationRecord]:
     """Return one evaluation record per sample of the loader ``ds``, predicted under ``execution``.
 
-    Each record is :func:`~tcip_mcp.pipelines.training.evaluation.result_record`'s, the sample's
+    Each record is :func:`~traitform_mcp.pipelines.training.evaluation.result_record`'s, the sample's
     source digest as its ``image_id``.
     """
-    from tcip_mcp.pipelines.inference.passes import DetectionPass
-    from tcip_mcp.pipelines.training.evaluation import (
+    from traitform_mcp.pipelines.inference.passes import DetectionPass
+    from traitform_mcp.pipelines.training.evaluation import (
         gt_records,
         result_record,
     )
@@ -908,9 +908,9 @@ def _detection(
     ``digest_of`` is keyed by each sample's location, which reading the retained copies leaves
     unchanged.
     """
-    from tcip_mcp.pipelines.data.datasets import DocumentDataset
-    from tcip_mcp.pipelines.data.split_construction import predictor_dataset
-    from tcip_mcp.pipelines.execution import Reference
+    from traitform_mcp.pipelines.data.datasets import DocumentDataset
+    from traitform_mcp.pipelines.data.split_construction import predictor_dataset
+    from traitform_mcp.pipelines.execution import Reference
 
     cal_ds, hold_ds = (
         predictor_dataset(
@@ -934,7 +934,7 @@ def _detection(
     )
     if positive is None:
         return p, AssessmentEvidence(count=evidence), failures
-    from tcip_mcp.pipelines.operating_point import classifier_criterion
+    from traitform_mcp.pipelines.operating_point import classifier_criterion
 
     classifier, classifier_failures = classifier_criterion(
         _classification_items(
@@ -964,19 +964,19 @@ def _mask_fit(
     Each detection's uncut ``soft_mask`` is paired with the rings of the object it matched at the
     fitted conf, under the calibration curve's own criterion (the matching the count criterion's
     sweep made, taken from ``held``). The cut is the ``mask_binarize``
-    (:func:`~tcip_mcp.pipelines.derivations.derive_mask_binarize`), then the ``vertex_spacing``
-    of the masks cut at it (:func:`~tcip_mcp.pipelines.derivations.derive_vertex_spacing`), each
+    (:func:`~traitform_mcp.pipelines.derivations.derive_mask_binarize`), then the ``vertex_spacing``
+    of the masks cut at it (:func:`~traitform_mcp.pipelines.derivations.derive_vertex_spacing`), each
     field's derivation label recorded as its own ``sources`` entry.
     """
     from dataclasses import replace
 
-    from tcip_mcp.pipelines.derivations import (
+    from traitform_mcp.pipelines.derivations import (
         MASK_BINARIZE_DERIVATION,
         VERTEX_SPACING_DERIVATION,
         derive_mask_binarize,
         derive_vertex_spacing,
     )
-    from tcip_mcp.pipelines.training.evaluation import matched
+    from traitform_mcp.pipelines.training.evaluation import matched
 
     pairs = [
         (*rec.dt[d]["soft_mask"], rec.gt[g]["rings"])
@@ -1017,12 +1017,12 @@ def _classification_items(
     """Return one item per reference instance assessed for the state's attribute and matched.
 
     ``state`` is the positive state's ``(column, value id)``
-    (:meth:`~tcip_mcp.pipelines.data.selection.ClassScope.state_ids`). An instance is matched to
-    one detection at ``conf`` (:func:`~tcip_mcp.pipelines.training.evaluation.attribute_pairs`
+    (:meth:`~traitform_mcp.pipelines.data.selection.ClassScope.state_ids`). An instance is matched to
+    one detection at ``conf`` (:func:`~traitform_mcp.pipelines.training.evaluation.attribute_pairs`
     under the trait's localization ``criterion``); its item says whether the reference's and the
     model's value id of that attribute is the positive state's.
     """
-    from tcip_mcp.pipelines.training.evaluation import attribute_pairs
+    from traitform_mcp.pipelines.training.evaluation import attribute_pairs
 
     column, positive = state
     return [
@@ -1044,23 +1044,23 @@ def _scalar(
 
     Each sample's one predicted rank or value, head 0's as it emitted it under
     ``eval_output.prediction_key``, is scored against its table row
-    (:func:`~tcip_mcp.pipelines.data.datasets.table_values`), the truth read as the task's own
+    (:func:`~traitform_mcp.pipelines.data.datasets.table_values`), the truth read as the task's own
     loader reads it (``convert``). A pass that returns other than one prediction per sample, and a
     prediction carrying nothing under that key, refuse by name; a regression delivery is scored by
     the revision's own ``regression_criterion``.
     """
-    from tcip_mcp.pipelines.data.datasets import (
+    from traitform_mcp.pipelines.data.datasets import (
         OrdinalDataset,
         RegressionDataset,
         table_values,
     )
-    from tcip_mcp.pipelines.eval_output import prediction_key
-    from tcip_mcp.pipelines.inference.passes import HeadPass
-    from tcip_mcp.pipelines.operating_point import (
+    from traitform_mcp.pipelines.eval_output import prediction_key
+    from traitform_mcp.pipelines.inference.passes import HeadPass
+    from traitform_mcp.pipelines.operating_point import (
         REGRESSION_CRITERIA,
         scalar_criterion,
     )
-    from tcip_mcp.pipelines.training.evaluation import quadratic_weighted_kappa
+    from traitform_mcp.pipelines.training.evaluation import quadratic_weighted_kappa
 
     ordinal = p.checkpoint.task == "ordinal"
     key = prediction_key(p.checkpoint.task)
@@ -1145,20 +1145,20 @@ def assess_reserved_regions(
     that changed since the split, and a mosaic label document only the model stands behind. A
     mosaic under no dataset image tree, or whose dataset root was never registered, refuses
     (``ValueError``) once the checkpoint names it and before its reference is read
-    (:func:`~tcip_mcp.dataset_layout.registered_source_root`).
+    (:func:`~traitform_mcp.dataset_layout.registered_source_root`).
     """
     import numpy as np
 
-    from tcip_mcp.dataset_layout import registered_source_root
-    from tcip_mcp.experiments import run_resolution
-    from tcip_mcp.pipelines import block_calibration as blocks
-    from tcip_mcp.pipelines.data.datasets import PER_BOX_KEYS, object_region
-    from tcip_mcp.pipelines.data.label_queries import json_det_targets
-    from tcip_mcp.pipelines.data.selection import source_digests
-    from tcip_mcp.pipelines.derivations import derive_block_scale_px
-    from tcip_mcp.pipelines.execution import Reference
-    from tcip_mcp.pipelines.operating_point import spatial_disjointness
-    from tcip_mcp.pipelines.raster_source import BandGroupRef, open_raster
+    from traitform_mcp.dataset_layout import registered_source_root
+    from traitform_mcp.experiments import run_resolution
+    from traitform_mcp.pipelines import block_calibration as blocks
+    from traitform_mcp.pipelines.data.datasets import PER_BOX_KEYS, object_region
+    from traitform_mcp.pipelines.data.label_queries import json_det_targets
+    from traitform_mcp.pipelines.data.selection import source_digests
+    from traitform_mcp.pipelines.derivations import derive_block_scale_px
+    from traitform_mcp.pipelines.execution import Reference
+    from traitform_mcp.pipelines.operating_point import spatial_disjointness
+    from traitform_mcp.pipelines.raster_source import BandGroupRef, open_raster
 
     if delivery_kind not in COUNT_KINDS:
         raise AssessmentRefusedError(
@@ -1219,7 +1219,7 @@ def assess_reserved_regions(
     gt["boxes"] = gt["boxes"].astype(np.float32).reshape(-1, 4)
     plants = None
     if resolved.data.plant_csv_paths:
-        from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+        from traitform_mcp.pipelines.postprocessing.plant_mapping import (
             read_plant_csvs,
         )
 
@@ -1395,18 +1395,18 @@ def _band_records(
 ) -> list[EvaluationRecord]:
     """Return one evaluation record per band of ``side``, in band-name order.
 
-    Each is :func:`~tcip_mcp.pipelines.training.evaluation.result_record`'s of the tiled pass
+    Each is :func:`~traitform_mcp.pipelines.training.evaluation.result_record`'s of the tiled pass
     under ``execution`` over the band widened on every side (clipped to the mosaic) by the
     overlap its lattice states between neighbors, the frame that pass ran on, the band itself in
     that frame's coordinates as its ``region``: its ``frame_count`` the pass's over the whole
     frame, its detections and ground truth those centered in the band, the band sample's source
     digest as its ``image_id``.
     """
-    from tcip_mcp.pipelines import block_calibration as blocks
-    from tcip_mcp.pipelines.inference.passes import DetectionPass
-    from tcip_mcp.pipelines.raster_source import Rect, _RegionView
-    from tcip_mcp.pipelines.slicing import slice_lattice
-    from tcip_mcp.pipelines.training.evaluation import (
+    from traitform_mcp.pipelines import block_calibration as blocks
+    from traitform_mcp.pipelines.inference.passes import DetectionPass
+    from traitform_mcp.pipelines.raster_source import Rect, _RegionView
+    from traitform_mcp.pipelines.slicing import slice_lattice
+    from traitform_mcp.pipelines.training.evaluation import (
         gt_records,
         result_record,
     )
@@ -1516,7 +1516,7 @@ def assess_physical_scale(
     ``reference_subject`` polygon or mask, whose principal-axis extent is its pixel extent;
     ``reference_csv`` (``image_stem, physical_extent, unit``) is the breeder's physical extent of
     the same object, read once, retained with the reference and measured as read; each path is
-    :func:`~tcip_mcp.registry_paths.located` against ``project``. The scale is the mean implied
+    :func:`~traitform_mcp.registry_paths.located` against ``project``. The scale is the mean implied
     scale of the calibration side; it passes when the holdout's own relative dispersion and the
     scale's relative deviation from the holdout mean are both within ``scale_tolerance_frac``.
     Refuses an unauthored tolerance, a unit that is not a linear length unit crops.yml declares, a
@@ -1528,13 +1528,13 @@ def assess_physical_scale(
     import math
     import statistics
 
-    from tcip_annotation.state import polygonal
-    from tcip_mcp.operationalization import latest_confirmed
-    from tcip_mcp.pipelines.data.selection import source_digests
-    from tcip_mcp.pipelines.measurement.mask_geometry import (
+    from traitform_annotation.state import polygonal
+    from traitform_mcp.operationalization import latest_confirmed
+    from traitform_mcp.pipelines.data.selection import source_digests
+    from traitform_mcp.pipelines.measurement.mask_geometry import (
         principal_axis_extent_of_points,
     )
-    from tcip_mcp.traits import authored, crops_length_units
+    from traitform_mcp.traits import authored, crops_length_units
 
     selection_dir = str(located(selection_dir, project))
     reference_csv = str(located(reference_csv, project))

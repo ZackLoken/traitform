@@ -19,10 +19,10 @@ import { selectProjectRoot } from "@/store/slices/gui";
 // Sized to this panel's own typography rather than the markdown renderer's defaults, and links
 // open in a new tab so a retrospective can never navigate the app away from unsaved GUI state.
 const MARKDOWN_COMPONENTS: Components = {
-  h1: ({ children }) => <div className="tcip-heading mt-2 mb-1">{children}</div>,
-  h2: ({ children }) => <div className="tcip-heading mt-2 mb-1">{children}</div>,
+  h1: ({ children }) => <div className="traitform-heading mt-2 mb-1">{children}</div>,
+  h2: ({ children }) => <div className="traitform-heading mt-2 mb-1">{children}</div>,
   h3: ({ children }) => (
-    <div className="text-[13px] font-semibold text-tcip-fg mt-2 mb-1">{children}</div>
+    <div className="text-[13px] font-semibold text-traitform-fg mt-2 mb-1">{children}</div>
   ),
   p: ({ children }) => <p className="text-[13px] leading-4 my-1">{children}</p>,
   ul: ({ children }) => <ul className="list-disc pl-4 text-[13px] leading-4 my-1">{children}</ul>,
@@ -30,20 +30,20 @@ const MARKDOWN_COMPONENTS: Components = {
     <ol className="list-decimal pl-4 text-[13px] leading-4 my-1">{children}</ol>
   ),
   li: ({ children }) => <li className="my-0.5">{children}</li>,
-  strong: ({ children }) => <strong className="font-semibold text-tcip-fg">{children}</strong>,
-  em: ({ children }) => <em className="italic text-tcip-muted">{children}</em>,
-  code: ({ children }) => <code className="font-mono text-[12px] text-tcip-fg">{children}</code>,
+  strong: ({ children }) => <strong className="font-semibold text-traitform-fg">{children}</strong>,
+  em: ({ children }) => <em className="italic text-traitform-muted">{children}</em>,
+  code: ({ children }) => <code className="font-mono text-[12px] text-traitform-fg">{children}</code>,
   pre: ({ children }) => (
     <pre className="text-[12px] leading-4 overflow-auto my-1 whitespace-pre-wrap">{children}</pre>
   ),
   blockquote: ({ children }) => (
-    <blockquote className="border-l-2 border-tcip-border pl-2 text-tcip-muted">
+    <blockquote className="border-l-2 border-traitform-border pl-2 text-traitform-muted">
       {children}
     </blockquote>
   ),
-  hr: () => <hr className="my-2 border-tcip-border" />,
+  hr: () => <hr className="my-2 border-traitform-border" />,
   a: ({ href, children }) => (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="text-tcip-accent underline">
+    <a href={href} target="_blank" rel="noopener noreferrer" className="text-traitform-accent underline">
       {children}
     </a>
   ),
@@ -115,19 +115,19 @@ export function MetaTab() {
     <div className="flex-1 overflow-auto p-4 flex flex-col gap-4">
       <TabHeading tab="meta" />
       <div className="flex items-center gap-3">
-        <button className="tcip-btn" onClick={() => void refresh()} disabled={loading}>
+        <button className="traitform-btn" onClick={() => void refresh()} disabled={loading}>
           Refresh
         </button>
-        {error && <div className="tcip-problem">{error}</div>}
+        {error && <div className="traitform-problem">{error}</div>}
       </div>
 
       <CollapsibleSection
-        className="tcip-panel p-4"
+        className="traitform-panel p-4"
         title="Friction"
         right={
           reports === null ? "" : `${reports.entries.length} of ${reports.total_available} shown`
         }
-        storageKey="tcip.meta.frictionOpen"
+        storageKey="traitform.meta.frictionOpen"
         defaultOpen
       >
         {reports === null ? null : reports.entries.length > 0 ? (
@@ -147,15 +147,15 @@ export function MetaTab() {
               return (
                 <div
                   key={id}
-                  className="border-t border-tcip-border pt-2 first:border-t-0 first:pt-0"
+                  className="border-t border-traitform-border pt-2 first:border-t-0 first:pt-0"
                 >
-                  <div className="flex items-center gap-2 text-tcip-muted">
-                    <span className="tcip-badge bg-tcip-border/60 text-tcip-fg">{category}</span>
+                  <div className="flex items-center gap-2 text-traitform-muted">
+                    <span className="traitform-badge bg-traitform-border/60 text-traitform-fg">{category}</span>
                     <span className="font-mono">{stated}</span>
                   </div>
                   <div className="mt-1 whitespace-pre-wrap">{text}</div>
                   {Object.keys(context).length > 0 && (
-                    <dl className="mt-1 grid grid-cols-[max-content_1fr] gap-x-3 gap-y-0.5 text-tcip-muted">
+                    <dl className="mt-1 grid grid-cols-[max-content_1fr] gap-x-3 gap-y-0.5 text-traitform-muted">
                       {Object.entries(context).map(([key, value]) => (
                         <Fragment key={key}>
                           <dt className="font-mono">{key}</dt>
@@ -171,15 +171,15 @@ export function MetaTab() {
             })}
           </div>
         ) : (
-          <div className="text-tcip-muted">No reports.</div>
+          <div className="text-traitform-muted">No reports.</div>
         )}
       </CollapsibleSection>
 
       <CollapsibleSection
-        className="tcip-panel p-4"
+        className="traitform-panel p-4"
         title="Retrospectives"
         right={retros === null ? "" : `${retros.entries.length} of ${retros.total_available} shown`}
-        storageKey="tcip.meta.retrospectivesOpen"
+        storageKey="traitform.meta.retrospectivesOpen"
         defaultOpen
       >
         {retros === null ? null : retros.entries.length > 0 ? (
@@ -194,17 +194,17 @@ export function MetaTab() {
               return (
                 <div
                   key={id}
-                  className="border-t border-tcip-border pt-2 first:border-t-0 first:pt-0"
+                  className="border-t border-traitform-border pt-2 first:border-t-0 first:pt-0"
                 >
-                  <div className="flex items-center gap-2 text-tcip-muted">
-                    <span className="font-semibold text-tcip-fg">{title}</span>
+                  <div className="flex items-center gap-2 text-traitform-muted">
+                    <span className="font-semibold text-traitform-fg">{title}</span>
                     <span className="font-mono">{stated}</span>
                   </div>
                   {Object.entries(sections)
                     .filter(([, text]) => text)
                     .map(([field, text]) => (
                       <div key={field} className="mt-1">
-                        <div className="text-[13px] font-semibold text-tcip-fg mt-2 mb-1">
+                        <div className="text-[13px] font-semibold text-traitform-fg mt-2 mb-1">
                           {field.replace(/_/g, " ")}
                         </div>
                         <ReactMarkdown components={MARKDOWN_COMPONENTS}>{text}</ReactMarkdown>
@@ -215,12 +215,12 @@ export function MetaTab() {
             })}
           </div>
         ) : (
-          <div className="text-tcip-muted">No retrospectives.</div>
+          <div className="text-traitform-muted">No retrospectives.</div>
         )}
       </CollapsibleSection>
 
       <CollapsibleSection
-        className="tcip-panel p-4"
+        className="traitform-panel p-4"
         title="Sessions"
         right={
           sessions === undefined
@@ -229,28 +229,28 @@ export function MetaTab() {
               ? "not loaded"
               : `${shownSessions.length} recorded`
         }
-        storageKey="tcip.meta.sessionsOpen"
+        storageKey="traitform.meta.sessionsOpen"
         defaultOpen
       >
         {sessions === undefined ? null : sessions === null ? (
-          <div className="tcip-problem">Sessions could not be loaded: {error}</div>
+          <div className="traitform-problem">Sessions could not be loaded: {error}</div>
         ) : shownSessions.length > 0 ? (
           <table className="w-full">
             <thead>
-              <tr className="border-b border-tcip-border">
-                <th className="tcip-th">Started</th>
-                <th className="tcip-th">User</th>
-                <th className="tcip-th">Images</th>
-                <th className="tcip-th">Annotations</th>
-                <th className="tcip-th">Time</th>
-                <th className="tcip-th">Avg / annotation</th>
+              <tr className="border-b border-traitform-border">
+                <th className="traitform-th">Started</th>
+                <th className="traitform-th">User</th>
+                <th className="traitform-th">Images</th>
+                <th className="traitform-th">Annotations</th>
+                <th className="traitform-th">Time</th>
+                <th className="traitform-th">Avg / annotation</th>
               </tr>
             </thead>
             <tbody>
               {shownSessions.map((s, i) => (
                 <tr
                   key={`${s.started}-${i}`}
-                  className="border-t border-tcip-border first:border-t-0"
+                  className="border-t border-traitform-border first:border-t-0"
                 >
                   <td className="py-1.5 pr-3 font-mono">{s.started}</td>
                   <td className="pr-3">{s.user}</td>
@@ -272,7 +272,7 @@ export function MetaTab() {
             </tbody>
           </table>
         ) : (
-          <div className="text-tcip-muted">No sessions.</div>
+          <div className="text-traitform-muted">No sessions.</div>
         )}
       </CollapsibleSection>
     </div>

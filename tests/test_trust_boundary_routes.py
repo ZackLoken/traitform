@@ -15,8 +15,8 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from tcip_web.app import app
-from tcip_web.trust_boundary import TrustBoundaryMiddleware
+from traitform_web.app import app
+from traitform_web.trust_boundary import TrustBoundaryMiddleware
 
 if TYPE_CHECKING:
     from starlette.types import Receive, Scope, Send
@@ -30,11 +30,11 @@ def test_a_routable_arrival_is_refused_whatever_the_environment_holds(
 ) -> None:
     """A routable arrival is refused with the insecure and advertised-host settings set.
 
-    It is refused over HTTP and WebSocket with ``TCIP_WEB_ALLOW_INSECURE`` and
-    ``TCIP_WEB_ADVERTISED_HOSTS`` set, while a loopback request with a matching Origin is served.
+    It is refused over HTTP and WebSocket with ``TRAITFORM_WEB_ALLOW_INSECURE`` and
+    ``TRAITFORM_WEB_ADVERTISED_HOSTS`` set, while a loopback request with a matching Origin is served.
     """
-    monkeypatch.setenv("TCIP_WEB_ALLOW_INSECURE", "1")
-    monkeypatch.setenv("TCIP_WEB_ADVERTISED_HOSTS", "192.168.1.23:8765")
+    monkeypatch.setenv("TRAITFORM_WEB_ALLOW_INSECURE", "1")
+    monkeypatch.setenv("TRAITFORM_WEB_ADVERTISED_HOSTS", "192.168.1.23:8765")
     lan = TestClient(app, base_url=LAN)
     resp = lan.get("/health")
     assert resp.status_code == 403
@@ -63,7 +63,7 @@ def test_the_board_path_is_refused_as_every_route_is() -> None:
 
     Both are refused before any route runs, as on any other route.
     """
-    from tcip_mcp.pipelines.training.tensorboard_manager import BOARD_PATH
+    from traitform_mcp.pipelines.training.tensorboard_manager import BOARD_PATH
 
     path = (
         BOARD_PATH.format(experiment_id="run-1")
@@ -112,7 +112,7 @@ def test_a_refused_arrival_is_named_once_to_the_operator(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     lan = TestClient(app, base_url="http://10.9.8.7:8765")
-    with caplog.at_level(logging.WARNING, logger="tcip_web.trust_boundary"):
+    with caplog.at_level(logging.WARNING, logger="traitform_web.trust_boundary"):
         lan.get("/health")
         lan.get("/health")
     named = [r for r in caplog.records if TERMINAL_WORDS in r.getMessage()]

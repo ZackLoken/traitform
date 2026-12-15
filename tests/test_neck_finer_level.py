@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 
 torch = pytest.importorskip("torch")
 
-from tcip_mcp.pipelines.components.necks import FPN, PAN  # noqa: E402
+from traitform_mcp.pipelines.components.necks import FPN, PAN  # noqa: E402
 
 
 def _features() -> dict[str, Tensor]:

@@ -15,15 +15,15 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import pytest
 
-import tcip_store
-from tcip_mcp.dataset_layout import image_dir
-from tcip_mcp.tools.project_tools import (
+import traitform_store
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.tools.project_tools import (
     dataset_entry_path,
     dataset_registry_key,
     read_datasets,
 )
-from tcip_mcp.workspace import project_dirs
-from tcip_web.state import store
+from traitform_mcp.workspace import project_dirs
+from traitform_web.state import store
 from tests._busy_store_fixtures import locked_by_another_holder
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import register_dataset_at, write_image
@@ -97,7 +97,7 @@ def _image(root: Path) -> Path:
 
 def _refusal(project: Path) -> str:
     """Return the sentence reading ``project``'s registry and resolving its entries raises."""
-    with pytest.raises((tcip_store.StoreError, ValueError)) as refused:
+    with pytest.raises((traitform_store.StoreError, ValueError)) as refused:
         [dataset_entry_path(project, e) for e in read_datasets(project)]
     return str(refused.value)
 
@@ -112,7 +112,7 @@ def _undecodable(project: Path) -> Iterator[str]:
 @contextmanager
 def _refused_by_its_model(project: Path) -> Iterator[str]:
     """Replace ``project``'s registry with a value that is no list; yield the reader's refusal."""
-    tcip_store.replace(dataset_registry_key(project), {"datasets": "none"})
+    traitform_store.replace(dataset_registry_key(project), {"datasets": "none"})
     yield _refusal(project)
 
 
@@ -232,9 +232,9 @@ def test_a_refused_entry_after_a_valid_one_leaves_none_of_its_projects_roots(
     injection); the open project's own external root is still admitted.
     """
     key = dataset_registry_key(arranged.damaged)
-    stored = tcip_store.read(key)
+    stored = traitform_store.read(key)
     assert isinstance(stored, list) and len(stored) == 1, stored
-    tcip_store.replace(
+    traitform_store.replace(
         key, [*stored, {"id": "zz-escape", "path": "../escape"}]
     )
     refusal = _refusal(arranged.damaged)
@@ -289,14 +289,14 @@ def test_a_staging_tree_is_refused_403_as_outside_beside_an_unread_registry(
 def test_an_unread_registry_still_contributes_its_project_and_is_named_once(
     arranged: Arranged,
 ) -> None:
-    from tcip_web.paths import allowed_roots
+    from traitform_web.paths import allowed_roots
 
     with _undecodable(arranged.damaged) as refusal:
         roots, unread = allowed_roots()
 
     assert arranged.damaged in roots
-    assert tcip_store.canonical_path(arranged.unreached) not in {
-        tcip_store.canonical_path(root) for root in roots
+    assert traitform_store.canonical_path(arranged.unreached) not in {
+        traitform_store.canonical_path(root) for root in roots
     }
     (sentence,) = unread
     assert str(arranged.damaged) in sentence

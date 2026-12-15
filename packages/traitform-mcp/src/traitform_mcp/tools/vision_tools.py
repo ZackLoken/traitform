@@ -1,6 +1,6 @@
 """Vision tools: render annotations and predictions to an image and return its path.
 
-The image is written under the project's ``.tcip/artifacts/viz/``.
+The image is written under the project's ``.traitform/artifacts/viz/``.
 """
 
 from __future__ import annotations
@@ -12,16 +12,16 @@ from typing import TYPE_CHECKING, Annotated, Literal, NamedTuple
 
 from pydantic import BaseModel, ConfigDict, Field
 
-import tcip_store as ts
-from tcip_annotation import Annotation, Point, bbox_of
-from tcip_annotation.json_io import (
+import traitform_store as ts
+from traitform_annotation import Annotation, Point, bbox_of
+from traitform_annotation.json_io import (
     UnreadableLabelDocumentError,
     read_document_versioned,
     read_predictions,
 )
-from tcip_annotation.matching import REVIEW_CONF_FLOOR
-from tcip_annotation.state import box_derivable, polygonal, prediction_score
-from tcip_annotation.viz import (
+from traitform_annotation.matching import REVIEW_CONF_FLOOR
+from traitform_annotation.state import box_derivable, polygonal, prediction_score
+from traitform_annotation.viz import (
     render_canvas_state,
     render_comparison,
     render_detections,
@@ -29,20 +29,20 @@ from tcip_annotation.viz import (
     render_grid_overlay,
     render_segmentations,
 )
-from tcip_mcp.audit import now
-from tcip_mcp.pipelines.display_bounds import VIZ_ARTIFACT_MAX_EDGE
-from tcip_mcp.pipelines.raster_source import SourceHeader
-from tcip_mcp.project_paths import viz_output_path
-from tcip_mcp.registry_paths import located
-from tcip_mcp.server import tool
-from tcip_mcp.workspace import BoundProject
+from traitform_mcp.audit import now
+from traitform_mcp.pipelines.display_bounds import VIZ_ARTIFACT_MAX_EDGE
+from traitform_mcp.pipelines.raster_source import SourceHeader
+from traitform_mcp.project_paths import viz_output_path
+from traitform_mcp.registry_paths import located
+from traitform_mcp.server import tool
+from traitform_mcp.workspace import BoundProject
 
 if TYPE_CHECKING:
     import numpy as np
 
-    from tcip_mcp.buckets import Bucket
-    from tcip_mcp.pipelines.data.selection import ClassScope
-    from tcip_mcp.pipelines.raster_source import RasterSource, Rect
+    from traitform_mcp.buckets import Bucket
+    from traitform_mcp.pipelines.data.selection import ClassScope
+    from traitform_mcp.pipelines.raster_source import RasterSource, Rect
 
 
 class DisplayRead(NamedTuple):
@@ -62,7 +62,7 @@ def _clamped_rect(
     region: tuple[float, float, float, float], width: int, height: int
 ) -> Rect:
     """Clamp an ``(x, y, w, h)`` region to a non-empty rect in a ``width`` x ``height`` raster."""
-    from tcip_mcp.pipelines.raster_source import Rect
+    from traitform_mcp.pipelines.raster_source import Rect
 
     def clamp(v: float, low: int, high: int) -> int:
         return max(low, min(int(v), high))
@@ -96,12 +96,12 @@ def _read_for_display(
     (``raster_source.display_bands``) composited and independently stretched by
     ``band_stats.DEFAULT_STRETCH``, through ``composite_display_rgb``.
     """
-    from tcip_mcp.pipelines.band_stats import (
+    from traitform_mcp.pipelines.band_stats import (
         DEFAULT_STRETCH,
         composite_display_rgb,
     )
-    from tcip_mcp.pipelines.display_bounds import plan_read, planned_read
-    from tcip_mcp.pipelines.raster_source import Rect, display_bands
+    from traitform_mcp.pipelines.display_bounds import plan_read, planned_read
+    from traitform_mcp.pipelines.raster_source import Rect, display_bands
 
     native = (int(raster.width), int(raster.height))
     rect = (
@@ -138,9 +138,9 @@ def _display_of(
     """Read the source ``header`` describes for display, opened once at the image route's count.
 
     Returns :func:`_read_for_display` of the source, opened through
-    :meth:`~tcip_mcp.pipelines.raster_source.SourceHeader.open_at_route_count`.
+    :meth:`~traitform_mcp.pipelines.raster_source.SourceHeader.open_at_route_count`.
     """
-    from tcip_mcp.pipelines.raster_source import displays_plain
+    from traitform_mcp.pipelines.raster_source import displays_plain
 
     with header.open_at_route_count() as raster:
         return _read_for_display(
@@ -192,11 +192,11 @@ def _legend_name(a: Annotation, *, scope: ClassScope | None) -> str:
     """Return the name a render's legend shows for ``a``.
 
     The name is its subject followed by each value it carries under ``scope``'s attributes, in
-    declared order (:func:`~tcip_annotation.json_io.attribute_ids` and its inverse), its subject
+    declared order (:func:`~traitform_annotation.json_io.attribute_ids` and its inverse), its subject
     alone under no scope, a scope naming no subject or declaring no attribute, or for a record of
     another subject.
     """
-    from tcip_annotation.json_io import attribute_ids, attribute_values
+    from traitform_annotation.json_io import attribute_ids, attribute_values
 
     if scope is None or scope.subject is None:
         return a.subject
@@ -315,10 +315,10 @@ VizRender = Annotated[
 def visualize(project: Path, render: VizRender) -> dict:
     """Render annotations, predictions, a GT-vs-prediction comparison, or a sample grid.
 
-    Saves under ``project``'s ``.tcip/artifacts/viz/`` and returns its path as ``image_path``.
+    Saves under ``project``'s ``.traitform/artifacts/viz/`` and returns its path as ``image_path``.
 
     Rendering conventions, shared across every source: boxes/masks color by class through the
-    20-class palette in ``tcip_annotation.viz``, indexed by first-seen order within one render
+    20-class palette in ``traitform_annotation.viz``, indexed by first-seen order within one render
     call, and not stable across renders. A 'comparison' render outlines GT green and predictions
     red, with yellow center-to-center lines joining matched pairs. A detection label carries the
     class name and, when the box carries a confidence score, the score; a segmentation label
@@ -368,15 +368,15 @@ def _labels_at(key: ts.Key) -> list[Annotation] | None:
 def _viz_annotations(project: Path, image_path: str, *, task: VizTask) -> dict:
     """Render ground-truth annotations on the logical image ``image_path`` names.
 
-    The image is resolved by :func:`~tcip_mcp.pipelines.image_utils.resolve_image_path`, whose
+    The image is resolved by :func:`~traitform_mcp.pipelines.image_utils.resolve_image_path`, whose
     refusals answer as an error, and its annotations are read from its own label document.
     """
     img = Path(image_path)
     if not img.is_file():
         return {"error": f"Image not found: {image_path}"}
 
-    from tcip_mcp.dataset_layout import label_key_of
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_mcp.dataset_layout import label_key_of
+    from traitform_mcp.pipelines.image_utils import (
         LogicalImageError,
         resolve_image_path,
         source_path_of,
@@ -450,15 +450,15 @@ def _viz_predictions(
 ) -> dict:
     """Render a bucket's predictions on the logical image ``image_path`` names.
 
-    The image is resolved by :func:`~tcip_mcp.pipelines.image_utils.resolve_image_path`, whose
+    The image is resolved by :func:`~traitform_mcp.pipelines.image_utils.resolve_image_path`, whose
     refusals answer as an error, and its predictions are read from the bucket's document for it.
 
     The legend keys each detection by its subject and the values it carries under the attributes
     the bucket's recorded scope declares (:func:`_legend_name`).
     """
-    from tcip_mcp.buckets import read_bucket
-    from tcip_mcp.dataset_layout import parse_image_path
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.dataset_layout import parse_image_path
+    from traitform_mcp.pipelines.image_utils import (
         LogicalImageError,
         resolve_image_path,
         source_path_of,
@@ -537,19 +537,19 @@ def _viz_comparison(
 
     Green = ground truth, Red = predictions, Yellow lines = matched pairs, and the TP/FP/FN
     counts, all as the image's scoring
-    (:func:`~tcip_mcp.pipelines.training.evaluation.score_bucket`) matches them at
+    (:func:`~traitform_mcp.pipelines.training.evaluation.score_bucket`) matches them at
     ``iou_threshold`` over the predictions at or above ``conf_threshold``; the legend keys the
     prediction side by its decoded value (:func:`_legend_name`). An image the bucket names no
     document for draws its ground truth alone, every object missed.
     """
-    from tcip_mcp.buckets import read_bucket
-    from tcip_mcp.dataset_layout import parse_image_path
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.dataset_layout import parse_image_path
+    from traitform_mcp.pipelines.image_utils import (
         LogicalImageError,
         resolve_image_path,
         source_path_of,
     )
-    from tcip_mcp.pipelines.training.evaluation import score_bucket
+    from traitform_mcp.pipelines.training.evaluation import score_bucket
 
     img = Path(image_path)
     if not img.is_file():
@@ -666,13 +666,13 @@ def _ranked(
     document for), beside the read the ranking was made over: each stem's source, ground truth
     and predictions.
     """
-    from tcip_annotation.json_io import detection_annotations
-    from tcip_mcp.dataset_layout import capture_label_keys, image_dir
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_annotation.json_io import detection_annotations
+    from traitform_mcp.dataset_layout import capture_label_keys, image_dir
+    from traitform_mcp.pipelines.image_utils import (
         resolve_image_paths,
         source_path_of,
     )
-    from tcip_mcp.pipelines.training.evaluation import bucket_reads
+    from traitform_mcp.pipelines.training.evaluation import bucket_reads
 
     capture = bucket.date
     if capture is None:
@@ -760,8 +760,8 @@ def render_failure_cases(
             :func:`get_worst_predictions` takes them.
 
     """
-    from tcip_mcp.buckets import read_bucket
-    from tcip_mcp.pipelines.image_utils import LogicalImageError
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.pipelines.image_utils import LogicalImageError
 
     try:
         worst, by_stem = _ranked(
@@ -829,8 +829,8 @@ def _viz_dataset_sample(
     project: Path, folder_path: str, *, n: int, task: VizTask
 ) -> dict:
     """Render a grid of random annotated dataset samples."""
-    from tcip_mcp.dataset_layout import image_root, label_key
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_mcp.dataset_layout import image_root, label_key
+    from traitform_mcp.pipelines.image_utils import (
         BandGroupIncompleteError,
         list_logical_images,
         refuse_incomplete_band_group,
@@ -929,7 +929,7 @@ def capture_live_canvas(
     A heartbeat push updates the meta record alone, and geometry pushed for another image or tab
     is not drawn, so the render carries no shapes whenever ``shapes_missing`` is true.
     Renders the region being shown at up to ``max_edge`` and returns the artifact path, plus the
-    meta record as stored (``canvas``, a :class:`~tcip_mcp.web_client.CanvasMeta`), per-tag
+    meta record as stored (``canvas``, a :class:`~traitform_mcp.web_client.CanvasMeta`), per-tag
     counts, and the state's age. A canvas document that will
     not read raises the store's own error.
 
@@ -937,7 +937,7 @@ def capture_live_canvas(
         refresh: Ping the GUI (via the panel-event hub) to push fresh state first, waiting briefly
             for it to land. The backend accepts the ping only while it has this project open.
             Either way the last pushed state renders: ``refreshed``, ``refresh_answer`` (the
-            ping's :class:`~tcip_mcp.web_client.PanelEventAnswer`, ``None`` with no ping) and
+            ping's :class:`~traitform_mcp.web_client.PanelEventAnswer`, ``None`` with no ping) and
             ``state_age_seconds`` describe the meta record, and the summary calls it live
             only when a fresh meta push landed or the meta record is under five seconds old;
             whether shapes were pushed and how old they are is ``shapes_missing`` and
@@ -949,7 +949,7 @@ def capture_live_canvas(
     """
     import time as _time
 
-    from tcip_mcp.web_client import (
+    from traitform_mcp.web_client import (
         CanvasStateRequest,
         PanelEventAnswer,
         post_panel_event,
@@ -981,12 +981,12 @@ def capture_live_canvas(
             "refresh_answer": None if ping is None else ping.model_dump(),
         }
 
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_mcp.pipelines.image_utils import (
         LogicalImageError,
         logical_image_name,
         resolve_image_path,
     )
-    from tcip_mcp.registry_paths import resolved_registry_path
+    from traitform_mcp.registry_paths import resolved_registry_path
 
     image = logical_image_name(state.image_path)
     src_image = str(resolved_registry_path(project, state.image_path))
@@ -1087,17 +1087,17 @@ def overlay_reference_grid(
     actually rendered.
 
     Args:
-        image_path: The image file (:func:`~tcip_mcp.registry_paths.located` against
+        image_path: The image file (:func:`~traitform_mcp.registry_paths.located` against
             ``project``).
         overlap: Cell overlap as a fraction of tile_size, training tiling's semantics.
         tile_size: Cell edge in native pixels; omitted derives a legible default.
 
     """
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_mcp.pipelines.image_utils import (
         LogicalImageError,
         resolve_image_path,
     )
-    from tcip_mcp.pipelines.reference_grid import (
+    from traitform_mcp.pipelines.reference_grid import (
         derive_pointing_tile_size,
         grid_geometry,
         reference_cells,

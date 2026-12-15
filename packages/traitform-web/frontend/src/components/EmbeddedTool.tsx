@@ -23,13 +23,13 @@ export function EmbeddedTool({
   frameRef?: Ref<HTMLIFrameElement>;
 }) {
   return (
-    <div className="tcip-panel flex h-full flex-col overflow-hidden">
-      <div className="flex items-center gap-2 border-b border-tcip-border px-3 py-1.5">
-        <h2 className="tcip-heading">{title}</h2>
+    <div className="traitform-panel flex h-full flex-col overflow-hidden">
+      <div className="flex items-center gap-2 border-b border-traitform-border px-3 py-1.5">
+        <h2 className="traitform-heading">{title}</h2>
         <span className="flex-1" />
         {outcome.kind === "serving" && (
           <a
-            className="text-[13px] text-tcip-accent underline"
+            className="text-[13px] text-traitform-accent underline"
             href={outcome.url}
             target="_blank"
             rel="noopener noreferrer"
@@ -48,7 +48,7 @@ export function EmbeddedTool({
             title={title}
           />
         ) : outcome.kind === "pending" ? (
-          <div className="flex h-full items-center justify-center text-[13px] text-tcip-muted">
+          <div className="flex h-full items-center justify-center text-[13px] text-traitform-muted">
             Starting…
           </div>
         ) : (
@@ -58,10 +58,10 @@ export function EmbeddedTool({
             className="flex h-full flex-col items-center justify-center gap-2 px-3 text-center"
           >
             {outcome.kind === "no_logs" ? (
-              <span className="text-[13px] tcip-problem">{outcome.message}</span>
+              <span className="text-[13px] traitform-problem">{outcome.message}</span>
             ) : (
               <>
-                <span className="text-[13px] tcip-problem">
+                <span className="text-[13px] traitform-problem">
                   {outcome.kind === "unreached"
                     ? `${title} could not be reached: ${outcome.message}`
                     : outcome.output
@@ -70,7 +70,7 @@ export function EmbeddedTool({
                 </span>
                 <button
                   type="button"
-                  className="tcip-btn text-[13px]"
+                  className="traitform-btn text-[13px]"
                   onClick={onRetry}
                   aria-label={`Try again: ${title}`}
                 >

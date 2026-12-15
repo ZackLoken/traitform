@@ -14,16 +14,16 @@ from typing import TYPE_CHECKING, NoReturn
 
 from PIL import Image
 
-import tcip_store as ts
-from tcip_annotation import json_io
-from tcip_annotation.state import Annotation, BBox
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-from tcip_mcp.pipelines.data import (
+import traitform_store as ts
+from traitform_annotation import json_io
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.pipelines.data import (
     dataset_fingerprint as fingerprint_mod,
     selection,
 )
-from tcip_mcp.pipelines.data.dataset_fingerprint import dataset_fingerprint
-from tcip_mcp.subject_registry import Attribute
+from traitform_mcp.pipelines.data.dataset_fingerprint import dataset_fingerprint
+from traitform_mcp.subject_registry import Attribute
 from tests._producer_fixtures import (
     label_image,
     registry_of,
@@ -36,7 +36,7 @@ from tests._producer_fixtures import (
 if TYPE_CHECKING:
     import pytest
 
-    from tcip_store import Key
+    from traitform_store import Key
 
 
 def _make_dataset(
@@ -177,8 +177,8 @@ def test_an_admitted_sample_enters_at_its_admitted_version_under_the_root_as_spe
     samples is unchanged when ``ground_truth_digest`` refuses every call, so no label document
     is digested again.
     """
-    from tcip_mcp.pipelines.data.selection import ClassScope
-    from tcip_mcp.pipelines.data.split_construction import admitted_membership
+    from traitform_mcp.pipelines.data.selection import ClassScope
+    from traitform_mcp.pipelines.data.split_construction import admitted_membership
 
     (tmp_path / "elsewhere").mkdir()
     root = tmp_path / "elsewhere" / ".." / "ds"
@@ -317,7 +317,7 @@ def test_a_malformed_registry_refuses_the_fingerprint_and_an_absent_one_admits_i
     """
     import pytest
 
-    from tcip_mcp.dataset_layout import subjects_path
+    from traitform_mcp.dataset_layout import subjects_path
 
     _make_dataset(tmp_path)
     with_registry = dataset_fingerprint(tmp_path)

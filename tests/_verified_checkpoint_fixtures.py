@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 import pytest
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from tests._chain_fixtures import (
     BESPOKE_MODELS,
     BUILT_DETECTOR,
@@ -36,14 +36,14 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
     from torch import Tensor
 
-    from tcip_mcp.experiments import RunObservation
-    from tcip_mcp.model_registry import VerifiedCheckpoint
-    from tcip_mcp.pipelines.data.split_construction import Partition
-    from tcip_mcp.pipelines.derivations import Region
-    from tcip_mcp.pipelines.execution import Execution, Pass
-    from tcip_mcp.pipelines.inference.passes import DetectionPass, HeadPass
-    from tcip_mcp.pipelines.schemas import ModelDims
-    from tcip_mcp.subject_registry import SubjectRegistry
+    from traitform_mcp.experiments import RunObservation
+    from traitform_mcp.model_registry import VerifiedCheckpoint
+    from traitform_mcp.pipelines.data.split_construction import Partition
+    from traitform_mcp.pipelines.derivations import Region
+    from traitform_mcp.pipelines.execution import Execution, Pass
+    from traitform_mcp.pipelines.inference.passes import DetectionPass, HeadPass
+    from traitform_mcp.pipelines.schemas import ModelDims
+    from traitform_mcp.subject_registry import SubjectRegistry
 
 torch = pytest.importorskip("torch")
 
@@ -90,7 +90,7 @@ def detection_images(
     ``polygons``, carrying ``values`` as its attributes. ``registry``, when given, first
     replaces ``where``'s subject registry. Returns ``{"images_dir": ...}``.
     """
-    from tcip_annotation.state import Annotation, BBox, Polygon
+    from traitform_annotation.state import Annotation, BBox, Polygon
     from tests._producer_fixtures import registry_over, seed_labeled_images
 
     if registry is not None:
@@ -185,12 +185,12 @@ def opened_run(
     (``training_tools.open_run``); ``facts`` are ``open_run``'s other keywords. Returns the
     directory.
     """
-    from tcip_mcp import experiments
-    from tcip_mcp.audit import now
-    from tcip_mcp.pipelines.data.split_construction import resolve_run
-    from tcip_mcp.pipelines.model_build import staged_sources
-    from tcip_mcp.pipelines.schemas import train_config
-    from tcip_mcp.tools.training_tools import open_run
+    from traitform_mcp import experiments
+    from traitform_mcp.audit import now
+    from traitform_mcp.pipelines.data.split_construction import resolve_run
+    from traitform_mcp.pipelines.model_build import staged_sources
+    from traitform_mcp.pipelines.schemas import train_config
+    from traitform_mcp.tools.training_tools import open_run
 
     run_dir = experiments.experiment_dir(
         experiment_id or experiments.mint_experiment_id(), project=root
@@ -238,7 +238,7 @@ def opened_sweep(
     ``training_tools.open_sweep`` opens it over ``base_config``, :data:`SWEEP_ARGUMENTS` with
     ``given`` laid over them. Returns the directory.
     """
-    from tcip_mcp.tools.training_tools import OpenedSweep, open_sweep
+    from traitform_mcp.tools.training_tools import OpenedSweep, open_sweep
 
     arguments = {**SWEEP_ARGUMENTS, **given}
     opened = open_sweep(
@@ -259,9 +259,9 @@ def partition_side(partition: Partition, side: str) -> list[str]:
 
 def log_epoch(run_dir: Path, epoch: int, metrics: dict) -> None:
     """Append one epoch row to ``run_dir``'s metrics log through the envelope's own sink."""
-    from tcip_mcp.experiments import observe
-    from tcip_mcp.pipelines.training.envelope import TrainContext
-    from tcip_mcp.pipelines.training.run_registry import observed_run
+    from traitform_mcp.experiments import observe
+    from traitform_mcp.pipelines.training.envelope import TrainContext
+    from traitform_mcp.pipelines.training.run_registry import observed_run
 
     TrainContext(
         run=observed_run(observe(run_dir)), train_loader=None
@@ -300,9 +300,9 @@ def finished_run(
     ratio 0.15, grouped by tile prefix, at seed 0, with ``data.split`` over that, and
     ``config``'s keys take the place of its config's own. Returns the run directory.
     """
-    from tcip_mcp import experiments
-    from tcip_mcp.pipelines.model_contract import DETECTOR_TASKS
-    from tcip_mcp.pipelines.training.subprocess_worker import run_directory
+    from traitform_mcp import experiments
+    from traitform_mcp.pipelines.model_contract import DETECTOR_TASKS
+    from traitform_mcp.pipelines.training.subprocess_worker import run_directory
 
     run_id = experiment_id or experiments.mint_experiment_id()
     model_source = model_source or dict(BUILT_DETECTOR)
@@ -391,7 +391,7 @@ def worker_run(
     :func:`opened_run` opens it and ``subprocess_worker.run_directory`` runs it: its loaders
     built from its record, its body run, its final status written. Returns the run directory.
     """
-    from tcip_mcp.pipelines.training.subprocess_worker import run_directory
+    from traitform_mcp.pipelines.training.subprocess_worker import run_directory
 
     run_dir = opened_run(root, config, experiment_id=experiment_id)
     run_directory(run_dir)
@@ -452,7 +452,7 @@ def trained_run(
     ``data`` names with no validation side and trained to its end by the child's own entry;
     ``overrides`` are :func:`train_config`'s.
     """
-    from tcip_mcp.experiments import observe
+    from traitform_mcp.experiments import observe
 
     return observe(
         worker_run(
@@ -481,13 +481,13 @@ def scored_tensors(
     """
     from torch.utils.data import DataLoader
 
-    from tcip_mcp.experiments import observe_run
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.pipelines.data.label_queries import admit
-    from tcip_mcp.pipelines.data.split_construction import predictor_dataset
-    from tcip_mcp.pipelines.eval_output import PREDICTION_KEY, prediction
-    from tcip_mcp.pipelines.execution import Stated, prepare
-    from tcip_mcp.pipelines.training.collation import task_collate
+    from traitform_mcp.experiments import observe_run
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.data.label_queries import admit
+    from traitform_mcp.pipelines.data.split_construction import predictor_dataset
+    from traitform_mcp.pipelines.eval_output import PREDICTION_KEY, prediction
+    from traitform_mcp.pipelines.execution import Stated, prepare
+    from traitform_mcp.pipelines.training.collation import task_collate
 
     completed = observe_run(observation.directory).checkpoint
     assert completed is not None, observation.final
@@ -536,8 +536,8 @@ def run_to_end(
     """
     import time
 
-    from tcip_mcp.experiments import TERMINAL_STATES
-    from tcip_mcp.tools.training_tools import monitor_training
+    from traitform_mcp.experiments import TERMINAL_STATES
+    from traitform_mcp.tools.training_tools import monitor_training
 
     deadline = time.monotonic() + seconds
     row: dict = {}
@@ -556,7 +556,7 @@ def registered_checkpoint(project_root: str | Path, **kwargs: object) -> str:
 
     The run is under ``project_root``; ``kwargs`` are its own.
     """
-    from tcip_mcp.experiments import observe
+    from traitform_mcp.experiments import observe
 
     observation = observe(finished_run(project_root, **kwargs))
     checkpoint = observation.checkpoint
@@ -587,7 +587,7 @@ def secondary_checkpoint(project_root: Path, **config: object) -> str:
     (``TrainContext.save_checkpoint``) under :data:`~tests.bespoke_models.SECOND_CHECKPOINT_TAG`,
     beside the deliverable its completion registered.
     """
-    from tcip_mcp.pipelines.training.generic_trainer import checkpoint_path
+    from traitform_mcp.pipelines.training.generic_trainer import checkpoint_path
     from tests.bespoke_models import SECOND_CHECKPOINT_TAG
 
     run_dir = finished_run(
@@ -609,7 +609,7 @@ def produced_checkpoint(path: Path, content: str) -> Path:
     """
     import tempfile
 
-    import tcip_store as ts
+    import traitform_store as ts
 
     if content not in _PRODUCED:
         with tempfile.TemporaryDirectory() as producer:
@@ -629,7 +629,7 @@ def register_checkpoint(
 
     The registration goes through ``register_model``'s explicit mode.
     """
-    from tcip_mcp.tools.model_tools import register_model
+    from traitform_mcp.tools.model_tools import register_model
 
     register_model(project_root, name=name, checkpoint_path=path, actor=None)
 
@@ -715,7 +715,7 @@ def verified_checkpoint(
     project_root: str | Path, **kwargs: object
 ) -> VerifiedCheckpoint:
     """Return the registry's own ``VerifiedCheckpoint`` over :func:`project_checkpoint`'s."""
-    from tcip_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.model_registry import load_registered_checkpoint
 
     return load_registered_checkpoint(
         project_checkpoint(project_root, **kwargs), project=Path(project_root)
@@ -749,7 +749,7 @@ def objects_over(boxes: list[list[float]], area: float) -> Region:
 
     ``boxes`` are xyxy, none a crowd region, over ``area`` pixels.
     """
-    from tcip_mcp.pipelines.data.datasets import object_region
+    from traitform_mcp.pipelines.data.datasets import object_region
 
     return object_region(
         {
@@ -777,12 +777,12 @@ def tiled_record(
     """
     from types import SimpleNamespace
 
-    from tcip_mcp.pipelines.execution import (
+    from traitform_mcp.pipelines.execution import (
         Reference,
         Stated,
         execution_record,
     )
-    from tcip_mcp.pipelines.slicing import TileGeometry
+    from traitform_mcp.pipelines.slicing import TileGeometry
 
     detector = SimpleNamespace(task="detection", path="detector.pt")
     geometry = TileGeometry(
@@ -820,8 +820,8 @@ def predicted_over(
     over :data:`SAMPLE_DETECTOR_PASS`) and predicts each of its paths. Returns
     ``(pass, results)``.
     """
-    from tcip_mcp.model_registry import load_registered_checkpoint
-    from tcip_mcp.pipelines.execution import Stated, prepare
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.execution import Stated, prepare
 
     p = prepare(
         load_registered_checkpoint(checkpoint_path, project=Path(project)),
@@ -838,8 +838,8 @@ def completed_checkpoint(run_dir: Path) -> dict | None:
     The checkpoint's ``path`` stands beside what it says of itself
     (``model_registry.entry_facts``); ``None`` when the run did not complete one.
     """
-    from tcip_mcp.experiments import observe_run, project_of_run
-    from tcip_mcp.model_registry import entry_facts, run_entry
+    from traitform_mcp.experiments import observe_run, project_of_run
+    from traitform_mcp.model_registry import entry_facts, run_entry
 
     entry = run_entry(observe_run(run_dir))
     return (

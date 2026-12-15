@@ -58,22 +58,22 @@ export function AnnotateLegend({ reviewing }: { reviewing: boolean }) {
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-1.5 rounded-full border border-tcip-border bg-tcip-panel/90 px-2.5 py-1 text-tcip-muted backdrop-blur-sm hover:border-tcip-border-hover hover:text-tcip-fg"
+        className="flex items-center gap-1.5 rounded-full border border-traitform-border bg-traitform-panel/90 px-2.5 py-1 text-traitform-muted backdrop-blur-sm hover:border-traitform-border-hover hover:text-traitform-fg"
       >
         Legend
       </button>
       <div
         id={panelId}
         className={
-          "absolute bottom-full left-0 mb-2 w-max min-w-[8rem] translate-y-1 whitespace-nowrap rounded-md border border-tcip-border-hover bg-tcip-panel p-3 shadow-lg transition-all group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:translate-y-0 group-focus-within:opacity-100 " +
+          "absolute bottom-full left-0 mb-2 w-max min-w-[8rem] translate-y-1 whitespace-nowrap rounded-md border border-traitform-border-hover bg-traitform-panel p-3 shadow-lg transition-all group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:translate-y-0 group-focus-within:opacity-100 " +
           (open ? "pointer-events-auto translate-y-0 opacity-100" : "pointer-events-none opacity-0")
         }
       >
-        <h4 className="mb-2 font-semibold text-tcip-fg">Legend</h4>
+        <h4 className="mb-2 font-semibold text-traitform-fg">Legend</h4>
         {attributes.length > 0 && (
           <div role="group" aria-label="Color by" className="mb-3 flex items-center gap-2">
-            <span className="text-tcip-muted">Color by</span>
-            <div className="inline-flex gap-0.5 rounded border border-tcip-border bg-tcip-bg p-0.5">
+            <span className="text-traitform-muted">Color by</span>
+            <div className="inline-flex gap-0.5 rounded border border-traitform-border bg-traitform-bg p-0.5">
               {choices.map((choice) => (
                 <button
                   key={choice.colorBy}
@@ -82,8 +82,8 @@ export function AnnotateLegend({ reviewing }: { reviewing: boolean }) {
                   onClick={() => setColorBy(choice.colorBy)}
                   className={`rounded-[4px] px-2 py-0.5 font-semibold transition-colors ${
                     colorBy === choice.colorBy
-                      ? "bg-tcip-accent text-white"
-                      : "text-tcip-muted hover:text-tcip-fg"
+                      ? "bg-traitform-accent text-white"
+                      : "text-traitform-muted hover:text-traitform-fg"
                   }`}
                 >
                   {choice.text}
@@ -100,16 +100,16 @@ export function AnnotateLegend({ reviewing }: { reviewing: boolean }) {
                   type="button"
                   onClick={() => setPickerSubject(row.subject!)}
                   title="Change color"
-                  className="flex w-full items-center gap-2.5 rounded hover:bg-tcip-hover"
+                  className="flex w-full items-center gap-2.5 rounded hover:bg-traitform-hover"
                 >
                   <Swatch row={row} />
-                  <span className="text-tcip-fg">{row.text}</span>
+                  <span className="text-traitform-fg">{row.text}</span>
                 </button>
               </li>
             ) : (
               <li key={row.text} className="flex items-center gap-2.5">
                 <Swatch row={row} />
-                <span className={row.color === "currentColor" ? "text-tcip-muted" : "text-tcip-fg"}>
+                <span className={row.color === "currentColor" ? "text-traitform-muted" : "text-traitform-fg"}>
                   {row.text}
                 </span>
               </li>

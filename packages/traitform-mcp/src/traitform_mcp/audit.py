@@ -19,9 +19,9 @@ from typing import Annotated, Any, overload
 from pydantic import AwareDatetime, BeforeValidator, ConfigDict, JsonValue
 from pydantic_core import to_jsonable_python
 
-from tcip_mcp import agent_identity
-from tcip_mcp.registry_paths import located
-from tcip_store import FiniteJsonValue, Key, append
+from traitform_mcp import agent_identity
+from traitform_mcp.registry_paths import located
+from traitform_store import FiniteJsonValue, Key, append
 
 logger = logging.getLogger(__name__)
 
@@ -88,11 +88,11 @@ def audit_entries(
     """Return every entry of ``scope``'s log past the cursor ``after``, and the log's cursor.
 
     Entries are read as :class:`AuditLine`, in the order they landed. A page holding entries that
-    will not decode (:func:`tcip_store.refuse_corrupt_entries`), an entry that is no audit line,
+    will not decode (:func:`traitform_store.refuse_corrupt_entries`), an entry that is no audit line,
     or a log in a database that will not open or answer or that another holder keeps locked past
-    the wait, raises ``tcip_store.ReadRefusedError`` naming the log.
+    the wait, raises ``traitform_store.ReadRefusedError`` naming the log.
     """
-    from tcip_store import (
+    from traitform_store import (
         STORE_READ_REFUSALS,
         read_log,
         refuse_corrupt_entries,
@@ -178,7 +178,7 @@ def audit_line(
     """Return the audit line of one act, stamped now.
 
     The line holds the clock, the tool, its redacted arguments, the person who performed the act
-    when one did (``actor``, :func:`~tcip_mcp.identity.actor`'s spelling), ``status``, a caller's
+    when one did (``actor``, :func:`~traitform_mcp.identity.actor`'s spelling), ``status``, a caller's
     extra facts, and the agent identity this process established at its MCP handshake, if it has
     one. A key of ``extra`` the line declares as a field of its own is no extra fact and is
     dropped. An argument with no JSON form refuses (``pydantic.ValidationError``).
@@ -258,7 +258,7 @@ def dataset_scope_of(value: Path) -> Path | None:
     it is :func:`dataset_layout.dataset_root_of` the capture directory or image tree ``value`` is,
     or, for a file, the one it lies in. Anything else yields ``None``.
     """
-    from tcip_mcp.dataset_layout import carries_root_state, dataset_root_of
+    from traitform_mcp.dataset_layout import carries_root_state, dataset_root_of
 
     if value.is_dir() and carries_root_state(value):
         return value
@@ -286,7 +286,7 @@ def audited(
     its error dict leaves none, in one log: the project's, or with ``scope_arg`` the dataset root
     that argument resolves to at call time (:func:`dataset_scope_of`; no root means the
     project's). A set ``scope_arg`` reaches the door as the location it names against ``project``
-    (:func:`~tcip_mcp.registry_paths.located`), and the entry keeps the caller's spelling.
+    (:func:`~traitform_mcp.registry_paths.located`), and the entry keeps the caller's spelling.
     ``project`` and ``workspace`` are not recorded as arguments, the rest are recorded as their
     JSON form taken before the body runs (:class:`AuditLine`), so an argument with no JSON form
     refuses the call unrun, and an ``actor`` parameter is recorded as the entry's actor. With

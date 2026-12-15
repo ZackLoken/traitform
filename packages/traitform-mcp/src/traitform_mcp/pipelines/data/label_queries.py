@@ -14,14 +14,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
-from tcip_annotation.json_io import UnreadableLabelDocumentError, place_of
-from tcip_annotation.state import Annotation, GeometryReader, box_derivable
-from tcip_mcp.pipelines.image_utils import list_logical_images
-from tcip_store import Key
+from traitform_annotation.json_io import UnreadableLabelDocumentError, place_of
+from traitform_annotation.state import Annotation, GeometryReader, box_derivable
+from traitform_mcp.pipelines.image_utils import list_logical_images
+from traitform_store import Key
 
 if TYPE_CHECKING:
-    from tcip_mcp.pipelines.data.band_groups import BandGroupRef
-    from tcip_mcp.pipelines.data.selection import ClassScope, Sample, Side
+    from traitform_mcp.pipelines.data.band_groups import BandGroupRef
+    from traitform_mcp.pipelines.data.selection import ClassScope, Sample, Side
 
 
 def registry_scope(images_dir: str | Path, subject: str | None) -> ClassScope:
@@ -31,9 +31,9 @@ def registry_scope(images_dir: str | Path, subject: str | None) -> ClassScope:
     none for a dataset holding no registry; no subject is the empty class space, reading no
     registry. A registry not declaring ``subject`` refuses by name.
     """
-    from tcip_mcp import subject_registry
-    from tcip_mcp.dataset_layout import dataset_root_of, subjects_path
-    from tcip_mcp.pipelines.data.selection import ClassScope
+    from traitform_mcp import subject_registry
+    from traitform_mcp.dataset_layout import dataset_root_of, subjects_path
+    from traitform_mcp.pipelines.data.selection import ClassScope
 
     if not subject:
         return ClassScope()
@@ -59,15 +59,15 @@ def json_det_targets(
     ``{"boxes", "labels", "iscrowd"}`` as parallel lists (pixel xyxy, the subject's label 1, crowd
     flag), ``"geometry"``, each row's own geometry, and, when the
     scope declares attributes, ``"attributes"``, an int64 array of rows by attributes holding each
-    row's id per attribute in declared order (:func:`~tcip_annotation.json_io.attribute_ids`,
+    row's id per attribute in declared order (:func:`~traitform_annotation.json_io.attribute_ids`,
     ``UNASSESSED`` where unassessed). Filters to the scope's subject and the geometry ``reads``
-    admits (:func:`~tcip_annotation.state.box_derivable` unless stated). A value its attribute
+    admits (:func:`~traitform_annotation.state.box_derivable` unless stated). A value its attribute
     does not declare refuses.
     """
     import numpy as np
 
-    from tcip_annotation import json_io
-    from tcip_annotation.state import bbox_of
+    from traitform_annotation import json_io
+    from traitform_annotation.state import bbox_of
 
     read = scope.document_attributes("this label document's class space")
     attributes = read.attributes
@@ -101,12 +101,12 @@ def json_det_targets(
 def ground_truth_shape(ground_truth: str | Path | None) -> str:
     """Return which ground-truth shape a run's ``ground_truth`` names.
 
-    The shape is one of :data:`~tcip_mcp.pipelines.data.selection.GROUND_TRUTH_SHAPES`: none
+    The shape is one of :data:`~traitform_mcp.pipelines.data.selection.GROUND_TRUTH_SHAPES`: none
     names the label documents its images' own keys address, a ``.csv`` a table of one row per
     sample, and a directory holding ``<stem>.png`` rasters masks. Anything else refuses
     (``ValueError``) naming it.
     """
-    from tcip_mcp.pipelines.data.selection import (
+    from traitform_mcp.pipelines.data.selection import (
         DOCUMENT,
         MASK,
         TABLE,
@@ -134,7 +134,7 @@ def ground_truth_shape(ground_truth: str | Path | None) -> str:
 
 ABSENT = "absent"
 """The tally of a sample whose ground truth or image does not exist; every other tally is the
-:data:`~tcip_annotation.json_io.SubjectState` its ground truth reads as."""
+:data:`~traitform_annotation.json_io.SubjectState` its ground truth reads as."""
 
 
 def admits(tally: str) -> bool:
@@ -162,7 +162,7 @@ class Candidate:
 
 _Tables = dict[str, tuple[dict[str, str], Any]]
 """Each ground-truth table one admission read, by path: its rows and what the one read answered
-(``tcip_store.Versioned``), no rows for a table that is not there."""
+(``traitform_store.Versioned``), no rows for a table that is not there."""
 
 
 def _table(tables: _Tables, path: str) -> tuple[dict[str, str], Any]:
@@ -170,13 +170,13 @@ def _table(tables: _Tables, path: str) -> tuple[dict[str, str], Any]:
 
     The rows are :func:`parse_ground_truth_table`'s; a table that is not there has none.
     """
-    import tcip_store
+    import traitform_store
 
     if path not in tables:
-        stored = tcip_store.read_blob_versioned(Path(path), default=None)
+        stored = traitform_store.read_blob_versioned(Path(path), default=None)
         tables[path] = (
             {}
-            if stored.version == tcip_store.Version.ABSENT
+            if stored.version == traitform_store.Version.ABSENT
             else parse_ground_truth_table(stored.value, path),
             stored,
         )
@@ -193,12 +193,12 @@ def _candidates(
 
     The candidates are ``members`` when named, else every image (documents, ``ground_truth``
     ``None``, or a mask directory) or every row (a table), an image's label document being its
-    own key (:func:`~tcip_mcp.dataset_layout.label_key`). A mask directory holding another format
+    own key (:func:`~traitform_mcp.dataset_layout.label_key`). A mask directory holding another format
     beside an image of the same stem, and no ``<stem>.png``, refuses.
     """
-    from tcip_mcp.dataset_layout import label_key_of
-    from tcip_mcp.pipelines.data.selection import MASK, shape_of
-    from tcip_mcp.pipelines.image_utils import source_path_of
+    from traitform_mcp.dataset_layout import label_key_of
+    from traitform_mcp.pipelines.data.selection import MASK, shape_of
+    from traitform_mcp.pipelines.image_utils import source_path_of
 
     sources = list_logical_images(images_dir)
     if ground_truth is None:
@@ -263,16 +263,16 @@ def _acquire(
 ) -> tuple[Any, Any]:
     """Read one member's ground truth once, by the shape its own value names.
 
-    The answer is what the store answered (``tcip_store.Versioned``) and what that decodes to,
+    The answer is what the store answered (``traitform_store.Versioned``) and what that decodes to,
     the label document, the row's value, or nothing for a mask; ``(None, None)`` for ground
     truth that is not there. Each table is read once per ``tables``. With ``version``, the token
     a record carries, ground truth that is not there or is at any other version refuses naming
     both, as :class:`GroundTruthChangedError`. A document the store refuses to read raises
-    :class:`~tcip_annotation.json_io.UnreadableLabelDocumentError` naming its place.
+    :class:`~traitform_annotation.json_io.UnreadableLabelDocumentError` naming its place.
     """
-    import tcip_store
-    from tcip_annotation.json_io import document_at, read_stored
-    from tcip_mcp.pipelines.data.selection import MASK, shape_of
+    import traitform_store
+    from traitform_annotation.json_io import document_at, read_stored
+    from traitform_mcp.pipelines.data.selection import MASK, shape_of
 
     stored: Any = None
     decoded: Any = None
@@ -283,13 +283,13 @@ def _acquire(
             raise UnreadableLabelDocumentError(
                 f"{_where(ground_truth)}: {exc}"
             ) from exc
-        if stored.version == tcip_store.Version.ABSENT:
+        if stored.version == traitform_store.Version.ABSENT:
             stored = None
         else:
             decoded = document_at(ground_truth, stored)
     elif shape_of(ground_truth, row_key) == MASK:
         if is_mask(Path(ground_truth)):
-            stored = tcip_store.read_blob_versioned(Path(ground_truth))
+            stored = traitform_store.read_blob_versioned(Path(ground_truth))
     else:
         rows, table = _table(tables, ground_truth)
         if holds_row(rows, row_key):
@@ -343,7 +343,7 @@ def _admission(
     Each is admitted by its :func:`_tally`, with its source resolved (a grouped capture missing a
     band refuses) and the version its tally read.
     """
-    from tcip_mcp.pipelines.image_utils import refuse_incomplete_band_group
+    from traitform_mcp.pipelines.image_utils import refuse_incomplete_band_group
 
     records: list[Admitted] = []
     tallies: dict[str, int] = {}
@@ -378,7 +378,7 @@ class Admitted:
     ``ground_truth`` its label document's key or the file that answers for it,
     ``ground_truth_digest`` the version token of the read that admitted it, ``read`` what that
     read decodes to and ``stored`` what the store answered for it
-    (:attr:`~tcip_mcp.pipelines.data.selection.Sample.read`), with ``row_key`` naming its row when
+    (:attr:`~traitform_mcp.pipelines.data.selection.Sample.read`), with ``row_key`` naming its row when
     one file answers for many.
     """
 
@@ -396,7 +396,7 @@ class Admitted:
 
         That is a grouped capture's ``.bandgroup`` manifest, a plain image's own file.
         """
-        from tcip_mcp.pipelines.image_utils import source_path_of
+        from traitform_mcp.pipelines.image_utils import source_path_of
 
         return source_path_of(self.image)
 
@@ -412,7 +412,7 @@ def samples_over(
     key; a record ``assignment`` does not name has no sample. Each sample is its whole source and
     carries the source, the ground truth and its digest the admission resolved for that member.
     """
-    from tcip_mcp.pipelines.data.selection import Sample, WholeSource
+    from traitform_mcp.pipelines.data.selection import Sample, WholeSource
 
     return [
         Sample(
@@ -440,12 +440,12 @@ def foreground_counts(
     """Return each admitted member's own foreground count, under the key ``members`` gives it.
 
     A member is an :class:`Admitted` record or the
-    :class:`~tcip_mcp.pipelines.data.selection.Sample` it became. A label document carries a count
+    :class:`~traitform_mcp.pipelines.data.selection.Sample` it became. A label document carries a count
     of its own annotations of ``scope``'s subject, counted in the document its admission read
     (``read``). A mask raster and a table row count as one each.
     """
-    from tcip_mcp.pipelines.data.selection import DOCUMENT, shape_of
-    from tcip_mcp.pipelines.data.splits import count_label_lines
+    from traitform_mcp.pipelines.data.selection import DOCUMENT, shape_of
+    from traitform_mcp.pipelines.data.splits import count_label_lines
 
     return {
         key: (
@@ -553,7 +553,7 @@ def readmitted_samples(
     """
     from dataclasses import replace
 
-    from tcip_mcp.pipelines.image_utils import resolve_image_paths
+    from traitform_mcp.pipelines.image_utils import resolve_image_paths
 
     present = [s.source for s in samples if Path(s.source).exists()]
     logical = dict(zip(present, resolve_image_paths(present)))
@@ -607,12 +607,12 @@ def resolved(samples: Sequence[Sample]) -> list[Sample]:
     """Return ``samples``, each carrying its ``image``.
 
     That is the logical image this act's admission already resolved, else one resolution of its
-    recorded ``source`` (:func:`~tcip_mcp.pipelines.image_utils.resolve_image_paths`, each
+    recorded ``source`` (:func:`~traitform_mcp.pipelines.image_utils.resolve_image_paths`, each
     directory scanned once, whose refusals propagate).
     """
     from dataclasses import replace
 
-    from tcip_mcp.pipelines.image_utils import resolve_image_paths
+    from traitform_mcp.pipelines.image_utils import resolve_image_paths
 
     unresolved = [s.source for s in samples if s.image is None]
     images = dict(zip(unresolved, resolve_image_paths(unresolved)))
@@ -630,7 +630,7 @@ def require_admitted(admitted: Admission) -> None:
     """
     if admitted.records:
         return
-    from tcip_mcp.pipelines.data.selection import DOCUMENT, MASK
+    from traitform_mcp.pipelines.data.selection import DOCUMENT, MASK
 
     fix = {
         MASK: f"An image needs its <stem>.png mask in {admitted.ground_truth}, since one with "
@@ -685,9 +685,9 @@ class Admission:
         """Return every admitted record as a sample, all on the training side.
 
         Each member is grouped by the ``stem`` policy's key
-        (:func:`~tcip_mcp.pipelines.data.splits.recorded_group_key_fn`).
+        (:func:`~traitform_mcp.pipelines.data.splits.recorded_group_key_fn`).
         """
-        from tcip_mcp.pipelines.data.splits import recorded_group_key_fn
+        from traitform_mcp.pipelines.data.splits import recorded_group_key_fn
 
         return self.samples(
             {record.member: "train" for record in self.records},
@@ -710,16 +710,16 @@ def admit(
     label document and its completion marks, under ``scope``; the mask's own existence beside the
     image for a mask directory, and the row's own presence beside a resolvable image for a table,
     both under an empty scope. The admitted scope is held to its shape
-    (:meth:`~tcip_mcp.pipelines.data.selection.ClassScope.admitted_for`), so a document scope with
+    (:meth:`~traitform_mcp.pipelines.data.selection.ClassScope.admitted_for`), so a document scope with
     no subject or no attributes read refuses by name, and a scope naming anything over a mask or a
     table refuses by name, since that ground truth carries its own classes.
 
     A ``ground_truth`` this platform does not read, and an ``images_dir`` that is no capture
-    (:func:`~tcip_mcp.dataset_layout.parse_capture_dir`), refuse by name. An empty admission is
+    (:func:`~traitform_mcp.dataset_layout.parse_capture_dir`), refuse by name. An empty admission is
     returned as such.
     """
-    from tcip_mcp.dataset_layout import parse_capture_dir
-    from tcip_mcp.pipelines.data.selection import ClassScope
+    from traitform_mcp.dataset_layout import parse_capture_dir
+    from traitform_mcp.pipelines.data.selection import ClassScope
 
     _root, capture = parse_capture_dir(images_dir)
     shape = ground_truth_shape(ground_truth)

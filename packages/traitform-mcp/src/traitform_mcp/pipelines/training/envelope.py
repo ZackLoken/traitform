@@ -20,12 +20,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Unpack, cast
 
-from tcip_mcp.pipelines import measurement
-from tcip_mcp.pipelines.components import losses
-from tcip_mcp.pipelines.data import samplers
-from tcip_mcp.pipelines.model_build import placement
-from tcip_mcp.pipelines.training import generic_trainer, optimizer_factory
-from tcip_store import stored_number
+from traitform_mcp.pipelines import measurement
+from traitform_mcp.pipelines.components import losses
+from traitform_mcp.pipelines.data import samplers
+from traitform_mcp.pipelines.model_build import placement
+from traitform_mcp.pipelines.training import generic_trainer, optimizer_factory
+from traitform_store import stored_number
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -35,33 +35,33 @@ if TYPE_CHECKING:
     from torch.utils.data import DataLoader
     from torch.utils.tensorboard import SummaryWriter
 
-    from tcip_mcp.audit import AuditEntryNotWrittenError
-    from tcip_mcp.experiments import (
+    from traitform_mcp.audit import AuditEntryNotWrittenError
+    from traitform_mcp.experiments import (
         FinalState,
         MetricsRow,
         RangeTest,
         RunCheckpoint,
     )
-    from tcip_mcp.pipelines.data.augmentations import Transforms
-    from tcip_mcp.pipelines.data.datasets import (
+    from traitform_mcp.pipelines.data.augmentations import Transforms
+    from traitform_mcp.pipelines.data.datasets import (
         BaseDataset,
         DocumentDataset,
         TiledDetectionDataset,
     )
-    from tcip_mcp.pipelines.data.selection import Sample
-    from tcip_mcp.pipelines.model_contract import (
+    from traitform_mcp.pipelines.data.selection import Sample
+    from traitform_mcp.pipelines.model_contract import (
         ContractKeywords,
         ContractReport,
         OverfitKeywords,
         OverfitReport,
     )
-    from tcip_mcp.pipelines.schemas import (
+    from traitform_mcp.pipelines.schemas import (
         SpatialManifest,
         TrainConfigSchema,
     )
-    from tcip_mcp.pipelines.training.collation import Collate
-    from tcip_mcp.pipelines.training.generic_trainer import EpochCallback
-    from tcip_mcp.pipelines.training.run_registry import TrainRun
+    from traitform_mcp.pipelines.training.collation import Collate
+    from traitform_mcp.pipelines.training.generic_trainer import EpochCallback
+    from traitform_mcp.pipelines.training.run_registry import TrainRun
 
 logger = logging.getLogger(__name__)
 
@@ -131,12 +131,12 @@ class TrainContext:
     def build_model(self) -> torch.nn.Module:
         """Build this run's model from its validated ``model_source``.
 
-        The build (:func:`~tcip_mcp.pipelines.model_build.build_from_model_source`) runs at the
+        The build (:func:`~traitform_mcp.pipelines.model_build.build_from_model_source`) runs at the
         width and count its config records
-        (:func:`~tcip_mcp.pipelines.model_build.recorded_model_dims`) and the geometry its
+        (:func:`~traitform_mcp.pipelines.model_build.recorded_model_dims`) and the geometry its
         resolution recorded.
         """
-        from tcip_mcp.pipelines.model_build import (
+        from traitform_mcp.pipelines.model_build import (
             build_from_model_source,
             recorded_model_dims,
         )
@@ -154,11 +154,11 @@ class TrainContext:
         They are ``model_contract.contract_batch``'s keywords at the dims this run resolved, its
         own batch the first its train loader yields.
         """
-        from tcip_mcp.pipelines.model_build import (
+        from traitform_mcp.pipelines.model_build import (
             recorded_model_dims,
             resolve_contract_dims,
         )
-        from tcip_mcp.pipelines.model_contract import contract_batch
+        from traitform_mcp.pipelines.model_contract import contract_batch
 
         return contract_batch(
             self.task,
@@ -181,7 +181,7 @@ class TrainContext:
         The contract runs at the arguments :meth:`_contract_args` gives, ``overrides`` laid over
         them.
         """
-        from tcip_mcp.pipelines.model_contract import check_model_contract
+        from traitform_mcp.pipelines.model_contract import check_model_contract
 
         return check_model_contract(
             model or self.build_model(),
@@ -201,7 +201,7 @@ class TrainContext:
         arguments :meth:`_contract_args` gives, ``overrides`` laid over them, on the run's
         ``seed``, ``deterministic`` and device.
         """
-        from tcip_mcp.pipelines.model_contract import overfit_check
+        from traitform_mcp.pipelines.model_contract import overfit_check
 
         return overfit_check(
             model or self.build_model(),
@@ -244,7 +244,7 @@ class TrainContext:
         run's one sample's train view, its tiles inside the recorded train region, and any other
         sample list refuses naming that sample.
         """
-        from tcip_mcp.pipelines.data.split_construction import run_loader
+        from traitform_mcp.pipelines.data.split_construction import run_loader
 
         return run_loader(
             self.task, self.spec.data, self.run.layout, self.spatial
@@ -268,7 +268,7 @@ class TrainContext:
         dropped, each required; ``sliver_frac`` and ``keep_regions`` are the tiler's own, and
         ``transforms`` are admitted over ``base``'s samples first (``datasets.refuse_unchained``).
         """
-        from tcip_mcp.pipelines.data.datasets import (
+        from traitform_mcp.pipelines.data.datasets import (
             TiledDetectionDataset,
             refuse_unchained,
         )
@@ -290,7 +290,7 @@ class TrainContext:
 
     def task_collate(self) -> Collate:
         """Return the collate function for this run's task (``collation.task_collate``)."""
-        from tcip_mcp.pipelines.training.collation import task_collate
+        from traitform_mcp.pipelines.training.collation import task_collate
 
         return task_collate(self.task)
 
@@ -301,7 +301,7 @@ class TrainContext:
 
         A config stating no block refuses (:meth:`_unstated`).
         """
-        from tcip_mcp.pipelines.data.augmentations import build_augmentation
+        from traitform_mcp.pipelines.data.augmentations import build_augmentation
 
         if (augmentation := self.spec.augmentation) is None:
             raise self._unstated("augmentation")
@@ -336,7 +336,7 @@ class TrainContext:
         It runs at the block's own settings and horizon, in the direction of the run's selection
         metric.
         """
-        from tcip_mcp.pipelines.schemas import selection_of
+        from traitform_mcp.pipelines.schemas import selection_of
 
         if (scheduler := self.spec.scheduler) is None:
             raise self._unstated("scheduler")
@@ -364,7 +364,7 @@ class TrainContext:
         run resolved once (``TrainRun.evaluation_arguments``). Refuses (``ValueError``) naming
         ``val_loader`` when no loader is given and the run has none.
         """
-        from tcip_mcp.pipelines.training.evaluation import evaluate
+        from traitform_mcp.pipelines.training.evaluation import evaluate
 
         loader = self.val_loader if loader is None else loader
         if loader is None:
@@ -393,7 +393,7 @@ class TrainContext:
         It refuses as that function does, and the run is then checked open
         (``experiments.require_open``).
         """
-        from tcip_mcp.experiments import metrics_row, require_open
+        from traitform_mcp.experiments import metrics_row, require_open
 
         row = metrics_row(metrics, epoch, step)
         require_open(self.run_dir)
@@ -406,7 +406,7 @@ class TrainContext:
         with the metrics the body produced, not their stored form. A row JSON cannot hold raises,
         naming the field.
         """
-        from tcip_mcp.experiments import METRICS_FILE, append_row
+        from traitform_mcp.experiments import METRICS_FILE, append_row
 
         row = self._metrics_row(metrics, epoch, None)
         self._epoch = epoch
@@ -420,7 +420,7 @@ class TrainContext:
         The tag is one :meth:`save_checkpoint` wrote. Refuses (``ValueError``) a tag this body
         saved nothing under.
         """
-        from tcip_mcp.experiments import require_open
+        from traitform_mcp.experiments import require_open
 
         require_open(self.run_dir)
         if tag not in self.run.saved:
@@ -448,7 +448,7 @@ class TrainContext:
 
         Each is tagged by its key, and the writer is flushed.
         """
-        from tcip_store import scalar_number
+        from traitform_store import scalar_number
 
         for k, v in metrics.items():
             if scalar_number(v):
@@ -469,7 +469,7 @@ class TrainContext:
         The log gains one per-batch row at ``step`` within ``epoch`` (:meth:`_metrics_row`), never
         an epoch row, so ``epoch_hook`` does not fire; TensorBoard gains each scalar at ``step``.
         """
-        from tcip_mcp.experiments import METRICS_FILE, append_row
+        from traitform_mcp.experiments import METRICS_FILE, append_row
 
         append_row(
             self.run_dir / METRICS_FILE,
@@ -487,7 +487,7 @@ class TrainContext:
         Refuses (``ValueError``) a ``state`` carrying a key the stamp writes: the checkpoint's
         config, snapshot and geometry are always this run's own.
         """
-        from tcip_mcp.experiments import require_open
+        from traitform_mcp.experiments import require_open
 
         require_open(self.run_dir)
         stamp = generic_trainer.checkpoint_stamp(self.run)
@@ -508,10 +508,10 @@ class TrainContext:
         """Copy the file at ``path`` into the run's ``artifacts/`` directory under ``name``.
 
         Refuses (``FileExistsError``) a name already recorded and one that is no
-        :data:`~tcip_mcp.workspace.PathSegment`.
+        :data:`~traitform_mcp.workspace.PathSegment`.
         """
-        from tcip_mcp.experiments import require_open
-        from tcip_mcp.workspace import path_segment
+        from traitform_mcp.experiments import require_open
+        from traitform_mcp.workspace import path_segment
 
         require_open(self.run_dir)
 
@@ -536,7 +536,7 @@ class TrainContext:
         if self._tb is None:
             from torch.utils.tensorboard import SummaryWriter
 
-            from tcip_mcp.experiments import TENSORBOARD_DIR
+            from traitform_mcp.experiments import TENSORBOARD_DIR
 
             self._tb = SummaryWriter(
                 log_dir=str(self.run_dir / TENSORBOARD_DIR)
@@ -555,17 +555,17 @@ def dispatch_train_body(ctx: TrainContext) -> None:
     or raises.
     """
     run = ctx.run
-    from tcip_mcp.experiments import FINAL_STATES
+    from traitform_mcp.experiments import FINAL_STATES
 
     try:
         if ctx.range_test is not None:
-            from tcip_mcp.pipelines.training.lr_range import run_range_test
+            from traitform_mcp.pipelines.training.lr_range import run_range_test
 
             run_range_test(ctx, ctx.range_test)
         elif run.reads.regime is not None:
             ctx.default_train()
         else:
-            from tcip_mcp.pipelines.model_build import import_source_builder
+            from traitform_mcp.pipelines.model_build import import_source_builder
 
             agent_train = import_source_builder(
                 cast(str, run.spec.training_source), run.layout
@@ -596,7 +596,7 @@ def run_training_envelope(ctx: TrainContext) -> None:
     be written fails the run before the body is dispatched, naming the unwritten line and that
     the training did not start.
     """
-    from tcip_mcp.audit import AuditEntryNotWrittenError, record_event_or_raise
+    from traitform_mcp.audit import AuditEntryNotWrittenError, record_event_or_raise
 
     run = ctx.run
     audit_args = {"experiment_id": run.id, "task": ctx.task}
@@ -626,7 +626,7 @@ def run_training_envelope(ctx: TrainContext) -> None:
 
     from pydantic import TypeAdapter
 
-    from tcip_mcp.experiments import FinalState
+    from traitform_mcp.experiments import FinalState
 
     checkpoint = _settle_run(ctx)
     run.status, run.status_error = close_run(
@@ -676,12 +676,12 @@ def close_run(
     own message when ``body_dispatched`` (what the body changed is committed), otherwise that the
     training did not start.
     """
-    from tcip_mcp.audit import (
+    from traitform_mcp.audit import (
         AuditEntryNotWrittenError,
         append_or_raise,
         audit_line,
     )
-    from tcip_mcp.experiments import write_final_status
+    from traitform_mcp.experiments import write_final_status
 
     line = audit_line("training_run", arguments, None, state, extra)
     try:
@@ -712,8 +712,8 @@ def _settle_run(ctx: TrainContext) -> RunCheckpoint | None:
     ``failed`` naming it; a completed run with no deliverable, or one that cannot be read or
     that the verified reader refuses, ends ``failed`` naming why.
     """
-    from tcip_mcp.experiments import LR_RANGE_FILE, RunCheckpoint
-    from tcip_mcp.model_registry import admitted_digest
+    from traitform_mcp.experiments import LR_RANGE_FILE, RunCheckpoint
+    from traitform_mcp.model_registry import admitted_digest
 
     run = ctx.run
     if run.wall_clock_exceeded and run.status != "failed":

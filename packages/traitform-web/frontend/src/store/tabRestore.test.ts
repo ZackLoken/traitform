@@ -15,7 +15,7 @@ const selection = (change: SelectionChange = {}) =>
 
 describe("per-project last-used tab", () => {
   beforeEach(() => {
-    localStorage.removeItem(`tcip.lasttab.${PROJECT.id}`);
+    localStorage.removeItem(`traitform.lastTab.${PROJECT.id}`);
     useStore.setState((st) => ({
       gui: { ...st.gui, active_tab: "annotate", dataset: selection() },
       openProject: PROJECT,
@@ -46,7 +46,7 @@ describe("per-project last-used tab", () => {
   });
 
   it("loadLastTab refuses a recorded value that is not a tab name", () => {
-    localStorage.setItem(`tcip.lasttab.${PROJECT.id}`, "garbage");
+    localStorage.setItem(`traitform.lastTab.${PROJECT.id}`, "garbage");
     expect(() => loadLastTab(PROJECT.id)).toThrow(/names no tab: garbage/);
   });
 
@@ -64,7 +64,7 @@ describe("per-project last-used tab", () => {
 describe("saved position on reopening a dataset", () => {
   beforeEach(() => {
     sessionStorage.clear();
-    localStorage.removeItem(`tcip.lasttab.${PROJECT.id}`);
+    localStorage.removeItem(`traitform.lastTab.${PROJECT.id}`);
     useStore.setState((st) => ({ gui: { ...st.gui, dataset: selection() }, openProject: PROJECT }));
   });
 

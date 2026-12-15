@@ -14,8 +14,8 @@ import pytest
 if TYPE_CHECKING:
     from pathlib import Path
 
-from tcip_mcp.pipelines.schemas import DrawnSplit
-from tcip_mcp.pipelines.training.hpo import (
+from traitform_mcp.pipelines.schemas import DrawnSplit
+from traitform_mcp.pipelines.training.hpo import (
     _search_space_and_points,
     planned_trial_count,
     resolved_draw_seeds,
@@ -207,7 +207,7 @@ def test_tune_search_and_planned_trial_count_share_one_search_space_derivation(
     With _search_space_and_points patched to record its arguments and raise, tune_search and
     planned_trial_count each call it with the identical arguments.
     """
-    import tcip_mcp.pipelines.training.hpo as hpo
+    import traitform_mcp.pipelines.training.hpo as hpo
 
     calls: list[tuple] = []
 
@@ -294,7 +294,7 @@ def _trials_ray_yields(
     """
     from ray.tune.experiment import Experiment
 
-    from tcip_mcp.pipelines.training.hpo import build_search_alg
+    from traitform_mcp.pipelines.training.hpo import build_search_alg
 
     space, points, alg = _search_space_and_points(
         param_space, search_alg, draws, baseline_params

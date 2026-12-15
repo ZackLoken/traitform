@@ -18,18 +18,18 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from tcip_annotation.text import Crop
+from traitform_annotation.text import Crop
 
 if TYPE_CHECKING:
-    from tcip_mcp.buckets import Bucket
-    from tcip_mcp.delivery import PerPlantDelivered
-    from tcip_mcp.pipelines.delivery_events_schema import PlantMapping
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.buckets import Bucket
+    from traitform_mcp.delivery import PerPlantDelivered
+    from traitform_mcp.pipelines.delivery_events_schema import PlantMapping
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         Assignment,
         MappingResolution,
     )
-    from tcip_mcp.tools.delivery_tools import ImageObservation
-    from tcip_mcp.traits import (
+    from traitform_mcp.tools.delivery_tools import ImageObservation
+    from traitform_mcp.traits import (
         PlantAggregateKind,
         PlantAggregation,
         TraitRevision,
@@ -103,11 +103,11 @@ def _resolve_units(
     cross-checked against the declared one either way, and a mismatch raises ``ValueError``.
     ``display_unit`` is squared for an area; ``linear_basis`` is always linear.
     """
-    from tcip_mcp.pipelines.measurement.mask_geometry import (
+    from traitform_mcp.pipelines.measurement.mask_geometry import (
         is_pixel_space_key,
         unit_from_value_key,
     )
-    from tcip_mcp.traits import crops_units
+    from traitform_mcp.traits import crops_units
 
     declared = crops_units().get(delivered_phenotype)
     pair = unit_from_value_key(value_key)
@@ -161,12 +161,12 @@ def plant_value_meaning(
     ``delivered_phenotype``, resolves to the one trait whose latest confirmed revision delivers
     it, and that revision's ``delivery_kind`` operationalization must cover it and, for a kind
     whose operationalization bounds its value keys, ``value_key``
-    (:func:`~tcip_mcp.operationalization.confirmed_revision`); a revision delivering a phenotype
+    (:func:`~traitform_mcp.operationalization.confirmed_revision`); a revision delivering a phenotype
     crops.yml does not name for ``crop``, the delivered plants' registry's crop, refuses
-    (:func:`~tcip_mcp.traits.require_delivered_for_crop`). Each refusal is a ``ValueError``.
+    (:func:`~traitform_mcp.traits.require_delivered_for_crop`). Each refusal is a ``ValueError``.
     """
-    from tcip_mcp.operationalization import confirmed_revision
-    from tcip_mcp.traits import COUNT_KINDS, require_delivered_for_crop
+    from traitform_mcp.operationalization import confirmed_revision
+    from traitform_mcp.traits import COUNT_KINDS, require_delivered_for_crop
 
     counted = delivery_kind in COUNT_KINDS
     units, linear_basis, declared = _resolve_units(
@@ -214,19 +214,19 @@ def deliver_plant_values(
 
     The values are what ``meaning`` states, each plant attributed at the granularity
     ``plant_mapping.plant_attribution`` names; the CSV is a delivery by ``actor`` of exactly the
-    population ``plants`` (:func:`~tcip_mcp.pipelines.postprocessing.phenology.population`'s
+    population ``plants`` (:func:`~traitform_mcp.pipelines.postprocessing.phenology.population`'s
     list), ``values`` holding a value for each of its plants, over the published ``buckets``
     the values came from. The buckets, the physical-scale assessment ``scale_assessment_id`` and
-    the unit clear :func:`~tcip_mcp.delivery.gate` under the meaning's revision, the recorded
+    the unit clear :func:`~traitform_mcp.delivery.gate` under the meaning's revision, the recorded
     acknowledgment ``acknowledgment_id`` shipping them unvalidated when it does not validate them.
 
     Each row carries the plant, the crop, its value, the units and value key, its granularity of
     attribution, the cells ``door_columns`` holds (each column only the door writes, by name, to
     its cell per plant), and the delivery's own cells, written with the delivery's one event under
     ``door`` with its population and ``plant_mapping`` disclosure
-    (:func:`~tcip_mcp.delivery.deliver_csv`); returns what was delivered.
+    (:func:`~traitform_mcp.delivery.deliver_csv`); returns what was delivered.
     """
-    from tcip_mcp.delivery import (
+    from traitform_mcp.delivery import (
         DELIVERY_COLUMNS,
         PerPlantDelivered,
         Result,
@@ -301,16 +301,16 @@ def _attributed(
     """Return each of ``results`` with the assignment ``mapping`` attributes its image to.
 
     Each result's image is admitted as
-    :func:`~tcip_mcp.pipelines.postprocessing.plant_mapping.admission` answers for ``plants``.
+    :func:`~traitform_mcp.pipelines.postprocessing.plant_mapping.admission` answers for ``plants``.
     Refuses (``ValueError``) once, after reading every result, naming each result's image that is
     not admitted, or that an earlier result names, as ``<date>/<stem>`` in the order submitted
     under its reason, with the reason's next step and, after an image outside the population,
     its plant; an image named by several results is named once. Otherwise refuses, naming each
     with its images on the delivered dates, a plant of ``plants`` the delivery read no image of;
     and, naming each, a read image of a plant of ``plants``
-    (:func:`~tcip_mcp.pipelines.postprocessing.plant_mapping.read_images`) no result names.
+    (:func:`~traitform_mcp.pipelines.postprocessing.plant_mapping.read_images`) no result names.
     """
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         REASONS,
         REPEATED,
         UNREAD_CAUSE,
@@ -412,7 +412,7 @@ def deliver_per_plant_aggregate(
     and ``acknowledgment_id``, as :func:`deliver_plant_values` delivers them; returns what was
     delivered.
     """
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import quoted_plants
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import quoted_plants
 
     meaning = plant_value_meaning(
         project,

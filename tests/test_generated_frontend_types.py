@@ -60,7 +60,7 @@ def test_the_audit_gap_refusal_declares_committed_as_a_required_boolean() -> (
     None
 ):
     """The refusal's model requires ``committed`` as a boolean and ``what`` beside it."""
-    from tcip_web.routes.audit_gap import AuditGapRefusal
+    from traitform_web.routes.audit_gap import AuditGapRefusal
 
     schema = AuditGapRefusal.model_json_schema()
     assert schema["properties"]["committed"]["type"] == "boolean"

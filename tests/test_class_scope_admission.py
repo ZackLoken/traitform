@@ -13,16 +13,16 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tcip_mcp.dataset_layout import image_dir
-from tcip_mcp.pipelines.data.selection import ClassScope, read_selection
-from tcip_mcp.subject_registry import Attribute
-from tcip_mcp.tools.data_tools import draw_splits
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.pipelines.data.selection import ClassScope, read_selection
+from traitform_mcp.subject_registry import Attribute
+from traitform_mcp.tools.data_tools import draw_splits
 from tests._producer_fixtures import attribute_scoped_dataset
 from tests._training_values import drawn_split
 from tests.test_selection_binding import DATES, SUBJECT
 
 if TYPE_CHECKING:
-    from tcip_mcp.pipelines.data.split_construction import Membership
+    from traitform_mcp.pipelines.data.split_construction import Membership
 
 CONDITION = Attribute(
     name="condition", type="categorical", values=("healthy", "damaged")
@@ -82,10 +82,10 @@ def _images_dir(root: Path) -> str:
 
 def run_membership(block: dict) -> Membership:
     """Return the membership a run's data ``block``, drawing its own split, admits."""
-    from tcip_mcp.pipelines.data.split_construction import (
+    from traitform_mcp.pipelines.data.split_construction import (
         run_membership as admitted,
     )
-    from tcip_mcp.pipelines.schemas import DataSpec, DrawnSplit
+    from traitform_mcp.pipelines.schemas import DataSpec, DrawnSplit
 
     data = DataSpec.model_validate(block)
     assert isinstance(data.split, DrawnSplit)
@@ -110,7 +110,7 @@ def test_a_run_recording_its_attributes_is_admitted_under_them_not_the_registrys
 def test_a_document_scope_with_no_attributes_read_refuses_and_a_fresh_statement_reads_them(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.pipelines.data.label_queries import admit
+    from traitform_mcp.pipelines.data.label_queries import admit
 
     images_dir = _images_dir(attribute_scoped_dataset(tmp_path / "ds"))
     with pytest.raises(ValueError, match="records no attributes"):

@@ -19,13 +19,13 @@ from sahi.predict import POSTPROCESS_NAME_TO_CLASS
 from sahi.prediction import ObjectPrediction
 from sahi.slicing import get_slice_bboxes
 
-from tcip_annotation.mask_contours import mask_to_polygon_rings
-from tcip_mcp.pipelines.execution import cross_tile_merge_of
-from tcip_mcp.pipelines.inference.passes import Detection
+from traitform_annotation.mask_contours import mask_to_polygon_rings
+from traitform_mcp.pipelines.execution import cross_tile_merge_of
+from traitform_mcp.pipelines.inference.passes import Detection
 
 if TYPE_CHECKING:
-    from tcip_mcp.pipelines.execution import Execution
-    from tcip_mcp.pipelines.inference.generic_predictor import GenericPredictor
+    from traitform_mcp.pipelines.execution import Execution
+    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
 
 logger = logging.getLogger(__name__)
 
@@ -90,7 +90,7 @@ def resolve_tile_geometry(
     checkpoint's recorded edge (persisted, else native) raises :class:`TileEdgeContradictionError`
     naming both. A tiled pass whose edge came from the native frame runs each tile through the
     resize the run's recorded augmentation chain applied
-    (:func:`~tcip_mcp.pipelines.data.augmentations.recorded_resize`); every other pass runs none.
+    (:func:`~traitform_mcp.pipelines.data.augmentations.recorded_resize`); every other pass runs none.
     """
     persisted = predictor.train_tile_size
     native = _native_ratio_tile_size(predictor.train_native_size)
@@ -129,7 +129,7 @@ def resolve_tile_geometry(
 
     tile_resize = None
     if tiled and source == "native_ratio":
-        from tcip_mcp.pipelines.data.augmentations import recorded_resize
+        from traitform_mcp.pipelines.data.augmentations import recorded_resize
 
         tile_resize = recorded_resize(predictor.train_augmentation)
     return TileGeometry(
@@ -287,7 +287,7 @@ def cross_tile_merge(execution: Execution) -> PostprocessPredictions:
     """Build the SAHI postprocess a tiled execution record's merge names, at its threshold.
 
     It runs over that postprocess's match metric
-    (:func:`~tcip_mcp.pipelines.execution.cross_tile_merge_of`), class-agnostic over the one
+    (:func:`~traitform_mcp.pipelines.execution.cross_tile_merge_of`), class-agnostic over the one
     subject so two slices' calls of one object merge whatever their categories (a merged box
     keeps the category of the member SAHI keeps, the higher-scoring), on SAHI's numpy backend.
     """
@@ -305,7 +305,7 @@ def cross_tile_merge(execution: Execution) -> PostprocessPredictions:
     )
 
 
-class TcipDetectionModel(DetectionModel):
+class TraitformDetectionModel(DetectionModel):
     """A platform predictor as a SAHI detection model.
 
     Each slice, an ``[H, W, C]`` array at whatever band count the source carries, reaches the model
@@ -317,8 +317,8 @@ class TcipDetectionModel(DetectionModel):
     ``ObjectPrediction``s clipped to the slice, each carrying its label and its ``attributes`` ids
     under the predictor's ``attribute_sizes`` as one :func:`packed_category`; where the record
     collects masks, each mask cut by its ``mask_cut`` into the rings
-    :func:`~tcip_annotation.mask_contours.mask_to_polygon_rings` extracts, or, for an
-    :attr:`~tcip_mcp.pipelines.execution.Execution.uncut` record, kept in :attr:`soft_masks` as
+    :func:`~traitform_annotation.mask_contours.mask_to_polygon_rings` extracts, or, for an
+    :attr:`~traitform_mcp.pipelines.execution.Execution.uncut` record, kept in :attr:`soft_masks` as
     the part of its frame its nonzero pixels span and that part's ``(x, y)`` origin, one list per
     image in prediction order.
     """
@@ -356,11 +356,11 @@ class TcipDetectionModel(DetectionModel):
         """Predict ``images``, one forward per distinct cap among them."""
         from PIL import Image
 
-        from tcip_mcp.pipelines.image_utils import (
+        from traitform_mcp.pipelines.image_utils import (
             pil_to_tensor,
             to_pil_if_faithful,
         )
-        from tcip_mcp.pipelines.operating_point import governed_forward
+        from traitform_mcp.pipelines.operating_point import governed_forward
 
         tensors, meta = [], []
         resize = self.execution.tile_resize
@@ -369,8 +369,8 @@ class TcipDetectionModel(DetectionModel):
             model_input: Any = arr
             scale = (1.0, 1.0)
             if resize is not None:
-                from tcip_mcp.pipelines.data.augmentations import Resize
-                from tcip_mcp.pipelines.data.datasets import unchained
+                from traitform_mcp.pipelines.data.augmentations import Resize
+                from traitform_mcp.pipelines.data.datasets import unchained
 
                 target = (int(resize[0]), int(resize[1]))
                 pil = to_pil_if_faithful(

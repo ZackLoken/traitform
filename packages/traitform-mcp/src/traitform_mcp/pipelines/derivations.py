@@ -14,9 +14,9 @@ if TYPE_CHECKING:
     import numpy as np
     from numpy.typing import NDArray
 
-    from tcip_mcp.pipelines.data.band_groups import BandGroupRef
-    from tcip_mcp.pipelines.raster_source import Rect
-    from tcip_mcp.pipelines.schemas import (
+    from traitform_mcp.pipelines.data.band_groups import BandGroupRef
+    from traitform_mcp.pipelines.raster_source import Rect
+    from traitform_mcp.pipelines.schemas import (
         DetectorGeometry,
         Normalization,
         PretrainedWeights,
@@ -26,10 +26,10 @@ if TYPE_CHECKING:
 def probe_channels(image_path: str | Path | BandGroupRef) -> int:
     """Return the band count of a raster read from disk, as its own header states it.
 
-    Read off :attr:`~tcip_mcp.pipelines.raster_source.SourceHeader.channels`: a grouped capture's
+    Read off :attr:`~traitform_mcp.pipelines.raster_source.SourceHeader.channels`: a grouped capture's
     one band per member.
     """
-    from tcip_mcp.pipelines.raster_source import SourceHeader
+    from traitform_mcp.pipelines.raster_source import SourceHeader
 
     return SourceHeader(image_path).channels
 
@@ -71,7 +71,7 @@ def _neighbor_max_ious(boxes: np.ndarray) -> list[float]:
     """
     import numpy as np
 
-    from tcip_annotation.matching import iou_matrix
+    from traitform_annotation.matching import iou_matrix
 
     if len(boxes) < 2:
         return []
@@ -87,7 +87,7 @@ def _neighbor_min_center_distances(boxes: np.ndarray) -> list[float]:
     """
     from scipy.spatial import KDTree
 
-    from tcip_annotation.matching import box_centers
+    from traitform_annotation.matching import box_centers
 
     if len(boxes) < 2:
         return []
@@ -124,7 +124,7 @@ def derive_localization_tolerance_frac(
     """
     import numpy as np
 
-    from tcip_annotation.matching import box_sizes, xywh_corners
+    from traitform_annotation.matching import box_sizes, xywh_corners
 
     dists: list[float] = []
     sizes: list[float] = []
@@ -163,9 +163,9 @@ class Region:
 def char_sizes(boxes: Iterable[np.ndarray]) -> list[float]:
     """Return the positive characteristic sizes of every xyxy box of every array of ``boxes``.
 
-    Sizes are :func:`~tcip_annotation.matching.box_sizes`'s.
+    Sizes are :func:`~traitform_annotation.matching.box_sizes`'s.
     """
-    from tcip_annotation.matching import box_sizes
+    from traitform_annotation.matching import box_sizes
 
     return [s for arr in boxes for s in box_sizes(arr).tolist() if s > 0]
 
@@ -225,7 +225,7 @@ def derive_tile_geometry(
     An unstated value is derived, with the extent the 99th percentile of the larger side of the
     ``regions``' boxes rounded up to a pixel: the edge five times the extent
     (:data:`TILE_EDGE_DERIVATION`) and the overlap the ratio under which
-    :func:`~tcip_mcp.pipelines.slicing.slice_lattice` lays neighboring tiles overlapping by at
+    :func:`~traitform_mcp.pipelines.slicing.slice_lattice` lays neighboring tiles overlapping by at
     least the extent (:data:`TILE_OVERLAP_DERIVATION`), so an object no
     longer than the extent lies whole in some tile. The percentile and the five are this method's
     own settings, not measured. Refuses (``ValueError``) a value to derive from regions holding no
@@ -235,7 +235,7 @@ def derive_tile_geometry(
 
     import numpy as np
 
-    from tcip_mcp.pipelines.slicing import overlap_ratio
+    from traitform_mcp.pipelines.slicing import overlap_ratio
 
     if tile_size is not None and overlap is not None:
         return int(tile_size), float(overlap)
@@ -287,14 +287,14 @@ def derive_detector_geometry(
     the spread upward from there, and the aspect ratios :func:`gt_aspect_ratios` derives from
     their boxes. The percentile is this method's own setting, not measured. Regions holding no
     object, or none a pixel across at that percentile, leave a value the record's type refuses
-    (``tcip_store.ReadRefusedError`` naming the geometry and the frame).
+    (``traitform_store.ReadRefusedError`` naming the geometry and the frame).
     """
     import math
 
     import numpy as np
 
-    from tcip_mcp.pipelines.schemas import DetectorGeometry
-    from tcip_store import validated
+    from traitform_mcp.pipelines.schemas import DetectorGeometry
+    from traitform_store import validated
 
     sizes = char_sizes(r.boxes for r in regions)
     return validated(
@@ -347,7 +347,7 @@ def derive_iou_match_threshold(
     ``gt_boxes_per_image`` is one list of ``[x, y, w, h]`` boxes (COCO xywh, px) per image, already
     filtered to the trait's own class.
     """
-    from tcip_annotation.matching import xywh_corners
+    from traitform_annotation.matching import xywh_corners
 
     sizes = char_sizes(xywh_corners(boxes) for boxes in gt_boxes_per_image)
     if not sizes:
@@ -406,7 +406,7 @@ def derive_block_scale_px(
     - Plant-spacing-derived, only attempted when ``plants`` is a nonempty list: this dataset's own
       planting-grid pitch (``plant_mapping.grid_pitch_m``) converted to pixels through the raster's
       own pixel size in meters, resolved by
-      :func:`~tcip_mcp.pipelines.pixel_size.resolve_pixel_size` (the CRS unit read from the EPSG
+      :func:`~traitform_mcp.pipelines.pixel_size.resolve_pixel_size` (the CRS unit read from the EPSG
       code, so a foot-unit raster converts correctly). A raster whose georeferencing falls short
       (rotated, incomplete tags, unprojected, a user-defined or compound CRS, a unit other than
       meter or foot, a zero, negative or anisotropic scale) falls back to the GT-object-spacing
@@ -422,7 +422,7 @@ def derive_block_scale_px(
     import statistics
 
     if plants:
-        from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+        from traitform_mcp.pipelines.postprocessing.plant_mapping import (
             grid_pitch_m,
         )
 
@@ -434,8 +434,8 @@ def derive_block_scale_px(
                 "the GT-object-spacing-derived block scale instead of an insufficient registry"
             )
         if raster_path is not None:
-            from tcip_mcp.pipelines import pixel_size as pixel_size_module
-            from tcip_mcp.pipelines.raster_source import SourceHeader
+            from traitform_mcp.pipelines import pixel_size as pixel_size_module
+            from traitform_mcp.pipelines.raster_source import SourceHeader
 
             raster = Path(raster_path)
             header = SourceHeader(raster)
@@ -493,7 +493,7 @@ def pretrained_normalization(weights: PretrainedWeights) -> Normalization:
     ``transformers`` processor that does not normalize after rescaling by 1/255, whose statistics
     are then no [0, 1] statistics the model normalizes by.
     """
-    from tcip_mcp.pipelines.schemas import Normalization
+    from traitform_mcp.pipelines.schemas import Normalization
 
     published: Any
     if weights.library == "timm":
@@ -559,7 +559,7 @@ def band_normalization_stats(
     """
     import numpy as np
 
-    from tcip_mcp.pipelines.image_utils import (
+    from traitform_mcp.pipelines.image_utils import (
         load_image,
         pil_to_tensor,
         source_path_of,
@@ -634,7 +634,7 @@ class _BandMoments:
 
         import numpy as np
 
-        from tcip_mcp.pipelines.schemas import (
+        from traitform_mcp.pipelines.schemas import (
             ImageStatsSampling,
             ImageStatsWindow,
             Normalization,
@@ -682,8 +682,8 @@ def band_normalization_stats_sampled(
     """
     import numpy as np
 
-    from tcip_mcp.pipelines import raster_source
-    from tcip_mcp.pipelines.image_utils import pil_to_tensor, source_path_of
+    from traitform_mcp.pipelines import raster_source
+    from traitform_mcp.pipelines.image_utils import pil_to_tensor, source_path_of
 
     moments = _BandMoments(num_channels)
     read: list[tuple[str, raster_source.Rect]] = []
@@ -776,8 +776,8 @@ def mask_rings_iou(pairs: Sequence[MaskPair], threshold: float) -> float:
     """
     import numpy as np
 
-    from tcip_annotation.mask_contours import mask_to_polygon_rings
-    from tcip_annotation.matching import rings_iou_matrix
+    from traitform_annotation.mask_contours import mask_to_polygon_rings
+    from traitform_annotation.matching import rings_iou_matrix
 
     return float(
         np.mean(
@@ -810,8 +810,8 @@ def _pixel_iou_peak(pair: MaskPair) -> float | None:
     import numpy as np
     from sklearn.metrics import jaccard_score, metric_at_thresholds
 
-    from tcip_annotation.state import Polygon
-    from tcip_mcp.pipelines.data.datasets import instance_masks
+    from traitform_annotation.state import Polygon
+    from traitform_mcp.pipelines.data.datasets import instance_masks
 
     soft, (x, y), rings = pair
     points = np.concatenate([np.asarray(r, dtype=np.float64) for r in rings])
@@ -890,7 +890,7 @@ def derive_vertex_spacing(
     import cv2
     import numpy as np
 
-    from tcip_annotation.mask_contours import mask_contours
+    from traitform_annotation.mask_contours import mask_contours
 
     spacings = [
         cv2.arcLength(contour, True)
@@ -913,32 +913,32 @@ def derive_vertex_spacing(
 
 
 _STATIC_DERIVATION_IMPLEMENTATIONS: dict[str, object] = {
-    "probed bands of": "tcip_mcp.pipelines.derivations.probe_channels",  # f-string prefix
+    "probed bands of": "traitform_mcp.pipelines.derivations.probe_channels",  # f-string prefix
     "max class id + 1 in the label set": (
-        "tcip_mcp.pipelines.derivations.num_classes_from_distribution"
+        "traitform_mcp.pipelines.derivations.num_classes_from_distribution"
     ),
-    CROSS_TILE_NMS_DERIVATION: "tcip_mcp.pipelines.derivations.derive_cross_tile_nms",
+    CROSS_TILE_NMS_DERIVATION: "traitform_mcp.pipelines.derivations.derive_cross_tile_nms",
     LOCALIZATION_TOLERANCE_DERIVATION: (
-        "tcip_mcp.pipelines.derivations.derive_localization_tolerance_frac"
+        "traitform_mcp.pipelines.derivations.derive_localization_tolerance_frac"
     ),
     "p10 of the GT characteristic sizes over their mean": (
-        "tcip_mcp.pipelines.derivations.derive_sliver_frac"
+        "traitform_mcp.pipelines.derivations.derive_sliver_frac"
     ),
-    IOU_MATCH_DERIVATION: "tcip_mcp.pipelines.derivations.derive_iou_match_threshold",
-    OBJECT_DENSITY_DERIVATION: "tcip_mcp.pipelines.derivations.derive_object_density",
-    TILE_EDGE_DERIVATION: "tcip_mcp.pipelines.derivations.derive_tile_geometry",
-    TILE_OVERLAP_DERIVATION: "tcip_mcp.pipelines.derivations.derive_tile_geometry",
+    IOU_MATCH_DERIVATION: "traitform_mcp.pipelines.derivations.derive_iou_match_threshold",
+    OBJECT_DENSITY_DERIVATION: "traitform_mcp.pipelines.derivations.derive_object_density",
+    TILE_EDGE_DERIVATION: "traitform_mcp.pipelines.derivations.derive_tile_geometry",
+    TILE_OVERLAP_DERIVATION: "traitform_mcp.pipelines.derivations.derive_tile_geometry",
     DETECTOR_GEOMETRY_DERIVATION: (
-        "tcip_mcp.pipelines.derivations.derive_detector_geometry"
+        "traitform_mcp.pipelines.derivations.derive_detector_geometry"
     ),
-    MASK_BINARIZE_DERIVATION: "tcip_mcp.pipelines.derivations.derive_mask_binarize",
-    VERTEX_SPACING_DERIVATION: "tcip_mcp.pipelines.derivations.derive_vertex_spacing",
+    MASK_BINARIZE_DERIVATION: "traitform_mcp.pipelines.derivations.derive_mask_binarize",
+    VERTEX_SPACING_DERIVATION: "traitform_mcp.pipelines.derivations.derive_vertex_spacing",
 }
 """Each derivation label authored here, every one but the count-objective ones, mapped to the
 callable that computes it."""
 
 _CURVE_IMPLEMENTATION = (
-    "tcip_mcp.pipelines.training.evaluation.derive_operating_point_curve"
+    "traitform_mcp.pipelines.training.evaluation.derive_operating_point_curve"
 )
 
 
@@ -948,7 +948,7 @@ def _derivation_implementations() -> dict[str, object]:
     The count-objective ones are read from the picker registry
     (``operating_point.COUNT_OBJECTIVE_PICKERS``) when called.
     """
-    from tcip_mcp.pipelines.operating_point import COUNT_OBJECTIVE_PICKERS
+    from traitform_mcp.pipelines.operating_point import COUNT_OBJECTIVE_PICKERS
 
     return {
         **{

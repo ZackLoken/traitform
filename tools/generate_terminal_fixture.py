@@ -1,7 +1,7 @@
 """Write the agent terminal's route answers as a fixture file, produced by the platform itself.
 
 In a scratch session (``tools/fixture_session.py``) each session runs the fake agent
-``tests/fake_terminal_app.py`` named through ``tcip_web.terminal.TERMINAL_CMD_ENV``, which never
+``tests/fake_terminal_app.py`` named through ``traitform_web.terminal.TERMINAL_CMD_ENV``, which never
 turns bracketed paste on, so a request submitted through
 ``POST /api/terminal/sessions/{id}/submit`` is never given to it. With no project open, a session
 of the first provider row is launched through ``POST /api/terminal/sessions``, given a request,
@@ -87,9 +87,9 @@ def produce() -> dict[str, JsonValue]:
     """
     from pydantic import BaseModel, TypeAdapter
 
-    from tcip_web import terminal as pty_host
-    from tcip_web.routes import terminal as terminal_routes
-    from tcip_web.routes.terminal import (
+    from traitform_web import terminal as pty_host
+    from traitform_web.routes import terminal as terminal_routes
+    from traitform_web.routes.terminal import (
         CreateSessionRequest,
         EndSessionRequest,
         SessionStartReport,

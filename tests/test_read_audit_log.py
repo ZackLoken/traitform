@@ -14,12 +14,12 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import tcip_mcp.audit as audit_module
-from tcip_mcp.tools.meta_tools import read_audit_log
+import traitform_mcp.audit as audit_module
+from traitform_mcp.tools.meta_tools import read_audit_log
 from tests._server_calls import called_through_the_server
 
 if TYPE_CHECKING:
-    from tcip_mcp.workspace import BoundProject
+    from traitform_mcp.workspace import BoundProject
 
 
 @pytest.fixture
@@ -61,7 +61,7 @@ def test_read_audit_log_filters_by_tool_and_status_newest_first(
     project: Path,
     dataset_root: Path,
 ) -> None:
-    from tcip_mcp.tools.annotation_tools import write_subject_registry
+    from traitform_mcp.tools.annotation_tools import write_subject_registry
 
     ok = write_subject_registry(
         project, str(dataset_root), subjects=_subjects(), actor=None
@@ -108,7 +108,7 @@ def test_read_audit_log_limit_states_what_it_truncated(
     project: Path,
     dataset_root: Path,
 ) -> None:
-    from tcip_mcp.tools.annotation_tools import write_subject_registry
+    from traitform_mcp.tools.annotation_tools import write_subject_registry
 
     for _ in range(3):
         res = write_subject_registry(
@@ -131,8 +131,8 @@ def test_read_audit_log_project_default_scope_excludes_dataset_scoped_entries(
     project: Path,
     dataset_root: Path,
 ) -> None:
-    from tcip_mcp.tools.annotation_tools import write_subject_registry
-    from tcip_mcp.tools.meta_tools import report_friction
+    from traitform_mcp.tools.annotation_tools import write_subject_registry
+    from traitform_mcp.tools.meta_tools import report_friction
 
     write_subject_registry(
         project, str(dataset_root), subjects=_subjects(), actor=None
@@ -158,8 +158,8 @@ def test_read_audit_log_refuses_on_a_page_carrying_an_undecodable_entry(
     dataset_root: Path,
 ) -> None:
     """The tool answers the log reader's refusal of the damaged entry as its error."""
-    import tcip_store
-    from tcip_mcp.tools.annotation_tools import write_subject_registry
+    import traitform_store
+    from traitform_mcp.tools.annotation_tools import write_subject_registry
     from tests._record_damage_fixtures import damage_last_log_entry
 
     assert "error" not in write_subject_registry(
@@ -167,7 +167,7 @@ def test_read_audit_log_refuses_on_a_page_carrying_an_undecodable_entry(
     )
     damage_last_log_entry(audit_module.audit_log_key(dataset_root.resolve()))
 
-    with pytest.raises(tcip_store.ReadRefusedError) as refused:
+    with pytest.raises(traitform_store.ReadRefusedError) as refused:
         audit_module.audit_entries(dataset_root.resolve())
     result = read_audit_log(project, scope=str(dataset_root))
 
@@ -179,7 +179,7 @@ def test_read_audit_log_refuses_a_log_in_a_database_that_will_not_open(
     project: Path,
 ) -> None:
     """A non-database file at the project's database answers the tool's error naming the log."""
-    from tcip_mcp.tools.meta_tools import report_friction
+    from traitform_mcp.tools.meta_tools import report_friction
     from tests._record_damage_fixtures import unopenable_database
 
     report_friction(
@@ -214,8 +214,8 @@ def test_read_audit_log_resolves_an_inner_path_to_its_dataset_root(
     project: Path,
     dataset_root: Path,
 ) -> None:
-    from tcip_mcp.dataset_layout import image_dir
-    from tcip_mcp.tools.annotation_tools import write_subject_registry
+    from traitform_mcp.dataset_layout import image_dir
+    from traitform_mcp.tools.annotation_tools import write_subject_registry
 
     assert "error" not in write_subject_registry(
         project, str(dataset_root), subjects=_subjects(), actor=None

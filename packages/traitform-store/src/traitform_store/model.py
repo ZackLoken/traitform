@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
 
-from tcip_store.errors import BadKeyError, TransactionMisuseError
+from traitform_store.errors import BadKeyError, TransactionMisuseError
 
 if TYPE_CHECKING:
     from pydantic import JsonValue

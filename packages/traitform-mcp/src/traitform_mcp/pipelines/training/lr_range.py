@@ -16,9 +16,9 @@ from pydantic import BaseModel, ConfigDict
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from tcip_mcp.experiments import RangeTest
-    from tcip_mcp.pipelines.schemas import TrainConfigSchema
-    from tcip_mcp.pipelines.training.envelope import TrainContext
+    from traitform_mcp.experiments import RangeTest
+    from traitform_mcp.pipelines.schemas import TrainConfigSchema
+    from traitform_mcp.pipelines.training.envelope import TrainContext
 
 HEAD_LR_AXIS = "optimizer.head_lr"
 """The sweep axis a range test's range is written into."""
@@ -136,20 +136,20 @@ def run_range_test(ctx: TrainContext, test: RangeTest) -> None:
 
     import torch
 
-    from tcip_mcp.experiments import (
+    from traitform_mcp.experiments import (
         BATCH_LOSS_KEY,
         LR_RANGE_FILE,
         require_open,
         write_record,
     )
-    from tcip_mcp.pipelines.training.generic_trainer import (
+    from traitform_mcp.pipelines.training.generic_trainer import (
         apply_stage_freeze,
         batch_loss,
         stage_accumulation,
         stage_rates,
         trained_parameters,
     )
-    from tcip_mcp.pipelines.training.optimizer_factory import (
+    from traitform_mcp.pipelines.training.optimizer_factory import (
         build_optimizer,
         head_group,
     )
@@ -266,15 +266,15 @@ def range_result(run_id: str, project: Path) -> LrRangeResult:
 
     Refuses (:class:`NoRangeError`) an id naming no run, a run that is no range test, and a
     range test that ended with no reading, naming its state and error; a reading its model
-    refuses raises ``tcip_store.ReadRefusedError`` naming the file.
+    refuses raises ``traitform_store.ReadRefusedError`` naming the file.
     """
-    from tcip_mcp.experiments import (
+    from traitform_mcp.experiments import (
         LR_RANGE_FILE,
         RangeTest,
         find_observation,
         read_run_record,
     )
-    from tcip_store import validated
+    from traitform_store import validated
 
     observation = find_observation(run_id, project=project)
     if observation is None:

@@ -14,8 +14,8 @@ import numpy as np
 import pytest
 import tifffile
 
-from tcip_mcp.pipelines import raster_source
-from tcip_mcp.pipelines.raster_source import open_raster
+from traitform_mcp.pipelines import raster_source
+from traitform_mcp.pipelines.raster_source import open_raster
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

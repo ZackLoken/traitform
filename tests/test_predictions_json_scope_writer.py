@@ -12,16 +12,16 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from tcip_annotation.json_io import label_document
-from tcip_mcp import subject_registry as cr
-from tcip_mcp.dataset_layout import image_dir
-from tcip_mcp.pipelines.data.selection import ClassScope
-from tcip_mcp.pipelines.postprocessing.export import encode_predictions
+from traitform_annotation.json_io import label_document
+from traitform_mcp import subject_registry as cr
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.pipelines.data.selection import ClassScope
+from traitform_mcp.pipelines.postprocessing.export import encode_predictions
 from tests._chain_fixtures import detected, detection_pass
 from tests._producer_fixtures import registry_of, scope_over
 
 if TYPE_CHECKING:
-    from tcip_mcp.pipelines.inference.passes import Detection, DetectionPass
+    from traitform_mcp.pipelines.inference.passes import Detection, DetectionPass
 
 SUBJECT = "object"
 
@@ -97,7 +97,7 @@ def test_a_pass_result_missing_a_field_a_document_holds_refuses_naming_it(
     from pydantic import ValidationError
     from pydantic_core import to_jsonable_python
 
-    from tcip_mcp.buckets import pass_documents
+    from traitform_mcp.buckets import pass_documents
     from tests._chain_fixtures import detector_pass
     from tests._producer_fixtures import write_image
 
@@ -124,7 +124,7 @@ def test_a_detector_pass_carrying_a_key_no_field_holds_refuses_at_publication(
     from pydantic import ValidationError
     from pydantic_core import to_jsonable_python
 
-    from tcip_mcp.buckets import pass_documents
+    from traitform_mcp.buckets import pass_documents
     from tests._chain_fixtures import detector_pass
     from tests._producer_fixtures import write_image
 
@@ -147,9 +147,9 @@ def test_a_regression_pass_publishes_its_own_output_and_the_document_decodes(
     its frame width and its outputs.
     """
     pytest.importorskip("torch")
-    import tcip_store
-    from tcip_mcp.buckets import pass_documents, publish
-    from tcip_mcp.pipelines.execution import Stated, prepare
+    import traitform_store
+    from traitform_mcp.buckets import pass_documents, publish
+    from traitform_mcp.pipelines.execution import Stated, prepare
     from tests._chain_fixtures import (
         BESPOKE_MODELS,
         BESPOKE_REGRESSOR,
@@ -188,7 +188,7 @@ def test_a_regression_pass_publishes_its_own_output_and_the_document_decodes(
 
     document = bucket.document_key("a")
     assert document is not None
-    decoded = tcip_store.read(document)
+    decoded = traitform_store.read(document)
     assert isinstance(decoded, dict)
     assert (decoded["task"], decoded["width"]) == ("regression", 32)
     outputs = decoded["outputs"]

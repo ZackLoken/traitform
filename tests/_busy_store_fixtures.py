@@ -10,7 +10,7 @@ import re
 from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
-import tcip_store
+import traitform_store
 from tests._record_damage_fixtures import connected
 from tests._store_worker import make_backend
 
@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
     from pathlib import Path
 
-    from tcip_store import SqliteBackend
+    from traitform_store import SqliteBackend
 
 SHORT_WAIT_S = 0.3
 """A lock wait well under the driver's own connect default of 5 s, so the two are told apart."""
@@ -54,7 +54,7 @@ def waiting(lock_timeout_s: float) -> Iterator[SqliteBackend]:
     The backend is the store contract's (:func:`tests._store_worker.make_backend`). Binding
     another backend afterward is the caller's.
     """
-    backend = tcip_store.bind(make_backend(lock_timeout_s=lock_timeout_s))
+    backend = traitform_store.bind(make_backend(lock_timeout_s=lock_timeout_s))
     try:
         yield backend
     finally:
@@ -70,12 +70,12 @@ def locked_by_another_holder(root: str | Path) -> Iterator[None]:
     (:func:`held_by_another_connection`). On leaving, the holder and the short-wait backend are
     closed and a new default backend is bound.
     """
-    tcip_store.release_root(root)
+    traitform_store.release_root(root)
     try:
         with waiting(SHORT_WAIT_S), held_by_another_connection(root):
             yield
     finally:
-        tcip_store.bind()
+        traitform_store.bind()
 
 
 def seconds_given_up_after(sentence: str) -> float:

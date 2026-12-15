@@ -12,15 +12,15 @@ from typing import TYPE_CHECKING
 import pytest
 
 if TYPE_CHECKING:
-    from tcip_mcp.assessment_evidence import CountEvidence, FailureName
-    from tcip_mcp.pipelines.training.evaluation import EvaluationRecord
-    from tcip_mcp.traits import TraitEntry
+    from traitform_mcp.assessment_evidence import CountEvidence, FailureName
+    from traitform_mcp.pipelines.training.evaluation import EvaluationRecord
+    from traitform_mcp.traits import TraitEntry
 
 torch = pytest.importorskip(
     "torch"
 )  # evaluation.py imports torch at module load
 
-from tcip_mcp.pipelines.operating_point import (
+from traitform_mcp.pipelines.operating_point import (
     cap_saturated_frac,
     count_criterion,
 )  # noqa: E402
@@ -88,7 +88,7 @@ def _nearest_neighbor_bias_comparator(
     holdout_records: list[dict], tolerance: float, conf: float
 ) -> dict:
     """Return the curve entry nearest ``conf`` on the holdout's own auto-built grid."""
-    from tcip_mcp.pipelines.training.evaluation import (
+    from traitform_mcp.pipelines.training.evaluation import (
         derive_operating_point_curve,
     )
 
@@ -109,7 +109,7 @@ def test_exact_conf_eval_catches_a_catastrophic_bias_a_nearest_neighbor_comparat
     detection is filtered out (bias -80/image), while the comparator's nearest grid point, 0.05,
     reads a perfect 0.0.
     """
-    from tcip_mcp.pipelines.training.evaluation import gt_class_avg_size
+    from traitform_mcp.pipelines.training.evaluation import gt_class_avg_size
 
     n, obj = 20, 80
     cal = _cal_picks_conf_point_nine()
@@ -174,7 +174,7 @@ def test_exact_conf_eval_admits_a_reference_a_nearest_neighbor_comparator_would_
     True matches score 0.99 and false positives 0.89: at exactly 0.9 the false positives drop and
     the bias is zero, while the comparator's nearest point, 0.89, reads +2.0/image.
     """
-    from tcip_mcp.pipelines.training.evaluation import gt_class_avg_size
+    from traitform_mcp.pipelines.training.evaluation import gt_class_avg_size
 
     n, obj = 20, 80
     cal = _cal_picks_conf_point_nine()

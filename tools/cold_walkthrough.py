@@ -41,8 +41,8 @@ from pathlib import Path
 
 from websockets.sync.client import connect
 
-import tcip_store
-from tcip_mcp.web_client import LOOPBACK_HOST, backend_url
+import traitform_store
+from traitform_mcp.web_client import LOOPBACK_HOST, backend_url
 from tools import cross_family_ask, serve_capture_app
 
 CONDITION = "browser-only"
@@ -98,7 +98,7 @@ def walk(goal: Path, root: Path, out: Path) -> int:
     workspace = serve_capture_app.served_workspace(root)
     try:
         address = backend_url(workspace, "/")
-        tcip_store.release_root(workspace)
+        traitform_store.release_root(workspace)
         status = _page_status(address)
         if status == 200:
             bundle = _stale_bundle(server["port"])
@@ -150,7 +150,7 @@ def main() -> int:
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    tcip_store.bind()
+    traitform_store.bind()
     return walk(args.goal, args.root, args.out)
 
 

@@ -1,4 +1,4 @@
-"""The store: a root's records and log entries in one WAL database, ``<root>/.tcip/store.db``.
+"""The store: a root's records and log entries in one WAL database, ``<root>/.traitform/store.db``.
 
 Creation builds the database under a unique temp name in rollback-journal mode, commits, puts it
 in WAL, closes, fsyncs and installs it with a no-clobber primitive, all under the root's transition
@@ -25,7 +25,7 @@ from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, TypedDict, Unpack
 
-from tcip_store.errors import (
+from traitform_store.errors import (
     BackendUnavailableError,
     DatabaseRefusedError,
     DecodeError,
@@ -34,7 +34,7 @@ from tcip_store.errors import (
     StoreLostError,
     TransactionMisuseError,
 )
-from tcip_store.file_backend import (
+from traitform_store.file_backend import (
     _DATABASE_SIDECARS,
     DEFAULT_LOCK_TIMEOUT_S,
     _filelock_classes,
@@ -47,7 +47,7 @@ from tcip_store.file_backend import (
     transition_lock,
     versioned,
 )
-from tcip_store.model import (
+from traitform_store.model import (
     REQUIRED,
     Key,
     LogPage,
@@ -55,12 +55,12 @@ from tcip_store.model import (
     Versioned,
     canonical_path,
 )
-from tcip_store.values import decode_value, encode_log_line, encode_record
+from traitform_store.values import decode_value, encode_log_line, encode_record
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from tcip_store.model import ReadDefault
+    from traitform_store.model import ReadDefault
 
 SCHEMA_DDL = """
 create table if not exists records (
@@ -386,7 +386,7 @@ def _decoded(key: Key, data: bytes) -> JsonValue:
 def _versioned(
     key: Key, data: bytes | None, default: ReadDefault
 ) -> Versioned:
-    """Return a stored record as :func:`~tcip_store.file_backend.versioned` answers it.
+    """Return a stored record as :func:`~traitform_store.file_backend.versioned` answers it.
 
     Its bytes are decoded through :func:`_decoded`.
     """

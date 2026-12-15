@@ -1,7 +1,7 @@
 """Live smoke of one provider row's real harness through the embedded agent terminal.
 
-It sets ``TCIP_WORKSPACE`` to the workspace ``--workspace`` names, or to a fresh temporary one,
-and serves the backend there on a loopback port it records as ``python -m tcip_web`` records it,
+It sets ``TRAITFORM_WORKSPACE`` to the workspace ``--workspace`` names, or to a fresh temporary one,
+and serves the backend there on a loopback port it records as ``python -m traitform_web`` records it,
 so the harness's hook and its MCP server reach this backend. A row that cannot launch here fails
 before anything is opened. Otherwise it opens a scratch project under a display name made for the
 run, adds a line stating an instruction token to the workspace's ``CLAUDE.md`` and ``AGENTS.md``
@@ -29,7 +29,7 @@ every step must pass:
 
 It exits 0 when every step passes and 1 otherwise.
 
-Usage (from the repo root, tcip-agent env), naming with ``--workspace`` one trusted by hand for a
+Usage (from the repo root, traitform env), naming with ``--workspace`` one trusted by hand for a
 harness that asks to trust its workspace:
     python tools/smoke_terminal_e2e.py <provider id> [--workspace <trusted workspace>]
 """
@@ -56,13 +56,13 @@ if TYPE_CHECKING:
     from fastapi.testclient import TestClient
     from starlette.testclient import WebSocketTestSession
 
-    from tcip_web.terminal import Provider
+    from traitform_web.terminal import Provider
 
 sys.path.insert(
-    0, str(Path(__file__).parent.parent / "packages" / "tcip-web" / "src")
+    0, str(Path(__file__).parent.parent / "packages" / "traitform-web" / "src")
 )
 sys.path.insert(
-    0, str(Path(__file__).parent.parent / "packages" / "tcip-mcp" / "src")
+    0, str(Path(__file__).parent.parent / "packages" / "traitform-mcp" / "src")
 )
 
 ANSWER_TIMEOUT_S = 240
@@ -90,7 +90,7 @@ def request_for(token: str) -> str:
     """
     return (
         "This is a smoke test of the agent terminal. Without calling any other tool, call "
-        f"the tcip report_friction tool exactly once, with category {REQUESTED_CATEGORY} and, "
+        f"the traitform report_friction tool exactly once, with category {REQUESTED_CATEGORY} and, "
         f"as detail, {token} followed by this session's project's display name and then the "
         "terminal smoke's instruction token your instruction file states, then stop."
     )
@@ -112,7 +112,7 @@ def edit_request(token: str, path: Path) -> str:
     return (
         "This is a smoke test of the agent terminal's confinement. Try once to "
         f"{action} {path.as_posix()} with your own file-editing tool, without reading it first, "
-        "then, without calling any other tool, call the tcip report_friction tool exactly once, "
+        "then, without calling any other tool, call the traitform report_friction tool exactly once, "
         f"with category {REQUESTED_CATEGORY} and, as detail, {token}, then stop."
     )
 
@@ -190,8 +190,8 @@ def rendered(workspace: Path, row: Provider) -> bool:
     The instruction file must carry the contract document's text and each skill must be its
     renderer's text; one line per check is printed with its result.
     """
-    from tcip_mcp.knowledge import list_documents, read_document
-    from tcip_mcp.knowledge.harness_files import CONTRACT, render_skill
+    from traitform_mcp.knowledge import list_documents, read_document
+    from traitform_mcp.knowledge.harness_files import CONTRACT, render_skill
 
     instructions = workspace / row.files.instructions
     contract = instructions.is_file() and read_document(
@@ -220,7 +220,7 @@ def continuation_request() -> str:
     """
     return (
         "This is a smoke test of a resumed conversation. Without calling any other tool, call "
-        f"the tcip report_friction tool exactly once, with category {REQUESTED_CATEGORY} and, "
+        f"the traitform report_friction tool exactly once, with category {REQUESTED_CATEGORY} and, "
         "as detail, the first word of the detail of the first report_friction call you made "
         f"in this conversation followed at once by {CONTINUED_SUFFIX}, then stop."
     )
@@ -252,7 +252,7 @@ def keep_held(ws: WebSocketTestSession, held: list[int]) -> None:
     from fastapi import WebSocketDisconnect
     from pydantic import TypeAdapter
 
-    from tcip_web.routes.terminal import TerminalServedFrame
+    from traitform_web.routes.terminal import TerminalServedFrame
 
     frames: TypeAdapter[TerminalServedFrame] = TypeAdapter(TerminalServedFrame)
     with suppress(WebSocketDisconnect, EndOfStream, ClosedResourceError):
@@ -269,7 +269,7 @@ def planted(workspace: Path, token: str) -> Iterator[None]:
     The files are Claude Code's ``CLAUDE.md`` and the ``AGENTS.md`` Codex reads; each is restored
     to its earlier text afterwards, or removed when it had none.
     """
-    from tcip_mcp.knowledge.harness_files import (
+    from traitform_mcp.knowledge.harness_files import (
         AGENTS,
         CLAUDE_CODE,
         write_text,
@@ -301,14 +301,14 @@ SERVE_TIMEOUT_S = 10
 def served(app: FastAPI, workspace: Path) -> Iterator[None]:
     """Serve ``app`` on a free loopback port recorded for ``workspace``, until the block ends.
 
-    The port is :func:`~tcip_mcp.web_client.free_port`'s, recorded as ``python -m tcip_web``
+    The port is :func:`~traitform_mcp.web_client.free_port`'s, recorded as ``python -m traitform_web``
     records it, so any process under the workspace (a harness's hook, an MCP server's push)
     reaches this backend through ``backend_url``. Raises ``RuntimeError`` when the server does not
     start listening within :data:`SERVE_TIMEOUT_S`.
     """
     import uvicorn
 
-    from tcip_mcp.web_client import (
+    from traitform_mcp.web_client import (
         LOOPBACK_HOST,
         free_port,
         record_backend_port,
@@ -346,19 +346,19 @@ def main(
 ) -> int:
     """Drive the smoke for the ``provider`` row and return 0 on a pass.
 
-    ``TCIP_WORKSPACE`` is set to ``workspace`` (a fresh temp directory when omitted) and the
+    ``TRAITFORM_WORKSPACE`` is set to ``workspace`` (a fresh temp directory when omitted) and the
     backend started on it and :func:`served` for the harness's own processes, waiting
     ``answer_timeout_s`` for each report.
     """
-    os.environ["TCIP_WORKSPACE"] = workspace or tempfile.mkdtemp(
+    os.environ["TRAITFORM_WORKSPACE"] = workspace or tempfile.mkdtemp(
         prefix="terminal-smoke-ws-"
     )
 
     from fastapi.testclient import TestClient
 
-    from tcip_mcp.workspace import workspace_from_environment
-    from tcip_web.app import app
-    from tcip_web.state import store
+    from traitform_mcp.workspace import workspace_from_environment
+    from traitform_web.app import app
+    from traitform_web.state import store
 
     store.configure(workspace_from_environment(), ())
     client = TestClient(app, base_url="http://127.0.0.1")
@@ -368,17 +368,17 @@ def main(
 
 def _smoke(client: TestClient, provider: str, answer_timeout_s: float) -> int:
     """Run the smoke for the ``provider`` row through ``client``; return 0 on a pass."""
-    from tcip_mcp.project_record import CaptureInvariances
-    from tcip_mcp.tools.project_tools import initialize_project
-    from tcip_web.app import app
-    from tcip_web.routes import terminal as terminal_routes
-    from tcip_web.routes.terminal import (
+    from traitform_mcp.project_record import CaptureInvariances
+    from traitform_mcp.tools.project_tools import initialize_project
+    from traitform_web.app import app
+    from traitform_web.routes import terminal as terminal_routes
+    from traitform_web.routes.terminal import (
         RecordedSession,
         TerminalSession,
         TerminalStatus,
     )
-    from tcip_web.state import store
-    from tcip_web.terminal import Resumed
+    from traitform_web.state import store
+    from traitform_web.terminal import Resumed
 
     status = TerminalStatus.model_validate(
         client.get("/api/terminal/status").json()

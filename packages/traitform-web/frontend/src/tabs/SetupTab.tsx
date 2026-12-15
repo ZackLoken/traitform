@@ -137,16 +137,16 @@ function PlantMappingPanel({
   }
 
   return (
-    <div className="tcip-panel p-5">
-      <div className="tcip-heading mb-3">Plant mapping</div>
+    <div className="traitform-panel p-5">
+      <div className="traitform-heading mb-3">Plant mapping</div>
       <div className="grid grid-cols-2 gap-x-4 gap-y-3">
         <div className="flex flex-col gap-1">
-          <label className="tcip-label" htmlFor={MAPPING_INPUT_ID}>
+          <label className="traitform-label" htmlFor={MAPPING_INPUT_ID}>
             Mapping
           </label>
           <input
             id={MAPPING_INPUT_ID}
-            className="tcip-input"
+            className="traitform-input"
             value={mappingName}
             onChange={(e) => {
               const name = e.target.value;
@@ -157,7 +157,7 @@ function PlantMappingPanel({
             list="plant-mapping-names"
           />
           {mappingsProblem ? (
-            <div className="tcip-problem">{mappingsProblem}</div>
+            <div className="traitform-problem">{mappingsProblem}</div>
           ) : (
             <datalist id="plant-mapping-names">
               {(mappings?.names ?? []).map((name) => (
@@ -172,23 +172,23 @@ function PlantMappingPanel({
           />
         </div>
         <div className="flex flex-col gap-1">
-          <label className="tcip-label" htmlFor="plant-registry-name">
+          <label className="traitform-label" htmlFor="plant-registry-name">
             Plant registry
           </label>
           <input
             id="plant-registry-name"
-            className="tcip-input"
+            className="traitform-input"
             value={plantRegistry}
             onChange={(e) => setPlantRegistry(e.target.value)}
           />
         </div>
         <div className="flex flex-col gap-1">
-          <label className="tcip-label" htmlFor="plant-mapping-radius">
+          <label className="traitform-label" htmlFor="plant-mapping-radius">
             Match radius (m)
           </label>
           <input
             id="plant-mapping-radius"
-            className="tcip-input"
+            className="traitform-input"
             type="number"
             step="0.1"
             min="0"
@@ -200,12 +200,12 @@ function PlantMappingPanel({
         </div>
         {statedRadius !== "" && (
           <div className="flex flex-col gap-1">
-            <label className="tcip-label" htmlFor="plant-mapping-radius-rationale">
+            <label className="traitform-label" htmlFor="plant-mapping-radius-rationale">
               Radius source
             </label>
             <input
               id="plant-mapping-radius-rationale"
-              className="tcip-input"
+              className="traitform-input"
               value={radiusRationale}
               onChange={(e) => setRadiusRationale(e.target.value)}
             />
@@ -223,13 +223,13 @@ function PlantMappingPanel({
       <div className="mt-4 flex items-center gap-3">
         <button
           ref={buildButton}
-          className="tcip-btn-primary"
+          className="traitform-btn-primary"
           onClick={() => void buildMapping()}
           disabled={building || !datasetRoot}
         >
           {building ? "Building…" : "Build"}
         </button>
-        {buildMsg && <span className="text-tcip-muted">{buildMsg}</span>}
+        {buildMsg && <span className="text-traitform-muted">{buildMsg}</span>}
         <div className="min-w-0 flex-1 empty:hidden">
           <NotificationItem
             placement="in place"
@@ -239,7 +239,7 @@ function PlantMappingPanel({
         </div>
       </div>
       {mapping && (
-        <div className="mt-3 text-tcip-muted tabular-nums">
+        <div className="mt-3 text-traitform-muted tabular-nums">
           {Object.entries(mapping.per_date).map(([d, s]) => (
             <div key={d}>
               {`${d}: ${s.n_mapped} of ${s.n_images} mapped, ${s.n_unattributed} unmatched, ${s.avg_distance_m === null ? "no distances" : `avg ${s.avg_distance_m.toFixed(1)} m`}${d in mapping.match_radius ? `, ${radiusPhrase(mapping.match_radius[d])}` : ""}`}
@@ -322,8 +322,8 @@ function DatasetIdentityPanel({
   if (!read) {
     if (!readRefused) return null;
     return (
-      <div className="tcip-panel p-5">
-        <div className="tcip-heading mb-3">Dataset identity</div>
+      <div className="traitform-panel p-5">
+        <div className="traitform-heading mb-3">Dataset identity</div>
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1 empty:hidden">
             <NotificationItem
@@ -335,7 +335,7 @@ function DatasetIdentityPanel({
           <button
             ref={retryButton}
             type="button"
-            className="tcip-btn h-6 shrink-0 px-2 text-[12px]"
+            className="traitform-btn h-6 shrink-0 px-2 text-[12px]"
             onClick={refresh}
           >
             Retry
@@ -391,23 +391,23 @@ function DatasetIdentityPanel({
   }
 
   return (
-    <div className="tcip-panel p-5">
-      <div className="tcip-heading mb-3">Dataset identity</div>
+    <div className="traitform-panel p-5">
+      <div className="traitform-heading mb-3">Dataset identity</div>
       {state.kind === REGISTERED && (
-        <p className="text-tcip-muted">{`Registered at crop ${state.identity.crop}, id ${state.identity.id}.`}</p>
+        <p className="text-traitform-muted">{`Registered at crop ${state.identity.crop}, id ${state.identity.id}.`}</p>
       )}
       {state.kind === UNREGISTERED && (
-        <p className="text-tcip-muted">No identity document is stored at this root.</p>
+        <p className="text-traitform-muted">No identity document is stored at this root.</p>
       )}
-      {state.kind === REFUSED && <p className="tcip-problem">{state.reason}</p>}
+      {state.kind === REFUSED && <p className="traitform-problem">{state.reason}</p>}
       <div className="mt-3 flex items-end gap-3">
         <div className="flex flex-col gap-1">
-          <label className="tcip-label" htmlFor={CROP_INPUT_ID}>
+          <label className="traitform-label" htmlFor={CROP_INPUT_ID}>
             Crop
           </label>
           <select
             id={CROP_INPUT_ID}
-            className="tcip-input"
+            className="traitform-input"
             value={crop}
             onChange={(e) => setCrop(e.target.value)}
           >
@@ -419,7 +419,7 @@ function DatasetIdentityPanel({
         </div>
         {stored === null ? (
           <button
-            className="tcip-btn-primary"
+            className="traitform-btn-primary"
             onClick={() => void register(null)}
             disabled={!crop || submitting}
           >
@@ -427,7 +427,7 @@ function DatasetIdentityPanel({
           </button>
         ) : (
           <button
-            className="tcip-btn-primary"
+            className="traitform-btn-primary"
             // Reread so the confirmation lists every mapping built since the panel last read.
             onClick={() => readIdentity(() => setConfirming(true))}
             disabled={crop === stored || submitting}
@@ -444,7 +444,7 @@ function DatasetIdentityPanel({
         />
         {readFailure}
       </div>
-      {repaired && <p className="mt-2 text-tcip-muted">{repaired}</p>}
+      {repaired && <p className="mt-2 text-traitform-muted">{repaired}</p>}
       {confirming && state.kind === REGISTERED && (
         <ConfirmDialog
           heading="Change the dataset's crop"
@@ -453,7 +453,7 @@ function DatasetIdentityPanel({
         >
           <div className="flex flex-col gap-3 text-[13px]">
             <p>{`Current crop: ${state.identity.crop}. Chosen crop: ${crop}.`}</p>
-            <p className="text-tcip-muted">{CROP_CHANGE_CONSEQUENCE}</p>
+            <p className="text-traitform-muted">{CROP_CHANGE_CONSEQUENCE}</p>
             <ul aria-label="The open project's mappings over this dataset">
               {state.mappings.placed.map((m) => (
                 <li key={m.name}>
@@ -465,19 +465,19 @@ function DatasetIdentityPanel({
               ))}
             </ul>
             {state.mappings.placed.length + state.mappings.unplaced.length === 0 && (
-              <p className="text-tcip-muted">
+              <p className="text-traitform-muted">
                 No plant mapping of the open project is built over this dataset.
               </p>
             )}
             <div className="flex gap-2">
               <button
-                className="tcip-btn-primary flex-1"
+                className="traitform-btn-primary flex-1"
                 disabled={submitting}
                 onClick={() => void register(state.identity.crop)}
               >
                 {submitting ? "Changing…" : "Change crop"}
               </button>
-              <button className="tcip-btn flex-1" onClick={() => setConfirming(false)}>
+              <button className="traitform-btn flex-1" onClick={() => setConfirming(false)}>
                 Cancel
               </button>
             </div>
@@ -515,7 +515,7 @@ function InvariancesPanel({ projectId }: { projectId: string }) {
   }, [projectId]);
 
   if (!recorded || !draft) {
-    return problem ? <div className="tcip-panel p-5 tcip-problem">{problem}</div> : null;
+    return problem ? <div className="traitform-panel p-5 traitform-problem">{problem}</div> : null;
   }
   const answers = Object.entries(draft) as Answer[];
   const unchanged = answers.every(([name, value]) => recorded[name] === value);
@@ -546,21 +546,21 @@ function InvariancesPanel({ projectId }: { projectId: string }) {
   }
 
   return (
-    <div className="tcip-panel p-5">
-      <div className="tcip-heading mb-3">{INVARIANCES_HEADING}</div>
+    <div className="traitform-panel p-5">
+      <div className="traitform-heading mb-3">{INVARIANCES_HEADING}</div>
       <div className="grid grid-cols-3 gap-4">
         {answers.map(([name, value]) => {
           const id = `invariance-${name}`;
           const label = invarianceName(name);
           return (
             <div key={name} className="flex flex-col gap-1">
-              <label className="tcip-label" htmlFor={id}>
+              <label className="traitform-label" htmlFor={id}>
                 {typeof value === "boolean" ? label : `${label} (degrees)`}
               </label>
               {typeof value === "boolean" ? (
                 <select
                   id={id}
-                  className="tcip-input"
+                  className="traitform-input"
                   value={answerPhrase(value)}
                   onChange={(e) =>
                     setDraft({ ...draft, [name]: e.target.value === answerPhrase(true) })
@@ -573,7 +573,7 @@ function InvariancesPanel({ projectId }: { projectId: string }) {
               ) : (
                 <input
                   id={id}
-                  className="tcip-input"
+                  className="traitform-input"
                   type="number"
                   value={Number.isNaN(value) ? "" : value}
                   onChange={(e) => setDraft({ ...draft, [name]: e.target.valueAsNumber })}
@@ -584,14 +584,14 @@ function InvariancesPanel({ projectId }: { projectId: string }) {
         })}
       </div>
       <button
-        className="tcip-btn-primary mt-4"
+        className="traitform-btn-primary mt-4"
         onClick={() => void correct(draft)}
         disabled={unchanged || submitting}
       >
         {submitting ? "Saving…" : unchanged ? "Saved" : "Save"}
       </button>
       {problem && (
-        <div className="mt-2 tcip-problem" aria-live="polite">
+        <div className="mt-2 traitform-problem" aria-live="polite">
           {problem}
         </div>
       )}

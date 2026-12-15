@@ -3,7 +3,7 @@
  * fast-track; each is named through the current project listing. Stored in localStorage.
  */
 
-const KEY = "tcip.recent_projects";
+const KEY = "traitform.recentProjects";
 const MAX = 5;
 
 /** The stored ids, or none when nothing is stored. A stored value that is not a JSON list of

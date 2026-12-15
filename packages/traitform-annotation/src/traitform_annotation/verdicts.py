@@ -17,9 +17,9 @@ from pydantic import (
 )
 from pydantic.dataclasses import dataclass as pydantic_dataclass
 
-import tcip_store
-from tcip_annotation.json_io import Person
-from tcip_store import Key
+import traitform_store
+from traitform_annotation.json_io import Person
+from traitform_store import Key
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -54,9 +54,9 @@ def encode_verdict(verdict: Verdict) -> dict[str, JsonValue]:
 def decode_verdict(entry: JsonValue, where: str) -> Verdict:
     """Return one stored entry, which lives at ``where``, as a :class:`Verdict`.
 
-    An entry the model refuses raises ``tcip_store.ReadRefusedError`` behind ``where``.
+    An entry the model refuses raises ``traitform_store.ReadRefusedError`` behind ``where``.
     """
-    return tcip_store.validated(_VERDICT, entry, where)
+    return traitform_store.validated(_VERDICT, entry, where)
 
 
 REVIEW_VERDICTS_STORE = "review_verdicts"
@@ -72,7 +72,7 @@ def verdict_key(dataset_root: str | Path, bucket: str, stem: str) -> Key:
 
 
 def record_verdicts(
-    txn: tcip_store.Txn, key: Key, verdicts: list[Verdict]
+    txn: traitform_store.Txn, key: Key, verdicts: list[Verdict]
 ) -> None:
     """Append ``verdicts`` to the shard ``key`` names inside ``txn``.
 
@@ -88,12 +88,12 @@ def read_verdicts(key: Key) -> list[Verdict]:
 
     Each goes through :func:`decode_verdict`, naming the shard and the entry's position; an absent
     shard holds none. A shard that will not read, or holds entries that will not decode (named by
-    their positions), raises ``tcip_store.ReadRefusedError``.
+    their positions), raises ``traitform_store.ReadRefusedError``.
     """
     shard = f"the verdict shard {'/'.join(key.parts)}"
-    with tcip_store.unreadable(shard, *tcip_store.STORE_READ_REFUSALS):
-        page = tcip_store.read_log(key)
-    tcip_store.refuse_corrupt_entries(page, shard)
+    with traitform_store.unreadable(shard, *traitform_store.STORE_READ_REFUSALS):
+        page = traitform_store.read_log(key)
+    traitform_store.refuse_corrupt_entries(page, shard)
     return [
         decode_verdict(entry, f"entry {i} of {shard}")
         for i, entry in enumerate(page.records)

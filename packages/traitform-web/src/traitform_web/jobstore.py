@@ -14,8 +14,8 @@ from typing import Annotated, ClassVar, Literal, Self
 
 from pydantic import BaseModel, Field, PrivateAttr, computed_field
 
-from tcip_mcp.dataset_layout import parse_capture_dir
-from tcip_mcp.experiments import FINAL_STATES
+from traitform_mcp.dataset_layout import parse_capture_dir
+from traitform_mcp.experiments import FINAL_STATES
 
 MAX_JOBS = 100
 
@@ -85,7 +85,7 @@ class ProjectJob(Job):
     """A job running one checkpoint over one capture directory, for the ``project`` it serves.
 
     ``kind`` names what the job does, for a sentence about it. The capture's dataset root and
-    name are read from ``images_dir`` (:func:`~tcip_mcp.dataset_layout.parse_capture_dir`).
+    name are read from ``images_dir`` (:func:`~traitform_mcp.dataset_layout.parse_capture_dir`).
     """
 
     kind: ClassVar[str]

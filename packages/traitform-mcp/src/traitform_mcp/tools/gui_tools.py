@@ -1,6 +1,6 @@
 """GUI-driving tools: push data to a panel, or drive the live Annotate tab to a frame.
 
-Delivery goes through the tcip-web event channel (:mod:`tcip_mcp.web_client`), which takes an
+Delivery goes through the traitform-web event channel (:mod:`traitform_mcp.web_client`), which takes an
 event only when the backend has this server's project open; its answer's ``reason`` says why not
 otherwise. A ``reason`` of ``None`` means the backend accepted the event, not that a browser was
 listening.
@@ -8,35 +8,35 @@ listening.
 
 from __future__ import annotations
 
-from tcip_annotation import Annotation, BBox
-from tcip_annotation.json_io import (
+from traitform_annotation import Annotation, BBox
+from traitform_annotation.json_io import (
     UnreadableLabelDocumentError,
     read_document_versioned,
     read_label_document,
 )
-from tcip_annotation.state import polygonal
-from tcip_mcp.server import tool
-from tcip_mcp.web_client import (
+from traitform_annotation.state import polygonal
+from traitform_mcp.server import tool
+from traitform_mcp.web_client import (
     AnnotateMode,
     Panel,
     PanelEvent,
     PanelEventAnswer,
 )
-from tcip_mcp.workspace import BoundProject
+from traitform_mcp.workspace import BoundProject
 
 
 @tool()
 def push_panel_event(
     bound: BoundProject, panel: Panel, event: PanelEvent
 ) -> PanelEventAnswer:
-    """Push one panel event to a TCIP GUI panel via the tcip-web backend.
+    """Push one panel event to a Traitform GUI panel via the traitform-web backend.
 
     The backend is the one serving the bound project's workspace, which takes it only while it
     has this project open.
 
-    Sends an HTTP POST to the running FastAPI server (see :mod:`tcip_mcp.web_client`); the backend
+    Sends an HTTP POST to the running FastAPI server (see :mod:`traitform_mcp.web_client`); the backend
     broadcasts to any connected browsers via WebSocket. The answer is
-    :data:`~tcip_mcp.web_client.PanelEventAnswer`: that the backend took it, or why not (the
+    :data:`~traitform_mcp.web_client.PanelEventAnswer`: that the backend took it, or why not (the
     backend's refusal naming the other project it has open, none open, or no backend running).
 
     Args:
@@ -51,7 +51,7 @@ def push_panel_event(
             ``canvas_state_request``.
 
     """
-    from tcip_mcp.web_client import post_panel_event
+    from traitform_mcp.web_client import post_panel_event
 
     return post_panel_event(bound, panel, event)
 
@@ -74,7 +74,7 @@ def focus_human_attention(
 
     It lands on ``image_index``, else on the first frame holding ``subject``: in the bucket's
     document for it when a bucket is named, in its label document otherwise. The result is the
-    event channel's answer (:func:`~tcip_mcp.web_client.post_panel_event`) with the frame
+    event channel's answer (:func:`~traitform_mcp.web_client.post_panel_event`) with the frame
     landed on added: a backend with another project open, or none running, answers why it did
     not take the focus rather than raising. An
     image elsewhere on the date whose document will not read is named by file name in the result's
@@ -95,12 +95,12 @@ def focus_human_attention(
             with no ``bucket`` named it names no proposal, and the focus's type refuses it.
 
     """
-    from tcip_annotation.json_io import annotations_hold_subject
-    from tcip_mcp.buckets import read_bucket
-    from tcip_mcp.dataset_layout import image_dir, label_key
-    from tcip_mcp.pipelines.image_utils import logical_images_by_name, stem_of
-    from tcip_mcp.registry_paths import located
-    from tcip_mcp.web_client import AnnotateFocus, post_panel_event
+    from traitform_annotation.json_io import annotations_hold_subject
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.dataset_layout import image_dir, label_key
+    from traitform_mcp.pipelines.image_utils import logical_images_by_name, stem_of
+    from traitform_mcp.registry_paths import located
+    from traitform_mcp.web_client import AnnotateFocus, post_panel_event
 
     dataset_root = str(located(dataset_root, bound.root))
     try:

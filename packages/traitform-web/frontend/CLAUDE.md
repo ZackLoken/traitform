@@ -1,6 +1,6 @@
-# packages/tcip-web/frontend
+# packages/traitform-web/frontend
 
-Every screen also follows "What a user meets at the screen" in `packages/tcip-web/CLAUDE.md`.
+Every screen also follows "What a user meets at the screen" in `packages/traitform-web/CLAUDE.md`.
 
 ## The label editor
 

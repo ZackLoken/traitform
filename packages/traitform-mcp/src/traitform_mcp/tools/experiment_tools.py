@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from tcip_mcp.experiments import compare_experiments
-from tcip_mcp.server import tool
+from traitform_mcp.experiments import compare_experiments
+from traitform_mcp.server import tool
 
 tool()(compare_experiments)
 
@@ -36,7 +36,7 @@ def get_experiment(
         metrics_offset: Epoch row offset to start from, view='full' only.
 
     """
-    from tcip_mcp.experiments import (
+    from traitform_mcp.experiments import (
         get_experiment as _get,
         get_experiment_lineage as _lineage,
     )
@@ -67,6 +67,6 @@ def list_experiments(project: Path) -> dict:
     Returns ``experiments.training_listing``'s ``{"runs", "sweeps"}``, each run launched on its
     own as its row and each sweep with its trial rows under it.
     """
-    from tcip_mcp.experiments import training_listing
+    from traitform_mcp.experiments import training_listing
 
     return training_listing(project).model_dump(mode="json")

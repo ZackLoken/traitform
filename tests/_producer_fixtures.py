@@ -9,7 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple, overload
 
-from tcip_mcp.dataset_layout import (
+from traitform_mcp.dataset_layout import (
     UNDATED_BUCKET,
     Gestures,
     image_dir,
@@ -28,24 +28,24 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
     from torch.utils.data import Dataset
 
-    from tcip_annotation.json_io import LabelDocument
-    from tcip_annotation.state import Annotation, Attribute
-    from tcip_mcp.buckets import Bucket
-    from tcip_mcp.model_registry import VerifiedCheckpoint
-    from tcip_mcp.pipelines.data.augmentations import Transforms
-    from tcip_mcp.pipelines.data.datasets import BespokeSource
-    from tcip_mcp.pipelines.data.label_queries import Admission
-    from tcip_mcp.pipelines.data.selection import ClassScope, Sample
-    from tcip_mcp.pipelines.data.split_construction import Partition
-    from tcip_mcp.pipelines.model_build import SourceLayout
-    from tcip_mcp.pipelines.postprocessing import plant_mapping
-    from tcip_mcp.pipelines.schemas import DataSpec
-    from tcip_mcp.subject_registry import SubjectRegistry
-    from tcip_mcp.tools.proposal_tools import (
+    from traitform_annotation.json_io import LabelDocument
+    from traitform_annotation.state import Annotation, Attribute
+    from traitform_mcp.buckets import Bucket
+    from traitform_mcp.model_registry import VerifiedCheckpoint
+    from traitform_mcp.pipelines.data.augmentations import Transforms
+    from traitform_mcp.pipelines.data.datasets import BespokeSource
+    from traitform_mcp.pipelines.data.label_queries import Admission
+    from traitform_mcp.pipelines.data.selection import ClassScope, Sample
+    from traitform_mcp.pipelines.data.split_construction import Partition
+    from traitform_mcp.pipelines.model_build import SourceLayout
+    from traitform_mcp.pipelines.postprocessing import plant_mapping
+    from traitform_mcp.pipelines.schemas import DataSpec
+    from traitform_mcp.subject_registry import SubjectRegistry
+    from traitform_mcp.tools.proposal_tools import (
         ProposedCandidates,
         StagedAssignments,
     )
-    from tcip_store import Version
+    from traitform_store import Version
 
     Color = float | tuple[int, ...]
     """A paint color: one value for every band, or one value per band."""
@@ -93,12 +93,12 @@ def label_image(
     The save is ``dataset_layout.save_label_document``'s for ``project``, against ``expect`` and
     with ``gestures``, at ``width`` by ``height``, or at the image's own frame
     (``image_utils.image_path_dimensions``) when no frame is stated. An annotation is handed over
-    as a client reads it (:class:`~tcip_annotation.json_io.ClientAnnotation`), so its content is
+    as a client reads it (:class:`~traitform_annotation.json_io.ClientAnnotation`), so its content is
     kept and its provenance is the save's; a payload as it is. Returns the save's answer.
     """
-    from tcip_annotation.json_io import ClientAnnotation
-    from tcip_mcp.dataset_layout import save_label_document
-    from tcip_mcp.pipelines.image_utils import image_path_dimensions
+    from traitform_annotation.json_io import ClientAnnotation
+    from traitform_mcp.dataset_layout import save_label_document
+    from traitform_mcp.pipelines.image_utils import image_path_dimensions
 
     frame = (
         image_path_dimensions(image_path)
@@ -132,7 +132,7 @@ def register_dataset_at(
     registering again keeps it, and restores it to a root whose identity document is absent when
     it is the one id the root's registry entries and buckets cite.
     """
-    from tcip_mcp.tools.project_tools import register_dataset
+    from traitform_mcp.tools.project_tools import register_dataset
 
     registered = register_dataset(
         project, str(dataset_root), crop=crop, actor=None
@@ -150,7 +150,7 @@ def dataset_registered(
     :func:`register_dataset_at`; a root already carrying one keeps its crop, and its audit log
     gains no line.
     """
-    from tcip_mcp.dataset_layout import read_dataset_identity
+    from traitform_mcp.dataset_layout import read_dataset_identity
 
     if read_dataset_identity(dataset_root) is None:
         Path(dataset_root).mkdir(parents=True, exist_ok=True)
@@ -164,16 +164,16 @@ def bucket_of_another_dataset(root: Path, *names: str) -> str:
     Fault injection: each bucket's stored ``dataset_id`` is replaced through the store, a record no
     producer writes. Returns the minted id.
     """
-    import tcip_store
-    from tcip_mcp.dataset_layout import bucket_key
-    from tcip_mcp.project_record import mint_id
+    import traitform_store
+    from traitform_mcp.dataset_layout import bucket_key
+    from traitform_mcp.project_record import mint_id
 
     other = mint_id()
     for name in names:
         key = bucket_key(root, name)
-        record = tcip_store.read(key)
+        record = traitform_store.read(key)
         assert isinstance(record, dict), record
-        tcip_store.replace(key, {**record, "dataset_id": other})
+        traitform_store.replace(key, {**record, "dataset_id": other})
     return other
 
 
@@ -183,7 +183,7 @@ def ingested_unregistered(root: Path, raw: Path) -> Path:
     Each image is to state no capture date, so every one lands in the undated capture, whose
     directory is returned.
     """
-    from tcip_mcp.tools.ingest_tools import IngestManifest, ingest_images
+    from traitform_mcp.tools.ingest_tools import IngestManifest, ingest_images
 
     ingested = ingest_images(root, source=str(raw), actor=None)
     assert isinstance(ingested, IngestManifest) and ingested.copied, ingested
@@ -196,11 +196,11 @@ def left_written(project: Path, root: Path) -> dict[str, list]:
     That is the audit rows of each, the buckets published and the proposal runs staged under
     ``root``, and the raster-pass progress records and assessment directories under ``project``.
     """
-    import tcip_store as ts
-    from tcip_mcp.assessment import ASSESSMENTS_DIR
-    from tcip_mcp.buckets import buckets_under
-    from tcip_mcp.tools.inference_tools import RASTER_PASS_PROGRESS_STORE
-    from tcip_mcp.tools.proposal_tools import PROPOSAL_STAGING_STORE
+    import traitform_store as ts
+    from traitform_mcp.assessment import ASSESSMENTS_DIR
+    from traitform_mcp.buckets import buckets_under
+    from traitform_mcp.tools.inference_tools import RASTER_PASS_PROGRESS_STORE
+    from traitform_mcp.tools.proposal_tools import PROPOSAL_STAGING_STORE
     from tests._audit_fixtures import audit_rows
 
     assessments = Path(project, ASSESSMENTS_DIR)
@@ -221,7 +221,7 @@ def unregistered_refusal(root: Path) -> str:
     """
     import pytest
 
-    from tcip_mcp.dataset_layout import require_dataset_identity
+    from traitform_mcp.dataset_layout import require_dataset_identity
 
     with pytest.raises(ValueError, match="register_dataset") as refused:
         require_dataset_identity(root)
@@ -240,11 +240,11 @@ def unrooted_refusal(source: str | Path, what: str) -> str:
 def two_roots_refusal(roots: Iterable[Path], what: str) -> str:
     """Return the sentence ``what``, lying under each of ``roots``, is refused with.
 
-    The roots are named in their one canonical spelling (``tcip_store.canonical_path``), sorted.
+    The roots are named in their one canonical spelling (``traitform_store.canonical_path``), sorted.
     """
-    import tcip_store
+    import traitform_store
 
-    named = sorted(tcip_store.canonical_path(root) for root in roots)
+    named = sorted(traitform_store.canonical_path(root) for root in roots)
     return f"{what} lie under {named} dataset root(s), and they belong to one."
 
 
@@ -265,11 +265,11 @@ def published_document(
     ``agent:test`` under no class scope, the root registered at ``crop`` first when it carries no
     identity (:func:`dataset_registered`). Returns the bucket.
     """
-    from tcip_annotation.json_io import document_payload
-    from tcip_mcp.buckets import Document, Proposed, publish
-    from tcip_mcp.dataset_layout import source_root
-    from tcip_mcp.pipelines.data.selection import ClassScope
-    from tcip_mcp.pipelines.execution import NoPass
+    from traitform_annotation.json_io import document_payload
+    from traitform_mcp.buckets import Document, Proposed, publish
+    from traitform_mcp.dataset_layout import source_root
+    from traitform_mcp.pipelines.data.selection import ClassScope
+    from traitform_mcp.pipelines.execution import NoPass
 
     dataset_registered(
         project,
@@ -302,13 +302,13 @@ def store_labels(
     its frame and the dataset's own subject registry, its source the image's path and its digest
     the document's ``json_io.canonical_digest``. Returns the writer's answer.
     """
-    from tcip_annotation.json_io import canonical_digest
-    from tcip_mcp.dataset_layout import (
+    from traitform_annotation.json_io import canonical_digest
+    from traitform_mcp.dataset_layout import (
         ImageLabels,
         parse_image_path,
         write_label_records,
     )
-    from tcip_mcp.subject_registry import read_registry
+    from traitform_mcp.subject_registry import read_registry
 
     root, capture, _stem = parse_image_path(image_path)
     return write_label_records(
@@ -343,7 +343,7 @@ def box_annotation(
 
     It carries ``attributes``, and is a prediction when ``score`` is given.
     """
-    from tcip_annotation.state import Annotation, BBox
+    from traitform_annotation.state import Annotation, BBox
 
     return Annotation(
         subject=subject,
@@ -355,7 +355,7 @@ def box_annotation(
 
 def saved_annotations(image: str | Path) -> list:
     """Return the annotations of the label document of the image at ``image``."""
-    from tcip_annotation.json_io import read_label_document
+    from traitform_annotation.json_io import read_label_document
 
     return read_label_document(image_label_key(image)).annotations
 
@@ -428,7 +428,7 @@ def write_band_group(
     The record names each band's file, states ``central_wavelength_nm``, the explicit-manifest
     source and no identity tolerance, and is written by ``write_band_group_manifest``.
     """
-    from tcip_mcp.pipelines.data.band_groups import (
+    from traitform_mcp.pipelines.data.band_groups import (
         BandGroupManifest,
         BandGroupRef,
         band_group_manifest_path,
@@ -485,7 +485,7 @@ def unreadable_manifest(
     ``manifest`` is one :func:`write_band_group` wrote; ``malform`` changes its decoded record in
     place. Returns ``manifest``.
     """
-    from tcip_store import decode_value, encode_record
+    from traitform_store import decode_value, encode_record
 
     document = decode_value(manifest.read_bytes())
     assert isinstance(document, dict), document
@@ -501,7 +501,7 @@ def labeled_grouped_capture(root: Path, capture: str) -> GroupedDataset:
     photograph ``plain_002.jpg`` 16 px at (5, 5, 5); each holds one ``bud`` box in its label
     document, and ``root``'s registry declares ``bud``.
     """
-    from tcip_annotation.state import Annotation, BBox
+    from traitform_annotation.state import Annotation, BBox
 
     images_dir = image_dir(root, capture)
     images_dir.mkdir(parents=True)
@@ -619,7 +619,7 @@ def labeled_frame(
     The frame is :data:`BRIGHT` over the extent of each of ``annotations`` that has one and is no
     crowd region, and labeled with ``annotations`` (:func:`label_image`). Returns ``path``.
     """
-    from tcip_annotation.state import Point, bbox_of
+    from traitform_annotation.state import Point, bbox_of
 
     path.parent.mkdir(parents=True, exist_ok=True)
     boxes = [
@@ -674,7 +674,7 @@ def big_single_source(
     import torch
     from torchvision.utils import save_image
 
-    from tcip_annotation.state import Annotation, BBox, Polygon
+    from traitform_annotation.state import Annotation, BBox, Polygon
 
     images_dir = image_dir(root, UNDATED_BUCKET)
     images_dir.mkdir(parents=True, exist_ok=True)
@@ -709,7 +709,7 @@ def seed_bud_images(
 
     Each holds one ``bud`` box at ``box``.
     """
-    from tcip_annotation.state import Annotation, BBox
+    from traitform_annotation.state import Annotation, BBox
 
     return seed_labeled_images(
         images_dir,
@@ -750,7 +750,7 @@ def small_detection_config(
 
 def registry_of(subject: str, *attributes: Attribute) -> SubjectRegistry:
     """Return the subject registry declaring ``subject`` alone, with ``attributes`` on it."""
-    from tcip_mcp.subject_registry import Subject, SubjectRegistry
+    from traitform_mcp.subject_registry import Subject, SubjectRegistry
 
     return SubjectRegistry(
         subjects=(
@@ -763,9 +763,9 @@ def registry_over(dataset_root: str | Path, registry: SubjectRegistry) -> None:
     """Replace ``dataset_root``'s subject registry by ``registry``.
 
     The replacement goes through the platform's own save
-    (:func:`~tcip_mcp.subject_registry.replace_registry`).
+    (:func:`~traitform_mcp.subject_registry.replace_registry`).
     """
-    from tcip_mcp.subject_registry import replace_registry
+    from traitform_mcp.subject_registry import replace_registry
 
     replace_registry(
         dataset_root,
@@ -784,7 +784,7 @@ def scope_over(
 
     ``dataset_root``'s registry is first replaced by ``registry`` (:func:`registry_over`).
     """
-    from tcip_mcp.pipelines.data.label_queries import registry_scope
+    from traitform_mcp.pipelines.data.label_queries import registry_scope
 
     registry_over(dataset_root, registry)
     return registry_scope(image_root(dataset_root), subject)
@@ -797,7 +797,7 @@ def attribute_scoped_dataset(root: Path) -> Path:
     ``damaged``. Four frames' one instance is assessed for it and ``unassessed``'s is not; each
     is a 64 px :func:`labeled_frame`.
     """
-    from tcip_annotation.state import Annotation, Attribute, BBox
+    from traitform_annotation.state import Annotation, Attribute, BBox
 
     registry_over(
         root,
@@ -845,7 +845,7 @@ def mark_complete(
     of ``rect`` and ``proposals_hidden``, handing the document's stored annotations back.
     Returns the save's answer.
     """
-    from tcip_annotation.json_io import read_document_versioned
+    from traitform_annotation.json_io import read_document_versioned
 
     doc, _version = read_document_versioned(image_label_key(image_path))
     return label_image(
@@ -869,9 +869,9 @@ def staged_box(project: Path, image: Path, box: list[float]) -> str:
     :data:`~tests._mapping_fixtures.CROP` first when it carries no identity
     (:func:`dataset_registered`).
     """
-    from tcip_mcp.dataset_layout import parse_image_path
-    from tcip_mcp.pipelines.image_utils import image_path_dimensions
-    from tcip_mcp.tools.proposal_tools import StagedShapes, stage_proposals
+    from traitform_mcp.dataset_layout import parse_image_path
+    from traitform_mcp.pipelines.image_utils import image_path_dimensions
+    from traitform_mcp.tools.proposal_tools import StagedShapes, stage_proposals
 
     dataset_registered(project, parse_image_path(image)[0], crop=CROP)
     width, height = image_path_dimensions(image)
@@ -903,7 +903,7 @@ def install_stub_proposer(
 
     The engine is installed by patching ``proposal.resolve_proposer``.
     """
-    from tcip_mcp.pipelines import proposal
+    from traitform_mcp.pipelines import proposal
     from tests.proposal_stub import StubProposer
 
     monkeypatch.setattr(
@@ -924,7 +924,7 @@ def admit_over(
     ``registry_scope(images_dir, subject)``, and ``require_admitted`` refuses an empty
     admission.
     """
-    from tcip_mcp.pipelines.data.label_queries import (
+    from traitform_mcp.pipelines.data.label_queries import (
         admit,
         registry_scope,
         require_admitted,
@@ -946,7 +946,7 @@ def checkpoint_admission(
     ground_truth: str | Path | None = None,
 ) -> Admission:
     """Return ``admit`` of ``images_dir``, ``ground_truth`` at the checkpoint's recorded scope."""
-    from tcip_mcp.pipelines.data.label_queries import admit
+    from traitform_mcp.pipelines.data.label_queries import admit
 
     return admit(
         images_dir, ground_truth, scope=checkpoint.spec.data.recorded_scope
@@ -988,12 +988,12 @@ def run_over(
     ``split_construction.recorded_datasets`` builds at ``transforms``, and the data section is
     returned as its ``record()``.
     """
-    from tcip_mcp.pipelines.data.split_construction import (
+    from traitform_mcp.pipelines.data.split_construction import (
         _with_lattice,
         recorded_datasets,
         run_sizes,
     )
-    from tcip_mcp.pipelines.schemas import DataSpec
+    from traitform_mcp.pipelines.schemas import DataSpec
 
     admitted = admit_over(
         images_dir, ground_truth, subject=subject, members=members
@@ -1033,7 +1033,7 @@ def served_regions(dataset: Dataset) -> list:
     Each region is the item's target's objects over its image's pixels
     (``datasets.object_region``).
     """
-    from tcip_mcp.pipelines.data.datasets import object_region
+    from traitform_mcp.pipelines.data.datasets import object_region
 
     return [
         object_region(target, image.shape[-2] * image.shape[-1])
@@ -1048,8 +1048,8 @@ def staged_layout(project: str | Path, data: dict | DataSpec) -> SourceLayout:
     ``_chain_fixtures.BUILT_DETECTOR`` normalized by its weights' statistics
     (``_chain_fixtures.weights_statistics``).
     """
-    from tcip_mcp.pipelines.model_build import staged_sources
-    from tcip_mcp.pipelines.schemas import train_config
+    from traitform_mcp.pipelines.model_build import staged_sources
+    from traitform_mcp.pipelines.schemas import train_config
     from tests._chain_fixtures import (
         BUILT_DETECTOR,
         training_config,
@@ -1081,8 +1081,8 @@ def train_val(
     ``data_cfg`` is validated as a run's data block of ``project``, a dataset builder it declares
     imported from :func:`staged_layout`. Returns ``(train_ds, val_ds, partition, resolved)``.
     """
-    from tcip_mcp.pipelines.data.split_construction import auto_train_val
-    from tcip_mcp.pipelines.schemas import DataSpec
+    from traitform_mcp.pipelines.data.split_construction import auto_train_val
+    from traitform_mcp.pipelines.schemas import DataSpec
 
     data = DataSpec.model_validate(
         data_cfg, context={"project": Path(project)}
@@ -1110,7 +1110,7 @@ def beat(run_dir: Path, seconds_ago: float) -> float:
     import os
     import time
 
-    from tcip_mcp.experiments import HEARTBEAT_FILE, touch_heartbeat
+    from traitform_mcp.experiments import HEARTBEAT_FILE, touch_heartbeat
 
     touch_heartbeat(run_dir)
     instant = time.time() - seconds_ago
@@ -1129,7 +1129,7 @@ def fake_popen(
     """
     import subprocess
 
-    import tcip_mcp.tools.training_tools  # noqa: F401  # imported before Popen is replaced
+    import traitform_mcp.tools.training_tools  # noqa: F401  # imported before Popen is replaced
 
     class _RecordedChild:
         pid = 424242
@@ -1147,7 +1147,7 @@ def no_tensorboard(monkeypatch: pytest.MonkeyPatch) -> None:
 
     Its answer is the ``TensorboardFailure`` naming the directory it was handed.
     """
-    from tcip_mcp.pipelines.training import tensorboard_manager as tb
+    from traitform_mcp.pipelines.training import tensorboard_manager as tb
 
     monkeypatch.setattr(
         tb,
@@ -1167,7 +1167,7 @@ def kept(
     ``proposed`` is a ``propose_annotations`` answer, whose ``staging_id`` names the run; a
     refusal fails the test with its text.
     """
-    from tcip_mcp.tools.proposal_tools import (
+    from traitform_mcp.tools.proposal_tools import (
         Assignment,
         ProposedCandidates,
         StagedAssignments,
@@ -1194,7 +1194,7 @@ def mapping_of(
     sequence at ``distance_m``; ``None`` is an unmapped image, its ``distance_m`` the nearest
     plant's or ``None`` when no distance was measured.
     """
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import Assignment
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import Assignment
 
     return {
         date: [
@@ -1221,7 +1221,7 @@ def reads_of(
     A date with a bucket reads the attributed stems the bucket documents
     (``plant_mapping.stems_delivery_reads``); a date with none reads nothing.
     """
-    from tcip_mcp.pipelines.postprocessing.plant_mapping import (
+    from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         stems_delivery_reads,
     )
 

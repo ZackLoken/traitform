@@ -5,12 +5,12 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from tcip_annotation import Annotation, BBox
-from tcip_annotation.json_io import label_document, read_label_document
-from tcip_annotation.matching import iou_matrix, pair_proposals
+from traitform_annotation import Annotation, BBox
+from traitform_annotation.json_io import label_document, read_label_document
+from traitform_annotation.matching import iou_matrix, pair_proposals
 
 if TYPE_CHECKING:
-    from tcip_mcp.workspace import BoundProject
+    from traitform_mcp.workspace import BoundProject
     from tests._producer_fixtures import WrittenDataset
 
 
@@ -38,7 +38,7 @@ def test_label_document_reads_the_name_based_record() -> None:
 
 
 def test_save_and_read_roundtrip(tmp_path: Path) -> None:
-    from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir, label_key
+    from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir, label_key
     from tests._producer_fixtures import label_image
 
     anns = [
@@ -88,7 +88,7 @@ def test_pair_proposals() -> None:
 
 
 def test_score_predictions_single_image(data_dir: WrittenDataset) -> None:
-    from tcip_mcp.tools.annotation_tools import score_predictions
+    from traitform_mcp.tools.annotation_tools import score_predictions
 
     result = score_predictions(
         data_dir.root,
@@ -113,8 +113,8 @@ def test_the_annotation_doors_answer_a_photograph_that_will_not_decode_with_the_
     """
     import pytest
 
-    from tcip_mcp.dataset_layout import image_dir
-    from tcip_mcp.pipelines.image_utils import image_path_dimensions
+    from traitform_mcp.dataset_layout import image_dir
+    from traitform_mcp.pipelines.image_utils import image_path_dimensions
     from tests._producer_fixtures import stub_images
     from tests._server_calls import decoded_answer, results_through_handshake
 

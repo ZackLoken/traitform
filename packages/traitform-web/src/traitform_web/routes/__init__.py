@@ -1,4 +1,4 @@
-"""Route modules for the tcip-web FastAPI backend.
+"""Route modules for the traitform-web FastAPI backend.
 
 Each submodule registers its own :class:`APIRouter`; :func:`register_all`
 mounts them on the app.
@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from fastapi import FastAPI
 
-from tcip_web.routes import (
+from traitform_web.routes import (
     annotate,
     canvas,
     dataset,

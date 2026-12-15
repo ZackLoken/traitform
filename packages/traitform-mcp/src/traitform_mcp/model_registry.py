@@ -26,23 +26,23 @@ from pydantic import (
     JsonValue,
 )
 
-import tcip_store
-from tcip_mcp.audit import now
-from tcip_mcp.pipelines.model_build import (
+import traitform_store
+from traitform_mcp.audit import now
+from traitform_mcp.pipelines.model_build import (
     CONFIG_KEY,
     GEOMETRY_KEY,
     METRICS_KEY,
     SNAPSHOT_KEY,
 )
-from tcip_mcp.pipelines.schemas import StatedDirection, TrainGeometry
-from tcip_mcp.registry_paths import (
+from traitform_mcp.pipelines.schemas import StatedDirection, TrainGeometry
+from traitform_mcp.registry_paths import (
     checkpoint_registry_path_for,
     is_external_form,
     located,
     resolved_registry_path,
     runtime_paths,
 )
-from tcip_store import (
+from traitform_store import (
     FINITE_JSON_OBJECT,
     FiniteJsonObject,
     Key,
@@ -55,9 +55,9 @@ from tcip_store import (
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from tcip_mcp.experiments import RunObservation, RunRecord
-    from tcip_mcp.pipelines.model_build import SourceLayout
-    from tcip_mcp.pipelines.schemas import TrainConfigSchema
+    from traitform_mcp.experiments import RunObservation, RunRecord
+    from traitform_mcp.pipelines.model_build import SourceLayout
+    from traitform_mcp.pipelines.schemas import TrainConfigSchema
 
 logger = logging.getLogger(__name__)
 
@@ -78,7 +78,7 @@ class RegistryEntry(BaseModel):
     """One checkpoint a project can load, under the name and tags it was registered with.
 
     ``name`` is the run's id for a run's own entry and the registered name for a foreign one.
-    ``checkpoint_path`` is as stored (:func:`~tcip_mcp.registry_paths.checkpoint_registry_path_for`)
+    ``checkpoint_path`` is as stored (:func:`~traitform_mcp.registry_paths.checkpoint_registry_path_for`)
     and ``sha256`` the digest of its bytes. ``metrics`` are the ones its registration asserted: a
     caller's for a foreign checkpoint, none for a run's own entry, whose metrics its checkpoint
     carries (:func:`entry_facts`).
@@ -112,10 +112,10 @@ def read_registry_index(project_path: str | Path) -> list[RegistryEntry]:
     """Return every foreign checkpoint the project has registered, in registration order.
 
     A project that has registered nothing reads as an empty list; an index that does not decode
-    raises ``DecodeError``, and one that does not validate ``tcip_store.ReadRefusedError``.
+    raises ``DecodeError``, and one that does not validate ``traitform_store.ReadRefusedError``.
     """
     return _index_entries(
-        tcip_store.read(
+        traitform_store.read(
             registry_index_key(project_path), default={"entries": []}
         )
     )
@@ -126,7 +126,7 @@ def _checkpoint_entry_file(project_path: Path, raw: str) -> Path | None:
 
     ``raw`` is the path as stored. Returns ``None`` for an entry naming another tree or a relative
     one with nothing at it; a stored path the resolver refuses (empty, or a relative form carrying
-    ``..``) raises its refusal (:func:`~tcip_mcp.registry_paths.resolved_registry_path`).
+    ``..``) raises its refusal (:func:`~traitform_mcp.registry_paths.resolved_registry_path`).
     """
     resolved = resolved_registry_path(project_path, raw).resolve()
     return (
@@ -139,13 +139,13 @@ def _checkpoint_entry_file(project_path: Path, raw: str) -> Path | None:
 def checkpoint_files(root: Path) -> frozenset[Path]:
     """Return every checkpoint file under the established project root ``root``.
 
-    These are each file in ``.tcip/models``, each file a registry entry names under the project,
+    These are each file in ``.traitform/models``, each file a registry entry names under the project,
     and each ``.pt`` file a run directory (``experiments.run_dirs``, a sweep's trials included)
     holds beside its run record. A stored entry path the resolver refuses raises its refusal.
     """
-    from tcip_mcp.experiments import run_dirs
+    from traitform_mcp.experiments import run_dirs
 
-    found = {p for p in (root / ".tcip" / "models").glob("*") if p.is_file()}
+    found = {p for p in (root / ".traitform" / "models").glob("*") if p.is_file()}
     found |= {
         path
         for path in (
@@ -162,7 +162,7 @@ def registry_checkpoint_disclosures(root: Path) -> dict[str, list]:
     """Return what the registry index of project root ``root`` says of checkpoints outside it.
 
     ``root`` is the established project root. ``checkpoint_paths_unresolved`` is every stored
-    path that is not a designed-external claim (:func:`~tcip_mcp.registry_paths.is_external_form`)
+    path that is not a designed-external claim (:func:`~traitform_mcp.registry_paths.is_external_form`)
     and names no file under the project, as stored; ``external_checkpoints`` is every
     designed-external path with whether it exists. A stored path the resolver refuses raises its
     refusal.
@@ -234,7 +234,7 @@ def entries_over(
 
 def registered_entries(project_path: str | Path) -> list[RegistryEntry]:
     """Return every checkpoint the project can load (:func:`entries_over` every run of it)."""
-    from tcip_mcp.experiments import run_observations
+    from traitform_mcp.experiments import run_observations
 
     return entries_over(project_path, run_observations(project_path))
 
@@ -255,7 +255,7 @@ class CheckpointFacts(BaseModel):
 def checkpoint_metrics(payload: Mapping[str, Any]) -> dict[str, JsonValue]:
     """Return the metrics a checkpoint ``payload`` carries, an empty mapping when it carries none.
 
-    The metrics under ``model_build.METRICS_KEY`` are a ``tcip_store.FiniteJsonObject``; anything
+    The metrics under ``model_build.METRICS_KEY`` are a ``traitform_store.FiniteJsonObject``; anything
     else refuses (``pydantic.ValidationError``) naming the position.
     """
     if METRICS_KEY not in payload:
@@ -403,9 +403,9 @@ class VerifiedCheckpoint:
         refuses (``ValueError``) naming it and how to carry the run whole, before anything is
         imported.
         """
-        from tcip_mcp.experiments import CONFIG_PATHS
-        from tcip_mcp.pipelines.model_build import source_seams
-        from tcip_mcp.pipelines.schemas import train_config
+        from traitform_mcp.experiments import CONFIG_PATHS
+        from traitform_mcp.pipelines.model_build import source_seams
+        from traitform_mcp.pipelines.schemas import train_config
 
         spec = train_config(
             runtime_paths(self.stamp.config, CONFIG_PATHS, self.project)
@@ -438,7 +438,7 @@ class VerifiedCheckpoint:
         :attr:`project` that took it states it (``model_build.owning_run_layout``, which refuses
         a config declaring no file, or a snapshot and files no run of :attr:`project` took).
         """
-        from tcip_mcp.pipelines.model_build import owning_run_layout
+        from traitform_mcp.pipelines.model_build import owning_run_layout
 
         return owning_run_layout(self.spec, self.stamp.snapshot, self.project)
 
@@ -474,7 +474,7 @@ def _load_verified_payload(data: bytes, *, source: str) -> dict:
     """
     import torch  # local checkpoint an identity check already named; unpickling it is the point
 
-    from tcip_mcp.pipelines.model_build import STATE_DICT_KEY
+    from traitform_mcp.pipelines.model_build import STATE_DICT_KEY
 
     try:
         payload = torch.load(
@@ -546,7 +546,7 @@ def registered_bytes(
     path, the digest and the root searched when no entry names that digest, and each refusal
     :func:`registered_entries` raises.
     An operating-system error inspecting or reading the file, other than its having no file,
-    raises ``tcip_store.ReadRefusedError`` (``Unreadable``) naming the checkpoint and its path.
+    raises ``traitform_store.ReadRefusedError`` (``Unreadable``) naming the checkpoint and its path.
     """
     ckpt = Path(checkpoint_path)
     root = str(project)
@@ -610,7 +610,7 @@ def load_registered_checkpoint(
 
 
 def _write_registry_entry(
-    txn: tcip_store.Txn, key: Key, entry: RegistryEntry
+    txn: traitform_store.Txn, key: Key, entry: RegistryEntry
 ) -> tuple[RegistryEntry | None, RegistryEntry]:
     """Write ``entry`` as the one foreign entry of its sha256 inside ``txn``.
 
@@ -643,7 +643,7 @@ def _audit_entry_write(
     The line names the entry of the same sha256 it superseded, if any. A failed append raises
     ``AuditEntryNotWrittenError``.
     """
-    from tcip_mcp.audit import record_event_or_raise
+    from traitform_mcp.audit import record_event_or_raise
 
     replaced: dict[str, JsonValue] = (
         {}
@@ -677,7 +677,7 @@ def listed_entry(project_path: str, entry: RegistryEntry) -> Listed:
     """Return ``entry`` as listed, its ``checkpoint_path`` resolved to an absolute path.
 
     A stored path the resolver refuses (empty, or a relative form carrying ``..``) raises its
-    refusal (:func:`~tcip_mcp.registry_paths.resolved_registry_path`).
+    refusal (:func:`~traitform_mcp.registry_paths.resolved_registry_path`).
     """
     resolved = entry.model_copy(
         update={
@@ -717,22 +717,22 @@ class ModelRegistry:
         resolves those bytes to: this entry, or the completed run whose final status names the
         same bytes. A second registration of the same bytes replaces the first. Its ``metrics``
         are asserted by the caller, never verified. The stored ``checkpoint_path`` is spelled
-        through :func:`~tcip_mcp.registry_paths.checkpoint_registry_path_for` against the
+        through :func:`~traitform_mcp.registry_paths.checkpoint_registry_path_for` against the
         project root.
 
         Args:
             name: Model name (e.g. '<crop>_<trait>_detector_v1').
             checkpoint_path: Path to the .pt checkpoint file
-                (:func:`~tcip_mcp.registry_paths.located` against the project); its config is the
+                (:func:`~traitform_mcp.registry_paths.located` against the project); its config is the
                 one its payload carries (:attr:`VerifiedCheckpoint.spec`).
-            metrics: Evaluation metrics, a ``tcip_store.FiniteJsonObject``; omitted (``None``),
+            metrics: Evaluation metrics, a ``traitform_store.FiniteJsonObject``; omitted (``None``),
                 the entry carries none.
             tags: Optional tags for filtering.
 
         Raises:
             FileNotFoundError: ``checkpoint_path`` does not exist.
             pydantic.ValidationError: ``metrics`` is given and is not a
-                ``tcip_store.FiniteJsonObject``, named before anything is stored.
+                ``traitform_store.FiniteJsonObject``, named before anything is stored.
             ValueError: the checkpoint's payload is one the verified reader refuses.
             AuditEntryNotWrittenError: the write committed but its own audit line could not be
                 appended.
@@ -756,7 +756,7 @@ class ModelRegistry:
             origin="foreign",
         )
         key = registry_index_key(self._project_path)
-        with tcip_store.transaction(key) as txn:
+        with traitform_store.transaction(key) as txn:
             superseded, stored = _write_registry_entry(txn, key, entry)
         if stored is entry:
             _audit_entry_write(self._project_path, superseded, entry, actor)

@@ -1,6 +1,6 @@
 """A store this process held that then fails as a lost drive leaves it is refused in one sentence.
 
-Every test goes through the store's own calls on a backend bound through ``tcip_store.bind``. A
+Every test goes through the store's own calls on a backend bound through ``traitform_store.bind``. A
 lost volume has no producer here, so a held root's files are removed or overwritten after the
 backend's ``close``, with no release; the refusal is then the one ``StoreLostError`` sentence,
 never an empty answer and never a database built anew.
@@ -15,14 +15,14 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import tcip_store as ts
-from tcip_store.file_backend import (
+import traitform_store as ts
+from traitform_store.file_backend import (
     _DATABASE_SIDECARS,
     DATABASE_FILENAME,
     DATABASE_LOG,
     database_file,
 )
-from tcip_store.sqlite_backend import SqliteBackend
+from traitform_store.sqlite_backend import SqliteBackend
 from tests._record_damage_fixtures import (
     assert_lost,
     overwrite_database,
@@ -90,7 +90,7 @@ def test_every_operation_on_a_held_root_whose_files_are_gone_is_refused_and_buil
     """A held root whose database and both sidecars were removed refuses each operation.
 
     The refusal names the database and tells the person to reconnect and restart; nothing is
-    built, not even the ``.tcip`` directory the removal took.
+    built, not even the ``.traitform`` directory the removal took.
     """
     root = tmp_path / "held"
     database = _lost(backend, root)

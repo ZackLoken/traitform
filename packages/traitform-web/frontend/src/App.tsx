@@ -72,7 +72,7 @@ function App() {
   }, [model]);
 
   return (
-    <div ref={rootRef} className="h-full flex flex-col bg-tcip-bg text-tcip-fg">
+    <div ref={rootRef} className="h-full flex flex-col bg-traitform-bg text-traitform-fg">
       <TopBar notifications={<NotificationsButton ref={button} open={open} onToggle={toggle} />} />
       <Dock model={model} work={<Work />} />
       <NotificationsLiveRegion />

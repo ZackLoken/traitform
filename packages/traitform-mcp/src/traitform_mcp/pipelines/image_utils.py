@@ -10,13 +10,13 @@ import numpy as np
 from PIL import Image
 from pydantic import BaseModel
 
-from tcip_mcp.pipelines import raster_source
-from tcip_mcp.pipelines.data.band_groups import (
+from traitform_mcp.pipelines import raster_source
+from traitform_mcp.pipelines.data.band_groups import (
     MANIFEST_EXT,
     BandGroupRef,
     read_band_group_manifest,
 )
-from tcip_mcp.pipelines.raster_source import Rect
+from traitform_mcp.pipelines.raster_source import Rect
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -183,11 +183,11 @@ def scan_captures[T](
 ) -> dict[str, T]:
     """Return ``scan`` of each capture directory under the dataset root ``root``, by capture.
 
-    The captures are :func:`~tcip_mcp.dataset_layout.list_dates`', in its order, or those of them
+    The captures are :func:`~traitform_mcp.dataset_layout.list_dates`', in its order, or those of them
     ``captures`` holds when it is given; a capture it does not hold is never scanned. ``scan``'s
     refusals propagate.
     """
-    from tcip_mcp import dataset_layout
+    from traitform_mcp import dataset_layout
 
     return {
         capture: scan(dataset_layout.image_dir(root, capture))
@@ -348,7 +348,7 @@ def resolve_image_path(image_path: str | Path) -> Path | BandGroupRef:
 def image_path_dimensions(image_path: str | Path) -> tuple[int, int]:
     """Return the display frame of the logical image ``image_path`` names.
 
-    The frame is :attr:`~tcip_mcp.pipelines.raster_source.SourceHeader.display_frame`, the image
+    The frame is :attr:`~traitform_mcp.pipelines.raster_source.SourceHeader.display_frame`, the image
     resolved by :func:`resolve_image_path`, a grouped capture folded into its one frame. Its
     refusals propagate.
     """
@@ -465,7 +465,7 @@ def to_pil_if_faithful(
 ) -> Image.Image | np.ndarray:
     """Return an ``[H, W, C]`` ndarray as a PIL image when a faithful mode exists.
 
-    The mode is the one :func:`~tcip_mcp.pipelines.raster_source.faithful_pil_mode` gives its
+    The mode is the one :func:`~traitform_mcp.pipelines.raster_source.faithful_pil_mode` gives its
     dtype, channel count and ``band_interpretations`` (a single channel squeezed); anything else
     is returned unchanged.
     """
@@ -503,7 +503,7 @@ def load_image(
 
     Returns a photograph as the ``PIL.Image`` of its count's mode, and an array container's
     pixels (``.npy`` / ``.npz`` / GeoTIFF / a :class:`BandGroupRef`) as a ``PIL.Image`` where
-    :func:`~tcip_mcp.pipelines.raster_source.faithful_pil_mode` gives them a mode, else as an
+    :func:`~traitform_mcp.pipelines.raster_source.faithful_pil_mode` gives them a mode, else as an
     ``[H, W, C]`` ndarray. Reads through
     ``raster_source``.
     """

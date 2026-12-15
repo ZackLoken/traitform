@@ -26,7 +26,7 @@ def _listed(*names: str) -> list[Tool]:
 
 
 def test_landed_prose_carries_no_fabricated_tool_name() -> None:
-    from tcip_web.cli import tool_listing
+    from traitform_web.cli import tool_listing
 
     fabricated = verify_skill_tools.fabricated_tool_names(tool_listing())
     assert not fabricated, (
@@ -37,7 +37,7 @@ def test_landed_prose_carries_no_fabricated_tool_name() -> None:
 
 
 def test_landed_prose_leaves_no_registered_tool_orphaned() -> None:
-    from tcip_web.cli import tool_listing
+    from traitform_web.cli import tool_listing
 
     orphans = verify_skill_tools.orphan_tool_names(tool_listing())
     assert not orphans, (
@@ -151,18 +151,18 @@ def test_fabricated_tool_names_catches_an_invented_console_command(
 ) -> None:
     """An invented console command in a Tools table is reported as a fabrication.
 
-    A `` `tcip <command>` `` cell naming no console command is reported as a fabrication.
+    A `` `traitform <command>` `` cell naming no console command is reported as a fabrication.
     """
     fixture = tmp_path / "SKILL.md"
     fixture.write_text(
         "## Tools\n\n"
         "| Tool | Purpose |\n"
         "|------|---------|\n"
-        "| `tcip frobnicate` | an invented command |\n",
+        "| `traitform frobnicate` | an invented command |\n",
         encoding="utf-8",
     )
     assert verify_skill_tools.fabricated_tool_names(_listed(), [fixture]) == {
-        str(fixture): ["tcip frobnicate"]
+        str(fixture): ["traitform frobnicate"]
     }
 
 
@@ -174,8 +174,8 @@ def test_fabricated_tool_names_admits_a_real_console_command(
         "## Tools\n\n"
         "| Tool | Purpose |\n"
         "|------|---------|\n"
-        "| `tcip dump-store` | a real operator command |\n"
-        "| `tcip scan-dataset` | a registered tool's command |\n",
+        "| `traitform dump-store` | a real operator command |\n"
+        "| `traitform scan-dataset` | a registered tool's command |\n",
         encoding="utf-8",
     )
     assert (
@@ -221,7 +221,7 @@ def test_one_checker_invocation_lists_the_tools_once(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The checker's two checks and its command validation read one server's listing."""
-    import tcip_mcp.server as server
+    import traitform_mcp.server as server
 
     built: list[server.Session] = []
     build = server.build_server

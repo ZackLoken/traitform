@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pytest
 
-from tcip_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import register_dataset_at
 from tests._training_values import (
@@ -30,25 +30,25 @@ if TYPE_CHECKING:
 
     from sahi.postprocess.combine import PostprocessPredictions
 
-    from tcip_mcp.model_registry import VerifiedCheckpoint
-    from tcip_mcp.pipelines.data.band_groups import BandGroupRef
-    from tcip_mcp.pipelines.execution import (
+    from traitform_mcp.model_registry import VerifiedCheckpoint
+    from traitform_mcp.pipelines.data.band_groups import BandGroupRef
+    from traitform_mcp.pipelines.execution import (
         Execution,
         MaskCut,
         Pass,
         Preparation,
         Reference,
     )
-    from tcip_mcp.pipelines.inference.generic_predictor import (
+    from traitform_mcp.pipelines.inference.generic_predictor import (
         GenericPredictor,
         SliceBatch,
         WindowedRasterReader,
     )
-    from tcip_mcp.pipelines.inference.passes import DetectionPass, HeadPass
+    from traitform_mcp.pipelines.inference.passes import DetectionPass, HeadPass
 
 torch = pytest.importorskip("torch")
 
-from tcip_mcp.pipelines.execution import EXECUTION_RECORD, Stated  # noqa: E402
+from traitform_mcp.pipelines.execution import EXECUTION_RECORD, Stated  # noqa: E402
 
 pytest.importorskip("sahi")
 
@@ -86,9 +86,9 @@ def _checkpoint(
     """
     import tifffile
 
-    from tcip_annotation.state import Annotation, BBox, Polygon
-    from tcip_mcp import subject_registry as cr
-    from tcip_mcp.model_registry import load_registered_checkpoint
+    from traitform_annotation.state import Annotation, BBox, Polygon
+    from traitform_mcp import subject_registry as cr
+    from traitform_mcp.model_registry import load_registered_checkpoint
     from tests._chain_fixtures import BLOB_BUILDER
     from tests._producer_fixtures import (
         label_image,
@@ -171,7 +171,7 @@ def _pass(
     checkpoint, collects masks cut at the sample threshold, with ``stated`` over those, made
     runnable from ``reference`` when one is given.
     """
-    from tcip_mcp.pipelines.execution import prepare
+    from traitform_mcp.pipelines.execution import prepare
 
     values = dict(
         tile=True,
@@ -209,7 +209,7 @@ def _whole(p: Pass, source: str) -> DetectionPass | HeadPass:
     The values are the pass's own conf, mask collection and mask cut and the checkpoint's
     density.
     """
-    from tcip_mcp.pipelines.execution import execution_record
+    from traitform_mcp.pipelines.execution import execution_record
 
     masks = p.execution.masks if p.checkpoint.task == "instance_seg" else None
     return p.predictor.predict(
@@ -253,7 +253,7 @@ def test_slice_lattice_states_sahis_own_boxes(
 ) -> None:
     from sahi.slicing import get_slice_bboxes
 
-    from tcip_mcp.pipelines.slicing import slice_lattice
+    from traitform_mcp.pipelines.slicing import slice_lattice
 
     ours = slice_lattice(height, width, tile, overlap)
     theirs = get_slice_bboxes(
@@ -276,8 +276,8 @@ def test_objects_across_a_seam_predict_once_through_both_source_kinds(
     The whole-decode path and the windowed path merge to the same boxes, the wide blob no slice
     holds whole predicted once over its full extent.
     """
-    from tcip_mcp.pipelines.raster_source import open_raster
-    from tcip_mcp.pipelines.slicing import slice_lattice
+    from traitform_mcp.pipelines.raster_source import open_raster
+    from traitform_mcp.pipelines.slicing import slice_lattice
 
     _path, checkpoint = _checkpoint(tmp_path)
     p = _pass(checkpoint)
@@ -312,7 +312,7 @@ def test_a_five_band_slice_reaches_the_model_with_every_band(
     All eight model calls see five channels, at least one call's per-band peaks equal the five
     band values over 255, and the whole-source pass predicts one box per blob.
     """
-    from tcip_mcp.pipelines.raster_source import open_raster
+    from traitform_mcp.pipelines.raster_source import open_raster
 
     band_values = [255, 200, 150, 100, 60]
     _path, checkpoint = _checkpoint(tmp_path, in_chans=5)
@@ -389,7 +389,7 @@ def test_a_predicted_mask_carries_the_rings_the_shared_extractor_draws(
     tmp_path: Path,
 ) -> None:
     """A predicted mask carries the rings ``mask_to_polygon_rings`` draws from the same mask."""
-    from tcip_annotation.mask_contours import mask_to_polygon_rings
+    from traitform_annotation.mask_contours import mask_to_polygon_rings
 
     _path, checkpoint = _checkpoint(tmp_path, with_masks=True)
     # A disk, whose contour the shared extractor simplifies where a rectangle's has nothing to drop.
@@ -420,7 +420,7 @@ def test_masks_are_cut_at_the_stated_threshold_the_record_names(
     record names the stated cut with ``mask_binarize`` and ``vertex_spacing`` sourced
     ``explicit``.
     """
-    from tcip_mcp.pipelines.execution import MaskCut
+    from traitform_mcp.pipelines.execution import MaskCut
 
     _path, checkpoint = _checkpoint(tmp_path, with_masks=True)
     path = _png(tmp_path, _frame())
@@ -453,7 +453,7 @@ def test_an_instance_segmentation_pass_collecting_no_masks_evaluates_by_box(
     its boxes by box, the choice its execution record carries, and one collecting them scores
     by mask.
     """
-    from tcip_mcp.tools.training_tools import evaluate_model
+    from traitform_mcp.tools.training_tools import evaluate_model
     from tests._training_values import IOU_THRESHOLD, collection_pass
     from tests._verified_checkpoint_fixtures import fixture_data_dir
 
@@ -498,8 +498,8 @@ def test_a_windowed_pass_resumed_mid_raster_matches_an_uninterrupted_one(
     A pass interrupted with two slices recorded, resumed, runs the model on the remaining two
     slices and answers the uninterrupted pass's result, every mask carrying a segmentation.
     """
-    from tcip_mcp.pipelines.inference.generic_predictor import SliceBatch
-    from tcip_mcp.pipelines.raster_source import open_raster
+    from traitform_mcp.pipelines.inference.generic_predictor import SliceBatch
+    from traitform_mcp.pipelines.raster_source import open_raster
 
     _path, checkpoint = _checkpoint(tmp_path, with_masks=with_masks)
     p = _pass(checkpoint)
@@ -540,8 +540,8 @@ def test_training_and_inference_slice_one_frame_on_one_lattice(
     The tiled training dataset's slices and a sliced inference pass's recorded slices over the
     same frame agree, each read whole off its own route's record.
     """
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp.pipelines.raster_source import open_raster
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.pipelines.raster_source import open_raster
     from tests._producer_fixtures import dataset_over, label_image
 
     images = image_dir(tmp_path, UNDATED_BUCKET)
@@ -594,7 +594,7 @@ def test_a_tiled_pass_stating_no_merge_refuses_naming_postprocess(
     No merge is chosen for a tiled pass: one stating none refuses naming ``postprocess``, and
     the record of one stating it keeps the merge with no source label beside it.
     """
-    from tcip_mcp.pipelines.execution import ExecutionRefusedError
+    from traitform_mcp.pipelines.execution import ExecutionRefusedError
 
     _path, checkpoint = _checkpoint(tmp_path)
 
@@ -646,9 +646,9 @@ def test_an_iou_merge_derives_its_threshold_and_an_ios_merge_states_one(
     """
     from sahi.prediction import ObjectPrediction
 
-    from tcip_mcp.pipelines.derivations import CROSS_TILE_NMS_DERIVATION
-    from tcip_mcp.pipelines.execution import ExecutionRefusedError, Reference
-    from tcip_mcp.pipelines.slicing import cross_tile_merge
+    from traitform_mcp.pipelines.derivations import CROSS_TILE_NMS_DERIVATION
+    from traitform_mcp.pipelines.execution import ExecutionRefusedError, Reference
+    from traitform_mcp.pipelines.slicing import cross_tile_merge
     from tests._verified_checkpoint_fixtures import objects_over
 
     _path, checkpoint = _checkpoint(tmp_path)
@@ -692,9 +692,9 @@ def test_a_preparation_runs_nothing_and_its_pass_merges_at_the_threshold_it_reso
     that threshold for each; a threshold with no statement and no reference, or one a reference
     of two apart boxes cannot derive, refuses naming ``cross_tile_nms``.
     """
-    import tcip_mcp.pipelines.slicing as slicing
-    from tcip_mcp.pipelines.derivations import CROSS_TILE_NMS_DERIVATION
-    from tcip_mcp.pipelines.execution import (
+    import traitform_mcp.pipelines.slicing as slicing
+    from traitform_mcp.pipelines.derivations import CROSS_TILE_NMS_DERIVATION
+    from traitform_mcp.pipelines.execution import (
         ExecutionRefusedError,
         Pass,
         Preparation,
@@ -770,8 +770,8 @@ def test_a_preparation_runs_nothing_and_its_pass_merges_at_the_threshold_it_reso
 def test_the_dry_run_reports_the_record_the_bucket_keeps(
     tmp_path: Path,
 ) -> None:
-    from tcip_mcp.buckets import read_bucket
-    from tcip_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.tools.inference_tools import run_inference
 
     ckpt, _checkpoint_record = _checkpoint(tmp_path)
     images = image_dir(tmp_path, UNDATED_BUCKET)
@@ -824,8 +824,8 @@ def _blob_capture(project: Path) -> Path:
     """
     import datetime
 
-    from tcip_annotation.state import Annotation, BBox
-    from tcip_mcp.tools.ingest_tools import (
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.tools.ingest_tools import (
         IngestManifest,
         ingest_images,
         state_capture_date,
@@ -875,11 +875,11 @@ def test_an_assessed_tiled_pass_and_its_bucket_run_one_merge(
     every slice of the bucket published under it at that one value, and the bucket records the
     assessment's execution.
     """
-    from tcip_mcp.buckets import read_bucket
-    from tcip_mcp.pipelines.inference.generic_predictor import GenericPredictor
-    from tcip_mcp.tools.calibration_tools import assess_checkpoint
-    from tcip_mcp.tools.data_tools import draw_splits
-    from tcip_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.pipelines.inference.generic_predictor import GenericPredictor
+    from traitform_mcp.tools.calibration_tools import assess_checkpoint
+    from traitform_mcp.tools.data_tools import draw_splits
+    from traitform_mcp.tools.inference_tools import run_inference
     from tests import _trait_fixtures as fx
 
     fx.seed_confirmed_count(tmp_path, measured_subject="bud")
@@ -983,9 +983,9 @@ def test_the_bucket_records_the_slice_geometry_the_checkpoint_derived(
     import sahi
     from sahi.predict import POSTPROCESS_NAME_TO_CLASS
 
-    from tcip_mcp.buckets import read_bucket
-    from tcip_mcp.pipelines.slicing import cross_tile_merge
-    from tcip_mcp.tools.inference_tools import run_inference
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.pipelines.slicing import cross_tile_merge
+    from traitform_mcp.tools.inference_tools import run_inference
 
     ckpt, _checkpoint_record = (
         _checkpoint(  # sliver_frac stated: three boxes derive no spread
