@@ -363,8 +363,8 @@ def set_antigravity_permissions(settings: Path) -> str:
     In the Antigravity settings ``settings`` it adds an ``mcp(traitform/<tool>)`` entry for every
     registered tool missing from ``permissions.allow``, and a ``write_file(<path>)`` entry for
     every path missing from ``permissions.deny``, each list's additions sorted after what it
-    held. The paths, forward-slashed, are under the workspace: the first part of every
-    :data:`PROVIDERS` row's instruction file and skills directory, the folder of the workspace's
+    held. The paths, forward-slashed, are under the workspace: every :func:`launch_entries`
+    entry, the folder of the workspace's
     database and of each project's (:func:`~traitform_mcp.workspace.project_dirs`), and
     :data:`~traitform_mcp.workspace.REMOVED_DIRNAME`. Everything else in the file is kept, and the
     file is written only when an entry was added. Returns one line saying how many entries of
@@ -374,11 +374,7 @@ def set_antigravity_permissions(settings: Path) -> str:
 
     workspace = store.workspace
     denied = [
-        *(
-            workspace / path.parts[0]
-            for row in PROVIDERS
-            for path in row.files
-        ),
+        *(workspace / entry for entry in launch_entries()),
         *(
             database_file(str(root)).parent
             for root in (workspace, *project_dirs(workspace))
@@ -591,6 +587,21 @@ PROVIDERS: tuple[Provider, ...] = (
         prepare=prepare_harness_files,
     ),
 )
+
+
+def launch_entries() -> dict[Path, bool]:
+    """Return each top-level workspace entry a launch writes into, and whether it is a directory.
+
+    The entries are the first part of every :data:`PROVIDERS` row's instruction file and skills
+    directory, relative to the workspace, in row order and each once; an entry is a directory
+    when a row's file lies under it.
+    """
+    entries: dict[Path, bool] = {}
+    for row in PROVIDERS:
+        for path in row.files:
+            entry = Path(path.parts[0])
+            entries[entry] = entries.get(entry, False) or len(path.parts) > 1
+    return entries
 
 
 def _override_argv() -> list[str] | None:

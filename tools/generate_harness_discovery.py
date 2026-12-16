@@ -45,21 +45,20 @@ _EDIT = "Edit("
 def protected_paths() -> list[str]:
     """Return the workspace paths whose edits Claude's row denies, relative to the workspace.
 
-    They are the state directory `traitform_store`'s `database_file` names under a project, then,
-    for each provider row's `files`, its instruction file unless it sits in a directory another
-    path names, and the directory its skills sit in, each directory with everything under it.
+    They are the state directory `traitform_store`'s `database_file` names under a project, then
+    each entry of `terminal.launch_entries()`, each directory with everything under it.
     """
     from traitform_store import database_file
-    from traitform_web.terminal import PROVIDERS
+    from traitform_web.terminal import launch_entries
 
     state = database_file(str(REPO_ROOT)).parent.relative_to(REPO_ROOT)
-    directories = {row.files.skills.parent for row in PROVIDERS}
-    paths = [f"{state.as_posix()}/**"]
-    for row in PROVIDERS:
-        if not directories.intersection(row.files.instructions.parents):
-            paths.append(row.files.instructions.as_posix())
-        paths.append(f"{row.files.skills.parent.as_posix()}/**")
-    return list(dict.fromkeys(paths))
+    return [
+        f"{state.as_posix()}/**",
+        *(
+            f"{entry.as_posix()}/**" if directory else entry.as_posix()
+            for entry, directory in launch_entries().items()
+        ),
+    ]
 
 
 def render_claude_settings(

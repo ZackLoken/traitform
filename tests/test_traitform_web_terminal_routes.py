@@ -392,6 +392,8 @@ def test_each_rows_rendered_argv_spawns_in_a_real_pty_and_streams(
     With the backend's ``PYTHONPATH`` and ``PWD`` naming the repository, no argument names it, the
     child inherits no ``PYTHONPATH`` and its ``PWD`` is the workspace.
     """
+    from traitform_mcp.workspace import REMOVED_DIRNAME
+    from traitform_store import database_file
     from traitform_web.cli.session_hook import session_start_url
     from traitform_web.state import store
 
@@ -507,7 +509,15 @@ def test_each_rows_rendered_argv_spawns_in_a_real_pty_and_streams(
         agy_permissions = json.loads(settings.read_text(encoding="utf-8"))[
             "permissions"
         ]
-        agy_permissions.setdefault("deny", [])
+        expected_deny = sorted(
+            _write_file(path)
+            for path in (
+                store.workspace / ".agents",
+                database_file(str(store.workspace)).parent,
+                database_file(str(opened.root)).parent,
+                store.workspace / REMOVED_DIRNAME,
+            )
+        )
         expected_prepared = [
             pty_host.subprocess.list2cmdline(
                 [
@@ -521,21 +531,17 @@ def test_each_rows_rendered_argv_spawns_in_a_real_pty_and_streams(
                 ]
             ),
             _agy_permissions_line(
-                settings, len(_tool_names()), len(agy_permissions["deny"])
+                settings, len(_tool_names()), len(expected_deny)
             ),
             f"registered the session hook in {hooks}",
             skills,
             "wrote the operating contract and the orientation rule "
             f"{instructions}",
         ]
-        assert agy_permissions["allow"] == [
-            f"mcp(traitform/{name})" for name in _tool_names()
-        ]
-        assert agy_permissions["deny"]
-        assert all(
-            entry.startswith("write_file(")
-            for entry in agy_permissions["deny"]
-        )
+        assert agy_permissions == {
+            "allow": [f"mcp(traitform/{name})" for name in _tool_names()],
+            "deny": expected_deny,
+        }
     assert created["launched"]["prepared"] == expected_prepared
     assert created["launched"]["confinement"] == row.confinement
     (started,) = audit_rows(opened_project, "agent_terminal_started")

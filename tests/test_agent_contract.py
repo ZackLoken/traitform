@@ -130,6 +130,7 @@ def test_each_rows_deny_rules_protect_what_a_launch_writes_and_every_projects_st
     patterns = [m[2] for rule in deny if (m := _PATH_TOOLS.match(rule))]
 
     def denied(file: Path) -> bool:
+        """Return whether a deny rule of Claude's handed settings covers ``file``."""
         return any(
             _denies(pattern, file, settings, store.workspace)
             for pattern in patterns
@@ -150,6 +151,7 @@ def test_each_rows_deny_rules_protect_what_a_launch_writes_and_every_projects_st
     ]
 
     def agy_denied(file: Path) -> bool:
+        """Return whether a ``write_file`` rule of Antigravity's settings covers ``file``."""
         return any(_agy_denies(rule, file) for rule in agy_rules)
 
     agy_protected = [
