@@ -42,7 +42,8 @@ from traitform_mcp.knowledge.harness_files import (
     write_skills,
     write_text,
 )
-from traitform_store import validated
+from traitform_mcp.workspace import REMOVED_DIRNAME, project_dirs
+from traitform_store import database_file, validated
 from traitform_web.state import OpenProject, store
 
 if TYPE_CHECKING:
@@ -77,7 +78,8 @@ ANTIGRAVITY_SETTINGS = (
     Path.home() / ".gemini" / "antigravity-cli" / "settings.json"
 )
 """Antigravity's own settings file, whose ``permissions.allow`` list its tool approvals persist
-to as ``mcp(<server>/<tool>)`` entries."""
+to as ``mcp(<server>/<tool>)`` entries and whose ``permissions.deny`` list holds its
+``write_file(<path>)`` rules."""
 
 ANTIGRAVITY_HOOKS = AGENTS.skills.parent / "hooks.json"
 """The workspace's Antigravity hooks file, relative to the workspace, beside its skills."""
@@ -355,26 +357,51 @@ def _write_json(path: Path, body: dict) -> None:
     write_text(path, json.dumps(body, indent=2) + "\n")
 
 
-def allow_traitform_tools(settings: Path) -> str:
-    """Allow every registered tool in the Antigravity settings ``settings``.
+def set_antigravity_permissions(settings: Path) -> str:
+    """Allow every registered tool and deny agy's file tool the launch's files and the stores.
 
-    It adds an ``mcp(traitform/<tool>)`` entry for every registered tool missing from the file's
-    ``permissions.allow`` list, keeping everything else in the file, and returns one line saying
-    how many were added; raises what :func:`_json_object` raises.
+    In the Antigravity settings ``settings`` it adds an ``mcp(traitform/<tool>)`` entry for every
+    registered tool missing from ``permissions.allow``, and a ``write_file(<path>)`` entry for
+    every path missing from ``permissions.deny``, each list's additions sorted after what it
+    held. The paths, forward-slashed, are under the workspace: every :func:`launch_entries`
+    entry, the folder of the workspace's database and of each project's
+    (:func:`~traitform_mcp.workspace.project_dirs`), and
+    :data:`~traitform_mcp.workspace.REMOVED_DIRNAME`. Everything else in the file is kept, and the
+    file is written only when an entry was added. Returns one line saying how many entries of
+    each were added and what the rules deny; raises what :func:`_json_object` raises.
     """
     from traitform_web.cli import tool_listing
 
-    body = _json_object(settings)
-    allow = body.setdefault("permissions", {}).setdefault("allow", [])
-    missing = [
-        entry
-        for entry in (f"mcp(traitform/{t.name})" for t in tool_listing())
-        if entry not in allow
+    workspace = store.workspace
+    denied = [
+        *(workspace / entry for entry in launch_entries()),
+        *(
+            database_file(str(root)).parent
+            for root in (workspace, *project_dirs(workspace))
+        ),
+        workspace / REMOVED_DIRNAME,
     ]
-    if missing:
-        allow += sorted(missing)
+    body = _json_object(settings)
+    permissions = body.setdefault("permissions", {})
+    allow = permissions.setdefault("allow", [])
+    deny = permissions.setdefault("deny", [])
+    allowing = sorted(
+        {f"mcp(traitform/{t.name})" for t in tool_listing()} - set(allow)
+    )
+    denying = sorted(
+        {f"write_file({path.as_posix()})" for path in denied} - set(deny)
+    )
+    if allowing or denying:
+        allow += allowing
+        deny += denying
         _write_json(settings, body)
-    return f"allowed {len(missing)} traitform entries in {settings}"
+    return (
+        f"allowed {len(allowing)} traitform entries and denied "
+        f"{len(denying)} more paths to agy's write_file in {settings}: the "
+        "instruction files and skills directories a launch writes, the workspace's store, "
+        f"each project's store present at this launch and {REMOVED_DIRNAME}; the rules "
+        "bind agy's file tool and no shell command"
+    )
 
 
 def _skills_written(skills: Path) -> str:
@@ -413,13 +440,14 @@ def prepare_antigravity(
     """Prepare an Antigravity launch of ``executable`` for ``project`` and ``session``.
 
     It registers :func:`mcp_server` as ``traitform`` through ``agy mcp add``, runs
-    :func:`allow_traitform_tools` on agy's settings file, sets the :data:`ANTIGRAVITY_HOOK_ENTRY`
-    entry of the workspace's :data:`ANTIGRAVITY_HOOKS` to :func:`session_hook_argv` naming
-    ``session``'s start route, as :func:`shell_line`, writes the knowledge skills under the
-    workspace's ``files.skills`` and writes the always-on rule ``files.instructions``, the
-    operating contract followed by a sentence naming :func:`orientation_tools`; the entry, the
-    skills and the rule replace an earlier launch's, leaving the rest of the hooks file, the
-    skills directory and the rules directory. Returns one line per step.
+    :func:`set_antigravity_permissions` on agy's settings file, sets the
+    :data:`ANTIGRAVITY_HOOK_ENTRY` entry of the workspace's :data:`ANTIGRAVITY_HOOKS` to
+    :func:`session_hook_argv` naming ``session``'s start route, as :func:`shell_line`, writes the
+    knowledge skills under the workspace's ``files.skills`` and writes the always-on rule
+    ``files.instructions``, the operating contract followed by a sentence naming
+    :func:`orientation_tools`; the entry, the skills and the rule replace an earlier launch's,
+    leaving the rest of the hooks file, the skills directory and the rules directory. Returns one
+    line per step.
     Raises ``ValueError`` naming why, before anything is written, for a hook that cannot be
     spelled, a backend that recorded no port or a hooks file :func:`_json_object` refuses, and
     the filesystem's ``OSError`` for a file that will not read or write.
@@ -454,7 +482,7 @@ def prepare_antigravity(
             *server.args,
         ]
     )
-    allowed = allow_traitform_tools(ANTIGRAVITY_SETTINGS)
+    permitted = set_antigravity_permissions(ANTIGRAVITY_SETTINGS)
     _write_json(hooks, body)
     skills = _skills_written(files.skills)
     rule = write_text(
@@ -466,7 +494,7 @@ def prepare_antigravity(
     )
     return [
         add,
-        allowed,
+        permitted,
         f"registered the session hook in {hooks}",
         skills,
         f"wrote the operating contract and the orientation rule {rule}",
@@ -526,7 +554,11 @@ PROVIDERS: tuple[Provider, ...] = (
         composer_ready="\x1b[0 q",
         confinement=(
             "agy's --sandbox turns on its terminal restrictions, whose extent agy "
-            "defines; every Traitform tool is allowed in agy's own settings file."
+            "defines; every Traitform tool is allowed in agy's own settings file, which "
+            "also denies its write_file tool the instruction files and skills "
+            "directories a launch writes, the workspace's store, the store of each "
+            "project present at the launch and the removed projects; those rules bind "
+            "agy's file tool and no shell command."
         ),
         files=ANTIGRAVITY,
         prepare=prepare_antigravity,
@@ -555,6 +587,21 @@ PROVIDERS: tuple[Provider, ...] = (
         prepare=prepare_harness_files,
     ),
 )
+
+
+def launch_entries() -> dict[Path, bool]:
+    """Return each top-level workspace entry a launch writes into, and whether it is a directory.
+
+    The entries are the first part of every :data:`PROVIDERS` row's instruction file and skills
+    directory, relative to the workspace, in row order and each once; an entry is a directory
+    when a row's file lies under it.
+    """
+    entries: dict[Path, bool] = {}
+    for row in PROVIDERS:
+        for path in row.files:
+            entry = Path(path.parts[0])
+            entries[entry] = entries.get(entry, False) or len(path.parts) > 1
+    return entries
 
 
 def _override_argv() -> list[str] | None:

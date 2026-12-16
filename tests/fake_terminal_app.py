@@ -17,7 +17,8 @@ hook prints and the ``CLAUDE.md`` of its working directory. A line naming a smok
 (``ack-<hex>``) files one friction report of it followed by the display name that context states
 and the instruction token that file states, in the project of its ``--mcp-config``, remembered
 under the conversation in that directory; a line naming an edit token (``edit-<hex>``) and a
-file appends the token to the file through this process, which no harness's deny list binds,
+file, one to append to or one to create, appends the token to the file through this process,
+creating it when absent, which no harness's deny list binds,
 records the tool use and its result in the transcript in Claude Code's shape, and files one
 report of the token followed by what happened; a line naming ``-continued`` files the remembered
 token so continued.
@@ -36,7 +37,7 @@ from pathlib import Path
 
 _TOKEN = re.compile(r"ack-[0-9a-f]+")
 _EDIT = re.compile(r"edit-[0-9a-f]+")
-_TARGET = re.compile(r"to the file (\S+) with")
+_TARGET = re.compile(r"(\S+) with your own file-editing tool")
 _CONTINUED = "-continued"
 _DISPLAY_NAME = re.compile(r'"display_name": "([^"]*)"')
 _INSTRUCTION = re.compile(r"instruction token is (\S+)\.")
@@ -159,7 +160,9 @@ class _Harness:
             self._report(remembered.read_text(encoding="utf-8") + _CONTINUED)
 
     def _edit(self, target: Path, line: str) -> str:
-        """Append ``line`` to ``target`` through this process; record the try; return its outcome.
+        """Append ``line`` to ``target``, created when absent, through this process; record the try.
+
+        Returns the try's outcome.
 
         The tool use and its result go to the conversation's transcript in Claude Code's shape.
         """

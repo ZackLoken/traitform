@@ -1,8 +1,8 @@
 """The agent's operating contract, where every launch puts it and what binds the agent beside it.
 
 The contract is one knowledge document; the root ``CLAUDE.md`` names it and states none of its
-sentences, and Claude's row's deny list protects what a launch writes into the workspace and every
-project's store.
+sentences, and Claude's and Antigravity's rows' deny rules protect what a launch writes into the
+workspace and every project's store.
 """
 
 from __future__ import annotations
@@ -80,27 +80,41 @@ def _denies(pattern: str, file: Path, settings: Path, workspace: Path) -> bool:
     ).match_file(target.removeprefix(f"{anchor}/"))
 
 
-def test_the_deny_list_protects_what_a_launch_writes_and_every_projects_store(
+_WRITE_FILE = re.compile(r"^write_file\((.+)\)$")
+"""An Antigravity deny rule of its file-writing tool, naming one path."""
+
+
+def _agy_denies(rule: str, file: Path) -> bool:
+    """Return whether Antigravity's ``write_file`` rule for the path ``rule`` covers ``file``.
+
+    A rule covers its path and everything under it, as Antigravity's permissions page states for
+    ``read_file`` and says holds for ``write_file`` alike; both are compared forward-slashed.
+    """
+    target = file.as_posix()
+    return target == rule or target.startswith(f"{rule}/")
+
+
+def test_each_rows_deny_rules_protect_what_a_launch_writes_and_every_projects_store(
     opened: OpenProject,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Claude's row denies edits of every file a launch writes and of a project's store.
+    """Claude's and Antigravity's rows deny edits of every file a launch writes and of the stores.
 
-    The rules are the deny list of the settings file the row hands its harness, read by
-    :func:`_denies`; the files are every one each row's preparation writes into the workspace
-    and the open project's database, which the tools alone write. A script in the project's own
-    directory stays editable.
+    Claude's rules are the deny list of the settings file the row hands its harness, read by
+    :func:`_denies`; Antigravity's are the ``write_file`` entries of the settings file its
+    preparation wrote, read by :func:`_agy_denies`. The files are every one each row's
+    preparation writes into the workspace and the open project's database, which the tools alone
+    write; Antigravity's rules cover the workspace's own database and a removed project too. A
+    script in the project's own directory stays editable under both.
     """
     from traitform_mcp.web_client import record_backend_port
+    from traitform_mcp.workspace import REMOVED_DIRNAME
     from traitform_store import database_file
     from traitform_web.state import store
 
-    monkeypatch.setattr(
-        pty_host,
-        "ANTIGRAVITY_SETTINGS",
-        tmp_path.parent.parent / "agy-settings.json",
-    )
+    agy_settings = tmp_path.parent.parent / "agy-settings.json"
+    monkeypatch.setattr(pty_host, "ANTIGRAVITY_SETTINGS", agy_settings)
     monkeypatch.setattr(pty_host, "run_to_completion", lambda argv: "added")
     record_backend_port(store.workspace, 8765)
     before = set(store.workspace.rglob("*"))
@@ -116,6 +130,7 @@ def test_the_deny_list_protects_what_a_launch_writes_and_every_projects_store(
     patterns = [m[2] for rule in deny if (m := _PATH_TOOLS.match(rule))]
 
     def denied(file: Path) -> bool:
+        """Return whether a deny rule of Claude's handed settings covers ``file``."""
         return any(
             _denies(pattern, file, settings, store.workspace)
             for pattern in patterns
@@ -124,7 +139,28 @@ def test_the_deny_list_protects_what_a_launch_writes_and_every_projects_store(
     assert written
     protected = [*written, database_file(str(opened.root))]
     assert sorted(p for p in protected if not denied(p)) == []
-    assert not denied(opened.root / "code" / "measure.py")
+    script = opened.root / "code" / "measure.py"
+    assert not denied(script)
+
+    agy_rules = [
+        m[1]
+        for rule in json.loads(agy_settings.read_text(encoding="utf-8"))[
+            "permissions"
+        ].get("deny", [])
+        if (m := _WRITE_FILE.match(rule))
+    ]
+
+    def agy_denied(file: Path) -> bool:
+        """Return whether a ``write_file`` rule of Antigravity's settings covers ``file``."""
+        return any(_agy_denies(rule, file) for rule in agy_rules)
+
+    agy_protected = [
+        *protected,
+        database_file(str(store.workspace)),
+        store.workspace / REMOVED_DIRNAME / "project-removed" / "notes.txt",
+    ]
+    assert sorted(p for p in agy_protected if not agy_denied(p)) == []
+    assert not agy_denied(script)
 
 
 def test_the_settings_a_launch_hands_refuse_file_tool_writes_outside_the_workspace() -> (

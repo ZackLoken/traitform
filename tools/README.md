@@ -75,4 +75,4 @@ a project are documented in `README.md`'s Running section instead.
   frontend's public assets.
 - `smoke_terminal_e2e.py` - live smoke exercising the in-app agent terminal against one provider
   row's real harness end to end (spawn, websocket attach, prompt, response), named by its id. Costs
-  one model turn.
+  one model turn for each request it submits, which its module docstring lists.

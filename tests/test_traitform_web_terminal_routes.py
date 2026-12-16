@@ -386,11 +386,14 @@ def test_each_rows_rendered_argv_spawns_in_a_real_pty_and_streams(
     Claude's in exec form in its handed settings, whose permission lists are the shipped ones and
     name no console command, Codex's as a shell line in its overrides, and Antigravity's as a
     shell line naming the session's start route in the workspace's hooks file, beside allowing
-    only the Traitform tools. Each row's preparation writes the operating contract, the knowledge
-    document's text, and every document's skill into the workspace where its harness reads them.
+    only the Traitform tools and denying agy's ``write_file`` paths alone. Each row's preparation
+    writes the operating contract, the knowledge document's text, and every document's skill into
+    the workspace where its harness reads them.
     With the backend's ``PYTHONPATH`` and ``PWD`` naming the repository, no argument names it, the
     child inherits no ``PYTHONPATH`` and its ``PWD`` is the workspace.
     """
+    from traitform_mcp.workspace import REMOVED_DIRNAME
+    from traitform_store import database_file
     from traitform_web.cli.session_hook import session_start_url
     from traitform_web.state import store
 
@@ -503,6 +506,18 @@ def test_each_rows_rendered_argv_spawns_in_a_real_pty_and_streams(
             }
         }
         server = pty_host.mcp_server(opened)
+        agy_permissions = json.loads(settings.read_text(encoding="utf-8"))[
+            "permissions"
+        ]
+        expected_deny = sorted(
+            _write_file(path)
+            for path in (
+                store.workspace / ".agents",
+                database_file(str(store.workspace)).parent,
+                database_file(str(opened.root)).parent,
+                store.workspace / REMOVED_DIRNAME,
+            )
+        )
         expected_prepared = [
             pty_host.subprocess.list2cmdline(
                 [
@@ -515,16 +530,18 @@ def test_each_rows_rendered_argv_spawns_in_a_real_pty_and_streams(
                     *server.args,
                 ]
             ),
-            f"allowed {len(_tool_names())} traitform entries in {settings}",
+            _agy_permissions_line(
+                settings, len(_tool_names()), len(expected_deny)
+            ),
             f"registered the session hook in {hooks}",
             skills,
             "wrote the operating contract and the orientation rule "
             f"{instructions}",
         ]
-        allowed = json.loads(settings.read_text(encoding="utf-8"))[
-            "permissions"
-        ]["allow"]
-        assert allowed == [f"mcp(traitform/{name})" for name in _tool_names()]
+        assert agy_permissions == {
+            "allow": [f"mcp(traitform/{name})" for name in _tool_names()],
+            "deny": expected_deny,
+        }
     assert created["launched"]["prepared"] == expected_prepared
     assert created["launched"]["confinement"] == row.confinement
     (started,) = audit_rows(opened_project, "agent_terminal_started")
@@ -661,42 +678,97 @@ def test_a_spawn_that_fails_refuses_the_launch_with_the_failures_own_sentence(
     assert audit_rows(opened_project, "agent_terminal_started") == []
 
 
-def test_allowing_the_traitform_tools_keeps_the_rest_of_the_settings_and_is_idempotent(
-    tmp_path: Path,
+def _agy_permissions_line(settings: Path, allowed: int, denied: int) -> str:
+    """Return the step line Antigravity's permissions answer for ``settings`` and the counts."""
+    return (
+        f"allowed {allowed} traitform entries and denied {denied} more paths to agy's "
+        f"write_file in {settings}: the instruction files and skills directories a launch "
+        "writes, the workspace's store, each project's store present at this launch and "
+        ".removed; the rules bind agy's file tool and no shell command"
+    )
+
+
+def _write_file(path: Path) -> str:
+    """Return Antigravity's deny entry of its file-writing tool for ``path``."""
+    return f"write_file({path.as_posix()})"
+
+
+def test_agys_permissions_keep_the_persons_entries_add_nothing_twice_and_reach_a_new_project(
+    opened: OpenProject, tmp_path: Path
 ) -> None:
+    """Antigravity's permissions add only what is missing and keep the rest of the settings.
+
+    The first setting allows every registered tool and denies agy's ``write_file`` the files and
+    directories each row's launch writes into the workspace, the workspace's store, the open
+    project's store and the removed projects, after the person's own entries. A second adds
+    nothing and leaves the file untouched; one after a project is created denies that project's
+    store alone. A file that does not hold a JSON object is refused by name.
+    """
+    from traitform_mcp.workspace import REMOVED_DIRNAME
+    from traitform_store import database_file
+    from traitform_web.state import store
+
     settings = tmp_path / "settings.json"
     kept = [
         "command(git log)",
         'command(regex:^python -m traitform_web\\.cli dump-store "/p"$)',
         "unsandboxed(git log)",
     ]
+    own_deny = "write_file(C:/the/persons/notes)"
     settings.write_text(
         json.dumps(
             {
                 "model": "kept",
-                "permissions": {"allow": kept, "deny": ["x"]},
+                "permissions": {"allow": kept, "deny": [own_deny]},
             }
         ),
         encoding="utf-8",
     )
+    workspace = store.workspace
+    denied = sorted(
+        _write_file(path)
+        for path in (
+            workspace / "CLAUDE.md",
+            workspace / ".claude",
+            workspace / "AGENTS.md",
+            workspace / ".agents",
+            database_file(str(workspace)).parent,
+            database_file(str(opened.root)).parent,
+            workspace / REMOVED_DIRNAME,
+        )
+    )
 
-    first = pty_host.allow_traitform_tools(settings)
-    second = pty_host.allow_traitform_tools(settings)
+    first = pty_host.set_antigravity_permissions(settings)
+    written = settings.read_bytes()
+    modified = settings.stat().st_mtime_ns
+    second = pty_host.set_antigravity_permissions(settings)
 
     names = _tool_names()
-    assert first == f"allowed {len(names)} traitform entries in {settings}"
-    assert second == f"allowed 0 traitform entries in {settings}"
-    body = json.loads(settings.read_text(encoding="utf-8"))
+    assert first == _agy_permissions_line(settings, len(names), len(denied))
+    assert second == _agy_permissions_line(settings, 0, 0)
+    assert settings.read_bytes() == written
+    assert settings.stat().st_mtime_ns == modified
+    body = json.loads(written)
     assert body["model"] == "kept"
-    assert body["permissions"]["deny"] == ["x"]
+    assert body["permissions"]["deny"] == [own_deny, *denied]
     assert body["permissions"]["allow"] == [
         *kept,
         *(f"mcp(traitform/{name})" for name in names),
     ]
 
+    later = named_project(workspace / "later", "A later project")
+    third = pty_host.set_antigravity_permissions(settings)
+
+    assert third == _agy_permissions_line(settings, 0, 1)
+    assert json.loads(settings.read_bytes())["permissions"]["deny"] == [
+        own_deny,
+        *denied,
+        _write_file(database_file(str(later.root)).parent),
+    ]
+
     settings.write_text("[]", encoding="utf-8")
     with pytest.raises(ValueError, match="as a JSON object: "):
-        pty_host.allow_traitform_tools(settings)
+        pty_host.set_antigravity_permissions(settings)
 
 
 def test_agys_hook_registration_keeps_the_hooks_files_other_entries(

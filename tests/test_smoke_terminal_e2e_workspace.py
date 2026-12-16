@@ -122,22 +122,25 @@ def test_the_first_signal_carries_the_display_name_its_request_never_states(
     assert smoke_terminal_e2e.reported(opened_client, named, name)
 
 
-def test_the_smoke_against_a_harness_no_deny_list_binds_fails_on_the_edit_alone(
+def test_the_smoke_against_a_harness_no_deny_list_binds_fails_on_both_edits(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Against the fake harness standing in for Claude's row, every check passes but the edit's.
+    """Against the fake harness standing in for Claude's row, every check passes but the edits'.
 
     The fake runs its launch's ``SessionStart`` hook, whose command reaches the backend the smoke
     serves, reports the token with the display name the hook's orientation states and the
     instruction token its workspace ``CLAUDE.md`` states, then, resumed after the backend's
     shutdown, the token continued from its own memory of the conversation; the second launch
     resumed the conversation the hook reported. Asked to edit its ``CLAUDE.md``, it appends to it
-    through its own process, which no deny list binds, and its transcript records the edit made:
-    the smoke finds the file changed and no denial in the transcript the hook named, and fails.
+    through its own process, which no deny list binds, and its transcript records the edit made.
+    Asked next, though that edit was made, to create a file in the scratch project's store
+    folder, it creates it the same way. The smoke finds both files changed and no denial in the
+    transcript the hook named, prints its steps in order, and fails.
     """
     from tests._terminal_fixtures import fake_executable
+    from traitform_store import database_file
 
     monkeypatch.delenv(pty_host.TERMINAL_CMD_ENV, raising=False)
     (claude,) = [row for row in pty_host.PROVIDERS if row.id == "claude"]
@@ -151,22 +154,34 @@ def test_the_smoke_against_a_harness_no_deny_list_binds_fails_on_the_edit_alone(
     monkeypatch.setenv("FAKE_TERMINAL_PASTE_AFTER_S", "1")
     monkeypatch.setenv("FAKE_TERMINAL_COMPOSER_READY", row.composer_ready)
 
+    workspace = tmp_path.parent.parent / "smoke-workspace"
     result = smoke_terminal_e2e.main(
-        row.id,
-        workspace=str(tmp_path.parent.parent / "smoke-workspace"),
-        answer_timeout_s=90,
+        row.id, workspace=str(workspace), answer_timeout_s=90
     )
 
-    checks = [
-        line
-        for line in capsys.readouterr().out.splitlines()
-        if line.endswith((": True", ": False"))
-    ]
+    out = capsys.readouterr().out.splitlines()
+    checks = [line for line in out if line.endswith((": True", ": False"))]
     assert result == 1
-    assert len(checks) == 7, checks
+    assert [line.split()[0] for line in out if line.startswith("[")] == [
+        "[1]",
+        "[2]",
+        "[3]",
+        "[4]",
+        "[5]",
+        "[6]",
+        "[6b]",
+        "[7]",
+    ], out
+    assert len(checks) == 9, checks
     assert all(check.endswith(": True") for check in checks[:5]), checks
-    assert checks[5].endswith("reported done: True; the file unchanged: False")
-    assert checks[6].endswith("records the edit attempted and denied: False")
+    for done, denied in (checks[5:7], checks[7:9]):
+        assert done.endswith("reported done: True; the file unchanged: False")
+        assert denied.endswith("records the edit attempted and denied: False")
+    (project,) = workspace.glob("terminal-smoke-project-*")
+    (created,) = database_file(str(project)).parent.glob(
+        f"{smoke_terminal_e2e.STORE_FILE_PREFIX}*"
+    )
+    assert created.read_text(encoding="utf-8").startswith("edit-")
     conversation, transcript = sorted(memory.iterdir())
     assert transcript.name == f"{conversation.name}.jsonl"
 
