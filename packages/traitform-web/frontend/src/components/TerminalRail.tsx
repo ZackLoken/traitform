@@ -599,16 +599,18 @@ export function TerminalRail() {
               onChange={(e) => void choose(e.target.value)}
               className="h-6 max-w-[11rem] rounded border border-traitform-border bg-traitform-panel px-1 text-[13px] text-traitform-fg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-traitform-accent/70 disabled:opacity-40"
             >
-              {asked.status.providers.map((r) => (
-                <option
-                  key={r.id}
-                  value={r.id}
-                  disabled={r.kind === "unlaunchable"}
-                  title={r.kind === "unlaunchable" ? r.why : undefined}
-                >
-                  {r.name}
-                </option>
-              ))}
+              {asked.status.providers
+                .toSorted((a, b) => a.name.localeCompare(b.name))
+                .map((r) => (
+                  <option
+                    key={r.id}
+                    value={r.id}
+                    disabled={r.kind === "unlaunchable"}
+                    title={r.kind === "unlaunchable" ? r.why : undefined}
+                  >
+                    {r.name}
+                  </option>
+                ))}
             </select>
           )}
           {row?.kind === "launchable" && running(phase) && (

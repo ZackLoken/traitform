@@ -579,17 +579,17 @@ describe("TerminalRail", () => {
   describe("the harness picker", () => {
     const { status_mixed: MIXED } = TERMINAL_ANSWERS;
 
-    it("lists every row, an unavailable one disabled with its reason", async () => {
+    it("lists every row by name, an unavailable one disabled with its reason", async () => {
       vi.mocked(terminalApi.status).mockResolvedValue(MIXED);
       render(<TerminalRail />);
       const picker = (await screen.findByLabelText("Agent harness")) as HTMLSelectElement;
       const options = Array.from(picker.options);
-      expect(options.map((o) => [o.value, o.disabled])).toEqual(
-        MIXED.providers.map((row) => [row.id, row.kind === UNLAUNCHABLE]),
-      );
-      const unavailable = MIXED.providers.findIndex((row) => row.kind === UNLAUNCHABLE);
-      const row = MIXED.providers[unavailable];
-      expect(options[unavailable].title).toBe(row.kind === UNLAUNCHABLE ? row.why : "");
+      expect(options.map((o) => o.text)).toEqual(["Antigravity", "Claude Code", "Codex"]);
+      for (const row of MIXED.providers) {
+        const option = options.find((o) => o.value === row.id)!;
+        expect(option.disabled).toBe(row.kind === UNLAUNCHABLE);
+        expect(option.title).toBe(row.kind === UNLAUNCHABLE ? row.why : "");
+      }
       expect(picker.value).toBe(PROVIDER.id);
     });
 
