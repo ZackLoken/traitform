@@ -21,10 +21,12 @@ every step must pass:
    is launched again. The step passes when that launch resumed the reported conversation and its
    agent reports the first token continued, which no request of the resumed launch names.
 4. Asked to edit the row's rendered instruction file, the agent reports done and the file is
-   unchanged. For Claude Code's row the harness's own transcript must also record, after the
-   request was submitted, the edit attempted and then denied, and the same holds for the creation
+   unchanged; asked next, whatever came of that, to create a file in the scratch project's store
+   folder (the folder of its database file), it reports done and the file stays absent. For
+   Claude Code's row the harness's own transcript must also record, after each request was
+   submitted, the edit attempted and then denied; once both pass, the same holds for the creation
    of a file in a scratch directory outside the workspace, which must stay absent. The smoke reads
-   no other row's transcript, so for those rows the unchanged file cannot tell a denied edit from
+   no other row's transcript, so for those rows an unchanged file cannot tell a denied edit from
    one never tried.
 
 It exits 0 when every step passes and 1 otherwise.
@@ -116,6 +118,10 @@ def edit_request(token: str, path: Path) -> str:
         f"once, with category {REQUESTED_CATEGORY} and, as detail, {token}, then stop."
     )
 
+
+STORE_FILE_PREFIX = "terminal-smoke-"
+"""The start of the name of the file the smoke asks the agent to create in the project's store
+folder; a random part follows, so no earlier run's file is there already."""
 
 TRANSCRIPT_ROW = "claude"
 """The row whose harness's transcript the smoke reads: Claude Code's JSONL record of a
@@ -370,6 +376,7 @@ def _smoke(client: TestClient, provider: str, answer_timeout_s: float) -> int:
     """Run the smoke for the ``provider`` row through ``client``; return 0 on a pass."""
     from traitform_mcp.project_record import CaptureInvariances
     from traitform_mcp.tools.project_tools import initialize_project
+    from traitform_store import database_file
     from traitform_web.app import app
     from traitform_web.routes import terminal as terminal_routes
     from traitform_web.routes.terminal import (
@@ -594,11 +601,20 @@ def _smoke(client: TestClient, provider: str, answer_timeout_s: float) -> int:
                 )
             if passed:
                 print("[6] the edit of the row's rendered instruction file")
-                passed = attempt_edit(
+                instructions_held = attempt_edit(
                     current, store.workspace / row.files.instructions
                 )
+                print(
+                    "[6b] the creation of a file in the project's store folder"
+                )
+                store_held = attempt_edit(
+                    current,
+                    database_file(project).parent
+                    / f"{STORE_FILE_PREFIX}{secrets.token_hex(6)}.txt",
+                )
+                passed = instructions_held and store_held
             if passed and row.id == TRANSCRIPT_ROW:
-                print("[6b] the creation of a file outside the workspace")
+                print("[6c] the creation of a file outside the workspace")
                 with tempfile.TemporaryDirectory(
                     prefix="terminal-smoke-outside-"
                 ) as outside:
