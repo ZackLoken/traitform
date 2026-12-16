@@ -364,8 +364,8 @@ def set_antigravity_permissions(settings: Path) -> str:
     registered tool missing from ``permissions.allow``, and a ``write_file(<path>)`` entry for
     every path missing from ``permissions.deny``, each list's additions sorted after what it
     held. The paths, forward-slashed, are under the workspace: every :func:`launch_entries`
-    entry, the folder of the workspace's
-    database and of each project's (:func:`~traitform_mcp.workspace.project_dirs`), and
+    entry, the folder of the workspace's database and of each project's
+    (:func:`~traitform_mcp.workspace.project_dirs`), and
     :data:`~traitform_mcp.workspace.REMOVED_DIRNAME`. Everything else in the file is kept, and the
     file is written only when an entry was added. Returns one line saying how many entries of
     each were added and what the rules deny; raises what :func:`_json_object` raises.
