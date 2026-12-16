@@ -41,8 +41,8 @@ What binds only the frontend's files is in `frontend/CLAUDE.md`.
   whose alternate screen is the row's `composer_ready`. A test holds it for a resumed launch
   (`test_an_end_nobody_chose_then_a_launch_of_its_row_resumes_it_and_delivers_requests_alone`), and
   the live smoke is what shows the pin holds.
-- Claude's row denies edits of every file a launch writes and of every project's store
-  (`tests/test_agent_contract.py`).
+- Claude's and Antigravity's rows deny edits of every file a launch writes and of every project's
+  store (`tests/test_agent_contract.py`).
 - The agent's process inherits no `PYTHONPATH` (`terminal.WITHHELD_ENV_PREFIXES`), so its MCP
   server and its session hook import the packages the backend's interpreter has installed,
   whatever source tree the backend itself imports.
@@ -56,9 +56,12 @@ it was read when the row was added, and the live smoke is what checks it.
   hook line's text, so the text stays the same across launches.
 - Codex documents neither that a `-c` override registers a hook nor that a hook inherits its
   environment (`TRAITFORM_TERMINAL_SESSION`, `TRAITFORM_WORKSPACE`). The row relies on both.
-- Antigravity takes its MCP server, its tool approvals and its hooks only through its own
-  configuration, which `prepare_antigravity` writes. Its hook line also names the session's start
-  route, since Antigravity documents neither a hook's environment nor its working directory.
+- Antigravity takes its MCP server, its tool approvals, its deny rules and its hooks only through
+  its own configuration, which `prepare_antigravity` writes. Its hook line also names the session's
+  start route, since Antigravity documents neither a hook's environment nor its working directory.
+- Antigravity's deny rules are `write_file` rules: they bind its file tool and no shell command,
+  and they list the projects present at the launch, so a project created during a session is
+  covered from the next launch.
 - Antigravity documents no hook after a compaction, so its always-on rule names the tools the
   orientation's parts come from, for the agent to call again.
 
