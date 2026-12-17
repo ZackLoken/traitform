@@ -35,12 +35,10 @@ from traitform_store.model import held_transaction
 from traitform_store.reading import Reading
 from traitform_store.records import (
     APPLICATION,
-    Assignment,
     Institution,
     Maker,
     Person,
     Tier,
-    Window,
 )
 from traitform_store.sqlite_backend import (
     OpenedFile,
@@ -58,7 +56,7 @@ from traitform_store.sqlite_backend import (
     verify_identity,
 )
 from traitform_store.tables import METADATA
-from traitform_store.writing import EVERYWHERE, Writing, at_first
+from traitform_store.writing import Writing, one_write, write_first
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -222,24 +220,14 @@ class InstitutionStore:
             _build_tables(conn)
             _keep_references(conn)
             with _over(conn) as over:
-                writing = Writing(
+                write_first(
                     over,
-                    maker=Maker.a_person(person.id),
+                    institution=institution,
+                    person=person,
+                    tier=tier,
                     act=act,
                     at=_now(),
-                    scope=EVERYWHERE,
                 )
-                for record in (
-                    person,
-                    Window(id=person.id),
-                    institution,
-                    tier,
-                    Assignment(
-                        person=person.id, tier=tier.id, everywhere=True
-                    ),
-                ):
-                    writing.insert([at_first(record)])
-                writing.finish()
 
         _install(folder, build)
         return cls(folder)
@@ -319,10 +307,12 @@ class InstitutionStore:
         waited too long (``SavingElsewhereError``), and at its end one that leaves no active person
         who may set tiers (``LastTierSetterError``).
         """
-        with held_transaction(), self._transaction(write=True) as conn:
-            writing = Writing(conn, maker=maker, act=act, at=_now())
-            yield writing
-            writing.finish()
+        with (
+            held_transaction(),
+            self._transaction(write=True) as conn,
+            one_write(conn, maker=maker, act=act, at=_now()) as write,
+        ):
+            yield write
 
     def copy_to(self, destination: Path) -> None:
         """Write a copy of the database, as it is at one moment, to the new file ``destination``.
@@ -395,9 +385,10 @@ def put_copy_back(
 
     def build(conn: sqlite3.Connection) -> None:
         copy_into(copy, conn, DEFAULT_LOCK_TIMEOUT_S)
-        with _over(conn) as over:
-            Writing(
-                over, maker=APPLICATION, act=event, at=_now(), scope=EVERYWHERE
-            ).event(event, carries=carries)
+        with (
+            _over(conn) as over,
+            one_write(over, maker=APPLICATION, act=event, at=_now()) as write,
+        ):
+            write.event(event, carries=carries)
 
     _install(folder, build)

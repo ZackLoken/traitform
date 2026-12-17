@@ -141,7 +141,8 @@ def _full(program: Program) -> dict[str, ts.Record]:
         )
     )
     tier = program.create(
-        ts.Tier(name="Tier", every_act=False, acts=("b", "a"))
+        ts.Tier(name="Tier", every_act=False, acts=("b", "a")),
+        ts.SET_TIERS_ACT,
     )
     picks = (
         ts.thing_of(plant),
@@ -169,7 +170,8 @@ def _full(program: Program) -> dict[str, ts.Record]:
                     tier=tier.id,
                     everywhere=False,
                     scope=picks,
-                )
+                ),
+                ts.SET_TIERS_ACT,
             ),
             program.create(
                 ts.SavedView(

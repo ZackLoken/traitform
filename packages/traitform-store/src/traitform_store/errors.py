@@ -66,7 +66,8 @@ class BackendUnavailableError(StoreError):
 class TransactionMisuseError(StoreError):
     """A transaction was misused.
 
-    It was nested, named no key, spanned two roots, or was bypassed by a write inside it.
+    It was nested, named no key, spanned two roots, was bypassed by a write inside it, or was asked
+    for a change that is not made that way.
     """
 
 

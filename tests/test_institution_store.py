@@ -490,7 +490,7 @@ def test_a_tier_goes_with_its_assignments(program: Program) -> None:
         (tier,) = read.find(ts.Tier, acts="add")
         (assignment,) = read.find(ts.Assignment, person=bo.person)
 
-    removal = program.remove(tier)
+    removal = program.remove(tier, ts.SET_TIERS_ACT)
 
     assert removal.with_it == (ts.thing_of(assignment),)
     with (
@@ -689,6 +689,83 @@ def test_the_application_adds_events_and_changes_no_record(
     assert _lines(program)[0].name == "backup made"
 
 
+def _tier(program: Program) -> ts.Tier:
+    return ts.Tier(name="Pickers", every_act=False, acts=("add",))
+
+
+def _assignment(program: Program) -> ts.Assignment:
+    tier = program.create(_tier(program), ts.SET_TIERS_ACT)
+    return ts.Assignment(
+        person=program.person.id, tier=tier.id, everywhere=False
+    )
+
+
+@pytest.mark.parametrize("new", [_tier, _assignment])
+@pytest.mark.parametrize("way", ["create", "save", "remove", "put_back"])
+def test_a_tier_and_an_assignment_are_changed_under_the_act_that_sets_tiers_alone(
+    program: Program,
+    new: Callable[[Program], ts.Tier | ts.Assignment],
+    way: str,
+) -> None:
+    """Under another act each way is refused, to a person who may do everything everywhere too."""
+    record = new(program)
+    if way != "create":
+        record = program.create(record, ts.SET_TIERS_ACT)
+    removal = (
+        program.remove(record, ts.SET_TIERS_ACT) if way == "put_back" else None
+    )
+    changed: dict[str, object] = (
+        {"name": "Others"}
+        if isinstance(record, ts.Tier)
+        else {"everywhere": True}
+    )
+
+    def change(write: ts.Writing) -> object:
+        if way == "create":
+            return write.create(record)
+        if way == "save":
+            return write.save(record.model_copy(update=changed))
+        if way == "remove":
+            return write.remove(write.removal_list(ts.thing_of(record)), None)
+        assert removal is not None
+        return write.put_back(removal.id)
+
+    before = _lines(program)
+    with pytest.raises(ts.TransactionMisuseError, match="'set_tiers' alone"):
+        _do(program, program.maker, change, "edit")
+    assert _lines(program) == before
+
+    _do(program, program.maker, change, ts.SET_TIERS_ACT)
+    assert len(_lines(program)) == len(before) + 1
+
+
+def test_every_write_a_door_is_offered_asks_the_maker_s_tiers(
+    program: Program,
+) -> None:
+    """A person with no tier is refused by each, and an event changes no record."""
+    farm = program.create(ts.Farm(name="Farm"))
+    removal = program.remove(program.create(ts.Farm(name="Gone")))
+    new = ts.Farm(name="New")
+    ways: dict[str, Callable[[ts.Writing], object]] = {
+        "create": lambda w: w.create(new),
+        "create_all": lambda w: w.create_all([new]),
+        "save": lambda w: w.save(farm.model_copy(update={"name": "F"})),
+        "remove": lambda w: w.remove(w.removal_list(ts.thing_of(farm)), None),
+        "put_back": lambda w: w.put_back(removal.id),
+    }
+    offered = {
+        name
+        for name in set(dir(ts.Writing)) - set(dir(ts.Reading))
+        if not name.startswith("_")
+    }
+    assert offered == {*ways, "event"}
+
+    bo = program.someone("Bo")
+    for way in ways.values():
+        with pytest.raises(ts.NotAllowedError):
+            _do(program, bo, way)
+
+
 def test_the_last_active_person_able_to_set_tiers_stays_able(
     program: Program,
 ) -> None:
@@ -706,15 +783,17 @@ def test_the_last_active_person_able_to_set_tiers_stays_able(
 
     changes = [
         lambda: program.save(person, active=False),
-        lambda: program.save(assignment, everywhere=False),
-        lambda: program.save(tier, every_act=False),
-        lambda: program.remove(assignment),
-        lambda: program.remove(tier),
+        lambda: program.save(assignment, ts.SET_TIERS_ACT, everywhere=False),
+        lambda: program.save(tier, ts.SET_TIERS_ACT, every_act=False),
+        lambda: program.remove(assignment, ts.SET_TIERS_ACT),
+        lambda: program.remove(tier, ts.SET_TIERS_ACT),
     ]
     for change in changes:
         with pytest.raises(ts.LastTierSetterError):
             change()
-    assert program.save(tier, every_act=False, acts=(ts.SET_TIERS_ACT,))
+    assert program.save(
+        tier, ts.SET_TIERS_ACT, every_act=False, acts=(ts.SET_TIERS_ACT,)
+    )
 
     program.someone("Di", ts.SET_TIERS_ACT)
     _do(

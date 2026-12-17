@@ -6,8 +6,16 @@ one that was read and whether it is in use, and goes in with its line of History
 
 from __future__ import annotations
 
+import functools
 import sqlite3
-from collections.abc import Collection, Iterable, Mapping, Sequence
+from collections.abc import (
+    Collection,
+    Generator,
+    Iterable,
+    Mapping,
+    Sequence,
+)
+from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 import sqlalchemy as sa
@@ -24,6 +32,7 @@ from traitform_store.errors import (
 from traitform_store.reading import Reading, among, by_kind, in_use
 from traitform_store.records import (
     Assignment,
+    Institution,
     Kind,
     Maker,
     Person,
@@ -31,6 +40,7 @@ from traitform_store.records import (
     Removal,
     RemovalList,
     Thing,
+    Tier,
     Window,
     thing_of,
 )
@@ -49,8 +59,11 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
 SET_TIERS_ACT = "set_tiers"
-"""The name of the act that changes who may do what, the one act the store knows by name: some
-active person must always be left who may do it everywhere."""
+"""The name of the act that changes who may do what, the one act the store knows by name.
+
+A tier and an assignment are changed under it alone, and some active person must always be left who
+may do it everywhere.
+"""
 
 _MADE_BY_THE_STORE: dict[Kind, str] = {
     "institution": "the institution is made with its store",
@@ -59,7 +72,10 @@ _MADE_BY_THE_STORE: dict[Kind, str] = {
 }
 """The kinds :meth:`Writing.create` makes none of, each with what does."""
 
-_RIGHTS: frozenset[Kind] = frozenset({"person", "tier", "assignment"})
+_SET_BY_TIERS_ACT: frozenset[Kind] = frozenset({"tier", "assignment"})
+"""The kinds changed under :data:`SET_TIERS_ACT` alone."""
+
+_RIGHTS: frozenset[Kind] = _SET_BY_TIERS_ACT | {"person"}
 """The kinds whose change may leave no one able to set tiers."""
 
 
@@ -70,10 +86,7 @@ class Scope(NamedTuple):
     picks: frozenset[Thing]
 
 
-EVERYWHERE = Scope(everywhere=True, picks=frozenset())
-
-
-def at_first[R: Record](record: R) -> R:
+def _at_first[R: Record](record: R) -> R:
     """Return ``record`` validated, at the revision it is first stored at."""
     return (
         type(record).model_validate(record).model_copy(update={"revision": 1})
@@ -90,27 +103,19 @@ class Writing(Reading):
         maker: Maker,
         act: str,
         at: str,
-        scope: Scope | None = None,
     ) -> None:
-        """Take the connection whose write is open, its maker, the act and the time of its lines.
-
-        ``scope`` is where the act is allowed, read from the maker's assignments when None.
-        Refuses (``NotAllowedError``) a maker that is, or works for, a person who is not active.
-        """
+        """Take the connection whose write is open, its maker, the act and the time of its lines."""
         super().__init__(conn)
         self._maker = maker
         self._act = act
         self._at = at
         self._changed: set[Kind] = set()
         self._reached: dict[Thing, bool] = {}
-        if scope is None:
-            self._require_active()
-            scope = self._scope()
-        self._scope_of_act = scope
 
     # ── who may ─────────────────────────────────────────────────────────────────
 
     def _require_active(self) -> None:
+        """Refuse (``NotAllowedError``) a maker that is, or works for, a person not active."""
         person = self._maker.person
         if person is not None and not self.read(Person, person).active:
             raise NotAllowedError(
@@ -118,8 +123,9 @@ class Writing(Reading):
                 "nothing"
             )
 
+    @functools.cached_property
     def _scope(self) -> Scope:
-        """Return where the maker's assignments, read now, allow the act."""
+        """Where the maker's assignments, read before the write's first change, allow the act."""
         tier, act = TABLES["tier"], ENTRIES["tier"].table
         allowing = (
             sa.select(tier.c.id)
@@ -148,7 +154,7 @@ class Writing(Reading):
 
         A pedigree, a reference to a thing of its own kind, leads to no scope.
         """
-        if thing in self._scope_of_act.picks:
+        if thing in self._scope.picks:
             return True
         return row is not None and any(
             self._reached_from(Thing(kind=to, id=row[column]))
@@ -188,6 +194,14 @@ class Writing(Reading):
             or self.first_change(thing_of(record)).maker.person == person
         )
 
+    def _require_act_for(self, kind: Kind) -> None:
+        """Refuse (``TransactionMisuseError``) an act that changes no record of ``kind``."""
+        if kind in _SET_BY_TIERS_ACT and self._act != SET_TIERS_ACT:
+            raise TransactionMisuseError(
+                f"a record of the kind {kind!r} is changed under the act {SET_TIERS_ACT!r} alone, "
+                f"and this write's act is {self._act!r}"
+            )
+
     def _require_allowed(
         self, records: Iterable[Record], *, stored: bool = True
     ) -> None:
@@ -196,7 +210,7 @@ class Writing(Reading):
         ``stored`` is whether they are read from the store or new to it. A new farm, crop,
         accession or family needs the act everywhere.
         """
-        if self._scope_of_act.everywhere:
+        if self._scope.everywhere:
             return
         for record in records:
             if self._is_own(record, stored=stored):
@@ -223,7 +237,9 @@ class Writing(Reading):
         return self._called(Thing(kind="person", id=person))
 
     def _require_tier_setter(self) -> None:
-        """Refuse (``LastTierSetterError``) when no active person is left who may set tiers."""
+        """Refuse (``LastTierSetterError``) a write that leaves no active person to set tiers."""
+        if not self._changed & _RIGHTS:
+            return
         assignment, person, tier = (
             TABLES[kind] for kind in ("assignment", "person", "tier")
         )
@@ -244,11 +260,6 @@ class Writing(Reading):
         if able is None:
             raise LastTierSetterError
 
-    def finish(self) -> None:
-        """Refuse (``LastTierSetterError``) a write that leaves no active person to set tiers."""
-        if self._changed & _RIGHTS:
-            self._require_tier_setter()
-
     # ── making and saving ───────────────────────────────────────────────────────
 
     def create[R: Record](self, record: R) -> R:
@@ -259,9 +270,10 @@ class Writing(Reading):
     def create_all[R: Record](self, records: Sequence[R]) -> list[R]:
         """Store new records of one kind, in their order, and return them as stored.
 
-        A person's window is made with them. Refuses, with nothing stored, a record the maker may
-        not make (``NotAllowedError``), one whose id is there already (``SavedSinceError``), one
-        under a removed parent (``RemovedError``), one that names a thing that is not there
+        A person's window is made with them. Refuses, with nothing stored, a kind the store makes
+        itself or another act makes (``TransactionMisuseError``), a record the maker may not make
+        (``NotAllowedError``), one whose id is there already (``SavedSinceError``), one under a
+        removed parent (``RemovedError``), one that names a thing that is not there
         (``NotFoundError``) and one whose place or name another record holds (``ClaimedError``).
         """
         if not records:
@@ -269,15 +281,16 @@ class Writing(Reading):
         kind = records[0].record_kind
         if kind in _MADE_BY_THE_STORE:
             raise TransactionMisuseError(_MADE_BY_THE_STORE[kind])
-        new = [at_first(record) for record in records]
+        self._require_act_for(kind)
+        new = [_at_first(record) for record in records]
         self._require_allowed(new, stored=False)
         self._require_in_use(self._parents(new))
-        self.insert(new)
+        self._insert(new)
         if kind == "person":
-            self.insert([at_first(Window(id=one.id)) for one in new])
+            self._insert([_at_first(Window(id=one.id)) for one in new])
         return new
 
-    def insert(self, records: Sequence[Record]) -> None:
+    def _insert(self, records: Sequence[Record]) -> None:
         """Put new records of one kind in their table, their lists and their History beside them.
 
         Refuses as :meth:`create_all` does for what the tables refuse, and asks nothing else.
@@ -297,14 +310,16 @@ class Writing(Reading):
         """Store ``record`` over the revision it was read at, and return it as stored.
 
         One that equals what is stored writes nothing. Refuses, in this order, with nothing
-        stored: a change the maker may not make, of what the record was or of what it becomes
-        (``NotAllowedError``); a record that is not there (``NotFoundError``); one saved since it
-        was read (``SavedSinceError``, which says by whom and when); and one that is removed, or
-        whose old or new parent is (``RemovedError``). Then as :meth:`create_all`.
+        stored: a kind the store or another act changes (``TransactionMisuseError``); a change the
+        maker may not make, of what the record was or of what it becomes (``NotAllowedError``); a
+        record that is not there (``NotFoundError``); one saved since it was read
+        (``SavedSinceError``, which says by whom and when); and one that is removed, or whose old
+        or new parent is (``RemovedError``). Then as :meth:`create_all`.
         """
         kind = record.record_kind
         if kind == "removal":
             raise TransactionMisuseError(_MADE_BY_THE_STORE[kind])
+        self._require_act_for(kind)
         record = type(record).model_validate(record)
         table = TABLES[kind]
         found = self._records(type(record), table.c.id == record.id)
@@ -476,11 +491,13 @@ class Writing(Reading):
     def remove(self, confirmed: RemovalList, reason: str | None) -> Removal:
         """Remove the thing ``confirmed`` names and what goes along with it; return the removal.
 
-        Nothing is deleted or changed in what it lists. Refuses, with nothing removed: a thing the
-        maker may not remove, or one that goes along (``NotAllowedError``); one that is not there
-        (``NotFoundError``) or removed already (``RemovedError``); and a list that is not the one
-        ``confirmed`` (``ConfirmationChangedError``, which carries the list as it is now).
+        Nothing is deleted or changed in what it lists. Refuses, with nothing removed: a thing
+        another act removes (``TransactionMisuseError``); one the maker may not remove, or one
+        that goes along (``NotAllowedError``); one that is not there (``NotFoundError``) or removed
+        already (``RemovedError``); and a list that is not the one ``confirmed``
+        (``ConfirmationChangedError``, which carries the list as it is now).
         """
+        self._require_act_for(confirmed.thing.kind)
         found = self.removal_list(confirmed.thing)
         self._require_listed_allowed((found.thing, *found.with_it))
         if found != confirmed:
@@ -492,7 +509,7 @@ class Writing(Reading):
             put_back=False,
             reason=reason,
         )
-        self.insert([removal])
+        self._insert([removal])
         self._changed |= {thing.kind for thing in found.with_it}
         self._changed.add(found.thing.kind)
         return removal
@@ -500,11 +517,13 @@ class Writing(Reading):
     def put_back(self, removal: str) -> Removal:
         """Put everything the removal of the id ``removal`` lists back in use, and return it.
 
-        Refuses one the maker may not put back (``NotAllowedError``), one put back already
-        (``SavedSinceError``, which says by whom and when) and one whose thing goes along with a
-        thing that is still removed (``RemovedError``).
+        Refuses one another act puts back (``TransactionMisuseError``), one the maker may not put
+        back (``NotAllowedError``), one put back already (``SavedSinceError``, which says by whom
+        and when) and one whose thing goes along with a thing that is still removed
+        (``RemovedError``).
         """
         found = self.read(Removal, removal)
+        self._require_act_for(found.thing.kind)
         self._require_listed_allowed((found.thing, *found.with_it))
         if found.put_back:
             raise self._saved_since(found)
@@ -515,7 +534,7 @@ class Writing(Reading):
         return saved
 
     def _require_listed_allowed(self, things: Iterable[Thing]) -> None:
-        if self._scope_of_act.everywhere:
+        if self._scope.everywhere:
             return
         for kind, ids in by_kind(things).items():
             self._require_allowed(
@@ -570,3 +589,45 @@ class Writing(Reading):
                     for thing in set(about)
                 ],
             )
+
+
+@contextmanager
+def one_write(
+    conn: sa.Connection, *, maker: Maker, act: str, at: str
+) -> Generator[Writing]:
+    """Yield the write of ``maker`` by ``act`` on a connection whose write is open.
+
+    Its lines of History are of the time ``at``. Refuses a maker that is, or works for, a person
+    who is not active (``NotAllowedError``), and at its end a write that leaves no active person
+    who may set tiers (``LastTierSetterError``).
+    """
+    write = Writing(conn, maker=maker, act=act, at=at)
+    write._require_active()
+    yield write
+    write._require_tier_setter()
+
+
+def write_first(
+    conn: sa.Connection,
+    *,
+    institution: Institution,
+    person: Person,
+    tier: Tier,
+    act: str,
+    at: str,
+) -> None:
+    """Fill the empty tables ``conn`` is writing with the first records, made by ``person``.
+
+    They are the institution, the person with their window, and ``tier`` assigned to them
+    everywhere. Refuses (``LastTierSetterError``) a person who may then not set tiers.
+    """
+    write = Writing(conn, maker=Maker.a_person(person.id), act=act, at=at)
+    for record in (
+        person,
+        Window(id=person.id),
+        institution,
+        tier,
+        Assignment(person=person.id, tier=tier.id, everywhere=True),
+    ):
+        write._insert([_at_first(record)])
+    write._require_tier_setter()

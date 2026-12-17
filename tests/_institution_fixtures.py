@@ -40,27 +40,31 @@ class Program:
         with self.store.write(self.maker, act) as write:
             return write.create(record)
 
-    def save[R: ts.Record](self, record: R, **fields: object) -> R:
+    def save[R: ts.Record](
+        self, record: R, act: str = ACT, **fields: object
+    ) -> R:
         """Save ``record`` with ``fields`` changed by the first person, in a write of its own."""
-        with self.store.write(self.maker, ACT) as write:
+        with self.store.write(self.maker, act) as write:
             return write.save(record.model_copy(update=fields))
 
-    def remove(self, record: ts.Record) -> ts.Removal:
+    def remove(self, record: ts.Record, act: str = "remove") -> ts.Removal:
         """Remove ``record`` by the first person, confirming what goes along as it is."""
-        with self.store.write(self.maker, "remove") as write:
+        with self.store.write(self.maker, act) as write:
             listed = write.removal_list(ts.thing_of(record))
             return write.remove(listed, None)
 
-    def put_back(self, removal: ts.Removal) -> ts.Removal:
+    def put_back(
+        self, removal: ts.Removal, act: str = "put_back"
+    ) -> ts.Removal:
         """Put ``removal`` back by the first person."""
-        with self.store.write(self.maker, "put_back") as write:
+        with self.store.write(self.maker, act) as write:
             return write.put_back(removal.id)
 
     def someone(
         self, name: str, *acts: str, scope: tuple[ts.Pick, ...] | None = None
     ) -> ts.Maker:
         """Add a person with a tier of ``acts``, on ``scope`` or everywhere, and return them."""
-        with self.store.write(self.maker, "set_tiers") as write:
+        with self.store.write(self.maker, ts.SET_TIERS_ACT) as write:
             person = write.create(ts.Person(name=name, active=True))
             tier = write.create(ts.Tier(name=name, every_act=False, acts=acts))
             write.create(
