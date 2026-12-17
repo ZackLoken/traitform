@@ -1506,8 +1506,15 @@ calls.
 
 ## S67. Local gate commands against the CI gate
 
-Must agree: the checks a contributor runs locally are the checks CI runs. Side A: `CLAUDE.md`
-(documents `pytest -n 4`, `ruff`, `mypy`, and the frontend command chain; the docker job is CI-only
-by design, with no local counterpart). Side B: `.github/workflows/ci.yml` (mypy job, python job with
-`pytest -n auto` and `TRAITFORM_MIN_TESTS`, typescript job with format:check/lint/typecheck/test/build,
-docker job building `packages/traitform-web/Dockerfile` and polling the served GUI).
+Must agree: the checks a contributor runs locally are the checks CI runs. Side A:
+`tools/gate_baseline.py` (`build_plan` reads every step of every job from the workflow, each shard
+leg included, and `OUT_OF_SCOPE_JOBS` names each job it leaves out with its reason). Side B:
+`.github/workflows/ci.yml` (`inputs` writes the Python, Frontend and Application input sets and, on
+a pull request, skips the jobs of a set whose marker says it passed at that hash; `python-tests`
+splits the tests not marked `full_checkout` across shards with pytest-split, each over a sparse
+checkout of the Python set with `TRAITFORM_MIN_TESTS`; `repository` runs the `full_checkout` tests,
+ruff and pip-audit on every push; `python`, the required check, passes only when `inputs`,
+`repository` and every shard passed, or the shards skipped on the marker; `typescript` runs
+format:check/lint/typecheck/test/build over the Frontend set; `docker` builds
+`packages/traitform-web/Dockerfile` and polls the served GUI). `tests/test_ci_workflow.py` holds
+each job to one input set or to every push, and each set's marker job to exactly that set's jobs.
