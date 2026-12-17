@@ -16,8 +16,6 @@ import pytest
 from tests import FRONTEND, REPO_ROOT, VITE_CONFIG, printed_json
 from traitform_web.page import ASSETS_DIR, SERVING_LOCK, STATIC_DIR
 
-pytestmark = pytest.mark.full_checkout
-
 
 @pytest.fixture(scope="module")
 def vite_config() -> dict:
@@ -25,6 +23,7 @@ def vite_config() -> dict:
     return printed_json(VITE_CONFIG, FRONTEND)
 
 
+@pytest.mark.full_checkout
 def test_the_build_writes_its_bundle_where_the_backend_serves_it(
     vite_config: dict,
 ) -> None:
@@ -37,6 +36,7 @@ def test_the_build_writes_its_bundle_where_the_backend_serves_it(
     ).resolve() == ASSETS_DIR.resolve()
 
 
+@pytest.mark.full_checkout
 def test_the_build_writes_the_bundles_build_record(vite_config: dict) -> None:
     """The plugin that has ``vite build`` emit the bundle's record is one the build runs."""
     assert "bundle-record" in vite_config["plugins"]
