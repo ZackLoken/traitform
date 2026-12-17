@@ -7,8 +7,8 @@
 # 79 columns for code, PEP 8's limit, which the formatter holds.
 line-length = 79
 
-# The packages' requires-python (>=3.12); ruff infers it only from a pyproject.toml beside this file.
-target-version = "py312"
+# The packages' requires-python (>=3.13); ruff infers it only from a pyproject.toml beside this file.
+target-version = "py313"
 
 [format]
 docstring-code-format = true
