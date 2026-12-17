@@ -373,19 +373,25 @@ written down, since it drifts).
 `python -m traitform_web`: `packages/traitform-web/src/traitform_web/__main__.py` defines `main()`,
 which reads the workspace once (`traitform_mcp.workspace.workspace_from_environment`,
 `workspace.py`, refusing an unset `TRAITFORM_WORKSPACE`), reads `TRAITFORM_WEB_PORT` (default
-`8765`) and binds the loopback address `LOOPBACK_HOST`
+`8765`), and holds a checkout's built page for as long as it serves
+(`with serving() as not_rebuilt:`, `packages/traitform-web/src/traitform_web/page.py`, which
+rebuilds a stale page first under the exclusive hold of `SERVING_LOCK` and then keeps that lock
+shared, so no start rebuilds a page another backend serves, and yields why it did not rebuild).
+Inside that hold it binds the loopback address `LOOPBACK_HOST`
 (`packages/traitform-mcp/src/traitform_mcp/web_client.py`, `"127.0.0.1"`, the one host the MCP tools
 reach too), writes the bound port under that workspace
-(`replace(backend_port_key(workspace), str(port))`), configures the app's `StateStore` with the same
-workspace (`store.configure(workspace, image_roots_from_environment())`), and serves the app via
-`uvicorn.run(app, host=LOOPBACK_HOST, port=port)`. The backend starts with no project open, and
-every project-scoped route answers 409 until one is opened from the picker. Every process reads the
-workspace once at its entry and hands it on as a value; a test configures its own `StateStore`.
-Locality is a property of the accepted connection rather than the bind host: every request is
-checked by `traitform_web.trust_boundary.TrustBoundaryMiddleware` (`trust_boundary.py`), which
-refuses an arrival that is not through this machine (`local_arrival`, `trust_boundary.py`). The same
-middleware applies one Origin policy (`origin_allowed`, `trust_boundary.py`) to every WebSocket
-scope and to every HTTP scope whose method is state-changing (`STATE_CHANGING_METHODS`,
+(`replace(backend_port_key(workspace), str(port))`), imports the app, whose import fixes the assets
+it serves, hands it that reason (`app.state.page_not_rebuilt = not_rebuilt`), which ends the
+stale-page sentence its startup holds for the state snapshots, configures the app's `StateStore`
+with the same workspace (`store.configure(workspace, image_roots_from_environment())`), and
+serves the app via `uvicorn.run(app, host=LOOPBACK_HOST, port=port)`. The backend starts with no
+project open, and every project-scoped route answers 409 until one is opened from the picker. Every
+process reads the workspace once at its entry and hands it on as a value; a test configures its own
+`StateStore`. Locality is a property of the accepted connection rather than the bind host: every
+request is checked by `traitform_web.trust_boundary.TrustBoundaryMiddleware` (`trust_boundary.py`),
+which refuses an arrival that is not through this machine (`local_arrival`, `trust_boundary.py`).
+The same middleware applies one Origin policy (`origin_allowed`, `trust_boundary.py`) to every
+WebSocket scope and to every HTTP scope whose method is state-changing (`STATE_CHANGING_METHODS`,
 `trust_boundary.py`), rather than leaving each handler to call it for itself.
 
 `.mcp.json` (repo root): declares one MCP server, `traitform`, which launches
@@ -1433,9 +1439,10 @@ answers; the save door compares the echoed one inside its commit in
 
 ## S54. Built frontend bundle location
 
-Must agree: the directory Vite writes is one of the directories the backend looks in. Side A:
-`packages/traitform-web/frontend/vite.config.ts` (`outDir: "../static",`). Side B:
-`packages/traitform-web/src/traitform_web/app.py` (`def _find_static_dir() -> Path:`).
+Must agree: the directory Vite writes is the directory the backend serves the page from. Side A:
+`packages/traitform-web/frontend/vite.config.ts` (`outDir: "../src/traitform_web/static",`). Side B:
+`packages/traitform-web/src/traitform_web/page.py` (`STATIC_DIR = Path(__file__).parent / "static"`).
+`tests/test_frontend_build_output.py` fails when they part.
 
 ## S55. Vite dev-server proxy prefixes
 

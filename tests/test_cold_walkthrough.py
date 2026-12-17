@@ -27,7 +27,7 @@ from tests._scratch_server_fixtures import (
 )
 from tests._web_fixtures import new_project
 from tools import cold_walkthrough, cross_family_ask, serve_capture_app
-from traitform_web.app import STATIC_DIR, stale_bundle
+from traitform_web.page import STATIC_DIR, stale_bundle
 
 BUILT = (STATIC_DIR / "index.html").exists()
 NEEDS_PAGE = pytest.mark.skipif(
@@ -128,7 +128,7 @@ def test_a_walk_records_the_goal_the_server_the_readers_run_and_its_stop(
     )
     assert launched["entries"] == []
     assert not launched["cwd"].resolve().is_relative_to(out.resolve())
-    assert record["bundle"] == stale_bundle()
+    assert record["bundle"] == stale_bundle(None)
     assert (run / "argv.txt").read_text(
         encoding="utf-8"
     ).splitlines() == launched["argv"]

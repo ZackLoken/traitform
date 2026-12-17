@@ -138,11 +138,16 @@ On Apple silicon with macOS 14 or later the environment's torch is PyPI's build,
 GPU, and the CUDA line is not run there.
 
 The build writes the bundle inside the `traitform-web` package, so the environment's editable install
-serves it at once, and records the source it was built from beside it: a backend started from a
-checkout whose bundle was not built from the source beside it logs the command that rebuilds it
-and lists the stale bundle in the notifications area. A wheel or the Docker image carries the bundle
-built before it was made; a `v*` tag's workflow (`.github/workflows/release.yml`) builds the
-bundle, then the wheel, and attaches the wheel to the tag's GitHub release.
+serves it at once, and records the source it was built from beside it. A backend started from a
+checkout whose bundle was not built from the source beside it rebuilds it with the same build before
+it serves, with the npm it finds beside its Python or else on the `PATH`. When it cannot (no npm
+found, the frontend's packages not installed, a build that fails, a package folder it cannot write
+its lock in, or another backend already serving that checkout) it serves the old bundle, and its log
+and the notifications area say why and what to do instead. Where it can start no Node, the bundle is
+neither checked nor rebuilt, and the backend logs that. A wheel or the Docker
+image carries the bundle built before it was made; a `v*` tag's workflow
+(`.github/workflows/release.yml`) builds the bundle, then the wheel, and attaches the wheel to the
+tag's GitHub release.
 
 An existing editable checkout gains the `traitform` console script only on the next
 `pip install -e packages/traitform-web`.

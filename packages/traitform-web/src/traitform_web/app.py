@@ -8,14 +8,11 @@ from __future__ import annotations
 
 import asyncio
 import itertools
-import json
 import logging
-import subprocess
 import uuid
 from collections import defaultdict
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
-from pathlib import Path
 
 from fastapi import (
     FastAPI,
@@ -51,6 +48,7 @@ from traitform_store import (
     VersionConflictError,
     bind,
 )
+from traitform_web import page
 from traitform_web.routes import register_all as _register_routes
 from traitform_web.routes.audit_gap import audit_gap_409
 from traitform_web.state import (
@@ -72,14 +70,17 @@ logger = logging.getLogger(__name__)
 async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
     """Size GDAL's block cache, check the bundle and warm the agent terminal before the app serves.
 
-    The backend starts with no project open. A stale bundle (:func:`stale_bundle`) is logged and
+    The backend starts with no project open. A stale bundle
+    (:func:`~traitform_web.page.stale_bundle`, given ``app.state.page_not_rebuilt``) is logged and
     held for the state snapshots until the app stops.
     """
     # GDAL's block cache is sized once per process, at its entry point.
     from traitform_mcp.pipelines.raster_source import configure_gdal_cache
 
     configure_gdal_cache()
-    _app.state.stale_bundle = await asyncio.to_thread(stale_bundle)
+    _app.state.stale_bundle = await asyncio.to_thread(
+        page.stale_bundle, _app.state.page_not_rebuilt
+    )
     if _app.state.stale_bundle is not None:
         logger.warning(_app.state.stale_bundle)
     try:
@@ -105,6 +106,7 @@ bind()
 
 app = FastAPI(title="Traitform", version="0.1.0", lifespan=_lifespan)
 app.state.stale_bundle = None
+app.state.page_not_rebuilt = None
 
 app.add_middleware(TrustBoundaryMiddleware)
 
@@ -261,61 +263,10 @@ _event_counter = itertools.count(1)
 _panel_subscribers: dict[Panel, set[WebSocket]] = defaultdict(set)
 
 
-STATIC_DIR = Path(__file__).parent / "static"
-"""The frontend build's output, inside the package in a checkout, an editable install or a wheel."""
-
-ASSETS_DIR = STATIC_DIR / "assets"
-"""The bundle's assets, which its page references absolutely under Vite's default base ``/``."""
-
-if ASSETS_DIR.exists():
-    app.mount(f"/{ASSETS_DIR.name}", StaticFiles(directory=str(ASSETS_DIR)))
-
-FRONTEND_DIR = Path(__file__).parents[2] / "frontend"
-"""The frontend's package in a checkout; no directory beside an installed ``traitform_web``."""
-
-
-def bundle_record(root: Path) -> dict[str, str]:
-    """Return the build record the frontend source under ``root`` would be built with.
-
-    The record is what ``FRONTEND_DIR``'s ``bundleSource.mjs`` prints over ``root`` when run under
-    Node: ``source``, the source's identity, and ``record``, the file name a build writes it to.
-    A script that fails raises.
-    """
-    return json.loads(
-        subprocess.run(
-            [
-                "node",
-                str(FRONTEND_DIR / "scripts" / "bundleSource.mjs"),
-                str(root),
-            ],
-            capture_output=True,
-            text=True,
-            check=True,
-        ).stdout
-    )
-
-
-def stale_bundle() -> str | None:
-    """Return a sentence saying the served bundle was not built from the frontend's source.
-
-    The bundle is ``STATIC_DIR``'s and the source ``FRONTEND_DIR``'s; the bundle is stale when
-    ``STATIC_DIR`` holds no :func:`bundle_record` of the source or one of another source. Returns
-    ``None`` for a bundle built from the source, and for a package with no ``FRONTEND_DIR`` or an
-    output with no page, where there is nothing to compare.
-    """
-    if not FRONTEND_DIR.is_dir() or not (STATIC_DIR / "index.html").exists():
-        return None
-    current = bundle_record(FRONTEND_DIR)
-    record = STATIC_DIR / current["record"]
-    if (
-        record.exists()
-        and json.loads(record.read_text("utf-8"))["source"]
-        == current["source"]
-    ):
-        return None
-    return (
-        f"The frontend bundle in {STATIC_DIR} was not built from the source in {FRONTEND_DIR}; "
-        f"run `npm --prefix {FRONTEND_DIR} run build` and hard-reload the page."
+if page.ASSETS_DIR.exists():
+    app.mount(
+        f"/{page.ASSETS_DIR.name}",
+        StaticFiles(directory=str(page.ASSETS_DIR)),
     )
 
 
@@ -333,7 +284,7 @@ def health() -> dict:
 @app.get("/")
 def index() -> Response:
     """Serve the built frontend's ``index.html``, or a 503 saying the bundle is missing."""
-    index_path = STATIC_DIR / "index.html"
+    index_path = page.STATIC_DIR / "index.html"
     if index_path.exists():
         return FileResponse(str(index_path))
     return JSONResponse(
