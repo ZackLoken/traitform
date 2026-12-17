@@ -447,7 +447,9 @@ def test_evaluate_reports_regression_mae_as_scikit_learn(
         tmp_path, BESPOKE_REGRESSOR, "regression", _table(tmp_path)
     )
     assert answer["mae"] == _stored(
-        metrics.mean_absolute_error(truth.numpy(), predicted.numpy())
+        metrics.mean_absolute_error(
+            truth.double().numpy(), predicted.double().numpy()
+        )
     )
 
 
