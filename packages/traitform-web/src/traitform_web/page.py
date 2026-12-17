@@ -8,6 +8,7 @@ rebuild empties the page under a backend that serves it.
 
 from __future__ import annotations
 
+import errno
 import json
 import logging
 import os
@@ -44,6 +45,10 @@ def _build_path() -> str:
     return os.pathsep.join(
         [str(Path(sys.executable).parent), os.environ.get("PATH", os.defpath)]
     )
+
+
+UNWRITABLE = (errno.EACCES, errno.EPERM, errno.EROFS)
+"""The errors a write answers for a path the account may not write, and on a read-only mount."""
 
 
 def bundle_record(root: Path) -> dict[str, str]:
@@ -180,8 +185,8 @@ def serving() -> Iterator[str | None]:
     a stale page (:func:`_rebuild_if_stale`); then it waits for the shared hold and keeps it until
     the context exits. When the exclusive hold is refused, another backend serves the checkout or
     another start is rebuilding it: the page is left as it is, and the reason says so. When the
-    process's account cannot make or open the lock (``PermissionError``, from making its folder
-    or opening its file), no lock is held and nothing is rebuilt, and the reason says so.
+    lock's folder cannot be made or its file opened for writing (:data:`UNWRITABLE`), no lock is
+    held and nothing is rebuilt, and the reason says so; any other ``OSError`` raises.
     """
     if not FRONTEND_DIR.is_dir():
         yield None
@@ -189,11 +194,13 @@ def serving() -> Iterator[str | None]:
     try:
         SERVING_LOCK.parent.mkdir(exist_ok=True)
         lock = ReadWriteLock(SERVING_LOCK, is_singleton=False)
-    except PermissionError:
+    except OSError as refused:
+        if refused.errno not in UNWRITABLE:
+            raise
         yield (
             f"the account running this backend cannot write its lock in "
-            f"{SERVING_LOCK.parent.parent}; give that account write access to that folder and "
-            "everything in it, then start the backend again"
+            f"{SERVING_LOCK.parent.parent}; make that folder and everything in it writable to "
+            "that account, then start the backend again"
         )
         return
     try:

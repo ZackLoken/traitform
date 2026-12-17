@@ -11,6 +11,7 @@ by the record the frontend's own ``bundleSource.mjs`` prints over the copy's sou
 
 from __future__ import annotations
 
+import errno
 import getpass
 import json
 import os
@@ -22,9 +23,10 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import NoReturn
 
 import pytest
 from websockets.sync.client import connect
@@ -561,8 +563,8 @@ def test_a_start_in_a_package_it_cannot_write_serves_a_stale_page_and_says_why(
     assert (status, served) == (200, STALE_PAGE.encode())
     assert sentence is not None
     assert (
-        f"cannot write its lock in {checkout.src / 'traitform_web'}; give that "
-        "account write access to that folder" in sentence
+        f"cannot write its lock in {checkout.src / 'traitform_web'}; make that "
+        "folder and everything in it writable" in sentence
     )
     assert "start the backend again" in sentence
     assert "run build" not in sentence
@@ -596,3 +598,26 @@ def test_a_start_whose_lock_it_cannot_open_for_writing_serves_a_stale_page_and_s
     assert sentence is not None
     assert f"cannot write its lock in {lock.parent.parent}" in sentence
     assert second.logged().count(sentence) == 1
+
+
+def test_a_lock_on_a_read_only_mount_is_a_reason_and_any_other_failure_raises(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from traitform_web import page
+
+    def refusing(code: int) -> Callable[..., NoReturn]:
+        def opened(*_args: object, **_kwargs: object) -> NoReturn:
+            raise OSError(code, os.strerror(code))
+
+        return opened
+
+    monkeypatch.setattr(page, "SERVING_LOCK", tmp_path / "held" / "serving.db")
+    monkeypatch.setattr(page, "ReadWriteLock", refusing(errno.EROFS))
+    with page.serving() as not_rebuilt:
+        assert not_rebuilt is not None
+        assert f"cannot write its lock in {tmp_path}" in not_rebuilt
+
+    monkeypatch.setattr(page, "ReadWriteLock", refusing(errno.ENOSPC))
+    with pytest.raises(OSError) as raised, page.serving():
+        pytest.fail("the page was served")
+    assert raised.value.errno == errno.ENOSPC
