@@ -20,15 +20,24 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 def tracked(root: Path, pathspecs: Iterable[str]) -> list[str]:
     """Return the files the index of the repository at ``root`` holds under ``pathspecs``.
 
-    Each is relative to ``root``, in git's order; no pathspec lists every file.
+    Each is relative to ``root``, in git's order; no pathspec lists every file. Raises
+    ``RuntimeError`` naming the first file the checkout leaves out when it is a sparse checkout
+    leaving out any of them.
     """
-    return subprocess.run(
-        ["git", "ls-files", "--", *pathspecs],
+    listed = subprocess.run(
+        ["git", "ls-files", "-t", "--", *pathspecs],
         cwd=root,
         capture_output=True,
         text=True,
         check=True,
     ).stdout.splitlines()
+    left_out = [line[2:] for line in listed if line.startswith("S ")]
+    if left_out:
+        raise RuntimeError(
+            f"the checkout at {root} leaves out {len(left_out)} of the files git lists, "
+            f"{left_out[0]} first; list them in a whole checkout"
+        )
+    return [line[2:] for line in listed]
 
 
 def child_pytest(

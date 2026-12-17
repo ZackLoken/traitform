@@ -12,6 +12,7 @@ from __future__ import annotations
 import shlex
 from typing import TYPE_CHECKING
 
+import pytest
 import yaml
 
 from tests import FRONTEND
@@ -34,6 +35,7 @@ def _audit_stage() -> Stage:
     return stages[0]
 
 
+@pytest.mark.full_checkout
 def test_the_exceptions_are_a_static_file_never_a_script() -> None:
     # The tool prefers a JavaScript exceptions file beside it to the static one and executes it.
     for script in (".nsprc.cjs", ".nsprc.js"):

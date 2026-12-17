@@ -11,6 +11,7 @@ import json
 import re
 import subprocess
 
+import pytest
 import yaml
 
 from tests import FRONTEND, REPO_ROOT
@@ -49,6 +50,7 @@ def _admitted(version: str, tag: str) -> list[bool]:
     return json.loads(ran.stdout)
 
 
+@pytest.mark.full_checkout
 def test_conda_and_the_docker_image_install_only_node_versions_the_frontend_admits() -> (
     None
 ):

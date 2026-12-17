@@ -15,6 +15,8 @@ import pytest
 from tests import FRONTEND, REPO_ROOT, VITE_CONFIG, printed_json
 from traitform_web.app import ASSETS_DIR, STATIC_DIR
 
+pytestmark = pytest.mark.full_checkout
+
 
 @pytest.fixture(scope="module")
 def vite_config() -> dict:

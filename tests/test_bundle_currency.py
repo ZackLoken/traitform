@@ -20,6 +20,8 @@ import traitform_web.app as web_app
 if TYPE_CHECKING:
     from pathlib import Path
 
+pytestmark = pytest.mark.full_checkout
+
 REBUILD = "run build"
 """A fragment of the sentence naming the command that rebuilds the bundle."""
 

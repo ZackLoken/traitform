@@ -43,6 +43,7 @@ def dev_server_proxy() -> dict:
         return printed_json(VITE_CONFIG, FRONTEND)["proxy"]
 
 
+@pytest.mark.full_checkout
 def test_the_generated_path_module_is_what_the_registered_routes_produce(
     frontend: dict,
 ) -> None:
@@ -53,6 +54,7 @@ def test_the_generated_path_module_is_what_the_registered_routes_produce(
     )
 
 
+@pytest.mark.full_checkout
 def test_no_frontend_source_writes_a_backend_path_of_its_own(
     frontend: dict,
 ) -> None:
@@ -67,6 +69,7 @@ def test_no_frontend_source_writes_a_backend_path_of_its_own(
     )
 
 
+@pytest.mark.full_checkout
 @pytest.mark.usefixtures("frontend_install")
 def test_the_generated_proxy_module_is_what_the_registered_routes_produce() -> (
     None
@@ -78,6 +81,7 @@ def test_the_generated_proxy_module_is_what_the_registered_routes_produce() -> (
     )
 
 
+@pytest.mark.full_checkout
 def test_vite_config_proxies_each_generated_entry_to_the_backend(
     dev_server_proxy: dict,
 ) -> None:
@@ -130,6 +134,7 @@ def test_the_frontend_serving_paths_are_never_proxy_entries() -> None:
     assert not (prefixes & FRONTEND_SERVING_PATHS)
 
 
+@pytest.mark.full_checkout
 def test_every_path_the_browser_asks_for_is_forwarded_by_the_dev_server(
     frontend: dict, dev_server_proxy: dict
 ) -> None:
@@ -176,6 +181,7 @@ def _orchard_app() -> FastAPI:
     return fresh
 
 
+@pytest.mark.full_checkout
 @pytest.mark.usefixtures("frontend_install")
 def test_a_route_the_generator_has_not_seen_before_still_reaches_the_browser() -> (
     None
