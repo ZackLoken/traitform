@@ -1,7 +1,7 @@
 """The frontend build writes its bundle where the backend serves it from.
 
 Vite's build output and its assets directory, as Vite's builder resolves them, are
-the backend's ``traitform_web.app.STATIC_DIR`` and ``ASSETS_DIR``; the repository's ignore file and
+the backend's ``traitform_web.page.STATIC_DIR`` and ``ASSETS_DIR``; the repository's ignore file and
 the image build's ignore file each name that output, and the package's wheel carries it.
 """
 
@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from tests import FRONTEND, REPO_ROOT, VITE_CONFIG, printed_json
-from traitform_web.app import ASSETS_DIR, STATIC_DIR
+from traitform_web.page import ASSETS_DIR, SERVING_LOCK, STATIC_DIR
 
 
 @pytest.fixture(scope="module")
@@ -49,6 +49,15 @@ def test_the_ignore_file_names_the_build_output(ignore_file: str) -> None:
     lines = (REPO_ROOT / ignore_file).read_text(encoding="utf-8").splitlines()
 
     assert entry in lines
+
+
+def test_the_repositorys_ignore_file_names_the_serving_locks_folder() -> None:
+    """The ignore file holds the folder of ``SERVING_LOCK``, relative to the repository."""
+    entry = f"{SERVING_LOCK.parent.relative_to(REPO_ROOT).as_posix()}/"
+    lines = (REPO_ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+
+    assert entry in lines
+    assert not SERVING_LOCK.is_relative_to(STATIC_DIR)
 
 
 def test_the_wheel_carries_the_build_output() -> None:

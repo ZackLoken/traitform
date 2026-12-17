@@ -373,11 +373,15 @@ written down, since it drifts).
 `python -m traitform_web`: `packages/traitform-web/src/traitform_web/__main__.py` defines `main()`,
 which reads the workspace once (`traitform_mcp.workspace.workspace_from_environment`,
 `workspace.py`, refusing an unset `TRAITFORM_WORKSPACE`), reads `TRAITFORM_WEB_PORT` (default
-`8765`) and binds the loopback address `LOOPBACK_HOST`
+`8765`), and holds a checkout's built page for as long as it serves (`with serving():`,
+`packages/traitform-web/src/traitform_web/page.py`, which rebuilds a stale page first under the
+exclusive hold of `SERVING_LOCK` and then keeps that lock shared, so no start rebuilds a page
+another backend serves). Inside that hold it binds the loopback address `LOOPBACK_HOST`
 (`packages/traitform-mcp/src/traitform_mcp/web_client.py`, `"127.0.0.1"`, the one host the MCP tools
 reach too), writes the bound port under that workspace
-(`replace(backend_port_key(workspace), str(port))`), configures the app's `StateStore` with the same
-workspace (`store.configure(workspace, image_roots_from_environment())`), and serves the app via
+(`replace(backend_port_key(workspace), str(port))`), imports the app, whose import fixes the assets
+it serves, configures the app's `StateStore` with the same workspace
+(`store.configure(workspace, image_roots_from_environment())`), and serves the app via
 `uvicorn.run(app, host=LOOPBACK_HOST, port=port)`. The backend starts with no project open, and
 every project-scoped route answers 409 until one is opened from the picker. Every process reads the
 workspace once at its entry and hands it on as a value; a test configures its own `StateStore`.
@@ -1433,9 +1437,10 @@ answers; the save door compares the echoed one inside its commit in
 
 ## S54. Built frontend bundle location
 
-Must agree: the directory Vite writes is one of the directories the backend looks in. Side A:
-`packages/traitform-web/frontend/vite.config.ts` (`outDir: "../static",`). Side B:
-`packages/traitform-web/src/traitform_web/app.py` (`def _find_static_dir() -> Path:`).
+Must agree: the directory Vite writes is the directory the backend serves the page from. Side A:
+`packages/traitform-web/frontend/vite.config.ts` (`outDir: "../src/traitform_web/static",`). Side B:
+`packages/traitform-web/src/traitform_web/page.py` (`STATIC_DIR = Path(__file__).parent / "static"`).
+`tests/test_frontend_build_output.py` fails when they part.
 
 ## S55. Vite dev-server proxy prefixes
 

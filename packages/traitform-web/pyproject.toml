@@ -22,6 +22,8 @@ dependencies = [
     "pywinpty>=3.1.2; sys_platform == 'win32'",
     # The Windows terminal backend waits for its terminated process through psutil.
     "psutil>=5.9",
+    # A checkout's page is held by ReadWriteLock, which filelock's changelog adds in 3.20.4.
+    "filelock>=3.20.4",
 ]
 
 [project.scripts]
