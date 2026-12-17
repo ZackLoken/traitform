@@ -13,6 +13,7 @@ released or the process restarts.
 
 from __future__ import annotations
 
+import functools
 import json
 import os
 import sqlite3
@@ -23,7 +24,7 @@ from collections import Counter
 from collections.abc import Callable, Generator, Sequence
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, TypedDict, Unpack
+from typing import TYPE_CHECKING, Any, NamedTuple, TypedDict, Unpack
 
 from traitform_store.errors import (
     BackendUnavailableError,
@@ -35,7 +36,6 @@ from traitform_store.errors import (
     TransactionMisuseError,
 )
 from traitform_store.file_backend import (
-    _DATABASE_SIDECARS,
     DEFAULT_LOCK_TIMEOUT_S,
     _filelock_classes,
     _remove_quietly,
@@ -44,6 +44,7 @@ from traitform_store.file_backend import (
     database_file,
     fsync_directory,
     require_version,
+    sidecars,
     transition_lock,
     versioned,
 )
@@ -93,7 +94,11 @@ def decode_parts(text: str) -> tuple[str, ...]:
     return tuple(json.loads(text))
 
 
-def _schema_of(conn: sqlite3.Connection) -> tuple[tuple[str, str, str], ...]:
+type Schema = tuple[tuple[str, str, str], ...]
+"""Every schema object a database holds: its type, its name and its normalized sql."""
+
+
+def _schema_of(conn: sqlite3.Connection) -> Schema:
     """Return every schema object a database holds, its stored sql whitespace-normalized.
 
     The normalized sql compares against the DDL executed afresh.
@@ -106,25 +111,28 @@ def _schema_of(conn: sqlite3.Connection) -> tuple[tuple[str, str, str], ...]:
     )
 
 
-_reference_lock = threading.Lock()
-_reference: tuple[tuple[str, str, str], ...] | None = None
+def schema_built_by(build: Callable[[sqlite3.Connection], object]) -> Schema:
+    """Return the schema ``build`` produces, read back out of a database it ran on."""
+    conn = sqlite3.connect(":memory:", isolation_level=None)
+    try:
+        build(conn)
+        return _schema_of(conn)
+    finally:
+        conn.close()
 
 
-def reference_schema() -> tuple[tuple[str, str, str], ...]:
-    """Return the schema the DDL produces, read back out of a database that ran it."""
-    global _reference
-    with _reference_lock:
-        if _reference is None:
-            conn = sqlite3.connect(":memory:")
-            try:
-                conn.executescript(SCHEMA_DDL)
-                _reference = _schema_of(conn)
-            finally:
-                conn.close()
-        return _reference
+def _build_schema(conn: sqlite3.Connection) -> None:
+    """Apply the DDL of a root's records and logs."""
+    conn.executescript(SCHEMA_DDL)
 
 
-def _fsync_path(path: Path) -> None:
+@functools.cache
+def reference_schema() -> Schema:
+    """Return the schema the DDL of a root's records and logs produces."""
+    return schema_built_by(_build_schema)
+
+
+def fsync_path(path: Path) -> None:
     """Flush one file's bytes and metadata to the device, through a read-write handle.
 
     Windows flushes only a handle with write access.
@@ -169,8 +177,41 @@ _LOST_CODES = frozenset({sqlite3.SQLITE_IOERR, sqlite3.SQLITE_NOTADB})
 """The primary codes that mark a held root lost: the driver's I/O family, raised by a connection
 whose volume went away, and not-a-database, raised by an open after a volume's return."""
 
+
+def lost(exc: sqlite3.Error) -> bool:
+    """Return whether a driver error is what a database that went away raises.
+
+    It is one of :data:`_LOST_CODES`, or the code SQLite gives a write to a file that was moved
+    away while it was open, whose primary code, read-only, is no loss by itself.
+    """
+    return (
+        _primary_code(exc) in _LOST_CODES
+        or getattr(exc, "sqlite_errorcode", None)
+        == sqlite3.SQLITE_READONLY_DBMOVED
+    )
+
+
 _GONE = "its database file is gone"
 """What was seen at a held root whose database file is no longer there."""
+
+
+class OpenedFile(NamedTuple):
+    """A database file this process opened: its path, and what the file system said of it then."""
+
+    path: Path
+    found: os.stat_result
+
+    def seen(self) -> str | None:
+        """Return None while the same file is at the path, else what a look there saw."""
+        try:
+            now = self.path.stat()
+        except FileNotFoundError:
+            return _GONE
+        except OSError as exc:
+            return str(exc)
+        if os.path.samestat(now, self.found):
+            return None
+        return "another file is in its place"
 
 
 def _at_or_under(path: str, root: str) -> bool:
@@ -178,34 +219,26 @@ def _at_or_under(path: str, root: str) -> bool:
     return path == root or path.startswith(os.path.join(root, ""))
 
 
-def _seen_at(database: Path) -> str | None:
-    """Return None when the file ``database`` is there, else what a look for it saw.
+def driver_error(exc: BaseException | None) -> sqlite3.Error | None:
+    """Return the driver error ``exc`` is or carries, else None.
 
-    What was seen is :data:`_GONE`, or the error the look raised.
+    It is carried as the cause of this layer's ``DatabaseRefusedError``, or as the ``orig`` of the
+    error SQLAlchemy wraps a driver's in.
     """
-    try:
-        return None if database.is_file() else _GONE
-    except OSError as exc:
-        return str(exc)
+    if isinstance(exc, DatabaseRefusedError):
+        return driver_error(exc.__cause__)
+    carried = getattr(exc, "orig", exc)
+    return carried if isinstance(carried, sqlite3.Error) else None
 
 
-def _driver_error(exc: BaseException) -> sqlite3.Error | None:
-    """Return the driver error ``exc`` is, or the one this layer's refusal carries as its cause."""
-    if isinstance(exc, sqlite3.Error):
-        return exc
-    if isinstance(exc, DatabaseRefusedError) and isinstance(
-        exc.__cause__, sqlite3.Error
-    ):
-        return exc.__cause__
-    return None
-
-
-def verify_identity(conn: sqlite3.Connection, db_path: Path) -> None:
-    """Refuse (``DatabaseRefusedError``) a database that is not this module's, before a row is read.
+def verify_identity(
+    conn: sqlite3.Connection, db_path: Path, expected: Schema
+) -> None:
+    """Refuse (``DatabaseRefusedError``) a database that is not the store's, before a row is read.
 
     Refused are a file whose schema read the driver refuses, carrying the driver's error, and one
-    whose schema is not this module's DDL. Another connection's lock (:func:`contended`) met by
-    the schema read is raised as the driver raised it.
+    whose schema is not ``expected``. Another connection's lock (:func:`contended`) met by the
+    schema read is raised as the driver raised it.
     """
     try:
         found = _schema_of(conn)
@@ -215,7 +248,6 @@ def verify_identity(conn: sqlite3.Connection, db_path: Path) -> None:
         raise DatabaseRefusedError(
             f"the database at {db_path} could not complete this store's identity check: {exc}"
         ) from exc
-    expected = reference_schema()
     if found == expected:
         return
     found_objects = {(kind, name) for kind, name, _ in found}
@@ -309,12 +341,17 @@ def connect_published(
     return conn
 
 
-def open_verified(db_path: Path, timeout_s: float) -> sqlite3.Connection:
+def open_verified(
+    db_path: Path,
+    timeout_s: float,
+    expected: Callable[[], Schema] = reference_schema,
+) -> sqlite3.Connection:
     """Open a published database, verify its schema, and set the connection to full synchronous.
 
-    The connection is made by :func:`connect_published`. The database is opened in whatever
-    journal mode it holds, its statements waiting up to ``timeout_s`` on another connection's
-    lock, the identity check's schema read first among them.
+    The connection is made by :func:`connect_published`, and the schema it must hold is the one
+    ``expected`` answers. The database is opened in whatever journal mode it holds, its statements
+    waiting up to ``timeout_s`` on another connection's lock, the identity check's schema read
+    first among them.
     """
     conn = connect_published(
         db_path,
@@ -323,7 +360,7 @@ def open_verified(db_path: Path, timeout_s: float) -> sqlite3.Connection:
         check_same_thread=False,
     )
     try:
-        verify_identity(conn, db_path)
+        verify_identity(conn, db_path, expected())
         conn.execute("pragma synchronous = FULL")
         level = conn.execute("pragma synchronous").fetchone()[0]
         if level != _FULL:
@@ -337,23 +374,118 @@ def open_verified(db_path: Path, timeout_s: float) -> sqlite3.Connection:
     return conn
 
 
-def copy_database(source: Path, destination: Path) -> None:
-    """Write a consistent copy of the database at ``source`` to ``destination``.
+def copy_into(
+    source: Path, destination: sqlite3.Connection, timeout_s: float
+) -> None:
+    """Copy the database at ``source`` into the open ``destination``, through SQLite's own backup.
 
-    The copy goes through SQLite's own backup, whatever another connection is committing
-    meanwhile. The source is connected through :func:`connect_published`, so its log is left as
-    it was, and a missing source raises the driver's error with nothing created; the copy is
-    closed by SQLite's default close, so it is one complete file.
+    The copy is of one moment, whatever another connection commits meanwhile. The source is
+    connected through :func:`connect_published`, so its log is left as it was, and a missing source
+    raises the driver's error. A lock another connection keeps past ``timeout_s`` raises
+    ``StoreBusyError`` naming ``source``.
     """
-    src = connect_published(source)
+    started = time.monotonic()
+
+    def give_up_when_blocked(
+        status: int, _remaining: int, _total: int
+    ) -> None:
+        if status in {sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED}:
+            raise StoreBusyError(str(source), time.monotonic() - started)
+
+    src = connect_published(source, timeout=timeout_s)
     try:
-        dst = sqlite3.connect(str(destination))
-        try:
-            src.backup(dst)
-        finally:
-            dst.close()
+        src.backup(destination, progress=give_up_when_blocked)
     finally:
         src.close()
+
+
+def copy_database(
+    source: Path,
+    destination: Path,
+    *,
+    timeout_s: float = DEFAULT_LOCK_TIMEOUT_S,
+    single_file: bool = False,
+) -> None:
+    """Write a consistent copy of the database at ``source`` to the new file ``destination``.
+
+    The copy is made by :func:`copy_into`, closed by SQLite's default close, so it is one complete
+    file, and flushed to the device. With ``single_file`` it is taken out of write-ahead mode, so a
+    folder nothing can write to can hold it and it still opens there. Refuses
+    (``FileExistsError``) a destination that is there; a copy that fails leaves none.
+    """
+    destination.open("xb").close()
+    try:
+        dst = sqlite3.connect(str(destination), isolation_level=None)
+        try:
+            copy_into(source, dst, timeout_s)
+            if single_file:
+                _set_rollback_journal(dst)
+        finally:
+            dst.close()
+        fsync_path(destination)
+    except BaseException:
+        destination.unlink()
+        raise
+    fsync_directory(destination.parent)
+
+
+def _set_rollback_journal(conn: sqlite3.Connection) -> None:
+    """Put one connection's database in rollback-journal mode, refusing when it stays in another."""
+    mode = conn.execute("pragma journal_mode = delete").fetchone()[0]
+    if str(mode).lower() != "delete":
+        raise BackendUnavailableError(
+            f"a database being written would not take rollback-journal mode and reported "
+            f"{mode!r}, so its file could not hold its own commits"
+        )
+
+
+def refuse_left_behind(db_path: Path) -> None:
+    """Refuse (``DatabaseRefusedError``) each file SQLite left beside an absent database."""
+    left = [
+        f"{path} (its {what})"
+        for name, what in sidecars(db_path.name).items()
+        if (path := db_path.with_name(name)).exists()
+    ]
+    if left:
+        raise DatabaseRefusedError(
+            f"{db_path} is absent, and beside it is {' and '.join(left)}: a file a "
+            "store keeps beside its database was left there without the database, so "
+            "no new store is made over it"
+        )
+
+
+def install_database(
+    db_path: Path, build: Callable[[sqlite3.Connection], object]
+) -> None:
+    """Make the database at ``db_path``, whole or not at all, and never over a file that is there.
+
+    ``build`` fills a new database, in rollback-journal mode and through a connection in autocommit,
+    under a hidden name beside ``db_path``. The file is then put in write-ahead mode, flushed and
+    given its name, so a database there is always complete. Refuses as :func:`refuse_left_behind`
+    does, and (``FileExistsError``) where a database is already there; a refusal leaves nothing of
+    its own.
+    """
+    refuse_left_behind(db_path)
+    temp = db_path.parent / creation_temp_name(db_path.name, uuid.uuid4().hex)
+    try:
+        conn = sqlite3.connect(str(temp), isolation_level=None)
+        try:
+            _set_rollback_journal(conn)
+            build(conn)
+        finally:
+            conn.close()
+        conn = sqlite3.connect(str(temp), isolation_level=None)
+        try:
+            _refuse_rollback_journal(db_path, _set_wal(conn))
+        finally:
+            conn.close()
+        fsync_path(temp)
+        _install_without_clobbering(temp, db_path)
+    except BaseException:
+        _remove_quietly(str(temp))
+        raise
+    fsync_path(db_path)
+    fsync_directory(db_path.parent)
 
 
 def _encoded(
@@ -418,8 +550,8 @@ class SqliteBackend:
         # How many operations are using or opening each slot right now; a release waits on it.
         self._busy: Counter[tuple[int, int, str]] = Counter()
         self._idle = threading.Condition(self._guard)
-        # Each canonical root a connection was registered on, with its database path.
-        self._held: dict[str, Path] = {}
+        # Each canonical root a connection was registered on, with the database file it opened.
+        self._held: dict[str, OpenedFile] = {}
         # Each held root marked lost, with its database path and the first thing seen there.
         self._lost: dict[str, tuple[Path, str]] = {}
 
@@ -465,9 +597,9 @@ class SqliteBackend:
     def _refuse_if_lost(self, root: str) -> None:
         """Raise ``StoreLostError`` when a mark covers the canonical ``root``."""
         with self._guard:
-            lost = self._lost_refusal(root)
-        if lost is not None:
-            raise lost
+            refusal = self._lost_refusal(root)
+        if refusal is not None:
+            raise refusal
 
     def _lose(self, root: str, seen: str) -> None:
         """Mark the canonical ``root`` lost with ``seen`` when it is held.
@@ -476,7 +608,7 @@ class SqliteBackend:
         """
         with self._guard:
             if root in self._held:
-                self._lost.setdefault(root, (self._held[root], seen))
+                self._lost.setdefault(root, (self._held[root].path, seen))
 
     def _classified(
         self, root: str, exc: BaseException
@@ -484,30 +616,37 @@ class SqliteBackend:
         """Mark the canonical ``root`` on a lost driver error, and return its refusal if covered.
 
         The driver error is ``exc`` or the one this layer's refusal carries as its cause
-        (:func:`_driver_error`); its primary code in :data:`_LOST_CODES` marks a held root.
+        (:func:`driver_error`), and one that says the database went away (:func:`lost`) marks a
+        held root.
         """
-        driver = _driver_error(exc)
-        if driver is not None and _primary_code(driver) in _LOST_CODES:
+        driver = driver_error(exc)
+        if driver is not None and lost(driver):
             self._lose(root, str(driver))
         with self._guard:
             return self._lost_refusal(root)
 
     def _lose_above(self, root: str) -> None:
-        """Mark each held root above the canonical ``root`` whose database is gone or unexamined.
+        """Mark each held root above the canonical ``root`` whose database file is not there.
 
         Raises ``StoreLostError`` when a mark then covers ``root``.
         """
         with self._guard:
-            above = {
-                held: database
-                for held, database in self._held.items()
+            above = [
+                held
+                for held in self._held
                 if held != root and _at_or_under(root, held)
-            }
-        for held, database in above.items():
-            seen = _seen_at(database)
-            if seen is not None:
-                self._lose(held, seen)
+            ]
+        for held in above:
+            self._look_for(held)
         self._refuse_if_lost(root)
+
+    def _look_for(self, root: str) -> None:
+        """Mark the canonical ``root``, when it is held, if the file it opened is not there."""
+        with self._guard:
+            opened = self._held.get(root)
+        seen = None if opened is None else opened.seen()
+        if seen is not None:
+            self._lose(root, seen)
 
     # ── database lifecycle ──────────────────────────────────────────────────────
 
@@ -524,9 +663,10 @@ class SqliteBackend:
 
         While held or being opened, :meth:`release` waits for it. With no database at ``root``, a
         write (``create``) builds one and a read is answered with None, unless ``root`` is held or
-        lies under a held root whose database is gone. A root a mark covers is refused
-        (``StoreLostError``) before any connection is used, and a failure that marks it is refused
-        the same way before the block's count is lowered. The connection waits up to
+        lies under a held root whose database is gone. A held root whose database file is not the
+        one that was opened is marked. A root a mark covers is refused (``StoreLostError``) before
+        any connection is used, and a failure that marks it is refused the same way before the
+        block's count is lowered. The connection waits up to
         ``timeout_s`` on another connection's lock, the backend's ``lock_timeout_s`` when None.
 
         One connection per (pid, thread, root): a forked worker never reuses the parent's handles,
@@ -536,10 +676,11 @@ class SqliteBackend:
         db_path = database_file(root)
         held_root = canonical_path(root)
         slot = (os.getpid(), threading.get_ident(), held_root)
+        self._look_for(held_root)
         with self._guard:
-            lost = self._lost_refusal(held_root)
-            if lost is not None:
-                raise lost
+            refusal = self._lost_refusal(held_root)
+            if refusal is not None:
+                raise refusal
             conn = self._connections.get(slot)
             self._busy[slot] += 1
         try:
@@ -552,16 +693,18 @@ class SqliteBackend:
                     return
                 with self._guard:
                     self._connections[slot] = conn
-                    self._held.setdefault(held_root, db_path)
+                    self._held.setdefault(
+                        held_root, OpenedFile(db_path, db_path.stat())
+                    )
             else:
                 conn.execute(
                     f"pragma busy_timeout = {int(max(0.0, timeout) * 1000)}"
                 )
             yield conn
         except (sqlite3.Error, DatabaseRefusedError) as exc:
-            lost = self._classified(held_root, exc)
-            if lost is not None:
-                raise lost from exc
+            refusal = self._classified(held_root, exc)
+            if refusal is not None:
+                raise refusal from exc
             raise
         finally:
             with self._idle:
@@ -606,12 +749,8 @@ class SqliteBackend:
             return open_verified(db_path, timeout_s)
         except sqlite3.OperationalError as exc:
             if _primary_code(exc) == sqlite3.SQLITE_CANTOPEN:
-                with self._guard:
-                    held = held_root in self._held
-                seen = _seen_at(db_path) if held else None
-                if seen is not None:
-                    self._lose(held_root, seen)
-                    self._refuse_if_lost(held_root)
+                self._look_for(held_root)
+                self._refuse_if_lost(held_root)
             raise
 
     def _publish(
@@ -644,50 +783,9 @@ class SqliteBackend:
             if registered:
                 self._lose(held_root, _GONE)
                 self._refuse_if_lost(held_root)
-            left = [
-                f"{path} (its {what})"
-                for name, what in _DATABASE_SIDECARS.items()
-                if (path := db_path.with_name(name)).exists()
-            ]
-            if left:
-                raise DatabaseRefusedError(
-                    f"{db_path} is absent, and beside it is {' and '.join(left)}: a file a "
-                    "store keeps beside its database was left there without the database, so "
-                    "no new store is made over it"
-                )
-            temp = db_path.parent / creation_temp_name(
-                db_path.name, uuid.uuid4().hex
-            )
-            try:
-                self._build(temp)
-                conn = sqlite3.connect(str(temp), isolation_level=None)
-                try:
-                    _refuse_rollback_journal(db_path, _set_wal(conn))
-                finally:
-                    conn.close()
-                _fsync_path(temp)
-                _install_without_clobbering(temp, db_path)
-            except BaseException:
-                _remove_quietly(str(temp))
-                raise
-            _fsync_path(db_path)
-            fsync_directory(db_path.parent)
+            install_database(db_path, _build_schema)
         finally:
             held.__exit__(None, None, None)
-
-    def _build(self, temp: Path) -> None:
-        """Apply the DDL to a fresh rollback-journal (not WAL) database and close it."""
-        conn = sqlite3.connect(str(temp), isolation_level=None)
-        try:
-            mode = conn.execute("pragma journal_mode = delete").fetchone()[0]
-            if str(mode).lower() != "delete":
-                raise BackendUnavailableError(
-                    f"a database being created would not take rollback-journal mode and "
-                    f"reported {mode!r}, so the file installed could not hold its own commits"
-                )
-            conn.executescript(SCHEMA_DDL)
-        finally:
-            conn.close()
 
     # ── error mapping ───────────────────────────────────────────────────────────
 
@@ -705,9 +803,9 @@ class SqliteBackend:
         try:
             yield
         except sqlite3.Error as exc:
-            lost = self._classified(canonical_path(root), exc)
-            if lost is not None:
-                raise lost from exc
+            refusal = self._classified(canonical_path(root), exc)
+            if refusal is not None:
+                raise refusal from exc
             if contended(exc):
                 raise StoreBusyError(
                     blocked_on, time.monotonic() - started

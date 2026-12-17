@@ -45,13 +45,21 @@ _LOCK_SUFFIX = ".lock"
 DATABASE_FILENAME = "store.db"
 """The database file a root's records and logs are in, under the root's ``.traitform`` directory."""
 
-DATABASE_LOG = f"{DATABASE_FILENAME}-wal"
+_LOG_SUFFIX = "-wal"
+
+DATABASE_LOG = f"{DATABASE_FILENAME}{_LOG_SUFFIX}"
 """The write-ahead log SQLite keeps beside a root's database, holding commits not yet in it."""
 
-_DATABASE_SIDECARS = {
-    DATABASE_LOG: "write-ahead log",
-    f"{DATABASE_FILENAME}-shm": "shared-memory index",
-}
+
+def sidecars(database: str) -> dict[str, str]:
+    """Return the names SQLite keeps beside the file named ``database``, each with what it is."""
+    return {
+        f"{database}{_LOG_SUFFIX}": "write-ahead log",
+        f"{database}-shm": "shared-memory index",
+    }
+
+
+_DATABASE_SIDECARS = sidecars(DATABASE_FILENAME)
 """The files SQLite keeps beside a root's database, by name, each with what it is."""
 
 DEFAULT_LOCK_TIMEOUT_S = 30.0

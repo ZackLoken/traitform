@@ -8,6 +8,7 @@ never an empty answer and never a database built anew.
 
 from __future__ import annotations
 
+import os
 import shutil
 import sqlite3
 import threading
@@ -202,7 +203,11 @@ class _FailingRead(SqliteBackend):
 
 @pytest.mark.parametrize(
     ("code", "name"),
-    [(8714, "SQLITE_IOERR_IN_PAGE"), (266, "SQLITE_IOERR_READ")],
+    [
+        (8714, "SQLITE_IOERR_IN_PAGE"),
+        (266, "SQLITE_IOERR_READ"),
+        (1032, "SQLITE_READONLY_DBMOVED"),
+    ],
 )
 def test_an_i_o_error_on_a_held_root_marks_it_and_every_later_operation_is_refused(
     tmp_path: Path, code: int, name: str
@@ -211,8 +216,9 @@ def test_an_i_o_error_on_a_held_root_marks_it_and_every_later_operation_is_refus
 
     The error is injected by hand (``_FailingRead``) with the extended code a removed volume
     raised on a held connection: 8714, the in-page read error, on the virtual disks, and 266, the
-    read error, on the physical drive. The store's own files are untouched, so every later
-    operation, refused, would otherwise read.
+    read error, on the physical drive; or with 1032, the code SQLite's documentation gives a
+    database file that was moved away while it was open. The store's own files are untouched, so
+    every later operation, refused, would otherwise read.
     """
     failing = ts.bind(_FailingRead())
     try:
@@ -353,6 +359,50 @@ def test_a_mark_set_in_one_backend_leaves_another_backend_unmarked(
         assert other.read_versioned(_key(root), default=None).value is None
     finally:
         other.close()
+
+
+def test_a_held_root_with_another_store_s_file_in_its_database_s_place_is_refused(
+    backend: SqliteBackend, tmp_path: Path
+) -> None:
+    """A held root whose database file was exchanged for another store's whole one is refused.
+
+    The other database is valid and would read, and a backend that never held the root reads it.
+    """
+    root = tmp_path / "held"
+    _held(root)
+    ts.replace(_key(tmp_path / "other"), {"n": 9})
+    backend.close()
+    database = remove_database(root)
+    for name in (DATABASE_FILENAME, *_DATABASE_SIDECARS):
+        source = database_file(str(tmp_path / "other")).with_name(name)
+        shutil.copy2(source, database.with_name(name))
+
+    for operation in OPERATIONS.values():
+        with pytest.raises(ts.StoreError) as refused:
+            operation(_key(root))
+        assert_lost(refused.value, database)
+        assert "another file is in its place" in str(refused.value)
+
+    ts.bind()
+    assert ts.read(_key(root)) == {"n": 9}
+
+
+@pytest.mark.skipif(
+    os.name == "nt", reason="Windows keeps an open file from being removed"
+)
+def test_a_database_removed_under_an_open_connection_is_refused_at_the_next_write(
+    backend: SqliteBackend, tmp_path: Path
+) -> None:
+    """A write on a connection whose file was unlinked is refused, not written into that file."""
+    root = tmp_path / "held"
+    key = _held(root)
+    database = remove_database(root)
+
+    with pytest.raises(ts.StoreError) as refused:
+        ts.replace(key, {"n": 2})
+
+    assert_lost(refused.value, database)
+    assert not database.exists()
 
 
 def test_a_store_opened_again_through_bind_reads_and_writes_as_before(
