@@ -10,8 +10,10 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import shutil
 import subprocess
+import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -29,27 +31,33 @@ ASSETS_DIR = STATIC_DIR / "assets"
 FRONTEND_DIR = Path(__file__).parents[2] / "frontend"
 """The frontend's package in a checkout; no directory beside an installed ``traitform_web``."""
 
+# Its own folder, outside STATIC_DIR, which a build empties: SQLite writes side files beside it.
 SERVING_LOCK = Path(__file__).parent / ".page-lock" / "serving.db"
-"""The lock a backend serving the checkout holds shared and a rebuild holds exclusive.
+"""The lock a backend serving the checkout holds shared and a rebuild holds exclusive."""
 
-Its folder is its own, since the lock writes files beside it, and lies outside ``STATIC_DIR``,
-which a build empties."""
+
+def _build_path() -> str:
+    """Return the search path for npm and the build: this interpreter's folder, then the ``PATH``.
+
+    An unset ``PATH`` reads as ``os.defpath``, as ``shutil.which`` reads it.
+    """
+    return os.pathsep.join(
+        [str(Path(sys.executable).parent), os.environ.get("PATH", os.defpath)]
+    )
 
 
 def bundle_record(root: Path) -> dict[str, str]:
     """Return the build record the frontend source under ``root`` would be built with.
 
     The record is what ``FRONTEND_DIR``'s ``bundleSource.mjs`` prints over ``root`` when run under
-    the Node on this machine's ``PATH``: ``source``, the source's identity, and ``record``, the
-    file name a build writes it to. Raises when no Node is on the ``PATH`` or the script fails.
+    ``node``, found as the operating system finds a program: ``source``, the source's identity,
+    and ``record``, the file name a build writes it to. Raises ``FileNotFoundError`` when no
+    ``node`` can be started and ``CalledProcessError`` when the script fails.
     """
-    node = shutil.which("node")
-    if node is None:
-        raise FileNotFoundError("Node is not on this machine's PATH")
     return json.loads(
         subprocess.run(
             [
-                node,
+                "node",
                 str(FRONTEND_DIR / "scripts" / "bundleSource.mjs"),
                 str(root),
             ],
@@ -60,12 +68,15 @@ def bundle_record(root: Path) -> dict[str, str]:
     )
 
 
-def _built_from_source() -> bool:
+def _built_from_source() -> bool | None:
     """Return whether ``STATIC_DIR`` holds the :func:`bundle_record` of ``FRONTEND_DIR``'s source.
 
-    Runs Node, as :func:`bundle_record` does.
+    Returns ``None`` when no ``node`` can be started to read the source's record with.
     """
-    current = bundle_record(FRONTEND_DIR)
+    try:
+        current = bundle_record(FRONTEND_DIR)
+    except FileNotFoundError:
+        return None
     record = STATIC_DIR / current["record"]
     return (
         record.exists()
@@ -83,11 +94,11 @@ def stale_bundle(not_rebuilt: str | None) -> str | None:
     did not, with what to do instead, which the sentence ends with. ``None``, for a start that
     tried nothing, ends it with the build command. Returns ``None`` for a bundle built from the
     source, for a package with no ``FRONTEND_DIR`` or an output with no page, where there is
-    nothing to compare, and where no Node is on the ``PATH`` to compare them with.
+    nothing to compare, and where no ``node`` can be started to compare them with.
     """
     if not FRONTEND_DIR.is_dir() or not (STATIC_DIR / "index.html").exists():
         return None
-    if shutil.which("node") is None or _built_from_source():
+    if _built_from_source() is not False:
         return None
     stale = f"The frontend bundle in {STATIC_DIR} was not built from the source in {FRONTEND_DIR}"
     if not_rebuilt is None:
@@ -98,28 +109,31 @@ def stale_bundle(not_rebuilt: str | None) -> str | None:
 def _rebuild_if_stale() -> str | None:
     """Rebuild a stale page with the frontend's own build; return why it did not, or ``None``.
 
-    The reason names what to do instead: no npm on the ``PATH``, no installed frontend packages,
-    or a build that failed, whose output is logged. Returns ``None`` for an output with no page,
-    a page built from its source, a page it rebuilt, which it logs, and a page whose staleness
-    cannot be read for want of Node, which it logs. Holds no lock itself.
+    npm is the first on :func:`_build_path`, which the build runs with as its ``PATH``. The reason
+    names what to do instead: no npm found, no installed frontend packages, or a build that
+    failed, whose output is logged. Returns ``None`` for an output with no page, a page built from
+    its source, a page it rebuilt, which it logs, and a page whose staleness cannot be read
+    because no ``node`` can be started, which it logs. Holds no lock itself.
     """
     if not (STATIC_DIR / "index.html").exists():
         return None
-    if shutil.which("node") is None:
+    current = _built_from_source()
+    if current is None:
         logger.warning(
-            "Node is not on this machine's PATH, so the frontend page in %s was neither checked "
-            "against nor rebuilt from the source in %s.",
+            "No Node could be started, so the frontend page in %s was neither checked against "
+            "nor rebuilt from the source in %s.",
             STATIC_DIR,
             FRONTEND_DIR,
         )
         return None
-    if _built_from_source():
+    if current:
         return None
-    npm = shutil.which("npm")
+    tools = _build_path()
+    npm = shutil.which("npm", path=tools)
     if npm is None:
         return (
-            "npm is not on this machine's PATH; install Node.js, which carries npm, then start "
-            "the backend again"
+            "no npm was found beside this backend's Python or on the PATH; install Node.js, "
+            "which carries npm, then start the backend again"
         )
     if not (FRONTEND_DIR / "node_modules").is_dir():
         return (
@@ -129,6 +143,7 @@ def _rebuild_if_stale() -> str | None:
     built = subprocess.run(
         [npm, "run", "build"],
         cwd=FRONTEND_DIR,
+        env={**os.environ, "PATH": tools},
         stdin=subprocess.DEVNULL,
         capture_output=True,
         encoding="utf-8",
@@ -164,13 +179,23 @@ def serving() -> Iterator[str | None]:
     Otherwise it takes :data:`SERVING_LOCK` exclusively without waiting and, holding it, rebuilds
     a stale page (:func:`_rebuild_if_stale`); then it waits for the shared hold and keeps it until
     the context exits. When the exclusive hold is refused, another backend serves the checkout or
-    another start is rebuilding it: the page is left as it is, and the reason says so.
+    another start is rebuilding it: the page is left as it is, and the reason says so. When the
+    process's account cannot make or open the lock (``PermissionError``, from making its folder
+    or opening its file), no lock is held and nothing is rebuilt, and the reason says so.
     """
     if not FRONTEND_DIR.is_dir():
         yield None
         return
-    SERVING_LOCK.parent.mkdir(exist_ok=True)
-    lock = ReadWriteLock(SERVING_LOCK, is_singleton=False)
+    try:
+        SERVING_LOCK.parent.mkdir(exist_ok=True)
+        lock = ReadWriteLock(SERVING_LOCK, is_singleton=False)
+    except PermissionError:
+        yield (
+            f"the account running this backend cannot write its lock in "
+            f"{SERVING_LOCK.parent.parent}; give that account write access to that folder and "
+            "everything in it, then start the backend again"
+        )
+        return
     try:
         lock.acquire_write(blocking=False)
     except Timeout:

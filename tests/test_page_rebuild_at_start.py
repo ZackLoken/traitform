@@ -11,16 +11,19 @@ by the record the frontend's own ``bundleSource.mjs`` prints over the copy's sou
 
 from __future__ import annotations
 
+import getpass
 import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import time
 import urllib.error
 import urllib.request
 from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -134,8 +137,13 @@ class Backend:
     """A ``python -m traitform_web`` started over a scratch package, serving its own workspace."""
 
     def __init__(
-        self, copy: Copy, workspace: Path, env: dict[str, str] | None = None
+        self,
+        copy: Copy,
+        workspace: Path,
+        env: dict[str, str] | None = None,
+        interpreter: str = sys.executable,
     ) -> None:
+        __tracebackhide__ = True
         workspace.mkdir(parents=True)
         self.workspace = workspace
         self.log = workspace.parent / f"{workspace.name}.log"
@@ -151,7 +159,7 @@ class Backend:
         }
         with self.log.open("wb") as log:
             self.process = subprocess.Popen(
-                [sys.executable, "-m", "traitform_web"],
+                [interpreter, "-m", "traitform_web"],
                 env=base,
                 cwd=str(workspace),
                 stdout=subprocess.DEVNULL,
@@ -161,6 +169,7 @@ class Backend:
 
     def _ready(self) -> int:
         """Return the port the backend serves on once its health probe answers."""
+        __tracebackhide__ = True
         deadline = time.monotonic() + START_WAIT_S
         while True:
             assert self.process.poll() is None, self.logged()
@@ -351,11 +360,40 @@ def _path_without(program: str) -> list[str]:
     ]
 
 
-def test_a_start_with_node_and_no_npm_on_the_path_serves_the_old_page_and_says_why(
-    checkout: Copy, tmp_path: Path, backends: list[Backend]
+BESIDE_INTERPRETER = str(Path(sys.executable).parent)
+"""The folder of the tests' interpreter, which runs a backend unless a test names another."""
+
+
+@pytest.fixture(scope="session")
+def bare_python(tmp_path_factory: pytest.TempPathFactory) -> str:
+    """Return a virtual environment's interpreter over this one's packages, no npm in its folder."""
+    venv = tmp_path_factory.mktemp("bare-python")
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "venv",
+            "--system-site-packages",
+            "--without-pip",
+            str(venv),
+        ],
+        check=True,
+        capture_output=True,
+    )
+    folder = venv / ("Scripts" if sys.platform == "win32" else "bin")
+    assert shutil.which("npm", path=str(folder)) is None
+    return str(folder / Path(sys.executable).name)
+
+
+def test_a_start_with_node_and_no_npm_to_find_serves_the_old_page_and_says_why(
+    checkout: Copy, tmp_path: Path, backends: list[Backend], bare_python: str
 ) -> None:
-    found = shutil.which("node")
-    assert found is not None, "this test needs Node on the PATH"
+    found = shutil.which(
+        "node", path=os.pathsep.join([BESIDE_INTERPRETER, os.environ["PATH"]])
+    )
+    assert found is not None, (
+        "this test needs Node beside its interpreter or on the PATH"
+    )
     node = Path(found)
     node_alone = tmp_path / "node-alone"
     node_alone.mkdir()
@@ -371,6 +409,7 @@ def test_a_start_with_node_and_no_npm_on_the_path_serves_the_old_page_and_says_w
             **os.environ,
             "PATH": os.pathsep.join([*_path_without("npm"), str(node_alone)]),
         },
+        interpreter=bare_python,
     )
     backends.append(backend)
 
@@ -381,12 +420,26 @@ def test_a_start_with_node_and_no_npm_on_the_path_serves_the_old_page_and_says_w
     assert checkout.page_files() == page
     assert (status, served) == (200, STALE_PAGE.encode())
     assert sentence is not None
-    assert "npm is not on this machine's PATH" in sentence
+    assert (
+        "no npm was found beside this backend's Python or on the PATH"
+        in sentence
+    )
     assert "run build" not in sentence
     assert backend.logged().count(sentence) == 1
 
 
-def test_a_start_with_no_node_on_the_path_serves_the_old_page_and_says_why(
+NODE_STARTS_BESIDE_INTERPRETER = (
+    sys.platform == "win32"
+    and shutil.which("node", path=BESIDE_INTERPRETER) is not None
+)
+"""Whether a backend this interpreter runs starts the ``node`` beside it whatever its ``PATH``."""
+
+
+@pytest.mark.skipif(
+    NODE_STARTS_BESIDE_INTERPRETER,
+    reason="Windows starts the node beside this interpreter whatever the PATH holds",
+)
+def test_a_start_with_no_node_to_start_serves_the_old_page_and_logs_why(
     checkout: Copy, tmp_path: Path, backends: list[Backend]
 ) -> None:
     page = checkout.page_files()
@@ -398,8 +451,148 @@ def test_a_start_with_no_node_on_the_path_serves_the_old_page_and_says_why(
     backends.append(backend)
 
     status, served = backend.page()
+    sentence = backend.stale_sentence()
     backend.stop()
 
     assert checkout.page_files() == page
     assert (status, served) == (200, STALE_PAGE.encode())
-    assert "Node is not on this machine's PATH" in backend.logged()
+    assert sentence is None
+    assert "No Node could be started" in backend.logged()
+
+
+@pytest.mark.skipif(
+    not NODE_STARTS_BESIDE_INTERPRETER
+    or shutil.which("npm", path=BESIDE_INTERPRETER) is None,
+    reason="no node that Windows starts and no npm beside this interpreter",
+)
+def test_a_start_with_node_and_npm_beside_the_interpreter_and_neither_on_the_path_rebuilds(
+    checkout: Copy, tmp_path: Path, backends: list[Backend]
+) -> None:
+    unactivated = [
+        entry
+        for entry in _path_without("node")
+        if shutil.which("npm", path=entry) is None
+    ]
+    backend = Backend(
+        checkout,
+        tmp_path / "workspace",
+        env={**os.environ, "PATH": os.pathsep.join(unactivated)},
+    )
+    backends.append(backend)
+
+    status, served = backend.page()
+    sentence = backend.stale_sentence()
+    backend.stop()
+
+    built = checkout.page_files()
+    assert json.loads(built["build.json"]) == checkout.record()
+    assert (status, served) == (200, built["index.html"])
+    assert sentence is None
+    assert (
+        f"Rebuilt the frontend page in {checkout.static}" in backend.logged()
+    )
+
+
+@contextmanager
+def _unwritable_folder(folder: Path) -> Iterator[None]:
+    """Deny this account making anything in ``folder`` while the context lasts, then allow it."""
+    if sys.platform == "win32":
+        account = getpass.getuser()
+        subprocess.run(
+            ["icacls", str(folder), "/deny", f"{account}:(WD,AD)"],
+            check=True,
+            capture_output=True,
+        )
+        try:
+            yield
+        finally:
+            subprocess.run(
+                ["icacls", str(folder), "/remove:d", account],
+                check=True,
+                capture_output=True,
+            )
+    else:
+        mode = folder.stat().st_mode
+        folder.chmod(0o555)
+        try:
+            yield
+        finally:
+            folder.chmod(mode)
+
+
+def _lock(copy: Copy) -> Path:
+    """Return the serving lock of ``copy``'s package, as its ``page`` module names it."""
+    return copy.src / "traitform_web" / ".page-lock" / "serving.db"
+
+
+def test_a_start_in_a_package_it_cannot_write_serves_a_current_page_and_says_nothing(
+    checkout: Copy, tmp_path: Path, backends: list[Backend]
+) -> None:
+    (checkout.static / "build.json").write_text(
+        json.dumps(checkout.record()), encoding="utf-8"
+    )
+    page = checkout.page_files()
+    with _unwritable_folder(checkout.src / "traitform_web"):
+        backend = Backend(checkout, tmp_path / "workspace")
+        backends.append(backend)
+        status, served = backend.page()
+        sentence = backend.stale_sentence()
+        backend.stop()
+
+    assert checkout.page_files() == page
+    assert (status, served) == (200, STALE_PAGE.encode())
+    assert sentence is None
+    assert not _lock(checkout).parent.exists()
+    assert "cannot write its lock" not in backend.logged()
+
+
+def test_a_start_in_a_package_it_cannot_write_serves_a_stale_page_and_says_why(
+    checkout: Copy, tmp_path: Path, backends: list[Backend]
+) -> None:
+    page = checkout.page_files()
+    with _unwritable_folder(checkout.src / "traitform_web"):
+        backend = Backend(checkout, tmp_path / "workspace")
+        backends.append(backend)
+        status, served = backend.page()
+        sentence = backend.stale_sentence()
+        backend.stop()
+
+    assert checkout.page_files() == page
+    assert (status, served) == (200, STALE_PAGE.encode())
+    assert sentence is not None
+    assert (
+        f"cannot write its lock in {checkout.src / 'traitform_web'}; give that "
+        "account write access to that folder" in sentence
+    )
+    assert "start the backend again" in sentence
+    assert "run build" not in sentence
+    assert backend.logged().count(sentence) == 1
+
+
+def test_a_start_whose_lock_it_cannot_open_for_writing_serves_a_stale_page_and_says_why(
+    checkout: Copy, tmp_path: Path, backends: list[Backend]
+) -> None:
+    record = checkout.static / "build.json"
+    record.write_text(json.dumps(checkout.record()), encoding="utf-8")
+    first = Backend(checkout, tmp_path / "first")
+    backends.append(first)
+    first.stop()
+    lock = _lock(checkout)
+    assert lock.is_file()
+    record.unlink()
+    page = checkout.page_files()
+    lock.chmod(stat.S_IREAD)
+    try:
+        second = Backend(checkout, tmp_path / "second")
+        backends.append(second)
+        status, served = second.page()
+        sentence = second.stale_sentence()
+        second.stop()
+    finally:
+        lock.chmod(stat.S_IREAD | stat.S_IWRITE)
+
+    assert checkout.page_files() == page
+    assert (status, served) == (200, STALE_PAGE.encode())
+    assert sentence is not None
+    assert f"cannot write its lock in {lock.parent.parent}" in sentence
+    assert second.logged().count(sentence) == 1
