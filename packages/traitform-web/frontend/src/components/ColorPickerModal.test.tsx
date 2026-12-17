@@ -50,11 +50,17 @@ describe("ColorPickerModal", () => {
   });
 
   it("keeps Tab inside the panel", async () => {
+    const outside = document.createElement("button");
+    document.body.appendChild(outside);
     renderPicker();
-    const dialog = screen.getByRole("dialog");
-    for (let i = 0; i < 40; i++) {
-      await userEvent.tab();
-      expect(dialog).toContainElement(document.activeElement as HTMLElement);
-    }
+    const [first, last] = screen.getAllByRole("button", { name: "Cancel" });
+
+    last.focus();
+    await userEvent.tab();
+    expect(first).toHaveFocus();
+
+    await userEvent.tab({ shift: true });
+    expect(last).toHaveFocus();
+    outside.remove();
   });
 });

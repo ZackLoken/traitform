@@ -8,6 +8,12 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { buildRecord, sourceHash } from "./bundleSource.mjs";
 
+/**
+ * How long a test's Vite build of a scratch root may take, provisional: about 0.1 s idle on the
+ * owner's laptop and past Vitest's default 5 s with that laptop loaded three times over.
+ */
+const BUILD_TIMEOUT_MS = 30_000;
+
 const roots = [];
 
 afterEach(() => {
@@ -36,7 +42,7 @@ function scratchRoot() {
   return root;
 }
 
-describe("the bundle's build record", () => {
+describe("the bundle's build record", { timeout: BUILD_TIMEOUT_MS }, () => {
   it("is the record the source's own identity gives, written beside the built bundle", async () => {
     const root = scratchRoot();
     await build({ root, logLevel: "silent" });

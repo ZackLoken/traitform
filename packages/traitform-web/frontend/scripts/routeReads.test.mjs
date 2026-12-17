@@ -13,6 +13,12 @@ import {
   stringUnions,
 } from "./routeReads.mjs";
 
+/**
+ * How long a test's TypeScript program over a scratch tree may take, provisional: 3.8 s in one run
+ * and past Vitest's default 5 s in another, with the owner's laptop loaded three times over.
+ */
+const CHECKER_TIMEOUT_MS = 30_000;
+
 const trees = [];
 
 /** Write each text of `texts` at its path under a fresh scratch source directory; return it. */
@@ -67,7 +73,7 @@ describe("the frontend's backend path literals", () => {
   });
 });
 
-describe("the frontend's declarations", () => {
+describe("the frontend's declarations", { timeout: CHECKER_TIMEOUT_MS }, () => {
   it("are object shapes with every field the checker resolves, never a commented one", () => {
     const src = tree({
       "tsconfig.json": '{ "compilerOptions": { "noLib": true } }',
