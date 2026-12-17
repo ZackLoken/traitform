@@ -16,6 +16,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import traitform_web.app as web_app
+from traitform_web import page
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -32,7 +33,7 @@ def static(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     served = tmp_path / "static"
     served.mkdir()
     (served / "index.html").write_text("<!doctype html>", encoding="utf-8")
-    monkeypatch.setattr(web_app, "STATIC_DIR", served)
+    monkeypatch.setattr(page, "STATIC_DIR", served)
     return served
 
 
@@ -54,14 +55,14 @@ def test_a_bundle_built_from_other_source_is_logged_and_named_on_the_first_frame
         json.dumps({"include": ["src"]}), encoding="utf-8"
     )
     (other / "src" / "main.ts").write_text("export {};\n", encoding="utf-8")
-    record = web_app.bundle_record(other)
+    record = page.bundle_record(other)
     (static / record["record"]).write_text(
         json.dumps(record), encoding="utf-8"
     )
 
     frame, warnings = _started_frame(caplog)
 
-    assert record != web_app.bundle_record(web_app.FRONTEND_DIR)
+    assert record != page.bundle_record(page.FRONTEND_DIR)
     assert frame.get("bundle") is not None
     assert [w for w in warnings if REBUILD in w] == [frame["bundle"]]
 
@@ -78,7 +79,7 @@ def test_a_bundle_with_no_build_record_is_logged_and_named_on_the_first_frame(
 def test_a_bundle_built_from_the_source_says_nothing(
     static: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    record = web_app.bundle_record(web_app.FRONTEND_DIR)
+    record = page.bundle_record(page.FRONTEND_DIR)
     (static / record["record"]).write_text(
         json.dumps(record), encoding="utf-8"
     )
@@ -95,9 +96,7 @@ def test_a_package_with_no_frontend_beside_it_says_nothing(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    monkeypatch.setattr(
-        web_app, "FRONTEND_DIR", tmp_path / "no-frontend", raising=False
-    )
+    monkeypatch.setattr(page, "FRONTEND_DIR", tmp_path / "no-frontend")
 
     frame, warnings = _started_frame(caplog)
 

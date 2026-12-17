@@ -34,21 +34,33 @@ packages/traitform-web/
 ## Run
 
 The repository README's Setup and Running sections install the frontend, build the bundle the
-backend serves from `/` (`app.STATIC_DIR`), and start the backend and Vite's dev server, which
+backend serves from `/` (`page.STATIC_DIR`), and start the backend and Vite's dev server, which
 proxies the API routes to the backend. On startup, the backend:
 
 - Resolves the workspace `TRAITFORM_WORKSPACE` names, once, and refuses to start when it is unset.
+- Holds the page, when `frontend/` sits beside the package (`page.serving`): it takes
+  `page.SERVING_LOCK` exclusively without waiting and, holding it, rebuilds a stale page with
+  `npm run build`; then it waits for the lock shared and holds it until it stops, so no later start
+  rebuilds the page it serves and a start beside one that is rebuilding serves the rebuilt page. It
+  logs the rebuild, a failed build's output, and that no Node could be started. npm is looked for
+  beside the backend's Python, then on the `PATH`, which the build runs with in that order.
+  Why a stale page was not rebuilt (no npm found, the frontend's packages not installed, a build that
+  failed, a package folder whose lock it cannot write, or another backend holding the lock) goes
+  to the app as `app.state.page_not_rebuilt`.
 - Binds the loopback address at `TRAITFORM_WEB_PORT`, or at its default port.
 - Records the port it bound in the workspace root's store so MCP tools can discover it, the one
   location every process on the machine resolves the same way regardless of which project each has
   open.
 - Opens no project: the GUI starts at the project picker, and opening a project there replays its
   GUI snapshot if present.
-- Checks the bundle, when `frontend/` sits beside the package and `app.STATIC_DIR` holds a page: it
-  runs the frontend's `bundleSource.mjs` under Node over the source (`app.bundle_record`),
-  compares its record with the `build.json` the build wrote beside the bundle, logs one warning
-  naming the build command when the record is missing or differs, and holds that sentence as the
-  `bundle` of every state snapshot until it stops.
+- Checks the bundle, when `frontend/` sits beside the package and `page.STATIC_DIR` holds a page:
+  it runs the frontend's `bundleSource.mjs` over the source under `node` (`page.bundle_record`),
+  found as the system finds a program, which on Windows looks in the interpreter's own folder
+  before the `PATH`, compares its record with the `build.json` the build wrote beside the
+  bundle, logs one warning when the record is missing or differs, and holds that sentence as the
+  `bundle` of every state snapshot until it stops. The sentence (`page.stale_bundle`) ends with why
+  the start did not rebuild the page and what to do instead, or, where the start tried nothing,
+  with the build command. Where no Node can be started it says nothing.
 
 ## Agent ↔ GUI integration
 

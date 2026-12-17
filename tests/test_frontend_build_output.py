@@ -1,8 +1,9 @@
 """The frontend build writes its bundle where the backend serves it from.
 
 Vite's build output and its assets directory, as Vite's builder resolves them, are
-the backend's ``traitform_web.app.STATIC_DIR`` and ``ASSETS_DIR``; the repository's ignore file and
-the image build's ignore file each name that output, and the package's wheel carries it.
+the backend's ``traitform_web.page.STATIC_DIR`` and ``ASSETS_DIR``; the repository's ignore file and
+the image build's ignore file each name that output and the folder of the lock a checkout's
+backend holds on it, and the package's wheel carries the output.
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ from pathlib import Path
 import pytest
 
 from tests import FRONTEND, REPO_ROOT, VITE_CONFIG, printed_json
-from traitform_web.app import ASSETS_DIR, STATIC_DIR
+from traitform_web.page import ASSETS_DIR, SERVING_LOCK, STATIC_DIR
 
 pytestmark = pytest.mark.full_checkout
 
@@ -51,6 +52,21 @@ def test_the_ignore_file_names_the_build_output(ignore_file: str) -> None:
     lines = (REPO_ROOT / ignore_file).read_text(encoding="utf-8").splitlines()
 
     assert entry in lines
+
+
+@pytest.mark.parametrize(
+    "ignore_file",
+    [".gitignore", "packages/traitform-web/Dockerfile.dockerignore"],
+)
+def test_the_ignore_file_names_the_serving_locks_folder(
+    ignore_file: str,
+) -> None:
+    """The ignore file holds the folder of ``SERVING_LOCK``, relative to the repository."""
+    entry = f"{SERVING_LOCK.parent.relative_to(REPO_ROOT).as_posix()}/"
+    lines = (REPO_ROOT / ignore_file).read_text(encoding="utf-8").splitlines()
+
+    assert entry in lines
+    assert not SERVING_LOCK.is_relative_to(STATIC_DIR)
 
 
 def test_the_wheel_carries_the_build_output() -> None:
