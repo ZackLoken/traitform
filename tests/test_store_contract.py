@@ -453,6 +453,40 @@ def test_the_store_s_backup_leaves_its_source_s_log_as_it_was(
     assert {key: ts.read(key) for key in copied} == copied
 
 
+def test_the_store_s_backup_never_writes_over_a_file(store: Harness) -> None:
+    """``copy_database`` refuses a destination that is there and leaves its bytes as they were."""
+    _written(store.root)
+    destination = store.root / "taken.db"
+    destination.write_bytes(b"something of somebody's")
+
+    with pytest.raises(FileExistsError):
+        ts.copy_database(database_file(str(store.root)), destination)
+
+    assert destination.read_bytes() == b"something of somebody's"
+
+
+def test_the_store_s_backup_gives_up_on_a_held_database_after_its_wait(
+    store: Harness,
+) -> None:
+    """A copy of a database another connection holds is refused as busy and leaves no file."""
+    _written(store.root)
+    ts.release_root(store.root)
+    source = database_file(str(store.root))
+    destination = store.root / "copy.db"
+
+    with (
+        held_by_another_connection(store.root),
+        pytest.raises(ts.StoreBusyError) as busy,
+    ):
+        ts.copy_database(source, destination, timeout_s=SHORT_WAIT_S)
+
+    assert busy.value.blocked_on == str(source)
+    assert SHORT_WAIT_S <= busy.value.waited_s < GAVE_UP_WITHIN_S
+    assert not destination.exists()
+    ts.copy_database(source, destination, timeout_s=SHORT_WAIT_S)
+    assert _journal_mode(destination) == "wal"
+
+
 def test_no_database_is_published_beside_the_files_a_store_left_without_one(
     store: Harness,
 ) -> None:

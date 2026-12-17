@@ -2,7 +2,7 @@
 
 Bytes that will not decode, or that decode and are refused, are put behind a key in the database,
 or over the database file. The module also opens a root's database directly in autocommit
-through :func:`connected`.
+through :func:`connected`, and any database file through :func:`connected_to`.
 """
 
 from __future__ import annotations
@@ -135,8 +135,17 @@ def connected(
     ``check_same_thread`` is :func:`sqlite3.connect`'s own parameter: pass ``False`` for a
     connection that will be closed from a thread other than the one that opened it.
     """
+    return connected_to(
+        database_file(str(root)), check_same_thread=check_same_thread
+    )
+
+
+def connected_to(
+    database: Path, *, check_same_thread: bool = True
+) -> sqlite3.Connection:
+    """Open the file ``database`` as :func:`connected` opens a root's."""
     return sqlite3.connect(
-        str(database_file(str(root))),
+        database,
         isolation_level=None,
         check_same_thread=check_same_thread,
     )

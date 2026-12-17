@@ -7,8 +7,8 @@
 # 79 columns for code, PEP 8's limit, which the formatter holds.
 line-length = 79
 
-# The packages' requires-python (>=3.12); ruff infers it only from a pyproject.toml beside this file.
-target-version = "py312"
+# The packages' requires-python (>=3.13); ruff infers it only from a pyproject.toml beside this file.
+target-version = "py313"
 
 [format]
 docstring-code-format = true
@@ -44,11 +44,17 @@ combine-as-imports = true
 # TID251: code outside traitform-store imports its __all__, never a submodule; each is listed.
 "traitform_store.errors".msg = "import traitform_store's public names, never a submodule"
 "traitform_store.file_backend".msg = "import traitform_store's public names, never a submodule"
+"traitform_store.institution".msg = "import traitform_store's public names, never a submodule"
 "traitform_store.model".msg = "import traitform_store's public names, never a submodule"
+"traitform_store.places".msg = "import traitform_store's public names, never a submodule"
+"traitform_store.reading".msg = "import traitform_store's public names, never a submodule"
+"traitform_store.records".msg = "import traitform_store's public names, never a submodule"
 "traitform_store.refusal".msg = "import traitform_store's public names, never a submodule"
 "traitform_store.sqlite_backend".msg = "import traitform_store's public names, never a submodule"
 "traitform_store.store".msg = "import traitform_store's public names, never a submodule"
+"traitform_store.tables".msg = "import traitform_store's public names, never a submodule"
 "traitform_store.values".msg = "import traitform_store's public names, never a submodule"
+"traitform_store.writing".msg = "import traitform_store's public names, never a submodule"
 
 [lint.per-file-ignores]
 # E402: `pytest.importorskip` precedes imports in dependency-gated test files. D100 to D107: a

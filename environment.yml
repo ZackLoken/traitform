@@ -10,7 +10,7 @@ name: traitform
 channels:
   - conda-forge
 dependencies:
-  # One version by choice, for a reproducible environment; the packages themselves take >=3.12.
+  # One version by choice, for a reproducible environment; the packages themselves take >=3.13.
   # Not 3.14 yet: fiona publishes no stable 3.14 wheel.
   - python=3.13.*
   - nodejs==22.23.4

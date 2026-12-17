@@ -36,9 +36,9 @@ or schema that provides one may be replaced, as long as the guarantee holds.
   when it is missing. No hand-written check says the same again.
 - A refusal written by hand ships with a test, made through the platform's own producer, that a
   legitimate call still succeeds.
-- A record or log is addressed by a `Key` that one function of the module owning its store builds,
-  and no other code builds that store's keys. A file is addressed by the path its owning module
-  computes.
+- A record or log of a project or a dataset is addressed by a `Key` that one function of the module
+  owning its store builds, and no other code builds that store's keys. A record of the institution
+  is addressed by its kind and its id. A file is addressed by the path its owning module computes.
 
 ## Data on disk
 
@@ -68,7 +68,9 @@ or schema that provides one may be replaced, as long as the guarantee holds.
   lifts; copying the value onto each item would rebuild the limit one level down.
 - A fact that cannot be derived again and has nowhere to live yet is an open issue, never a
   spelling left in place.
-- Every process binds the store once, at its entry point, with `traitform_store.bind()`.
+- Every process binds the store of projects and datasets once, at its entry point, with
+  `traitform_store.bind()`. A process that uses the institution's store opens it once, at its entry
+  point, with `traitform_store.InstitutionStore`, and passes it to what it calls.
 - Code outside `packages/traitform-store` imports `traitform_store`'s public names, the ones its
   `__init__.py` lists in `__all__`, never a submodule.
 - Only a module under `packages/traitform-mcp/src/traitform_mcp/pipelines/` imports torch or
@@ -77,7 +79,8 @@ or schema that provides one may be replaced, as long as the guarantee holds.
   not torch is installed.
 - The web backend acts on the project it has open, except where `packages/traitform-web/CLAUDE.md`
   says otherwise, and the MCP server on the project `packages/traitform-mcp/src/traitform_mcp/server.py`
-  binds. Every other entry point obtains its project once and passes it to what it calls.
+  binds. Every other entry point obtains its project once and passes it to what it calls. The
+  institution's records belong to no project, and code that acts on them takes their store.
 - Code follows SOLID where a departure would cost a caller or a maintainer something today. An
   abstraction for a case that cannot occur is no fix, and "one fact has one spelling" is the
   repository's DRY.
