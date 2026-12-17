@@ -108,7 +108,7 @@ or schema that provides one may be replaced, as long as the guarantee holds.
 
 ```bash
 conda activate traitform
-pytest <the change's test files> --tb=short --timeout=300 -q   # CI runs the whole suite
+pytest <the change's test files> --tb=short --timeout=300 -q   # CI runs the whole suite on every merge to main
 ruff check packages tests tools
 ruff format --check packages tests tools
 mypy                               # roots from mypy.ini, run from the repo root
