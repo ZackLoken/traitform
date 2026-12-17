@@ -44,6 +44,7 @@ def _started_frame(caplog: pytest.LogCaptureFixture) -> tuple[dict, list[str]]:
     return frame, [r.getMessage() for r in caplog.records]
 
 
+@pytest.mark.full_checkout
 def test_a_bundle_built_from_other_source_is_logged_and_named_on_the_first_frame(
     static: Path, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -65,6 +66,7 @@ def test_a_bundle_built_from_other_source_is_logged_and_named_on_the_first_frame
     assert [w for w in warnings if REBUILD in w] == [frame["bundle"]]
 
 
+@pytest.mark.full_checkout
 def test_a_bundle_with_no_build_record_is_logged_and_named_on_the_first_frame(
     static: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -74,6 +76,7 @@ def test_a_bundle_with_no_build_record_is_logged_and_named_on_the_first_frame(
     assert [w for w in warnings if REBUILD in w] == [frame["bundle"]]
 
 
+@pytest.mark.full_checkout
 def test_a_bundle_built_from_the_source_says_nothing(
     static: Path, caplog: pytest.LogCaptureFixture
 ) -> None:

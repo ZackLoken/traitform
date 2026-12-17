@@ -43,6 +43,7 @@ def _repository_paths(text: str) -> list[str]:
     ]
 
 
+@pytest.mark.full_checkout
 def test_no_served_document_points_into_the_repository() -> None:
     """Every document the knowledge tool serves names documents, never repository paths."""
     found = {

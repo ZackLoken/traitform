@@ -19,6 +19,7 @@ from __future__ import annotations
 import posixpath
 from typing import TYPE_CHECKING
 
+import pytest
 from markdown_it import MarkdownIt
 
 from tests import REPO_ROOT, tracked
@@ -127,6 +128,7 @@ def _planted(tmp_path: Path, files: dict[str, str]) -> Path:
     return repo
 
 
+@pytest.mark.full_checkout
 def test_no_tracked_instruction_file_is_over_the_line_limit() -> None:
     assert instruction_files(REPO_ROOT), (
         "the repository tracks no instruction file"
@@ -137,6 +139,7 @@ def test_no_tracked_instruction_file_is_over_the_line_limit() -> None:
     assert found == [], "\n".join(found)
 
 
+@pytest.mark.full_checkout
 def test_every_path_a_tracked_instruction_file_names_is_one_the_repository_holds() -> (
     None
 ):

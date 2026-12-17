@@ -3,7 +3,8 @@
 The stages are parsed from ``.github/workflows/ci.yml``: every step of every job it declares, per
 matrix leg, in workflow order, except the jobs :data:`OUT_OF_SCOPE_JOBS` names, each with its
 reason. A step :func:`_skip_reason` answers for is skipped and printed with that reason. Every
-selected, unskipped stage runs even if an earlier one fails.
+selected, unskipped stage runs even if an earlier one fails, with ``RUNNER_TEMP`` naming a
+folder of its own under ``--out``, so what a step writes there never lands in the checkout.
 
 Each step's ``run:`` text goes through bash. On a Linux or macOS host that is the bash on
 ``PATH``; on Windows it is Git's own bash.exe, derived from the ``git`` on this machine's PATH.
@@ -30,6 +31,18 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 CI_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "ci.yml"
 
 OUT_OF_SCOPE_JOBS = {
+    "inputs": (
+        "it decides from CI's cache which input sets have passed, and a local run runs the jobs "
+        "of every set"
+    ),
+    "python": (
+        "it passes or fails on the results GitHub reports for the jobs it needs, and a local run "
+        "reports each of those stages itself"
+    ),
+    "timings": (
+        "it merges the timings CI's shards hand on as artifacts into CI's cache for the next run's "
+        "split, and a local run hands on and keeps none"
+    ),
     "environment": "it creates the conda environment this gate's own process already runs inside",
     "docker": (
         "it builds the container image, which needs a Docker daemon this gate does not assume"
@@ -52,12 +65,12 @@ OUT_OF_SCOPE_JOBS = {
 }
 
 _SKIP_PREFIXES = ("pip", "npm ci", "conda", "mamba", "sudo apt-get")
-_MATRIX_EXPR = re.compile(r"\$\{\{\s*matrix\.([\w-]+)\s*\}\}")
+_NAMED_EXPR = re.compile(r"\$\{\{\s*([\w.-]+)\s*\}\}")
 _ANY_EXPR = re.compile(r"\$\{\{.*?\}\}")
 
 
 class UnresolvedExpressionError(Exception):
-    """An ``${{ ... }}`` expression this script has no leg value for.
+    """An ``${{ ... }}`` expression this script has no value for.
 
     The script will not pass it through to a process as literal text.
     """
@@ -83,22 +96,34 @@ def _load_workflow(workflow: pathlib.Path) -> dict[str, Any]:
     return loaded
 
 
-def _resolve_text(text: str, leg: dict[str, Any]) -> str:
-    """Substitute ``${{ matrix.<name> }}`` with the leg's own value.
+def _leg_values(leg: dict[str, Any], legs: int) -> dict[str, str]:
+    """Return the value of each expression a step of one of ``legs`` matrix legs may name.
 
-    Any other ``${{ ... }}`` expression, or a matrix name the leg lacks, raises
+    That is ``matrix.<name>`` for each of the leg's own values and ``strategy.job-total``, the
+    number of legs.
+    """
+    return {
+        **{f"matrix.{name}": str(value) for name, value in leg.items()},
+        "strategy.job-total": str(legs),
+    }
+
+
+def _resolve_text(text: str, values: dict[str, str]) -> str:
+    """Substitute each ``${{ <name> }}`` in ``text`` with its value in ``values``.
+
+    Any other ``${{ ... }}`` expression, or a name ``values`` lacks, raises
     :class:`UnresolvedExpressionError` naming it rather than reaching a process as literal text.
     """
 
     def repl(match: re.Match[str]) -> str:
         key = match.group(1)
-        if key not in leg:
+        if key not in values:
             raise UnresolvedExpressionError(
-                f"{match.group(0)!r} in {text!r} has no leg value among {sorted(leg)}"
+                f"{match.group(0)!r} in {text!r} has no value among {sorted(values)}"
             )
-        return str(leg[key])
+        return values[key]
 
-    resolved = _MATRIX_EXPR.sub(repl, text)
+    resolved = _NAMED_EXPR.sub(repl, text)
     stray = _ANY_EXPR.search(resolved)
     if stray:
         raise UnresolvedExpressionError(
@@ -149,19 +174,23 @@ def build_plan(workflow: pathlib.Path = CI_WORKFLOW) -> list[Stage]:
     Every job the workflow declares is planned except those :data:`OUT_OF_SCOPE_JOBS` names.
     Building this never touches a subprocess. Each key is ``job:position:name`` and the matrix
     leg, the position being the step's place in its job counted from 1, so a key names one stage
-    even where a job carries two steps of one name.
+    even where a job carries two steps of one name. A run text's ``${{ matrix.<name> }}`` and
+    ``${{ strategy.job-total }}`` take the leg's values and its ``-n auto`` becomes ``-n 4``.
     """
     stages: list[Stage] = []
     for job_name, job in _load_workflow(workflow)["jobs"].items():
         if job_name in OUT_OF_SCOPE_JOBS:
             continue
         job_env_raw = job.get("env") or {}
-        for leg in _matrix_legs(job):
+        legs = _matrix_legs(job)
+        for leg in legs:
+            values = _leg_values(leg, len(legs))
             leg_suffix = (
                 f" [{'/'.join(str(v) for v in leg.values())}]" if leg else ""
             )
             job_env = {
-                k: _resolve_text(str(v), leg) for k, v in job_env_raw.items()
+                k: _resolve_text(str(v), values)
+                for k, v in job_env_raw.items()
             }
             for position, step in enumerate(job.get("steps", []), start=1):
                 name = step.get("name") or step.get("uses") or "<unnamed step>"
@@ -170,20 +199,20 @@ def build_plan(workflow: pathlib.Path = CI_WORKFLOW) -> list[Stage]:
                 working_dir = step.get("working-directory")
                 if working_dir:
                     cwd = (
-                        REPO_ROOT / _resolve_text(working_dir, leg)
+                        REPO_ROOT / _resolve_text(working_dir, values)
                     ).resolve()
                 skip_reason = _skip_reason(step)
                 # A skipped step's text never reaches a process, so it is never resolved.
                 step_env = {
-                    k: _resolve_text(str(v), leg)
+                    k: _resolve_text(str(v), values)
                     for k, v in (step.get("env") or {}).items()
                     if skip_reason is None
                 }
                 if run_text is not None and skip_reason is None:
-                    run_text = _resolve_text(run_text, leg)
-                    if job_name == "python" and name == "Run tests":
-                        # -n auto scales to CI's runner; the documented local invocation is -n 4.
-                        run_text = run_text.replace("-n auto", "-n 4")
+                    # -n auto scales pytest to CI's runner; a local run takes four workers.
+                    run_text = _resolve_text(run_text, values).replace(
+                        "-n auto", "-n 4"
+                    )
                 stages.append(
                     Stage(
                         key=f"{job_name}:{position}:{name}{leg_suffix}",
@@ -327,7 +356,14 @@ def main() -> int:
             datetime.datetime.now().astimezone().isoformat(timespec="seconds")
         )
         clock = time.perf_counter()
-        env = {**os.environ, **stage.env}
+        stem = _safe_filename(stage.key)
+        runner_temp = args.out / "runner-temp" / stem
+        runner_temp.mkdir(parents=True, exist_ok=True)
+        env = {
+            **os.environ,
+            **stage.env,
+            "RUNNER_TEMP": str(runner_temp),
+        }
         assert stage.run is not None
         try:
             done = subprocess.run(
@@ -360,7 +396,6 @@ def main() -> int:
             code, timed_out = -1, True
         duration = time.perf_counter() - clock
 
-        stem = _safe_filename(stage.key)
         (args.out / f"{stem}.stdout.txt").write_text(out, encoding="utf-8")
         (args.out / f"{stem}.stderr.txt").write_text(err, encoding="utf-8")
         results.append(

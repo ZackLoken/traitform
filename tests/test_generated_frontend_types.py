@@ -45,6 +45,7 @@ def _source(declaration: dict) -> str:
     return Path(declaration["file"]).relative_to(REPO_ROOT).as_posix()
 
 
+@pytest.mark.full_checkout
 @pytest.mark.usefixtures("frontend_install")
 def test_the_generated_types_module_is_what_the_declared_models_produce() -> (
     None
@@ -128,6 +129,7 @@ def test_an_object_with_its_own_fixed_property_set_still_refuses() -> None:
         generator._ts_type(schema, "_fixed_object")
 
 
+@pytest.mark.full_checkout
 def test_no_other_frontend_module_declares_an_interface_with_a_generated_field_set(
     frontend: dict,
 ) -> None:
@@ -156,6 +158,7 @@ def test_no_other_frontend_module_declares_an_interface_with_a_generated_field_s
     )
 
 
+@pytest.mark.full_checkout
 def test_no_frontend_module_hand_declares_a_generated_vocabulary(
     frontend: dict,
 ) -> None:
