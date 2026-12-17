@@ -194,13 +194,14 @@ class Writing(Reading):
             or self.first_change(thing_of(record)).maker.person == person
         )
 
-    def _require_act_for(self, kind: Kind) -> None:
-        """Refuse (``TransactionMisuseError``) an act that changes no record of ``kind``."""
-        if kind in _SET_BY_TIERS_ACT and self._act != SET_TIERS_ACT:
-            raise TransactionMisuseError(
-                f"a record of the kind {kind!r} is changed under the act {SET_TIERS_ACT!r} alone, "
-                f"and this write's act is {self._act!r}"
-            )
+    def _require_act_for(self, kinds: Iterable[Kind]) -> None:
+        """Refuse (``TransactionMisuseError``) an act that changes no record of one of ``kinds``."""
+        for kind in kinds:
+            if kind in _SET_BY_TIERS_ACT and self._act != SET_TIERS_ACT:
+                raise TransactionMisuseError(
+                    f"a record of the kind {kind!r} is changed under the act {SET_TIERS_ACT!r} "
+                    f"alone, and this write's act is {self._act!r}"
+                )
 
     def _require_allowed(
         self, records: Iterable[Record], *, stored: bool = True
@@ -270,18 +271,25 @@ class Writing(Reading):
     def create_all[R: Record](self, records: Sequence[R]) -> list[R]:
         """Store new records of one kind, in their order, and return them as stored.
 
-        A person's window is made with them. Refuses, with nothing stored, a kind the store makes
-        itself or another act makes (``TransactionMisuseError``), a record the maker may not make
-        (``NotAllowedError``), one whose id is there already (``SavedSinceError``), one under a
-        removed parent (``RemovedError``), one that names a thing that is not there
-        (``NotFoundError``) and one whose place or name another record holds (``ClaimedError``).
+        A person's window is made with them. Refuses, with nothing stored, records of more than
+        one kind and a kind the store makes itself or another act makes
+        (``TransactionMisuseError``), a record the maker may not make (``NotAllowedError``), one
+        whose id is there already (``SavedSinceError``), one under a removed parent
+        (``RemovedError``), one that names a thing that is not there (``NotFoundError``) and one
+        whose place or name another record holds (``ClaimedError``).
         """
         if not records:
             return []
-        kind = records[0].record_kind
+        kinds = sorted({record.record_kind for record in records})
+        if len(kinds) > 1:
+            raise TransactionMisuseError(
+                f"the records of one list are of the kinds {' and '.join(map(repr, kinds))}; each "
+                "kind is stored by a call of its own"
+            )
+        (kind,) = kinds
         if kind in _MADE_BY_THE_STORE:
             raise TransactionMisuseError(_MADE_BY_THE_STORE[kind])
-        self._require_act_for(kind)
+        self._require_act_for([kind])
         new = [_at_first(record) for record in records]
         self._require_allowed(new, stored=False)
         self._require_in_use(self._parents(new))
@@ -319,7 +327,7 @@ class Writing(Reading):
         kind = record.record_kind
         if kind == "removal":
             raise TransactionMisuseError(_MADE_BY_THE_STORE[kind])
-        self._require_act_for(kind)
+        self._require_act_for([kind])
         record = type(record).model_validate(record)
         table = TABLES[kind]
         found = self._records(type(record), table.c.id == record.id)
@@ -497,7 +505,6 @@ class Writing(Reading):
         already (``RemovedError``); and a list that is not the one ``confirmed``
         (``ConfirmationChangedError``, which carries the list as it is now).
         """
-        self._require_act_for(confirmed.thing.kind)
         found = self.removal_list(confirmed.thing)
         self._require_listed_allowed((found.thing, *found.with_it))
         if found != confirmed:
@@ -517,13 +524,12 @@ class Writing(Reading):
     def put_back(self, removal: str) -> Removal:
         """Put everything the removal of the id ``removal`` lists back in use, and return it.
 
-        Refuses one another act puts back (``TransactionMisuseError``), one the maker may not put
-        back (``NotAllowedError``), one put back already (``SavedSinceError``, which says by whom
-        and when) and one whose thing goes along with a thing that is still removed
-        (``RemovedError``).
+        Refuses one that is not there (``NotFoundError``), one another act puts back
+        (``TransactionMisuseError``), one the maker may not put back (``NotAllowedError``), one put
+        back already (``SavedSinceError``, which says by whom and when) and one whose thing goes
+        along with a thing that is still removed (``RemovedError``).
         """
         found = self.read(Removal, removal)
-        self._require_act_for(found.thing.kind)
         self._require_listed_allowed((found.thing, *found.with_it))
         if found.put_back:
             raise self._saved_since(found)
@@ -533,7 +539,9 @@ class Writing(Reading):
         self._replace(saved)
         return saved
 
-    def _require_listed_allowed(self, things: Iterable[Thing]) -> None:
+    def _require_listed_allowed(self, things: Collection[Thing]) -> None:
+        """Refuse an act that may not remove or put back each of ``things``."""
+        self._require_act_for(thing.kind for thing in things)
         if self._scope.everywhere:
             return
         for kind, ids in by_kind(things).items():

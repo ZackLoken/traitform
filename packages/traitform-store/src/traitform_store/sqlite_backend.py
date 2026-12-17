@@ -219,6 +219,95 @@ def _at_or_under(path: str, root: str) -> bool:
     return path == root or path.startswith(os.path.join(root, ""))
 
 
+class OpenedDatabases:
+    """The databases a process opened, by canonical root, and which of them went away.
+
+    A root whose database went away is marked lost for the first thing seen there, and it and every
+    root under it is refused (``StoreLostError``) until it is forgotten.
+    """
+
+    def __init__(self) -> None:
+        """Start with no root."""
+        self._guard = threading.Lock()
+        self._opened: dict[str, OpenedFile] = {}
+        self._lost: dict[str, tuple[Path, str]] = {}
+
+    def remember(self, root: str, database: Path) -> None:
+        """Keep the file now at ``database`` as ``root``'s, where none is kept yet."""
+        found = database.stat()
+        with self._guard:
+            self._opened.setdefault(root, OpenedFile(database, found))
+
+    def holds(self, root: str) -> bool:
+        """Return whether a database of ``root`` was opened."""
+        with self._guard:
+            return root in self._opened
+
+    def forget(self, root: str) -> None:
+        """Forget ``root`` and every root under it, and their marks."""
+        with self._guard:
+            for kept in (self._opened, self._lost):
+                for held in [h for h in kept if _at_or_under(h, root)]:
+                    del kept[held]
+
+    def refusal(self, root: str) -> StoreLostError | None:
+        """Return the refusal of ``root`` when it or a root above it is lost, else None."""
+        with self._guard:
+            for marked, (database, seen) in self._lost.items():
+                if _at_or_under(root, marked):
+                    return StoreLostError(database, seen)
+        return None
+
+    def refuse_if_lost(self, root: str) -> None:
+        """Raise ``StoreLostError`` when ``root`` or a root above it is lost."""
+        refusal = self.refusal(root)
+        if refusal is not None:
+            raise refusal
+
+    def lose(self, root: str, seen: str) -> None:
+        """Mark ``root`` lost for ``seen`` when its database was opened and it is not marked."""
+        with self._guard:
+            if root in self._opened:
+                self._lost.setdefault(root, (self._opened[root].path, seen))
+
+    def classified(
+        self, root: str, exc: BaseException
+    ) -> StoreLostError | None:
+        """Mark ``root`` on a lost driver error, and return its refusal when it is lost.
+
+        The driver error is ``exc`` or the one this layer's refusal carries as its cause
+        (:func:`driver_error`), and one that says the database went away (:func:`lost`) marks a
+        root whose database was opened.
+        """
+        driver = driver_error(exc)
+        if driver is not None and lost(driver):
+            self.lose(root, str(driver))
+        return self.refusal(root)
+
+    def look_for(self, root: str) -> None:
+        """Mark ``root`` lost if the file that was opened there is not there."""
+        with self._guard:
+            opened = self._opened.get(root)
+        seen = None if opened is None else opened.seen()
+        if seen is not None:
+            self.lose(root, seen)
+
+    def lose_above(self, root: str) -> None:
+        """Mark each root above ``root`` whose database file is not there.
+
+        Raises ``StoreLostError`` when ``root`` or a root above it is then lost.
+        """
+        with self._guard:
+            above = [
+                held
+                for held in self._opened
+                if held != root and _at_or_under(root, held)
+            ]
+        for held in above:
+            self.look_for(held)
+        self.refuse_if_lost(root)
+
+
 def driver_error(exc: BaseException | None) -> sqlite3.Error | None:
     """Return the driver error ``exc`` is or carries, else None.
 
@@ -550,10 +639,8 @@ class SqliteBackend:
         # How many operations are using or opening each slot right now; a release waits on it.
         self._busy: Counter[tuple[int, int, str]] = Counter()
         self._idle = threading.Condition(self._guard)
-        # Each canonical root a connection was registered on, with the database file it opened.
-        self._held: dict[str, OpenedFile] = {}
-        # Each held root marked lost, with its database path and the first thing seen there.
-        self._lost: dict[str, tuple[Path, str]] = {}
+        # The roots a connection was registered on. Its own guard is taken inside this one.
+        self._databases = OpenedDatabases()
 
     def close(self) -> None:
         """Close every connection this backend opened; the roots it held and marked stay."""
@@ -577,76 +664,7 @@ class SqliteBackend:
                 s for s in self._connections if _at_or_under(s[2], root)
             ]:
                 self._connections.pop(slot).close()
-            for held in [h for h in self._held if _at_or_under(h, root)]:
-                del self._held[held]
-            for marked in [m for m in self._lost if _at_or_under(m, root)]:
-                del self._lost[marked]
-
-    # ── a lost store ────────────────────────────────────────────────────────────
-
-    def _lost_refusal(self, root: str) -> StoreLostError | None:
-        """Return the refusal of the canonical ``root`` when a mark covers it, else None.
-
-        A mark covers its own root and every root under it. Called under the guard.
-        """
-        for marked, (database, seen) in self._lost.items():
-            if _at_or_under(root, marked):
-                return StoreLostError(database, seen)
-        return None
-
-    def _refuse_if_lost(self, root: str) -> None:
-        """Raise ``StoreLostError`` when a mark covers the canonical ``root``."""
-        with self._guard:
-            refusal = self._lost_refusal(root)
-        if refusal is not None:
-            raise refusal
-
-    def _lose(self, root: str, seen: str) -> None:
-        """Mark the canonical ``root`` lost with ``seen`` when it is held.
-
-        A root already marked keeps the first thing seen there.
-        """
-        with self._guard:
-            if root in self._held:
-                self._lost.setdefault(root, (self._held[root].path, seen))
-
-    def _classified(
-        self, root: str, exc: BaseException
-    ) -> StoreLostError | None:
-        """Mark the canonical ``root`` on a lost driver error, and return its refusal if covered.
-
-        The driver error is ``exc`` or the one this layer's refusal carries as its cause
-        (:func:`driver_error`), and one that says the database went away (:func:`lost`) marks a
-        held root.
-        """
-        driver = driver_error(exc)
-        if driver is not None and lost(driver):
-            self._lose(root, str(driver))
-        with self._guard:
-            return self._lost_refusal(root)
-
-    def _lose_above(self, root: str) -> None:
-        """Mark each held root above the canonical ``root`` whose database file is not there.
-
-        Raises ``StoreLostError`` when a mark then covers ``root``.
-        """
-        with self._guard:
-            above = [
-                held
-                for held in self._held
-                if held != root and _at_or_under(root, held)
-            ]
-        for held in above:
-            self._look_for(held)
-        self._refuse_if_lost(root)
-
-    def _look_for(self, root: str) -> None:
-        """Mark the canonical ``root``, when it is held, if the file it opened is not there."""
-        with self._guard:
-            opened = self._held.get(root)
-        seen = None if opened is None else opened.seen()
-        if seen is not None:
-            self._lose(root, seen)
+            self._databases.forget(root)
 
     # ── database lifecycle ──────────────────────────────────────────────────────
 
@@ -676,9 +694,9 @@ class SqliteBackend:
         db_path = database_file(root)
         held_root = canonical_path(root)
         slot = (os.getpid(), threading.get_ident(), held_root)
-        self._look_for(held_root)
+        self._databases.look_for(held_root)
         with self._guard:
-            refusal = self._lost_refusal(held_root)
+            refusal = self._databases.refusal(held_root)
             if refusal is not None:
                 raise refusal
             conn = self._connections.get(slot)
@@ -693,16 +711,14 @@ class SqliteBackend:
                     return
                 with self._guard:
                     self._connections[slot] = conn
-                    self._held.setdefault(
-                        held_root, OpenedFile(db_path, db_path.stat())
-                    )
+                    self._databases.remember(held_root, db_path)
             else:
                 conn.execute(
                     f"pragma busy_timeout = {int(max(0.0, timeout) * 1000)}"
                 )
             yield conn
         except (sqlite3.Error, DatabaseRefusedError) as exc:
-            refusal = self._classified(held_root, exc)
+            refusal = self._databases.classified(held_root, exc)
             if refusal is not None:
                 raise refusal from exc
             raise
@@ -734,14 +750,14 @@ class SqliteBackend:
         try:
             present = db_path.is_file()
         except OSError as exc:
-            self._lose(held_root, str(exc))
-            self._refuse_if_lost(held_root)
+            self._databases.lose(held_root, str(exc))
+            self._databases.refuse_if_lost(held_root)
             raise DatabaseRefusedError(
                 f"{db_path} cannot be examined: {exc}"
             ) from exc
         if not present:
-            self._lose(held_root, _GONE)
-            self._lose_above(held_root)
+            self._databases.lose(held_root, _GONE)
+            self._databases.lose_above(held_root)
             if not create:
                 return None
             self._publish(db_path, root, keys, timeout_s)
@@ -749,8 +765,8 @@ class SqliteBackend:
             return open_verified(db_path, timeout_s)
         except sqlite3.OperationalError as exc:
             if _primary_code(exc) == sqlite3.SQLITE_CANTOPEN:
-                self._look_for(held_root)
-                self._refuse_if_lost(held_root)
+                self._databases.look_for(held_root)
+                self._databases.refuse_if_lost(held_root)
             raise
 
     def _publish(
@@ -776,13 +792,12 @@ class SqliteBackend:
             raise StoreBusyError(keys[0], time.monotonic() - started) from None
         try:
             held_root = canonical_path(root)
-            with self._guard:
-                registered = held_root in self._held
+            registered = self._databases.holds(held_root)
             if db_path.is_file():
                 return
             if registered:
-                self._lose(held_root, _GONE)
-                self._refuse_if_lost(held_root)
+                self._databases.lose(held_root, _GONE)
+                self._databases.refuse_if_lost(held_root)
             install_database(db_path, _build_schema)
         finally:
             held.__exit__(None, None, None)
@@ -803,7 +818,7 @@ class SqliteBackend:
         try:
             yield
         except sqlite3.Error as exc:
-            refusal = self._classified(canonical_path(root), exc)
+            refusal = self._databases.classified(canonical_path(root), exc)
             if refusal is not None:
                 raise refusal from exc
             if contended(exc):

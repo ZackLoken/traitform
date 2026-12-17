@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import functools
 import sqlite3
-import threading
 import time
 from collections.abc import Callable, Generator, Mapping
 from contextlib import contextmanager
@@ -28,10 +27,9 @@ from traitform_store.errors import (
     InstitutionNotNamedError,
     SavingElsewhereError,
     StoreBusyError,
-    StoreLostError,
 )
 from traitform_store.file_backend import DEFAULT_LOCK_TIMEOUT_S, sidecars
-from traitform_store.model import held_transaction
+from traitform_store.model import canonical_path, held_transaction
 from traitform_store.reading import Reading
 from traitform_store.records import (
     APPLICATION,
@@ -41,7 +39,7 @@ from traitform_store.records import (
     Tier,
 )
 from traitform_store.sqlite_backend import (
-    OpenedFile,
+    OpenedDatabases,
     Schema,
     contended,
     copy_database,
@@ -49,7 +47,6 @@ from traitform_store.sqlite_backend import (
     database_uri,
     driver_error,
     install_database,
-    lost,
     open_verified,
     refuse_left_behind,
     schema_built_by,
@@ -64,6 +61,9 @@ if TYPE_CHECKING:
 _DATABASE = "institution.db"
 _LOCK = "institution.lock"
 _MARK = ".institution.putting-back"
+
+_OPENED = OpenedDatabases()
+"""The institutions' stores this process opened, closed since or not."""
 
 
 def institution_database(folder: Path) -> Path:
@@ -156,6 +156,15 @@ def _now() -> str:
     return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
 
+def _refuse_lost(root: str) -> None:
+    """Refuse (``StoreLostError``) the canonical ``root`` of a store that went away.
+
+    It is one this process opened.
+    """
+    _OPENED.look_for(root)
+    _OPENED.refuse_if_lost(root)
+
+
 def _refuse_mark(folder: Path) -> None:
     if putting_back_mark(folder).exists():
         raise BackupNotPutBackError(folder)
@@ -164,8 +173,9 @@ def _refuse_mark(folder: Path) -> None:
 class InstitutionStore:
     """The institution's store, open in one process for all its threads.
 
-    Once its database file went away under it, it is refused (``StoreLostError``) until the
-    process opens it again.
+    Once its database file went away, closed or not, the store in that folder is refused
+    (``StoreLostError``) until the process starts again: it is neither read, written, copied, opened
+    nor made.
     """
 
     def __init__(
@@ -175,9 +185,12 @@ class InstitutionStore:
 
         A write waits up to ``lock_timeout_s`` for another to end. Refuses a folder with no store
         (``InstitutionNotNamedError``), one a backup is not all put back in
-        (``BackupNotPutBackError``), and a database whose tables are not these, that is not in
-        write-ahead mode, or beside whose place a log was left (``DatabaseRefusedError``).
+        (``BackupNotPutBackError``), one whose store went away in this process
+        (``StoreLostError``), and a database whose tables are not these, that is not in write-ahead
+        mode, or beside whose place a log was left (``DatabaseRefusedError``).
         """
+        self._root = canonical_path(folder)
+        _refuse_lost(self._root)
         _refuse_mark(folder)
         database = institution_database(folder)
         if not database.exists():
@@ -185,14 +198,10 @@ class InstitutionStore:
             raise InstitutionNotNamedError(folder)
         self._database = database
         self._lock_timeout_s = lock_timeout_s
-        self._guard = threading.Lock()
-        self._held = False
-        self._lost: StoreLostError | None = None
         # SQLAlchemy's pool puts no limit on its connections at a size of 0.
         self._engine = _engine(self._connect, sa.QueuePool, pool_size=0)
-        self._file = OpenedFile(database, database.stat())
         with self.read():
-            self._held = True
+            _OPENED.remember(self._root, database)
 
     @classmethod
     def make(
@@ -210,11 +219,10 @@ class InstitutionStore:
         everywhere, all made by that person through ``act``. The database is there with all of
         them or not at all. Refuses a folder that has one (``InstitutionNamedError``) or is not
         there (``DatabaseRefusedError``), one a backup is not all put back in
-        (``BackupNotPutBackError``), and a person who may not set tiers (``LastTierSetterError``).
+        (``BackupNotPutBackError``), one whose store went away in this process
+        (``StoreLostError``), and a person who may not set tiers (``LastTierSetterError``).
         """
         _refuse_mark(folder)
-        if not folder.is_dir():
-            raise DatabaseRefusedError(f"the folder {folder} is not there")
 
         def build(conn: sqlite3.Connection) -> None:
             _build_tables(conn)
@@ -251,13 +259,6 @@ class InstitutionStore:
         """Close every connection no transaction is using."""
         self._engine.dispose()
 
-    def _lose(self, seen: str) -> StoreLostError:
-        """Refuse this store from now on, for the first thing seen, and return the refusal."""
-        with self._guard:
-            if self._lost is None:
-                self._lost = StoreLostError(self._database, seen)
-            return self._lost
-
     @contextmanager
     def _transaction(self, *, write: bool) -> Generator[sa.Connection]:
         """Yield one transaction, committed when the block ends and undone when it raises.
@@ -266,11 +267,7 @@ class InstitutionStore:
         ``StoreLostError``, another's lock kept past the wait as ``StoreBusyError``, for a write
         its ``SavingElsewhereError``, and any other as ``DatabaseRefusedError``.
         """
-        if self._lost is not None:
-            raise self._lost
-        seen = self._file.seen()
-        if seen is not None:
-            raise self._lose(seen)
+        _refuse_lost(self._root)
         started = time.monotonic()
         engine = self._engine.execution_options(write=write)
         try:
@@ -280,8 +277,9 @@ class InstitutionStore:
             driver = driver_error(exc)
             if driver is None:
                 raise
-            if self._held and lost(driver):
-                raise self._lose(str(driver)) from exc
+            refusal = _OPENED.classified(self._root, exc)
+            if refusal is not None:
+                raise refusal from exc
             if contended(driver):
                 busy = SavingElsewhereError if write else StoreBusyError
                 raise busy(
@@ -302,10 +300,11 @@ class InstitutionStore:
         """Yield one write of ``maker`` by ``act``, stored whole when the block ends, or not at all.
 
         ``act`` is the name of the act as a tier lists it. Every change the write makes is checked
-        against the maker's tiers as they are when it begins. Refuses a second write on one thread
-        (``TransactionMisuseError``), a maker who is not active (``NotAllowedError``), one that
-        waited too long (``SavingElsewhereError``), and at its end one that leaves no active person
-        who may set tiers (``LastTierSetterError``).
+        against the maker's tiers as they are when it begins, their own window and views apart.
+        Refuses a second write on one thread (``TransactionMisuseError``), a maker whose person is
+        not there (``NotFoundError``) or not active (``NotAllowedError``), one that waited too long
+        (``SavingElsewhereError``), and at its end one that leaves no active person who may set
+        tiers (``LastTierSetterError``).
         """
         with (
             held_transaction(),
@@ -318,8 +317,11 @@ class InstitutionStore:
         """Write a copy of the database, as it is at one moment, to the new file ``destination``.
 
         People may write meanwhile. The copy is one file that opens from a folder nothing can
-        write to. Refuses as :func:`~traitform_store.sqlite_backend.copy_database` does.
+        write to. Refuses a store that went away (``StoreLostError``), a ``destination`` that is
+        there (``FileExistsError``) and a lock another connection keeps too long
+        (``StoreBusyError``); a copy that fails leaves no file.
         """
+        _refuse_lost(self._root)
         copy_database(
             self._database,
             destination,
@@ -331,7 +333,14 @@ class InstitutionStore:
 def _install(
     folder: Path, build: Callable[[sqlite3.Connection], object]
 ) -> None:
-    """Install the database ``build`` fills in ``folder``, refusing a folder that has one."""
+    """Install the database ``build`` fills in ``folder``.
+
+    Refuses a folder whose store went away in this process (``StoreLostError``), one that is not
+    there (``DatabaseRefusedError``) and one that has a store (``InstitutionNamedError``).
+    """
+    _refuse_lost(canonical_path(folder))
+    if not folder.is_dir():
+        raise DatabaseRefusedError(f"the folder {folder} is not there")
     database = institution_database(folder)
     if database.exists():
         raise InstitutionNamedError(folder)
@@ -376,11 +385,13 @@ def checked_copy(copy: Path) -> Generator[Reading]:
 def put_copy_back(
     copy: Path, folder: Path, *, event: str, carries: Mapping[str, JsonValue]
 ) -> None:
-    """Make ``copy``, checked by :func:`checked_copy`, the store of ``folder``.
+    """Make ``copy`` the store of ``folder``, which is not opened by it.
 
-    The database is there whole or not at all, and its History ends with ``event``, the
-    application's, carrying ``carries``. It is made also under the mark of a backup not all put
-    back. Refuses (``InstitutionNamedError``) a folder that has a store.
+    :func:`checked_copy` is what checks ``copy``; it is not checked here. The database is there
+    whole or not at all, and its History ends with ``event``, the application's, carrying
+    ``carries``. It is made also under the mark of a backup not all put back. Refuses a folder that
+    has a store (``InstitutionNamedError``) or is not there (``DatabaseRefusedError``), and one
+    whose store went away in this process (``StoreLostError``).
     """
 
     def build(conn: sqlite3.Connection) -> None:

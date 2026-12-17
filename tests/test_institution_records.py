@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 import typing
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 import pytest
 from pydantic import BaseModel, ValidationError
@@ -12,7 +12,6 @@ from pydantic import BaseModel, ValidationError
 import traitform_store as ts
 from tests._institution_fixtures import Program, named
 from tests._record_damage_fixtures import connected_to
-from traitform_store.tables import ENTRIES, GROUPS, TABLES
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -29,45 +28,164 @@ def program(tmp_path: Path) -> Iterator[Program]:
     made.store.close()
 
 
-def _model_in(annotation: object) -> type[BaseModel]:
-    """Return the one model a field's annotation holds."""
+PARTS: dict[str, dict[str, dict[str, str]]] = {
+    "institution": {
+        "shows_positions_in": {
+            "authority": "shows_positions_authority",
+            "code": "shows_positions_code",
+        }
+    },
+    "plant": {
+        "retired": {"year": "retired_year", "reason": "retired_reason"},
+        "position": {
+            "latitude": "latitude",
+            "longitude": "longitude",
+            "frame": "frame",
+            "epoch": "epoch",
+            "found_by": "position_found_by",
+        },
+    },
+    "dataset": {"place": {"root": "root", "path": "path"}},
+}
+"""The fields of a kind that hold several values, with the column of each."""
+
+
+class Listed(NamedTuple):
+    """Where a kind's list lies.
+
+    ``owner`` are the columns that place an entry under its record, and ``entry`` the column of each
+    field of an entry, or of a text that is one.
+    """
+
+    fields: tuple[str, ...]
+    table: str
+    owner: set[str]
+    entry: dict[str, str]
+
+
+def _picks(field: str) -> Listed:
+    return Listed(
+        (field,),
+        "pick",
+        {"owner_kind", "owner"},
+        {"kind": "kind", "id": "thing", "number": "number"},
+    )
+
+
+LISTS = {
+    "accession": Listed(
+        ("synonyms",), "accession_synonym", {"accession"}, {"": "name"}
+    ),
+    "tier": Listed(("acts",), "tier_act", {"tier"}, {"": "act"}),
+    "item": Listed(
+        ("files",),
+        "item_file",
+        {"item", "dataset", "position"},
+        {"path": "path", "sha256": "sha256"},
+    ),
+    "window": _picks("home_view"),
+    "assignment": _picks("scope"),
+    "saved_view": _picks("picks"),
+    "removal": Listed(
+        ("thing", "with_it"),
+        "removal_entry",
+        {"removal", "position"},
+        {"kind": "kind", "id": "thing"},
+    ),
+}
+
+
+def _may_be_nothing(annotation: object) -> bool:
+    return type(None) in typing.get_args(annotation)
+
+
+def _models_in(annotation: object) -> set[type[BaseModel]]:
+    """Return every model a field's annotation holds."""
     if isinstance(annotation, type) and issubclass(annotation, BaseModel):
-        return annotation
-    (found,) = {
-        _model_in(part)
-        for part in typing.get_args(annotation)
-        if part is not type(None)
-    }
-    return found
+        return {annotation}
+    parts = typing.get_args(annotation)
+    return {model for part in parts for model in _models_in(part)}
+
+
+def _inner_fields(annotation: object) -> dict[str, bool]:
+    """Return each field of the models in ``annotation``, and whether it may be nothing.
+
+    A text has one, of no name.
+    """
+    return {
+        name: _may_be_nothing(field.annotation)
+        for model in _models_in(annotation)
+        for name, field in model.model_fields.items()
+    } or {"": False}
+
+
+def _columns(conn: sqlite3.Connection, table: str) -> dict[str, bool]:
+    """Return each column of ``table`` in the database, and whether it may hold nothing."""
+    rows = conn.execute(
+        'select name, "notnull" from pragma_table_info(?)', (table,)
+    )
+    return {name: not required for name, required in rows}
 
 
 @pytest.mark.parametrize("kind", sorted(typing.get_args(ts.Kind)))
 def test_a_model_s_fields_are_its_table_s_columns_and_lists_both_ways(
-    kind: ts.Kind,
+    program: Program, kind: ts.Kind
 ) -> None:
-    """Every field lies in a column, a group of columns or a list, and every column is a field's."""
-    model = ts.RECORDS[kind]
-    listed = ENTRIES[kind].fields if kind in ENTRIES else ()
-    groups = GROUPS.get(kind, {})
-    for field, columns in groups.items():
-        held = _model_in(model.model_fields[field].annotation)
-        assert set(columns) == set(held.model_fields)
+    """Every field lies in a column, in one for each of its parts or in a list, and no other."""
+    fields = {
+        name: field.annotation
+        for name, field in ts.RECORDS[kind].model_fields.items()
+    }
+    columns = {"only": False} if kind == "institution" else {}
+    for field, parts in PARTS.get(kind, {}).items():
+        annotation = fields.pop(field)
+        inner = _inner_fields(annotation)
+        assert set(inner) == set(parts)
+        columns |= {
+            column: _may_be_nothing(annotation) or inner[part]
+            for part, column in parts.items()
+        }
+    conn = connected_to(ts.institution_database(program.folder))
+    try:
+        if kind in LISTS:
+            listed = LISTS[kind]
+            for field in listed.fields:
+                inner = _inner_fields(fields.pop(field))
+                assert set(inner) == set(listed.entry)
+            assert set(_columns(conn, listed.table)) == {
+                *listed.owner,
+                *listed.entry.values(),
+            }
+        columns |= {
+            name: _may_be_nothing(annotation)
+            for name, annotation in fields.items()
+        }
+        assert _columns(conn, kind) == columns
+    finally:
+        conn.close()
 
-    columns = [
-        *(set(model.model_fields) - set(listed) - set(groups)),
-        *(column for group in groups.values() for column in group.values()),
-    ]
 
-    assert len(columns) == len(set(columns))
-    assert set(columns) == set(TABLES[kind].c.keys()) - {"only"}
-    assert set(listed) <= set(model.model_fields)
-    for table, optional in (
-        (column.name, column.nullable) for column in TABLES[kind].columns
-    ):
-        field = model.model_fields.get(table)
-        if field is not None:
-            may_be_nothing = type(None) in typing.get_args(field.annotation)
-            assert optional == may_be_nothing, table
+def test_each_table_is_a_kind_s_a_list_s_or_history_s(
+    program: Program,
+) -> None:
+    conn = connected_to(ts.institution_database(program.folder))
+    try:
+        tables = {
+            name
+            for (name,) in conn.execute(
+                "select name from sqlite_schema where type = 'table' "
+                "and name not like 'sqlite_%'"
+            )
+        }
+    finally:
+        conn.close()
+
+    assert tables == {
+        *typing.get_args(ts.Kind),
+        *(listed.table for listed in LISTS.values()),
+        "history",
+        "history_about",
+    }
 
 
 def _full(program: Program) -> dict[str, ts.Record]:

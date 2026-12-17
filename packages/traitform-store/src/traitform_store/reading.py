@@ -373,11 +373,17 @@ class Reading:
         return [_line_of(row, about[row.id]) for row in rows]
 
     def first_change(self, thing: Thing) -> Change:
-        """Return the line of History that says who made ``thing``, and when."""
+        """Return the line of History that says who made ``thing``, and when.
+
+        Refuses (``NotFoundError``) a thing that is not there.
+        """
         return self._change(thing, HISTORY.c.revision)
 
     def last_change(self, thing: Thing) -> Change:
-        """Return the line of History that says who last changed ``thing``, and when."""
+        """Return the line of History that says who last changed ``thing``, and when.
+
+        Refuses (``NotFoundError``) a thing that is not there.
+        """
         return self._change(thing, HISTORY.c.revision.desc())
 
     def _change(self, thing: Thing, order: sa.ColumnElement[Any]) -> Change:

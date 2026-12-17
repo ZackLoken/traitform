@@ -199,6 +199,27 @@ def test_a_copy_with_a_value_no_record_holds_is_refused_when_it_is_saved(
     assert program.save(farm, name=" Named ").name == "Named"
 
 
+def test_a_list_of_records_of_two_kinds_is_refused_and_stores_none_of_them(
+    program: Program,
+) -> None:
+    crop, farm = ts.Crop(name="Crop"), ts.Farm(name="Farm")
+    before = _lines(program)
+
+    for mixed in ([crop, farm], [farm, farm, crop]):
+        with (
+            pytest.raises(
+                ts.TransactionMisuseError, match="'crop' and 'farm'"
+            ),
+            program.store.write(program.maker, ACT) as write,
+        ):
+            write.create_all(mixed)
+
+    assert _lines(program) == before
+    with program.store.write(program.maker, ACT) as write:
+        assert write.create_all([farm, ts.Farm(name="Other")])
+        assert write.create_all([crop])
+
+
 @pytest.mark.parametrize(
     "record",
     [
@@ -1136,7 +1157,7 @@ def test_a_second_application_over_one_folder_is_refused_until_the_first_dies(
 def test_a_store_whose_file_went_away_stays_refused_once_it_is_back(
     program: Program, tmp_path: Path
 ) -> None:
-    """It is never made anew, and a store opened again reads what is back."""
+    """This process opens it no more, and another one reads and writes what is back."""
     program.create(ts.Farm(name="Farm"))
     program.store.close()
     kept = tmp_path / "kept"
@@ -1155,10 +1176,68 @@ def test_a_store_whose_file_went_away_stays_refused_once_it_is_back(
         program.create(ts.Farm(name="Another"))
     assert_lost(still.value, database)
 
-    again = ts.InstitutionStore(program.folder)
-    with again.read() as read:
-        assert read.count(ts.Farm) == 1
-    again.close()
+    with pytest.raises(ts.StoreLostError):
+        ts.InstitutionStore(program.folder)
+
+    other = spawn("add-farms", program.folder, program.person.id, 1)
+    assert other.wait(60) == 0
+    shutil.copytree(program.folder, tmp_path / "elsewhere")
+    elsewhere = ts.InstitutionStore(tmp_path / "elsewhere")
+    with elsewhere.read() as read:
+        assert read.count(ts.Farm) == 2
+    elsewhere.close()
+
+
+@pytest.mark.parametrize("gone", ["its files", "its folder"])
+def test_a_store_that_went_away_is_neither_made_put_back_nor_copied_in_its_process(
+    program: Program, tmp_path: Path, gone: str
+) -> None:
+    """Its folder is known by any spelling, and a folder never held takes a copy."""
+    copy = tmp_path / "copy.db"
+    program.store.copy_to(copy)
+    program.store.close()
+    if gone == "its folder":
+        shutil.rmtree(program.folder)
+    else:
+        for file in ts.store_files(program.folder):
+            file.unlink(missing_ok=True)
+    database = ts.institution_database(program.folder)
+    name = "backup put back"
+
+    for refused in (
+        lambda: named_in(program.folder),
+        lambda: named_in(tmp_path / "other" / ".." / program.folder.name),
+        lambda: ts.put_copy_back(copy, program.folder, event=name, carries={}),
+        lambda: ts.InstitutionStore(program.folder),
+        lambda: program.store.copy_to(tmp_path / "second.db"),
+    ):
+        with pytest.raises(ts.StoreLostError) as lost:
+            refused()
+        assert_lost(lost.value, database)
+    assert not database.exists()
+    assert not (tmp_path / "second.db").exists()
+
+    never_held = tmp_path / "never held"
+    never_held.mkdir()
+    ts.put_copy_back(copy, never_held, event=name, carries={})
+    ts.InstitutionStore(never_held).close()
+
+
+def test_a_copy_is_put_back_again_once_the_one_before_was_cleared(
+    program: Program, tmp_path: Path
+) -> None:
+    """A folder a copy was put in is held by no one until its store is opened."""
+    copy = tmp_path / "copy.db"
+    program.store.copy_to(copy)
+    home = tmp_path / "back"
+    home.mkdir()
+
+    for _ in range(2):
+        for file in ts.store_files(home):
+            file.unlink(missing_ok=True)
+        ts.put_copy_back(copy, home, event="backup put back", carries={})
+
+    ts.InstitutionStore(home).close()
 
 
 def test_a_store_whose_file_another_took_the_place_of_is_refused(
@@ -1191,12 +1270,18 @@ def test_a_folder_with_no_store_says_no_institution_is_named_and_makes_none(
     assert list(tmp_path.iterdir()) == []
 
 
-def test_an_institution_is_made_in_a_folder_that_is_there(
-    tmp_path: Path,
+def test_a_store_is_made_or_put_back_in_a_folder_that_is_there(
+    program: Program, tmp_path: Path
 ) -> None:
-    folder = tmp_path / "home"
-    with pytest.raises(ts.DatabaseRefusedError, match="is not there"):
-        named_in(folder)
+    copy = tmp_path / "copy.db"
+    program.store.copy_to(copy)
+    folder = tmp_path / "not there"
+    for refused in (
+        lambda: named_in(folder),
+        lambda: ts.put_copy_back(copy, folder, event="put back", carries={}),
+    ):
+        with pytest.raises(ts.DatabaseRefusedError, match="is not there"):
+            refused()
     assert not folder.exists()
 
     folder.mkdir()
@@ -1204,26 +1289,25 @@ def test_an_institution_is_made_in_a_folder_that_is_there(
 
 
 def test_a_log_left_without_its_database_is_neither_opened_nor_made_over(
-    program: Program,
+    program: Program, tmp_path: Path
 ) -> None:
     program.store.close()
-    ts.institution_database(program.folder).unlink()
+    left = tmp_path / "left"
+    shutil.copytree(program.folder, left)
+    ts.institution_database(left).unlink()
 
-    with pytest.raises(ts.DatabaseRefusedError, match="write-ahead log"):
-        ts.InstitutionStore(program.folder)
+    for refused in (ts.InstitutionStore, named_in):
+        with pytest.raises(ts.DatabaseRefusedError, match="write-ahead log"):
+            refused(left)
 
 
 def test_a_file_that_is_no_database_is_refused_at_the_open_and_not_as_lost(
-    program: Program,
+    tmp_path: Path,
 ) -> None:
-    program.store.close()
-    for file in ts.store_files(program.folder):
-        file.unlink(missing_ok=True)
-    database = ts.institution_database(program.folder)
-    database.write_bytes(b"not a database" * 500)
+    ts.institution_database(tmp_path).write_bytes(b"not a database" * 500)
 
     with pytest.raises(ts.DatabaseRefusedError, match="not a database"):
-        ts.InstitutionStore(program.folder)
+        ts.InstitutionStore(tmp_path)
 
 
 def test_a_database_of_other_tables_or_another_journal_mode_is_refused(
