@@ -141,8 +141,8 @@ The build writes the bundle inside the `traitform-web` package, so the environme
 serves it at once, and records the source it was built from beside it. A backend started from a
 checkout whose bundle was not built from the source beside it rebuilds it with the same build before
 it serves. When it cannot (no npm, the frontend's packages not installed, a build that fails, or
-another backend already serving that checkout) it serves the old bundle, logs why, and lists the
-stale bundle in the notifications area with the command that rebuilds it. With no Node on the
+another backend already serving that checkout) it serves the old bundle, and its log and the
+notifications area say why and what to do instead. With no Node on the
 `PATH` the bundle is neither checked nor rebuilt, and the backend logs that. A wheel or the Docker
 image carries the bundle built before it was made; a `v*` tag's workflow
 (`.github/workflows/release.yml`) builds the bundle, then the wheel, and attaches the wheel to the

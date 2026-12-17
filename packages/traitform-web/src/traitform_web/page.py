@@ -60,43 +60,51 @@ def bundle_record(root: Path) -> dict[str, str]:
     )
 
 
-def stale_bundle() -> str | None:
-    """Return a sentence saying the served bundle was not built from the frontend's source.
+def _built_from_source() -> bool:
+    """Return whether ``STATIC_DIR`` holds the :func:`bundle_record` of ``FRONTEND_DIR``'s source.
 
-    The bundle is ``STATIC_DIR``'s and the source ``FRONTEND_DIR``'s; the bundle is stale when
-    ``STATIC_DIR`` holds no :func:`bundle_record` of the source or one of another source. Returns
-    ``None`` for a bundle built from the source, for a package with no ``FRONTEND_DIR`` or an
-    output with no page, where there is nothing to compare, and where no Node is on the ``PATH``
-    to compare them with.
+    Runs Node, as :func:`bundle_record` does.
     """
-    if not FRONTEND_DIR.is_dir() or not (STATIC_DIR / "index.html").exists():
-        return None
-    if shutil.which("node") is None:
-        return None
     current = bundle_record(FRONTEND_DIR)
     record = STATIC_DIR / current["record"]
-    if (
+    return (
         record.exists()
         and json.loads(record.read_text("utf-8"))["source"]
         == current["source"]
-    ):
-        return None
-    return (
-        f"The frontend bundle in {STATIC_DIR} was not built from the source in {FRONTEND_DIR}; "
-        f"run `npm --prefix {FRONTEND_DIR} run build` and hard-reload the page."
     )
 
 
-def _rebuild_if_stale() -> None:
-    """Rebuild a stale page with the frontend's own build, logging what it did or why it did not.
+def stale_bundle(not_rebuilt: str | None) -> str | None:
+    """Return a sentence saying the served bundle was not built from the frontend's source.
 
-    Does nothing for an output with no page. A page whose staleness cannot be read for want of
-    Node, a stale page with no npm on the ``PATH`` or no installed frontend packages, and a build
-    that fails leave the page as it is, each with a warning saying why; a failed build's warning
-    carries its output. Holds no lock itself.
+    The bundle is ``STATIC_DIR``'s and the source ``FRONTEND_DIR``'s; the bundle is stale when
+    ``STATIC_DIR`` holds no :func:`bundle_record` of the source or one of another source.
+    ``not_rebuilt`` is what :func:`serving` yields: why a start that tried to rebuild the page
+    did not, with what to do instead, which the sentence ends with. ``None``, for a start that
+    tried nothing, ends it with the build command. Returns ``None`` for a bundle built from the
+    source, for a package with no ``FRONTEND_DIR`` or an output with no page, where there is
+    nothing to compare, and where no Node is on the ``PATH`` to compare them with.
+    """
+    if not FRONTEND_DIR.is_dir() or not (STATIC_DIR / "index.html").exists():
+        return None
+    if shutil.which("node") is None or _built_from_source():
+        return None
+    stale = f"The frontend bundle in {STATIC_DIR} was not built from the source in {FRONTEND_DIR}"
+    if not_rebuilt is None:
+        return f"{stale}; run `npm --prefix {FRONTEND_DIR} run build` and hard-reload the page."
+    return f"{stale}, and was not rebuilt at start: {not_rebuilt}."
+
+
+def _rebuild_if_stale() -> str | None:
+    """Rebuild a stale page with the frontend's own build; return why it did not, or ``None``.
+
+    The reason names what to do instead: no npm on the ``PATH``, no installed frontend packages,
+    or a build that failed, whose output is logged. Returns ``None`` for an output with no page,
+    a page built from its source, a page it rebuilt, which it logs, and a page whose staleness
+    cannot be read for want of Node, which it logs. Holds no lock itself.
     """
     if not (STATIC_DIR / "index.html").exists():
-        return
+        return None
     if shutil.which("node") is None:
         logger.warning(
             "Node is not on this machine's PATH, so the frontend page in %s was neither checked "
@@ -104,24 +112,20 @@ def _rebuild_if_stale() -> None:
             STATIC_DIR,
             FRONTEND_DIR,
         )
-        return
-    if stale_bundle() is None:
-        return
+        return None
+    if _built_from_source():
+        return None
     npm = shutil.which("npm")
     if npm is None:
-        logger.warning(
-            "npm is not on this machine's PATH, so the stale frontend page in %s was not rebuilt.",
-            STATIC_DIR,
+        return (
+            "npm is not on this machine's PATH; install Node.js, which carries npm, then start "
+            "the backend again"
         )
-        return
     if not (FRONTEND_DIR / "node_modules").is_dir():
-        logger.warning(
-            "The frontend's packages are not installed, so the stale frontend page in %s was not "
-            "rebuilt; run `npm --prefix %s ci` and start the backend again.",
-            STATIC_DIR,
-            FRONTEND_DIR,
+        return (
+            f"the frontend's packages are not installed; run `npm --prefix {FRONTEND_DIR} ci`, "
+            "then start the backend again"
         )
-        return
     built = subprocess.run(
         [npm, "run", "build"],
         cwd=FRONTEND_DIR,
@@ -133,55 +137,53 @@ def _rebuild_if_stale() -> None:
     )
     if built.returncode != 0:
         logger.warning(
-            "The rebuild of the frontend page failed, so the stale page in %s is served; "
             "`npm run build` in %s said:\n%s%s",
-            STATIC_DIR,
             FRONTEND_DIR,
             built.stdout,
             built.stderr,
         )
-        return
+        return (
+            f"its build failed; run `npm --prefix {FRONTEND_DIR} run build` to see the error, "
+            "fix it, then start the backend again"
+        )
     logger.warning(
         "Rebuilt the frontend page in %s from the source in %s.",
         STATIC_DIR,
         FRONTEND_DIR,
     )
+    return None
 
 
 @contextmanager
-def serving() -> Iterator[None]:
+def serving() -> Iterator[str | None]:
     """Hold the checkout's page for a backend serving it, rebuilding it first when it is stale.
 
-    In a package with no ``FRONTEND_DIR`` this does nothing and writes nothing. Otherwise it takes
-    :data:`SERVING_LOCK` exclusively without waiting and, holding it, rebuilds a stale page
-    (:func:`_rebuild_if_stale`); then it waits for the shared hold and keeps it until the context
-    exits. When the exclusive hold is refused, another backend serves the checkout or another start
-    is rebuilding it: the page is left as it is, and a page still stale once the shared hold is
-    taken is logged with that reason.
+    Yields why the page was not rebuilt, with what to do instead, for :func:`stale_bundle`, which
+    uses it only while the page is still stale; ``None`` when nothing stopped a rebuild. In a
+    package with no ``FRONTEND_DIR`` this does nothing, writes nothing and yields ``None``.
+    Otherwise it takes :data:`SERVING_LOCK` exclusively without waiting and, holding it, rebuilds
+    a stale page (:func:`_rebuild_if_stale`); then it waits for the shared hold and keeps it until
+    the context exits. When the exclusive hold is refused, another backend serves the checkout or
+    another start is rebuilding it: the page is left as it is, and the reason says so.
     """
     if not FRONTEND_DIR.is_dir():
-        yield
+        yield None
         return
     SERVING_LOCK.parent.mkdir(exist_ok=True)
     lock = ReadWriteLock(SERVING_LOCK, is_singleton=False)
     try:
         lock.acquire_write(blocking=False)
     except Timeout:
-        held_elsewhere = True
+        not_rebuilt: str | None = (
+            "another backend serves this checkout; stop that backend, then start this one again"
+        )
     else:
-        held_elsewhere = False
         try:
-            _rebuild_if_stale()
+            not_rebuilt = _rebuild_if_stale()
         finally:
             lock.release()
     lock.acquire_read()
     try:
-        if held_elsewhere and stale_bundle() is not None:
-            logger.warning(
-                "The stale frontend page in %s was not rebuilt, since another backend serves this "
-                "checkout; stop it and start this one again to rebuild the page.",
-                STATIC_DIR,
-            )
-        yield
+        yield not_rebuilt
     finally:
         lock.close()

@@ -71,14 +71,16 @@ async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
     """Size GDAL's block cache, check the bundle and warm the agent terminal before the app serves.
 
     The backend starts with no project open. A stale bundle
-    (:func:`~traitform_web.page.stale_bundle`) is logged and held for the state snapshots until the
-    app stops.
+    (:func:`~traitform_web.page.stale_bundle`, given ``app.state.page_not_rebuilt``) is logged and
+    held for the state snapshots until the app stops.
     """
     # GDAL's block cache is sized once per process, at its entry point.
     from traitform_mcp.pipelines.raster_source import configure_gdal_cache
 
     configure_gdal_cache()
-    _app.state.stale_bundle = await asyncio.to_thread(page.stale_bundle)
+    _app.state.stale_bundle = await asyncio.to_thread(
+        page.stale_bundle, _app.state.page_not_rebuilt
+    )
     if _app.state.stale_bundle is not None:
         logger.warning(_app.state.stale_bundle)
     try:
@@ -104,6 +106,7 @@ bind()
 
 app = FastAPI(title="Traitform", version="0.1.0", lifespan=_lifespan)
 app.state.stale_bundle = None
+app.state.page_not_rebuilt = None
 
 app.add_middleware(TrustBoundaryMiddleware)
 

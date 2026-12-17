@@ -291,8 +291,10 @@ def test_a_start_while_another_backend_serves_the_checkout_leaves_the_page_and_s
     assert checkout.page_files() == page
     assert (status, served) == (200, STALE_PAGE.encode())
     assert sentence is not None
-    assert "run build" in sentence
-    assert "another backend serves this checkout" in second.logged()
+    assert "another backend serves this checkout" in sentence
+    assert "start this one again" in sentence
+    assert "run build" not in sentence
+    assert second.logged().count(sentence) == 1
 
 
 def test_a_start_whose_rebuild_fails_serves_the_old_page_and_logs_the_build_output(
@@ -312,9 +314,11 @@ def test_a_start_whose_rebuild_fails_serves_the_old_page_and_logs_the_build_outp
     assert checkout.page_files() == page
     assert (status, served) == (200, STALE_PAGE.encode())
     assert sentence is not None
-    assert "run build" in sentence
+    assert "its build failed" in sentence
+    assert f"npm --prefix {checkout.frontend} run build" in sentence
+    assert "doesNotTypeCheck.ts" not in sentence
     logged = backend.logged()
-    assert "The rebuild of the frontend page failed" in logged
+    assert logged.count(sentence) == 1
     assert "doesNotTypeCheck.ts" in logged
 
 
@@ -332,23 +336,64 @@ def test_a_start_whose_frontend_is_not_installed_serves_the_old_page_and_says_wh
     assert uninstalled.page_files() == page
     assert (status, served) == (200, STALE_PAGE.encode())
     assert sentence is not None
-    assert "run build" in sentence
-    assert f"npm --prefix {uninstalled.frontend} ci" in backend.logged()
+    assert f"npm --prefix {uninstalled.frontend} ci" in sentence
+    assert "start the backend again" in sentence
+    assert "run build" not in sentence
+    assert backend.logged().count(sentence) == 1
+
+
+def _path_without(program: str) -> list[str]:
+    """Return this process's ``PATH`` entries, leaving out each that holds ``program``."""
+    return [
+        entry
+        for entry in os.environ["PATH"].split(os.pathsep)
+        if entry and shutil.which(program, path=entry) is None
+    ]
+
+
+def test_a_start_with_node_and_no_npm_on_the_path_serves_the_old_page_and_says_why(
+    checkout: Copy, tmp_path: Path, backends: list[Backend]
+) -> None:
+    found = shutil.which("node")
+    assert found is not None, "this test needs Node on the PATH"
+    node = Path(found)
+    node_alone = tmp_path / "node-alone"
+    node_alone.mkdir()
+    if sys.platform == "win32":
+        os.link(node, node_alone / node.name)
+    else:
+        (node_alone / node.name).symlink_to(node.resolve())
+    page = checkout.page_files()
+    backend = Backend(
+        checkout,
+        tmp_path / "workspace",
+        env={
+            **os.environ,
+            "PATH": os.pathsep.join([*_path_without("npm"), str(node_alone)]),
+        },
+    )
+    backends.append(backend)
+
+    status, served = backend.page()
+    sentence = backend.stale_sentence()
+    backend.stop()
+
+    assert checkout.page_files() == page
+    assert (status, served) == (200, STALE_PAGE.encode())
+    assert sentence is not None
+    assert "npm is not on this machine's PATH" in sentence
+    assert "run build" not in sentence
+    assert backend.logged().count(sentence) == 1
 
 
 def test_a_start_with_no_node_on_the_path_serves_the_old_page_and_says_why(
     checkout: Copy, tmp_path: Path, backends: list[Backend]
 ) -> None:
-    without_node = os.pathsep.join(
-        entry
-        for entry in os.environ["PATH"].split(os.pathsep)
-        if entry and shutil.which("node", path=entry) is None
-    )
     page = checkout.page_files()
     backend = Backend(
         checkout,
         tmp_path / "workspace",
-        env={**os.environ, "PATH": without_node},
+        env={**os.environ, "PATH": os.pathsep.join(_path_without("node"))},
     )
     backends.append(backend)
 

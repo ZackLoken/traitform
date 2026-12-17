@@ -42,9 +42,9 @@ proxies the API routes to the backend. On startup, the backend:
   `page.SERVING_LOCK` exclusively without waiting and, holding it, rebuilds a stale page with
   `npm run build`; then it waits for the lock shared and holds it until it stops, so no later start
   rebuilds the page it serves and a start beside one that is rebuilding serves the rebuilt page. It
-  logs the rebuild, or why a stale page was not rebuilt: no Node or npm on the `PATH`, the
-  frontend's packages not installed, a build that failed (with its output), or another backend
-  holding the lock.
+  logs the rebuild, a failed build's output, and no Node on the `PATH`. Why a stale page was not
+  rebuilt (no npm on the `PATH`, the frontend's packages not installed, a build that failed, or
+  another backend holding the lock) goes to the app as `app.state.page_not_rebuilt`.
 - Binds the loopback address at `TRAITFORM_WEB_PORT`, or at its default port.
 - Records the port it bound in the workspace root's store so MCP tools can discover it, the one
   location every process on the machine resolves the same way regardless of which project each has
@@ -54,9 +54,10 @@ proxies the API routes to the backend. On startup, the backend:
 - Checks the bundle, when `frontend/` sits beside the package and `page.STATIC_DIR` holds a page:
   it runs the frontend's `bundleSource.mjs` under the Node on the `PATH` over the source
   (`page.bundle_record`), compares its record with the `build.json` the build wrote beside the
-  bundle, logs one warning naming the build command when the record is missing or differs, and
-  holds that sentence as the `bundle` of every state snapshot until it stops. With no Node on the
-  `PATH` it says nothing.
+  bundle, logs one warning when the record is missing or differs, and holds that sentence as the
+  `bundle` of every state snapshot until it stops. The sentence (`page.stale_bundle`) ends with why
+  the start did not rebuild the page and what to do instead, or, where the start tried nothing,
+  with the build command. With no Node on the `PATH` it says nothing.
 
 ## Agent ↔ GUI integration
 

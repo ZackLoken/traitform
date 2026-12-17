@@ -128,7 +128,7 @@ def test_a_walk_records_the_goal_the_server_the_readers_run_and_its_stop(
     )
     assert launched["entries"] == []
     assert not launched["cwd"].resolve().is_relative_to(out.resolve())
-    assert record["bundle"] == stale_bundle()
+    assert record["bundle"] == stale_bundle(None)
     assert (run / "argv.txt").read_text(
         encoding="utf-8"
     ).splitlines() == launched["argv"]
