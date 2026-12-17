@@ -154,6 +154,10 @@ class Reading:
         (found,) = self._records(Institution)
         return found
 
+    def every[R: Record](self, model: type[R]) -> list[R]:
+        """Return every record of ``model``, removed or not, oldest first."""
+        return self._records(model)
+
     def find[R: Record](self, model: type[R], **fields: object) -> list[R]:
         """Return the records of ``model`` in use whose ``fields`` hold these values, oldest first.
 

@@ -112,6 +112,11 @@ class Writing(Reading):
         self._changed: set[Kind] = set()
         self._reached: dict[Thing, bool] = {}
 
+    @property
+    def maker(self) -> Maker:
+        """Who makes this write."""
+        return self._maker
+
     # ── who may ─────────────────────────────────────────────────────────────────
 
     def _require_active(self) -> None:
