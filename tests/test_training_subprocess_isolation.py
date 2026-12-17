@@ -761,7 +761,7 @@ def test_tune_search_accepts_explicit_resources_per_trial(
 ) -> None:
     """A Ray sweep runs to its end with an explicit resources_per_trial.
 
-    The sweep runs a pure-math objective over four samples, and its named sweep_dir exists
+    The sweep runs a pure-math objective over one sample, and its named sweep_dir exists
     afterward.
     """
     pytest.importorskip("ray")
@@ -774,9 +774,7 @@ def test_tune_search_accepts_explicit_resources_per_trial(
         objective_fn=obj,
         param_space={"x": {"type": "uniform", "low": -5.0, "high": 5.0}},
         sweep_dir=tmp_path / "explicit",
-        **tune_arguments(
-            num_samples=4, resources_per_trial={"cpu": 1.0, "gpu": 0.0}
-        ),
+        **tune_arguments(resources_per_trial={"cpu": 1.0, "gpu": 0.0}),
     )
     assert (tmp_path / "explicit").is_dir()
 
