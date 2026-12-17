@@ -10,18 +10,22 @@ with the second open, the refusal ``POST /api/canvas/state`` gives a push naming
 written. A second session
 lays down the project picker's workspace (:func:`_picker`), and a third lists a project whose
 band-group manifest will not read (:func:`_uncounted`). Every answer, each refusal with its
-status, is written normalized (``fixture_session.normalized``) to :data:`GENERATED_PATH`.
+status, is written normalized (``fixture_session.normalized``) to :data:`GENERATED_PATH`. Before a
+scene is first listed, its projects' directories are stamped a second apart in the order they were
+made (:func:`_stamped_in_order`).
 
     python -m tools.generate_project_fixture
 """
 
 from __future__ import annotations
 
+import os
 from typing import TYPE_CHECKING
 
 from tests import FRONTEND_SRC
 from tools.fixture_session import (
     ACTOR,
+    INSTANT_BASE,
     answered,
     normalized,
     opened,
@@ -31,6 +35,8 @@ from tools.fixture_session import (
 from tools.generate_open_fixture import SUBJECT
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from pydantic import JsonValue
 
 GENERATED_PATH = FRONTEND_SRC / "test" / "projectFixtures.json"
@@ -43,6 +49,17 @@ served model types as an instant."""
 CAPTURES = ("2026-02-11", "2026-03-01", "2026-03-24")
 """The picker scene's capture dates: the first labeled with two subjects, the second with one of
 them and published over, the newest holding no label."""
+
+
+def _stamped_in_order(*roots: Path) -> None:
+    """Set the modification time of each of ``roots`` a second after the one before it.
+
+    The first reads :data:`~tools.fixture_session.INSTANT_BASE`, so a listing's times and its
+    order follow the order the scene names, never the filesystem clock's resolution.
+    """
+    for second, root in enumerate(roots):
+        stamp = INSTANT_BASE.timestamp() + second
+        os.utime(root, (stamp, stamp))
 
 
 def produce() -> dict[str, JsonValue]:
@@ -79,6 +96,7 @@ def _uncounted() -> dict[str, JsonValue]:
         unreadable_manifest(manifest, without_bands)
         ridge = named_project(workspace / "ridge", "Ridge farm")
         write_image(image_dir(ridge.root, date) / "a.jpg")
+        _stamped_in_order(hill.root, ridge.root)
         return normalized(
             {"picker_uncounted": answered(client, "list_projects", 200)},
             workspace,
@@ -179,6 +197,9 @@ def _picker() -> dict[str, JsonValue]:
             ),
         )
         archive = ProjectRemoval.model_validate(removed)
+        _stamped_in_order(
+            valley.root, ridge.root, empty.root, workspace / "stray"
+        )
         picker = answered(client, "list_projects", 200)
         opened_valley = opened(client, valley)
         picker_open = answered(client, "list_projects", 200)
@@ -250,6 +271,7 @@ def _corrections() -> dict[str, JsonValue]:
                 {"vertical_flip": False, "rotation": 5}
             ),
         )
+        _stamped_in_order(other.root, valley.root)
         listing = answered(client, "list_projects", 200)
 
         def corrected(answers: dict) -> dict:
