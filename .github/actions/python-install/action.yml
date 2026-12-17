@@ -1,0 +1,39 @@
+name: Install the Python packages
+description: >-
+  Python 3.13, CPU-only torch, the system libraries opencv-python links, and the four packages
+  with traitform-mcp's dev and hpo extras, from a checkout that holds packages/.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.13"
+
+    # pip's cache holds only downloads, so the packages' manifests are all its key needs.
+    - uses: actions/cache@v4
+      with:
+        path: ~/.cache/pip
+        key: pip-${{ runner.os }}-${{ hashFiles('packages/*/pyproject.toml') }}
+        restore-keys: pip-${{ runner.os }}-
+
+    - name: Install CPU-only torch
+      shell: bash
+      run: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+
+    - name: Install the system libraries the opencv-python wheel links (libGL, GLib)
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends libgl1 libglib2.0-0
+
+    - name: Install packages
+      shell: bash
+      run: |
+        # pip-audit flags the toolcache's setuptools and the PyTorch index's filelock.
+        pip install --upgrade setuptools filelock
+        pip install -e packages/traitform-store
+        pip install -e packages/traitform-annotation
+        pip install -e "packages/traitform-mcp[dev,hpo]"
+        pip install -e packages/traitform-web
+        python -c "import cv2; print('cv2', cv2.__version__, cv2.__file__)"
+        python -c "import sahi; print('sahi', sahi.__version__)"

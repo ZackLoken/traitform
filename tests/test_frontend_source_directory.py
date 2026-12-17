@@ -12,6 +12,8 @@ import json
 from html.parser import HTMLParser
 from pathlib import PurePosixPath
 
+import pytest
+
 from tests import FRONTEND, FRONTEND_SRC
 
 
@@ -43,6 +45,7 @@ def test_the_alias_names_the_source_directory() -> None:
     ]
 
 
+@pytest.mark.full_checkout
 def test_the_page_entry_module_lies_in_the_source_directory() -> None:
     """Each module ``index.html`` loads, resolved against the page's root, lies in it."""
     page = _ModuleScripts()

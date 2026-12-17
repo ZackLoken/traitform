@@ -29,6 +29,7 @@ node_modules/
 # package-lock.json IS committed (reproducible installs + `npm ci` in CI).
 *.tsbuildinfo
 packages/traitform-web/src/traitform_web/static/
+packages/traitform-web/src/traitform_web/.page-lock/
 
 # ── Claude Code config (dev tooling for working on Traitform; not something ──
 # ── the shipped platform uses at runtime) ────────────────────────────────────

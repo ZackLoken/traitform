@@ -34,12 +34,14 @@ def _tracked(paths: set[Path]) -> list[str]:
     return tracked(REPO_ROOT, sorted(path.as_posix() for path in paths))
 
 
+@pytest.mark.full_checkout
 def test_the_repository_tracks_no_skill_a_launch_writes() -> None:
     tracked = _tracked({files.skills for files in _harness_files()})
 
     assert tracked == [], f"generated skills are tracked: {tracked}"
 
 
+@pytest.mark.full_checkout
 def test_no_tracked_instruction_file_carries_the_contracts_block() -> None:
     tracked = _tracked({files.instructions for files in _harness_files()})
 

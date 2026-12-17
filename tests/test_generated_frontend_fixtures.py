@@ -143,6 +143,7 @@ SERVED_FIXTURES = (
 """The fixture generators whose files hold no value a run mints, compared value for value."""
 
 
+@pytest.mark.full_checkout
 @pytest.mark.parametrize("name", SERVED_FIXTURES)
 def test_the_fixture_is_what_a_regeneration_serves_value_for_value(
     name: str,
@@ -159,6 +160,7 @@ def test_the_fixture_is_what_a_regeneration_serves_value_for_value(
     )
 
 
+@pytest.mark.full_checkout
 def test_no_fixture_carries_a_link_naming_the_library_release_that_wrote_it() -> (
     None
 ):
@@ -193,6 +195,7 @@ def _values_under(served: object, key: str) -> list[object]:
     return []
 
 
+@pytest.mark.full_checkout
 def test_the_delivery_fixture_reads_each_source_digest_as_its_stand_in() -> (
     None
 ):
@@ -212,6 +215,7 @@ def test_the_delivery_fixture_reads_each_source_digest_as_its_stand_in() -> (
     ), digests[:3]
 
 
+@pytest.mark.full_checkout
 def test_the_completed_review_queue_ranks_by_the_scores_its_scene_states() -> (
     None
 ):

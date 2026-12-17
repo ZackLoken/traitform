@@ -6,10 +6,130 @@ on:
   pull_request:
     branches: [main]
 
+# A newer push to a pull request ends that pull request's older run; a run on main is never ended.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  # Each input set is written once, here; a pull request skips a set's jobs on its marker.
+  inputs:
+    runs-on: ubuntu-latest
+    env:
+      # Tracked files but the frontend and the documents no test reads; tests/__init__.py reads two.
+      PYTHON_FILES: |
+        /*
+        !/packages/traitform-web/frontend/
+        /packages/traitform-web/frontend/tsconfig.json
+        /packages/traitform-web/frontend/src/test/personNames.json
+        !/ARCHITECTURE.md
+        !/CODE_OF_CONDUCT.md
+        !/CONTRIBUTING.md
+        !/SECURITY.md
+        !/STABILITY.md
+        !/VERSIONING.md
+        !/LICENSE
+        !/NOTICE
+        !/references/
+        !/.github/ISSUE_TEMPLATE/
+        !/.github/PULL_REQUEST_TEMPLATE.md
+        !/tools/README.md
+      # Line endings, Prettier's root .editorconfig, Tailwind's .gitignore, and a test's fixture.
+      FRONTEND_FILES: |
+        /packages/traitform-web/frontend/
+        /.editorconfig
+        /.gitattributes
+        /.gitignore
+        /.github/workflows/ci.yml
+        /tests/fixtures/canvas_mirror_shapes.json
+    outputs:
+      python-files: ${{ env.PYTHON_FILES }}
+      frontend-files: ${{ env.FRONTEND_FILES }}
+      python-hash: ${{ steps.hash.outputs.python }}
+      frontend-hash: ${{ steps.hash.outputs.frontend }}
+      application-hash: ${{ steps.hash.outputs.application }}
+      python-passed: ${{ steps.python-passed.outputs.cache-hit }}
+      frontend-passed: ${{ steps.frontend-passed.outputs.cache-hit }}
+      application-passed: ${{ steps.application-passed.outputs.cache-hit }}
+      timings: ${{ steps.timings.outputs.cache-matched-key != '' }}
+    steps:
+      - name: Check out the Python set
+        uses: actions/checkout@v4
+        with:
+          path: python
+          sparse-checkout: ${{ env.PYTHON_FILES }}
+          sparse-checkout-cone-mode: false
+
+      - name: Check out the Frontend set
+        uses: actions/checkout@v4
+        with:
+          path: frontend
+          sparse-checkout: ${{ env.FRONTEND_FILES }}
+          sparse-checkout-cone-mode: false
+
+      # git ls-files -t tags a file the sparse checkout holds H and one it leaves out S.
+      - name: Hash each set over the files checked out for it
+        id: hash
+        run: |
+          set -euo pipefail
+          python=$(git -C python ls-files -s -t | grep '^H ' | sha256sum | cut -d' ' -f1)
+          frontend=$(git -C frontend ls-files -s -t | grep '^H ' | sha256sum | cut -d' ' -f1)
+          application=$(printf '%s %s' "$python" "$frontend" | sha256sum | cut -d' ' -f1)
+          {
+            echo "python=$python"
+            echo "frontend=$frontend"
+            echo "application=$application"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Look for the Python set's marker
+        id: python-passed
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/passed
+          key: passed-python-${{ steps.hash.outputs.python }}
+          lookup-only: true
+
+      - name: Look for the Frontend set's marker
+        id: frontend-passed
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/passed
+          key: passed-frontend-${{ steps.hash.outputs.frontend }}
+          lookup-only: true
+
+      - name: Look for the Application set's marker
+        id: application-passed
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/passed
+          key: passed-application-${{ steps.hash.outputs.application }}
+          lookup-only: true
+
+      # The newest timings this run can read; with none, pytest-split divides the tests by count.
+      - name: Restore the latest test timings
+        id: timings
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/test-durations.json
+          key: test-durations-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: test-durations-
+
+      - name: Hand every shard the same copy of the timings
+        if: steps.timings.outputs.cache-matched-key != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-durations
+          path: ${{ runner.temp }}/test-durations.json
+          overwrite: true
+
   # The documented install, environment.yml through Miniforge. The pip jobs below install their own
   # set, so without this a break in the documented install reaches an adopter before it reaches CI.
   environment:
+    needs: inputs
+    if: needs.inputs.outputs.python-passed != 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -55,19 +175,13 @@ jobs:
 
   # mypy runs as its own job so its ~2-3 min stays off the pytest critical path.
   mypy:
+    needs: inputs
+    if: needs.inputs.outputs.python-passed != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/pip
-          key: pip-${{ runner.os }}-${{ hashFiles('.github/workflows/ci.yml') }}
-          restore-keys: pip-${{ runner.os }}-
+      - uses: ./.github/actions/python-install
 
       # mypy invalidates individual file entries itself, so restoring the closest prior run's
       # cache is always safe, never stale.
@@ -77,54 +191,61 @@ jobs:
           key: mypy-${{ runner.os }}-${{ github.sha }}
           restore-keys: mypy-${{ runner.os }}-
 
-      - name: Install CPU-only torch
-        run: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-
-      - name: Install packages
-        run: |
-          pip install -e packages/traitform-store
-          pip install -e packages/traitform-annotation
-          pip install -e "packages/traitform-mcp[dev,hpo]"
-          pip install -e packages/traitform-web
-
       - name: Type check (mypy; see mypy.ini)
         # bare mypy: the roots come from mypy.ini's files list, the single source.
         run: mypy
 
-  python:
+  # The tests not marked full_checkout, split by time; a sparse checkout fails one reading outside.
+  python-tests:
+    needs: inputs
+    if: needs.inputs.outputs.python-passed != 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Provisional: a fifth of main's measured ~1,815 s of tests is level with the Windows jobs.
+        shard: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ${{ needs.inputs.outputs.python-files }}
+          sparse-checkout-cone-mode: false
+
+      - uses: ./.github/actions/python-install
+
+      - name: Take the timings inputs handed on
+        if: needs.inputs.outputs.timings == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: test-durations
+          path: ${{ runner.temp }}
+
+      # -n logical: -n auto counts physical cores through psutil, two workers on the runner.
+      - name: Run tests
+        # The floor counts the whole collection before -m and the split; see tests/conftest.py.
+        env:
+          TRAITFORM_MIN_TESTS: "400"
+          OMP_NUM_THREADS: "1"
+        # --durations-path=, one token: pytest takes a separate existing path as a rootdir hint.
+        run: >-
+          pytest -n logical --timeout=300 -q -m "not full_checkout"
+          --splits ${{ strategy.job-total }} --group ${{ matrix.shard }}
+          --durations-path="$RUNNER_TEMP/test-durations.json" --store-durations --clean-durations
+
+      - name: Hand on this shard's timings
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-durations-${{ matrix.shard }}
+          path: ${{ runner.temp }}/test-durations.json
+          overwrite: true
+
+  # On every push: the tests marked full_checkout, ruff, and the audit of the installed set.
+  repository:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/pip
-          key: pip-${{ runner.os }}-${{ hashFiles('.github/workflows/ci.yml') }}
-          restore-keys: pip-${{ runner.os }}-
-
-      - name: Install CPU-only torch
-        run: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-
-      - name: Install the system libraries the opencv-python wheel links (libGL, GLib)
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libgl1 libglib2.0-0
-
-      - name: Install packages
-        run: |
-          # The toolcache's setuptools and the PyTorch index's filelock are releases pip-audit
-          # flags; the audit covers the installed set, so the set carries the fixed releases.
-          pip install --upgrade setuptools filelock
-          pip install -e packages/traitform-store
-          pip install -e packages/traitform-annotation
-          pip install -e "packages/traitform-mcp[dev,hpo]"
-          pip install -e packages/traitform-web
-          python -c "import cv2; print('cv2', cv2.__version__, cv2.__file__)"
-          python -c "import sahi; print('sahi', sahi.__version__)"
+      - uses: ./.github/actions/python-install
 
       # The suite runs the frontend's scripts and tools from its installed packages.
       - uses: actions/setup-node@v4
@@ -142,15 +263,9 @@ jobs:
         run: ruff format --check .
 
       - name: Run tests
-        # TRAITFORM_MIN_TESTS guards against the "missing dep silently skips ~15 files,
-        # CI still green" mode; see tests/conftest.py and tests/test_core_deps.py.
-        # -n auto: pytest-xdist parallelism (parallel-safe; scales to the runner's cores).
-        # OMP_NUM_THREADS=1 pairs with the torch single-thread fixture so workers don't
-        # oversubscribe. --timeout=300 caps thermal-throttle outliers without slowing the gate.
         env:
-          TRAITFORM_MIN_TESTS: "400"
           OMP_NUM_THREADS: "1"
-        run: pytest -n auto --timeout=300 -q
+        run: pytest -n logical --timeout=300 -q -m full_checkout
 
       # Last, and whatever the gates above answered, so an advisory fails the job without
       # hiding their results.
@@ -160,9 +275,51 @@ jobs:
           pip install pip-audit
           pip-audit --skip-editable --progress-spinner off
 
+  # The required check: a skipped job counts as passed, so it reads every result it needs itself.
+  python:
+    needs: [inputs, python-tests, repository]
+    # With a weaker condition a canceled run would report this check skipped, which passes.
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pass on inputs, repository and every shard, or on the Python set's marker
+        env:
+          INPUTS: ${{ needs.inputs.result }}
+          REPOSITORY: ${{ needs.repository.result }}
+          SHARDS: ${{ needs.python-tests.result }}
+          MARKER_FOUND: ${{ needs.inputs.outputs.python-passed }}
+        run: |
+          echo "inputs $INPUTS, repository $REPOSITORY, shards $SHARDS, marker '$MARKER_FOUND'"
+          [ "$INPUTS" = success ] && [ "$REPOSITORY" = success ] || exit 1
+          [ "$SHARDS" = success ] || { [ "$SHARDS" = skipped ] && [ "$MARKER_FOUND" = true ]; }
+
+  # No check requires it, so a fault handing the timings on leaves the suite's verdict as it was.
+  timings:
+    needs: python-tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Take every shard's timings
+        uses: actions/download-artifact@v4
+        with:
+          pattern: test-durations-*
+          path: ${{ runner.temp }}/shards
+
+      - name: Merge them into one file
+        run: |
+          cd "$RUNNER_TEMP"
+          jq -s add shards/*/test-durations.json > test-durations.json
+
+      - name: Save the merged timings for the next run's split
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/test-durations.json
+          key: test-durations-${{ github.run_id }}-${{ github.run_attempt }}
+
   # test_hpo_ray_detached_exit.py's console-signal exit path is Windows-only (skipif everywhere
-  # else), so it never runs in the ubuntu python job; this job is its only CI coverage.
+  # else), so it never runs in the ubuntu shards; this job is its only CI coverage.
   ray-exit-windows:
+    needs: inputs
+    if: needs.inputs.outputs.python-passed != 'true'
     runs-on: windows-latest
     defaults:
       run:
@@ -196,6 +353,8 @@ jobs:
   # release of one root are proven only here, the shape of ray-exit-windows above, as is a store
   # opened through a UNC path.
   project-removal-windows:
+    needs: inputs
+    if: needs.inputs.outputs.python-passed != 'true'
     runs-on: windows-latest
     env:
       REMOVAL: tests/test_project_removal.py::test_removal_archives_moves_and_records_one_line
@@ -233,6 +392,8 @@ jobs:
   # The serving tool ends its server with taskkill /T, so its real-backend tests and the walks run
   # only here; the no-page refusal runs before the frontend's build makes a page, the walks after.
   scratch-server-windows:
+    needs: inputs
+    if: needs.inputs.outputs.application-passed != 'true'
     runs-on: windows-latest
     defaults:
       run:
@@ -251,9 +412,10 @@ jobs:
       - name: A walk over an app with no built page is refused
         run: |
           set -o pipefail
-          pytest tests/test_cold_walkthrough.py -v --timeout=300 | tee no-page-output.txt
+          pytest tests/test_cold_walkthrough.py -v --timeout=300 \
+            | tee "$RUNNER_TEMP/no-page-output.txt"
           node=tests/test_cold_walkthrough.py::test_a_root_whose_app_has_no_built_page_is_refused_after_its_server_stops
-          grep -qF "$node PASSED" no-page-output.txt || {
+          grep -qF "$node PASSED" "$RUNNER_TEMP/no-page-output.txt" || {
             echo "the no-page refusal test did not pass (skipped or none selected)"
             exit 1
           }
@@ -269,7 +431,7 @@ jobs:
           set -o pipefail
           serving=tests/test_serve_capture_app.py
           walks=tests/test_cold_walkthrough.py
-          pytest "$serving" "$walks" -v --timeout=300 | tee scratch-server-output.txt
+          pytest "$serving" "$walks" -v --timeout=300 | tee "$RUNNER_TEMP/scratch-server-output.txt"
           nodes=(
             "$serving::test_a_start_naming_no_port_serves_its_own_workspace_on_the_port_the_backend_recorded"
             "$serving::test_a_start_naming_a_free_port_serves_its_own_workspace_there"
@@ -289,7 +451,7 @@ jobs:
             "$walks::test_a_second_walk_over_the_same_root_writes_its_own_folder"
           )
           for node in "${nodes[@]}"; do
-            grep -qF "$node PASSED" scratch-server-output.txt || {
+            grep -qF "$node PASSED" "$RUNNER_TEMP/scratch-server-output.txt" || {
               echo "$node did not pass (skipped or none selected)"
               exit 1
             }
@@ -297,6 +459,8 @@ jobs:
 
   # The documented container path is built and answers here, so CI meets a broken image first.
   docker:
+    needs: inputs
+    if: needs.inputs.outputs.application-passed != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -323,10 +487,16 @@ jobs:
           docker stop traitform-web-ci
           [ "$code" = "200" ]
 
+  # The frontend's gates over the Frontend set alone, so one reading a file outside it fails.
   typescript:
+    needs: inputs
+    if: needs.inputs.outputs.frontend-passed != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ${{ needs.inputs.outputs.frontend-files }}
+          sparse-checkout-cone-mode: false
 
       - uses: actions/setup-node@v4
         with:
@@ -363,6 +533,43 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: packages/traitform-web/frontend
         run: npx --yes better-npm-audit@4.2.1 audit --level high --require-notes --require-expiry
+
+  # A marker runs only when every job it needs passed, so a skip, failure or cancel saves none.
+  mark-python:
+    needs: [inputs, environment, mypy, python-tests, ray-exit-windows, project-removal-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write the marker
+        run: echo passed > "$RUNNER_TEMP/passed"
+
+      - uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/passed
+          key: passed-python-${{ needs.inputs.outputs.python-hash }}
+
+  mark-frontend:
+    needs: [inputs, typescript]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write the marker
+        run: echo passed > "$RUNNER_TEMP/passed"
+
+      - uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/passed
+          key: passed-frontend-${{ needs.inputs.outputs.frontend-hash }}
+
+  mark-application:
+    needs: [inputs, scratch-server-windows, docker]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write the marker
+        run: echo passed > "$RUNNER_TEMP/passed"
+
+      - uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/passed
+          key: passed-application-${{ needs.inputs.outputs.application-hash }}
 
   # The files no other job reads: the workflow, the Dockerfile, every YAML file, the documents
   # an adopter reads, and the whole history for a leaked secret.

@@ -24,6 +24,7 @@ htmlcov/
 node_modules/
 packages/traitform-web/frontend/node_modules/
 packages/traitform-web/src/traitform_web/static/
+packages/traitform-web/src/traitform_web/.page-lock/
 
 *.pt
 *.pth

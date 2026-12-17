@@ -76,6 +76,11 @@ type Page = {
 /** The page each test runs in. */
 let page: Page;
 
+/** How long loading the page anew may take, provisional: the file's first load transforms every
+ *  module the page imports, and took past Vitest's default 10 s for a hook with the owner's laptop
+ *  loaded three times over. */
+const LOAD_TIMEOUT_MS = 30_000;
+
 /** A request the backend never answers. */
 const pending = () => new Promise<never>(() => {});
 
@@ -314,7 +319,7 @@ beforeEach(async () => {
   FakeWebSocket.instances = [];
   vi.stubGlobal("WebSocket", FakeWebSocket);
   page = await loadPage();
-});
+}, LOAD_TIMEOUT_MS);
 
 afterEach(cleanup);
 

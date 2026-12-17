@@ -6,13 +6,20 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { servedConfig } from "./viteConfig.mjs";
 
+/**
+ * How long a test's resolution of a scratch root's Vite configuration may take, provisional: about
+ * 0.05 s idle on the owner's laptop and past Vitest's default 5 s with that laptop loaded three
+ * times over.
+ */
+const RESOLVE_TIMEOUT_MS = 30_000;
+
 const roots = [];
 
 afterEach(() => {
   roots.splice(0).forEach((root) => rmSync(root, { recursive: true }));
 });
 
-describe("the served Vite configuration", () => {
+describe("the served Vite configuration", { timeout: RESOLVE_TIMEOUT_MS }, () => {
   it("carries the proxy a TypeScript configuration builds from a module it imports", async () => {
     const root = mkdtempSync(join(tmpdir(), "vite-config-"));
     roots.push(root);

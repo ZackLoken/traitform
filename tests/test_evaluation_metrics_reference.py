@@ -3,9 +3,11 @@
 Each test trains a model through the launcher's own producer, runs the checkpoint it completed in
 eval mode over the loader of the data it trained on, and hands the platform's metric and
 scikit-learn's the same predictions and targets. The two are compared after the platform's own
-six-place rounding. An undefined score is the platform's ``None`` where scikit-learn answers nan
-(``zero_division=np.nan``): a class no label and no prediction carries is ``None`` on every row
-and out of the macro mean, and so is an undefined agreement or R-squared.
+six-place rounding. The errors and R-squared are handed to scikit-learn in float64, the precision
+the platform scores them in, since float32 inputs can round to another sixth place. An undefined
+score is the platform's ``None`` where scikit-learn answers nan (``zero_division=np.nan``): a class
+no label and no prediction carries is ``None`` on every row and out of the macro mean, and so is an
+undefined agreement or R-squared.
 """
 
 from __future__ import annotations
@@ -218,7 +220,11 @@ def test_ordinal_mae_agrees_with_scikit_learn(tmp_path: Path) -> None:
     pred, gt, num_ranks = _ranked(tmp_path)
     ours = ordinal_metrics(pred, gt, num_ranks)["mae"]
     assert rounded(ours) == _expected(
-        float(metrics.mean_absolute_error(gt.numpy(), pred.numpy()))
+        float(
+            metrics.mean_absolute_error(
+                gt.double().numpy(), pred.double().numpy()
+            )
+        )
     )
 
 
@@ -236,7 +242,11 @@ def test_regression_mae_agrees_with_scikit_learn(tmp_path: Path) -> None:
     pred, gt = _regressed(tmp_path)
     ours = regression_metrics(pred, gt)["mae"]
     assert rounded(ours) == _expected(
-        float(metrics.mean_absolute_error(gt.numpy(), pred.numpy()))
+        float(
+            metrics.mean_absolute_error(
+                gt.double().numpy(), pred.double().numpy()
+            )
+        )
     )
 
 
@@ -244,7 +254,11 @@ def test_regression_rmse_agrees_with_scikit_learn(tmp_path: Path) -> None:
     pred, gt = _regressed(tmp_path)
     ours = regression_metrics(pred, gt)["rmse"]
     assert rounded(ours) == _expected(
-        float(metrics.root_mean_squared_error(gt.numpy(), pred.numpy()))
+        float(
+            metrics.root_mean_squared_error(
+                gt.double().numpy(), pred.double().numpy()
+            )
+        )
     )
 
 
@@ -253,5 +267,5 @@ def test_r_squared_agrees_with_scikit_learn(tmp_path: Path) -> None:
     ours = r_squared(pred, gt)
     assert ours is not None
     assert rounded(ours) == _expected(
-        float(metrics.r2_score(gt.numpy(), pred.numpy()))
+        float(metrics.r2_score(gt.double().numpy(), pred.double().numpy()))
     )
