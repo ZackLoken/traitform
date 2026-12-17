@@ -65,7 +65,7 @@ def test_the_shard_legs_split_into_as_many_groups_as_the_matrix_lists_on_four_wo
     assert len(runs) == len(shards)
     for shard, run in zip(shards, runs, strict=True):
         assert f"--splits {len(shards)} --group {shard}" in run, run
-        assert "-n 4" in run and "-n auto" not in run, run
+        assert "-n 4" in run and "-n logical" not in run, run
 
 
 def test_a_stage_writes_its_runner_temp_into_a_folder_of_its_own_under_out(

@@ -220,6 +220,7 @@ jobs:
           name: test-durations
           path: ${{ runner.temp }}
 
+      # -n logical: -n auto counts physical cores through psutil, two workers on the runner.
       - name: Run tests
         # The floor counts the whole collection before -m and the split; see tests/conftest.py.
         env:
@@ -227,7 +228,7 @@ jobs:
           OMP_NUM_THREADS: "1"
         # --durations-path=, one token: pytest takes a separate existing path as a rootdir hint.
         run: >-
-          pytest -n auto --timeout=300 -q -m "not full_checkout"
+          pytest -n logical --timeout=300 -q -m "not full_checkout"
           --splits ${{ strategy.job-total }} --group ${{ matrix.shard }}
           --durations-path="$RUNNER_TEMP/test-durations.json" --store-durations --clean-durations
 
@@ -264,7 +265,7 @@ jobs:
       - name: Run tests
         env:
           OMP_NUM_THREADS: "1"
-        run: pytest -n auto --timeout=300 -q -m full_checkout
+        run: pytest -n logical --timeout=300 -q -m full_checkout
 
       # Last, and whatever the gates above answered, so an advisory fails the job without
       # hiding their results.

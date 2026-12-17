@@ -175,7 +175,7 @@ def build_plan(workflow: pathlib.Path = CI_WORKFLOW) -> list[Stage]:
     Building this never touches a subprocess. Each key is ``job:position:name`` and the matrix
     leg, the position being the step's place in its job counted from 1, so a key names one stage
     even where a job carries two steps of one name. A run text's ``${{ matrix.<name> }}`` and
-    ``${{ strategy.job-total }}`` take the leg's values and its ``-n auto`` becomes ``-n 4``.
+    ``${{ strategy.job-total }}`` take the leg's values and its ``-n logical`` becomes ``-n 4``.
     """
     stages: list[Stage] = []
     for job_name, job in _load_workflow(workflow)["jobs"].items():
@@ -209,9 +209,9 @@ def build_plan(workflow: pathlib.Path = CI_WORKFLOW) -> list[Stage]:
                     if skip_reason is None
                 }
                 if run_text is not None and skip_reason is None:
-                    # -n auto scales pytest to CI's runner; a local run takes four workers.
+                    # -n logical scales pytest to CI's runner; a local run takes four workers.
                     run_text = _resolve_text(run_text, values).replace(
-                        "-n auto", "-n 4"
+                        "-n logical", "-n 4"
                     )
                 stages.append(
                     Stage(
