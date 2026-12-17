@@ -1521,7 +1521,10 @@ a pull request, skips the jobs of a set whose marker says it passed at that hash
 splits the tests not marked `full_checkout` across shards with pytest-split, each over a sparse
 checkout of the Python set with `TRAITFORM_MIN_TESTS`; `repository` runs the `full_checkout` tests,
 ruff and pip-audit on every push; `python`, the required check, passes only when `inputs`,
-`repository` and every shard passed, or the shards skipped on the marker; `typescript` runs
-format:check/lint/typecheck/test/build over the Frontend set; `docker` builds
+`repository` and every shard passed, or the shards skipped on the marker; `timings`, which no check
+requires, follows the shards and keeps their timings for the next run's split; `mypy`, the shards
+and `repository` install through the one action `.github/actions/python-install`; `typescript`
+runs format:check/lint/typecheck/test/build over the Frontend set; `docker` builds
 `packages/traitform-web/Dockerfile` and polls the served GUI). `tests/test_ci_workflow.py` holds
-each job to one input set or to every push, and each set's marker job to exactly that set's jobs.
+each job to one input set, to following one set's jobs with no job needing it, or to every push,
+and each set's marker job to exactly that set's jobs.

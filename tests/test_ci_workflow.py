@@ -3,7 +3,8 @@
 A job of an input set runs when ``inputs`` found no marker for that set's hash; its condition names
 the set's ``<set>-passed`` output of ``inputs``. The marker job of a set, ``mark-<set>``, needs
 exactly the jobs of that set, so a marker is written only when each of them passed. A job with no
-condition and no need runs on every push.
+condition that needs only jobs of a set follows them, and no job needs it. A job with no condition
+and no need runs on every push.
 """
 
 from __future__ import annotations
@@ -54,11 +55,12 @@ def _gated_on(set_name: str) -> set[str]:
     }
 
 
-def test_every_job_runs_on_one_input_set_marks_one_or_runs_on_every_push() -> (
+def test_every_job_runs_on_one_input_set_marks_one_follows_one_or_runs_on_every_push() -> (
     None
 ):
+    jobs = _jobs()
     sets = _input_sets()
-    for name, job in _jobs().items():
+    for name, job in jobs.items():
         gated = _GATED.match(str(job.get("if", "")))
         marker = _MARKER.match(name)
         if gated:
@@ -67,6 +69,15 @@ def test_every_job_runs_on_one_input_set_marks_one_or_runs_on_every_push() -> (
         elif marker:
             assert marker["set"] in sets, name
             assert "if" not in job, name
+        elif "if" not in job and _needs(job):
+            assert all(
+                _GATED.match(str(jobs[need].get("if", "")))
+                for need in _needs(job)
+            ), name
+            needed_by = [
+                n for n, other in jobs.items() if name in _needs(other)
+            ]
+            assert needed_by == [], name
         else:
             assert job.get("if", "always()") == "always()", name
             assert "if" in job or not _needs(job), name

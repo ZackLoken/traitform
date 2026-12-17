@@ -39,6 +39,10 @@ OUT_OF_SCOPE_JOBS = {
         "it passes or fails on the results GitHub reports for the jobs it needs, and a local run "
         "reports each of those stages itself"
     ),
+    "timings": (
+        "it merges the timings CI's shards hand on as artifacts into CI's cache for the next run's "
+        "split, and a local run hands on and keeps none"
+    ),
     "environment": "it creates the conda environment this gate's own process already runs inside",
     "docker": (
         "it builds the container image, which needs a Docker daemon this gate does not assume"

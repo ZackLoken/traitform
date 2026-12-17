@@ -34,10 +34,12 @@ jobs:
         !/.github/ISSUE_TEMPLATE/
         !/.github/PULL_REQUEST_TEMPLATE.md
         !/tools/README.md
-      # Prettier reads the root .editorconfig, and one frontend test reads the canvas fixture.
+      # Line endings, Prettier's root .editorconfig, Tailwind's .gitignore, and a test's fixture.
       FRONTEND_FILES: |
         /packages/traitform-web/frontend/
         /.editorconfig
+        /.gitattributes
+        /.gitignore
         /.github/workflows/ci.yml
         /tests/fixtures/canvas_mirror_shapes.json
     outputs:
@@ -69,6 +71,7 @@ jobs:
       - name: Hash each set over the files checked out for it
         id: hash
         run: |
+          set -euo pipefail
           python=$(git -C python ls-files -s -t | grep '^H ' | sha256sum | cut -d' ' -f1)
           frontend=$(git -C frontend ls-files -s -t | grep '^H ' | sha256sum | cut -d' ' -f1)
           application=$(printf '%s %s' "$python" "$frontend" | sha256sum | cut -d' ' -f1)
@@ -178,16 +181,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-
-      # pip's cache holds only downloads, so the packages' manifests are all its key needs.
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/pip
-          key: pip-${{ runner.os }}-${{ hashFiles('packages/*/pyproject.toml') }}
-          restore-keys: pip-${{ runner.os }}-
+      - uses: ./.github/actions/python-install
 
       # mypy invalidates individual file entries itself, so restoring the closest prior run's
       # cache is always safe, never stale.
@@ -196,16 +190,6 @@ jobs:
           path: .mypy_cache
           key: mypy-${{ runner.os }}-${{ github.sha }}
           restore-keys: mypy-${{ runner.os }}-
-
-      - name: Install CPU-only torch
-        run: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-
-      - name: Install packages
-        run: |
-          pip install -e packages/traitform-store
-          pip install -e packages/traitform-annotation
-          pip install -e "packages/traitform-mcp[dev,hpo]"
-          pip install -e packages/traitform-web
 
       - name: Type check (mypy; see mypy.ini)
         # bare mypy: the roots come from mypy.ini's files list, the single source.
@@ -227,35 +211,7 @@ jobs:
           sparse-checkout: ${{ needs.inputs.outputs.python-files }}
           sparse-checkout-cone-mode: false
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-
-      # pip's cache holds only downloads, so the packages' manifests are all its key needs.
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/pip
-          key: pip-${{ runner.os }}-${{ hashFiles('packages/*/pyproject.toml') }}
-          restore-keys: pip-${{ runner.os }}-
-
-      - name: Install CPU-only torch
-        run: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-
-      - name: Install the system libraries the opencv-python wheel links (libGL, GLib)
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libgl1 libglib2.0-0
-
-      - name: Install packages
-        run: |
-          # The shards test the set repository audits, with its fixed setuptools and filelock.
-          pip install --upgrade setuptools filelock
-          pip install -e packages/traitform-store
-          pip install -e packages/traitform-annotation
-          pip install -e "packages/traitform-mcp[dev,hpo]"
-          pip install -e packages/traitform-web
-          python -c "import cv2; print('cv2', cv2.__version__, cv2.__file__)"
-          python -c "import sahi; print('sahi', sahi.__version__)"
+      - uses: ./.github/actions/python-install
 
       - name: Take the timings inputs handed on
         if: needs.inputs.outputs.timings == 'true'
@@ -288,36 +244,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-
-      # pip's cache holds only downloads, so the packages' manifests are all its key needs.
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/pip
-          key: pip-${{ runner.os }}-${{ hashFiles('packages/*/pyproject.toml') }}
-          restore-keys: pip-${{ runner.os }}-
-
-      - name: Install CPU-only torch
-        run: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-
-      - name: Install the system libraries the opencv-python wheel links (libGL, GLib)
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libgl1 libglib2.0-0
-
-      - name: Install packages
-        run: |
-          # The toolcache's setuptools and the PyTorch index's filelock are releases pip-audit
-          # flags; the audit covers the installed set, so the set carries the fixed releases.
-          pip install --upgrade setuptools filelock
-          pip install -e packages/traitform-store
-          pip install -e packages/traitform-annotation
-          pip install -e "packages/traitform-mcp[dev,hpo]"
-          pip install -e packages/traitform-web
-          python -c "import cv2; print('cv2', cv2.__version__, cv2.__file__)"
-          python -c "import sahi; print('sahi', sahi.__version__)"
+      - uses: ./.github/actions/python-install
 
       # The suite runs the frontend's scripts and tools from its installed packages.
       - uses: actions/setup-node@v4
@@ -350,6 +277,7 @@ jobs:
   # The required check: a skipped job counts as passed, so it reads every result it needs itself.
   python:
     needs: [inputs, python-tests, repository]
+    # With a weaker condition a canceled run would report this check skipped, which passes.
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -364,21 +292,23 @@ jobs:
           [ "$INPUTS" = success ] && [ "$REPOSITORY" = success ] || exit 1
           [ "$SHARDS" = success ] || { [ "$SHARDS" = skipped ] && [ "$MARKER_FOUND" = true ]; }
 
+  # No check requires it, so a fault handing the timings on leaves the suite's verdict as it was.
+  timings:
+    needs: python-tests
+    runs-on: ubuntu-latest
+    steps:
       - name: Take every shard's timings
-        if: needs.python-tests.result == 'success'
         uses: actions/download-artifact@v4
         with:
           pattern: test-durations-*
           path: ${{ runner.temp }}/shards
 
       - name: Merge them into one file
-        if: needs.python-tests.result == 'success'
         run: |
           cd "$RUNNER_TEMP"
           jq -s add shards/*/test-durations.json > test-durations.json
 
       - name: Save the merged timings for the next run's split
-        if: needs.python-tests.result == 'success'
         uses: actions/cache/save@v4
         with:
           path: ${{ runner.temp }}/test-durations.json
