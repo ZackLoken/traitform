@@ -19,7 +19,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 import traitform_store as ts
 from traitform_mcp import source
 from traitform_mcp.institution.doors import door
-from traitform_mcp.institution.files import shown_files, store_size
+from traitform_mcp.institution.files import shown, shown_files, store_size
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -324,14 +324,21 @@ def last_backup(store: ts.InstitutionStore) -> ts.Event | None:
 
 
 def _there(folder: Path) -> list[Path]:
-    """Return what lies in ``folder``, a link as itself, but the store's lock and its mark."""
+    """Return what lies in ``folder`` that Files would list, the database's files, and any link."""
     database = ts.institution_database(folder).name
-    standing = {
-        own
-        for own in ts.store_files(folder)
-        if not own.name.startswith(database)
+    own = {
+        file
+        for file in ts.store_files(folder)
+        if file.name.startswith(database)
     }
-    return sorted(path for path in folder.iterdir() if path not in standing)
+    return sorted(
+        path
+        for path in folder.iterdir()
+        if path in own
+        or path.is_symlink()
+        or path.is_junction()
+        or shown(folder, path.name)
+    )
 
 
 def _cleared(path: Path) -> None:
@@ -347,9 +354,9 @@ def _cleared(path: Path) -> None:
 def put_backup_back(backup: Path, folder: Path) -> Manifest:
     """Put the backup in the folder ``backup`` back into the institution's folder ``folder``.
 
-    The application is not running over ``folder``, which holds nothing, a link or a hidden name
-    counted, but the store's lock, or holds the mark of a putting back that stopped too, whose
-    leavings are all cleared first. The backup is read back whole before anything is written; then
+    The application is not running over ``folder``, which holds no database, no link and nothing
+    Files would list, or holds the mark of a putting back that stopped too, whose leavings of those
+    are all cleared first. The backup is read back whole before anything is written; then
     the mark is written, the files copied, none through a link, and their sums read back from
     ``folder``, the database put back with the line of History that says so, and the mark taken
     away. Refuses (``AlreadyRunningError``) a folder held, and (``BackupRefusedError``) one that is
