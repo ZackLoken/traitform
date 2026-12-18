@@ -686,6 +686,186 @@ def test_a_scope_of_a_crop_holds_its_plants_and_accessions_and_no_new_one(
             _do(program, bo, change)
 
 
+def test_a_scope_of_a_crop_moves_a_plant_only_between_orchards_it_holds(
+    program: Program,
+) -> None:
+    """The plant reaches the crop before and after the move, and that holds neither orchard."""
+    north, south = (
+        program.create(ts.Orchard(name=n)) for n in ("North", "South")
+    )
+    crop = program.create(ts.Crop(name="C"))
+    plant = program.create(
+        ts.Plant(name="P", orchard=north.id, row=1, column=1, crop=crop.id)
+    )
+    moved = plant.model_copy(update={"orchard": south.id})
+    bo = program.someone("Bo", ACT, scope=(ts.thing_of(crop),))
+    cy = program.someone(
+        "Cy", ACT, scope=(ts.thing_of(crop), ts.thing_of(north))
+    )
+
+    with pytest.raises(
+        ts.NotAllowedError,
+        match="'Bo' covers the orchard 'North', which the plant 'P' leaves",
+    ):
+        _do(program, bo, lambda w: w.save(moved))
+    with pytest.raises(
+        ts.NotAllowedError,
+        match="'Cy' covers the orchard 'South', which the plant 'P' enters",
+    ):
+        _do(program, cy, lambda w: w.save(moved))
+    with program.store.read() as read:
+        assert read.read(ts.Plant, plant.id) == plant
+
+    renamed = _do(
+        program, bo, lambda w: w.save(plant.model_copy(update={"name": "Q"}))
+    )
+    assert isinstance(renamed, ts.Plant)
+    _do(
+        program,
+        bo,
+        lambda w: w.create(
+            ts.Plant(name="New", orchard=south.id, crop=crop.id)
+        ),
+    )
+    both = program.someone(
+        "Di",
+        ACT,
+        scope=(ts.thing_of(crop), ts.thing_of(north), ts.thing_of(south)),
+    )
+    _do(
+        program,
+        both,
+        lambda w: w.save(renamed.model_copy(update={"orchard": south.id})),
+    )
+
+
+def test_a_save_from_a_copy_another_moved_since_is_refused_as_saved_since(
+    program: Program,
+) -> None:
+    """The copy read in North is refused as stale, never as a move back, and a new read saves."""
+    north, south = (
+        program.create(ts.Orchard(name=n)) for n in ("North", "South")
+    )
+    crop = program.create(ts.Crop(name="C"))
+    plant = program.create(
+        ts.Plant(name="P", orchard=north.id, row=1, column=1, crop=crop.id)
+    )
+    bo = program.someone(
+        "Bo", ACT, scope=(ts.thing_of(crop), ts.thing_of(north))
+    )
+    program.save(plant, orchard=south.id)
+
+    with pytest.raises(ts.SavedSinceError):
+        _do(
+            program,
+            bo,
+            lambda w: w.save(plant.model_copy(update={"name": "Q"})),
+        )
+
+    with program.store.read() as read:
+        again = read.read(ts.Plant, plant.id)
+    renamed = _do(
+        program, bo, lambda w: w.save(again.model_copy(update={"name": "Q"}))
+    )
+    assert isinstance(renamed, ts.Plant)
+    assert (renamed.name, renamed.orchard) == ("Q", south.id)
+
+
+def test_a_move_needs_the_place_left_and_the_place_entered_and_no_place_needs_nothing(
+    program: Program,
+) -> None:
+    """Each end that is a place is reached from the place itself, and no farm needs nothing."""
+    farm, other = (program.create(ts.Farm(name=n)) for n in ("Farm", "Other"))
+    east, west = (
+        program.create(ts.Orchard(name=n, farm=farm.id))
+        for n in ("East", "West")
+    )
+    loose = program.create(ts.Orchard(name="Loose"))
+    crop = program.create(ts.Crop(name="C"))
+    plant = program.create(
+        ts.Plant(name="P", orchard=east.id, row=1, column=1, crop=crop.id)
+    )
+    capture = program.create(ts.Capture(orchard=east.id))
+    of_orchards = program.someone(
+        "Cy", ACT, scope=(ts.thing_of(east), ts.thing_of(loose))
+    )
+    with_farm = program.someone(
+        "Di",
+        ACT,
+        scope=(ts.thing_of(east), ts.thing_of(loose), ts.thing_of(farm)),
+    )
+    on_farm = program.someone("Bo", ACT, scope=(ts.thing_of(farm),))
+
+    refused: list[tuple[ts.Maker, ts.Record, str]] = [
+        (
+            of_orchards,
+            east.model_copy(update={"farm": other.id}),
+            "'Cy' covers the farm 'Farm', which the orchard 'East' leaves",
+        ),
+        (
+            with_farm,
+            east.model_copy(update={"farm": other.id}),
+            "'Di' covers the farm 'Other', which the orchard 'East' enters",
+        ),
+        (
+            of_orchards,
+            east.model_copy(update={"farm": None}),
+            "'Cy' covers the farm 'Farm', which the orchard 'East' leaves",
+        ),
+        (
+            of_orchards,
+            loose.model_copy(update={"farm": farm.id}),
+            "'Cy' covers the farm 'Farm', which the orchard 'Loose' enters",
+        ),
+        (
+            on_farm,
+            capture.model_copy(update={"orchard": loose.id}),
+            "'Bo' covers it for the capture",
+        ),
+    ]
+    for maker, record, words in refused:
+        with pytest.raises(ts.NotAllowedError, match=words):
+            _do(program, maker, lambda w, r=record: w.save(r))
+
+    _do(
+        program,
+        on_farm,
+        lambda w: w.save(plant.model_copy(update={"orchard": west.id})),
+    )
+    _do(
+        program,
+        on_farm,
+        lambda w: w.save(capture.model_copy(update={"orchard": west.id})),
+    )
+    _do(
+        program,
+        program.someone(
+            "Ed",
+            ACT,
+            scope=(ts.thing_of(east), ts.thing_of(farm), ts.thing_of(other)),
+        ),
+        lambda w: w.save(east.model_copy(update={"farm": other.id})),
+    )
+    placed = _do(
+        program,
+        with_farm,
+        lambda w: w.save(loose.model_copy(update={"farm": farm.id})),
+    )
+    assert isinstance(placed, ts.Orchard)
+    _do(
+        program,
+        with_farm,
+        lambda w: w.save(placed.model_copy(update={"farm": None})),
+    )
+    with program.store.read() as read:
+        moved = read.read(ts.Orchard, east.id)
+    _do(
+        program,
+        program.maker,
+        lambda w: w.save(moved.model_copy(update={"farm": None})),
+    )
+
+
 def test_one_s_own_window_and_views_need_no_act_and_another_s_do(
     program: Program,
 ) -> None:
