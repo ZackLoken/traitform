@@ -119,6 +119,13 @@ function Reader({ path }: { path: string }) {
           name="Download"
           look="chip"
           label={`Download ${name}`}
+          why={
+            read?.as === "lost"
+              ? say("File/not_found")
+              : read?.as === "refused"
+                ? read.says
+                : undefined
+          }
           run={() => {
             download(ROUTES.getFilesRead, { path }, name).catch((error: unknown) => tell(error));
           }}
@@ -192,12 +199,6 @@ export function FilesPage({ folder: home }: { folder: string }) {
             </div>
             <FilterBar listed={FILE_LIST} rows={rows} />
             {listed.refused && <p className="none-yet warn">{listed.refused}</p>}
-            {listed.value && files + folders === 0 && (
-              <div className="none-yet">
-                <p>{say("File/none")}</p>
-                <p className="faint">{STATES["File/none"].end}</p>
-              </div>
-            )}
             {rows.length > 0 && (
               <div className="file-list">
                 {shown.map((x) => {
@@ -237,6 +238,12 @@ export function FilesPage({ folder: home }: { folder: string }) {
                   .filter(Boolean)
                   .join(", ")}
               </p>
+            )}
+            {listed.value && files + folders === 0 && (
+              <div className="none-yet">
+                <p>{say("File/none")}</p>
+                <p className="faint">{STATES["File/none"].end}</p>
+              </div>
             )}
           </div>
           {file && <Reader path={file} />}

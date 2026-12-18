@@ -257,6 +257,8 @@ describe("Files", () => {
     render(<FilesPage folder={SMALL.folder} />);
 
     expect(await screen.findByText(says)).toBeInTheDocument();
+    for (const download of screen.queryAllByRole("button", { name: /^Download/ }))
+      expect(download).toHaveAttribute("data-why", says);
   });
 
   it("counts the rows the filter keeps in the bar, and the folder's own count leaves", async () => {
