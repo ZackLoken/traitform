@@ -21,15 +21,14 @@ export default mergeConfig(
       css: false,
       restoreMocks: true,
       unstubGlobals: true,
-      provide: { sourceDirectory: SOURCE_DIRECTORY },
       coverage: {
         provider: "v8",
         include: nonTestSources(SOURCE_DIRECTORY).map((file) =>
           normalizePath(relative(import.meta.dirname, file)),
         ),
-        // Lowest of four AST-remapped V8 coverage runs under vitest 5 on this tree, rounded down:
-        // statements 86.07, branches 79.6, functions 85.00, lines 87.94; runs vary by hundredths.
-        thresholds: { statements: 86, branches: 79, functions: 85, lines: 87 },
+        // Four AST-remapped V8 coverage runs under vitest 5 on this tree, all alike, rounded down:
+        // statements 90.68, branches 82.59, functions 85.71, lines 92.35.
+        thresholds: { statements: 90, branches: 82, functions: 85, lines: 92 },
       },
     },
   }),

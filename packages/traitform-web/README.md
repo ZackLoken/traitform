@@ -78,14 +78,15 @@ Port discovery inside MCP tools is `traitform_mcp.web_client.backend_url`'s.
 
 ## Keyboard map
 
-`?` opens the full help overlay in the browser.
+Escape closes a menu, and a dialog that may be left. Enter submits a dialog. The keyboard reaches
+a disabled command, and its reason shows as it does.
 
 ## Design & deployment decisions
 
 Calls made for this single-operator desktop GUI:
 
 - Dark-only theme. No light mode or theme toggle: the palette is the SI dark tokens plus
-  `color-scheme: dark`. No Tailwind `dark:` variants are used.
+  `color-scheme: dark`.
 - Accessibility bar. The core flows are keyboard-navigable (shortcut map above; focusable native
   controls). Full ARIA/screen-reader support is not targeted for this local single-user tool.
 - Touch / pen: not supported. The annotation canvas is mouse-only (wheel-zoom, middle-drag pan,

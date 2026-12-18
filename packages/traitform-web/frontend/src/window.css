@@ -1,0 +1,288 @@
+/* The window's own rules, beside the mockup's: the dock, the filter bar, Files and the dialogs. */
+
+#root {
+  display: flex;
+  flex-direction: column;
+}
+.win {
+  height: 100%;
+}
+.main {
+  padding-top: 0;
+}
+.dock {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.work {
+  height: 100%;
+  padding-right: 4px;
+}
+
+/* The dock, in the window's tokens */
+.flexlayout__layout {
+  --flexlayout-color-text: var(--ink);
+  --flexlayout-color-background: var(--ground);
+  --flexlayout-color-base: var(--ground);
+  --flexlayout-color-1: var(--ground);
+  --flexlayout-color-2: var(--well);
+  --flexlayout-color-3: var(--lift);
+  --flexlayout-color-4: var(--line);
+  --flexlayout-color-5: var(--faint);
+  --flexlayout-color-6: var(--soft);
+  --flexlayout-color-tab-content: var(--ground);
+  --flexlayout-color-tabset-background: var(--ground);
+  --flexlayout-color-tabset-background-selected: var(--ground);
+  --flexlayout-color-tabset-divider-line: var(--line);
+  --flexlayout-color-tab-selected: var(--ink);
+  --flexlayout-color-tab-selected-background: var(--lift);
+  --flexlayout-color-tab-unselected: var(--soft);
+  --flexlayout-color-tab-unselected-background: transparent;
+  --flexlayout-color-border-background: var(--ground);
+  --flexlayout-color-splitter: var(--ground);
+  --flexlayout-color-splitter-hover: var(--line);
+  --flexlayout-color-splitter-drag: var(--green-wash);
+  --flexlayout-color-drag1: var(--green);
+  --flexlayout-color-drag2: var(--green-wash);
+  --flexlayout-color-drag1-background: var(--green-wash);
+  --flexlayout-color-drag2-background: var(--lift);
+  --flexlayout-color-focus: var(--green);
+  --flexlayout-color-icon: var(--soft);
+  --flexlayout-color-float-window-header-background: var(--lift);
+  --flexlayout-color-popup-unselected-background: var(--lift);
+  --flexlayout-color-popup-selected-background: var(--green-wash);
+  --flexlayout-font-size: 13px;
+  --flexlayout-font-family: Archivo, sans-serif;
+  --flexlayout-splitter-size: 6px;
+}
+
+/* A pane */
+.pane {
+  height: 100%;
+  padding: 6px 4px 6px 8px;
+}
+.pane-foot {
+  display: flex;
+  flex: none;
+  padding: 6px 0 0;
+  border-top: 1px solid var(--line);
+}
+.problem .chips {
+  flex-wrap: wrap;
+}
+.pane-body > .lines > h3 {
+  padding: 10px 8px 3px;
+}
+.event .words {
+  color: var(--soft);
+}
+.problem .words,
+.event .words,
+.panel .kv > span:last-child {
+  overflow-wrap: anywhere;
+}
+
+/* The filter bar */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  padding: 0 8px 6px;
+}
+.filter-in {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: 1 1 160px;
+  min-width: 120px;
+}
+.filter-in .typed {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+}
+.filter-chip {
+  padding-right: 2px;
+}
+.filter-chip .cmd.icon {
+  width: 22px;
+  height: 22px;
+}
+.filter-hits .n {
+  margin-left: 12px;
+  color: var(--faint);
+}
+.filter-n {
+  white-space: nowrap;
+}
+
+/* Files */
+.file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.file-list .row {
+  min-height: 30px;
+  flex: none;
+}
+.file-list .row > .grow {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.file-list .row > .faint {
+  flex: 0 100 auto;
+}
+.file-list .row[aria-disabled="true"] {
+  color: var(--soft);
+  cursor: default;
+}
+.count-line {
+  padding: 4px 8px 0;
+}
+.steps .chip:not(:last-child)::after {
+  content: "/";
+  margin-left: 9px;
+  color: var(--faint);
+}
+.reader {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.shown-picture {
+  max-width: 100%;
+  max-height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  border-radius: 8px;
+  background: var(--well);
+}
+.shown-text {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  font:
+    12.5px/1.5 ui-monospace,
+    Consolas,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+a.cmd {
+  color: var(--soft);
+  text-decoration: none;
+}
+
+/* Dialogs */
+.form .pair {
+  display: flex;
+  gap: 24px;
+}
+[data-radix-popper-content-wrapper] > .menu {
+  position: relative;
+  max-height: min(70vh, var(--radix-popper-available-height, 70vh));
+}
+.q-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  color: var(--soft);
+}
+.q-name b {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+/* What waits on the person */
+.panel .row button.link {
+  padding: 2px 0;
+}
+.panel .kv {
+  grid-template-columns: 1fr;
+  gap: 2px;
+  margin-top: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+.form-body > .cmd {
+  align-self: flex-start;
+}
+.pane .event {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.thin .chips {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.matrix {
+  align-content: start;
+  flex: none;
+  overflow-x: auto;
+}
+.has-matrix {
+  min-width: 0;
+}
+/* What waits goes over the matrix where the page leaves the matrix less than a row's name and
+   three years at their narrowest, 150 + 3 x 104 pixels, beside What waits' 336 and the gap. */
+.page {
+  container-type: inline-size;
+}
+/* Files' reader goes under its list where the page leaves each less than a name, a date and a
+   size side by side: provisional, two columns of about 280 pixels and the gap. */
+@container (max-width: 600px) {
+  .two.even {
+    flex-direction: column;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .two.even > .col {
+    flex: none;
+  }
+  .two.even > .reader {
+    flex: none;
+    min-height: 240px;
+  }
+}
+@container (max-width: 860px) {
+  .two:has(> .has-matrix) {
+    flex-direction: column;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .two:has(> .has-matrix) > .panel {
+    order: -1;
+    width: auto;
+    overflow-y: visible;
+  }
+  .two:has(> .has-matrix) > .has-matrix {
+    flex: none;
+  }
+}
+.matrix .cell {
+  white-space: normal;
+}
+.matrix .foot-line {
+  flex-wrap: wrap;
+  column-gap: 4px;
+}

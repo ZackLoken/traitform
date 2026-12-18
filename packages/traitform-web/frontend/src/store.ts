@@ -1,0 +1,125 @@
+/**
+ * What the window holds: where a person is, as the address keeps it, who is working, what the
+ * backend said of the institution, and the messages of the window kept for Notifications.
+ */
+import { create } from "zustand";
+
+import { Refused } from "./api/request";
+import type { WindowShown } from "./api/types.generated";
+
+/** The page Home opens on. */
+export const HOME = "home/overview";
+/** The page of the institution's files. */
+export const FILES = "home/files";
+/** The pages this window draws. */
+const PAGES = [HOME, FILES] as const;
+export type Page = (typeof PAGES)[number];
+
+/** Where a person is, as the address holds it. */
+export interface Here {
+  page: Page;
+  /** What is in view, each `kind:id`, or `year:<number>`. */
+  picks: string[];
+  /** The chips of the filter bars, each `list|field:value`. */
+  filter: string[];
+  /** The folder Files shows, `.` its own, and the file open in it. */
+  folder: string;
+  file: string | null;
+}
+
+/** Where the window is, read from its address. */
+export function readHere(search: string): Here {
+  const q = new URLSearchParams(search);
+  const page = q.get("page");
+  return {
+    page: PAGES.find((x) => x === page) ?? HOME,
+    picks: q.getAll("pick"),
+    filter: q.getAll("filter"),
+    folder: q.get("folder") ?? ".",
+    file: q.get("file"),
+  };
+}
+
+/** The address of `here`. */
+export function addressOfHere(here: Here): string {
+  const q = new URLSearchParams();
+  if (here.page !== HOME) q.set("page", here.page);
+  for (const pick of here.picks) q.append("pick", pick);
+  for (const chip of here.filter) q.append("filter", chip);
+  if (here.page === FILES && here.folder !== ".") q.set("folder", here.folder);
+  if (here.page === FILES && here.file) q.set("file", here.file);
+  const said = q.toString();
+  return said ? `?${said}` : window.location.pathname;
+}
+
+/** A message of the window itself: a refusal it met or a request that failed. */
+export interface Message {
+  id: number;
+  at: string;
+  says: string;
+  /** Whether the backend answered with a refusal, or did not answer at all. */
+  refused: boolean;
+}
+
+interface Held {
+  here: Here;
+  shown: WindowShown | null;
+  /** The person working, by id, or nobody yet. */
+  person: string | null;
+  /** When the person's page last started before this one, or never. */
+  lastOpened: string | null;
+  messages: Message[];
+  /** Whether the backend stopped answering, until it answers again. */
+  lost: boolean;
+  /** Counts up each time a socket says the list of problems changed. */
+  problemsChanged: number;
+  /** Counts up each time the person saves a view. */
+  viewsSaved: number;
+  panelOpen: boolean;
+}
+
+/** Where the browser keeps whether the panel of ladders was left open. */
+const PANEL_KEY = "traitform/ladder-panel";
+/** Where the browser keeps the person working. */
+export const PERSON_KEY = "traitform/person";
+
+export const useWindow = create<Held>(() => ({
+  here: readHere(window.location.search),
+  shown: null,
+  person: null,
+  lastOpened: null,
+  messages: [],
+  lost: false,
+  problemsChanged: 0,
+  viewsSaved: 0,
+  panelOpen: localStorage.getItem(PANEL_KEY) !== "collapsed",
+}));
+
+/** Go to `to`, the rest of where the window is as it stands; `push` keeps the step for Back. */
+export function go(to: Partial<Here>, push = true): void {
+  const here = { ...useWindow.getState().here, ...to };
+  useWindow.setState({ here });
+  const address = addressOfHere(here);
+  if (push) window.history.pushState(null, "", address);
+  else window.history.replaceState(null, "", address);
+}
+
+/** Open or collapse the panel of ladders, and keep that for the next visit. */
+export function togglePanel(open = !useWindow.getState().panelOpen): void {
+  useWindow.setState({ panelOpen: open });
+  localStorage.setItem(PANEL_KEY, open ? "open" : "collapsed");
+}
+
+let told = 0;
+
+/** Keep what went wrong with a request for Notifications, and answer its sentence. */
+export function tell(error: unknown): string {
+  const refused = error instanceof Refused;
+  const says = error instanceof Error ? error.message : String(error);
+  told += 1;
+  useWindow.setState(({ messages }) => ({
+    messages: [{ id: told, at: new Date().toISOString(), says, refused }, ...messages],
+    lost: !refused,
+  }));
+  return says;
+}
