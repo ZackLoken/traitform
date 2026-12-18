@@ -263,10 +263,10 @@ export function ViewLine() {
   );
 }
 
-/** The heading of each ladder, and what its counts count. */
+/** The heading of each ladder, and what its counts count where its name does not say. */
 const HEADS = {
   place: [OWN.place, OWN.ofPlants],
-  plants: [OWN.plants, OWN.ofPlants],
+  plants: [OWN.plants, null],
   time: [OWN.time, OWN.ofImages],
 } as const;
 
@@ -281,7 +281,7 @@ export function LadderPanel({ home }: { home: string }) {
     <section key={at} className="view-col" data-ladder={at}>
       <h3>
         {HEADS[at][0]}
-        <span className="unit">{HEADS[at][1]}</span>
+        {HEADS[at][1] && <span className="unit">{HEADS[at][1]}</span>}
       </h3>
       <div className="view-tree">{body}</div>
     </section>

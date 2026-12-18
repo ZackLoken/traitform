@@ -412,6 +412,15 @@ describe("the view", () => {
     await userEvent.click(screen.getByRole("button", { name: /^View:/ }));
     expect(screen.getByRole("complementary", { name: "View" })).toBeInTheDocument();
   });
+
+  it("heads each ladder with its name, and with what it counts where the name does not say", async () => {
+    served({ [ROUTES.getLadders]: LADDERS });
+    useWindow.setState({ here: readHere(""), panelOpen: true });
+    render(<LadderPanel home="Hill Farm" />);
+
+    const heads = await screen.findAllByRole("heading", { level: 3 });
+    expect(heads.map((h) => h.textContent)).toEqual(["Place, plants", "Plants", "Time, images"]);
+  });
 });
 
 describe("Overview", () => {

@@ -29,7 +29,7 @@ export default mergeConfig(
           normalizePath(relative(import.meta.dirname, file)),
         ),
         // The suite's AST-remapped V8 coverage under vitest 5 on this tree, rounded down:
-        // statements 90.73, branches 82.75, functions 85.79, lines 92.4.
+        // statements 90.73, branches 82.8, functions 85.79, lines 92.4.
         thresholds: { statements: 90, branches: 82, functions: 85, lines: 92 },
       },
     },
