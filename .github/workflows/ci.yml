@@ -505,21 +505,38 @@ jobs:
       - name: Import smoke (the system libs the slim base doesn't ship)
         run: docker run --rm "$IMAGE" python -c "import cv2, rasterio, sahi, torch, traitform_web"
 
-      - name: It refuses to start with no published port, and over folders that are not apart
+      - name: It refuses to start with no published port, and over folders it cannot take
         run: |
           if docker run --rm "$IMAGE" > run.log 2>&1; then exit 1; fi
           grep -q "TRAITFORM_PUBLISHED_PORT is not set" run.log
           mkdir -p "$RUNNER_TEMP/nested/inner"
-          if sh packages/traitform-web/start/start.sh --no-browser \
-            --photos "a=$RUNNER_TEMP/nested" --photos "b=$RUNNER_TEMP/nested/inner" 2> start.log
-          then exit 1; fi
-          grep -q "are not apart" start.log
+          refused() {
+            if sh packages/traitform-web/start/start.sh --no-browser "${@:2}" 2> start.log
+            then exit 1; fi
+            grep -q "$1" start.log || { cat start.log; exit 1; }
+          }
+          refused "are not apart" \
+            --photos "a=$RUNNER_TEMP/nested" --photos "b=$RUNNER_TEMP/nested/inner"
+          refused "is given to two photograph folders" \
+            --photos "a=$RUNNER_TEMP/nested" --photos "a=$RUNNER_TEMP/nested/inner"
+          refused "does not start over the folders it was given" \
+            --photos "Upper=$RUNNER_TEMP/nested"
+          refused "control character" --photos "a=$RUNNER_TEMP/new"$'\n'"line"
+          refused "start.sh takes" --photos
+          refused "already mounted" --photos "../institution=$RUNNER_TEMP/nested"
 
       - name: Start it from its start script
         run: |
-          mkdir -p "$RUNNER_TEMP/photographs" "$RUNNER_TEMP/outputs"
+          odd="$RUNNER_TEMP/dollar\$x \${y}"
+          mkdir -p "$RUNNER_TEMP/photographs" "$RUNNER_TEMP/outputs" "$odd"
           sh packages/traitform-web/start/start.sh --no-browser \
-            --photos "photographs=$RUNNER_TEMP/photographs" --outputs "$RUNNER_TEMP/outputs"
+            --photos "photographs=$RUNNER_TEMP/photographs" --photos "odd=$odd" \
+            --outputs "$RUNNER_TEMP/outputs"
+          mounted=$(docker inspect "$(docker compose ps -q traitform)" \
+            --format '{{range .Mounts}}{{if eq .Destination "/data/odd"}}{{.Source}}{{end}}{{end}}')
+          echo "mounted $mounted"
+          [ "$mounted" = "$odd" ]
+          [ "$(find "$RUNNER_TEMP" -maxdepth 1 -name 'dollar*' | wc -l)" = 1 ]
 
       - name: Open it with the key and without
         run: |
@@ -527,6 +544,10 @@ jobs:
           status() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
           way=$(docker compose exec -T --user root traitform \
             python -m traitform_web.container way-in)
+          if docker compose exec -T --user traitform traitform \
+            python -m traitform_web.container way-in 2> way.log
+          then exit 1; fi
+          grep -q "asked for as root" way.log
           entering=(-H "Origin: $base" -H 'Content-Type: application/json'
             -d "{\"code\": \"${way#*#in=}\"}" "$base/api/enter")
           [ "$(status "$base/")" = 200 ]
@@ -549,7 +570,7 @@ jobs:
           import os, urllib.error, urllib.request
           for path in ("/", "/api/window"):
               asked = urllib.request.Request(
-                  "http://traitform:8765" + path,
+                  "http://traitform:" + os.environ["TRAITFORM_PORT"] + path,
                   headers={"Host": "127.0.0.1:" + os.environ["TRAITFORM_PORT"]},
               )
               try:

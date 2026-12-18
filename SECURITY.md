@@ -128,18 +128,23 @@ stays a name the request declared, the breeder's confirmation routes keep taking
 body, and nothing refuses on any of these values.
 
 In the image, a connection from outside the container cannot arrive on its loopback, so a
-forwarder, `socat`, carries the one published port to the backend's port on the loopback, and every
-caller looks local to the backend. Three things stand in for the arrival check there. The compose
-file publishes the port on this computer's `127.0.0.1` alone, which keeps other computers out on
-Docker's engine 28 or later (<https://docs.docker.com/engine/network/port-publishing/>). Another
-container on the same Docker network reaches the page and the health answer, which hold no data,
-and is refused everything else for want of a key. And the image's first program, which runs as
-root, keeps the start key in a file in memory that root alone reads, hands it to the backend on its
-standard input, and runs the backend as an ordinary user and the forwarder as a user of its own, so
-no program of the backend's user reads the key's file or stops the forwarder to stand in its place;
-the backend's own memory holds the key, as it does outside the image. The
-start script asks for a way in by one command run in the container as root. Photographs are
-mounted read-only, and the store lies in a Docker volume no folder of this computer shows.
+forwarder, `socat`, carries the published port from the container's own address to the same port on
+its loopback, where the backend listens, and every caller looks local to the backend. Three things
+stand in for the arrival check there. The compose file publishes the port on this computer's
+`127.0.0.1` alone, which keeps other computers out on Docker's engine 28 or later
+(<https://docs.docker.com/engine/network/port-publishing/>). Any other container reaches the page
+and the health answer, which hold no data, and is refused everything else for want of a key: one on
+the same Docker network through the forwarder, and on Docker Desktop any container through
+`host.docker.internal:<port>`, the name a container reaches this computer by
+(<https://docs.docker.com/desktop/features/networking/networking-how-tos/>). And the image's first
+program, which runs as root, keeps the start key in a file in memory that root alone reads, hands it
+to the backend on its standard input, and runs the backend as an ordinary user and the forwarder as
+a user of its own, so no program of the backend's user reads the key's file or stops the forwarder
+to stand in its place; the backend's own memory holds the key, as it does outside the image. The
+start script asks for a way in by one command run in the container as root. Photographs are mounted
+read-only. The store lies in a Docker volume, which Docker keeps in a folder of its own, on native
+Linux under `/var/lib/docker/volumes/`
+(<https://docs.docker.com/engine/storage/volumes/>).
 
 A key sets the window that the backend's starter opened apart from every other page a browser
 holds. It tells no person from another, and another program of the same person on this computer

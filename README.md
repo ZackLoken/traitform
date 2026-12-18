@@ -171,6 +171,12 @@ volume `traitform-institution`, which a new start finds again. `-NoBrowser` and 
 print the address that opens the application in place of opening it, and `TRAITFORM_PORT` names
 the port on this computer, 8765 unless it is set.
 
+Two more variables are for testing the image on a computer that runs it too, and a person never
+sets them:
+`TRAITFORM_IMAGE` names the image a build is tagged with and a start runs, `traitform` unless it is
+set, so a test image stands apart from a person's; and `TRAITFORM_STORE_VOLUME` names the store's
+volume, so a test never touches `traitform-institution`.
+
 ## Running
 
 ```bash
