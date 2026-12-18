@@ -261,6 +261,7 @@ a.cmd {
   }
   .two.even > .reader {
     flex: none;
+    /* About ten lines of a text file at the 19 pixels a line measured at 1280: provisional. */
     min-height: 240px;
   }
 }

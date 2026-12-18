@@ -129,10 +129,22 @@ const MONTHS =
     " ",
   );
 
-/** A day of an ISO time, its month as a word, as the design sheet writes a date. */
+/** The year, the month counted from 0 and the day of an ISO time, on the person's own clock. */
+function local(at: string): [number, number, number] {
+  const when = new Date(at);
+  return [when.getFullYear(), when.getMonth(), when.getDate()];
+}
+
+/** The person's own day of an ISO time, its month as a word, as the design sheet writes a date. */
 export function day(at: string): string {
-  const [year, month, date] = at.slice(0, 10).split("-");
-  return `${Number(date)} ${MONTHS[Number(month) - 1]} ${year}`;
+  const [year, month, date] = local(at);
+  return `${date} ${MONTHS[month]} ${year}`;
+}
+
+/** The person's own day of an ISO time as `YYYY-MM-DD`, which a filter's choice holds. */
+export function dayKey(at: string): string {
+  const [year, month, date] = local(at);
+  return `${year}-${String(month + 1).padStart(2, "0")}-${String(date).padStart(2, "0")}`;
 }
 
 /** A size in bytes, in the largest unit that keeps it at one or more. */

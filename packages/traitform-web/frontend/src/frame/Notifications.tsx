@@ -9,7 +9,7 @@ import { FILES, go, useWindow, type Message } from "../store";
 import { Command } from "../ui/Command";
 import { type Listed, useFiltered } from "../ui/filter";
 import { FilterBar } from "../ui/FilterBar";
-import { day, later, OWN, say } from "../words";
+import { day, dayKey, later, OWN, say } from "../words";
 
 import { isNew, NEW, retry, useNotified, WHEN } from "./notified";
 
@@ -41,7 +41,7 @@ function lineSays(line: Change | Event): string {
 }
 
 /** A day of a line, as the filter bar offers it. */
-const dayOf = (x: { at: string }) => ({ id: x.at.slice(0, 10), name: day(x.at) });
+const dayOf = (x: { at: string }) => ({ id: dayKey(x.at), name: day(x.at) });
 
 const PROBLEMS: Listed<Problem> = {
   list: "problems",

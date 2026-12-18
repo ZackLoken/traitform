@@ -16,6 +16,8 @@ export default mergeConfig(
   defineConfig({
     test: {
       environment: "jsdom",
+      // A zone six hours west of UTC, so a late evening there is the next day in UTC.
+      env: { TZ: "America/Chicago" },
       setupFiles: [join(SRC, "test", "setup.ts")],
       include: [posix.join(SRC, "**", "*.test.{ts,tsx}"), "scripts/**/*.test.mjs"],
       css: false,
@@ -26,8 +28,8 @@ export default mergeConfig(
         include: nonTestSources(SOURCE_DIRECTORY).map((file) =>
           normalizePath(relative(import.meta.dirname, file)),
         ),
-        // Four AST-remapped V8 coverage runs under vitest 5 on this tree, all alike, rounded down:
-        // statements 90.68, branches 82.59, functions 85.71, lines 92.35.
+        // The suite's AST-remapped V8 coverage under vitest 5 on this tree, rounded down:
+        // statements 90.73, branches 82.75, functions 85.79, lines 92.4.
         thresholds: { statements: 90, branches: 82, functions: 85, lines: 92 },
       },
     },

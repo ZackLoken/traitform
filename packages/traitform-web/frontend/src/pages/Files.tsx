@@ -15,7 +15,7 @@ import { FILES, go, tell, useWindow } from "../store";
 import { Command } from "../ui/Command";
 import { type Listed, useFiltered } from "../ui/filter";
 import { FilterBar } from "../ui/FilterBar";
-import { day, OWN, say, size, STATES } from "../words";
+import { day, dayKey, OWN, say, size, STATES } from "../words";
 
 /** The most of a text file read to show it: provisional, a quarter of a megabyte, which a
  *  browser draws at once. */
@@ -155,7 +155,7 @@ const FILE_LIST: Listed<FileEntry> = {
       id: "edited",
       name: "Edited",
       valueOf: (x) => ({
-        id: x.changed.slice(0, 7),
+        id: dayKey(x.changed).slice(0, 7),
         name: day(x.changed).replace(/^\d+ /, ""),
       }),
     },

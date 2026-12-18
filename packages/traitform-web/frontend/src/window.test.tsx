@@ -18,7 +18,7 @@ import { type Listed, useFiltered } from "./ui/filter";
 import { FilterBar } from "./ui/FilterBar";
 import { Form, Text } from "./ui/Form";
 import { Menu, MenuItem } from "./ui/Menu";
-import { later } from "./words";
+import { day, dayKey, later } from "./words";
 
 /** Answer each route the page reads with `answers`, by its path, and record each call. */
 function served(answers: Record<string, unknown>) {
@@ -228,5 +228,14 @@ describe("the one filter bar", () => {
           .map((x) => x.textContent),
       ).toEqual(["Honeycrisp"]),
     );
+  });
+});
+
+describe("a day", () => {
+  it("is the person's own day, whatever zone the time was sent in", () => {
+    const lateEvening = new Date(2026, 11, 17, 23, 30).toISOString();
+
+    expect(day(lateEvening)).toBe("17 December 2026");
+    expect(dayKey(lateEvening)).toBe("2026-12-17");
   });
 });
