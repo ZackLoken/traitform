@@ -1,5 +1,7 @@
-"""The window's answers the frontend's tests read are what the routes give over the made-up
-programs now."""
+"""The recorded answers the frontend's tests read.
+
+They are what the window's routes give over the made-up programs now.
+"""
 
 from __future__ import annotations
 
@@ -12,7 +14,9 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 
-def test_the_recorded_answers_are_what_the_routes_give_now(tmp_path: Path) -> None:
+def test_the_recorded_answers_are_what_the_routes_give_now(
+    tmp_path: Path,
+) -> None:
     recorded = json.loads(RECORDED_PATH.read_text(encoding="utf-8"))
 
     assert record(tmp_path) == recorded, (

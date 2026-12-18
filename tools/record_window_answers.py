@@ -4,7 +4,7 @@ Each program is made through ``programs.make_program`` (the first run is a folde
 it) and served by the web app, and each request the frontend's tests make is sent as the page
 sends it, with the person working and, where a route acts for them, without. What differs from one
 making to the next (ids, times, the folder, the commit) is written in one spelling by
-:func:`steady`, which the record's test applies too.
+:func:`steady`.
 
     python -m tools.record_window_answers
 """
@@ -39,7 +39,7 @@ RECORDED_PATH = FRONTEND_SRC / "test" / "answers.generated.json"
 ORIGIN = {"Origin": "http://127.0.0.1"}
 """The Origin a browser on the backend's own page sends with a change."""
 
-FIRST_RUN = {
+FIRST_RUN: dict[str, Any] = {
     "name": "Made-up Institute",
     "shows_lengths_in": "m",
     "shows_areas_in": "ha",
@@ -71,6 +71,8 @@ document beside it that Files cannot show."""
 REFUSED_PATHS = ("..", "./institution.db", "C:/Windows/win.ini", "gone.txt")
 """Paths Files' tests ask for that it refuses or does not find."""
 
+_STAMP = "%Y-%m-%dT%H:%M:%S.%fZ"
+
 
 def _docx() -> bytes:
     """Return a document as a word processor saves one: a zip, which Files cannot show."""
@@ -80,7 +82,9 @@ def _docx() -> bytes:
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w") as made:
         made.writestr(
-            zipfile.ZipInfo("word/document.xml", date_time=STEADY_TIME.timetuple()[:6]),
+            zipfile.ZipInfo(
+                "word/document.xml", date_time=STEADY_TIME.timetuple()[:6]
+            ),
             "<w:document/>",
         )
     return out.getvalue()
@@ -130,11 +134,11 @@ class _Recorder:
         method: str,
         path: str,
         params: dict[str, Any] | None = None,
-        body: Any = None,
+        body: dict[str, Any] | None = None,
         *,
         nobody_too: bool = False,
         kept: bool = True,
-    ) -> Any:
+    ) -> dict[str, Any]:
         """Send a request as the person working, keep its answer where ``kept``, and return it.
 
         ``nobody_too`` sends it first with no person, and keeps that answer too.
@@ -147,10 +151,13 @@ class _Recorder:
         answer = self._sent(asked, body, self.person)
         if kept:
             self.answers.append({**asked, "person": True, **answer})
-        return answer["body"]
+        return answer
 
     def _sent(
-        self, asked: dict[str, Any], body: Any, person: str | None
+        self,
+        asked: dict[str, Any],
+        body: dict[str, Any] | None,
+        person: str | None,
     ) -> dict[str, Any]:
         headers = {**ORIGIN, **({PERSON_HEADER: person} if person else {})}
         response = self.client.request(
@@ -200,22 +207,23 @@ def _views(recorder: _Recorder, home: list[dict[str, Any]]) -> None:
 
 
 def _spelled(pick: dict[str, Any]) -> str:
-    return f"year:{pick['number']}" if pick["kind"] == "year" else f"{pick['kind']}:{pick['id']}"
+    if pick["kind"] == "year":
+        return f"year:{pick['number']}"
+    return f"{pick['kind']}:{pick['id']}"
 
 
-def _window(recorder: _Recorder) -> dict[str, Any]:
+def _window(recorder: _Recorder) -> None:
     """Send what a page sends as it starts, as the program's first person."""
-    shown = recorder.send("GET", "/api/window")
+    shown = recorder.send("GET", "/api/window")["body"]
     recorder.person = shown["people"][0]["id"]
     opened = recorder.send(
         "POST", "/api/window/opened", body={}, nobody_too=True
     )
-    _views(recorder, list(opened["home_view"]))
+    _views(recorder, list(opened["body"]["home_view"]))
     recorder.send("GET", "/api/problems")
     recorder.send("GET", "/api/notifications")
     recorder.send("GET", "/api/saved-views", nobody_too=True)
     recorder.send("GET", "/api/files", {"path": "."})
-    return shown
 
 
 def _first(folder: Path) -> list[dict[str, Any]]:
@@ -246,7 +254,9 @@ def _elsewhere(folder: Path) -> list[dict[str, Any]]:
                 name=FIRST_RUN["name"],
                 shows_lengths_in=FIRST_RUN["shows_lengths_in"],
                 shows_areas_in=FIRST_RUN["shows_areas_in"],
-                shows_positions_in=ts.CoordinateSystem(authority="EPSG", code="4326"),
+                shows_positions_in=ts.CoordinateSystem(
+                    **FIRST_RUN["shows_positions_in"]
+                ),
             ),
             ts.Person(name=FIRST_RUN["person"], active=True),
         ).close()
@@ -268,9 +278,8 @@ def _program(program: programs.Program, folder: Path) -> list[dict[str, Any]]:
     )
     try:
         if program == "trouble":
-            recorder.person = recorder.send("GET", "/api/window", kept=False)[
-                "people"
-            ][0]["id"]
+            shown = recorder.send("GET", "/api/window", kept=False)["body"]
+            recorder.person = shown["people"][0]["id"]
             recorder.send("POST", "/api/window/opened", body={}, kept=False)
             shutil.move(
                 folder / programs.UNPLUGGED, folder / programs.FIELD_DRIVE
@@ -282,16 +291,12 @@ def _program(program: programs.Program, folder: Path) -> list[dict[str, Any]]:
                 recorder.send("GET", "/api/files/read", {"path": path})
                 recorder.send("GET", "/api/files", {"path": path})
         if program == "small":
-            ladders = recorder.send("GET", "/api/ladders", kept=False)
-            year = {
-                "pick": [
-                    _spelled(value["pick"])
-                    for value in ladders
-                    if value["pick"]["kind"] == "year"
-                ][:1]
-            }
-            recorder.send("GET", "/api/view", year)
-            recorder.send("GET", "/api/ladders", year)
+            ladders = recorder.send("GET", "/api/ladders", kept=False)["body"]
+            year = next(
+                x["pick"] for x in ladders if x["pick"]["kind"] == "year"
+            )
+            recorder.send("GET", "/api/view", {"pick": [_spelled(year)]})
+            recorder.send("GET", "/api/ladders", {"pick": [_spelled(year)]})
             (institution / FILES[2]).write_bytes(_docx())
             recorder.send("GET", "/api/files", {"path": FILES[0]})
             for path in FILES[1:]:
@@ -300,7 +305,7 @@ def _program(program: programs.Program, folder: Path) -> list[dict[str, Any]]:
             recorder.send(
                 "POST",
                 "/api/saved-views",
-                body={"name": "North", "picks": [{"kind": "year", "number": 2023}]},
+                body={"name": "North", "picks": [year]},
                 nobody_too=True,
             )
             recorder.send(
@@ -312,7 +317,9 @@ def _program(program: programs.Program, folder: Path) -> list[dict[str, Any]]:
 
 
 _ID = re.compile(r"\b[0-9a-f]{32}\b")
-_TIME = re.compile(r"\b\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)")
+_TIME = re.compile(
+    r"\b\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)"
+)
 
 
 def steady(
@@ -330,12 +337,18 @@ def steady(
     for answer in answers:
         body = answer.get("body")
         if isinstance(body, dict) and "source" in body:
-            body["folder"] = PurePath(body["folder"]).relative_to(folder).as_posix()
+            body["folder"] = (
+                PurePath(body["folder"]).relative_to(folder).as_posix()
+            )
             if body["source"]["kind"] == "known":
-                body["source"] = {"kind": "known", "commit": COMMIT, "changed": False}
+                body["source"] = {
+                    "kind": "known",
+                    "commit": COMMIT,
+                    "changed": False,
+                }
         if answer["path"] == "/api/files" and answer["status"] == 200:
-            for entry in body:
-                entry["changed"] = STEADY_TIME.strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+            for entry in answer["body"]:
+                entry["changed"] = STEADY_TIME.strftime(_STAMP)
                 if entry["is_store"]:
                     entry["size"] = STORE_SIZE
     text = json.dumps(answers)
@@ -343,7 +356,7 @@ def steady(
     for found in _ID.findall(text):
         ids.setdefault(found, f"f{len(ids):031x}")
     at = {
-        time: (STEADY_TIME + timedelta(minutes=n)).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+        time: (STEADY_TIME + timedelta(minutes=n)).strftime(_STAMP)
         for n, time in enumerate(sorted(set(_TIME.findall(text))))
     }
     text = _ID.sub(lambda found: ids[found.group()], text)
@@ -352,7 +365,11 @@ def steady(
     for answer in steadied:
         if answer["path"] == "/api/view":
             answer["body"]["counts"].sort(
-                key=lambda count: (count["kind"], count["orchard"] or "", count["year"] or 0)
+                key=lambda count: (
+                    count["kind"],
+                    count["orchard"] or "",
+                    count["year"] or 0,
+                )
             )
             answer["body"]["orchards"].sort(key=lambda orchard: orchard["id"])
     return steadied
@@ -374,7 +391,9 @@ def record(folder: Path) -> dict[str, list[dict[str, Any]]]:
 
 def render(folder: Path) -> str:
     """Return the record's text, formatted as the frontend formats a JSON file."""
-    return formatted(json.dumps(record(folder), indent=2) + "\n", RECORDED_PATH)
+    return formatted(
+        json.dumps(record(folder), indent=2) + "\n", RECORDED_PATH
+    )
 
 
 def main() -> int:

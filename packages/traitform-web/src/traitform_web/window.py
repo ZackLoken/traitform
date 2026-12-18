@@ -100,7 +100,9 @@ class Window:
         """
         async with self.opening:
             if self.store is None:
-                with suppress(ts.InstitutionNotNamedError, ts.AlreadyRunningError):
+                with suppress(
+                    ts.InstitutionNotNamedError, ts.AlreadyRunningError
+                ):
                     self.store = await asyncio.to_thread(
                         ts.InstitutionStore, self.folders.institution
                     )

@@ -60,7 +60,9 @@ NO_PICK = "The address names a view this page cannot read. Clear view to see the
 NAME_BLANK = "A name is blank. Type it, then save again."
 """What a route answers where a name it is asked to keep is blank."""
 
-MAY_NOT_ADD = "Only someone who may set tiers adds a person. Ask them to add this one."
+MAY_NOT_ADD = (
+    "Only someone who may set tiers adds a person. Ask them to add this one."
+)
 """What adding a person answers where the person working may not set tiers."""
 
 NOT_SHOWN = "Files does not show that. It shows the institution's folder, apart from the store."

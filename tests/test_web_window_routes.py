@@ -130,7 +130,9 @@ def test_an_institution_named_in_the_folder_after_the_start_is_served_at_the_nex
             name="Made-up Institute",
             shows_lengths_in="m",
             shows_areas_in="ha",
-            shows_positions_in=ts.CoordinateSystem(authority="EPSG", code="4326"),
+            shows_positions_in=ts.CoordinateSystem(
+                authority="EPSG", code="4326"
+            ),
         ),
         ts.Person(name="Ada", active=True),
     ).close()
@@ -226,7 +228,10 @@ def test_a_request_naming_none_of_the_people_is_refused_in_words_and_theirs_is_m
     )
     made = client.request(method, route, json=body, headers=_as(named))
 
-    assert (refused.status_code, refused.json()["detail"]) == (403, NOT_A_PERSON)
+    assert (refused.status_code, refused.json()["detail"]) == (
+        403,
+        NOT_A_PERSON,
+    )
     assert made.status_code == 200, made.text
 
 
@@ -248,7 +253,9 @@ def test_a_blank_name_is_refused_in_words(
     assert (refused.status_code, refused.json()["detail"]) == (422, NAME_BLANK)
 
 
-def test_a_blank_name_in_the_first_run_is_refused_in_words(first_run: Path) -> None:
+def test_a_blank_name_in_the_first_run_is_refused_in_words(
+    first_run: Path,
+) -> None:
     refused = _client().post(
         "/api/institution", json={**FIRST_RUN, "name": " "}, headers=ORIGIN
     )
@@ -288,7 +295,10 @@ def test_a_person_added_is_one_who_may_work_and_one_without_the_act_adds_none(
     )
 
     assert sorted(p["name"] for p in people) == ["Ada", "Bo"]
-    assert (refused.status_code, refused.json()["detail"]) == (403, MAY_NOT_ADD)
+    assert (refused.status_code, refused.json()["detail"]) == (
+        403,
+        MAY_NOT_ADD,
+    )
 
 
 def test_a_saved_view_is_listed_for_the_person_who_saved_it_alone(
@@ -387,7 +397,10 @@ def test_a_pick_of_a_thing_not_there_is_refused_in_words_and_one_there_is_answer
     ]
 
     for refused, made in (ladders, saved):
-        assert (refused.status_code, refused.json()["detail"]) == (404, NOT_THERE)
+        assert (refused.status_code, refused.json()["detail"]) == (
+            404,
+            NOT_THERE,
+        )
         assert made.status_code == 200, made.text
 
 
@@ -474,7 +487,13 @@ def test_a_file_files_leaves_out_is_refused_and_one_not_there_is_not_found(
 
 @pytest.mark.parametrize(
     "path",
-    ["..", "./institution.db", "C:/Windows/win.ini", "a/../../outside.txt", ""],
+    [
+        "..",
+        "./institution.db",
+        "C:/Windows/win.ini",
+        "a/../../outside.txt",
+        "",
+    ],
 )
 @pytest.mark.parametrize("route", ["/api/files", "/api/files/read"])
 def test_a_path_that_is_no_place_of_the_institution_s_is_refused_in_words(
