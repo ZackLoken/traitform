@@ -1,6 +1,6 @@
 name: Release
 
-# A version tag builds the traitform-web wheel, UI bundle inside, and attaches it to its release.
+# A version tag gets its GitHub release, whose text says what its source archives are for.
 on:
   push:
     tags: ["v*"]
@@ -9,33 +9,16 @@ permissions:
   contents: write
 
 jobs:
-  wheel:
+  release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: packages/traitform-web/frontend/package.json
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-
-      - name: Install frontend dependencies
-        working-directory: packages/traitform-web/frontend
-        run: npm ci --no-fund --no-audit
-
-      - name: Build the frontend bundle
-        working-directory: packages/traitform-web/frontend
-        run: npm run build
-
-      - name: Build the traitform-web wheel
-        run: |
-          python -m pip install build
-          python -m build --wheel packages/traitform-web --outdir dist
-
-      - name: Attach the wheel to the release
+      - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/*.whl --verify-tag --generate-notes
+          NOTES: >-
+            The source archives of this release are for reading. Traitform runs from its image,
+            which states the commit it was built from; an archive holds no git, so the code in
+            it cannot state its commit.
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes --notes "$NOTES"
