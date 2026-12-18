@@ -9,9 +9,17 @@ $compose = Join-Path $PSScriptRoot 'compose.yaml'
 
 $named = [ordered]@{}
 $volumes = @()
-$outside = [ordered]@{}
+$outside = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
 foreach ($photo in $Photos) {
+    if (-not $photo.Contains('=')) {
+        [Console]::Error.WriteLine('start.ps1 takes -Photos <name>=<folder>, <name>=<folder>, -Outputs <folder> and -NoBrowser')
+        exit 1
+    }
     $name, $folder = $photo -split '=', 2
+    if ($outside.Contains($name)) {
+        [Console]::Error.WriteLine("The name '$name' is given to two photograph folders; give each folder its own name.")
+        exit 1
+    }
     $outside[$name] = "/data/$name"
     if (Test-Path -LiteralPath $folder -PathType Container) {
         $found = (Get-Item -LiteralPath $folder).FullName.TrimEnd('\')
@@ -56,11 +64,14 @@ if ($LASTEXITCODE -eq 0) {
 }
 Write-Output "Starting Traitform's $env:TRAITFORM_BUILD build."
 
-$override = ConvertTo-Json @{ services = @{ traitform = $service } } -Depth 6 -Compress
-$override | docker compose --file $compose --file - up --detach --wait
+# Compose reads $ in a file as the start of a variable and $$ as one $, so each $ is doubled.
+$override = (ConvertTo-Json @{ services = @{ traitform = $service } } -Depth 6 -Compress).Replace('$', '$$')
+$since = docker info --format '{{.SystemTime}}'
+$said = $override | docker compose --file $compose --file - up --detach --wait 2>&1
 if ($LASTEXITCODE -ne 0) {
     [Console]::Error.WriteLine('Traitform did not start. What it said:')
-    docker compose --file $compose logs --tail 20 traitform
+    $said | ForEach-Object { [Console]::Error.WriteLine("$_") }
+    docker compose --file $compose logs --since $since traitform
     exit 1
 }
 

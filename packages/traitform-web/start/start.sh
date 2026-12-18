@@ -1,15 +1,33 @@
 #!/bin/sh
 # Start Traitform and open it in the browser: sh start.sh [--photos <name>=<folder>]... [--outputs <folder>] [--no-browser]
 set -eu
+unset CDPATH
 here=$(cd "$(dirname "$0")" && pwd)
 compose="$here/compose.yaml"
 tab=$(printf '\t')
+nl='
+'
+
+usage() {
+  echo "start.sh takes --photos <name>=<folder>, as often as there are folders, --outputs <folder> and --no-browser" >&2
+  exit 1
+}
+
+plain() {
+  case $2 in
+    *[[:cntrl:]]*)
+      echo "$1 has a line break or another control character in it, which start.sh cannot hand to Docker; rename the folder, then start again." >&2
+      exit 1
+      ;;
+  esac
+}
 
 json() {
   printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g')"
 }
 
 browser=yes
+given=""
 named=""
 volumes=""
 outside=""
@@ -17,9 +35,19 @@ outputs=""
 while [ $# -gt 0 ]; do
   case $1 in
     --photos)
+      [ $# -ge 2 ] || usage
+      case $2 in *=*) ;; *) usage ;; esac
       name=${2%%=*}
       folder=${2#*=}
       shift 2
+      plain "The photograph folder '$name'" "$name=$folder"
+      case "$given$nl" in
+        *"$nl$name$nl"*)
+          echo "The name '$name' is given to two photograph folders; give each folder its own name." >&2
+          exit 1
+          ;;
+      esac
+      given="$given$nl$name"
       outside="$outside${outside:+,}$(json "$name"):$(json "/data/$name")"
       if [ -d "$folder" ]; then
         found=$(cd "$folder" && pwd -P)
@@ -31,8 +59,10 @@ the photograph folder '$name'$tab$found"
       fi
       ;;
     --outputs)
+      [ $# -ge 2 ] || usage
       folder=$2
       shift 2
+      plain "The outputs' folder" "$folder"
       if [ -d "$folder" ]; then
         outputs=$(cd "$folder" && pwd -P)
         named="$named
@@ -47,8 +77,7 @@ the outputs' folder$tab$outputs"
       shift
       ;;
     *)
-      echo "start.sh takes --photos <name>=<folder>, --outputs <folder> and --no-browser, not $1" >&2
-      exit 1
+      usage
       ;;
   esac
 done
@@ -88,9 +117,13 @@ environment="\"TRAITFORM_OUTSIDE_FOLDERS\":$(json "{$outside}")"
 [ -z "$outputs" ] || environment="$environment,\"TRAITFORM_OUTPUTS\":\"/outputs\""
 override="{\"services\":{\"traitform\":{\"environment\":{$environment},\"volumes\":[$volumes]$gpus}}}"
 
-if ! printf '%s' "$override" | docker compose --file "$compose" --file - up --detach --wait; then
+# Compose reads $ in a file as the start of a variable and $$ as one $, so each $ is doubled.
+since=$(docker info --format '{{.SystemTime}}')
+if ! said=$(printf '%s' "$override" | sed 's/\$/$$/g' |
+  docker compose --file "$compose" --file - up --detach --wait 2>&1); then
   echo "Traitform did not start. What it said:" >&2
-  docker compose --file "$compose" logs --tail 20 traitform >&2
+  printf '%s\n' "$said" >&2
+  docker compose --file "$compose" logs --since "$since" traitform >&2
   exit 1
 fi
 
