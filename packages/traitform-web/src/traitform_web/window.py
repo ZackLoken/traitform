@@ -96,13 +96,11 @@ class Window:
         """Answer the store, opening and starting it where the folder was named in since.
 
         A store opened here is started as :meth:`started` starts one. Answers nothing while the
-        folder holds no database, and while another application holds the one it holds.
+        folder holds no database.
         """
         async with self.opening:
             if self.store is None:
-                with suppress(
-                    ts.InstitutionNotNamedError, ts.AlreadyRunningError
-                ):
+                with suppress(ts.InstitutionNotNamedError):
                     self.store = await asyncio.to_thread(
                         ts.InstitutionStore, self.folders.institution
                     )
