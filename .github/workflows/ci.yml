@@ -326,13 +326,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The environment is restored from the cache; a new day, runner or spec misses it.
       - uses: conda-incubator/setup-miniconda@v3
         with:
           miniforge-version: latest
           conda-remove-defaults: "true"
-          environment-file: environment.yml
           activate-environment: traitform
           auto-activate-base: false
+
+      - name: The day, which the cache's key holds so that the environment resolves anew daily
+        id: day
+        run: echo "today=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        id: environment
+        with:
+          path: ${{ env.CONDA }}/envs
+          key: conda-${{ runner.os }}-${{ runner.arch }}-${{ steps.day.outputs.today }}-${{ hashFiles('environment.yml', 'packages/*/pyproject.toml') }}
+
+      - name: Install the environment from environment.yml where the cache missed
+        if: steps.environment.outputs.cache-hit != 'true'
+        run: conda env update -n traitform -f environment.yml
 
       - name: The detached Ray exit path leaves no daemon behind
         run: |
@@ -365,13 +379,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The environment is restored from the cache; a new day, runner or spec misses it.
       - uses: conda-incubator/setup-miniconda@v3
         with:
           miniforge-version: latest
           conda-remove-defaults: "true"
-          environment-file: environment.yml
           activate-environment: traitform
           auto-activate-base: false
+
+      - name: The day, which the cache's key holds so that the environment resolves anew daily
+        id: day
+        run: echo "today=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        id: environment
+        with:
+          path: ${{ env.CONDA }}/envs
+          key: conda-${{ runner.os }}-${{ runner.arch }}-${{ steps.day.outputs.today }}-${{ hashFiles('environment.yml', 'packages/*/pyproject.toml') }}
+
+      - name: Install the environment from environment.yml where the cache missed
+        if: steps.environment.outputs.cache-hit != 'true'
+        run: conda env update -n traitform -f environment.yml
 
       - name: The removal's move of a project whose database was open
         run: |
@@ -400,13 +428,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The environment is restored from the cache; a new day, runner or spec misses it.
       - uses: conda-incubator/setup-miniconda@v3
         with:
           miniforge-version: latest
           conda-remove-defaults: "true"
-          environment-file: environment.yml
           activate-environment: traitform
           auto-activate-base: false
+
+      - name: The day, which the cache's key holds so that the environment resolves anew daily
+        id: day
+        run: echo "today=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        id: environment
+        with:
+          path: ${{ env.CONDA }}/envs
+          key: conda-${{ runner.os }}-${{ runner.arch }}-${{ steps.day.outputs.today }}-${{ hashFiles('environment.yml', 'packages/*/pyproject.toml') }}
+
+      - name: Install the environment from environment.yml where the cache missed
+        if: steps.environment.outputs.cache-hit != 'true'
+        run: conda env update -n traitform -f environment.yml
 
       - name: A walk over an app with no built page is refused
         run: |
