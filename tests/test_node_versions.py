@@ -2,7 +2,8 @@
 
 The frontend's ``package.json`` ``engines.node`` states which Node versions the platform runs on.
 ``environment.yml`` pins one Node release, ``nodejs==<version>``, and the Dockerfile's ``node``
-base tag floats over a range of releases; npm's own ``semver`` compares each with it.
+base names a range of releases by its tag, before the digest that pins it; npm's own ``semver``
+compares each with it.
 """
 
 from __future__ import annotations
@@ -65,7 +66,7 @@ def test_conda_and_the_docker_image_install_only_node_versions_the_frontend_admi
     pinned = re.fullmatch(r"nodejs==(.+)", conda)
     assert pinned, f"{conda!r} is not one pinned release, nodejs==<version>"
     (tag,) = re.findall(
-        r"^FROM node:(\S+)",
+        r"^FROM node:([^@\s]+)",
         (REPO_ROOT / "packages" / "traitform-web" / "Dockerfile").read_text(
             encoding="utf-8"
         ),
