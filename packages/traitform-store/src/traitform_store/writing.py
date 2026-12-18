@@ -78,6 +78,9 @@ _SET_BY_TIERS_ACT: frozenset[Kind] = frozenset({"tier", "assignment"})
 _RIGHTS: frozenset[Kind] = _SET_BY_TIERS_ACT | {"person"}
 """The kinds :data:`SET_TIERS_ACT` changes, whose change may leave no one able to set tiers."""
 
+_PLACES: frozenset[Kind] = frozenset({"farm", "orchard"})
+"""The kinds a thing stands in, a change of which is a move."""
+
 
 class Scope(NamedTuple):
     """Where a maker may do an act: everywhere, or on what ``picks`` hold or lead to."""
@@ -245,6 +248,33 @@ class Writing(Reading):
                     )
                 )
 
+    def _require_move_allowed(self, stored: Record, record: Record) -> None:
+        """Refuse (``NotAllowedError``) a move of ``stored`` the act's scope does not hold.
+
+        The scope holds a move of ``stored`` to where ``record`` stands when it holds the place it
+        leaves and the place it enters, each reached from itself and never through the thing that
+        moves. An end of none, such as no farm, needs nothing.
+        """
+        if self._scope.everywhere:
+            return
+        before, after = row_of(stored), row_of(record)
+        for column, to, _ in REFERENCES[record.record_kind]:
+            if to not in _PLACES or before[column] == after[column]:
+                continue
+            for end, way in zip(
+                (before[column], after[column]),
+                ("leaves", "enters"),
+                strict=True,
+            ):
+                place = None if end is None else Thing(kind=to, id=end)
+                if place is None or self._reached_from(place):
+                    continue
+                raise NotAllowedError(
+                    f"the act {self._act!r} is not allowed here: no tier of "
+                    f"{self._maker_called()} covers {self._called(place)}, "
+                    f"which {self._called(thing_of(stored))} {way}"
+                )
+
     def _maker_called(self) -> str:
         person = self._maker.person
         if person is None:
@@ -335,8 +365,9 @@ class Writing(Reading):
         stored: a kind the store or another act changes (``TransactionMisuseError``); a change the
         maker may not make, of what the record was or of what it becomes (``NotAllowedError``); a
         record that is not there (``NotFoundError``); one saved since it was read
-        (``SavedSinceError``, which says by whom and when); and one that is removed, or whose old
-        or new parent is (``RemovedError``). Then as :meth:`create_all`.
+        (``SavedSinceError``, which says by whom and when); a move out of a farm or an orchard,
+        or into one, the maker may not make (``NotAllowedError``); and one that is removed, or
+        whose old or new parent is (``RemovedError``). Then as :meth:`create_all`.
         """
         kind = record.record_kind
         if kind == "removal":
@@ -351,6 +382,7 @@ class Writing(Reading):
         (stored,) = found
         if stored.revision != record.revision:
             raise self._saved_since(record)
+        self._require_move_allowed(stored, record)
         self._require_in_use(
             [thing_of(record), *self._parents([stored, record])]
         )
