@@ -17,6 +17,7 @@ from tests._producer_fixtures import (
     fake_popen as _fake_popen,
     seed_bud_images,
     small_detection_config,
+    starts_worker,
 )
 from traitform_mcp.agent_identity import RecordedIdentity
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
@@ -25,6 +26,9 @@ from traitform_mcp.experiments import AgentLaunch, NoAgentLaunch
 if TYPE_CHECKING:
     from collections.abc import Iterator
     from pathlib import Path
+    from typing import Unpack
+
+    from tests._producer_fixtures import ChildKeywords
 
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
@@ -39,11 +43,19 @@ def _forget_agent_identity_between_tests() -> Iterator[None]:
     agent_identity.end()
 
 
-class NoExecutableChild:
-    """A ``Popen`` stand-in whose construction raises ``OSError``, as a missing executable does."""
+class NoExecutableChild(subprocess.Popen):
+    """A ``Popen`` stand-in under which a run's worker has no executable.
 
-    def __init__(self, *args: object, **kwargs: object) -> None:
-        raise OSError("no such executable")
+    A worker's construction raises ``OSError``, as a missing executable does, and any other
+    program starts as ``Popen`` starts it.
+    """
+
+    def __init__(
+        self, argv: list[str], **kwargs: Unpack[ChildKeywords]
+    ) -> None:
+        if starts_worker(argv):
+            raise OSError("no such executable")
+        super().__init__(argv, **kwargs)
 
 
 def _launch_record(project: Path, experiment_id: str) -> dict:
