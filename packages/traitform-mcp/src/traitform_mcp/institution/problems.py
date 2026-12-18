@@ -104,15 +104,23 @@ def _dataset_found(
 ) -> bool:
     """Return whether ``dataset``'s folder is there and, where it holds items, any of their files.
 
-    Refuses as ``located`` does where its root is not set up or not there.
+    A place or a file whose link leads out of its root or its dataset is not there. Refuses as
+    ``located`` does where the root is not set up (``RootNotSetUpError``) or not there
+    (``RootNotConnectedError``).
     """
-    folder = ts.located(folders, dataset.place)
-    if not folder.is_dir():
+    try:
+        if not ts.located(folders, dataset.place).is_dir():
+            return False
+        items = reading.find(ts.Item, dataset=dataset.id)
+        return not items or any(
+            ts.located(folders, dataset.place, file.path).is_file()
+            for item in items
+            for file in item.files
+        )
+    except (ts.RootNotSetUpError, ts.RootNotConnectedError):
+        raise
+    except ts.PlaceRefusedError:
         return False
-    items = reading.find(ts.Item, dataset=dataset.id)
-    return not items or any(
-        (folder / file.path).is_file() for item in items for file in item.files
-    )
 
 
 def datasets_not_found(
@@ -135,7 +143,7 @@ def datasets_not_found(
                     for d in datasets
                     if not _dataset_found(reading, folders, d)
                 ]
-            except ts.PlaceRefusedError:
+            except (ts.RootNotSetUpError, ts.RootNotConnectedError):
                 lost = datasets
             if root != ts.INSTITUTION_ROOT and len(lost) == len(datasets):
                 problems.append(
@@ -237,7 +245,7 @@ def begun_and_not_ended(reading: ts.Reading) -> set[Cause]:
     return open_causes
 
 
-@door
+@door(tier_lists=False)
 def note_problems(
     write: ts.Writing, causes: Collection[Cause], looked_at: Collection[str]
 ) -> None:

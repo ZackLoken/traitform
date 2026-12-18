@@ -1,10 +1,10 @@
 """Made-up programs, made through the doors into a folder of their own.
 
-They are the programs of the design's program.yaml, as far as the institution's records reach:
-an empty one, a small one, a large one, and one in trouble, which is the large one with a fault
-of each kind those records can have. Their data is invented. A program's folder holds the
-institution's folder, the outside folders its photographs are read from, and the folder its
-backups go to; :func:`environment` gives the settings that serve it.
+They are made-up programs, as far as the institution's records reach: an empty one, a small one,
+a large one, and one in trouble, which is the large one with a fault of each kind those records
+can have. Their data is invented. A program's folder holds the institution's folder, the outside
+folders its photographs are read from, and the folder its backups go to; :func:`environment`
+gives the settings that serve it.
 """
 
 from __future__ import annotations
@@ -61,7 +61,7 @@ class Size:
 _LARGE = Size(3, 6, 5, 310, 58, 7510, 4, 8, 41200, 5)
 
 SIZES: dict[Program, Size] = {
-    # program.yaml's programs; trouble is like large.
+    # trouble is like large.
     "empty": Size(0, 0, 0, 0, 0, 0, 0, 0, 0, 1),
     "small": Size(0, 1, 1, 40, 0, 320, 1, 1, 640, 1),
     "large": _LARGE,

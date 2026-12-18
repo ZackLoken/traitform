@@ -3,14 +3,13 @@
 from __future__ import annotations
 
 import os
-import subprocess
 from typing import TYPE_CHECKING
 
 import pytest
 from PIL import Image
 
 import traitform_store as ts
-from tests._institution_doors_fixtures import Named
+from tests._institution_doors_fixtures import Named, linked
 from traitform_mcp.institution import files
 
 if TYPE_CHECKING:
@@ -23,18 +22,6 @@ def named(tmp_path: Path) -> Iterator[Named]:
     made = Named(tmp_path / "institution")
     yield made
     made.store.close()
-
-
-def _link(at: Path, to: Path) -> None:
-    """Make ``at`` a link to the folder ``to``, on Windows the kind any user may make."""
-    if os.name == "nt":
-        subprocess.run(
-            ["cmd", "/c", "mklink", "/J", str(at), str(to)],
-            check=True,
-            capture_output=True,
-        )
-    else:
-        at.symlink_to(to, target_is_directory=True)
 
 
 @pytest.fixture
@@ -53,7 +40,7 @@ def filled(named: Named, tmp_path: Path) -> Named:
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
     (elsewhere / "far.txt").write_text("far\n", encoding="utf-8")
-    _link(folder / "linked", elsewhere)
+    linked(folder / "linked", elsewhere)
     return named
 
 

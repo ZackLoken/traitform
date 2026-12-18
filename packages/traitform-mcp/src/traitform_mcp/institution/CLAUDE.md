@@ -1,8 +1,10 @@
 # packages/traitform-mcp/src/traitform_mcp/institution
 
 - A door is a function declared with `doors.door`, which runs its body in one write of the store
-  under the act of the door's own name. The declarations are the list of acts, `doors.ACTS`, and
-  `__init__.py` imports each module that declares one, so that the list is whole.
+  under the act of the door's own name. The declarations are the list of the acts a tier can list,
+  `doors.ACTS`, and of the doors that write lines of History alone, `doors.UNLISTED`, and
+  `__init__.py` imports each module that declares one, so that the lists are whole. Naming the
+  institution, `doors.name_institution`, makes the store and is in neither.
 - A door takes the store and its maker before its own arguments, and gives neither a default.
   Platform code outside this folder and `traitform-store` changes an institution's record through a
   door, never through `InstitutionStore.write`.

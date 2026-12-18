@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 import traitform_store as ts
-from tests._institution_doors_fixtures import Named
+from tests._institution_doors_fixtures import Named, linked
 from tests._institution_fixtures import spawn
 from tests._store_worker import wait_for
 from traitform_mcp import source
@@ -133,7 +133,9 @@ def test_a_backup_whose_photograph_changed_since_its_record_fails_by_name(
         b"another photograph"
     )
 
-    with pytest.raises(backup.BackupRefusedError, match="photos/a.jpg"):
+    with pytest.raises(
+        backup.BackupRefusedError, match="a.jpg of institution:photos"
+    ):
         backup.make_backup(named.store, named.maker, named.folders)
 
     assert backup.last_backup(named.store) is None
@@ -247,14 +249,27 @@ def test_a_backup_is_not_put_back_while_the_application_runs_there(
     assert not ts.institution_database(empty).exists()
 
 
-def test_a_putting_back_that_stopped_is_refused_at_the_open_and_done_whole_at_the_next_try(
-    filled: Named, tmp_path: Path
+def test_a_putting_back_stopped_part_way_is_refused_at_the_open_and_done_whole_at_the_next_try(
+    named: Named, tmp_path: Path
 ) -> None:
-    made = backup.make_backup(filled.store, filled.maker, filled.folders)
+    runs = named.folders.institution / "runs"
+    runs.mkdir()
+    for n in range(1500):
+        (runs / f"{n:04d}.txt").write_text(f"run {n}\n", encoding="utf-8")
+    made = backup.make_backup(named.store, named.maker, named.folders)
     stopped = tmp_path / "stopped"
-    (stopped / "runs").mkdir(parents=True)
-    ts.putting_back_mark(stopped).write_text("", encoding="utf-8")
-    (stopped / "runs" / "notes.txt").write_text("a ru", encoding="utf-8")
+    stopped.mkdir()
+    putting = spawn("put-backup-back", made, stopped)
+    try:
+        wait_for(ts.putting_back_mark(stopped))
+    finally:
+        putting.kill()
+        putting.wait()
+    copied_before = (
+        len(list((stopped / "runs").iterdir()))
+        if (stopped / "runs").exists()
+        else 0
+    )
 
     with pytest.raises(ts.BackupNotPutBackError):
         ts.InstitutionStore(stopped)
@@ -263,10 +278,100 @@ def test_a_putting_back_that_stopped_is_refused_at_the_open_and_done_whole_at_th
 
     again = ts.InstitutionStore(stopped)
     again.close()
-    assert (stopped / "runs" / "notes.txt").read_text(
-        encoding="utf-8"
-    ) == "a run\n"
+    assert copied_before < 1500
+    assert sorted(
+        (path.name, path.read_text(encoding="utf-8"))
+        for path in (stopped / "runs").iterdir()
+    ) == sorted(
+        (path.name, path.read_text(encoding="utf-8"))
+        for path in runs.iterdir()
+    )
     assert not ts.putting_back_mark(stopped).exists()
+
+
+def test_a_backup_is_not_put_back_into_a_folder_holding_a_link_or_a_hidden_name(
+    filled: Named, tmp_path: Path
+) -> None:
+    made = backup.make_backup(filled.store, filled.maker, filled.folders)
+    for behind in ((), ("notes.txt",)):
+        target = tmp_path / f"target{len(behind)}"
+        target.mkdir()
+        elsewhere = tmp_path / f"elsewhere{len(behind)}"
+        elsewhere.mkdir()
+        for name in behind:
+            (elsewhere / name).write_text("someone else's\n", encoding="utf-8")
+        linked(target / "runs", elsewhere)
+
+        with pytest.raises(backup.BackupRefusedError, match="runs"):
+            backup.put_backup_back(made, target)
+
+        assert sorted(path.name for path in elsewhere.iterdir()) == list(
+            behind
+        )
+        assert not ts.putting_back_mark(target).exists()
+        assert not ts.institution_database(target).exists()
+    hidden = tmp_path / "hidden"
+    (hidden / ".kept").mkdir(parents=True)
+    with pytest.raises(backup.BackupRefusedError, match=".kept"):
+        backup.put_backup_back(made, hidden)
+
+
+def test_a_backup_by_a_person_not_active_is_refused_before_anything_is_copied(
+    named: Named,
+) -> None:
+    bo = named.someone("Bo")
+    assert bo.person is not None
+    with named.store.read() as read:
+        person = read.read(ts.Person, bo.person)
+    doors.set_tiers(
+        named.store, named.maker, [person.model_copy(update={"active": False})]
+    )
+    assert named.folders.outputs is not None
+
+    with pytest.raises(ts.NotAllowedError):
+        backup.make_backup(named.store, bo, named.folders)
+
+    assert list(named.folders.outputs.iterdir()) == []
+
+
+def test_the_last_backup_is_the_one_made_latest_whatever_order_its_line_was_written_in(
+    filled: Named, tmp_path: Path
+) -> None:
+    first = backup.make_backup(filled.store, filled.maker, filled.folders)
+    second = backup.make_backup(filled.store, filled.maker, filled.folders)
+    again = tmp_path / "again"
+    again.mkdir()
+    backup.put_backup_back(first, again)
+    folders = ts.folders_of(
+        again, {ts.OUTPUTS_VARIABLE: str(filled.folders.outputs)}
+    )
+    store = ts.InstitutionStore(again)
+    try:
+        latest = backup.make_backup(store, filled.maker, folders)
+
+        assert backup.note_backups_with_no_line(store, folders) == [
+            first.name,
+            second.name,
+        ]
+        line = backup.last_backup(store)
+        assert line is not None
+        assert line.carries["folder"] == latest.name
+    finally:
+        store.close()
+
+
+def test_a_folder_named_like_a_backup_whose_manifest_does_not_read_is_passed_over(
+    named: Named,
+) -> None:
+    with named.store.read() as read:
+        institution = read.institution().id
+    assert named.folders.outputs is not None
+    odd = named.folders.outputs / f"backup-unfinished-{institution}"
+    odd.mkdir()
+    (odd / backup.MANIFEST).write_text("not a manifest", encoding="utf-8")
+
+    assert backup.note_backups_with_no_line(named.store, named.folders) == []
+    assert backup.last_backup(named.store) is None
 
 
 def test_a_whole_backup_with_no_line_gets_its_line_from_the_application(

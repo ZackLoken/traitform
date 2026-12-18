@@ -26,26 +26,25 @@ def named(tmp_path: Path) -> Iterator[Named]:
     made.store.close()
 
 
-def test_the_doors_are_the_acts_each_by_its_own_name() -> None:
+def test_the_acts_a_tier_can_list_are_doors_each_by_its_own_name() -> None:
     assert set(doors.ACTS) == {
-        "name_institution",
         "add",
         "edit",
         "remove",
         "put_back",
         "set_tiers",
+    }
+    assert set(doors.UNLISTED) == {
         "open_window",
         "note_backup",
         "note_problems",
     }
-    for act, door in doors.ACTS.items():
+    for act, door in {**doors.ACTS, **doors.UNLISTED}.items():
         assert door.__name__ == act
 
 
-def test_every_door_that_writes_takes_its_maker_with_no_default() -> None:
-    for act, door in doors.ACTS.items():
-        if act == "name_institution":
-            continue
+def test_every_door_takes_its_maker_with_no_default() -> None:
+    for act, door in {**doors.ACTS, **doors.UNLISTED}.items():
         parameters = list(
             inspect.signature(door, follow_wrapped=False).parameters.values()
         )
@@ -318,3 +317,21 @@ def test_opening_the_window_answers_when_it_was_last_open(
     assert doors.open_window(named.store, named.someone("Bo")) is None
     with pytest.raises(ts.TransactionMisuseError, match="no window"):
         doors.open_window(named.store, ts.APPLICATION)
+
+
+def test_the_door_that_sets_tiers_changes_no_other_record(
+    named: Named,
+) -> None:
+    (farm,) = named.add(ts.Farm(name="North"))
+    with named.store.read() as read:
+        listed = read.removal_list(ts.thing_of(farm))
+
+    with pytest.raises(ts.TransactionMisuseError, match="'farm'"):
+        doors.set_tiers(named.store, named.maker, [ts.Farm(name="South")])
+    with pytest.raises(ts.TransactionMisuseError, match="'farm'"):
+        doors.set_tiers(named.store, named.maker, [], removing=[listed])
+
+    named.someone("Bo", "add")
+    with named.store.read() as read:
+        assert [one.name for one in read.find(ts.Farm)] == ["North"]
+        assert [one.name for one in read.find(ts.Person, name="Bo")] == ["Bo"]

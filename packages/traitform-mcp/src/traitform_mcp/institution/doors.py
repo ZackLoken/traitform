@@ -1,15 +1,16 @@
 """The doors of the institution's store: each the one function of an act, run by its maker.
 
 A door is declared with :func:`door`, which runs its body in one write of the store under the
-act of the door's own name, so the declarations are the list of acts (:data:`ACTS`) and a body
-cannot write under another. Naming the institution, the one door that makes a store, is declared
-beside them.
+act of the door's own name, so a body cannot write under another. The declarations are the list of
+the acts a tier can list (:data:`ACTS`) and of the doors no tier needs (:data:`UNLISTED`). Naming
+the institution makes the store, and is in neither.
 """
 
 from __future__ import annotations
 
 import functools
 import itertools
+from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Concatenate
 
 import traitform_store as ts
@@ -20,7 +21,10 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 ACTS: dict[str, Callable[..., object]] = {}
-"""Every door, by the name of its act, which is the door's own; the acts a tier may list."""
+"""Every door of an act a tier can list, by the name of its act, which is the door's own."""
+
+UNLISTED: dict[str, Callable[..., object]] = {}
+"""Every door no tier needs, which writes lines of History alone, by the name of its act."""
 
 FIRST_TIER = "Every act"
 """The name of the tier the first person of an institution holds, which allows every act."""
@@ -28,33 +32,40 @@ FIRST_TIER = "Every act"
 WINDOW_OPENED = "window opened"
 """The event of History written when a person's page starts."""
 
-_RIGHTS: frozenset[ts.Kind] = frozenset({"person", "tier", "assignment"})
-"""The kinds that say who may do what, changed by :func:`set_tiers` alone."""
-
 
 def door[**P, R](
-    body: Callable[Concatenate[ts.Writing, P], R],
-) -> Callable[Concatenate[ts.InstitutionStore, ts.Maker, P], R]:
-    """Declare ``body`` the door of the act of its own name, and return the door.
+    *, tier_lists: bool
+) -> Callable[
+    [Callable[Concatenate[ts.Writing, P], R]],
+    Callable[Concatenate[ts.InstitutionStore, ts.Maker, P], R],
+]:
+    """Return what declares a body the door of the act of its own name and returns the door.
 
-    The door takes the store and its maker before ``body``'s own arguments, and runs ``body`` in
-    one write of the store by that maker under the act, stored whole when it returns or not at all.
+    The door goes in :data:`ACTS` where ``tier_lists``, and in :data:`UNLISTED` where not. It takes
+    the store and its maker before the body's own arguments, and runs the body in one write of the
+    store by that maker under the act, stored whole when it returns or not at all.
     """
-    act = body.__name__
 
-    @functools.wraps(body)
-    def run(
-        store: ts.InstitutionStore,
-        maker: ts.Maker,
-        /,
-        *args: P.args,
-        **kwargs: P.kwargs,
-    ) -> R:
-        with store.write(maker, act) as write:
-            return body(write, *args, **kwargs)
+    def declared(
+        body: Callable[Concatenate[ts.Writing, P], R],
+    ) -> Callable[Concatenate[ts.InstitutionStore, ts.Maker, P], R]:
+        act = body.__name__
 
-    ACTS[act] = run
-    return run
+        @functools.wraps(body)
+        def run(
+            store: ts.InstitutionStore,
+            maker: ts.Maker,
+            /,
+            *args: P.args,
+            **kwargs: P.kwargs,
+        ) -> R:
+            with store.write(maker, act) as write:
+                return body(write, *args, **kwargs)
+
+        (ACTS if tier_lists else UNLISTED)[act] = run
+        return run
+
+    return declared
 
 
 def name_institution(
@@ -74,15 +85,12 @@ def name_institution(
     )
 
 
-ACTS[name_institution.__name__] = name_institution
-
-
-def _refuse_rights(records: Sequence[ts.Record]) -> None:
-    """Refuse (``TransactionMisuseError``) a person, a tier or an assignment among ``records``."""
+def _refuse_people(records: Sequence[ts.Record]) -> None:
+    """Refuse (``TransactionMisuseError``) a person among ``records``."""
     for record in records:
-        if record.record_kind in _RIGHTS:
+        if isinstance(record, ts.Person):
             raise ts.TransactionMisuseError(
-                f"a {record.record_kind} is added and changed by {set_tiers.__name__} alone"
+                f"a person is added and changed by {set_tiers.__name__} alone"
             )
 
 
@@ -93,25 +101,26 @@ def _refuse_hidden_places(
 ) -> None:
     """Refuse (``PlaceRefusedError``) a dataset or an item's file Files leaves out.
 
-    Only a place in the institution's folder is asked, so a backup holds every file a record
-    there names.
+    Only a place in the institution's folder is asked, and an item's file outside its dataset is
+    refused as ``located`` does.
     """
     folder = folders.institution.resolve()
     for record in records:
         if isinstance(record, ts.Dataset):
-            places = [record.place.path]
-            place = record.place
+            place, files = record.place, list[str]()
         elif isinstance(record, ts.Item):
             place = write.read(ts.Dataset, record.dataset).place
-            places = [
-                file.path if place.path == "." else f"{place.path}/{file.path}"
-                for file in record.files
-            ]
+            files = [file.path for file in record.files]
         else:
             continue
         if place.root != ts.INSTITUTION_ROOT:
             continue
-        for path in places:
+        for file in files:
+            ts.located(folders, place, file)
+        paths = [place.path] + [
+            PurePosixPath(place.path, file).as_posix() for file in files
+        ]
+        for path in paths:
             if not shown(folder, path):
                 raise ts.PlaceRefusedError(
                     f"{path} in the institution's folder is one Files leaves out, so a "
@@ -125,7 +134,7 @@ def active_people(store: ts.InstitutionStore) -> list[ts.Person]:
         return reading.find(ts.Person, active=True)
 
 
-@door
+@door(tier_lists=True)
 def add(
     write: ts.Writing,
     folders: ts.ComputerFolders,
@@ -133,12 +142,11 @@ def add(
 ) -> list[ts.Record]:
     """Store the new ``records``, in their order, and return them as stored.
 
-    Records of several kinds go in together, such as an orchard with its plants. Refuses a person,
-    a tier or an assignment (``TransactionMisuseError``), a dataset or an item's file in the
-    institution's folder that Files leaves out (``PlaceRefusedError``), and what the store
-    refuses, with nothing stored.
+    Records of several kinds go in together, such as an orchard with its plants. Refuses a person
+    (``TransactionMisuseError``), a dataset or an item's file in the institution's folder that Files
+    leaves out (``PlaceRefusedError``), and what the store refuses, with nothing stored.
     """
-    _refuse_rights(records)
+    _refuse_people(records)
     stored: list[ts.Record] = []
     for _, run in itertools.groupby(
         records, key=lambda record: record.record_kind
@@ -149,7 +157,7 @@ def add(
     return stored
 
 
-@door
+@door(tier_lists=True)
 def edit[R: ts.Record](
     write: ts.Writing, folders: ts.ComputerFolders, record: R
 ) -> R:
@@ -158,12 +166,12 @@ def edit[R: ts.Record](
     A person's own window and views are saved by them with no tier asked. Refuses as :func:`add`
     does, and what the store refuses.
     """
-    _refuse_rights([record])
+    _refuse_people([record])
     _refuse_hidden_places(write, folders, [record])
     return write.save(record)
 
 
-@door
+@door(tier_lists=True)
 def remove(
     write: ts.Writing, confirmed: ts.RemovalList, reason: str | None
 ) -> ts.Removal:
@@ -175,7 +183,7 @@ def remove(
     return write.remove(confirmed, reason)
 
 
-@door
+@door(tier_lists=True)
 def put_back(write: ts.Writing, removal: str) -> ts.Removal:
     """Put what the removal of the id ``removal`` lists back in use, and return the removal.
 
@@ -184,10 +192,10 @@ def put_back(write: ts.Writing, removal: str) -> ts.Removal:
     return write.put_back(removal)
 
 
-@door
+@door(tier_lists=True)
 def set_tiers(
     write: ts.Writing,
-    records: Sequence[ts.Person | ts.Tier | ts.Assignment],
+    records: Sequence[ts.Record],
     removing: Sequence[ts.RemovalList] = (),
     putting_back: Sequence[str] = (),
     reason: str | None = None,
@@ -197,8 +205,8 @@ def set_tiers(
     A record of ``records`` at revision 0 is added, such as a person with a tier and an assignment,
     and one read is saved, such as a person set active or not; then the tiers and assignments
     ``removing`` names are removed for ``reason`` and the removals ``putting_back`` names are put
-    back. Refuses what the store refuses, the last person able to set tiers among it, with nothing
-    changed.
+    back. Refuses what the store refuses, a record of another kind and the last person able to set
+    tiers among it, with nothing changed.
     """
     stored: list[ts.Record] = [
         write.create(record) if record.revision == 0 else write.save(record)
@@ -209,7 +217,7 @@ def set_tiers(
     return stored
 
 
-@door
+@door(tier_lists=False)
 def open_window(write: ts.Writing) -> str | None:
     """Say that the maker's page started, and return when it last did before, or nothing.
 

@@ -138,7 +138,15 @@ def _cmd_run_application(folder: str, ready: str) -> None:
         time.sleep(300)
 
 
+def _cmd_put_backup_back(made: str, folder: str) -> None:
+    """Put the backup in the folder ``made`` back into ``folder``."""
+    from traitform_mcp.institution import backup
+
+    backup.put_backup_back(Path(made), Path(folder))
+
+
 _COMMANDS = {
+    "put-backup-back": _cmd_put_backup_back,
     "add-farms": _cmd_add_farms,
     "hold-write": _cmd_hold_write,
     "run-application": _cmd_run_application,

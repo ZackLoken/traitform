@@ -19,7 +19,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 import traitform_store as ts
 from traitform_mcp import source
 from traitform_mcp.institution.doors import door
-from traitform_mcp.institution.files import shown, shown_files, store_size
+from traitform_mcp.institution.files import shown_files, store_size
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -38,6 +38,9 @@ NOT_DONE = ".not-done"
 """What a backup's folder's name ends in until it is read back whole."""
 
 _CHUNK = 1024 * 1024
+
+_NOT_IN_A_NAME = str.maketrans("", "", "-:.")
+"""What a backup's folder's name leaves out of the time it was made."""
 
 
 class BackupRefusedError(Exception):
@@ -70,10 +73,6 @@ class Manifest(BaseModel):
     changes: ts.Sha256 | None
     database: BackedUpFile
     files: tuple[BackedUpFile, ...]
-
-
-def _now() -> datetime:
-    return datetime.now(UTC)
 
 
 def _copied(origin: Path, copy: Path, path: str) -> BackedUpFile:
@@ -159,7 +158,11 @@ def read_back(backup: Path) -> Manifest:
             raise BackupRefusedError(
                 f"{path} in {backup} is not the file its manifest lists"
             )
-    by_path = {file.path: file.sha256 for file in manifest.files}
+    copies = backup / FILES
+    by_file = {
+        (copies / file.path).resolve(): file.sha256 for file in manifest.files
+    }
+    in_backup = ts.folders_of(copies, {})
     try:
         with ts.checked_copy(backup / DATABASE) as reading:
             if reading.institution().id != manifest.institution:
@@ -167,7 +170,7 @@ def read_back(backup: Path) -> Manifest:
                     f"the database of {backup} is of another institution than its manifest"
                 )
             datasets = {
-                dataset.id: dataset.place.path
+                dataset.id: dataset.place
                 for dataset in reading.every(ts.Dataset)
                 if dataset.place.root == ts.INSTITUTION_ROOT
             }
@@ -176,13 +179,16 @@ def read_back(backup: Path) -> Manifest:
                     continue
                 place = datasets[item.dataset]
                 for named in item.files:
-                    path = (
-                        named.path if place == "." else f"{place}/{named.path}"
-                    )
-                    if by_path.get(path) != named.sha256:
+                    try:
+                        found = by_file.get(
+                            ts.located(in_backup, place, named.path)
+                        )
+                    except ts.PlaceRefusedError:
+                        found = None
+                    if found != named.sha256:
                         raise BackupRefusedError(
-                            f"the file {path} an item names is not in the backup with the sum "
-                            "its record holds: it went or changed"
+                            f"the file {named.path} of {place} an item names is not in the "
+                            "backup with the sum its record holds: it went or changed"
                         )
     except ts.DatabaseRefusedError as exc:
         raise BackupRefusedError(
@@ -191,7 +197,7 @@ def read_back(backup: Path) -> Manifest:
     return manifest
 
 
-@door
+@door(tier_lists=False)
 def note_backup(write: ts.Writing, manifest: Manifest, folder: str) -> None:
     """Say in History that the backup ``manifest`` states was made, in the folder ``folder``."""
     write.event(
@@ -204,15 +210,22 @@ def note_backup(write: ts.Writing, manifest: Manifest, folder: str) -> None:
     )
 
 
+def _refuse_maker(store: ts.InstitutionStore, maker: ts.Maker) -> None:
+    """Refuse what the store refuses of ``maker`` writing a backup's line, changing nothing."""
+    with store.write(maker, note_backup.__name__):
+        pass
+
+
 def make_backup(
     store: ts.InstitutionStore, maker: ts.Maker, folders: ts.ComputerFolders
 ) -> Path:
     """Make a backup of the institution's folder in the outputs' folder, and return its folder.
 
-    People may work meanwhile. Its line of History is ``maker``'s, and no tier is asked. Refuses
-    (``BackupRefusedError``) where no outputs' folder is set up or there, and a backup that does
-    not read back whole, which is left under its name that says it is not done; and
-    (``SourceUnknownError``) code whose commit cannot be stated.
+    People may work meanwhile. Its line of History is ``maker``'s, and no tier is asked. Refuses,
+    before anything is copied, a maker the store refuses (``NotAllowedError``, ``NotFoundError``),
+    where no outputs' folder is set up or there (``BackupRefusedError``), and code whose commit
+    cannot be stated (``SourceUnknownError``); and (``BackupRefusedError``) a backup that does not
+    read back whole, which is left under its name that says it is not done.
     """
     outputs = folders.outputs
     if outputs is None:
@@ -223,11 +236,12 @@ def make_backup(
         raise BackupRefusedError(
             f"the folder for backups, {outputs}, is not there"
         )
+    _refuse_maker(store, maker)
     loaded = source.loaded_source()
     with store.read() as reading:
         institution = reading.institution().id
-    made = _now()
-    name = f"backup-{made:%Y%m%dT%H%M%S%fZ}-{institution}"
+    made = ts.time_text(datetime.now(UTC))
+    name = f"backup-{made.translate(_NOT_IN_A_NAME)}-{institution}"
     building = outputs / f"{name}{NOT_DONE}"
     building.mkdir()
     store.copy_to(building / DATABASE)
@@ -239,7 +253,7 @@ def make_backup(
     manifest = Manifest(
         backup=ts.new_id(),
         institution=institution,
-        made=made.strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+        made=made,
         repository=loaded.repository,
         commit=loaded.commit,
         changes=loaded.changes,
@@ -268,7 +282,8 @@ def note_backups_with_no_line(
     """Say in History, as the application, each backup of the outputs' folder no line names.
 
     Return the names of the folders it said so of. A backup takes its folder's name once it has
-    read back whole, so each such is whole.
+    read back whole, so each such is whole; a folder of such a name whose manifest does not read
+    is passed over.
     """
     outputs = folders.outputs
     if outputs is None or not outputs.is_dir():
@@ -282,9 +297,12 @@ def note_backups_with_no_line(
         }
     said = []
     for backup in sorted(outputs.glob(f"backup-*-{institution}")):
-        manifest = Manifest.model_validate_json(
-            (backup / MANIFEST).read_bytes()
-        )
+        try:
+            manifest = Manifest.model_validate_json(
+                (backup / MANIFEST).read_bytes()
+            )
+        except (OSError, ValidationError):
+            continue
         if manifest.backup not in noted:
             note_backup(store, ts.APPLICATION, manifest, backup.name)
             said.append(backup.name)
@@ -292,73 +310,76 @@ def note_backups_with_no_line(
 
 
 def last_backup(store: ts.InstitutionStore) -> ts.Event | None:
-    """Return the line of History of the last backup made, or nothing where none was."""
+    """Return the line of History of the backup made latest, or nothing where none was.
+
+    The latest is by the time its manifest states, whatever order the lines were written in.
+    """
     with store.read() as reading:
-        lines = reading.history(limit=1, events=[BACKUP_MADE]).lines
-    if not lines:
-        return None
-    (line,) = lines
-    assert isinstance(line, ts.Event)
-    return line
+        lines = [
+            line
+            for line in every_line(reading, [BACKUP_MADE])
+            if isinstance(line, ts.Event)
+        ]
+    return max(lines, key=lambda line: str(line.carries["made"]), default=None)
 
 
-def _store_database_files(folder: Path) -> list[Path]:
-    """Return the database of ``folder`` and the two files SQLite keeps beside it."""
-    database = ts.institution_database(folder)
-    return [
+def _there(folder: Path) -> list[Path]:
+    """Return what lies in ``folder``, a link as itself, but the store's lock and its mark."""
+    database = ts.institution_database(folder).name
+    standing = {
         own
         for own in ts.store_files(folder)
-        if own.name.startswith(database.name)
-    ]
+        if not own.name.startswith(database)
+    }
+    return sorted(path for path in folder.iterdir() if path not in standing)
 
 
-def _listed(folder: Path) -> list[Path]:
-    """Return what Files would list in the institution's folder ``folder``, the store apart."""
-    return [entry for entry in folder.iterdir() if shown(folder, entry.name)]
+def _cleared(path: Path) -> None:
+    """Take away ``path``, a link as itself and never what it leads to."""
+    if path.is_junction():
+        os.rmdir(path)
+    elif path.is_dir() and not path.is_symlink():
+        shutil.rmtree(path)
+    else:
+        path.unlink()
 
 
 def put_backup_back(backup: Path, folder: Path) -> Manifest:
     """Put the backup in the folder ``backup`` back into the institution's folder ``folder``.
 
-    The application is not running over ``folder``, which holds no database and nothing Files
-    would list, or the mark of a putting back that stopped, whose leavings are cleared first. The
-    backup is read back whole before anything is written; then the mark is written, the files
-    copied and their sums checked, the database put back with the line of History that says so,
-    and the mark taken away. Refuses (``AlreadyRunningError``) a folder held, and
-    (``BackupRefusedError``) one that is not there or not empty, and a backup that does not read
-    back whole, writing nothing.
+    The application is not running over ``folder``, which holds nothing, a link or a hidden name
+    counted, but the store's lock, or holds the mark of a putting back that stopped too, whose
+    leavings are all cleared first. The backup is read back whole before anything is written; then
+    the mark is written, the files copied, none through a link, and their sums read back from
+    ``folder``, the database put back with the line of History that says so, and the mark taken
+    away. Refuses (``AlreadyRunningError``) a folder held, and (``BackupRefusedError``) one that is
+    not there or holds anything else, and a backup that does not read back whole, writing nothing.
     """
     if not folder.is_dir():
         raise BackupRefusedError(f"the folder {folder} is not there")
     folder = folder.resolve()
     with ts.application_lock(folder):
         mark = ts.putting_back_mark(folder)
+        there = _there(folder)
         if mark.exists():
-            for path in _listed(folder):
-                if path.is_dir():
-                    shutil.rmtree(path)
-                else:
-                    path.unlink()
-            for own in _store_database_files(folder):
-                own.unlink(missing_ok=True)
-        else:
-            there = sorted(path.name for path in _listed(folder))
-            if ts.institution_database(folder).exists():
-                there.insert(0, ts.institution_database(folder).name)
-            if there:
-                raise BackupRefusedError(
-                    f"{folder} is not empty: it holds {', '.join(there)}"
-                )
+            for path in there:
+                _cleared(path)
+        elif there:
+            raise BackupRefusedError(
+                f"{folder} is not empty: it holds "
+                + ", ".join(path.name for path in there)
+            )
         manifest = read_back(backup)
         with mark.open("w") as handle:
             handle.flush()
             os.fsync(handle.fileno())
         ts.fsync_directory(folder)
+        into = ts.folders_of(folder, {})
+        whole = ts.Place(root=ts.INSTITUTION_ROOT, path=".")
         for file in manifest.files:
-            copy = _copied(
-                backup / FILES / file.path, folder / file.path, file.path
-            )
-            if copy != file:
+            copy = ts.located(into, whole, file.path)
+            _copied(backup / FILES / file.path, copy, file.path)
+            if _summed(copy, file.path) != file:
                 raise BackupRefusedError(
                     f"{file.path} was not copied whole from {backup}; put the backup back again"
                 )

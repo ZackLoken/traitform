@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 import traitform_store as ts
-from tests._institution_doors_fixtures import Named
+from tests._institution_doors_fixtures import Named, linked
 from tests._institution_fixtures import spawn
 from tests._store_worker import wait_for
 from traitform_mcp.institution import backup, problems
@@ -331,4 +331,23 @@ def test_the_drive_kind_the_look_asks_measures_this_computers_drives(
     assert (
         problems.KINDS[problems.DRIVE_NEARLY_FULL](named.store, named.folders)
         == []
+    )
+
+
+def test_a_dataset_behind_a_link_out_of_its_drive_is_its_own_problem_and_the_drive_is_there(
+    named: Named, tmp_path: Path
+) -> None:
+    _dataset_with_photos(named, "drive", "day1", 2)
+    behind = _dataset_with_photos(named, "drive", "day2", 3)
+    (tmp_path / "drive" / "day2").rename(tmp_path / "elsewhere")
+    linked(tmp_path / "drive" / "day2", tmp_path / "elsewhere")
+
+    (problem,) = problems.look(
+        named.store, named.folders, problems.KINDS
+    ).problems
+
+    assert problem.cause.thing == ts.thing_of(behind)
+    assert (problem.says, problem.step) == (
+        "Dataset not found: its folder was moved or deleted. 3 images wait on it.",
+        "Relink",
     )

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
 from typing import TYPE_CHECKING
 
 import traitform_store as ts
@@ -9,6 +11,18 @@ from traitform_mcp.institution import doors
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+
+def linked(at: Path, to: Path) -> None:
+    """Make ``at`` a link to the folder ``to``, on Windows the kind any user may make."""
+    if os.name == "nt":
+        subprocess.run(
+            ["cmd", "/c", "mklink", "/J", str(at), str(to)],
+            check=True,
+            capture_output=True,
+        )
+    else:
+        at.symlink_to(to, target_is_directory=True)
 
 
 class Named:

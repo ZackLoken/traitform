@@ -8,6 +8,7 @@ by none of the three.
 from __future__ import annotations
 
 import codecs
+import io
 import os
 from datetime import UTC, datetime
 from pathlib import Path
@@ -32,8 +33,8 @@ PICTURES = {
 TEXT_MEDIA_TYPE = "text/plain; charset=utf-8"
 """The media type every file shown as text is sent with."""
 
-_TEXT_SAMPLE = 64 * 1024
-"""How many bytes from a file's start decide whether it is text."""
+_TEXT_SAMPLE = io.DEFAULT_BUFFER_SIZE
+"""How many bytes from a file's start decide whether it is text: one read of Python's buffer."""
 
 
 class FileEntry(BaseModel):
@@ -95,9 +96,7 @@ def shown(folder: Path, path: str) -> bool:
 
 
 def _changed(stat: os.stat_result) -> str:
-    return datetime.fromtimestamp(stat.st_mtime, UTC).strftime(
-        "%Y-%m-%dT%H:%M:%S.%fZ"
-    )
+    return ts.time_text(datetime.fromtimestamp(stat.st_mtime, UTC))
 
 
 def store_size(folder: Path) -> int:

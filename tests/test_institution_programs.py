@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
+import io
 import json
 from pathlib import Path
 
@@ -14,17 +16,35 @@ from traitform_mcp.institution import backup, doors, problems, programs
 from traitform_web.cli import main
 
 
-def _made(
-    tmp_path: Path,
-    program: programs.Program,
-    capsys: pytest.CaptureFixture[str],
-) -> Path:
-    folder = tmp_path / program
-    assert main(["institution", "make-program", program, str(folder)]) == 0
-    assert json.loads(capsys.readouterr().out) == programs.environment(
+def _made_by_the_console(folder: Path, program: programs.Program) -> Path:
+    """Make ``program`` in ``folder`` by the console command, which prints its settings."""
+    printed = io.StringIO()
+    with contextlib.redirect_stdout(printed):
+        assert main(["institution", "make-program", program, str(folder)]) == 0
+    assert json.loads(printed.getvalue()) == programs.environment(
         program, folder
     )
     return folder
+
+
+def _made(tmp_path: Path, program: programs.Program) -> Path:
+    return _made_by_the_console(tmp_path / program, program)
+
+
+@pytest.fixture(scope="module")
+def large(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Make the large program once for this file, and return its folder."""
+    return _made_by_the_console(
+        tmp_path_factory.mktemp("made") / "large", "large"
+    )
+
+
+@pytest.fixture(scope="module")
+def trouble(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Make the program in trouble once for this file, and return its folder."""
+    return _made_by_the_console(
+        tmp_path_factory.mktemp("made") / "trouble", "trouble"
+    )
 
 
 def _opened(
@@ -51,13 +71,10 @@ def _holds_its_size(reading: ts.Reading, program: programs.Program) -> None:
     assert len(years) == size.years
 
 
-@pytest.mark.parametrize("program", ["empty", "small", "large"])
-def test_each_made_up_program_holds_its_size_with_nothing_wrong(
-    tmp_path: Path,
-    capsys: pytest.CaptureFixture[str],
-    program: programs.Program,
+def _holds_its_size_with_nothing_wrong(
+    program: programs.Program, folder: Path
 ) -> None:
-    store, folders = _opened(program, _made(tmp_path, program, capsys))
+    store, folders = _opened(program, folder)
     try:
         with store.read() as reading:
             _holds_its_size(reading, program)
@@ -70,10 +87,23 @@ def test_each_made_up_program_holds_its_size_with_nothing_wrong(
         store.close()
 
 
-def test_the_large_program_holds_each_state_its_doors_make(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+@pytest.mark.parametrize("program", ["empty", "small"])
+def test_each_made_up_program_holds_its_size_with_nothing_wrong(
+    tmp_path: Path, program: programs.Program
 ) -> None:
-    store, _ = _opened("large", _made(tmp_path, "large", capsys))
+    _holds_its_size_with_nothing_wrong(program, _made(tmp_path, program))
+
+
+def test_the_large_program_holds_its_size_with_nothing_wrong(
+    large: Path,
+) -> None:
+    _holds_its_size_with_nothing_wrong("large", large)
+
+
+def test_the_large_program_holds_each_state_its_doors_make(
+    large: Path,
+) -> None:
+    store, _ = _opened("large", large)
     try:
         with store.read() as reading:
             people = reading.every(ts.Person)
@@ -112,9 +142,9 @@ def test_the_large_program_holds_each_state_its_doors_make(
 
 
 def test_the_program_in_trouble_holds_a_fault_of_each_kind_its_records_can_have(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    trouble: Path,
 ) -> None:
-    folder = _made(tmp_path, "trouble", capsys)
+    folder = trouble
     store, folders = _opened("trouble", folder)
     photographs = folders.outside[programs.PHOTOGRAPHS]
     try:
@@ -207,7 +237,7 @@ def test_the_program_in_trouble_holds_a_fault_of_each_kind_its_records_can_have(
 def test_a_program_is_not_made_over_another(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    _made(tmp_path, "empty", capsys)
+    _made(tmp_path, "empty")
 
     assert (
         main(["institution", "make-program", "small", str(tmp_path / "empty")])
@@ -248,10 +278,15 @@ def test_the_console_names_an_institution_and_changes_it_through_the_doors(
     )
     records = tmp_path / "records.json"
     records.write_text(
-        json.dumps([{"kind": "farm", "name": "North"}]), encoding="utf-8"
+        json.dumps([{"record_kind": "farm", "name": "North"}]),
+        encoding="utf-8",
     )
     (farm,) = json.loads(run("add", str(records), "--person", "Ada"))
     (ada,) = json.loads(run("people"))
+    shown = run("remove", "farm", farm["id"], "--person", ada["id"])
+    still = json.loads(run("counts"))
+    listed = tmp_path / "listed.json"
+    listed.write_text(shown, encoding="utf-8")
     removal = json.loads(
         run(
             "remove",
@@ -261,6 +296,8 @@ def test_the_console_names_an_institution_and_changes_it_through_the_doors(
             ada["id"],
             "--reason",
             "sold",
+            "--confirmed",
+            str(listed),
         )
     )
     run("put-back", removal["id"], "--person", "Ada")
@@ -268,6 +305,12 @@ def test_the_console_names_an_institution_and_changes_it_through_the_doors(
     size = json.loads(run("size"))
 
     assert farm["name"] == "North"
+    assert json.loads(shown) == {
+        "thing": {"kind": "farm", "id": farm["id"]},
+        "with_it": [],
+        "used_by": [],
+    }
+    assert still == []
     assert (removal["thing"], removal["reason"]) == (
         {"kind": "farm", "id": farm["id"]},
         "sold",
@@ -334,7 +377,8 @@ def test_the_console_refuses_a_person_two_share_naming_their_ids(
     capsys.readouterr()
     records = tmp_path / "records.json"
     records.write_text(
-        json.dumps([{"kind": "farm", "name": "North"}]), encoding="utf-8"
+        json.dumps([{"record_kind": "farm", "name": "North"}]),
+        encoding="utf-8",
     )
 
     assert main(["institution", "add", str(records), "--person", "Ada"]) == 1
@@ -348,7 +392,7 @@ def test_the_console_reads_edits_sets_tiers_writes_out_and_puts_a_backup_back(
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    folder = _made(tmp_path, "small", capsys)
+    folder = _made(tmp_path, "small")
     for name, value in programs.environment("small", folder).items():
         monkeypatch.setenv(name, value)
 
@@ -369,17 +413,20 @@ def test_the_console_reads_edits_sets_tiers_writes_out_and_puts_a_backup_back(
         store.close()
     renamed = farmless.model_copy(update={"name": "Orchard Z"})
     records.write_text(
-        json.dumps({**renamed.model_dump(mode="json"), "kind": "orchard"}),
+        json.dumps(
+            {**renamed.model_dump(mode="json"), "record_kind": "orchard"}
+        ),
         encoding="utf-8",
     )
     edited = json.loads(run("edit", str(records), "--person", "Ada"))
     records.write_text(
-        json.dumps([{"kind": "person", "name": "Bo", "active": True}]),
+        json.dumps([{"record_kind": "person", "name": "Bo", "active": True}]),
         encoding="utf-8",
     )
     (bo,) = json.loads(run("set-tiers", str(records), "--person", "Ada"))
     records.write_text(
-        json.dumps([{"kind": "farm", "name": "North"}]), encoding="utf-8"
+        json.dumps([{"record_kind": "farm", "name": "North"}]),
+        encoding="utf-8",
     )
     assert (
         main(["institution", "set-tiers", str(records), "--person", "Ada"])
@@ -404,7 +451,7 @@ def test_the_console_reads_edits_sets_tiers_writes_out_and_puts_a_backup_back(
     assert [entry["name"] for entry in listed] == ["exports", "institution.db"]
     assert edited["name"] == "Orchard Z"
     assert bo["name"] == "Bo"
-    assert "set-tiers takes people, tiers and assignments alone" in refused
+    assert "'farm'" in refused
     assert (out / "orchard.jsonl").read_text(encoding="utf-8").count(
         "Orchard Z"
     ) == 1
@@ -419,3 +466,52 @@ def test_the_console_reads_edits_sets_tiers_writes_out_and_puts_a_backup_back(
             ]
     finally:
         store.close()
+
+
+def test_the_console_refuses_a_record_that_names_no_kind_and_takes_a_family_s_own_kind(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    folder = _made(tmp_path, "empty")
+    for name, value in programs.environment("empty", folder).items():
+        monkeypatch.setenv(name, value)
+    records = tmp_path / "records.json"
+
+    records.write_text(json.dumps([{"name": "North"}]), encoding="utf-8")
+    assert main(["institution", "add", str(records), "--person", "Ada"]) == 1
+    no_kind = capsys.readouterr().err
+    records.write_text(
+        json.dumps([{"record_kind": "family", "name": "F1", "kind": "cross"}]),
+        encoding="utf-8",
+    )
+    assert main(["institution", "add", str(records), "--person", "Ada"]) == 0
+    (family,) = json.loads(capsys.readouterr().out)
+
+    assert no_kind.startswith("error: ") and "record_kind" in no_kind
+    assert (family["name"], family["kind"]) == ("F1", "cross")
+
+
+def test_the_console_refuses_a_person_not_active_before_it_does_anything(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    folder = _made(tmp_path, "empty")
+    for name, value in programs.environment("empty", folder).items():
+        monkeypatch.setenv(name, value)
+    store, _ = _opened("empty", folder)
+    try:
+        with store.read() as reading:
+            (ada,) = reading.every(ts.Person)
+        bo = ts.Person(name="Bo", active=False)
+        doors.set_tiers(store, ts.Maker.a_person(ada.id), [bo])
+    finally:
+        store.close()
+
+    assert main(["institution", "backup", "--person", "Bo"]) == 1
+    refused = capsys.readouterr().err
+    assert main(["institution", "backup", "--person", "Ada"]) == 0
+
+    assert "'Bo' is not active" in refused
+    assert len(list((folder / programs.OUTPUTS).iterdir())) == 1

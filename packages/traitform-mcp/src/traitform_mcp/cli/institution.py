@@ -2,16 +2,19 @@
 
 The institution's folder is the one ``TRAITFORM_WORKSPACE`` names, and the outside folders and the
 outputs' folder those their settings name. A command that changes a record is told who makes it
-by ``--person``, a name or an id, and refuses a name two people share. Records go in as a JSON
-file: a list of objects, each with its ``kind``, for ``add`` and ``set-tiers``, and one object for
-``edit``. What a command answers is printed as JSON.
+by ``--person``, a name or an id of an active person, and refuses a name two people share. Records
+go in as a JSON file: a list of objects, each with its ``record_kind``, for ``add`` and
+``set-tiers``, and one object for ``edit``. ``remove`` with no ``--confirmed`` prints what removing
+would take and changes nothing; given that printed list as a file, it removes what the list names.
+What a command answers is printed as JSON.
 
     traitform institution make-program <empty|small|large|trouble> <folder>
     traitform institution name <name> --lengths <unit> --areas <unit> --positions <authority:code>
         --person <name>
     traitform institution people
     traitform institution add|edit|set-tiers <file> --person <person>
-    traitform institution remove <kind> <id> --person <person> [--reason <why>]
+    traitform institution remove <kind> <id> --person <person> [--confirmed <file>]
+        [--reason <why>]
     traitform institution put-back <removal id> --person <person>
     traitform institution counts [<file of picks>]
     traitform institution problems
@@ -45,21 +48,39 @@ if TYPE_CHECKING:
 
 _PICKS: TypeAdapter[list[ts.Pick]] = TypeAdapter(list[ts.Pick])
 
+_KIND = "record_kind"
+"""The key of a record's object in a file that names the kind of the record."""
+
 
 class _RefusedError(Exception):
     """What the console was told cannot be done, in words."""
 
 
 def _records(file: str) -> list[ts.Record]:
-    """Return the records the JSON list in ``file`` holds, each object naming its ``kind``."""
+    """Return the records the JSON list in ``file`` holds, each object naming its kind.
+
+    Refuses (``_RefusedError``) an object that names no kind the store holds.
+    """
     listed = json.loads(Path(file).read_text(encoding="utf-8"))
     if isinstance(listed, dict):
         listed = [listed]
-    return [ts.RECORDS[one.pop("kind")].model_validate(one) for one in listed]
+    records = []
+    for one in listed:
+        kind = one.pop(_KIND, None)
+        if kind not in ts.RECORDS:
+            raise _RefusedError(
+                f"a record in {file} gives {_KIND} {kind!r}, and it is one of: "
+                + ", ".join(ts.RECORDS)
+            )
+        records.append(ts.RECORDS[kind].model_validate(one))
+    return records
 
 
 def _maker(store: ts.InstitutionStore, said: str) -> ts.Maker:
-    """Return the person ``said`` names, by id or by a name no one else has, as a maker."""
+    """Return the person ``said`` names, by id or by a name no one else has, as a maker.
+
+    Refuses (``_RefusedError``) a person not found, a name two share and a person not active.
+    """
     with store.read() as reading:
         people = reading.every(ts.Person)
     found = [person for person in people if said in (person.id, person.name)]
@@ -70,7 +91,10 @@ def _maker(store: ts.InstitutionStore, said: str) -> ts.Maker:
             f"{len(found)} people are named {said!r}; give one's id: "
             + ", ".join(person.id for person in found)
         )
-    return ts.Maker.a_person(found[0].id)
+    (person,) = found
+    if not person.active:
+        raise _RefusedError(f"{said!r} is not active, so makes no change")
+    return ts.Maker.a_person(person.id)
 
 
 def _run(args: argparse.Namespace) -> object:
@@ -126,23 +150,22 @@ def _run(args: argparse.Namespace) -> object:
             (record,) = _records(args.file)
             return doors.edit(store, maker, folders, record)
         if command == "set-tiers":
-            records = _records(args.file)
-            rights = [
-                r
-                for r in records
-                if isinstance(r, ts.Person | ts.Tier | ts.Assignment)
-            ]
-            if len(rights) < len(records):
-                raise _RefusedError(
-                    "set-tiers takes people, tiers and assignments alone"
-                )
-            return doors.set_tiers(store, maker, rights)
+            return doors.set_tiers(store, maker, _records(args.file))
         if command == "remove":
-            with store.read() as reading:
-                listed = reading.removal_list(
-                    ts.Thing(kind=args.kind, id=args.id)
+            if args.confirmed is None:
+                with store.read() as reading:
+                    return reading.removal_list(
+                        ts.Thing(kind=args.kind, id=args.id)
+                    )
+            confirmed = ts.RemovalList.model_validate_json(
+                Path(args.confirmed).read_bytes()
+            )
+            if confirmed.thing != ts.Thing(kind=args.kind, id=args.id):
+                raise _RefusedError(
+                    f"{args.confirmed} lists the removal of {confirmed.thing}, not of "
+                    f"the {args.kind} {args.id}"
                 )
-            return doors.remove(store, maker, listed, args.reason)
+            return doors.remove(store, maker, confirmed, args.reason)
         if command == "put-back":
             return doors.put_back(store, maker, args.removal)
         return backup.make_backup(store, maker, folders)
@@ -201,6 +224,10 @@ def _parser(prog: str | None) -> argparse.ArgumentParser:
     removed = command("remove", person=True)
     removed.add_argument("kind", choices=ts.REMOVABLE)
     removed.add_argument("id")
+    removed.add_argument(
+        "--confirmed",
+        help="the JSON file of the list remove printed and was confirmed",
+    )
     removed.add_argument("--reason")
     command("put-back", person=True).add_argument("removal")
     command("people")
