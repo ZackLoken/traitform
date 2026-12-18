@@ -16,6 +16,7 @@ export const ROUTES = {
   getSavedViews: "/api/saved-views",
   getView: "/api/view",
   getWindow: "/api/window",
+  postEnter: "/api/enter",
   postInstitution: "/api/institution",
   postPeople: "/api/people",
   postProblemsRetry: "/api/problems/retry",

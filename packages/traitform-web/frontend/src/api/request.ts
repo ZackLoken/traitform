@@ -1,11 +1,18 @@
 /**
- * The one place the page talks to the backend: every request, with the person working in its
- * header, and the window's one socket. A header every request carries is added in `headers`.
+ * The one place the page talks to the backend: the way in it takes, every request, with the
+ * window's key and the person working in its headers, and the window's one socket. A header
+ * every request carries is added in `headers`.
  */
 import { OWN } from "../words";
 
 import { ROUTES } from "./routes";
-import { NOT_A_PERSON, PERSON_HEADER } from "./types.generated";
+import {
+  type Entered,
+  NOT_A_PERSON,
+  PERSON_HEADER,
+  SOCKET_PROTOCOL,
+  WAY_IN_PREFIX,
+} from "./types.generated";
 
 /** A request the backend refused: its status and the sentence it gave. */
 export class Refused extends Error {
@@ -24,9 +31,36 @@ export function workAs(id: string | null): void {
   person = id;
 }
 
-/** The headers every request carries: the person working, where one is. */
+/** Where the browser keeps the window's key, for this page's origin alone. */
+export const WINDOW_KEY = "traitform/window-key";
+
+/** The headers every request carries: the window's key, and the person working, where one is. */
 function headers(): Record<string, string> {
-  return person === null ? {} : { [PERSON_HEADER]: person };
+  const key = localStorage.getItem(WINDOW_KEY);
+  return {
+    ...(key === null ? {} : { Authorization: `Bearer ${key}` }),
+    ...(person === null ? {} : { [PERSON_HEADER]: person }),
+  };
+}
+
+/** Take the way in the address holds, where it holds one: take it out of the address, and keep
+ *  the window key the backend answers it with. A way in the backend does not take, or gives no
+ *  answer to, leaves the key the browser keeps as it was. Answers whether the address held one. */
+export async function enter(): Promise<boolean> {
+  const held = window.location.hash.slice(1);
+  if (!held.startsWith(WAY_IN_PREFIX)) return false;
+  window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  try {
+    const answer = await fetch(ROUTES.postEnter, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: held.slice(WAY_IN_PREFIX.length) }),
+    });
+    if (answer.ok) localStorage.setItem(WINDOW_KEY, ((await answer.json()) as Entered).key);
+  } catch {
+    // With no answer the window's own first request says the backend does not answer.
+  }
+  return true;
 }
 
 /** A query: each value once, or a list of them sent as that key again for each. */
@@ -103,10 +137,15 @@ export async function download(route: string, query: Query, name: string): Promi
   URL.revokeObjectURL(url);
 }
 
-/** Open the window's one socket, calling `onMessage` with each frame it sends. */
+/** Open the window's one socket, calling `onMessage` with each frame it sends. The window's key
+ *  goes beside the protocol's name, the one thing a page can set on a socket. */
 export function openSocket(onMessage: (frame: unknown) => void): WebSocket {
   const scheme = window.location.protocol === "https:" ? "wss" : "ws";
-  const socket = new WebSocket(`${scheme}://${window.location.host}${ROUTES.socketWsWindow}`);
+  const key = localStorage.getItem(WINDOW_KEY);
+  const socket = new WebSocket(
+    `${scheme}://${window.location.host}${ROUTES.socketWsWindow}`,
+    key === null ? [SOCKET_PROTOCOL] : [SOCKET_PROTOCOL, key],
+  );
   socket.addEventListener("message", (event: MessageEvent<string>) =>
     onMessage(JSON.parse(event.data)),
   );

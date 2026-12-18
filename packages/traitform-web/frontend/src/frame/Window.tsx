@@ -5,7 +5,7 @@
 import { ChevronDown, Files, Library, Settings, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { get, openSocket, post } from "../api/request";
+import { get, post } from "../api/request";
 import { ROUTES } from "../api/routes";
 import type { PersonShown, SavedView, WindowShown } from "../api/types.generated";
 import { useLoaded } from "../api/useLoaded";
@@ -25,10 +25,14 @@ import { NotificationsPane } from "./Notifications";
 import { useNotified } from "./notified";
 import { startAs } from "./person";
 import { sayView, spell, useLadders } from "./picks";
+import { keepSocket } from "./socket";
 import { LadderPanel, ViewLine } from "./View";
 
 /** How many initials the top bar shows, from the mockup's `src/app/App.tsx:73`. */
 const INITIALS = 2;
+
+/** The institution's mark, as the top bar and the shut window show it. */
+const MARK = "/assets/WHITE_SI_logo_CIRCLEONLY.png";
 
 /** A person's initials, as the top bar shows who is working. */
 const initialsOf = (name: string): string =>
@@ -204,7 +208,7 @@ function TopBar({ shown }: { shown: WindowShown }) {
           data-tip="Saved views"
           data-why={named ? OWN.notBuilt : notNamed}
         >
-          <img src="/assets/WHITE_SI_logo_CIRCLEONLY.png" alt="" />
+          <img src={MARK} alt="" />
         </button>
         {named && person && <InstitutionMenu shown={shown} />}
         {named && person && <ViewLine />}
@@ -312,12 +316,7 @@ function useOpened(): WindowShown | null {
     const got = useWindow.getState().shown;
     if (!named || !got) return;
     choosePerson(got);
-    const socket = openSocket(() =>
-      useWindow.setState(({ problemsChanged }) => ({ problemsChanged: problemsChanged + 1 })),
-    );
-    socket.addEventListener("close", () => useWindow.setState({ lost: true }));
-    socket.addEventListener("open", () => useWindow.setState({ lost: false }));
-    return () => socket.close();
+    return keepSocket();
   }, [named]);
   return shown;
 }
@@ -328,6 +327,15 @@ export function Window() {
   const person = useWindow((s) => s.person);
   const page = useWindow((s) => s.here.page);
   const lost = useWindow((s) => s.lost);
+  const shut = useWindow((s) => s.shut);
+  if (shut) {
+    return (
+      <div className="win shut" data-window>
+        <img src={MARK} alt="" />
+        <p role="alert">{shut}</p>
+      </div>
+    );
+  }
   if (!shown) {
     return (
       <div className="win" data-window>
