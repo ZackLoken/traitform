@@ -330,9 +330,15 @@ export function Window() {
   const shut = useWindow((s) => s.shut);
   if (shut) {
     return (
-      <div className="win shut" data-window>
-        <img src={MARK} alt="" />
-        <p role="alert">{shut}</p>
+      <div className="win" data-window>
+        <div className="main">
+          <div className="empty" role="alert">
+            <div>
+              <img src={MARK} alt="" />
+              <h1>{shut}</h1>
+            </div>
+          </div>
+        </div>
       </div>
     );
   }

@@ -11,22 +11,10 @@
   padding-top: 0;
 }
 
-/* The window's place when the backend takes no key from the page: the top bar's mark at its
-   height there, and the backend's sentence at a heading's size. */
-.shut {
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  padding: 24px;
-  text-align: center;
-}
-.shut img {
+/* The mark over an empty place's heading, at the height the top bar gives it (the mockup's
+   `src/styles.css:56`). */
+.empty img {
   height: 28px;
-}
-.shut p {
-  max-width: 44ch;
-  font-size: 15px;
-  text-wrap: balance;
 }
 .dock {
   position: relative;
