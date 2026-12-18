@@ -119,6 +119,12 @@ def _refuse_hidden_places(
                 )
 
 
+def active_people(store: ts.InstitutionStore) -> list[ts.Person]:
+    """Return the people who are active, any of whom may be the one working."""
+    with store.read() as reading:
+        return reading.find(ts.Person, active=True)
+
+
 @door
 def add(
     write: ts.Writing,
