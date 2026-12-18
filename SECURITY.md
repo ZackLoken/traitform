@@ -62,10 +62,12 @@ fail at install, at first model build and at first proposal.
 - Three HTTP clients run between platform components. The panel push from the MCP tools posts to
   the URL `web_client.backend_url` builds, the loopback address (`127.0.0.1`) at the port the
   backend recorded in the workspace's store. The session hook posts to the URL it is given, which
-  every launch builds through that same function or leaves the hook to build so. The backend's
-  TensorBoard proxy forwards to the loopback address (`routes/training.py`).
+  every launch builds through that same function or leaves the hook to build so. Both post under
+  their session's key, and post nothing where their process holds none. The backend's TensorBoard
+  proxy forwards to the loopback address (`routes/training.py`).
 - The frontend contacts no external host; the GUI's annotation timing is loopback-only.
-- TensorBoard binds loopback; MCP is stdio with no socket.
+- TensorBoard binds loopback, and a sweep's Ray cluster listens on the loopback alone and joins no
+  other (`hpo._ray_session`); MCP is stdio with no socket.
 - The web package holds no provider SDK, so the GUI runs no direct provider API loop of its own; all
   provider contact is through the harness process the operator's terminal row launches.
 
@@ -78,20 +80,34 @@ Deleting a Traitform project deletes none of its transcripts.
 
 ## The trust boundary today, and where it stops holding
 
-The GUI binds the loopback address (`127.0.0.1`) and has no authentication. Its boundary,
-`trust_boundary.py`, judges a connection by the address it arrived on: one through anything but the
-loopback address or a UNIX socket is refused, always, since the GUI hands its client filesystem
-reads and writes and an interactive agent terminal, which is keyboard access to the harness it
-launches. The Host header must name the loopback host at the port the connection arrived on, so a
-rebinding name is refused. Every WebSocket and every state-changing request (`POST`, `PUT`,
-`PATCH`, `DELETE`) must carry either no Origin, as a non-browser client such as the MCP tools does,
-or one naming the loopback host at any port, so a page another server on this machine serves
-passes that check too. A route that requires a JSON body model refuses any other body before its
-handler runs (`routes/_body_common.py`), and the backend answers no CORS preflight, which a browser
-sends first for a cross-origin JSON request, so that page's browser cannot call such a route. The
-TensorBoard proxy (`forward_to_board` in `routes/training.py`, for GET and POST) requires no body
-model and forwards the body it receives, so its requests are admitted by the boundary's checks
-alone: the arrival and Host checks, and for a POST the Origin check, which that page passes.
+The GUI binds the loopback address (`127.0.0.1`). Its boundary, `trust_boundary.py`, checks every
+request and every WebSocket in one place before a route runs. It judges a connection first by the
+address it arrived on: one through anything but the loopback address or a UNIX socket is refused,
+always, since the GUI serves filesystem reads and writes and an interactive agent terminal, which
+is keyboard access to the harness it launches. The Host header must name the loopback host at the
+published port where the backend was told one (`TRAITFORM_PUBLISHED_PORT`), and otherwise at the
+port the connection arrived on, so a rebinding name is refused. A request of any method and a
+WebSocket must carry either no Origin, as a non-browser client such as the MCP tools does, or the
+backend's own page's, `http://127.0.0.1` at that port, so a page another server on this machine
+serves is refused. The development page's origin is taken only when `TRAITFORM_DEV_ORIGIN` names it.
+
+Behind those checks every route and WebSocket asks for a key, except `/health`, `/`, the built
+page's files and `/api/enter`. Whoever starts the backend makes a start key, new at each start,
+which signs a way in: an address holding a code that `/api/enter` exchanges once, within the time
+the code states, for a window key. The page keeps the window key in the browser's local storage,
+which belongs to its own origin, and sends it as an `Authorization` header on a request and beside
+the protocol's name on a WebSocket. No cookie holds it. An agent's session started from the in-app
+terminal is given a key of its own in its environment, which opens that session's start and the
+panel events of the project it was started in, and nothing else. The backend keeps a digest of
+each key in memory and writes no key to a record, a log or a launch argument. A request with no
+key is answered 401 with what to do. An answer behind the key is sent `no-cache` and varying on
+`Authorization`, and the page is sent with `frame-ancestors 'none'`.
+
+A route that requires a JSON body model refuses any other body before its handler runs
+(`routes/_body_common.py`), and the backend answers no CORS preflight. The TensorBoard proxy
+(`forward_to_board` in `routes/training.py`, for GET and POST) forwards the body it receives,
+leaves `Authorization` out of what it forwards, and drops each header of the answer that sets or
+asks for a credential.
 
 What the platform records about who acted is a declaration, not a verification. The MCP server
 records which agent harness connected to it (the name and version the client declared in the MCP
@@ -104,7 +120,9 @@ correlation any launcher could set. None of it authenticates a person: the perso
 stays a name the request declared, the breeder's confirmation routes keep taking that name from the
 body, and nothing refuses on any of these values.
 
-The whole no-authentication argument rests on the loopback bind and a single trusted machine. None
+A key sets the window that the backend's starter opened apart from every other page a browser
+holds. It tells no person from another, and another program of the same person on this computer
+stays trusted. The trust argument rests on the loopback bind and a single trusted machine. None
 of the egress above is safe to treat as private-by-default once the platform moves off that machine,
 or once the roadmap's centralized or cloud-backed storage lands: the local-first claim that carries
 the trust argument stops being true the day data leaves the disk.

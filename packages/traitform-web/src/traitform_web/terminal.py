@@ -42,6 +42,7 @@ from traitform_mcp.knowledge.harness_files import (
     write_skills,
     write_text,
 )
+from traitform_mcp.web_client import SESSION_KEY_ENV
 from traitform_mcp.workspace import REMOVED_DIRNAME, project_dirs
 from traitform_store import database_file, validated
 from traitform_web.state import OpenProject, store
@@ -1017,16 +1018,18 @@ def inherited_env() -> dict[str, str]:
     }
 
 
-def spawn_env(session_id: str) -> dict[str, str]:
+def spawn_env(session_id: str, session_key: str) -> dict[str, str]:
     """Return the child's environment for the terminal session ``session_id``.
 
-    It is :func:`inherited_env`'s, its ``PWD`` the workspace the child runs in and
-    :data:`TERMINAL_SESSION_ENV` the session id.
+    It is :func:`inherited_env`'s, its ``PWD`` the workspace the child runs in,
+    :data:`TERMINAL_SESSION_ENV` the session id and
+    :data:`~traitform_mcp.web_client.SESSION_KEY_ENV` ``session_key``.
     """
     return {
         **inherited_env(),
         "PWD": str(store.workspace),
         TERMINAL_SESSION_ENV: session_id,
+        SESSION_KEY_ENV: session_key,
     }
 
 

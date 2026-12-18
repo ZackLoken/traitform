@@ -15,6 +15,7 @@ from traitform_web.trust_boundary import (
     local_arrival,
     origin_allowed,
     parse_authority,
+    parse_origin,
 )
 
 
@@ -64,22 +65,45 @@ def test_an_arrival_is_local_or_not() -> None:
 
 
 def test_the_host_must_be_the_loopback_host_at_the_arrival_port() -> None:
-    assert host_allowed(_scope(("127.0.0.1", 8765), "127.0.0.1:8765"))
-    assert not host_allowed(_scope(("127.0.0.1", 8765), "127.0.0.1:9999"))
-    assert not host_allowed(_scope(("127.0.0.1", 8765), "localhost:8765"))
-    assert not host_allowed(_scope(("127.0.0.1", 8765), "orchard-pc:8765"))
-    assert not host_allowed(_scope(("127.0.0.1", 8765), None))
+    def allowed(host: str | None) -> bool:
+        return host_allowed(_scope(("127.0.0.1", 8765), host), None)
+
+    assert allowed("127.0.0.1:8765")
+    assert not allowed("127.0.0.1:9999")
+    assert not allowed("localhost:8765")
+    assert not allowed("orchard-pc:8765")
+    assert not allowed(None)
 
 
-def test_a_loopback_origin_at_any_port_is_served_on_a_local_arrival() -> None:
+def test_the_host_must_name_the_published_port_where_one_is_stated() -> None:
+    def allowed(host: str) -> bool:
+        return host_allowed(_scope(("127.0.0.1", 8765), host), 9000)
+
+    assert allowed("127.0.0.1:9000")
+    assert not allowed("127.0.0.1:8765")
+    assert not allowed("localhost:9000")
+
+
+def test_an_origin_is_served_only_as_the_backends_own_page_or_the_named_one() -> (
+    None
+):
     scope = _scope(("127.0.0.1", 8765), "127.0.0.1:8765", scheme="ws")
-    assert origin_allowed("http://127.0.0.1:5173", scope)
-    assert not origin_allowed("http://localhost:5173", scope)
-    assert origin_allowed("ws://127.0.0.1:8765", scope)
-    assert origin_allowed(None, scope)
-    assert not origin_allowed("http://evil.example.com", scope)
-    assert not origin_allowed("null", scope)
-    assert not origin_allowed(
-        "http://attacker.invalid@127.0.0.1:8765/x", scope
-    )
-    assert not origin_allowed("http://192.168.1.23:8765", scope)
+    dev = parse_origin("http://127.0.0.1:5173")
+
+    def allowed(origin: str | None) -> bool:
+        return origin_allowed(origin, scope, None, None)
+
+    assert allowed("http://127.0.0.1:8765")
+    assert allowed("ws://127.0.0.1:8765")
+    assert allowed(None)
+    assert not allowed("http://127.0.0.1:5173")
+    assert not allowed("https://127.0.0.1:8765")
+    assert not allowed("http://localhost:8765")
+    assert not allowed("http://evil.example.com")
+    assert not allowed("null")
+    assert not allowed("http://attacker.invalid@127.0.0.1:8765/x")
+    assert not allowed("http://192.168.1.23:8765")
+    assert origin_allowed("http://127.0.0.1:5173", scope, None, dev)
+    assert not origin_allowed("http://127.0.0.1:5174", scope, None, dev)
+    assert origin_allowed("http://127.0.0.1:9000", scope, 9000, None)
+    assert not origin_allowed("http://127.0.0.1:8765", scope, 9000, None)

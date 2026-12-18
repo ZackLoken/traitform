@@ -21,6 +21,8 @@ from traitform_mcp.dataset_layout import (
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Sequence
+    from subprocess import _ENV, _FILE
+    from typing import TypedDict, Unpack
 
     import numpy as np
     import pytest
@@ -48,6 +50,14 @@ if TYPE_CHECKING:
     from traitform_store import Version
 
     Color = float | tuple[int, ...]
+
+    class ChildKeywords(TypedDict, total=False):
+        """The keywords a launch's code hands ``Popen``: a child's streams and its environment."""
+
+        stdout: _FILE
+        stderr: _FILE
+        env: _ENV
+
     """A paint color: one value for every band, or one value per band."""
 
 
@@ -1122,24 +1132,37 @@ def beat(run_dir: Path, seconds_ago: float) -> float:
     return instant
 
 
+def starts_worker(argv: Sequence[str]) -> bool:
+    """Return whether ``argv`` starts a run's or a sweep's worker, ``subprocess_worker``."""
+    from traitform_mcp.pipelines.training import subprocess_worker
+
+    return subprocess_worker.__name__ in argv
+
+
 def fake_popen(
     monkeypatch: pytest.MonkeyPatch, captured: list[list[str]]
 ) -> type:
-    """Replace ``subprocess.Popen`` and ``launch_tensorboard`` with stand-ins starting nothing.
+    """Replace a run's worker and ``launch_tensorboard`` with stand-ins starting nothing.
 
-    The ``Popen`` stand-in records each argv into ``captured`` and starts no process, and the
-    ``launch_tensorboard`` one is :func:`no_tensorboard`'s. Returns the ``Popen`` stand-in class,
-    whose instances share one ``pid``.
+    The ``subprocess.Popen`` stand-in records a worker's argv into ``captured`` and starts no
+    process for it, and starts any other program as ``Popen`` does. The ``launch_tensorboard``
+    one is :func:`no_tensorboard`'s. Returns the ``Popen`` stand-in class, whose workers share
+    one ``pid``.
     """
     import subprocess
 
     import traitform_mcp.tools.training_tools  # noqa: F401  # imported before Popen is replaced
 
-    class _RecordedChild:
+    class _RecordedChild(subprocess.Popen):
         pid = 424242
 
-        def __init__(self, argv: list[str], **kwargs: object) -> None:
-            captured.append(argv)
+        def __init__(
+            self, argv: list[str], **kwargs: Unpack[ChildKeywords]
+        ) -> None:
+            if starts_worker(argv):
+                captured.append(argv)
+            else:
+                super().__init__(argv, **kwargs)
 
     monkeypatch.setattr(subprocess, "Popen", _RecordedChild)
     no_tensorboard(monkeypatch)

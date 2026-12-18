@@ -230,6 +230,7 @@ def scalar_constants() -> dict[str, int | str]:
         NOTIFICATIONS_PAGE,
         PERSON_HEADER,
     )
+    from traitform_web.trust_boundary import SOCKET_PROTOCOL, WAY_IN_PREFIX
 
     return {
         **discriminator_markers(),
@@ -244,6 +245,8 @@ def scalar_constants() -> dict[str, int | str]:
         "PERSON_HEADER": PERSON_HEADER,
         "NOT_A_PERSON": NOT_A_PERSON,
         "NOTIFICATIONS_PAGE": NOTIFICATIONS_PAGE,
+        "SOCKET_PROTOCOL": SOCKET_PROTOCOL,
+        "WAY_IN_PREFIX": WAY_IN_PREFIX,
         "INSTITUTION_ROOT": INSTITUTION_ROOT,
         "PROBLEM_ENDED": PROBLEM_ENDED,
         "UNDATED_BUCKET": UNDATED_BUCKET,

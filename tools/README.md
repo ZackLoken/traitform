@@ -31,7 +31,7 @@ a project are documented in `README.md`'s Running section instead.
     `model_resolved` and `effort_requested`.
 - `cold_walkthrough.py` - serves the built web app over a harness root's scratch workspace through
   `serve_capture_app.py`, runs one cold reader through `cross_family_ask.py`'s `browser-only`
-  condition, prompted with a goal file's text and the page's address from a new empty folder, and
+  condition, prompted with a goal file's text and a way in to the page from a new empty folder, and
   records the walk in its own folder; run as `python -m tools.cold_walkthrough`. Its module
   docstring says what each walk records and how the caller builds the scratch project.
 - `list_tools.py` - prints the live MCP tool registry (count + names); the single source of truth

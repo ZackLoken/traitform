@@ -6,9 +6,10 @@ record ``transcript_path``, and Antigravity's, whose hook fires for a new conver
 them ``conversationId`` and ``transcriptPath``. The report goes to the
 session start route the argument names or, with none, to that of the terminal session
 ``TRAITFORM_TERMINAL_SESSION`` names on the backend serving the workspace ``TRAITFORM_WORKSPACE``
-names. The orientation the route answers is printed in the shape that harness reads from a hook's
-stdout, and nothing is printed when it answers none. An answer that is not 2xx is printed in that
-shape too.
+names, under the session key ``TRAITFORM_SESSION_KEY`` holds. The orientation the route answers is
+printed in the shape that harness reads from a hook's stdout, and nothing is printed when it
+answers none. An answer that is not 2xx is printed in that shape too, and so is the sentence that
+a hook holding no session key reports nothing.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, Field, TypeAdapter
 
+from traitform_mcp.web_client import SESSION_KEY_ENV, session_key_headers
 from traitform_web.terminal import SessionStartSource
 
 if TYPE_CHECKING:
@@ -64,6 +66,13 @@ _START: TypeAdapter[ClaudeOrCodexStart | AntigravityStart] = TypeAdapter(
     ClaudeOrCodexStart | AntigravityStart
 )
 
+NO_SESSION_KEY = (
+    "Traitform did not record this session's start and gives it no orientation: the session "
+    f"hook's environment holds no session key ({SESSION_KEY_ENV}), which the application's "
+    "agent terminal sets for the agent it starts."
+)
+"""What the hook tells the agent when its environment holds no session key."""
+
 
 def session_start_url(workspace: Path, session: str) -> str:
     """Return the URL of terminal session ``session``'s start route on ``workspace``'s backend.
@@ -82,7 +91,10 @@ def session_start_url(workspace: Path, session: str) -> str:
 def main(argv: list[str] | None = None, *, prog: str | None = None) -> int:
     """Report the session start the hook's stdin states and print the orientation answered.
 
-    Returns 0 once the backend answered. An answer that is not 2xx is printed in the same shape,
+    The report is sent under the session key the hook's environment holds
+    (:data:`~traitform_mcp.web_client.SESSION_KEY_ENV`); with none, nothing is sent and
+    :data:`NO_SESSION_KEY` is printed in the harness's shape. Returns 0 then, and
+    once the backend answered. An answer that is not 2xx is printed in the same shape,
     as one sentence stating that the backend answered the start with that status and its body.
     Raises what ``httpx.post`` raises for an unreachable backend, ``ValidationError`` for an
     input neither harness shape reads, and ``KeyError`` naming ``TRAITFORM_TERMINAL_SESSION`` when
@@ -106,6 +118,11 @@ def main(argv: list[str] | None = None, *, prog: str | None = None) -> int:
     from traitform_web.routes.terminal import SessionStartReport
     from traitform_web.terminal import SessionOrientation
 
+    keyed = session_key_headers()
+    if keyed is None:
+        print(json.dumps(start.output(NO_SESSION_KEY)))
+        return 0
+
     if url is None:
         from traitform_mcp.agent_identity import TERMINAL_SESSION_ENV
         from traitform_mcp.workspace import workspace_from_environment
@@ -120,7 +137,9 @@ def main(argv: list[str] | None = None, *, prog: str | None = None) -> int:
         source=start.source,
         transcript_path=start.transcript_path,
     )
-    answer = httpx.post(url, json=report.model_dump(), timeout=None)
+    answer = httpx.post(
+        url, json=report.model_dump(), headers=keyed, timeout=None
+    )
     if not answer.is_success:
         failure = (
             f"The Traitform backend answered this session's start with "

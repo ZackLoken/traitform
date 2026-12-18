@@ -1,24 +1,38 @@
 """Web backend fixtures over a scratch workspace.
 
-They start the web backend over a scratch workspace, make a test directory a project, open it
-in the web backend, and post the focus tool's own event through the panel route.
+They start the web backend over a scratch workspace, take a way in for a client of it, make a
+test directory a project, open it in the web backend, and post the focus tool's own event through
+the panel route.
 """
 
 from __future__ import annotations
 
 import asyncio
 import os
+import subprocess
+import sys
 import threading
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
+from urllib.parse import urlsplit
 
 from traitform_mcp.project_record import CaptureInvariances
+from traitform_web.trust_boundary import (
+    ENTER_PATH,
+    WAY_IN_PREFIX,
+    keys,
+    new_key,
+    way_in_code,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    import httpx as wire
     import pytest
     from fastapi.testclient import TestClient
     from starlette.testclient import httpx
@@ -83,15 +97,172 @@ def named_project(
     return OpenProject(path, result["record"]["id"])
 
 
+START_KEY = new_key()
+"""The start key the tests' backend is started under, which signs their ways in."""
+
+WAY_IN_S = 60
+"""How long a way in a test signs lasts: a sample value, the one a start script's lasts."""
+
+
+def code_in(address: str) -> str:
+    """Return the code the way in ``address`` holds after its ``#``, as the page reads it."""
+    return urlsplit(address).fragment.removeprefix(WAY_IN_PREFIX)
+
+
+def entered[C: httpx.Client | wire.Client](
+    client: C, start_key: str = START_KEY
+) -> C:
+    """Take a new way in signed under ``start_key`` through ``client``; return it holding the key.
+
+    The way in is posted to the backend's own route, which is asserted to answer a window key,
+    and ``client`` sends that key with every request and socket from then on.
+    """
+    answer = client.post(
+        ENTER_PATH, json={"code": way_in_code(start_key, WAY_IN_S)}
+    )
+    assert answer.status_code == 200, answer.text
+    client.headers["Authorization"] = f"Bearer {answer.json()['key']}"
+    return client
+
+
+BACKEND_COMMAND = [sys.executable, "-m", "traitform_web"]
+"""The backend's own entry point, as a person starts it by hand."""
+
+HANDED = [*BACKEND_COMMAND, "--start-key-stdin"]
+"""The backend's entry point as a starter starts it, the start key on its standard input."""
+
+START_WAIT_S = 240.0
+"""How long a backend's own process may take to answer, a build of the whole frontend included
+(about 11 s measured here)."""
+
+
+def hand_start_key(process: subprocess.Popen[bytes]) -> str:
+    """Write a new start key on the standard input of ``process``, as a backend's starter does.
+
+    ``process`` is a backend started as :data:`HANDED` with its standard input a pipe, which is
+    closed after the key's line. Returns the key.
+    """
+    key = new_key()
+    assert process.stdin is not None
+    process.stdin.write(f"{key}\n".encode("ascii"))
+    process.stdin.close()
+    return key
+
+
+def backend_environ(workspace: Path, **named: str) -> dict[str, str]:
+    """Return this process's environment for a backend of its own over ``workspace``.
+
+    ``TRAITFORM_WORKSPACE`` names ``workspace``, ``TRAITFORM_WEB_PORT`` asks for a port the
+    operating system assigns, ``TRAITFORM_IMAGE_ROOTS`` is dropped, and ``named`` is laid over.
+    """
+    env = dict(os.environ)
+    env.pop("TRAITFORM_IMAGE_ROOTS", None)
+    return env | {
+        "TRAITFORM_WORKSPACE": str(workspace),
+        "TRAITFORM_WEB_PORT": "0",
+        "PYTHONUNBUFFERED": "1",
+        **named,
+    }
+
+
+def answering_port(
+    process: subprocess.Popen[bytes], workspace: Path, host: str | None = None
+) -> int:
+    """Return the port ``process`` recorded under ``workspace`` once its health answers there.
+
+    The health probe names ``host`` as its Host where one is given. A process that exits first,
+    and one that does not answer within :data:`START_WAIT_S`, fail the test.
+    """
+    import httpx
+
+    from traitform_mcp.web_client import NoBackendPortError, resolve_web_port
+
+    __tracebackhide__ = True
+    deadline = time.monotonic() + START_WAIT_S
+    while True:
+        assert process.poll() is None, "the backend exited before it answered"
+        assert time.monotonic() < deadline, "the backend never came up"
+        try:
+            port = resolve_web_port(workspace)
+            health = httpx.get(
+                f"http://127.0.0.1:{port}/health",
+                headers={} if host is None else {"host": host},
+                timeout=5,
+            )
+            if health.status_code == 200:
+                return port
+        except (NoBackendPortError, httpx.HTTPError):
+            pass
+        time.sleep(0.5)
+
+
+@dataclass(frozen=True)
+class BackendProcess:
+    """A backend running as its own process over a scratch workspace.
+
+    ``start_key`` is the key it was handed, ``None`` for one started by hand, which makes its
+    own; ``output`` is the file both its output streams go to.
+    """
+
+    process: subprocess.Popen[bytes]
+    port: int
+    start_key: str | None
+    output: Path
+
+    def client(self) -> wire.Client:
+        """Return a client of the backend holding no key."""
+        import httpx
+
+        return httpx.Client(base_url=f"http://127.0.0.1:{self.port}")
+
+    def said(self) -> str:
+        """Return what the backend has written so far."""
+        return self.output.read_text(encoding="utf-8", errors="replace")
+
+
+@contextmanager
+def backend_process(
+    workspace: Path, *, by_hand: bool = False, **named: str
+) -> Iterator[BackendProcess]:
+    """Run the backend over ``workspace`` as its own process until the block ends.
+
+    It is started as :data:`HANDED` and handed a new start key, or ``by_hand`` as
+    :data:`BACKEND_COMMAND`, under :func:`backend_environ` with ``named`` laid over, its output
+    written to a file beside ``workspace``. Yields once its health answers
+    (:func:`answering_port`); the process is ended on exit.
+    """
+    workspace.mkdir(parents=True, exist_ok=True)
+    output = workspace.parent / f"{workspace.name}.out"
+    with output.open("wb") as out:
+        process = subprocess.Popen(
+            BACKEND_COMMAND if by_hand else HANDED,
+            env=backend_environ(workspace, **named),
+            cwd=str(workspace),
+            stdin=subprocess.PIPE,
+            stdout=out,
+            stderr=subprocess.STDOUT,
+        )
+    try:
+        start_key = None if by_hand else hand_start_key(process)
+        yield BackendProcess(
+            process, answering_port(process, workspace), start_key, output
+        )
+    finally:
+        process.terminate()
+        process.wait(timeout=30)
+
+
 @contextmanager
 def backend_session(workspace: Path) -> Iterator[TestClient]:
     """Start the web backend serving ``workspace`` and yield a loopback client of it.
 
     The backend starts with the store bound, ``TRAITFORM_WORKSPACE`` naming ``workspace`` and
-    ``TRAITFORM_IMAGE_ROOTS`` unset, configured with the workspace and no additive image roots. On
-    exit, by return or by exception, the backend the session started with is bound again whatever
-    a test bound or unbound meanwhile, the open project is closed, that backend's connections are
-    closed and both environment variables are restored.
+    ``TRAITFORM_IMAGE_ROOTS`` unset, configured with the workspace and no additive image roots,
+    its keys begun under :data:`START_KEY` with no published port and no development origin. The
+    client has taken a way in (:func:`entered`). On exit, by return or by exception, the backend
+    the session started with is bound again whatever a test bound or unbound meanwhile, the open
+    project is closed, that backend's connections are closed and both environment variables are
+    restored.
     """
     from fastapi.testclient import TestClient
 
@@ -105,8 +276,9 @@ def backend_session(workspace: Path) -> Iterator[TestClient]:
     os.environ["TRAITFORM_WORKSPACE"] = str(workspace)
     os.environ.pop("TRAITFORM_IMAGE_ROOTS", None)
     store.configure(workspace, ())
+    keys.start(START_KEY, published_port=None, dev_origin=None)
     try:
-        yield TestClient(app, base_url="http://127.0.0.1")
+        yield entered(TestClient(app, base_url="http://127.0.0.1"))
     finally:
         traitform_store.bind(backend)
         try:

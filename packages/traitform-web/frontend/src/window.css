@@ -10,6 +10,12 @@
 .main {
   padding-top: 0;
 }
+
+/* The mark over an empty place's heading, at the height the top bar gives it (the mockup's
+   `src/styles.css:56`). */
+.empty img {
+  height: 28px;
+}
 .dock {
   position: relative;
   flex: 1;

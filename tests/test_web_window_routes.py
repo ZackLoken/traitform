@@ -19,6 +19,7 @@ from PIL import Image
 
 import traitform_store as ts
 from tests._institution_doors_fixtures import Named
+from tests._web_fixtures import entered
 from traitform_mcp.institution import backup, doors, problems
 from traitform_mcp.source import SourceUnknownError, loaded_source
 from traitform_web import page
@@ -66,7 +67,7 @@ def served() -> Iterator[None]:
 
 
 def _client() -> TestClient:
-    return TestClient(app, base_url="http://127.0.0.1")
+    return entered(TestClient(app, base_url="http://127.0.0.1"))
 
 
 @pytest.fixture
@@ -534,7 +535,7 @@ def _lost_dataset(named: Named) -> None:
 def test_a_look_runs_as_the_app_starts_and_a_page_is_told_when_retry_changes_it(
     named: Named,
 ) -> None:
-    with TestClient(app, base_url="http://127.0.0.1") as client:
+    with _client() as client:
         started = client.get("/api/problems").json()
         _lost_dataset(named)
         with client.websocket_connect(

@@ -36,6 +36,34 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+RAY_CLUSTERS_ENV = "RAY_ENABLE_WINDOWS_OR_OSX_CLUSTER"
+"""Ray's own switch for clusters of several computers (``ray._private.ray_constants``), on by
+default on Linux. Ray reads it once, at its first import in a process. With it off a node takes
+the loopback address and each of its servers listens there alone."""
+
+_ray_import = threading.Lock()
+
+
+def import_ray() -> ModuleType:
+    """Return the ``ray`` module, imported with :data:`RAY_CLUSTERS_ENV` off.
+
+    The switch is off in the process's environment while Ray is imported and is as it was, set or
+    absent, when this returns, so a program the process starts afterward inherits none of it.
+    Raises ``ImportError`` where Ray is not installed.
+    """
+    with _ray_import:
+        kept = os.environ.get(RAY_CLUSTERS_ENV)
+        os.environ[RAY_CLUSTERS_ENV] = "0"
+        try:
+            import ray
+        finally:
+            if kept is None:
+                del os.environ[RAY_CLUSTERS_ENV]
+            else:
+                os.environ[RAY_CLUSTERS_ENV] = kept
+    return ray
+
+
 Count = Annotated[PositiveInt, Strict()]
 """A whole number of at least one; a bool, a fraction or a numeral written as text is not one."""
 
@@ -197,6 +225,7 @@ def _to_tune_space(
     continuous axes stay sampled. ``grid_keys`` names categorical axes forced to ``grid_search``
     regardless of ``grid``.
     """
+    import_ray()
     from ray import tune
 
     space: dict[str, Any] = {}
@@ -244,6 +273,7 @@ def build_search_alg(
         kind="search_alg",
     )
     points = list(points_to_evaluate) if points_to_evaluate else None
+    import_ray()
     if backend is None:
         from ray.tune.search.basic_variant import BasicVariantGenerator
 
@@ -278,6 +308,7 @@ def scheduler_settings(scheduler: dict) -> tuple[type, dict]:
     class takes that the block leaves unstated and every one it states that the class does not
     take, the settings a sweep supplies itself (:data:`_SWEEP_SUPPLIED`) excepted.
     """
+    import_ray()
     from ray.tune import schedulers
 
     from traitform_mcp.pipelines.model_build import (
@@ -418,9 +449,11 @@ def _kill_ray_daemons_before_shutdown(ray: ModuleType) -> None:
 def _ray_session(ray: ModuleType, num_cpus: int) -> Generator[None]:
     """Keep Ray up for the duration of one sweep.
 
-    Ray is shut down only when the last concurrent sweep leaves and only if this module is what
-    started it. The lock covers both the check-then-init and the decrement-then-shutdown
-    sequences.
+    A cluster this call starts is a new one of this process's own, which joins none a
+    ``RAY_ADDRESS`` or an earlier start names, and listens on the loopback alone
+    (:data:`RAY_CLUSTERS_ENV`). Ray is shut down only when the last concurrent sweep leaves and
+    only if this module is what started it. The lock covers both the check-then-init and the
+    decrement-then-shutdown sequences.
 
     ``num_cpus`` is the CPU count the cluster is started with when this call starts it: the sweep's
     own request, every concurrent trial's CPUs together. A sweep that joins a cluster a sibling
@@ -437,6 +470,7 @@ def _ray_session(ray: ModuleType, num_cpus: int) -> Generator[None]:
             # already-initialized cluster's runtime_env alone, whoever started it.
             pythonpath = child_pythonpath()
             ray.init(
+                address="local",
                 num_cpus=num_cpus,
                 include_dashboard=False,
                 log_to_driver=False,
@@ -489,6 +523,7 @@ def _build_sweep_stopper(sweep_root: Path) -> tuple[Any, Any]:
 
     Returns ``(stopper, callback)``.
     """
+    import_ray()
     from ray.tune import Callback, Stopper
 
     from traitform_mcp.experiments import cancel_requested
@@ -613,6 +648,7 @@ def planned_trial_count(
 
     Propagates whatever ``_to_tune_space`` raises on a space it cannot build.
     """
+    import_ray()
     from ray.tune.search.variant_generator import _count_variants
 
     space, points, normalized_search_alg = _search_space_and_points(
@@ -691,7 +727,7 @@ def tune_search(**keywords: Unpack[TuneSearchKeywords]) -> None:
             "split_draw_search_space adds it."
         )
 
-    import ray
+    ray = import_ray()
     from ray import tune
 
     space, points, normalized_search_alg = _search_space_and_points(

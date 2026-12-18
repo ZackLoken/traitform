@@ -7,6 +7,7 @@ since the tool ends one with ``taskkill /T``; each ends whatever backend it left
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -32,6 +33,7 @@ from traitform_mcp.web_client import (
     record_backend_port,
     resolve_web_port,
 )
+from traitform_web.trust_boundary import new_key
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -277,10 +279,15 @@ def test_a_start_naming_no_port_serves_its_own_workspace_on_the_port_the_backend
 ) -> None:
     info = started(str(harness))
     workspace = harness / "workspace"
+    record = (harness / serve_capture_app.SERVER_RECORD_FILENAME).read_text(
+        encoding="utf-8"
+    )
 
-    assert set(info) == {"pid", "port"}
+    assert set(info) == {"pid", "port", "way_in"}
+    assert json.loads(record) == {"pid": info["pid"], "port": info["port"]}
     assert info["port"] == resolve_web_port(workspace)
-    assert os.path.samefile(answered_workspace(info["port"]), workspace)
+    assert info["way_in"].startswith(f"http://127.0.0.1:{info['port']}/#in=")
+    assert os.path.samefile(answered_workspace(info), workspace)
     stopped(str(harness))
     assert served_processes(harness) == []
 
@@ -294,7 +301,7 @@ def test_a_start_naming_a_free_port_serves_its_own_workspace_there(
     info = started(str(harness), "--port", str(port))
 
     assert info["port"] == port
-    assert os.path.samefile(answered_workspace(port), harness / "workspace")
+    assert os.path.samefile(answered_workspace(info), harness / "workspace")
     stopped(str(harness))
 
 
@@ -307,15 +314,14 @@ def test_a_port_another_backend_holds_is_never_taken_for_the_started_server(
     The second backend still answers for its own workspace afterwards.
     """
     other = make_root()
-    taken = started(str(other), "--port", str(free_port(0)))["port"]
+    holder = started(str(other), "--port", str(free_port(0)))
+    taken = holder["port"]
 
     info = started(str(harness), "--port", str(taken))
 
     assert info["port"] != taken
-    assert os.path.samefile(
-        answered_workspace(info["port"]), harness / "workspace"
-    )
-    assert os.path.samefile(answered_workspace(taken), other / "workspace")
+    assert os.path.samefile(answered_workspace(info), harness / "workspace")
+    assert os.path.samefile(answered_workspace(holder), other / "workspace")
     stopped(str(harness))
     stopped(str(other))
 
@@ -337,25 +343,25 @@ def test_a_used_root_starts_again_when_another_backend_holds_its_last_port(
     info = started(str(harness))
 
     assert info["port"] != last
-    assert os.path.samefile(
-        answered_workspace(info["port"]), harness / "workspace"
-    )
+    assert os.path.samefile(answered_workspace(info), harness / "workspace")
     stopped(str(harness))
     stopped(str(other))
 
 
 @ON_WINDOWS
-def test_an_answer_for_another_workspace_is_refused_and_leaves_that_backend_running(
+def test_an_answer_for_another_start_is_refused_and_leaves_that_backend_running(
     harness: Path, make_root: Callable[[], Path]
 ) -> None:
-    """A recorded port another backend answers on is refused, and the waited-on process ended.
+    """A recorded port another start's backend answers on is refused, the waited-on process ended.
 
     The workspace's record names a second real backend's port, written by the backend's own
-    writer; the process waited on is the test's own. No server record is written, and the
-    second backend still answers for its own workspace.
+    writer; the process waited on is the test's own, and the key waited with is not that
+    backend's. No server record is written, and the second backend still answers for its own
+    workspace.
     """
     other = make_root()
-    taken = started(str(other), "--port", str(free_port(0)))["port"]
+    holder = started(str(other), "--port", str(free_port(0)))
+    taken = holder["port"]
     workspace = harness / "workspace"
     workspace.mkdir()
     record_backend_port(workspace, taken)
@@ -363,11 +369,13 @@ def test_an_answer_for_another_workspace_is_refused_and_leaves_that_backend_runn
         [sys.executable, "-c", "import time; time.sleep(300)"]
     )
 
-    with pytest.raises(SystemExit, match="answers for"):
-        serve_capture_app.record_when_ready(waited, harness, workspace, 60)
+    with pytest.raises(SystemExit, match="answers for another start"):
+        serve_capture_app.record_when_ready(
+            waited, harness, workspace, 60, new_key()
+        )
     assert waited.poll() is not None
     assert not (harness / serve_capture_app.SERVER_RECORD_FILENAME).exists()
-    assert os.path.samefile(answered_workspace(taken), other / "workspace")
+    assert os.path.samefile(answered_workspace(holder), other / "workspace")
     stopped(str(other))
 
 
@@ -379,9 +387,7 @@ def test_a_root_named_by_a_relative_path_serves_that_roots_workspace(
         harness.name, "--port", str(free_port(0)), cwd=harness.parent
     )
 
-    assert os.path.samefile(
-        answered_workspace(info["port"]), harness / "workspace"
-    )
+    assert os.path.samefile(answered_workspace(info), harness / "workspace")
     stopped(harness.name, cwd=harness.parent)
 
 
@@ -434,7 +440,7 @@ def test_a_second_start_and_stop_over_a_used_root_succeed(
     for _ in range(2):
         info = started(str(harness), "--port", str(free_port(0)))
         assert os.path.samefile(
-            answered_workspace(info["port"]), harness / "workspace"
+            answered_workspace(info), harness / "workspace"
         )
         stopped(str(harness))
     assert served_processes(harness) == []

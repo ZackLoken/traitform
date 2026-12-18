@@ -162,11 +162,14 @@ trust boundary refuses.
 ## Running
 
 ```bash
-# Backend plus the built GUI at http://127.0.0.1:8765; it refuses to start without the workspace.
+# Backend plus the built GUI. It prints the address that opens it, which works once, within a
+# minute. It refuses to start without the workspace.
 export TRAITFORM_WORKSPACE=<workspace>      # PowerShell: $env:TRAITFORM_WORKSPACE = "<workspace>"
 python -m traitform_web
 
-# Frontend dev server, proxying /api and /ws to the backend, at http://127.0.0.1:5173
+# Frontend dev server, proxying /api and /ws to the backend, at http://127.0.0.1:5173. The backend
+# serves its page, and prints the address there, when it is started with
+# TRAITFORM_DEV_ORIGIN=http://127.0.0.1:5173.
 npm --prefix packages/traitform-web/frontend run dev
 
 # The console: `traitform --help` lists every command with what it does.

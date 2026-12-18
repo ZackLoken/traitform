@@ -28,11 +28,15 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import NoReturn
 
+import httpx
 import pytest
 from websockets.sync.client import connect
+from websockets.typing import Subprotocol
 
 from tests import FRONTEND, INSTALL, REPO_ROOT, SCRIPTS, printed_json
+from tests._web_fixtures import START_WAIT_S, entered, hand_start_key
 from traitform_mcp.web_client import NoBackendPortError, resolve_web_port
+from traitform_web.trust_boundary import SOCKET_PROTOCOL
 
 pytestmark = pytest.mark.full_checkout
 
@@ -43,9 +47,6 @@ PACKAGE_SRC = (
 
 STALE_PAGE = "<!doctype html><title>a page built from older source</title>"
 """A page with no build record beside it, which no source builds."""
-
-START_WAIT_S = 240.0
-"""How long a start may take, a build of the whole frontend included (about 11 s measured here)."""
 
 
 class Copy:
@@ -163,12 +164,14 @@ class Backend:
         }
         with self.log.open("wb") as log:
             self.process = subprocess.Popen(
-                [interpreter, "-m", "traitform_web"],
+                [interpreter, "-m", "traitform_web", "--start-key-stdin"],
                 env=base,
                 cwd=str(workspace),
+                stdin=subprocess.PIPE,
                 stdout=subprocess.DEVNULL,
                 stderr=log,
             )
+        self.start_key = hand_start_key(self.process)
         self.port = self._ready()
 
     def _ready(self) -> int:
@@ -200,9 +203,17 @@ class Backend:
             return refused.code, refused.read()
 
     def stale_sentence(self) -> str | None:
-        """Return the ``bundle`` of the first state snapshot the backend sends."""
+        """Return the ``bundle`` of the first state snapshot the backend sends a window."""
+        address = f"127.0.0.1:{self.port}"
+        with httpx.Client(base_url=f"http://{address}") as asking:
+            held = entered(asking, self.start_key).headers["Authorization"]
         with connect(
-            f"ws://127.0.0.1:{self.port}/ws/state", open_timeout=10
+            f"ws://{address}/ws/state",
+            subprotocols=[
+                Subprotocol(SOCKET_PROTOCOL),
+                Subprotocol(held.removeprefix("Bearer ")),
+            ],
+            open_timeout=10,
         ) as ws:
             return json.loads(ws.recv(timeout=10))["bundle"]
 

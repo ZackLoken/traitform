@@ -217,6 +217,10 @@ export const NOT_A_PERSON =
 
 export const NOTIFICATIONS_PAGE = 50;
 
+export const SOCKET_PROTOCOL = "traitform";
+
+export const WAY_IN_PREFIX = "in=";
+
 export const INSTITUTION_ROOT = "institution";
 
 export const PROBLEM_ENDED = "problem ended";
@@ -829,6 +833,14 @@ export interface GuiState {
 
 export interface ActiveTabPayload {
   active_tab: "setup" | "annotate" | "training" | "inference" | "results" | "meta";
+}
+
+export interface Entered {
+  key: string;
+}
+
+export interface WayInTaken {
+  code: string;
 }
 
 export interface PanelPost {

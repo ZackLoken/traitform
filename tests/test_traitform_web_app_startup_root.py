@@ -8,19 +8,12 @@ in the suite the backend runs on a scratch workspace of each test's own.
 from __future__ import annotations
 
 import asyncio
-import json
-import os
-import subprocess
-import sys
-import time
-import urllib.error
-import urllib.request
 from typing import TYPE_CHECKING
-from urllib.parse import urlencode
 
 import pytest
 from fastapi.testclient import TestClient
 
+from tests._web_fixtures import entered
 from traitform_web.app import app
 from traitform_web.state import store
 
@@ -47,17 +40,8 @@ def test_the_backend_refuses_to_start_with_no_workspace(
     monkeypatch.delenv("TRAITFORM_WORKSPACE")
 
     with pytest.raises(ValueError, match="TRAITFORM_WORKSPACE"):
-        entry.main()
+        entry.main([])
     assert served == []
-
-
-def _answer(url: str) -> tuple[int, dict]:
-    """Return the status and JSON body ``url`` answers with, a refusal included."""
-    try:
-        with urllib.request.urlopen(url, timeout=5) as response:
-            return response.status, json.loads(response.read())
-    except urllib.error.HTTPError as refused:
-        return refused.code, json.loads(refused.read())
 
 
 def test_main_publishes_the_port_and_configures_the_backend_on_one_workspace(
@@ -72,55 +56,31 @@ def test_main_publishes_the_port_and_configures_the_backend_on_one_workspace(
     refused.
     """
     from tests._producer_fixtures import write_image
-    from traitform_mcp.web_client import NoBackendPortError, resolve_web_port
+    from tests._web_fixtures import backend_process, entered
+    from traitform_mcp.web_client import resolve_web_port
 
     elsewhere = tmp_path_factory.mktemp("elsewhere").resolve()
     extra = tmp_path_factory.mktemp("extra").resolve()
     outside = tmp_path_factory.mktemp("outside").resolve()
     for root in (extra, outside):
         write_image(root / "IMG_0001.png", (8, 8))
-    env = {
-        **os.environ,
-        "TRAITFORM_WORKSPACE": str(elsewhere),
-        "TRAITFORM_IMAGE_ROOTS": str(extra),
-        "TRAITFORM_WEB_PORT": "0",
-    }
-    served = subprocess.Popen(
-        [sys.executable, "-m", "traitform_web"],
-        env=env,
-        cwd=str(elsewhere),
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    try:
-        deadline = time.monotonic() + 120
-        while True:
-            assert served.poll() is None, (
-                "python -m traitform_web exited early"
-            )
-            assert time.monotonic() < deadline, "the backend never came up"
-            try:
-                port = resolve_web_port(elsewhere)
-                if _answer(f"http://127.0.0.1:{port}/health")[0] == 200:
-                    break
-            except (NoBackendPortError, OSError):
-                pass
-            time.sleep(0.5)
-        base = f"http://127.0.0.1:{port}"
-
-        listing = _answer(f"{base}/api/projects")
+    with (
+        backend_process(elsewhere, TRAITFORM_IMAGE_ROOTS=str(extra)) as served,
+        served.client() as asking,
+    ):
+        assert served.start_key is not None
+        entered(asking, served.start_key)
+        port = resolve_web_port(elsewhere)
+        listing = asking.get("/api/projects")
         admitted, refused = (
-            _answer(f"{base}/api/images/bands?{urlencode({'path': image})}")
+            asking.get("/api/images/bands", params={"path": str(image)})
             for image in (extra / "IMG_0001.png", outside / "IMG_0001.png")
         )
-    finally:
-        served.terminate()
-        served.wait(timeout=30)
 
-    assert port != 0
-    assert listing[1]["workspace"] == str(elsewhere)
-    assert admitted[0] == 200, admitted
-    assert refused[0] != 200, refused
+    assert port == served.port != 0
+    assert listing.json()["workspace"] == str(elsewhere)
+    assert admitted.status_code == 200, admitted.text
+    assert refused.status_code != 200, refused.text
 
 
 def test_a_started_backend_holds_no_project_open_whichever_was_opened_before(
@@ -133,5 +93,6 @@ def test_a_started_backend_holds_no_project_open_whichever_was_opened_before(
     asyncio.run(store.close_project(made.id))
 
     with TestClient(app, base_url="http://127.0.0.1") as started:
+        entered(started)
         assert started.get("/api/projects").json()["open_id"] is None
         assert store.opened is None

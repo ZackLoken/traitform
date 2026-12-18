@@ -656,6 +656,7 @@ _IDENTITY = ("content-encoding", "identity")
 
 
 async def _forward(
+    client: TestClient,
     url: str,
     spec_version: str,
     receive: Callable[[], Awaitable[Mapping[str, object]]],
@@ -663,7 +664,8 @@ async def _forward(
 ) -> None:
     """Drive the app's GET of ``url`` as a server speaking ASGI ``spec_version`` drives it.
 
-    The request's one body message is answered first, then ``receive`` answers. A forward still
+    The request holds the window key ``client`` holds, as a page's does. Its one body message
+    is answered first, then ``receive`` answers. A forward still
     running after ten seconds is cancelled and fails the caller with an ``AssertionError`` naming
     the deadline, whatever its cleanup raised while unwinding.
     """
@@ -691,7 +693,13 @@ async def _forward(
                     "raw_path": url.encode(),
                     "root_path": "",
                     "query_string": b"",
-                    "headers": [(b"host", b"127.0.0.1")],
+                    "headers": [
+                        (b"host", b"127.0.0.1"),
+                        (
+                            b"authorization",
+                            client.headers["Authorization"].encode(),
+                        ),
+                    ],
                     "server": ("127.0.0.1", 80),
                     "client": ("127.0.0.1", 50000),
                 },
@@ -721,7 +729,7 @@ def test_a_forwarded_answer_sends_each_chunk_on_as_the_upstream_sends_it(
     """A forwarded answer sends each chunk on as it arrives, every repeated field kept.
 
     The upstream withholds its second chunk until the first has been sent on, and the first is
-    seen sent while the second is still withheld; two ``Set-Cookie`` fields arrive as two; once
+    seen sent while the second is still withheld; two ``Link`` fields arrive as two; once
     the answer ends, its upstream body and client are closed. ``spec_version`` is the ASGI
     version the server speaks, which picks the branch Starlette streams under.
     """
@@ -756,20 +764,70 @@ def test_a_forwarded_answer_sends_each_chunk_on_as_the_upstream_sends_it(
 
     opened, bodies = _upstream(
         monkeypatch,
-        [_IDENTITY, ("set-cookie", "a=1"), ("set-cookie", "b=2")],
+        [_IDENTITY, ("link", "<a>"), ("link", "<b>")],
         chunks,
     )
 
-    asyncio.run(_forward(url, spec_version, _never, send))
+    asyncio.run(_forward(opened_client, url, spec_version, _never, send))
 
     assert sent == [b"one", b"two", b""]
     assert withheld_when_first_sent == [True]
-    assert [value for name, value in fields if name == b"set-cookie"] == [
-        b"a=1",
-        b"b=2",
+    assert [value for name, value in fields if name == b"link"] == [
+        b"<a>",
+        b"<b>",
     ]
     assert [client.is_closed for client in opened] == [True]
     assert [getattr(body, "closed") for body in bodies] == [True]
+
+
+def test_a_forward_hands_the_board_no_key_and_brings_back_no_credential(
+    opened_client: TestClient,
+    tmp_path: Path,
+    tb_launches: list[Path],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A forward leaves the window's key out and drops each credential field of the answer.
+
+    The request reaches the board with its other fields and without the ``Authorization`` the
+    page sent, and the answer comes back with its other fields and none of
+    ``CREDENTIAL_ANSWER_FIELDS``.
+    """
+    import httpx
+
+    from traitform_web.routes.training import CREDENTIAL_ANSWER_FIELDS
+
+    url = _served("run-keyless", tmp_path, opened_client)
+    asked: list[httpx.Request] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        asked.append(request)
+        return httpx.Response(
+            200,
+            headers=[
+                _IDENTITY,
+                ("x-board", "kept"),
+                *((name.decode(), "a=1") for name in CREDENTIAL_ANSWER_FIELDS),
+            ],
+            stream=httpx.ByteStream(b"board"),
+        )
+
+    class _Board(httpx.AsyncClient):
+        def __init__(self) -> None:
+            super().__init__(transport=httpx.MockTransport(answer))
+
+    monkeypatch.setattr(httpx, "AsyncClient", _Board)
+
+    forwarded = opened_client.get(url, headers={"X-Asked": "kept"})
+
+    assert opened_client.headers["Authorization"].startswith("Bearer ")
+    assert (forwarded.status_code, forwarded.content) == (200, b"board")
+    (request,) = asked
+    assert request.headers["x-asked"] == "kept"
+    assert "authorization" not in request.headers
+    assert forwarded.headers["x-board"] == "kept"
+    assert not {name.decode() for name in CREDENTIAL_ANSWER_FIELDS} & set(
+        forwarded.headers
+    )
 
 
 @pytest.mark.parametrize(
@@ -833,10 +891,10 @@ def test_a_forward_closes_its_upstream_once_it_hears_the_browser_leave(
     )
 
     if close_error is None:
-        asyncio.run(_forward(url, "2.3", receive, send))
+        asyncio.run(_forward(opened_client, url, "2.3", receive, send))
     else:
         with pytest.raises(type(close_error), match=str(close_error)):
-            asyncio.run(_forward(url, "2.3", receive, send))
+            asyncio.run(_forward(opened_client, url, "2.3", receive, send))
 
     assert sent == [b"one"]
     assert disconnects == [{"type": "http.disconnect"}]
@@ -880,7 +938,7 @@ def test_a_forward_closes_its_upstream_once_a_send_to_the_browser_fails(
     opened, bodies = _upstream(monkeypatch, [_IDENTITY], chunks)
 
     with pytest.raises(ClientDisconnect):
-        asyncio.run(_forward(url, "2.4", _never, send))
+        asyncio.run(_forward(opened_client, url, "2.4", _never, send))
 
     assert sent == [b"one"]
     assert [client.is_closed for client in opened] == [True]

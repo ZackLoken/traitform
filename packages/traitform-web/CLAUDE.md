@@ -26,6 +26,12 @@ What binds only the frontend's files is in `frontend/CLAUDE.md`.
   (`traitform_mcp.workspace.workspace_from_environment`).
 - A test or a script configures the store itself (`StateStore.configure`) with a scratch
   workspace.
+- A backend never starts without a start key: its own, whose one way in it prints, or a starter's
+  on its standard input (`--start-key-stdin`). A caller that serves the app in its own process
+  begins the keys itself (`trust_boundary.keys.start`).
+- Every route and socket asks for a key but those `trust_boundary.OPEN_PATHS` and
+  `PAGE_FILES_PREFIX` name, so a new route is closed without a line (`tests/test_start_key.py`).
+  A test's client takes its key through `tests/_web_fixtures.py` (`entered`).
 
 ## The agent terminal
 
@@ -56,10 +62,13 @@ it was read when the row was added, and the live smoke is what checks it.
 - `session_hook_argv` names nothing of any one launch. Codex records its hook trust against the
   hook line's text, so the text stays the same across launches.
 - Codex documents neither that a `-c` override registers a hook nor that a hook inherits its
-  environment (`TRAITFORM_TERMINAL_SESSION`, `TRAITFORM_WORKSPACE`). The row relies on both.
+  environment (`TRAITFORM_TERMINAL_SESSION`, `TRAITFORM_SESSION_KEY`, `TRAITFORM_WORKSPACE`). The
+  row relies on both.
 - Antigravity takes its MCP server, its tool approvals, its deny rules and its hooks only through
   its own configuration, which `prepare_antigravity` writes. Its hook line also names the session's
   start route, since Antigravity documents neither a hook's environment nor its working directory.
+  The session's key reaches a hook through its environment alone, so a hook handed none reports
+  no start and says so.
 - Antigravity's deny rules are `write_file` rules: they bind its file tool and no shell command,
   and they list the projects present at the launch, so a project created during a session is
   covered from the next launch.

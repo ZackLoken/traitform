@@ -44,8 +44,15 @@ def _pin_torch_single_thread() -> None:
 
 @pytest.fixture(scope="session", autouse=True)
 def _import_ray_before_any_popen_substitute() -> None:
-    """Import ``ray._private.services`` at the session's start, when Ray is installed."""
+    """Import ``ray._private.services`` at the session's start, when Ray is installed.
+
+    Ray's first import in the session is the sweep module's own, so a sweep a test runs in its
+    own process listens where a sweep of the platform does.
+    """
+    from traitform_mcp.pipelines.training.hpo import import_ray
+
     try:
+        import_ray()
         import ray._private.services  # noqa: F401
     except ImportError:
         return

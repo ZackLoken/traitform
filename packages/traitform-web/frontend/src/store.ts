@@ -73,6 +73,9 @@ interface Held {
   messages: Message[];
   /** Whether the backend stopped answering, until it answers again. */
   lost: boolean;
+  /** What the backend said when it took no key from this window, which the page then shows in
+   *  the window's place. */
+  shut: string | null;
   /** Counts up each time a socket says the list of problems changed. */
   problemsChanged: number;
   /** Counts up each time the person saves a view. */
@@ -92,6 +95,7 @@ export const useWindow = create<Held>(() => ({
   lastOpened: undefined,
   messages: [],
   lost: false,
+  shut: null,
   problemsChanged: 0,
   viewsSaved: 0,
   panelOpen: localStorage.getItem(PANEL_KEY) !== "collapsed",
@@ -114,15 +118,20 @@ export function togglePanel(open = !useWindow.getState().panelOpen): void {
 
 let told = 0;
 
+/** The status the backend refuses a request with when it takes no key from it. */
+const NO_KEY = 401;
+
 /** Keep what went wrong with a request for Notifications, and answer its sentence: the
- *  refusal's, or that the backend does not answer. */
+ *  refusal's, or that the backend does not answer. A refusal for the window's key shuts the
+ *  window on its sentence. */
 export function tell(error: unknown): string {
   const refused = error instanceof Refused;
   const says = refused ? error.message : OWN.lost;
   told += 1;
-  useWindow.setState(({ messages }) => ({
+  useWindow.setState(({ messages, shut }) => ({
     messages: [{ id: told, at: new Date().toISOString(), says, refused }, ...messages],
     lost: !refused,
+    shut: refused && error.status === NO_KEY ? says : shut,
   }));
   return says;
 }

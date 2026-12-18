@@ -6,14 +6,11 @@ from typing import TYPE_CHECKING
 
 from fastapi.testclient import TestClient
 
-from tests._route_walk import state_changing_routes
+from tests._route_walk import STATE_CHANGING_METHODS, state_changing_routes
 from traitform_mcp.audit import now
 from traitform_web.app import ActiveTabPayload, app
 from traitform_web.routes.sessions import SessionRef
-from traitform_web.trust_boundary import (
-    EXPOSURE_REFUSAL,
-    STATE_CHANGING_METHODS,
-)
+from traitform_web.trust_boundary import EXPOSURE_REFUSAL
 
 if TYPE_CHECKING:
     from fastapi.routing import RouteContext
@@ -92,16 +89,12 @@ def test_a_foreign_origin_post_to_a_path_no_route_serves_still_refuses(
 def test_a_permitted_origin_still_reaches_the_handler(
     client: TestClient,
 ) -> None:
-    """A request from a permitted origin, or with no Origin, reaches the handler.
-
-    A request from the backend's own origin, from the Vite dev server's origin, and with no
-    Origin header reaches the handler's own outcome.
-    """
+    """A request from the backend's own origin, or with no Origin, reaches the handler."""
     body = ActiveTabPayload(active_tab="annotate").model_dump()
     unopened = SessionRef(project_id="000000000000", started=now()).model_dump(
         mode="json"
     )
-    for origin in ("http://127.0.0.1", "http://127.0.0.1:5173", None):
+    for origin in ("http://127.0.0.1", None):
         headers = {"origin": origin} if origin else {}
         resp = client.post("/api/state/tab", json=body, headers=headers)
         assert resp.status_code == 200, (origin, resp.status_code, resp.text)
@@ -119,9 +112,11 @@ def test_an_empty_origin_refuses_on_the_tab_route(client: TestClient) -> None:
     assert "origin not allowed" in resp.text
 
 
-def test_a_get_with_a_foreign_origin_answers_as_it_does_without_one(
+def test_a_get_with_a_foreign_origin_is_refused_as_a_change_is(
     client: TestClient,
 ) -> None:
     with_origin = client.get("/health", headers={"origin": FOREIGN_ORIGIN})
     without_origin = client.get("/health")
-    assert with_origin.status_code == without_origin.status_code == 200
+    assert with_origin.status_code == 403
+    assert "origin not allowed" in with_origin.text
+    assert without_origin.status_code == 200

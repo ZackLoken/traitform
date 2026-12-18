@@ -123,7 +123,7 @@ npm --prefix packages/traitform-web/frontend run lint
 npm --prefix packages/traitform-web/frontend run typecheck
 npm --prefix packages/traitform-web/frontend test
 npm --prefix packages/traitform-web/frontend run build
-python -m traitform_web                 # backend plus built UI at http://127.0.0.1:8765
+python -m traitform_web                 # backend plus built UI; prints the address that opens it, once
 traitform dump-store <project> <out_dir>   # a project's records and logs written out as files
 ```
 

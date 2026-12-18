@@ -97,7 +97,7 @@ def test_ws_state_allows_missing_origin(client: TestClient) -> None:
 
 def test_ws_state_allows_local_origin(client: TestClient) -> None:
     with client.websocket_connect(
-        "ws://127.0.0.1/ws/state", headers={"origin": "http://127.0.0.1:8765"}
+        "ws://127.0.0.1/ws/state", headers={"origin": "http://127.0.0.1"}
     ) as ws:
         assert ws.receive_json()["type"] == "state_snapshot"
 
@@ -119,7 +119,7 @@ def test_ws_state_rejects_duplicate_origin(client: TestClient) -> None:
     duplicated = _RawHeaderList(
         [
             ("origin", "http://127.0.0.1"),
-            ("origin", "http://127.0.0.1:5173"),
+            ("origin", "http://127.0.0.1"),
         ]
     )
     with pytest.raises(WebSocketDisconnect) as closed:

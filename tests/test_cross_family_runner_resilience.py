@@ -1829,7 +1829,7 @@ def test_the_browser_only_reader_and_the_in_app_terminals_child_inherit_one_envi
 
     Each route's own answer is compared, under one environment holding a variable of each
     withheld kind: the environment the runner hands the reader's launch, and the terminal child's
-    less the two variables the terminal sets for its own child.
+    less the three variables the terminal sets for its own child.
     """
     seen: list[dict] = []
     monkeypatch.setattr(
@@ -1859,10 +1859,10 @@ def test_the_browser_only_reader_and_the_in_app_terminals_child_inherit_one_envi
             5,
             cross_family_ask.resolve_launch("claude", None, None),
         )
-        child = terminal.spawn_env("t1")
+        child = terminal.spawn_env("t1", "a-sample-session-key")
 
     (launched,) = seen
-    own = {"PWD", terminal.TERMINAL_SESSION_ENV}
+    own = {"PWD", terminal.TERMINAL_SESSION_ENV, terminal.SESSION_KEY_ENV}
     assert {k: v for k, v in launched["env"].items() if k not in own} == {
         k: v for k, v in child.items() if k not in own
     }

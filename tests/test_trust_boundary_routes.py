@@ -15,8 +15,9 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
+from tests._web_fixtures import entered
 from traitform_web.app import app
-from traitform_web.trust_boundary import TrustBoundaryMiddleware
+from traitform_web.trust_boundary import TrustBoundaryMiddleware, keys
 
 if TYPE_CHECKING:
     from starlette.types import Receive, Scope, Send
@@ -51,7 +52,7 @@ def test_a_routable_arrival_is_refused_whatever_the_environment_holds(
             pass
     assert closed.value.code == 1008
 
-    local = TestClient(app, base_url="http://127.0.0.1:8765")
+    local = entered(TestClient(app, base_url="http://127.0.0.1:8765"))
     with local.websocket_connect(
         "ws://127.0.0.1:8765/ws/state",
         headers={"origin": "http://127.0.0.1:8765"},
@@ -169,7 +170,7 @@ async def _accepting_ws_app(
 
 
 def test_the_middleware_itself_refuses_a_foreign_origin_websocket() -> None:
-    wrapped = TrustBoundaryMiddleware(_accepting_ws_app)
+    wrapped = TrustBoundaryMiddleware(_accepting_ws_app, keys)
     client = TestClient(wrapped, base_url="http://127.0.0.1")
     with pytest.raises(WebSocketDisconnect) as closed:
         with client.websocket_connect(
