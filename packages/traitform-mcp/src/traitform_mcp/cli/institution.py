@@ -6,7 +6,7 @@ by ``--person``, a name or an id, and refuses a name two people share. Records g
 file: a list of objects, each with its ``kind``, for ``add`` and ``set-tiers``, and one object for
 ``edit``. What a command answers is printed as JSON.
 
-    traitform institution make-program <empty|small|several|thousands> <folder>
+    traitform institution make-program <empty|small|large|trouble> <folder>
     traitform institution name <name> --lengths <unit> --areas <unit> --positions <authority:code>
         --person <name>
     traitform institution people
@@ -80,7 +80,7 @@ def _run(args: argparse.Namespace) -> object:
         programs.make_program(
             args.program, Path(args.folder).resolve()
         ).close()
-        return programs.environment(Path(args.folder).resolve())
+        return programs.environment(args.program, Path(args.folder).resolve())
     folder = workspace_from_environment()
     folders = ts.folders_of(folder, os.environ)
     if command == "name":

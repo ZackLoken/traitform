@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -14,50 +15,52 @@ from traitform_web.cli import main
 
 
 def _made(
-    tmp_path: Path, program: str, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path,
+    program: programs.Program,
+    capsys: pytest.CaptureFixture[str],
 ) -> Path:
     folder = tmp_path / program
     assert main(["institution", "make-program", program, str(folder)]) == 0
-    assert json.loads(capsys.readouterr().out) == programs.environment(folder)
+    assert json.loads(capsys.readouterr().out) == programs.environment(
+        program, folder
+    )
     return folder
 
 
-def _opened(folder: Path) -> tuple[ts.InstitutionStore, ts.ComputerFolders]:
-    environ = programs.environment(folder)
+def _opened(
+    program: programs.Program, folder: Path
+) -> tuple[ts.InstitutionStore, ts.ComputerFolders]:
     institution = folder / programs.INSTITUTION
     return ts.InstitutionStore(institution), ts.folders_of(
-        institution, environ
+        institution, programs.environment(program, folder)
     )
 
 
-@pytest.mark.parametrize("program", ["empty", "small", "several"])
+def _holds_its_size(reading: ts.Reading, program: programs.Program) -> None:
+    size = programs.SIZES[program]
+    assert len(reading.every(ts.Plant)) == size.plants
+    assert reading.count(ts.Farm) == size.farms
+    assert reading.count(ts.Orchard) == size.orchards
+    assert reading.count(ts.Crop) == size.crops
+    assert reading.count(ts.Accession) == size.accessions
+    assert reading.count(ts.Family) == size.families
+    assert reading.count(ts.Dataset) == size.datasets
+    assert reading.count(ts.Item, kind="photograph") == size.photographs
+    assert len(reading.every(ts.Person)) == size.people
+    years = {count.year for count in reading.counts_in_view([]) if count.year}
+    assert len(years) == size.years
+
+
+@pytest.mark.parametrize("program", ["empty", "small", "large"])
 def test_each_made_up_program_holds_its_size_with_nothing_wrong(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
     program: programs.Program,
 ) -> None:
-    folder = _made(tmp_path, program, capsys)
-    size = programs.SIZES[program]
-
-    store, folders = _opened(folder)
+    store, folders = _opened(program, _made(tmp_path, program, capsys))
     try:
         with store.read() as reading:
-            assert len(reading.every(ts.Plant)) == size.plants
-            assert reading.count(ts.Farm) == size.farms
-            assert reading.count(ts.Orchard) == size.orchards
-            assert reading.count(ts.Crop) == size.crops
-            assert reading.count(ts.Accession) == size.accessions
-            assert reading.count(ts.Family) == size.families
-            assert reading.count(ts.Dataset) == size.datasets
-            photographs = reading.count(ts.Item, kind="photograph")
-            assert photographs == size.photographs
-            assert len(reading.every(ts.Person)) == size.people
-            years = {
-                count.year
-                for count in reading.counts_in_view([])
-                if count.year
-            }
-            assert len(years) == size.years
+            _holds_its_size(reading, program)
             first = reading.first_change(ts.thing_of(reading.institution()))
         assert first.act == "name_institution"
         assert problems.look(store, folders, problems.KINDS).problems == ()
@@ -67,34 +70,19 @@ def test_each_made_up_program_holds_its_size_with_nothing_wrong(
         store.close()
 
 
-def test_the_program_with_several_farms_holds_each_state_its_doors_make(
+def test_the_large_program_holds_each_state_its_doors_make(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    store, _ = _opened(_made(tmp_path, "several", capsys))
+    store, _ = _opened("large", _made(tmp_path, "large", capsys))
     try:
         with store.read() as reading:
             people = reading.every(ts.Person)
-            assert [
-                person.name for person in reading.find(ts.Person, active=True)
-            ] == [
-                "Ada",
-                "Bo",
-                "Cyd",
-                "Eli",
-            ]
-            assert {item.kind for item in reading.every(ts.Item)} == {
-                "photograph",
-                "orthomosaic",
-                "height model",
-                "point cloud",
-            }
-            assert reading.removed(ts.SavedView)
-            assert reading.read(ts.Window, people[0].id).home_view
-            retired = [
-                plant for plant in reading.every(ts.Plant) if plant.retired
-            ]
-            assert retired
-            assert all(
+            active = reading.find(ts.Person, active=True)
+            kinds = {item.kind for item in reading.every(ts.Item)}
+            removed_views = reading.removed(ts.SavedView)
+            home = reading.read(ts.Window, people[0].id).home_view
+            plants = reading.every(ts.Plant)
+            replanted = [
                 reading.find(
                     ts.Plant,
                     orchard=plant.orchard,
@@ -102,23 +90,118 @@ def test_the_program_with_several_farms_holds_each_state_its_doors_make(
                     column=plant.column,
                     generation=2,
                 )
-                for plant in retired
-            )
-            assert reading.find(ts.Plant, accession=None)
+                for plant in plants
+                if plant.retired
+            ]
     finally:
         store.close()
 
+    assert [person.name for person in active] == ["Ada", "Bo", "Cyd", "Eli"]
+    assert kinds == {
+        "photograph",
+        "orthomosaic",
+        "height model",
+        "point cloud",
+    }
+    assert removed_views
+    assert home
+    assert replanted
+    assert all(replanted)
+    assert any(plant.accession is None for plant in plants)
+    assert all(plant.position for plant in plants)
 
-def test_the_program_with_thousands_of_plants_holds_the_measured_size(
+
+def test_the_program_in_trouble_holds_a_fault_of_each_kind_its_records_can_have(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    store, _ = _opened(_made(tmp_path, "thousands", capsys))
+    folder = _made(tmp_path, "trouble", capsys)
+    store, folders = _opened("trouble", folder)
+    photographs = folders.outside[programs.PHOTOGRAPHS]
     try:
+        found = problems.look(store, folders, problems.KINDS)
         with store.read() as reading:
-            assert len(reading.every(ts.Plant)) == 7510
-            assert reading.count(ts.Item, kind="photograph") == 41200
+            orchards = reading.find(ts.Orchard)
+            datasets = reading.find(ts.Dataset)
+            people = reading.every(ts.Person)
+            views = reading.find(ts.SavedView)
+            view_makers = [
+                reading.first_change(ts.thing_of(view)).maker.person
+                for view in views
+                if view.name == "North orchards"
+            ]
+            south_rows = next(
+                view for view in views if view.name == "South rows"
+            )
+            picked_farm = reading.removed(ts.Farm)
+            plants = reading.every(ts.Plant)
+            accessions = reading.find(ts.Accession)
+            renamed = [
+                accession
+                for accession in accessions
+                if reading.last_change(ts.thing_of(accession)).act == "edit"
+            ]
+            samples = reading.find(ts.Sample, plant=None)
+            undated = [
+                item
+                for item in reading.every(ts.Item)
+                if item.capture is not None
+                and reading.read(ts.Capture, item.capture).date is None
+            ]
+            rasters = [
+                (dataset.place.path, item.files[0])
+                for dataset in datasets
+                for item in reading.find(ts.Item, dataset=dataset.id)
+                if item.kind != "photograph"
+            ]
+            ended = reading.history(
+                limit=20, events=(problems.PROBLEM_ENDED,)
+            ).lines
     finally:
         store.close()
+
+    assert [(problem.says, problem.step) for problem in found.problems] == [
+        (
+            "Dataset not found: its folder was moved or deleted. 5150 images wait on it.",
+            "Relink",
+        ),
+        ("Drive not connected. 2 datasets wait on it.", "Retry"),
+    ]
+    assert len(ended) == 1
+    assert len({orchard.name for orchard in orchards}) == len(orchards) - 1
+    assert len({dataset.name for dataset in datasets}) == len(datasets) - 1
+    assert len({person.name for person in people}) == len(people) - 1
+    assert len(set(view_makers)) == len(view_makers) == 2
+    assert [ts.Thing(kind="farm", id=farm) for farm in picked_farm] == list(
+        south_rows.picks
+    )
+    planted = {plant.orchard for plant in plants}
+    assert any(orchard.id not in planted for orchard in orchards)
+    assert {plant.orchard for plant in plants if plant.position is None} == {
+        orchards[5].id
+    }
+    assert any(plant.accession is None for plant in plants)
+    assert [accession.name for accession in renamed] == ["ACC-0002R"]
+    assert "ACC 0003" in {accession.name for accession in accessions}
+    assert len(samples) == 3
+    assert len(undated) == 20
+    assert (photographs / "moved").is_dir()
+    assert not (folder / programs.FIELD_DRIVE).exists()
+    assert (folder / programs.UNPLUGGED).is_dir()
+    missing = [
+        path
+        for path, file in rasters
+        if not (photographs / path / file.path).exists()
+    ]
+    changed = [
+        path
+        for path, file in rasters
+        if (photographs / path / file.path).exists()
+        and hashlib.sha256(
+            (photographs / path / file.path).read_bytes()
+        ).hexdigest()
+        != file.sha256
+    ]
+    assert (len(missing), len(changed)) == (3, 3)
 
 
 def test_a_program_is_not_made_over_another(
@@ -266,7 +349,7 @@ def test_the_console_reads_edits_sets_tiers_writes_out_and_puts_a_backup_back(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     folder = _made(tmp_path, "small", capsys)
-    for name, value in programs.environment(folder).items():
+    for name, value in programs.environment("small", folder).items():
         monkeypatch.setenv(name, value)
 
     def run(*args: str) -> str:
@@ -278,7 +361,7 @@ def test_the_console_reads_edits_sets_tiers_writes_out_and_puts_a_backup_back(
     counted = json.loads(run("counts"))
     listed = json.loads(run("files"))
     records = tmp_path / "records.json"
-    store, _ = _opened(folder)
+    store, _ = _opened("small", folder)
     try:
         with store.read() as reading:
             (farmless,) = reading.find(ts.Orchard)
