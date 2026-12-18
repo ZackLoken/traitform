@@ -21,7 +21,6 @@ jobs:
         /*
         !/packages/traitform-web/frontend/
         /packages/traitform-web/frontend/tsconfig.json
-        !/ARCHITECTURE.md
         !/CODE_OF_CONDUCT.md
         !/CONTRIBUTING.md
         !/SECURITY.md

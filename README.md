@@ -1,19 +1,31 @@
 # Traitform
 
+Users stay on the pre-release `alpha-0`, a tag of this repository, until the redesigned application
+is released. To get it, clone this repository, check out the tag, and follow the README the tag
+holds:
+
+```bash
+git checkout alpha-0
+```
+
+The application on `main` is the redesign as it is built; the roadmap below says what of it is
+built.
+
 Traitform is an agentic phenotyping platform for plant breeding, developed by the Tree Crop
 Improvement Program (TCIP) of the Savanna Institute's Research Department and entering alpha
 testing. An agent (Claude Code, Codex or Antigravity, or any MCP client) does the work of an ML/CV
 engineer: it designs the pipeline, trains and evaluates models, and delivers per-plant results
-through the platform's MCP tools. A browser GUI is where the breeder labels examples, confirms or
-corrects the model, confirms what each trait means, and receives the result.
+through the platform's MCP tools. A browser window is where the breeder labels examples, confirms
+or corrects the model, confirms what each trait means, and receives the result: `alpha-0`'s window
+does each of these, and the redesigned window none of them yet.
 
 Plant breeders know their crops and traits, and the agent makes the ML/CV choices. The platform
 supplies what the agent cannot otherwise know (the primitives and their interfaces, the trait
 definitions, the scientific rails, the data in hand) and leaves the method to the agent's own
 reasoning. There are two surfaces: the agent's is the tool, knowledge and code surface it reasons
 through, under the operating contract
-(`packages/traitform-mcp/src/traitform_mcp/knowledge/operating-contract.md`); a user's is the GUI,
-the only surface they work through.
+(`packages/traitform-mcp/src/traitform_mcp/knowledge/operating-contract.md`); a user's is the
+window, the only surface they work through.
 
 Scope today: 2D imagery, RGB and N-channel (GeoTIFF, NPZ, grayscale, and multispectral captures
 stored one file per band), in two capture shapes: per-plant photos from a phone, DSLR or ground rig,
@@ -31,15 +43,15 @@ The first pilot, used as the worked example below, is hazelnut catkin phenology.
 Every delivered phenotype (a count, a dimensional measurement, a phenology milestone) passes one
 delivery gate (`gate` in `delivery.py`):
 
-- The breeder confirms each trait's operationalization in the Setup tab; the agent proposes it with
+- The breeder confirms each trait's operationalization; the agent proposes it with
   `propose_trait`, and only a confirmed revision lets a delivery proceed.
 - A delivered number rests on an assessment: `assess_checkpoint` (or `assess_reserved_regions` for a
   mosaic, `calibrate_physical_scale` for a physical unit) fits the operating point on a selection's
   calibration side and checks it on the holdout side against the trait's confirmed criterion.
 - A bucket that no passing assessment covers, for its producer, execution record and capture date,
-  delivers only under an acknowledgment the breeder records in the Results tab for exactly that
-  result. Some refusals take no acknowledgment at all: proposals, more than one producer, no
-  positive state, a unit with no scale assessment.
+  delivers only under an acknowledgment the breeder records for exactly that result. Some refusals
+  take no acknowledgment at all: proposals, more than one producer, no positive state, a unit with
+  no scale assessment.
 - Every mutating door leaves exactly one audit line; experiments are immutable, a relaunch is a new
   run directory.
 
@@ -50,19 +62,20 @@ delivery gate (`gate` in `delivery.py`):
 │  Agent harness               │  MCP    │  Python MCP server           │
 │  Claude Code, Codex,         │ ──────▶ │  (packages/traitform-mcp)    │
 │  Antigravity, any client     │  stdio  │  tools, pipelines, knowledge │
-└──────────────▲───────────────┘         └──────────────┬───────────────┘
-               │ spawned in the GUI's                    │ HTTP
-               │ agent terminal                          ▼
-┌──────────────┴──────────────────────────────────────────────────────────┐
-│  FastAPI backend + React GUI (packages/traitform-web)                   │
-│  the user's tabs; the agent terminal; the traitform console dispatcher  │
+└──────────────────────────────┘         └──────────────┬───────────────┘
+                                                        │ HTTP
+                                                        ▼
+┌─────────────────────────────────────────────────────────────────────────┐
+│  FastAPI backend + React window (packages/traitform-web)                │
+│  the window; the routes of alpha-0's window; the traitform console      │
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
 Supporting libraries: `packages/traitform-annotation` (label documents, matching) and
-`packages/traitform-store` (the storage seam: records and append-only logs in one SQLite database per
-root, `<root>/.traitform/store.db`; imagery stays files). `traitform-store` depends on nothing here;
-`traitform-annotation` depends only on it.
+`packages/traitform-store` (the storage seam: the institution's records and their History in one
+SQLite database, `institution.db` in the institution's folder, and a project's or a dataset's records
+and append-only logs in that root's own database, `<root>/.traitform/store.db`; imagery stays files).
+`traitform-store` depends on nothing here; `traitform-annotation` depends only on it.
 
 ## What the agent works with
 
@@ -71,8 +84,8 @@ root, `<root>/.traitform/store.db`; imagery stays files). `traitform-store` depe
   text search ship as engines, with a registry for your own), splits, training and sweeps (Ray
   Tune), evaluation and failure renders, inference over photos or a whole mosaic, assessment,
   delivery, project memory (`report_friction`, `write_retrospective`, `load_project_memory`), and
-  steering the GUI (`push_panel_event`, `focus_human_attention`, `capture_live_canvas`,
-  `view_gui_state`).
+  steering `alpha-0`'s window (`push_panel_event`, `focus_human_attention`, `capture_live_canvas`,
+  `view_gui_state`), which the redesigned window does not answer.
 - Domain knowledge: the documents under `packages/traitform-mcp/src/traitform_mcp/knowledge/`, served
   through `serve_domain_knowledge` and written by every terminal launch into the workspace as the
   skills its harness reads, beside the agent's operating contract in its instruction file.
@@ -80,16 +93,17 @@ root, `<root>/.traitform/store.db`; imagery stays files). `traitform-store` depe
   building blocks (heads, necks, losses, derivations) and a library's own detector, held to the
   model contract; see the `pipeline-design` and `toolkit-inventory` knowledge documents.
 
-## The user's GUI
+## The user's window
 
-The GUI opens a workspace (a folder whose child directories are projects) and works on one project
-at a time, in six tabs: Setup (the project record, capture invariances, trait confirmation, plant
-mapping), Annotate (labeling, review of model proposals, completion marks and flags), Training
-(runs, an embedded TensorBoard, run comparison), Inference (jobs over photos or a mosaic), Results
-(deliveries and acknowledgments) and Meta (the project's friction reports and retrospectives). An
-agent terminal beside the tabs launches Claude Code, Codex or Antigravity on the open project; a
-launch resumes the row's last conversation when the backend's rule allows it and tells the user
-why when it does not, and a switch of harness asks the running agent for a hand-off first.
+The window works on one institution: a breeding program's people, places, crops and plants, whose
+store lies in the institution's folder, and its photographs, read where they lie in the folders it
+is given. A first run names the institution and the person working, and where several people work the
+window asks who is working; Switch person, under the initials, changes it. The view line and its
+panel choose the farms, orchards, crops, accessions and years in view. Home holds Overview, what
+waits on the person and the orchards by years; Files, the institution's folder, opens from the
+institution's name. Notifications, a pane docked at the right, lists what is wrong, worst first,
+each with its step, and what completed. Labeling, Training, Inference and Results stand in the top
+bar, disabled with their reason.
 
 ## Setup
 
@@ -105,7 +119,7 @@ A fresh machine needs these before the first command:
 - On Linux, the libGL and GLib libraries the opencv-python wheel links: on Debian and Ubuntu,
   `sudo apt-get update` then `sudo apt-get install -y libgl1 libglib2.0-0`, since a fresh
   machine holds no package index until the first update.
-- For the agent terminal, the command line of each harness you will run, on `PATH` and signed in:
+- For an agent, the command line of each harness you will run, on `PATH` and signed in:
   `claude` (Claude Code), `codex` (Codex) or `agy` (Antigravity).
 - Docker, for the container image alone.
 
@@ -153,8 +167,8 @@ An existing editable checkout gains the `traitform` console script only on the n
 
 `python tools/build_image.py cpu` builds the image from the commit checked out, from the repository
 root in the activated environment, and `python tools/build_image.py cu132` the build for a computer
-with an NVIDIA GPU. The image holds no agent harness yet, so the GUI's agent terminal does not run
-inside it. The start folder, `packages/traitform-web/start/`, starts it and opens the browser on it:
+with an NVIDIA GPU. The image holds no agent harness yet. The start folder,
+`packages/traitform-web/start/`, starts it and opens the browser on it:
 
 ```powershell
 .\packages\traitform-web\start\start.ps1 -Photos <name>=<folder>, <name>=<folder> -Outputs <folder>
@@ -180,9 +194,9 @@ volume, so a test never touches `traitform-institution`.
 ## Running
 
 ```bash
-# Backend plus the built GUI. It prints the address that opens it, which works once, within a
-# minute. It refuses to start without the workspace.
-export TRAITFORM_WORKSPACE=<workspace>      # PowerShell: $env:TRAITFORM_WORKSPACE = "<workspace>"
+# Backend plus the built window. It prints the address that opens it, which works once, within
+# a minute. It refuses to start without the institution's folder.
+export TRAITFORM_WORKSPACE=<folder>      # PowerShell: $env:TRAITFORM_WORKSPACE = "<folder>"
 python -m traitform_web
 
 # Frontend dev server, proxying /api and /ws to the backend, at http://127.0.0.1:5173. The backend
@@ -193,7 +207,14 @@ npm --prefix packages/traitform-web/frontend run dev
 # The console: `traitform --help` lists every command with what it does.
 traitform scan-dataset --project <project> --user <your name> --folder-path images
 traitform dump-store <project> <out_dir>
+
+# A made-up program in a new folder, which prints the settings that serve it.
+traitform institution make-program small <folder>
 ```
+
+`TRAITFORM_OUTSIDE_FOLDERS` names the photograph folders, as JSON from each folder's name to its
+path, and `TRAITFORM_OUTPUTS` the folder backups go to; the settings `make-program` prints set these
+two and `TRAITFORM_WORKSPACE`.
 
 `TRAITFORM_WEB_PORT` overrides the backend's port, and a taken port falls back to one the OS assigns.
 Every MCP tool is a `traitform` command of its name with hyphens, called with `--project` and the
@@ -218,14 +239,13 @@ example. Each tool's full signature is in its description; this is the order, no
    undated ones under `undated/`; `state_capture_date` re-dates them.
 3. `register_dataset` and `write_subject_registry`: the dataset's identity, and the subjects (object
    classes) and attributes the user names.
-4. Labeling in the Annotate tab, by the user, with proposals from `propose_annotations` to accept
-   or correct. An image with nothing to label is marked done there; an empty label document alone
-   is never a negative.
+4. Labeling by the user, with proposals from `propose_annotations` to accept or correct. An image
+   with nothing to label is marked done; an empty label document alone is never a negative.
 5. `draw_splits` (or `plant_aware_group_splits`, grouping by plant): a leakage-free
    train/val/calibration/holdout selection.
 6. `preflight_config`, then `launch_training` with the agent's own model source; `monitor_training`
    and `evaluate_model` follow it.
-7. `propose_trait`, confirmed by the breeder in Setup; then `assess_checkpoint` on the selection.
+7. `propose_trait`, confirmed by the breeder; then `assess_checkpoint` on the selection.
 8. `run_inference`: publishes predictions as a bucket under the assessment.
 9. A delivery door: `deliver_per_image_counts`, `deliver_per_plant_csv` or
    `deliver_phenology_milestones` (the last two after `register_plant_registry` and
@@ -247,11 +267,22 @@ Built:
 - State-crossing milestones for any trait whose `crops.yml` entry states a positive state and
   milestone fractions, delivered per plant from per-date buckets.
 - A physical-scale path for per-photo dimensional traits.
-- The in-app agent terminal for three harnesses, resume of a row's last conversation, and the
-  hand-off on a switch.
+- `alpha-0`'s in-app agent terminal for three harnesses, resume of a row's last conversation, and
+  the hand-off on a switch.
+- The redesigned window's frame over one store for the institution: the first run, who is working
+  and Switch person, the view line and its panel of farms, orchards, crops, accessions and years,
+  Overview, Files, and the Notifications pane with each problem's step.
+- The application as one Linux image, built from one commit (`tools/build_image.py`) and started by
+  the start folder's script for each system, which reads the photograph folders where they lie and
+  lets one browser in by an address that works once.
+- Backups of the institution's store, made into the outputs' folder and put back whole, from the
+  console (`traitform institution backup`, `traitform institution put-backup-back`).
 
 Not built yet:
 
+- The redesigned window's Labeling, Training, Inference and Results, its Settings, where the
+  controls of backups stand, Search, the agent's pane and Help. Until they are built, users stay on
+  `alpha-0`.
 - 3D point clouds (LiDAR, SfM): no loader or task type.
 - Time-based primitives the toolkit does not provide: the `_julian` milestone traits `crops.yml`
   defines have no producer; a delivered milestone date is validated only through its inputs, not
