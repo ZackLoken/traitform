@@ -36,6 +36,14 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+RAY_CLUSTERS_ENV = "RAY_ENABLE_WINDOWS_OR_OSX_CLUSTER"
+"""Ray's own switch for clusters of several computers (``ray._private.ray_constants``), on by
+default on Linux. With it off a node takes the loopback address and each of its servers listens
+there alone."""
+
+# Ray reads the switch once, when it is first imported, which every import of it here follows.
+os.environ[RAY_CLUSTERS_ENV] = "0"
+
 Count = Annotated[PositiveInt, Strict()]
 """A whole number of at least one; a bool, a fraction or a numeral written as text is not one."""
 
@@ -418,9 +426,11 @@ def _kill_ray_daemons_before_shutdown(ray: ModuleType) -> None:
 def _ray_session(ray: ModuleType, num_cpus: int) -> Generator[None]:
     """Keep Ray up for the duration of one sweep.
 
-    Ray is shut down only when the last concurrent sweep leaves and only if this module is what
-    started it. The lock covers both the check-then-init and the decrement-then-shutdown
-    sequences.
+    A cluster this call starts is a new one of this process's own, which joins none a
+    ``RAY_ADDRESS`` or an earlier start names, and listens on the loopback alone
+    (:data:`RAY_CLUSTERS_ENV`). Ray is shut down only when the last concurrent sweep leaves and
+    only if this module is what started it. The lock covers both the check-then-init and the
+    decrement-then-shutdown sequences.
 
     ``num_cpus`` is the CPU count the cluster is started with when this call starts it: the sweep's
     own request, every concurrent trial's CPUs together. A sweep that joins a cluster a sibling
@@ -437,6 +447,7 @@ def _ray_session(ray: ModuleType, num_cpus: int) -> Generator[None]:
             # already-initialized cluster's runtime_env alone, whoever started it.
             pythonpath = child_pythonpath()
             ray.init(
+                address="local",
                 num_cpus=num_cpus,
                 include_dashboard=False,
                 log_to_driver=False,
