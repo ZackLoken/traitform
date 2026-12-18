@@ -144,20 +144,32 @@ it serves, with the npm it finds beside its Python or else on the `PATH`. When i
 found, the frontend's packages not installed, a build that fails, a package folder it cannot write
 its lock in, or another backend already serving that checkout) it serves the old bundle, and its log
 and the notifications area say why and what to do instead. Where it can start no Node, the bundle is
-neither checked nor rebuilt, and the backend logs that. A wheel or the Docker
-image carries the bundle built before it was made; a `v*` tag's workflow
-(`.github/workflows/release.yml`) builds the bundle, then the wheel, and attaches the wheel to the
-tag's GitHub release.
+neither checked nor rebuilt, and the backend logs that. The image builds its own bundle. A `v*`
+tag's workflow (`.github/workflows/release.yml`) makes the tag's GitHub release, whose source
+archives are for reading.
 
 An existing editable checkout gains the `traitform` console script only on the next
 `pip install -e packages/traitform-web`.
 
-`docker build -f packages/traitform-web/Dockerfile -t traitform .` from the repository root, then
-`docker run --network host -e TRAITFORM_WORKSPACE=<workspace> traitform`, builds and runs the
-platform as a container, serving the GUI on the host's loopback. The image carries the CPU build of
-torch and no agent harness, so the GUI's agent terminal does not run inside it. A published port
-(`-p`) cannot serve the GUI, since its requests would arrive through a bridged address the backend's
-trust boundary refuses.
+`python tools/build_image.py cpu` builds the image from the commit checked out, from the repository
+root in the activated environment, and `python tools/build_image.py cu132` the build for a computer
+with an NVIDIA GPU. The image holds no agent harness yet, so the GUI's agent terminal does not run
+inside it. The start folder, `packages/traitform-web/start/`, starts it and opens the browser on it:
+
+```powershell
+.\packages\traitform-web\start\start.ps1 -Photos <name>=<folder>, <name>=<folder> -Outputs <folder>
+```
+
+```bash
+sh packages/traitform-web/start/start.sh --photos <name>=<folder> --outputs <folder>
+```
+
+Each starts the `cu132` build where Docker gives its container the GPU, and the `cpu` build
+otherwise. Each photograph folder is mounted read-only at `/data/<name>`, and one that is not there
+does not stop the start. Backups go to the outputs' folder. The store lies in the Docker
+volume `traitform-institution`, which a new start finds again. `-NoBrowser` and `--no-browser`
+print the address that opens the application in place of opening it, and `TRAITFORM_PORT` names
+the port on this computer, 8765 unless it is set.
 
 ## Running
 
