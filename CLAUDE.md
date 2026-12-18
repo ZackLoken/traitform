@@ -69,8 +69,9 @@ or schema that provides one may be replaced, as long as the guarantee holds.
 - A fact that cannot be derived again and has nowhere to live yet is an open issue, never a
   spelling left in place.
 - Every process binds the store of projects and datasets once, at its entry point, with
-  `traitform_store.bind()`. A process that uses the institution's store opens it once, at its entry
-  point, with `traitform_store.InstitutionStore`, and passes it to what it calls.
+  `traitform_store.bind()`. A process that uses the institution's store opens it once with
+  `traitform_store.InstitutionStore`, at its entry point where the institution is named and
+  otherwise once it is named, by its first run or the console, and passes it to what it calls.
 - Code outside `packages/traitform-store` imports `traitform_store`'s public names, the ones its
   `__init__.py` lists in `__all__`, never a submodule.
 - Only a module under `packages/traitform-mcp/src/traitform_mcp/pipelines/` imports torch or
