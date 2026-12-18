@@ -3,6 +3,7 @@
 A backup is one folder in the outputs' folder: the database, as one file at one moment, every
 file Files shows under ``files/``, and a manifest of each file's size and sha256 and of the code's
 commit. It is written under a name that says it is not done, read back, and then named.
+A folder still named not done, which a stop left behind, stays as it is.
 """
 
 from __future__ import annotations

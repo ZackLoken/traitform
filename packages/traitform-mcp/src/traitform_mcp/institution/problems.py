@@ -6,9 +6,10 @@ Only a problem's beginning and its end are lines of History, written by the look
 
 from __future__ import annotations
 
+import functools
 import shutil
 import threading
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING, NamedTuple, Self
 
 from pydantic import BaseModel, ConfigDict, model_validator
 
@@ -22,6 +23,7 @@ from traitform_mcp.institution.doors import door
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Mapping
+    from pathlib import Path
 
 PROBLEM_BEGUN = "problem begun"
 """The event of History that says a problem began, carrying its cause."""
@@ -168,45 +170,56 @@ def datasets_not_found(
     return problems
 
 
+class Drive(NamedTuple):
+    """A drive a folder lies on: which drive it is, and how many bytes are free on it."""
+
+    device: int
+    free: int
+
+
+def drive_of(folder: Path) -> Drive:
+    """Return the drive ``folder`` lies on, as the computer measures it now."""
+    return Drive(
+        device=folder.stat().st_dev, free=shutil.disk_usage(folder).free
+    )
+
+
 def drives_nearly_full(
-    store: ts.InstitutionStore, folders: ts.ComputerFolders
+    store: ts.InstitutionStore,
+    folders: ts.ComputerFolders,
+    *,
+    measure: Callable[[Path], Drive],
 ) -> list[Problem]:
     """Answer each drive, the institution's or the outputs', with less free than a backup copies.
 
-    A drive is named by the folder on it, the institution's where both lie on one.
+    ``measure`` gives the drive a folder lies on. A drive is named by the folder on it, the
+    institution's where both lie on one.
     """
     folder = folders.institution
     needed = next_backup_size(folder)
-    drives = {"institution": folder}
+    drives = {"institution": measure(folder)}
     outputs = folders.outputs
-    if (
-        outputs is not None
-        and outputs.is_dir()
-        and outputs.stat().st_dev != folder.stat().st_dev
-    ):
-        drives["outputs"] = outputs
-    problems = []
-    for name, on in drives.items():
-        free = shutil.disk_usage(on).free
-        if free < needed:
-            problems.append(
-                Problem(
-                    cause=Cause(
-                        kind=DRIVE_NEARLY_FULL, thing=None, folder=name
-                    ),
-                    holds_up={},
-                    says=f"{free / _GB:.1f} GB free on the drive. "
-                    f"The next backup needs {needed / _GB:.1f} GB.",
-                    step="Open folder",
-                    order=WORST_FIRST.index("stops a run"),
-                )
-            )
-    return problems
+    if outputs is not None and outputs.is_dir():
+        on_outputs = measure(outputs)
+        if on_outputs.device != drives["institution"].device:
+            drives["outputs"] = on_outputs
+    return [
+        Problem(
+            cause=Cause(kind=DRIVE_NEARLY_FULL, thing=None, folder=name),
+            holds_up={},
+            says=f"{drive.free / _GB:.1f} GB free on the drive. "
+            f"The next backup needs {needed / _GB:.1f} GB.",
+            step="Open folder",
+            order=WORST_FIRST.index("stops a run"),
+        )
+        for name, drive in drives.items()
+        if drive.free < needed
+    ]
 
 
 KINDS: dict[str, Kind] = {
     DATASET_NOT_FOUND: datasets_not_found,
-    DRIVE_NEARLY_FULL: drives_nearly_full,
+    DRIVE_NEARLY_FULL: functools.partial(drives_nearly_full, measure=drive_of),
 }
 """The kinds of problem the institution's records and folders can have, by name."""
 

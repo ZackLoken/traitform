@@ -12,7 +12,7 @@ import traitform_store as ts
 from tests._institution_doors_fixtures import Named
 from tests._institution_fixtures import spawn
 from tests._store_worker import wait_for
-from traitform_mcp.institution import problems
+from traitform_mcp.institution import backup, problems
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -258,4 +258,77 @@ def test_the_list_is_answered_when_history_cannot_take_it(
     assert (
         found.not_recorded
         == "Something else is saving. Nothing was changed. Try again."
+    )
+
+
+@pytest.mark.parametrize(
+    ("institution_free", "outputs_free", "full"),
+    [
+        (0, 10**15, ["institution"]),
+        (10**15, 0, ["outputs"]),
+        (0, 0, ["institution", "outputs"]),
+        (10**15, 10**15, []),
+    ],
+)
+def test_a_drive_with_less_free_than_the_next_backup_needs_is_one_line_each(
+    tmp_path: Path, institution_free: int, outputs_free: int, full: list[str]
+) -> None:
+    outputs = tmp_path / "outputs"
+    outputs.mkdir()
+    named = Named(
+        tmp_path / "institution", {ts.OUTPUTS_VARIABLE: str(outputs)}
+    )
+    drives = {
+        named.folders.institution: problems.Drive(
+            device=1, free=institution_free
+        ),
+        outputs: problems.Drive(device=2, free=outputs_free),
+    }
+    try:
+        found = problems.drives_nearly_full(
+            named.store, named.folders, measure=lambda folder: drives[folder]
+        )
+        needed = backup.next_backup_size(named.folders.institution)
+    finally:
+        named.store.close()
+
+    assert [problem.cause.folder for problem in found] == full
+    assert all(
+        problem.says
+        == f"0.0 GB free on the drive. The next backup needs {needed / 1e9:.1f} GB."
+        and problem.step == "Open folder"
+        for problem in found
+    )
+
+
+def test_the_outputs_on_the_institutions_drive_are_not_a_second_line(
+    tmp_path: Path,
+) -> None:
+    outputs = tmp_path / "outputs"
+    outputs.mkdir()
+    named = Named(
+        tmp_path / "institution", {ts.OUTPUTS_VARIABLE: str(outputs)}
+    )
+    try:
+        found = problems.drives_nearly_full(
+            named.store,
+            named.folders,
+            measure=lambda folder: problems.Drive(device=1, free=0),
+        )
+    finally:
+        named.store.close()
+
+    assert [problem.cause.folder for problem in found] == ["institution"]
+
+
+def test_the_drive_kind_the_look_asks_measures_this_computers_drives(
+    named: Named,
+) -> None:
+    measured = problems.drive_of(named.folders.institution)
+
+    assert measured.device == named.folders.institution.stat().st_dev
+    assert measured.free > backup.next_backup_size(named.folders.institution)
+    assert (
+        problems.KINDS[problems.DRIVE_NEARLY_FULL](named.store, named.folders)
+        == []
     )
