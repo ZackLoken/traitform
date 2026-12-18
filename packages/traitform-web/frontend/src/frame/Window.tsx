@@ -44,7 +44,7 @@ function startAs(person: string): void {
   localStorage.setItem(PERSON_KEY, person);
   workAs(person);
   useWindow.setState({ person });
-  post<Opened>(ROUTES.postWindowOpened).then(
+  post<Opened>(ROUTES.postWindowOpened, {}).then(
     (opened) => {
       useWindow.setState({ lastOpened: opened.last_opened });
       if (!useWindow.getState().here.picks.length && opened.home_view.length)

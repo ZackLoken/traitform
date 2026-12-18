@@ -16,7 +16,7 @@ export const NEW = "new";
 
 /** Look again for problems, and say whether the backend answered. */
 export function retry(): void {
-  post<ProblemsShown>(ROUTES.postProblemsRetry).then(
+  post<ProblemsShown>(ROUTES.postProblemsRetry, {}).then(
     () =>
       useWindow.setState(({ problemsChanged }) => ({
         problemsChanged: problemsChanged + 1,

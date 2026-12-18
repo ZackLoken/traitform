@@ -31,6 +31,7 @@ import traitform_store as ts
 from traitform_mcp.institution import doors, files, problems
 from traitform_mcp.institution.view import LadderCount, ladder_counts
 from traitform_mcp.source import SourceUnknownError
+from traitform_web.routes._body_common import EmptyBodyPayload
 from traitform_web.window import Window
 
 router = APIRouter(tags=["window"])
@@ -264,7 +265,9 @@ class Opened(BaseModel):
 
 
 @router.post("/api/window/opened")
-def window_opened(store: StoreOf, maker: MakerOf) -> Opened:
+def window_opened(
+    store: StoreOf, maker: MakerOf, payload: EmptyBodyPayload
+) -> Opened:
     """Say in History that the person's page started; answer when it last did, and their view."""
     last = doors.open_window(store, maker)
     with store.read() as reading:
@@ -460,7 +463,7 @@ async def problems_found(window: WindowOf) -> ProblemsShown:
 
 
 @router.post("/api/problems/retry", dependencies=[Depends(_store)])
-async def retry(window: WindowOf) -> ProblemsShown:
+async def retry(window: WindowOf, payload: EmptyBodyPayload) -> ProblemsShown:
     """Look again, as the application, and answer what it found."""
     return _problems_shown(await window.look_again())
 

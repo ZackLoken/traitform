@@ -148,7 +148,7 @@ def test_a_coordinate_system_is_found_by_its_code_or_its_name_the_exact_one_firs
 @pytest.mark.parametrize(
     ("route", "body"),
     [
-        ("/api/window/opened", None),
+        ("/api/window/opened", {}),
         ("/api/people", {"name": "Bo"}),
         (
             "/api/saved-views",
@@ -174,8 +174,12 @@ def test_the_page_starting_answers_when_it_last_did_and_the_home_view(
 ) -> None:
     client = _client()
 
-    first = client.post("/api/window/opened", headers=_as(named)).json()
-    second = client.post("/api/window/opened", headers=_as(named)).json()
+    first = client.post(
+        "/api/window/opened", json={}, headers=_as(named)
+    ).json()
+    second = client.post(
+        "/api/window/opened", json={}, headers=_as(named)
+    ).json()
 
     assert first == {"last_opened": None, "home_view": []}
     assert second["last_opened"] is not None
@@ -383,7 +387,9 @@ def test_a_look_runs_as_the_app_starts_and_a_page_is_told_when_retry_changes_it(
         with client.websocket_connect(
             "ws://127.0.0.1/ws/window", headers=ORIGIN
         ) as socket:
-            retried = client.post("/api/problems/retry", headers=ORIGIN).json()
+            retried = client.post(
+                "/api/problems/retry", json={}, headers=ORIGIN
+            ).json()
             told = socket.receive_json()
 
     def kinds(shown: dict) -> list[str]:
@@ -403,12 +409,16 @@ def test_a_problem_mended_is_listed_with_what_completed_and_both_counted_since(
 ) -> None:
     _lost_dataset(named)
     client = _client()
-    client.post("/api/problems/retry", headers=ORIGIN)
-    since = client.post("/api/window/opened", headers=_as(named)).json()
+    client.post("/api/problems/retry", json={}, headers=ORIGIN)
+    since = client.post(
+        "/api/window/opened", json={}, headers=_as(named)
+    ).json()
     (tmp_path / "drive" / "flight").mkdir()
-    client.post("/api/problems/retry", headers=ORIGIN)
+    client.post("/api/problems/retry", json={}, headers=ORIGIN)
     backup.make_backup(named.store, named.maker, named.folders)
-    last = client.post("/api/window/opened", headers=_as(named)).json()
+    last = client.post(
+        "/api/window/opened", json={}, headers=_as(named)
+    ).json()
 
     listed = client.get("/api/notifications").json()["lines"]
     counted = client.get(
