@@ -93,7 +93,8 @@ WAY_IN_PREFIX = "in="
 
 WAY_IN_SECONDS = 60
 """How long a way in lasts where a browser opens it at once. Provisional: the design's value for
-a start script."""
+a start script, beside the 0.04 to 0.81 seconds a browser already open took from a way in's
+signing to the answer of ``/api/enter`` (five ways in, one laptop), its own start left out."""
 
 PUBLISHED_PORT_ENV = "TRAITFORM_PUBLISHED_PORT"
 """The variable stating the port a browser reaches the backend on, where a forwarder publishes it

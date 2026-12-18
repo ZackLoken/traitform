@@ -7,9 +7,10 @@ import { ROUTES } from "../api/routes";
 import type { WindowShown } from "../api/types.generated";
 import { tell, useWindow } from "../store";
 
-/** How long the page waits before it asks whether the backend answers again. Provisional: no
- *  measurement sets it, and a backend takes seconds to start. */
-export const ASK_AGAIN_MS = 2000;
+/** How long the page waits before it asks whether the backend answers again: about a quarter of
+ *  the 3.84 seconds a backend took from its start to answering `/health` (the median of five
+ *  starts on one laptop, 3.83 to 3.85), so the asking adds at most a quarter to that wait. */
+export const ASK_AGAIN_MS = 1000;
 
 /** Keep the window's socket open until the function this returns is called. After each close
  *  the page asks the backend for the window: an answer opens the socket again, a refusal from
