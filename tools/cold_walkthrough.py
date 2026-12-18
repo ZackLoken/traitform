@@ -27,8 +27,10 @@ and every view's controls, a picture of each view and of each failure under ``<o
 prints a line for each verdict, and exits 1 when any fails.
 
 ``mockup`` counts the same views of the mockup the window was drawn from, served by the caller
-at ``--address``, with the same count and the same presses, and prints for each view and width
-its counts beside the window's from ``--walked``, with each difference.
+at ``--address``, with the same count and the same presses, keeps each program and width under
+``<out>/seats`` so that a count already kept is not made again, and prints for each view and
+width its counts beside the window's from ``--walked``, with each difference and the controls
+one of the two holds and the other does not.
 
 ``reader`` serves ``<root>``, a harness root holding a program the console made there with the
 settings it printed in ``--settings`` (or nothing, a first run), through
@@ -64,6 +66,7 @@ import sys
 import tempfile
 import urllib.error
 import urllib.request
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, get_args
@@ -1784,8 +1787,10 @@ def count_mockup(
 ) -> int:
     """Count the mockup's views as the walk in ``walked`` counted the window's; compare them.
 
-    Writes ``mockup.json`` under ``out``, prints each view's counts in both and each
-    difference by view and width, and returns 0: a difference is reported, never a failure.
+    Each program and width is kept under ``out/seats`` and not counted again. Writes
+    ``mockup.json`` under ``out``, prints each view's counts in both, each difference by view
+    and width and the names of the controls only one of them holds, and returns 0: a difference
+    is reported, never a failure.
     """
     record = json.loads(walked.read_text(encoding="utf-8"))
     shots = out / "shots"
@@ -1795,18 +1800,25 @@ def count_mockup(
     for program in chosen:
         views = (OVERVIEW,) if program == FIRST else pages
         for width in widths:
-            counts = asyncio.run(
-                _count_mockup(address, program, width, views, shots)
-            )
-            for view, controls in counts.items():
+            kept = _seat_file(out, program, width)
+            if not kept.exists():
+                counts = asyncio.run(
+                    _count_mockup(address, program, width, views, shots)
+                )
+                kept.parent.mkdir(parents=True, exist_ok=True)
+                kept.write_text(json.dumps(counts, indent=2), encoding="utf-8")
+            for view, controls in json.loads(
+                kept.read_text(encoding="utf-8")
+            ).items():
                 mockup[f"{program}/{width}/{view}"] = controls
     (out / "mockup.json").write_text(
         json.dumps(mockup, indent=2), encoding="utf-8"
     )
     print(f"{'view':<34}{'window':>16}{'mockup':>16}  data-to")
     for key, controls in mockup.items():
+        window = record["views"].get(key, [])
         theirs = counted(controls)
-        mine = counted(record["views"].get(key, []))
+        mine = counted(window)
         to = sum(bool(c["to"]) for c in controls)
         print(
             f"{key:<34}{mine['controls']:>6} c {mine['links']:>4} l"
@@ -1818,6 +1830,12 @@ def count_mockup(
                     f"  differs: {mine[kind]} {kind} in the window, "
                     f"{theirs[kind]} in the mockup"
                 )
+        names = Counter(c["name"] for c in window)
+        names.subtract(c["name"] for c in controls)
+        for side, sign in (("the window", 1), ("the mockup", -1)):
+            only = sorted(n for n, k in names.items() if k * sign > 0)
+            if only:
+                print(f"  only in {side}: {' | '.join(only)}")
     return 0
 
 
