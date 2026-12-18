@@ -521,6 +521,41 @@ def test_a_tier_goes_with_its_assignments(program: Program) -> None:
         write.create(ts.Farm(name="F"))
 
 
+def test_the_act_that_sets_tiers_changes_people_tiers_and_assignments_alone(
+    program: Program,
+) -> None:
+    farm = program.create(ts.Farm(name="North"))
+    cy = program.someone("Cy", ts.SET_TIERS_ACT)
+
+    with (
+        pytest.raises(ts.TransactionMisuseError, match="'farm'"),
+        program.store.write(cy, ts.SET_TIERS_ACT) as write,
+    ):
+        write.create(ts.Farm(name="South"))
+    with (
+        pytest.raises(ts.TransactionMisuseError, match="'farm'"),
+        program.store.write(cy, ts.SET_TIERS_ACT) as write,
+    ):
+        write.remove(write.removal_list(ts.thing_of(farm)), None)
+    with program.store.write(cy, ts.SET_TIERS_ACT) as write:
+        dee = write.create(ts.Person(name="Dee", active=True))
+        tier = write.create(
+            ts.Tier(name="Adds", every_act=False, acts=("add",))
+        )
+        assignment = write.create(
+            ts.Assignment(person=dee.id, tier=tier.id, everywhere=True)
+        )
+        removal = write.remove(
+            write.removal_list(ts.thing_of(assignment)), None
+        )
+        write.put_back(removal.id)
+
+    with program.store.read() as read:
+        assert [one.name for one in read.find(ts.Farm)] == ["North"]
+        assert read.read(ts.Person, dee.id).name == "Dee"
+        assert read.read(ts.Assignment, assignment.id).tier == tier.id
+
+
 # ── what an act needs ───────────────────────────────────────────────────────────
 
 
@@ -763,7 +798,7 @@ def test_a_tier_and_an_assignment_are_changed_under_the_act_that_sets_tiers_alon
 def test_every_write_a_door_is_offered_asks_the_maker_s_tiers(
     program: Program,
 ) -> None:
-    """A person with no tier is refused by each, and an event changes no record."""
+    """A person with no tier is refused by each; an event and the maker change no record."""
     farm = program.create(ts.Farm(name="Farm"))
     removal = program.remove(program.create(ts.Farm(name="Gone")))
     new = ts.Farm(name="New")
@@ -779,7 +814,7 @@ def test_every_write_a_door_is_offered_asks_the_maker_s_tiers(
         for name in set(dir(ts.Writing)) - set(dir(ts.Reading))
         if not name.startswith("_")
     }
-    assert offered == {*ways, "event"}
+    assert offered == {*ways, "event", "maker"}
 
     bo = program.someone("Bo")
     for way in ways.values():
@@ -1436,3 +1471,23 @@ def test_a_damaged_copy_is_refused(program: Program, tmp_path: Path) -> None:
 
         with pytest.raises(ts.DatabaseRefusedError), ts.checked_copy(copy):
             pass
+
+
+def test_every_record_of_a_kind_is_read_removed_or_not(
+    program: Program,
+) -> None:
+    orchard, plants = _planted(program)
+    program.remove(plants[0])
+
+    with program.store.read() as read:
+        assert read.find(ts.Plant) == plants[1:]
+        assert read.every(ts.Plant) == plants
+        assert read.every(ts.Orchard) == [orchard]
+
+
+def test_a_write_says_who_makes_it(program: Program) -> None:
+    bo = program.someone("Bo", ACT)
+
+    for maker in (program.maker, bo, ts.APPLICATION):
+        with program.store.write(maker, ACT) as write:
+            assert write.maker == maker

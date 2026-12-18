@@ -151,9 +151,17 @@ def _schema() -> Schema:
     return schema_built_by(_build_tables)
 
 
+def time_text(moment: datetime) -> str:
+    """Return ``moment``, which states its zone, as the text of every time the store holds.
+
+    The text is the time in UTC to the microsecond, and sorts as the times do.
+    """
+    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+
+
 def _now() -> str:
-    """Return the time in UTC to the microsecond, as text that sorts."""
-    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+    """Return the time now as :func:`time_text` writes it."""
+    return time_text(datetime.now(UTC))
 
 
 def _refuse_lost(root: str) -> None:

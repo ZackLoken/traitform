@@ -26,6 +26,7 @@ _OPERATOR_MODULES = (
     "traitform_mcp.cli.import_project",
     "traitform_mcp.cli.write_project_record",
     "traitform_mcp.cli.distill_learnings",
+    "traitform_mcp.cli.institution",
     "traitform_web.cli.session_hook",
 )
 

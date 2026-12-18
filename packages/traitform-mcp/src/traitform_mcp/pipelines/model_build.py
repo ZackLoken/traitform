@@ -606,40 +606,12 @@ def resolve_contract_dims(
     return resolved
 
 
-# The checkout's commit can't change within a process, resolve it once (a subprocess per training
-# run is wasteful and its latency widens audit races between concurrent runs). Sentinel: unset.
-_GIT_COMMIT: str | None = ""
-
-
-def _traitform_git_commit() -> str | None:
-    """Return the cached short git commit of the traitform-mcp checkout, ``None`` if unavailable."""
-    global _GIT_COMMIT
-    if _GIT_COMMIT != "":
-        return _GIT_COMMIT
-    import subprocess
-    from pathlib import Path
-
-    try:
-        repo = Path(__file__).resolve().parents[4]
-        out = subprocess.run(
-            ["git", "-C", str(repo), "rev-parse", "--short", "HEAD"],
-            capture_output=True,
-            text=True,
-            timeout=5,
-        )
-        _GIT_COMMIT = (
-            (out.stdout.strip() or None) if out.returncode == 0 else None
-        )
-    except Exception:
-        _GIT_COMMIT = None
-    return _GIT_COMMIT
-
-
 class Environment(TypedDict):
     """The platform git commit and the Python, ML library and CUDA versions a run ran under.
 
-    Each but ``python`` is ``None`` when it cannot be resolved; ``cuda`` is ``None`` on a CPU-only
-    or torch-less environment.
+    ``traitform_git_commit`` is the whole commit of the loaded code where it is clean, and ``None``
+    where it has changes or its commit cannot be stated. Each other but ``python`` is ``None`` when
+    it cannot be resolved; ``cuda`` is ``None`` on a CPU-only or torch-less environment.
     """
 
     python: str
@@ -663,6 +635,13 @@ def capture_env() -> Environment:
     """Return the :class:`Environment` this process runs."""
     import sys
 
+    from traitform_mcp import source
+
+    try:
+        loaded = source.loaded_source()
+        commit = loaded.commit if loaded.changes is None else None
+    except source.SourceUnknownError:
+        commit = None
     # CUDA/driver fingerprint, a run's numerics depend on it.
     try:
         import torch
@@ -672,7 +651,7 @@ def capture_env() -> Environment:
         cuda = None
     return Environment(
         python=sys.version.split()[0],
-        traitform_git_commit=_traitform_git_commit(),
+        traitform_git_commit=commit,
         torch=_version("torch"),
         torchvision=_version("torchvision"),
         timm=_version("timm"),

@@ -35,6 +35,7 @@ from traitform_store.file_backend import (
     database_roots,
     delete_blob,
     ensure_parent,
+    fsync_directory,
     is_bookkeeping,
     is_sharing_violation,
     lock_file_for,
@@ -51,6 +52,7 @@ from traitform_store.institution import (
     put_copy_back,
     putting_back_mark,
     store_files,
+    time_text,
 )
 from traitform_store.model import (
     REQUIRED,
@@ -302,6 +304,7 @@ __all__ = [
     "finite_number",
     "finite_or_none",
     "folders_of",
+    "fsync_directory",
     "institution_database",
     "is_bookkeeping",
     "is_sharing_violation",
@@ -326,6 +329,7 @@ __all__ = [
     "retry_while_denied",
     "scalar_number",
     "store_files",
+    "time_text",
     "stored_number",
     "stored_numbers",
     "stores",
