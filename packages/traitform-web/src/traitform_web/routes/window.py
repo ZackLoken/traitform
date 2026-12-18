@@ -2,10 +2,10 @@
 
 They serve the first run, who is working, the view, problems, what completed, and Files.
 
-Each acts on the institution the backend opened as it started (``app.state.window``). Before the
+Each acts on the institution of the backend's folder (``app.state.window``). Before the
 institution is named every route but the first run's and its coordinate systems answers 409. A
-route that changes something builds its maker from the person the page sends in
-:data:`PERSON_HEADER` and calls a door.
+route that acts for the person working builds its maker from the one the page sends in
+:data:`PERSON_HEADER`, and a route that changes something calls a door.
 """
 
 from __future__ import annotations
@@ -42,6 +42,34 @@ PERSON_HEADER = "X-Traitform-Person"
 NOT_NAMED = "No institution named yet"
 """What a route answers before the institution is named, in the words of the design's states."""
 
+NAMED_ALREADY = "The institution is named already."
+"""What the first run answers once the folder holds a named institution."""
+
+NOT_A_PERSON = (
+    "This page works for someone who is not one of the institution's people. "
+    "Choose who is working."
+)
+"""What a route that acts for the person working answers where the page names none of them."""
+
+NOT_THERE = "Something in view is no longer there: it was removed. Clear view to see the rest."
+"""What a route answers for a pick of a thing that is not there."""
+
+NO_PICK = "The address names a view this page cannot read. Clear view to see the rest."
+"""What a route answers for a spelling in the address that is no pick."""
+
+NAME_BLANK = "A name is blank. Type it, then save again."
+"""What a route answers where a name it is asked to keep is blank."""
+
+MAY_NOT_ADD = "Only someone who may set tiers adds a person. Ask them to add this one."
+"""What adding a person answers where the person working may not set tiers."""
+
+NOT_SHOWN = "Files does not show that. It shows the institution's folder, apart from the store."
+"""What Files answers for a path that is no place in the institution's folder, or one it leaves
+out."""
+
+FILE_NOT_FOUND = "File not found: it was moved or deleted"
+"""What Files answers for what is not there, in the words of the design's states."""
+
 FOUND_AT_MOST = 12
 """How many accessions and families a search of the plant ladder shows, as the mockup's ladder
 shows; each is counted with a query of its own."""
@@ -62,20 +90,32 @@ def _window(request: Request) -> Window:
     return window
 
 
-def _store(window: Annotated[Window, Depends(_window)]) -> ts.InstitutionStore:
-    if window.store is None:
+async def _store(
+    window: Annotated[Window, Depends(_window)],
+) -> ts.InstitutionStore:
+    store = await window.named_store()
+    if store is None:
         raise HTTPException(409, NOT_NAMED)
-    return window.store
-
-
-def _maker(
-    person: Annotated[str, Header(alias=PERSON_HEADER)],
-) -> ts.Maker:
-    return ts.Maker.a_person(person)
+    return store
 
 
 WindowOf = Annotated[Window, Depends(_window)]
 StoreOf = Annotated[ts.InstitutionStore, Depends(_store)]
+
+
+def _maker(
+    person: Annotated[str, Header(alias=PERSON_HEADER)], store: StoreOf
+) -> ts.Maker:
+    """Answer the person ``person`` names as the maker; 403 where it names none of the people."""
+    try:
+        maker = ts.Maker.a_person(person)
+        with store.read() as reading:
+            reading.read(ts.Person, person)
+    except (ValidationError, ts.NotFoundError) as exc:
+        raise HTTPException(403, NOT_A_PERSON) from exc
+    return maker
+
+
 MakerOf = Annotated[ts.Maker, Depends(_maker)]
 
 _PICK: TypeAdapter[ts.Pick] = TypeAdapter(ts.Pick)
@@ -95,7 +135,7 @@ def _picks(spelled: tuple[str, ...]) -> list[ts.Pick]:
                 )
             )
         except ValidationError as exc:
-            raise HTTPException(422, f"{one!r} is no pick: {exc}") from exc
+            raise HTTPException(422, NO_PICK) from exc
     return picks
 
 
@@ -136,8 +176,8 @@ class WindowShown(BaseModel):
     source: Annotated[SourceShown | SourceRefused, Field(discriminator="kind")]
 
 
-def _shown(window: Window) -> WindowShown:
-    store = window.store
+async def _shown(window: Window) -> WindowShown:
+    store = await window.named_store()
     institution, people = None, []
     if store is not None:
         with store.read() as reading:
@@ -160,9 +200,9 @@ def _shown(window: Window) -> WindowShown:
 
 
 @router.get("/api/window")
-def window_shown(window: WindowOf) -> WindowShown:
+async def window_shown(window: WindowOf) -> WindowShown:
     """Answer what the window opens with."""
-    return _shown(window)
+    return await _shown(window)
 
 
 class FirstRun(BaseModel):
@@ -181,8 +221,11 @@ class FirstRun(BaseModel):
 async def name_institution(asked: FirstRun, window: WindowOf) -> WindowShown:
     """Name the institution in the backend's folder, its first person the one ``asked`` names.
 
-    Then look for problems. Answers 409 once one is named, and 422 for what a record refuses.
+    Then look for problems. Answers 409 once one is named, the store then open, and 422
+    :data:`NAME_BLANK` for a blank name.
     """
+    if await window.named_store() is not None:
+        raise HTTPException(409, NAMED_ALREADY)
     try:
         institution = ts.Institution(
             name=asked.name,
@@ -192,15 +235,16 @@ async def name_institution(asked: FirstRun, window: WindowOf) -> WindowShown:
         )
         person = ts.Person(name=asked.person, active=True)
     except ValidationError as exc:
-        raise HTTPException(422, str(exc)) from exc
+        raise HTTPException(422, NAME_BLANK) from exc
     try:
         window.store = doors.name_institution(
             window.folders.institution, institution, person
         )
     except ts.InstitutionNamedError as exc:
-        raise HTTPException(409, str(exc)) from exc
+        await window.named_store()
+        raise HTTPException(409, NAMED_ALREADY) from exc
     await window.look_again()
-    return _shown(window)
+    return await _shown(window)
 
 
 class CoordinateSystemShown(BaseModel):
@@ -289,16 +333,16 @@ def add_person(
 ) -> PersonShown:
     """Add an active person by the person working, through the door that sets tiers.
 
-    Answers 403 where they may not set tiers.
+    Answers 403 :data:`MAY_NOT_ADD` where they may not set tiers, and 422 :data:`NAME_BLANK`.
     """
     try:
         person = ts.Person(name=asked.name, active=True)
     except ValidationError as exc:
-        raise HTTPException(422, str(exc)) from exc
+        raise HTTPException(422, NAME_BLANK) from exc
     try:
         doors.set_tiers(store, maker, [person])
     except ts.NotAllowedError as exc:
-        raise HTTPException(403, str(exc)) from exc
+        raise HTTPException(403, MAY_NOT_ADD) from exc
     return PersonShown(id=person.id, name=person.name)
 
 
@@ -348,10 +392,20 @@ def ladders(
     """Answer each value of the ladders with what it holds within the rest of the view ``pick`` is.
 
     The accessions and families picked are counted too, and those whose names hold ``find``, at
-    most :data:`FOUND_AT_MOST` of each and none for an empty ``find``.
+    most :data:`FOUND_AT_MOST` of each and none for an empty ``find``. Answers 404 where a pick
+    is of a thing that is not there.
     """
     picks = _picks(pick)
     found = find.strip().casefold()
+    try:
+        return _ladders(store, picks, found)
+    except ts.NotFoundError as exc:
+        raise HTTPException(404, NOT_THERE) from exc
+
+
+def _ladders(
+    store: ts.InstitutionStore, picks: list[ts.Pick], found: str
+) -> list[LadderValue]:
     with store.read() as reading:
         picked = [
             one
@@ -430,12 +484,19 @@ class NewView(BaseModel):
 def save_view(
     asked: NewView, window: WindowOf, store: StoreOf, maker: MakerOf
 ) -> ts.SavedView:
-    """Save the person's view, through the door that adds."""
+    """Save the person's view, through the door that adds.
+
+    Answers 404 :data:`NOT_THERE` where a pick is of a thing that is not there, and 422
+    :data:`NAME_BLANK`.
+    """
     try:
         view = ts.SavedView(name=asked.name, picks=tuple(asked.picks))
     except ValidationError as exc:
-        raise HTTPException(422, str(exc)) from exc
-    (saved,) = doors.add(store, maker, window.folders, [view])
+        raise HTTPException(422, NAME_BLANK) from exc
+    try:
+        (saved,) = doors.add(store, maker, window.folders, [view])
+    except ts.NotFoundError as exc:
+        raise HTTPException(404, NOT_THERE) from exc
     assert isinstance(saved, ts.SavedView)
     return saved
 
@@ -468,9 +529,12 @@ async def retry(window: WindowOf, payload: EmptyBodyPayload) -> ProblemsShown:
     return _problems_shown(await window.look_again())
 
 
-def _notified(
-    store: ts.InstitutionStore, before: int | None
-) -> ts.HistoryPage:
+@router.get("/api/notifications")
+def notifications(store: StoreOf, before: int | None = None) -> ts.HistoryPage:
+    """Answer a page of what completed and of the problems that ended, newest first.
+
+    ``before`` is the id an earlier page ended at.
+    """
     with store.read() as reading:
         return reading.history(
             limit=NOTIFICATIONS_PAGE,
@@ -479,51 +543,19 @@ def _notified(
         )
 
 
-@router.get("/api/notifications")
-def notifications(store: StoreOf, before: int | None = None) -> ts.HistoryPage:
-    """Answer a page of what completed and of the problems that ended, newest first.
-
-    ``before`` is the id an earlier page ended at.
-    """
-    return _notified(store, before)
-
-
-class Overview(BaseModel):
-    """How many lines Notifications lists that came since the person's page last started."""
-
-    new_since: int
-
-
-@router.get("/api/overview")
-def overview(store: StoreOf, since: str | None = None) -> Overview:
-    """Count the lines Notifications lists after the time ``since``, or ever where it is nothing."""
-    counted, before = 0, None
-    while True:
-        page = _notified(store, before)
-        newer = [
-            line for line in page.lines if since is None or line.at > since
-        ]
-        counted += len(newer)
-        if (
-            len(newer) < len(page.lines)
-            or len(page.lines) < NOTIFICATIONS_PAGE
-        ):
-            return Overview(new_since=counted)
-        before = page.ended_at
-
-
 @router.get("/api/files", dependencies=[Depends(_store)])
 def listed(path: str, window: WindowOf) -> list[files.FileEntry]:
     """Answer what Files shows in the folder ``path`` of the institution's folder, ``.`` its own.
 
-    Answers 403 for a folder Files leaves out and 404 for what is no folder.
+    Answers 403 :data:`NOT_SHOWN` for a path that is no place of the institution's or a folder
+    Files leaves out, and 404 :data:`FILE_NOT_FOUND` for what is no folder.
     """
     try:
         return files.list_folder(window.folders, path)
-    except ts.PlaceRefusedError as exc:
-        raise HTTPException(403, str(exc)) from exc
+    except (ValidationError, ts.PlaceRefusedError) as exc:
+        raise HTTPException(403, NOT_SHOWN) from exc
     except (FileNotFoundError, NotADirectoryError) as exc:
-        raise HTTPException(404, str(exc)) from exc
+        raise HTTPException(404, FILE_NOT_FOUND) from exc
 
 
 @router.get("/api/files/read", dependencies=[Depends(_store)])
@@ -531,15 +563,16 @@ def read_file(path: str, window: WindowOf) -> FileResponse:
     """Send the file ``path`` of the institution's folder, in parts where the browser asks.
 
     A picture and text go with their media type; anything else as an attachment of no stated
-    type. Each carries :data:`SHOWN_FILE_HEADERS`. Answers 403 for a file Files leaves out and
-    404 for what is no file.
+    type. Each carries :data:`SHOWN_FILE_HEADERS`. Answers 403 :data:`NOT_SHOWN` for a path that
+    is no place of the institution's or a file Files leaves out, and 404 :data:`FILE_NOT_FOUND`
+    for what is no file.
     """
     try:
         shown = files.file_to_read(window.folders, path)
-    except ts.PlaceRefusedError as exc:
-        raise HTTPException(403, str(exc)) from exc
+    except (ValidationError, ts.PlaceRefusedError) as exc:
+        raise HTTPException(403, NOT_SHOWN) from exc
     except FileNotFoundError as exc:
-        raise HTTPException(404, str(exc)) from exc
+        raise HTTPException(404, FILE_NOT_FOUND) from exc
     if shown.media_type is not None:
         return FileResponse(
             shown.path,

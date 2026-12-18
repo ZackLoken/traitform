@@ -19,12 +19,20 @@ from PIL import Image
 
 import traitform_store as ts
 from tests._institution_doors_fixtures import Named
-from traitform_mcp.institution import backup, problems
+from traitform_mcp.institution import backup, doors, problems
 from traitform_mcp.source import SourceUnknownError, loaded_source
 from traitform_web import page
 from traitform_web.app import app
 from traitform_web.routes.window import (
+    FILE_NOT_FOUND,
+    MAY_NOT_ADD,
+    NAME_BLANK,
+    NAMED_ALREADY,
+    NO_PICK,
+    NOT_A_PERSON,
     NOT_NAMED,
+    NOT_SHOWN,
+    NOT_THERE,
     PERSON_HEADER,
     SHOWN_FILE_HEADERS,
 )
@@ -112,6 +120,31 @@ def test_the_first_run_names_the_institution_and_nothing_else_is_served_before(
     assert client.get("/api/files", params={"path": "."}).status_code == 200
 
 
+def test_an_institution_named_in_the_folder_after_the_start_is_served_at_the_next_request(
+    first_run: Path,
+) -> None:
+    client = _client()
+    doors.name_institution(
+        first_run,
+        ts.Institution(
+            name="Made-up Institute",
+            shows_lengths_in="m",
+            shows_areas_in="ha",
+            shows_positions_in=ts.CoordinateSystem(authority="EPSG", code="4326"),
+        ),
+        ts.Person(name="Ada", active=True),
+    ).close()
+
+    asked = client.post("/api/institution", json=FIRST_RUN, headers=ORIGIN)
+    shown = client.get("/api/window").json()
+    looked = client.get("/api/problems")
+
+    assert (asked.status_code, asked.json()["detail"]) == (409, NAMED_ALREADY)
+    assert shown["institution"]["name"] == "Made-up Institute"
+    assert [p["name"] for p in shown["people"]] == ["Ada"]
+    assert looked.status_code == 200, looked.text
+
+
 def test_the_window_states_the_source_loaded_source_answers_or_its_refusal(
     first_run: Path,
 ) -> None:
@@ -169,6 +202,60 @@ def test_a_change_naming_no_person_is_refused_and_one_naming_a_person_is_made(
     assert made.status_code == 200, made.text
 
 
+@pytest.mark.parametrize("person", ["nonsense", "0" * 32])
+@pytest.mark.parametrize(
+    ("method", "route", "body"),
+    [
+        ("POST", "/api/window/opened", {}),
+        ("POST", "/api/people", {"name": "Bo"}),
+        ("GET", "/api/saved-views", None),
+        (
+            "POST",
+            "/api/saved-views",
+            {"name": "Mine", "picks": [{"kind": "year", "number": 2025}]},
+        ),
+    ],
+)
+def test_a_request_naming_none_of_the_people_is_refused_in_words_and_theirs_is_made(
+    named: Named, person: str, method: str, route: str, body: dict | None
+) -> None:
+    client = _client()
+
+    refused = client.request(
+        method, route, json=body, headers={**ORIGIN, PERSON_HEADER: person}
+    )
+    made = client.request(method, route, json=body, headers=_as(named))
+
+    assert (refused.status_code, refused.json()["detail"]) == (403, NOT_A_PERSON)
+    assert made.status_code == 200, made.text
+
+
+@pytest.mark.parametrize(
+    ("route", "body"),
+    [
+        ("/api/people", {"name": "  "}),
+        (
+            "/api/saved-views",
+            {"name": "", "picks": [{"kind": "year", "number": 2025}]},
+        ),
+    ],
+)
+def test_a_blank_name_is_refused_in_words(
+    named: Named, route: str, body: dict
+) -> None:
+    refused = _client().post(route, json=body, headers=_as(named))
+
+    assert (refused.status_code, refused.json()["detail"]) == (422, NAME_BLANK)
+
+
+def test_a_blank_name_in_the_first_run_is_refused_in_words(first_run: Path) -> None:
+    refused = _client().post(
+        "/api/institution", json={**FIRST_RUN, "name": " "}, headers=ORIGIN
+    )
+
+    assert (refused.status_code, refused.json()["detail"]) == (422, NAME_BLANK)
+
+
 def test_the_page_starting_answers_when_it_last_did_and_the_home_view(
     named: Named,
 ) -> None:
@@ -201,7 +288,7 @@ def test_a_person_added_is_one_who_may_work_and_one_without_the_act_adds_none(
     )
 
     assert sorted(p["name"] for p in people) == ["Ada", "Bo"]
-    assert refused.status_code == 403
+    assert (refused.status_code, refused.json()["detail"]) == (403, MAY_NOT_ADD)
 
 
 def test_a_saved_view_is_listed_for_the_person_who_saved_it_alone(
@@ -274,7 +361,34 @@ def test_an_accession_picked_stays_on_its_ladder_when_the_search_finds_it_no_lon
 def test_a_spelling_that_is_no_pick_is_refused(named: Named) -> None:
     answer = _client().get("/api/view", params={"pick": "orchard"})
 
-    assert answer.status_code == 422
+    assert (answer.status_code, answer.json()["detail"]) == (422, NO_PICK)
+
+
+def test_a_pick_of_a_thing_not_there_is_refused_in_words_and_one_there_is_answered(
+    named: Named,
+) -> None:
+    (crop,) = named.add(ts.Crop(name="Apple"))
+    (gala,) = named.add(ts.Accession(name="Gala", crop=crop.id))
+    client = _client()
+    ghost = {"kind": "accession", "id": "1" * 32}
+    real = {"kind": "accession", "id": gala.id}
+
+    ladders = [
+        client.get("/api/ladders", params={"pick": f"accession:{pick['id']}"})
+        for pick in (ghost, real)
+    ]
+    saved = [
+        client.post(
+            "/api/saved-views",
+            json={"name": "North", "picks": [pick]},
+            headers=_as(named),
+        )
+        for pick in (ghost, real)
+    ]
+
+    for refused, made in (ladders, saved):
+        assert (refused.status_code, refused.json()["detail"]) == (404, NOT_THERE)
+        assert made.status_code == 200, made.text
 
 
 def _png() -> bytes:
@@ -353,9 +467,29 @@ def test_a_file_files_leaves_out_is_refused_and_one_not_there_is_not_found(
     gone = client.get("/api/files/read", params={"path": "gone.txt"})
     store = client.get("/api/files/read", params={"path": "institution.db"})
 
-    assert hidden.status_code == 403
-    assert gone.status_code == 404
-    assert store.status_code == 403
+    assert (hidden.status_code, hidden.json()["detail"]) == (403, NOT_SHOWN)
+    assert (gone.status_code, gone.json()["detail"]) == (404, FILE_NOT_FOUND)
+    assert (store.status_code, store.json()["detail"]) == (403, NOT_SHOWN)
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["..", "./institution.db", "C:/Windows/win.ini", "a/../../outside.txt", ""],
+)
+@pytest.mark.parametrize("route", ["/api/files", "/api/files/read"])
+def test_a_path_that_is_no_place_of_the_institution_s_is_refused_in_words(
+    named: Named, route: str, path: str
+) -> None:
+    (named.folders.institution / "notes.txt").write_text("x", encoding="utf-8")
+    client = _client()
+
+    refused = client.get(route, params={"path": path})
+    shown = client.get(
+        route, params={"path": "." if route == "/api/files" else "notes.txt"}
+    )
+
+    assert (refused.status_code, refused.json()["detail"]) == (403, NOT_SHOWN)
+    assert shown.status_code == 200, shown.text
 
 
 def test_the_folder_lists_what_files_shows_with_the_store_as_its_own_row(
@@ -404,7 +538,7 @@ def test_a_look_runs_as_the_app_starts_and_a_page_is_told_when_retry_changes_it(
     assert told == {"changed": "problems"}
 
 
-def test_a_problem_mended_is_listed_with_what_completed_and_both_counted_since(
+def test_a_problem_mended_is_listed_with_what_completed_after_the_page_last_started(
     named: Named, tmp_path: Path
 ) -> None:
     _lost_dataset(named)
@@ -421,16 +555,13 @@ def test_a_problem_mended_is_listed_with_what_completed_and_both_counted_since(
     ).json()
 
     listed = client.get("/api/notifications").json()["lines"]
-    counted = client.get(
-        "/api/overview", params={"since": last["last_opened"]}
-    ).json()
 
     assert since["last_opened"] is None
     assert [line["name"] for line in listed] == [
         backup.BACKUP_MADE,
         problems.PROBLEM_ENDED,
     ]
-    assert counted == {"new_since": 2}
+    assert all(line["at"] > last["last_opened"] for line in listed)
 
 
 def test_a_backup_with_no_line_is_said_in_history_as_the_app_starts(

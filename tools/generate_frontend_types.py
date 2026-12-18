@@ -216,7 +216,7 @@ def scalar_constants() -> dict[str, int | str]:
     from traitform_mcp.pipelines.training.tensorboard_manager import (
         RELOAD_SELECTOR,
     )
-    from traitform_store import NOT_FINITE_SUFFIX
+    from traitform_store import INSTITUTION_ROOT, NOT_FINITE_SUFFIX
     from traitform_web.routes.images import (
         IMAGE_ERROR_HEADER,
         OVERVIEWS_REQUIRED,
@@ -225,7 +225,11 @@ def scalar_constants() -> dict[str, int | str]:
     )
     from traitform_web.routes.results import EXPORT_HEADER
     from traitform_web.routes.terminal import ENDED_CLOSE_CODE
-    from traitform_web.routes.window import PERSON_HEADER
+    from traitform_web.routes.window import (
+        NOT_A_PERSON,
+        NOTIFICATIONS_PAGE,
+        PERSON_HEADER,
+    )
 
     return {
         **discriminator_markers(),
@@ -238,6 +242,9 @@ def scalar_constants() -> dict[str, int | str]:
         "NOT_FINITE_SUFFIX": NOT_FINITE_SUFFIX,
         "PERSON_NAME_RULE": PERSON_NAME_RULE,
         "PERSON_HEADER": PERSON_HEADER,
+        "NOT_A_PERSON": NOT_A_PERSON,
+        "NOTIFICATIONS_PAGE": NOTIFICATIONS_PAGE,
+        "INSTITUTION_ROOT": INSTITUTION_ROOT,
         "PROBLEM_ENDED": PROBLEM_ENDED,
         "UNDATED_BUCKET": UNDATED_BUCKET,
         "TENSORBOARD_RELOAD_SELECTOR": RELOAD_SELECTOR,
@@ -274,10 +281,13 @@ def tuple_constants() -> dict[str, tuple[str, ...]]:
         TERMINAL_STATES,
         MetricsRow,
     )
+    from traitform_mcp.institution.view import PLACE, PLANTS
     from traitform_mcp.pipelines.band_stats import CompositeStretch
     from traitform_mcp.web_client import TAB_NAMES
 
     return {
+        "PLACE": PLACE,
+        "PLANTS": PLANTS,
         "TAB_NAMES": TAB_NAMES,
         "COMPOSITE_STRETCHES": get_args(CompositeStretch.__value__),
         "FINAL_STATES": FINAL_STATES,

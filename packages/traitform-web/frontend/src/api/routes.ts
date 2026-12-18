@@ -12,7 +12,6 @@ export const ROUTES = {
   getFilesRead: "/api/files/read",
   getLadders: "/api/ladders",
   getNotifications: "/api/notifications",
-  getOverview: "/api/overview",
   getProblems: "/api/problems",
   getSavedViews: "/api/saved-views",
   getView: "/api/view",

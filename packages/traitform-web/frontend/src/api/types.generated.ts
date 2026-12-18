@@ -212,11 +212,22 @@ export const PERSON_NAME_RULE =
 
 export const PERSON_HEADER = "X-Traitform-Person";
 
+export const NOT_A_PERSON =
+  "This page works for someone who is not one of the institution's people. Choose who is working.";
+
+export const NOTIFICATIONS_PAGE = 50;
+
+export const INSTITUTION_ROOT = "institution";
+
 export const PROBLEM_ENDED = "problem ended";
 
 export const UNDATED_BUCKET = "undated";
 
 export const TENSORBOARD_RELOAD_SELECTOR = "app-header-reload button.reload-button";
+
+export const PLACE = ["farm", "orchard"] as const;
+
+export const PLANTS = ["crop", "family", "accession"] as const;
 
 export const TAB_NAMES = ["setup", "annotate", "training", "inference", "results", "meta"] as const;
 
@@ -797,10 +808,6 @@ export interface ProblemsShown {
 export interface HistoryPage {
   lines: (Change | Event)[];
   ended_at: number | null;
-}
-
-export interface Overview {
-  new_since: number;
 }
 
 export interface FileEntry {
