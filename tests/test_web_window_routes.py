@@ -20,6 +20,7 @@ from PIL import Image
 import traitform_store as ts
 from tests._institution_doors_fixtures import Named
 from traitform_mcp.institution import backup, problems
+from traitform_mcp.source import SourceUnknownError, loaded_source
 from traitform_web import page
 from traitform_web.app import app
 from traitform_web.routes.window import (
@@ -111,7 +112,24 @@ def test_the_first_run_names_the_institution_and_nothing_else_is_served_before(
     assert client.get("/api/files", params={"path": "."}).status_code == 200
 
 
-def test_a_coordinate_system_is_found_by_its_code_or_its_name(
+def test_the_window_states_the_source_loaded_source_answers_or_its_refusal(
+    first_run: Path,
+) -> None:
+    stated = _client().get("/api/window").json()["source"]
+
+    try:
+        found = loaded_source()
+    except SourceUnknownError as exc:
+        assert stated == {"kind": "refused", "refused": str(exc)}
+    else:
+        assert stated == {
+            "kind": "known",
+            "commit": found.commit,
+            "changed": found.changes is not None,
+        }
+
+
+def test_a_coordinate_system_is_found_by_its_code_or_its_name_the_exact_one_first(
     first_run: Path,
 ) -> None:
     client = _client()
@@ -119,10 +137,12 @@ def test_a_coordinate_system_is_found_by_its_code_or_its_name(
     by_code = client.get("/api/coordinate-systems", params={"find": "4326"})
     by_name = client.get("/api/coordinate-systems", params={"find": "wgs 84"})
 
-    assert {"authority": "EPSG", "code": "4326", "name": "WGS 84"} in (
-        by_code.json()
-    )
-    assert any(s["code"] == "4326" for s in by_name.json())
+    assert by_code.json()[0] == {
+        "authority": "EPSG",
+        "code": "4326",
+        "name": "WGS 84",
+    }
+    assert by_name.json()[0]["code"] == "4326"
 
 
 @pytest.mark.parametrize(
@@ -227,6 +247,24 @@ def test_the_view_and_the_ladders_answer_the_store_s_counts_by_name(
         ("A", farm.id, 3),
         ("Apple", None, 3),
     }
+
+
+def test_an_accession_picked_stays_on_its_ladder_when_the_search_finds_it_no_longer(
+    named: Named,
+) -> None:
+    (crop,) = named.add(ts.Crop(name="Apple"))
+    honey, gala = named.add(
+        ts.Accession(name="Honeycrisp", crop=crop.id),
+        ts.Accession(name="Gala", crop=crop.id),
+    )
+    client = _client()
+
+    found = client.get(
+        "/api/ladders",
+        params={"pick": f"accession:{honey.id}", "find": "gal"},
+    ).json()
+
+    assert {v["name"] for v in found} == {"Apple", "Honeycrisp", "Gala"}
 
 
 def test_a_spelling_that_is_no_pick_is_refused(named: Named) -> None:
@@ -360,7 +398,7 @@ def test_a_look_runs_as_the_app_starts_and_a_page_is_told_when_retry_changes_it(
     assert told == {"changed": "problems"}
 
 
-def test_a_problem_mended_is_listed_with_what_completed_and_counted_since(
+def test_a_problem_mended_is_listed_with_what_completed_and_both_counted_since(
     named: Named, tmp_path: Path
 ) -> None:
     _lost_dataset(named)
@@ -382,7 +420,7 @@ def test_a_problem_mended_is_listed_with_what_completed_and_counted_since(
         backup.BACKUP_MADE,
         problems.PROBLEM_ENDED,
     ]
-    assert counted == {"completed_since": 1}
+    assert counted == {"new_since": 2}
 
 
 def test_a_backup_with_no_line_is_said_in_history_as_the_app_starts(

@@ -80,14 +80,13 @@ def page_not_built(
 class Window:
     """The institution the backend serves: its folders, its store or nothing, and what it found.
 
-    ``source`` is where the running code is from, or nothing with ``source_refused`` saying why
-    that cannot be told. ``look`` is the last look's answer, nothing before the first.
+    ``source`` is where the running code is from, or the refusal saying why that cannot be told.
+    ``look`` is the last look's answer, nothing before the first.
     """
 
     folders: ts.ComputerFolders
     kinds: Mapping[str, problems.Kind]
-    source: Source | None
-    source_refused: str | None
+    source: Source | SourceUnknownError
     store: ts.InstitutionStore | None
     look: problems.Look | None = None
     sockets: set[WebSocket] = field(default_factory=set)
@@ -149,10 +148,9 @@ def opened(
     except ts.InstitutionNotNamedError:
         store = None
     try:
-        source: Source | None = loaded_source()
-        refused = None
+        source: Source | SourceUnknownError = loaded_source()
     except SourceUnknownError as exc:
-        source, refused = None, str(exc)
+        source = exc
     return Window(
         folders=ts.folders_of(folder, environ),
         kinds={
@@ -160,6 +158,5 @@ def opened(
             PAGE_NOT_BUILT: functools.partial(page_not_built, not_rebuilt),
         },
         source=source,
-        source_refused=refused,
         store=store,
     )

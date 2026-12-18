@@ -159,6 +159,7 @@ def unrouted_models() -> list[Declared]:
         TrainingFrame,
     )
     from traitform_web.state import PanelEnvelope
+    from traitform_web.window import WindowChange
 
     return [
         VersionConflictRefusal,
@@ -183,6 +184,7 @@ def unrouted_models() -> list[Declared]:
         StretchMode,
         SubjectState,
         VerdictAction,
+        WindowChange,
     ]
 
 
@@ -210,6 +212,7 @@ def scalar_constants() -> dict[str, int | str]:
     """Return the backend number and string constants this module emits, by each one's name."""
     from traitform_annotation.json_io import PERSON_NAME_RULE
     from traitform_mcp.dataset_layout import UNDATED_BUCKET
+    from traitform_mcp.institution.problems import PROBLEM_ENDED
     from traitform_mcp.pipelines.training.tensorboard_manager import (
         RELOAD_SELECTOR,
     )
@@ -222,6 +225,7 @@ def scalar_constants() -> dict[str, int | str]:
     )
     from traitform_web.routes.results import EXPORT_HEADER
     from traitform_web.routes.terminal import ENDED_CLOSE_CODE
+    from traitform_web.routes.window import PERSON_HEADER
 
     return {
         **discriminator_markers(),
@@ -233,6 +237,8 @@ def scalar_constants() -> dict[str, int | str]:
         "OVERVIEWS_REQUIRED": OVERVIEWS_REQUIRED,
         "NOT_FINITE_SUFFIX": NOT_FINITE_SUFFIX,
         "PERSON_NAME_RULE": PERSON_NAME_RULE,
+        "PERSON_HEADER": PERSON_HEADER,
+        "PROBLEM_ENDED": PROBLEM_ENDED,
         "UNDATED_BUCKET": UNDATED_BUCKET,
         "TENSORBOARD_RELOAD_SELECTOR": RELOAD_SELECTOR,
     }

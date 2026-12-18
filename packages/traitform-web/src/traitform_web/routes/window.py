@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import functools
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import (
     APIRouter,
@@ -30,6 +30,7 @@ from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 import traitform_store as ts
 from traitform_mcp.institution import doors, files, problems
 from traitform_mcp.institution.view import LadderCount, ladder_counts
+from traitform_mcp.source import SourceUnknownError
 from traitform_web.window import Window
 
 router = APIRouter(tags=["window"])
@@ -110,21 +111,28 @@ class PersonShown(BaseModel):
 class SourceShown(BaseModel):
     """Where the running code is from: its commit, and whether it differs from it."""
 
+    kind: Literal["known"] = "known"
     commit: str
     changed: bool
+
+
+class SourceRefused(BaseModel):
+    """Why where the running code is from cannot be told."""
+
+    kind: Literal["refused"] = "refused"
+    refused: str
 
 
 class WindowShown(BaseModel):
     """What the window opens with: the institution or nothing, its folder, and its people.
 
-    ``source`` is where the running code is from, or nothing with ``source_refused`` saying why.
+    ``source`` is where the running code is from, or why that cannot be told.
     """
 
     institution: ts.Institution | None
     folder: str
     people: list[PersonShown]
-    source: SourceShown | None
-    source_refused: str | None
+    source: Annotated[SourceShown | SourceRefused, Field(discriminator="kind")]
 
 
 def _shown(window: Window) -> WindowShown:
@@ -137,17 +145,16 @@ def _shown(window: Window) -> WindowShown:
             PersonShown(id=person.id, name=person.name)
             for person in doors.active_people(store)
         ]
-    source = window.source
     return WindowShown(
         institution=institution,
         folder=str(window.folders.institution),
         people=people,
-        source=None
-        if source is None
+        source=SourceRefused(refused=str(window.source))
+        if isinstance(window.source, SourceUnknownError)
         else SourceShown(
-            commit=source.commit, changed=source.changes is not None
+            commit=window.source.commit,
+            changed=window.source.changes is not None,
         ),
-        source_refused=window.source_refused,
     )
 
 
@@ -224,13 +231,29 @@ def _coordinate_systems() -> tuple[CoordinateSystemShown, ...]:
 def coordinate_systems(
     find: Annotated[str, Query(min_length=1)],
 ) -> list[CoordinateSystemShown]:
-    """Answer each coordinate system of the EPSG whose code or name holds ``find``."""
+    """Answer each coordinate system of the EPSG whose code or name holds ``find``.
+
+    One whose code or name is ``find`` comes first, then those that begin with it, each group
+    shortest name first.
+    """
     found = find.casefold()
-    return [
-        system
-        for system in _coordinate_systems()
-        if found in system.code or found in system.name.casefold()
-    ]
+
+    def nearness(system: CoordinateSystemShown) -> tuple[bool, bool, int]:
+        name = system.name.casefold()
+        return (
+            found not in (system.code, name),
+            not (system.code.startswith(found) or name.startswith(found)),
+            len(name),
+        )
+
+    return sorted(
+        (
+            system
+            for system in _coordinate_systems()
+            if found in system.code or found in system.name.casefold()
+        ),
+        key=nearness,
+    )
 
 
 class Opened(BaseModel):
@@ -321,20 +344,30 @@ def ladders(
 ) -> list[LadderValue]:
     """Answer each value of the ladders with what it holds within the rest of the view ``pick`` is.
 
-    The accessions and families whose names hold ``find`` are counted too, at most
-    :data:`FOUND_AT_MOST` of each, and none for an empty ``find``.
+    The accessions and families picked are counted too, and those whose names hold ``find``, at
+    most :data:`FOUND_AT_MOST` of each and none for an empty ``find``.
     """
     picks = _picks(pick)
     found = find.strip().casefold()
     with store.read() as reading:
-        also = (
-            [
-                *_found(reading.find(ts.Accession), found),
-                *_found(reading.find(ts.Family), found),
-            ]
-            if found
-            else []
-        )
+        picked = [
+            one
+            for one in picks
+            if isinstance(one, ts.Thing)
+            and one.kind in ("accession", "family")
+        ]
+        also = picked + [
+            thing
+            for thing in (
+                [
+                    *_found(reading.find(ts.Accession), found),
+                    *_found(reading.find(ts.Family), found),
+                ]
+                if found
+                else []
+            )
+            if thing not in picked
+        ]
         return [
             _named(reading, counted)
             for counted in ladder_counts(reading, picks, also)
@@ -432,12 +465,9 @@ async def retry(window: WindowOf) -> ProblemsShown:
     return _problems_shown(await window.look_again())
 
 
-@router.get("/api/notifications")
-def notifications(store: StoreOf, before: int | None = None) -> ts.HistoryPage:
-    """Answer a page of what completed and of the problems that ended, newest first.
-
-    ``before`` is the id an earlier page ended at.
-    """
+def _notified(
+    store: ts.InstitutionStore, before: int | None
+) -> ts.HistoryPage:
     with store.read() as reading:
         return reading.history(
             limit=NOTIFICATIONS_PAGE,
@@ -446,20 +476,27 @@ def notifications(store: StoreOf, before: int | None = None) -> ts.HistoryPage:
         )
 
 
-class Overview(BaseModel):
-    """How many things completed since the person's page last started."""
+@router.get("/api/notifications")
+def notifications(store: StoreOf, before: int | None = None) -> ts.HistoryPage:
+    """Answer a page of what completed and of the problems that ended, newest first.
 
-    completed_since: int
+    ``before`` is the id an earlier page ended at.
+    """
+    return _notified(store, before)
+
+
+class Overview(BaseModel):
+    """How many lines Notifications lists that came since the person's page last started."""
+
+    new_since: int
 
 
 @router.get("/api/overview")
 def overview(store: StoreOf, since: str | None = None) -> Overview:
-    """Count what completed after the time ``since``, or ever where it is nothing."""
+    """Count the lines Notifications lists after the time ``since``, or ever where it is nothing."""
     counted, before = 0, None
     while True:
-        page = problems.completed(
-            store, limit=NOTIFICATIONS_PAGE, before=before
-        )
+        page = _notified(store, before)
         newer = [
             line for line in page.lines if since is None or line.at > since
         ]
@@ -468,7 +505,7 @@ def overview(store: StoreOf, since: str | None = None) -> Overview:
             len(newer) < len(page.lines)
             or len(page.lines) < NOTIFICATIONS_PAGE
         ):
-            return Overview(completed_since=counted)
+            return Overview(new_since=counted)
         before = page.ended_at
 
 
