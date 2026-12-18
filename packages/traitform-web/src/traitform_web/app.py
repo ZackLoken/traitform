@@ -70,7 +70,9 @@ logger = logging.getLogger(__name__)
 async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
     """Size GDAL's block cache, check the bundle and warm the agent terminal before the app serves.
 
-    The backend starts with no project open. A stale bundle
+    The institution the entry point opened (``app.state.window``), where there is one, is started
+    and looked at again while a page is open, until the app stops. The backend starts with no
+    project open. A stale bundle
     (:func:`~traitform_web.page.stale_bundle`, given ``app.state.page_not_rebuilt``) is logged and
     held for the state snapshots until the app stops.
     """
@@ -89,7 +91,16 @@ async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
         terminal.prewarm()
     except Exception:  # pragma: no cover - prewarm is best-effort
         logger.exception("agent terminal prewarm failed to start")
+    window = _app.state.window
+    looking = None
+    if window is not None:
+        await window.started()
+        looking = asyncio.create_task(window.keep_looking())
     yield
+    if looking is not None:
+        looking.cancel()
+        with suppress(asyncio.CancelledError):
+            await looking
     # Off the loop: terminate can block for seconds, breaking in-flight WebSocket close handshakes.
     try:
         from traitform_web.routes import terminal as terminal_routes
@@ -107,6 +118,7 @@ bind()
 app = FastAPI(title="Traitform", version="0.1.0", lifespan=_lifespan)
 app.state.stale_bundle = None
 app.state.page_not_rebuilt = None
+app.state.window = None
 
 app.add_middleware(TrustBoundaryMiddleware)
 
