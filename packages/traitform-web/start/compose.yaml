@@ -1,0 +1,24 @@
+# The start scripts add on standard input the photograph folders, the outputs' folder and the GPU.
+name: traitform
+services:
+  traitform:
+    image: ${TRAITFORM_IMAGE:-traitform}:${TRAITFORM_BUILD:?the start script names the build}
+    # No image is published yet: tools/build_image.py builds it on this computer.
+    pull_policy: never
+    init: true
+    ports:
+      - 127.0.0.1:${TRAITFORM_PORT:-8765}:8765
+    environment:
+      TRAITFORM_PUBLISHED_PORT: ${TRAITFORM_PORT:-8765}
+    volumes:
+      - institution:/institution
+    healthcheck:
+      test: [CMD, python, -m, traitform_web.container, healthy]
+      # Provisional: each second while the backend starts, then each half minute.
+      interval: 30s
+      start_period: 120s
+      start_interval: 1s
+volumes:
+  institution:
+    # The store's volume, whose name no release changes.
+    name: ${TRAITFORM_STORE_VOLUME:-traitform-institution}
