@@ -8,6 +8,7 @@ import {
   type HistoryPage,
   type LadderValue,
   NOT_A_PERSON,
+  NOTIFICATIONS_PAGE,
   type Opened,
   PERSON_HEADER,
   type ProblemsShown,
@@ -34,7 +35,7 @@ import { FILES, PERSON_KEY, readHere, tell, useWindow } from "./store";
 import { answer, served, to } from "./test/recorded";
 import { Command } from "./ui/Command";
 import { Tip } from "./ui/Tip";
-import { day, OWN, say, STATES } from "./words";
+import { COMMIT_SHOWN, day, OWN, say, STATES } from "./words";
 
 const SMALL = answer<WindowShown>("small", "GET", "/api/window");
 const TROUBLE = answer<WindowShown>("trouble", "GET", "/api/window");
@@ -462,6 +463,25 @@ describe("Overview", () => {
     ).toBeInTheDocument();
   });
 
+  it("counts every new line when they fill more than a page of Notifications", async () => {
+    const paged = answer<WindowShown>("paged", "GET", "/api/window");
+    const calls = served("paged");
+    localStorage.setItem(PERSON_KEY, paged.people[0].id);
+    await withPages(paged);
+
+    const since = answer<Opened>("paged", "POST", "/api/window/opened").last_opened;
+    const first = answer<HistoryPage>("paged", "GET", "/api/notifications");
+    const second = answer<HistoryPage>("paged", "GET", "/api/notifications", {
+      before: first.ended_at ?? "",
+    });
+    const fresh = [...first.lines, ...second.lines].filter((x) => isNew(x, since)).length;
+    expect(first.lines.length).toBe(NOTIFICATIONS_PAGE);
+    const said = say("Notification/many", { n: [fresh] });
+    const waiting = within(await screen.findByRole("complementary", { name: "What waits on you" }));
+    expect(await waiting.findByRole("button", { name: said })).toBeInTheDocument();
+    expect(to(calls, ROUTES.getNotifications)).toHaveLength(2);
+  });
+
   it("draws each orchard by year with its images", async () => {
     served("small");
     await withPages(SMALL);
@@ -598,7 +618,7 @@ describe("the top bar's menus", () => {
     render(<Window />);
 
     await userEvent.click(await screen.findByRole("button", { name: "Institution" }));
-    const source = SMALL.source.kind === "known" ? SMALL.source.commit.slice(0, 9) : "";
+    const source = SMALL.source.kind === "known" ? SMALL.source.commit.slice(0, COMMIT_SHOWN) : "";
     expect(await screen.findByText(`${OWN.code} ${source}`)).toBeInTheDocument();
   });
 

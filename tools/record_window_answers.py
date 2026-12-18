@@ -17,6 +17,7 @@ import json
 import re
 import shutil
 import tempfile
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path, PurePath
 from typing import TYPE_CHECKING, Any
@@ -28,7 +29,7 @@ from tests import FRONTEND_SRC, formatted, write_generated
 from traitform_mcp.institution import doors, problems, programs
 from traitform_mcp.source import Source, SourceUnknownError, loaded_source
 from traitform_web.app import app
-from traitform_web.routes.window import PERSON_HEADER
+from traitform_web.routes.window import NOTIFICATIONS_PAGE, PERSON_HEADER
 from traitform_web.window import Window
 
 if TYPE_CHECKING:
@@ -71,6 +72,16 @@ document beside it that Files cannot show."""
 REFUSED_PATHS = ("..", "./institution.db", "C:/Windows/win.ini", "gone.txt")
 """Paths Files' tests ask for that it refuses or does not find."""
 
+ZIP_MADE_ON = 3
+"""The system a made-up document's zip states it was made on: Unix, as the zip format numbers it,
+whichever system records it."""
+
+FILLED = NOTIFICATIONS_PAGE + 5
+"""How many times the paged program's second drive fills and empties again since the page last
+started: made up, so that the lines of a problem mended are a page of Notifications and five more,
+and no page count is whole. One drive fills, so that no look mends two problems, whose lines it
+writes in no set order."""
+
 _STAMP = "%Y-%m-%dT%H:%M:%S.%fZ"
 
 
@@ -79,26 +90,33 @@ def _docx() -> bytes:
     import io
     import zipfile
 
+    member = zipfile.ZipInfo(
+        "word/document.xml", date_time=STEADY_TIME.timetuple()[:6]
+    )
+    # zipfile states the system it runs on, 0 on Windows and 3 elsewhere, unless told.
+    member.create_system = ZIP_MADE_ON
     out = io.BytesIO()
-    with zipfile.ZipFile(out, "w") as made:
-        made.writestr(
-            zipfile.ZipInfo(
-                "word/document.xml", date_time=STEADY_TIME.timetuple()[:6]
-            ),
-            "<w:document/>",
-        )
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_STORED) as made:
+        made.writestr(member, "<w:document/>")
     return out.getvalue()
 
 
-def _measure(free: int) -> Callable[[Path], problems.Drive]:
-    """Return a measure that puts the institution's folder and every other on two drives."""
+@dataclass
+class _Drives:
+    """A measure of two made-up drives.
 
-    def measure(folder: Path) -> problems.Drive:
-        return problems.Drive(
-            device=int(folder.name != programs.INSTITUTION), free=free
-        )
+    The institution's folder is on one, with ``free`` bytes free, and every other folder on the
+    second, with ``outside`` bytes free.
+    """
 
-    return measure
+    free: int
+    outside: int
+
+    def __call__(self, folder: Path) -> problems.Drive:
+        """Return the drive ``folder`` is on."""
+        if folder.name == programs.INSTITUTION:
+            return problems.Drive(device=0, free=self.free)
+        return problems.Drive(device=1, free=self.outside)
 
 
 def _source() -> Source | SourceUnknownError:
@@ -112,14 +130,14 @@ class _Recorder:
     """The requests sent over one program and what each was answered, by its request."""
 
     def __init__(
-        self, institution: Path, environ: dict[str, str], free: int
+        self, institution: Path, environ: dict[str, str], drives: _Drives
     ) -> None:
         app.state.window = Window(
             folders=ts.folders_of(institution, environ),
             kinds={
                 problems.DATASET_NOT_FOUND: problems.datasets_not_found,
                 problems.DRIVE_NEARLY_FULL: functools.partial(
-                    problems.drives_nearly_full, measure=_measure(free)
+                    problems.drives_nearly_full, measure=drives
                 ),
             },
             source=_source(),
@@ -184,19 +202,36 @@ class _Recorder:
             )
         return answer
 
-    def close(self) -> dict[str, int]:
-        """Close the store the requests opened; return the line of History adding each record."""
+    def close(self) -> _Written:
+        """Close the store the requests opened; return what its History holds."""
         window = app.state.window
         app.state.window = None
-        added: dict[str, int] = {}
+        written = _Written(added={}, lines=[], opened={})
         if window.store is not None:
             with window.store.read() as reading:
                 lines = reading.history(limit=2**31, after=0).lines
             for line in lines:
+                written.lines.append(line.id)
                 if isinstance(line, ts.Change):
-                    added.setdefault(line.record.id, line.id)
+                    written.added.setdefault(line.record.id, line.id)
+                elif line.name == doors.WINDOW_OPENED:
+                    at = line.model_dump(mode="json")["at"]
+                    written.opened.setdefault(at, line.id)
             window.store.close()
-        return added
+        return written
+
+
+@dataclass
+class _Written:
+    """What a program's History holds.
+
+    The line adding each record, every line's id, and the line saying a page started at each
+    time one did.
+    """
+
+    added: dict[str, int]
+    lines: list[int]
+    opened: dict[str, int]
 
 
 def _views(recorder: _Recorder, home: list[dict[str, Any]]) -> None:
@@ -229,7 +264,7 @@ def _window(recorder: _Recorder) -> None:
 def _first(folder: Path) -> list[dict[str, Any]]:
     institution = folder / programs.INSTITUTION
     institution.mkdir()
-    recorder = _Recorder(institution, {}, PLENTY)
+    recorder = _Recorder(institution, {}, _Drives(PLENTY, PLENTY))
     try:
         recorder.send("GET", "/api/window")
         recorder.send("GET", "/api/coordinate-systems", {"find": "4326"})
@@ -237,15 +272,15 @@ def _first(folder: Path) -> list[dict[str, Any]]:
         _window(recorder)
         recorder.send("POST", "/api/institution", body=FIRST_RUN)
     finally:
-        added = recorder.close()
-    return steady(recorder.answers, folder, added)
+        written = recorder.close()
+    return steady(recorder.answers, folder, written)
 
 
 def _elsewhere(folder: Path) -> list[dict[str, Any]]:
     """Serve a first run whose folder another application names before the page saves."""
     institution = folder / programs.INSTITUTION
     institution.mkdir()
-    recorder = _Recorder(institution, {}, PLENTY)
+    recorder = _Recorder(institution, {}, _Drives(PLENTY, PLENTY))
     try:
         recorder.send("GET", "/api/window")
         doors.name_institution(
@@ -264,17 +299,16 @@ def _elsewhere(folder: Path) -> list[dict[str, Any]]:
         recorder.send("POST", "/api/institution", body=FIRST_RUN)
         _window(recorder)
     finally:
-        added = recorder.close()
-    return steady(recorder.answers, folder, added)
+        written = recorder.close()
+    return steady(recorder.answers, folder, written)
 
 
 def _program(program: programs.Program, folder: Path) -> list[dict[str, Any]]:
     programs.make_program(program, folder).close()
     institution = folder / programs.INSTITUTION
+    free = FREE_BYTES.get(program, PLENTY)
     recorder = _Recorder(
-        institution,
-        programs.environment(program, folder),
-        FREE_BYTES.get(program, PLENTY),
+        institution, programs.environment(program, folder), _Drives(free, free)
     )
     try:
         if program == "trouble":
@@ -312,8 +346,42 @@ def _program(program: programs.Program, folder: Path) -> list[dict[str, Any]]:
                 "POST", "/api/people", body={"name": "Bo"}, nobody_too=True
             )
     finally:
-        added = recorder.close()
-    return steady(recorder.answers, folder, added)
+        written = recorder.close()
+    return steady(recorder.answers, folder, written)
+
+
+def _paged(folder: Path) -> list[dict[str, Any]]:
+    """Serve the empty program with more new lines than a page of Notifications holds.
+
+    Its second drive fills and empties again :data:`FILLED` times since the page last started,
+    and Notifications' second page is read too.
+    """
+    programs.make_program("empty", folder).close()
+    drives = _Drives(PLENTY, PLENTY)
+    recorder = _Recorder(
+        folder / programs.INSTITUTION,
+        programs.environment("empty", folder),
+        drives,
+    )
+    try:
+        shown = recorder.send("GET", "/api/window", kept=False)["body"]
+        recorder.person = shown["people"][0]["id"]
+        recorder.send("POST", "/api/window/opened", body={}, kept=False)
+        for free in [0, PLENTY] * FILLED:
+            drives.outside = free
+            recorder.send("POST", "/api/problems/retry", body={}, kept=False)
+        _window(recorder)
+        first = next(
+            answer["body"]
+            for answer in recorder.answers
+            if answer["path"] == "/api/notifications"
+        )
+        recorder.send(
+            "GET", "/api/notifications", {"before": first["ended_at"]}
+        )
+    finally:
+        written = recorder.close()
+    return steady(recorder.answers, folder, written)
 
 
 _ID = re.compile(r"\b[0-9a-f]{32}\b")
@@ -322,18 +390,45 @@ _TIME = re.compile(
 )
 
 
+def _timed(
+    node: object, minute: Callable[[int], str], written: _Written
+) -> None:
+    """Give each time in ``node`` the time of the line of History that states it.
+
+    A line's own time is that of its place among those written, and a time a page last started
+    that of the line that says so.
+    """
+    if isinstance(node, dict):
+        if isinstance(node.get("id"), int) and "at" in node:
+            node["at"] = minute(node["id"])
+        if node.get("last_opened") is not None:
+            node["last_opened"] = minute(written.opened[node["last_opened"]])
+        for value in node.values():
+            _timed(value, minute, written)
+    elif isinstance(node, list):
+        for value in node:
+            _timed(value, minute, written)
+
+
 def steady(
-    answers: list[dict[str, Any]], folder: Path, added: dict[str, int]
+    answers: list[dict[str, Any]], folder: Path, written: _Written
 ) -> list[dict[str, Any]]:
     """Return ``answers`` with what differs from one making to the next in one spelling.
 
-    A record's id is the number of the line of History that added it, as ``added`` gives it, and
-    any other id the count of those met before it. Each time of History is a minute after the
-    one before it in the order the times run, and each file's :data:`STEADY_TIME`. The folder is
-    the one under ``folder`` it names, the commit :data:`COMMIT` with no changes, and the store's
-    size :data:`STORE_SIZE`. The view's counts and orchards, which the store answers in the
-    order of their ids, are put in the order of the ids written here.
+    A record's id is the number of the line of History that added it, as ``written`` gives it,
+    and any other id the count of those met before it. Each line of History is a minute after
+    the one written before it, and each file's :data:`STEADY_TIME`. The folder is the one under
+    ``folder`` it names, the commit :data:`COMMIT` with no changes, and the store's size
+    :data:`STORE_SIZE`. The view's counts and orchards, which the store answers in the order of
+    their ids, are put in the order of the ids written here. Refuses (``ValueError``) a time no
+    line of History or file states.
     """
+    place = {line: n for n, line in enumerate(sorted(written.lines))}
+
+    def minute(line: int) -> str:
+        return (STEADY_TIME + timedelta(minutes=place[line])).strftime(_STAMP)
+
+    _timed(answers, minute, written)
     for answer in answers:
         body = answer.get("body")
         if isinstance(body, dict) and "source" in body:
@@ -352,15 +447,15 @@ def steady(
                 if entry["is_store"]:
                     entry["size"] = STORE_SIZE
     text = json.dumps(answers)
-    ids = {found: f"{line:032x}" for found, line in added.items()}
+    stated = {minute(line) for line in written.lines} | {
+        STEADY_TIME.strftime(_STAMP)
+    }
+    if stray := set(_TIME.findall(text)) - stated:
+        raise ValueError(f"times no line of History states: {sorted(stray)}")
+    ids = {found: f"{line:032x}" for found, line in written.added.items()}
     for found in _ID.findall(text):
         ids.setdefault(found, f"f{len(ids):031x}")
-    at = {
-        time: (STEADY_TIME + timedelta(minutes=n)).strftime(_STAMP)
-        for n, time in enumerate(sorted(set(_TIME.findall(text))))
-    }
     text = _ID.sub(lambda found: ids[found.group()], text)
-    text = _TIME.sub(lambda found: at[found.group()], text)
     steadied: list[dict[str, Any]] = json.loads(text)
     for answer in steadied:
         if answer["path"] == "/api/view":
@@ -386,6 +481,9 @@ def record(folder: Path) -> dict[str, list[dict[str, Any]]]:
         under = folder / program
         under.mkdir()
         made[program] = _program(program, under)
+    paged = folder / "paged"
+    paged.mkdir()
+    made["paged"] = _paged(paged)
     return made
 
 

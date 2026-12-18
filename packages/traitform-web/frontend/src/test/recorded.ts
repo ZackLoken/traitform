@@ -16,16 +16,17 @@ import recordedJson from "./answers.generated.json";
 interface Recorded {
   method: string;
   path: string;
-  params: Record<string, string | string[]>;
+  params: Record<string, string | number | string[]>;
   person: boolean;
   status: number;
   headers?: Record<string, string>;
   body: unknown;
 }
 
-/** The made-up programs the answers were recorded over, and a first run whose folder another
- *  application names before the page saves. */
-export type Program = "first" | "elsewhere" | "empty" | "small" | "trouble";
+/** The made-up programs the answers were recorded over, a first run whose folder another
+ *  application names before the page saves, and an empty program with more new lines than a page
+ *  of Notifications holds. */
+export type Program = "first" | "elsewhere" | "empty" | "small" | "trouble" | "paged";
 
 const RECORDED = recordedJson as Record<Program, Recorded[]>;
 

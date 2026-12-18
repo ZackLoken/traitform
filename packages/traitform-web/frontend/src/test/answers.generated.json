@@ -1151,7 +1151,7 @@
       "headers": {
         "content-disposition": "attachment; filename=\"notes.docx\""
       },
-      "body": "UEsDBBQAAAAAAABIgV3dWoYNDQAAAA0AAAARAAAAd29yZC9kb2N1bWVudC54bWw8dzpkb2N1bWVudC8+UEsBAhQAFAAAAAAAAEiBXd1ahg0NAAAADQAAABEAAAAAAAAAAAAAAIABAAAAAHdvcmQvZG9jdW1lbnQueG1sUEsFBgAAAAABAAEAPwAAADwAAAAAAA=="
+      "body": "UEsDBBQAAAAAAABIgV3dWoYNDQAAAA0AAAARAAAAd29yZC9kb2N1bWVudC54bWw8dzpkb2N1bWVudC8+UEsBAhQDFAAAAAAAAEiBXd1ahg0NAAAADQAAABEAAAAAAAAAAAAAAIABAAAAAHdvcmQvZG9jdW1lbnQueG1sUEsFBgAAAAABAAEAPwAAADwAAAAAAA=="
     },
     {
       "method": "GET",
@@ -1388,7 +1388,7 @@
       "person": true,
       "status": 200,
       "body": {
-        "last_opened": "2026-12-01T09:02:00.000000Z",
+        "last_opened": "2027-01-04T14:09:00.000000Z",
         "home_view": [
           {
             "kind": "farm",
@@ -2405,7 +2405,7 @@
         "lines": [
           {
             "id": 49271,
-            "at": "2026-12-01T09:03:00.000000Z",
+            "at": "2027-01-04T14:10:00.000000Z",
             "maker": {
               "person": null,
               "harness": null,
@@ -2422,7 +2422,7 @@
           },
           {
             "id": 49265,
-            "at": "2026-12-01T09:01:00.000000Z",
+            "at": "2027-01-04T14:04:00.000000Z",
             "maker": {
               "person": null,
               "harness": null,
@@ -2528,6 +2528,1129 @@
           "changed": "2026-12-01T09:00:00.000000Z"
         }
       ]
+    }
+  ],
+  "paged": [
+    {
+      "method": "GET",
+      "path": "/api/window",
+      "params": {},
+      "person": true,
+      "status": 200,
+      "body": {
+        "institution": {
+          "id": "00000000000000000000000000000003",
+          "revision": 1,
+          "name": "Made-up Breeding Program",
+          "shows_lengths_in": "m",
+          "shows_areas_in": "ha",
+          "shows_positions_in": {
+            "authority": "EPSG",
+            "code": "4326"
+          }
+        },
+        "folder": "institution",
+        "people": [
+          {
+            "id": "00000000000000000000000000000001",
+            "name": "Ada"
+          }
+        ],
+        "source": {
+          "kind": "known",
+          "commit": "0000000000000000000000000000000000000000",
+          "changed": false
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/window/opened",
+      "params": {},
+      "person": false,
+      "status": 422,
+      "body": {
+        "detail": [
+          {
+            "type": "missing",
+            "loc": ["header", "X-Traitform-Person"],
+            "msg": "Field required",
+            "input": null
+          }
+        ]
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/window/opened",
+      "params": {},
+      "person": true,
+      "status": 200,
+      "body": {
+        "last_opened": "2026-12-01T09:05:00.000000Z",
+        "home_view": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/view",
+      "params": {
+        "pick": []
+      },
+      "person": true,
+      "status": 200,
+      "body": {
+        "counts": [],
+        "orchards": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/ladders",
+      "params": {
+        "pick": []
+      },
+      "person": true,
+      "status": 200,
+      "body": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/view",
+      "params": {
+        "pick": []
+      },
+      "person": true,
+      "status": 200,
+      "body": {
+        "counts": [],
+        "orchards": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/ladders",
+      "params": {
+        "pick": []
+      },
+      "person": true,
+      "status": 200,
+      "body": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/problems",
+      "params": {},
+      "person": true,
+      "status": 200,
+      "body": {
+        "problems": [],
+        "not_recorded": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/notifications",
+      "params": {},
+      "person": true,
+      "status": 200,
+      "body": {
+        "lines": [
+          {
+            "id": 116,
+            "at": "2026-12-01T10:55:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 114,
+            "at": "2026-12-01T10:53:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 112,
+            "at": "2026-12-01T10:51:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 110,
+            "at": "2026-12-01T10:49:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 108,
+            "at": "2026-12-01T10:47:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 106,
+            "at": "2026-12-01T10:45:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 104,
+            "at": "2026-12-01T10:43:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 102,
+            "at": "2026-12-01T10:41:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 100,
+            "at": "2026-12-01T10:39:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 98,
+            "at": "2026-12-01T10:37:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 96,
+            "at": "2026-12-01T10:35:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 94,
+            "at": "2026-12-01T10:33:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 92,
+            "at": "2026-12-01T10:31:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 90,
+            "at": "2026-12-01T10:29:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 88,
+            "at": "2026-12-01T10:27:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 86,
+            "at": "2026-12-01T10:25:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 84,
+            "at": "2026-12-01T10:23:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 82,
+            "at": "2026-12-01T10:21:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 80,
+            "at": "2026-12-01T10:19:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 78,
+            "at": "2026-12-01T10:17:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 76,
+            "at": "2026-12-01T10:15:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 74,
+            "at": "2026-12-01T10:13:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 72,
+            "at": "2026-12-01T10:11:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 70,
+            "at": "2026-12-01T10:09:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 68,
+            "at": "2026-12-01T10:07:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 66,
+            "at": "2026-12-01T10:05:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 64,
+            "at": "2026-12-01T10:03:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 62,
+            "at": "2026-12-01T10:01:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 60,
+            "at": "2026-12-01T09:59:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 58,
+            "at": "2026-12-01T09:57:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 56,
+            "at": "2026-12-01T09:55:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 54,
+            "at": "2026-12-01T09:53:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 52,
+            "at": "2026-12-01T09:51:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 50,
+            "at": "2026-12-01T09:49:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 48,
+            "at": "2026-12-01T09:47:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 46,
+            "at": "2026-12-01T09:45:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 44,
+            "at": "2026-12-01T09:43:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 42,
+            "at": "2026-12-01T09:41:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 40,
+            "at": "2026-12-01T09:39:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 38,
+            "at": "2026-12-01T09:37:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 36,
+            "at": "2026-12-01T09:35:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 34,
+            "at": "2026-12-01T09:33:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 32,
+            "at": "2026-12-01T09:31:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 30,
+            "at": "2026-12-01T09:29:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 28,
+            "at": "2026-12-01T09:27:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 26,
+            "at": "2026-12-01T09:25:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 24,
+            "at": "2026-12-01T09:23:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 22,
+            "at": "2026-12-01T09:21:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 20,
+            "at": "2026-12-01T09:19:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 18,
+            "at": "2026-12-01T09:17:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          }
+        ],
+        "ended_at": 18
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/saved-views",
+      "params": {},
+      "person": false,
+      "status": 422,
+      "body": {
+        "detail": [
+          {
+            "type": "missing",
+            "loc": ["header", "X-Traitform-Person"],
+            "msg": "Field required",
+            "input": null
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/saved-views",
+      "params": {},
+      "person": true,
+      "status": 200,
+      "body": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/files",
+      "params": {
+        "path": "."
+      },
+      "person": true,
+      "status": 200,
+      "body": [
+        {
+          "name": "institution.db",
+          "is_folder": false,
+          "is_store": true,
+          "size": 1048576,
+          "changed": "2026-12-01T09:00:00.000000Z"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/notifications",
+      "params": {
+        "before": 18
+      },
+      "person": true,
+      "status": 200,
+      "body": {
+        "lines": [
+          {
+            "id": 16,
+            "at": "2026-12-01T09:15:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 14,
+            "at": "2026-12-01T09:13:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 12,
+            "at": "2026-12-01T09:11:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 10,
+            "at": "2026-12-01T09:09:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          },
+          {
+            "id": 8,
+            "at": "2026-12-01T09:07:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [],
+            "carries": {
+              "kind": "drive nearly full",
+              "thing": null,
+              "folder": "outputs"
+            }
+          }
+        ],
+        "ended_at": 8
+      }
     }
   ]
 }

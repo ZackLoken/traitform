@@ -8,10 +8,14 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING
 
+import pytest
+
 from tools.record_window_answers import RECORDED_PATH, record
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+pytestmark = pytest.mark.full_checkout
 
 
 def test_the_recorded_answers_are_what_the_routes_give_now(
