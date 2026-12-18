@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from starlette.testclient import httpx
 
     from traitform_mcp.workspace import BoundProject
+    from traitform_web.jobstore import Job, JobRegistry
     from traitform_web.routes.inference import InferenceJob
     from traitform_web.state import OpenProject
 
@@ -246,3 +247,22 @@ def acknowledged_post(
             "acknowledgment": {"reason": reason, "result_sha256": digest},
         },
     )
+
+
+WAIT_S = 60.0
+"""How long a test waits on a route's background worker to end. A sample bound, far above a
+scratch workspace's worker time."""
+
+
+def ended[J: Job](registry: JobRegistry[J], job_id: str) -> J:
+    """Wait for the job ``job_id`` names in ``registry`` to end and return its snapshot then.
+
+    The job's own thread is joined for at most :data:`WAIT_S`; one still running raises.
+    """
+    job = registry.get(job_id)
+    assert job is not None and job.thread is not None, job_id
+    job.thread.join(timeout=WAIT_S)
+    assert not job.thread.is_alive(), job_id
+    done = registry.get(job_id)
+    assert done is not None, job_id
+    return done

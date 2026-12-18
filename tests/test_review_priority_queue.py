@@ -32,6 +32,23 @@ QUEUE = {
 DATE = "2026-02-11"
 """The capture a launch here ranks."""
 
+TYPED = "typed"
+"""The name :func:`_typed_scorer` is registered under."""
+
+
+def _typed_scorer(
+    task: str, flag: bool, weights: list[float], cap: float | None = None
+) -> object:
+    """Build an uncertainty scorer for ``task``, typing a boolean, floats and an optional float.
+
+    It reads none of the values it types.
+    """
+    from traitform_mcp.pipelines.active_learning.scorer import (
+        UncertaintyScorer,
+    )
+
+    return UncertaintyScorer(task)
+
 
 def select(client: TestClient, root: Path, subject: str | None) -> dict:
     """Select the capture :data:`DATE` of ``root`` for ``subject``; return the served selection.
@@ -169,14 +186,13 @@ def test_launch_refuses_a_scorer_block_its_factory_s_types_refuse_registering_no
     """A value of the wrong type, one not taken and a required one unstated each answer 422.
 
     Each refusal names its parameter at the scorer block's place, and no job is registered. The
-    factory is the queue fixture's typed sample (a boolean, a list of floats, an optional float).
+    factory is :func:`_typed_scorer`, which types a boolean, a list of floats and an optional float.
     """
     import traitform_mcp.pipelines.active_learning.scorer as al_scorer
     from tests._verified_checkpoint_fixtures import registered_checkpoint
-    from tools.generate_queue_fixture import TYPED, typed_scorer
     from traitform_web.routes.annotate import _pq_registry
 
-    monkeypatch.setitem(al_scorer.SCORER_REGISTRY, TYPED, typed_scorer)
+    monkeypatch.setitem(al_scorer.SCORER_REGISTRY, TYPED, _typed_scorer)
     ckpt = registered_checkpoint(opened_project)
     select(opened_client, opened_project, "bud")
     stated = {"flag": False, "weights": [1, 2.5], "cap": 0.5}

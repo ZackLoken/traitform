@@ -52,10 +52,6 @@ a project are documented in `README.md`'s Running section instead.
   into `tests/stored_record_schemas.json`. Run after changing a stored record model;
   `tests/test_stored_record_schemas.py` fails when the checked-in snapshot is stale, and the pull
   request template then asks how the records already written are conformed.
-- `generate_*_fixture.py` - each writes to its `GENERATED_PATH` what the platform's own routes
-  serve for scenes it makes in a scratch session (`fixture_session.py`), the fixtures the frontend
-  tests read; its module docstring names the scenes. Run after changing what those routes serve;
-  `tests/test_generated_frontend_fixtures.py` holds each file to what a regeneration serves.
 - `generate_harness_discovery.py` - writes the Claude row's settings file: its `Edit` denials,
   from each provider row's harness files and the store's state directory, and its `WebFetch`
   grants, from the `cv-research` document's source list. Run after changing a row's harness files,

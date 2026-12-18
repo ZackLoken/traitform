@@ -33,7 +33,7 @@ from tests._record_damage_fixtures import (
     stripped_of_its_engine,
 )
 from tests._verified_checkpoint_fixtures import SAMPLE_DETECTOR_PASS
-from tools.fixture_session import ended
+from tests._web_fixtures import ended
 from traitform_annotation.json_io import document_payload, read_label_document
 from traitform_annotation.state import Annotation, BBox, Polygon
 from traitform_mcp.dataset_layout import (

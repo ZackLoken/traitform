@@ -135,16 +135,33 @@ def write_generated(path: Path, text: str) -> int:
     return 0
 
 
-_PERSON_NAMES = json.loads(
-    (FRONTEND_SRC / "test" / "personNames.json").read_text(encoding="utf-8")
-)
 ADMITTED_NAMES: list[tuple[str, str]] = [
-    (s, r) for s, r in _PERSON_NAMES["admitted"]
+    ("Alice", "Alice"),
+    (" Alice ", "Alice"),
+    ("user:Alice", "Alice"),
+    ("user: Alice", "Alice"),
+    ("  user:  Alice Smith  ", "Alice Smith"),
+    ("user:user:", "user:"),
+    ("x", "x"),
+    ("\tAlice\n", "Alice"),
+    ("\u00a0Alice\u00a0", "Alice"),
+    ("Alice\nSmith", "Alice\nSmith"),
 ]
-"""The names the browser's ``test/personNames.json`` lists as admitted, each with the name it
-records."""
-REFUSED_NAMES: list[str] = _PERSON_NAMES["refused"]
-"""The strings the browser's ``test/personNames.json`` lists as refused for naming no one."""
+"""Names the person rule admits, each with the name it records."""
+REFUSED_NAMES: list[str] = [
+    "",
+    " ",
+    "  ",
+    "\t",
+    "\n",
+    "user:",
+    "user:   ",
+    " user: ",
+    "\tuser:\n",
+    "\u00a0",
+    "user:\u00a0",
+]
+"""Strings the person rule refuses for naming no one."""
 
 
 def csv_rows(path: str | Path) -> list[dict]:

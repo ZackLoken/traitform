@@ -66,7 +66,7 @@ def _launch_through_the_route(
 
     The run is launched by ``client``, and its worker thread is joined for up to 60 s.
     """
-    from tools.fixture_session import ended
+    from tests._web_fixtures import ended
     from traitform_web.routes.inference import _registry
 
     resp = client.post(
