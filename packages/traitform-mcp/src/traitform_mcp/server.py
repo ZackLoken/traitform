@@ -256,12 +256,20 @@ def build_server(session: Session) -> MCPServer:
 def server_for(session: Session) -> MCPServer:
     """Bind this process's store and return the server acting in ``session``, not yet running.
 
-    The process's GDAL cache is sized here, once, at the entry point.
+    The process's GDAL cache is sized here, once, at the entry point, and the source of the loaded
+    code is read and kept, a refusal included, which is logged and does not stop the start.
     """
+    from traitform_mcp import source
     from traitform_mcp.pipelines.raster_source import configure_gdal_cache
     from traitform_store import bind
 
     bind()
+    try:
+        source.loaded_source()
+    except source.SourceUnknownError as exc:
+        logger.warning(
+            "The commit the loaded code is from is unknown: %s", exc
+        )
     configure_gdal_cache()
     return build_server(session)
 

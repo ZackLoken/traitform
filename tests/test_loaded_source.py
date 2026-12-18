@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import json
+import os
+import shutil
 import subprocess
+import sys
 from typing import TYPE_CHECKING
 
 import pytest
@@ -381,4 +384,99 @@ def test_a_run_records_the_whole_commit_of_clean_code_and_nothing_for_changed_co
 
     assert capture_env()["traitform_git_commit"] == (
         found.commit if found.changes is None else None
+    )
+
+
+_ASKED = """
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+from traitform_mcp import server, source
+
+checkout = Path(sys.argv[1])
+if sys.argv[2] == "start":
+    server.server_for(server.Session())
+    (checkout / "packages" / "traitform-mcp" / "src" / "traitform_mcp" / "later.py").write_text(
+        "", encoding="utf-8"
+    )
+    subprocess.run(["git", "init", "-q", str(checkout)], check=True)
+try:
+    found = source.loaded_source()
+except source.SourceUnknownError as exc:
+    print(json.dumps({"refused": str(exc)}))
+else:
+    print(json.dumps({"commit": found.commit, "changes": found.changes}))
+"""
+
+
+def _copied(tmp_path: Path, *, committed: bool) -> Path:
+    """Copy this checkout's packages into a new folder, a checkout of its own if ``committed``."""
+    checkout = tmp_path / "copy"
+    for package in (*_PACKAGES.values(), "traitform-web"):
+        shutil.copytree(
+            REPO_ROOT / "packages" / package / "src",
+            checkout / "packages" / package / "src",
+            ignore=shutil.ignore_patterns("__pycache__", source.SOURCE_FILE),
+        )
+    shutil.copy(REPO_ROOT / ".gitignore", checkout / ".gitignore")
+    if committed:
+        _git(checkout, "init", "-q", "-b", "main")
+        _git(checkout, "config", "user.email", "maker@example.invalid")
+        _git(checkout, "config", "user.name", "Maker")
+        _git(checkout, "add", "-A")
+        _git(checkout, "commit", "-q", "-m", "packages")
+    return checkout
+
+
+def _asked(checkout: Path, how: str) -> tuple[dict[str, str | None], str]:
+    """Ask a new process that loads the packages of ``checkout`` for their source.
+
+    Where ``how`` is ``start`` it starts the server and changes the checkout before it asks.
+    Return its answer and what it logged.
+    """
+    script = checkout.parent / "ask.py"
+    script.write_text(_ASKED, encoding="utf-8")
+    environ = {
+        **os.environ,
+        "PYTHONPATH": os.pathsep.join(
+            str(checkout / "packages" / package / "src")
+            for package in (*_PACKAGES.values(), "traitform-web")
+        ),
+    }
+    done = subprocess.run(
+        [sys.executable, str(script), str(checkout), how],
+        capture_output=True,
+        text=True,
+        env=environ,
+        cwd=checkout.parent,
+        check=True,
+    )
+    return json.loads(done.stdout.strip().splitlines()[-1]), done.stderr
+
+
+def test_the_server_keeps_the_source_it_started_from_when_its_checkout_changes_after(
+    tmp_path: Path,
+) -> None:
+    checkout = _copied(tmp_path, committed=True)
+
+    before, _ = _asked(checkout, "ask")
+    started, _ = _asked(checkout, "start")
+    after, _ = _asked(checkout, "ask")
+
+    assert started == before
+    assert after["commit"] == before["commit"]
+    assert after["changes"] != before["changes"]
+
+
+def test_the_server_starts_with_its_source_refused_and_keeps_and_logs_the_refusal(
+    tmp_path: Path,
+) -> None:
+    answered, logged = _asked(_copied(tmp_path, committed=False), "start")
+
+    assert "refused" in answered
+    assert (
+        "The commit the loaded code is from is unknown: " + answered["refused"]
+        in logged
     )
