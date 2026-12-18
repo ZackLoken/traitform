@@ -35,6 +35,8 @@ def test_the_doors_are_the_acts_each_by_its_own_name() -> None:
         "put_back",
         "set_tiers",
         "open_window",
+        "note_backup",
+        "note_problems",
     }
     for act, door in doors.ACTS.items():
         assert door.__name__ == act
