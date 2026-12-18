@@ -93,7 +93,7 @@ describe("the way in", () => {
     localStorage.setItem(WINDOW_KEY, KEY);
     arriveBy("a-code");
 
-    expect(await enter()).toBe(true);
+    await expect(enter()).resolves.toBe(true);
 
     expect(window.location.hash).toBe("");
     expect(localStorage.getItem(WINDOW_KEY)).toBe(KEY);
