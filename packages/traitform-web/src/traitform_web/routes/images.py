@@ -700,7 +700,7 @@ def serve_image(
         f"{level}".encode()
     ).hexdigest()
     etag = f'W/"{key}"'
-    cache_headers = {"ETag": etag, "Cache-Control": "private, max-age=3600"}
+    cache_headers = {"ETag": etag}
     if request.headers.get("if-none-match") == etag:
         return Response(status_code=304, headers=cache_headers)
 

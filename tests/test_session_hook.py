@@ -24,12 +24,14 @@ from tests._producer_fixtures import (
     registry_over,
     write_image,
 )
+from tests._terminal_fixtures import LAUNCH, launched_session
 from tools.smoke_terminal_e2e import served
 from traitform_mcp.agent_identity import TERMINAL_SESSION_ENV
 from traitform_mcp.dataset_layout import image_dir
 from traitform_mcp.tools.doctor_tools import diagnose_project
 from traitform_mcp.tools.knowledge_tools import serve_domain_knowledge
 from traitform_mcp.tools.meta_tools import report_friction, write_retrospective
+from traitform_mcp.web_client import SESSION_KEY_ENV
 from traitform_web import terminal as pty_host
 from traitform_web.app import app
 from traitform_web.cli import session_hook
@@ -44,8 +46,6 @@ if TYPE_CHECKING:
     from traitform_web.state import OpenProject
 
 pytestmark = pytest.mark.usefixtures("fake_terminal")
-
-LAUNCH = {"provider": pty_host.PROVIDERS[0].id, "user": "tester"}
 
 POSTURE_FACTS = (
     f"goes to {report_friction.__name__} the moment it happens",
@@ -132,13 +132,17 @@ def remembered(opened: OpenProject) -> OpenProject:
 
 
 @pytest.fixture
-def started(client: TestClient) -> Iterator[terminal_routes.TerminalSession]:
-    """Launch a session through the backend and serve the backend while the test runs."""
+def started(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[terminal_routes.TerminalSession]:
+    """Launch a session through the backend and serve the backend while the test runs.
+
+    This process holds the session's key as the session's hook does, in its environment.
+    """
     from traitform_web.state import store
 
-    sid = client.post("/api/terminal/sessions", json=LAUNCH).json()[
-        "session_id"
-    ]
+    sid, key = launched_session(client, tmp_path, monkeypatch)
+    monkeypatch.setenv(SESSION_KEY_ENV, key)
     with served(app, store.workspace):
         yield terminal_routes._SESSIONS[sid]
 
@@ -307,26 +311,56 @@ def test_a_report_the_backend_refuses_is_told_the_agent_as_the_backend_answered(
     assert "could not complete this store's identity check" in text
 
 
-def test_a_session_the_backend_does_not_hold_is_told_the_agent_as_the_backend_answered(
+def test_a_start_reported_for_another_session_is_told_the_agent_as_the_backend_answered(
     started: terminal_routes.TerminalSession,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Every answer that is not 2xx is printed alike: an unknown session's 404 too."""
+    """Every answer that is not 2xx is printed alike: the 403 of a start that is not its own too."""
     from traitform_web.state import store
 
-    unknown = session_start_url(store.workspace, "no-such-session")
+    another = session_start_url(store.workspace, "no-such-session")
 
     text = _additional_context(
         _hooked(
             monkeypatch,
             capsys,
             _claude_start("conv-y", "startup"),
-            unknown,
+            another,
         )
     )
 
-    assert "answered this session's start with HTTP 404:" in text
+    assert "answered this session's start with HTTP 403:" in text
+    assert terminal_routes.NOT_ITS_OWN_START in text
+
+
+@pytest.mark.parametrize("harness", sorted(_FULL_STARTS))
+def test_a_hook_handed_no_session_key_reports_nothing_and_says_so(
+    harness: str,
+    remembered: OpenProject,
+    started: terminal_routes.TerminalSession,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """With no session key in its environment the hook sends nothing and tells its agent why."""
+    from traitform_web.state import store
+
+    event, told = _FULL_STARTS[harness]
+    monkeypatch.delenv(SESSION_KEY_ENV)
+    monkeypatch.setenv(TERMINAL_SESSION_ENV, started.id)
+
+    text = told(
+        _hooked(
+            monkeypatch,
+            capsys,
+            event("conv-unkeyed"),
+            session_start_url(store.workspace, started.id),
+        )
+    )
+
+    assert text == session_hook.NO_SESSION_KEY
+    recorded = terminal_routes.recorded_session(LAUNCH["provider"], remembered)
+    assert recorded is not None and recorded.report is None
 
 
 def test_the_orientation_holds_the_newest_entries_that_fit_and_how_many_there_are(

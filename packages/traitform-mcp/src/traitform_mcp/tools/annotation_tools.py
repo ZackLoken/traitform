@@ -114,8 +114,10 @@ def save_annotations(
         annotations: List of ``{subject, bbox?/points?/rings?/point?, attributes?}`` dicts (pixel
             coords); an empty list writes an empty document.
 
-    Returns ``{capture, written, count}``, ``written`` the one-element list of the stem
-    written, or ``{error}`` with nothing written for a file that names no logical image or whose
+    Returns ``{capture, written, count, window}``, ``written`` the one-element list of the stem
+    written and ``window`` what telling the open window of it came to
+    (:data:`~traitform_mcp.web_client.PanelEventAnswer`), or ``{error}`` with nothing written
+    for a file that names no logical image or whose
     header will not read, and for a ``ValueError`` the save raises (a payload that does not
     parse; a removed annotation an open flag sits on, since a tool names no person and the
     person resolves the flag first). A stored document that does not decode raises
@@ -148,9 +150,16 @@ def save_annotations(
     except ValueError as exc:
         return {"error": str(exc)}
 
-    post_panel_event(bound, "annotate", LabelsWritten(image_path=image_path))
+    shown = post_panel_event(
+        bound, "annotate", LabelsWritten(image_path=image_path)
+    )
     capture, stem = key.parts
-    return {"capture": capture, "written": [stem], "count": len(annotations)}
+    return {
+        "capture": capture,
+        "written": [stem],
+        "count": len(annotations),
+        "window": shown.model_dump(),
+    }
 
 
 def _counts(m: Matching) -> dict:

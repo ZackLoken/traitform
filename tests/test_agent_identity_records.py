@@ -20,6 +20,7 @@ from tests._audit_fixtures import audit_rows
 from tests._server_calls import call_through_handshake
 from traitform_mcp import traits
 from traitform_mcp.agent_identity import RECORD_FIELDS as IDENTITY_FIELDS
+from traitform_mcp.web_client import SESSION_KEY_ENV
 from traitform_mcp.workspace import BoundProject, workspace_from_environment
 
 
@@ -154,6 +155,7 @@ def captured_requests(monkeypatch: pytest.MonkeyPatch, project: Path) -> list:
 
     monkeypatch.setattr(httpx, "post", fake_post)
     monkeypatch.setenv("TRAITFORM_ALLOW_PANEL_EVENTS", "1")
+    monkeypatch.setenv(SESSION_KEY_ENV, "a-sample-session-key")
     return seen
 
 

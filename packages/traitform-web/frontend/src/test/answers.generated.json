@@ -3652,5 +3652,37 @@
         "ended_at": 8
       }
     }
+  ],
+  "unstarted": [
+    {
+      "method": "POST",
+      "path": "/api/enter",
+      "params": {},
+      "person": true,
+      "status": 200,
+      "body": {
+        "key": "a-recorded-window-key"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/enter",
+      "params": {},
+      "person": true,
+      "status": 401,
+      "body": {
+        "detail": "Open Traitform from its start script. This window was not started by it."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/window",
+      "params": {},
+      "person": true,
+      "status": 401,
+      "body": {
+        "detail": "Open Traitform from its start script. This window was not started by it."
+      }
+    }
   ]
 }

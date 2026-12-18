@@ -353,7 +353,8 @@ def main(
     """Drive the smoke for the ``provider`` row and return 0 on a pass.
 
     ``TRAITFORM_WORKSPACE`` is set to ``workspace`` (a fresh temp directory when omitted) and the
-    backend started on it and :func:`served` for the harness's own processes, waiting
+    backend started on it under a start key of this run's own, whose way in gives the smoke's
+    client its window key, and :func:`served` for the harness's own processes, waiting
     ``answer_timeout_s`` for each report.
     """
     os.environ["TRAITFORM_WORKSPACE"] = workspace or tempfile.mkdtemp(
@@ -365,9 +366,19 @@ def main(
     from traitform_mcp.workspace import workspace_from_environment
     from traitform_web.app import app
     from traitform_web.state import store
+    from traitform_web.trust_boundary import (
+        WAY_IN_SECONDS,
+        keys,
+        new_key,
+        way_in_code,
+    )
 
     store.configure(workspace_from_environment(), ())
+    start_key = new_key()
+    keys.start(start_key, published_port=None, dev_origin=None)
     client = TestClient(app, base_url="http://127.0.0.1")
+    window_key = keys.enter(way_in_code(start_key, WAY_IN_SECONDS))
+    client.headers["Authorization"] = f"Bearer {window_key}"
     with served(app, store.workspace):
         return _smoke(client, provider, answer_timeout_s)
 

@@ -26,25 +26,29 @@ LOCAL_ARRIVAL = {
 }
 
 
+def _allowed(origin: str | None) -> bool:
+    """Return whether a backend published on its own port, with no development page, serves it."""
+    return origin_allowed(origin, LOCAL_ARRIVAL, None, None)
+
+
 def test_origin_without_a_parseable_host_is_not_local() -> None:
     """An Origin carrying no host is not same-machine and must not pass as loopback.
 
     A sandboxed cross-site iframe and a ``file://`` page both send an opaque origin whose
     hostname does not parse; such origins, an empty one and a foreign host are refused.
     """
-    assert not origin_allowed("null", LOCAL_ARRIVAL)
-    assert not origin_allowed("file://", LOCAL_ARRIVAL)
-    assert not origin_allowed("http://", LOCAL_ARRIVAL)
-    assert not origin_allowed("http://evil.example.com", LOCAL_ARRIVAL)
+    assert not _allowed("null")
+    assert not _allowed("file://")
+    assert not _allowed("http://")
+    assert not _allowed("http://evil.example.com")
     # A present but empty Origin is checked like any other, not read as absent.
-    assert not origin_allowed("", LOCAL_ARRIVAL)
+    assert not _allowed("")
 
 
 def test_local_browser_and_non_browser_clients_are_still_admitted() -> None:
-    """Loopback pages and a client sending no Origin at all are admitted."""
-    assert origin_allowed("http://127.0.0.1:8765", LOCAL_ARRIVAL)
-    assert origin_allowed("http://127.0.0.1:5173", LOCAL_ARRIVAL)
-    assert origin_allowed(None, LOCAL_ARRIVAL)
+    """The backend's own page and a client sending no Origin at all are admitted."""
+    assert _allowed("http://127.0.0.1:8765")
+    assert _allowed(None)
 
 
 # -- containment under the backend's workspace and image roots ------------

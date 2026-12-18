@@ -38,7 +38,7 @@ from tests._terminal_fixtures import (
     fake_executable,
     wire_stub_spawn,
 )
-from tests._web_fixtures import named_project
+from tests._web_fixtures import entered, named_project
 from traitform_mcp.knowledge import (
     harness_files,
     list_documents,
@@ -66,6 +66,9 @@ NO_RESUME_ARGUMENT = pty_host.NotResumed(
     why="the arguments rendered here hold no resume argument"
 )
 """What a rendering of arguments with no :class:`~traitform_web.terminal.Resume` in them takes."""
+
+SESSION_KEY = "a-sample-session-key"
+"""A session key for a child's environment built with no launch behind it."""
 
 
 def _tool_names() -> list[str]:
@@ -255,7 +258,7 @@ def test_rendering_replaces_each_placeholder_and_leaves_every_other_argument(
     literal, config = pty_host.render_argv(
         ["--literal", pty_host.MCP_CONFIG_ARG],
         opened,
-        pty_host.spawn_env("term_test"),
+        pty_host.spawn_env("term_test", SESSION_KEY),
         NO_RESUME_ARGUMENT,
     )
 
@@ -1134,7 +1137,7 @@ def test_the_written_mcp_configuration_is_the_one_server_the_launch_states(
     (config,) = pty_host.render_argv(
         [pty_host.MCP_CONFIG_ARG],
         opened,
-        pty_host.spawn_env("term_test"),
+        pty_host.spawn_env("term_test", SESSION_KEY),
         NO_RESUME_ARGUMENT,
     )
 
@@ -1174,7 +1177,7 @@ def test_the_codex_overrides_name_the_one_server_and_hook_and_forward_the_spawn_
     the server required, so Codex's startup and resume wait for it, and the session hook as one
     shell line passing its whole context, alike for a launch for no project.
     """
-    env = pty_host.spawn_env("term_test")
+    env = pty_host.spawn_env("term_test", SESSION_KEY)
     rendered = pty_host.render_argv(
         ["--literal", pty_host.CODEX_CONFIG_ARG],
         opened,
@@ -1224,7 +1227,9 @@ def test_the_codex_overrides_carry_any_project_path_as_toml_reads_it_back() -> (
     project = OpenProject(root, "abc")  # type: ignore[arg-type]
 
     parsed, _ = _codex_overrides(
-        pty_host.codex_overrides(project, pty_host.spawn_env("term_test"))
+        pty_host.codex_overrides(
+            project, pty_host.spawn_env("term_test", SESSION_KEY)
+        )
     )
 
     assert parsed["args"] == list(pty_host.mcp_server(project).args)
@@ -1393,7 +1398,7 @@ def test_overlapping_creates_deliver_the_request_once(
 
     def create(_: int) -> dict:
         return (
-            TestClient(app, base_url="http://127.0.0.1")
+            entered(TestClient(app, base_url="http://127.0.0.1"))
             .post("/api/terminal/sessions", json={**LAUNCH, "cols": 500})
             .json()
         )
@@ -1999,8 +2004,10 @@ def test_shutdown_all_logs_a_survivor(
 
 def _lenient_client() -> TestClient:
     """Return a client that answers a server exception as a 500 response."""
-    return TestClient(
-        app, base_url="http://127.0.0.1", raise_server_exceptions=False
+    return entered(
+        TestClient(
+            app, base_url="http://127.0.0.1", raise_server_exceptions=False
+        )
     )
 
 
@@ -2068,7 +2075,9 @@ class _HeldStubPty(StubPty):
 
 def _post(url: str, body: dict) -> httpx.Response:
     """Post ``body`` to ``url`` from a client of its own, for a call made on another thread."""
-    return TestClient(app, base_url="http://127.0.0.1").post(url, json=body)
+    return entered(TestClient(app, base_url="http://127.0.0.1")).post(
+        url, json=body
+    )
 
 
 class _WatchedLock:
@@ -2858,7 +2867,7 @@ def test_concurrent_creates_spawn_single_session() -> None:
 
     def create(_: int) -> str:
         return (
-            TestClient(app, base_url="http://127.0.0.1")
+            entered(TestClient(app, base_url="http://127.0.0.1"))
             .post("/api/terminal/sessions", json=LAUNCH)
             .json()["session_id"]
         )
@@ -3015,12 +3024,13 @@ def test_the_spawned_environment_carries_no_claude_session_or_cache_override(
     monkeypatch.setenv("ENABLE_PROMPT_CACHING_1H", "1")
     monkeypatch.setenv("TRAITFORM_KEPT_FOR_THE_TEST", "yes")
 
-    env = pty_host.spawn_env("t1")
+    env = pty_host.spawn_env("t1", SESSION_KEY)
 
     assert not set(withheld) & set(env)
     assert env["ENABLE_PROMPT_CACHING_1H"] == "1"
     assert env["TRAITFORM_KEPT_FOR_THE_TEST"] == "yes"
     assert env[pty_host.TERMINAL_SESSION_ENV] == "t1"
+    assert env[pty_host.SESSION_KEY_ENV] == SESSION_KEY
 
 
 def test_each_launch_leaves_one_audit_line_in_the_open_projects_log(

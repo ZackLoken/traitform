@@ -535,10 +535,31 @@ class PanelEventNotTaken(BaseModel):
 
 
 class PanelEventNotPosted(BaseModel):
-    """A panel event posted nowhere, since no backend's address resolved, and why."""
+    """A panel event posted nowhere, and why.
+
+    No backend's address resolved, or this process holds no session key (:data:`NOT_SHOWN`).
+    """
 
     kind: Literal["not_posted"] = "not_posted"
     reason: str
+
+
+SESSION_KEY_ENV = "TRAITFORM_SESSION_KEY"
+"""The key the web backend gives the agent process it starts, inherited by the MCP server and the
+session hook that agent launches. The backend takes it for that session's start and for panel
+events of the project the session was started in."""
+
+NOT_SHOWN = (
+    "Not shown in the window: this process was not started from the application's agent "
+    f"terminal, so it holds no session key ({SESSION_KEY_ENV})."
+)
+"""Why a panel event is posted nowhere by a process the application's terminal did not start."""
+
+
+def session_key_headers() -> dict[str, str] | None:
+    """Return the header presenting this process's session key, ``None`` when it holds none."""
+    key = os.environ.get(SESSION_KEY_ENV)
+    return None if key is None else {"Authorization": f"Bearer {key}"}
 
 
 type PanelEventAnswer = Annotated[
@@ -590,8 +611,9 @@ def post_panel_event(
     """POST ``event`` to ``panel`` for the project ``bound`` names, to the backend serving it.
 
     The event is taken only when that project is the one the backend has open. Otherwise the
-    answer says why not: no port recorded, nothing answering at the recorded port,
-    the backend's refusal detail as it sent it (:data:`PanelEventReason`), or the failure itself.
+    answer says why not: no port recorded, no session key held (:data:`NOT_SHOWN`), nothing
+    answering at the recorded port, the backend's refusal detail as it sent it
+    (:data:`PanelEventReason`), or the failure itself.
     """
     import httpx
 
@@ -611,6 +633,9 @@ def post_panel_event(
         url = backend_url(bound.workspace, f"/api/events/{panel}")
     except NoBackendPortError as exc:
         return PanelEventNotPosted(reason=str(exc))
+    keyed = session_key_headers()
+    if keyed is None:
+        return PanelEventNotPosted(reason=NOT_SHOWN)
     try:
         # The pushing harness and session, as headers, so the backend can say who steered the GUI.
         answer = httpx.post(
@@ -618,7 +643,7 @@ def post_panel_event(
             json=PanelPost(event=event, project_id=bound.id).model_dump(
                 mode="json"
             ),
-            headers=agent_identity.http_headers(),
+            headers={**agent_identity.http_headers(), **keyed},
             timeout=timeout,
         )
     except (httpx.ConnectError, httpx.TimeoutException) as exc:

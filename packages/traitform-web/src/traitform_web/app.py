@@ -61,7 +61,14 @@ from traitform_web.state import (
     StateSnapshotMessage,
     store as _gui_store,
 )
-from traitform_web.trust_boundary import TrustBoundaryMiddleware
+from traitform_web.trust_boundary import (
+    ENTER_PATH,
+    NOT_STARTED_HERE,
+    KeyedSession,
+    NotEnteredError,
+    TrustBoundaryMiddleware,
+    keys,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -120,7 +127,7 @@ app.state.stale_bundle = None
 app.state.page_not_rebuilt = None
 app.state.window = None
 
-app.add_middleware(TrustBoundaryMiddleware)
+app.add_middleware(TrustBoundaryMiddleware, keys=keys)
 
 # A label document's JSON grows with its polygon count, to megabytes on a dense image.
 app.add_middleware(GZipMiddleware, minimum_size=1000)
@@ -293,12 +300,45 @@ def health() -> dict:
     return {"status": "ok"}
 
 
+class WayInTaken(BaseModel):
+    """The code of a way in, as a page read it from its address."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    code: str
+
+
+class Entered(BaseModel):
+    """A window key, answered once to the page whose way in was taken."""
+
+    key: str
+
+
+@app.post(ENTER_PATH)
+def enter(taken: WayInTaken) -> Entered:
+    """Take the way in whose code ``taken`` holds, once, and answer a new window key.
+
+    Answers 401 with :data:`~traitform_web.trust_boundary.NOT_STARTED_HERE` for a code used
+    before, one whose time has ended, and one this start of the backend did not sign.
+    """
+    try:
+        return Entered(key=keys.enter(taken.code))
+    except NotEnteredError as exc:
+        raise HTTPException(401, NOT_STARTED_HERE) from exc
+
+
 @app.get("/")
 def index() -> Response:
-    """Serve the built frontend's ``index.html``, or a 503 saying the bundle is missing."""
+    """Serve the built frontend's ``index.html``, or a 503 saying the bundle is missing.
+
+    The page is sent with ``frame-ancestors 'none'``, so no other page holds it in a frame.
+    """
     index_path = page.STATIC_DIR / "index.html"
     if index_path.exists():
-        return FileResponse(str(index_path))
+        return FileResponse(
+            str(index_path),
+            headers={"Content-Security-Policy": "frame-ancestors 'none'"},
+        )
     return JSONResponse(
         status_code=503,
         content={
@@ -310,6 +350,13 @@ def index() -> Response:
             "api_docs": "/docs",
         },
     )
+
+
+NOT_THE_SESSIONS_PROJECT = (
+    "An agent's session shows events in the window only for the project it was "
+    "started in."
+)
+"""What a panel event sent under a session's key answers when it names another project."""
 
 
 @app.post("/api/events/{panel}")
@@ -325,11 +372,16 @@ async def post_panel_event(
     state change is held. The broadcast and replay payload, not this route's response, carries
     the project the event was posted for and the agent identity the sender declared in its
     headers (``agent_identity.HEADERS``, each field ``None`` when not sent). Declared, not
-    verified: any sender can set the headers.
+    verified: any sender can set the headers. An event the open project admits that was sent
+    under a session's key answers 403 with :data:`NOT_THE_SESSIONS_PROJECT` unless that project
+    is the one the session was started in, so one from a session started in none always does.
     """
     from traitform_mcp import agent_identity
 
     project = _gui_store.admit(posted.project_id)
+    session: KeyedSession | None = request.state.keyed_session
+    if session is not None and session.project_id != project.id:
+        raise HTTPException(403, NOT_THE_SESSIONS_PROJECT)
     focus = posted.event
     # The browser applies a focus event locally and never syncs it back, so the snapshot moves here.
     if focus.event_type == "annotate_focus":

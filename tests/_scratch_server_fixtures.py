@@ -11,15 +11,17 @@ import json
 import os
 import subprocess
 import sys
-import urllib.request
 from collections.abc import Callable
 from pathlib import Path
 
+import httpx
 import psutil
 import pytest
 
+from tests._web_fixtures import code_in
 from tools import serve_capture_app
 from traitform_mcp.web_client import LOOPBACK_HOST
+from traitform_web.trust_boundary import ENTER_PATH
 
 ON_WINDOWS = pytest.mark.skipif(
     sys.platform != "win32",
@@ -43,7 +45,7 @@ def serve(
 
 
 def started(*args: str, cwd: Path | None = None) -> dict:
-    """Run a ``start`` that must succeed and return the server record it wrote."""
+    """Run a ``start`` that must succeed and return what it printed: pid, port and a way in."""
     done = serve("start", *args, cwd=cwd)
     assert done.returncode == 0, done.stderr
     return dict(json.loads(done.stdout))
@@ -88,11 +90,23 @@ def kill_recorded_server(root: Path) -> int:
     return pid
 
 
-def answered_workspace(port: int) -> str:
-    """Return the workspace the backend answering on ``port`` names on its projects route."""
-    url = f"http://{LOOPBACK_HOST}:{port}/api/projects"
-    with urllib.request.urlopen(url, timeout=10) as resp:
-        return str(json.load(resp)["workspace"])
+def answered_workspace(printed: dict) -> str:
+    """Return the workspace the projects route names, from the backend ``printed`` is the record of.
+
+    The way in the start printed is taken for the request, so a printed record answers once.
+    """
+    with httpx.Client(
+        base_url=f"http://{LOOPBACK_HOST}:{printed['port']}", timeout=10
+    ) as client:
+        taken = client.post(
+            ENTER_PATH, json={"code": code_in(printed["way_in"])}
+        )
+        assert taken.status_code == 200, taken.text
+        listing = client.get(
+            "/api/projects",
+            headers={"Authorization": f"Bearer {taken.json()['key']}"},
+        )
+    return str(listing.json()["workspace"])
 
 
 def recording_launch(

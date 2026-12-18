@@ -16,6 +16,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import traitform_web.app as web_app
+from tests._web_fixtures import entered
 from traitform_web import page
 
 if TYPE_CHECKING:
@@ -38,7 +39,9 @@ def static(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 def _started_frame(caplog: pytest.LogCaptureFixture) -> tuple[dict, list[str]]:
     """Start the backend and return its first state frame and the warnings it logged."""
     with caplog.at_level(logging.WARNING, logger=web_app.logger.name):
-        with TestClient(web_app.app, base_url="http://127.0.0.1") as started:
+        with entered(
+            TestClient(web_app.app, base_url="http://127.0.0.1")
+        ) as started:
             with started.websocket_connect("ws://127.0.0.1/ws/state") as ws:
                 frame = ws.receive_json()
     return frame, [r.getMessage() for r in caplog.records]

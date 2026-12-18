@@ -2,9 +2,10 @@
 
 Each program is made through ``programs.make_program`` (the first run is a folder with nothing in
 it) and served by the web app, and each request the frontend's tests make is sent as the page
-sends it, with the person working and, where a route acts for them, without. What differs from one
-making to the next (ids, times, the folder) is written in one spelling by :func:`steady`. The
-code is served as from :data:`SOURCE`, whatever checkout records it.
+sends it, with the window's key and the person working and, where a route acts for them, without
+the person. One program is asked by a page that holds no key. What differs from one making to
+the next (ids, times, the folder, a window key) is written in one spelling, the first three by
+:func:`steady`. The code is served as from :data:`SOURCE`, whatever checkout records it.
 
     python -m tools.record_window_answers
 """
@@ -30,12 +31,25 @@ from traitform_mcp.institution import doors, problems, programs
 from traitform_mcp.source import Source
 from traitform_web.app import app
 from traitform_web.routes.window import NOTIFICATIONS_PAGE, PERSON_HEADER
+from traitform_web.trust_boundary import (
+    ENTER_PATH,
+    WAY_IN_SECONDS,
+    keys,
+    new_key,
+    way_in_code,
+)
 from traitform_web.window import Window
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
 RECORDED_PATH = FRONTEND_SRC / "test" / "answers.generated.json"
+
+START_KEY = new_key()
+"""The start key the app is recorded under, which signs each recorder's way in."""
+
+STEADY_KEY = "a-recorded-window-key"
+"""The window key a record states a way in was answered: made up, since each making's differs."""
 
 ORIGIN = {"Origin": "http://127.0.0.1"}
 """The Origin a browser on the backend's own page sends with a change."""
@@ -138,6 +152,8 @@ class _Recorder:
             store=None,
         )
         self.client = TestClient(app, base_url="http://127.0.0.1")
+        window_key = keys.enter(way_in_code(START_KEY, WAY_IN_SECONDS))
+        self.client.headers["Authorization"] = f"Bearer {window_key}"
         self.person: str | None = None
         self.answers: list[dict[str, Any]] = []
 
@@ -378,6 +394,30 @@ def _paged(folder: Path) -> list[dict[str, Any]]:
     return steady(recorder.answers, folder, written)
 
 
+def _unstarted(folder: Path) -> list[dict[str, Any]]:
+    """Serve the empty program to a page that holds no window key and takes one way in twice.
+
+    The way in is answered a key the first time, recorded as :data:`STEADY_KEY`, and refused the
+    second, and the window is refused the page that sends no key.
+    """
+    programs.make_program("empty", folder).close()
+    recorder = _Recorder(
+        folder / programs.INSTITUTION,
+        programs.environment("empty", folder),
+        _Drives(PLENTY, PLENTY),
+    )
+    try:
+        del recorder.client.headers["Authorization"]
+        taken = {"code": way_in_code(START_KEY, WAY_IN_SECONDS)}
+        recorder.send("POST", ENTER_PATH, body=taken)
+        recorder.answers[0]["body"]["key"] = STEADY_KEY
+        recorder.send("POST", ENTER_PATH, body=taken)
+        recorder.send("GET", "/api/window")
+    finally:
+        written = recorder.close()
+    return steady(recorder.answers, folder, written)
+
+
 _ID = re.compile(r"\b[0-9a-f]{32}\b")
 _TIME = re.compile(
     r"\b\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)"
@@ -458,7 +498,11 @@ def steady(
 
 
 def record(folder: Path) -> dict[str, list[dict[str, Any]]]:
-    """Make each program in its own folder under ``folder`` and return what was answered."""
+    """Make each program in its own folder under ``folder`` and return what was answered.
+
+    The app is started under :data:`START_KEY`, which ends every key of a start before.
+    """
+    keys.start(START_KEY, published_port=None, dev_origin=None)
     first, elsewhere = folder / "first", folder / "elsewhere"
     first.mkdir()
     elsewhere.mkdir()
@@ -471,6 +515,9 @@ def record(folder: Path) -> dict[str, list[dict[str, Any]]]:
     paged = folder / "paged"
     paged.mkdir()
     made["paged"] = _paged(paged)
+    unstarted = folder / "unstarted"
+    unstarted.mkdir()
+    made["unstarted"] = _unstarted(unstarted)
     return made
 
 

@@ -15,7 +15,9 @@ import os
 from collections.abc import Iterator
 from pathlib import Path
 from typing import NoReturn
+from urllib.parse import urlsplit
 
+import httpx
 import pytest
 
 from tests._scratch_server_fixtures import (
@@ -25,9 +27,10 @@ from tests._scratch_server_fixtures import (
     recording_launch,
     served_processes,
 )
-from tests._web_fixtures import new_project
+from tests._web_fixtures import code_in, new_project
 from tools import cold_walkthrough, cross_family_ask, serve_capture_app
 from traitform_web.page import STATIC_DIR, stale_bundle
+from traitform_web.trust_boundary import ENTER_PATH
 
 BUILT = (STATIC_DIR / "index.html").exists()
 NEEDS_PAGE = pytest.mark.skipif(
@@ -89,15 +92,28 @@ def test_a_walk_records_the_goal_the_server_the_readers_run_and_its_stop(
     tmp_path_factory: pytest.TempPathFactory,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The reader's prompt is the goal and the page's address, from an empty folder apart from out.
+    """The reader's prompt is the goal and a way in, from an empty folder apart from out.
 
-    The record holds the goal's hash, the port, the workspace served, the stale-bundle sentence
-    the app reports for this tree and no stop refusal; the run beside it holds the argv launched
-    and the reader's answer; no backend is left.
+    The way in gets the reader in while it runs. The record holds the goal's hash, the port, the
+    workspace served, the stale-bundle sentence the app reports for this tree and no stop
+    refusal; the run beside it holds the argv launched and the reader's answer; no backend is
+    left.
     """
     seen: list[dict] = []
+    entered: list[int] = []
+
+    def open_the_way_in() -> None:
+        way_in = urlsplit(seen[-1]["stdin"].split()[-1])
+        taken = httpx.post(
+            f"{way_in.scheme}://{way_in.netloc}{ENTER_PATH}",
+            json={"code": code_in(way_in.geturl())},
+        )
+        entered.append(taken.status_code)
+
     monkeypatch.setattr(
-        cross_family_ask, "launch_harness", recording_launch(seen)
+        cross_family_ask,
+        "launch_harness",
+        recording_launch(seen, during=open_the_way_in),
     )
     out = tmp_path_factory.mktemp("walks")
 
@@ -122,10 +138,10 @@ def test_a_walk_records_the_goal_the_server_the_readers_run_and_its_stop(
     assert os.path.samefile(record["workspace"], harness / "workspace")
     assert record["stop_refusal"] is None
     assert record["reader_fault"] == ""
-    assert (
-        launched["stdin"]
-        == f"{goal.read_text(encoding='utf-8').rstrip()}\n\n{address}\n"
+    assert launched["stdin"].startswith(
+        f"{goal.read_text(encoding='utf-8').rstrip()}\n\n{address}#in="
     )
+    assert entered == [200]
     assert launched["entries"] == []
     assert not launched["cwd"].resolve().is_relative_to(out.resolve())
     assert record["bundle"] == stale_bundle(None)

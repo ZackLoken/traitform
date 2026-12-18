@@ -6,7 +6,8 @@ The server is ``tools/serve_capture_app.py``'s, over ``<root>/workspace``; the r
 ``tools/cross_family_ask.py``'s ``browser-only`` condition, whose module docstring states what
 its launch withholds and what still reaches the reader. It runs once from a new empty folder made
 under the system's temporary directory, apart from ``<out>``, prompted with the goal file's text
-followed by the page's address. A reader can open the application's own agent panel, which
+followed by a way in to the page, an address that opens it once and lasts as long as the reader's
+run may. A reader can open the application's own agent panel, which
 starts a real agent in the scratch workspace. Each walk writes its own folder under ``<out>``,
 holding the reader's run and ``walkthrough.json``: the goal file's path and hash, the port, the
 workspace served, the stale-bundle sentence the server sent, the reader run's fault and the
@@ -40,10 +41,12 @@ import urllib.request
 from pathlib import Path
 
 from websockets.sync.client import connect
+from websockets.typing import Subprotocol
 
 import traitform_store
 from tools import cross_family_ask, serve_capture_app
 from traitform_mcp.web_client import LOOPBACK_HOST, backend_url
+from traitform_web.trust_boundary import SOCKET_PROTOCOL
 
 CONDITION = "browser-only"
 """The runner's condition the reader runs under."""
@@ -60,11 +63,17 @@ def _page_status(address: str) -> int:
         return exc.code
 
 
-def _stale_bundle(port: int) -> str | None:
-    """Return the stale-bundle sentence of the first state snapshot the server on ``port`` sends."""
+def _stale_bundle(server: serve_capture_app.Served) -> str | None:
+    """Return the stale-bundle sentence of the first state snapshot ``server`` sends.
+
+    The socket is opened as a page opens it, under a window key taken for it.
+    """
     wait_s = serve_capture_app.PROBE_TIMEOUT_S
+    key = serve_capture_app.window_key(server.port, server.start_key)
     with connect(
-        f"ws://{LOOPBACK_HOST}:{port}/ws/state", open_timeout=wait_s
+        f"ws://{LOOPBACK_HOST}:{server.port}/ws/state",
+        subprotocols=[Subprotocol(SOCKET_PROTOCOL), Subprotocol(key)],
+        open_timeout=wait_s,
     ) as ws:
         snapshot = json.loads(ws.recv(timeout=wait_s))
     return snapshot["bundle"]
@@ -101,11 +110,12 @@ def walk(goal: Path, root: Path, out: Path) -> int:
         traitform_store.release_root(workspace)
         status = _page_status(address)
         if status == 200:
-            bundle = _stale_bundle(server["port"])
+            bundle = _stale_bundle(server)
+            way_in = server.way_in(cross_family_ask.DEFAULT_TIMEOUT_S)
             meta = cross_family_ask.run_one(
                 walk_id,
                 CONDITION,
-                f"{goal_bytes.decode('utf-8').rstrip()}\n\n{address}\n",
+                f"{goal_bytes.decode('utf-8').rstrip()}\n\n{way_in}\n",
                 reader_cwd,
                 out,
                 cross_family_ask.DEFAULT_TIMEOUT_S,
@@ -127,7 +137,7 @@ def walk(goal: Path, root: Path, out: Path) -> int:
     record = {
         "goal": str(goal),
         "goal_sha256": hashlib.sha256(goal_bytes).hexdigest(),
-        "port": server["port"],
+        "port": server.port,
         "workspace": str(workspace),
         "bundle": bundle,
         "reader_fault": meta["fault"],

@@ -222,10 +222,11 @@ async def forward_to_board(
 
     It goes to the TensorBoard this process runs over that directory's board
     (``tensorboard_manager.running``), with its method, its whole path, its query, its
-    end-to-end headers and its body as received; the answer streams back with its status,
-    end-to-end header fields and bytes as received (:class:`_Forwarded`). A send that raises
-    closes its client. An id naming nothing in the open project, or a board no TensorBoard of
-    this process serves, answers 404.
+    end-to-end headers less ``Authorization``, which holds the window's key, and its body as
+    received; the answer streams back with its status, its end-to-end header fields less
+    :data:`CREDENTIAL_ANSWER_FIELDS` and its bytes as received (:class:`_Forwarded`). A send
+    that raises closes its client. An id naming nothing in the open project, or a board no
+    TensorBoard of this process serves, answers 404.
     """
     from traitform_mcp.pipelines.training.tensorboard_manager import running
     from traitform_mcp.web_client import LOOPBACK_HOST
@@ -243,7 +244,11 @@ async def forward_to_board(
                         hostname=LOOPBACK_HOST, port=serving.port
                     )
                 ),
-                headers=_end_to_end(request.headers.raw),
+                headers=[
+                    field
+                    for field in _end_to_end(request.headers.raw)
+                    if field[0] != b"authorization"
+                ],
                 content=await request.body(),
             ),
             stream=True,
@@ -254,10 +259,25 @@ async def forward_to_board(
     return _Forwarded(upstream, client)
 
 
+CREDENTIAL_ANSWER_FIELDS = frozenset(
+    {
+        b"set-cookie",
+        b"www-authenticate",
+        b"authentication-info",
+        b"proxy-authenticate",
+        b"proxy-authentication-info",
+    }
+)
+"""The header fields by which an answer sets or asks for a credential: the authentication fields
+of an answer in RFC 9110 section 11, and RFC 6265's ``Set-Cookie``."""
+
+
 class _Forwarded(StreamingResponse):
     """An upstream answer streamed on raw, with its end-to-end header fields as received.
 
-    The upstream answer and its client close once the answer is sent, abandoned or failed.
+    A field of :data:`CREDENTIAL_ANSWER_FIELDS` is left out, so the program answering sets no
+    credential on the application's own origin. The upstream answer and its client close once
+    the answer is sent, abandoned or failed.
     """
 
     def __init__(
@@ -267,7 +287,11 @@ class _Forwarded(StreamingResponse):
         super().__init__(
             upstream.aiter_raw(), status_code=upstream.status_code
         )
-        self.raw_headers = _end_to_end(upstream.headers.raw)
+        self.raw_headers = [
+            field
+            for field in _end_to_end(upstream.headers.raw)
+            if field[0] not in CREDENTIAL_ANSWER_FIELDS
+        ]
         self.upstream = upstream
         self.client = client
 

@@ -2,11 +2,13 @@
 
 ``start`` launches ``python -m traitform_web`` with ``TRAITFORM_WORKSPACE`` pointed at the
 ``workspace`` directory of a caller-named harness root, on the port named or one the operating
-system assigns. It is ready when the port the backend recorded under that workspace answers for that
-same directory while the process it started still runs; it then records pid and port in
-``server_info.json`` under the root. A start that fails anywhere after the process exists ends
-that process tree before it refuses. ``stop`` kills the recorded process tree and removes the
-record, and keeps the record and refuses when the kill fails.
+system assigns, and hands it a new start key on its standard input. It is ready when the backend
+on the port recorded under that workspace takes a way in signed under that key while the process
+it started still runs; it then records pid and port in ``server_info.json`` under the root and
+prints them with ``way_in``, the address a browser opens once, within a minute, to get in. The
+key is kept nowhere, so a start prints the one way in to its server. A start that fails anywhere
+after the process exists ends that process tree before it refuses. ``stop`` kills the recorded
+process tree and removes the record, and keeps the record and refuses when the kill fails.
 
 The server is kept to the scratch tree only so far: the caller's ``TRAITFORM_IMAGE_ROOTS`` is not
 passed on, and a workspace or project directory resolving outside the root is refused. A dataset
@@ -27,17 +29,26 @@ import os
 import subprocess
 import sys
 import time
-import urllib.request
+from dataclasses import dataclass
 from pathlib import Path
+
+import httpx
 
 import traitform_store
 from traitform_mcp.web_client import (
     NoBackendPortError,
     backend_port_key,
-    backend_url,
     resolve_web_port,
 )
 from traitform_mcp.workspace import project_dirs
+from traitform_web.trust_boundary import (
+    ENTER_PATH,
+    WAY_IN_SECONDS,
+    new_key,
+    own_origin,
+    way_in,
+    way_in_code,
+)
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -161,35 +172,54 @@ def build_environ(root: Path, port: int | None) -> dict[str, str]:
     return env
 
 
-def answers_for(workspace: Path) -> bool:
-    """Return whether the backend recorded under ``workspace`` answers its projects route for it.
+def window_key(port: int, start_key: str) -> str:
+    """Return a new window key of the backend on ``port``, taken by a way in under ``start_key``.
 
-    The address is ``backend_url``'s. Returns ``False`` while no port is recorded or nothing
-    answers there. Refuses (``SystemExit``) an answer naming another directory, compared by
-    ``os.path.samefile``.
+    Raises ``httpx.HTTPStatusError`` when the backend there does not take the way in, which is
+    one another start began, and ``httpx.TransportError`` when nothing answers.
+    """
+    answer = httpx.post(
+        f"{own_origin(port)}{ENTER_PATH}",
+        json={"code": way_in_code(start_key, WAY_IN_SECONDS)},
+        timeout=PROBE_TIMEOUT_S,
+    )
+    answer.raise_for_status()
+    return str(answer.json()["key"])
+
+
+def answers_for(workspace: Path, start_key: str) -> bool:
+    """Return whether the backend recorded under ``workspace`` is the one ``start_key`` began.
+
+    It is when it takes a way in signed under ``start_key``. Returns ``False`` while no port is
+    recorded or nothing answers there. Refuses (``SystemExit``) a backend there that does not
+    take the way in, since another start began it.
     """
     try:
-        url = backend_url(workspace, "/api/projects")
+        port = resolve_web_port(workspace)
     except NoBackendPortError:
         return False
     try:
-        with urllib.request.urlopen(url, timeout=PROBE_TIMEOUT_S) as resp:
-            answered = json.load(resp)["workspace"]
-    except OSError:
+        window_key(port, start_key)
+    except httpx.TransportError:
         return False
-    if not os.path.samefile(answered, workspace):
+    except httpx.HTTPStatusError as refused:
         raise SystemExit(
-            f"the backend at {url} answers for {answered}, not {workspace}"
-        )
+            f"the backend on port {port} answers for another start, not the one made for "
+            f"{workspace}: {refused}"
+        ) from refused
     return True
 
 
 def _await_own_server(
-    proc: subprocess.Popen, workspace: Path, log_path: Path, timeout_s: float
+    proc: subprocess.Popen,
+    workspace: Path,
+    log_path: Path,
+    timeout_s: float,
+    start_key: str,
 ) -> int:
     """Return the port ``proc`` serves ``workspace`` on, read from the port it recorded there.
 
-    Refuses (``SystemExit``) a process that has exited, an answer for another workspace
+    Refuses (``SystemExit``) a process that has exited, a backend another start began
     (:func:`answers_for`), and no answer within ``timeout_s`` seconds.
     """
     deadline = time.monotonic() + timeout_s
@@ -198,7 +228,7 @@ def _await_own_server(
             raise SystemExit(
                 f"server exited early with {proc.returncode}; see {log_path}"
             )
-        if answers_for(workspace) and proc.poll() is None:
+        if answers_for(workspace, start_key) and proc.poll() is None:
             return resolve_web_port(workspace)
         time.sleep(0.5)
     raise SystemExit(
@@ -230,14 +260,32 @@ def _end(proc: subprocess.Popen) -> None:
     proc.wait()
 
 
+@dataclass(frozen=True)
+class Served:
+    """A started scratch server: its record, and the start key its starter handed it.
+
+    The key signs a way in to it (:func:`~traitform_web.trust_boundary.way_in`) and is written
+    nowhere.
+    """
+
+    pid: int
+    port: int
+    start_key: str
+
+    def way_in(self, lasts_s: int) -> str:
+        """Return an address a browser opens once, within ``lasts_s`` seconds, to get in."""
+        return way_in(self.start_key, own_origin(self.port), lasts_s)
+
+
 def start(
     root: Path, port: int | None = None, timeout_s: float = READY_TIMEOUT_S
-) -> dict:
+) -> Served:
     """Launch the web app under ``root``, wait for it, and record its pid and port.
 
     ``port`` is the one asked for, ``None`` for one the operating system assigns; the port
     recorded is the one the backend bound, and a port an earlier start left recorded under the
-    workspace is removed before launching. Returns the record. Refuses a host other than Windows,
+    workspace is removed before launching. The backend is handed a new start key on its standard
+    input. Returns what was started. Refuses a host other than Windows,
     an existing :data:`SERVER_RECORD_FILENAME` under ``root``, what :func:`build_environ`
     refuses, and what :func:`record_when_ready` refuses, the last after ending the process tree
     it started.
@@ -253,40 +301,49 @@ def start(
     port_key = backend_port_key(workspace)
     if traitform_store.exists(port_key):
         traitform_store.delete(port_key)
+    start_key = new_key()
     with open(root / SERVER_LOG_FILENAME, "a", encoding="utf-8") as log:
         proc = subprocess.Popen(
-            [sys.executable, "-m", "traitform_web"],
+            [sys.executable, "-m", "traitform_web", "--start-key-stdin"],
             env=env,
+            stdin=subprocess.PIPE,
             stdout=log,
             stderr=subprocess.STDOUT,
             cwd=str(root),
         )
-    return record_when_ready(proc, root, workspace, timeout_s)
+    assert proc.stdin is not None
+    proc.stdin.write(f"{start_key}\n".encode("ascii"))
+    proc.stdin.close()
+    return record_when_ready(proc, root, workspace, timeout_s, start_key)
 
 
 def record_when_ready(
-    proc: subprocess.Popen, root: Path, workspace: Path, timeout_s: float
-) -> dict:
-    """Write and return the server's record under ``root`` once ``proc`` serves ``workspace``.
+    proc: subprocess.Popen,
+    root: Path,
+    workspace: Path,
+    timeout_s: float,
+    start_key: str,
+) -> Served:
+    """Write the server's record under ``root`` once ``proc`` serves ``workspace``.
 
     The record, :data:`SERVER_RECORD_FILENAME`, holds the pid and the port
-    :func:`_await_own_server` reads. Anything that fails on
-    the way, a refusal of that function or the write, ends ``proc``'s tree before it is raised.
+    :func:`_await_own_server` reads for the backend ``start_key`` began, and never the key.
+    Returns what was started. Anything that fails on the way, a refusal of that function or the
+    write, ends ``proc``'s tree before it is raised.
     """
     try:
         bound = _await_own_server(
-            proc, workspace, root / SERVER_LOG_FILENAME, timeout_s
+            proc, workspace, root / SERVER_LOG_FILENAME, timeout_s, start_key
         )
-        info = {"pid": proc.pid, "port": bound}
         (root / SERVER_RECORD_FILENAME).write_text(
-            json.dumps(info), encoding="utf-8"
+            json.dumps({"pid": proc.pid, "port": bound}), encoding="utf-8"
         )
     except BaseException:
         _end(proc)
         raise
     finally:
         traitform_store.release_root(workspace)
-    return info
+    return Served(proc.pid, bound, start_key)
 
 
 def stop(root: Path) -> None:
@@ -335,7 +392,16 @@ def main() -> int:
     _refuse_unsafe_root(args.root)
     if args.action == "start":
         traitform_store.bind()
-        print(json.dumps(start(args.root, args.port)))
+        served = start(args.root, args.port)
+        print(
+            json.dumps(
+                {
+                    "pid": served.pid,
+                    "port": served.port,
+                    "way_in": served.way_in(WAY_IN_SECONDS),
+                }
+            )
+        )
     else:
         stop(args.root)
     return 0
