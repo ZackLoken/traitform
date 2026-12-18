@@ -20,13 +20,11 @@ from urllib.parse import urlsplit, urlunsplit
 SOURCE_FILE = "_source.json"
 """The file beside an installed package's ``__init__.py`` holding its repository and commit."""
 
-PACKAGES = (
-    "traitform_store",
-    "traitform_annotation",
-    "traitform_mcp",
-    "traitform_web",
-)
-"""The packages whose source is stated; the last where it is installed."""
+REQUIRED = ("traitform_store", "traitform_annotation", "traitform_mcp")
+"""The packages whose source is stated, each of which is loaded."""
+
+PACKAGES = (*REQUIRED, "traitform_web")
+"""The packages whose source is stated, the last where it is installed."""
 
 _COMMIT = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 _SCP_FORM = re.compile(r"(?:[^@/:]+@)?(?P<host>[^/:]+):(?P<path>.+)")
@@ -295,11 +293,17 @@ def source_of(loaded: dict[str, Path]) -> Source:
     """Return the source of the packages whose loaded ``__init__.py`` files ``loaded`` names.
 
     Every package has :data:`SOURCE_FILE` and none is in a checkout, or none has it. Refuses
-    (``SourceUnknownError``) a package with both, saying to delete the file; some with the file
+    (``SourceUnknownError``) a package of :data:`REQUIRED` not named; a package with both, saying to
+    delete the file; some with the file
     and some without; installed packages in two folders or that disagree; packages from two
     checkouts; one not in the commit at its place under ``packages/``; a checkout with several
     remotes and no ``origin``; and anything git refuses, in git's words.
     """
+    missing = [name for name in REQUIRED if name not in loaded]
+    if missing:
+        raise SourceUnknownError(
+            f"{', '.join(missing)} is not found, so the code is not whole"
+        )
     with_file = sorted(
         name
         for name, file in loaded.items()

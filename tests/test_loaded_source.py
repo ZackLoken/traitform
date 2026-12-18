@@ -480,3 +480,16 @@ def test_the_server_starts_with_its_source_refused_and_keeps_and_logs_the_refusa
         "The commit the loaded code is from is unknown: " + answered["refused"]
         in logged
     )
+
+
+def test_the_store_the_annotation_or_the_mcp_package_not_found_is_refused_and_web_is_optional(
+    tmp_path: Path,
+) -> None:
+    loaded = _checkout(tmp_path / "checkout")
+
+    for missing in _PACKAGES:
+        with pytest.raises(source.SourceUnknownError, match=missing):
+            source.source_of({k: v for k, v in loaded.items() if k != missing})
+    assert source.source_of(loaded).commit == _git(
+        tmp_path / "checkout", "rev-parse", "HEAD"
+    )
