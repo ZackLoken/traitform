@@ -76,7 +76,7 @@ _SET_BY_TIERS_ACT: frozenset[Kind] = frozenset({"tier", "assignment"})
 """The kinds changed under :data:`SET_TIERS_ACT` alone."""
 
 _RIGHTS: frozenset[Kind] = _SET_BY_TIERS_ACT | {"person"}
-"""The kinds whose change may leave no one able to set tiers."""
+"""The kinds :data:`SET_TIERS_ACT` changes, whose change may leave no one able to set tiers."""
 
 
 class Scope(NamedTuple):
@@ -200,8 +200,17 @@ class Writing(Reading):
         )
 
     def _require_act_for(self, kinds: Iterable[Kind]) -> None:
-        """Refuse (``TransactionMisuseError``) an act that changes no record of one of ``kinds``."""
+        """Refuse (``TransactionMisuseError``) an act that changes no record of one of ``kinds``.
+
+        The act :data:`SET_TIERS_ACT` changes a person, a tier and an assignment alone, and every
+        other act changes no tier and no assignment.
+        """
         for kind in kinds:
+            if self._act == SET_TIERS_ACT and kind not in _RIGHTS:
+                raise TransactionMisuseError(
+                    f"the act {SET_TIERS_ACT!r} changes people, tiers and assignments alone, "
+                    f"and no record of the kind {kind!r}"
+                )
             if kind in _SET_BY_TIERS_ACT and self._act != SET_TIERS_ACT:
                 raise TransactionMisuseError(
                     f"a record of the kind {kind!r} is changed under the act {SET_TIERS_ACT!r} "

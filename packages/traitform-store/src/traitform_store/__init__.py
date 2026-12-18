@@ -52,6 +52,7 @@ from traitform_store.institution import (
     put_copy_back,
     putting_back_mark,
     store_files,
+    time_text,
 )
 from traitform_store.model import (
     REQUIRED,
@@ -328,6 +329,7 @@ __all__ = [
     "retry_while_denied",
     "scalar_number",
     "store_files",
+    "time_text",
     "stored_number",
     "stored_numbers",
     "stores",

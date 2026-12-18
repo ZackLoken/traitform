@@ -521,6 +521,41 @@ def test_a_tier_goes_with_its_assignments(program: Program) -> None:
         write.create(ts.Farm(name="F"))
 
 
+def test_the_act_that_sets_tiers_changes_people_tiers_and_assignments_alone(
+    program: Program,
+) -> None:
+    farm = program.create(ts.Farm(name="North"))
+    cy = program.someone("Cy", ts.SET_TIERS_ACT)
+
+    with (
+        pytest.raises(ts.TransactionMisuseError, match="'farm'"),
+        program.store.write(cy, ts.SET_TIERS_ACT) as write,
+    ):
+        write.create(ts.Farm(name="South"))
+    with (
+        pytest.raises(ts.TransactionMisuseError, match="'farm'"),
+        program.store.write(cy, ts.SET_TIERS_ACT) as write,
+    ):
+        write.remove(write.removal_list(ts.thing_of(farm)), None)
+    with program.store.write(cy, ts.SET_TIERS_ACT) as write:
+        dee = write.create(ts.Person(name="Dee", active=True))
+        tier = write.create(
+            ts.Tier(name="Adds", every_act=False, acts=("add",))
+        )
+        assignment = write.create(
+            ts.Assignment(person=dee.id, tier=tier.id, everywhere=True)
+        )
+        removal = write.remove(
+            write.removal_list(ts.thing_of(assignment)), None
+        )
+        write.put_back(removal.id)
+
+    with program.store.read() as read:
+        assert [one.name for one in read.find(ts.Farm)] == ["North"]
+        assert read.read(ts.Person, dee.id).name == "Dee"
+        assert read.read(ts.Assignment, assignment.id).tier == tier.id
+
+
 # ── what an act needs ───────────────────────────────────────────────────────────
 
 
