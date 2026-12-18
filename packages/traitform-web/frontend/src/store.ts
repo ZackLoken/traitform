@@ -6,6 +6,7 @@ import { create } from "zustand";
 
 import { Refused } from "./api/request";
 import type { WindowShown } from "./api/types.generated";
+import { OWN } from "./words";
 
 /** The page Home opens on. */
 export const HOME = "home/overview";
@@ -66,8 +67,9 @@ interface Held {
   shown: WindowShown | null;
   /** The person working, by id, or nobody yet. */
   person: string | null;
-  /** When the person's page last started before this one, or never. */
-  lastOpened: string | null;
+  /** When the person's page last started before this one, or never; not known until the
+   *  backend is told this one started. */
+  lastOpened: string | null | undefined;
   messages: Message[];
   /** Whether the backend stopped answering, until it answers again. */
   lost: boolean;
@@ -87,7 +89,7 @@ export const useWindow = create<Held>(() => ({
   here: readHere(window.location.search),
   shown: null,
   person: null,
-  lastOpened: null,
+  lastOpened: undefined,
   messages: [],
   lost: false,
   problemsChanged: 0,
@@ -112,14 +114,20 @@ export function togglePanel(open = !useWindow.getState().panelOpen): void {
 
 let told = 0;
 
-/** Keep what went wrong with a request for Notifications, and answer its sentence. */
+/** Keep what went wrong with a request for Notifications, and answer its sentence: the
+ *  refusal's, or that the backend does not answer. */
 export function tell(error: unknown): string {
   const refused = error instanceof Refused;
-  const says = error instanceof Error ? error.message : String(error);
+  const says = refused ? error.message : OWN.lost;
   told += 1;
   useWindow.setState(({ messages }) => ({
     messages: [{ id: told, at: new Date().toISOString(), says, refused }, ...messages],
     lost: !refused,
   }));
   return says;
+}
+
+/** Take the message `id` out of Notifications. */
+export function dismiss(id: number): void {
+  useWindow.setState(({ messages }) => ({ messages: messages.filter((x) => x.id !== id) }));
 }

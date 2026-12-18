@@ -1,59 +1,24 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ROUTES } from "./api/routes";
-import type {
-  HistoryPage,
-  Overview,
-  ProblemsShown,
-  ViewShown,
-  WindowShown,
-} from "./api/types.generated";
+import { workAs } from "./api/request";
+import type { Opened, ProblemsShown, WindowShown } from "./api/types.generated";
 import { NotificationsPane } from "./frame/Notifications";
 import { Row } from "./frame/Row";
 import { OverviewPage } from "./pages/Overview";
 import { readHere, useWindow } from "./store";
+import { answer, served } from "./test/recorded";
 import { type Listed, useFiltered } from "./ui/filter";
 import { FilterBar } from "./ui/FilterBar";
 import { Form, Text } from "./ui/Form";
 import { Menu, MenuItem } from "./ui/Menu";
-import { day, dayKey, later } from "./words";
+import { day, dayKey, OWN } from "./words";
 
-/** Answer each route the page reads with `answers`, by its path, and record each call. */
-function served(answers: Record<string, unknown>) {
-  const calls: string[] = [];
-  vi.stubGlobal(
-    "fetch",
-    vi.fn((input: string) => {
-      calls.push(input);
-      const path = input.split("?")[0];
-      if (!(path in answers)) return Promise.resolve(new Response("{}", { status: 404 }));
-      return Promise.resolve(new Response(JSON.stringify(answers[path]), { status: 200 }));
-    }),
-  );
-  return calls;
-}
-
-/** The window as the backend answers it for an institution named with one person. */
-const NAMED: WindowShown = {
-  institution: {
-    id: "i",
-    revision: 1,
-    name: "Hill Farm",
-    shows_lengths_in: "cm",
-    shows_areas_in: "ha",
-    shows_positions_in: { authority: "EPSG", code: "4326" },
-  } as WindowShown["institution"],
-  folder: "C:/institution",
-  people: [{ id: "p", name: "Ada" }],
-  source: { kind: "refused", refused: "The source is not known" },
-};
-
-const NO_IMAGES: ViewShown = { counts: [], orchards: [] };
-const NOTHING: ProblemsShown = { problems: [], not_recorded: null };
-const NO_LINES: HistoryPage = { lines: [], ended_at: null };
-const NONE_NEW: Overview = { new_since: 0 };
+beforeEach(() => {
+  useWindow.setState(useWindow.getInitialState(), true);
+  workAs(null);
+});
 
 /** Whether `button` is shown as unable to act, with `why` as its reason. */
 function waits(button: HTMLElement, why: string) {
@@ -61,55 +26,44 @@ function waits(button: HTMLElement, why: string) {
   expect(button).toHaveAttribute("data-why", why);
 }
 
-describe("the seven commands that wait for a later build", () => {
-  it("Import, Add trait and Add orchard say the build that brings them on a new institution", async () => {
-    served({
-      [ROUTES.getView]: NO_IMAGES,
-      [ROUTES.getLadders]: [],
-      [ROUTES.getProblems]: NOTHING,
-      [ROUTES.getNotifications]: NO_LINES,
-      [ROUTES.getOverview]: NONE_NEW,
-    });
-    render(<OverviewPage shown={NAMED} />);
+describe("the seven commands that are not built yet", () => {
+  it("Import, Add trait and Add orchard say so on a new institution", async () => {
+    served("empty");
+    render(<OverviewPage shown={answer<WindowShown>("empty", "GET", "/api/window")} />);
 
     const starts = within(await screen.findByRole("list"));
-    waits(starts.getByRole("button", { name: "Import" }), later(2));
-    waits(starts.getByRole("button", { name: "Add trait" }), later(4));
-    waits(starts.getByRole("button", { name: "Add orchard" }), later(2));
+    waits(starts.getByRole("button", { name: "Import" }), OWN.notBuilt);
+    waits(starts.getByRole("button", { name: "Add trait" }), OWN.notBuilt);
+    waits(starts.getByRole("button", { name: "Add orchard" }), OWN.notBuilt);
   });
 
-  it("Ask Agent says the build that brings it, and pressing it sends nothing", async () => {
-    const calls = served({});
+  it("Ask Agent says so, and pressing it sends nothing", async () => {
+    const calls = served("empty");
     render(<Row />);
 
     const ask = screen.getByRole("button", { name: "Ask Agent" });
     await userEvent.click(ask);
 
-    waits(ask, later(3));
+    waits(ask, OWN.notBuilt);
     expect(calls).toEqual([]);
   });
 
-  it("Relink, Dismiss and Report problem say the build that brings them", async () => {
-    served({
-      [ROUTES.getProblems]: {
-        problems: [
-          {
-            cause: { kind: "dataset not found", thing: { kind: "dataset", id: "d" }, folder: null },
-            holds_up: {},
-            says: "Flight 3 is not found",
-            step: "Relink",
-            order: 0,
-          },
-        ],
-        not_recorded: null,
-      } satisfies ProblemsShown,
-      [ROUTES.getNotifications]: NO_LINES,
+  it("Relink, Dismiss on a problem and Report problem say so", async () => {
+    served("trouble");
+    const shown = answer<WindowShown>("trouble", "GET", "/api/window");
+    workAs(shown.people[0].id);
+    useWindow.setState({
+      person: shown.people[0].id,
+      lastOpened: answer<Opened>("trouble", "POST", "/api/window/opened").last_opened,
     });
     render(<NotificationsPane />);
+    const lost = answer<ProblemsShown>("trouble", "GET", "/api/problems").problems.find(
+      (x) => x.step === "Relink",
+    );
 
-    waits(await screen.findByRole("button", { name: "Relink Flight 3 is not found" }), later(2));
-    waits(screen.getByRole("button", { name: "Dismiss Flight 3 is not found" }), later(3));
-    waits(screen.getByRole("button", { name: "Report problem" }), later(2));
+    waits(await screen.findByRole("button", { name: `Relink ${lost?.says}` }), OWN.notBuilt);
+    waits(screen.getByRole("button", { name: `Dismiss ${lost?.says}` }), OWN.notBuilt);
+    waits(screen.getByRole("button", { name: "Report problem" }), OWN.notBuilt);
   });
 });
 
@@ -227,6 +181,20 @@ describe("the one filter bar", () => {
           .getAllByRole("listitem")
           .map((x) => x.textContent),
       ).toEqual(["Honeycrisp"]),
+    );
+  });
+
+  it("names the list each of its commands acts on, after the label it shows", () => {
+    useWindow.setState({ here: readHere("") });
+    render(<Listing />);
+
+    expect(screen.getByRole("button", { name: "Filter fruits" })).toHaveAttribute(
+      "data-command",
+      "Filter",
+    );
+    expect(screen.getByRole("button", { name: "Clear filter fruits" })).toHaveAttribute(
+      "data-command",
+      "Clear filter",
     );
   });
 });

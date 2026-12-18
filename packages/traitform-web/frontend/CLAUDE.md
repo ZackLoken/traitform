@@ -2,11 +2,6 @@
 
 Every screen also follows "What a user meets at the screen" in `packages/traitform-web/CLAUDE.md`.
 
-## The label editor
-
-- The label editor saves the one label shape, the per-image label document, through
-  `POST /api/annotate/labels`, and offers no choice of label format.
-
 ## The window's layout
 
 The layout follows ArcGIS Pro's patterns and never its artwork. The look is the Savanna

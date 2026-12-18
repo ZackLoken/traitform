@@ -4,7 +4,7 @@
  */
 import { get } from "../api/request";
 import { ROUTES } from "../api/routes";
-import type { LadderValue, Thing, YearPick } from "../api/types.generated";
+import { type LadderValue, PLACE, PLANTS, type Thing, type YearPick } from "../api/types.generated";
 import { useLoaded } from "../api/useLoaded";
 import { useWindow } from "../store";
 import { count, OWN } from "../words";
@@ -24,18 +24,22 @@ export function unspell(spelled: string): Pick {
     : { kind: kind as Thing["kind"], id: of };
 }
 
-/** The ladders' values within the view `picks` spells, with the accessions and families found. */
+/** The ladders' values within the view `picks` spells, read once for every part of the page that
+ *  shows them, or with the accessions and families `find` finds, read for the search alone. */
 export function useLadders(picks: string[], find = ""): LadderValue[] | null {
   const named = useWindow((s) => s.shown?.institution?.id ?? "");
   return useLoaded(
-    () => get<LadderValue[]>(ROUTES.getLadders, { pick: picks, find }),
+    () => get<LadderValue[]>(ROUTES.getLadders, find ? { pick: picks, find } : { pick: picks }),
     `${picks.join(",")}|${find}|${named}`,
+    find ? undefined : "ladders",
   ).value;
 }
 
-export const PLACE = ["farm", "orchard"];
-export const PLANTS = ["crop", "family", "accession"];
-export const TIME = ["year"];
+/** The kind of pick the time ladder holds. */
+const TIME = ["year"] as const;
+
+/** Whether `kind` is one of `kinds`, the kinds a ladder holds. */
+export const isOf = (kinds: readonly string[], kind: string): boolean => kinds.includes(kind);
 
 /** Names in their shortest form: one or two by name, more by a count of each kind. */
 function named(values: LadderValue[], kinds: [string, string, string][]): string | null {
@@ -54,7 +58,7 @@ function named(values: LadderValue[], kinds: [string, string, string][]): string
 /** What is in view, as one sentence: "Everything", or each ladder's picks, the rest as all. */
 export function sayView(picks: string[], values: LadderValue[]): string {
   const picked = values.filter((v) => picks.includes(spell(v.pick)));
-  const of = (kinds: string[]) => picked.filter((v) => kinds.includes(v.pick.kind));
+  const of = (kinds: readonly string[]) => picked.filter((v) => isOf(kinds, v.pick.kind));
   const plants = named(of(PLANTS), [
     ["crop", "crop", "crops"],
     ["family", "family", "families"],

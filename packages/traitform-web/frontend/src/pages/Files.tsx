@@ -6,7 +6,7 @@
 import { File, Folder, HardDrive } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { addressOf, blob, get, Refused } from "../api/request";
+import { blob, download, get, Refused } from "../api/request";
 import { ROUTES } from "../api/routes";
 import type { FileEntry } from "../api/types.generated";
 import { useLoaded } from "../api/useLoaded";
@@ -15,7 +15,7 @@ import { FILES, go, tell, useWindow } from "../store";
 import { Command } from "../ui/Command";
 import { type Listed, useFiltered } from "../ui/filter";
 import { FilterBar } from "../ui/FilterBar";
-import { day, dayKey, OWN, say, size, STATES } from "../words";
+import { day, dayKey, OWN, say, several, size, STATES } from "../words";
 
 /** The most of a text file read to show it: provisional, a quarter of a megabyte, which a
  *  browser draws at once. */
@@ -115,9 +115,14 @@ function Reader({ path }: { path: string }) {
     <section className="reader" aria-label={name}>
       <div className="head-row">
         <h2 className="grow">{name}</h2>
-        <a className="cmd chip" href={addressOf(ROUTES.getFilesRead, { path })} download={name}>
-          {OWN.download}
-        </a>
+        <Command
+          name="Download"
+          look="chip"
+          label={`Download ${name}`}
+          run={() => {
+            download(ROUTES.getFilesRead, { path }, name).catch((error: unknown) => tell(error));
+          }}
+        />
       </div>
       {read?.as === "picture" && <img className="shown-picture" src={read.url} alt={name} />}
       {read?.as === "text" && (
@@ -169,6 +174,8 @@ export function FilesPage({ folder: home }: { folder: string }) {
   const listed = useLoaded(() => get<FileEntry[]>(ROUTES.getFiles, { path: folder }), folder);
   const rows = listed.value ?? [];
   const shown = useFiltered(FILE_LIST, rows);
+  const files = rows.filter((x) => !x.is_folder && !x.is_store).length;
+  const folders = rows.filter((x) => x.is_folder).length;
   const homeName =
     home
       .replace(/[\\/]+$/, "")
@@ -185,7 +192,7 @@ export function FilesPage({ folder: home }: { folder: string }) {
             </div>
             <FilterBar listed={FILE_LIST} rows={rows} />
             {listed.refused && <p className="none-yet warn">{listed.refused}</p>}
-            {listed.value && rows.length === 0 && (
+            {listed.value && files + folders === 0 && (
               <div className="none-yet">
                 <p>{say("File/none")}</p>
                 <p className="faint">{STATES["File/none"].end}</p>
@@ -221,8 +228,15 @@ export function FilesPage({ folder: home }: { folder: string }) {
                 })}
               </div>
             )}
-            {rows.length > 1 && shown.length === rows.length && (
-              <p className="faint count-line">{say("File/many", { n: [rows.length] })}</p>
+            {files + folders > 0 && shown.length === rows.length && (
+              <p className="faint count-line">
+                {[
+                  files > 1 ? say("File/many", { n: [files] }) : files && several(files, "file"),
+                  folders > 0 && several(folders, OWN.folder),
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
+              </p>
             )}
           </div>
           {file && <Reader path={file} />}

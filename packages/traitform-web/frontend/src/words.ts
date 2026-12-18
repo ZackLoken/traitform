@@ -53,24 +53,11 @@ export const HOME_ROW = [
   ["home/history", "History"],
 ] as const;
 
-/** The builds of `build-map.md` a page or a command of this window waits for, by number. */
-const BUILDS = {
-  2: "Data in",
-  3: "The orchards, the view and the other panes",
-  4: "Traits, subjects and capture",
-  5: "Labeling in 2D",
-  7: "Training",
-  8: "Inference",
-  9: "Results and sending",
-  10: "The agent's process and the whole paths",
-} as const;
-
-/** The window's own words: why something waits for a later build. */
-export const later = (build: keyof typeof BUILDS): string =>
-  `Not built yet. It comes in B${build}, ${BUILDS[build]}.`;
-
 /** The window's own words, which no design file holds. */
 export const OWN = {
+  notBuilt: "Not built yet.",
+  failed: "Something went wrong, and this was not done. Try again.",
+  unread: "The page sent what the backend could not read. Reload the page, then try again.",
   firstRunAsks: "Is there a plant database or a field app?",
   noneOfThem: "Neither",
   someOfThem: "A plant database, a field app, or both",
@@ -81,14 +68,12 @@ export const OWN = {
   folderIs: "The institution's folder",
   whoIsWorking: "Who is working?",
   anotherPerson: "Another person",
-  download: "Download",
   searchPlants: "Search accessions and families",
   place: "Place",
   plants: "Plants",
   time: "Time",
-  ofPlants: ", plants",
-  ofImages: ", images",
   everything: "Everything",
+  folder: "folder",
   code: "Code",
   withChanges: "with changes",
   lost: "The backend does not answer. Start it again, then Retry.",

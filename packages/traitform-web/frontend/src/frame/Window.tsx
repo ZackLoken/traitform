@@ -5,9 +5,9 @@
 import { ChevronDown, Files, Library, Settings, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { get, openSocket, post, workAs } from "../api/request";
+import { get, openSocket, post } from "../api/request";
 import { ROUTES } from "../api/routes";
-import type { Opened, PersonShown, SavedView, WindowShown } from "../api/types.generated";
+import type { PersonShown, SavedView, WindowShown } from "../api/types.generated";
 import { useLoaded } from "../api/useLoaded";
 import { FilesPage } from "../pages/Files";
 import { OverviewPage } from "../pages/Overview";
@@ -16,18 +16,16 @@ import { Command, ICONS } from "../ui/Command";
 import { Form } from "../ui/Form";
 import { Menu, MenuHead, MenuItem } from "../ui/Menu";
 import { Tip } from "../ui/Tip";
-import { later, OWN, PLACES, say } from "../words";
+import { OWN, PLACES, say } from "../words";
 
 import { Dock } from "./Dock";
 import { FirstRun } from "./FirstRun";
 import { closePane, isOpen, NOTIFICATIONS, openPane, useDock } from "./layout";
 import { NotificationsPane } from "./Notifications";
 import { useNotified } from "./notified";
+import { startAs } from "./person";
 import { sayView, spell, useLadders } from "./picks";
 import { LadderPanel, ViewLine } from "./View";
-
-/** The builds the places wait for, by their `build-map.yaml` lines. */
-const PLACE_BUILD = { Labeling: 5, Training: 7, Inference: 8, Results: 9 } as const;
 
 /** A person's initials, as the top bar shows who is working. */
 const initialsOf = (name: string): string =>
@@ -39,23 +37,8 @@ const initialsOf = (name: string): string =>
     .slice(0, 2)
     .toUpperCase();
 
-/** Start working as `person`: kept in the browser, sent with every request, and told to History. */
-function startAs(person: string): void {
-  localStorage.setItem(PERSON_KEY, person);
-  workAs(person);
-  useWindow.setState({ person });
-  post<Opened>(ROUTES.postWindowOpened, {}).then(
-    (opened) => {
-      useWindow.setState({ lastOpened: opened.last_opened });
-      if (!useWindow.getState().here.picks.length && opened.home_view.length)
-        go({ picks: opened.home_view.map(spell) }, false);
-    },
-    (error: unknown) => tell(error),
-  );
-}
-
-/** Add a person by name and start working as them. */
-function addPerson(name: string, onRefused: (says: string) => void): void {
+/** Add a person by name, as the person working, and start working as them. */
+function addPerson(name: string): void {
   post<PersonShown>(ROUTES.postPeople, { name }).then(
     (person) => {
       useWindow.setState(({ shown }) => ({
@@ -63,7 +46,7 @@ function addPerson(name: string, onRefused: (says: string) => void): void {
       }));
       startAs(person.id);
     },
-    (error: unknown) => onRefused(tell(error)),
+    (error: unknown) => tell(error),
   );
 }
 
@@ -104,7 +87,7 @@ function Person({ people }: { people: PersonShown[] }) {
         onKeyDown={(e) => {
           e.stopPropagation();
           if (e.key === "Enter" && typed.trim()) {
-            addPerson(typed.trim(), () => undefined);
+            addPerson(typed.trim());
             setTyped("");
           }
         }}
@@ -118,7 +101,10 @@ function InstitutionMenu({ shown }: { shown: WindowShown }) {
   const picks = useWindow((s) => s.here.picks);
   const saved = useWindow((s) => s.viewsSaved);
   const person = useWindow((s) => s.person);
-  const views = useLoaded(() => get<SavedView[]>(ROUTES.getSavedViews), `${saved}|${person}`).value;
+  const views = useLoaded(
+    () => (person ? get<SavedView[]>(ROUTES.getSavedViews) : Promise.resolve(null)),
+    `${saved}|${person}`,
+  ).value;
   const values = useLadders(picks) ?? [];
   const now = picks.join(",");
   const source =
@@ -139,7 +125,7 @@ function InstitutionMenu({ shown }: { shown: WindowShown }) {
       <MenuItem
         name="Saved views"
         icon={<Library className="i" />}
-        why={later(3)}
+        why={OWN.notBuilt}
         onPick={() => undefined}
       />
       {views?.length === 0 && <MenuHead>{say("Saved view/none")}</MenuHead>}
@@ -159,7 +145,7 @@ function InstitutionMenu({ shown }: { shown: WindowShown }) {
       <MenuItem
         name="Settings"
         icon={<Settings className="i" />}
-        why={later(2)}
+        why={OWN.notBuilt}
         onPick={() => undefined}
       />
       {source && <MenuHead>{source}</MenuHead>}
@@ -176,9 +162,10 @@ function PaneButton({ id, name }: { id: string; name: "Notifications" }) {
     model.addChangeListener(changed);
     return () => model.removeChangeListener(changed);
   }, [model]);
-  const { problems, fresh } = useNotified();
+  const notified = useNotified();
   const lost = useWindow((s) => s.lost);
-  const wrong = (problems?.problems.length ?? 0) > 0 || lost;
+  const fresh = notified?.fresh ?? 0;
+  const wrong = (notified?.problems.problems.length ?? 0) > 0 || lost;
   const open = isOpen(model, id);
   const Icon = ICONS[name];
   return (
@@ -212,7 +199,7 @@ function TopBar({ shown }: { shown: WindowShown }) {
           aria-label="Saved views"
           aria-disabled
           data-tip="Saved views"
-          data-why={named ? later(3) : notNamed}
+          data-why={named ? OWN.notBuilt : notNamed}
         >
           <img src="/assets/WHITE_SI_logo_CIRCLEONLY.png" alt="" />
         </button>
@@ -238,7 +225,7 @@ function TopBar({ shown }: { shown: WindowShown }) {
               className="place"
               aria-disabled
               data-tip={x}
-              data-why={named ? later(PLACE_BUILD[x as keyof typeof PLACE_BUILD]) : notNamed}
+              data-why={named ? OWN.notBuilt : notNamed}
             >
               {x}
             </button>
@@ -249,15 +236,15 @@ function TopBar({ shown }: { shown: WindowShown }) {
         {named && (
           <>
             <span className="undo-redo">
-              <Command name="Undo" look="icon" why={later(5)} />
-              <Command name="Redo" look="icon" why={later(5)} />
+              <Command name="Undo" look="icon" why={OWN.notBuilt} />
+              <Command name="Redo" look="icon" why={OWN.notBuilt} />
             </span>
-            <Command name="Search" look="icon" why={later(3)} />
-            <Command name="Agent" look="icon" why={later(3)} />
+            <Command name="Search" look="icon" why={OWN.notBuilt} />
+            <Command name="Agent" look="icon" why={OWN.notBuilt} />
             {person && <PaneButton id={NOTIFICATIONS} name="Notifications" />}
           </>
         )}
-        <Command name="Help" look="icon" why={later(3)} />
+        <Command name="Help" look="icon" why={OWN.notBuilt} />
         {named && <Person people={shown.people} />}
       </div>
     </div>
@@ -267,18 +254,14 @@ function TopBar({ shown }: { shown: WindowShown }) {
 /** Who is working, asked where several people are and the browser keeps none of them. */
 function WhoIsWorking({ people }: { people: PersonShown[] }) {
   const [chosen, setChosen] = useState<string | null>(null);
-  const [typed, setTyped] = useState("");
-  const [refused, setRefused] = useState<string | null>(null);
-  const why = chosen || typed.trim() ? null : "Choose who you are first";
   return (
     <Form
       title={OWN.whoIsWorking}
       main="Switch person"
-      why={why}
+      why={chosen ? null : "Choose who you are first"}
       stays
       onMain={() => {
         if (chosen) startAs(chosen);
-        else addPerson(typed.trim(), setRefused);
       }}
     >
       <div className="ways" role="radiogroup" aria-label={OWN.whoIsWorking}>
@@ -289,35 +272,20 @@ function WhoIsWorking({ people }: { people: PersonShown[] }) {
             aria-checked={x.id === chosen}
             key={x.id}
             className={`way ${x.id === chosen ? "on" : ""}`}
-            onClick={() => {
-              setChosen(x.id);
-              setTyped("");
-            }}
+            onClick={() => setChosen(x.id)}
           >
             {x.name}
           </button>
         ))}
       </div>
-      <label className="q">
-        <span className="q-name">{OWN.anotherPerson}</span>
-        <input
-          className="typed"
-          aria-label={OWN.anotherPerson}
-          value={typed}
-          onChange={(e) => {
-            setTyped(e.target.value);
-            setChosen(null);
-          }}
-        />
-      </label>
-      {refused && <p className="note-in warn">{refused}</p>}
     </Form>
   );
 }
 
-/** Choose who is working once the institution is named: the one the browser keeps, the one
- *  person there is, or nobody until the page asks. */
+/** Choose who is working once the institution is named, where nobody is yet: the one the
+ *  browser keeps, the one person there is, or nobody until the page asks. */
 function choosePerson(shown: WindowShown): void {
+  if (useWindow.getState().person) return;
   const kept = localStorage.getItem(PERSON_KEY);
   const known = shown.people.find((x) => x.id === kept);
   if (known) startAs(known.id);
@@ -385,8 +353,8 @@ export function Window() {
             panes={{ [NOTIFICATIONS]: <NotificationsPane /> }}
           />
         )}
+        {!named && <FirstRun folder={shown.folder} />}
       </div>
-      {!named && <FirstRun folder={shown.folder} />}
       {named && !person && <WhoIsWorking people={shown.people} />}
       <Tip />
     </div>

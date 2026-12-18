@@ -3,20 +3,9 @@ import type { ReactNode } from "react";
 
 import { FILES, go, HOME, useWindow } from "../store";
 import { Command } from "../ui/Command";
-import { HOME_ROW, later } from "../words";
+import { HOME_ROW, OWN } from "../words";
 
 import { resetLayout } from "./layout";
-
-/** The builds Home's other pages wait for, by their `build-map.yaml` lines. */
-const PAGE_BUILD: Record<string, 2 | 3 | 4 | 10> = {
-  "home/orchards": 3,
-  "home/images": 2,
-  "home/traits": 4,
-  "home/reference": 4,
-  "home/capture": 4,
-  "home/plan": 10,
-  "home/history": 2,
-};
 
 /** The row, with `children` as the page's own commands, its main one last. */
 export function Row({ children }: { children?: ReactNode }) {
@@ -42,7 +31,7 @@ export function Row({ children }: { children?: ReactNode }) {
               className="chip"
               aria-disabled
               data-tip={name}
-              data-why={later(PAGE_BUILD[id])}
+              data-why={OWN.notBuilt}
             >
               {name}
             </button>
@@ -57,7 +46,7 @@ export function Row({ children }: { children?: ReactNode }) {
       <span className="grow" />
       <div className="acts">
         <Command name="Reset window layout" look="icon" run={resetLayout} />
-        <Command name="Ask Agent" look="icon" why={later(3)} />
+        <Command name="Ask Agent" look="icon" why={OWN.notBuilt} />
         {children}
       </div>
     </div>

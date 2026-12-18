@@ -2,8 +2,10 @@
  * The one place the page talks to the backend: every request, with the person working in its
  * header, and the window's one socket. A header every request carries is added in `headers`.
  */
+import { OWN } from "../words";
+
 import { ROUTES } from "./routes";
-import { PERSON_HEADER } from "./types.generated";
+import { NOT_A_PERSON, PERSON_HEADER } from "./types.generated";
 
 /** A request the backend refused: its status and the sentence it gave. */
 export class Refused extends Error {
@@ -41,16 +43,21 @@ export function addressOf(route: string, query: Query = {}): string {
   return said ? `${route}?${said}` : route;
 }
 
-/** The sentence a refusal's body gives, or the status's own words where it gives none. */
+/** The sentence a refusal's body gives. A request the backend could not read says so, and one
+ *  that named nobody working says to choose who is; anything else says it was not done. */
 async function refusalOf(response: Response): Promise<Refused> {
-  let said = response.statusText;
+  let said: string = OWN.failed;
   try {
     const body = (await response.json()) as { detail?: unknown };
     if (typeof body.detail === "string") said = body.detail;
     else if (Array.isArray(body.detail))
-      said = (body.detail as { msg?: unknown }[]).map((x) => String(x.msg)).join("; ");
+      said = (body.detail as { loc?: unknown }[]).some(
+        (x) => Array.isArray(x.loc) && x.loc.includes(PERSON_HEADER),
+      )
+        ? NOT_A_PERSON
+        : OWN.unread;
   } catch {
-    // A body that is no JSON leaves the status's words.
+    // A body that is no JSON says it was not done.
   }
   return new Refused(response.status, said);
 }
@@ -84,6 +91,16 @@ export async function post<T>(route: string, body?: unknown): Promise<T> {
 /** Read `route` as bytes, with the parts of it `range` names where it names any. */
 export async function blob(route: string, query?: Query, range?: string): Promise<Blob> {
   return (await sent(route, range ? { headers: { Range: range } } : {}, query)).blob();
+}
+
+/** Read `route` whole and hand it to the browser to save as `name`. */
+export async function download(route: string, query: Query, name: string): Promise<void> {
+  const url = URL.createObjectURL(await blob(route, query));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(url);
 }
 
 /** Open the window's one socket, calling `onMessage` with each frame it sends. */

@@ -6,14 +6,16 @@
 import * as Popover from "@radix-ui/react-popover";
 import { useState } from "react";
 
-import { post, get } from "../api/request";
+import { get, post, Refused } from "../api/request";
 import { ROUTES } from "../api/routes";
 import type { CoordinateSystemShown, WindowShown } from "../api/types.generated";
 import { useLoaded } from "../api/useLoaded";
-import { PERSON_KEY, tell, useWindow } from "../store";
+import { tell, useWindow } from "../store";
 import { Command } from "../ui/Command";
 import { Form, Text, Ways } from "../ui/Form";
-import { later, OWN, say } from "../words";
+import { OWN, say } from "../words";
+
+import { startAs } from "./person";
 
 /** The lengths a measurement is shown in: the length units the trait vocabulary, `crops.yml`,
  *  states its traits in. */
@@ -97,8 +99,26 @@ function CoordinatesPick({
   );
 }
 
-/** The first run's dialog, which stays until the institution is named. */
+/** The first run's page: no institution named yet, and Name institution, which opens its
+ *  dialog, open as the page starts. */
 export function FirstRun({ folder }: { folder: string }) {
+  const [asking, setAsking] = useState(true);
+  return (
+    <main className="page" data-page="home/overview">
+      <div className="empty">
+        <div>
+          <h1>{say("Institution/none")}</h1>
+          <Command name="Name institution" look="main" run={() => setAsking(true)} />
+        </div>
+      </div>
+      {asking && <Naming folder={folder} onClose={() => setAsking(false)} />}
+    </main>
+  );
+}
+
+/** The first run's dialog: what it asks, and Save, which names the institution. A folder named
+ *  since the page started takes the page to the window. */
+function Naming({ folder, onClose }: { folder: string; onClose: () => void }) {
   const [systems, setSystems] = useState<"none" | "some" | undefined>(undefined);
   const [name, setName] = useState("");
   const [lengths, setLengths] = useState<string | undefined>(undefined);
@@ -110,7 +130,7 @@ export function FirstRun({ folder }: { folder: string }) {
     systems === undefined
       ? OWN.firstRunAsks
       : systems === "some"
-        ? later(2)
+        ? OWN.notBuilt
         : !name.trim()
           ? "Name it first"
           : !lengths || !areas
@@ -130,15 +150,21 @@ export function FirstRun({ folder }: { folder: string }) {
       person: person.trim(),
     }).then(
       (shown) => {
-        const [me] = shown.people;
-        localStorage.setItem(PERSON_KEY, me.id);
-        useWindow.setState({ shown, person: me.id });
+        startAs(shown.people[0].id);
+        useWindow.setState({ shown });
       },
-      (error: unknown) => setRefused(tell(error)),
+      (error: unknown) => {
+        if (error instanceof Refused && error.status === 409)
+          get<WindowShown>(ROUTES.getWindow).then(
+            (shown) => useWindow.setState({ shown }),
+            (lost: unknown) => setRefused(tell(lost)),
+          );
+        else setRefused(tell(error));
+      },
     );
   };
   return (
-    <Form title="Name institution" main="Save" onMain={save} why={why} wide={520} stays>
+    <Form title="Name institution" main="Save" onMain={save} why={why} wide={520} onClose={onClose}>
       <Ways
         name={OWN.firstRunAsks}
         all={[
@@ -148,7 +174,7 @@ export function FirstRun({ folder }: { folder: string }) {
         value={systems}
         onPick={setSystems}
       />
-      {systems === "some" && <Command name="Connect" look="chip" why={later(2)} />}
+      {systems === "some" && <Command name="Connect" look="chip" why={OWN.notBuilt} />}
       {systems === "none" && (
         <>
           <Text name="Name" value={name} onText={setName} />

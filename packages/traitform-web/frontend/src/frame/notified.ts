@@ -5,7 +5,13 @@
  */
 import { get, post } from "../api/request";
 import { ROUTES } from "../api/routes";
-import type { Change, Event, HistoryPage, ProblemsShown } from "../api/types.generated";
+import {
+  type Change,
+  type Event,
+  type HistoryPage,
+  NOTIFICATIONS_PAGE,
+  type ProblemsShown,
+} from "../api/types.generated";
 import { useLoaded } from "../api/useLoaded";
 import { tell, useWindow } from "../store";
 
@@ -30,20 +36,38 @@ export function retry(): void {
 export const isNew = (line: Change | Event, since: string | null): boolean =>
   since === null || line.at > since;
 
-/** The problems, the lines, and how many lines are new. */
-export function useNotified(): {
-  problems: ProblemsShown | null;
-  lines: HistoryPage | null;
+/** What Notifications holds: the problems, the lines, and how many of the lines are new. */
+export interface Notified {
+  problems: ProblemsShown;
+  lines: (Change | Event)[];
   fresh: number;
-} {
+}
+
+/** Read the problems, and the lines page by page, newest first, until a page reaches a line
+ *  from before `since` or is the last, so that every new line is read and counted. */
+async function notified(since: string | null): Promise<Notified> {
+  const problems = await get<ProblemsShown>(ROUTES.getProblems);
+  let page = await get<HistoryPage>(ROUTES.getNotifications);
+  const lines = [...page.lines];
+  while (
+    page.lines.length === NOTIFICATIONS_PAGE &&
+    isNew(page.lines[page.lines.length - 1], since)
+  ) {
+    page = await get<HistoryPage>(ROUTES.getNotifications, { before: page.ended_at });
+    lines.push(...page.lines);
+  }
+  return { problems, lines, fresh: lines.filter((line) => isNew(line, since)).length };
+}
+
+/** What Notifications holds, read once for every part of the page that shows it, and nothing
+ *  until the backend says when the person's page last started. */
+export function useNotified(): Notified | null {
   const changed = useWindow((s) => s.problemsChanged);
   const person = useWindow((s) => s.person);
   const since = useWindow((s) => s.lastOpened);
-  const problems = useLoaded(() => get<ProblemsShown>(ROUTES.getProblems), String(changed)).value;
-  const lines = useLoaded(
-    () => get<HistoryPage>(ROUTES.getNotifications),
-    `${changed}|${person}`,
+  return useLoaded(
+    () => (since === undefined ? Promise.resolve(null) : notified(since)),
+    `${changed}|${person}|${since}`,
+    "notified",
   ).value;
-  const fresh = lines ? lines.lines.filter((line) => isNew(line, since)).length : 0;
-  return { problems, lines, fresh };
 }

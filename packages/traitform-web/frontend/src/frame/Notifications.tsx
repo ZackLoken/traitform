@@ -4,31 +4,32 @@
  * with the window's own requests. Each list takes the filter bar.
  */
 import type { Change, Event, Problem } from "../api/types.generated";
-import { PROBLEM_ENDED } from "../api/types.generated";
-import { FILES, go, useWindow, type Message } from "../store";
+import { INSTITUTION_ROOT, PROBLEM_ENDED } from "../api/types.generated";
+import { dismiss, FILES, go, useWindow, type Message } from "../store";
 import { Command } from "../ui/Command";
 import { type Listed, useFiltered } from "../ui/filter";
 import { FilterBar } from "../ui/FilterBar";
-import { day, dayKey, later, OWN, say } from "../words";
+import { day, dayKey, OWN, say } from "../words";
 
 import { isNew, NEW, retry, useNotified, WHEN } from "./notified";
 
-/** A problem's step as a command: Retry and Open folder act, and Relink waits for its build. */
+/** A problem's step as a command: Retry acts, Open folder opens in Files the institution's
+ *  folder, the one folder Files shows, and is not offered for another, and Relink is not built. */
 function Step({ problem }: { problem: Problem }) {
   const of = problem.says;
   if (problem.step === "Retry")
     return <Command name="Retry" look="small" label={`Retry ${of}`} run={retry} />;
   if (problem.step === "Open folder")
-    return (
+    return problem.cause.folder === INSTITUTION_ROOT ? (
       <Command
         name="Open folder"
         look="small"
         label={`Open folder ${of}`}
-        run={() => go({ page: FILES, folder: problem.cause.folder ?? ".", file: null })}
+        run={() => go({ page: FILES, folder: ".", file: null })}
       />
-    );
+    ) : null;
   if (problem.step === "Relink")
-    return <Command name="Relink" look="small" label={`Relink ${of}`} why={later(2)} />;
+    return <Command name="Relink" look="small" label={`Relink ${of}`} why={OWN.notBuilt} />;
   return <span className="soft">{problem.step}</span>;
 }
 
@@ -62,7 +63,7 @@ const TOLD: Listed<Message> = {
 };
 
 /** The notifications list, its lines new since `since` counted as `fresh`. */
-function linesListed(since: string | null, fresh: number): Listed<Change | Event> {
+function linesListed(since: string | null | undefined, fresh: number): Listed<Change | Event> {
   return {
     list: "notifications",
     one: "notification",
@@ -80,7 +81,7 @@ function linesListed(since: string | null, fresh: number): Listed<Change | Event
         id: WHEN,
         name: "Since you last came",
         valueOf: (x) =>
-          isNew(x, since)
+          isNew(x, since ?? null)
             ? { id: NEW, name: say("Notification/many", { n: [fresh] }) }
             : { id: "earlier", name: say("Notification/changed") },
       },
@@ -90,13 +91,14 @@ function linesListed(since: string | null, fresh: number): Listed<Change | Event
 
 /** The pane. */
 export function NotificationsPane() {
-  const { problems, lines, fresh } = useNotified();
+  const notified = useNotified();
   const messages = useWindow((s) => s.messages);
   const lost = useWindow((s) => s.lost);
-  const since = useWindow((s) => s.lastOpened);
+  const since = useWindow((s) => s.lastOpened) ?? null;
+  const problems = notified?.problems;
   const found = problems?.problems ?? [];
-  const told = lines?.lines ?? [];
-  const listed = linesListed(since, fresh);
+  const told = notified?.lines ?? [];
+  const listed = linesListed(since, notified?.fresh ?? 0);
   const foundShown = useFiltered(PROBLEMS, found);
   const toldShown = useFiltered(listed, told);
   const quiet = !found.length && !told.length && !messages.length && !lost;
@@ -127,7 +129,12 @@ export function NotificationsPane() {
                 <span className="words">{x.says}</span>
                 <span className="chips">
                   <Step problem={x} />
-                  <Command name="Dismiss" look="small" label={`Dismiss ${x.says}`} why={later(3)} />
+                  <Command
+                    name="Dismiss"
+                    look="small"
+                    label={`Dismiss ${x.says}`}
+                    why={OWN.notBuilt}
+                  />
                 </span>
               </div>
             ))}
@@ -160,7 +167,7 @@ export function NotificationsPane() {
         {messages.length > 0 && <Told messages={messages} />}
       </div>
       <div className="pane-foot">
-        <Command name="Report problem" look="chip" why={later(2)} />
+        <Command name="Report problem" look="chip" why={OWN.notBuilt} />
       </div>
     </div>
   );
@@ -177,6 +184,12 @@ function Told({ messages }: { messages: Message[] }) {
         <div key={x.id} className="event">
           <span className={`words ${x.refused ? "" : "warn"}`}>{x.says}</span>
           <i>{day(x.at)}</i>
+          <Command
+            name="Dismiss"
+            look="small"
+            label={`Dismiss ${x.says}`}
+            run={() => dismiss(x.id)}
+          />
         </div>
       ))}
     </>

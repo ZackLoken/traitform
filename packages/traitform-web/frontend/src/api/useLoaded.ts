@@ -9,25 +9,42 @@ export interface Loaded<T> {
   refused: string | null;
 }
 
-/** Read `load` now and each time `key` changes; a read that fails is kept for Notifications. */
-export function useLoaded<T>(load: () => Promise<T>, key: string): Loaded<T> {
+/** Read `load` once, a failure kept for Notifications. */
+const settle = <T>(load: () => Promise<T>): Promise<Loaded<T>> =>
+  load().then(
+    (value) => ({ value, refused: null }),
+    (error: unknown) => ({ value: null, refused: tell(error) }),
+  );
+
+/** The last read of each shared load, by its name, with the key it was read for. */
+const shared = new Map<string, { key: string; settled: Promise<Loaded<unknown>> }>();
+
+/** Forget every shared read, so that each is read again. */
+export function forgetShared(): void {
+  shared.clear();
+}
+
+/** Read `load` now and each time `key` changes; a read that fails is kept for Notifications.
+ *  Every part of the page that names the same `share` for the same `key` reads it once. */
+export function useLoaded<T>(load: () => Promise<T>, key: string, share?: string): Loaded<T> {
   const [loaded, setLoaded] = useState<Loaded<T>>({ value: null, refused: null });
   const latest = useRef(load);
   latest.current = load;
   useEffect(() => {
     let current = true;
-    latest.current().then(
-      (value) => {
-        if (current) setLoaded({ value, refused: null });
-      },
-      (error: unknown) => {
-        const says = tell(error);
-        if (current) setLoaded({ value: null, refused: says });
-      },
-    );
+    let settled: Promise<Loaded<T>>;
+    const held = share === undefined ? undefined : shared.get(share);
+    if (held?.key === key) settled = held.settled as Promise<Loaded<T>>;
+    else {
+      settled = settle(latest.current);
+      if (share !== undefined) shared.set(share, { key, settled });
+    }
+    void settled.then((answer) => {
+      if (current) setLoaded(answer);
+    });
     return () => {
       current = false;
     };
-  }, [key]);
+  }, [key, share]);
   return loaded;
 }

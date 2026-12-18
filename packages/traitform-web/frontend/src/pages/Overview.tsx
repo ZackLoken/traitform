@@ -7,7 +7,7 @@ import { Fragment } from "react";
 
 import { get } from "../api/request";
 import { ROUTES } from "../api/routes";
-import type { Overview, ViewShown, WindowShown } from "../api/types.generated";
+import type { ViewShown, WindowShown } from "../api/types.generated";
 import { useLoaded } from "../api/useLoaded";
 import { NOTIFICATIONS, openPane } from "../frame/layout";
 import { NEW, useNotified, WHEN } from "../frame/notified";
@@ -16,13 +16,13 @@ import { Row } from "../frame/Row";
 import { go, useWindow } from "../store";
 import { Command } from "../ui/Command";
 import { chipOf } from "../ui/filter";
-import { count, later, OWN, say } from "../words";
+import { count, OWN, say } from "../words";
 
 /** The first steps of a new institution, each with what it brings, as the mockup lists them. */
 const STARTS = [
-  ["Import", "A folder of images, a flight, or a table of plants", 2],
-  ["Add trait", "What to measure on a plant", 4],
-  ["Add orchard", "Plots and positions. Not needed for images", 2],
+  ["Import", "A folder of images, a flight, or a table of plants"],
+  ["Add trait", "What to measure on a plant"],
+  ["Add orchard", "Plots and positions. Not needed for images"],
 ] as const;
 
 /** Open Notifications with its list narrowed to `list`'s chip of `field` and `value`, or whole. */
@@ -34,20 +34,25 @@ function openNotifications(chip?: string): void {
 
 /** What waits on the person, at the right of the page. */
 function Waiting({ shown }: { shown: WindowShown }) {
-  const { problems } = useNotified();
+  const notified = useNotified();
   const person = useWindow((s) => s.person);
-  const since = useWindow((s) => s.lastOpened);
-  const changed = useWindow((s) => s.problemsChanged);
-  const done = useLoaded(
-    () => get<Overview>(ROUTES.getOverview, { since }),
-    `${since}|${changed}`,
-  ).value;
-  const wrong = problems?.problems.length ?? 0;
-  const fresh = done?.new_since ?? 0;
+  const messages = useWindow((s) => s.messages.length);
+  const lost = useWindow((s) => s.lost);
+  const wrong = notified?.problems.problems.length ?? 0;
+  const fresh = notified?.fresh ?? 0;
   const me = shown.people.find((x) => x.id === person);
   return (
     <aside className="panel" aria-label="What waits on you">
-      {wrong === 0 && fresh === 0 && <p className="soft">{say("Notification/none")}</p>}
+      {notified && wrong === 0 && fresh === 0 && messages === 0 && !lost && (
+        <p className="soft">{say("Notification/none")}</p>
+      )}
+      {(messages > 0 || lost) && (
+        <div className="row">
+          <button type="button" className="link warn" onClick={() => openNotifications()}>
+            {lost ? OWN.lost : OWN.messages}
+          </button>
+        </div>
+      )}
       {wrong > 0 && (
         <div className="row">
           <button type="button" className="link warn" onClick={() => openNotifications()}>
@@ -85,12 +90,12 @@ function Starting({ name, orchards }: { name: string; orchards: string[] }) {
         <h1>{name}</h1>
       </div>
       <ol className="starts">
-        {STARTS.map(([command, about, build]) => (
+        {STARTS.map(([command, about]) => (
           <li key={command}>
             <Command
               name={command}
               look={command === "Import" ? "main" : "chip"}
-              why={later(build)}
+              why={OWN.notBuilt}
             />
             <span>
               {command === "Add orchard" && orchards.length ? orchards.join(", ") : about}
@@ -107,6 +112,12 @@ function Starting({ name, orchards }: { name: string; orchards: string[] }) {
  *  at each side, and the rest is room for a fifth digit. */
 const YEAR_MIN_PX = 104;
 
+/** The orchards' column, at least and at most, from the mockup's matrix on Overview. */
+const ORCHARDS_PX = "minmax(110px, 150px)";
+
+/** The height of an orchard's row, the least the mockup's matrix on Overview gives one. */
+const ORCHARD_ROW_PX = 64;
+
 /** The orchards by year, each cell the images of that orchard and year in view. */
 function Matrix({ view }: { view: ViewShown }) {
   const items = view.counts.filter((x) => x.kind === "item");
@@ -121,8 +132,8 @@ function Matrix({ view }: { view: ViewShown }) {
     <div
       className="matrix"
       style={{
-        gridTemplateColumns: `minmax(110px, 150px) ${years.map(() => `minmax(${YEAR_MIN_PX}px, 1fr)`).join(" ")}`,
-        gridTemplateRows: `auto repeat(${orchards.length}, 64px)`,
+        gridTemplateColumns: `${ORCHARDS_PX} ${years.map(() => `minmax(${YEAR_MIN_PX}px, 1fr)`).join(" ")}`,
+        gridTemplateRows: `auto repeat(${orchards.length}, ${ORCHARD_ROW_PX}px)`,
       }}
     >
       <span />
@@ -173,7 +184,7 @@ export function OverviewPage({ shown }: { shown: WindowShown }) {
   return (
     <>
       <Row>
-        <Command name="Import" look="main" why={later(2)} />
+        <Command name="Import" look="main" why={OWN.notBuilt} />
       </Row>
       <main className="page" data-page="home/overview">
         {view && (

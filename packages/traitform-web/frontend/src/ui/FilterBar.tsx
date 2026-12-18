@@ -90,7 +90,12 @@ export function FilterBar<T>({ listed, rows }: { listed: Listed<T>; rows: T[] })
       <Popover.Root open={open && hits.length > 0} onOpenChange={setOpen}>
         <Popover.Anchor asChild>
           <span className="filter-in">
-            <Command name="Filter" look="icon" run={() => setOpen(true)} />
+            <Command
+              name="Filter"
+              look="icon"
+              label={`Filter ${listed.many}`}
+              run={() => setOpen(true)}
+            />
             <input
               className="typed"
               aria-label={`Filter ${listed.many}`}
@@ -152,6 +157,7 @@ export function FilterBar<T>({ listed, rows }: { listed: Listed<T>; rows: T[] })
       <Command
         name="Clear filter"
         look="small"
+        label={`Clear filter ${listed.many}`}
         why={chips.length ? null : "Nothing is filtered"}
         run={() => set([])}
       />

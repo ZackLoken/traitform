@@ -2013,10 +2013,6 @@ button.picture {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.view-col > h3 .unit {
-  color: var(--faint);
-  font-weight: 400;
-}
 .view-node.none .tick,
 .view-node.none .tick em {
   color: var(--faint);

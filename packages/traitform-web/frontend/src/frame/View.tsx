@@ -7,13 +7,13 @@ import { type ReactNode, useState } from "react";
 
 import { post } from "../api/request";
 import { ROUTES } from "../api/routes";
-import type { LadderValue, SavedView } from "../api/types.generated";
+import { type LadderValue, PLACE, PLANTS, type SavedView } from "../api/types.generated";
 import { go, tell, togglePanel, useWindow } from "../store";
 import { Command } from "../ui/Command";
 import { Form, Text } from "../ui/Form";
 import { count, OWN } from "../words";
 
-import { PLACE, placeTicked, PLANTS, sayView, spell, unspell, useLadders } from "./picks";
+import { isOf, placeTicked, sayView, spell, unspell, useLadders } from "./picks";
 
 /** One check box of a ladder: ticked, not ticked or partly ticked, its name and its count, gray
  *  where nothing in the rest of the view matches it, and what stands under it once unfolded. */
@@ -73,7 +73,7 @@ const turn = (picks: string[]) => go({ picks });
 function Place({ values, picks, home }: { values: LadderValue[]; picks: string[]; home: string }) {
   const farms = values.filter((v) => v.pick.kind === "farm");
   const orchards = values.filter((v) => v.pick.kind === "orchard");
-  const placePicks = picks.filter((p) => PLACE.some((k) => p.startsWith(`${k}:`)));
+  const placePicks = picks.filter((p) => isOf(PLACE, unspell(p).kind));
   const tick = (spelled: string) =>
     turn([
       ...picks.filter((p) => !placePicks.includes(p)),
@@ -132,7 +132,7 @@ function Plants({
 }) {
   const toggle = (spelled: string) =>
     turn(picks.includes(spelled) ? picks.filter((p) => p !== spelled) : [...picks, spelled]);
-  const shown = values.filter((v) => PLANTS.includes(v.pick.kind));
+  const shown = values.filter((v) => isOf(PLANTS, v.pick.kind));
   return (
     <>
       <input
@@ -263,12 +263,8 @@ export function ViewLine() {
   );
 }
 
-/** The heading of each ladder, and what its counts count where its name does not say. */
-const HEADS = {
-  place: [OWN.place, OWN.ofPlants],
-  plants: [OWN.plants, null],
-  time: [OWN.time, OWN.ofImages],
-} as const;
+/** The heading of each ladder. */
+const HEADS = { place: OWN.place, plants: OWN.plants, time: OWN.time } as const;
 
 /** The panel of the three ladders at the left of the page, with its own collapse. */
 export function LadderPanel({ home }: { home: string }) {
@@ -279,10 +275,7 @@ export function LadderPanel({ home }: { home: string }) {
   if (!open) return null;
   const ladder = (at: keyof typeof HEADS, body: ReactNode) => (
     <section key={at} className="view-col" data-ladder={at}>
-      <h3>
-        {HEADS[at][0]}
-        {HEADS[at][1] && <span className="unit">{HEADS[at][1]}</span>}
-      </h3>
+      <h3>{HEADS[at]}</h3>
       <div className="view-tree">{body}</div>
     </section>
   );
