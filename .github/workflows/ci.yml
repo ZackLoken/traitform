@@ -16,12 +16,11 @@ jobs:
   inputs:
     runs-on: ubuntu-latest
     env:
-      # Tracked files but the frontend and the documents no test reads; tests/__init__.py reads two.
+      # Tracked files but the frontend and the documents no test reads; tests/__init__.py reads one.
       PYTHON_FILES: |
         /*
         !/packages/traitform-web/frontend/
         /packages/traitform-web/frontend/tsconfig.json
-        /packages/traitform-web/frontend/src/test/personNames.json
         !/ARCHITECTURE.md
         !/CODE_OF_CONDUCT.md
         !/CONTRIBUTING.md
@@ -34,7 +33,7 @@ jobs:
         !/.github/ISSUE_TEMPLATE/
         !/.github/PULL_REQUEST_TEMPLATE.md
         !/tools/README.md
-      # Line endings, Prettier's root .editorconfig, Tailwind's .gitignore, and a test's fixture.
+      # Line endings, Prettier's root .editorconfig and .gitignore, and a test's fixture.
       FRONTEND_FILES: |
         /packages/traitform-web/frontend/
         /.editorconfig

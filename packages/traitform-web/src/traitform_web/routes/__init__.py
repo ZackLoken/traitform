@@ -21,6 +21,7 @@ from traitform_web.routes import (
     subjects,
     terminal,
     training,
+    window,
 )
 
 
@@ -38,3 +39,4 @@ def register_all(app: FastAPI) -> None:
     app.include_router(sessions.router)
     app.include_router(meta.router)
     app.include_router(canvas.router)
+    app.include_router(window.router)

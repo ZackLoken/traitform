@@ -5,7 +5,8 @@ What binds only the frontend's files is in `frontend/CLAUDE.md`.
 ## Routes and paths
 
 - A route reaches a client-supplied path through `paths.allowed_path` and uses the resolved path
-  it returns, never the client's string.
+  it returns, never the client's string. A path of the institution's goes through
+  `traitform_store.located` instead.
 - Never route around the path guard's 403.
 - A path a route reads out of the platform's own records, such as a selection directory a run's
   config names, is trusted for reading and never for writing. The path guard is for a

@@ -149,6 +149,8 @@ export const VALIDATED = "validated";
 
 export const REGION = "region";
 
+export const KNOWN = "known";
+
 export const STAGED = "staged";
 
 export const STANDALONE = "standalone";
@@ -189,6 +191,8 @@ export const WHOLE = "whole";
 
 export const WITHDRAWN = "withdrawn";
 
+export const YEAR = "year";
+
 export const RENDER_CACHE_VERSION = 7;
 
 export const TERMINAL_ENDED_CLOSE_CODE = 4000;
@@ -206,9 +210,24 @@ export const NOT_FINITE_SUFFIX = "_state";
 export const PERSON_NAME_RULE =
   "^(?![ \\t\\n\\v\\f\\r\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]*user:[ \\t\\n\\v\\f\\r\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]*$)[ \\t\\n\\v\\f\\r\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]*(?:user:)?[ \\t\\n\\v\\f\\r\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]*([^ \\t\\n\\v\\f\\r\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff](?:[\\d\\D]*[^ \\t\\n\\v\\f\\r\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff])?)[ \\t\\n\\v\\f\\r\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]*$";
 
+export const PERSON_HEADER = "X-Traitform-Person";
+
+export const NOT_A_PERSON =
+  "This page works for someone who is not one of the institution's people. Choose who is working.";
+
+export const NOTIFICATIONS_PAGE = 50;
+
+export const INSTITUTION_ROOT = "institution";
+
+export const PROBLEM_ENDED = "problem ended";
+
 export const UNDATED_BUCKET = "undated";
 
 export const TENSORBOARD_RELOAD_SELECTOR = "app-header-reload button.reload-button";
+
+export const PLACE = ["farm", "orchard"] as const;
+
+export const PLANTS = ["crop", "family", "accession"] as const;
 
 export const TAB_NAMES = ["setup", "annotate", "training", "inference", "results", "meta"] as const;
 
@@ -722,6 +741,83 @@ export interface CanvasStatePayload {
   shapes: (CanvasBox | CanvasPoint | CanvasPolygon | CanvasPolyline)[] | null;
 }
 
+export interface WindowShown {
+  institution: Institution | null;
+  folder: string;
+  people: PersonShown[];
+  source: SourceShown | SourceRefused;
+}
+
+export interface FirstRun {
+  name: string;
+  shows_lengths_in: string;
+  shows_areas_in: string;
+  shows_positions_in: CoordinateSystem;
+  person: string;
+}
+
+export interface CoordinateSystemShown {
+  authority: string;
+  code: string;
+  name: string;
+}
+
+export interface Opened {
+  last_opened: string | null;
+  home_view: (Thing | YearPick)[];
+}
+
+export interface PersonShown {
+  id: string;
+  name: string;
+}
+
+export interface NewPerson {
+  name: string;
+}
+
+export interface LadderValue {
+  pick: Thing | YearPick;
+  name: string;
+  farm: string | null;
+  count: number;
+}
+
+export interface ViewShown {
+  counts: ViewCount[];
+  orchards: Named[];
+}
+
+export interface SavedView {
+  id: string;
+  revision: number;
+  name: string;
+  picks: (Thing | YearPick)[];
+}
+
+export interface NewView {
+  name: string;
+  picks: (Thing | YearPick)[];
+}
+
+export interface ProblemsShown {
+  problems: Problem[];
+  not_recorded: string | null;
+}
+
+export interface HistoryPage {
+  lines: (Change | Event)[];
+  ended_at: number | null;
+}
+
+export interface FileEntry {
+  name: string;
+  is_folder: boolean;
+  is_store: boolean;
+  size: number | null;
+  changed: string;
+}
+
 export interface GuiState {
   active_tab: "setup" | "annotate" | "training" | "inference" | "results" | "meta";
   view: ViewState;
@@ -837,6 +933,10 @@ export type StretchMode = "minmax" | "percent_clip" | "none";
 export type SubjectState = "complete" | "negative" | "partial" | "unannotated";
 
 export type VerdictAction = "accepted" | "rejected";
+
+export interface WindowChange {
+  changed: "problems";
+}
 
 export interface Acknowledgeable {
   kind: "acknowledgeable";
@@ -1069,6 +1169,22 @@ export interface CaptureInvariances {
   scale: boolean;
 }
 
+export interface Cause {
+  kind: string;
+  thing: Thing | null;
+  folder: string | null;
+}
+
+export interface Change {
+  id: number;
+  at: string;
+  maker: Maker;
+  line: "change";
+  record: Thing;
+  revision: number;
+  act: string;
+}
+
 export interface CheckpointAssessment {
   assessment_id: string;
   recorded_at: string;
@@ -1135,6 +1251,11 @@ export interface Confirmed {
   kind: "confirmed";
   confirmed_by: string;
   confirmed_at: string;
+}
+
+export interface CoordinateSystem {
+  authority: string;
+  code: string;
 }
 
 export interface CountEvidence {
@@ -1282,6 +1403,16 @@ export interface EndedSession {
   ended: string;
 }
 
+export interface Event {
+  id: number;
+  at: string;
+  maker: Maker;
+  line: "event";
+  name: string;
+  about: Thing[];
+  carries: Record<string, unknown>;
+}
+
 export interface Execution {
   kind: "pass";
   conf: number | null;
@@ -1403,6 +1534,15 @@ export interface InferenceJobFrame {
   job: InferenceJob;
 }
 
+export interface Institution {
+  id: string;
+  revision: number;
+  name: string;
+  shows_lengths_in: string;
+  shows_areas_in: string;
+  shows_positions_in: CoordinateSystem;
+}
+
 export interface Invalid {
   kind: "invalid";
   issues: Issue[];
@@ -1454,6 +1594,12 @@ export interface Listed {
   facts: CheckpointFacts;
 }
 
+export interface Maker {
+  person: string | null;
+  harness: string | null;
+  session: string | null;
+}
+
 export interface MaskCut {
   mask_binarize: number;
   vertex_spacing: number;
@@ -1493,6 +1639,11 @@ export interface MilestoneRow {
 export interface MissingJobFrame {
   type: "missing";
   error: string;
+}
+
+export interface Named {
+  id: string;
+  name: string;
 }
 
 export interface NoAgentLaunch {
@@ -1656,6 +1807,14 @@ export interface PointTarget {
 export interface PositiveState {
   attribute: string;
   value: string;
+}
+
+export interface Problem {
+  cause: Cause;
+  holds_up: Record<string, number>;
+  says: string;
+  step: string;
+  order: number;
 }
 
 export interface Producer {
@@ -2102,9 +2261,20 @@ export interface Skipped {
   unstamped: boolean;
 }
 
+export interface SourceRefused {
+  kind: "refused";
+  refused: string;
+}
+
 export interface SourceRegion {
   kind: "region";
   rect: [number, number, number, number];
+}
+
+export interface SourceShown {
+  kind: "known";
+  commit: string;
+  changed: boolean;
 }
 
 export interface SpatialColumn {
@@ -2252,6 +2422,28 @@ export interface TerminalResizeFrame {
   type: "resize";
   rows: number;
   cols: number;
+}
+
+export interface Thing {
+  kind:
+    | "institution"
+    | "farm"
+    | "orchard"
+    | "crop"
+    | "accession"
+    | "family"
+    | "plant"
+    | "capture"
+    | "sample"
+    | "dataset"
+    | "item"
+    | "person"
+    | "tier"
+    | "assignment"
+    | "window"
+    | "saved_view"
+    | "removal";
+  id: string;
 }
 
 export interface Told {
@@ -2428,6 +2620,13 @@ export interface ValidatedBucket {
   assessment_id: string;
 }
 
+export interface ViewCount {
+  kind: "plant" | "capture" | "sample" | "item";
+  orchard: string | null;
+  year: number | null;
+  count: number;
+}
+
 export interface Viewport {
   x: number;
   y: number;
@@ -2450,6 +2649,11 @@ export interface Withdrawn {
   confirmed_at: string;
   withdrawn_by: string;
   withdrawn_at: string;
+}
+
+export interface YearPick {
+  kind: "year";
+  number: number;
 }
 
 export interface StateSnapshotMessage {

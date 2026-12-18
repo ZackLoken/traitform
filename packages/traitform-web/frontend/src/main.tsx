@@ -1,11 +1,16 @@
-import React from "react";
-import ReactDOM from "react-dom/client";
+/** The page's start: the window, drawn into the page's root. */
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
 
-import App from "@/App";
-import "@/index.css";
+import "./index.css";
+import "./window.css";
+import { Window } from "./frame/Window";
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>,
+const root = document.getElementById("root");
+if (root === null) throw new Error("index.html holds no #root to draw the window into");
+
+createRoot(root).render(
+  <StrictMode>
+    <Window />
+  </StrictMode>,
 );

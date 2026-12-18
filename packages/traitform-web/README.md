@@ -28,7 +28,7 @@ packages/traitform-web/
       subjects.py       # subject registry load/save
       terminal.py       # in-app agent terminal endpoints
       training.py       # run and sweep relaunch / list / cancel / TensorBoard / metrics WS stream
-  frontend/             # Vite + React + TS + Tailwind + Zustand + Konva
+  frontend/             # Vite + React + TS + Zustand + Radix + flexlayout
 ```
 
 ## Run
@@ -37,7 +37,9 @@ The repository README's Setup and Running sections install the frontend, build t
 backend serves from `/` (`page.STATIC_DIR`), and start the backend and Vite's dev server, which
 proxies the API routes to the backend. On startup, the backend:
 
-- Resolves the workspace `TRAITFORM_WORKSPACE` names, once, and refuses to start when it is unset.
+- Resolves the folder `TRAITFORM_WORKSPACE` names, once, and refuses to start when it is unset.
+- Holds that folder as the one running application's (`traitform_store.application_lock`) before
+  anything else, and refuses to start where another application holds it.
 - Holds the page, when `frontend/` sits beside the package (`page.serving`): it takes
   `page.SERVING_LOCK` exclusively without waiting and, holding it, rebuilds a stale page with
   `npm run build`; then it waits for the lock shared and holds it until it stops, so no later start
@@ -51,8 +53,13 @@ proxies the API routes to the backend. On startup, the backend:
 - Records the port it bound in the workspace root's store so MCP tools can discover it, the one
   location every process on the machine resolves the same way regardless of which project each has
   open.
-- Opens no project: the GUI starts at the project picker, and opening a project there replays its
-  GUI snapshot if present.
+- Opens the institution in that folder (`window.opened`) as `app.state.window`: its store, or none
+  before the institution is named, when the window serves the first run alone. It refuses to start
+  where a backup was not all put back. It asks once where the running code is from, and keeps a
+  refusal as the answer. Once it serves, it says in History each backup no line names and looks
+  for problems, and looks again every `window.LOOK_EVERY_S` while a page is open, telling each
+  page over `/ws/window` when the list changed.
+- Opens no project.
 - Checks the bundle, when `frontend/` sits beside the package and `page.STATIC_DIR` holds a page:
   it runs the frontend's `bundleSource.mjs` over the source under `node` (`page.bundle_record`),
   found as the system finds a program, which on Windows looks in the interpreter's own folder
@@ -71,14 +78,15 @@ Port discovery inside MCP tools is `traitform_mcp.web_client.backend_url`'s.
 
 ## Keyboard map
 
-`?` opens the full help overlay in the browser.
+Escape closes a menu, and a dialog that may be left. Enter submits a dialog. The keyboard reaches
+a disabled command, and its reason shows as it does.
 
 ## Design & deployment decisions
 
 Calls made for this single-operator desktop GUI:
 
 - Dark-only theme. No light mode or theme toggle: the palette is the SI dark tokens plus
-  `color-scheme: dark`. No Tailwind `dark:` variants are used.
+  `color-scheme: dark`.
 - Accessibility bar. The core flows are keyboard-navigable (shortcut map above; focusable native
   controls). Full ARIA/screen-reader support is not targeted for this local single-user tool.
 - Touch / pen: not supported. The annotation canvas is mouse-only (wheel-zoom, middle-drag pan,
