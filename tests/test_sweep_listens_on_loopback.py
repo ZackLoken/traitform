@@ -1,7 +1,8 @@
 """Where a sweep's Ray processes listen.
 
 A real sweep runs in a process of its own, as the platform's processes import Ray, and that
-process lists every socket its Ray processes listen on while the sweep runs.
+process lists every socket its Ray processes listen on while the sweep runs, and what its
+environment holds of Ray's switch once the sweep has ended.
 """
 
 from __future__ import annotations
@@ -24,9 +25,16 @@ pytestmark = pytest.mark.ray_cluster
 LISTENERS = "LISTENERS "
 """What the line of the sweep's output that lists its listeners starts with."""
 
+SWITCH = "SWITCH "
+"""What the line that states the process's own value of Ray's switch starts with."""
+
+NODE = "NODE "
+"""What the line that states the address Ray gives a node of the process starts with."""
+
 _SWEEP = textwrap.dedent(
     """
     import json
+    import os
     import sys
     import threading
     import time
@@ -57,7 +65,7 @@ _SWEEP = textwrap.dedent(
 
 
     def main():
-        from traitform_mcp.pipelines.training.hpo import tune_search
+        from traitform_mcp.pipelines.training.hpo import RAY_CLUSTERS_ENV, tune_search
 
         found = set()
         done = threading.Event()
@@ -79,6 +87,7 @@ _SWEEP = textwrap.dedent(
         done.set()
         watcher.join()
         print("LISTENERS " + json.dumps(sorted(found)), flush=True)
+        print("SWITCH " + json.dumps(os.environ.get(RAY_CLUSTERS_ENV)), flush=True)
 
 
     if __name__ == "__main__":
@@ -95,7 +104,9 @@ def test_a_sweeps_ray_processes_listen_on_the_loopback_alone_and_join_no_cluster
     The sweep's process is started with Ray's switch for clusters of several computers on, as
     Linux has it, and with ``RAY_ADDRESS`` naming a cluster that is not there. The sweep still
     runs to its end, so it joined none, and of the sockets its Ray processes held open for
-    arrivals, the head's own among them, none is at an address outside the loopback.
+    arrivals, the head's own among them, none is at an address outside the loopback. The
+    process's environment holds the switch as it was started with, so a program it starts after
+    the sweep inherits nothing of the sweep's.
     """
     pytest.importorskip("ray")
     from traitform_mcp.pipelines.training.hpo import RAY_CLUSTERS_ENV
@@ -136,3 +147,72 @@ def test_a_sweeps_ray_processes_listen_on_the_loopback_alone_and_join_no_cluster
         if not ipaddress.ip_address(address).is_loopback
     ]
     assert elsewhere == []
+    (switch,) = (
+        json.loads(line.removeprefix(SWITCH))
+        for line in ran.stdout.splitlines()
+        if line.startswith(SWITCH)
+    )
+    assert switch == "1"
+
+
+_REACH = textwrap.dedent(
+    """
+    import json
+    import os
+
+    from traitform_mcp.pipelines.training.hpo import RAY_CLUSTERS_ENV, build_scheduler
+
+    build_scheduler({"name": "fifo"}, hyperparam_mutations={})
+    import ray
+
+    print("SWITCH " + json.dumps(os.environ.get(RAY_CLUSTERS_ENV)), flush=True)
+    print("NODE " + json.dumps(ray.util.get_node_ip_address()), flush=True)
+    """
+)
+
+
+@pytest.mark.parametrize("started_with", ["1", None])
+def test_a_process_that_reaches_ray_through_the_sweeps_code_keeps_its_environment(
+    started_with: str | None, tmp_path: Path
+) -> None:
+    """Ray's switch is in a process's environment afterward as it was before, set or absent.
+
+    The process is started with the switch on, as Linux has it, or with none. Ray, first
+    imported by the sweep's own code, gives a node of the process the loopback address either
+    way.
+    """
+    pytest.importorskip("ray")
+    from traitform_mcp.pipelines.training.hpo import RAY_CLUSTERS_ENV
+
+    script = tmp_path / "reach_ray.py"
+    script.write_text(_REACH, encoding="utf-8", newline="\n")
+    env = {
+        name: value
+        for name, value in os.environ.items()
+        if name != RAY_CLUSTERS_ENV
+    }
+    if started_with is not None:
+        env[RAY_CLUSTERS_ENV] = started_with
+
+    ran = subprocess.run(
+        [sys.executable, str(script)],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=240,
+        check=False,
+    )
+
+    assert ran.returncode == 0, ran.stdout + ran.stderr
+    (switch,) = (
+        json.loads(line.removeprefix(SWITCH))
+        for line in ran.stdout.splitlines()
+        if line.startswith(SWITCH)
+    )
+    (node,) = (
+        json.loads(line.removeprefix(NODE))
+        for line in ran.stdout.splitlines()
+        if line.startswith(NODE)
+    )
+    assert switch == started_with
+    assert ipaddress.ip_address(node).is_loopback
