@@ -90,10 +90,10 @@ def kill_recorded_server(root: Path) -> int:
     return pid
 
 
-def answered_workspace(printed: dict) -> str:
-    """Return the workspace the projects route names, from the backend ``printed`` is the record of.
+def answered(printed: dict, *paths: str) -> list:
+    """Return what each of ``paths`` answers, from the backend ``printed`` is the record of.
 
-    The way in the start printed is taken for the request, so a printed record answers once.
+    The way in the start printed is taken for the requests, so a printed record answers once.
     """
     with httpx.Client(
         base_url=f"http://{LOOPBACK_HOST}:{printed['port']}", timeout=10
@@ -102,11 +102,14 @@ def answered_workspace(printed: dict) -> str:
             ENTER_PATH, json={"code": code_in(printed["way_in"])}
         )
         assert taken.status_code == 200, taken.text
-        listing = client.get(
-            "/api/projects",
-            headers={"Authorization": f"Bearer {taken.json()['key']}"},
-        )
-    return str(listing.json()["workspace"])
+        key = {"Authorization": f"Bearer {taken.json()['key']}"}
+        return [client.get(path, headers=key).json() for path in paths]
+
+
+def answered_workspace(printed: dict) -> str:
+    """Return the institution's folder the window names, from the backend ``printed`` records."""
+    (shown,) = answered(printed, "/api/window")
+    return str(shown["folder"])
 
 
 def recording_launch(

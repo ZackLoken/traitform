@@ -430,13 +430,16 @@ jobs:
           set -o pipefail
           serving=tests/test_serve_capture_app.py
           walks=tests/test_cold_walkthrough.py
-          pytest "$serving" "$walks" -v --timeout=300 | tee "$RUNNER_TEMP/scratch-server-output.txt"
+          person=tests/test_cold_walkthrough_person.py
+          pytest "$serving" "$walks" "$person" -v --timeout=300 \
+            | tee "$RUNNER_TEMP/scratch-server-output.txt"
           nodes=(
+            "$serving::test_a_start_over_a_made_program_serves_its_institution_and_its_photographs"
             "$serving::test_a_start_naming_no_port_serves_its_own_workspace_on_the_port_the_backend_recorded"
             "$serving::test_a_start_naming_a_free_port_serves_its_own_workspace_there"
             "$serving::test_a_port_another_backend_holds_is_never_taken_for_the_started_server"
             "$serving::test_a_used_root_starts_again_when_another_backend_holds_its_last_port"
-            "$serving::test_an_answer_for_another_workspace_is_refused_and_leaves_that_backend_running"
+            "$serving::test_an_answer_for_another_start_is_refused_and_leaves_that_backend_running"
             "$serving::test_a_root_named_by_a_relative_path_serves_that_roots_workspace"
             "$serving::test_a_start_whose_server_exits_early_leaves_no_process"
             "$serving::test_a_start_that_times_out_ends_the_process_it_started"
@@ -448,6 +451,7 @@ jobs:
             "$walks::test_a_reader_launch_that_raises_stops_the_server_and_raises_its_failure"
             "$walks::test_a_stop_that_fails_after_the_reader_raised_is_raised_chained_onto_that_failure"
             "$walks::test_a_second_walk_over_the_same_root_writes_its_own_folder"
+            "$person::test_a_kept_window_of_the_build_is_read_again_and_one_of_another_build_is_refused"
           )
           for node in "${nodes[@]}"; do
             grep -qF "$node PASSED" "$RUNNER_TEMP/scratch-server-output.txt" || {

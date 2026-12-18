@@ -1,0 +1,166 @@
+"""tools/cold_walkthrough.py's scripted person: how it reads a row, makes a program and rules.
+
+The walk's browser is not started here; each test reads a piece the walk is made of. The test of
+kept windows runs on Windows alone, where the walk can stop the servers it starts.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+from tests._scratch_server_fixtures import ON_WINDOWS
+from tools import cold_walkthrough
+from tools.cold_walkthrough import Design, Row, Verdict
+from traitform_mcp.workspace import WORKSPACE_VARIABLE
+
+
+def _row(part: str, state: str, program: str, says: str) -> Row:
+    """Return a row of program.yaml on Files, saying ``says`` in ``program``."""
+    return Row(
+        part, state, program, "home/files", says, None, None, None, None
+    )
+
+
+def _design(tasks: dict[int, int], rows: tuple[Row, ...] = ()) -> Design:
+    """Return a design of one build with ``tasks`` and ``rows`` and no lines."""
+    return Design("B1", ("home/files",), tasks, frozenset(), rows, {})
+
+
+def _verdict(
+    kind: str, program: str, name: str, wrong: str | None = None, **more: str
+) -> Verdict:
+    """Return one window's verdict at 1600 pixels."""
+    return Verdict(kind, program, 1600, name, wrong, **more)
+
+
+def _said(verdicts: list[Verdict]) -> dict[str, str | None]:
+    """Return each line's verdict by its name."""
+    return {x.name: x.wrong for x in verdicts}
+
+
+def test_a_count_and_a_day_written_as_the_window_writes_them_match_a_rows_words() -> (
+    None
+):
+    assert re.fullmatch(
+        cold_walkthrough.pattern("{n} problems"), "1,204 problems"
+    )
+    assert re.fullmatch(
+        cold_walkthrough.pattern("Resolved {date}"),
+        "Resolved 18 December 2026",
+    )
+    assert not re.fullmatch(
+        cold_walkthrough.pattern("Resolved {date}"), "Resolved today"
+    )
+    assert not re.fullmatch(cold_walkthrough.pattern("{n} new"), "new")
+
+
+def test_a_parts_name_is_found_alone_and_in_the_plural_and_not_inside_a_word() -> (
+    None
+):
+    assert cold_walkthrough.named("Year").search("3 years")
+    assert cold_walkthrough.named("Family").search("58 families")
+    assert not cold_walkthrough.named("Year").search("yearly")
+
+
+def test_the_first_run_is_an_empty_folder_and_a_made_program_names_its_institution(
+    tmp_path: Path,
+) -> None:
+    assert cold_walkthrough.make_program("first", tmp_path / "first") == {}
+    assert list((tmp_path / "first").iterdir()) == []
+
+    settings = cold_walkthrough.make_program("empty", tmp_path / "empty")
+
+    assert (
+        Path(settings[WORKSPACE_VARIABLE]).resolve()
+        == (tmp_path / "empty" / "institution").resolve()
+    )
+
+
+def test_a_task_done_in_one_program_holds_and_one_done_in_none_fails() -> None:
+    design = _design({27: 1, 45: 2})
+    found = [
+        _verdict("task", "small", "task 27", how="done in 1 of 1"),
+        _verdict("task", "empty", "task 45", how="stopped: no orchard yet"),
+        _verdict("task", "large", "task 45", "Files did not open"),
+    ]
+
+    said = _said(cold_walkthrough.over_all(design, found))
+
+    assert said["R65"] == "not done in any program: task 45"
+
+
+def test_none_and_not_found_saying_alike_fail_and_saying_apart_hold() -> None:
+    alike = (
+        _row("File", "none", "empty", "No files yet"),
+        _row("File", "not_found", "trouble", "No files yet"),
+    )
+    apart = (
+        _row("File", "none", "empty", "No files yet"),
+        _row("File", "not_found", "trouble", "File not found"),
+    )
+    found = [
+        _verdict("row", "empty", "File/none"),
+        _verdict("row", "trouble", "File/not_found"),
+    ]
+
+    said_alike = _said(cold_walkthrough.over_all(_design({}, alike), found))
+    said_apart = _said(cold_walkthrough.over_all(_design({}, apart), found))
+
+    assert said_alike["R83"] == "none and not found are not told apart: File"
+    assert said_apart["R83"] is None
+    assert said_apart["R81"] is None
+
+
+def test_a_row_walked_in_no_program_fails_its_line() -> None:
+    rows = (_row("File", "many", "large", "{n} files"),)
+
+    said = _said(cold_walkthrough.over_all(_design({}, rows), []))
+
+    assert said["R81"] == "walked in no program: File/many"
+
+
+def _keep(out: Path, build: str, found: list[Verdict]) -> None:
+    """Keep one window's walk of ``build`` under ``out``, as the walk keeps it."""
+    kept = out / "seats" / "small-1600.json"
+    kept.parent.mkdir(parents=True)
+    kept.write_text(
+        json.dumps(
+            {
+                "build": build,
+                "found": [x.__dict__ for x in found],
+                "views": {
+                    "home/files": [
+                        {"name": "Files", "did": "led to home/files"}
+                    ]
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+
+
+@ON_WINDOWS
+def test_a_kept_window_of_the_build_is_read_again_and_one_of_another_build_is_refused(
+    tmp_path: Path,
+) -> None:
+    same, other = tmp_path / "same", tmp_path / "other"
+    _keep(same, "B1", [_verdict("row", "small", "File/one")])
+    _keep(other, "B2", [_verdict("row", "small", "File/one")])
+
+    assert cold_walkthrough.walk_build(_design({}), same, (), (), 18800) == 0
+    walked = json.loads((same / "walk.json").read_text(encoding="utf-8"))
+    with pytest.raises(SystemExit, match="is a walk of B2"):
+        cold_walkthrough.walk_build(_design({}), other, (), (), 18800)
+
+    assert walked["views"] == {
+        "small/1600/home/files": [
+            {"name": "Files", "did": "led to home/files"}
+        ]
+    }
+    by_name = {x["name"]: x for x in walked["found"]}
+    assert by_name["File/one"]["wrong"] is None
+    assert by_name["R81"]["unreached"] == "14 windows are not walked yet"
