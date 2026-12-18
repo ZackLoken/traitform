@@ -3,8 +3,8 @@
 Each program is made through ``programs.make_program`` (the first run is a folder with nothing in
 it) and served by the web app, and each request the frontend's tests make is sent as the page
 sends it, with the person working and, where a route acts for them, without. What differs from one
-making to the next (ids, times, the folder, the commit) is written in one spelling by
-:func:`steady`.
+making to the next (ids, times, the folder) is written in one spelling by :func:`steady`. The
+code is served as from :data:`SOURCE`, whatever checkout records it.
 
     python -m tools.record_window_answers
 """
@@ -27,7 +27,7 @@ from fastapi.testclient import TestClient
 import traitform_store as ts
 from tests import FRONTEND_SRC, formatted, write_generated
 from traitform_mcp.institution import doors, problems, programs
-from traitform_mcp.source import Source, SourceUnknownError, loaded_source
+from traitform_mcp.source import Source
 from traitform_web.app import app
 from traitform_web.routes.window import NOTIFICATIONS_PAGE, PERSON_HEADER
 from traitform_web.window import Window
@@ -62,8 +62,9 @@ STEADY_TIME = datetime(2026, 12, 1, 9, tzinfo=UTC)
 STORE_SIZE = 2**20
 """The size a record states the store is: made up, since the store's own differs at each making."""
 
-COMMIT = "0" * 40
-"""The commit a record states the code it runs is from: made up, of a whole object name's length."""
+SOURCE = Source(repository=None, commit="0" * 40, changes=None)
+"""Where a record states the code it runs is from: made up, a commit of a whole object name's
+length with no changes, so that no checkout's own commit or refusal reaches the record."""
 
 FILES = ("exports", "exports/values.csv", "exports/notes.docx")
 """A folder and the files of it Files' tests open: the export a made-up program writes, and a
@@ -119,13 +120,6 @@ class _Drives:
         return problems.Drive(device=1, free=self.outside)
 
 
-def _source() -> Source | SourceUnknownError:
-    try:
-        return loaded_source()
-    except SourceUnknownError as exc:
-        return exc
-
-
 class _Recorder:
     """The requests sent over one program and what each was answered, by its request."""
 
@@ -140,7 +134,7 @@ class _Recorder:
                     problems.drives_nearly_full, measure=drives
                 ),
             },
-            source=_source(),
+            source=SOURCE,
             store=None,
         )
         self.client = TestClient(app, base_url="http://127.0.0.1")
@@ -418,10 +412,9 @@ def steady(
     A record's id is the number of the line of History that added it, as ``written`` gives it,
     and any other id the count of those met before it. Each line of History is a minute after
     the one written before it, and each file's :data:`STEADY_TIME`. The folder is the one under
-    ``folder`` it names, the commit :data:`COMMIT` with no changes, and the store's size
-    :data:`STORE_SIZE`. The view's counts and orchards, which the store answers in the order of
-    their ids, are put in the order of the ids written here. Refuses (``ValueError``) a time no
-    line of History or file states.
+    ``folder`` it names, and the store's size :data:`STORE_SIZE`. The view's counts and
+    orchards, which the store answers in the order of their ids, are put in the order of the ids
+    written here. Refuses (``ValueError``) a time no line of History or file states.
     """
     place = {line: n for n, line in enumerate(sorted(written.lines))}
 
@@ -435,12 +428,6 @@ def steady(
             body["folder"] = (
                 PurePath(body["folder"]).relative_to(folder).as_posix()
             )
-            if body["source"]["kind"] == "known":
-                body["source"] = {
-                    "kind": "known",
-                    "commit": COMMIT,
-                    "changed": False,
-                }
         if answer["path"] == "/api/files" and answer["status"] == 200:
             for entry in answer["body"]:
                 entry["changed"] = STEADY_TIME.strftime(_STAMP)

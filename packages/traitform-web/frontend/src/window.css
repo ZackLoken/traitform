@@ -100,8 +100,9 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  /* Room for the widest placeholder whole, "Filter notifications": its button, gap and field
-     measured 30, 2 and 124 pixels at 1280. */
+  /* Room for the widest placeholder whole, "Filter notifications": the button measured 30
+     pixels at 1280, the gap 2, and the field 124, the placeholder's 102 measured and its 11 of
+     padding at each side. */
   flex: 1 0 156px;
 }
 .filter-in .typed {
