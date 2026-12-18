@@ -7,6 +7,8 @@ exact usage; this index says what each does, and for `cross_family_ask.py` how a
 read. CI and development tooling only; the operator commands a breeder or an operator runs against
 a project are documented in `README.md`'s Running section instead.
 
+- `build_image.py` - builds the application's image, `cpu` or `cu132`, from one commit of the
+  checkout it lies in, for CI and for a person alike; its module docstring says what it checks.
 - `gate_baseline.py` - runs CI's own jobs locally; its module docstring says which jobs and steps
   it leaves out.
 - `cross_family_ask.py` - poses one question to several agent harnesses and records comparable

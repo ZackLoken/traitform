@@ -142,6 +142,7 @@ class _Recorder:
     ) -> None:
         app.state.window = Window(
             folders=ts.folders_of(institution, environ),
+            where=str(institution),
             kinds={
                 problems.DATASET_NOT_FOUND: problems.datasets_not_found,
                 problems.DRIVE_NEARLY_FULL: functools.partial(

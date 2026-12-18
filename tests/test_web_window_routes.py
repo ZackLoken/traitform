@@ -37,7 +37,11 @@ from traitform_web.routes.window import (
     PERSON_HEADER,
     SHOWN_FILE_HEADERS,
 )
-from traitform_web.window import PAGE_NOT_BUILT, opened
+from traitform_web.window import (
+    INSTITUTION_VOLUME_VARIABLE,
+    PAGE_NOT_BUILT,
+    opened,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -119,6 +123,20 @@ def test_the_first_run_names_the_institution_and_nothing_else_is_served_before(
     assert [p["name"] for p in named.json()["people"]] == ["Ada"]
     assert again.status_code == 409
     assert client.get("/api/files", params={"path": "."}).status_code == 200
+
+
+def test_an_institution_in_a_docker_volume_is_said_to_lie_in_it_by_its_name(
+    tmp_path: Path, served: None
+) -> None:
+    folder = tmp_path / "institution"
+    folder.mkdir()
+    app.state.window = opened(
+        folder, {INSTITUTION_VOLUME_VARIABLE: "a-volume"}, None
+    )
+
+    shown = _client().get("/api/window").json()
+
+    assert shown["folder"] == "Docker volume a-volume"
 
 
 def test_an_institution_named_in_the_folder_after_the_start_is_served_at_the_next_request(

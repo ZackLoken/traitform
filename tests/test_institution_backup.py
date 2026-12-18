@@ -14,6 +14,7 @@ import traitform_store as ts
 from tests._institution_doors_fixtures import Named, linked
 from tests._institution_fixtures import spawn
 from tests._store_worker import wait_for
+from tests._web_fixtures import backend_process
 from traitform_mcp import source
 from traitform_mcp.institution import backup, doors
 
@@ -296,7 +297,47 @@ def test_a_putting_back_stopped_part_way_is_refused_at_the_open_and_done_whole_a
     assert [path.name for path in elsewhere.iterdir()] == ["kept.txt"]
 
 
-def test_a_backup_is_not_put_back_into_a_folder_holding_a_link_or_a_hidden_name(
+def test_a_backup_is_put_back_into_a_folder_a_backend_started_over_and_stopped(
+    filled: Named, tmp_path: Path
+) -> None:
+    made = backup.make_backup(filled.store, filled.maker, filled.folders)
+    started = tmp_path / "started"
+    with backend_process(started):
+        pass
+    left = sorted(path.name for path in started.iterdir())
+
+    manifest = backup.put_backup_back(made, started)
+
+    again = ts.InstitutionStore(started)
+    again.close()
+    assert ".traitform" in left
+    assert manifest.backup
+    assert (started / "runs" / "notes.txt").read_text(
+        encoding="utf-8"
+    ) == "a run\n"
+
+
+def test_a_backup_is_not_put_back_over_a_database_or_a_file_files_lists(
+    filled: Named, tmp_path: Path
+) -> None:
+    made = backup.make_backup(filled.store, filled.maker, filled.folders)
+    database = tmp_path / "database"
+    Named(database).store.close()
+    listing = tmp_path / "listing"
+    (listing / ".hidden").mkdir(parents=True)
+    (listing / "kept.txt").write_text("kept\n", encoding="utf-8")
+
+    for folder, refusal in (
+        (database, "institution.db"),
+        (listing, "kept.txt"),
+    ):
+        with pytest.raises(backup.BackupRefusedError, match=refusal):
+            backup.put_backup_back(made, folder)
+    assert (listing / "kept.txt").read_text(encoding="utf-8") == "kept\n"
+    assert not ts.institution_database(listing).exists()
+
+
+def test_a_backup_is_not_put_back_into_a_folder_holding_a_link(
     filled: Named, tmp_path: Path
 ) -> None:
     made = backup.make_backup(filled.store, filled.maker, filled.folders)
@@ -317,10 +358,6 @@ def test_a_backup_is_not_put_back_into_a_folder_holding_a_link_or_a_hidden_name(
         )
         assert not ts.putting_back_mark(target).exists()
         assert not ts.institution_database(target).exists()
-    hidden = tmp_path / "hidden"
-    (hidden / ".kept").mkdir(parents=True)
-    with pytest.raises(backup.BackupRefusedError, match=".kept"):
-        backup.put_backup_back(made, hidden)
 
 
 def test_a_backup_by_a_person_not_active_is_refused_before_anything_is_copied(

@@ -116,7 +116,7 @@ def read_source_file(file: Path) -> tuple[str, str]:
         raise SourceUnknownError(f"{file}: {exc}") from exc
 
 
-def _git_environment() -> dict[str, str]:
+def git_environment() -> dict[str, str]:
     """Return this process's environment without the variables that name a repository for git."""
     try:
         local = subprocess.run(
@@ -134,7 +134,7 @@ def _git_environment() -> dict[str, str]:
     }
 
 
-def _git(checkout: Path, *args: str, env: dict[str, str]) -> bytes:
+def git(checkout: Path, *args: str, env: dict[str, str]) -> bytes:
     """Return what git prints for ``args`` in ``checkout``, refusing with git's own words."""
     done = subprocess.run(
         ["git", "-C", str(checkout), "-c", "core.fileMode=false", *args],
@@ -149,7 +149,8 @@ def _git(checkout: Path, *args: str, env: dict[str, str]) -> bytes:
     return done.stdout
 
 
-def _text(raw: bytes) -> str:
+def decoded(raw: bytes) -> str:
+    """Return what git printed, ``raw``, as text, a byte that is no UTF-8 kept, ends stripped."""
     return raw.decode("utf-8", "surrogateescape").strip()
 
 
@@ -161,9 +162,9 @@ def _checkout_of(package: Path) -> Path | None:
     )
 
 
-def _repository(checkout: Path, env: dict[str, str]) -> str | None:
+def remote_repository(checkout: Path, env: dict[str, str]) -> str | None:
     """Return the cleaned address of the remote ``origin``, or of the only remote there is."""
-    remotes = _text(_git(checkout, "remote", env=env)).split()
+    remotes = decoded(git(checkout, "remote", env=env)).split()
     if not remotes:
         return None
     if "origin" in remotes:
@@ -176,7 +177,9 @@ def _repository(checkout: Path, env: dict[str, str]) -> str | None:
             f"{', '.join(remotes)}"
         )
     return clean_repository(
-        _text(_git(checkout, "config", "--get", f"remote.{name}.url", env=env))
+        decoded(
+            git(checkout, "config", "--get", f"remote.{name}.url", env=env)
+        )
     )
 
 
@@ -187,7 +190,7 @@ def _changes(checkout: Path, env: dict[str, str]) -> str | None:
     repository's own ``.gitignore`` files leave in, with the sha256 of its bytes, or nothing for
     one deleted.
     """
-    changed = _git(
+    changed = git(
         checkout,
         "diff",
         "--name-only",
@@ -200,7 +203,7 @@ def _changes(checkout: Path, env: dict[str, str]) -> str | None:
         "packages/",
         env=env,
     )
-    untracked = _git(
+    untracked = git(
         checkout,
         "ls-files",
         "--others",
@@ -211,7 +214,7 @@ def _changes(checkout: Path, env: dict[str, str]) -> str | None:
         env=env,
     )
     paths = sorted(
-        {_text(path) for path in (changed + untracked).split(b"\0") if path}
+        {decoded(path) for path in (changed + untracked).split(b"\0") if path}
     )
     if not paths:
         return None
@@ -229,10 +232,10 @@ def _changes(checkout: Path, env: dict[str, str]) -> str | None:
 
 def _from_checkout(loaded: dict[str, Path]) -> Source:
     """Return the source of packages loaded from one checkout, each at its place in the commit."""
-    env = _git_environment()
+    env = git_environment()
     toplevels = {
         name: Path(
-            _text(_git(file.parent, "rev-parse", "--show-toplevel", env=env))
+            decoded(git(file.parent, "rev-parse", "--show-toplevel", env=env))
         )
         for name, file in loaded.items()
     }
@@ -246,7 +249,7 @@ def _from_checkout(loaded: dict[str, Path]) -> Source:
     checkout = next(iter(toplevels.values()))
     for name, file in loaded.items():
         place = file.resolve().relative_to(checkout.resolve()).as_posix()
-        if not place.startswith("packages/") or not _git(
+        if not place.startswith("packages/") or not git(
             checkout, "ls-tree", "--name-only", "HEAD", "--", place, env=env
         ):
             raise SourceUnknownError(
@@ -254,9 +257,9 @@ def _from_checkout(loaded: dict[str, Path]) -> Source:
                 f"{checkout} at its place under packages/"
             )
     return Source(
-        repository=_repository(checkout, env),
+        repository=remote_repository(checkout, env),
         commit=checked_commit(
-            _text(_git(checkout, "rev-parse", "HEAD", env=env))
+            decoded(git(checkout, "rev-parse", "HEAD", env=env))
         ),
         changes=_changes(checkout, env),
     )
@@ -311,8 +314,8 @@ def source_of(loaded: dict[str, Path]) -> Source:
     )
     for name in with_file:
         file = loaded[name]
-        if _checkout_of(file.parent) is not None and _git(
-            file.parent, "ls-files", "--", file.name, env=_git_environment()
+        if _checkout_of(file.parent) is not None and git(
+            file.parent, "ls-files", "--", file.name, env=git_environment()
         ):
             raise SourceUnknownError(
                 f"{name} has {SOURCE_FILE} and git tracks it too; delete "

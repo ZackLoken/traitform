@@ -59,7 +59,7 @@ OUT_OF_SCOPE_JOBS = {
         "nothing local to run in its place"
     ),
     "powershell": (
-        "its one step runs PSScriptAnalyzer under pwsh, from a module the Windows runner image "
+        "its steps run PSScriptAnalyzer under pwsh, from a module the Windows runner image "
         "ships, and this gate runs each step through bash"
     ),
 }

@@ -9,7 +9,7 @@ channel first: it is the largest and the least bounded.
 
 The platform's central design is an agent driving the pipeline. The in-app terminal spawns one of
 three harnesses, Claude Code, Codex or Antigravity, with the workspace of breeding projects as its
-working directory; the Claude Code row also adds this repository through `--add-dir`. Each row's
+working directory. Each row's
 enforcement is the `confinement` its definition in `terminal.py`'s `PROVIDERS` states, recorded on
 every launch. Every prompt, every file the agent reads, and every image it views becomes
 model-provider context. Nothing in Traitform bounds, filters, or redacts what enters that context.
@@ -54,6 +54,13 @@ Hugging Face hosts on first backbone build, and the two proposal engines' checkp
 `grounding_dino`) from the Hugging Face host into the user-profile cache on each engine's first
 call. An adopter behind a restrictive firewall needs these hosts allow-listed, or the platform will
 fail at install, at first model build and at first proposal.
+
+Building the image (`tools/build_image.py`) fetches the two base images from Docker Hub, Debian's
+packages from `snapshot.debian.org`, the Python packages of its lock
+(`packages/traitform-web/image/`) from PyPI and PyTorch's wheel index, and the page's packages from
+the npm registry. Every Python package is checked against the hash its lock holds. Debian's
+packages are those of one moment of its archive, whose signatures apt checks; it is told to take
+that moment's Release files although they are past the date Debian set on them.
 
 ## What does not phone home
 
@@ -119,6 +126,25 @@ the in-app terminal records which executable it launched and passes its own sess
 correlation any launcher could set. None of it authenticates a person: the person at the keyboard
 stays a name the request declared, the breeder's confirmation routes keep taking that name from the
 body, and nothing refuses on any of these values.
+
+In the image, a connection from outside the container cannot arrive on its loopback, so a
+forwarder, `socat`, carries the published port from the container's own address to the same port on
+its loopback, where the backend listens, and every caller looks local to the backend. Three things
+stand in for the arrival check there. The compose file publishes the port on this computer's
+`127.0.0.1` alone, which keeps other computers out on Docker's engine 28 or later
+(<https://docs.docker.com/engine/network/port-publishing/>). Any other container reaches the page
+and the health answer, which hold no data, and is refused everything else for want of a key: one on
+the same Docker network through the forwarder, and on Docker Desktop any container through
+`host.docker.internal:<port>`, the name a container reaches this computer by
+(<https://docs.docker.com/desktop/features/networking/networking-how-tos/>). And the image's first
+program, which runs as root, keeps the start key in a file in memory that root alone reads, hands it
+to the backend on its standard input, and runs the backend as an ordinary user and the forwarder as
+a user of its own, so no program of the backend's user reads the key's file or stops the forwarder
+to stand in its place; the backend's own memory holds the key, as it does outside the image. The
+start script asks for a way in by one command run in the container as root. Photographs are mounted
+read-only. The store lies in a Docker volume, which Docker keeps in a folder of its own, on native
+Linux under `/var/lib/docker/volumes/`
+(<https://docs.docker.com/engine/storage/volumes/>).
 
 A key sets the window that the backend's starter opened apart from every other page a browser
 holds. It tells no person from another, and another program of the same person on this computer

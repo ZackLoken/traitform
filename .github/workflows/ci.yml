@@ -456,35 +456,134 @@ jobs:
             }
           done
 
-  # The documented container path is built and answers here, so CI meets a broken image first.
+  # The CPU image, built as a person builds it and opened from its start script, key and keyless.
   docker:
     needs: inputs
     if: needs.inputs.outputs.application-passed != 'true'
     runs-on: ubuntu-latest
+    env:
+      COMPOSE_FILE: packages/traitform-web/start/compose.yaml
+      TRAITFORM_BUILD: cpu
+      TRAITFORM_PORT: "8765"
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build image
-        run: docker build -f packages/traitform-web/Dockerfile -t traitform-web:ci .
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Build the CPU image from the commit checked out
+        env:
+          PYTHONPATH: packages/traitform-mcp/src
+        run: |
+          python tools/build_image.py cpu
+          echo "IMAGE=$(docker compose config --images)" >> "$GITHUB_ENV"
+
+      - name: The step that states the commit refuses a missing and a malformed one
+        run: |
+          refused() {
+            if docker build --progress=plain --build-arg BUILD=cpu "$@" \
+              -f packages/traitform-web/Dockerfile . > build.log 2>&1; then
+              echo "a build with $* was not refused"
+              exit 1
+            fi
+            grep -q SourceUnknownError build.log || { tail -20 build.log; exit 1; }
+          }
+          refused
+          refused --build-arg REPOSITORY=https://example.org/a.git --build-arg COMMIT=abc123
+
+      - name: The image answers the commit it was built from
+        run: |
+          commit=$(git rev-parse HEAD)
+          labeled=$(docker image inspect "$IMAGE" \
+            --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')
+          loaded=$(docker run --rm "$IMAGE" python -c \
+            "from traitform_mcp.source import loaded_source; print(loaded_source().commit)")
+          echo "checked out $commit, labeled $labeled, loaded $loaded"
+          [ "$labeled" = "$commit" ] && [ "$loaded" = "$commit" ]
 
       - name: Import smoke (the system libs the slim base doesn't ship)
-        run: |
-          docker run --rm traitform-web:ci \
-            python -c "import cv2, rasterio, sahi, torch, traitform_web"
+        run: docker run --rm "$IMAGE" python -c "import cv2, rasterio, sahi, torch, traitform_web"
 
-      - name: Run and poll for the GUI
+      - name: It refuses to start with no published port, and over folders it cannot take
         run: |
-          docker run --network host -d --name traitform-web-ci \
-            -e TRAITFORM_WORKSPACE=/tmp/traitform-workspace traitform-web:ci
-          for _ in $(seq 1 60); do
-            code=$(curl -s -o response.txt -w "%{http_code}" http://127.0.0.1:8765/ || true)
-            [ "$code" = "200" ] && break
-            sleep 1
-          done
-          echo "status: $code"
-          head -c 200 response.txt
-          docker stop traitform-web-ci
-          [ "$code" = "200" ]
+          if docker run --rm "$IMAGE" > run.log 2>&1; then exit 1; fi
+          grep -q "TRAITFORM_PUBLISHED_PORT is not set" run.log
+          mkdir -p "$RUNNER_TEMP/nested/inner"
+          refused() {
+            if sh packages/traitform-web/start/start.sh --no-browser "${@:2}" 2> start.log
+            then exit 1; fi
+            grep -q "$1" start.log || { cat start.log; exit 1; }
+          }
+          refused "are not apart" \
+            --photos "a=$RUNNER_TEMP/nested" --photos "b=$RUNNER_TEMP/nested/inner"
+          refused "is given to two photograph folders" \
+            --photos "a=$RUNNER_TEMP/nested" --photos "a=$RUNNER_TEMP/nested/inner"
+          refused "does not start over the folders it was given" \
+            --photos "Upper=$RUNNER_TEMP/nested"
+          refused "control character" --photos "a=$RUNNER_TEMP/new"$'\n'"line"
+          refused "start.sh takes" --photos
+          refused "already mounted" --photos "../institution=$RUNNER_TEMP/nested"
+
+      - name: Start it from its start script
+        run: |
+          odd="$RUNNER_TEMP/dollar\$x \${y}"
+          mkdir -p "$RUNNER_TEMP/photographs" "$RUNNER_TEMP/outputs" "$odd"
+          sh packages/traitform-web/start/start.sh --no-browser \
+            --photos "photographs=$RUNNER_TEMP/photographs" --photos "odd=$odd" \
+            --outputs "$RUNNER_TEMP/outputs"
+          mounted=$(docker inspect "$(docker compose ps -q traitform)" \
+            --format '{{range .Mounts}}{{if eq .Destination "/data/odd"}}{{.Source}}{{end}}{{end}}')
+          echo "mounted $mounted"
+          [ "$mounted" = "$odd" ]
+          [ "$(find "$RUNNER_TEMP" -maxdepth 1 -name 'dollar*' | wc -l)" = 1 ]
+
+      - name: Open it with the key and without
+        run: |
+          base="http://127.0.0.1:$TRAITFORM_PORT"
+          status() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+          way=$(docker compose exec -T --user root traitform \
+            python -m traitform_web.container way-in)
+          if docker compose exec -T --user traitform traitform \
+            python -m traitform_web.container way-in 2> way.log
+          then exit 1; fi
+          grep -q "asked for as root" way.log
+          entering=(-H "Origin: $base" -H 'Content-Type: application/json'
+            -d "{\"code\": \"${way#*#in=}\"}" "$base/api/enter")
+          [ "$(status "$base/")" = 200 ]
+          [ "$(status "$base/api/window")" = 401 ]
+          key=$(curl -sf "${entering[@]}" | jq -r .key)
+          [ "$(status "${entering[@]}")" = 401 ]
+          window=$(curl -sf -H "Authorization: Bearer $key" "$base/api/window")
+          [ "$(jq -r .source.commit <<< "$window")" = "$(git rev-parse HEAD)" ]
+          [ "$(status -H "Authorization: Bearer $key" -H 'Origin: http://127.0.0.1:9999' \
+            "$base/api/window")" = 403 ]
+          docker compose exec -T --user traitform traitform sh -c \
+            '! touch /data/photographs/written-from-inside'
+
+      - name: Another container on its network reaches the page and no data
+        run: |
+          network=$(docker inspect "$(docker compose ps -q traitform)" \
+            --format '{{range $name, $_ := .NetworkSettings.Networks}}{{$name}}{{end}}')
+          answered=$(docker run --rm --network "$network" -e TRAITFORM_PORT \
+            --entrypoint python "$IMAGE" -c '
+          import os, urllib.error, urllib.request
+          for path in ("/", "/api/window"):
+              asked = urllib.request.Request(
+                  "http://traitform:" + os.environ["TRAITFORM_PORT"] + path,
+                  headers={"Host": "127.0.0.1:" + os.environ["TRAITFORM_PORT"]},
+              )
+              try:
+                  print(urllib.request.urlopen(asked).status)
+              except urllib.error.HTTPError as refused:
+                  print(refused.code)
+          ')
+          echo "$answered"
+          [ "$answered" = "$(printf '200\n401')" ]
+
+      - name: What the application said
+        if: ${{ always() }}
+        run: docker compose logs traitform || true
 
   # The frontend's gates over the Frontend set alone, so one reading a file outside it fails.
   typescript:
@@ -570,8 +669,7 @@ jobs:
           path: ${{ runner.temp }}/passed
           key: passed-application-${{ needs.inputs.outputs.application-hash }}
 
-  # The files no other job reads: the workflow, the Dockerfile, every YAML file, the documents
-  # an adopter reads, and the whole history for a leaked secret.
+  # The files no other job reads, and the whole history for a leaked secret.
   files:
     runs-on: ubuntu-latest
     steps:
@@ -595,6 +693,9 @@ jobs:
         with:
           dockerfile: packages/traitform-web/Dockerfile
 
+      - name: The start script for macOS and Linux (shellcheck)
+        run: shellcheck packages/traitform-web/start/start.sh
+
       - name: YAML (yamllint)
         run: |
           pip install yamllint==1.38.0
@@ -608,8 +709,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  # The PowerShell script under tools, on the host that runs it. PSScriptAnalyzer is a module
-  # the windows runner image ships, so the job reads it from the image and not from the gallery.
+  # The PowerShell scripts, on the host that runs them, under the PSScriptAnalyzer its image ships.
   powershell:
     runs-on: windows-latest
     steps:
@@ -618,3 +718,7 @@ jobs:
       - name: PSScriptAnalyzer
         shell: pwsh
         run: Invoke-ScriptAnalyzer -Path tools -Recurse -EnableExit
+
+      - name: PSScriptAnalyzer over the start script for Windows
+        shell: pwsh
+        run: Invoke-ScriptAnalyzer -Path packages/traitform-web/start -Recurse -EnableExit

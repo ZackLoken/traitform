@@ -191,7 +191,7 @@ async def _shown(window: Window) -> WindowShown:
         ]
     return WindowShown(
         institution=institution,
-        folder=str(window.folders.institution),
+        folder=window.where,
         people=people,
         source=SourceRefused(refused=str(window.source))
         if isinstance(window.source, SourceUnknownError)

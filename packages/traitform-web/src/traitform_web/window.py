@@ -31,6 +31,9 @@ LOOK_EVERY_S = 10.0
 """How often problems are looked for while a page is open: provisional, as the design of the
 institution's store's tables states it, to be set by the time a look takes on the large program."""
 
+INSTITUTION_VOLUME_VARIABLE = "TRAITFORM_INSTITUTION_VOLUME"
+"""The variable naming the Docker volume the institution's folder lies in, set where it does."""
+
 PAGE_NOT_BUILT = "page not built"
 """The kind of problem of a checkout whose page is missing or not built from its source."""
 
@@ -80,11 +83,13 @@ def page_not_built(
 class Window:
     """The institution the backend serves: its folders, its store or nothing, and what it found.
 
+    ``where`` says where the institution's folder is, in words a person can find it by.
     ``source`` is where the running code is from, or the refusal saying why that cannot be told.
     ``look`` is the last look's answer, nothing before the first.
     """
 
     folders: ts.ComputerFolders
+    where: str
     kinds: Mapping[str, problems.Kind]
     source: Source | SourceUnknownError
     store: ts.InstitutionStore | None
@@ -155,8 +160,10 @@ def opened(
 ) -> Window:
     """Open the institution of ``folder`` with the outside folders ``environ`` names.
 
-    A folder with no database opens with no store, for the first run. Where the running code is
-    from is asked once here, and a refusal kept as the answer. Refuses a folder a backup was not
+    The folder is said to lie in the Docker volume :data:`INSTITUTION_VOLUME_VARIABLE` names, where
+    ``environ`` names one, and at its path otherwise. A folder with no database opens with no
+    store, for the first run. Where the running code is from is asked once here, and a refusal
+    kept as the answer. Refuses a folder a backup was not
     all put back in (``BackupNotPutBackError``), and what ``InstitutionStore`` refuses.
     """
     try:
@@ -167,8 +174,10 @@ def opened(
         source: Source | SourceUnknownError = loaded_source()
     except SourceUnknownError as exc:
         source = exc
+    volume = environ.get(INSTITUTION_VOLUME_VARIABLE)
     return Window(
         folders=ts.folders_of(folder, environ),
+        where=str(folder) if volume is None else f"Docker volume {volume}",
         kinds={
             **problems.KINDS,
             PAGE_NOT_BUILT: functools.partial(page_not_built, not_rebuilt),
