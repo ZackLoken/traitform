@@ -11,10 +11,13 @@ export const LAYOUT_KEY = "traitform/layout";
 /** The pane of Notifications, by its id in the arrangement. */
 export const NOTIFICATIONS = "notifications";
 
-/** The share of the row the page and the panes first take: provisional, the panes about a
- *  fifth of a window 1600 pixels wide, as the mockup draws them. */
+/** The share of the row the page and the panes first take: provisional, the panes a fifth of a
+ *  window 1600 pixels wide, the 320 pixels of the mockup's `PANE` at `src/app/store.ts:101`. */
 const PAGE_WEIGHT = 80;
 const PANES_WEIGHT = 20;
+
+/** The narrowest a pane is drawn, from the mockup's `src/app/Panes.tsx:41`. */
+const PANES_MIN_PX = 260;
 
 /** The arrangement the window opens with: the page, and Notifications docked at its right. */
 const DEFAULT: IJsonModel = {
@@ -23,7 +26,7 @@ const DEFAULT: IJsonModel = {
     tabEnableFloat: true,
     tabEnableFloatIcon: true,
     tabSetEnableMaximize: false,
-    tabSetMinWidth: 260,
+    tabSetMinWidth: PANES_MIN_PX,
   },
   borders: [{ type: "border", location: "right", children: [] }],
   layout: {

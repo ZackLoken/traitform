@@ -73,12 +73,13 @@ FILE_NOT_FOUND = "File not found: it was moved or deleted"
 """What Files answers for what is not there, in the words of the design's states."""
 
 FOUND_AT_MOST = 12
-"""How many accessions and families a search of the plant ladder shows, as the mockup's ladder
-shows; each is counted with a query of its own."""
+"""How many accessions and families a search of the plant ladder shows, from the mockup's
+``src/app/View.tsx:125``; each is counted with a query of its own."""
 
 NOTIFICATIONS_PAGE = 50
 """How many lines of what completed and what was mended a page of Notifications reads: provisional,
-a page that fills the pane."""
+a page that fills the pane three times over, where a line measured 45 pixels tall in a pane 713
+pixels tall in a window 1280 by 800."""
 
 SHOWN_FILE_HEADERS = {
     "X-Content-Type-Options": "nosniff",

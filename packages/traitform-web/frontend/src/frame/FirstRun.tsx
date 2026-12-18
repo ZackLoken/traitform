@@ -13,6 +13,7 @@ import { useLoaded } from "../api/useLoaded";
 import { tell, useWindow } from "../store";
 import { Command } from "../ui/Command";
 import { Form, Text, Ways } from "../ui/Form";
+import { EDGE_PX, MENU_GAP_PX } from "../ui/Menu";
 import { OWN, say } from "../words";
 
 import { startAs } from "./person";
@@ -72,8 +73,8 @@ function CoordinatesPick({
         <Popover.Content
           className="menu"
           align="start"
-          sideOffset={2}
-          collisionPadding={4}
+          sideOffset={MENU_GAP_PX}
+          collisionPadding={EDGE_PX}
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
           {found.map((x) => (
@@ -164,7 +165,7 @@ function Naming({ folder, onClose }: { folder: string; onClose: () => void }) {
     );
   };
   return (
-    <Form title="Name institution" main="Save" onMain={save} why={why} wide={520} onClose={onClose}>
+    <Form title="Name institution" main="Save" onMain={save} why={why} onClose={onClose}>
       <Ways
         name={OWN.firstRunAsks}
         all={[

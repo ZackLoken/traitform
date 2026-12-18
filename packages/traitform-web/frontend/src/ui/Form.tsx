@@ -12,14 +12,17 @@ interface Props {
   onMain: () => void;
   why: string | null;
   onClose?: () => void;
-  wide?: number;
   children: ReactNode;
   /** It can be left only by doing its one thing, as the first run is. */
   stays?: boolean;
 }
 
+/** The width of a dialog, the mockup's default at its `src/ui/Form.tsx:19`, which its Name
+ *  institution takes at `src/forms/institution.tsx:23`. */
+const FORM_WIDE_PX = 460;
+
 /** A dialog with one thing to do. */
-export function Form({ title, main, onMain, why, onClose, wide = 460, children, stays }: Props) {
+export function Form({ title, main, onMain, why, onClose, children, stays }: Props) {
   return (
     <Dialog.Root
       open
@@ -31,7 +34,7 @@ export function Form({ title, main, onMain, why, onClose, wide = 460, children, 
         <Dialog.Overlay className="veil dim" />
         <Dialog.Content
           className="form"
-          style={{ width: wide }}
+          style={{ width: FORM_WIDE_PX }}
           aria-describedby={undefined}
           data-form={title}
           onEscapeKeyDown={(e) => {

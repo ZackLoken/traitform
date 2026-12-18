@@ -81,6 +81,10 @@ export const OWN = {
   storeShut: "The store is read only through Traitform",
 } as const;
 
+/** How many characters of the code's commit are shown, the length `git rev-parse --short` prints
+ *  for this repository's commits. */
+export const COMMIT_SHOWN = 9;
+
 /** A number with its thousands marked. */
 export const count = (n: number): string => n.toLocaleString("en-US");
 

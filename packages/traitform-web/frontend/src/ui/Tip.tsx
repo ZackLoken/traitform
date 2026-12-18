@@ -1,6 +1,8 @@
 /** The one tip of the window, over what the pointer rests on or the keyboard focuses. */
 import { useEffect, useState } from "react";
 
+import { EDGE_PX } from "./Menu";
+
 interface Shown {
   name: string;
   why: string;
@@ -9,12 +11,19 @@ interface Shown {
   above: boolean;
 }
 
-/** How long the pointer rests before a tip shows, the delay of Windows' own tips: provisional,
- *  from the mockup's tip. */
+/** How long the pointer rests before a tip shows: provisional, from the mockup's
+ *  `src/ui/Tip.tsx:14`. */
 const WAIT_MS = 450;
 
-/** Room kept below a tip before it shows above instead, from the mockup's tip. */
+/** Room kept below a tip before it shows above instead, from the mockup's `src/ui/Tip.tsx:26`. */
 const ROOM_PX = 110;
+
+/** The gap between a tip and what it names, from the mockup's `src/ui/Tip.tsx:32`. */
+const GAP_PX = 6;
+
+/** The widest a tip is drawn, from the `max-width` of `.tip` at the mockup's
+ *  `src/styles.css:137`. */
+const TIP_WIDE_PX = 320;
 
 /** The tip: it reads `data-tip` and `data-why` from what the pointer rests on or the keyboard
  *  focuses, the name and why it cannot act. */
@@ -29,8 +38,8 @@ export function Tip() {
       setShown({
         name: el.getAttribute("data-tip") ?? "",
         why: el.getAttribute("data-why") ?? "",
-        x: Math.max(4, Math.min(r.left, window.innerWidth - 324)),
-        y: above ? window.innerHeight - r.top + 6 : r.bottom + 6,
+        x: Math.max(EDGE_PX, Math.min(r.left, window.innerWidth - TIP_WIDE_PX - EDGE_PX)),
+        y: above ? window.innerHeight - r.top + GAP_PX : r.bottom + GAP_PX,
         above,
       });
     };
@@ -67,7 +76,11 @@ export function Tip() {
     <div
       role="tooltip"
       className="tip"
-      style={{ left: shown.x, ...(shown.above ? { bottom: shown.y } : { top: shown.y }) }}
+      style={{
+        left: shown.x,
+        maxWidth: TIP_WIDE_PX,
+        ...(shown.above ? { bottom: shown.y } : { top: shown.y }),
+      }}
     >
       <b>{shown.name}</b>
       {shown.why && <span className="tip-why">{shown.why}</span>}

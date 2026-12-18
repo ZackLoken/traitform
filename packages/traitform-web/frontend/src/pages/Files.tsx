@@ -17,8 +17,8 @@ import { type Listed, useFiltered } from "../ui/filter";
 import { FilterBar } from "../ui/FilterBar";
 import { day, dayKey, OWN, say, several, size, STATES } from "../words";
 
-/** The most of a text file read to show it: provisional, a quarter of a megabyte, which a
- *  browser draws at once. */
+/** The most of a text file read to show it: provisional, a quarter of a megabyte, which Chromium
+ *  read and drew in 269 milliseconds in a window 1280 pixels wide, measured on a laptop. */
 const TEXT_BYTES = 256 * 1024;
 
 /** The path of `name` in the folder `folder`, `.` the institution's own. */

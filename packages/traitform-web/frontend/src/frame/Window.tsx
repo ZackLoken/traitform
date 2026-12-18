@@ -16,7 +16,7 @@ import { Command, ICONS } from "../ui/Command";
 import { Form } from "../ui/Form";
 import { Menu, MenuHead, MenuItem } from "../ui/Menu";
 import { Tip } from "../ui/Tip";
-import { OWN, PLACES, say } from "../words";
+import { COMMIT_SHOWN, OWN, PLACES, say } from "../words";
 
 import { Dock } from "./Dock";
 import { FirstRun } from "./FirstRun";
@@ -27,6 +27,9 @@ import { startAs } from "./person";
 import { sayView, spell, useLadders } from "./picks";
 import { LadderPanel, ViewLine } from "./View";
 
+/** How many initials the top bar shows, from the mockup's `src/app/App.tsx:73`. */
+const INITIALS = 2;
+
 /** A person's initials, as the top bar shows who is working. */
 const initialsOf = (name: string): string =>
   name
@@ -34,7 +37,7 @@ const initialsOf = (name: string): string =>
     .filter(Boolean)
     .map((x) => x[0])
     .join("")
-    .slice(0, 2)
+    .slice(0, INITIALS)
     .toUpperCase();
 
 /** Add a person by name, as the person working, and start working as them. */
@@ -109,7 +112,7 @@ function InstitutionMenu({ shown }: { shown: WindowShown }) {
   const now = picks.join(",");
   const source =
     shown.source.kind === "known"
-      ? `${OWN.code} ${shown.source.commit.slice(0, 9)}${shown.source.changed ? `, ${OWN.withChanges}` : ""}`
+      ? `${OWN.code} ${shown.source.commit.slice(0, COMMIT_SHOWN)}${shown.source.changed ? `, ${OWN.withChanges}` : ""}`
       : shown.source.refused;
   return (
     <Menu

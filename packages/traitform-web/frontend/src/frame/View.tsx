@@ -15,6 +15,10 @@ import { count, OWN } from "../words";
 
 import { isOf, placeTicked, sayView, spell, unspell, useLadders } from "./picks";
 
+/** How far each level of a ladder stands in from the one above, from the mockup's
+ *  `src/app/View.tsx:38`. */
+const STEP_PX = 16;
+
 /** One check box of a ladder: ticked, not ticked or partly ticked, its name and its count, gray
  *  where nothing in the rest of the view matches it, and what stands under it once unfolded. */
 function Node({
@@ -35,7 +39,10 @@ function Node({
   const [open, setOpen] = useState(true);
   return (
     <>
-      <div className={`view-node ${n === 0 ? "none" : ""}`} style={{ paddingLeft: depth * 16 }}>
+      <div
+        className={`view-node ${n === 0 ? "none" : ""}`}
+        style={{ paddingLeft: depth * STEP_PX }}
+      >
         {children ? (
           <button
             type="button"

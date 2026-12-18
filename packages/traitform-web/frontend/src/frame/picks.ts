@@ -83,7 +83,7 @@ export function placeTicked(values: LadderValue[], picks: string[], tick: string
   const farmOf = (orchard: string) => values.find((v) => spell(v.pick) === orchard)?.farm ?? null;
   let next = [...picks];
   if (tick.startsWith("farm:")) {
-    const farm = tick.slice(5);
+    const farm = tick.slice("farm:".length);
     next = next.includes(tick)
       ? next.filter((p) => p !== tick)
       : [...next.filter((p) => !orchardsOf(farm).includes(p)), tick];

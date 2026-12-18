@@ -53,9 +53,11 @@
   --flexlayout-color-float-window-header-background: var(--lift);
   --flexlayout-color-popup-unselected-background: var(--lift);
   --flexlayout-color-popup-selected-background: var(--green-wash);
+  /* The body's size, from the mockup's src/styles.css:19. */
   --flexlayout-font-size: 13px;
   --flexlayout-font-family: Archivo, sans-serif;
-  --flexlayout-splitter-size: 6px;
+  /* The width of a grip, from the mockup's src/styles.css:728. */
+  --flexlayout-splitter-size: 8px;
 }
 
 /* A pane */
@@ -80,7 +82,8 @@
 }
 .problem .words,
 .event .words,
-.panel .kv > span:last-child {
+.panel .kv > span:last-child,
+.form .note-in {
   overflow-wrap: anywhere;
 }
 
@@ -97,8 +100,9 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  flex: 1 1 160px;
-  min-width: 120px;
+  /* Room for the widest placeholder whole, "Filter notifications": its button, gap and field
+     measured 30, 2 and 124 pixels at 1280. */
+  flex: 1 0 156px;
 }
 .filter-in .typed {
   flex: 1;
@@ -192,6 +196,7 @@ a.cmd {
 }
 [data-radix-popper-content-wrapper] > .menu {
   position: relative;
+  /* A menu's tallest, from the mockup's src/styles.css:128. */
   max-height: min(70vh, var(--radix-popper-available-height, 70vh));
 }
 .q-name {
@@ -265,6 +270,8 @@ a.cmd {
     min-height: 240px;
   }
 }
+/* Overview's panel goes above its matrix where the page is as narrow as the mockup's own page
+   rules fold at, its src/styles.css:547: provisional. */
 @container (max-width: 860px) {
   .two:has(> .has-matrix) {
     flex-direction: column;

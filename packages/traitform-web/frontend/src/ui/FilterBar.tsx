@@ -13,6 +13,7 @@ import { count } from "../words";
 
 import { Command } from "./Command";
 import { type Chip, chipOf, chipsOf, keeps, type Listed, WORDS } from "./filter";
+import { EDGE_PX, MENU_GAP_PX } from "./Menu";
 
 interface Hit {
   field: string;
@@ -128,8 +129,8 @@ export function FilterBar<T>({ listed, rows }: { listed: Listed<T>; rows: T[] })
           <Popover.Content
             className="menu filter-hits"
             align="start"
-            sideOffset={2}
-            collisionPadding={4}
+            sideOffset={MENU_GAP_PX}
+            collisionPadding={EDGE_PX}
             onOpenAutoFocus={(e) => e.preventDefault()}
           >
             {hits.map((hit) => (
