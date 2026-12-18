@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Build the application's image from one commit of this checkout, for CI and for a person alike.
+"""Build the application's image from one commit of this checkout.
 
     python tools/build_image.py <cpu|cu132> [--revision <rev>]
 
@@ -46,10 +46,6 @@ class BuildRefusedError(Exception):
     """The image is not built, for the reason the message gives."""
 
 
-def _text(raw: bytes) -> str:
-    return raw.decode("utf-8", "surrogateescape").strip()
-
-
 def exported(checkout: Path, revision: str, into: Path) -> tuple[str, str]:
     """Write the commit ``revision`` names in ``checkout`` to ``into``, and return its source.
 
@@ -59,9 +55,9 @@ def exported(checkout: Path, revision: str, into: Path) -> tuple[str, str]:
     what an archive holds without being committed, and one with no remote; and
     (``SourceUnknownError``) what git refuses, in its words.
     """
-    env = source._git_environment()
-    attributes = checkout / _text(
-        source._git(
+    env = source.git_environment()
+    attributes = checkout / source.decoded(
+        source.git(
             checkout, "rev-parse", "--git-path", "info/attributes", env=env
         )
     )
@@ -71,8 +67,8 @@ def exported(checkout: Path, revision: str, into: Path) -> tuple[str, str]:
             "commit as it is; move it out of the git folder, then build again"
         )
     commit = source.checked_commit(
-        _text(
-            source._git(
+        source.decoded(
+            source.git(
                 checkout,
                 "rev-parse",
                 "--verify",
@@ -82,7 +78,7 @@ def exported(checkout: Path, revision: str, into: Path) -> tuple[str, str]:
             )
         )
     )
-    repository = source._repository(checkout, env)
+    repository = source.remote_repository(checkout, env)
     if repository is None:
         raise BuildRefusedError(
             f"the checkout {checkout} has no remote, and an image states the repository it is "
@@ -91,7 +87,7 @@ def exported(checkout: Path, revision: str, into: Path) -> tuple[str, str]:
     no_attributes = into / "no-attributes"
     no_attributes.touch()
     archive = into / "source.tar"
-    source._git(
+    source.git(
         checkout,
         "-c",
         f"core.attributesFile={no_attributes}",
@@ -165,7 +161,11 @@ def main(argv: list[str]) -> int:
             return 1
         context = Path(folder) / "context"
         tag = image_name(context, args.build)
-        print(f"Building {tag} from {commit} of {repository}", flush=True)
+        print(
+            f"Building {tag} from the commit {commit} of {repository}; what is not "
+            "committed is left out.",
+            flush=True,
+        )
         return subprocess.run(
             [
                 "docker",
