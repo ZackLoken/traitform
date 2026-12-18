@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import threading
 from typing import TYPE_CHECKING
 
@@ -252,6 +253,9 @@ def test_a_backup_is_not_put_back_while_the_application_runs_there(
 def test_a_putting_back_stopped_part_way_is_refused_at_the_open_and_done_whole_at_the_next_try(
     named: Named, tmp_path: Path
 ) -> None:
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    (elsewhere / "kept.txt").write_text("someone else's\n", encoding="utf-8")
     runs = named.folders.institution / "runs"
     runs.mkdir()
     for n in range(1500):
@@ -270,6 +274,7 @@ def test_a_putting_back_stopped_part_way_is_refused_at_the_open_and_done_whole_a
         if (stopped / "runs").exists()
         else 0
     )
+    linked(stopped / "left", elsewhere)
 
     with pytest.raises(ts.BackupNotPutBackError):
         ts.InstitutionStore(stopped)
@@ -287,6 +292,8 @@ def test_a_putting_back_stopped_part_way_is_refused_at_the_open_and_done_whole_a
         for path in runs.iterdir()
     )
     assert not ts.putting_back_mark(stopped).exists()
+    assert not os.path.lexists(stopped / "left")
+    assert [path.name for path in elsewhere.iterdir()] == ["kept.txt"]
 
 
 def test_a_backup_is_not_put_back_into_a_folder_holding_a_link_or_a_hidden_name(
