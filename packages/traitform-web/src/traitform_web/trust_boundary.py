@@ -59,10 +59,20 @@ NOT_STARTED_HERE = (
 )
 """What a connection holding no key is answered, and a way in that is not taken."""
 
+PAGE_PATH = "/"
+"""The route the built page is served at."""
+
+HEALTH_PATH = "/health"
+"""The route of the health answer."""
+
 ENTER_PATH = "/api/enter"
 """The route a page posts its way in's code to."""
 
-OPEN_PATHS = frozenset({"/", "/health", ENTER_PATH})
+FRONTEND_SERVING_PATHS = frozenset({PAGE_PATH, HEALTH_PATH})
+"""The paths the app serves for itself, the built page and the health answer; neither is an API
+route."""
+
+OPEN_PATHS = FRONTEND_SERVING_PATHS | {ENTER_PATH}
 """The paths a connection with no key is served: the page, which holds no data, the health answer,
 which says only that the backend is up, and the way in."""
 

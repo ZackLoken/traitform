@@ -63,7 +63,9 @@ from traitform_web.state import (
 )
 from traitform_web.trust_boundary import (
     ENTER_PATH,
+    HEALTH_PATH,
     NOT_STARTED_HERE,
+    PAGE_PATH,
     KeyedSession,
     NotEnteredError,
     TrustBoundaryMiddleware,
@@ -289,12 +291,7 @@ if page.ASSETS_DIR.exists():
     )
 
 
-FRONTEND_SERVING_PATHS = frozenset({"/", "/health"})
-"""The paths this app serves for itself, the built frontend's page and the health probe; neither
-is an API route."""
-
-
-@app.get("/health")
+@app.get(HEALTH_PATH)
 def health() -> dict:
     """Answer the health probe with ``{"status": "ok"}``."""
     return {"status": "ok"}
@@ -327,7 +324,7 @@ def enter(taken: WayInTaken) -> Entered:
         raise HTTPException(401, NOT_STARTED_HERE) from exc
 
 
-@app.get("/")
+@app.get(PAGE_PATH)
 def index() -> Response:
     """Serve the built frontend's ``index.html``, or a 503 saying the bundle is missing.
 

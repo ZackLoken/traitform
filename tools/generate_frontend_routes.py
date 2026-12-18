@@ -8,7 +8,7 @@ vocabulary, which ``tools/generate_frontend_types.py`` renders, and ``string`` w
 declared ``str``. It also emits the
 dev-proxy module at :data:`PROXY_GENERATED_PATH`: one dev-proxy prefix per distinct first path
 segment of every registered HTTP or WebSocket route, ``ws`` true wherever a socket is mounted
-under it, excluding the paths ``traitform_web.app.FRONTEND_SERVING_PATHS`` names (the app's own
+under it, excluding the paths ``trust_boundary.FRONTEND_SERVING_PATHS`` names (the app's own
 frontend and health routes), with the backend's loopback host and default port. The routes are
 FastAPI's effective route contexts, and both modules are formatted by the frontend's installed
 Prettier under its own configuration.
@@ -215,9 +215,9 @@ def collect_proxy_entries(app: FastAPI) -> list[tuple[str, bool]]:
     """Return one dev-proxy prefix per distinct first path segment of a registered route, sorted.
 
     Each is paired with whether a websocket is mounted under it. Excludes the paths
-    ``traitform_web.app.FRONTEND_SERVING_PATHS`` names: the app's own frontend and health routes.
+    ``trust_boundary.FRONTEND_SERVING_PATHS`` names: the app's own frontend and health routes.
     """
-    from traitform_web.app import FRONTEND_SERVING_PATHS
+    from traitform_web.trust_boundary import FRONTEND_SERVING_PATHS
 
     ws_by_prefix: dict[str, bool] = {}
     for _name, path, method, _ in collect_routes(app):
