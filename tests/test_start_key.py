@@ -9,6 +9,8 @@ handed the agent it started.
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 import socket
 import subprocess
@@ -169,9 +171,18 @@ def _entering(code: str) -> httpx.Response:
 
 
 def _assert_not_taken(answer: httpx.Response) -> None:
+    """Assert the way in was refused in the design's words, printing nothing an answer holds."""
     __tracebackhide__ = True
-    assert answer.status_code == 401, answer.text
+    assert answer.status_code == 401
     assert answer.json() == {"detail": SAYS}
+
+
+def _signed_by_hand(name: str, ends: str) -> str:
+    """Return a code over ``name`` and ``ends`` as written, signed under the tests' start key."""
+    signature = hmac.new(
+        START_KEY.encode(), f"{name}.{ends}".encode(), hashlib.sha256
+    ).hexdigest()
+    return f"{name}.{ends}.{signature}"
 
 
 @pytest.mark.usefixtures("client")
@@ -210,6 +221,75 @@ def test_a_late_an_altered_and_an_earlier_starts_way_in_are_not_taken() -> (
         "é.1.é",
     ):
         _assert_not_taken(_entering(code))
+    assert _entering(f"{name}.{ends}.{signature}").status_code == 200
+
+
+RESPELLED = [
+    pytest.param("9" * 5000, id="more-digits-than-a-number-reads"),
+    pytest.param("0{ends}", id="a-leading-zero"),
+    pytest.param("+{ends}", id="a-plus-sign"),
+    pytest.param("-{ends}", id="a-minus-sign"),
+    pytest.param(" {ends}", id="a-space-before"),
+    pytest.param("{ends} ", id="a-space-after"),
+    pytest.param("{ends}x", id="a-letter"),
+    pytest.param("1_{ends}", id="an-underscore"),
+    pytest.param("{ends}.0", id="a-fraction"),
+    pytest.param("١٢٣٤٥٦٧٨٩٠١", id="digits-of-another-script"),
+    pytest.param("", id="nothing"),
+]
+"""Ends of a way in that are not as its signer writes one, ``{ends}`` standing for a true end."""
+
+
+@pytest.mark.parametrize("respelled", RESPELLED)
+@pytest.mark.usefixtures("client")
+def test_a_way_in_whose_end_was_respelled_is_not_taken_and_the_one_signed_still_is(
+    respelled: str,
+) -> None:
+    """An end changed after the signing is refused as any altered code is, and nothing fails."""
+    name, ends, signature = way_in_code(START_KEY, WAY_IN_S).split(".")
+
+    altered = f"{name}.{respelled.format(ends=ends)}.{signature}"
+
+    _assert_not_taken(_entering(altered))
+    assert _entering(f"{name}.{ends}.{signature}").status_code == 200
+
+
+@pytest.mark.parametrize("respelled", RESPELLED)
+@pytest.mark.usefixtures("client")
+def test_a_way_in_signed_over_an_end_in_another_spelling_is_not_taken(
+    respelled: str,
+) -> None:
+    """A code whose signature holds is taken only with its end in the one spelling a signer writes.
+
+    Signed by hand under the start key, an end in another spelling is refused, and the same name
+    with its end as a signer writes it is taken.
+    """
+    name, ends, _ = way_in_code(START_KEY, WAY_IN_S).split(".")
+
+    _assert_not_taken(
+        _entering(_signed_by_hand(name, respelled.format(ends=ends)))
+    )
+    assert _entering(_signed_by_hand(name, ends)).status_code == 200
+
+
+@pytest.mark.usefixtures("client")
+def test_a_code_that_is_no_text_a_signer_could_write_is_refused_and_nothing_fails() -> (
+    None
+):
+    """A code holding half of a character pair, which no encoding writes, is answered a refusal."""
+    name, ends, signature = way_in_code(START_KEY, WAY_IN_S).split(".")
+    for body in (
+        f'{{"code": "{name}.{ends}.\\ud800"}}',
+        f'{{"code": "{name}.\\ud800.{signature}"}}',
+        '{"code": "\\ud800"}',
+    ):
+        answer = _anyone().post(
+            "/api/enter",
+            content=body.encode("ascii"),
+            headers={"content-type": "application/json"},
+        )
+        _assert_not_taken(answer)
+
     assert _entering(f"{name}.{ends}.{signature}").status_code == 200
 
 
@@ -265,6 +345,9 @@ def test_a_request_is_served_from_no_page_and_from_the_backends_own_alone(
         "http://localhost",
         "https://127.0.0.1",
         "null",
+        "http://[",
+        "http://[x]",
+        "http://127.0.0.1:080",
     ):
         refused = client.request(
             method, "/api/state", headers={"origin": origin}
@@ -296,6 +379,26 @@ def test_the_development_pages_origin_is_taken_only_when_the_start_names_it() ->
     )
     with pytest.raises(ValueError, match="TRAITFORM_DEV_ORIGIN"):
         keys.start(START_KEY, published_port=None, dev_origin="5173")
+
+
+@pytest.mark.parametrize(
+    "port",
+    ["08765", "+8765", " 8765", "8_765", "²", "9" * 5000, "0", "65536"],
+)
+@pytest.mark.usefixtures("client")
+def test_a_host_whose_port_is_not_spelled_as_a_port_is_refused_and_nothing_fails(
+    port: str,
+) -> None:
+    """A Host is taken with its port in the one spelling of a port, and any other is refused."""
+    inside = TestClient(
+        app, base_url="http://127.0.0.1:8765", raise_server_exceptions=False
+    )
+
+    assert inside.get("/health").status_code == 200
+    named = f"127.0.0.1:{port}".encode("latin-1")
+    respelled = inside.get("/health", headers={"host": named})
+    assert respelled.status_code == 400
+    assert respelled.text == "invalid host header"
 
 
 @pytest.mark.usefixtures("client")

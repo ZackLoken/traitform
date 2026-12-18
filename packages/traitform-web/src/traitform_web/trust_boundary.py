@@ -130,7 +130,8 @@ def parse_authority(value: str, default_port: int | None) -> Authority:
     """Parse ``host[:port]`` into a canonical authority; a missing port takes ``default_port``.
 
     Raises ``ValueError`` for a malformed value: a scheme, a path, a query, a fragment, userinfo,
-    a non-numeric or out-of-range port, or mismatched IPv6 brackets.
+    mismatched IPv6 brackets, or a port that is not a number from 1 to 65535 in the one spelling
+    Python writes it in.
     """
     v = value.strip()
     if not v or "/" in v or "?" in v or "#" in v:
@@ -149,13 +150,14 @@ def parse_authority(value: str, default_port: int | None) -> Authority:
             host, port_text = v, ""
         elif ":" in host:
             raise ValueError(f"not an authority: {value!r}")
-    port: int | None
-    if port_text:
-        if not port_text.isdigit() or not 1 <= int(port_text) <= 65535:
-            raise ValueError(f"not an authority: {value!r}")
+    if not port_text:
+        return canonical_host(host), default_port
+    try:
         port = int(port_text)
-    else:
-        port = default_port
+    except ValueError as exc:
+        raise ValueError(f"not an authority: {value!r}") from exc
+    if str(port) != port_text or not 1 <= port <= 65535:
+        raise ValueError(f"not an authority: {value!r}")
     return canonical_host(host), port
 
 
@@ -259,7 +261,10 @@ def parse_origin(origin: str) -> Origin | None:
     No origin: a scheme other than HTTP's and WebSocket's, no host, a path, a query, a fragment
     or userinfo.
     """
-    parts = urlsplit(origin.strip())
+    try:
+        parts = urlsplit(origin.strip())
+    except ValueError:
+        return None
     if parts.scheme not in ("http", "https", "ws", "wss") or not parts.netloc:
         return None
     if (
@@ -341,13 +346,16 @@ def _digest(key: str) -> bytes:
     return hashlib.sha256(key.encode("utf-8")).digest()
 
 
-def _signature(start_key: str, name: str, ends: int) -> str:
-    """Return the signature of a way in's name and end under ``start_key`` (HMAC-SHA256)."""
-    return hmac.new(
-        start_key.encode("utf-8"),
-        f"{name}.{ends}".encode(),
-        hashlib.sha256,
-    ).hexdigest()
+def _signature(start_key: str, signed: bytes) -> bytes:
+    """Return the signature of ``signed`` under ``start_key``: HMAC-SHA256, in hexadecimal.
+
+    ``signed`` is a way in's name, a dot and its end, byte for byte as the code holds them.
+    """
+    return (
+        hmac.new(start_key.encode("utf-8"), signed, hashlib.sha256)
+        .hexdigest()
+        .encode("ascii")
+    )
 
 
 def way_in_code(start_key: str, lasts_s: int) -> str:
@@ -356,9 +364,8 @@ def way_in_code(start_key: str, lasts_s: int) -> str:
     It is a new random name, the time it ends, ``lasts_s`` seconds from now, and their signature
     under ``start_key``, so it is taken for the start ``start_key`` began and for no other.
     """
-    name = new_key()
-    ends = int(time.time()) + lasts_s
-    return f"{name}.{ends}.{_signature(start_key, name, ends)}"
+    signed = f"{new_key()}.{int(time.time()) + lasts_s}".encode("ascii")
+    return b".".join((signed, _signature(start_key, signed))).decode("ascii")
 
 
 def way_in(start_key: str, origin: str, lasts_s: int) -> str:
@@ -394,7 +401,7 @@ class Keys:
         """Hold nothing."""
         self._lock = threading.Lock()
         self._start_key: str | None = None
-        self._used: dict[str, int] = {}
+        self._used: dict[bytes, int] = {}
         self._windows: list[bytes] = []
         self._sessions: dict[str, tuple[bytes, KeyedSession]] = {}
         self.published_port: int | None = None
@@ -429,31 +436,36 @@ class Keys:
     def enter(self, code: str) -> str:
         """Take the way in whose code is ``code``, once, and return a new window key.
 
-        Raises :class:`NotEnteredError` for a code used before, one whose time has ended, and one
-        whose signature is not this start's.
+        The signature is compared first, over the code's bytes as they arrived, and only a code
+        whose signature holds is read. Raises :class:`NotEnteredError` for a code whose signature
+        is not this start's, one whose end is not written as :func:`way_in_code` writes it, one
+        whose time has ended, and one used before.
         """
-        name, _, rest = code.partition(".")
-        ends, _, signature = rest.partition(".")
+        try:
+            signed, _, signature = code.encode("utf-8").rpartition(b".")
+        except UnicodeEncodeError:
+            raise NotEnteredError from None
         with self._lock:
+            if self._start_key is None or not hmac.compare_digest(
+                signature, _signature(self._start_key, signed)
+            ):
+                raise NotEnteredError
+            name, _, written = signed.partition(b".")
+            try:
+                ends = int(written)
+            except ValueError:
+                raise NotEnteredError from None
+            if str(ends).encode("ascii") != written:
+                raise NotEnteredError
             now = time.time()
             self._used = {
                 used: until
                 for used, until in self._used.items()
                 if until > now
             }
-            if (
-                self._start_key is None
-                or not ends.isascii()
-                or not ends.isdigit()
-                or not hmac.compare_digest(
-                    signature.encode("utf-8"),
-                    _signature(self._start_key, name, int(ends)).encode(),
-                )
-                or int(ends) <= now
-                or name in self._used
-            ):
+            if ends <= now or name in self._used:
                 raise NotEnteredError
-            self._used[name] = int(ends)
+            self._used[name] = ends
             key = new_key()
             self._windows.append(_digest(key))
         return key
