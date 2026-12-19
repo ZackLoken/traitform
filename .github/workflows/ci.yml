@@ -493,6 +493,7 @@ jobs:
             "$walks::test_a_stop_that_fails_after_the_reader_raised_is_raised_chained_onto_that_failure"
             "$walks::test_a_second_walk_over_the_same_root_writes_its_own_folder"
             "$person::test_a_kept_window_of_the_build_is_read_again_and_one_of_another_build_is_refused"
+            "$person::test_a_kept_mockup_count_is_compared_with_the_walk_without_a_browser"
           )
           for node in "${nodes[@]}"; do
             grep -qF "$node PASSED" "$RUNNER_TEMP/scratch-server-output.txt" || {

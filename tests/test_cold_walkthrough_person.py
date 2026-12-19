@@ -164,3 +164,49 @@ def test_a_kept_window_of_the_build_is_read_again_and_one_of_another_build_is_re
     by_name = {x["name"]: x for x in walked["found"]}
     assert by_name["File/one"]["wrong"] is None
     assert by_name["R81"]["unreached"] == "14 windows are not walked yet"
+
+
+@ON_WINDOWS
+def test_a_kept_mockup_count_is_compared_with_the_walk_without_a_browser(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    walked, counted = tmp_path / "walked", tmp_path / "counted"
+    _keep(walked, "B1", [_verdict("row", "small", "File/one")])
+    cold_walkthrough.walk_build(_design({}), walked, (), (), 18800)
+    kept = counted / "seats" / "small-1600.json"
+    kept.parent.mkdir(parents=True)
+    kept.write_text(
+        json.dumps(
+            {
+                "home/files": [
+                    {"name": "Files", "did": "led to home/files", "to": ""},
+                    {"name": "Import", "did": "acted", "to": "import"},
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    capsys.readouterr()
+
+    assert (
+        cold_walkthrough.count_mockup(
+            "http://127.0.0.1:1/",
+            walked / "walk.json",
+            counted,
+            ("small",),
+            (1600,),
+        )
+        == 0
+    )
+    printed = capsys.readouterr().out
+
+    assert "differs: 1 controls in the window, 2 in the mockup" in printed
+    assert "only in the mockup: Import" in printed
+    assert "differs: 1 links" not in printed
+    assert json.loads(
+        (counted / "mockup.json").read_text(encoding="utf-8")
+    ) == {
+        "small/1600/home/files": json.loads(kept.read_text(encoding="utf-8"))[
+            "home/files"
+        ]
+    }
