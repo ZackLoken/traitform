@@ -8,10 +8,12 @@
         [--settings <file>]
 
 ``person`` is the scripted walk of one build. ``--design`` is the folder of the application's
-design (``build-map.yaml``, ``build-map.md``, ``program.yaml``, ``refusals.md`` and
-``design-sheet.md``), which names the build's pages and panes, the tasks it finishes with the
-most actions each may take, the commands of its pages that wait for a later build, the rows of
-program.yaml on its pages and the lines of refusals.md. For each program and width it makes the
+design (``build-map.yaml``, ``build-map.md``, ``program.yaml``, ``refusals.md``,
+``design-sheet.md`` and ``screens.yaml``), which names the build's pages and panes, the tasks it
+finishes with the most actions each may take, the commands of its pages that wait for a later
+build, the rows of program.yaml on its pages, the lines of refusals.md and the build of each page.
+A row's opening of a page a later build makes waits for that build, and its words are still
+read. For each program and width it makes the
 program with the console, ``traitform institution make-program``, in a new folder under
 ``<out>``, serves it with ``tools/serve_capture_app.py`` on the next port from ``--port``, enters
 by the start key's way in, chooses the first person where the window asks who is working, and
@@ -558,6 +560,8 @@ class Design:
     waiting: frozenset[str]
     rows: tuple[Row, ...]
     lines: dict[str, str]
+    built_in: dict[str, str]
+    named: dict[str, str]
 
 
 def _section(text: str, build: str) -> str:
@@ -616,9 +620,10 @@ def read_design(folder: Path, build: str) -> Design:
     Its pages and panes are those build-map.yaml places in it; its tasks those build-map.md
     says it finishes, each with the most actions the first table of design-sheet.md that
     lists it gives; its waiting commands those its section says wait for a later build; its
-    rows the rows of program.yaml on its pages; and its lines every line of refusals.md with
-    how the line is checked. Refuses a build build-map.yaml places nothing in, and a task no
-    table of the design sheet gives a most.
+    rows the rows of program.yaml on its pages; its lines every line of refusals.md with
+    how the line is checked; the build of every page and pane, as build-map.yaml places it;
+    and the id of every page and pane by its name in screens.yaml. Refuses a build
+    build-map.yaml places nothing in, and a task no table of the design sheet gives a most.
     """
     placed = yaml.safe_load(
         (folder / "build-map.yaml").read_text(encoding="utf-8")
@@ -666,7 +671,23 @@ def read_design(folder: Path, build: str) -> Design:
             re.M,
         )
     }
-    return Design(build, pages, tasks, waiting, _rows(program, pages), lines)
+    screens = yaml.safe_load(
+        (folder / "screens.yaml").read_text(encoding="utf-8")
+    )
+    return Design(
+        build,
+        pages,
+        tasks,
+        waiting,
+        _rows(program, pages),
+        lines,
+        {**placed["pages"], **placed["panes"]},
+        {
+            x["name"]: x["id"]
+            for kind in ("pages", "panes")
+            for x in screens[kind]
+        },
+    )
 
 
 MONTHS = (
@@ -713,6 +734,7 @@ class Verdict:
     at: str | None = None
     controls: int | None = None
     links: int | None = None
+    later: str | None = None
 
     def said(self) -> str:
         """Return the verdict as a line of the walk's output."""
@@ -721,6 +743,8 @@ class Verdict:
             if self.wrong
             else "not reached"
             if self.unreached
+            else "later"
+            if self.later
             else "holds"
         )
         where = f"{self.program} {self.width or ''}".strip()
@@ -729,7 +753,7 @@ class Verdict:
             if self.controls is None
             else f" ({self.controls} controls, {self.links} links)"
         )
-        tail = self.wrong or self.unreached or self.how
+        tail = self.wrong or self.unreached or self.later or self.how
         return f"{verdict:<12}{self.kind:<6}{where:<14}{self.name}{counts}" + (
             f": {tail}" if tail else ""
         )
@@ -759,6 +783,7 @@ class Seat:
         at: str | None = None,
         controls: int | None = None,
         links: int | None = None,
+        later: str | None = None,
     ) -> None:
         """Keep one verdict, ``wrong`` saying why it fails, with a picture where it does."""
         if wrong and shot is None:
@@ -775,6 +800,7 @@ class Seat:
             at=at,
             controls=controls,
             links=links,
+            later=later,
         )
         print(verdict.said(), flush=True)
         self.found.append(verdict)
@@ -1010,6 +1036,32 @@ def file_place(folder: Path, base: str, state: str) -> str:
     )
 
 
+THING_PAGES = {"the worst one": "home/images", "what was wrong": "home/images"}
+"""The page a row's ``opens`` leads to where it names a thing and not a page: the made programs'
+problems are their datasets', and a dataset's page is Images (the lead's rule for B1's rows;
+screens.yaml's Images holds the datasets)."""
+
+
+def later_opening(row: Row, design: Design) -> str | None:
+    """Return the verdict of ``row``'s opening where a later build makes the page it opens.
+
+    The page is the one screens.yaml names by ``row.opens``, or the thing's page of
+    :data:`THING_PAGES`; ``None`` where the build itself makes it. Refuses an ``opens`` that
+    names neither.
+    """
+    if row.opens is None:
+        return None
+    page = design.named.get(row.opens) or THING_PAGES.get(row.opens)
+    if page is None:
+        raise WalkError(
+            f"{row.key} opens {row.opens}, which names no page the walk knows"
+        )
+    built = design.built_in[page]
+    if int(built[1:]) <= int(design.build[1:]):
+        return None
+    return f"later, {built}: build-map.yaml places {page} in {built}"
+
+
 FILE_PLACES = ("many", "same_name", "cannot be shown here")
 """The states of File that the walk opens a folder or a file of the made program to see."""
 
@@ -1053,7 +1105,9 @@ async def meet_row(seat: Seat, row: Row, design: Design) -> str | None:
     said = pattern(row.says)
     if row.part == "File" and row.says == "{name}":
         said = _files_on_disk(seat) or "(?!)"
-    asked = [scope, said, row.step, row.opens]
+    later = later_opening(row, design)
+    opens = None if later else row.opens
+    asked = [scope, said, row.step, opens]
     found = await seat.window.read(dict, _BESIDE, asked)
     if not found:
         words = (await seat.window.words(scope)).strip().replace("\n", " | ")
@@ -1075,7 +1129,11 @@ async def meet_row(seat: Seat, row: Row, design: Design) -> str | None:
         )
         if row.end.lower() not in everything.lower():
             wrong.append(f"it does not say: {row.end}")
-    if row.opens is not None:
+    if later:
+        await seat.note(
+            "row", f"{row.key}, its opening", None, later=later, at=row.at
+        )
+    elif opens is not None:
         if not found["link"]:
             wrong.append(f"its words are no link, and should open {row.opens}")
         else:
@@ -1964,7 +2022,9 @@ def walk_build(
     for verdict in found:
         print(verdict.said())
     failed = sum(bool(x.wrong) for x in found)
-    print(f"\n{len(found) - failed} of {len(found)} hold or are not reached")
+    print(
+        f"\n{len(found) - failed} of {len(found)} hold, are not reached or wait for a later build"
+    )
     return 1 if failed else 0
 
 

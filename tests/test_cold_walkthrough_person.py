@@ -27,7 +27,16 @@ def _row(part: str, state: str, program: str, says: str) -> Row:
 
 def _design(tasks: dict[int, int], rows: tuple[Row, ...] = ()) -> Design:
     """Return a design of one build with ``tasks`` and ``rows`` and no lines."""
-    return Design("B1", ("home/files",), tasks, frozenset(), rows, {})
+    return Design(
+        "B1",
+        ("home/files",),
+        tasks,
+        frozenset(),
+        rows,
+        {},
+        {"home/files": "B1", "notifications": "B1", "home/images": "B2"},
+        {"Files": "home/files", "Notifications": "notifications"},
+    )
 
 
 def _verdict(
@@ -278,3 +287,29 @@ def test_the_walk_reads_the_window_s_own_words_from_words_ts_and_refuses_a_key_i
         cold_walkthrough.WalkError, match="holds no whoIsResting"
     ):
         cold_walkthrough.own_words("whoIsResting")
+
+
+def test_an_opening_of_a_page_a_later_build_makes_waits_for_that_build() -> (
+    None
+):
+    def row(opens: str) -> Row:
+        return Row(
+            "Problem",
+            "many",
+            "trouble",
+            "notifications",
+            "{n} problems",
+            None,
+            None,
+            opens,
+            None,
+        )
+
+    design = _design({})
+
+    assert cold_walkthrough.later_opening(row("the worst one"), design) == (
+        "later, B2: build-map.yaml places home/images in B2"
+    )
+    assert cold_walkthrough.later_opening(row("Notifications"), design) is None
+    with pytest.raises(cold_walkthrough.WalkError, match="names no page"):
+        cold_walkthrough.later_opening(row("the moon"), design)
