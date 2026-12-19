@@ -21,8 +21,8 @@ Institute's: its colors and fonts are the tokens in `src/index.css`, and its log
 
 - Prefer nesting related commands into one control (a menu, a split button, a gallery) where the
   grouping is natural, and fold a group's rarer commands into its own menu.
-- A command has one home, on a command bar tab or on the pane or view it acts on. A shortcut or a
-  context menu may reach it too.
+- A command has one home: the top bar for the window's own, the row under it for the page's, or
+  the pane or view it acts on. A shortcut or a context menu may reach it too.
 - A contextual group shows while its object or mode is active (a selected box, a staged set, a
   running job, an editing mode) and leaves with it.
 - A command that cannot run now is shown disabled, and its reason is reachable from the keyboard
