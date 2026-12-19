@@ -33,6 +33,7 @@ def _design(
     not_offered: dict[int, tuple[frozenset[str], str]] | None = None,
     seen: dict[str, frozenset[str]] | None = None,
     links: tuple[tuple[str, str, str], ...] = (),
+    kinds: frozenset[str] = frozenset(),
 ) -> Design:
     """Return a design of build B1 with ``tasks``, ``rows`` and what is given, and no lines."""
     return Design(
@@ -61,6 +62,7 @@ def _design(
         not_offered=not_offered or {},
         seen=seen or {},
         links=links,
+        kinds=kinds,
     )
 
 
@@ -290,27 +292,52 @@ def test_the_large_program_opens_a_folder_of_many_files_and_holds_no_shared_name
             cold_walkthrough.file_place(tmp_path, state)
 
 
-def test_not_built_yet_passes_on_a_command_that_waits_for_a_later_build_and_fails_elsewhere() -> (
+def test_the_windows_not_built_yet_passes_wherever_it_stands_and_other_lacking_words_fail() -> (
     None
 ):
     not_built = cold_walkthrough.own_words("notBuilt")
     reasons = [
         ["Import", not_built],
         ["Help", not_built],
+        ["Search", "Search is not built yet in the window"],
         ["Retry", "Retry when the drive is back."],
     ]
 
     found = cold_walkthrough.says_it_lacks(
         "home/overview",
-        "Overview\nThis is not built yet in the window",
+        f"Overview\n{not_built}\nThis is not built yet in the window",
         reasons,
-        frozenset({"Import"}),
     )
 
     assert found == [
         "home/overview: This is not built yet in the window",
-        f"Help: {not_built}",
+        "Search: Search is not built yet in the window",
     ]
+
+
+def test_a_date_a_year_a_tally_and_a_names_digits_pass_and_any_other_number_fails() -> (
+    None
+):
+    kinds = frozenset(
+        {"Image", "File", "Orchard", "Problem", "Year", "Capture date"}
+    )
+    names = {"Orchard A", "run-1"}
+
+    def numbers(text: str) -> list[str]:
+        return cold_walkthrough.unvalidated_numbers(text, names, kinds)
+
+    assert numbers("Backup made 19 December 2026") == []
+    assert numbers("2023 to 2024, 4 years") == []
+    assert (
+        numbers("5150 images wait on it. 1 problem, 2 problems, 1,204 files")
+        == []
+    )
+    assert numbers("Orchard A, in run-1, holds 3 capture dates") == []
+    assert numbers("Validated for Hazelnut, 0.82") == []
+    assert numbers("Not validated: 41 nuts counted") == []
+    assert numbers("Nut count 41") == ["41"]
+    assert numbers("Orchard A 1,252") == ["1,252"]
+    assert numbers("Score 0.82, 12 flowers") == ["0.82", "12"]
 
 
 def test_the_walk_reads_the_window_s_own_words_from_words_ts_and_refuses_a_key_it_lacks() -> (
