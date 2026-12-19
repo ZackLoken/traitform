@@ -1,10 +1,11 @@
 """Made-up programs, made through the doors into a folder of their own.
 
 They are made-up programs, as far as the institution's records reach: an empty one, a small one,
-a large one, and one in trouble, which is the large one with a fault of each kind those records
-can have. Their data is invented. A program's folder holds the institution's folder, the outside
-folders its photographs are read from, and the folder its backups go to; :func:`environment`
-gives the settings that serve it.
+a large one, and one in trouble. The one in trouble is laid out as the large one is, and holds a
+fault of each kind those records can have in place of the notifications and the one problem the
+large one's use left. Their data is invented. A program's folder holds the institution's folder,
+the outside folders its photographs are read from, and the folder its backups go to;
+:func:`environment` gives the settings that serve it.
 """
 
 from __future__ import annotations
