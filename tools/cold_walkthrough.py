@@ -1396,7 +1396,10 @@ async def r74(seat: Seat, design: Design) -> str | None:
 
 
 async def r87(seat: Seat, design: Design) -> str | None:
-    """Fail where one orchard and then all are not shown by the view."""
+    """Fail where all orchards, then one, then all again are not shown by the view.
+
+    The person's view may open on part of the place, so Clear view comes first.
+    """
     if seat.program != "large":
         raise UnreachedError(
             "the large program holds the several orchards this line asks for"
@@ -1405,6 +1408,7 @@ async def r87(seat: Seat, design: Design) -> str | None:
     if not await seat.window.count("[data-ladder-panel]"):
         await seat.window.press("[data-view-line] .view-words")
     rows = "[data-page] .matrix .orchard"
+    await seat.window.press('[data-command="Clear view"]')
     every = await seat.window.count(rows)
     await seat.window.press(
         "[data-ladder=place] .view-node:not(:first-child) .tick >> nth=-1"
