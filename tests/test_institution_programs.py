@@ -7,13 +7,25 @@ import hashlib
 import io
 import json
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 import pytest
+from fastapi.testclient import TestClient
 
 import traitform_store as ts
+from tests._web_fixtures import entered
 from traitform_mcp import source, workspace
 from traitform_mcp.institution import backup, doors, problems, programs
+from traitform_web.app import app
 from traitform_web.cli import main
+from traitform_web.routes.window import PERSON_HEADER
+from traitform_web.window import opened
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+ORIGIN = {"Origin": "http://127.0.0.1"}
+"""The Origin a browser on the backend's own page sends with a change."""
 
 
 def _made_by_the_console(folder: Path, program: programs.Program) -> Path:
@@ -71,33 +83,201 @@ def _holds_its_size(reading: ts.Reading, program: programs.Program) -> None:
     assert len(years) == size.years
 
 
-def _holds_its_size_with_nothing_wrong(
+def _holds_its_size_and_backs_up(
     program: programs.Program, folder: Path
-) -> None:
+) -> tuple[problems.Problem, ...]:
+    """Check ``program`` holds its size and a backup of it reads back; return what a look found."""
     store, folders = _opened(program, folder)
     try:
         with store.read() as reading:
             _holds_its_size(reading, program)
             first = reading.first_change(ts.thing_of(reading.institution()))
         assert first.act == "name_institution"
-        assert problems.look(store, folders, problems.KINDS).problems == ()
+        found = problems.look(store, folders, problems.KINDS).problems
         made = backup.make_backup(store, first.maker, folders)
         assert backup.read_back(made).institution == first.record.id
     finally:
         store.close()
+    return found
 
 
 @pytest.mark.parametrize("program", ["empty", "small"])
 def test_each_made_up_program_holds_its_size_with_nothing_wrong(
     tmp_path: Path, program: programs.Program
 ) -> None:
-    _holds_its_size_with_nothing_wrong(program, _made(tmp_path, program))
+    assert (
+        _holds_its_size_and_backs_up(program, _made(tmp_path, program)) == ()
+    )
 
 
-def test_the_large_program_holds_its_size_with_nothing_wrong(
+def test_the_large_program_holds_its_size_and_backs_up_with_its_dataset_not_found(
     large: Path,
 ) -> None:
-    _holds_its_size_with_nothing_wrong("large", large)
+    found = _holds_its_size_and_backs_up("large", large)
+
+    assert [problem.cause.kind for problem in found] == [
+        problems.DATASET_NOT_FOUND
+    ]
+
+
+@contextlib.contextmanager
+def _served(
+    program: programs.Program, folder: Path
+) -> Iterator[tuple[TestClient, dict[str, str]]]:
+    """Serve ``program`` made in ``folder`` as the backend does; yield a client and its headers.
+
+    The headers are those a page of the program's first person sends with a change.
+    """
+    app.state.window = opened(
+        folder / programs.INSTITUTION,
+        programs.environment(program, folder),
+        None,
+    )
+    try:
+        client = entered(TestClient(app, base_url="http://127.0.0.1"))
+        first = client.get("/api/window").json()["people"][0]
+        yield client, {**ORIGIN, PERSON_HEADER: first["id"]}
+    finally:
+        window = app.state.window
+        app.state.window = None
+        window.store.close()
+
+
+def _notified(
+    program: programs.Program, folder: Path
+) -> tuple[str | None, list[dict[str, Any]]]:
+    """Start the first person's page over ``program`` and read Notifications as the page does.
+
+    Return when the page last started before, and the lines of Notifications.
+    """
+    with _served(program, folder) as (client, headers):
+        since = client.post("/api/window/opened", json={}, headers=headers)
+        lines = client.get("/api/notifications").json()["lines"]
+    return since.json()["last_opened"], lines
+
+
+def _new(line: dict[str, Any], since: str | None) -> bool:
+    """Whether the window counts ``line`` new to a page that last started at ``since``."""
+    return since is None or line["at"] > since
+
+
+def test_the_small_program_holds_one_notification_new_to_its_first_person(
+    tmp_path: Path,
+) -> None:
+    since, lines = _notified("small", _made(tmp_path, "small"))
+
+    assert [line["name"] for line in lines if _new(line, since)] == [
+        problems.PROBLEM_ENDED
+    ]
+
+
+def test_the_large_program_holds_several_notifications_new_and_one_earlier(
+    large: Path,
+) -> None:
+    since, lines = _notified("large", large)
+    ended = [line for line in lines if line["name"] == problems.PROBLEM_ENDED]
+
+    assert since is not None
+    assert len([line for line in ended if _new(line, since)]) == 3
+    assert len([line for line in ended if not _new(line, since)]) == 1
+
+
+def _console(
+    program: programs.Program,
+    folder: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    *args: str,
+) -> str:
+    """Run the console's ``institution`` command ``args`` over ``program``; return its output."""
+    for name, value in programs.environment(program, folder).items():
+        monkeypatch.setenv(name, value)
+    capsys.readouterr()
+    code = main(["institution", *args])
+    out, err = capsys.readouterr()
+    assert code == 0, err
+    return out
+
+
+def test_the_large_program_holds_one_problem(
+    large: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    found = json.loads(
+        _console("large", large, monkeypatch, capsys, "problems")
+    )
+
+    assert [(p["says"], p["step"]) for p in found["problems"]] == [
+        (
+            "Dataset not found: its folder was moved or deleted. 5150 images wait on it.",
+            "Relink",
+        )
+    ]
+
+
+def test_the_large_program_leaves_an_orchard_of_its_home_view_uncaptured_one_year(
+    large: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    store, _ = _opened("large", large)
+    try:
+        with store.read() as reading:
+            (ada,) = reading.find(ts.Person, name="Ada")
+            home = reading.read(ts.Window, ada.id).home_view
+    finally:
+        store.close()
+    picked = tmp_path / "picks.json"
+    picked.write_text(
+        json.dumps([pick.model_dump(mode="json") for pick in home]),
+        encoding="utf-8",
+    )
+
+    counted = json.loads(
+        _console("large", large, monkeypatch, capsys, "counts", str(picked))
+    )
+    years = {count["year"] for count in counted if count["year"] is not None}
+    orchards = {count["orchard"] for count in counted if count["orchard"]}
+    imaged = {
+        (count["orchard"], count["year"])
+        for count in counted
+        if count["kind"] == "item"
+    }
+
+    assert len(years) == programs.SIZES["large"].years
+    assert len(orchards) > 1
+    assert len(imaged) == len(orchards) * len(years) - 1
+
+
+def test_the_large_program_holds_a_file_name_two_folders_share_and_a_file_not_shown(
+    large: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    def names(path: str) -> set[str]:
+        printed = _console("large", large, monkeypatch, capsys, "files", path)
+        return {entry["name"] for entry in json.loads(printed)}
+
+    listed = {run: names(f"runs/{run}") for run in names("runs")}
+    with _served("large", large) as (client, _):
+        sent = {
+            f"runs/{run}/{name}": client.get(
+                "/api/files/read", params={"path": f"runs/{run}/{name}"}
+            )
+            for run, names in listed.items()
+            for name in names
+        }
+    not_shown = [
+        path
+        for path, answer in sent.items()
+        if answer.status_code == 200 and "content-type" not in answer.headers
+    ]
+
+    assert len(listed) == 2
+    assert set.intersection(*listed.values())
+    assert not_shown
 
 
 def test_the_large_program_holds_each_state_its_doors_make(

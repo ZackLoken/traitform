@@ -304,12 +304,14 @@ def _photographs(
     size: Size,
     by_orchard: dict[str, list[ts.Plant]],
     rasters: int,
+    uncaptured: tuple[str, int] | None,
 ) -> list[ts.Dataset]:
     """Add the datasets of the outside folder, with their photographs written there.
 
-    Each dataset is a year of the captures of some orchards. In a program with farms the last one
-    also holds an orthomosaic, a height model and a point cloud, and so does the one before it in
-    the program in trouble.
+    Each dataset is a year of the captures of some orchards, and ``uncaptured`` is an orchard's id
+    and a year it has no capture in, or nothing. In a program with farms the last one also holds
+    an orthomosaic, a height model and a point cloud, and so does the one before it in the program
+    in trouble.
     """
     orchards = list(by_orchard)
     datasets = []
@@ -340,6 +342,7 @@ def _photographs(
                 for index, orchard in enumerate(
                     orchards[number // size.years % groups :: groups]
                 )
+                if (orchard, year) != uncaptured
             ]
         )
         photographed = [
@@ -377,7 +380,11 @@ def _photographs(
 
 
 def _files(making: _Making, size: Size) -> None:
-    """Write what an export, and with farms a run, leave in the institution's folder."""
+    """Write what an export, and with farms two runs, leave in the institution's folder.
+
+    Each run's log has the same name, and the first run also leaves a model, which is neither a
+    picture nor text.
+    """
     folder = making.folders.institution
     (folder / "exports").mkdir()
     (folder / "exports" / "values.csv").write_text(
@@ -386,12 +393,18 @@ def _files(making: _Making, size: Size) -> None:
         newline="\n",
     )
     if size.farms:
-        run = folder / "runs" / "run-1"
-        run.mkdir(parents=True)
-        (run / "log.txt").write_text(
-            "epoch 1\nepoch 2\n", encoding="utf-8", newline="\n"
+        for number in (1, 2):
+            run = folder / "runs" / f"run-{number}"
+            run.mkdir(parents=True)
+            (run / "log.txt").write_text(
+                "".join(f"epoch {n + 1}\n" for n in range(number + 1)),
+                encoding="utf-8",
+                newline="\n",
+            )
+        Image.new("RGB", (64, 32), (240, 240, 240)).save(
+            folder / "runs" / "run-1" / "curve.png"
         )
-        Image.new("RGB", (64, 32), (240, 240, 240)).save(run / "curve.png")
+        (folder / "runs" / "run-1" / "model.pt").write_bytes(bytes(range(256)))
 
 
 def _views(making: _Making, farms: list[ts.Farm]) -> None:
@@ -415,6 +428,50 @@ def _views(making: _Making, farms: list[ts.Farm]) -> None:
         making.folders,
         window.model_copy(update={"home_view": first}),
     )
+
+
+_LOOKED: dict[str, problems.Kind] = {
+    problems.DATASET_NOT_FOUND: problems.datasets_not_found
+}
+"""The kind of problem a making looks for: the one its moves of folders make, and no drive's free
+space, which is the computer's own."""
+
+
+def _away_and_back(making: _Making, folder: Path, away: Path) -> None:
+    """Move ``folder`` to ``away`` and look, then move it back and look, so a problem ends."""
+    folder.rename(away)
+    problems.look(making.store, making.folders, _LOOKED)
+    away.rename(folder)
+    problems.look(making.store, making.folders, _LOOKED)
+
+
+def _unplugged_and_back(making: _Making) -> None:
+    """Unplug the drive of the photographs and look, then plug it back in and look."""
+    photographs = making.folders.outside[PHOTOGRAPHS]
+    _away_and_back(
+        making, photographs, photographs.with_name(f"{PHOTOGRAPHS}-unplugged")
+    )
+
+
+def _used(making: _Making, datasets: list[ts.Dataset]) -> None:
+    """Lay out what a year of use leaves in the large program: notifications and one problem.
+
+    The drive of the photographs was unplugged and plugged back in before the first person's page
+    last started. Since then two datasets were each moved away and back and the drive unplugged and
+    plugged back in again between them, and one more dataset was moved away, which is not found.
+    """
+    photographs = making.folders.outside[PHOTOGRAPHS]
+    _unplugged_and_back(making)
+    doors.open_window(making.store, making.maker)
+    for number, dataset in enumerate(datasets[:2]):
+        if number:
+            _unplugged_and_back(making)
+        folder = photographs / dataset.place.path
+        _away_and_back(making, folder, folder.with_name(f"{folder.name}-away"))
+    lost = photographs / datasets[3].place.path
+    (photographs / "moved").mkdir()
+    lost.rename(photographs / "moved" / lost.name)
+    problems.look(making.store, making.folders, _LOOKED)
 
 
 def _trouble(
@@ -560,7 +617,16 @@ def make_program(program: Program, folder: Path) -> ts.InstitutionStore:
         families,
         orchards[-1] if trouble else None,
     )
-    datasets = _photographs(making, size, by_orchard, 2 if trouble else 1)
+    datasets = _photographs(
+        making,
+        size,
+        by_orchard,
+        2 if trouble else 1,
+        # The second orchard of the first farm, which the first person's home view holds.
+        (orchards[len(farms)].id, _FIRST_YEAR + size.years - 1)
+        if farms
+        else None,
+    )
     making.add(
         [
             ts.Sample(
@@ -576,4 +642,8 @@ def make_program(program: Program, folder: Path) -> ts.InstitutionStore:
         _views(making, farms)
     if trouble:
         _trouble(making, farms, orchards, crops, accessions, datasets)
+    elif program == "large":
+        _used(making, datasets)
+    else:
+        _unplugged_and_back(making)
     return making.store
