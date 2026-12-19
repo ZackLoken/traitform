@@ -39,6 +39,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import httpx
+import psutil
 
 import traitform_store
 from traitform_mcp.institution.programs import INSTITUTION
@@ -373,22 +374,29 @@ def record_when_ready(
 
 
 def stop(root: Path) -> None:
-    """Kill the recorded process tree with ``taskkill /T`` and remove its record.
+    """Kill the recorded process tree with ``taskkill /T``, wait for it to end, remove its record.
 
-    Refuses on a host other than Windows, with no record, and, keeping the record, when the kill
-    fails, naming the process.
+    Returns once every process of the tree has ended, so the files they held are free. Refuses on
+    a host other than Windows, with no record, and, keeping the record, when the kill fails,
+    naming the process.
     """
     refuse_unstoppable_host()
     info_path = root / SERVER_RECORD_FILENAME
     if not info_path.is_file():
         raise SystemExit(f"no {SERVER_RECORD_FILENAME} under {root}")
     info = json.loads(info_path.read_text(encoding="utf-8"))
+    try:
+        served = psutil.Process(info["pid"])
+        tree = [served, *served.children(recursive=True)]
+    except psutil.NoSuchProcess:
+        tree = []
     killed = _kill_tree(info["pid"])
     if killed.returncode != 0:
         raise SystemExit(
             f"taskkill could not end process {info['pid']}: "
             f"{(killed.stderr or killed.stdout).strip()}; {info_path} is kept"
         )
+    psutil.wait_procs(tree)
     info_path.unlink()
     print(json.dumps({"stopped": info["pid"]}))
 
