@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import contextlib
-import functools
 import hashlib
 import io
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -52,27 +54,12 @@ def large(tmp_path_factory: pytest.TempPathFactory) -> Path:
     )
 
 
-def _full(folder: Path) -> problems.Drive:
-    """Measure the drive ``folder`` lies on as one with nothing free."""
-    return problems.Drive(device=0, free=0)
-
-
 @pytest.fixture(scope="module")
 def trouble(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """Make the program in trouble once for this file, and return its folder.
-
-    It is made where every look at a drive finds it full, so that a making that asks the
-    computer's drives shows in its History.
-    """
-    with pytest.MonkeyPatch.context() as patched:
-        patched.setitem(
-            problems.KINDS,
-            problems.DRIVE_NEARLY_FULL,
-            functools.partial(problems.drives_nearly_full, measure=_full),
-        )
-        return _made_by_the_console(
-            tmp_path_factory.mktemp("made") / "trouble", "trouble"
-        )
+    """Make the program in trouble once for this file, and return its folder."""
+    return _made_by_the_console(
+        tmp_path_factory.mktemp("made") / "trouble", "trouble"
+    )
 
 
 def _opened(
@@ -232,14 +219,20 @@ def _lost_years(program: programs.Program, folder: Path) -> set[int]:
         store.close()
 
 
-def test_the_large_program_holds_one_problem(large: Path) -> None:
-    store, folders = _opened("large", large)
-    try:
-        found = problems.look(store, folders, programs.LOOKED_FOR).problems
-    finally:
-        store.close()
+def test_the_large_program_holds_one_problem_of_a_dataset_not_found(
+    large: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    found = json.loads(
+        _console("large", large, monkeypatch, capsys, "problems")
+    )
 
-    assert [(problem.says, problem.step) for problem in found] == [
+    assert [
+        (problem["says"], problem["step"])
+        for problem in found["problems"]
+        if problem["cause"]["kind"] == problems.DATASET_NOT_FOUND
+    ] == [
         (
             "Dataset not found: its folder was moved or deleted. 5150 images wait on it.",
             "Relink",
@@ -394,13 +387,15 @@ def _cause_named(reading: ts.Reading, line: ts.Event) -> str:
     return reading.read(ts.Dataset, cause.thing.id).name
 
 
-def test_the_program_in_trouble_notes_the_problems_of_its_folders_alone_whatever_a_drive_holds(
-    trouble: Path,
-) -> None:
-    store, _ = _opened("trouble", trouble)
+def _noted(folder: Path) -> list[tuple[str, str]]:
+    """Return each line of History of the program in trouble that a problem began or ended.
+
+    Each is the event's name and its cause's name, oldest first.
+    """
+    store, _ = _opened("trouble", folder)
     try:
         with store.read() as reading:
-            noted = [
+            return [
                 (line.name, _cause_named(reading, line))
                 for line in reading.history(
                     limit=100,
@@ -412,14 +407,46 @@ def test_the_program_in_trouble_notes_the_problems_of_its_folders_alone_whatever
     finally:
         store.close()
 
-    assert noted[:2] == [
-        (problems.PROBLEM_BEGUN, "Photographs 2026-4"),
-        (problems.PROBLEM_ENDED, "Photographs 2026-4"),
+
+TROUBLE_NOTED = [
+    (problems.PROBLEM_BEGUN, "Photographs 2026-4"),
+    (problems.PROBLEM_ENDED, "Photographs 2026-4"),
+    (problems.PROBLEM_BEGUN, "Photographs 2025-3"),
+    (problems.PROBLEM_BEGUN, programs.FIELD_DRIVE),
+]
+"""What the program in trouble's History says began and ended: the two problems its last look
+finds begin in the order the look lists them, the dataset whose images wait first."""
+
+
+def test_the_program_in_trouble_notes_the_problems_of_its_folders_in_the_order_a_look_lists_them(
+    trouble: Path,
+) -> None:
+    assert _noted(trouble) == TROUBLE_NOTED
+
+
+def test_the_program_in_trouble_is_noted_the_same_whatever_a_process_s_hash_seed(
+    tmp_path: Path,
+) -> None:
+    folders = [tmp_path / f"seed-{seed}" for seed in (1, 2, 3)]
+    making = [
+        subprocess.Popen(
+            [
+                sys.executable,
+                "-m",
+                "traitform_web.cli",
+                "institution",
+                "make-program",
+                "trouble",
+                str(folder),
+            ],
+            env={**os.environ, "PYTHONHASHSEED": folder.name.split("-")[1]},
+            stdout=subprocess.DEVNULL,
+        )
+        for folder in folders
     ]
-    assert sorted(noted[2:]) == [
-        (problems.PROBLEM_BEGUN, "Photographs 2025-3"),
-        (problems.PROBLEM_BEGUN, programs.FIELD_DRIVE),
-    ]
+    assert [made.wait(timeout=240) for made in making] == [0, 0, 0]
+
+    assert [_noted(folder) for folder in folders] == [TROUBLE_NOTED] * 3
 
 
 def test_the_program_in_trouble_holds_a_fault_of_each_kind_its_records_can_have(

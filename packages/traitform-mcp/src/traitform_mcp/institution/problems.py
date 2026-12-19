@@ -22,7 +22,7 @@ from traitform_mcp.institution.backup import (
 from traitform_mcp.institution.doors import door
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Collection, Mapping
+    from collections.abc import Callable, Collection, Mapping, Sequence
     from pathlib import Path
 
 PROBLEM_BEGUN = "problem begun"
@@ -232,35 +232,36 @@ KINDS: dict[str, Kind] = {
 """The kinds of problem the institution's records and folders can have, by name."""
 
 
-def begun_and_not_ended(reading: ts.Reading) -> set[Cause]:
-    """Return the causes History says began and did not end since."""
-    open_causes: set[Cause] = set()
+def begun_and_not_ended(reading: ts.Reading) -> list[Cause]:
+    """Return the causes History says began and did not end since, in the order they began."""
+    open_causes: dict[Cause, None] = {}
     for line in every_line(reading, [PROBLEM_BEGUN, PROBLEM_ENDED]):
         assert isinstance(line, ts.Event)
         cause = Cause.model_validate(line.carries)
         if line.name == PROBLEM_BEGUN:
-            open_causes.add(cause)
+            open_causes[cause] = None
         else:
-            open_causes.discard(cause)
-    return open_causes
+            open_causes.pop(cause, None)
+    return list(open_causes)
 
 
 @door(tier_lists=False)
 def note_problems(
-    write: ts.Writing, causes: Collection[Cause], looked_at: Collection[str]
+    write: ts.Writing, causes: Sequence[Cause], looked_at: Collection[str]
 ) -> None:
     """Begin in History each of ``causes`` not begun, and end each begun one no longer there.
 
-    A cause of a kind not in ``looked_at`` neither begins nor ends.
+    The causes begin in the order ``causes`` lists them and end in the order they began. A cause
+    of a kind not in ``looked_at`` neither begins nor ends.
     """
     begun = begun_and_not_ended(write)
-    found = set(causes)
+    found = dict.fromkeys(causes)
     for cause, event in [
-        *((cause, PROBLEM_BEGUN) for cause in found - begun),
+        *((cause, PROBLEM_BEGUN) for cause in found if cause not in begun),
         *(
             (cause, PROBLEM_ENDED)
-            for cause in begun - found
-            if cause.kind in looked_at
+            for cause in begun
+            if cause not in found and cause.kind in looked_at
         ),
     ]:
         write.event(
