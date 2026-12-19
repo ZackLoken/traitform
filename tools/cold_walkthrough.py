@@ -20,9 +20,10 @@ The program ``first`` is a folder with nothing in it: the empty program before i
 is named. In each window, in this order, the walk reads each row of program.yaml that program
 is to show on the build's pages and meets the lines of refusals.md :data:`LINES` holds, on the
 program as made, those it meets by a press last; does the build's tasks by their commands,
-counting each action against its most; and last, on each of the build's views, counts the
-controls in sight and presses each one that can act, from the view as it opened, saying which
-led to another page, which did something else, which was already chosen and which did nothing.
+counting each action against its most; and last, on the program made afresh in a new window, on
+each of the build's views, counts the controls in sight and presses each one that can act, from
+the view as it opened, saying which led to another page, which did something else, which was
+already chosen and which did nothing.
 It deletes each program's folder once its server stops, writes ``walk.json`` under ``<out>``
 with every verdict and every view's controls, a picture of each view and of each failure under
 ``<out>/shots``, prints a line for each verdict, and exits 1 when any fails.
@@ -56,6 +57,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import contextlib
 import dataclasses
 import datetime
 import hashlib
@@ -87,7 +89,7 @@ from traitform_web.cli import tool_listing
 from traitform_web.trust_boundary import SOCKET_PROTOCOL
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable, Mapping
+    from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 
 CONDITION = "browser-only"
 """The runner's condition the reader runs under."""
@@ -1795,10 +1797,15 @@ async def enter(window: Window, way_in: str) -> None:
         await window.read(bool, _READY)
 
 
-async def walk_seat(
-    design: Design, program: str, width: int, port: int, out: Path
-) -> Seat:
-    """Make ``program``, serve it on ``port``, and walk it in a window ``width`` pixels wide."""
+@contextlib.asynccontextmanager
+async def _seated(
+    program: str, width: int, port: int, out: Path, kept: Seat | None
+) -> AsyncIterator[Seat]:
+    """Make ``program``, serve it on ``port``, and enter it in a new window ``width`` wide.
+
+    The seat adds what it finds to ``kept``'s verdicts and views where one is given. The
+    program's folder is deleted once its server stops.
+    """
     folder = out / "programs" / f"{program}-{width}"
     shots = out / "shots"
     shots.mkdir(parents=True, exist_ok=True)
@@ -1819,16 +1826,31 @@ async def walk_seat(
                 f"http://{LOOPBACK_HOST}:{served.port}/",
                 folder,
             )
+            if kept is not None:
+                seat.found, seat.views = kept.found, kept.views
             await enter(window, served.way_in(WAY_IN_S))
-            for pressing in (False, True):
-                await meet_rows(seat, design, pressing)
-                await meet_lines(seat, design, pressing)
-            if program != FIRST:
-                await do_tasks(seat, design)
-            await look_at_views(seat, design)
+            yield seat
     finally:
         serve_capture_app.stop(folder)
         shutil.rmtree(folder)
+
+
+async def walk_seat(
+    design: Design, program: str, width: int, port: int, out: Path
+) -> Seat:
+    """Walk ``program`` in a window ``width`` pixels wide, served on ``port``.
+
+    The rows, lines and tasks are met on one program as made, and the views are pressed on
+    another made afresh, so that what the tasks changed is not what the views show.
+    """
+    async with _seated(program, width, port, out, None) as seat:
+        for pressing in (False, True):
+            await meet_rows(seat, design, pressing)
+            await meet_lines(seat, design, pressing)
+        if program != FIRST:
+            await do_tasks(seat, design)
+    async with _seated(program, width, port, out, seat) as fresh:
+        await look_at_views(fresh, design)
     return seat
 
 
