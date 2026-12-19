@@ -1265,6 +1265,1236 @@
       }
     }
   ],
+  "unplugged": [
+    {
+      "method": "GET",
+      "path": "/api/window",
+      "params": {},
+      "person": true,
+      "status": 200,
+      "body": {
+        "institution": {
+          "id": "00000000000000000000000000000003",
+          "revision": 1,
+          "name": "Made-up Breeding Program",
+          "shows_lengths_in": "m",
+          "shows_areas_in": "ha",
+          "shows_positions_in": {
+            "authority": "EPSG",
+            "code": "4326"
+          }
+        },
+        "folder": "institution",
+        "people": [
+          {
+            "id": "00000000000000000000000000000001",
+            "name": "Ada"
+          },
+          {
+            "id": "00000000000000000000000000000184",
+            "name": "Bo"
+          },
+          {
+            "id": "00000000000000000000000000000186",
+            "name": "Cyd"
+          },
+          {
+            "id": "0000000000000000000000000000018a",
+            "name": "Eli"
+          },
+          {
+            "id": "0000000000000000000000000000c06a",
+            "name": "Dee"
+          }
+        ],
+        "source": {
+          "kind": "known",
+          "commit": "0000000000000000000000000000000000000000",
+          "changed": false
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/window/opened",
+      "params": {},
+      "person": false,
+      "status": 422,
+      "body": {
+        "detail": [
+          {
+            "type": "missing",
+            "loc": ["header", "X-Traitform-Person"],
+            "msg": "Field required",
+            "input": null
+          }
+        ]
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/window/opened",
+      "params": {},
+      "person": true,
+      "status": 200,
+      "body": {
+        "last_opened": null,
+        "home_view": [
+          {
+            "kind": "farm",
+            "id": "00000000000000000000000000000006"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/view",
+      "params": {
+        "pick": []
+      },
+      "person": true,
+      "status": 200,
+      "body": {
+        "counts": [
+          {
+            "kind": "capture",
+            "orchard": null,
+            "year": null,
+            "count": 1
+          },
+          {
+            "kind": "capture",
+            "orchard": "00000000000000000000000000000009",
+            "year": 2023,
+            "count": 1
+          },
+          {
+            "kind": "capture",
+            "orchard": "00000000000000000000000000000009",
+            "year": 2024,
+            "count": 1
+          },
+          {
+            "kind": "capture",
+            "orchard": "00000000000000000000000000000009",
+            "year": 2025,
+            "count": 1
+          },
+          {
+            "kind": "capture",
+            "orchard": "00000000000000000000000000000009",
+            "year": 2026,
+            "count": 2
+          },
+          {
+            "kind": "capture",
+            "orchard": "0000000000000000000000000000000a",
+            "year": 2023,
+            "count": 1
+          },
+          {
+            "kind": "capture",
+            "orchard": "0000000000000000000000000000000a",
+            "year": 2024,
+            "count": 1
+          },
+          {
+            "kind": "capture",
+            "orchard": "0000000000000000000000000000000a",
+            "year": 2025,
+            "count": 1
+          },
+          {
+            "kind": "capture",
+            "orchard": "0000000000000000000000000000000a",
+            "year": 2026,
+            "count": 2
+          },
+          {
+            "kind": "capture",
+            "orchard": "0000000000000000000000000000000b",
+            "year": 2023,
+            "count": 1
+          },
+          {
+            "kind": "capture",
+            "orchard": "0000000000000000000000000000000b",
+            "year": 2024,
+            "count": 1
+          },
+          {
+            "kind": "capture",
+            "orchard": "0000000000000000000000000000000b",
+            "year": 2025,
+            "count": 1
+          },
+          {
+            "kind": "capture",
+            "orchard": "0000000000000000000000000000000b",
+            "year": 2026,
+            "count": 1
+          },
+          {
+            "kind": "capture",
+            "orchard": "0000000000000000000000000000000c",
+            "year": 2023,
+            "count": 1
+          },
+          {
+            "kind": "capture",
+            "orchard": "0000000000000000000000000000000c",
+            "year": 2024,
+            "count": 1
+          },
+          {
+            "kind": "capture",
+            "orchard": "0000000000000000000000000000000c",
+            "year": 2025,
+            "count": 1
+          },
+          {
+            "kind": "capture",
+            "orchard": "0000000000000000000000000000000c",
+            "year": 2026,
+            "count": 1
+          },
+          {
+            "kind": "capture",
+            "orchard": "0000000000000000000000000000000d",
+            "year": 2023,
+            "count": 1
+          },
+          {
+            "kind": "capture",
+            "orchard": "0000000000000000000000000000000d",
+            "year": 2024,
+            "count": 1
+          },
+          {
+            "kind": "capture",
+            "orchard": "0000000000000000000000000000000d",
+            "year": 2025,
+            "count": 1
+          },
+          {
+            "kind": "capture",
+            "orchard": "0000000000000000000000000000000d",
+            "year": 2026,
+            "count": 1
+          },
+          {
+            "kind": "capture",
+            "orchard": "0000000000000000000000000000000e",
+            "year": 2023,
+            "count": 1
+          },
+          {
+            "kind": "capture",
+            "orchard": "0000000000000000000000000000000e",
+            "year": 2024,
+            "count": 1
+          },
+          {
+            "kind": "capture",
+            "orchard": "0000000000000000000000000000000e",
+            "year": 2025,
+            "count": 1
+          },
+          {
+            "kind": "capture",
+            "orchard": "0000000000000000000000000000000e",
+            "year": 2026,
+            "count": 1
+          },
+          {
+            "kind": "item",
+            "orchard": null,
+            "year": null,
+            "count": 20
+          },
+          {
+            "kind": "item",
+            "orchard": "00000000000000000000000000000009",
+            "year": 2023,
+            "count": 2504
+          },
+          {
+            "kind": "item",
+            "orchard": "00000000000000000000000000000009",
+            "year": 2024,
+            "count": 2504
+          },
+          {
+            "kind": "item",
+            "orchard": "00000000000000000000000000000009",
+            "year": 2025,
+            "count": 2504
+          },
+          {
+            "kind": "item",
+            "orchard": "00000000000000000000000000000009",
+            "year": 2026,
+            "count": 2524
+          },
+          {
+            "kind": "item",
+            "orchard": "0000000000000000000000000000000a",
+            "year": 2023,
+            "count": 2504
+          },
+          {
+            "kind": "item",
+            "orchard": "0000000000000000000000000000000a",
+            "year": 2024,
+            "count": 2504
+          },
+          {
+            "kind": "item",
+            "orchard": "0000000000000000000000000000000a",
+            "year": 2025,
+            "count": 2507
+          },
+          {
+            "kind": "item",
+            "orchard": "0000000000000000000000000000000a",
+            "year": 2026,
+            "count": 2527
+          },
+          {
+            "kind": "item",
+            "orchard": "0000000000000000000000000000000b",
+            "year": 2023,
+            "count": 1394
+          },
+          {
+            "kind": "item",
+            "orchard": "0000000000000000000000000000000b",
+            "year": 2024,
+            "count": 1394
+          },
+          {
+            "kind": "item",
+            "orchard": "0000000000000000000000000000000b",
+            "year": 2025,
+            "count": 1394
+          },
+          {
+            "kind": "item",
+            "orchard": "0000000000000000000000000000000b",
+            "year": 2026,
+            "count": 1394
+          },
+          {
+            "kind": "item",
+            "orchard": "0000000000000000000000000000000c",
+            "year": 2023,
+            "count": 1396
+          },
+          {
+            "kind": "item",
+            "orchard": "0000000000000000000000000000000c",
+            "year": 2024,
+            "count": 1396
+          },
+          {
+            "kind": "item",
+            "orchard": "0000000000000000000000000000000c",
+            "year": 2025,
+            "count": 1396
+          },
+          {
+            "kind": "item",
+            "orchard": "0000000000000000000000000000000c",
+            "year": 2026,
+            "count": 1396
+          },
+          {
+            "kind": "item",
+            "orchard": "0000000000000000000000000000000d",
+            "year": 2023,
+            "count": 1252
+          },
+          {
+            "kind": "item",
+            "orchard": "0000000000000000000000000000000d",
+            "year": 2024,
+            "count": 1252
+          },
+          {
+            "kind": "item",
+            "orchard": "0000000000000000000000000000000d",
+            "year": 2025,
+            "count": 1252
+          },
+          {
+            "kind": "item",
+            "orchard": "0000000000000000000000000000000d",
+            "year": 2026,
+            "count": 1252
+          },
+          {
+            "kind": "item",
+            "orchard": "0000000000000000000000000000000e",
+            "year": 2023,
+            "count": 1250
+          },
+          {
+            "kind": "item",
+            "orchard": "0000000000000000000000000000000e",
+            "year": 2024,
+            "count": 1250
+          },
+          {
+            "kind": "item",
+            "orchard": "0000000000000000000000000000000e",
+            "year": 2025,
+            "count": 1250
+          },
+          {
+            "kind": "item",
+            "orchard": "0000000000000000000000000000000e",
+            "year": 2026,
+            "count": 1250
+          },
+          {
+            "kind": "plant",
+            "orchard": "00000000000000000000000000000009",
+            "year": null,
+            "count": 1252
+          },
+          {
+            "kind": "plant",
+            "orchard": "0000000000000000000000000000000a",
+            "year": null,
+            "count": 1252
+          },
+          {
+            "kind": "plant",
+            "orchard": "0000000000000000000000000000000b",
+            "year": null,
+            "count": 1252
+          },
+          {
+            "kind": "plant",
+            "orchard": "0000000000000000000000000000000c",
+            "year": null,
+            "count": 1252
+          },
+          {
+            "kind": "plant",
+            "orchard": "0000000000000000000000000000000d",
+            "year": null,
+            "count": 1252
+          },
+          {
+            "kind": "plant",
+            "orchard": "0000000000000000000000000000000e",
+            "year": null,
+            "count": 1250
+          },
+          {
+            "kind": "sample",
+            "orchard": null,
+            "year": 2023,
+            "count": 3
+          },
+          {
+            "kind": "sample",
+            "orchard": "00000000000000000000000000000009",
+            "year": 2023,
+            "count": 5
+          },
+          {
+            "kind": "sample",
+            "orchard": "0000000000000000000000000000000a",
+            "year": 2023,
+            "count": 5
+          },
+          {
+            "kind": "sample",
+            "orchard": "0000000000000000000000000000000b",
+            "year": 2023,
+            "count": 5
+          },
+          {
+            "kind": "sample",
+            "orchard": "0000000000000000000000000000000c",
+            "year": 2023,
+            "count": 5
+          },
+          {
+            "kind": "sample",
+            "orchard": "0000000000000000000000000000000d",
+            "year": 2023,
+            "count": 5
+          },
+          {
+            "kind": "sample",
+            "orchard": "0000000000000000000000000000000e",
+            "year": 2023,
+            "count": 5
+          }
+        ],
+        "orchards": [
+          {
+            "id": "00000000000000000000000000000009",
+            "name": "Orchard A"
+          },
+          {
+            "id": "0000000000000000000000000000000a",
+            "name": "Orchard B"
+          },
+          {
+            "id": "0000000000000000000000000000000b",
+            "name": "Orchard C"
+          },
+          {
+            "id": "0000000000000000000000000000000c",
+            "name": "Orchard D"
+          },
+          {
+            "id": "0000000000000000000000000000000d",
+            "name": "Orchard E"
+          },
+          {
+            "id": "0000000000000000000000000000000e",
+            "name": "Orchard F"
+          },
+          {
+            "id": "0000000000000000000000000000c022",
+            "name": "Orchard A"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/ladders",
+      "params": {
+        "pick": []
+      },
+      "person": true,
+      "status": 200,
+      "body": [
+        {
+          "pick": {
+            "kind": "farm",
+            "id": "00000000000000000000000000000006"
+          },
+          "name": "North Farm",
+          "farm": null,
+          "count": 2504
+        },
+        {
+          "pick": {
+            "kind": "farm",
+            "id": "00000000000000000000000000000007"
+          },
+          "name": "River Farm",
+          "farm": null,
+          "count": 2504
+        },
+        {
+          "pick": {
+            "kind": "farm",
+            "id": "00000000000000000000000000000008"
+          },
+          "name": "Hill Farm",
+          "farm": null,
+          "count": 2502
+        },
+        {
+          "pick": {
+            "kind": "orchard",
+            "id": "00000000000000000000000000000009"
+          },
+          "name": "Orchard A",
+          "farm": "00000000000000000000000000000006",
+          "count": 1252
+        },
+        {
+          "pick": {
+            "kind": "orchard",
+            "id": "0000000000000000000000000000000a"
+          },
+          "name": "Orchard B",
+          "farm": "00000000000000000000000000000007",
+          "count": 1252
+        },
+        {
+          "pick": {
+            "kind": "orchard",
+            "id": "0000000000000000000000000000000b"
+          },
+          "name": "Orchard C",
+          "farm": "00000000000000000000000000000008",
+          "count": 1252
+        },
+        {
+          "pick": {
+            "kind": "orchard",
+            "id": "0000000000000000000000000000000c"
+          },
+          "name": "Orchard D",
+          "farm": "00000000000000000000000000000006",
+          "count": 1252
+        },
+        {
+          "pick": {
+            "kind": "orchard",
+            "id": "0000000000000000000000000000000d"
+          },
+          "name": "Orchard E",
+          "farm": "00000000000000000000000000000007",
+          "count": 1252
+        },
+        {
+          "pick": {
+            "kind": "orchard",
+            "id": "0000000000000000000000000000000e"
+          },
+          "name": "Orchard F",
+          "farm": "00000000000000000000000000000008",
+          "count": 1250
+        },
+        {
+          "pick": {
+            "kind": "orchard",
+            "id": "0000000000000000000000000000c022"
+          },
+          "name": "Orchard A",
+          "farm": "00000000000000000000000000000007",
+          "count": 0
+        },
+        {
+          "pick": {
+            "kind": "crop",
+            "id": "0000000000000000000000000000000f"
+          },
+          "name": "Apple",
+          "farm": null,
+          "count": 1490
+        },
+        {
+          "pick": {
+            "kind": "crop",
+            "id": "00000000000000000000000000000010"
+          },
+          "name": "Pear",
+          "farm": null,
+          "count": 1468
+        },
+        {
+          "pick": {
+            "kind": "crop",
+            "id": "00000000000000000000000000000011"
+          },
+          "name": "Plum",
+          "farm": null,
+          "count": 1535
+        },
+        {
+          "pick": {
+            "kind": "crop",
+            "id": "00000000000000000000000000000012"
+          },
+          "name": "Walnut",
+          "farm": null,
+          "count": 1510
+        },
+        {
+          "pick": {
+            "kind": "crop",
+            "id": "00000000000000000000000000000013"
+          },
+          "name": "Pecan",
+          "farm": null,
+          "count": 1507
+        },
+        {
+          "pick": {
+            "kind": "year",
+            "number": 2023
+          },
+          "name": "2023",
+          "farm": null,
+          "count": 10300
+        },
+        {
+          "pick": {
+            "kind": "year",
+            "number": 2024
+          },
+          "name": "2024",
+          "farm": null,
+          "count": 10300
+        },
+        {
+          "pick": {
+            "kind": "year",
+            "number": 2025
+          },
+          "name": "2025",
+          "farm": null,
+          "count": 10303
+        },
+        {
+          "pick": {
+            "kind": "year",
+            "number": 2026
+          },
+          "name": "2026",
+          "farm": null,
+          "count": 10343
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/view",
+      "params": {
+        "pick": ["farm:00000000000000000000000000000006"]
+      },
+      "person": true,
+      "status": 200,
+      "body": {
+        "counts": [
+          {
+            "kind": "capture",
+            "orchard": "00000000000000000000000000000009",
+            "year": 2023,
+            "count": 1
+          },
+          {
+            "kind": "capture",
+            "orchard": "00000000000000000000000000000009",
+            "year": 2024,
+            "count": 1
+          },
+          {
+            "kind": "capture",
+            "orchard": "00000000000000000000000000000009",
+            "year": 2025,
+            "count": 1
+          },
+          {
+            "kind": "capture",
+            "orchard": "00000000000000000000000000000009",
+            "year": 2026,
+            "count": 2
+          },
+          {
+            "kind": "capture",
+            "orchard": "0000000000000000000000000000000c",
+            "year": 2023,
+            "count": 1
+          },
+          {
+            "kind": "capture",
+            "orchard": "0000000000000000000000000000000c",
+            "year": 2024,
+            "count": 1
+          },
+          {
+            "kind": "capture",
+            "orchard": "0000000000000000000000000000000c",
+            "year": 2025,
+            "count": 1
+          },
+          {
+            "kind": "capture",
+            "orchard": "0000000000000000000000000000000c",
+            "year": 2026,
+            "count": 1
+          },
+          {
+            "kind": "item",
+            "orchard": "00000000000000000000000000000009",
+            "year": 2023,
+            "count": 2504
+          },
+          {
+            "kind": "item",
+            "orchard": "00000000000000000000000000000009",
+            "year": 2024,
+            "count": 2504
+          },
+          {
+            "kind": "item",
+            "orchard": "00000000000000000000000000000009",
+            "year": 2025,
+            "count": 2504
+          },
+          {
+            "kind": "item",
+            "orchard": "00000000000000000000000000000009",
+            "year": 2026,
+            "count": 2524
+          },
+          {
+            "kind": "item",
+            "orchard": "0000000000000000000000000000000c",
+            "year": 2023,
+            "count": 1396
+          },
+          {
+            "kind": "item",
+            "orchard": "0000000000000000000000000000000c",
+            "year": 2024,
+            "count": 1396
+          },
+          {
+            "kind": "item",
+            "orchard": "0000000000000000000000000000000c",
+            "year": 2025,
+            "count": 1396
+          },
+          {
+            "kind": "item",
+            "orchard": "0000000000000000000000000000000c",
+            "year": 2026,
+            "count": 1396
+          },
+          {
+            "kind": "plant",
+            "orchard": "00000000000000000000000000000009",
+            "year": null,
+            "count": 1252
+          },
+          {
+            "kind": "plant",
+            "orchard": "0000000000000000000000000000000c",
+            "year": null,
+            "count": 1252
+          },
+          {
+            "kind": "sample",
+            "orchard": "00000000000000000000000000000009",
+            "year": 2023,
+            "count": 5
+          },
+          {
+            "kind": "sample",
+            "orchard": "0000000000000000000000000000000c",
+            "year": 2023,
+            "count": 5
+          }
+        ],
+        "orchards": [
+          {
+            "id": "00000000000000000000000000000009",
+            "name": "Orchard A"
+          },
+          {
+            "id": "0000000000000000000000000000000a",
+            "name": "Orchard B"
+          },
+          {
+            "id": "0000000000000000000000000000000b",
+            "name": "Orchard C"
+          },
+          {
+            "id": "0000000000000000000000000000000c",
+            "name": "Orchard D"
+          },
+          {
+            "id": "0000000000000000000000000000000d",
+            "name": "Orchard E"
+          },
+          {
+            "id": "0000000000000000000000000000000e",
+            "name": "Orchard F"
+          },
+          {
+            "id": "0000000000000000000000000000c022",
+            "name": "Orchard A"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/ladders",
+      "params": {
+        "pick": ["farm:00000000000000000000000000000006"]
+      },
+      "person": true,
+      "status": 200,
+      "body": [
+        {
+          "pick": {
+            "kind": "farm",
+            "id": "00000000000000000000000000000006"
+          },
+          "name": "North Farm",
+          "farm": null,
+          "count": 2504
+        },
+        {
+          "pick": {
+            "kind": "farm",
+            "id": "00000000000000000000000000000007"
+          },
+          "name": "River Farm",
+          "farm": null,
+          "count": 2504
+        },
+        {
+          "pick": {
+            "kind": "farm",
+            "id": "00000000000000000000000000000008"
+          },
+          "name": "Hill Farm",
+          "farm": null,
+          "count": 2502
+        },
+        {
+          "pick": {
+            "kind": "orchard",
+            "id": "00000000000000000000000000000009"
+          },
+          "name": "Orchard A",
+          "farm": "00000000000000000000000000000006",
+          "count": 1252
+        },
+        {
+          "pick": {
+            "kind": "orchard",
+            "id": "0000000000000000000000000000000a"
+          },
+          "name": "Orchard B",
+          "farm": "00000000000000000000000000000007",
+          "count": 1252
+        },
+        {
+          "pick": {
+            "kind": "orchard",
+            "id": "0000000000000000000000000000000b"
+          },
+          "name": "Orchard C",
+          "farm": "00000000000000000000000000000008",
+          "count": 1252
+        },
+        {
+          "pick": {
+            "kind": "orchard",
+            "id": "0000000000000000000000000000000c"
+          },
+          "name": "Orchard D",
+          "farm": "00000000000000000000000000000006",
+          "count": 1252
+        },
+        {
+          "pick": {
+            "kind": "orchard",
+            "id": "0000000000000000000000000000000d"
+          },
+          "name": "Orchard E",
+          "farm": "00000000000000000000000000000007",
+          "count": 1252
+        },
+        {
+          "pick": {
+            "kind": "orchard",
+            "id": "0000000000000000000000000000000e"
+          },
+          "name": "Orchard F",
+          "farm": "00000000000000000000000000000008",
+          "count": 1250
+        },
+        {
+          "pick": {
+            "kind": "orchard",
+            "id": "0000000000000000000000000000c022"
+          },
+          "name": "Orchard A",
+          "farm": "00000000000000000000000000000007",
+          "count": 0
+        },
+        {
+          "pick": {
+            "kind": "crop",
+            "id": "0000000000000000000000000000000f"
+          },
+          "name": "Apple",
+          "farm": null,
+          "count": 483
+        },
+        {
+          "pick": {
+            "kind": "crop",
+            "id": "00000000000000000000000000000010"
+          },
+          "name": "Pear",
+          "farm": null,
+          "count": 494
+        },
+        {
+          "pick": {
+            "kind": "crop",
+            "id": "00000000000000000000000000000011"
+          },
+          "name": "Plum",
+          "farm": null,
+          "count": 533
+        },
+        {
+          "pick": {
+            "kind": "crop",
+            "id": "00000000000000000000000000000012"
+          },
+          "name": "Walnut",
+          "farm": null,
+          "count": 508
+        },
+        {
+          "pick": {
+            "kind": "crop",
+            "id": "00000000000000000000000000000013"
+          },
+          "name": "Pecan",
+          "farm": null,
+          "count": 486
+        },
+        {
+          "pick": {
+            "kind": "year",
+            "number": 2023
+          },
+          "name": "2023",
+          "farm": null,
+          "count": 3900
+        },
+        {
+          "pick": {
+            "kind": "year",
+            "number": 2024
+          },
+          "name": "2024",
+          "farm": null,
+          "count": 3900
+        },
+        {
+          "pick": {
+            "kind": "year",
+            "number": 2025
+          },
+          "name": "2025",
+          "farm": null,
+          "count": 3900
+        },
+        {
+          "pick": {
+            "kind": "year",
+            "number": 2026
+          },
+          "name": "2026",
+          "farm": null,
+          "count": 3920
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/problems",
+      "params": {},
+      "person": true,
+      "status": 200,
+      "body": {
+        "problems": [
+          {
+            "cause": {
+              "kind": "dataset not found",
+              "thing": {
+                "kind": "dataset",
+                "id": "0000000000000000000000000000472e"
+              },
+              "folder": null
+            },
+            "holds_up": {
+              "images": 5150
+            },
+            "says": "Dataset not found: its folder was moved or deleted. 5150 images wait on it.",
+            "step": "Relink",
+            "order": 3
+          },
+          {
+            "cause": {
+              "kind": "dataset not found",
+              "thing": null,
+              "folder": "field-drive"
+            },
+            "holds_up": {
+              "datasets": 2
+            },
+            "says": "Drive not connected. 2 datasets wait on it.",
+            "step": "Retry",
+            "order": 3
+          }
+        ],
+        "not_recorded": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/notifications",
+      "params": {},
+      "person": true,
+      "status": 200,
+      "body": {
+        "lines": [
+          {
+            "id": 49265,
+            "at": "2027-01-04T14:04:00.000000Z",
+            "maker": {
+              "person": null,
+              "harness": null,
+              "session": null
+            },
+            "line": "event",
+            "name": "problem ended",
+            "about": [
+              {
+                "kind": "dataset",
+                "id": "00000000000000000000000000005b50"
+              }
+            ],
+            "carries": {
+              "kind": "dataset not found",
+              "thing": {
+                "kind": "dataset",
+                "id": "00000000000000000000000000005b50"
+              },
+              "folder": null
+            }
+          }
+        ],
+        "ended_at": 49265
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/saved-views",
+      "params": {},
+      "person": false,
+      "status": 422,
+      "body": {
+        "detail": [
+          {
+            "type": "missing",
+            "loc": ["header", "X-Traitform-Person"],
+            "msg": "Field required",
+            "input": null
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/saved-views",
+      "params": {},
+      "person": true,
+      "status": 200,
+      "body": [
+        {
+          "id": "0000000000000000000000000000c01e",
+          "revision": 1,
+          "name": "North orchards",
+          "picks": [
+            {
+              "kind": "farm",
+              "id": "00000000000000000000000000000006"
+            }
+          ]
+        },
+        {
+          "id": "0000000000000000000000000000c06d",
+          "revision": 1,
+          "name": "South rows",
+          "picks": [
+            {
+              "kind": "farm",
+              "id": "0000000000000000000000000000c06c"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/files",
+      "params": {
+        "path": "."
+      },
+      "person": true,
+      "status": 200,
+      "body": [
+        {
+          "name": "exports",
+          "is_folder": true,
+          "is_store": false,
+          "size": null,
+          "changed": "2026-12-01T09:00:00.000000Z"
+        },
+        {
+          "name": "institution.db",
+          "is_folder": false,
+          "is_store": true,
+          "size": 1048576,
+          "changed": "2026-12-01T09:00:00.000000Z"
+        },
+        {
+          "name": "runs",
+          "is_folder": true,
+          "is_store": false,
+          "size": null,
+          "changed": "2026-12-01T09:00:00.000000Z"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/problems/retry",
+      "params": {},
+      "person": true,
+      "status": 200,
+      "body": {
+        "problems": [
+          {
+            "cause": {
+              "kind": "dataset not found",
+              "thing": {
+                "kind": "dataset",
+                "id": "0000000000000000000000000000472e"
+              },
+              "folder": null
+            },
+            "holds_up": {
+              "images": 5150
+            },
+            "says": "Dataset not found: its folder was moved or deleted. 5150 images wait on it.",
+            "step": "Relink",
+            "order": 3
+          },
+          {
+            "cause": {
+              "kind": "dataset not found",
+              "thing": null,
+              "folder": "field-drive"
+            },
+            "holds_up": {
+              "datasets": 2
+            },
+            "says": "Drive not connected. 2 datasets wait on it.",
+            "step": "Retry",
+            "order": 3
+          }
+        ],
+        "not_recorded": null
+      }
+    }
+  ],
   "trouble": [
     {
       "method": "POST",
@@ -1388,7 +2618,7 @@
       "person": true,
       "status": 200,
       "body": {
-        "last_opened": "2027-01-04T14:09:00.000000Z",
+        "last_opened": "2027-01-04T14:10:00.000000Z",
         "home_view": [
           {
             "kind": "farm",
@@ -2404,8 +3634,8 @@
       "body": {
         "lines": [
           {
-            "id": 49271,
-            "at": "2027-01-04T14:10:00.000000Z",
+            "id": 49272,
+            "at": "2027-01-04T14:11:00.000000Z",
             "maker": {
               "person": null,
               "harness": null,
