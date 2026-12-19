@@ -12,6 +12,7 @@ import {
   type Opened,
   PERSON_HEADER,
   type ProblemsShown,
+  type SavedView,
   type ViewShown,
   type WindowShown,
 } from "./api/types.generated";
@@ -494,6 +495,31 @@ describe("Overview", () => {
         `${orchard?.name}, ${items?.year}: ${say("Image/many", { n: [items?.count ?? 0] })}`,
       ),
     ).toBeInTheDocument();
+  });
+
+  it("says how many years are in view beside its heading, and not in it", async () => {
+    served("trouble");
+    asTroublesFirst();
+    await withPages(TROUBLE);
+
+    const pick = TROUBLE_OPENED.home_view.map(spell);
+    const view = answer<ViewShown>("trouble", "GET", "/api/view", { pick });
+    const years = new Set(view.counts.map((x) => x.year).filter((x) => x !== null)).size;
+    expect(years).toBeGreaterThan(1);
+    const said = await screen.findByText(say("Year/many", { n: [years] }));
+    expect(screen.getByRole("heading", { level: 1 })).not.toContainElement(said);
+  });
+
+  it("is headed by the name of the saved view whose picks are what is in view", async () => {
+    served("trouble");
+    asTroublesFirst();
+    await withPages(TROUBLE);
+
+    const home = TROUBLE_OPENED.home_view.map(spell).sort().join();
+    const views = answer<SavedView[]>("trouble", "GET", "/api/saved-views");
+    const shown = views.find((x) => x.picks.map(spell).sort().join() === home);
+    expect(shown).toBeDefined();
+    expect(await screen.findByRole("heading", { level: 1, name: shown?.name })).toBeInTheDocument();
   });
 
   it("says nothing needs the person only while no message stands", async () => {

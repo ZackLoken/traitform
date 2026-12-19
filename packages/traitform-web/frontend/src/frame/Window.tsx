@@ -7,8 +7,7 @@ import { useEffect, useState } from "react";
 
 import { get, post } from "../api/request";
 import { ROUTES } from "../api/routes";
-import type { PersonShown, SavedView, WindowShown } from "../api/types.generated";
-import { useLoaded } from "../api/useLoaded";
+import type { PersonShown, WindowShown } from "../api/types.generated";
 import { FilesPage } from "../pages/Files";
 import { OverviewPage } from "../pages/Overview";
 import { FILES, go, HOME, PERSON_KEY, readHere, tell, useWindow } from "../store";
@@ -24,7 +23,7 @@ import { closePane, isOpen, NOTIFICATIONS, openPane, useDock } from "./layout";
 import { NotificationsPane } from "./Notifications";
 import { useNotified } from "./notified";
 import { startAs } from "./person";
-import { sayView, spell, useLadders } from "./picks";
+import { sameView, sayView, spell, useLadders, useSavedViews } from "./picks";
 import { keepSocket } from "./socket";
 import { LadderPanel, ViewLine } from "./View";
 
@@ -106,14 +105,8 @@ function Person({ people }: { people: PersonShown[] }) {
 /** The institution's menu: its saved views, Save view, Files and Settings, and its source. */
 function InstitutionMenu({ shown }: { shown: WindowShown }) {
   const picks = useWindow((s) => s.here.picks);
-  const saved = useWindow((s) => s.viewsSaved);
-  const person = useWindow((s) => s.person);
-  const views = useLoaded(
-    () => (person ? get<SavedView[]>(ROUTES.getSavedViews) : Promise.resolve(null)),
-    `${saved}|${person}`,
-  ).value;
+  const views = useSavedViews();
   const values = useLadders(picks) ?? [];
-  const now = picks.join(",");
   const source =
     shown.source.kind === "known"
       ? `${OWN.code} ${shown.source.commit.slice(0, COMMIT_SHOWN)}${shown.source.changed ? `, ${OWN.withChanges}` : ""}`
@@ -143,7 +136,7 @@ function InstitutionMenu({ shown }: { shown: WindowShown }) {
             key={x.id}
             name={x.name}
             note={sayView(spelled, values)}
-            checked={spelled.join(",") === now}
+            checked={sameView(spelled, picks)}
             onPick={() => go({ picks: spelled })}
           />
         );

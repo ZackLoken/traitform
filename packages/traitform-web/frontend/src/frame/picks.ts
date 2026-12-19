@@ -1,10 +1,18 @@
 /**
  * What is in view, as rules: a pick spelled in the address and back, the ladders' values read
- * for a view, the view said in one sentence, and how a tick on a place changes the picks.
+ * for a view, the saved views and the one in view, the view said in one sentence, and how a
+ * tick on a place changes the picks.
  */
 import { get } from "../api/request";
 import { ROUTES } from "../api/routes";
-import { type LadderValue, PLACE, PLANTS, type Thing, type YearPick } from "../api/types.generated";
+import {
+  type LadderValue,
+  PLACE,
+  PLANTS,
+  type SavedView,
+  type Thing,
+  type YearPick,
+} from "../api/types.generated";
 import { useLoaded } from "../api/useLoaded";
 import { useWindow } from "../store";
 import { count, OWN } from "../words";
@@ -34,6 +42,28 @@ export function useLadders(picks: string[], find = ""): LadderValue[] | null {
     find ? undefined : "ladders",
   ).value;
 }
+
+/** The saved views, read once for every part of the page that shows them, and none while
+ *  nobody is working. */
+export function useSavedViews(): SavedView[] | null {
+  const saved = useWindow((s) => s.viewsSaved);
+  const person = useWindow((s) => s.person);
+  return useLoaded(
+    () => (person ? get<SavedView[]>(ROUTES.getSavedViews) : Promise.resolve(null)),
+    `${saved}|${person}`,
+    "saved views",
+  ).value;
+}
+
+/** Whether `a` and `b` put the same things in view, whatever their order. */
+export function sameView(a: string[], b: string[]): boolean {
+  const held = new Set(a);
+  return held.size === new Set(b).size && b.every((x) => held.has(x));
+}
+
+/** The saved view whose picks are exactly `picks`, where one is. */
+export const savedViewOf = (views: SavedView[], picks: string[]): SavedView | undefined =>
+  views.find((x) => sameView(x.picks.map(spell), picks));
 
 /** The kind of pick the time ladder holds. */
 const TIME = ["year"] as const;
