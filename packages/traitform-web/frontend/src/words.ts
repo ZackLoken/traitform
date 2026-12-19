@@ -78,6 +78,7 @@ export const OWN = {
   withChanges: "with changes",
   lost: "The backend does not answer. Start it again, then Retry.",
   messages: "Messages",
+  /** The mockup's word for a Retry done, `act("Retried", …)` in its `forms/fix.tsx`. */
   retried: "Retried.",
   storeShut: "The store is read only through Traitform",
 } as const;

@@ -23,7 +23,7 @@ import { closePane, isOpen, NOTIFICATIONS, openPane, useDock } from "./layout";
 import { NotificationsPane } from "./Notifications";
 import { useNotified } from "./notified";
 import { startAs } from "./person";
-import { sameView, sayView, spell, useLadders, useSavedViews } from "./picks";
+import { savedViewOf, sayView, spell, useLadders, useSavedViews } from "./picks";
 import { keepSocket } from "./socket";
 import { LadderPanel, ViewLine } from "./View";
 
@@ -106,6 +106,7 @@ function Person({ people }: { people: PersonShown[] }) {
 function InstitutionMenu({ shown }: { shown: WindowShown }) {
   const picks = useWindow((s) => s.here.picks);
   const views = useSavedViews();
+  const inView = savedViewOf(views ?? [], picks);
   const values = useLadders(picks) ?? [];
   const source =
     shown.source.kind === "known"
@@ -136,7 +137,7 @@ function InstitutionMenu({ shown }: { shown: WindowShown }) {
             key={x.id}
             name={x.name}
             note={sayView(spelled, values)}
-            checked={sameView(spelled, picks)}
+            checked={x === inView}
             onPick={() => go({ picks: spelled })}
           />
         );

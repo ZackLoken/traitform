@@ -23,12 +23,9 @@ import { OWN } from "../words";
 export const WHEN = "when";
 export const NEW = "new";
 
-/** Whether `a` and `b` are one cause: one kind, of one thing or one folder. */
-const sameCause = (a: Cause, b: Cause): boolean =>
-  a.kind === b.kind &&
-  a.folder === b.folder &&
-  a.thing?.kind === b.thing?.kind &&
-  a.thing?.id === b.thing?.id;
+/** A cause in one string: its kind, and the thing, by its kind and id, or the folder it is of. */
+export const causeKey = ({ kind, thing, folder }: Cause): string =>
+  `${kind}/${thing ? `${thing.kind}:${thing.id}` : folder}`;
 
 /** Look again for problems, and say whether the backend answered; where the look was asked of
  *  `problem` and finds it still, say so in Notifications. */
@@ -39,7 +36,8 @@ export function retry(problem?: Problem): void {
         problemsChanged: problemsChanged + 1,
         lost: false,
       }));
-      const still = problem && found.problems.find((x) => sameCause(x.cause, problem.cause));
+      const of = problem && causeKey(problem.cause);
+      const still = found.problems.find((x) => causeKey(x.cause) === of);
       if (still) notice(`${OWN.retried} ${still.says}`);
     },
     (error: unknown) => tell(error),

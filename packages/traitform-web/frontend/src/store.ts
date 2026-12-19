@@ -144,8 +144,10 @@ export function tell(error: unknown): string {
   return says;
 }
 
-/** Keep for Notifications what a command the person gave found, in the words `says`. */
+/** Keep for Notifications what a command the person gave found, in the words `says`, in place of
+ *  a message that says the same. */
 export function notice(says: string): void {
+  useWindow.setState(({ messages }) => ({ messages: messages.filter((x) => x.says !== says) }));
   keep(says, false);
 }
 

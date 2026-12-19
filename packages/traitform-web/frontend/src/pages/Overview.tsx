@@ -40,6 +40,7 @@ function Waiting({ shown }: { shown: WindowShown }) {
   const person = useWindow((s) => s.person);
   const messages = useWindow((s) => s.messages.length);
   const lost = useWindow((s) => s.lost);
+  const unanswered = useWindow((s) => s.messages.some((x) => x.unanswered));
   const wrong = notified?.problems.problems.length ?? 0;
   const fresh = notified?.fresh ?? 0;
   const me = shown.people.find((x) => x.id === person);
@@ -50,7 +51,11 @@ function Waiting({ shown }: { shown: WindowShown }) {
       )}
       {(messages > 0 || lost) && (
         <div className="row">
-          <button type="button" className="link warn" onClick={() => openNotifications()}>
+          <button
+            type="button"
+            className={`link ${lost || unanswered ? "warn" : ""}`}
+            onClick={() => openNotifications()}
+          >
             {lost ? OWN.lost : OWN.messages}
           </button>
         </div>
@@ -186,7 +191,7 @@ export function OverviewPage({ shown }: { shown: WindowShown }) {
   const views = useSavedViews();
   const name = shown.institution?.name ?? "";
   const heading = picks.length
-    ? views && (savedViewOf(views, picks)?.name ?? sayView(picks, values))
+    ? (savedViewOf(views ?? [], picks)?.name ?? sayView(picks, values))
     : name;
   const years = view ? yearsOf(view).length : 0;
   const starting = view !== null && !view.counts.some((x) => x.kind === "item");
@@ -203,7 +208,7 @@ export function OverviewPage({ shown }: { shown: WindowShown }) {
             ) : (
               <div className="col has-matrix">
                 <div className="head-row">
-                  {heading !== null && <h1>{heading}</h1>}
+                  <h1>{heading}</h1>
                   {years > 1 && (
                     <div className="facts">
                       <span className="fact">{say("Year/many", { n: [years] })}</span>

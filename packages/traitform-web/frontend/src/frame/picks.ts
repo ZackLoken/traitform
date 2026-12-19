@@ -56,12 +56,12 @@ export function useSavedViews(): SavedView[] | null {
 }
 
 /** Whether `a` and `b` put the same things in view, whatever their order. */
-export function sameView(a: string[], b: string[]): boolean {
+function sameView(a: string[], b: string[]): boolean {
   const held = new Set(a);
   return held.size === new Set(b).size && b.every((x) => held.has(x));
 }
 
-/** The saved view whose picks are exactly `picks`, where one is. */
+/** The saved view whose picks are exactly `picks`, the first where several are. */
 export const savedViewOf = (views: SavedView[], picks: string[]): SavedView | undefined =>
   views.find((x) => sameView(x.picks.map(spell), picks));
 
