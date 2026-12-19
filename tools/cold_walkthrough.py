@@ -17,11 +17,12 @@ program with the console, ``traitform institution make-program``, in a new folde
 by the start key's way in, chooses the first person where the window asks who is working, and
 drives a headless browser through the Playwright MCP server ``tools/cross_family_ask.py`` pins.
 The program ``first`` is a folder with nothing in it: the empty program before its institution
-is named. In each window the walk reads each row of program.yaml that program is to show on the
-build's pages; on each of the build's views counts the controls in sight and presses each one
+is named. In each window, in this order, the walk reads each row of program.yaml that program
+is to show on the build's pages and meets the lines of refusals.md :data:`LINES` holds, on the
+program as made; does the build's tasks by their commands, counting each action against its
+most; and last, on each of the build's views, counts the controls in sight and presses each one
 that can act, from the view as it opened, saying which led to another page, which did something
-else and which did nothing; meets the lines of refusals.md :data:`LINES` holds; and does the
-build's tasks by their commands, counting each action against its most. It deletes each
+else, which was already chosen and which did nothing. It deletes each
 program's folder once its server stops, writes ``walk.json`` under ``<out>`` with every verdict
 and every view's controls, a picture of each view and of each failure under ``<out>/shots``,
 prints a line for each verdict, and exits 1 when any fails.
@@ -65,6 +66,7 @@ import subprocess
 import sys
 import tempfile
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections import Counter
 from dataclasses import dataclass, field
@@ -79,7 +81,7 @@ from websockets.typing import Subprotocol
 
 import traitform_store
 from tools import cross_family_ask, serve_capture_app
-from traitform_mcp.institution import programs
+from traitform_mcp.institution import files, programs
 from traitform_mcp.web_client import LOOPBACK_HOST, backend_url
 from traitform_web.cli import tool_listing
 from traitform_web.trust_boundary import SOCKET_PROTOCOL
@@ -241,7 +243,15 @@ CONTROL = (
 """What a control is: a rendered button, link, field, or element with a control's role, as
 the design's ``readers/counts.md`` counts them."""
 
-_CONTROLS = """(sel) => {
+CHOSEN = (
+    "[aria-selected=true], [aria-checked=true], "
+    "[aria-current]:not([aria-current=false]), nav.steps .chip:last-child"
+)
+"""What marks a control as what is already chosen: the selected tab, a tick already on (the
+ladder's root when it is the whole view), the page the window is on, and the chip of the folder
+open in Files."""
+
+_CONTROLS = """(sel, chosen) => {
   const strip = document.querySelector('[data-strip]');
   const inSight = (el) => {
     if (strip && strip.contains(el)) return false;
@@ -273,6 +283,7 @@ _CONTROLS = """(sel) => {
     off: el.getAttribute('aria-disabled') === 'true' || el.disabled === true,
     field: el.matches('input, select, textarea, [role=combobox]'),
     here: el.hasAttribute('aria-current'),
+    chosen: el.matches(chosen),
     why: el.getAttribute('data-why') || '',
     to: el.getAttribute('data-to'),
   }));
@@ -919,17 +930,76 @@ MOVED = "moved-before-it-opened.txt"
 """The file the walk lists and removes before opening it, so the window finds it gone."""
 
 
+def file_place(folder: Path, base: str, state: str) -> str:
+    """Return the address of Files, from ``base``, where the program in ``folder`` shows ``state``.
+
+    ``many`` is the first folder with more than one file, ``same_name`` the first folder holding
+    a name another folder holds too, and ``cannot be shown here`` the first file Files neither
+    draws nor reads as text, each as the backend's own ``files`` module finds them. Refuses
+    (:class:`UnreachedError`) where the made program holds none.
+    """
+    home = serve_capture_app.served_workspace(folder)
+    shown = files.shown_files(home)
+    folders: dict[str, list[str]] = {}
+    for path in shown:
+        parts = path.split("/")
+        for depth, name in enumerate(parts):
+            inside = "/".join(parts[:depth]) or "."
+            folders.setdefault(name, [])
+            if inside not in folders[name]:
+                folders[name].append(inside)
+    query = f"{base}?page={FILES}"
+    if state == "many":
+        by_folder = Counter(path.rpartition("/")[0] or "." for path in shown)
+        many = [x for x, n in by_folder.items() if n > 1]
+        if many:
+            return f"{query}&folder={urllib.parse.quote(many[0])}"
+        raise UnreachedError(
+            "the made program holds no folder with more than one file"
+        )
+    if state == "same_name":
+        shared = [where for where in folders.values() if len(where) > 1]
+        if shared:
+            return f"{query}&folder={urllib.parse.quote(shared[0][0])}"
+        raise UnreachedError(
+            "the made program holds no name two folders share"
+        )
+    computer = traitform_store.folders_of(home, {})
+    for path in shown:
+        try:
+            unshown = files.file_to_read(computer, path).shown_as is None
+        except traitform_store.PlaceRefusedError:
+            continue
+        if unshown:
+            inside = path.rpartition("/")[0] or "."
+            return (
+                f"{query}&folder={urllib.parse.quote(inside)}"
+                f"&file={urllib.parse.quote(path)}"
+            )
+    raise UnreachedError(
+        "the made program holds no file the window cannot show"
+    )
+
+
+FILE_PLACES = ("many", "same_name", "cannot be shown here")
+"""The states of File that the walk opens a folder or a file of the made program to see."""
+
+
 async def _lead_to(seat: Seat, row: Row) -> None:
     """Do what a person does on the opened page before ``row``'s words show.
 
     The first run's dialog opens as its page starts, so the page's own step lies under it until
     Escape leaves it, and the name is asked once the first question has an answer. A file is
-    found gone when it is moved after Files listed it.
+    found gone when it is moved after Files listed it. A folder with many files, a name two
+    folders share and a file the window cannot show are opened where the made program holds
+    them (:func:`file_place`).
     """
     if seat.program == FIRST and row.step is not None:
         await seat.window.key("Escape")
     if seat.program == FIRST and row.part == "Person":
         await seat.window.press("[role=dialog] [role=radio]")
+    if row.part == "File" and row.state in FILE_PLACES:
+        await seat.window.go(file_place(seat.folder, seat.base, row.state))
     if row.part == "File" and row.state == "not_found":
         (serve_capture_app.served_workspace(seat.folder) / MOVED).unlink()
         await seat.window.press(f'.file-list button.row:has-text("{MOVED}")')
@@ -1025,14 +1095,16 @@ async def press_all(window: Window, address: str) -> list[dict[str, Any]]:
     Each control gets what it did: ``disabled``, ``field`` for a field, which takes what is
     typed, ``here`` for the link to the page the window is on, ``led to <page>`` where the page
     changed,
-    ``acted`` where anything else did, ``nothing``, ``moved`` where the view opened again holds
-    another control in its place, or ``refused: <why>`` where the browser could not press it.
-    The view is opened again, with what the browser kept as it was, before each press that
-    follows one that changed what the window shows.
+    ``acted`` where anything else did, ``chosen`` for a press that changed nothing on what is
+    already chosen (:data:`CHOSEN`, or a link to a pane already open, which acts once the panes
+    are closed), ``nothing``, ``moved`` where the view opened again holds another control in its
+    place, or ``refused: <why>`` where the browser could not press it. The view is opened again,
+    with what the browser kept as it was, before each press that follows one that changed what
+    the window shows.
     """
     kept = await window.read(str, "() => JSON.stringify(localStorage)")
     controls: list[dict[str, Any]] = await window.read(
-        list, _CONTROLS, CONTROL
+        list, _CONTROLS, CONTROL, CHOSEN
     )
     changed = False
     for control in controls:
@@ -1045,7 +1117,7 @@ async def press_all(window: Window, address: str) -> list[dict[str, Any]]:
         if changed:
             await window.read(bool, _RESTORE, kept)
             await window.go(address)
-        again = await window.read(list, _CONTROLS, CONTROL)
+        again = await window.read(list, _CONTROLS, CONTROL, CHOSEN)
         i = control["i"]
         if i >= len(again) or again[i]["name"] != control["name"]:
             control["did"] = "moved"
@@ -1065,11 +1137,33 @@ async def press_all(window: Window, address: str) -> list[dict[str, Any]]:
             if after["page"] != before["page"]
             else "acted"
             if changed
+            else "chosen"
+            if control["chosen"] or await _opens_a_pane_open(window, control)
             else "nothing"
         )
+        changed = changed or control["did"] == "chosen"
     await window.read(bool, _RESTORE, kept)
     await window.go(address)
     return controls
+
+
+OPEN_PANE = ".top [data-command][aria-pressed=true]"
+"""The button of a pane that is open, in the top bar."""
+
+
+async def _opens_a_pane_open(window: Window, control: dict[str, Any]) -> bool:
+    """Close the open panes and press ``control`` again; answer whether it acts then."""
+    if not await window.count(OPEN_PANE):
+        return False
+    while await window.count(OPEN_PANE):
+        await window.press(OPEN_PANE)
+    again = await window.read(list, _CONTROLS, CONTROL, CHOSEN)
+    same = [c["i"] for c in again if c["name"] == control["name"]]
+    if not same:
+        return False
+    before = await window.read(dict, _SIGHT)
+    await window.press(f'[data-walk-i="{same[0]}"]')
+    return await window.read(dict, _SIGHT) != before
 
 
 def counted(controls: list[dict[str, Any]]) -> dict[str, int]:
@@ -1517,6 +1611,7 @@ def over_all(design: Design, found: list[Verdict]) -> list[Verdict]:
     undone = sorted({f"task {n}" for n in design.tasks} - done)
     rows = [x for x in found if x.kind == "row"]
     failed = sorted({x.name for x in rows if x.wrong})
+    unreached = sorted({x.name for x in rows if x.unreached})
     walked = {(x.program, x.name) for x in rows}
     missed = sorted(
         {r.key for r in design.rows if (r.program, r.key) not in walked}
@@ -1549,6 +1644,7 @@ def over_all(design: Design, found: list[Verdict]) -> list[Verdict]:
         "R67": f"a control does nothing: {'; '.join(dead)}" if dead else None,
         "R81": "; ".join(
             [f"failed: {', '.join(failed)}"] * bool(failed)
+            + [f"not reached: {', '.join(unreached)}"] * bool(unreached)
             + [f"walked in no program: {', '.join(missed)}"] * bool(missed)
         )
         or None,
@@ -1664,10 +1760,10 @@ async def walk_seat(
             )
             await enter(window, served.way_in(WAY_IN_S))
             await meet_rows(seat, design)
-            await look_at_views(seat, design)
             await meet_lines(seat, design)
             if program != FIRST:
                 await do_tasks(seat, design)
+            await look_at_views(seat, design)
     finally:
         serve_capture_app.stop(folder)
         shutil.rmtree(folder)

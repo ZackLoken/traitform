@@ -123,6 +123,24 @@ def test_a_row_walked_in_no_program_fails_its_line() -> None:
     assert said["R81"] == "walked in no program: File/many"
 
 
+def test_a_row_the_made_program_cannot_show_fails_its_line_as_not_reached() -> (
+    None
+):
+    rows = (_row("File", "many", "large", "{n} files"),)
+    found = [
+        _verdict(
+            "row",
+            "large",
+            "File/many",
+            unreached="the made program holds no folder with more than one file",
+        )
+    ]
+
+    said = _said(cold_walkthrough.over_all(_design({}, rows), found))
+
+    assert said["R81"] == "not reached: File/many"
+
+
 def _keep(out: Path, build: str, found: list[Verdict]) -> None:
     """Keep one window's walk of ``build`` under ``out``, as the walk keeps it."""
     kept = out / "seats" / "small-1600.json"
@@ -210,3 +228,19 @@ def test_a_kept_mockup_count_is_compared_with_the_walk_without_a_browser(
             "home/files"
         ]
     }
+
+
+def test_the_large_program_opens_a_folder_of_many_files_and_holds_no_shared_name_or_unshown_file(
+    tmp_path: Path,
+) -> None:
+    cold_walkthrough.make_program("large", tmp_path)
+
+    many = cold_walkthrough.file_place(tmp_path, "http://w/", "many")
+
+    assert many == "http://w/?page=home/files&folder=runs/run-1"
+    for state, why in (
+        ("same_name", "no name two folders share"),
+        ("cannot be shown here", "no file the window cannot show"),
+    ):
+        with pytest.raises(cold_walkthrough.UnreachedError, match=why):
+            cold_walkthrough.file_place(tmp_path, "http://w/", state)
