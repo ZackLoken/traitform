@@ -385,6 +385,9 @@ def _program(
             for path in REFUSED_PATHS:
                 recorder.send("GET", "/api/files/read", {"path": path})
                 recorder.send("GET", "/api/files", {"path": path})
+            recorder.send(
+                "POST", "/api/people", body={"name": "Bo"}, nobody_too=True
+            )
         if program == "small":
             ladders = recorder.send("GET", "/api/ladders", kept=False)["body"]
             year = next(

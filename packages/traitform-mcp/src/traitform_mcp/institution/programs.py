@@ -1,10 +1,11 @@
 """Made-up programs, made through the doors into a folder of their own.
 
 They are made-up programs, as far as the institution's records reach: an empty one, a small one,
-a large one, and one in trouble, which is the large one with a fault of each kind those records
-can have. Their data is invented. A program's folder holds the institution's folder, the outside
-folders its photographs are read from, and the folder its backups go to; :func:`environment`
-gives the settings that serve it.
+a large one, and one in trouble. The one in trouble is laid out as the large one is, and in place
+of what the large one's use left it holds a fault of each kind those records can have and one
+problem that began and ended. Their data is invented. A program's folder holds the institution's
+folder, the outside folders its photographs are read from, and the folder its backups go to;
+:func:`environment` gives the settings that serve it.
 """
 
 from __future__ import annotations
@@ -304,12 +305,14 @@ def _photographs(
     size: Size,
     by_orchard: dict[str, list[ts.Plant]],
     rasters: int,
+    uncaptured: tuple[str, int] | None,
 ) -> list[ts.Dataset]:
     """Add the datasets of the outside folder, with their photographs written there.
 
-    Each dataset is a year of the captures of some orchards. In a program with farms the last one
-    also holds an orthomosaic, a height model and a point cloud, and so does the one before it in
-    the program in trouble.
+    Each dataset is a year of the captures of some orchards, and ``uncaptured`` is an orchard's id
+    and a year it has no capture in, or nothing. In a program with farms the last one also holds
+    an orthomosaic, a height model and a point cloud, and so does the one before it in the program
+    in trouble.
     """
     orchards = list(by_orchard)
     datasets = []
@@ -340,6 +343,7 @@ def _photographs(
                 for index, orchard in enumerate(
                     orchards[number // size.years % groups :: groups]
                 )
+                if (orchard, year) != uncaptured
             ]
         )
         photographed = [
@@ -377,7 +381,11 @@ def _photographs(
 
 
 def _files(making: _Making, size: Size) -> None:
-    """Write what an export, and with farms a run, leave in the institution's folder."""
+    """Write what an export, and with farms two runs, leave in the institution's folder.
+
+    Each run's log has the same name, and the first run also leaves a model, which is neither a
+    picture nor text.
+    """
     folder = making.folders.institution
     (folder / "exports").mkdir()
     (folder / "exports" / "values.csv").write_text(
@@ -386,12 +394,18 @@ def _files(making: _Making, size: Size) -> None:
         newline="\n",
     )
     if size.farms:
-        run = folder / "runs" / "run-1"
-        run.mkdir(parents=True)
-        (run / "log.txt").write_text(
-            "epoch 1\nepoch 2\n", encoding="utf-8", newline="\n"
+        for number in (1, 2):
+            run = folder / "runs" / f"run-{number}"
+            run.mkdir(parents=True)
+            (run / "log.txt").write_text(
+                "".join(f"epoch {n + 1}\n" for n in range(number + 1)),
+                encoding="utf-8",
+                newline="\n",
+            )
+        Image.new("RGB", (64, 32), (240, 240, 240)).save(
+            folder / "runs" / "run-1" / "curve.png"
         )
-        Image.new("RGB", (64, 32), (240, 240, 240)).save(run / "curve.png")
+        (folder / "runs" / "run-1" / "model.pt").write_bytes(bytes(range(256)))
 
 
 def _views(making: _Making, farms: list[ts.Farm]) -> None:
@@ -415,6 +429,59 @@ def _views(making: _Making, farms: list[ts.Farm]) -> None:
         making.folders,
         window.model_copy(update={"home_view": first}),
     )
+
+
+LOOKED_FOR: dict[str, problems.Kind] = {
+    problems.DATASET_NOT_FOUND: problems.datasets_not_found
+}
+"""The kinds of problem a making looks for, by name."""
+
+
+def _look(making: _Making) -> None:
+    """Look for the problems of :data:`LOOKED_FOR`, and note in History which began and ended."""
+    problems.look(making.store, making.folders, LOOKED_FOR)
+
+
+def _away_and_back(making: _Making, folder: Path, away: Path) -> None:
+    """Move ``folder`` to ``away`` and look, then move it back and look, so a problem ends."""
+    folder.rename(away)
+    _look(making)
+    away.rename(folder)
+    _look(making)
+
+
+def _moved(folder: Path) -> None:
+    """Move ``folder`` into a new folder ``moved`` beside it, where its dataset is not found."""
+    (folder.parent / "moved").mkdir()
+    folder.rename(folder.parent / "moved" / folder.name)
+
+
+def _unplugged_and_back(making: _Making) -> None:
+    """Unplug the drive of the photographs and look, then plug it back in and look."""
+    photographs = making.folders.outside[PHOTOGRAPHS]
+    _away_and_back(
+        making, photographs, photographs.with_name(f"{PHOTOGRAPHS}-unplugged")
+    )
+
+
+def _used(making: _Making, datasets: list[ts.Dataset]) -> None:
+    """Lay out what a year of use leaves in the large program: notifications and one problem.
+
+    The drive of the photographs was unplugged and plugged back in before the first person's page
+    last started. Since then two datasets were each moved away and back and the drive unplugged and
+    plugged back in again between them, and the second year's first dataset was moved away, which
+    is not found.
+    """
+    photographs = making.folders.outside[PHOTOGRAPHS]
+    _unplugged_and_back(making)
+    doors.open_window(making.store, making.maker)
+    for number, dataset in enumerate((datasets[0], datasets[2])):
+        if number:
+            _unplugged_and_back(making)
+        folder = photographs / dataset.place.path
+        _away_and_back(making, folder, folder.with_name(f"{folder.name}-away"))
+    _moved(photographs / datasets[1].place.path)
+    _look(making)
 
 
 def _trouble(
@@ -499,18 +566,13 @@ def _trouble(
         ],
     )
     mended = photographs / datasets[3].place.path
-    mended.rename(mended.with_name("away"))
-    problems.look(making.store, making.folders, problems.KINDS)
-    mended.with_name("away").rename(mended)
-    problems.look(making.store, making.folders, problems.KINDS)
-    moved = photographs / datasets[2].place.path
-    (photographs / "moved").mkdir()
-    moved.rename(photographs / "moved" / moved.name)
+    _away_and_back(making, mended, mended.with_name("away"))
+    _moved(photographs / datasets[2].place.path)
     shutil.move(
         making.folders.outside[FIELD_DRIVE],
         making.folders.outside[FIELD_DRIVE].with_name(UNPLUGGED),
     )
-    problems.look(making.store, making.folders, problems.KINDS)
+    _look(making)
 
 
 def make_program(program: Program, folder: Path) -> ts.InstitutionStore:
@@ -560,7 +622,16 @@ def make_program(program: Program, folder: Path) -> ts.InstitutionStore:
         families,
         orchards[-1] if trouble else None,
     )
-    datasets = _photographs(making, size, by_orchard, 2 if trouble else 1)
+    datasets = _photographs(
+        making,
+        size,
+        by_orchard,
+        2 if trouble else 1,
+        # The second orchard of the first farm, which the first person's home view holds.
+        (orchards[len(farms)].id, _FIRST_YEAR + size.years - 1)
+        if farms
+        else None,
+    )
     making.add(
         [
             ts.Sample(
@@ -576,4 +647,8 @@ def make_program(program: Program, folder: Path) -> ts.InstitutionStore:
         _views(making, farms)
     if trouble:
         _trouble(making, farms, orchards, crops, accessions, datasets)
+    elif program == "large":
+        _used(making, datasets)
+    else:
+        _unplugged_and_back(making)
     return making.store
