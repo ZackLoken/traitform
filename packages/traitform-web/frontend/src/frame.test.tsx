@@ -523,8 +523,8 @@ describe("Overview", () => {
   });
 
   it("says nothing needs the person only while no message stands", async () => {
-    served("small");
-    await withPages(SMALL);
+    served("empty");
+    await withPages(answer<WindowShown>("empty", "GET", "/api/window"));
     const waiting = within(await screen.findByRole("complementary", { name: "What waits on you" }));
     expect(await waiting.findByText(say("Notification/none"))).toBeInTheDocument();
 

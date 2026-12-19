@@ -730,6 +730,34 @@
       "body": {
         "detail": "File not found: it was moved or deleted"
       }
+    },
+    {
+      "method": "POST",
+      "path": "/api/people",
+      "params": {},
+      "person": false,
+      "status": 422,
+      "body": {
+        "detail": [
+          {
+            "type": "missing",
+            "loc": ["header", "X-Traitform-Person"],
+            "msg": "Field required",
+            "input": null
+          }
+        ]
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/people",
+      "params": {},
+      "person": true,
+      "status": 200,
+      "body": {
+        "id": "00000000000000000000000000000007",
+        "name": "Bo"
+      }
     }
   ],
   "small": [
