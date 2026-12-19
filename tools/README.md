@@ -31,11 +31,13 @@ a project are documented in `README.md`'s Running section instead.
   - The cause of an Antigravity run with no answer is in that run's `stderr.txt`.
   - A report of a run gives each family's model and effort as its `meta.json` records them, in
     `model_resolved` and `effort_requested`.
-- `cold_walkthrough.py` - serves the built web app over a harness root's scratch workspace through
-  `serve_capture_app.py`, runs one cold reader through `cross_family_ask.py`'s `browser-only`
-  condition, prompted with a goal file's text and a way in to the page from a new empty folder, and
-  records the walk in its own folder; run as `python -m tools.cold_walkthrough`. Its module
-  docstring says what each walk records and how the caller builds the scratch project.
+- `cold_walkthrough.py` - walks the served web app over made-up programs, run as
+  `python -m tools.cold_walkthrough`. `person` is a scripted person in a headless browser, who
+  holds one build to its rows of the design's `program.yaml`, its lines of `refusals.md` and its
+  tasks, over each made-up program at three widths, and counts and presses every control of its
+  pages; `mockup` counts the mockup's pages the same way, beside the window's; `reader` runs one
+  cold reader through `cross_family_ask.py`'s `browser-only` condition toward a goal. Its module
+  docstring says what each walk records.
 - `list_tools.py` - prints the live MCP tool registry (count + names); the single source of truth
   for "how many domain tools exist," since the count drifts as tools are added/renamed.
 - `generate_frontend_routes.py` - generates the browser's route-path module, over FastAPI's
@@ -65,8 +67,9 @@ a project are documented in `README.md`'s Running section instead.
   orphan check for a registered tool no surface names anywhere.
 - `verify_skill_traits.py` - flags any trait-like token in a crop/domain `SKILL.md` that isn't a
   real name in `crops.yml`, to catch fabricated trait names in skill prose.
-- `serve_capture_app.py` - starts and stops `python -m traitform_web` over a caller-named harness root's
-  scratch workspace; its module docstring and `--help` say what it refuses, when a server counts as
+- `serve_capture_app.py` - starts and stops `python -m traitform_web` over a caller-named harness
+  root holding a program `traitform institution make-program` made there, with the settings the
+  console printed; its module docstring and `--help` say what it refuses, when a server counts as
   ready, and what it records.
 - `generate_favicon.ps1` - renders the browser-tab favicon from the source logo: crops its
   transparent margins, resizes the result to 512x512, and writes it plus a 32x32 copy to the

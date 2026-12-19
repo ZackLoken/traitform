@@ -1,7 +1,8 @@
 # traitform-web
 
-Browser-based GUI for Traitform: a FastAPI backend + React frontend that both human operators and
-the agent drive through the same state store.
+Browser-based window for Traitform: a FastAPI backend and a React frontend. The window reads and
+changes the institution's store; the routes of `alpha-0`'s window still serve the project and
+dataset records the agent's tools write, and no page of the window calls them.
 
 ## Layout
 
@@ -18,7 +19,6 @@ packages/traitform-web/
       audit_gap.py      # the 409 a call whose audit line was lost answers, saying whether it committed
       canvas.py         # live canvas capture for the agent's own image-capable read tool
       dataset.py        # tree + select + nav position
-      fs.py             # filesystem browsing for path pickers
       images.py         # EXIF-oriented serving: display reads, native regions, a view's reads
       inference.py      # SAHI-tiled background jobs + progress WS
       meta.py           # crop/project metadata
@@ -28,6 +28,7 @@ packages/traitform-web/
       subjects.py       # subject registry load/save
       terminal.py       # in-app agent terminal endpoints
       training.py       # run and sweep relaunch / list / cancel / TensorBoard / metrics WS stream
+      window.py         # the window: first run, who is working, the view, problems, what completed, Files
   frontend/             # Vite + React + TS + Zustand + Radix + flexlayout
 ```
 
@@ -72,7 +73,7 @@ proxies the API routes to the backend. On startup, the backend:
 ## Agent ↔ GUI integration
 
 MCP tools HTTP POST to `POST /api/events/{panel}` on the backend, which broadcasts those events to
-any browser subscribed to `/ws/panel/{panel}`.
+any browser subscribed to `/ws/panel/{panel}`; no page of the window subscribes.
 
 Port discovery inside MCP tools is `traitform_mcp.web_client.backend_url`'s.
 
@@ -87,9 +88,8 @@ Calls made for this single-operator desktop GUI:
 
 - Dark-only theme. No light mode or theme toggle: the palette is the SI dark tokens plus
   `color-scheme: dark`.
-- Accessibility bar. The core flows are keyboard-navigable (shortcut map above; focusable native
+- Accessibility bar. The core flows are keyboard-navigable (keyboard map above; focusable native
   controls). Full ARIA/screen-reader support is not targeted for this local single-user tool.
-- Touch / pen: not supported. The annotation canvas is mouse-only (wheel-zoom, middle-drag pan,
-  click-to-draw). Field-tablet (touch/pen) annotation is a known limitation and future work.
+- Touch / pen: not supported.
 - Trust boundary: the repository's `SECURITY.md`, "The trust boundary today, and where it stops
   holding".

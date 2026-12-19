@@ -14,10 +14,12 @@ import sys
 from collections.abc import Callable, Iterator
 from typing import TYPE_CHECKING
 
+import psutil
 import pytest
 
 from tests._scratch_server_fixtures import (
     ON_WINDOWS,
+    answered,
     answered_workspace,
     end_served_processes,
     kill_recorded_server,
@@ -26,8 +28,8 @@ from tests._scratch_server_fixtures import (
     started,
     stopped,
 )
-from tests._web_fixtures import new_project
-from tools import serve_capture_app
+from tools import cold_walkthrough, serve_capture_app
+from traitform_mcp.institution.programs import PHOTOGRAPHS
 from traitform_mcp.web_client import (
     free_port,
     record_backend_port,
@@ -69,14 +71,14 @@ def test_the_workspace_and_port_point_under_the_given_root(
 ) -> None:
     """The built environment sets the workspace under the root, the requested port, unbuffered.
 
-    ``TRAITFORM_WORKSPACE`` is ``<root>/workspace``, ``TRAITFORM_WEB_PORT`` is ``"8799"`` and
+    ``TRAITFORM_WORKSPACE`` is ``<root>/institution``, ``TRAITFORM_WEB_PORT`` is ``"8799"`` and
     ``PYTHONUNBUFFERED`` is ``"1"``.
     """
     monkeypatch.delenv("TRAITFORM_WORKSPACE", raising=False)
     root = tmp_path / "harness"
-    env = serve_capture_app.build_environ(root, 8799)
+    env = serve_capture_app.build_environ(root, 8799, {})
 
-    assert env["TRAITFORM_WORKSPACE"] == str(root / "workspace")
+    assert env["TRAITFORM_WORKSPACE"] == str(root / "institution")
     assert env["TRAITFORM_WEB_PORT"] == "8799"
     assert env["PYTHONUNBUFFERED"] == "1"
 
@@ -89,7 +91,7 @@ def test_pythonpath_carries_the_repository_root(
     monkeypatch.setenv("PYTHONPATH", str(tmp_path / "existing"))
     root = tmp_path / "harness"
 
-    env = serve_capture_app.build_environ(root, 8799)
+    env = serve_capture_app.build_environ(root, 8799, {})
 
     parts = env["PYTHONPATH"].split(os.pathsep)
     assert str(serve_capture_app.REPO_ROOT) == parts[0]
@@ -99,12 +101,12 @@ def test_pythonpath_carries_the_repository_root(
 def test_a_root_under_the_repository_is_refused() -> None:
     root = serve_capture_app.REPO_ROOT / "scratch_harness"
     with pytest.raises(SystemExit, match="is under the repository"):
-        serve_capture_app.build_environ(root, 8799)
+        serve_capture_app.build_environ(root, 8799, {})
 
 
 def test_the_repository_root_itself_is_refused() -> None:
     with pytest.raises(SystemExit, match="is under the repository"):
-        serve_capture_app.build_environ(serve_capture_app.REPO_ROOT, 8799)
+        serve_capture_app.build_environ(serve_capture_app.REPO_ROOT, 8799, {})
 
 
 def test_a_root_under_the_callers_own_active_workspace_is_refused(
@@ -115,7 +117,7 @@ def test_a_root_under_the_callers_own_active_workspace_is_refused(
     root = active_workspace / "harness"
 
     with pytest.raises(SystemExit, match="own TRAITFORM_WORKSPACE"):
-        serve_capture_app.build_environ(root, 8799)
+        serve_capture_app.build_environ(root, 8799, {})
 
 
 def test_a_root_outside_both_is_admitted(
@@ -124,9 +126,9 @@ def test_a_root_outside_both_is_admitted(
     monkeypatch.setenv("TRAITFORM_WORKSPACE", str(tmp_path / "elsewhere"))
     root = tmp_path / "harness"
 
-    env = serve_capture_app.build_environ(root, 8799)
+    env = serve_capture_app.build_environ(root, 8799, {})
 
-    assert env["TRAITFORM_WORKSPACE"] == str(root / "workspace")
+    assert env["TRAITFORM_WORKSPACE"] == str(root / "institution")
 
 
 def test_a_root_containing_the_callers_own_active_workspace_is_refused(
@@ -142,7 +144,7 @@ def test_a_root_containing_the_callers_own_active_workspace_is_refused(
     monkeypatch.setenv("TRAITFORM_WORKSPACE", str(active_workspace))
 
     with pytest.raises(SystemExit, match="own TRAITFORM_WORKSPACE"):
-        serve_capture_app.build_environ(root, 8799)
+        serve_capture_app.build_environ(root, 8799, {})
 
 
 def test_a_root_that_already_carries_its_own_traitform_state_is_refused(
@@ -153,7 +155,7 @@ def test_a_root_that_already_carries_its_own_traitform_state_is_refused(
     (root / ".traitform").mkdir(parents=True)
 
     with pytest.raises(SystemExit, match="already looks like a workspace"):
-        serve_capture_app.build_environ(root, 8799)
+        serve_capture_app.build_environ(root, 8799, {})
 
 
 def test_a_root_whose_child_already_carries_traitform_state_is_refused(
@@ -164,7 +166,7 @@ def test_a_root_whose_child_already_carries_traitform_state_is_refused(
     (root / "existing_project" / ".traitform").mkdir(parents=True)
 
     with pytest.raises(SystemExit, match="already looks like a workspace"):
-        serve_capture_app.build_environ(root, 8799)
+        serve_capture_app.build_environ(root, 8799, {})
 
 
 def test_a_fresh_root_with_no_traitform_workspace_bound_is_admitted(
@@ -174,9 +176,9 @@ def test_a_fresh_root_with_no_traitform_workspace_bound_is_admitted(
     monkeypatch.delenv("TRAITFORM_WORKSPACE", raising=False)
     root = tmp_path / "harness"
 
-    env = serve_capture_app.build_environ(root, 8799)
+    env = serve_capture_app.build_environ(root, 8799, {})
 
-    assert env["TRAITFORM_WORKSPACE"] == str(root / "workspace")
+    assert env["TRAITFORM_WORKSPACE"] == str(root / "institution")
 
 
 def test_stop_refuses_outright_on_a_non_windows_host(
@@ -210,7 +212,7 @@ def test_the_callers_image_roots_do_not_reach_the_scratch_server(
     monkeypatch.delenv("TRAITFORM_WORKSPACE", raising=False)
     monkeypatch.setenv("TRAITFORM_IMAGE_ROOTS", str(tmp_path))
 
-    env = serve_capture_app.build_environ(tmp_path / "harness", 8799)
+    env = serve_capture_app.build_environ(tmp_path / "harness", 8799, {})
 
     assert "TRAITFORM_IMAGE_ROOTS" not in env
 
@@ -223,25 +225,124 @@ def test_a_workspace_linked_outside_the_root_is_refused(
     root.mkdir()
     (tmp_path / "elsewhere").mkdir()
     os.symlink(
-        tmp_path / "elsewhere", root / "workspace", target_is_directory=True
+        tmp_path / "elsewhere", root / "institution", target_is_directory=True
     )
 
     with pytest.raises(SystemExit, match="resolves outside"):
-        serve_capture_app.build_environ(root, 8799)
+        serve_capture_app.build_environ(root, 8799, {})
 
 
-def test_a_project_linked_into_the_workspace_from_outside_the_root_is_refused(
-    project: Path, tmp_path_factory: pytest.TempPathFactory
+def test_an_outside_folder_linked_from_outside_the_root_is_refused(
+    tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A project made by ``initialize_project`` outside the root, linked into its workspace."""
+    """The small program's photographs folder, made by the console, linked to one outside."""
+    monkeypatch.delenv("TRAITFORM_WORKSPACE", raising=False)
     root = tmp_path_factory.mktemp("harness").resolve()
-    (root / "workspace").mkdir()
+    settings = cold_walkthrough.make_program("small", root)
+    elsewhere = tmp_path_factory.mktemp("elsewhere").resolve()
+    (root / PHOTOGRAPHS).rename(elsewhere / PHOTOGRAPHS)
     os.symlink(
-        project, root / "workspace" / "linked", target_is_directory=True
+        elsewhere / PHOTOGRAPHS, root / PHOTOGRAPHS, target_is_directory=True
     )
 
     with pytest.raises(SystemExit, match="resolves outside"):
-        serve_capture_app.build_environ(root, 8799)
+        serve_capture_app.build_environ(root, 8799, settings)
+
+
+def test_a_project_linked_into_the_institutions_folder_from_outside_the_root_is_refused(
+    project: Path,
+    tmp_path_factory: pytest.TempPathFactory,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A project made by ``initialize_project`` outside the root, linked into the served folder."""
+    monkeypatch.delenv("TRAITFORM_WORKSPACE", raising=False)
+    root = tmp_path_factory.mktemp("harness").resolve()
+    (root / "institution").mkdir()
+    os.symlink(
+        project, root / "institution" / "linked", target_is_directory=True
+    )
+
+    with pytest.raises(SystemExit, match="resolves outside"):
+        serve_capture_app.build_environ(root, 8799, {})
+
+
+def test_a_project_made_inside_the_root_is_served(
+    tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A project ``initialize_project`` makes in the served folder itself is no refusal."""
+    from tests._web_fixtures import new_project
+
+    monkeypatch.delenv("TRAITFORM_WORKSPACE", raising=False)
+    root = tmp_path_factory.mktemp("harness").resolve()
+    new_project(root / "institution" / "inside")
+
+    env = serve_capture_app.build_environ(root, 8799, {})
+
+    assert env["TRAITFORM_WORKSPACE"] == str(root / "institution")
+
+
+def test_a_wait_for_processes_that_outlive_it_refuses_naming_them() -> None:
+    """A process left running past the wait is named, and the wait returns once all have ended."""
+    alive = subprocess.Popen(
+        [sys.executable, "-c", "import time; time.sleep(60)"]
+    )
+    tree = [psutil.Process(alive.pid)]
+    try:
+        with pytest.raises(SystemExit, match=f"process {alive.pid}"):
+            serve_capture_app.wait_gone(tree, 0.1)
+    finally:
+        alive.kill()
+    serve_capture_app.wait_gone(tree, serve_capture_app.STOP_WAIT_S)
+
+
+def test_the_settings_of_a_program_made_in_the_root_reach_the_server(
+    harness: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The settings the console printed for the trouble program are the server's, whole."""
+    monkeypatch.delenv("TRAITFORM_WORKSPACE", raising=False)
+    settings = cold_walkthrough.make_program("trouble", harness)
+
+    env = serve_capture_app.build_environ(harness, 8799, settings)
+
+    assert {name: env[name] for name in settings} == settings
+
+
+def test_settings_naming_another_institutions_folder_are_refused(
+    harness: Path, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    """A program made elsewhere is not served from this root, whose institution is its own."""
+    settings = cold_walkthrough.make_program(
+        "empty", tmp_path_factory.mktemp("elsewhere").resolve()
+    )
+
+    with pytest.raises(SystemExit, match="make the program in the root"):
+        serve_capture_app.build_environ(harness, 8799, settings)
+
+
+@ON_WINDOWS
+def test_a_start_over_a_made_program_serves_its_institution_and_its_photographs(
+    harness: Path,
+) -> None:
+    """The small program the console made is the window's, and no dataset of it is lost.
+
+    Its photographs lie in an outside folder only its settings name, so a server without them
+    finds the program's dataset not found.
+    """
+    settings = harness.parent / f"{harness.name}-settings.json"
+    settings.write_text(
+        json.dumps(cold_walkthrough.make_program("small", harness)),
+        encoding="utf-8",
+    )
+
+    info = started(str(harness), "--settings", str(settings))
+    shown, found = answered(info, "/api/window", "/api/problems")
+
+    assert os.path.samefile(shown["folder"], harness / "institution")
+    assert shown["institution"]["name"] == "Made-up Breeding Program"
+    assert [
+        x for x in found["problems"] if x["cause"]["folder"] == PHOTOGRAPHS
+    ] == []
+    stopped(str(harness))
 
 
 def test_a_root_whose_workspace_holds_the_backends_own_port_record_is_admitted(
@@ -253,13 +354,13 @@ def test_a_root_whose_workspace_holds_the_backends_own_port_record_is_admitted(
     """
     monkeypatch.delenv("TRAITFORM_WORKSPACE", raising=False)
     root = tmp_path / "harness"
-    (root / "workspace").mkdir(parents=True)
-    record_backend_port(root / "workspace", 8799)
-    assert (root / "workspace" / ".traitform").is_dir()
+    (root / "institution").mkdir(parents=True)
+    record_backend_port(root / "institution", 8799)
+    assert (root / "institution" / ".traitform").is_dir()
 
-    env = serve_capture_app.build_environ(root, 8799)
+    env = serve_capture_app.build_environ(root, 8799, {})
 
-    assert env["TRAITFORM_WORKSPACE"] == str(root / "workspace")
+    assert env["TRAITFORM_WORKSPACE"] == str(root / "institution")
 
 
 def test_start_refuses_a_host_it_cannot_stop_on_before_starting_anything(
@@ -268,7 +369,7 @@ def test_start_refuses_a_host_it_cannot_stop_on_before_starting_anything(
     monkeypatch.setattr(serve_capture_app.sys, "platform", "linux")
 
     with pytest.raises(SystemExit, match="Windows-only"):
-        serve_capture_app.start(harness, free_port(0))
+        serve_capture_app.start(harness, {}, free_port(0))
     assert not (harness / serve_capture_app.SERVER_LOG_FILENAME).exists()
     assert served_processes(harness) == []
 
@@ -278,7 +379,7 @@ def test_a_start_naming_no_port_serves_its_own_workspace_on_the_port_the_backend
     harness: Path,
 ) -> None:
     info = started(str(harness))
-    workspace = harness / "workspace"
+    workspace = harness / "institution"
     record = (harness / serve_capture_app.SERVER_RECORD_FILENAME).read_text(
         encoding="utf-8"
     )
@@ -301,7 +402,7 @@ def test_a_start_naming_a_free_port_serves_its_own_workspace_there(
     info = started(str(harness), "--port", str(port))
 
     assert info["port"] == port
-    assert os.path.samefile(answered_workspace(info), harness / "workspace")
+    assert os.path.samefile(answered_workspace(info), harness / "institution")
     stopped(str(harness))
 
 
@@ -320,8 +421,8 @@ def test_a_port_another_backend_holds_is_never_taken_for_the_started_server(
     info = started(str(harness), "--port", str(taken))
 
     assert info["port"] != taken
-    assert os.path.samefile(answered_workspace(info), harness / "workspace")
-    assert os.path.samefile(answered_workspace(holder), other / "workspace")
+    assert os.path.samefile(answered_workspace(info), harness / "institution")
+    assert os.path.samefile(answered_workspace(holder), other / "institution")
     stopped(str(harness))
     stopped(str(other))
 
@@ -343,7 +444,7 @@ def test_a_used_root_starts_again_when_another_backend_holds_its_last_port(
     info = started(str(harness))
 
     assert info["port"] != last
-    assert os.path.samefile(answered_workspace(info), harness / "workspace")
+    assert os.path.samefile(answered_workspace(info), harness / "institution")
     stopped(str(harness))
     stopped(str(other))
 
@@ -362,7 +463,7 @@ def test_an_answer_for_another_start_is_refused_and_leaves_that_backend_running(
     other = make_root()
     holder = started(str(other), "--port", str(free_port(0)))
     taken = holder["port"]
-    workspace = harness / "workspace"
+    workspace = harness / "institution"
     workspace.mkdir()
     record_backend_port(workspace, taken)
     waited = subprocess.Popen(
@@ -375,7 +476,7 @@ def test_an_answer_for_another_start_is_refused_and_leaves_that_backend_running(
         )
     assert waited.poll() is not None
     assert not (harness / serve_capture_app.SERVER_RECORD_FILENAME).exists()
-    assert os.path.samefile(answered_workspace(holder), other / "workspace")
+    assert os.path.samefile(answered_workspace(holder), other / "institution")
     stopped(str(other))
 
 
@@ -387,7 +488,7 @@ def test_a_root_named_by_a_relative_path_serves_that_roots_workspace(
         harness.name, "--port", str(free_port(0)), cwd=harness.parent
     )
 
-    assert os.path.samefile(answered_workspace(info), harness / "workspace")
+    assert os.path.samefile(answered_workspace(info), harness / "institution")
     stopped(harness.name, cwd=harness.parent)
 
 
@@ -409,7 +510,7 @@ def test_a_start_that_times_out_ends_the_process_it_started(
     harness: Path,
 ) -> None:
     with pytest.raises(SystemExit, match="did not answer"):
-        serve_capture_app.start(harness, None, timeout_s=0)
+        serve_capture_app.start(harness, {}, None, timeout_s=0)
     assert served_processes(harness) == []
     assert not (harness / serve_capture_app.SERVER_RECORD_FILENAME).exists()
 
@@ -433,14 +534,23 @@ def test_a_stop_whose_kill_fails_refuses_and_keeps_the_record(
 def test_a_second_start_and_stop_over_a_used_root_succeed(
     harness: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """With no workspace bound to the caller, a used root holding a project starts again."""
+    """With no workspace bound to the caller, a used root holding a made program starts again."""
     monkeypatch.delenv("TRAITFORM_WORKSPACE", raising=False)
-    (harness / "workspace" / "orchard").mkdir(parents=True)
-    new_project(harness / "workspace" / "orchard")
+    settings = harness.parent / f"{harness.name}-settings.json"
+    settings.write_text(
+        json.dumps(cold_walkthrough.make_program("small", harness)),
+        encoding="utf-8",
+    )
     for _ in range(2):
-        info = started(str(harness), "--port", str(free_port(0)))
+        info = started(
+            str(harness),
+            "--settings",
+            str(settings),
+            "--port",
+            str(free_port(0)),
+        )
         assert os.path.samefile(
-            answered_workspace(info), harness / "workspace"
+            answered_workspace(info), harness / "institution"
         )
         stopped(str(harness))
     assert served_processes(harness) == []

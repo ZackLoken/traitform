@@ -19,8 +19,8 @@ Once the shared version reaches `1.0.0`, releases follow semantic versioning
 (<https://semver.org/>): a breaking change to a stable surface bumps the major version, a
 backward-compatible addition bumps the minor version, and a fix bumps the patch version.
 
-## No release has been tagged yet
+## Releases
 
-There is no tagged release and no release workflow. Both arrive together: the first tag is cut once
-this versioning policy has something real to apply to, and the workflow that cuts a tag and
-publishes a release is built at the same time, not before.
+A tag named `v` and a version (`.github/workflows/release.yml`) gets its GitHub release, whose
+source archives are for reading. The pre-release `alpha-0` is a tag of another name, with no
+release: the build the alpha users stay on until the redesigned application is released.
