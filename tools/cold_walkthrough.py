@@ -1224,6 +1224,42 @@ async def _all_words(seat: Seat, design: Design) -> str:
     return "\n".join(said)
 
 
+LACKS = r"[^.\n]*\b(?:not built|not yet built|not available yet)\b[^.\n]*"
+"""Words that say the platform lacks a thing, which R68 forbids on a page."""
+
+_REASONS = """() => [...document.querySelectorAll('[data-why], [data-tip]')]
+  .filter((x) => x.getClientRects().length)
+  .map((x) => [
+    x.getAttribute('data-command') || x.getAttribute('aria-label') || x.innerText.trim(),
+    x.getAttribute('data-why') || x.getAttribute('data-tip'),
+  ])"""
+"""Each reason and tip in sight, with the name of the control that holds it."""
+
+
+async def r68(seat: Seat, design: Design) -> str | None:
+    """Fail where a page says the platform lacks a thing, but the build's waiting commands.
+
+    The owner's decision in build-map.yaml's ``decisions``, "A command that a later build makes
+    stands disabled with the words "Not built yet" until that build, and R68 holds for every
+    other word on a page", exempts each command of :attr:`Design.waiting` from R68. Every other
+    word a view shows at rest, and every other reason and tip, is read against it.
+    """
+    wrong = set()
+    for view in views_of(design, seat.program):
+        for line in re.findall(
+            LACKS, await seat.window.words(await seat.open(view)), re.I
+        ):
+            wrong.add(f"{view}: {line.strip()}")
+        for name, reason in await seat.window.read(list, _REASONS):
+            if name not in design.waiting and re.search(LACKS, reason, re.I):
+                wrong.add(f"{name}: {reason}")
+    return (
+        f"it says the platform lacks it: {'; '.join(sorted(wrong))}"
+        if wrong
+        else None
+    )
+
+
 async def r1(seat: Seat, design: Design) -> str | None:
     """Fail where the top bar's or the row's controls stand on more than one line."""
     wrong = []
@@ -1556,10 +1592,7 @@ LINES: dict[str, Callable[[Seat, Design], Awaitable[str | None]]] = {
         "parts.yaml's links join things the build's pages do not show, and the walk does not "
         "read parts.yaml"
     ),
-    "R68": _never_said(
-        r"[^.\n]*\b(?:not built|not yet built|not available yet)\b[^.\n]*",
-        "it says the platform lacks it",
-    ),
+    "R68": r68,
     "R69": r69,
     "R70": _never_said(r"\brests on\b", "it says rests on"),
     "R71": r71,
