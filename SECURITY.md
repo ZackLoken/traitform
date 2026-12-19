@@ -72,11 +72,13 @@ that moment's Release files although they are past the date Debian set on them.
   every launch builds through that same function or leaves the hook to build so. Both post under
   their session's key, and post nothing where their process holds none. The backend's TensorBoard
   proxy forwards to the loopback address (`routes/training.py`).
-- The frontend contacts no external host; the GUI's annotation timing is loopback-only.
+- The frontend contacts no external host; each request and its socket go to the backend that
+  served it.
 - TensorBoard binds loopback, and a sweep's Ray cluster listens on the loopback alone and joins no
   other (`hpo._ray_session`); MCP is stdio with no socket.
-- The web package holds no provider SDK, so the GUI runs no direct provider API loop of its own; all
-  provider contact is through the harness process the operator's terminal row launches.
+- The web package holds no provider SDK, so the web application runs no direct provider API loop
+  of its own; all provider contact is through the harness process the operator's terminal row
+  launches.
 
 ## Agent transcripts sit outside Traitform retention
 
@@ -87,16 +89,17 @@ Deleting a Traitform project deletes none of its transcripts.
 
 ## The trust boundary today, and where it stops holding
 
-The GUI binds the loopback address (`127.0.0.1`). Its boundary, `trust_boundary.py`, checks every
-request and every WebSocket in one place before a route runs. It judges a connection first by the
-address it arrived on: one through anything but the loopback address or a UNIX socket is refused,
-always, since the GUI serves filesystem reads and writes and an interactive agent terminal, which
-is keyboard access to the harness it launches. The Host header must name the loopback host at the
-published port where the backend was told one (`TRAITFORM_PUBLISHED_PORT`), and otherwise at the
-port the connection arrived on, so a rebinding name is refused. A request of any method and a
-WebSocket must carry either no Origin, as a non-browser client such as the MCP tools does, or the
-backend's own page's, `http://127.0.0.1` at that port, so a page another server on this machine
-serves is refused. The development page's origin is taken only when `TRAITFORM_DEV_ORIGIN` names it.
+The web application binds the loopback address (`127.0.0.1`). Its boundary, `trust_boundary.py`,
+checks every request and every WebSocket in one place before a route runs. It judges a connection
+first by the address it arrived on: one through anything but the loopback address or a UNIX socket
+is refused, always, since the web application serves filesystem reads and writes and an interactive
+agent terminal, which is keyboard access to the harness it launches. The Host header must name the
+loopback host at the published port where the backend was told one (`TRAITFORM_PUBLISHED_PORT`), and
+otherwise at the port the connection arrived on, so a rebinding name is refused. A request of any
+method and a WebSocket must carry either no Origin, as a non-browser client such as the MCP tools
+does, or the backend's own page's, `http://127.0.0.1` at that port, so a page another server on this
+machine serves is refused. The development page's origin is taken only when `TRAITFORM_DEV_ORIGIN`
+names it.
 
 Behind those checks every route and WebSocket asks for a key, except `/health`, `/`, the built
 page's files and `/api/enter`. Whoever starts the backend makes a start key, new at each start,
@@ -121,11 +124,11 @@ records which agent harness connected to it (the name and version the client dec
 handshake, such as `claude-code 2.1.238`), a session id it minted itself, and what the declaring
 harness exported about itself to its MCP servers (Claude Code: its own session id and effective
 effort; Codex exports nothing), on every audit line and statement record that process writes and as
-headers on its pushes to the GUI; the model that ran is not recorded, since no harness forwards it;
-the in-app terminal records which executable it launched and passes its own session id down as a
-correlation any launcher could set. None of it authenticates a person: the person at the keyboard
-stays a name the request declared, the breeder's confirmation routes keep taking that name from the
-body, and nothing refuses on any of these values.
+headers on its pushes to the web application; the model that ran is not recorded, since no harness
+forwards it; the in-app terminal records which executable it launched and passes its own session id
+down as a correlation any launcher could set. None of it authenticates a person: the person at the
+keyboard stays a name the request declared, the breeder's confirmation routes keep taking that name
+from the body, and nothing refuses on any of these values.
 
 In the image, a connection from outside the container cannot arrive on its loopback, so a
 forwarder, `socat`, carries the published port from the container's own address to the same port on

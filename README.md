@@ -277,6 +277,11 @@ Built:
   lets one browser in by an address that works once.
 - Backups of the institution's store, made into the outputs' folder and put back whole, from the
   console (`traitform institution backup`, `traitform institution put-backup-back`).
+- The institution's records kept from the console (`traitform institution`): name the institution
+  and its units, add farms, orchards, crops, accessions, families, plants, datasets and the other
+  records the store keeps from a file, people apart, and edit them, remove one after seeing what
+  removing it would take and put it back, give people tiers of what they may do, write every
+  record and History out as files, and make a made-up program to try the window on.
 
 Not built yet:
 
@@ -294,11 +299,13 @@ Not built yet:
 - Harnesses beyond the three rows the agent terminal launches (any MCP client can still drive the
   server directly).
 - Cloud or multi-user storage; the store is local SQLite and files.
-- Hosted, multi-user deployment; the GUI binds to loopback as a single-user desktop tool.
+- Hosted, multi-user deployment; the web application binds to loopback as a single-user desktop
+  tool.
 - BreedBase as the trait source: a breeding program's traits read from its BreedBase over BrAPI.
   `crops.yml` stands in for it until that lands, and goes with it.
-- Crop onboarding by a breeder: a crop and its traits added through the platform with no code
-  change. The six crops are fixed in `crops.yml` today.
+- Crop onboarding by a breeder: a crop's traits added through the platform with no code change.
+  The institution's store takes a new crop from the console, and the traits stand in `crops.yml`
+  for its six crops alone.
 - An update path: a new release installed over the previous one with a project intact, and
   documented recovery from a job that will not end, a session that will not start or a project that
   will not open. No persisted format is frozen below `1.0.0`; see [STABILITY.md](STABILITY.md).
