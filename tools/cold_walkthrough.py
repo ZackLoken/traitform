@@ -64,6 +64,7 @@ import asyncio
 import contextlib
 import dataclasses
 import datetime
+import functools
 import hashlib
 import json
 import re
@@ -1891,24 +1892,26 @@ _SHOWN = (
     + _SEEN
     + """;
   const texts = [];
+  const count = '[data-ladder] .view-node .tick em';
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const said = n.textContent.trim();
-    if (said && n.parentElement && seen(n.parentElement)) texts.push(said);
+    const at = n.parentElement;
+    if (said && at && seen(at)) texts.push([said, at.matches(count)]);
   }
   const named = '[aria-label], [data-tip], [data-why], [placeholder], [title]';
   for (const el of document.querySelectorAll(named)) {
     if (!seen(el)) continue;
     for (const a of ['aria-label', 'data-tip', 'data-why', 'placeholder', 'title']) {
       const said = (el.getAttribute(a) ?? '').trim();
-      if (said) texts.push(said);
+      if (said) texts.push([said, false]);
     }
   }
   return texts;
 }"""
 )
-"""Every text the window shows a person: the words in sight, and each name, tip and reason a
-control in sight carries."""
+"""Every text the window shows a person, the words in sight and each name, tip and reason a
+control in sight carries, each with whether it is a count of a ladder of the panel."""
 
 
 def own_names(seat: Seat) -> set[str]:
@@ -1979,7 +1982,7 @@ async def held_to_names(seat: Seat, design: Design) -> list[str]:
     Returns each line words.py prints of a text or a word, with its reading of the text.
     """
     texts, names = await shown_and_named(seat, design)
-    shown = [[as_words_takes(x, names), view] for x, view in texts]
+    shown = [[as_words_takes(x, names), view] for x, view, _ in texts]
     questions = design.folder / "questions"
     with tempfile.TemporaryDirectory() as scratch:
         held = Path(scratch) / "shown.json"
@@ -2009,18 +2012,20 @@ async def held_to_names(seat: Seat, design: Design) -> list[str]:
 
 async def shown_and_named(
     seat: Seat, design: Design
-) -> tuple[list[tuple[str, str]], set[str]]:
+) -> tuple[list[tuple[str, str, bool]], set[str]]:
     """Return every text the build's views show here, each with its view, and the own names.
 
-    Each view of the build this program has is opened and each text it shows read
-    (:data:`_SHOWN`). The names are :func:`own_names` and each file's and folder's name Files
-    lists.
+    Each view of the build this program has is opened and each text it shows read, with whether
+    it is a ladder's count (:data:`_SHOWN`). The names are :func:`own_names` and each file's and
+    folder's name Files lists.
     """
     names = own_names(seat)
-    texts: list[tuple[str, str]] = []
+    texts: list[tuple[str, str, bool]] = []
     for view in views_of(design, seat.program):
         await seat.open(view)
-        texts += [(x, view) for x in await seat.window.read(list, _SHOWN)]
+        texts += [
+            (x, view, n) for x, n in await seat.window.read(list, _SHOWN)
+        ]
         names.update(
             await seat.window.read(
                 list, _TEXTS, ".file-list button.row span.grow"
@@ -2029,23 +2034,40 @@ async def shown_and_named(
     return texts, names
 
 
+@functools.cache
+def _new_word() -> str:
+    """Return the word words.ts's Notification/one writes after its count, its "new"."""
+    found = re.search(
+        r'"Notification/one": \{ says: "\{n\} ([^"]+)" \}',
+        WORDS_TS.read_text(encoding="utf-8"),
+    )
+    if found is None:
+        raise WalkError('words.ts holds no Notification/one saying "{n} ..."')
+    return found.group(1)
+
+
 def unvalidated_numbers(
-    text: str, names: set[str], kinds: frozenset[str]
+    text: str, names: set[str], kinds: frozenset[str], counted: bool
 ) -> list[str]:
     """Return each number ``text`` shows that carries neither a validation nor its lack.
 
-    A text that says "validated" carries one or its lack for every number in it. Passing too are
-    the digits inside each of ``names`` or inside a word, a day as words.ts writes one, a year,
-    and a tally of the institution's own records: a number followed by the name of one of
-    ``kinds``, the parts of questions/parts.yaml, one or several.
+    A text that says "validated" carries one or its lack for every number in it, and a ladder's
+    count, ``counted``, is a tally of the institution's own records. Passing too are the digits
+    inside each of ``names`` or inside a word, a day as words.ts writes one, a year, and a tally:
+    a number followed by the name of one of ``kinds``, the parts of questions/parts.yaml, one or
+    several, or by the word words.ts's Notification/one counts new ones with.
     """
+    if counted:
+        return []
     if re.search(r"\bvalidated\b", text, re.I):
         return []
     said = re.sub(date_pattern(), " ", as_words_takes(text, names))
-    nouns = "|".join(named(kind).pattern.removeprefix(r"\b") for kind in kinds)
+    nouns = "|".join(
+        [named(kind).pattern.removeprefix(r"\b") for kind in kinds]
+        + [rf"{re.escape(_new_word())}\b"]
+    )
     number = r"(?<![\w.,-])\d[\d,]*(?:\.\d+)?(?![\w-])"
-    if nouns:
-        said = re.sub(rf"{number}\s+(?:{nouns})", " ", said, flags=re.I)
+    said = re.sub(rf"{number}\s+(?:{nouns})", " ", said, flags=re.I)
     said = re.sub(r"(?<![\w.,-])(?:19|20)\d\d(?![\w-]|[.,]\d)", " ", said)
     return [x.rstrip(",") for x in re.findall(number, said)]
 
@@ -2059,8 +2081,8 @@ async def meet_numbers(seat: Seat, design: Design) -> None:
     texts, names = await shown_and_named(seat, design)
     wrong = dict.fromkeys(
         f"{n} in {' '.join(x.split())[:80]!r} on {view}"
-        for x, view in texts
-        for n in unvalidated_numbers(x, names, design.kinds)
+        for x, view, counted in texts
+        for n in unvalidated_numbers(x, names, design.kinds, counted)
     )
     await seat.note("goal", "every number", "; ".join(wrong) or None)
 

@@ -323,8 +323,10 @@ def test_a_date_a_year_a_tally_and_a_names_digits_pass_and_any_other_number_fail
     )
     names = {"Orchard A", "run-1"}
 
-    def numbers(text: str) -> list[str]:
-        return cold_walkthrough.unvalidated_numbers(text, names, kinds)
+    def numbers(text: str, counted: bool = False) -> list[str]:
+        return cold_walkthrough.unvalidated_numbers(
+            text, names, kinds, counted
+        )
 
     assert numbers("Backup made 19 December 2026") == []
     assert numbers("2023 to 2024, 4 years") == []
@@ -336,6 +338,8 @@ def test_a_date_a_year_a_tally_and_a_names_digits_pass_and_any_other_number_fail
     assert numbers("Validated for Hazelnut, 0.82") == []
     assert numbers("Not validated: 41 nuts counted") == []
     assert numbers("Nut count 41") == ["41"]
+    assert numbers("1,252", counted=True) == []
+    assert numbers("Notifications, with problems, 1 new") == []
     assert numbers("Orchard A 1,252") == ["1,252"]
     assert numbers("Score 0.82, 12 flowers") == ["0.82", "12"]
 
