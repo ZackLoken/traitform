@@ -48,7 +48,7 @@ from traitform_mcp.web_client import (
     backend_port_key,
     resolve_web_port,
 )
-from traitform_mcp.workspace import WORKSPACE_VARIABLE
+from traitform_mcp.workspace import WORKSPACE_VARIABLE, project_dirs
 from traitform_web.trust_boundary import (
     ENTER_PATH,
     WAY_IN_SECONDS,
@@ -149,6 +149,8 @@ def _refuse_links_outside(root: Path, settings: Mapping[str, str]) -> None:
     named = [folders.institution, *folders.outside.values()]
     if folders.outputs is not None:
         named.append(folders.outputs)
+    if folders.institution.is_dir():
+        named += project_dirs(folders.institution)
     for directory in named:
         if not directory.resolve().is_relative_to(root):
             raise SystemExit(
@@ -373,12 +375,29 @@ def record_when_ready(
     return Served(proc.pid, bound, start_key)
 
 
+STOP_WAIT_S = 10.0
+"""How long a stop waits for the killed tree to end: provisional, five hundred times the longest
+wait measured, 0.02 s, over the stops of the large program and the program in trouble on this
+laptop."""
+
+
+def wait_gone(tree: list[psutil.Process], timeout_s: float) -> None:
+    """Wait up to ``timeout_s`` seconds for every process of ``tree`` to end.
+
+    Refuses (``SystemExit``) naming each process still running when the wait ends.
+    """
+    _, alive = psutil.wait_procs(tree, timeout=timeout_s)
+    if alive:
+        pids = ", ".join(f"process {x.pid}" for x in alive)
+        raise SystemExit(f"{pids} still ran {timeout_s} s after taskkill")
+
+
 def stop(root: Path) -> None:
     """Kill the recorded process tree with ``taskkill /T``, wait for it to end, remove its record.
 
     Returns once every process of the tree has ended, so the files they held are free. Refuses on
     a host other than Windows, with no record, and, keeping the record, when the kill fails,
-    naming the process.
+    naming the process, or when a process outlives :data:`STOP_WAIT_S` (:func:`wait_gone`).
     """
     refuse_unstoppable_host()
     info_path = root / SERVER_RECORD_FILENAME
@@ -396,7 +415,7 @@ def stop(root: Path) -> None:
             f"taskkill could not end process {info['pid']}: "
             f"{(killed.stderr or killed.stdout).strip()}; {info_path} is kept"
         )
-    psutil.wait_procs(tree)
+    wait_gone(tree, STOP_WAIT_S)
     info_path.unlink()
     print(json.dumps({"stopped": info["pid"]}))
 

@@ -14,6 +14,7 @@ import sys
 from collections.abc import Callable, Iterator
 from typing import TYPE_CHECKING
 
+import psutil
 import pytest
 
 from tests._scratch_server_fixtures import (
@@ -246,6 +247,52 @@ def test_an_outside_folder_linked_from_outside_the_root_is_refused(
 
     with pytest.raises(SystemExit, match="resolves outside"):
         serve_capture_app.build_environ(root, 8799, settings)
+
+
+def test_a_project_linked_into_the_institutions_folder_from_outside_the_root_is_refused(
+    project: Path,
+    tmp_path_factory: pytest.TempPathFactory,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A project made by ``initialize_project`` outside the root, linked into the served folder."""
+    monkeypatch.delenv("TRAITFORM_WORKSPACE", raising=False)
+    root = tmp_path_factory.mktemp("harness").resolve()
+    (root / "institution").mkdir()
+    os.symlink(
+        project, root / "institution" / "linked", target_is_directory=True
+    )
+
+    with pytest.raises(SystemExit, match="resolves outside"):
+        serve_capture_app.build_environ(root, 8799, {})
+
+
+def test_a_project_made_inside_the_root_is_served(
+    tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A project ``initialize_project`` makes in the served folder itself is no refusal."""
+    from tests._web_fixtures import new_project
+
+    monkeypatch.delenv("TRAITFORM_WORKSPACE", raising=False)
+    root = tmp_path_factory.mktemp("harness").resolve()
+    new_project(root / "institution" / "inside")
+
+    env = serve_capture_app.build_environ(root, 8799, {})
+
+    assert env["TRAITFORM_WORKSPACE"] == str(root / "institution")
+
+
+def test_a_wait_for_processes_that_outlive_it_refuses_naming_them() -> None:
+    """A process left running past the wait is named, and the wait returns once all have ended."""
+    alive = subprocess.Popen(
+        [sys.executable, "-c", "import time; time.sleep(60)"]
+    )
+    tree = [psutil.Process(alive.pid)]
+    try:
+        with pytest.raises(SystemExit, match=f"process {alive.pid}"):
+            serve_capture_app.wait_gone(tree, 0.1)
+    finally:
+        alive.kill()
+    serve_capture_app.wait_gone(tree, serve_capture_app.STOP_WAIT_S)
 
 
 def test_the_settings_of_a_program_made_in_the_root_reach_the_server(
