@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import functools
 import hashlib
 import io
 import json
@@ -51,12 +52,27 @@ def large(tmp_path_factory: pytest.TempPathFactory) -> Path:
     )
 
 
+def _full(folder: Path) -> problems.Drive:
+    """Measure the drive ``folder`` lies on as one with nothing free."""
+    return problems.Drive(device=0, free=0)
+
+
 @pytest.fixture(scope="module")
 def trouble(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """Make the program in trouble once for this file, and return its folder."""
-    return _made_by_the_console(
-        tmp_path_factory.mktemp("made") / "trouble", "trouble"
-    )
+    """Make the program in trouble once for this file, and return its folder.
+
+    It is made where every look at a drive finds it full, so that a making that asks the
+    computer's drives shows in its History.
+    """
+    with pytest.MonkeyPatch.context() as patched:
+        patched.setitem(
+            problems.KINDS,
+            problems.DRIVE_NEARLY_FULL,
+            functools.partial(problems.drives_nearly_full, measure=_full),
+        )
+        return _made_by_the_console(
+            tmp_path_factory.mktemp("made") / "trouble", "trouble"
+        )
 
 
 def _opened(
@@ -93,7 +109,7 @@ def _holds_its_size_and_backs_up(
             _holds_its_size(reading, program)
             first = reading.first_change(ts.thing_of(reading.institution()))
         assert first.act == "name_institution"
-        found = problems.look(store, folders, problems.KINDS).problems
+        found = problems.look(store, folders, programs.LOOKED_FOR).problems
         made = backup.make_backup(store, first.maker, folders)
         assert backup.read_back(made).institution == first.record.id
     finally:
@@ -199,16 +215,31 @@ def _console(
     return out
 
 
-def test_the_large_program_holds_one_problem(
-    large: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    found = json.loads(
-        _console("large", large, monkeypatch, capsys, "problems")
-    )
+def _lost_years(program: programs.Program, folder: Path) -> set[int]:
+    """Return the years of the items of each dataset whose problem History says began and stays."""
+    store, _ = _opened(program, folder)
+    try:
+        with store.read() as reading:
+            return {
+                int(capture.date[:4])
+                for cause in problems.begun_and_not_ended(reading)
+                if cause.thing is not None
+                for item in reading.find(ts.Item, dataset=cause.thing.id)
+                if item.capture is not None
+                and (capture := reading.read(ts.Capture, item.capture)).date
+            }
+    finally:
+        store.close()
 
-    assert [(p["says"], p["step"]) for p in found["problems"]] == [
+
+def test_the_large_program_holds_one_problem(large: Path) -> None:
+    store, folders = _opened("large", large)
+    try:
+        found = problems.look(store, folders, programs.LOOKED_FOR).problems
+    finally:
+        store.close()
+
+    assert [(problem.says, problem.step) for problem in found] == [
         (
             "Dataset not found: its folder was moved or deleted. 5150 images wait on it.",
             "Relink",
@@ -216,13 +247,17 @@ def test_the_large_program_holds_one_problem(
     ]
 
 
-def test_the_large_program_leaves_an_orchard_of_its_home_view_uncaptured_one_year(
-    large: Path,
+def _uncaptured(
+    folder: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
-) -> None:
-    store, _ = _opened("large", large)
+) -> tuple[set[int], set[str], set[tuple[str, int]]]:
+    """Count the large program's first person's home view through the console.
+
+    Return its years, its orchards, and the orchard and year of each count of items.
+    """
+    store, _ = _opened("large", folder)
     try:
         with store.read() as reading:
             (ada,) = reading.find(ts.Person, name="Ada")
@@ -234,9 +269,8 @@ def test_the_large_program_leaves_an_orchard_of_its_home_view_uncaptured_one_yea
         json.dumps([pick.model_dump(mode="json") for pick in home]),
         encoding="utf-8",
     )
-
     counted = json.loads(
-        _console("large", large, monkeypatch, capsys, "counts", str(picked))
+        _console("large", folder, monkeypatch, capsys, "counts", str(picked))
     )
     years = {count["year"] for count in counted if count["year"] is not None}
     orchards = {count["orchard"] for count in counted if count["orchard"]}
@@ -245,6 +279,36 @@ def test_the_large_program_leaves_an_orchard_of_its_home_view_uncaptured_one_yea
         for count in counted
         if count["kind"] == "item"
     }
+    return years, orchards, imaged
+
+
+def test_the_large_program_s_dataset_not_found_lies_in_another_year_than_its_missing_capture(
+    large: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    lost = _lost_years("large", large)
+    years, orchards, imaged = _uncaptured(large, monkeypatch, capsys, tmp_path)
+    missing = {
+        year
+        for year in years
+        for orchard in orchards
+        if (orchard, year) not in imaged
+    }
+
+    assert lost
+    assert missing
+    assert not lost & missing
+
+
+def test_the_large_program_leaves_an_orchard_of_its_home_view_uncaptured_one_year(
+    large: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    years, orchards, imaged = _uncaptured(large, monkeypatch, capsys, tmp_path)
 
     assert len(years) == programs.SIZES["large"].years
     assert len(orchards) > 1
@@ -321,6 +385,43 @@ def test_the_large_program_holds_each_state_its_doors_make(
     assert all(plant.position for plant in plants)
 
 
+def _cause_named(reading: ts.Reading, line: ts.Event) -> str:
+    """Name the cause ``line`` carries: its dataset's name, or its folder's."""
+    cause = problems.Cause.model_validate(line.carries)
+    if cause.thing is None:
+        assert cause.folder is not None
+        return cause.folder
+    return reading.read(ts.Dataset, cause.thing.id).name
+
+
+def test_the_program_in_trouble_notes_the_problems_of_its_folders_alone_whatever_a_drive_holds(
+    trouble: Path,
+) -> None:
+    store, _ = _opened("trouble", trouble)
+    try:
+        with store.read() as reading:
+            noted = [
+                (line.name, _cause_named(reading, line))
+                for line in reading.history(
+                    limit=100,
+                    events=(problems.PROBLEM_BEGUN, problems.PROBLEM_ENDED),
+                    after=0,
+                ).lines
+                if isinstance(line, ts.Event)
+            ]
+    finally:
+        store.close()
+
+    assert noted[:2] == [
+        (problems.PROBLEM_BEGUN, "Photographs 2026-4"),
+        (problems.PROBLEM_ENDED, "Photographs 2026-4"),
+    ]
+    assert sorted(noted[2:]) == [
+        (problems.PROBLEM_BEGUN, "Photographs 2025-3"),
+        (problems.PROBLEM_BEGUN, programs.FIELD_DRIVE),
+    ]
+
+
 def test_the_program_in_trouble_holds_a_fault_of_each_kind_its_records_can_have(
     trouble: Path,
 ) -> None:
@@ -328,7 +429,7 @@ def test_the_program_in_trouble_holds_a_fault_of_each_kind_its_records_can_have(
     store, folders = _opened("trouble", folder)
     photographs = folders.outside[programs.PHOTOGRAPHS]
     try:
-        found = problems.look(store, folders, problems.KINDS)
+        found = problems.look(store, folders, programs.LOOKED_FOR)
         with store.read() as reading:
             orchards = reading.find(ts.Orchard)
             datasets = reading.find(ts.Dataset)

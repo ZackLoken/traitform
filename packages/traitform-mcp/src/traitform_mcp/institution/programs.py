@@ -1,10 +1,10 @@
 """Made-up programs, made through the doors into a folder of their own.
 
 They are made-up programs, as far as the institution's records reach: an empty one, a small one,
-a large one, and one in trouble. The one in trouble is laid out as the large one is, and holds a
-fault of each kind those records can have in place of the notifications and the one problem the
-large one's use left. Their data is invented. A program's folder holds the institution's folder,
-the outside folders its photographs are read from, and the folder its backups go to;
+a large one, and one in trouble. The one in trouble is laid out as the large one is, and in place
+of what the large one's use left it holds a fault of each kind those records can have and one
+problem that began and ended. Their data is invented. A program's folder holds the institution's
+folder, the outside folders its photographs are read from, and the folder its backups go to;
 :func:`environment` gives the settings that serve it.
 """
 
@@ -431,19 +431,29 @@ def _views(making: _Making, farms: list[ts.Farm]) -> None:
     )
 
 
-_LOOKED: dict[str, problems.Kind] = {
+LOOKED_FOR: dict[str, problems.Kind] = {
     problems.DATASET_NOT_FOUND: problems.datasets_not_found
 }
-"""The kind of problem a making looks for: the one its moves of folders make, and no drive's free
-space, which is the computer's own."""
+"""The kinds of problem a making looks for, by name."""
+
+
+def _look(making: _Making) -> None:
+    """Look for the problems of :data:`LOOKED_FOR`, and note in History which began and ended."""
+    problems.look(making.store, making.folders, LOOKED_FOR)
 
 
 def _away_and_back(making: _Making, folder: Path, away: Path) -> None:
     """Move ``folder`` to ``away`` and look, then move it back and look, so a problem ends."""
     folder.rename(away)
-    problems.look(making.store, making.folders, _LOOKED)
+    _look(making)
     away.rename(folder)
-    problems.look(making.store, making.folders, _LOOKED)
+    _look(making)
+
+
+def _moved(folder: Path) -> None:
+    """Move ``folder`` into a new folder ``moved`` beside it, where its dataset is not found."""
+    (folder.parent / "moved").mkdir()
+    folder.rename(folder.parent / "moved" / folder.name)
 
 
 def _unplugged_and_back(making: _Making) -> None:
@@ -459,20 +469,19 @@ def _used(making: _Making, datasets: list[ts.Dataset]) -> None:
 
     The drive of the photographs was unplugged and plugged back in before the first person's page
     last started. Since then two datasets were each moved away and back and the drive unplugged and
-    plugged back in again between them, and one more dataset was moved away, which is not found.
+    plugged back in again between them, and the second year's first dataset was moved away, which
+    is not found.
     """
     photographs = making.folders.outside[PHOTOGRAPHS]
     _unplugged_and_back(making)
     doors.open_window(making.store, making.maker)
-    for number, dataset in enumerate(datasets[:2]):
+    for number, dataset in enumerate((datasets[0], datasets[2])):
         if number:
             _unplugged_and_back(making)
         folder = photographs / dataset.place.path
         _away_and_back(making, folder, folder.with_name(f"{folder.name}-away"))
-    lost = photographs / datasets[3].place.path
-    (photographs / "moved").mkdir()
-    lost.rename(photographs / "moved" / lost.name)
-    problems.look(making.store, making.folders, _LOOKED)
+    _moved(photographs / datasets[1].place.path)
+    _look(making)
 
 
 def _trouble(
@@ -557,18 +566,13 @@ def _trouble(
         ],
     )
     mended = photographs / datasets[3].place.path
-    mended.rename(mended.with_name("away"))
-    problems.look(making.store, making.folders, problems.KINDS)
-    mended.with_name("away").rename(mended)
-    problems.look(making.store, making.folders, problems.KINDS)
-    moved = photographs / datasets[2].place.path
-    (photographs / "moved").mkdir()
-    moved.rename(photographs / "moved" / moved.name)
+    _away_and_back(making, mended, mended.with_name("away"))
+    _moved(photographs / datasets[2].place.path)
     shutil.move(
         making.folders.outside[FIELD_DRIVE],
         making.folders.outside[FIELD_DRIVE].with_name(UNPLUGGED),
     )
-    problems.look(making.store, making.folders, problems.KINDS)
+    _look(making)
 
 
 def make_program(program: Program, folder: Path) -> ts.InstitutionStore:
