@@ -24,10 +24,20 @@ interface Recorded {
 }
 
 /** The made-up programs the answers were recorded over, a first run whose folder another
- *  application names before the page saves, an empty program with more new lines than a page
- *  of Notifications holds, and an empty program asked by a page that holds no window key and
- *  takes one way in twice. */
-export type Program = "first" | "elsewhere" | "empty" | "small" | "trouble" | "paged" | "unstarted";
+ *  application names before the page saves, the program in trouble with its drive still not
+ *  connected and with it coming back before Retry, an empty program with more new lines than a
+ *  page of Notifications holds, and an empty program asked by a page that holds no window key
+ *  and takes one way in twice. */
+export type Program =
+  | "first"
+  | "elsewhere"
+  | "empty"
+  | "small"
+  | "unplugged"
+  | "trouble"
+  | "replugged"
+  | "paged"
+  | "unstarted";
 
 const RECORDED = recordedJson as Record<Program, Recorded[]>;
 

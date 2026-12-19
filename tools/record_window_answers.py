@@ -314,8 +314,58 @@ def _elsewhere(folder: Path) -> list[dict[str, Any]]:
     return steady(recorder.answers, folder, written)
 
 
-def _program(program: programs.Program, folder: Path) -> list[dict[str, Any]]:
+def _unplugged(folder: Path) -> list[dict[str, Any]]:
+    """Serve the program in trouble made in ``folder`` with its drive still not connected.
+
+    Its drives have room for any backup, its page starts as its first person, and Retry is
+    pressed while the drive is still away.
+    """
+    recorder = _Recorder(
+        folder / programs.INSTITUTION,
+        programs.environment("trouble", folder),
+        _Drives(PLENTY, PLENTY),
+    )
+    try:
+        _window(recorder)
+        recorder.send("POST", "/api/problems/retry", body={})
+    finally:
+        written = recorder.close()
+    return steady(recorder.answers, folder, written)
+
+
+def _replugged(folder: Path) -> list[dict[str, Any]]:
+    """Make the program in trouble in ``folder`` and serve it as its drive comes back.
+
+    Its drives have room for any backup and its page starts as its first person with the drive
+    away; the drive is connected again, Retry is pressed, and the problems and Notifications are
+    read again.
+    """
+    programs.make_program("trouble", folder).close()
+    recorder = _Recorder(
+        folder / programs.INSTITUTION,
+        programs.environment("trouble", folder),
+        _Drives(PLENTY, PLENTY),
+    )
+    try:
+        _window(recorder)
+        shutil.move(folder / programs.UNPLUGGED, folder / programs.FIELD_DRIVE)
+        recorder.send("POST", "/api/problems/retry", body={})
+        recorder.send("GET", "/api/problems")
+        recorder.send("GET", "/api/notifications")
+    finally:
+        written = recorder.close()
+    return steady(recorder.answers, folder, written)
+
+
+def _program(
+    program: programs.Program, folder: Path
+) -> dict[str, list[dict[str, Any]]]:
+    """Make ``program`` in ``folder`` and answer what was recorded over it, by program.
+
+    The program in trouble is recorded first as :func:`_unplugged`, then with its drive back.
+    """
     programs.make_program(program, folder).close()
+    made = {"unplugged": _unplugged(folder)} if program == "trouble" else {}
     institution = folder / programs.INSTITUTION
     free = FREE_BYTES.get(program, PLENTY)
     recorder = _Recorder(
@@ -354,11 +404,17 @@ def _program(program: programs.Program, folder: Path) -> list[dict[str, Any]]:
                 nobody_too=True,
             )
             recorder.send(
+                "POST",
+                "/api/saved-views",
+                body={"name": "North again", "picks": [year]},
+            )
+            recorder.send("GET", "/api/saved-views")
+            recorder.send(
                 "POST", "/api/people", body={"name": "Bo"}, nobody_too=True
             )
     finally:
         written = recorder.close()
-    return steady(recorder.answers, folder, written)
+    return {**made, program: steady(recorder.answers, folder, written)}
 
 
 def _paged(folder: Path) -> list[dict[str, Any]]:
@@ -512,7 +568,10 @@ def record(folder: Path) -> dict[str, list[dict[str, Any]]]:
     for program in made_up:
         under = folder / program
         under.mkdir()
-        made[program] = _program(program, under)
+        made.update(_program(program, under))
+    replugged = folder / "replugged"
+    replugged.mkdir()
+    made["replugged"] = _replugged(replugged)
     paged = folder / "paged"
     paged.mkdir()
     made["paged"] = _paged(paged)

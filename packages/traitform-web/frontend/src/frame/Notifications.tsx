@@ -1,7 +1,8 @@
 /**
  * The pane of Notifications: each problem of the last look, worst first, with its step, kept
- * until it is mended; what completed and the problems mended, newest first; and what went wrong
- * with the window's own requests. Each list takes the filter bar.
+ * until it is mended; what completed and the problems mended, newest first; and the window's own
+ * messages, of what went wrong with its requests and what a command found. Each list takes the
+ * filter bar.
  */
 import type { Change, Event, Problem } from "../api/types.generated";
 import { INSTITUTION_ROOT, PROBLEM_ENDED } from "../api/types.generated";
@@ -11,14 +12,14 @@ import { type Listed, useFiltered } from "../ui/filter";
 import { FilterBar } from "../ui/FilterBar";
 import { day, dayKey, OWN, say } from "../words";
 
-import { isNew, NEW, retry, useNotified, WHEN } from "./notified";
+import { causeKey, isNew, NEW, retry, useNotified, WHEN } from "./notified";
 
 /** A problem's step as a command: Retry acts, Open folder opens in Files the institution's
  *  folder, the one folder Files shows, and is not offered for another, and Relink is not built. */
 function Step({ problem }: { problem: Problem }) {
   const of = problem.says;
   if (problem.step === "Retry")
-    return <Command name="Retry" look="small" label={`Retry ${of}`} run={retry} />;
+    return <Command name="Retry" look="small" label={`Retry ${of}`} run={() => retry(problem)} />;
   if (problem.step === "Open folder")
     return problem.cause.folder === INSTITUTION_ROOT ? (
       <Command
@@ -109,7 +110,7 @@ export function NotificationsPane() {
         {lost && (
           <div className="problem">
             <span className="warn">{OWN.lost}</span>
-            <Command name="Retry" look="small" label="Retry the backend" run={retry} />
+            <Command name="Retry" look="small" label="Retry the backend" run={() => retry()} />
           </div>
         )}
         {problems?.not_recorded && <p className="problem warn">{problems.not_recorded}</p>}
@@ -122,10 +123,7 @@ export function NotificationsPane() {
             </h3>
             <FilterBar listed={PROBLEMS} rows={found} />
             {foundShown.map((x) => (
-              <div
-                key={`${x.cause.kind}/${x.cause.thing?.id ?? x.cause.folder}`}
-                className="problem"
-              >
+              <div key={causeKey(x.cause)} className="problem">
                 <span className="words">{x.says}</span>
                 <span className="chips">
                   <Step problem={x} />
@@ -173,7 +171,8 @@ export function NotificationsPane() {
   );
 }
 
-/** What went wrong with the window's own requests, newest first, under the filter bar. */
+/** The window's own messages, of what went wrong with its requests and what a command found,
+ *  newest first, under the filter bar; one the backend did not answer in the warning color. */
 function Told({ messages }: { messages: Message[] }) {
   const shown = useFiltered(TOLD, messages);
   return (
@@ -182,7 +181,7 @@ function Told({ messages }: { messages: Message[] }) {
       <FilterBar listed={TOLD} rows={messages} />
       {shown.map((x) => (
         <div key={x.id} className="event">
-          <span className={`words ${x.refused ? "" : "warn"}`}>{x.says}</span>
+          <span className={`words ${x.unanswered ? "warn" : ""}`}>{x.says}</span>
           <i>{day(x.at)}</i>
           <Command
             name="Dismiss"

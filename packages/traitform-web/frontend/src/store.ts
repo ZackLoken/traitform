@@ -53,13 +53,14 @@ export function addressOfHere(here: Here): string {
   return said ? `?${said}` : window.location.pathname;
 }
 
-/** A message of the window itself: a refusal it met or a request that failed. */
+/** A message of the window itself: a refusal it met, a request that failed, or what a command
+ *  found. */
 export interface Message {
   id: number;
   at: string;
   says: string;
-  /** Whether the backend answered with a refusal, or did not answer at all. */
-  refused: boolean;
+  /** Whether the backend did not answer at all. */
+  unanswered: boolean;
 }
 
 interface Held {
@@ -118,6 +119,14 @@ export function togglePanel(open = !useWindow.getState().panelOpen): void {
 
 let told = 0;
 
+/** Keep `says` for Notifications, newest first; `unanswered` where the backend did not answer. */
+function keep(says: string, unanswered: boolean): void {
+  told += 1;
+  useWindow.setState(({ messages }) => ({
+    messages: [{ id: told, at: new Date().toISOString(), says, unanswered }, ...messages],
+  }));
+}
+
 /** The status the backend refuses a request with when it takes no key from it. */
 const NO_KEY = 401;
 
@@ -127,13 +136,19 @@ const NO_KEY = 401;
 export function tell(error: unknown): string {
   const refused = error instanceof Refused;
   const says = refused ? error.message : OWN.lost;
-  told += 1;
-  useWindow.setState(({ messages, shut }) => ({
-    messages: [{ id: told, at: new Date().toISOString(), says, refused }, ...messages],
+  keep(says, !refused);
+  useWindow.setState(({ shut }) => ({
     lost: !refused,
     shut: refused && error.status === NO_KEY ? says : shut,
   }));
   return says;
+}
+
+/** Keep for Notifications what a command the person gave found, in the words `says`, in place of
+ *  a message that says the same. */
+export function notice(says: string): void {
+  useWindow.setState(({ messages }) => ({ messages: messages.filter((x) => x.says !== says) }));
+  keep(says, false);
 }
 
 /** Take the message `id` out of Notifications. */

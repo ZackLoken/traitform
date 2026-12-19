@@ -6,28 +6,40 @@
 import { get, post } from "../api/request";
 import { ROUTES } from "../api/routes";
 import {
+  type Cause,
   type Change,
   type Event,
   type HistoryPage,
   NOTIFICATIONS_PAGE,
+  type Problem,
   type ProblemsShown,
 } from "../api/types.generated";
 import { useLoaded } from "../api/useLoaded";
-import { tell, useWindow } from "../store";
+import { notice, tell, useWindow } from "../store";
+import { OWN } from "../words";
 
 /** The field of the notifications list that says whether a line came since the person last
  *  came, and its value for one that did. */
 export const WHEN = "when";
 export const NEW = "new";
 
-/** Look again for problems, and say whether the backend answered. */
-export function retry(): void {
+/** A cause in one string: its kind, and the thing, by its kind and id, or the folder it is of. */
+export const causeKey = ({ kind, thing, folder }: Cause): string =>
+  `${kind}/${thing ? `${thing.kind}:${thing.id}` : folder}`;
+
+/** Look again for problems, and say whether the backend answered; where the look was asked of
+ *  `problem` and finds it still, say so in Notifications. */
+export function retry(problem?: Problem): void {
   post<ProblemsShown>(ROUTES.postProblemsRetry, {}).then(
-    () =>
+    (found) => {
       useWindow.setState(({ problemsChanged }) => ({
         problemsChanged: problemsChanged + 1,
         lost: false,
-      })),
+      }));
+      const of = problem && causeKey(problem.cause);
+      const still = found.problems.find((x) => causeKey(x.cause) === of);
+      if (still) notice(`${OWN.retried} ${still.says}`);
+    },
     (error: unknown) => tell(error),
   );
 }

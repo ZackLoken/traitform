@@ -12,6 +12,7 @@ import {
   type Opened,
   PERSON_HEADER,
   type ProblemsShown,
+  type SavedView,
   type ViewShown,
   type WindowShown,
 } from "./api/types.generated";
@@ -496,6 +497,31 @@ describe("Overview", () => {
     ).toBeInTheDocument();
   });
 
+  it("says how many years are in view beside its heading, and not in it", async () => {
+    served("trouble");
+    asTroublesFirst();
+    await withPages(TROUBLE);
+
+    const pick = TROUBLE_OPENED.home_view.map(spell);
+    const view = answer<ViewShown>("trouble", "GET", "/api/view", { pick });
+    const years = new Set(view.counts.map((x) => x.year).filter((x) => x !== null)).size;
+    expect(years).toBeGreaterThan(1);
+    const said = await screen.findByText(say("Year/many", { n: [years] }));
+    expect(screen.getByRole("heading", { level: 1 })).not.toContainElement(said);
+  });
+
+  it("is headed by the name of the saved view whose picks are what is in view", async () => {
+    served("trouble");
+    asTroublesFirst();
+    await withPages(TROUBLE);
+
+    const home = TROUBLE_OPENED.home_view.map(spell).sort().join();
+    const views = answer<SavedView[]>("trouble", "GET", "/api/saved-views");
+    const shown = views.find((x) => x.picks.map(spell).sort().join() === home);
+    expect(shown).toBeDefined();
+    expect(await screen.findByRole("heading", { level: 1, name: shown?.name })).toBeInTheDocument();
+  });
+
   it("says nothing needs the person only while no message stands", async () => {
     served("small");
     await withPages(SMALL);
@@ -507,6 +533,34 @@ describe("Overview", () => {
 
     expect(await waiting.findByRole("button", { name: OWN.messages })).toBeInTheDocument();
     expect(waiting.queryByText(say("Notification/none"))).not.toBeInTheDocument();
+  });
+
+  it("marks Messages as Notifications marks them, a refusal unwarned", async () => {
+    served("small");
+    await withPages(SMALL);
+    const waiting = within(await screen.findByRole("complementary", { name: "What waits on you" }));
+
+    workAs(null);
+    await post(ROUTES.postPeople, { name: "Bo" }).catch((error: unknown) => tell(error));
+
+    expect(await waiting.findByRole("button", { name: OWN.messages })).not.toHaveClass("warn");
+  });
+
+  it("is headed by what is in view while the saved views are not read, and after they are refused", async () => {
+    served("trouble");
+    const home = TROUBLE_OPENED.home_view.map(spell);
+    useWindow.setState({
+      person: TROUBLE.people[0].id,
+      lastOpened: TROUBLE_OPENED.last_opened,
+      here: { ...useWindow.getState().here, picks: home },
+    });
+    render(<OverviewPage shown={TROUBLE} />);
+
+    const ladders = answer<LadderValue[]>("trouble", "GET", "/api/ladders", { pick: home });
+    const said = sayView(home, ladders);
+    expect(await screen.findByRole("heading", { level: 1, name: said })).toBeInTheDocument();
+    await waitFor(() => expect(useWindow.getState().messages).toHaveLength(1));
+    expect(screen.getByRole("heading", { level: 1, name: said })).toBeInTheDocument();
   });
 });
 
@@ -575,6 +629,65 @@ describe("Notifications", () => {
     expect(screen.getByRole("heading", { name: say("Notification/changed") })).toBeInTheDocument();
   });
 
+  /** Show the pane as `program`'s first person after their page started, and answer the words
+   *  of the problem its page first finds with Retry as its step. */
+  function paneWithADriveAway(program: "unplugged" | "replugged"): string {
+    const shown = answer<WindowShown>(program, "GET", "/api/window");
+    workAs(shown.people[0].id);
+    useWindow.setState({
+      person: shown.people[0].id,
+      lastOpened: answer<Opened>(program, "POST", "/api/window/opened").last_opened,
+    });
+    render(<NotificationsPane />);
+    const found = answer<ProblemsShown>(program, "GET", "/api/problems").problems;
+    return found.find((x) => x.step === "Retry")?.says ?? "";
+  }
+
+  /** What matches `words` anywhere in a text. */
+  const holding = (words: string) => new RegExp(words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+
+  it("Retry on a drive still not connected says in Messages what it found", async () => {
+    const calls = served("unplugged");
+    const drive = paneWithADriveAway("unplugged");
+
+    await userEvent.click(await screen.findByRole("button", { name: `Retry ${drive}` }));
+
+    expect(to(calls, ROUTES.postProblemsRetry)).toHaveLength(1);
+    expect(await screen.findByRole("heading", { name: OWN.messages })).toBeInTheDocument();
+    expect(screen.getAllByText(holding(drive))).toHaveLength(2);
+    expect(useWindow.getState().lost).toBe(false);
+  });
+
+  it("Retry pressed again on a drive still not connected keeps one message of it", async () => {
+    const calls = served("unplugged");
+    const drive = paneWithADriveAway("unplugged");
+    const retry = await screen.findByRole("button", { name: `Retry ${drive}` });
+
+    await userEvent.click(retry);
+    await screen.findByRole("heading", { name: OWN.messages });
+    await userEvent.click(retry);
+
+    await waitFor(() => expect(to(calls, ROUTES.postProblemsRetry)).toHaveLength(2));
+    await waitFor(() => expect(useWindow.getState().messages).toHaveLength(1));
+    expect(screen.getAllByText(holding(drive))).toHaveLength(2);
+  });
+
+  it("Retry that finds the drive back takes its line away and says it was resolved, with no message", async () => {
+    served("replugged");
+    const drive = paneWithADriveAway("replugged");
+    const resolved = holding(STATES["Problem/changed"].says.split("{")[0]);
+    const before = (await screen.findAllByText(resolved)).length;
+
+    await userEvent.click(await screen.findByRole("button", { name: `Retry ${drive}` }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: `Retry ${drive}` })).not.toBeInTheDocument(),
+    );
+    expect(await screen.findAllByText(resolved)).toHaveLength(before + 1);
+    expect(screen.queryByRole("heading", { name: OWN.messages })).not.toBeInTheDocument();
+    expect(useWindow.getState().messages).toEqual([]);
+  });
+
   it("says the backend does not answer, and Retry asks it again", async () => {
     const calls = served("trouble");
     useWindow.setState({ lost: true });
@@ -611,6 +724,20 @@ describe("the top bar's menus", () => {
     await userEvent.click(await screen.findByRole("menuitem", { name: "Files" }));
     expect(useWindow.getState().here.page).toBe(FILES);
     expect(useWindow.getState().messages).toEqual([]);
+  });
+
+  it("the institution's menu checks one saved view of those whose picks are in view", async () => {
+    served("small");
+    useWindow.setState({ here: readHere("?pick=year%3A2023") });
+    render(<Window />);
+    await waitFor(() => expect(useWindow.getState().person).not.toBeNull());
+    useWindow.setState(({ viewsSaved }) => ({ viewsSaved: viewsSaved + 1 }));
+
+    await userEvent.click(await screen.findByRole("button", { name: "Institution" }));
+    const north = await screen.findAllByRole("menuitem", { name: /North/ });
+    expect(north).toHaveLength(2);
+    const chosen = north.filter((x) => within(x).queryByLabelText("Chosen"));
+    expect(chosen.map((x) => x.textContent)).toEqual([north[0].textContent]);
   });
 
   it("the institution's menu says the code it runs", async () => {
