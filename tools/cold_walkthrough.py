@@ -337,8 +337,11 @@ _BESIDE = """([scope, said, step, opens]) => {
     if (best) break;
   }
   if (!best) return {};
-  const named = (c) => (c.getAttribute('data-command') ?? c.innerText ?? '').trim();
-  const steps = (p) => [...p.querySelectorAll('[data-command], [role=menuitem]')]
+  const named = (c) =>
+    (c.getAttribute('data-command') ?? c.getAttribute('aria-label') ?? c.innerText ?? '').trim();
+  const steps = (p) => [
+    ...p.querySelectorAll('[data-command], [role=menuitem], button[aria-label]'),
+  ]
     .filter((c) => c.getClientRects().length && named(c).startsWith(step));
   let control = null;
   for (let p = best, k = 0; step && p && k < 5 && !control; p = p.parentElement, k++) {
@@ -439,9 +442,10 @@ class Window:
         return said
 
     async def go(self, address: str) -> None:
-        """Open ``address`` and wait for the window to settle."""
+        """Open ``address`` and wait for the window to settle; refuse one that does not."""
         await self.call("browser_navigate", url=address)
-        await self.read(bool, _READY)
+        if not await self.read(bool, _READY):
+            raise WalkError(f"{address} shows no page that settles")
 
     async def press(self, selector: str) -> None:
         """Click the first element in sight that ``selector`` finds."""
