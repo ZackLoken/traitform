@@ -249,9 +249,10 @@ def test_the_large_program_opens_a_folder_of_many_files_and_holds_no_shared_name
 def test_not_built_yet_passes_on_a_command_that_waits_for_a_later_build_and_fails_elsewhere() -> (
     None
 ):
+    not_built = cold_walkthrough.own_words("notBuilt")
     reasons = [
-        ["Import", "Not built yet."],
-        ["Help", "Not built yet."],
+        ["Import", not_built],
+        ["Help", not_built],
         ["Retry", "Retry when the drive is back."],
     ]
 
@@ -264,5 +265,16 @@ def test_not_built_yet_passes_on_a_command_that_waits_for_a_later_build_and_fail
 
     assert found == [
         "home/overview: This is not built yet in the window",
-        "Help: Not built yet.",
+        f"Help: {not_built}",
     ]
+
+
+def test_the_walk_reads_the_window_s_own_words_from_words_ts_and_refuses_a_key_it_lacks() -> (
+    None
+):
+    assert cold_walkthrough.own_words("whoIsWorking").endswith("?")
+
+    with pytest.raises(
+        cold_walkthrough.WalkError, match="holds no whoIsResting"
+    ):
+        cold_walkthrough.own_words("whoIsResting")

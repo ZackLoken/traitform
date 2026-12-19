@@ -210,6 +210,33 @@ PROGRAMS = (FIRST, *get_args(programs.Program))
 """The programs walked: the first run, then the four the console makes."""
 
 OVERVIEW, FILES, NOTIFICATIONS = "home/overview", "home/files", "notifications"
+
+WORDS_TS = (
+    Path(__file__).resolve().parents[1]
+    / "packages"
+    / "traitform-web"
+    / "frontend"
+    / "src"
+    / "words.ts"
+)
+"""The window's words, which this checkout's frontend shows."""
+
+
+def own_words(key: str) -> str:
+    """Return the window's own words that ``OWN`` in :data:`WORDS_TS` holds under ``key``.
+
+    Refuses a key words.ts does not hold.
+    """
+    found = re.search(
+        rf'^\s+{re.escape(key)}: "([^"]*)",$',
+        WORDS_TS.read_text(encoding="utf-8"),
+        re.M,
+    )
+    if found is None:
+        raise WalkError(f"words.ts holds no {key}")
+    return found.group(1)
+
+
 """The ids screens.yaml gives the pages and the pane the window has."""
 
 SETTLE_S = 0.4
@@ -859,7 +886,8 @@ async def task_85(seat: Seat, design: Design) -> int:
         await seat.window.press(others)
     else:
         await seat.window.type(
-            '[role=menu] input[aria-label="Another person"]', PERSON
+            f'[role=menu] input[aria-label="{own_words("anotherPerson")}"]',
+            PERSON,
         )
     if await seat.window.words(initials) == was:
         raise WalkError(f"the initials still say {was.strip()}")
@@ -1789,7 +1817,7 @@ def make_program(program: str, folder: Path) -> dict[str, str]:
 async def enter(window: Window, way_in: str) -> None:
     """Open ``way_in``, and choose the first person where the window asks who is working."""
     await window.go(way_in)
-    asked = '[data-form="Who is working?"]'
+    asked = f'[data-form="{own_words("whoIsWorking")}"]'
     people = f"{asked} [role=radio]"
     if await window.count(people):
         await window.press(people)
