@@ -1046,15 +1046,15 @@ async def task_80(seat: Seat, design: Design) -> int:
         raise WalkError(
             f"no orchard yet, and Add orchard cannot act: {why[0]}"
         )
-    heading = await seat.window.words("[data-page] h1")
+    said = await seat.window.words("[data-view-line] .view-words")
     await seat.window.press(f"{orchards} >> nth=-1")
     actions += 1
     years = "[data-ladder=time] .tick"
     if await seat.window.count(years):
         await seat.window.press(years)
         actions += 1
-    if await seat.window.words("[data-page] h1") == heading:
-        raise WalkError("the page's heading did not change with the view")
+    if await seat.window.words("[data-view-line] .view-words") == said:
+        raise WalkError("the view line did not change with the view")
     if "pick=" not in await seat.window.read(str, "() => location.search"):
         raise WalkError("the address does not hold what is in view")
     return actions
