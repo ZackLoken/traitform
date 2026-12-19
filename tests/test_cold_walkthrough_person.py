@@ -244,3 +244,25 @@ def test_the_large_program_opens_a_folder_of_many_files_and_holds_no_shared_name
     ):
         with pytest.raises(cold_walkthrough.UnreachedError, match=why):
             cold_walkthrough.file_place(tmp_path, "http://w/", state)
+
+
+def test_not_built_yet_passes_on_a_command_that_waits_for_a_later_build_and_fails_elsewhere() -> (
+    None
+):
+    reasons = [
+        ["Import", "Not built yet."],
+        ["Help", "Not built yet."],
+        ["Retry", "Retry when the drive is back."],
+    ]
+
+    found = cold_walkthrough.says_it_lacks(
+        "home/overview",
+        "Overview\nThis is not built yet in the window",
+        reasons,
+        frozenset({"Import"}),
+    )
+
+    assert found == [
+        "home/overview: This is not built yet in the window",
+        "Help: Not built yet.",
+    ]

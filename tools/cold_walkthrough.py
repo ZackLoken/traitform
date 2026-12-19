@@ -19,13 +19,13 @@ drives a headless browser through the Playwright MCP server ``tools/cross_family
 The program ``first`` is a folder with nothing in it: the empty program before its institution
 is named. In each window, in this order, the walk reads each row of program.yaml that program
 is to show on the build's pages and meets the lines of refusals.md :data:`LINES` holds, on the
-program as made; does the build's tasks by their commands, counting each action against its
-most; and last, on each of the build's views, counts the controls in sight and presses each one
-that can act, from the view as it opened, saying which led to another page, which did something
-else, which was already chosen and which did nothing. It deletes each
-program's folder once its server stops, writes ``walk.json`` under ``<out>`` with every verdict
-and every view's controls, a picture of each view and of each failure under ``<out>/shots``,
-prints a line for each verdict, and exits 1 when any fails.
+program as made, those it meets by a press last; does the build's tasks by their commands,
+counting each action against its most; and last, on each of the build's views, counts the
+controls in sight and presses each one that can act, from the view as it opened, saying which
+led to another page, which did something else, which was already chosen and which did nothing.
+It deletes each program's folder once its server stops, writes ``walk.json`` under ``<out>``
+with every verdict and every view's controls, a picture of each view and of each failure under
+``<out>/shots``, prints a line for each verdict, and exits 1 when any fails.
 
 ``mockup`` counts the same views of the mockup the window was drawn from, served by the caller
 at ``--address``, with the same count and the same presses, keeps each program and width under
@@ -244,12 +244,11 @@ CONTROL = (
 the design's ``readers/counts.md`` counts them."""
 
 CHOSEN = (
-    "[aria-selected=true], [aria-checked=true], "
-    "[aria-current]:not([aria-current=false]), nav.steps .chip:last-child"
+    "[aria-selected=true], [data-ladder] .view-node:first-child [aria-checked=true], "
+    "nav.steps .chip:last-child"
 )
-"""What marks a control as what is already chosen: the selected tab, a tick already on (the
-ladder's root when it is the whole view), the page the window is on, and the chip of the folder
-open in Files."""
+"""What marks a control as what is already chosen: the selected tab, the ladder's root when it
+is the whole view, and the chip of the folder open in Files."""
 
 _CONTROLS = """(sel, chosen) => {
   const strip = document.querySelector('[data-strip]');
@@ -1059,10 +1058,20 @@ async def meet_row(seat: Seat, row: Row, design: Design) -> str | None:
     return "; ".join(wrong) or None
 
 
-async def meet_rows(seat: Seat, design: Design) -> None:
-    """Read every row of program.yaml this program is to show on the build's pages."""
+def presses(row: Row) -> bool:
+    """Answer whether meeting ``row`` presses a control or changes the program's folder."""
+    return (
+        row.step is not None
+        or row.opens is not None
+        or (row.part == "Person" and row.program == FIRST)
+        or (row.part == "File" and row.state == "not_found")
+    )
+
+
+async def meet_rows(seat: Seat, design: Design, pressing: bool) -> None:
+    """Read each row of program.yaml this program is to show that :func:`presses` or not."""
     for row in design.rows:
-        if row.program != seat.program:
+        if row.program != seat.program or presses(row) != pressing:
             continue
         try:
             wrong = await meet_row(seat, row, design)
@@ -1152,7 +1161,7 @@ OPEN_PANE = ".top [data-command][aria-pressed=true]"
 
 
 async def _opens_a_pane_open(window: Window, control: dict[str, Any]) -> bool:
-    """Close the open panes and press ``control`` again; answer whether it acts then."""
+    """Close the open panes and press ``control`` again; answer whether it opens a pane then."""
     if not await window.count(OPEN_PANE):
         return False
     while await window.count(OPEN_PANE):
@@ -1161,9 +1170,8 @@ async def _opens_a_pane_open(window: Window, control: dict[str, Any]) -> bool:
     same = [c["i"] for c in again if c["name"] == control["name"]]
     if not same:
         return False
-    before = await window.read(dict, _SIGHT)
     await window.press(f'[data-walk-i="{same[0]}"]')
-    return await window.read(dict, _SIGHT) != before
+    return bool(await window.count(OPEN_PANE))
 
 
 def counted(controls: list[dict[str, Any]]) -> dict[str, int]:
@@ -1244,20 +1252,34 @@ async def r68(seat: Seat, design: Design) -> str | None:
     other word on a page", exempts each command of :attr:`Design.waiting` from R68. Every other
     word a view shows at rest, and every other reason and tip, is read against it.
     """
-    wrong = set()
+    wrong: set[str] = set()
     for view in views_of(design, seat.program):
-        for line in re.findall(
-            LACKS, await seat.window.words(await seat.open(view)), re.I
-        ):
-            wrong.add(f"{view}: {line.strip()}")
-        for name, reason in await seat.window.read(list, _REASONS):
-            if name not in design.waiting and re.search(LACKS, reason, re.I):
-                wrong.add(f"{name}: {reason}")
+        words = await seat.window.words(await seat.open(view))
+        reasons = await seat.window.read(list, _REASONS)
+        wrong.update(says_it_lacks(view, words, reasons, design.waiting))
     return (
         f"it says the platform lacks it: {'; '.join(sorted(wrong))}"
         if wrong
         else None
     )
+
+
+def says_it_lacks(
+    view: str,
+    words: str,
+    reasons: list[list[str]],
+    waiting: frozenset[str],
+) -> list[str]:
+    """Return what on ``view`` says the platform lacks a thing, against R68.
+
+    ``words`` is what the view shows at rest and ``reasons`` each control's name with its reason
+    or tip. A reason of a command in ``waiting`` is the build's own "Not built yet" and passes.
+    """
+    return [f"{view}: {x.strip()}" for x in re.findall(LACKS, words, re.I)] + [
+        f"{name}: {reason}"
+        for name, reason in reasons
+        if name not in waiting and re.search(LACKS, reason, re.I)
+    ]
 
 
 async def r1(seat: Seat, design: Design) -> str | None:
@@ -1618,9 +1640,15 @@ OVER_ALL = ("R65", "R67", "R81", "R83", "R86")
 """The lines met over every window at once, by :func:`over_all`."""
 
 
-async def meet_lines(seat: Seat, design: Design) -> None:
-    """Meet each line of :data:`LINES` in this window."""
+PRESSING_LINES = frozenset({"R3", "R8", "R9", "R87"})
+"""The lines of :data:`LINES` whose check presses a control."""
+
+
+async def meet_lines(seat: Seat, design: Design, pressing: bool) -> None:
+    """Meet each line of :data:`LINES` in this window that is of :data:`PRESSING_LINES` or not."""
     for line, check in LINES.items():
+        if (line in PRESSING_LINES) != pressing:
+            continue
         try:
             wrong = await check(seat, design)
         except UnreachedError as why:
@@ -1792,8 +1820,9 @@ async def walk_seat(
                 folder,
             )
             await enter(window, served.way_in(WAY_IN_S))
-            await meet_rows(seat, design)
-            await meet_lines(seat, design)
+            for pressing in (False, True):
+                await meet_rows(seat, design, pressing)
+                await meet_lines(seat, design, pressing)
             if program != FIRST:
                 await do_tasks(seat, design)
             await look_at_views(seat, design)
