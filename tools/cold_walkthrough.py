@@ -9,11 +9,11 @@
 
 ``person`` is the scripted walk of one build. ``--design`` is the folder of the application's
 design (``build-map.yaml``, ``build-map.md``, ``program.yaml``, ``refusals.md``,
-``design-sheet.md`` and ``screens.yaml``), which names the build's pages and panes, the tasks it
-finishes with the most actions each may take, the commands of its pages that wait for a later
-build, the rows of program.yaml on its pages, the lines of refusals.md and the build of each page.
-A row's opening of a page a later build makes waits for that build, and its words are still
-read. For each program and width it makes the
+``design-sheet.md``, ``screens.yaml`` and ``questions/``), which names the build's pages and
+panes, the tasks it finishes with the most actions each may take, the commands of its pages that
+wait for a later build, the rows of program.yaml on its pages, the lines of refusals.md and the
+build of each page. A row's opening of a page a later build makes waits for that build, and its
+words are still read. For each program and width it makes the
 program with the console, ``traitform institution make-program``, in a new folder under
 ``<out>``, serves it with ``tools/serve_capture_app.py`` on the next port from ``--port``, enters
 by the start key's way in, chooses the first person where the window asks who is working, and
@@ -21,7 +21,9 @@ drives a headless browser through the Playwright MCP server ``tools/cross_family
 The program ``first`` is a folder with nothing in it: the empty program before its institution
 is named. In each window, in this order, the walk reads each row of program.yaml that program
 is to show on the build's pages and meets the lines of refusals.md :data:`LINES` holds, on the
-program as made, those it meets by a press last; does the build's tasks by their commands,
+program as made, those it meets by a press last, moving between views inside the one window it
+entered as a person does (:meth:`Seat.open`); holds the views to program.yaml's ``not_offered``
+(:func:`meet_offers`); does the build's tasks by their commands,
 counting each action against its most; and last, on the program made afresh in a new window, on
 each of the build's views, counts the controls in sight and presses each one that can act, from
 the view as it opened, saying which led to another page, which did something else, which was
@@ -212,6 +214,7 @@ PROGRAMS = (FIRST, *get_args(programs.Program))
 """The programs walked: the first run, then the four the console makes."""
 
 OVERVIEW, FILES, NOTIFICATIONS = "home/overview", "home/files", "notifications"
+"""The ids screens.yaml gives the pages and the pane the window has."""
 
 WORDS_TS = (
     Path(__file__).resolve().parents[1]
@@ -239,7 +242,49 @@ def own_words(key: str) -> str:
     return found.group(1)
 
 
-"""The ids screens.yaml gives the pages and the pane the window has."""
+def _words_ts_months() -> list[str]:
+    """Return the months as words.ts writes them in a day, January first."""
+    found = re.search(
+        r'^const MONTHS =\s*"([^"]+)"\.split\(',
+        WORDS_TS.read_text(encoding="utf-8"),
+        re.M,
+    )
+    if found is None:
+        raise WalkError("words.ts holds no MONTHS")
+    return found.group(1).split()
+
+
+def date_pattern() -> str:
+    """Return what matches a day as words.ts's ``day`` writes one.
+
+    Each of the template's pieces is read from words.ts: the day of the month, the month by
+    its word, the year. Refuses a template with any other piece.
+    """
+    found = re.search(
+        r"export function day\(.*?return `([^`]*)`;",
+        WORDS_TS.read_text(encoding="utf-8"),
+        re.S,
+    )
+    if found is None:
+        raise WalkError("words.ts holds no day")
+    pieces = {
+        "${date}": r"\d{1,2}",
+        "${MONTHS[month]}": f"(?:{'|'.join(_words_ts_months())})",
+        "${year}": r"\d{4}",
+    }
+    said = ""
+    for literal, piece in re.findall(
+        r"([^$]*)(\$\{[^}]*\}|$)", found.group(1)
+    ):
+        said += re.escape(literal)
+        if piece:
+            if piece not in pieces:
+                raise WalkError(
+                    f"words.ts's day writes {piece}, which the walk does not read"
+                )
+            said += pieces[piece]
+    return said
+
 
 SETTLE_S = 0.4
 """How long a press is given to show what it did before the window is read again:
@@ -310,6 +355,11 @@ _CONTROLS = """(sel, chosen) => {
   return all.map((el, i) => ({
     i,
     name: named(el).trim().replace(/\\s+/g, ' ').slice(0, 80),
+    command: el.getAttribute('data-command'),
+    inPage: !!el.closest('[data-page]'),
+    inPane: !!el.closest('[data-pane]'),
+    under: !!el.closest('[aria-hidden="true"], [inert]'),
+    toggle: ['aria-expanded', 'aria-pressed', 'aria-checked'].some((a) => el.hasAttribute(a)),
     off: el.getAttribute('aria-disabled') === 'true' || el.disabled === true,
     field: el.matches('input, select, textarea, [role=combobox]'),
     here: el.hasAttribute('aria-current'),
@@ -318,8 +368,9 @@ _CONTROLS = """(sel, chosen) => {
     to: el.getAttribute('data-to'),
   }));
 }"""
-"""Number every control in the window without scrolling, and say each one's name, whether it
-is disabled, why, and the page the mockup's ``data-to`` says it leads to."""
+"""Number every control in the window without scrolling, and say each one's name, its command,
+whether it stands on the page or in a pane, whether an open dialog hides it, whether it is a
+toggle, whether it is disabled, why, and the page the mockup's ``data-to`` says it leads to."""
 
 _SIGHT = """() => {
   let t = document.body.innerText;
@@ -339,18 +390,29 @@ _SIGHT = """() => {
 """What the window shows, as much as tells one press from none: its page, its address, a hash
 of its words but a tip's, how much stands open and how much is on."""
 
-_READY = """async () => {
+QUIET_MS = 900
+"""How long a page's words stay the same before it counts as settled: provisional, twice the
+longest pause between two changes of its words, 438 ms, measured on Overview and Files of the
+large program and the program in trouble at 1280 pixels on this laptop."""
+
+SETTLED_MS = 10_000
+"""The longest a page is given to settle before it is refused: provisional, twenty times the
+slowest page in the same measurement, whose words last changed 515 ms after its address was
+opened."""
+
+_READY = """async ([quiet, most]) => {
   let last = -1;
-  for (let i = 0; i < 100; i++) {
+  for (let waited = 0; waited <= most; waited += quiet) {
     const there = document.querySelector('[data-page], [role=dialog]');
     const n = document.body.innerText.length;
     if (there && n === last) return true;
     last = n;
-    await new Promise((r) => setTimeout(r, 150));
+    await new Promise((r) => setTimeout(r, quiet));
   }
   return false;
 }"""
-"""Wait until the window shows a page or a dialog and its words stop changing."""
+"""Wait until the window shows a page or a dialog and its words stop changing for
+:data:`QUIET_MS`, for at most :data:`SETTLED_MS`."""
 
 _WORDS = """(scope) => [...document.querySelectorAll(scope)]
   .map((x) => x.innerText).join('\\n').replace(/[ \\t]+/g, ' ')"""
@@ -385,7 +447,7 @@ _BESIDE = """([scope, said, step, opens]) => {
   ]
     .filter((c) => c.getClientRects().length && named(c).startsWith(step));
   let control = null;
-  for (let p = best, k = 0; step && p && k < 5 && !control; p = p.parentElement, k++) {
+  for (let p = best; step && p && !control; p = p.parentElement) {
     control = steps(p)[0] ?? null;
   }
   if (step && !control) control = steps(document.body)[0] ?? null;
@@ -405,8 +467,8 @@ _BESIDE = """([scope, said, step, opens]) => {
     link: !!link,
   };
 }"""
-"""Find the words a row says, the step beside them or else anywhere in sight, and whether the
-words are themselves a link; mark the step and the link for the walk to press."""
+"""Find the words a row says, the step in the nearest of their ancestors that holds one, and
+whether the words are themselves a link; mark the step and the link for the walk to press."""
 
 _BOXES = """(sel) => [...document.querySelectorAll(sel)]
   .filter((x) => x.getClientRects().length)
@@ -485,8 +547,12 @@ class Window:
     async def go(self, address: str) -> None:
         """Open ``address`` and wait for the window to settle; refuse one that does not."""
         await self.call("browser_navigate", url=address)
-        if not await self.read(bool, _READY):
-            raise WalkError(f"{address} shows no page that settles")
+        await self.settle()
+
+    async def settle(self) -> None:
+        """Wait for the window to settle, :data:`_READY`; refuse one that does not."""
+        if not await self.read(bool, _READY, [QUIET_MS, SETTLED_MS]):
+            raise WalkError("the window shows no page that settles")
 
     async def press(self, selector: str) -> None:
         """Click the first element in sight that ``selector`` finds."""
@@ -562,6 +628,12 @@ class Design:
     lines: dict[str, str]
     built_in: dict[str, str]
     named: dict[str, str]
+    places: dict[str, tuple[str, ...]]
+    folder: Path
+    shows_for: dict[str, str]
+    not_offered: dict[int, tuple[frozenset[str], str]]
+    seen: dict[str, frozenset[str]]
+    links: tuple[tuple[str, str, str], ...]
 
 
 def _section(text: str, build: str) -> str:
@@ -622,7 +694,12 @@ def read_design(folder: Path, build: str) -> Design:
     lists it gives; its waiting commands those its section says wait for a later build; its
     rows the rows of program.yaml on its pages; its lines every line of refusals.md with
     how the line is checked; the build of every page and pane, as build-map.yaml places it;
-    and the id of every page and pane by its name in screens.yaml. Refuses a build
+    the id of every page and pane by its name in screens.yaml; each place of screens.yaml
+    with the names of the pages its row holds, those whose ``row`` is yes; ``folder``
+    itself; each command of the design sheet's table of commands with its "Shows for";
+    program.yaml's ``not_offered``, each task's programs and what they are without; the pages
+    program.yaml shows each part on; and each link of questions/parts.yaml, a part, the part it
+    rests on and what happens to it. Refuses a build
     build-map.yaml places nothing in, and a task no table of the design sheet gives a most.
     """
     placed = yaml.safe_load(
@@ -674,6 +751,26 @@ def read_design(folder: Path, build: str) -> Design:
     screens = yaml.safe_load(
         (folder / "screens.yaml").read_text(encoding="utf-8")
     )
+    sheet = (folder / "design-sheet.md").read_text(encoding="utf-8")
+    commands = sheet[sheet.index("## The commands") :]
+    commands = commands[: commands.index("\n## ", 1)]
+    table = [
+        [cell.strip() for cell in line.strip().strip("|").split("|")]
+        for line in commands.splitlines()
+        if line.startswith("|")
+    ]
+    shows_for = {
+        name: cells[4] for cells in table[2:] for name in cells[0].split(", ")
+    }
+    seen: dict[str, set[str]] = {}
+    for part in program["parts"]:
+        cells = list(part["cells"].values()) + part.get("also", [])
+        seen.setdefault(part["part"], set()).update(
+            c["at"] for c in cells if "at" in c
+        )
+    parts = yaml.safe_load(
+        (folder / "questions" / "parts.yaml").read_text(encoding="utf-8")
+    )["parts"]
     return Design(
         build,
         pages,
@@ -687,28 +784,49 @@ def read_design(folder: Path, build: str) -> Design:
             for kind in ("pages", "panes")
             for x in screens[kind]
         },
+        {
+            place: tuple(
+                x["name"]
+                for x in screens["pages"]
+                if x["place"] == place and x["row"] is True
+            )
+            for place in dict.fromkeys(
+                x["place"] for x in screens["pages"] if x["place"] != "none"
+            )
+        },
+        folder,
+        shows_for,
+        {
+            n: (frozenset(x["in"]), x["without"])
+            for n, x in program["not_offered"].items()
+        },
+        {part: frozenset(pages) for part, pages in seen.items()},
+        tuple(
+            (part["name"], link["to"], link["when"])
+            for part in parts
+            for link in part.get("rests_on", [])
+        ),
     )
 
-
-MONTHS = (
-    "January|February|March|April|May|June|July|August|September|October"
-    "|November|December"
-)
-"""The months as the window writes a day."""
 
 _FILLS = {
     "{n}": r"\d[\d,.]*",
     "{name}": r"\S.*?",
-    "{date}": rf"\d{{1,2}} (?:{MONTHS}) \d{{4}}",
     "{why}": r"\S.*?",
 }
-"""What fills each brace of a row's words, as the window writes a count, a name and a day."""
+"""What fills a count's, a name's and a reason's brace of a row's words; a day's is
+:func:`date_pattern`."""
 
 
 def pattern(says: str) -> str:
-    """Return the regular expression of ``says`` with its braces filled."""
+    """Return the regular expression of ``says`` with its braces filled, as whole words.
+
+    It matches only where no letter, digit or underscore stands right before or after it.
+    """
+    fills = {**_FILLS, "{date}": date_pattern()}
     parts = re.split(r"(\{n\}|\{name\}|\{date\}|\{why\})", says)
-    return "".join(_FILLS.get(part, re.escape(part)) for part in parts)
+    said = "".join(fills.get(part, re.escape(part)) for part in parts)
+    return rf"(?<!\w){said}(?!\w)"
 
 
 def named(part: str) -> re.Pattern[str]:
@@ -768,6 +886,8 @@ class Seat:
     width: int
     base: str
     folder: Path
+    design: Design
+    settings: dict[str, str]
     found: list[Verdict] = field(default_factory=list)
     views: dict[str, list[dict[str, Any]]] = field(default_factory=dict)
 
@@ -808,22 +928,62 @@ class Seat:
     async def open(self, view: str) -> str:
         """Open ``view`` as a person finds it, and return where its words are read.
 
-        Overview and Files open by their address, and the Notifications pane over Overview by
-        its button; the pane is closed over a page, where the window shows one.
+        The first run, which shows no pane, opens Overview by its address, so that each row meets
+        its dialog afresh. A named program is moved inside the one window it was entered in, as
+        a person moves, so that the window starts once: an open menu or dialog is left by
+        Escape, Overview opens by its name in the row, Files by its item in the institution's
+        menu from Overview, then at the institution's own folder by the first of its steps where
+        it opens inside one, and the Notifications pane by its button, which closes it over a
+        page. Refuses a menu or a dialog Escape leaves open.
         """
         page = OVERVIEW if view == NOTIFICATIONS else view
-        await self.window.go(
-            self.base if page == OVERVIEW else f"{self.base}?page={page}"
-        )
-        if self.program != FIRST:
-            shown = bool(await self.window.count("[data-pane=notifications]"))
-            if shown != (view == NOTIFICATIONS):
-                await self.window.press('[data-command="Notifications"]')
-        return (
+        scope = (
             "[data-pane=notifications]"
             if view == NOTIFICATIONS
             else ".top, .thin, .ladder-panel, [data-page], [role=dialog]"
         )
+        if self.program == FIRST:
+            await self.window.go(self.base)
+            return scope
+        for over in ("[role=menu]", "[role=dialog]"):
+            if await self.window.count(over):
+                await self.window.key("Escape")
+            if await self.window.count(over):
+                raise WalkError(f"Escape leaves {over} open")
+        here = await self.window.read(
+            str, "() => new URLSearchParams(location.search).get('page') ?? ''"
+        )
+        if here not in ("", OVERVIEW):
+            overview_named = name_of(self.design, OVERVIEW)
+            await self.window.press(
+                f'.thin nav button:text-is("{overview_named}")'
+            )
+        if page == FILES:
+            await self.window.press('.top [aria-label="Institution"]')
+            files_named = name_of(self.design, FILES)
+            await self.window.press(
+                f'[role=menu] [role=menuitem]:has-text("{files_named}")'
+            )
+            await self.window.settle()
+            inside = await self.window.read(
+                bool,
+                "() => { const q = new URLSearchParams(location.search);"
+                " return (q.get('folder') ?? '.') !== '.' || q.has('file'); }",
+            )
+            if inside:
+                await self.window.press("nav.steps .chip >> nth=0")
+        await self.window.settle()
+        shown = bool(await self.window.count("[data-pane=notifications]"))
+        if shown != (view == NOTIFICATIONS):
+            await self.window.press('[data-command="Notifications"]')
+            await self.window.settle()
+        return scope
+
+
+def name_of(design: Design, page: str) -> str:
+    """Return the name screens.yaml gives ``page``."""
+    (name,) = [n for n, at in design.named.items() if at == page]
+    return name
 
 
 def page_of(view: str) -> str:
@@ -853,7 +1013,9 @@ async def task_45(seat: Seat, design: Design) -> int:
     """See the institution's folder: Files, in the institution's menu."""
     await seat.open(OVERVIEW)
     await seat.window.press('.top [aria-label="Institution"]')
-    await seat.window.press('[role=menu] [role=menuitem]:has-text("Files")')
+    await seat.window.press(
+        f'[role=menu] [role=menuitem]:has-text("{name_of(design, FILES)}")'
+    )
     if not await seat.window.count(f'[data-page="{FILES}"]'):
         raise WalkError("Files did not open")
     return 2
@@ -901,7 +1063,8 @@ async def task_80(seat: Seat, design: Design) -> int:
 async def task_85(seat: Seat, design: Design) -> int:
     """Change who is working: the initials, Switch person, the name."""
     await seat.open(OVERVIEW)
-    initials = '.top [aria-label="Switch person"]'
+    (switch,) = {r.step for r in design.rows if r.key == "Person/changed"}
+    initials = f'.top [aria-label="{switch}"]'
     was = await seat.window.words(initials)
     await seat.window.press(initials)
     others = (
@@ -985,13 +1148,14 @@ MOVED = "moved-before-it-opened.txt"
 """The file the walk lists and removes before opening it, so the window finds it gone."""
 
 
-def file_place(folder: Path, base: str, state: str) -> str:
-    """Return the address of Files, from ``base``, where the program in ``folder`` shows ``state``.
+def file_place(folder: Path, state: str) -> tuple[str, str | None]:
+    """Return the folder Files opens where the program in ``folder`` shows ``state``, and its file.
 
-    ``many`` is the first folder with more than one file, ``same_name`` the first folder holding
-    a name another folder holds too, and ``cannot be shown here`` the first file Files neither
-    draws nor reads as text, each as the backend's own ``files`` module finds them. Refuses
-    (:class:`UnreachedError`) where the made program holds none.
+    The folder is relative to the institution's folder, ``.`` its own, and the file is a path in
+    it or ``None``. ``many`` is the first folder with more than one file, ``same_name`` the first
+    folder holding a name another folder holds too, and ``cannot be shown here`` the first file
+    Files neither draws nor reads as text, each as the backend's own ``files`` module finds them.
+    Refuses (:class:`UnreachedError`) where the made program holds none.
     """
     home = serve_capture_app.served_workspace(folder)
     shown = files.shown_files(home)
@@ -1003,19 +1167,18 @@ def file_place(folder: Path, base: str, state: str) -> str:
             folders.setdefault(name, [])
             if inside not in folders[name]:
                 folders[name].append(inside)
-    query = f"{base}?page={FILES}"
     if state == "many":
         by_folder = Counter(path.rpartition("/")[0] or "." for path in shown)
         many = [x for x, n in by_folder.items() if n > 1]
         if many:
-            return f"{query}&folder={urllib.parse.quote(many[0])}"
+            return many[0], None
         raise UnreachedError(
             "the made program holds no folder with more than one file"
         )
     if state == "same_name":
         shared = [where for where in folders.values() if len(where) > 1]
         if shared:
-            return f"{query}&folder={urllib.parse.quote(shared[0][0])}"
+            return shared[0][0], None
         raise UnreachedError(
             "the made program holds no name two folders share"
         )
@@ -1026,20 +1189,18 @@ def file_place(folder: Path, base: str, state: str) -> str:
         except traitform_store.PlaceRefusedError:
             continue
         if unshown:
-            inside = path.rpartition("/")[0] or "."
-            return (
-                f"{query}&folder={urllib.parse.quote(inside)}"
-                f"&file={urllib.parse.quote(path)}"
-            )
+            return path.rpartition("/")[0] or ".", path
     raise UnreachedError(
         "the made program holds no file the window cannot show"
     )
 
 
 THING_PAGES = {"the worst one": "home/images", "what was wrong": "home/images"}
-"""The page a row's ``opens`` leads to where it names a thing and not a page: the made programs'
-problems are their datasets', and a dataset's page is Images (the lead's rule for B1's rows;
-screens.yaml's Images holds the datasets)."""
+"""The page a row's ``opens`` leads to where it names a thing and not a page. program.yaml's
+Problem/many opens "the worst one" and Problem/changed "what was wrong", each the thing of a
+problem. ``problems.py`` finds a dataset not found and a drive nearly full, and a made program
+holds no full drive (:data:`UNREACHED_ROWS`), so the thing is a dataset, and screens.yaml's
+Images holds "datasets, each with its folder, crops, cameras, dates and whether it is found"."""
 
 
 def later_opening(row: Row, design: Design) -> str | None:
@@ -1072,18 +1233,30 @@ async def _lead_to(seat: Seat, row: Row) -> None:
     The first run's dialog opens as its page starts, so the page's own step lies under it until
     Escape leaves it, and the name is asked once the first question has an answer. A file is
     found gone when it is moved after Files listed it. A folder with many files, a name two
-    folders share and a file the window cannot show are opened where the made program holds
-    them (:func:`file_place`).
+    folders share and a file the window cannot show are opened, row by row from the
+    institution's folder, where the made program holds them (:func:`file_place`).
     """
     if seat.program == FIRST and row.step is not None:
         await seat.window.key("Escape")
     if seat.program == FIRST and row.part == "Person":
         await seat.window.press("[role=dialog] [role=radio]")
     if row.part == "File" and row.state in FILE_PLACES:
-        await seat.window.go(file_place(seat.folder, seat.base, row.state))
+        inside, file = file_place(seat.folder, row.state)
+        for name in [] if inside == "." else inside.split("/"):
+            await seat.window.press(file_row(name))
+            await seat.window.settle()
+        if file is not None:
+            await seat.window.press(file_row(file.rpartition("/")[2]))
+            await seat.window.settle()
     if row.part == "File" and row.state == "not_found":
         (serve_capture_app.served_workspace(seat.folder) / MOVED).unlink()
-        await seat.window.press(f'.file-list button.row:has-text("{MOVED}")')
+        await seat.window.press(file_row(MOVED))
+        await seat.window.settle()
+
+
+def file_row(name: str) -> str:
+    """Return the selector of the row Files lists for the file or folder named ``name``."""
+    return f'.file-list button.row:has(span.grow:text-is("{name}"))'
 
 
 async def meet_row(seat: Seat, row: Row, design: Design) -> str | None:
@@ -1189,58 +1362,82 @@ _RESTORE = """(kept) => {
 async def press_all(window: Window, address: str) -> list[dict[str, Any]]:
     """Count the controls of the view at ``address`` and press each that can act, from the view.
 
-    Each control gets what it did: ``disabled``, ``field`` for a field, which takes what is
+    Each control gets what it did: ``under the open dialog`` for one an open dialog hides,
+    which a person cannot press until the dialog is left, ``disabled``, ``field`` for a field,
+    which takes what is
     typed, ``here`` for the link to the page the window is on, ``led to <page>`` where the page
-    changed,
-    ``acted`` where anything else did, ``chosen`` for a press that changed nothing on what is
-    already chosen (:data:`CHOSEN`, or a link to a pane already open, which acts once the panes
-    are closed), ``nothing``, ``moved`` where the view opened again holds another control in its
-    place, or ``refused: <why>`` where the browser could not press it. The view is opened again,
-    with what the browser kept as it was, before each press that follows one that changed what
-    the window shows.
+    changed, ``acted`` where anything else did, ``chosen`` for a press that changed nothing on
+    what is already chosen (:data:`CHOSEN`, or a link to a pane already open, which opens a pane
+    once the panes are closed), ``nothing``, ``not pressed`` where the view as it is again holds
+    no control of its command, or else its name, in its place among those alike, with the
+    control whose press it was opened again after, or ``refused: <why>`` where the browser could
+    not press it. After each press that changed what the window shows, the window is brought
+    back to the view as it opened (:func:`_back_to`), so that each control is pressed from that
+    view, and where it was opened again, that is the view the next press is from. An open
+    pane's controls are pressed first, then the page's own, then those of the window around
+    them, whose commands, such as the view and who is working, can change what every page
+    shows; the controls are returned in the order the window holds them.
     """
     kept = await window.read(str, "() => JSON.stringify(localStorage)")
+    opened = await _view_as_it_is(window)
     controls: list[dict[str, Any]] = await window.read(
         list, _CONTROLS, CONTROL, CHOSEN
     )
-    changed = False
+    seen: Counter[str] = Counter()
     for control in controls:
+        key = control["command"] or control["name"]
+        control["nth"] = seen[key]
+        seen[key] += 1
+    again_after: str | None = None
+    for control in sorted(
+        controls, key=lambda c: (not c["inPane"], not c["inPage"])
+    ):
+        key, nth = control["command"] or control["name"], control.pop("nth")
+        if control["under"]:
+            control["did"] = "under the open dialog"
+            continue
         if control["off"]:
             control["did"] = "disabled"
             continue
         if control["field"] or control["here"]:
             control["did"] = "field" if control["field"] else "here"
             continue
-        if changed:
-            await window.read(bool, _RESTORE, kept)
-            await window.go(address)
         again = await window.read(list, _CONTROLS, CONTROL, CHOSEN)
-        i = control["i"]
-        if i >= len(again) or again[i]["name"] != control["name"]:
-            control["did"] = "moved"
-            changed = True
+        same = [c["i"] for c in again if (c["command"] or c["name"]) == key]
+        if nth >= len(same):
+            control["did"] = (
+                f"not pressed: the view opened again after {again_after} lacks it"
+            )
             continue
         before = await window.read(dict, _SIGHT)
+        steps = await window.read(int, "() => history.length")
         try:
-            await window.press(f'[data-walk-i="{i}"]')
+            await window.press(f'[data-walk-i="{same[nth]}"]')
         except WalkError as refused:
             control["did"] = f"refused: {refused}"
-            changed = True
+            if not await _back_to(
+                window, opened, address, kept, key, nth, steps
+            ):
+                again_after = control["name"]
+                opened = await _view_as_it_is(window)
             continue
         after = await window.read(dict, _SIGHT)
-        changed = after != before
-        control["did"] = (
-            f"led to {after['page']}"
-            if after["page"] != before["page"]
-            else "acted"
-            if changed
-            else "chosen"
-            if control["chosen"] or await _opens_a_pane_open(window, control)
-            else "nothing"
-        )
-        changed = changed or control["did"] == "chosen"
-    await window.read(bool, _RESTORE, kept)
-    await window.go(address)
+        if after != before:
+            control["did"] = (
+                f"led to {after['page']}"
+                if after["page"] != before["page"]
+                else "acted"
+            )
+        elif control["chosen"]:
+            control["did"] = "chosen"
+        elif await window.count(OPEN_PANE):
+            opens = await _opens_with_the_panes_closed(window, key, nth)
+            control["did"] = "chosen" if opens else "nothing"
+        else:
+            control["did"] = "nothing"
+        if not await _back_to(window, opened, address, kept, key, nth, steps):
+            again_after = control["name"]
+            opened = await _view_as_it_is(window)
     return controls
 
 
@@ -1248,17 +1445,75 @@ OPEN_PANE = ".top [data-command][aria-pressed=true]"
 """The button of a pane that is open, in the top bar."""
 
 
-async def _opens_a_pane_open(window: Window, control: dict[str, Any]) -> bool:
-    """Close the open panes and press ``control`` again; answer whether it opens a pane then."""
-    if not await window.count(OPEN_PANE):
-        return False
+async def _view_as_it_is(window: Window) -> dict[str, Any]:
+    """Return what :func:`_back_to` brings the window back to: its sight and its open panes."""
+    return {
+        "sight": await window.read(dict, _SIGHT),
+        "panes": await window.read(list, _PRESSED, OPEN_PANE),
+    }
+
+
+_PRESSED = """(sel) => [...document.querySelectorAll(sel)].map((x) => x.dataset.command)"""
+"""The commands of the elements a selector finds."""
+
+
+async def _back_to(
+    window: Window,
+    opened: dict[str, Any],
+    address: str,
+    kept: str,
+    key: str,
+    nth: int,
+    steps: int,
+) -> bool:
+    """Bring the window back to the view ``opened`` holds, as a person goes back.
+
+    An open menu or dialog is left by Escape, each page the press added to the browser's
+    history past ``steps``, its length before the press, by the browser's Back, a pane opened
+    or closed by its button, and else the control just pressed, the ``nth``
+    of command or name ``key``, is pressed again where it is a toggle. Only where the window
+    still shows something else is the view at ``address`` opened again, with what the browser
+    kept, ``kept``, put back; answers whether the window came back without that.
+    """
+    if await window.read(dict, _SIGHT) == opened["sight"]:
+        return True
+    for _ in range(2):
+        if await window.count("[role=menu], [role=dialog], [role=listbox]"):
+            await window.key("Escape")
+    added = await window.read(int, "() => history.length") - steps
+    if added > 0 and await window.read(str, "() => location.href") != address:
+        await window.read(
+            bool, "(n) => { history.go(-n); return true; }", added
+        )
+        await window.settle()
+    panes = await window.read(list, _PRESSED, OPEN_PANE)
+    for command in {*panes} ^ {*opened["panes"]}:
+        await window.press(f'.top [data-command="{command}"]')
+    if await window.read(dict, _SIGHT) == opened["sight"]:
+        return True
+    again = await window.read(list, _CONTROLS, CONTROL, CHOSEN)
+    same = [c for c in again if (c["command"] or c["name"]) == key]
+    if nth < len(same) and same[nth]["toggle"]:
+        with contextlib.suppress(WalkError):
+            await window.press(f'[data-walk-i="{same[nth]["i"]}"]')
+        if await window.read(dict, _SIGHT) == opened["sight"]:
+            return True
+    await window.read(bool, _RESTORE, kept)
+    await window.go(address)
+    return False
+
+
+async def _opens_with_the_panes_closed(
+    window: Window, key: str, nth: int
+) -> bool:
+    """Close the open panes and press the ``nth`` control of ``key``; say if a pane opens."""
     while await window.count(OPEN_PANE):
         await window.press(OPEN_PANE)
     again = await window.read(list, _CONTROLS, CONTROL, CHOSEN)
-    same = [c["i"] for c in again if c["name"] == control["name"]]
-    if not same:
+    same = [c["i"] for c in again if (c["command"] or c["name"]) == key]
+    if nth >= len(same):
         return False
-    await window.press(f'[data-walk-i="{same[0]}"]')
+    await window.press(f'[data-walk-i="{same[nth]}"]')
     return bool(await window.count(OPEN_PANE))
 
 
@@ -1272,6 +1527,35 @@ def counted(controls: list[dict[str, Any]]) -> dict[str, int]:
     }
 
 
+def view_wrong(controls: list[dict[str, Any]]) -> list[str]:
+    """Say what of a view's pressed ``controls`` fails it.
+
+    A control fails where it does nothing, is disabled with no reason, was not pressed since the
+    view opened again lacks it, with why, or was refused by the browser, with the browser's
+    words.
+    """
+    dead = [c["name"] for c in controls if c["did"] == "nothing"]
+    unsaid = [
+        c["name"] for c in controls if c["did"] == "disabled" and not c["why"]
+    ]
+    unpressed = [
+        f"{c['name']} ({c['did'].removeprefix('not pressed: ')})"
+        for c in controls
+        if c["did"].startswith("not pressed")
+    ]
+    refused = [
+        f"{c['name']} ({c['did'].removeprefix('refused: ')[:80]})"
+        for c in controls
+        if c["did"].startswith("refused")
+    ]
+    return (
+        [f"does nothing: {', '.join(dead)}"] * bool(dead)
+        + [f"disabled with no reason: {', '.join(unsaid)}"] * bool(unsaid)
+        + [f"not pressed: {'; '.join(unpressed)}"] * bool(unpressed)
+        + [f"refused by the browser: {'; '.join(refused)}"] * bool(refused)
+    )
+
+
 async def look_at_views(seat: Seat, design: Design) -> None:
     """Open each of the build's views, take its picture, and count and press its controls."""
     for view in views_of(design, seat.program):
@@ -1282,20 +1566,18 @@ async def look_at_views(seat: Seat, design: Design) -> None:
         if view == NOTIFICATIONS:
             await seat.open(view)
         seat.views[view] = controls
-        dead = [c["name"] for c in controls if c["did"] == "nothing"]
-        unsaid = [
-            c["name"]
-            for c in controls
-            if c["did"] == "disabled" and not c["why"]
+        wrong = view_wrong(controls)
+        under = [
+            c["name"] for c in controls if c["did"] == "under the open dialog"
         ]
-        wrong = [f"does nothing: {', '.join(dead)}"] * bool(dead) + [
-            f"disabled with no reason: {', '.join(unsaid)}"
-        ] * bool(unsaid)
         counts = counted(controls)
         await seat.note(
             "view",
             view,
             "; ".join(wrong) or None,
+            how=f"under the open dialog, not pressed: {', '.join(under)}"
+            if under
+            else None,
             shot=shot,
             controls=counts["controls"],
             links=counts["links"],
@@ -1371,7 +1653,7 @@ def says_it_lacks(
 
 
 async def r1(seat: Seat, design: Design) -> str | None:
-    """Fail where the top bar's or the row's controls stand on more than one line."""
+    """Fail where no one line across the top bar, or the row, crosses all its controls."""
     wrong = []
     for view in views_of(design, seat.program):
         await seat.open(view)
@@ -1379,9 +1661,7 @@ async def r1(seat: Seat, design: Design) -> str | None:
             boxes = await _boxes(seat, f"{bar} :is({CONTROL})")
             if not boxes:
                 continue
-            middles = [(b[1] + b[3]) / 2 for b in boxes]
-            least = min(b[3] - b[1] for b in boxes)
-            if max(middles) - min(middles) > least / 2:
+            if max(b[1] for b in boxes) >= min(b[3] for b in boxes):
                 wrong.append(f"{bar} wraps on {view}")
     return "; ".join(wrong) or None
 
@@ -1422,9 +1702,9 @@ async def r4(seat: Seat, design: Design) -> str | None:
     page = await _boxes(seat, "[data-page]")
     if not pane or not page:
         return "there is no pane or no page to set it against"
-    high, room = pane[0][3] - pane[0][1], page[0][3] - page[0][1]
-    if high < room - 2:
-        return f"the pane is {high:.0f} px tall, the page {room:.0f}"
+    high, room = round(pane[0][3] - pane[0][1]), round(page[0][3] - page[0][1])
+    if high < room:
+        return f"the pane is {high} px tall, the page {room}"
     raise UnreachedError(
         "Notifications fills the page's height; the agent's and Help's panes are a later "
         "build's"
@@ -1454,25 +1734,77 @@ async def r6(seat: Seat, design: Design) -> str | None:
     )
 
 
+_LADDERED = """() => [...document.querySelectorAll('[data-ladder]')].map((ladder) => [
+  ladder.dataset.ladder,
+  [...ladder.querySelectorAll('.view-node .tick')].map((x) => [
+    x.querySelector('span')?.innerText.trim() ?? '',
+    x.querySelector('em')?.innerText.trim() ?? '',
+  ]),
+])"""
+"""Each ladder of the panel by its name, with each thing it lists and that thing's count."""
+
+
+def lists_all(
+    design: Design,
+    places: list[str],
+    pages: list[str],
+    menu: list[str],
+    ladders: list[list[Any]],
+) -> list[str]:
+    """Say what of the institution's holdings the window does not list in one place.
+
+    ``places`` are the top bar's, ``pages`` the row's on Overview, ``menu`` the items of the
+    institution's name, and ``ladders`` the panel's, each with what it lists and its count. The
+    top bar is to hold screens.yaml's places in order, the row Overview's place's pages in
+    order, the menu Files, and the panel every farm, orchard, crop and year with a count, which
+    are all its ladders list but the institution itself, the place ladder's first.
+    """
+    wrong = []
+    if places != list(design.places):
+        wrong.append(f"the top bar's places are {', '.join(places)}")
+    (home,) = [
+        x
+        for x, held in design.places.items()
+        if name_of(design, OVERVIEW) in held
+    ]
+    if pages != list(design.places[home]):
+        wrong.append(f"the row's pages are {', '.join(pages)}")
+    files_named = name_of(design, FILES)
+    if not any(item.startswith(files_named) for item in menu):
+        wrong.append(f"the institution's name holds no {files_named}")
+    if not ladders:
+        wrong.append("the panel lists nothing")
+    uncounted = [
+        name
+        for ladder, things in ladders
+        for k, (name, n) in enumerate(things)
+        if not (ladder == "place" and k == 0)
+        and not re.fullmatch(r"\d[\d,]*", n)
+    ]
+    if uncounted:
+        wrong.append(f"the panel gives no count for {', '.join(uncounted)}")
+    return wrong
+
+
 async def r8(seat: Seat, design: Design) -> str | None:
-    """Fail where the five places, their pages with counts, or Files by the name are missing."""
+    """Fail where the window does not list all the institution holds in one place, with counts.
+
+    refusals.md's R8 reads "the layout lists all the institution holds in one place, with
+    counts: the five places and their pages; Files is one step from the institution's name".
+    What is read is held by :func:`lists_all`; the panel is opened by the view line where it is
+    closed.
+    """
     if seat.program == FIRST:
         raise UnreachedError("the first run shows no row of pages")
     await seat.open(OVERVIEW)
     places = await seat.window.read(list, _TEXTS, ".top nav.places button")
     pages = await seat.window.read(list, _TEXTS, ".thin nav :is(button, span)")
-    wrong = []
-    if len(places) != 5:
-        wrong.append(
-            f"the top bar holds {len(places)} places: {', '.join(places)}"
-        )
-    if not any(re.search(r"\d", page) for page in pages):
-        wrong.append(f"the row's pages carry no count: {', '.join(pages)}")
+    if not await seat.window.count("[data-ladder-panel]"):
+        await seat.window.press("[data-view-line] .view-words")
+    ladders = await seat.window.read(list, _LADDERED)
     await seat.window.press('.top [aria-label="Institution"]')
-    items = await seat.window.read(list, _TEXTS, "[role=menu] [role=menuitem]")
-    if not any(item.startswith("Files") for item in items):
-        wrong.append("the institution's name holds no Files")
-    return "; ".join(wrong) or None
+    menu = await seat.window.read(list, _TEXTS, "[role=menu] [role=menuitem]")
+    return "; ".join(lists_all(design, places, pages, menu, ladders)) or None
 
 
 async def r9(seat: Seat, design: Design) -> str | None:
@@ -1496,11 +1828,9 @@ async def r9(seat: Seat, design: Design) -> str | None:
 
 
 async def r10(seat: Seat, design: Design) -> str | None:
-    """Fail where what is wrong does not stay, or Overview and the pane count it apart."""
-    if seat.program != "trouble":
-        raise UnreachedError(
-            "only the program in trouble has what is wrong at its start"
-        )
+    """Fail where the pane's messages do not stay, or Overview and the pane count problems apart."""
+    if seat.program == FIRST:
+        raise UnreachedError("the first run shows no pane")
     scope = await seat.open(NOTIFICATIONS)
     said = await seat.window.words(scope)
     await asyncio.sleep(KEPT_S)
@@ -1508,7 +1838,7 @@ async def r10(seat: Seat, design: Design) -> str | None:
         return f"the pane's words changed within {KEPT_S} s with nothing done"
     overview = await seat.window.words("[data-page] aside")
     counts = [re.search(r"(\d+) problems?", x) for x in (overview, said)]
-    if None in counts or len({x.group(1) for x in counts if x}) != 1:
+    if len({x and x.group(1) for x in counts}) != 1:
         return f"Overview and the pane do not give one count: {[x and x.group() for x in counts]}"
     return None
 
@@ -1535,6 +1865,304 @@ def _never_said(
         return f"{what}: {', '.join(sorted(set(found)))}" if found else None
 
     return check
+
+
+_SEEN = """(el) => {
+  if (!el.getClientRects().length || el.closest('[aria-hidden="true"], [inert]')) return false;
+  const s = getComputedStyle(el);
+  if (s.visibility === 'hidden' || Number(s.opacity) === 0) return false;
+  const r = el.getBoundingClientRect();
+  return r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight;
+}"""
+"""Whether a person sees an element: drawn, not hidden from them, and in the window's bounds."""
+
+_SHOWN = (
+    """() => {
+  const seen = """
+    + _SEEN
+    + """;
+  const texts = [];
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const said = n.textContent.trim();
+    if (said && n.parentElement && seen(n.parentElement)) texts.push(said);
+  }
+  const named = '[aria-label], [data-tip], [data-why], [placeholder], [title]';
+  for (const el of document.querySelectorAll(named)) {
+    if (!seen(el)) continue;
+    for (const a of ['aria-label', 'data-tip', 'data-why', 'placeholder', 'title']) {
+      const said = (el.getAttribute(a) ?? '').trim();
+      if (said) texts.push(said);
+    }
+  }
+  return texts;
+}"""
+)
+"""Every text the window shows a person: the words in sight, and each name, tip and reason a
+control in sight carries."""
+
+
+def own_names(seat: Seat) -> set[str]:
+    """Return the program's own names: its folders' paths and each record's name.
+
+    The paths are the program's folder and the institution's, each as written on this computer
+    and with forward slashes. The records are those the console's ``write-out`` writes of the
+    made program, each ``name`` of them; the first run holds none.
+    """
+    home = serve_capture_app.served_workspace(seat.folder)
+    names = {
+        written
+        for folder in (
+            seat.folder,
+            home,
+            seat.folder.resolve(),
+            home.resolve(),
+        )
+        for written in (str(folder), folder.as_posix())
+    }
+    if seat.program == FIRST:
+        return names
+    with tempfile.TemporaryDirectory() as scratch:
+        out = Path(scratch) / "records"
+        written = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "traitform_web.cli",
+                "institution",
+                "write-out",
+                str(out),
+            ],
+            env=serve_capture_app.build_environ(
+                seat.folder, None, seat.settings
+            ),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if written.returncode != 0:
+            raise WalkError(
+                f"the console did not write the records out: {written.stderr}"
+            )
+        for file in out.glob("*.jsonl"):
+            for line in file.read_text(encoding="utf-8").splitlines():
+                name = json.loads(line).get("name")
+                if isinstance(name, str) and name.strip():
+                    names.add(name.strip())
+    return names
+
+
+def as_words_takes(text: str, names: set[str]) -> str:
+    """Return ``text`` with each of ``names`` in it written ``{name}``, as words.py takes it.
+
+    A longer name is written first, so a name inside it is not.
+    """
+    for name in sorted(names, key=len, reverse=True):
+        text = re.sub(rf"(?<![\w-]){re.escape(name)}(?![\w-])", "{name}", text)
+    return text
+
+
+async def held_to_names(seat: Seat, design: Design) -> list[str]:
+    """Return what questions/words.py says of every text the build's views show here.
+
+    Each view of the build this program has is opened, and each text it shows (:data:`_SHOWN`)
+    is given to words.py with the program's own names written ``{name}``: :func:`own_names`, and
+    each file's and folder's name Files lists. words.py holds it to questions/names.yaml.
+    Returns each line words.py prints of a text or a word, with its reading of the text.
+    """
+    names = own_names(seat)
+    texts: list[tuple[str, str]] = []
+    for view in views_of(design, seat.program):
+        await seat.open(view)
+        texts += [(x, view) for x in await seat.window.read(list, _SHOWN)]
+        names.update(
+            await seat.window.read(
+                list, _TEXTS, ".file-list button.row span.grow"
+            )
+        )
+    shown = [[as_words_takes(x, names), view] for x, view in texts]
+    questions = design.folder / "questions"
+    with tempfile.TemporaryDirectory() as scratch:
+        held = Path(scratch) / "shown.json"
+        held.write_text(json.dumps(shown), encoding="utf-8")
+        said = subprocess.run(
+            [
+                sys.executable,
+                str(questions / "words.py"),
+                str(questions / "names.yaml"),
+                str(held),
+            ],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+    if said.returncode not in (0, 1):
+        raise WalkError(
+            f"words.py did not finish: {said.stderr.strip()[-300:]}"
+        )
+    return [
+        x
+        for x in said.stdout.splitlines()
+        if re.match(r"(old name|meaning|refused|no list) ", x)
+    ]
+
+
+def _first_of(lines: list[str]) -> str | None:
+    """Return how many of words.py's ``lines`` there are and the first five, or ``None``."""
+    if not lines:
+        return None
+    return f"{len(lines)} from words.py: " + "; ".join(
+        " ".join(x.split())[:160] for x in lines[:5]
+    )
+
+
+async def r49(seat: Seat, design: Design) -> str | None:
+    """Fail where questions/words.py finds an old name, a refused word or a meaning out of place.
+
+    The texts are those the views show (:func:`held_to_names`).
+    """
+    lines = await held_to_names(seat, design)
+    return _first_of([x for x in lines if not x.startswith("no list")])
+
+
+async def r91(seat: Seat, design: Design) -> str | None:
+    """Fail where questions/words.py finds anything, a word no list of names.yaml holds among it.
+
+    The texts are those the views show (:func:`held_to_names`).
+    """
+    return _first_of(await held_to_names(seat, design))
+
+
+_COMMANDS = (
+    """(unbuilt) => [...document.querySelectorAll('[data-command]')].filter("""
+    + _SEEN
+    + """).filter((el) => !(el.getAttribute('aria-disabled') === 'true'
+      && (el.dataset.why ?? el.dataset.tip ?? '') === unbuilt))
+    .map((el) => el.dataset.command)"""
+)
+"""The commands in sight, by the name each one's ``data-command`` gives, but those disabled with
+the window's words for what is not built yet, which R68 holds."""
+
+
+def not_offered_to(design: Design, program: str) -> frozenset[str]:
+    """Return the commands program.yaml's ``not_offered`` takes from ``program`` by name."""
+    return frozenset(
+        name
+        for programs, without in design.not_offered.values()
+        if program in programs
+        for name in without.split(", ")
+        if name in design.shows_for
+    )
+
+
+def shown_for(
+    design: Design, command: str, program: str, view: str, search: str
+) -> bool | None:
+    """Answer whether the sheet's "Shows for" shows ``command`` on ``view`` of ``program``.
+
+    ``search`` is the window's address's query, whose ``pick`` says what is in view and whose
+    ``filter`` what a list is filtered by. "always" shows it; "while no
+    institution is named" shows it in the first run alone; "a crop with no plant database"
+    shows it where ``not_offered`` takes it from no program by name; Save view's "while something
+    is selected, and always on Saved views" and Clear view's "while anything is" by the pick and
+    the page; "while it is" where a row of the program gives the command as its step; and
+    "when there is something to undo" nowhere, since it is asked before the window has done
+    anything; and Clear filter's "while there are any" by the filter. ``None`` for a "Shows
+    for" none of these is.
+    """
+    said = design.shows_for[command]
+    query = urllib.parse.parse_qs(search.removeprefix("?"))
+    picked = "pick" in query
+    if said.startswith("always"):
+        return True
+    if said == "while no institution is named":
+        return program == FIRST
+    if said == "a crop with no plant database":
+        return command not in not_offered_to(design, program)
+    if command == "Save view":
+        return picked or view == "views"
+    if command == "Clear view":
+        return picked
+    if said.startswith("while it is"):
+        return any(
+            r.step == command for r in design.rows if r.program == program
+        )
+    if said == "when there is something to undo":
+        return False
+    if command == "Clear filter":
+        return "filter" in query
+    return None
+
+
+async def r57(seat: Seat, design: Design) -> str | None:
+    """Fail where a command shows on a view of the build that its "Shows for" does not show it on.
+
+    Each command in sight on each view (:data:`_COMMANDS`) is held to :func:`shown_for`, and one
+    whose "Shows for" it does not read fails as unread. A command in sight shows, disabled or
+    not. The sheet's tables of kinds and methods hold a page drawn for a trait, a subject or an
+    image, and screens.yaml draws none of the build's pages so; a part the program need not have
+    is a row of program.yaml with ``nothing``, met as that row.
+    """
+    wrong = []
+    for view in views_of(design, seat.program):
+        await seat.open(view)
+        search = await seat.window.read(str, "() => location.search")
+        for command in dict.fromkeys(
+            await seat.window.read(list, _COMMANDS, own_words("notBuilt"))
+        ):
+            if command not in design.shows_for:
+                continue
+            shows = shown_for(design, command, seat.program, view, search)
+            if shows is None:
+                wrong.append(
+                    f"{command} on {view}: the walk reads no {design.shows_for[command]!r}"
+                )
+            elif not shows:
+                wrong.append(
+                    f"{command} shows on {view}, and shows for {design.shows_for[command]!r}"
+                )
+    return "; ".join(wrong) or None
+
+
+def links_of_the_build(design: Design) -> tuple[list[str], list[str]]:
+    """Return the links of questions/parts.yaml from a part the build's pages show.
+
+    The first list holds each link whose other part no page of the build shows, with the
+    earliest build whose pages show it; the second each link both of whose parts the build's
+    pages show. A link to ``any`` part is a row's ``opens`` in program.yaml, met as that row, and
+    is in neither.
+    """
+    later, here = [], []
+    shown = set(design.pages)
+    for part, to, when in design.links:
+        if not design.seen.get(part, frozenset()) & shown or to == "any":
+            continue
+        pages = design.seen.get(to, frozenset())
+        if pages & shown:
+            here.append(f"{part} to {to} ({when})")
+            continue
+        builds = sorted(
+            design.built_in[x] for x in pages if x in design.built_in
+        )
+        first = min(builds, key=lambda b: int(b[1:])) if builds else "no build"
+        later.append(f"{part} to {to} ({when}), first shown in {first}")
+    return later, here
+
+
+async def r66(seat: Seat, design: Design) -> str | None:
+    """Fail where a link of questions/parts.yaml joins two parts the build's pages both show.
+
+    Every link from a part on the build's pages rests on a part a later build's pages show, or
+    on ``any`` part, whose following is a row's opening (:func:`links_of_the_build`); a link
+    the build's pages show both ends of has no click the walk follows, and fails.
+    """
+    later, here = links_of_the_build(design)
+    if here:
+        return f"the walk follows no link between two parts of the build: {'; '.join(here)}"
+    raise UnreachedError(
+        f"each link waits for its other part: {'; '.join(later)}"
+    )
 
 
 def _cannot(why: str) -> Callable[[Seat, Design], Awaitable[str | None]]:
@@ -1601,7 +2229,11 @@ async def r72(seat: Seat, design: Design) -> str | None:
 
 
 async def r73(seat: Seat, design: Design) -> str | None:
-    """Fail where the institution's name does not stand beside the logo on the places' row."""
+    """Fail where the institution's name does not stand beside the logo on the places' row.
+
+    Beside is the name after the logo with no control between them, reaching across the
+    middle of the places' row.
+    """
     if seat.program == FIRST:
         raise UnreachedError("the first run has no institution named yet")
     await seat.open(OVERVIEW)
@@ -1612,9 +2244,20 @@ async def r73(seat: Seat, design: Design) -> str | None:
         return (
             "the top bar lacks the logo, the institution's name or the places"
         )
-    beside = name[0][0] - logo[0][2] < 24
-    middle = (name[0][1] + name[0][3]) / 2 - (places[0][1] + places[0][3]) / 2
-    if beside and abs(middle) < 8:
+    between = [
+        b
+        for b in await _boxes(seat, f".top :is({CONTROL})")
+        if logo[0][2] <= b[0]
+        and b[2] <= name[0][0]
+        and b[1] < name[0][3]
+        and name[0][1] < b[3]
+    ]
+    middle = (places[0][1] + places[0][3]) / 2
+    if (
+        logo[0][2] <= name[0][0]
+        and not between
+        and name[0][1] <= middle <= name[0][3]
+    ):
         return None
     return "the name does not stand beside the logo, on the places' row"
 
@@ -1692,16 +2335,9 @@ LINES: dict[str, Callable[[Seat, Design], Awaitable[str | None]]] = {
     "R13": r13,
     "R46": _never_said(r"\b(?:user|person):\s*\S+", "a name has a prefix"),
     "R48": r48,
-    "R49": _cannot(
-        "one word for each thing is held by questions/words.py, as R91 is"
-    ),
-    "R57": _cannot(
-        "the design sheet's Shows for is written in words this walk does not read"
-    ),
-    "R66": _cannot(
-        "parts.yaml's links join things the build's pages do not show, and the walk does not "
-        "read parts.yaml"
-    ),
+    "R49": r49,
+    "R57": r57,
+    "R66": r66,
     "R68": r68,
     "R69": r69,
     "R70": _never_said(r"\brests on\b", "it says rests on"),
@@ -1714,10 +2350,7 @@ LINES: dict[str, Callable[[Seat, Design], Awaitable[str | None]]] = {
         "the names, counts and dates of the real projects are not the walk's to read"
     ),
     "R89": r89,
-    "R91": _cannot(
-        "questions/words.py takes each text with the program's own names written "
-        "{name}, and the walk does not write them so"
-    ),
+    "R91": r91,
 }
 """The lines of refusals.md marked walk or text that concern the window, its first run, its
 Overview, its Files and its Notifications pane, each met in one window. :data:`OVER_ALL` names
@@ -1745,6 +2378,63 @@ async def meet_lines(seat: Seat, design: Design, pressing: bool) -> None:
         except WalkError as failed:
             wrong = f"the walk could not go on: {failed}"
         await seat.note("line", line, wrong)
+
+
+async def meet_offers(seat: Seat, design: Design) -> None:
+    """Meet each task of program.yaml's ``not_offered`` that takes something from this program.
+
+    Its ``without`` is commands by name, which fail where any is in sight on a view of the
+    build, or what a command's dialog holds, which holds where the command is on no view, and
+    waits for a later build where the command waits for one.
+    """
+    if not any(seat.program in x for x, _ in design.not_offered.values()):
+        return
+    shown: dict[str, list[str]] = {}
+    for view in views_of(design, seat.program):
+        await seat.open(view)
+        for command in await seat.window.read(
+            list, _COMMANDS, own_words("notBuilt")
+        ):
+            shown.setdefault(command, []).append(view)
+    for n, (taken_from, without) in design.not_offered.items():
+        if seat.program not in taken_from:
+            continue
+        name = f"not offered {n}"
+        listed = without.split(", ")
+        if all(x in design.shows_for for x in listed):
+            there = [
+                f"{x} on {', '.join(dict.fromkeys(shown[x]))}"
+                for x in listed
+                if x in shown
+            ]
+            await seat.note(
+                "offer", name, "; ".join(there) or None, how=without
+            )
+            continue
+        named = [
+            x
+            for x in design.shows_for
+            if re.search(rf"\b{re.escape(x)}\b", without)
+        ]
+        if len(named) != 1:
+            raise WalkError(f"not_offered {n} names no one command: {without}")
+        (command,) = named
+        if command not in shown:
+            await seat.note(
+                "offer", name, None, how=f"no {command} on the build's views"
+            )
+        elif command in design.waiting:
+            await seat.note(
+                "offer",
+                name,
+                None,
+                later=f"later: {command} waits for a later build",
+                how=without,
+            )
+        else:
+            await seat.note(
+                "offer", name, f"the walk does not open {command}", how=without
+            )
 
 
 def over_all(design: Design, found: list[Verdict]) -> list[Verdict]:
@@ -1880,12 +2570,17 @@ async def enter(window: Window, way_in: str) -> None:
     if await window.count(people):
         await window.press(people)
         await window.press(f"{asked} .cmd.main")
-        await window.read(bool, _READY)
+        await window.read(bool, _READY, [QUIET_MS, SETTLED_MS])
 
 
 @contextlib.asynccontextmanager
 async def _seated(
-    program: str, width: int, port: int, out: Path, kept: Seat | None
+    design: Design,
+    program: str,
+    width: int,
+    port: int,
+    out: Path,
+    kept: Seat | None,
 ) -> AsyncIterator[Seat]:
     """Make ``program``, serve it on ``port``, and enter it in a new window ``width`` wide.
 
@@ -1895,9 +2590,8 @@ async def _seated(
     folder = out / "programs" / f"{program}-{width}"
     shots = out / "shots"
     shots.mkdir(parents=True, exist_ok=True)
-    served = serve_capture_app.start(
-        folder, make_program(program, folder), port
-    )
+    settings = make_program(program, folder)
+    served = serve_capture_app.start(folder, settings, port)
     try:
         async with (
             stdio_client(_browser(shots, width)) as (reading, writing),
@@ -1911,6 +2605,8 @@ async def _seated(
                 width,
                 f"http://{LOOPBACK_HOST}:{served.port}/",
                 folder,
+                design,
+                settings,
             )
             if kept is not None:
                 seat.found, seat.views = kept.found, kept.views
@@ -1929,13 +2625,14 @@ async def walk_seat(
     The rows, lines and tasks are met on one program as made, and the views are pressed on
     another made afresh, so that what the tasks changed is not what the views show.
     """
-    async with _seated(program, width, port, out, None) as seat:
+    async with _seated(design, program, width, port, out, None) as seat:
         for pressing in (False, True):
             await meet_rows(seat, design, pressing)
             await meet_lines(seat, design, pressing)
+        await meet_offers(seat, design)
         if program != FIRST:
             await do_tasks(seat, design)
-    async with _seated(program, width, port, out, seat) as fresh:
+    async with _seated(design, program, width, port, out, seat) as fresh:
         await look_at_views(fresh, design)
     return seat
 

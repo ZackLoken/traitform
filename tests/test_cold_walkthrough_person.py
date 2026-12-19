@@ -25,17 +25,42 @@ def _row(part: str, state: str, program: str, says: str) -> Row:
     )
 
 
-def _design(tasks: dict[int, int], rows: tuple[Row, ...] = ()) -> Design:
-    """Return a design of one build with ``tasks`` and ``rows`` and no lines."""
+def _design(
+    tasks: dict[int, int],
+    rows: tuple[Row, ...] = (),
+    *,
+    shows_for: dict[str, str] | None = None,
+    not_offered: dict[int, tuple[frozenset[str], str]] | None = None,
+    seen: dict[str, frozenset[str]] | None = None,
+    links: tuple[tuple[str, str, str], ...] = (),
+) -> Design:
+    """Return a design of build B1 with ``tasks``, ``rows`` and what is given, and no lines."""
     return Design(
-        "B1",
-        ("home/files",),
-        tasks,
-        frozenset(),
-        rows,
-        {},
-        {"home/files": "B1", "notifications": "B1", "home/images": "B2"},
-        {"Files": "home/files", "Notifications": "notifications"},
+        build="B1",
+        pages=("home/overview", "home/files", "notifications"),
+        tasks=tasks,
+        waiting=frozenset(),
+        rows=rows,
+        lines={},
+        built_in={
+            "home/overview": "B1",
+            "home/files": "B1",
+            "notifications": "B1",
+            "home/images": "B2",
+            "agent": "B3",
+        },
+        named={
+            "Overview": "home/overview",
+            "Files": "home/files",
+            "Images": "home/images",
+            "Notifications": "notifications",
+        },
+        places={"Home": ("Overview", "Images"), "Labeling": ("Canvas",)},
+        folder=Path("design"),
+        shows_for=shows_for or {},
+        not_offered=not_offered or {},
+        seen=seen or {},
+        links=links,
     )
 
 
@@ -65,6 +90,16 @@ def test_a_count_and_a_day_written_as_the_window_writes_them_match_a_rows_words(
         cold_walkthrough.pattern("Resolved {date}"), "Resolved today"
     )
     assert not re.fullmatch(cold_walkthrough.pattern("{n} new"), "new")
+
+
+def test_a_rows_words_match_as_whole_words_so_one_problem_is_not_found_in_two() -> (
+    None
+):
+    one = cold_walkthrough.pattern("{n} problem")
+
+    assert re.search(one, "Notifications 1 problem")
+    assert not re.search(one, "Notifications 2 problems")
+    assert not re.search(cold_walkthrough.pattern("{n} new"), "3 newer")
 
 
 def test_a_parts_name_is_found_alone_and_in_the_plural_and_not_inside_a_word() -> (
@@ -244,15 +279,15 @@ def test_the_large_program_opens_a_folder_of_many_files_and_holds_no_shared_name
 ) -> None:
     cold_walkthrough.make_program("large", tmp_path)
 
-    many = cold_walkthrough.file_place(tmp_path, "http://w/", "many")
+    many = cold_walkthrough.file_place(tmp_path, "many")
 
-    assert many == "http://w/?page=home/files&folder=runs/run-1"
+    assert many == ("runs/run-1", None)
     for state, why in (
         ("same_name", "no name two folders share"),
         ("cannot be shown here", "no file the window cannot show"),
     ):
         with pytest.raises(cold_walkthrough.UnreachedError, match=why):
-            cold_walkthrough.file_place(tmp_path, "http://w/", state)
+            cold_walkthrough.file_place(tmp_path, state)
 
 
 def test_not_built_yet_passes_on_a_command_that_waits_for_a_later_build_and_fails_elsewhere() -> (
@@ -313,3 +348,169 @@ def test_an_opening_of_a_page_a_later_build_makes_waits_for_that_build() -> (
     assert cold_walkthrough.later_opening(row("Notifications"), design) is None
     with pytest.raises(cold_walkthrough.WalkError, match="names no page"):
         cold_walkthrough.later_opening(row("the moon"), design)
+
+
+def test_the_institution_listed_with_its_places_pages_and_counts_holds_and_each_lack_fails() -> (
+    None
+):
+    design = _design({})
+    ladders = [
+        ["place", [["Orchard Lab", ""], ["North Farm", "3"]]],
+        ["time", [["2024", "1,200"]]],
+    ]
+    places, pages = ["Home", "Labeling"], ["Overview", "Images"]
+
+    assert (
+        cold_walkthrough.lists_all(design, places, pages, ["Files"], ladders)
+        == []
+    )
+    uncounted = [ladders[0], ["time", [["2024", ""]]]]
+    assert cold_walkthrough.lists_all(
+        design, places, pages, ["Files"], uncounted
+    ) == ["the panel gives no count for 2024"]
+    assert cold_walkthrough.lists_all(
+        design, ["Home"], ["Overview"], [], []
+    ) == [
+        "the top bar's places are Home",
+        "the row's pages are Overview",
+        "the institution's name holds no Files",
+        "the panel lists nothing",
+    ]
+
+
+def test_a_control_not_pressed_or_refused_fails_its_view_and_one_that_acted_holds() -> (
+    None
+):
+    controls = [
+        {"name": "Import", "did": "acted", "why": ""},
+        {"name": "Overview", "did": "here", "why": ""},
+        {
+            "name": "Name institution",
+            "did": "not pressed: the view opened again after Clear view lacks it",
+            "why": "",
+        },
+        {"name": "Help", "did": "refused: Timeout 5000ms exceeded", "why": ""},
+    ]
+
+    assert cold_walkthrough.view_wrong(controls[:2]) == []
+    assert cold_walkthrough.view_wrong(controls) == [
+        "not pressed: Name institution (the view opened again after Clear view lacks it)",
+        "refused by the browser: Help (Timeout 5000ms exceeded)",
+    ]
+
+
+def test_a_command_shows_where_the_sheets_shows_for_says_and_is_unread_elsewhere() -> (
+    None
+):
+    retry = Row(
+        "Drive",
+        "not_found",
+        "trouble",
+        "notifications",
+        "x",
+        None,
+        "Retry",
+        None,
+        None,
+    )
+    design = _design(
+        {},
+        (retry,),
+        shows_for={
+            "Import": "always; one dialog, which says what it found",
+            "Name institution": "while no institution is named",
+            "Add orchard": "a crop with no plant database",
+            "Save view": "Save view while something is selected, and always on Saved views",
+            "Clear view": "Save view while something is selected; Clear view while anything is",
+            "Retry": "while it is",
+            "Rename": "while one is in hand",
+            "Undo": "when there is something to undo",
+        },
+        not_offered={75: (frozenset({"large"}), "Add orchard")},
+    )
+
+    def shown(command: str, program: str, picked: bool = False) -> bool | None:
+        return cold_walkthrough.shown_for(
+            design,
+            command,
+            program,
+            "home/overview",
+            "?pick=o1" if picked else "",
+        )
+
+    assert shown("Import", "large")
+    assert shown("Name institution", "first")
+    assert not shown("Name institution", "small")
+    assert shown("Add orchard", "small")
+    assert not shown("Add orchard", "large")
+    assert not shown("Save view", "small")
+    assert shown("Save view", "small", picked=True)
+    assert not shown("Clear view", "small")
+    assert shown("Retry", "trouble")
+    assert not shown("Retry", "large")
+    assert not shown("Undo", "small")
+    assert shown("Rename", "small") is None
+
+
+def test_a_link_to_a_part_a_later_build_shows_waits_and_one_inside_the_build_is_named() -> (
+    None
+):
+    design = _design(
+        {},
+        seen={
+            "Year": frozenset({"home/overview"}),
+            "Capture date": frozenset({"home/images"}),
+            "File": frozenset({"home/files"}),
+            "Notification": frozenset({"notifications"}),
+            "Chat": frozenset({"agent"}),
+        },
+        links=(
+            ("Year", "Capture date", "along"),
+            ("Notification", "any", "stays"),
+            ("File", "Chat", "stays"),
+            ("File", "Year", "stays"),
+            ("Chat", "File", "stays"),
+        ),
+    )
+
+    later, here = cold_walkthrough.links_of_the_build(design)
+
+    assert later == [
+        "Year to Capture date (along), first shown in B2",
+        "File to Chat (stays), first shown in B3",
+    ]
+    assert here == ["File to Year (stays)"]
+
+
+def test_a_programs_own_name_is_written_as_words_py_takes_it_and_a_longer_word_is_left() -> (
+    None
+):
+    names = {"Ada", "North Farm", "North"}
+
+    assert (
+        cold_walkthrough.as_words_takes("Ada saw North Farm", names)
+        == "{name} saw {name}"
+    )
+    assert (
+        cold_walkthrough.as_words_takes("Northern Farmhouse", names)
+        == "Northern Farmhouse"
+    )
+
+
+def test_a_command_program_yaml_does_not_offer_a_program_is_taken_from_it_by_name() -> (
+    None
+):
+    design = _design(
+        {},
+        shows_for={"Add trait": "x", "Add crop": "x", "Import": "always"},
+        not_offered={
+            43: (frozenset({"large"}), "plants among what Import takes"),
+            77: (frozenset({"large"}), "Add trait, Add crop"),
+        },
+    )
+
+    assert cold_walkthrough.not_offered_to(design, "large") == {
+        "Add trait",
+        "Add crop",
+    }
+    assert cold_walkthrough.not_offered_to(design, "small") == frozenset()
