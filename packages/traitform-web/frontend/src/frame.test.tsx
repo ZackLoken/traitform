@@ -601,6 +601,29 @@ describe("Notifications", () => {
     expect(screen.getByRole("heading", { name: say("Notification/changed") })).toBeInTheDocument();
   });
 
+  it("Retry on a drive still not connected says in Messages what it found", async () => {
+    const unplugged = answer<WindowShown>("unplugged", "GET", "/api/window");
+    const calls = served("unplugged");
+    workAs(unplugged.people[0].id);
+    useWindow.setState({
+      person: unplugged.people[0].id,
+      lastOpened: answer<Opened>("unplugged", "POST", "/api/window/opened").last_opened,
+    });
+    render(<NotificationsPane />);
+    const found = answer<ProblemsShown>("unplugged", "POST", "/api/problems/retry").problems;
+    const drive = found.find((x) => x.step === "Retry");
+    const said = new RegExp((drive?.says ?? "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: `Retry ${drive?.says ?? ""}` }),
+    );
+
+    expect(to(calls, ROUTES.postProblemsRetry)).toHaveLength(1);
+    expect(await screen.findByRole("heading", { name: OWN.messages })).toBeInTheDocument();
+    expect(screen.getAllByText(said)).toHaveLength(2);
+    expect(useWindow.getState().lost).toBe(false);
+  });
+
   it("says the backend does not answer, and Retry asks it again", async () => {
     const calls = served("trouble");
     useWindow.setState({ lost: true });

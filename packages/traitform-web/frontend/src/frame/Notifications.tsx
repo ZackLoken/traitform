@@ -18,7 +18,7 @@ import { isNew, NEW, retry, useNotified, WHEN } from "./notified";
 function Step({ problem }: { problem: Problem }) {
   const of = problem.says;
   if (problem.step === "Retry")
-    return <Command name="Retry" look="small" label={`Retry ${of}`} run={retry} />;
+    return <Command name="Retry" look="small" label={`Retry ${of}`} run={() => retry(problem)} />;
   if (problem.step === "Open folder")
     return problem.cause.folder === INSTITUTION_ROOT ? (
       <Command
@@ -109,7 +109,7 @@ export function NotificationsPane() {
         {lost && (
           <div className="problem">
             <span className="warn">{OWN.lost}</span>
-            <Command name="Retry" look="small" label="Retry the backend" run={retry} />
+            <Command name="Retry" look="small" label="Retry the backend" run={() => retry()} />
           </div>
         )}
         {problems?.not_recorded && <p className="problem warn">{problems.not_recorded}</p>}
@@ -182,7 +182,7 @@ function Told({ messages }: { messages: Message[] }) {
       <FilterBar listed={TOLD} rows={messages} />
       {shown.map((x) => (
         <div key={x.id} className="event">
-          <span className={`words ${x.refused ? "" : "warn"}`}>{x.says}</span>
+          <span className={`words ${x.unanswered ? "warn" : ""}`}>{x.says}</span>
           <i>{day(x.at)}</i>
           <Command
             name="Dismiss"
