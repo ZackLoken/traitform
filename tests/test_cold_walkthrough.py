@@ -67,7 +67,7 @@ def _records(out: Path) -> list[dict]:
 
 
 def _launch_broke() -> NoReturn:
-    """Fail as a reader's launch can that the runner does not catch."""
+    """Fail as a reader's launch can that the reader's module does not catch."""
     raise RuntimeError("the reader's launch broke")
 
 
