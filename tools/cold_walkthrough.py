@@ -3,7 +3,7 @@
     python -m tools.cold_walkthrough --goal <file> --root <harness root> --out <folder>
 
 The server is ``tools/serve_capture_app.py``'s, over ``<root>/workspace``; the reader is
-``tools/cross_family_ask.py``'s ``browser-only`` condition, whose module docstring states what
+``tools/cold_reader.py``'s ``browser-only`` condition, whose module docstring states what
 its launch withholds and what still reaches the reader. It runs once from a new empty folder made
 under the system's temporary directory, apart from ``<out>``, prompted with the goal file's text
 followed by the page's address. A reader can open the application's own agent panel, which
@@ -42,11 +42,11 @@ from pathlib import Path
 from websockets.sync.client import connect
 
 import traitform_store
-from tools import cross_family_ask, serve_capture_app
+from tools import cold_reader, serve_capture_app
 from traitform_mcp.web_client import LOOPBACK_HOST, backend_url
 
 CONDITION = "browser-only"
-"""The runner's condition the reader runs under."""
+"""The ``cold_reader`` condition the reader runs under."""
 
 
 def _page_status(address: str) -> int:
@@ -102,14 +102,14 @@ def walk(goal: Path, root: Path, out: Path) -> int:
         status = _page_status(address)
         if status == 200:
             bundle = _stale_bundle(server["port"])
-            meta = cross_family_ask.run_one(
+            meta = cold_reader.run_one(
                 walk_id,
                 CONDITION,
                 f"{goal_bytes.decode('utf-8').rstrip()}\n\n{address}\n",
                 reader_cwd,
                 out,
-                cross_family_ask.DEFAULT_TIMEOUT_S,
-                cross_family_ask.resolve_launch("claude", None, None),
+                cold_reader.DEFAULT_TIMEOUT_S,
+                cold_reader.resolve_launch("claude", None, None),
                 prompt_source=str(goal),
             )
     except BaseException as failure:

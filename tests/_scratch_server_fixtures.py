@@ -2,7 +2,7 @@
 
 They run ``tools/serve_capture_app.py``'s command line as its users do, find the backends still
 running over a harness root, ask a running backend which workspace it serves, and stand in for
-the reader's launch at the runner's seam, ``cross_family_ask.launch_harness``.
+the reader's launch, ``cold_reader.launch_harness``.
 """
 
 from __future__ import annotations
@@ -98,7 +98,7 @@ def answered_workspace(port: int) -> str:
 def recording_launch(
     seen: list[dict], code: int = 0, during: Callable[[], None] | None = None
 ) -> Callable[..., subprocess.CompletedProcess[str]]:
-    """Return a stand-in for the runner's harness launch that records each call.
+    """Return a stand-in for the reader's launch that records each call.
 
     Each record holds the argv, the prompt on stdin, the working directory, its entries at launch
     and the environment. ``during``, when given, runs next, as the reader would while it runs, and

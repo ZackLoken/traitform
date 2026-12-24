@@ -3,8 +3,9 @@
 Each test marked ``ON_WINDOWS`` starts a real backend over a scratch harness root holding a
 project made by ``initialize_project``, through the serving tool, so it runs on Windows alone; the
 early refusal of a host the server cannot be stopped on runs everywhere. The reader's launch is the
-one thing replaced, at the runner's seam. A walk needs the frontend's built page, which is not
-tracked, so the walk tests run where a build left one and the no-page refusal test where none is.
+one thing replaced, at ``cold_reader.launch_harness``. A walk needs the frontend's built page, which
+is not tracked, so the walk tests run where a build left one and the no-page refusal test where none
+is.
 """
 
 from __future__ import annotations
@@ -26,7 +27,7 @@ from tests._scratch_server_fixtures import (
     served_processes,
 )
 from tests._web_fixtures import new_project
-from tools import cold_walkthrough, cross_family_ask, serve_capture_app
+from tools import cold_reader, cold_walkthrough, serve_capture_app
 from traitform_web.page import STATIC_DIR, stale_bundle
 
 BUILT = (STATIC_DIR / "index.html").exists()
@@ -96,9 +97,7 @@ def test_a_walk_records_the_goal_the_server_the_readers_run_and_its_stop(
     and the reader's answer; no backend is left.
     """
     seen: list[dict] = []
-    monkeypatch.setattr(
-        cross_family_ask, "launch_harness", recording_launch(seen)
-    )
+    monkeypatch.setattr(cold_reader, "launch_harness", recording_launch(seen))
     out = tmp_path_factory.mktemp("walks")
 
     assert cold_walkthrough.walk(goal, harness, out) == 0
@@ -146,9 +145,7 @@ def test_a_reader_that_fails_is_recorded_with_its_fault_and_a_failed_walk(
     tmp_path_factory: pytest.TempPathFactory,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(
-        cross_family_ask, "launch_harness", recording_launch([], 1)
-    )
+    monkeypatch.setattr(cold_reader, "launch_harness", recording_launch([], 1))
     out = tmp_path_factory.mktemp("walks")
 
     assert cold_walkthrough.walk(goal, harness, out) != 0
@@ -170,7 +167,7 @@ def test_a_stop_that_fails_after_a_clean_walk_is_recorded_and_fails_the_walk(
     """The served process ends while the reader runs, so the stop's kill finds nothing to end."""
     ended: list[int] = []
     monkeypatch.setattr(
-        cross_family_ask,
+        cold_reader,
         "launch_harness",
         recording_launch(
             [], during=lambda: ended.append(kill_recorded_server(harness))
@@ -194,7 +191,7 @@ def test_a_reader_launch_that_raises_stops_the_server_and_raises_its_failure(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(
-        cross_family_ask,
+        cold_reader,
         "launch_harness",
         recording_launch([], during=_launch_broke),
     )
@@ -225,7 +222,7 @@ def test_a_stop_that_fails_after_the_reader_raised_is_raised_chained_onto_that_f
         _launch_broke()
 
     monkeypatch.setattr(
-        cross_family_ask,
+        cold_reader,
         "launch_harness",
         recording_launch([], during=end_then_break),
     )
@@ -245,9 +242,7 @@ def test_a_second_walk_over_the_same_root_writes_its_own_folder(
     tmp_path_factory: pytest.TempPathFactory,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(
-        cross_family_ask, "launch_harness", recording_launch([])
-    )
+    monkeypatch.setattr(cold_reader, "launch_harness", recording_launch([]))
     out = tmp_path_factory.mktemp("walks")
 
     assert cold_walkthrough.walk(goal, harness, out) == 0
@@ -266,9 +261,7 @@ def test_a_root_whose_app_has_no_built_page_is_refused_after_its_server_stops(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     seen: list[dict] = []
-    monkeypatch.setattr(
-        cross_family_ask, "launch_harness", recording_launch(seen)
-    )
+    monkeypatch.setattr(cold_reader, "launch_harness", recording_launch(seen))
 
     with pytest.raises(SystemExit, match="answered 503, not the built page"):
         cold_walkthrough.walk(goal, harness, tmp_path_factory.mktemp("walks"))
