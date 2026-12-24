@@ -88,8 +88,8 @@ These bind every screen and every sentence the backend answers a user with.
   value, its reason, the data it came from, and who set it and when. A user may change any of
   them at the screen and is asked to set none.
 - Labeling, review, confirming or correcting the model, confirming a trait's definition,
-  resolving a disagreement between two people, marking selections and receiving results are a
-  user's. The agent proposes and a user accepts. The agent never gives a trait's definition and
-  never says whose label is right.
+  resolving a disagreement between two people and receiving results are a user's. The agent
+  proposes and a user accepts. The agent never gives a trait's definition and never says whose
+  label is right.
 - The application states its own state on the screen. The agent speaks when it is asked
   something, and is never asked to greet anyone or introduce itself.
