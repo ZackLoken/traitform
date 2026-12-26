@@ -13,7 +13,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-
 import traitform_store as ts
 from traitform_mcp.audit import ACTOR_KEY, AuditLine, audit_entries
 

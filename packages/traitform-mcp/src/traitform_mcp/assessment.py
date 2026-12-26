@@ -27,8 +27,9 @@ from pydantic import (
     PositiveFloat,
     TypeAdapter,
 )
-
 from traitform_annotation.text import DatasetId
+from traitform_store import Key, ReadRefusedError, validated
+
 from traitform_mcp.assessment_evidence import (
     INSUFFICIENCY_FAILURES,
     REFERENCE_FLOOR,
@@ -72,7 +73,6 @@ from traitform_mcp.traits import (
     PER_PLANT_ORDINAL_AGGREGATE,
     STATE_CROSSING_DATES,
 )
-from traitform_store import Key, ReadRefusedError, validated
 
 if TYPE_CHECKING:
     from traitform_mcp.buckets import Bucket
@@ -417,6 +417,7 @@ def _retained(
     (its ``ground_truth_digest``).
     """
     import traitform_store
+
     from traitform_mcp.experiments import publish_once
 
     files: dict[Key | str, RetainedFile] = {}
@@ -596,6 +597,7 @@ def _admit_reference(samples: list[Sample], scope: ClassScope) -> list[Sample]:
     (:func:`~traitform_annotation.json_io.require_reference_ground_truth`).
     """
     from traitform_annotation.json_io import require_reference_ground_truth
+
     from traitform_mcp.pipelines.data.label_queries import readmitted_samples
 
     admitted = readmitted_samples(samples, scope)
@@ -1542,6 +1544,7 @@ def assess_physical_scale(
     import statistics
 
     from traitform_annotation.state import polygonal
+
     from traitform_mcp.operationalization import latest_confirmed
     from traitform_mcp.pipelines.data.selection import source_digests
     from traitform_mcp.pipelines.measurement.mask_geometry import (

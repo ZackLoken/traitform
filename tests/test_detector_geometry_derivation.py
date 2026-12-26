@@ -28,7 +28,6 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from torch import nn
-
     from traitform_mcp.pipelines.model_build import SourceLayout
     from traitform_mcp.pipelines.schemas import (
         ModelSourceSchema,

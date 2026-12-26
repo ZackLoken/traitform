@@ -17,21 +17,21 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from fastapi.testclient import TestClient
-
 import traitform_store as ts
-from tests import REFUSED_NAMES, _trait_fixtures as fx
-from tests._audit_fixtures import audit_rows
-from tests._mapping_fixtures import COUNT_CROP
+from fastapi.testclient import TestClient
 from traitform_mcp import traits
 from traitform_mcp.dataset_layout import image_dir
 from traitform_mcp.delivery import read_delivery_events
 from traitform_mcp.operationalization import OperationalizationRefusedError
 
+from tests import REFUSED_NAMES
+from tests import _trait_fixtures as fx
+from tests._audit_fixtures import audit_rows
+from tests._mapping_fixtures import COUNT_CROP
+
 if TYPE_CHECKING:
     from pydantic import JsonValue
     from starlette.testclient import httpx
-
     from traitform_mcp.buckets import Bucket
     from traitform_store import Key
 
@@ -62,9 +62,10 @@ def _bucket(root: Path) -> Bucket:
     """
     pytest.importorskip("torch")
     import traitform_store
-    from tests._chain_fixtures import predicted, published
     from traitform_mcp.buckets import read_bucket
     from traitform_mcp.dataset_layout import bucket_key, image_dir
+
+    from tests._chain_fixtures import predicted, published
 
     dataset, name = root / "ds", "counts/2026-02-11"
     if not traitform_store.exists(bucket_key(dataset, name)):
@@ -85,10 +86,11 @@ def _bucket(root: Path) -> Bucket:
 
 def _deliver_counts(root: Path, name: str) -> dict:
     """Deliver per-image counts of the count trait at ``root``; return the delivery's event."""
-    from tests._chain_fixtures import acknowledged
     from traitform_mcp.pipelines.postprocessing.export import (
         deliver_per_image_counts_csv,
     )
+
+    from tests._chain_fixtures import acknowledged
 
     out = root / f"{name}.csv"
     bucket = _bucket(root)
@@ -322,7 +324,6 @@ def test_the_proposing_tool_takes_the_complete_entry_and_refuses_one_missing_a_f
     tmp_path: Path,
 ) -> None:
     from pydantic import ValidationError
-
     from traitform_mcp.tools.trait_tools import propose_trait
 
     written = propose_trait(

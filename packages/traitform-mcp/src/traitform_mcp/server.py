@@ -258,8 +258,9 @@ def server_for(session: Session) -> MCPServer:
 
     The process's GDAL cache is sized here, once, at the entry point.
     """
-    from traitform_mcp.pipelines.raster_source import configure_gdal_cache
     from traitform_store import bind
+
+    from traitform_mcp.pipelines.raster_source import configure_gdal_cache
 
     bind()
     configure_gdal_cache()

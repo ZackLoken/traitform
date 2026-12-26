@@ -18,10 +18,10 @@ from typing import Annotated, Any, overload
 
 from pydantic import AwareDatetime, BeforeValidator, ConfigDict, JsonValue
 from pydantic_core import to_jsonable_python
+from traitform_store import FiniteJsonValue, Key, append
 
 from traitform_mcp import agent_identity
 from traitform_mcp.registry_paths import located
-from traitform_store import FiniteJsonValue, Key, append
 
 logger = logging.getLogger(__name__)
 

@@ -10,6 +10,13 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir, image_root
+from traitform_mcp.pipelines.data.band_groups import read_band_group_manifest
+from traitform_mcp.pipelines.image_utils import (
+    UnreadableBandGroupError,
+    scan_identities,
+)
+from traitform_mcp.tools.ingest_tools import IngestManifest, ingest_images
 
 from tests._audit_fixtures import audit_rows
 from tests._producer_fixtures import (
@@ -18,13 +25,6 @@ from tests._producer_fixtures import (
     write_grouped_capture,
     write_image,
 )
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir, image_root
-from traitform_mcp.pipelines.data.band_groups import read_band_group_manifest
-from traitform_mcp.pipelines.image_utils import (
-    UnreadableBandGroupError,
-    scan_identities,
-)
-from traitform_mcp.tools.ingest_tools import IngestManifest, ingest_images
 
 INGEST_CLAUSE = "repair the manifest and ingest again."
 

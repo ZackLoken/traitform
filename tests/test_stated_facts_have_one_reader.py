@@ -10,6 +10,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+from traitform_annotation import json_io
+from traitform_annotation.state import Annotation, BBox, Polygon
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 from tests._producer_fixtures import (
     image_label_key,
@@ -18,9 +21,6 @@ from tests._producer_fixtures import (
     store_labels,
     write_image,
 )
-from traitform_annotation import json_io
-from traitform_annotation.state import Annotation, BBox, Polygon
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     from traitform_store import Key

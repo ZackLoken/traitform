@@ -29,9 +29,8 @@ from typing import Annotated
 from xml.etree.ElementTree import ParseError, iterparse
 
 import numpy as np
-from pydantic import BaseModel, Field, JsonValue
-
 import traitform_store
+from pydantic import BaseModel, Field, JsonValue
 from traitform_store import Version, VersionConflictError, encode_record
 
 MANIFEST_EXT = ".bandgroup"

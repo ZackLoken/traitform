@@ -15,20 +15,20 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
-from tests import _trait_fixtures as fx, csv_rows
-from tests._mapping_fixtures import POSITION_ERROR_M
 from traitform_mcp import traits
 from traitform_mcp.delivery import DELIVERY_COLUMNS
 from traitform_mcp.pipelines.postprocessing.aggregation import (
     PER_IMAGE_COLUMNS,
 )
 
+from tests import _trait_fixtures as fx
+from tests import csv_rows
+from tests._mapping_fixtures import POSITION_ERROR_M
+
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
     from fastapi.testclient import TestClient
-
     from traitform_mcp.buckets import Bucket
     from traitform_mcp.workspace import BoundProject
 
@@ -149,7 +149,6 @@ def _acknowledged_tool(
     The acknowledgment is recorded for the digest the library door's refusal of the same
     delivery names.
     """
-    from tests._chain_fixtures import digest_of
     from traitform_mcp.delivery import (
         DeliveryRefusedError,
         record_acknowledgment,
@@ -158,6 +157,8 @@ def _acknowledged_tool(
         load_registry,
     )
     from traitform_mcp.tools.orthomosaic_tools import orthomosaic_plant_counts
+
+    from tests._chain_fixtures import digest_of
 
     bucket, registry, population, regime = scene
     with pytest.raises(DeliveryRefusedError) as refused:
@@ -442,14 +443,17 @@ def test_the_two_per_plant_doors_write_their_shared_columns_and_provenance_alike
     predicted both. The orthomosaic header is the per-image header without that door's own
     columns, and the two events name one producer and one revision, each read from its own event.
     """
-    from tests import (
-        test_deliver_per_plant_csv as per_plant,
-        test_delivery_events as delivery_events,
-    )
-    from tests._server_calls import called_through_the_server
     from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
     from traitform_mcp.delivery import read_delivery_events
     from traitform_mcp.server import binding_for
+
+    from tests import (
+        test_deliver_per_plant_csv as per_plant,
+    )
+    from tests import (
+        test_delivery_events as delivery_events,
+    )
+    from tests._server_calls import called_through_the_server
 
     fx.seed_delivery_traits(tmp_path)
     fx.seed_confirmed_aggregate(tmp_path, "stem_count", value_keys=["count"])

@@ -52,8 +52,25 @@ from pydantic import (
     computed_field,
     model_validator,
 )
-
 from traitform_annotation.text import DatasetId
+from traitform_store import (
+    NOT_FINITE_SUFFIX,
+    FiniteJsonValue,
+    ReadRefusedError,
+    RefusedRead,
+    StoreError,
+    decode_value,
+    encode_log_line,
+    encode_record,
+    finite_number,
+    is_sharing_violation,
+    non_finite_state,
+    retry_while_denied,
+    stored_numbers,
+    unreadable,
+    validated,
+)
+
 from traitform_mcp.agent_identity import AgentIdentity
 from traitform_mcp.audit import now
 from traitform_mcp.model_registry import Listed, metric_keys
@@ -81,23 +98,6 @@ from traitform_mcp.registry_paths import (
     within,
 )
 from traitform_mcp.workspace import path_segment
-from traitform_store import (
-    NOT_FINITE_SUFFIX,
-    FiniteJsonValue,
-    ReadRefusedError,
-    RefusedRead,
-    StoreError,
-    decode_value,
-    encode_log_line,
-    encode_record,
-    finite_number,
-    is_sharing_violation,
-    non_finite_state,
-    retry_while_denied,
-    stored_numbers,
-    unreadable,
-    validated,
-)
 
 if TYPE_CHECKING:
     from traitform_mcp.pipelines.schemas import TrainConfigSchema

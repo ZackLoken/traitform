@@ -11,19 +11,19 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 torch = pytest.importorskip(
     "torch"
 )  # evaluation.py imports torch at module load
 
-from tests._producer_fixtures import dataset_over
-from tests._training_values import IOU_THRESHOLD
 from traitform_mcp.pipelines.training.evaluation import (
     evaluate,
     semantic_seg_metrics,
 )
+
+from tests._producer_fixtures import dataset_over
+from tests._training_values import IOU_THRESHOLD
 
 # --------------------------------------------------------------------------
 # semantic_seg_metrics: exact values on tiny synthetic maps
@@ -130,10 +130,10 @@ def _evaluated(tmp_path: Path) -> dict:
     import numpy as np
     from PIL import Image
     from torch.utils.data import DataLoader
+    from traitform_mcp.pipelines.training.collation import task_collate
 
     from tests import bespoke_models
     from tests._producer_fixtures import painted_frame
-    from traitform_mcp.pipelines.training.collation import task_collate
 
     side = 64
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)

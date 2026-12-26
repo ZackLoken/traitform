@@ -13,6 +13,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 from PIL import Image
+from traitform_annotation.state import RING_MIN_POINTS
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.pipelines.execution import NoPass
+from traitform_mcp.pipelines.proposal import Proposal
 
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import (
@@ -20,10 +24,6 @@ from tests._producer_fixtures import (
     install_stub_proposer,
     write_image,
 )
-from traitform_annotation.state import RING_MIN_POINTS
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-from traitform_mcp.pipelines.execution import NoPass
-from traitform_mcp.pipelines.proposal import Proposal
 
 
 @pytest.fixture(autouse=True)
@@ -173,7 +173,6 @@ def test_region_scoped_proposal_lands_at_the_full_frame_coordinates(
     naming no overlap refuses naming it.
     """
     from pydantic import ValidationError
-
     from traitform_mcp.pipelines.proposal import register_proposal_engine
     from traitform_mcp.tools.proposal_tools import (
         GridRegion,
@@ -357,13 +356,13 @@ class TestRegionFrameIsTheResolvedImageSources:
         A two-band uint16 group refuses saying it reads as 2 band(s) of uint16.
         """
         import tifffile
-
-        from tests._producer_fixtures import write_band_group
         from traitform_mcp.pipelines import proposal
         from traitform_mcp.tools.proposal_tools import (
             GridRegion,
             propose_annotations,
         )
+
+        from tests._producer_fixtures import write_band_group
 
         images_dir = image_dir(tmp_path, UNDATED_BUCKET)
         images_dir.mkdir(parents=True)
@@ -410,7 +409,6 @@ class TestRegionFrameIsTheResolvedImageSources:
         receives an RGB crop of the named cell.
         """
         import tifffile
-
         from traitform_mcp.pipelines import proposal
         from traitform_mcp.tools.proposal_tools import (
             GridRegion,

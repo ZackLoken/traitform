@@ -6,9 +6,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from fastapi.testclient import TestClient
-
 import traitform_store
+from fastapi.testclient import TestClient
 from traitform_mcp.dataset_layout import image_root
 from traitform_mcp.web_client import canvas_geometry_key, canvas_meta_key
 

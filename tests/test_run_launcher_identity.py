@@ -11,16 +11,18 @@ import subprocess
 from typing import TYPE_CHECKING
 
 import pytest
+from traitform_mcp.agent_identity import RecordedIdentity
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.experiments import AgentLaunch, NoAgentLaunch
 
 from tests._audit_fixtures import audit_rows
 from tests._producer_fixtures import (
     fake_popen as _fake_popen,
+)
+from tests._producer_fixtures import (
     seed_bud_images,
     small_detection_config,
 )
-from traitform_mcp.agent_identity import RecordedIdentity
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-from traitform_mcp.experiments import AgentLaunch, NoAgentLaunch
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

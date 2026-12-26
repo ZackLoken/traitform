@@ -17,7 +17,6 @@ from typing import Annotated
 import anyio
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, TypeAdapter
-
 from traitform_mcp import workspace
 from traitform_mcp.audit import AuditEntryNotWrittenError
 from traitform_mcp.identity import actor
@@ -35,6 +34,7 @@ from traitform_mcp.project_record import (
     rename_project,
     replace_invariances,
 )
+
 from traitform_web.routes.audit_gap import audit_gap_409
 from traitform_web.routes.dataset import TreeContents, contents_of
 from traitform_web.state import OpenProject, SnapshotProject, store

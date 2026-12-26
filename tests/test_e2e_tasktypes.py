@@ -13,7 +13,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from traitform_mcp.pipelines.execution import Stated
 
@@ -22,6 +21,8 @@ if TYPE_CHECKING:
 
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
+
+from traitform_annotation.state import Annotation, BBox, Polygon
 
 from tests._chain_fixtures import (
     BESPOKE_INSTANCE_SEG,
@@ -37,7 +38,6 @@ from tests._verified_checkpoint_fixtures import (
     trained_run,
 )
 from tests.tiny_trainer_fixtures import write_regression_dataset
-from traitform_annotation.state import Annotation, BBox, Polygon
 
 IMG = 64
 

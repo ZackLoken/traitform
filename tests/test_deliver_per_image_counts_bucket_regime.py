@@ -14,11 +14,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
-from tests import _trait_fixtures as fx, csv_rows
-from tests._mapping_fixtures import COUNT_CROP
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from traitform_store import is_bookkeeping
+
+from tests import _trait_fixtures as fx
+from tests import csv_rows
+from tests._mapping_fixtures import COUNT_CROP
 
 if TYPE_CHECKING:
     from traitform_mcp.subject_registry import SubjectRegistry
@@ -136,8 +137,9 @@ def test_an_unknown_trait_answers_an_error_dict(tmp_path: Path) -> None:
 def test_an_assessed_bucket_delivers_validated_counts_naming_the_producer(
     tmp_path: Path,
 ) -> None:
-    from tests._chain_fixtures import run_the_chain
     from traitform_mcp.delivery import read_delivery_events
+
+    from tests._chain_fixtures import run_the_chain
 
     chain = run_the_chain(tmp_path, experiment_id="exp-counts")
 

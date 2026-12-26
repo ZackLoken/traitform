@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 import pytest
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import register_dataset_at
@@ -23,13 +24,11 @@ from tests._training_values import (
     drawn_split,
     tiling_block,
 )
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
     from sahi.postprocess.combine import PostprocessPredictions
-
     from traitform_mcp.model_registry import VerifiedCheckpoint
     from traitform_mcp.pipelines.data.band_groups import BandGroupRef
     from traitform_mcp.pipelines.execution import (
@@ -88,6 +87,9 @@ def _checkpoint(
     labeled ``red``.
     """
     import tifffile
+    from traitform_annotation.state import Annotation, BBox, Polygon
+    from traitform_mcp import subject_registry as cr
+    from traitform_mcp.model_registry import load_registered_checkpoint
 
     from tests._chain_fixtures import BLOB_BUILDER
     from tests._producer_fixtures import (
@@ -99,9 +101,6 @@ def _checkpoint(
         fixture_data_dir,
         registered_checkpoint,
     )
-    from traitform_annotation.state import Annotation, BBox, Polygon
-    from traitform_mcp import subject_registry as cr
-    from traitform_mcp.model_registry import load_registered_checkpoint
 
     task = "instance_seg" if with_masks else "detection"
     dataset = fixture_data_dir(tmp_path, "blobs")
@@ -255,7 +254,6 @@ def test_slice_lattice_states_sahis_own_boxes(
     height: int, width: int, tile: int, overlap: float
 ) -> None:
     from sahi.slicing import get_slice_bboxes
-
     from traitform_mcp.pipelines.slicing import slice_lattice
 
     ours = slice_lattice(height, width, tile, overlap)
@@ -456,9 +454,10 @@ def test_an_instance_segmentation_pass_collecting_no_masks_evaluates_by_box(
     its boxes by box, the choice its execution record carries, and one collecting them scores
     by mask.
     """
+    from traitform_mcp.tools.training_tools import evaluate_model
+
     from tests._training_values import IOU_THRESHOLD, collection_pass
     from tests._verified_checkpoint_fixtures import fixture_data_dir
-    from traitform_mcp.tools.training_tools import evaluate_model
 
     ckpt, _checkpoint_record = _checkpoint(tmp_path, with_masks=True)
     images = image_dir(fixture_data_dir(tmp_path, "blobs"), UNDATED_BUCKET)
@@ -543,9 +542,10 @@ def test_training_and_inference_slice_one_frame_on_one_lattice(
     The tiled training dataset's slices and a sliced inference pass's recorded slices over the
     same frame agree, each read whole off its own route's record.
     """
-    from tests._producer_fixtures import dataset_over, label_image
     from traitform_annotation.state import Annotation, BBox
     from traitform_mcp.pipelines.raster_source import open_raster
+
+    from tests._producer_fixtures import dataset_over, label_image
 
     images = image_dir(tmp_path, UNDATED_BUCKET)
     images.mkdir(parents=True)
@@ -648,14 +648,14 @@ def test_an_iou_merge_derives_its_threshold_and_an_ios_merge_states_one(
     without a reference, and merges the pair under the threshold stated for it.
     """
     from sahi.prediction import ObjectPrediction
-
-    from tests._verified_checkpoint_fixtures import objects_over
     from traitform_mcp.pipelines.derivations import CROSS_TILE_NMS_DERIVATION
     from traitform_mcp.pipelines.execution import (
         ExecutionRefusedError,
         Reference,
     )
     from traitform_mcp.pipelines.slicing import cross_tile_merge
+
+    from tests._verified_checkpoint_fixtures import objects_over
 
     _path, checkpoint = _checkpoint(tmp_path)
     nested = Reference(
@@ -830,14 +830,15 @@ def _blob_capture(project: Path) -> Path:
     """
     import datetime
 
-    from tests._mapping_fixtures import COUNT_CROP
-    from tests._producer_fixtures import label_image
     from traitform_annotation.state import Annotation, BBox
     from traitform_mcp.tools.ingest_tools import (
         IngestManifest,
         ingest_images,
         state_capture_date,
     )
+
+    from tests._mapping_fixtures import COUNT_CROP
+    from tests._producer_fixtures import label_image
 
     root, raw, date = project / "ds", project / "raw", "2026-01-01"
     raw.mkdir()
@@ -881,7 +882,6 @@ def test_an_assessed_tiled_pass_and_its_bucket_run_one_merge(
     every slice of the bucket published under it at that one value, and the bucket records the
     assessment's execution.
     """
-    from tests import _trait_fixtures as fx
     from traitform_mcp.buckets import read_bucket
     from traitform_mcp.pipelines.inference.generic_predictor import (
         GenericPredictor,
@@ -889,6 +889,8 @@ def test_an_assessed_tiled_pass_and_its_bucket_run_one_merge(
     from traitform_mcp.tools.calibration_tools import assess_checkpoint
     from traitform_mcp.tools.data_tools import draw_splits
     from traitform_mcp.tools.inference_tools import run_inference
+
+    from tests import _trait_fixtures as fx
 
     fx.seed_confirmed_count(tmp_path, measured_subject="bud")
     images = _blob_capture(tmp_path)
@@ -990,7 +992,6 @@ def test_the_bucket_records_the_slice_geometry_the_checkpoint_derived(
     """
     import sahi
     from sahi.predict import POSTPROCESS_NAME_TO_CLASS
-
     from traitform_mcp.buckets import read_bucket
     from traitform_mcp.pipelines.slicing import cross_tile_merge
     from traitform_mcp.tools.inference_tools import run_inference

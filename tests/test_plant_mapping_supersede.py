@@ -10,24 +10,26 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import traitform_store as ts
+from traitform_mcp.delivery import read_delivery_events
+from traitform_mcp.pipelines.postprocessing import plant_mapping
+from traitform_mcp.tools.phenology_tools import build_plant_mapping
+
 from tests._audit_fixtures import audit_rows
 from tests._mapping_fixtures import PLANTS, register_plant_registry_for
 from tests.test_plant_mapping_binding import (
     DATES,
     _dataset,
-    _deliver as _deliver_through,
     _init,
     _write_scene,
 )
+from tests.test_plant_mapping_binding import (
+    _deliver as _deliver_through,
+)
 from tests.test_second_trait_acceptance import _seed_currant_bloom_trait
-from traitform_mcp.delivery import read_delivery_events
-from traitform_mcp.pipelines.postprocessing import plant_mapping
-from traitform_mcp.tools.phenology_tools import build_plant_mapping
 
 if TYPE_CHECKING:
     import pytest
     from fastapi.testclient import TestClient
-
     from traitform_web.state import OpenProject
 
 
@@ -293,7 +295,6 @@ def test_a_rebuild_over_a_refused_delivery_event_answers_the_event_readers_sente
     import asyncio
 
     import pytest
-
     from traitform_mcp import delivery
     from traitform_web.state import store
 

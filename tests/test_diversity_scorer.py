@@ -113,7 +113,6 @@ def test_diversity_ranks_by_scipys_cosine_distance_to_the_nearest_labeled_image(
     """
     import numpy as np
     from scipy.spatial.distance import cdist
-
     from traitform_mcp.pipelines.active_learning import ScorerSpec
     from traitform_mcp.pipelines.active_learning.scorer import resolve_scorer
 

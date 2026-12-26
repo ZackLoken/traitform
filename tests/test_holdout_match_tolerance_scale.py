@@ -22,8 +22,9 @@ if TYPE_CHECKING:
 
 pytest.importorskip("torch")
 
-from tests._dense_op_fixtures import whole_frame_record
 from traitform_mcp.pipelines.operating_point import count_criterion
+
+from tests._dense_op_fixtures import whole_frame_record
 
 ENTRY = fx.with_fields(
     fx.BUD_OPENING, count_bias_tolerance_frac=0.1, count_error_tolerance=1.0

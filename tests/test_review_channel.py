@@ -11,15 +11,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
 import traitform_store
-from tests._mapping_fixtures import CROP
-from tests._producer_fixtures import (
-    dataset_registered,
-    kept,
-    stub_images,
-    write_jpegs,
-)
 from traitform_annotation import json_io
 from traitform_annotation.state import RING_MIN_POINTS, BBox, Polygon
 from traitform_mcp.buckets import Proposed, buckets_under, read_bucket
@@ -32,6 +24,14 @@ from traitform_mcp.pipelines.execution import NoPass
 from traitform_mcp.pipelines.proposal import Proposal
 from traitform_mcp.tools.gui_tools import focus_human_attention
 from traitform_mcp.tools.proposal_tools import stage_proposals
+
+from tests._mapping_fixtures import CROP
+from tests._producer_fixtures import (
+    dataset_registered,
+    kept,
+    stub_images,
+    write_jpegs,
+)
 
 if TYPE_CHECKING:
     from traitform_mcp.tools.proposal_tools import (

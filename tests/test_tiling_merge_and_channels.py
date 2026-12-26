@@ -5,10 +5,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import numpy as np
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 from tests._producer_fixtures import dataset_over, label_image, painted_array
 from tests._training_values import tiling_block
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -43,7 +43,6 @@ def _multiband_detection_fixture(
     georeferencing tags. Returns its images directory.
     """
     import tifffile
-
     from traitform_annotation.state import Annotation, BBox
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
@@ -114,7 +113,6 @@ def test_tiled_dataset_refuses_labels_authored_in_a_different_frame(
     import pytest
     import tifffile
     from PIL import Image
-
     from traitform_annotation.state import Annotation, BBox
     from traitform_annotation.utils import oriented_size
 
@@ -160,10 +158,10 @@ def test_the_authored_frame_raises_on_a_corrupt_label_rather_than_reading_as_no_
     The error is ``UnreadableLabelDocumentError``.
     """
     import pytest
+    from traitform_annotation.json_io import UnreadableLabelDocumentError
 
     from tests._producer_fixtures import image_label_key
     from tests._record_damage_fixtures import UNDECODABLE, damage_record
-    from traitform_annotation.json_io import UnreadableLabelDocumentError
 
     images_dir = _multiband_detection_fixture(tmp_path)
     damage_record(image_label_key(images_dir / "a.tif"), UNDECODABLE)
@@ -202,7 +200,6 @@ def test_ctx_tiled_dataset_inherits_the_band_count(tmp_path: Path) -> None:
 def test_tiled_detection_handles_channel_first_rasters(tmp_path: Path) -> None:
     """Tiles of a channel-first five-band raster are 5 by 16 by 16, each box over a bright pixel."""
     import tifffile
-
     from traitform_annotation.state import Annotation, BBox
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)

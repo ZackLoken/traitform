@@ -19,7 +19,6 @@ from tests.test_orthomosaic_tools import (
     _PLANT_PIXELS,
     SCOPE,
     TIEPOINT_NATIVE_X,
-    TILE,
     _bespoke_detection_checkpoint,
     _plant_grid_csv,
     _plant_registry,
@@ -36,10 +35,11 @@ def _produced_bucket(tmp_path: Path, raster_path: Path) -> str:
 
     The raster's dataset ``ds`` is registered first, so the bucket records it.
     """
+    from traitform_mcp.tools.inference_tools import run_inference
+
     from tests._mapping_fixtures import COUNT_CROP
     from tests._producer_fixtures import register_dataset_at
     from tests.test_orthomosaic_tools import RASTER_PASS
-    from traitform_mcp.tools.inference_tools import run_inference
 
     register_dataset_at(tmp_path, tmp_path / "ds", crop=COUNT_CROP)
     result = run_inference(

@@ -19,9 +19,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
-
 import traitform_store
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
+from traitform_store import Key, encode_record
+
 from traitform_mcp.assessment import (
     Assessment,
     CheckpointAssessment,
@@ -50,7 +51,6 @@ from traitform_mcp.registry_paths import (
     recorded_paths,
     runtime_paths,
 )
-from traitform_store import Key, encode_record
 
 _DISCLOSURE: TypeAdapter[PlantMapping | None] = TypeAdapter(
     PlantMapping | None

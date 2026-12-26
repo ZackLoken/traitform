@@ -10,7 +10,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from traitform_mcp.tools.phenology_tools import register_plant_registry
 
 UTM_15N_EPSG = 32615

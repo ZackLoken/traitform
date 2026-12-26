@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple
 
 import pytest
+from traitform_mcp.dataset_layout import image_dir
 
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import (
@@ -23,12 +24,10 @@ from tests._producer_fixtures import (
     register_dataset_at,
     write_image,
 )
-from traitform_mcp.dataset_layout import image_dir
 
 if TYPE_CHECKING:
     import httpx
     from fastapi.testclient import TestClient
-
     from traitform_web.state import OpenProject
 
 CAPTURE = "2026-04-01"
@@ -95,8 +94,9 @@ def scene(
     The dataset holds :data:`CAPTURE` and :data:`SOUND`; another project stands beside this one
     in the workspace.
     """
-    from tests._web_fixtures import named_project, posted_focus
     from traitform_mcp.tools.gui_tools import focus_human_attention
+
+    from tests._web_fixtures import named_project, posted_focus
 
     written = labeled_grouped_capture(opened.root / "ds", CAPTURE)
     register_dataset_at(opened.root, written.root, crop=CROP)
@@ -274,8 +274,9 @@ def test_a_project_with_no_snapshot_opens_with_the_defaults(
     client: TestClient, opened: OpenProject
 ) -> None:
     """A project the application never saved a state for opens on the defaults, nothing refused."""
-    from tests._web_fixtures import named_project
     from traitform_mcp.web_client import GUI_STATE_DEFAULTS
+
+    from tests._web_fixtures import named_project
 
     fresh = named_project(opened.root.parent / "fresh", "fresh")
 

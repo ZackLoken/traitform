@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from traitform_mcp.tools.orthomosaic_tools import (
     deliver_orthomosaic_plant_counts,
 )

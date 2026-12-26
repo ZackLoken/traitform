@@ -19,7 +19,6 @@ from fastapi import (
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from starlette.types import Receive, Scope, Send
-
 from traitform_mcp.experiments import (
     CancelAnswer,
     Comparison,
@@ -37,6 +36,7 @@ from traitform_mcp.pipelines.training.tensorboard_manager import (
 )
 from traitform_mcp.tools.model_tools import Ranking
 from traitform_mcp.tools.training_tools import Launched, SplitChoices
+
 from traitform_web.routes._body_common import EmptyBodyPayload, PersonPayload
 from traitform_web.state import NoProjectOpenError, store
 
@@ -102,6 +102,7 @@ def relaunch_route(payload: RelaunchPayload) -> Launched:
         launch_sweep,
         launch_training,
     )
+
     from traitform_web.routes.audit_gap import audit_gap_409
 
     person = actor(payload.user)
@@ -365,6 +366,7 @@ def compare_best_route(payload: CompareBestPayload) -> Ranking:
     """
     from traitform_mcp.tools.model_tools import ranked_registered_model
     from traitform_store import DecodeError, ReadRefusedError
+
     from traitform_web.routes._admission import registry_unreadable
 
     try:

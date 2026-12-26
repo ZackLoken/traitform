@@ -14,13 +14,13 @@ import json
 from pathlib import Path
 
 import pytest
+from traitform_mcp import traits
+from traitform_mcp.agent_identity import RECORD_FIELDS as IDENTITY_FIELDS
+from traitform_mcp.workspace import BoundProject, workspace_from_environment
 
 from tests import _trait_fixtures as fx
 from tests._audit_fixtures import audit_rows
 from tests._server_calls import call_through_handshake
-from traitform_mcp import traits
-from traitform_mcp.agent_identity import RECORD_FIELDS as IDENTITY_FIELDS
-from traitform_mcp.workspace import BoundProject, workspace_from_environment
 
 
 def _report_call(detail: str) -> tuple[str, dict]:
@@ -135,7 +135,6 @@ def captured_requests(monkeypatch: pytest.MonkeyPatch, project: Path) -> list:
     A backend is recorded as serving the workspace, and every request is answered as up.
     """
     import httpx
-
     from traitform_mcp.web_client import record_backend_port
 
     record_backend_port(workspace_from_environment(), 8765)

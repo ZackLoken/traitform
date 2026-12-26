@@ -13,12 +13,10 @@ from typing import TYPE_CHECKING
 import torch
 import torch.nn as nn
 from torch.nn import functional
-
 from traitform_mcp.pipelines.model_build import METRICS_KEY, STATE_DICT_KEY
 
 if TYPE_CHECKING:
     from torchvision.models.detection.anchor_utils import AnchorGenerator
-
     from traitform_mcp.pipelines.training.envelope import TrainContext
     from traitform_mcp.subject_registry import Attribute
 
@@ -513,7 +511,6 @@ class BespokeDetection(_FreezesBackbone, _KeepsItsOperatingPoint, nn.Module):
         attributes: tuple[Attribute, ...] = (),
     ) -> None:
         from torchvision.ops import MultiScaleRoIAlign
-
         from traitform_annotation.state import ATTR_TYPES
 
         super().__init__()

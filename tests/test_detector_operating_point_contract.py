@@ -47,6 +47,12 @@ def _built(model_source: dict) -> nn.Module:
     """
     import tempfile
 
+    from traitform_mcp.pipelines.model_build import (
+        build_from_model_source,
+        staged_sources,
+    )
+    from traitform_mcp.pipelines.schemas import TrainGeometry, train_config
+
     from tests import REPO_ROOT
     from tests._chain_fixtures import (
         detector_geometry,
@@ -54,11 +60,6 @@ def _built(model_source: dict) -> nn.Module:
         training_config,
     )
     from tests._image_fixtures import write_noise_image
-    from traitform_mcp.pipelines.model_build import (
-        build_from_model_source,
-        staged_sources,
-    )
-    from traitform_mcp.pipelines.schemas import TrainGeometry, train_config
 
     with tempfile.TemporaryDirectory() as frames:
         frame = Path(frames) / "frame.png"
@@ -412,6 +413,10 @@ def _assessed(tmp_path: Path, builder: str) -> dict:
     The images are each their own size, each labeled at its central box spanning half its edge,
     in the dataset ``ds`` registered at :data:`~tests._mapping_fixtures.COUNT_CROP`.
     """
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.dataset_layout import image_dir
+    from traitform_mcp.tools.data_tools import draw_splits
+
     from tests._chain_fixtures import assess, confirm_count_trait
     from tests._mapping_fixtures import COUNT_CROP
     from tests._producer_fixtures import (
@@ -419,9 +424,6 @@ def _assessed(tmp_path: Path, builder: str) -> dict:
         register_dataset_at,
         write_image,
     )
-    from traitform_annotation.state import Annotation, BBox
-    from traitform_mcp.dataset_layout import image_dir
-    from traitform_mcp.tools.data_tools import draw_splits
 
     root = tmp_path / "ds"
     images_dir = image_dir(root, "2-11-26")

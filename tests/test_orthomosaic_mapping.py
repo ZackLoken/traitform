@@ -12,6 +12,17 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 import pytest
 import tifffile
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.pipelines.postprocessing.orthomosaic_mapping import (
+    GeoreferencingError,
+    GeoTransform,
+    OrthomosaicGeoreference,
+    RotatedRasterError,
+    native_to_pixel,
+    pixel_to_native,
+    plants_in_frame,
+)
+from traitform_mcp.pipelines.raster_source import open_raster
 
 from tests._chain_fixtures import (
     BESPOKE_INSTANCE_SEG,
@@ -24,21 +35,16 @@ from tests._geotiff_fixtures import (
     TIEPOINT_NATIVE_X,
     TIEPOINT_NATIVE_Y,
     UTM_15N_EPSG,
+)
+from tests._geotiff_fixtures import (
     build_geokeys as _geokeys,
+)
+from tests._geotiff_fixtures import (
     geotransform_of_file as read_geotransform,
+)
+from tests._geotiff_fixtures import (
     write_geotiff as _write_geotiff,
 )
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-from traitform_mcp.pipelines.postprocessing.orthomosaic_mapping import (
-    GeoreferencingError,
-    GeoTransform,
-    OrthomosaicGeoreference,
-    RotatedRasterError,
-    native_to_pixel,
-    pixel_to_native,
-    plants_in_frame,
-)
-from traitform_mcp.pipelines.raster_source import open_raster
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -370,9 +376,10 @@ def _pass(tmp_path: Path, ckpt: str, **stated: bool) -> Pass:
     segmentation checkpoint's masks cut at the sample threshold, with ``stated`` merged over
     those.
     """
-    from tests._training_values import MASK_CUT
     from traitform_mcp.model_registry import load_registered_checkpoint
     from traitform_mcp.pipelines.execution import Stated, prepare
+
+    from tests._training_values import MASK_CUT
 
     checkpoint = load_registered_checkpoint(ckpt, project=tmp_path)
     values: dict[str, Any] = dict(
@@ -463,12 +470,13 @@ def _raster_checkpoint(
     ``height=48, width=64`` and ``channels``, ``data``'s keys laid over its data section; the
     checkpoint is registered by completing.
     """
+    from traitform_annotation.state import Annotation, BBox, Polygon
+
     from tests._producer_fixtures import label_image
     from tests._verified_checkpoint_fixtures import (
         fixture_data_dir,
         registered_checkpoint,
     )
-    from traitform_annotation.state import Annotation, BBox, Polygon
 
     geometry = (
         Polygon([[(8, 8), (24, 8), (24, 24), (8, 24)]])
@@ -720,10 +728,11 @@ def test_windowed_predict_sliced_reaches_real_slicing_for_instance_seg_with_and_
     from dataclasses import replace
 
     torch = pytest.importorskip("torch")
-    from tests._training_values import MASK_CUT
     from traitform_mcp.pipelines.inference.generic_predictor import (
         GenericPredictor,
     )
+
+    from tests._training_values import MASK_CUT
 
     class _FakeReader:
         height, width, num_channels = 64, 64, 3
@@ -860,7 +869,6 @@ def test_assign_detections_to_plants_matches_within_the_tolerance_it_is_given(
     tmp_path: Path,
 ) -> None:
     from pyproj import Geod
-
     from traitform_mcp.pipelines.postprocessing.orthomosaic_mapping import (
         assign_detections_to_plants,
     )

@@ -21,7 +21,6 @@ import sys
 from pathlib import Path
 
 import yaml
-
 from traitform_mcp import traits as registry
 from traitform_mcp.knowledge import CROPS
 

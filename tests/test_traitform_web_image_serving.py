@@ -17,8 +17,6 @@ import pytest
 import tifffile
 from fastapi.testclient import TestClient
 from PIL import Image
-
-from tests._producer_fixtures import write_image
 from traitform_mcp.dataset_layout import image_dir, image_root
 from traitform_mcp.experiments import FINAL_STATES
 from traitform_web.jobstore import Completed, Failed, Running
@@ -29,12 +27,13 @@ from traitform_web.routes.images import (
     SampledStats,
 )
 
+from tests._producer_fixtures import write_image
+
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
 
     from rasterio.io import DatasetReader
     from starlette.testclient import httpx
-
     from traitform_mcp.pipelines.raster_source import (
         BandGroupRef,
         RasterSource,

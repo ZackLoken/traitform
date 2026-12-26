@@ -7,7 +7,6 @@ The cases also cover its agreement with the geometry the raster reader admits
 from __future__ import annotations
 
 import pytest
-
 from traitform_mcp.pipelines.display_bounds import fit_within, plan_read
 from traitform_mcp.pipelines.raster_source import Rect, _check_target_size
 

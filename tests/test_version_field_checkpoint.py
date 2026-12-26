@@ -13,8 +13,9 @@ import pytest
 pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tests._verified_checkpoint_fixtures import registered_checkpoint
 from traitform_mcp.pipelines.model_build import STATE_DICT_KEY
+
+from tests._verified_checkpoint_fixtures import registered_checkpoint
 
 if TYPE_CHECKING:
     from pathlib import Path

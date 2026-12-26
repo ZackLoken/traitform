@@ -20,6 +20,16 @@ import pytest
 torch = pytest.importorskip("torch")
 metrics = pytest.importorskip("sklearn.metrics")
 
+from traitform_mcp.pipelines.training.evaluation import (
+    classification_metrics,
+    nan_as_none,
+    ordinal_metrics,
+    quadratic_weighted_kappa,
+    r_squared,
+    regression_metrics,
+    rounded,
+)
+
 from tests._chain_fixtures import (
     BESPOKE_CLASSIFIER,
     BESPOKE_ORDINAL,
@@ -32,21 +42,11 @@ from tests._verified_checkpoint_fixtures import (
     trained_run,
 )
 from tests.tiny_trainer_fixtures import write_regression_dataset
-from traitform_mcp.pipelines.training.evaluation import (
-    classification_metrics,
-    nan_as_none,
-    ordinal_metrics,
-    quadratic_weighted_kappa,
-    r_squared,
-    regression_metrics,
-    rounded,
-)
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from torch import Tensor
-
     from traitform_mcp.pipelines.schemas import ModelDims
 
 FRAMES = 24

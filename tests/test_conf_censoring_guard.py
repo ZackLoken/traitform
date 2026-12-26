@@ -15,6 +15,12 @@ torch = pytest.importorskip(
     "torch"
 )  # evaluation.py imports torch at module load
 
+from traitform_mcp.assessment_evidence import CountEvidence, FailureName
+from traitform_mcp.pipelines.operating_point import (
+    _min_dt_score,
+    count_criterion,
+)
+
 from tests import _trait_fixtures as fx
 from tests._dense_op_fixtures import (
     dense_records,
@@ -22,11 +28,6 @@ from tests._dense_op_fixtures import (
     whole_frame_record,
 )
 from tests._training_values import COUNT_TEST
-from traitform_mcp.assessment_evidence import CountEvidence, FailureName
-from traitform_mcp.pipelines.operating_point import (
-    _min_dt_score,
-    count_criterion,
-)
 
 
 def _criterion(

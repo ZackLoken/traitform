@@ -24,13 +24,14 @@ if TYPE_CHECKING:
 
 pytest.importorskip("torch")
 
+from traitform_mcp.pipelines.model_build import STATE_DICT_KEY
+from traitform_mcp.tools.training_tools import RunLaunched
+
 from tests._training_values import (
     drawn_split,
     fifo_search,
     sweep_space,
 )
-from traitform_mcp.pipelines.model_build import STATE_DICT_KEY
-from traitform_mcp.tools.training_tools import RunLaunched
 
 ONE_RATE = {"optimizer.backbone_lr": 0.01, "optimizer.head_lr": 0.01}
 """A trial point setting the backbone and head rates to one value, 0.01."""
@@ -65,12 +66,13 @@ def launch(
     onto validation, at ``horizon`` (1 by default), with ``extra``'s keys passed to the config
     and ``resume_from`` to the launch; TensorBoard is not started.
     """
+    from traitform_mcp.tools.training_tools import launch_training
+
     from tests._producer_fixtures import no_tensorboard
     from tests.tiny_trainer_fixtures import (
         regressor_config,
         write_regression_dataset,
     )
-    from traitform_mcp.tools.training_tools import launch_training
 
     no_tensorboard(monkeypatch)
     images_dir, csv_path = write_regression_dataset(
@@ -308,12 +310,13 @@ def test_a_reader_never_sees_a_final_status_before_its_bytes_are_whole(
     Read by a spy inside the write of the final status, the run has no final status and reads
     running; after the write it reads failed.
     """
+    from traitform_mcp import experiments
+    from traitform_mcp.audit import now
+
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         opened_run,
     )
-    from traitform_mcp import experiments
-    from traitform_mcp.audit import now
 
     run_dir = opened_run(
         tmp_path, detection_config(tmp_path / "data", project=tmp_path)
@@ -393,8 +396,9 @@ def test_a_final_status_a_sharing_violation_refuses_once_is_read_on_the_retry(
 
     The run observes as completed after one refused read.
     """
-    from tests._verified_checkpoint_fixtures import finished_run
     from traitform_mcp.experiments import observe
+
+    from tests._verified_checkpoint_fixtures import finished_run
 
     run_dir = finished_run(tmp_path, experiment_id="exp-shared-status")
     refused = _refusing_final_status(monkeypatch, times=1)
@@ -412,8 +416,9 @@ def test_a_final_status_a_sharing_violation_keeps_refusing_raises(
     """
     import math
 
-    from tests._verified_checkpoint_fixtures import finished_run
     from traitform_mcp.experiments import observe
+
+    from tests._verified_checkpoint_fixtures import finished_run
 
     run_dir = finished_run(tmp_path, experiment_id="exp-locked-status")
     refused = _refusing_final_status(monkeypatch, times=math.inf)
@@ -432,8 +437,9 @@ def test_a_final_status_denied_for_another_reason_raises_without_a_retry(
     """
     import math
 
-    from tests._verified_checkpoint_fixtures import finished_run
     from traitform_mcp.experiments import observe
+
+    from tests._verified_checkpoint_fixtures import finished_run
 
     run_dir = finished_run(tmp_path, experiment_id="exp-denied-status")
     refused = _refusing_final_status(monkeypatch, times=math.inf, winerror=5)
@@ -484,9 +490,10 @@ def test_a_completed_run_missing_its_checkpoint_refuses_naming_it(
     With the checkpoint file the run recorded deleted, ``checkpoint_payload`` raises
     ``FileNotFoundError`` naming it.
     """
-    from tests._verified_checkpoint_fixtures import registered_checkpoint
     from traitform_mcp.experiments import observe
     from traitform_mcp.model_registry import checkpoint_payload
+
+    from tests._verified_checkpoint_fixtures import registered_checkpoint
 
     checkpoint = Path(
         registered_checkpoint(tmp_path, experiment_id="exp-lost-weights")
@@ -534,11 +541,6 @@ def test_a_name_is_reserved_by_the_directory_that_takes_it_first(
     it refuses, and a run under a sweep's name refuses naming its directory. A run, a sweep and
     one of its trials are each found by name.
     """
-    from tests._verified_checkpoint_fixtures import (
-        detection_config,
-        opened_run,
-        opened_sweep,
-    )
     from traitform_mcp.experiments import (
         RunDirectoryExistsError,
         create_run_directory,
@@ -549,6 +551,12 @@ def test_a_name_is_reserved_by_the_directory_that_takes_it_first(
         sweep_dirs,
     )
     from traitform_mcp.tools.training_tools import open_trial
+
+    from tests._verified_checkpoint_fixtures import (
+        detection_config,
+        opened_run,
+        opened_sweep,
+    )
 
     composing = create_run_directory(
         experiment_dir("composing", project=tmp_path)
@@ -584,11 +592,12 @@ def test_the_live_run_conflict_reads_the_projects_one_listing(
     A running run is the conflict the listing shows it as, and a listing showing nothing
     running is no conflict.
     """
+    from traitform_mcp import experiments
+
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         opened_run,
     )
-    from traitform_mcp import experiments
 
     opened_run(
         tmp_path,
@@ -615,13 +624,14 @@ def _trial(
     sweep's own trial body (``_run_hpo_trial``); the model source lists this module beside the
     regressor's files, and ``extra`` passes further config keys.
     """
+    from traitform_mcp.experiments import run_dirs
+    from traitform_mcp.tools.training_tools import _run_hpo_trial
+
     from tests._verified_checkpoint_fixtures import opened_sweep
     from tests.tiny_trainer_fixtures import (
         regressor_config,
         write_regression_dataset,
     )
-    from traitform_mcp.experiments import run_dirs
-    from traitform_mcp.tools.training_tools import _run_hpo_trial
 
     images_dir, csv_path = write_regression_dataset(
         tmp_path / "ds",
@@ -758,15 +768,6 @@ def test_a_runs_and_a_sweeps_records_carry_no_metric_and_every_reader_answers_th
     not run.
     """
     import traitform_mcp.tools.training_tools as tt
-    from tests import _trait_fixtures as fx
-    from tests._training_values import evaluation_block
-    from tests.tiny_trainer_fixtures import (
-        TRAIN_INTENSITIES,
-        VAL_INTENSITIES,
-        opposed_regression_data,
-        regressor_config,
-        run_context,
-    )
     from traitform_mcp.experiments import (
         METRICS_FILE,
         named_directory,
@@ -782,6 +783,16 @@ def test_a_runs_and_a_sweeps_records_carry_no_metric_and_every_reader_answers_th
     )
     from traitform_mcp.pipelines.schemas import selection_of
     from traitform_mcp.pipelines.training import subprocess_worker
+
+    from tests import _trait_fixtures as fx
+    from tests._training_values import evaluation_block
+    from tests.tiny_trainer_fixtures import (
+        TRAIN_INTENSITIES,
+        VAL_INTENSITIES,
+        opposed_regression_data,
+        regressor_config,
+        run_context,
+    )
 
     single = tmp_path / "single"
     ctx = run_context(
@@ -888,12 +899,13 @@ def test_a_context_for_an_ended_run_is_refused_and_writes_nothing(
     For a run whose final status is written, running it again refuses and a context built from
     its record refuses a save, leaving its directory byte-identical.
     """
-    from tests._verified_checkpoint_fixtures import finished_run
     from traitform_mcp.experiments import RunEndedError, observe
     from traitform_mcp.pipelines.training.subprocess_worker import (
         prepare_run_context,
         run_directory,
     )
+
+    from tests._verified_checkpoint_fixtures import finished_run
 
     run_dir = finished_run(tmp_path, experiment_id="exp-ended")
     before = _contents(run_dir)

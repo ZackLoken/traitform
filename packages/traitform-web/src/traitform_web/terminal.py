@@ -30,7 +30,6 @@ from typing import TYPE_CHECKING, Annotated, Any, Literal, NamedTuple
 
 import psutil
 from pydantic import BaseModel, Field, TypeAdapter
-
 from traitform_mcp.agent_identity import TERMINAL_SESSION_ENV
 from traitform_mcp.knowledge import read_document
 from traitform_mcp.knowledge.harness_files import (
@@ -44,6 +43,7 @@ from traitform_mcp.knowledge.harness_files import (
 )
 from traitform_mcp.workspace import REMOVED_DIRNAME, project_dirs
 from traitform_store import database_file, validated
+
 from traitform_web.state import OpenProject, store
 
 if TYPE_CHECKING:

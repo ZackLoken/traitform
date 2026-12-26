@@ -18,6 +18,13 @@ if TYPE_CHECKING:
 
 torch = pytest.importorskip("torch")
 import traitform_store
+from traitform_mcp.dataset_layout import (
+    bucket_key,
+    image_dir,
+    image_root,
+)
+from traitform_mcp.pipelines.execution import Stated
+
 from tests._audit_fixtures import audit_rows
 from tests._mapping_fixtures import CROP
 from tests._predictor_fixtures import StubPredictor, install
@@ -36,12 +43,6 @@ from tests._verified_checkpoint_fixtures import (
     project_checkpoint,
 )
 from tests.test_typed_store_records import NO_ID
-from traitform_mcp.dataset_layout import (
-    bucket_key,
-    image_dir,
-    image_root,
-)
-from traitform_mcp.pipelines.execution import Stated
 
 
 @pytest.fixture(autouse=True)

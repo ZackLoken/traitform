@@ -5,9 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
-
 import traitform_store as ts
+from fastapi.testclient import TestClient
 from traitform_mcp.tools.meta_tools import (
     MemoryKind,
     Retrospective,

@@ -13,17 +13,16 @@ import math
 from typing import TYPE_CHECKING, Any
 
 import pytest
-
 import traitform_store
+from traitform_mcp import traits
+
 from tests import _trait_fixtures as fx
 from tests._server_calls import called_through_the_server
-from traitform_mcp import traits
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from pydantic import JsonValue
-
     from traitform_mcp.workspace import BoundProject
 
 ARGUMENT_REFUSAL = "validation error for propose_traitArguments\nentry"

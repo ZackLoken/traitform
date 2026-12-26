@@ -26,7 +26,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, cast
 
 from pydantic import BaseModel, computed_field
-
 from traitform_store import Key
 
 if TYPE_CHECKING:

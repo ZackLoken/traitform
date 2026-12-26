@@ -7,7 +7,6 @@ constructed ASGI scope.
 from __future__ import annotations
 
 import pytest
-
 from traitform_web.trust_boundary import (
     canonical_host,
     host_allowed,

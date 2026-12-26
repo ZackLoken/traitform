@@ -15,7 +15,8 @@ import pytest
 
 pytest.importorskip("torch")
 
-from tests import csv_rows, test_deliver_per_plant_csv as door
+from tests import csv_rows
+from tests import test_deliver_per_plant_csv as door
 
 if TYPE_CHECKING:
     from pathlib import Path

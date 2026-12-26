@@ -21,7 +21,8 @@ import pytest
 pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tests import csv_rows, test_orthomosaic_tools as ortho
+from tests import csv_rows
+from tests import test_orthomosaic_tools as ortho
 from tests._mapping_fixtures import (
     COUNT_CROP,
     register_plant_registry_for,
@@ -87,9 +88,9 @@ def _scene(project: Path) -> tuple:
     """
     import rasterio
     from rasterio.warp import transform
+    from traitform_annotation.state import Annotation, Polygon
 
     from tests._producer_fixtures import label_image
-    from traitform_annotation.state import Annotation, Polygon
 
     _root, raster_path, bucket = ortho._canopy_setup(
         project,

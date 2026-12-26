@@ -32,7 +32,6 @@ from pydantic import (
     TypeAdapter,
     ValidationError,
 )
-
 from traitform_mcp.audit import (
     AuditEntryNotWrittenError,
     AuditLine,
@@ -45,6 +44,7 @@ from traitform_mcp.audit import (
 )
 from traitform_mcp.identity import actor
 from traitform_store import validated
+
 from traitform_web import terminal as pty_host
 from traitform_web.routes.audit_gap import audit_gap_409
 from traitform_web.state import OpenProject, store

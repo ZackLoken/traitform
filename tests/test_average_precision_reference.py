@@ -22,8 +22,6 @@ pytest.importorskip("pycocotools")
 
 from pycocotools.coco import COCO
 from pycocotools.cocoeval import COCOeval
-
-from tests._dense_op_fixtures import whole_frame_record
 from traitform_mcp.pipelines.schemas import (
     AP_IOU_THRESHOLDS,
     COMPARABILITY_IOU,
@@ -33,6 +31,8 @@ from traitform_mcp.pipelines.training.evaluation import (
     dt_record,
     gt_record,
 )
+
+from tests._dense_op_fixtures import whole_frame_record
 
 FRAME = 100
 

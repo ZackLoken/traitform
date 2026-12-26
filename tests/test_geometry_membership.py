@@ -12,17 +12,21 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     from torch.utils.data import Dataset
-
     from traitform_mcp.pipelines.data.datasets import BaseImageDataset
     from traitform_mcp.pipelines.data.split_construction import Partition
 
 pytest.importorskip("torch")
 pytest.importorskip("torchvision")
+
+from traitform_annotation.state import Annotation, BBox, Polygon
+from traitform_mcp.pipelines.model_contract import (
+    DETECTOR_TASKS,
+    TILING_TASKS,
+)
 
 from tests._producer_fixtures import (
     big_single_source,
@@ -35,11 +39,6 @@ from tests._training_values import (
     tiling_block,
 )
 from tests._verified_checkpoint_fixtures import partition_side as recorded_side
-from traitform_annotation.state import Annotation, BBox, Polygon
-from traitform_mcp.pipelines.model_contract import (
-    DETECTOR_TASKS,
-    TILING_TASKS,
-)
 
 IMG = 64
 SUBJECT = "bud"
@@ -102,9 +101,10 @@ def _recorded(
     """
     import copy
 
+    from traitform_mcp.experiments import run_resolution
+
     from tests._chain_fixtures import training_config
     from tests._verified_checkpoint_fixtures import opened_run, unbuilt_source
-    from traitform_mcp.experiments import run_resolution
 
     run_dir = opened_run(
         project,
@@ -147,13 +147,14 @@ def test_a_zero_validation_share_trains_on_every_admitted_sample_and_records_the
     training side; that split selecting on a validation metric refuses at the smoke, naming the
     validation side it lacks.
     """
+    from traitform_mcp.tools.training_tools import preflight_config
+
     from tests._chain_fixtures import (
         BESPOKE_DETECTION,
         BESPOKE_INSTANCE_SEG,
         training_config,
     )
     from tests._verified_checkpoint_fixtures import unbuilt_source
-    from traitform_mcp.tools.training_tools import preflight_config
 
     stems = ["a_0_0", "b_0_0", "c_0_0"]
     images_dir = _labeled(tmp_path / "ds", stems, task=task)

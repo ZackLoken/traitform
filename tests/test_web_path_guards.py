@@ -6,7 +6,6 @@ import os
 from pathlib import Path
 
 import pytest
-
 from traitform_mcp.dataset_layout import image_root
 from traitform_web.paths import (
     assert_path_allowed,

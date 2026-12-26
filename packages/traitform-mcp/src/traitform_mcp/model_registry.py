@@ -18,6 +18,7 @@ from pathlib import Path
 from stat import S_ISREG
 from typing import TYPE_CHECKING, Any, Literal
 
+import traitform_store
 from pydantic import (
     AwareDatetime,
     BaseModel,
@@ -25,8 +26,16 @@ from pydantic import (
     Field,
     JsonValue,
 )
+from traitform_store import (
+    FINITE_JSON_OBJECT,
+    FiniteJsonObject,
+    Key,
+    ReadRefusedError,
+    finite_number,
+    unreadable,
+    validated,
+)
 
-import traitform_store
 from traitform_mcp.audit import now
 from traitform_mcp.pipelines.model_build import (
     CONFIG_KEY,
@@ -41,15 +50,6 @@ from traitform_mcp.registry_paths import (
     located,
     resolved_registry_path,
     runtime_paths,
-)
-from traitform_store import (
-    FINITE_JSON_OBJECT,
-    FiniteJsonObject,
-    Key,
-    ReadRefusedError,
-    finite_number,
-    unreadable,
-    validated,
 )
 
 if TYPE_CHECKING:

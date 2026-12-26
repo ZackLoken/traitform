@@ -14,6 +14,17 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
+from traitform_mcp.experiments import observe_run
+from traitform_mcp.pipelines.model_build import (
+    CONFIG_KEY,
+    METRICS_KEY,
+    STATE_DICT_KEY,
+)
+from traitform_mcp.pipelines.training.envelope import (
+    TrainContext,
+    run_training_envelope,
+)
+
 from tests._audit_fixtures import audit_rows, refuse_audit_appends
 from tests._producer_fixtures import dataset_over
 from tests._training_values import (
@@ -28,23 +39,12 @@ from tests._verified_checkpoint_fixtures import (
     detection_config,
     detector_declaring,
 )
-from traitform_mcp.experiments import observe_run
-from traitform_mcp.pipelines.model_build import (
-    CONFIG_KEY,
-    METRICS_KEY,
-    STATE_DICT_KEY,
-)
-from traitform_mcp.pipelines.training.envelope import (
-    TrainContext,
-    run_training_envelope,
-)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from typing import NoReturn, TypedDict, Unpack
 
     from torch.utils.data import DataLoader
-
     from traitform_mcp.pipelines.training.run_registry import TrainRun
 
     class _ContextKeywords(TypedDict, total=False):
@@ -63,8 +63,9 @@ def _context(
     Its run is the record ``observed_run`` reads back from that directory, and its train_loader
     is None unless ``kwargs`` give one.
     """
-    from tests._verified_checkpoint_fixtures import opened_run
     from traitform_mcp.pipelines.training.run_registry import observed_run
+
+    from tests._verified_checkpoint_fixtures import opened_run
 
     run_dir = opened_run(
         tmp_path, config, resume_from=kwargs.get("resume_from")
@@ -306,13 +307,14 @@ def test_a_resumed_run_records_its_resume_checkpoint_and_completes(
 ) -> None:
     """The run resumed from a checkpoint names it in its launch record and completes."""
     pytest.importorskip("torchvision")
-    from tests.tiny_trainer_fixtures import write_regression_dataset
     from traitform_mcp.experiments import RUN_FILE, read_record
     from traitform_mcp.pipelines.training.generic_trainer import (
         run_loaders,
         train,
     )
     from traitform_mcp.registry_paths import stored_path
+
+    from tests.tiny_trainer_fixtures import write_regression_dataset
 
     images_dir, csv_path = write_regression_dataset(
         tmp_path,
@@ -400,6 +402,7 @@ def test_ctx_evaluate_counts_at_the_runs_validated_conf_and_takes_none_of_its_ow
     The stubbed ``evaluate`` receives the conf the run's validated evaluation block states.
     """
     import traitform_mcp.pipelines.training.evaluation as evaluation
+
     from tests._training_values import VALIDATION_CONF
 
     handed: dict = {}

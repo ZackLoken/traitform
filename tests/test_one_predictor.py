@@ -14,11 +14,6 @@ pytest.importorskip("torch")
 
 
 def test_a_checkpoint_without_kind_predicts_and_ranks(tmp_path: Path) -> None:
-    from tests._verified_checkpoint_fixtures import (
-        SAMPLE_CONF,
-        registered_checkpoint,
-        table_images,
-    )
     from traitform_mcp.model_registry import load_registered_checkpoint
     from traitform_mcp.pipelines.active_learning import ScorerSpec
     from traitform_mcp.pipelines.active_learning.scorer import resolve_scorer
@@ -26,6 +21,12 @@ def test_a_checkpoint_without_kind_predicts_and_ranks(tmp_path: Path) -> None:
     from traitform_mcp.pipelines.image_utils import list_logical_images
     from traitform_mcp.pipelines.inference.generic_predictor import (
         GenericPredictor,
+    )
+
+    from tests._verified_checkpoint_fixtures import (
+        SAMPLE_CONF,
+        registered_checkpoint,
+        table_images,
     )
 
     path = registered_checkpoint(tmp_path)

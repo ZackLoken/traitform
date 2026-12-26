@@ -77,7 +77,6 @@ from tools.fixture_session import (
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
     from pydantic import BaseModel, JsonValue
-
     from traitform_mcp.pipelines.inference.passes import DetectionPass
     from traitform_web.state import OpenProject
 
@@ -185,36 +184,6 @@ def deliveries(workspace: Path, client: TestClient) -> dict[str, JsonValue]:
 
     The scenes are made in projects created under ``workspace`` and served through ``client``.
     """
-    from tests import (
-        _trait_fixtures as fx,
-        test_delivery_scale_on_event as scaled,
-        test_orthomosaic_tools as ortho,
-        test_plant_mapping_binding as binding,
-    )
-    from tests._audit_fixtures import refuse_audit_appends
-    from tests._chain_fixtures import (
-        assess,
-        attributed_series,
-        published,
-        run_the_chain,
-        trained_detector,
-    )
-    from tests._mapping_fixtures import (
-        PLANTS,
-        POSITION_ERROR_M,
-        geolocated_captures,
-        plant_rows,
-        register_plant_registry_for,
-        write_plant_csv,
-    )
-    from tests._producer_fixtures import write_image
-    from tests._record_damage_fixtures import damage_record
-    from tests._verified_checkpoint_fixtures import foreign_checkpoint
-    from tests._web_fixtures import BROWSER, named_project
-    from tests.test_second_trait_acceptance import (
-        FLOWERS,
-        _seed_currant_bloom_trait,
-    )
     from traitform_mcp.dataset_layout import (
         image_dir,
         require_dataset_identity,
@@ -241,6 +210,43 @@ def deliveries(workspace: Path, client: TestClient) -> dict[str, JsonValue]:
         PerImageCountDelivery,
         PhenologyAnswer,
         PhenologyPayload,
+    )
+
+    from tests import (
+        _trait_fixtures as fx,
+    )
+    from tests import (
+        test_delivery_scale_on_event as scaled,
+    )
+    from tests import (
+        test_orthomosaic_tools as ortho,
+    )
+    from tests import (
+        test_plant_mapping_binding as binding,
+    )
+    from tests._audit_fixtures import refuse_audit_appends
+    from tests._chain_fixtures import (
+        assess,
+        attributed_series,
+        published,
+        run_the_chain,
+        trained_detector,
+    )
+    from tests._mapping_fixtures import (
+        PLANTS,
+        POSITION_ERROR_M,
+        geolocated_captures,
+        plant_rows,
+        register_plant_registry_for,
+        write_plant_csv,
+    )
+    from tests._producer_fixtures import write_image
+    from tests._record_damage_fixtures import damage_record
+    from tests._verified_checkpoint_fixtures import foreign_checkpoint
+    from tests._web_fixtures import BROWSER, named_project
+    from tests.test_second_trait_acceptance import (
+        FLOWERS,
+        _seed_currant_bloom_trait,
     )
 
     def served(project: OpenProject, name: str) -> JsonValue:

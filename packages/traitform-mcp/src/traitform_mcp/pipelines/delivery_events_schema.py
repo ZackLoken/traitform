@@ -9,8 +9,8 @@ from __future__ import annotations
 from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
-
 from traitform_annotation.text import Text
+
 from traitform_mcp.model_registry import Producer
 from traitform_mcp.pipelines.postprocessing.plant_mapping import (
     MatchTolerance,

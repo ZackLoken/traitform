@@ -9,8 +9,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel
-
-from tests._training_values import COMBINED_SCORER, RATIONALE, drawn_split
 from traitform_mcp.dataset_layout import (
     UNDATED_BUCKET,
     image_dir,
@@ -23,9 +21,10 @@ from traitform_mcp.tools.feedback_tools import (
     prioritize_review_queue,
 )
 
+from tests._training_values import COMBINED_SCORER, RATIONALE, drawn_split
+
 if TYPE_CHECKING:
     import pytest
-
     from traitform_mcp.pipelines.data.selection import Selection
     from traitform_mcp.pipelines.execution import Execution
     from traitform_mcp.pipelines.image_utils import BandGroupRef
@@ -142,6 +141,7 @@ def test_the_review_queue_hands_the_scorer_the_images_marked_finished_as_labeled
     from types import SimpleNamespace
 
     import traitform_mcp.pipelines.active_learning.scorer as al_scorer
+
     from tests._verified_checkpoint_fixtures import registered_checkpoint
 
     images = _dataset(tmp_path, marked=("imgA",))
@@ -180,9 +180,10 @@ def test_triage_predictions_skips_only_the_images_marked_finished(
     from types import SimpleNamespace
 
     import traitform_mcp.pipelines.inference.generic_predictor as predmod
+    from traitform_mcp.tools.feedback_tools import triage_predictions
+
     from tests._chain_fixtures import detected, detection_pass
     from tests._verified_checkpoint_fixtures import registered_checkpoint
-    from traitform_mcp.tools.feedback_tools import triage_predictions
 
     images = _dataset(tmp_path, marked=("imgA",))
     ckpt = registered_checkpoint(tmp_path)
@@ -231,8 +232,9 @@ def test_triage_predictions_surfaces_unscoreable(
     from types import SimpleNamespace
 
     import traitform_mcp.pipelines.inference.generic_predictor as predmod
-    from tests._verified_checkpoint_fixtures import registered_checkpoint
     from traitform_mcp.tools.feedback_tools import triage_predictions
+
+    from tests._verified_checkpoint_fixtures import registered_checkpoint
 
     ckpt = registered_checkpoint(tmp_path)
     images = image_dir(tmp_path, UNDATED_BUCKET)
@@ -279,8 +281,9 @@ def _stubbed_triage_predictions(
     from types import SimpleNamespace
 
     import traitform_mcp.pipelines.inference.generic_predictor as predmod
-    from tests._verified_checkpoint_fixtures import registered_checkpoint
     from traitform_mcp.tools.feedback_tools import triage_predictions
+
+    from tests._verified_checkpoint_fixtures import registered_checkpoint
 
     ckpt = registered_checkpoint(tmp_path)
     images = image_dir(tmp_path, UNDATED_BUCKET)
@@ -313,6 +316,7 @@ def _triage_over_one_image(
     from types import SimpleNamespace
 
     import traitform_mcp.pipelines.inference.generic_predictor as predmod
+
     from tests._chain_fixtures import detected, detection_pass
     from tests._verified_checkpoint_fixtures import registered_checkpoint
 
@@ -373,8 +377,9 @@ def test_triage_predictions_routes_the_band_and_the_unscoreable_and_accepts_noth
     A confident prediction leaves the queue without being accepted: the answer names no accepted
     image, while the mid-confidence and unscoreable predictions are routed to review.
     """
-    from tests._chain_fixtures import detected, detection_pass
     from traitform_mcp.pipelines.inference.passes import HeadPass
+
+    from tests._chain_fixtures import detected, detection_pass
 
     predictions = [
         *(
@@ -402,7 +407,6 @@ def test_triage_predictions_routes_the_band_and_the_unscoreable_and_accepts_noth
 def test_unresolvable_scorer_raises_valueerror_not_an_import_error() -> None:
     """An unknown scorer name and a dotted one that fails to import each raise ``ValueError``."""
     import pytest
-
     from traitform_mcp.pipelines.active_learning import ScorerSpec
     from traitform_mcp.pipelines.active_learning.scorer import resolve_scorer
 
@@ -426,7 +430,6 @@ def test_a_scorer_block_states_every_value_its_factory_requires_and_nothing_else
     """
     import pytest
     from pydantic import ValidationError
-
     from traitform_mcp.pipelines.active_learning import ScorerSpec
     from traitform_mcp.pipelines.active_learning.scorer import (
         CombinedScorer,
@@ -581,7 +584,6 @@ def test_a_scorer_factory_is_handed_the_task_under_one_name_and_a_block_cannot_s
     registered scorer refuses the task as a value its factory does not take from a block.
     """
     import pytest
-
     import traitform_mcp.pipelines.active_learning.scorer as al_scorer
     from traitform_mcp.pipelines.active_learning import ScorerSpec
 
@@ -597,7 +599,6 @@ def test_a_scorer_factory_is_handed_the_task_under_one_name_and_a_block_cannot_s
 
 def test_unresolvable_proposal_engine_raises_valueerror() -> None:
     import pytest
-
     from traitform_mcp.pipelines.proposal import resolve_proposer
 
     with pytest.raises(ValueError):
@@ -617,13 +618,14 @@ def _bound_checkpoint(
     The run belongs to ``project`` and its body is ``SAVE_BUILT_WEIGHTS``. Return
     ``(run directory, checkpoint path)``.
     """
+    from traitform_mcp.experiments import observe
+
     from tests._chain_fixtures import (
         BUILT_DETECTOR,
         SAVE_BUILT_WEIGHTS,
         run_config,
     )
     from tests._verified_checkpoint_fixtures import worker_run
-    from traitform_mcp.experiments import observe
 
     run_dir = worker_run(
         project,
@@ -722,14 +724,15 @@ def test_the_review_queue_marks_the_runs_frozen_calibration_side_after_the_selec
     train, the queue still marks the reference samples the drawn selection held under its date.
     """
     import traitform_store as ts
+    from traitform_mcp.pipelines.data.selection import (
+        selection_key,
+        stored_selection_document,
+    )
+
     from tests.test_selection_ground_truth_digests import (
         DATES,
         _dataset,
         _draw,
-    )
-    from traitform_mcp.pipelines.data.selection import (
-        selection_key,
-        stored_selection_document,
     )
 
     root = tmp_path / "data"
@@ -837,6 +840,7 @@ def test_the_queue_operation_reads_the_locations_its_arrival_established(
     """
     import traitform_mcp.model_registry as model_registry
     import traitform_mcp.tools.feedback_tools as feedback_tools
+
     from tests._verified_checkpoint_fixtures import registered_checkpoint
 
     ckpt = Path(registered_checkpoint(tmp_path))
@@ -881,8 +885,9 @@ def _labeled_flat_capture(images_dir: Path, stems: tuple[str, ...]) -> Path:
 
     Returns ``images_dir``.
     """
-    from tests._producer_fixtures import labeled_frame
     from traitform_annotation.state import Annotation, BBox
+
+    from tests._producer_fixtures import labeled_frame
 
     for stem in stems:
         labeled_frame(

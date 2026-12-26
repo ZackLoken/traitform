@@ -9,6 +9,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from traitform_annotation.state import BBox, Polygon
+
     from traitform_mcp.delivery import PerImageCountsDelivered
     from traitform_mcp.pipelines.data.selection import ClassScope
     from traitform_mcp.pipelines.inference.passes import (
@@ -75,6 +76,7 @@ def encode_predictions(
     """
     from traitform_annotation import json_io
     from traitform_annotation.state import Annotation
+
     from traitform_mcp.audit import now
 
     read = scope.document_attributes("this bucket's scope")

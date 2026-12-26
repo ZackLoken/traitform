@@ -13,6 +13,15 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any, Literal, NamedTuple, cast
 
 from pydantic import BaseModel, Field, JsonValue
+from traitform_store import (
+    Invalid,
+    Issue,
+    ReadRefusedError,
+    RefusedRead,
+    StoreError,
+    canonical_path,
+    unreadable,
+)
 
 from traitform_mcp import experiments
 from traitform_mcp.audit import append_or_raise, audit_line, audited, now
@@ -55,15 +64,6 @@ from traitform_mcp.pipelines.training.tensorboard_manager import (
 )
 from traitform_mcp.registry_paths import located
 from traitform_mcp.server import tool
-from traitform_store import (
-    Invalid,
-    Issue,
-    ReadRefusedError,
-    RefusedRead,
-    StoreError,
-    canonical_path,
-    unreadable,
-)
 
 tool()(available_search_algs)
 tool()(available_schedulers)
@@ -2383,6 +2383,7 @@ def evaluate_model(
             "use_tiled_inference."
         }
     from traitform_annotation.json_io import UnreadableLabelDocumentError
+
     from traitform_mcp.pipelines.data.label_queries import (
         admit,
         require_admitted,

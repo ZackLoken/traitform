@@ -7,7 +7,6 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 from pydantic import PositiveInt
-
 from traitform_mcp.tools.meta_tools import (
     MemoryKind,
     MemoryPage,
@@ -15,6 +14,7 @@ from traitform_mcp.tools.meta_tools import (
     memory_entries,
     memory_page,
 )
+
 from traitform_web.state import store
 
 router = APIRouter(prefix="/api/meta", tags=["meta"])

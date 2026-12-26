@@ -8,7 +8,6 @@ from __future__ import annotations
 from dataclasses import asdict
 
 import pytest
-
 from traitform_mcp.pipelines.data.selection import ClassScope
 from traitform_mcp.subject_registry import Attribute
 

@@ -11,7 +11,6 @@ from pathlib import Path
 import numpy as np
 import pytest
 import tifffile
-
 from traitform_mcp.pipelines import overviews as overviews_module
 from traitform_mcp.pipelines.overviews import (
     build_overviews,

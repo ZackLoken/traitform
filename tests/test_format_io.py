@@ -10,13 +10,13 @@ import json
 from typing import TYPE_CHECKING, NoReturn
 
 import pytest
-
-from tests._training_values import VERTEX_SPACING
 from traitform_annotation.format_io import (
     coco_categories,
     parse_coco_annotations,
 )
 from traitform_annotation.state import RING_MIN_POINTS, Polygon
+
+from tests._training_values import VERTEX_SPACING
 
 if TYPE_CHECKING:
     from pathlib import Path

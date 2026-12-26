@@ -11,16 +11,16 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import traitform_store as ts
+from traitform_store import database_file
+
 from tests._record_damage_fixtures import assert_lost, remove_databases_under
 from tests._server_calls import called_through_the_server
 from tests._web_fixtures import bound_to, named_project, new_project
-from traitform_store import database_file
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from fastapi.testclient import TestClient
-
     from traitform_web.state import OpenProject
 
 USER = "breeder"
@@ -107,7 +107,6 @@ def test_the_agent_is_told_the_sentence_by_inspect_project(
     )
 
     from pydantic import TypeAdapter
-
     from traitform_mcp.project_record import RecordReading, UnreadRecord
 
     assert isinstance(answer, dict), answer

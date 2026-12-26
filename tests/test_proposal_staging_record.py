@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, NoReturn
 
 import numpy as np
 import pytest
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import (
@@ -25,11 +26,9 @@ from tests._producer_fixtures import (
     write_image,
 )
 from tests.proposal_stub import STUB_ENGINE
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
-
     from traitform_mcp.pipelines.raster_source import RasterSource
     from traitform_mcp.tools.vision_tools import DisplayRead
     from traitform_mcp.workspace import BoundProject
@@ -140,12 +139,13 @@ def test_a_staging_publishes_under_the_root_its_staging_record_is_keyed_by(
     of the image at entry; the publication's audit line is the publication's own.
     """
     import traitform_store as ts
-    from tests._audit_fixtures import audit_rows
     from traitform_mcp.tools.proposal_tools import (
         PROPOSAL_STAGING_STORE,
         propose_annotations,
         stage_proposals,
     )
+
+    from tests._audit_fixtures import audit_rows
 
     root = dataset_registered(tmp_path, tmp_path / "data", crop=CROP)
     image = image_dir(root, "images") / "leaf.jpg"
@@ -170,7 +170,6 @@ def test_a_staging_publishes_under_the_root_its_staging_record_is_keyed_by(
 
 def test_assignments_naming_no_run_are_refused_by_their_type() -> None:
     from pydantic import ValidationError
-
     from traitform_mcp.tools.proposal_tools import StagedAssignments
 
     with pytest.raises(ValidationError, match="staging_id"):
@@ -181,7 +180,6 @@ def test_assignments_naming_no_run_are_refused_by_their_type() -> None:
 
 def test_assignments_keeping_no_candidate_are_refused_by_their_type() -> None:
     from pydantic import ValidationError
-
     from traitform_mcp.tools.proposal_tools import StagedAssignments
 
     with pytest.raises(ValidationError, match="candidates"):
@@ -369,8 +367,9 @@ def test_propose_outside_a_dataset_tree_refuses_before_the_engine_runs(
     and resolve their engine by its own name.
     """
     import traitform_store as ts
-    from tests._server_calls import called_through_the_server
     from traitform_mcp.tools.proposal_tools import PROPOSAL_STAGING_STORE
+
+    from tests._server_calls import called_through_the_server
 
     loose = tmp_path / "loose.jpg"
     _make_image(loose)
@@ -441,12 +440,12 @@ def test_propose_then_accept_through_a_band_groups_manifest_path(
     and the accept writes one annotation into the capture's bucket.
     """
     import tifffile
-
-    from tests._producer_fixtures import write_band_group
     from traitform_mcp.tools.proposal_tools import (
         propose_annotations,
         stage_proposals,
     )
+
+    from tests._producer_fixtures import write_band_group
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     images_dir.mkdir(parents=True)
@@ -488,13 +487,13 @@ def test_propose_on_a_band_groups_member_path_refuses_naming_the_manifest(
     nothing, and the manifest's own path admits the proposal.
     """
     import tifffile
-
     import traitform_store as ts
-    from tests._producer_fixtures import write_band_group
     from traitform_mcp.tools.proposal_tools import (
         PROPOSAL_STAGING_STORE,
         propose_annotations,
     )
+
+    from tests._producer_fixtures import write_band_group
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     images_dir.mkdir(parents=True)
@@ -531,17 +530,18 @@ def test_each_proposal_door_answers_a_path_naming_no_logical_image(
     ``propose_annotations``, ``stage_proposals``' assignments regime and its explicit regime;
     the group's manifest proposes, accepts and stages explicit shapes.
     """
-    from tests._producer_fixtures import (
-        refusal_sentence,
-        write_grouped_capture,
-        write_stray,
-    )
     from traitform_mcp.pipelines.image_utils import resolve_image_path
     from traitform_mcp.tools.proposal_tools import (
         Assignment,
         StagedAssignments,
         propose_annotations,
         stage_proposals,
+    )
+
+    from tests._producer_fixtures import (
+        refusal_sentence,
+        write_grouped_capture,
+        write_stray,
     )
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
@@ -825,12 +825,13 @@ def test_a_staging_is_one_publication_with_one_audit_line(
     """
     import inspect
 
-    from tests._audit_fixtures import audit_rows
     from traitform_mcp.buckets import Document, publish
     from traitform_mcp.tools.proposal_tools import (
         propose_annotations,
         stage_proposals,
     )
+
+    from tests._audit_fixtures import audit_rows
 
     assert Document._fields == ("source", "data", "dropped")
     assert "Callable" not in str(inspect.signature(publish))

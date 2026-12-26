@@ -16,6 +16,9 @@ if TYPE_CHECKING:
 
 torch = pytest.importorskip("torch")
 
+from traitform_mcp.pipelines.model_build import METRICS_KEY
+from traitform_mcp.pipelines.training.generic_trainer import train
+
 from tests._training_values import evaluation_block
 from tests.tiny_trainer_fixtures import (
     TRAIN_INTENSITIES,
@@ -27,8 +30,6 @@ from tests.tiny_trainer_fixtures import (
     run_context,
     separable_classifier_data,
 )
-from traitform_mcp.pipelines.model_build import METRICS_KEY
-from traitform_mcp.pipelines.training.generic_trainer import train
 
 
 def _config(

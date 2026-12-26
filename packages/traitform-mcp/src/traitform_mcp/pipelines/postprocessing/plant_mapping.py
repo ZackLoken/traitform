@@ -34,6 +34,7 @@ from typing import (
     get_args,
 )
 
+import traitform_store
 from PIL import ExifTags, Image
 from pydantic import (
     AwareDatetime,
@@ -46,12 +47,11 @@ from pydantic import (
     with_config,
 )
 from pyproj import Geod
-
-import traitform_store
 from traitform_annotation.text import Crop, DatasetId
+from traitform_store import Key, encode_record
+
 from traitform_mcp.audit import now
 from traitform_mcp.project_paths import project_state_dir
-from traitform_store import Key, encode_record
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

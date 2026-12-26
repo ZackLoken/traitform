@@ -9,7 +9,6 @@ from __future__ import annotations
 import inspect
 
 import pytest
-
 from traitform_mcp.pipelines.display_bounds import VIZ_ARTIFACT_MAX_EDGE
 from traitform_mcp.pipelines.reference_grid import (
     derive_pointing_tile_size,

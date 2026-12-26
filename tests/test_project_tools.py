@@ -7,22 +7,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
 import pytest
-
 import traitform_store
-from tests._busy_store_fixtures import (
-    GAVE_UP_WITHIN_S,
-    SHORT_WAIT_S,
-    held_by_another_connection,
-    seconds_given_up_after,
-    waiting,
-)
-from tests._record_damage_fixtures import (
-    UNDECODABLE,
-    damage_record,
-    unopenable_database,
-)
-from tests._server_calls import called_through_the_server
-from tests._web_fixtures import INVARIANCES
 from traitform_mcp.dataset_layout import image_dir
 from traitform_mcp.registry_paths import stored_path
 from traitform_mcp.tools.project_tools import (
@@ -41,21 +26,36 @@ from traitform_mcp.tools.project_tools import (
 )
 from traitform_store import DATABASE_LOG
 
+from tests._busy_store_fixtures import (
+    GAVE_UP_WITHIN_S,
+    SHORT_WAIT_S,
+    held_by_another_connection,
+    seconds_given_up_after,
+    waiting,
+)
+from tests._record_damage_fixtures import (
+    UNDECODABLE,
+    damage_record,
+    unopenable_database,
+)
+from tests._server_calls import called_through_the_server
+from tests._web_fixtures import INVARIANCES
+
 if TYPE_CHECKING:
     from pydantic import JsonValue, TypeAdapter
-
     from traitform_mcp.workspace import BoundProject
 
 
 def _make_dataset(root: Path) -> None:
     """Write a minimal nested-schema dataset (image + label + registry) under ``root``."""
+    from traitform_annotation.state import Annotation, BBox
+
     from tests._producer_fixtures import (
         label_image,
         registry_of,
         registry_over,
         write_image,
     )
-    from traitform_annotation.state import Annotation, BBox
 
     image = write_image(image_dir(root, "2-11-26") / "img_000.jpg", (32, 32))
     label_image(
@@ -189,13 +189,14 @@ def test_inspect_project_counts_neither_models_nor_renders(
     render path is the viz directory's first.
     """
     pytest.importorskip("torch")
-    from tests._verified_checkpoint_fixtures import produced_checkpoint
     from traitform_mcp.experiments import experiment_dir
     from traitform_mcp.model_registry import ModelRegistry
     from traitform_mcp.pipelines.training.generic_trainer import (
         checkpoint_path,
     )
     from traitform_mcp.project_paths import viz_output_path
+
+    from tests._verified_checkpoint_fixtures import produced_checkpoint
 
     _initialized(tmp_path)
     checkpoint = produced_checkpoint(
@@ -255,9 +256,10 @@ def test_inspect_project_surfaces_an_undecodable_audit_log_honestly(
     tmp_path: Path,
 ) -> None:
     """A log holding an entry that will not decode answers the log reader's refusal as text."""
-    from tests._record_damage_fixtures import damage_last_log_entry
     from traitform_mcp.audit import audit_entries, audit_log_key
     from traitform_mcp.tools.meta_tools import report_friction
+
+    from tests._record_damage_fixtures import damage_last_log_entry
 
     _initialized(tmp_path)
     report_friction(tmp_path, category="missing_tool", detail="a", actor=None)
@@ -344,16 +346,17 @@ def test_export_import_roundtrip(tmp_path: Path) -> None:
     images.mkdir(parents=True)
     record = _initialized(src)
 
+    from traitform_annotation import json_io
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp import subject_registry
+    from traitform_mcp.dataset_layout import label_key
+
     from tests._producer_fixtures import (
         label_image,
         registry_of,
         registry_over,
         write_image,
     )
-    from traitform_annotation import json_io
-    from traitform_annotation.state import Annotation, BBox
-    from traitform_mcp import subject_registry
-    from traitform_mcp.dataset_layout import label_key
 
     label_image(
         write_image(images / "img_000.jpg", (64, 64)),
@@ -558,9 +561,10 @@ def test_import_project_admits_a_bundle_holding_a_registered_run_checkpoint(
     archive_project(include_models=True) bundles the checkpoint from its run directory, and after
     import the restored run's final status still names it and the restored registry lists it.
     """
-    from tests._verified_checkpoint_fixtures import finished_run
     from traitform_mcp.experiments import experiment_dir, observe
     from traitform_mcp.model_registry import ModelRegistry
+
+    from tests._verified_checkpoint_fixtures import finished_run
 
     src = tmp_path / "src_project"
     _initialized(src)
@@ -586,8 +590,9 @@ def test_import_project_admits_a_bundle_holding_a_registered_run_checkpoint(
 
 def _internal_foreign_checkpoint(src: Path) -> Path:
     """Register a foreign checkpoint from inside the project's own tree; return its path."""
-    from tests._verified_checkpoint_fixtures import produced_checkpoint
     from traitform_mcp.model_registry import ModelRegistry
+
+    from tests._verified_checkpoint_fixtures import produced_checkpoint
 
     weights = src / ".traitform" / "models" / "internal.pt"
     weights.parent.mkdir(parents=True, exist_ok=True)
@@ -683,8 +688,9 @@ def test_import_project_discloses_a_designed_external_checkpoint_separately_from
     A registry entry outside the project tree appears in ``external_checkpoints`` as existing,
     and ``checkpoint_paths_unresolved`` is empty.
     """
-    from tests._verified_checkpoint_fixtures import produced_checkpoint
     from traitform_mcp.model_registry import ModelRegistry
+
+    from tests._verified_checkpoint_fixtures import produced_checkpoint
 
     src = tmp_path / "src_project"
     _initialized(src)
@@ -727,8 +733,9 @@ def test_archive_project_bundles_a_registered_traitform_models_checkpoint_once(
     The checkpoint is both a file under ``.traitform/models/`` and a registry entry, and the archive
     bundles it as one file.
     """
-    from tests._verified_checkpoint_fixtures import produced_checkpoint
     from traitform_mcp.model_registry import ModelRegistry, checkpoint_files
+
+    from tests._verified_checkpoint_fixtures import produced_checkpoint
 
     src = tmp_path / "src_project"
     _initialized(src)
@@ -764,8 +771,9 @@ def test_a_checkpoint_registered_from_anywhere_in_the_project_travels_only_with_
     """
     import zipfile
 
-    from tests._verified_checkpoint_fixtures import produced_checkpoint
     from traitform_mcp.model_registry import ModelRegistry
+
+    from tests._verified_checkpoint_fixtures import produced_checkpoint
 
     src = tmp_path / "src_project"
     _initialized(src)
@@ -798,8 +806,9 @@ def test_archive_project_admits_a_symlink_spelled_project(
     tmp_path: Path,
 ) -> None:
     """A project reached through a symlink and ``existing_project`` archives its files."""
-    from tests._web_fixtures import new_project
     from traitform_mcp.project_record import existing_project
+
+    from tests._web_fixtures import new_project
 
     real = tmp_path / "real_project"
     _make_dataset(real)

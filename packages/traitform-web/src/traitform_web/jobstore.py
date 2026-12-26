@@ -13,7 +13,6 @@ from pathlib import Path
 from typing import Annotated, ClassVar, Literal, Self
 
 from pydantic import BaseModel, Field, PrivateAttr, computed_field
-
 from traitform_mcp.dataset_layout import parse_capture_dir
 from traitform_mcp.experiments import FINAL_STATES
 

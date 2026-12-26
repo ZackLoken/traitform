@@ -13,8 +13,10 @@ import pytest
 
 pytest.importorskip("torch")
 
-from tests import _trait_fixtures as fx, csv_rows
 from traitform_mcp.dataset_layout import image_dir
+
+from tests import _trait_fixtures as fx
+from tests import csv_rows
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -44,6 +46,10 @@ image's middle, largest or first score."""
 def test_each_image_delivers_the_count_and_mean_confidence_worked_by_hand(
     tmp_path: Path,
 ) -> None:
+    from traitform_mcp.pipelines.postprocessing.export import (
+        deliver_per_image_counts_csv,
+    )
+
     from tests._chain_fixtures import (
         acknowledged,
         detected,
@@ -51,9 +57,6 @@ def test_each_image_delivers_the_count_and_mean_confidence_worked_by_hand(
         published,
     )
     from tests._mapping_fixtures import COUNT_CROP
-    from traitform_mcp.pipelines.postprocessing.export import (
-        deliver_per_image_counts_csv,
-    )
 
     fx.seed_confirmed_count(tmp_path, measured_subject=fx.COUNT_SUBJECT)
     bucket = published(

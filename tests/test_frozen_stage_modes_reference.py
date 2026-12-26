@@ -17,7 +17,6 @@ pytest.importorskip("torch")
 
 import torch
 from torch import nn
-
 from traitform_mcp.pipelines.components.backbones import BackboneWrapper
 from traitform_mcp.pipelines.training.generic_trainer import (
     apply_stage_freeze,

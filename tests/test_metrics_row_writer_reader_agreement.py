@@ -21,7 +21,6 @@ if TYPE_CHECKING:
     import pytest
     from fastapi.testclient import TestClient
     from starlette.testclient import WebSocketTestSession
-
     from traitform_mcp.experiments import RunObservation, RunRecord
 
 
@@ -101,13 +100,14 @@ def test_stream_drains_a_row_that_lands_between_the_read_and_the_terminal_check(
     browser ahead of the status frame that ends the stream: the run ends between the stream's
     read and its next observation.
     """
-    from tests._chain_fixtures import SAVE_BUILT_WEIGHTS
     from traitform_mcp import experiments
     from traitform_mcp.pipelines.training.envelope import (
         TrainContext,
         run_training_envelope,
     )
     from traitform_mcp.pipelines.training.run_registry import observed_run
+
+    from tests._chain_fixtures import SAVE_BUILT_WEIGHTS
 
     run_id = "exp-023-walnut-shell-det"
     run_dir = opened_run(
@@ -158,7 +158,6 @@ def test_the_log_reader_refuses_the_non_finite_row_its_writer_refuses(
     ``json`` decodes, is refused by ``read_rows`` as invalid at its line, naming the position too.
     """
     import pytest
-
     from traitform_mcp.experiments import metrics_row, read_rows
     from traitform_store import ReadRefusedError
 
@@ -190,7 +189,6 @@ def test_a_row_read_past_an_offset_is_refused_at_its_line_counted_from_the_logs_
     the file, not its index past the offset.
     """
     import pytest
-
     from traitform_mcp.experiments import METRICS_FILE, read_rows
     from traitform_store import ReadRefusedError
 

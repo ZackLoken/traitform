@@ -12,6 +12,10 @@ from typing import TYPE_CHECKING
 import pytest
 
 torch = pytest.importorskip("torch")
+from traitform_mcp.pipelines.model_build import METRICS_KEY
+from traitform_mcp.pipelines.training.evaluation import evaluate
+from traitform_mcp.pipelines.training.generic_trainer import train
+
 from tests._training_values import IOU_THRESHOLD
 from tests.tiny_trainer_fixtures import (
     TRAIN_INTENSITIES,
@@ -21,9 +25,6 @@ from tests.tiny_trainer_fixtures import (
     regressor_config,
     run_context,
 )
-from traitform_mcp.pipelines.model_build import METRICS_KEY
-from traitform_mcp.pipelines.training.evaluation import evaluate
-from traitform_mcp.pipelines.training.generic_trainer import train
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -62,9 +63,10 @@ def test_the_run_a_test_trains_is_the_one_its_directory_records(
     opened, its loaders hold the recorded partition's sides, and the validation side holds the
     validation frames the fixture wrote and no other.
     """
-    from tests._verified_checkpoint_fixtures import partition_side
     from traitform_mcp.experiments import observe_run
     from traitform_mcp.pipelines.training.run_registry import observed_run
+
+    from tests._verified_checkpoint_fixtures import partition_side
 
     ctx = _context(tmp_path, 1)
     observation = observe_run(ctx.run_dir)

@@ -72,6 +72,7 @@ def session_start_url(workspace: Path, session: str) -> str:
     recorded no port.
     """
     from traitform_mcp.web_client import backend_url
+
     from traitform_web.routes.terminal import router
 
     return backend_url(

@@ -27,7 +27,6 @@ from typing import TYPE_CHECKING, Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, NonNegativeInt
-
 from traitform_mcp.experiments import FINAL_STATES
 from traitform_mcp.pipelines.band_stats import (
     DEFAULT_STRETCH,
@@ -39,6 +38,7 @@ from traitform_mcp.pipelines.display_bounds import (
     planned_read,
     within_cap,
 )
+
 from traitform_web import jobstore
 from traitform_web.paths import allowed_file, resolved_image
 
@@ -665,7 +665,6 @@ def serve_image(
     """
     import numpy as np
     from PIL import Image
-
     from traitform_mcp.pipelines import raster_source
     from traitform_mcp.pipelines.band_stats import composite_display_rgb
     from traitform_mcp.pipelines.overviews import overview_levels

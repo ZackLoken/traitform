@@ -10,9 +10,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Literal, NamedTuple
 
-from pydantic import BaseModel, ConfigDict, Field
-
 import traitform_store as ts
+from pydantic import BaseModel, ConfigDict, Field
 from traitform_annotation import Annotation, Point, bbox_of
 from traitform_annotation.json_io import (
     UnreadableLabelDocumentError,
@@ -33,6 +32,7 @@ from traitform_annotation.viz import (
     render_grid_overlay,
     render_segmentations,
 )
+
 from traitform_mcp.audit import now
 from traitform_mcp.pipelines.display_bounds import VIZ_ARTIFACT_MAX_EDGE
 from traitform_mcp.pipelines.raster_source import SourceHeader
@@ -671,6 +671,7 @@ def _ranked(
     and predictions.
     """
     from traitform_annotation.json_io import detection_annotations
+
     from traitform_mcp.dataset_layout import capture_label_keys, image_dir
     from traitform_mcp.pipelines.image_utils import (
         resolve_image_paths,

@@ -40,7 +40,6 @@ exposing its ``main(argv)``."""
 def tool_listing() -> list[Tool]:
     """Return the tools a server for no project and no person lists."""
     import anyio
-
     from traitform_mcp.server import Session, build_server
 
     return anyio.run(build_server(Session()).list_tools)

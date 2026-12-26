@@ -15,19 +15,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from fastapi.testclient import TestClient
-
 import traitform_store
-from tests._producer_fixtures import (
-    image_label_key,
-    label_image,
-    published_document,
-    registry_of,
-    saved_annotations,
-    scope_over,
-    write_image,
-)
-from tests._training_values import TRIAGE_WEIGHTS
+from fastapi.testclient import TestClient
 from traitform_annotation import json_io
 from traitform_annotation.matching import pair_proposals
 from traitform_annotation.state import (
@@ -43,6 +32,17 @@ from traitform_mcp.dataset_layout import (
     image_dir,
     label_key,
 )
+
+from tests._producer_fixtures import (
+    image_label_key,
+    label_image,
+    published_document,
+    registry_of,
+    saved_annotations,
+    scope_over,
+    write_image,
+)
+from tests._training_values import TRIAGE_WEIGHTS
 
 if TYPE_CHECKING:
     from traitform_mcp.workspace import BoundProject

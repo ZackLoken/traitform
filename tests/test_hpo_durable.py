@@ -506,10 +506,9 @@ def test_a_sweeps_recorded_scheduler_is_the_one_ray_tunes_under(
     import contextlib
 
     pytest.importorskip("ray")
+    import traitform_mcp.tools.training_tools as tt
     from ray import tune
     from ray.tune.schedulers import AsyncHyperBandScheduler
-
-    import traitform_mcp.tools.training_tools as tt
     from traitform_mcp.pipelines.training import hpo
 
     tuned: dict = {}

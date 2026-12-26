@@ -9,7 +9,6 @@ from typing import TYPE_CHECKING
 
 import anyio
 import pytest
-
 from traitform_mcp import agent_identity
 
 if TYPE_CHECKING:
@@ -161,6 +160,7 @@ def test_a_caller_cannot_hand_an_audit_line_another_identity(
     name, not the caller's.
     """
     import traitform_mcp.audit as audit_module
+
     from tests._audit_fixtures import audit_rows
 
     monkeypatch.delenv("TRAITFORM_TERMINAL_SESSION", raising=False)
@@ -209,6 +209,7 @@ def test_a_caller_cannot_supply_an_identity_key_the_handshake_left_absent(
     terminal session in the environment a forged ``terminal_session`` is not recorded either.
     """
     import traitform_mcp.audit as audit_module
+
     from tests._audit_fixtures import audit_rows
 
     audit_module.record_event_or_raise(

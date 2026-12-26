@@ -15,11 +15,11 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pytest
 from PIL import Image
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.pipelines.image_utils import load_image, pil_to_tensor
 
 from tests._producer_fixtures import dataset_over
 from tests._training_values import augmentation, drawn_split, tiling_block
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-from traitform_mcp.pipelines.image_utils import load_image, pil_to_tensor
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -255,7 +255,6 @@ def test_the_header_and_the_decode_agree_on_whether_a_source_is_served_as_pil(
     admits by) is the mode ``load_image`` decodes it to, ``None`` for an array.
     """
     import tifffile
-
     from traitform_mcp.pipelines.raster_source import SourceHeader
 
     path = tmp_path / name
@@ -295,9 +294,9 @@ def _detection_project(
     The TIFF sits under ``images/<undated bucket>`` and its ``bud`` box is (2, 2, 10, 10).
     """
     import tifffile
+    from traitform_annotation.state import Annotation, BBox
 
     from tests._producer_fixtures import label_image
-    from traitform_annotation.state import Annotation, BBox
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     images_dir.mkdir(parents=True)
@@ -341,7 +340,6 @@ def test_a_uint8_windowed_tile_trains_augmented_through_tiling(
 ) -> None:
     pytest.importorskip("torch")
     import torch
-
     from traitform_mcp.pipelines import raster_source
 
     raster_source.close_source_pool()
@@ -376,7 +374,6 @@ def test_a_declared_alpha_windowed_tile_trains_augmented(
     """
     pytest.importorskip("torch")
     import torch
-
     from traitform_mcp.pipelines import raster_source
 
     raster_source.close_source_pool()
@@ -493,8 +490,9 @@ def test_a_bodys_tiler_refuses_the_chain_over_uint16_frames(
     pixels, and tiles the run's uint8 training dataset.
     """
     pytest.importorskip("torch")
-    from tests.tiny_trainer_fixtures import run_context
     from traitform_mcp.pipelines import raster_source
+
+    from tests.tiny_trainer_fixtures import run_context
 
     raster_source.close_source_pool()
     try:
@@ -533,8 +531,9 @@ def test_a_dataset_built_around_the_door_refuses_the_chain_at_its_first_read(
     read, naming the frame and its 3-band uint16 pixels.
     """
     pytest.importorskip("torch")
-    from tests._producer_fixtures import admit_over
     from traitform_mcp.pipelines.data.datasets import DetectionDataset
+
+    from tests._producer_fixtures import admit_over
 
     admitted = admit_over(
         _detection_project(tmp_path, _grid(40, 32, 3, dtype=np.uint16)),

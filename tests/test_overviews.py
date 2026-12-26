@@ -12,7 +12,6 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pytest
 import tifffile
-
 from traitform_mcp.pipelines import raster_source
 from traitform_mcp.pipelines.overviews import (
     build_overviews,
@@ -186,7 +185,6 @@ def test_a_build_acquires_the_raster_once_across_parent_and_child(
     whichever process they run in.
     """
     import rasterio
-
     from traitform_mcp.pipelines import overviews
 
     path, _arr = _wide_raster(tmp_path)

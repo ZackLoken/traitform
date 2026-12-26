@@ -19,7 +19,6 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
     from starlette.testclient import httpx
-
     from traitform_mcp.experiments import RunRecord
     from traitform_mcp.pipelines.data.selection import Selection
     from traitform_mcp.pipelines.schemas import DataSpec
@@ -28,6 +27,9 @@ torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
 import traitform_store as ts
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.tools.training_tools import Admitted, UnreadSelectionChoice
+
 from tests._chain_fixtures import (
     BUILT_DETECTOR,
     FRAME_STATISTICS,
@@ -44,8 +46,6 @@ from tests.test_selection_binding import (
     _draw,
     _two_subject_two_date_dataset,
 )
-from traitform_mcp.dataset_layout import image_dir
-from traitform_mcp.tools.training_tools import Admitted, UnreadSelectionChoice
 
 ADMITTED = Admitted().model_dump()
 """A choice's check as served when it admits the choice."""
@@ -465,10 +465,11 @@ def test_a_trial_over_an_unreadable_bound_selection_records_the_models_issues(
     The final status records the selection model's issues as text, carrying no library
     documentation link.
     """
-    from tests._verified_checkpoint_fixtures import opened_sweep
     from traitform_mcp import experiments
     from traitform_mcp.pipelines.data.selection import selection_key
     from traitform_mcp.tools.training_tools import open_trial
+
+    from tests._verified_checkpoint_fixtures import opened_sweep
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     bound = tmp_path / "bound"
@@ -497,9 +498,10 @@ def test_list_split_choices_offers_a_table_selection_for_a_table_configuration(
     configured by its images directory and that table.
     """
     monkeypatch.chdir(tmp_path)
-    from tests.test_mask_and_table_membership import _table_dataset
     from traitform_mcp.tools.data_tools import draw_splits
     from traitform_mcp.tools.training_tools import list_split_choices
+
+    from tests.test_mask_and_table_membership import _table_dataset
 
     root = tmp_path / "ds"
     images_dir, csv_path, _images, _masks = _table_dataset(root)
@@ -663,9 +665,10 @@ def test_list_split_choices_offers_a_frozen_manifest(tmp_path: Path) -> None:
     The selection is the one freeze_selection wrote one level under the dataset's own splits
     directory.
     """
-    from tests.test_freeze_selection import _real_drawn_experiment
     from traitform_mcp.tools.data_tools import freeze_selection
     from traitform_mcp.tools.training_tools import list_split_choices
+
+    from tests.test_freeze_selection import _real_drawn_experiment
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     _real_drawn_experiment(tmp_path, root, "exp-src")
@@ -690,9 +693,10 @@ def test_list_split_choices_offers_two_frozen_manifests_under_one_splits_directo
     Two runs each freeze to their own default directory (no output_path given), landing under
     the dataset's one splits/ directory; list_split_choices offers both.
     """
-    from tests.test_freeze_selection import _real_drawn_experiment
     from traitform_mcp.tools.data_tools import freeze_selection
     from traitform_mcp.tools.training_tools import list_split_choices
+
+    from tests.test_freeze_selection import _real_drawn_experiment
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     _real_drawn_experiment(tmp_path, root, "exp-first")
@@ -791,13 +795,14 @@ def test_the_as_recorded_row_of_a_trial_that_resolved_nothing_states_its_launch_
     ends failed with no partition. Its row, at the trial's relaunch as recorded, states the
     error the trial recorded and the missing ``data.images_dir``.
     """
-    from tests._verified_checkpoint_fixtures import opened_sweep
     from traitform_mcp import experiments
     from traitform_mcp.tools.training_tools import (
         Blocked,
         list_split_choices,
         open_trial,
     )
+
+    from tests._verified_checkpoint_fixtures import opened_sweep
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     sweep = opened_sweep(

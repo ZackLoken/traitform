@@ -17,6 +17,7 @@ from functools import partial
 from pathlib import Path
 
 import pytest
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 from tests._audit_fixtures import audit_rows
 from tests._chain_fixtures import (
@@ -25,7 +26,6 @@ from tests._chain_fixtures import (
     TRAIN_BESPOKE,
     training_config,
 )
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
@@ -35,6 +35,9 @@ import traitform_mcp.pipelines.components.backbones
 import traitform_mcp.pipelines.components.heads
 import traitform_mcp.pipelines.components.losses
 import traitform_mcp.pipelines.components.necks
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.pipelines.model_build import CONFIG_KEY
+
 from tests import bespoke_models
 from tests._image_fixtures import write_noise_image
 from tests._producer_fixtures import dataset_over, label_image
@@ -45,8 +48,6 @@ from tests._training_values import (
     overfit_optimizer,
     schedule,
 )
-from traitform_annotation.state import Annotation, BBox
-from traitform_mcp.pipelines.model_build import CONFIG_KEY
 
 IMG = 64
 

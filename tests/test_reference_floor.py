@@ -20,6 +20,10 @@ if TYPE_CHECKING:
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.assessment import ASSESSMENTS_DIR, list_assessments
+from traitform_mcp.assessment_evidence import INSUFFICIENCY_FAILURES
+
 from tests import _trait_fixtures as fx
 from tests._chain_fixtures import (
     IMG,
@@ -44,9 +48,6 @@ from tests.test_block_calibration import (
     _attest_regions_complete,
     _build_experiment,
 )
-from traitform_annotation.state import Annotation, BBox
-from traitform_mcp.assessment import ASSESSMENTS_DIR, list_assessments
-from traitform_mcp.assessment_evidence import INSUFFICIENCY_FAILURES
 
 SIDES: tuple[Side, Side] = ("calibration", "holdout")
 
@@ -137,8 +138,9 @@ def _through_the_reserved_regions(
     pixels, all in its first band, so that side holds one ground-truth-bearing band of three.
     Returns ``assess_reserved_regions``' answer.
     """
-    from tests._verified_checkpoint_fixtures import SAMPLE_CROSS_TILE_NMS
     from traitform_mcp.tools.calibration_tools import assess_reserved_regions
+
+    from tests._verified_checkpoint_fixtures import SAMPLE_CROSS_TILE_NMS
 
     fx.seed_confirmed_count(project, measured_subject="bud")
     exp = _build_experiment(project)

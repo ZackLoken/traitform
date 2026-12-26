@@ -14,9 +14,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
+from traitform_mcp.audit import MutationCommittedWithoutAuditLineError, audited
 
 from tests._audit_fixtures import audit_rows
-from traitform_mcp.audit import MutationCommittedWithoutAuditLineError, audited
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping

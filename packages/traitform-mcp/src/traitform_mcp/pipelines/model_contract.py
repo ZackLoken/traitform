@@ -16,10 +16,10 @@ import math
 from typing import TYPE_CHECKING, Any, NamedTuple, TypedDict, Unpack, cast
 
 from pydantic import BaseModel, ConfigDict
+from traitform_store import finite_or_none
 
 from traitform_mcp.pipelines.eval_output import PREDICTION_KEY, prediction
 from traitform_mcp.pipelines.model_build import ContractDims
-from traitform_store import finite_or_none
 
 if TYPE_CHECKING:
     from collections.abc import Callable

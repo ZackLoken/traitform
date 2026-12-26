@@ -25,9 +25,20 @@ if TYPE_CHECKING:
     from torch import Tensor, nn
     from torch.optim import SGD, Optimizer
     from torch.optim.lr_scheduler import LRScheduler
-
     from traitform_mcp.pipelines.schemas import OptimizerSpec, SchedulerSpec
     from traitform_mcp.pipelines.training.run_registry import TrainRun
+
+from traitform_mcp.experiments import experiment_dir
+from traitform_mcp.pipelines.model_build import (
+    METRICS_KEY,
+    STATE_DICT_KEY,
+)
+from traitform_mcp.pipelines.schemas import (
+    SCHEDULER_TYPES,
+    selection_of,
+)
+from traitform_mcp.pipelines.training import generic_trainer as gt
+from traitform_mcp.pipelines.training.generic_trainer import train
 
 from tests._training_values import (
     adamw_optimizer,
@@ -49,17 +60,6 @@ from tests.tiny_trainer_fixtures import (
     regressor_config,
     run_context,
 )
-from traitform_mcp.experiments import experiment_dir
-from traitform_mcp.pipelines.model_build import (
-    METRICS_KEY,
-    STATE_DICT_KEY,
-)
-from traitform_mcp.pipelines.schemas import (
-    SCHEDULER_TYPES,
-    selection_of,
-)
-from traitform_mcp.pipelines.training import generic_trainer as gt
-from traitform_mcp.pipelines.training.generic_trainer import train
 
 
 def _opposed(root: Path) -> dict:
@@ -854,12 +854,13 @@ def test_a_worker_run_validates_its_config_once(
     context's seed, device and model, reads its settings off one validation of its config and
     never validates its model source again.
     """
-    from tests._verified_checkpoint_fixtures import opened_run
-    from tests.tiny_trainer_fixtures import count_validations
     from traitform_mcp.experiments import observe
     from traitform_mcp.pipelines.training.subprocess_worker import (
         prepare_run_context,
     )
+
+    from tests._verified_checkpoint_fixtures import opened_run
+    from tests.tiny_trainer_fixtures import count_validations
 
     run_dir = opened_run(tmp_path, _config(tmp_path, [stage(0)]))
 
@@ -917,9 +918,9 @@ def test_a_onecycle_schedule_trains_at_the_stated_sgd_momentum() -> None:
     config states.
     """
     from torch import nn
+    from traitform_mcp.pipelines.schemas import train_config
 
     from tests._training_values import sgd_optimizer
-    from traitform_mcp.pipelines.schemas import train_config
 
     spec = train_config(
         _unrun(optimizer=sgd_optimizer(), scheduler=schedule("onecycle"))
@@ -1015,9 +1016,9 @@ def test_a_built_scheduler_is_the_torch_class_built_at_the_block_it_states(
     import inspect
 
     from torch import nn
+    from traitform_mcp.pipelines.schemas import train_config
 
     from tests._training_values import sgd_optimizer
-    from traitform_mcp.pipelines.schemas import train_config
 
     block = schedule(kind, **{**OFF_TORCH_DEFAULT[kind], **stated})
     spec = train_config(

@@ -14,7 +14,6 @@ from typing import TYPE_CHECKING
 import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
-
 from traitform_web.app import app
 from traitform_web.trust_boundary import TrustBoundaryMiddleware
 

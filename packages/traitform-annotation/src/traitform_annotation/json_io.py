@@ -57,9 +57,10 @@ from dataclasses import dataclass, replace
 from itertools import pairwise
 from typing import TYPE_CHECKING, Annotated, Literal, Self, cast
 
-from pydantic import AfterValidator, BaseModel
-
 import traitform_store
+from pydantic import AfterValidator, BaseModel
+from traitform_store import Key, Version, scalar_number
+
 from traitform_annotation.state import (
     Annotation,
     BBox,
@@ -70,11 +71,11 @@ from traitform_annotation.state import (
     polygonal,
     prediction_score,
 )
-from traitform_store import Key, Version, scalar_number
 
 if TYPE_CHECKING:
-    from traitform_annotation.state import Attribute, Rings
     from traitform_store import ReadDefault
+
+    from traitform_annotation.state import Attribute, Rings
 
 ANNOTATIONS_KEY = "annotations"  # the one top-level list key
 _PROV_KEYS = ("created_by", "created_at", "accepted_by", "accepted_at")

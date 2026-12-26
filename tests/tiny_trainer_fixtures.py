@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 import torch
 import torch.nn as nn
 from torch.nn import functional
+from traitform_mcp.pipelines.eval_output import PREDICTION_KEY, compose
 
 from tests import REPO_ROOT
 from tests._training_values import (
@@ -22,14 +23,12 @@ from tests._training_values import (
     schedule,
     stage,
 )
-from traitform_mcp.pipelines.eval_output import PREDICTION_KEY, compose
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping, Sequence
 
     import pytest
     from pydantic import BaseModel
-
     from traitform_mcp.pipelines.model_build import SourceLayout
     from traitform_mcp.pipelines.schemas import (
         ModelSourceSchema,
@@ -373,11 +372,12 @@ def run_context(
     ``run_registry.observed_run``'s run over that directory and the loaders its recorded
     partition builds, ``epoch_hook`` the context's own.
     """
-    from tests._verified_checkpoint_fixtures import opened_run
     from traitform_mcp.experiments import observe
     from traitform_mcp.pipelines.training.subprocess_worker import (
         prepare_run_context,
     )
+
+    from tests._verified_checkpoint_fixtures import opened_run
 
     return prepare_run_context(
         observe(opened_run(root, config, experiment_id=experiment_id)),

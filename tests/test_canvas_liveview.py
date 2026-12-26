@@ -21,7 +21,6 @@ from pydantic import TypeAdapter, ValidationError
 pytest.importorskip("fastapi")
 
 import traitform_store
-from tests import REFUSED_NAMES
 from traitform_annotation.viz import CanvasShape
 from traitform_mcp.dataset_layout import image_root
 from traitform_mcp.web_client import (
@@ -31,13 +30,14 @@ from traitform_mcp.web_client import (
     read_canvas_meta,
 )
 
+from tests import REFUSED_NAMES
+
 _SHAPES = TypeAdapter(list[CanvasShape])
 """The pushed shapes as the canvas records validate them."""
 
 if TYPE_CHECKING:
     import numpy as np
     from fastapi.testclient import TestClient
-
     from traitform_mcp.web_client import CanvasGeometry, CanvasMeta
     from traitform_mcp.workspace import BoundProject
     from traitform_web.state import OpenProject
@@ -295,13 +295,14 @@ def test_a_push_is_held_off_by_a_holder_of_the_records_lock_and_then_lands(
     Under a store that never waits for a lock, a push while another thread holds the key is
     refused busy with nothing written; once the holder lets go the same push lands.
     """
-    from tests._audit_fixtures import held_by_another_writer
-    from tests._busy_store_fixtures import waiting
     from traitform_store import StoreBusyError
     from traitform_web.routes.canvas import (
         CanvasStatePayload,
         push_canvas_state,
     )
+
+    from tests._audit_fixtures import held_by_another_writer
+    from tests._busy_store_fixtures import waiting
 
     key = canvas_meta_key(str(opened_project))
     payload = CanvasStatePayload(**_payload(opened.id, A_IMG))
@@ -612,8 +613,9 @@ tool-authored point and the first vertex of a polygon in progress."""
 
 def _wide_render(tmp_path: Path, shape: dict, *, dashed: bool) -> Image.Image:
     """Render ``shape`` on a 1400 by 200 px frame, its ``dash`` dropped unless ``dashed``."""
-    from tests._producer_fixtures import write_image
     from traitform_annotation.viz import render_canvas_state
+
+    from tests._producer_fixtures import write_image
 
     img = str(write_image(tmp_path / "wide.jpg", (1400, 200), (90, 110, 90)))
     shape = {k: v for k, v in shape.items() if dashed or k != "dash"}

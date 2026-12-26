@@ -14,9 +14,8 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any, Literal, NamedTuple, TypeVar
 
-from pydantic import BaseModel
-
 import traitform_store
+from pydantic import BaseModel
 from traitform_mcp.agent_identity import RecordedIdentity
 from traitform_mcp.web_client import (
     GUI_STATE_DEFAULTS,

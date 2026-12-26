@@ -11,6 +11,7 @@ from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
 import traitform_store
+
 from tests._record_damage_fixtures import connected
 from tests._store_worker import make_backend
 

@@ -11,7 +11,6 @@ import hashlib
 from pathlib import Path
 
 import pytest
-
 import traitform_store as ts
 from traitform_mcp.model_registry import ModelRegistry, registry_index_key
 

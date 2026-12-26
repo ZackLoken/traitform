@@ -27,7 +27,6 @@ from typing import TYPE_CHECKING, Literal, get_args
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field, computed_field
-
 from traitform_mcp.assessment import Assessment
 from traitform_mcp.delivery import (
     PhenologyCleared,
@@ -47,6 +46,7 @@ from traitform_mcp.pipelines.schemas import TraitRevisionRef
 from traitform_mcp.tools.model_tools import RegisteredModels
 from traitform_mcp.traits import TraitRevision
 from traitform_store import RefusedRead
+
 from traitform_web.paths import resolved_path, within
 from traitform_web.state import store
 
@@ -136,6 +136,7 @@ def build_plant_mapping(
     from traitform_mcp.audit import AuditEntryNotWrittenError
     from traitform_mcp.identity import actor
     from traitform_mcp.pipelines.image_utils import LogicalImageError
+
     from traitform_web.routes.audit_gap import audit_gap_409
 
     person = actor(payload.user)
@@ -406,6 +407,7 @@ def _recorded_acknowledgment(
     from traitform_mcp import agent_identity
     from traitform_mcp.audit import AuditEntryNotWrittenError
     from traitform_mcp.delivery import record_acknowledgment
+
     from traitform_web.routes.audit_gap import audit_gap_409
 
     if request.headers.get("origin") is None or any(
@@ -461,6 +463,7 @@ def export_csv(payload: ExportCsvPayload, request: Request) -> Response:
     from traitform_mcp.audit import AuditEntryNotWrittenError
     from traitform_mcp.delivery import DeliveryRefusedError
     from traitform_mcp.identity import actor
+
     from traitform_web.routes.audit_gap import audit_gap_409
 
     person = actor(payload.user)
@@ -574,6 +577,7 @@ def export_count_csv(
     from traitform_mcp.identity import actor
     from traitform_mcp.operationalization import OperationalizationRefusedError
     from traitform_mcp.traits import TraitUnknownError
+
     from traitform_web.routes.audit_gap import audit_gap_409
 
     person = actor(payload.user)

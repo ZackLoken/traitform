@@ -14,7 +14,6 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
-
 from traitform_annotation.text import Crop
 from traitform_mcp.buckets import buckets_by_date
 from traitform_mcp.dataset_layout import (
@@ -37,6 +36,7 @@ from traitform_mcp.web_client import (
     GuiState,
     selection_for,
 )
+
 from traitform_web.paths import allowed_path
 from traitform_web.state import selected, store
 
@@ -238,6 +238,7 @@ def register_dataset_route(payload: RegisterPayload) -> RegisteredDataset:
     from traitform_mcp.audit import MutationCommittedWithoutAuditLineError
     from traitform_mcp.identity import actor
     from traitform_mcp.tools.project_tools import register_dataset
+
     from traitform_web.routes.audit_gap import audit_gap_409
 
     person = actor(payload.user)

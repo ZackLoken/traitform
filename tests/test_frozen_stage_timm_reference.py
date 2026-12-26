@@ -16,13 +16,13 @@ pytest.importorskip("timm")
 import torch
 from timm.layers import DropPath, EvoNorm2dB0
 from torch import nn
-
-from tests._frozen_stage_fixtures import FREEZE_BACKBONE
-from tests.bespoke_models import timm_backbone
 from traitform_mcp.pipelines.components.backbones import BackboneWrapper
 from traitform_mcp.pipelines.training.generic_trainer import (
     apply_stage_freeze,
 )
+
+from tests._frozen_stage_fixtures import FREEZE_BACKBONE
+from tests.bespoke_models import timm_backbone
 
 SWIN = dict(
     img_size=32,

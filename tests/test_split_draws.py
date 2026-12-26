@@ -178,6 +178,7 @@ def test_run_hyperparameter_search_refuses_split_draws_when_a_bound_selection_wo
     minted.
     """
     import traitform_mcp.tools.training_tools as tt
+
     from tests.test_selection_binding import one_foreground_group_selection
 
     ran = []
@@ -771,11 +772,12 @@ def test_run_hyperparameter_search_admits_split_draws_bound_to_a_selection(
     ``selection_dir`` and ``seed``, with seed 42.
     """
     import traitform_mcp.tools.training_tools as tt
+    from traitform_mcp.tools.data_tools import draw_splits
+
     from tests.test_selection_binding import (
         SUBJECT,
         _two_subject_two_date_dataset,
     )
-    from traitform_mcp.tools.data_tools import draw_splits
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     selection_dir = tmp_path / "m"
@@ -833,11 +835,12 @@ def test_a_bound_sweep_reads_and_redraws_its_selection_once_on_opening(
     import traitform_mcp.pipelines.data.selection as selection_mod
     import traitform_mcp.pipelines.data.split_construction as split_mod
     import traitform_mcp.tools.training_tools as tt
+    from traitform_mcp.tools.data_tools import draw_splits
+
     from tests.test_selection_binding import (
         SUBJECT,
         _two_subject_two_date_dataset,
     )
-    from traitform_mcp.tools.data_tools import draw_splits
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     selection_dir = tmp_path / "m"
@@ -1004,6 +1007,7 @@ def test_run_hyperparameter_search_admits_split_draws_for_instance_seg(
 ) -> None:
     """A split-draws sweep over an instance_seg config on polygon ground truth is admitted."""
     import traitform_mcp.tools.training_tools as tt
+
     from tests._chain_fixtures import training_config
     from tests._verified_checkpoint_fixtures import detection_images
 
@@ -1656,7 +1660,6 @@ def _trial_rows(
     ``failed`` with nothing logged when ``value`` is ``None``; the rows the sweep's own reader
     (``experiments.read_sweep``) lists for them are returned in that order.
     """
-    from tests._verified_checkpoint_fixtures import log_epoch
     from traitform_mcp.audit import now
     from traitform_mcp.experiments import (
         observe_sweep,
@@ -1666,6 +1669,8 @@ def _trial_rows(
         write_final_status,
     )
     from traitform_mcp.tools.training_tools import open_trial
+
+    from tests._verified_checkpoint_fixtures import log_epoch
 
     names = []
     for i, (lr, seed, value) in enumerate(trials):
@@ -1834,8 +1839,9 @@ def test_group_split_draws_with_no_planned_seeds_groups_a_sweep_without_the_axis
     Trials with no data.split.seed axis group with planned_seeds=[] into one complete block per
     distinct point, and a point whose trial failed is not eligible.
     """
-    from tests._verified_checkpoint_fixtures import opened_sweep
     from traitform_mcp.experiments import group_split_draws
+
+    from tests._verified_checkpoint_fixtures import opened_sweep
 
     trials = _trial_rows(
         opened_sweep(tmp_path, real_hpo_base_config),
@@ -1977,6 +1983,7 @@ def test_run_hyperparameter_search_refuses_split_draws_over_a_single_source_spat
     pytest.importorskip("torch")
     pytest.importorskip("torchvision")
     import traitform_mcp.tools.training_tools as tt
+
     from tests._producer_fixtures import big_single_source
 
     images_dir, _stem = big_single_source(
@@ -2014,6 +2021,7 @@ def test_run_hyperparameter_search_admits_a_single_source_spatial_config_at_one_
     pytest.importorskip("torch")
     pytest.importorskip("torchvision")
     import traitform_mcp.tools.training_tools as tt
+
     from tests._producer_fixtures import big_single_source
 
     images_dir, _stem = big_single_source(tmp_path / "ds", 4000, 3000)
@@ -2048,6 +2056,7 @@ def test_run_hyperparameter_search_admits_split_draws_over_a_two_source_tiled_co
     pytest.importorskip("torch")
     pytest.importorskip("torchvision")
     import traitform_mcp.tools.training_tools as tt
+
     from tests.test_training_autoval import _detection_dataset
 
     images_dir, _stems = _detection_dataset(tmp_path / "ds")
@@ -2082,6 +2091,7 @@ def test_split_draws_over_one_bespoke_source_refuse_the_validation_they_cannot_d
     pytest.importorskip("torch")
     pytest.importorskip("torchvision")
     import traitform_mcp.tools.training_tools as tt
+
     from tests._producer_fixtures import big_single_source
     from tests.test_dataset_source_seam import BESPOKE_DS, BESPOKE_DS_FILE
 

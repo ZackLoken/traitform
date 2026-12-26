@@ -6,8 +6,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
 import traitform_store as ts
+
 from tests._audit_fixtures import audit_rows, refuse_audit_appends
 from tests._chain_fixtures import BUILT_DETECTOR
 from tests._verified_checkpoint_fixtures import (

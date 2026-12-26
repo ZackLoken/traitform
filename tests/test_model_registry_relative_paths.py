@@ -11,7 +11,6 @@ import zipfile
 from pathlib import Path
 
 import pytest
-
 import traitform_store as ts
 from traitform_mcp.model_registry import (
     ModelRegistry,
@@ -39,8 +38,9 @@ def test_absent_registry_answers_empty_for_a_fresh_project(
 def test_archive_project_carries_a_registered_checkpoint_outside_models(
     tmp_path: Path,
 ) -> None:
-    from tests._web_fixtures import new_project
     from traitform_mcp.tools.project_tools import ZipBundle, archive_project
+
+    from tests._web_fixtures import new_project
 
     project = tmp_path / "proj"
     new_project(project)
@@ -229,9 +229,10 @@ def test_a_completed_runs_registry_entry_answers_its_checkpoint_resolved_absolut
     A run's final status stores its checkpoint relative to the project; the registry's
     listing of that run answers the path resolved absolute.
     """
+    from traitform_mcp.experiments import experiment_dir
+
     from tests._verified_checkpoint_fixtures import finished_run
     from tests._web_fixtures import new_project
-    from traitform_mcp.experiments import experiment_dir
 
     project = tmp_path / "proj"
     new_project(project)

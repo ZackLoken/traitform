@@ -13,9 +13,8 @@ import logging
 from typing import TYPE_CHECKING
 
 import pytest
-from fastapi.testclient import TestClient
-
 import traitform_web.app as web_app
+from fastapi.testclient import TestClient
 from traitform_web import page
 
 if TYPE_CHECKING:

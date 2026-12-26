@@ -35,7 +35,7 @@ from tests._training_values import (
 # ---------------------------------------------------------------------------
 
 
-@pytest.fixture()
+@pytest.fixture
 def tiny_classification_data(tmp_path: Path) -> tuple[str, str]:
     """Write a two-class classification dataset and return its images and table paths.
 
@@ -92,14 +92,15 @@ class TestFullClassificationPipeline:
         assert dataset.num_samples == 12
 
         # --- Step 4: A run the launcher's producer opens, trained 2 epochs by the child ---
-        from tests._chain_fixtures import training_config
-        from tests._verified_checkpoint_fixtures import worker_run
         from traitform_mcp.experiments import (
             METRICS_FILE,
             epoch_rows,
             observe,
             read_rows,
         )
+
+        from tests._chain_fixtures import training_config
+        from tests._verified_checkpoint_fixtures import worker_run
 
         config = training_config(
             tmp_path,
@@ -196,9 +197,10 @@ class TestDetectionPipelineRealData:
     """Tests of the detection pipeline, build to train to infer, over real bud images."""
 
     def test_build_train_infer(self, tmp_path: Path) -> None:
+        from traitform_mcp.dataset_layout import image_dir
+
         from tests._chain_fixtures import detector_values
         from tests._verified_checkpoint_fixtures import built_detector
-        from traitform_mcp.dataset_layout import image_dir
 
         # --- Step 1: A bespoke detection model_source at the real images' larger input sizes ---
         model_source = built_detector()
@@ -231,9 +233,10 @@ class TestDetectionPipelineRealData:
         )
 
         # --- Step 3: A run the launcher's producer opens over the date, trained 1 epoch ---
+        from traitform_mcp.experiments import observe
+
         from tests._chain_fixtures import training_config
         from tests._verified_checkpoint_fixtures import worker_run
-        from traitform_mcp.experiments import observe
 
         config = training_config(
             tmp_path,

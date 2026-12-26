@@ -12,6 +12,7 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any, Literal
 
+import traitform_store as ts
 from pydantic import (
     AfterValidator,
     BaseModel,
@@ -20,13 +21,13 @@ from pydantic import (
     JsonValue,
     TypeAdapter,
 )
-
-import traitform_store as ts
 from traitform_annotation import Annotation, BBox, Polygon, bbox_of
 from traitform_annotation.grid import grid_to_rect
 from traitform_annotation.json_io import stored_box_extent_ok
 from traitform_annotation.state import Rings
 from traitform_annotation.viz import render_candidates, render_detections
+from traitform_store import ReadRefusedError, read_record, validated
+
 from traitform_mcp.audit import now, record_event_or_raise
 from traitform_mcp.dataset_layout import (
     parse_image_path,
@@ -46,7 +47,6 @@ from traitform_mcp.project_paths import viz_output_path
 from traitform_mcp.registry_paths import located
 from traitform_mcp.server import tool
 from traitform_mcp.workspace import PathSegment
-from traitform_store import ReadRefusedError, read_record, validated
 
 if TYPE_CHECKING:
     import numpy as np
@@ -682,6 +682,7 @@ def _stage_document(
     staged them.
     """
     from traitform_annotation import json_io
+
     from traitform_mcp.buckets import Document, Proposed, publish
     from traitform_mcp.pipelines.data.selection import ClassScope
 

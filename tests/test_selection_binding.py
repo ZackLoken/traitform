@@ -14,12 +14,18 @@ import pytest
 
 if TYPE_CHECKING:
     from torch import Tensor
-
     from traitform_mcp.pipelines.data.selection import Sample, Selection
     from traitform_mcp.pipelines.data.split_construction import Partition
 
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
+
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.dataset_layout import image_dir, parse_image_path
+from traitform_mcp.pipelines.data.datasets import BaseDataset
+from traitform_mcp.pipelines.data.selection import ClassScope, read_selection
+from traitform_mcp.subject_registry import Attribute, Subject, SubjectRegistry
+from traitform_mcp.tools.data_tools import draw_splits
 
 from tests._chain_fixtures import (
     BLOB_BUILDER,
@@ -36,17 +42,13 @@ from tests._producer_fixtures import (
     registry_of,
     registry_over,
     scope_over,
-    train_val as _train_val,
     write_image,
+)
+from tests._producer_fixtures import (
+    train_val as _train_val,
 )
 from tests._training_values import RATIONALE, drawn_split
 from tests._verified_checkpoint_fixtures import partition_side
-from traitform_annotation.state import Annotation, BBox
-from traitform_mcp.dataset_layout import image_dir, parse_image_path
-from traitform_mcp.pipelines.data.datasets import BaseDataset
-from traitform_mcp.pipelines.data.selection import ClassScope, read_selection
-from traitform_mcp.subject_registry import Attribute, Subject, SubjectRegistry
-from traitform_mcp.tools.data_tools import draw_splits
 
 SUBJECT = "leaf"
 OTHER_SUBJECT = "bud"
@@ -111,8 +113,9 @@ def test_every_sample_groups_each_member_the_way_the_stem_policy_records_it(
     On a dated tree the ``stem`` policy's group key names the capture date, so each member's
     group is the key ``recorded_group_key_fn`` gives it, never its bare member name.
     """
-    from tests._producer_fixtures import admit_over
     from traitform_mcp.pipelines.data.splits import recorded_group_key_fn
+
+    from tests._producer_fixtures import admit_over
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     admitted = admit_over(image_dir(root, DATES[0]), subject=SUBJECT)
@@ -332,8 +335,9 @@ def test_a_multi_date_selection_trains_without_copying_anything(
     and the image and document paths outside a ``.traitform`` state tree, with their sizes, are as
     they were before the run.
     """
-    from tests._verified_checkpoint_fixtures import opened_run
     from traitform_mcp.experiments import run_resolution
+
+    from tests._verified_checkpoint_fixtures import opened_run
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     out = tmp_path / "m"
@@ -381,10 +385,11 @@ def test_a_bound_run_keeps_its_selections_attributes_when_the_registry_is_reorde
     The registry's declared value order is reversed between the draw and the run, and the
     checkpoint stamps the scope the selection recorded at the draw.
     """
-    from tests._verified_checkpoint_fixtures import opened_run
     from traitform_mcp.pipelines.training.subprocess_worker import (
         run_directory,
     )
+
+    from tests._verified_checkpoint_fixtures import opened_run
 
     root = attribute_scoped_dataset(tmp_path / "ds")
     out = tmp_path / "m"
@@ -562,7 +567,6 @@ def test_a_sample_naming_a_row_of_its_ground_truth_refuses_the_geometry_loaders(
     not read, while the same image's own document builds. The selection comes back
     through ``read_selection``, the platform's own reader.
     """
-    from tests._producer_fixtures import image_label_key
     from traitform_mcp.pipelines.data.datasets import (
         build_dataset,
         resolve_sizes,
@@ -575,6 +579,8 @@ def test_a_sample_naming_a_row_of_its_ground_truth_refuses_the_geometry_loaders(
         read_selection,
         write_selection,
     )
+
+    from tests._producer_fixtures import image_label_key
 
     root = tmp_path / "ds"
     images_dir = image_dir(root, DATES[0])
@@ -1074,9 +1080,10 @@ def test_a_bound_split_stating_a_seed_redraws_and_one_stating_none_keeps_the_rec
     recorded seed, and one stating a seed redraws inside the selection at it, recorded as a
     redraw.
     """
+    from traitform_mcp.experiments import read_run
+
     from tests._chain_fixtures import training_config
     from tests.tiny_trainer_fixtures import run_context
-    from traitform_mcp.experiments import read_run
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     out = tmp_path / "m"
@@ -1212,13 +1219,14 @@ def one_foreground_group_selection(tmp_path: Path) -> tuple[Path, Path]:
     ``tmp_path / "m"``, places ``fg`` on train, ``neg`` on val and ``held_a`` and ``held_b`` on
     calibration, each its own group. Returns ``(root, selection_dir)``.
     """
-    from tests._producer_fixtures import image_label_key, mark_complete
     from traitform_mcp.pipelines.data.selection import (
         Sample,
         Selection,
         WholeSource,
         write_selection,
     )
+
+    from tests._producer_fixtures import image_label_key, mark_complete
 
     root = tmp_path / "ds"
     scope = scope_over(root, registry_of(SUBJECT), SUBJECT)
@@ -1357,8 +1365,9 @@ def test_preflight_config_admits_a_redraw_seed_with_a_warning(
 def test_the_resolved_partition_carries_the_selection_it_bound(
     tmp_path: Path,
 ) -> None:
-    from tests._verified_checkpoint_fixtures import resolved_run
     from traitform_mcp.experiments import read_run
+
+    from tests._verified_checkpoint_fixtures import resolved_run
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     out = tmp_path / "m"
@@ -1396,9 +1405,10 @@ def test_a_bound_detection_run_stating_the_composite_objective_selects_by_it(
     """
     import math
 
+    from traitform_mcp.experiments import epoch_rows, observe_run, read_rows
+
     from tests import _chain_fixtures as chain
     from tests._verified_checkpoint_fixtures import worker_run
-    from traitform_mcp.experiments import epoch_rows, observe_run, read_rows
 
     root = tmp_path / "ds"
     chain.synthetic_capture(tmp_path, root)
@@ -1431,8 +1441,9 @@ def test_a_run_that_draws_its_own_split_records_no_binding(
     A run over the same tree that names no selection draws a partition of its own, and its
     resolved partition names no selection it bound.
     """
-    from tests._verified_checkpoint_fixtures import resolved_run
     from traitform_mcp.experiments import read_run
+
+    from tests._verified_checkpoint_fixtures import resolved_run
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     run_dir = resolved_run(

@@ -14,6 +14,8 @@ import pytest
 
 pytest.importorskip("torch")
 
+from traitform_mcp.dataset_layout import image_dir
+
 from tests import csv_rows
 from tests._mapping_fixtures import (
     CROP,
@@ -23,7 +25,6 @@ from tests._mapping_fixtures import (
     write_photos,
     write_plots_csv,
 )
-from traitform_mcp.dataset_layout import image_dir
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -68,6 +69,9 @@ of 8 days is 2.4, 2 days after."""
 
 def _scene(project: Path) -> tuple[Path, list[str]]:
     """Photograph, map and publish :data:`BUDS_SEEN`; return the dataset and the buckets."""
+    from traitform_mcp.subject_registry import Attribute
+    from traitform_mcp.tools.phenology_tools import build_plant_mapping
+
     from tests._chain_fixtures import (
         ATTRIBUTE,
         SUBJECT,
@@ -81,8 +85,6 @@ def _scene(project: Path) -> tuple[Path, list[str]]:
         registry_of,
         registry_over,
     )
-    from traitform_mcp.subject_registry import Attribute
-    from traitform_mcp.tools.phenology_tools import build_plant_mapping
 
     dataset_root = project / "ds"
     dataset_root.mkdir()
@@ -153,11 +155,12 @@ def _scene(project: Path) -> tuple[Path, list[str]]:
 def test_each_plants_delivered_dates_are_those_worked_by_hand(
     tmp_path: Path,
 ) -> None:
-    from tests._chain_fixtures import acknowledged, confirm_crossing_trait
     from traitform_mcp.pipelines.postprocessing.phenology import (
         deliver_phenology,
         measure_phenology,
     )
+
+    from tests._chain_fixtures import acknowledged, confirm_crossing_trait
 
     dataset_root, buckets = _scene(tmp_path)
     trait = confirm_crossing_trait(tmp_path).entry.name

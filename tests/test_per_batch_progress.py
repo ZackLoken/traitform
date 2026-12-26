@@ -17,22 +17,12 @@ if TYPE_CHECKING:
 
     from torch import device, nn
     from torch.utils.data import DataLoader
-
     from traitform_mcp.pipelines.execution import MaskCut
     from traitform_mcp.pipelines.schemas import ScoreWeights, TrainerReads
     from traitform_mcp.traits import TraitEntry, TraitRecord
 
 torch = pytest.importorskip("torch")
 
-from tests._training_values import evaluation_block
-from tests.tiny_trainer_fixtures import (
-    TRAIN_INTENSITIES,
-    VAL_INTENSITIES,
-    frames_data,
-    opposed_regression_data,
-    regressor_config,
-    run_context,
-)
 from traitform_mcp.experiments import (
     METRICS_FILE,
     MetricsRow,
@@ -44,6 +34,16 @@ from traitform_mcp.experiments import (
     run_summary,
 )
 from traitform_mcp.pipelines.training.envelope import TrainContext
+
+from tests._training_values import evaluation_block
+from tests.tiny_trainer_fixtures import (
+    TRAIN_INTENSITIES,
+    VAL_INTENSITIES,
+    frames_data,
+    opposed_regression_data,
+    regressor_config,
+    run_context,
+)
 
 TRAIT_SCOPED = evaluation_block(
     selection_metric="loss", iou_threshold=0.6, trait="bud_opening"
@@ -142,6 +142,7 @@ def test_a_run_scores_under_the_trait_revision_its_launch_resolved(
     confirms a newer one.
     """
     import traitform_mcp.pipelines.training.generic_trainer as generic_trainer
+
     from tests import _trait_fixtures as fx
 
     handed: list = []

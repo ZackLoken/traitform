@@ -15,15 +15,16 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
-from tests._audit_fixtures import audit_rows
-from tests._verified_checkpoint_fixtures import (
-    completed_checkpoint as _completed,
-)
 from traitform_mcp.experiments import observe
 from traitform_mcp.pipelines.model_build import METRICS_KEY, STATE_DICT_KEY
 from traitform_mcp.pipelines.training.envelope import (
     TrainContext,
     run_training_envelope,
+)
+
+from tests._audit_fixtures import audit_rows
+from tests._verified_checkpoint_fixtures import (
+    completed_checkpoint as _completed,
 )
 
 
@@ -35,13 +36,14 @@ def _start(
     The run directory is one the launcher's own writer opened, its run's deadline set to
     ``deadline``; it is returned beside the context.
     """
+    from traitform_mcp.experiments import observe
+    from traitform_mcp.pipelines.training.run_registry import observed_run
+
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         detector_declaring,
         opened_run,
     )
-    from traitform_mcp.experiments import observe
-    from traitform_mcp.pipelines.training.run_registry import observed_run
 
     run_dir = opened_run(
         tmp_path,

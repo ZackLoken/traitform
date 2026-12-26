@@ -31,7 +31,6 @@ if TYPE_CHECKING:
     from fastapi.testclient import TestClient
     from pydantic import JsonValue
     from starlette.testclient import httpx
-
     from traitform_web.jobstore import Job, JobRegistry
     from traitform_web.routes.subjects import RegistryVersion
     from traitform_web.state import OpenProject

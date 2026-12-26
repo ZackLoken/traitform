@@ -10,7 +10,6 @@ import hashlib
 from pathlib import Path
 
 import pytest
-
 from traitform_mcp.model_registry import (
     ModelRegistry,
     Producer,
@@ -49,7 +48,7 @@ def _registry_findings(root: Path) -> list[tuple[str, str]]:
     return findings
 
 
-@pytest.fixture()
+@pytest.fixture
 def polluted_project(tmp_path: Path) -> tuple[Path, ModelRegistry]:
     """Return a project and its registry, whose entries name checkpoints under a fixture dir.
 
@@ -144,8 +143,9 @@ def test_doctor_reports_an_index_that_will_not_decode_rather_than_reading_it_as_
     tmp_path: Path,
 ) -> None:
     """A registry index that will not decode is one error finding naming the decode failure."""
-    from tests._record_damage_fixtures import damage_record
     from traitform_mcp.model_registry import registry_index_key
+
+    from tests._record_damage_fixtures import damage_record
 
     root = tmp_path / "proj"
     root.mkdir()

@@ -18,8 +18,8 @@ from sahi.postprocess.combine import PostprocessPredictions
 from sahi.predict import POSTPROCESS_NAME_TO_CLASS
 from sahi.prediction import ObjectPrediction
 from sahi.slicing import get_slice_bboxes
-
 from traitform_annotation.mask_contours import mask_to_polygon_rings
+
 from traitform_mcp.pipelines.execution import cross_tile_merge_of
 from traitform_mcp.pipelines.inference.passes import Detection
 

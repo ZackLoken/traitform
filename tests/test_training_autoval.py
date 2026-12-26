@@ -15,6 +15,10 @@ import pytest
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.pipelines.training.generic_trainer import train
+
 from tests._chain_fixtures import (
     BLOB_BUILDER,
     BUILT_DETECTOR,
@@ -24,13 +28,12 @@ from tests._image_fixtures import write_noise_image
 from tests._producer_fixtures import (
     big_single_source,
     label_image,
+)
+from tests._producer_fixtures import (
     train_val as _train_val,
 )
 from tests._training_values import drawn_split, stage, tiling_block
 from tests._verified_checkpoint_fixtures import partition_side as recorded_side
-from traitform_annotation.state import Annotation, BBox
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-from traitform_mcp.pipelines.training.generic_trainer import train
 
 if TYPE_CHECKING:
     from traitform_mcp.pipelines.data.split_construction import Partition
@@ -531,11 +534,12 @@ def _within_image_context(
 
     The run is opened by ``opened_run`` over a 4000x3000 single source.
     """
-    from tests._verified_checkpoint_fixtures import opened_run
     from traitform_mcp.experiments import observe_run
     from traitform_mcp.pipelines.training.subprocess_worker import (
         prepare_run_context,
     )
+
+    from tests._verified_checkpoint_fixtures import opened_run
 
     images_dir, stem = big_single_source(tmp_path / "ds", 4000, 3000)
     data_cfg = {
@@ -834,7 +838,6 @@ def test_a_spatial_split_raises_on_unresolvable_extent(tmp_path: Path) -> None:
     admitted through ``admit_over`` and its block resolved through ``run_sizes`` and
     ``_with_lattice``; the same block over a document stating its frame draws a train region.
     """
-    from tests._producer_fixtures import admit_over
     from traitform_mcp.pipelines.data.split_construction import (
         _with_lattice,
         run_sizes,
@@ -842,6 +845,8 @@ def test_a_spatial_split_raises_on_unresolvable_extent(tmp_path: Path) -> None:
         stated_shares,
     )
     from traitform_mcp.pipelines.schemas import DataSpec
+
+    from tests._producer_fixtures import admit_over
 
     stated = DataSpec.model_validate(
         {
@@ -886,8 +891,9 @@ def test_single_tiled_source_raises_on_an_unreadable_label(
     UnreadableLabelDocumentError and logs no training without validation.
     """
     import traitform_store
-    from tests._producer_fixtures import image_label_key
     from traitform_annotation.json_io import UnreadableLabelDocumentError
+
+    from tests._producer_fixtures import image_label_key
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     _save_png(images_dir / "mosaic.png")

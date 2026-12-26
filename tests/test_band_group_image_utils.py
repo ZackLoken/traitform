@@ -16,9 +16,9 @@ from typing import TYPE_CHECKING, NoReturn
 import numpy as np
 import pytest
 import tifffile
+from traitform_mcp.dataset_layout import image_dir, image_root
 
 from tests._producer_fixtures import GroupedDataset
-from traitform_mcp.dataset_layout import image_dir, image_root
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -142,11 +142,12 @@ def test_list_logical_images_refuses_a_directory_whose_manifest_will_not_read(
     grouped_dir: GroupedDataset,
 ) -> None:
     """The enumerator refuses the whole directory, naming the manifest, and lists none of it."""
-    from tests._producer_fixtures import unreadable_manifest, without_bands
     from traitform_mcp.pipelines.image_utils import (
         UnreadableBandGroupError,
         list_logical_images,
     )
+
+    from tests._producer_fixtures import unreadable_manifest, without_bands
 
     unreadable_manifest(grouped_dir.manifest, without_bands)
 
@@ -171,11 +172,12 @@ def test_list_logical_images_refuses_a_stem_collision_between_a_group_and_a_stan
     A raw standalone file whose own stem collides with a manifest's canonical stem is refused
     loudly, not dropped silently behind the manifest entry.
     """
-    from tests._producer_fixtures import write_band_group
     from traitform_mcp.pipelines.image_utils import (
         AmbiguousImageStemError,
         list_logical_images,
     )
+
+    from tests._producer_fixtures import write_band_group
 
     d = image_root(tmp_path)
     d.mkdir()
@@ -260,14 +262,15 @@ def test_resolving_a_raw_file_beside_a_same_stem_manifest_that_will_not_read_ref
     grouped_dir: GroupedDataset,
 ) -> None:
     """The resolver refuses ``cap.jpg`` beside ``cap.bandgroup`` once the manifest will not read."""
+    from traitform_mcp.pipelines.image_utils import (
+        UnreadableBandGroupError,
+        resolve_image_path,
+    )
+
     from tests._producer_fixtures import (
         unreadable_manifest,
         without_bands,
         write_image,
-    )
-    from traitform_mcp.pipelines.image_utils import (
-        UnreadableBandGroupError,
-        resolve_image_path,
     )
 
     raw = write_image(grouped_dir.images_dir / "cap.jpg", (4, 4))
@@ -332,7 +335,6 @@ def test_probe_channels_of_a_plain_tif_does_not_decode_pixels(
     Neither ``TiffFile.asarray`` nor ``TiffPage.asarray`` runs.
     """
     import tifffile as _tifffile
-
     from traitform_mcp.pipelines.derivations import probe_channels
 
     def no_decode(*a: object, **kw: object) -> NoReturn:
@@ -417,9 +419,10 @@ def test_a_band_group_of_channel_first_single_band_arrays_is_admitted_as_it_is_r
     A member stored as a ``(1, H, W)`` array is one band read the way it is opened, at one band:
     the header admits it and states the frame and count the reader serves.
     """
-    from tests._producer_fixtures import write_band_group
     from traitform_mcp.pipelines.image_utils import resolve_image_path
     from traitform_mcp.pipelines.raster_source import Rect, SourceHeader
+
+    from tests._producer_fixtures import write_band_group
 
     d = image_root(tmp_path)
     d.mkdir()
@@ -450,9 +453,10 @@ def test_a_band_group_naming_a_four_dimensional_array_is_refused_at_its_header(
     An array of four dimensions is no image of one band: the header refuses it when asked for its
     band count and when opened, naming the member file and its shape.
     """
-    from tests._producer_fixtures import write_band_group
     from traitform_mcp.pipelines.image_utils import resolve_image_path
     from traitform_mcp.pipelines.raster_source import SourceHeader
+
+    from tests._producer_fixtures import write_band_group
 
     d = image_root(tmp_path)
     d.mkdir()
@@ -481,10 +485,10 @@ def test_a_band_group_naming_a_multi_band_member_is_refused_at_its_header(
 ) -> None:
     """A band group naming a three-band member is refused by name at its header."""
     from PIL import Image
-
-    from tests._producer_fixtures import write_band_group, write_image
     from traitform_mcp.pipelines.image_utils import resolve_image_path
     from traitform_mcp.pipelines.raster_source import SourceHeader
+
+    from tests._producer_fixtures import write_band_group, write_image
 
     d = image_root(tmp_path)
     d.mkdir()

@@ -39,8 +39,9 @@ def main(argv: list[str] | None = None, *, prog: str | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    from traitform_mcp.tools.project_tools import import_project
     from traitform_store import bind
+
+    from traitform_mcp.tools.project_tools import import_project
 
     bind()
 

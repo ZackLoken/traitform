@@ -12,19 +12,12 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from ray.tune.search import SearchAlgorithm
-
     from traitform_mcp.pipelines.data.augmentations import Compose
 
 pytest.importorskip("torch")
 import torch
 from PIL import Image
 from torch.nn import functional
-
-from tests._training_values import (
-    asha_scheduler,
-    augmentation,
-    tune_arguments,
-)
 from traitform_mcp.pipelines.components.losses import (
     FocalLoss,
     build_loss,
@@ -33,6 +26,12 @@ from traitform_mcp.pipelines.components.losses import (
 from traitform_mcp.pipelines.data.augmentations import (
     RandomRotation,
     build_augmentation,
+)
+
+from tests._training_values import (
+    asha_scheduler,
+    augmentation,
+    tune_arguments,
 )
 
 # --------------------------------------------------------------------------
@@ -239,7 +238,6 @@ def test_semantic_seg_head_weighted_ce() -> None:
 def test_semantic_seg_head_advertises_no_loss_choice() -> None:
     """``SemanticSegHead`` takes no ``loss`` argument and refuses one by name."""
     import pytest as _pytest
-
     from traitform_mcp.pipelines.components.heads import SemanticSegHead
 
     with _pytest.raises(TypeError, match="'loss'"):
@@ -447,8 +445,9 @@ def test_horizontal_flip_flips_instance_masks_with_boxes() -> None:
 
 
 def test_vertical_flip_flips_semantic_mask() -> None:
-    from tests._producer_fixtures import painted_array
     from traitform_mcp.pipelines.data.augmentations import RandomVerticalFlip
+
+    from tests._producer_fixtures import painted_array
 
     img = Image.new("RGB", (64, 64))
     sem = torch.as_tensor(
@@ -554,7 +553,6 @@ def test_random_rotation_rotates_semantic_mask() -> None:
 def test_to_tune_space_maps_every_param_type() -> None:
     pytest.importorskip("ray")
     from ray import tune
-
     from traitform_mcp.pipelines.training.hpo import _to_tune_space
 
     space = _to_tune_space(
@@ -667,7 +665,6 @@ def test_build_scheduler_builds_each_scheduler_at_the_settings_its_block_states(
         MedianStoppingRule,
         PopulationBasedTraining,
     )
-
     from traitform_mcp.pipelines.training.hpo import build_scheduler
 
     space = {"lr": tune.loguniform(1e-5, 1e-2)}
@@ -782,7 +779,6 @@ def test_every_backend_searcher_retains_the_sweep_seed() -> None:
     """
     pytest.importorskip("ray")
     import numpy as np
-
     from traitform_mcp.pipelines.training.hpo import build_search_alg
 
     points = [{"lr": 1e-3}]
@@ -823,7 +819,6 @@ def test_a_blank_search_alg_refuses_naming_the_vocabulary() -> None:
 def test_build_search_alg_native_and_backend() -> None:
     pytest.importorskip("ray")
     from ray.tune.search.basic_variant import BasicVariantGenerator
-
     from traitform_mcp.pipelines.training.hpo import build_search_alg
 
     assert isinstance(

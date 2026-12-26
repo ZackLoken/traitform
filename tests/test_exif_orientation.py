@@ -14,7 +14,6 @@ from pathlib import Path
 import numpy as np
 import pytest
 from PIL import Image
-
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 pytest.importorskip("torch")
@@ -47,8 +46,9 @@ def _make_orient6_dataset(
     The image lands in the undated capture of ``tmp_path``, its on-disk pixels the
     upright image rotated 90°; the return is that directory and the marker's upright box.
     """
-    from tests._producer_fixtures import label_image, painted_frame
     from traitform_annotation.state import Annotation, BBox
+
+    from tests._producer_fixtures import label_image, painted_frame
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     images_dir.mkdir(parents=True)

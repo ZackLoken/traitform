@@ -16,9 +16,9 @@ if TYPE_CHECKING:
 
 pytest.importorskip("torch")
 import torch
+from traitform_mcp.pipelines.model_contract import overfit_check
 
 from tests._training_values import overfit_optimizer
-from traitform_mcp.pipelines.model_contract import overfit_check
 
 # What the checks below synthesize their batch at, the shape a run resolves for itself.
 CLS_DIMS = {"in_chans": 3, "num_classes": 2, "img_size": (64, 64)}
@@ -176,8 +176,9 @@ def test_the_preflight_overfit_check_steps_at_the_configs_head_rate(
     The check steps the model through the config's own optimizer block, so the head rate it
     states moves the weight by a different amount; both checks pass.
     """
-    from tests._training_values import adamw_optimizer
     from traitform_mcp.tools.training_tools import preflight_config
+
+    from tests._training_values import adamw_optimizer
 
     def losses(head_lr: float) -> list[float]:
         config = _regressor_config(
@@ -203,8 +204,9 @@ def test_the_preflight_overfit_check_of_a_config_with_no_optimizer_names_it(
     The config trains through its own ``training_source``, which reads no block, so the preflight
     stands; its overfit check takes no step and its issue names the block.
     """
-    from tests._chain_fixtures import BESPOKE_MODELS, SAVE_BUILT_WEIGHTS
     from traitform_mcp.tools.training_tools import preflight_config
+
+    from tests._chain_fixtures import BESPOKE_MODELS, SAVE_BUILT_WEIGHTS
 
     config = _regressor_config(tmp_path, training_source=SAVE_BUILT_WEIGHTS)
     del config["optimizer"]

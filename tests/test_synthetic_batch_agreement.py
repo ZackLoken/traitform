@@ -11,7 +11,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
-
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
@@ -20,9 +19,6 @@ if TYPE_CHECKING:
 pytest.importorskip("torch")
 pytest.importorskip("PIL")
 import torch
-
-from tests._producer_fixtures import dataset_over, registry_over
-from tests._training_values import overfit_optimizer
 from traitform_mcp.pipelines.components.heads import OrdinalHead
 from traitform_mcp.pipelines.eval_output import PREDICTION_KEY, compose
 from traitform_mcp.pipelines.model_contract import (
@@ -30,6 +26,9 @@ from traitform_mcp.pipelines.model_contract import (
     overfit_check,
 )
 from traitform_mcp.pipelines.training.collation import task_collate
+
+from tests._producer_fixtures import dataset_over, registry_over
+from tests._training_values import overfit_optimizer
 
 # What the smokes below synthesize their batch at, the shape a run resolves for itself.
 DET_DIMS = {"in_chans": 3, "num_classes": 1, "img_size": (64, 64)}
@@ -92,8 +91,9 @@ def _real_detection_item(tmp_path: Path) -> tuple[torch.Tensor, dict]:
     It writes a 96 by 48 image labeled with one ``bud`` box ``(4, 6, 40, 19)`` under a registry
     declaring ``bud``, and returns the first item of the detection dataset over it.
     """
-    from tests._producer_fixtures import label_image, registry_of, write_image
     from traitform_annotation.state import Annotation, BBox
+
+    from tests._producer_fixtures import label_image, registry_of, write_image
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     registry_over(tmp_path, registry_of("bud"))

@@ -11,9 +11,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, NoReturn
 
 import pytest
-
 import traitform_store
-from tests._web_fixtures import named_project
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from traitform_mcp.web_client import (
     GUI_STATE_DEFAULTS,
@@ -31,11 +29,12 @@ from traitform_web.state import (
     StateStore,
 )
 
+from tests._web_fixtures import named_project
+
 if TYPE_CHECKING:
     from collections.abc import Generator
 
     from fastapi.testclient import TestClient
-
     from traitform_store import Key, Txn
 
 
@@ -230,11 +229,11 @@ def test_every_served_image_name_is_the_one_a_capture_scan_derives(
     """
     import numpy as np
     import tifffile
-
-    from tests._producer_fixtures import write_band_group, write_image
     from traitform_mcp.pipelines.image_utils import logical_images_by_name
     from traitform_mcp.web_client import LabelsWritten
     from traitform_web.routes.annotate import load_labels
+
+    from tests._producer_fixtures import write_band_group, write_image
 
     images = image_dir(tmp_path / "ds", "2026-01-01")
     write_image(images / "a.jpg", (8, 8))

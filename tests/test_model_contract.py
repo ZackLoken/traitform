@@ -16,15 +16,12 @@ import pytest
 if TYPE_CHECKING:
     from torch import Tensor
     from torch.nn import Module
-
     from traitform_mcp.pipelines.model_build import SourceLayout
     from traitform_mcp.pipelines.schemas import ModelSourceSchema
 
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tests import bespoke_models
-from tests._training_values import overfit_optimizer
 from traitform_mcp.pipelines.eval_output import PREDICTION_KEY, compose
 from traitform_mcp.pipelines.model_build import build_from_model_source
 from traitform_mcp.pipelines.model_contract import (
@@ -36,6 +33,9 @@ from traitform_mcp.pipelines.schemas import (
     TrainGeometry,
     checked_train_config,
 )
+
+from tests import bespoke_models
+from tests._training_values import overfit_optimizer
 
 # What the smokes below synthesize their batch at, the shape a run resolves for itself.
 CLS_DIMS = {"in_chans": 3, "num_classes": 2, "img_size": (64, 64)}
@@ -94,10 +94,11 @@ def _source(builder: str) -> tuple[ModelSourceSchema, SourceLayout]:
     The model source declares this module, validated in a run config over no data; the layout
     is ``model_build.staged_sources``'s.
     """
-    from tests import REPO_ROOT
-    from tests._chain_fixtures import training_config, weights_normalization
     from traitform_mcp.pipelines.model_build import staged_sources
     from traitform_mcp.pipelines.schemas import train_config
+
+    from tests import REPO_ROOT
+    from tests._chain_fixtures import training_config, weights_normalization
 
     spec = train_config(
         training_config(

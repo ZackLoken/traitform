@@ -84,10 +84,11 @@ def _reference_stems(
     """
     if checkpoint.entry.origin == "foreign":
         return None
+    from traitform_store import canonical_path
+
     from traitform_mcp.experiments import run_resolution
     from traitform_mcp.pipelines.data.selection import REFERENCE_SIDES
     from traitform_mcp.pipelines.image_utils import stem_of
-    from traitform_store import canonical_path
 
     partition = run_resolution(
         checkpoint.entry.name, project=project
@@ -141,6 +142,7 @@ def _prepare_queue_sources(
         UnreadableLabelDocumentError,
         read_document_versioned,
     )
+
     from traitform_mcp.dataset_layout import label_key_of
 
     try:

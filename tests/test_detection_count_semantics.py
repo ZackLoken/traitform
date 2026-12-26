@@ -21,8 +21,6 @@ if TYPE_CHECKING:
 
 pytest.importorskip("torch")  # evaluation.py imports torch at module load
 
-from tests._dense_op_fixtures import whole_frame_record
-from tests._training_values import DISPERSION_QUANTILE
 from traitform_mcp.pipelines.training.evaluation import (
     EvaluationRecord,
     derive_operating_point_curve,
@@ -30,6 +28,9 @@ from traitform_mcp.pipelines.training.evaluation import (
     governing_counts,
     gt_record,
 )
+
+from tests._dense_op_fixtures import whole_frame_record
+from tests._training_values import DISPERSION_QUANTILE
 
 CENTER_MATCH_TOLERANCE = 10.0
 
@@ -255,10 +256,6 @@ def test_the_three_evaluation_record_producers_agree_on_a_frames_count(
     own output governed at the pass's cap and conf, and the record of the document the pass
     publishes each state the count the pass kept, and each scores it detection for detection.
     """
-    from tests._chain_fixtures import BLOB_BUILDER, published
-    from tests._producer_fixtures import seed_labeled_images
-    from tests._training_values import RATIONALE
-    from tests._verified_checkpoint_fixtures import registered_checkpoint
     from traitform_annotation.json_io import (
         read_label_document,
         read_predictions,
@@ -284,6 +281,11 @@ def test_the_three_evaluation_record_producers_agree_on_a_frames_count(
         records_from_detector,
         result_record,
     )
+
+    from tests._chain_fixtures import BLOB_BUILDER, published
+    from tests._producer_fixtures import seed_labeled_images
+    from tests._training_values import RATIONALE
+    from tests._verified_checkpoint_fixtures import registered_checkpoint
 
     images_dir = seed_labeled_images(
         image_dir(tmp_path / "ds", UNDATED_BUCKET),

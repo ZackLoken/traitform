@@ -257,8 +257,9 @@ def main(argv: list[str] | None = None, *, prog: str | None = None) -> int:
     args = ap.parse_args(argv)
 
     if args.workspace:
-        from traitform_mcp.workspace import workspace_from_environment
         from traitform_store import bind
+
+        from traitform_mcp.workspace import workspace_from_environment
 
         bind()
         print(build_workspace_worksheet(workspace_from_environment()))

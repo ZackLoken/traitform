@@ -16,10 +16,10 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from fastapi.testclient import TestClient
-
-    from tests._producer_fixtures import WrittenDataset
     from traitform_mcp.workspace import BoundProject
     from traitform_web.state import OpenProject
+
+    from tests._producer_fixtures import WrittenDataset
 
 from tests.hung_test_watchdog import pytest_timeout_set_timer
 from tests.ray_cluster_lock import pytest_configure, pytest_runtest_protocol
@@ -187,9 +187,10 @@ def fake_terminal(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
 
     The fake is ``tests/fake_terminal_app.py`` through ``TRAITFORM_TERMINAL_CMD``.
     """
-    from tests._terminal_fixtures import FAKE
     from traitform_web.routes import terminal as terminal_routes
     from traitform_web.terminal import TERMINAL_CMD_ENV
+
+    from tests._terminal_fixtures import FAKE
 
     monkeypatch.setenv(TERMINAL_CMD_ENV, f"{sys.executable} -u {FAKE}")
     yield
@@ -203,8 +204,9 @@ def tb_launches(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[Path]]:
 
     The launch itself is the manager's own; every child it tracks is stopped at teardown.
     """
-    from tests._tensorboard_parent import listening_argv
     from traitform_mcp.pipelines.training import tensorboard_manager as tb
+
+    from tests._tensorboard_parent import listening_argv
 
     calls: list[Path] = []
     launch = tb.launch_tensorboard
@@ -324,6 +326,9 @@ def data_dir(tmp_path: Path) -> WrittenDataset:
     ``live/2-11-26`` publishes boxes (288, 216, 352, 264) at 0.9 and (496, 372, 528, 396) at 0.7
     on each.
     """
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.dataset_layout import image_dir
+
     from tests._producer_fixtures import (
         WrittenDataset,
         label_image,
@@ -331,8 +336,6 @@ def data_dir(tmp_path: Path) -> WrittenDataset:
         registry_over,
         write_image,
     )
-    from traitform_annotation.state import Annotation, BBox
-    from traitform_mcp.dataset_layout import image_dir
 
     date = "2-11-26"
     subject = DATA_DIR_SUBJECT

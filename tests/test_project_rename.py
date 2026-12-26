@@ -14,13 +14,14 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import traitform_store as ts
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir, image_root
+from traitform_mcp.identity import actor
+
 from tests import REFUSED_NAMES
 from tests._audit_fixtures import audit_rows
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import register_dataset_at
 from tests._web_fixtures import named_project
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir, image_root
-from traitform_mcp.identity import actor
 
 if TYPE_CHECKING:
     import pytest
@@ -59,10 +60,11 @@ def test_a_rename_changes_the_display_name_and_leaves_the_directory_and_records_
     client: TestClient,
     tmp_path: Path,
 ) -> None:
-    from tests._verified_checkpoint_fixtures import finished_run
     from traitform_mcp.experiments import run_rows
     from traitform_mcp.project_record import read_record
     from traitform_mcp.tools.project_tools import read_datasets
+
+    from tests._verified_checkpoint_fixtures import finished_run
 
     ws = tmp_path.parent
     made = named_project(ws / "valley_block", "Valley block")
@@ -179,12 +181,6 @@ def test_a_project_moved_after_training_resolves_every_path_its_records_name(
     """
     import json
 
-    from tests._verified_checkpoint_fixtures import (
-        SAMPLE_DETECTOR_PASS,
-        detection_config,
-        finished_run,
-        opened_run,
-    )
     from traitform_mcp.buckets import read_bucket
     from traitform_mcp.experiments import (
         RUN_FILE,
@@ -206,6 +202,13 @@ def test_a_project_moved_after_training_resolves_every_path_its_records_name(
         prepare_run_context,
     )
     from traitform_mcp.tools.inference_tools import run_inference
+
+    from tests._verified_checkpoint_fixtures import (
+        SAMPLE_DETECTOR_PASS,
+        detection_config,
+        finished_run,
+        opened_run,
+    )
 
     ws = tmp_path.parent
     project = named_project(ws / "valley_block", "Valley block").root
