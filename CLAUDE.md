@@ -108,9 +108,7 @@ or schema that provides one may be replaced, as long as the guarantee holds.
 
 ```bash
 conda activate traitform
-pytest <the change's test files> --tb=short --timeout=300 -q   # CI runs the whole suite on every merge to main
-ruff check packages tests tools
-ruff format --check packages tests tools
+pytest <the change's test files> --tb=short --timeout=300 -q
 mypy                               # roots from mypy.ini, run from the repo root
 python tools/list_tools.py         # the MCP tool list; no document states its count
 npx --yes markdownlint-cli2@0.23.3   # the markdown gate, run from the repo root

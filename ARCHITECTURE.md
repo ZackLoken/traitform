@@ -401,7 +401,7 @@ maintainers configure locally; it is not part of the platform and is not declare
 file, so its presence or configuration varies per machine.
 
 `tools/` (repo root): a non-API surface, not imported by `traitform_mcp`, `traitform_web`, or
-`traitform_annotation` package code; each file is a CI/development script invoked directly
+`traitform_annotation` package code; each file is a development script invoked directly
 (`python tools/<name>.py`), or as `python -m tools.<name>` from the repository root when it imports
 the test suite's helpers or another tool, and `tools/README.md` says what each does. An operator
 command instead lives as a `cli/` module inside the package whose imports it needs, registered
@@ -1510,21 +1510,3 @@ Must agree: a documented call binds against the real function signature. Side A:
 `packages/traitform-mcp/src/traitform_mcp/knowledge/` (python fenced examples in the knowledge documents).
 Side B: none; no check verifies a knowledge document's fenced example against the real signature it
 calls.
-
-## S67. Local gate commands against the CI gate
-
-Must agree: the checks a contributor runs locally are the checks CI runs. Side A:
-`tools/gate_baseline.py` (`build_plan` reads every step of every job from the workflow, each shard
-leg included, and `OUT_OF_SCOPE_JOBS` names each job it leaves out with its reason). Side B:
-`.github/workflows/ci.yml` (`inputs` writes the Python, Frontend and Application input sets and, on
-a pull request, skips the jobs of a set whose marker says it passed at that hash; `python-tests`
-splits the tests not marked `full_checkout` across shards with pytest-split, each over a sparse
-checkout of the Python set with `TRAITFORM_MIN_TESTS`; `repository` runs the `full_checkout` tests,
-ruff and pip-audit on every push; `python`, the required check, passes only when `inputs`,
-`repository` and every shard passed, or the shards skipped on the marker; `timings`, which no check
-requires, follows the shards and keeps their timings for the next run's split; `mypy`, the shards
-and `repository` install through the one action `.github/actions/python-install`; `typescript`
-runs format:check/lint/typecheck/test/build over the Frontend set; `docker` builds
-`packages/traitform-web/Dockerfile` and polls the served GUI). `tests/test_ci_workflow.py` holds
-each job to one input set, to following one set's jobs with no job needing it, or to every push,
-and each set's marker job to exactly that set's jobs.
