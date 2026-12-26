@@ -574,7 +574,7 @@ def band_normalization_stats(
                 .numpy()
                 .astype(np.float64)
             )
-        except Exception:  # noqa: BLE001, an unreadable raster is skipped, not fatal
+        except Exception:
             continue
         if moments.add(arr):
             paths_read.append(source_path_of(path))
@@ -711,7 +711,7 @@ def band_normalization_stats_sampled(
                     )
                     read.append((label, rect))
                     covered += rect.width * rect.height
-        except Exception:  # noqa: BLE001, an unreadable raster is skipped, not fatal
+        except Exception:
             continue
     return moments.stats(
         read,

@@ -19,17 +19,17 @@ if TYPE_CHECKING:
 
 pytest.importorskip("torch")
 pytest.importorskip("PIL")
-import torch  # noqa: E402
+import torch
 
-from tests._producer_fixtures import dataset_over, registry_over  # noqa: E402
-from tests._training_values import overfit_optimizer  # noqa: E402
-from traitform_mcp.pipelines.components.heads import OrdinalHead  # noqa: E402
-from traitform_mcp.pipelines.eval_output import PREDICTION_KEY, compose  # noqa: E402
+from tests._producer_fixtures import dataset_over, registry_over
+from tests._training_values import overfit_optimizer
+from traitform_mcp.pipelines.components.heads import OrdinalHead
+from traitform_mcp.pipelines.eval_output import PREDICTION_KEY, compose
 from traitform_mcp.pipelines.model_contract import (
     check_model_contract,
     overfit_check,
-)  # noqa: E402
-from traitform_mcp.pipelines.training.collation import task_collate  # noqa: E402
+)
+from traitform_mcp.pipelines.training.collation import task_collate
 
 # What the smokes below synthesize their batch at, the shape a run resolves for itself.
 DET_DIMS = {"in_chans": 3, "num_classes": 1, "img_size": (64, 64)}

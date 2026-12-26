@@ -18,9 +18,9 @@ from PIL import Image
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 pytest.importorskip("torch")
-import torch  # noqa: E402
+import torch
 
-from tests._producer_fixtures import dataset_over  # noqa: E402
+from tests._producer_fixtures import dataset_over
 
 # --------------------------------------------------------------------------
 # Fixture: an Orientation-6 JPEG whose upright frame carries a known red marker,

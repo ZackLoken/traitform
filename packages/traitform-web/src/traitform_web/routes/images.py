@@ -986,10 +986,10 @@ def _overview_worker(job: OverviewJob) -> None:
     job.state = jobstore.Running()
     try:
         build_overviews(job.path, progress_cb=record)
-    except Exception as exc:  # noqa: BLE001, the job records what stopped it
+    except Exception as exc:
         try:
             built = bool(overview_dims(job.path))
-        except Exception:  # noqa: BLE001, a raster that will not open carries no pyramid
+        except Exception:
             built = False
         if not built:
             job.state = jobstore.Failed(error=str(exc))

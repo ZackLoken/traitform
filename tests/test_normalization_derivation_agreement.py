@@ -16,11 +16,11 @@ if TYPE_CHECKING:
 
 torch = pytest.importorskip("torch")
 
-from traitform_mcp.pipelines.derivations import (  # noqa: E402
+from traitform_mcp.pipelines.derivations import (
     band_normalization_stats,
     pretrained_normalization,
 )
-from traitform_mcp.pipelines.schemas import PretrainedWeights  # noqa: E402
+from traitform_mcp.pipelines.schemas import PretrainedWeights
 
 TIMM_TAG = "vit_tiny_patch16_224.augreg_in21k"
 """timm weights published under statistics other than ImageNet's (a mean and std of 0.5)."""

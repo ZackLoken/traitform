@@ -17,11 +17,11 @@ if TYPE_CHECKING:
     from traitform_mcp.workspace import BoundProject
 
 torch = pytest.importorskip("torch")
-import traitform_store  # noqa: E402
-from tests._audit_fixtures import audit_rows  # noqa: E402
-from tests._mapping_fixtures import CROP  # noqa: E402
-from tests._predictor_fixtures import StubPredictor, install  # noqa: E402
-from tests._producer_fixtures import (  # noqa: E402
+import traitform_store
+from tests._audit_fixtures import audit_rows
+from tests._mapping_fixtures import CROP
+from tests._predictor_fixtures import StubPredictor, install
+from tests._producer_fixtures import (
     dataset_registered,
     gray_frame,
     ingested_unregistered,
@@ -29,19 +29,19 @@ from tests._producer_fixtures import (  # noqa: E402
     register_dataset_at,
     unregistered_refusal,
 )
-from tests._server_calls import called_through_the_server  # noqa: E402
-from tests._verified_checkpoint_fixtures import (  # noqa: E402
+from tests._server_calls import called_through_the_server
+from tests._verified_checkpoint_fixtures import (
     SAMPLE_CONF,
     SAMPLE_DETECTOR_PASS,
     project_checkpoint,
 )
-from tests.test_typed_store_records import NO_ID  # noqa: E402
-from traitform_mcp.dataset_layout import (  # noqa: E402
+from tests.test_typed_store_records import NO_ID
+from traitform_mcp.dataset_layout import (
     bucket_key,
     image_dir,
     image_root,
 )
-from traitform_mcp.pipelines.execution import Stated  # noqa: E402
+from traitform_mcp.pipelines.execution import Stated
 
 
 @pytest.fixture(autouse=True)

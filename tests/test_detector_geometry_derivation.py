@@ -14,14 +14,14 @@ import pytest
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from traitform_mcp.pipelines.derivations import (  # noqa: E402
+from traitform_mcp.pipelines.derivations import (
     DERIVATION_IMPLEMENTATIONS,
     Region,
     char_sizes,
     derive_detector_geometry,
     gt_aspect_ratios,
 )
-from traitform_mcp.pipelines.schemas import DetectorGeometry  # noqa: E402
+from traitform_mcp.pipelines.schemas import DetectorGeometry
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

@@ -15,25 +15,25 @@ if TYPE_CHECKING:
 
 torch = pytest.importorskip("torch")
 
-import traitform_store as ts  # noqa: E402
-from tests._chain_fixtures import (  # noqa: E402
+import traitform_store as ts
+from tests._chain_fixtures import (
     BUILT_DETECTOR,
     run_config,
     training_config,
 )
-from tests._mapping_fixtures import CROP  # noqa: E402
-from tests._producer_fixtures import (  # noqa: E402
+from tests._mapping_fixtures import CROP
+from tests._producer_fixtures import (
     register_dataset_at,
     two_roots_refusal,
     unrooted_refusal,
 )
-from tests._training_values import (  # noqa: E402
+from tests._training_values import (
     RATIONALE,
     drawn_split,
     evaluation_block,
     tiling_block,
 )
-from tests._verified_checkpoint_fixtures import (  # noqa: E402
+from tests._verified_checkpoint_fixtures import (
     opened_run,
     resolved_run,
 )
@@ -41,8 +41,8 @@ from tests.test_selection_binding import (
     DATES,
     SUBJECT,
     _two_subject_two_date_dataset,
-)  # noqa: E402
-from traitform_mcp.dataset_layout import (  # noqa: E402
+)
+from traitform_mcp.dataset_layout import (
     capture_label_keys,
     image_dir,
     image_root,
@@ -50,16 +50,16 @@ from traitform_mcp.dataset_layout import (  # noqa: E402
     parse_capture_dir,
     parse_image_path,
 )
-from traitform_mcp.experiments import (  # noqa: E402
+from traitform_mcp.experiments import (
     RUN_FILE,
     experiment_dir,
     read_record,
     run_resolution,
 )
-from traitform_mcp.pipelines.data.selection import read_selection  # noqa: E402
-from traitform_mcp.pipelines.data.split_construction import resolve_run  # noqa: E402
-from traitform_mcp.pipelines.model_build import staged_sources  # noqa: E402
-from traitform_mcp.pipelines.schemas import train_config  # noqa: E402
+from traitform_mcp.pipelines.data.selection import read_selection
+from traitform_mcp.pipelines.data.split_construction import resolve_run
+from traitform_mcp.pipelines.model_build import staged_sources
+from traitform_mcp.pipelines.schemas import train_config
 
 
 def _real_drawn_experiment(

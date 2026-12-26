@@ -632,7 +632,7 @@ def launch_command(provider: Provider) -> Command | Unlaunchable:
     """
     if os.name == "nt":
         try:
-            import winpty  # noqa: F401
+            import winpty
         except ImportError:
             return Unlaunchable(
                 id=provider.id,

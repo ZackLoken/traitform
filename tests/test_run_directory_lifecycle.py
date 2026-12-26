@@ -24,13 +24,13 @@ if TYPE_CHECKING:
 
 pytest.importorskip("torch")
 
-from tests._training_values import (  # noqa: E402
+from tests._training_values import (
     drawn_split,
     fifo_search,
     sweep_space,
 )
-from traitform_mcp.pipelines.model_build import STATE_DICT_KEY  # noqa: E402
-from traitform_mcp.tools.training_tools import RunLaunched  # noqa: E402
+from traitform_mcp.pipelines.model_build import STATE_DICT_KEY
+from traitform_mcp.tools.training_tools import RunLaunched
 
 ONE_RATE = {"optimizer.backbone_lr": 0.01, "optimizer.head_lr": 0.01}
 """A trial point setting the backbone and head rates to one value, 0.01."""

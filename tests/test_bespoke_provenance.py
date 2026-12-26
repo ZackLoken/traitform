@@ -24,9 +24,9 @@ from tests._training_values import RATIONALE, drawn_split
 pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tests import bespoke_models  # noqa: E402
-from traitform_mcp.pipelines.execution import Stated, prepare  # noqa: E402
-from traitform_mcp.pipelines.model_build import snapshot_model_source  # noqa: E402
+from tests import bespoke_models
+from traitform_mcp.pipelines.execution import Stated, prepare
+from traitform_mcp.pipelines.model_build import snapshot_model_source
 
 
 def _model_source() -> dict:

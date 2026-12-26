@@ -13,14 +13,14 @@ import pytest
 pytest.importorskip("torch")
 pytest.importorskip("timm")
 
-import torch  # noqa: E402
-from timm.layers import DropPath, EvoNorm2dB0  # noqa: E402
-from torch import nn  # noqa: E402
+import torch
+from timm.layers import DropPath, EvoNorm2dB0
+from torch import nn
 
-from tests._frozen_stage_fixtures import FREEZE_BACKBONE  # noqa: E402
-from tests.bespoke_models import timm_backbone  # noqa: E402
-from traitform_mcp.pipelines.components.backbones import BackboneWrapper  # noqa: E402
-from traitform_mcp.pipelines.training.generic_trainer import (  # noqa: E402
+from tests._frozen_stage_fixtures import FREEZE_BACKBONE
+from tests.bespoke_models import timm_backbone
+from traitform_mcp.pipelines.components.backbones import BackboneWrapper
+from traitform_mcp.pipelines.training.generic_trainer import (
     apply_stage_freeze,
 )
 

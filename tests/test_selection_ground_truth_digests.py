@@ -28,10 +28,10 @@ if TYPE_CHECKING:
 
 torch = pytest.importorskip("torch")
 
-from tests._training_values import drawn_split  # noqa: E402
-from traitform_annotation.state import Annotation, BBox  # noqa: E402
-from traitform_mcp.pipelines.schemas import DataSpec  # noqa: E402
-from traitform_store import encode_record  # noqa: E402
+from tests._training_values import drawn_split
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.pipelines.schemas import DataSpec
+from traitform_store import encode_record
 
 IMG = 32
 SUBJECT = "leaf"

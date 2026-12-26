@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from tests._producer_fixtures import dataset_over, label_image, painted_array  # noqa: E402
+from tests._producer_fixtures import dataset_over, label_image, painted_array
 from tests._training_values import tiling_block
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 

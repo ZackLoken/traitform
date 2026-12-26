@@ -102,7 +102,7 @@ def sidecar_valid(path: str | Path) -> bool:
             for page in tif.pages:
                 if any(int(count) == 0 for count in page.databytecounts):
                     return False
-    except Exception:  # noqa: BLE001, an unparseable sidecar is invalid, not an error
+    except Exception:
         return False
     return True
 

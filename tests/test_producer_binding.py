@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 torch = pytest.importorskip("torch")
 pytest.importorskip("pycocotools")
 
-from tests._chain_fixtures import run_the_chain, synthetic_capture  # noqa: E402
+from tests._chain_fixtures import run_the_chain, synthetic_capture
 
 
 def _deliver(project: Path, root: Path, bucket: str, out: Path) -> dict:

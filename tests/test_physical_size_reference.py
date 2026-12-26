@@ -15,13 +15,13 @@ import pytest
 
 pytest.importorskip("torch")
 
-from tests import _trait_fixtures as fx, csv_rows  # noqa: E402
-from tests.test_physical_scale_assessment import (  # noqa: E402
+from tests import _trait_fixtures as fx, csv_rows
+from tests.test_physical_scale_assessment import (
     DATE,
     SUBJECT,
     _reference,
 )
-from traitform_mcp.dataset_layout import image_dir  # noqa: E402
+from traitform_mcp.dataset_layout import image_dir
 
 if TYPE_CHECKING:
     from pathlib import Path

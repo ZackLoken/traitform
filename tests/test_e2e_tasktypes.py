@@ -23,21 +23,21 @@ if TYPE_CHECKING:
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tests._chain_fixtures import (  # noqa: E402
+from tests._chain_fixtures import (
     BESPOKE_INSTANCE_SEG,
     BESPOKE_ORDINAL,
     BESPOKE_REGRESSOR,
     BESPOKE_SEMANTIC_SEG,
 )
-from tests._image_fixtures import write_noise_image  # noqa: E402
-from tests._producer_fixtures import dataset_over, label_image, run_over  # noqa: E402
-from tests._training_values import IOU_THRESHOLD  # noqa: E402
-from tests._verified_checkpoint_fixtures import (  # noqa: E402
+from tests._image_fixtures import write_noise_image
+from tests._producer_fixtures import dataset_over, label_image, run_over
+from tests._training_values import IOU_THRESHOLD
+from tests._verified_checkpoint_fixtures import (
     bespoke_source,
     trained_run,
 )
-from tests.tiny_trainer_fixtures import write_regression_dataset  # noqa: E402
-from traitform_annotation.state import Annotation, BBox, Polygon  # noqa: E402
+from tests.tiny_trainer_fixtures import write_regression_dataset
+from traitform_annotation.state import Annotation, BBox, Polygon
 
 IMG = 64
 

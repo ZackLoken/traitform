@@ -288,7 +288,7 @@ class OrthomosaicGeoreference:
         return factor
 
 
-from traitform_mcp.pipelines.postprocessing.plant_mapping import (  # noqa: E402
+from traitform_mcp.pipelines.postprocessing.plant_mapping import (
     GpsSource,
     PlantRecord,
     nearest_plant,

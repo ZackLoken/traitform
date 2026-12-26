@@ -15,16 +15,16 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
-from tests._audit_fixtures import audit_rows  # noqa: E402
+from tests._audit_fixtures import audit_rows
 from tests._verified_checkpoint_fixtures import (
     completed_checkpoint as _completed,
-)  # noqa: E402
-from traitform_mcp.experiments import observe  # noqa: E402
-from traitform_mcp.pipelines.model_build import METRICS_KEY, STATE_DICT_KEY  # noqa: E402
+)
+from traitform_mcp.experiments import observe
+from traitform_mcp.pipelines.model_build import METRICS_KEY, STATE_DICT_KEY
 from traitform_mcp.pipelines.training.envelope import (
     TrainContext,
     run_training_envelope,
-)  # noqa: E402
+)
 
 
 def _start(

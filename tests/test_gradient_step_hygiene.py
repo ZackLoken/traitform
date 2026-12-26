@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from traitform_mcp.subject_registry import Attribute
 
 pytest.importorskip("torch")
-import torch  # noqa: E402
+import torch
 
 from tests._training_values import adamw_optimizer
 from tests.tiny_trainer_fixtures import (

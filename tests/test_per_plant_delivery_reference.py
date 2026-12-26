@@ -16,9 +16,9 @@ import pytest
 
 pytest.importorskip("torch")
 
-from tests import _trait_fixtures as fx, csv_rows  # noqa: E402
-from tests._mapping_fixtures import COUNT_CROP  # noqa: E402
-from traitform_mcp.traits import (  # noqa: E402
+from tests import _trait_fixtures as fx, csv_rows
+from tests._mapping_fixtures import COUNT_CROP
+from traitform_mcp.traits import (
     PER_PLANT_COUNT_AGGREGATE,
     PER_PLANT_ORDINAL_AGGREGATE,
     PER_PLANT_REGRESSION_AGGREGATE,

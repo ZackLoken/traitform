@@ -14,14 +14,14 @@ import pytest
 pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tests._frozen_stage_fixtures import (  # noqa: E402
+from tests._frozen_stage_fixtures import (
     FREEZE_BACKBONE,
     opened,
     trained,
     unequal,
     weights_of,
 )
-from tests._training_values import stage  # noqa: E402
+from tests._training_values import stage
 
 if TYPE_CHECKING:
     from pathlib import Path

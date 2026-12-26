@@ -21,9 +21,9 @@ if TYPE_CHECKING:
 
 pytest.importorskip("torch")  # evaluation.py imports torch at module load
 
-from tests._dense_op_fixtures import whole_frame_record  # noqa: E402
-from tests._training_values import DISPERSION_QUANTILE  # noqa: E402
-from traitform_mcp.pipelines.training.evaluation import (  # noqa: E402
+from tests._dense_op_fixtures import whole_frame_record
+from tests._training_values import DISPERSION_QUANTILE
+from traitform_mcp.pipelines.training.evaluation import (
     EvaluationRecord,
     derive_operating_point_curve,
     detection_metrics,

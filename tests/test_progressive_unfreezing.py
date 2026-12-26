@@ -25,21 +25,21 @@ if TYPE_CHECKING:
 
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
-from torch import nn  # noqa: E402
+from torch import nn
 
-from tests._training_values import (  # noqa: E402
+from tests._training_values import (
     RATIONALE,
     adamw_optimizer,
     drawn_split,
     evaluation_block,
     stage,
 )
-from traitform_mcp.pipelines.model_build import STATE_DICT_KEY  # noqa: E402
+from traitform_mcp.pipelines.model_build import STATE_DICT_KEY
 from traitform_mcp.pipelines.training.generic_trainer import (
-    _warmup_starts,  # noqa: E402
-    train,  # noqa: E402
+    _warmup_starts,
+    train,
 )
-from traitform_mcp.pipelines.training.optimizer_factory import (  # noqa: E402
+from traitform_mcp.pipelines.training.optimizer_factory import (
     GROUPS_KEY,
     OPTIMIZER_STATE_KEY,
     capture_training_state,

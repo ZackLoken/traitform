@@ -622,7 +622,7 @@ def run_training_envelope(ctx: TrainContext) -> None:
         )
         body_dispatched = True
         dispatch_train_body(ctx)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         if run.status not in ("failed", "canceled"):
             run.status = "failed"
         if body_dispatched or not isinstance(exc, AuditEntryNotWrittenError):

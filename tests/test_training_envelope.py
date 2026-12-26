@@ -14,30 +14,30 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
-from tests._audit_fixtures import audit_rows, refuse_audit_appends  # noqa: E402
-from tests._producer_fixtures import dataset_over  # noqa: E402
-from tests._training_values import (  # noqa: E402
+from tests._audit_fixtures import audit_rows, refuse_audit_appends
+from tests._producer_fixtures import dataset_over
+from tests._training_values import (
     adamw_optimizer,
     drawn_split,
     evaluation_block,
     schedule,
     stage,
 )
-from tests._verified_checkpoint_fixtures import (  # noqa: E402
+from tests._verified_checkpoint_fixtures import (
     completed_checkpoint,
     detection_config,
     detector_declaring,
 )
-from traitform_mcp.experiments import observe_run  # noqa: E402
+from traitform_mcp.experiments import observe_run
 from traitform_mcp.pipelines.model_build import (
     CONFIG_KEY,
     METRICS_KEY,
     STATE_DICT_KEY,
-)  # noqa: E402
+)
 from traitform_mcp.pipelines.training.envelope import (
     TrainContext,
     run_training_envelope,
-)  # noqa: E402
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable

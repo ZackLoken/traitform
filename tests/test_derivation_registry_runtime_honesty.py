@@ -15,9 +15,9 @@ torch = pytest.importorskip(
     "torch"
 )  # evaluation.py imports torch at module load
 
-from tests._dense_op_fixtures import gt_only  # noqa: E402
-from tests._trait_fixtures import IOU_JITTER_PX, IOU_MARGIN, confirm_bare  # noqa: E402
-from traitform_mcp.pipelines.derivations import DERIVATION_IMPLEMENTATIONS  # noqa: E402
+from tests._dense_op_fixtures import gt_only
+from tests._trait_fixtures import IOU_JITTER_PX, IOU_MARGIN, confirm_bare
+from traitform_mcp.pipelines.derivations import DERIVATION_IMPLEMENTATIONS
 
 if TYPE_CHECKING:
     from collections.abc import Callable

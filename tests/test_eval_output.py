@@ -20,9 +20,9 @@ import pytest
 pytest.importorskip("torch")
 metrics = pytest.importorskip("sklearn.metrics")
 
-import torch  # noqa: E402
+import torch
 
-from tests._chain_fixtures import (  # noqa: E402
+from tests._chain_fixtures import (
     BESPOKE_CLASSIFIER,
     BESPOKE_MODELS,
     BESPOKE_ORDINAL,
@@ -31,13 +31,13 @@ from tests._chain_fixtures import (  # noqa: E402
     FRAME_STATISTICS,
     band_statistics,
 )
-from tests._training_values import (  # noqa: E402
+from tests._training_values import (
     IOU_THRESHOLD,
     RATIONALE,
     adamw_optimizer,
     drawn_split,
 )
-from traitform_mcp.pipelines.eval_output import (  # noqa: E402
+from traitform_mcp.pipelines.eval_output import (
     CONFIDENCES,
     PREDICTION_KEY,
     PROBABILITIES,
@@ -46,7 +46,7 @@ from traitform_mcp.pipelines.eval_output import (  # noqa: E402
     prediction,
     prediction_key,
 )
-from traitform_mcp.pipelines.model_contract import check_model_contract  # noqa: E402
+from traitform_mcp.pipelines.model_contract import check_model_contract
 
 if TYPE_CHECKING:
     from tests.bespoke_models import BespokeComposed

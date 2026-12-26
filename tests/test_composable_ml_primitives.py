@@ -25,8 +25,8 @@ if TYPE_CHECKING:
 torch = pytest.importorskip("torch")
 import torch.nn as nn
 
-from tests._producer_fixtures import dataset_over, run_over  # noqa: E402
-from tests._training_values import adamw_optimizer, sgd_optimizer  # noqa: E402
+from tests._producer_fixtures import dataset_over, run_over
+from tests._training_values import adamw_optimizer, sgd_optimizer
 
 # ====================================================================
 # Data Layer & Datasets

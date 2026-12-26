@@ -20,8 +20,8 @@ if TYPE_CHECKING:
     )
 
 pytest.importorskip("torch")
-from tests._producer_fixtures import write_image  # noqa: E402
-from tests.scorer_models import predictor_for  # noqa: E402
+from tests._producer_fixtures import write_image
+from tests.scorer_models import predictor_for
 
 
 def test_diversity_scorer_no_backbone_raises(tmp_path: Path) -> None:

@@ -20,11 +20,11 @@ from pydantic import TypeAdapter, ValidationError
 
 pytest.importorskip("fastapi")
 
-import traitform_store  # noqa: E402
-from tests import REFUSED_NAMES  # noqa: E402
-from traitform_annotation.viz import CanvasShape  # noqa: E402
-from traitform_mcp.dataset_layout import image_root  # noqa: E402
-from traitform_mcp.web_client import (  # noqa: E402
+import traitform_store
+from tests import REFUSED_NAMES
+from traitform_annotation.viz import CanvasShape
+from traitform_mcp.dataset_layout import image_root
+from traitform_mcp.web_client import (
     canvas_geometry_key,
     canvas_meta_key,
     read_canvas_geometry,

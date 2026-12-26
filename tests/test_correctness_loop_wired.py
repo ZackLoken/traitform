@@ -32,11 +32,11 @@ from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from torch import nn  # noqa: E402
+from torch import nn
 
-from traitform_mcp.pipelines.data.datasets import BaseDataset  # noqa: E402
-from traitform_mcp.pipelines.model_build import resolve_contract_dims  # noqa: E402
-from traitform_mcp.pipelines.schemas import TrainGeometry  # noqa: E402
+from traitform_mcp.pipelines.data.datasets import BaseDataset
+from traitform_mcp.pipelines.model_build import resolve_contract_dims
+from traitform_mcp.pipelines.schemas import TrainGeometry
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Sequence

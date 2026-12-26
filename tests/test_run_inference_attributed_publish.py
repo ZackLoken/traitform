@@ -19,13 +19,13 @@ if TYPE_CHECKING:
 
 torch = pytest.importorskip("torch")
 
-from tests._chain_fixtures import detected  # noqa: E402
-from tests._predictor_fixtures import BOX, StubPredictor, install  # noqa: E402
-from tests._producer_fixtures import registry_of, write_image  # noqa: E402
-from tests._verified_checkpoint_fixtures import SAMPLE_DETECTOR_PASS  # noqa: E402
-from traitform_mcp import subject_registry as cr  # noqa: E402
-from traitform_mcp.dataset_layout import image_dir  # noqa: E402
-from traitform_mcp.pipelines.execution import Stated  # noqa: E402
+from tests._chain_fixtures import detected
+from tests._predictor_fixtures import BOX, StubPredictor, install
+from tests._producer_fixtures import registry_of, write_image
+from tests._verified_checkpoint_fixtures import SAMPLE_DETECTOR_PASS
+from traitform_mcp import subject_registry as cr
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.pipelines.execution import Stated
 
 SUBJECT = "bud"
 COLOR = cr.Attribute("color", "categorical", ("red", "blue"))

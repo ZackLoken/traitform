@@ -1133,7 +1133,7 @@ def fake_popen(
     """
     import subprocess
 
-    import traitform_mcp.tools.training_tools  # noqa: F401  # imported before Popen is replaced
+    import traitform_mcp.tools.training_tools
 
     class _RecordedChild:
         pid = 424242

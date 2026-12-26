@@ -18,10 +18,10 @@ if TYPE_CHECKING:
 
     from traitform_mcp.pipelines.schemas import Rect
 
-from tests._producer_fixtures import big_single_source  # noqa: E402
-from tests._training_values import drawn_split, tiling_block  # noqa: E402
-from traitform_mcp.pipelines.operating_point import spatial_disjointness  # noqa: E402
-from traitform_mcp.pipelines.schemas import SpatialManifest  # noqa: E402
+from tests._producer_fixtures import big_single_source
+from tests._training_values import drawn_split, tiling_block
+from traitform_mcp.pipelines.operating_point import spatial_disjointness
+from traitform_mcp.pipelines.schemas import SpatialManifest
 
 MOSAIC_W, MOSAIC_H = 4000, 3000
 GAPPED = SpatialManifest.model_construct(

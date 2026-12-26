@@ -174,7 +174,7 @@ def _gdal_capture_date(path: Path, date_item: str | None) -> CaptureDate:
                     ),
                     None,
                 )
-    except Exception as exc:  # noqa: BLE001, rasterio raises driver-specific errors
+    except Exception as exc:
         return Unreadable(message=f"raster metadata could not be read: {exc}")
     found = next(((k, v) for k, v in stated.items() if v), None)
     if found is None:

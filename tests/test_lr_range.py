@@ -14,11 +14,11 @@ from typing import TYPE_CHECKING
 import pytest
 
 pytest.importorskip("torch")
-import torch  # noqa: E402
-from torch import nn  # noqa: E402
+import torch
+from torch import nn
 
-from tests._training_values import sgd_optimizer, stage  # noqa: E402
-from tests.tiny_trainer_fixtures import (  # noqa: E402
+from tests._training_values import sgd_optimizer, stage
+from tests.tiny_trainer_fixtures import (
     BACKBONE_REGRESSOR,
     QUADRATIC_BOWL,
     TRAIN_INTENSITIES,

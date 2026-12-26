@@ -21,20 +21,20 @@ if TYPE_CHECKING:
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tests._training_values import (  # noqa: E402
+from tests._training_values import (
     COMBINED_SCORER,
     DISPERSION_QUANTILE,
     EQUIVALENCE_Z,
     RATIONALE,
 )
-from tests._verified_checkpoint_fixtures import (  # noqa: E402
+from tests._verified_checkpoint_fixtures import (
     finished_run,
     foreign_checkpoint,
     registered_checkpoint,
     secondary_checkpoint,
 )
-from traitform_mcp.pipelines.execution import Stated  # noqa: E402
-from traitform_mcp.pipelines.model_build import METRICS_KEY, STATE_DICT_KEY  # noqa: E402
+from traitform_mcp.pipelines.execution import Stated
+from traitform_mcp.pipelines.model_build import METRICS_KEY, STATE_DICT_KEY
 
 
 def _images(tmp_path: Path) -> Path:

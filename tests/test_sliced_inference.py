@@ -51,7 +51,7 @@ if TYPE_CHECKING:
 
 torch = pytest.importorskip("torch")
 
-from traitform_mcp.pipelines.execution import EXECUTION_RECORD, Stated  # noqa: E402
+from traitform_mcp.pipelines.execution import EXECUTION_RECORD, Stated
 
 pytest.importorskip("sahi")
 

@@ -35,21 +35,21 @@ torch = pytest.importorskip(
     "torch"
 )  # evaluation.py imports torch at module load
 
-from torch.nn import Module  # noqa: E402
+from torch.nn import Module
 
-from tests import _trait_fixtures as fx  # noqa: E402
-from tests._dense_op_fixtures import (  # noqa: E402
+from tests import _trait_fixtures as fx
+from tests._dense_op_fixtures import (
     gt_only,
     toy_records,
     whole_frame_record,
 )
-from tests._image_fixtures import write_noise_image  # noqa: E402
-from tests._producer_fixtures import (  # noqa: E402
+from tests._image_fixtures import write_noise_image
+from tests._producer_fixtures import (
     WrittenDataset,
     checkpoint_admission,
     write_image,
 )
-from tests._training_values import (  # noqa: E402
+from tests._training_values import (
     DISPERSION_QUANTILE,
     IOU_THRESHOLD,
     MASK_CUT,
@@ -59,17 +59,17 @@ from tests._training_values import (  # noqa: E402
     drawn_split,
     evaluation_block,
 )
-from tests.bespoke_models import _KeepsItsOperatingPoint  # noqa: E402
-from traitform_annotation.matching import match_pairs  # noqa: E402
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir  # noqa: E402
-from traitform_mcp.pipelines.data.label_queries import registry_scope  # noqa: E402
-from traitform_mcp.pipelines.data.selection import ClassScope  # noqa: E402
-from traitform_mcp.pipelines.execution import Stated  # noqa: E402
-from traitform_mcp.pipelines.schemas import COMPARABILITY_IOU, ScoreWeights  # noqa: E402
-from traitform_mcp.pipelines.training.eval_runners import (  # noqa: E402
+from tests.bespoke_models import _KeepsItsOperatingPoint
+from traitform_annotation.matching import match_pairs
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.pipelines.data.label_queries import registry_scope
+from traitform_mcp.pipelines.data.selection import ClassScope
+from traitform_mcp.pipelines.execution import Stated
+from traitform_mcp.pipelines.schemas import COMPARABILITY_IOU, ScoreWeights
+from traitform_mcp.pipelines.training.eval_runners import (
     run_test_evaluation,
 )
-from traitform_mcp.pipelines.training.evaluation import (  # noqa: E402
+from traitform_mcp.pipelines.training.evaluation import (
     EvaluationRecord,
     classification_metrics,
     comparability_criterion,
@@ -88,7 +88,7 @@ from traitform_mcp.pipelines.training.evaluation import (  # noqa: E402
     regression_metrics,
     resolve_match_criterion,
 )
-from traitform_mcp.pipelines.training.generic_trainer import (  # noqa: E402
+from traitform_mcp.pipelines.training.generic_trainer import (
     resolve_selection_metric,
     selection_value,
 )
@@ -1527,8 +1527,8 @@ def test_an_evaluation_identity_stated_without_its_regime_refuses_naming_it(
 
 torchvision = pytest.importorskip("torchvision")
 
-from tests._training_values import adamw_optimizer  # noqa: E402
-from traitform_mcp.pipelines.training.generic_trainer import train  # noqa: E402
+from tests._training_values import adamw_optimizer
+from traitform_mcp.pipelines.training.generic_trainer import train
 
 IMG = 64
 

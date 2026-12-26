@@ -14,8 +14,8 @@ import pytest
 
 pytest.importorskip("torch")
 
-from tests import csv_rows  # noqa: E402
-from tests._mapping_fixtures import (  # noqa: E402
+from tests import csv_rows
+from tests._mapping_fixtures import (
     CROP,
     PHOTO_POSITION_ERROR_M,
     PLOTS,
@@ -23,7 +23,7 @@ from tests._mapping_fixtures import (  # noqa: E402
     write_photos,
     write_plots_csv,
 )
-from traitform_mcp.dataset_layout import image_dir  # noqa: E402
+from traitform_mcp.dataset_layout import image_dir
 
 if TYPE_CHECKING:
     from pathlib import Path

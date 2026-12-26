@@ -37,9 +37,9 @@ if TYPE_CHECKING:
 
 pytest.importorskip("torch")
 
-from tests._chain_fixtures import BUILT_DETECTOR  # noqa: E402
-from tests._producer_fixtures import gray_frame  # noqa: E402
-from tests._training_values import (  # noqa: E402
+from tests._chain_fixtures import BUILT_DETECTOR
+from tests._producer_fixtures import gray_frame
+from tests._training_values import (
     IOU_THRESHOLD,
     augmentation,
     tiling_block,
@@ -49,11 +49,11 @@ SCORED = {"iou_threshold": IOU_THRESHOLD, "trait": None}
 """What the full-frame runner scores these references under: the sample IoU and no trait."""
 
 pytest.importorskip("torchvision")
-import torch  # noqa: E402
+import torch
 
-from tests.bespoke_models import _KeepsItsOperatingPoint  # noqa: E402
+from tests.bespoke_models import _KeepsItsOperatingPoint
 from traitform_mcp.pipelines.inference.generic_predictor import (
-    GenericPredictor,  # noqa: E402
+    GenericPredictor,
 )
 
 TILE = 64

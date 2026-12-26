@@ -24,9 +24,9 @@ if TYPE_CHECKING:
 pytest.importorskip("torch")
 
 pytest.importorskip("torchvision")
-import torch  # noqa: E402
+import torch
 
-from tests._chain_fixtures import (  # noqa: E402
+from tests._chain_fixtures import (
     ATTRIBUTE,
     BUILT_DETECTOR,
     FRAME_STATISTICS,
@@ -34,17 +34,17 @@ from tests._chain_fixtures import (  # noqa: E402
     VALUES,
     attributed_series,
 )
-from tests._producer_fixtures import registry_of  # noqa: E402
-from tests._training_values import (  # noqa: E402
+from tests._producer_fixtures import registry_of
+from tests._training_values import (
     DISPERSION_QUANTILE,
     EQUIVALENCE_Z,
     IOU_THRESHOLD,
     RATIONALE,
 )
-from tests.bespoke_models import _KeepsItsOperatingPoint  # noqa: E402
-from traitform_annotation.json_io import UNASSESSED  # noqa: E402
-from traitform_mcp import subject_registry as cr  # noqa: E402
-from traitform_mcp.pipelines.execution import Stated  # noqa: E402
+from tests.bespoke_models import _KeepsItsOperatingPoint
+from traitform_annotation.json_io import UNASSESSED
+from traitform_mcp import subject_registry as cr
+from traitform_mcp.pipelines.execution import Stated
 
 UNFILTERED = Stated(tile=False, conf=0.0, rationale=RATIONALE)
 """An untiled pass keeping every box up to the checkpoint's density."""

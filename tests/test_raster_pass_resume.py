@@ -27,17 +27,17 @@ torch = pytest.importorskip("torch")
 
 pytest.importorskip("torchvision")
 
-import traitform_store  # noqa: E402
-from tests._mapping_fixtures import COUNT_CROP  # noqa: E402
-from tests._producer_fixtures import register_dataset_at  # noqa: E402
-from tests._training_values import MASK_CUT  # noqa: E402
-from tests.test_orthomosaic_tools import (  # noqa: E402
+import traitform_store
+from tests._mapping_fixtures import COUNT_CROP
+from tests._producer_fixtures import register_dataset_at
+from tests._training_values import MASK_CUT
+from tests.test_orthomosaic_tools import (
     TILE,
     _bespoke_detection_checkpoint,
     _raster,
     _write_geo_raster,
 )
-from traitform_mcp.pipelines.execution import EXECUTION_RECORD, MaskCut  # noqa: E402
+from traitform_mcp.pipelines.execution import EXECUTION_RECORD, MaskCut
 
 
 def _instance_seg_checkpoint(tmp_path: Path) -> str:

@@ -35,14 +35,14 @@ from tests._chain_fixtures import (
     training_config,
     weights_statistics,
 )
-from tests._producer_fixtures import registry_over, scope_over  # noqa: E402
-from tests._training_values import (  # noqa: E402
+from tests._producer_fixtures import registry_over, scope_over
+from tests._training_values import (
     drawn_split,
     evaluation_block,
     tiling_block,
 )
-from traitform_mcp import subject_registry  # noqa: E402
-from traitform_mcp.pipelines.model_build import (  # noqa: E402
+from traitform_mcp import subject_registry
+from traitform_mcp.pipelines.model_build import (
     CONFIG_KEY,
     GEOMETRY_KEY,
     SNAPSHOT_KEY,
@@ -51,7 +51,7 @@ from traitform_mcp.pipelines.model_build import (  # noqa: E402
     resolve_contract_dims,
     snapshot_model_source,
 )
-from traitform_mcp.pipelines.schemas import (  # noqa: E402
+from traitform_mcp.pipelines.schemas import (
     HANDED_TO_BUILDER,
     TrainGeometry,
     checked_train_config,

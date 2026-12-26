@@ -32,8 +32,8 @@ if TYPE_CHECKING:
 torch = pytest.importorskip("torch")
 pytest.importorskip("pycocotools")
 
-from tests import _trait_fixtures as fx  # noqa: E402
-from tests._chain_fixtures import (  # noqa: E402
+from tests import _trait_fixtures as fx
+from tests._chain_fixtures import (
     DATE,
     IMG,
     SUBJECT,
@@ -45,12 +45,12 @@ from tests._chain_fixtures import (  # noqa: E402
     synthetic_capture,
     train_on,
 )
-from tests._dense_op_fixtures import dense_records, good_cal_holdout  # noqa: E402
-from tests._producer_fixtures import (  # noqa: E402
+from tests._dense_op_fixtures import dense_records, good_cal_holdout
+from tests._producer_fixtures import (
     two_roots_refusal,
     unrooted_refusal,
 )
-from tests._training_values import (  # noqa: E402
+from tests._training_values import (
     COUNT_TEST,
     DISPERSION_QUANTILE,
     EQUIVALENCE_Z,
@@ -58,10 +58,10 @@ from tests._training_values import (  # noqa: E402
     RATIONALE,
     collection_pass,
 )
-from tests._verified_checkpoint_fixtures import SAMPLE_DETECTOR_PASS  # noqa: E402
-from traitform_annotation import json_io  # noqa: E402
-from traitform_annotation.state import Annotation, Polygon  # noqa: E402
-from traitform_mcp.pipelines.execution import Stated  # noqa: E402
+from tests._verified_checkpoint_fixtures import SAMPLE_DETECTOR_PASS
+from traitform_annotation import json_io
+from traitform_annotation.state import Annotation, Polygon
+from traitform_mcp.pipelines.execution import Stated
 
 
 def _trained(

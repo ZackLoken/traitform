@@ -15,8 +15,8 @@ import pytest
 torch = pytest.importorskip("torch")
 pytest.importorskip("sklearn")
 
-from tests._chain_fixtures import BESPOKE_FRACTIONAL_ORDINAL  # noqa: E402
-from tests._training_values import (  # noqa: E402
+from tests._chain_fixtures import BESPOKE_FRACTIONAL_ORDINAL
+from tests._training_values import (
     DISPERSION_QUANTILE,
     EQUIVALENCE_Z,
     IOU_THRESHOLD,

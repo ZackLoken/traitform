@@ -17,9 +17,9 @@ if TYPE_CHECKING:
     from traitform_mcp.pipelines.training.run_registry import TrainRun
 
 torch = pytest.importorskip("torch")
-import numpy as np  # noqa: E402
+import numpy as np
 
-from traitform_mcp.pipelines.training.generic_trainer import set_seed  # noqa: E402
+from traitform_mcp.pipelines.training.generic_trainer import set_seed
 
 
 def test_set_seed_reproducible() -> None:
@@ -50,19 +50,19 @@ def test_set_seed_sets_cudnn_flags() -> None:
 
 pytest.importorskip("torchvision")
 
-import traitform_mcp.pipelines.components.backbones  # noqa: F401,E402
-import traitform_mcp.pipelines.components.heads  # noqa: F401,E402
-import traitform_mcp.pipelines.components.losses  # noqa: F401,E402
-import traitform_mcp.pipelines.components.necks  # noqa: F401,E402
-from tests._producer_fixtures import dataset_over  # noqa: E402
-from tests._training_values import (  # noqa: E402
+import traitform_mcp.pipelines.components.backbones
+import traitform_mcp.pipelines.components.heads
+import traitform_mcp.pipelines.components.losses
+import traitform_mcp.pipelines.components.necks
+from tests._producer_fixtures import dataset_over
+from tests._training_values import (
     adamw_optimizer,
     drawn_split,
     evaluation_block,
     schedule,
     stage,
 )
-from traitform_mcp.pipelines.training.generic_trainer import run_loaders, train  # noqa: E402
+from traitform_mcp.pipelines.training.generic_trainer import run_loaders, train
 
 
 def _classification_data(tmp_path: Path, n: int = 6) -> tuple[str, str]:

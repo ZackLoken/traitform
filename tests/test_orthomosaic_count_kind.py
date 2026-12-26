@@ -35,7 +35,7 @@ if TYPE_CHECKING:
 pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tests import test_orthomosaic_tools as ortho  # noqa: E402
+from tests import test_orthomosaic_tools as ortho
 
 KIND = "per_plant_orthomosaic_count"
 """The orthomosaic count's delivery kind, as a trait revision and a delivery event store it."""

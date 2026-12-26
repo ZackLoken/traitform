@@ -16,9 +16,9 @@ pytest.importorskip("torch")
 from tests._chain_fixtures import (
     FRAME_STATISTICS,
     training_config,
-)  # noqa: E402
-from tests._training_values import drawn_split, evaluation_block  # noqa: E402
-from tests._verified_checkpoint_fixtures import (  # noqa: E402
+)
+from tests._training_values import drawn_split, evaluation_block
+from tests._verified_checkpoint_fixtures import (
     built_detector,
     run_to_end,
 )

@@ -13,19 +13,19 @@ pytest.importorskip(
     "torch"
 )  # operating_point imports evaluation, which imports torch
 
-from tests import _trait_fixtures as fx  # noqa: E402
-from tests._dense_op_fixtures import whole_frame_record  # noqa: E402
-from tests._training_values import (  # noqa: E402
+from tests import _trait_fixtures as fx
+from tests._dense_op_fixtures import whole_frame_record
+from tests._training_values import (
     COUNT_TEST,
     DISPERSION_QUANTILE,
 )
-from traitform_mcp.assessment_evidence import (  # noqa: E402
+from traitform_mcp.assessment_evidence import (
     CountEvidence,
     FailureName,
     effective_count_bias_tolerance,
 )
-from traitform_mcp.pipelines.operating_point import count_criterion  # noqa: E402
-from traitform_mcp.pipelines.training.evaluation import (  # noqa: E402
+from traitform_mcp.pipelines.operating_point import count_criterion
+from traitform_mcp.pipelines.training.evaluation import (
     EvaluationRecord,
     derive_operating_point_curve,
     gt_class_avg_size,

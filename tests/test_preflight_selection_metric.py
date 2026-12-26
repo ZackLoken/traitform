@@ -18,7 +18,7 @@ from tests._training_values import drawn_split, evaluation_block
 pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tests.test_correctness_loop_wired import (  # noqa: E402
+from tests.test_correctness_loop_wired import (
     _admitted_tree,
     _semantic_seg_config,
 )

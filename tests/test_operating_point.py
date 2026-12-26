@@ -21,14 +21,14 @@ torch = pytest.importorskip(
     "torch"
 )  # evaluation.py imports torch at module load
 
-from tests._dense_op_fixtures import (  # noqa: E402
-    ann as _ann,  # noqa: E402
+from tests._dense_op_fixtures import (
+    ann as _ann,
     dense_records,
-    toy_records as _records,  # noqa: E402
+    toy_records as _records,
     whole_frame_record,
 )
-from tests._training_values import DISPERSION_QUANTILE  # noqa: E402
-from traitform_mcp.pipelines.training.evaluation import (  # noqa: E402
+from tests._training_values import DISPERSION_QUANTILE
+from traitform_mcp.pipelines.training.evaluation import (
     derive_operating_point_curve,
     gt_class_avg_size,
     pick_count_unbiased,

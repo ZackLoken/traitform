@@ -16,8 +16,8 @@ from tests._chain_fixtures import (
     training_config,
     weights_statistics,
 )
-from tests._producer_fixtures import dataset_over  # noqa: E402
-from tests._training_values import RATIONALE, drawn_split  # noqa: E402
+from tests._producer_fixtures import dataset_over
+from tests._training_values import RATIONALE, drawn_split
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:

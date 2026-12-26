@@ -23,16 +23,16 @@ if TYPE_CHECKING:
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tests import bespoke_models  # noqa: E402
-from tests._training_values import overfit_optimizer  # noqa: E402
-from traitform_mcp.pipelines.eval_output import PREDICTION_KEY, compose  # noqa: E402
-from traitform_mcp.pipelines.model_build import build_from_model_source  # noqa: E402
-from traitform_mcp.pipelines.model_contract import (  # noqa: E402
+from tests import bespoke_models
+from tests._training_values import overfit_optimizer
+from traitform_mcp.pipelines.eval_output import PREDICTION_KEY, compose
+from traitform_mcp.pipelines.model_build import build_from_model_source
+from traitform_mcp.pipelines.model_contract import (
     check_model_contract,
     overfit_check,
     synth_batch,
 )
-from traitform_mcp.pipelines.schemas import (  # noqa: E402
+from traitform_mcp.pipelines.schemas import (
     TrainGeometry,
     checked_train_config,
 )

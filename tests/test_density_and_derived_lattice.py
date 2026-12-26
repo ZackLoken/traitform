@@ -17,8 +17,8 @@ import pytest
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tests import REPO_ROOT  # noqa: E402
-from tests._training_values import (  # noqa: E402
+from tests import REPO_ROOT
+from tests._training_values import (
     RATIONALE,
     drawn_split,
     tiling_block,
@@ -26,11 +26,11 @@ from tests._training_values import (  # noqa: E402
 from tests._verified_checkpoint_fixtures import (
     SAMPLE_CONF,
     SAMPLE_DETECTOR_PASS,
-)  # noqa: E402
-from traitform_annotation.state import Annotation, BBox  # noqa: E402
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir  # noqa: E402
-from traitform_mcp.pipelines.data.datasets import BaseDataset  # noqa: E402
-from traitform_mcp.pipelines.execution import ExecutionRefusedError, Stated  # noqa: E402
+)
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.pipelines.data.datasets import BaseDataset
+from traitform_mcp.pipelines.execution import ExecutionRefusedError, Stated
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence

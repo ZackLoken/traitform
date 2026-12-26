@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pytest
 
-from tests._producer_fixtures import dataset_over  # noqa: E402
+from tests._producer_fixtures import dataset_over
 from tests._training_values import tiling_block
 from traitform_annotation.matching import geometry_rings, shapely_geometry
 from traitform_annotation.state import BBox, Polygon

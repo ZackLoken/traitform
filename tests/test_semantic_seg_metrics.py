@@ -18,9 +18,9 @@ torch = pytest.importorskip(
     "torch"
 )  # evaluation.py imports torch at module load
 
-from tests._producer_fixtures import dataset_over  # noqa: E402
-from tests._training_values import IOU_THRESHOLD  # noqa: E402
-from traitform_mcp.pipelines.training.evaluation import (  # noqa: E402
+from tests._producer_fixtures import dataset_over
+from tests._training_values import IOU_THRESHOLD
+from traitform_mcp.pipelines.training.evaluation import (
     evaluate,
     semantic_seg_metrics,
 )

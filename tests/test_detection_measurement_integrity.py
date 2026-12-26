@@ -40,10 +40,10 @@ if TYPE_CHECKING:
 
 torch = pytest.importorskip("torch")
 
-from tests._chain_fixtures import detected  # noqa: E402
-from tests._mapping_fixtures import COUNT_CROP  # noqa: E402
-from tests._predictor_fixtures import StubPredictor, install  # noqa: E402
-from tests._producer_fixtures import (  # noqa: E402
+from tests._chain_fixtures import detected
+from tests._mapping_fixtures import COUNT_CROP
+from tests._predictor_fixtures import StubPredictor, install
+from tests._producer_fixtures import (
     label_image,
     register_dataset_at,
     seed_bud_images,
@@ -55,17 +55,17 @@ from tests._training_values import (
     VALIDATION_CONF,
     drawn_split,
     tiling_block,
-)  # noqa: E402
-from tests._verified_checkpoint_fixtures import (  # noqa: E402
+)
+from tests._verified_checkpoint_fixtures import (
     SAMPLE_DETECTOR_PASS,
     SCOPED_DATA,
     project_checkpoint,
     verified_checkpoint,
 )
-from traitform_mcp.pipelines.execution import Stated  # noqa: E402
-from traitform_mcp.pipelines.model_build import CONFIG_KEY  # noqa: E402
-from traitform_mcp.pipelines.schemas import ScoreWeights  # noqa: E402
-from traitform_mcp.pipelines.training.evaluation import evaluate  # noqa: E402
+from traitform_mcp.pipelines.execution import Stated
+from traitform_mcp.pipelines.model_build import CONFIG_KEY
+from traitform_mcp.pipelines.schemas import ScoreWeights
+from traitform_mcp.pipelines.training.evaluation import evaluate
 
 WEIGHTS = ScoreWeights.model_validate(SCORE_WEIGHTS)
 _DIMS = {"in_chans": 3, "num_classes": 1}
@@ -89,10 +89,10 @@ class _StubDetector:
         self.score_thresh = 0.0
         self.detections_per_img = 100
 
-    def train(self) -> None:  # noqa: D401
+    def train(self) -> None:
         pass
 
-    def eval(self) -> None:  # noqa: D401
+    def eval(self) -> None:
         pass
 
     def modules(self) -> list[nn.Module]:

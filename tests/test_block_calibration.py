@@ -36,21 +36,21 @@ if TYPE_CHECKING:
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tests import _trait_fixtures as fx  # noqa: E402
-from tests._chain_fixtures import (  # noqa: E402
+from tests import _trait_fixtures as fx
+from tests._chain_fixtures import (
     BUILT_DETECTOR,
     SAVE_BUILT_WEIGHTS,
     detected,
     detection_pass,
     training_config,
 )
-from tests._mapping_fixtures import COUNT_CROP, write_plant_csv  # noqa: E402
-from tests._producer_fixtures import (  # noqa: E402
+from tests._mapping_fixtures import COUNT_CROP, write_plant_csv
+from tests._producer_fixtures import (
     image_label_key,
     label_image,
     register_dataset_at,
 )
-from tests._training_values import (  # noqa: E402
+from tests._training_values import (
     DISPERSION_QUANTILE,
     EQUIVALENCE_Z,
     RATIONALE,
@@ -58,9 +58,9 @@ from tests._training_values import (  # noqa: E402
     drawn_split,
     tiling_block,
 )
-from traitform_annotation import json_io  # noqa: E402
-from traitform_annotation.state import Annotation, BBox  # noqa: E402
-from traitform_mcp.dataset_layout import (  # noqa: E402
+from traitform_annotation import json_io
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.dataset_layout import (
     UNDATED_BUCKET,
     image_dir,
     image_root,

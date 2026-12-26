@@ -24,24 +24,24 @@ if TYPE_CHECKING:
 
 pytest.importorskip("torch")
 
-from PIL import Image  # noqa: E402
+from PIL import Image
 
-from tests._chain_fixtures import training_config  # noqa: E402
-from tests._producer_fixtures import (  # noqa: E402
+from tests._chain_fixtures import training_config
+from tests._producer_fixtures import (
     painted_frame,
     staged_layout,
     write_image,
 )
-from tests._training_values import IOU_THRESHOLD, drawn_split  # noqa: E402
-from tests._verified_checkpoint_fixtures import partition_side, unbuilt_source  # noqa: E402
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir  # noqa: E402
-from traitform_mcp.pipelines.data.selection import ClassScope, read_selection  # noqa: E402
-from traitform_mcp.pipelines.data.split_construction import (  # noqa: E402
+from tests._training_values import IOU_THRESHOLD, drawn_split
+from tests._verified_checkpoint_fixtures import partition_side, unbuilt_source
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.pipelines.data.selection import ClassScope, read_selection
+from traitform_mcp.pipelines.data.split_construction import (
     Partition,
     auto_train_val,
 )
-from traitform_mcp.pipelines.schemas import DataSpec  # noqa: E402
-from traitform_mcp.tools.data_tools import draw_splits  # noqa: E402
+from traitform_mcp.pipelines.schemas import DataSpec
+from traitform_mcp.tools.data_tools import draw_splits
 
 
 def _train_val(

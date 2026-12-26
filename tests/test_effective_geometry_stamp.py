@@ -12,14 +12,14 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tests._chain_fixtures import (  # noqa: E402
+from tests._chain_fixtures import (
     BESPOKE_CLASSIFIER,
     BESPOKE_SEMANTIC_SEG,
     BUILT_DETECTOR,
     training_config,
 )
-from tests._producer_fixtures import dataset_over, registry_over  # noqa: E402
-from tests._training_values import (  # noqa: E402
+from tests._producer_fixtures import dataset_over, registry_over
+from tests._training_values import (
     drawn_split,
     evaluation_block,
     tiling_block,

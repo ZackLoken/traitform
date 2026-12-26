@@ -28,9 +28,9 @@ if TYPE_CHECKING:
 
 pytest.importorskip("torch")
 
-import torch  # noqa: E402
+import torch
 
-from tests.bespoke_models import _KeepsItsOperatingPoint  # noqa: E402
+from tests.bespoke_models import _KeepsItsOperatingPoint
 
 pytestmark = pytest.mark.usefixtures("seed_bud_trait_spec")
 

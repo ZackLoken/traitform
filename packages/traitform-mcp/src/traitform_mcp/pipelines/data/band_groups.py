@@ -225,7 +225,7 @@ def _read_xmp_tags(path: Path) -> dict[str, str] | None:
             if tag is None:
                 return None
             raw = tag.value
-    except Exception:  # noqa: BLE001, an unreadable/corrupt file offers no metadata, not a crash
+    except Exception:
         return None
     packet = raw if isinstance(raw, bytes) else str(raw).encode()
     source = io.BytesIO(packet.rstrip(b"\0"))

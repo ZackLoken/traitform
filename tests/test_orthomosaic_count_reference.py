@@ -21,8 +21,8 @@ import pytest
 pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tests import csv_rows, test_orthomosaic_tools as ortho  # noqa: E402
-from tests._mapping_fixtures import (  # noqa: E402
+from tests import csv_rows, test_orthomosaic_tools as ortho
+from tests._mapping_fixtures import (
     COUNT_CROP,
     register_plant_registry_for,
     write_plant_csv,

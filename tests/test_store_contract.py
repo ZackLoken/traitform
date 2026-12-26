@@ -197,7 +197,7 @@ def test_release_root_waits_for_an_operation_in_flight_on_that_root(
     """
     key = store.key(LWW, "in-flight")
     ts.replace(key, {"n": 1})
-    idle = _ObservedIdle(store.backend._idle)  # noqa: SLF001 - the wait is the subject
+    idle = _ObservedIdle(store.backend._idle)
     monkeypatch.setattr(store.backend, "_idle", idle)
     inside, finish = threading.Event(), threading.Event()
     seen: list[object] = []
@@ -309,7 +309,7 @@ def test_an_opener_arriving_beside_another_connection_still_gets_a_usable_databa
 def test_every_connection_commits_at_full_synchronous(store: Harness) -> None:
     """The connection a write commits on runs at FULL synchronous."""
     ts.replace(store.key(LWW, "durable"), {"n": 1})
-    with store.backend._connection(str(store.root), create=False) as conn:  # noqa: SLF001
+    with store.backend._connection(str(store.root), create=False) as conn:
         assert conn.execute("pragma synchronous").fetchone()[0] == 2
 
 

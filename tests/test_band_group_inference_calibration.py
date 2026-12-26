@@ -23,8 +23,8 @@ if TYPE_CHECKING:
 
 torch = pytest.importorskip("torch")
 
-from tests._chain_fixtures import BUILT_DETECTOR  # noqa: E402
-from tests._training_values import RATIONALE  # noqa: E402
+from tests._chain_fixtures import BUILT_DETECTOR
+from tests._training_values import RATIONALE
 
 pytest.importorskip("torchvision")
 

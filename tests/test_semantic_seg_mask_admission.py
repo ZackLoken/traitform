@@ -19,9 +19,9 @@ if TYPE_CHECKING:
 
 pytest.importorskip("torch")
 
-from PIL import Image  # noqa: E402
+from PIL import Image
 
-from tests._producer_fixtures import (  # noqa: E402
+from tests._producer_fixtures import (
     dataset_over,
     painted_frame,
     run_over,

@@ -13,7 +13,7 @@ import numpy as np
 import pytest
 import tifffile
 
-from tests._producer_fixtures import (  # noqa: E402
+from tests._producer_fixtures import (
     GroupedDataset,
     dataset_over,
     label_image,
@@ -22,7 +22,7 @@ from tests._producer_fixtures import (  # noqa: E402
     write_image,
     write_stray,
 )
-from tests._training_values import IOU_THRESHOLD, drawn_split  # noqa: E402
+from tests._training_values import IOU_THRESHOLD, drawn_split
 from traitform_mcp.pipelines.image_utils import resolve_image_path
 
 if TYPE_CHECKING:

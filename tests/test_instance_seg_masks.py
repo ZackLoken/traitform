@@ -44,19 +44,19 @@ torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 cv2 = pytest.importorskip("cv2")
 
-from tests import bespoke_models  # noqa: E402
-from tests._verified_checkpoint_fixtures import (  # noqa: E402
+from tests import bespoke_models
+from tests._verified_checkpoint_fixtures import (
     SAMPLE_CROSS_TILE_NMS,
     SAMPLE_DETECTOR_PASS,
     SAMPLE_INSTANCE_SEG_PASS,
     SAMPLE_OVERLAP,
 )
-from traitform_mcp.pipelines.data.label_queries import registry_scope  # noqa: E402
-from traitform_mcp.pipelines.execution import Stated  # noqa: E402
+from traitform_mcp.pipelines.data.label_queries import registry_scope
+from traitform_mcp.pipelines.execution import Stated
 from traitform_mcp.pipelines.inference.generic_predictor import (
-    GenericPredictor,  # noqa: E402
+    GenericPredictor,
 )
-from traitform_mcp.pipelines.model_contract import check_model_contract  # noqa: E402
+from traitform_mcp.pipelines.model_contract import check_model_contract
 
 # What the smokes below synthesize their batch at, the shape a run resolves for itself.
 _SMOKE_DIMS = {"in_chans": 3, "num_classes": 1, "img_size": (64, 64)}

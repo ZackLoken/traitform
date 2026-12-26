@@ -16,21 +16,21 @@ if TYPE_CHECKING:
     from traitform_mcp.pipelines.data.augmentations import Compose
 
 pytest.importorskip("torch")
-import torch  # noqa: E402
-from PIL import Image  # noqa: E402
-from torch.nn import functional  # noqa: E402
+import torch
+from PIL import Image
+from torch.nn import functional
 
-from tests._training_values import (  # noqa: E402
+from tests._training_values import (
     asha_scheduler,
     augmentation,
     tune_arguments,
 )
-from traitform_mcp.pipelines.components.losses import (  # noqa: E402
+from traitform_mcp.pipelines.components.losses import (
     FocalLoss,
     build_loss,
     compute_class_weights,
 )
-from traitform_mcp.pipelines.data.augmentations import (  # noqa: E402
+from traitform_mcp.pipelines.data.augmentations import (
     RandomRotation,
     build_augmentation,
 )

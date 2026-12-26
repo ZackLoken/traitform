@@ -26,9 +26,9 @@ if TYPE_CHECKING:
 torch = pytest.importorskip("torch")
 pytest.importorskip("pycocotools")
 
-from tests._training_values import drawn_split  # noqa: E402
-from traitform_mcp.assessment import ASSESSMENTS_DIR  # noqa: E402
-from traitform_mcp.pipelines.data.datasets import BaseDataset  # noqa: E402
+from tests._training_values import drawn_split
+from traitform_mcp.assessment import ASSESSMENTS_DIR
+from traitform_mcp.pipelines.data.datasets import BaseDataset
 
 IMG = 48
 STEMS = ("m0", "m1", "m2", "m3")

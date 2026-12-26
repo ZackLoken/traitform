@@ -31,22 +31,22 @@ torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
 # Component registration side-effects (backbones/necks/heads used by build_dataset + eval).
-import traitform_mcp.pipelines.components.backbones  # noqa: F401,E402
-import traitform_mcp.pipelines.components.heads  # noqa: F401,E402
-import traitform_mcp.pipelines.components.losses  # noqa: F401,E402
-import traitform_mcp.pipelines.components.necks  # noqa: F401,E402
-from tests import bespoke_models  # noqa: E402 (the agent-authored bespoke model + train loop)
-from tests._image_fixtures import write_noise_image  # noqa: E402
-from tests._producer_fixtures import dataset_over, label_image  # noqa: E402
-from tests._training_values import (  # noqa: E402
+import traitform_mcp.pipelines.components.backbones
+import traitform_mcp.pipelines.components.heads
+import traitform_mcp.pipelines.components.losses
+import traitform_mcp.pipelines.components.necks
+from tests import bespoke_models
+from tests._image_fixtures import write_noise_image
+from tests._producer_fixtures import dataset_over, label_image
+from tests._training_values import (
     RATIONALE,
     adamw_optimizer,
     drawn_split,
     overfit_optimizer,
     schedule,
 )
-from traitform_annotation.state import Annotation, BBox  # noqa: E402
-from traitform_mcp.pipelines.model_build import CONFIG_KEY  # noqa: E402
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.pipelines.model_build import CONFIG_KEY
 
 IMG = 64
 

@@ -41,21 +41,21 @@ torch = pytest.importorskip(
     "torch"
 )  # evaluation.py imports torch at module load
 
-from tests._dense_op_fixtures import (  # noqa: E402
+from tests._dense_op_fixtures import (
     good_cal_holdout,
     toy_records as _sweep_records,
     whole_frame_record,
 )
-from tests._training_values import (  # noqa: E402
+from tests._training_values import (
     COUNT_TEST,
     DISPERSION_QUANTILE,
     IOU_THRESHOLD,
     RATIONALE,
 )
-from tests._trait_fixtures import BUD_OPENING  # noqa: E402
-from traitform_annotation.state import Annotation, BBox  # noqa: E402
-from traitform_mcp.pipelines.postprocessing import phenology as phenology_mod  # noqa: E402
-from traitform_mcp.pipelines.training.evaluation import (  # noqa: E402
+from tests._trait_fixtures import BUD_OPENING
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.pipelines.postprocessing import phenology as phenology_mod
+from traitform_mcp.pipelines.training.evaluation import (
     derive_operating_point_curve,
     detection_metrics,
     gt_class_avg_size,

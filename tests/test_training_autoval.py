@@ -15,22 +15,22 @@ import pytest
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tests._chain_fixtures import (  # noqa: E402
+from tests._chain_fixtures import (
     BLOB_BUILDER,
     BUILT_DETECTOR,
     training_config,
 )
-from tests._image_fixtures import write_noise_image  # noqa: E402
-from tests._producer_fixtures import (  # noqa: E402
+from tests._image_fixtures import write_noise_image
+from tests._producer_fixtures import (
     big_single_source,
     label_image,
     train_val as _train_val,
 )
-from tests._training_values import drawn_split, stage, tiling_block  # noqa: E402
-from tests._verified_checkpoint_fixtures import partition_side as recorded_side  # noqa: E402
-from traitform_annotation.state import Annotation, BBox  # noqa: E402
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir  # noqa: E402
-from traitform_mcp.pipelines.training.generic_trainer import train  # noqa: E402
+from tests._training_values import drawn_split, stage, tiling_block
+from tests._verified_checkpoint_fixtures import partition_side as recorded_side
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.pipelines.training.generic_trainer import train
 
 if TYPE_CHECKING:
     from traitform_mcp.pipelines.data.split_construction import Partition

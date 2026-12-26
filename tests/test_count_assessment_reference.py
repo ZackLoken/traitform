@@ -16,7 +16,7 @@ import pytest
 
 pytest.importorskip("torch")
 
-from tests._chain_fixtures import (  # noqa: E402
+from tests._chain_fixtures import (
     BLOB_BUILDER,
     IMG,
     SUBJECT,
@@ -24,7 +24,7 @@ from tests._chain_fixtures import (  # noqa: E402
     run_config,
     synthetic_capture,
 )
-from tests._training_values import (  # noqa: E402
+from tests._training_values import (
     EQUIVALENCE_Z,
     RATIONALE,
     collection_pass,

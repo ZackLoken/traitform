@@ -15,10 +15,10 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 pytest.importorskip("torch")
-import torch  # noqa: E402
+import torch
 
-from tests._training_values import overfit_optimizer  # noqa: E402
-from traitform_mcp.pipelines.model_contract import overfit_check  # noqa: E402
+from tests._training_values import overfit_optimizer
+from traitform_mcp.pipelines.model_contract import overfit_check
 
 # What the checks below synthesize their batch at, the shape a run resolves for itself.
 CLS_DIMS = {"in_chans": 3, "num_classes": 2, "img_size": (64, 64)}

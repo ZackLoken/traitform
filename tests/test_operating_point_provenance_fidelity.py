@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 
 pytest.importorskip("torch")
 
-from traitform_mcp.pipelines.operating_point import count_criterion  # noqa: E402
+from traitform_mcp.pipelines.operating_point import count_criterion
 
 N_IMAGES = 4
 OBJECTS_PER_IMAGE = 8

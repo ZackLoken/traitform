@@ -23,8 +23,8 @@ from traitform_mcp.pipelines.model_build import (
     CONFIG_KEY,
     METRICS_KEY,
     STATE_DICT_KEY,
-)  # noqa: E402
-from traitform_mcp.pipelines.training.envelope import TrainContext  # noqa: E402
+)
+from traitform_mcp.pipelines.training.envelope import TrainContext
 
 
 def _context(

@@ -15,14 +15,14 @@ if TYPE_CHECKING:
 
 torch = pytest.importorskip("torch")
 
-from traitform_mcp.pipelines.model_build import (  # noqa: E402
+from traitform_mcp.pipelines.model_build import (
     CONFIG_KEY,
     GEOMETRY_KEY,
     METRICS_KEY,
     SNAPSHOT_KEY,
     STATE_DICT_KEY,
 )
-from traitform_mcp.pipelines.training.envelope import TrainContext  # noqa: E402
+from traitform_mcp.pipelines.training.envelope import TrainContext
 
 
 def _ctx(tmp_path: Path) -> tuple[TrainContext, dict]:

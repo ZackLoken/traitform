@@ -14,7 +14,7 @@ import pytest
 pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tests.test_orthomosaic_tools import (  # noqa: E402, F401
+from tests.test_orthomosaic_tools import (
     _GRID,
     _PLANT_PIXELS,
     SCOPE,

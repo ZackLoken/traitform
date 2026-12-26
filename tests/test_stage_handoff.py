@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 pytest.importorskip("torch")
-import torch  # noqa: E402
+import torch
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -29,14 +29,14 @@ if TYPE_CHECKING:
     from traitform_mcp.pipelines.schemas import OptimizerSpec, SchedulerSpec
     from traitform_mcp.pipelines.training.run_registry import TrainRun
 
-from tests._training_values import (  # noqa: E402
+from tests._training_values import (
     adamw_optimizer,
     evaluation_block,
     schedule,
     stage,
     stop_rule,
 )
-from tests.tiny_trainer_fixtures import (  # noqa: E402
+from tests.tiny_trainer_fixtures import (
     COUNTING_REGRESSOR,
     NAN_EVAL_REGRESSOR,
     TRAIN_INTENSITIES,
@@ -49,17 +49,17 @@ from tests.tiny_trainer_fixtures import (  # noqa: E402
     regressor_config,
     run_context,
 )
-from traitform_mcp.experiments import experiment_dir  # noqa: E402
-from traitform_mcp.pipelines.model_build import (  # noqa: E402
+from traitform_mcp.experiments import experiment_dir
+from traitform_mcp.pipelines.model_build import (
     METRICS_KEY,
     STATE_DICT_KEY,
 )
-from traitform_mcp.pipelines.schemas import (  # noqa: E402
+from traitform_mcp.pipelines.schemas import (
     SCHEDULER_TYPES,
     selection_of,
 )
-from traitform_mcp.pipelines.training import generic_trainer as gt  # noqa: E402
-from traitform_mcp.pipelines.training.generic_trainer import train  # noqa: E402
+from traitform_mcp.pipelines.training import generic_trainer as gt
+from traitform_mcp.pipelines.training.generic_trainer import train
 
 
 def _opposed(root: Path) -> dict:

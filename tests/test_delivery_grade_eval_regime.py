@@ -28,9 +28,9 @@ if TYPE_CHECKING:
 torch = pytest.importorskip("torch")
 pytest.importorskip("pycocotools")
 
-from tests._chain_fixtures import detected  # noqa: E402
-from tests._predictor_fixtures import StubPredictor, install  # noqa: E402
-from tests._training_values import (  # noqa: E402
+from tests._chain_fixtures import detected
+from tests._predictor_fixtures import StubPredictor, install
+from tests._training_values import (
     IOU_THRESHOLD,
     RATIONALE,
     tiling_block,
@@ -38,8 +38,8 @@ from tests._training_values import (  # noqa: E402
 from tests._verified_checkpoint_fixtures import (
     SAMPLE_CONF,
     SAMPLE_CROSS_TILE_NMS,
-)  # noqa: E402
-from traitform_mcp.pipelines.execution import Stated  # noqa: E402
+)
+from traitform_mcp.pipelines.execution import Stated
 
 CONF_AND_MERGE = {
     "conf": SAMPLE_CONF,

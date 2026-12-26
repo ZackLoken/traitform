@@ -18,23 +18,23 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
-from PIL import Image  # noqa: E402
+from PIL import Image
 
-from tests._producer_fixtures import (  # noqa: E402
+from tests._producer_fixtures import (
     label_image,
     labeled_frame,
     published_document,
     write_image,
 )
-from tests._training_values import (  # noqa: E402
+from tests._training_values import (
     DISPERSION_QUANTILE,
     TRIAGE_WEIGHTS,
     overfit_optimizer,
 )
-from tests.bespoke_models import BrightRegionDetector  # noqa: E402
-from traitform_annotation import json_io  # noqa: E402
-from traitform_annotation.state import Annotation, BBox, Polygon  # noqa: E402
-from traitform_mcp.dataset_layout import (  # noqa: E402
+from tests.bespoke_models import BrightRegionDetector
+from traitform_annotation import json_io
+from traitform_annotation.state import Annotation, BBox, Polygon
+from traitform_mcp.dataset_layout import (
     UNDATED_BUCKET,
     image_dir,
 )

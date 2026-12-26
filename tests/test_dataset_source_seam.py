@@ -23,7 +23,7 @@ from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 torch = pytest.importorskip("torch")
 
-from torch.utils.data import Dataset  # noqa: E402
+from torch.utils.data import Dataset
 
 from traitform_mcp.pipelines.data.datasets import BaseDataset
 

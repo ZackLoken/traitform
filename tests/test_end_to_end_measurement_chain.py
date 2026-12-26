@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 torch = pytest.importorskip("torch")
 pytest.importorskip("pycocotools")
 
-from tests._chain_fixtures import (  # noqa: E402
+from tests._chain_fixtures import (
     IMG,
     STEMS,
     SUBJECT,
@@ -30,11 +30,11 @@ from tests._chain_fixtures import (  # noqa: E402
     synthetic_capture,
     train_on,
 )
-from tests._producer_fixtures import label_image  # noqa: E402
-from tests._verified_checkpoint_fixtures import SAMPLE_DETECTOR_PASS  # noqa: E402
-from traitform_annotation import json_io  # noqa: E402
-from traitform_annotation.state import Annotation, BBox  # noqa: E402
-from traitform_mcp.pipelines.execution import Stated  # noqa: E402
+from tests._producer_fixtures import label_image
+from tests._verified_checkpoint_fixtures import SAMPLE_DETECTOR_PASS
+from traitform_annotation import json_io
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.pipelines.execution import Stated
 
 
 def test_a_drawn_reference_selection_records_each_samples_ground_truth_digest(

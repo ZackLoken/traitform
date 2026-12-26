@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 import traitform_store
-from tests._producer_fixtures import (  # noqa: E402
+from tests._producer_fixtures import (
     admit_over,
     dataset_over,
     image_label_key,
