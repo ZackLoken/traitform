@@ -7,7 +7,6 @@ an empty directory.
 
 from __future__ import annotations
 
-import os
 import textwrap
 from pathlib import Path
 
@@ -49,9 +48,6 @@ def test_a_passed_tests_workspace_is_emptied_and_a_failed_ones_kept(
         "-o",
         "tmp_path_retention_policy=failed",
         timeout=120,
-        env={
-            k: v for k, v in os.environ.items() if k != "TRAITFORM_MIN_TESTS"
-        },
     )
     output = proc.stdout + proc.stderr
     assert "1 failed, 1 passed" in output, output
