@@ -1,4 +1,4 @@
-# The YAML gate: CI runs `yamllint .` and pre-commit runs it on the staged files.
+# The YAML gate: yamllint, run from the repository root on each YAML file a change touches.
 extends: default
 ignore: |
   node_modules/

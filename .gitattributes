@@ -1,5 +1,5 @@
 # One line-ending policy for every clone, independent of core.autocrlf: text files are LF in
-# the repository and in the working tree. CI (linux) and prettier both expect LF; without this,
+# the repository and in the working tree. Prettier expects LF; without this,
 # per-machine autocrlf settings smudge checkouts to CRLF and the local format gate fails on
 # files nobody touched.
 * text=auto eol=lf

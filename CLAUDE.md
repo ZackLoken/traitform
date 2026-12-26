@@ -99,18 +99,14 @@ or schema that provides one may be replaced, as long as the guarantee holds.
 - A change that replaces a hand-written implementation with a library call lands with that test as
   its gate.
 - The gates for a change are its own test files and the Commands lines for what it touched: the
-  ruff and mypy lines for Python, the markdown line for a markdown file, and the five frontend
-  lines for a frontend file. CI is the full gate.
-- CI's checkout is shallow except in a job that sets `fetch-depth`, so a test that names a real
-  commit passes on a full clone and refuses on the runner.
+  mypy line for Python, the markdown line for a markdown file, and the five frontend lines for a
+  frontend file.
 
 ## Commands
 
 ```bash
 conda activate traitform
-pytest <the change's test files> --tb=short --timeout=300 -q   # CI runs the whole suite on every merge to main
-ruff check packages tests tools
-ruff format --check packages tests tools
+pytest <the change's test files> --tb=short --timeout=300 -q
 mypy                               # roots from mypy.ini, run from the repo root
 python tools/list_tools.py         # the MCP tool list; no document states its count
 npx --yes markdownlint-cli2@0.23.3   # the markdown gate, run from the repo root

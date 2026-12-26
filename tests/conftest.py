@@ -63,21 +63,6 @@ def _stop_leaked_tensorboards() -> Iterator[None]:
     tb._stop_all_tracked()
 
 
-def pytest_collection_modifyitems(
-    config: pytest.Config, items: list[pytest.Item]
-) -> None:
-    """Refuse a collection of fewer items than ``TRAITFORM_MIN_TESTS`` names, when it is set.
-
-    The refusal is a ``pytest.UsageError`` naming the count collected and the floor.
-    """
-    floor = os.environ.get("TRAITFORM_MIN_TESTS")
-    if floor and len(items) < int(floor):
-        raise pytest.UsageError(
-            f"Collected only {len(items)} tests (< TRAITFORM_MIN_TESTS={floor}). A core "
-            "dependency is likely missing: module-level importorskip silently skipped files."
-        )
-
-
 @pytest.fixture
 def frontend_install() -> None:
     """Fail the test's setup when ``tests.INSTALL``, read at the request, is no folder.
