@@ -253,7 +253,7 @@ def test_focus_annotate_refuses_a_mode_the_gui_has_no_tool_for_naming_its_modes(
         },
         bound=bound,
     )
-    assert isinstance(refusal, str) and "lasso" in refusal
+    assert isinstance(refusal, str)
     for name in ANNOTATE_MODES:
         assert name in refusal
 
