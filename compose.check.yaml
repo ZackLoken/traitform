@@ -1,0 +1,29 @@
+# Checks the image of packages/traitform-web/Dockerfile; README.md says how to run the app in it.
+name: traitform-image-check
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: packages/traitform-web/Dockerfile
+    environment:
+      TRAITFORM_WORKSPACE: /tmp/traitform-workspace
+    # The backend binds the container's own loopback, so the page is asked for from inside it.
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request as r; r.urlopen('http://127.0.0.1:8765/', timeout=5)
+      # Provisional, as the 5 above: outside the image the page answered 4 s after a start.
+      interval: 1s
+      timeout: 10s
+      retries: 60
+
+  # What it imports links the system libraries the slim base lacks.
+  imports:
+    profiles: [test]
+    build:
+      context: .
+      dockerfile: packages/traitform-web/Dockerfile
+    command: [python, -c, "import cv2, rasterio, sahi, torch, traitform_web"]
