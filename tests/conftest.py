@@ -30,6 +30,9 @@ __all__ = [
     "pytest_timeout_set_timer",
 ]
 
+# The shell's workspace can hold real projects, so no test module may read it, even at import.
+os.environ.pop("TRAITFORM_WORKSPACE", None)
+
 
 @pytest.fixture(scope="session", autouse=True)
 def _pin_torch_single_thread() -> None:
