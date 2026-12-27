@@ -1914,7 +1914,7 @@ def run_sweep(directory: Path) -> SweepGroup:
             from ray import tune as _tune
 
             tid = _tune.get_context().get_trial_id()
-        except ImportError:
+        except (ImportError, AttributeError):
             tid = uuid.uuid4().hex[:8]
         _run_hpo_trial(config, report, directory, tid)
 
