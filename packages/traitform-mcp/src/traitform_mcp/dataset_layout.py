@@ -13,18 +13,19 @@ from datetime import date
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, StrictInt
-
 import traitform_store
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, StrictInt
 from traitform_annotation.flags import FlagRequest, ProposalTarget
 from traitform_annotation.text import Crop, DatasetId
 from traitform_annotation.verdicts import VerdictAction
-from traitform_mcp.workspace import PathSegment
 from traitform_store import Key
+
+from traitform_mcp.workspace import PathSegment
 
 if TYPE_CHECKING:
     from traitform_annotation.json_io import LabelDocument
     from traitform_annotation.state import Annotation
+
     from traitform_mcp.buckets import Bucket
     from traitform_mcp.subject_registry import SubjectRegistry
 
@@ -78,8 +79,9 @@ def is_bucket_name(name: str) -> bool:
     It is legal as a :data:`~traitform_mcp.workspace.PathSegment` that does not start with a dot, so
     a hidden directory (an editor's swap file, platform cruft) is never mistaken for one.
     """
-    from traitform_mcp.workspace import path_segment
     from traitform_store import ReadRefusedError
+
+    from traitform_mcp.workspace import path_segment
 
     try:
         path_segment(name)
@@ -421,6 +423,7 @@ def image_proposals(bucket: str, key: Key) -> tuple[Bucket, list]:
     document order, empty for an image the bucket holds no document of.
     """
     from traitform_annotation.json_io import read_predictions
+
     from traitform_mcp.buckets import read_bucket
 
     found = read_bucket(key.root, bucket)
@@ -456,6 +459,7 @@ def proposal_pairs(
     with no ``project`` to read it from.
     """
     from traitform_annotation.matching import pair_proposals
+
     from traitform_mcp.assessment import read_assessment
     from traitform_mcp.pipelines.schemas import COMPARABILITY_IOU
     from traitform_mcp.pipelines.training.evaluation import (
@@ -549,6 +553,7 @@ def save_label_document(
         subject_digest,
     )
     from traitform_annotation.verdicts import Verdict, record_verdicts
+
     from traitform_mcp.audit import audit_line, audit_log_key, now
 
     audit = audit_log_key(key.root)
@@ -755,6 +760,8 @@ def admitted(
         UnreadableLabelDocumentError,
         label_document,
     )
+    from traitform_store import ReadRefusedError
+
     from traitform_mcp.pipelines.image_utils import (
         BandGroupRef,
         list_logical_images,
@@ -763,7 +770,6 @@ def admitted(
     )
     from traitform_mcp.pipelines.raster_source import SourceHeader
     from traitform_mcp.subject_registry import registry_for_dataset_root
-    from traitform_store import ReadRefusedError
 
     keys: dict[Key, ImageClaim] = {}
     claimed: dict[Key, str] = {}
@@ -858,6 +864,7 @@ def write_label_records(
     Returns the line's arguments.
     """
     from traitform_annotation.flags import flag_key
+
     from traitform_mcp.audit import audit_line, audit_log_key
 
     keys, found = admitted(dataset_root, labels, registry)

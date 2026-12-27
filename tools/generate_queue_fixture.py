@@ -51,7 +51,6 @@ from tools.generate_open_fixture import (
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
-
     from traitform_mcp.pipelines.inference.generic_predictor import (
         GenericPredictor,
     )
@@ -115,8 +114,8 @@ def stated_scorer(task: str) -> object:
         def score(
             self,
             image_paths: list,
-            labeled: list,
-            predictor: GenericPredictor,
+            _labeled: list,
+            _predictor: GenericPredictor,
         ) -> list:
             return sorted(
                 ((p, SCORES[logical_image_name(p)]) for p in image_paths),
@@ -132,6 +131,16 @@ def produce() -> dict[str, JsonValue]:
 
     A route refusing what it should admit, or admitting what it should refuse, raises.
     """
+    from traitform_mcp.dataset_layout import image_dir
+    from traitform_mcp.pipelines.active_learning import (
+        ScorerSpec,
+    )
+    from traitform_mcp.pipelines.active_learning import (
+        scorer as al_scorer,
+    )
+    from traitform_mcp.web_client import CaptureChoice
+    from traitform_web.routes import annotate
+
     from tests._producer_fixtures import (
         box_annotation,
         label_image,
@@ -139,13 +148,6 @@ def produce() -> dict[str, JsonValue]:
     )
     from tests._verified_checkpoint_fixtures import project_checkpoint
     from tests._web_fixtures import named_project
-    from traitform_mcp.dataset_layout import image_dir
-    from traitform_mcp.pipelines.active_learning import (
-        ScorerSpec,
-        scorer as al_scorer,
-    )
-    from traitform_mcp.web_client import CaptureChoice
-    from traitform_web.routes import annotate
 
     resolve = al_scorer.resolve_scorer
     gate = Gate()

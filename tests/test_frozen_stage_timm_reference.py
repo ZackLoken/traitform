@@ -13,16 +13,16 @@ import pytest
 pytest.importorskip("torch")
 pytest.importorskip("timm")
 
-import torch  # noqa: E402
-from timm.layers import DropPath, EvoNorm2dB0  # noqa: E402
-from torch import nn  # noqa: E402
-
-from tests._frozen_stage_fixtures import FREEZE_BACKBONE  # noqa: E402
-from tests.bespoke_models import timm_backbone  # noqa: E402
-from traitform_mcp.pipelines.components.backbones import BackboneWrapper  # noqa: E402
-from traitform_mcp.pipelines.training.generic_trainer import (  # noqa: E402
+import torch
+from timm.layers import DropPath, EvoNorm2dB0
+from torch import nn
+from traitform_mcp.pipelines.components.backbones import BackboneWrapper
+from traitform_mcp.pipelines.training.generic_trainer import (
     apply_stage_freeze,
 )
+
+from tests._frozen_stage_fixtures import FREEZE_BACKBONE
+from tests.bespoke_models import timm_backbone
 
 SWIN = dict(
     img_size=32,
@@ -162,7 +162,8 @@ def test_a_wholly_frozen_beit_keeps_its_attention_dropout_and_its_state() -> (
         if getattr(m, "fused_attn", False)
         and next(m.buffers(recurse=False), None) is not None
     ]
-    assert gated and all(m.attn_drop.p > 0 for m in gated)
+    assert gated
+    assert all(m.attn_drop.p > 0 for m in gated)
     initial = _state(model.backbone)
 
     _frozen_and_stepped(model, FREEZE_BACKBONE)
@@ -201,7 +202,8 @@ def test_a_wholly_frozen_evonorm_backbone_keeps_every_buffer_it_held() -> None:
     torch.manual_seed(0)
     model = _evonorm_resnet()
     initial = _buffers(model.backbone)
-    assert initial and all(n.endswith("running_var") for n in initial)
+    assert initial
+    assert all(n.endswith("running_var") for n in initial)
 
     _frozen_and_stepped(model, FREEZE_BACKBONE)
 

@@ -11,8 +11,6 @@ import re
 from typing import TYPE_CHECKING
 
 import pytest
-
-from tests._producer_fixtures import registry_of, registry_over, scope_over
 from traitform_mcp.subject_registry import (
     Attribute,
     RegistryError,
@@ -24,6 +22,8 @@ from traitform_mcp.subject_registry import (
     registry_to_dict,
 )
 from traitform_store import ReadRefusedError
+
+from tests._producer_fixtures import registry_of, registry_over, scope_over
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -187,9 +187,8 @@ def test_ordinal_file_roundtrip_preserves_type_and_rank(
         back == reg
     )  # type and declared value order both survive the round-trip
     leaf = back.subject("leaf")
-    assert (
-        leaf is not None and leaf.attribute("efb_severity").type == "ordinal"
-    )  # type: ignore[union-attr]
+    assert leaf is not None
+    assert leaf.attribute("efb_severity").type == "ordinal"  # type: ignore[union-attr]
     assert leaf.attribute("efb_severity").values == (  # type: ignore[union-attr]
         "none",
         "light",
@@ -201,13 +200,13 @@ def test_ordinal_file_roundtrip_preserves_type_and_rank(
 def test_attribute_refuses_bad_values_at_construction() -> None:
     # The invariant travels with the type, so a positional id can never silently collapse a value,
     # however the Attribute was built, not only via the JSON parser.
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="duplicate values"):
         Attribute(
             name="opening", type="categorical", values=("closed", "closed")
         )  # duplicate
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="at least 1 item"):
         Attribute(name="opening", type="categorical", values=())  # empty
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="'categorical' or 'ordinal'"):
         Attribute(
             name="opening", type="numeric", values=("closed",)
         )  # numeric not an attr type
@@ -219,7 +218,8 @@ def test_absent_attributes_are_valid_and_any_other_spelling_of_none_refuses() ->
     bush = registry_from_dict(
         {"bush": {"description": ""}}, where=STATED
     ).subject("bush")
-    assert bush is not None and bush.attributes == ()
+    assert bush is not None
+    assert bush.attributes == ()
     for bad in (None, False, 0, "", []):
         with pytest.raises(ReadRefusedError, match="attributes"):
             registry_from_dict(
@@ -626,7 +626,8 @@ def test_write_subject_registry_refuses_a_type_flip_without_the_flag(
         actor=None,
     )
 
-    assert "error" in result and "allow_type_changes" in result["error"]
+    assert "error" in result
+    assert "allow_type_changes" in result["error"]
     assert (
         read_registry(tmp_path).subject("bud").attribute("opening").type
         == "categorical"
@@ -672,7 +673,8 @@ def test_write_subject_registry_allow_removals_alone_still_refuses_a_type_flip(
         actor=None,
     )
 
-    assert "error" in result and "allow_type_changes" in result["error"]
+    assert "error" in result
+    assert "allow_type_changes" in result["error"]
 
 
 def test_write_subject_registry_admits_a_type_flip_with_allow_type_changes(
@@ -742,7 +744,8 @@ def test_write_subject_registry_refuses_dropping_a_declared_subject_without_allo
         actor=None,
     )  # drops leaf
 
-    assert "error" in result and "leaf" in result["error"]
+    assert "error" in result
+    assert "leaf" in result["error"]
     assert read_registry(tmp_path).subject("leaf") is not None
 
 

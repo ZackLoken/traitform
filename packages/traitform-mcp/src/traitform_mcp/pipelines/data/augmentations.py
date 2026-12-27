@@ -303,7 +303,7 @@ class GaussianBlur(_Transform):
     radius: NonNegativeFloat
     """The Gaussian's radius in pixels."""
 
-    def refused_under(self, invariances: CaptureInvariances) -> Refusals:
+    def refused_under(self, _invariances: CaptureInvariances) -> Refusals:
         """Return no capture-invariance refusals."""
         return {}
 
@@ -321,7 +321,7 @@ class Resize(_Transform):
 
     size: Size
 
-    def refused_under(self, invariances: CaptureInvariances) -> Refusals:
+    def refused_under(self, _invariances: CaptureInvariances) -> Refusals:
         """Return no capture-invariance refusals."""
         return {}
 
@@ -461,8 +461,9 @@ def _stated_transforms(
     transform, and, naming the entry, one whose values its transform's type refuses
     (``traitform_store.ReadRefusedError``).
     """
-    from traitform_mcp.pipelines.model_build import resolve_named
     from traitform_store import validated
+
+    from traitform_mcp.pipelines.model_build import resolve_named
 
     stated = []
     for name, params in (config.model_extra or {}).items():

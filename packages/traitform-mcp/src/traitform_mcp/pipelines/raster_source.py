@@ -158,7 +158,7 @@ def open_gdal_dataset(
         if overview is not None:
             return rasterio.open(str(path), overview_level=overview)
         return rasterio.open(str(path))
-    except Exception as exc:  # noqa: BLE001, rasterio raises driver-specific errors
+    except Exception as exc:
         raise ValueError(f"GDAL cannot open raster '{path}': {exc}") from exc
 
 
@@ -573,7 +573,7 @@ def tiff_header(path: Path) -> _TiffHeader:
                     )
                 except GeoreferencingError as refusal:
                     georeference = refusal
-    except Exception as exc:  # noqa: BLE001, tifffile raises its own kinds for a file it cannot read
+    except Exception as exc:
         raise ValueError(
             f"cannot read the TIFF header of '{path}': {exc}"
         ) from exc
@@ -1512,7 +1512,7 @@ def raster_content_identity(
             covered += rect.width * rect.height
     except ValueError:
         raise
-    except Exception as exc:  # noqa: BLE001, uniformly named as this function's own refusal
+    except Exception as exc:
         raise ValueError(
             f"cannot read this raster for a content identity: {exc}"
         ) from exc

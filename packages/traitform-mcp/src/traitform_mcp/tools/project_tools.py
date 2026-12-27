@@ -9,21 +9,21 @@ import zipfile
 from pathlib import Path
 from typing import Literal
 
+import traitform_store
 from pydantic import (
     AwareDatetime,
     BaseModel,
     ConfigDict,
     TypeAdapter,
 )
-
-import traitform_store
 from traitform_annotation.text import DatasetId
+from traitform_store import Key, VersionConflictError, encode_record
+
 from traitform_mcp.audit import audited
 from traitform_mcp.dataset_layout import DatasetRecord
 from traitform_mcp.project_record import CaptureInvariances
 from traitform_mcp.registry_paths import located
 from traitform_mcp.server import tool
-from traitform_store import Key, VersionConflictError, encode_record
 
 
 def _project_dir(project_path: str) -> Path:
@@ -461,9 +461,10 @@ def initialize_project(
             none, 180 for any), as the breeder answers it.
 
     """
+    from traitform_store import StoreError
+
     from traitform_mcp.audit import record_event_or_raise
     from traitform_mcp.project_record import create_record
-    from traitform_store import StoreError
 
     try:
         project = located(Path(project_path).expanduser(), None)
@@ -552,10 +553,11 @@ def inspect_project(project: Path) -> dict:
         )
         status["dates"] = list(counts)
 
+    from traitform_store import StoreError
+
     from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         plant_mapping_names,
     )
-    from traitform_store import StoreError
 
     mappings: MappingsListed | MappingsUnlisted
     try:
@@ -716,13 +718,14 @@ def write_archive(
     from collections.abc import Callable
     from contextlib import ExitStack
 
-    from traitform_mcp.model_registry import checkpoint_files
     from traitform_store import (
         copy_database,
         database_file,
         database_roots,
         is_bookkeeping,
     )
+
+    from traitform_mcp.model_registry import checkpoint_files
 
     checkpoints = frozenset() if include_models else checkpoint_files(project)
     files = [
@@ -831,7 +834,6 @@ def _sweep_free_locked_leftovers(imports_root: Path) -> None:
     in its own rename window) and is left alone, its lock file included.
     """
     from filelock import Timeout as _LockTimeout
-
     from traitform_store import lock_file_for, path_lock
 
     if not imports_root.is_dir():
@@ -905,13 +907,13 @@ def import_project(bundle_path: str, destination: str) -> dict:
 
     """
     from filelock import Timeout as _LockTimeout
-
-    from traitform_mcp.audit import record_event_or_raise
     from traitform_store import (
         DEFAULT_LOCK_TIMEOUT_S,
         lock_file_for,
         path_lock,
     )
+
+    from traitform_mcp.audit import record_event_or_raise
 
     try:
         bp, dest = (
@@ -970,8 +972,9 @@ def _run_import_into_staging(bp: Path, staging: Path, dest: Path) -> dict:
 
     Returns the import's response dict, an ``{"error": ...}`` on any refusal.
     """
-    from traitform_mcp.model_registry import registry_checkpoint_disclosures
     from traitform_store import DEFAULT_LOCK_TIMEOUT_S, is_bookkeeping
+
+    from traitform_mcp.model_registry import registry_checkpoint_disclosures
 
     try:
         files_extracted = _stage_bundle(bp, staging)

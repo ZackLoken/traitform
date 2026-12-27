@@ -12,9 +12,9 @@ import tomllib
 from pathlib import Path
 
 import pytest
+from traitform_web.page import ASSETS_DIR, SERVING_LOCK, STATIC_DIR
 
 from tests import FRONTEND, REPO_ROOT, VITE_CONFIG, printed_json
-from traitform_web.page import ASSETS_DIR, SERVING_LOCK, STATIC_DIR
 
 
 @pytest.fixture(scope="module")

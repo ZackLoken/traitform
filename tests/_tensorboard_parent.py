@@ -35,7 +35,9 @@ class DyingChild(subprocess.Popen):
     It runs in place of the command it was handed, and construction waits for its exit.
     """
 
-    def __init__(self, cmd: list[str], **kwargs: Unpack[PopenStreams]) -> None:
+    def __init__(
+        self, _cmd: list[str], **kwargs: Unpack[PopenStreams]
+    ) -> None:
         super().__init__(
             [
                 sys.executable,
@@ -74,7 +76,7 @@ def listening_argv(
     return [sys.executable, "-c", script]
 
 
-def _sleep_argv(logdir: str, port: int, prefix: str) -> list[str]:
+def _sleep_argv(_logdir: str, port: int, _prefix: str) -> list[str]:
     return listening_argv(port)
 
 
@@ -114,7 +116,7 @@ def main() -> None:
     tb._tensorboard_argv = _sleep_argv
     if "--no-tie" in flags:
         tb._guardian_argv = lambda argv: argv
-        tb._assign_to_win_job = lambda proc: None
+        tb._assign_to_win_job = lambda _proc: None
 
     launched: dict[str, tb.TensorboardLaunch] = {}
 

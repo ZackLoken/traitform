@@ -16,26 +16,27 @@ if TYPE_CHECKING:
     from traitform_mcp.pipelines.training.evaluation import EvaluationRecord
     from traitform_mcp.traits import TraitEntry
 
-torch = pytest.importorskip(
-    "torch"
-)  # evaluation.py imports torch at module load
+pytest.importorskip("torch")  # evaluation.py imports torch at module load
 
-from tests import _trait_fixtures as fx  # noqa: E402
-from tests._dense_op_fixtures import (  # noqa: E402
-    _box,
-    ann,
-    dense_records,
-    toy_records as _records,  # noqa: E402
-    whole_frame_record,
-)
-from tests._training_values import (  # noqa: E402
-    DISPERSION_QUANTILE,
-    EQUIVALENCE_Z,
-)
 from traitform_mcp.pipelines.operating_point import (
     cap_saturated_frac,
     count_criterion,
-)  # noqa: E402
+)
+
+from tests import _trait_fixtures as fx
+from tests._dense_op_fixtures import (
+    _box,
+    ann,
+    dense_records,
+    whole_frame_record,
+)
+from tests._dense_op_fixtures import (
+    toy_records as _records,
+)
+from tests._training_values import (
+    DISPERSION_QUANTILE,
+    EQUIVALENCE_Z,
+)
 
 ENTRY = fx.with_fields(
     fx.BUD_OPENING, count_bias_tolerance_frac=0.01, count_error_tolerance=100.0
@@ -654,7 +655,8 @@ def test_a_systematic_overcount_is_not_excused_by_the_negatives_beside_it() -> (
     _conf, evidence, failures = _criterion(cal, hold)
 
     hb = evidence.holdout_at_conf
-    assert hb["n_images"] == 50 and hb["n_present"] == 10
+    assert hb["n_images"] == 50
+    assert hb["n_present"] == 10
     assert hb["count_bias_mean_present"] == pytest.approx(2.0)
     assert evidence.typical_count == pytest.approx(100.0)
     assert evidence.scope_equivalence()[1] == pytest.approx(1.0)

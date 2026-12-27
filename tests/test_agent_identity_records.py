@@ -14,13 +14,13 @@ import json
 from pathlib import Path
 
 import pytest
+from traitform_mcp import traits
+from traitform_mcp.agent_identity import RECORD_FIELDS as IDENTITY_FIELDS
+from traitform_mcp.workspace import BoundProject, workspace_from_environment
 
 from tests import _trait_fixtures as fx
 from tests._audit_fixtures import audit_rows
 from tests._server_calls import call_through_handshake
-from traitform_mcp import traits
-from traitform_mcp.agent_identity import RECORD_FIELDS as IDENTITY_FIELDS
-from traitform_mcp.workspace import BoundProject, workspace_from_environment
 
 
 def _report_call(detail: str) -> tuple[str, dict]:
@@ -119,23 +119,23 @@ def test_a_trait_proposed_through_a_handshake_is_named_by_its_audit_line(
     assert row["agent_client_version"] == "1.2.3"
     assert row["agent_session"].startswith("mcp_")
     stored = traits.read_trait(fx.COUNT_TRAIT, project).latest
-    assert (
-        stored.entry == entry
-        and stored.entry_sha256 == traits.entry_sha256(entry)
-    )
+    assert stored.entry == entry
+    assert stored.entry_sha256 == traits.entry_sha256(entry)
 
 
 # ── the HTTP push ────────────────────────────────────────────────────────────
 
 
 @pytest.fixture
-def captured_requests(monkeypatch: pytest.MonkeyPatch, project: Path) -> list:
+def captured_requests(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> list:
     """Return the list every request the tools' push makes through ``httpx.post`` is captured into.
 
     A backend is recorded as serving the workspace, and every request is answered as up.
     """
+    request.getfixturevalue("project")
     import httpx
-
     from traitform_mcp.web_client import record_backend_port
 
     record_backend_port(workspace_from_environment(), 8765)
@@ -146,11 +146,11 @@ def captured_requests(monkeypatch: pytest.MonkeyPatch, project: Path) -> list:
         *,
         json: object,
         headers: dict[str, str],
-        timeout: float,
+        **_kwargs: object,
     ) -> httpx.Response:
-        request = httpx.Request("POST", url, json=json, headers=headers)
-        seen.append(request)
-        return httpx.Response(200, json={}, request=request)
+        pushed = httpx.Request("POST", url, json=json, headers=headers)
+        seen.append(pushed)
+        return httpx.Response(200, json={}, request=pushed)
 
     monkeypatch.setattr(httpx, "post", fake_post)
     monkeypatch.setenv("TRAITFORM_ALLOW_PANEL_EVENTS", "1")

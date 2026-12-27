@@ -11,19 +11,18 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
-torch = pytest.importorskip(
-    "torch"
-)  # evaluation.py imports torch at module load
+pytest.importorskip("torch")  # evaluation.py imports torch at module load
 
-from tests._producer_fixtures import dataset_over  # noqa: E402
-from tests._training_values import IOU_THRESHOLD  # noqa: E402
-from traitform_mcp.pipelines.training.evaluation import (  # noqa: E402
+import torch
+from traitform_mcp.pipelines.training.evaluation import (
     evaluate,
     semantic_seg_metrics,
 )
+
+from tests._producer_fixtures import dataset_over
+from tests._training_values import IOU_THRESHOLD
 
 # --------------------------------------------------------------------------
 # semantic_seg_metrics: exact values on tiny synthetic maps
@@ -58,7 +57,7 @@ def test_disjoint_is_zero() -> None:
 
 
 def test_partial_overlap_hand_computed() -> None:
-    # gt   = [0,0,0,0, 1,1,1,1]; pred = [0,0,1,1, 1,1,1,1]
+    # Pixels 2 and 3 are class 0 and predicted class 1; the other six are predicted right.
     # class 0: inter=2 union=4 -> IoU 0.5,     dice 2*2/(2+4)=0.6667
     # class 1: inter=4 union=6 -> IoU 0.6667,  dice 2*4/(6+4)=0.8
     gt = torch.tensor([0, 0, 0, 0, 1, 1, 1, 1])
@@ -130,10 +129,10 @@ def _evaluated(tmp_path: Path) -> dict:
     import numpy as np
     from PIL import Image
     from torch.utils.data import DataLoader
+    from traitform_mcp.pipelines.training.collation import task_collate
 
     from tests import bespoke_models
     from tests._producer_fixtures import painted_frame
-    from traitform_mcp.pipelines.training.collation import task_collate
 
     side = 64
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)

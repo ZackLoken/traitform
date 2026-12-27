@@ -7,13 +7,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, NoReturn
 
+import traitform_store
 from fastapi.testclient import TestClient
 from pydantic import TypeAdapter
 from pydantic_core import to_jsonable_python
-
-import traitform_store
-from tests import REFUSED_NAMES
-from tests._audit_fixtures import audit_rows
 from traitform_mcp.web_client import annotation_stats_key
 from traitform_web.routes.sessions import (
     Landed,
@@ -27,12 +24,14 @@ from traitform_web.routes.sessions import (
     SessionWrite,
 )
 
+from tests import REFUSED_NAMES
+from tests._audit_fixtures import audit_rows
+
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator
 
     import pytest
     from starlette.testclient import httpx
-
     from traitform_mcp.web_client import GuiState
     from traitform_store import Key, Txn
     from traitform_web.routes.sessions import Session
@@ -354,7 +353,8 @@ def _open_hill_over_damaged_stats(
 def _without_first_sessions_person(key: Key, stored: dict) -> None:
     """Replace the record at ``key`` with ``stored`` less its first session's person."""
     sessions = stored["sessions"]
-    assert isinstance(sessions, list) and isinstance(sessions[0], dict)
+    assert isinstance(sessions, list)
+    assert isinstance(sessions[0], dict)
     traitform_store.replace(
         key,
         {
@@ -422,11 +422,12 @@ def test_an_open_whose_departing_lines_cannot_be_written_answers_the_audit_gap_w
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The open committed, so its 409 carries the open's own answer and the new project is open."""
-    from tests._audit_fixtures import refuse_audit_appends
-    from tests._web_fixtures import named_project
     from traitform_web.routes.audit_gap import AuditGapRefusal
     from traitform_web.routes.projects import OpenAnswer
     from traitform_web.state import SnapshotProject, store
+
+    from tests._audit_fixtures import refuse_audit_appends
+    from tests._web_fixtures import named_project
 
     ws = tmp_path.parent
     valley = named_project(ws / "valley_block", "Valley block")
@@ -446,7 +447,8 @@ def test_an_open_whose_departing_lines_cannot_be_written_answers_the_audit_gap_w
     assert resp.status_code == 409, resp.text
     refusal = AuditGapRefusal.model_validate(resp.json()["detail"])
     opened = store.opened
-    assert opened is not None and opened.id == hill.id
+    assert opened is not None
+    assert opened.id == hill.id
     assert refusal.committed is True
     assert refusal.what == OpenAnswer(
         project=SnapshotProject.of(opened)
@@ -461,10 +463,11 @@ def test_an_open_while_the_departing_stats_record_is_held_answers_409_and_opens_
     client: TestClient,
 ) -> None:
     """A busy departure is the store's own sentence at 409, with the open project unchanged."""
+    from traitform_web.state import store
+
     from tests._audit_fixtures import held_by_another_writer
     from tests._busy_store_fixtures import waiting
     from tests._web_fixtures import named_project
-    from traitform_web.state import store
 
     ws = tmp_path.parent
     valley = named_project(ws / "valley_block", "Valley block")
@@ -489,7 +492,8 @@ def test_an_open_while_the_departing_stats_record_is_held_answers_409_and_opens_
     assert "was busy: another holder kept its lock" in resp.json()["detail"]
     assert "nothing was written" not in resp.json()["detail"]
     opened = store.opened
-    assert opened is not None and opened.id == valley.id
+    assert opened is not None
+    assert opened.id == valley.id
     (session,) = _sessions(valley.root)
     assert (session.started, session.state) == (started, OpenSession())
 
@@ -522,10 +526,11 @@ def test_requests_during_a_departure_never_act_on_the_next_project_with_the_depa
     import contextlib
     import threading
 
-    from tests._web_fixtures import named_project
     from traitform_mcp.web_client import gui_snapshot_key
     from traitform_web.app import app
     from traitform_web.state import store
+
+    from tests._web_fixtures import named_project
 
     ws = tmp_path.parent
     valley = named_project(ws / "valley_block", "Valley block")
@@ -625,8 +630,9 @@ def test_a_contribution_naming_an_unended_session_lands_whatever_project_is_open
     """
     import asyncio
 
-    from tests._web_fixtures import named_project
     from traitform_web import state
+
+    from tests._web_fixtures import named_project
 
     ws = tmp_path.parent
     valley = named_project(ws / "valley_block", "Valley block")
@@ -704,7 +710,7 @@ def test_a_contribution_committed_without_its_line_answers_the_session_it_opened
     """
     from traitform_mcp import audit
 
-    def refuse(*args: object, **kwargs: object) -> NoReturn:
+    def refuse(*_args: object, **_kwargs: object) -> NoReturn:
         raise audit.AuditEntryNotWrittenError(
             "image_event", RuntimeError("log unwritable")
         )

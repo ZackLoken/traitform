@@ -19,7 +19,6 @@ from typing import TYPE_CHECKING, Annotated, Any, ClassVar, Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, computed_field
 from pydantic.dataclasses import dataclass as pydantic_dataclass
-
 from traitform_annotation.flags import Flag, PointTarget, covers
 from traitform_annotation.json_io import (
     Authorship,
@@ -48,6 +47,7 @@ from traitform_mcp.tools.proposal_tools import (
     stage_assignments,
 )
 from traitform_store import Key, Version, VersionConflictError
+
 from traitform_web import jobstore
 from traitform_web.paths import allowed_file, allowed_image, allowed_path
 from traitform_web.state import selected, store
@@ -653,6 +653,7 @@ def launch_priority_queue(
     """
     from traitform_mcp.dataset_layout import image_dir
     from traitform_mcp.model_registry import registered_bytes
+
     from traitform_web.routes._admission import answered_admission
 
     project, held = store.held_state()

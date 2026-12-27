@@ -25,7 +25,9 @@ if TYPE_CHECKING:
     from traitform_mcp.subject_registry import Attribute
 
 pytest.importorskip("torch")
-import torch  # noqa: E402
+import torch
+from traitform_mcp.pipelines.training import generic_trainer as gt
+from traitform_mcp.pipelines.training.generic_trainer import train
 
 from tests._training_values import adamw_optimizer
 from tests.tiny_trainer_fixtures import (
@@ -35,8 +37,6 @@ from tests.tiny_trainer_fixtures import (
     regressor_config,
     run_context,
 )
-from traitform_mcp.pipelines.training import generic_trainer as gt
-from traitform_mcp.pipelines.training.generic_trainer import train
 
 BUILDER = "tiny_trainer_fixtures:build_data_scaled_gradient_model"
 

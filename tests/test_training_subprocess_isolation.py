@@ -6,12 +6,16 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-
-torch = pytest.importorskip("torch")
+from traitform_mcp.pipelines.data.selection import ClassScope
+from traitform_mcp.pipelines.schemas import train_config
 
 from tests import REPO_ROOT
+
+pytest.importorskip("torch")
+
+import torch
+
 from tests._chain_fixtures import (
     BUILT_DETECTOR,
     FRAME_STATISTICS,
@@ -19,8 +23,6 @@ from tests._chain_fixtures import (
     weights_statistics,
 )
 from tests._training_values import drawn_split, tune_arguments
-from traitform_mcp.pipelines.data.selection import ClassScope
-from traitform_mcp.pipelines.schemas import train_config
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
@@ -63,13 +65,14 @@ def _document_dataset(
     The registry declares ``attributes`` on ``subject``, and each image's one annotation carries
     each attribute's first value. Returns the images directory.
     """
+    from traitform_annotation.state import Annotation, BBox
+
     from tests._producer_fixtures import (
         label_image,
         registry_of,
         registry_over,
         write_image,
     )
-    from traitform_annotation.state import Annotation, BBox
 
     images_dir = image_dir(root, UNDATED_BUCKET)
     registry_over(root, registry_of(subject, *attributes))
@@ -122,8 +125,9 @@ def test_the_class_space_recorded_is_the_one_the_run_admitted(
 
     assert resolved.recorded_scope == ClassScope("bud", ())
 
-    from tests._producer_fixtures import registry_of, registry_over
     from traitform_mcp.subject_registry import Attribute
+
+    from tests._producer_fixtures import registry_of, registry_over
 
     registry_over(
         root,
@@ -199,14 +203,15 @@ def test_the_launch_record_carries_the_resolution_and_the_child_resolves_nothing
     into its launch record; the child's context carries those values with both resolvers
     patched to raise, and the run directory is unchanged.
     """
+    from traitform_mcp.experiments import RUN_FILE, observe_run
+    from traitform_mcp.pipelines.data import split_construction as sc
+    from traitform_mcp.pipelines.training import subprocess_worker as worker
+
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         opened_run,
         partition_side,
     )
-    from traitform_mcp.experiments import RUN_FILE, observe_run
-    from traitform_mcp.pipelines.data import split_construction as sc
-    from traitform_mcp.pipelines.training import subprocess_worker as worker
 
     run_dir = opened_run(
         tmp_path, detection_config(tmp_path / "data", project=tmp_path)
@@ -221,7 +226,7 @@ def test_the_launch_record_carries_the_resolution_and_the_child_resolves_nothing
     }
     files_before = sorted(p.name for p in run_dir.iterdir())
 
-    def resolves_again(*args: object, **kwargs: object) -> NoReturn:
+    def resolves_again(*_args: object, **_kwargs: object) -> NoReturn:
         raise AssertionError("the child resolved its run again")
 
     monkeypatch.setattr(sc, "auto_train_val", resolves_again)
@@ -251,13 +256,14 @@ def test_launch_training_child_receives_its_own_run_directory(
     pytest.importorskip("torchvision")
     monkeypatch.chdir(tmp_path)
 
+    from traitform_mcp.experiments import experiment_dir, read_run
+    from traitform_mcp.tools import training_tools
+
     from tests._producer_fixtures import (
         fake_popen,
         seed_bud_images,
         small_detection_config,
     )
-    from traitform_mcp.experiments import experiment_dir, read_run
-    from traitform_mcp.tools import training_tools
 
     captured_argv: list[list[str]] = []
     fake_popen(monkeypatch, captured_argv)
@@ -273,7 +279,8 @@ def test_launch_training_child_receives_its_own_run_directory(
     assert isinstance(res, training_tools.RunLaunched), res
     run_dir = experiment_dir(res.experiment_id, project=tmp_path)
     children = [argv for argv in captured_argv if "--run-dir" in argv]
-    assert children == [children[0]] and children[0][-2:] == [
+    assert children == [children[0]]
+    assert children[0][-2:] == [
         "--run-dir",
         str(run_dir),
     ]
@@ -292,13 +299,14 @@ def test_ctx_should_cancel_and_dispatch_classification_honor_the_cancellation(
     the run directory's own record, and dispatch_train_body classifies the resulting run as
     'canceled', not 'completed'.
     """
+    from traitform_mcp.experiments import request_cancel
+    from traitform_mcp.pipelines.training.envelope import dispatch_train_body
+
     from tests._verified_checkpoint_fixtures import (
         SCOPED_DATA,
         detection_images,
     )
     from tests.tiny_trainer_fixtures import run_context
-    from traitform_mcp.experiments import request_cancel
-    from traitform_mcp.pipelines.training.envelope import dispatch_train_body
 
     data = {
         **detection_images(tmp_path / "ds", SCOPED_DATA["scope"]),
@@ -337,12 +345,13 @@ def test_run_summary_reads_the_run_directory(tmp_path: Path) -> None:
     It names its config's selection metric and carries no best while no row stamps a
     ``selection``.
     """
+    from traitform_mcp.experiments import observe_run, read_rows, run_summary
+
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         log_epoch,
         opened_run,
     )
-    from traitform_mcp.experiments import observe_run, read_rows, run_summary
 
     run_dir = opened_run(
         tmp_path, detection_config(tmp_path / "data", project=tmp_path)
@@ -360,7 +369,7 @@ def test_run_summary_reads_the_run_directory(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "metric, best",
+    ("metric", "best"),
     [("map50", 0.7), ("loss", 0.5)],
     ids=["higher-is-better", "lower-is-better"],
 )
@@ -373,13 +382,14 @@ def test_the_live_summary_folds_its_rows_in_its_configs_metric_direction(
     config selects on: the same rows give the highest under a higher-is-better metric and the
     lowest under a lower-is-better one.
     """
+    from traitform_mcp.experiments import observe, read_rows, run_summary
+
     from tests._training_values import evaluation_block
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         log_epoch,
         opened_run,
     )
-    from traitform_mcp.experiments import observe, read_rows, run_summary
 
     run_dir = opened_run(
         tmp_path,
@@ -409,11 +419,12 @@ def test_run_summary_surfaces_the_wall_clock_failure_the_child_wrote(
 
     A run past its deadline ends failed, and its own final status names the wall clock.
     """
+    from traitform_mcp.experiments import observe, run_summary
+
     from tests._verified_checkpoint_fixtures import (
         detector_declaring,
         finished_run,
     )
-    from traitform_mcp.experiments import observe, run_summary
 
     run_dir = finished_run(
         tmp_path,
@@ -431,11 +442,12 @@ def test_a_canceled_run_reads_canceled_whatever_its_heartbeat(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A canceled run reads canceled with its heartbeat fresh and with it stale."""
+    from traitform_mcp import experiments
+
     from tests._verified_checkpoint_fixtures import (
         detector_declaring,
         finished_run,
     )
-    from traitform_mcp import experiments
 
     canceled = finished_run(
         tmp_path,
@@ -452,15 +464,14 @@ def test_a_canceled_run_reads_canceled_whatever_its_heartbeat(
 # ── monitor_training / list_experiments read the directory ─────
 
 
-def test_monitor_training_reads_the_run_directory(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_monitor_training_reads_the_run_directory(tmp_path: Path) -> None:
+    from traitform_mcp.tools.training_tools import monitor_training
+
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         log_epoch,
         opened_run,
     )
-    from traitform_mcp.tools.training_tools import monitor_training
 
     run_dir = opened_run(
         tmp_path,
@@ -481,12 +492,13 @@ def test_launched_runs_view_lists_a_run_read_from_its_directory(
 
     The row carries the directory's last epoch and last sign of life.
     """
+    from traitform_mcp.tools.experiment_tools import list_experiments
+
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         log_epoch,
         opened_run,
     )
-    from traitform_mcp.tools.experiment_tools import list_experiments
 
     models = tmp_path / "code" / "my_models.py"
     models.parent.mkdir()
@@ -666,7 +678,7 @@ def test_inspect_compute_resources_reports_gpu_free_memory(
             return 1
 
         @staticmethod
-        def mem_get_info(idx: int) -> tuple[int, int]:
+        def mem_get_info(_idx: int) -> tuple[int, int]:
             return (1_000, 4_000)
 
     monkeypatch.setattr(torch, "cuda", _FakeCuda)
@@ -686,8 +698,9 @@ def test_inspect_compute_resources_counts_a_running_run_directory(
 
     The directory alone is enough.
     """
-    from tests._verified_checkpoint_fixtures import opened_run
     from traitform_mcp.tools.training_tools import inspect_compute_resources
+
+    from tests._verified_checkpoint_fixtures import opened_run
 
     baseline = inspect_compute_resources(tmp_path)["active_training_runs"]
 

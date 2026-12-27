@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib
 import os
 import re
 import shutil
@@ -16,10 +17,10 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from fastapi.testclient import TestClient
-
-    from tests._producer_fixtures import WrittenDataset
     from traitform_mcp.workspace import BoundProject
     from traitform_web.state import OpenProject
+
+    from tests._producer_fixtures import WrittenDataset
 
 from tests.hung_test_watchdog import pytest_timeout_set_timer
 from tests.ray_cluster_lock import pytest_configure, pytest_runtest_protocol
@@ -49,7 +50,8 @@ def _pin_torch_single_thread() -> None:
 def _import_ray_before_any_popen_substitute() -> None:
     """Import ``ray._private.services`` at the session's start, when Ray is installed."""
     try:
-        import ray._private.services  # noqa: F401
+        # The module subclasses subprocess.Popen when imported, so it loads before a test's fake.
+        importlib.import_module("ray._private.services")
     except ImportError:
         return
 
@@ -176,8 +178,11 @@ def client(_backend: tuple[Path, TestClient]) -> TestClient:
 
 
 @pytest.fixture
-def opened_client(opened_project: Path, client: TestClient) -> TestClient:
+def opened_client(
+    request: pytest.FixtureRequest, client: TestClient
+) -> TestClient:
     """Return :func:`client` with :func:`opened_project` open in the backend."""
+    request.getfixturevalue("opened_project")
     return client
 
 
@@ -187,9 +192,10 @@ def fake_terminal(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
 
     The fake is ``tests/fake_terminal_app.py`` through ``TRAITFORM_TERMINAL_CMD``.
     """
-    from tests._terminal_fixtures import FAKE
     from traitform_web.routes import terminal as terminal_routes
     from traitform_web.terminal import TERMINAL_CMD_ENV
+
+    from tests._terminal_fixtures import FAKE
 
     monkeypatch.setenv(TERMINAL_CMD_ENV, f"{sys.executable} -u {FAKE}")
     yield
@@ -203,8 +209,9 @@ def tb_launches(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[Path]]:
 
     The launch itself is the manager's own; every child it tracks is stopped at teardown.
     """
-    from tests._tensorboard_parent import listening_argv
     from traitform_mcp.pipelines.training import tensorboard_manager as tb
+
+    from tests._tensorboard_parent import listening_argv
 
     calls: list[Path] = []
     launch = tb.launch_tensorboard
@@ -216,7 +223,7 @@ def tb_launches(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[Path]]:
     monkeypatch.setattr(
         tb,
         "_tensorboard_argv",
-        lambda logdir, port, prefix: listening_argv(port, seconds=30),
+        lambda _logdir, port, _prefix: listening_argv(port, seconds=30),
     )
     monkeypatch.setattr(tb, "launch_tensorboard", recording_launch)
     yield calls
@@ -233,12 +240,13 @@ def seed_bud_trait_spec(tmp_path: Path) -> None:
 
 @pytest.fixture
 def seed_bud_operationalization(
-    tmp_path: Path, seed_bud_trait_spec: None
+    request: pytest.FixtureRequest, tmp_path: Path
 ) -> None:
     """Confirm a revision of bud_opening stating a ``state_crossing_dates`` operationalization.
 
     The operationalization measures the subject ``bud``, in ``tmp_path``'s project.
     """
+    request.getfixturevalue("seed_bud_trait_spec")
     from tests._trait_fixtures import seed_confirmed_crossing
 
     seed_confirmed_crossing(tmp_path, "bud_opening", measured_subject="bud")
@@ -324,6 +332,9 @@ def data_dir(tmp_path: Path) -> WrittenDataset:
     ``live/2-11-26`` publishes boxes (288, 216, 352, 264) at 0.9 and (496, 372, 528, 396) at 0.7
     on each.
     """
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.dataset_layout import image_dir
+
     from tests._producer_fixtures import (
         WrittenDataset,
         label_image,
@@ -331,8 +342,6 @@ def data_dir(tmp_path: Path) -> WrittenDataset:
         registry_over,
         write_image,
     )
-    from traitform_annotation.state import Annotation, BBox
-    from traitform_mcp.dataset_layout import image_dir
 
     date = "2-11-26"
     subject = DATA_DIR_SUBJECT

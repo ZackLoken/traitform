@@ -18,7 +18,6 @@ import numpy as np
 import torch
 from PIL import Image
 from torch.utils.data import Dataset
-
 from traitform_annotation.json_io import LabelDocument
 from traitform_annotation.state import (
     GeometryReader,
@@ -27,6 +26,7 @@ from traitform_annotation.state import (
     object_rows,
     polygonal,
 )
+
 from traitform_mcp.pipelines import raster_source
 from traitform_mcp.pipelines.data.band_groups import BandGroupRef
 from traitform_mcp.pipelines.data.label_queries import (
@@ -505,7 +505,6 @@ def clip_rows_to_tile(
     each one's clipped region as a tile-local ``Polygon``, one ring per piece the tile cut.
     """
     import shapely
-
     from traitform_annotation.matching import box_sizes
 
     x0, y0, x1, y1 = tile
@@ -620,6 +619,7 @@ class TiledDetectionDataset(BaseImageDataset):
             geometry_rings,
             shapely_geometry,
         )
+
         from traitform_mcp.pipelines.derivations import (
             char_sizes,
             derive_sliver_frac,

@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 import torch
 import torch.nn as nn
 from torch.nn import functional
+from traitform_mcp.pipelines.eval_output import PREDICTION_KEY, compose
 
 from tests import REPO_ROOT
 from tests._training_values import (
@@ -22,14 +23,12 @@ from tests._training_values import (
     schedule,
     stage,
 )
-from traitform_mcp.pipelines.eval_output import PREDICTION_KEY, compose
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping, Sequence
 
     import pytest
     from pydantic import BaseModel
-
     from traitform_mcp.pipelines.model_build import SourceLayout
     from traitform_mcp.pipelines.schemas import (
         ModelSourceSchema,
@@ -107,15 +106,14 @@ class MeanIntensityRegressor(nn.Module):
 
 def build_mean_intensity_regressor(
     *,
-    in_chans: int = 1,
     init_weight: float = 0.0,
     cancel_at_call: int | None = None,
     cancel_output_dir: str | None = None,
-    **_statistics: object,
+    **_kwargs: object,
 ) -> MeanIntensityRegressor:
     """Build a :class:`MeanIntensityRegressor` as a ``model_source`` builder.
 
-    The weight and cancellation arguments pass through; the statistics it is handed are unused.
+    The weight and cancellation arguments pass through; any other argument is unused.
     """
     return MeanIntensityRegressor(
         init_weight=init_weight,
@@ -154,7 +152,7 @@ class CountingRegressor(MeanIntensityRegressor):
 
 
 def build_counting_regressor(
-    *, in_chans: int = 1, init_weight: float = 0.0, **_statistics: object
+    *, init_weight: float = 0.0, **_kwargs: object
 ) -> CountingRegressor:
     """Build a :class:`CountingRegressor` as a ``model_source`` builder."""
     return CountingRegressor(init_weight=init_weight)
@@ -186,7 +184,7 @@ class TwoRateRegressor(MeanIntensityRegressor):
 
 
 def build_two_rate_regressor(
-    *, in_chans: int = 1, reverse_groups: bool = False, **_statistics: object
+    *, reverse_groups: bool = False, **_kwargs: object
 ) -> TwoRateRegressor:
     """Build a :class:`TwoRateRegressor` as a ``model_source`` builder."""
     return TwoRateRegressor(reverse_groups=reverse_groups)
@@ -215,9 +213,7 @@ class BackboneRegressor(MeanIntensityRegressor):
         return self.weight * images.mean(dim=(1, 2, 3)) + self.backbone.bias
 
 
-def build_backbone_regressor(
-    *, in_chans: int = 1, **_statistics: object
-) -> BackboneRegressor:
+def build_backbone_regressor(**_kwargs: object) -> BackboneRegressor:
     """Build a :class:`BackboneRegressor` as a ``model_source`` builder."""
     return BackboneRegressor()
 
@@ -237,31 +233,28 @@ class QuadraticBowl(MeanIntensityRegressor):
         )
         self.curvature = curvature
 
-    def fit_loss(self, images: torch.Tensor, targets: dict) -> dict:
+    def fit_loss(self, _images: torch.Tensor, _targets: dict) -> dict:
         return {"bowl": self.curvature * (self.weight**2).sum() / 2}
 
 
 class WhollyFrozenRegressor(MeanIntensityRegressor):
     """A :class:`MeanIntensityRegressor` whose ``freeze_backbone`` freezes every parameter."""
 
-    def freeze_backbone(self, stage: int) -> None:
+    def freeze_backbone(self, _stage: int) -> None:
         for p in self.parameters():
             p.requires_grad = False
 
 
-def build_wholly_frozen_regressor(
-    *, in_chans: int = 1, **_statistics: object
-) -> WhollyFrozenRegressor:
+def build_wholly_frozen_regressor(**_kwargs: object) -> WhollyFrozenRegressor:
     """Build a :class:`WhollyFrozenRegressor` as a ``model_source`` builder."""
     return WhollyFrozenRegressor()
 
 
 def build_quadratic_bowl(
     *,
-    in_chans: int = 1,
     init_weight: float,
     curvature: float,
-    **_statistics: object,
+    **_kwargs: object,
 ) -> QuadraticBowl:
     """Build a :class:`QuadraticBowl` as a ``model_source`` builder."""
     return QuadraticBowl(init_weight=init_weight, curvature=curvature)
@@ -279,7 +272,7 @@ class NanEvalRegressor(MeanIntensityRegressor):
 
 
 def build_nan_eval_regressor(
-    *, in_chans: int = 1, init_weight: float = 0.0, **_statistics: object
+    *, init_weight: float = 0.0, **_kwargs: object
 ) -> NanEvalRegressor:
     """Build a :class:`NanEvalRegressor` as a ``model_source`` builder."""
     return NanEvalRegressor(init_weight=init_weight)
@@ -311,14 +304,12 @@ class MeanIntensityClassifier(nn.Module):
 
 def build_mean_intensity_classifier(
     *,
-    in_chans: int = 1,
-    num_classes: int = 2,
     init_weight: float = 0.0,
-    **_statistics: object,
+    **_kwargs: object,
 ) -> MeanIntensityClassifier:
     """Build a :class:`MeanIntensityClassifier` as a ``model_source`` builder.
 
-    ``init_weight`` passes through; the statistics it is handed are unused.
+    ``init_weight`` passes through; any other argument is unused.
     """
     return MeanIntensityClassifier(init_weight=init_weight)
 
@@ -326,14 +317,14 @@ def build_mean_intensity_classifier(
 class DataScaledGradientModel(MeanIntensityRegressor):
     """A model whose loss is ``weight * sum(batch values)``."""
 
-    def fit_loss(self, images: torch.Tensor, targets: dict) -> dict:
+    def fit_loss(self, _images: torch.Tensor, targets: dict) -> dict:
         return {
             "linear": (self.weight * targets[VALUES].float().sum()).squeeze()
         }
 
 
 def build_data_scaled_gradient_model(
-    *, in_chans: int = 1, **_statistics: object
+    **_kwargs: object,
 ) -> DataScaledGradientModel:
     """Build a :class:`DataScaledGradientModel` as a ``model_source`` builder."""
     return DataScaledGradientModel()
@@ -342,16 +333,15 @@ def build_data_scaled_gradient_model(
 class AlwaysDivergedModel(MeanIntensityRegressor):
     """A :class:`MeanIntensityRegressor` whose ``fit_loss`` answers ``weight * nan``."""
 
-    def fit_loss(self, images: torch.Tensor, targets: dict) -> dict:
+    def fit_loss(self, _images: torch.Tensor, _targets: dict) -> dict:
         return {"nan_loss": self.weight * float("nan")}
 
 
 def build_always_diverged_model(
     *,
-    in_chans: int = 1,
     cancel_at_call: int | None = None,
     cancel_output_dir: str | None = None,
-    **_statistics: object,
+    **_kwargs: object,
 ) -> AlwaysDivergedModel:
     """Build an :class:`AlwaysDivergedModel` as a ``model_source`` builder."""
     return AlwaysDivergedModel(
@@ -373,11 +363,12 @@ def run_context(
     ``run_registry.observed_run``'s run over that directory and the loaders its recorded
     partition builds, ``epoch_hook`` the context's own.
     """
-    from tests._verified_checkpoint_fixtures import opened_run
     from traitform_mcp.experiments import observe
     from traitform_mcp.pipelines.training.subprocess_worker import (
         prepare_run_context,
     )
+
+    from tests._verified_checkpoint_fixtures import opened_run
 
     return prepare_run_context(
         observe(opened_run(root, config, experiment_id=experiment_id)),
@@ -670,10 +661,9 @@ class TransientlyDivergedModel(_CallScheduledModel):
 
 def build_transiently_diverged_model(
     *,
-    in_chans: int = 1,
     bad_batches: int = 2,
     init_weight: float = 0.0,
-    **_statistics: object,
+    **_kwargs: object,
 ) -> TransientlyDivergedModel:
     """Build a :class:`TransientlyDivergedModel` as a ``model_source`` builder."""
     return TransientlyDivergedModel(
@@ -696,10 +686,9 @@ class StepCountedDivergenceModel(_CallScheduledModel):
 
 def build_step_counted_divergence_model(
     *,
-    in_chans: int = 1,
     finite_at: Iterable[int] = (),
     init_weight: float = 0.0,
-    **_statistics: object,
+    **_kwargs: object,
 ) -> StepCountedDivergenceModel:
     """Build a :class:`StepCountedDivergenceModel` as a ``model_source`` builder."""
     return StepCountedDivergenceModel(
@@ -721,9 +710,8 @@ class DivergesAfterModel(_CallScheduledModel):
 def build_diverges_after_model(
     *,
     good_calls: int,
-    in_chans: int = 1,
     init_weight: float = 0.0,
-    **_statistics: object,
+    **_kwargs: object,
 ) -> DivergesAfterModel:
     """Build a :class:`DivergesAfterModel` as a ``model_source`` builder."""
     return DivergesAfterModel(good_calls=good_calls, init_weight=init_weight)
@@ -742,7 +730,7 @@ class PixelSpreadDivideModel(MeanIntensityRegressor):
 
 
 def build_pixel_spread_divide_model(
-    *, in_chans: int = 1, **_statistics: object
+    **_kwargs: object,
 ) -> PixelSpreadDivideModel:
     """Build a :class:`PixelSpreadDivideModel` as a ``model_source`` builder."""
     return PixelSpreadDivideModel()

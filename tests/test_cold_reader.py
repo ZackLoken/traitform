@@ -14,12 +14,12 @@ import sys
 from typing import TYPE_CHECKING, NoReturn
 
 import pytest
+from traitform_web import terminal
 
 from tests._scratch_repo_fixtures import commit_all, scratch_repo, write
 from tests._scratch_server_fixtures import recording_launch
 from tests._web_fixtures import backend_session
 from tools import cold_reader
-from traitform_web import terminal
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -33,7 +33,7 @@ def _stand_in_harness(
     """Replace the harness launch and its version probe, leaving git and the argv real."""
     monkeypatch.setattr(cold_reader, "launch_harness", launch)
     monkeypatch.setattr(
-        cold_reader, "harness_version", lambda *a, **k: "stub-version"
+        cold_reader, "harness_version", lambda *_a, **_k: "stub-version"
     )
 
 
@@ -225,7 +225,7 @@ def test_a_character_outside_the_console_codepage_survives_the_trip_to_the_reade
         "import sys; sys.stdout.write(sys.stdin.read())",
     ]
     _stand_in_harness(
-        monkeypatch, lambda argv, *rest: real_launch(echo_child, *rest)
+        monkeypatch, lambda _argv, *rest: real_launch(echo_child, *rest)
     )
     prompt = "a box-drawing rule: ───"
 

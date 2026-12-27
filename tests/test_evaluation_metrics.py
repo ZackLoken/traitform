@@ -22,54 +22,30 @@ from tests._chain_fixtures import (
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from torch import Tensor, device as torch_device, nn
+    from torch import Tensor, nn
+    from torch import device as torch_device
     from torch.utils.data import DataLoader
-
     from traitform_annotation.json_io import LabelDocument
     from traitform_annotation.state import Annotation
     from traitform_mcp.pipelines.schemas import TrainConfigSchema
     from traitform_mcp.pipelines.training.envelope import TrainContext
     from traitform_mcp.pipelines.training.evaluation import EvaluationKeywords
 
-torch = pytest.importorskip(
-    "torch"
-)  # evaluation.py imports torch at module load
+pytest.importorskip("torch")  # evaluation.py imports torch at module load
+pytest.importorskip("torchvision")
 
-from torch.nn import Module  # noqa: E402
-
-from tests import _trait_fixtures as fx  # noqa: E402
-from tests._dense_op_fixtures import (  # noqa: E402
-    gt_only,
-    toy_records,
-    whole_frame_record,
-)
-from tests._image_fixtures import write_noise_image  # noqa: E402
-from tests._producer_fixtures import (  # noqa: E402
-    WrittenDataset,
-    checkpoint_admission,
-    write_image,
-)
-from tests._training_values import (  # noqa: E402
-    DISPERSION_QUANTILE,
-    IOU_THRESHOLD,
-    MASK_CUT,
-    RATIONALE,
-    SCORE_WEIGHTS,
-    VALIDATION_CONF,
-    drawn_split,
-    evaluation_block,
-)
-from tests.bespoke_models import _KeepsItsOperatingPoint  # noqa: E402
-from traitform_annotation.matching import match_pairs  # noqa: E402
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir  # noqa: E402
-from traitform_mcp.pipelines.data.label_queries import registry_scope  # noqa: E402
-from traitform_mcp.pipelines.data.selection import ClassScope  # noqa: E402
-from traitform_mcp.pipelines.execution import Stated  # noqa: E402
-from traitform_mcp.pipelines.schemas import COMPARABILITY_IOU, ScoreWeights  # noqa: E402
-from traitform_mcp.pipelines.training.eval_runners import (  # noqa: E402
+import torch
+from torch.nn import Module
+from traitform_annotation.matching import match_pairs
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.pipelines.data.label_queries import registry_scope
+from traitform_mcp.pipelines.data.selection import ClassScope
+from traitform_mcp.pipelines.execution import Stated
+from traitform_mcp.pipelines.schemas import COMPARABILITY_IOU, ScoreWeights
+from traitform_mcp.pipelines.training.eval_runners import (
     run_test_evaluation,
 )
-from traitform_mcp.pipelines.training.evaluation import (  # noqa: E402
+from traitform_mcp.pipelines.training.evaluation import (
     EvaluationRecord,
     classification_metrics,
     comparability_criterion,
@@ -88,10 +64,36 @@ from traitform_mcp.pipelines.training.evaluation import (  # noqa: E402
     regression_metrics,
     resolve_match_criterion,
 )
-from traitform_mcp.pipelines.training.generic_trainer import (  # noqa: E402
+from traitform_mcp.pipelines.training.generic_trainer import (
     resolve_selection_metric,
     selection_value,
+    train,
 )
+
+from tests import _trait_fixtures as fx
+from tests._dense_op_fixtures import (
+    gt_only,
+    toy_records,
+    whole_frame_record,
+)
+from tests._image_fixtures import write_noise_image
+from tests._producer_fixtures import (
+    WrittenDataset,
+    checkpoint_admission,
+    write_image,
+)
+from tests._training_values import (
+    DISPERSION_QUANTILE,
+    IOU_THRESHOLD,
+    MASK_CUT,
+    RATIONALE,
+    SCORE_WEIGHTS,
+    VALIDATION_CONF,
+    adamw_optimizer,
+    drawn_split,
+    evaluation_block,
+)
+from tests.bespoke_models import _KeepsItsOperatingPoint
 
 WEIGHTS = ScoreWeights.model_validate(SCORE_WEIGHTS)
 
@@ -302,16 +304,20 @@ def test_detection_metrics_over_an_empty_side() -> None:
     # (a) no predictions over ground truth: every object missed, so recall, F1 and average
     # precision are defined and 0.0, and no prediction leaves precision undefined.
     m = metrics(gt, [])
-    assert m["fn"] == 1 and m["precision"] is None
+    assert m["fn"] == 1
+    assert m["precision"] is None
     assert (m["recall"], m["f1"], m["map50"], m["map"]) == (0.0, 0.0, 0.0, 0.0)
     # (b) predictions over no ground truth: precision and F1 are defined and 0.0; no object to
     # find leaves recall and average precision undefined.
     m = metrics([], dt)
     assert (m["precision"], m["f1"]) == (0.0, 0.0)
-    assert m["recall"] is None and m["map50"] is None and m["map"] is None
+    assert m["recall"] is None
+    assert m["map50"] is None
+    assert m["map"] is None
     # (c) both empty: every score is undefined.
     m = metrics([], [])
-    assert m["tp"] == 0 and m["fp"] == 0
+    assert m["tp"] == 0
+    assert m["fp"] == 0
     assert all(
         m[k] is None for k in ("precision", "recall", "f1", "map50", "map")
     )
@@ -413,7 +419,7 @@ class _FindsNothing(_KeepsItsOperatingPoint, Module):
         self.detections_per_img = 100
 
     def forward(
-        self, images: list[Tensor], targets: list[dict] | None = None
+        self, images: list[Tensor], _targets: list[dict] | None = None
     ) -> dict[str, Tensor] | list[dict[str, Tensor]]:
         if self.training:
             return {"loss": torch.ones(())}
@@ -788,7 +794,8 @@ def test_classification_undefined_scores_are_none_and_out_of_the_macro_mean() ->
     assert predicted_only["f1"] == 0.0
     assert predicted_only["count_bias"] is None
     assert m["f1"] == pytest.approx((2 / 3 + 0.5 + 0.0) / 3)
-    assert m["count_bias"]["1"] is None and m["count_bias"]["3"] is None
+    assert m["count_bias"]["1"] is None
+    assert m["count_bias"]["3"] is None
     assert m["count_bias"]["0"] == pytest.approx(-0.5)
 
 
@@ -930,7 +937,7 @@ def test_concordance_correlation_coefficient_hand_computed() -> None:
     # pred_mean=2, gt_mean=7/3; pred_var=mean((pred-2)^2)=(1+0+1)/3=2/3;
     # gt_var=mean((gt-7/3)^2)=((-4/3)^2+(-1/3)^2+(5/3)^2)/3=(16/9+1/9+25/9)/3=(42/9)/3=14/9;
     # covariance=mean((pred-2)*(gt-7/3))=((-1)*(-4/3)+0*(-1/3)+1*(5/3))/3=(4/3+5/3)/3=1;
-    # CCC = 2*covariance / (pred_var+gt_var+(pred_mean-gt_mean)^2)
+    # The CCC is 2*covariance / (pred_var+gt_var+(pred_mean-gt_mean)^2)
     #     = 2*1 / (2/3+14/9+1/9) = 2 / (7/3) = 6/7.
     ccc = concordance_correlation_coefficient(
         torch.tensor([1.0, 2.0, 3.0]), torch.tensor([1.0, 2.0, 4.0])
@@ -1017,7 +1024,6 @@ def test_an_evaluation_block_selecting_on_a_metric_with_no_declared_direction_is
     admitted.
     """
     from pydantic import ValidationError
-
     from traitform_mcp.pipelines.schemas import EvaluationSpec
 
     with pytest.raises(ValidationError, match="selection_metric"):
@@ -1035,9 +1041,10 @@ def test_score_weights_missing_a_term_or_stating_another_refuse_at_admission() -
     A config whose ``score_weights`` omits a term refuses at admission naming each missing
     one, and one stating a fourth key refuses naming it; the three terms admit as the block.
     """
+    from traitform_mcp.pipelines.schemas import train_config
+
     from tests import REPO_ROOT
     from tests._chain_fixtures import training_config, weights_statistics
-    from traitform_mcp.pipelines.schemas import train_config
 
     def admitted(weights: dict) -> TrainConfigSchema:
         return train_config(
@@ -1092,9 +1099,6 @@ def test_direction_by_metric_matches_evaluate_and_governing_counts(
     is declared.
     """
     pytest.importorskip("torchvision")
-    from tests import bespoke_models
-    from tests._chain_fixtures import band_statistics, detector_values
-    from tests._producer_fixtures import painted_array
     from traitform_mcp.pipelines.model_contract import _SYNTHESIZABLE_TASKS
     from traitform_mcp.pipelines.schemas import DIRECTION_BY_METRIC
     from traitform_mcp.pipelines.training.evaluation import (
@@ -1102,6 +1106,10 @@ def test_direction_by_metric_matches_evaluate_and_governing_counts(
         governing_counts,
     )
     from traitform_store import NOT_FINITE_SUFFIX
+
+    from tests import bespoke_models
+    from tests._chain_fixtures import band_statistics, detector_values
+    from tests._producer_fixtures import painted_array
 
     device = torch.device("cpu")
     img_size = 64
@@ -1248,15 +1256,16 @@ def test_both_eval_regimes_share_common_keys_and_keep_their_own_apart(
     regime's fields.
     """
     import traitform_mcp.pipelines.training.evaluation as evaluation
-    from tests._producer_fixtures import label_image
-    from tests._verified_checkpoint_fixtures import (
-        SAMPLE_DETECTOR_PASS,
-        registered_checkpoint,
-    )
     from traitform_annotation.state import Annotation, BBox
     from traitform_mcp.model_registry import load_registered_checkpoint
     from traitform_mcp.pipelines.training.eval_runners import (
         run_full_frame_evaluation,
+    )
+
+    from tests._producer_fixtures import label_image
+    from tests._verified_checkpoint_fixtures import (
+        SAMPLE_DETECTOR_PASS,
+        registered_checkpoint,
     )
 
     common_fields = {
@@ -1281,7 +1290,7 @@ def test_both_eval_regimes_share_common_keys_and_keep_their_own_apart(
     monkeypatch.setattr(
         evaluation,
         "evaluate",
-        lambda *a, **k: {
+        lambda *_a, **_k: {
             "loss": 0.1,
             "precision": 0.4,
             "recall": 0.5,
@@ -1337,7 +1346,7 @@ def test_both_eval_regimes_share_common_keys_and_keep_their_own_apart(
 
 
 @pytest.mark.parametrize(
-    "boxes, derives",
+    ("boxes", "derives"),
     [
         ([(4, 4, 16, 16), (10, 4, 22, 16)], True),
         ([(4, 4, 12, 12)], False),
@@ -1354,12 +1363,6 @@ def test_a_full_frame_evaluation_merges_at_the_threshold_its_ground_truth_derive
     An unstated merge threshold is the one the evaluated reference's ground truth derives;
     where that ground truth derives none, the evaluation refuses naming ``cross_tile_nms``.
     """
-    from tests._predictor_fixtures import StubPredictor, install
-    from tests._producer_fixtures import label_image
-    from tests._verified_checkpoint_fixtures import (
-        SAMPLE_CONF,
-        registered_checkpoint,
-    )
     from traitform_annotation.state import Annotation, BBox
     from traitform_mcp.model_registry import load_registered_checkpoint
     from traitform_mcp.pipelines.derivations import (
@@ -1369,6 +1372,13 @@ def test_a_full_frame_evaluation_merges_at_the_threshold_its_ground_truth_derive
     from traitform_mcp.pipelines.execution import ExecutionRefusedError
     from traitform_mcp.pipelines.training.eval_runners import (
         run_full_frame_evaluation,
+    )
+
+    from tests._predictor_fixtures import StubPredictor, install
+    from tests._producer_fixtures import label_image
+    from tests._verified_checkpoint_fixtures import (
+        SAMPLE_CONF,
+        registered_checkpoint,
     )
 
     checkpoint = load_registered_checkpoint(
@@ -1425,17 +1435,18 @@ def test_an_evaluation_metric_sharing_an_identity_key_refuses_naming_it(
 ) -> None:
     """A regime's field sharing a key with the evaluation's identity refuses naming the key."""
     import traitform_mcp.pipelines.training.evaluation as evaluation
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.execution import prepare
+
     from tests._verified_checkpoint_fixtures import (
         SAMPLE_DETECTOR_PASS,
         registered_checkpoint,
     )
-    from traitform_mcp.model_registry import load_registered_checkpoint
-    from traitform_mcp.pipelines.execution import prepare
 
     monkeypatch.setattr(
         evaluation,
         "evaluate",
-        lambda *a, **k: {"precision": 0.9, "task": "classification"},
+        lambda *_a, **_k: {"precision": 0.9, "task": "classification"},
     )
     checkpoint = load_registered_checkpoint(
         registered_checkpoint(tmp_path), project=tmp_path
@@ -1456,12 +1467,13 @@ def test_a_tile_level_evaluation_scores_on_the_device_its_pass_model_sits_on(
 ) -> None:
     """The evaluation is handed the pass's own predictor device."""
     import traitform_mcp.pipelines.training.evaluation as evaluation
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.execution import prepare
+
     from tests._verified_checkpoint_fixtures import (
         SAMPLE_DETECTOR_PASS,
         registered_checkpoint,
     )
-    from traitform_mcp.model_registry import load_registered_checkpoint
-    from traitform_mcp.pipelines.execution import prepare
 
     checkpoint = load_registered_checkpoint(
         registered_checkpoint(tmp_path), project=tmp_path
@@ -1472,11 +1484,11 @@ def test_a_tile_level_evaluation_scores_on_the_device_its_pass_model_sits_on(
     handed: list[torch_device] = []
 
     def _observed(
-        model: nn.Module,
-        loader: DataLoader,
+        _model: nn.Module,
+        _loader: DataLoader,
         device: torch_device,
-        task: str,
-        **keywords: Unpack[EvaluationKeywords],
+        _task: str,
+        **_keywords: Unpack[EvaluationKeywords],
     ) -> dict:
         handed.append(device)
         return {"precision": 0.9}
@@ -1493,15 +1505,15 @@ def test_an_evaluation_identity_stated_without_its_regime_refuses_naming_it(
     tmp_path: Path,
 ) -> None:
     """An evaluation identity stated without ``eval_regime`` refuses at construction naming it."""
-    from pydantic import ValidationError
-
     import traitform_mcp.pipelines.training.eval_runners as eval_runners
+    from pydantic import ValidationError
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.execution import prepare
+
     from tests._verified_checkpoint_fixtures import (
         SAMPLE_DETECTOR_PASS,
         registered_checkpoint,
     )
-    from traitform_mcp.model_registry import load_registered_checkpoint
-    from traitform_mcp.pipelines.execution import prepare
 
     checkpoint = load_registered_checkpoint(
         registered_checkpoint(tmp_path), project=tmp_path
@@ -1525,11 +1537,6 @@ def test_an_evaluation_identity_stated_without_its_regime_refuses_naming_it(
 # Light integration: validate via train()
 # --------------------------------------------------------------------------
 
-torchvision = pytest.importorskip("torchvision")
-
-from tests._training_values import adamw_optimizer  # noqa: E402
-from traitform_mcp.pipelines.training.generic_trainer import train  # noqa: E402
-
 IMG = 64
 
 
@@ -1541,8 +1548,9 @@ def _four_bud_images(tmp_path: Path) -> Path:
 
     The images land in ``tmp_path``'s undated capture; return their directory.
     """
-    from tests._producer_fixtures import label_image
     from traitform_annotation.state import Annotation, BBox
+
+    from tests._producer_fixtures import label_image
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     for i in range(4):
@@ -1563,9 +1571,10 @@ def _stored(
 
     The document is that of a ``size``-pixel image ``a`` under ``tmp_path``.
     """
-    from tests._producer_fixtures import label_image
     from traitform_annotation import json_io
     from traitform_mcp.dataset_layout import image_dir, label_key
+
+    from tests._producer_fixtures import label_image
 
     key = label_key(tmp_path, UNDATED_BUCKET, "a")
     label_image(
@@ -1694,15 +1703,17 @@ def test_validate_classification_metrics(tmp_path: Path) -> None:
 
     assert run.status == "completed", run.status_error
     last = run.metrics_history[-1]
-    assert "val_accuracy" in last and "val_f1" in last
+    assert "val_accuracy" in last
+    assert "val_f1" in last
     assert run.best_metric == pytest.approx(last["val_loss"])
 
 
 def test_score_predictions_folder_counts_every_image_through_the_matcher(
     data_dir: WrittenDataset,
 ) -> None:
-    from tests.conftest import DATA_DIR_BUCKET
     from traitform_mcp.tools.annotation_tools import score_predictions
+
+    from tests.conftest import DATA_DIR_BUCKET
 
     r = score_predictions(
         data_dir.root,
@@ -1714,7 +1725,9 @@ def test_score_predictions_folder_counts_every_image_through_the_matcher(
     assert "map50" in r
     # fixture: each image has 2 GT, predictions = 1 TP + 1 FP -> tp=1,fp=1,fn=1 per image
     # (x3 images).
-    assert r["total_tp"] == 3 and r["total_fp"] == 3 and r["total_fn"] == 3
+    assert r["total_tp"] == 3
+    assert r["total_fp"] == 3
+    assert r["total_fn"] == 3
     assert r["precision"] == pytest.approx(0.5)
     assert all(
         p["tp"] == 1 and p["fp"] == 1 and p["fn"] == 1 for p in r["per_image"]
@@ -1777,7 +1790,6 @@ def test_a_targets_records_are_one_shape_on_the_stored_grid_whatever_the_target_
     records, each box on the stored two-decimal grid, and a target with no crowd flag refuses.
     """
     import numpy as np
-
     from traitform_annotation.state import Annotation, BBox
     from traitform_mcp.pipelines.data.datasets import target_tensors
     from traitform_mcp.pipelines.data.label_queries import json_det_targets

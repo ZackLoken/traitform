@@ -13,6 +13,15 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any, Literal, NamedTuple, cast
 
 from pydantic import BaseModel, Field, JsonValue
+from traitform_store import (
+    Invalid,
+    Issue,
+    ReadRefusedError,
+    RefusedRead,
+    StoreError,
+    canonical_path,
+    unreadable,
+)
 
 from traitform_mcp import experiments
 from traitform_mcp.audit import append_or_raise, audit_line, audited, now
@@ -55,15 +64,6 @@ from traitform_mcp.pipelines.training.tensorboard_manager import (
 )
 from traitform_mcp.registry_paths import located
 from traitform_mcp.server import tool
-from traitform_store import (
-    Invalid,
-    Issue,
-    ReadRefusedError,
-    RefusedRead,
-    StoreError,
-    canonical_path,
-    unreadable,
-)
 
 tool()(available_search_algs)
 tool()(available_schedulers)
@@ -242,13 +242,13 @@ def _preflight(
     if not issues:
         counts: dict[str, int] = {}
         try:
-            assert spec is not None and sources is not None, (
-                "a config with no issue was staged"
-            )
+            assert spec is not None, "a config with no issue was staged"
+            assert sources is not None, "a config with no issue was staged"
             resolution = resolve_run(
                 spec, sources.layout, project=project, tallies_out=counts
             )
-        except Exception as exc:  # noqa: BLE001, whatever stops the resolution stops the launch
+        except Exception as exc:
+            logger.debug("the config does not resolve", exc_info=True)
             issues.append(str(exc))
         # Trainable-sample coverage, never gating: a run admitting a fraction of its annotated
         # images would otherwise read "valid, no warnings" while training on far fewer.
@@ -282,9 +282,8 @@ def _preflight(
                 )
 
     if smoke and not issues:
-        assert resolution is not None and sources is not None, (
-            "a config with no issue resolved"
-        )
+        assert resolution is not None, "a config with no issue resolved"
+        assert sources is not None, "a config with no issue resolved"
         try:
             from traitform_mcp.pipelines.model_build import (
                 build_from_model_source,
@@ -366,9 +365,10 @@ def _preflight(
             result["smoke"]["evaluation_not_run"] = not_run
             result["smoke"]["evaluation_row_keys"] = None
             if contract_passed:
-                assert (
-                    batch is not None and report["train_loss"] is not None
-                ), "a passed contract was driven"
+                assert batch is not None, "a passed contract was driven"
+                assert report["train_loss"] is not None, (
+                    "a passed contract was driven"
+                )
                 try:
                     reads = resolved_spec.trainer_reads()
                     validated: dict = {}
@@ -402,7 +402,8 @@ def _preflight(
                             "the run's body is its own training_source; a body delegating to "
                             "ctx.default_train() reads it at its first epoch."
                         )
-                except Exception as exc:  # noqa: BLE001, a refused epoch row blocks the launch
+                except Exception as exc:
+                    logger.debug("the smoke's epoch row failed", exc_info=True)
                     issues.append(f"epoch row: {exc}")
             if overfit:
                 with _OVERFIT_CHECK_LOCK:
@@ -417,7 +418,8 @@ def _preflight(
                             optimizer=resolved_spec.optimizer,
                             **prepared.keywords,
                         )
-                    except Exception as exc:  # noqa: BLE001, becomes the report's issue only
+                    except Exception as exc:
+                        logger.debug("the overfit check failed", exc_info=True)
                         overfit_report = OverfitReport(
                             losses=[],
                             initial=None,
@@ -429,7 +431,8 @@ def _preflight(
                 result["overfit_check"] = overfit_report.model_dump(
                     mode="json"
                 )
-        except Exception as exc:  # noqa: BLE001, a build/contract crash is itself a blocking issue
+        except Exception as exc:
+            logger.debug("the model smoke failed", exc_info=True)
             issues.append(f"model smoke build failed: {exc}")
 
     result["valid"] = len(issues) == 0
@@ -472,6 +475,7 @@ def _structural_issues(
         try:
             import_source_builder(dotted, sources.layout)
         except Exception as exc:
+            logger.debug("could not import %s", dotted, exc_info=True)
             issues.append(f"{field} not importable: {exc}")
     issues.extend(data_dir_issues(spec.data))
     return sources, issues
@@ -629,7 +633,7 @@ def launch_training(
         act="launch_training",
         arguments={"relaunched_from": relaunched_from, "resume_from": resume},
         launched_as=experiments.Standalone(),
-        refusal=lambda spec: None,
+        refusal=lambda _spec: None,
         overfit=overfit_check,
         relaunched_from=relaunched_from,
         resume_from=resume,
@@ -700,9 +704,8 @@ def _start_run(
     )
     if not validation["valid"]:
         return {"error": "Invalid config", "issues": validation["issues"]}
-    assert resolution is not None and sources is not None, (
-        "a valid config resolved"
-    )
+    assert resolution is not None, "a valid config resolved"
+    assert sources is not None, "a valid config resolved"
     if (refused := refusal(resolution.spec)) is not None:
         return {"error": f"{act}: {refused}", "issues": []}
 
@@ -887,7 +890,7 @@ def _child_env_for_launch(spec: TrainConfigSchema) -> dict[str, str]:
         import torch
 
         count = torch.cuda.device_count() if torch.cuda.is_available() else 0
-    except Exception:
+    except (ImportError, OSError, RuntimeError):
         count = 0
     if count > 1:
         env["CUDA_VISIBLE_DEVICES"] = str(next(_gpu_round_robin) % count)
@@ -1403,7 +1406,10 @@ def open_trial(sweep: Path, trial_id: str, point: dict) -> Path:
                 project=project,
                 trait_revision=observed.trait_revision,
             ).record
-        except Exception as exc:  # noqa: BLE001, whatever stops the resolution fails the trial
+        except Exception as exc:
+            logger.debug(
+                "trial %s does not resolve", trial_dir.name, exc_info=True
+            )
             status_error = str(exc)
     open_run(
         trial_dir,
@@ -1440,7 +1446,7 @@ def _run_hpo_trial(
     if experiments.cancel_requested(sweep):
         return
 
-    def epoch_cb(epoch: int, metrics: dict) -> None:
+    def epoch_cb(_epoch: int, metrics: dict) -> None:
         if "selection" in metrics:
             report(float(metrics["selection"]))
 
@@ -1449,8 +1455,10 @@ def _run_hpo_trial(
         return
     try:
         run_directory(trial_dir, origin="hpo_trial", epoch_hook=epoch_cb)
-    except Exception as exc:  # noqa: BLE001, run_directory recorded it as the trial's failure
-        logger.warning("HPO trial %s failed: %s", trial_dir.name, exc)
+    except Exception as exc:
+        logger.warning(
+            "HPO trial %s failed: %s", trial_dir.name, exc, exc_info=True
+        )
 
 
 @tool()
@@ -1906,7 +1914,7 @@ def run_sweep(directory: Path) -> SweepGroup:
             from ray import tune as _tune
 
             tid = _tune.get_context().get_trial_id()
-        except Exception:
+        except (ImportError, AttributeError):
             tid = uuid.uuid4().hex[:8]
         _run_hpo_trial(config, report, directory, tid)
 
@@ -2247,9 +2255,12 @@ def _one_real_batch(
         if not items:
             return "the dataset built but is empty"
         return task_collate(task)(items)
-    except Exception as exc:  # noqa: BLE001, an unbuildable batch is a caller decision, not a crash
+    except Exception as exc:
         logger.info(
-            "could not build a real batch to smoke task %r: %s", task, exc
+            "could not build a real batch to smoke task %r: %s",
+            task,
+            exc,
+            exc_info=True,
         )
         return f"{type(exc).__name__}: {exc}"
 
@@ -2383,6 +2394,7 @@ def evaluate_model(
             "use_tiled_inference."
         }
     from traitform_annotation.json_io import UnreadableLabelDocumentError
+
     from traitform_mcp.pipelines.data.label_queries import (
         admit,
         require_admitted,
@@ -2432,7 +2444,8 @@ def evaluate_model(
         dataset = predictor_dataset(
             task, admitted.every_sample(), scope, predictor, tiling
         )
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
+        logger.debug("the evaluation's dataset does not build", exc_info=True)
         return {"error": f"Failed to build dataset: {exc}"}
 
     loader = DataLoader(dataset, batch_size=4, collate_fn=task_collate(task))

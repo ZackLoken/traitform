@@ -11,15 +11,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
 import traitform_store
-from tests._mapping_fixtures import CROP
-from tests._producer_fixtures import (
-    dataset_registered,
-    kept,
-    stub_images,
-    write_jpegs,
-)
 from traitform_annotation import json_io
 from traitform_annotation.state import RING_MIN_POINTS, BBox, Polygon
 from traitform_mcp.buckets import Proposed, buckets_under, read_bucket
@@ -32,6 +24,14 @@ from traitform_mcp.pipelines.execution import NoPass
 from traitform_mcp.pipelines.proposal import Proposal
 from traitform_mcp.tools.gui_tools import focus_human_attention
 from traitform_mcp.tools.proposal_tools import stage_proposals
+
+from tests._mapping_fixtures import CROP
+from tests._producer_fixtures import (
+    dataset_registered,
+    kept,
+    stub_images,
+    write_jpegs,
+)
 
 if TYPE_CHECKING:
     from traitform_mcp.tools.proposal_tools import (
@@ -52,7 +52,7 @@ def _stub_gui(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         web_client,
         "post_panel_event",
-        lambda *a, **k: web_client.PanelEventNotPosted(
+        lambda *_args, **_kwargs: web_client.PanelEventNotPosted(
             reason="no backend answered"
         ),
     )
@@ -300,7 +300,8 @@ def test_stage_proposals_rejects_unnormalized_coords(tmp_path: Path) -> None:
         model_name="agent_proposals",
         boxes=boxes,
     )
-    assert "error" in res and "normal" in res["error"].lower()
+    assert "error" in res
+    assert "normal" in res["error"].lower()
 
 
 @pytest.mark.parametrize(
@@ -335,9 +336,8 @@ def test_stage_proposals_rejects_a_model_name_that_is_no_single_segment(
         {"image_path": str(image), "model_name": bad_model, "boxes": good},
         bound=bound,
     )
-    assert isinstance(refused, str) and "should match pattern" in refused, (
-        refused
-    )
+    assert isinstance(refused, str), refused
+    assert "should match pattern" in refused, refused
     assert _no_ground_truth(root)
 
 
@@ -368,7 +368,8 @@ def test_stage_proposals_admits_a_model_name_of_one_segment_through_the_server(
         },
         bound=bound,
     )
-    assert isinstance(staged, dict) and "bucket" in staged, staged
+    assert isinstance(staged, dict), staged
+    assert "bucket" in staged, staged
 
 
 def test_focus_rejects_path_traversal(
@@ -490,10 +491,12 @@ def test_stage_proposals_writes_polygon_prediction(tmp_path: Path) -> None:
     # It must not touch GT; the polygon is stored as its rings alone, its box derived by readers.
     assert _no_ground_truth(root)
     data = traitform_store.read(out)
-    assert isinstance(data, dict) and isinstance(data["annotations"], list)
+    assert isinstance(data, dict)
+    assert isinstance(data["annotations"], list)
     (stored,) = data["annotations"]
     assert isinstance(stored, dict)
-    assert "segmentation" in stored and "bbox" not in stored
+    assert "segmentation" in stored
+    assert "bbox" not in stored
 
 
 def test_stage_proposals_stages_boxes_and_polygons_together(
@@ -566,7 +569,8 @@ def test_stage_proposals_rejects_bad_polygon(tmp_path: Path) -> None:
             }
         ],
     )
-    assert "error" in res and f"{RING_MIN_POINTS} or more" in res["error"]
+    assert "error" in res
+    assert f"{RING_MIN_POINTS} or more" in res["error"]
     # Un-normalized (pixel) points must be caught.
     res = stage_proposals(
         tmp_path,
@@ -581,7 +585,8 @@ def test_stage_proposals_rejects_bad_polygon(tmp_path: Path) -> None:
             }
         ],
     )
-    assert "error" in res and "normal" in res["error"].lower()
+    assert "error" in res
+    assert "normal" in res["error"].lower()
     # A rejected shape must leave no partial stage.
     assert buckets_under(root) == []
 
@@ -593,13 +598,14 @@ def test_stage_proposals_requires_a_shape(tmp_path: Path) -> None:
         str(image_dir(tmp_path / "proj", "2026-02-11") / "IMG_0001.jpg"),
         actor=None,
     )
-    assert "error" in res and "boxes/polygons" in res["error"]
+    assert "error" in res
+    assert "boxes/polygons" in res["error"]
 
 
 class _FakeSingleBoxEngine:
     """A proposal engine whose ``propose`` answers one fixed candidate with one ring."""
 
-    def propose(self, image_path: str, **params: object) -> Proposal:
+    def propose(self, _image_path: str, **_params: object) -> Proposal:
         return Proposal(
             [
                 {
@@ -667,10 +673,8 @@ def test_stage_proposals_refuses_assignments_combined_with_boxes_or_polygons(
     res_boxes = stage_proposals(
         tmp_path, image_path, assignments=assignments, boxes=a_box, actor=None
     )
-    assert (
-        "error" in res_boxes
-        and "assignments cannot be combined" in res_boxes["error"]
-    )
+    assert "error" in res_boxes
+    assert "assignments cannot be combined" in res_boxes["error"]
 
     res_polygons = stage_proposals(
         tmp_path,
@@ -679,16 +683,15 @@ def test_stage_proposals_refuses_assignments_combined_with_boxes_or_polygons(
         polygons=a_polygon,
         actor=None,
     )
-    assert (
-        "error" in res_polygons
-        and "assignments cannot be combined" in res_polygons["error"]
-    )
+    assert "error" in res_polygons
+    assert "assignments cannot be combined" in res_polygons["error"]
 
     # The admit case: assignments alone, the regime the combined calls above tried to pair.
     admitted = stage_proposals(
         tmp_path, image_path, assignments=assignments, actor=None
     )
-    assert "error" not in admitted and admitted.proposal_count == 1
+    assert "error" not in admitted
+    assert admitted.proposal_count == 1
 
 
 def test_stage_proposals_treats_an_empty_boxes_list_beside_assignments_as_no_shapes_given(
@@ -703,7 +706,8 @@ def test_stage_proposals_treats_an_empty_boxes_list_beside_assignments_as_no_sha
     admitted = stage_proposals(
         tmp_path, image_path, assignments=assignments, boxes=[], actor=None
     )
-    assert "error" not in admitted and admitted.proposal_count == 1
+    assert "error" not in admitted
+    assert admitted.proposal_count == 1
 
 
 def test_stage_proposals_refuses_model_name_beside_assignments(
@@ -718,16 +722,15 @@ def test_stage_proposals_refuses_model_name_beside_assignments(
         actor=None,
         model_name="sam",
     )
-    assert (
-        "error" in res
-        and "model_name is refused alongside assignments" in res["error"]
-    )
+    assert "error" in res
+    assert "model_name is refused alongside assignments" in res["error"]
 
     # The admit case: the identical assignments call with no model_name.
     admitted = stage_proposals(
         tmp_path, image_path, assignments=assignments, actor=None
     )
-    assert "error" not in admitted and admitted.proposal_count == 1
+    assert "error" not in admitted
+    assert admitted.proposal_count == 1
 
 
 def test_stage_proposals_refuses_boxes_or_polygons_without_model_name(
@@ -756,23 +759,21 @@ def test_stage_proposals_refuses_boxes_or_polygons_without_model_name(
     ]
 
     res_boxes = stage_proposals(tmp_path, image_path, boxes=a_box, actor=None)
-    assert (
-        "error" in res_boxes and "model_name is required" in res_boxes["error"]
-    )
+    assert "error" in res_boxes
+    assert "model_name is required" in res_boxes["error"]
 
     res_polygons = stage_proposals(
         tmp_path, image_path, polygons=a_polygon, actor=None
     )
-    assert (
-        "error" in res_polygons
-        and "model_name is required" in res_polygons["error"]
-    )
+    assert "error" in res_polygons
+    assert "model_name is required" in res_polygons["error"]
 
     # The admit case: the identical boxes call with model_name stated.
     admitted = stage_proposals(
         tmp_path, image_path, actor=None, model_name="sam", boxes=a_box
     )
-    assert "error" not in admitted and (
+    assert "error" not in admitted
+    assert (
         admitted.n_detect,
         admitted.n_segment,
     ) == (
@@ -795,7 +796,7 @@ class _FakeMultiRingEngine:
         [(100.0, 100.0), (140.0, 100.0), (120.0, 140.0)],
     ]
 
-    def propose(self, image_path: str, **params: object) -> Proposal:
+    def propose(self, _image_path: str, **_params: object) -> Proposal:
         xs = [x for ring in self._RINGS for x, _ in ring]
         ys = [y for ring in self._RINGS for _, y in ring]
         return Proposal(
@@ -837,7 +838,8 @@ def test_stage_proposals_admits_a_two_ring_pixel_proposal_with_pair_vertices(
         polygons=[{"subject": "leaf", "conf": 0.9, "rings": rings}],
     )
 
-    assert "error" not in res and (res.n_detect, res.n_segment) == (0, 1)
+    assert "error" not in res
+    assert (res.n_detect, res.n_segment) == (0, 1)
     polys = json_io.read_label_document(
         _staged(root, res, "sam", date, "IMG_0200")
     ).annotations
@@ -871,7 +873,8 @@ def test_a_two_ring_proposal_round_trips_through_propose_and_accept(
     proposed = propose_annotations(
         tmp_path, accept_image_path, actor=None, engine="fake_multi_ring"
     )
-    assert proposed.staging_id is not None and len(proposed.candidates) == 1
+    assert proposed.staging_id is not None
+    assert len(proposed.candidates) == 1
 
     accepted = stage_proposals(
         tmp_path,
@@ -909,9 +912,8 @@ def test_stage_proposals_refuses_both_points_and_rings(tmp_path: Path) -> None:
         ],
     )
 
-    assert (
-        "error" in res and "exactly one of 'points' or 'rings'" in res["error"]
-    )
+    assert "error" in res
+    assert "exactly one of 'points' or 'rings'" in res["error"]
     assert buckets_under(root) == []
 
 
@@ -931,9 +933,8 @@ def test_stage_proposals_refuses_neither_points_nor_rings(
         polygons=[{"subject": "leaf", "conf": 0.9}],
     )
 
-    assert (
-        "error" in res and "exactly one of 'points' or 'rings'" in res["error"]
-    )
+    assert "error" in res
+    assert "exactly one of 'points' or 'rings'" in res["error"]
 
 
 def test_stage_proposals_refuses_a_short_ring_under_rings(
@@ -958,7 +959,8 @@ def test_stage_proposals_refuses_a_short_ring_under_rings(
         ],
     )
 
-    assert "error" in res and f"{RING_MIN_POINTS} or more" in res["error"]
+    assert "error" in res
+    assert f"{RING_MIN_POINTS} or more" in res["error"]
     assert buckets_under(root) == []
 
 
@@ -984,7 +986,8 @@ def test_stage_proposals_refuses_a_pixel_vertex_outside_the_image_bounds(
         ],
     )
 
-    assert "error" in res and "pixel bounds" in res["error"]
+    assert "error" in res
+    assert "pixel bounds" in res["error"]
     assert buckets_under(root) == []
 
 
@@ -1015,7 +1018,8 @@ def test_stage_proposals_refuses_an_out_of_range_coordinate_under_rings(
         ],
     )
 
-    assert "error" in res and "pixel bounds" in res["error"]
+    assert "error" in res
+    assert "pixel bounds" in res["error"]
     assert buckets_under(root) == []
 
 
@@ -1047,7 +1051,8 @@ def test_stage_proposals_refuses_a_normalized_ring_handed_under_rings(
         ],
     )
 
-    assert "error" in res and "span under a pixel" in res["error"]
+    assert "error" in res
+    assert "span under a pixel" in res["error"]
     assert buckets_under(root) == []
 
 
@@ -1121,6 +1126,7 @@ def test_stage_proposals_admits_two_stems_staged_in_turn(
         boxes=_BOX,
     )
 
-    assert "error" not in first and "error" not in second
+    assert "error" not in first
+    assert "error" not in second
     _staged(root, first, "claude", date, "IMG_0001")
     _staged(root, second, "claude", date, "IMG_0002")

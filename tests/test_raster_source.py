@@ -14,7 +14,6 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pytest
 import tifffile
-
 from traitform_mcp.pipelines import raster_source
 from traitform_mcp.pipelines.raster_source import (
     Rect,
@@ -26,7 +25,6 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
 
     from rasterio.io import DatasetReader
-
     from traitform_mcp.pipelines.data.band_groups import BandGroupRef
     from traitform_mcp.pipelines.raster_source import (
         RasterIdentity,
@@ -129,10 +127,11 @@ def _npz(tmp_path: Path) -> tuple[Path, int]:
 
 
 def _band_group(tmp_path: Path) -> tuple[BandGroupRef, int]:
-    from tests._producer_fixtures import write_band_group
     from traitform_mcp.pipelines.data.band_groups import (
         read_band_group_manifest,
     )
+
+    from tests._producer_fixtures import write_band_group
 
     d = tmp_path / "grouped"
     d.mkdir()
@@ -255,7 +254,7 @@ def test_a_whole_decoded_tiff_is_never_opened_through_gdal_and_left_closed(
     """
     path, num_channels = _whole_tiff(tmp_path)
 
-    def no_gdal(*args: object, **kwargs: object) -> None:
+    def no_gdal(*args: object, **_kwargs: object) -> None:
         raise AssertionError(f"GDAL opened {args}")
 
     monkeypatch.setattr(raster_source, "open_gdal_dataset", no_gdal)
@@ -490,9 +489,8 @@ def _cut_colormap_to_six_entries(path: Path) -> None:
     data = bytearray(path.read_bytes())
     entry = b"\x40\x01\x03\x00\x00\x03\x00\x00"
     at = data.find(entry)
-    assert at >= 0 and data.find(entry, at + 1) < 0, (
-        "one ColorMap entry of 768 values"
-    )
+    assert at >= 0, "one ColorMap entry of 768 values"
+    assert data.find(entry, at + 1) < 0, "one ColorMap entry of 768 values"
     data[at + 4 : at + 8] = (6).to_bytes(4, "little")
     path.write_bytes(bytes(data))
 
@@ -594,9 +592,9 @@ def test_a_region_outside_the_raster_refuses(
     build = _BACKENDS[name][0]
     source, num_channels = build(tmp_path)
     with open_raster(source, num_channels) as src:
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="is out of bounds for a"):
             src.read_region(Rect(0, 0, src.width + 1, src.height))
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="is out of bounds for a"):
             src.read_region(Rect(0, 0, 0, 0))
 
 
@@ -645,7 +643,7 @@ def test_read_window_out_of_bounds_raises(tmp_path: Path) -> None:
     path = tmp_path / "win.tif"
     _write_striped_tiff(path, arr, rowsperstrip=4)
     with open_raster(path, 3) as source:
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="is out of bounds for a"):
             source.read_window(0, 11, 0, 10)
 
 
@@ -930,7 +928,8 @@ def test_the_pool_evicts_the_least_recently_used_source_over_budget(
     monkeypatch.setattr(raster_source, "_memory_budget_bytes", lambda: 1)
     second = _pooled(second_path, num_channels)
 
-    assert first is not None and second is not None
+    assert first is not None
+    assert second is not None
     assert first.closed
     assert not second.closed
     assert _pooled(first_path, num_channels) is not first
@@ -980,7 +979,8 @@ def test_the_header_opens_windowed_only_the_backends_that_open_without_decoding(
     with open_raster(source, num_channels) as src:
         assert header.frame_at(num_channels) == (src.width, src.height)
         if name in ("gdal_tiff", "npy"):
-            assert served is not None and type(served).__name__ == backend
+            assert served is not None
+            assert type(served).__name__ == backend
             with served:
                 assert (served.width, served.height) == (src.width, src.height)
                 assert served.level_dims() == src.level_dims() == []
@@ -1039,10 +1039,11 @@ def test_a_band_group_whose_members_disagree_on_the_frame_refuses(
     A 12x12 member beside an 8x8 one makes the open refuse, saying the members disagree on the
     frame.
     """
-    from tests._producer_fixtures import write_band_group
     from traitform_mcp.pipelines.data.band_groups import (
         read_band_group_manifest,
     )
+
+    from tests._producer_fixtures import write_band_group
 
     d = tmp_path / "grouped"
     d.mkdir()
@@ -1131,9 +1132,9 @@ def test_region_view_refuses_a_read_past_its_own_declared_bounds(
     _write_striped_tiff(path, arr, rowsperstrip=4)
     with open_raster(path, 3) as parent:
         view = _RegionView(parent, Rect(5, 5, 25, 20))  # height=15, width=20
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="is out of bounds for a"):
             view.read_window(0, view.height + 1, 0, view.width)
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="is out of bounds for a"):
             view.read_window(0, view.height, 0, view.width + 1)
 
 
@@ -1146,7 +1147,7 @@ def test_region_view_construction_refuses_a_rect_outside_the_parents_own_bounds(
     path = tmp_path / "region.tif"
     _write_striped_tiff(path, arr, rowsperstrip=4)
     with open_raster(path, 3) as parent:
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="is out of bounds for a"):
             _RegionView(parent, Rect(0, 0, 31, 20))  # x1=31 > parent.width=30
 
 

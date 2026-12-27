@@ -17,8 +17,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
 import traitform_store as ts
+from traitform_mcp.dataset_layout import image_dir, image_root
+from traitform_mcp.pipelines.postprocessing import plant_mapping
+from traitform_mcp.tools.phenology_tools import build_plant_mapping
+from traitform_mcp.tools.project_tools import register_dataset
+from traitform_web.routes.audit_gap import AuditGapRefusal
+
 from tests import csv_rows
 from tests._audit_fixtures import audit_rows, held_by_another_writer
 from tests._image_fixtures import write_geo_image
@@ -38,15 +43,9 @@ from tests.test_second_trait_acceptance import (
     FLOWERS,
     _seed_currant_bloom_trait,
 )
-from traitform_mcp.dataset_layout import image_dir, image_root
-from traitform_mcp.pipelines.postprocessing import plant_mapping
-from traitform_mcp.tools.phenology_tools import build_plant_mapping
-from traitform_mcp.tools.project_tools import register_dataset
-from traitform_web.routes.audit_gap import AuditGapRefusal
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
-
     from traitform_mcp.pipelines.postprocessing.phenology import Projection
     from traitform_web.state import OpenProject
 
@@ -127,11 +126,12 @@ def _deliver(
     The delivery ships ``projection`` under ``by``'s acknowledgment and answers what was
     delivered as the tool answers it; a refusal answers ``{"error": ...}``.
     """
-    from tests._chain_fixtures import acknowledged
     from traitform_mcp.pipelines.postprocessing import phenology
     from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         MappingDeliveryError,
     )
+
+    from tests._chain_fixtures import acknowledged
 
     try:
         measurement = phenology.measure_phenology(
@@ -218,7 +218,6 @@ def _write_scene(
 
 def test_build_plant_mapping_refuses_a_name_outside_name_segment(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _init(tmp_path)
     res = build_plant_mapping(
@@ -234,7 +233,6 @@ def test_build_plant_mapping_refuses_a_name_outside_name_segment(
 
 def test_build_plant_mapping_over_an_unregistered_dataset_names_register_dataset(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _init(tmp_path)
     dataset_root = tmp_path / "ds"
@@ -290,7 +288,6 @@ def test_build_plant_mapping_admits_the_dataset_root_spelled_variously(
 
 def test_deliver_phenology_milestones_refuses_predictions_from_a_different_dataset(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _init(tmp_path)
     dataset_root = _dataset(tmp_path)
@@ -326,7 +323,6 @@ def test_deliver_phenology_milestones_refuses_predictions_from_a_different_datas
 
 def test_deliver_phenology_milestones_refuses_a_date_the_mapping_does_not_cover(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _init(tmp_path)
     dataset_root = _dataset(tmp_path)
@@ -372,7 +368,6 @@ def test_deliver_phenology_milestones_refuses_a_date_the_mapping_does_not_cover(
 
 def test_deliver_phenology_milestones_refuses_a_hand_written_record_missing_provenance(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _init(tmp_path)
     dataset_root = _dataset(tmp_path)
@@ -402,7 +397,6 @@ def test_deliver_phenology_milestones_refuses_a_hand_written_record_missing_prov
 
 def test_deliver_phenology_milestones_refuses_a_record_with_provenance_and_no_receipt(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _init(tmp_path)
     dataset_root = _dataset(tmp_path)
@@ -474,7 +468,6 @@ def test_the_delivery_gate_answers_409_carrying_the_readers_refusal_of_an_undeco
 
 def test_deliver_phenology_milestones_refuses_a_plant_csv_rewritten_in_place(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _init(tmp_path)
     dataset_root = _dataset(tmp_path)
@@ -511,7 +504,6 @@ def test_deliver_phenology_milestones_refuses_a_plant_csv_rewritten_in_place(
 
 def test_an_unread_captures_bytes_going_bad_is_disclosed_never_opened(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """An unread capture whose bytes go bad is disclosed, and the delivery succeeds.
 
@@ -559,7 +551,6 @@ def test_an_unread_captures_bytes_going_bad_is_disclosed_never_opened(
 
 def test_an_unread_captures_bytes_changing_in_place_does_not_refuse_delivery(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """An unread capture changed in place to another readable image does not refuse delivery.
 
@@ -610,7 +601,6 @@ def test_an_unread_captures_bytes_changing_in_place_does_not_refuse_delivery(
 
 def test_a_non_delivered_mapping_date_is_never_walked(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A mapped date the delivery's buckets omit is disclosed as a bare date.
 
@@ -656,7 +646,6 @@ def test_a_non_delivered_mapping_date_is_never_walked(
 
 def test_a_moved_read_capture_refuses_naming_the_file(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _init(tmp_path)
     dataset_root = _dataset(tmp_path)
@@ -701,7 +690,6 @@ def test_a_moved_read_capture_refuses_naming_the_file(
 
 def test_full_coverage_still_catches_an_in_place_exif_timestamp_change(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Full coverage still catches an in-place EXIF timestamp change.
 
@@ -749,7 +737,6 @@ def test_full_coverage_still_catches_an_in_place_exif_timestamp_change(
 
 def test_an_unmapped_raster_does_not_block_the_whole_date_digest_from_catching_a_change(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """An unmapped raster does not block the whole-date digest from catching a change.
 
@@ -801,7 +788,6 @@ def test_an_unmapped_raster_does_not_block_the_whole_date_digest_from_catching_a
 
 def test_an_unmapped_raster_beside_a_full_mapped_read_delivers_with_nothing_disclosed(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """An unmapped raster beside a full mapped read delivers with nothing disclosed.
 
@@ -845,7 +831,6 @@ def test_an_unmapped_raster_beside_a_full_mapped_read_delivers_with_nothing_disc
 
 def test_a_partial_delivery_delivers_with_disclosures_naming_exactly_what_it_did_not_read(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _init(tmp_path)
     dataset_root = _dataset(tmp_path)
@@ -942,7 +927,6 @@ def test_coverage_short_of_full_discloses_every_unread_stem_and_full_coverage_no
 
 def test_a_capture_readable_at_build_and_unreadable_at_verify_refuses(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _init(tmp_path)
     dataset_root = _dataset(tmp_path)
@@ -978,7 +962,6 @@ def test_a_capture_readable_at_build_and_unreadable_at_verify_refuses(
 
 def test_a_capture_unreadable_at_build_is_never_read_so_replacing_it_only_discloses(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A capture unreadable at build maps to no plant, and replacing it is disclosed, not refused.
 
@@ -1038,15 +1021,15 @@ def test_a_capture_unreadable_at_build_is_never_read_so_replacing_it_only_disclo
 
 def test_a_receipt_that_cannot_be_written_fails_persist_mapping_and_the_record_stays_refused(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """``persist_mapping`` raises when its receipt cannot be written, and its record stays refused.
 
     The receipt cannot be written under a held audit lock, and ``load_mapping`` refuses the record
     ``persist_mapping`` wrote.
     """
-    from tests._busy_store_fixtures import waiting
     from traitform_mcp.audit import AuditEntryNotWrittenError, audit_log_key
+
+    from tests._busy_store_fixtures import waiting
 
     with waiting(0.2):
         _init(tmp_path)
@@ -1071,11 +1054,11 @@ def test_a_receipt_that_cannot_be_written_fails_persist_mapping_and_the_record_s
 def test_the_web_build_route_answers_409_when_the_receipt_cannot_be_written(
     tmp_path: Path,
     client: TestClient,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from tests._busy_store_fixtures import waiting
     from traitform_mcp.audit import audit_log_key
     from traitform_web.state import store
+
+    from tests._busy_store_fixtures import waiting
 
     project = _init(tmp_path)
     dataset_root = _dataset(tmp_path)
@@ -1190,7 +1173,8 @@ def test_a_supersede_whose_receipt_fails_answers_409_and_the_archive_still_loads
         tmp_path,
         plant_mapping.archived_mapping_name("valley", archived_digest),
     )
-    assert archived is not None and archived.record_sha256 == archived_digest
+    assert archived is not None
+    assert archived.record_sha256 == archived_digest
 
 
 def test_a_delivery_made_from_another_directory_names_the_projects_dataset(
@@ -1241,7 +1225,6 @@ def test_a_delivery_made_from_another_directory_names_the_projects_dataset(
 
 def test_full_round_trip_delivers_and_a_rebuild_reads_back(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _init(tmp_path)
     dataset_root = _dataset(tmp_path)
@@ -1323,7 +1306,6 @@ def test_full_round_trip_delivers_and_a_rebuild_reads_back(
 
 def test_the_delivery_events_plant_mapping_block_carries_the_match_radius(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A phenology delivery's disclosure carries the mapping's own per-date ``match_radius``.
 
@@ -1664,7 +1646,6 @@ def test_a_delivery_over_a_changed_registry_refuses_naming_each_changed_csv_as_t
 
 def test_a_moved_and_re_registered_dataset_still_delivers_through_the_earlier_mapping(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _init(tmp_path)
     dataset_root = _dataset(tmp_path)
@@ -1735,7 +1716,6 @@ def test_a_moved_and_re_registered_dataset_still_delivers_through_the_earlier_ma
 
 def test_plant_mapping_names_lists_legal_names_and_omits_a_stray_file(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _init(tmp_path)
     dataset_root = _dataset(tmp_path)
@@ -1778,7 +1758,6 @@ def test_plant_mapping_names_lists_legal_names_and_omits_a_stray_file(
 
 def test_two_projects_mapping_one_dataset_under_the_same_name_each_deliver_through_their_own(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Two projects mapping one dataset under one name each deliver through their own record.
 
@@ -1884,7 +1863,6 @@ def test_two_projects_mapping_one_dataset_under_the_same_name_each_deliver_throu
 
 def test_an_image_ingested_under_a_mapped_date_refuses_the_delivery_naming_the_date(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from traitform_mcp.tools.ingest_tools import (
         IngestManifest,
@@ -1935,7 +1913,6 @@ def test_an_image_ingested_under_a_mapped_date_refuses_the_delivery_naming_the_d
 
 def test_a_band_group_written_under_a_mapped_date_refuses_the_delivery_the_same_way(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A band group written under a mapped date refuses the delivery, naming date and manifest.
 
@@ -2003,7 +1980,6 @@ def test_a_band_group_written_under_a_mapped_date_refuses_the_delivery_the_same_
 
 def test_build_mapping_persists_and_reads_back_capture_digests(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A mapping build persists one capture digest per stem and reads it back.
 
@@ -2073,7 +2049,6 @@ def test_build_mapping_persists_and_reads_back_capture_digests(
 
 def test_a_band_group_manifest_rewritten_in_place_refuses_the_delivery_naming_the_band_group(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A band-group manifest rewritten in place refuses the delivery, naming the band group.
 
@@ -2147,7 +2122,6 @@ def test_a_band_group_manifest_rewritten_in_place_refuses_the_delivery_naming_th
 
 def test_a_date_with_an_unreadable_image_a_raster_and_a_band_group_builds_and_delivers(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from traitform_mcp.pipelines.data.band_groups import (
         detect_and_write_band_groups,
@@ -2191,18 +2165,12 @@ def test_a_date_with_an_unreadable_image_a_raster_and_a_band_group_builds_and_de
     # the unreadable image carries readable=False, before build_mapping ever touches a store.
     logical = list_logical_images(date_dir)
     stamps_by_stem = {s.stem: s for s in _read_date_stamps(logical, DATES[0])}
-    assert (
-        stamps_by_stem["bad"].kind == "photo"
-        and stamps_by_stem["bad"].readable is False
-    )
-    assert (
-        stamps_by_stem["raster"].kind == "npy"
-        and stamps_by_stem["raster"].readable is None
-    )
-    assert (
-        stamps_by_stem["aux"].kind == "group"
-        and stamps_by_stem["aux"].readable is None
-    )
+    assert stamps_by_stem["bad"].kind == "photo"
+    assert stamps_by_stem["bad"].readable is False
+    assert stamps_by_stem["raster"].kind == "npy"
+    assert stamps_by_stem["raster"].readable is None
+    assert stamps_by_stem["aux"].kind == "group"
+    assert stamps_by_stem["aux"].readable is None
 
     build_res = build_plant_mapping(
         tmp_path,
@@ -2313,9 +2281,8 @@ def test_two_spellings_of_one_project_share_one_receipt_scan(
 
     monkeypatch.setattr(ts, "read_log", spy)
     other = Path(f"{tmp_path}/../{tmp_path.name}")
-    assert str(other) != str(tmp_path) and ts.canonical_path(
-        other
-    ) == ts.canonical_path(tmp_path)
+    assert str(other) != str(tmp_path)
+    assert ts.canonical_path(other) == ts.canonical_path(tmp_path)
 
     assert plant_mapping.load_mapping(tmp_path, "valley") is not None
     assert plant_mapping.load_mapping(other, "valley") is not None
@@ -2324,7 +2291,6 @@ def test_two_spellings_of_one_project_share_one_receipt_scan(
 
 def test_a_build_leaves_one_row_its_receipt(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A mapping build leaves one audit row, its receipt.
 
@@ -2349,4 +2315,5 @@ def test_a_build_leaves_one_row_its_receipt(
     rows = audit_rows(tmp_path)[before:]
     assert [row["tool"] for row in rows] == ["plant_mapping_built"], rows
     arguments = rows[0]["arguments"]
-    assert isinstance(arguments, dict) and arguments["name"] == "valley"
+    assert isinstance(arguments, dict)
+    assert arguments["name"] == "valley"

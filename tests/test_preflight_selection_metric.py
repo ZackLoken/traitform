@@ -18,7 +18,7 @@ from tests._training_values import drawn_split, evaluation_block
 pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tests.test_correctness_loop_wired import (  # noqa: E402
+from tests.test_correctness_loop_wired import (
     _admitted_tree,
     _semantic_seg_config,
 )
@@ -47,9 +47,10 @@ def test_a_metric_the_evaluator_does_not_report_refuses_at_the_smoke_as_at_the_f
     smoke's issue carries.
     """
     monkeypatch.chdir(tmp_path)
-    from tests._verified_checkpoint_fixtures import worker_run
     from traitform_mcp.experiments import observe
     from traitform_mcp.tools.training_tools import preflight_config
+
+    from tests._verified_checkpoint_fixtures import worker_run
 
     config = _semantic_seg_config(tmp_path)
     objective = _selecting(config, "objective")
@@ -60,11 +61,13 @@ def test_a_metric_the_evaluator_does_not_report_refuses_at_the_smoke_as_at_the_f
 
     assert refused["valid"] is False
     (issue,) = _epoch_row_issues(refused)
-    assert "'objective'" in issue and "val_mIoU" in issue, issue
+    assert "'objective'" in issue, issue
+    assert "val_mIoU" in issue, issue
     assert passed["valid"] is True, passed["issues"]
 
     final = observe(worker_run(tmp_path, objective)).final
-    assert final is not None and final.state == "failed", final
+    assert final is not None, final
+    assert final.state == "failed", final
     assert issue == f"epoch row: {final.status_error}"
 
 
@@ -129,13 +132,14 @@ def test_a_body_reporting_its_own_selection_is_admitted_and_completes(
     warning, and the run completes with its ``selection`` row under ``objective``.
     """
     monkeypatch.chdir(tmp_path)
-    from tests._verified_checkpoint_fixtures import run_to_end
     from traitform_mcp import experiments
     from traitform_mcp.tools.training_tools import (
         RunLaunched,
         launch_training,
         preflight_config,
     )
+
+    from tests._verified_checkpoint_fixtures import run_to_end
 
     config = _with_body(
         tmp_path,
@@ -179,8 +183,9 @@ def test_a_sweeps_answer_carries_its_base_preflights_warnings(
     itself is replaced by one that runs no trial.
     """
     monkeypatch.chdir(tmp_path)
-    from tests._training_values import fifo_search, sweep_space
     from traitform_mcp.tools.training_tools import run_hyperparameter_search
+
+    from tests._training_values import fifo_search, sweep_space
 
     config = _with_body(
         tmp_path,
@@ -220,9 +225,10 @@ def test_a_body_delegating_to_the_default_trainer_is_read_at_its_first_epoch(
     with ``selection_value``'s refusal naming the metric.
     """
     monkeypatch.chdir(tmp_path)
-    from tests._verified_checkpoint_fixtures import worker_run
     from traitform_mcp.experiments import observe
     from traitform_mcp.tools.training_tools import preflight_config
+
+    from tests._verified_checkpoint_fixtures import worker_run
 
     delegating = _with_body(
         tmp_path,
@@ -236,7 +242,8 @@ def test_a_body_delegating_to_the_default_trainer_is_read_at_its_first_epoch(
     assert any("ctx.default_train()" in w for w in report["warnings"]), report
 
     final = observe(worker_run(tmp_path, delegating)).final
-    assert final is not None and final.state == "failed", final
+    assert final is not None, final
+    assert final.state == "failed", final
     assert final.status_error is not None
     assert "'objective'" in final.status_error, final.status_error
     assert "is not in task 'semantic_seg'" in final.status_error
@@ -296,7 +303,8 @@ def test_a_run_with_no_validation_side_selects_on_the_loss_alone_at_the_smoke(
     passed = preflight_config(tmp_path, config, smoke=True)
 
     (issue,) = _epoch_row_issues(refused)
-    assert "'mIoU'" in issue and "no validation side" in issue, issue
+    assert "'mIoU'" in issue, issue
+    assert "no validation side" in issue, issue
     assert passed["valid"] is True, passed["issues"]
     assert passed["smoke"]["evaluation_not_run"] is not None
 
@@ -309,9 +317,10 @@ def test_a_sweep_whose_base_config_selects_an_unreported_metric_opens_nothing(
     The refusal comes before the sweep's directory is created, naming the metric.
     """
     monkeypatch.chdir(tmp_path)
-    from tests._verified_checkpoint_fixtures import SWEEP_ARGUMENTS
     from traitform_mcp import experiments
     from traitform_mcp.tools.training_tools import open_sweep
+
+    from tests._verified_checkpoint_fixtures import SWEEP_ARGUMENTS
 
     arguments = dict(SWEEP_ARGUMENTS)
     opened = open_sweep(

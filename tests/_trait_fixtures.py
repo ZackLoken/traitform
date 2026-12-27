@@ -12,7 +12,8 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from traitform_mcp import subject_registry as cr, traits
+from traitform_mcp import subject_registry as cr
+from traitform_mcp import traits
 from traitform_mcp.traits import TraitEntry, TraitRevision
 
 

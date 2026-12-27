@@ -18,15 +18,14 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+from traitform_web.state import store
 
 from tests._audit_fixtures import audit_rows
 from tests._server_calls import results_through_handshake
 from tests._web_fixtures import bound_to, named_project
-from traitform_web.state import store
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
-
     from traitform_mcp.workspace import BoundProject
 
 
@@ -63,8 +62,9 @@ def test_a_tool_input_spelled_like_the_bound_project_stays_the_callers(
     ``write_retrospective``'s ``project_id`` names the retrospective's line of work, is offered to
     the client, and a call through the server writes a record carrying the caller's name.
     """
-    from tests._server_calls import listed_tools
     from traitform_mcp.tools.meta_tools import Retrospective, memory_entries
+
+    from tests._server_calls import listed_tools
 
     offered = listed_tools()["write_retrospective"].input_schema
     assert "project_id" in offered["properties"]
@@ -129,9 +129,10 @@ def _creation(path: Path, display_name: str) -> tuple[str, dict]:
 def test_a_server_for_no_project_acts_on_the_project_it_creates(
     tmp_path: Path,
 ) -> None:
+    from traitform_mcp import dataset_layout
+
     from tests._producer_fixtures import write_image
     from tests._server_calls import decoded_answer
-    from traitform_mcp import dataset_layout
 
     source = tmp_path / "raw"
     write_image(source / "IMG_0001.jpg", (8, 8))
@@ -194,13 +195,12 @@ def test_the_server_refuses_to_start_for_a_directory_holding_no_project(
 def test_a_server_started_for_no_project_needs_no_workspace_and_serves_knowledge(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from mcp.server import MCPServer
-
     import traitform_mcp.server as server_module
+    from mcp.server import MCPServer
 
     served: list[MCPServer] = []
     monkeypatch.setattr(
-        MCPServer, "run", lambda self, **kwargs: served.append(self)
+        MCPServer, "run", lambda self, **_kwargs: served.append(self)
     )
     monkeypatch.delenv("TRAITFORM_WORKSPACE")
 
@@ -214,14 +214,13 @@ def test_a_server_started_for_no_project_needs_no_workspace_and_serves_knowledge
 def test_a_server_started_for_a_project_refuses_with_no_workspace_by_name(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from mcp.server import MCPServer
-
     import traitform_mcp.server as server_module
+    from mcp.server import MCPServer
 
     project = named_project(tmp_path.parent / "valley_block", "Valley block")
     served: list[MCPServer] = []
     monkeypatch.setattr(
-        MCPServer, "run", lambda self, **kwargs: served.append(self)
+        MCPServer, "run", lambda self, **_kwargs: served.append(self)
     )
     monkeypatch.delenv("TRAITFORM_WORKSPACE")
 

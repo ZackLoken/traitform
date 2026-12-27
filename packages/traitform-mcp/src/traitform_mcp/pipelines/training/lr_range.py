@@ -268,13 +268,14 @@ def range_result(run_id: str, project: Path) -> LrRangeResult:
     range test that ended with no reading, naming its state and error; a reading its model
     refuses raises ``traitform_store.ReadRefusedError`` naming the file.
     """
+    from traitform_store import validated
+
     from traitform_mcp.experiments import (
         LR_RANGE_FILE,
         RangeTest,
         find_observation,
         read_run_record,
     )
-    from traitform_store import validated
 
     observation = find_observation(run_id, project=project)
     if observation is None:

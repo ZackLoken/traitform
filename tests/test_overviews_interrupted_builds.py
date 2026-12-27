@@ -11,7 +11,6 @@ from pathlib import Path
 import numpy as np
 import pytest
 import tifffile
-
 from traitform_mcp.pipelines import overviews as overviews_module
 from traitform_mcp.pipelines.overviews import (
     build_overviews,
@@ -121,7 +120,10 @@ def test_a_sidecar_is_invalid_when_a_deeper_pyramid_level_is_unwritten(
     _zero_byte_counts(sidecar, 1, 0, len(deeper))
 
     first_level = _tile_byte_counts(sidecar, 0)
-    assert first_level and all(count > 0 for count in first_level), (
+    assert first_level, (
+        "the first level must stay fully written, or the deeper level is not what fails validity"
+    )
+    assert all(count > 0 for count in first_level), (
         "the first level must stay fully written, or the deeper level is not what fails validity"
     )
     assert all(count == 0 for count in _tile_byte_counts(sidecar, 1))

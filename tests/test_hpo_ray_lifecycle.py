@@ -42,7 +42,7 @@ class _FakeDaemonProcess:
         self.kill_calls += 1
         self._alive = False
 
-    def wait(self, timeout: float | None = None) -> None:
+    def wait(self, **_kwargs: object) -> None:
         self.wait_calls += 1
 
     def terminate(self) -> None:
@@ -66,9 +66,9 @@ def _install_fake_ray(
     ``psutil.Process`` is patched to raise ``NoSuchProcess`` for any pid.
     """
     import psutil
+    from traitform_mcp.pipelines.training.hpo import _SCHEDULERS
 
     from tests._training_values import tune_arguments
-    from traitform_mcp.pipelines.training.hpo import _SCHEDULERS
 
     def fake_psutil_process(pid: int) -> NoReturn:
         raise psutil.NoSuchProcess(pid)
@@ -123,7 +123,7 @@ def _install_fake_ray(
     order_lock = threading.Lock()
 
     class _Tuner:
-        def __init__(self, *args: object, **kwargs: object) -> None:
+        def __init__(self, *_args: object, **_kwargs: object) -> None:
             with order_lock:
                 self.index = next(order)
 
@@ -137,8 +137,8 @@ def _install_fake_ray(
     tune.randint = lambda low, high: (low, high)
     tune.choice = lambda choices: list(choices)
     tune.grid_search = lambda values: list(values)
-    tune.with_resources = lambda trainable, resources: trainable
-    tune.report = lambda metrics: None
+    tune.with_resources = lambda trainable, **_kwargs: trainable
+    tune.report = lambda _metrics: None
     tune.TuneConfig = lambda **kwargs: kwargs
     tune.RunConfig = lambda **kwargs: kwargs
     tune.Tuner = _Tuner
@@ -178,11 +178,12 @@ def _install_fake_ray(
 
 
 def _run_one_search(project: Path) -> None:
-    from tests._training_values import sweep_space, tune_arguments
     from traitform_mcp.pipelines.training.hpo import tune_search
 
+    from tests._training_values import sweep_space, tune_arguments
+
     tune_search(
-        objective_fn=lambda config, report: None,
+        objective_fn=lambda _config, _report: None,
         param_space=sweep_space(),
         sweep_dir=project / ".traitform" / "experiments" / "sweep",
         **tune_arguments(resources_per_trial={"cpu": 1.0, "gpu": 0.0}),
@@ -190,9 +191,7 @@ def _run_one_search(project: Path) -> None:
 
 
 @pytest.fixture(autouse=True)
-def _isolated_lifecycle_state(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def _isolated_lifecycle_state(monkeypatch: pytest.MonkeyPatch) -> None:
     """Reset the cluster lifecycle state to idle and unowned."""
     import traitform_mcp.pipelines.training.hpo as hpo
 
@@ -391,10 +390,10 @@ def test_a_console_free_exit_kills_ray_daemons_before_shutdown_signals_them(
         hpo, "_has_attached_console", lambda: False, raising=False
     )
 
-    escaped: BaseException | None = None
+    escaped: OSError | None = None
     try:
         _run_one_search(tmp_path)
-    except BaseException as exc:
+    except OSError as exc:
         escaped = exc
 
     assert escaped is None, (
@@ -447,8 +446,9 @@ def test_a_cluster_this_process_starts_is_sized_to_the_sweep_s_own_request(
     Three concurrent half-CPU trials ask Ray for two whole CPUs, and the sample one-CPU,
     one-at-a-time sweep asks for one.
     """
-    from tests._training_values import sweep_space, tune_arguments
     from traitform_mcp.pipelines.training.hpo import tune_search
+
+    from tests._training_values import sweep_space, tune_arguments
 
     entered = [threading.Event(), threading.Event()]
     release = [threading.Event(), threading.Event()]
@@ -457,7 +457,7 @@ def test_a_cluster_this_process_starts_is_sized_to_the_sweep_s_own_request(
     ray = _install_fake_ray(monkeypatch, entered, release)
 
     tune_search(
-        objective_fn=lambda config, report: None,
+        objective_fn=lambda _config, _report: None,
         param_space=sweep_space(),
         sweep_dir=tmp_path / ".traitform" / "experiments" / "sweep",
         **tune_arguments(

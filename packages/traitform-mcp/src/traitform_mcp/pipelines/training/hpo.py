@@ -21,7 +21,14 @@ from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from importlib.util import find_spec
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated, Any, TypedDict, Unpack
+from typing import (
+    TYPE_CHECKING,
+    Annotated,
+    Any,
+    TypedDict,
+    Unpack,
+    override,
+)
 
 from pydantic import PositiveInt, Strict
 
@@ -330,7 +337,7 @@ def _default_trial_resources(max_concurrent: int) -> dict[str, float]:
         import torch
 
         count = torch.cuda.device_count() if torch.cuda.is_available() else 0
-    except Exception:
+    except (ImportError, OSError, RuntimeError):
         count = 0
     gpu = 0.0 if count == 0 else min(1.0, count / max(max_concurrent, 1))
     return {"cpu": 1.0, "gpu": gpu}
@@ -499,11 +506,13 @@ def _build_sweep_stopper(sweep_root: Path) -> tuple[Any, Any]:
         def __init__(self) -> None:
             self.live_trial_ids: set[str] = set()
 
+        @override
         def on_trial_start(
             self, iteration: int, trials: list, trial: Trial, **info: object
         ) -> None:
             self.live_trial_ids.add(trial.trial_id)
 
+        @override
         def on_trial_complete(
             self, iteration: int, trials: list, trial: Trial, **info: object
         ) -> None:
@@ -514,7 +523,7 @@ def _build_sweep_stopper(sweep_root: Path) -> tuple[Any, Any]:
     live_trials = _LiveTrialsCallback()
 
     class _SweepStopper(Stopper):
-        def __call__(self, trial_id: str, result: dict) -> bool:
+        def __call__(self, _trial_id: str, _result: dict) -> bool:
             return cancel_requested(sweep_root)
 
         def stop_all(self) -> bool:

@@ -12,8 +12,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
-from tests import _trait_fixtures as fx, csv_rows
 from traitform_mcp.pipelines.postprocessing.aggregation import (
     _per_plant,
     deliver_per_plant_aggregate,
@@ -23,6 +21,9 @@ from traitform_mcp.traits import (
     PER_PLANT_COUNT_AGGREGATE,
     PER_PLANT_REGRESSION_AGGREGATE,
 )
+
+from tests import _trait_fixtures as fx
+from tests import csv_rows
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -96,11 +97,12 @@ def _assignments(project: Path) -> dict[str, list[Assignment]]:
     The mapping is built through the platform's own producers (``map_captures``, one capture of
     each of its two plots on each date).
     """
-    from tests._mapping_fixtures import map_captures
-    from tests._web_fixtures import named_project
     from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         load_mapping,
     )
+
+    from tests._mapping_fixtures import map_captures
+    from tests._web_fixtures import named_project
 
     named_project(project, "Orchard")
     map_captures(project, project / "ds", DATES)
@@ -182,7 +184,7 @@ def test_plant_id_distance_m_max_tracked(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "plant_aggregation, value",
+    ("plant_aggregation", "value"),
     [("median", 6.5), ("mean", 6), ("mode", 9), ("sum", 24)],
 )
 def test_each_statistic_is_its_plants_value_over_the_images_carrying_one(
@@ -475,7 +477,7 @@ def test_unit_from_value_key_refuses_an_area_key_missing_its_squared_suffix() ->
 
     with pytest.raises(ValueError, match="area.*squared|squared.*area"):
         unit_from_value_key("area_mm")
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="its unit 'cm' isn't squared"):
         unit_from_value_key(
             "leaf_area_cm"
         )  # 'area' buried mid-key still catches it
@@ -548,7 +550,7 @@ def test_resolve_units_propagates_the_area_squared_mismatch_refusal() -> None:
         _resolve_units,
     )
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="its unit 'mm' isn't squared"):
         _resolve_units("__no_such_trait__", "area_mm", False)
 
 

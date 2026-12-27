@@ -13,36 +13,10 @@ import pytest
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 
-import traitform_store as ts  # noqa: E402
-from tests._chain_fixtures import (  # noqa: E402
-    BUILT_DETECTOR,
-    run_config,
-    training_config,
-)
-from tests._mapping_fixtures import CROP  # noqa: E402
-from tests._producer_fixtures import (  # noqa: E402
-    register_dataset_at,
-    two_roots_refusal,
-    unrooted_refusal,
-)
-from tests._training_values import (  # noqa: E402
-    RATIONALE,
-    drawn_split,
-    evaluation_block,
-    tiling_block,
-)
-from tests._verified_checkpoint_fixtures import (  # noqa: E402
-    opened_run,
-    resolved_run,
-)
-from tests.test_selection_binding import (
-    DATES,
-    SUBJECT,
-    _two_subject_two_date_dataset,
-)  # noqa: E402
-from traitform_mcp.dataset_layout import (  # noqa: E402
+import traitform_store as ts
+from traitform_mcp.dataset_layout import (
     capture_label_keys,
     image_dir,
     image_root,
@@ -50,16 +24,43 @@ from traitform_mcp.dataset_layout import (  # noqa: E402
     parse_capture_dir,
     parse_image_path,
 )
-from traitform_mcp.experiments import (  # noqa: E402
+from traitform_mcp.experiments import (
     RUN_FILE,
     experiment_dir,
     read_record,
     run_resolution,
 )
-from traitform_mcp.pipelines.data.selection import read_selection  # noqa: E402
-from traitform_mcp.pipelines.data.split_construction import resolve_run  # noqa: E402
-from traitform_mcp.pipelines.model_build import staged_sources  # noqa: E402
-from traitform_mcp.pipelines.schemas import train_config  # noqa: E402
+from traitform_mcp.pipelines.data.selection import read_selection
+from traitform_mcp.pipelines.data.split_construction import resolve_run
+from traitform_mcp.pipelines.model_build import staged_sources
+from traitform_mcp.pipelines.schemas import train_config
+
+from tests._chain_fixtures import (
+    BUILT_DETECTOR,
+    run_config,
+    training_config,
+)
+from tests._mapping_fixtures import CROP
+from tests._producer_fixtures import (
+    register_dataset_at,
+    two_roots_refusal,
+    unrooted_refusal,
+)
+from tests._training_values import (
+    RATIONALE,
+    drawn_split,
+    evaluation_block,
+    tiling_block,
+)
+from tests._verified_checkpoint_fixtures import (
+    opened_run,
+    resolved_run,
+)
+from tests.test_selection_binding import (
+    DATES,
+    SUBJECT,
+    _two_subject_two_date_dataset,
+)
 
 
 def _real_drawn_experiment(
@@ -139,14 +140,13 @@ def test_freeze_selection_round_trips_through_a_real_bind(
     assert "error" not in result, result
     selection_dir = result["selection_dir"]
     assert selection_dir == str(root / "splits" / "frozen-exp-src")
-    assert (
-        "reference sides are empty" in result["note"]
-        and "refuse" in result["note"]
-    )
+    assert "reference sides are empty" in result["note"]
+    assert "refuse" in result["note"]
 
     frozen = read_selection(selection_dir, project=tmp_path)
     assert frozen.counts()["calibration"] == frozen.counts()["holdout"] == 0
-    assert frozen.counts()["train"] and frozen.counts()["val"]
+    assert frozen.counts()["train"]
+    assert frozen.counts()["val"]
     # The draw the run made, as its own split stated it.
     assert frozen.ratios == pytest.approx({"train": 0.85, "val": 0.15})
     assert (frozen.stratify_foreground, frozen.rationale) == (True, RATIONALE)
@@ -165,7 +165,8 @@ def test_freeze_selection_round_trips_through_a_real_bind(
     resolution = resolve_run(
         second, staged_sources(second, tmp_path).layout, project=tmp_path
     )
-    assert len(resolution.train_ds) > 0 and len(resolution.val_ds) > 0
+    assert len(resolution.train_ds) > 0
+    assert len(resolution.val_ds) > 0
 
 
 def test_freeze_selection_names_the_sources_the_run_read_not_the_launch_input(
@@ -176,9 +177,10 @@ def test_freeze_selection_names_the_sources_the_run_read_not_the_launch_input(
     With the launch record's stated config edited to name another images directory holding
     identically named files, each frozen sample's source stays in the directory the run read.
     """
-    from tests._producer_fixtures import write_image
     from traitform_mcp.tools.data_tools import freeze_selection
     from traitform_store import encode_record
+
+    from tests._producer_fixtures import write_image
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     data_cfg = _real_drawn_experiment(tmp_path, root, "exp-elsewhere")
@@ -331,9 +333,10 @@ def test_a_frozen_selection_is_refused_as_a_scale_reference_naming_its_empty_sid
     A frozen selection holds neither a calibration nor a holdout side; the reference door's
     answer names both in words, not as a list.
     """
-    from tests import _trait_fixtures as fx
     from traitform_mcp.tools.calibration_tools import calibrate_physical_scale
     from traitform_mcp.tools.data_tools import freeze_selection
+
+    from tests import _trait_fixtures as fx
 
     fx.seed_delivery_traits(tmp_path)
     fx.propose_and_confirm(
@@ -368,7 +371,8 @@ def test_freeze_selection_refuses_an_id_naming_no_run(tmp_path: Path) -> None:
     from traitform_mcp.tools.data_tools import freeze_selection
 
     result = freeze_selection(tmp_path, "exp-no-run", actor=None)
-    assert "error" in result and "no run directory" in result["error"]
+    assert "error" in result
+    assert "no run directory" in result["error"]
 
 
 def _bound_run(
@@ -441,8 +445,9 @@ def test_a_bound_run_freezes_and_a_later_run_rebinds_to_its_membership(
 
 def test_freeze_selection_refuses_a_spatial_split(tmp_path: Path) -> None:
     """freeze_selection refuses a run drawn under a within-image spatial split, naming it."""
-    from tests._producer_fixtures import big_single_source
     from traitform_mcp.tools.data_tools import freeze_selection
+
+    from tests._producer_fixtures import big_single_source
 
     images_dir, _stem = big_single_source(tmp_path / "ds", 4000, 3000)
     resolved_run(
@@ -459,7 +464,8 @@ def test_freeze_selection_refuses_a_spatial_split(tmp_path: Path) -> None:
     )
 
     result = freeze_selection(tmp_path, "exp-spatial", actor=None)
-    assert "error" in result and "spatial" in result["error"]
+    assert "error" in result
+    assert "spatial" in result["error"]
 
 
 def test_freeze_selection_refuses_a_member_whose_ground_truth_moved(
@@ -469,9 +475,10 @@ def test_freeze_selection_refuses_a_member_whose_ground_truth_moved(
 
     A label edited after the run refuses the freeze, naming that member.
     """
-    from tests._producer_fixtures import label_image
     from traitform_annotation.state import Annotation, BBox
     from traitform_mcp.tools.data_tools import freeze_selection
+
+    from tests._producer_fixtures import label_image
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     _real_drawn_experiment(tmp_path, root, "exp-moved")
@@ -487,7 +494,8 @@ def test_freeze_selection_refuses_a_member_whose_ground_truth_moved(
     )
 
     result = freeze_selection(tmp_path, "exp-moved", actor=None)
-    assert "error" in result and "changed since" in result["error"]
+    assert "error" in result
+    assert "changed since" in result["error"]
     assert "'a'" in result["error"]
 
 
@@ -503,7 +511,8 @@ def test_freeze_selection_reads_a_members_removed_document_as_moved(
     ts.delete(label_key(root, DATES[0], "a"))
 
     result = freeze_selection(tmp_path, "exp-renamed", actor=None)
-    assert "error" in result and "changed since" in result["error"]
+    assert "error" in result
+    assert "changed since" in result["error"]
     assert "'a'" in result["error"]
 
 
@@ -527,7 +536,8 @@ def test_freeze_selection_reports_a_document_that_will_not_read_not_a_changed_on
     result = freeze_selection(tmp_path, "exp-unreadable", actor=None)
 
     error = result["error"]
-    assert "will not read" in error and "changed" not in error, error
+    assert "will not read" in error, error
+    assert "changed" not in error, error
     assert f"{key.store}{list(key.parts)} under {key.root}" in error, error
     assert "not the object a label document is" in error, error
     others = [
@@ -554,8 +564,9 @@ def test_freeze_selection_names_the_member_whose_database_will_not_open(
     read with a text naming the file alone; the freeze's answer says the member's ground truth
     will not read and names that member's place, the one the first partition sample keys.
     """
-    from tests._record_damage_fixtures import unopenable_database
     from traitform_mcp.tools.data_tools import freeze_selection
+
+    from tests._record_damage_fixtures import unopenable_database
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     _real_drawn_experiment(tmp_path, root, "exp-no-database")
@@ -568,10 +579,12 @@ def test_freeze_selection_names_the_member_whose_database_will_not_open(
         result = freeze_selection(tmp_path, "exp-no-database", actor=None)
 
     error = result["error"]
-    assert "will not read" in error and "changed" not in error, error
+    assert "will not read" in error, error
+    assert "changed" not in error, error
     place = f"{first.ground_truth.store}{list(first.ground_truth.parts)}"
     assert f"{place} under {first.ground_truth.root}" in error, error
-    assert str(database) in error and "file is not a database" in error, error
+    assert str(database) in error, error
+    assert "file is not a database" in error, error
 
 
 def test_freeze_selection_refuses_an_empty_val_side(tmp_path: Path) -> None:
@@ -581,7 +594,8 @@ def test_freeze_selection_refuses_an_empty_val_side(tmp_path: Path) -> None:
     _real_drawn_experiment(tmp_path, root, "exp-no-val", val_ratio=0.0)
 
     result = freeze_selection(tmp_path, "exp-no-val", actor=None)
-    assert "error" in result and "validation" in result["error"]
+    assert "error" in result
+    assert "validation" in result["error"]
 
 
 def test_freeze_selection_refuses_a_resolved_scope_missing_its_attributes(
@@ -603,15 +617,17 @@ def test_freeze_selection_refuses_a_resolved_scope_missing_its_attributes(
     )
 
     result = freeze_selection(tmp_path, "exp-no-attributes", actor=None)
-    assert "error" in result and "records no attributes" in result["error"]
+    assert "error" in result
+    assert "records no attributes" in result["error"]
 
 
 def test_freeze_selection_refuses_labels_changed_since_the_run(
     tmp_path: Path,
 ) -> None:
-    from tests._producer_fixtures import label_image
     from traitform_annotation.state import Annotation, BBox
     from traitform_mcp.tools.data_tools import freeze_selection
+
+    from tests._producer_fixtures import label_image
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     _real_drawn_experiment(tmp_path, root, "exp-stale-labels")
@@ -624,7 +640,8 @@ def test_freeze_selection_refuses_labels_changed_since_the_run(
     )
 
     result = freeze_selection(tmp_path, "exp-stale-labels", actor=None)
-    assert "error" in result and "changed" in result["error"]
+    assert "error" in result
+    assert "changed" in result["error"]
 
 
 def test_freeze_selection_refuses_when_a_selection_already_exists_at_the_output(
@@ -641,7 +658,8 @@ def test_freeze_selection_refuses_when_a_selection_already_exists_at_the_output(
     second = freeze_selection(
         tmp_path, "exp-second", output_path=first["selection_dir"], actor=None
     )
-    assert "error" in second and "already exists" in second["error"]
+    assert "error" in second
+    assert "already exists" in second["error"]
 
 
 @pytest.mark.parametrize(
@@ -649,7 +667,7 @@ def test_freeze_selection_refuses_when_a_selection_already_exists_at_the_output(
     [
         (
             lambda project: project / "loose",
-            lambda root, copy: unrooted_refusal(copy, "this run's samples"),
+            lambda _root, copy: unrooted_refusal(copy, "this run's samples"),
         ),
         (
             lambda project: image_root(project / "other"),

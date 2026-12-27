@@ -10,11 +10,15 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
+from traitform_mcp.pipelines.model_build import METRICS_KEY
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
+
+import torch
+from traitform_mcp.pipelines.training.generic_trainer import train
 
 from tests._training_values import evaluation_block
 from tests.tiny_trainer_fixtures import (
@@ -27,8 +31,6 @@ from tests.tiny_trainer_fixtures import (
     run_context,
     separable_classifier_data,
 )
-from traitform_mcp.pipelines.model_build import METRICS_KEY
-from traitform_mcp.pipelines.training.generic_trainer import train
 
 
 def _config(
@@ -86,7 +88,7 @@ def test_epoch_record_reports_the_value_the_best_checkpoint_was_chosen_by(
     ctx = run_context(
         tmp_path,
         _config(tmp_path),
-        epoch_hook=lambda epoch, metrics: callbacks.append(dict(metrics)),
+        epoch_hook=lambda _epoch, metrics: callbacks.append(dict(metrics)),
     )
     out_dir = ctx.run_dir
     run = ctx.default_train()
@@ -251,7 +253,8 @@ def test_a_run_selecting_on_a_metric_its_task_does_not_produce_fails_naming_both
     assert run.status == "failed"
     assert "'f1'" in run.status_error
     assert "'val_f1'" in run.status_error
-    assert "val_loss" in run.status_error and "val_mae" in run.status_error
+    assert "val_loss" in run.status_error
+    assert "val_mae" in run.status_error
 
 
 def test_a_loss_selected_run_with_no_validation_loader_still_completes_and_selects_its_lowest_loss(

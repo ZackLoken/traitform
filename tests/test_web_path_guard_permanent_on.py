@@ -15,9 +15,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from fastapi.testclient import TestClient
-
 import traitform_store
+from fastapi.testclient import TestClient
+from traitform_mcp.dataset_layout import image_dir, image_root
+from traitform_mcp.tools.project_tools import DatasetEntry, upsert_dataset
+from traitform_web.paths import assert_path_allowed
+from traitform_web.state import store
+
 from tests._audit_fixtures import audit_rows
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import register_dataset_at, write_image
@@ -26,10 +30,6 @@ from tests._web_fixtures import new_project, open_new_project
 from tests.test_results_mapping_summary_and_audit_anchoring import (
     _capture_fixture,
 )
-from traitform_mcp.dataset_layout import image_dir, image_root
-from traitform_mcp.tools.project_tools import DatasetEntry, upsert_dataset
-from traitform_web.paths import assert_path_allowed
-from traitform_web.state import store
 
 if TYPE_CHECKING:
     from tests._chain_fixtures import Series
@@ -88,7 +88,7 @@ def test_a_dataset_registered_to_a_workspace_project_is_admitted_wherever_it_liv
     project = new_project(tmp_path).root
     external = outside / "field-data"
     image_root(external).mkdir(parents=True)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="is outside the allowed roots"):
         assert_path_allowed(str(image_root(external)))
     upsert_dataset(project, DatasetEntry(id="ds-1", path=str(external)))
     assert (
@@ -137,7 +137,6 @@ def test_an_imports_staging_tree_is_never_admitted_even_under_the_workspace(
 def test_image_roots_stay_additive_on_top_of_the_derived_set(
     tmp_path: Path,
     outside: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from traitform_web.state import store
 
@@ -173,7 +172,7 @@ def test_a_path_that_does_not_exist_yet_is_judged_by_its_nearest_existing_ancest
 ) -> None:
     to_write = tmp_path / "proj" / "results_export" / "x.csv"
     assert assert_path_allowed(str(to_write)) == to_write.resolve()
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="is outside the allowed roots"):
         assert_path_allowed(str(outside / "results_export" / "x.csv"))
 
 

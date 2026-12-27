@@ -8,6 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Literal, get_args
 
+import traitform_store
 from pydantic import (
     AwareDatetime,
     ConfigDict,
@@ -16,10 +17,9 @@ from pydantic import (
     TypeAdapter,
 )
 from pydantic.dataclasses import dataclass as pydantic_dataclass
-
-import traitform_store
-from traitform_annotation.json_io import Person
 from traitform_store import Key
+
+from traitform_annotation.json_io import Person
 
 if TYPE_CHECKING:
     from pydantic import JsonValue

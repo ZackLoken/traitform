@@ -11,22 +11,21 @@ from __future__ import annotations
 
 import pytest
 
-torch = pytest.importorskip(
-    "torch"
-)  # evaluation.py imports torch at module load
+pytest.importorskip("torch")  # evaluation.py imports torch at module load
 
-from tests import _trait_fixtures as fx  # noqa: E402
-from tests._dense_op_fixtures import (  # noqa: E402
+from traitform_mcp.assessment_evidence import CountEvidence, FailureName
+from traitform_mcp.pipelines.operating_point import (
+    _min_dt_score,
+    count_criterion,
+)
+
+from tests import _trait_fixtures as fx
+from tests._dense_op_fixtures import (
     dense_records,
     good_cal_holdout,
     whole_frame_record,
 )
-from tests._training_values import COUNT_TEST  # noqa: E402
-from traitform_mcp.assessment_evidence import CountEvidence, FailureName  # noqa: E402
-from traitform_mcp.pipelines.operating_point import (  # noqa: E402
-    _min_dt_score,
-    count_criterion,
-)
+from tests._training_values import COUNT_TEST
 
 
 def _criterion(

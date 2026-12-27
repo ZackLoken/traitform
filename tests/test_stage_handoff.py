@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 pytest.importorskip("torch")
-import torch  # noqa: E402
+import torch
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -25,18 +25,29 @@ if TYPE_CHECKING:
     from torch import Tensor, nn
     from torch.optim import SGD, Optimizer
     from torch.optim.lr_scheduler import LRScheduler
-
     from traitform_mcp.pipelines.schemas import OptimizerSpec, SchedulerSpec
     from traitform_mcp.pipelines.training.run_registry import TrainRun
 
-from tests._training_values import (  # noqa: E402
+from traitform_mcp.experiments import experiment_dir
+from traitform_mcp.pipelines.model_build import (
+    METRICS_KEY,
+    STATE_DICT_KEY,
+)
+from traitform_mcp.pipelines.schemas import (
+    SCHEDULER_TYPES,
+    selection_of,
+)
+from traitform_mcp.pipelines.training import generic_trainer as gt
+from traitform_mcp.pipelines.training.generic_trainer import train
+
+from tests._training_values import (
     adamw_optimizer,
     evaluation_block,
     schedule,
     stage,
     stop_rule,
 )
-from tests.tiny_trainer_fixtures import (  # noqa: E402
+from tests.tiny_trainer_fixtures import (
     COUNTING_REGRESSOR,
     NAN_EVAL_REGRESSOR,
     TRAIN_INTENSITIES,
@@ -49,17 +60,6 @@ from tests.tiny_trainer_fixtures import (  # noqa: E402
     regressor_config,
     run_context,
 )
-from traitform_mcp.experiments import experiment_dir  # noqa: E402
-from traitform_mcp.pipelines.model_build import (  # noqa: E402
-    METRICS_KEY,
-    STATE_DICT_KEY,
-)
-from traitform_mcp.pipelines.schemas import (  # noqa: E402
-    SCHEDULER_TYPES,
-    selection_of,
-)
-from traitform_mcp.pipelines.training import generic_trainer as gt  # noqa: E402
-from traitform_mcp.pipelines.training.generic_trainer import train  # noqa: E402
 
 
 def _opposed(root: Path) -> dict:
@@ -214,7 +214,7 @@ def test_a_stage_starts_from_the_weights_and_optimizer_state_of_the_prior_stage_
     monkeypatch.setattr(gt, "_epoch_state", recording_epoch_state)
     per_epoch: list = []
 
-    def record_epoch(epoch: int, metrics: dict) -> None:
+    def record_epoch(_epoch: int, _metrics: dict) -> None:
         weight = models[0].weight
         per_epoch.append(
             (
@@ -238,14 +238,16 @@ def test_a_stage_starts_from_the_weights_and_optimizer_state_of_the_prior_stage_
 
     assert run.status == "completed", run.status_error
     stage0 = [m["val_loss"] for m in run.metrics_history if m["stage"] == 0]
-    assert stage0 == sorted(stage0) and len(set(stage0)) == 3
+    assert stage0 == sorted(stage0)
+    assert len(set(stage0)) == 3
     best_weight, best_momentum, best_forwards = per_epoch[0]
     last_weight, _, last_forwards = per_epoch[2]
     assert not torch.equal(best_weight, last_weight)
     assert not torch.equal(best_forwards, last_forwards)
     weight, momentum, forwards = at_stage_start[1]
     assert torch.equal(weight, best_weight)
-    assert momentum is not None and torch.equal(momentum, best_momentum)
+    assert momentum is not None
+    assert torch.equal(momentum, best_momentum)
     assert torch.equal(forwards, best_forwards)
     # Every held epoch state is as it was taken, after the later stage's steps, and holds the
     # optimizer's tensor setting as the optimizer held it then.
@@ -255,7 +257,8 @@ def test_a_stage_starts_from_the_weights_and_optimizer_state_of_the_prior_stage_
         assert len(now) == len(then)
         assert all(torch.equal(a, b) for a, b in zip(now, then))
         held = [group["settings"]["rates"] for group in state[GROUPS_KEY]]
-        assert len(held) == len(rates) and all(map(torch.equal, held, rates))
+        assert len(held) == len(rates)
+        assert all(map(torch.equal, held, rates))
 
 
 def test_a_resume_puts_back_the_buffer_and_the_tensor_setting_its_capture_holds(
@@ -717,7 +720,8 @@ def test_a_cancel_seen_as_a_stage_starts_saves_its_best_epoch_with_that_epoch_ro
 
     assert run.status == "canceled", run.status_error
     stage0 = [m["val_loss"] for m in run.metrics_history]
-    assert len(stage0) == 3 and stage0 == sorted(stage0)
+    assert len(stage0) == 3
+    assert stage0 == sorted(stage0)
     final = torch.load(run_dir / "model_final.pt", weights_only=False)
     best = torch.load(run_dir / "model_best.pt", weights_only=False)
     assert best["epoch"] == 1
@@ -836,7 +840,7 @@ def test_the_trainer_runs_the_config_its_schema_admits(
         tmp_path,
         config,
         "admitted",
-        batch_callback=lambda step, epoch, metrics: steps.append(step),
+        batch_callback=lambda step, _epoch, _metrics: steps.append(step),
     )
 
     assert run.status == "completed", run.status_error
@@ -854,12 +858,13 @@ def test_a_worker_run_validates_its_config_once(
     context's seed, device and model, reads its settings off one validation of its config and
     never validates its model source again.
     """
-    from tests._verified_checkpoint_fixtures import opened_run
-    from tests.tiny_trainer_fixtures import count_validations
     from traitform_mcp.experiments import observe
     from traitform_mcp.pipelines.training.subprocess_worker import (
         prepare_run_context,
     )
+
+    from tests._verified_checkpoint_fixtures import opened_run
+    from tests.tiny_trainer_fixtures import count_validations
 
     run_dir = opened_run(tmp_path, _config(tmp_path, [stage(0)]))
 
@@ -917,14 +922,15 @@ def test_a_onecycle_schedule_trains_at_the_stated_sgd_momentum() -> None:
     config states.
     """
     from torch import nn
+    from traitform_mcp.pipelines.schemas import train_config
 
     from tests._training_values import sgd_optimizer
-    from traitform_mcp.pipelines.schemas import train_config
 
     spec = train_config(
         _unrun(optimizer=sgd_optimizer(), scheduler=schedule("onecycle"))
     )
-    assert spec.optimizer is not None and spec.scheduler is not None
+    assert spec.optimizer is not None
+    assert spec.scheduler is not None
     model = nn.Linear(2, 1)
     optimizer = torch.optim.SGD(
         model.parameters(),
@@ -1015,9 +1021,9 @@ def test_a_built_scheduler_is_the_torch_class_built_at_the_block_it_states(
     import inspect
 
     from torch import nn
+    from traitform_mcp.pipelines.schemas import train_config
 
     from tests._training_values import sgd_optimizer
-    from traitform_mcp.pipelines.schemas import train_config
 
     block = schedule(kind, **{**OFF_TORCH_DEFAULT[kind], **stated})
     spec = train_config(
@@ -1027,7 +1033,8 @@ def test_a_built_scheduler_is_the_torch_class_built_at_the_block_it_states(
             evaluation=evaluation_block(selection_metric=selection_metric),
         )
     )
-    assert spec.optimizer is not None and spec.scheduler is not None
+    assert spec.optimizer is not None
+    assert spec.scheduler is not None
     torch_class, horizon_keyword = TORCH_SCHEDULER[kind]
     settings = {
         name: value

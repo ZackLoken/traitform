@@ -11,9 +11,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
-from tests._producer_fixtures import WrittenDataset
-from tests._web_fixtures import INVARIANCES
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from traitform_mcp.tools import doctor_tools as doctor
 from traitform_mcp.tools.annotation_tools import (
@@ -33,12 +30,15 @@ from traitform_mcp.tools.project_tools import (
 )
 from traitform_mcp.workspace import BoundProject, workspace_from_environment
 
+from tests._producer_fixtures import WrittenDataset
+from tests._web_fixtures import INVARIANCES
+
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
 
 
-@pytest.fixture()
+@pytest.fixture
 def project_dataset(tmp_path: Path) -> WrittenDataset:
     """Write a project of five 640x480 images, two bud labels each, and a published bucket.
 
@@ -51,6 +51,8 @@ def project_dataset(tmp_path: Path) -> WrittenDataset:
     images.mkdir(parents=True)
 
     pytest.importorskip("torch")
+    from traitform_annotation.state import Annotation, BBox
+
     from tests._chain_fixtures import detected, detection_pass, published
     from tests._producer_fixtures import (
         label_image,
@@ -58,7 +60,6 @@ def project_dataset(tmp_path: Path) -> WrittenDataset:
         registry_over,
         write_image,
     )
-    from traitform_annotation.state import Annotation, BBox
 
     registry_over(root, registry_of("bud"))
 
@@ -141,7 +142,7 @@ class TestE2EPipeline:
         findings: list[tuple[str, str]] = []
         census = doctor._census(Path(root), findings)
         assert census is not None, findings
-        doctor.check_data_quality(Path(root), findings, census=census)
+        doctor.check_data_quality(findings, census=census)
         assert not [f for f in findings if f[0] == "error"]
 
         # ── Step 5: Load annotations for one image ───────────────────
@@ -170,8 +171,9 @@ class TestE2EPipeline:
         assert save_result["count"] == 3  # 3 annotations written
         assert len(save_result["written"]) == 1
 
-        from tests._producer_fixtures import image_label_key
         from traitform_annotation import json_io
+
+        from tests._producer_fixtures import image_label_key
 
         doc = json_io.read_label_document(image_label_key(img_path))
         assert len(doc.annotations) == 3  # we wrote 3 boxes
@@ -220,8 +222,9 @@ class TestE2EPipeline:
         assert "f1" in dataset_eval
 
         # ── Step 10: Split dataset ───────────────────────────────────
-        from tests._training_values import drawn_split
         from traitform_mcp.pipelines.data.selection import read_selection
+
+        from tests._training_values import drawn_split
 
         split_dir = tmp_path / "splits"
         split_result = draw_splits(
@@ -275,8 +278,9 @@ class TestE2EPipelineEdgeCases:
         images = image_dir(tmp_path, UNDATED_BUCKET)
 
         # 3 images, only 1 label
-        from tests._producer_fixtures import label_image, write_image
         from traitform_annotation.state import Annotation, BBox
+
+        from tests._producer_fixtures import label_image, write_image
 
         for i in range(3):
             write_image(images / f"img_{i:03d}.jpg", (64, 64))
@@ -294,8 +298,9 @@ class TestE2EPipelineEdgeCases:
 
     def test_evaluate_no_predictions(self, tmp_path: Path) -> None:
         """score_predictions answers a dict for an image under an unpublished bucket name."""
-        from tests._producer_fixtures import label_image, write_image
         from traitform_annotation.state import Annotation, BBox
+
+        from tests._producer_fixtures import label_image, write_image
 
         img_path = write_image(
             image_dir(tmp_path, UNDATED_BUCKET) / "test.jpg", (640, 480)
@@ -323,6 +328,7 @@ class TestE2EPipelineEdgeCases:
     ) -> None:
         """save_annotations writes an image's first label document."""
         import traitform_store
+
         from tests._producer_fixtures import image_label_key, write_image
 
         img_path = write_image(

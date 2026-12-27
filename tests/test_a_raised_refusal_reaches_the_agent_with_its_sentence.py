@@ -19,8 +19,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
 import traitform_store as ts
+from traitform_mcp.dataset_layout import image_dir, label_key_of
+
 from tests._audit_fixtures import audit_rows
 from tests._producer_fixtures import label_image, write_image
 from tests._record_damage_fixtures import (
@@ -29,7 +30,6 @@ from tests._record_damage_fixtures import (
     made_undecodable,
 )
 from tests._server_calls import results_through_handshake
-from traitform_mcp.dataset_layout import image_dir, label_key_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -117,12 +117,6 @@ def test_an_audited_door_raising_past_its_handlers_answers_the_sentence_beside_o
     raise reading a damaged registry record before a second registration under its name.
     ``ingest_images`` raises for a source folder whose band-group manifest will not read.
     """
-    from tests._mapping_fixtures import PLANTS, write_plant_csv
-    from tests._producer_fixtures import (
-        unreadable_manifest,
-        without_bands,
-        write_grouped_capture,
-    )
     from traitform_mcp.pipelines.data.band_groups import (
         read_band_group_manifest,
     )
@@ -133,6 +127,13 @@ def test_an_audited_door_raising_past_its_handlers_answers_the_sentence_beside_o
     from traitform_mcp.tools.phenology_tools import register_plant_registry
     from traitform_mcp.traits import registered_crops
 
+    from tests._mapping_fixtures import PLANTS, write_plant_csv
+    from tests._producer_fixtures import (
+        unreadable_manifest,
+        without_bands,
+        write_grouped_capture,
+    )
+
     source = write_image(project / "raw" / "IMG_0001.png", (16, 16))
     ingested = ingest_images(project, source=str(source.parent), actor=None)
     assert isinstance(ingested, IngestManifest), ingested
@@ -141,7 +142,7 @@ def test_an_audited_door_raising_past_its_handlers_answers_the_sentence_beside_o
         grouped, "cap", ("Green", "Red"), 8
     )
     unreadable_manifest(manifest, without_bands)
-    with pytest.raises(ValueError) as unread:
+    with pytest.raises(ts.ReadRefusedError) as unread:
         read_band_group_manifest(manifest)
     ingest_sentence = (
         f"the band-group manifest {manifest} will not read ({unread.value}), "
@@ -222,11 +223,14 @@ def test_a_creation_whose_binding_refuses_answers_its_class_and_sentence(
     With ``TRAITFORM_WORKSPACE`` blank the creation door writes the project, and the binding the
     server takes of it (``server.binding_for``) refuses naming the variable.
     """
-    from tests._web_fixtures import INVARIANCES
     from traitform_mcp.workspace import workspace_from_environment
 
+    from tests._web_fixtures import INVARIANCES
+
     monkeypatch.setenv("TRAITFORM_WORKSPACE", " ")
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(
+        ValueError, match="TRAITFORM_WORKSPACE is unset"
+    ) as refused:
         workspace_from_environment()
 
     (result,) = results_through_handshake(
@@ -265,12 +269,15 @@ def _refusal_of_the_one_declared_tool(
     server's registration serves it and nothing else. Returns what the call raised; asserts it
     raised.
     """
-    from tests._server_calls import client_server
+    from mcp.server.mcpserver.exceptions import ToolError
+    from mcp.shared.exceptions import MCPError
     from traitform_mcp import server
+
+    from tests._server_calls import client_server
 
     monkeypatch.setattr(server, "_TOOLS", [])
     server.tool()(fn)
-    with pytest.raises(BaseException) as raised:
+    with pytest.raises((ToolError, MCPError)) as raised:
         asyncio.run(client_server(bound).call_tool(fn.__name__, arguments))
     return raised.value
 
@@ -325,7 +332,8 @@ def test_a_key_error_answers_its_quoted_sentence_caused_by_it_and_logged_with_it
     )
 
     sentence = str(refused.value)
-    assert sentence[0] == sentence[-1] and sentence[0] in "'\""
+    assert sentence[0] == sentence[-1]
+    assert sentence[0] in "'\""
     assert str(answer) == (
         f"Error executing tool read_trait: TraitUnknownError: {sentence}"
     )
@@ -335,7 +343,8 @@ def test_a_key_error_answers_its_quoted_sentence_caused_by_it_and_logged_with_it
     assert cause.args == refused.value.args
     (logged,) = [r for r in caplog.records if r.name == "traitform_mcp.server"]
     assert logged.levelno == logging.ERROR
-    assert logged.exc_info is not None and logged.exc_info[1] is cause
+    assert logged.exc_info is not None
+    assert logged.exc_info[1] is cause
 
 
 def test_a_resource_error_and_a_protocol_error_pass_through_as_the_sdk_answers_them(

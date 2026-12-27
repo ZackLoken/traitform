@@ -15,19 +15,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from fastapi.testclient import TestClient
-
 import traitform_store
-from tests._producer_fixtures import (
-    image_label_key,
-    label_image,
-    published_document,
-    registry_of,
-    saved_annotations,
-    scope_over,
-    write_image,
-)
-from tests._training_values import TRIAGE_WEIGHTS
+from fastapi.testclient import TestClient
 from traitform_annotation import json_io
 from traitform_annotation.matching import pair_proposals
 from traitform_annotation.state import (
@@ -43,6 +32,17 @@ from traitform_mcp.dataset_layout import (
     image_dir,
     label_key,
 )
+
+from tests._producer_fixtures import (
+    image_label_key,
+    label_image,
+    published_document,
+    registry_of,
+    saved_annotations,
+    scope_over,
+    write_image,
+)
+from tests._training_values import TRIAGE_WEIGHTS
 
 if TYPE_CHECKING:
     from traitform_mcp.workspace import BoundProject
@@ -76,7 +76,8 @@ def test_point_round_trips_through_the_per_image_document(
     )
 
     stored = traitform_store.read(key)
-    assert isinstance(stored, dict) and isinstance(stored["annotations"], list)
+    assert isinstance(stored, dict)
+    assert isinstance(stored["annotations"], list)
     (rec,) = stored["annotations"]
     assert isinstance(rec, dict)
     assert rec["point"] == [12.5, 34.25]
@@ -234,7 +235,8 @@ def test_records_from_annotation_omits_a_point_and_its_category() -> None:
         height=80,
         cap=None,
     )
-    assert len(rec.gt) == 1 and len(rec.dt) == 1
+    assert len(rec.gt) == 1
+    assert len(rec.dt) == 1
     # 'prompt' minted no category, so the box keeps id 1 rather than being pushed to 2 by a subject
     # that contributes no record at all.
     assert rec.gt[0]["category_id"] == 1
@@ -386,7 +388,7 @@ def test_mcp_read_annotations_tool_returns_a_point(tmp_path: Path) -> None:
     assert ann["point"] == [12.0, 34.0]
 
 
-def test_subject_task_names_a_point_only_frame(tmp_path: Path) -> None:
+def test_subject_task_names_a_point_only_frame() -> None:
     """A point-only frame is annotated (a non-None task) but is neither 'detect' nor 'segment'."""
     from traitform_mcp.tools.gui_tools import _subject_task
 
@@ -542,7 +544,8 @@ def test_the_proposals_route_pairs_no_proposal_with_a_point(
 
     # The point makes no spatial claim: the box proposal pairs with nothing.
     (proposal,) = resp.json()["proposals"]
-    assert proposal["paired"] is None and proposal["bbox"] == [
+    assert proposal["paired"] is None
+    assert proposal["bbox"] == [
         BOX.x1,
         BOX.y1,
         BOX.x2,

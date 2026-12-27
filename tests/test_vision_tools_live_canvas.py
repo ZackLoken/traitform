@@ -12,11 +12,11 @@ from pathlib import Path
 
 import pytest
 from PIL import Image
-
-from tests._producer_fixtures import write_image
 from traitform_mcp.audit import now
 from traitform_mcp.web_client import CanvasMeta, Panel, read_canvas_meta
 from traitform_mcp.workspace import BoundProject
+
+from tests._producer_fixtures import write_image
 
 #: Neutral gray, so a drawn color's dominance is the same size in either channel.
 BACKGROUND = (100, 100, 100)
@@ -74,9 +74,8 @@ def _push_state(
     They are the meta heartbeat and the geometry blob, the image named relative to the project
     as the push route stores it.
     """
-    from pydantic import TypeAdapter
-
     import traitform_store
+    from pydantic import TypeAdapter
     from traitform_annotation.viz import CanvasShape
     from traitform_mcp.registry_paths import stored_path
     from traitform_mcp.web_client import (
@@ -179,7 +178,7 @@ def test_a_capture_no_gui_answered_reports_the_state_as_last_known(
         target: BoundProject,
         panel: Panel,
         event: web_client.PanelEvent,
-        **kwargs: object,
+        **_kwargs: object,
     ) -> web_client.PanelEventAnswer:
         pings.append((target, panel, event))
         return web_client.PanelEventTaken(url="u")
@@ -215,10 +214,10 @@ def test_a_capture_the_gui_answered_reports_the_state_as_live(
     _push_state(tmp_path, image, received_at=_ago(600))
 
     def answering_hub(
-        target: BoundProject,
-        panel: Panel,
-        event: web_client.PanelEvent,
-        **kwargs: object,
+        _target: BoundProject,
+        _panel: Panel,
+        _event: web_client.PanelEvent,
+        **_kwargs: object,
     ) -> web_client.PanelEventAnswer:
         _push_state(tmp_path, image, received_at=_ago(0))
         return web_client.PanelEventTaken(url="u")

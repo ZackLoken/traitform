@@ -12,8 +12,9 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pytest
 import tifffile
+from traitform_mcp.pipelines.image_utils import resolve_image_path
 
-from tests._producer_fixtures import (  # noqa: E402
+from tests._producer_fixtures import (
     GroupedDataset,
     dataset_over,
     label_image,
@@ -22,12 +23,10 @@ from tests._producer_fixtures import (  # noqa: E402
     write_image,
     write_stray,
 )
-from tests._training_values import IOU_THRESHOLD, drawn_split  # noqa: E402
-from traitform_mcp.pipelines.image_utils import resolve_image_path
+from tests._training_values import IOU_THRESHOLD, drawn_split
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
-
     from traitform_mcp.workspace import BoundProject
     from traitform_web.state import OpenProject
 
@@ -91,8 +90,9 @@ def test_detection_dataset_trains_on_a_grouped_capture(
 def test_the_channel_probe_derives_2_for_the_grouped_sample(
     grouped_dataset: GroupedDataset,
 ) -> None:
-    from tests._producer_fixtures import samples_over
     from traitform_mcp.pipelines.data.datasets import _band_count
+
+    from tests._producer_fixtures import samples_over
 
     samples = samples_over(
         str(grouped_dataset.images_dir),
@@ -106,7 +106,6 @@ def test_the_channel_probe_raises_on_a_stale_manifest_instead_of_silently_defaul
     tmp_path: Path,
 ) -> None:
     """The channel probe raises ``BandGroupIncompleteError`` on a stale manifest, not a default."""
-    from tests._producer_fixtures import write_band_group
     from traitform_mcp.dataset_layout import (
         UNDATED_BUCKET,
         image_root,
@@ -115,6 +114,8 @@ def test_the_channel_probe_raises_on_a_stale_manifest_instead_of_silently_defaul
     from traitform_mcp.pipelines.data.datasets import _band_count
     from traitform_mcp.pipelines.data.selection import Sample, WholeSource
     from traitform_mcp.pipelines.image_utils import BandGroupIncompleteError
+
+    from tests._producer_fixtures import write_band_group
 
     images_dir = image_root(tmp_path)
     images_dir.mkdir()
@@ -195,7 +196,6 @@ def test_display_read_of_a_plain_photo_is_the_files_own_pixels(
     holds.
     """
     from PIL import Image
-
     from traitform_mcp.pipelines.raster_source import SourceHeader
     from traitform_mcp.tools.vision_tools import _display_of
 
@@ -329,11 +329,12 @@ def test_each_image_door_answers_a_band_member_with_the_resolvers_sentence_and_s
     the sentence ``resolve_image_path`` raises for one band of the group and for a file whose
     suffix names no image, and each serves the group's manifest.
     """
+    from traitform_annotation.state import Annotation, BBox
+
     from tests._producer_fixtures import published_document
     from tests._server_calls import decoded_answer, results_through_handshake
     from tests._web_fixtures import bound_to
     from tests.test_canvas_liveview import _payload
-    from traitform_annotation.state import Annotation, BBox
 
     published_document(
         opened.root,

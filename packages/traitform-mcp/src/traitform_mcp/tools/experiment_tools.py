@@ -38,6 +38,8 @@ def get_experiment(
     """
     from traitform_mcp.experiments import (
         get_experiment as _get,
+    )
+    from traitform_mcp.experiments import (
         get_experiment_lineage as _lineage,
     )
 

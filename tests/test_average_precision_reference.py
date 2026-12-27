@@ -20,19 +20,19 @@ import pytest
 pytest.importorskip("torch")  # evaluation.py imports torch at module load
 pytest.importorskip("pycocotools")
 
-from pycocotools.coco import COCO  # noqa: E402
-from pycocotools.cocoeval import COCOeval  # noqa: E402
-
-from tests._dense_op_fixtures import whole_frame_record  # noqa: E402
-from traitform_mcp.pipelines.schemas import (  # noqa: E402
+from pycocotools.coco import COCO
+from pycocotools.cocoeval import COCOeval
+from traitform_mcp.pipelines.schemas import (
     AP_IOU_THRESHOLDS,
     COMPARABILITY_IOU,
 )
-from traitform_mcp.pipelines.training.evaluation import (  # noqa: E402
+from traitform_mcp.pipelines.training.evaluation import (
     detection_metrics,
     dt_record,
     gt_record,
 )
+
+from tests._dense_op_fixtures import whole_frame_record
 
 FRAME = 100
 

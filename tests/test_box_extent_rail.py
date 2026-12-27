@@ -9,16 +9,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from fastapi.testclient import TestClient
-
 import traitform_store as ts
-from tests._mapping_fixtures import CROP
-from tests._producer_fixtures import (
-    image_label_key,
-    label_image,
-    register_dataset_at,
-    write_image,
-)
+from fastapi.testclient import TestClient
 from traitform_annotation.json_io import (
     annotation_object,
     label_document,
@@ -27,6 +19,14 @@ from traitform_annotation.json_io import (
 from traitform_annotation.state import Annotation, BBox, Polygon
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir, label_key
 from traitform_mcp.pipelines.data.label_queries import registry_scope
+
+from tests._mapping_fixtures import CROP
+from tests._producer_fixtures import (
+    image_label_key,
+    label_image,
+    register_dataset_at,
+    write_image,
+)
 
 if TYPE_CHECKING:
     from traitform_mcp.workspace import BoundProject
@@ -42,13 +42,14 @@ def test_the_encoding_keeps_only_what_has_extent_on_the_stored_grid(
     Of three detections, the one whose mask lies past the frame's right edge and the one whose
     box is 0.004 px wide are dropped: the document holds the 0.8-scored one, two counted dropped.
     """
-    from tests._chain_fixtures import detected, detection_pass
-    from tests._producer_fixtures import painted_array
-    from tests._training_values import VERTEX_SPACING
     from traitform_annotation.mask_contours import mask_to_polygon_rings
     from traitform_mcp.pipelines.postprocessing.export import (
         encode_predictions,
     )
+
+    from tests._chain_fixtures import detected, detection_pass
+    from tests._producer_fixtures import painted_array
+    from tests._training_values import VERTEX_SPACING
 
     solid = painted_array(40, 40, [((5, 5, 30, 30), 1)])
     blob = [
@@ -89,7 +90,7 @@ def test_check_box_extent_refuses_an_inverted_box() -> None:
 def test_check_box_extent_refuses_a_zero_extent_box() -> None:
     from traitform_annotation.json_io import check_box_extent
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="has no positive extent"):
         check_box_extent(BBox(10, 10, 10, 20), where="subject 'leaf'")
 
 
@@ -124,7 +125,7 @@ def _image(tmp_path: Path) -> Path:
 
 def test_the_save_refuses_an_inverted_box(tmp_path: Path) -> None:
     key = label_key(tmp_path, UNDATED_BUCKET, "img")
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="has no positive extent"):
         label_image(
             _image(tmp_path),
             [Annotation(subject="leaf", geometry=BBox(10, 10, 5, 5))],
@@ -155,7 +156,7 @@ def test_the_save_refuses_a_collinear_polygon(tmp_path: Path) -> None:
     document is stored.
     """
     key = label_key(tmp_path, UNDATED_BUCKET, "img")
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="rounds to no positive extent"):
         label_image(
             _image(tmp_path),
             [
@@ -469,10 +470,11 @@ LEAF = registry_scope(Path(__file__).parent, "leaf")
 def test_encode_predictions_drops_a_degenerate_box_and_reports_the_count() -> (
     None
 ):
-    from tests._chain_fixtures import detected, detection_pass
     from traitform_mcp.pipelines.postprocessing.export import (
         encode_predictions,
     )
+
+    from tests._chain_fixtures import detected, detection_pass
 
     result = detection_pass(
         "preds.jpg",
@@ -495,10 +497,11 @@ def test_encode_predictions_drops_a_box_that_rounds_to_zero_extent() -> None:
 
     A box 0.003 px across is dropped and counted, and the other box, 10 px across, is encoded.
     """
-    from tests._chain_fixtures import detected, detection_pass
     from traitform_mcp.pipelines.postprocessing.export import (
         encode_predictions,
     )
+
+    from tests._chain_fixtures import detected, detection_pass
 
     result = detection_pass(
         "preds.jpg",
@@ -667,4 +670,5 @@ def test_stage_proposals_refuses_a_shape_stating_no_subject_by_its_index(
     )
 
     assert result.get("error", "").startswith(f"{shape} 0: "), result
-    assert "subject" in result["error"] and "Field required" in result["error"]
+    assert "subject" in result["error"]
+    assert "Field required" in result["error"]

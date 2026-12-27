@@ -12,11 +12,13 @@ from pathlib import Path
 
 import pytest
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 pytest.importorskip("sklearn")
 
-from tests._chain_fixtures import BESPOKE_FRACTIONAL_ORDINAL  # noqa: E402
-from tests._training_values import (  # noqa: E402
+import torch
+
+from tests._chain_fixtures import BESPOKE_FRACTIONAL_ORDINAL
+from tests._training_values import (
     DISPERSION_QUANTILE,
     EQUIVALENCE_Z,
     IOU_THRESHOLD,
@@ -48,15 +50,6 @@ def test_the_delivery_kappa_equals_the_evaluate_kappa_for_a_head_emitting_fracti
     band from zero up to the middle frame's confidence, so it holds some frames and not all.
     """
     from torch.utils.data import DataLoader
-
-    from tests import _trait_fixtures as fx
-    from tests._producer_fixtures import register_dataset_at
-    from tests._verified_checkpoint_fixtures import (
-        bespoke_source,
-        train_config,
-        worker_run,
-    )
-    from tests.tiny_trainer_fixtures import write_regression_dataset
     from traitform_mcp.assessment import read_assessment
     from traitform_mcp.experiments import observe
     from traitform_mcp.model_registry import load_registered_checkpoint
@@ -87,6 +80,15 @@ def test_the_delivery_kappa_equals_the_evaluate_kappa_for_a_head_emitting_fracti
     from traitform_mcp.tools.data_tools import draw_splits
     from traitform_mcp.tools.feedback_tools import triage_predictions
     from traitform_mcp.traits import PER_PLANT_ORDINAL_AGGREGATE
+
+    from tests import _trait_fixtures as fx
+    from tests._producer_fixtures import register_dataset_at
+    from tests._verified_checkpoint_fixtures import (
+        bespoke_source,
+        train_config,
+        worker_run,
+    )
+    from tests.tiny_trainer_fixtures import write_regression_dataset
 
     fx.seed_delivery_traits(tmp_path)
     revision = fx.seed_confirmed_aggregate(

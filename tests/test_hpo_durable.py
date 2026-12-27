@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from ray.tune import RunConfig, TuneConfig
+    from ray.tune import TuneConfig
 
 from tests._chain_fixtures import (
     BARE_SCORE_THRESH_DETECTOR,
@@ -87,7 +87,8 @@ def test_run_hyperparameter_search_threads_the_sweeps_directory_and_records_its_
     assert captured["metric"] == "objective"
     sweep = tt.monitor_training(tmp_path, captured["sweep_dir"].name)["sweep"]
     assert sweep["state"] == "completed"
-    assert sweep["trials"] == [] and sweep["outcome"]["kind"] == "no_best"
+    assert sweep["trials"] == []
+    assert sweep["outcome"]["kind"] == "no_best"
 
 
 def test_run_hyperparameter_search_resolves_direction_from_the_top_level_evaluation_block(
@@ -167,7 +168,7 @@ def test_a_sweep_is_on_disk_while_it_runs_and_its_trials_are_its_own_run_directo
         observed["while_running"] = tt.monitor_training(
             tmp_path, kw["sweep_dir"].name
         )["sweep"]
-        kw["objective_fn"]({"optimizer.head_lr": 0.1}, lambda value: None)
+        kw["objective_fn"]({"optimizer.head_lr": 0.1}, lambda _value: None)
 
     monkeypatch.setattr(tt, "_run_hpo_trial", fake_trial)
     _stub_search(monkeypatch, during=during)
@@ -447,7 +448,7 @@ def test_run_hyperparameter_search_refuses_an_unstated_search_setting_by_name(
 
 
 @pytest.mark.parametrize(
-    "scheduler, named",
+    ("scheduler", "named"),
     [
         (
             {k: v for k, v in asha_scheduler().items() if k != "max_t"},
@@ -506,10 +507,9 @@ def test_a_sweeps_recorded_scheduler_is_the_one_ray_tunes_under(
     import contextlib
 
     pytest.importorskip("ray")
+    import traitform_mcp.tools.training_tools as tt
     from ray import tune
     from ray.tune.schedulers import AsyncHyperBandScheduler
-
-    import traitform_mcp.tools.training_tools as tt
     from traitform_mcp.pipelines.training import hpo
 
     tuned: dict = {}
@@ -517,11 +517,10 @@ def test_a_sweeps_recorded_scheduler_is_the_one_ray_tunes_under(
     class _RecordingTuner:
         def __init__(
             self,
-            trainable: object,
+            _trainable: object,
             *,
-            param_space: dict,
             tune_config: TuneConfig,
-            run_config: RunConfig,
+            **_kwargs: object,
         ) -> None:
             tuned["scheduler"] = tune_config.scheduler
 
@@ -530,7 +529,7 @@ def test_a_sweeps_recorded_scheduler_is_the_one_ray_tunes_under(
 
     monkeypatch.setattr(tune, "Tuner", _RecordingTuner)
     monkeypatch.setattr(
-        hpo, "_ray_session", lambda ray, num_cpus: contextlib.nullcontext()
+        hpo, "_ray_session", lambda _ray, _num_cpus: contextlib.nullcontext()
     )
     scheduler = asha_scheduler(max_t=4)
     result = tt.run_hyperparameter_search(

@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+from traitform_mcp.pipelines.execution import Stated
 
 from tests._audit_fixtures import audit_rows
 from tests._training_values import (
@@ -18,7 +19,6 @@ from tests._training_values import (
     RATIONALE,
     VERTEX_SPACING,
 )
-from traitform_mcp.pipelines.execution import Stated
 
 if TYPE_CHECKING:
     from collections.abc import Callable

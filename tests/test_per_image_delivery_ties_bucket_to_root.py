@@ -18,17 +18,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
-from tests import _trait_fixtures as fx
-from tests._audit_fixtures import audit_rows
-from tests._mapping_fixtures import COUNT_CROP
-from tests._producer_fixtures import (
-    bucket_of_another_dataset,
-    left_written,
-    register_dataset_at,
-    unregistered_refusal,
-)
-from tests._web_fixtures import BROWSER
 from traitform_mcp.buckets import read_bucket
 from traitform_mcp.dataset_layout import (
     dataset_identity_path,
@@ -40,9 +29,19 @@ from traitform_mcp.delivery import (
     read_delivery_events,
 )
 
+from tests import _trait_fixtures as fx
+from tests._audit_fixtures import audit_rows
+from tests._mapping_fixtures import COUNT_CROP
+from tests._producer_fixtures import (
+    bucket_of_another_dataset,
+    left_written,
+    register_dataset_at,
+    unregistered_refusal,
+)
+from tests._web_fixtures import BROWSER
+
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
-
     from traitform_mcp.buckets import Bucket
 
 pytest.importorskip("torch")
@@ -159,7 +158,9 @@ def test_the_gate_over_a_root_with_no_identity_refuses_with_the_ties_sentence(
     bucket = read_bucket(root, name)
     _identity_removed(root)
 
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(
+        ValueError, match="carries no dataset identity record"
+    ) as refused:
         _gated(tmp_path, bucket)
 
     assert str(refused.value) == unregistered_refusal(root)
@@ -169,10 +170,11 @@ def test_the_gate_over_each_bucket_of_another_dataset_than_its_root_refuses_with
     tmp_path: Path,
 ) -> None:
     """The gate refuses the bucket recording another dataset beside a true one, in either order."""
-    from tests._chain_fixtures import predicted, published
-    from tests.test_deliver_per_image_counts_bucket_regime import SCOPE
     from traitform_mcp.buckets import require_delivered_dataset
     from traitform_mcp.dataset_layout import image_dir
+
+    from tests._chain_fixtures import predicted, published
+    from tests.test_deliver_per_image_counts_bucket_regime import SCOPE
 
     root, name = _published(tmp_path)
     true = read_bucket(root, name)
@@ -187,11 +189,11 @@ def test_the_gate_over_each_bucket_of_another_dataset_than_its_root_refuses_with
     injected = bucket_of_another_dataset(root, other)
     untied = read_bucket(root, other)
     assert untied.dataset_id == injected != true.dataset_id
-    with pytest.raises(ValueError) as tie:
+    with pytest.raises(ValueError, match="records dataset") as tie:
         require_delivered_dataset([untied])
 
     for buckets in ((true, untied), (untied, true)):
-        with pytest.raises(ValueError) as refused:
+        with pytest.raises(ValueError, match="records dataset") as refused:
             _gated(tmp_path, *buckets)
         assert str(refused.value) == str(tie.value)
     for named in (untied.name, injected, true.dataset_id):
@@ -206,11 +208,12 @@ def test_buckets_published_under_two_roots_refuse_naming_both_with_no_selection_
     The sentence names both roots in their canonical spelling and carries no ``draw_splits`` step,
     which only a selection's refusal of its own samples adds.
     """
+    from traitform_mcp.buckets import require_delivered_dataset
+    from traitform_mcp.dataset_layout import NoOneRootError, image_dir
+
     from tests._chain_fixtures import predicted, published
     from tests._producer_fixtures import two_roots_refusal
     from tests.test_deliver_per_image_counts_bucket_regime import SCOPE
-    from traitform_mcp.buckets import require_delivered_dataset
-    from traitform_mcp.dataset_layout import image_dir
 
     root, name = _published(tmp_path)
     here = read_bucket(root, name)
@@ -228,7 +231,7 @@ def test_buckets_published_under_two_roots_refuse_naming_both_with_no_selection_
     )
     assert there.root != here.root
 
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(NoOneRootError) as refused:
         require_delivered_dataset([here, there])
 
     assert str(refused.value) == two_roots_refusal(
@@ -345,19 +348,22 @@ def test_the_per_image_the_orthomosaic_and_the_per_plant_doors_answer_one_tie(
     The count trait's confirmed meaning is seeded for the door about to be called, since each
     door's meaning is the latest revision's.
     """
+    from traitform_mcp.tools.orthomosaic_tools import (
+        deliver_orthomosaic_plant_counts,
+    )
+
     from tests.test_deliver_per_plant_csv import (
         _bucket,
-        _deliver as deliver_per_plant,
         _mapped,
         _results,
+    )
+    from tests.test_deliver_per_plant_csv import (
+        _deliver as deliver_per_plant,
     )
     from tests.test_orthomosaic_tools import _GRID
     from tests.test_the_delivered_crop_is_the_registrys import (
         _grid_registry,
         _orthomosaic_scene,
-    )
-    from traitform_mcp.tools.orthomosaic_tools import (
-        deliver_orthomosaic_plant_counts,
     )
 
     fx.seed_delivery_traits(tmp_path)

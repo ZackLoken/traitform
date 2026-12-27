@@ -3,7 +3,7 @@ extends: default
 ignore: |
   node_modules/
 rules:
-  # 100 columns, where the tree's prose and ruff.toml's gate sit.
+  # 100 columns, where the tree's prose sits.
   line-length:
     max: 100
     allow-non-breakable-words: true

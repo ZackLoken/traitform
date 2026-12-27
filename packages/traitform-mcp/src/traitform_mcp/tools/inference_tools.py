@@ -12,9 +12,17 @@ from contextlib import ExitStack
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
-from pydantic import BaseModel, ConfigDict
-
 import traitform_store
+from pydantic import BaseModel, ConfigDict
+from traitform_store import (
+    Key,
+    ReadRefusedError,
+    Version,
+    VersionConflictError,
+    canonical_path,
+    read_record,
+)
+
 from traitform_mcp.model_registry import (
     Producer,
     RegistryEntry,
@@ -30,14 +38,6 @@ from traitform_mcp.pipelines.image_utils import LogicalImageError
 from traitform_mcp.pipelines.raster_source import RasterIdentity
 from traitform_mcp.registry_paths import located
 from traitform_mcp.server import tool
-from traitform_store import (
-    Key,
-    ReadRefusedError,
-    Version,
-    VersionConflictError,
-    canonical_path,
-    read_record,
-)
 
 if TYPE_CHECKING:
     from traitform_mcp.pipelines.execution import Pass

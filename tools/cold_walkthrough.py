@@ -39,11 +39,11 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+import traitform_store
+from traitform_mcp.web_client import LOOPBACK_HOST, backend_url
 from websockets.sync.client import connect
 
-import traitform_store
 from tools import cold_reader, serve_capture_app
-from traitform_mcp.web_client import LOOPBACK_HOST, backend_url
 
 CONDITION = "browser-only"
 """The ``cold_reader`` condition the reader runs under."""

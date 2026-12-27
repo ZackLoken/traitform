@@ -6,9 +6,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from fastapi.testclient import TestClient
-
 import traitform_store
+from fastapi.testclient import TestClient
 from traitform_mcp.dataset_layout import image_root
 from traitform_mcp.web_client import canvas_geometry_key, canvas_meta_key
 
@@ -88,7 +87,8 @@ def test_the_records_a_full_push_writes_read_back_through_their_models_as_pushed
     meta = read_canvas_meta(root)
     geometry = read_canvas_geometry(root)
 
-    assert meta is not None and geometry is not None
+    assert meta is not None
+    assert geometry is not None
     assert meta.model_dump(mode="json") == traitform_store.read(
         canvas_meta_key(root)
     )
@@ -209,7 +209,8 @@ def test_a_stored_geometry_record_whose_shape_states_no_kind_is_refused_naming_i
     root = str(opened.root)
     _push(client, opened.id, image_root(opened.root) / "a.jpg", shapes=SHAPES)
     raw = traitform_store.read(canvas_geometry_key(root))
-    assert isinstance(raw, dict) and isinstance(raw["shapes"], list)
+    assert isinstance(raw, dict)
+    assert isinstance(raw["shapes"], list)
     first = raw["shapes"][0]
     assert isinstance(first, dict)
     del first["kind"]

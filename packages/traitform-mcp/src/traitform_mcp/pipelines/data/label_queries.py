@@ -20,8 +20,9 @@ from traitform_annotation.state import (
     GeometryReader,
     box_derivable,
 )
-from traitform_mcp.pipelines.image_utils import list_logical_images
 from traitform_store import Key
+
+from traitform_mcp.pipelines.image_utils import list_logical_images
 
 if TYPE_CHECKING:
     from traitform_mcp.pipelines.data.band_groups import BandGroupRef
@@ -69,7 +70,6 @@ def json_det_targets(
     does not declare refuses.
     """
     import numpy as np
-
     from traitform_annotation import json_io
     from traitform_annotation.state import bbox_of
 
@@ -276,6 +276,7 @@ def _acquire(
     """
     import traitform_store
     from traitform_annotation.json_io import document_at, read_stored
+
     from traitform_mcp.pipelines.data.selection import MASK, shape_of
 
     stored: Any = None

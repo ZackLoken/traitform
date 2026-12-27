@@ -13,13 +13,6 @@ from typing import TYPE_CHECKING
 
 import pytest
 from pydantic import TypeAdapter, ValidationError
-
-from tests._geotiff_fixtures import (
-    geotransform_of_file,
-    write_canonical_dataset_raster,
-)
-from tests._mapping_fixtures import POSITION_ERROR_M
-from tests._producer_fixtures import image_label_key
 from traitform_annotation.json_io import (
     LabelDocument,
     document_payload,
@@ -40,9 +33,15 @@ from traitform_mcp.pipelines.postprocessing.segment_attribution import (
     tie_segments_to_plants,
 )
 
+from tests._geotiff_fixtures import (
+    geotransform_of_file,
+    write_canonical_dataset_raster,
+)
+from tests._mapping_fixtures import POSITION_ERROR_M
+from tests._producer_fixtures import image_label_key
+
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
-
     from traitform_mcp.pipelines.postprocessing.orthomosaic_mapping import (
         GeoTransform,
     )
@@ -373,10 +372,10 @@ def test_load_canopy_segments_refuses_a_machine_authored_polygon_with_no_persons
         )
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_load_canopy_segments_admits_a_proposed_polygon_accepted_through_the_save_door(
     tmp_path: Path,
     client: TestClient,
-    opened_project: Path,
 ) -> None:
     """A polygon proposal accepted through the editor's save door loads as a canopy segment.
 

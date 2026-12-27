@@ -205,35 +205,6 @@ def produce() -> dict[str, JsonValue]:
     detail other than its scenario's (``NoLogsRefusal``).
     """
     import pytest
-
-    from tests._chain_fixtures import (
-        BESPOKE_MODELS,
-        BUILT_DETECTOR,
-        FRAME_STATISTICS,
-        training_config,
-    )
-    from tests._producer_fixtures import beat, fake_popen, write_image
-    from tests._record_damage_fixtures import damage_record
-    from tests._training_values import drawn_split
-    from tests._verified_checkpoint_fixtures import (
-        SCOPED_DATA,
-        detection_config,
-        detection_images,
-        finished_run,
-        opened_run,
-        opened_sweep,
-        table_images,
-        worker_run,
-    )
-    from tests._web_fixtures import named_project
-    from tests.test_selection_binding import _draw
-    from tests.test_traitform_web_training_routes import _opened
-    from tests.tiny_trainer_fixtures import (
-        MEAN_INTENSITY_CLASSIFIER,
-        TINY_TRAINER_FILE,
-        regressor_config,
-        write_regression_dataset,
-    )
     from traitform_mcp import agent_identity
     from traitform_mcp.audit import now
     from traitform_mcp.experiments import (
@@ -263,6 +234,35 @@ def produce() -> dict[str, JsonValue]:
         ExperimentComparePayload,
         NoLogsRefusal,
         RelaunchPayload,
+    )
+
+    from tests._chain_fixtures import (
+        BESPOKE_MODELS,
+        BUILT_DETECTOR,
+        FRAME_STATISTICS,
+        training_config,
+    )
+    from tests._producer_fixtures import beat, fake_popen, write_image
+    from tests._record_damage_fixtures import damage_record
+    from tests._training_values import drawn_split
+    from tests._verified_checkpoint_fixtures import (
+        SCOPED_DATA,
+        detection_config,
+        detection_images,
+        finished_run,
+        opened_run,
+        opened_sweep,
+        table_images,
+        worker_run,
+    )
+    from tests._web_fixtures import named_project
+    from tests.test_selection_binding import _draw
+    from tests.test_traitform_web_training_routes import _opened
+    from tests.tiny_trainer_fixtures import (
+        MEAN_INTENSITY_CLASSIFIER,
+        TINY_TRAINER_FILE,
+        regressor_config,
+        write_regression_dataset,
     )
 
     with scratch_session() as (workspace, client):

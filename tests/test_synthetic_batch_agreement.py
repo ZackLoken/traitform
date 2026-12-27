@@ -11,7 +11,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
-
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
@@ -19,17 +18,17 @@ if TYPE_CHECKING:
 
 pytest.importorskip("torch")
 pytest.importorskip("PIL")
-import torch  # noqa: E402
-
-from tests._producer_fixtures import dataset_over, registry_over  # noqa: E402
-from tests._training_values import overfit_optimizer  # noqa: E402
-from traitform_mcp.pipelines.components.heads import OrdinalHead  # noqa: E402
-from traitform_mcp.pipelines.eval_output import PREDICTION_KEY, compose  # noqa: E402
+import torch
+from traitform_mcp.pipelines.components.heads import OrdinalHead
+from traitform_mcp.pipelines.eval_output import PREDICTION_KEY, compose
 from traitform_mcp.pipelines.model_contract import (
     check_model_contract,
     overfit_check,
-)  # noqa: E402
-from traitform_mcp.pipelines.training.collation import task_collate  # noqa: E402
+)
+from traitform_mcp.pipelines.training.collation import task_collate
+
+from tests._producer_fixtures import dataset_over, registry_over
+from tests._training_values import overfit_optimizer
 
 # What the smokes below synthesize their batch at, the shape a run resolves for itself.
 DET_DIMS = {"in_chans": 3, "num_classes": 1, "img_size": (64, 64)}
@@ -49,7 +48,7 @@ class _DetectionTargetRecorder(torch.nn.Module):
         self.seen: list = []
 
     def forward(
-        self, images: list[torch.Tensor], targets: list[dict] | None = None
+        self, _images: list[torch.Tensor], targets: list[dict] | None = None
     ) -> dict[str, torch.Tensor] | list[dict[str, torch.Tensor]]:
         if self.training and targets is not None:
             self.seen.append(targets)
@@ -92,8 +91,9 @@ def _real_detection_item(tmp_path: Path) -> tuple[torch.Tensor, dict]:
     It writes a 96 by 48 image labeled with one ``bud`` box ``(4, 6, 40, 19)`` under a registry
     declaring ``bud``, and returns the first item of the detection dataset over it.
     """
-    from tests._producer_fixtures import label_image, registry_of, write_image
     from traitform_annotation.state import Annotation, BBox
+
+    from tests._producer_fixtures import label_image, registry_of, write_image
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     registry_over(tmp_path, registry_of("bud"))
@@ -186,8 +186,10 @@ def test_synthetic_detection_box_covers_a_positive_area_inside_the_frame() -> (
     x1, y1, x2, y2 = (float(v) for v in boxes[0])
     assert x2 > x1
     assert y2 > y1
-    assert 0.0 <= x1 and x2 <= width
-    assert 0.0 <= y1 and y2 <= height
+    assert 0.0 <= x1
+    assert x2 <= width
+    assert 0.0 <= y1
+    assert y2 <= height
 
 
 def test_synthetic_detection_target_carries_only_keys_the_real_loader_carries(

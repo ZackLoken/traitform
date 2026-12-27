@@ -150,8 +150,9 @@ def test_a_metrics_sources_are_the_entries_stamped_with_a_number_under_it(
     Beside a completed run's checkpoint carrying a number under a key, a caller's entry carrying
     a string under the same key contributes no source.
     """
-    from tests._verified_checkpoint_fixtures import finished_run
     from traitform_mcp.tools.model_tools import registered_listing
+
+    from tests._verified_checkpoint_fixtures import finished_run
 
     finished_run(tmp_path, experiment_id="exp-a", metrics={"val_map50": 0.5})
     _registered(tmp_path, ("labeled", {"val_map50": "held-out"}))
@@ -325,7 +326,8 @@ def test_best_model_lower_is_better_for_loss(tmp_path: Path) -> None:
     best, _ = best_model(
         models, "val_loss", direction="lower", include_unverified=True
     )
-    assert best is not None and best.entry.name == "lo"
+    assert best is not None
+    assert best.entry.name == "lo"
     # A metric no model has: None, cleanly distinguishable from "no models".
     none, _ = best_model(
         models,
@@ -353,12 +355,12 @@ def test_best_model_excludes_an_entry_with_no_metrics_from_ranking(
     best, _ = best_model(
         models, "val_loss", direction="lower", include_unverified=True
     )
-    assert best is not None and best.entry.name == "real"
+    assert best is not None
+    assert best.entry.name == "real"
 
 
 def test_a_completed_runs_metrics_come_from_its_best_checkpoint_not_its_last_epoch(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A completed run's metrics come from its best checkpoint, not its last epoch.
 
@@ -366,18 +368,19 @@ def test_a_completed_runs_metrics_come_from_its_best_checkpoint_not_its_last_epo
     epoch's own, sourced ``trainer``; the registry lists it under the run's id.
     """
     torch = pytest.importorskip("torch")
-    from tests._training_values import drawn_split
-    from tests._verified_checkpoint_fixtures import worker_run
-    from tests.tiny_trainer_fixtures import (
-        regressor_config,
-        write_regression_dataset,
-    )
     from traitform_mcp.experiments import (
         METRICS_FILE,
         partition_rows,
         read_rows,
     )
     from traitform_mcp.model_registry import ModelRegistry
+
+    from tests._training_values import drawn_split
+    from tests._verified_checkpoint_fixtures import worker_run
+    from tests.tiny_trainer_fixtures import (
+        regressor_config,
+        write_regression_dataset,
+    )
 
     images_dir, csv_path = write_regression_dataset(
         tmp_path, intensities=[0.1, 0.3, 0.5, 0.7], values=[0.2, 0.6, 1.0, 1.4]
@@ -417,6 +420,9 @@ def test_a_semantic_seg_runs_checkpoint_lists_with_its_per_class_metrics(
     ``val_per_class_iou`` keyed by each class.
     """
     pytest.importorskip("torch")
+    from traitform_mcp.experiments import observe
+    from traitform_mcp.tools.model_tools import registered_listing
+
     from tests._chain_fixtures import (
         BESPOKE_MODELS,
         BESPOKE_SEMANTIC_SEG,
@@ -426,8 +432,6 @@ def test_a_semantic_seg_runs_checkpoint_lists_with_its_per_class_metrics(
     from tests._training_values import drawn_split, evaluation_block
     from tests._verified_checkpoint_fixtures import worker_run
     from tests.test_mask_and_table_membership import _three_class_masks
-    from traitform_mcp.experiments import observe
-    from traitform_mcp.tools.model_tools import registered_listing
 
     images_dir, masks_dir, _masks = _three_class_masks(tmp_path / "ds")
     run_dir = worker_run(
@@ -507,17 +511,19 @@ def test_a_bespoke_checkpoint_whose_metrics_the_registry_cannot_read_is_refused_
     run naming what refused, no checkpoint is written, and the listing answers.
     """
     pytest.importorskip("torch")
-    from tests._verified_checkpoint_fixtures import finished_run
     from traitform_mcp.experiments import observe
     from traitform_mcp.pipelines.training.generic_trainer import (
         checkpoint_path,
     )
     from traitform_mcp.tools.model_tools import registered_listing
 
+    from tests._verified_checkpoint_fixtures import finished_run
+
     run_dir = finished_run(tmp_path, training_source=body, **stated)
 
     final = observe(run_dir).final
-    assert final is not None and final.state == "failed", final
+    assert final is not None, final
+    assert final.state == "failed", final
     assert named in (final.status_error or "")
     assert not checkpoint_path(run_dir, "model_final").exists()
     assert registered_listing(tmp_path).models == []
@@ -528,8 +534,9 @@ def test_a_bespoke_checkpoint_whose_metrics_json_holds_writes_and_lists(
 ) -> None:
     """A bespoke loop's checkpoint carrying JSON metrics writes, and lists with those metrics."""
     pytest.importorskip("torch")
-    from tests._verified_checkpoint_fixtures import finished_run
     from traitform_mcp.tools.model_tools import registered_listing
+
+    from tests._verified_checkpoint_fixtures import finished_run
 
     finished_run(
         tmp_path,
@@ -556,7 +563,6 @@ def test_a_checkpoints_metrics_are_absent_or_a_mapping_never_read_as_empty(
     ``None``, a list, a zero or a boolean stated under it rather than reading it as empty.
     """
     from pydantic import ValidationError
-
     from traitform_mcp.model_registry import checkpoint_metrics
     from traitform_mcp.pipelines.model_build import METRICS_KEY
 
@@ -574,7 +580,6 @@ def test_an_entrys_metrics_changed_after_admission_are_refused_where_they_are_re
     resolved; its nested metrics are changed after it was admitted.
     """
     from pydantic import ValidationError
-
     from traitform_mcp.model_registry import entry_facts, read_registry_index
     from traitform_mcp.registry_paths import resolved_registry_path
 
@@ -603,7 +608,6 @@ def test_a_registry_payload_that_json_cannot_hold_is_refused_at_register_model(
     An infinite metric refuses naming ``metrics.val_map50``, and the registry lists nothing.
     """
     from pydantic import ValidationError
-
     from traitform_mcp.model_registry import ModelRegistry
 
     reg = ModelRegistry(str(tmp_path))
@@ -640,4 +644,5 @@ def test_an_ordinary_registry_payload_is_still_registered(
         direction="higher",
         include_unverified=True,
     )
-    assert best is not None and best.facts.metrics["val_map50"] == 0.70
+    assert best is not None
+    assert best.facts.metrics["val_map50"] == 0.70

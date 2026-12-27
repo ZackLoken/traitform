@@ -13,31 +13,31 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from traitform_mcp.pipelines.execution import Stated
 
 if TYPE_CHECKING:
     from traitform_mcp.experiments import RunObservation
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tests._chain_fixtures import (  # noqa: E402
+from traitform_annotation.state import Annotation, BBox, Polygon
+
+from tests._chain_fixtures import (
     BESPOKE_INSTANCE_SEG,
     BESPOKE_ORDINAL,
     BESPOKE_REGRESSOR,
     BESPOKE_SEMANTIC_SEG,
 )
-from tests._image_fixtures import write_noise_image  # noqa: E402
-from tests._producer_fixtures import dataset_over, label_image, run_over  # noqa: E402
-from tests._training_values import IOU_THRESHOLD  # noqa: E402
-from tests._verified_checkpoint_fixtures import (  # noqa: E402
+from tests._image_fixtures import write_noise_image
+from tests._producer_fixtures import dataset_over, label_image, run_over
+from tests._training_values import IOU_THRESHOLD
+from tests._verified_checkpoint_fixtures import (
     bespoke_source,
     trained_run,
 )
-from tests.tiny_trainer_fixtures import write_regression_dataset  # noqa: E402
-from traitform_annotation.state import Annotation, BBox, Polygon  # noqa: E402
+from tests.tiny_trainer_fixtures import write_regression_dataset
 
 IMG = 64
 
@@ -184,7 +184,8 @@ def test_ordinal_derives_num_ranks_from_data(tmp_path: Path) -> None:
     )
 
     _dataset, data = run_over("ordinal", str(images_dir), str(csv_path))
-    assert data["num_ranks"] == 7 and data.get("num_classes") is None
+    assert data["num_ranks"] == 7
+    assert data.get("num_classes") is None
 
     model_source = bespoke_source(BESPOKE_ORDINAL, "ordinal")
     _assert_trained(
@@ -223,7 +224,8 @@ def test_classification_derives_num_classes_from_data(tmp_path: Path) -> None:
     )
 
     _dataset, data = run_over("classification", str(images_dir), str(csv_path))
-    assert data["num_classes"] == 4 and data.get("num_ranks") is None
+    assert data["num_classes"] == 4
+    assert data.get("num_ranks") is None
 
 
 def test_classification_num_classes_stated_raises(tmp_path: Path) -> None:
@@ -261,9 +263,7 @@ def test_regression_e2e(tmp_path: Path) -> None:
     )
 
 
-def test_ordinal_evaluate_model_e2e(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_ordinal_evaluate_model_e2e(tmp_path: Path) -> None:
     """evaluate_model runs end to end for ordinal over a CSV of ranks and reports its metrics."""
     from traitform_mcp.tools.training_tools import evaluate_model
 
@@ -297,9 +297,7 @@ def test_ordinal_evaluate_model_e2e(
     assert "quadratic_weighted_kappa" in result
 
 
-def test_regression_evaluate_model_e2e(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_regression_evaluate_model_e2e(tmp_path: Path) -> None:
     """evaluate_model runs end to end for regression over a CSV of values."""
     from traitform_mcp.tools.training_tools import evaluate_model
 

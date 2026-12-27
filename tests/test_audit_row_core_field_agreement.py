@@ -11,10 +11,9 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
-
 import traitform_mcp.audit as audit_module
 import traitform_store
+from fastapi.testclient import TestClient
 from traitform_web.routes.subjects import NoRegistry
 
 

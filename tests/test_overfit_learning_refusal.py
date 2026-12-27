@@ -15,10 +15,10 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 pytest.importorskip("torch")
-import torch  # noqa: E402
+import torch
+from traitform_mcp.pipelines.model_contract import overfit_check
 
-from tests._training_values import overfit_optimizer  # noqa: E402
-from traitform_mcp.pipelines.model_contract import overfit_check  # noqa: E402
+from tests._training_values import overfit_optimizer
 
 # What the checks below synthesize their batch at, the shape a run resolves for itself.
 CLS_DIMS = {"in_chans": 3, "num_classes": 2, "img_size": (64, 64)}
@@ -36,7 +36,7 @@ class _DisconnectedParameter(torch.nn.Module):
         self.scale = torch.nn.Parameter(torch.tensor(1.0))
 
     def forward(
-        self, images: torch.Tensor, targets: dict | None = None
+        self, _images: torch.Tensor, targets: dict | None = None
     ) -> dict[str, torch.Tensor]:
         if self.training and targets is not None:
             return {"loss": self.scale * 0.0 + 5.0}
@@ -95,7 +95,8 @@ def test_a_model_that_really_learns_passes() -> None:
         device=torch.device("cpu"),
     )
     assert report.passed, report.issue
-    assert report.final is not None and report.initial is not None
+    assert report.final is not None
+    assert report.initial is not None
     assert report.final < report.initial
 
 
@@ -136,10 +137,12 @@ def test_an_all_frozen_model_reports_rather_than_raises() -> None:
         deterministic=False,
         device=torch.device("cpu"),
     )
-    assert report.issue is not None and "trains no parameter" in report.issue
+    assert report.issue is not None
+    assert "trains no parameter" in report.issue
     assert report.passed is False
     assert report.losses == []
-    assert report.initial is None and report.final is None
+    assert report.initial is None
+    assert report.final is None
 
 
 def _regressor_config(project: Path, **overrides: object) -> dict:
@@ -176,8 +179,9 @@ def test_the_preflight_overfit_check_steps_at_the_configs_head_rate(
     The check steps the model through the config's own optimizer block, so the head rate it
     states moves the weight by a different amount; both checks pass.
     """
-    from tests._training_values import adamw_optimizer
     from traitform_mcp.tools.training_tools import preflight_config
+
+    from tests._training_values import adamw_optimizer
 
     def losses(head_lr: float) -> list[float]:
         config = _regressor_config(
@@ -203,8 +207,9 @@ def test_the_preflight_overfit_check_of_a_config_with_no_optimizer_names_it(
     The config trains through its own ``training_source``, which reads no block, so the preflight
     stands; its overfit check takes no step and its issue names the block.
     """
-    from tests._chain_fixtures import BESPOKE_MODELS, SAVE_BUILT_WEIGHTS
     from traitform_mcp.tools.training_tools import preflight_config
+
+    from tests._chain_fixtures import BESPOKE_MODELS, SAVE_BUILT_WEIGHTS
 
     config = _regressor_config(tmp_path, training_source=SAVE_BUILT_WEIGHTS)
     del config["optimizer"]

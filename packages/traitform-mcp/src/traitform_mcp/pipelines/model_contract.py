@@ -12,14 +12,15 @@ config's ``optimizer`` on one fixed tiny batch, seeded, on ``device``, must driv
 
 from __future__ import annotations
 
+import logging
 import math
 from typing import TYPE_CHECKING, Any, NamedTuple, TypedDict, Unpack, cast
 
 from pydantic import BaseModel, ConfigDict
+from traitform_store import finite_or_none
 
 from traitform_mcp.pipelines.eval_output import PREDICTION_KEY, prediction
 from traitform_mcp.pipelines.model_build import ContractDims
-from traitform_store import finite_or_none
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -28,6 +29,8 @@ if TYPE_CHECKING:
 
     from traitform_mcp.pipelines.schemas import OptimizerSpec
     from traitform_mcp.pipelines.training.collation import Batch
+
+logger = logging.getLogger(__name__)
 
 DETECTOR_TASKS = frozenset({"detection", "instance_seg"})
 """The tasks whose model answers scored boxes and labels per image: the heads a detection cap,
@@ -522,7 +525,8 @@ def check_model_contract(
         elif not all(math.isfinite(v) for v in gradient_magnitudes.values()):
             issues.append("some parameter gradient norms are not finite")
         report["gradient_magnitudes"] = gradient_magnitudes
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
+        logger.debug("the contract's training pass failed", exc_info=True)
         issues.append(f"train-mode forward/backward failed: {exc}")
 
     # Eval pass: documented output shape.
@@ -557,7 +561,8 @@ def check_model_contract(
                     f"non-detection eval output carries no tensor value (keys: {sorted(out)}); "
                     "nothing downstream can read a measurement from it"
                 )
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
+        logger.debug("the contract's evaluation pass failed", exc_info=True)
         issues.append(f"eval-mode forward failed: {exc}")
 
     report["ok"] = not issues
@@ -636,7 +641,8 @@ def overfit_check(
             loss.backward()
             stepped.step()
             losses.append(float(loss.detach()))
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
+        logger.debug("the overfit check's step failed", exc_info=True)
         issue = f"optimization step failed: {exc}"
 
     finite = bool(losses) and all(

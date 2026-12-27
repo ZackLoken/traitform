@@ -83,15 +83,16 @@ def produce() -> dict[str, JsonValue]:
 
     A route refusing what it should admit, or admitting what it should refuse, raises.
     """
-    from tests._mapping_fixtures import CROP
-    from tests._producer_fixtures import register_dataset_at, write_image
-    from tests._verified_checkpoint_fixtures import project_checkpoint
-    from tests._web_fixtures import named_project
     from traitform_mcp.dataset_layout import image_dir
     from traitform_mcp.pipelines.execution import Stated
     from traitform_mcp.tools import inference_tools
     from traitform_web.routes import inference
     from traitform_web.routes._body_common import PersonPayload
+
+    from tests._mapping_fixtures import CROP
+    from tests._producer_fixtures import register_dataset_at, write_image
+    from tests._verified_checkpoint_fixtures import project_checkpoint
+    from tests._web_fixtures import named_project
 
     engine = inference_tools.infer
     failing_gate, held_gate = Gate(), Gate()
@@ -103,7 +104,8 @@ def produce() -> dict[str, JsonValue]:
             return engine(project, **run)  # type: ignore[arg-type]
         held_gate.pause()
         progress, canceled = run["progress"], run["canceled"]
-        assert callable(progress) and callable(canceled), run
+        assert callable(progress), run
+        assert callable(canceled), run
         progress(1, IMAGES)
         held_gate.pause()
         assert canceled(), "the held pass was stepped on uncanceled"
