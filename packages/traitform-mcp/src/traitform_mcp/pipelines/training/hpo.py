@@ -21,7 +21,14 @@ from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from importlib.util import find_spec
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated, Any, TypedDict, Unpack
+from typing import (
+    TYPE_CHECKING,
+    Annotated,
+    Any,
+    TypedDict,
+    Unpack,
+    override,
+)
 
 from pydantic import PositiveInt, Strict
 
@@ -499,11 +506,13 @@ def _build_sweep_stopper(sweep_root: Path) -> tuple[Any, Any]:
         def __init__(self) -> None:
             self.live_trial_ids: set[str] = set()
 
+        @override
         def on_trial_start(
             self, iteration: int, trials: list, trial: Trial, **info: object
         ) -> None:
             self.live_trial_ids.add(trial.trial_id)
 
+        @override
         def on_trial_complete(
             self, iteration: int, trials: list, trial: Trial, **info: object
         ) -> None:
