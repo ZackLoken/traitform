@@ -36,10 +36,9 @@ if TYPE_CHECKING:
     from traitform_mcp.pipelines.inference.passes import DetectionPass
     from traitform_mcp.pipelines.training.evaluation import EvaluationRecord
 
-torch = pytest.importorskip(
-    "torch"
-)  # evaluation.py imports torch at module load
+pytest.importorskip("torch")  # evaluation.py imports torch at module load
 
+import torch
 from traitform_annotation.state import Annotation, BBox
 from traitform_mcp.pipelines.postprocessing import phenology as phenology_mod
 from traitform_mcp.pipelines.training.evaluation import (

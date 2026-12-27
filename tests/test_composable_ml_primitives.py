@@ -20,7 +20,8 @@ if TYPE_CHECKING:
         GenericPredictor,
     )
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
+import torch
 import torch.nn as nn
 
 from tests._producer_fixtures import dataset_over, run_over

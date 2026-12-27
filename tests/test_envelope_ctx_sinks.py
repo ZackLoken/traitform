@@ -17,8 +17,9 @@ import pytest
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 
+import torch
 from traitform_mcp.pipelines.model_build import (
     CONFIG_KEY,
     METRICS_KEY,

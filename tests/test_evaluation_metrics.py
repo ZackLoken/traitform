@@ -31,10 +31,10 @@ if TYPE_CHECKING:
     from traitform_mcp.pipelines.training.envelope import TrainContext
     from traitform_mcp.pipelines.training.evaluation import EvaluationKeywords
 
-torch = pytest.importorskip(
-    "torch"
-)  # evaluation.py imports torch at module load
+pytest.importorskip("torch")  # evaluation.py imports torch at module load
+pytest.importorskip("torchvision")
 
+import torch
 from torch.nn import Module
 from traitform_annotation.matching import match_pairs
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
@@ -67,6 +67,7 @@ from traitform_mcp.pipelines.training.evaluation import (
 from traitform_mcp.pipelines.training.generic_trainer import (
     resolve_selection_metric,
     selection_value,
+    train,
 )
 
 from tests import _trait_fixtures as fx
@@ -88,6 +89,7 @@ from tests._training_values import (
     RATIONALE,
     SCORE_WEIGHTS,
     VALIDATION_CONF,
+    adamw_optimizer,
     drawn_split,
     evaluation_block,
 )
@@ -1534,12 +1536,6 @@ def test_an_evaluation_identity_stated_without_its_regime_refuses_naming_it(
 # --------------------------------------------------------------------------
 # Light integration: validate via train()
 # --------------------------------------------------------------------------
-
-torchvision = pytest.importorskip("torchvision")
-
-from traitform_mcp.pipelines.training.generic_trainer import train
-
-from tests._training_values import adamw_optimizer
 
 IMG = 64
 

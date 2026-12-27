@@ -32,7 +32,7 @@ if TYPE_CHECKING:
     from traitform_mcp.pipelines.training.evaluation import EvaluationRecord
     from traitform_mcp.workspace import BoundProject
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
 from traitform_annotation import json_io

@@ -12,8 +12,9 @@ import pytest
 if TYPE_CHECKING:
     from torch import Tensor
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 
+import torch
 from traitform_mcp.pipelines.components.necks import FPN, PAN
 
 

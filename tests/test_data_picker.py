@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from traitform_mcp.pipelines.data.selection import Selection
     from traitform_mcp.pipelines.schemas import DataSpec
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
 import traitform_store as ts

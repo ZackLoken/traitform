@@ -16,8 +16,9 @@ if TYPE_CHECKING:
 
     from traitform_mcp.pipelines.training.envelope import TrainContext
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 
+import torch
 from traitform_mcp.pipelines.training import generic_trainer as gt
 from traitform_mcp.pipelines.training.generic_trainer import train
 

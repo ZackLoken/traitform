@@ -13,7 +13,7 @@ import pytest
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 
 import traitform_store as ts
 from traitform_mcp.dataset_layout import (

@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from traitform_mcp.traits import TraitEntry
     from traitform_mcp.workspace import BoundProject
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 pytest.importorskip("pycocotools")
 
 from traitform_annotation import json_io

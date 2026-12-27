@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from traitform_mcp.pipelines.inference.passes import Detection
     from traitform_mcp.traits import TraitEntry
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 pytest.importorskip("pycocotools")
 
 from traitform_mcp.pipelines.execution import Stated

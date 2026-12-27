@@ -16,8 +16,9 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 
+import torch
 from PIL import Image
 from traitform_annotation import json_io
 from traitform_annotation.state import Annotation, BBox, Polygon

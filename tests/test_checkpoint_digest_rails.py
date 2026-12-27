@@ -18,9 +18,10 @@ if TYPE_CHECKING:
 
     from traitform_mcp.model_registry import Listed
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
+import torch
 from traitform_mcp.pipelines.execution import Stated
 from traitform_mcp.pipelines.model_build import METRICS_KEY, STATE_DICT_KEY
 

@@ -35,6 +35,12 @@ if TYPE_CHECKING:
     from traitform_mcp.pipelines.schemas import AugmentationSpec
 
 pytest.importorskip("torch")
+pytest.importorskip("torchvision")
+
+import torch
+from traitform_mcp.pipelines.inference.generic_predictor import (
+    GenericPredictor,
+)
 
 from tests._chain_fixtures import BUILT_DETECTOR
 from tests._producer_fixtures import gray_frame
@@ -43,17 +49,10 @@ from tests._training_values import (
     augmentation,
     tiling_block,
 )
+from tests.bespoke_models import _KeepsItsOperatingPoint
 
 SCORED = {"iou_threshold": IOU_THRESHOLD, "trait": None}
 """What the full-frame runner scores these references under: the sample IoU and no trait."""
-
-pytest.importorskip("torchvision")
-import torch
-from traitform_mcp.pipelines.inference.generic_predictor import (
-    GenericPredictor,
-)
-
-from tests.bespoke_models import _KeepsItsOperatingPoint
 
 TILE = 64
 IMAGE = 128

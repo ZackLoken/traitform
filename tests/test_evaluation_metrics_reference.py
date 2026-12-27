@@ -17,9 +17,10 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pytest
 
-torch = pytest.importorskip("torch")
-metrics = pytest.importorskip("sklearn.metrics")
+pytest.importorskip("torch")
+pytest.importorskip("sklearn.metrics")
 
+from sklearn import metrics
 from traitform_mcp.pipelines.training.evaluation import (
     classification_metrics,
     nan_as_none,

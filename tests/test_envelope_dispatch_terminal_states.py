@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 
 from traitform_mcp.experiments import observe
 from traitform_mcp.pipelines.model_build import METRICS_KEY, STATE_DICT_KEY

@@ -1136,9 +1136,11 @@ def fake_popen(
     ``launch_tensorboard`` one is :func:`no_tensorboard`'s. Returns the ``Popen`` stand-in class,
     whose instances share one ``pid``.
     """
+    import importlib
     import subprocess
 
-    import traitform_mcp.tools.training_tools
+    # The training tools are imported before Popen is replaced.
+    importlib.import_module("traitform_mcp.tools.training_tools")
 
     class _RecordedChild:
         pid = 424242

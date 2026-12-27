@@ -21,8 +21,9 @@ if TYPE_CHECKING:
     from torch import device as torch_device
     from traitform_mcp.pipelines.schemas import PretrainedWeights
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 
+import torch
 from torch import nn
 from traitform_mcp import subject_registry
 from traitform_mcp.pipelines.model_build import (

@@ -10,7 +10,7 @@ import pytest
 if TYPE_CHECKING:
     from pathlib import Path
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 from PIL import Image
 
 from tests._chain_fixtures import CLASSIFIER_SOURCE

@@ -19,9 +19,10 @@ if TYPE_CHECKING:
     from traitform_mcp.pipelines.model_build import SourceLayout
     from traitform_mcp.pipelines.schemas import ModelSourceSchema
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
+import torch
 from traitform_mcp.pipelines.eval_output import PREDICTION_KEY, compose
 from traitform_mcp.pipelines.model_build import build_from_model_source
 from traitform_mcp.pipelines.model_contract import (

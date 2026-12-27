@@ -29,9 +29,10 @@ from tests._training_values import (
     tiling_block,
 )
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
+import torch
 from torch import nn
 from traitform_mcp.pipelines.data.datasets import BaseDataset
 from traitform_mcp.pipelines.model_build import resolve_contract_dims

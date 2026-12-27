@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 from torch import nn
 
 from tests._training_values import adamw_optimizer

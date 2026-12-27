@@ -11,9 +11,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-torch = pytest.importorskip(
-    "torch"
-)  # evaluation.py imports torch at module load
+pytest.importorskip("torch")  # evaluation.py imports torch at module load
 
 from traitform_mcp.pipelines.derivations import DERIVATION_IMPLEMENTATIONS
 

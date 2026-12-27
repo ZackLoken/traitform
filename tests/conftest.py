@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib
 import os
 import re
 import shutil
@@ -49,7 +50,8 @@ def _pin_torch_single_thread() -> None:
 def _import_ray_before_any_popen_substitute() -> None:
     """Import ``ray._private.services`` at the session's start, when Ray is installed."""
     try:
-        import ray._private.services
+        # The module subclasses subprocess.Popen when imported, so it loads before a test's fake.
+        importlib.import_module("ray._private.services")
     except ImportError:
         return
 

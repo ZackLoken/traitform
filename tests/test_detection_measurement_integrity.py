@@ -37,8 +37,9 @@ if TYPE_CHECKING:
     from traitform_mcp.pipelines.training.evaluation import EvaluationRecord
     from traitform_mcp.traits import TraitEntry
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 
+import torch
 from traitform_mcp.pipelines.execution import Stated
 from traitform_mcp.pipelines.model_build import CONFIG_KEY
 from traitform_mcp.pipelines.schemas import ScoreWeights

@@ -12,12 +12,12 @@ import pytest
 
 from tests._chain_fixtures import BESPOKE_CLASSIFIER, FRAME_STATISTICS
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
+pytest.importorskip("torchvision")
 
+import torch
 from traitform_mcp.pipelines.eval_output import prediction
 from traitform_mcp.pipelines.model_build import CONFIG_KEY, STATE_DICT_KEY
-
-torchvision = pytest.importorskip("torchvision")
 
 from tests import REPO_ROOT, bespoke_models
 from tests._producer_fixtures import run_over

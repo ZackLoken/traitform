@@ -13,6 +13,15 @@ from typing import TYPE_CHECKING
 import torch
 import torch.nn as nn
 from torch.nn import functional
+from traitform_mcp.pipelines.components.backbones import BackboneWrapper
+from traitform_mcp.pipelines.components.heads import (
+    ClassificationHead,
+    OrdinalHead,
+    RegressionHead,
+    SemanticSegHead,
+)
+from traitform_mcp.pipelines.components.necks import FPN, GlobalAvgPoolNeck
+from traitform_mcp.pipelines.eval_output import compose
 from traitform_mcp.pipelines.model_build import METRICS_KEY, STATE_DICT_KEY
 
 if TYPE_CHECKING:
@@ -297,16 +306,6 @@ def save_built_weights_and_a_second_checkpoint(ctx: TrainContext) -> None:
 # for the non-detector tasks. Same forward contract the trainer/eval expect:
 # a loss dict in train mode, the heads' decoded predictions composed in eval mode.
 # ---------------------------------------------------------------------------
-
-from traitform_mcp.pipelines.components.backbones import BackboneWrapper
-from traitform_mcp.pipelines.components.heads import (
-    ClassificationHead,
-    OrdinalHead,
-    RegressionHead,
-    SemanticSegHead,
-)
-from traitform_mcp.pipelines.components.necks import FPN, GlobalAvgPoolNeck
-from traitform_mcp.pipelines.eval_output import compose
 
 
 def timm_backbone(

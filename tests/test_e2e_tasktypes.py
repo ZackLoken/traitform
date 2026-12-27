@@ -19,7 +19,7 @@ from traitform_mcp.pipelines.execution import Stated
 if TYPE_CHECKING:
     from traitform_mcp.experiments import RunObservation
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
 from traitform_annotation.state import Annotation, BBox, Polygon

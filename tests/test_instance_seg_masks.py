@@ -38,11 +38,11 @@ if TYPE_CHECKING:
         HeadPass,
     )
 
-torch = pytest.importorskip("torch")
-
+pytest.importorskip("torch")
 pytest.importorskip("torchvision")
-cv2 = pytest.importorskip("cv2")
+pytest.importorskip("cv2")
 
+import torch
 from traitform_mcp.pipelines.data.label_queries import registry_scope
 from traitform_mcp.pipelines.execution import Stated
 from traitform_mcp.pipelines.inference.generic_predictor import (

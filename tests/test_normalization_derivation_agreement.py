@@ -14,8 +14,9 @@ import pytest
 if TYPE_CHECKING:
     from pathlib import Path
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 
+import torch
 from traitform_mcp.pipelines.derivations import (
     band_normalization_stats,
     pretrained_normalization,
