@@ -20,6 +20,7 @@ belong together and in what band order. Detection strategies, tried in this orde
 from __future__ import annotations
 
 import io
+import logging
 import os
 from collections import ChainMap, defaultdict
 from dataclasses import dataclass
@@ -32,6 +33,8 @@ import numpy as np
 import traitform_store
 from pydantic import BaseModel, Field, JsonValue
 from traitform_store import Version, VersionConflictError, encode_record
+
+logger = logging.getLogger(__name__)
 
 MANIFEST_EXT = ".bandgroup"
 
@@ -225,6 +228,7 @@ def _read_xmp_tags(path: Path) -> dict[str, str] | None:
                 return None
             raw = tag.value
     except Exception:
+        logger.debug("could not read the TIFF tags of %s", path, exc_info=True)
         return None
     packet = raw if isinstance(raw, bytes) else str(raw).encode()
     source = io.BytesIO(packet.rstrip(b"\0"))

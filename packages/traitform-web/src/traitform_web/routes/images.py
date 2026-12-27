@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import logging
 import tempfile
 import threading
 import uuid
@@ -49,6 +50,8 @@ if TYPE_CHECKING:
         RasterSource,
         SourceHeader,
     )
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/images", tags=["images"])
 
@@ -986,9 +989,13 @@ def _overview_worker(job: OverviewJob) -> None:
     try:
         build_overviews(job.path, progress_cb=record)
     except Exception as exc:
+        logger.debug("the overview build of %s ended", job.path, exc_info=True)
         try:
             built = bool(overview_dims(job.path))
         except Exception:
+            logger.debug(
+                "could not read the overviews of %s", job.path, exc_info=True
+            )
             built = False
         if not built:
             job.state = jobstore.Failed(error=str(exc))

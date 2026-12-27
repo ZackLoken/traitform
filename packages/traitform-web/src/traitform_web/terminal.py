@@ -1263,8 +1263,8 @@ def start_reader(
         finally:
             try:
                 pty.close()
-            except Exception:  # pragma: no cover - close is best-effort
-                pass
+            except Exception:
+                logger.debug("terminal did not close", exc_info=True)
             on_exit()
 
     t = threading.Thread(target=_loop, name=name, daemon=True)

@@ -528,5 +528,7 @@ async def training_stream_ws(websocket: WebSocket, experiment_id: str) -> None:
     finally:
         try:
             await websocket.close()
-        except Exception:
-            pass
+        except (RuntimeError, WebSocketDisconnect):
+            logger.debug(
+                "the training stream was already closed", exc_info=True
+            )

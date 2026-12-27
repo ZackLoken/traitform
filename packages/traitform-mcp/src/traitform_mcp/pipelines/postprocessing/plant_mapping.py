@@ -702,6 +702,7 @@ def read_image_stamp(path: Path, date_folder: str) -> ImageStamp:
     try:
         im = Image.open(path)
     except Exception:
+        logger.debug("could not open %s for its stamp", path, exc_info=True)
         stamp.readable = False
         return stamp
     with im:
@@ -869,7 +870,12 @@ def read_plant_csv_bytes(data: bytes) -> list[PlantRecord]:
         try:
             lat = float(row[column["lat"]])
             lon = float(row[column["lon"]])
-        except Exception:
+        except (KeyError, TypeError, ValueError):
+            logger.debug(
+                "plant CSV line %d has no numeric coordinates and is skipped",
+                reader.line_num,
+                exc_info=True,
+            )
             continue
         records.append(
             PlantRecord(
@@ -1055,7 +1061,7 @@ def _maybe_float(x: str | None) -> float | None:
         return None
     try:
         return float(x)
-    except Exception:
+    except ValueError:
         return None
 
 

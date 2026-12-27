@@ -248,6 +248,7 @@ def _preflight(
                 spec, sources.layout, project=project, tallies_out=counts
             )
         except Exception as exc:
+            logger.debug("the config does not resolve", exc_info=True)
             issues.append(str(exc))
         # Trainable-sample coverage, never gating: a run admitting a fraction of its annotated
         # images would otherwise read "valid, no warnings" while training on far fewer.
@@ -402,6 +403,7 @@ def _preflight(
                             "ctx.default_train() reads it at its first epoch."
                         )
                 except Exception as exc:
+                    logger.debug("the smoke's epoch row failed", exc_info=True)
                     issues.append(f"epoch row: {exc}")
             if overfit:
                 with _OVERFIT_CHECK_LOCK:
@@ -417,6 +419,7 @@ def _preflight(
                             **prepared.keywords,
                         )
                     except Exception as exc:
+                        logger.debug("the overfit check failed", exc_info=True)
                         overfit_report = OverfitReport(
                             losses=[],
                             initial=None,
@@ -429,6 +432,7 @@ def _preflight(
                     mode="json"
                 )
         except Exception as exc:
+            logger.debug("the model smoke failed", exc_info=True)
             issues.append(f"model smoke build failed: {exc}")
 
     result["valid"] = len(issues) == 0
@@ -471,6 +475,7 @@ def _structural_issues(
         try:
             import_source_builder(dotted, sources.layout)
         except Exception as exc:
+            logger.debug("could not import %s", dotted, exc_info=True)
             issues.append(f"{field} not importable: {exc}")
     issues.extend(data_dir_issues(spec.data))
     return sources, issues
@@ -885,7 +890,7 @@ def _child_env_for_launch(spec: TrainConfigSchema) -> dict[str, str]:
         import torch
 
         count = torch.cuda.device_count() if torch.cuda.is_available() else 0
-    except Exception:
+    except (ImportError, OSError, RuntimeError):
         count = 0
     if count > 1:
         env["CUDA_VISIBLE_DEVICES"] = str(next(_gpu_round_robin) % count)
@@ -1402,6 +1407,9 @@ def open_trial(sweep: Path, trial_id: str, point: dict) -> Path:
                 trait_revision=observed.trait_revision,
             ).record
         except Exception as exc:
+            logger.debug(
+                "trial %s does not resolve", trial_dir.name, exc_info=True
+            )
             status_error = str(exc)
     open_run(
         trial_dir,
@@ -1448,7 +1456,9 @@ def _run_hpo_trial(
     try:
         run_directory(trial_dir, origin="hpo_trial", epoch_hook=epoch_cb)
     except Exception as exc:
-        logger.warning("HPO trial %s failed: %s", trial_dir.name, exc)
+        logger.warning(
+            "HPO trial %s failed: %s", trial_dir.name, exc, exc_info=True
+        )
 
 
 @tool()
@@ -1904,7 +1914,7 @@ def run_sweep(directory: Path) -> SweepGroup:
             from ray import tune as _tune
 
             tid = _tune.get_context().get_trial_id()
-        except Exception:
+        except ImportError:
             tid = uuid.uuid4().hex[:8]
         _run_hpo_trial(config, report, directory, tid)
 
@@ -2247,7 +2257,10 @@ def _one_real_batch(
         return task_collate(task)(items)
     except Exception as exc:
         logger.info(
-            "could not build a real batch to smoke task %r: %s", task, exc
+            "could not build a real batch to smoke task %r: %s",
+            task,
+            exc,
+            exc_info=True,
         )
         return f"{type(exc).__name__}: {exc}"
 
@@ -2432,6 +2445,7 @@ def evaluate_model(
             task, admitted.every_sample(), scope, predictor, tiling
         )
     except Exception as exc:
+        logger.debug("the evaluation's dataset does not build", exc_info=True)
         return {"error": f"Failed to build dataset: {exc}"}
 
     loader = DataLoader(dataset, batch_size=4, collate_fn=task_collate(task))

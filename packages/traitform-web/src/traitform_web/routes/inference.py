@@ -323,5 +323,5 @@ async def stream_job(websocket: WebSocket, job_id: str) -> None:
     finally:
         try:
             await websocket.close()
-        except Exception:
-            pass
+        except (RuntimeError, WebSocketDisconnect):
+            logger.debug("the job stream was already closed", exc_info=True)

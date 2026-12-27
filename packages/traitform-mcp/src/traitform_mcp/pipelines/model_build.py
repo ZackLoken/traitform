@@ -29,6 +29,7 @@ here.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
@@ -57,6 +58,8 @@ if TYPE_CHECKING:
         TrainConfigSchema,
         TrainGeometry,
     )
+
+logger = logging.getLogger(__name__)
 
 STATE_DICT_KEY = "model_state_dict"
 CONFIG_KEY = "config"
@@ -630,7 +633,12 @@ def _traitform_git_commit() -> str | None:
         _GIT_COMMIT = (
             (out.stdout.strip() or None) if out.returncode == 0 else None
         )
-    except Exception:
+    except (
+        OSError,
+        subprocess.TimeoutExpired,
+        UnicodeDecodeError,
+        IndexError,
+    ):
         _GIT_COMMIT = None
     return _GIT_COMMIT
 
@@ -656,6 +664,7 @@ def _version(module: str) -> str | None:
     try:
         return getattr(__import__(module), "__version__", "unknown")
     except Exception:
+        logger.debug("could not import %s", module, exc_info=True)
         return None
 
 
@@ -668,7 +677,7 @@ def capture_env() -> Environment:
         import torch
 
         cuda = torch.version.cuda if torch.cuda.is_available() else None
-    except Exception:
+    except (ImportError, OSError, RuntimeError):
         cuda = None
     return Environment(
         python=sys.version.split()[0],

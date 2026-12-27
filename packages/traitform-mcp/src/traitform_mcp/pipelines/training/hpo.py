@@ -330,7 +330,7 @@ def _default_trial_resources(max_concurrent: int) -> dict[str, float]:
         import torch
 
         count = torch.cuda.device_count() if torch.cuda.is_available() else 0
-    except Exception:
+    except (ImportError, OSError, RuntimeError):
         count = 0
     gpu = 0.0 if count == 0 else min(1.0, count / max(max_concurrent, 1))
     return {"cpu": 1.0, "gpu": gpu}
