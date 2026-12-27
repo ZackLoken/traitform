@@ -31,7 +31,9 @@ def test_parse_coco_annotations_decodes_names() -> None:
     }
     anns = parse_coco_annotations(
         coco,
-        decode_rle=lambda segmentation: pytest.fail("no run-length mask here"),
+        decode_rle=lambda _segmentation: pytest.fail(
+            "no run-length mask here"
+        ),
         vertex_spacing=VERTEX_SPACING,
     )[1][1]
     assert len(anns) == 1

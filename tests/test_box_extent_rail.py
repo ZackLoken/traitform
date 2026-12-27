@@ -90,7 +90,7 @@ def test_check_box_extent_refuses_an_inverted_box() -> None:
 def test_check_box_extent_refuses_a_zero_extent_box() -> None:
     from traitform_annotation.json_io import check_box_extent
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="has no positive extent"):
         check_box_extent(BBox(10, 10, 10, 20), where="subject 'leaf'")
 
 
@@ -125,7 +125,7 @@ def _image(tmp_path: Path) -> Path:
 
 def test_the_save_refuses_an_inverted_box(tmp_path: Path) -> None:
     key = label_key(tmp_path, UNDATED_BUCKET, "img")
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="has no positive extent"):
         label_image(
             _image(tmp_path),
             [Annotation(subject="leaf", geometry=BBox(10, 10, 5, 5))],
@@ -156,7 +156,7 @@ def test_the_save_refuses_a_collinear_polygon(tmp_path: Path) -> None:
     document is stored.
     """
     key = label_key(tmp_path, UNDATED_BUCKET, "img")
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="rounds to no positive extent"):
         label_image(
             _image(tmp_path),
             [

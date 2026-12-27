@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 
     from traitform_mcp.pipelines.training.run_registry import TrainRun
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 
 from traitform_mcp.experiments import experiment_dir
 from traitform_mcp.pipelines.training.generic_trainer import train

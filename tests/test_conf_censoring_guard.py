@@ -11,9 +11,7 @@ from __future__ import annotations
 
 import pytest
 
-torch = pytest.importorskip(
-    "torch"
-)  # evaluation.py imports torch at module load
+pytest.importorskip("torch")  # evaluation.py imports torch at module load
 
 from traitform_mcp.assessment_evidence import CountEvidence, FailureName
 from traitform_mcp.pipelines.operating_point import (

@@ -17,10 +17,9 @@ if TYPE_CHECKING:
     from traitform_mcp.pipelines.execution import Pass
     from traitform_mcp.pipelines.training.evaluation import EvaluationRecord
 
-torch = pytest.importorskip(
-    "torch"
-)  # evaluation.py imports torch at module load
+pytest.importorskip("torch")  # evaluation.py imports torch at module load
 
+import torch
 from traitform_mcp.pipelines.training.evaluation import (
     derive_operating_point_curve,
     gt_class_avg_size,

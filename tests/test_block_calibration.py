@@ -32,7 +32,7 @@ if TYPE_CHECKING:
     from traitform_mcp.pipelines.training.evaluation import EvaluationRecord
     from traitform_mcp.workspace import BoundProject
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
 from traitform_annotation import json_io
@@ -462,9 +462,11 @@ def test_a_stated_tile_edge_other_than_the_splits_refuses_naming_both(
     Stating twice the run's tile edge raises ``ValueError`` naming the stated and the resolved
     edge.
     """
+    from traitform_mcp.pipelines.execution import ExecutionRefusedError
+
     exp = _attested(tmp_path)
 
-    with pytest.raises(ValueError) as exc_info:
+    with pytest.raises(ExecutionRefusedError) as exc_info:
         _assess(exp, tile_size=TILE * 2)
     assert str(TILE * 2) in str(exc_info.value)
     assert str(TILE) in str(exc_info.value)
@@ -771,7 +773,7 @@ def test_a_saturated_band_cap_surfaces_as_cap_saturated_provenance(
 
     exp = _attested(tmp_path)
     monkeypatch.setattr(
-        derivations_module, "derive_object_density", lambda *a, **k: 1e-12
+        derivations_module, "derive_object_density", lambda *_a, **_k: 1e-12
     )
 
     record = _assess(exp)
@@ -1083,8 +1085,8 @@ def test_band_records_carry_each_ground_truth_rows_crowd_flag(
     class _OneDetection:
         def predict_sliced(
             self,
-            view: str | Path | BandGroupRef | WindowedRasterReader,
-            **kwargs: Execution
+            _view: str | Path | BandGroupRef | WindowedRasterReader,
+            **_kwargs: Execution
             | int
             | str
             | dict
@@ -1228,7 +1230,7 @@ def test_a_band_record_carries_its_frames_count_beside_the_bands_own_detections(
     exp = _attested(tmp_path)
     # One detection per 100 square pixels: a cap the untrained detector fills over a halo frame.
     monkeypatch.setattr(
-        derivations_module, "derive_object_density", lambda *a, **k: 1e-2
+        derivations_module, "derive_object_density", lambda *_a, **_k: 1e-2
     )
     passes: list = []
     real_sliced = GenericPredictor.predict_sliced

@@ -14,8 +14,9 @@ import pytest
 if TYPE_CHECKING:
     from pathlib import Path
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 
+import torch
 from traitform_mcp.pipelines.derivations import (
     band_normalization_stats,
     pretrained_normalization,
@@ -175,9 +176,9 @@ def test_a_band_of_one_value_has_no_statistics_to_normalize_by(
         band_normalization_stats([path], 3, max_images=1, seed=0)
 
 
-def test_every_model_source_records_its_normalization_and_the_weights_it_names(
-    tmp_path: Path,
-) -> None:
+def test_every_model_source_records_its_normalization_and_the_weights_it_names() -> (
+    None
+):
     """A model source requires its normalization record and names the weights it loads.
 
     An omitted record is refused by the field's type. The weights a builder loads are read off its

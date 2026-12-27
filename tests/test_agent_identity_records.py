@@ -127,11 +127,14 @@ def test_a_trait_proposed_through_a_handshake_is_named_by_its_audit_line(
 
 
 @pytest.fixture
-def captured_requests(monkeypatch: pytest.MonkeyPatch, project: Path) -> list:
+def captured_requests(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> list:
     """Return the list every request the tools' push makes through ``httpx.post`` is captured into.
 
     A backend is recorded as serving the workspace, and every request is answered as up.
     """
+    request.getfixturevalue("project")
     import httpx
     from traitform_mcp.web_client import record_backend_port
 
@@ -143,11 +146,11 @@ def captured_requests(monkeypatch: pytest.MonkeyPatch, project: Path) -> list:
         *,
         json: object,
         headers: dict[str, str],
-        timeout: float,
+        **_kwargs: object,
     ) -> httpx.Response:
-        request = httpx.Request("POST", url, json=json, headers=headers)
-        seen.append(request)
-        return httpx.Response(200, json={}, request=request)
+        pushed = httpx.Request("POST", url, json=json, headers=headers)
+        seen.append(pushed)
+        return httpx.Response(200, json={}, request=pushed)
 
     monkeypatch.setattr(httpx, "post", fake_post)
     monkeypatch.setenv("TRAITFORM_ALLOW_PANEL_EVENTS", "1")

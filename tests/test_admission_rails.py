@@ -18,7 +18,8 @@ if TYPE_CHECKING:
 
     from traitform_annotation.state import Ring
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
+import torch
 import traitform_store as ts
 from PIL import Image
 from traitform_annotation import json_io

@@ -40,7 +40,7 @@ def _hand_zip(path: Path, members: dict[str, bytes]) -> Path:
 
 
 def test_import_refuses_a_non_empty_destination_and_changes_nothing(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path,
 ) -> None:
     root = one_labeled_capture(tmp_path / "source")
     zip_path = tmp_path / "bundle.zip"
@@ -472,7 +472,7 @@ def test_the_full_round_trip_reads_back_at_once_with_no_hand_adoption(
         | Path
         | None,
     ) -> None:
-        kw["objective_fn"]({"optimizer.head_lr": 0.1}, lambda value: None)
+        kw["objective_fn"]({"optimizer.head_lr": 0.1}, lambda _value: None)
 
     from tests._chain_fixtures import training_config
     from tests._training_values import fifo_search, sweep_space

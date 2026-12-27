@@ -21,8 +21,9 @@ from tests._chain_fixtures import (
 )
 from tests._training_values import drawn_split, tiling_block
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 
+import torch
 from torch.utils.data import Dataset
 from traitform_mcp.pipelines.data.datasets import BaseDataset
 

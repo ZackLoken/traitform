@@ -148,14 +148,14 @@ def test_the_review_queue_hands_the_scorer_the_images_marked_finished_as_labeled
     ckpt = registered_checkpoint(tmp_path)
     handed: list[tuple[list, list]] = []
 
-    def score(sources: list, labeled: list, predictor: object) -> list:
+    def score(sources: list, labeled: list, _predictor: object) -> list:
         handed.append((sources, labeled))
         return [(s, 1.0) for s in sources]
 
     monkeypatch.setattr(
         al_scorer,
         "resolve_scorer",
-        lambda block, task: SimpleNamespace(score=score),
+        lambda _block, _task: SimpleNamespace(score=score),
     )
 
     r = prioritize_review_queue(
@@ -190,8 +190,8 @@ def test_triage_predictions_skips_only_the_images_marked_finished(
     monkeypatch.setattr(
         predmod,
         "GenericPredictor",
-        lambda *a, **k: SimpleNamespace(
-            predict_batch=lambda sources, **kw: [
+        lambda *_a, **_k: SimpleNamespace(
+            predict_batch=lambda sources, **_kw: [
                 detection_pass(
                     Path(s).name, (8, 8), [detected((0, 0, 1, 1), 0.5)], cap=2
                 )
@@ -254,8 +254,8 @@ def test_triage_predictions_surfaces_unscoreable(
     monkeypatch.setattr(
         predmod,
         "GenericPredictor",
-        lambda *a, **k: SimpleNamespace(
-            predict_batch=lambda sources, **kw: predictions
+        lambda *_a, **_k: SimpleNamespace(
+            predict_batch=lambda _sources, **_kw: predictions
         ),
     )
 
@@ -293,8 +293,8 @@ def _stubbed_triage_predictions(
     monkeypatch.setattr(
         predmod,
         "GenericPredictor",
-        lambda *a, **k: SimpleNamespace(
-            predict_batch=lambda sources, **kw: predictions
+        lambda *_a, **_k: SimpleNamespace(
+            predict_batch=lambda _sources, **_kw: predictions
         ),
     )
 
@@ -327,7 +327,7 @@ def _triage_over_one_image(
     ran_at: list = []
 
     def _predict(
-        sources: list[str | Path | BandGroupRef], **kw: Execution | int
+        _sources: list[str | Path | BandGroupRef], **kw: Execution | int
     ) -> list[DetectionPass]:
         ran_at.append(kw["execution"])
         return [
@@ -339,7 +339,7 @@ def _triage_over_one_image(
     monkeypatch.setattr(
         predmod,
         "GenericPredictor",
-        lambda *a, **k: SimpleNamespace(predict_batch=_predict),
+        lambda *_a, **_k: SimpleNamespace(predict_batch=_predict),
     )
     return str(ckpt), str(images), ran_at
 
@@ -410,7 +410,7 @@ def test_unresolvable_scorer_raises_valueerror_not_an_import_error() -> None:
     from traitform_mcp.pipelines.active_learning import ScorerSpec
     from traitform_mcp.pipelines.active_learning.scorer import resolve_scorer
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Unknown scorer 'no_such_scorer'"):
         resolve_scorer(ScorerSpec(name="no_such_scorer"), "detection")
     with pytest.raises(ValueError, match="Could not import scorer"):
         resolve_scorer(
@@ -601,7 +601,9 @@ def test_unresolvable_proposal_engine_raises_valueerror() -> None:
     import pytest
     from traitform_mcp.pipelines.proposal import resolve_proposer
 
-    with pytest.raises(ValueError):
+    with pytest.raises(
+        ValueError, match="Unknown proposal engine 'no_such_engine'"
+    ):
         resolve_proposer("no_such_engine")
     with pytest.raises(ValueError, match="Could not import proposal engine"):
         resolve_proposer("not_a_module.at_all:make")
@@ -650,13 +652,13 @@ def _stub_scorer(monkeypatch: pytest.MonkeyPatch) -> None:
         def score(
             self,
             sources: list[str],
-            labeled: list[str],
-            predictor: GenericPredictor,
+            _labeled: list[str],
+            _predictor: GenericPredictor,
         ) -> list[tuple[str, float]]:
             return [(s, 1.0) for s in sources]
 
     monkeypatch.setattr(
-        al_scorer, "resolve_scorer", lambda block, task: _Scorer()
+        al_scorer, "resolve_scorer", lambda _block, _task: _Scorer()
     )
 
 
@@ -851,7 +853,7 @@ def test_the_queue_operation_reads_the_locations_its_arrival_established(
     _stub_scorer(monkeypatch)
     located_again: list = []
 
-    def located(path: str | Path, project: str | Path | None) -> Path:
+    def located(path: str | Path, _project: str | Path | None) -> Path:
         located_again.append(path)
         return Path(path)
 

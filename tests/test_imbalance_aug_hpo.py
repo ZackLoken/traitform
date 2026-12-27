@@ -237,10 +237,9 @@ def test_semantic_seg_head_weighted_ce() -> None:
 
 def test_semantic_seg_head_advertises_no_loss_choice() -> None:
     """``SemanticSegHead`` takes no ``loss`` argument and refuses one by name."""
-    import pytest as _pytest
     from traitform_mcp.pipelines.components.heads import SemanticSegHead
 
-    with _pytest.raises(TypeError, match="'loss'"):
+    with pytest.raises(TypeError, match="'loss'"):
         SemanticSegHead(in_channels=64, num_classes=3, loss="weighted_ce")  # type: ignore[call-arg]  # the refused kwarg is the subject; the raises pins it to loss
 
 
@@ -314,7 +313,7 @@ def test_every_invariance_a_registered_transform_relies_on_is_a_field_of_the_rec
 
 
 @pytest.mark.parametrize(
-    "config, named",
+    ("config", "named"),
     [
         (augmentation(horizontal_flip=True), "'horizontal_flip'"),
         (augmentation(horizontal_flip=0.5), "'horizontal_flip'"),
@@ -596,9 +595,9 @@ def test_tune_search_normalizes_search_alg_case_before_deciding_grid(
     captured: dict = {}
 
     def fake_to_tune_space(
-        param_space: dict,
+        _param_space: dict,
         grid: bool = False,
-        grid_keys: frozenset[str] = frozenset(),
+        **_kwargs: object,
     ) -> NoReturn:
         captured["grid"] = grid
         raise _StoppedAfterSpaceError
@@ -607,7 +606,7 @@ def test_tune_search_normalizes_search_alg_case_before_deciding_grid(
 
     with pytest.raises(_StoppedAfterSpaceError):
         hpo.tune_search(
-            objective_fn=lambda config, report: None,
+            objective_fn=lambda _config, _report: None,
             param_space={"bs": {"type": "categorical", "choices": [2, 4]}},
             sweep_dir=tmp_path / "sweep",
             **tune_arguments(search_alg="Grid"),
@@ -690,7 +689,7 @@ def test_build_scheduler_builds_each_scheduler_at_the_settings_its_block_states(
 
 
 @pytest.mark.parametrize(
-    "scheduler, named",
+    ("scheduler", "named"),
     [
         (
             {k: v for k, v in asha_scheduler().items() if k != "max_t"},
@@ -742,7 +741,7 @@ def _first_sampled_lr(searcher: SearchAlgorithm, storage_path: Path) -> float:
     searcher.add_configurations(
         Experiment(
             name="seed_probe",
-            run=lambda config: None,
+            run=lambda _config: None,
             config={"lr": tune.loguniform(1e-5, 1e-2)},
             num_samples=1,
             storage_path=str(storage_path),

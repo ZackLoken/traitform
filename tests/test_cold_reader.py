@@ -33,7 +33,7 @@ def _stand_in_harness(
     """Replace the harness launch and its version probe, leaving git and the argv real."""
     monkeypatch.setattr(cold_reader, "launch_harness", launch)
     monkeypatch.setattr(
-        cold_reader, "harness_version", lambda *a, **k: "stub-version"
+        cold_reader, "harness_version", lambda *_a, **_k: "stub-version"
     )
 
 
@@ -225,7 +225,7 @@ def test_a_character_outside_the_console_codepage_survives_the_trip_to_the_reade
         "import sys; sys.stdout.write(sys.stdin.read())",
     ]
     _stand_in_harness(
-        monkeypatch, lambda argv, *rest: real_launch(echo_child, *rest)
+        monkeypatch, lambda _argv, *rest: real_launch(echo_child, *rest)
     )
     prompt = "a box-drawing rule: ───"
 

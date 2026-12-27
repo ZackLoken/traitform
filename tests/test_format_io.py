@@ -189,7 +189,7 @@ def test_every_independent_fault_is_returned_together() -> None:
 
 
 @pytest.mark.parametrize(
-    "annotations, fault",
+    ("annotations", "fault"),
     [
         (None, "'annotations' is None, not a list"),
         ([None], "record 0 is None, not an annotation object"),
@@ -205,7 +205,7 @@ def test_parse_coco_names_a_malformed_annotations_container(
 
 
 @pytest.mark.parametrize(
-    "key, value, fault",
+    ("key", "value", "fault"),
     [
         ("attributes", {"stage": ""}, "record 1 attributes"),
         ("bbox", [100, 200, 0, 60], "no positive extent"),

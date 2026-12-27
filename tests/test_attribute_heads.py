@@ -549,7 +549,7 @@ class _CallsEveryFrameOnce(_KeepsItsOperatingPoint, torch.nn.Module):
         self.detections_per_img = 100
 
     def forward(
-        self, images: list[torch.Tensor], targets: list[dict] | None = None
+        self, images: list[torch.Tensor], _targets: list[dict] | None = None
     ) -> dict[str, torch.Tensor] | list[dict[str, torch.Tensor]]:
         if self.training:
             return {"loss": torch.zeros(())}

@@ -80,7 +80,7 @@ def _acknowledged(project: Path, bucket: str) -> PerImageCountsDelivered:
 
 
 @pytest.mark.parametrize(
-    "who, why",
+    ("who", "why"),
     [
         ("", "known limitation"),
         ("   ", "known limitation"),

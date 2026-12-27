@@ -538,8 +538,9 @@ def refusal_sentence(read: Callable[[Path], object], path: Path) -> str:
     (``image_utils.list_logical_images``); a ``read`` that answers fails the test.
     """
     import pytest
+    from traitform_mcp.pipelines.image_utils import LogicalImageError
 
-    with pytest.raises(Exception) as refused:
+    with pytest.raises(LogicalImageError) as refused:
         read(path)
     return str(refused.value)
 
@@ -915,7 +916,7 @@ def install_stub_proposer(
     from tests.proposal_stub import StubProposer
 
     monkeypatch.setattr(
-        proposal, "resolve_proposer", lambda engine: StubProposer(candidates)
+        proposal, "resolve_proposer", lambda _engine: StubProposer(candidates)
     )
 
 
@@ -1136,14 +1137,16 @@ def fake_popen(
     ``launch_tensorboard`` one is :func:`no_tensorboard`'s. Returns the ``Popen`` stand-in class,
     whose instances share one ``pid``.
     """
+    import importlib
     import subprocess
 
-    import traitform_mcp.tools.training_tools
+    # The training tools are imported before Popen is replaced.
+    importlib.import_module("traitform_mcp.tools.training_tools")
 
     class _RecordedChild:
         pid = 424242
 
-        def __init__(self, argv: list[str], **kwargs: object) -> None:
+        def __init__(self, argv: list[str], **_kwargs: object) -> None:
             captured.append(argv)
 
     monkeypatch.setattr(subprocess, "Popen", _RecordedChild)

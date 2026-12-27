@@ -113,7 +113,7 @@ def test_load_image_frame_matches_image_dimensions(tmp_path: Path) -> None:
 
     images_dir, _ = _make_orient6_dataset(tmp_path)
     p = str(images_dir / "m.jpg")
-    # upright, not (UP_H, UP_W)
+    # Both sizes are the upright frame's, its width first.
     assert load_image(p, 3).size == image_dimensions(p, 3) == (UP_W, UP_H)
 
 

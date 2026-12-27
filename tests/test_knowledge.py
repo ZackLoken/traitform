@@ -103,7 +103,7 @@ def test_malformed_frontmatter_raises_value_error_naming_the_file(
     monkeypatch.setattr(knowledge, "KNOWLEDGE_DIR", tmp_path)
     bad = tmp_path / "broken.md"
     bad.write_text("no frontmatter here at all\n", encoding="utf-8")
-    with pytest.raises(ValueError) as excinfo:
+    with pytest.raises(ValueError, match="no YAML frontmatter") as excinfo:
         knowledge.list_documents()
     assert str(bad) in str(excinfo.value)
 
@@ -119,7 +119,7 @@ def test_duplicate_document_name_raises_value_error(
             '---\nname: dup\ndescription: "two documents, one name"\n---\nbody\n',
             encoding="utf-8",
         )
-    with pytest.raises(ValueError) as excinfo:
+    with pytest.raises(ValueError, match="name must be unique") as excinfo:
         knowledge.list_documents()
     assert "dup" in str(excinfo.value)
 
@@ -136,7 +136,7 @@ def test_non_utf8_document_raises_value_error_naming_the_file(
             "latin-1"
         )
     )
-    with pytest.raises(ValueError) as excinfo:
+    with pytest.raises(ValueError, match="not valid UTF-8") as excinfo:
         knowledge.list_documents()
     assert str(bad) in str(excinfo.value)
 
@@ -172,7 +172,9 @@ def test_a_name_carrying_a_slash_raises_value_error(
         ),
         encoding="utf-8",
     )
-    with pytest.raises(ValueError) as excinfo:
+    with pytest.raises(
+        ValueError, match="is not a single safe path segment"
+    ) as excinfo:
         knowledge.list_documents()
     assert str(bad) in str(excinfo.value)
 
@@ -188,7 +190,7 @@ def test_a_description_carrying_a_newline_raises_value_error(
         '---\nname: multiline\ndescription: "first line\\nsecond line"\n---\nbody\n',
         encoding="utf-8",
     )
-    with pytest.raises(ValueError) as excinfo:
+    with pytest.raises(ValueError, match="carries a newline") as excinfo:
         knowledge.list_documents()
     assert str(bad) in str(excinfo.value)
 

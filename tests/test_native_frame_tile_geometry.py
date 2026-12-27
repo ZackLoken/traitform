@@ -35,6 +35,12 @@ if TYPE_CHECKING:
     from traitform_mcp.pipelines.schemas import AugmentationSpec
 
 pytest.importorskip("torch")
+pytest.importorskip("torchvision")
+
+import torch
+from traitform_mcp.pipelines.inference.generic_predictor import (
+    GenericPredictor,
+)
 
 from tests._chain_fixtures import BUILT_DETECTOR
 from tests._producer_fixtures import gray_frame
@@ -43,17 +49,10 @@ from tests._training_values import (
     augmentation,
     tiling_block,
 )
+from tests.bespoke_models import _KeepsItsOperatingPoint
 
 SCORED = {"iou_threshold": IOU_THRESHOLD, "trait": None}
 """What the full-frame runner scores these references under: the sample IoU and no trait."""
-
-pytest.importorskip("torchvision")
-import torch
-from traitform_mcp.pipelines.inference.generic_predictor import (
-    GenericPredictor,
-)
-
-from tests.bespoke_models import _KeepsItsOperatingPoint
 
 TILE = 64
 IMAGE = 128
@@ -280,7 +279,7 @@ def test_a_recorded_resize_is_read_through_the_builders_own_chain() -> None:
 
 
 @pytest.mark.parametrize(
-    "config, refusal",
+    ("config", "refusal"),
     [
         (augmentation(not_a_transform={"p": 0.5}), "Unknown augmentation"),
         (augmentation(resize=[640, 640]), "'resize'"),
@@ -674,7 +673,7 @@ def test_delivery_grade_evaluation_admits_a_native_frame_basis_and_reproduces_th
     monkeypatch.setattr(
         predictor_mod,
         "GenericPredictor",
-        lambda *a, **kw: _persisted_regime_predictor(),
+        lambda *_a, **_kw: _persisted_regime_predictor(),
     )
     persisted = run_full_frame_evaluation(
         checkpoint,
@@ -685,7 +684,7 @@ def test_delivery_grade_evaluation_admits_a_native_frame_basis_and_reproduces_th
     monkeypatch.setattr(
         predictor_mod,
         "GenericPredictor",
-        lambda *a, **kw: _native_frame_regime_predictor(),
+        lambda *_a, **_kw: _native_frame_regime_predictor(),
     )
     native = run_full_frame_evaluation(
         checkpoint,
@@ -776,7 +775,7 @@ def test_delivery_grade_evaluation_forwards_the_native_frame_resize_into_predict
 
     captured: dict = {}
 
-    def _spy_predictor(*a: object, **kw: object) -> GenericPredictor:
+    def _spy_predictor(*_a: object, **_kw: object) -> GenericPredictor:
         p = _native_frame_regime_predictor()
         real_predict_sliced = p.predict_sliced
 
@@ -899,7 +898,7 @@ def _tiled_checkpoint(tmp_path: Path, tile_size: int) -> str:
 
 
 @pytest.mark.parametrize(
-    "make, recorded",
+    ("make", "recorded"),
     [
         (lambda tmp_path: _tiled_checkpoint(tmp_path, 128), "128"),
         (

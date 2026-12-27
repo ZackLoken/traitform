@@ -11,9 +11,10 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pytest
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
+import torch
 from traitform_mcp.pipelines.derivations import (
     DERIVATION_IMPLEMENTATIONS,
     Region,

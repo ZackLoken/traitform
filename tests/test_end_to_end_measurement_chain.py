@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from traitform_mcp.pipelines.data.selection import Sample
     from traitform_store import Key, Versioned
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 pytest.importorskip("pycocotools")
 
 from traitform_annotation import json_io

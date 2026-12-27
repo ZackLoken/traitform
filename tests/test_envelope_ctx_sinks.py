@@ -17,8 +17,9 @@ import pytest
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 
+import torch
 from traitform_mcp.pipelines.model_build import (
     CONFIG_KEY,
     METRICS_KEY,
@@ -151,7 +152,7 @@ def test_a_diverged_metric_still_reaches_the_pruning_hook_as_the_number_it_was(
     """
     seen: list[dict] = []
     ctx, _ = _context(
-        tmp_path, epoch_hook=lambda epoch, metrics: seen.append(dict(metrics))
+        tmp_path, epoch_hook=lambda _epoch, metrics: seen.append(dict(metrics))
     )
 
     ctx.log_metrics(1, {"val_loss": float("inf")})

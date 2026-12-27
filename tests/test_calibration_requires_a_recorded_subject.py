@@ -21,9 +21,10 @@ if TYPE_CHECKING:
     from torch import Tensor
     from traitform_mcp.pipelines.data.selection import ClassScope, Sample
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 pytest.importorskip("pycocotools")
 
+import torch
 from traitform_mcp.assessment import ASSESSMENTS_DIR
 from traitform_mcp.pipelines.data.datasets import BaseDataset
 
@@ -45,8 +46,6 @@ class _MaskBoxDataset(BaseDataset):
         self,
         *,
         samples: Sequence[Sample] | None = None,
-        transforms: Callable[[Image.Image, dict], tuple[Tensor, dict]]
-        | None = None,
         **_ignored: object,
     ) -> None:
         self.samples = list(samples or [])

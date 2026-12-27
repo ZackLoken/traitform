@@ -82,8 +82,8 @@ def test_combined_adds_min_max_scaled_terms_a_constant_term_scaling_to_zeros(
         def score(
             self,
             image_paths: list[Path | BandGroupRef],
-            labeled: list[Path | BandGroupRef],
-            predictor: GenericPredictor,
+            _labeled: list[Path | BandGroupRef],
+            _predictor: GenericPredictor,
         ) -> list[tuple[Path | BandGroupRef, float]]:
             return sorted(
                 ((p, self.table[stem_of(p)]) for p in image_paths),

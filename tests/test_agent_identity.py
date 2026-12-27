@@ -249,7 +249,7 @@ def test_the_declaration_is_taken_on_the_first_message_that_carries_it_whatever_
         ),
     )
 
-    async def call_next(c: ServerRequestContext) -> dict[str, str]:
+    async def call_next(_c: ServerRequestContext) -> dict[str, str]:
         return {"seen": agent_identity.current().agent_client_name}
 
     result = anyio.run(agent_identity.record_connecting_client, ctx, call_next)

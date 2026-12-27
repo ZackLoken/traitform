@@ -189,7 +189,7 @@ def test_a_detector_resolving_no_frame_and_stating_no_geometry_refuses_naming_bo
     With no one frame to derive at and no stated geometry, a detector's resolution refuses
     naming the tiling and the model source's statement.
     """
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(ValueError, match="resolves no one frame") as refused:
         _geometry(
             {"tiling": None},
             _detection_dataset(tmp_path, [(64, 48), (32, 32)]),
@@ -207,7 +207,9 @@ def test_a_stated_geometry_beside_a_resolved_frame_refuses_naming_the_derivation
     Beside two 64 by 48 frames, a stated geometry refuses naming the derivation and the field to
     drop.
     """
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(
+        ValueError, match="would stand in for the derivation"
+    ) as refused:
         _geometry(
             {"tiling": None},
             _detection_dataset(tmp_path, [(64, 48), (64, 48)]),
@@ -329,7 +331,7 @@ def _resolved_data(run_dir: Path) -> dict[str, JsonValue]:
 
 
 @pytest.mark.parametrize(
-    "task, builder",
+    ("task", "builder"),
     [
         ("classification", BESPOKE_CLASSIFIER),
         ("semantic_seg", BESPOKE_SEMANTIC_SEG),

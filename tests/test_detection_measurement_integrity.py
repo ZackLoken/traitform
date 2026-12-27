@@ -37,8 +37,9 @@ if TYPE_CHECKING:
     from traitform_mcp.pipelines.training.evaluation import EvaluationRecord
     from traitform_mcp.traits import TraitEntry
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 
+import torch
 from traitform_mcp.pipelines.execution import Stated
 from traitform_mcp.pipelines.model_build import CONFIG_KEY
 from traitform_mcp.pipelines.schemas import ScoreWeights
@@ -193,7 +194,7 @@ def _capture_run_test_evaluation(monkeypatch: pytest.MonkeyPatch) -> dict:
     captured: dict = {}
 
     def _fake(
-        pass_: Pass,
+        _pass: Pass,
         loader: DataLoader,
         **kw: float | TilingSpec | TraitEntry | None,
     ) -> dict:
@@ -244,7 +245,7 @@ def test_run_id_reuses_training_tiling(
 
 
 def test_evaluating_a_run_leaves_its_directory_byte_identical(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path,
 ) -> None:
     """Evaluating a completed run by its id leaves its directory byte-identical.
 
@@ -1058,7 +1059,7 @@ def test_launch_training_persists_effective_tile_geometry(
     )
     from tests._verified_checkpoint_fixtures import run_to_end
 
-    def _poison_train(*a: object, **k: object) -> NoReturn:
+    def _poison_train(*_a: object, **_k: object) -> NoReturn:
         raise AssertionError(
             "generic_trainer.train ran inside the launching process: subprocess isolation broken"
         )

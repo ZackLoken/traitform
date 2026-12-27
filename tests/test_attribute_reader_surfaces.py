@@ -182,7 +182,9 @@ def test_the_coco_reader_keeps_a_records_attribute_values() -> None:
 
     (restored,) = parse_coco_annotations(
         coco,
-        decode_rle=lambda segmentation: pytest.fail("no run-length mask here"),
+        decode_rle=lambda _segmentation: pytest.fail(
+            "no run-length mask here"
+        ),
         vertex_spacing=VERTEX_SPACING,
     )[1][1]
     assert restored.subject == SUBJECT

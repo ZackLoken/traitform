@@ -31,10 +31,10 @@ if TYPE_CHECKING:
     from traitform_mcp.pipelines.training.envelope import TrainContext
     from traitform_mcp.pipelines.training.evaluation import EvaluationKeywords
 
-torch = pytest.importorskip(
-    "torch"
-)  # evaluation.py imports torch at module load
+pytest.importorskip("torch")  # evaluation.py imports torch at module load
+pytest.importorskip("torchvision")
 
+import torch
 from torch.nn import Module
 from traitform_annotation.matching import match_pairs
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
@@ -67,6 +67,7 @@ from traitform_mcp.pipelines.training.evaluation import (
 from traitform_mcp.pipelines.training.generic_trainer import (
     resolve_selection_metric,
     selection_value,
+    train,
 )
 
 from tests import _trait_fixtures as fx
@@ -88,6 +89,7 @@ from tests._training_values import (
     RATIONALE,
     SCORE_WEIGHTS,
     VALIDATION_CONF,
+    adamw_optimizer,
     drawn_split,
     evaluation_block,
 )
@@ -417,7 +419,7 @@ class _FindsNothing(_KeepsItsOperatingPoint, Module):
         self.detections_per_img = 100
 
     def forward(
-        self, images: list[Tensor], targets: list[dict] | None = None
+        self, images: list[Tensor], _targets: list[dict] | None = None
     ) -> dict[str, Tensor] | list[dict[str, Tensor]]:
         if self.training:
             return {"loss": torch.ones(())}
@@ -935,7 +937,7 @@ def test_concordance_correlation_coefficient_hand_computed() -> None:
     # pred_mean=2, gt_mean=7/3; pred_var=mean((pred-2)^2)=(1+0+1)/3=2/3;
     # gt_var=mean((gt-7/3)^2)=((-4/3)^2+(-1/3)^2+(5/3)^2)/3=(16/9+1/9+25/9)/3=(42/9)/3=14/9;
     # covariance=mean((pred-2)*(gt-7/3))=((-1)*(-4/3)+0*(-1/3)+1*(5/3))/3=(4/3+5/3)/3=1;
-    # CCC = 2*covariance / (pred_var+gt_var+(pred_mean-gt_mean)^2)
+    # The CCC is 2*covariance / (pred_var+gt_var+(pred_mean-gt_mean)^2)
     #     = 2*1 / (2/3+14/9+1/9) = 2 / (7/3) = 6/7.
     ccc = concordance_correlation_coefficient(
         torch.tensor([1.0, 2.0, 3.0]), torch.tensor([1.0, 2.0, 4.0])
@@ -1288,7 +1290,7 @@ def test_both_eval_regimes_share_common_keys_and_keep_their_own_apart(
     monkeypatch.setattr(
         evaluation,
         "evaluate",
-        lambda *a, **k: {
+        lambda *_a, **_k: {
             "loss": 0.1,
             "precision": 0.4,
             "recall": 0.5,
@@ -1344,7 +1346,7 @@ def test_both_eval_regimes_share_common_keys_and_keep_their_own_apart(
 
 
 @pytest.mark.parametrize(
-    "boxes, derives",
+    ("boxes", "derives"),
     [
         ([(4, 4, 16, 16), (10, 4, 22, 16)], True),
         ([(4, 4, 12, 12)], False),
@@ -1444,7 +1446,7 @@ def test_an_evaluation_metric_sharing_an_identity_key_refuses_naming_it(
     monkeypatch.setattr(
         evaluation,
         "evaluate",
-        lambda *a, **k: {"precision": 0.9, "task": "classification"},
+        lambda *_a, **_k: {"precision": 0.9, "task": "classification"},
     )
     checkpoint = load_registered_checkpoint(
         registered_checkpoint(tmp_path), project=tmp_path
@@ -1482,11 +1484,11 @@ def test_a_tile_level_evaluation_scores_on_the_device_its_pass_model_sits_on(
     handed: list[torch_device] = []
 
     def _observed(
-        model: nn.Module,
-        loader: DataLoader,
+        _model: nn.Module,
+        _loader: DataLoader,
         device: torch_device,
-        task: str,
-        **keywords: Unpack[EvaluationKeywords],
+        _task: str,
+        **_keywords: Unpack[EvaluationKeywords],
     ) -> dict:
         handed.append(device)
         return {"precision": 0.9}
@@ -1534,12 +1536,6 @@ def test_an_evaluation_identity_stated_without_its_regime_refuses_naming_it(
 # --------------------------------------------------------------------------
 # Light integration: validate via train()
 # --------------------------------------------------------------------------
-
-torchvision = pytest.importorskip("torchvision")
-
-from traitform_mcp.pipelines.training.generic_trainer import train
-
-from tests._training_values import adamw_optimizer
 
 IMG = 64
 

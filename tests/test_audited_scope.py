@@ -243,7 +243,7 @@ def test_a_scope_resolution_that_raises_refuses_rather_than_filing_the_event_in_
     """
     from traitform_mcp.audit import audited
 
-    def _raises(value: object) -> Path:
+    def _raises(_value: object) -> Path:
         raise RuntimeError("this location cannot be resolved")
 
     monkeypatch.setattr(audit_module, "dataset_scope_of", _raises)

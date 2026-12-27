@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib
 import os
 import re
 import shutil
@@ -49,7 +50,8 @@ def _pin_torch_single_thread() -> None:
 def _import_ray_before_any_popen_substitute() -> None:
     """Import ``ray._private.services`` at the session's start, when Ray is installed."""
     try:
-        import ray._private.services
+        # The module subclasses subprocess.Popen when imported, so it loads before a test's fake.
+        importlib.import_module("ray._private.services")
     except ImportError:
         return
 
@@ -176,8 +178,11 @@ def client(_backend: tuple[Path, TestClient]) -> TestClient:
 
 
 @pytest.fixture
-def opened_client(opened_project: Path, client: TestClient) -> TestClient:
+def opened_client(
+    request: pytest.FixtureRequest, client: TestClient
+) -> TestClient:
     """Return :func:`client` with :func:`opened_project` open in the backend."""
+    request.getfixturevalue("opened_project")
     return client
 
 
@@ -218,7 +223,7 @@ def tb_launches(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[Path]]:
     monkeypatch.setattr(
         tb,
         "_tensorboard_argv",
-        lambda logdir, port, prefix: listening_argv(port, seconds=30),
+        lambda _logdir, port, _prefix: listening_argv(port, seconds=30),
     )
     monkeypatch.setattr(tb, "launch_tensorboard", recording_launch)
     yield calls
@@ -235,12 +240,13 @@ def seed_bud_trait_spec(tmp_path: Path) -> None:
 
 @pytest.fixture
 def seed_bud_operationalization(
-    tmp_path: Path, seed_bud_trait_spec: None
+    request: pytest.FixtureRequest, tmp_path: Path
 ) -> None:
     """Confirm a revision of bud_opening stating a ``state_crossing_dates`` operationalization.
 
     The operationalization measures the subject ``bud``, in ``tmp_path``'s project.
     """
+    request.getfixturevalue("seed_bud_trait_spec")
     from tests._trait_fixtures import seed_confirmed_crossing
 
     seed_confirmed_crossing(tmp_path, "bud_opening", measured_subject="bud")

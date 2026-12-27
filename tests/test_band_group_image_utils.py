@@ -62,8 +62,9 @@ def loose_raster(grouped_dir: GroupedDataset) -> Path:
 # ── list_logical_images / resolve_image_path ───────────────────────────────────────────
 
 
+@pytest.mark.usefixtures("loose_raster")
 def test_list_logical_images_folds_a_group_and_keeps_the_rest(
-    grouped_dir: GroupedDataset, loose_raster: Path
+    grouped_dir: GroupedDataset,
 ) -> None:
     from traitform_mcp.pipelines.image_utils import (
         BandGroupRef,
@@ -284,8 +285,9 @@ def test_resolving_a_raw_file_beside_a_same_stem_manifest_that_will_not_read_ref
     assert str(grouped_dir.manifest) in str(refused.value)
 
 
+@pytest.mark.usefixtures("loose_raster")
 def test_list_logical_images_does_not_raise_when_stems_are_all_distinct(
-    grouped_dir: GroupedDataset, loose_raster: Path
+    grouped_dir: GroupedDataset,
 ) -> None:
     """``list_logical_images`` lists every stem when the stems are all distinct.
 
@@ -340,7 +342,7 @@ def test_probe_channels_of_a_plain_tif_does_not_decode_pixels(
     import tifffile as _tifffile
     from traitform_mcp.pipelines.derivations import probe_channels
 
-    def no_decode(*a: object, **kw: object) -> NoReturn:
+    def no_decode(*_a: object, **_kw: object) -> NoReturn:
         raise AssertionError("a TIFF was decoded to answer its band count")
 
     monkeypatch.setattr(_tifffile.TiffFile, "asarray", no_decode)

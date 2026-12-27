@@ -396,7 +396,9 @@ def test_a_publication_under_a_root_never_registered_refuses_and_writes_nothing(
     images = _capture(image_dir(root, DATE))
     before = left_written(tmp_path, root)
 
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(
+        ValueError, match="carries no dataset identity record"
+    ) as refused:
         _proposals(tmp_path, images)
     with pytest.raises(ValueError, match="no document"):
         _proposals(tmp_path, [])
@@ -441,13 +443,14 @@ def test_a_publication_and_a_scoring_over_an_image_under_no_image_tree_refuse_na
     Each answers the no-image-tree sentence for a bucket's source images: ``publish`` raises it
     and ``score_predictions`` answers it as its error.
     """
+    from traitform_mcp.dataset_layout import NoOneRootError
     from traitform_mcp.tools.annotation_tools import score_predictions
 
     from tests._producer_fixtures import unrooted_refusal
 
     loose = write_image(tmp_path / "loose" / "a.png", (SIZE, SIZE))
 
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(NoOneRootError) as refused:
         _proposals(tmp_path, [loose])
     scored = score_predictions(
         tmp_path, str(loose), "p", iou_threshold=0.5, conf_threshold=0.25

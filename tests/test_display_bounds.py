@@ -12,7 +12,7 @@ from traitform_mcp.pipelines.raster_source import Rect, _check_target_size
 
 
 @pytest.mark.parametrize(
-    "width,height,max_pixels,max_edge",
+    ("width", "height", "max_pixels", "max_edge"),
     [
         (4000, 3006, 2_073_600, None),
         (1920, 1086, 300_000, None),
@@ -88,7 +88,7 @@ LEVELS = [(1024, 1024), (512, 512)]
 
 
 @pytest.mark.parametrize(
-    "rect,max_pixels,owed",
+    ("rect", "max_pixels", "owed"),
     [
         (Rect(0, 0, 1, 2048), 100, (2, 1, 100, False)),
         (Rect(0, 0, 1, 2048), 600, (2, 1, 512, True)),

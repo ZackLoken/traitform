@@ -38,11 +38,11 @@ if TYPE_CHECKING:
         HeadPass,
     )
 
-torch = pytest.importorskip("torch")
-
+pytest.importorskip("torch")
 pytest.importorskip("torchvision")
-cv2 = pytest.importorskip("cv2")
+pytest.importorskip("cv2")
 
+import torch
 from traitform_mcp.pipelines.data.label_queries import registry_scope
 from traitform_mcp.pipelines.execution import Stated
 from traitform_mcp.pipelines.inference.generic_predictor import (
@@ -82,7 +82,7 @@ def test_contract_rejects_maskless_instance_seg_model() -> None:
             self.lin = nn.Linear(4, 4)
 
         def forward(
-            self, images: list[Tensor], targets: list[dict] | None = None
+            self, _images: list[Tensor], _targets: list[dict] | None = None
         ) -> dict[str, Tensor] | list[dict[str, Tensor]]:
             if self.training:
                 return {"loss": self.lin(torch.rand(1, 4)).sum()}
@@ -423,7 +423,7 @@ def test_run_inference_instance_seg_explicit_tile_true_runs_tiled_with_masks(
     assert all(d.mask is not None for d in result.detections)
 
 
-def _document(published: dict, images_dir: Path) -> traitform_store.Key | None:
+def _document(published: dict) -> traitform_store.Key | None:
     """Return the key of ``img.png``'s document in the bucket a ``run_inference`` result names."""
     from traitform_mcp.buckets import read_bucket
 
@@ -529,7 +529,7 @@ def test_run_inference_never_stamps_a_mask_threshold_into_annotation_attributes(
     )  # a masked detection
     assert "error" not in r
 
-    for ann in read_predictions(_document(r, images_dir)).annotations:
+    for ann in read_predictions(_document(r)).annotations:
         assert ann.attributes == {}  # never per-annotation
 
 
@@ -557,7 +557,7 @@ def test_run_inference_instance_seg_explicit_tile_true_writes_tiled(
     )
     assert "error" not in r
     assert r["execution"]["tile_size"] == TILE
-    assert _document(r, images_dir) is not None
+    assert _document(r) is not None
 
     implicit = run_inference(
         tmp_path,
@@ -772,7 +772,7 @@ def test_export_drops_a_mask_that_binarizes_to_a_sliver(
     monkeypatch.setattr(
         export,
         "_mask_geometry_for_export",
-        lambda mask, bbox_xyxy, subject, *, image_size=None: Polygon(
+        lambda *_args, **_kwargs: Polygon(
             rings=[[(5, 10), (8, 10), (12, 10)]]
         ),
     )
@@ -802,7 +802,7 @@ def test_export_drops_a_polygon_whose_vertices_all_round_to_one_point(
     monkeypatch.setattr(
         export,
         "_mask_geometry_for_export",
-        lambda mask, bbox_xyxy, subject, *, image_size=None: Polygon(
+        lambda *_args, **_kwargs: Polygon(
             rings=[[(0.996, 0.996), (1.004, 0.996), (1.004, 1.004)]]
         ),
     )

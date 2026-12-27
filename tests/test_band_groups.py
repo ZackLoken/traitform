@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pytest
 import tifffile
+import traitform_store as ts
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir, image_root
 from traitform_mcp.pipelines.data.band_groups import (
     _EMBEDDED_METADATA_STRATEGIES,
@@ -1029,7 +1030,7 @@ def test_a_malformed_manifest_refuses_its_read_and_its_directorys_scan(
     )
     unreadable_manifest(manifest, malform)
 
-    with pytest.raises(ValueError) as cause:
+    with pytest.raises(ts.ReadRefusedError) as cause:
         read_band_group_manifest(manifest)
     with pytest.raises(UnreadableBandGroupError) as refused:
         scan_identities(d)

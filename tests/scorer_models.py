@@ -32,7 +32,7 @@ class EmptyThenLowDetector(torch.nn.Module):
         self._n = 0
 
     def forward(
-        self, imgs: list[torch.Tensor]
+        self, _imgs: list[torch.Tensor]
     ) -> list[dict[str, torch.Tensor]]:
         self._n += 1
         scores = torch.tensor([]) if self._n == 1 else torch.tensor([0.3, 0.4])
@@ -72,7 +72,7 @@ class TwoHeadClassifier(torch.nn.Module):
     They are the softmaxes of logits [2, 0] and [0, 0].
     """
 
-    def forward(self, x: torch.Tensor) -> dict[str, torch.Tensor]:
+    def forward(self, _x: torch.Tensor) -> dict[str, torch.Tensor]:
         return _composed_classification(
             torch.softmax(torch.tensor([[2.0, 0.0]]), dim=1).tolist(),
             [[0.5, 0.5]],
@@ -82,7 +82,7 @@ class TwoHeadClassifier(torch.nn.Module):
 class QuarterClassifier(torch.nn.Module):
     """One classification head whose fixed probabilities are ``[0.5, 0.25, 0.25]``."""
 
-    def forward(self, x: torch.Tensor) -> dict[str, torch.Tensor]:
+    def forward(self, _x: torch.Tensor) -> dict[str, torch.Tensor]:
         return _composed_classification([[0.5, 0.25, 0.25]])
 
 
@@ -99,7 +99,7 @@ class FixedSemanticSegmenter(torch.nn.Module):
     Its decode also carries each pixel's argmax class, int64 ``[1, 2, 4]``.
     """
 
-    def forward(self, x: torch.Tensor) -> dict[str, torch.Tensor]:
+    def forward(self, _x: torch.Tensor) -> dict[str, torch.Tensor]:
         probs = torch.tensor(SEMANTIC_PIXELS).permute(2, 0, 1).unsqueeze(0)
         return compose(
             [
@@ -122,7 +122,7 @@ class FixedOrdinal(torch.nn.Module):
         super().__init__()
         self.head = OrdinalHead(1, len(ORDINAL_CONDITIONALS) + 1)
 
-    def forward(self, x: torch.Tensor) -> dict[str, torch.Tensor]:
+    def forward(self, _x: torch.Tensor) -> dict[str, torch.Tensor]:
         logits = torch.logit(torch.tensor([ORDINAL_CONDITIONALS]))
         return compose([self.head.decode({"logits": logits})])
 
@@ -130,7 +130,7 @@ class FixedOrdinal(torch.nn.Module):
 class FixedRegressor(torch.nn.Module):
     """One regression head whose fixed value is 0.42."""
 
-    def forward(self, x: torch.Tensor) -> dict[str, torch.Tensor]:
+    def forward(self, _x: torch.Tensor) -> dict[str, torch.Tensor]:
         return compose([{PREDICTION_KEY["regression"]: torch.tensor([0.42])}])
 
 
@@ -155,7 +155,7 @@ class ScorelessDetector(torch.nn.Module):
     """A detector answering one box and its label and no ``scores``."""
 
     def forward(
-        self, imgs: list[torch.Tensor]
+        self, _imgs: list[torch.Tensor]
     ) -> list[dict[str, torch.Tensor]]:
         return [
             {

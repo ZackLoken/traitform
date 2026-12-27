@@ -336,7 +336,7 @@ def test_derive_iou_match_threshold_scales_with_object_size() -> None:
 
 
 @pytest.mark.parametrize(
-    "size, jitter_px, margin",
+    ("size", "jitter_px", "margin"),
     [(1000, 12.0, 0.05), (60, 0.0, 0.0), (60, 50.0, 0.0)],
 )
 def test_derive_iou_match_threshold_answers_the_modeled_value_at_either_end(
@@ -558,7 +558,7 @@ def test_derive_block_scale_px_photographic_raster_path_refuses_named(
     ]
     photo_path = write_image(tmp_path / "plot.jpg", (8, 8))
     boxes = [(x, 0, 20, 20) for x in range(0, 40, 20)]
-    with pytest.raises(ValueError) as exc_info:
+    with pytest.raises(ValueError, match="is not a raster file") as exc_info:
         derive_block_scale_px(
             tile_size=16,
             objects=_regions([boxes])[0],
@@ -613,7 +613,7 @@ def test_derive_block_scale_px_unprojected_raster_falls_back_to_gt_spacing(
         PlantRecord("p1", "a1", 0, 0, 0, 45.000898, -93.0),
     ]
 
-    def _boom(tags: TiffTags, path: Path) -> NoReturn:
+    def _boom(_tags: TiffTags, _path: Path) -> NoReturn:
         raise orthomosaic_mapping.GeoreferencingError("no geokeys")
 
     monkeypatch.setattr(orthomosaic_mapping, "geotransform_of", _boom)

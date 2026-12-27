@@ -36,10 +36,9 @@ if TYPE_CHECKING:
     from traitform_mcp.pipelines.inference.passes import DetectionPass
     from traitform_mcp.pipelines.training.evaluation import EvaluationRecord
 
-torch = pytest.importorskip(
-    "torch"
-)  # evaluation.py imports torch at module load
+pytest.importorskip("torch")  # evaluation.py imports torch at module load
 
+import torch
 from traitform_annotation.state import Annotation, BBox
 from traitform_mcp.pipelines.postprocessing import phenology as phenology_mod
 from traitform_mcp.pipelines.training.evaluation import (
@@ -486,8 +485,8 @@ def test_golden_evaluate_model_runs_each_regime_at_its_stated_conf_and_refuses_n
 
         def predict_sliced(
             self,
-            path: str | Path | BandGroupRef | WindowedRasterReader,
-            **kw: Execution
+            _path: str | Path | BandGroupRef | WindowedRasterReader,
+            **_kw: Execution
             | int
             | str
             | dict
@@ -506,7 +505,7 @@ def test_golden_evaluate_model_runs_each_regime_at_its_stated_conf_and_refuses_n
     monkeypatch.setattr(
         evaluation,
         "evaluate",
-        lambda *a, **k: {
+        lambda *_a, **_k: {
             "loss": 0.1,
             "precision": 0.4,
             "recall": 0.5,
@@ -514,7 +513,7 @@ def test_golden_evaluate_model_runs_each_regime_at_its_stated_conf_and_refuses_n
         },
     )
     monkeypatch.setattr(
-        predictor_mod, "GenericPredictor", lambda *a, **kw: _StubPredictor()
+        predictor_mod, "GenericPredictor", lambda *_a, **_kw: _StubPredictor()
     )
 
     unstated_conf = {

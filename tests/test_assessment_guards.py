@@ -12,12 +12,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING, NoReturn
 
 import pytest
+import traitform_store as ts
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from PIL import ImageDraw
     from traitform_mcp.pipelines.data.band_groups import BandGroupRef
     from traitform_mcp.pipelines.data.selection import Selection
     from traitform_mcp.pipelines.execution import Execution, MaskCut, Pass
@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from traitform_mcp.traits import TraitEntry
     from traitform_mcp.workspace import BoundProject
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 pytest.importorskip("pycocotools")
 
 from traitform_annotation import json_io
@@ -370,7 +370,7 @@ def test_a_selection_spanning_two_dataset_roots_refuses_naming_both(
         dataset_fingerprint=drawn.dataset_fingerprint,
     )
 
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(ts.ReadRefusedError) as refused:
         write_selection(selection_dir, spanning, project=tmp_path)
 
     assert str(refused.value) == (
@@ -408,7 +408,7 @@ def test_a_selection_with_a_sample_under_no_image_tree_refuses_at_its_write(
     shutil.copyfile(first.source, loose)
     out = tmp_path / "rewritten"
 
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(ts.ReadRefusedError) as refused:
         write_selection(
             out,
             replace(drawn, samples=(replace(first, source=str(loose)), *rest)),
@@ -790,7 +790,7 @@ def test_a_selection_whose_samples_lie_under_no_one_root_refuses_at_its_readers(
         assert isinstance(served, dict), served
         answer = served["error"]
     elif door == "read_selection":
-        with pytest.raises(ValueError) as refused:
+        with pytest.raises(ts.ReadRefusedError) as refused:
             read_selection(selection_dir, project=tmp_path)
         answer = str(refused.value)
     expected = f"{selection_place(selection_dir)}: {sentence(copies)}{step}"
@@ -1037,7 +1037,7 @@ def test_an_iou_match_operationalization_is_proposed_only_with_its_jitter_and_ma
 
 
 @pytest.mark.parametrize(
-    "field, value",
+    ("field", "value"),
     [
         ("iou_jitter_px", -3.0),
         ("iou_jitter_px", "nan"),
@@ -1347,9 +1347,7 @@ def test_a_scalar_prediction_carrying_no_output_refuses_the_assessment_by_name(
         def predict_batch(
             self,
             sources: list[str | Path | BandGroupRef],
-            execution: Execution,
-            *,
-            tile_batch_size: int,
+            **_kwargs: object,
         ) -> list[HeadPass]:
             return [
                 HeadPass(
@@ -1392,10 +1390,8 @@ def test_a_scalar_prediction_carrying_no_output_refuses_the_assessment_by_name(
     class Short:
         def predict_batch(
             self,
-            sources: list[str | Path | BandGroupRef],
-            execution: Execution,
-            *,
-            tile_batch_size: int,
+            _sources: list[str | Path | BandGroupRef],
+            **_kwargs: object,
         ) -> list[HeadPass]:
             return []
 
@@ -1427,9 +1423,7 @@ def test_a_polygon_that_fails_to_rasterize_refuses_rather_than_training_an_empty
     )
     dataset = dataset_over("instance_seg", images_dir, subject=SUBJECT)
 
-    def refuse(
-        self: ImageDraw.ImageDraw, *args: object, **kwargs: object
-    ) -> NoReturn:
+    def refuse(*_args: object, **_kwargs: object) -> NoReturn:
         raise ValueError("the ring would not draw")
 
     monkeypatch.setattr(ImageDraw.ImageDraw, "polygon", refuse)

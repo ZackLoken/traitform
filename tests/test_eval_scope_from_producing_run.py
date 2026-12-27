@@ -139,9 +139,9 @@ def test_run_id_evaluation_scopes_ground_truth_to_the_runs_own_subject(
     captured: dict = {}
 
     def _fake(
-        pass_: Pass,
+        _pass: Pass,
         loader: DataLoader,
-        **kw: float | TilingSpec | TraitEntry | None,
+        **_kw: float | TilingSpec | TraitEntry | None,
     ) -> dict:
         captured["ds"] = loader.dataset
         return {"eval_regime": "tile-level"}

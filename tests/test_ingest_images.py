@@ -671,7 +671,7 @@ def test_a_stated_date_whose_records_fail_to_commit_changes_nothing(
 
     image = _undated_labeled(project, tmp_path)
 
-    def refused(self: Txn, key: Key, value: JsonValue) -> NoReturn:
+    def refused(_self: Txn, key: Key, _value: JsonValue) -> NoReturn:
         raise ts.StoreBusyError(key, 0.0)
 
     monkeypatch.setattr(Txn, "write", refused)
@@ -706,7 +706,7 @@ def test_a_failed_stated_date_keeps_another_writers_file_in_the_bucket_it_made(
     image = _undated_labeled(project, tmp_path)
     bucket_dir = image_dir(project, "2026-05-15")
 
-    def refused(self: Txn, key: Key, value: JsonValue) -> NoReturn:
+    def refused(_self: Txn, key: Key, _value: JsonValue) -> NoReturn:
         (bucket_dir / "stranger.png").write_bytes(b"another writer's")
         raise ts.StoreBusyError(key, 0.0)
 
@@ -774,7 +774,7 @@ def test_a_failed_stated_date_leaves_the_empty_bucket_a_racer_made(
     make = Path.mkdir
     raced = []
 
-    def refused(self: Txn, key: Key, value: JsonValue) -> NoReturn:
+    def refused(_self: Txn, key: Key, _value: JsonValue) -> NoReturn:
         raise ts.StoreBusyError(key, 0.0)
 
     def racer_first(
@@ -819,7 +819,7 @@ def test_a_failed_stated_date_raises_its_cause_when_its_bucket_fills_before_remo
     bucket_dir = image_dir(project, "2026-05-15")
     remove = Path.rmdir
 
-    def refused(self: Txn, key: Key, value: JsonValue) -> NoReturn:
+    def refused(_self: Txn, key: Key, _value: JsonValue) -> NoReturn:
         raise ts.StoreBusyError(key, 0.0)
 
     def landed_first(self: Path) -> None:
@@ -858,10 +858,10 @@ def test_a_failed_stated_date_raises_a_refused_bucket_removal(
 
     image = _undated_labeled(project, tmp_path)
 
-    def refused(self: Txn, key: Key, value: JsonValue) -> NoReturn:
+    def refused(_self: Txn, key: Key, _value: JsonValue) -> NoReturn:
         raise ts.StoreBusyError(key, 0.0)
 
-    def denied(self: Path) -> NoReturn:
+    def denied(_self: Path) -> NoReturn:
         raise PermissionError("access denied")
 
     monkeypatch.setattr(Txn, "write", refused)
@@ -888,7 +888,7 @@ def test_a_stated_date_whose_first_copy_fails_raises_that_cause(
 
     image = _undated_labeled(project, tmp_path)
 
-    def unavailable(*args: object, **kwargs: object) -> NoReturn:
+    def unavailable(*_args: object, **_kwargs: object) -> NoReturn:
         raise OSError("disk unavailable")
 
     monkeypatch.setattr(ts, "put_blob", unavailable)

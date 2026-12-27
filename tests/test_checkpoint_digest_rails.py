@@ -18,9 +18,10 @@ if TYPE_CHECKING:
 
     from traitform_mcp.model_registry import Listed
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
+import torch
 from traitform_mcp.pipelines.execution import Stated
 from traitform_mcp.pipelines.model_build import METRICS_KEY, STATE_DICT_KEY
 
@@ -308,8 +309,8 @@ def test_review_priority_route_worker_completes_the_job_with_a_registered_checkp
     monkeypatch.setattr(
         al_scorer,
         "resolve_scorer",
-        lambda block, task: SimpleNamespace(
-            score=lambda sources, labeled, predictor: []
+        lambda _block, _task: SimpleNamespace(
+            score=lambda _sources, _labeled, _predictor: []
         ),
     )
 

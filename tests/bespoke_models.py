@@ -13,6 +13,15 @@ from typing import TYPE_CHECKING
 import torch
 import torch.nn as nn
 from torch.nn import functional
+from traitform_mcp.pipelines.components.backbones import BackboneWrapper
+from traitform_mcp.pipelines.components.heads import (
+    ClassificationHead,
+    OrdinalHead,
+    RegressionHead,
+    SemanticSegHead,
+)
+from traitform_mcp.pipelines.components.necks import FPN, GlobalAvgPoolNeck
+from traitform_mcp.pipelines.eval_output import compose
 from traitform_mcp.pipelines.model_build import METRICS_KEY, STATE_DICT_KEY
 
 if TYPE_CHECKING:
@@ -297,16 +306,6 @@ def save_built_weights_and_a_second_checkpoint(ctx: TrainContext) -> None:
 # for the non-detector tasks. Same forward contract the trainer/eval expect:
 # a loss dict in train mode, the heads' decoded predictions composed in eval mode.
 # ---------------------------------------------------------------------------
-
-from traitform_mcp.pipelines.components.backbones import BackboneWrapper
-from traitform_mcp.pipelines.components.heads import (
-    ClassificationHead,
-    OrdinalHead,
-    RegressionHead,
-    SemanticSegHead,
-)
-from traitform_mcp.pipelines.components.necks import FPN, GlobalAvgPoolNeck
-from traitform_mcp.pipelines.eval_output import compose
 
 
 def timm_backbone(
@@ -889,7 +888,7 @@ class FixedMaskSegmenter(_OneConvDetector):
         self.regions, self.value, self.box = regions, value, box
 
     def forward(
-        self, images: list[torch.Tensor], targets: list[dict] | None = None
+        self, images: list[torch.Tensor], _targets: list[dict] | None = None
     ) -> DetectorOutput:
         from tests._producer_fixtures import painted_array
 
@@ -925,7 +924,6 @@ class FixedMaskSegmenter(_OneConvDetector):
 
 def build_fixed_mask_instance_seg(
     *,
-    num_classes: int = 1,
     in_chans: int = 3,
     regions: list,
     value: float,
@@ -1001,7 +999,7 @@ class BareNoKnobDetector(nn.Module):
 
 
 def build_bare_score_thresh_detector(
-    *, in_chans: int = 3, num_classes: int = 1, **_handed: object
+    *, in_chans: int = 3, **_handed: object
 ) -> BareScoreThreshDetector:
     """Build a :class:`BareScoreThreshDetector` as a ``model_source`` builder.
 
@@ -1011,7 +1009,7 @@ def build_bare_score_thresh_detector(
 
 
 def build_bare_no_knob_detector(
-    *, in_chans: int = 3, num_classes: int = 1, **_handed: object
+    *, in_chans: int = 3, **_handed: object
 ) -> BareNoKnobDetector:
     """Build a :class:`BareNoKnobDetector` as a ``model_source`` builder.
 
@@ -1070,9 +1068,7 @@ class BrightRegionDetector(_KeepsItsOperatingPoint, nn.Module):
     presence.
     """
 
-    def __init__(
-        self, in_chans: int = 3, bright: float = 0.5, decoy_score: float = 0.03
-    ) -> None:
+    def __init__(self, bright: float = 0.5, decoy_score: float = 0.03) -> None:
         super().__init__()
         self.logit = nn.Parameter(torch.tensor([2.5]))
         self.bright = float(bright)
@@ -1155,20 +1151,16 @@ class BrightRegionDetector(_KeepsItsOperatingPoint, nn.Module):
 
 def build_bright_region_detector(
     *,
-    in_chans: int = 3,
-    num_classes: int = 1,
     bright: float = 0.5,
     decoy_score: float = 0.03,
     **_handed: object,
 ) -> BrightRegionDetector:
     """Build a :class:`BrightRegionDetector` as a ``model_source`` builder.
 
-    It passes ``in_chans``, ``bright`` and ``decoy_score`` and reads none of the detector
-    geometry or statistics the platform hands it.
+    It passes ``bright`` and ``decoy_score`` and reads none of the dimensions, detector geometry
+    or statistics the platform hands it.
     """
-    return BrightRegionDetector(
-        in_chans=in_chans, bright=bright, decoy_score=decoy_score
-    )
+    return BrightRegionDetector(bright=bright, decoy_score=decoy_score)
 
 
 class BrightBlobDetector(_KeepsItsOperatingPoint, nn.Module):
@@ -1186,9 +1178,7 @@ class BrightBlobDetector(_KeepsItsOperatingPoint, nn.Module):
     ``seen_band_peaks``.
     """
 
-    def __init__(
-        self, in_chans: int = 3, with_masks: bool = False, attributes: int = 0
-    ) -> None:
+    def __init__(self, with_masks: bool = False, attributes: int = 0) -> None:
         super().__init__()
         self.logit = nn.Parameter(torch.tensor([0.0]))
         self.with_masks = with_masks
@@ -1270,8 +1260,6 @@ class BrightBlobDetector(_KeepsItsOperatingPoint, nn.Module):
 
 def build_bright_blob_detector(
     *,
-    in_chans: int = 3,
-    num_classes: int = 1,
     with_masks: bool = False,
     attributes: tuple = (),
     **_handed: object,
@@ -1281,7 +1269,7 @@ def build_bright_blob_detector(
     A ``model_source`` builder; its blobs read none of the detector geometry or statistics.
     """
     return BrightBlobDetector(
-        in_chans=in_chans, with_masks=with_masks, attributes=len(attributes)
+        with_masks=with_masks, attributes=len(attributes)
     )
 
 
@@ -1309,8 +1297,6 @@ class WholeBlobDetector(BrightBlobDetector):
 
 def build_whole_blob_detector(
     *,
-    in_chans: int = 3,
-    num_classes: int = 1,
     attributes: tuple = (),
     **_handed: object,
 ) -> WholeBlobDetector:
@@ -1318,4 +1304,4 @@ def build_whole_blob_detector(
 
     A ``model_source`` builder reading none of the detector geometry or statistics.
     """
-    return WholeBlobDetector(in_chans=in_chans, attributes=len(attributes))
+    return WholeBlobDetector(attributes=len(attributes))

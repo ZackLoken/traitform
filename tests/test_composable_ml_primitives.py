@@ -20,7 +20,8 @@ if TYPE_CHECKING:
         GenericPredictor,
     )
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
+import torch
 import torch.nn as nn
 
 from tests._producer_fixtures import dataset_over, run_over
@@ -224,8 +225,8 @@ class TestActiveLearningScoringLogic:
             def score(
                 self,
                 image_paths: list[Path | BandGroupRef],
-                labeled: list[Path | BandGroupRef],
-                predictor: GenericPredictor | None,
+                _labeled: list[Path | BandGroupRef],
+                _predictor: GenericPredictor | None,
             ) -> list[tuple[Path | BandGroupRef, float]]:
                 """Return each candidate at its stem's table score, descending."""
                 by_stem = {"cap": 1.0, "plain": 0.0}

@@ -4,16 +4,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
-from traitform_mcp.pipelines.execution import (
-    DEFAULT_IMAGE_BATCH_SIZE,
-    DEFAULT_TILE_BATCH_SIZE,
-)
 from traitform_mcp.pipelines.image_utils import source_path_of
 
 from tests._chain_fixtures import detected, detection_pass
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Sequence
     from pathlib import Path
 
     import pytest
@@ -21,7 +17,6 @@ if TYPE_CHECKING:
     from traitform_mcp.pipelines.execution import Execution
     from traitform_mcp.pipelines.image_utils import BandGroupRef
     from traitform_mcp.pipelines.inference.generic_predictor import (
-        SliceBatch,
         WindowedRasterReader,
     )
     from traitform_mcp.pipelines.inference.passes import (
@@ -73,7 +68,7 @@ class StubPredictor:
         self.checkpoint = None
 
     def built(
-        self, checkpoint: VerifiedCheckpoint, device: str | None = None
+        self, checkpoint: VerifiedCheckpoint, **_kwargs: object
     ) -> StubPredictor:
         """Return this predictor, keeping ``checkpoint``'s path as its checkpoint."""
         self.checkpoint = getattr(checkpoint, "path", checkpoint)
@@ -89,9 +84,7 @@ class StubPredictor:
         self,
         image_paths: list[str | Path | BandGroupRef],
         execution: Execution,
-        *,
-        tile_batch_size: int = DEFAULT_TILE_BATCH_SIZE,
-        batch_size: int = DEFAULT_IMAGE_BATCH_SIZE,
+        **_kwargs: object,
     ) -> list[DetectionPass]:
         self.calls += 1
         self.executions.append(execution)
@@ -102,10 +95,8 @@ class StubPredictor:
         source: str | Path | BandGroupRef | WindowedRasterReader,
         *,
         execution: Execution,
-        tile_batch_size: int,
         source_label: str = "",
-        prior: SliceBatch | None = None,
-        progress: Callable[[int, int, SliceBatch], None] | None = None,
+        **_kwargs: object,
     ) -> DetectionPass:
         self.calls += 1
         self.executions.append(execution)

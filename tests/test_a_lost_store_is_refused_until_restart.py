@@ -264,8 +264,9 @@ def test_a_held_root_whose_database_was_overwritten_is_refused_and_stays_refused
     assert_lost(still.value, database)
 
 
+@pytest.mark.usefixtures("backend")
 def test_a_thread_holding_a_connection_is_refused_once_another_thread_marks_the_root(
-    backend: SqliteBackend, tmp_path: Path
+    tmp_path: Path,
 ) -> None:
     """A thread with its own open connection is refused after another thread's open marks it.
 
@@ -288,7 +289,7 @@ def test_a_thread_holding_a_connection_is_refused_once_another_thread_marks_the_
         assert marked.wait(30)
         try:
             seen.append(ts.read(key))
-        except BaseException as exc:
+        except ts.StoreError as exc:
             seen.append(exc)
         done.set()
 

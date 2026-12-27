@@ -154,8 +154,8 @@ def console_cases(
     monkeypatch.setattr(
         predmod,
         "GenericPredictor",
-        lambda *a, **k: SimpleNamespace(
-            predict_batch=lambda sources, **kw: [
+        lambda *_a, **_k: SimpleNamespace(
+            predict_batch=lambda _sources, **_kw: [
                 detection_pass(
                     "c.jpg", (8, 8), [detected((0, 0, 1, 1), 0.5)], cap=2
                 )

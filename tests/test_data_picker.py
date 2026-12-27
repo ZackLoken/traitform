@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from traitform_mcp.pipelines.data.selection import Selection
     from traitform_mcp.pipelines.schemas import DataSpec
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
 import traitform_store as ts
@@ -371,9 +371,9 @@ def _bound_to_a_selection_deleted_after_binding(tmp_path: Path) -> dict:
         (_bound_to_a_selection_deleted_after_binding, "unreadable"),
     ],
 )
+@pytest.mark.usefixtures("opened_project")
 def test_the_split_route_serves_a_refused_bound_selection_as_the_readers_record(
     tmp_path: Path,
-    opened_project: Path,
     client: TestClient,
     bound_to: Callable[[Path], dict],
     kind: str,
@@ -408,9 +408,9 @@ def test_the_split_route_serves_a_refused_bound_selection_as_the_readers_record(
     assert check["reason"] == refused.value.served.model_dump(mode="json")
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_the_split_route_admits_a_bound_run_over_the_selection_it_drew(
     tmp_path: Path,
-    opened_project: Path,
     client: TestClient,
 ) -> None:
     """The split route admits "As recorded" for a bound run over the draw it bound, untouched."""
@@ -554,9 +554,9 @@ def test_list_split_choices_offers_a_table_selection_for_a_table_configuration(
     assert offered[str(root / "splits" / "rows")]["check"] == ADMITTED, offered
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_list_split_choices_route_404s_for_an_unknown_experiment(
     tmp_path: Path,
-    opened_project: Path,
     monkeypatch: pytest.MonkeyPatch,
     client: TestClient,
 ) -> None:
@@ -1077,9 +1077,9 @@ def test_list_split_choices_offers_a_case_respelled_duplicate_manifest_once(
 # -- POST /api/training/runs's selection_dir --------------------------------
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_relaunch_route_refuses_a_selection_dir_the_launch_cannot_bind(
     tmp_path: Path,
-    opened_project: Path,
     monkeypatch: pytest.MonkeyPatch,
     client: TestClient,
 ) -> None:
@@ -1123,9 +1123,9 @@ def test_relaunch_route_refuses_a_selection_dir_the_launch_cannot_bind(
     assert resp_disabled.status_code == 422
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_relaunch_route_launches_the_stated_data_unchanged_when_no_partition_is_chosen(
     tmp_path: Path,
-    opened_project: Path,
     monkeypatch: pytest.MonkeyPatch,
     client: TestClient,
 ) -> None:
@@ -1174,9 +1174,9 @@ def _relaunched_config(project: Path, response: httpx.Response) -> RunRecord:
     ).record
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_relaunch_route_launches_a_new_run_with_the_chosen_partition(
     tmp_path: Path,
-    opened_project: Path,
     monkeypatch: pytest.MonkeyPatch,
     client: TestClient,
 ) -> None:
@@ -1220,9 +1220,9 @@ def test_relaunch_route_launches_a_new_run_with_the_chosen_partition(
     assert read_record(source_path) == source_before
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_relaunch_route_admits_a_symlinked_spelling_of_an_offered_split_directory(
     tmp_path: Path,
-    opened_project: Path,
     monkeypatch: pytest.MonkeyPatch,
     client: TestClient,
 ) -> None:

@@ -572,8 +572,9 @@ def test_a_count_under_a_revision_stating_no_count_refuses(
     assert PER_IMAGE_COUNT in str(excinfo.value)
 
 
+@pytest.mark.usefixtures("delivery_root")
 def test_the_count_tool_hands_back_no_counts_when_it_refuses(
-    delivery_root: Path, tmp_path: Path
+    tmp_path: Path,
 ) -> None:
     """The count tool's refusal hands back no counts and writes no CSV.
 
@@ -609,8 +610,8 @@ def test_the_count_tool_hands_back_no_counts_when_it_refuses(
     assert not (tmp_path / "o.csv").exists()
 
 
+@pytest.mark.usefixtures("delivery_root")
 def test_a_phenotype_no_confirmed_trait_delivers_refuses_and_names_the_proposing_tool(
-    delivery_root: Path,
     tmp_path: Path,
 ) -> None:
     """A trait delivering the phenotype only in an unconfirmed revision is named in the refusal."""
@@ -630,8 +631,8 @@ def test_a_phenotype_no_confirmed_trait_delivers_refuses_and_names_the_proposing
     assert "propose_trait" in str(excinfo.value)
 
 
+@pytest.mark.usefixtures("delivery_root")
 def test_a_phenotype_two_confirmed_traits_deliver_refuses_as_ambiguous(
-    delivery_root: Path,
     tmp_path: Path,
 ) -> None:
     fx.propose_and_confirm(
@@ -650,8 +651,9 @@ def test_a_phenotype_two_confirmed_traits_deliver_refuses_as_ambiguous(
     assert "second_deliverer" in str(excinfo.value)
 
 
+@pytest.mark.usefixtures("delivery_root")
 def test_a_revision_states_each_aggregate_kind_it_delivers(
-    delivery_root: Path, tmp_path: Path
+    tmp_path: Path,
 ) -> None:
     """A revision states each aggregate kind it delivers.
 

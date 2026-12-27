@@ -49,7 +49,7 @@ def test_a_confirmation_over_a_refused_trait_record_answers_its_readers_sentence
         traits.trait_key(opened_project, "bud_opening"), stored
     )
 
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(traitform_store.ReadRefusedError) as refused:
         traits.read_trait("bud_opening", opened_project)
     resp = client.post(
         "/api/results/traits/confirm",
@@ -118,7 +118,7 @@ def test_opening_a_project_whose_gui_snapshot_is_refused_answers_its_readers_iss
         key, traitform_store.read(key) | {"active_tab": "not-a-real-tab"}
     )
 
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(traitform_store.ReadRefusedError) as refused:
         read_gui_snapshot(made.root)
     resp = client.post(
         "/api/projects/open", json={"id": made.id, "user": "grower"}
@@ -171,7 +171,7 @@ def test_opening_a_project_whose_snapshot_names_no_capture_folder_answers_its_is
     stored["dataset"]["date"] = "2026/02/11"
     traitform_store.replace(key, stored)
 
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(traitform_store.ReadRefusedError) as refused:
         read_gui_snapshot(made.root)
     resp = client.post(
         "/api/projects/open", json={"id": made.id, "user": "grower"}
@@ -229,7 +229,7 @@ def test_a_refused_memory_record_lists_with_the_issues_its_reader_raises(
         stored.model_dump(mode="json") | {"category": "not_a_category"},
     )
 
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(traitform_store.ReadRefusedError) as refused:
         read_memory(FrictionReport, str(project), damaged["id"])
     entries = load_project_memory(project, MemoryKind.reports)["entries"]
 
@@ -264,7 +264,7 @@ def test_a_refused_delivery_event_refuses_the_listing_with_its_readers_issues(
         key, traitform_store.read(key) | {"produced_at": "not an instant"}
     )
 
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(traitform_store.ReadRefusedError) as refused:
         delivery.read_delivery_events(opened_project)
     resp = client.get("/api/results/delivery-events")
 

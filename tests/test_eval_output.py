@@ -18,9 +18,10 @@ import numpy as np
 import pytest
 
 pytest.importorskip("torch")
-metrics = pytest.importorskip("sklearn.metrics")
+pytest.importorskip("sklearn.metrics")
 
 import torch
+from sklearn import metrics
 from traitform_mcp.pipelines.eval_output import (
     CONFIDENCES,
     PREDICTION_KEY,

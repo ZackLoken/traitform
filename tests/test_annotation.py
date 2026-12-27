@@ -118,6 +118,7 @@ def test_the_annotation_doors_answer_a_photograph_that_will_not_decode_with_the_
     ``.jpg``; each answers the error ``image_path_dimensions`` raises for it.
     """
     import pytest
+    from PIL import UnidentifiedImageError
     from traitform_mcp.dataset_layout import image_dir
     from traitform_mcp.pipelines.image_utils import image_path_dimensions
 
@@ -125,7 +126,7 @@ def test_the_annotation_doors_answer_a_photograph_that_will_not_decode_with_the_
     from tests._server_calls import decoded_answer, results_through_handshake
 
     (stub,) = stub_images(image_dir(project, "2026-04-01"), ["a_1.jpg"])
-    with pytest.raises(OSError) as refused:
+    with pytest.raises(UnidentifiedImageError) as refused:
         image_path_dimensions(stub)
 
     results = results_through_handshake(

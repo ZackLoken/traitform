@@ -19,9 +19,10 @@ if TYPE_CHECKING:
     from traitform_mcp.pipelines.model_build import SourceLayout
     from traitform_mcp.pipelines.schemas import ModelSourceSchema
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
+import torch
 from traitform_mcp.pipelines.eval_output import PREDICTION_KEY, compose
 from traitform_mcp.pipelines.model_build import build_from_model_source
 from traitform_mcp.pipelines.model_contract import (
@@ -157,8 +158,8 @@ def test_a_config_stating_no_model_source_is_refused_at_validation() -> None:
 
 
 def test_build_from_model_source_bad_builder_raises() -> None:
+    source, layout = _source(f"{Path(__file__).stem}:does_not_exist")
     with pytest.raises(ValueError, match="not found|Invalid dotted"):
-        source, layout = _source(f"{Path(__file__).stem}:does_not_exist")
         build_from_model_source(source, layout, {"in_chans": 3}, _UNRESOLVED)
 
 
@@ -217,7 +218,7 @@ def test_check_model_contract_gradient_norm_survives_a_float32_overflow() -> (
             self.lin = nn.Linear(4, 4)
 
         def forward(
-            self, images: Tensor, targets: dict | None = None
+            self, _images: Tensor, _targets: dict | None = None
         ) -> dict[str, Tensor]:
             if self.training:
                 return {
@@ -255,7 +256,7 @@ def test_check_model_contract_rejects_prediction_free_eval_output() -> None:
             self.lin = nn.Linear(4, 4)
 
         def forward(
-            self, images: Tensor, targets: dict | None = None
+            self, _images: Tensor, _targets: dict | None = None
         ) -> dict[str, Tensor] | dict[str, str]:
             if self.training:
                 return {"loss": self.lin(torch.rand(1, 4)).sum()}
@@ -282,7 +283,7 @@ def test_check_model_contract_accepts_a_ragged_nested_eval_output() -> None:
             self.lin = nn.Linear(4, 4)
 
         def forward(
-            self, images: Tensor, targets: dict | None = None
+            self, _images: Tensor, _targets: dict | None = None
         ) -> dict[str, Tensor] | dict[str, list[Tensor]]:
             if self.training:
                 return {"loss": self.lin(torch.rand(1, 4)).sum()}

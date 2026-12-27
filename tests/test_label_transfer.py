@@ -566,7 +566,7 @@ def test_the_coco_door_decides_no_image_fact_of_its_own(
     handed: list[tuple[dict, list[str]]] = []
 
     def recorded(
-        dataset_root: Path, labels: dict, **kwargs: list[str]
+        _dataset_root: Path, labels: dict, **kwargs: list[str]
     ) -> dict:
         handed.append((labels, kwargs["faults"]))
         return {"written": {}}

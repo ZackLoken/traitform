@@ -824,7 +824,7 @@ def test_a_pass_whose_document_fails_to_encode_publishes_nothing(
 
     monkeypatch.setattr(export, "encode_predictions", failing_second_document)
     ckpt = registered_checkpoint(tmp_path)
-    with pytest.raises(OSError):
+    with pytest.raises(OSError, match="disk full"):
         itools.run_inference(
             tmp_path,
             ckpt,
@@ -1313,7 +1313,7 @@ def test_a_missing_image_is_reported_whatever_document_its_stem_holds(
 
 
 @pytest.mark.parametrize(
-    "change, fault",
+    ("change", "fault"),
     [
         (
             {
