@@ -174,7 +174,7 @@ def make_proposer() -> object:
     from traitform_mcp.pipelines.proposal import Proposal
 
     class _Empty:
-        def propose(self, image_path: str, **params: object) -> Proposal:
+        def propose(self, _image_path: str, **_params: object) -> Proposal:
             return Proposal([], NoPass())
 
     return _Empty()

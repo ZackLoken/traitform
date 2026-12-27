@@ -46,7 +46,7 @@ UNIT_CANDIDATE = {
 class PatchProposer:
     """A proposer that reports the red patch in the pixels it is handed."""
 
-    def propose(self, image_path: str, **params: object) -> Proposal:
+    def propose(self, image_path: str, **_params: object) -> Proposal:
         arr = np.asarray(Image.open(image_path).convert("RGB"))
         mask = (arr[:, :, 0] > 200) & (arr[:, :, 1] < 50) & (arr[:, :, 2] < 50)
         ys, xs = np.nonzero(mask)
@@ -131,7 +131,6 @@ def test_fixture_rotation_is_actually_reversed_by_exif_orientation(
 
 def test_region_crop_carries_no_exif_orientation_tag(
     exif_rotated_source: Path,
-    tmp_path: Path,
 ) -> None:
     """The region crop `propose_annotations` writes for the engine carries no EXIF orientation tag.
 
@@ -225,11 +224,11 @@ def test_region_scoped_proposal_cleans_up_temp_crop_on_engine_failure(
     )
 
     class BoomProposer:
-        def propose(self, image_path: str, **params: object) -> Proposal:
+        def propose(self, _image_path: str, **_params: object) -> Proposal:
             raise RuntimeError("engine exploded")
 
     monkeypatch.setattr(
-        proposal, "resolve_proposer", lambda engine: BoomProposer()
+        proposal, "resolve_proposer", lambda _engine: BoomProposer()
     )
 
     before = set(Path(tempfile_gettempdir()).glob("traitform-propose-crop-*"))
@@ -333,7 +332,7 @@ class TestRegionFrameIsTheResolvedImageSources:
         )
 
         monkeypatch.setattr(
-            proposal, "resolve_proposer", lambda engine: PatchProposer()
+            proposal, "resolve_proposer", lambda _engine: PatchProposer()
         )
 
         result = propose_annotations(
@@ -381,13 +380,13 @@ class TestRegionFrameIsTheResolvedImageSources:
         )
 
         class NeverProposer:
-            def propose(self, image_path: str, **params: object) -> Proposal:
+            def propose(self, _image_path: str, **_params: object) -> Proposal:
                 raise AssertionError(
                     "the engine ran on a source with no RGB frame"
                 )
 
         monkeypatch.setattr(
-            proposal, "resolve_proposer", lambda engine: NeverProposer()
+            proposal, "resolve_proposer", lambda _engine: NeverProposer()
         )
 
         result = propose_annotations(
@@ -429,7 +428,7 @@ class TestRegionFrameIsTheResolvedImageSources:
         crops: list[tuple[str, tuple[int, int]]] = []
 
         class RecordingProposer:
-            def propose(self, image_path: str, **params: object) -> Proposal:
+            def propose(self, image_path: str, **_params: object) -> Proposal:
                 with Image.open(image_path) as im:
                     crops.append((im.mode, im.size))
                 return Proposal(
@@ -447,7 +446,7 @@ class TestRegionFrameIsTheResolvedImageSources:
                 )
 
         monkeypatch.setattr(
-            proposal, "resolve_proposer", lambda engine: RecordingProposer()
+            proposal, "resolve_proposer", lambda _engine: RecordingProposer()
         )
 
         result = propose_annotations(

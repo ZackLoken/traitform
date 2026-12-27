@@ -11,12 +11,15 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
-torch = pytest.importorskip("torch")
-pytest.importorskip("torchvision")
-
 from traitform_annotation.state import Annotation, BBox
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+
+from tests._image_fixtures import write_noise_image
+
+pytest.importorskip("torch")
+pytest.importorskip("torchvision")
+
+import torch
 from traitform_mcp.pipelines.training.generic_trainer import train
 
 from tests._chain_fixtures import (
@@ -24,7 +27,6 @@ from tests._chain_fixtures import (
     BUILT_DETECTOR,
     training_config,
 )
-from tests._image_fixtures import write_noise_image
 from tests._producer_fixtures import (
     big_single_source,
     label_image,
@@ -145,7 +147,7 @@ def test_auto_train_val_malformed_grouping_raises(tmp_path: Path) -> None:
         "scope": {"subject": "bud"},
         "split": _drawn(grouping="not_a_real_grouping_key", val_ratio=0.15),
     }
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Unknown grouping policy"):
         _train_val(tmp_path, "detection", data_cfg)
 
 

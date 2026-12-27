@@ -30,12 +30,13 @@ def test_assert_path_allowed_admits_the_workspace_and_refuses_a_sibling(
 
     outside = tmp_path_factory.mktemp("outside") / "img.jpg"
     outside.write_bytes(b"x")
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="is outside the allowed roots"):
         assert_path_allowed(str(outside))  # a sibling workspace -> refused
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_a_run_id_carrying_a_path_names_no_run_on_the_training_stream(
-    opened_project: Path, client: TestClient
+    client: TestClient,
 ) -> None:
     """A run_id carrying a path separator names no run, so the stream ends naming it.
 

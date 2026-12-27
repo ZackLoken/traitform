@@ -457,7 +457,7 @@ def test_build_sampler_imbalance_samplers_build_with_or_without_the_loader_conte
 
 
 @pytest.mark.parametrize(
-    "block, named",
+    ("block", "named"),
     [
         (sampler("oversample"), "min_count"),
         (sampler("class_balanced", min_count=5), "min_count"),

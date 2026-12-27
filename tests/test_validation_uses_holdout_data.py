@@ -10,9 +10,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
-
-torch = pytest.importorskip("torch")
 from traitform_mcp.pipelines.model_build import METRICS_KEY
+
+pytest.importorskip("torch")
+
+import torch
 from traitform_mcp.pipelines.training.evaluation import evaluate
 from traitform_mcp.pipelines.training.generic_trainer import train
 

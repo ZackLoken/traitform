@@ -227,7 +227,7 @@ def test_load_image_keeps_ndarray_where_pil_has_no_faithful_mode(
 
 
 @pytest.mark.parametrize(
-    "name, channels, dtype, tags",
+    ("name", "channels", "dtype", "tags"),
     [
         ("rgb.tif", 3, np.uint8, {"photometric": "rgb"}),
         ("gray.tif", 1, np.uint8, {}),

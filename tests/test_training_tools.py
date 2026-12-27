@@ -118,7 +118,7 @@ def _damaged(image: Path, stored: bytes) -> None:
 
 
 # --------------------------------------------------------------------------
-# preflight_config: stages
+# The stages preflight_config admits and refuses
 # --------------------------------------------------------------------------
 
 
@@ -841,7 +841,7 @@ def _built_groups(config: dict) -> list[tuple[float, float]]:
 
 @pytest.mark.parametrize("training_source", [None, TRAIN_BESPOKE])
 @pytest.mark.parametrize(
-    "unstated, named",
+    ("unstated", "named"),
     [
         ("conf_threshold", "evaluation.conf_threshold unstated"),
         ("batch_size", "batch_size unstated"),
@@ -1230,11 +1230,11 @@ def _patch_hpo_trial_machinery(
     ds = _FakeDataset()
 
     def fake_auto_train_val(
-        project: Path,
-        task: str,
+        _project: Path,
+        _task: str,
         data: DataSpec,
         transforms: object,
-        plan: SourceLayout,
+        _plan: SourceLayout,
         **_: object,
     ) -> tuple[_FakeDataset, _FakeDataset, Partition, DataSpec]:
         if captured is not None:
@@ -1254,16 +1254,18 @@ def _patch_hpo_trial_machinery(
         )
 
     monkeypatch.setattr(sc, "auto_train_val", fake_auto_train_val)
-    monkeypatch.setattr(sc, "recorded_datasets", lambda *a, **k: (ds, ds))
+    monkeypatch.setattr(sc, "recorded_datasets", lambda *_args: (ds, ds))
     monkeypatch.setattr(
         gt,
         "effective_data_geometry",
-        lambda task, data, train_ds, stated: TrainGeometry(
+        lambda *_args: TrainGeometry(
             native_size=None, object_density=None, detector=None
         ),
     )
     monkeypatch.setattr(gt, "train", fake_train)
-    monkeypatch.setattr(samplers, "build_sampler", lambda *a, **k: None)
+    monkeypatch.setattr(
+        samplers, "build_sampler", lambda *_args, **_kwargs: None
+    )
 
 
 def _spaces_searched(monkeypatch: pytest.MonkeyPatch) -> list:
@@ -1285,12 +1287,7 @@ def _spaces_searched(monkeypatch: pytest.MonkeyPatch) -> list:
 
 
 def _completed_train(
-    run: TrainRun,
-    train_loader: DataLoader,
-    val_loader: DataLoader | None,
-    epoch_callback: Callable[[int, dict], None] | None = None,
-    batch_callback: Callable[[int, int, dict], None] | None = None,
-    resume_from: str = "",
+    run: TrainRun, *_args: object, **_kwargs: object
 ) -> TrainRun:
     """Mark the run completed, reporting no epoch."""
     run.status = "completed"
@@ -1309,11 +1306,10 @@ def test_run_hpo_trial_reports_each_epoch_and_its_result_is_the_best_of_them(
 
     def fake_train(
         run: TrainRun,
-        train_loader: DataLoader,
-        val_loader: DataLoader | None,
+        _train_loader: DataLoader,
+        _val_loader: DataLoader | None,
         epoch_callback: Callable[[int, dict], None] | None = None,
-        batch_callback: Callable[[int, int, dict], None] | None = None,
-        resume_from: str = "",
+        **_kwargs: object,
     ) -> TrainRun:
         for epoch, value in enumerate([50.0, 40.0, 30.0]):
             if epoch_callback:
@@ -1349,11 +1345,10 @@ def test_a_sweeps_best_at_an_end_of_its_stated_range_is_reported(
 
     def fake_train(
         run: TrainRun,
-        train_loader: DataLoader,
-        val_loader: DataLoader | None,
+        _train_loader: DataLoader,
+        _val_loader: DataLoader | None,
         epoch_callback: Callable[[int, dict], None] | None = None,
-        batch_callback: Callable[[int, int, dict], None] | None = None,
-        resume_from: str = "",
+        **_kwargs: object,
     ) -> TrainRun:
         if epoch_callback:
             epoch_callback(0, _row(30.0))
@@ -1378,14 +1373,7 @@ def test_run_hpo_trial_that_fails_has_no_result(
     pytest.importorskip("torch")
     from traitform_mcp.experiments import observe
 
-    def fake_train(
-        run: TrainRun,
-        train_loader: DataLoader,
-        val_loader: DataLoader | None,
-        epoch_callback: Callable[[int, dict], None] | None = None,
-        batch_callback: Callable[[int, int, dict], None] | None = None,
-        resume_from: str = "",
-    ) -> NoReturn:
+    def fake_train(*_args: object, **_kwargs: object) -> NoReturn:
         raise RuntimeError("CUDA out of memory")
 
     base = _detection_base(tmp_path)
@@ -1410,11 +1398,10 @@ def test_run_hpo_trial_result_is_the_highest_value_for_a_higher_is_better_metric
 
     def fake_train(
         run: TrainRun,
-        train_loader: DataLoader,
-        val_loader: DataLoader | None,
+        _train_loader: DataLoader,
+        _val_loader: DataLoader | None,
         epoch_callback: Callable[[int, dict], None] | None = None,
-        batch_callback: Callable[[int, int, dict], None] | None = None,
-        resume_from: str = "",
+        **_kwargs: object,
     ) -> TrainRun:
         for epoch, value in enumerate([0.5, 0.9, 0.6]):
             if epoch_callback:
@@ -1442,11 +1429,10 @@ def test_a_failed_trial_never_outranks_a_real_one_under_a_maximize_direction(
 
     def fake_train_ok(
         run: TrainRun,
-        train_loader: DataLoader,
-        val_loader: DataLoader | None,
+        _train_loader: DataLoader,
+        _val_loader: DataLoader | None,
         epoch_callback: Callable[[int, dict], None] | None = None,
-        batch_callback: Callable[[int, int, dict], None] | None = None,
-        resume_from: str = "",
+        **_kwargs: object,
     ) -> TrainRun:
         if epoch_callback:
             epoch_callback(0, _row(0.7, metric="accuracy"))
@@ -1456,14 +1442,7 @@ def test_a_failed_trial_never_outranks_a_real_one_under_a_maximize_direction(
     real: list = []
     _trial({"optimizer.head_lr": 3e-4}, real.append, base, tmp_path, "real")
 
-    def fake_train_fails(
-        run: TrainRun,
-        train_loader: DataLoader,
-        val_loader: DataLoader | None,
-        epoch_callback: Callable[[int, dict], None] | None = None,
-        batch_callback: Callable[[int, int, dict], None] | None = None,
-        resume_from: str = "",
-    ) -> NoReturn:
+    def fake_train_fails(*_args: object, **_kwargs: object) -> NoReturn:
         raise RuntimeError("boom")
 
     _patch_hpo_trial_machinery(monkeypatch, fake_train_fails, base, tmp_path)
@@ -1492,12 +1471,7 @@ def test_run_hpo_trial_uses_base_augmentation_and_model(
     captured: dict = {}
 
     def fake_train(
-        run: TrainRun,
-        train_loader: DataLoader,
-        val_loader: DataLoader | None,
-        epoch_callback: Callable[[int, dict], None] | None = None,
-        batch_callback: Callable[[int, int, dict], None] | None = None,
-        resume_from: str = "",
+        run: TrainRun, *_args: object, **_kwargs: object
     ) -> TrainRun:
         captured["model_source"] = run.spec.model_source.model_dump(
             exclude_unset=True
@@ -1592,7 +1566,9 @@ def test_run_hpo_trial_producer_fed_data_split_seed_over_the_single_source_spati
     from traitform_mcp.pipelines.training import generic_trainer as gt
 
     monkeypatch.setattr(gt, "train", _completed_train)
-    monkeypatch.setattr(samplers, "build_sampler", lambda *a, **k: None)
+    monkeypatch.setattr(
+        samplers, "build_sampler", lambda *_args, **_kwargs: None
+    )
 
     trial_dir = _trial({"data.split.seed": 3}, [].append, base, tmp_path)
 
@@ -1614,12 +1590,7 @@ def test_a_trials_launch_record_carries_the_seed_it_trained_under(
     captured: dict = {}
 
     def fake_train(
-        run: TrainRun,
-        train_loader: DataLoader,
-        val_loader: DataLoader | None,
-        epoch_callback: Callable[[int, dict], None] | None = None,
-        batch_callback: Callable[[int, int, dict], None] | None = None,
-        resume_from: str = "",
+        run: TrainRun, *_args: object, **_kwargs: object
     ) -> TrainRun:
         captured["seed"] = run.spec.seed
         run.status = "completed"
@@ -1742,13 +1713,11 @@ def test_an_ordinary_launch_config_reaches_preflight_admitted_with_no_issue(
     seen = []
 
     def stub_preflight(
-        project: Path,
+        _project: Path,
         spec: TrainConfigSchema | None,
-        plan: StagedSources | None,
+        _plan: StagedSources | None,
         issues: list[str],
-        *,
-        smoke: bool,
-        overfit: bool,
+        **_kwargs: object,
     ) -> tuple[dict, ResolvedRun | None]:
         seen.append((spec, issues))
         return {"valid": False, "issues": ["stub"]}, None
@@ -1826,7 +1795,7 @@ def test_an_ordinary_sweep_payload_still_runs_its_search(
 
 
 @pytest.mark.parametrize(
-    "choices, label",
+    ("choices", "label"),
     [
         ([-1.0, 1e-3], "the first sampled point"),
         ([1e-3, -1.0], "optimizer.head_lr=-1.0"),
@@ -1928,13 +1897,11 @@ def _door_issues(
     seen: list = []
 
     def stub_preflight(
-        project: Path,
-        spec: TrainConfigSchema | None,
-        sources: StagedSources | None,
+        _project: Path,
+        _spec: TrainConfigSchema | None,
+        _sources: StagedSources | None,
         issues: list[str],
-        *,
-        smoke: bool,
-        overfit: bool,
+        **_kwargs: object,
     ) -> tuple[dict, ResolvedRun | None]:
         seen.append(issues)
         return {"valid": False, "issues": ["stub"]}, None
@@ -1969,7 +1936,7 @@ _BRIGHTNESS_ALONE = {
 
 @pytest.mark.parametrize("door", ["preflight_config", "launch_training"])
 @pytest.mark.parametrize(
-    "answers, transforms, refused",
+    ("answers", "transforms", "refused"),
     [
         (
             {"horizontal_flip": False},
@@ -2065,7 +2032,7 @@ def test_the_launch_doors_judge_each_augmentation_by_the_invariance_the_project_
 
 
 @pytest.mark.parametrize(
-    "transforms, field, refusal",
+    ("transforms", "field", "refusal"),
     [
         ({"horizontal_flip": {"p": -0.5}}, "p", "greater than or equal to 0"),
         (

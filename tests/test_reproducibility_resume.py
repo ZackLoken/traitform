@@ -2,22 +2,34 @@
 
 from __future__ import annotations
 
+import importlib
 import random
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import numpy as np
 import pytest
+from traitform_mcp.pipelines.training.generic_trainer import (
+    run_loaders,
+    set_seed,
+    train,
+)
 
 from tests._chain_fixtures import CLASSIFIER_SOURCE
+from tests._producer_fixtures import dataset_over
+from tests._training_values import (
+    adamw_optimizer,
+    drawn_split,
+    evaluation_block,
+    schedule,
+    stage,
+)
 
 if TYPE_CHECKING:
-    from torch import Generator, nn
-    from torch.optim import Optimizer
+    from torch import Generator
     from traitform_mcp.pipelines.training.run_registry import TrainRun
 
 torch = pytest.importorskip("torch")
-import numpy as np
-from traitform_mcp.pipelines.training.generic_trainer import set_seed
 
 
 def test_set_seed_reproducible() -> None:
@@ -48,20 +60,11 @@ def test_set_seed_sets_cudnn_flags() -> None:
 
 pytest.importorskip("torchvision")
 
-import traitform_mcp.pipelines.components.backbones
-import traitform_mcp.pipelines.components.heads
-import traitform_mcp.pipelines.components.losses
-import traitform_mcp.pipelines.components.necks
-from traitform_mcp.pipelines.training.generic_trainer import run_loaders, train
-
-from tests._producer_fixtures import dataset_over
-from tests._training_values import (
-    adamw_optimizer,
-    drawn_split,
-    evaluation_block,
-    schedule,
-    stage,
-)
+# A component module that does not import fails this file.
+importlib.import_module("traitform_mcp.pipelines.components.backbones")
+importlib.import_module("traitform_mcp.pipelines.components.heads")
+importlib.import_module("traitform_mcp.pipelines.components.losses")
+importlib.import_module("traitform_mcp.pipelines.components.necks")
 
 
 def _classification_data(tmp_path: Path, n: int = 6) -> tuple[str, str]:
@@ -259,13 +262,7 @@ def test_a_resume_whose_optimizer_restore_raises_fails_the_run(
 
     import traitform_mcp.pipelines.training.generic_trainer as trainer
 
-    def _refuse(
-        model: nn.Module,
-        optimizer: Optimizer,
-        state: dict,
-        *,
-        group_settings: bool,
-    ) -> None:
+    def _refuse(*_args: object, **_kwargs: object) -> None:
         raise ValueError("optimizer state does not fit")
 
     monkeypatch.setattr(trainer, "restore_training_state", _refuse)
@@ -382,7 +379,7 @@ def test_loader_worker_init_configures_gdal_cache_and_seeds(
     monkeypatch.setattr(
         raster_source,
         "configure_gdal_cache",
-        lambda share=1.0: calls.append("cache"),
+        lambda **_kwargs: calls.append("cache"),
     )
 
     with torch.random.fork_rng():

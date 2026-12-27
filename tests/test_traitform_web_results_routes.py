@@ -129,9 +129,9 @@ def test_plant_mapping_build_requires_a_registered_dataset(
     assert "register_dataset" in resp.json()["detail"]
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_plant_mapping_build_refuses_an_empty_dataset_root_as_malformed(
     client: TestClient,
-    opened_project: Path,
 ) -> None:
     """A plant mapping build with an empty ``dataset_root`` is refused as malformed."""
     resp = client.post(
@@ -146,9 +146,9 @@ def test_plant_mapping_build_refuses_an_empty_dataset_root_as_malformed(
     assert resp.status_code == 422, resp.text[:300]
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_plant_mapping_load_of_an_unstored_name_answers_404_naming_it(
     client: TestClient,
-    opened_project: Path,
 ) -> None:
     resp = client.post(
         "/api/results/plant_mapping/load", json={"name": "missing"}
@@ -874,6 +874,7 @@ def test_export_count_csv_refuses_a_bucket_outside_the_project(
     assert _export_count(client, _per_image(bucket)).status_code == 403
 
 
+@pytest.mark.usefixtures("opened_project")
 @pytest.mark.parametrize(
     "delivery",
     [
@@ -903,7 +904,6 @@ def test_export_count_csv_refuses_a_bucket_outside_the_project(
 )
 def test_export_count_csv_refuses_a_malformed_payload_with_422_not_500(
     client: TestClient,
-    opened_project: Path,
     delivery: dict,
 ) -> None:
     resp = _export_count(
@@ -1041,9 +1041,9 @@ def test_registered_models_refuses_while_no_project_is_open(
     assert client.get("/api/results/models/registered").status_code == 409
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_registered_models_answers_the_open_project_with_none_registered(
     client: TestClient,
-    opened_project: Path,
 ) -> None:
     resp = client.get("/api/results/models/registered")
     assert resp.status_code == 200
@@ -1056,9 +1056,9 @@ def test_assessments_refuses_while_no_project_is_open(
     assert client.get("/api/results/assessments").status_code == 409
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_assessments_answers_the_open_project_with_none_recorded(
     client: TestClient,
-    opened_project: Path,
 ) -> None:
     resp = client.get("/api/results/assessments")
     assert resp.status_code == 200
@@ -1368,9 +1368,8 @@ def test_a_launched_inference_job_is_canceled_by_its_id_naming_the_person(
     assert "inf-absent" in missing.json()["detail"]
 
 
-def test_inference_list_jobs_endpoint(
-    client: TestClient, opened_project: Path
-) -> None:
+@pytest.mark.usefixtures("opened_project")
+def test_inference_list_jobs_endpoint(client: TestClient) -> None:
     resp = client.get("/api/inference/jobs")
     assert resp.status_code == 200
     assert "jobs" in resp.json()

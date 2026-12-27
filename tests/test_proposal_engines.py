@@ -316,10 +316,10 @@ class ChannelSquares(DetectionModel):
     def __init__(self) -> None:
         super().__init__(model=object())
 
-    def set_device(self, device: str | None = None) -> None:
+    def set_device(self, _device: str | None = None) -> None:
         self.device = "cpu"
 
-    def set_model(self, model: object, **kwargs: object) -> None:
+    def set_model(self, model: object, **_kwargs: object) -> None:
         self.model = model
 
     def perform_inference(self, image: np.ndarray) -> None:
@@ -699,7 +699,7 @@ number drawn there."""
 class BoxProposer:
     """A proposer answering one ringless candidate at :data:`BOX`."""
 
-    def propose(self, image_path: str, **params: object) -> Proposal:
+    def propose(self, _image_path: str, **_params: object) -> Proposal:
         from traitform_mcp.pipelines.execution import NoPass
         from traitform_mcp.pipelines.proposal import Proposal
         from traitform_mcp.pipelines.proposal_engines import box_candidate
@@ -799,7 +799,7 @@ def test_a_proposals_execution_record_reaches_its_staging_and_its_bucket(
 
     class Recorded:
         def propose(
-            self, image_path: str, **params: object
+            self, _image_path: str, **_params: object
         ) -> proposal.Proposal:
             return proposal.Proposal(
                 [
@@ -811,7 +811,7 @@ def test_a_proposals_execution_record_reaches_its_staging_and_its_bucket(
             )
 
     monkeypatch.setattr(
-        proposal, "resolve_proposer", lambda engine: Recorded()
+        proposal, "resolve_proposer", lambda _engine: Recorded()
     )
     image = write_image(
         image_dir(tmp_path, UNDATED_BUCKET) / "recorded.png", (96, 96)

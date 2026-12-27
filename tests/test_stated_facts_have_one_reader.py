@@ -96,10 +96,11 @@ def test_no_reader_stands_in_a_score_for_a_prediction_stating_none(
         [Annotation(subject=SUBJECT, geometry=BOX)],
     )
 
-    with pytest.raises(ValueError, match="'score'"):
-        if reader == "pairing":
+    if reader == "pairing":
+        with pytest.raises(ValueError, match="'score'"):
             pair_proposals(gt, preds, {"kind": "iou", "iou_threshold": 0.5})
-        else:
+    else:
+        with pytest.raises(ValueError, match="'score'"):
             records_from_annotation(gt, preds, width=IMG, height=IMG, cap=None)
 
 

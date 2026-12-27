@@ -12,8 +12,10 @@ from pathlib import Path
 
 import pytest
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 pytest.importorskip("sklearn")
+
+import torch
 
 from tests._chain_fixtures import BESPOKE_FRACTIONAL_ORDINAL
 from tests._training_values import (

@@ -889,7 +889,8 @@ def test_concurrent_registrations_both_survive_in_the_registry(
                 project, DatasetEntry(id=name, path=str(tmp_path / name))
             )
         except (
-            BaseException
+            traitform_store.StoreError,
+            traitform_store.ReadRefusedError,
         ) as exc:  # recorded, never swallowed into a passing test
             failures.append(exc)
 
@@ -1079,7 +1080,7 @@ def test_initialize_project_refuses_unstated_invariances_and_one_unstated_invari
 
 
 @pytest.mark.parametrize(
-    "angle, refusal",
+    ("angle", "refusal"),
     [
         (181, "less than or equal to 180"),
         (-1, "greater than or equal to 0"),

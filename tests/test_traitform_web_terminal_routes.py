@@ -316,7 +316,7 @@ def test_winpty_terminate_waits_for_the_process_up_to_its_bound(
 
     killed: list[list[str]] = []
     monkeypatch.setattr(
-        pty_host.subprocess, "run", lambda argv, **kw: killed.append(argv)
+        pty_host.subprocess, "run", lambda argv, **_kwargs: killed.append(argv)
     )
     monkeypatch.setattr(pty_host, "TERMINATE_WAIT_S", 0.5)
     bounds: list[float | None] = []
@@ -560,10 +560,10 @@ def test_a_launch_preparation_that_fails_refuses_the_launch_naming_it(
     """
 
     def prepare(
-        files: harness_files.HarnessFiles,
+        _files: harness_files.HarnessFiles,
         executable: str,
-        project: OpenProject | None,
-        session: str,
+        _project: OpenProject | None,
+        _session: str,
     ) -> list[str]:
         return [pty_host.run_to_completion([executable, "fail", "traitform"])]
 
@@ -586,11 +586,12 @@ def test_a_launch_preparation_that_fails_refuses_the_launch_naming_it(
     assert audit_rows(opened_project, "agent_terminal_started") == []
 
 
+# fake_terminal sets the command override that fake_rows clears, so it runs first.
+@pytest.mark.usefixtures("fake_terminal", "fake_rows")
 @pytest.mark.parametrize("row_id", ["claude", "codex"])
 def test_a_workspace_instruction_file_with_one_marker_refuses_the_launch_naming_it(
     row_id: str,
     client: TestClient,
-    fake_rows: dict[str, pty_host.Provider],
     opened_project: Path,
 ) -> None:
     """A workspace instruction file carrying the contract's start marker alone refuses its row.
@@ -620,11 +621,12 @@ def test_a_workspace_instruction_file_with_one_marker_refuses_the_launch_naming_
     assert audit_rows(opened_project, "agent_terminal_started") == []
 
 
+# fake_terminal sets the command override that fake_rows clears, so it runs first.
+@pytest.mark.usefixtures("fake_terminal", "fake_rows")
 @pytest.mark.parametrize("row_id", ["claude", "codex"])
 def test_a_workspace_instruction_file_that_will_not_write_refuses_the_launch_naming_it(
     row_id: str,
     client: TestClient,
-    fake_rows: dict[str, pty_host.Provider],
     opened_project: Path,
 ) -> None:
     """A workspace whose instruction file cannot be written refuses its row, naming the file.
@@ -651,10 +653,11 @@ def test_a_workspace_instruction_file_that_will_not_write_refuses_the_launch_nam
     assert audit_rows(opened_project, "agent_terminal_started") == []
 
 
+# fake_terminal sets the command override that fake_rows clears, so it runs first.
+@pytest.mark.usefixtures("fake_terminal", "fake_rows")
 def test_a_spawn_that_fails_refuses_the_launch_with_the_failures_own_sentence(
     client: TestClient,
     monkeypatch: pytest.MonkeyPatch,
-    fake_rows: dict[str, pty_host.Provider],
     opened_project: Path,
 ) -> None:
     """A launch whose PTY spawn raises is refused with the exception's own sentence.
@@ -663,7 +666,7 @@ def test_a_spawn_that_fails_refuses_the_launch_with_the_failures_own_sentence(
     and records no start line.
     """
 
-    def refused(*args: object) -> pty_host.Pty:
+    def refused(*_args: object) -> pty_host.Pty:
         raise OSError("the spawn was refused")
 
     monkeypatch.setattr(pty_host, "spawn_pty", refused)
@@ -787,7 +790,7 @@ def test_agys_hook_registration_keeps_the_hooks_files_other_entries(
     monkeypatch.setattr(
         pty_host, "ANTIGRAVITY_SETTINGS", tmp_path / "agy-settings.json"
     )
-    monkeypatch.setattr(pty_host, "run_to_completion", lambda argv: "added")
+    monkeypatch.setattr(pty_host, "run_to_completion", lambda _argv: "added")
     _port_recorded()
     hooks = store.workspace / pty_host.ANTIGRAVITY_HOOKS
     hooks.parent.mkdir()
@@ -842,7 +845,7 @@ def test_an_agy_launch_over_settings_holding_no_json_object_refuses_naming_the_f
         ),
     )
     monkeypatch.delenv(pty_host.TERMINAL_CMD_ENV)
-    monkeypatch.setattr(pty_host, "run_to_completion", lambda argv: "added")
+    monkeypatch.setattr(pty_host, "run_to_completion", lambda _argv: "added")
     settings = tmp_path / "agy-settings.json"
     settings.write_text("[]", encoding="utf-8")
     monkeypatch.setattr(pty_host, "ANTIGRAVITY_SETTINGS", settings)
@@ -878,7 +881,7 @@ def test_agys_preparation_writes_one_always_on_rule_naming_the_orientations_tool
     monkeypatch.setattr(
         pty_host, "ANTIGRAVITY_SETTINGS", tmp_path / "agy-settings.json"
     )
-    monkeypatch.setattr(pty_host, "run_to_completion", lambda argv: "added")
+    monkeypatch.setattr(pty_host, "run_to_completion", lambda _argv: "added")
     _port_recorded()
     rule = store.workspace / pty_host.ANTIGRAVITY.instructions
     rules = rule.parent
@@ -1012,7 +1015,7 @@ def test_claudes_codexs_and_agys_hooks_run_one_session_hook_argv(
     monkeypatch.setattr(
         pty_host, "ANTIGRAVITY_SETTINGS", tmp_path / "agy-settings.json"
     )
-    monkeypatch.setattr(pty_host, "run_to_completion", lambda argv: "added")
+    monkeypatch.setattr(pty_host, "run_to_completion", lambda _argv: "added")
     _port_recorded()
     argv = pty_host.session_hook_argv()
     (claude_settings,) = pty_host.render_argv(
@@ -1313,9 +1316,9 @@ def test_a_launch_for_no_project_writes_nothing_to_its_agent_before_a_request_is
     assert [write for write in pty.writes if write] == []
 
 
+@pytest.mark.usefixtures("pastes_after")
 def test_a_launch_for_no_project_gives_its_agent_the_submitted_request_alone(
     client: TestClient,
-    pastes_after: None,
 ) -> None:
     """A launch with no project open gives its agent the submitted request and nothing else.
 
@@ -1333,10 +1336,9 @@ def test_a_launch_for_no_project_gives_its_agent_the_submitted_request_alone(
     assert "EARLY_INPUT" not in text
 
 
+@pytest.mark.usefixtures("opened", "pastes_after")
 def test_a_fresh_launch_for_a_project_pastes_nothing_before_the_first_request_given_alone(
-    opened: OpenProject,
     client: TestClient,
-    pastes_after: None,
 ) -> None:
     """A fresh launch for an open project gives its agent nothing before the first request.
 
@@ -1360,8 +1362,8 @@ def test_a_fresh_launch_for_a_project_pastes_nothing_before_the_first_request_gi
     assert _echoes(text) == ["echo:first request", "echo:second request"]
 
 
+@pytest.mark.usefixtures("opened")
 def test_the_requests_staged_before_paste_is_on_each_go_as_their_own_paste(
-    opened: OpenProject,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The requests staged before paste is on each go as their own paste, oldest first.
@@ -1387,8 +1389,9 @@ def test_the_requests_staged_before_paste_is_on_each_go_as_their_own_paste(
     assert pty_host.paste("a\nb\r\nc") == "\x1b[200~a\rb\rc\x1b[201~\r"
 
 
+@pytest.mark.usefixtures("pastes_after")
 def test_overlapping_creates_deliver_the_request_once(
-    client: TestClient, pastes_after: None
+    client: TestClient,
 ) -> None:
     from concurrent.futures import ThreadPoolExecutor
 
@@ -1525,10 +1528,10 @@ arguments and sent no input, wrote its first window title in read 10, its sessio
 and an Enter before it was held as "Waiting for startup" while a paste at it was submitted."""
 
 
+@pytest.mark.usefixtures("opened")
 @pytest.mark.parametrize("stream", sorted(_STARTUPS))
 def test_a_request_is_pasted_at_the_read_where_the_harness_composer_goes_live(
     stream: str,
-    opened: OpenProject,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A staged request is pasted at the read where the harness draws its composer frame.
@@ -1753,7 +1756,7 @@ def test_a_resize_that_raises_does_not_end_the_stream(
     ]
     session = terminal_routes._SESSIONS[sid]
 
-    def _raise(rows: int, cols: int) -> None:
+    def _raise(_rows: int, _cols: int) -> None:
         raise ValueError("boom")
 
     monkeypatch.setattr(session._pty, "resize", _raise)
@@ -1951,7 +1954,7 @@ def test_ws_rejects_cross_site_origin(client: TestClient) -> None:
     sid = client.post("/api/terminal/sessions", json=LAUNCH).json()[
         "session_id"
     ]
-    with pytest.raises(Exception):
+    with pytest.raises(WebSocketDisconnect):
         with client.websocket_connect(
             f"ws://127.0.0.1/api/terminal/ws/{sid}",
             headers={"origin": "https://evil.example"},
@@ -1983,7 +1986,7 @@ def test_terminate_reports_a_clean_stop() -> None:
 
 
 def test_shutdown_all_logs_a_survivor(
-    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     from traitform_web.routes import terminal as terminal_routes
 
@@ -2005,10 +2008,9 @@ def _lenient_client() -> TestClient:
     )
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_create_session_registers_a_survivor_and_answers_503(
-    client: TestClient,
     monkeypatch: pytest.MonkeyPatch,
-    opened_project: Path,
 ) -> None:
     """A session whose start line fails and whose process survives is registered and answers 503.
 
@@ -2185,7 +2187,7 @@ class _HeldWritePty(StubPty):
             assert self.release.wait(timeout=30)
         return super().write(data)
 
-    def resize(self, rows: int, cols: int) -> None:
+    def resize(self, _rows: int, _cols: int) -> None:
         self.resized.set()
 
 
@@ -2320,6 +2322,7 @@ def test_an_end_during_a_paste_answers_at_once_and_its_writer_writes_nothing_mor
     assert pty.calls == 2
 
 
+@pytest.mark.usefixtures("opened")
 @pytest.mark.parametrize(
     ("stub", "taken"),
     [
@@ -2329,7 +2332,6 @@ def test_an_end_during_a_paste_answers_at_once_and_its_writer_writes_nothing_mor
     ids=["mid-paste", "last-write"],
 )
 def test_a_paste_released_before_an_end_records_stays_among_its_undelivered(
-    opened: OpenProject,
     client: TestClient,
     monkeypatch: pytest.MonkeyPatch,
     stub: type[_HeldWritePty],
@@ -2364,8 +2366,9 @@ class _OneBytePty(StubPty):
         return super().write(data[:1])
 
 
+@pytest.mark.usefixtures("opened")
 def test_a_paste_leaves_the_held_count_only_once_all_of_it_reached_the_pty(
-    opened: OpenProject, client: TestClient, monkeypatch: pytest.MonkeyPatch
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A PTY taking one byte per write is given each paste whole, in order.
 
@@ -2424,7 +2427,7 @@ class _Descriptors:
     def openpty(self) -> tuple[int, int]:
         return self.dup(0), self.dup(0)
 
-    def dup(self, fd: int) -> int:
+    def dup(self, _fd: int) -> int:
         number = next(self._numbers)
         self.open.add(number)
         return number
@@ -2483,7 +2486,7 @@ def test_a_posix_spawn_that_fails_leaves_none_of_its_descriptors_open(
     adapter cannot spawn here.
     """
 
-    def refused(*args: object, **kwargs: object) -> None:
+    def refused(*_args: object, **_kwargs: object) -> None:
         raise OSError("the spawn was refused")
 
     fds = _Descriptors()
@@ -2493,7 +2496,7 @@ def test_a_posix_spawn_that_fails_leaves_none_of_its_descriptors_open(
     monkeypatch.setitem(
         sys.modules,
         "termios",
-        SimpleNamespace(tcsetwinsize=lambda *args: None),
+        SimpleNamespace(tcsetwinsize=lambda *_args: None),
     )
     monkeypatch.setattr(pty_host, "subprocess", SimpleNamespace(Popen=refused))
 
@@ -2503,8 +2506,9 @@ def test_a_posix_spawn_that_fails_leaves_none_of_its_descriptors_open(
     assert fds.open == set()
 
 
+@pytest.mark.usefixtures("opened")
 def test_keystrokes_the_socket_takes_during_a_paste_reach_the_pty_after_it(
-    opened: OpenProject, client: TestClient, monkeypatch: pytest.MonkeyPatch
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Keystrokes sent while a paste is being written reach the PTY after the whole paste.
 
@@ -2725,10 +2729,10 @@ def test_an_ended_close_offered_to_a_full_queue_survives_the_dropped_backlog() -
     assert queue.empty()
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_an_end_whose_line_fails_answers_the_audit_gap_with_the_undelivered_requests(
     client: TestClient,
     monkeypatch: pytest.MonkeyPatch,
-    opened_project: Path,
 ) -> None:
     wire_stub_spawn(monkeypatch, StubPty(survives=False))
     sid = client.post("/api/terminal/sessions", json=LAUNCH).json()[
@@ -2748,11 +2752,11 @@ def test_an_end_whose_line_fails_answers_the_audit_gap_with_the_undelivered_requ
     assert terminal_routes._SESSIONS == {}
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_an_unattended_end_whose_line_fails_writes_it_to_the_stream_and_the_error_log(
     client: TestClient,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
-    opened_project: Path,
 ) -> None:
     """The failure reaches the stream and the error log before the ended close is broadcast."""
     wire_stub_spawn(monkeypatch, StubPty(survives=False))
@@ -2787,7 +2791,6 @@ def test_an_unattended_end_whose_line_fails_writes_it_to_the_stream_and_the_erro
 
 
 def test_shutdown_all_ends_every_live_session_with_one_line_by_no_one(
-    client: TestClient,
     monkeypatch: pytest.MonkeyPatch,
     opened_project: Path,
 ) -> None:
@@ -3346,11 +3349,11 @@ def _left_unended(client: TestClient, row: pty_host.Provider) -> str:
     return sid
 
 
+@pytest.mark.usefixtures("pastes_after")
 def test_an_end_nobody_chose_then_a_launch_of_its_row_resumes_it_and_delivers_requests_alone(
     client: TestClient,
     opened_project: Path,
     fake_rows: dict[str, pty_host.Provider],
-    pastes_after: None,
 ) -> None:
     """A launch of a row whose last end nobody chose resumes the conversation its hook reported.
 
@@ -3419,9 +3422,9 @@ def test_a_launch_past_the_lifetime_since_the_sessions_last_line_is_fresh(
     assert row.resume.argument not in fresh["launched"]["argv"]
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_a_launch_after_the_persons_exit_is_fresh_and_no_fault(
     client: TestClient,
-    opened_project: Path,
     fake_rows: dict[str, pty_host.Provider],
 ) -> None:
     row = fake_rows["claude"]
@@ -3436,9 +3439,9 @@ def test_a_launch_after_the_persons_exit_is_fresh_and_no_fault(
     assert fresh["resume_fault"] is False
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_an_end_during_a_hand_off_leaves_the_conversation_to_resume(
     client: TestClient,
-    opened_project: Path,
     fake_rows: dict[str, pty_host.Provider],
 ) -> None:
     """A person's End while the agent hands off for a switch is resumed by the row's next launch."""
@@ -3458,9 +3461,9 @@ def test_an_end_during_a_hand_off_leaves_the_conversation_to_resume(
     }
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_a_launch_of_another_row_never_resumes_the_first_rows_conversation(
     client: TestClient,
-    opened_project: Path,
     fake_rows: dict[str, pty_host.Provider],
 ) -> None:
     _launch(client, fake_rows["claude"])
@@ -3566,9 +3569,9 @@ def test_a_fresh_process_resumes_from_the_log_alone_whether_or_not_an_end_was_wr
     ) == pty_host.Resumed(conversation="conv-1", session=sid)
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_a_session_this_process_holds_is_never_read_as_ended(
     client: TestClient,
-    opened_project: Path,
     fake_rows: dict[str, pty_host.Provider],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -3617,9 +3620,9 @@ def test_a_conversation_whose_hook_never_reported_is_not_resumed_a_fault(
     assert started["arguments"] == fresh
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_antigravitys_row_is_never_resumed(
     client: TestClient,
-    opened_project: Path,
     fake_rows: dict[str, pty_host.Provider],
 ) -> None:
     row = fake_rows["antigravity"]
@@ -3631,9 +3634,9 @@ def test_antigravitys_row_is_never_resumed(
     assert _not_resumed(fresh["launched"]["resumed"])
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_an_override_launch_never_resumes_the_rows_resumable_conversation(
     client: TestClient,
-    opened_project: Path,
     fake_rows: dict[str, pty_host.Provider],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -3655,9 +3658,9 @@ def test_an_override_launch_never_resumes_the_rows_resumable_conversation(
     assert overridden["launched"]["argv"] == pty_host._override_argv()
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_the_session_hook_is_one_command_across_launches_naming_no_launch(
     client: TestClient,
-    opened_project: Path,
     fake_rows: dict[str, pty_host.Provider],
 ) -> None:
     """Two launches of each hooked row register one hook command, which names neither session."""
@@ -4038,19 +4041,19 @@ def _hand_off_that_will_not_decode(
     past the cursor the hand-off was asked at.
     """
     from traitform_mcp.audit import audit_entries, audit_log_key
+    from traitform_store import ReadRefusedError
 
     from tests._record_damage_fixtures import damage_last_log_entry
 
     _, asked = audit_entries(project)
     _retrospective_declared_by(project, terminal_session, monkeypatch)
     past = damage_last_log_entry(audit_log_key(project))
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(ReadRefusedError) as refused:
         audit_entries(project, after=asked)
     return past, terminal_routes.NO_END_LINE + str(refused.value)
 
 
 def test_shutdown_ends_every_session_when_one_hand_off_will_not_read(
-    client: TestClient,
     opened_project: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,

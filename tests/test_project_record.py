@@ -139,7 +139,7 @@ def test_create_record_refuses_a_present_record_missing_a_field(
         expect=stored.version,
     )
 
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(ts.ReadRefusedError) as refused:
         create_record(tmp_path, "Valley block", "north orchard", INVARIANCES)
 
     assert "north orchard" not in str(refused.value)
@@ -193,7 +193,9 @@ def test_create_record_refuses_different_invariances_naming_the_correction_door(
         INVARIANCES.model_dump() | {"rotation": 5.0}
     )
 
-    with pytest.raises(ValueError) as raised:
+    with pytest.raises(
+        ValueError, match="already records the capture invariances"
+    ) as raised:
         create_record(tmp_path, "Valley block", "north orchard", offered)
 
     assert "traitform write-project-record invariances" in str(raised.value)

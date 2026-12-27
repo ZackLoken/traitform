@@ -58,7 +58,9 @@ def children(monkeypatch: pytest.MonkeyPatch) -> list:
 
 @pytest.fixture
 def launch(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, children: list
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    request: pytest.FixtureRequest,
 ) -> Callable[..., RunLaunched | dict]:
     """Return a ``launch_training`` caller in the project ``tmp_path`` over a tiny dataset.
 
@@ -66,6 +68,8 @@ def launch(
     onto validation, at ``horizon`` (1 by default), with ``extra``'s keys passed to the config
     and ``resume_from`` to the launch; TensorBoard is not started.
     """
+    request.getfixturevalue("children")
+
     from traitform_mcp.tools.training_tools import launch_training
 
     from tests._producer_fixtures import no_tensorboard
@@ -469,7 +473,7 @@ def test_no_retry_starts_after_the_budget_is_spent(
 
     monkeypatch.setattr(time, "monotonic", lambda: clock["now"])
     monkeypatch.setattr(time, "sleep", sleep_waking_late)
-    monkeypatch.setattr(random, "uniform", lambda lo, hi: 0.05)
+    monkeypatch.setattr(random, "uniform", lambda _lo, _hi: 0.05)
     started: list[float] = []
 
     def action() -> str:
@@ -610,7 +614,7 @@ def test_the_live_run_conflict_reads_the_projects_one_listing(
     monkeypatch.setattr(
         experiments,
         "training_listing",
-        lambda project: experiments.TrainingListing(runs=[], sweeps=[]),
+        lambda _project: experiments.TrainingListing(runs=[], sweeps=[]),
     )
     assert experiments.live_run_conflict(tmp_path) is None
 
@@ -819,7 +823,7 @@ def test_a_runs_and_a_sweeps_records_carry_no_metric_and_every_reader_answers_th
     assert best.metric == "mae"
 
     monkeypatch.setattr(
-        subprocess_worker, "run_directory", lambda *a, **k: None
+        subprocess_worker, "run_directory", lambda *_args, **_kwargs: None
     )
     modes: list[str] = []
 
@@ -840,7 +844,7 @@ def test_a_runs_and_a_sweeps_records_carry_no_metric_and_every_reader_answers_th
                 notes="A newer statement of the trait.",
             ),
         )
-        kw["objective_fn"]({}, lambda value: None)
+        kw["objective_fn"]({}, lambda _value: None)
 
     monkeypatch.setattr(
         "traitform_mcp.pipelines.training.hpo.tune_search", one_trial
@@ -895,7 +899,7 @@ def test_a_runs_and_a_sweeps_records_carry_no_metric_and_every_reader_answers_th
 
 
 def test_a_context_for_an_ended_run_is_refused_and_writes_nothing(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path,
 ) -> None:
     """A context for an ended run is refused and writes nothing.
 

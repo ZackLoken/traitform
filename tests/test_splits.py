@@ -157,7 +157,9 @@ def test_refuse_insufficient_foreground_groups_names_the_sides_and_the_shortfall
         refuse_insufficient_foreground_groups,
     )
 
-    with pytest.raises(ValueError) as exc_info:
+    with pytest.raises(
+        ValueError, match="the draw holds 2 foreground group"
+    ) as exc_info:
         refuse_insufficient_foreground_groups(
             2,
             {"train": 1, "val": 1, "calibration": 2},
@@ -182,7 +184,9 @@ def test_refuse_insufficient_foreground_groups_carries_the_callers_own_remedy() 
         refuse_insufficient_foreground_groups,
     )
 
-    with pytest.raises(ValueError) as exc_info:
+    with pytest.raises(
+        ValueError, match="the draw holds 2 foreground group"
+    ) as exc_info:
         refuse_insufficient_foreground_groups(
             2,
             {"train": 1, "val": 1, "calibration": 2},

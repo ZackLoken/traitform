@@ -10,13 +10,14 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
+from traitform_mcp.pipelines.model_build import METRICS_KEY
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 
-from traitform_mcp.pipelines.model_build import METRICS_KEY
+import torch
 from traitform_mcp.pipelines.training.generic_trainer import train
 
 from tests._training_values import evaluation_block
@@ -87,7 +88,7 @@ def test_epoch_record_reports_the_value_the_best_checkpoint_was_chosen_by(
     ctx = run_context(
         tmp_path,
         _config(tmp_path),
-        epoch_hook=lambda epoch, metrics: callbacks.append(dict(metrics)),
+        epoch_hook=lambda _epoch, metrics: callbacks.append(dict(metrics)),
     )
     out_dir = ctx.run_dir
     run = ctx.default_train()

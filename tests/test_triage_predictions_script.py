@@ -66,8 +66,8 @@ def test_triages_with_the_checkpoint_registered_in_the_named_project(
     monkeypatch.setattr(
         predmod,
         "GenericPredictor",
-        lambda *a, **k: SimpleNamespace(
-            predict_batch=lambda sources, **kw: predictions
+        lambda *_args, **_kwargs: SimpleNamespace(
+            predict_batch=lambda _sources, **_kwargs: predictions
         ),
     )
 

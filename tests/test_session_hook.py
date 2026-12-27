@@ -308,8 +308,9 @@ def test_a_report_the_backend_refuses_is_told_the_agent_as_the_backend_answered(
     assert "could not complete this store's identity check" in text
 
 
+# fake_terminal names the program that started launches, so it runs first.
+@pytest.mark.usefixtures("fake_terminal", "started")
 def test_a_session_the_backend_does_not_hold_is_told_the_agent_as_the_backend_answered(
-    started: terminal_routes.TerminalSession,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -534,7 +535,7 @@ def test_each_rows_own_hook_spelling_runs_reports_and_prints_its_orientation(
     monkeypatch.setattr(
         pty_host, "ANTIGRAVITY_SETTINGS", tmp_path / "agy-settings.json"
     )
-    monkeypatch.setattr(pty_host, "run_to_completion", lambda argv: "added")
+    monkeypatch.setattr(pty_host, "run_to_completion", lambda _argv: "added")
     env = {**pty_host.os.environ, TERMINAL_SESSION_ENV: started.id}
     (settings,) = pty_host.render_argv(
         [pty_host.CLAUDE_SETTINGS_ARG],

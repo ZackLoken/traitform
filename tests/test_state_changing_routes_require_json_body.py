@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import pytest
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 from traitform_web.app import app
@@ -17,8 +18,6 @@ from traitform_web.routes.training import forward_to_board
 from tests._route_walk import state_changing_routes
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from fastapi import FastAPI
     from fastapi.routing import RouteContext
 
@@ -89,8 +88,9 @@ def test_the_exemption_admits_the_named_route_alone() -> None:
     assert undeclared_routes(probe) == [f"['POST'] {BOARD_PATH}/form"]
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_a_declared_body_model_admits_an_empty_json_object(
-    client: TestClient, opened_project: Path
+    client: TestClient,
 ) -> None:
     """A body model with no fields admits an empty JSON object and reaches the handler.
 
@@ -151,11 +151,13 @@ def test_the_guard_rejects_the_shapes_it_exists_to_catch() -> None:
     probe = FastAPI()
 
     @probe.post("/json")
-    def json_route(payload: _ProbePayload) -> dict:
+    def json_route(_payload: _ProbePayload) -> dict:
         return {}
 
     @probe.post("/defaulted-json")
-    def defaulted_json_route(payload: _ProbePayload = _ProbePayload()) -> dict:
+    def defaulted_json_route(
+        _payload: _ProbePayload = _ProbePayload(),
+    ) -> dict:
         return {}
 
     @probe.post("/form")

@@ -48,7 +48,7 @@ class _DetectionTargetRecorder(torch.nn.Module):
         self.seen: list = []
 
     def forward(
-        self, images: list[torch.Tensor], targets: list[dict] | None = None
+        self, _images: list[torch.Tensor], targets: list[dict] | None = None
     ) -> dict[str, torch.Tensor] | list[dict[str, torch.Tensor]]:
         if self.training and targets is not None:
             self.seen.append(targets)

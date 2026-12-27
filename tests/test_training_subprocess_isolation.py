@@ -7,13 +7,15 @@ from typing import TYPE_CHECKING
 
 import pytest
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-
-torch = pytest.importorskip("torch")
-
 from traitform_mcp.pipelines.data.selection import ClassScope
 from traitform_mcp.pipelines.schemas import train_config
 
 from tests import REPO_ROOT
+
+pytest.importorskip("torch")
+
+import torch
+
 from tests._chain_fixtures import (
     BUILT_DETECTOR,
     FRAME_STATISTICS,
@@ -224,7 +226,7 @@ def test_the_launch_record_carries_the_resolution_and_the_child_resolves_nothing
     }
     files_before = sorted(p.name for p in run_dir.iterdir())
 
-    def resolves_again(*args: object, **kwargs: object) -> NoReturn:
+    def resolves_again(*_args: object, **_kwargs: object) -> NoReturn:
         raise AssertionError("the child resolved its run again")
 
     monkeypatch.setattr(sc, "auto_train_val", resolves_again)
@@ -367,7 +369,7 @@ def test_run_summary_reads_the_run_directory(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "metric, best",
+    ("metric", "best"),
     [("map50", 0.7), ("loss", 0.5)],
     ids=["higher-is-better", "lower-is-better"],
 )
@@ -462,9 +464,7 @@ def test_a_canceled_run_reads_canceled_whatever_its_heartbeat(
 # ── monitor_training / list_experiments read the directory ─────
 
 
-def test_monitor_training_reads_the_run_directory(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_monitor_training_reads_the_run_directory(tmp_path: Path) -> None:
     from traitform_mcp.tools.training_tools import monitor_training
 
     from tests._verified_checkpoint_fixtures import (
@@ -678,7 +678,7 @@ def test_inspect_compute_resources_reports_gpu_free_memory(
             return 1
 
         @staticmethod
-        def mem_get_info(idx: int) -> tuple[int, int]:
+        def mem_get_info(_idx: int) -> tuple[int, int]:
             return (1_000, 4_000)
 
     monkeypatch.setattr(torch, "cuda", _FakeCuda)

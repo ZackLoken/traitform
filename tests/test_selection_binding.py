@@ -11,21 +11,22 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.dataset_layout import image_dir, parse_image_path
+from traitform_mcp.pipelines.data.selection import ClassScope, read_selection
+from traitform_mcp.subject_registry import Attribute, Subject, SubjectRegistry
+from traitform_mcp.tools.data_tools import draw_splits
 
 if TYPE_CHECKING:
     from torch import Tensor
     from traitform_mcp.pipelines.data.selection import Sample, Selection
     from traitform_mcp.pipelines.data.split_construction import Partition
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from traitform_annotation.state import Annotation, BBox
-from traitform_mcp.dataset_layout import image_dir, parse_image_path
+import torch
 from traitform_mcp.pipelines.data.datasets import BaseDataset
-from traitform_mcp.pipelines.data.selection import ClassScope, read_selection
-from traitform_mcp.subject_registry import Attribute, Subject, SubjectRegistry
-from traitform_mcp.tools.data_tools import draw_splits
 
 from tests._chain_fixtures import (
     BLOB_BUILDER,
@@ -1152,7 +1153,9 @@ def test_a_redraw_refuses_a_starved_pool_through_the_draws_own_floor(
     assert redrawn.counts()["val"]
 
     _root, one_group = one_foreground_group_selection(tmp_path / "one")
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(
+        ValueError, match="redrawing train and val inside the selection"
+    ) as refused:
         redrawn_selection(
             read_selection(one_group, project=tmp_path / "one"),
             str(one_group),

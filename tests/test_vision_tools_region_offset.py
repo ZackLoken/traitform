@@ -39,7 +39,7 @@ class PatchProposer:
     no candidate when no pixel passes.
     """
 
-    def propose(self, image_path: str, **params: object) -> Proposal:
+    def propose(self, image_path: str, **_params: object) -> Proposal:
         with Image.open(image_path) as im:
             arr = np.asarray(im.convert("RGB"))
         mask = (arr[:, :, 0] > 200) & (arr[:, :, 1] < 60) & (arr[:, :, 2] < 60)
@@ -88,7 +88,7 @@ def patched_frame(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     ).save(path)
 
     monkeypatch.setattr(
-        proposal, "resolve_proposer", lambda engine: PatchProposer()
+        proposal, "resolve_proposer", lambda _engine: PatchProposer()
     )
     return path
 

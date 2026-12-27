@@ -178,7 +178,7 @@ def test_a_capture_no_gui_answered_reports_the_state_as_last_known(
         target: BoundProject,
         panel: Panel,
         event: web_client.PanelEvent,
-        **kwargs: object,
+        **_kwargs: object,
     ) -> web_client.PanelEventAnswer:
         pings.append((target, panel, event))
         return web_client.PanelEventTaken(url="u")
@@ -214,10 +214,10 @@ def test_a_capture_the_gui_answered_reports_the_state_as_live(
     _push_state(tmp_path, image, received_at=_ago(600))
 
     def answering_hub(
-        target: BoundProject,
-        panel: Panel,
-        event: web_client.PanelEvent,
-        **kwargs: object,
+        _target: BoundProject,
+        _panel: Panel,
+        _event: web_client.PanelEvent,
+        **_kwargs: object,
     ) -> web_client.PanelEventAnswer:
         _push_state(tmp_path, image, received_at=_ago(0))
         return web_client.PanelEventTaken(url="u")

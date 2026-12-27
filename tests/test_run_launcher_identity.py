@@ -44,7 +44,7 @@ def _forget_agent_identity_between_tests() -> Iterator[None]:
 class NoExecutableChild:
     """A ``Popen`` stand-in whose construction raises ``OSError``, as a missing executable does."""
 
-    def __init__(self, *args: object, **kwargs: object) -> None:
+    def __init__(self, *_args: object, **_kwargs: object) -> None:
         raise OSError("no such executable")
 
 
@@ -146,7 +146,7 @@ def test_launch_refuses_when_the_launch_record_cannot_be_written(
     captured: list[list[str]] = []
     _fake_popen(monkeypatch, captured)
 
-    def _raise(*args: object, **kwargs: object) -> None:
+    def _raise(*_args: object, **_kwargs: object) -> None:
         raise StoreError("disk full")
 
     monkeypatch.setattr(experiments_mod, "write_once", _raise)
@@ -202,7 +202,7 @@ def test_a_spawn_failure_leaves_a_directory_that_reads_interrupted(
 
     monkeypatch.setattr(subprocess, "Popen", NoExecutableChild)
 
-    with pytest.raises(OSError):
+    with pytest.raises(OSError, match="no such executable"):
         training_tools.launch_training(
             tmp_path,
             small_detection_config(images_dir, project=tmp_path),

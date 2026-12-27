@@ -12,7 +12,10 @@ from typing import TYPE_CHECKING
 
 import pytest
 import traitform_store
+from traitform_annotation.state import Annotation, BBox
 from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.pipelines.schemas import DataSpec
+from traitform_store import encode_record
 
 from tests._producer_fixtures import (
     WrittenDataset,
@@ -20,19 +23,14 @@ from tests._producer_fixtures import (
     label_image,
     labeled_frame,
 )
+from tests._training_values import drawn_split
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from traitform_mcp.pipelines.data.selection import Sample, Selection
 
-torch = pytest.importorskip("torch")
-
-from traitform_annotation.state import Annotation, BBox
-from traitform_mcp.pipelines.schemas import DataSpec
-from traitform_store import encode_record
-
-from tests._training_values import drawn_split
+pytest.importorskip("torch")
 
 IMG = 32
 SUBJECT = "leaf"

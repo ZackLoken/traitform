@@ -24,7 +24,6 @@ from tests._producer_fixtures import register_dataset_at
 from tests._web_fixtures import named_project
 
 if TYPE_CHECKING:
-    import pytest
     from fastapi.testclient import TestClient
 
 
@@ -171,7 +170,6 @@ def test_an_id_no_project_holds_answers_404(
 
 def test_a_project_moved_after_training_resolves_every_path_its_records_name(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A project moved after training resolves the in-project paths its records name.
 

@@ -13,7 +13,6 @@ from traitform_mcp.tools.phenology_tools import build_plant_mapping
 
 def test_build_plant_mapping_refuses_plant_csv_paths_argument(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """``build_plant_mapping`` refuses a ``plant_csv_paths`` argument by name.
 

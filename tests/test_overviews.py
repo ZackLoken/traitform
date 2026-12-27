@@ -172,7 +172,7 @@ class _InProcessChild:
     def poll(self) -> int:
         return self.returncode
 
-    def wait(self, timeout: float | None = None) -> int:
+    def wait(self, **_kwargs: object) -> int:
         return self.returncode
 
 

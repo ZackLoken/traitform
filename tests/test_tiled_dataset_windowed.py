@@ -15,14 +15,15 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 import pytest
-
-torch = pytest.importorskip("torch")
-
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from traitform_mcp.pipelines import raster_source
+from traitform_mcp.pipelines.image_utils import load_image, pil_to_tensor
+
+pytest.importorskip("torch")
+
+import torch
 from traitform_mcp.pipelines.data import datasets as datasets_module
 from traitform_mcp.pipelines.data.datasets import TiledDetectionDataset
-from traitform_mcp.pipelines.image_utils import load_image, pil_to_tensor
 
 from tests._producer_fixtures import dataset_over
 

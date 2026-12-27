@@ -9,10 +9,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
-torch = pytest.importorskip("torch")
-pytest.importorskip("torchvision")
-
 import traitform_store as ts
 from traitform_mcp.pipelines.data.selection import (
     read_selection,
@@ -24,6 +20,9 @@ from traitform_mcp.tools.data_tools import freeze_selection
 from tests._record_damage_fixtures import NON_DATABASE, unopenable_database
 from tests.test_freeze_selection import _real_drawn_experiment
 from tests.test_selection_binding import _draw, _two_subject_two_date_dataset
+
+pytest.importorskip("torch")
+pytest.importorskip("torchvision")
 
 
 def test_both_readers_refuse_a_selection_whose_database_will_not_open(

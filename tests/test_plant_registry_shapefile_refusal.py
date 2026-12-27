@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
 from traitform_mcp.tools.phenology_tools import register_plant_registry
 
 UTM_15N_EPSG = 32615
@@ -51,7 +50,6 @@ def _point_shapefile(tmp_path: Path) -> Path:
 
 def test_register_plant_registry_refuses_a_shp_naming_the_conversion(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     shp = _point_shapefile(tmp_path)
 
@@ -73,7 +71,6 @@ def test_register_plant_registry_refuses_a_shp_naming_the_conversion(
 
 def test_register_plant_registry_refuses_a_binary_csv_as_not_utf8(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     binary_path = tmp_path / "plants.csv"
     binary_path.write_bytes(bytes(range(256)))
@@ -96,7 +93,6 @@ def test_register_plant_registry_refuses_a_binary_csv_as_not_utf8(
 
 def test_register_plant_registry_admits_a_shapefile_converted_first(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A shapefile converted first through the platform's own tool registers its plants.
 

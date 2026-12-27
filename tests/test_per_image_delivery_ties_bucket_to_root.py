@@ -158,7 +158,9 @@ def test_the_gate_over_a_root_with_no_identity_refuses_with_the_ties_sentence(
     bucket = read_bucket(root, name)
     _identity_removed(root)
 
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(
+        ValueError, match="carries no dataset identity record"
+    ) as refused:
         _gated(tmp_path, bucket)
 
     assert str(refused.value) == unregistered_refusal(root)
@@ -187,11 +189,11 @@ def test_the_gate_over_each_bucket_of_another_dataset_than_its_root_refuses_with
     injected = bucket_of_another_dataset(root, other)
     untied = read_bucket(root, other)
     assert untied.dataset_id == injected != true.dataset_id
-    with pytest.raises(ValueError) as tie:
+    with pytest.raises(ValueError, match="records dataset") as tie:
         require_delivered_dataset([untied])
 
     for buckets in ((true, untied), (untied, true)):
-        with pytest.raises(ValueError) as refused:
+        with pytest.raises(ValueError, match="records dataset") as refused:
             _gated(tmp_path, *buckets)
         assert str(refused.value) == str(tie.value)
     for named in (untied.name, injected, true.dataset_id):
@@ -207,7 +209,7 @@ def test_buckets_published_under_two_roots_refuse_naming_both_with_no_selection_
     which only a selection's refusal of its own samples adds.
     """
     from traitform_mcp.buckets import require_delivered_dataset
-    from traitform_mcp.dataset_layout import image_dir
+    from traitform_mcp.dataset_layout import NoOneRootError, image_dir
 
     from tests._chain_fixtures import predicted, published
     from tests._producer_fixtures import two_roots_refusal
@@ -229,7 +231,7 @@ def test_buckets_published_under_two_roots_refuse_naming_both_with_no_selection_
     )
     assert there.root != here.root
 
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(NoOneRootError) as refused:
         require_delivered_dataset([here, there])
 
     assert str(refused.value) == two_roots_refusal(

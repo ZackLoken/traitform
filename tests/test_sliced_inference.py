@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pytest
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.pipelines.execution import EXECUTION_RECORD, Stated
 
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import register_dataset_at
@@ -48,10 +49,7 @@ if TYPE_CHECKING:
         HeadPass,
     )
 
-torch = pytest.importorskip("torch")
-
-from traitform_mcp.pipelines.execution import EXECUTION_RECORD, Stated
-
+pytest.importorskip("torch")
 pytest.importorskip("sahi")
 
 TILE = 128
@@ -239,7 +237,7 @@ def _png(directory: Path, arr: np.ndarray, name: str = "frame.png") -> str:
 
 
 @pytest.mark.parametrize(
-    "height,width,tile,overlap",
+    ("height", "width", "tile", "overlap"),
     [
         (FRAME, 333, TILE, OVERLAP),
         (

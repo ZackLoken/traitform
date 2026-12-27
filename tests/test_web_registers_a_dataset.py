@@ -403,7 +403,7 @@ def test_the_identity_read_answers_a_refused_document_with_its_readers_sentence(
     root = _imaged(opened_project / "ds")
     register_dataset_at(opened_project, root, crop=CROP)
     _rewritten(dataset_identity_path(root), {"crop": 5})
-    with pytest.raises(ValueError) as refusal:
+    with pytest.raises(traitform_store.ReadRefusedError) as refusal:
         read_dataset_identity(root)
 
     read = _identity(opened_client, root)
@@ -492,7 +492,7 @@ def test_a_mapping_or_registry_that_will_not_read_is_listed_with_its_refusal(
     record = traitform_store.read(key)
     assert isinstance(record, dict), record
     traitform_store.replace(key, {**record, "crop": 5})
-    with pytest.raises(ValueError) as registry_refusal:
+    with pytest.raises(traitform_store.ReadRefusedError) as registry_refusal:
         load_registry(opened_project, "reg")
 
     mappings = _identity(opened_client, root)["identity"]["mappings"]

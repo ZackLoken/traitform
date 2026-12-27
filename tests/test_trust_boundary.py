@@ -45,7 +45,7 @@ def test_the_authority_parser_canonicalises_every_spelling() -> None:
         "host?x",
         "user@host",
     ):
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="not an authority|not a host"):
             parse_authority(bad, 80)
 
 
