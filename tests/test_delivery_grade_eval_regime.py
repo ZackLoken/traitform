@@ -127,7 +127,7 @@ def _captured_execution(monkeypatch: pytest.MonkeyPatch) -> dict:
 
     captured: dict = {}
 
-    def _fake(pass_: Pass, loader: DataLoader, **kw: object) -> dict:
+    def _fake(pass_: Pass, _loader: DataLoader, **_kw: object) -> dict:
         captured["execution"] = pass_.execution
         return {"eval_regime": "tile-level"}
 
@@ -183,7 +183,7 @@ def test_bare_checkpoint_path_reuses_its_own_stamped_tiling_and_subject(
 
     def _fake(
         ckpt: VerifiedCheckpoint,
-        images_dir: Admission,
+        _images_dir: Admission,
         **kw: Stated | float | str | TraitEntry | None,
     ) -> dict:
         captured.update(kw, checkpoint=ckpt)
@@ -241,7 +241,7 @@ def test_gate_translates_geometry_refusal_to_error_dict(
     import traitform_mcp.pipelines.training.eval_runners as runners
     from traitform_mcp.tools.training_tools import evaluate_model
 
-    def _refuse(*a: object, **kw: object) -> NoReturn:
+    def _refuse(*_a: object, **_kw: object) -> NoReturn:
         raise ValueError(
             "Cannot resolve a trustworthy tile_size for ckpt.pt: ... tiling="
         )
@@ -276,7 +276,7 @@ def test_gate_translates_unreadable_label_to_error_dict(
     from traitform_annotation.json_io import UnreadableLabelDocumentError
     from traitform_mcp.tools.training_tools import evaluate_model
 
-    def _refuse(*a: object, **kw: object) -> NoReturn:
+    def _refuse(*_a: object, **_kw: object) -> NoReturn:
         raise UnreadableLabelDocumentError(
             "label document 2026-03-02/IMG_0001 does not decode"
         )

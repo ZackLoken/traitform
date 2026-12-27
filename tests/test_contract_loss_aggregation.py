@@ -37,7 +37,7 @@ class _ThreeTermLoss(torch.nn.Module):
         self.scale = torch.nn.Parameter(torch.tensor(1.0))
 
     def forward(
-        self, images: torch.Tensor, targets: dict | None = None
+        self, _images: torch.Tensor, targets: dict | None = None
     ) -> dict:
         if self.training and targets is not None:
             return {
@@ -56,7 +56,7 @@ class _NonFiniteSecondTerm(torch.nn.Module):
         self.scale = torch.nn.Parameter(torch.tensor(1.0))
 
     def forward(
-        self, images: torch.Tensor, targets: dict | None = None
+        self, _images: torch.Tensor, targets: dict | None = None
     ) -> dict:
         if self.training and targets is not None:
             return {
@@ -78,7 +78,7 @@ class _UnoptimizedCompanionTerm(torch.nn.Module):
         self.weight = torch.nn.Parameter(torch.tensor(2.0))
 
     def forward(
-        self, images: torch.Tensor, targets: dict | None = None
+        self, _images: torch.Tensor, targets: dict | None = None
     ) -> dict:
         if self.training and targets is not None:
             primary = self.weight**2
@@ -98,7 +98,7 @@ class _TwoOptimizableTerms(torch.nn.Module):
         self.b = torch.nn.Parameter(torch.tensor(-4.0))
 
     def forward(
-        self, images: torch.Tensor, targets: dict | None = None
+        self, _images: torch.Tensor, targets: dict | None = None
     ) -> dict:
         if self.training and targets is not None:
             return {

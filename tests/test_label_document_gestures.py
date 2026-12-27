@@ -47,15 +47,15 @@ BOX = [40.0, 30.0, 60.0, 50.0]
 RING = [[10.0, 10.0], [30.0, 10.0], [30.0, 25.0], [10.0, 25.0]]
 
 
-def _stored(root: Path, image: Path) -> json_io.LabelDocument:
+def _stored(image: Path) -> json_io.LabelDocument:
     return json_io.read_label_document(image_label_key(image))
 
 
-def _as_loaded(root: Path, image: Path) -> list[dict]:
+def _as_loaded(image: Path) -> list[dict]:
     """Return ``json_io.ClientAnnotation`` of each annotation stored for ``image``, dumped."""
     return [
         json_io.ClientAnnotation.of(a).model_dump(mode="json")
-        for a in _stored(root, image).annotations
+        for a in _stored(image).annotations
     ]
 
 
@@ -71,7 +71,7 @@ def test_correcting_a_value_keeps_the_geometry(tmp_path: Path) -> None:
     }
     label_image(image, project=tmp_path, labels=[drawn], author="user:first")
 
-    (loaded,) = _as_loaded(tmp_path, image)
+    (loaded,) = _as_loaded(image)
     label_image(
         image,
         project=tmp_path,
@@ -79,7 +79,7 @@ def test_correcting_a_value_keeps_the_geometry(tmp_path: Path) -> None:
         author="user:second",
     )
 
-    (after,) = _stored(tmp_path, image).annotations
+    (after,) = _stored(image).annotations
     assert after.geometry == json_io.annotation_from_payload(drawn).geometry
     assert after.attributes == {"stage": "closed"}
     assert after.created_by == "user:second"
@@ -97,14 +97,14 @@ def test_correcting_the_geometry_keeps_the_confirmed_value(
         ],
     )
 
-    (loaded,) = _as_loaded(tmp_path, image)
+    (loaded,) = _as_loaded(image)
     label_image(
         image,
         project=tmp_path,
         labels=[{**loaded, "bbox": [41.0, 31.0, 61.0, 51.0]}],
     )
 
-    (after,) = _stored(tmp_path, image).annotations
+    (after,) = _stored(image).annotations
     assert after.attributes == {"stage": "open"}
     assert (after.geometry.x1, after.geometry.y2) == (41.0, 51.0)
 
@@ -121,7 +121,7 @@ def test_adding_a_missed_object_writes_it_with_its_value(
         image,
         project=tmp_path,
         labels=[
-            *_as_loaded(tmp_path, image),
+            *_as_loaded(image),
             {
                 "subject": "bud",
                 "bbox": [5.0, 5.0, 15.0, 15.0],
@@ -131,7 +131,7 @@ def test_adding_a_missed_object_writes_it_with_its_value(
         author="user:second",
     )
 
-    added = _stored(tmp_path, image).annotations[1]
+    added = _stored(image).annotations[1]
     assert added.attributes == {"stage": "open"}
     assert added.created_by == "user:second"
 
@@ -151,13 +151,13 @@ def test_accepting_a_paired_proposal_confirms_the_annotation_without_a_second_on
     label_image(
         image,
         project=tmp_path,
-        labels=_as_loaded(tmp_path, image),
+        labels=_as_loaded(image),
         gestures=Gestures(
             decide=Decisions(bucket=bucket, verdicts={0: "accepted"})
         ),
     )
 
-    assert len(_stored(tmp_path, image).annotations) == 1
+    assert len(_stored(image).annotations) == 1
 
 
 def test_accepting_an_unpaired_proposal_adds_it_authored_by_its_producer(
@@ -175,7 +175,7 @@ def test_accepting_an_unpaired_proposal_adds_it_authored_by_its_producer(
         ),
     )
 
-    (accepted,) = _stored(tmp_path, image).annotations
+    (accepted,) = _stored(image).annotations
     assert (accepted.created_by, accepted.accepted_by) == (
         "detector",
         "user:breeder",
@@ -223,7 +223,7 @@ def test_accepting_a_model_proposal_carries_no_attribute_value_into_the_document
         ),
     )
 
-    (accepted,) = _stored(tmp_path, image).annotations
+    (accepted,) = _stored(image).annotations
     assert (accepted.subject, accepted.attributes) == ("bud", {})
     assert accepted.geometry == proposal.geometry
 
@@ -291,7 +291,7 @@ def test_a_decision_or_a_completion_mark_by_no_person_does_not_read(
     assert isinstance(marks["bud"], list)
     (mark,) = marks["bud"]
     assert isinstance(mark, dict)
-    assert _stored(tmp_path, image).marks["bud"][0].by == mark["by"]
+    assert _stored(image).marks["bud"][0].by == mark["by"]
     ts.replace(
         image_label_key(image),
         {
@@ -304,7 +304,7 @@ def test_a_decision_or_a_completion_mark_by_no_person_does_not_read(
     with pytest.raises(
         json_io.UnreadableLabelDocumentError, match="recorded identity"
     ):
-        _stored(tmp_path, image)
+        _stored(image)
 
 
 def test_rejecting_a_paired_proposal_records_the_rejection_and_keeps_the_annotation(
@@ -319,7 +319,7 @@ def test_rejecting_a_paired_proposal_records_the_rejection_and_keeps_the_annotat
     body = {
         "image_path": str(image),
         "user": "breeder",
-        "annotations": _as_loaded(root, image),
+        "annotations": _as_loaded(image),
         "gestures": {
             "decide": {"bucket": bucket, "verdicts": {"0": "rejected"}}
         },
@@ -354,13 +354,13 @@ def test_accepting_a_paired_proposal_signs_the_tools_annotation_off(
     label_image(
         image,
         project=tmp_path,
-        labels=_as_loaded(tmp_path, image),
+        labels=_as_loaded(image),
         gestures=Gestures(
             decide=Decisions(bucket=bucket, verdicts={0: "accepted"})
         ),
     )
 
-    (after,) = _stored(tmp_path, image).annotations
+    (after,) = _stored(image).annotations
     assert (after.created_by, after.accepted_by) == (
         "detector",
         "user:breeder",
@@ -385,13 +385,13 @@ def test_rejecting_a_paired_proposal_signs_nothing_off(tmp_path: Path) -> None:
     label_image(
         image,
         project=tmp_path,
-        labels=_as_loaded(tmp_path, image),
+        labels=_as_loaded(image),
         gestures=Gestures(
             decide=Decisions(bucket=bucket, verdicts={0: "rejected"})
         ),
     )
 
-    (after,) = _stored(tmp_path, image).annotations
+    (after,) = _stored(image).annotations
     assert after.accepted_by is None
     assert json_io.authorship_of(after.created_by, after.accepted_by) == "tool"
 
@@ -428,7 +428,7 @@ def test_confirming_a_tools_annotation_signs_it_off_without_changing_it(
         labels=[{"subject": "bud", "bbox": BOX}],
         author="detector",
     )
-    (before,) = _stored(tmp_path, image).annotations
+    (before,) = _stored(image).annotations
     assert (
         json_io.authorship_of(before.created_by, before.accepted_by) == "tool"
     )
@@ -436,11 +436,11 @@ def test_confirming_a_tools_annotation_signs_it_off_without_changing_it(
     label_image(
         image,
         project=tmp_path,
-        labels=_as_loaded(tmp_path, image),
+        labels=_as_loaded(image),
         gestures=Gestures(confirm=frozenset({0})),
     )
 
-    (after,) = _stored(tmp_path, image).annotations
+    (after,) = _stored(image).annotations
     assert (after.accepted_by, after.created_by) == (
         "user:breeder",
         "detector",
@@ -483,14 +483,14 @@ def test_the_save_route_confirms_an_annotation_and_answers_the_document_it_wrote
     body = {
         "image_path": str(image),
         "user": "breeder",
-        "annotations": _as_loaded(root, image),
+        "annotations": _as_loaded(image),
     }
 
     once = client.post(
         "/api/annotate/labels", json={**body, "gestures": {"confirm": [0]}}
     )
     assert once.status_code == 200, once.text
-    assert _stored(root, image).annotations[0].accepted_by == "user:breeder"
+    assert _stored(image).annotations[0].accepted_by == "user:breeder"
     # The save answers the document it wrote with the token that names it, as a load does.
     loaded = client.get(
         "/api/annotate/labels", params={"image_path": str(image)}
@@ -739,7 +739,7 @@ def test_a_save_from_a_stale_read_conflicts_and_writes_nothing(
             expect=first,
         )
 
-    assert _stored(tmp_path, image).annotations == []
+    assert _stored(image).annotations == []
 
 
 def test_a_bucket_document_that_will_not_read_answers_400_at_the_proposals_route(
@@ -975,29 +975,29 @@ def test_an_edit_invalidates_the_marks_of_its_own_subject_only(
         labels=[{"subject": "bud", "bbox": BOX}],
         gestures=Gestures(complete={"bud": True, "leaf": True}),
     )
-    assert _stored(tmp_path, image).state("bud") == "complete"
-    assert _stored(tmp_path, image).state("leaf") == "negative"
+    assert _stored(image).state("bud") == "complete"
+    assert _stored(image).state("leaf") == "negative"
 
     label_image(
         image,
         project=tmp_path,
         labels=[
-            *_as_loaded(tmp_path, image),
+            *_as_loaded(image),
             {"subject": "bud", "bbox": [5.0, 5.0, 15.0, 15.0]},
         ],
     )
-    assert _stored(tmp_path, image).state("bud") == "partial"
-    assert _stored(tmp_path, image).state("leaf") == "negative"
+    assert _stored(image).state("bud") == "partial"
+    assert _stored(image).state("leaf") == "negative"
 
     label_image(
         image,
         project=tmp_path,
         labels=[
-            *_as_loaded(tmp_path, image),
+            *_as_loaded(image),
             {"subject": "leaf", "bbox": [70.0, 5.0, 90.0, 15.0]},
         ],
     )
-    assert _stored(tmp_path, image).state("leaf") == "partial"
+    assert _stored(image).state("leaf") == "partial"
 
 
 def test_a_mark_made_with_proposals_hidden_says_so(tmp_path: Path) -> None:
@@ -1016,7 +1016,7 @@ def test_a_mark_made_with_proposals_hidden_says_so(tmp_path: Path) -> None:
         gestures=Gestures(complete={"leaf": True}),
     )
 
-    marks = _stored(tmp_path, image).marks
+    marks = _stored(image).marks
     assert [m.proposals_hidden for m in marks["bud"]] == [True]
     assert [m.proposals_hidden for m in marks["leaf"]] == [False]
 
@@ -1100,7 +1100,7 @@ def test_saved_provenance_is_the_requests_actor_whatever_the_browser_sends(
     )
     assert resp.status_code == 200, resp.text
 
-    (saved,) = _stored(root, image).annotations
+    (saved,) = _stored(image).annotations
     assert saved.created_by == "user:breeder"
     assert saved.created_at != "2020-01-01T00:00:00+00:00"
     assert saved.accepted_by is None
@@ -1188,7 +1188,7 @@ def test_the_assessment_count_and_the_editor_pairing_agree_under_a_crowd_region(
     )
     assert "error" not in staged, staged
     bucket, proposals = image_proposals(staged.bucket, image_label_key(image))
-    annotations = _stored(tmp_path, image).annotations
+    annotations = _stored(image).annotations
 
     counted = _counted(
         annotations,
@@ -1280,7 +1280,7 @@ def test_the_editor_pairs_a_bucket_under_its_assessments_center_match(
 class DottedProposer:
     """A proposer the agent brings by dotted path, returning one fixed candidate for any image."""
 
-    def propose(self, image_path: str, **params: object) -> Proposal:
+    def propose(self, _image_path: str, **_params: object) -> Proposal:
         return Proposal(
             [
                 {

@@ -200,7 +200,7 @@ def test_a_server_started_for_no_project_needs_no_workspace_and_serves_knowledge
 
     served: list[MCPServer] = []
     monkeypatch.setattr(
-        MCPServer, "run", lambda self, **kwargs: served.append(self)
+        MCPServer, "run", lambda self, **_kwargs: served.append(self)
     )
     monkeypatch.delenv("TRAITFORM_WORKSPACE")
 
@@ -220,7 +220,7 @@ def test_a_server_started_for_a_project_refuses_with_no_workspace_by_name(
     project = named_project(tmp_path.parent / "valley_block", "Valley block")
     served: list[MCPServer] = []
     monkeypatch.setattr(
-        MCPServer, "run", lambda self, **kwargs: served.append(self)
+        MCPServer, "run", lambda self, **_kwargs: served.append(self)
     )
     monkeypatch.delenv("TRAITFORM_WORKSPACE")
 

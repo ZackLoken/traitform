@@ -146,7 +146,7 @@ def test_the_dataset_identity_document_lands_as_the_json_every_citing_record_rea
     monkeypatch.setattr(
         dataset_fingerprint,
         "dataset_fingerprint",
-        lambda root: "9f2c1b0a4d6e8f31",
+        lambda _root: "9f2c1b0a4d6e8f31",
     )
     dataset = tmp_path / "ds"
     dataset.mkdir()

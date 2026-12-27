@@ -157,9 +157,9 @@ def test_the_gui_worker_and_the_mcp_door_publish_the_same_bucket_record(
     assert _record(tmp_path, f"gui/{DATE}") == _record(tmp_path, f"mcp/{DATE}")
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_a_pass_failing_after_its_first_document_publishes_nothing_on_either_door(
     tmp_path: Path,
-    opened_project: Path,
     client: TestClient,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -213,9 +213,9 @@ def test_a_pass_failing_after_its_first_document_publishes_nothing_on_either_doo
     assert audit_rows(dataset, after=registered) == []
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_a_pass_the_mcp_door_refuses_the_gui_refuses_alike_with_nothing_published(
     tmp_path: Path,
-    opened_project: Path,
     client: TestClient,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -262,10 +262,6 @@ def test_a_canceled_gui_pass_publishes_what_it_predicted(
     is published, the record names that image alone, and the job ends canceled.
     """
     pytest.importorskip("fastapi")
-    from traitform_mcp.pipelines.execution import (
-        DEFAULT_IMAGE_BATCH_SIZE,
-        DEFAULT_TILE_BATCH_SIZE,
-    )
     from traitform_web.routes.inference import _worker
 
     from tests._verified_checkpoint_fixtures import registered_checkpoint
@@ -287,17 +283,10 @@ def test_a_canceled_gui_pass_publishes_what_it_predicted(
             self,
             image_paths: list[str | Path | BandGroupRef],
             execution: Execution,
-            *,
-            tile_batch_size: int = DEFAULT_TILE_BATCH_SIZE,
-            batch_size: int = DEFAULT_IMAGE_BATCH_SIZE,
+            **_kwargs: object,
         ) -> list[DetectionPass]:
             job.cancel_event.set()
-            return super().predict_batch(
-                image_paths,
-                execution,
-                tile_batch_size=tile_batch_size,
-                batch_size=batch_size,
-            )
+            return super().predict_batch(image_paths, execution)
 
     install(monkeypatch, CancelAfterFirstImage())
 

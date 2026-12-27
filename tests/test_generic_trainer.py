@@ -150,7 +150,7 @@ def test_a_failed_checkpoint_write_preserves_the_previous_one(
     path = gt.checkpoint_path(tmp_path, "model_best")
     gt.write_checkpoint({"epoch": 1}, path)
 
-    def broken_save(*args: object, **kwargs: object) -> NoReturn:
+    def broken_save(*_args: object, **_kwargs: object) -> NoReturn:
         raise RuntimeError("simulated crash mid-serialization")
 
     monkeypatch.setattr(gt.torch, "save", broken_save)

@@ -880,8 +880,9 @@ def _write_state(
     )
 
 
+@pytest.mark.usefixtures("project")
 def test_capture_live_canvas_with_no_state_pushed_names_what_pushes_one(
-    project: Path, bound: BoundProject
+    bound: BoundProject,
 ) -> None:
     from traitform_mcp.tools.vision_tools import capture_live_canvas
 

@@ -227,7 +227,7 @@ def test_tune_search_and_planned_trial_count_share_one_search_space_derivation(
         hpo.planned_trial_count(space, 3, "random", 1, None)
     with pytest.raises(RuntimeError, match="stop before Ray"):
         hpo.tune_search(
-            objective_fn=lambda config, report: report(0.0),
+            objective_fn=lambda _config, report: report(0.0),
             param_space=space,
             sweep_dir=tmp_path / "sweep",
             **tune_arguments(num_samples=3),
@@ -305,7 +305,7 @@ def _trials_ray_yields(
     generator.add_configurations(
         Experiment(
             name="drained_count",
-            run=lambda config: None,
+            run=lambda _config: None,
             config=space,
             num_samples=num_samples,
             storage_path=str(storage_path),

@@ -39,9 +39,8 @@ def unstarved_backend() -> Iterator[SqliteBackend]:
         yield backend
 
 
-def test_concurrent_threads_no_torn_or_lost_lines(
-    tmp_path: Path, unstarved_backend: SqliteBackend
-) -> None:
+@pytest.mark.usefixtures("unstarved_backend")
+def test_concurrent_threads_no_torn_or_lost_lines(tmp_path: Path) -> None:
     n_threads, per_thread = 16, 40
     appended: list[tuple[int, int]] = []
     refusals: list[str] = []
@@ -98,9 +97,8 @@ finally:
 """
 
 
-def test_concurrent_processes_no_torn_or_lost_lines(
-    tmp_path: Path, unstarved_backend: SqliteBackend
-) -> None:
+@pytest.mark.usefixtures("unstarved_backend")
+def test_concurrent_processes_no_torn_or_lost_lines(tmp_path: Path) -> None:
     """Appends from two separate processes all land, none torn or lost.
 
     Each process returns cleanly, the log holds no corrupt line, and its records are exactly the

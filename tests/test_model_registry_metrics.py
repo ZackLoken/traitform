@@ -361,7 +361,6 @@ def test_best_model_excludes_an_entry_with_no_metrics_from_ranking(
 
 def test_a_completed_runs_metrics_come_from_its_best_checkpoint_not_its_last_epoch(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A completed run's metrics come from its best checkpoint, not its last epoch.
 

@@ -595,9 +595,9 @@ def test_tune_search_normalizes_search_alg_case_before_deciding_grid(
     captured: dict = {}
 
     def fake_to_tune_space(
-        param_space: dict,
+        _param_space: dict,
         grid: bool = False,
-        grid_keys: frozenset[str] = frozenset(),
+        **_kwargs: object,
     ) -> NoReturn:
         captured["grid"] = grid
         raise _StoppedAfterSpaceError
@@ -606,7 +606,7 @@ def test_tune_search_normalizes_search_alg_case_before_deciding_grid(
 
     with pytest.raises(_StoppedAfterSpaceError):
         hpo.tune_search(
-            objective_fn=lambda config, report: None,
+            objective_fn=lambda _config, _report: None,
             param_space={"bs": {"type": "categorical", "choices": [2, 4]}},
             sweep_dir=tmp_path / "sweep",
             **tune_arguments(search_alg="Grid"),
@@ -741,7 +741,7 @@ def _first_sampled_lr(searcher: SearchAlgorithm, storage_path: Path) -> float:
     searcher.add_configurations(
         Experiment(
             name="seed_probe",
-            run=lambda config: None,
+            run=lambda _config: None,
             config={"lr": tune.loguniform(1e-5, 1e-2)},
             num_samples=1,
             storage_path=str(storage_path),

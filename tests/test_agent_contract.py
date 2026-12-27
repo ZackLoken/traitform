@@ -115,7 +115,7 @@ def test_each_rows_deny_rules_protect_what_a_launch_writes_and_every_projects_st
 
     agy_settings = tmp_path.parent.parent / "agy-settings.json"
     monkeypatch.setattr(pty_host, "ANTIGRAVITY_SETTINGS", agy_settings)
-    monkeypatch.setattr(pty_host, "run_to_completion", lambda argv: "added")
+    monkeypatch.setattr(pty_host, "run_to_completion", lambda _argv: "added")
     record_backend_port(store.workspace, 8765)
     before = set(store.workspace.rglob("*"))
     for row in pty_host.PROVIDERS:

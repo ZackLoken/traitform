@@ -144,7 +144,7 @@ def test_predict_sliced_whole_decode_refuses_prior_or_progress_by_name(
     with pytest.raises(ValueError, match="resume seam"):
         _sliced(p, img, prior=empty_prior)
     with pytest.raises(ValueError, match="resume seam"):
-        _sliced(p, img, progress=lambda *a: None)
+        _sliced(p, img, progress=lambda *_a: None)
 
 
 def test_the_prepared_pass_tiles_when_asked_and_not_otherwise(

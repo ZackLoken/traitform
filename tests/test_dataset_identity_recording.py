@@ -207,7 +207,7 @@ def test_dataset_identity_raises_a_fingerprint_read_failure(
 
 
 def test_a_trial_over_a_data_axis_records_the_dataset_its_own_input_names(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path,
 ) -> None:
     """A sweep trial over a data axis records the identity of the dataset its own input names.
 

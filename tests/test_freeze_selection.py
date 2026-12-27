@@ -667,7 +667,7 @@ def test_freeze_selection_refuses_when_a_selection_already_exists_at_the_output(
     [
         (
             lambda project: project / "loose",
-            lambda root, copy: unrooted_refusal(copy, "this run's samples"),
+            lambda _root, copy: unrooted_refusal(copy, "this run's samples"),
         ),
         (
             lambda project: image_root(project / "other"),

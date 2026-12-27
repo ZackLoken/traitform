@@ -673,7 +673,7 @@ def test_delivery_grade_evaluation_admits_a_native_frame_basis_and_reproduces_th
     monkeypatch.setattr(
         predictor_mod,
         "GenericPredictor",
-        lambda *a, **kw: _persisted_regime_predictor(),
+        lambda *_a, **_kw: _persisted_regime_predictor(),
     )
     persisted = run_full_frame_evaluation(
         checkpoint,
@@ -684,7 +684,7 @@ def test_delivery_grade_evaluation_admits_a_native_frame_basis_and_reproduces_th
     monkeypatch.setattr(
         predictor_mod,
         "GenericPredictor",
-        lambda *a, **kw: _native_frame_regime_predictor(),
+        lambda *_a, **_kw: _native_frame_regime_predictor(),
     )
     native = run_full_frame_evaluation(
         checkpoint,
@@ -775,7 +775,7 @@ def test_delivery_grade_evaluation_forwards_the_native_frame_resize_into_predict
 
     captured: dict = {}
 
-    def _spy_predictor(*a: object, **kw: object) -> GenericPredictor:
+    def _spy_predictor(*_a: object, **_kw: object) -> GenericPredictor:
         p = _native_frame_regime_predictor()
         real_predict_sliced = p.predict_sliced
 

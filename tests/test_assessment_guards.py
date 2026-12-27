@@ -18,7 +18,6 @@ from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from PIL import ImageDraw
     from traitform_mcp.pipelines.data.band_groups import BandGroupRef
     from traitform_mcp.pipelines.data.selection import Selection
     from traitform_mcp.pipelines.execution import Execution, MaskCut, Pass
@@ -1348,9 +1347,7 @@ def test_a_scalar_prediction_carrying_no_output_refuses_the_assessment_by_name(
         def predict_batch(
             self,
             sources: list[str | Path | BandGroupRef],
-            execution: Execution,
-            *,
-            tile_batch_size: int,
+            **_kwargs: object,
         ) -> list[HeadPass]:
             return [
                 HeadPass(
@@ -1393,10 +1390,8 @@ def test_a_scalar_prediction_carrying_no_output_refuses_the_assessment_by_name(
     class Short:
         def predict_batch(
             self,
-            sources: list[str | Path | BandGroupRef],
-            execution: Execution,
-            *,
-            tile_batch_size: int,
+            _sources: list[str | Path | BandGroupRef],
+            **_kwargs: object,
         ) -> list[HeadPass]:
             return []
 
@@ -1428,9 +1423,7 @@ def test_a_polygon_that_fails_to_rasterize_refuses_rather_than_training_an_empty
     )
     dataset = dataset_over("instance_seg", images_dir, subject=SUBJECT)
 
-    def refuse(
-        self: ImageDraw.ImageDraw, *args: object, **kwargs: object
-    ) -> NoReturn:
+    def refuse(*_args: object, **_kwargs: object) -> NoReturn:
         raise ValueError("the ring would not draw")
 
     monkeypatch.setattr(ImageDraw.ImageDraw, "polygon", refuse)

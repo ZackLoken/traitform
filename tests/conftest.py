@@ -178,8 +178,11 @@ def client(_backend: tuple[Path, TestClient]) -> TestClient:
 
 
 @pytest.fixture
-def opened_client(opened_project: Path, client: TestClient) -> TestClient:
+def opened_client(
+    request: pytest.FixtureRequest, client: TestClient
+) -> TestClient:
     """Return :func:`client` with :func:`opened_project` open in the backend."""
+    request.getfixturevalue("opened_project")
     return client
 
 
@@ -220,7 +223,7 @@ def tb_launches(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[Path]]:
     monkeypatch.setattr(
         tb,
         "_tensorboard_argv",
-        lambda logdir, port, prefix: listening_argv(port, seconds=30),
+        lambda _logdir, port, _prefix: listening_argv(port, seconds=30),
     )
     monkeypatch.setattr(tb, "launch_tensorboard", recording_launch)
     yield calls
@@ -237,12 +240,13 @@ def seed_bud_trait_spec(tmp_path: Path) -> None:
 
 @pytest.fixture
 def seed_bud_operationalization(
-    tmp_path: Path, seed_bud_trait_spec: None
+    request: pytest.FixtureRequest, tmp_path: Path
 ) -> None:
     """Confirm a revision of bud_opening stating a ``state_crossing_dates`` operationalization.
 
     The operationalization measures the subject ``bud``, in ``tmp_path``'s project.
     """
+    request.getfixturevalue("seed_bud_trait_spec")
     from tests._trait_fixtures import seed_confirmed_crossing
 
     seed_confirmed_crossing(tmp_path, "bud_opening", measured_subject="bud")

@@ -773,7 +773,7 @@ def test_a_saturated_band_cap_surfaces_as_cap_saturated_provenance(
 
     exp = _attested(tmp_path)
     monkeypatch.setattr(
-        derivations_module, "derive_object_density", lambda *a, **k: 1e-12
+        derivations_module, "derive_object_density", lambda *_a, **_k: 1e-12
     )
 
     record = _assess(exp)
@@ -1085,8 +1085,8 @@ def test_band_records_carry_each_ground_truth_rows_crowd_flag(
     class _OneDetection:
         def predict_sliced(
             self,
-            view: str | Path | BandGroupRef | WindowedRasterReader,
-            **kwargs: Execution
+            _view: str | Path | BandGroupRef | WindowedRasterReader,
+            **_kwargs: Execution
             | int
             | str
             | dict
@@ -1230,7 +1230,7 @@ def test_a_band_record_carries_its_frames_count_beside_the_bands_own_detections(
     exp = _attested(tmp_path)
     # One detection per 100 square pixels: a cap the untrained detector fills over a halo frame.
     monkeypatch.setattr(
-        derivations_module, "derive_object_density", lambda *a, **k: 1e-2
+        derivations_module, "derive_object_density", lambda *_a, **_k: 1e-2
     )
     passes: list = []
     real_sliced = GenericPredictor.predict_sliced

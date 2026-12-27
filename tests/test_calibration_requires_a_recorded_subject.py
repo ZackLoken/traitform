@@ -46,8 +46,6 @@ class _MaskBoxDataset(BaseDataset):
         self,
         *,
         samples: Sequence[Sample] | None = None,
-        transforms: Callable[[Image.Image, dict], tuple[Tensor, dict]]
-        | None = None,
         **_ignored: object,
     ) -> None:
         self.samples = list(samples or [])

@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import pytest
+
 from tests._verified_checkpoint_fixtures import (
     detection_config,
     finished_run,
@@ -18,7 +20,6 @@ from tests._verified_checkpoint_fixtures import (
 if TYPE_CHECKING:
     from pathlib import Path
 
-    import pytest
     from fastapi.testclient import TestClient
     from starlette.testclient import WebSocketTestSession
     from traitform_mcp.experiments import RunObservation, RunRecord
@@ -35,9 +36,9 @@ def _drain(ws: WebSocketTestSession) -> list[dict]:
     return frames
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_logged_rows_reach_the_training_stream_reader_with_their_epoch_and_values(
     tmp_path: Path,
-    opened_project: Path,
     client: TestClient,
 ) -> None:
     run_id = "exp-021-currant-bud-det"
@@ -64,9 +65,9 @@ def test_logged_rows_reach_the_training_stream_reader_with_their_epoch_and_value
     assert frames[-1]["status"]["state"] == "completed"
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_training_stream_serves_a_relaunched_run_by_its_own_minted_id(
     tmp_path: Path,
-    opened_project: Path,
     client: TestClient,
 ) -> None:
     """The training stream serves a relaunched run by its own minted id."""
@@ -88,9 +89,9 @@ def test_training_stream_serves_a_relaunched_run_by_its_own_minted_id(
     assert [r.get("loss") for r in rows] == [1.2]
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_stream_drains_a_row_that_lands_between_the_read_and_the_terminal_check(
     tmp_path: Path,
-    opened_project: Path,
     client: TestClient,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -157,7 +158,6 @@ def test_the_log_reader_refuses_the_non_finite_row_its_writer_refuses(
     The writer (``metrics_row``) refuses it naming the position; a line spelling it, which
     ``json`` decodes, is refused by ``read_rows`` as invalid at its line, naming the position too.
     """
-    import pytest
     from traitform_mcp.experiments import metrics_row, read_rows
     from traitform_store import ReadRefusedError
 
@@ -188,7 +188,6 @@ def test_a_row_read_past_an_offset_is_refused_at_its_line_counted_from_the_logs_
     appended, and the read from the offset the first read returned names that line's number in
     the file, not its index past the offset.
     """
-    import pytest
     from traitform_mcp.experiments import METRICS_FILE, read_rows
     from traitform_store import ReadRefusedError
 
@@ -212,8 +211,8 @@ def test_a_row_read_past_an_offset_is_refused_at_its_line_counted_from_the_logs_
     assert refused.value.served.where == f"{log}:{line}"
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_training_stream_serves_no_metric_frames_for_a_run_no_directory_holds(
-    opened_project: Path,
     client: TestClient,
 ) -> None:
     """A stream for an id no run directory holds serves no metric frame.

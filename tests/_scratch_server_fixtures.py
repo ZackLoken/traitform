@@ -108,7 +108,7 @@ def recording_launch(
     def launch(
         argv: list[str],
         stdin: str | None,
-        timeout: int,
+        _timeout: int,
         cwd: Path,
         env: dict[str, str] | None,
     ) -> subprocess.CompletedProcess[str]:

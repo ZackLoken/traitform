@@ -263,9 +263,7 @@ def test_regression_e2e(tmp_path: Path) -> None:
     )
 
 
-def test_ordinal_evaluate_model_e2e(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_ordinal_evaluate_model_e2e(tmp_path: Path) -> None:
     """evaluate_model runs end to end for ordinal over a CSV of ranks and reports its metrics."""
     from traitform_mcp.tools.training_tools import evaluate_model
 
@@ -299,9 +297,7 @@ def test_ordinal_evaluate_model_e2e(
     assert "quadratic_weighted_kappa" in result
 
 
-def test_regression_evaluate_model_e2e(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_regression_evaluate_model_e2e(tmp_path: Path) -> None:
     """evaluate_model runs end to end for regression over a CSV of values."""
     from traitform_mcp.tools.training_tools import evaluate_model
 

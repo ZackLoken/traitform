@@ -202,7 +202,7 @@ class _IgnoresItsFloor(_ThreeScoredBoxes):
     """A :class:`_ThreeScoredBoxes` keeping its first ``detections_per_img`` rows at any score."""
 
     def forward(
-        self, images: list[torch.Tensor], targets: list[dict] | None = None
+        self, images: list[torch.Tensor], _targets: list[dict] | None = None
     ) -> dict | list[dict]:
         if self.training:
             return self.zero_loss()
@@ -219,7 +219,7 @@ class _IgnoresItsCap(_ThreeScoredBoxes):
     """A :class:`_ThreeScoredBoxes` keeping every row scoring at least ``score_thresh``."""
 
     def forward(
-        self, images: list[torch.Tensor], targets: list[dict] | None = None
+        self, images: list[torch.Tensor], _targets: list[dict] | None = None
     ) -> dict | list[dict]:
         if self.training:
             return self.zero_loss()
@@ -298,7 +298,7 @@ class _KnobsOnAChild(_ThreeScoredBoxes):
         self.detector.roi_heads = _KnobHolder()
 
     def forward(
-        self, images: list[torch.Tensor], targets: list[dict] | None = None
+        self, images: list[torch.Tensor], _targets: list[dict] | None = None
     ) -> dict | list[dict]:
         if self.training:
             return self.zero_loss()
@@ -335,7 +335,7 @@ class _AnswersAttributes(_KeepsItsOperatingPoint, _ThreeScoredBoxes):
         self.dtype, self.width, self.short = dtype, width, short
 
     def forward(
-        self, images: list[torch.Tensor], targets: list[dict] | None = None
+        self, images: list[torch.Tensor], _targets: list[dict] | None = None
     ) -> dict | list[dict]:
         if self.training:
             return self.zero_loss()

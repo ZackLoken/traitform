@@ -218,7 +218,7 @@ def test_check_model_contract_gradient_norm_survives_a_float32_overflow() -> (
             self.lin = nn.Linear(4, 4)
 
         def forward(
-            self, images: Tensor, targets: dict | None = None
+            self, _images: Tensor, _targets: dict | None = None
         ) -> dict[str, Tensor]:
             if self.training:
                 return {
@@ -256,7 +256,7 @@ def test_check_model_contract_rejects_prediction_free_eval_output() -> None:
             self.lin = nn.Linear(4, 4)
 
         def forward(
-            self, images: Tensor, targets: dict | None = None
+            self, _images: Tensor, _targets: dict | None = None
         ) -> dict[str, Tensor] | dict[str, str]:
             if self.training:
                 return {"loss": self.lin(torch.rand(1, 4)).sum()}
@@ -283,7 +283,7 @@ def test_check_model_contract_accepts_a_ragged_nested_eval_output() -> None:
             self.lin = nn.Linear(4, 4)
 
         def forward(
-            self, images: Tensor, targets: dict | None = None
+            self, _images: Tensor, _targets: dict | None = None
         ) -> dict[str, Tensor] | dict[str, list[Tensor]]:
             if self.training:
                 return {"loss": self.lin(torch.rand(1, 4)).sum()}

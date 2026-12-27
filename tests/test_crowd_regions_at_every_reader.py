@@ -71,14 +71,12 @@ class RecordingDetector(BrightRegionDetector):
         return super().forward(images, targets)
 
 
-def build_recording_detector(
-    *, in_chans: int = 3, num_classes: int = 1, **_handed: object
-) -> RecordingDetector:
+def build_recording_detector(**_handed: object) -> RecordingDetector:
     """Build a :class:`RecordingDetector` as a ``model_source`` builder.
 
-    It reads none of the detector geometry or statistics the platform hands it.
+    It reads none of the dimensions, detector geometry or statistics the platform hands it.
     """
-    return RecordingDetector(in_chans=in_chans)
+    return RecordingDetector()
 
 
 def _read_back(anns: list) -> list:
@@ -327,9 +325,7 @@ def test_the_overfit_probe_drives_the_model_with_objects_only(
     )
 
 
-def test_the_completion_digest_changes_with_the_crowd_flag(
-    tmp_path: Path,
-) -> None:
+def test_the_completion_digest_changes_with_the_crowd_flag() -> None:
     digests = []
     for crowd in (False, True):
         read = _read_back(
@@ -339,7 +335,7 @@ def test_the_completion_digest_changes_with_the_crowd_flag(
     assert digests[0] != digests[1]
 
 
-def _records(tmp_path: Path, crowd: bool, n_crowd: int = 120) -> list[dict]:
+def _records(crowd: bool, n_crowd: int = 120) -> list[dict]:
     """Return two images' evaluation records, each holding one bur.
 
     When ``crowd``, each image also holds ``n_crowd`` copies of one 59 px crowd region; every
@@ -429,8 +425,8 @@ def test_the_object_size_and_spacing_ignore_crowd_regions(
 
     trait = fx.propose_and_confirm(tmp_path, fx.COUNT_SPEC).entry
     with_crowd, without = (
-        _records(tmp_path, crowd=True, n_crowd=3),
-        _records(tmp_path, crowd=False),
+        _records(crowd=True, n_crowd=3),
+        _records(crowd=False),
     )
 
     assert gt_class_avg_size(with_crowd) == gt_class_avg_size(without) == 10.0
@@ -440,9 +436,7 @@ def test_the_object_size_and_spacing_ignore_crowd_regions(
     )
 
 
-def test_a_crowd_prediction_is_no_detection_at_the_scoring_side(
-    tmp_path: Path,
-) -> None:
+def test_a_crowd_prediction_is_no_detection_at_the_scoring_side() -> None:
     from traitform_mcp.pipelines.training.evaluation import (
         detection_metrics,
         records_from_annotation,
@@ -465,9 +459,7 @@ def test_a_crowd_prediction_is_no_detection_at_the_scoring_side(
     assert (m["tp"], m["fp"], m["fn"]) == (0, 0, 0)
 
 
-def test_one_selector_answers_both_halves_of_the_crowd_split(
-    tmp_path: Path,
-) -> None:
+def test_one_selector_answers_both_halves_of_the_crowd_split() -> None:
     """The matcher's crowd regions are the selector's crowd half, the objects its other half."""
     from traitform_annotation.state import instances
 
@@ -481,9 +473,7 @@ def test_one_selector_answers_both_halves_of_the_crowd_split(
     assert [a.geometry for a in instances(gt)] == [OBJECT]
 
 
-def test_the_editors_pairing_never_pairs_with_or_as_a_crowd_region(
-    tmp_path: Path,
-) -> None:
+def test_the_editors_pairing_never_pairs_with_or_as_a_crowd_region() -> None:
     """The editor's pairing pairs only the object proposal with the ground-truth object.
 
     A predicted crowd region is no proposal to pair; a ground-truth crowd region is nothing to
@@ -524,7 +514,7 @@ CENTER = {"kind": "center_match", "tolerance": 5.0}
 """A center match at a 5 px tolerance."""
 
 
-def _center_records(tmp_path: Path) -> list[dict]:
+def _center_records() -> list[dict]:
     """Return ten images' evaluation records: nine of a crowd region, one of an undetected object.
 
     Nine images hold a crowd region alone with a 0.9 detection inside its box, and one image
@@ -563,15 +553,13 @@ def _center_records(tmp_path: Path) -> list[dict]:
     return records
 
 
-def test_an_ignored_detection_is_no_present_image_observation(
-    tmp_path: Path,
-) -> None:
+def test_an_ignored_detection_is_no_present_image_observation() -> None:
     from traitform_mcp.pipelines.training.evaluation import (
         _count_stats_at_conf,
     )
 
     stats = _count_stats_at_conf(
-        _center_records(tmp_path),
+        _center_records(),
         criterion=CENTER,
         conf=0.5,
         class_id=None,
@@ -582,15 +570,13 @@ def test_an_ignored_detection_is_no_present_image_observation(
     assert stats["count_bias_mean_present"] == -1.0
 
 
-def test_the_governing_center_count_is_the_count_statistics_own(
-    tmp_path: Path,
-) -> None:
+def test_the_governing_center_count_is_the_count_statistics_own() -> None:
     from traitform_mcp.pipelines.training.evaluation import (
         _count_stats_at_conf,
         governing_counts,
     )
 
-    records = _center_records(tmp_path)
+    records = _center_records()
     # A detection whose center sits 6.4 px from the object's: outside the tolerance, a miss.
     records.append(
         records[-1].model_copy(
@@ -664,9 +650,7 @@ def test_the_worst_predictions_triage_counts_objects_not_crowd_regions(
     assert result["not_predicted"] == ["b"]
 
 
-def test_the_derived_spacing_and_cross_tile_nms_ignore_crowd_regions(
-    tmp_path: Path,
-) -> None:
+def test_the_derived_spacing_and_cross_tile_nms_ignore_crowd_regions() -> None:
     """The derived localization spacing and cross-tile NMS threshold ignore crowd regions.
 
     Three crowd regions stacked beside each image's objects move neither the localization

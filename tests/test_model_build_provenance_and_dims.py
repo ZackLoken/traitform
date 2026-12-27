@@ -19,7 +19,6 @@ from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 if TYPE_CHECKING:
     from torch import Tensor, nn
     from torch import device as torch_device
-    from traitform_mcp.pipelines.schemas import PretrainedWeights
 
 pytest.importorskip("torch")
 
@@ -74,12 +73,10 @@ PROBE_FILES = [__file__]
 
 def build_probe_net(
     *,
-    image_mean: list[float],
-    image_std: list[float],
-    pretrained_weights: PretrainedWeights | None = None,
     num_classes: int = 2,
     in_chans: int = 3,
     attributes: tuple = (),
+    **_handed: object,
 ) -> nn.Module:
     """Build a tiny module whose parameter shapes follow its builder kwargs.
 
@@ -98,7 +95,7 @@ def build_probe_net(
             )
 
         def forward(
-            self, images: Tensor, targets: dict | None = None
+            self, images: Tensor, _targets: dict | None = None
         ) -> Tensor:
             return self.head(self.stem(images))
 

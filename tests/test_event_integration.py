@@ -223,9 +223,10 @@ class TestPostPanelEventRoute:
         assert pushed["state"]["active_tab"] == "training"
         assert event["event"] == Banner(text="trial 7").model_dump()
 
+    @pytest.mark.usefixtures("opened_client")
     @pytest.mark.parametrize("route", ["state", "panel"])
     def test_a_socket_that_disconnects_mid_iteration_leaves_no_registration(
-        self, opened_client: TestClient, route: str
+        self, route: str
     ) -> None:
         """A socket registered while it reads frames is unregistered once its peer disconnects."""
         from traitform_web import app as web_app
@@ -415,7 +416,9 @@ class TestPostPanelEventRoute:
                 open_project_id="ffffffffffff",
             ),
         )
-        monkeypatch.setattr(web_client, "post_panel_event", lambda *a: refusal)
+        monkeypatch.setattr(
+            web_client, "post_panel_event", lambda *_a: refusal
+        )
 
         res = focus_human_attention(
             bound_to(opened),
@@ -1313,7 +1316,6 @@ class TestInferenceToolOutputSchema:
     def test_run_inference_reports_back_the_operating_point_it_was_handed(
         self,
         tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """A dry run reports each operating-point dimension as its statement names it."""
         from traitform_mcp.pipelines.execution import Stated

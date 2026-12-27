@@ -916,7 +916,7 @@ def install_stub_proposer(
     from tests.proposal_stub import StubProposer
 
     monkeypatch.setattr(
-        proposal, "resolve_proposer", lambda engine: StubProposer(candidates)
+        proposal, "resolve_proposer", lambda _engine: StubProposer(candidates)
     )
 
 
@@ -1146,7 +1146,7 @@ def fake_popen(
     class _RecordedChild:
         pid = 424242
 
-        def __init__(self, argv: list[str], **kwargs: object) -> None:
+        def __init__(self, argv: list[str], **_kwargs: object) -> None:
             captured.append(argv)
 
     monkeypatch.setattr(subprocess, "Popen", _RecordedChild)

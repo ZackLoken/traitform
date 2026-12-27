@@ -75,10 +75,10 @@ def grouped_dataset(tmp_path: Path) -> GroupedDataset:
 # ── routes/dataset.py ────────────────────────────────────────────────────────────────────
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_dataset_select_route_folds_the_group(
     client: TestClient,
     grouped_dataset: GroupedDataset,
-    opened_project: Path,
 ) -> None:
     resp = client.post(
         "/api/dataset/select",
@@ -95,10 +95,10 @@ def test_dataset_select_route_folds_the_group(
     ]
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_each_selected_image_is_placed_where_the_layout_reads_it_back(
     client: TestClient,
     grouped_dataset: GroupedDataset,
-    opened_project: Path,
 ) -> None:
     """Each image's place in a selection decodes back to the selection's root, capture and stem.
 
@@ -314,7 +314,7 @@ def test_get_bands_endpoint_never_decodes_pixels_for_a_plain_rgb_photo(
 
     called = []
 
-    def _fail_if_called(*a: object, **kw: object) -> NoReturn:
+    def _fail_if_called(*_a: object, **_kw: object) -> NoReturn:
         called.append(1)
         raise AssertionError(
             "no raster should be opened for a plain <=3-band source"
@@ -352,11 +352,7 @@ def test_inference_worker_predicts_on_the_correctly_decoded_grouped_capture(
     pytest.importorskip("torch")
 
     from traitform_mcp.pipelines.data.band_groups import BandGroupRef
-    from traitform_mcp.pipelines.execution import (
-        DEFAULT_IMAGE_BATCH_SIZE,
-        DEFAULT_TILE_BATCH_SIZE,
-        Stated,
-    )
+    from traitform_mcp.pipelines.execution import Stated
     from traitform_web.routes.inference import _worker
 
     from tests._verified_checkpoint_fixtures import registered_checkpoint
@@ -384,17 +380,10 @@ def test_inference_worker_predicts_on_the_correctly_decoded_grouped_capture(
             self,
             image_paths: list[str | Path | BandGroupRef],
             execution: Execution,
-            *,
-            tile_batch_size: int = DEFAULT_TILE_BATCH_SIZE,
-            batch_size: int = DEFAULT_IMAGE_BATCH_SIZE,
+            **_kwargs: object,
         ) -> list[DetectionPass]:
             seen.extend(image_paths)
-            return super().predict_batch(
-                image_paths,
-                execution,
-                tile_batch_size=tile_batch_size,
-                batch_size=batch_size,
-            )
+            return super().predict_batch(image_paths, execution)
 
     install(
         monkeypatch,

@@ -613,7 +613,7 @@ def test_derive_block_scale_px_unprojected_raster_falls_back_to_gt_spacing(
         PlantRecord("p1", "a1", 0, 0, 0, 45.000898, -93.0),
     ]
 
-    def _boom(tags: TiffTags, path: Path) -> NoReturn:
+    def _boom(_tags: TiffTags, _path: Path) -> NoReturn:
         raise orthomosaic_mapping.GeoreferencingError("no geokeys")
 
     monkeypatch.setattr(orthomosaic_mapping, "geotransform_of", _boom)

@@ -50,7 +50,7 @@ if TYPE_CHECKING:
     from traitform_mcp.pipelines.training.evaluation import EvaluationKeywords
 
 
-def _broken_builder(**kwargs: object) -> nn.Module:
+def _broken_builder(**_kwargs: object) -> nn.Module:
     """Return an 'agent-written' model whose eval-mode forward returns a bare tensor.
 
     In training it returns a ``loss`` from one linear layer over random input.
@@ -63,7 +63,7 @@ def _broken_builder(**kwargs: object) -> nn.Module:
             self.lin = nn.Linear(4, 4)
 
         def forward(
-            self, images: list[Tensor], targets: list[dict] | None = None
+            self, _images: list[Tensor], _targets: list[dict] | None = None
         ) -> dict[str, Tensor] | Tensor:
             if self.training:
                 return {"loss": self.lin(torch.rand(1, 4)).sum()}
@@ -110,11 +110,7 @@ def _unbuildable_dataset(**_kwargs: object) -> NoReturn:
 
 
 def _bespoke_classification_dataset(
-    samples: Sequence[Sample] | None = None,
-    scope: ClassScope | None = None,
-    transforms: Callable[[Image.Image, dict], tuple[Tensor, dict]]
-    | None = None,
-    task: str | None = None,
+    samples: Sequence[Sample] | None = None, **_kwargs: object
 ) -> BaseDataset:
     """Return a dataset of ``len(samples)`` blank 32 px images, each labeled its index modulo 3."""
 

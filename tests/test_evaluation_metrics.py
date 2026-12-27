@@ -419,7 +419,7 @@ class _FindsNothing(_KeepsItsOperatingPoint, Module):
         self.detections_per_img = 100
 
     def forward(
-        self, images: list[Tensor], targets: list[dict] | None = None
+        self, images: list[Tensor], _targets: list[dict] | None = None
     ) -> dict[str, Tensor] | list[dict[str, Tensor]]:
         if self.training:
             return {"loss": torch.ones(())}
@@ -1290,7 +1290,7 @@ def test_both_eval_regimes_share_common_keys_and_keep_their_own_apart(
     monkeypatch.setattr(
         evaluation,
         "evaluate",
-        lambda *a, **k: {
+        lambda *_a, **_k: {
             "loss": 0.1,
             "precision": 0.4,
             "recall": 0.5,
@@ -1446,7 +1446,7 @@ def test_an_evaluation_metric_sharing_an_identity_key_refuses_naming_it(
     monkeypatch.setattr(
         evaluation,
         "evaluate",
-        lambda *a, **k: {"precision": 0.9, "task": "classification"},
+        lambda *_a, **_k: {"precision": 0.9, "task": "classification"},
     )
     checkpoint = load_registered_checkpoint(
         registered_checkpoint(tmp_path), project=tmp_path
@@ -1484,11 +1484,11 @@ def test_a_tile_level_evaluation_scores_on_the_device_its_pass_model_sits_on(
     handed: list[torch_device] = []
 
     def _observed(
-        model: nn.Module,
-        loader: DataLoader,
+        _model: nn.Module,
+        _loader: DataLoader,
         device: torch_device,
-        task: str,
-        **keywords: Unpack[EvaluationKeywords],
+        _task: str,
+        **_keywords: Unpack[EvaluationKeywords],
     ) -> dict:
         handed.append(device)
         return {"precision": 0.9}
