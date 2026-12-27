@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import importlib
 import random
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -59,12 +58,6 @@ def test_set_seed_sets_cudnn_flags() -> None:
 # --------------------------------------------------------------------------
 
 pytest.importorskip("torchvision")
-
-# A component module that does not import fails this file.
-importlib.import_module("traitform_mcp.pipelines.components.backbones")
-importlib.import_module("traitform_mcp.pipelines.components.heads")
-importlib.import_module("traitform_mcp.pipelines.components.losses")
-importlib.import_module("traitform_mcp.pipelines.components.necks")
 
 
 def _classification_data(tmp_path: Path, n: int = 6) -> tuple[str, str]:

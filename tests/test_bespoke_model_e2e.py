@@ -13,7 +13,6 @@ The run goes through the audited envelope. The test checks that:
 from __future__ import annotations
 
 import hashlib
-import importlib
 from functools import partial
 from pathlib import Path
 
@@ -45,12 +44,6 @@ from tests._training_values import (
     overfit_optimizer,
     schedule,
 )
-
-# Importing each registers its components, which build_dataset and the evaluation read.
-importlib.import_module("traitform_mcp.pipelines.components.backbones")
-importlib.import_module("traitform_mcp.pipelines.components.heads")
-importlib.import_module("traitform_mcp.pipelines.components.losses")
-importlib.import_module("traitform_mcp.pipelines.components.necks")
 
 IMG = 64
 
