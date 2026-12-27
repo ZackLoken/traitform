@@ -927,8 +927,12 @@ def _detection(
         )
         for side in (cal, hold)
     )
-    assert isinstance(cal_ds, DocumentDataset), "a detector's build over samples is one of these"
-    assert isinstance(hold_ds, DocumentDataset), "a detector's build over samples is one of these"
+    assert isinstance(cal_ds, DocumentDataset), (
+        "a detector's build over samples is one of these"
+    )
+    assert isinstance(hold_ds, DocumentDataset), (
+        "a detector's build over samples is one of these"
+    )
     p = prep.runnable(Reference(regions=cal_ds.regions))
     evidence, failures, cal_records, hold_records = _count_fit(
         p,

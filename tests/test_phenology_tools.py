@@ -365,9 +365,5 @@ def test_a_missing_mapping_and_an_unknown_trait_each_refuse(
 
     assert "not found" in missing["error"]
     assert "error" in unknown
-    assert (
-        not (tmp_path / "a.csv").exists()
-    )
-    assert (
-        not (tmp_path / "b.csv").exists()
-    )
+    assert not (tmp_path / "a.csv").exists()
+    assert not (tmp_path / "b.csv").exists()

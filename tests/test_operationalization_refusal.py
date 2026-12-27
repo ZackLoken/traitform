@@ -148,9 +148,7 @@ def test_a_bucket_not_counting_the_measured_subject_refuses(
             buckets={"predictions/live/2026-03-04": "leaf"},
         )
 
-    assert "stem" in str(
-        excinfo.value
-    )
+    assert "stem" in str(excinfo.value)
     assert "predictions/live/2026-03-04" in str(excinfo.value)
 
 
@@ -178,12 +176,8 @@ def test_a_registry_no_longer_declaring_the_positive_state_refuses_with_its_prob
     problem = cr.positive_state_problem(
         registry, "flower", fx.CROSSING_SPEC.positive_state
     )
-    assert (
-        problem is not None
-    )
-    assert (
-        problem in excinfo.value.as_detail()["message"]
-    )
+    assert problem is not None
+    assert problem in excinfo.value.as_detail()["message"]
 
 
 # ── ordering ─────────────────────────────────────────────────────────────────
@@ -211,9 +205,7 @@ def test_an_unconfirmed_trait_reports_that_rather_than_a_binding(
         )
 
     assert "is confirmed" in str(excinfo.value)
-    assert "not_covered" not in str(
-        excinfo.value
-    )
+    assert "not_covered" not in str(excinfo.value)
 
 
 # ── what the rail admits ─────────────────────────────────────────────────────
@@ -634,9 +626,7 @@ def test_a_phenotype_no_confirmed_trait_delivers_refuses_and_names_the_proposing
 
     assert "0 traits with a confirmed revision deliver" in str(excinfo.value)
     assert "'nut'" in str(excinfo.value)
-    assert "cluster_nut_count" in str(
-        excinfo.value
-    )
+    assert "cluster_nut_count" in str(excinfo.value)
     assert "propose_trait" in str(excinfo.value)
 
 

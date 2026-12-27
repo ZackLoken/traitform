@@ -124,7 +124,11 @@ def test_a_category_or_kind_outside_its_vocabulary_is_refused_at_the_mcp_door(
     for (name, parameter, arguments), result in zip(refusals, refused):
         advertised = _advertised_enum(tools[name].input_schema, parameter)
         assert advertised, (name, parameter, advertised)
-        assert arguments[parameter] not in advertised, (name, parameter, advertised)
+        assert arguments[parameter] not in advertised, (
+            name,
+            parameter,
+            advertised,
+        )
         (answer,) = result.content
         assert result.is_error
         assert f"validation error for {name}Arguments\n{parameter}\n" in (

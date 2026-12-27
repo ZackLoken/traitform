@@ -179,12 +179,8 @@ def test_launch_records_what_the_smoke_contract_checked(
     )
     assert record["gating"] is True
     assert record["issues"] == []
-    assert (
-        isinstance(record["gradient_magnitudes"], dict)
-    )
-    assert (
-        record["gradient_magnitudes"]
-    )
+    assert isinstance(record["gradient_magnitudes"], dict)
+    assert record["gradient_magnitudes"]
 
 
 def test_launch_omitting_overfit_check_records_null(

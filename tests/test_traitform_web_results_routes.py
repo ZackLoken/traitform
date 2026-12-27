@@ -817,12 +817,8 @@ def test_export_count_csv_refuses_an_acknowledgment_from_no_browser_or_with_a_bl
         headers=BROWSER,
     )
 
-    assert (
-        bare.status_code == 403
-    )
-    assert (
-        "cannot record one" in bare.json()["detail"]
-    )
+    assert bare.status_code == 403
+    assert "cannot record one" in bare.json()["detail"]
     assert blank.status_code == 400
     assert "reason" in blank.json()["detail"]
     assert "an acknowledgment states why" in blank.json()["detail"]

@@ -187,12 +187,8 @@ def test_ordinal_file_roundtrip_preserves_type_and_rank(
         back == reg
     )  # type and declared value order both survive the round-trip
     leaf = back.subject("leaf")
-    assert (
-        leaf is not None
-    )
-    assert (
-        leaf.attribute("efb_severity").type == "ordinal"
-    )  # type: ignore[union-attr]
+    assert leaf is not None
+    assert leaf.attribute("efb_severity").type == "ordinal"  # type: ignore[union-attr]
     assert leaf.attribute("efb_severity").values == (  # type: ignore[union-attr]
         "none",
         "light",

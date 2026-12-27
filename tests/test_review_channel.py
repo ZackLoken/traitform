@@ -673,12 +673,8 @@ def test_stage_proposals_refuses_assignments_combined_with_boxes_or_polygons(
     res_boxes = stage_proposals(
         tmp_path, image_path, assignments=assignments, boxes=a_box, actor=None
     )
-    assert (
-        "error" in res_boxes
-    )
-    assert (
-        "assignments cannot be combined" in res_boxes["error"]
-    )
+    assert "error" in res_boxes
+    assert "assignments cannot be combined" in res_boxes["error"]
 
     res_polygons = stage_proposals(
         tmp_path,
@@ -687,12 +683,8 @@ def test_stage_proposals_refuses_assignments_combined_with_boxes_or_polygons(
         polygons=a_polygon,
         actor=None,
     )
-    assert (
-        "error" in res_polygons
-    )
-    assert (
-        "assignments cannot be combined" in res_polygons["error"]
-    )
+    assert "error" in res_polygons
+    assert "assignments cannot be combined" in res_polygons["error"]
 
     # The admit case: assignments alone, the regime the combined calls above tried to pair.
     admitted = stage_proposals(
@@ -730,12 +722,8 @@ def test_stage_proposals_refuses_model_name_beside_assignments(
         actor=None,
         model_name="sam",
     )
-    assert (
-        "error" in res
-    )
-    assert (
-        "model_name is refused alongside assignments" in res["error"]
-    )
+    assert "error" in res
+    assert "model_name is refused alongside assignments" in res["error"]
 
     # The admit case: the identical assignments call with no model_name.
     admitted = stage_proposals(
@@ -771,22 +759,14 @@ def test_stage_proposals_refuses_boxes_or_polygons_without_model_name(
     ]
 
     res_boxes = stage_proposals(tmp_path, image_path, boxes=a_box, actor=None)
-    assert (
-        "error" in res_boxes
-    )
-    assert (
-        "model_name is required" in res_boxes["error"]
-    )
+    assert "error" in res_boxes
+    assert "model_name is required" in res_boxes["error"]
 
     res_polygons = stage_proposals(
         tmp_path, image_path, polygons=a_polygon, actor=None
     )
-    assert (
-        "error" in res_polygons
-    )
-    assert (
-        "model_name is required" in res_polygons["error"]
-    )
+    assert "error" in res_polygons
+    assert "model_name is required" in res_polygons["error"]
 
     # The admit case: the identical boxes call with model_name stated.
     admitted = stage_proposals(
@@ -932,12 +912,8 @@ def test_stage_proposals_refuses_both_points_and_rings(tmp_path: Path) -> None:
         ],
     )
 
-    assert (
-        "error" in res
-    )
-    assert (
-        "exactly one of 'points' or 'rings'" in res["error"]
-    )
+    assert "error" in res
+    assert "exactly one of 'points' or 'rings'" in res["error"]
     assert buckets_under(root) == []
 
 
@@ -957,12 +933,8 @@ def test_stage_proposals_refuses_neither_points_nor_rings(
         polygons=[{"subject": "leaf", "conf": 0.9}],
     )
 
-    assert (
-        "error" in res
-    )
-    assert (
-        "exactly one of 'points' or 'rings'" in res["error"]
-    )
+    assert "error" in res
+    assert "exactly one of 'points' or 'rings'" in res["error"]
 
 
 def test_stage_proposals_refuses_a_short_ring_under_rings(

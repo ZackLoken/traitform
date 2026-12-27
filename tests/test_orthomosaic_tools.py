@@ -318,12 +318,8 @@ def test_run_inference_over_a_raster_publishes_one_document_and_the_raster_it_ra
     bucket = read_bucket(result["dataset_root"], result["bucket"])
     assert bucket.documents == {"mosaic": "mosaic.tif"}
     assert bucket.raster(tmp_path) == str(raster_path)
-    assert (
-        bucket.raster_identity is not None
-    )
-    assert (
-        bucket.raster_identity.width == 64
-    )
+    assert bucket.raster_identity is not None
+    assert bucket.raster_identity.width == 64
     assert bucket.execution.tile_size == TILE
     assert bucket.execution.sources["tile_size"] == "explicit"
     assert bucket.assessment_id is None
@@ -536,12 +532,8 @@ def test_detections_are_counted_to_their_nearest_plant_at_detection_granularity(
     delivered = _deliver(tmp_path, bucket, registry, _GRID)
 
     assert "error" not in delivered, delivered
-    assert (
-        delivered["n_detections"] == 3
-    )
-    assert (
-        delivered["plant_mapping"]["detections_unattributed"] == 0
-    )
+    assert delivered["n_detections"] == 3
+    assert delivered["plant_mapping"]["detections_unattributed"] == 0
     assert delivered["n_plants"] == 4
     rows = _rows(tmp_path)
     assert {p: rows[p]["value"] for p in _GRID} == {
@@ -638,12 +630,8 @@ def test_a_far_detection_is_counted_to_no_plant(tmp_path: Path) -> None:
     result = _deliver(tmp_path, bucket, registry, _GRID)
 
     assert "error" not in result, result
-    assert (
-        result["n_detections"] == 2
-    )
-    assert (
-        result["plant_mapping"]["detections_unattributed"] == 1
-    )
+    assert result["n_detections"] == 2
+    assert result["plant_mapping"]["detections_unattributed"] == 1
     rows = _rows(tmp_path)
     assert rows["plot0"]["value"] == "1"
     assert sum(int(r["value"]) for r in rows.values()) == 1
@@ -846,12 +834,8 @@ def test_a_plant_outside_the_raster_is_named_and_an_edge_detection_is_not_given_
     assert result["plant_mapping"]["detections_unattributed"] == 1
     assert result["plant_mapping"]["plants_outside_raster"] == ["plot_out"]
     assert _rows(tmp_path)["plot_in"]["value"] == "0"
-    assert (
-        "plot_out" in refused["error"]
-    )
-    assert (
-        "outside the raster's frame" in refused["error"]
-    )
+    assert "plot_out" in refused["error"]
+    assert "outside the raster's frame" in refused["error"]
 
 
 def test_a_registry_naming_a_plant_twice_refuses(tmp_path: Path) -> None:
@@ -977,12 +961,8 @@ def test_canopy_segments_attribute_by_containment_and_name_every_gap(
         pm["plant_attribution"]
     }
     assert "detections_unattributed" not in pm
-    assert (
-        pm["canopy_segments"]["n_segments"] == 3
-    )
-    assert (
-        pm["canopy_segments"]["subject"] == "canopy"
-    )
+    assert pm["canopy_segments"]["n_segments"] == 3
+    assert pm["canopy_segments"]["subject"] == "canopy"
     assert pm["segments_without_plant"] == 1
     assert sorted(pm["plants_without_segment"]) == ["plot1", "plot3"]
     assert pm["plants_with_ambiguous_detections"] == []
@@ -1003,12 +983,8 @@ def test_canopy_segments_attribute_by_containment_and_name_every_gap(
         canopy_subject="canopy",
         position_error_m=POSITION_ERROR_M,
     )
-    assert (
-        "plot1" in refused["error"]
-    )
-    assert (
-        "inside no canopy segment" in refused["error"]
-    )
+    assert "plot1" in refused["error"]
+    assert "inside no canopy segment" in refused["error"]
 
 
 def test_a_plant_within_the_position_error_is_disclosed_as_such_and_its_segment_holds_a_plant(

@@ -140,12 +140,8 @@ def test_freeze_selection_round_trips_through_a_real_bind(
     assert "error" not in result, result
     selection_dir = result["selection_dir"]
     assert selection_dir == str(root / "splits" / "frozen-exp-src")
-    assert (
-        "reference sides are empty" in result["note"]
-    )
-    assert (
-        "refuse" in result["note"]
-    )
+    assert "reference sides are empty" in result["note"]
+    assert "refuse" in result["note"]
 
     frozen = read_selection(selection_dir, project=tmp_path)
     assert frozen.counts()["calibration"] == frozen.counts()["holdout"] == 0

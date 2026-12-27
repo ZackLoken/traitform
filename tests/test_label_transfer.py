@@ -279,12 +279,8 @@ def test_labels_imported_into_a_new_project_export_as_they_left(
     (accepted,) = read_document_versioned(
         label_key(second, FIRST, "accepted")
     )[0].annotations
-    assert (
-        accepted.created_by is not None
-    )
-    assert (
-        not accepted.created_by.startswith("user:")
-    )
+    assert accepted.created_by is not None
+    assert not accepted.created_by.startswith("user:")
     assert accepted.accepted_by == BREEDER
     assert read_flags(
         ts.read, flag_key(label_key(second, SECOND, "flagged"))

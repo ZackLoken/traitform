@@ -196,9 +196,7 @@ def test_an_act_on_the_selection_states_the_refused_capture(
         detail == client.get("/api/state").json()["refused_choice"]["sentence"]
     )
     assert str(scene.written.images_dir) in detail
-    assert detail.endswith(
-        NEXT_STEP
-    )
+    assert detail.endswith(NEXT_STEP)
 
 
 def test_a_select_that_builds_replaces_the_refused_choice(

@@ -531,12 +531,8 @@ def test_run_hyperparameter_search_refuses_a_caller_split_seed_axis_at_one_draw(
         actor=None,
     )
 
-    assert (
-        "error" in result
-    )
-    assert (
-        "cannot be replayed as recorded" in result["error"]
-    )
+    assert "error" in result
+    assert "cannot be replayed as recorded" in result["error"]
     assert "drop data.split.seed from param_space" in result["error"]
     assert not ran
 
@@ -714,12 +710,8 @@ def test_run_hyperparameter_search_reports_the_seed_axis_refusal_over_a_prefligh
         actor=None,
     )
 
-    assert (
-        "error" in result
-    )
-    assert (
-        "cannot be replayed as recorded" in result["error"]
-    )
+    assert "error" in result
+    assert "cannot be replayed as recorded" in result["error"]
     assert "preflight" not in result["error"]
     assert not ran
 
@@ -1229,12 +1221,8 @@ def test_run_hyperparameter_search_refuses_a_budget_a_single_draw_already_exceed
     assert "error" in result
     assert "12" in result["error"]
     assert "trial_budget=5" in result["error"]
-    assert (
-        "exceeds at one draw" in result["error"]
-    )
-    assert (
-        "6 trials per draw" in result["error"]
-    )
+    assert "exceeds at one draw" in result["error"]
+    assert "6 trials per draw" in result["error"]
     assert not ran
 
 
@@ -1642,15 +1630,9 @@ def test_run_hyperparameter_search_an_empty_param_space_above_one_draw_counts_th
         actor=None,
     )
 
-    assert (
-        "error" in result
-    )
-    assert (
-        "2" in result["error"]
-    )
-    assert (
-        "1 per draw" in result["error"]
-    )
+    assert "error" in result
+    assert "2" in result["error"]
+    assert "1 per draw" in result["error"]
     assert not ran
 
     _search(monkeypatch)

@@ -974,12 +974,8 @@ def test_a_checkpoint_builds_from_its_runs_snapshot_in_its_own_project(
 
     built = _built_from(checkpoint, project)
 
-    assert (
-        built.is_relative_to(project.resolve())
-    )
-    assert (
-        SNAPSHOT_DIR in built.parts
-    )
+    assert built.is_relative_to(project.resolve())
+    assert SNAPSHOT_DIR in built.parts
 
 
 def test_a_copied_project_builds_from_the_copys_snapshot_with_the_original_gone(
@@ -1010,12 +1006,8 @@ def test_a_copied_project_builds_from_the_copys_snapshot_with_the_original_gone(
     assert built.is_relative_to(copy.resolve())
     assert SNAPSHOT_DIR in built.parts
     helper = Path(sys.modules[f"{module}_helper"].__file__).resolve()
-    assert (
-        helper.is_relative_to(copy.resolve())
-    )
-    assert (
-        SNAPSHOT_DIR in helper.parts
-    )
+    assert helper.is_relative_to(copy.resolve())
+    assert SNAPSHOT_DIR in helper.parts
 
 
 def test_a_run_carried_whole_builds_from_its_snapshot_never_a_same_named_file(
@@ -1050,12 +1042,8 @@ def test_a_run_carried_whole_builds_from_its_snapshot_never_a_same_named_file(
 
     built = _built_from(carried / checkpoint.relative_to(project), carried)
 
-    assert (
-        built.is_relative_to(carried.resolve())
-    )
-    assert (
-        built != (carried / f"{module}.py").resolve()
-    )
+    assert built.is_relative_to(carried.resolve())
+    assert built != (carried / f"{module}.py").resolve()
 
 
 def test_a_checkpoint_moved_without_its_run_refuses_before_importing(

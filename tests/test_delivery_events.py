@@ -697,12 +697,8 @@ def test_a_completed_crossing_delivery_writes_the_gates_finding_for_every_bucket
         assert finding.kind == "validated", finding
         assert finding.assessment_id == series.assessment["assessment_id"]
     assert record.population == ["PLANT_A", "PLANT_B"]
-    assert (
-        record.plant_mapping is not None
-    )
-    assert (
-        record.plant_mapping.name == series.mapping_name
-    )
+    assert record.plant_mapping is not None
+    assert record.plant_mapping.name == series.mapping_name
 
 
 def test_two_deliveries_of_the_same_trait_and_kind_both_enumerate_distinctly(

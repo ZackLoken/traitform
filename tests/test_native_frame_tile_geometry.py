@@ -706,15 +706,9 @@ def test_delivery_grade_evaluation_admits_a_native_frame_basis_and_reproduces_th
         == persisted_execution["tile_size"]
         == TILE
     )
-    assert (
-        persisted["tp"] == 4
-    )
-    assert (
-        persisted["fp"] == 0
-    )
-    assert (
-        persisted["fn"] == 0
-    )
+    assert persisted["tp"] == 4
+    assert persisted["fp"] == 0
+    assert persisted["fn"] == 0
     for key in (
         "tp",
         "fp",

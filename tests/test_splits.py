@@ -164,15 +164,9 @@ def test_refuse_insufficient_foreground_groups_names_the_sides_and_the_shortfall
             remedy="annotate more.",
         )
     message = str(exc_info.value)
-    assert (
-        "train=1" in message
-    )
-    assert (
-        "val=1" in message
-    )
-    assert (
-        "calibration=2" in message
-    )
+    assert "train=1" in message
+    assert "val=1" in message
+    assert "calibration=2" in message
     assert "2 foreground group" in message
 
 

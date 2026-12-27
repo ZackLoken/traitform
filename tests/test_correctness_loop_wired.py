@@ -408,12 +408,8 @@ def test_preflight_smokes_an_untiled_run_of_mixed_frames_on_a_real_batch(
 
     r = preflight_config(tmp_path, cfg, smoke=True)
     assert r["valid"] is True, r["issues"]
-    assert (
-        r["smoke"]["batch_source"] == "dataset"
-    )
-    assert (
-        r["smoke"]["dims"] is None
-    )
+    assert r["smoke"]["batch_source"] == "dataset"
+    assert r["smoke"]["dims"] is None
 
 
 def test_preflight_smoke_passes_valid_builder(

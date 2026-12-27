@@ -247,12 +247,8 @@ def test_images_sitting_flat_under_images_are_no_capture_to_import_into(
     result = _import(_document(tmp_path / "external.json"), root)
 
     assert f"lists no capture of {[DATE]}" in result["error"], result
-    assert (
-        capture_label_keys(root, UNDATED_BUCKET) == []
-    )
-    assert (
-        _written(root) == []
-    )
+    assert capture_label_keys(root, UNDATED_BUCKET) == []
+    assert _written(root) == []
 
 
 def test_an_imported_documents_images_train_with_the_polygons_it_stated(
@@ -439,12 +435,8 @@ def test_an_image_not_under_the_dataset_refuses_the_whole_import(
         _document(tmp_path / "external.json", images=images), root
     )
 
-    assert (
-        "error" in result
-    )
-    assert (
-        f"{DATE}/tree_99.png names no image" in result["error"]
-    )
+    assert "error" in result
+    assert f"{DATE}/tree_99.png names no image" in result["error"]
     assert _written(root) == []
 
 
@@ -494,12 +486,8 @@ def test_an_ordinary_image_is_named_by_its_own_file_name(
         _document(tmp_path / "external.json", images=images), root
     )
 
-    assert (
-        "error" in result
-    )
-    assert (
-        f"{DATE}/{file_name} names no image" in result["error"]
-    )
+    assert "error" in result
+    assert f"{DATE}/{file_name} names no image" in result["error"]
     assert _written(root) == []
 
 
@@ -525,9 +513,7 @@ def test_an_existing_per_image_document_refuses_the_whole_import(
 
     result = _import(_document(tmp_path / "external.json"), root)
 
-    assert (
-        "error" in result
-    )
+    assert "error" in result
     assert (
         f"already holds label records for ['{DATE}/tree_02']"
         in result["error"]
@@ -648,12 +634,8 @@ def test_a_frame_the_image_does_not_have_refuses_the_whole_import(
         _document(tmp_path / "external.json", images=images), root
     )
 
-    assert (
-        "error" in result
-    )
-    assert (
-        f"{DATE}/tree_01.png is labeled at" in result["error"]
-    )
+    assert "error" in result
+    assert f"{DATE}/tree_01.png is labeled at" in result["error"]
     assert _written(root) == []
 
 
@@ -698,12 +680,8 @@ def test_image_and_category_ids_listed_twice_refuse_by_name(
         root,
     )
 
-    assert (
-        "error" in result
-    )
-    assert (
-        "image id 1 is listed twice" in result["error"]
-    )
+    assert "error" in result
+    assert "image id 1 is listed twice" in result["error"]
     assert _written(root) == []
 
     categories = [{"id": 7, "name": SUBJECT}, {"id": 7, "name": "leaf"}]
@@ -711,12 +689,8 @@ def test_image_and_category_ids_listed_twice_refuse_by_name(
         _document(tmp_path / "external.json", categories=categories), root
     )
 
-    assert (
-        "error" in result
-    )
-    assert (
-        "category id 7 is declared twice" in result["error"]
-    )
+    assert "error" in result
+    assert "category id 7 is declared twice" in result["error"]
     assert _written(root) == []
 
 
@@ -1170,9 +1144,7 @@ def test_a_crowd_region_imports_and_reaches_training_and_evaluation_as_one(
     (heads,) = instance_targets([target])
     x, y, w, h = BOX
     assert heads["boxes"].tolist() == [[x, y, x + w, y + h]]
-    assert heads[
-        "iscrowd"
-    ].tolist() == [0]
+    assert heads["iscrowd"].tolist() == [0]
 
     from_annotations = records_from_annotation(
         gt, [], width=IMG, height=IMG, cap=None

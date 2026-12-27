@@ -663,12 +663,8 @@ def test_a_registry_save_leaves_one_library_line_through_either_door(
     assert route_line["arguments"]["version"] == resp.json()["version"]
     assert route_line["actor"] == "user:tester"
     assert "actor" not in tool_line
-    assert (
-        set(route_line) - {"actor"} <= AUDIT_ENTRY_KEYS
-    )
-    assert (
-        set(tool_line) <= AUDIT_ENTRY_KEYS
-    )
+    assert set(route_line) - {"actor"} <= AUDIT_ENTRY_KEYS
+    assert set(tool_line) <= AUDIT_ENTRY_KEYS
     assert "tester" not in json.dumps(
         {k: v for k, v in route_line.items() if k != "actor"}
     )

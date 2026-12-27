@@ -206,12 +206,8 @@ def test_a_push_naming_no_one_is_refused_before_anything_is_written(
             json={**_payload(opened.id, A_IMG, shapes=SHAPES), "user": name},
         )
         assert r.status_code == 400, (name, r.text)
-    assert (
-        _shapes_doc(opened_project) is None
-    )
-    assert (
-        _meta(opened_project) is None
-    )
+    assert _shapes_doc(opened_project) is None
+    assert _meta(opened_project) is None
 
 
 def test_a_push_stating_no_person_is_refused_before_anything_is_written(
@@ -225,12 +221,8 @@ def test_a_push_stating_no_person_is_refused_before_anything_is_written(
     r = client.post("/api/canvas/state", json=body)
 
     assert r.status_code == 422
-    assert (
-        _shapes_doc(opened_project) is None
-    )
-    assert (
-        _meta(opened_project) is None
-    )
+    assert _shapes_doc(opened_project) is None
+    assert _meta(opened_project) is None
 
 
 def test_a_push_naming_a_person_is_stored_under_that_person(

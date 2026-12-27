@@ -333,12 +333,8 @@ def test_the_proposing_tool_takes_the_complete_entry_and_refuses_one_missing_a_f
         rationale="the breeder's words",
         actor=None,
     )
-    assert (
-        written["number"] == 1
-    )
-    assert (
-        written["entry"]["name"] == fx.COUNT_TRAIT
-    )
+    assert written["number"] == 1
+    assert written["entry"]["name"] == fx.COUNT_TRAIT
 
     partial = fx.COUNT_SPEC.model_dump()
     del partial["holdout_match_quality_floor"]
@@ -718,9 +714,7 @@ def test_the_doctor_warns_on_an_unconfirmed_latest_revision_and_errors_on_an_unr
     check_traits(tmp_path, findings)
 
     assert "warn" in {level for level, _ in findings}
-    assert any(
-        "latest revision (2)" in text for _, text in findings
-    )
+    assert any("latest revision (2)" in text for _, text in findings)
     assert any(
         level == "error" and "'broken'" in text for level, text in findings
     )

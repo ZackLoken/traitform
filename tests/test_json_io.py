@@ -133,12 +133,8 @@ def test_the_crowd_flag_round_trips_through_the_encoder_and_the_decoder() -> (
     )
 
     crowd, single = _records(document)
-    assert (
-        crowd["iscrowd"] is True
-    )
-    assert (
-        "iscrowd" not in single
-    )  # written only when set
+    assert crowd["iscrowd"] is True
+    assert "iscrowd" not in single  # written only when set
     got = _decoded(document)
     assert [a.iscrowd for a in got] == [True, False]
 
@@ -693,15 +689,9 @@ def test_partial_provenance_writes_only_set_fields() -> None:
         assert k not in obj
     (box,) = _decoded(document)
     assert box.created_by == "claude"
-    assert (
-        box.created_at is None
-    )
-    assert (
-        box.accepted_by is None
-    )
-    assert (
-        box.accepted_at is None
-    )
+    assert box.created_at is None
+    assert box.accepted_by is None
+    assert box.accepted_at is None
 
 
 def test_provenance_set_by_mutation_survives_encoding() -> None:
@@ -1007,24 +997,12 @@ def test_an_absent_key_still_reads_as_absent() -> None:
             ],
         }
     )
-    assert (
-        leaf.geometry is None
-    )
-    assert (
-        leaf.score is None
-    )
-    assert (
-        leaf.attributes == {}
-    )
-    assert (
-        isinstance(bud.geometry, BBox)
-    )
-    assert (
-        bud.score is None
-    )
-    assert (
-        not bud.iscrowd
-    )
+    assert leaf.geometry is None
+    assert leaf.score is None
+    assert leaf.attributes == {}
+    assert isinstance(bud.geometry, BBox)
+    assert bud.score is None
+    assert not bud.iscrowd
 
 
 @pytest.mark.parametrize(

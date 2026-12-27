@@ -95,15 +95,9 @@ def test_positive_state_problem_names_the_value_its_attribute_does_not_list(
     problem = cr.positive_state_problem(
         registry, "flower", PositiveState(attribute="state", value="shed")
     )
-    assert (
-        problem is not None
-    )
-    assert (
-        "'shed'" in problem
-    )
-    assert (
-        "'flower'" in problem
-    )
+    assert problem is not None
+    assert "'shed'" in problem
+    assert "'flower'" in problem
 
 
 # ── the proposal's registry check, through the tool ──────────────────────────
@@ -147,12 +141,8 @@ def test_the_tool_refuses_a_project_registering_two_datasets_with_no_dataset_roo
     result = _propose(project)
 
     assert "registers 2 datasets" in result["error"]
-    assert (
-        dataset_a.name in result["error"]
-    )
-    assert (
-        dataset_b.name in result["error"]
-    )
+    assert dataset_a.name in result["error"]
+    assert dataset_b.name in result["error"]
     assert "dataset_root" in result["error"]
 
 

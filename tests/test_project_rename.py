@@ -301,9 +301,7 @@ def test_a_project_moved_after_training_resolves_every_path_its_records_name(
     assert moved_run_checkpoint is not None
     moved_checkpoint = Path(moved_run_checkpoint.path)
     assert moved_checkpoint.is_file()
-    assert moved_checkpoint.is_relative_to(
-        moved
-    )
+    assert moved_checkpoint.is_relative_to(moved)
     (entry,) = [
         m.entry
         for m in ModelRegistry(str(moved)).list_models()
@@ -313,9 +311,7 @@ def test_a_project_moved_after_training_resolves_every_path_its_records_name(
 
     record = read_bucket(moved / "data", bucket)
     assert record.document_keys
-    assert all(
-        ts.exists(key) for key in record.document_keys
-    )
+    assert all(ts.exists(key) for key in record.document_keys)
 
     moved_other = str(moved.resolve() / "data" / "other")
     swept = observe_sweep(

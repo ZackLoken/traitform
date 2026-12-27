@@ -106,9 +106,7 @@ def test_create_record_refuses_a_different_site_naming_both(
         create_record(tmp_path, "Valley block", "south orchard", INVARIANCES)
 
     assert "north orchard" in str(raised.value)
-    assert "south orchard" in str(
-        raised.value
-    )
+    assert "south orchard" in str(raised.value)
     assert read_record(tmp_path).site == "north orchard"
 
 

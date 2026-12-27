@@ -159,12 +159,8 @@ def test_empty_mask_is_handled_without_inventing_a_measurement() -> None:
     )
     assert g["empty"] is True
     assert g["area_px"] == 0.0
-    assert (
-        g["principal_axis_extent_px"] == 0.0
-    )
-    assert (
-        g["secondary_axis_extent_px"] == 0.0
-    )
+    assert g["principal_axis_extent_px"] == 0.0
+    assert g["secondary_axis_extent_px"] == 0.0
     assert g["centroid_px"] is None
     assert g["centroid_mm"] is None
     assert g["area_mm2"] == 0.0  # scale still applied, still zero
@@ -176,12 +172,8 @@ def test_single_row_line_is_1px_wide() -> None:
     )  # a 10 px horizontal line
     g = mask_geometry(m, unit="mm", threshold=MASK_BINARIZE)
     assert g["area_px"] == 10.0
-    assert (
-        g["principal_axis_extent_px"] == 10.0
-    )
-    assert (
-        g["secondary_axis_extent_px"] == 1.0
-    )
+    assert g["principal_axis_extent_px"] == 10.0
+    assert g["secondary_axis_extent_px"] == 1.0
     assert g["perimeter_px"] == 2 * (10 + 1)
 
 

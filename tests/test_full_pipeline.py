@@ -125,24 +125,16 @@ class TestFullClassificationPipeline:
         # Every epoch's row reached the log through the run's own sink, val_loss included.
         rows = epoch_rows(read_rows(out / METRICS_FILE)[0])
         assert [row.epoch for row in rows] == [1, 2]
-        assert (
-            "train_loss" in rows[0].model_dump()
-        )
-        assert (
-            "val_loss" in rows[-1].model_dump()
-        )
+        assert "train_loss" in rows[0].model_dump()
+        assert "val_loss" in rows[-1].model_dump()
 
         # Verify checkpoint has required keys
         ckpt = torch.load(
             out / "model_best.pt", map_location="cpu", weights_only=False
         )
         assert STATE_DICT_KEY in ckpt
-        assert (
-            "model_source" in ckpt[CONFIG_KEY]
-        )
-        assert (
-            "model_source" not in ckpt
-        )
+        assert "model_source" in ckpt[CONFIG_KEY]
+        assert "model_source" not in ckpt
 
         # --- Step 5: Load the checkpoint its completion registered, and run inference ---
         from traitform_mcp.model_registry import load_registered_checkpoint
@@ -230,12 +222,8 @@ class TestDetectionPipelineRealData:
         img, target = dataset[0]
         assert img.ndim == 3
         assert img.shape[0] == 3  # [C, H, W]
-        assert (
-            target["boxes"].ndim == 2
-        )
-        assert (
-            target["boxes"].shape[1] == 4
-        )  # [N, 4], N may be 0
+        assert target["boxes"].ndim == 2
+        assert target["boxes"].shape[1] == 4  # [N, 4], N may be 0
         assert target["labels"].ndim == 1
         assert any(
             len(dataset[i][1]["labels"]) > 0
@@ -270,12 +258,8 @@ class TestDetectionPipelineRealData:
             out / "model_best.pt", map_location="cpu", weights_only=False
         )
         assert STATE_DICT_KEY in ckpt
-        assert (
-            "model_source" in ckpt[CONFIG_KEY]
-        )
-        assert (
-            "model_source" not in ckpt
-        )
+        assert "model_source" in ckpt[CONFIG_KEY]
+        assert "model_source" not in ckpt
 
         # --- Step 4: Load the checkpoint its completion registered, and run inference ---
         from traitform_mcp.model_registry import load_registered_checkpoint

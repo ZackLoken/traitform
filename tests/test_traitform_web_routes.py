@@ -372,12 +372,8 @@ def test_dataset_select_advisory_reflects_actual_labels(
     refused = opened_client.post(
         "/api/dataset/select", json={**body, "bucket": bucket}
     )
-    assert (
-        refused.status_code == 400
-    )
-    assert (
-        "no bucket" in refused.json()["detail"]
-    )
+    assert refused.status_code == 400
+    assert "no bucket" in refused.json()["detail"]
     body["bucket"] = bucket
 
     # Save a real label and publish a bucket; the advisory flips to present (never rejects

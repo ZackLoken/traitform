@@ -362,12 +362,8 @@ def test_a_missing_checkpoint_and_a_test_checkpoint_are_distinct_registry_findin
     scratch_line = next(m for _, m in entries if "scratch_detector" in m)
     assert "checkpoint missing" in ghost_line
     assert "test/temp" not in ghost_line
-    assert (
-        "test/temp" in scratch_line
-    )
-    assert (
-        "checkpoint missing" not in scratch_line
-    )
+    assert "test/temp" in scratch_line
+    assert "checkpoint missing" not in scratch_line
 
 
 def test_a_checkpoint_under_a_temp_rooted_project_is_not_pollution(

@@ -365,7 +365,9 @@ def _preflight(
             result["smoke"]["evaluation_row_keys"] = None
             if contract_passed:
                 assert batch is not None, "a passed contract was driven"
-                assert report["train_loss"] is not None, "a passed contract was driven"
+                assert report["train_loss"] is not None, (
+                    "a passed contract was driven"
+                )
                 try:
                     reads = resolved_spec.trainer_reads()
                     validated: dict = {}

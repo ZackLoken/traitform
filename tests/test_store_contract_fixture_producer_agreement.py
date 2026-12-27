@@ -144,15 +144,9 @@ def test_a_selection_record_carries_each_sample_s_own_source_label_group_and_sid
     fresh = ts.read(selection.selection_key(tmp_path / "splits"))
     assert isinstance(fresh, dict)
 
-    assert (
-        "members" not in fresh
-    )
-    assert (
-        "splits" not in fresh
-    )
-    assert (
-        "date" not in fresh
-    )
+    assert "members" not in fresh
+    assert "splits" not in fresh
+    assert "date" not in fresh
     samples = fresh["samples"]
     assert isinstance(samples, list)
     assert isinstance(samples[0], dict)

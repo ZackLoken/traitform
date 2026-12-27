@@ -467,9 +467,7 @@ def test_a_stated_tile_edge_other_than_the_splits_refuses_naming_both(
     with pytest.raises(ValueError) as exc_info:
         _assess(exp, tile_size=TILE * 2)
     assert str(TILE * 2) in str(exc_info.value)
-    assert str(TILE) in str(
-        exc_info.value
-    )
+    assert str(TILE) in str(exc_info.value)
 
 
 def test_every_band_runs_under_the_execution_record_the_assessment_records(
@@ -509,12 +507,8 @@ def test_every_band_runs_under_the_execution_record_the_assessment_records(
     )
 
     execution = record["execution"]
-    assert (
-        execution["overlap"] == 0.25
-    )
-    assert (
-        execution["postprocess"] == "greedynmm"
-    )
+    assert execution["overlap"] == 0.25
+    assert execution["postprocess"] == "greedynmm"
     assert execution["cross_tile_nms"] == 0.5
     assert len(passes) == 6
     assert {
@@ -592,12 +586,8 @@ def test_an_attested_mosaic_is_assessed_and_recorded(tmp_path: Path) -> None:
         == ["calibration"] * 3 + ["holdout"] * 3
     )
     counts = record["criterion"]["reserved_region"]["band_gt_counts"]
-    assert (
-        sum(counts["calibration"].values()) > 0
-    )
-    assert (
-        sum(counts["holdout"].values()) > 0
-    )
+    assert sum(counts["calibration"].values()) > 0
+    assert sum(counts["holdout"].values()) > 0
     assert record["disjointness"] == {
         "holdout_shares_calibration": [],
         "training": {"groups": [], "source_digests": []},
@@ -1212,12 +1202,8 @@ def test_a_band_record_states_the_frame_its_forward_ran_on_and_the_band_it_score
             assert record.region == region
             for row in record.dt + record.gt:
                 x, y, w, h = row["bbox"]
-                assert (
-                    region[0] <= x + w / 2 < region[2]
-                )
-                assert (
-                    region[1] <= y + h / 2 < region[3]
-                )
+                assert region[0] <= x + w / 2 < region[2]
+                assert region[1] <= y + h / 2 < region[3]
 
 
 def test_a_band_record_carries_its_frames_count_beside_the_bands_own_detections(

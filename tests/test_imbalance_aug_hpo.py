@@ -231,12 +231,8 @@ def test_semantic_seg_head_weighted_ce() -> None:
     losses = h.compute_loss(out, {"masks": torch.randint(0, 3, (2, 16, 16))})
     assert "ce_loss" in losses
     assert "dice_loss" in losses
-    assert (
-        losses["ce_loss"].requires_grad
-    )
-    assert (
-        losses["dice_loss"].requires_grad
-    )
+    assert losses["ce_loss"].requires_grad
+    assert losses["dice_loss"].requires_grad
 
 
 def test_semantic_seg_head_advertises_no_loss_choice() -> None:
@@ -370,9 +366,7 @@ def test_random_rotation_detection_keeps_boxes_valid() -> None:
     boxes = t["boxes"]
     if len(boxes):
         assert (boxes[:, 2] > boxes[:, 0]).all()
-        assert (
-            boxes[:, 3] > boxes[:, 1]
-        ).all()
+        assert (boxes[:, 3] > boxes[:, 1]).all()
         assert (boxes >= 0).all()
         assert (boxes <= 64).all()
     assert len(t["labels"]) == len(boxes)
@@ -680,23 +674,15 @@ def test_build_scheduler_builds_each_scheduler_at_the_settings_its_block_states(
     hyperband = build_scheduler(
         HYPERBAND_SCHEDULER, hyperparam_mutations=space
     )
-    assert (
-        isinstance(hyperband, HyperBandScheduler)
-    )
-    assert (
-        hyperband._max_t_attr == 9
-    )
+    assert isinstance(hyperband, HyperBandScheduler)
+    assert hyperband._max_t_attr == 9
     assert isinstance(
         build_scheduler(MEDIAN_SCHEDULER, hyperparam_mutations=space),
         MedianStoppingRule,
     )
     pbt = build_scheduler(PBT_SCHEDULER, hyperparam_mutations=space)
-    assert (
-        isinstance(pbt, PopulationBasedTraining)
-    )
-    assert (
-        pbt._hyperparam_mutations == space
-    )
+    assert isinstance(pbt, PopulationBasedTraining)
+    assert pbt._hyperparam_mutations == space
     assert (
         type(build_scheduler({"name": "fifo"}, hyperparam_mutations=space))
         is FIFOScheduler

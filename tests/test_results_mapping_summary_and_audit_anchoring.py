@@ -284,12 +284,8 @@ def test_the_route_and_the_tool_build_one_mapping_with_one_audit_line_each(
     assert own(route_arguments) == own(tool_arguments)
     assert lines[0]["actor"] == "user:tester"
     assert "actor" not in lines[1]
-    assert (
-        set(lines[0]) - {"actor"} <= AUDIT_ENTRY_KEYS
-    )
-    assert (
-        set(lines[1]) <= AUDIT_ENTRY_KEYS
-    )
+    assert set(lines[0]) - {"actor"} <= AUDIT_ENTRY_KEYS
+    assert set(lines[1]) <= AUDIT_ENTRY_KEYS
     assert "tester" not in json.dumps(
         {k: v for k, v in lines[0].items() if k != "actor"}
     )

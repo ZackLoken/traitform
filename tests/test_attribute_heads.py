@@ -128,12 +128,8 @@ def test_two_attributes_train_two_heads_publish_both_values_and_deliver(
     }
     for a in boxes:
         assert set(a.attributes) == {ATTRIBUTE, COLOR.name}, a
-        assert (
-            a.attributes[ATTRIBUTE] in VALUES
-        )
-        assert (
-            a.attributes["color"] in COLOR.values
-        )
+        assert a.attributes[ATTRIBUTE] in VALUES
+        assert a.attributes["color"] in COLOR.values
 
     assessed = assess_checkpoint(
         tmp_path,

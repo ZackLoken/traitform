@@ -373,9 +373,7 @@ def test_a_resume_restore_puts_back_every_scheduled_group_setting() -> None:
     handed = torch.optim.AdamW(model.parameters(), lr=5e-4)
     restore_training_state(model, handed, state, group_settings=False)
     assert handed.param_groups[0]["lr"] == 5e-4
-    assert handed.param_groups[0][
-        "betas"
-    ] == (0.9, 0.999)
+    assert handed.param_groups[0]["betas"] == (0.9, 0.999)
 
 
 def test_a_restore_into_an_optimizer_missing_a_trained_parameter_is_refused() -> (

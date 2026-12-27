@@ -74,15 +74,9 @@ def test_geometryless_annotation_roundtrips_and_marks_image_annotated(
 
     # Round-trips losslessly: subject preserved, geometry None.
     back = saved_annotations(image)
-    assert (
-        len(back) == 1
-    )
-    assert (
-        back[0].subject == "bud"
-    )
-    assert (
-        back[0].geometry is None
-    )
+    assert len(back) == 1
+    assert back[0].subject == "bud"
+    assert back[0].geometry is None
 
     # The image carries a subject annotation, so the admission counts it as annotated rather than
     # as an empty one nobody confirmed; which geometries answer for a measurement is the loader's.
@@ -228,9 +222,7 @@ def test_save_annotations_refuses_missing_subject(
         actor=None,
     )
     assert ok.get("count") == 1
-    assert traitform_store.exists(
-        image_label_key(image)
-    )
+    assert traitform_store.exists(image_label_key(image))
 
 
 def test_save_annotations_prefers_points_over_bbox(

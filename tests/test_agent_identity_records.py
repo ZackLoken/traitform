@@ -119,12 +119,8 @@ def test_a_trait_proposed_through_a_handshake_is_named_by_its_audit_line(
     assert row["agent_client_version"] == "1.2.3"
     assert row["agent_session"].startswith("mcp_")
     stored = traits.read_trait(fx.COUNT_TRAIT, project).latest
-    assert (
-        stored.entry == entry
-    )
-    assert (
-        stored.entry_sha256 == traits.entry_sha256(entry)
-    )
+    assert stored.entry == entry
+    assert stored.entry_sha256 == traits.entry_sha256(entry)
 
 
 # ── the HTTP push ────────────────────────────────────────────────────────────

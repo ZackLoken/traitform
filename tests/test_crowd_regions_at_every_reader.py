@@ -252,9 +252,7 @@ def test_a_crop_keeps_each_rows_crowd_flag_with_its_box(
 
     assert len(cropped["boxes"]) == 1
     assert cropped["iscrowd"].tolist() == [1]
-    assert cropped[
-        "labels"
-    ].tolist() == [1]
+    assert cropped["labels"].tolist() == [1]
 
 
 def test_the_trainer_and_the_validation_loss_hand_the_heads_objects_only(
@@ -323,7 +321,9 @@ def test_the_overfit_probe_drives_the_model_with_objects_only(
     )
 
     assert RecordingDetector.handed, RecordingDetector.handed
-    assert all(f == [0, 0] for f in RecordingDetector.handed), RecordingDetector.handed
+    assert all(f == [0, 0] for f in RecordingDetector.handed), (
+        RecordingDetector.handed
+    )
 
 
 def test_the_completion_digest_changes_with_the_crowd_flag(

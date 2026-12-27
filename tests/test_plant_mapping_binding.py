@@ -2194,24 +2194,12 @@ def test_a_date_with_an_unreadable_image_a_raster_and_a_band_group_builds_and_de
     # the unreadable image carries readable=False, before build_mapping ever touches a store.
     logical = list_logical_images(date_dir)
     stamps_by_stem = {s.stem: s for s in _read_date_stamps(logical, DATES[0])}
-    assert (
-        stamps_by_stem["bad"].kind == "photo"
-    )
-    assert (
-        stamps_by_stem["bad"].readable is False
-    )
-    assert (
-        stamps_by_stem["raster"].kind == "npy"
-    )
-    assert (
-        stamps_by_stem["raster"].readable is None
-    )
-    assert (
-        stamps_by_stem["aux"].kind == "group"
-    )
-    assert (
-        stamps_by_stem["aux"].readable is None
-    )
+    assert stamps_by_stem["bad"].kind == "photo"
+    assert stamps_by_stem["bad"].readable is False
+    assert stamps_by_stem["raster"].kind == "npy"
+    assert stamps_by_stem["raster"].readable is None
+    assert stamps_by_stem["aux"].kind == "group"
+    assert stamps_by_stem["aux"].readable is None
 
     build_res = build_plant_mapping(
         tmp_path,
@@ -2323,9 +2311,7 @@ def test_two_spellings_of_one_project_share_one_receipt_scan(
     monkeypatch.setattr(ts, "read_log", spy)
     other = Path(f"{tmp_path}/../{tmp_path.name}")
     assert str(other) != str(tmp_path)
-    assert ts.canonical_path(
-        other
-    ) == ts.canonical_path(tmp_path)
+    assert ts.canonical_path(other) == ts.canonical_path(tmp_path)
 
     assert plant_mapping.load_mapping(tmp_path, "valley") is not None
     assert plant_mapping.load_mapping(other, "valley") is not None

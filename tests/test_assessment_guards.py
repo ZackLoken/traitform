@@ -1019,9 +1019,7 @@ def test_an_iou_match_operationalization_is_proposed_only_with_its_jitter_and_ma
     with pytest.raises(UnauthoredFieldError) as refused:
         confirm_count_trait(tmp_path, localization="iou_match")
     assert "iou_jitter_px" in str(refused.value)
-    assert "iou_margin" in str(
-        refused.value
-    )
+    assert "iou_margin" in str(refused.value)
     assert QUESTIONS["iou_jitter_px"] in str(refused.value)
     assert fx.COUNT_TRAIT not in trait_names(tmp_path)
 

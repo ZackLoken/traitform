@@ -674,15 +674,9 @@ def test_doctor_lists_a_bucket_naming_an_unregistered_digest_and_stays_silent_on
     stale = _infer(tmp_path, ckpt, "stale/2026-01-01")
     # A bucket is any name its caller gives, a date segment or none.
     undated = _infer(tmp_path, ckpt, "undated-model")
-    assert (
-        "error" not in good
-    )
-    assert (
-        "error" not in stale
-    )
-    assert (
-        "error" not in undated
-    )
+    assert "error" not in good
+    assert "error" not in stale
+    assert "error" not in undated
     assert good["producer"]["checkpoint_sha256"] == reg.entry.sha256
     for bucket, digest in (
         ("stale/2026-01-01", "a" * 64),

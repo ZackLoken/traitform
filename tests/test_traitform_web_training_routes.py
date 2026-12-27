@@ -284,12 +284,8 @@ def test_the_stream_sends_epoch_rows_as_epochs_and_the_latest_batch_row_as_its_o
         2,
         0.6,
     )
-    assert (
-        sent[-1]["type"] == "status"
-    )
-    assert (
-        sent[-1]["status"]["current_epoch"] == 1
-    )
+    assert sent[-1]["type"] == "status"
+    assert sent[-1]["status"]["current_epoch"] == 1
 
 
 def test_metrics_stream_pushes_complete_entries_and_defers_a_partial_one(

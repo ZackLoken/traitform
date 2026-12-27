@@ -191,9 +191,7 @@ def test_auto_train_val_ordinal_draws_over_the_tables_own_rows(
     # Each side reads the rows its own samples name, keyed by their own sources.
     assert set(train_ds.stems).isdisjoint(val_ds.stems)
     assert recorded_side(partition, "train")
-    assert recorded_side(
-        partition, "val"
-    )
+    assert recorded_side(partition, "val")
     assert sorted(
         recorded_side(partition, "train") + recorded_side(partition, "val")
     ) == [f"img{i}" for i in range(4)]
@@ -384,15 +382,9 @@ def test_spatial_manifest_persists_train_and_val_regions_too(
         "split": _drawn(val_ratio=0.25, holdout_ratio=0.1),
     }
     manifest = _manifest(_train_val(tmp_path, "detection", data_cfg)[2])
-    assert (
-        manifest.train_region
-    )
-    assert (
-        manifest.val_region
-    )
-    assert (
-        manifest.holdout_region
-    )
+    assert manifest.train_region
+    assert manifest.val_region
+    assert manifest.holdout_region
     for region in (
         manifest.train_region,
         manifest.val_region,
@@ -502,15 +494,9 @@ def test_a_calibration_ratio_of_zero_reserves_no_calibration_region(
     manifest = _manifest(partition)
     assert manifest.calibration_region == []
     assert manifest.kept_calibration_tiles == 0
-    assert (
-        manifest.train_region
-    )
-    assert (
-        manifest.val_region
-    )
-    assert (
-        manifest.holdout_region
-    )
+    assert manifest.train_region
+    assert manifest.val_region
+    assert manifest.holdout_region
 
 
 def test_a_single_source_spatial_run_builds_its_loaders_at_the_stated_band_count(
