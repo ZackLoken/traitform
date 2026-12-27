@@ -462,9 +462,11 @@ def test_a_stated_tile_edge_other_than_the_splits_refuses_naming_both(
     Stating twice the run's tile edge raises ``ValueError`` naming the stated and the resolved
     edge.
     """
+    from traitform_mcp.pipelines.execution import ExecutionRefusedError
+
     exp = _attested(tmp_path)
 
-    with pytest.raises(ValueError) as exc_info:
+    with pytest.raises(ExecutionRefusedError) as exc_info:
         _assess(exp, tile_size=TILE * 2)
     assert str(TILE * 2) in str(exc_info.value)
     assert str(TILE) in str(exc_info.value)

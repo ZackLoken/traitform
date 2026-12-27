@@ -186,5 +186,5 @@ def test_predict_batch_rejects_stringified_band_group_refs(
     ).runnable()
 
     logical = list_logical_images(images_dir)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Cannot load a 2-channel image"):
         p.predict([repr(logical[s]) for s in sorted(logical)])

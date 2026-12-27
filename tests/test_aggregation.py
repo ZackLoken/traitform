@@ -477,7 +477,7 @@ def test_unit_from_value_key_refuses_an_area_key_missing_its_squared_suffix() ->
 
     with pytest.raises(ValueError, match="area.*squared|squared.*area"):
         unit_from_value_key("area_mm")
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="its unit 'cm' isn't squared"):
         unit_from_value_key(
             "leaf_area_cm"
         )  # 'area' buried mid-key still catches it
@@ -550,7 +550,7 @@ def test_resolve_units_propagates_the_area_squared_mismatch_refusal() -> None:
         _resolve_units,
     )
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="its unit 'mm' isn't squared"):
         _resolve_units("__no_such_trait__", "area_mm", False)
 
 

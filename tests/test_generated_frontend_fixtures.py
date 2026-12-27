@@ -340,14 +340,20 @@ def test_a_scratch_session_whose_body_raises_releases_store_and_directory(
     class BodyFailedError(Exception):
         pass
 
-    with pytest.raises(BodyFailedError):
+    held: list[tuple[traitform_store.SqliteBackend, Path]] = []
+
+    def failing_session() -> None:
         with scratch_session() as (workspace, _client):
             named_project(workspace / "valley", "valley")
-            backend, scratch = bound[-1], workspace.parent
-            assert backend is not None
-            assert backend._connections
+            assert bound[-1] is not None
+            assert bound[-1]._connections
+            held.append((bound[-1], workspace.parent))
             raise BodyFailedError
 
+    with pytest.raises(BodyFailedError):
+        failing_session()
+
+    ((backend, scratch),) = held
     assert backend._connections == {}
     assert not scratch.exists()
 

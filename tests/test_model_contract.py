@@ -158,8 +158,8 @@ def test_a_config_stating_no_model_source_is_refused_at_validation() -> None:
 
 
 def test_build_from_model_source_bad_builder_raises() -> None:
+    source, layout = _source(f"{Path(__file__).stem}:does_not_exist")
     with pytest.raises(ValueError, match="not found|Invalid dotted"):
-        source, layout = _source(f"{Path(__file__).stem}:does_not_exist")
         build_from_model_source(source, layout, {"in_chans": 3}, _UNRESOLVED)
 
 

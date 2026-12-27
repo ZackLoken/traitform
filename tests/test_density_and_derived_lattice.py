@@ -848,13 +848,15 @@ def test_a_tiling_stated_beside_a_builder_refuses_at_admission_naming_both(
     A config stating ``data.tiling`` beside a ``dataset_source`` refuses naming both keys; the
     same config without the tiling opens.
     """
+    from pydantic import ValidationError
+
     from tests._verified_checkpoint_fixtures import opened_run
 
     source = {
         "builder": "test_density_and_derived_lattice:build_regions_ds",
         "source_files": [THIS_FILE],
     }
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(ValidationError) as refused:
         opened_run(
             tmp_path,
             _frames_config(
@@ -900,7 +902,7 @@ def test_an_enabled_tiling_without_its_lattice_refuses_naming_its_resolver(
         TilingSpec.model_validate(tiling_block(sliver_frac=0.5)),
     )
 
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(ValueError, match="one whole lattice") as refused:
         build_dataset(
             "detection",
             samples=samples,

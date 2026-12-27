@@ -834,7 +834,7 @@ def test_a_verdict_entry_its_model_refuses_answers_400_with_its_readers_sentence
     (decided,) = read_verdicts(key)
     ts.append(key, {**encode_verdict(decided), "action": "maybe"})
 
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(ts.ReadRefusedError) as refused:
         read_verdicts(key)
     resp = client.get(
         "/api/annotate/proposals",

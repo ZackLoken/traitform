@@ -538,8 +538,9 @@ def refusal_sentence(read: Callable[[Path], object], path: Path) -> str:
     (``image_utils.list_logical_images``); a ``read`` that answers fails the test.
     """
     import pytest
+    from traitform_mcp.pipelines.image_utils import LogicalImageError
 
-    with pytest.raises(Exception) as refused:
+    with pytest.raises(LogicalImageError) as refused:
         read(path)
     return str(refused.value)
 

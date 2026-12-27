@@ -142,7 +142,7 @@ def test_an_audited_door_raising_past_its_handlers_answers_the_sentence_beside_o
         grouped, "cap", ("Green", "Red"), 8
     )
     unreadable_manifest(manifest, without_bands)
-    with pytest.raises(ValueError) as unread:
+    with pytest.raises(ts.ReadRefusedError) as unread:
         read_band_group_manifest(manifest)
     ingest_sentence = (
         f"the band-group manifest {manifest} will not read ({unread.value}), "
@@ -228,7 +228,9 @@ def test_a_creation_whose_binding_refuses_answers_its_class_and_sentence(
     from tests._web_fixtures import INVARIANCES
 
     monkeypatch.setenv("TRAITFORM_WORKSPACE", " ")
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(
+        ValueError, match="TRAITFORM_WORKSPACE is unset"
+    ) as refused:
         workspace_from_environment()
 
     (result,) = results_through_handshake(
@@ -267,13 +269,15 @@ def _refusal_of_the_one_declared_tool(
     server's registration serves it and nothing else. Returns what the call raised; asserts it
     raised.
     """
+    from mcp.server.mcpserver.exceptions import ToolError
+    from mcp.shared.exceptions import MCPError
     from traitform_mcp import server
 
     from tests._server_calls import client_server
 
     monkeypatch.setattr(server, "_TOOLS", [])
     server.tool()(fn)
-    with pytest.raises(BaseException) as raised:
+    with pytest.raises((ToolError, MCPError)) as raised:
         asyncio.run(client_server(bound).call_tool(fn.__name__, arguments))
     return raised.value
 

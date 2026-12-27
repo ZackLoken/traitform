@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, NoReturn
 
 import pytest
+import traitform_store as ts
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
@@ -370,7 +371,7 @@ def test_a_selection_spanning_two_dataset_roots_refuses_naming_both(
         dataset_fingerprint=drawn.dataset_fingerprint,
     )
 
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(ts.ReadRefusedError) as refused:
         write_selection(selection_dir, spanning, project=tmp_path)
 
     assert str(refused.value) == (
@@ -408,7 +409,7 @@ def test_a_selection_with_a_sample_under_no_image_tree_refuses_at_its_write(
     shutil.copyfile(first.source, loose)
     out = tmp_path / "rewritten"
 
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(ts.ReadRefusedError) as refused:
         write_selection(
             out,
             replace(drawn, samples=(replace(first, source=str(loose)), *rest)),
@@ -790,7 +791,7 @@ def test_a_selection_whose_samples_lie_under_no_one_root_refuses_at_its_readers(
         assert isinstance(served, dict), served
         answer = served["error"]
     elif door == "read_selection":
-        with pytest.raises(ValueError) as refused:
+        with pytest.raises(ts.ReadRefusedError) as refused:
             read_selection(selection_dir, project=tmp_path)
         answer = str(refused.value)
     expected = f"{selection_place(selection_dir)}: {sentence(copies)}{step}"

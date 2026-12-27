@@ -163,15 +163,15 @@ def test_the_payload_route_keeps_the_crowd_flag_and_shares_the_decoders_checks()
         30.0,
         40.0,
     )
-    for bad in (
-        {"attributes": {"stage": 12}},
-        {"attributes": {"stage": ""}},
-        {"iscrowd": 2},
-        {"iscrowd": "yes"},
-        {"bbox": [10, 10, 5, 5]},
-        {"bbox": ["1", "2", "3", "4"]},
+    for bad, fault in (
+        ({"attributes": {"stage": 12}}, "attributes {'stage': 12} are not"),
+        ({"attributes": {"stage": ""}}, "attributes {'stage': ''} are not"),
+        ({"iscrowd": 2}, "iscrowd 2 is not 0, 1"),
+        ({"iscrowd": "yes"}, "iscrowd 'yes' is not 0, 1"),
+        ({"bbox": [10, 10, 5, 5]}, "has no positive extent"),
+        ({"bbox": ["1", "2", "3", "4"]}, "is not a list of 4 numbers"),
     ):
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=fault):
             annotation_from_payload({"subject": "bur", **bad})
     assert not annotation_from_payload(
         {"subject": "bur", "iscrowd": None}
@@ -1247,7 +1247,7 @@ def test_a_box_that_would_round_to_zero_extent_is_refused_at_encoding() -> (
 ):
     """A box with real extent rounding to zero on the stored 2-decimal grid is refused."""
     sliver = Annotation(subject="bud", geometry=BBox(1.0, 1.0, 1.003, 1.003))
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="rounds to no positive extent"):
         document_payload([sliver], 10, 10)
 
 
@@ -1259,7 +1259,7 @@ def test_a_polygon_that_would_round_to_a_zero_extent_box_is_refused_at_encoding(
         subject="bud",
         geometry=Polygon([[(1.0, 1.0), (1.002, 1.0), (1.002, 1.002)]]),
     )
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="rounds to no positive extent"):
         document_payload([sliver], 10, 10)
 
 
@@ -1271,7 +1271,7 @@ def test_a_polygon_whose_vertices_all_round_to_one_point_is_refused_at_encoding(
         subject="bud",
         geometry=Polygon([[(0.996, 0.996), (1.004, 0.996), (1.004, 1.004)]]),
     )
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="rounds to no positive extent"):
         document_payload([sliver], 10, 10)
 
 

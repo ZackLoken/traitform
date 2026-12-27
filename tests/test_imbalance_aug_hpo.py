@@ -237,10 +237,9 @@ def test_semantic_seg_head_weighted_ce() -> None:
 
 def test_semantic_seg_head_advertises_no_loss_choice() -> None:
     """``SemanticSegHead`` takes no ``loss`` argument and refuses one by name."""
-    import pytest as _pytest
     from traitform_mcp.pipelines.components.heads import SemanticSegHead
 
-    with _pytest.raises(TypeError, match="'loss'"):
+    with pytest.raises(TypeError, match="'loss'"):
         SemanticSegHead(in_channels=64, num_classes=3, loss="weighted_ce")  # type: ignore[call-arg]  # the refused kwarg is the subject; the raises pins it to loss
 
 

@@ -558,7 +558,7 @@ def test_derive_block_scale_px_photographic_raster_path_refuses_named(
     ]
     photo_path = write_image(tmp_path / "plot.jpg", (8, 8))
     boxes = [(x, 0, 20, 20) for x in range(0, 40, 20)]
-    with pytest.raises(ValueError) as exc_info:
+    with pytest.raises(ValueError, match="is not a raster file") as exc_info:
         derive_block_scale_px(
             tile_size=16,
             objects=_regions([boxes])[0],

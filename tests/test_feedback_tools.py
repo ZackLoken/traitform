@@ -410,7 +410,7 @@ def test_unresolvable_scorer_raises_valueerror_not_an_import_error() -> None:
     from traitform_mcp.pipelines.active_learning import ScorerSpec
     from traitform_mcp.pipelines.active_learning.scorer import resolve_scorer
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Unknown scorer 'no_such_scorer'"):
         resolve_scorer(ScorerSpec(name="no_such_scorer"), "detection")
     with pytest.raises(ValueError, match="Could not import scorer"):
         resolve_scorer(
@@ -601,7 +601,9 @@ def test_unresolvable_proposal_engine_raises_valueerror() -> None:
     import pytest
     from traitform_mcp.pipelines.proposal import resolve_proposer
 
-    with pytest.raises(ValueError):
+    with pytest.raises(
+        ValueError, match="Unknown proposal engine 'no_such_engine'"
+    ):
         resolve_proposer("no_such_engine")
     with pytest.raises(ValueError, match="Could not import proposal engine"):
         resolve_proposer("not_a_module.at_all:make")
