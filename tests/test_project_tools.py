@@ -122,7 +122,8 @@ def test_register_dataset_refuses_an_empty_crop_by_type_and_admits_a_named_one(
         bound=bound,
     )
     assert isinstance(registered, dict), registered
-    assert registered["crop"] == "currant" and registered["id"], registered
+    assert registered["crop"] == "currant", registered
+    assert registered["id"], registered
     assert read_datasets(bound.root) == [
         DatasetEntry(id=registered["id"], path=stored_path(src, bound.root))
     ]
