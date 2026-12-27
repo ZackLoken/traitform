@@ -16,14 +16,15 @@ if TYPE_CHECKING:
 
 torch = pytest.importorskip("torch")
 
-from tests._producer_fixtures import (  # noqa: E402
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+
+from tests._producer_fixtures import (
     dataset_over,
     label_image,
     run_over,
     write_jpegs,
 )
-from traitform_annotation.state import Annotation, BBox  # noqa: E402
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir  # noqa: E402
 
 BUD = "bud"
 

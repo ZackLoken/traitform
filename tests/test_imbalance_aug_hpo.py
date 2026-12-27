@@ -12,27 +12,26 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from ray.tune.search import SearchAlgorithm
-
     from traitform_mcp.pipelines.data.augmentations import Compose
 
 pytest.importorskip("torch")
-import torch  # noqa: E402
-from PIL import Image  # noqa: E402
-from torch.nn import functional  # noqa: E402
-
-from tests._training_values import (  # noqa: E402
-    asha_scheduler,
-    augmentation,
-    tune_arguments,
-)
-from traitform_mcp.pipelines.components.losses import (  # noqa: E402
+import torch
+from PIL import Image
+from torch.nn import functional
+from traitform_mcp.pipelines.components.losses import (
     FocalLoss,
     build_loss,
     compute_class_weights,
 )
-from traitform_mcp.pipelines.data.augmentations import (  # noqa: E402
+from traitform_mcp.pipelines.data.augmentations import (
     RandomRotation,
     build_augmentation,
+)
+
+from tests._training_values import (
+    asha_scheduler,
+    augmentation,
+    tune_arguments,
 )
 
 # --------------------------------------------------------------------------
@@ -230,16 +229,15 @@ def test_semantic_seg_head_weighted_ce() -> None:
     )
     out = h(torch.randn(2, 64, 16, 16))
     losses = h.compute_loss(out, {"masks": torch.randint(0, 3, (2, 16, 16))})
-    assert "ce_loss" in losses and "dice_loss" in losses
-    assert (
-        losses["ce_loss"].requires_grad and losses["dice_loss"].requires_grad
-    )
+    assert "ce_loss" in losses
+    assert "dice_loss" in losses
+    assert losses["ce_loss"].requires_grad
+    assert losses["dice_loss"].requires_grad
 
 
 def test_semantic_seg_head_advertises_no_loss_choice() -> None:
     """``SemanticSegHead`` takes no ``loss`` argument and refuses one by name."""
     import pytest as _pytest
-
     from traitform_mcp.pipelines.components.heads import SemanticSegHead
 
     with _pytest.raises(TypeError, match="'loss'"):
@@ -367,10 +365,10 @@ def test_random_rotation_detection_keeps_boxes_valid() -> None:
     assert out.size == (64, 64)
     boxes = t["boxes"]
     if len(boxes):
-        assert (boxes[:, 2] > boxes[:, 0]).all() and (
-            boxes[:, 3] > boxes[:, 1]
-        ).all()
-        assert (boxes >= 0).all() and (boxes <= 64).all()
+        assert (boxes[:, 2] > boxes[:, 0]).all()
+        assert (boxes[:, 3] > boxes[:, 1]).all()
+        assert (boxes >= 0).all()
+        assert (boxes <= 64).all()
     assert len(t["labels"]) == len(boxes)
 
 
@@ -447,8 +445,9 @@ def test_horizontal_flip_flips_instance_masks_with_boxes() -> None:
 
 
 def test_vertical_flip_flips_semantic_mask() -> None:
-    from tests._producer_fixtures import painted_array
     from traitform_mcp.pipelines.data.augmentations import RandomVerticalFlip
+
+    from tests._producer_fixtures import painted_array
 
     img = Image.new("RGB", (64, 64))
     sem = torch.as_tensor(
@@ -554,7 +553,6 @@ def test_random_rotation_rotates_semantic_mask() -> None:
 def test_to_tune_space_maps_every_param_type() -> None:
     pytest.importorskip("ray")
     from ray import tune
-
     from traitform_mcp.pipelines.training.hpo import _to_tune_space
 
     space = _to_tune_space(
@@ -667,28 +665,24 @@ def test_build_scheduler_builds_each_scheduler_at_the_settings_its_block_states(
         MedianStoppingRule,
         PopulationBasedTraining,
     )
-
     from traitform_mcp.pipelines.training.hpo import build_scheduler
 
     space = {"lr": tune.loguniform(1e-5, 1e-2)}
     asha = build_scheduler(asha_scheduler(max_t=7), hyperparam_mutations=space)
-    assert isinstance(asha, AsyncHyperBandScheduler) and asha._max_t == 7
+    assert isinstance(asha, AsyncHyperBandScheduler)
+    assert asha._max_t == 7
     hyperband = build_scheduler(
         HYPERBAND_SCHEDULER, hyperparam_mutations=space
     )
-    assert (
-        isinstance(hyperband, HyperBandScheduler)
-        and hyperband._max_t_attr == 9
-    )
+    assert isinstance(hyperband, HyperBandScheduler)
+    assert hyperband._max_t_attr == 9
     assert isinstance(
         build_scheduler(MEDIAN_SCHEDULER, hyperparam_mutations=space),
         MedianStoppingRule,
     )
     pbt = build_scheduler(PBT_SCHEDULER, hyperparam_mutations=space)
-    assert (
-        isinstance(pbt, PopulationBasedTraining)
-        and pbt._hyperparam_mutations == space
-    )
+    assert isinstance(pbt, PopulationBasedTraining)
+    assert pbt._hyperparam_mutations == space
     assert (
         type(build_scheduler({"name": "fifo"}, hyperparam_mutations=space))
         is FIFOScheduler
@@ -782,7 +776,6 @@ def test_every_backend_searcher_retains_the_sweep_seed() -> None:
     """
     pytest.importorskip("ray")
     import numpy as np
-
     from traitform_mcp.pipelines.training.hpo import build_search_alg
 
     points = [{"lr": 1e-3}]
@@ -823,7 +816,6 @@ def test_a_blank_search_alg_refuses_naming_the_vocabulary() -> None:
 def test_build_search_alg_native_and_backend() -> None:
     pytest.importorskip("ray")
     from ray.tune.search.basic_variant import BasicVariantGenerator
-
     from traitform_mcp.pipelines.training.hpo import build_search_alg
 
     assert isinstance(
@@ -906,8 +898,10 @@ def test_run_hyperparameter_search_exposes_agent_search_choices_not_pinned() -> 
     from traitform_mcp.tools.training_tools import run_hyperparameter_search
 
     params = inspect.signature(run_hyperparameter_search).parameters
-    assert "search_alg" in params and "scheduler" in params
-    assert "pruner" not in params and "direction" not in params
+    assert "search_alg" in params
+    assert "scheduler" in params
+    assert "pruner" not in params
+    assert "direction" not in params
     assert params["param_space"].default is inspect.Parameter.empty
     assert "warm_start" not in params
     assert not hasattr(hpo, "get_default_space")

@@ -461,8 +461,9 @@ def _stated_transforms(
     transform, and, naming the entry, one whose values its transform's type refuses
     (``traitform_store.ReadRefusedError``).
     """
-    from traitform_mcp.pipelines.model_build import resolve_named
     from traitform_store import validated
+
+    from traitform_mcp.pipelines.model_build import resolve_named
 
     stated = []
     for name, params in (config.model_extra or {}).items():

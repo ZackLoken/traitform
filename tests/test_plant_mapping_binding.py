@@ -17,8 +17,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
 import traitform_store as ts
+from traitform_mcp.dataset_layout import image_dir, image_root
+from traitform_mcp.pipelines.postprocessing import plant_mapping
+from traitform_mcp.tools.phenology_tools import build_plant_mapping
+from traitform_mcp.tools.project_tools import register_dataset
+from traitform_web.routes.audit_gap import AuditGapRefusal
+
 from tests import csv_rows
 from tests._audit_fixtures import audit_rows, held_by_another_writer
 from tests._image_fixtures import write_geo_image
@@ -38,15 +43,9 @@ from tests.test_second_trait_acceptance import (
     FLOWERS,
     _seed_currant_bloom_trait,
 )
-from traitform_mcp.dataset_layout import image_dir, image_root
-from traitform_mcp.pipelines.postprocessing import plant_mapping
-from traitform_mcp.tools.phenology_tools import build_plant_mapping
-from traitform_mcp.tools.project_tools import register_dataset
-from traitform_web.routes.audit_gap import AuditGapRefusal
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
-
     from traitform_mcp.pipelines.postprocessing.phenology import Projection
     from traitform_web.state import OpenProject
 
@@ -127,11 +126,12 @@ def _deliver(
     The delivery ships ``projection`` under ``by``'s acknowledgment and answers what was
     delivered as the tool answers it; a refusal answers ``{"error": ...}``.
     """
-    from tests._chain_fixtures import acknowledged
     from traitform_mcp.pipelines.postprocessing import phenology
     from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         MappingDeliveryError,
     )
+
+    from tests._chain_fixtures import acknowledged
 
     try:
         measurement = phenology.measure_phenology(
@@ -1045,8 +1045,9 @@ def test_a_receipt_that_cannot_be_written_fails_persist_mapping_and_the_record_s
     The receipt cannot be written under a held audit lock, and ``load_mapping`` refuses the record
     ``persist_mapping`` wrote.
     """
-    from tests._busy_store_fixtures import waiting
     from traitform_mcp.audit import AuditEntryNotWrittenError, audit_log_key
+
+    from tests._busy_store_fixtures import waiting
 
     with waiting(0.2):
         _init(tmp_path)
@@ -1073,9 +1074,10 @@ def test_the_web_build_route_answers_409_when_the_receipt_cannot_be_written(
     client: TestClient,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from tests._busy_store_fixtures import waiting
     from traitform_mcp.audit import audit_log_key
     from traitform_web.state import store
+
+    from tests._busy_store_fixtures import waiting
 
     project = _init(tmp_path)
     dataset_root = _dataset(tmp_path)
@@ -1190,7 +1192,8 @@ def test_a_supersede_whose_receipt_fails_answers_409_and_the_archive_still_loads
         tmp_path,
         plant_mapping.archived_mapping_name("valley", archived_digest),
     )
-    assert archived is not None and archived.record_sha256 == archived_digest
+    assert archived is not None
+    assert archived.record_sha256 == archived_digest
 
 
 def test_a_delivery_made_from_another_directory_names_the_projects_dataset(
@@ -2191,18 +2194,12 @@ def test_a_date_with_an_unreadable_image_a_raster_and_a_band_group_builds_and_de
     # the unreadable image carries readable=False, before build_mapping ever touches a store.
     logical = list_logical_images(date_dir)
     stamps_by_stem = {s.stem: s for s in _read_date_stamps(logical, DATES[0])}
-    assert (
-        stamps_by_stem["bad"].kind == "photo"
-        and stamps_by_stem["bad"].readable is False
-    )
-    assert (
-        stamps_by_stem["raster"].kind == "npy"
-        and stamps_by_stem["raster"].readable is None
-    )
-    assert (
-        stamps_by_stem["aux"].kind == "group"
-        and stamps_by_stem["aux"].readable is None
-    )
+    assert stamps_by_stem["bad"].kind == "photo"
+    assert stamps_by_stem["bad"].readable is False
+    assert stamps_by_stem["raster"].kind == "npy"
+    assert stamps_by_stem["raster"].readable is None
+    assert stamps_by_stem["aux"].kind == "group"
+    assert stamps_by_stem["aux"].readable is None
 
     build_res = build_plant_mapping(
         tmp_path,
@@ -2313,9 +2310,8 @@ def test_two_spellings_of_one_project_share_one_receipt_scan(
 
     monkeypatch.setattr(ts, "read_log", spy)
     other = Path(f"{tmp_path}/../{tmp_path.name}")
-    assert str(other) != str(tmp_path) and ts.canonical_path(
-        other
-    ) == ts.canonical_path(tmp_path)
+    assert str(other) != str(tmp_path)
+    assert ts.canonical_path(other) == ts.canonical_path(tmp_path)
 
     assert plant_mapping.load_mapping(tmp_path, "valley") is not None
     assert plant_mapping.load_mapping(other, "valley") is not None
@@ -2349,4 +2345,5 @@ def test_a_build_leaves_one_row_its_receipt(
     rows = audit_rows(tmp_path)[before:]
     assert [row["tool"] for row in rows] == ["plant_mapping_built"], rows
     arguments = rows[0]["arguments"]
-    assert isinstance(arguments, dict) and arguments["name"] == "valley"
+    assert isinstance(arguments, dict)
+    assert arguments["name"] == "valley"

@@ -5,9 +5,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
-
-from tests._producer_fixtures import register_dataset_at, write_image
-from tests._training_values import RATIONALE
 from traitform_mcp.dataset_layout import image_dir
 from traitform_mcp.pipelines.execution import Stated
 from traitform_web.jobstore import (
@@ -19,6 +16,9 @@ from traitform_web.jobstore import (
     ProjectJob,
     Running,
 )
+
+from tests._producer_fixtures import register_dataset_at, write_image
+from tests._training_values import RATIONALE
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -99,7 +99,6 @@ def test_a_jobs_final_states_are_the_final_states_a_run_names() -> None:
     from typing import get_args
 
     from pydantic import BaseModel
-
     from traitform_mcp.experiments import FINAL_STATES
 
     def literal(variant: type[BaseModel]) -> str:
@@ -131,10 +130,13 @@ def test_job_registry_answers_snapshots_and_hands_the_live_job_to_its_worker() -
     assert job.thread is not None
     job.thread.join(timeout=10)
 
-    assert worked == [job] and worked[0] is job
-    assert launched.model_dump() == job.model_dump() and launched is not job
+    assert worked == [job]
+    assert worked[0] is job
+    assert launched.model_dump() == job.model_dump()
+    assert launched is not job
     got = registry.get("j1")
-    assert got == job and got is not job
+    assert got == job
+    assert got is not job
     assert registry.list("root-a") == [job]
     assert registry.list("root-b") == []
 
@@ -150,14 +152,16 @@ def test_job_registry_answers_snapshots_and_hands_the_live_job_to_its_worker() -
         lambda _job: None,
     )
     j3 = registry.get("j3")
-    assert created is True and j3 is not None
+    assert created is True
+    assert j3 is not None
     assert j3.model_dump() == made.model_dump()
 
     signaled = registry.signal(
         "j1", lambda live: setattr(live, "state", Failed(error="x"))
     )
     assert job.state == Failed(error="x")
-    assert signaled == job and signaled is not job
+    assert signaled == job
+    assert signaled is not job
     assert registry.signal("missing", worked.append) is None
 
 
@@ -173,13 +177,13 @@ def test_inference_cancel_endpoint_and_worker(
     pytest.importorskip("fastapi")
     monkeypatch.chdir(tmp_path)
     from fastapi import HTTPException
+    from traitform_web.routes._body_common import PersonPayload
+    from traitform_web.routes.inference import _registry, _worker, cancel_job
 
     from tests._audit_fixtures import audit_rows
     from tests._mapping_fixtures import CROP
     from tests._verified_checkpoint_fixtures import project_checkpoint
     from tests._web_fixtures import inference_job
-    from traitform_web.routes._body_common import PersonPayload
-    from traitform_web.routes.inference import _registry, _worker, cancel_job
 
     images_dir = image_dir(tmp_path, "2026-01-01")
     write_image(images_dir / "img.jpg", (16, 16))
@@ -196,7 +200,8 @@ def test_inference_cancel_endpoint_and_worker(
     _registry.launch(job, lambda _job: None)
 
     res = cancel_job("j1", PersonPayload(user="Alice"))
-    assert res == job and job.cancel_event.is_set()
+    assert res == job
+    assert job.cancel_event.is_set()
     (line,) = audit_rows(tmp_path, "inference_canceled")
     assert (line["actor"], line["arguments"]["job_id"]) == ("user:Alice", "j1")
     # Canceling a job that was never registered is a client-side miss, so it has to reach the
@@ -221,8 +226,6 @@ def test_inference_cancel_reaches_a_job_launched_for_a_previously_open_project(
     no job, and an unknown id answers 404.
     """
     from fastapi import HTTPException
-
-    from tests._web_fixtures import inference_job, open_new_project
     from traitform_web.routes._body_common import PersonPayload
     from traitform_web.routes.inference import (
         _get,
@@ -230,6 +233,8 @@ def test_inference_cancel_reaches_a_job_launched_for_a_previously_open_project(
         cancel_job,
         list_jobs,
     )
+
+    from tests._web_fixtures import inference_job, open_new_project
 
     job = inference_job(
         image_dir(tmp_path / "ds", "2026-01-01"),
@@ -268,6 +273,10 @@ def test_priority_queue_by_id_reaches_a_job_launched_for_a_previously_open_proje
     held, and an unknown id answers 404.
     """
     from fastapi import HTTPException
+    from traitform_web.routes.annotate import (
+        _pq_registry,
+        get_priority_queue_job,
+    )
 
     from tests._verified_checkpoint_fixtures import registered_checkpoint
     from tests._web_fixtures import open_new_project
@@ -276,10 +285,6 @@ def test_priority_queue_by_id_reaches_a_job_launched_for_a_previously_open_proje
         ended,
         select,
         stub_scorer,
-    )
-    from traitform_web.routes.annotate import (
-        _pq_registry,
-        get_priority_queue_job,
     )
 
     ckpt = registered_checkpoint(opened_project)

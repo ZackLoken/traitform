@@ -20,8 +20,12 @@ if TYPE_CHECKING:
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tests import _trait_fixtures as fx  # noqa: E402
-from tests._chain_fixtures import (  # noqa: E402
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.assessment import ASSESSMENTS_DIR, list_assessments
+from traitform_mcp.assessment_evidence import INSUFFICIENCY_FAILURES
+
+from tests import _trait_fixtures as fx
+from tests._chain_fixtures import (
     IMG,
     STEMS,
     SUBJECT,
@@ -29,24 +33,21 @@ from tests._chain_fixtures import (  # noqa: E402
     object_at,
     trained_detector,
 )
-from tests._producer_fixtures import label_image, mark_complete  # noqa: E402
-from tests._training_values import (  # noqa: E402
+from tests._producer_fixtures import label_image, mark_complete
+from tests._training_values import (
     DISPERSION_QUANTILE,
     EQUIVALENCE_Z,
     RATIONALE,
     collection_pass,
     drawn_split,
 )
-from tests.test_block_calibration import (  # noqa: E402
+from tests.test_block_calibration import (
     BOX_STEP,
     HEIGHT,
     WIDTH,
     _attest_regions_complete,
     _build_experiment,
 )
-from traitform_annotation.state import Annotation, BBox  # noqa: E402
-from traitform_mcp.assessment import ASSESSMENTS_DIR, list_assessments  # noqa: E402
-from traitform_mcp.assessment_evidence import INSUFFICIENCY_FAILURES  # noqa: E402
 
 SIDES: tuple[Side, Side] = ("calibration", "holdout")
 
@@ -137,8 +138,9 @@ def _through_the_reserved_regions(
     pixels, all in its first band, so that side holds one ground-truth-bearing band of three.
     Returns ``assess_reserved_regions``' answer.
     """
-    from tests._verified_checkpoint_fixtures import SAMPLE_CROSS_TILE_NMS
     from traitform_mcp.tools.calibration_tools import assess_reserved_regions
+
+    from tests._verified_checkpoint_fixtures import SAMPLE_CROSS_TILE_NMS
 
     fx.seed_confirmed_count(project, measured_subject="bud")
     exp = _build_experiment(project)

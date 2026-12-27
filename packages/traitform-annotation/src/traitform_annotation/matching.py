@@ -14,7 +14,11 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 from shapely.geometry import (
     MultiPolygon as ShapelyMultiPolygon,
+)
+from shapely.geometry import (
     Point as ShapelyPoint,
+)
+from shapely.geometry import (
     Polygon as ShapelyPolygon,
 )
 from shapely.validation import make_valid

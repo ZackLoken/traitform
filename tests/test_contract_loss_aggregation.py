@@ -9,14 +9,14 @@ from __future__ import annotations
 import pytest
 
 pytest.importorskip("torch")
-import torch  # noqa: E402
-
-from tests._training_values import overfit_optimizer  # noqa: E402
-from traitform_mcp.pipelines.eval_output import PREDICTION_KEY, compose  # noqa: E402
+import torch
+from traitform_mcp.pipelines.eval_output import PREDICTION_KEY, compose
 from traitform_mcp.pipelines.model_contract import (
     check_model_contract,
     overfit_check,
-)  # noqa: E402
+)
+
+from tests._training_values import overfit_optimizer
 
 # What the smokes below synthesize their batch at, the shape a run resolves for itself.
 CLS_DIMS = {"in_chans": 3, "num_classes": 2, "img_size": (64, 64)}
@@ -151,8 +151,10 @@ def test_overfit_check_judges_the_whole_objective_not_the_first_term() -> None:
         device=torch.device("cpu"),
     )
     assert report.passed is False
-    assert report.issue is not None and "did not decrease" in report.issue
-    assert report.final is not None and report.initial is not None
+    assert report.issue is not None
+    assert "did not decrease" in report.issue
+    assert report.final is not None
+    assert report.initial is not None
     assert report.final > report.initial
     assert abs(float(model.weight.detach())) < 2.0
 
@@ -170,6 +172,7 @@ def test_a_multi_term_model_that_optimizes_every_term_passes() -> None:
         device=torch.device("cpu"),
     )
     assert report.passed, report.issue
-    assert report.final is not None and report.initial is not None
+    assert report.final is not None
+    assert report.initial is not None
     assert report.final < report.initial
     assert len(report.losses) == 25

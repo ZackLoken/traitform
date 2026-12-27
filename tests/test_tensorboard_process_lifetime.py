@@ -187,8 +187,9 @@ def test_stop_ends_a_child_that_ignores_sigterm_before_the_call_returns(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """A stand-in that ignores SIGTERM is ended before ``stop_tensorboard`` returns."""
-    from tests._tensorboard_parent import listening_argv
     from traitform_mcp.pipelines.training import tensorboard_manager as tb
+
+    from tests._tensorboard_parent import listening_argv
 
     monkeypatch.setattr(
         tb,

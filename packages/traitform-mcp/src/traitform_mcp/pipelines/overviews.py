@@ -102,7 +102,7 @@ def sidecar_valid(path: str | Path) -> bool:
             for page in tif.pages:
                 if any(int(count) == 0 for count in page.databytecounts):
                     return False
-    except Exception:  # noqa: BLE001, an unparseable sidecar is invalid, not an error
+    except Exception:
         return False
     return True
 
@@ -168,9 +168,8 @@ def build_overviews(
         stderr=subprocess.PIPE,
         text=True,
     )
-    assert child.stdout is not None and child.stderr is not None, (
-        "both were piped above"
-    )
+    assert child.stdout is not None, "both were piped above"
+    assert child.stderr is not None, "both were piped above"
     stated = child.stdout.readline()
     if not stated:
         child.wait()

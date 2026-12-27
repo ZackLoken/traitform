@@ -15,7 +15,6 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, cast
 
 from pydantic import AllowInfNan, NonNegativeFloat
 from shapely.geometry import Point as ShapelyPoint
-
 from traitform_annotation.json_io import (
     PERSON_IDENTITY_PREFIX,
     LabelDocument,
@@ -33,6 +32,7 @@ from traitform_annotation.state import (
     box_derivable,
     polygonal,
 )
+
 from traitform_mcp.pipelines.postprocessing.orthomosaic_mapping import (
     OrthomosaicGeoreference,
     detection_location,

@@ -17,8 +17,6 @@ import pytest
 import tifffile
 from fastapi.testclient import TestClient
 from PIL import Image
-
-from tests._producer_fixtures import write_image
 from traitform_mcp.dataset_layout import image_dir, image_root
 from traitform_mcp.experiments import FINAL_STATES
 from traitform_web.jobstore import Completed, Failed, Running
@@ -29,12 +27,13 @@ from traitform_web.routes.images import (
     SampledStats,
 )
 
+from tests._producer_fixtures import write_image
+
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
 
     from rasterio.io import DatasetReader
     from starlette.testclient import httpx
-
     from traitform_mcp.pipelines.raster_source import (
         BandGroupRef,
         RasterSource,
@@ -908,7 +907,8 @@ def test_a_scaled_view_is_served_by_tiles_of_its_planned_level(
         )
 
     first = tiles(0, 2048)
-    assert first and {t["level"] for t in first} == {2}
+    assert first
+    assert {t["level"] for t in first} == {2}
     tile = first[0]
     served = fetch(tile)
     assert served.headers["content-type"] == "image/jpeg"
@@ -922,7 +922,8 @@ def test_a_scaled_view_is_served_by_tiles_of_its_planned_level(
     before = {(t["level"], t["name"]): t for t in first}
     after = {(t["level"], t["name"]): t for t in panned}
     shared = before.keys() & after.keys()
-    assert shared and after.keys() - before.keys()
+    assert shared
+    assert after.keys() - before.keys()
     for key in shared:
         assert after[key] == before[key]
         assert (
@@ -960,7 +961,8 @@ def test_every_advertised_tile_of_a_skinny_raster_is_one_its_encoding_admits(
             "y1": height,
         },
     ).json()["reads"]
-    assert reads and {r["level"] for r in reads} == {1}
+    assert reads
+    assert {r["level"] for r in reads} == {1}
     for read in reads:
         resp = client.get(
             "/api/images",
@@ -1409,7 +1411,8 @@ def test_a_composited_non_positive_float_band_renders_black_beside_its_lit_bands
     tifffile.imwrite(str(path), arr)
     owed = _composite(arr, "none")
     assert (owed[:, :, 0] == 0).all()
-    assert owed[:, :, 1].mean() > 50 and owed[:, :, 2].mean() > 50
+    assert owed[:, :, 1].mean() > 50
+    assert owed[:, :, 2].mean() > 50
     _renders_as(
         client.get(
             "/api/images",
@@ -1826,7 +1829,8 @@ def test_the_view_route_reads_one_header_and_opens_the_raster_once(
             "y1": 64,
         },
     ).json()["reads"]
-    assert reads and all(r["level"] > 0 for r in reads)
+    assert reads
+    assert all(r["level"] > 0 for r in reads)
     assert len(headers) == 1
     assert len(rasters) == 1
 
@@ -1843,7 +1847,8 @@ def test_the_view_route_reads_one_header_and_opens_the_raster_once(
             "y1": 64,
         },
     ).json()["reads"]
-    assert native and all(r["level"] == 0 for r in native)
+    assert native
+    assert all(r["level"] == 0 for r in native)
     assert len(headers) == 1
     assert rasters == []
 

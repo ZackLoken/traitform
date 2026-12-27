@@ -14,7 +14,6 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pytest
 import tifffile
-
 from traitform_mcp.pipelines import raster_source
 from traitform_mcp.pipelines.raster_source import (
     Rect,
@@ -26,7 +25,6 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
 
     from rasterio.io import DatasetReader
-
     from traitform_mcp.pipelines.data.band_groups import BandGroupRef
     from traitform_mcp.pipelines.raster_source import (
         RasterIdentity,
@@ -129,10 +127,11 @@ def _npz(tmp_path: Path) -> tuple[Path, int]:
 
 
 def _band_group(tmp_path: Path) -> tuple[BandGroupRef, int]:
-    from tests._producer_fixtures import write_band_group
     from traitform_mcp.pipelines.data.band_groups import (
         read_band_group_manifest,
     )
+
+    from tests._producer_fixtures import write_band_group
 
     d = tmp_path / "grouped"
     d.mkdir()
@@ -490,9 +489,8 @@ def _cut_colormap_to_six_entries(path: Path) -> None:
     data = bytearray(path.read_bytes())
     entry = b"\x40\x01\x03\x00\x00\x03\x00\x00"
     at = data.find(entry)
-    assert at >= 0 and data.find(entry, at + 1) < 0, (
-        "one ColorMap entry of 768 values"
-    )
+    assert at >= 0, "one ColorMap entry of 768 values"
+    assert data.find(entry, at + 1) < 0, "one ColorMap entry of 768 values"
     data[at + 4 : at + 8] = (6).to_bytes(4, "little")
     path.write_bytes(bytes(data))
 
@@ -930,7 +928,8 @@ def test_the_pool_evicts_the_least_recently_used_source_over_budget(
     monkeypatch.setattr(raster_source, "_memory_budget_bytes", lambda: 1)
     second = _pooled(second_path, num_channels)
 
-    assert first is not None and second is not None
+    assert first is not None
+    assert second is not None
     assert first.closed
     assert not second.closed
     assert _pooled(first_path, num_channels) is not first
@@ -980,7 +979,8 @@ def test_the_header_opens_windowed_only_the_backends_that_open_without_decoding(
     with open_raster(source, num_channels) as src:
         assert header.frame_at(num_channels) == (src.width, src.height)
         if name in ("gdal_tiff", "npy"):
-            assert served is not None and type(served).__name__ == backend
+            assert served is not None
+            assert type(served).__name__ == backend
             with served:
                 assert (served.width, served.height) == (src.width, src.height)
                 assert served.level_dims() == src.level_dims() == []
@@ -1039,10 +1039,11 @@ def test_a_band_group_whose_members_disagree_on_the_frame_refuses(
     A 12x12 member beside an 8x8 one makes the open refuse, saying the members disagree on the
     frame.
     """
-    from tests._producer_fixtures import write_band_group
     from traitform_mcp.pipelines.data.band_groups import (
         read_band_group_manifest,
     )
+
+    from tests._producer_fixtures import write_band_group
 
     d = tmp_path / "grouped"
     d.mkdir()

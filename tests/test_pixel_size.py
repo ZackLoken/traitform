@@ -12,15 +12,17 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pytest
 from PIL import Image
-
-from tests._geotiff_fixtures import (
-    UTM_15N_EPSG as _UTM_15N_EPSG,
-    write_geotiff as _write_shared_geotiff,
-)
 from traitform_mcp.pipelines.pixel_size import (
     resolve_pixel_size as _resolve_header,
 )
 from traitform_mcp.pipelines.raster_source import SourceHeader
+
+from tests._geotiff_fixtures import (
+    UTM_15N_EPSG as _UTM_15N_EPSG,
+)
+from tests._geotiff_fixtures import (
+    write_geotiff as _write_shared_geotiff,
+)
 
 if TYPE_CHECKING:
     from traitform_mcp.pipelines.pixel_size import PixelSize
@@ -96,7 +98,8 @@ class TestRasterPixelSize:
         reason = _refused(path)
         assert reason == "its georeferencing tags are incomplete"
         assert str(path.parent) not in reason
-        assert "\\" not in reason and "/" not in reason
+        assert "\\" not in reason
+        assert "/" not in reason
 
     def test_a_geographic_model_type_is_refused_by_the_tag_reads_own_check(
         self, tmp_path: Path

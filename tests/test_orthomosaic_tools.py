@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pytest
 import tifffile
+from traitform_mcp.pipelines.execution import Stated
 
 from tests import _trait_fixtures as fx
 from tests._mapping_fixtures import (
@@ -24,7 +25,6 @@ from tests._mapping_fixtures import (
 )
 from tests._producer_fixtures import register_dataset_at
 from tests._verified_checkpoint_fixtures import SAMPLE_CROSS_TILE_NMS
-from traitform_mcp.pipelines.execution import Stated
 
 if TYPE_CHECKING:
     from traitform_mcp.buckets import Bucket
@@ -33,7 +33,7 @@ if TYPE_CHECKING:
 
 torch = pytest.importorskip("torch")
 
-from tests._chain_fixtures import BUILT_DETECTOR  # noqa: E402
+from tests._chain_fixtures import BUILT_DETECTOR
 
 pytest.importorskip("torchvision")
 
@@ -239,13 +239,14 @@ def _deliver(
     The answer is what was delivered as its tool answers it; a refusal answers
     ``{"error": ...}``.
     """
-    from tests._chain_fixtures import acknowledged
     from traitform_mcp.delivery import DeliveryRefusedError
     from traitform_mcp.operationalization import OperationalizationRefusedError
     from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         load_registry,
     )
     from traitform_mcp.tools.orthomosaic_tools import orthomosaic_plant_counts
+
+    from tests._chain_fixtures import acknowledged
 
     try:
         return acknowledged(
@@ -317,10 +318,8 @@ def test_run_inference_over_a_raster_publishes_one_document_and_the_raster_it_ra
     bucket = read_bucket(result["dataset_root"], result["bucket"])
     assert bucket.documents == {"mosaic": "mosaic.tif"}
     assert bucket.raster(tmp_path) == str(raster_path)
-    assert (
-        bucket.raster_identity is not None
-        and bucket.raster_identity.width == 64
-    )
+    assert bucket.raster_identity is not None
+    assert bucket.raster_identity.width == 64
     assert bucket.execution.tile_size == TILE
     assert bucket.execution.sources["tile_size"] == "explicit"
     assert bucket.assessment_id is None
@@ -435,12 +434,13 @@ def test_a_raster_pass_over_a_band_member_answers_the_resolvers_sentence(
     A raster in the same capture whose bytes no reader decodes still answers that its content
     identity could not be computed; neither publishes.
     """
+    from traitform_mcp.pipelines.image_utils import resolve_image_path
+    from traitform_mcp.tools.inference_tools import run_inference
+
     from tests._producer_fixtures import (
         refusal_sentence,
         write_grouped_capture,
     )
-    from traitform_mcp.pipelines.image_utils import resolve_image_path
-    from traitform_mcp.tools.inference_tools import run_inference
 
     raster_path = _raster(tmp_path)
     _write_geo_raster(raster_path)
@@ -532,10 +532,8 @@ def test_detections_are_counted_to_their_nearest_plant_at_detection_granularity(
     delivered = _deliver(tmp_path, bucket, registry, _GRID)
 
     assert "error" not in delivered, delivered
-    assert (
-        delivered["n_detections"] == 3
-        and delivered["plant_mapping"]["detections_unattributed"] == 0
-    )
+    assert delivered["n_detections"] == 3
+    assert delivered["plant_mapping"]["detections_unattributed"] == 0
     assert delivered["n_plants"] == 4
     rows = _rows(tmp_path)
     assert {p: rows[p]["value"] for p in _GRID} == {
@@ -632,10 +630,8 @@ def test_a_far_detection_is_counted_to_no_plant(tmp_path: Path) -> None:
     result = _deliver(tmp_path, bucket, registry, _GRID)
 
     assert "error" not in result, result
-    assert (
-        result["n_detections"] == 2
-        and result["plant_mapping"]["detections_unattributed"] == 1
-    )
+    assert result["n_detections"] == 2
+    assert result["plant_mapping"]["detections_unattributed"] == 1
     rows = _rows(tmp_path)
     assert rows["plot0"]["value"] == "1"
     assert sum(int(r["value"]) for r in rows.values()) == 1
@@ -725,7 +721,8 @@ def test_the_delivery_event_discloses_the_registry_raster_and_tolerance_it_match
     assert "error" not in _deliver(tmp_path, bucket, registry, _GRID)
     (event,) = read_delivery_events(tmp_path)
     pm = event.plant_mapping
-    assert pm is not None and pm.kind == "plant_registry"
+    assert pm is not None
+    assert pm.kind == "plant_registry"
     plants = read_plant_csvs([plant_csv])
     assert pm.plant_registry.name == registry
     assert pm.detections_unattributed == 1
@@ -750,7 +747,8 @@ def test_the_delivery_event_discloses_the_registry_raster_and_tolerance_it_match
         for e in read_delivery_events(tmp_path)
         if e.event_id != event.event_id
     ][0]
-    assert latest is not None and latest.kind == "plant_registry"
+    assert latest is not None
+    assert latest.kind == "plant_registry"
     assert latest.nn_tolerance_m == MatchTolerance(
         value=stated, source="stated"
     )
@@ -836,10 +834,8 @@ def test_a_plant_outside_the_raster_is_named_and_an_edge_detection_is_not_given_
     assert result["plant_mapping"]["detections_unattributed"] == 1
     assert result["plant_mapping"]["plants_outside_raster"] == ["plot_out"]
     assert _rows(tmp_path)["plot_in"]["value"] == "0"
-    assert (
-        "plot_out" in refused["error"]
-        and "outside the raster's frame" in refused["error"]
-    )
+    assert "plot_out" in refused["error"]
+    assert "outside the raster's frame" in refused["error"]
 
 
 def test_a_registry_naming_a_plant_twice_refuses(tmp_path: Path) -> None:
@@ -891,8 +887,9 @@ def _write_canopy_document(
 
     Each rectangle is a ``subject`` polygon created by ``user:breeder``.
     """
-    from tests._producer_fixtures import label_image
     from traitform_annotation.state import Annotation, Polygon
+
+    from tests._producer_fixtures import label_image
 
     anns = [
         Annotation(
@@ -964,10 +961,8 @@ def test_canopy_segments_attribute_by_containment_and_name_every_gap(
         pm["plant_attribution"]
     }
     assert "detections_unattributed" not in pm
-    assert (
-        pm["canopy_segments"]["n_segments"] == 3
-        and pm["canopy_segments"]["subject"] == "canopy"
-    )
+    assert pm["canopy_segments"]["n_segments"] == 3
+    assert pm["canopy_segments"]["subject"] == "canopy"
     assert pm["segments_without_plant"] == 1
     assert sorted(pm["plants_without_segment"]) == ["plot1", "plot3"]
     assert pm["plants_with_ambiguous_detections"] == []
@@ -988,10 +983,8 @@ def test_canopy_segments_attribute_by_containment_and_name_every_gap(
         canopy_subject="canopy",
         position_error_m=POSITION_ERROR_M,
     )
-    assert (
-        "plot1" in refused["error"]
-        and "inside no canopy segment" in refused["error"]
-    )
+    assert "plot1" in refused["error"]
+    assert "inside no canopy segment" in refused["error"]
 
 
 def test_a_plant_within_the_position_error_is_disclosed_as_such_and_its_segment_holds_a_plant(
@@ -1115,7 +1108,8 @@ def test_an_ambiguous_overlap_drops_both_implicated_plants_and_keeps_the_third(
     assert "error" not in result, result
     assert _rows(tmp_path) == {"plot2": _rows(tmp_path)["plot2"]}
     assert _rows(tmp_path)["plot2"]["value"] == "1"
-    assert "plot0" in refused["error"] and "ambiguous" in refused["error"]
+    assert "plot0" in refused["error"]
+    assert "ambiguous" in refused["error"]
 
 
 def test_a_stated_tolerance_beside_canopy_subject_refuses(

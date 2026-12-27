@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import register_dataset_at
@@ -38,11 +39,9 @@ from tests.test_coco_import import (
     _dataset,
     _document,
 )
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
-
     from traitform_mcp.pipelines.execution import Stated
 
 CAPTURE = image_dir("", DATE).as_posix()
@@ -85,9 +84,10 @@ def _write_subject_registry(project: Path) -> Path:
 
 
 def _register_plant_registry(project: Path) -> Path:
-    from tests._mapping_fixtures import write_plots_csv
     from traitform_mcp.pipelines.postprocessing import plant_mapping
     from traitform_mcp.tools.phenology_tools import register_plant_registry
+
+    from tests._mapping_fixtures import write_plots_csv
 
     write_plots_csv(project / "plants.csv")
     result = register_plant_registry(
@@ -127,8 +127,9 @@ def _labeled(project: Path) -> None:
 
 
 def _draw_splits(project: Path) -> Path:
-    from tests._audit_fixtures import audit_rows
     from traitform_mcp.tools.data_tools import draw_splits
+
+    from tests._audit_fixtures import audit_rows
 
     _labeled(project)
     result = draw_splits(
@@ -166,9 +167,9 @@ def _ingest_images(project: Path) -> Path:
     from datetime import datetime
 
     from PIL import Image
+    from traitform_mcp.tools.ingest_tools import IngestManifest, ingest_images
 
     from tests._image_fixtures import capture_exif
-    from traitform_mcp.tools.ingest_tools import IngestManifest, ingest_images
 
     raw = project / "more_raw"
     raw.mkdir()
@@ -257,7 +258,8 @@ def _read_audit_log(project: Path) -> Path:
     from traitform_mcp.tools.meta_tools import read_audit_log
 
     result = read_audit_log(project, scope=".")
-    assert "error" not in result and result["entries"], result
+    assert "error" not in result, result
+    assert result["entries"], result
     return Path(result["scope_resolved"])
 
 
@@ -295,9 +297,10 @@ def _propose_trait_registry(project: Path) -> list[str]:
 
 
 def _register_model(project: Path) -> str:
-    from tests._verified_checkpoint_fixtures import registered_checkpoint
     from traitform_mcp.model_registry import read_registry_index
     from traitform_mcp.tools.model_tools import register_model
+
+    from tests._verified_checkpoint_fixtures import registered_checkpoint
 
     elsewhere = project.parent / f"{project.name}-elsewhere"
     spelling = _relative(registered_checkpoint(elsewhere), project)
@@ -327,8 +330,9 @@ def _registered(project: Path) -> str:
 
 def _stated() -> Stated:
     """Return the stated execution values of an untiled pass at the sample confidence."""
-    from tests._verified_checkpoint_fixtures import SAMPLE_CONF
     from traitform_mcp.pipelines.execution import Stated
+
+    from tests._verified_checkpoint_fixtures import SAMPLE_CONF
 
     return Stated(tile=False, conf=SAMPLE_CONF, rationale=RATIONALE)
 
@@ -389,11 +393,12 @@ def _evaluate_model(project: Path) -> dict:
 
 def _prioritize_review_queue(project: Path) -> list[str]:
     """Rank the capture's images against the first, marked finished for :data:`SUBJECT`."""
-    from tests._producer_fixtures import mark_complete
     from traitform_mcp.tools.feedback_tools import (
         ReviewQueue,
         prioritize_review_queue,
     )
+
+    from tests._producer_fixtures import mark_complete
 
     mark_complete(project / IMAGE, SUBJECT, project=project)
     result = prioritize_review_queue(
@@ -420,13 +425,14 @@ def _triage_predictions(project: Path) -> int:
 
 
 def _calibrate_physical_scale(project: Path) -> Path:
+    from traitform_mcp.assessment import read_assessment
+
     from tests import _trait_fixtures as fx
     from tests.test_physical_scale_assessment import (
         _author_tolerance,
         _calibrate,
         _reference,
     )
-    from traitform_mcp.assessment import read_assessment
 
     fx.seed_delivery_traits(project)
     _author_tolerance(project)
@@ -450,7 +456,8 @@ def _scan_dataset(project: Path) -> dict:
     from traitform_mcp.tools.data_tools import scan_dataset
 
     result = scan_dataset(project, ".")
-    assert "error" not in result and result["image_count"], result
+    assert "error" not in result, result
+    assert result["image_count"], result
     return {k: v for k, v in result.items() if k != "images_sample"}
 
 
@@ -476,8 +483,9 @@ def _check_dataset_identity(project: Path) -> str:
 
 
 def _shp_to_plant_csv(project: Path) -> Path:
-    from tests.test_shp_to_plant_csv_script import _point_shapefile
     from traitform_mcp.tools.phenology_tools import shp_to_plant_csv
+
+    from tests.test_shp_to_plant_csv_script import _point_shapefile
 
     _point_shapefile(project)
     result = shp_to_plant_csv(project, "points.shp", "plants.csv", actor=None)
@@ -577,6 +585,7 @@ def test_a_scoped_door_locates_its_callers_spelling_once(
     import traitform_mcp.audit as audit
     import traitform_mcp.registry_paths as registry_paths
     import traitform_mcp.tools.project_tools as project_tools
+
     from tests._audit_fixtures import audit_rows
     from tests._web_fixtures import new_project
     from tests.test_check_dataset_identity_script import _real_dataset
@@ -610,9 +619,10 @@ def test_a_sweep_records_and_trains_on_the_location_it_admitted(
     one, not the same-named directory under the working directory.
     """
     pytest.importorskip("torchvision")
-    from tests._verified_checkpoint_fixtures import opened_sweep
     from traitform_mcp.experiments import observe_run, observe_sweep
     from traitform_mcp.tools.training_tools import open_trial
+
+    from tests._verified_checkpoint_fixtures import opened_sweep
 
     project = tmp_path / "project"
     project.mkdir()
@@ -640,15 +650,16 @@ def test_a_sweep_records_the_base_the_caller_stated_never_its_first_corner(
     0.2, and the config of a trial whose point names another parameter records 0.2.
     """
     pytest.importorskip("torchvision")
+    from traitform_mcp.experiments import observe_run, observe_sweep
+    from traitform_mcp.pipelines.schemas import DrawnSplit
+    from traitform_mcp.tools.training_tools import open_trial
+
     from tests._training_values import sweep_space
     from tests._verified_checkpoint_fixtures import opened_sweep
     from tests.test_launch_artifact_anchoring_and_lineage import (
         _canonical_dataset,
         _detection_config,
     )
-    from traitform_mcp.experiments import observe_run, observe_sweep
-    from traitform_mcp.pipelines.schemas import DrawnSplit
-    from traitform_mcp.tools.training_tools import open_trial
 
     project = tmp_path / "project"
     config = _detection_config(
@@ -670,9 +681,11 @@ def test_a_sweep_records_the_base_the_caller_stated_never_its_first_corner(
     base_data = observe_sweep(sweep).record.input.base_config["data"]
     assert isinstance(base_data, dict)
     base_split = base_data["split"]
-    assert isinstance(base_split, dict) and base_split["val_ratio"] == 0.2
+    assert isinstance(base_split, dict)
+    assert base_split["val_ratio"] == 0.2
     trial_split = observe_run(trial).record.spec.data.split
-    assert isinstance(trial_split, DrawnSplit) and trial_split.val_ratio == 0.2
+    assert isinstance(trial_split, DrawnSplit)
+    assert trial_split.val_ratio == 0.2
 
 
 def test_a_runs_source_files_are_stored_against_its_project_like_its_data(
@@ -684,13 +697,14 @@ def test_a_runs_source_files_are_stored_against_its_project_like_its_data(
     back resolves it under the project.
     """
     pytest.importorskip("torchvision")
+    from traitform_mcp.experiments import RUN_FILE, read_record, read_run
+    from traitform_mcp.pipelines.schemas import train_config
+
     from tests._chain_fixtures import BUILT_DETECTOR
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         opened_run,
     )
-    from traitform_mcp.experiments import RUN_FILE, read_record, read_run
-    from traitform_mcp.pipelines.schemas import train_config
 
     project = tmp_path / "project"
     project.mkdir()
@@ -706,7 +720,8 @@ def test_a_runs_source_files_are_stored_against_its_project_like_its_data(
     run_dir = opened_run(project, train_config(config, project).record())
 
     stored = read_record(run_dir / RUN_FILE)
-    assert isinstance(stored, dict) and isinstance(stored["config"], dict)
+    assert isinstance(stored, dict)
+    assert isinstance(stored["config"], dict)
     stored_source = stored["config"]["model_source"]
     assert isinstance(stored_source, dict)
     assert isinstance(stored_source["source_files"], list)
@@ -729,6 +744,9 @@ def test_a_copied_projects_run_and_sweep_trial_read_the_copys_source_files(
     import shutil
 
     import traitform_store as ts
+    from traitform_mcp.experiments import observe_run, observe_sweep
+    from traitform_mcp.tools.training_tools import open_trial
+
     from tests._chain_fixtures import BESPOKE_MODELS, stated_detector_geometry
     from tests._training_values import sweep_space
     from tests._verified_checkpoint_fixtures import opened_run, opened_sweep
@@ -737,8 +755,6 @@ def test_a_copied_projects_run_and_sweep_trial_read_the_copys_source_files(
         _canonical_dataset,
         _detection_config,
     )
-    from traitform_mcp.experiments import observe_run, observe_sweep
-    from traitform_mcp.tools.training_tools import open_trial
 
     project = tmp_path / "project"
     images_dir = _canonical_dataset(project / "ds")
@@ -795,7 +811,8 @@ def test_a_copied_projects_run_and_sweep_trial_read_the_copys_source_files(
     trial = open_trial(copied_sweep, "t0", point)
 
     dataset_source = copied_run.resolution.data.dataset_source
-    assert dataset_source is not None and dataset_source.source_files
+    assert dataset_source is not None
+    assert dataset_source.source_files
     assert dataset_source.source_files[0] == str(
         (copy / "agent_code.py").resolve()
     )
@@ -803,7 +820,8 @@ def test_a_copied_projects_run_and_sweep_trial_read_the_copys_source_files(
     assert isinstance(baseline_files, list)
     assert baseline_files[0] == str((copy / "other.py").resolve())
     axis = sweep_input.param_space["model_source.source_files"]
-    assert isinstance(axis, dict) and isinstance(axis["choices"], list)
+    assert isinstance(axis, dict)
+    assert isinstance(axis["choices"], list)
     first_choice = axis["choices"][0]
     assert isinstance(first_choice, list)
     assert first_choice[0] == str((copy / "agent_code.py").resolve())
@@ -824,13 +842,14 @@ def test_a_copied_sweeps_whole_mapping_choices_open_a_trial_naming_the_copy(
     import shutil
 
     import traitform_store as ts
+    from traitform_mcp.experiments import observe_run, observe_sweep
+    from traitform_mcp.tools.training_tools import open_trial
+
     from tests._verified_checkpoint_fixtures import opened_sweep
     from tests.test_launch_artifact_anchoring_and_lineage import (
         _canonical_dataset,
         _detection_config,
     )
-    from traitform_mcp.experiments import observe_run, observe_sweep
-    from traitform_mcp.tools.training_tools import open_trial
 
     project = tmp_path / "project"
     config = _detection_config(project, _canonical_dataset(project / "ds"))
@@ -855,7 +874,8 @@ def test_a_copied_sweeps_whole_mapping_choices_open_a_trial_naming_the_copy(
     stored = observe_sweep(copied_sweep).record.input.param_space
     point: dict[str, JsonValue] = {}
     for name, axis in stored.items():
-        assert isinstance(axis, dict) and isinstance(axis["choices"], list)
+        assert isinstance(axis, dict)
+        assert isinstance(axis["choices"], list)
         point[name] = axis["choices"][0]
     trial = observe_run(open_trial(copied_sweep, "t0", point)).record.spec
 
@@ -954,9 +974,8 @@ def test_a_checkpoint_builds_from_its_runs_snapshot_in_its_own_project(
 
     built = _built_from(checkpoint, project)
 
-    assert (
-        built.is_relative_to(project.resolve()) and SNAPSHOT_DIR in built.parts
-    )
+    assert built.is_relative_to(project.resolve())
+    assert SNAPSHOT_DIR in built.parts
 
 
 def test_a_copied_project_builds_from_the_copys_snapshot_with_the_original_gone(
@@ -984,11 +1003,11 @@ def test_a_copied_project_builds_from_the_copys_snapshot_with_the_original_gone(
 
     built = _built_from(copy / checkpoint.relative_to(project), copy)
 
-    assert built.is_relative_to(copy.resolve()) and SNAPSHOT_DIR in built.parts
+    assert built.is_relative_to(copy.resolve())
+    assert SNAPSHOT_DIR in built.parts
     helper = Path(sys.modules[f"{module}_helper"].__file__).resolve()
-    assert (
-        helper.is_relative_to(copy.resolve()) and SNAPSHOT_DIR in helper.parts
-    )
+    assert helper.is_relative_to(copy.resolve())
+    assert SNAPSHOT_DIR in helper.parts
 
 
 def test_a_run_carried_whole_builds_from_its_snapshot_never_a_same_named_file(
@@ -1023,10 +1042,8 @@ def test_a_run_carried_whole_builds_from_its_snapshot_never_a_same_named_file(
 
     built = _built_from(carried / checkpoint.relative_to(project), carried)
 
-    assert (
-        built.is_relative_to(carried.resolve())
-        and built != (carried / f"{module}.py").resolve()
-    )
+    assert built.is_relative_to(carried.resolve())
+    assert built != (carried / f"{module}.py").resolve()
 
 
 def test_a_checkpoint_moved_without_its_run_refuses_before_importing(
@@ -1042,10 +1059,11 @@ def test_a_checkpoint_moved_without_its_run_refuses_before_importing(
     import shutil
 
     import traitform_mcp.pipelines.model_build as model_build
-    from tests._verified_checkpoint_fixtures import register_checkpoint
-    from tests._web_fixtures import new_project
     from traitform_mcp.model_registry import load_registered_checkpoint
     from traitform_mcp.pipelines.execution import Stated, prepare
+
+    from tests._verified_checkpoint_fixtures import register_checkpoint
+    from tests._web_fixtures import new_project
 
     project, elsewhere = tmp_path / "project", tmp_path / "elsewhere"
     _module, checkpoint = _authored_checkpoint(project, monkeypatch)
@@ -1079,10 +1097,11 @@ def test_a_run_missing_its_metrics_log_answers_its_own_error_at_the_checkpoint_d
     not an absent checkpoint: evaluation and triage answer the broken record's own error.
     """
     pytest.importorskip("torchvision")
-    from tests._verified_checkpoint_fixtures import registered_checkpoint
     from traitform_mcp.experiments import METRICS_FILE
     from traitform_mcp.tools.feedback_tools import triage_predictions
     from traitform_mcp.tools.training_tools import evaluate_model
+
+    from tests._verified_checkpoint_fixtures import registered_checkpoint
 
     project = _dataset(tmp_path).root
     checkpoint = Path(
@@ -1124,8 +1143,9 @@ def test_evaluation_takes_a_run_id_and_a_relative_checkpoint_path(
     relative path both evaluate.
     """
     pytest.importorskip("torchvision")
-    from tests._verified_checkpoint_fixtures import registered_checkpoint
     from traitform_mcp.tools.training_tools import evaluate_model
+
+    from tests._verified_checkpoint_fixtures import registered_checkpoint
 
     project = _dataset(tmp_path).root
     _labeled(project)
@@ -1155,7 +1175,8 @@ def test_evaluation_takes_a_run_id_and_a_relative_checkpoint_path(
         iou_threshold=IOU_THRESHOLD,
     )
 
-    assert "error" not in by_id and "error" not in by_path, (by_id, by_path)
+    assert "error" not in by_id, (by_id, by_path)
+    assert "error" not in by_path, (by_id, by_path)
 
 
 def test_a_resumed_run_records_the_project_rooted_checkpoint(
@@ -1167,11 +1188,12 @@ def test_a_resumed_run_records_the_project_rooted_checkpoint(
     record and the launch's audit line both carry that location.
     """
     pytest.importorskip("torchvision")
+    from traitform_mcp.experiments import read_run
+    from traitform_mcp.tools.training_tools import RunLaunched, launch_training
+
     from tests._audit_fixtures import audit_rows
     from tests._producer_fixtures import fake_popen
     from tests._verified_checkpoint_fixtures import registered_checkpoint
-    from traitform_mcp.experiments import read_run
-    from traitform_mcp.tools.training_tools import RunLaunched, launch_training
 
     project = tmp_path / "project"
     project.mkdir()
@@ -1203,8 +1225,9 @@ def test_a_config_with_a_relative_path_and_no_project_is_refused_by_name() -> (
     Validation returns no spec and an issue naming ``data.images_dir`` as needing an absolute
     path.
     """
-    from tests._chain_fixtures import weights_statistics
     from traitform_mcp.pipelines.schemas import checked_train_config
+
+    from tests._chain_fixtures import weights_statistics
 
     spec, issues = checked_train_config(
         {
@@ -1326,8 +1349,9 @@ def test_the_doctor_reads_the_project_named_by_a_relative_root(
     """
     import json
 
-    from tests._cli_fixtures import run_traitform
     from traitform_mcp.tools.doctor_tools import diagnose_project
+
+    from tests._cli_fixtures import run_traitform
 
     project = _dataset(tmp_path).root
 
@@ -1380,15 +1404,6 @@ def test_a_per_plant_delivery_reads_and_writes_under_the_project(
     leaving each working directory empty.
     """
     pytest.importorskip("torch")
-    from tests import _trait_fixtures as fx, csv_rows
-    from tests._chain_fixtures import digest_of
-    from tests.test_deliver_per_plant_csv import (
-        KIND,
-        TWO_PLANTS,
-        _bucket,
-        _mapped,
-        _results,
-    )
     from traitform_mcp.buckets import by_recorded_date, read_bucket
     from traitform_mcp.delivery import (
         DeliveryRefusedError,
@@ -1402,6 +1417,17 @@ def test_a_per_plant_delivery_reads_and_writes_under_the_project(
         plant_mapping_disclosure,
     )
     from traitform_mcp.tools.delivery_tools import deliver_per_plant_csv
+
+    from tests import _trait_fixtures as fx
+    from tests import csv_rows
+    from tests._chain_fixtures import digest_of
+    from tests.test_deliver_per_plant_csv import (
+        KIND,
+        TWO_PLANTS,
+        _bucket,
+        _mapped,
+        _results,
+    )
 
     found = []
     for name in ("first", "second"):
@@ -1463,7 +1489,8 @@ def test_a_per_plant_delivery_reads_and_writes_under_the_project(
         )
 
         assert "error" not in delivered, delivered
-        assert (project / "out.csv").is_file() and list(cwd.iterdir()) == []
+        assert (project / "out.csv").is_file()
+        assert list(cwd.iterdir()) == []
         found.append(
             sorted(row["plant_id"] for row in csv_rows(project / "out.csv"))
         )
@@ -1481,10 +1508,11 @@ def test_a_phenology_measurement_reads_the_buckets_under_the_project_rooted_data
     unassessed buckets it read there, and leaves its working directory empty.
     """
     pytest.importorskip("torchvision")
-    from tests._chain_fixtures import PLANTS, attributed_series
     from traitform_mcp.tools.phenology_tools import (
         deliver_phenology_milestones,
     )
+
+    from tests._chain_fixtures import PLANTS, attributed_series
 
     for name in ("first", "second"):
         project = tmp_path / name

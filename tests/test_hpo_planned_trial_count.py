@@ -14,7 +14,6 @@ import pytest
 if TYPE_CHECKING:
     from pathlib import Path
 
-from tests._training_values import drawn_split, tune_arguments
 from traitform_mcp.pipelines.schemas import DrawnSplit
 from traitform_mcp.pipelines.training.hpo import (
     _search_space_and_points,
@@ -22,6 +21,8 @@ from traitform_mcp.pipelines.training.hpo import (
     resolved_draw_seeds,
     split_draw_search_space,
 )
+
+from tests._training_values import drawn_split, tune_arguments
 
 SPACE = {
     "optimizer.head_lr": {"type": "loguniform", "low": 1e-5, "high": 1e-2},
@@ -293,7 +294,6 @@ def _trials_ray_yields(
     afterwards.
     """
     from ray.tune.experiment import Experiment
-
     from traitform_mcp.pipelines.training.hpo import build_search_alg
 
     space, points, alg = _search_space_and_points(

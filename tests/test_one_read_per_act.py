@@ -25,7 +25,6 @@ if TYPE_CHECKING:
     from _typeshed import FileDescriptorOrPath, StrOrBytesPath
     from PIL.ImageFile import ImageFile
     from torch.utils.data import Dataset
-
     from traitform_mcp.pipelines.data.band_groups import BandGroupRef
     from traitform_mcp.pipelines.data.selection import ClassScope, Sample
     from traitform_store import Key, ReadDefault, SqliteBackend, Versioned
@@ -148,8 +147,9 @@ def test_a_drawn_table_run_reads_its_table_once(
 def test_a_written_draw_reads_each_document_once_with_its_fingerprint(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from tests.test_training_autoval import _detection_dataset
     from traitform_mcp.tools.data_tools import draw_splits
+
+    from tests.test_training_autoval import _detection_dataset
 
     images_dir, stems = _detection_dataset(tmp_path / "ds")
     counts = _counting_reads(monkeypatch)
@@ -179,8 +179,9 @@ def test_a_recorded_table_changed_under_its_digest_refuses_by_name(
 ) -> None:
     from dataclasses import replace
 
-    from tests.tiny_trainer_fixtures import write_regression_dataset
     from traitform_mcp.pipelines.data.label_queries import acquired, admit
+
+    from tests.tiny_trainer_fixtures import write_regression_dataset
 
     images_dir, csv_path = write_regression_dataset(
         tmp_path, intensities=[0.1, 0.3], values=[0.2, 0.6]
@@ -204,11 +205,12 @@ def test_an_assessment_reads_each_reference_document_once(
     assessment succeeds and its retained digests are those the re-admission answered.
     """
     import traitform_mcp.pipelines.data.label_queries as label_queries
+    from traitform_annotation import json_io
+    from traitform_mcp.assessment import read_assessment
+
     from tests._chain_fixtures import IMG, assess, confirm_count_trait
     from tests._producer_fixtures import label_image
     from tests.test_assessment_guards import _trained
-    from traitform_annotation import json_io
-    from traitform_mcp.assessment import read_assessment
 
     _images_dir, drawn, selection_dir, checkpoint = _trained(
         tmp_path, "exp-reads"
@@ -283,8 +285,9 @@ def test_a_reference_document_emptied_before_the_assessment_reads_it_refuses(
 def test_a_semantic_run_reads_each_mask_once(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from tests._producer_fixtures import painted_frame, train_val, write_image
     from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+
+    from tests._producer_fixtures import painted_frame, train_val, write_image
 
     images_dir, masks_dir = (
         image_dir(tmp_path, UNDATED_BUCKET),
@@ -310,15 +313,17 @@ def test_a_semantic_run_reads_each_mask_once(
     _consume(train, val)
 
     masks = {k: n for k, n in counts.items() if Path(k).parent == masks_dir}
-    assert len(masks) == 4 and set(masks.values()) == {1}, counts
+    assert len(masks) == 4, counts
+    assert set(masks.values()) == {1}, counts
 
 
 def test_a_freeze_reads_each_document_once_with_its_fingerprint(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    from traitform_mcp.tools.data_tools import freeze_selection
+
     from tests.test_freeze_selection import _real_drawn_experiment
     from tests.test_selection_binding import _two_subject_two_date_dataset
-    from traitform_mcp.tools.data_tools import freeze_selection
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     _real_drawn_experiment(tmp_path, root, "exp-frozen")
@@ -327,7 +332,8 @@ def test_a_freeze_reads_each_document_once_with_its_fingerprint(
     result = freeze_selection(tmp_path, "exp-frozen", actor=None)
 
     assert "error" not in result, result
-    assert counts and set(counts.values()) == {1}, counts
+    assert counts, counts
+    assert set(counts.values()) == {1}, counts
 
 
 def test_a_physical_scale_assessment_reads_its_references_and_table_once(
@@ -374,9 +380,10 @@ def _published_frames(project: Path, images_dir: Path) -> list[Path]:
 
     Each frame has its predictions published as ``project``'s bucket ``published``.
     """
+    from traitform_annotation.state import Annotation, BBox
+
     from tests._chain_fixtures import detected, detection_pass, published
     from tests._producer_fixtures import label_image, write_image
-    from traitform_annotation.state import Annotation, BBox
 
     frames = []
     for name in ("leaf_a", "leaf_b"):
@@ -497,7 +504,6 @@ def test_a_comparison_render_reads_its_documents_and_bucket_once(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from PIL import Image
-
     from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
     from traitform_mcp.tools.vision_tools import ComparisonRender, visualize
 
@@ -588,12 +594,6 @@ def test_each_whole_dataset_reader_scans_each_capture_once_in_the_one_walk(
     The readers are the census, the image counts, the project summary and status and the plant
     mapping; a scan made outside ``image_utils.scan_captures`` is counted apart.
     """
-    from tests._mapping_fixtures import (
-        geolocated_captures,
-        mapping_over,
-        write_plots_csv,
-    )
-    from tests._web_fixtures import named_project
     from traitform_mcp import dataset_layout
     from traitform_mcp.dataset_layout import image_dir
     from traitform_mcp.pipelines import image_utils
@@ -601,6 +601,13 @@ def test_each_whole_dataset_reader_scans_each_capture_once_in_the_one_walk(
     from traitform_mcp.tools.project_tools import inspect_project
     from traitform_mcp.workspace import listed_project
     from traitform_web.routes.projects import _summarize
+
+    from tests._mapping_fixtures import (
+        geolocated_captures,
+        mapping_over,
+        write_plots_csv,
+    )
+    from tests._web_fixtures import named_project
 
     root = tmp_path / "ds"
     named_project(root, "ds")
@@ -667,7 +674,6 @@ def test_a_detection_pass_reads_each_recorded_manifest_once(
     """
     import numpy as np
     import tifffile
-
     from traitform_mcp.dataset_layout import image_root
     from traitform_mcp.pipelines import image_utils
     from traitform_mcp.pipelines.data import band_groups

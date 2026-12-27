@@ -6,18 +6,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
 import traitform_store as ts
-from tests._audit_fixtures import audit_rows
-from tests._producer_fixtures import (
-    WrittenDataset,
-    attribute_scoped_dataset,
-    image_label_key,
-    label_image,
-    registry_over,
-    write_image,
-)
-from tests._training_values import RATIONALE, drawn_split
 from traitform_annotation import json_io
 from traitform_annotation.state import Annotation, BBox
 from traitform_mcp.dataset_layout import (
@@ -40,11 +29,21 @@ from traitform_mcp.pipelines.data.selection import (
 from traitform_mcp.tools import doctor_tools as doctor
 from traitform_mcp.tools.data_tools import draw_splits, scan_dataset
 
+from tests._audit_fixtures import audit_rows
+from tests._producer_fixtures import (
+    WrittenDataset,
+    attribute_scoped_dataset,
+    image_label_key,
+    label_image,
+    registry_over,
+    write_image,
+)
+from tests._training_values import RATIONALE, drawn_split
+
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
 
     from pydantic import JsonValue
-
     from traitform_mcp.pipelines.data.split_construction import Membership
 
 SHARES = {"val_ratio": 0.15, "calibration_ratio": 0.1, "holdout_ratio": 0.05}
@@ -109,8 +108,9 @@ def test_scan_dataset_counts_only_the_documents_a_published_bucket_names(
     at one.
     """
     pytest.importorskip("torch")
-    from tests._chain_fixtures import predicted, published
     from traitform_mcp.dataset_layout import bucket_key
+
+    from tests._chain_fixtures import predicted, published
 
     root = tmp_path / "ds"
     for name, stem in (("modelA/2-11-26", "imgA"), ("modelB/2-11-26", "imgB")):
@@ -619,7 +619,8 @@ def test_draw_splits_refuses_an_incomplete_band_group_before_writing(
     )
 
     assert "error" in result
-    assert "plotA" in result["error"] and "R" in result["error"]
+    assert "plotA" in result["error"]
+    assert "R" in result["error"]
     assert not ts.exists(selection_key(out))
 
 
@@ -851,8 +852,9 @@ def test_draw_splits_floor_ignores_a_groups_only_annotations_of_another_subject(
     Three ``leaf`` groups plus one group holding only a ``bud`` annotation, marked complete for
     ``leaf``, refuse below the floor of four, and no selection is written.
     """
-    from tests._producer_fixtures import mark_complete
     from traitform_mcp.subject_registry import Subject, SubjectRegistry
+
+    from tests._producer_fixtures import mark_complete
 
     root = tmp_path / "ds"
     date = "2-11-26"
@@ -1182,7 +1184,8 @@ def test_draw_splits_refuses_to_write_a_selection_with_no_subject(
         calibration_ratio=0.125,
         holdout_ratio=0.125,
     )
-    assert "error" in result and "subject" in result["error"]
+    assert "error" in result
+    assert "subject" in result["error"]
     assert not ts.exists(selection_key(out))
 
 
@@ -1612,7 +1615,8 @@ def test_read_selection_refuses_one_group_on_two_sides(tmp_path: Path) -> None:
     _write_one_sample_selection(tmp_path, out)
     document, samples = _stored_selection(out)
     ground_truth, source = samples[0]["ground_truth"], samples[0]["source"]
-    assert isinstance(ground_truth, dict) and isinstance(source, str)
+    assert isinstance(ground_truth, dict)
+    assert isinstance(source, str)
     ts.replace(
         selection_key(out),
         {

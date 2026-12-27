@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from traitform_annotation.json_io import LabelDocument
+
     from traitform_mcp.pipelines.data.selection import ClassScope
 
 # A tiled stem looks like ``<source>_<x>_<y>`` (two trailing integer fields).

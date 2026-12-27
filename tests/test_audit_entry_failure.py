@@ -8,11 +8,11 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from pydantic import ValidationError
-
 import traitform_mcp.audit as audit_module
-from tests._audit_fixtures import audit_rows, refuse_audit_appends
+from pydantic import ValidationError
 from traitform_mcp.audit import audited
+
+from tests._audit_fixtures import audit_rows, refuse_audit_appends
 
 
 class _AppendRefusedError(RuntimeError):

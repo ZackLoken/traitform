@@ -12,7 +12,6 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 import pytest
-
 from traitform_mcp.pipelines.raster_source import (
     open_raster,
     raster_content_identity,

@@ -5,14 +5,14 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from traitform_mcp.pipelines.execution import Stated
+from traitform_mcp.pipelines.schemas import AugmentationSpec
+from traitform_web.jobstore import Completed
 
 from tests._chain_fixtures import detected, detection_pass
 from tests._predictor_fixtures import BOX, StubPredictor, install
 from tests._training_values import RATIONALE, augmentation
 from tests._web_fixtures import inference_job
-from traitform_mcp.pipelines.execution import Stated
-from traitform_mcp.pipelines.schemas import AugmentationSpec
-from traitform_web.jobstore import Completed
 
 BUCKET = "out/2026-01-01"
 
@@ -30,9 +30,10 @@ def _one_image(project: Path, *stems: str) -> Path:
     ``project`` is the dataset root, registered in itself at
     :data:`~tests._mapping_fixtures.CROP`. Returns the capture's directory.
     """
+    from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+
     from tests._mapping_fixtures import CROP
     from tests._producer_fixtures import dataset_registered, write_image
-    from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
     images_dir = image_dir(project, UNDATED_BUCKET)
     for stem in stems or ("img",):
@@ -45,9 +46,8 @@ def _annotations(
     project: Path, stem: str = "img", bucket: str = BUCKET
 ) -> list[dict]:
     """Return the records of ``stem``'s published prediction document under ``bucket``."""
-    from pydantic import JsonValue, TypeAdapter
-
     import traitform_store
+    from pydantic import JsonValue, TypeAdapter
     from traitform_mcp.dataset_layout import prediction_key
 
     document = traitform_store.read(prediction_key(project, bucket, stem))
@@ -80,7 +80,8 @@ def test_encode_predictions_roundtrip_and_negative(tmp_path: Path) -> None:
     assert ann["bbox"] == [10.0, 10.0, 20.0, 20.0]
     assert ann["score"] == pytest.approx(0.9)
     preds = json_io.label_document(encoded).annotations  # symmetric read
-    assert len(preds) == 1 and preds[0].score == pytest.approx(0.9)
+    assert len(preds) == 1
+    assert preds[0].score == pytest.approx(0.9)
 
     # Negative invariant: a zero-detection image still yields an {"annotations": []} record.
     empty, _dropped = encode_predictions(
@@ -123,7 +124,8 @@ def test_web_worker_uses_generic_predictor_and_publishes_its_documents(
     _worker(job)
 
     assert job.state == Completed()
-    assert job.done == 1 and job.total == 1
+    assert job.done == 1
+    assert job.total == 1
     assert predictor.checkpoint == str(ckpt)
     (execution,) = predictor.executions
     assert execution.tile_size == 640  # tile=True -> pipeline tiling
@@ -157,10 +159,11 @@ def test_web_worker_prefers_the_checkpoints_own_recorded_scope(
     the bucket's scope carries the recorded attribute.
     """
     pytest.importorskip("fastapi")
-    from tests._producer_fixtures import registry_of
     from traitform_mcp import subject_registry as cr
     from traitform_mcp.buckets import read_bucket
     from traitform_web.routes.inference import _worker
+
+    from tests._producer_fixtures import registry_of
 
     opening = cr.Attribute("opening", "categorical", ("closed", "open"))
     images_dir = _one_image(tmp_path)
@@ -308,8 +311,9 @@ def test_web_worker_stamps_the_stated_conf_explicit_and_the_checkpoints_density(
     The job completes with one published annotation, and the recorded sources read
     ``explicit`` for conf and ``derived`` for density.
     """
-    from tests._verified_checkpoint_fixtures import SAMPLE_CONF
     from traitform_web.routes.inference import _worker
+
+    from tests._verified_checkpoint_fixtures import SAMPLE_CONF
 
     images_dir = _one_image(tmp_path)
     ckpt = _checkpoint(tmp_path)
@@ -418,8 +422,9 @@ def test_web_worker_fails_the_job_on_a_stem_collision(tmp_path: Path) -> None:
     two logical identities under one case-folded stem fails the job with an error naming the
     logical image.
     """
-    from tests._producer_fixtures import write_image
     from traitform_web.routes.inference import _worker
+
+    from tests._producer_fixtures import write_image
 
     images_dir = _one_image(tmp_path, "foo")
     write_image(images_dir / "foo.png", (100, 100), (120, 120, 120))
@@ -453,9 +458,10 @@ def test_a_pass_over_a_stem_collision_answers_the_enumerators_sentence(
 
     The answer is the sentence the capture's enumeration refuses with, nothing published.
     """
-    from tests._producer_fixtures import refusal_sentence, write_image
     from traitform_mcp.pipelines.image_utils import list_logical_images
     from traitform_mcp.tools.inference_tools import run_inference
+
+    from tests._producer_fixtures import refusal_sentence, write_image
 
     images_dir = _one_image(tmp_path, "foo")
     write_image(images_dir / "foo.png", (100, 100), (120, 120, 120))

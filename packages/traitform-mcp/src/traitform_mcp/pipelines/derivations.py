@@ -70,7 +70,6 @@ def _neighbor_max_ious(boxes: np.ndarray) -> list[float]:
     Fewer than 2 boxes -> [].
     """
     import numpy as np
-
     from traitform_annotation.matching import iou_matrix
 
     if len(boxes) < 2:
@@ -86,7 +85,6 @@ def _neighbor_min_center_distances(boxes: np.ndarray) -> list[float]:
     Fewer than 2 boxes -> [].
     """
     from scipy.spatial import KDTree
-
     from traitform_annotation.matching import box_centers
 
     if len(boxes) < 2:
@@ -123,7 +121,6 @@ def derive_localization_tolerance_frac(
     filtered to the trait's own class.
     """
     import numpy as np
-
     from traitform_annotation.matching import box_sizes, xywh_corners
 
     dists: list[float] = []
@@ -292,9 +289,9 @@ def derive_detector_geometry(
     import math
 
     import numpy as np
+    from traitform_store import validated
 
     from traitform_mcp.pipelines.schemas import DetectorGeometry
-    from traitform_store import validated
 
     sizes = char_sizes(r.boxes for r in regions)
     return validated(
@@ -574,7 +571,7 @@ def band_normalization_stats(
                 .numpy()
                 .astype(np.float64)
             )
-        except Exception:  # noqa: BLE001, an unreadable raster is skipped, not fatal
+        except Exception:
             continue
         if moments.add(arr):
             paths_read.append(source_path_of(path))
@@ -711,7 +708,7 @@ def band_normalization_stats_sampled(
                     )
                     read.append((label, rect))
                     covered += rect.width * rect.height
-        except Exception:  # noqa: BLE001, an unreadable raster is skipped, not fatal
+        except Exception:
             continue
     return moments.stats(
         read,
@@ -778,7 +775,6 @@ def mask_rings_iou(pairs: Sequence[MaskPair], threshold: float) -> float:
     ``vertex_spacing`` zero, the region the cut draws unsimplified), placed at the mask's origin.
     """
     import numpy as np
-
     from traitform_annotation.mask_contours import mask_to_polygon_rings
     from traitform_annotation.matching import rings_iou_matrix
 
@@ -812,8 +808,8 @@ def _pixel_iou_peak(pair: MaskPair) -> float | None:
     """
     import numpy as np
     from sklearn.metrics import jaccard_score, metric_at_thresholds
-
     from traitform_annotation.state import Polygon
+
     from traitform_mcp.pipelines.data.datasets import instance_masks
 
     soft, (x, y), rings = pair
@@ -892,7 +888,6 @@ def derive_vertex_spacing(
     """
     import cv2
     import numpy as np
-
     from traitform_annotation.mask_contours import mask_contours
 
     spacings = [

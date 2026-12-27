@@ -28,8 +28,8 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
-
 from traitform_mcp.subject_registry import RegistrySave, RegistrySubjects
+
 from traitform_web.paths import allowed_path
 
 router = APIRouter(prefix="/api/subjects", tags=["subjects"])
@@ -134,6 +134,7 @@ def save_subjects(payload: SaveSubjectsPayload) -> RegistrySave:
         replace_registry,
     )
     from traitform_store import Version
+
     from traitform_web.routes.audit_gap import audit_gap_409
 
     person = actor(payload.user)

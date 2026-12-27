@@ -9,19 +9,19 @@ import hashlib
 from pathlib import Path
 
 import pytest
-
 import traitform_store as ts
+from traitform_mcp.pipelines.postprocessing import plant_mapping
+from traitform_mcp.tools.phenology_tools import (
+    build_plant_mapping,
+    register_plant_registry,
+)
+
 from tests._mapping_fixtures import PLANTS, write_plant_csv
 from tests.test_plant_mapping_binding import (
     POPULATION,
     _dataset,
     _init,
     _write_scene,
-)
-from traitform_mcp.pipelines.postprocessing import plant_mapping
-from traitform_mcp.tools.phenology_tools import (
-    build_plant_mapping,
-    register_plant_registry,
 )
 
 _NO_PLANT_SENTENCE = (

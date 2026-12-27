@@ -16,6 +16,7 @@ import pytest
 import tifffile
 from fastapi.testclient import TestClient
 from PIL import Image
+from traitform_mcp.dataset_layout import image_dir
 
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import (
@@ -24,7 +25,6 @@ from tests._producer_fixtures import (
     write_image,
 )
 from tests._training_values import RATIONALE
-from traitform_mcp.dataset_layout import image_dir
 
 if TYPE_CHECKING:
     from traitform_mcp.pipelines.execution import Execution
@@ -351,8 +351,6 @@ def test_inference_worker_predicts_on_the_correctly_decoded_grouped_capture(
     """
     pytest.importorskip("torch")
 
-    from tests._verified_checkpoint_fixtures import registered_checkpoint
-    from tests._web_fixtures import inference_job
     from traitform_mcp.pipelines.data.band_groups import BandGroupRef
     from traitform_mcp.pipelines.execution import (
         DEFAULT_IMAGE_BATCH_SIZE,
@@ -361,14 +359,18 @@ def test_inference_worker_predicts_on_the_correctly_decoded_grouped_capture(
     )
     from traitform_web.routes.inference import _worker
 
+    from tests._verified_checkpoint_fixtures import registered_checkpoint
+    from tests._web_fixtures import inference_job
+
     images_dir = image_dir(tmp_path, "2026-01-01")
     images_dir.mkdir(parents=True)
     _write_group(images_dir, "cap_001")
     register_dataset_at(tmp_path, tmp_path, crop=CROP)
     ckpt = registered_checkpoint(tmp_path)
 
-    from tests._predictor_fixtures import StubPredictor, install
     from traitform_mcp.buckets import read_bucket
+
+    from tests._predictor_fixtures import StubPredictor, install
 
     seen = []
 
@@ -417,12 +419,11 @@ def test_inference_worker_predicts_on_the_correctly_decoded_grouped_capture(
     _worker(job)
 
     assert job.state.status == "completed", job.state
-    assert job.done == 1 and job.total == 1
-    assert (
-        len(seen) == 1
-        and isinstance(seen[0], BandGroupRef)
-        and seen[0].stem == "cap_001"
-    )
+    assert job.done == 1
+    assert job.total == 1
+    assert len(seen) == 1
+    assert isinstance(seen[0], BandGroupRef)
+    assert seen[0].stem == "cap_001"
     assert read_bucket(tmp_path, "out").documents == {
         "cap_001": "cap_001.bandgroup"
     }

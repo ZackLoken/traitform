@@ -14,8 +14,16 @@ from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple
 
 import pytest
-
 import traitform_store
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.tools.project_tools import (
+    dataset_entry_path,
+    dataset_registry_key,
+    read_datasets,
+)
+from traitform_mcp.workspace import project_dirs
+from traitform_web.state import store
+
 from tests._busy_store_fixtures import locked_by_another_holder
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import register_dataset_at, write_image
@@ -25,14 +33,6 @@ from tests._record_damage_fixtures import (
     unopenable_database,
 )
 from tests._web_fixtures import new_project, open_new_project
-from traitform_mcp.dataset_layout import image_dir
-from traitform_mcp.tools.project_tools import (
-    dataset_entry_path,
-    dataset_registry_key,
-    read_datasets,
-)
-from traitform_mcp.workspace import project_dirs
-from traitform_web.state import store
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -235,7 +235,8 @@ def test_a_refused_entry_after_a_valid_one_leaves_none_of_its_projects_roots(
     """
     key = dataset_registry_key(arranged.damaged)
     stored = traitform_store.read(key)
-    assert isinstance(stored, list) and len(stored) == 1, stored
+    assert isinstance(stored, list), stored
+    assert len(stored) == 1, stored
     traitform_store.replace(
         key, [*stored, {"id": "zz-escape", "path": "../escape"}]
     )

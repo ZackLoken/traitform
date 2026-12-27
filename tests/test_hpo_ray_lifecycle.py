@@ -66,9 +66,9 @@ def _install_fake_ray(
     ``psutil.Process`` is patched to raise ``NoSuchProcess`` for any pid.
     """
     import psutil
+    from traitform_mcp.pipelines.training.hpo import _SCHEDULERS
 
     from tests._training_values import tune_arguments
-    from traitform_mcp.pipelines.training.hpo import _SCHEDULERS
 
     def fake_psutil_process(pid: int) -> NoReturn:
         raise psutil.NoSuchProcess(pid)
@@ -178,8 +178,9 @@ def _install_fake_ray(
 
 
 def _run_one_search(project: Path) -> None:
-    from tests._training_values import sweep_space, tune_arguments
     from traitform_mcp.pipelines.training.hpo import tune_search
+
+    from tests._training_values import sweep_space, tune_arguments
 
     tune_search(
         objective_fn=lambda config, report: None,
@@ -447,8 +448,9 @@ def test_a_cluster_this_process_starts_is_sized_to_the_sweep_s_own_request(
     Three concurrent half-CPU trials ask Ray for two whole CPUs, and the sample one-CPU,
     one-at-a-time sweep asks for one.
     """
-    from tests._training_values import sweep_space, tune_arguments
     from traitform_mcp.pipelines.training.hpo import tune_search
+
+    from tests._training_values import sweep_space, tune_arguments
 
     entered = [threading.Event(), threading.Event()]
     release = [threading.Event(), threading.Event()]

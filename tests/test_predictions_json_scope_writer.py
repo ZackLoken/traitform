@@ -11,14 +11,14 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import pytest
-
-from tests._chain_fixtures import detected, detection_pass
-from tests._producer_fixtures import registry_of, scope_over
 from traitform_annotation.json_io import label_document
 from traitform_mcp import subject_registry as cr
 from traitform_mcp.dataset_layout import image_dir
 from traitform_mcp.pipelines.data.selection import ClassScope
 from traitform_mcp.pipelines.postprocessing.export import encode_predictions
+
+from tests._chain_fixtures import detected, detection_pass
+from tests._producer_fixtures import registry_of, scope_over
 
 if TYPE_CHECKING:
     from traitform_mcp.pipelines.inference.passes import (
@@ -99,10 +99,10 @@ def test_a_pass_result_missing_a_field_a_document_holds_refuses_naming_it(
     pytest.importorskip("torch")
     from pydantic import ValidationError
     from pydantic_core import to_jsonable_python
+    from traitform_mcp.buckets import pass_documents
 
     from tests._chain_fixtures import detector_pass
     from tests._producer_fixtures import write_image
-    from traitform_mcp.buckets import pass_documents
 
     image = write_image(image_dir(tmp_path / "ds", "2026-01-01") / "a.jpg")
     p = detector_pass(tmp_path, scope={"subject": SUBJECT})
@@ -126,10 +126,10 @@ def test_a_detector_pass_carrying_a_key_no_field_holds_refuses_at_publication(
     pytest.importorskip("torch")
     from pydantic import ValidationError
     from pydantic_core import to_jsonable_python
+    from traitform_mcp.buckets import pass_documents
 
     from tests._chain_fixtures import detector_pass
     from tests._producer_fixtures import write_image
-    from traitform_mcp.buckets import pass_documents
 
     image = write_image(image_dir(tmp_path / "ds", "2026-01-01") / "a.jpg")
     p = detector_pass(tmp_path, scope={"subject": SUBJECT})
@@ -151,6 +151,9 @@ def test_a_regression_pass_publishes_its_own_output_and_the_document_decodes(
     """
     pytest.importorskip("torch")
     import traitform_store
+    from traitform_mcp.buckets import pass_documents, publish
+    from traitform_mcp.pipelines.execution import Stated, prepare
+
     from tests._chain_fixtures import (
         BESPOKE_MODELS,
         BESPOKE_REGRESSOR,
@@ -159,8 +162,6 @@ def test_a_regression_pass_publishes_its_own_output_and_the_document_decodes(
     from tests._mapping_fixtures import CROP
     from tests._producer_fixtures import register_dataset_at, write_image
     from tests._verified_checkpoint_fixtures import verified_checkpoint
-    from traitform_mcp.buckets import pass_documents, publish
-    from traitform_mcp.pipelines.execution import Stated, prepare
 
     checkpoint = verified_checkpoint(
         tmp_path,
@@ -196,4 +197,5 @@ def test_a_regression_pass_publishes_its_own_output_and_the_document_decodes(
     assert (decoded["task"], decoded["width"]) == ("regression", 32)
     outputs = decoded["outputs"]
     assert isinstance(outputs, dict)
-    assert outputs and all(isinstance(v, list) for v in outputs.values())
+    assert outputs
+    assert all(isinstance(v, list) for v in outputs.values())

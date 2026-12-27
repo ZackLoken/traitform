@@ -10,12 +10,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
-from tests._audit_fixtures import audit_rows, refuse_audit_appends
-from tests._verified_checkpoint_fixtures import detection_config, opened_run
 from traitform_mcp import experiments as exp
 from traitform_mcp.pipelines.data import split_construction as sc
 from traitform_mcp.pipelines.training import subprocess_worker as worker
+
+from tests._audit_fixtures import audit_rows, refuse_audit_appends
+from tests._verified_checkpoint_fixtures import detection_config, opened_run
 
 if TYPE_CHECKING:
     from typing import NoReturn
@@ -75,7 +75,8 @@ def test_a_pre_envelope_crash_whose_audit_line_is_refused_names_both_causes(
         worker.run_directory(run_dir)
 
     final = exp.observe_run(run_dir).final
-    assert final is not None and final.status_error is not None
+    assert final is not None
+    assert final.status_error is not None
     assert final.state == "failed"
     assert "dataset build exploded" in final.status_error
     assert "audit entry could not be written" in final.status_error

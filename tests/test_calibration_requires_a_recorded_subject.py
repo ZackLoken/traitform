@@ -12,7 +12,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
@@ -20,15 +19,15 @@ if TYPE_CHECKING:
 
     from PIL import Image
     from torch import Tensor
-
     from traitform_mcp.pipelines.data.selection import ClassScope, Sample
 
 torch = pytest.importorskip("torch")
 pytest.importorskip("pycocotools")
 
-from tests._training_values import drawn_split  # noqa: E402
-from traitform_mcp.assessment import ASSESSMENTS_DIR  # noqa: E402
-from traitform_mcp.pipelines.data.datasets import BaseDataset  # noqa: E402
+from traitform_mcp.assessment import ASSESSMENTS_DIR
+from traitform_mcp.pipelines.data.datasets import BaseDataset
+
+from tests._training_values import drawn_split
 
 IMG = 48
 STEMS = ("m0", "m1", "m2", "m3")
@@ -59,7 +58,6 @@ class _MaskBoxDataset(BaseDataset):
     def __getitem__(self, idx: int) -> tuple[Tensor, dict]:
         import numpy as np
         from PIL import Image
-
         from traitform_mcp.pipelines.image_utils import (
             load_image,
             pil_to_tensor,
@@ -124,6 +122,8 @@ def _train_and_register(data_cfg: dict, project_root: Path) -> dict:
     geometry stated at the 48 px square, and ``data_cfg``. Returns ``{"checkpoint", "data"}``:
     the observed checkpoint's path and the data block its record holds as resolved.
     """
+    from traitform_mcp.experiments import observe_run
+
     from tests._chain_fixtures import (
         REGION_BUILDER,
         stated_detector_geometry,
@@ -131,7 +131,6 @@ def _train_and_register(data_cfg: dict, project_root: Path) -> dict:
     )
     from tests._training_values import evaluation_block
     from tests._verified_checkpoint_fixtures import worker_run
-    from traitform_mcp.experiments import observe_run
 
     observation = observe_run(
         worker_run(
@@ -155,8 +154,9 @@ def _train_and_register(data_cfg: dict, project_root: Path) -> dict:
 def test_a_run_that_recorded_no_subject_is_refused_assessment_by_name(
     tmp_path: Path,
 ) -> None:
-    from tests import _chain_fixtures as chain
     from traitform_mcp.pipelines.data.selection import ClassScope
+
+    from tests import _chain_fixtures as chain
 
     images, masks = _capture(tmp_path / "masks")
     data_cfg = {

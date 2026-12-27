@@ -10,6 +10,7 @@ from __future__ import annotations
 import math
 
 from traitform_annotation.grid import Cell, column_label
+
 from traitform_mcp.pipelines.display_bounds import (
     VIZ_ARTIFACT_MAX_EDGE,
     within_cap,

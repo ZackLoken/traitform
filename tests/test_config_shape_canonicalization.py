@@ -16,6 +16,21 @@ from pydantic import ValidationError
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
+from traitform_mcp.dataset_layout import image_root
+from traitform_mcp.pipelines.schemas import (
+    NESTED_TRAINING_SECTION_REFUSAL,
+    SCHEDULER_TYPES,
+    DefaultTrainerRegime,
+    EarlyStoppingSpec,
+    EvaluationSpec,
+    OptimizerSpec,
+    StageSpec,
+    TilingSpec,
+    TrainConfigSchema,
+    checked_train_config,
+    train_config,
+)
+
 from tests import REPO_ROOT
 from tests._chain_fixtures import (
     BUILT_DETECTOR,
@@ -35,20 +50,6 @@ from tests._training_values import (
     stage,
     stop_rule,
     tiling_block,
-)
-from traitform_mcp.dataset_layout import image_root
-from traitform_mcp.pipelines.schemas import (
-    NESTED_TRAINING_SECTION_REFUSAL,
-    SCHEDULER_TYPES,
-    DefaultTrainerRegime,
-    EarlyStoppingSpec,
-    EvaluationSpec,
-    OptimizerSpec,
-    StageSpec,
-    TilingSpec,
-    TrainConfigSchema,
-    checked_train_config,
-    train_config,
 )
 
 
@@ -339,6 +340,8 @@ def test_a_runs_record_names_every_value_its_training_reads(
     ``run.json``'s config, non-null, and a run context's spec record over the same config
     carries each at the recorded value.
     """
+    from traitform_mcp.experiments import observe_run
+
     from tests._verified_checkpoint_fixtures import (
         SCOPED_DATA,
         detection_images,
@@ -346,7 +349,6 @@ def test_a_runs_record_names_every_value_its_training_reads(
         opened_run,
     )
     from tests.tiny_trainer_fixtures import run_context
-    from traitform_mcp.experiments import observe_run
 
     config = training_config(
         tmp_path,

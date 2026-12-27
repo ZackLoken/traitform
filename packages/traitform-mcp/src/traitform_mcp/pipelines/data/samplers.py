@@ -17,6 +17,8 @@ from typing import TYPE_CHECKING, cast
 import torch
 from torch.utils.data import (
     Sampler,
+)
+from torch.utils.data import (
     WeightedRandomSampler as _TorchWeightedRandom,
 )
 

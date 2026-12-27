@@ -24,20 +24,21 @@ import pytest
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tests._training_values import schedule, sgd_optimizer  # noqa: E402
-from tests._verified_checkpoint_fixtures import (  # noqa: E402
+from traitform_mcp.pipelines.model_build import STATE_DICT_KEY
+from traitform_mcp.pipelines.training.subprocess_worker import (
+    run_directory,
+)
+
+from tests._training_values import schedule, sgd_optimizer
+from tests._verified_checkpoint_fixtures import (
     opened_run,
     worker_run,
 )
-from tests.tiny_trainer_fixtures import (  # noqa: E402
+from tests.tiny_trainer_fixtures import (
     QUADRATIC_BOWL,
     TRAIN_INTENSITIES,
     frames_data,
     regressor_config,
-)
-from traitform_mcp.pipelines.model_build import STATE_DICT_KEY  # noqa: E402
-from traitform_mcp.pipelines.training.subprocess_worker import (  # noqa: E402
-    run_directory,
 )
 
 if TYPE_CHECKING:

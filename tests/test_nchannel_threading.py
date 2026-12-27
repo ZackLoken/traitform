@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 from tests._chain_fixtures import (
     CLASSIFIER_SOURCE,
@@ -16,9 +17,8 @@ from tests._chain_fixtures import (
     training_config,
     weights_statistics,
 )
-from tests._producer_fixtures import dataset_over  # noqa: E402
-from tests._training_values import RATIONALE, drawn_split  # noqa: E402
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from tests._producer_fixtures import dataset_over
+from tests._training_values import RATIONALE, drawn_split
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -27,7 +27,6 @@ if TYPE_CHECKING:
     from numpy.typing import NDArray
     from torch import nn
     from torch.utils.data import Dataset
-
     from traitform_mcp.pipelines.schemas import (
         ImageStatsSampling,
         Normalization,
@@ -40,7 +39,6 @@ pytest.importorskip("torchvision")
 
 def test_backbone_accepts_in_chans() -> None:
     import timm
-
     from traitform_mcp.pipelines.components.backbones import BackboneWrapper
 
     _m = timm.create_model(
@@ -52,7 +50,8 @@ def test_backbone_accepts_in_chans() -> None:
     )
     bb = BackboneWrapper(_m, _m.feature_info.channels())
     out = bb(torch.rand(1, 4, 64, 64))
-    assert isinstance(out, dict) and len(out) == 4  # 4 feature stages
+    assert isinstance(out, dict)
+    assert len(out) == 4  # 4 feature stages
     assert bb.out_channels == [256, 512, 1024, 2048]
 
 
@@ -64,7 +63,8 @@ def test_compose_and_forward_4_channel_model() -> None:
         num_classes=3, in_chans=4, **band_statistics(4)
     )
     out = model(torch.rand(2, 4, 64, 64))
-    assert isinstance(out, dict) and len(out) > 0  # forward runs on 4 channels
+    assert isinstance(out, dict)
+    assert len(out) > 0  # forward runs on 4 channels
 
 
 def test_train_start_channel_guard() -> None:
@@ -86,17 +86,18 @@ def _detection_model_at(in_chans: int, bands: int) -> nn.Module:
     statistics of :func:`~tests._chain_fixtures.noise_frames` at ``bands``, validated in a run
     config over no data and built through ``build_from_model_source`` at :func:`detector_geometry`.
     """
+    from traitform_mcp.pipelines.model_build import (
+        build_from_model_source,
+        staged_sources,
+    )
+    from traitform_mcp.pipelines.schemas import TrainGeometry, train_config
+
     from tests import REPO_ROOT
     from tests._chain_fixtures import (
         BUILT_DETECTOR,
         frame_statistics,
         noise_frames,
     )
-    from traitform_mcp.pipelines.model_build import (
-        build_from_model_source,
-        staged_sources,
-    )
-    from traitform_mcp.pipelines.schemas import TrainGeometry, train_config
 
     spec = train_config(
         training_config(
@@ -153,7 +154,6 @@ def test_band_normalization_stats_matches_the_tensors_the_model_is_fed(
     its tensors for uint8, uint16, unit float and large float pixels.
     """
     import numpy as np
-
     from traitform_mcp.pipelines.derivations import band_normalization_stats
     from traitform_mcp.pipelines.image_utils import load_image, pil_to_tensor
 
@@ -219,7 +219,6 @@ def test_band_normalization_stats_draw_their_capped_sample_from_the_stated_seed(
     import inspect
 
     import numpy as np
-
     from traitform_mcp.pipelines.derivations import (
         band_normalization_stats,
         band_normalization_stats_sampled,
@@ -297,7 +296,8 @@ def test_sampled_band_normalization_stats_over_full_coverage_match_the_exact_sib
         max_windows_per_image=999,
         max_images=1,
     )
-    assert exact is not None and sampled is not None
+    assert exact is not None
+    assert sampled is not None
     assert _sampling(sampled).pixel_fraction == 1.0
     assert sampled.image_mean == pytest.approx(
         exact.image_mean, rel=1e-12, abs=1e-12
@@ -362,8 +362,9 @@ def test_sampled_band_normalization_stats_admit_underivable(
 
 
 def test_build_dataset_sets_expected_channels(tmp_path: Path) -> None:
-    from tests._producer_fixtures import label_image, write_image
     from traitform_annotation.state import Annotation, BBox
+
+    from tests._producer_fixtures import label_image, write_image
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     label_image(
@@ -411,9 +412,10 @@ def _classification_run(
     Return the data block it resolved, in the form its record holds it, after its loaders are
     built, with its training dataset and one source.
     """
-    from tests._producer_fixtures import staged_layout
     from traitform_mcp.pipelines.data.split_construction import auto_train_val
     from traitform_mcp.pipelines.schemas import DataSpec
+
+    from tests._producer_fixtures import staged_layout
 
     data_cfg, image = _classification_data(tmp_path, num_channels=num_channels)
     train_ds, _val_ds, _partition, resolved = auto_train_val(
@@ -434,13 +436,14 @@ def test_a_checkpoint_reads_images_at_the_width_its_run_recorded(
     A model is built at the width its run resolved: the builder, the contract dims and the
     predictor all take the run's own one channel over three-band sources.
     """
-    from tests._verified_checkpoint_fixtures import registered_checkpoint
     from traitform_mcp.model_registry import load_registered_checkpoint
     from traitform_mcp.pipelines.execution import Stated, prepare
     from traitform_mcp.pipelines.model_build import (
         recorded_model_dims,
         resolve_contract_dims,
     )
+
+    from tests._verified_checkpoint_fixtures import registered_checkpoint
 
     data_cfg, image = _classification_data(tmp_path, num_channels=1)
     checkpoint = load_registered_checkpoint(
@@ -499,9 +502,9 @@ def test_a_source_whose_band_count_cannot_be_read_refuses_rather_than_defaulting
     A run's input channels are derived from its own sources.
     """
     import pytest
+    from traitform_annotation.state import Annotation, BBox
 
     from tests._producer_fixtures import label_image, write_image
-    from traitform_annotation.state import Annotation, BBox
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     image = write_image(images_dir / "a.png", (16, 16))

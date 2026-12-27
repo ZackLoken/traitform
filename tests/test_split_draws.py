@@ -160,7 +160,8 @@ def test_run_hyperparameter_search_refuses_split_draws_above_one_with_no_trial_b
         actor=None,
     )
 
-    assert "error" in result and "trial_budget=2" in result["error"]
+    assert "error" in result
+    assert "trial_budget=2" in result["error"]
     assert "would launch 2 trials" in result["error"]
     assert not ran
 
@@ -178,6 +179,7 @@ def test_run_hyperparameter_search_refuses_split_draws_when_a_bound_selection_wo
     minted.
     """
     import traitform_mcp.tools.training_tools as tt
+
     from tests.test_selection_binding import one_foreground_group_selection
 
     ran = []
@@ -234,7 +236,8 @@ def test_run_hyperparameter_search_refuses_split_draws_over_a_zero_validation_sh
         actor=None,
     )
 
-    assert "error" in result and "val_ratio zero" in result["error"]
+    assert "error" in result
+    assert "val_ratio zero" in result["error"]
     assert not ran
 
 
@@ -277,7 +280,8 @@ def test_run_hyperparameter_search_refuses_split_draws_with_a_non_native_search_
         actor=None,
     )
 
-    assert "error" in result and "search_alg" in result["error"]
+    assert "error" in result
+    assert "search_alg" in result["error"]
     assert not ran
 
 
@@ -305,7 +309,8 @@ def test_run_hyperparameter_search_refuses_split_draws_with_a_pruning_scheduler(
         actor=None,
     )
 
-    assert "error" in result and "scheduler" in result["error"]
+    assert "error" in result
+    assert "scheduler" in result["error"]
     assert not ran
 
 
@@ -333,7 +338,8 @@ def test_run_hyperparameter_search_refuses_split_draw_seeds_of_the_wrong_length(
         actor=None,
     )
 
-    assert "error" in result and "split_draw_seeds" in result["error"]
+    assert "error" in result
+    assert "split_draw_seeds" in result["error"]
     assert not ran
 
 
@@ -362,7 +368,8 @@ def test_run_hyperparameter_search_refuses_split_draws_when_param_space_already_
         actor=None,
     )
 
-    assert "error" in result and "data.split.seed" in result["error"]
+    assert "error" in result
+    assert "data.split.seed" in result["error"]
     assert not ran
 
 
@@ -390,7 +397,8 @@ def test_run_hyperparameter_search_refuses_split_draws_when_the_baseline_names_t
         actor=None,
     )
 
-    assert "error" in result and "baseline_params" in result["error"]
+    assert "error" in result
+    assert "baseline_params" in result["error"]
     assert not ran
 
 
@@ -423,7 +431,8 @@ def test_run_hyperparameter_search_refuses_split_draws_when_param_space_sweeps_a
         actor=None,
     )
 
-    assert "error" in result and "data.split.val_ratio" in result["error"]
+    assert "error" in result
+    assert "data.split.val_ratio" in result["error"]
     assert not ran
 
 
@@ -522,10 +531,8 @@ def test_run_hyperparameter_search_refuses_a_caller_split_seed_axis_at_one_draw(
         actor=None,
     )
 
-    assert (
-        "error" in result
-        and "cannot be replayed as recorded" in result["error"]
-    )
+    assert "error" in result
+    assert "cannot be replayed as recorded" in result["error"]
     assert "drop data.split.seed from param_space" in result["error"]
     assert not ran
 
@@ -703,10 +710,8 @@ def test_run_hyperparameter_search_reports_the_seed_axis_refusal_over_a_prefligh
         actor=None,
     )
 
-    assert (
-        "error" in result
-        and "cannot be replayed as recorded" in result["error"]
-    )
+    assert "error" in result
+    assert "cannot be replayed as recorded" in result["error"]
     assert "preflight" not in result["error"]
     assert not ran
 
@@ -741,10 +746,8 @@ def test_the_seed_axis_refusal_answers_before_a_later_points_schema_error(
         actor=None,
     )
 
-    assert (
-        "error" in result
-        and "cannot be replayed as recorded" in result["error"]
-    ), result
+    assert "error" in result, result
+    assert "cannot be replayed as recorded" in result["error"], result
     assert not ran
 
 
@@ -771,11 +774,12 @@ def test_run_hyperparameter_search_admits_split_draws_bound_to_a_selection(
     ``selection_dir`` and ``seed``, with seed 42.
     """
     import traitform_mcp.tools.training_tools as tt
+    from traitform_mcp.tools.data_tools import draw_splits
+
     from tests.test_selection_binding import (
         SUBJECT,
         _two_subject_two_date_dataset,
     )
-    from traitform_mcp.tools.data_tools import draw_splits
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     selection_dir = tmp_path / "m"
@@ -833,11 +837,12 @@ def test_a_bound_sweep_reads_and_redraws_its_selection_once_on_opening(
     import traitform_mcp.pipelines.data.selection as selection_mod
     import traitform_mcp.pipelines.data.split_construction as split_mod
     import traitform_mcp.tools.training_tools as tt
+    from traitform_mcp.tools.data_tools import draw_splits
+
     from tests.test_selection_binding import (
         SUBJECT,
         _two_subject_two_date_dataset,
     )
-    from traitform_mcp.tools.data_tools import draw_splits
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     selection_dir = tmp_path / "m"
@@ -1004,6 +1009,7 @@ def test_run_hyperparameter_search_admits_split_draws_for_instance_seg(
 ) -> None:
     """A split-draws sweep over an instance_seg config on polygon ground truth is admitted."""
     import traitform_mcp.tools.training_tools as tt
+
     from tests._chain_fixtures import training_config
     from tests._verified_checkpoint_fixtures import detection_images
 
@@ -1135,8 +1141,10 @@ def test_run_hyperparameter_search_refuses_a_budget_that_admits_fewer_than_every
     )
 
     assert "error" in result
-    assert "12" in result["error"] and "trial_budget=10" in result["error"]
-    assert "4" in result["error"] and "2 draw" in result["error"]
+    assert "12" in result["error"]
+    assert "trial_budget=10" in result["error"]
+    assert "4" in result["error"]
+    assert "2 draw" in result["error"]
     assert not ran
 
 
@@ -1172,7 +1180,8 @@ def test_run_hyperparameter_search_refuses_a_budget_at_the_quotient_boundary(
     )
 
     assert "error" in result
-    assert "18" in result["error"] and "trial_budget=6" in result["error"]
+    assert "18" in result["error"]
+    assert "trial_budget=6" in result["error"]
     assert "1 draw" in result["error"]
     assert "exceeds" not in result["error"]
     assert not ran
@@ -1210,11 +1219,10 @@ def test_run_hyperparameter_search_refuses_a_budget_a_single_draw_already_exceed
     )
 
     assert "error" in result
-    assert "12" in result["error"] and "trial_budget=5" in result["error"]
-    assert (
-        "exceeds at one draw" in result["error"]
-        and "6 trials per draw" in result["error"]
-    )
+    assert "12" in result["error"]
+    assert "trial_budget=5" in result["error"]
+    assert "exceeds at one draw" in result["error"]
+    assert "6 trials per draw" in result["error"]
     assert not ran
 
 
@@ -1279,7 +1287,8 @@ def test_run_hyperparameter_search_refuses_a_one_draw_launch_a_stated_budget_exc
     )
 
     assert "error" in result
-    assert "5" in result["error"] and "trial_budget=3" in result["error"]
+    assert "5" in result["error"]
+    assert "trial_budget=3" in result["error"]
     assert "exceeds at one draw" in result["error"]
     assert not ran
 
@@ -1368,7 +1377,8 @@ def test_run_hyperparameter_search_relaunch_with_a_budget_is_still_checked(
         actor=None,
     )
 
-    assert "error" in result and "2" in result["error"]
+    assert "error" in result
+    assert "2" in result["error"]
     assert not ran
 
 
@@ -1404,7 +1414,8 @@ def test_run_hyperparameter_search_refuses_a_categorical_with_no_choices_before_
         actor=None,
     )
 
-    assert "error" in result and "not a search space" in result["error"]
+    assert "error" in result
+    assert "not a search space" in result["error"]
     assert not ran
 
 
@@ -1439,7 +1450,8 @@ def test_run_hyperparameter_search_refuses_an_inverted_int_bound_before_minting(
         actor=None,
     )
 
-    assert "error" in result and "not a search space" in result["error"]
+    assert "error" in result
+    assert "not a search space" in result["error"]
     assert "exceeds high" in result["error"]
     assert not ran
 
@@ -1508,9 +1520,8 @@ def test_run_hyperparameter_search_refuses_a_sampled_int_axis_the_sampler_cannot
         actor=None,
     )
 
-    assert "'x'" in result.get("error", "") and "int64" in result["error"], (
-        result
-    )
+    assert "'x'" in result.get("error", ""), result
+    assert "int64" in result["error"], result
     assert not ran
 
 
@@ -1583,7 +1594,8 @@ def test_run_hyperparameter_search_counts_an_empty_param_space_at_one_draw_as_it
         actor=None,
     )
 
-    assert "error" in result and "2 trials" in result["error"]
+    assert "error" in result
+    assert "2 trials" in result["error"]
     assert "trial_budget=1" in result["error"]
     assert not ran
 
@@ -1618,11 +1630,9 @@ def test_run_hyperparameter_search_an_empty_param_space_above_one_draw_counts_th
         actor=None,
     )
 
-    assert (
-        "error" in result
-        and "2" in result["error"]
-        and "1 per draw" in result["error"]
-    )
+    assert "error" in result
+    assert "2" in result["error"]
+    assert "1 per draw" in result["error"]
     assert not ran
 
     _search(monkeypatch)
@@ -1656,7 +1666,6 @@ def _trial_rows(
     ``failed`` with nothing logged when ``value`` is ``None``; the rows the sweep's own reader
     (``experiments.read_sweep``) lists for them are returned in that order.
     """
-    from tests._verified_checkpoint_fixtures import log_epoch
     from traitform_mcp.audit import now
     from traitform_mcp.experiments import (
         observe_sweep,
@@ -1666,6 +1675,8 @@ def _trial_rows(
         write_final_status,
     )
     from traitform_mcp.tools.training_tools import open_trial
+
+    from tests._verified_checkpoint_fixtures import log_epoch
 
     names = []
     for i, (lr, seed, value) in enumerate(trials):
@@ -1750,8 +1761,10 @@ def test_a_sweeps_outcome_groups_trials_by_point_and_picks_the_best_by_mean(
     assert outcome.best_params == {"optimizer.head_lr": 0.2}
     assert outcome.best_value == pytest.approx(0.3)
     spread = outcome.best_value_spread
-    assert spread is not None and outcome.split_sensitivity is not None
-    assert spread.n == 2 and spread.n_complete == 2
+    assert spread is not None
+    assert outcome.split_sensitivity is not None
+    assert spread.n == 2
+    assert spread.n_complete == 2
     assert spread.seeds_complete == [42, 43]
     assert spread.values == [0.2, 0.4]
     assert spread.std == pytest.approx(0.14142135623730951)
@@ -1834,8 +1847,9 @@ def test_group_split_draws_with_no_planned_seeds_groups_a_sweep_without_the_axis
     Trials with no data.split.seed axis group with planned_seeds=[] into one complete block per
     distinct point, and a point whose trial failed is not eligible.
     """
-    from tests._verified_checkpoint_fixtures import opened_sweep
     from traitform_mcp.experiments import group_split_draws
+
+    from tests._verified_checkpoint_fixtures import opened_sweep
 
     trials = _trial_rows(
         opened_sweep(tmp_path, real_hpo_base_config),
@@ -1977,6 +1991,7 @@ def test_run_hyperparameter_search_refuses_split_draws_over_a_single_source_spat
     pytest.importorskip("torch")
     pytest.importorskip("torchvision")
     import traitform_mcp.tools.training_tools as tt
+
     from tests._producer_fixtures import big_single_source
 
     images_dir, _stem = big_single_source(
@@ -2014,6 +2029,7 @@ def test_run_hyperparameter_search_admits_a_single_source_spatial_config_at_one_
     pytest.importorskip("torch")
     pytest.importorskip("torchvision")
     import traitform_mcp.tools.training_tools as tt
+
     from tests._producer_fixtures import big_single_source
 
     images_dir, _stem = big_single_source(tmp_path / "ds", 4000, 3000)
@@ -2048,6 +2064,7 @@ def test_run_hyperparameter_search_admits_split_draws_over_a_two_source_tiled_co
     pytest.importorskip("torch")
     pytest.importorskip("torchvision")
     import traitform_mcp.tools.training_tools as tt
+
     from tests.test_training_autoval import _detection_dataset
 
     images_dir, _stems = _detection_dataset(tmp_path / "ds")
@@ -2082,6 +2099,7 @@ def test_split_draws_over_one_bespoke_source_refuse_the_validation_they_cannot_d
     pytest.importorskip("torch")
     pytest.importorskip("torchvision")
     import traitform_mcp.tools.training_tools as tt
+
     from tests._producer_fixtures import big_single_source
     from tests.test_dataset_source_seam import BESPOKE_DS, BESPOKE_DS_FILE
 
@@ -2159,6 +2177,7 @@ def test_run_hyperparameter_search_reads_an_earlier_legs_reason_before_this_one(
         actor=None,
     )
 
-    assert "error" in result and "val_ratio zero" in result["error"]
+    assert "error" in result
+    assert "val_ratio zero" in result["error"]
     assert "over its own pixels" not in result["error"]
     assert not ran

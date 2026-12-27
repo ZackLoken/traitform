@@ -16,26 +16,26 @@ import pytest
 if TYPE_CHECKING:
     from torch import Tensor
     from torch.nn import Module
-
     from traitform_mcp.pipelines.model_build import SourceLayout
     from traitform_mcp.pipelines.schemas import ModelSourceSchema
 
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tests import bespoke_models  # noqa: E402
-from tests._training_values import overfit_optimizer  # noqa: E402
-from traitform_mcp.pipelines.eval_output import PREDICTION_KEY, compose  # noqa: E402
-from traitform_mcp.pipelines.model_build import build_from_model_source  # noqa: E402
-from traitform_mcp.pipelines.model_contract import (  # noqa: E402
+from traitform_mcp.pipelines.eval_output import PREDICTION_KEY, compose
+from traitform_mcp.pipelines.model_build import build_from_model_source
+from traitform_mcp.pipelines.model_contract import (
     check_model_contract,
     overfit_check,
     synth_batch,
 )
-from traitform_mcp.pipelines.schemas import (  # noqa: E402
+from traitform_mcp.pipelines.schemas import (
     TrainGeometry,
     checked_train_config,
 )
+
+from tests import bespoke_models
+from tests._training_values import overfit_optimizer
 
 # What the smokes below synthesize their batch at, the shape a run resolves for itself.
 CLS_DIMS = {"in_chans": 3, "num_classes": 2, "img_size": (64, 64)}
@@ -94,10 +94,11 @@ def _source(builder: str) -> tuple[ModelSourceSchema, SourceLayout]:
     The model source declares this module, validated in a run config over no data; the layout
     is ``model_build.staged_sources``'s.
     """
-    from tests import REPO_ROOT
-    from tests._chain_fixtures import training_config, weights_normalization
     from traitform_mcp.pipelines.model_build import staged_sources
     from traitform_mcp.pipelines.schemas import train_config
+
+    from tests import REPO_ROOT
+    from tests._chain_fixtures import training_config, weights_normalization
 
     spec = train_config(
         training_config(
@@ -189,7 +190,8 @@ def test_check_model_contract_records_per_parameter_gradient_magnitudes() -> (
     )
     assert report["ok"], report["issues"]
     mags = report["gradient_magnitudes"]
-    assert isinstance(mags, dict) and mags
+    assert isinstance(mags, dict)
+    assert mags
     named = dict(model.named_parameters())
     assert set(mags) <= set(
         named
@@ -322,6 +324,7 @@ def test_overfit_check_classification_passes() -> None:
         device=torch.device("cpu"),
     )
     assert report.passed, report.issue
-    assert report.final is not None and report.initial is not None
+    assert report.final is not None
+    assert report.initial is not None
     assert report.final < report.initial
     assert len(report.losses) == 25

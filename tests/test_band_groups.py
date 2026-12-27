@@ -16,12 +16,12 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pytest
 import tifffile
-
-from tests._producer_fixtures import unreadable_manifest, without_bands
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir, image_root
 from traitform_mcp.pipelines.data.band_groups import (
     _EMBEDDED_METADATA_STRATEGIES,
 )
+
+from tests._producer_fixtures import unreadable_manifest, without_bands
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -210,7 +210,6 @@ def _expected_tolerances(images_dir: Path) -> dict[str, tuple[float, float]]:
     from itertools import combinations
 
     from pyproj import Geod
-
     from traitform_mcp.pipelines.data.band_groups import _read_xmp_tags
 
     tags = [
@@ -949,10 +948,11 @@ def test_explicit_manifest_drops_a_group_missing_files(tmp_path: Path) -> None:
 
 
 def test_manifest_round_trip(tmp_path: Path) -> None:
-    from tests._producer_fixtures import write_band_group
     from traitform_mcp.pipelines.data.band_groups import (
         read_band_group_manifest,
     )
+
+    from tests._producer_fixtures import write_band_group
 
     d = image_root(tmp_path)
     d.mkdir()
@@ -1006,7 +1006,6 @@ def test_a_malformed_manifest_refuses_its_read_and_its_directorys_scan(
     The manifest is the writer's, one field then removed or replaced; the scan raises
     ``UnreadableBandGroupError`` naming it, from the reader's refusal.
     """
-    from tests._producer_fixtures import write_band_group
     from traitform_mcp.pipelines.data.band_groups import (
         read_band_group_manifest,
     )
@@ -1014,6 +1013,8 @@ def test_a_malformed_manifest_refuses_its_read_and_its_directorys_scan(
         UnreadableBandGroupError,
         scan_identities,
     )
+
+    from tests._producer_fixtures import write_band_group
 
     d = image_root(tmp_path)
     d.mkdir()

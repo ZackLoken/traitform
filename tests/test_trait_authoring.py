@@ -11,6 +11,11 @@ from typing import TYPE_CHECKING
 
 import pytest
 from pydantic import ValidationError
+from traitform_mcp import audit, traits
+from traitform_mcp import subject_registry as cr
+from traitform_mcp.operationalization import latest_confirmed
+from traitform_mcp.pipelines.postprocessing import phenology
+from traitform_mcp.traits import TraitEntry, TraitUnknownError, trait_names
 
 from tests._trait_fixtures import (
     BUD_OPENING,
@@ -19,10 +24,6 @@ from tests._trait_fixtures import (
     propose,
     propose_and_confirm,
 )
-from traitform_mcp import audit, subject_registry as cr, traits
-from traitform_mcp.operationalization import latest_confirmed
-from traitform_mcp.pipelines.postprocessing import phenology
-from traitform_mcp.traits import TraitEntry, TraitUnknownError, trait_names
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -49,9 +50,8 @@ def test_an_entry_delivering_a_vocabulary_phenotype_is_admitted_and_reads_back(
     )
 
     spec = latest("leaf", tmp_path)
-    assert (
-        spec.delivers == ("leaf_length",) and spec.localization == "iou_match"
-    )
+    assert spec.delivers == ("leaf_length",)
+    assert spec.localization == "iou_match"
 
 
 @pytest.mark.parametrize(
@@ -454,9 +454,10 @@ def _bucket(
     published from a checkpoint whose scope declares them (``_chain_fixtures.published``).
     """
     pytest.importorskip("torch")
+    from traitform_mcp.dataset_layout import image_dir
+
     from tests._chain_fixtures import detected, detection_pass, published
     from tests._producer_fixtures import registry_of
-    from traitform_mcp.dataset_layout import image_dir
 
     return published(
         project,
@@ -562,8 +563,9 @@ def test_a_series_classifying_the_states_attribute_delivers(
     The delivered milestones are read under the crossing rule the shipped revision states, and
     the rows pin that revision by number and digest and carry no crossing_rule column.
     """
-    from tests import csv_rows
     from traitform_mcp.delivery import read_delivery_events
+
+    from tests import csv_rows
 
     res = _deliver_series(tmp_path, attributed=True)
 

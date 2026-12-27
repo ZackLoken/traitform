@@ -16,6 +16,16 @@ torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
 import traitform_store as ts
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.pipelines.data.selection import (
+    selection_key,
+    selection_place,
+)
+from traitform_mcp.tools.training_tools import (
+    UnreadSelectionChoice,
+    list_split_choices,
+)
+
 from tests._cli_fixtures import run_traitform
 from tests._record_damage_fixtures import unopenable_database
 from tests._verified_checkpoint_fixtures import opened_run
@@ -25,15 +35,6 @@ from tests.test_selection_binding import (
     DATES,
     _draw,
     _two_subject_two_date_dataset,
-)
-from traitform_mcp.dataset_layout import image_dir
-from traitform_mcp.pipelines.data.selection import (
-    selection_key,
-    selection_place,
-)
-from traitform_mcp.tools.training_tools import (
-    UnreadSelectionChoice,
-    list_split_choices,
 )
 
 FINDING_PREFIX = "selection will not read: "
@@ -64,7 +65,8 @@ def _without_extent(selection_dir: Path) -> None:
     document = ts.read(selection_key(selection_dir))
     assert isinstance(document, dict)
     samples = document["samples"]
-    assert isinstance(samples, list) and samples
+    assert isinstance(samples, list)
+    assert samples
     for sample in samples:
         assert isinstance(sample, dict)
         del sample["extent"]
@@ -100,7 +102,8 @@ def test_the_doctor_command_reports_a_selection_that_will_not_read(
     found = _findings(project)
 
     assert _naming(found, rekeyed) == ["error"], found
-    assert not _naming(found, intact) and not _naming(found, damaged), found
+    assert not _naming(found, intact), found
+    assert not _naming(found, damaged), found
 
 
 def test_the_doctor_command_reports_a_selection_whose_database_will_not_open(
@@ -116,7 +119,8 @@ def test_the_doctor_command_reports_a_selection_whose_database_will_not_open(
         found = _findings(project)
 
     assert _naming(found, damaged) == ["error"], found
-    assert not _naming(found, intact) and not _naming(found, rekeyed), found
+    assert not _naming(found, intact), found
+    assert not _naming(found, rekeyed), found
 
 
 def test_the_doctor_command_reports_no_selection_finding_for_readable_selections(

@@ -28,6 +28,16 @@ import pytest
 from fastapi import WebSocket, WebSocketDisconnect
 from fastapi.testclient import TestClient
 from pydantic import TypeAdapter
+from traitform_mcp.knowledge import (
+    harness_files,
+    list_documents,
+    read_document,
+)
+from traitform_web import terminal as pty_host
+from traitform_web.app import app
+from traitform_web.routes import terminal as terminal_routes
+from traitform_web.routes.audit_gap import AuditGapRefusal
+from traitform_web.state import OpenProject
 
 from tests import REPO_ROOT
 from tests._audit_fixtures import audit_rows, refuse_audit_appends
@@ -39,16 +49,6 @@ from tests._terminal_fixtures import (
     wire_stub_spawn,
 )
 from tests._web_fixtures import named_project
-from traitform_mcp.knowledge import (
-    harness_files,
-    list_documents,
-    read_document,
-)
-from traitform_web import terminal as pty_host
-from traitform_web.app import app
-from traitform_web.routes import terminal as terminal_routes
-from traitform_web.routes.audit_gap import AuditGapRefusal
-from traitform_web.state import OpenProject
 
 if TYPE_CHECKING:
     from starlette.testclient import WebSocketTestSession, httpx
@@ -873,7 +873,6 @@ def test_agys_preparation_writes_one_always_on_rule_naming_the_orientations_tool
     it, and a neighboring rule is left as it was.
     """
     import yaml
-
     from traitform_web.state import store
 
     monkeypatch.setattr(
@@ -906,7 +905,8 @@ def test_agys_preparation_writes_one_always_on_rule_naming_the_orientations_tool
     assert "earlier turns have been summarized, read it again" in text
     told = _told(pty_host.orientation(opened, "startup"))
     for tool in pty_host.orientation_tools():
-        assert tool.__name__ in text and tool.__name__ in told, tool.__name__
+        assert tool.__name__ in text, tool.__name__
+        assert tool.__name__ in told, tool.__name__
 
 
 def test_the_session_hook_runs_the_console_command_under_the_mcp_servers_interpreter(
@@ -954,7 +954,8 @@ def test_the_session_hook_runs_the_console_command_under_the_mcp_servers_interpr
     monkeypatch.setattr(traitform_web.cli, "main", main)
     with pytest.raises(SystemExit) as exited:
         runpy.run_module("traitform_web.cli", run_name="__main__")
-    assert reached == [True] and exited.value.code == 0
+    assert reached == [True]
+    assert exited.value.code == 0
 
 
 def test_the_session_hook_line_refuses_an_interpreter_no_shell_reads_as_one_word(
@@ -2311,7 +2312,8 @@ def test_an_end_during_a_paste_answers_at_once_and_its_writer_writes_nothing_mor
 
     assert reports == []
     assert answer == _end_answer("held", "behind")
-    assert pty.terminate_calls == 1 and not pty.isalive()
+    assert pty.terminate_calls == 1
+    assert not pty.isalive()
     (line,) = audit_rows(opened_project, "agent_terminal_ended")
     assert line["arguments"]["undelivered"] == answer["undelivered"]
     assert not writer.is_alive()
@@ -2776,7 +2778,8 @@ def test_an_unattended_end_whose_line_fails_writes_it_to_the_stream_and_the_erro
         assert session.end_unattended("the agent's process exited") is True
 
     (shown, _), close = seen
-    assert not isinstance(shown, tuple) and shown.type == "output"
+    assert not isinstance(shown, tuple)
+    assert shown.type == "output"
     assert shown.data.startswith(
         f"\r\n{terminal_routes.NO_END_LINE}agent_terminal_ended completed and its audit entry"
     )
@@ -3156,12 +3159,12 @@ def test_a_session_launched_for_no_project_stays_one_after_its_agent_creates_one
     that it has none.
     """
     import anyio
-
-    from tests._web_fixtures import INVARIANCES
     from traitform_mcp import agent_identity
     from traitform_mcp.server import Session, build_server
     from traitform_mcp.tools.project_tools import initialize_project
     from traitform_web.state import store
+
+    from tests._web_fixtures import INVARIANCES
 
     sid = client.post("/api/terminal/sessions", json=LAUNCH).json()[
         "session_id"
@@ -3221,7 +3224,8 @@ def test_a_launch_after_a_rename_of_the_open_project_names_its_new_name(
 
     assert created.status_code == 200, created.text
     told = _started(client, created.json()["session_id"])
-    assert told is not None and '"display_name": "Ridge block"' in told
+    assert told is not None
+    assert '"display_name": "Ridge block"' in told
 
 
 def test_the_orientation_of_a_project_whose_record_will_not_read_states_why(
@@ -3233,8 +3237,9 @@ def test_the_orientation_of_a_project_whose_record_will_not_read_states_why(
     The overview states the reading's problem as its record: the project record's place beside an
     unreadable kind and the store's sentence that the record does not decode.
     """
-    from tests._record_damage_fixtures import UNDECODABLE, damage_record
     from traitform_mcp.project_record import project_record_key
+
+    from tests._record_damage_fixtures import UNDECODABLE, damage_record
 
     damage_record(project_record_key(str(opened.root)), UNDECODABLE)
 
@@ -3663,7 +3668,8 @@ def test_the_session_hook_is_one_command_across_launches_naming_no_launch(
             hooks.append(_registered_hook(created["launched"]["argv"]))
             assert created["session_id"] not in str(hooks[-1])
             assert _end(client, created["session_id"]).status_code == 200
-        assert hooks[0] is not None and hooks[0] == hooks[1]
+        assert hooks[0] is not None
+        assert hooks[0] == hooks[1]
 
 
 def test_a_report_for_a_session_the_backend_does_not_hold_answers_404(
@@ -3733,7 +3739,8 @@ def test_a_report_whose_line_fails_answers_the_audit_gap_and_holds_nothing(
     assert refusal.committed is False
     assert refusal.what is None
     recorded = terminal_routes.recorded_session(LAUNCH["provider"], opened)
-    assert recorded is not None and recorded.report is not None
+    assert recorded is not None
+    assert recorded.report is not None
     assert recorded.report.conversation == "conv-1"
 
 
@@ -4030,8 +4037,9 @@ def _hand_off_that_will_not_decode(
     :data:`~traitform_web.routes.terminal.NO_END_LINE` before the log reader's refusal of the page
     past the cursor the hand-off was asked at.
     """
-    from tests._record_damage_fixtures import damage_last_log_entry
     from traitform_mcp.audit import audit_entries, audit_log_key
+
+    from tests._record_damage_fixtures import damage_last_log_entry
 
     _, asked = audit_entries(project)
     _retrospective_declared_by(project, terminal_session, monkeypatch)

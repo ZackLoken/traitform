@@ -14,13 +14,14 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import traitform_store as ts
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir, image_root
+from traitform_mcp.identity import actor
+
 from tests import REFUSED_NAMES
 from tests._audit_fixtures import audit_rows
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import register_dataset_at
 from tests._web_fixtures import named_project
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir, image_root
-from traitform_mcp.identity import actor
 
 if TYPE_CHECKING:
     import pytest
@@ -59,10 +60,11 @@ def test_a_rename_changes_the_display_name_and_leaves_the_directory_and_records_
     client: TestClient,
     tmp_path: Path,
 ) -> None:
-    from tests._verified_checkpoint_fixtures import finished_run
     from traitform_mcp.experiments import run_rows
     from traitform_mcp.project_record import read_record
     from traitform_mcp.tools.project_tools import read_datasets
+
+    from tests._verified_checkpoint_fixtures import finished_run
 
     ws = tmp_path.parent
     made = named_project(ws / "valley_block", "Valley block")
@@ -179,12 +181,6 @@ def test_a_project_moved_after_training_resolves_every_path_its_records_name(
     """
     import json
 
-    from tests._verified_checkpoint_fixtures import (
-        SAMPLE_DETECTOR_PASS,
-        detection_config,
-        finished_run,
-        opened_run,
-    )
     from traitform_mcp.buckets import read_bucket
     from traitform_mcp.experiments import (
         RUN_FILE,
@@ -206,6 +202,13 @@ def test_a_project_moved_after_training_resolves_every_path_its_records_name(
         prepare_run_context,
     )
     from traitform_mcp.tools.inference_tools import run_inference
+
+    from tests._verified_checkpoint_fixtures import (
+        SAMPLE_DETECTOR_PASS,
+        detection_config,
+        finished_run,
+        opened_run,
+    )
 
     ws = tmp_path.parent
     project = named_project(ws / "valley_block", "Valley block").root
@@ -288,7 +291,8 @@ def test_a_project_moved_after_training_resolves_every_path_its_records_name(
         assert Path(data.images_dir).is_dir()
         assert Path(data.images_dir).is_relative_to(moved.resolve())
     for sample in observed.record.resolution.partition.samples:
-        assert Path(sample.source).is_file() and ts.exists(sample.ground_truth)
+        assert Path(sample.source).is_file()
+        assert ts.exists(sample.ground_truth)
         assert Path(sample.ground_truth.root).is_relative_to(moved.resolve())
 
     moved_run_checkpoint = observe_run(
@@ -296,9 +300,8 @@ def test_a_project_moved_after_training_resolves_every_path_its_records_name(
     ).checkpoint
     assert moved_run_checkpoint is not None
     moved_checkpoint = Path(moved_run_checkpoint.path)
-    assert moved_checkpoint.is_file() and moved_checkpoint.is_relative_to(
-        moved
-    )
+    assert moved_checkpoint.is_file()
+    assert moved_checkpoint.is_relative_to(moved)
     (entry,) = [
         m.entry
         for m in ModelRegistry(str(moved)).list_models()
@@ -307,9 +310,8 @@ def test_a_project_moved_after_training_resolves_every_path_its_records_name(
     assert Path(entry.checkpoint_path).resolve() == moved_checkpoint.resolve()
 
     record = read_bucket(moved / "data", bucket)
-    assert record.document_keys and all(
-        ts.exists(key) for key in record.document_keys
-    )
+    assert record.document_keys
+    assert all(ts.exists(key) for key in record.document_keys)
 
     moved_other = str(moved.resolve() / "data" / "other")
     swept = observe_sweep(

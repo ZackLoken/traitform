@@ -13,7 +13,6 @@ from mcp.shared.memory import create_client_server_memory_streams
 if TYPE_CHECKING:
     from mcp.server import MCPServer
     from pydantic import JsonValue
-
     from traitform_mcp.workspace import BoundProject
 
 DECLARED = mcp_types.Implementation(name="reviewing-harness", version="1.2.3")

@@ -13,9 +13,6 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-
-from tests import _trait_fixtures as fx
-from tests._chain_fixtures import deliver_milestones
 from traitform_mcp import traits
 from traitform_mcp.operationalization import (
     OperationalizationRefusal,
@@ -30,6 +27,9 @@ from traitform_mcp.traits import (
     STATE_CROSSING_DATES,
     TraitUnknownError,
 )
+
+from tests import _trait_fixtures as fx
+from tests._chain_fixtures import deliver_milestones
 
 
 @pytest.fixture
@@ -80,8 +80,10 @@ def test_a_kind_the_confirmed_revision_does_not_state_refuses_and_names_the_prop
         "states no operationalization for a state_crossing_dates delivery"
         in message
     )
-    assert "propose_trait" in message and "Setup tab" in message
-    assert "bloom_05per_date" in message and "Date when 5%" in message
+    assert "propose_trait" in message
+    assert "Setup tab" in message
+    assert "bloom_05per_date" in message
+    assert "Date when 5%" in message
 
 
 def test_a_trait_with_no_confirmed_revision_refuses_and_names_who_confirms(
@@ -146,16 +148,16 @@ def test_a_bucket_not_counting_the_measured_subject_refuses(
             buckets={"predictions/live/2026-03-04": "leaf"},
         )
 
-    assert "stem" in str(
-        excinfo.value
-    ) and "predictions/live/2026-03-04" in str(excinfo.value)
+    assert "stem" in str(excinfo.value)
+    assert "predictions/live/2026-03-04" in str(excinfo.value)
 
 
 def test_a_registry_no_longer_declaring_the_positive_state_refuses_with_its_problem(
     project: Path,
 ) -> None:
-    from tests._producer_fixtures import registry_of
     from traitform_mcp import subject_registry as cr
+
+    from tests._producer_fixtures import registry_of
 
     _confirmed_crossing(project)
     registry = registry_of(
@@ -174,9 +176,8 @@ def test_a_registry_no_longer_declaring_the_positive_state_refuses_with_its_prob
     problem = cr.positive_state_problem(
         registry, "flower", fx.CROSSING_SPEC.positive_state
     )
-    assert (
-        problem is not None and problem in excinfo.value.as_detail()["message"]
-    )
+    assert problem is not None
+    assert problem in excinfo.value.as_detail()["message"]
 
 
 # ── ordering ─────────────────────────────────────────────────────────────────
@@ -203,9 +204,8 @@ def test_an_unconfirmed_trait_reports_that_rather_than_a_binding(
             value_key="not_covered",
         )
 
-    assert "is confirmed" in str(excinfo.value) and "not_covered" not in str(
-        excinfo.value
-    )
+    assert "is confirmed" in str(excinfo.value)
+    assert "not_covered" not in str(excinfo.value)
 
 
 # ── what the rail admits ─────────────────────────────────────────────────────
@@ -459,9 +459,10 @@ def test_a_majority_at_the_fifty_percent_crossing_ships_that_crossing_as_its_col
     Read back from the CSV the web export wrote.
     """
     pytest.importorskip("torch")
+    from traitform_web.routes.results import EXPORT_HEADER, SavedExport
+
     from tests._chain_fixtures import attributed_series
     from tests._web_fixtures import acknowledged_post
-    from traitform_web.routes.results import EXPORT_HEADER, SavedExport
 
     body = attributed_series(tmp_path, assessed=False).body()
     shipped = traits.read_trait("bud_opening", tmp_path).latest.entry
@@ -480,7 +481,8 @@ def test_a_majority_at_the_fifty_percent_crossing_ships_that_crossing_as_its_col
     assert resp.status_code == 200, resp.text
     saved = SavedExport.model_validate_json(resp.headers[EXPORT_HEADER])
     rows = _rows(Path(saved.saved_path).read_text(encoding="utf-8"))
-    assert rows and all(
+    assert rows
+    assert all(
         row["bud_majority_date"] == row["bud_50per_date"] for row in rows
     )
     assert any(row["bud_50per_date"] != row["bud_95per_date"] for row in rows)
@@ -578,10 +580,11 @@ def test_the_count_tool_hands_back_no_counts_when_it_refuses(
     A count delivery whose trait states no operationalization refuses, naming that.
     """
     pytest.importorskip("torch")
-    from tests._chain_fixtures import predicted, published
-    from tests._mapping_fixtures import COUNT_CROP
     from traitform_mcp.dataset_layout import image_root
     from traitform_mcp.tools.inference_tools import deliver_per_image_counts
+
+    from tests._chain_fixtures import predicted, published
+    from tests._mapping_fixtures import COUNT_CROP
 
     bucket = published(
         tmp_path,
@@ -601,7 +604,8 @@ def test_the_count_tool_hands_back_no_counts_when_it_refuses(
     )
 
     assert "states no operationalization" in res["error"]
-    assert "image_count" not in res and "total_detections" not in res
+    assert "image_count" not in res
+    assert "total_detections" not in res
     assert not (tmp_path / "o.csv").exists()
 
 
@@ -621,9 +625,8 @@ def test_a_phenotype_no_confirmed_trait_delivers_refuses_and_names_the_proposing
         )
 
     assert "0 traits with a confirmed revision deliver" in str(excinfo.value)
-    assert "'nut'" in str(excinfo.value) and "cluster_nut_count" in str(
-        excinfo.value
-    )
+    assert "'nut'" in str(excinfo.value)
+    assert "cluster_nut_count" in str(excinfo.value)
     assert "propose_trait" in str(excinfo.value)
 
 

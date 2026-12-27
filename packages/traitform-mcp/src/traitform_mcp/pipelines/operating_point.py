@@ -9,6 +9,8 @@ import statistics
 from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Any, cast
 
+from traitform_store import finite_or_none
+
 from traitform_mcp.assessment_evidence import (
     REFERENCE_FLOOR,
     ClassifierEvidence,
@@ -17,7 +19,6 @@ from traitform_mcp.assessment_evidence import (
     ScalarEvidence,
     bias_equivalence,
 )
-from traitform_store import finite_or_none
 
 if TYPE_CHECKING:
     import torch

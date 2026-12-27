@@ -5,14 +5,16 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from traitform_mcp.server import tool
 from traitform_store import StoreError
+
+from traitform_mcp.server import tool
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from traitform_mcp.buckets import Bucket
     from traitform_store import Key
+
+    from traitform_mcp.buckets import Bucket
 
 
 def _named(key: Key) -> str:
@@ -47,6 +49,7 @@ def _census(root: Path, findings: list) -> dict | None:
         UnreadableLabelDocumentError,
         read_label_document,
     )
+
     from traitform_mcp.pipelines.image_utils import LogicalImageError
     from traitform_mcp.tools.data_tools import _scan_dataset
 
@@ -107,6 +110,7 @@ def check_data_quality(root: Path, findings: list, *, census: dict) -> None:
     record. Reads the dataset census ``census`` (:func:`_census`).
     """
     from traitform_annotation.json_io import LabelDocument
+
     from traitform_mcp.pipelines.data.label_queries import admits
 
     imaged = set(census["images"].values())
@@ -169,6 +173,8 @@ def check_registry(
     ``StoreError`` or ``ReadRefusedError`` is one finding and ends the checks. Any other
     exception propagates.
     """
+    from traitform_store import ReadRefusedError
+
     from traitform_mcp.experiments import observe_runs
     from traitform_mcp.model_registry import entries_over
     from traitform_mcp.registry_paths import (
@@ -176,7 +182,6 @@ def check_registry(
         RegistryPathTraversalError,
         resolved_registry_path,
     )
-    from traitform_store import ReadRefusedError
 
     observed, refused = observe_runs(root)
     for directory, refusal in refused:
@@ -344,8 +349,9 @@ def check_traits(root: Path, findings: list) -> None:
     trait whose latest revision the breeder has not confirmed. A listing of the traits the store
     refuses is one error finding and no trait is checked (:func:`_listed`).
     """
-    from traitform_mcp.traits import read_trait, trait_names
     from traitform_store import ReadRefusedError
+
+    from traitform_mcp.traits import read_trait, trait_names
 
     names = _listed("the traits check", findings, lambda: trait_names(root))
     for name in names or []:

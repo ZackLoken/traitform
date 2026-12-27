@@ -205,7 +205,8 @@ def test_the_trait_authored_agreement_floor_is_the_floor_applied() -> None:
         cal, hold, fx.with_fields(ENTRY, classifier_agreement_floor=0.9), **Z
     )
 
-    assert lenient.kappa is not None and 0.75 < lenient.kappa < 0.85
+    assert lenient.kappa is not None
+    assert 0.75 < lenient.kappa < 0.85
     assert "classifier_agreement_below_floor" not in lenient_failures
     assert strict.kappa_floor == 0.9
     assert "classifier_agreement_below_floor" in strict_failures
@@ -248,7 +249,8 @@ def test_an_agreeing_ordinal_holdout_passes_and_a_cyclic_miscall_fails_below_the
         floor=0.6,
         criterion="quadratic_weighted_kappa",
     )
-    assert evidence.score is not None and evidence.score <= evidence.floor
+    assert evidence.score is not None
+    assert evidence.score <= evidence.floor
     assert failures == ["criterion_below_floor"]
 
 

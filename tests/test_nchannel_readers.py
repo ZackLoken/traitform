@@ -11,11 +11,11 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 torch = pytest.importorskip("torch")
-from PIL import Image  # noqa: E402
+from PIL import Image
 
-from tests._chain_fixtures import CLASSIFIER_SOURCE  # noqa: E402
-from tests._producer_fixtures import dataset_over, write_image  # noqa: E402
-from tests.tiny_trainer_fixtures import write_regression_dataset  # noqa: E402
+from tests._chain_fixtures import CLASSIFIER_SOURCE
+from tests._producer_fixtures import dataset_over, write_image
+from tests.tiny_trainer_fixtures import write_regression_dataset
 
 
 def test_pil_to_tensor_grayscale_and_multiband() -> None:
@@ -39,14 +39,14 @@ def test_load_image_grayscale_pil_and_npy_multiband(tmp_path: Path) -> None:
 
     png = write_image(tmp_path / "x.png", (16, 16), (200, 100, 50))
     g = load_image(png, 1)
-    assert (
-        isinstance(g, Image.Image) and g.mode == "L"
-    )  # RGB -> grayscale on request
+    assert isinstance(g, Image.Image)
+    assert g.mode == "L"  # RGB -> grayscale on request
 
     npy = tmp_path / "ms.npy"
     np.save(npy, np.zeros((16, 16, 6), dtype=np.float32))
     arr = load_image(npy, 6)
-    assert isinstance(arr, np.ndarray) and arr.shape == (16, 16, 6)
+    assert isinstance(arr, np.ndarray)
+    assert arr.shape == (16, 16, 6)
 
 
 def test_build_dataset_grayscale_yields_one_channel(tmp_path: Path) -> None:
@@ -65,10 +65,11 @@ def test_build_dataset_grayscale_yields_one_channel(tmp_path: Path) -> None:
 
 def test_grayscale_classification_end_to_end(tmp_path: Path) -> None:
     pytest.importorskip("torchvision")
+    from traitform_mcp.pipelines.training.generic_trainer import train
+
     from tests._chain_fixtures import training_config
     from tests._training_values import drawn_split, evaluation_block
     from tests.tiny_trainer_fixtures import run_context
-    from traitform_mcp.pipelines.training.generic_trainer import train
 
     images_dir, labels = write_regression_dataset(
         tmp_path / "ds",

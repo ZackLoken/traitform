@@ -19,7 +19,6 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from fastapi.testclient import TestClient
-
     from traitform_mcp.assessment import RetainedFile
     from traitform_mcp.pipelines.data.band_groups import BandGroupRef
     from traitform_mcp.pipelines.data.selection import Sample, Side
@@ -36,34 +35,35 @@ if TYPE_CHECKING:
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tests import _trait_fixtures as fx  # noqa: E402
-from tests._chain_fixtures import (  # noqa: E402
+from traitform_annotation import json_io
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.dataset_layout import (
+    UNDATED_BUCKET,
+    image_dir,
+    image_root,
+)
+
+from tests import _trait_fixtures as fx
+from tests._chain_fixtures import (
     BUILT_DETECTOR,
     SAVE_BUILT_WEIGHTS,
     detected,
     detection_pass,
     training_config,
 )
-from tests._mapping_fixtures import COUNT_CROP, write_plant_csv  # noqa: E402
-from tests._producer_fixtures import (  # noqa: E402
+from tests._mapping_fixtures import COUNT_CROP, write_plant_csv
+from tests._producer_fixtures import (
     image_label_key,
     label_image,
     register_dataset_at,
 )
-from tests._training_values import (  # noqa: E402
+from tests._training_values import (
     DISPERSION_QUANTILE,
     EQUIVALENCE_Z,
     RATIONALE,
     collection_pass,
     drawn_split,
     tiling_block,
-)
-from traitform_annotation import json_io  # noqa: E402
-from traitform_annotation.state import Annotation, BBox  # noqa: E402
-from traitform_mcp.dataset_layout import (  # noqa: E402
-    UNDATED_BUCKET,
-    image_dir,
-    image_root,
 )
 
 TILE = 32
@@ -118,8 +118,9 @@ def _completed_over(project: Path, data_cfg: dict, experiment_id: str) -> dict:
     The run's body saves the model as built. Returns its checkpoint path and the spatial
     manifest its resolved record carries.
     """
-    from tests._verified_checkpoint_fixtures import worker_run
     from traitform_mcp.experiments import observe_run
+
+    from tests._verified_checkpoint_fixtures import worker_run
 
     run_dir = worker_run(
         project,
@@ -250,9 +251,10 @@ def _assess(
     calibration bands), at the sample count test settings, answered through
     ``calibration_tools._answer``.
     """
-    from tests._verified_checkpoint_fixtures import SAMPLE_CROSS_TILE_NMS
     from traitform_mcp.assessment import assess_reserved_regions
     from traitform_mcp.tools.calibration_tools import _answer
+
+    from tests._verified_checkpoint_fixtures import SAMPLE_CROSS_TILE_NMS
 
     return _answer(
         assess_reserved_regions(
@@ -400,11 +402,12 @@ def test_a_runs_mosaic_under_no_image_tree_refuses_naming_it(
     """
     import shutil
 
+    from traitform_mcp.experiments import RUN_FILE, experiment_dir, read_record
+    from traitform_store import encode_record
+
     from tests._producer_fixtures import unrooted_refusal
     from tests._server_calls import called_through_the_server
     from tests._verified_checkpoint_fixtures import SAMPLE_CROSS_TILE_NMS
-    from traitform_mcp.experiments import RUN_FILE, experiment_dir, read_record
-    from traitform_store import encode_record
 
     exp = _build_experiment(tmp_path)
     loose = tmp_path / "loose" / exp["raster_path"].name
@@ -463,9 +466,8 @@ def test_a_stated_tile_edge_other_than_the_splits_refuses_naming_both(
 
     with pytest.raises(ValueError) as exc_info:
         _assess(exp, tile_size=TILE * 2)
-    assert str(TILE * 2) in str(exc_info.value) and str(TILE) in str(
-        exc_info.value
-    )
+    assert str(TILE * 2) in str(exc_info.value)
+    assert str(TILE) in str(exc_info.value)
 
 
 def test_every_band_runs_under_the_execution_record_the_assessment_records(
@@ -505,10 +507,8 @@ def test_every_band_runs_under_the_execution_record_the_assessment_records(
     )
 
     execution = record["execution"]
-    assert (
-        execution["overlap"] == 0.25
-        and execution["postprocess"] == "greedynmm"
-    )
+    assert execution["overlap"] == 0.25
+    assert execution["postprocess"] == "greedynmm"
     assert execution["cross_tile_nms"] == 0.5
     assert len(passes) == 6
     assert {
@@ -586,10 +586,8 @@ def test_an_attested_mosaic_is_assessed_and_recorded(tmp_path: Path) -> None:
         == ["calibration"] * 3 + ["holdout"] * 3
     )
     counts = record["criterion"]["reserved_region"]["band_gt_counts"]
-    assert (
-        sum(counts["calibration"].values()) > 0
-        and sum(counts["holdout"].values()) > 0
-    )
+    assert sum(counts["calibration"].values()) > 0
+    assert sum(counts["holdout"].values()) > 0
     assert record["disjointness"] == {
         "holdout_shares_calibration": [],
         "training": {"groups": [], "source_digests": []},
@@ -928,7 +926,8 @@ def test_the_assessment_records_the_band_counts_and_test_settings_it_ran_under(
     record = read_assessment(exp["project"], answered["assessment_id"])
 
     count, reserved = record.criterion.count, record.criterion.reserved_region
-    assert count is not None and reserved is not None
+    assert count is not None
+    assert reserved is not None
     assert (reserved.k_cal, reserved.k_test) == (2, 3)
     assert count.equivalence_z == EQUIVALENCE_Z
     assert (
@@ -964,13 +963,14 @@ def test_a_raster_pass_stamps_its_stated_conf_and_refuses_an_omitted_one(
     A raster pass without an assessment records the conf it states with an explicit source, and
     one stating none refuses naming ``conf``.
     """
+    from traitform_mcp.buckets import read_bucket
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_mcp.tools.inference_tools import run_inference
+
     from tests._verified_checkpoint_fixtures import (
         SAMPLE_CONF,
         SAMPLE_DETECTOR_PASS,
     )
-    from traitform_mcp.buckets import read_bucket
-    from traitform_mcp.pipelines.execution import Stated
-    from traitform_mcp.tools.inference_tools import run_inference
 
     exp = _build_experiment(
         tmp_path, calibration_ratio=0.0, experiment_id="exp_conf"
@@ -1013,7 +1013,6 @@ def test_band_ground_truth_keeps_what_is_centered_in_the_band_at_full_extent() -
     centered outside is dropped, the two such boxes here each overlapping the band by 10 px.
     """
     import numpy as np
-
     from traitform_mcp.pipelines.block_calibration import select_gt_for_band
 
     band = (100, 100, 200, 200)
@@ -1074,7 +1073,6 @@ def test_band_records_carry_each_ground_truth_rows_crowd_flag(
     from types import SimpleNamespace
 
     import numpy as np
-
     from traitform_mcp.assessment import _band_records
     from traitform_mcp.pipelines.data.label_queries import (
         json_det_targets,
@@ -1200,13 +1198,12 @@ def test_a_band_record_states_the_frame_its_forward_ran_on_and_the_band_it_score
             assert record.cap == detection_cap(
                 execution.density, frame[0] * frame[1]
             )
-            assert record.frame_count <= record.cap and record.region == region
+            assert record.frame_count <= record.cap
+            assert record.region == region
             for row in record.dt + record.gt:
                 x, y, w, h = row["bbox"]
-                assert (
-                    region[0] <= x + w / 2 < region[2]
-                    and region[1] <= y + h / 2 < region[3]
-                )
+                assert region[0] <= x + w / 2 < region[2]
+                assert region[1] <= y + h / 2 < region[3]
 
 
 def test_a_band_record_carries_its_frames_count_beside_the_bands_own_detections(
@@ -1220,7 +1217,6 @@ def test_a_band_record_carries_its_frames_count_beside_the_bands_own_detections(
     cap while its band holds fewer, and cap saturation reads the frame's count.
     """
     import numpy as np
-
     import traitform_mcp.assessment as assessment
     import traitform_mcp.pipelines.derivations as derivations_module
     from traitform_mcp.pipelines import block_calibration as blocks
@@ -1334,9 +1330,10 @@ def _build_attribute_scoped_experiment(
     registry reordered after the run resolved and recorded its own attributes, and both reserved
     regions are attested complete. Returns what the experiment left.
     """
-    from tests._producer_fixtures import registry_of, registry_over
     from traitform_mcp.experiments import run_resolution
     from traitform_mcp.subject_registry import Attribute
+
+    from tests._producer_fixtures import registry_of, registry_over
 
     root = tmp_path / "ds_attribute"
     images_dir = image_dir(root, UNDATED_BUCKET)
@@ -1375,7 +1372,8 @@ def _build_attribute_scoped_experiment(
     recorded_scope = run_resolution(
         experiment_id, project=tmp_path
     ).data.recorded_scope
-    assert recorded_scope.subject and recorded_scope.attributes
+    assert recorded_scope.subject
+    assert recorded_scope.attributes
 
     registry_over(
         root,

@@ -14,6 +14,7 @@ from traitform_annotation.json_io import (
     read_predictions,
 )
 from traitform_annotation.matching import Matching
+
 from traitform_mcp.buckets import Bucket, read_bucket
 from traitform_mcp.dataset_layout import label_key_of, source_root
 from traitform_mcp.pipelines.image_utils import (
@@ -403,9 +404,10 @@ def write_subject_registry(
             back) as deliberate.
 
     """
+    from traitform_store import ReadRefusedError, VersionConflictError
+
     from traitform_mcp import subject_registry
     from traitform_mcp.audit import AuditEntryNotWrittenError
-    from traitform_store import ReadRefusedError, VersionConflictError
 
     try:
         registry = subject_registry.registry_from_dict(

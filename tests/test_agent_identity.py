@@ -9,7 +9,6 @@ from typing import TYPE_CHECKING
 
 import anyio
 import pytest
-
 from traitform_mcp import agent_identity
 
 if TYPE_CHECKING:
@@ -41,7 +40,8 @@ def test_a_handshake_mints_a_session_and_carries_the_declaration(
     assert identity.agent_client_name == "claude-code"
     assert identity.agent_client_version == "2.1.238"
     session = identity.agent_session
-    assert session.startswith("mcp_") and len(session) == len("mcp_") + 16
+    assert session.startswith("mcp_")
+    assert len(session) == len("mcp_") + 16
     assert identity.terminal_session is None
     assert agent_identity.http_headers() == {
         "Traitform-Agent-Client-Name": "claude-code",
@@ -161,6 +161,7 @@ def test_a_caller_cannot_hand_an_audit_line_another_identity(
     name, not the caller's.
     """
     import traitform_mcp.audit as audit_module
+
     from tests._audit_fixtures import audit_rows
 
     monkeypatch.delenv("TRAITFORM_TERMINAL_SESSION", raising=False)
@@ -189,7 +190,9 @@ def test_a_declared_name_travels_as_an_ascii_header_and_comes_back_whole(
     headers = agent_identity.http_headers()
 
     for value in headers.values():
-        assert value.isascii() and " " not in value and "\n" not in value
+        assert value.isascii()
+        assert " " not in value
+        assert "\n" not in value
     assert agent_identity.identity_from_headers(headers) == (
         agent_identity.RecordedIdentity(
             agent_client_name="harnèss/β",
@@ -209,6 +212,7 @@ def test_a_caller_cannot_supply_an_identity_key_the_handshake_left_absent(
     terminal session in the environment a forged ``terminal_session`` is not recorded either.
     """
     import traitform_mcp.audit as audit_module
+
     from tests._audit_fixtures import audit_rows
 
     audit_module.record_event_or_raise(

@@ -6,11 +6,12 @@ entry states.
 
 from __future__ import annotations
 
-from tests._trait_fixtures import CROSSING_RULE, entry
 from traitform_mcp.pipelines.postprocessing.phenology import (
     phenology_csv_columns,
     plant_milestones,
 )
+
+from tests._trait_fixtures import CROSSING_RULE, entry
 
 BUD = entry(
     "bud",
@@ -56,7 +57,8 @@ def test_each_trait_carries_its_own_majority_crossing_column() -> None:
     assert bud["opening"] == bud["95per"]
     assert bud["opening"] != bud["50per"]
     assert pistillate["flowering"] == pistillate["50per"]
-    assert "flowering" not in bud and "opening" not in pistillate
+    assert "flowering" not in bud
+    assert "opening" not in pistillate
     assert "bud_opening_date" in phenology_csv_columns(BUD)
     assert "pistillate_flowering_date" not in phenology_csv_columns(BUD)
     assert "bud_opening_date" not in phenology_csv_columns(PISTILLATE)

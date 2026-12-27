@@ -29,10 +29,10 @@ from pathlib import Path
 from typing import NoReturn
 
 import pytest
+from traitform_mcp.web_client import NoBackendPortError, resolve_web_port
 from websockets.sync.client import connect
 
 from tests import FRONTEND, INSTALL, REPO_ROOT, SCRIPTS, printed_json
-from traitform_mcp.web_client import NoBackendPortError, resolve_web_port
 
 pytestmark = pytest.mark.full_checkout
 

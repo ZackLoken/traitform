@@ -13,17 +13,16 @@ import math
 from typing import TYPE_CHECKING, Any
 
 import pytest
-
 import traitform_store
+from traitform_mcp import traits
+
 from tests import _trait_fixtures as fx
 from tests._server_calls import called_through_the_server
-from traitform_mcp import traits
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from pydantic import JsonValue
-
     from traitform_mcp.workspace import BoundProject
 
 ARGUMENT_REFUSAL = "validation error for propose_traitArguments\nentry"
@@ -220,7 +219,8 @@ def test_a_binary_float_that_is_a_whole_percent_is_accepted(
 ) -> None:
     answer = _proposed(_milestones(milestone_fractions=[0.07, 1.0]), bound)
 
-    assert isinstance(answer, dict) and "error" not in answer, answer
+    assert isinstance(answer, dict), answer
+    assert "error" not in answer, answer
     assert traits.read_trait(
         "leaf", project
     ).latest.entry.milestone_fractions == (
@@ -265,7 +265,8 @@ def test_a_draft_with_a_majority_and_no_fractions_is_accepted(
         _milestones(majority_fraction=0.5, majority_label="majority"), bound
     )
 
-    assert isinstance(answer, dict) and "error" not in answer, answer
+    assert isinstance(answer, dict), answer
+    assert "error" not in answer, answer
     assert (
         traits.read_trait("leaf", project).latest.entry.majority_fraction
         == 0.5
@@ -280,7 +281,8 @@ def test_a_count_entry_with_no_milestone_fields_is_accepted(
         bound,
     )
 
-    assert isinstance(answer, dict) and "error" not in answer, answer
+    assert isinstance(answer, dict), answer
+    assert "error" not in answer, answer
     assert traits.trait_names(project) == [fx.COUNT_TRAIT]
 
 
@@ -294,7 +296,8 @@ def test_an_entry_with_fractions_and_no_operationalization_is_accepted(
         bound,
     )
 
-    assert isinstance(answer, dict) and "error" not in answer, answer
+    assert isinstance(answer, dict), answer
+    assert "error" not in answer, answer
     assert traits.read_trait(
         "leaf", project
     ).latest.entry.milestone_fractions == (

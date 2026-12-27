@@ -9,7 +9,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from traitform_annotation import json_io
 
 DATE = "2026-03-04"
@@ -27,9 +26,10 @@ def _staged(
     The box is staged by ``staged_box`` under ``project``'s dataset ``ds``; the document is
     returned as its bucket records it.
     """
-    from tests._producer_fixtures import staged_box, write_image
     from traitform_mcp.buckets import read_bucket
     from traitform_mcp.dataset_layout import image_dir
+
+    from tests._producer_fixtures import staged_box, write_image
 
     image = write_image(image_dir(project / "ds", DATE) / "IMG_0007.jpg", size)
     bucket = read_bucket(project / "ds", staged_box(project, image, list(box)))

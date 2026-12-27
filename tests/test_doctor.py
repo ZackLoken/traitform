@@ -6,6 +6,15 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+from traitform_annotation import json_io
+from traitform_annotation.state import Annotation, BBox
+from traitform_annotation.verdicts import encode_verdict
+from traitform_mcp import traits
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.model_registry import ModelRegistry
+from traitform_mcp.server import binding_for
+from traitform_mcp.subject_registry import Subject, SubjectRegistry
+from traitform_mcp.tools import doctor_tools as doctor
 
 from tests import _trait_fixtures as fx
 from tests._audit_fixtures import audit_rows
@@ -18,15 +27,6 @@ from tests._producer_fixtures import (
     write_image,
 )
 from tests._web_fixtures import new_project
-from traitform_annotation import json_io
-from traitform_annotation.state import Annotation, BBox
-from traitform_annotation.verdicts import encode_verdict
-from traitform_mcp import traits
-from traitform_mcp.dataset_layout import image_dir
-from traitform_mcp.model_registry import ModelRegistry
-from traitform_mcp.server import binding_for
-from traitform_mcp.subject_registry import Subject, SubjectRegistry
-from traitform_mcp.tools import doctor_tools as doctor
 
 if TYPE_CHECKING:
     from traitform_annotation.json_io import LabelDocument
@@ -360,11 +360,10 @@ def test_a_missing_checkpoint_and_a_test_checkpoint_are_distinct_registry_findin
     assert [level for level, _ in entries] == ["error", "error"], found
     ghost_line = next(m for _, m in entries if "orchard_detector_v2" in m)
     scratch_line = next(m for _, m in entries if "scratch_detector" in m)
-    assert "checkpoint missing" in ghost_line and "test/temp" not in ghost_line
-    assert (
-        "test/temp" in scratch_line
-        and "checkpoint missing" not in scratch_line
-    )
+    assert "checkpoint missing" in ghost_line
+    assert "test/temp" not in ghost_line
+    assert "test/temp" in scratch_line
+    assert "checkpoint missing" not in scratch_line
 
 
 def test_a_checkpoint_under_a_temp_rooted_project_is_not_pollution(
@@ -444,9 +443,8 @@ def test_one_stem_in_two_captures_is_two_images_each_paired_with_its_own_label(
         findings
     )
     (unlabeled,) = [msg for _, msg in findings if "no label record" in msg]
-    assert unlabeled.startswith("1 of 2") and "2026-03-05/same" in unlabeled, (
-        unlabeled
-    )
+    assert unlabeled.startswith("1 of 2"), unlabeled
+    assert "2026-03-05/same" in unlabeled, unlabeled
 
 
 def test_only_the_unreadable_trait_record_is_reported(tmp_path: Path) -> None:
@@ -563,12 +561,13 @@ def _published_bucket(
     holds one ``bud`` box per image, its documents encoded as the proposal door encodes them.
     Returns the images.
     """
-    from tests._mapping_fixtures import CROP
-    from tests._producer_fixtures import dataset_registered
     from traitform_mcp.buckets import Document, publish
     from traitform_mcp.dataset_layout import source_root
     from traitform_mcp.pipelines.data.selection import ClassScope
     from traitform_mcp.pipelines.execution import NoPass
+
+    from tests._mapping_fixtures import CROP
+    from tests._producer_fixtures import dataset_registered
 
     images = [write_image(images_dir / f"{s}.JPG", (32, 32)) for s in stems]
     box = Annotation(
@@ -684,7 +683,8 @@ def test_a_verdict_shard_naming_an_image_its_bucket_names_no_document_for_is_a_w
 
     ((level, msg),) = _messages(found, "verdict shard")
     assert level == "warn"
-    assert f"{name}/IMG_B" in msg and "names no document for" in msg
+    assert f"{name}/IMG_B" in msg
+    assert "names no document for" in msg
 
 
 def test_a_verdict_shard_an_entry_of_which_its_model_refuses_is_one_warning_with_the_sentence(
@@ -737,7 +737,8 @@ def test_doctor_names_a_bucket_whose_record_will_not_read_without_aborting(
     assert repr(name) in msg
     ((level, msg),) = _messages(found, "verdict shard")
     assert level == "warn"
-    assert f"{name}/IMG_P" in msg and "has no readable record" in msg
+    assert f"{name}/IMG_P" in msg
+    assert "has no readable record" in msg
 
 
 def test_a_registry_that_will_not_read_hides_no_bucket_that_will_not(
@@ -748,11 +749,12 @@ def test_a_registry_that_will_not_read_hides_no_bucket_that_will_not(
     A readable bucket published from a registered checkpoint sits beside the damaged one, and no
     registry entry is read, so none of its digests is reported unnamed by the registry.
     """
-    from tests._record_damage_fixtures import UNDECODABLE, damage_record
     from traitform_mcp.model_registry import (
         load_registered_checkpoint,
         registry_index_key,
     )
+
+    from tests._record_damage_fixtures import UNDECODABLE, damage_record
 
     root, images = _layout_project(tmp_path, "2026-03-04")
     damaged = _reviewed_bucket(root, images, ("IMG_P",))
@@ -777,7 +779,8 @@ def test_a_registry_that_will_not_read_hides_no_bucket_that_will_not(
         level for level, _ in _messages(found, "model registry index will not")
     ] == ["error"], found
     ((level, msg),) = _messages(found, "bucket record will not read")
-    assert level == "error" and repr(damaged) in msg, found
+    assert level == "error", found
+    assert repr(damaged) in msg, found
     assert not _messages(found, "no registry entry names"), found
 
 
@@ -785,8 +788,9 @@ def test_doctor_errors_on_a_project_whose_record_does_not_decode(
     tmp_path: Path,
 ) -> None:
     """A project record that stops decoding after the server started is an error finding."""
-    from tests._record_damage_fixtures import UNDECODABLE, damage_record
     from traitform_mcp.project_record import project_record_key
+
+    from tests._record_damage_fixtures import UNDECODABLE, damage_record
 
     root, _images = _layout_project(tmp_path, "2026-03-04")
     bound = binding_for(root)

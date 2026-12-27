@@ -10,9 +10,8 @@ import uuid
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
-
 import traitform_store
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 from traitform_annotation.text import Text
 from traitform_store import (
     Key,

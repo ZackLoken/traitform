@@ -15,22 +15,25 @@ import pytest
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tests._chain_fixtures import (  # noqa: E402
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.pipelines.training.generic_trainer import train
+
+from tests._chain_fixtures import (
     BLOB_BUILDER,
     BUILT_DETECTOR,
     training_config,
 )
-from tests._image_fixtures import write_noise_image  # noqa: E402
-from tests._producer_fixtures import (  # noqa: E402
+from tests._image_fixtures import write_noise_image
+from tests._producer_fixtures import (
     big_single_source,
     label_image,
+)
+from tests._producer_fixtures import (
     train_val as _train_val,
 )
-from tests._training_values import drawn_split, stage, tiling_block  # noqa: E402
-from tests._verified_checkpoint_fixtures import partition_side as recorded_side  # noqa: E402
-from traitform_annotation.state import Annotation, BBox  # noqa: E402
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir  # noqa: E402
-from traitform_mcp.pipelines.training.generic_trainer import train  # noqa: E402
+from tests._training_values import drawn_split, stage, tiling_block
+from tests._verified_checkpoint_fixtures import partition_side as recorded_side
 
 if TYPE_CHECKING:
     from traitform_mcp.pipelines.data.split_construction import Partition
@@ -187,9 +190,8 @@ def test_auto_train_val_ordinal_draws_over_the_tables_own_rows(
     assert train_ds.num_samples + val_ds.num_samples == 4
     # Each side reads the rows its own samples name, keyed by their own sources.
     assert set(train_ds.stems).isdisjoint(val_ds.stems)
-    assert recorded_side(partition, "train") and recorded_side(
-        partition, "val"
-    )
+    assert recorded_side(partition, "train")
+    assert recorded_side(partition, "val")
     assert sorted(
         recorded_side(partition, "train") + recorded_side(partition, "val")
     ) == [f"img{i}" for i in range(4)]
@@ -222,7 +224,8 @@ def test_auto_train_val_single_untiled_source_refuses_validation_and_trains_with
 
     data_cfg["split"] = _drawn(val_ratio=0.0)
     train_ds, val_ds, _, _data = _train_val(tmp_path, "detection", data_cfg)
-    assert val_ds is None and train_ds.num_samples == 1
+    assert val_ds is None
+    assert train_ds.num_samples == 1
 
 
 def test_auto_train_val_single_source_tiled_spatial_split(
@@ -244,13 +247,16 @@ def test_auto_train_val_single_source_tiled_spatial_split(
         tmp_path, "detection", data_cfg
     )
     assert val_ds is not None
-    assert train_ds.tile_size == 128 and val_ds.tile_size == 128
-    assert train_ds.num_samples > 0 and val_ds.num_samples > 0
+    assert train_ds.tile_size == 128
+    assert val_ds.tile_size == 128
+    assert train_ds.num_samples > 0
+    assert val_ds.num_samples > 0
     assert set(train_ds.tile_entries).isdisjoint(set(val_ds.tile_entries))
     # The partition holds the one source and its spatial regions.
     assert recorded_side(partition, "train") == [stem]
     manifest = _manifest(partition)
-    assert manifest.train_identities and manifest.val_identities
+    assert manifest.train_identities
+    assert manifest.val_identities
     assert set(manifest.train_identities).isdisjoint(
         set(manifest.val_identities)
     )
@@ -376,11 +382,9 @@ def test_spatial_manifest_persists_train_and_val_regions_too(
         "split": _drawn(val_ratio=0.25, holdout_ratio=0.1),
     }
     manifest = _manifest(_train_val(tmp_path, "detection", data_cfg)[2])
-    assert (
-        manifest.train_region
-        and manifest.val_region
-        and manifest.holdout_region
-    )
+    assert manifest.train_region
+    assert manifest.val_region
+    assert manifest.holdout_region
     for region in (
         manifest.train_region,
         manifest.val_region,
@@ -490,11 +494,9 @@ def test_a_calibration_ratio_of_zero_reserves_no_calibration_region(
     manifest = _manifest(partition)
     assert manifest.calibration_region == []
     assert manifest.kept_calibration_tiles == 0
-    assert (
-        manifest.train_region
-        and manifest.val_region
-        and manifest.holdout_region
-    )
+    assert manifest.train_region
+    assert manifest.val_region
+    assert manifest.holdout_region
 
 
 def test_a_single_source_spatial_run_builds_its_loaders_at_the_stated_band_count(
@@ -531,11 +533,12 @@ def _within_image_context(
 
     The run is opened by ``opened_run`` over a 4000x3000 single source.
     """
-    from tests._verified_checkpoint_fixtures import opened_run
     from traitform_mcp.experiments import observe_run
     from traitform_mcp.pipelines.training.subprocess_worker import (
         prepare_run_context,
     )
+
+    from tests._verified_checkpoint_fixtures import opened_run
 
     images_dir, stem = big_single_source(tmp_path / "ds", 4000, 3000)
     data_cfg = {
@@ -834,7 +837,6 @@ def test_a_spatial_split_raises_on_unresolvable_extent(tmp_path: Path) -> None:
     admitted through ``admit_over`` and its block resolved through ``run_sizes`` and
     ``_with_lattice``; the same block over a document stating its frame draws a train region.
     """
-    from tests._producer_fixtures import admit_over
     from traitform_mcp.pipelines.data.split_construction import (
         _with_lattice,
         run_sizes,
@@ -842,6 +844,8 @@ def test_a_spatial_split_raises_on_unresolvable_extent(tmp_path: Path) -> None:
         stated_shares,
     )
     from traitform_mcp.pipelines.schemas import DataSpec
+
+    from tests._producer_fixtures import admit_over
 
     stated = DataSpec.model_validate(
         {
@@ -886,8 +890,9 @@ def test_single_tiled_source_raises_on_an_unreadable_label(
     UnreadableLabelDocumentError and logs no training without validation.
     """
     import traitform_store
-    from tests._producer_fixtures import image_label_key
     from traitform_annotation.json_io import UnreadableLabelDocumentError
+
+    from tests._producer_fixtures import image_label_key
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     _save_png(images_dir / "mosaic.png")
@@ -977,7 +982,8 @@ def test_a_spatial_split_records_raster_content_identity(
     manifest = _manifest(_train_val(tmp_path, "detection", data_cfg)[2])
     identity = manifest.raster_content_identity
     assert identity is not None
-    assert identity.width == 4000 and identity.height == 3000
+    assert identity.width == 4000
+    assert identity.height == 3000
     assert identity.pixel_checksum
 
 

@@ -13,13 +13,11 @@ from tests._chain_fixtures import CLASSIFIER_SOURCE
 if TYPE_CHECKING:
     from torch import Generator, nn
     from torch.optim import Optimizer
-
     from traitform_mcp.pipelines.training.run_registry import TrainRun
 
 torch = pytest.importorskip("torch")
-import numpy as np  # noqa: E402
-
-from traitform_mcp.pipelines.training.generic_trainer import set_seed  # noqa: E402
+import numpy as np
+from traitform_mcp.pipelines.training.generic_trainer import set_seed
 
 
 def test_set_seed_reproducible() -> None:
@@ -50,19 +48,20 @@ def test_set_seed_sets_cudnn_flags() -> None:
 
 pytest.importorskip("torchvision")
 
-import traitform_mcp.pipelines.components.backbones  # noqa: F401,E402
-import traitform_mcp.pipelines.components.heads  # noqa: F401,E402
-import traitform_mcp.pipelines.components.losses  # noqa: F401,E402
-import traitform_mcp.pipelines.components.necks  # noqa: F401,E402
-from tests._producer_fixtures import dataset_over  # noqa: E402
-from tests._training_values import (  # noqa: E402
+import traitform_mcp.pipelines.components.backbones
+import traitform_mcp.pipelines.components.heads
+import traitform_mcp.pipelines.components.losses
+import traitform_mcp.pipelines.components.necks
+from traitform_mcp.pipelines.training.generic_trainer import run_loaders, train
+
+from tests._producer_fixtures import dataset_over
+from tests._training_values import (
     adamw_optimizer,
     drawn_split,
     evaluation_block,
     schedule,
     stage,
 )
-from traitform_mcp.pipelines.training.generic_trainer import run_loaders, train  # noqa: E402
 
 
 def _classification_data(tmp_path: Path, n: int = 6) -> tuple[str, str]:
@@ -127,9 +126,10 @@ def _trained(project: Path, cfg: dict, name: str, **kwargs: str) -> TrainRun:
     the platform builds for it (``generic_trainer.run_loaders``) over the frames and table its
     data section names; ``kwargs`` are ``train``'s.
     """
-    from tests._verified_checkpoint_fixtures import opened_run
     from traitform_mcp.experiments import observe
     from traitform_mcp.pipelines.training.run_registry import observed_run
+
+    from tests._verified_checkpoint_fixtures import opened_run
 
     run = observed_run(observe(opened_run(project, cfg, experiment_id=name)))
     ds = dataset_over(

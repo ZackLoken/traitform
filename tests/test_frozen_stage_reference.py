@@ -14,14 +14,14 @@ import pytest
 pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tests._frozen_stage_fixtures import (  # noqa: E402
+from tests._frozen_stage_fixtures import (
     FREEZE_BACKBONE,
     opened,
     trained,
     unequal,
     weights_of,
 )
-from tests._training_values import stage  # noqa: E402
+from tests._training_values import stage
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -56,7 +56,8 @@ def test_a_stage_freezing_the_backbone_returns_its_parameters_unchanged(
     ctx, initial = opened(tmp_path, [stage(FREEZE_BACKBONE)])
     backbone = _parameters(initial, "backbone")
     heads = _parameters(initial, "heads")
-    assert backbone and heads
+    assert backbone
+    assert heads
 
     trained(ctx)
     after = weights_of(ctx.run_dir / "model_final.pt")

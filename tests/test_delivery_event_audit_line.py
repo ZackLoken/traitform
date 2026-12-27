@@ -9,12 +9,12 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from traitform_mcp import delivery
+from traitform_mcp.audit import AuditEntryNotWrittenError
 
 from tests._audit_fixtures import audit_rows, refuse_audit_appends
 from tests._trait_fixtures import seed_confirmed_count
 from tests.test_delivery_events import _bucket, _record
-from traitform_mcp import delivery
-from traitform_mcp.audit import AuditEntryNotWrittenError
 
 
 class _AppendRefusedError(RuntimeError):
@@ -65,7 +65,8 @@ def test_the_audit_line_names_the_records_event_id_and_nothing_else(
     _record(tmp_path, revision, bucket)
 
     records = delivery.read_delivery_events(tmp_path.resolve())
-    assert len(records) == 1 and records[0].door == "test_door"
+    assert len(records) == 1
+    assert records[0].door == "test_door"
     lines = audit_rows(dataset)[before:]
     assert len(lines) == 1
     stated = {

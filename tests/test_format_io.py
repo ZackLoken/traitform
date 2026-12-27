@@ -10,13 +10,13 @@ import json
 from typing import TYPE_CHECKING, NoReturn
 
 import pytest
-
-from tests._training_values import VERTEX_SPACING
 from traitform_annotation.format_io import (
     coco_categories,
     parse_coco_annotations,
 )
 from traitform_annotation.state import RING_MIN_POINTS, Polygon
+
+from tests._training_values import VERTEX_SPACING
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -117,9 +117,8 @@ def test_a_record_naming_no_valid_category_is_a_fault_by_index(
     coco = _sample_coco_detect()
     coco["annotations"][0]["category_id"] = category_id
     _, by_image, problems = _parse(coco)
-    assert len(problems) == 1 and problems[0].startswith(
-        "record 0 names category_id"
-    ), problems
+    assert len(problems) == 1, problems
+    assert problems[0].startswith("record 0 names category_id"), problems
     assert [a.subject for a in by_image[1]] == ["nut"]
 
 
@@ -139,7 +138,8 @@ def test_a_record_with_no_integer_image_id_is_a_fault_by_index(
     assert problems == [
         f"record 0 names image_id {image_id!r}, not an integer image id"
     ]
-    assert list(by_image) == [1] and len(by_image[1]) == 1
+    assert list(by_image) == [1]
+    assert len(by_image[1]) == 1
 
 
 @pytest.mark.parametrize(
@@ -160,9 +160,8 @@ def test_a_malformed_category_declaration_is_a_fault_by_index_never_a_coercion(
         problems=problems,
     )
     assert categories == {0: "tree"}
-    assert len(problems) == 1 and problems[0].startswith("category 1 "), (
-        problems
-    )
+    assert len(problems) == 1, problems
+    assert problems[0].startswith("category 1 "), problems
 
 
 def test_parse_coco_refuses_two_categories_declared_under_one_id() -> None:
@@ -227,11 +226,9 @@ def test_parse_coco_decodes_every_record_through_the_per_image_decoder(
     coco = _sample_coco_detect()
     coco["annotations"][1][key] = value
     _, by_image, problems = _parse(coco)
-    assert (
-        len(problems) == 1
-        and problems[0].startswith("record 1 ")
-        and fault in problems[0]
-    ), problems
+    assert len(problems) == 1, problems
+    assert problems[0].startswith("record 1 "), problems
+    assert fault in problems[0], problems
     assert [a.subject for a in by_image[1]] == ["tree"]
 
 

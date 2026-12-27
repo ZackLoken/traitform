@@ -12,14 +12,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING, NoReturn
 
 import pytest
-
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from PIL import ImageDraw
-
     from traitform_mcp.pipelines.data.band_groups import BandGroupRef
     from traitform_mcp.pipelines.data.selection import Selection
     from traitform_mcp.pipelines.execution import Execution, MaskCut, Pass
@@ -32,8 +30,12 @@ if TYPE_CHECKING:
 torch = pytest.importorskip("torch")
 pytest.importorskip("pycocotools")
 
-from tests import _trait_fixtures as fx  # noqa: E402
-from tests._chain_fixtures import (  # noqa: E402
+from traitform_annotation import json_io
+from traitform_annotation.state import Annotation, Polygon
+from traitform_mcp.pipelines.execution import Stated
+
+from tests import _trait_fixtures as fx
+from tests._chain_fixtures import (
     DATE,
     IMG,
     SUBJECT,
@@ -45,12 +47,12 @@ from tests._chain_fixtures import (  # noqa: E402
     synthetic_capture,
     train_on,
 )
-from tests._dense_op_fixtures import dense_records, good_cal_holdout  # noqa: E402
-from tests._producer_fixtures import (  # noqa: E402
+from tests._dense_op_fixtures import dense_records, good_cal_holdout
+from tests._producer_fixtures import (
     two_roots_refusal,
     unrooted_refusal,
 )
-from tests._training_values import (  # noqa: E402
+from tests._training_values import (
     COUNT_TEST,
     DISPERSION_QUANTILE,
     EQUIVALENCE_Z,
@@ -58,10 +60,7 @@ from tests._training_values import (  # noqa: E402
     RATIONALE,
     collection_pass,
 )
-from tests._verified_checkpoint_fixtures import SAMPLE_DETECTOR_PASS  # noqa: E402
-from traitform_annotation import json_io  # noqa: E402
-from traitform_annotation.state import Annotation, Polygon  # noqa: E402
-from traitform_mcp.pipelines.execution import Stated  # noqa: E402
+from tests._verified_checkpoint_fixtures import SAMPLE_DETECTOR_PASS
 
 
 def _trained(
@@ -312,18 +311,6 @@ def test_a_selection_spanning_two_dataset_roots_refuses_naming_both(
     reading's sentence for its samples, both roots in their canonical spelling, followed by the
     draw_splits step, and the drawn selection stays as it was written.
     """
-    from tests._producer_fixtures import (
-        label_image,
-        registry_of,
-        registry_over,
-        write_image,
-    )
-    from tests.test_physical_scale_assessment import (
-        DATE as SCALE_DATE,
-        SUBJECT as BAR,
-        _rect,
-        _reference,
-    )
     from traitform_mcp.pipelines.data.label_queries import admit
     from traitform_mcp.pipelines.data.selection import (
         REFERENCE_SIDES,
@@ -333,6 +320,23 @@ def test_a_selection_spanning_two_dataset_roots_refuses_naming_both(
         write_selection,
     )
     from traitform_mcp.pipelines.data.splits import recorded_group_key_fn
+
+    from tests._producer_fixtures import (
+        label_image,
+        registry_of,
+        registry_over,
+        write_image,
+    )
+    from tests.test_physical_scale_assessment import (
+        DATE as SCALE_DATE,
+    )
+    from tests.test_physical_scale_assessment import (
+        SUBJECT as BAR,
+    )
+    from tests.test_physical_scale_assessment import (
+        _rect,
+        _reference,
+    )
 
     fx.seed_delivery_traits(tmp_path)
     selection_dir, _csv_path = _reference(tmp_path)
@@ -388,12 +392,13 @@ def test_a_selection_with_a_sample_under_no_image_tree_refuses_at_its_write(
     """
     from dataclasses import replace
 
-    from tests.test_physical_scale_assessment import _reference
     from traitform_mcp.pipelines.data.selection import (
         read_selection,
         selection_place,
         write_selection,
     )
+
+    from tests.test_physical_scale_assessment import _reference
 
     selection_dir, _csv_path = _reference(tmp_path)
     drawn = read_selection(selection_dir, project=tmp_path)
@@ -427,12 +432,13 @@ def test_a_selection_of_a_capture_and_its_roots_image_tree_writes_and_reads_back
     """
     from dataclasses import replace
 
-    from tests.test_physical_scale_assessment import _reference
     from traitform_mcp.dataset_layout import image_root
     from traitform_mcp.pipelines.data.selection import (
         read_selection,
         write_selection,
     )
+
+    from tests.test_physical_scale_assessment import _reference
 
     selection_dir, _csv_path = _reference(tmp_path)
     drawn = read_selection(selection_dir, project=tmp_path)
@@ -464,12 +470,13 @@ def test_a_selection_over_a_directory_named_images_writes_and_reads_back_with_on
     and with ``<grove>/images`` registered it is that root's image tree. Either way the selection
     writes through ``write_selection`` and reads back as written.
     """
-    from tests.test_physical_scale_assessment import _reference
-    from tests.test_web_inference_launch_root import _capture_named_images
     from traitform_mcp.pipelines.data.selection import (
         read_selection,
         write_selection,
     )
+
+    from tests.test_physical_scale_assessment import _reference
+    from tests.test_web_inference_launch_root import _capture_named_images
 
     selection_dir, _csv_path = _reference(tmp_path)
     relocated, _copies = _copied_elsewhere(
@@ -567,8 +574,9 @@ def test_an_assessment_reads_its_selection_before_its_checkpoint(
     The checkpoint path names no file, and the trait is confirmed or has no revision. Called
     through the server, the answer is the selection's refusal, naming its directory.
     """
-    from tests._server_calls import called_through_the_server
     from traitform_mcp.pipelines.data.selection import selection_place
+
+    from tests._server_calls import called_through_the_server
 
     selection_dir = tmp_path / "selection"
 
@@ -719,12 +727,19 @@ def test_a_selection_whose_samples_lie_under_no_one_root_refuses_at_its_readers(
     ``issues`` and not ``valid``, and ``diagnose_project`` answers it as an error finding over the
     project's ``splits``.
     """
+    from traitform_mcp.pipelines.data.selection import (
+        read_selection,
+        selection_place,
+    )
+
     from tests._chain_fixtures import training_config
     from tests._server_calls import called_through_the_server
     from tests._verified_checkpoint_fixtures import unbuilt_source
     from tests.test_doctor import _answered
     from tests.test_physical_scale_assessment import (
         SUBJECT as BAR,
+    )
+    from tests.test_physical_scale_assessment import (
         _author_tolerance,
         _reference,
     )
@@ -733,10 +748,6 @@ def test_a_selection_whose_samples_lie_under_no_one_root_refuses_at_its_readers(
         _two_subject_two_date_dataset,
     )
     from tests.test_web_inference_launch_root import _capture_named_images
-    from traitform_mcp.pipelines.data.selection import (
-        read_selection,
-        selection_place,
-    )
 
     if door == "bound_launch":
         drawn = tmp_path / "drawn"
@@ -791,7 +802,8 @@ def test_a_selection_whose_samples_lie_under_no_one_root_refuses_at_its_readers(
         assert isinstance(served, dict), served
         assert served["valid"] is False, served
         issues = served["issues"]
-        assert isinstance(issues, list) and expected in issues, served
+        assert isinstance(issues, list), served
+        assert expected in issues, served
         answer = expected
     elif door == "doctor":
         found = _answered(bound)
@@ -814,9 +826,10 @@ def test_an_assessments_reference_records_the_id_its_root_is_registered_under(
     The assessment is ``assess_checkpoint``'s, called through the server over a trained detector's
     reference selection.
     """
+    from traitform_mcp.dataset_layout import read_dataset_identity
+
     from tests._chain_fixtures import trained_detector
     from tests._server_calls import called_through_the_server
-    from traitform_mcp.dataset_layout import read_dataset_identity
 
     root, _images, selection_dir, checkpoint = trained_detector(
         tmp_path, experiment_id="exp-reference-id"
@@ -833,7 +846,8 @@ def test_an_assessments_reference_records_the_id_its_root_is_registered_under(
 
     identity = read_dataset_identity(root)
     assert identity is not None
-    assert isinstance(assessed, dict) and "error" not in assessed, assessed
+    assert isinstance(assessed, dict), assessed
+    assert "error" not in assessed, assessed
     reference = assessed["reference"]
     assert isinstance(reference, dict), reference
     assert reference["dataset_id"] == identity.id
@@ -1004,9 +1018,8 @@ def test_an_iou_match_operationalization_is_proposed_only_with_its_jitter_and_ma
 
     with pytest.raises(UnauthoredFieldError) as refused:
         confirm_count_trait(tmp_path, localization="iou_match")
-    assert "iou_jitter_px" in str(refused.value) and "iou_margin" in str(
-        refused.value
-    )
+    assert "iou_jitter_px" in str(refused.value)
+    assert "iou_margin" in str(refused.value)
     assert QUESTIONS["iou_jitter_px"] in str(refused.value)
     assert fx.COUNT_TRAIT not in trait_names(tmp_path)
 
@@ -1060,10 +1073,8 @@ def test_a_delivery_under_another_revision_than_the_assessments_refuses_naming_b
     )
 
     assert "error" in delivered, delivered
-    assert (
-        "revision 1" in delivered["error"]
-        and "revision 2" in delivered["error"]
-    ), delivered
+    assert "revision 1" in delivered["error"], delivered
+    assert "revision 2" in delivered["error"], delivered
     assert not out_csv.exists()
 
 
@@ -1119,7 +1130,8 @@ def test_one_producer_clears_the_gate_and_a_series_of_two_refuses(
             revision=revision,
             result=nothing,
         )
-    assert chain.bucket in str(refused.value) and second in str(refused.value)
+    assert chain.bucket in str(refused.value)
+    assert second in str(refused.value)
 
 
 def test_an_assessment_whose_retained_reference_is_gone_answers_for_nothing(
@@ -1159,7 +1171,6 @@ def test_a_reference_source_edited_after_the_assessment_answers_for_nothing(
     refuses the bucket it validated, naming the image, which cleared before the edit.
     """
     from PIL import Image
-
     from traitform_mcp.assessment import read_assessment
     from traitform_mcp.delivery import DeliveryRefusedError, Result, gate
     from traitform_mcp.operationalization import latest_confirmed
@@ -1204,11 +1215,12 @@ def _refused_after(
     Returns the sentence the changed source's resolution refuses with and the gate's refusal,
     which must say the reference changed since.
     """
-    from tests._producer_fixtures import refusal_sentence
     from traitform_mcp.assessment import read_assessment
     from traitform_mcp.delivery import DeliveryRefusedError, Result, gate
     from traitform_mcp.operationalization import latest_confirmed
     from traitform_mcp.pipelines.image_utils import resolve_image_path
+
+    from tests._producer_fixtures import refusal_sentence
 
     chain = run_the_chain(project, experiment_id=experiment_id)
     assessment = read_assessment(project, chain.assessment["assessment_id"])
@@ -1271,9 +1283,10 @@ def test_an_assessment_over_a_reference_holding_two_images_of_one_stem_answers_i
 
     The answer is the sentence one reference image's resolution refuses with.
     """
+    from traitform_mcp.pipelines.image_utils import resolve_image_path
+
     from tests._chain_fixtures import trained_detector
     from tests._producer_fixtures import refusal_sentence, write_image
-    from traitform_mcp.pipelines.image_utils import resolve_image_path
 
     _root, images_dir, selection_dir, checkpoint = trained_detector(
         tmp_path, experiment_id="exp-ambiguous-reference"
@@ -1298,7 +1311,6 @@ def test_an_evaluation_record_missing_its_ground_truth_field_refuses_by_name() -
     None
 ):
     from pydantic import ValidationError
-
     from traitform_mcp.pipelines.training.evaluation import EvaluationRecord
 
     with pytest.raises(ValidationError, match="gt"):
@@ -1320,7 +1332,6 @@ def test_a_scalar_prediction_carrying_no_output_refuses_the_assessment_by_name(
 ) -> None:
     from types import SimpleNamespace
 
-    from tests._producer_fixtures import write_image
     from traitform_mcp.assessment import AssessmentRefusedError, _scalar
     from traitform_mcp.pipelines.data.selection import (
         ClassScope,
@@ -1329,6 +1340,8 @@ def test_a_scalar_prediction_carrying_no_output_refuses_the_assessment_by_name(
     )
     from traitform_mcp.pipelines.execution import Pass, execution_record
     from traitform_mcp.pipelines.inference.passes import HeadPass
+
+    from tests._producer_fixtures import write_image
 
     class Silent:
         def predict_batch(
@@ -1433,6 +1446,11 @@ def test_an_instance_segmentation_assessment_reads_its_reference_through_polygon
     loader: a reference holding the subject as polygons is fitted, and one holding it only as
     boxes refuses by name.
     """
+    from traitform_mcp import assessment
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.pipelines.data.selection import source_digests
+    from traitform_mcp.pipelines.execution import prepare
+
     from tests._chain_fixtures import (
         BESPOKE_INSTANCE_SEG,
         BESPOKE_MODELS,
@@ -1443,10 +1461,6 @@ def test_an_instance_segmentation_assessment_reads_its_reference_through_polygon
         detection_images,
         registered_checkpoint,
     )
-    from traitform_mcp import assessment
-    from traitform_mcp.model_registry import load_registered_checkpoint
-    from traitform_mcp.pipelines.data.selection import source_digests
-    from traitform_mcp.pipelines.execution import prepare
 
     checkpoint = load_registered_checkpoint(
         registered_checkpoint(

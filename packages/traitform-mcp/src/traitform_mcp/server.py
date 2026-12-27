@@ -84,26 +84,26 @@ def binding_for(project: str | Path) -> BoundProject:
 
 # Import tool modules to declare their handlers. A tool module that needs torch imports it inside
 # its own functions, so every tool registers whether or not torch is installed.
-import traitform_mcp.tools.annotation_tools  # noqa: F401, E402
-import traitform_mcp.tools.calibration_tools  # noqa: F401, E402
-import traitform_mcp.tools.data_tools  # noqa: F401, E402
-import traitform_mcp.tools.delivery_tools  # noqa: F401, E402
-import traitform_mcp.tools.doctor_tools  # noqa: F401, E402
-import traitform_mcp.tools.experiment_tools  # noqa: F401, E402
-import traitform_mcp.tools.feedback_tools  # noqa: F401, E402
-import traitform_mcp.tools.gui_tools  # noqa: F401, E402
-import traitform_mcp.tools.inference_tools  # noqa: F401, E402
-import traitform_mcp.tools.ingest_tools  # noqa: F401, E402
-import traitform_mcp.tools.knowledge_tools  # noqa: F401, E402
-import traitform_mcp.tools.meta_tools  # noqa: F401, E402
-import traitform_mcp.tools.model_tools  # noqa: F401, E402
-import traitform_mcp.tools.orthomosaic_tools  # noqa: F401, E402
-import traitform_mcp.tools.phenology_tools  # noqa: F401, E402
-import traitform_mcp.tools.project_tools  # noqa: F401, E402
-import traitform_mcp.tools.proposal_tools  # noqa: F401, E402
-import traitform_mcp.tools.training_tools  # noqa: F401, E402
-import traitform_mcp.tools.trait_tools  # noqa: F401, E402
-import traitform_mcp.tools.vision_tools  # noqa: F401, E402
+import traitform_mcp.tools.annotation_tools
+import traitform_mcp.tools.calibration_tools
+import traitform_mcp.tools.data_tools
+import traitform_mcp.tools.delivery_tools
+import traitform_mcp.tools.doctor_tools
+import traitform_mcp.tools.experiment_tools
+import traitform_mcp.tools.feedback_tools
+import traitform_mcp.tools.gui_tools
+import traitform_mcp.tools.inference_tools
+import traitform_mcp.tools.ingest_tools
+import traitform_mcp.tools.knowledge_tools
+import traitform_mcp.tools.meta_tools
+import traitform_mcp.tools.model_tools
+import traitform_mcp.tools.orthomosaic_tools
+import traitform_mcp.tools.phenology_tools
+import traitform_mcp.tools.project_tools
+import traitform_mcp.tools.proposal_tools
+import traitform_mcp.tools.training_tools
+import traitform_mcp.tools.trait_tools
+import traitform_mcp.tools.vision_tools
 
 _CONTEXT = ("project", "bound", "actor")
 """The parameters the server supplies and no client states: ``project``, the bound project's
@@ -258,8 +258,9 @@ def server_for(session: Session) -> MCPServer:
 
     The process's GDAL cache is sized here, once, at the entry point.
     """
-    from traitform_mcp.pipelines.raster_source import configure_gdal_cache
     from traitform_store import bind
+
+    from traitform_mcp.pipelines.raster_source import configure_gdal_cache
 
     bind()
     configure_gdal_cache()

@@ -10,8 +10,9 @@ import json
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
-from tests._cli_fixtures import run_traitform
 from traitform_mcp.dataset_layout import image_root
+
+from tests._cli_fixtures import run_traitform
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -38,7 +39,8 @@ def test_refuses_a_run_naming_no_project_and_plants_no_store(
     )
 
     assert result.returncode == 2, result.stdout
-    assert "no project" in result.stderr and "--project" in result.stderr
+    assert "no project" in result.stderr
+    assert "--project" in result.stderr
     assert not (cwd / ".traitform").exists()
 
 
@@ -48,9 +50,10 @@ def test_triages_with_the_checkpoint_registered_in_the_named_project(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     import traitform_mcp.pipelines.inference.generic_predictor as predmod
+    from traitform_web.cli import main
+
     from tests._chain_fixtures import detected, detection_pass
     from tests._verified_checkpoint_fixtures import registered_checkpoint
-    from traitform_web.cli import main
 
     ckpt = registered_checkpoint(project)
     images = image_root(project)

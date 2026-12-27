@@ -17,6 +17,7 @@ from functools import partial
 from pathlib import Path
 
 import pytest
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 from tests._audit_fixtures import audit_rows
 from tests._chain_fixtures import (
@@ -25,28 +26,28 @@ from tests._chain_fixtures import (
     TRAIN_BESPOKE,
     training_config,
 )
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
 # Component registration side-effects (backbones/necks/heads used by build_dataset + eval).
-import traitform_mcp.pipelines.components.backbones  # noqa: F401,E402
-import traitform_mcp.pipelines.components.heads  # noqa: F401,E402
-import traitform_mcp.pipelines.components.losses  # noqa: F401,E402
-import traitform_mcp.pipelines.components.necks  # noqa: F401,E402
-from tests import bespoke_models  # noqa: E402 (the agent-authored bespoke model + train loop)
-from tests._image_fixtures import write_noise_image  # noqa: E402
-from tests._producer_fixtures import dataset_over, label_image  # noqa: E402
-from tests._training_values import (  # noqa: E402
+import traitform_mcp.pipelines.components.backbones
+import traitform_mcp.pipelines.components.heads
+import traitform_mcp.pipelines.components.losses
+import traitform_mcp.pipelines.components.necks
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.pipelines.model_build import CONFIG_KEY
+
+from tests import bespoke_models
+from tests._image_fixtures import write_noise_image
+from tests._producer_fixtures import dataset_over, label_image
+from tests._training_values import (
     RATIONALE,
     adamw_optimizer,
     drawn_split,
     overfit_optimizer,
     schedule,
 )
-from traitform_annotation.state import Annotation, BBox  # noqa: E402
-from traitform_mcp.pipelines.model_build import CONFIG_KEY  # noqa: E402
 
 IMG = 64
 
@@ -116,7 +117,8 @@ def test_bespoke_detector_end_to_end(tmp_path: Path) -> None:
 
     # ---- the custom loop completed through the envelope ----
     final = observe(out).final
-    assert final is not None and final.state == "completed", final
+    assert final is not None, final
+    assert final.state == "completed", final
     ckpt = out / "model_best.pt"
     assert ckpt.is_file()
 
@@ -170,9 +172,8 @@ def test_bespoke_detector_end_to_end(tmp_path: Path) -> None:
 
     # ---- (b) the custom loop's metrics + the audit bracket were recorded via ctx/envelope ----
     metric_rows = read_rows(out / METRICS_FILE)[0]
-    assert metric_rows and all(
-        "train_loss" in r.model_dump() for r in metric_rows
-    )
+    assert metric_rows
+    assert all("train_loss" in r.model_dump() for r in metric_rows)
     events = audit_rows(tmp_path, "training_run")
     # opened + closed around the body
     assert [e["status"] for e in events] == ["running", "completed"]
@@ -184,7 +185,8 @@ def test_bespoke_detector_end_to_end(tmp_path: Path) -> None:
         for m in ModelRegistry(str(tmp_path)).list_models()
         if (m.entry.origin, m.entry.name) == ("run", "expBespoke")
     ]
-    assert registered.sha256 and len(registered.sha256) == 64
+    assert registered.sha256
+    assert len(registered.sha256) == 64
 
     # ---- the module actually learns, and its predictor answers a detection record ----
     from tests._chain_fixtures import built_model

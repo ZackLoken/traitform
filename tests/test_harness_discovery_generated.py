@@ -10,10 +10,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
+from traitform_mcp.knowledge import harness_files
 
 from tests import REPO_ROOT, tracked
 from tools import generate_harness_discovery
-from traitform_mcp.knowledge import harness_files
 
 if TYPE_CHECKING:
     from pathlib import Path

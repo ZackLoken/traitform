@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, NamedTuple
 
+import traitform_store
 from pydantic import (
     BaseModel,
     Field,
@@ -21,7 +22,6 @@ from pydantic import (
     computed_field,
 )
 
-import traitform_store
 from traitform_mcp.project_record import (
     ReadRecord,
     UnreadRecord,
@@ -204,10 +204,11 @@ def remove_project(
     :data:`RENAME_BUDGET_S` removes the archive just written and raises the ``OSError``, leaving the
     project where it was.
     """
+    from traitform_store import retry_while_denied
+
     from traitform_mcp.audit import record_event_or_raise
     from traitform_mcp.experiments import live_run_conflict
     from traitform_mcp.tools.project_tools import ZipBundle, write_archive
-    from traitform_store import retry_while_denied
 
     conflict = live_run_conflict(project)
     if conflict is not None:

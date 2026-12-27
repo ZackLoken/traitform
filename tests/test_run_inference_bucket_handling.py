@@ -17,11 +17,18 @@ if TYPE_CHECKING:
     from traitform_mcp.workspace import BoundProject
 
 torch = pytest.importorskip("torch")
-import traitform_store  # noqa: E402
-from tests._audit_fixtures import audit_rows  # noqa: E402
-from tests._mapping_fixtures import CROP  # noqa: E402
-from tests._predictor_fixtures import StubPredictor, install  # noqa: E402
-from tests._producer_fixtures import (  # noqa: E402
+import traitform_store
+from traitform_mcp.dataset_layout import (
+    bucket_key,
+    image_dir,
+    image_root,
+)
+from traitform_mcp.pipelines.execution import Stated
+
+from tests._audit_fixtures import audit_rows
+from tests._mapping_fixtures import CROP
+from tests._predictor_fixtures import StubPredictor, install
+from tests._producer_fixtures import (
     dataset_registered,
     gray_frame,
     ingested_unregistered,
@@ -29,19 +36,13 @@ from tests._producer_fixtures import (  # noqa: E402
     register_dataset_at,
     unregistered_refusal,
 )
-from tests._server_calls import called_through_the_server  # noqa: E402
-from tests._verified_checkpoint_fixtures import (  # noqa: E402
+from tests._server_calls import called_through_the_server
+from tests._verified_checkpoint_fixtures import (
     SAMPLE_CONF,
     SAMPLE_DETECTOR_PASS,
     project_checkpoint,
 )
-from tests.test_typed_store_records import NO_ID  # noqa: E402
-from traitform_mcp.dataset_layout import (  # noqa: E402
-    bucket_key,
-    image_dir,
-    image_root,
-)
-from traitform_mcp.pipelines.execution import Stated  # noqa: E402
+from tests.test_typed_store_records import NO_ID
 
 
 @pytest.fixture(autouse=True)
@@ -97,7 +98,8 @@ def test_run_inference_publishes_each_document_the_record_and_one_audit_line(
     assert key is not None
     data = traitform_store.read(key)
     assert isinstance(data, dict)
-    assert key.parts[-1] == "img" and "image" not in data
+    assert key.parts[-1] == "img"
+    assert "image" not in data
     document = read_predictions(key)
     assert (document.width, document.height) == (100, 100)
     (ann,) = document.annotations
@@ -460,7 +462,8 @@ def test_a_pass_under_a_root_never_registered_refuses_naming_it_and_writes_nothi
     register_dataset_at(tmp_path, root, crop=CROP)
     registered = left_written(tmp_path, root)
     answer = called_through_the_server("run_inference", arguments, bound=bound)
-    assert isinstance(answer, dict) and once_registered(answer), answer
+    assert isinstance(answer, dict), answer
+    assert once_registered(answer), answer
     assert (left_written(tmp_path, root) != registered) is writes
 
 

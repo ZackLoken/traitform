@@ -11,15 +11,15 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
 import traitform_store
+from traitform_mcp.dataset_layout import image_dir
+
 from tests._producer_fixtures import (
     WrittenDataset,
     image_label_key,
     label_image,
     labeled_frame,
 )
-from traitform_mcp.dataset_layout import image_dir
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -28,10 +28,11 @@ if TYPE_CHECKING:
 
 torch = pytest.importorskip("torch")
 
-from tests._training_values import drawn_split  # noqa: E402
-from traitform_annotation.state import Annotation, BBox  # noqa: E402
-from traitform_mcp.pipelines.schemas import DataSpec  # noqa: E402
-from traitform_store import encode_record  # noqa: E402
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.pipelines.schemas import DataSpec
+from traitform_store import encode_record
+
+from tests._training_values import drawn_split
 
 IMG = 32
 SUBJECT = "leaf"

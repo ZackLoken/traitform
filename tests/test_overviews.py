@@ -12,7 +12,6 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pytest
 import tifffile
-
 from traitform_mcp.pipelines import raster_source
 from traitform_mcp.pipelines.overviews import (
     build_overviews,
@@ -75,7 +74,8 @@ def test_build_overviews_writes_a_sidecar_gdal_serves_reduced_reads_from(
     assert sidecar.is_file()
     assert sidecar_valid(path)
     assert overview_dims(path) == [(4096, 4), (2048, 2), (1024, 1)]
-    assert written and written[-1] == sidecar.stat().st_size
+    assert written
+    assert written[-1] == sidecar.stat().st_size
 
     with open_raster(path, 1) as src:
         # The path-holding answer and the open reader's own agree on the levels it serves from.
@@ -186,7 +186,6 @@ def test_a_build_acquires_the_raster_once_across_parent_and_child(
     whichever process they run in.
     """
     import rasterio
-
     from traitform_mcp.pipelines import overviews
 
     path, _arr = _wide_raster(tmp_path)

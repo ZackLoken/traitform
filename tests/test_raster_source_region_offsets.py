@@ -12,7 +12,6 @@ from pathlib import Path
 import numpy as np
 import pytest
 import tifffile
-
 from traitform_mcp.pipelines.raster_source import (
     Rect,
     _RegionView,

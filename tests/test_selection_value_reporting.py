@@ -16,6 +16,9 @@ if TYPE_CHECKING:
 
 torch = pytest.importorskip("torch")
 
+from traitform_mcp.pipelines.model_build import METRICS_KEY
+from traitform_mcp.pipelines.training.generic_trainer import train
+
 from tests._training_values import evaluation_block
 from tests.tiny_trainer_fixtures import (
     TRAIN_INTENSITIES,
@@ -27,8 +30,6 @@ from tests.tiny_trainer_fixtures import (
     run_context,
     separable_classifier_data,
 )
-from traitform_mcp.pipelines.model_build import METRICS_KEY
-from traitform_mcp.pipelines.training.generic_trainer import train
 
 
 def _config(
@@ -251,7 +252,8 @@ def test_a_run_selecting_on_a_metric_its_task_does_not_produce_fails_naming_both
     assert run.status == "failed"
     assert "'f1'" in run.status_error
     assert "'val_f1'" in run.status_error
-    assert "val_loss" in run.status_error and "val_mae" in run.status_error
+    assert "val_loss" in run.status_error
+    assert "val_mae" in run.status_error
 
 
 def test_a_loss_selected_run_with_no_validation_loader_still_completes_and_selects_its_lowest_loss(

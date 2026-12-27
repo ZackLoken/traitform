@@ -344,7 +344,8 @@ def test_a_scratch_session_whose_body_raises_releases_store_and_directory(
         with scratch_session() as (workspace, _client):
             named_project(workspace / "valley", "valley")
             backend, scratch = bound[-1], workspace.parent
-            assert backend is not None and backend._connections
+            assert backend is not None
+            assert backend._connections
             raise BodyFailedError
 
     assert backend._connections == {}

@@ -12,11 +12,11 @@ from pathlib import Path
 
 import pytest
 from PIL import Image
-
-from tests._producer_fixtures import write_image
 from traitform_mcp.audit import now
 from traitform_mcp.web_client import CanvasMeta, Panel, read_canvas_meta
 from traitform_mcp.workspace import BoundProject
+
+from tests._producer_fixtures import write_image
 
 #: Neutral gray, so a drawn color's dominance is the same size in either channel.
 BACKGROUND = (100, 100, 100)
@@ -74,9 +74,8 @@ def _push_state(
     They are the meta heartbeat and the geometry blob, the image named relative to the project
     as the push route stores it.
     """
-    from pydantic import TypeAdapter
-
     import traitform_store
+    from pydantic import TypeAdapter
     from traitform_annotation.viz import CanvasShape
     from traitform_mcp.registry_paths import stored_path
     from traitform_mcp.web_client import (

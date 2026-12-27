@@ -14,14 +14,14 @@ from tests._chain_fixtures import BESPOKE_CLASSIFIER, FRAME_STATISTICS
 
 torch = pytest.importorskip("torch")
 
-from traitform_mcp.pipelines.eval_output import prediction  # noqa: E402
-from traitform_mcp.pipelines.model_build import CONFIG_KEY, STATE_DICT_KEY  # noqa: E402
+from traitform_mcp.pipelines.eval_output import prediction
+from traitform_mcp.pipelines.model_build import CONFIG_KEY, STATE_DICT_KEY
 
 torchvision = pytest.importorskip("torchvision")
 
-from tests import REPO_ROOT, bespoke_models  # noqa: E402
-from tests._producer_fixtures import run_over  # noqa: E402
-from tests._training_values import (  # noqa: E402
+from tests import REPO_ROOT, bespoke_models
+from tests._producer_fixtures import run_over
+from tests._training_values import (
     RATIONALE,
     adamw_optimizer,
     drawn_split,
@@ -35,7 +35,7 @@ from tests._training_values import (  # noqa: E402
 # ---------------------------------------------------------------------------
 
 
-@pytest.fixture()
+@pytest.fixture
 def tiny_classification_data(tmp_path: Path) -> tuple[str, str]:
     """Write a two-class classification dataset and return its images and table paths.
 
@@ -92,14 +92,15 @@ class TestFullClassificationPipeline:
         assert dataset.num_samples == 12
 
         # --- Step 4: A run the launcher's producer opens, trained 2 epochs by the child ---
-        from tests._chain_fixtures import training_config
-        from tests._verified_checkpoint_fixtures import worker_run
         from traitform_mcp.experiments import (
             METRICS_FILE,
             epoch_rows,
             observe,
             read_rows,
         )
+
+        from tests._chain_fixtures import training_config
+        from tests._verified_checkpoint_fixtures import worker_run
 
         config = training_config(
             tmp_path,
@@ -124,19 +125,16 @@ class TestFullClassificationPipeline:
         # Every epoch's row reached the log through the run's own sink, val_loss included.
         rows = epoch_rows(read_rows(out / METRICS_FILE)[0])
         assert [row.epoch for row in rows] == [1, 2]
-        assert (
-            "train_loss" in rows[0].model_dump()
-            and "val_loss" in rows[-1].model_dump()
-        )
+        assert "train_loss" in rows[0].model_dump()
+        assert "val_loss" in rows[-1].model_dump()
 
         # Verify checkpoint has required keys
         ckpt = torch.load(
             out / "model_best.pt", map_location="cpu", weights_only=False
         )
         assert STATE_DICT_KEY in ckpt
-        assert (
-            "model_source" in ckpt[CONFIG_KEY] and "model_source" not in ckpt
-        )
+        assert "model_source" in ckpt[CONFIG_KEY]
+        assert "model_source" not in ckpt
 
         # --- Step 5: Load the checkpoint its completion registered, and run inference ---
         from traitform_mcp.model_registry import load_registered_checkpoint
@@ -156,7 +154,8 @@ class TestFullClassificationPipeline:
 
         assert len(results) == 4
         for r in results:
-            assert r.image and r.outputs
+            assert r.image
+            assert r.outputs
 
 
 # ---------------------------------------------------------------------------
@@ -196,9 +195,10 @@ class TestDetectionPipelineRealData:
     """Tests of the detection pipeline, build to train to infer, over real bud images."""
 
     def test_build_train_infer(self, tmp_path: Path) -> None:
+        from traitform_mcp.dataset_layout import image_dir
+
         from tests._chain_fixtures import detector_values
         from tests._verified_checkpoint_fixtures import built_detector
-        from traitform_mcp.dataset_layout import image_dir
 
         # --- Step 1: A bespoke detection model_source at the real images' larger input sizes ---
         model_source = built_detector()
@@ -220,10 +220,10 @@ class TestDetectionPipelineRealData:
 
         # Sample 0 may be a confirmed negative (zero boxes is a valid training sample).
         img, target = dataset[0]
-        assert img.ndim == 3 and img.shape[0] == 3  # [C, H, W]
-        assert (
-            target["boxes"].ndim == 2 and target["boxes"].shape[1] == 4
-        )  # [N, 4], N may be 0
+        assert img.ndim == 3
+        assert img.shape[0] == 3  # [C, H, W]
+        assert target["boxes"].ndim == 2
+        assert target["boxes"].shape[1] == 4  # [N, 4], N may be 0
         assert target["labels"].ndim == 1
         assert any(
             len(dataset[i][1]["labels"]) > 0
@@ -231,9 +231,10 @@ class TestDetectionPipelineRealData:
         )
 
         # --- Step 3: A run the launcher's producer opens over the date, trained 1 epoch ---
+        from traitform_mcp.experiments import observe
+
         from tests._chain_fixtures import training_config
         from tests._verified_checkpoint_fixtures import worker_run
-        from traitform_mcp.experiments import observe
 
         config = training_config(
             tmp_path,
@@ -257,9 +258,8 @@ class TestDetectionPipelineRealData:
             out / "model_best.pt", map_location="cpu", weights_only=False
         )
         assert STATE_DICT_KEY in ckpt
-        assert (
-            "model_source" in ckpt[CONFIG_KEY] and "model_source" not in ckpt
-        )
+        assert "model_source" in ckpt[CONFIG_KEY]
+        assert "model_source" not in ckpt
 
         # --- Step 4: Load the checkpoint its completion registered, and run inference ---
         from traitform_mcp.model_registry import load_registered_checkpoint

@@ -7,7 +7,6 @@ The cases also cover its agreement with the geometry the raster reader admits
 from __future__ import annotations
 
 import pytest
-
 from traitform_mcp.pipelines.display_bounds import fit_within, plan_read
 from traitform_mcp.pipelines.raster_source import Rect, _check_target_size
 
@@ -109,5 +108,6 @@ def test_a_crop_is_planned_on_the_window_the_reader_opens(
     plan = plan_read(rect, 2048, 2048, LEVELS, max_pixels)
     assert (plan.level, plan.width, plan.height, plan.fits) == owed
     window = level_window(rect, 2048, 2048, *LEVELS[plan.level - 1])
-    assert window.width >= plan.width and window.height >= plan.height
+    assert window.width >= plan.width
+    assert window.height >= plan.height
     assert not plan.fits or window.width * window.height <= max_pixels

@@ -23,8 +23,21 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING
 
 import pytest
-
 import traitform_store as ts
+from traitform_annotation import verdicts
+from traitform_mcp import delivery, traits
+from traitform_store.file_backend import (
+    _DATABASE_SIDECARS,
+    DATABASE_FILENAME,
+    DEFAULT_LOCK_TIMEOUT_S,
+    database_file,
+    path_lock,
+)
+from traitform_store.sqlite_backend import (
+    SqliteBackend,
+    open_verified,
+)
+
 from tests._busy_store_fixtures import (
     GAVE_UP_WITHIN_S,
     SHORT_WAIT_S,
@@ -48,19 +61,6 @@ from tests._store_worker import (
     blob_path,
     make_backend,
     wait_for,
-)
-from traitform_annotation import verdicts
-from traitform_mcp import delivery, traits
-from traitform_store.file_backend import (
-    _DATABASE_SIDECARS,
-    DATABASE_FILENAME,
-    DEFAULT_LOCK_TIMEOUT_S,
-    database_file,
-    path_lock,
-)
-from traitform_store.sqlite_backend import (
-    SqliteBackend,
-    open_verified,
 )
 
 if TYPE_CHECKING:
@@ -133,7 +133,8 @@ def test_release_root_releases_that_root_so_it_can_be_renamed_and_keeps_every_ot
     other = ts.Key(key.store, str(other_root), key.parts)
     ts.replace(key, {"n": 1})
     ts.replace(other, {"n": 2})
-    assert ts.read(key) == {"n": 1} and ts.read(other) == {"n": 2}
+    assert ts.read(key) == {"n": 1}
+    assert ts.read(other) == {"n": 2}
 
     moved = store.root.parent / f"{store.root.name}-moved"
     denies_an_open_root = os.name == "nt"
@@ -197,7 +198,7 @@ def test_release_root_waits_for_an_operation_in_flight_on_that_root(
     """
     key = store.key(LWW, "in-flight")
     ts.replace(key, {"n": 1})
-    idle = _ObservedIdle(store.backend._idle)  # noqa: SLF001 - the wait is the subject
+    idle = _ObservedIdle(store.backend._idle)
     monkeypatch.setattr(store.backend, "_idle", idle)
     inside, finish = threading.Event(), threading.Event()
     seen: list[object] = []
@@ -309,7 +310,7 @@ def test_an_opener_arriving_beside_another_connection_still_gets_a_usable_databa
 def test_every_connection_commits_at_full_synchronous(store: Harness) -> None:
     """The connection a write commits on runs at FULL synchronous."""
     ts.replace(store.key(LWW, "durable"), {"n": 1})
-    with store.backend._connection(str(store.root), create=False) as conn:  # noqa: SLF001
+    with store.backend._connection(str(store.root), create=False) as conn:
         assert conn.execute("pragma synchronous").fetchone()[0] == 2
 
 
@@ -354,7 +355,8 @@ def test_closing_a_backend_leaves_its_log_and_a_new_backend_reads_every_record(
 
     store.backend.close()
 
-    assert log.is_file() and log.read_bytes() == before
+    assert log.is_file()
+    assert log.read_bytes() == before
     ts.bind(make_backend())
     assert {key: ts.read(key) for key in written} == written
 
@@ -445,7 +447,8 @@ def test_the_store_s_backup_leaves_its_source_s_log_as_it_was(
 
     copy_database(source, destination)
 
-    assert log.is_file() and log.read_bytes() == before
+    assert log.is_file()
+    assert log.read_bytes() == before
     copied = {
         ts.Key(key.store, str(copied_root), key.parts): value
         for key, value in written.items()
@@ -474,7 +477,8 @@ def test_no_database_is_published_beside_the_files_a_store_left_without_one(
         ts.replace(key, {"n": 9})
 
     message = str(refused.value)
-    assert str(db) in message and str(log) in message
+    assert str(db) in message
+    assert str(log) in message
     assert not db.exists()
     assert log.read_bytes() == before
 
@@ -501,7 +505,8 @@ def test_either_file_a_store_keeps_beside_its_database_refuses_a_publish_alone(
 
     message = str(refused.value)
     kind = _DATABASE_SIDECARS[kept]
-    assert str(db.with_name(kept)) in message and kind in message
+    assert str(db.with_name(kept)) in message
+    assert kind in message
     assert not [
         other
         for other in _DATABASE_SIDECARS.values()
@@ -1703,7 +1708,8 @@ def test_a_value_the_writer_refuses_names_its_place_and_no_library_release(
 
     message = str(refused.value)
     assert "errors.pydantic.dev" not in message
-    assert "scores" in message and "stored_number" in message
+    assert "scores" in message
+    assert "stored_number" in message
 
 
 def test_a_value_with_a_non_string_key_is_refused_rather_than_merged_with_its_spelling(
@@ -2249,10 +2255,11 @@ def test_diagnosing_a_rollback_journal_database_changes_and_locks_nothing(
     takes no transition lock, leaves the file's bytes and its journal mode as they were, and
     leaves no ``-wal`` or ``-shm`` beside it.
     """
-    from tests._producer_fixtures import label_image, write_image
-    from tests.test_doctor import _answered, _layout_project, _messages
     from traitform_mcp.server import binding_for
     from traitform_store import sqlite_backend
+
+    from tests._producer_fixtures import label_image, write_image
+    from tests.test_doctor import _answered, _layout_project, _messages
 
     date = "2026-03-04"
     root, images = _layout_project(tmp_path, date)

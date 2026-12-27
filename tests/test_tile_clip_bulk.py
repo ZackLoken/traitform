@@ -11,7 +11,6 @@ import time
 from typing import TYPE_CHECKING
 
 import numpy as np
-
 from traitform_annotation.matching import box_ring, shapely_geometry
 from traitform_annotation.state import BBox
 from traitform_mcp.pipelines.data.datasets import (

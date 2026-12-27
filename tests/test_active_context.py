@@ -64,10 +64,8 @@ def test_view_gui_state_reads_what_the_backend_persisted_and_reopens(
         == reopened.state.model_dump(mode="json")["refused_choice"]
         is None
     )
-    assert (
-        ctx["dataset"]["subject"] == "bud"
-        and ctx["dataset"]["date"] == "2026-02-11"
-    )
+    assert ctx["dataset"]["subject"] == "bud"
+    assert ctx["dataset"]["date"] == "2026-02-11"
     assert ctx["active_tab"] == "annotate"
     in_view = ctx["dataset"]["images"][ctx["dataset"]["current_image_index"]]
     assert Path(in_view["path"]).name == "IMG_0133.JPG"

@@ -24,7 +24,6 @@ from pathlib import Path
 from typing import IO, Annotated, Literal, cast
 
 from pydantic import BaseModel, Field
-
 from traitform_store import canonical_path
 
 if sys.platform == "win32":

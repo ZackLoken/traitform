@@ -16,7 +16,6 @@ import pytest
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
-
     from traitform_mcp.pipelines.execution import Stated
     from traitform_mcp.pipelines.raster_source import (
         RasterSource,
@@ -27,17 +26,18 @@ torch = pytest.importorskip("torch")
 
 pytest.importorskip("torchvision")
 
-import traitform_store  # noqa: E402
-from tests._mapping_fixtures import COUNT_CROP  # noqa: E402
-from tests._producer_fixtures import register_dataset_at  # noqa: E402
-from tests._training_values import MASK_CUT  # noqa: E402
-from tests.test_orthomosaic_tools import (  # noqa: E402
+import traitform_store
+from traitform_mcp.pipelines.execution import EXECUTION_RECORD, MaskCut
+
+from tests._mapping_fixtures import COUNT_CROP
+from tests._producer_fixtures import register_dataset_at
+from tests._training_values import MASK_CUT
+from tests.test_orthomosaic_tools import (
     TILE,
     _bespoke_detection_checkpoint,
     _raster,
     _write_geo_raster,
 )
-from traitform_mcp.pipelines.execution import EXECUTION_RECORD, MaskCut  # noqa: E402
 
 
 def _instance_seg_checkpoint(tmp_path: Path) -> str:
@@ -90,9 +90,10 @@ def _run(
     mask_cut: MaskCut | None = None,
     **kwargs: str | int | bool | Stated | None,
 ) -> dict:
-    from tests._verified_checkpoint_fixtures import SAMPLE_CROSS_TILE_NMS
     from traitform_mcp.pipelines.execution import Stated
     from traitform_mcp.tools.inference_tools import run_inference
+
+    from tests._verified_checkpoint_fixtures import SAMPLE_CROSS_TILE_NMS
 
     call_kwargs = {
         "raster_path": str(raster_path),
@@ -506,15 +507,18 @@ def test_an_interrupted_pass_under_an_assessment_resumes_under_that_assessment(
     execution record, reproducing the detections an uninterrupted pass makes, and a resume naming
     another assessment refuses.
     """
-    from tests import _trait_fixtures as fx
-    from tests.test_block_calibration import (
-        TILE as BLOCK_TILE,
-        _assess,
-        _attested,
-    )
     from traitform_mcp.buckets import read_bucket
     from traitform_mcp.pipelines.execution import Stated
     from traitform_mcp.tools.inference_tools import run_inference
+
+    from tests import _trait_fixtures as fx
+    from tests.test_block_calibration import (
+        TILE as BLOCK_TILE,
+    )
+    from tests.test_block_calibration import (
+        _assess,
+        _attested,
+    )
 
     fx.seed_confirmed_count(tmp_path, measured_subject="bud")
     exp = _attested(tmp_path)

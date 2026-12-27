@@ -24,6 +24,7 @@ import numpy as np
 import torch
 from pydantic import BaseModel
 from torch.utils.data import DataLoader
+from traitform_store import scalar_number, stored_numbers
 
 from traitform_mcp.experiments import BATCH_LOSS_KEY
 from traitform_mcp.pipelines.components.backbones import BackboneWrapper
@@ -78,7 +79,6 @@ from traitform_mcp.pipelines.training.optimizer_factory import (
     restore_training_state,
 )
 from traitform_mcp.pipelines.training.run_registry import TrainRun
-from traitform_store import scalar_number, stored_numbers
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable

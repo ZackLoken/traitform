@@ -15,11 +15,11 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pytest
 from PIL import Image
-
-from tests._producer_fixtures import dataset_over  # noqa: E402
-from tests._training_values import augmentation, drawn_split, tiling_block
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from traitform_mcp.pipelines.image_utils import load_image, pil_to_tensor
+
+from tests._producer_fixtures import dataset_over
+from tests._training_values import augmentation, drawn_split, tiling_block
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -53,7 +53,8 @@ def test_uint8_channel_counts_convert_to_their_pil_mode() -> None:
     for channels, mode in ((1, "L"), (3, "RGB")):
         arr = _grid(6, 5, channels)
         img = to_pil_if_faithful(arr)
-        assert isinstance(img, Image.Image) and img.mode == mode
+        assert isinstance(img, Image.Image)
+        assert img.mode == mode
         back = np.asarray(img)
         assert np.array_equal(back, arr[:, :, 0] if channels == 1 else arr)
 
@@ -90,7 +91,8 @@ def test_four_channel_converts_to_rgba_only_when_the_source_declares_alpha() -> 
     img = to_pil_if_faithful(
         arr, band_interpretations=("red", "green", "blue", "alpha")
     )
-    assert isinstance(img, Image.Image) and img.mode == "RGBA"
+    assert isinstance(img, Image.Image)
+    assert img.mode == "RGBA"
     assert np.array_equal(np.asarray(img), arr)
 
     assert (
@@ -130,13 +132,15 @@ def test_load_image_returns_pil_for_uint8_tiffs(tmp_path: Path) -> None:
         str(tmp_path / "rgb.tif"), rgb, photometric="rgb", rowsperstrip=8
     )
     got = load_image(tmp_path / "rgb.tif", 3)
-    assert isinstance(got, Image.Image) and got.mode == "RGB"
+    assert isinstance(got, Image.Image)
+    assert got.mode == "RGB"
     assert np.array_equal(np.asarray(got), rgb)
 
     gray = _grid(20, 16, 1)[:, :, 0]
     tifffile.imwrite(str(tmp_path / "gray.tif"), gray, rowsperstrip=8)
     got = load_image(tmp_path / "gray.tif", 1)
-    assert isinstance(got, Image.Image) and got.mode == "L"
+    assert isinstance(got, Image.Image)
+    assert got.mode == "L"
     assert np.array_equal(np.asarray(got), gray)
 
 
@@ -159,7 +163,8 @@ def test_load_image_converts_a_real_alpha_tagged_geotiff_to_rgba(
         extrasamples=["unassalpha"],
     )
     got = load_image(tmp_path / "rgba.tif", 4)
-    assert isinstance(got, Image.Image) and got.mode == "RGBA"
+    assert isinstance(got, Image.Image)
+    assert got.mode == "RGBA"
     assert np.array_equal(np.asarray(got), rgba)
 
 
@@ -211,12 +216,14 @@ def test_load_image_keeps_ndarray_where_pil_has_no_faithful_mode(
         str(tmp_path / "deep.tif"), u16, photometric="rgb", rowsperstrip=8
     )
     got = load_image(tmp_path / "deep.tif", 3)
-    assert isinstance(got, np.ndarray) and got.dtype == np.uint16
+    assert isinstance(got, np.ndarray)
+    assert got.dtype == np.uint16
 
     five = _grid(20, 16, 5)
     tifffile.imwrite(str(tmp_path / "five.tif"), five)
     got = load_image(tmp_path / "five.tif", 5)
-    assert isinstance(got, np.ndarray) and got.shape == (20, 16, 5)
+    assert isinstance(got, np.ndarray)
+    assert got.shape == (20, 16, 5)
 
 
 @pytest.mark.parametrize(
@@ -255,7 +262,6 @@ def test_the_header_and_the_decode_agree_on_whether_a_source_is_served_as_pil(
     admits by) is the mode ``load_image`` decodes it to, ``None`` for an array.
     """
     import tifffile
-
     from traitform_mcp.pipelines.raster_source import SourceHeader
 
     path = tmp_path / name
@@ -295,9 +301,9 @@ def _detection_project(
     The TIFF sits under ``images/<undated bucket>`` and its ``bud`` box is (2, 2, 10, 10).
     """
     import tifffile
+    from traitform_annotation.state import Annotation, BBox
 
     from tests._producer_fixtures import label_image
-    from traitform_annotation.state import Annotation, BBox
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     images_dir.mkdir(parents=True)
@@ -341,7 +347,6 @@ def test_a_uint8_windowed_tile_trains_augmented_through_tiling(
 ) -> None:
     pytest.importorskip("torch")
     import torch
-
     from traitform_mcp.pipelines import raster_source
 
     raster_source.close_source_pool()
@@ -376,7 +381,6 @@ def test_a_declared_alpha_windowed_tile_trains_augmented(
     """
     pytest.importorskip("torch")
     import torch
-
     from traitform_mcp.pipelines import raster_source
 
     raster_source.close_source_pool()
@@ -493,8 +497,9 @@ def test_a_bodys_tiler_refuses_the_chain_over_uint16_frames(
     pixels, and tiles the run's uint8 training dataset.
     """
     pytest.importorskip("torch")
-    from tests.tiny_trainer_fixtures import run_context
     from traitform_mcp.pipelines import raster_source
+
+    from tests.tiny_trainer_fixtures import run_context
 
     raster_source.close_source_pool()
     try:
@@ -533,8 +538,9 @@ def test_a_dataset_built_around_the_door_refuses_the_chain_at_its_first_read(
     read, naming the frame and its 3-band uint16 pixels.
     """
     pytest.importorskip("torch")
-    from tests._producer_fixtures import admit_over
     from traitform_mcp.pipelines.data.datasets import DetectionDataset
+
+    from tests._producer_fixtures import admit_over
 
     admitted = admit_over(
         _detection_project(tmp_path, _grid(40, 32, 3, dtype=np.uint16)),

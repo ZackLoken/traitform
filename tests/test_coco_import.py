@@ -13,11 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
 import traitform_store as ts
-from tests._audit_fixtures import audit_rows
-from tests._training_values import RATIONALE, VERTEX_SPACING
-from tests._web_fixtures import bound_to
 from traitform_annotation import json_io
 from traitform_mcp.dataset_layout import (
     capture_label_keys,
@@ -26,12 +22,15 @@ from traitform_mcp.dataset_layout import (
     label_key,
 )
 
+from tests._audit_fixtures import audit_rows
+from tests._training_values import RATIONALE, VERTEX_SPACING
+from tests._web_fixtures import bound_to
+
 if TYPE_CHECKING:
     from contextlib import AbstractContextManager
 
     import numpy as np
     from torch.utils.data import Dataset
-
     from traitform_mcp.pipelines.data.selection import ClassScope
     from traitform_mcp.pipelines.inference.passes import DetectionPass
     from traitform_store import Key, Txn
@@ -54,11 +53,11 @@ def _dataset(tmp_path: Path, stems: tuple[str, ...] = STEMS) -> OpenProject:
     from datetime import datetime
 
     from PIL import Image
+    from traitform_mcp.tools.annotation_tools import write_subject_registry
+    from traitform_mcp.tools.ingest_tools import IngestManifest, ingest_images
 
     from tests._image_fixtures import capture_exif
     from tests._web_fixtures import named_project
-    from traitform_mcp.tools.annotation_tools import write_subject_registry
-    from traitform_mcp.tools.ingest_tools import IngestManifest, ingest_images
 
     raw = tmp_path / "raw"
     raw.mkdir()
@@ -163,9 +162,10 @@ def _import(document: Path, root: Path) -> dict:
 
 def _loader(task: str, root: Path) -> Dataset:
     """Return the loader the ordinary producer builds over the dataset's imported documents."""
-    from tests._training_values import drawn_split
     from traitform_mcp.pipelines.data.split_construction import auto_train_val
     from traitform_mcp.pipelines.schemas import DataSpec
+
+    from tests._training_values import drawn_split
 
     data = DataSpec.model_validate(
         {
@@ -223,9 +223,10 @@ def test_images_sitting_flat_under_images_are_no_capture_to_import_into(
     Images placed by hand in the flat ``images/`` root are no capture: the import refuses
     naming the capture it was given, and no label document is written.
     """
-    from tests._producer_fixtures import write_image
     from traitform_mcp.dataset_layout import UNDATED_BUCKET
     from traitform_mcp.tools.annotation_tools import write_subject_registry
+
+    from tests._producer_fixtures import write_image
 
     root = tmp_path / "flat_bur_count"
     for index, stem in enumerate(STEMS):
@@ -246,9 +247,8 @@ def test_images_sitting_flat_under_images_are_no_capture_to_import_into(
     result = _import(_document(tmp_path / "external.json"), root)
 
     assert f"lists no capture of {[DATE]}" in result["error"], result
-    assert (
-        capture_label_keys(root, UNDATED_BUCKET) == [] and _written(root) == []
-    )
+    assert capture_label_keys(root, UNDATED_BUCKET) == []
+    assert _written(root) == []
 
 
 def test_an_imported_documents_images_train_with_the_polygons_it_stated(
@@ -392,7 +392,8 @@ def test_every_declared_category_must_be_registered(tmp_path: Path) -> None:
     result = _import(document, root)
 
     assert "error" in result
-    assert "'husk'" in result["error"] and "registry" in result["error"]
+    assert "'husk'" in result["error"]
+    assert "registry" in result["error"]
     assert _written(root) == []
 
 
@@ -434,10 +435,8 @@ def test_an_image_not_under_the_dataset_refuses_the_whole_import(
         _document(tmp_path / "external.json", images=images), root
     )
 
-    assert (
-        "error" in result
-        and f"{DATE}/tree_99.png names no image" in result["error"]
-    )
+    assert "error" in result
+    assert f"{DATE}/tree_99.png names no image" in result["error"]
     assert _written(root) == []
 
 
@@ -487,10 +486,8 @@ def test_an_ordinary_image_is_named_by_its_own_file_name(
         _document(tmp_path / "external.json", images=images), root
     )
 
-    assert (
-        "error" in result
-        and f"{DATE}/{file_name} names no image" in result["error"]
-    )
+    assert "error" in result
+    assert f"{DATE}/{file_name} names no image" in result["error"]
     assert _written(root) == []
 
 
@@ -516,9 +513,9 @@ def test_an_existing_per_image_document_refuses_the_whole_import(
 
     result = _import(_document(tmp_path / "external.json"), root)
 
+    assert "error" in result
     assert (
-        "error" in result
-        and f"already holds label records for ['{DATE}/tree_02']"
+        f"already holds label records for ['{DATE}/tree_02']"
         in result["error"]
     )
     assert ts.read_versioned(_label(root, "tree_02")).version == before
@@ -637,10 +634,8 @@ def test_a_frame_the_image_does_not_have_refuses_the_whole_import(
         _document(tmp_path / "external.json", images=images), root
     )
 
-    assert (
-        "error" in result
-        and f"{DATE}/tree_01.png is labeled at" in result["error"]
-    )
+    assert "error" in result
+    assert f"{DATE}/tree_01.png is labeled at" in result["error"]
     assert _written(root) == []
 
 
@@ -685,9 +680,8 @@ def test_image_and_category_ids_listed_twice_refuse_by_name(
         root,
     )
 
-    assert (
-        "error" in result and "image id 1 is listed twice" in result["error"]
-    )
+    assert "error" in result
+    assert "image id 1 is listed twice" in result["error"]
     assert _written(root) == []
 
     categories = [{"id": 7, "name": SUBJECT}, {"id": 7, "name": "leaf"}]
@@ -695,10 +689,8 @@ def test_image_and_category_ids_listed_twice_refuse_by_name(
         _document(tmp_path / "external.json", categories=categories), root
     )
 
-    assert (
-        "error" in result
-        and "category id 7 is declared twice" in result["error"]
-    )
+    assert "error" in result
+    assert "category id 7 is declared twice" in result["error"]
     assert _written(root) == []
 
 
@@ -723,7 +715,8 @@ def test_a_record_the_writer_refuses_writes_nothing(tmp_path: Path) -> None:
         _document(tmp_path / "external.json", annotations=annotations), root
     )
 
-    assert "error" in result and "'tree_02.png'" in result["error"]
+    assert "error" in result
+    assert "'tree_02.png'" in result["error"]
     assert _written(root) == []
 
 
@@ -800,6 +793,9 @@ def test_a_pass_whose_document_fails_to_encode_publishes_nothing(
     pytest.importorskip("torch")
     import traitform_mcp.pipelines.postprocessing.export as export
     import traitform_mcp.tools.inference_tools as itools
+    from traitform_mcp.dataset_layout import PREDICTION_DOCUMENTS, bucket_key
+    from traitform_mcp.pipelines.execution import Stated
+
     from tests._chain_fixtures import detected
     from tests._mapping_fixtures import CROP
     from tests._predictor_fixtures import StubPredictor, install
@@ -808,8 +804,6 @@ def test_a_pass_whose_document_fails_to_encode_publishes_nothing(
         SAMPLE_CONF,
         registered_checkpoint,
     )
-    from traitform_mcp.dataset_layout import PREDICTION_DOCUMENTS, bucket_key
-    from traitform_mcp.pipelines.execution import Stated
 
     root = _dataset(tmp_path).root
     register_dataset_at(root, root, crop=CROP)
@@ -897,7 +891,8 @@ def test_an_annotation_naming_no_listed_image_refuses_the_whole_import(
         _document(tmp_path / "external.json", annotations=annotations), root
     )
 
-    assert "error" in result and "42" in result["error"]
+    assert "error" in result
+    assert "42" in result["error"]
     assert _written(root) == []
 
 
@@ -932,7 +927,8 @@ def test_a_document_that_lists_no_image_refuses(tmp_path: Path) -> None:
     result = _import(
         _document(tmp_path / "external.json", images=[], annotations=[]), root
     )
-    assert "error" in result and "nothing to import" in result["error"]
+    assert "error" in result
+    assert "nothing to import" in result["error"]
 
 
 @pytest.mark.parametrize(
@@ -957,7 +953,8 @@ def test_a_malformed_annotations_container_refuses_by_name_through_the_tool(
 
     result = _import(document, root)
 
-    assert "error" in result and "external.json" in result["error"]
+    assert "error" in result
+    assert "external.json" in result["error"]
 
 
 def _grouped(tmp_path: Path) -> Path:
@@ -1041,11 +1038,12 @@ def test_a_capture_that_resolves_no_logical_image_refuses_the_import_with_its_se
 
     Each is answered with the sentence the image's own resolution refuses with.
     """
-    from tests._producer_fixtures import refusal_sentence, write_image
     from traitform_mcp.pipelines.image_utils import (
         list_logical_images,
         resolve_image_path,
     )
+
+    from tests._producer_fixtures import refusal_sentence, write_image
 
     root = _grouped(tmp_path)
     images_dir = image_dir(root, DATE)
@@ -1145,9 +1143,8 @@ def test_a_crowd_region_imports_and_reaches_training_and_evaluation_as_one(
     }  # the one object; the crowd region is none
     (heads,) = instance_targets([target])
     x, y, w, h = BOX
-    assert heads["boxes"].tolist() == [[x, y, x + w, y + h]] and heads[
-        "iscrowd"
-    ].tolist() == [0]
+    assert heads["boxes"].tolist() == [[x, y, x + w, y + h]]
+    assert heads["iscrowd"].tolist() == [0]
 
     from_annotations = records_from_annotation(
         gt, [], width=IMG, height=IMG, cap=None
@@ -1190,9 +1187,9 @@ def test_a_run_length_mask_imports_as_the_rings_its_mask_yields(
 ) -> None:
     import numpy as np
     from pycocotools import mask as mask_utils
+    from traitform_annotation.mask_contours import mask_to_polygon_rings
 
     from tests._producer_fixtures import painted_array
-    from traitform_annotation.mask_contours import mask_to_polygon_rings
 
     mask = painted_array(
         IMG, IMG, [((12, 10, 40, 30), 1), ((44, 40, 60, 52), 1)]
@@ -1346,7 +1343,8 @@ def test_a_malformed_identity_refuses_by_index(
 
     result = _import(document, root)
 
-    assert "error" in result and fault in result["error"], result
+    assert "error" in result, result
+    assert fault in result["error"], result
     assert _written(root) == []
 
 

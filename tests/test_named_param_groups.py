@@ -7,9 +7,9 @@ from typing import TYPE_CHECKING
 import pytest
 
 torch = pytest.importorskip("torch")
-from torch import nn  # noqa: E402
+from torch import nn
 
-from tests._training_values import adamw_optimizer  # noqa: E402
+from tests._training_values import adamw_optimizer
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -111,6 +111,8 @@ def test_the_epoch_rows_rate_is_the_head_groups_for_a_model_with_a_backbone(
     The model's offset trains in its backbone at 1e-4 and its weight at 1e-2; the one epoch row
     the default trainer writes reports 1e-2.
     """
+    from traitform_mcp.pipelines.training.generic_trainer import train
+
     from tests.tiny_trainer_fixtures import (
         BACKBONE_REGRESSOR,
         TRAIN_INTENSITIES,
@@ -118,7 +120,6 @@ def test_the_epoch_rows_rate_is_the_head_groups_for_a_model_with_a_backbone(
         regressor_config,
         run_context,
     )
-    from traitform_mcp.pipelines.training.generic_trainer import train
 
     config = regressor_config(
         1,

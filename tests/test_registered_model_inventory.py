@@ -11,13 +11,12 @@ import hashlib
 from pathlib import Path
 
 import pytest
-
 import traitform_store as ts
 from traitform_mcp.model_registry import ModelRegistry, registry_index_key
 
 pytest.importorskip("torch")
 
-from tests._verified_checkpoint_fixtures import produced_checkpoint  # noqa: E402
+from tests._verified_checkpoint_fixtures import produced_checkpoint
 
 # Distinct payloads per run, so a hash attributed to the wrong entry is visible.
 _RUNS = {

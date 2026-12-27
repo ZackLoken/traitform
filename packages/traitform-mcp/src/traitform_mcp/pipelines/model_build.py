@@ -157,7 +157,7 @@ def resolve_named[T](
     if ":" in name or "." in name:
         try:
             return _import_dotted(name)
-        except Exception as exc:  # noqa: BLE001 (any import failure is an unresolvable name)
+        except Exception as exc:
             raise ValueError(
                 f"Could not import {kind} {name!r}: {exc}"
             ) from exc

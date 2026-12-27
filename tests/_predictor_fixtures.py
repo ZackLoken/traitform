@@ -4,19 +4,19 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
-from tests._chain_fixtures import detected, detection_pass
 from traitform_mcp.pipelines.execution import (
     DEFAULT_IMAGE_BATCH_SIZE,
     DEFAULT_TILE_BATCH_SIZE,
 )
 from traitform_mcp.pipelines.image_utils import source_path_of
 
+from tests._chain_fixtures import detected, detection_pass
+
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
     from pathlib import Path
 
     import pytest
-
     from traitform_mcp.model_registry import VerifiedCheckpoint
     from traitform_mcp.pipelines.execution import Execution
     from traitform_mcp.pipelines.image_utils import BandGroupRef

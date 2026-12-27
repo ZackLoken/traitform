@@ -12,8 +12,6 @@ import re
 from pathlib import Path
 
 import pytest
-
-from tests import REPO_ROOT
 from traitform_mcp.knowledge import (
     CROPS,
     KNOWLEDGE_DIR,
@@ -21,6 +19,8 @@ from traitform_mcp.knowledge import (
     list_documents,
     read_document,
 )
+
+from tests import REPO_ROOT
 
 _BACKTICKED = re.compile(r"`(\w[\w./-]*)`")
 _REPOSITORY_WORDS = re.compile(r"\bREADME\b|[\w/-]*SKILL\.md")

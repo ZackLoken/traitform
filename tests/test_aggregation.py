@@ -12,8 +12,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
-from tests import _trait_fixtures as fx, csv_rows
 from traitform_mcp.pipelines.postprocessing.aggregation import (
     _per_plant,
     deliver_per_plant_aggregate,
@@ -23,6 +21,9 @@ from traitform_mcp.traits import (
     PER_PLANT_COUNT_AGGREGATE,
     PER_PLANT_REGRESSION_AGGREGATE,
 )
+
+from tests import _trait_fixtures as fx
+from tests import csv_rows
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -96,11 +97,12 @@ def _assignments(project: Path) -> dict[str, list[Assignment]]:
     The mapping is built through the platform's own producers (``map_captures``, one capture of
     each of its two plots on each date).
     """
-    from tests._mapping_fixtures import map_captures
-    from tests._web_fixtures import named_project
     from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         load_mapping,
     )
+
+    from tests._mapping_fixtures import map_captures
+    from tests._web_fixtures import named_project
 
     named_project(project, "Orchard")
     map_captures(project, project / "ds", DATES)

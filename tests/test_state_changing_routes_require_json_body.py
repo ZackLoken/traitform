@@ -11,10 +11,10 @@ from typing import TYPE_CHECKING
 
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
-
-from tests._route_walk import state_changing_routes
 from traitform_web.app import app
 from traitform_web.routes.training import forward_to_board
+
+from tests._route_walk import state_changing_routes
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -74,7 +74,6 @@ def test_the_exemption_admits_the_named_route_alone() -> None:
     from typing import Annotated
 
     from fastapi import FastAPI, Form
-
     from traitform_mcp.pipelines.training.tensorboard_manager import BOARD_PATH
 
     probe = FastAPI()

@@ -28,6 +28,7 @@ def _refusals() -> tuple[type[Exception], ...]:
     ``UnregisteredCheckpointError``, ``TraitUnknownError`` and ``FileNotFoundError``.
     """
     from traitform_annotation.json_io import UnreadableLabelDocumentError
+
     from traitform_mcp.model_registry import UnregisteredCheckpointError
     from traitform_mcp.pipelines.image_utils import LogicalImageError
     from traitform_mcp.traits import TraitUnknownError

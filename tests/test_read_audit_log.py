@@ -13,10 +13,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
 import traitform_mcp.audit as audit_module
-from tests._server_calls import called_through_the_server
 from traitform_mcp.tools.meta_tools import read_audit_log
+
+from tests._server_calls import called_through_the_server
 
 if TYPE_CHECKING:
     from traitform_mcp.workspace import BoundProject
@@ -159,8 +159,9 @@ def test_read_audit_log_refuses_on_a_page_carrying_an_undecodable_entry(
 ) -> None:
     """The tool answers the log reader's refusal of the damaged entry as its error."""
     import traitform_store
-    from tests._record_damage_fixtures import damage_last_log_entry
     from traitform_mcp.tools.annotation_tools import write_subject_registry
+
+    from tests._record_damage_fixtures import damage_last_log_entry
 
     assert "error" not in write_subject_registry(
         project, str(dataset_root), subjects=_subjects(), actor=None
@@ -179,8 +180,9 @@ def test_read_audit_log_refuses_a_log_in_a_database_that_will_not_open(
     project: Path,
 ) -> None:
     """A non-database file at the project's database answers the tool's error naming the log."""
-    from tests._record_damage_fixtures import unopenable_database
     from traitform_mcp.tools.meta_tools import report_friction
+
+    from tests._record_damage_fixtures import unopenable_database
 
     report_friction(
         project, "unexpected_behavior", "a project-scoped line", actor=None
@@ -295,4 +297,5 @@ def test_read_audit_log_refuses_a_since_bound_that_is_no_instant_or_date(
     refused = _read(bound, scope=str(dataset_root), since=value)
 
     assert isinstance(refused, str), refused
-    assert "validation error" in refused and "since" in refused
+    assert "validation error" in refused
+    assert "since" in refused

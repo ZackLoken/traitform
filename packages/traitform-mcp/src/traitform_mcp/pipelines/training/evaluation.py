@@ -18,22 +18,22 @@ from typing import TYPE_CHECKING, Any, NamedTuple, TypedDict, Unpack, cast
 import numpy as np
 import torch
 from pydantic import BaseModel, ConfigDict
-
 from traitform_annotation.json_io import xywh
+from traitform_store import stored_number, stored_numbers
+
 from traitform_mcp.pipelines.inference.passes import Detection
 from traitform_mcp.pipelines.schemas import (
     AP_IOU_THRESHOLDS,
     COMPARABILITY_IOU,
     VAL_METRIC_PREFIX,
 )
-from traitform_store import stored_number, stored_numbers
 
 if TYPE_CHECKING:
     from contextlib import AbstractContextManager
 
     from pydantic import JsonValue
-
     from traitform_annotation.state import Annotation
+
     from traitform_mcp.buckets import Bucket
     from traitform_mcp.pipelines.derivations import XywhBoxes
     from traitform_mcp.pipelines.execution import MaskCut
@@ -860,6 +860,7 @@ def gt_records(target: Mapping[str, Any]) -> list[dict]:
     :func:`~traitform_mcp.pipelines.data.datasets.crowd_of`.
     """
     from traitform_annotation.matching import geometry_rings
+
     from traitform_mcp.pipelines.data.datasets import crowd_of
 
     if not len(target["boxes"]):
@@ -1035,6 +1036,7 @@ def bucket_reads(
         read_label_document,
         read_predictions,
     )
+
     from traitform_mcp.dataset_layout import label_key_of
     from traitform_mcp.pipelines.image_utils import source_path_of
 

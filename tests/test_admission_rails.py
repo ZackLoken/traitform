@@ -19,10 +19,18 @@ if TYPE_CHECKING:
     from traitform_annotation.state import Ring
 
 torch = pytest.importorskip("torch")
-from PIL import Image  # noqa: E402
+import traitform_store as ts
+from PIL import Image
+from traitform_annotation import json_io
+from traitform_annotation.state import Annotation, BBox, Polygon
+from traitform_mcp.dataset_layout import (
+    UNDATED_BUCKET,
+    image_dir,
+)
+from traitform_mcp.pipelines.data.selection import ClassScope
+from traitform_mcp.subject_registry import Attribute
 
-import traitform_store as ts  # noqa: E402
-from tests._producer_fixtures import (  # noqa: E402
+from tests._producer_fixtures import (
     admit_over,
     box_annotation,
     dataset_over,
@@ -35,15 +43,7 @@ from tests._producer_fixtures import (  # noqa: E402
     write_image,
     write_jpegs,
 )
-from tests._training_values import tiling_block  # noqa: E402
-from traitform_annotation import json_io  # noqa: E402
-from traitform_annotation.state import Annotation, BBox, Polygon  # noqa: E402
-from traitform_mcp.dataset_layout import (  # noqa: E402
-    UNDATED_BUCKET,
-    image_dir,
-)
-from traitform_mcp.pipelines.data.selection import ClassScope  # noqa: E402
-from traitform_mcp.subject_registry import Attribute  # noqa: E402
+from tests._training_values import tiling_block
 
 BUD = "bud"
 REGISTRY = registry_of(
@@ -618,7 +618,8 @@ def test_json_det_targets_marks_an_unassessed_row_and_refuses_an_undeclared_valu
         json_io.read_label_document(image_label_key(image_a)).annotations,
         scope,
     )
-    assert len(target["boxes"]) == 2 and target["labels"] == [1, 1]
+    assert len(target["boxes"]) == 2
+    assert target["labels"] == [1, 1]
     assert target["attributes"].tolist() == [[1], [json_io.UNASSESSED]]
 
     _label(

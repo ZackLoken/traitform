@@ -9,16 +9,15 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, NoReturn
 
 import pytest
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 from tests._producer_fixtures import checkpoint_admission, seed_bud_images
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
     from torch.utils.data import DataLoader
-
     from traitform_mcp.model_registry import VerifiedCheckpoint
     from traitform_mcp.pipelines.data.label_queries import Admission
     from traitform_mcp.pipelines.execution import Pass
@@ -28,9 +27,11 @@ if TYPE_CHECKING:
 torch = pytest.importorskip("torch")
 pytest.importorskip("pycocotools")
 
-from tests._chain_fixtures import detected  # noqa: E402
-from tests._predictor_fixtures import StubPredictor, install  # noqa: E402
-from tests._training_values import (  # noqa: E402
+from traitform_mcp.pipelines.execution import Stated
+
+from tests._chain_fixtures import detected
+from tests._predictor_fixtures import StubPredictor, install
+from tests._training_values import (
     IOU_THRESHOLD,
     RATIONALE,
     tiling_block,
@@ -38,8 +39,7 @@ from tests._training_values import (  # noqa: E402
 from tests._verified_checkpoint_fixtures import (
     SAMPLE_CONF,
     SAMPLE_CROSS_TILE_NMS,
-)  # noqa: E402
-from traitform_mcp.pipelines.execution import Stated  # noqa: E402
+)
 
 CONF_AND_MERGE = {
     "conf": SAMPLE_CONF,
@@ -217,10 +217,8 @@ def test_bare_checkpoint_path_reuses_its_own_stamped_tiling_and_subject(
     # The measurement is handed the checkpoint whose own record states its class space and its
     # tiling, and the door states no geometry of its own beside it.
     assert captured["checkpoint"].spec.data.recorded_scope.subject == "bud"
-    assert (
-        captured["stated"].tile_size is None
-        and captured["stated"].overlap is None
-    )
+    assert captured["stated"].tile_size is None
+    assert captured["stated"].overlap is None
 
     from traitform_mcp.pipelines.execution import prepare
 
@@ -309,8 +307,9 @@ def test_both_regimes_refuse_a_stray_labels_dir_by_name(
 
     A labels_dir holding no document for the images is refused naming it on either regime.
     """
-    from tests._verified_checkpoint_fixtures import registered_checkpoint
     from traitform_mcp.tools.training_tools import evaluate_model
+
+    from tests._verified_checkpoint_fixtures import registered_checkpoint
 
     images_dir = seed_bud_images(image_dir(tmp_path, UNDATED_BUCKET))
     stray = tmp_path / "stray_labels"
@@ -327,10 +326,8 @@ def test_both_regimes_refuse_a_stray_labels_dir_by_name(
         iou_threshold=IOU_THRESHOLD,
     )
 
-    assert (
-        "stray_labels" in r["error"]
-        and "admits nothing to evaluate" in r["error"]
-    ), r
+    assert "stray_labels" in r["error"], r
+    assert "admits nothing to evaluate" in r["error"], r
 
 
 def test_tiled_inference_on_a_checkpoint_whose_task_does_not_tile_refuses_by_name(
@@ -343,10 +340,11 @@ def test_tiled_inference_on_a_checkpoint_whose_task_does_not_tile_refuses_by_nam
     """
     from pathlib import Path
 
-    from tests._chain_fixtures import CLASSIFIER_SOURCE
-    from tests._verified_checkpoint_fixtures import registered_checkpoint
     from traitform_mcp.experiments import observe_run
     from traitform_mcp.tools.training_tools import evaluate_model
+
+    from tests._chain_fixtures import CLASSIFIER_SOURCE
+    from tests._verified_checkpoint_fixtures import registered_checkpoint
 
     ckpt = registered_checkpoint(
         tmp_path, model_source=dict(CLASSIFIER_SOURCE)
@@ -365,12 +363,11 @@ def test_tiled_inference_on_a_checkpoint_whose_task_does_not_tile_refuses_by_nam
         )
 
     refused = evaluated(use_tiled_inference=True)
-    assert (
-        "use_tiled_inference" in refused["error"]
-        and "'classification'" in refused["error"]
-    ), refused
+    assert "use_tiled_inference" in refused["error"], refused
+    assert "'classification'" in refused["error"], refused
     scored = evaluated()
-    assert "error" not in scored and "accuracy" in scored, scored
+    assert "error" not in scored, scored
+    assert "accuracy" in scored, scored
 
 
 def test_a_frame_that_hits_its_cap_is_reported_saturated(
@@ -380,10 +377,11 @@ def test_a_frame_that_hits_its_cap_is_reported_saturated(
 
     One frame whose five detections reach its cap of five reports a saturated fraction of one.
     """
-    from tests._verified_checkpoint_fixtures import verified_checkpoint
     from traitform_mcp.pipelines.training.eval_runners import (
         run_full_frame_evaluation,
     )
+
+    from tests._verified_checkpoint_fixtures import verified_checkpoint
 
     images_dir = seed_bud_images(
         image_dir(tmp_path, UNDATED_BUCKET),
@@ -427,13 +425,13 @@ def test_the_gate_reads_its_references_at_the_predictors_own_width(
     """
     import numpy as np
     import tifffile
-
-    from tests._producer_fixtures import label_image
-    from tests._verified_checkpoint_fixtures import verified_checkpoint
     from traitform_annotation.state import Annotation, BBox
     from traitform_mcp.pipelines.training.eval_runners import (
         run_full_frame_evaluation,
     )
+
+    from tests._producer_fixtures import label_image
+    from tests._verified_checkpoint_fixtures import verified_checkpoint
 
     images_dir = seed_bud_images(
         image_dir(tmp_path, UNDATED_BUCKET)
@@ -473,10 +471,11 @@ def test_run_full_frame_evaluation_records_merge_and_execution(
     ``explicit``, the merge threshold the one the predictor merged at, beside the statement's
     reason.
     """
-    from tests._verified_checkpoint_fixtures import verified_checkpoint
     from traitform_mcp.pipelines.training.eval_runners import (
         run_full_frame_evaluation,
     )
+
+    from tests._verified_checkpoint_fixtures import verified_checkpoint
 
     images_dir = seed_bud_images(
         image_dir(tmp_path, UNDATED_BUCKET),
@@ -515,12 +514,13 @@ def test_the_gate_refuses_documents_whose_geometry_a_detector_cannot_read(
     Ground truth carrying the subject only as points refuses naming the geometries a detection
     loader reads; the same eight images labeled with boxes all score.
     """
-    from tests._producer_fixtures import seed_labeled_images
-    from tests._verified_checkpoint_fixtures import verified_checkpoint
     from traitform_annotation.state import Annotation, Point
     from traitform_mcp.pipelines.training.eval_runners import (
         run_full_frame_evaluation,
     )
+
+    from tests._producer_fixtures import seed_labeled_images
+    from tests._verified_checkpoint_fixtures import verified_checkpoint
 
     images_dir = seed_labeled_images(
         image_dir(tmp_path, UNDATED_BUCKET),
@@ -556,11 +556,12 @@ def test_the_gate_refuses_an_images_tree_with_no_ground_truth(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The delivery gate refuses an images tree with no ground truth as holding no samples."""
-    from tests._producer_fixtures import write_image
-    from tests._verified_checkpoint_fixtures import verified_checkpoint
     from traitform_mcp.pipelines.training.eval_runners import (
         run_full_frame_evaluation,
     )
+
+    from tests._producer_fixtures import write_image
+    from tests._verified_checkpoint_fixtures import verified_checkpoint
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     write_image(images_dir / "a.png", (128, 128))

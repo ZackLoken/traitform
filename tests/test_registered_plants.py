@@ -10,8 +10,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple
 
 import pytest
-
 import traitform_store
+from traitform_mcp.pipelines.postprocessing import plant_mapping
+from traitform_mcp.tools.orthomosaic_tools import (
+    deliver_orthomosaic_plant_counts,
+)
+from traitform_mcp.tools.phenology_tools import build_plant_mapping
+
 from tests._mapping_fixtures import (
     COUNT_CROP,
     geolocated_captures,
@@ -25,15 +30,9 @@ from tests.test_orthomosaic_tools import (
     _raster_bucket,
     _write_geo_raster,
 )
-from traitform_mcp.pipelines.postprocessing import plant_mapping
-from traitform_mcp.tools.orthomosaic_tools import (
-    deliver_orthomosaic_plant_counts,
-)
-from traitform_mcp.tools.phenology_tools import build_plant_mapping
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
-
     from traitform_mcp.buckets import Bucket
 
 pytestmark = pytest.mark.usefixtures("confirmed_orthomosaic_count")

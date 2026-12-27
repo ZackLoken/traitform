@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
-
 from traitform_annotation.text import Text
+
 from traitform_mcp.pipelines.postprocessing.aggregation import (
     deliver_per_plant_aggregate,
 )

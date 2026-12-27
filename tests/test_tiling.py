@@ -11,13 +11,13 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 import pytest
-
-from tests._producer_fixtures import dataset_over  # noqa: E402
-from tests._training_values import tiling_block
 from traitform_annotation.matching import geometry_rings, shapely_geometry
 from traitform_annotation.state import BBox, Polygon
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from traitform_mcp.pipelines.data.datasets import clip_rows_to_tile
+
+from tests._producer_fixtures import dataset_over
+from tests._training_values import tiling_block
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -172,7 +172,8 @@ def test_tiled_detection_dataset_wrapper(tmp_path: Path) -> None:
     img, target = ds[0]
     assert tuple(img.shape) == (3, 64, 64)
     assert target["boxes"].shape[1] == 4
-    assert (target["boxes"] >= 0).all() and (target["boxes"] <= 64).all()
+    assert (target["boxes"] >= 0).all()
+    assert (target["boxes"] <= 64).all()
     assert target["labels"].dtype == torch.int64
 
 
@@ -189,9 +190,9 @@ def test_detection_and_instance_seg_tiles_of_one_frame_agree(
     """
     torch = pytest.importorskip("torch")
     from shapely.geometry import Point as ShapelyPoint
+    from traitform_annotation.state import Annotation
 
     from tests._producer_fixtures import gray_frame, label_image
-    from traitform_annotation.state import Annotation
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     gray_frame(images_dir, 200, "a.png")
@@ -275,8 +276,9 @@ def test_detection_and_instance_seg_tiles_of_one_frame_agree(
 
 def test_tiled_dataset_keeps_empty_tiles(tmp_path: Path) -> None:
     pytest.importorskip("torch")
-    from tests._producer_fixtures import gray_frame, label_image
     from traitform_annotation.state import Annotation, BBox
+
+    from tests._producer_fixtures import gray_frame, label_image
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     gray_frame(images_dir, 256, "a.jpg")
@@ -307,7 +309,6 @@ def test_tiled_dataset_collate_roundtrip(tmp_path: Path) -> None:
     pytest.importorskip("torch")
     pytest.importorskip("torchvision")
     from torch.utils.data import DataLoader
-
     from traitform_mcp.pipelines.training.collation import task_collate
 
     images_dir = _det_dataset(tmp_path)
@@ -324,7 +325,8 @@ def test_tiled_dataset_collate_roundtrip(tmp_path: Path) -> None:
     )
     loader = DataLoader(ds, batch_size=2, collate_fn=task_collate("detection"))
     imgs, targets = next(iter(loader))
-    assert isinstance(imgs, list) and isinstance(targets, list)
+    assert isinstance(imgs, list)
+    assert isinstance(targets, list)
     assert len(imgs) == len(targets)
     for t in targets:
         assert t["boxes"].shape[0] == t["labels"].shape[0]
@@ -332,8 +334,9 @@ def test_tiled_dataset_collate_roundtrip(tmp_path: Path) -> None:
 
 def test_build_dataset_no_tiling_unchanged(tmp_path: Path) -> None:
     pytest.importorskip("torch")
-    from tests.tiny_trainer_fixtures import write_regression_dataset
     from traitform_mcp.pipelines.data.datasets import DetectionDataset
+
+    from tests.tiny_trainer_fixtures import write_regression_dataset
 
     images_dir = _det_dataset(tmp_path, n=3, size=64)
     ds = dataset_over("detection", str(images_dir), subject="bud")
@@ -460,5 +463,6 @@ def test_keep_regions_two_views_share_one_base_and_partition_disjointly(
         keep_regions=[(128, 0, 256, 256)],
     )
 
-    assert left.num_samples > 0 and right.num_samples > 0
+    assert left.num_samples > 0
+    assert right.num_samples > 0
     assert set(left.tile_entries).isdisjoint(set(right.tile_entries))

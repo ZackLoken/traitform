@@ -7,7 +7,6 @@ head's values and no confidence-bearing output at all.
 """
 
 from pydantic import JsonValue
-
 from traitform_mcp.pipelines.active_learning.selector import (
     review_queue,
     unscoreable,
