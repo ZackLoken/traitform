@@ -113,7 +113,7 @@ def build_mean_intensity_regressor(
 ) -> MeanIntensityRegressor:
     """Build a :class:`MeanIntensityRegressor` as a ``model_source`` builder.
 
-    The weight and cancellation arguments pass through; the statistics it is handed are unused.
+    The weight and cancellation arguments pass through; any other argument is unused.
     """
     return MeanIntensityRegressor(
         init_weight=init_weight,
@@ -309,7 +309,7 @@ def build_mean_intensity_classifier(
 ) -> MeanIntensityClassifier:
     """Build a :class:`MeanIntensityClassifier` as a ``model_source`` builder.
 
-    ``init_weight`` passes through; the statistics it is handed are unused.
+    ``init_weight`` passes through; any other argument is unused.
     """
     return MeanIntensityClassifier(init_weight=init_weight)
 
