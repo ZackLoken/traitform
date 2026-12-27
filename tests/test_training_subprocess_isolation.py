@@ -7,13 +7,15 @@ from typing import TYPE_CHECKING
 
 import pytest
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-
-torch = pytest.importorskip("torch")
-
 from traitform_mcp.pipelines.data.selection import ClassScope
 from traitform_mcp.pipelines.schemas import train_config
 
 from tests import REPO_ROOT
+
+pytest.importorskip("torch")
+
+import torch
+
 from tests._chain_fixtures import (
     BUILT_DETECTOR,
     FRAME_STATISTICS,

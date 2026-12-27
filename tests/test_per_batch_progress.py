@@ -10,6 +10,16 @@ from itertools import pairwise
 from typing import TYPE_CHECKING
 
 import pytest
+from traitform_mcp.experiments import (
+    METRICS_FILE,
+    MetricsRow,
+    best_selection,
+    epoch_rows,
+    observe,
+    partition_rows,
+    read_rows,
+    run_summary,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -21,18 +31,8 @@ if TYPE_CHECKING:
     from traitform_mcp.pipelines.schemas import ScoreWeights, TrainerReads
     from traitform_mcp.traits import TraitEntry, TraitRecord
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 
-from traitform_mcp.experiments import (
-    METRICS_FILE,
-    MetricsRow,
-    best_selection,
-    epoch_rows,
-    observe,
-    partition_rows,
-    read_rows,
-    run_summary,
-)
 from traitform_mcp.pipelines.training.envelope import TrainContext
 
 from tests._training_values import evaluation_block

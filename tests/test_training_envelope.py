@@ -11,21 +11,23 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
-torch = pytest.importorskip("torch")
-
 from traitform_mcp.experiments import observe_run
 from traitform_mcp.pipelines.model_build import (
     CONFIG_KEY,
     METRICS_KEY,
     STATE_DICT_KEY,
 )
+
+from tests._audit_fixtures import audit_rows, refuse_audit_appends
+
+pytest.importorskip("torch")
+
+import torch
 from traitform_mcp.pipelines.training.envelope import (
     TrainContext,
     run_training_envelope,
 )
 
-from tests._audit_fixtures import audit_rows, refuse_audit_appends
 from tests._producer_fixtures import dataset_over
 from tests._training_values import (
     adamw_optimizer,

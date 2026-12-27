@@ -12,16 +12,15 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+from traitform_mcp import subject_registry as cr
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.pipelines.execution import Stated
 
 if TYPE_CHECKING:
     from traitform_annotation.state import Annotation
     from traitform_mcp.buckets import Bucket
 
-torch = pytest.importorskip("torch")
-
-from traitform_mcp import subject_registry as cr
-from traitform_mcp.dataset_layout import image_dir
-from traitform_mcp.pipelines.execution import Stated
+pytest.importorskip("torch")
 
 from tests._chain_fixtures import detected
 from tests._predictor_fixtures import BOX, StubPredictor, install

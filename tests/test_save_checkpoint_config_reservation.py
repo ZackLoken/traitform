@@ -9,12 +9,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
-
-if TYPE_CHECKING:
-    from pathlib import Path
-
-torch = pytest.importorskip("torch")
-
 from traitform_mcp.pipelines.model_build import (
     CONFIG_KEY,
     GEOMETRY_KEY,
@@ -22,6 +16,13 @@ from traitform_mcp.pipelines.model_build import (
     SNAPSHOT_KEY,
     STATE_DICT_KEY,
 )
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+pytest.importorskip("torch")
+
+import torch
 from traitform_mcp.pipelines.training.envelope import TrainContext
 
 

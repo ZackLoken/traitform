@@ -10,13 +10,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
-
-    from traitform_mcp.workspace import BoundProject
-
-torch = pytest.importorskip("torch")
 import traitform_store
 from traitform_mcp.dataset_layout import (
     bucket_key,
@@ -27,6 +20,16 @@ from traitform_mcp.pipelines.execution import Stated
 
 from tests._audit_fixtures import audit_rows
 from tests._mapping_fixtures import CROP
+from tests._server_calls import called_through_the_server
+from tests.test_typed_store_records import NO_ID
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from traitform_mcp.workspace import BoundProject
+
+pytest.importorskip("torch")
+
 from tests._predictor_fixtures import StubPredictor, install
 from tests._producer_fixtures import (
     dataset_registered,
@@ -36,13 +39,11 @@ from tests._producer_fixtures import (
     register_dataset_at,
     unregistered_refusal,
 )
-from tests._server_calls import called_through_the_server
 from tests._verified_checkpoint_fixtures import (
     SAMPLE_CONF,
     SAMPLE_DETECTOR_PASS,
     project_checkpoint,
 )
-from tests.test_typed_store_records import NO_ID
 
 
 @pytest.fixture(autouse=True)

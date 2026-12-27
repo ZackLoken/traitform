@@ -13,6 +13,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+import traitform_store
+from traitform_mcp.pipelines.execution import EXECUTION_RECORD, MaskCut
+
+from tests._mapping_fixtures import COUNT_CROP
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -22,14 +26,9 @@ if TYPE_CHECKING:
         SourceHeader,
     )
 
-torch = pytest.importorskip("torch")
-
+pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-import traitform_store
-from traitform_mcp.pipelines.execution import EXECUTION_RECORD, MaskCut
-
-from tests._mapping_fixtures import COUNT_CROP
 from tests._producer_fixtures import register_dataset_at
 from tests._training_values import MASK_CUT
 from tests.test_orthomosaic_tools import (

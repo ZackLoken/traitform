@@ -16,6 +16,7 @@ import tifffile
 from traitform_mcp.pipelines.execution import Stated
 
 from tests import _trait_fixtures as fx
+from tests._chain_fixtures import BUILT_DETECTOR
 from tests._mapping_fixtures import (
     COUNT_CROP,
     GRID_COLUMNS,
@@ -31,10 +32,7 @@ if TYPE_CHECKING:
     from traitform_mcp.subject_registry import SubjectRegistry
     from traitform_mcp.traits import TraitRevision
 
-torch = pytest.importorskip("torch")
-
-from tests._chain_fixtures import BUILT_DETECTOR
-
+pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
 # UTM zone 15N: the same real projected CRS test_orthomosaic_mapping.py uses.

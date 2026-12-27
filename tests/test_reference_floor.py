@@ -13,18 +13,18 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
-if TYPE_CHECKING:
-    from traitform_mcp.pipelines.data.selection import Selection, Side
-
-torch = pytest.importorskip("torch")
-pytest.importorskip("torchvision")
-
 from traitform_annotation.state import Annotation, BBox
 from traitform_mcp.assessment import ASSESSMENTS_DIR, list_assessments
 from traitform_mcp.assessment_evidence import INSUFFICIENCY_FAILURES
 
 from tests import _trait_fixtures as fx
+
+if TYPE_CHECKING:
+    from traitform_mcp.pipelines.data.selection import Selection, Side
+
+pytest.importorskip("torch")
+pytest.importorskip("torchvision")
+
 from tests._chain_fixtures import (
     IMG,
     STEMS,

@@ -15,15 +15,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
-from tests._chain_fixtures import CLASSIFIER_SOURCE
-
-if TYPE_CHECKING:
-    from torch import Tensor
-    from traitform_mcp.pipelines.training.run_registry import TrainRun
-
-torch = pytest.importorskip("torch")
-pytest.importorskip("torchvision")
 from torch import nn
 from traitform_mcp.pipelines.model_build import STATE_DICT_KEY
 from traitform_mcp.pipelines.training.generic_trainer import (
@@ -39,6 +30,7 @@ from traitform_mcp.pipelines.training.optimizer_factory import (
     restore_training_state,
 )
 
+from tests._chain_fixtures import CLASSIFIER_SOURCE
 from tests._training_values import (
     RATIONALE,
     adamw_optimizer,
@@ -46,6 +38,13 @@ from tests._training_values import (
     evaluation_block,
     stage,
 )
+
+if TYPE_CHECKING:
+    from torch import Tensor
+    from traitform_mcp.pipelines.training.run_registry import TrainRun
+
+torch = pytest.importorskip("torch")
+pytest.importorskip("torchvision")
 
 IMG = 64
 BASE_BB_LR = 1e-4

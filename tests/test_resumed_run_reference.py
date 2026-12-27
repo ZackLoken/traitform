@@ -20,14 +20,15 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
-
-torch = pytest.importorskip("torch")
-pytest.importorskip("torchvision")
-
 from traitform_mcp.pipelines.model_build import STATE_DICT_KEY
 from traitform_mcp.pipelines.training.subprocess_worker import (
     run_directory,
 )
+
+pytest.importorskip("torch")
+pytest.importorskip("torchvision")
+
+import torch
 
 from tests._training_values import schedule, sgd_optimizer
 from tests._verified_checkpoint_fixtures import (

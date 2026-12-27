@@ -13,10 +13,9 @@ from pathlib import Path
 import pytest
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
-torch = pytest.importorskip(
-    "torch"
-)  # evaluation.py imports torch at module load
+pytest.importorskip("torch")  # evaluation.py imports torch at module load
 
+import torch
 from traitform_mcp.pipelines.training.evaluation import (
     evaluate,
     semantic_seg_metrics,

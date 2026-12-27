@@ -9,10 +9,10 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
-torch = pytest.importorskip("torch")
-
 from traitform_mcp.experiments import TENSORBOARD_DIR
+
+pytest.importorskip("torch")
+
 from traitform_mcp.pipelines.training.generic_trainer import train
 
 from tests.tiny_trainer_fixtures import (
