@@ -114,8 +114,8 @@ def stated_scorer(task: str) -> object:
         def score(
             self,
             image_paths: list,
-            labeled: list,
-            predictor: GenericPredictor,
+            _labeled: list,
+            _predictor: GenericPredictor,
         ) -> list:
             return sorted(
                 ((p, SCORES[logical_image_name(p)]) for p in image_paths),

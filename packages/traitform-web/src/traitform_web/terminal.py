@@ -412,9 +412,9 @@ def _skills_written(skills: Path) -> str:
 
 def prepare_harness_files(
     files: HarnessFiles,
-    executable: str,
-    project: OpenProject | None,
-    session: str,
+    _executable: str,
+    _project: OpenProject | None,
+    _session: str,
 ) -> list[str]:
     """Write the operating contract and the knowledge skills into the workspace as ``files`` says.
 

@@ -704,7 +704,6 @@ def _stage_document(
 
 def _stage_explicit_regime(
     project: Path,
-    image_path: str,
     img: Path,
     address: ts.Key,
     model_name: PathSegment,
@@ -989,10 +988,9 @@ def stage_proposals(
     placed = _placed_image(project, image_path, mint_experiment_id("staging"))
     if isinstance(placed, dict):
         return placed
-    image_path, img, address = placed
+    _, img, address = placed
     return _stage_explicit_regime(
         project,
-        image_path,
         img,
         address,
         model_name,

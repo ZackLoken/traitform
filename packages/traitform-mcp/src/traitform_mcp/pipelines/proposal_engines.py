@@ -430,12 +430,12 @@ class PhraseDetectionModel(DetectionModel):
         self._model_device = model.device
         super().__init__(model=model)
 
-    def set_device(self, device: str | None = None) -> None:
-        """Take the device the model sits on; ``device`` is not read."""
+    def set_device(self, _device: str | None = None) -> None:
+        """Take the device the model sits on; the argument is not read."""
         self.device = self._model_device
 
-    def set_model(self, model: object, **kwargs: object) -> None:
-        """Hold ``model`` as the model the images run through; ``kwargs`` are not read."""
+    def set_model(self, model: object, **_kwargs: object) -> None:
+        """Hold ``model`` as the model the images run through; any keyword is not read."""
         self.model = model
 
     def perform_inference(self, image: np.ndarray) -> None:

@@ -12,6 +12,7 @@ import httpx
 from fastapi import (
     APIRouter,
     HTTPException,
+    Path as PathParameter,
     Request,
     WebSocket,
     WebSocketDisconnect,
@@ -183,7 +184,7 @@ class NoLogsRefusal(BaseModel):
 
 @router.post(_BOARD_ROUTE)
 def launch_run_tensorboard(
-    experiment_id: str, payload: EmptyBodyPayload
+    experiment_id: str, _payload: EmptyBodyPayload
 ) -> TensorboardLaunch:
     """Start (or reuse) a TensorBoard over the board of the run, trial or sweep ``experiment_id``.
 
@@ -217,7 +218,9 @@ def launch_run_tensorboard(
 
 @router.api_route(_BOARD_ROUTE + "/{path:path}", methods=["GET", "POST"])
 async def forward_to_board(
-    experiment_id: str, path: str, request: Request
+    experiment_id: str,
+    _path: Annotated[str, PathParameter(alias="path")],
+    request: Request,
 ) -> StreamingResponse:
     """Forward a request under the board path of the run, trial or sweep ``experiment_id``.
 

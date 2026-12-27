@@ -628,7 +628,7 @@ def launch_training(
         act="launch_training",
         arguments={"relaunched_from": relaunched_from, "resume_from": resume},
         launched_as=experiments.Standalone(),
-        refusal=lambda spec: None,
+        refusal=lambda _spec: None,
         overfit=overfit_check,
         relaunched_from=relaunched_from,
         resume_from=resume,
@@ -1438,7 +1438,7 @@ def _run_hpo_trial(
     if experiments.cancel_requested(sweep):
         return
 
-    def epoch_cb(epoch: int, metrics: dict) -> None:
+    def epoch_cb(_epoch: int, metrics: dict) -> None:
         if "selection" in metrics:
             report(float(metrics["selection"]))
 
