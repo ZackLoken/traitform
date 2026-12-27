@@ -487,7 +487,7 @@ def test_the_scorer_catalog_lists_each_factory_s_own_parameters(
 
     # Its annotations name module-level types alone, as a postponed one is read in its module.
     def weighted(task: str, alpha: float, beta: float = 1.0) -> object:
-        return al_scorer.UncertaintyScorer(task)
+        return al_scorer.CombinedScorer(task, alpha, beta)
 
     monkeypatch.setattr(
         al_scorer, "SCORER_REGISTRY", dict(al_scorer.SCORER_REGISTRY)

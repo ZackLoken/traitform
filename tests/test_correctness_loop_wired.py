@@ -8,7 +8,7 @@ broken builder, and ``TrainContext`` exposes the checks and craft primitives to 
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING, NoReturn, Unpack
+from typing import TYPE_CHECKING, NoReturn, Unpack, cast
 
 import pytest
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
@@ -23,6 +23,7 @@ from tests._chain_fixtures import (
     weights_statistics,
 )
 from tests._training_values import (
+    augmentation,
     drawn_split,
     evaluation_block,
     stage,
@@ -90,19 +91,25 @@ def _bespoke_task_dataset(**_kwargs: object) -> _ValuesDataset:
     return _ValuesDataset()
 
 
-def _strict_bespoke_dataset(
-    samples: Sequence[Sample] | None = None,
-    scope: ClassScope | None = None,
-    transforms: Callable[[Image.Image, dict], tuple[Tensor, dict]]
-    | None = None,
-    task: str | None = None,
-) -> _ValuesDataset:
-    """Return a :class:`_ValuesDataset`, accepting the four named builder arguments.
+class _StrictDataset(_ValuesDataset):
+    """A :class:`_ValuesDataset` holding the four values its builder was handed.
 
-    The helper's signature names ``samples``, ``scope``, ``transforms`` and ``task`` and has no
-    ``**kwargs`` catch-all.
+    The builder names ``samples``, ``scope``, ``transforms`` and ``task`` and has no ``**kwargs``
+    catch-all; each reads ``None`` when it was not handed.
     """
-    return _ValuesDataset()
+
+    def __init__(
+        self,
+        samples: Sequence[Sample] | None = None,
+        scope: ClassScope | None = None,
+        transforms: Callable[[Image.Image, dict], tuple[Tensor, dict]]
+        | None = None,
+        task: str | None = None,
+    ) -> None:
+        self.samples = samples
+        self.scope = scope
+        self.transforms = transforms
+        self.task = task
 
 
 def _unbuildable_dataset(**_kwargs: object) -> NoReturn:
@@ -747,10 +754,12 @@ def test_preflight_smoke_batch_matches_what_the_run_will_build(
 ) -> None:
     """The smoke batch comes from the dataset the run's own resolution builds.
 
-    A bespoke builder whose signature names only the producer's own four keywords yields one
-    batch off that dataset with no reason given.
+    A bespoke builder whose signature names only the producer's own four keywords is handed the
+    run's train samples, scope, transforms and task, and yields one batch off that dataset with
+    no reason given.
     """
     monkeypatch.chdir(tmp_path)
+    from traitform_mcp.pipelines.data.augmentations import Compose
     from traitform_mcp.pipelines.data.split_construction import resolve_run
     from traitform_mcp.pipelines.model_build import staged_sources
     from traitform_mcp.pipelines.schemas import train_config
@@ -762,7 +771,7 @@ def test_preflight_smoke_batch_matches_what_the_run_will_build(
         "scope": {"subject": "leaf"},
         "split": drawn_split(val_ratio=0.15, grouping="tile_prefix"),
         "dataset_source": {
-            "builder": f"{Path(__file__).stem}:_strict_bespoke_dataset",
+            "builder": f"{Path(__file__).stem}:_StrictDataset",
             "source_files": [__file__],
         },
     }
@@ -775,11 +784,20 @@ def test_preflight_smoke_batch_matches_what_the_run_will_build(
             "normalization": FRAME_STATISTICS,
         },
         data,
+        augmentation=augmentation(horizontal_flip={"p": 0.5}),
     )
     spec = train_config(config)
     resolution = resolve_run(
         spec, staged_sources(spec, tmp_path).layout, project=tmp_path
     )
+
+    handed = cast("_StrictDataset", resolution.train_ds)
+    assert handed.samples == [
+        s for s in resolution.partition.samples if s.side == "train"
+    ]
+    assert handed.scope == resolution.data.recorded_scope
+    assert isinstance(handed.transforms, Compose)
+    assert handed.task == "bunch_compactness"
 
     batch = _one_real_batch("bunch_compactness", resolution.train_ds)
     assert not isinstance(batch, str), batch
