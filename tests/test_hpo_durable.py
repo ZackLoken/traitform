@@ -448,7 +448,7 @@ def test_run_hyperparameter_search_refuses_an_unstated_search_setting_by_name(
 
 
 @pytest.mark.parametrize(
-    "scheduler, named",
+    ("scheduler", "named"),
     [
         (
             {k: v for k, v in asha_scheduler().items() if k != "max_t"},

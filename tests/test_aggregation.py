@@ -184,7 +184,7 @@ def test_plant_id_distance_m_max_tracked(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "plant_aggregation, value",
+    ("plant_aggregation", "value"),
     [("median", 6.5), ("mean", 6), ("mode", 9), ("sum", 24)],
 )
 def test_each_statistic_is_its_plants_value_over_the_images_carrying_one(

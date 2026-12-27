@@ -329,7 +329,7 @@ def _resolved_data(run_dir: Path) -> dict[str, JsonValue]:
 
 
 @pytest.mark.parametrize(
-    "task, builder",
+    ("task", "builder"),
     [
         ("classification", BESPOKE_CLASSIFIER),
         ("semantic_seg", BESPOKE_SEMANTIC_SEG),

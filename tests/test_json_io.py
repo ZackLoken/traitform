@@ -852,7 +852,7 @@ def test_entry_without_subject_raises() -> None:
 
 
 @pytest.mark.parametrize(
-    "key_name, value",
+    ("key_name", "value"),
     [
         ("bbox", [1.0, 2.0, 3.0]),  # wrong length
         ("bbox", [1, 2, 3, 4, 5]),  # wrong length

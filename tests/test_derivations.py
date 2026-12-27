@@ -336,7 +336,7 @@ def test_derive_iou_match_threshold_scales_with_object_size() -> None:
 
 
 @pytest.mark.parametrize(
-    "size, jitter_px, margin",
+    ("size", "jitter_px", "margin"),
     [(1000, 12.0, 0.05), (60, 0.0, 0.0), (60, 50.0, 0.0)],
 )
 def test_derive_iou_match_threshold_answers_the_modeled_value_at_either_end(

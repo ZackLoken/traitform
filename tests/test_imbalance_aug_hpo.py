@@ -314,7 +314,7 @@ def test_every_invariance_a_registered_transform_relies_on_is_a_field_of_the_rec
 
 
 @pytest.mark.parametrize(
-    "config, named",
+    ("config", "named"),
     [
         (augmentation(horizontal_flip=True), "'horizontal_flip'"),
         (augmentation(horizontal_flip=0.5), "'horizontal_flip'"),
@@ -690,7 +690,7 @@ def test_build_scheduler_builds_each_scheduler_at_the_settings_its_block_states(
 
 
 @pytest.mark.parametrize(
-    "scheduler, named",
+    ("scheduler", "named"),
     [
         (
             {k: v for k, v in asha_scheduler().items() if k != "max_t"},

@@ -1313,7 +1313,7 @@ def test_a_missing_image_is_reported_whatever_document_its_stem_holds(
 
 
 @pytest.mark.parametrize(
-    "change, fault",
+    ("change", "fault"),
     [
         (
             {

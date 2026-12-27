@@ -1346,7 +1346,7 @@ def test_both_eval_regimes_share_common_keys_and_keep_their_own_apart(
 
 
 @pytest.mark.parametrize(
-    "boxes, derives",
+    ("boxes", "derives"),
     [
         ([(4, 4, 16, 16), (10, 4, 22, 16)], True),
         ([(4, 4, 12, 12)], False),

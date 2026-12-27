@@ -137,7 +137,7 @@ def test_statistics_of_another_length_than_the_band_count_refuse_before_the_buil
 
 
 @pytest.mark.parametrize(
-    "dtype,scale",
+    ("dtype", "scale"),
     [
         ("uint8", 255),
         ("uint16", 65535),

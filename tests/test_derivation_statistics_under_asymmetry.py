@@ -31,7 +31,7 @@ def test_num_classes_sizes_the_head_for_the_highest_id_not_the_ids_present() -> 
 
 
 @pytest.mark.parametrize(
-    "boxes,label_ratio",
+    ("boxes", "label_ratio"),
     [
         ([(10.0, 40.0)] * 20, 4.0),  # uniformly tall
         ([(40.0, 10.0)] * 20, 0.25),  # uniformly wide

@@ -55,7 +55,7 @@ def _paired_space(draws: int, param_space: dict = SPACE) -> dict:
 # -- the measured counts over the sample space --------------------------------------
 
 
-@pytest.mark.parametrize("draws, expected", [(1, 5), (2, 10), (3, 15)])
+@pytest.mark.parametrize(("draws", "expected"), [(1, 5), (2, 10), (3, 15)])
 def test_planned_trial_count_random_over_the_sample_space(
     draws: int, expected: int
 ) -> None:
@@ -68,7 +68,7 @@ def test_planned_trial_count_random_over_the_sample_space(
     assert planned_trial_count(space, 5, "random", draws, None) == expected
 
 
-@pytest.mark.parametrize("draws, expected", [(1, 15), (2, 30), (3, 45)])
+@pytest.mark.parametrize(("draws", "expected"), [(1, 15), (2, 30), (3, 45)])
 def test_planned_trial_count_grid_over_the_sample_space(
     draws: int, expected: int
 ) -> None:
@@ -77,7 +77,7 @@ def test_planned_trial_count_grid_over_the_sample_space(
     assert planned_trial_count(space, 5, "grid", draws, None) == expected
 
 
-@pytest.mark.parametrize("draws, expected", [(1, 13), (2, 26), (3, 39)])
+@pytest.mark.parametrize(("draws", "expected"), [(1, 13), (2, 26), (3, 39)])
 def test_planned_trial_count_grid_with_a_baseline(
     draws: int, expected: int
 ) -> None:
@@ -322,7 +322,7 @@ def _trials_ray_yields(
 
 
 @pytest.mark.parametrize(
-    "search_alg, draws, baseline_params",
+    ("search_alg", "draws", "baseline_params"),
     [
         ("random", 1, None),
         ("random", 3, None),

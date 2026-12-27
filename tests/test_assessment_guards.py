@@ -1037,7 +1037,7 @@ def test_an_iou_match_operationalization_is_proposed_only_with_its_jitter_and_ma
 
 
 @pytest.mark.parametrize(
-    "field, value",
+    ("field", "value"),
     [
         ("iou_jitter_px", -3.0),
         ("iou_jitter_px", "nan"),

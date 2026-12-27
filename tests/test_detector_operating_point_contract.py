@@ -122,7 +122,7 @@ def test_a_built_detector_holds_both_knobs_on_itself_and_its_eval_forward_honors
 
 
 @pytest.mark.parametrize(
-    "model, missing",
+    ("model", "missing"),
     [
         (SimpleNamespace(unrelated=1), "score_thresh"),
         (SimpleNamespace(score_thresh=0.5), "detections_per_img"),
@@ -232,7 +232,7 @@ class _IgnoresItsCap(_ThreeScoredBoxes):
 
 
 @pytest.mark.parametrize(
-    "model_type, knob, value",
+    ("model_type", "knob", "value"),
     [
         (_IgnoresItsFloor, "score_thresh", 0.9),
         (_IgnoresItsCap, "detections_per_img", 1),
@@ -354,7 +354,7 @@ class _AnswersAttributes(_KeepsItsOperatingPoint, _ThreeScoredBoxes):
 
 
 @pytest.mark.parametrize(
-    "dtype, width, short, refused",
+    ("dtype", "width", "short", "refused"),
     [
         (torch.int64, 2, 0, False),
         (torch.float32, 2, 0, True),

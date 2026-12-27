@@ -279,7 +279,7 @@ def test_a_recorded_resize_is_read_through_the_builders_own_chain() -> None:
 
 
 @pytest.mark.parametrize(
-    "config, refusal",
+    ("config", "refusal"),
     [
         (augmentation(not_a_transform={"p": 0.5}), "Unknown augmentation"),
         (augmentation(resize=[640, 640]), "'resize'"),
@@ -898,7 +898,7 @@ def _tiled_checkpoint(tmp_path: Path, tile_size: int) -> str:
 
 
 @pytest.mark.parametrize(
-    "make, recorded",
+    ("make", "recorded"),
     [
         (lambda tmp_path: _tiled_checkpoint(tmp_path, 128), "128"),
         (
