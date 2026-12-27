@@ -436,7 +436,7 @@ def test_one_stem_in_two_captures_is_two_images_each_paired_with_its_own_label(
     findings: list[tuple[str, str]] = []
     census = doctor._census(root, findings)
     assert census is not None, findings
-    doctor.check_data_quality(root, findings, census=census)
+    doctor.check_data_quality(findings, census=census)
 
     assert (scan["paired_images"], scan["unlabeled_images"]) == (1, 1), scan
     assert not [msg for _, msg in findings if "no matching image" in msg], (
@@ -844,7 +844,7 @@ def test_a_marked_empty_label_is_clean_to_the_data_quality_check(
     findings: list[tuple[str, str]] = []
     census = doctor._census(root, findings)
     assert census is not None, findings
-    doctor.check_data_quality(root, findings, census=census)
+    doctor.check_data_quality(findings, census=census)
     assert findings == []
 
 
@@ -879,8 +879,8 @@ def test_a_doctor_run_reads_each_label_once_and_reports_an_unreadable_one_once(
     findings: list[tuple[str, str]] = []
     census = doctor._census(root, findings)
     assert census is not None, findings
-    doctor.check_data_quality(root, findings, census=census)
-    doctor.check_provenance(root, findings, census=census)
+    doctor.check_data_quality(findings, census=census)
+    doctor.check_provenance(findings, census=census)
 
     assert sorted(reads) == ["IMG_A", "IMG_U"]
     unreadable = [

@@ -253,9 +253,7 @@ def _draw(
     return read_selection(out, project=project)
 
 
-def _run_data_cfg(
-    root: Path, selection_dir: Path, **overrides: object
-) -> dict:
+def _run_data_cfg(selection_dir: Path, **overrides: object) -> dict:
     data_cfg: dict = {"split": {"selection_dir": str(selection_dir)}}
     data_cfg.update(overrides)
     return data_cfg
@@ -275,7 +273,7 @@ def test_auto_train_val_binds_the_selections_own_partition(
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     out = tmp_path / "m"
     drawn = _draw(tmp_path, root, out)
-    data_cfg = _run_data_cfg(root, out)
+    data_cfg = _run_data_cfg(out)
 
     train_ds, val_ds, partition, resolved = _train_val(
         tmp_path, "detection", data_cfg
@@ -451,12 +449,10 @@ def test_a_scope_stated_beside_a_selection_refuses_the_bound_run(
 
     for stated in ({"subject": OTHER_SUBJECT}, asdict(drawn.scope)):
         with pytest.raises(ValueError, match="Drop data.scope"):
-            _train_val(
-                tmp_path, "detection", _run_data_cfg(root, out, scope=stated)
-            )
+            _train_val(tmp_path, "detection", _run_data_cfg(out, scope=stated))
 
     train_ds, val_ds, _partition, resolved = _train_val(
-        tmp_path, "detection", _run_data_cfg(root, out)
+        tmp_path, "detection", _run_data_cfg(out)
     )
     assert resolved.scope == drawn.scope
     assert train_ds.scope == drawn.scope
@@ -479,7 +475,7 @@ def test_a_ground_truth_place_stated_beside_a_selection_refuses_the_bound_run(
     (tmp_path / "empty").mkdir()
 
     for place in (tmp_path / "empty", tmp_path / "gone"):
-        data_cfg = _run_data_cfg(root, out, labels_dir=str(place))
+        data_cfg = _run_data_cfg(out, labels_dir=str(place))
         with pytest.raises(ValueError, match="Drop data.labels_dir"):
             _train_val(tmp_path, "detection", data_cfg)
         issues = preflight_config(
@@ -506,7 +502,7 @@ def test_a_selected_label_emptied_since_the_draw_refuses_the_run(
     label_image(emptied.source, [], 64, 64)
 
     with pytest.raises(ValueError, match="no longer admissible"):
-        _train_val(tmp_path, "detection", _run_data_cfg(root, out))
+        _train_val(tmp_path, "detection", _run_data_cfg(out))
 
 
 def test_a_selected_label_a_human_confirmed_negative_still_trains(
@@ -527,7 +523,7 @@ def test_a_selected_label_a_human_confirmed_negative_still_trains(
     mark_complete(emptied.source, SUBJECT, project=root)
 
     train_ds, val_ds, partition, _data = _train_val(
-        tmp_path, "detection", _run_data_cfg(root, out)
+        tmp_path, "detection", _run_data_cfg(out)
     )
 
     assert len(train_ds) == len(drawn.on("train"))
@@ -554,7 +550,7 @@ def test_a_bound_run_admits_when_an_unselected_images_stem_turns_ambiguous(
     write_image(images_dir / "spare.png", (64, 64), (20, 20, 20))
 
     train_ds, val_ds, _partition, _data = _train_val(
-        tmp_path, "detection", _run_data_cfg(root, out)
+        tmp_path, "detection", _run_data_cfg(out)
     )
 
     assert len(train_ds) == len(drawn.on("train"))
@@ -663,7 +659,7 @@ def test_crops_of_one_parent_cannot_cross_sides(tmp_path: Path) -> None:
     assert len(side_of_parent) == 4
 
     train_ds, val_ds, _, _data = _train_val(
-        tmp_path, "detection", _run_data_cfg(root, out)
+        tmp_path, "detection", _run_data_cfg(out)
     )
     parents_on = {
         side: {Path(stem).stem.rsplit("_", 2)[0] for stem in ds.stems}
@@ -700,7 +696,7 @@ def test_auto_train_val_admits_a_confirmed_negative_the_draw_admitted(
     assert "n" in {s.member for s in drawn.samples}
 
     train_ds, val_ds, _, _data = _train_val(
-        tmp_path, "detection", _run_data_cfg(root, out)
+        tmp_path, "detection", _run_data_cfg(out)
     )
 
     negatives = [
@@ -744,7 +740,7 @@ def test_a_bound_run_reads_attribute_ids_from_the_selections_own_scope(
     assert "unassessed" in {s.member for s in drawn.samples}
 
     train_ds, _val_ds, _, resolved = _train_val(
-        tmp_path, "detection", _run_data_cfg(root, out)
+        tmp_path, "detection", _run_data_cfg(out)
     )
 
     assert train_ds.scope == drawn.scope
@@ -761,7 +757,7 @@ def test_a_bound_run_threads_a_bespoke_dataset_source(tmp_path: Path) -> None:
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     out = tmp_path / "m"
     drawn = _draw(tmp_path, root, out)
-    data_cfg = _run_data_cfg(root, out)
+    data_cfg = _run_data_cfg(out)
     data_cfg["dataset_source"] = {
         "builder": RECORDING_DATASET,
         "source_files": [__file__],
@@ -794,7 +790,7 @@ def test_an_unbound_bespoke_run_is_handed_the_same_samples_a_bound_one_is(
     drawn = _draw(tmp_path, root, out)
     source = {"builder": RECORDING_DATASET, "source_files": [__file__]}
 
-    bound_cfg = _run_data_cfg(root, out)
+    bound_cfg = _run_data_cfg(out)
     bound_cfg["dataset_source"] = source
     bound_train, bound_val, _partition, _bound = _train_val(
         tmp_path, task, bound_cfg
@@ -884,7 +880,7 @@ def test_the_preflight_smoke_batch_is_the_batch_the_bound_run_trains(
         tmp_path,
         BUILT_DETECTOR,
         {
-            **_run_data_cfg(root, out),
+            **_run_data_cfg(out),
             "dataset_source": {
                 "builder": RECORDING_DATASET,
                 "source_files": [__file__],
@@ -935,7 +931,7 @@ def test_auto_train_val_refuses_a_selection_with_an_empty_side(
     )
 
     with pytest.raises(ValueError, match="empty side"):
-        _train_val(tmp_path, "detection", _run_data_cfg(root, out))
+        _train_val(tmp_path, "detection", _run_data_cfg(out))
 
 
 def _strip_the_recorded_subject(out: Path) -> None:
@@ -979,7 +975,7 @@ def test_auto_train_val_refuses_a_selection_with_no_subject(
     _strip_the_recorded_subject(out)
 
     with pytest.raises(ValueError, match="no subject"):
-        _train_val(tmp_path, "detection", _run_data_cfg(root, out))
+        _train_val(tmp_path, "detection", _run_data_cfg(out))
 
 
 def test_a_split_naming_a_selection_refuses_a_drawn_splits_own_parameter_by_name(
@@ -993,7 +989,7 @@ def test_a_split_naming_a_selection_refuses_a_drawn_splits_own_parameter_by_name
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     out = tmp_path / "m"
     _draw(tmp_path, root, out)
-    data_cfg = _run_data_cfg(root, out)
+    data_cfg = _run_data_cfg(out)
     data_cfg["split"]["val_ratio"] = 0.3
 
     with pytest.raises(ValueError, match="val_ratio"):
@@ -1015,7 +1011,7 @@ def test_auto_train_val_selection_refuses_a_task_reading_another_ground_truth(
     with pytest.raises(
         ValueError, match="a semantic_seg loader does not read"
     ):
-        _train_val(tmp_path, "semantic_seg", _run_data_cfg(root, out))
+        _train_val(tmp_path, "semantic_seg", _run_data_cfg(out))
 
 
 def test_auto_train_val_binding_failure_raises_rather_than_degrading(
@@ -1029,14 +1025,14 @@ def test_auto_train_val_binding_failure_raises_rather_than_degrading(
     Path(gone.source).unlink()
 
     with pytest.raises(ValueError, match="no longer admissible"):
-        _train_val(tmp_path, "detection", _run_data_cfg(root, out))
+        _train_val(tmp_path, "detection", _run_data_cfg(out))
 
 
 # -- a redraw inside the selection, at a stated seed ---------------------------
 
 
-def _redraw_cfg(root: Path, out: Path, seed: int) -> dict:
-    data_cfg = _run_data_cfg(root, out)
+def _redraw_cfg(out: Path, seed: int) -> dict:
+    data_cfg = _run_data_cfg(out)
     data_cfg["split"]["seed"] = seed
     return data_cfg
 
@@ -1051,7 +1047,7 @@ def test_a_redraw_repartitions_the_selections_own_members_and_leaves_calibration
     held_out = {s.location for s in drawn.on("calibration")}
 
     train_ds, val_ds, partition, _data = _train_val(
-        tmp_path, "detection", _redraw_cfg(root, out, seed=1)
+        tmp_path, "detection", _redraw_cfg(out, seed=1)
     )
 
     assert set(train_ds.stems) | set(val_ds.stems) == pool
@@ -1070,7 +1066,7 @@ def test_two_redraw_seeds_differ_and_the_same_seed_repeats(
 
     def _train(seed: int) -> list[str]:
         train_ds, _val, _, _data = _train_val(
-            tmp_path, "detection", _redraw_cfg(root, out, seed)
+            tmp_path, "detection", _redraw_cfg(out, seed)
         )
         return sorted(train_ds.stems)
 
@@ -1325,7 +1321,7 @@ def test_preflight_config_admits_a_bound_selection_with_no_issues(
 
     result = preflight_config(
         tmp_path,
-        training_config(tmp_path, BUILT_DETECTOR, _run_data_cfg(root, out)),
+        training_config(tmp_path, BUILT_DETECTOR, _run_data_cfg(out)),
     )
 
     # A bound config names no images_dir: the selection's samples carry their own sources and
@@ -1341,9 +1337,7 @@ def test_preflight_config_flags_a_selection_with_no_subject(
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     out = tmp_path / "m"
     _draw(tmp_path, root, out)
-    config = training_config(
-        tmp_path, BUILT_DETECTOR, _run_data_cfg(root, out)
-    )
+    config = training_config(tmp_path, BUILT_DETECTOR, _run_data_cfg(out))
     _strip_the_recorded_subject(out)
 
     result = preflight_config(tmp_path, config)
@@ -1386,7 +1380,7 @@ def test_the_resolved_partition_carries_the_selection_it_bound(
     drawn = _draw(tmp_path, root, out)
 
     run_dir = resolved_run(
-        tmp_path, _run_data_cfg(root, out), experiment_id="exp-bound"
+        tmp_path, _run_data_cfg(out), experiment_id="exp-bound"
     )
     partition = read_run(run_dir).resolution.partition
 

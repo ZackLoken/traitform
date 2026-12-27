@@ -214,13 +214,13 @@ def restore_rng_state(
 
 
 def loader_worker_init(
-    worker_id: int, *, num_workers: int | None = None
+    _worker_id: int, *, num_workers: int | None = None
 ) -> None:
     """Initialize one DataLoader worker process.
 
     It configures the platform GDAL cache budget at ``1 / num_workers`` of it per worker (the
     whole budget for ``None``), and seeds numpy and random from the seed torch gave the worker
-    (``torch.initial_seed``, the loader generator's base seed plus ``worker_id``).
+    (``torch.initial_seed``, the loader generator's base seed plus the worker's id).
     """
     from traitform_mcp.pipelines.raster_source import configure_gdal_cache
 

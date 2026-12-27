@@ -142,7 +142,7 @@ class TestE2EPipeline:
         findings: list[tuple[str, str]] = []
         census = doctor._census(Path(root), findings)
         assert census is not None, findings
-        doctor.check_data_quality(Path(root), findings, census=census)
+        doctor.check_data_quality(findings, census=census)
         assert not [f for f in findings if f[0] == "error"]
 
         # ── Step 5: Load annotations for one image ───────────────────

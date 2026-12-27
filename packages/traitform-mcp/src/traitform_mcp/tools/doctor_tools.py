@@ -100,7 +100,7 @@ def _buckets(root: Path, findings: list) -> dict[str, Bucket] | None:
     return reads
 
 
-def check_data_quality(root: Path, findings: list, *, census: dict) -> None:
+def check_data_quality(findings: list, *, census: dict) -> None:
     """Append the annotation quality findings, one document at a time.
 
     Each document is read on its own so one bad document never hides the findings about the
@@ -251,7 +251,7 @@ def check_registry(
             )
 
 
-def check_provenance(root: Path, findings: list, *, census: dict) -> None:
+def check_provenance(findings: list, *, census: dict) -> None:
     """Append the provenance findings over the census's readable label documents.
 
     Warns of every annotation carrying ``accepted_by`` without ``created_by``, and, when any
@@ -415,8 +415,8 @@ def diagnose_project(project: Path) -> dict[str, list[tuple[str, str]]]:
     found: list[tuple[str, str]] = []
     census = _census(project, found)
     if census is not None:
-        check_data_quality(project, found, census=census)
-        check_provenance(project, found, census=census)
+        check_data_quality(found, census=census)
+        check_provenance(found, census=census)
     buckets = _buckets(project, found)
     check_registry(project, found, buckets=buckets)
     check_state(project, found, buckets=buckets)

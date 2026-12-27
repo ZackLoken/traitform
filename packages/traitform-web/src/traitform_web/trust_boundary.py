@@ -198,7 +198,7 @@ def _parse_origin(origin: str) -> tuple[str, Authority] | None:
         return None
 
 
-def origin_allowed(origin: str | None, scope: Mapping[str, Any]) -> bool:
+def origin_allowed(origin: str | None) -> bool:
     """Return whether an Origin is allowed by this backend.
 
     Only an absent Origin (``None``) is a non-browser client and is allowed. A present Origin,
@@ -266,7 +266,7 @@ class TrustBoundaryMiddleware:
         values = _header_values(scope, b"origin")
         if len(values) > 1:
             return False
-        return origin_allowed(values[0] if values else None, scope)
+        return origin_allowed(values[0] if values else None)
 
     def _log_refusal(self, scope: Mapping[str, Any]) -> None:
         client = scope.get("client")

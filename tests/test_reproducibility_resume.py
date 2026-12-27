@@ -384,7 +384,7 @@ def test_loader_worker_init_configures_gdal_cache_and_seeds(
 
     with torch.random.fork_rng():
         torch.manual_seed(2**32 + 21)
-        seeded_loader_kwargs(7)["worker_init_fn"](worker_id=1)
+        seeded_loader_kwargs(7)["worker_init_fn"](1)
     drawn = (random.random(), float(np.random.rand()))
     assert drawn == (
         random.Random(21).random(),

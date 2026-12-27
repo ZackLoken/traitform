@@ -489,7 +489,7 @@ def test_a_selection_bound_run_resolves_each_image_once(
     resolutions = _counting_resolutions(monkeypatch)
 
     train, val, _partition, _data = train_val(
-        tmp_path, "detection", _run_data_cfg(root, tmp_path / "m")
+        tmp_path, "detection", _run_data_cfg(tmp_path / "m")
     )
     _consume(train, val)
 

@@ -1,6 +1,6 @@
 """The network trust boundary's own policy functions.
 
-The tests cover the authority parser, the arrival, the Host and the Origin rule against a
+The tests cover the authority parser and the Origin rule, and the arrival and the Host against a
 constructed ASGI scope.
 """
 
@@ -17,15 +17,11 @@ from traitform_web.trust_boundary import (
 )
 
 
-def _scope(
-    server: tuple[str, int | None] | None,
-    host: str | None,
-    scheme: str = "http",
-) -> dict:
+def _scope(server: tuple[str, int | None] | None, host: str | None) -> dict:
     headers = [(b"host", host.encode())] if host is not None else []
     return {
-        "type": "websocket" if scheme in ("ws", "wss") else "http",
-        "scheme": scheme,
+        "type": "http",
+        "scheme": "http",
         "server": list(server) if server else None,
         "headers": headers,
     }
@@ -69,15 +65,12 @@ def test_the_host_must_be_the_loopback_host_at_the_arrival_port() -> None:
     assert not host_allowed(_scope(("127.0.0.1", 8765), None))
 
 
-def test_a_loopback_origin_at_any_port_is_served_on_a_local_arrival() -> None:
-    scope = _scope(("127.0.0.1", 8765), "127.0.0.1:8765", scheme="ws")
-    assert origin_allowed("http://127.0.0.1:5173", scope)
-    assert not origin_allowed("http://localhost:5173", scope)
-    assert origin_allowed("ws://127.0.0.1:8765", scope)
-    assert origin_allowed(None, scope)
-    assert not origin_allowed("http://evil.example.com", scope)
-    assert not origin_allowed("null", scope)
-    assert not origin_allowed(
-        "http://attacker.invalid@127.0.0.1:8765/x", scope
-    )
-    assert not origin_allowed("http://192.168.1.23:8765", scope)
+def test_a_loopback_origin_at_any_port_is_served() -> None:
+    assert origin_allowed("http://127.0.0.1:5173")
+    assert not origin_allowed("http://localhost:5173")
+    assert origin_allowed("ws://127.0.0.1:8765")
+    assert origin_allowed(None)
+    assert not origin_allowed("http://evil.example.com")
+    assert not origin_allowed("null")
+    assert not origin_allowed("http://attacker.invalid@127.0.0.1:8765/x")
+    assert not origin_allowed("http://192.168.1.23:8765")
