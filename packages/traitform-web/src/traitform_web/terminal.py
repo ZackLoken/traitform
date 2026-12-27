@@ -9,6 +9,7 @@ which its harness reports its conversation and its agent is given its :func:`ori
 from __future__ import annotations
 
 import codecs
+import importlib
 import io
 import json
 import logging
@@ -24,7 +25,6 @@ from collections.abc import Buffer, Callable, Iterable, Mapping, Sequence
 from contextlib import ExitStack, suppress
 from dataclasses import dataclass
 from datetime import timedelta
-from importlib.util import find_spec
 from pathlib import Path
 from queue import Queue, ShutDown
 from typing import TYPE_CHECKING, Annotated, Any, Literal, NamedTuple
@@ -631,12 +631,15 @@ def launch_command(provider: Provider) -> Command | Unlaunchable:
     unrendered. A row cannot launch, the reason in words for a person, with no PTY backend, or
     with no override and the executable not on ``PATH``.
     """
-    if os.name == "nt" and find_spec("winpty") is None:
-        return Unlaunchable(
-            id=provider.id,
-            name=provider.name,
-            why="pywinpty is not installed (pip install pywinpty)",
-        )
+    if os.name == "nt":
+        try:
+            importlib.import_module("winpty")
+        except ImportError:
+            return Unlaunchable(
+                id=provider.id,
+                name=provider.name,
+                why="pywinpty is not installed (pip install pywinpty)",
+            )
     override = _override_argv()
     if override is not None:
         return Command([*override], override=True)
@@ -1031,8 +1034,6 @@ def spawn_env(session_id: str) -> dict[str, str]:
 def _prewarm_blocking() -> None:
     """Import the MCP server's tool graph."""
     try:
-        import importlib
-
         importlib.import_module("traitform_mcp.server")
     except Exception:
         logger.debug("prewarm: traitform_mcp import failed", exc_info=True)
