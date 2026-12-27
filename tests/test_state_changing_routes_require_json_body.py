@@ -79,11 +79,11 @@ def test_the_exemption_admits_the_named_route_alone() -> None:
 
     @probe.post(BOARD_PATH + "/{path:path}", name=forward_to_board.__name__)
     def exempt_route(name: Annotated[str, Form()]) -> dict:
-        return {}
+        return {"name": name}
 
     @probe.post(BOARD_PATH + "/form", name=f"{forward_to_board.__name__}_form")
     def form_route(name: Annotated[str, Form()]) -> dict:
-        return {}
+        return {"name": name}
 
     assert undeclared_routes(probe) == [f"['POST'] {BOARD_PATH}/form"]
 
@@ -162,11 +162,11 @@ def test_the_guard_rejects_the_shapes_it_exists_to_catch() -> None:
 
     @probe.post("/form")
     def form_route(name: Annotated[str, Form()]) -> dict:
-        return {}
+        return {"name": name}
 
     @probe.post("/upload")
     def upload_route(upload: Annotated[UploadFile, File()]) -> dict:
-        return {}
+        return {"filename": upload.filename}
 
     @probe.post("/nothing")
     def no_body_route() -> dict:

@@ -12,7 +12,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, FastAPI, WebSocket
 from traitform_mcp.web_client import LOOPBACK_HOST, Panel
 from traitform_web.__main__ import DEFAULT_PORT
 from traitform_web.app import app
@@ -168,15 +168,17 @@ def _orchard_app() -> FastAPI:
 
     @fresh.post("/api/orchard/blocks/{block_id}/close")
     def _close_block(block_id: str) -> dict:
-        return {}
+        return {"block_id": block_id}
 
     @fresh.websocket("/ws/orchard/{block_id}")
-    async def _block_socket(block_id: str) -> None:
-        return None
+    async def _block_socket(socket: WebSocket, block_id: str) -> None:
+        await socket.accept()
+        await socket.send_text(block_id)
 
     @fresh.websocket("/ws/panel/{panel}")
-    async def _panel_socket(panel: Panel) -> None:
-        return None
+    async def _panel_socket(socket: WebSocket, panel: Panel) -> None:
+        await socket.accept()
+        await socket.send_text(panel)
 
     return fresh
 
@@ -238,8 +240,9 @@ def test_a_route_under_an_included_routers_prefix_is_named_at_its_path() -> (
         return {}
 
     @router.websocket("/ws/{item_id}")
-    async def _item_socket(item_id: str) -> None:
-        return None
+    async def _item_socket(socket: WebSocket, item_id: str) -> None:
+        await socket.accept()
+        await socket.send_text(item_id)
 
     fresh = FastAPI()
     fresh.include_router(router, prefix="/api/farm")
