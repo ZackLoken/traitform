@@ -514,7 +514,7 @@ def _build_sweep_stopper(sweep_root: Path) -> tuple[Any, Any]:
     live_trials = _LiveTrialsCallback()
 
     class _SweepStopper(Stopper):
-        def __call__(self, trial_id: str, result: dict) -> bool:
+        def __call__(self, _trial_id: str, _result: dict) -> bool:
             return cancel_requested(sweep_root)
 
         def stop_all(self) -> bool:

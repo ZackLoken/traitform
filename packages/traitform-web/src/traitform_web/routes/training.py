@@ -12,10 +12,12 @@ import httpx
 from fastapi import (
     APIRouter,
     HTTPException,
-    Path as PathParameter,
     Request,
     WebSocket,
     WebSocketDisconnect,
+)
+from fastapi import (
+    Path as PathParameter,
 )
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
