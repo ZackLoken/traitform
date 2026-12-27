@@ -30,6 +30,7 @@ def _read_orientation_tag(img: Image.Image) -> int | None:
             return None
         return int(exif[orientation_key])
     except Exception:
+        logger.debug("no EXIF orientation read", exc_info=True)
         return None
 
 

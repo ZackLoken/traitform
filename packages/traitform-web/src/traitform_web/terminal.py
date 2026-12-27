@@ -9,6 +9,7 @@ which its harness reports its conversation and its agent is given its :func:`ori
 from __future__ import annotations
 
 import codecs
+import importlib
 import io
 import json
 import logging
@@ -412,9 +413,9 @@ def _skills_written(skills: Path) -> str:
 
 def prepare_harness_files(
     files: HarnessFiles,
-    executable: str,
-    project: OpenProject | None,
-    session: str,
+    _executable: str,
+    _project: OpenProject | None,
+    _session: str,
 ) -> list[str]:
     """Write the operating contract and the knowledge skills into the workspace as ``files`` says.
 
@@ -632,7 +633,7 @@ def launch_command(provider: Provider) -> Command | Unlaunchable:
     """
     if os.name == "nt":
         try:
-            import winpty
+            importlib.import_module("winpty")
         except ImportError:
             return Unlaunchable(
                 id=provider.id,
@@ -1033,8 +1034,6 @@ def spawn_env(session_id: str) -> dict[str, str]:
 def _prewarm_blocking() -> None:
     """Import the MCP server's tool graph."""
     try:
-        import importlib
-
         importlib.import_module("traitform_mcp.server")
     except Exception:
         logger.debug("prewarm: traitform_mcp import failed", exc_info=True)
@@ -1265,8 +1264,8 @@ def start_reader(
         finally:
             try:
                 pty.close()
-            except Exception:  # pragma: no cover - close is best-effort
-                pass
+            except Exception:
+                logger.debug("terminal did not close", exc_info=True)
             on_exit()
 
     t = threading.Thread(target=_loop, name=name, daemon=True)

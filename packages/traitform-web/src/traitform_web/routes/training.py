@@ -16,6 +16,9 @@ from fastapi import (
     WebSocket,
     WebSocketDisconnect,
 )
+from fastapi import (
+    Path as PathParameter,
+)
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from starlette.types import Receive, Scope, Send
@@ -183,7 +186,7 @@ class NoLogsRefusal(BaseModel):
 
 @router.post(_BOARD_ROUTE)
 def launch_run_tensorboard(
-    experiment_id: str, payload: EmptyBodyPayload
+    experiment_id: str, _payload: EmptyBodyPayload
 ) -> TensorboardLaunch:
     """Start (or reuse) a TensorBoard over the board of the run, trial or sweep ``experiment_id``.
 
@@ -217,7 +220,9 @@ def launch_run_tensorboard(
 
 @router.api_route(_BOARD_ROUTE + "/{path:path}", methods=["GET", "POST"])
 async def forward_to_board(
-    experiment_id: str, path: str, request: Request
+    experiment_id: str,
+    _path: Annotated[str, PathParameter(alias="path")],
+    request: Request,
 ) -> StreamingResponse:
     """Forward a request under the board path of the run, trial or sweep ``experiment_id``.
 
@@ -523,5 +528,7 @@ async def training_stream_ws(websocket: WebSocket, experiment_id: str) -> None:
     finally:
         try:
             await websocket.close()
-        except Exception:
-            pass
+        except (RuntimeError, WebSocketDisconnect):
+            logger.debug(
+                "the training stream was already closed", exc_info=True
+            )

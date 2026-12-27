@@ -303,7 +303,7 @@ class GaussianBlur(_Transform):
     radius: NonNegativeFloat
     """The Gaussian's radius in pixels."""
 
-    def refused_under(self, invariances: CaptureInvariances) -> Refusals:
+    def refused_under(self, _invariances: CaptureInvariances) -> Refusals:
         """Return no capture-invariance refusals."""
         return {}
 
@@ -321,7 +321,7 @@ class Resize(_Transform):
 
     size: Size
 
-    def refused_under(self, invariances: CaptureInvariances) -> Refusals:
+    def refused_under(self, _invariances: CaptureInvariances) -> Refusals:
         """Return no capture-invariance refusals."""
         return {}
 

@@ -88,9 +88,9 @@ class ClassificationHead(BaseHead):
             self._loss = build_loss(loss, weight=weight)
 
     def forward(
-        self, features: torch.Tensor, targets: object = None
+        self, features: torch.Tensor, _targets: object = None
     ) -> dict[str, torch.Tensor]:
-        """Return ``{"logits"}`` for ``features``; ``targets`` are not read."""
+        """Return ``{"logits"}`` for ``features``; the targets are not read."""
         logits = self.fc(self.drop(features))
         return {"logits": logits}
 
@@ -155,9 +155,9 @@ class OrdinalHead(BaseHead):
         self.classifiers = nn.Linear(in_channels, num_ranks - 1)
 
     def forward(
-        self, features: torch.Tensor, targets: object = None
+        self, features: torch.Tensor, _targets: object = None
     ) -> dict[str, torch.Tensor]:
-        """Return ``{"logits"}``, the conditional logits for ``features``; ``targets`` unread."""
+        """Return ``{"logits"}``, the conditional logits for ``features``; the targets unread."""
         logits = self.classifiers(self.drop(features))
         return {"logits": logits}
 
@@ -241,9 +241,9 @@ class RegressionHead(BaseHead):
             self._loss = build_loss(loss)
 
     def forward(
-        self, features: torch.Tensor, targets: object = None
+        self, features: torch.Tensor, _targets: object = None
     ) -> dict[str, torch.Tensor]:
-        """Return one value per sample of ``features`` under ``target_key``; ``targets`` unread."""
+        """Return one value per sample of ``features`` under ``target_key``; the targets unread."""
         return {self.target_key: self.fc(features).squeeze(-1)}
 
     def compute_loss(
@@ -314,7 +314,7 @@ class SemanticSegHead(BaseHead):
     def forward(
         self,
         features: torch.Tensor | dict[str, torch.Tensor],
-        targets: object = None,
+        _targets: object = None,
     ) -> dict[str, torch.Tensor]:
         """Return ``{"logits"}`` over ``features``, a pyramid dict read at its first sorted key."""
         # Use highest-resolution pyramid level

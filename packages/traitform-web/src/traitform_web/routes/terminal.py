@@ -538,7 +538,8 @@ class TerminalSession:
             logger.debug("terminal terminate failed", exc_info=True)
         try:
             survived = pty.isalive()
-        except Exception:  # pragma: no cover - best-effort cleanup
+        except Exception:
+            logger.debug("terminal liveness did not read", exc_info=True)
             survived = False
         if survived:
             with self._lock:
@@ -577,9 +578,8 @@ class TerminalSession:
         try:
             pty.resize(rows, cols)
         except Exception:
-            # pywinpty raises EOFError or WinptyError, not OSError, on a dying PTY; a failed
-            # resize must never crash the WebSocket handler (the rail resizes on every reconnect).
-            pass
+            # pywinpty raises EOFError or WinptyError, not OSError, on a dying PTY.
+            logger.debug("terminal resize failed", exc_info=True)
 
     # ── output pump (called from the reader thread) ─────────────────────
 

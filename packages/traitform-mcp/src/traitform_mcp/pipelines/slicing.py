@@ -345,12 +345,12 @@ class TraitformDetectionModel(DetectionModel):
         self.soft_masks: list[list[tuple[np.ndarray, tuple[int, int]]]] = []
         super().__init__(model=predictor.model)
 
-    def set_device(self, device: str | None = None) -> None:
-        """Take the predictor's own device; ``device`` is not read."""
+    def set_device(self, _device: str | None = None) -> None:
+        """Take the predictor's own device; the argument is not read."""
         self.device = self._predictor.device
 
-    def set_model(self, model: object, **kwargs: object) -> None:
-        """Hold ``model`` as the model the slices run through; ``kwargs`` are not read."""
+    def set_model(self, model: object, **_kwargs: object) -> None:
+        """Hold ``model`` as the model the slices run through; any keyword is not read."""
         self.model = model
 
     def perform_inference(self, image: np.ndarray) -> None:

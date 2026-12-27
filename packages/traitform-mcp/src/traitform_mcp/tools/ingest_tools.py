@@ -133,10 +133,16 @@ def _photographic_capture_date(path: Path) -> CaptureDate:
             try:
                 raw = exif_capture_time(exif)
             except Exception as exc:
+                logger.debug(
+                    "could not read the EXIF block of %s", path, exc_info=True
+                )
                 return Unreadable(
                     message=f"EXIF block could not be read: {exc}"
                 )
     except Exception as exc:
+        logger.debug(
+            "could not read the image header of %s", path, exc_info=True
+        )
         return Unreadable(message=f"image header could not be read: {exc}")
     if raw is None:
         return Unstated()
@@ -175,6 +181,9 @@ def _gdal_capture_date(path: Path, date_item: str | None) -> CaptureDate:
                     None,
                 )
     except Exception as exc:
+        logger.debug(
+            "could not read the raster metadata of %s", path, exc_info=True
+        )
         return Unreadable(message=f"raster metadata could not be read: {exc}")
     found = next(((k, v) for k, v in stated.items() if v), None)
     if found is None:

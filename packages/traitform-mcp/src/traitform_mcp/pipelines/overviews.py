@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import logging
 import subprocess
 import sys
 import time
@@ -17,6 +18,8 @@ from traitform_mcp.pipelines.raster_source import SourceHeader
 
 if TYPE_CHECKING:
     from rasterio.io import DatasetWriter
+
+logger = logging.getLogger(__name__)
 
 PYRAMID_FLOOR_EDGE = 1024
 """Longest edge of a pyramid's deepest level: an engineering bound, a level small enough to read
@@ -103,6 +106,7 @@ def sidecar_valid(path: str | Path) -> bool:
                 if any(int(count) == 0 for count in page.databytecounts):
                     return False
     except Exception:
+        logger.debug("could not read the sidecar %s", sidecar, exc_info=True)
         return False
     return True
 

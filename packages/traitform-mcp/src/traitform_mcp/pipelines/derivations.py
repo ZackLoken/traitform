@@ -5,6 +5,7 @@ Parameters such as channels, num_classes and anchor ratios.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -21,6 +22,8 @@ if TYPE_CHECKING:
         Normalization,
         PretrainedWeights,
     )
+
+logger = logging.getLogger(__name__)
 
 
 def probe_channels(image_path: str | Path | BandGroupRef) -> int:
@@ -572,6 +575,11 @@ def band_normalization_stats(
                 .astype(np.float64)
             )
         except Exception:
+            logger.debug(
+                "band statistics skip %s, which does not read",
+                source_path_of(path),
+                exc_info=True,
+            )
             continue
         if moments.add(arr):
             paths_read.append(source_path_of(path))
@@ -709,6 +717,11 @@ def band_normalization_stats_sampled(
                     read.append((label, rect))
                     covered += rect.width * rect.height
         except Exception:
+            logger.debug(
+                "band statistics stop at %s, which does not read whole",
+                source_path_of(path),
+                exc_info=True,
+            )
             continue
     return moments.stats(
         read,
